@@ -132,8 +132,8 @@ func (r adminListed) check(t *testing.T, deciders map[string]*string, delayed st
 }
 
 // Each view lists its rows in its order, In progress with the Delayed
-// first and then by stage before the time of the decision, with every
-// view's count, each filter and who decided.
+// first and then by stage before the time of the decision, Available
+// newest first, with every view's count, each filter and who decided.
 func TestViewsListTheirRowsInOrderWithCountsAndFilters(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		w := requeststest.New(t, quiet, requeststest.ShelvesInRoots(), features(9000191, 9000192, 9000193, 9000194, 9000195, 9000196))
@@ -152,14 +152,16 @@ func TestViewsListTheirRowsInOrderWithCountsAndFilters(t *testing.T) {
 			feature(sam, 9000192), feature(sam, 9000193), feature(lin, 9000194), feature(sam, unreleased),
 			requeststest.Asked{By: sam, ContentType: one, Key: "9000101", Label: "Lanterns at Low Tide"},
 			feature(lin, 9000195), feature(sam, 9000196),
+			requeststest.Asked{By: lin, ContentType: one, Key: "9000102", Label: "Saltmarsh Radio"},
 		)
-		secondPending, adas, keyed, delayed, notOut, ready, deniedFirst, deniedLast := ids[0], ids[1], ids[2], ids[3], ids[4], ids[5], ids[6], ids[7]
+		secondPending, adas, keyed, delayed, notOut, ready, deniedFirst, deniedLast, readyLater := ids[0], ids[1], ids[2], ids[3], ids[4], ids[5], ids[6], ids[7], ids[8]
 		decide := []decided{
 			{adas, &ada, "/approve", map[string]any{}},
 			{keyed, nil, "/approve", map[string]any{}},
 			{delayed, &ada, "/approve", map[string]any{}},
 			{notOut, &ada, "/approve", map[string]any{}},
 			{ready, &ada, "/approve", map[string]any{}},
+			{readyLater, nil, "/approve", map[string]any{}},
 			{deniedFirst, &ada, "/deny", map[string]any{"reason": "Already on disc"}},
 			{deniedLast, nil, "/deny", map[string]any{"reason": "Already on disc"}},
 		}
@@ -168,7 +170,7 @@ func TestViewsListTheirRowsInOrderWithCountsAndFilters(t *testing.T) {
 		if a := w.Call(t, ada, http.MethodPut, "/api/v1/works/monitoring", set); a.Status != http.StatusOK {
 			t.Fatalf("unmonitoring %s = %d %s", delayedWork, a.Status, a.Body)
 		}
-		w.Restart(t)
+		w.Settled(t)
 
 		adaName := ada.Name
 		for _, c := range []struct {
@@ -177,7 +179,7 @@ func TestViewsListTheirRowsInOrderWithCountsAndFilters(t *testing.T) {
 		}{
 			{"view=pending", []string{first, secondPending}},
 			{"view=in-progress", []string{delayed, notOut, adas, keyed}},
-			{"view=available", []string{ready}},
+			{"view=available", []string{readyLater, ready}},
 			{"view=denied", []string{deniedLast, deniedFirst}},
 			{"view=pending&contentType=" + many, []string{secondPending}},
 			{"view=in-progress&account=" + lin.Account, []string{delayed}},
@@ -187,8 +189,8 @@ func TestViewsListTheirRowsInOrderWithCountsAndFilters(t *testing.T) {
 			if ids := rowIDs(got.Rows); !slices.Equal(ids, c.want) || got.Next != "" {
 				t.Errorf("%s lists %v next %q, want %v on one page", c.query, ids, got.Next, c.want)
 			}
-			if got.Counts.Pending != 2 || got.Counts.InProgress != 4 || got.Counts.Available != 1 || got.Counts.Denied != 2 || got.Counts.Delayed != 1 {
-				t.Errorf("%s counts %+v, want 2 Pending, 4 In progress, 1 Available, 2 Denied and 1 Delayed", c.query, got.Counts)
+			if got.Counts.Pending != 2 || got.Counts.InProgress != 4 || got.Counts.Available != 2 || got.Counts.Denied != 2 || got.Counts.Delayed != 1 {
+				t.Errorf("%s counts %+v, want 2 Pending, 4 In progress, 2 Available, 2 Denied and 1 Delayed", c.query, got.Counts)
 			}
 		}
 		deciders := map[string]*string{adas: &adaName, keyed: nil, deniedFirst: &adaName, deniedLast: nil}
@@ -315,7 +317,7 @@ func TestPrivacyOfTheLists(t *testing.T) {
 			t.Fatalf("denying = %d %s", a.Status, a.Body)
 		}
 		w.DeleteAccount(t, kim)
-		w.Restart(t)
+		w.Settled(t)
 		names := map[string]*string{sams: &sam.Name, noors: &noor.Name, kims: nil}
 		emails := []string{sam.Email, lin.Email, noor.Email, kim.Email, ada.Email}
 		for _, c := range []struct {
@@ -403,7 +405,7 @@ func TestRequestedByOnTheWorkTree(t *testing.T) {
 		}
 		none := w.Add(t, requeststest.Type{ID: one}, "9000103")
 		w.DeleteAccount(t, kim)
-		w.Restart(t)
+		w.Settled(t)
 		for _, c := range []struct {
 			work string
 			want *string
@@ -521,6 +523,66 @@ func TestBackfillMarksRequestedWorks(t *testing.T) {
 			if r.Requested != (r.WorkID == asked) {
 				t.Errorf("the backfill row of %s reads requested %v, want %v", r.WorkID, r.Requested, r.WorkID == asked)
 			}
+		}
+	})
+}
+
+// unseeded lists a 1080p release of each feature that nobody seeds, so a
+// Grab of it stays downloading.
+func unseeded(keys ...int64) requeststest.Option {
+	return func(s *scenario.Scenario) {
+		for _, k := range keys {
+			s.Releases = append(s.Releases, scenario.Release{
+				Name: "Feature." + key(k) + ".2020.1080p.WEB-DL.H264-FKW", TMDBID: k,
+				Video: &scenario.Video{Width: 1920, Height: 1080, Seconds: 6}, Seeders: 3, AdvertisedSize: 8 << 30,
+			})
+		}
+	}
+}
+
+// Within a stop, Home's Jobs list the Grab of an Item a Member's approved
+// Request names ahead of one that entered the stop earlier.
+func TestJobsListRequestedGrabsFirst(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		const askedFor, other = 9000191, 9000192
+		w := requeststest.New(t, quiet, features(askedFor, other), unseeded(askedFor, other))
+		ada := w.Admin(t, "Ada Okafor")
+		one, _ := typeIDs(t, w, ada)
+		sam := w.Member(t, "Sam Reed", nil)
+		id := requeststest.Decode[struct {
+			Request memberRequest `json:"request"`
+		}](t, w.Call(t, sam, http.MethodPost, mine, asked{ContentType: one, Key: key(askedFor)}), http.StatusCreated).Request.ID
+		unasked := requeststest.Decode[struct {
+			Work struct {
+				ID string `json:"id"`
+			} `json:"work"`
+		}](t, w.Keyed(t, http.MethodPost, "/api/v1/works", map[string]string{"contentType": one, "key": key(other), "preset": "all", "search": "monitored"}), http.StatusOK).Work.ID
+		w.Advance(time.Minute)
+		requested := requeststest.Decode[struct {
+			WorkID string `json:"workId"`
+		}](t, w.Call(t, ada, http.MethodPost, "/api/v1/requests/"+id+"/approve", map[string]any{}), http.StatusOK).WorkID
+		var order []string
+		w.Until(t, "both Grabs download", 5*time.Minute, func() bool {
+			jobs := requeststest.Decode[struct {
+				Jobs struct {
+					Rows []struct {
+						Grab struct {
+							WorkID string `json:"workId"`
+							Stage  string `json:"stage"`
+						} `json:"grab"`
+					} `json:"rows"`
+				} `json:"jobs"`
+			}](t, w.Call(t, ada, http.MethodGet, "/api/v1/home?since=2000-01-01T00:00:00Z", nil), http.StatusOK).Jobs.Rows
+			order = order[:0]
+			for _, j := range jobs {
+				if j.Grab.Stage == "downloading" {
+					order = append(order, j.Grab.WorkID)
+				}
+			}
+			return len(order) == 2
+		})
+		if want := []string{requested, unasked}; !slices.Equal(order, want) {
+			t.Errorf("Jobs list %v, want the requested Work's Grab first: %v", order, want)
 		}
 	})
 }
