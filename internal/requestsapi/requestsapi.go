@@ -17,11 +17,6 @@ type Owner interface {
 
 func Routes(r *api.Router, n Owner) {
 	o := r.Owner("requests", api.Account)
-	memberRoutes(o, n)
-	adminRoutes(o, n)
-}
-
-func memberRoutes(o *api.Owner, n Owner) {
 	api.Register(o, api.Account, api.Op{
 		ID: "getMyRequestsStatus", Method: http.MethodGet, Path: "/account/requests/status",
 		Summary: "Get whether you can ask for anything, and this week's Requests against your limit for each Content Type",
@@ -88,9 +83,7 @@ func memberRoutes(o *api.Owner, n Owner) {
 		Fenced:  true,
 		Errors:  []*api.Code{requestNotFound, notActive, ownRequest, notBuiltYet},
 	}, unfollowRequest(n))
-}
 
-func adminRoutes(o *api.Owner, n Owner) {
 	api.Register(o, api.Admin, api.Op{
 		ID: "listRequests", Method: http.MethodGet, Path: "/requests",
 		Summary: "List one view of the Requests queue, with the count of every view",

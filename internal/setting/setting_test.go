@@ -169,8 +169,8 @@ func TestFieldReportsIsDefault(t *testing.T) {
 			`{"key":"log.max_files","label":"Files kept","source":"database","applies":"live","isDefault":false,"pendingRestart":false,"kind":"count","value":0,"running":0,"default":5,"min":0,"max":100,"unit":{"one":"file","many":"files"},"zero":"No limit"}`,
 		},
 		{
-			"a limit set to no limit", movieLimit.Field(&setting.LimitValue{NoLimit: true}),
-			`{"key":"requests.limit.movie","label":"Movies a week","source":"database","applies":"live","isDefault":false,"pendingRestart":false,"kind":"limit","value":{"count":0,"noLimit":true},"running":{"count":0,"noLimit":true},"default":{"count":5},"min":0,"max":100,"unit":{"one":"movie","many":"movies"},"zero":"Always ask me"}`,
+			"a limit set to no limit", weeklyLimit.Field(&setting.LimitValue{NoLimit: true}),
+			`{"key":"requests.limit.feature","label":"Features a week","source":"database","applies":"live","isDefault":false,"pendingRestart":false,"kind":"limit","value":{"count":0,"noLimit":true},"running":{"count":0,"noLimit":true},"default":{"count":5},"min":0,"max":100,"unit":{"one":"feature","many":"features"},"zero":"Always ask me"}`,
 		},
 		{
 			"a listen address on this machine only", webListen.Field(ptr(netip.MustParseAddrPort("[::1]:9000"))),
@@ -340,10 +340,10 @@ func TestParseJSONReadsEachKindsWireValue(t *testing.T) {
 	}
 }
 
-var movieLimit = setting.Limit{
-	Key: "requests.limit.movie", Label: "Movies a week",
+var weeklyLimit = setting.Limit{
+	Key: "requests.limit.feature", Label: "Features a week",
 	Default: setting.LimitValue{Count: 5}, Min: 0, Max: 100,
-	Unit: setting.Noun{One: "movie", Many: "movies"}, Zero: "Always ask me",
+	Unit: setting.Noun{One: "feature", Many: "features"}, Zero: "Always ask me",
 }
 
 func TestLimitParse(t *testing.T) {
@@ -356,8 +356,8 @@ func TestLimitParse(t *testing.T) {
 		{"a count", `{"count":7}`, &setting.LimitValue{Count: 7}, ""},
 		{"zero", `{"count":0}`, &setting.LimitValue{Count: 0}, ""},
 		{"the maximum", `{"count":100}`, &setting.LimitValue{Count: 100}, ""},
-		{"above the maximum", `{"count":101}`, nil, "Between 0 and 100 movies, or No limit."},
-		{"below zero", `{"count":-1}`, nil, "Between 0 and 100 movies, or No limit."},
+		{"above the maximum", `{"count":101}`, nil, "Between 0 and 100 features, or No limit."},
+		{"below zero", `{"count":-1}`, nil, "Between 0 and 100 features, or No limit."},
 		{"no limit", `{"noLimit":true}`, &setting.LimitValue{NoLimit: true}, ""},
 		{"no limit beside a count", `{"count":101,"noLimit":true}`, &setting.LimitValue{NoLimit: true}, ""},
 		{"null resets", `null`, nil, ""},
@@ -365,7 +365,7 @@ func TestLimitParse(t *testing.T) {
 		{"a count as a word", `{"count":"five"}`, nil, "A whole number, or No limit."},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			got, err := movieLimit.ParseJSON(json.RawMessage(tc.raw))
+			got, err := weeklyLimit.ParseJSON(json.RawMessage(tc.raw))
 			if tc.refusal != "" {
 				if s := sentence(err); s != tc.refusal {
 					t.Fatalf("refusal = %q, want %q", s, tc.refusal)

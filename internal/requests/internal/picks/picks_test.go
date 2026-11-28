@@ -34,7 +34,7 @@ func TestSubtract(t *testing.T) {
 	nested := works.KeyTree{Levels: []works.KeyLevel{{Key: "v1"}, {Key: "a1", Parent: "v1"}, {Key: "a2", Parent: "v1"}}, Items: []works.KeyItem{
 		{Key: "c1", Level: "a1"}, {Key: "c2", Level: "a2"}, {Key: "c3", Level: "v1"},
 	}}
-	movie := works.KeyTree{Items: []works.KeyItem{{Key: "m"}}}
+	single := works.KeyTree{Items: []works.KeyItem{{Key: "m"}}}
 	samS1S2 := []picks.Named{{Request: sam, Levels: set("s1", "s2")}}
 
 	cases := []struct {
@@ -74,7 +74,7 @@ func TestSubtract(t *testing.T) {
 			ask:  picks.Ask{Levels: []works.Key{"v1"}},
 			have: picks.Have{Playable: set("c1")},
 			want: picks.Result{Picks: picks.Ask{Items: []works.Key{"c2", "c3"}}, Items: []works.Key{"c2", "c3"}, Playable: []works.Key{"c1"}}},
-		{name: "the whole Work", tree: movie,
+		{name: "the whole Work", tree: single,
 			have: picks.Have{Monitored: set("m")},
 			want: picks.Result{Items: []works.Key{"m"}, AllMonitored: true}},
 		{name: "everything covered", tree: three,
@@ -82,7 +82,7 @@ func TestSubtract(t *testing.T) {
 			have:    picks.Have{Playable: set("e201"), Active: samS1S2},
 			want:    picks.Result{Covered: map[storage.UUID][]works.Key{sam: {"e202"}}, Playable: []works.Key{"e201"}},
 			refused: picks.AlreadyRequested},
-		{name: "everything Playable", tree: movie,
+		{name: "everything Playable", tree: single,
 			have:    picks.Have{Playable: set("m"), Active: []picks.Named{{Request: sam}}},
 			want:    picks.Result{Playable: []works.Key{"m"}},
 			refused: picks.AlreadyAvailable},

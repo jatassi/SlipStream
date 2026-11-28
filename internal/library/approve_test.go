@@ -21,9 +21,9 @@ import (
 	"github.com/jatassi/slipstream/internal/works"
 )
 
-// stockSeries puts Work key in the fixture with two main boxes and two
+// stockBoxed puts Work key in the fixture with two main boxes and two
 // spare boxes.
-func (s shelf) stockSeries(key works.Key) {
+func (s shelf) stockBoxed(key works.Key) {
 	s.fx.Put(key, contenttypetest.Record{Tree: works.Fetched{Label: "Series " + string(key), Children: []works.Entry{
 		{Key: "b1", Label: "Box 1", Children: []works.Entry{{Key: "c1", Label: "Clip 1"}, {Key: "c2", Label: "Clip 2"}, {Key: "c3", Label: "Clip 3"}}},
 		{Key: "b2", Label: "Box 2", Children: []works.Entry{{Key: "c4", Label: "Clip 4"}, {Key: "c5", Label: "Clip 5"}}},
@@ -234,7 +234,7 @@ func TestApproveIn(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
 			s := newShelf(t)
-			s.stockSeries("w1")
+			s.stockBoxed("w1")
 			a := c.approval
 			if c.arrange != nil {
 				c.arrange(t, s, &a)
