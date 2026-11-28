@@ -169,6 +169,10 @@ func TestFieldReportsIsDefault(t *testing.T) {
 			`{"key":"log.max_files","label":"Files kept","source":"database","applies":"live","isDefault":false,"pendingRestart":false,"kind":"count","value":0,"running":0,"default":5,"min":0,"max":100,"unit":{"one":"file","many":"files"},"zero":"No limit"}`,
 		},
 		{
+			"a limit set to no limit", movieLimit.Field(&setting.LimitValue{NoLimit: true}),
+			`{"key":"requests.limit.movie","label":"Movies a week","source":"database","applies":"live","isDefault":false,"pendingRestart":false,"kind":"limit","value":{"count":0,"noLimit":true},"running":{"count":0,"noLimit":true},"default":{"count":5},"min":0,"max":100,"unit":{"one":"movie","many":"movies"},"zero":"Always ask me"}`,
+		},
+		{
 			"a listen address on this machine only", webListen.Field(ptr(netip.MustParseAddrPort("[::1]:9000"))),
 			`{"key":"http.listen","label":"Listen on","source":"database","applies":"live","isDefault":false,"pendingRestart":false,"kind":"listen","value":{"host":"local","port":9000,"address":"[::1]:9000"},"running":{"host":"local","port":9000,"address":"[::1]:9000"},"default":{"host":"all","port":8484,"address":"[::]:8484"}}`,
 		},
@@ -275,6 +279,7 @@ func TestCheckRefusesADefaultOutsideItsRange(t *testing.T) {
 		{"window", setting.Window{Key: "w", Default: setting.Span{Start: 60, End: 60}}.Check(), "setting w: default {Start:60 End:60} is not a non-empty daily span"},
 		{"rate", setting.Rate{Key: "r", Default: 1000, Max: 1 << 20}.Check(), "setting r: default and range are not whole steps of 1024"},
 		{"address", setting.Address{Key: "a", Default: netip.MustParseAddrPort("0.0.0.0:0")}.Check(), "setting a: default 0.0.0.0:0 is not an address and port"},
+		{"limit", setting.Limit{Key: "l", Default: setting.LimitValue{Count: 101}, Max: 100}.Check(), "setting l: default 101 is outside 0 to 100"},
 		{"space", setting.Space{Key: "s", Default: setting.Amount{N: 101, Unit: setting.PercentUnit}}.Check(), "setting s: default {N:101 Unit:percent} is not a space: s: Between 0 and 100%."},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -330,6 +335,45 @@ func TestParseJSONReadsEachKindsWireValue(t *testing.T) {
 			}
 			if err != nil || got != tc.want {
 				t.Fatalf("ParseJSON(%s) = %q, %v, want %q", tc.raw, got, err, tc.want)
+			}
+		})
+	}
+}
+
+var movieLimit = setting.Limit{
+	Key: "requests.limit.movie", Label: "Movies a week",
+	Default: setting.LimitValue{Count: 5}, Min: 0, Max: 100,
+	Unit: setting.Noun{One: "movie", Many: "movies"}, Zero: "Always ask me",
+}
+
+func TestLimitParse(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		raw     string
+		want    *setting.LimitValue
+		refusal string
+	}{
+		{"a count", `{"count":7}`, &setting.LimitValue{Count: 7}, ""},
+		{"zero", `{"count":0}`, &setting.LimitValue{Count: 0}, ""},
+		{"the maximum", `{"count":100}`, &setting.LimitValue{Count: 100}, ""},
+		{"above the maximum", `{"count":101}`, nil, "Between 0 and 100 movies, or No limit."},
+		{"below zero", `{"count":-1}`, nil, "Between 0 and 100 movies, or No limit."},
+		{"no limit", `{"noLimit":true}`, &setting.LimitValue{NoLimit: true}, ""},
+		{"no limit beside a count", `{"count":101,"noLimit":true}`, &setting.LimitValue{NoLimit: true}, ""},
+		{"null resets", `null`, nil, ""},
+		{"a bare number", `5`, nil, "A whole number, or No limit."},
+		{"a count as a word", `{"count":"five"}`, nil, "A whole number, or No limit."},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := movieLimit.ParseJSON(json.RawMessage(tc.raw))
+			if tc.refusal != "" {
+				if s := sentence(err); s != tc.refusal {
+					t.Fatalf("refusal = %q, want %q", s, tc.refusal)
+				}
+				return
+			}
+			if o := got.Override(); err != nil || (o == nil) != (tc.want == nil) || (o != nil && *o != *tc.want) {
+				t.Fatalf("ParseJSON(%s) = %v, %v; want %v", tc.raw, o, err, tc.want)
 			}
 		})
 	}

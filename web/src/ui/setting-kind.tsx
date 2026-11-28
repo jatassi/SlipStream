@@ -11,6 +11,8 @@ import type {
   SettingFileField,
   SettingFolderField,
   SettingIPField,
+  SettingLimitField,
+  SettingLimitValue,
   SettingListField,
   SettingListenField,
   SettingRateField,
@@ -39,6 +41,7 @@ export type Fields = {
   list: SettingListField;
   size: SettingSizeField;
   ip: SettingIPField;
+  limit: SettingLimitField;
 };
 
 export type Values = {
@@ -57,6 +60,7 @@ export type Values = {
   list: string[];
   size: number;
   ip: string;
+  limit: SettingLimitValue;
 };
 
 export type SettingKind = keyof Fields;
