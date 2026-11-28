@@ -14,6 +14,26 @@ type Seen struct {
 	Following bool
 }
 
-func (s *Requests) One(context.Context, identity.Account, ID) (Seen, error) {
-	return Seen{}, errNotBuilt
+// One is Request id as by sees it.
+func (s *Requests) One(ctx context.Context, by identity.Account, id ID) (Seen, error) {
+	snap, err := s.wait(ctx)
+	if err != nil {
+		return Seen{}, err
+	}
+	r, ok := snap.rows[id]
+	if !ok {
+		return Seen{}, ErrNotFound
+	}
+	return seenBy(by, r), nil
+}
+
+// seenBy is r as viewer sees it: the one place a Request's note and
+// reason leave requests.
+func seenBy(viewer identity.Account, r *Row) Seen {
+	me := viewer.Profile().ID
+	seen := Seen{Row: *r, Mine: made(r.stored, me), Following: follows(r.stored, me)}
+	if !seen.Mine && !seen.Following && !viewer.Profile().Admin {
+		seen.Note, seen.Reason = Note{}, Reason{}
+	}
+	return seen
 }

@@ -34,8 +34,8 @@ func TestTheWorldCountsNoRequestsAndDeletesAMemberWithTheGrantersBound(t *testin
 			t.Fatalf("getCounts answered pendingRequests %v and delayedRequests %v, want 0 and 0", counts.Pending, counts.Delayed)
 		}
 		sam := w.Member(t, "Sam Reed", nil)
-		if a := w.Call(t, sam, http.MethodGet, "/api/v1/account/requests/status", nil); a.Status != http.StatusNotImplemented {
-			t.Fatalf("getMyRequestsStatus = %d %s, want 501 until it is built", a.Status, a.Body)
+		if a := w.Call(t, sam, http.MethodGet, "/api/v1/account/requests", nil); a.Status != http.StatusNotImplemented {
+			t.Fatalf("listMyRequests = %d %s, want 501 until it is built", a.Status, a.Body)
 		}
 		w.DeleteAccount(t, sam)
 		if a := w.Call(t, sam, http.MethodGet, "/api/v1/session", nil); a.Status != http.StatusUnauthorized {

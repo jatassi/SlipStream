@@ -21,7 +21,6 @@ func Routes(r *api.Router, n Owner) {
 		ID: "getMyRequestsStatus", Method: http.MethodGet, Path: "/account/requests/status",
 		Summary: "Get whether you can ask for anything, and this week's Requests against your limit for each Content Type",
 		Status:  http.StatusOK,
-		Errors:  []*api.Code{notBuiltYet},
 	}, getMyRequestsStatus(n))
 
 	api.Register(o, api.Account, api.Op{
@@ -43,7 +42,7 @@ func Routes(r *api.Router, n Owner) {
 		Summary: "Ask for a Work, or some of its levels and Items",
 		Status:  http.StatusCreated,
 		Fenced:  true,
-		Errors:  []*api.Code{alreadyRequested.Code, alreadyAvailable.Code, requestsClosed, notRequestable, searchingTooOften.Code, catalogUnreachable, notBuiltYet},
+		Errors:  []*api.Code{alreadyRequested.Code, alreadyAvailable.Code, requestsClosed, notRequestable, searchingTooOften.Code, catalogUnreachable},
 	}, makeRequest(n))
 
 	api.Register(o, api.Account, api.Op{
@@ -57,7 +56,7 @@ func Routes(r *api.Router, n Owner) {
 		ID: "getMyRequest", Method: http.MethodGet, Path: "/account/requests/{id}",
 		Summary: "Get one Request",
 		Status:  http.StatusOK,
-		Errors:  []*api.Code{requestNotFound, notBuiltYet},
+		Errors:  []*api.Code{requestNotFound},
 	}, getMyRequest(n))
 
 	api.Register(o, api.Account, api.Op{
@@ -65,7 +64,7 @@ func Routes(r *api.Router, n Owner) {
 		Summary: "Cancel your Pending Request. An Account that follows it takes it over",
 		Status:  http.StatusNoContent,
 		Fenced:  true,
-		Errors:  []*api.Code{requestNotFound, notYours, notPending.Code, notBuiltYet},
+		Errors:  []*api.Code{requestNotFound, notYours, notPending.Code},
 	}, cancelRequest(n))
 
 	api.Register(o, api.Account, api.Op{
@@ -73,7 +72,7 @@ func Routes(r *api.Router, n Owner) {
 		Summary: "Follow another Member's Request to hear when it's ready to watch",
 		Status:  http.StatusNoContent,
 		Fenced:  true,
-		Errors:  []*api.Code{requestNotFound, requestsClosed, notActive, ownRequest, notBuiltYet},
+		Errors:  []*api.Code{requestNotFound, requestsClosed, notActive, ownRequest},
 	}, followRequest(n))
 
 	api.Register(o, api.Account, api.Op{
@@ -81,7 +80,7 @@ func Routes(r *api.Router, n Owner) {
 		Summary: "Stop following a Request",
 		Status:  http.StatusNoContent,
 		Fenced:  true,
-		Errors:  []*api.Code{requestNotFound, notActive, ownRequest, notBuiltYet},
+		Errors:  []*api.Code{requestNotFound, notActive, ownRequest},
 	}, unfollowRequest(n))
 
 	api.Register(o, api.Admin, api.Op{
