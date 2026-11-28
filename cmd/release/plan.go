@@ -474,7 +474,7 @@ func ghLines(ctx context.Context, path, jq string) ([]string, error) {
 	cmd.Stderr = os.Stderr
 	out, err := cmd.Output()
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("gh api %s: %w", path, err)
 	}
 	return strings.Fields(string(out)), nil
 }
