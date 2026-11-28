@@ -53,7 +53,7 @@ func Routes(r *api.Router, n Owner) {
 		ID: "listMyRequests", Method: http.MethodGet, Path: "/account/requests",
 		Summary: "List your Requests and the ones you follow, or every Member's",
 		Status:  http.StatusOK,
-		Errors:  []*api.Code{requestNotFound, notBuiltYet},
+		Errors:  []*api.Code{requestNotFound},
 	}, listMyRequests(n))
 
 	api.Register(o, api.Account, api.Op{
@@ -91,14 +91,14 @@ func Routes(r *api.Router, n Owner) {
 		ID: "listRequests", Method: http.MethodGet, Path: "/requests",
 		Summary: "List one view of the Requests queue, with the count of every view",
 		Status:  http.StatusOK,
-		Errors:  []*api.Code{requestNotFound, notBuiltYet},
+		Errors:  []*api.Code{requestNotFound},
 	}, listRequests(n))
 
 	api.Register(o, api.Admin, api.Op{
 		ID: "getRequest", Method: http.MethodGet, Path: "/requests/{id}",
 		Summary: "Get one Request with what approving it would do",
 		Status:  http.StatusOK,
-		Errors:  []*api.Code{requestNotFound},
+		Errors:  []*api.Code{requestNotFound, catalogUnreachable},
 	}, getRequest(n))
 
 	api.Register(o, api.Admin, api.Op{
@@ -171,6 +171,5 @@ func Routes(r *api.Router, n Owner) {
 		ID: "listRequestUsage", Method: http.MethodGet, Path: "/requests/usage",
 		Summary: "List each Member's Requests approved automatically this week",
 		Status:  http.StatusOK,
-		Errors:  []*api.Code{notBuiltYet},
 	}, listRequestUsage(n))
 }

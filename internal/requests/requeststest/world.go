@@ -58,6 +58,9 @@ type World struct {
 	// streams is each Person's live stream on the running Controller.
 	streams map[string]*stream
 	people  []Person
+	// schemas is the Controller's library schemas, to open a copy of its
+	// library.db.
+	schemas []storage.Schema[storage.Library]
 }
 
 type stream struct {
@@ -83,6 +86,7 @@ func New(t *testing.T, opts ...Option) *World {
 	w.sim = sim.Launch(t, s, sim.WithWalk(), sim.Edit(func(name string, e *node.Env) {
 		if name == controller {
 			e.Test.BeforeRequestsPass = w.beforePass
+			w.schemas = append(node.LibrarySchemas(e.Types), e.Test.Library...)
 		}
 	}))
 	if a := w.Keyed(t, http.MethodPut, "/api/v1/identity/address", map[string]string{"address": "https://home.example.test"}); a.Status != http.StatusOK {

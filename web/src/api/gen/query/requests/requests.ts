@@ -87,6 +87,7 @@ import type {
   GetRequest409,
   GetRequest422,
   GetRequest500,
+  GetRequest502,
   GetRequestSettings401,
   GetRequestSettings403,
   GetRequestSettings409,
@@ -105,20 +106,17 @@ import type {
   ListMyRequests409,
   ListMyRequests422,
   ListMyRequests500,
-  ListMyRequests501,
   ListMyRequestsParams,
   ListRequestUsage401,
   ListRequestUsage403,
   ListRequestUsage409,
   ListRequestUsage500,
-  ListRequestUsage501,
   ListRequests401,
   ListRequests403,
   ListRequests404,
   ListRequests409,
   ListRequests422,
   ListRequests500,
-  ListRequests501,
   ListRequestsParams,
   MakeRequest401,
   MakeRequest403,
@@ -233,7 +231,6 @@ export const getListMyRequestsSuspenseQueryOptions = <
     | ListMyRequests409
     | ListMyRequests422
     | ListMyRequests500
-    | ListMyRequests501
   >,
 >(
   params?: ListMyRequestsParams,
@@ -272,7 +269,6 @@ export type ListMyRequestsSuspenseQueryError = ErrorType<
   | ListMyRequests409
   | ListMyRequests422
   | ListMyRequests500
-  | ListMyRequests501
 >;
 
 export function useListMyRequestsSuspense<
@@ -284,7 +280,6 @@ export function useListMyRequestsSuspense<
     | ListMyRequests409
     | ListMyRequests422
     | ListMyRequests500
-    | ListMyRequests501
   >,
 >(
   params: undefined | ListMyRequestsParams,
@@ -305,7 +300,6 @@ export function useListMyRequestsSuspense<
     | ListMyRequests409
     | ListMyRequests422
     | ListMyRequests500
-    | ListMyRequests501
   >,
 >(
   params?: ListMyRequestsParams,
@@ -326,7 +320,6 @@ export function useListMyRequestsSuspense<
     | ListMyRequests409
     | ListMyRequests422
     | ListMyRequests500
-    | ListMyRequests501
   >,
 >(
   params?: ListMyRequestsParams,
@@ -351,7 +344,6 @@ export function useListMyRequestsSuspense<
     | ListMyRequests409
     | ListMyRequests422
     | ListMyRequests500
-    | ListMyRequests501
   >,
 >(
   params?: ListMyRequestsParams,
@@ -1826,7 +1818,6 @@ export const getListRequestsSuspenseQueryOptions = <
     | ListRequests409
     | ListRequests422
     | ListRequests500
-    | ListRequests501
   >,
 >(
   params?: ListRequestsParams,
@@ -1863,7 +1854,6 @@ export type ListRequestsSuspenseQueryError = ErrorType<
   | ListRequests409
   | ListRequests422
   | ListRequests500
-  | ListRequests501
 >;
 
 export function useListRequestsSuspense<
@@ -1875,7 +1865,6 @@ export function useListRequestsSuspense<
     | ListRequests409
     | ListRequests422
     | ListRequests500
-    | ListRequests501
   >,
 >(
   params: undefined | ListRequestsParams,
@@ -1896,7 +1885,6 @@ export function useListRequestsSuspense<
     | ListRequests409
     | ListRequests422
     | ListRequests500
-    | ListRequests501
   >,
 >(
   params?: ListRequestsParams,
@@ -1917,7 +1905,6 @@ export function useListRequestsSuspense<
     | ListRequests409
     | ListRequests422
     | ListRequests500
-    | ListRequests501
   >,
 >(
   params?: ListRequestsParams,
@@ -1942,7 +1929,6 @@ export function useListRequestsSuspense<
     | ListRequests409
     | ListRequests422
     | ListRequests500
-    | ListRequests501
   >,
 >(
   params?: ListRequestsParams,
@@ -2597,11 +2583,7 @@ export const getListRequestUsageQueryKey = () => {
 export const getListRequestUsageSuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof listRequestUsage>>,
   TError = ErrorType<
-    | ListRequestUsage401
-    | ListRequestUsage403
-    | ListRequestUsage409
-    | ListRequestUsage500
-    | ListRequestUsage501
+    ListRequestUsage401 | ListRequestUsage403 | ListRequestUsage409 | ListRequestUsage500
   >,
 >(options?: {
   query?: Partial<
@@ -2631,21 +2613,13 @@ export type ListRequestUsageSuspenseQueryResult = NonNullable<
   Awaited<ReturnType<typeof listRequestUsage>>
 >;
 export type ListRequestUsageSuspenseQueryError = ErrorType<
-  | ListRequestUsage401
-  | ListRequestUsage403
-  | ListRequestUsage409
-  | ListRequestUsage500
-  | ListRequestUsage501
+  ListRequestUsage401 | ListRequestUsage403 | ListRequestUsage409 | ListRequestUsage500
 >;
 
 export function useListRequestUsageSuspense<
   TData = Awaited<ReturnType<typeof listRequestUsage>>,
   TError = ErrorType<
-    | ListRequestUsage401
-    | ListRequestUsage403
-    | ListRequestUsage409
-    | ListRequestUsage500
-    | ListRequestUsage501
+    ListRequestUsage401 | ListRequestUsage403 | ListRequestUsage409 | ListRequestUsage500
   >,
 >(
   options: {
@@ -2659,11 +2633,7 @@ export function useListRequestUsageSuspense<
 export function useListRequestUsageSuspense<
   TData = Awaited<ReturnType<typeof listRequestUsage>>,
   TError = ErrorType<
-    | ListRequestUsage401
-    | ListRequestUsage403
-    | ListRequestUsage409
-    | ListRequestUsage500
-    | ListRequestUsage501
+    ListRequestUsage401 | ListRequestUsage403 | ListRequestUsage409 | ListRequestUsage500
   >,
 >(
   options?: {
@@ -2677,11 +2647,7 @@ export function useListRequestUsageSuspense<
 export function useListRequestUsageSuspense<
   TData = Awaited<ReturnType<typeof listRequestUsage>>,
   TError = ErrorType<
-    | ListRequestUsage401
-    | ListRequestUsage403
-    | ListRequestUsage409
-    | ListRequestUsage500
-    | ListRequestUsage501
+    ListRequestUsage401 | ListRequestUsage403 | ListRequestUsage409 | ListRequestUsage500
   >,
 >(
   options?: {
@@ -2699,11 +2665,7 @@ export function useListRequestUsageSuspense<
 export function useListRequestUsageSuspense<
   TData = Awaited<ReturnType<typeof listRequestUsage>>,
   TError = ErrorType<
-    | ListRequestUsage401
-    | ListRequestUsage403
-    | ListRequestUsage409
-    | ListRequestUsage500
-    | ListRequestUsage501
+    ListRequestUsage401 | ListRequestUsage403 | ListRequestUsage409 | ListRequestUsage500
   >,
 >(
   options?: {
@@ -2854,7 +2816,13 @@ export const getGetRequestQueryKey = (id: string) => {
 export const getGetRequestSuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof getRequest>>,
   TError = ErrorType<
-    GetRequest401 | GetRequest403 | GetRequest404 | GetRequest409 | GetRequest422 | GetRequest500
+    | GetRequest401
+    | GetRequest403
+    | GetRequest404
+    | GetRequest409
+    | GetRequest422
+    | GetRequest500
+    | GetRequest502
   >,
 >(
   id: string,
@@ -2883,13 +2851,25 @@ export const getGetRequestSuspenseQueryOptions = <
 
 export type GetRequestSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof getRequest>>>;
 export type GetRequestSuspenseQueryError = ErrorType<
-  GetRequest401 | GetRequest403 | GetRequest404 | GetRequest409 | GetRequest422 | GetRequest500
+  | GetRequest401
+  | GetRequest403
+  | GetRequest404
+  | GetRequest409
+  | GetRequest422
+  | GetRequest500
+  | GetRequest502
 >;
 
 export function useGetRequestSuspense<
   TData = Awaited<ReturnType<typeof getRequest>>,
   TError = ErrorType<
-    GetRequest401 | GetRequest403 | GetRequest404 | GetRequest409 | GetRequest422 | GetRequest500
+    | GetRequest401
+    | GetRequest403
+    | GetRequest404
+    | GetRequest409
+    | GetRequest422
+    | GetRequest500
+    | GetRequest502
   >,
 >(
   id: string,
@@ -2902,7 +2882,13 @@ export function useGetRequestSuspense<
 export function useGetRequestSuspense<
   TData = Awaited<ReturnType<typeof getRequest>>,
   TError = ErrorType<
-    GetRequest401 | GetRequest403 | GetRequest404 | GetRequest409 | GetRequest422 | GetRequest500
+    | GetRequest401
+    | GetRequest403
+    | GetRequest404
+    | GetRequest409
+    | GetRequest422
+    | GetRequest500
+    | GetRequest502
   >,
 >(
   id: string,
@@ -2915,7 +2901,13 @@ export function useGetRequestSuspense<
 export function useGetRequestSuspense<
   TData = Awaited<ReturnType<typeof getRequest>>,
   TError = ErrorType<
-    GetRequest401 | GetRequest403 | GetRequest404 | GetRequest409 | GetRequest422 | GetRequest500
+    | GetRequest401
+    | GetRequest403
+    | GetRequest404
+    | GetRequest409
+    | GetRequest422
+    | GetRequest500
+    | GetRequest502
   >,
 >(
   id: string,
@@ -2932,7 +2924,13 @@ export function useGetRequestSuspense<
 export function useGetRequestSuspense<
   TData = Awaited<ReturnType<typeof getRequest>>,
   TError = ErrorType<
-    GetRequest401 | GetRequest403 | GetRequest404 | GetRequest409 | GetRequest422 | GetRequest500
+    | GetRequest401
+    | GetRequest403
+    | GetRequest404
+    | GetRequest409
+    | GetRequest422
+    | GetRequest500
+    | GetRequest502
   >,
 >(
   id: string,

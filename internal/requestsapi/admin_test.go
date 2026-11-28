@@ -493,6 +493,15 @@ func outcomesOf(t *testing.T, a requeststest.Answer, ids []string) []string {
 	return out
 }
 
+// unreachableDetail fails t unless the detail of Request id, whose
+// catalog fails, answers catalog_unreachable.
+func unreachableDetail(t *testing.T, w *requeststest.World, ada requeststest.Person, id string) {
+	t.Helper()
+	if a := w.Call(t, ada, http.MethodGet, "/api/v1/requests/"+id, nil); !refused(t, a, http.StatusBadGateway, "catalog_unreachable", "") {
+		t.Errorf("the detail of a Request whose catalog fails = %d %s, want 502 catalog_unreachable", a.Status, a.Body)
+	}
+}
+
 // A batch answers one outcome per id, in the order asked, and a catalog
 // that fails for one Work costs only that Work's Requests.
 func TestBatchesAnswerAnOutcomePerID(t *testing.T) {
@@ -517,6 +526,7 @@ func TestBatchesAnswerAnOutcomePerID(t *testing.T) {
 		if _, err := w.Faults().Set(fault.Rule{ID: "down", Target: "tmdb", Params: map[string]string{"id": failing}, Fault: fault.Status{Code: http.StatusServiceUnavailable}}); err != nil {
 			t.Fatal(err)
 		}
+		unreachableDetail(t, w, ada, fails)
 		cases := []struct {
 			path string
 			ids  []string

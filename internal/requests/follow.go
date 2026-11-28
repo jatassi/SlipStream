@@ -10,7 +10,8 @@ import (
 
 // Follow makes by a Watcher of id, or with on false stops it. Only an
 // active Request someone else made can be followed, and only while
-// taking Requests is on.
+// taking Requests is on. Following a Request with no requester makes by
+// its requester.
 func (s *Requests) Follow(ctx context.Context, by identity.Account, id ID, on bool) error {
 	if on {
 		snap, err := s.wait(ctx)
@@ -36,7 +37,10 @@ func (s *Requests) Follow(ctx context.Context, by identity.Account, id ID, on bo
 			_, err := q.DeleteWatcher(ctx, db.DeleteWatcherParams{RequestID: id, AccountID: by.Profile().ID})
 			return err
 		}
-		return q.InsertWatcher(ctx, db.InsertWatcherParams{RequestID: id, AccountID: by.Profile().ID, WatchedAt: storage.FromTime(s.cfg.Clock())})
+		if err := q.InsertWatcher(ctx, db.InsertWatcherParams{RequestID: id, AccountID: by.Profile().ID, WatchedAt: storage.FromTime(s.cfg.Clock())}); err != nil {
+			return err
+		}
+		return s.passOnIn(ctx, tx, id)
 	})
 	if err != nil {
 		return err

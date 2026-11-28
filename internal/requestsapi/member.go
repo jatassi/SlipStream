@@ -3,6 +3,7 @@ package requestsapi
 import (
 	"context"
 	"errors"
+	"time"
 
 	"github.com/jatassi/slipstream/internal/api"
 	"github.com/jatassi/slipstream/internal/identity"
@@ -18,7 +19,7 @@ func getMyRequestsStatus(n Owner) func(context.Context, identity.Account, *struc
 		if err != nil {
 			return nil, answer(err)
 		}
-		out := memberStatus{Open: st.Open, AutoApprove: st.AutoApprove, Zone: st.Zone.String(), Types: make([]memberTypeUse, len(st.Types))}
+		out := memberStatus{Open: st.Open, AutoApprove: st.AutoApprove, Zone: zoneName(st.Zone), Types: make([]memberTypeUse, len(st.Types))}
 		for i, t := range st.Types {
 			out.Types[i] = memberTypeUse{
 				ContentType: string(t.Type), Noun: noun{One: t.Noun.One, Many: t.Noun.Many},
@@ -27,6 +28,15 @@ func getMyRequestsStatus(n Owner) func(context.Context, identity.Account, *struc
 		}
 		return &statusOutput{Body: out}, nil
 	}
+}
+
+// zoneName is loc's IANA name. A Node given no zone runs in the process's
+// Local, which Go can't name, so it answers UTC.
+func zoneName(loc *time.Location) string {
+	if name := loc.String(); name != "Local" {
+		return name
+	}
+	return "UTC"
 }
 
 func makeRequest(n Owner) func(context.Context, identity.Account, *makeRequestInput) (*madeOutput, error) {

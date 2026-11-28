@@ -21,6 +21,7 @@ import (
 	"github.com/jatassi/slipstream/internal/indexers"
 	"github.com/jatassi/slipstream/internal/link"
 	"github.com/jatassi/slipstream/internal/live"
+	"github.com/jatassi/slipstream/internal/node/surface"
 	"github.com/jatassi/slipstream/internal/nodes"
 	"github.com/jatassi/slipstream/internal/nodes/nodestest"
 	"github.com/jatassi/slipstream/internal/reconciling"
@@ -54,7 +55,9 @@ type shell struct {
 // requestsOn is Requests over lib, running until the test ends.
 func requestsOn(t *testing.T, lib *storage.DB[storage.Library]) *requests.Requests {
 	t.Helper()
-	rq := requests.New(requests.Config{Library: lib, Timings: requests.Timings{Settle: 2 * time.Second}, Clock: time.Now, Zone: time.UTC, Log: slog.New(slog.DiscardHandler)})
+	hub := live.NewHub(surface.Events)
+	t.Cleanup(hub.Close)
+	rq := requests.New(requests.Config{Library: lib, Hub: hub, Timings: requests.Timings{Settle: 2 * time.Second}, Clock: time.Now, Zone: time.UTC, Log: slog.New(slog.DiscardHandler)})
 	ctx, cancel := context.WithCancel(t.Context())
 	done := make(chan error, 1)
 	go func() { done <- rq.Run(ctx) }()

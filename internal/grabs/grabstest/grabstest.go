@@ -9,11 +9,14 @@ import (
 	"time"
 
 	"github.com/jatassi/slipstream/internal/grabs"
+	"github.com/jatassi/slipstream/internal/grabs/internal/db"
 	"github.com/jatassi/slipstream/internal/history/entry"
 	"github.com/jatassi/slipstream/internal/history/entry/entrytest"
+	"github.com/jatassi/slipstream/internal/indexers"
 	"github.com/jatassi/slipstream/internal/setting"
 	"github.com/jatassi/slipstream/internal/storage"
 	"github.com/jatassi/slipstream/internal/tasks"
+	"github.com/jatassi/slipstream/internal/works"
 )
 
 // Blocked puts e on lib's Blocklist through the Blocklist's one writer,
@@ -27,6 +30,22 @@ func Blocked(t testing.TB, lib *storage.DB[storage.Library], e grabs.BlockEntry)
 	if err != nil {
 		t.Fatal(err)
 	}
+}
+
+// Gap is the gap Backlog search keeps between searches of work's group,
+// as its due row in lib holds it.
+func Gap(t testing.TB, lib *storage.DB[storage.Library], work works.WorkID, group indexers.GroupKey) time.Duration {
+	t.Helper()
+	var gap time.Duration
+	err := lib.Read(t.Context(), func(ctx context.Context, r storage.Reader[storage.Library]) error {
+		row, err := db.New(r).GetDue(ctx, db.GetDueParams{WorkID: work, GroupKey: group})
+		gap = time.Duration(row.GapSeconds) * time.Second
+		return err
+	})
+	if err != nil {
+		t.Fatalf("reading the due row of %s in Work %s: %v", group, work, err)
+	}
+	return gap
 }
 
 // Cadences is the Scheduled tasks' cadences as grabs reads them: Backlog

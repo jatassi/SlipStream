@@ -608,21 +608,19 @@ type status struct {
 }
 
 // A Member's status lists each type they can ask for at the default limit
-// with nothing used, renewing at a Monday midnight in the zone it names.
+// with nothing used, renewing at a Monday midnight. The World's Node has
+// no zone, so it runs in the process's Local, which has no IANA name, and
+// the status names UTC.
 func TestStatusOfANewMember(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		w := requeststest.New(t)
 		sam := w.Member(t, "Sam Reed", nil)
 		st := requeststest.Decode[status](t, w.Call(t, sam, http.MethodGet, mine+"/status", nil), http.StatusOK)
-		if !st.Open || st.AutoApprove || len(st.Types) != 2 {
-			t.Fatalf("status = %+v, want open, no auto-approve and two types", st)
-		}
-		zone, err := time.LoadLocation(st.Zone)
-		if err != nil {
-			t.Fatal(err)
+		if !st.Open || st.AutoApprove || len(st.Types) != 2 || st.Zone != "UTC" {
+			t.Fatalf("status = %+v, want open, no auto-approve, two types and the zone UTC", st)
 		}
 		for _, ty := range st.Types {
-			at := ty.RenewsAt.In(zone)
+			at := ty.RenewsAt.In(time.Local)
 			if ty.Used != 0 || ty.Limit == nil || *ty.Limit != 5 || at.Weekday() != time.Monday || at.Hour() != 0 || at.Minute() != 0 {
 				t.Errorf("%s: used %d, limit %v, renews %v; want 0 of 5, renewing at a Monday midnight", ty.ContentType, ty.Used, ty.Limit, at)
 			}
