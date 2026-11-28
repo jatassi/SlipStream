@@ -225,7 +225,6 @@ func TestIssuingRefusesAGrantItCantOffer(t *testing.T) {
 		{grants: `"mediaServers":[{"server":"` + loft.String() + `"}]`, status: 409, code: "not_shown_to_members", names: "Loft"},
 		{grants: `"mediaServers":[{"server":"` + gone.String() + `"}]`, status: 409, code: "not_shown_to_members"},
 		{grants: `"mediaServers":[{"server":"` + attic.String() + `","plexHome":true}]`, status: 422, code: "plex_home_not_plex", names: "Attic"},
-		{grants: `"requests":{"autoApprove":true,"limits":[{"contentType":"movie","weekly":2}]}`, status: 422, code: "not_built_yet"},
 	} {
 		w := n.as(a, http.MethodPost, "/api/v1/signup-links", `{"email":"grace@example.com",`+c.grants+`}`)
 		got := decode[struct{ Code, Detail string }](t, w, c.status)

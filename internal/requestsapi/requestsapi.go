@@ -28,14 +28,14 @@ func Routes(r *api.Router, n Owner) {
 		ID: "searchRequestable", Method: http.MethodGet, Path: "/account/requests/search",
 		Summary: "Search the catalog of a Content Type for something to ask for",
 		Status:  http.StatusOK,
-		Errors:  []*api.Code{notRequestable, searchingTooOften.Code, catalogUnreachable, notBuiltYet},
+		Errors:  []*api.Code{notRequestable, searchingTooOften.Code, catalogUnreachable},
 	}, searchRequestable(n))
 
 	api.Register(o, api.Account, api.Op{
 		ID: "getRequestable", Method: http.MethodGet, Path: "/account/requests/catalog/{contentType}/{key}",
 		Summary: "Get the request sheet of a Work: its levels and Items with what the library has of each",
 		Status:  http.StatusOK,
-		Errors:  []*api.Code{notRequestable, searchingTooOften.Code, catalogUnreachable, requestNotFound, notBuiltYet},
+		Errors:  []*api.Code{notRequestable, searchingTooOften.Code, catalogUnreachable, requestNotFound},
 	}, getRequestable(n))
 
 	api.Register(o, api.Account, api.Op{
@@ -158,14 +158,14 @@ func Routes(r *api.Router, n Owner) {
 		ID: "getMemberRequests", Method: http.MethodGet, Path: "/accounts/{id}/requests",
 		Summary: "Get a Member's auto-approve and Request limits, with this week's use",
 		Status:  http.StatusOK,
-		Errors:  []*api.Code{accountNotFound, adminAccount, notBuiltYet},
+		Errors:  []*api.Code{accountNotFound, adminAccount},
 	}, getMemberRequests(n))
 
 	api.Register(o, api.Admin, api.Op{
 		ID: "updateMemberRequests", Method: http.MethodPut, Path: "/accounts/{id}/requests",
 		Summary: "Change a Member's auto-approve and Request limits",
 		Status:  http.StatusOK,
-		Errors:  []*api.Code{accountNotFound, adminAccount, requestLimitRange, notBuiltYet},
+		Errors:  []*api.Code{accountNotFound, adminAccount, requestLimitRange},
 	}, updateMemberRequests(n))
 
 	api.Register(o, api.Admin, api.Op{
