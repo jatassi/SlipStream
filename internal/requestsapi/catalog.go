@@ -6,6 +6,7 @@ import (
 
 	"github.com/jatassi/slipstream/internal/api"
 	"github.com/jatassi/slipstream/internal/identity"
+	"github.com/jatassi/slipstream/internal/metadata/artwork"
 	"github.com/jatassi/slipstream/internal/requests"
 	"github.com/jatassi/slipstream/internal/works"
 )
@@ -18,17 +19,32 @@ func owned(n Owner) *requests.Requests {
 	return s
 }
 
+func minted(n Owner) artwork.Minter {
+	m, ok := n.Minter()
+	if !ok {
+		panic("requestsapi: a Requests operation ran on a Node that is no Controller")
+	}
+	return m
+}
+
+func urlOrNull(m artwork.Minter, r artwork.Ref) *string {
+	if r.IsZero() {
+		return nil
+	}
+	return new(m.URL(r))
+}
+
 func searchRequestable(n Owner) func(context.Context, identity.Account, *searchInput) (*searchOutput, error) {
 	return func(ctx context.Context, by identity.Account, in *searchInput) (*searchOutput, error) {
 		results, err := owned(n).Search(ctx, by, works.TypeID(in.ContentType), in.Query)
 		if err != nil {
 			return nil, answer(err)
 		}
-		out := searchResults{Results: make([]found, len(results))}
+		m, out := minted(n), searchResults{Results: make([]found, len(results))}
 		for i, f := range results {
 			c := f.Candidate
 			out.Results[i] = found{
-				Key: string(c.Key), Label: c.Label, Year: yearOf(c.Fields), Overview: c.Overview, WorkID: workIDOf(c.WorkID),
+				Key: string(c.Key), Label: c.Label, Year: yearOf(c.Fields), Poster: urlOrNull(m, c.Poster), Overview: c.Overview, WorkID: workIDOf(c.WorkID),
 				Availability: availabilityWord(f.Availability), Request: briefWire(f.Request),
 			}
 		}

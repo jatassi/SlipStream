@@ -47,14 +47,11 @@ func (s *Requests) denyIn(ctx context.Context, tx *storage.Tx[storage.Library], 
 // adminDeleteIn deletes Request id, whatever its decision, with its picks
 // and Watchers, and records it.
 func (s *Requests) adminDeleteIn(ctx context.Context, tx *storage.Tx[storage.Library], by actor, id ID) error {
-	f, err := factsIn(ctx, tx, id)
+	row, err := rowIn(ctx, tx, id)
 	if err != nil {
 		return err
 	}
-	if err := db.New(tx).DeleteRequest(ctx, id); err != nil {
-		return err
-	}
-	return requestDeleted.Record(ctx, tx, s.cfg.History, f.by(by))
+	return s.deleteIn(ctx, tx, row, by.entry)
 }
 
 // decided is a Pending Request's decision: approved as Approval, or denied

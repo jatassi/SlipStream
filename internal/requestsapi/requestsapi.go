@@ -6,6 +6,7 @@ import (
 	"net/http"
 
 	"github.com/jatassi/slipstream/internal/api"
+	"github.com/jatassi/slipstream/internal/metadata/artwork"
 	"github.com/jatassi/slipstream/internal/requests"
 	"github.com/jatassi/slipstream/internal/settingapi"
 )
@@ -13,6 +14,9 @@ import (
 type Owner interface {
 	// Requests is false unless the Node is a Controller.
 	Requests() (*requests.Requests, bool)
+	// Minter signs the poster URLs the answers carry, false unless the Node
+	// is a Controller.
+	Minter() (artwork.Minter, bool)
 }
 
 func Routes(r *api.Router, n Owner) {

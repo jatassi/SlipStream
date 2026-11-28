@@ -14,7 +14,7 @@ import (
 // Watcher when it has one. It works while taking Requests is off.
 func (s *Requests) Cancel(ctx context.Context, by identity.Account, id ID) error {
 	err := s.cfg.Library.Write(ctx, func(ctx context.Context, tx *storage.Tx[storage.Library]) error {
-		row, err := s.rowIn(ctx, tx, id)
+		row, err := rowIn(ctx, tx, id)
 		switch {
 		case err != nil:
 			return err

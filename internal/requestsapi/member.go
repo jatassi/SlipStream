@@ -6,6 +6,8 @@ import (
 
 	"github.com/jatassi/slipstream/internal/api"
 	"github.com/jatassi/slipstream/internal/identity"
+	"github.com/jatassi/slipstream/internal/library"
+	"github.com/jatassi/slipstream/internal/metadata/artwork"
 	"github.com/jatassi/slipstream/internal/requests"
 	"github.com/jatassi/slipstream/internal/works"
 )
@@ -40,7 +42,7 @@ func makeRequest(n Owner) func(context.Context, identity.Account, *makeRequestIn
 		if err != nil {
 			return nil, answer(err)
 		}
-		return &madeOutput{Body: made{Request: memberRequestOf(m.Request), Covered: followablesOf(m.Covered)}}, nil
+		return &madeOutput{Body: made{Request: memberRequestOf(minted(n), m.Request), Covered: followablesOf(m.Covered)}}, nil
 	}
 }
 
@@ -51,34 +53,16 @@ func askingOf(in *makeRequestInput) (requests.Asking, error) {
 	if err != nil {
 		return requests.Asking{}, api.Invalid.On("key", "Use a key from the search results.")
 	}
-	a := requests.Asking{Type: works.TypeID(b.ContentType), Key: key, Future: b.Future}
-	if a.Ask.Levels, err = keysOf(b.Levels); err != nil {
-		return requests.Asking{}, api.Invalid.On("levels", "Use keys from the request sheet.")
-	}
-	if a.Ask.Items, err = keysOf(b.Items); err != nil {
-		return requests.Asking{}, api.Invalid.On("items", "Use keys from the request sheet.")
-	}
+	a := requests.Asking{Type: works.TypeID(b.ContentType), Key: key, Future: b.Future, Ask: library.Picks{Levels: keysOf(b.Levels), Items: keysOf(b.Items)}}
 	if a.Note, _, err = requests.ParseNote(b.Note); err != nil {
 		return requests.Asking{}, api.Invalid.On("note", "Use 200 characters or fewer.")
 	}
 	return a, nil
 }
 
-func keysOf(ss []string) ([]works.Key, error) {
-	out := make([]works.Key, len(ss))
-	for i, s := range ss {
-		k, err := works.ParseKey(s)
-		if err != nil {
-			return nil, err
-		}
-		out[i] = k
-	}
-	return out, nil
-}
-
 func getMyRequest(n Owner) func(context.Context, identity.Account, *idInput) (*memberRequestOutput, error) {
 	return func(ctx context.Context, by identity.Account, in *idInput) (*memberRequestOutput, error) {
-		id, err := idOf(in.ID)
+		id, err := requestID(in.ID)
 		if err != nil {
 			return nil, err
 		}
@@ -86,13 +70,13 @@ func getMyRequest(n Owner) func(context.Context, identity.Account, *idInput) (*m
 		if err != nil {
 			return nil, answer(err)
 		}
-		return &memberRequestOutput{Body: memberRequestOf(seen)}, nil
+		return &memberRequestOutput{Body: memberRequestOf(minted(n), seen)}, nil
 	}
 }
 
 func cancelRequest(n Owner) func(context.Context, identity.Account, *idInput) (*struct{}, error) {
 	return func(ctx context.Context, by identity.Account, in *idInput) (*struct{}, error) {
-		id, err := idOf(in.ID)
+		id, err := requestID(in.ID)
 		if err != nil {
 			return nil, err
 		}
@@ -113,7 +97,7 @@ func unfollowRequest(n Owner) func(context.Context, identity.Account, *idInput) 
 
 func following(n Owner, on bool) func(context.Context, identity.Account, *idInput) (*struct{}, error) {
 	return func(ctx context.Context, by identity.Account, in *idInput) (*struct{}, error) {
-		id, err := idOf(in.ID)
+		id, err := requestID(in.ID)
 		if err != nil {
 			return nil, err
 		}
@@ -124,8 +108,8 @@ func following(n Owner, on bool) func(context.Context, identity.Account, *idInpu
 	}
 }
 
-func memberRequestOf(s requests.Seen) memberRequest {
-	out := memberRequest{Request: requestOf(s.Row), Mine: s.Mine, Following: s.Following}
+func memberRequestOf(m artwork.Minter, s requests.Seen) memberRequest {
+	out := memberRequest{Request: requestOf(m, s.Row), Mine: s.Mine, Following: s.Following}
 	if s.Requester != nil {
 		out.Requester = &s.Requester.Name
 	}

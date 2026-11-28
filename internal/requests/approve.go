@@ -215,6 +215,6 @@ func byAdmin(by identity.Admin) actor {
 }
 
 // automatic is an automatic approval for the Member named member.
-func automatic(member string) actor { //nolint:unused // Member asking's auto-approval is built next
+func automatic(member string) actor {
 	return actor{lib: library.Automatic(member), entry: entry.Actor{For: member}}
 }

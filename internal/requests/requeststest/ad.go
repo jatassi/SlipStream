@@ -7,7 +7,10 @@ import (
 	"time"
 
 	"github.com/jatassi/slipstream/fakes/fault"
+	"github.com/jatassi/slipstream/internal/identity"
+	"github.com/jatassi/slipstream/internal/requests/internal/db"
 	"github.com/jatassi/slipstream/internal/storage"
+	"github.com/jatassi/slipstream/internal/works"
 )
 
 // Faults is the Plan the World's fakes read, the catalogs' included: a
@@ -107,35 +110,33 @@ func (w *World) Seed(t *testing.T, asks ...Asked) []string {
 	return ids
 }
 
-func seedIn(ctx context.Context, tx *storage.Tx[storage.Library], a Asked) (storage.UUID, error) {
-	id := storage.NewUUID()
+func seedIn(ctx context.Context, tx *storage.Tx[storage.Library], a Asked) (db.RequestID, error) {
+	id := db.RequestID{UUID: storage.NewUUID()}
 	by, err := storage.ParseUUID(a.By.Account)
 	if err != nil {
 		return id, err
 	}
-	now := storage.FromTime(simToday())
-	decision, approval, decided := "pending", (*string)(nil), storage.Time{}
-	if a.Auto {
-		decision, approval, decided = "approved", new("auto"), now
-	}
-	if _, err := tx.ExecContext(ctx, `INSERT INTO requests_request (id, content_type, work_key, label, account_id, future, made_at, decision, approval, decided_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, id, a.ContentType, a.Key, a.Label, by, a.Future, now, decision, approval, decided); err != nil {
+	q, now := db.New(tx), storage.FromTime(simToday())
+	err = q.InsertRequest(ctx, db.InsertRequestParams{ID: id, ContentType: works.TypeID(a.ContentType), WorkKey: works.Key(a.Key), Label: a.Label, AccountID: identity.AccountID{UUID: by}, Future: a.Future, MadeAt: now})
+	if err != nil {
 		return id, err
 	}
 	for _, l := range a.Levels {
-		if _, err := tx.ExecContext(ctx, `INSERT INTO requests_pick (request_id, level_key, label) VALUES (?, ?, ?)`, id, l.Key, l.Label); err != nil {
+		if err := q.InsertPick(ctx, db.InsertPickParams{RequestID: id, LevelKey: new(works.Key(l.Key)), Label: l.Label}); err != nil {
 			return id, err
 		}
 	}
 	for _, it := range a.Items {
-		var key, label *string
+		pick := db.InsertPickParams{RequestID: id, ItemKey: new(works.Key(it.Key)), Label: it.Label}
 		if it.In != nil {
-			key, label = &it.In.Key, &it.In.Label
+			pick.ParentKey, pick.ParentLabel = new(works.Key(it.In.Key)), &it.In.Label
 		}
-		if _, err := tx.ExecContext(ctx, `INSERT INTO requests_pick (request_id, item_key, label, parent_key, parent_label) VALUES (?, ?, ?, ?, ?)`,
-			id, it.Key, it.Label, key, label); err != nil {
+		if err := q.InsertPick(ctx, pick); err != nil {
 			return id, err
 		}
 	}
-	return id, nil
+	if !a.Auto {
+		return id, nil
+	}
+	return id, q.Decide(ctx, db.DecideParams{ID: id, Decision: "approved", Approval: new("auto"), DecidedAt: now})
 }

@@ -2,9 +2,11 @@ package requestsapi_test
 
 import (
 	"encoding/json"
+	"maps"
 	"math/rand/v2"
 	"net/http"
 	"slices"
+	"strings"
 	"sync"
 	"testing"
 	"testing/synctest"
@@ -30,6 +32,7 @@ type memberRequest struct {
 	Following bool    `json:"following"`
 	Watchers  int     `json:"watchers"`
 	Note      string  `json:"note"`
+	Poster    *string `json:"poster"`
 	Stage     string  `json:"stage"`
 	Picks     struct {
 		Levels []struct {
@@ -57,7 +60,7 @@ func (r memberRequest) items() []string {
 	return out
 }
 
-type problem struct {
+type refusal struct {
 	Code     string `json:"code"`
 	Requests []struct {
 		ID        string  `json:"id"`
@@ -66,9 +69,9 @@ type problem struct {
 	} `json:"requests"`
 }
 
-func problemOf(t *testing.T, a requeststest.Answer) problem {
+func refusalOf(t *testing.T, a requeststest.Answer) refusal {
 	t.Helper()
-	var p problem
+	var p refusal
 	if err := json.Unmarshal([]byte(a.Body), &p); err != nil {
 		t.Fatalf("answered %s: %v", a.Body, err)
 	}
@@ -94,11 +97,11 @@ func TestCreateWalk(t *testing.T) {
 		w := requeststest.New(t)
 		ada := w.Admin(t, "Ada Okafor")
 		one, many := w.Types(t, ada)
-		orchard, lanterns := w.Key(t, one, "The Quiet Orchard"), w.Key(t, one, "Lanterns at Low Tide")
+		orchard, lanterns, kettle := w.Key(t, one, "The Quiet Orchard"), w.Key(t, one, "Lanterns at Low Tide"), w.Key(t, one, "Copper Kettle")
 		tin, brass := w.Key(t, many, "The Tin Signal"), w.Key(t, many, "Brass Meridian")
-		brassRec := w.Record(t, ada, many, brass)
+		brassRec := w.Record(t, many.ID, brass)
 		b1, b2 := brassRec.Levels[0].Key, brassRec.Levels[1].Key
-		t1 := w.Record(t, ada, many, tin).Levels[0].Key
+		t1 := w.Record(t, many.ID, tin).Levels[0].Key
 		sam, lin, noor := w.Member(t, "Sam Reed", nil), w.Member(t, "Lin Park", nil), w.Member(t, "Noor Haddad", nil)
 		setOn := func(on bool) func() {
 			return func() {
@@ -116,7 +119,9 @@ func TestCreateWalk(t *testing.T) {
 			{name: "future on a Work that doesn't monitor new Items", before: func() { w.MonitorAll(t, ada, w.Add(t, many, brass), false) }, as: lin, ask: asked{ContentType: many.ID, Key: brass, Levels: []string{b1}, Future: true}, status: http.StatusCreated, kinds: []string{"request_made"}, levels: []string{b1}, pending: true},
 			{name: "partly covered", as: noor, ask: asked{ContentType: many.ID, Key: brass, Levels: []string{b1, b2}, Future: true}, status: http.StatusCreated, kinds: []string{"request_made"}, levels: []string{b2}, pending: true, covers: []string{"future on a Work that doesn't monitor new Items"}},
 			{name: "wholly covered", as: sam, ask: asked{ContentType: many.ID, Key: brass, Levels: []string{b2}}, status: http.StatusConflict, code: "already_requested", covers: []string{"partly covered"}},
-			{name: "a type that can't be asked for", as: sam, ask: asked{ContentType: "shelf", Key: orchard}, status: http.StatusUnprocessableEntity, code: "not_requestable"},
+			{name: "a Member's while Requests are off", before: func() { setOpen(t, w, ada, false) }, as: sam, ask: asked{ContentType: one.ID, Key: kettle}, status: http.StatusConflict, code: "requests_closed"},
+			{name: "an Admin's own while Requests are off", as: ada, ask: asked{ContentType: one.ID, Key: kettle}, status: http.StatusCreated, kinds: []string{"request_approved", "works_added"}, added: true},
+			{name: "a type that can't be asked for", before: func() { setOpen(t, w, ada, true) }, as: sam, ask: asked{ContentType: "shelf", Key: orchard}, status: http.StatusUnprocessableEntity, code: "not_requestable"},
 			{name: "a key the catalog lacks", as: sam, ask: asked{ContentType: one.ID, Key: orchard + "9"}, status: http.StatusUnprocessableEntity, code: "not_requestable"},
 			{name: "a level the Work lacks", as: sam, ask: asked{ContentType: many.ID, Key: tin, Levels: []string{"no-such-level"}}, status: http.StatusUnprocessableEntity, code: "not_requestable"},
 			{name: "no picks on a type of many Items", as: sam, ask: asked{ContentType: many.ID, Key: tin}, status: http.StatusUnprocessableEntity, code: "invalid"},
@@ -127,6 +132,14 @@ func TestCreateWalk(t *testing.T) {
 			s.run(t, w, ada, made)
 		}
 	})
+}
+
+// setOpen has the Admin ada turn Requests on or off.
+func setOpen(t *testing.T, w *requeststest.World, ada requeststest.Person, on bool) {
+	t.Helper()
+	if a := w.Call(t, ada, http.MethodPut, "/api/v1/requests/settings", map[string]any{"values": map[string]bool{"requests.open": on}}); a.Status != http.StatusOK {
+		t.Fatalf("turning Requests on = %v answered %d %s", on, a.Status, a.Body)
+	}
 }
 
 type createStep struct {
@@ -157,7 +170,7 @@ func (s createStep) run(t *testing.T, w *requeststest.World, ada requeststest.Pe
 		t.Errorf("%s: recorded %v, want %v", s.name, got, s.kinds)
 	}
 	if s.code != "" {
-		p := problemOf(t, a)
+		p := refusalOf(t, a)
 		var follow []string
 		for _, r := range p.Requests {
 			follow = append(follow, r.ID)
@@ -179,6 +192,7 @@ func (s createStep) run(t *testing.T, w *requeststest.World, ada requeststest.Pe
 	for _, c := range got.Covered {
 		covered = append(covered, c.ID)
 	}
+	admins := posterOf(t, w, ada, r.ID)
 	switch {
 	case !r.Mine || r.Requester == nil || *r.Requester != s.as.Name:
 		t.Errorf("%s: the Request is %v's, mine %v, want %s's and mine", s.name, r.Requester, r.Mine, s.as.Name)
@@ -188,6 +202,8 @@ func (s createStep) run(t *testing.T, w *requeststest.World, ada requeststest.Pe
 		t.Errorf("%s: stored levels %v and Items %v, want %v and %v", s.name, r.levels(), r.items(), s.levels, s.items)
 	case !slices.Equal(covered, idsOf(made, s.covers)):
 		t.Errorf("%s: covered %v, want %v", s.name, covered, idsOf(made, s.covers))
+	case r.Poster == nil || !strings.HasPrefix(*r.Poster, "/") || admins == nil || *admins != *r.Poster:
+		t.Errorf("%s: the poster reads %v to its requester and %v to an Admin, want one path", s.name, r.Poster, admins)
 	case r.Note != s.ask.Note:
 		t.Errorf("%s: the note reads %q to its requester, want %q", s.name, r.Note, s.ask.Note)
 	case !slices.Contains(w.Events(t, s.as)[heard:], "requests.my-changed"):
@@ -211,6 +227,13 @@ func (s createStep) wasAdded(t *testing.T, w *requeststest.World, ada requestste
 	}
 }
 
+func posterOf(t *testing.T, w *requeststest.World, ada requeststest.Person, id string) *string {
+	t.Helper()
+	return requeststest.Decode[struct {
+		Poster *string `json:"poster"`
+	}](t, w.Call(t, ada, http.MethodGet, "/api/v1/requests/"+id, nil), http.StatusOK).Poster
+}
+
 func idsOf(made map[string]string, names []string) []string {
 	var out []string
 	for _, n := range names {
@@ -219,20 +242,26 @@ func idsOf(made map[string]string, names []string) []string {
 	return out
 }
 
-// Members asking at once for overlapping picks of one series end with no
-// Item named by two Requests.
+// Members asking at once for overlapping picks of one Work end with no
+// Item named by two Requests, and none approved automatically past its
+// requester's limit.
 func TestParallelCreatesNameEachItemOnce(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		w := requeststest.New(t)
 		ada := w.Admin(t, "Ada Okafor")
 		_, many := w.Types(t, ada)
 		tin := w.Key(t, many, "The Tin Signal")
-		rec := w.Record(t, ada, many, tin)
+		rec := w.Record(t, many.ID, tin)
 		under := map[string][]string{}
 		for _, l := range rec.Levels {
-			under[l.Key] = rec.Under(l.Key)
+			for _, it := range rec.Items[l.Key] {
+				under[l.Key] = append(under[l.Key], it.Key)
+			}
 		}
 		people := []requeststest.Person{w.Member(t, "Sam Reed", nil), w.Member(t, "Lin Park", nil), w.Member(t, "Noor Haddad", nil), w.Member(t, "Ivo Brandt", nil)}
+		limits := map[string]int{people[0].Name: 1, people[1].Name: 2}
+		w.AutoApprove(t, ada, people[0], map[string]int{many.ID: 1})
+		w.AutoApprove(t, ada, people[1], map[string]int{many.ID: 2})
 		rng := rand.New(rand.NewPCG(165, 40)) //nolint:gosec // a fixed draw the test replays
 		asks := make([][]asked, len(people))
 		for i := range people {
@@ -244,17 +273,33 @@ func TestParallelCreatesNameEachItemOnce(t *testing.T) {
 		if len(ids) == 0 {
 			t.Fatal("no create was made")
 		}
-		namer := map[string]string{}
-		for _, id := range ids {
-			r := requeststest.Decode[memberRequest](t, w.Call(t, people[0], http.MethodGet, mine+"/"+id, nil), http.StatusOK)
-			for _, it := range r.named(under) {
-				if other, ok := namer[it]; ok {
-					t.Errorf("Item %s is named by %s and %s", it, other, id)
-				}
-				namer[it] = id
-			}
-		}
+		namedOnce(t, w, ada, ids, under, limits)
 	})
+}
+
+// namedOnce checks no Item is named by two of Requests ids, each level
+// standing for the Items under lists under it, and no requester has more
+// approved automatically than limits allows.
+func namedOnce(t *testing.T, w *requeststest.World, ada requeststest.Person, ids []string, under map[string][]string, limits map[string]int) {
+	t.Helper()
+	namer, autos := map[string]string{}, map[string]int{}
+	for _, id := range ids {
+		r := requeststest.Decode[memberRequest](t, w.Call(t, ada, http.MethodGet, mine+"/"+id, nil), http.StatusOK)
+		if deref(asAdmin(t, w, ada, id).Approval) == "auto" {
+			autos[*r.Requester]++
+		}
+		for _, it := range r.named(under) {
+			if other, ok := namer[it]; ok {
+				t.Errorf("Item %s is named by %s and %s", it, other, id)
+			}
+			namer[it] = id
+		}
+	}
+	for name, n := range autos {
+		if limit, ok := limits[name]; !ok || n > limit {
+			t.Errorf("%s has %d Requests approved automatically, want at most %d", name, n, limit)
+		}
+	}
 }
 
 // named is the Items r picks, each level standing for the Items under
@@ -268,20 +313,22 @@ func (r memberRequest) named(under map[string][]string) []string {
 }
 
 // randomAsk picks about a third of rec's levels and Items, at least one.
-func randomAsk(rng *rand.Rand, contentType, key string, rec requeststest.Tree) asked {
+func randomAsk(rng *rand.Rand, contentType, key string, rec requeststest.Record) asked {
 	a := asked{ContentType: contentType, Key: key}
+	items := slices.Clone(rec.Loose)
 	for _, l := range rec.Levels {
 		if rng.IntN(3) == 0 {
 			a.Levels = append(a.Levels, l.Key)
 		}
+		items = append(items, rec.Items[l.Key]...)
 	}
-	for _, it := range rec.Items {
+	for _, it := range items {
 		if rng.IntN(3) == 0 {
 			a.Items = append(a.Items, it.Key)
 		}
 	}
 	if len(a.Levels)+len(a.Items) == 0 {
-		a.Items = []string{rec.Items[rng.IntN(len(rec.Items))].Key}
+		a.Items = []string{items[rng.IntN(len(items))].Key}
 	}
 	return a
 }
@@ -314,32 +361,48 @@ func createAll(t *testing.T, w *requeststest.World, people []requeststest.Person
 	return ids
 }
 
-// Cancel and follow in turn on Pending and approved Requests: each answer,
-// and who holds the Request after, with the History each records.
+// Cancel and follow in turn on Pending, approved and denied Requests, with
+// Requests on and off: each answer, and who holds the Request after, with
+// the History each records.
 func TestCancelAndFollowWalk(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		w := requeststest.New(t)
 		ada := w.Admin(t, "Ada Okafor")
-		one, _ := w.Types(t, ada)
-		orchard, lanterns, kettle := w.Key(t, one, "The Quiet Orchard"), w.Key(t, one, "Lanterns at Low Tide"), w.Key(t, one, "Copper Kettle")
+		one, many := w.Types(t, ada)
+		tin := w.Key(t, many, "The Tin Signal")
 		sam, lin, noor := w.Member(t, "Sam Reed", nil), w.Member(t, "Lin Park", nil), w.Member(t, "Noor Haddad", nil)
 		id := map[string]string{}
 		for _, m := range []struct {
 			name string
 			as   requeststest.Person
-			key  string
-		}{{"orchard", sam, orchard}, {"lanterns", ada, lanterns}, {"kettle", noor, kettle}} {
+			ask  asked
+		}{
+			{"orchard", sam, asked{ContentType: one.ID, Key: w.Key(t, one, "The Quiet Orchard")}},
+			{"lanterns", ada, asked{ContentType: one.ID, Key: w.Key(t, one, "Lanterns at Low Tide")}},
+			{"kettle", noor, asked{ContentType: one.ID, Key: w.Key(t, one, "Copper Kettle")}},
+			{"tin", lin, asked{ContentType: many.ID, Key: tin, Levels: []string{w.Record(t, many.ID, tin).Levels[0].Key}}},
+		} {
 			id[m.name] = requeststest.Decode[struct {
 				Request memberRequest `json:"request"`
-			}](t, w.Call(t, m.as, http.MethodPost, mine, asked{ContentType: one.ID, Key: m.key}), http.StatusCreated).Request.ID
+			}](t, w.Call(t, m.as, http.MethodPost, mine, m.ask), http.StatusCreated).Request.ID
 		}
 		const (
 			follow   = "follow"
 			unfollow = "unfollow"
 			cancel   = "cancel"
+			deny     = "deny"
 		)
-		calls := map[string]string{follow: http.MethodPut, unfollow: http.MethodDelete, cancel: http.MethodDelete}
+		calls := map[string]func(id string) (method, path string, body any){
+			follow:   func(id string) (string, string, any) { return http.MethodPut, mine + "/" + id + "/following", nil },
+			unfollow: func(id string) (string, string, any) { return http.MethodDelete, mine + "/" + id + "/following", nil },
+			cancel:   func(id string) (string, string, any) { return http.MethodDelete, mine + "/" + id, nil },
+			deny: func(id string) (string, string, any) {
+				return http.MethodPost, "/api/v1/requests/" + id + "/deny", map[string]string{"reason": "Not this week"}
+			},
+		}
+		off, on := func() { setOpen(t, w, ada, false) }, func() { setOpen(t, w, ada, true) }
 		steps := []struct {
+			before  func()
 			as      requeststest.Person
 			do, req string
 			status  int
@@ -359,21 +422,24 @@ func TestCancelAndFollowWalk(t *testing.T) {
 			{as: noor, do: cancel, req: "orchard", status: http.StatusNoContent, kinds: []string{"request_deleted"}},
 			{as: ada, do: cancel, req: "lanterns", status: http.StatusConflict, code: "not_pending"},
 			{as: sam, do: follow, req: "kettle", status: http.StatusNoContent, holder: &noor, watchers: 1},
+			{before: off, as: lin, do: follow, req: "kettle", status: http.StatusConflict, code: "requests_closed"},
 			{as: sam, do: unfollow, req: "kettle", status: http.StatusNoContent, holder: &noor, watchers: 0},
 			{as: noor, do: cancel, req: "kettle", status: http.StatusNoContent, kinds: []string{"request_deleted"}},
-			{as: sam, do: follow, req: "kettle", status: http.StatusNotFound, code: "not_found"},
+			{before: on, as: sam, do: follow, req: "kettle", status: http.StatusNotFound, code: "not_found"},
+			{as: ada, do: deny, req: "tin", status: http.StatusNoContent, kinds: []string{"request_denied"}, holder: &lin},
+			{as: sam, do: follow, req: "tin", status: http.StatusConflict, code: "not_active"},
 		}
 		for i, s := range steps {
-			path := mine + "/" + id[s.req]
-			if s.do != cancel {
-				path += "/following"
+			if s.before != nil {
+				s.before()
 			}
+			method, path, body := calls[s.do](id[s.req])
 			history := w.Kinds(t, ada)
-			a := w.Call(t, s.as, calls[s.do], path, nil)
+			a := w.Call(t, s.as, method, path, body)
 			if a.Status != s.status {
 				t.Fatalf("step %d, %s %s %s: answered %d %s, want %d", i, s.as.Name, s.do, s.req, a.Status, a.Body, s.status)
 			}
-			if got := newKinds(t, w, ada, history); !slices.Equal(got, s.kinds) || s.code != "" && problemOf(t, a).Code != s.code {
+			if got := newKinds(t, w, ada, history); !slices.Equal(got, s.kinds) || s.code != "" && codeOf(t, a) != s.code {
 				t.Errorf("step %d: answered %s and recorded %v, want %s and %v", i, a.Body, got, s.code, s.kinds)
 			}
 			if s.code == "" {
@@ -437,23 +503,117 @@ func TestPrivacyOfOneRequest(t *testing.T) {
 	})
 }
 
+// adminRequest is a Request as an Admin reads it.
+type adminRequest struct {
+	Stage    string  `json:"stage"`
+	Approval *string `json:"approval"`
+	Blocked  *string `json:"blocked"`
+}
+
+func asAdmin(t *testing.T, w *requeststest.World, ada requeststest.Person, id string) adminRequest {
+	t.Helper()
+	return requeststest.Decode[adminRequest](t, w.Call(t, ada, http.MethodGet, "/api/v1/requests/"+id, nil), http.StatusOK)
+}
+
+// approvalStep is one create and how the Admin then reads its Request.
+type approvalStep struct {
+	as    requeststest.Person
+	ask   asked
+	kinds []string
+	want  adminRequest
+}
+
+func (s approvalStep) run(t *testing.T, w *requeststest.World, ada requeststest.Person) {
+	t.Helper()
+	history := w.Kinds(t, ada)
+	id := requeststest.Decode[struct {
+		Request memberRequest `json:"request"`
+	}](t, w.Call(t, s.as, http.MethodPost, mine, s.ask), http.StatusCreated).Request.ID
+	got := asAdmin(t, w, ada, id)
+	if got.Stage != s.want.Stage || !equalPtr(got.Approval, s.want.Approval) || !equalPtr(got.Blocked, s.want.Blocked) {
+		t.Errorf("%s asking for %s: reads %s approved %v blocked %v, want %s approved %v blocked %v", s.as.Name, s.ask.Key, got.Stage, deref(got.Approval), deref(got.Blocked), s.want.Stage, deref(s.want.Approval), deref(s.want.Blocked))
+	}
+	if kinds := newKinds(t, w, ada, history); !slices.Equal(kinds, s.kinds) {
+		t.Errorf("%s asking for %s: recorded %v, want %v", s.as.Name, s.ask.Key, kinds, s.kinds)
+	}
+}
+
+func equalPtr(a, b *string) bool { return deref(a) == deref(b) }
+
+func deref(s *string) string {
+	if s == nil {
+		return "null"
+	}
+	return *s
+}
+
+// A Member approved automatically is approved up to the limit for each
+// Content Type, and Pending past it.
+func TestAutoApproveUpToTheLimit(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		w := requeststest.New(t)
+		ada := w.Admin(t, "Ada Okafor")
+		one, many := w.Types(t, ada)
+		sam := w.Member(t, "Sam Reed", nil)
+		w.AutoApprove(t, ada, sam, map[string]int{one.ID: 1})
+		tin := w.Key(t, many, "The Tin Signal")
+		added := []string{"request_auto_approved", "works_added"}
+		for _, s := range []approvalStep{
+			{as: sam, ask: asked{ContentType: one.ID, Key: w.Key(t, one, "The Quiet Orchard")}, kinds: added, want: adminRequest{Stage: "searching", Approval: new("auto")}},
+			{as: sam, ask: asked{ContentType: one.ID, Key: w.Key(t, one, "Lanterns at Low Tide")}, kinds: []string{"request_made"}, want: adminRequest{Stage: "pending"}},
+			{as: sam, ask: asked{ContentType: many.ID, Key: tin, Levels: []string{w.Record(t, many.ID, tin).Levels[0].Key}}, kinds: added, want: adminRequest{Stage: "searching", Approval: new("auto")}},
+		} {
+			s.run(t, w, ada)
+		}
+		used := map[string][2]int{}
+		for _, ty := range requeststest.Decode[status](t, w.Call(t, sam, http.MethodGet, mine+"/status", nil), http.StatusOK).Types {
+			used[ty.ContentType] = [2]int{ty.Used, *ty.Limit}
+		}
+		if want := map[string][2]int{one.ID: {1, 1}, many.ID: {1, 5}}; !maps.Equal(used, want) {
+			t.Errorf("status reads used and limit %v, want %v", used, want)
+		}
+	})
+}
+
+// With no root, an approval made at create can't add the Work: the
+// Request stays Pending and the Admin reads why.
+func TestCreateBlockedWithNoRoot(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		w := requeststest.New(t, requeststest.NoRoots())
+		ada := w.Admin(t, "Ada Okafor")
+		one, _ := w.Types(t, ada)
+		sam, lin := w.Member(t, "Sam Reed", nil), w.Member(t, "Lin Park", nil)
+		w.AutoApprove(t, ada, sam, nil)
+		made, blocked := []string{"request_made"}, adminRequest{Stage: "pending", Blocked: new("no_root")}
+		for _, s := range []approvalStep{
+			{as: ada, ask: asked{ContentType: one.ID, Key: w.Key(t, one, "The Quiet Orchard")}, kinds: made, want: blocked},
+			{as: sam, ask: asked{ContentType: one.ID, Key: w.Key(t, one, "Lanterns at Low Tide")}, kinds: made, want: blocked},
+			{as: lin, ask: asked{ContentType: one.ID, Key: w.Key(t, one, "Copper Kettle")}, kinds: made, want: adminRequest{Stage: "pending"}},
+		} {
+			s.run(t, w, ada)
+		}
+	})
+}
+
+type status struct {
+	Open        bool   `json:"open"`
+	AutoApprove bool   `json:"autoApprove"`
+	Zone        string `json:"zone"`
+	Types       []struct {
+		ContentType string    `json:"contentType"`
+		Used        int       `json:"used"`
+		Limit       *int      `json:"limit"`
+		RenewsAt    time.Time `json:"renewsAt"`
+	} `json:"types"`
+}
+
 // A Member's status lists each type they can ask for at the default limit
 // with nothing used, renewing at a Monday midnight in the zone it names.
 func TestStatusOfANewMember(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		w := requeststest.New(t)
 		sam := w.Member(t, "Sam Reed", nil)
-		st := requeststest.Decode[struct {
-			Open        bool   `json:"open"`
-			AutoApprove bool   `json:"autoApprove"`
-			Zone        string `json:"zone"`
-			Types       []struct {
-				ContentType string    `json:"contentType"`
-				Used        int       `json:"used"`
-				Limit       *int      `json:"limit"`
-				RenewsAt    time.Time `json:"renewsAt"`
-			} `json:"types"`
-		}](t, w.Call(t, sam, http.MethodGet, mine+"/status", nil), http.StatusOK)
+		st := requeststest.Decode[status](t, w.Call(t, sam, http.MethodGet, mine+"/status", nil), http.StatusOK)
 		if !st.Open || st.AutoApprove || len(st.Types) != 2 {
 			t.Fatalf("status = %+v, want open, no auto-approve and two types", st)
 		}

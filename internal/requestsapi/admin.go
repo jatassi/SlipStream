@@ -7,6 +7,7 @@ import (
 	"github.com/jatassi/slipstream/internal/api"
 	"github.com/jatassi/slipstream/internal/identity"
 	"github.com/jatassi/slipstream/internal/library"
+	"github.com/jatassi/slipstream/internal/metadata/artwork"
 	"github.com/jatassi/slipstream/internal/requests"
 	"github.com/jatassi/slipstream/internal/roots"
 	"github.com/jatassi/slipstream/internal/storage"
@@ -44,7 +45,7 @@ func getRequest(n Owner) func(context.Context, identity.Admin, *idInput) (*detai
 		if err != nil {
 			return nil, answer(err)
 		}
-		return &detailOutput{Body: detailOf(d)}, nil
+		return &detailOutput{Body: detailOf(minted(n), d)}, nil
 	}
 }
 
@@ -62,7 +63,7 @@ func approveRequest(n Owner) func(context.Context, identity.Admin, *approveInput
 		if err != nil {
 			return nil, answer(err)
 		}
-		out := approved{Request: adminRequestOf(ap.Request), WorkID: ap.Work.String(), ItemIDs: make([]string, len(ap.Items))}
+		out := approved{Request: adminRequestOf(minted(n), ap.Request), WorkID: ap.Work.String(), ItemIDs: make([]string, len(ap.Items))}
 		for i, it := range ap.Items {
 			out.ItemIDs[i] = it.String()
 		}
@@ -195,9 +196,9 @@ func outcomesOf(os []requests.Outcome, err error) (*outcomesOutput, error) {
 }
 
 // requestOf is what every Request row on the wire carries.
-func requestOf(r requests.Row) Request {
+func requestOf(m artwork.Minter, r requests.Row) Request {
 	out := Request{
-		ID: r.ID.String(), ContentType: string(r.Type), Key: string(r.Key), Label: r.Label,
+		ID: r.ID.String(), ContentType: string(r.Type), Key: string(r.Key), Label: r.Label, Poster: urlOrNull(m, r.Poster),
 		Picks: picks{Levels: []pick{}, Items: []itemPick{}}, Future: r.Future, Watchers: len(r.Watchers),
 		Note: r.Note.String(), Reason: r.Reason.String(), Stage: stageWord(r.Reading.Stage), Levels: []levelStage{},
 		Delayed: r.Reading.Delayed != 0, Gone: r.Reading.Gone,
@@ -239,17 +240,17 @@ func timeOrNull(t time.Time) *time.Time {
 }
 
 // adminRequestOf is r as an Admin reads it.
-func adminRequestOf(r requests.Row) AdminRequest {
-	out := AdminRequest{Request: requestOf(r), Approval: approvalWord(r.Approval), DelayedWhy: delayedOf(r.Reading.Delayed), Blocked: blockedWord(r.Blocked)}
+func adminRequestOf(m artwork.Minter, r requests.Row) AdminRequest {
+	out := AdminRequest{Request: requestOf(m, r), Approval: approvalWord(r.Approval), DelayedWhy: delayedOf(r.Reading.Delayed), Blocked: blockedWord(r.Blocked)}
 	if r.Requester != nil {
 		out.Requester = api.Some(requester{ID: r.Requester.Account.String(), Name: r.Requester.Name, Disabled: r.Requester.Disabled})
 	}
 	return out
 }
 
-func detailOf(d requests.Detail) detail {
+func detailOf(m artwork.Minter, d requests.Detail) detail {
 	out := detail{
-		AdminRequest: adminRequestOf(d.Row), InLibrary: d.InLibrary, Defaults: placementOf(d.Defaults),
+		AdminRequest: adminRequestOf(m, d.Row), InLibrary: d.InLibrary, Defaults: placementOf(d.Defaults),
 		GonePicks: []pick{}, SearchItems: d.SearchItems,
 	}
 	for _, p := range d.GonePicks {

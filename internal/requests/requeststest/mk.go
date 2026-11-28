@@ -2,59 +2,28 @@ package requeststest
 
 import (
 	"net/http"
-	"net/url"
 	"testing"
+
+	"github.com/jatassi/slipstream/fakes/scenario"
 )
 
-// Level is one level of a catalog record or a Work, by key.
-type Level struct {
-	ID    string `json:"id"`
-	Key   string `json:"key"`
-	Label string `json:"label"`
+// NoRoots launches the World with no root, so an approval can't add a Work.
+func NoRoots() Option {
+	return func(s *scenario.Scenario) { s.Library.Roots = nil }
 }
 
-// Item is one Item of a catalog record or a Work, by key.
+// Item is one Item of a Work.
 type Item struct {
-	ID        string  `json:"id"`
-	LevelID   *string `json:"levelId"`
-	Key       string  `json:"key"`
-	Monitored bool    `json:"monitored"`
+	Key       string `json:"key"`
+	Monitored bool   `json:"monitored"`
 }
 
-// Tree is a catalog record or a Work as the API serves it.
-type Tree struct {
-	ID         string  `json:"id"`
-	MonitorNew bool    `json:"monitorNew"`
-	Levels     []Level `json:"levels"`
-	Items      []Item  `json:"items"`
-	Root       *struct {
+// Work is a library Work as the API serves it.
+type Work struct {
+	Items []Item `json:"items"`
+	Root  *struct {
 		ID string `json:"id"`
 	} `json:"root"`
-}
-
-// Under is the keys of t's Items in level, in t's order.
-func (t Tree) Under(level string) []string {
-	var id string
-	for _, l := range t.Levels {
-		if l.Key == level {
-			id = l.ID
-		}
-	}
-	var out []string
-	for _, it := range t.Items {
-		if it.LevelID != nil && *it.LevelID == id {
-			out = append(out, it.Key)
-		}
-	}
-	return out
-}
-
-// Record is the catalog's record of key, as the Admin as reads it.
-func (w *World) Record(t *testing.T, as Person, ct Type, key string) Tree {
-	t.Helper()
-	return Decode[struct {
-		Work Tree `json:"work"`
-	}](t, w.Call(t, as, http.MethodGet, "/api/v1/content-types/"+ct.ID+"/catalog/"+url.PathEscape(key), nil), http.StatusOK).Work
 }
 
 // MonitorAll has the Admin as monitor every Item of Work id, and Items a
@@ -68,9 +37,9 @@ func (w *World) MonitorAll(t *testing.T, as Person, id string, monitorNew bool) 
 }
 
 // Work is the library's Work id, as the Admin as reads it.
-func (w *World) Work(t *testing.T, as Person, id string) Tree {
+func (w *World) Work(t *testing.T, as Person, id string) Work {
 	t.Helper()
-	return Decode[Tree](t, w.Call(t, as, http.MethodGet, "/api/v1/works/"+id, nil), http.StatusOK)
+	return Decode[Work](t, w.Call(t, as, http.MethodGet, "/api/v1/works/"+id, nil), http.StatusOK)
 }
 
 // Kinds is the kind of each History entry as reads them, newest first.
@@ -87,4 +56,17 @@ func (w *World) Kinds(t *testing.T, as Person) []string {
 		kinds[i] = e.Kind
 	}
 	return kinds
+}
+
+// AutoApprove has the Admin as approve p's Requests automatically, up to
+// weekly a week for each Content Type in weekly and the default for the rest.
+func (w *World) AutoApprove(t *testing.T, as, p Person, weekly map[string]int) {
+	t.Helper()
+	limits := []map[string]any{}
+	for ct, n := range weekly {
+		limits = append(limits, map[string]any{"contentType": ct, "weekly": n})
+	}
+	if a := w.Call(t, as, http.MethodPut, "/api/v1/accounts/"+p.Account+"/requests", map[string]any{"autoApprove": true, "limits": limits}); a.Status != http.StatusOK {
+		t.Fatalf("auto-approving %s = %d %s, want 200", p.Name, a.Status, a.Body)
+	}
 }

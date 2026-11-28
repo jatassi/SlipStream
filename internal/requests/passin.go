@@ -13,7 +13,7 @@ import (
 // leaving it, and to's Watcher row goes. A row whose requester moved
 // meanwhile is left as it is.
 func (s *Requests) passIn(ctx context.Context, tx *storage.Tx[storage.Library], row stored, to identity.AccountID, by entry.Actor) error {
-	f, err := s.factsIn(ctx, tx, row.ID)
+	f, err := factsIn(ctx, tx, row.ID)
 	if err != nil {
 		return err
 	}
@@ -39,7 +39,7 @@ func (s *Requests) passIn(ctx context.Context, tx *storage.Tx[storage.Library], 
 
 // deleteIn deletes row with its picks and Watchers, recording it as by's.
 func (s *Requests) deleteIn(ctx context.Context, tx *storage.Tx[storage.Library], row stored, by entry.Actor) error {
-	f, err := s.factsIn(ctx, tx, row.ID)
+	f, err := factsIn(ctx, tx, row.ID)
 	if err != nil {
 		return err
 	}

@@ -91,17 +91,21 @@ func (s *Requests) Create(ctx context.Context, by identity.Account, a Asking) (M
 	if err := s.searches.take(by, snap.settings.SearchesAMinute); err != nil {
 		return Made{}, err
 	}
+	p, err := s.prepare(ctx, a.Type, a.Key)
+	switch {
+	case errors.Is(err, works.ErrNotFound) || errors.As(err, new(*library.RefusedError)):
+		return Made{}, ErrNotRequestable
+	case err != nil:
+		return Made{}, err
+	}
 	var m created
-	err = s.preparedWrite(ctx, a.Type, a.Key, func(ctx context.Context, tx *storage.Tx[storage.Library], p library.Prepared) error {
+	err = s.preparedWrite(ctx, a.Type, a.Key, p, func(ctx context.Context, tx *storage.Tx[storage.Library], p library.Prepared) error {
 		var err error
 		m, err = s.createIn(ctx, tx, by, p, a)
 		return err
 	})
 	refused, covered := errors.AsType[*AlreadyRequestedError](err)
-	switch {
-	case errors.Is(err, works.ErrNotFound):
-		return Made{}, ErrNotRequestable
-	case err != nil && !covered:
+	if err != nil && !covered {
 		return Made{}, err
 	}
 	s.cfg.Composer.Settled(ctx, m.approved...)
@@ -303,11 +307,11 @@ func (s *Requests) afterInsertIn(ctx context.Context, tx *storage.Tx[storage.Lib
 }
 
 // actorOf is who approves by's own or auto-approved Request.
-func actorOf(by identity.Account, kind Approval) library.Actor {
+func actorOf(by identity.Account, kind Approval) actor {
 	if admin, ok := by.AsAdmin(); ok && kind == ByOwn {
-		return library.ByAdmin(admin)
+		return byAdmin(admin)
 	}
-	return library.Automatic(by.Profile().DisplayName)
+	return automatic(by.Profile().DisplayName)
 }
 
 // blockedOf is the Blocked of each refusal a create's approval can meet.
@@ -323,7 +327,7 @@ func blockIn(ctx context.Context, tx *storage.Tx[storage.Library], id ID, b Bloc
 
 // recordIn records row for Request id as it stands in tx, by actor.
 func (s *Requests) recordIn(ctx context.Context, tx *storage.Tx[storage.Library], row entry.Row[Facts], id ID, by entry.Actor) error {
-	f, err := s.factsIn(ctx, tx, id)
+	f, err := factsIn(ctx, tx, id)
 	if err != nil {
 		return err
 	}

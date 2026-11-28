@@ -2,11 +2,7 @@ package requests
 
 import (
 	"context"
-	"encoding/json"
-	"errors"
-	"fmt"
 
-	"github.com/jatassi/slipstream/internal/identity"
 	"github.com/jatassi/slipstream/internal/requests/internal/db"
 	"github.com/jatassi/slipstream/internal/requests/internal/picks"
 	"github.com/jatassi/slipstream/internal/storage"
@@ -49,27 +45,4 @@ func (s *Requests) haveIn(ctx context.Context, r storage.Reader[storage.Library]
 		have.Monitored[it.Key] = it.Monitored
 	}
 	return have, nil
-}
-
-// memberIn is a's request settings in r: auto-approve off and every
-// default when a has no row.
-func memberIn(ctx context.Context, r storage.Reader[storage.Library], a identity.AccountID) (Member, error) {
-	row, err := db.New(r).GetMember(ctx, a)
-	switch {
-	case errors.Is(err, storage.ErrNoRows):
-		return Member{}, nil
-	case err != nil:
-		return Member{}, err
-	}
-	var stored map[works.TypeID]*int64
-	if err := json.Unmarshal([]byte(row.Limits), &stored); err != nil {
-		return Member{}, fmt.Errorf("read the Request limits of Account %s: %w", a, err)
-	}
-	m := Member{AutoApprove: row.AutoApprove, Limits: make(map[works.TypeID]Limit, len(stored))}
-	for t, weekly := range stored {
-		if m.Limits[t], err = limitOf(weekly); err != nil {
-			return Member{}, err
-		}
-	}
-	return m, nil
 }
