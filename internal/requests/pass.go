@@ -2,6 +2,7 @@ package requests
 
 import (
 	"context"
+	"maps"
 	"slices"
 	"time"
 
@@ -15,13 +16,12 @@ import (
 	"github.com/jatassi/slipstream/internal/works"
 )
 
-// pass re-derives the Requests t touches, stores the next snapshot and
-// publishes what moved.
+// pass re-derives the Requests t touches, writes the stamps and pass-ons
+// they call for, stores the next snapshot and publishes what moved.
 func (s *Requests) pass(ctx context.Context, t touch) error {
 	old := s.snap()
 	var (
-		rows     []*Row
-		gone     []ID
+		in       derived
 		settings settingsRead
 	)
 	err := s.cfg.Library.Read(ctx, func(ctx context.Context, r storage.Reader[storage.Library]) error {
@@ -34,29 +34,86 @@ func (s *Requests) pass(ctx context.Context, t touch) error {
 		if settings, err = settingsIn(ctx, r); err != nil {
 			return err
 		}
-		rows, gone, err = s.derive(ctx, r, old, t, settings.DelayedAfter)
+		in, err = s.derive(ctx, r, old, t, settings.DelayedAfter)
 		return err
 	})
 	if err != nil {
 		return err
 	}
-	next := old.with(rows, gone)
+	next := old.with(in.rows, in.gone)
 	next.settings = settings
+	if todo := plan(next, in.reconciling); !todo.empty() {
+		var done derived
+		err := s.cfg.Library.Write(ctx, func(ctx context.Context, tx *storage.Tx[storage.Library]) error {
+			var err error
+			done, err = s.applyIn(ctx, tx, old, todo, settings.DelayedAfter)
+			return err
+		})
+		if err != nil {
+			return err
+		}
+		next = next.with(done.rows, done.gone)
+	}
 	s.current.Store(next)
 	s.publish(ctx, old.diff(next))
 	return nil
 }
 
+// derived is the Rows a derive read, the touched Requests no longer
+// stored, and whether the Controller is Reconciling.
+type derived struct {
+	rows        []*Row
+	gone        []ID
+	reconciling bool
+}
+
+// todo is the stamps and pass-ons a pass calls for.
+type todo struct {
+	stamps  []ID
+	passOns []ID
+}
+
+func (t todo) empty() bool { return len(t.stamps) == 0 && len(t.passOns) == 0 }
+
+// plan is the Requests of next due a stamp, none while Reconciling, and
+// the ones the pass-on rule moves, oldest first.
+func plan(next *snapshot, reconciles bool) todo {
+	var t todo
+	for _, r := range slices.SortedFunc(maps.Values(next.rows), byMade) {
+		if !reconciles && slices.ContainsFunc(stamps[:], func(st stamp) bool { return st.due(r) }) {
+			t.stamps = append(t.stamps, r.ID)
+		}
+		if _, ok := passOnOf(r.stored); ok {
+			t.passOns = append(t.passOns, r.ID)
+		}
+	}
+	return t
+}
+
+// applyIn writes t's stamps and pass-ons where they still hold in tx, and
+// is the Rows of t's Requests after.
+func (s *Requests) applyIn(ctx context.Context, tx *storage.Tx[storage.Library], old *snapshot, t todo, delayed time.Duration) (derived, error) {
+	if err := s.stampIn(ctx, tx, old, t.stamps, delayed); err != nil {
+		return derived{}, err
+	}
+	for _, id := range t.passOns {
+		if err := s.passOnIn(ctx, tx, id); err != nil {
+			return derived{}, err
+		}
+	}
+	return s.derive(ctx, tx, old, touch{requests: append(slices.Clone(t.stamps), t.passOns...)}, delayed)
+}
+
 // derive reads the Requests t touches and the facts of their Works, and
-// derives each one's Row. gone is each touched Request no longer stored.
-func (s *Requests) derive(ctx context.Context, r storage.Reader[storage.Library], old *snapshot, t touch, delayed time.Duration) ([]*Row, []ID, error) {
+// derives each one's Row.
+func (s *Requests) derive(ctx context.Context, r storage.Reader[storage.Library], old *snapshot, t touch, delayed time.Duration) (derived, error) {
 	read, err := touchedIn(ctx, r, t)
 	if err != nil {
-		return nil, nil, err
+		return derived{}, err
 	}
 	all, names, err := storedOf(ctx, r, read)
 	if err != nil {
-		return nil, nil, err
+		return derived{}, err
 	}
 	var held []works.WorkID
 	for _, st := range all {
@@ -67,12 +124,12 @@ func (s *Requests) derive(ctx context.Context, r storage.Reader[storage.Library]
 	var ready map[works.WorkID]files.WorkReadiness
 	if len(held) > 0 {
 		if ready, err = s.cfg.Files.Readiness(ctx, r, works.Only(unique(held))); err != nil {
-			return nil, nil, err
+			return derived{}, err
 		}
 	}
 	reconciles, err := reconciling.Blocked(ctx, r)
 	if err != nil {
-		return nil, nil, err
+		return derived{}, err
 	}
 	now := s.cfg.Clock()
 	rows := make([]*Row, len(all))
@@ -86,13 +143,13 @@ func (s *Requests) derive(ctx context.Context, r storage.Reader[storage.Library]
 	var progress map[grabs.GrabID]grabs.Progress
 	if len(downloads) > 0 {
 		if progress, err = s.cfg.Grabs.ProgressIn(ctx, r, unique(downloads)); err != nil {
-			return nil, nil, err
+			return derived{}, err
 		}
 	}
 	for _, row := range rows {
 		row.Progress = progressOf(row.Reading.Downloads, progress)
 	}
-	return rows, goneOf(old, t, rows), nil
+	return derived{rows: rows, gone: goneOf(old, t, rows), reconciling: reconciles}, nil
 }
 
 // settingsIn is the stored settings, each unset one at its default.
@@ -208,7 +265,30 @@ func rowOf(st stored, names map[identity.AccountID]identity.Contacted, ready map
 		}
 	}
 	row.Reading = stage.Of(in)
+	if st.Work == nil {
+		row.Reading.Levels = pickedLevels(st.Picks, row.Reading.Stage)
+	}
 	return row
+}
+
+// pickedLevels is each top level p's picks name, in pick order, at is:
+// the levels of a Request whose Work isn't in the library, which has no
+// tree to read them from.
+func pickedLevels(p Picks, is Stage) []stage.Level {
+	var keys []works.Key
+	for _, l := range p.Levels {
+		keys = append(keys, l.Key)
+	}
+	for _, it := range p.Items {
+		if it.In != nil {
+			keys = append(keys, it.In.Key)
+		}
+	}
+	var out []stage.Level
+	for _, k := range unique(keys) {
+		out = append(out, stage.Level{Key: k, Stage: is})
+	}
+	return out
 }
 
 // resolve is the live Items of tree that p names, in tree order, and each
