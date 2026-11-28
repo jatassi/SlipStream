@@ -27,7 +27,7 @@ Preconditions:
 
 Steps:
 
-- **Turn on Conversion settings.** Open SD's editor, turn the switch on, pick `480p`, type a bitrate and save.
+- **Turn on Conversion settings.** Open SD's editor and turn the switch on. The bitrate starts at SD's default. Pick `480p`, type a bitrate and save.
 
   ```sh
   $FW exec $RUN -- $PW cli -s={runId}-admin-desktop goto '{nodes.home.browserUrl}/settings/targets/<SD id>'
@@ -78,6 +78,3 @@ Steps:
 
 - Plex lists the shelf only because the Scenario plays Grandma's 80th Birthday at launch; a `plex-play` of a file Plex hasn't listed answers `no item`.
 - The two 6-second movies convert in about a second each, so only Meadowlark's 60-second run stays on the Converting band long enough to screenshot.
-- Turning on Conversion settings leaves the bitrate empty until you type one.
-- The tab's rows read the Work's title twice for a movie.
-- A made file's `Made from` reaches the API's `madeFrom` but not the Work page yet.

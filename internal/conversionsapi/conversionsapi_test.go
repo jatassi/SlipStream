@@ -167,6 +167,7 @@ type row struct {
 	Work  struct {
 		Title string `json:"title"`
 	} `json:"work"`
+	Items  []struct{} `json:"items"`
 	Target struct {
 		Name string `json:"name"`
 	} `json:"target"`
@@ -225,6 +226,17 @@ func TestTheTabBandsFoldsAndCounts(t *testing.T) {
 	w := newWorld(t)
 	failed := w.seed(t, "failed", storage.UUID{})
 	queued := w.seed(t, "queued", storage.UUID{})
+	movie := works.ItemID{UUID: storage.NewUUID()}
+	w.write(t, `INSERT INTO works_item (id, work_id, key, label, position) VALUES (?, ?, 'heat', 'Heat', 1)`, movie, w.work)
+	items, err := json.Marshal([]works.ItemID{movie})
+	if err != nil {
+		t.Fatal(err)
+	}
+	queuedID, err := storage.ParseUUID(queued)
+	if err != nil {
+		t.Fatal(err)
+	}
+	w.write(t, `UPDATE conversions_conversion SET items = ? WHERE id = ?`, string(items), queuedID)
 	backfill := storage.NewUUID()
 	w.write(t, `INSERT INTO conversions_backfill (id, kind, created_at, count) VALUES (?, 'backfill', 0, 2)`, backfill)
 	w.seed(t, "queued", backfill)
@@ -242,8 +254,8 @@ func TestTheTabBandsFoldsAndCounts(t *testing.T) {
 	if len(l.Next) != 2 || l.Next[0].Lane != "new" || l.Next[1].Lane != "backfill" {
 		t.Fatalf("next = %+v, want the new lane then the backfill lane", l.Next)
 	}
-	if r := l.Next[0].Rows; len(r) != 1 || r[0].Kind != "conversion" || r[0].ID != queued || r[0].Work.Title != "Heat" || r[0].Wait == nil || r[0].Wait.Code != "no_source" {
-		t.Errorf("the new lane = %+v, want the queued Conversion waiting for its source", r)
+	if r := l.Next[0].Rows; len(r) != 1 || r[0].Kind != "conversion" || r[0].ID != queued || r[0].Work.Title != "Heat" || len(r[0].Items) != 0 || r[0].Wait == nil || r[0].Wait.Code != "no_source" {
+		t.Errorf("the new lane = %+v, want the queued movie, with no episode labels, waiting for its source", r)
 	}
 	g := l.Next[1].Rows
 	if len(g) != 1 || g[0].Kind != "group" || g[0].GroupKind != "backfill" || g[0].Count != 2 || g[0].Label != "Backfill of 720p mobile" {

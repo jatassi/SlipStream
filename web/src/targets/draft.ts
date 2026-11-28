@@ -60,7 +60,7 @@ export type TargetDraft = {
   readonly hold: HoldDraft;
   /** Its Conversion settings, null while it has none. */
   readonly conversion: ConversionDraft | null;
-  /** The bitrate the Conversion settings start at, once the Target has had them. */
+  /** The bitrate the Conversion settings start at, undefined until the Target is saved. */
   readonly defaultKbps: number | undefined;
 };
 
@@ -163,7 +163,7 @@ export function draftOf(
     propers: target.propers,
     hold: holdDraftOf(target.holdSeconds),
     conversion: target.conversion === null ? null : conversionDraftOf(target.conversion),
-    defaultKbps: target.conversion?.defaultKbps,
+    defaultKbps: target.defaultKbps,
   };
 }
 

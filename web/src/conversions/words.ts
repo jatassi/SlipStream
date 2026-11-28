@@ -51,7 +51,7 @@ export const stageTerms = {
     word: "Paused",
     icon: PauseIcon,
     tone: "quiet",
-    definition: "The Conversion stopped while a Media Server re-encodes video on the same Node.",
+    definition: "The Conversion is paused while a Media Server re-encodes video on the same Node.",
   },
   checking: {
     word: "Checking",
@@ -121,7 +121,7 @@ export const causeWords: {
   proof_lost: (node) =>
     `${node}'s test run failed after its driver changed. Rerun the test run on ${node}.`,
   processor_off: (node) =>
-    `Only the processor can convert this, and Use the processor when no GPU can is off on ${node}.`,
+    `Only the processor can convert this. Turn on Use the processor when no GPU can in ${node}'s Converting settings.`,
 };
 
 const startWords = (row: ConversionsConversionRow, clock: Clock) =>
@@ -141,7 +141,9 @@ export const waitWords: {
     return start === "" ? place : `${place}${start} on ${nodeOf(wait)}.`;
   },
   hours: (wait, _row, clock) =>
-    `Waiting ${wait.until === undefined ? "" : `${whenWords(wait.until, "until", clock)}, `}when ${nodeOf(wait)} starts Conversions again.`,
+    wait.until === undefined
+      ? `Waiting until ${nodeOf(wait)} starts Conversions again.`
+      : `Waiting ${whenWords(wait.until, "until", clock)}, when ${nodeOf(wait)} starts Conversions again.`,
   room: (wait) =>
     `Waiting for room on ${nodeOf(wait)}, which has ${bytes(wait.free ?? 0)} free of the ${bytes(wait.need ?? 0)} this needs.`,
   copying: (wait) => `Copying the source to ${nodeOf(wait)}.`,
@@ -154,7 +156,7 @@ export const waitWords: {
     wait.cause === undefined
       ? "No Node can convert this now."
       : causeWords[wait.cause](nodeOf(wait), row),
-  no_source: (wait) => `Waits for the ${wait.sourceTarget ?? "source"} file.`,
+  no_source: (wait) => `Waiting for the ${wait.sourceTarget ?? "source"} file.`,
 };
 
 const rowWait = (row: ConversionsConversionRow, clock: Clock): string =>
@@ -162,7 +164,8 @@ const rowWait = (row: ConversionsConversionRow, clock: Clock): string =>
 
 export function waitingLine(row: ConversionsConversionRow, clock: Clock): string {
   const on = row.node === null ? "" : ` on ${row.node.name}`;
-  const finish = row.finish === null ? "" : ` Should finish ${whenWords(row.finish, "at", clock)}.`;
+  const finish =
+    row.finish === null ? "" : ` It should finish ${whenWords(row.finish, "at", clock)}.`;
   return `${row.target.name} from ${row.source.target}${on} · ${rowWait(row, clock)}${finish}`;
 }
 

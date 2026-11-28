@@ -1,5 +1,4 @@
 import type { TargetsImpact } from "../api/gen/model";
-import { countWords } from "../format";
 import { RadioGroup } from "../ui/radio";
 import { Select } from "../ui/select";
 import { SignalLine } from "../ui/signal-line";
@@ -28,7 +27,7 @@ export function CostStep({ impact, shown }: StepProps) {
       {nodes.length > 0 && <p className="text-ink-2">{`They should run on ${listed(nodes)}.`}</p>}
       {unconvertible.length > 0 && (
         <SignalLine tone="warn">
-          {`No Node can convert ${countWords(unconvertible.length, shown.noun)} of them today. They wait until one can.`}
+          {`No Node can convert ${String(unconvertible.length)} of these ${shown.noun.many} now. ${unconvertible.length === 1 ? "It waits" : "They wait"} until one can.`}
         </SignalLine>
       )}
     </div>

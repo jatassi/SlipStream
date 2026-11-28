@@ -14,8 +14,8 @@ const classVideo: { readonly [C in TargetsCauseClass]: string } = {
   hlg: "HLG",
   dv5: "Dolby Vision Profile 5",
   dv81: "Dolby Vision Profile 8.1",
-  decode_sdr: "processor-decoded",
-  decode_hdr10: "processor-decoded HDR10",
+  decode_sdr: "MPEG-2",
+  decode_hdr10: "10-bit H.264 HDR10",
 };
 
 const hdrClasses: ReadonlySet<TargetsCauseClass> = new Set([
@@ -34,36 +34,65 @@ function needOf(cause: TargetsCause): string {
     : `${classVideo[cause.class]} video converted`;
 }
 
+type Agree = {
+  readonly They: string;
+  readonly they: string;
+  readonly them: string;
+  readonly need: string;
+  readonly start: string;
+  readonly are: string;
+};
+
+const one: Agree = {
+  They: "It",
+  they: "it",
+  them: "it",
+  need: "needs",
+  start: "starts",
+  are: "is",
+};
+const many: Agree = {
+  They: "They",
+  they: "they",
+  them: "them",
+  need: "need",
+  start: "start",
+  are: "are",
+};
+
 const whyWords: {
-  readonly [W in TargetsCauseWhy]: (need: string, node: string, target: string) => string;
+  readonly [W in TargetsCauseWhy]: (need: string, node: string, target: string, a: Agree) => string;
 } = {
   no_role: () => "No Node has the Converting Role. Give one the Role on the Nodes page.",
-  none_online: () => "No Node with the Converting Role is online. They start when one is back.",
-  no_holder: () =>
-    "No Node with the Converting Role is ready to convert. They start when one is ready.",
-  lapsed: (_need, node) => `${node} is offline. They start when ${node} is back.`,
-  runs_elsewhere: (_need, node, target) =>
-    `${target} runs only on ${node}, which can't convert them now. They start when ${node} can, or change Run on for ${target}.`,
-  pinned_elsewhere: (_need, node) =>
-    `They're set to run again on ${node}, which can't convert them now. They start when ${node} can.`,
-  failed_here: (need, node) =>
-    `They need ${need}, and they already failed on ${node}. They start when another Node can.`,
-  untested: (need, node) =>
-    `They need ${need}, and ${node} hasn't tested it yet. They start after ${node}'s test run.`,
-  test_failed: (need, node) =>
-    `They need ${need}, and ${node}'s test run for it failed. Rerun the test run on ${node}.`,
-  retesting: (need, node) =>
-    `They need ${need}, and ${node} is rerunning its test runs. They start once they pass.`,
-  proof_lost: (need, node) =>
-    `They need ${need}, and ${node}'s test run failed after its driver changed. Rerun the test run on ${node}.`,
-  processor_off: (need, node) =>
-    `They need ${need}, which only the processor can do, and Use the processor when no GPU can is off on ${node}.`,
+  none_online: (_need, _node, _target, a) =>
+    `No Node with the Converting Role is online. ${a.They} ${a.start} when one is back.`,
+  no_holder: (_need, _node, _target, a) =>
+    `No Node with the Converting Role is ready to convert. ${a.They} ${a.start} when one is ready.`,
+  lapsed: (_need, node, _target, a) =>
+    `${node} is offline. ${a.They} ${a.start} when ${node} is back.`,
+  runs_elsewhere: (_need, node, target, a) =>
+    `${target} runs only on ${node}, which can't convert ${a.them} now. ${a.They} ${a.start} when ${node} can, or change Run on for ${target}.`,
+  pinned_elsewhere: (_need, node, _target, a) =>
+    `${a.They} ${a.are} set to run again on ${node}, which can't convert ${a.them} now. ${a.They} ${a.start} when ${node} can.`,
+  failed_here: (need, node, _target, a) =>
+    `${a.They} ${a.need} ${need}, and ${a.they} already failed on ${node}. ${a.They} ${a.start} when another Node can.`,
+  untested: (need, node, _target, a) =>
+    `${a.They} ${a.need} ${need}, and ${node} hasn't tested it yet. ${a.They} ${a.start} after ${node}'s test run.`,
+  test_failed: (need, node, _target, a) =>
+    `${a.They} ${a.need} ${need}, and ${node}'s test run for it failed. Rerun the test run on ${node}.`,
+  retesting: (need, node, _target, a) =>
+    `${a.They} ${a.need} ${need}, and ${node} is rerunning its test runs. ${a.They} ${a.start} once they pass.`,
+  proof_lost: (need, node, _target, a) =>
+    `${a.They} ${a.need} ${need}, and ${node}'s test run failed after its driver changed. Rerun the test run on ${node}.`,
+  processor_off: (need, node, _target, a) =>
+    `${a.They} ${a.need} ${need}, which only the processor can do. Turn on Use the processor when no GPU can in ${node}'s Converting settings.`,
 };
 
 /** One cause's sentence, such as "No Node can convert 3 movies. They need …". */
 function causeWords(cause: TargetsCause, target: string, works: string): string {
   const node = cause.node?.name ?? "the Node";
-  return `No Node can convert ${String(cause.count)} ${works}. ${whyWords[cause.why](needOf(cause), node, target)}`;
+  const why = whyWords[cause.why](needOf(cause), node, target, cause.count === 1 ? one : many);
+  return `No Node can convert ${String(cause.count)} ${works}. ${why}`;
 }
 
 /** One warning sentence per open cause, each with when the Admin was notified. */

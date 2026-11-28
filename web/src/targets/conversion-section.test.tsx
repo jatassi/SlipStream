@@ -30,17 +30,17 @@ const refusals = [
       facts: { kbps: "900", minKbps: "1398", maxKbps: "4474" },
     },
     words:
-      "At 900 kbps, files fall outside this Target's 1080p sizes, which take 1,398 kbps to 4,474 kbps. Change the bitrate or the sizes.",
+      "At 900 kbps, the files don't fit this Target's 1080p sizes, which need 1,398 kbps to 4,474 kbps. Change the bitrate or the sizes.",
   },
   {
     problem: { code: "outside_size", field: "Kbps", facts: { kbps: "900", minKbps: "1398" } },
     words:
-      "At 900 kbps, files fall outside this Target's 1080p sizes, which take at least 1,398 kbps. Change the bitrate or the sizes.",
+      "At 900 kbps, the files don't fit this Target's 1080p sizes, which need at least 1,398 kbps. Change the bitrate or the sizes.",
   },
   {
     problem: { code: "range_from_sdr", field: "Range", facts: { range: "sdr" } },
     words:
-      "An SDR source always makes an SDR file, and this Target's HDR filter refuses SDR. Let the HDR filter allow SDR.",
+      "SlipStream always makes an SDR file from an SDR source, and this Target's HDR filter refuses SDR. Change the HDR filter to allow SDR.",
   },
   {
     problem: { code: "container_audio", field: "Audio", facts: { container: "mp4" } },
@@ -153,4 +153,14 @@ test("a save while files made with older settings remain remakes only the picked
   expect(op.sent.at(-1)?.body).toEqual(
     expect.objectContaining({ remake: ["0199e1f2-7a3b-7c4d-8e5f-0000000000b2"] }),
   );
+});
+
+test("turning on Conversion settings starts the bitrate at the Target's default", async () => {
+  renderApp({ path: `/settings/targets/${keeper.id}`, handlers: targetHandlers() });
+  await userEvent.click(
+    page.getByRole("switch", { name: "Make this Target's files from another Target's" }),
+  );
+  await expect
+    .element(page.getByRole("textbox", { name: "Video bitrate in kbps" }))
+    .toHaveValue(String(keeper.defaultKbps));
 });

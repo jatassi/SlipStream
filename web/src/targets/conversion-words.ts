@@ -79,7 +79,7 @@ const sizeWords: Words = (facts, draft) => {
   const low = kbpsWords(facts["minKbps"] ?? "");
   const high = facts["maxKbps"];
   const range = high === undefined ? `at least ${low}` : `${low} to ${kbpsWords(high)}`;
-  return `At ${kbpsWords(facts["kbps"] ?? "")}, files fall outside this Target's ${String(draft.conversion?.maxHeight)}p sizes, which take ${range}. Change the bitrate or the sizes.`;
+  return `At ${kbpsWords(facts["kbps"] ?? "")}, the files don't fit this Target's ${String(draft.conversion?.maxHeight)}p sizes, which need ${range}. Change the bitrate or the sizes.`;
 };
 
 const filteredWords: Words = (facts) =>
@@ -93,7 +93,7 @@ const wordsByCode: Readonly<Record<TargetsProblemCode, Words>> = {
     `This Target accepts no ${height}p quality, so it refuses every file these settings make. Change the largest resolution, or accept a ${height}p quality.`,
   outside_size: sizeWords,
   range_from_sdr: () =>
-    "An SDR source always makes an SDR file, and this Target's HDR filter refuses SDR. Let the HDR filter allow SDR.",
+    "SlipStream always makes an SDR file from an SDR source, and this Target's HDR filter refuses SDR. Change the HDR filter to allow SDR.",
   container_audio: () =>
     "MP4 can't hold TrueHD or DTS audio. Choose stereo AAC or 5.1 AC-3, or choose MKV.",
 };

@@ -579,7 +579,7 @@ func failedOn(r Row, as []Attempt) []string {
 func labelsOf(ids []works.ItemID, items []works.Item) []ItemLabel {
 	out := []ItemLabel{}
 	for _, it := range items {
-		if slices.Contains(ids, it.ID) {
+		if !it.LevelID.IsZero() && slices.Contains(ids, it.ID) {
 			out = append(out, ItemLabel{ID: it.ID, Label: it.Label})
 		}
 	}
