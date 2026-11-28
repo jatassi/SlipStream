@@ -19,6 +19,7 @@ const texts = (items: Locator) => items.all().map((item) => item.element().textC
 
 const moreButtons = [
   "Films",
+  "Requests3",
   "Nodes needs attention",
   "Health",
   "Accounts",
@@ -47,7 +48,7 @@ const system = getGetSystemMockHandler({
   startedAt: "2026-10-12T09:00:00Z",
 });
 
-test("the phone shell has a tab bar with the Activity count as a badge, and More lists the rest of the nav with the Nodes alert's dot and the version", async () => {
+test("the phone shell has a tab bar with the Activity count as a badge, and More lists the rest of the nav with the Requests count, the Nodes alert's dot and the version", async () => {
   await asPhone();
   renderApp({
     path: "/library",
@@ -57,6 +58,7 @@ test("the phone shell has a tab bar with the Activity count as a badge, and More
       http.get("*/api/v1/counts", () =>
         HttpResponse.json({
           activity: 2,
+          pendingRequests: 3,
           downloads: { done: 0, wanted: 0, allPaused: false },
           alerts: { nodes: "warn" },
         }),

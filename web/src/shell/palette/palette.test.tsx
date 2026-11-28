@@ -30,6 +30,7 @@ const commandsAtRest = [
   "Go to Library",
   "Go to FilmsLibrary",
   "Go to Activity",
+  "Go to Requests",
   "Go to Nodes",
   "Go to Health",
   "Go to Accounts",
