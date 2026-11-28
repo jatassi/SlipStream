@@ -101,6 +101,7 @@ type ConversionRow struct {
 	ID       string                 `json:"id" format:"uuid"`
 	Stage    string                 `json:"stage" enum:"queued,copying,ready,running,paused,checking,returning,landing,done,failed,canceled"`
 	Lane     string                 `json:"lane" enum:"moved_up,new,upgrade,backfill"`
+	Movable  bool                   `json:"movable" doc:"Whether Move up would move it: it is waiting to start and isn't first in line"`
 	Work     work                   `json:"work"`
 	Items    []item                 `json:"items" nullable:"false" doc:"In tree order"`
 	Target   target                 `json:"target" doc:"The Target it makes a file for"`

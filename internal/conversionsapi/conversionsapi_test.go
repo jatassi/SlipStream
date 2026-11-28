@@ -164,10 +164,11 @@ func (w *world) seed(t *testing.T, stage string, backfill storage.UUID) string {
 }
 
 type row struct {
-	ID    string `json:"id"`
-	Stage string `json:"stage"`
-	Lane  string `json:"lane"`
-	Work  struct {
+	ID      string `json:"id"`
+	Stage   string `json:"stage"`
+	Lane    string `json:"lane"`
+	Movable bool   `json:"movable"`
+	Work    struct {
 		Title string `json:"title"`
 	} `json:"work"`
 	Items  []struct{} `json:"items"`
@@ -319,6 +320,9 @@ func TestEachActionAnswersTheRowOrItsCode(t *testing.T) {
 		if got := map[bool]string{true: r.Lane, false: r.Stage}[c.action == "move-up"]; r.ID != id || got != c.want {
 			t.Errorf("%s of a %s Conversion answered %+v, want %s", c.action, c.stage, r, c.want)
 		}
+		if c.action == "move-up" && r.Movable {
+			t.Errorf("move-up of a %s Conversion answered %+v, want it first in line and not movable", c.stage, r)
+		}
 	}
 	none := storage.NewUUID().String()
 	for _, path := range []string{"/move-up", "/retry", "/cancel"} {
@@ -329,8 +333,8 @@ func TestEachActionAnswersTheRowOrItsCode(t *testing.T) {
 	after := w.seed(t, "queued", storage.UUID{})
 	moved := w.seed(t, "queued", storage.UUID{})
 	status, reply := w.Call(t, http.MethodPost, "/api/v1/conversions/"+moved+"/move", `{"after":"`+after+`"}`)
-	if r := decode[row](t, status, reply); r.Lane != "new" {
-		t.Errorf("moving after a new Conversion answered %+v, want the new lane", r)
+	if r := decode[row](t, status, reply); r.Lane != "new" || !r.Movable {
+		t.Errorf("moving after a new Conversion answered %+v, want the new lane, movable", r)
 	}
 }
 

@@ -293,7 +293,7 @@ func rowsOf(rs []conversions.ListRow) []ConversionRow {
 func rowOf(lr conversions.ListRow) ConversionRow {
 	r := lr.Row
 	out := ConversionRow{
-		Kind: "conversion", ID: r.ID.String(), Stage: string(r.Stage), Lane: string(r.Lane),
+		Kind: "conversion", ID: r.ID.String(), Stage: string(r.Stage), Lane: string(r.Lane), Movable: lr.Movable,
 		Work:   work{ID: r.Work.String(), Title: r.Snapshot.Work, Type: string(r.Type)},
 		Items:  []item{},
 		Target: target{Name: r.Snapshot.Target},

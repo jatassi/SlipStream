@@ -23,11 +23,11 @@ export function WaitingRow({ row }: { row: ConversionsConversionRow }) {
     <div className={`${rowLook} ${over ? "ring-solid" : ""}`} {...handlers}>
       {movable && desk && <Handle row={row} />}
       <Lines first={<WorkLink row={row} />} second={waitingLine(row, clock)} />
-      {movable && desk && <MoveUpButton subject={subject} onMoveUp={up} />}
+      {row.movable && desk && <MoveUpButton subject={subject} onMoveUp={up} />}
       <RowMenu
         label={subject}
         items={[
-          ...(movable ? [{ label: "Move up", onSelect: up }] : []),
+          ...(row.movable ? [{ label: "Move up", onSelect: up }] : []),
           {
             label: "Cancel…",
             tone: "danger",

@@ -68,7 +68,9 @@ type Entry struct {
 // ListRow is a Conversion with its forecast and live progress. Servers
 // are the Media Servers a transcode wait names.
 type ListRow struct {
-	Row           Row
+	Row Row
+	// Movable is whether Move up would move it: queued, and not first in line.
+	Movable       bool
 	Items         []ItemLabel
 	Source        RowSource
 	NodeName      string
@@ -134,6 +136,7 @@ type tab struct {
 	failed   []Row
 	progress map[ID]RunProgress
 	levels   map[works.ItemID]works.LevelID
+	head     ID
 }
 
 func (c *Conversions) tab(ctx context.Context, r storage.Reader[storage.Library]) (*tab, error) {
@@ -148,6 +151,12 @@ func (c *Conversions) tab(ctx context.Context, r storage.Reader[storage.Library]
 		return nil, fmt.Errorf("read the failed Conversions: %w", err)
 	}
 	t := &tab{c: c, s: s, f: f, progress: map[ID]RunProgress{}, levels: map[works.ItemID]works.LevelID{}}
+	for _, j := range s.Jobs {
+		if r := s.rows[ID{UUID: j.ID}]; slices.Contains([]Stage{StageQueued, StageCopying, StageReady}, r.Stage) {
+			t.head = r.ID
+			break
+		}
+	}
 	for _, raw := range raws {
 		row, err := rowOf(raw)
 		if err != nil {
@@ -180,7 +189,7 @@ func (t *tab) rows() []Row {
 
 // listRow is r with its forecast and progress, without what a page reads.
 func (t *tab) listRow(r Row) ListRow {
-	out := ListRow{Row: r}
+	out := ListRow{Row: r, Movable: r.Stage == StageQueued && r.ID != t.head}
 	if r.Node != nil {
 		out.NodeName = t.s.names[*r.Node]
 	}

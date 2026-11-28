@@ -42,6 +42,7 @@ const row = (
   id: conversionId,
   stage,
   lane: "new",
+  movable: false,
   work: { id: orchardId, title: orchard.label, type: orchard.contentType },
   items: [],
   target: { id: hdCell.targetId, name: hdCell.targetName },

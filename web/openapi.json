@@ -1227,6 +1227,10 @@
             ],
             "type": "string"
           },
+          "movable": {
+            "description": "Whether Move up would move it: it is waiting to start and isn't first in line",
+            "type": "boolean"
+          },
           "node": {
             "anyOf": [
               {
@@ -1310,6 +1314,7 @@
           "id",
           "stage",
           "lane",
+          "movable",
           "work",
           "items",
           "target",

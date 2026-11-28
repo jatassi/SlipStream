@@ -313,3 +313,38 @@ func (g *gen) running() {
 		}
 	}
 }
+
+// TestInLineNamesItsNode checks that a queued job no Node can take yet
+// names the Node it waits for when only one open Node fits it.
+func TestInLineNamesItsNode(t *testing.T) {
+	cases := []struct {
+		name  string
+		nodes []role.NodeID
+		want  *role.NodeID
+	}{
+		{name: "one Node fits", nodes: []role.NodeID{attic}, want: &attic},
+		{name: "two Nodes fit", nodes: []role.NodeID{attic, cellar}, want: nil},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			s := Snapshot{Now: now}
+			for k, id := range c.nodes {
+				n := holder(id)
+				n.Hold = true
+				s.Nodes = append(s.Nodes, n)
+				for u := range n.AtOnce + 1 {
+					placed := job(10*k+u+1, id)
+					placed.Stage, placed.Node = ready, &id
+					s.Jobs = append(s.Jobs, placed)
+				}
+			}
+			waiting := job(99, attic)
+			s.Jobs = append([]Job{waiting}, s.Jobs...)
+			_, f := Run(s, now.Add(7*24*time.Hour))
+			w := f[waiting.ID].Wait
+			if w.Code != InLine || w.Place != 1 || !reflect.DeepEqual(w.Node, c.want) {
+				t.Fatalf("wait %+v, want 1st in line on %v", w, c.want)
+			}
+		})
+	}
+}

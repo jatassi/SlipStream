@@ -137,8 +137,11 @@ export const waitWords: {
 } = {
   in_line: (wait, row, clock) => {
     const start = startWords(row, clock);
-    const place = `${ordinal(wait.place ?? 1)} in line.`;
-    return start === "" ? place : `${place}${start} on ${nodeOf(wait)}.`;
+    const place = `${ordinal(wait.place ?? 1)} in line`;
+    if (start !== "") {
+      return `${place}.${start} on ${nodeOf(wait)}.`;
+    }
+    return wait.node === undefined ? `${place}.` : `${place} on ${wait.node.name}.`;
   },
   hours: (wait, _row, clock) =>
     wait.until === undefined
