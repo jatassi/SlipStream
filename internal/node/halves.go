@@ -881,11 +881,12 @@ func (n *Node) startController(ctx context.Context) error {
 		Clock:       n.today,
 		Zone:        n.zone(),
 		Log:         n.rootLog.With("subsystem", "requests"),
+		ReadHook:    n.env.Test.BeforeRequestsPass,
 	})
 	lib.ids.SetGranter(identity.Granters{servers.Granter(), reqs.Granter()})
 	cat.Seal()
 
-	started := Half{Link: n.link, Dispatch: dispatch, Local: local, Library: lib.db, Controls: controls, Cluster: cluster, Clients: clients, Imports: found, Transfers: copies, Moves: mover, Conversions: converts}
+	started := Half{Link: n.link, Dispatch: dispatch, Local: local, Library: lib.db, Controls: controls, Cluster: cluster, Clients: clients, Imports: found, Transfers: copies, Moves: mover, Conversions: converts, Requests: reqs, Hub: n.hub}
 	scheduler, err = tasks.Open(ctx, tasks.Config{
 		Library: lib.db,
 		Catalog: append(catalog(housekeeping.Config{
