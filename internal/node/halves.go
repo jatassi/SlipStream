@@ -757,6 +757,7 @@ func (n *Node) startController(ctx context.Context) error {
 		BeforeStep:       n.env.Test.BeforeStep,
 		Tasks:            lateTasks{&scheduler},
 		GapCap:           grabs.NoGapCap,
+		Requested:        grabs.NoneRequested,
 		QueueChanged:     grabs.QueueChangedEvent.Bind(n.hub),
 		Clock:            time.Now,
 		Today:            n.today,
