@@ -3,8 +3,11 @@ package identityapi_test
 import (
 	"context"
 	"errors"
+	"net/http"
+	"reflect"
 	"slices"
 	"sync"
+	"testing"
 	"testing/fstest"
 
 	"github.com/jatassi/slipstream/internal/identity"
@@ -25,6 +28,12 @@ type server struct {
 	refuses bool
 }
 
+// kind is a Content Type the stand-in describes request limits for.
+type kind struct {
+	noun string
+	gone bool
+}
+
 // granter is a stand-in Media Servers owner. It offers the servers it
 // holds and records what identity hands it.
 type granter struct {
@@ -32,6 +41,9 @@ type granter struct {
 
 	mu      sync.Mutex
 	servers map[storage.UUID]server
+	kinds   map[string]kind
+	// requests is the request grants each redemption was handed.
+	requests []*identity.RequestGrants
 	// afters is the offers each after saw committed.
 	afters []int
 	// steps is Leaving and done, each with whether the Account was there.
@@ -42,7 +54,7 @@ type granter struct {
 var _ identity.Granter = (*granter)(nil)
 
 func newGranter(lib *storage.DB[storage.Library]) *granter {
-	return &granter{lib: lib, servers: map[storage.UUID]server{}}
+	return &granter{lib: lib, servers: map[storage.UUID]server{}, kinds: map[string]kind{}}
 }
 
 func (g *granter) add(s server) storage.UUID {
@@ -89,12 +101,20 @@ func (g *granter) Describe(_ context.Context, _ storage.Reader[storage.Library],
 			Server: sg.Server, Name: s.name, Kind: s.kind, Present: ok, Shown: s.shown, PlexHome: sg.PlexHome,
 		})
 	}
+	if gs.Requests != nil {
+		d.Requests = &identity.DescribedRequests{AutoApprove: gs.Requests.AutoApprove}
+		for _, l := range gs.Requests.Limits {
+			k := g.kinds[l.ContentType]
+			d.Requests.Limits = append(d.Requests.Limits, identity.DescribedLimit{ContentType: l.ContentType, Noun: k.noun, Weekly: l.Weekly, Present: !k.gone})
+		}
+	}
 	return d, nil
 }
 
 func (g *granter) Redeemed(ctx context.Context, tx *storage.Tx[storage.Library], r identity.Redemption) (func(context.Context), error) {
 	g.mu.Lock()
 	defer g.mu.Unlock()
+	g.requests = append(g.requests, r.Grants.Requests)
 	for _, sg := range r.Grants.MediaServers {
 		s := g.servers[sg.Server]
 		if !s.shown {
@@ -177,4 +197,159 @@ func offered(ctx context.Context, lib *storage.DB[storage.Library]) []string {
 		panic(err)
 	}
 	return out
+}
+
+// owner is one field's stand-in owner inside identity.Granters. It writes
+// each call to log under its name.
+type owner struct {
+	name                  string
+	log                   *[]string
+	refuses, leaveRefused bool
+	described             identity.Described
+}
+
+func (o owner) CheckGrants(context.Context, storage.Reader[storage.Library], identity.Grants) error {
+	*o.log = append(*o.log, "check "+o.name)
+	if o.refuses {
+		return &identity.NotGrantableError{Name: o.name, Why: identity.RequestTypeUnknown}
+	}
+	return nil
+}
+
+func (o owner) Describe(context.Context, storage.Reader[storage.Library], identity.Grants) (identity.Described, error) {
+	return o.described, nil
+}
+
+func (o owner) Redeemed(context.Context, *storage.Tx[storage.Library], identity.Redemption) (func(context.Context), error) {
+	*o.log = append(*o.log, "redeemed "+o.name)
+	return func(context.Context) { *o.log = append(*o.log, "after "+o.name) }, nil
+}
+
+func (o owner) Leaving(context.Context, identity.AccountID) (func(), error) {
+	*o.log = append(*o.log, "leaving "+o.name)
+	if o.leaveRefused {
+		return nil, errors.New(o.name + " refused the leave")
+	}
+	return func() { *o.log = append(*o.log, "done "+o.name) }, nil
+}
+
+func TestGrantersCallEachOwnerInOrder(t *testing.T) {
+	weekly := 3
+	servers := identity.Described{MediaServers: []identity.GrantedServer{{Name: "Den", Kind: "Plex", Present: true, Shown: true}}}
+	requests := identity.Described{Requests: &identity.DescribedRequests{AutoApprove: true, Limits: []identity.DescribedLimit{{ContentType: "movie", Noun: "Movies", Weekly: &weekly, Present: true}}}}
+	for _, c := range []struct {
+		name   string
+		owners []owner
+		call   func(context.Context, identity.Granters) (identity.Described, error)
+		log    []string
+		want   identity.Described
+		failed bool
+	}{
+		{
+			name:   "the first refusal wins",
+			owners: []owner{{name: "a"}, {name: "b", refuses: true}, {name: "c", refuses: true}},
+			call: func(ctx context.Context, gs identity.Granters) (identity.Described, error) {
+				err := gs.CheckGrants(ctx, nil, identity.Grants{})
+				if e, ok := errors.AsType[*identity.NotGrantableError](err); !ok || e.Name != "b" {
+					t.Fatalf("CheckGrants = %v, want b's refusal", err)
+				}
+				return identity.Described{}, err
+			},
+			log:    []string{"check a", "check b"},
+			failed: true,
+		},
+		{
+			name:   "Describe fills each owner's field",
+			owners: []owner{{name: "servers", described: servers}, {name: "requests", described: requests}},
+			call: func(ctx context.Context, gs identity.Granters) (identity.Described, error) {
+				return gs.Describe(ctx, nil, identity.Grants{})
+			},
+			want: identity.Described{MediaServers: servers.MediaServers, Requests: requests.Requests},
+		},
+		{
+			name:   "afters run in order once every owner redeemed",
+			owners: []owner{{name: "a"}, {name: "b"}},
+			call: func(ctx context.Context, gs identity.Granters) (identity.Described, error) {
+				after, err := gs.Redeemed(ctx, nil, identity.Redemption{})
+				if err == nil {
+					after(ctx)
+				}
+				return identity.Described{}, err
+			},
+			log: []string{"redeemed a", "redeemed b", "after a", "after b"},
+		},
+		{
+			name:   "dones run in order",
+			owners: []owner{{name: "a"}, {name: "b"}},
+			call: func(ctx context.Context, gs identity.Granters) (identity.Described, error) {
+				done, err := gs.Leaving(ctx, identity.AccountID{})
+				if err == nil {
+					done()
+				}
+				return identity.Described{}, err
+			},
+			log: []string{"leaving a", "leaving b", "done a", "done b"},
+		},
+		{
+			name:   "a later Leaving failure releases the earlier dones",
+			owners: []owner{{name: "a"}, {name: "b", leaveRefused: true}, {name: "c"}},
+			call: func(ctx context.Context, gs identity.Granters) (identity.Described, error) {
+				_, err := gs.Leaving(ctx, identity.AccountID{})
+				return identity.Described{}, err
+			},
+			log:    []string{"leaving a", "leaving b", "done a"},
+			failed: true,
+		},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			var log []string
+			gs := make(identity.Granters, len(c.owners))
+			for i, o := range c.owners {
+				o.log = &log
+				gs[i] = o
+			}
+			got, err := c.call(t.Context(), gs)
+			if (err != nil) != c.failed || !slices.Equal(log, c.log) || !reflect.DeepEqual(got, c.want) {
+				t.Fatalf("got %+v, err %v, calls %q; want %+v, failed %t, calls %q", got, err, log, c.want, c.failed, c.log)
+			}
+		})
+	}
+}
+
+func TestSendAgainKeepsTheRequestLimitsOfPresentTypes(t *testing.T) {
+	n := newNode(t)
+	_, a := n.claimed()
+	n.setAddress(a)
+	den := n.grants.add(server{name: "Den", kind: "Plex", shown: true, plex: true})
+	cellar := n.grants.add(server{name: "Cellar", kind: "Emby", shown: true})
+	n.grants.kinds["movie"] = kind{noun: "Movies"}
+	n.grants.kinds["music"] = kind{noun: "Music", gone: true}
+	n.grants.kinds["tv"] = kind{noun: "TV"}
+	first := decode[issuedLink](t, n.as(a, http.MethodPost, "/api/v1/signup-links",
+		`{"email":"grace@example.com","mediaServers":[{"server":"`+den.String()+`"},{"server":"`+cellar.String()+`"}]}`), http.StatusCreated)
+	n.mail.Wait(t, "grace@example.com")
+	if err := n.lib.Write(t.Context(), func(ctx context.Context, tx *storage.Tx[storage.Library]) error {
+		_, err := tx.ExecContext(ctx, `UPDATE identity_link SET grants = json_set(grants, '$.requests', json(?)) WHERE kind = 'signup' AND ended_at IS NULL`,
+			`{"autoApprove":true,"limits":[{"contentType":"movie","weekly":3},{"contentType":"music","weekly":null},{"contentType":"tv","weekly":null}]}`)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	n.grants.change(cellar, func(s *server) { s.shown = false })
+
+	second := decode[issuedLink](t, n.as(a, http.MethodPost, "/api/v1/signup-links/"+first.Link.ID+"/resend", ""), http.StatusCreated)
+	if want := []string{"Cellar", "Music"}; !slices.Equal(second.Dropped, want) {
+		t.Fatalf("Send again dropped %q, want %q", second.Dropped, want)
+	}
+	n.mail.Wait(t, "grace@example.com")
+	if w := n.join(tokenOf(t, second.URL)); w.Code != http.StatusOK {
+		t.Fatalf("joining the resent link = %d %s", w.Code, w.Body)
+	}
+	three := 3
+	want := &identity.RequestGrants{AutoApprove: true, Limits: []identity.RequestLimit{{ContentType: "movie", Weekly: &three}, {ContentType: "tv"}}}
+	n.grants.mu.Lock()
+	defer n.grants.mu.Unlock()
+	if len(n.grants.requests) != 1 || !reflect.DeepEqual(n.grants.requests[0], want) {
+		t.Fatalf("the resent link granted %+v, want %+v", n.grants.requests, want)
+	}
 }
