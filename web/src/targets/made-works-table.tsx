@@ -74,6 +74,7 @@ function Controls({ view, onView }: { view: View; onView: (view: View) => void }
     <div className="flex flex-wrap items-end gap-3">
       <SearchField
         label="Search Works"
+        placeholder="Search by title"
         value={view.query}
         onValueChange={(query) => {
           onView({ ...view, query });
