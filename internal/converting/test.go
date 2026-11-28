@@ -29,10 +29,11 @@ type realProofs struct {
 	conv     *realConverter
 	adapters drivers.Reader
 	probe    probe
+	digest   binaryDigest
 }
 
 func (p *realProofs) Signature(ctx context.Context) (Signature, []Device, error) {
-	return readSignature(ctx, p.conv.ffmpeg(), p.cfg.Tools.Environ, p.adapters)
+	return readSignature(ctx, &p.digest, p.conv.ffmpeg(), p.adapters)
 }
 
 // trialSource is the size a test run's clip stands for. Out never scales
