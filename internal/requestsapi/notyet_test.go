@@ -11,6 +11,7 @@ import (
 	"github.com/jatassi/slipstream/internal/api"
 	"github.com/jatassi/slipstream/internal/api/ownertest"
 	"github.com/jatassi/slipstream/internal/identity"
+	"github.com/jatassi/slipstream/internal/metadata/artwork"
 	"github.com/jatassi/slipstream/internal/requests"
 	"github.com/jatassi/slipstream/internal/requestsapi"
 	"github.com/jatassi/slipstream/internal/secret"
@@ -20,6 +21,8 @@ import (
 type noRequests struct{}
 
 func (noRequests) Requests() (*requests.Requests, bool) { return nil, false }
+
+func (noRequests) Minter() (artwork.Minter, bool) { return artwork.Minter{}, false }
 
 const (
 	anID = "0199f3c0-1111-7000-8000-000000000001"

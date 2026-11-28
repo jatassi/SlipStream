@@ -241,9 +241,6 @@ func signupIssued(i identity.Issued, err error) (*signupIssuedOutput, error) {
 
 func issueSignupLink(lib Library) func(context.Context, identity.Admin, *newSignupLinkInput) (*signupIssuedOutput, error) {
 	return func(ctx context.Context, a identity.Admin, in *newSignupLinkInput) (*signupIssuedOutput, error) {
-		if in.Body.Requests != nil {
-			return nil, requestsNotBuilt
-		}
 		g, err := grantsOf(in.Body.MediaServers, in.Body.Requests)
 		if err != nil {
 			return nil, err

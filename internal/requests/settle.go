@@ -90,7 +90,7 @@ func (s *Requests) run(ctx context.Context, l *loop) {
 
 // settleNow hands the loop t and waits for a pass that settled it. It
 // gives up when ctx ends or the loop has stopped.
-func (s *Requests) settleNow(ctx context.Context, t touch) error { //nolint:unused // the commands that settle their writes aren't built yet
+func (s *Requests) settleNow(ctx context.Context, t touch) error {
 	u := urgent{touch: t, done: make(chan struct{})}
 	select {
 	case s.urgent <- u:

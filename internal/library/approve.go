@@ -7,6 +7,7 @@ import (
 
 	"github.com/jatassi/slipstream/internal/history/entry"
 	"github.com/jatassi/slipstream/internal/identity"
+	"github.com/jatassi/slipstream/internal/metadata/artwork"
 	"github.com/jatassi/slipstream/internal/roots"
 	"github.com/jatassi/slipstream/internal/searches"
 	"github.com/jatassi/slipstream/internal/storage"
@@ -46,6 +47,11 @@ func (l *Library) Prepare(ctx context.Context, t works.TypeID, key works.Key) (P
 	}
 	return p, nil
 }
+
+func (p Prepared) Label() string { return p.works.Label() }
+
+// Poster is zero when the catalog had none.
+func (p Prepared) Poster() artwork.Ref { return p.works.Poster() }
 
 // TreeIn is p's tree as keys in r: the live outline and its Summary when
 // the key is in the library, else the record and nil.

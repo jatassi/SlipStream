@@ -5,6 +5,8 @@ import (
 	"time"
 
 	"github.com/jatassi/slipstream/internal/identity"
+	"github.com/jatassi/slipstream/internal/requests/internal/db"
+	"github.com/jatassi/slipstream/internal/storage"
 	"github.com/jatassi/slipstream/internal/works"
 )
 
@@ -25,6 +27,38 @@ type TypeUse struct {
 	Renews time.Time
 }
 
-func (s *Requests) Status(context.Context, identity.Account) (Status, error) {
-	return Status{}, errNotBuilt
+// Status is by's auto-approve and, for each requestable type that is on,
+// their limit and how much of this week's they used.
+func (s *Requests) Status(ctx context.Context, by identity.Account) (Status, error) {
+	snap, err := s.wait(ctx)
+	if err != nil {
+		return Status{}, err
+	}
+	start, renews := WeekOf(s.cfg.Clock(), s.cfg.Zone)
+	out := Status{Open: snap.settings.Open, Zone: s.cfg.Zone, Types: []TypeUse{}}
+	err = s.cfg.Library.Read(ctx, func(ctx context.Context, r storage.Reader[storage.Library]) error {
+		m, err := memberIn(ctx, r, by.Profile().ID)
+		if err != nil {
+			return err
+		}
+		out.AutoApprove = m.AutoApprove
+		q := db.New(r)
+		for _, t := range s.cfg.Requestable {
+			on, err := works.Enabled(ctx, r, t)
+			if err != nil {
+				return err
+			}
+			if !on {
+				continue
+			}
+			desc, _ := s.cfg.Works.Describe(t)
+			used, err := q.CountAutoSince(ctx, db.CountAutoSinceParams{AccountID: by.Profile().ID, ContentType: t, Since: storage.FromTime(start)})
+			if err != nil {
+				return err
+			}
+			out.Types = append(out.Types, TypeUse{Type: t, Noun: desc.Work, Used: int(used), Limit: m.LimitOf(t, snap.settings.Defaults), Renews: renews})
+		}
+		return nil
+	})
+	return out, err
 }

@@ -5,6 +5,7 @@ import (
 	"math"
 	"strconv"
 
+	"github.com/jatassi/slipstream/internal/api"
 	"github.com/jatassi/slipstream/internal/library"
 	"github.com/jatassi/slipstream/internal/requests"
 	"github.com/jatassi/slipstream/internal/setting"
@@ -120,7 +121,6 @@ func availabilityWord(a requests.Availability) string {
 	panic("requestsapi: a search result has no availability")
 }
 
-//nolint:unused // the handlers that replace the notyet_ files call it
 func followablesOf(fs []requests.Followable) []followable {
 	out := make([]followable, len(fs))
 	for i, f := range fs {
@@ -129,7 +129,6 @@ func followablesOf(fs []requests.Followable) []followable {
 	return out
 }
 
-//nolint:unused // the handlers that replace the notyet_ files call it
 func alreadyRequestedWords(fs []requests.Followable) string {
 	if len(fs) > 0 && fs[0].Requester != nil {
 		return *fs[0].Requester + " already asked for this. Follow their Request to hear when it's ready to watch."
@@ -137,7 +136,6 @@ func alreadyRequestedWords(fs []requests.Followable) string {
 	return "Someone already asked for this. Follow their Request to hear when it's ready to watch."
 }
 
-//nolint:unused // the handlers that replace the notyet_ files call it
 var errorCodes = []struct {
 	err  error
 	code error
@@ -150,11 +148,13 @@ var errorCodes = []struct {
 	{requests.ErrAdminAccount, adminAccount.Because("An Admin's Requests are approved when they're made, so they have no limit.")},
 	{requests.ErrNotActive, notActive.Because("This Request was denied, is ready to watch or is no longer in the library. You can ask for it again.")},
 	{requests.ErrOwnRequest, ownRequest.Because("You hear when your own Request is ready to watch.")},
+	{requests.ErrNotNew, notNew.Because("The Work keeps its own Profile and root. Change them on its page.")},
+	{requests.ErrEmptyTrim, api.Invalid.On("picks", "Keep at least one pick, or deny the Request.")},
+	{requests.ErrLimitNotRequestable, api.Invalid.On("limits", "Members can't ask for one of these kinds of media. Set limits only for the ones they can.")},
 	{works.ErrUnavailable, catalogUnreachable.Because("The metadata source didn't respond. Try again later.")},
 	{works.ErrRefused, catalogUnreachable.Because("The metadata source refused SlipStream's key. An Admin can check it on the Metadata page.")},
 }
 
-//nolint:unused // the handlers that replace the notyet_ files call it
 var refusalCodes = map[library.Refusal]error{
 	library.RefusedTypeOff:   typeOff.Because("Turn this kind of media on in Settings first."),
 	library.RefusedNoRoot:    noRoot.Because("Set a default root for this kind of media in Settings first."),
@@ -163,8 +163,6 @@ var refusalCodes = map[library.Refusal]error{
 
 // answer is the one map from requests' errors to codes. An operation lists
 // in its Op the codes it may produce.
-//
-//nolint:unused // the handlers that replace the notyet_ files call it
 func answer(err error) error {
 	if e, ok := errors.AsType[*requests.AlreadyRequestedError](err); ok {
 		return alreadyRequested.Explained(alreadyRequestedWords(e.Follow), followablesOf(e.Follow))
