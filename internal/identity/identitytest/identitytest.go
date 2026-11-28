@@ -51,6 +51,18 @@ func account(t testing.TB, lib *storage.DB[storage.Library], email string, admin
 	return id
 }
 
+// DeleteAccount deletes id from lib, and through the foreign keys what it
+// takes along, with no Service to tell.
+func DeleteAccount(t testing.TB, lib *storage.DB[storage.Library], id identity.AccountID) {
+	t.Helper()
+	err := lib.Write(t.Context(), func(ctx context.Context, tx *storage.Tx[storage.Library]) error {
+		return db.New(tx).DeleteAccount(ctx, id)
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
 // Session starts a fresh session for account and returns its token, the
 // session cookie's value.
 func Session(t testing.TB, lib *storage.DB[storage.Library], account identity.AccountID) string {

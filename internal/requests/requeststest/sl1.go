@@ -2,7 +2,7 @@ package requeststest
 
 import (
 	"context"
-	"database/sql"
+	"log/slog"
 	"net/http"
 	"path/filepath"
 	"slices"
@@ -12,6 +12,7 @@ import (
 
 	"github.com/jatassi/slipstream/fakes/scenario"
 	"github.com/jatassi/slipstream/internal/identity"
+	"github.com/jatassi/slipstream/internal/identity/identitytest"
 	"github.com/jatassi/slipstream/internal/reconciling"
 	"github.com/jatassi/slipstream/internal/requests"
 	"github.com/jatassi/slipstream/internal/storage"
@@ -107,7 +108,7 @@ func (w *World) RestoreWithout(t *testing.T, p Person) {
 	if err := w.Lib().Snapshot(t.Context(), pre); err != nil {
 		t.Fatal(err)
 	}
-	dropAccount(t, pre, p)
+	w.dropAccount(t, pre, p)
 	tables := slices.Concat(identity.Carried, requests.Carried)
 	err := w.Lib().Write(t.Context(), func(ctx context.Context, tx *storage.Tx[storage.Library]) error {
 		return storage.CarryFrom(ctx, tx, pre, tables)
@@ -120,22 +121,20 @@ func (w *World) RestoreWithout(t *testing.T, p Person) {
 
 // dropAccount deletes p's Account from the library.db at path, with what
 // its foreign keys take along.
-func dropAccount(t *testing.T, path string, p Person) {
+func (w *World) dropAccount(t *testing.T, path string, p Person) {
 	t.Helper()
 	id, err := storage.ParseUUID(p.Account)
 	if err != nil {
 		t.Fatal(err)
 	}
-	conn, err := sql.Open("sqlite", "file:"+path+"?_pragma=foreign_keys(1)")
+	lib, err := storage.OpenLibrary(t.Context(), path, w.schemas, nil, storage.Timings{BusyTimeout: time.Second}, slog.New(slog.DiscardHandler))
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer func() {
-		if err := conn.Close(); err != nil {
+		if err := lib.Close(); err != nil {
 			t.Error(err)
 		}
 	}()
-	if _, err := conn.ExecContext(t.Context(), "DELETE FROM identity_account WHERE id = ?", id); err != nil {
-		t.Fatal(err)
-	}
+	identitytest.DeleteAccount(t, lib, identity.AccountID{UUID: id})
 }

@@ -71,9 +71,9 @@ func (r memberListed) id() string { return r.ID }
 func features(keys ...int64) requeststest.Option {
 	return func(s *scenario.Scenario) {
 		for _, k := range keys {
-			s.TMDB.Movies = append(s.TMDB.Movies, scenario.TMDBMovie{ID: k, IMDbID: "tt" + key(k), Title: "Feature " + key(k), Released: "2020-06-01", Runtime: 90 * time.Minute})
+			s.TMDB.Movies = append(s.TMDB.Movies, scenario.Feature(k, "Feature "+key(k), "2020-06-01", 90*time.Minute))
 		}
-		s.TMDB.Movies = append(s.TMDB.Movies, scenario.TMDBMovie{ID: unreleased, IMDbID: "tt" + key(unreleased), Title: "Harbor Lights", Released: "2099-01-01", Runtime: 90 * time.Minute})
+		s.TMDB.Movies = append(s.TMDB.Movies, scenario.Feature(unreleased, "Harbor Lights", "2099-01-01", 90*time.Minute))
 	}
 }
 

@@ -19,6 +19,12 @@ type TMDB struct {
 	Series    []TMDBSeries   `yaml:"series,omitempty"`
 }
 
+// Feature is a feature film for TMDB's list, with IMDb id tt<id>, out on
+// released (YYYY-MM-DD) and runtime long.
+func Feature(id int64, title, released string, runtime time.Duration) TMDBMovie {
+	return TMDBMovie{ID: id, IMDbID: "tt" + strconv.FormatInt(id, 10), Title: title, Released: released, Runtime: runtime}
+}
+
 // TMDBSeries is one series' TMDB record: what TMDB adds to TVDB's, never
 // its seasons or episodes.
 type TMDBSeries struct {
