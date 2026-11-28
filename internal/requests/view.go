@@ -34,8 +34,8 @@ type Page struct {
 type Scope uint8
 
 const (
-	ScopeAll Scope = iota
-	ScopeMine
+	ScopeMine Scope = iota
+	ScopeAll
 )
 
 type Sort uint8
