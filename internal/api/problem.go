@@ -63,6 +63,12 @@ func (c Carrying[T]) Explained(detail string, v T) error {
 	return &explained{code: c.Code, detail: detail, carried: v}
 }
 
+// RetryIn answers c with detail and v as its member, and Retry-After
+// as wait from now.
+func (c Carrying[T]) RetryIn(detail string, v T, wait time.Duration) error {
+	return &explained{code: c.Code, detail: detail, carried: v, retryAfter: time.Now().Add(wait)}
+}
+
 func (c *Code) Error() string { return c.name }
 
 // ServeHTTP answers c as the problem, for a handler that is no operation.
@@ -211,7 +217,8 @@ var (
 	// Reconciling waits on, from Services.Reconciling.
 	Reconciling = NewCode(http.StatusConflict, "reconciling", "SlipStream is Reconciling after a restore")
 	// Superseded refuses every Admin operation on a Controller a restore
-	// on another machine replaced, but those that say WhileSuperseded.
+	// on another machine replaced, but those that say WhileSuperseded, and
+	// every Fenced one.
 	Superseded = NewCode(http.StatusConflict, "superseded", "This Controller was replaced")
 )
 
