@@ -424,6 +424,9 @@ func kindName(k formats.Kind) string {
 }
 
 func kindWords(e *formats.KindError) string {
+	if e.Dialect != "" {
+		return fmt.Sprintf("The condition %s has the kind %s, which %s Custom Formats don't have.", quoted(e.Name), e.Kind, e.Dialect.App())
+	}
 	return fmt.Sprintf("The condition %s has the kind %s, which SlipStream doesn't have.", quoted(e.Name), e.Kind)
 }
 

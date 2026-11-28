@@ -640,8 +640,8 @@ func TestRunRefusesToStartWithoutFFprobeBesideIt(t *testing.T) {
 		t.Fatal(err)
 	}
 	p := startBinary(t, bin, dataDir(t))
-	if code := p.wait(); code != node.ExitFailed || p.output() != "ffprobe not found beside "+bin {
-		t.Fatalf("run: exit %d, stderr %q; want exit %d, ffprobe not found beside %s", code, p.output(), node.ExitFailed, bin)
+	if code := p.wait(); code != node.ExitFailed || p.output() != "no ffprobe beside "+bin {
+		t.Fatalf("run: exit %d, stderr %q; want exit %d, no ffprobe beside %s", code, p.output(), node.ExitFailed, bin)
 	}
 	cmd := exec.CommandContext(t.Context(), bin, "config", "--data-dir", dataDir(t))
 	cmd.Env = childEnv()

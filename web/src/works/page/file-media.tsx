@@ -92,16 +92,26 @@ const placedWords: {
   transfer: (node) => `SlipStream sent this file from ${node}.`,
   move: () => "Moved.",
   in_place: () => "This file was already in the library folder.",
+  converted: () => "SlipStream made this file in a Conversion.",
 };
 
-/** The file's import: how it was placed and the Grab it came from. */
-function useImportRows({ placedBy, grab }: FilesListedFile): readonly ImportRow[] {
+/** The file's import: how it was placed, the file a Conversion made it from and the Grab it came from. */
+function useImportRows({ placedBy, grab, madeFrom }: FilesListedFile): readonly ImportRow[] {
   const { grabs } = useListGrabsSuspense().data;
   const { nodes } = useListNodesSuspense().data;
   const nodeId = grabs.find(({ id }) => id === grab?.id)?.nodeId;
   const node = nodes.find(({ id }) => id === nodeId)?.name ?? "another Node";
   return [
     ...(placedBy === null ? [] : [{ label: "Import method", value: placedWords[placedBy](node) }]),
+    ...(madeFrom === null
+      ? []
+      : [
+          {
+            label: "Made from",
+            value:
+              madeFrom.name === "" ? "A file that's no longer here" : <Data>{madeFrom.name}</Data>,
+          },
+        ]),
     ...(grab === null
       ? []
       : [
