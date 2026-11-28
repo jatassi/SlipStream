@@ -10,5 +10,5 @@ import (
 )
 
 func main() {
-	os.Exit(node.Main(os.Args, movie.Def, series.Def, music.Def))
+	os.Exit(node.Main(os.Args, movie.Def, series.Def, music.Def.ForTestsOnly()))
 }

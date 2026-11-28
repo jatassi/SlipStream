@@ -179,6 +179,10 @@ func (w *Works) SetEnabled(ctx context.Context, _ identity.Admin, t TypeID, on b
 // Search asks t's metadata source for query. Each candidate already in
 // the library carries its WorkID.
 func (w *Works) Search(ctx context.Context, _ identity.Admin, t TypeID, query string) ([]Candidate, error) {
+	return w.search(ctx, t, query)
+}
+
+func (w *Works) search(ctx context.Context, t TypeID, query string) ([]Candidate, error) {
 	reg, err := w.open(ctx, t)
 	if err != nil {
 		return nil, err
@@ -218,68 +222,45 @@ func (w *Works) Search(ctx context.Context, _ identity.Admin, t TypeID, query st
 const maxCandidates = 25
 
 // Adding is how Add creates a Work. Monitor is its monitor_new, so its
-// Items arrive monitored as the insert rule says, asides left out.
-// LevelFolders is its level_folders. By is who adds it, an Admin when
-// zero. Also, when set, runs in the same Write once the Work exists, so
-// another owner's rows for it commit or roll back with it.
+// Items arrive monitored as the insert rule says, asides left out unless
+// MonitorAsides, its monitor_asides. LevelFolders is its level_folders. By
+// is who adds it, an Admin when zero. Also, when set, runs in the same
+// Write once the Work exists, so another owner's rows for it commit or
+// roll back with it.
 type Adding struct {
-	Monitor      bool
-	LevelFolders bool
-	By           AddedBy
-	Also         func(ctx context.Context, tx *storage.Tx[file], w Summary) error
+	Monitor       bool
+	MonitorAsides bool
+	LevelFolders  bool
+	By            AddedBy
+	Also          func(ctx context.Context, tx *storage.Tx[file], w Summary) error
 }
 
 // Add puts the Work t's source knows by key in the library with its whole
 // tree as a says, or returns the Work already there, unchanged, with
-// created false. Two racing adds converge on one Work.
+// created false: Prepare, one Write with AddIn, then Added. Two racing
+// adds converge on one Work.
 func (w *Works) Add(ctx context.Context, by identity.Admin, t TypeID, key Key, a Adding) (tree Tree, created bool, err error) {
-	reg, err := w.open(ctx, t)
-	if err != nil {
-		return Tree{}, false, err
-	}
-	row, err := db.New(w.cfg.Library).GetWorkByKey(ctx, db.GetWorkByKeyParams{ContentType: t, Key: key})
-	if err == nil {
-		tree, err = w.Get(ctx, by, row.ID)
-		return tree, false, err
-	}
-	if !errors.Is(err, storage.ErrNoRows) {
-		return Tree{}, false, err
-	}
-	p, err := w.fetch(ctx, t, reg, key, Fetching{Purpose: ForAdd})
-	if err != nil {
-		return Tree{}, false, err
-	}
-	id := WorkID{UUID: storage.NewUUID()}
-	err = w.cfg.Library.Write(ctx, func(ctx context.Context, tx *storage.Tx[file]) error {
-		q := db.New(tx)
-		on, err := Enabled(ctx, tx, t)
-		switch {
-		case err != nil:
+	var p Prepared
+	var s Summary
+	for range 2 {
+		if p, err = w.Prepare(ctx, t, key); err != nil {
+			return Tree{}, false, err
+		}
+		err = w.cfg.Library.Write(ctx, func(ctx context.Context, tx *storage.Tx[file]) error {
+			s, created, err = w.AddIn(ctx, tx, p, a)
 			return err
-		case !on:
-			return ErrTypeOff
+		})
+		if !errors.Is(err, ErrNotPrepared) {
+			break
 		}
-		row, err := q.GetWorkByKey(ctx, db.GetWorkByKeyParams{ContentType: t, Key: key})
-		if err == nil {
-			id = row.ID
-			return nil
-		}
-		if !errors.Is(err, storage.ErrNoRows) {
-			return err
-		}
-		created = true
-		return insert(ctx, tx, reg, Summary{ID: id, ContentType: t, Key: key, Label: p.Label, SortLabel: p.SortLabel, MonitorNew: a.Monitor, LevelFolders: a.LevelFolders}, p, a)
-	})
+	}
 	if err != nil {
 		return Tree{}, false, err
 	}
 	if created {
-		w.cfg.Changed.Publish(ctx, ChangedOf(id))
-		if wants := prefetches(reg.desc, p); len(wants) > 0 {
-			w.cfg.Artwork.Prefetch(wants)
-		}
+		w.Added(ctx, p, s)
 	}
-	tree, err = w.Get(ctx, by, id)
+	tree, err = w.Get(ctx, by, s.ID)
 	return tree, created, err
 }
 
@@ -304,47 +285,42 @@ func kindOf(d Description, t Tier, key string) artwork.Kind {
 var errPreview = errors.New("works: a preview rolls back")
 
 // Preview is the Work Add would make of the record t's source knows by
-// key, without its ratings providers: Add's Write, rolled back, so the
+// key, without its ratings providers: AddIn's Write, rolled back, so the
 // tree has an added Work's shape and nothing commits. Its ids name
 // nothing. A key already in the library answers the stored Work, with
 // stored true.
 func (w *Works) Preview(ctx context.Context, _ identity.Admin, t TypeID, key Key, within func(context.Context, storage.Reader[file], Tree) error) (tree Tree, stored bool, err error) {
-	reg, err := w.open(ctx, t)
+	return w.preview(ctx, t, key, within)
+}
+
+func (w *Works) preview(ctx context.Context, t TypeID, key Key, within func(context.Context, storage.Reader[file], Tree) error) (tree Tree, stored bool, err error) {
+	p, err := w.prepare(ctx, t, key, ForPreview)
 	if err != nil {
 		return Tree{}, false, err
 	}
-	row, err := db.New(w.cfg.Library).GetWorkByKey(ctx, db.GetWorkByKeyParams{ContentType: t, Key: key})
-	if err == nil {
+	if p.rec == nil {
 		err = w.cfg.Library.Read(ctx, func(ctx context.Context, r storage.Reader[file]) error {
-			if tree, err = w.read(ctx, r, row.ID); err != nil {
+			s, held, err := SummaryByKeyIn(ctx, r, t, key)
+			switch {
+			case err != nil:
+				return err
+			case !held:
+				return ErrNoWork
+			}
+			if tree, err = w.read(ctx, r, s.ID); err != nil {
 				return err
 			}
 			return within(ctx, r, tree)
 		})
 		return tree, true, err
 	}
-	if !errors.Is(err, storage.ErrNoRows) {
-		return Tree{}, false, err
-	}
-	p, err := w.fetch(ctx, t, reg, key, Fetching{Purpose: ForPreview})
-	if err != nil {
-		return Tree{}, false, err
-	}
 	err = w.cfg.Library.Write(ctx, func(ctx context.Context, tx *storage.Tx[file]) error {
-		id := WorkID{UUID: storage.NewUUID()}
-		row, err := db.New(tx).GetWorkByKey(ctx, db.GetWorkByKeyParams{ContentType: t, Key: key})
-		switch {
-		case err == nil:
-			id, stored = row.ID, true
-		case !errors.Is(err, storage.ErrNoRows):
+		s, created, err := w.AddIn(ctx, tx, p, Adding{LevelFolders: true})
+		if err != nil {
 			return err
-		default:
-			err = insert(ctx, tx, reg, Summary{ID: id, ContentType: t, Key: key, Label: p.Label, SortLabel: p.SortLabel, LevelFolders: true}, p, Adding{})
-			if err != nil {
-				return err
-			}
 		}
-		if tree, err = w.read(ctx, tx, id); err != nil {
+		stored = !created
+		if tree, err = w.read(ctx, tx, s.ID); err != nil {
 			return err
 		}
 		if err := within(ctx, tx, tree); err != nil {
@@ -358,23 +334,23 @@ func (w *Works) Preview(ctx context.Context, _ identity.Admin, t TypeID, key Key
 	return tree, stored, nil
 }
 
-// insert writes Work w, as p has it, now.
-func insert(ctx context.Context, tx *storage.Tx[file], reg registered, w Summary, p parsed, a Adding) error {
+// insert writes Work w, as p has it, now, and answers it as written.
+func insert(ctx context.Context, tx *storage.Tx[file], reg registered, w Summary, p parsed, a Adding) (Summary, error) {
 	q := db.New(tx)
 	w.AddedAt = storage.Now()
 	w.RefreshedAt = w.AddedAt
 	w.AddedBy = cmp.Or(a.By, AddedByAdmin)
-	work := db.InsertWorkParams{ID: w.ID, ContentType: w.ContentType, Key: w.Key, Label: w.Label, SortLabel: w.SortLabel, AddedAt: w.AddedAt, RefreshedAt: w.RefreshedAt, MonitorNew: w.MonitorNew, LevelFolders: w.LevelFolders, AddedBy: w.AddedBy}
+	work := db.InsertWorkParams{ID: w.ID, ContentType: w.ContentType, Key: w.Key, Label: w.Label, SortLabel: w.SortLabel, AddedAt: w.AddedAt, RefreshedAt: w.RefreshedAt, MonitorNew: w.MonitorNew, MonitorAsides: w.MonitorAsides, LevelFolders: w.LevelFolders, AddedBy: w.AddedBy}
 	if err := q.InsertWork(ctx, work); err != nil {
-		return err
+		return Summary{}, err
 	}
 	if _, _, err := converge(ctx, tx, reg.catalog, w.ID, p, w.AddedAt); err != nil {
-		return err
+		return Summary{}, err
 	}
 	if a.Also == nil {
-		return nil
+		return w, nil
 	}
-	return a.Also(ctx, tx, w)
+	return w, a.Also(ctx, tx, w)
 }
 
 // Refresh converges a Work on what its source has now, keeping every id,

@@ -75,3 +75,12 @@ func TestSetIsSortedAndRefusesATwiceRegisteredID(t *testing.T) {
 		contenttype.NewSet(contenttypetest.New().Def(), contenttypetest.New().Def())
 	})
 }
+
+func TestRequestableLeavesOutATypeForTestsOnly(t *testing.T) {
+	a := contenttype.Define[struct{}]("alpha", nil, nil, open)
+	b := contenttype.Define[struct{}]("bravo", nil, nil, open)
+	z := contenttype.Define[struct{}]("zulu", nil, nil, open)
+	if got := contenttype.NewSet(z, b.ForTestsOnly(), a).Requestable(); !slices.Equal(got, []works.TypeID{"alpha", "zulu"}) {
+		t.Fatalf("requestable = %v, want [alpha zulu]", got)
+	}
+}
