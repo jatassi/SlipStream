@@ -78,11 +78,12 @@ test("no timer runs while the tab is hidden, and turning visible reads now at on
   expect(await read("Age")).toBe("2026-11-21T14:02:30.000Z");
 
   setVisibility("hidden");
-  expect(vi.getTimerCount()).toBe(0);
-  vi.setSystemTime(new Date("2026-11-21T14:09:10.000Z"));
+  vi.advanceTimersByTime(400_000);
+  expect(await read("Age")).toBe("2026-11-21T14:02:30.000Z");
   setVisibility("visible");
   expect(await read("Age")).toBe("2026-11-21T14:09:10.000Z");
-  expect(vi.getTimerCount()).toBe(1);
+  vi.advanceTimersByTime(50_000);
+  expect(await read("Age")).toBe("2026-11-21T14:10:00.000Z");
 });
 
 test("with nothing reading the clock, the first reader reads the current now", async () => {

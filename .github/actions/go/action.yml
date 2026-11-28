@@ -7,38 +7,46 @@ inputs:
 outputs:
   cache-key:
     value: ${{ steps.restore.outputs.cache-primary-key }}
+  cache-paths:
+    description: The Go caches' paths, which a job that saves them passes to actions/cache/save
+    value: ${{ steps.dirs.outputs.paths }}
 runs:
   using: composite
   steps:
     # Any Go in the runner's tool cache switches to go.mod's version, which
     # it downloads into GOMODCACHE, so the Go cache restores the toolchain
-    # faster than setup-go installs go.mod's version. The temp drive is the
-    # fast one on Windows.
+    # faster than setup-go installs go.mod's version.
     - name: Install a Go to bootstrap go.mod's toolchain
       uses: actions/setup-go@v7
       with:
         go-version: ">=1.21"
         cache: false
-    - name: Point the Go toolchain and caches at the temp drive
+    # actions/cache versions an entry by its path strings and refuses . and
+    # .., and a job container has its own home and temp dirs, so on Linux
+    # and macOS the caches live under ~, which the host and Playwright's
+    # container both resolve to their own home. Windows runs no containers,
+    # and its temp drive is the fast one.
+    - name: Point the Go toolchain and caches at their dirs
+      id: dirs
       shell: bash
       run: |
+        if [ "$RUNNER_OS" = Windows ]; then
+          dir=$RUNNER_TEMP
+          shown=$RUNNER_TEMP
+        else
+          dir=$HOME/.cache/slipstream-go
+          shown='~/.cache/slipstream-go'
+        fi
         echo "GOTOOLCHAIN=go$(sed -n 's/^go //p' go.mod)" >> "$GITHUB_ENV"
-        echo "GOCACHE=$RUNNER_TEMP/go-build" >> "$GITHUB_ENV"
-        echo "GOMODCACHE=$RUNNER_TEMP/go-mod" >> "$GITHUB_ENV"
+        echo "GOCACHE=$dir/go-build" >> "$GITHUB_ENV"
+        echo "GOMODCACHE=$dir/go-mod" >> "$GITHUB_ENV"
         echo "SLIPSTREAM_NATIVE_CACHE=$RUNNER_TEMP/slipstream-native" >> "$GITHUB_ENV"
         echo "GOLANGCI_LINT_CACHE=$RUNNER_TEMP/golangci-lint" >> "$GITHUB_ENV"
-    # Go's caches are content-addressed, so an older cache is never wrong,
-    # only less complete. The paths are the temp dir's, relative to the
-    # workspace: an entry restores only for the paths it was saved with, and
-    # in a job container the runner rewrites an input's first absolute path
-    # to the container's and leaves the rest. Every job that saves these
-    # caches names them the same way.
+        printf 'paths<<EOF\n%s/go-build\n%s/go-mod\nEOF\n' "$shown" "$shown" >> "$GITHUB_OUTPUT"
     - name: Restore the Go caches
       id: restore
       uses: actions/cache/restore@v6
       with:
-        path: |
-          ../../_temp/go-build
-          ../../_temp/go-mod
+        path: ${{ steps.dirs.outputs.paths }}
         key: ${{ inputs.cache }}-${{ github.sha }}
         restore-keys: ${{ inputs.cache }}-

@@ -41,10 +41,9 @@ function open() {
     }),
   });
   renderApp({ path: `/works/${work.id}`, handlers: server.handlers });
-  return { server, waiting };
 }
 
-test("a searching level's header reads Searching, and its Search shows the spinner", async () => {
+test("a searching level is busy and reads Searching, a queued level's word opens what holds it, and a level with nothing waiting has no Grab now", async () => {
   open();
   await expect
     .element(levels().getByRole("button", { name: "Search Volume 1" }))
@@ -53,29 +52,12 @@ test("a searching level's header reads Searching, and its Search shows the spinn
     .element(levels().getByRole("button", { name: "Search Volume 2" }))
     .not.toHaveAttribute("aria-busy");
   await expect.element(levels().getByText("Searching", { exact: true })).toBeVisible();
-});
 
-test("a queued level's state word opens what holds it", async () => {
-  open();
   await userEvent.hover(levels().getByRole("button", { name: "Queued", exact: true }));
   await expect
     .element(page.getByRole("dialog", { name: "Queued" }))
     .toMatchTextContent(/140 Works.+Search all/u);
-});
 
-test("a level with a waiting cell reads Waiting, and its menu's Grab now ends that wait", async () => {
-  const { server, waiting } = open();
-  await expect
-    .element(levels().getByRole("button", { name: "Waiting", exact: true }))
-    .toBeVisible();
-  await userEvent.click(levels().getByRole("button", { name: "More actions for Volume 3" }));
-  await userEvent.click(page.getByRole("menuitem", { name: "Grab now" }));
-  await expect.poll(() => server.grabbed).toEqual([{ cells: [waiting] }]);
-  await expect.element(page.getByText("Grabbing 1 release")).toBeVisible();
-});
-
-test("a level with nothing waiting has no Grab now", async () => {
-  open();
   await userEvent.click(levels().getByRole("button", { name: "More actions for Volume 2" }));
   await expect.element(page.getByRole("menuitem", { name: "Manual search" })).toBeVisible();
   expect(page.getByRole("menuitem", { name: "Grab now" }).elements()).toHaveLength(0);

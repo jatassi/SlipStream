@@ -39,12 +39,12 @@ func TestTestRefusesFlagsTheTierDoesNotTake(t *testing.T) {
 		want string
 	}{
 		{[]string{"-run", "Foo"}, `go test arguments ["-run" "Foo"] need -tier go, e2e or online`},
-		{[]string{"-tier", "component", "./..."}, `go test arguments ["./..."] need -tier go, e2e or online`},
-		{[]string{"-tier", "lint"}, `-tier "lint" is not one of go, e2e, component, diagram, browser, platform, online, quarantine, all`},
+		{[]string{"-tier", "web", "./..."}, `go test arguments ["./..."] need -tier go, e2e or online`},
+		{[]string{"-tier", "lint"}, `-tier "lint" is not one of go, e2e, web, diagram, browser, platform, online, quarantine, all`},
 		{[]string{"-tier", "go", "-results", "r.json"}, "-results needs -tier quarantine"},
 		{[]string{"-shard", "1/2"}, "-shard, -filter and -repeat need -tier go, e2e or browser"},
-		{[]string{"-tier", "component", "-filter", "Foo"}, "-shard, -filter and -repeat need -tier go, e2e or browser"},
-		{[]string{"-tier", "component", "-timings", "t"}, "-timings and -record need -tier go, e2e or browser"},
+		{[]string{"-tier", "web", "-filter", "Foo"}, "-shard, -filter and -repeat need -tier go, e2e or browser"},
+		{[]string{"-tier", "web", "-timings", "t"}, "-timings and -record need -tier go, e2e or browser"},
 		{[]string{"-tier", "go", "-shard", "1/2", "./internal/..."}, `go test arguments ["./internal/..."] pick the tests themselves, so they take none of -shard, -filter, -repeat, -timings or -record`},
 		{[]string{"-tier", "go", "-repeat", "0"}, "-repeat 0 is not a positive count"},
 		{[]string{"-tier", "e2e", "-deadline", "40m"}, "-deadline needs -tier browser"},

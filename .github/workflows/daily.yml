@@ -55,9 +55,7 @@ jobs:
       - name: Save Go cache
         uses: actions/cache/save@v6
         with:
-          path: |
-            ../../_temp/go-build
-            ../../_temp/go-mod
+          path: ${{ steps.go.outputs.cache-paths }}
           key: ${{ steps.go.outputs.cache-key }}
       - name: Delete older Go caches
         uses: ./.github/actions/prune-cache

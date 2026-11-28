@@ -61,39 +61,7 @@ const started = (over: Partial<MovesStartedMoves> = {}): MovesStartedMoves => ({
   ...over,
 });
 
-test("the Move Dialog groups each film by verdict", async () => {
-  const sent: Sent = { previews: [], starts: [] };
-  await renderAction(<Opened />, moveServer([threeFilms], [started()], sent));
-
-  const dialog = page.getByRole("dialog", { name: "Move 3 films" });
-  const to = dialog.getByRole("combobox", { name: "Move to" });
-  await expect.poll(() => to.element().textContent).toContain(archiveRoot.path);
-  const listed = (region: string) =>
-    dialog.getByRole("region", { name: region, exact: true }).getByRole("listitem");
-  await expect.element(listed("Can't move").getByText("Film 3")).toBeVisible();
-  await expect.element(listed("Moves, with a note").getByText("Film 2")).toBeVisible();
-  await expect.element(listed("Moves").getByText("The Quiet Orchard")).toBeVisible();
-  expect(sent.previews).toEqual([
-    {
-      origin: "bulk",
-      works: [film(1), film(2), film(3)].map(({ id }) => ({ workId: id, rootId: archiveRoot.id })),
-      options: { includeLinkedTorrents: true },
-    },
-  ]);
-});
-
-test("unticking Also move their torrents previews the films alone", async () => {
-  const sent: Sent = { previews: [], starts: [] };
-  await renderAction(<Opened />, moveServer([threeFilms], [started()], sent));
-
-  const dialog = page.getByRole("dialog", { name: "Move 3 films" });
-  await expect.element(dialog.getByRole("button", { name: "Move 2 of 3" })).toBeVisible();
-  await userEvent.click(dialog.getByRole("checkbox", { name: "Also move their torrents" }));
-  await expect.poll(() => sent.previews.length).toBe(2);
-  expect(sent.previews[1]).toMatchObject({ options: { includeLinkedTorrents: false } });
-});
-
-test("Start confirms the count the preview showed and toasts each film it left out", async () => {
+test("the Move Dialog groups each film by verdict, unticking Also move their torrents previews the films alone, and Start confirms the count the preview showed and toasts each film it left out", async () => {
   const sent: Sent = { previews: [], starts: [] };
   await renderAction(
     <Opened />,
@@ -110,6 +78,27 @@ test("Start confirms the count the preview showed and toasts each film it left o
       sent,
     ),
   );
+
+  const dialog = page.getByRole("dialog", { name: "Move 3 films" });
+  const to = dialog.getByRole("combobox", { name: "Move to" });
+  await expect.poll(() => to.element().textContent).toContain(archiveRoot.path);
+  const listed = (region: string) =>
+    dialog.getByRole("region", { name: region, exact: true }).getByRole("listitem");
+  await expect.element(listed("Can't move").getByText("Film 3")).toBeVisible();
+  await expect.element(listed("Moves, with a note").getByText("Film 2")).toBeVisible();
+  await expect.element(listed("Moves").getByText("The Quiet Orchard")).toBeVisible();
+  expect(sent.previews).toEqual([
+    {
+      origin: "bulk",
+      works: [film(1), film(2), film(3)].map(({ id }) => ({ workId: id, rootId: archiveRoot.id })),
+      options: { includeLinkedTorrents: true },
+    },
+  ]);
+
+  await expect.element(dialog.getByRole("button", { name: "Move 2 of 3" })).toBeVisible();
+  await userEvent.click(dialog.getByRole("checkbox", { name: "Also move their torrents" }));
+  await expect.poll(() => sent.previews.length).toBe(2);
+  expect(sent.previews[1]).toMatchObject({ options: { includeLinkedTorrents: false } });
 
   await userEvent.click(page.getByRole("button", { name: "Move 2 of 3" }));
   await expect.element(page.getByText(/^Film 2 /u)).toBeVisible();

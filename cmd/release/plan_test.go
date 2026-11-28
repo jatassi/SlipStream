@@ -44,15 +44,15 @@ func TestPlanTargets(t *testing.T) {
 	perOS := []string{"linux-amd64", "windows-amd64", "darwin-arm64"}
 	others := []string{"linux-arm64", "windows-amd64", "darwin-arm64"}
 	webkit := []string{"linux-amd64", "darwin-arm64"}
-	wave := map[string][]string{"build": linux, "lint": linux, "go": linux, "component": linux, "diagram": linux}
+	wave := map[string][]string{"build": linux, "lint": linux, "go": linux, "web": linux, "diagram": linux}
 	train := map[string][]string{"build": linux, "e2e": linux, "browser": linux, "go-cache": linux, "platform": others}
 	merge := map[string][]string{
 		"build": linux, "lint": perOS, "go": linux, "e2e": linux,
-		"browser": linux, "component": linux, "diagram": linux, "platform": others,
+		"browser": linux, "web": linux, "diagram": linux, "platform": others,
 	}
 	full := map[string][]string{
 		"build": all, "lint": perOS, "go": all, "e2e": all,
-		"browser": webkit, "component": linux, "diagram": linux,
+		"browser": webkit, "web": linux, "diagram": linux,
 	}
 	with := func(m map[string][]string, lane string, targets []string) map[string][]string {
 		m = maps.Clone(m)
@@ -74,7 +74,7 @@ func TestPlanTargets(t *testing.T) {
 		{"merge", changescope.Native, false, "all", nil, merge, false},
 		{"merge", changescope.PR, true, "all", nil, with(merge, "build", all), true},
 		{"merge", changescope.PR, false, "all", linux, map[string][]string{
-			"build": linux, "lint": linux, "go": linux, "e2e": linux, "browser": linux, "component": linux, "diagram": linux,
+			"build": linux, "lint": linux, "go": linux, "e2e": linux, "browser": linux, "web": linux, "diagram": linux,
 		}, false},
 		{"wave", changescope.Docs, false, "all", nil, nil, false},
 		{"wave", changescope.PR, false, "all", nil, wave, false},
