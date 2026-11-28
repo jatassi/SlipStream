@@ -75,6 +75,7 @@ import (
 	"github.com/jatassi/slipstream/internal/providers/tvdb"
 	"github.com/jatassi/slipstream/internal/reachability"
 	"github.com/jatassi/slipstream/internal/reconciling"
+	"github.com/jatassi/slipstream/internal/requests"
 	"github.com/jatassi/slipstream/internal/release"
 	"github.com/jatassi/slipstream/internal/role"
 	"github.com/jatassi/slipstream/internal/roots"
@@ -170,6 +171,8 @@ type half struct {
 	// conversions queues, places and lands every Conversion, on a
 	// Controller.
 	conversions *conversions.Conversions
+	// requests takes what Members ask for, on a Controller.
+	requests *requests.Requests
 	// scratch is each Converting Node's scratch volume, on a Controller.
 	scratch func(node role.NodeID) *cv1.Volume
 	// serving proxies to the Controller while a Worker holds Serving.

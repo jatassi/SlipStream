@@ -15,6 +15,7 @@ import (
 	"github.com/jatassi/slipstream/internal/imports"
 	"github.com/jatassi/slipstream/internal/nodes"
 	"github.com/jatassi/slipstream/internal/reconciling"
+	"github.com/jatassi/slipstream/internal/requests"
 )
 
 // Shell is what the counts read on a Controller. Each is false on any
@@ -27,6 +28,7 @@ type Shell interface {
 	Imports() (*imports.Imports, bool)
 	Reconciling() (*reconciling.Service, bool)
 	Conversions() (*conversions.Conversions, bool)
+	Requests() (*requests.Requests, bool)
 }
 
 type counts struct {
@@ -35,6 +37,8 @@ type counts struct {
 	Alerts      alerts                    `json:"alerts"`
 	Pending     int                       `json:"pendingImports" minimum:"0" doc:"The Imports, of any source, with a file waiting for the Admin, ignored ones aside"`
 	Reconciling api.Nullable[banner]      `json:"reconciling" doc:"What Reconciling after a restore waits on, for the shell's line; null outside it. reconciling.changed keeps it current"`
+	Requests    int                       `json:"pendingRequests" minimum:"0" doc:"The Pending Requests; requests.changed keeps it current"`
+	Delayed     int                       `json:"delayedRequests" minimum:"0" doc:"The In progress Requests that are Delayed; requests.changed keeps it current"`
 }
 
 type banner struct {
@@ -90,7 +94,8 @@ func Routes(r *api.Router, sh Shell) {
 		pending, importsOK := sh.Imports()
 		keeper, reconcilingOK := sh.Reconciling()
 		converts, conversionsOK := sh.Conversions()
-		if !grabsOK || !nodesOK || !clientsOK || !healthOK || !importsOK || !reconcilingOK || !conversionsOK {
+		asked, requestsOK := sh.Requests()
+		if !grabsOK || !nodesOK || !clientsOK || !healthOK || !importsOK || !reconcilingOK || !conversionsOK || !requestsOK {
 			panic("shellapi: getCounts ran on a Node that is no Controller")
 		}
 		n, err := g.InFlight(ctx, by)
@@ -113,7 +118,11 @@ func Routes(r *api.Router, sh Shell) {
 		if err != nil {
 			return nil, err
 		}
-		out := counts{Activity: n + c.Running, Downloads: downloads, Alerts: alertsOf(roster.Board().Alert(), watch, c), Pending: waiting}
+		r, err := asked.Counts(ctx)
+		if err != nil {
+			return nil, err
+		}
+		out := counts{Activity: n + c.Running, Downloads: downloads, Alerts: alertsOf(roster.Board().Alert(), watch, c), Pending: waiting, Requests: r.Pending, Delayed: r.Delayed}
 		if b != nil {
 			out.Reconciling = api.Some(banner{Rehome: b.Rehome, Nodes: b.Nodes, Roots: b.Roots})
 		}

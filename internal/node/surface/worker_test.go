@@ -39,6 +39,7 @@ import (
 	"github.com/jatassi/slipstream/internal/pairing"
 	"github.com/jatassi/slipstream/internal/reachability"
 	"github.com/jatassi/slipstream/internal/reconciling"
+	"github.com/jatassi/slipstream/internal/requests"
 	"github.com/jatassi/slipstream/internal/roots"
 	"github.com/jatassi/slipstream/internal/servingapi"
 	"github.com/jatassi/slipstream/internal/subtitles"
@@ -130,6 +131,12 @@ func (worker) Join(context.Context, joincode.Code, func(pairing.Pending)) (pairi
 func (worker) Removal() (pairing.Removal, bool) { return pairing.Removal{}, false }
 
 func (worker) Superseded() bool { return false }
+
+func (worker) Requests() (*requests.Requests, bool) { return nil, false }
+
+func (worker) RequestedWorks() map[works.WorkID]bool { return nil }
+
+func (worker) RequestedBy(works.WorkID) (string, bool) { return "", false }
 
 func (worker) Fence() (supersededapi.Fence, bool) { return nil, false }
 

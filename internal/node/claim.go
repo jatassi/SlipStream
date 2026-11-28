@@ -34,6 +34,7 @@ import (
 	"github.com/jatassi/slipstream/internal/pairing"
 	"github.com/jatassi/slipstream/internal/reachability"
 	"github.com/jatassi/slipstream/internal/reconciling"
+	"github.com/jatassi/slipstream/internal/requests"
 	"github.com/jatassi/slipstream/internal/role"
 	"github.com/jatassi/slipstream/internal/roots"
 	"github.com/jatassi/slipstream/internal/secret"
@@ -389,6 +390,32 @@ func (s surfaceNode) Conversions() (*conversions.Conversions, bool) {
 		return nil, false
 	}
 	return h.conversions, true
+}
+
+func (s surfaceNode) Requests() (*requests.Requests, bool) {
+	h := s.n.half.Load()
+	if h == nil || h.requests == nil {
+		return nil, false
+	}
+	return h.requests, true
+}
+
+// RequestedWorks is every Work an approved Request names, none off a
+// Controller.
+func (s surfaceNode) RequestedWorks() map[works.WorkID]bool {
+	if r, ok := s.Requests(); ok {
+		return r.RequestedWorks()
+	}
+	return nil
+}
+
+// RequestedBy is whoever made the earliest Request naming w, none off a
+// Controller.
+func (s surfaceNode) RequestedBy(w works.WorkID) (string, bool) {
+	if r, ok := s.Requests(); ok {
+		return r.RequestedBy(w)
+	}
+	return "", false
 }
 
 func (s surfaceNode) MediaServers() (mediaservers.Service, bool) {
