@@ -3,6 +3,7 @@ package requestsapi_test
 import (
 	"net/http"
 	"reflect"
+	"slices"
 	"testing"
 	"testing/synctest"
 
@@ -26,6 +27,28 @@ type issued struct {
 
 func link(email string, g identity.RequestGrants) map[string]any {
 	return map[string]any{"email": email, "requests": g}
+}
+
+type typeUse struct {
+	ContentType string `json:"contentType"`
+	Used        int    `json:"used"`
+	Limit       *int   `json:"limit"`
+	Override    *struct {
+		Weekly *int `json:"weekly"`
+	} `json:"override"`
+}
+
+type memberUse struct {
+	AutoApprove bool      `json:"autoApprove"`
+	Types       []typeUse `json:"types"`
+}
+
+func (m memberUse) of(ct string) (typeUse, bool) {
+	i := slices.IndexFunc(m.Types, func(u typeUse) bool { return u.ContentType == ct })
+	if i < 0 {
+		return typeUse{}, false
+	}
+	return m.Types[i], true
 }
 
 // A Signup link refuses a request grant for a type Members can't ask for
@@ -63,6 +86,40 @@ func TestSignupLinkRequestGrants(t *testing.T) {
 					t.Errorf("limit %d reads %+v, want %+v present", i, got, want)
 				}
 			}
+		}
+	})
+}
+
+// The Member who uses a Signup link with a request grant reads it as their
+// own settings, and their create within the limit is approved
+// automatically.
+func TestARedeemedGrantIsTheMembersSettings(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		w := requeststest.New(t)
+		ada := w.Admin(t, "Ada Okafor")
+		one, many := w.Types(t, ada)
+		grant := identity.RequestGrants{AutoApprove: true, Limits: []identity.RequestLimit{{ContentType: one.ID, Weekly: new(3)}, {ContentType: many.ID}}}
+		kit := w.Member(t, "Kit Moreno", &grant)
+		settings := "/api/v1/accounts/" + kit.Account + "/requests"
+		got := requeststest.Decode[memberUse](t, w.Call(t, ada, http.MethodGet, settings, nil), http.StatusOK)
+		if !got.AutoApprove || len(got.Types) != len(grant.Limits) {
+			t.Fatalf("Kit's settings read %+v, want auto-approve and %+v", got, grant.Limits)
+		}
+		for _, want := range grant.Limits {
+			u, ok := got.of(want.ContentType)
+			if !ok || !reflect.DeepEqual(u.Limit, want.Weekly) || u.Override == nil || !reflect.DeepEqual(u.Override.Weekly, want.Weekly) {
+				t.Errorf("Kit's %s reads %+v, want the link's own limit %v", want.ContentType, got.Types, want.Weekly)
+			}
+		}
+		made := requeststest.Decode[struct {
+			Request memberRequest `json:"request"`
+		}](t, w.Call(t, kit, http.MethodPost, mine, asked{ContentType: one.ID, Key: w.Key(t, one, "The Quiet Orchard")}), http.StatusCreated)
+		detail := requeststest.Decode[struct {
+			Approval *string `json:"approval"`
+		}](t, w.Call(t, ada, http.MethodGet, "/api/v1/requests/"+made.Request.ID, nil), http.StatusOK)
+		after := requeststest.Decode[memberUse](t, w.Call(t, ada, http.MethodGet, settings, nil), http.StatusOK)
+		if u, _ := after.of(one.ID); detail.Approval == nil || *detail.Approval != "auto" || u.Used != 1 {
+			t.Errorf("Kit's create was approved by %v with %+v this week, want auto and 1 used", detail.Approval, after)
 		}
 	})
 }
