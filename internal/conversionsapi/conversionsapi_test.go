@@ -345,6 +345,9 @@ func TestANodesConvertingSectionSavesItsSettings(t *testing.T) {
 	w.Expect(t, http.MethodPut, path, `{"atOnce":3,"hours":{"on":true,"window":{"start":"22:00","end":"04:30"}},"processor":false}`, http.StatusOK,
 		`{"atOnce":3,"atOnceDefault":1,"hours":{"on":true,"window":{"start":"22:00","end":"04:30"}},"processor":false,`+
 			`"sentence":{"api":null,"processor":false,"none":true},"proofs":[],"scratch":null,"override":false,"running":0}`)
+	w.Expect(t, http.MethodPut, path, `{"atOnce":null,"hours":{"on":false,"window":{"start":"00:00","end":"23:59"}},"processor":true}`, http.StatusOK,
+		`{"atOnce":1,"atOnceDefault":1,"hours":{"on":false,"window":{"start":"00:00","end":"23:59"}},"processor":true,`+
+			`"sentence":{"api":null,"processor":false,"none":true},"proofs":[],"scratch":null,"override":false,"running":0}`)
 	if status, reply := w.Call(t, http.MethodPut, path, `{"atOnce":null,"hours":{"on":true,"window":{"start":"04:00","end":"04:00"}},"processor":true}`); status != http.StatusUnprocessableEntity {
 		t.Errorf("a window that starts and ends at once = %d %s, want 422", status, reply)
 	}

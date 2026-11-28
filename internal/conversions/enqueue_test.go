@@ -10,12 +10,8 @@ import (
 	"time"
 
 	"github.com/jatassi/slipstream/internal/conversions/internal/db"
-	"github.com/jatassi/slipstream/internal/converting"
 	"github.com/jatassi/slipstream/internal/files"
-	cv1 "github.com/jatassi/slipstream/internal/pb/slipstream/converting/v1"
 	"github.com/jatassi/slipstream/internal/release"
-	"github.com/jatassi/slipstream/internal/role"
-	"github.com/jatassi/slipstream/internal/setting"
 	"github.com/jatassi/slipstream/internal/storage"
 	"github.com/jatassi/slipstream/internal/storing"
 	"github.com/jatassi/slipstream/internal/targets"
@@ -423,40 +419,6 @@ func TestMovesRewriteOnlyTheMovedRow(t *testing.T) {
 	running := l.seed(t, seed{Stage: StageRunning, Node: &l.attic, Attempt: 1})
 	if _, err := l.c.MoveUp(t.Context(), running.ID); !errors.Is(err, ErrNotWaiting) {
 		t.Errorf("moving a running row = %v, want %v", err, ErrNotWaiting)
-	}
-}
-
-func TestNodeSettingsReadBackWhatIsSet(t *testing.T) {
-	l := newLife(t)
-	ctl := converting.Def.Serve(l.c.Derive, l.c.Apply)
-	role.NewControls(role.ControlsConfig{Library: l.lib}, ctl)
-	l.c.cfg.Control = func() *role.Control[*cv1.Intent, *cv1.Facts, *cv1.Result] { return ctl }
-	three := 3
-	cases := []struct {
-		name string
-		set  *NodeSettings
-		want NodeSettings
-	}{
-		{name: "no row is the defaults", want: NodeSettings{Hours: setting.Span{Start: 60, End: 420}, Processor: true}},
-		{name: "a set count", set: &NodeSettings{AtOnce: &three, HoursOn: true, Hours: setting.Span{Start: 120, End: 360}}},
-		{name: "no count is the default", set: &NodeSettings{Processor: true, Hours: setting.Span{Start: 0, End: 1439}}},
-	}
-	for _, c := range cases {
-		want := c.want
-		if c.set != nil {
-			want = *c.set
-			if _, err := l.c.SetNodeSettings(t.Context(), l.den, *c.set); err != nil {
-				t.Fatal(err)
-			}
-		}
-		got, err := l.c.NodeSettings(t.Context(), l.den)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if (got.Settings.AtOnce == nil) != (want.AtOnce == nil) || want.AtOnce != nil && *got.Settings.AtOnce != *want.AtOnce ||
-			got.Settings.HoursOn != want.HoursOn || got.Settings.Hours != want.Hours || got.Settings.Processor != want.Processor {
-			t.Errorf("%s: read %+v, want %+v", c.name, got.Settings, want)
-		}
 	}
 }
 
