@@ -12,6 +12,9 @@ import {
   useListSignupLinksSuspense,
 } from "../../../api/gen/query/identity/identity";
 import { getListMediaServerAccessSuspenseQueryOptions } from "../../../api/gen/query/mediaservers/mediaservers";
+import { getListRequestUsageSuspenseQueryOptions } from "../../../api/gen/query/requests/requests";
+import { getListContentTypesSuspenseQueryOptions } from "../../../api/gen/query/works/works";
+// oxlint-disable-next-line import/max-dependencies -- Accounts loads its table, pending links, access and this week's Requests before it draws
 import { ensureQuery } from "../../../api/query-client";
 import { Page, PagePending } from "../../../shell/page";
 
@@ -23,6 +26,8 @@ export const Route = createFileRoute("/_app/accounts/")({
       ensureQuery(context.queryClient, getListAccountsSuspenseQueryOptions()),
       ensureQuery(context.queryClient, getListSignupLinksSuspenseQueryOptions()),
       ensureQuery(context.queryClient, getListMediaServerAccessSuspenseQueryOptions()),
+      ensureQuery(context.queryClient, getListRequestUsageSuspenseQueryOptions()),
+      ensureQuery(context.queryClient, getListContentTypesSuspenseQueryOptions()),
     ]),
   pendingComponent: () => <PagePending label="Loading Accounts" shape="table" lines={1} />,
   component: AccountsPage,

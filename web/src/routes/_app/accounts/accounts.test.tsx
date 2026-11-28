@@ -7,6 +7,7 @@ import type {
   IdentityIssuedSignupLink,
   IdentityPendingLink,
   MediaserversAccessList,
+  RequestsUsage,
 } from "../../../api/gen/model";
 import {
   getGetAddressMockHandler,
@@ -71,6 +72,10 @@ const issued = (email: string): IdentityIssuedSignupLink => ({
   email: { outcome: "not-set-up" },
 });
 
+const graceUse: RequestsUsage = {
+  accounts: [{ accountId: grace.id, total: 3, types: [{ contentType: "cinema", used: 3 }] }],
+};
+
 const noAccess: MediaserversAccessList = { rows: [], plexPass: true, plexHomeUsed: false };
 
 const accountsPage = (
@@ -80,6 +85,7 @@ const accountsPage = (
   getListAccountsMockHandler({ accounts: [adaRow, graceRow] }),
   getListSignupLinksMockHandler({ links }),
   http.get("*/api/v1/media-servers/access", () => HttpResponse.json(access)),
+  http.get("*/api/v1/requests/usage", () => HttpResponse.json(graceUse)),
   ...mediaServerHandlers([]),
 ];
 
@@ -107,7 +113,9 @@ test("an email that already has an Account is refused on the field", async () =>
   const dialog = page.getByRole("dialog", { name: "New Signup link" });
   await userEvent.fill(dialog.getByRole("textbox", { name: "Email" }), "grace@example.test");
   await userEvent.click(dialog.getByRole("button", { name: "Make the link" }));
-  await expect.element(dialog.getByText("An Account already has that email")).toBeVisible();
+  await expect
+    .element(dialog.getByRole("textbox", { name: "Email" }))
+    .toHaveAttribute("aria-invalid", "true");
   await expect
     .element(dialog.getByRole("link", { name: "their Account page" }))
     .toHaveAttribute("href", `/accounts/${grace.id}`);
@@ -203,7 +211,7 @@ test("Accounts lists every Account, the Members' access waiting on an Admin, and
   await expect.poll(rowTexts).toHaveLength(3);
   expect(rowTexts().slice(1)).toEqual([
     `Ada Okaforada@example.testAdminFine2${shown("age", "2026-10-15T08:30:00Z")}On`,
-    "Grace Lindqvistgrace@example.testMemberLocked0NeverTurned off",
+    "Grace Lindqvistgrace@example.testMemberLocked0Never3Turned off",
   ]);
   await expect
     .element(page.getByRole("link", { name: "Grace Lindqvist" }))

@@ -30,6 +30,8 @@ const issued: IdentityIssuedSignupLink = {
   email: { outcome: "not-set-up" },
 };
 
+const noGrant = { autoApprove: false, limits: [] };
+
 type Case = {
   readonly servers: MediaserversServerView[];
   readonly ticked: readonly string[];
@@ -115,5 +117,5 @@ test.each<[string, Case]>([
   await userEvent.fill(dialog.getByRole("textbox", { name: "Email" }), "lin@example.test");
   await userEvent.click(dialog.getByRole("button", { name: "Make the link" }));
   await expect.element(dialog.getByRole("textbox", { name: "Signup link" })).toBeVisible();
-  expect(posted).toEqual([{ email: "lin@example.test", mediaServers: sent }]);
+  expect(posted).toEqual([{ email: "lin@example.test", mediaServers: sent, requests: noGrant }]);
 });
