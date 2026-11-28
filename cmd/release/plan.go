@@ -84,8 +84,8 @@ var lanes = []lane{
 	// bounds.
 	{kind: "e2e", tier: "e2e", shardTime: 20 * time.Minute, maxShardTime: 20 * time.Minute, defaultShards: 4, limit: 45},
 	{kind: "browser", tier: "browser", targets: []string{"linux-amd64", "darwin-arm64"}, playwright: true, shardTime: 30 * time.Minute, maxShardTime: 30 * time.Minute, defaultShards: 4, limit: 45},
-	{kind: "component", tier: "component", playwright: true, targets: []string{"linux-amd64"}, limit: 20},
-	{kind: "diagram", tier: "component", playwright: true, targets: []string{"linux-amd64"}, onlyWhen: func(t touched) bool { return t.diagram }, limit: 15},
+	{kind: "web", tier: "web", playwright: true, targets: []string{"linux-amd64"}, limit: 20},
+	{kind: "diagram", tier: "web", playwright: true, targets: []string{"linux-amd64"}, onlyWhen: func(t touched) bool { return t.diagram }, limit: 15},
 	{kind: "go-cache", limit: 45},
 	{kind: "platform", tier: "platform", targets: []string{"windows-amd64", "darwin-arm64", "linux-arm64"}, limit: 45},
 	{kind: "quarantine", limit: 45, nonBlocking: true},
@@ -149,7 +149,7 @@ func reaching(r reach, kinds ...string) map[string]reach {
 	return m
 }
 
-var testLanes = []string{"build", "lint", "go", "e2e", "browser", "component", "diagram"}
+var testLanes = []string{"build", "lint", "go", "e2e", "browser", "web", "diagram"}
 
 // A wave is a pull request into a feature branch, which the train tests
 // further after it merges: each push to a feature branch runs the e2e and
@@ -165,7 +165,7 @@ var testLanes = []string{"build", "lint", "go", "e2e", "browser", "component", "
 // train together take about GitHub Free's 20 concurrent jobs, and a train's
 // build runs before its test jobs start.
 var runKinds = map[string]runKind{
-	"wave": {lanes: reaching(prTargets, "build", "lint", "go", "component", "diagram", "quarantine"), budget: 8},
+	"wave": {lanes: reaching(prTargets, "build", "lint", "go", "web", "diagram", "quarantine"), budget: 8},
 	"train": {
 		lanes:  map[string]reach{"build": prTargets, "e2e": prTargets, "browser": prTargets, "go-cache": prTargets, "platform": allTargets, "quarantine": allTargets},
 		budget: 13,
@@ -173,7 +173,7 @@ var runKinds = map[string]runKind{
 	"merge": {
 		lanes: map[string]reach{
 			"build": packageTargets, "lint": allTargets, "go": prTargets, "e2e": prTargets,
-			"browser": prTargets, "component": prTargets, "diagram": prTargets, "platform": allTargets, "quarantine": allTargets,
+			"browser": prTargets, "web": prTargets, "diagram": prTargets, "platform": allTargets, "quarantine": allTargets,
 		},
 		budget: 19,
 	},
@@ -183,7 +183,7 @@ var runKinds = map[string]runKind{
 	"tag": {
 		lanes: map[string]reach{
 			"build": allTargets, "lint": allTargets, "go": allTargets, "e2e": allTargets,
-			"browser": prTargets, "component": allTargets, "diagram": allTargets,
+			"browser": prTargets, "web": allTargets, "diagram": allTargets,
 		},
 		everyTarget: true,
 		packages:    true,
@@ -252,7 +252,7 @@ type TargetMatrix struct {
 }
 
 func init() {
-	register("plan", "print the CI matrix of each lane for a run kind: build, lint, go, e2e, browser, component, diagram, go-cache, platform, quarantine and online", runPlan)
+	register("plan", "print the CI matrix of each lane for a run kind: build, lint, go, e2e, browser, web, diagram, go-cache, platform, quarantine and online", runPlan)
 }
 
 func runPlan(ctx context.Context, args []string) error {
@@ -426,21 +426,19 @@ func loadRecords(dir string) (map[laneTarget]recorded, error) {
 }
 
 // fetchTimings downloads into dir, for each lane on a target, the timings
-// of the newest run that recorded it, as each shard's timings-<target>-<lane>-<shard>
-// artifact. A run's first shard always records, so its artifact finds the run.
+// of the newest finished run that recorded it, as each shard's
+// timings-<target>-<lane>-<shard> artifact. A run's first shard always
+// records, so its artifact finds the run. A run still going has uploaded
+// only its finished shards, whose seconds would size the lane too small.
 func fetchTimings(ctx context.Context, dir, repo string, timed []laneTarget) error {
 	for _, lt := range timed {
 		prefix := "timings-" + lt.target + "-" + lt.lane + "-"
-		find := exec.CommandContext(ctx, "gh", "api", "repos/"+repo+"/actions/artifacts?per_page=1&name="+prefix+"1",
-			"--jq", ".artifacts[] | select(.expired | not) | .workflow_run.id")
-		find.Stderr = os.Stderr
-		out, err := find.Output()
+		id, err := newestFinishedRun(ctx, repo, prefix+"1")
 		if err != nil {
 			return fmt.Errorf("find the newest timings of %s on %s: %w", lt.lane, lt.target, err)
 		}
-		id := strings.TrimSpace(string(out))
 		if id == "" {
-			fmt.Printf("%s on %s: no run has recorded timings\n", lt.lane, lt.target)
+			fmt.Printf("%s on %s: no finished run has recorded timings\n", lt.lane, lt.target)
 			continue
 		}
 		fmt.Printf("%s on %s: timings from run %s\n", lt.lane, lt.target, id)
@@ -449,6 +447,36 @@ func fetchTimings(ctx context.Context, dir, repo string, timed []laneTarget) err
 		}
 	}
 	return nil
+}
+
+// newestFinishedRun is the ID of the newest completed run among those that
+// uploaded the artifact, empty when none has.
+func newestFinishedRun(ctx context.Context, repo, artifact string) (string, error) {
+	ids, err := ghLines(ctx, "repos/"+repo+"/actions/artifacts?per_page=20&name="+artifact,
+		".artifacts[] | select(.expired | not) | .workflow_run.id")
+	if err != nil {
+		return "", err
+	}
+	for _, id := range slices.Compact(ids) {
+		status, err := ghLines(ctx, "repos/"+repo+"/actions/runs/"+id, ".status")
+		if err != nil {
+			return "", err
+		}
+		if slices.Equal(status, []string{"completed"}) {
+			return id, nil
+		}
+	}
+	return "", nil
+}
+
+func ghLines(ctx context.Context, path, jq string) ([]string, error) {
+	cmd := exec.CommandContext(ctx, "gh", "api", path, "--jq", jq)
+	cmd.Stderr = os.Stderr
+	out, err := cmd.Output()
+	if err != nil {
+		return nil, fmt.Errorf("gh api %s: %w", path, err)
+	}
+	return strings.Fields(string(out)), nil
 }
 
 type Plan struct {

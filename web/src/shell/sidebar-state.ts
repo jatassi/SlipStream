@@ -1,4 +1,4 @@
-import { createFlag } from "./flag";
+import { createFlag } from "./store";
 import { narrowDesktopQuery, useMedia } from "./media";
 import { readPref, usePref, writePref } from "./prefs";
 

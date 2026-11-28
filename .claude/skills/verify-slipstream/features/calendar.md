@@ -101,7 +101,7 @@ Steps:
   $FW exec $RUN --proof calendar/calendar-page-unmonitored -- $PW cli -s={runId}-admin-desktop snapshot --filename={runDir}/proof/calendar/calendar-page-unmonitored/month.aria.yml
   ```
 
-  The Go e2e test `e2e/calendar_test.go` dates Harbor Lights on the first day of the run's month, sees it missing, moves its tracks into the music root and sees it met after Scan now. The component tests in `web/src/calendar/*.test.tsx` and `web/src/live/calendar-effects.test.tsx` prove the grid, paging, the address and the live rules.
+  The Go e2e test `e2e/calendar_test.go` dates Harbor Lights on the first day of the run's month, sees it missing, moves its tracks into the music root and sees it met after Scan now. The web tests in `web/src/calendar/*.test.tsx` and `web/src/live/calendar-effects.test.tsx` prove the grid, paging, the address and the live rules.
 
 ## Gotchas
 

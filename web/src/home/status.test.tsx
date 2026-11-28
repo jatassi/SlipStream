@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from "vitest";
+import { afterEach, expect, onTestFinished, test, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
 import { downloading, waitingForSeedbox } from "../test/grabs";
@@ -9,13 +9,16 @@ import {
   failedGrab,
   harvestWork,
   homeSentence,
+  homeWork,
   job,
+  jobRow,
   need,
   orchardWork,
   renderHome,
   summaryOf,
   waitOf,
 } from "../test/home";
+import { actionsServer, torrent } from "../test/torrents";
 import { resize, restoreViewport } from "../test/viewport";
 
 afterEach(restoreViewport);
@@ -78,4 +81,106 @@ test("while Reconciling, the jobs part says they are paused for it, with its def
   await expect
     .element(page.getByText(/^After a restore, SlipStream matches the library/u))
     .toBeVisible();
+});
+
+const backdropNow = () =>
+  document.querySelector<HTMLElement>('[data-ambient-backdrop="current"]')?.style.backgroundImage ??
+  "none";
+
+/** Runs the page's timers ms on, then lets them run on their own again. */
+async function after(ms: number) {
+  await vi.advanceTimersByTimeAsync(ms);
+  vi.useRealTimers();
+}
+
+test("the top Job whose Work hasn't failed tints Home, and a hovered row tints after a pause", async () => {
+  const fallen = homeWork("Fallen Orchard", { backdrop: "white", failed: true });
+  renderHome(
+    summaryOf({
+      jobs: [
+        job(downloading, fallen),
+        job(downloading, orchardWork),
+        job(downloading, harvestWork),
+      ],
+    }),
+  );
+  await expect.element(jobRow("Orchard Harvest")).toBeVisible();
+  await expect.poll(backdropNow).toContain("/artwork/red.png?size=large");
+  onTestFinished(() => {
+    vi.useRealTimers();
+  });
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  await userEvent.hover(jobRow("Orchard Harvest"));
+  await vi.advanceTimersByTimeAsync(89);
+  expect(backdropNow()).toContain("/artwork/red.png");
+  await after(1);
+  await expect.poll(backdropNow).toContain("/artwork/two-tone.png?size=large");
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  await userEvent.hover(page.getByRole("heading", { name: "Home", level: 1 }));
+  await vi.advanceTimersByTimeAsync(449);
+  expect(backdropNow()).toContain("/artwork/two-tone.png");
+  await after(1);
+  await expect.poll(backdropNow).toContain("/artwork/red.png?size=large");
+});
+
+test("Home stays neutral while the top Work has no backdrop, and with no Jobs", async () => {
+  const { server } = renderHome(
+    summaryOf({ jobs: [job(downloading, bareWork), job(downloading, orchardWork)] }),
+  );
+  await expect.element(jobRow("Bare Branches")).toBeVisible();
+  expect(backdropNow()).toBe("none");
+  server.become(summaryOf());
+  server.clients[0]?.send({ event: "imports.changed", data: { rootIds: [] } });
+  await expect.element(page.getByText(/^No jobs are moving/u)).toBeVisible();
+  expect(backdropNow()).toBe("none");
+});
+
+const unknownA = "3b000000-0000-4000-8000-000000000001";
+const unknownB = "3b000000-0000-4000-8000-000000000002";
+
+const orchardJob = job(
+  downloading,
+  orchardWork,
+  torrent({
+    state: "downloading",
+    tabs: ["downloading", "all"],
+    workId: orchardWork.id,
+    name: "The.Quiet.Orchard.2021.1080p.WEB-DL",
+  }),
+);
+
+async function removeFromJobs() {
+  await userEvent.click(page.getByRole("button", { name: "The Quiet Orchard actions" }));
+  await userEvent.click(page.getByRole("menuitem", { name: "Remove" }));
+  return page.getByRole("dialog", { name: "Remove The Quiet Orchard?" });
+}
+
+test("a remove from Jobs calls Works Home doesn't show Another Work, once in a sentence", async () => {
+  const actions = actionsServer({
+    preview: {
+      cancels: [{ grabId: downloading.id, workId: unknownA, release: "Other.Release.1080p" }],
+      stopSeeding: [unknownA, orchardWork.id, unknownB],
+      frees: 0,
+      linked: false,
+      hitAndRun: [],
+    },
+  });
+  renderHome(summaryOf({ jobs: [orchardJob] }), [actions.handler]);
+  const dialog = await removeFromJobs();
+  await expect
+    .element(dialog)
+    .toMatchTextContent(
+      /Another WorkOther\.Release\.1080pAnother Work and The Quiet Orchard stop seeding\./u,
+    );
+});
+
+test("a remove from Jobs refused for an import names the torrent's Work", async () => {
+  const actions = actionsServer({ refuse: () => ({ code: "importing", workId: unknownA }) });
+  renderHome(summaryOf({ jobs: [orchardJob] }), [actions.handler]);
+  const dialog = await removeFromJobs();
+  await expect
+    .element(dialog)
+    .toMatchTextContent(
+      "SlipStream is finishing the import of The Quiet Orchard. Try again once it's done.",
+    );
 });

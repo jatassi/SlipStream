@@ -47,18 +47,17 @@ async function openEdit(options: Parameters<typeof optionsServer>[0]) {
   return server;
 }
 
-test("Edit shows the type's options and the level folders of a Work of many Items", async () => {
-  await openEdit({ withdraws: 0 });
+test("Edit shows a Work of many Items' options and level folders, and a switch that moves nothing saves at once, with no confirmation, and links to the rename plan", async () => {
+  const server = await openEdit({ withdraws: 0 });
   await expect.element(edit.getByRole("switch", { name: "Volume folders" })).toBeChecked();
   await expect.element(order.getByRole("radio", { name: "Published order" })).toBeChecked();
   await expect.element(byPrinting).not.toBeChecked();
-});
-
-test("a switch that moves nothing saves at once, with no confirmation", async () => {
-  const server = await openEdit({ withdraws: 0 });
   await userEvent.click(byPrinting);
   await expect.element(byPrinting).toBeChecked();
   expect(page.getByRole("dialog", { name: /^Change/u }).query()).toBeNull();
+  await expect
+    .element(edit.getByText("Files keep their names and folders until you rename them."))
+    .toBeVisible();
   expect(server.sent).toEqual([
     { type: { byPrinting: true }, preview: true },
     { type: { byPrinting: true }, preview: false },
@@ -146,14 +145,6 @@ test("Save sends a level folders change, then links to the Work's rename plan", 
     .element(sheet.getByRole("insertion"))
     .toHaveTextContent("The Long Shelf/The Long Shelf - 1x01.mkv");
   await expect.element(edit).not.toBeInTheDocument();
-});
-
-test("an option saved links to the Work's rename plan", async () => {
-  await openEdit({ withdraws: 0 });
-  await userEvent.click(byPrinting);
-  await expect
-    .element(edit.getByText("Files keep their names and folders until you rename them."))
-    .toBeVisible();
 });
 
 test("Rename files in the Work's menu opens the Work's rename plan", async () => {

@@ -649,7 +649,7 @@ func rename(ctx context.Context, q *db.Queries, p placed, g File) (bool, error) 
 		if err := q.RenameFile(ctx, db.RenameFileParams{ID: g.ID, Path: holding(g), Label: nm.Label, Extra: nm.Extra}); err != nil {
 			return false, err
 		}
-		return true, queueMove(ctx, q, g, nm.Path)
+		return true, queueMove(ctx, q, g)
 	case nm.Label != g.Label || nm.Extra != g.Extra:
 		return false, q.RenameFile(ctx, db.RenameFileParams{ID: g.ID, Path: g.Path, Label: nm.Label, Extra: nm.Extra})
 	}
@@ -660,19 +660,15 @@ func rename(ctx context.Context, q *db.Queries, p placed, g File) (bool, error) 
 func holding(g File) string { return HoldingOf(g.ID.UUID, path.Ext(g.Path)) }
 
 // queueMove records that g's bytes, at its old path unless a move already
-// took them elsewhere, must reach to. Bytes already at to need no move.
-func queueMove(ctx context.Context, q *db.Queries, g File, to string) error {
-	at, err := q.GetMove(ctx, g.ID)
-	switch {
-	case errors.Is(err, storage.ErrNoRows):
+// took them elsewhere, must reach its new path. A queued move stays even
+// when its bytes sit at the new path: only the disk queue knows whether a
+// step in flight took them on, so it finishes the move.
+func queueMove(ctx context.Context, q *db.Queries, g File) error {
+	_, err := q.GetMove(ctx, g.ID)
+	if errors.Is(err, storage.ErrNoRows) {
 		return q.InsertMove(ctx, db.InsertMoveParams{FileID: g.ID, Sits: g.Path})
-	case err != nil:
-		return err
-	case at.Sits == to:
-		_, err := q.DeleteMove(ctx, db.DeleteMoveParams{FileID: g.ID, Sits: at.Sits})
-		return err
 	}
-	return nil
+	return err
 }
 
 // doom removes d from the library and queues its bytes' removal from

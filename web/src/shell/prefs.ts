@@ -4,6 +4,7 @@ import {
   MediaserversMemberPin as MemberPin,
   MediaserversPlexPin as PlexPin,
 } from "../api/gen/zod/slipStream.schemas.zod";
+import { resetsWithPage } from "./store";
 
 type Area = "browser" | "tab";
 
@@ -107,8 +108,12 @@ export const prefKey = (pref: Pref): string => `slipstream.${pref}`;
 const storageOf = (pref: Pref): Storage =>
   kinds[pref].area === "browser" ? localStorage : sessionStorage;
 
-const values: { [P in Pref]?: Values[P] } = {};
+let values: { [P in Pref]?: Values[P] } = {};
 const listeners = new Map<Pref, Set<() => void>>();
+
+resetsWithPage(() => {
+  values = {};
+});
 
 function stored<P extends Pref>(pref: P): Values[P] {
   const kind: Kind<Values[P]> = kinds[pref];

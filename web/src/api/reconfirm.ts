@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { resetsWithPage } from "../shell/store";
 
 type Ask = {
   readonly id: number;
@@ -9,6 +10,10 @@ type Ask = {
 let asks = 0;
 let current: Ask | undefined;
 const listeners = new Set<() => void>();
+
+resetsWithPage(() => {
+  current?.settle(false);
+});
 
 function notify() {
   for (const listener of listeners) {

@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 
 import type { WorksCandidate, WorksContentType } from "../../api/gen/model";
-import { createStore } from "../../shell/store";
+import { createPageStore } from "../../shell/store";
 
 export type Adding = { readonly type: WorksContentType; readonly candidate: WorksCandidate };
 
@@ -13,7 +13,7 @@ type SheetState =
 
 type SheetEvent = { readonly kind: "open"; readonly adding: Adding } | { readonly kind: "close" };
 
-const sheet = createStore<SheetState, SheetEvent>(
+const sheet = createPageStore<SheetState, SheetEvent>(
   (state, event) => {
     if (event.kind === "open") {
       return { shown: "open", adding: event.adding };

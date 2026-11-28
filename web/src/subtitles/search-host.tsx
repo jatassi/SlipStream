@@ -4,7 +4,7 @@ import { DialogActions } from "../account/dialog-actions";
 import { sentenceOf } from "../api/errors";
 import type { SubtitlesProvider, TargetsWantedLanguage } from "../api/gen/model";
 import { startSubtitleCandidates } from "../api/gen/query/subtitles/subtitles";
-import { createStore } from "../shell/store";
+import { createPageStore } from "../shell/store";
 import { Button } from "../ui/button";
 import { Dialog } from "../ui/dialog";
 import { Sheet } from "../ui/sheet";
@@ -47,7 +47,7 @@ type HostEvent =
   | { readonly kind: "settle"; readonly serial: number; readonly start: Start }
   | { readonly kind: "close" };
 
-const host = createStore<HostState, HostEvent>(
+const host = createPageStore<HostState, HostEvent>(
   (state, event) => {
     if (event.kind === "open") {
       return { shown: "open", opening: event.opening };
