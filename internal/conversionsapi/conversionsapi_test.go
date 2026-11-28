@@ -104,7 +104,7 @@ func newWorld(t *testing.T) *world {
 	c := conversions.New(conversions.Config{
 		Library: lib, Files: sources{}, Transfers: copies{}, History: rec, Changed: discard[conversions.Changed]{}, Poke: conversions.NewPoke(),
 		Describe: func(works.TypeID) (works.Description, bool) {
-			return works.Description{Work: works.Noun{One: "Movie", Many: "Movies"}}, true
+			return works.Description{Work: works.Noun{One: "Anthology", Many: "Anthologies"}}, true
 		},
 		Board:   roster.Board,
 		Control: func() *role.Control[*cv1.Intent, *cv1.Facts, *cv1.Result] { return runs },
@@ -229,9 +229,9 @@ func TestTheTabBandsFoldsAndCounts(t *testing.T) {
 	w := newWorld(t)
 	failed := w.seed(t, "failed", storage.UUID{})
 	queued := w.seed(t, "queued", storage.UUID{})
-	movie := works.ItemID{UUID: storage.NewUUID()}
-	w.write(t, `INSERT INTO works_item (id, work_id, key, label, position) VALUES (?, ?, 'heat', 'Heat', 1)`, movie, w.work)
-	items, err := json.Marshal([]works.ItemID{movie})
+	item := works.ItemID{UUID: storage.NewUUID()}
+	w.write(t, `INSERT INTO works_item (id, work_id, key, label, position) VALUES (?, ?, 'heat', 'Heat', 1)`, item, w.work)
+	items, err := json.Marshal([]works.ItemID{item})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -258,7 +258,7 @@ func TestTheTabBandsFoldsAndCounts(t *testing.T) {
 		t.Fatalf("next = %+v, want the new lane then the backfill lane", l.Next)
 	}
 	if r := l.Next[0].Rows; len(r) != 1 || r[0].Kind != "conversion" || r[0].ID != queued || r[0].Work.Title != "Heat" || len(r[0].Items) != 0 || r[0].Wait == nil || r[0].Wait.Code != "no_source" {
-		t.Errorf("the new lane = %+v, want the queued movie, with no episode labels, waiting for its source", r)
+		t.Errorf("the new lane = %+v, want the queued Work, with no episode labels, waiting for its source", r)
 	}
 	g := l.Next[1].Rows
 	if len(g) != 1 || g[0].Kind != "group" || g[0].GroupKind != "backfill" || g[0].Count != 2 || g[0].Label != "Backfill of 720p mobile" {
