@@ -64,9 +64,11 @@ func (s *Requests) derive(ctx context.Context, r storage.Reader[storage.Library]
 			held = append(held, *st.Work)
 		}
 	}
-	ready, err := s.cfg.Files.Readiness(ctx, r, works.Only(unique(held)))
-	if err != nil {
-		return nil, nil, err
+	var ready map[works.WorkID]files.WorkReadiness
+	if len(held) > 0 {
+		if ready, err = s.cfg.Files.Readiness(ctx, r, works.Only(unique(held))); err != nil {
+			return nil, nil, err
+		}
 	}
 	reconciles, err := reconciling.Blocked(ctx, r)
 	if err != nil {
@@ -81,9 +83,11 @@ func (s *Requests) derive(ctx context.Context, r storage.Reader[storage.Library]
 			downloads = append(downloads, grabs.GrabID{UUID: g})
 		}
 	}
-	progress, err := s.cfg.Grabs.ProgressIn(ctx, r, unique(downloads))
-	if err != nil {
-		return nil, nil, err
+	var progress map[grabs.GrabID]grabs.Progress
+	if len(downloads) > 0 {
+		if progress, err = s.cfg.Grabs.ProgressIn(ctx, r, unique(downloads)); err != nil {
+			return nil, nil, err
+		}
 	}
 	for _, row := range rows {
 		row.Progress = progressOf(row.Reading.Downloads, progress)

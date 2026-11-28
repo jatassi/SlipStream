@@ -9,7 +9,7 @@ import (
 	"github.com/jatassi/slipstream/internal/requests/requeststest"
 )
 
-func TestTheWorldRootsMovieAndSeriesAndDeletesAMemberWithTheGrantersBound(t *testing.T) {
+func TestTheWorldCountsNoRequestsAndDeletesAMemberWithTheGrantersBound(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		w := requeststest.New(t)
 		roots := requeststest.Decode[struct {
@@ -26,12 +26,16 @@ func TestTheWorldRootsMovieAndSeriesAndDeletesAMemberWithTheGrantersBound(t *tes
 			t.Fatalf("the roots are of %v, want movie and series", types)
 		}
 		ada := w.Admin(t, "Ada Okafor")
-		if a := w.Call(t, ada, http.MethodGet, "/api/v1/counts", nil); a.Status != http.StatusOK {
-			t.Fatalf("getCounts = %d %s, want 200", a.Status, a.Body)
+		counts := requeststest.Decode[struct {
+			Pending *int `json:"pendingRequests"`
+			Delayed *int `json:"delayedRequests"`
+		}](t, w.Call(t, ada, http.MethodGet, "/api/v1/counts", nil), http.StatusOK)
+		if counts.Pending == nil || *counts.Pending != 0 || counts.Delayed == nil || *counts.Delayed != 0 {
+			t.Fatalf("getCounts answered pendingRequests %v and delayedRequests %v, want 0 and 0", counts.Pending, counts.Delayed)
 		}
 		sam := w.Member(t, "Sam Reed", nil)
-		if a := w.Call(t, sam, http.MethodGet, "/api/v1/session", nil); a.Status != http.StatusOK {
-			t.Fatalf("Sam's session = %d %s, want 200", a.Status, a.Body)
+		if a := w.Call(t, sam, http.MethodGet, "/api/v1/account/requests/status", nil); a.Status != http.StatusNotImplemented {
+			t.Fatalf("getMyRequestsStatus = %d %s, want 501 until it is built", a.Status, a.Body)
 		}
 		w.DeleteAccount(t, sam)
 		if a := w.Call(t, sam, http.MethodGet, "/api/v1/session", nil); a.Status != http.StatusUnauthorized {

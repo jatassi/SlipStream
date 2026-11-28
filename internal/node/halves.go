@@ -953,6 +953,8 @@ func (n *Node) startController(ctx context.Context) error {
 
 		home: front,
 
+		requests: reqs,
+
 		history: n.history,
 
 		subtitles: subtitler,
