@@ -362,3 +362,53 @@ func TestANodesConvertingSectionSavesItsSettings(t *testing.T) {
 		}
 	}
 }
+
+// A series season's Conversions fold into one group, and canceling the
+// group cancels only that season's.
+func TestASeasonsConversionsFoldAndCancelTogether(t *testing.T) {
+	w := newWorld(t)
+	series := works.WorkID{UUID: storage.NewUUID()}
+	w.write(t, `INSERT INTO works_work (id, content_type, key, label, sort_label, added_at, refreshed_at) VALUES (?, 'series', 'office', 'The Office', 'Office', 0, 0)`, series)
+	episode := func(season storage.UUID, key string, position int) string {
+		item := works.ItemID{UUID: storage.NewUUID()}
+		w.write(t, `INSERT INTO works_item (id, work_id, level_id, key, label, position) VALUES (?, ?, ?, ?, ?, ?)`, item, series, season, key, key, position)
+		items, err := json.Marshal([]works.ItemID{item})
+		if err != nil {
+			t.Fatal(err)
+		}
+		id := w.seed(t, "queued", storage.UUID{})
+		u, err := storage.ParseUUID(id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		w.write(t, `UPDATE conversions_conversion SET work_id = ?, type = 'series', items = ? WHERE id = ?`, series, string(items), u)
+		return id
+	}
+	var seasons [2]storage.UUID
+	for i := range seasons {
+		seasons[i] = storage.NewUUID()
+		w.write(t, `INSERT INTO works_level (id, work_id, depth, key, label, position) VALUES (?, ?, 1, ?, ?, ?)`, seasons[i], series, "s"+strconv.Itoa(i+1), "Season "+strconv.Itoa(i+1), i+1)
+	}
+	episode(seasons[0], "s1e1", 1)
+	episode(seasons[0], "s1e2", 2)
+	other := episode(seasons[1], "s2e1", 3)
+
+	status, reply := w.Call(t, http.MethodGet, "/api/v1/conversions", "")
+	l := decode[list](t, status, reply)
+	if len(l.Next) != 1 || len(l.Next[0].Rows) != 2 {
+		t.Fatalf("next = %s, want the new lane with season 1's group and season 2's row", reply)
+	}
+	g, r := l.Next[0].Rows[0], l.Next[0].Rows[1]
+	if g.Kind != "group" || g.GroupKind != "season" || g.Count != 2 || r.Kind != "conversion" || r.ID != other {
+		t.Fatalf("the new lane = %+v, want a season group of 2 then season 2's Conversion", l.Next[0].Rows)
+	}
+
+	status, reply = w.Call(t, http.MethodPost, "/api/v1/conversions/groups/"+g.ID+"/cancel", "")
+	if n := decode[struct{ Canceled int }](t, status, reply); n.Canceled != 2 {
+		t.Errorf("canceling the season = %s, want 2 canceled", reply)
+	}
+	status, reply = w.Call(t, http.MethodGet, "/api/v1/conversions", "")
+	if l := decode[list](t, status, reply); l.Counts.Waiting != 1 || len(l.Next) != 1 || len(l.Next[0].Rows) != 1 || l.Next[0].Rows[0].ID != other {
+		t.Errorf("after canceling season 1 = %s, want only season 2's Conversion waiting", reply)
+	}
+}
