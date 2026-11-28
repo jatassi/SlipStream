@@ -23,6 +23,7 @@ import { indexersSection } from "../indexers/section";
 import { namingSection } from "../naming/section";
 import { mediaServersSection } from "../media-servers/section";
 import { notificationsSection } from "../notifications/section";
+import { requestsSection } from "../requests/settings-section";
 import { libraryRootsSection } from "../roots/section";
 import { EditionsSection } from "../targets/editions-section";
 import { ProfilesSection } from "../targets/profiles-section";
@@ -146,7 +147,7 @@ export const settingsGroups: readonly [SettingsGroup, ...SettingsGroup[]] = [
   {
     id: "access",
     label: "Access",
-    sections: [addressSection, remoteAccessSection, signInSection, apiKeySection],
+    sections: [addressSection, remoteAccessSection, signInSection, requestsSection, apiKeySection],
   },
   {
     id: "system",
