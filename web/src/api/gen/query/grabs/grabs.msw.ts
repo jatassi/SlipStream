@@ -2853,7 +2853,7 @@ export const getListSearchesResponseMock = (
         () => faker.string.uuid(),
       ),
       lane: faker.helpers.arrayElement([
-        faker.helpers.arrayElement(["now", "bulk", "backlog"] as const),
+        faker.helpers.arrayElement(["now", "request", "bulk", "backlog"] as const),
         null,
       ]),
       notes: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
@@ -2920,6 +2920,7 @@ export const getListSearchesResponseMock = (
           "backlog",
           "failed_grab",
           "rss",
+          "request",
         ] as const),
         null,
       ]),
@@ -2950,11 +2951,12 @@ export const getGetWorkSearchingResponseMock = (
               "refresh",
               "backlog",
               "failed_grab",
+              "request",
             ] as const),
             null,
           ]),
           aheadLane: faker.helpers.arrayElement([
-            faker.helpers.arrayElement(["now", "bulk", "backlog"] as const),
+            faker.helpers.arrayElement(["now", "request", "bulk", "backlog"] as const),
             null,
           ]),
           indexerId: faker.helpers.arrayElement([faker.string.uuid(), null]),
@@ -2973,7 +2975,7 @@ export const getGetWorkSearchingResponseMock = (
       key: faker.string.alpha({ length: { min: 10, max: 20 } }),
       label: faker.string.alpha({ length: { min: 10, max: 20 } }),
       lane: faker.helpers.arrayElement([
-        faker.helpers.arrayElement(["now", "bulk", "backlog"] as const),
+        faker.helpers.arrayElement(["now", "request", "bulk", "backlog"] as const),
         null,
       ]),
       lastFound: faker.number.int({ min: 0 }),
@@ -3011,6 +3013,7 @@ export const getGetWorkSearchingResponseMock = (
           "refresh",
           "backlog",
           "failed_grab",
+          "request",
         ] as const),
         null,
       ]),

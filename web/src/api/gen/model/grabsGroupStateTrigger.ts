@@ -14,4 +14,5 @@ export type GrabsGroupStateTrigger =
   | "refresh"
   | "backlog"
   | "failed_grab"
+  | "request"
   | null;

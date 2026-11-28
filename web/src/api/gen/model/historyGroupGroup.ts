@@ -6,4 +6,5 @@ export type HistoryGroupGroup =
   | "health"
   | "backups"
   | "moves"
-  | "conversions";
+  | "conversions"
+  | "requests";

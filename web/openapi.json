@@ -8130,7 +8130,8 @@
               "release_date",
               "refresh",
               "backlog",
-              "failed_grab"
+              "failed_grab",
+              "request"
             ],
             "type": [
               "string",
@@ -8141,6 +8142,7 @@
             "description": "The lane of the Works ahead; null when none are",
             "enum": [
               "now",
+              "request",
               "bulk",
               "backlog"
             ],
@@ -9269,6 +9271,7 @@
             "description": "The queued entry's lane, else the running search's; null while idle",
             "enum": [
               "now",
+              "request",
               "bulk",
               "backlog"
             ],
@@ -9341,7 +9344,8 @@
               "release_date",
               "refresh",
               "backlog",
-              "failed_grab"
+              "failed_grab",
+              "request"
             ],
             "type": [
               "string",
@@ -10600,6 +10604,7 @@
             "description": "The lane it was queued in; null for a Manual search's run",
             "enum": [
               "now",
+              "request",
               "bulk",
               "backlog"
             ],
@@ -10649,7 +10654,8 @@
               "refresh",
               "backlog",
               "failed_grab",
-              "rss"
+              "rss",
+              "request"
             ],
             "type": [
               "string",
@@ -11919,7 +11925,8 @@
               "health",
               "backups",
               "moves",
-              "conversions"
+              "conversions",
+              "requests"
             ],
             "type": "string"
           },
@@ -12047,7 +12054,8 @@
               "health",
               "backups",
               "moves",
-              "conversions"
+              "conversions",
+              "requests"
             ],
             "type": "string"
           },
@@ -22447,6 +22455,7 @@
               "backups",
               "moves",
               "conversions",
+              "requests",
               "system"
             ],
             "type": "string"
@@ -57693,12 +57702,12 @@
             }
           },
           {
-            "description": "Only these groups; left out, all eight",
+            "description": "Only these groups; left out, all nine",
             "explode": false,
             "in": "query",
             "name": "groups",
             "schema": {
-              "description": "Only these groups; left out, all eight",
+              "description": "Only these groups; left out, all nine",
               "items": {
                 "enum": [
                   "grabs",
@@ -57708,7 +57717,8 @@
                   "health",
                   "backups",
                   "moves",
-                  "conversions"
+                  "conversions",
+                  "requests"
                 ],
                 "type": "string"
               },
@@ -98772,6 +98782,7 @@
                             "account_exists",
                             "address_unset",
                             "not_shown_to_members",
+                            "request_type_unknown",
                             "superseded",
                             "worker_node"
                           ],
@@ -98799,7 +98810,8 @@
                         "code": {
                           "enum": [
                             "invalid",
-                            "plex_home_not_plex"
+                            "plex_home_not_plex",
+                            "request_limit_out_of_range"
                           ],
                           "type": "string"
                         }
@@ -99596,6 +99608,7 @@
                             "account_exists",
                             "address_unset",
                             "not_shown_to_members",
+                            "request_type_unknown",
                             "superseded",
                             "worker_node"
                           ],
@@ -99622,7 +99635,8 @@
                       "properties": {
                         "code": {
                           "enum": [
-                            "invalid"
+                            "invalid",
+                            "request_limit_out_of_range"
                           ],
                           "type": "string"
                         }

@@ -7,4 +7,5 @@ export type NotificationsEventGroup =
   | "backups"
   | "moves"
   | "conversions"
+  | "requests"
   | "system";

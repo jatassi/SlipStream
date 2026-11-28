@@ -25,6 +25,7 @@ export const getListHistoryResponseMock = (
         "backups",
         "moves",
         "conversions",
+        "requests",
       ] as const),
       id: faker.number.int(),
       kind: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -70,6 +71,7 @@ export const getListHistoryKindsResponseMock = (
         "backups",
         "moves",
         "conversions",
+        "requests",
       ] as const),
       kinds: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
         () => ({
@@ -106,6 +108,7 @@ export const getGetHistoryEntryResponseMock = (
       "backups",
       "moves",
       "conversions",
+      "requests",
     ] as const),
     id: faker.number.int(),
     kind: faker.string.alpha({ length: { min: 10, max: 20 } }),

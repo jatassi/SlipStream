@@ -14,4 +14,5 @@ export type GrabsBehindAheadFrom =
   | "refresh"
   | "backlog"
   | "failed_grab"
+  | "request"
   | null;
