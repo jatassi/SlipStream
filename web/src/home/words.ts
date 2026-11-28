@@ -37,7 +37,7 @@ export function signalParts(
       href: `#${first === undefined ? needsAnchor : failureAnchor(first)}`,
     });
   }
-  const waiting = needsYou.waiting + counts.pendingImports;
+  const waiting = needsYou.waiting + counts.pendingImports + counts.pendingRequests;
   if (waiting > 0) {
     parts.push({ kind: "warning", text: `${waiting} waiting for you`, href: `#${needsAnchor}` });
   }
@@ -52,6 +52,14 @@ export function signalParts(
   }
   return parts;
 }
+
+/** "3 Requests are waiting for you", the line to the Pending view. */
+export const pendingRequestsWords = (count: number): string =>
+  `${counted(count, "Request is", "Requests are")} waiting for you`;
+
+/** "1 Request is Delayed", the line to the In progress view. */
+export const delayedRequestsWords = (count: number): string =>
+  `${counted(count, "Request is", "Requests are")} Delayed`;
 
 /** "Today: 5 imported · 1 upgraded", leaving out a total of zero; undefined when both are. */
 export function todayWords({ imported, upgraded }: HomeSummary["recent"]["today"]) {

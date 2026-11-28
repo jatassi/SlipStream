@@ -67,7 +67,12 @@ const columnsOf = (
   { id: "size", header: "Size", align: "end", cell: (row) => bytes(row.bytes) },
 ];
 
-type View = { readonly query: string; readonly sort: Sort; readonly recent: boolean };
+type View = {
+  readonly query: string;
+  readonly sort: Sort;
+  readonly recent: boolean;
+  readonly requested: boolean;
+};
 
 function Controls({ view, onView }: { view: View; onView: (view: View) => void }) {
   return (
@@ -95,6 +100,13 @@ function Controls({ view, onView }: { view: View; onView: (view: View) => void }
         checked={view.recent}
         onCheckedChange={(recent) => {
           onView({ ...view, recent });
+        }}
+      />
+      <Switch
+        label="Requested by Members"
+        checked={view.requested}
+        onCheckedChange={(requested) => {
+          onView({ ...view, requested });
         }}
       />
     </div>
@@ -128,7 +140,7 @@ function PickShown({
 
 /**
  * The Works a save would make files for, to pick from: searchable, sortable,
- * narrowed to recently added Works on request, with the picked Works' totals.
+ * narrowed to recently added or requested Works on request, with the picked Works' totals.
  */
 export function MadeWorksTable({
   label,
@@ -142,10 +154,16 @@ export function MadeWorksTable({
   onPicked: (picked: ReadonlySet<string>) => void;
 }) {
   const since = useNow().getTime() - recentDays * dayMs;
-  const [view, setView] = useState<View>({ query: "", sort: "title", recent: false });
+  const [view, setView] = useState<View>({
+    query: "",
+    sort: "title",
+    recent: false,
+    requested: false,
+  });
   const shown = rows
     .filter((row) => row.title.toLowerCase().includes(view.query.trim().toLowerCase()))
     .filter((row) => !view.recent || Date.parse(row.addedAt) >= since)
+    .filter((row) => !view.requested || row.requested)
     .toSorted(order[view.sort]);
   const pick: Pick = (ids, on) => {
     const next = new Set(picked);

@@ -55,6 +55,41 @@ test("Needs you shows three failure cards, then Signal rows, waiting Callouts an
     .toHaveAttribute("href", "/activity");
 });
 
+test.each([
+  {
+    pending: 1,
+    delayed: 0,
+    lines: [{ name: "1 Request is waiting for you", href: "/requests/pending" }],
+  },
+  {
+    pending: 0,
+    delayed: 1,
+    lines: [{ name: "1 Request is Delayed", href: "/requests/in-progress" }],
+  },
+  {
+    pending: 3,
+    delayed: 2,
+    lines: [
+      { name: "3 Requests are waiting for you", href: "/requests/pending" },
+      { name: "2 Requests are Delayed", href: "/requests/in-progress" },
+    ],
+  },
+])(
+  "Needs you lines $pending Pending and $delayed Delayed Requests, each linking to its view",
+  async ({ pending, delayed, lines }) => {
+    renderHome(summaryOf(), [countsAre({ pendingRequests: pending, delayedRequests: delayed })]);
+    const needs = region("Needs you");
+    await Promise.all(
+      lines.map(({ name, href }) =>
+        expect.element(needs.getByRole("link", { name })).toHaveAttribute("href", href),
+      ),
+    );
+    expect(needs.getByRole("list", { name: "Requests" }).getByRole("link").all()).toHaveLength(
+      lines.length,
+    );
+  },
+);
+
 test("each empty section shows no rows, and Downloading is left out with no Downloading Node", async () => {
   renderApp({ path: "/", handlers: homeServer(summaryOf()).handlers });
   await expect.element(region("Recent")).toMatchTextContent("90 days");
