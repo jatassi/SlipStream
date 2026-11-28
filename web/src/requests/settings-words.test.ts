@@ -2,12 +2,12 @@ import { expect, test } from "vitest";
 
 import { type TypeLimit, leadSentence } from "./settings-words";
 
-const movies = (value: TypeLimit["value"]): TypeLimit => ({
-  unit: { one: "Movie", many: "Movies" },
+const films = (value: TypeLimit["value"]): TypeLimit => ({
+  unit: { one: "Film", many: "Films" },
   value,
 });
-const series = (value: TypeLimit["value"]): TypeLimit => ({
-  unit: { one: "Series", many: "Series" },
+const shows = (value: TypeLimit["value"]): TypeLimit => ({
+  unit: { one: "Show", many: "Shows" },
   value,
 });
 
@@ -22,43 +22,43 @@ const cases: readonly [
   [
     "each type's noun and limit",
     true,
-    [movies({ count: 5 }), series({ count: 3 })],
+    [films({ count: 5 }), shows({ count: 3 })],
     true,
-    ["movies and series", "5 movies", "3 series", "auto-approve"],
+    ["films and shows", "5 films", "3 shows", "auto-approve"],
     ["Backlog search", "Every", "yourself"],
   ],
-  ["a limit of 1", true, [movies({ count: 1 })], true, ["1 movie "], ["1 movies"]],
+  ["a limit of 1", true, [films({ count: 1 })], true, ["1 film "], ["1 films"]],
   [
     "No limit on one type",
     true,
-    [movies({ count: 5 }), series({ count: 0, noLimit: true })],
+    [films({ count: 5 }), shows({ count: 0, noLimit: true })],
     true,
-    ["5 movies", "Every series", "auto-approve"],
-    ["5 series", "yourself"],
+    ["5 films", "Every show", "auto-approve"],
+    ["5 shows", "yourself"],
   ],
   [
     "a limit of 0 on one type",
     true,
-    [movies({ count: 0 }), series({ count: 2 })],
+    [films({ count: 0 }), shows({ count: 2 })],
     true,
-    ["2 series", "every movie yourself", "auto-approve"],
-    ["0 movies", "Every"],
+    ["2 shows", "every film yourself", "auto-approve"],
+    ["0 films", "Every"],
   ],
   [
     "Backlog search off",
     true,
-    [movies({ count: 5 })],
+    [films({ count: 5 })],
     false,
-    ["5 movies", "Backlog search is off"],
+    ["5 films", "Backlog search is off"],
     [],
   ],
   [
     "Take Requests off",
     false,
-    [movies({ count: 5 }), series({ count: 5 })],
+    [films({ count: 5 }), shows({ count: 5 })],
     false,
     ["Take Requests", "Backlog search is off"],
-    ["5 movies", "auto-approve"],
+    ["5 films", "auto-approve"],
   ],
 ];
 
