@@ -74,7 +74,7 @@ func New(t *testing.T, opts ...Option) *World {
 	if err != nil {
 		t.Fatal(err)
 	}
-	s.Library.RootEveryContentType()
+	s.Library.Roots = scenario.RootEveryContentType(s.Library.Roots)
 	s.Timings.Requests.Settle = Settle
 	for _, o := range opts {
 		o(&s)
