@@ -84,8 +84,8 @@ var lanes = []lane{
 	// bounds.
 	{kind: "e2e", tier: "e2e", shardTime: 20 * time.Minute, maxShardTime: 20 * time.Minute, defaultShards: 4, limit: 45},
 	{kind: "browser", tier: "browser", targets: []string{"linux-amd64", "darwin-arm64"}, playwright: true, shardTime: 30 * time.Minute, maxShardTime: 30 * time.Minute, defaultShards: 4, limit: 45},
-	{kind: "component", tier: "component", playwright: true, targets: []string{"linux-amd64"}, limit: 20},
-	{kind: "diagram", tier: "component", playwright: true, targets: []string{"linux-amd64"}, onlyWhen: func(t touched) bool { return t.diagram }, limit: 15},
+	{kind: "web", tier: "web", playwright: true, targets: []string{"linux-amd64"}, limit: 20},
+	{kind: "diagram", tier: "web", playwright: true, targets: []string{"linux-amd64"}, onlyWhen: func(t touched) bool { return t.diagram }, limit: 15},
 	{kind: "go-cache", limit: 45},
 	{kind: "platform", tier: "platform", targets: []string{"windows-amd64", "darwin-arm64", "linux-arm64"}, limit: 45},
 	{kind: "quarantine", limit: 45, nonBlocking: true},
@@ -149,7 +149,7 @@ func reaching(r reach, kinds ...string) map[string]reach {
 	return m
 }
 
-var testLanes = []string{"build", "lint", "go", "e2e", "browser", "component", "diagram"}
+var testLanes = []string{"build", "lint", "go", "e2e", "browser", "web", "diagram"}
 
 // A wave is a pull request into a feature branch, which the train tests
 // further after it merges: each push to a feature branch runs the e2e and
@@ -165,7 +165,7 @@ var testLanes = []string{"build", "lint", "go", "e2e", "browser", "component", "
 // train together take about GitHub Free's 20 concurrent jobs, and a train's
 // build runs before its test jobs start.
 var runKinds = map[string]runKind{
-	"wave": {lanes: reaching(prTargets, "build", "lint", "go", "component", "diagram", "quarantine"), budget: 8},
+	"wave": {lanes: reaching(prTargets, "build", "lint", "go", "web", "diagram", "quarantine"), budget: 8},
 	"train": {
 		lanes:  map[string]reach{"build": prTargets, "e2e": prTargets, "browser": prTargets, "go-cache": prTargets, "platform": allTargets, "quarantine": allTargets},
 		budget: 13,
@@ -173,7 +173,7 @@ var runKinds = map[string]runKind{
 	"merge": {
 		lanes: map[string]reach{
 			"build": packageTargets, "lint": allTargets, "go": prTargets, "e2e": prTargets,
-			"browser": prTargets, "component": prTargets, "diagram": prTargets, "platform": allTargets, "quarantine": allTargets,
+			"browser": prTargets, "web": prTargets, "diagram": prTargets, "platform": allTargets, "quarantine": allTargets,
 		},
 		budget: 19,
 	},
@@ -183,7 +183,7 @@ var runKinds = map[string]runKind{
 	"tag": {
 		lanes: map[string]reach{
 			"build": allTargets, "lint": allTargets, "go": allTargets, "e2e": allTargets,
-			"browser": prTargets, "component": allTargets, "diagram": allTargets,
+			"browser": prTargets, "web": allTargets, "diagram": allTargets,
 		},
 		everyTarget: true,
 		packages:    true,
@@ -252,7 +252,7 @@ type TargetMatrix struct {
 }
 
 func init() {
-	register("plan", "print the CI matrix of each lane for a run kind: build, lint, go, e2e, browser, component, diagram, go-cache, platform, quarantine and online", runPlan)
+	register("plan", "print the CI matrix of each lane for a run kind: build, lint, go, e2e, browser, web, diagram, go-cache, platform, quarantine and online", runPlan)
 }
 
 func runPlan(ctx context.Context, args []string) error {

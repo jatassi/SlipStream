@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 
-import { createStore } from "../store";
+import { createPageStore } from "../store";
 
 /** How often the page asks a restarting Node whether it is back, and when it gives up. */
 export const pollInterval = 1000;
@@ -161,7 +161,7 @@ export function moveFor(
   return { port: nextPort, href: next.href };
 }
 
-export const restartStore = createStore(restartReducer, idle);
+export const restartStore = createPageStore(restartReducer, idle);
 
 export function askRestart(node: {
   readonly id: string;
