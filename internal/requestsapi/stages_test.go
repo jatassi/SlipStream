@@ -110,7 +110,7 @@ func rarOnly(s *scenario.Scenario) {
 
 // paperComet adds a film out two days after the World starts.
 func paperComet(s *scenario.Scenario) {
-	s.TMDB.Movies = append(s.TMDB.Movies, scenario.TMDBMovie{ID: 9000106, IMDbID: "tt9000106", Title: "Paper Comet", Released: "2026-01-03", Runtime: 95 * time.Minute})
+	s.TMDB.Movies = append(s.TMDB.Movies, scenario.Feature(9000106, "Paper Comet", "2026-01-03", 95*time.Minute))
 }
 
 type walkStep struct {
