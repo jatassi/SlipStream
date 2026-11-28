@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/jatassi/slipstream/fakes/fault"
 	"github.com/jatassi/slipstream/fakes/world"
@@ -307,6 +308,33 @@ func (w restoring) controller(t *testing.T, name string) {
 	})
 }
 
+// controllerSince waits until name answers as the Controller from a
+// process started after since. An online restore answers before its Node
+// restarts, so the process about to stop can't pass for its successor.
+func (w restoring) controllerSince(t *testing.T, name string, since time.Time) {
+	t.Helper()
+	status := w.a.Node(name).URL + "/api/v1/status"
+	worldtest.Until(t, name+" restarts as the Controller", func() (bool, error) {
+		var s struct {
+			Claim     string    `json:"claim"`
+			StartedAt time.Time `json:"startedAt"`
+		}
+		if resp, err := http.Get(status); err == nil { //nolint:gosec,noctx // the Node's address from the manifest; Until bounds the wait
+			_ = json.NewDecoder(resp.Body).Decode(&s)
+			_ = resp.Body.Close()
+		}
+		return s.Claim == "controller" && s.StartedAt.After(since), nil
+	})
+}
+
+func (w restoring) startedAt(t *testing.T, name string) time.Time {
+	t.Helper()
+	var s struct {
+		StartedAt time.Time `json:"startedAt"`
+	}
+	return decode(t, "getStatus", w.a.Get(name, "/api/v1/status"), &s).StartedAt
+}
+
 // TestADeadControllerComesBackOnANewMachine takes a Backup of home with
 // both movies seeding on seedbox, kills home, and restores the copy on
 // seedbox's Backup destination onto the Unclaimed spare through its
@@ -552,10 +580,12 @@ func TestARestoreInPlaceAfterAGrab(t *testing.T) {
 		t.Fatal(err)
 	}
 	before := w.backups(t, "home")
+	started := w.startedAt(t, "home")
 
 	restored := func(out string) {
 		t.Helper()
-		w.controller(t, "home")
+		w.controllerSince(t, "home", started)
+		started = w.startedAt(t, "home")
 		w.ended(t, "home")
 		w.a.SignInAs("home", "ada@example.test", "1357")
 		after := w.backups(t, "home")
