@@ -25148,6 +25148,18 @@
         ],
         "type": "object"
       },
+      "RequestsChanged": {
+        "additionalProperties": false,
+        "type": "object"
+      },
+      "RequestsListed": {
+        "additionalProperties": false,
+        "type": "object"
+      },
+      "RequestsMyChanged": {
+        "additionalProperties": false,
+        "type": "object"
+      },
       "ResetLinkInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -52022,6 +52034,84 @@
                           "event"
                         ],
                         "title": "Event reconciling.changed",
+                        "type": "object"
+                      },
+                      {
+                        "properties": {
+                          "data": {
+                            "$ref": "#/components/schemas/RequestsChanged"
+                          },
+                          "event": {
+                            "const": "requests.changed",
+                            "description": "The event name.",
+                            "type": "string"
+                          },
+                          "id": {
+                            "description": "The event ID.",
+                            "type": "integer"
+                          },
+                          "retry": {
+                            "description": "The retry time in milliseconds.",
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "data",
+                          "event"
+                        ],
+                        "title": "Event requests.changed",
+                        "type": "object"
+                      },
+                      {
+                        "properties": {
+                          "data": {
+                            "$ref": "#/components/schemas/RequestsListed"
+                          },
+                          "event": {
+                            "const": "requests.listed",
+                            "description": "The event name.",
+                            "type": "string"
+                          },
+                          "id": {
+                            "description": "The event ID.",
+                            "type": "integer"
+                          },
+                          "retry": {
+                            "description": "The retry time in milliseconds.",
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "data",
+                          "event"
+                        ],
+                        "title": "Event requests.listed",
+                        "type": "object"
+                      },
+                      {
+                        "properties": {
+                          "data": {
+                            "$ref": "#/components/schemas/RequestsMyChanged"
+                          },
+                          "event": {
+                            "const": "requests.my-changed",
+                            "description": "The event name.",
+                            "type": "string"
+                          },
+                          "id": {
+                            "description": "The event ID.",
+                            "type": "integer"
+                          },
+                          "retry": {
+                            "description": "The retry time in milliseconds.",
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "data",
+                          "event"
+                        ],
+                        "title": "Event requests.my-changed",
                         "type": "object"
                       },
                       {
