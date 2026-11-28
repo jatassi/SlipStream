@@ -28,6 +28,7 @@ import type {
   SettingFileField,
   SettingFolderField,
   SettingIPField,
+  SettingLimitField,
   SettingListField,
   SettingListenField,
   SettingRateField,
@@ -1392,6 +1393,52 @@ export const getGetSearchSettingsResponseSettingIPFieldMock = (
   ...overrideResponse,
 });
 
+export const getGetSearchSettingsResponseSettingLimitFieldMock = (
+  overrideResponse: Partial<SettingLimitField> = {},
+): SettingLimitField => ({
+  ...{
+    applies: faker.helpers.arrayElement(["live", "restart"] as const),
+    default: {
+      count: faker.number.int(),
+      ...(faker.datatype.boolean() ? { noLimit: faker.datatype.boolean() } : {}),
+    },
+    ...(faker.datatype.boolean()
+      ? { defaultFrom: faker.string.alpha({ length: { min: 10, max: 20 } }) }
+      : {}),
+    isDefault: faker.datatype.boolean(),
+    key: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    kind: faker.helpers.arrayElement(["limit"] as const),
+    label: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    ...(faker.datatype.boolean()
+      ? { lockedBy: faker.string.alpha({ length: { min: 10, max: 20 } }) }
+      : {}),
+    max: faker.number.int(),
+    min: faker.number.int(),
+    pendingRestart: faker.datatype.boolean(),
+    running: {
+      count: faker.number.int(),
+      ...(faker.datatype.boolean() ? { noLimit: faker.datatype.boolean() } : {}),
+    },
+    source: faker.helpers.arrayElement([
+      "database",
+      "default",
+      "config.yaml",
+      ".env",
+      "env",
+    ] as const),
+    unit: {
+      many: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      one: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    },
+    value: {
+      count: faker.number.int(),
+      ...(faker.datatype.boolean() ? { noLimit: faker.datatype.boolean() } : {}),
+    },
+    zero: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  },
+  ...overrideResponse,
+});
+
 export const getGetSearchSettingsResponseMock = (
   overrideResponse: Partial<Extract<GrabsSearchSettings, object>> = {},
 ): GrabsSearchSettings => ({
@@ -1412,6 +1459,7 @@ export const getGetSearchSettingsResponseMock = (
       { ...getGetSearchSettingsResponseSettingListFieldMock() },
       { ...getGetSearchSettingsResponseSettingSizeFieldMock() },
       { ...getGetSearchSettingsResponseSettingIPFieldMock() },
+      { ...getGetSearchSettingsResponseSettingLimitFieldMock() },
     ]),
   ),
   ...overrideResponse,
@@ -1952,6 +2000,52 @@ export const getUpdateSearchSettingsResponseSettingIPFieldMock = (
   ...overrideResponse,
 });
 
+export const getUpdateSearchSettingsResponseSettingLimitFieldMock = (
+  overrideResponse: Partial<SettingLimitField> = {},
+): SettingLimitField => ({
+  ...{
+    applies: faker.helpers.arrayElement(["live", "restart"] as const),
+    default: {
+      count: faker.number.int(),
+      ...(faker.datatype.boolean() ? { noLimit: faker.datatype.boolean() } : {}),
+    },
+    ...(faker.datatype.boolean()
+      ? { defaultFrom: faker.string.alpha({ length: { min: 10, max: 20 } }) }
+      : {}),
+    isDefault: faker.datatype.boolean(),
+    key: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    kind: faker.helpers.arrayElement(["limit"] as const),
+    label: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    ...(faker.datatype.boolean()
+      ? { lockedBy: faker.string.alpha({ length: { min: 10, max: 20 } }) }
+      : {}),
+    max: faker.number.int(),
+    min: faker.number.int(),
+    pendingRestart: faker.datatype.boolean(),
+    running: {
+      count: faker.number.int(),
+      ...(faker.datatype.boolean() ? { noLimit: faker.datatype.boolean() } : {}),
+    },
+    source: faker.helpers.arrayElement([
+      "database",
+      "default",
+      "config.yaml",
+      ".env",
+      "env",
+    ] as const),
+    unit: {
+      many: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      one: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    },
+    value: {
+      count: faker.number.int(),
+      ...(faker.datatype.boolean() ? { noLimit: faker.datatype.boolean() } : {}),
+    },
+    zero: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  },
+  ...overrideResponse,
+});
+
 export const getUpdateSearchSettingsResponseMock = (
   overrideResponse: Partial<Extract<GrabsSearchSettings, object>> = {},
 ): GrabsSearchSettings => ({
@@ -1972,6 +2066,7 @@ export const getUpdateSearchSettingsResponseMock = (
       { ...getUpdateSearchSettingsResponseSettingListFieldMock() },
       { ...getUpdateSearchSettingsResponseSettingSizeFieldMock() },
       { ...getUpdateSearchSettingsResponseSettingIPFieldMock() },
+      { ...getUpdateSearchSettingsResponseSettingLimitFieldMock() },
     ]),
   ),
   ...overrideResponse,

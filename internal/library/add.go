@@ -84,7 +84,7 @@ func (l *Library) Add(ctx context.Context, by identity.Admin, a Adding) (Added, 
 			if moved, err = l.settleIn(ctx, tx, w, a, choice); err != nil || !a.Announce {
 				return err
 			}
-			return l.announceAdded(ctx, tx, by, w.ID)
+			return l.announceAdded(ctx, tx, actorOf(by), w.ID)
 		},
 	})
 	if err != nil {

@@ -536,3 +536,15 @@ func (l Library) contentTypes() []string {
 	}
 	return out
 }
+
+// RootEveryContentType returns roots with a root on the Controller added
+// for each built-in Content Type they lack, so a test outside fakes need
+// name none.
+func RootEveryContentType(roots []LibraryRoot) []LibraryRoot {
+	for _, r := range []LibraryRoot{{ContentType: "movie", Folder: "movies"}, {ContentType: "series", Folder: "series"}} {
+		if !slices.ContainsFunc(roots, func(have LibraryRoot) bool { return have.ContentType == r.ContentType }) {
+			roots = append(roots, r)
+		}
+	}
+	return roots
+}

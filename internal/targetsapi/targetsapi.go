@@ -27,6 +27,9 @@ type Goals interface {
 	// Nodes is the roster, for the Nodes that convert, false unless the
 	// Node is a Controller.
 	Nodes() (*nodes.Service, bool)
+	// RequestedWorks is every Work an approved Request names, for the
+	// backfill's Requested by Members filter.
+	RequestedWorks() map[works.WorkID]bool
 }
 
 func open(g Goals) *targets.Targets {

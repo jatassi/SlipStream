@@ -1192,6 +1192,20 @@ export const getListSignupLinksResponseMock = (
       server: faker.string.uuid(),
       shown: faker.datatype.boolean(),
     })),
+    requests: faker.helpers.arrayElement([
+      {
+        autoApprove: faker.datatype.boolean(),
+        limits: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+          () => ({
+            contentType: faker.string.alpha({ length: { min: 10, max: 20 } }),
+            noun: faker.string.alpha({ length: { min: 10, max: 20 } }),
+            present: faker.datatype.boolean(),
+            weekly: faker.helpers.arrayElement([faker.number.int(), null]),
+          }),
+        ),
+      },
+      null,
+    ]),
   })),
   ...overrideResponse,
 });
@@ -1230,6 +1244,20 @@ export const getCreateSignupLinkResponseMock = (
       server: faker.string.uuid(),
       shown: faker.datatype.boolean(),
     })),
+    requests: faker.helpers.arrayElement([
+      {
+        autoApprove: faker.datatype.boolean(),
+        limits: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+          () => ({
+            contentType: faker.string.alpha({ length: { min: 10, max: 20 } }),
+            noun: faker.string.alpha({ length: { min: 10, max: 20 } }),
+            present: faker.datatype.boolean(),
+            weekly: faker.helpers.arrayElement([faker.number.int(), null]),
+          }),
+        ),
+      },
+      null,
+    ]),
   },
   url: faker.internet.url(),
   ...overrideResponse,
@@ -1326,6 +1354,20 @@ export const getGetSignupLinkResponseMock = (
       server: faker.string.uuid(),
       shown: faker.datatype.boolean(),
     })),
+    requests: faker.helpers.arrayElement([
+      {
+        autoApprove: faker.datatype.boolean(),
+        limits: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+          () => ({
+            contentType: faker.string.alpha({ length: { min: 10, max: 20 } }),
+            noun: faker.string.alpha({ length: { min: 10, max: 20 } }),
+            present: faker.datatype.boolean(),
+            weekly: faker.helpers.arrayElement([faker.number.int(), null]),
+          }),
+        ),
+      },
+      null,
+    ]),
   },
   url: faker.internet.url(),
   ...overrideResponse,
@@ -1365,6 +1407,20 @@ export const getResendSignupLinkResponseMock = (
       server: faker.string.uuid(),
       shown: faker.datatype.boolean(),
     })),
+    requests: faker.helpers.arrayElement([
+      {
+        autoApprove: faker.datatype.boolean(),
+        limits: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+          () => ({
+            contentType: faker.string.alpha({ length: { min: 10, max: 20 } }),
+            noun: faker.string.alpha({ length: { min: 10, max: 20 } }),
+            present: faker.datatype.boolean(),
+            weekly: faker.helpers.arrayElement([faker.number.int(), null]),
+          }),
+        ),
+      },
+      null,
+    ]),
   },
   url: faker.internet.url(),
   ...overrideResponse,

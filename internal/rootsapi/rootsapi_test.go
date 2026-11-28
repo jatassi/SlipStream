@@ -584,3 +584,5 @@ func must[T any](v T, err error) T {
 }
 
 func (node) OpenIn(context.Context, works.WorkID) ([]mediaservers.OpenIn, error) { return nil, nil }
+
+func (node) RequestedBy(works.WorkID) (string, bool) { return "", false }

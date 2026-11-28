@@ -142,7 +142,7 @@ func TestASignupLinksLife(t *testing.T) {
 		`{"link":{"id":"`+first.Link.ID+`","email":"grace@example.com","issuedBy":"Admin","issuedAt":"`+first.Link.IssuedAt.Format(time.RFC3339Nano)+
 			`","expiresAt":"`+first.Link.ExpiresAt.Format(time.RFC3339Nano)+`","mediaServers":[`+
 			offered(den, "Den", "Plex", true, true)+`,`+offered(attic, "Attic", "Jellyfin", true, false)+`,`+offered(cellar, "Cellar", "Emby", false, false)+
-			`]},"url":"`+first.URL+`"}`+"\n")
+			`],"requests":null},"url":"`+first.URL+`"}`+"\n")
 	expect(t, n.do(call{method: http.MethodGet, target: "/api/v1/signup-links/by-token/" + firstToken}), 200,
 		`{"state":"live","adminName":"Admin","email":"grace@example.com","serverName":"slipstream.example.com","expiresAt":"`+first.Link.ExpiresAt.Format(time.RFC3339Nano)+
 			`","mediaServers":[{"name":"Den","kind":"Plex"},{"name":"Attic","kind":"Jellyfin"}]}`+"\n")
@@ -211,7 +211,7 @@ func TestASignupLinksLife(t *testing.T) {
 	expect(t, n.do(call{method: http.MethodGet, target: "/api/v1/reset-links/by-token/" + secondToken}), 200, unknownLink)
 }
 
-func TestIssuingRefusesAServerItCantOffer(t *testing.T) {
+func TestIssuingRefusesAGrantItCantOffer(t *testing.T) {
 	n := newNode(t)
 	_, a := n.claimed()
 	n.setAddress(a)
@@ -219,18 +219,19 @@ func TestIssuingRefusesAServerItCantOffer(t *testing.T) {
 	loft := n.grants.add(server{name: "Loft", kind: "Emby"})
 	gone := storage.NewUUID()
 	for _, c := range []struct {
-		grant, code, names string
-		status             int
+		grants, code, names string
+		status              int
 	}{
-		{grant: `{"server":"` + loft.String() + `"}`, status: 409, code: "not_shown_to_members", names: "Loft"},
-		{grant: `{"server":"` + gone.String() + `"}`, status: 409, code: "not_shown_to_members"},
-		{grant: `{"server":"` + attic.String() + `","plexHome":true}`, status: 422, code: "plex_home_not_plex", names: "Attic"},
+		{grants: `"mediaServers":[{"server":"` + loft.String() + `"}]`, status: 409, code: "not_shown_to_members", names: "Loft"},
+		{grants: `"mediaServers":[{"server":"` + gone.String() + `"}]`, status: 409, code: "not_shown_to_members"},
+		{grants: `"mediaServers":[{"server":"` + attic.String() + `","plexHome":true}]`, status: 422, code: "plex_home_not_plex", names: "Attic"},
+		{grants: `"requests":{"autoApprove":true,"limits":[{"contentType":"movie","weekly":2}]}`, status: 422, code: "not_built_yet"},
 	} {
-		w := n.as(a, http.MethodPost, "/api/v1/signup-links", `{"email":"grace@example.com","mediaServers":[`+c.grant+`]}`)
+		w := n.as(a, http.MethodPost, "/api/v1/signup-links", `{"email":"grace@example.com",`+c.grants+`}`)
 		got := decode[struct{ Code, Detail string }](t, w, c.status)
 		named := c.names == "" || strings.HasPrefix(got.Detail, c.names+" ")
 		if got.Code != c.code || !named || strings.Contains(got.Detail, gone.String()) {
-			t.Fatalf("issuing with %s = %+v, want %s naming %q and never the id", c.grant, got, c.code, c.names)
+			t.Fatalf("issuing with %s = %+v, want %s naming %q and never the id", c.grants, got, c.code, c.names)
 		}
 	}
 	expect(t, n.as(a, http.MethodGet, "/api/v1/signup-links", ""), 200, `{"links":[]}`+"\n")

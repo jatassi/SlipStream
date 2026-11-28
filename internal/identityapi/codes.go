@@ -30,6 +30,7 @@ var (
 	plexHomeNotPlex    = api.NewCode(http.StatusUnprocessableEntity, "plex_home_not_plex", "Plex Home is a choice for Plex servers only")
 	requestTypeUnknown = api.NewCode(http.StatusConflict, "request_type_unknown", "Members can't ask for that kind of media")
 	requestLimitRange  = api.NewCode(http.StatusUnprocessableEntity, "request_limit_out_of_range", "A weekly Request limit is from 0 to 100")
+	requestsNotBuilt   = api.NewCode(http.StatusUnprocessableEntity, "not_built_yet", "A Signup link can't offer Request settings yet")
 )
 
 var pinChecked = []*api.Code{pinWrong, pinWait.Code, pinOff, tooManyAttempts.Code}

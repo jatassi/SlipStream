@@ -16,6 +16,7 @@ import type {
   SettingFileField,
   SettingFolderField,
   SettingIPField,
+  SettingLimitField,
   SettingListField,
   SettingListenField,
   SettingRateField,
@@ -1060,6 +1061,52 @@ export const getGetNodeNetworkSettingsResponseSettingIPFieldMock = (
   ...overrideResponse,
 });
 
+export const getGetNodeNetworkSettingsResponseSettingLimitFieldMock = (
+  overrideResponse: Partial<SettingLimitField> = {},
+): SettingLimitField => ({
+  ...{
+    applies: faker.helpers.arrayElement(["live", "restart"] as const),
+    default: {
+      count: faker.number.int(),
+      ...(faker.datatype.boolean() ? { noLimit: faker.datatype.boolean() } : {}),
+    },
+    ...(faker.datatype.boolean()
+      ? { defaultFrom: faker.string.alpha({ length: { min: 10, max: 20 } }) }
+      : {}),
+    isDefault: faker.datatype.boolean(),
+    key: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    kind: faker.helpers.arrayElement(["limit"] as const),
+    label: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    ...(faker.datatype.boolean()
+      ? { lockedBy: faker.string.alpha({ length: { min: 10, max: 20 } }) }
+      : {}),
+    max: faker.number.int(),
+    min: faker.number.int(),
+    pendingRestart: faker.datatype.boolean(),
+    running: {
+      count: faker.number.int(),
+      ...(faker.datatype.boolean() ? { noLimit: faker.datatype.boolean() } : {}),
+    },
+    source: faker.helpers.arrayElement([
+      "database",
+      "default",
+      "config.yaml",
+      ".env",
+      "env",
+    ] as const),
+    unit: {
+      many: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      one: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    },
+    value: {
+      count: faker.number.int(),
+      ...(faker.datatype.boolean() ? { noLimit: faker.datatype.boolean() } : {}),
+    },
+    zero: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  },
+  ...overrideResponse,
+});
+
 export const getGetNodeNetworkSettingsResponseMock = (
   overrideResponse: Partial<Extract<ReachabilitySettingsBody, object>> = {},
 ): ReachabilitySettingsBody => ({
@@ -1080,6 +1127,7 @@ export const getGetNodeNetworkSettingsResponseMock = (
       { ...getGetNodeNetworkSettingsResponseSettingListFieldMock() },
       { ...getGetNodeNetworkSettingsResponseSettingSizeFieldMock() },
       { ...getGetNodeNetworkSettingsResponseSettingIPFieldMock() },
+      { ...getGetNodeNetworkSettingsResponseSettingLimitFieldMock() },
     ]),
   ),
   ...overrideResponse,
@@ -1620,6 +1668,52 @@ export const getPatchNodeNetworkSettingsResponseSettingIPFieldMock = (
   ...overrideResponse,
 });
 
+export const getPatchNodeNetworkSettingsResponseSettingLimitFieldMock = (
+  overrideResponse: Partial<SettingLimitField> = {},
+): SettingLimitField => ({
+  ...{
+    applies: faker.helpers.arrayElement(["live", "restart"] as const),
+    default: {
+      count: faker.number.int(),
+      ...(faker.datatype.boolean() ? { noLimit: faker.datatype.boolean() } : {}),
+    },
+    ...(faker.datatype.boolean()
+      ? { defaultFrom: faker.string.alpha({ length: { min: 10, max: 20 } }) }
+      : {}),
+    isDefault: faker.datatype.boolean(),
+    key: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    kind: faker.helpers.arrayElement(["limit"] as const),
+    label: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    ...(faker.datatype.boolean()
+      ? { lockedBy: faker.string.alpha({ length: { min: 10, max: 20 } }) }
+      : {}),
+    max: faker.number.int(),
+    min: faker.number.int(),
+    pendingRestart: faker.datatype.boolean(),
+    running: {
+      count: faker.number.int(),
+      ...(faker.datatype.boolean() ? { noLimit: faker.datatype.boolean() } : {}),
+    },
+    source: faker.helpers.arrayElement([
+      "database",
+      "default",
+      "config.yaml",
+      ".env",
+      "env",
+    ] as const),
+    unit: {
+      many: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      one: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    },
+    value: {
+      count: faker.number.int(),
+      ...(faker.datatype.boolean() ? { noLimit: faker.datatype.boolean() } : {}),
+    },
+    zero: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  },
+  ...overrideResponse,
+});
+
 export const getPatchNodeNetworkSettingsResponseMock = (
   overrideResponse: Partial<Extract<ReachabilitySettingsBody, object>> = {},
 ): ReachabilitySettingsBody => ({
@@ -1640,6 +1734,7 @@ export const getPatchNodeNetworkSettingsResponseMock = (
       { ...getPatchNodeNetworkSettingsResponseSettingListFieldMock() },
       { ...getPatchNodeNetworkSettingsResponseSettingSizeFieldMock() },
       { ...getPatchNodeNetworkSettingsResponseSettingIPFieldMock() },
+      { ...getPatchNodeNetworkSettingsResponseSettingLimitFieldMock() },
     ]),
   ),
   ...overrideResponse,
@@ -2184,6 +2279,52 @@ export const getGetRemoteAccessSettingsResponseSettingIPFieldMock = (
   ...overrideResponse,
 });
 
+export const getGetRemoteAccessSettingsResponseSettingLimitFieldMock = (
+  overrideResponse: Partial<SettingLimitField> = {},
+): SettingLimitField => ({
+  ...{
+    applies: faker.helpers.arrayElement(["live", "restart"] as const),
+    default: {
+      count: faker.number.int(),
+      ...(faker.datatype.boolean() ? { noLimit: faker.datatype.boolean() } : {}),
+    },
+    ...(faker.datatype.boolean()
+      ? { defaultFrom: faker.string.alpha({ length: { min: 10, max: 20 } }) }
+      : {}),
+    isDefault: faker.datatype.boolean(),
+    key: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    kind: faker.helpers.arrayElement(["limit"] as const),
+    label: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    ...(faker.datatype.boolean()
+      ? { lockedBy: faker.string.alpha({ length: { min: 10, max: 20 } }) }
+      : {}),
+    max: faker.number.int(),
+    min: faker.number.int(),
+    pendingRestart: faker.datatype.boolean(),
+    running: {
+      count: faker.number.int(),
+      ...(faker.datatype.boolean() ? { noLimit: faker.datatype.boolean() } : {}),
+    },
+    source: faker.helpers.arrayElement([
+      "database",
+      "default",
+      "config.yaml",
+      ".env",
+      "env",
+    ] as const),
+    unit: {
+      many: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      one: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    },
+    value: {
+      count: faker.number.int(),
+      ...(faker.datatype.boolean() ? { noLimit: faker.datatype.boolean() } : {}),
+    },
+    zero: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  },
+  ...overrideResponse,
+});
+
 export const getGetRemoteAccessSettingsResponseMock = (
   overrideResponse: Partial<Extract<ReachabilitySettingsBody, object>> = {},
 ): ReachabilitySettingsBody => ({
@@ -2204,6 +2345,7 @@ export const getGetRemoteAccessSettingsResponseMock = (
       { ...getGetRemoteAccessSettingsResponseSettingListFieldMock() },
       { ...getGetRemoteAccessSettingsResponseSettingSizeFieldMock() },
       { ...getGetRemoteAccessSettingsResponseSettingIPFieldMock() },
+      { ...getGetRemoteAccessSettingsResponseSettingLimitFieldMock() },
     ]),
   ),
   ...overrideResponse,
@@ -2744,6 +2886,52 @@ export const getPatchRemoteAccessSettingsResponseSettingIPFieldMock = (
   ...overrideResponse,
 });
 
+export const getPatchRemoteAccessSettingsResponseSettingLimitFieldMock = (
+  overrideResponse: Partial<SettingLimitField> = {},
+): SettingLimitField => ({
+  ...{
+    applies: faker.helpers.arrayElement(["live", "restart"] as const),
+    default: {
+      count: faker.number.int(),
+      ...(faker.datatype.boolean() ? { noLimit: faker.datatype.boolean() } : {}),
+    },
+    ...(faker.datatype.boolean()
+      ? { defaultFrom: faker.string.alpha({ length: { min: 10, max: 20 } }) }
+      : {}),
+    isDefault: faker.datatype.boolean(),
+    key: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    kind: faker.helpers.arrayElement(["limit"] as const),
+    label: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    ...(faker.datatype.boolean()
+      ? { lockedBy: faker.string.alpha({ length: { min: 10, max: 20 } }) }
+      : {}),
+    max: faker.number.int(),
+    min: faker.number.int(),
+    pendingRestart: faker.datatype.boolean(),
+    running: {
+      count: faker.number.int(),
+      ...(faker.datatype.boolean() ? { noLimit: faker.datatype.boolean() } : {}),
+    },
+    source: faker.helpers.arrayElement([
+      "database",
+      "default",
+      "config.yaml",
+      ".env",
+      "env",
+    ] as const),
+    unit: {
+      many: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      one: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    },
+    value: {
+      count: faker.number.int(),
+      ...(faker.datatype.boolean() ? { noLimit: faker.datatype.boolean() } : {}),
+    },
+    zero: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  },
+  ...overrideResponse,
+});
+
 export const getPatchRemoteAccessSettingsResponseMock = (
   overrideResponse: Partial<Extract<ReachabilitySettingsBody, object>> = {},
 ): ReachabilitySettingsBody => ({
@@ -2764,6 +2952,7 @@ export const getPatchRemoteAccessSettingsResponseMock = (
       { ...getPatchRemoteAccessSettingsResponseSettingListFieldMock() },
       { ...getPatchRemoteAccessSettingsResponseSettingSizeFieldMock() },
       { ...getPatchRemoteAccessSettingsResponseSettingIPFieldMock() },
+      { ...getPatchRemoteAccessSettingsResponseSettingLimitFieldMock() },
     ]),
   ),
   ...overrideResponse,

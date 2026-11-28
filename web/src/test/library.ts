@@ -104,6 +104,7 @@ export const orchard: WorksWorkView = {
   options: [],
   openIn: [],
   move: null,
+  requestedBy: null,
 };
 
 export const orchardRow: WorksLibraryRow = {

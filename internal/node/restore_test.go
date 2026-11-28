@@ -104,6 +104,20 @@ func count[T comparable](s []T, v T) int {
 	return n
 }
 
+// memberSettings is each requests_member row of n's library, as
+// "auto_approve limits".
+func memberSettings(t *testing.T, n *Node) string {
+	t.Helper()
+	var rows string
+	err := n.lib.Load().db.Read(t.Context(), func(ctx context.Context, r storage.Reader[storage.Library]) error {
+		return r.QueryRowContext(ctx, `SELECT json_group_array(auto_approve || ' ' || limits) FROM (SELECT * FROM requests_member ORDER BY account_id)`).Scan(&rows)
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return rows
+}
+
 func TestARestoreInPlaceKeepsTheBeforeRestoreBackupNewerBackupsAndCredentials(t *testing.T) {
 	env, _ := testEnv(t)
 	synctest.Test(t, func(t *testing.T) {
@@ -112,6 +126,14 @@ func TestARestoreInPlaceKeepsTheBeforeRestoreBackupNewerBackupsAndCredentials(t 
 		revoked := keyOf(t, c, claimed)
 		first := takeBackup(t, n)
 		kept := keyOf(t, c, claimed)
+		err := n.lib.Load().db.Write(t.Context(), func(ctx context.Context, tx *storage.Tx[storage.Library]) error {
+			_, err := tx.ExecContext(ctx, `INSERT INTO requests_member (account_id, auto_approve, limits) SELECT id, 1, '{"movie":2}' FROM identity_account`)
+			return err
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		members := memberSettings(t, n)
 		takeBackup(t, n)
 		fence := fenceOf(t, n)
 		stop(n)
@@ -134,6 +156,9 @@ func TestARestoreInPlaceKeepsTheBeforeRestoreBackupNewerBackupsAndCredentials(t 
 			t.Fatalf("the API key the Backup holds = %d, want it gone with its replacement", r.status)
 		}
 		expect(t, ac.getSession(sessionOf(t, claimed)), 401, signedOut)
+		if got := memberSettings(t, again); got != members || got == "[]" {
+			t.Fatalf("the restore left the Members' request settings %s, want %s kept", got, members)
+		}
 		got := triggers(ledgerOf(t, env))
 		if count(got, archive.Manual) != 2 || count(got, archive.BeforeRestore) != 1 {
 			t.Fatalf("the Backups index lists %v, want both manual Backups and one before-restore", got)

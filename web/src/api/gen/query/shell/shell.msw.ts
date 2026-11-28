@@ -27,12 +27,14 @@ export const getGetCountsResponseMock = (
       null,
     ]),
   },
+  delayedRequests: faker.number.int({ min: 0 }),
   downloads: {
     allPaused: faker.datatype.boolean(),
     done: faker.number.int(),
     wanted: faker.number.int(),
   },
   pendingImports: faker.number.int({ min: 0 }),
+  pendingRequests: faker.number.int({ min: 0 }),
   reconciling: faker.helpers.arrayElement([
     {
       nodes: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
