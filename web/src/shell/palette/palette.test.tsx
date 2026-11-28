@@ -25,55 +25,56 @@ import { asPhone } from "../../test/viewport";
 
 const noCatalog = () => [getSearchCatalogMockHandler({ candidates: [] }), ...library().handlers];
 
-test("at rest the palette lists the commands, and Esc returns focus to the capsule", async () => {
+const commandsAtRest = [
+  "Go to Home",
+  "Go to Library",
+  "Go to FilmsLibrary",
+  "Go to Activity",
+  "Go to Nodes",
+  "Go to Health",
+  "Go to Accounts",
+  "Go to Settings",
+  "Go to Tasks",
+  "Go to Overviewhome",
+  "Go to Roleshome",
+  "Go to Web and APIhome",
+  "Go to Networkhome",
+  "Go to Torrent clienthome",
+  "Go to Searchinghome",
+  "Go to Backupshome",
+  "Go to Logshome",
+  "Go to Log settingshome",
+  "Add a film",
+  "Toggle sidebar",
+  "Open Wanted",
+  "Open Calendar",
+  "New Signup link",
+  "Your Account",
+  "Add a passkey",
+  "Restart SlipStream…",
+  "Sign out",
+];
+
+test("at rest the palette lists the commands, Esc returns focus to the capsule, the shortcut toggles it, and a changed query highlights the top result", async () => {
   renderApp({ path: "/library", handlers: library().handlers });
   await userEvent.click(capsule());
 
   await expect.poll(groupLabels).toEqual(["Commands"]);
   await expect.poll(highlighted).toBe("Go to Home");
-  await expect
-    .poll(() => optionTexts("Commands"))
-    .toEqual([
-      "Go to Home",
-      "Go to Library",
-      "Go to FilmsLibrary",
-      "Go to Activity",
-      "Go to Nodes",
-      "Go to Health",
-      "Go to Accounts",
-      "Go to Settings",
-      "Go to Tasks",
-      "Go to Overviewhome",
-      "Go to Roleshome",
-      "Go to Web and APIhome",
-      "Go to Networkhome",
-      "Go to Torrent clienthome",
-      "Go to Searchinghome",
-      "Go to Backupshome",
-      "Go to Logshome",
-      "Go to Log settingshome",
-      "Add a film",
-      "Toggle sidebar",
-      "Open Wanted",
-      "Open Calendar",
-      "New Signup link",
-      "Your Account",
-      "Add a passkey",
-      "Restart SlipStream…",
-      "Sign out",
-    ]);
+  await expect.poll(() => optionTexts("Commands")).toEqual(commandsAtRest);
   await expect.element(palette().getByText("Esc")).toBeVisible();
 
   await userEvent.keyboard("{Escape}");
   await expect.element(palette()).not.toBeInTheDocument();
   await expect.element(capsule()).toHaveFocus();
-});
 
-test("the shortcut toggles the palette closed", async () => {
-  renderApp({ path: "/library", handlers: library().handlers });
-  await expect.element(capsule()).toBeVisible();
   await pressShortcut();
   await expect.element(palette()).toBeVisible();
+  await userEvent.keyboard("toggle");
+  await expect.poll(groupLabels).toEqual(["Add a film", "Commands"]);
+  await expect.poll(highlighted).toBe("Toggle sidebar");
+  await userEvent.keyboard("{Backspace}");
+  await expect.poll(highlighted).toBe("The Quiet Orchard2021");
   await pressShortcut();
   await expect.element(palette()).not.toBeInTheDocument();
 });
@@ -90,16 +91,6 @@ test("Toggle sidebar keeps the highlight when the catalog answers, and collapses
   expect(highlighted()).toBe("Toggle sidebar");
   await userEvent.keyboard("{Enter}");
   await expect.poll(() => nav.element().getBoundingClientRect().width).toBe(60);
-});
-
-test("a changed query highlights the top result", async () => {
-  renderApp({ path: "/library", handlers: library().handlers });
-  await openFromCapsule();
-  await userEvent.keyboard("toggle");
-  await expect.poll(groupLabels).toEqual(["Add a film", "Commands"]);
-  await expect.poll(highlighted).toBe("Toggle sidebar");
-  await userEvent.keyboard("{Backspace}");
-  await expect.poll(highlighted).toBe("The Quiet Orchard2021");
 });
 
 test("a highlighted Work the answer drops gives the highlight to the top result", async () => {
@@ -174,7 +165,7 @@ test("an unmatched query suggests what to try", async () => {
   expect(palette().getByRole("option").all()).toHaveLength(0);
 });
 
-test("on a phone, Search opens the palette full screen with Cancel", async () => {
+test("on a phone, Search opens the palette full screen with Cancel, and the shortcut is inert while another modal is open", async () => {
   await asPhone();
   renderApp({ path: "/library", handlers: library().handlers });
   await userEvent.click(
@@ -192,16 +183,11 @@ test("on a phone, Search opens the palette full screen with Cancel", async () =>
 
   await userEvent.click(palette().getByRole("button", { name: "Cancel" }));
   await expect.element(palette()).not.toBeInTheDocument();
-});
 
-test("the shortcut is inert while another modal is open", async () => {
-  await asPhone();
-  renderApp({ path: "/library", handlers: library().handlers });
   await userEvent.click(
     page.getByRole("navigation", { name: "Tabs" }).getByRole("button", { name: "More" }),
   );
   await expect.element(page.getByRole("dialog", { name: "More" })).toBeVisible();
-
   await pressShortcut();
   await expect.element(page.getByRole("dialog", { name: "More" })).toBeVisible();
   expect(palette().query()).toBeNull();

@@ -18,9 +18,14 @@ import { type ItemView, type LevelView, levelContext, levelsOf } from "./model";
 import { levelRows } from "./rows";
 import { useMonitorParts } from "./use-monitored";
 import { type Drawn, VirtualLevels } from "./virtual-levels";
+import { resetsWithPage } from "../../shell/store";
 
 // Which levels an Admin opened or closed, per Work, for the rest of the session.
 const openedByWork = new Map<string, ReadonlyMap<string, boolean>>();
+
+resetsWithPage(() => {
+  openedByWork.clear();
+});
 
 function useLevels(type: WorksContentType, work: WorksWorkView, reads: WorkReads) {
   const { profile, targets, wants, cuts, cells } = reads;

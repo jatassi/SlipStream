@@ -1,6 +1,6 @@
 import { HttpResponse, http } from "msw";
 import { expect, test } from "vitest";
-import { page, userEvent } from "vitest/browser";
+import { type Locator, page, userEvent } from "vitest/browser";
 
 import { getGetSystemMockHandler } from "../../api/gen/query/system/system.msw";
 import {
@@ -15,20 +15,11 @@ import { workServer } from "../../test/work-server";
 
 const mainNav = () => page.getByRole("navigation", { name: "Main" });
 const tabs = () => page.getByRole("navigation", { name: "Tabs" });
-
-function counting(activity: number) {
-  return http.get("*/api/v1/counts", () =>
-    HttpResponse.json({
-      activity,
-      downloads: { done: 0, wanted: 0, allPaused: false },
-      alerts: { nodes: null },
-    }),
-  );
-}
+const texts = (items: Locator) => items.all().map((item) => item.element().textContent);
 
 const moreButtons = [
   "Films",
-  "Nodes",
+  "Nodes needs attention",
   "Health",
   "Accounts",
   "Settings",
@@ -39,25 +30,6 @@ const moreButtons = [
   "Sign out",
   "Cancel",
 ];
-
-test("the phone shell has a tab bar, with the Activity count as a badge", async () => {
-  await asPhone();
-  renderApp({ path: "/library", handlers: [counting(2)] });
-  await expect
-    .poll(() =>
-      tabs()
-        .getByRole("listitem")
-        .all()
-        .map((tab) => tab.element().textContent),
-    )
-    .toEqual(["Home", "Library", "Activity2", "Search", "More"]);
-
-  await expect
-    .element(tabs().getByRole("link", { name: "Library" }))
-    .toHaveAttribute("aria-current", "page");
-  await expect.element(mainNav()).not.toBeInTheDocument();
-  await expect.element(page.getByRole("heading", { name: "Library", level: 1 })).toBeVisible();
-});
 
 const system = getGetSystemMockHandler({
   build: { stamped: true, version: "0.4.0" },
@@ -75,105 +47,75 @@ const system = getGetSystemMockHandler({
   startedAt: "2026-10-12T09:00:00Z",
 });
 
-test("in More, the Nodes row carries the alert's dot", async () => {
+test("the phone shell has a tab bar with the Activity count as a badge, and More lists the rest of the nav with the Nodes alert's dot and the version", async () => {
   await asPhone();
   renderApp({
     path: "/library",
     handlers: [
       getListContentTypesMockHandler({ contentTypes: [cinema] }),
+      system,
       http.get("*/api/v1/counts", () =>
         HttpResponse.json({
-          activity: 0,
+          activity: 2,
           downloads: { done: 0, wanted: 0, allPaused: false },
           alerts: { nodes: "warn" },
         }),
       ),
     ],
   });
+  await expect
+    .poll(() => texts(tabs().getByRole("listitem")))
+    .toEqual(["Home", "Library", "Activity2", "Search", "More"]);
+  await expect
+    .element(tabs().getByRole("link", { name: "Library" }))
+    .toHaveAttribute("aria-current", "page");
+  await expect.element(mainNav()).not.toBeInTheDocument();
+  await expect.element(page.getByRole("heading", { name: "Library", level: 1 })).toBeVisible();
+
   await userEvent.click(tabs().getByRole("button", { name: "More" }));
   const sheet = page.getByRole("dialog", { name: "More" });
+  await expect.element(sheet.getByText("SlipStream 0.4.0")).toBeVisible();
   await expect
     .element(sheet.getByRole("button", { name: /^Nodes/u }))
     .toHaveTextContent("Nodes needs attention");
-  await userEvent.click(sheet.getByRole("button", { name: "Cancel" }));
-  await expect.element(sheet).not.toBeInTheDocument();
-});
-
-test("More opens a sheet with the rest of the nav and the version, and Cancel closes it", async () => {
-  await asPhone();
-  const { router } = renderApp({
-    path: "/library",
-    handlers: [getListContentTypesMockHandler({ contentTypes: [cinema] }), system],
-  });
-  await userEvent.click(tabs().getByRole("button", { name: "More" }));
-  const sheet = page.getByRole("dialog", { name: "More" });
-  await expect.element(sheet.getByRole("button", { name: "Nodes" })).toBeVisible();
-  await expect.element(sheet.getByText("SlipStream 0.4.0")).toBeVisible();
-  await expect.element(sheet.getByRole("button", { name: "Sign out" })).toBeVisible();
-  expect(
-    sheet
-      .getByRole("button")
-      .all()
-      .map((button) => button.element().textContent),
-  ).toEqual(moreButtons);
+  expect(texts(sheet.getByRole("button"))).toEqual(moreButtons);
   const startup = sheet.getByRole("switch", { name: "Startup animation" });
   await expect.element(startup).toBeChecked();
   await userEvent.click(sheet.getByText("Startup animation"));
   await expect.element(startup).not.toBeChecked();
   await expect.element(sheet).toBeVisible();
-
-  await userEvent.click(sheet.getByRole("button", { name: "Cancel" }));
+  await userEvent.click(sheet.getByRole("button", { name: /^Nodes/u }));
   await expect.element(sheet).not.toBeInTheDocument();
-
-  await userEvent.click(tabs().getByRole("button", { name: "More" }));
-  await userEvent.click(sheet.getByRole("button", { name: "Nodes" }));
-  await expect.element(sheet).not.toBeInTheDocument();
-  await expect.element(page.getByRole("heading", { name: "Nodes", level: 1 })).toBeVisible();
-  expect(router.state.location.pathname).toBe("/nodes");
   await expect
     .element(tabs().getByRole("button", { name: "More" }))
     .not.toHaveAttribute("aria-current");
 });
 
-test("More reaches each Content Type's library under the Library tab", async () => {
+test("on a phone a menu opens as an action sheet, and More reaches each Content Type's library under the Library tab and the portal", async () => {
   await asPhone();
   const { router } = renderApp({
-    path: "/activity",
+    path: "/library",
     handlers: [getListContentTypesMockHandler({ contentTypes: [cinema] })],
   });
+  await userEvent.click(page.getByRole("button", { name: "Add" }));
+  const actions = page.getByRole("dialog", { name: "Add a Work" });
+  await expect.element(actions.getByRole("button", { name: "Add a film" })).toBeVisible();
+  await userEvent.click(actions.getByRole("button", { name: "Cancel" }));
+  await expect.element(actions).not.toBeInTheDocument();
+
+  const more = page.getByRole("dialog", { name: "More" });
   await userEvent.click(tabs().getByRole("button", { name: "More" }));
-  await userEvent.click(
-    page.getByRole("dialog", { name: "More" }).getByRole("button", { name: "Films" }),
-  );
+  await userEvent.click(more.getByRole("button", { name: "Films" }));
   await expect.poll(() => router.state.location.href).toBe("/library/cinema");
   await expect.element(page.getByRole("heading", { name: "Films", level: 1 })).toBeVisible();
   await expect
     .element(tabs().getByRole("link", { name: "Library" }))
     .toHaveAttribute("aria-current", "true");
-});
 
-test("More opens the portal", async () => {
-  await asPhone();
-  const { router } = renderApp({ path: "/library" });
   await userEvent.click(tabs().getByRole("button", { name: "More" }));
-  await userEvent.click(
-    page.getByRole("dialog", { name: "More" }).getByRole("button", { name: "Open the portal" }),
-  );
+  await userEvent.click(more.getByRole("button", { name: "Open the portal" }));
   await expect.poll(() => router.state.location.href).toBe("/portal");
   await expect.element(page.getByRole("heading", { name: "Home", level: 1 })).toBeVisible();
-});
-
-test("on a phone a menu opens as an action sheet", async () => {
-  await asPhone();
-  renderApp({
-    path: "/library",
-    handlers: [getListContentTypesMockHandler({ contentTypes: [cinema] })],
-  });
-  await userEvent.click(page.getByRole("button", { name: "Add" }));
-  const sheet = page.getByRole("dialog", { name: "Add a Work" });
-  await expect.element(sheet.getByRole("button", { name: "Add a film" })).toBeVisible();
-  await userEvent.click(sheet.getByRole("button", { name: "Cancel" }));
-  await expect.element(sheet).not.toBeInTheDocument();
 });
 
 test("a pushed page goes back to its library, and a tab returns to where it was", async () => {

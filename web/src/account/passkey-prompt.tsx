@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 
 import { usePasskeySupportSoon } from "../session/passkey";
-import { createFlag } from "../shell/flag";
+import { createFlag } from "../shell/store";
 import { Button } from "../ui/button";
 import { Dialog } from "../ui/dialog";
 import { SignalLine } from "../ui/signal-line";

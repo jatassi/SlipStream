@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 
 import { neutralTint } from "../../theme.gen";
 import { sampleImage, type Tint } from "./sampler";
+import { resetsWithPage } from "../store";
 
 export type AmbientSource =
   | { readonly kind: "neutral" }
@@ -33,6 +34,16 @@ let lastOrder = 0;
 let lastBackdrop = 0;
 let active: AmbientSource = neutral;
 let scene: Scene = { tint: neutralTint, backdrops: [] };
+
+resetsWithPage(() => {
+  for (const release of releases.values()) {
+    clearTimeout(release);
+  }
+  releases.clear();
+  callers.clear();
+  active = neutral;
+  scene = { tint: neutralTint, backdrops: [] };
+});
 
 export function subscribeScene(listener: () => void) {
   listeners.add(listener);

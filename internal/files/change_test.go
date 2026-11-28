@@ -7,12 +7,15 @@ import (
 	"maps"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/jatassi/slipstream/internal/files"
 	"github.com/jatassi/slipstream/internal/media"
 	"github.com/jatassi/slipstream/internal/release"
+	"github.com/jatassi/slipstream/internal/roots"
 	"github.com/jatassi/slipstream/internal/storage"
+	"github.com/jatassi/slipstream/internal/storing"
 	"github.com/jatassi/slipstream/internal/targets"
 	"github.com/jatassi/slipstream/internal/works"
 )
@@ -123,6 +126,34 @@ func TestAKeptFileMeetingNoTargetKeepsItsLabelAndARenamedTargetRenamesItsFiles(t
 	}
 	if disk := s.onDisk(t); !maps.Equal(disk, map[string]string{"Shelf w1/Shelf w1 - Scarf - Streamed.mkv": "webdl"}) {
 		t.Fatalf("the root holds %v, want the WEB-DL renamed with its Target", disk)
+	}
+}
+
+// racing is a Disk that runs during once, after its first Move.
+type racing struct {
+	files.Disk
+	once   sync.Once
+	during func()
+}
+
+func (d *racing) Move(ctx context.Context, root roots.ID, from, to storing.Rel, carry bool) (storing.Placed, error) {
+	moved, err := d.Disk.Move(ctx, root, from, to, carry)
+	d.once.Do(d.during)
+	return moved, err
+}
+
+func TestASaveRenamingAFileBackWhileTheQueueMovesItLandsItBack(t *testing.T) {
+	s := shelved(t)
+	disk := &racing{Disk: s.held}
+	svc := s.on(files.NoGrabs{}, disk)
+	var back error
+	disk.during = func() { _, back = svc.Change(t.Context(), admin, holding(s.both, s.hd, s.web), deleting) }
+	s.change(t, svc, holding(s.both), keeping)
+	if back != nil {
+		t.Fatal(back)
+	}
+	if disk := s.onDisk(t); !maps.Equal(disk, map[string]string{"Shelf w1/Shelf w1 - Scarf - HD.mkv": "webdl"}) {
+		t.Fatalf("the root holds %v, want the WEB-DL back at the name it filled before", disk)
 	}
 }
 

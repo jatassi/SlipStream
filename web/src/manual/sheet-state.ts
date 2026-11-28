@@ -3,7 +3,7 @@ import { useSyncExternalStore } from "react";
 import { sentenceOf } from "../api/errors";
 import type { GrabsStartManual } from "../api/gen/model";
 import { startManualSearch } from "../api/gen/query/grabs/grabs";
-import { createStore } from "../shell/store";
+import { createPageStore } from "../shell/store";
 
 /** What a Manual search covers: the Work, some of its levels or Items, or one cell. */
 export type ManualScope = Pick<GrabsStartManual, "levelIds" | "itemIds" | "cell">;
@@ -31,7 +31,7 @@ type SheetEvent =
   | { readonly kind: "settle"; readonly serial: number; readonly start: Start }
   | { readonly kind: "close" };
 
-const sheet = createStore<SheetState, SheetEvent>(
+const sheet = createPageStore<SheetState, SheetEvent>(
   (state, event) => {
     if (event.kind === "open") {
       return { shown: "open", opening: event.opening };

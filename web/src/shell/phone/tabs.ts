@@ -3,6 +3,7 @@ import { useState } from "react";
 
 import { type NavId, type ShownRow, navPaths } from "../nav";
 import { type Crumb, placeOf, useBreadcrumbs } from "../titles";
+import { resetsWithPage } from "../store";
 
 export type PhonePlace = "top" | "push";
 
@@ -25,6 +26,10 @@ type Visit = { href: string; scroll: number };
 // A tab remembers the page and scroll it was left at, so switching back
 // returns there.
 const visits = new Map<NavId, Visit>();
+
+resetsWithPage(() => {
+  visits.clear();
+});
 
 /**
  * The tab the current page belongs to: the tab with the deepest root holding

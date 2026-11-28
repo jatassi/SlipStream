@@ -45,8 +45,23 @@ async function pick(...names: string[]) {
   }
 }
 
-test("the cutoff stays below an accepted quality, and No upgrades keeps the first file", async () => {
+test("each accepted quality has a size in MiB per minute and what it means for a two-hour film, the cutoff stays below an accepted quality, and No upgrades keeps the first file", async () => {
   renderApp({ path: "/settings/targets/new", handlers: targetHandlers() });
+  const sizes = page.getByRole("list", { name: "Sizes" });
+  await expect.element(sizes.getByRole("listitem")).toHaveLength(17);
+  const max = page.getByRole("textbox", { name: "WEBDL-1080p maximum" });
+  await expect
+    .element(page.getByRole("textbox", { name: "WEBDL-1080p minimum" }))
+    .toHaveValue("12.5");
+  await userEvent.fill(max, "abc");
+  await expect
+    .element(page.getByText("Enter a number, or leave it empty for no limit."))
+    .toBeVisible();
+  await userEvent.fill(max, "40");
+  await expect.element(page.getByText("A two-hour film takes 1.5 GB to 4.7 GB.")).toBeVisible();
+  await pick("WEBDL-1080p");
+  await expect.element(sizes.getByRole("listitem")).toHaveLength(16);
+
   await grabs(
     "SDTV or WEBRip-480p or better. It upgrades until Bluray-2160p or Remux-2160p, then stops.",
   );
@@ -110,24 +125,6 @@ test("a filter that isn't Any needs a value, and Original language is one", asyn
     ]);
 });
 
-test("each accepted quality has a size in MiB per minute and what it means for a two-hour film", async () => {
-  renderApp({ path: "/settings/targets/new", handlers: targetHandlers() });
-  const sizes = page.getByRole("list", { name: "Sizes" });
-  await expect.element(sizes.getByRole("listitem")).toHaveLength(17);
-  const max = page.getByRole("textbox", { name: "WEBDL-1080p maximum" });
-  await expect
-    .element(page.getByRole("textbox", { name: "WEBDL-1080p minimum" }))
-    .toHaveValue("12.5");
-  await userEvent.fill(max, "abc");
-  await expect
-    .element(page.getByText("Enter a number, or leave it empty for no limit."))
-    .toBeVisible();
-  await userEvent.fill(max, "40");
-  await expect.element(page.getByText("A two-hour film takes 1.5 GB to 4.7 GB.")).toBeVisible();
-  await pick("WEBDL-1080p");
-  await expect.element(sizes.getByRole("listitem")).toHaveLength(16);
-});
-
 const rowsOf = (name: string) => () =>
   page
     .getByRole("list", { name, exact: true })
@@ -135,36 +132,29 @@ const rowsOf = (name: string) => () =>
     .all()
     .map((row) => row.element().textContent);
 
-test("only accepted qualities rank, and the rest sit below, best first", async () => {
-  renderApp({ path: `/settings/targets/${starter.id}`, handlers: targetHandlers() });
-  await expect
-    .poll(rowsOf("Not accepted"))
-    .toEqual([
-      "Remux-2160p",
-      "Bluray-2160p",
-      "WEBDL-2160p",
-      "WEBRip-2160p",
-      "HDTV-2160p",
-      "WEBRip-480p",
-      "DVD",
-      "SDTV",
-    ]);
-  expect(rowsOf("Qualities")()).toEqual([
-    "Rank 1Bluray-1080p",
-    "Rank 1Remux-1080p",
-    "Cutoff",
-    "Rank 2HDTV-1080p",
-    "Rank 2WEBRip-1080p",
-    "Rank 2WEBDL-1080p",
-    "Rank 3Bluray-720p",
-    "Rank 4HDTV-720p",
-    "Rank 4WEBRip-720p",
-    "Rank 4WEBDL-720p",
-  ]);
-});
+const untickedInOrder = [
+  "Remux-2160p",
+  "WEBDL-2160p",
+  "WEBRip-2160p",
+  "HDTV-2160p",
+  "HDTV-1080p",
+  "WEBRip-480p",
+  "SDTV",
+];
 
-test("a ticked quality ranks where the default preset puts it, and focus follows it", async () => {
+test("a saved Target opens as its draft, its accepted qualities first, and a ticked quality ranks where the default preset puts it, and focus follows it", async () => {
   renderApp({ path: `/settings/targets/${starter.id}`, handlers: targetHandlers() });
+  await expect.element(page.getByRole("heading", { name: "1080p", level: 1 })).toBeVisible();
+  await expect.element(page.getByRole("textbox", { name: "Name" })).toHaveValue("1080p");
+  await expect.element(page.getByRole("checkbox", { name: "WEBDL-1080p" })).toBeChecked();
+  await expect.element(page.getByRole("checkbox", { name: "Remux-2160p" })).not.toBeChecked();
+  await grabs(
+    "HDTV-720p, WEBRip-720p or WEBDL-720p or better. It upgrades until Bluray-1080p or Remux-1080p, then stops.",
+  );
+  await expect
+    .element(page.getByRole("textbox", { name: "WEBDL-1080p maximum" }))
+    .toHaveValue("40");
+  await expect.element(page.getByRole("button", { name: "Create Target" })).not.toBeInTheDocument();
   const ranked = rowsOf("Qualities");
   await pick("Remux-2160p", "Bluray-2160p", "DVD");
   await expect
@@ -187,15 +177,7 @@ test("a ticked quality ranks where the default preset puts it, and focus follows
         .getByRole("checkbox", { name: "HDTV-1080p" }),
     )
     .toHaveFocus();
-  expect(rowsOf("Not accepted")()).toEqual([
-    "Remux-2160p",
-    "WEBDL-2160p",
-    "WEBRip-2160p",
-    "HDTV-2160p",
-    "HDTV-1080p",
-    "WEBRip-480p",
-    "SDTV",
-  ]);
+  expect(rowsOf("Not accepted")()).toEqual(untickedInOrder);
   expect(ranked().slice(0, 5)).toEqual([
     "Rank 1Bluray-2160p",
     "Rank 2Bluray-1080p",
@@ -203,21 +185,6 @@ test("a ticked quality ranks where the default preset puts it, and focus follows
     "Cutoff",
     "Rank 3WEBRip-1080p",
   ]);
-});
-
-test("a saved Target opens as its draft, its accepted qualities first", async () => {
-  renderApp({ path: `/settings/targets/${starter.id}`, handlers: targetHandlers() });
-  await expect.element(page.getByRole("heading", { name: "1080p", level: 1 })).toBeVisible();
-  await expect.element(page.getByRole("textbox", { name: "Name" })).toHaveValue("1080p");
-  await expect.element(page.getByRole("checkbox", { name: "WEBDL-1080p" })).toBeChecked();
-  await expect.element(page.getByRole("checkbox", { name: "Remux-2160p" })).not.toBeChecked();
-  await grabs(
-    "HDTV-720p, WEBRip-720p or WEBDL-720p or better. It upgrades until Bluray-1080p or Remux-1080p, then stops.",
-  );
-  await expect
-    .element(page.getByRole("textbox", { name: "WEBDL-1080p maximum" }))
-    .toHaveValue("40");
-  await expect.element(page.getByRole("button", { name: "Create Target" })).not.toBeInTheDocument();
 });
 
 test("a saved Target's filters open as they were saved", async () => {

@@ -3,7 +3,7 @@ import { useEffect } from "react";
 
 import { useDeleteSession } from "../api/gen/query/identity/identity";
 import { ConfirmDialog } from "../ui/confirm-dialog";
-import { createFlag } from "./flag";
+import { createFlag } from "./store";
 
 const asked = createFlag();
 

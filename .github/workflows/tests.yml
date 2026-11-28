@@ -209,15 +209,15 @@ jobs:
           path: ${{ runner.temp }}/failures
           if-no-files-found: ignore
 
-  # The component and Diagram jobs run in Playwright's container, as the
+  # The web and Diagram jobs run in Playwright's container, as the
   # browser job does on Linux.
-  component:
-    name: Component tests${{ matrix.shards > 1 && format(' (shard {0} of {1})', matrix.shard, matrix.shards) || '' }}
-    if: fromJSON(inputs.plan).planned['component']
+  web:
+    name: Web tests${{ matrix.shards > 1 && format(' (shard {0} of {1})', matrix.shard, matrix.shards) || '' }}
+    if: fromJSON(inputs.plan).planned['web']
     timeout-minutes: ${{ matrix.timeout }}
     strategy:
       fail-fast: false
-      matrix: ${{ fromJSON(inputs.plan)['component'] }}
+      matrix: ${{ fromJSON(inputs.plan)['web'] }}
     runs-on: ${{ matrix.runner }}
     container:
       image: ${{ matrix.container }}
@@ -237,13 +237,13 @@ jobs:
         with:
           path: ~/.bun/install/cache
           key: bun-container-${{ runner.os }}-${{ hashFiles('web/bun.lock') }}
-      - name: Run component tests
-        run: go run ./cmd/release test -tier component -failures "$RUNNER_TEMP/failures/component.json"
+      - name: Run web tests
+        run: go run ./cmd/release test -tier web -failures "$RUNNER_TEMP/failures/web.json"
       - name: Upload the failed tests
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
-          name: failures-component
+          name: failures-web
           path: ${{ runner.temp }}/failures
           if-no-files-found: ignore
 
@@ -341,9 +341,7 @@ jobs:
         if: ${{ !cancelled() }}
         uses: actions/cache/save@v6
         with:
-          path: |
-            ../../_temp/go-build
-            ../../_temp/go-mod
+          path: ${{ steps.go.outputs.cache-paths }}
           key: ${{ steps.go.outputs.cache-key }}
       - name: Delete older Go caches
         if: ${{ !cancelled() }}

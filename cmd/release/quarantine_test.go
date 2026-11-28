@@ -40,7 +40,7 @@ func TestParseQuarantine(t *testing.T) {
 		{name: "no rows", file: quarantineHeader},
 		{name: "a row of each runner", rows: 4, file: quarantineHeader + ok +
 			row("browser", "web/e2e/work.spec.ts between Nodes › a Move keeps the files", "linux-amd64,darwin-arm64", "713", "2026-11-25", "2026-12-09") +
-			row("component", "web/src/routes/_app/works/$workId.test.tsx Work > shows the files", "linux-amd64", "714", "2026-11-25", "2026-11-26") +
+			row("web", "web/src/routes/_app/works/$workId.test.tsx Work > shows the files", "linux-amd64", "714", "2026-11-25", "2026-11-26") +
 			row("platform", "web/e2e/home.spec.ts Home loads", "darwin-arm64", "715", "2026-11-25", "2026-12-09")},
 		{name: "an expired row still loads", rows: 1, file: quarantineHeader + row("e2e", "e2e TestMove", "windows-amd64", "9", "2020-01-01", "2020-01-15")},
 		{name: "no header", file: ok, want: "the first line is"},
@@ -143,7 +143,7 @@ func TestBrowserTierFiltersTheQuarantinedTests(t *testing.T) {
 	}
 }
 
-func TestComponentTierFiltersTheQuarantinedTests(t *testing.T) {
+func TestWebTierFiltersTheQuarantinedTests(t *testing.T) {
 	ids := []string{"web/src/queue.test.ts Queue > orders by age", "web/src/routes/_app/works/$workId.test.tsx Work > shows (the) files", "web/src/queue.test.ts drops a finished grab"}
 	for _, c := range []struct {
 		ids  []string
@@ -250,7 +250,7 @@ func TestDailyQuarantineDecisions(t *testing.T) {
 		"go\tnarrow TestNarrow\twindows-amd64\t701\t2026-11-20\t2026-12-04\n",
 		"go\twidget TestSteady\tall\t702\t2026-11-10\t2026-11-24\n",
 		"browser\tweb/e2e/work.spec.ts Refresh reads the source\tlinux-amd64\t703\t2026-11-11\t2026-11-25\n",
-		"component\tweb/src/queue.test.ts Queue > lists the grabs\tlinux-amd64\t704\t2026-11-11\t2026-11-25\n",
+		"web\tweb/src/queue.test.ts Queue > lists the grabs\tlinux-amd64\t704\t2026-11-11\t2026-11-25\n",
 		"go\twidget TestGone\tlinux-amd64\t705\t2026-11-12\t2026-11-26\n",
 	)
 	var proposed []string

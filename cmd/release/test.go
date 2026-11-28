@@ -21,7 +21,7 @@ import (
 )
 
 func init() {
-	register("test", "run the test tiers: -tier go|e2e|component|diagram|browser|platform|online|quarantine|all (default all, which leaves out platform, online and quarantine); the go, e2e, component, browser and platform tiers leave out the tests ci/quarantine.tsv lists for this target, which -tier quarantine runs alone; -tier go and e2e pass the rest to go test -race -shuffle=on, -tier online to go test -tags online ./conformance/...", runTest)
+	register("test", "run the test tiers: -tier go|e2e|web|diagram|browser|platform|online|quarantine|all (default all, which leaves out platform, online and quarantine); the go, e2e, web, browser and platform tiers leave out the tests ci/quarantine.tsv lists for this target, which -tier quarantine runs alone; -tier go and e2e pass the rest to go test -race -shuffle=on, -tier online to go test -tags online ./conformance/...", runTest)
 }
 
 type testTier struct {
@@ -48,7 +48,7 @@ type testTier struct {
 var testTiers = []testTier{
 	{name: "go", run: testGo, goArgs: true, sharded: true, timed: true, quarantine: true},
 	{name: "e2e", run: testE2E, goArgs: true, sharded: true, timed: true, quarantine: true},
-	{name: "component", run: testComponent, quarantine: true},
+	{name: "web", run: testWeb, quarantine: true},
 	{name: "diagram", run: testDiagram},
 	{name: "browser", run: testBrowser, sharded: true, timed: true, quarantine: true},
 	{name: "online", run: testOnline, goArgs: true, online: true},
@@ -101,7 +101,7 @@ func (s *shard) Set(v string) error {
 // go -run Foo ./e2e` hands `-run Foo ./e2e` to go test.
 func runTest(ctx context.Context, args []string) error {
 	fs := flag.NewFlagSet("test", flag.ContinueOnError)
-	tier := fs.String("tier", "all", "go, e2e, component, diagram, browser, platform, online, quarantine or all")
+	tier := fs.String("tier", "all", "go, e2e, web, diagram, browser, platform, online, quarantine or all")
 	var o testOptions
 	fs.Var(&o.shard, "shard", "run the i-th of n shards of the tier, as i/n")
 	fs.StringVar(&o.filter, "filter", "", "run only the tests that match, as go test -run or playwright --grep")
@@ -127,7 +127,7 @@ func runTest(ctx context.Context, args []string) error {
 	if *tier != "all" {
 		i := slices.IndexFunc(testTiers, func(t testTier) bool { return t.name == *tier })
 		if i < 0 {
-			return fmt.Errorf("-tier %q is not one of go, e2e, component, diagram, browser, platform, online, quarantine, all", *tier)
+			return fmt.Errorf("-tier %q is not one of go, e2e, web, diagram, browser, platform, online, quarantine, all", *tier)
 		}
 		tiers = testTiers[i : i+1]
 	}
@@ -271,7 +271,7 @@ func shapeSuites(ctx context.Context, root string) ([]string, error) {
 	return pkgs, nil
 }
 
-func testComponent(ctx context.Context, root string, o testOptions) (results, error) {
+func testWeb(ctx context.Context, root string, o testOptions) (results, error) {
 	if err := installChromium(ctx, root, o.systemDeps); err != nil {
 		return results{}, err
 	}
@@ -303,7 +303,7 @@ func vitestRerunArgs(failed []failure) []string {
 	return append(files, "-t", testsPattern(names))
 }
 
-// runVitest runs the component tests the arguments pick, or every one.
+// runVitest runs the web tests the arguments pick, or every one.
 func runVitest(ctx context.Context, root string, filters []string) (results, error) {
 	dir, err := os.MkdirTemp("", "vitest-")
 	if err != nil {

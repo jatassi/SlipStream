@@ -7,6 +7,7 @@ import {
   getListIndexerQueriesQueryKey,
   getListIndexersQueryKey,
 } from "../api/gen/query/indexers/indexers";
+import { getListMetadataProvidersQueryKey } from "../api/gen/query/metadata/metadata";
 import {
   getGetDefaultGoalQueryKey,
   getGetSeedingSettingsQueryKey,
@@ -16,6 +17,7 @@ import {
   getListTrackersQueryKey,
   getPreviewSeedingGoalsQueryKey,
 } from "../api/gen/query/trackers/trackers";
+import { getListLibraryQueryKey } from "../api/gen/query/works/works";
 import { liveServer, seeded, synced } from "../test/live-server";
 import { renderApp } from "../test/render-app";
 
@@ -129,4 +131,17 @@ test("trackers.seeding-changed for no Tracker refreshes the list, the default go
   await expect
     .poll(invalidated)
     .toEqual({ list: true, seedpool: false, defaultGoal: true, settings: true });
+});
+
+test("metadata.changed invalidates the providers' status and nothing else", async () => {
+  const server = liveServer();
+  const app = renderApp({ path: "/nodes", handlers: server.handlers });
+  await synced(app);
+  const invalidated = seeded(app, {
+    providers: getListMetadataProvidersQueryKey(),
+    library: getListLibraryQueryKey(),
+  });
+
+  server.clients[0]?.send({ event: "metadata.changed", data: { provider: "tmdb" } });
+  await expect.poll(invalidated).toEqual({ providers: true, library: false });
 });

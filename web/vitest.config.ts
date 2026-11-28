@@ -136,6 +136,9 @@ export default defineConfig((env) =>
     test: {
       include: ["src/**/*.test.{ts,tsx}"],
       setupFiles: ["src/test/setup.ts"],
+      // Files share their worker's page, which setup.ts puts back as it
+      // loaded after each test, instead of loading it again for each file.
+      isolate: false,
       expect: { poll: { timeout: 3000 } },
       browser: {
         enabled: true,
