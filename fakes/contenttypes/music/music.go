@@ -36,7 +36,7 @@ var Def = contenttype.Define("music", schemaFiles, DefaultEndpoints, contenttype
 		return &Source{mb: musicbrainz.New(d.Lines, e.Metadata), covers: covers{host: e.CoverArt}}
 	},
 	Library: func(contenttype.LibraryDeps, Endpoints) contenttype.Library { return &Music{} },
-})
+}).ForTestsOnly()
 
 type Endpoints struct {
 	Metadata endpoint.URL `yaml:"metadata"`

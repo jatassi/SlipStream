@@ -236,7 +236,7 @@ func (o owner) Leaving(context.Context, identity.AccountID) (func(), error) {
 func TestGrantersCallEachOwnerInOrder(t *testing.T) {
 	weekly := 3
 	servers := identity.Described{MediaServers: []identity.GrantedServer{{Name: "Den", Kind: "Plex", Present: true, Shown: true}}}
-	requests := identity.Described{Requests: &identity.DescribedRequests{AutoApprove: true, Limits: []identity.DescribedLimit{{ContentType: "movie", Noun: "Movies", Weekly: &weekly, Present: true}}}}
+	requests := identity.Described{Requests: &identity.DescribedRequests{AutoApprove: true, Limits: []identity.DescribedLimit{{ContentType: "feature", Noun: "Movies", Weekly: &weekly, Present: true}}}}
 	for _, c := range []struct {
 		name   string
 		owners []owner
@@ -322,15 +322,15 @@ func TestSendAgainKeepsTheRequestLimitsOfPresentTypes(t *testing.T) {
 	n.setAddress(a)
 	den := n.grants.add(server{name: "Den", kind: "Plex", shown: true, plex: true})
 	cellar := n.grants.add(server{name: "Cellar", kind: "Emby", shown: true})
-	n.grants.kinds["movie"] = kind{noun: "Movies"}
-	n.grants.kinds["music"] = kind{noun: "Music", gone: true}
+	n.grants.kinds["feature"] = kind{noun: "Movies"}
+	n.grants.kinds["album"] = kind{noun: "Albums", gone: true}
 	n.grants.kinds["tv"] = kind{noun: "TV"}
 	first := decode[issuedLink](t, n.as(a, http.MethodPost, "/api/v1/signup-links",
 		`{"email":"grace@example.com","mediaServers":[{"server":"`+den.String()+`"},{"server":"`+cellar.String()+`"}]}`), http.StatusCreated)
 	n.mail.Wait(t, "grace@example.com")
 	if err := n.lib.Write(t.Context(), func(ctx context.Context, tx *storage.Tx[storage.Library]) error {
 		_, err := tx.ExecContext(ctx, `UPDATE identity_link SET grants = json_set(grants, '$.requests', json(?)) WHERE kind = 'signup' AND ended_at IS NULL`,
-			`{"autoApprove":true,"limits":[{"contentType":"movie","weekly":3},{"contentType":"music","weekly":null},{"contentType":"tv","weekly":null}]}`)
+			`{"autoApprove":true,"limits":[{"contentType":"feature","weekly":3},{"contentType":"album","weekly":null},{"contentType":"tv","weekly":null}]}`)
 		return err
 	}); err != nil {
 		t.Fatal(err)
@@ -338,7 +338,7 @@ func TestSendAgainKeepsTheRequestLimitsOfPresentTypes(t *testing.T) {
 	n.grants.change(cellar, func(s *server) { s.shown = false })
 
 	second := decode[issuedLink](t, n.as(a, http.MethodPost, "/api/v1/signup-links/"+first.Link.ID+"/resend", ""), http.StatusCreated)
-	if want := []string{"Cellar", "Music"}; !slices.Equal(second.Dropped, want) {
+	if want := []string{"Cellar", "Albums"}; !slices.Equal(second.Dropped, want) {
 		t.Fatalf("Send again dropped %q, want %q", second.Dropped, want)
 	}
 	n.mail.Wait(t, "grace@example.com")
@@ -346,7 +346,7 @@ func TestSendAgainKeepsTheRequestLimitsOfPresentTypes(t *testing.T) {
 		t.Fatalf("joining the resent link = %d %s", w.Code, w.Body)
 	}
 	three := 3
-	want := &identity.RequestGrants{AutoApprove: true, Limits: []identity.RequestLimit{{ContentType: "movie", Weekly: &three}, {ContentType: "tv"}}}
+	want := &identity.RequestGrants{AutoApprove: true, Limits: []identity.RequestLimit{{ContentType: "feature", Weekly: &three}, {ContentType: "tv"}}}
 	n.grants.mu.Lock()
 	defer n.grants.mu.Unlock()
 	if len(n.grants.requests) != 1 || !reflect.DeepEqual(n.grants.requests[0], want) {
