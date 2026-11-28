@@ -73,13 +73,13 @@ func TestASupersededControllerRefusesAllButItsOwnPage(t *testing.T) {
 		t.Fatalf("a signed-out caller on a Superseded Controller = %d %s, want 401 before superseded", code, body)
 	}
 	paths := r.huma.OpenAPI().Paths
-	if !documents(paths["/fixture"].Get, "superseded") || !documents(paths["/fenced-mine"].Get, "superseded") ||
-		documents(paths["/page"].Get, "superseded") || documents(paths["/mine"].Get, "superseded") {
+	if !documentsSuperseded(paths["/fixture"].Get) || !documentsSuperseded(paths["/fenced-mine"].Get) ||
+		documentsSuperseded(paths["/page"].Get) || documentsSuperseded(paths["/mine"].Get) {
 		t.Fatal("want superseded documented on the Admin and Fenced operations only")
 	}
 }
 
-func documents(op *huma.Operation, code string) bool {
+func documentsSuperseded(op *huma.Operation) bool {
 	r, ok := op.Responses["409"]
-	return ok && slices.Contains(r.Content[problemType].Schema.AllOf[1].Properties["code"].Enum, any(code))
+	return ok && slices.Contains(r.Content[problemType].Schema.AllOf[1].Properties["code"].Enum, any("superseded"))
 }
