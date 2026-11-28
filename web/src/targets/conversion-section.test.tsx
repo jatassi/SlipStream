@@ -109,7 +109,6 @@ const phone: TargetsTarget = {
     version: 2,
     older: 3,
     causes: [],
-    defaultKbps: 2000,
   },
 };
 const row = (workId: string, title: string, files: number) => ({

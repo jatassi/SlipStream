@@ -142,7 +142,7 @@ type grabFailure struct {
 type conversionFailure struct {
 	Kind         string `json:"kind" enum:"conversion"`
 	ConversionID string `json:"conversionId" format:"uuid"`
-	Code         string `json:"code" doc:"The fault, such as encoder_failed"`
+	Code         string `json:"code" enum:"encoder,filter,device,crash,stalled,short_output,streams,copy_failed,return_failed,unreadable,container_audio,refused" doc:"The fault"`
 }
 
 func failureOf(c files.Cell) api.OneOf[failure] {

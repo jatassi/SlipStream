@@ -34,7 +34,7 @@ export interface ConversionsProof {
   provenAt: string | null;
   shape: ConversionsShape;
   /**
-   * Times real time at 1080p
+   * Its speed at 1080p as a multiple of real time
    * @minimum 0
    */
   speed: number;

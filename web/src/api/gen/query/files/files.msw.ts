@@ -282,7 +282,20 @@ export const getGetWorkCellsResponseFilesConversionFailureMock = (
   overrideResponse: Partial<FilesConversionFailure> = {},
 ): FilesConversionFailure => ({
   ...{
-    code: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    code: faker.helpers.arrayElement([
+      "encoder",
+      "filter",
+      "device",
+      "crash",
+      "stalled",
+      "short_output",
+      "streams",
+      "copy_failed",
+      "return_failed",
+      "unreadable",
+      "container_audio",
+      "refused",
+    ] as const),
     conversionId: faker.string.uuid(),
     kind: faker.helpers.arrayElement(["conversion"] as const),
   },
@@ -479,7 +492,20 @@ export const getGetWorkCellsResponseFilesConversionFailedNeedMock = (
 ): FilesConversionFailedNeed => ({
   ...{
     class: faker.helpers.arrayElement(["run", "source"] as const),
-    code: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    code: faker.helpers.arrayElement([
+      "encoder",
+      "filter",
+      "device",
+      "crash",
+      "stalled",
+      "short_output",
+      "streams",
+      "copy_failed",
+      "return_failed",
+      "unreadable",
+      "container_audio",
+      "refused",
+    ] as const),
     conversionId: faker.string.uuid(),
     edition: faker.string.alpha({ length: { min: 10, max: 20 } }),
     itemIds: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(

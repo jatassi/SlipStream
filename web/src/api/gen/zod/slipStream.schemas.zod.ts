@@ -1065,7 +1065,24 @@ export type ConnectionsOutputBody = zod.input<typeof ConnectionsOutputBody>;
 export type ConnectionsOutputBodyOutput = zod.output<typeof ConnectionsOutputBody>;
 
 export const ConversionsAttempt = zod.object({
-  code: zod.string().describe("The fault, empty when none"),
+  code: zod
+    .enum([
+      "encoder",
+      "filter",
+      "device",
+      "crash",
+      "stalled",
+      "short_output",
+      "streams",
+      "copy_failed",
+      "return_failed",
+      "unreadable",
+      "container_audio",
+      "refused",
+      "disk_full",
+    ])
+    .exactOptional()
+    .describe("The fault; absent when none"),
   endedAt: zod.iso.datetime({ offset: true }).nullable().describe("null while the attempt runs"),
   n: zod.int().min(1),
   node: zod.string().describe("The Node's name"),
@@ -1114,9 +1131,29 @@ export const ConversionsFailure = zod.object({
     .describe(
       "run: it failed on every Node it may try; source: its source file can't be converted as its settings ask",
     ),
-  code: zod.string().describe("The fault, such as encoder_failed"),
-  detail: zod.string().describe("ffmpeg's last lines, for Details"),
+  code: zod
+    .enum([
+      "encoder",
+      "filter",
+      "device",
+      "crash",
+      "stalled",
+      "short_output",
+      "streams",
+      "copy_failed",
+      "return_failed",
+      "unreadable",
+      "container_audio",
+      "refused",
+    ])
+    .describe("The fault"),
+  detail: zod
+    .string()
+    .describe(
+      "ffmpeg's last lines from its last failed attempt, for Details; empty when no attempt ran",
+    ),
   nodes: zod.array(zod.string()).describe("The Nodes its counted attempts failed on"),
+  words: zod.string().describe("What failed, where, and for a source fault what to change"),
 });
 
 export type ConversionsFailure = zod.input<typeof ConversionsFailure>;
@@ -1148,7 +1185,10 @@ export const conversionsProgressSpeedMin = 0;
 export const ConversionsProgress = zod.object({
   percent: zod.number().min(conversionsProgressPercentMin).max(conversionsProgressPercentMax),
   secondsLeft: zod.int().min(conversionsProgressSecondsLeftMin),
-  speed: zod.number().min(conversionsProgressSpeedMin).describe("Times real time"),
+  speed: zod
+    .number()
+    .min(conversionsProgressSpeedMin)
+    .describe("Its speed as a multiple of real time"),
 });
 
 export type ConversionsProgress = zod.input<typeof ConversionsProgress>;
@@ -1226,7 +1266,9 @@ export const ConversionsWait = zod.object({
     .min(conversionsWaitNeedMin)
     .exactOptional()
     .describe("For room: the bytes it needs"),
-  node: ConversionsNamed.exactOptional().describe("The Node its words name, when one"),
+  node: ConversionsNamed.exactOptional().describe(
+    "The Node the wait names; absent when it names none",
+  ),
   place: zod.int().min(1).exactOptional().describe("For in_line: its place in line, from 1"),
   servers: zod
     .array(zod.string())
@@ -1444,7 +1486,10 @@ export const ConversionsProof = zod.object({
   pauses: zod.boolean().describe("Whether a pause stops its progress"),
   provenAt: zod.iso.datetime({ offset: true }).nullable().describe("null unless it passed"),
   shape: ConversionsShape,
-  speed: zod.number().min(conversionsProofSpeedMin).describe("Times real time at 1080p"),
+  speed: zod
+    .number()
+    .min(conversionsProofSpeedMin)
+    .describe("Its speed at 1080p as a multiple of real time"),
 });
 
 export type ConversionsProof = zod.input<typeof ConversionsProof>;
@@ -3352,7 +3397,22 @@ export type FilesGrabFailure = zod.input<typeof FilesGrabFailure>;
 export type FilesGrabFailureOutput = zod.output<typeof FilesGrabFailure>;
 
 export const FilesConversionFailure = zod.object({
-  code: zod.string().describe("The fault, such as encoder_failed"),
+  code: zod
+    .enum([
+      "encoder",
+      "filter",
+      "device",
+      "crash",
+      "stalled",
+      "short_output",
+      "streams",
+      "copy_failed",
+      "return_failed",
+      "unreadable",
+      "container_audio",
+      "refused",
+    ])
+    .describe("The fault"),
   conversionId: zod.uuid(),
   kind: zod.enum(["conversion"]),
 });
@@ -3599,7 +3659,22 @@ export const FilesConversionFailedNeed = zod.object({
     .describe(
       "run: it failed on every Node it may try; source: its source file can't be converted",
     ),
-  code: zod.string().describe("The fault, such as encoder_failed"),
+  code: zod
+    .enum([
+      "encoder",
+      "filter",
+      "device",
+      "crash",
+      "stalled",
+      "short_output",
+      "streams",
+      "copy_failed",
+      "return_failed",
+      "unreadable",
+      "container_audio",
+      "refused",
+    ])
+    .describe("The fault"),
   conversionId: zod.uuid(),
   edition: zod
     .string()
@@ -14513,8 +14588,6 @@ export const TargetsConversionSpec = zod.object({
 export type TargetsConversionSpec = zod.input<typeof TargetsConversionSpec>;
 export type TargetsConversionSpecOutput = zod.output<typeof TargetsConversionSpec>;
 
-export const targetsConversionViewDefaultKbpsMin = 100;
-
 export const targetsConversionViewKbpsMin = 100;
 export const targetsConversionViewKbpsMax = 200000;
 
@@ -14528,10 +14601,6 @@ export const TargetsConversionView = zod.object({
   curve: zod
     .enum(["bt2390", "hable", "mobius", "reinhard"])
     .describe("The tone mapping curve from HDR to SDR"),
-  defaultKbps: zod
-    .int()
-    .min(targetsConversionViewDefaultKbpsMin)
-    .describe("The bitrate a new setting starts at"),
   depth: zod.union([zod.literal(8), zod.literal(10)]),
   dropCommentary: zod.boolean(),
   kbps: zod

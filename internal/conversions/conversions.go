@@ -101,7 +101,9 @@ type Config struct {
 	// Conversions, and whether it transcodes video now.
 	TranscodingOn func(ctx context.Context, r storage.Reader[storage.Library], node role.NodeID) ([]mediaservers.Transcoding, error)
 	History       entry.Recorder
-	Changed       Publisher[Changed]
+	// Describe is a Content Type's words, for the nouns history names.
+	Describe func(t works.TypeID) (works.Description, bool)
+	Changed  Publisher[Changed]
 	// Live is sampled while Listening.
 	Live live.AdminPublisher[LiveSample]
 	Hub  *live.Hub

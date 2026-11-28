@@ -89,9 +89,9 @@ type Snapshot struct {
 }
 
 type Failure struct {
-	Code   Code
-	Class  Class
-	Detail string
+	Code  Code
+	Class Class
+	Words string
 }
 
 // Code is a fault's code, a key of the faults table.

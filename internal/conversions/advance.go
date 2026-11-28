@@ -164,7 +164,7 @@ func rowOf(d db.ConversionsConversion) (Row, error) {
 		}
 	}
 	if d.FailureCode != nil {
-		r.Failure = &Failure{Code: Code(*d.FailureCode), Class: Class(*d.FailureClass), Detail: *d.FailureDetail}
+		r.Failure = &Failure{Code: Code(*d.FailureCode), Class: Class(*d.FailureClass), Words: *d.FailureDetail}
 	}
 	if d.CancelWhy != nil {
 		r.CancelWhy = CancelWhy(*d.CancelWhy)
@@ -182,7 +182,7 @@ func writeOf(r Row) db.WriteConversionParams {
 	}
 	if r.Failure != nil {
 		code, class := string(r.Failure.Code), string(r.Failure.Class)
-		p.FailureCode, p.FailureClass, p.FailureDetail = &code, &class, &r.Failure.Detail
+		p.FailureCode, p.FailureClass, p.FailureDetail = &code, &class, &r.Failure.Words
 	}
 	if r.CancelWhy != "" {
 		why := string(r.CancelWhy)

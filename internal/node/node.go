@@ -707,7 +707,7 @@ func bundledTools(environ []string) (clip.Tools, error) {
 	beside := func(tool string) string { return filepath.Join(filepath.Dir(exe), tool+filepath.Ext(exe)) }
 	for _, tool := range []string{"ffprobe", "ffmpeg", "dovi_tool"} {
 		if info, err := os.Stat(beside(tool)); err != nil || !info.Mode().IsRegular() {
-			return clip.Tools{}, fmt.Errorf("%s not found beside %s", tool, exe)
+			return clip.Tools{}, fmt.Errorf("no %s beside %s", tool, exe)
 		}
 	}
 	return clip.Tools{FFmpeg: beside("ffmpeg"), FFprobe: beside("ffprobe"), DoviTool: beside("dovi_tool"), Environ: environ}, nil

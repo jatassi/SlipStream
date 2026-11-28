@@ -7,7 +7,7 @@ export interface ConversionsProgress {
   /** @minimum 0 */
   secondsLeft: number;
   /**
-   * Times real time
+   * Its speed as a multiple of real time
    * @minimum 0
    */
   speed: number;

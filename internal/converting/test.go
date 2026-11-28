@@ -21,6 +21,7 @@ import (
 	"github.com/jatassi/slipstream/internal/media"
 	"github.com/jatassi/slipstream/internal/proctree"
 	"github.com/jatassi/slipstream/internal/release"
+	"github.com/jatassi/slipstream/internal/setting"
 )
 
 type realProofs struct {
@@ -79,7 +80,7 @@ func (p *realProofs) test(ctx context.Context, k encode.Key) (Proved, bool, erro
 		hardware := row.Pipeline.Path != encode.Processor
 		candidates := devicesOf(row.Pipeline, devices)
 		if len(candidates) == 0 {
-			proved.Tries = append(proved.Tries, Try{Pipeline: row.Pipeline, Err: "This Node has no adapter for it."})
+			proved.Tries = append(proved.Tries, Try{Pipeline: row.Pipeline, Err: "This Node has no graphics card this pipeline can use."})
 			continue
 		}
 		for i, device := range candidates {
@@ -167,7 +168,7 @@ func (p *realProofs) try(ctx context.Context, job pipeline.Job) tried {
 	t := tried{opened: last.OutTimeUs > 0 || e.Code == 0, speed: last.Speed}
 	switch {
 	case errors.Is(ctx.Err(), context.DeadlineExceeded):
-		t.err = fmt.Sprintf("It took longer than the test run's %s.", p.cfg.Timings.Trial)
+		t.err = fmt.Sprintf("It took longer than the test run's limit of %s.", setting.Words(p.cfg.Timings.Trial))
 	case e.Code != 0:
 		t.err = fmt.Sprintf("ffmpeg exited with code %d. %s", e.Code, lastLine(e.Tail))
 	default:
@@ -181,7 +182,7 @@ func (p *realProofs) try(ctx context.Context, job pipeline.Job) tried {
 func (p *realProofs) check(ctx context.Context, job pipeline.Job) string {
 	out, err := p.cfg.Media.Probe(ctx, job.Output)
 	if err != nil {
-		return "Its output can't be probed."
+		return "ffprobe can't read its output."
 	}
 	s := job.Settings
 	switch {
@@ -190,17 +191,21 @@ func (p *realProofs) check(ctx context.Context, job pipeline.Job) string {
 	case out.BitDepth != int(s.Depth):
 		return fmt.Sprintf("Its output is %d-bit, not %d-bit.", out.BitDepth, s.Depth)
 	case !ranged(job.Source, s, out):
-		return fmt.Sprintf("Its output's dynamic range is %v.", out.HDR)
+		return fmt.Sprintf("Its output's dynamic range is %s.", hdrWords(out.HDR))
 	}
 	cmd := exec.CommandContext(ctx, p.cfg.Tools.FFprobe, "-v", "error", "-select_streams", "v:0", //nolint:gosec // the bundled ffprobe on a test run's output
 		"-show_entries", "stream=color_range", "-of", "default=nw=1:nk=1", job.Output)
 	cmd.Env = p.cfg.Tools.Environ
 	colorRange, err := proctree.Output(cmd)
 	if err != nil {
-		return "Its output can't be probed."
+		return "ffprobe can't read its output."
 	}
-	if r := string(bytes.TrimSpace(colorRange)); r != "tv" {
-		return fmt.Sprintf("Its output is in %s range, not limited range.", r)
+	switch string(bytes.TrimSpace(colorRange)) {
+	case "tv":
+	case "pc":
+		return "Its output is in full range, not limited range."
+	default:
+		return "Its output doesn't mark its color range as limited."
 	}
 	return ""
 }
@@ -272,4 +277,17 @@ func (p *realProofs) pauses(ctx context.Context, job pipeline.Job) bool {
 		last = pr
 	}
 	return run.Wait().Code == 0 && last.OutTimeUs > still
+}
+
+// hdrWords is a probed dynamic range as a person reads it: "HDR10 and
+// Dolby Vision", or "unknown" when ffprobe reported none.
+func hdrWords(hdr []release.HDR) string {
+	if len(hdr) == 0 {
+		return "unknown"
+	}
+	names := make([]string, len(hdr))
+	for i, h := range hdr {
+		names[i] = h.Words()
+	}
+	return strings.Join(names, " and ")
 }

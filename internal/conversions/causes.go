@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"slices"
+	"strings"
 
 	"github.com/jatassi/slipstream/internal/conversions/internal/db"
 	"github.com/jatassi/slipstream/internal/conversions/internal/plan"
@@ -98,45 +99,56 @@ func (c *Conversions) causes(ctx context.Context, tx *storage.Tx[storage.Library
 
 func (c *Conversions) recordCause(ctx context.Context, tx *storage.Tx[storage.Library], s *snap, o *opened) error {
 	var ws []works.WorkID
-	var kind works.TypeID
+	var kinds []works.TypeID
 	for _, id := range o.jobs {
 		r := s.rows[id]
-		kind = r.Type
+		if !slices.Contains(kinds, r.Type) {
+			kinds = append(kinds, r.Type)
+		}
 		if !slices.Contains(ws, r.Work) {
 			ws = append(ws, r.Work)
 		}
 	}
+	noun := works.Noun{One: "Work", Many: "Works"}
+	if len(kinds) == 1 {
+		d, _ := c.cfg.Describe(kinds[0])
+		noun = works.Noun{One: strings.ToLower(d.Work.One), Many: strings.ToLower(d.Work.Many)}
+	}
 	return NoNodeCanConvert.Record(ctx, tx, c.cfg.History, NoNodeFacts{
-		Type: kind, Noun: works.Noun{One: "Work", Many: "Works"}, Works: len(ws), Words: causeWords(o.Cause, s.names, s.goals),
+		Type: kinds[len(kinds)-1], Noun: noun, Works: len(ws), Words: causeWords(o.Cause, len(ws), s.names, s.goals),
 	})
 }
 
-// causeWords is a cause's sentence: why no Node can convert and what to
-// do.
-func causeWords(c Cause, names map[role.NodeID]string, goals map[targets.TargetID]targets.Target) string {
+// causeWords is a cause's sentence for n Works: why no Node can convert
+// them and what to do.
+func causeWords(c Cause, n int, names map[role.NodeID]string, goals map[targets.TargetID]targets.Target) string {
 	node := ""
 	if c.Node != nil {
 		node = names[*c.Node]
 	}
+	them := "them"
+	if n == 1 {
+		them = "it"
+	}
 	switch c.Key.Why {
 	case plan.NoHolder:
-		return "No Node has the Converting Role. Give one the Role on the Nodes page."
+		return "No Node has the Converting Role. Give the Role to a Node on the Nodes page."
 	case plan.NoneOnline:
-		return "No Node with the Converting Role is online. They start when one is back."
+		return fmt.Sprintf("No Node with the Converting Role is online. SlipStream converts %s when one is back.", them)
 	case plan.RunsElsewhere:
 		t := goals[value(c.Key.Target)].Name
-		return fmt.Sprintf("%s runs only on %s, which is offline. They start when %s is back, or change Run on for %s.", t, node, node, t)
+		return fmt.Sprintf("%s's Conversions run only on %s, which is offline. SlipStream converts %s when %s is back. To use another Node, change Run on in %s's Conversion settings.", t, node, them, node, t)
 	case plan.ProcessorOff:
-		return fmt.Sprintf("Only the processor can convert them, and it's turned off on %s. Turn it on in %s's Converting section.", node, node)
+		return fmt.Sprintf("Only the processor can convert %s, and Use the processor when no GPU can is off on %s. Turn it on in %s's Converting section.", them, node, node)
 	case plan.TestFailed:
-		return fmt.Sprintf("%s's test run failed. Rerun the test run on %s.", node, node)
+		return fmt.Sprintf("%s's test run failed. Rerun the test runs on %s.", node, node)
 	case plan.ProofLost:
-		return fmt.Sprintf("A Conversion failed on %s, so it needs a new test run. Rerun the test run on %s.", node, node)
+		return fmt.Sprintf("A Conversion failed on %s, so %s needs a new test run. Rerun the test runs on %s.", node, node, node)
 	case plan.Lapsed:
-		return fmt.Sprintf("%s is offline. They start when %s is back.", node, node)
+		return fmt.Sprintf("%s is offline. SlipStream converts %s when %s is back.", node, them, node)
 	case plan.Fits, plan.NoRole, plan.PinnedElsewhere, plan.FailedHere, plan.Untested, plan.Retesting:
 	}
-	return "No Node with the Converting Role can convert them."
+	return fmt.Sprintf("No Node with the Converting Role can convert %s.", them)
 }
 
 // Causes is the open causes of each of ts: those naming it, and those of

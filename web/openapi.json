@@ -963,7 +963,22 @@
         "additionalProperties": false,
         "properties": {
           "code": {
-            "description": "The fault, empty when none",
+            "description": "The fault; absent when none",
+            "enum": [
+              "encoder",
+              "filter",
+              "device",
+              "crash",
+              "stalled",
+              "short_output",
+              "streams",
+              "copy_failed",
+              "return_failed",
+              "unreadable",
+              "container_audio",
+              "refused",
+              "disk_full"
+            ],
             "type": "string"
           },
           "endedAt": {
@@ -1001,7 +1016,6 @@
         "required": [
           "n",
           "node",
-          "code",
           "startedAt",
           "endedAt"
         ],
@@ -1364,11 +1378,25 @@
             "type": "string"
           },
           "code": {
-            "description": "The fault, such as encoder_failed",
+            "description": "The fault",
+            "enum": [
+              "encoder",
+              "filter",
+              "device",
+              "crash",
+              "stalled",
+              "short_output",
+              "streams",
+              "copy_failed",
+              "return_failed",
+              "unreadable",
+              "container_audio",
+              "refused"
+            ],
             "type": "string"
           },
           "detail": {
-            "description": "ffmpeg's last lines, for Details",
+            "description": "ffmpeg's last lines from its last failed attempt, for Details; empty when no attempt ran",
             "type": "string"
           },
           "nodes": {
@@ -1377,12 +1405,17 @@
               "type": "string"
             },
             "type": "array"
+          },
+          "words": {
+            "description": "What failed, where, and for a source fault what to change",
+            "type": "string"
           }
         },
         "required": [
           "code",
           "class",
           "nodes",
+          "words",
           "detail"
         ],
         "type": "object"
@@ -1664,7 +1697,7 @@
             "type": "integer"
           },
           "speed": {
-            "description": "Times real time",
+            "description": "Its speed as a multiple of real time",
             "format": "double",
             "minimum": 0,
             "type": "number"
@@ -1757,7 +1790,7 @@
             "$ref": "#/components/schemas/ConversionsShape"
           },
           "speed": {
-            "description": "Times real time at 1080p",
+            "description": "Its speed at 1080p as a multiple of real time",
             "format": "double",
             "minimum": 0,
             "type": "number"
@@ -2009,7 +2042,7 @@
           },
           "node": {
             "$ref": "#/components/schemas/ConversionsNamed",
-            "description": "The Node its words name, when one"
+            "description": "The Node the wait names; absent when it names none"
           },
           "place": {
             "description": "For in_line: its place in line, from 1",
@@ -5112,7 +5145,21 @@
             "type": "string"
           },
           "code": {
-            "description": "The fault, such as encoder_failed",
+            "description": "The fault",
+            "enum": [
+              "encoder",
+              "filter",
+              "device",
+              "crash",
+              "stalled",
+              "short_output",
+              "streams",
+              "copy_failed",
+              "return_failed",
+              "unreadable",
+              "container_audio",
+              "refused"
+            ],
             "type": "string"
           },
           "conversionId": {
@@ -5157,7 +5204,21 @@
         "additionalProperties": false,
         "properties": {
           "code": {
-            "description": "The fault, such as encoder_failed",
+            "description": "The fault",
+            "enum": [
+              "encoder",
+              "filter",
+              "device",
+              "crash",
+              "stalled",
+              "short_output",
+              "streams",
+              "copy_failed",
+              "return_failed",
+              "unreadable",
+              "container_audio",
+              "refused"
+            ],
             "type": "string"
           },
           "conversionId": {
@@ -29555,12 +29616,6 @@
             ],
             "type": "string"
           },
-          "defaultKbps": {
-            "description": "The bitrate a new setting starts at",
-            "format": "int64",
-            "minimum": 100,
-            "type": "integer"
-          },
           "depth": {
             "enum": [
               8,
@@ -29628,7 +29683,6 @@
           "version",
           "older",
           "causes",
-          "defaultKbps",
           "codec",
           "maxHeight",
           "kbps",

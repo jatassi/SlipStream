@@ -289,7 +289,7 @@ func TestEachTargetsErrorAnswersItsProblem(t *testing.T) {
 		{
 			http.MethodPost, "/api/v1/profiles", `{"name":"Standard","contentType":"fixture","targets":[{"targetId":"` + id + `","sourcing":"derive"}],"editions":{"kind":"any"},"languages":[]}`,
 			http.StatusUnprocessableEntity,
-			`{"status":422,"code":"invalid","title":"Some fields have values SlipStream can't accept","detail":"A made-from Target needs the Target it's made from, and only a Downloaded, or made from Target takes a wait.","errors":[{"location":"body.targets","message":"A made-from Target needs the Target it's made from, and only a Downloaded, or made from Target takes a wait."}]}`,
+			`{"status":422,"code":"invalid","title":"Some fields have values SlipStream can't accept","detail":"Choose which Target the file is made from. Set a wait only on a Downloaded, or made from row.","errors":[{"location":"body.targets","message":"Choose which Target the file is made from. Set a wait only on a Downloaded, or made from row."}]}`,
 		},
 		{
 			http.MethodPost, "/api/v1/profiles", profileBody("Standard", id), http.StatusCreated,

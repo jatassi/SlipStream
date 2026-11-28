@@ -13,7 +13,7 @@ import (
 // nothing more.
 func (m *move) failed(ctx context.Context, class Class) error {
 	words := failedWords(m.row.Snapshot, m.code, class, m.failedOn, m.retry.Why)
-	m.row.Failure = &Failure{Code: m.code, Class: class, Detail: words}
+	m.row.Failure = &Failure{Code: m.code, Class: class, Words: words}
 	m.row.Pin, m.row.Exclude = nil, nil
 	return ConversionFailed.Record(ctx, m.tx, m.c.cfg.History, FailedFacts{
 		Work:   entry.Work{ID: m.row.Work, Label: m.row.Snapshot.Work, Type: m.row.Type},
@@ -42,7 +42,7 @@ var runWords = map[Code]string{
 	CodeCrash:        "ffmpeg stopped unexpectedly.",
 	CodeStalled:      "ffmpeg stopped making progress.",
 	CodeShortOutput:  "The output was shorter than the source.",
-	CodeStreams:      "The output was missing a video or audio track its settings make.",
+	CodeStreams:      "The output was missing a video or audio track the Conversion settings include.",
 	CodeCopyFailed:   "Copying the source file to the Node failed.",
 	CodeReturnFailed: "Copying the output back to its library folder failed.",
 }

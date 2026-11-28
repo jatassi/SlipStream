@@ -52,7 +52,7 @@ type conversionFailedNeed struct {
 	ItemIDs      []string `json:"itemIds" nullable:"false" doc:"A run of Items in tree order whose entries match"`
 	Edition      string   `json:"edition" doc:"any under any cut, else the key of the cut these Items need at this Target"`
 	TargetID     string   `json:"targetId" format:"uuid" doc:"The Target whose made file failed"`
-	Code         string   `json:"code" doc:"The fault, such as encoder_failed"`
+	Code         string   `json:"code" enum:"encoder,filter,device,crash,stalled,short_output,streams,copy_failed,return_failed,unreadable,container_audio,refused" doc:"The fault"`
 	Class        string   `json:"class" enum:"run,source" doc:"run: it failed on every Node it may try; source: its source file can't be converted"`
 }
 

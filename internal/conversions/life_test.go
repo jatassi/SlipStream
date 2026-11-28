@@ -206,6 +206,9 @@ func newLife(t *testing.T) *life {
 	l.history = kept
 	l.c = New(Config{
 		Library: l.lib, Files: l.files, Transfers: l.transfers, History: rec, Changed: discard[Changed]{}, Poke: NewPoke(),
+		Describe: func(works.TypeID) (works.Description, bool) {
+			return works.Description{Work: works.Noun{One: "Movie", Many: "Movies"}}, true
+		},
 		Clock: func() time.Time { return l.now }, Log: slog.New(slog.DiscardHandler),
 		RootRoom: func(context.Context, storage.Reader[storage.Library], roots.ID) (int64, bool, error) {
 			return 1 << 50, true, nil

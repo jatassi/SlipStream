@@ -169,7 +169,7 @@ func (h *Holder) setPaused(ctx context.Context, rh holderOf, j *cv1.Job, paused 
 		write, result = r.run.Pause, &cv1.Result{Result: &cv1.Result_Paused{Paused: &cv1.Paused{}}}
 	}
 	if err := write(); err != nil {
-		h.cfg.Log.Debug("ffmpeg's input is closed, so its exit is reported instead", "err", err.Error())
+		h.cfg.Log.Debug("couldn't pause or resume ffmpeg because its input is closed", "err", err.Error())
 		return
 	}
 	h.mu.Lock()

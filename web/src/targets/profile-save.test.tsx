@@ -194,7 +194,6 @@ const converting = (id: string, name: string): TargetsTarget => ({
     version: 1,
     older: 0,
     causes: [],
-    defaultKbps: 2000,
   },
 });
 

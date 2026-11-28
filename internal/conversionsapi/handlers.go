@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/jatassi/slipstream/internal/api"
@@ -324,7 +325,7 @@ func rowOf(lr conversions.ListRow) ConversionRow {
 		out.Wait = api.Some(waitOf(lr, *w))
 	}
 	if f := r.Failure; f != nil {
-		out.Failure = api.Some(failure{Code: string(f.Code), Class: string(f.Class), Nodes: append([]string{}, lr.FailedOn...), Detail: f.Detail})
+		out.Failure = api.Some(failure{Code: string(f.Code), Class: string(f.Class), Nodes: append([]string{}, lr.FailedOn...), Words: f.Words, Detail: lastTail(lr.Attempts)})
 	}
 	for _, a := range lr.Attempts {
 		out.Attempts = append(out.Attempts, attempt{
@@ -332,6 +333,16 @@ func rowOf(lr conversions.ListRow) ConversionRow {
 		})
 	}
 	return out
+}
+
+// lastTail is ffmpeg's last lines from the last attempt that kept any.
+func lastTail(as []conversions.Attempt) string {
+	for _, a := range slices.Backward(as) {
+		if a.Tail != "" {
+			return a.Tail
+		}
+	}
+	return ""
 }
 
 func waitOf(lr conversions.ListRow, w conversions.Wait) wait {

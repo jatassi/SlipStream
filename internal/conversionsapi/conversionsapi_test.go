@@ -103,6 +103,9 @@ func newWorld(t *testing.T) *world {
 	now := time.Date(2026, 11, 28, 22, 0, 0, 0, time.UTC)
 	c := conversions.New(conversions.Config{
 		Library: lib, Files: sources{}, Transfers: copies{}, History: rec, Changed: discard[conversions.Changed]{}, Poke: conversions.NewPoke(),
+		Describe: func(works.TypeID) (works.Description, bool) {
+			return works.Description{Work: works.Noun{One: "Movie", Many: "Movies"}}, true
+		},
 		Board:   roster.Board,
 		Control: func() *role.Control[*cv1.Intent, *cv1.Facts, *cv1.Result] { return runs },
 		RootRoom: func(context.Context, storage.Reader[storage.Library], roots.ID) (int64, bool, error) {

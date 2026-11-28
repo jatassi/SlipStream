@@ -18,7 +18,7 @@ export function Attempts({ row }: { row: ConversionsConversionRow }) {
         {row.attempts.map((attempt) => (
           <Fact key={attempt.n} label={`Attempt ${attempt.n} on ${attempt.node}`}>
             {outcomeWords[attempt.outcome ?? "running"]}
-            {attempt.code !== "" && (
+            {attempt.code !== undefined && (
               <>
                 {" · "}
                 <Data>{attempt.code}</Data>

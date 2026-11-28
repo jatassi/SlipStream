@@ -49,6 +49,9 @@ func Kinds() []KindInfo {
 
 var appWords = map[Dialect]string{Radarr: "Radarr", Sonarr: "Sonarr", SlipStream: "SlipStream"}
 
+// App is the name of the app whose values d holds.
+func (d Dialect) App() string { return appWords[d] }
+
 func kindOf(k Kind) (*kind, bool) {
 	i := slices.IndexFunc(kinds, func(row kind) bool { return row.Kind == k })
 	if i < 0 {
