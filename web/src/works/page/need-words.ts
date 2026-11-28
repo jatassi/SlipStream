@@ -1,5 +1,6 @@
 import type {
   FilesClientError,
+  FilesConversionFailedNeed,
   FilesFailedNeed,
   FilesNotFoundNeed,
   FilesSpace,
@@ -63,6 +64,10 @@ export function failedWords(naming: Naming, need: FilesFailedNeed, grab: FailedG
   const waiting = list.format(need.waiting.map((id) => naming.targetName(id)));
   return `${failed} · ${waiting} ${need.waiting.length === 1 ? "is" : "are"} made from it and can't start`;
 }
+
+/** "Director's Cut 720p mobile Conversion failed" */
+export const conversionFailedSubject = (naming: Naming, need: FilesConversionFailedNeed): string =>
+  `${cellsOf(naming, need, [need.targetId])} Conversion failed`;
 
 /** "S02E01 to S02E08 not found", or the Work's own label for a Work of one Item. */
 export function notFoundSubject(naming: Naming, need: FilesNotFoundNeed): string {

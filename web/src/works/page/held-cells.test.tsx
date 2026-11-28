@@ -79,13 +79,16 @@ test("a downloading cell whose file waits for the Admin says Waiting for you onc
   ).toHaveLength(1);
 });
 
-function placedFiles(placedBy: "link" | "transfer"): FilesFileList {
+function placedFiles(
+  placedBy: "link" | "transfer" | "converted",
+  madeFrom: FilesFileList["files"][number]["madeFrom"] = null,
+): FilesFileList {
   const [file] = scannedFiles.files;
   if (file === undefined) {
     throw new Error("scannedFiles lists a file");
   }
   const grab = { id: awayGrab.id, release: awayGrab.releaseTitle };
-  return { ...scannedFiles, files: [{ ...file, placedBy, grab }] };
+  return { ...scannedFiles, files: [{ ...file, placedBy, grab, madeFrom }] };
 }
 
 test("a file's Details say how its import placed it and the Grab it came from", async () => {
@@ -108,4 +111,18 @@ test("a file sent between Nodes names the Node it came from", async () => {
   const file = files().getByRole("listitem").nth(0);
   await userEvent.click(file.getByRole("button", { name: "Details" }));
   await expect.element(file.getByText("SlipStream sent this file from seedbox.")).toBeVisible();
+});
+
+test("a file a Conversion made names the file it was made from", async () => {
+  const source = "The.Quiet.Orchard.2021.2160p.WEB-DL.mkv";
+  const server = workServer({
+    files: placedFiles("converted", {
+      fileId: "0199e1f2-7a3b-7c4d-8e5f-0000000000f1",
+      name: source,
+    }),
+  });
+  renderApp({ path: `/works/${orchardId}`, handlers: server.handlers });
+  const file = files().getByRole("listitem").nth(0);
+  await userEvent.click(file.getByRole("button", { name: "Details" }));
+  await expect.element(file.getByText(source, { exact: true })).toBeVisible();
 });
