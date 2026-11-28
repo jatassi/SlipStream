@@ -182,7 +182,7 @@ func TestLanesAreServedInRankOrderUnderTheirWireWords(t *testing.T) {
 		}
 		words = append(words, l.String())
 	}
-	if !reflect.DeepEqual(words, []string{"now", "bulk", "backlog"}) || !pace.Now.Press() || pace.Bulk.Press() || pace.Backlog.Press() {
-		t.Errorf("lanes read %v, want now, bulk, backlog with only now a press", words)
+	if !reflect.DeepEqual(words, []string{"now", "request", "bulk", "backlog"}) || !pace.Now.Press() || pace.Request.Press() || pace.Bulk.Press() || pace.Backlog.Press() {
+		t.Errorf("lanes read %v, want now, request, bulk, backlog with only now a press", words)
 	}
 }

@@ -98,3 +98,4 @@ Steps:
 - A press that merges into a queued or bulk group answers `Already searching …` too, since the press promotes the group and it starts at once.
 - The Tamarack fault arms at `run.ready` and delays every Tamarack request by 25 s, Test and caps included. Keep the search wait below 25 s, and never above 30 s, the site's HTTP timeout.
 - Backlog search and RSS sync are on in `pack-beats-singles`. RSS sync's first run comes about 15 minutes in and can grab, so finish the recipe before then or read Grabs by `source`.
+- A Request's approval queues in the `request` lane with the trigger `request`, which the Searches list names `A Request's approval`. It is served after the Admin's presses and before `Search all`, waits out a Hold, and searches each Item a season's query left alone. Until S40 (Requests and approval) approves a Request nothing queues it, so `searching` and `searches` never read it.

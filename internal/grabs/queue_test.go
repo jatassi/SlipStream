@@ -1,6 +1,7 @@
 package grabs_test
 
 import (
+	"context"
 	"errors"
 	"reflect"
 	"slices"
@@ -16,6 +17,7 @@ import (
 	"github.com/jatassi/slipstream/internal/indexers"
 	"github.com/jatassi/slipstream/internal/searches"
 	"github.com/jatassi/slipstream/internal/searching"
+	"github.com/jatassi/slipstream/internal/storage"
 	"github.com/jatassi/slipstream/internal/works"
 )
 
@@ -327,6 +329,74 @@ func TestARefusedRunKeepsItsDueTime(t *testing.T) {
 		}
 		if q := w.Queue(t); len(q.Runs) != 0 || q.Due[0].Lane != 0 || !w.DueAt(t, group).Equal(due) {
 			t.Fatalf("the queue holds %+v due %v, want the row out of its lane and still due %v", q, w.DueAt(t, group), due)
+		}
+	})
+}
+
+func ask(t *testing.T, w *grabstest.World, trigger searches.Trigger, work works.WorkID) {
+	t.Helper()
+	err := w.Lib.Write(t.Context(), func(ctx context.Context, tx *storage.Tx[storage.Library]) error {
+		return w.Grabs.Queue(ctx, tx, trigger, searches.Ask{Work: work})
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestARequestQueuesInItsLaneResettingTheGapAndWaitingOutTheHold(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		w := queueWorld(t, grabstest.Options{Sites: []string{"Quick Site"}, BacklogEvery: 2 * time.Hour})
+		steady(t, w)
+		group := indexers.LevelGroup(w.Level)
+		w.Run()
+		enqueue(t, w, searches.Backlog)
+		if gap := gapOf(t, w, group); gap != 4*time.Hour {
+			t.Fatalf("after a run that found nothing the next search is %v later, want 4 hours", gap)
+		}
+		w.Hold(0, 2*time.Hour)
+		web := postedAgo("E01", "1080p.WEB-DL", 30*time.Minute)
+		w.Answer("Quick Site", time.Minute, searching.Answer{Releases: []searching.Release{web}})
+		w.Reconciling(true)
+		ask(t, w, searches.Request, w.Work)
+		if q := w.Queue(t); len(q.Due) != 1 || q.Due[0].Lane != pace.Request || q.Due[0].Trigger != searches.Request {
+			t.Fatalf("after the approval the queue holds %+v, want the group queued in the request lane", q)
+		}
+		if gap := gapOf(t, w, group); gap != 2*time.Hour {
+			t.Fatalf("after the approval the next search is %v after the last, want Backlog search's 2 hours", gap)
+		}
+		w.Reconciling(false)
+		w.Restart()
+		time.Sleep(2 * time.Minute)
+		if run := runOf(t, w, group); run.Trigger != searches.Request || run.Outcome != grabs.Waiting {
+			t.Fatalf("the approval's run is %s %s, want request waiting out the Hold", run.Trigger, run.Outcome)
+		}
+	})
+}
+
+func TestTheRequestLaneIsServedAfterAPressAndBeforeSearchAll(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		w := queueWorld(t, grabstest.Options{Sites: []string{"Quick Site"}})
+		w.AtOnce("Quick Site", 1)
+		w.Answer("Quick Site", time.Minute, searching.Answer{})
+		bulk, requested, pressed := w.Work, w.AddWork(), w.AddWork()
+		w.Reconciling(true)
+		ask(t, w, searches.SearchAll, bulk)
+		ask(t, w, searches.Request, requested)
+		ask(t, w, searches.Search, pressed)
+		w.Run()
+		w.Reconciling(false)
+		w.Restart()
+		time.Sleep(time.Hour)
+		var finished []time.Time
+		for _, work := range []works.WorkID{pressed, requested, bulk} {
+			runs, err := w.Grabs.Searches(t.Context(), identity.Admin{}, work)
+			if err != nil || len(runs) != 1 {
+				t.Fatalf("Work %s has runs %+v (%v), want one", work, runs, err)
+			}
+			finished = append(finished, runs[0].Finished)
+		}
+		if !slices.IsSortedFunc(finished, time.Time.Compare) || finished[0].Equal(finished[1]) || finished[1].Equal(finished[2]) {
+			t.Fatalf("the press's, the approval's and Search all's runs finished at %v, want them one at a time in that order", finished)
 		}
 	})
 }

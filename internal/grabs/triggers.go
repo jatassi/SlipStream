@@ -35,4 +35,5 @@ var laneRules = map[searches.Trigger]laneRule{
 	// A failure's lane comes from its Code's failure rule.
 	searches.FailedGrab: {holds: true},
 	searches.RSS:        {holds: true},
+	searches.Request:    {single: pace.Request, several: pace.Request, resets: true, holds: true},
 }
