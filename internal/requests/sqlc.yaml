@@ -1,0 +1,63 @@
+version: "2"
+sql:
+  - engine: sqlite
+    schema: schema
+    queries: queries
+    gen:
+      go:
+        package: db
+        out: internal/db
+        emit_pointers_for_null_types: true
+        overrides:
+          - column: "*.*_at"
+            go_type:
+              import: github.com/jatassi/slipstream/internal/storage
+              type: Time
+          - column: requests_settings.id
+            go_type:
+              type: Singleton
+          - column: requests_request.id
+            go_type:
+              type: RequestID
+          - column: "*.request_id"
+            go_type:
+              type: RequestID
+          - column: "*.content_type"
+            go_type:
+              import: github.com/jatassi/slipstream/internal/works
+              type: TypeID
+          - column: requests_request.work_id
+            go_type:
+              import: github.com/jatassi/slipstream/internal/works
+              type: WorkID
+          - column: requests_request.work_key
+            go_type:
+              import: github.com/jatassi/slipstream/internal/works
+              type: Key
+          - column: requests_pick.level_key
+            go_type:
+              import: github.com/jatassi/slipstream/internal/works
+              type: Key
+              pointer: true
+          - column: requests_pick.item_key
+            go_type:
+              import: github.com/jatassi/slipstream/internal/works
+              type: Key
+              pointer: true
+          - column: requests_pick.parent_key
+            go_type:
+              import: github.com/jatassi/slipstream/internal/works
+              type: Key
+              pointer: true
+          - column: "*.account_id"
+            go_type:
+              import: github.com/jatassi/slipstream/internal/identity
+              type: AccountID
+          - column: requests_request.decided_by
+            go_type:
+              import: github.com/jatassi/slipstream/internal/identity
+              type: AccountID
+          - column: requests_request.future
+            go_type: bool
+          - column: requests_member.auto_approve
+            go_type: bool
