@@ -13,6 +13,7 @@ import {
   render,
 } from "../../../../brand/startup/sequence.js";
 import { readPref, writePref } from "../prefs";
+import { resetsWithPage } from "../store";
 
 export const markTransitionName = "slipstream-mark";
 
@@ -23,6 +24,10 @@ const stillSeconds = 0.6;
 
 let markLanding = false;
 const landingListeners = new Set<() => void>();
+
+resetsWithPage(() => {
+  markLanding = false;
+});
 
 function setMarkLanding(landing: boolean) {
   markLanding = landing;

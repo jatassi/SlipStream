@@ -1,5 +1,5 @@
 import { shortcut } from "../ui/kbd";
-import { createFlag } from "./flag";
+import { createFlag } from "./store";
 
 const palette = createFlag();
 

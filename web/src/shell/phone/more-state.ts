@@ -1,4 +1,4 @@
-import { createFlag } from "../flag";
+import { createFlag } from "../store";
 
 const more = createFlag();
 
