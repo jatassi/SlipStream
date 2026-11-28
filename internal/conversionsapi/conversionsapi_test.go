@@ -370,11 +370,11 @@ func TestANodesConvertingSectionSavesItsSettings(t *testing.T) {
 // group cancels only that season's.
 func TestASeasonsConversionsFoldAndCancelTogether(t *testing.T) {
 	w := newWorld(t)
-	series := works.WorkID{UUID: storage.NewUUID()}
-	w.write(t, `INSERT INTO works_work (id, content_type, key, label, sort_label, added_at, refreshed_at) VALUES (?, 'series', 'office', 'The Office', 'Office', 0, 0)`, series)
+	work := works.WorkID{UUID: storage.NewUUID()}
+	w.write(t, `INSERT INTO works_work (id, content_type, key, label, sort_label, added_at, refreshed_at) VALUES (?, 'series', 'office', 'The Office', 'Office', 0, 0)`, work)
 	episode := func(season storage.UUID, key string, position int) string {
 		item := works.ItemID{UUID: storage.NewUUID()}
-		w.write(t, `INSERT INTO works_item (id, work_id, level_id, key, label, position) VALUES (?, ?, ?, ?, ?, ?)`, item, series, season, key, key, position)
+		w.write(t, `INSERT INTO works_item (id, work_id, level_id, key, label, position) VALUES (?, ?, ?, ?, ?, ?)`, item, work, season, key, key, position)
 		items, err := json.Marshal([]works.ItemID{item})
 		if err != nil {
 			t.Fatal(err)
@@ -384,13 +384,13 @@ func TestASeasonsConversionsFoldAndCancelTogether(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		w.write(t, `UPDATE conversions_conversion SET work_id = ?, type = 'series', items = ? WHERE id = ?`, series, string(items), u)
+		w.write(t, `UPDATE conversions_conversion SET work_id = ?, type = 'series', items = ? WHERE id = ?`, work, string(items), u)
 		return id
 	}
 	var seasons [2]storage.UUID
 	for i := range seasons {
 		seasons[i] = storage.NewUUID()
-		w.write(t, `INSERT INTO works_level (id, work_id, depth, key, label, position) VALUES (?, ?, 1, ?, ?, ?)`, seasons[i], series, "s"+strconv.Itoa(i+1), "Season "+strconv.Itoa(i+1), i+1)
+		w.write(t, `INSERT INTO works_level (id, work_id, depth, key, label, position) VALUES (?, ?, 1, ?, ?, ?)`, seasons[i], work, "s"+strconv.Itoa(i+1), "Season "+strconv.Itoa(i+1), i+1)
 	}
 	episode(seasons[0], "s1e1", 1)
 	episode(seasons[0], "s1e2", 2)
