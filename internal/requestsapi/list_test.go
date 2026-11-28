@@ -260,7 +260,8 @@ type seeing struct {
 }
 
 // check fails t unless viewer's list of view carries no email, and the
-// note, and the reason of denied, on exactly the rows of sees.
+// note, and the reason of denied, on exactly the rows of sees, and its own
+// list holds only rows of sees.
 func (s seeing) check(t *testing.T, w *requeststest.World, viewer requeststest.Person, view string, sees []string, denied string) {
 	t.Helper()
 	a := w.Call(t, viewer, http.MethodGet, mine+"?scope=all&view="+view, nil)
@@ -271,6 +272,11 @@ func (s seeing) check(t *testing.T, w *requeststest.World, viewer requeststest.P
 		shown := slices.Contains(sees, row.ID)
 		if (row.Note == s.note) != shown || (row.ID == denied && (row.Reason == s.reason) != shown) || !equalPtr(row.Requester, s.names[row.ID]) {
 			t.Errorf("to %s, %s reads note %q, reason %q, requester %s; want the note and reason %v and requester %s", viewer.Name, row.ID, row.Note, row.Reason, deref(row.Requester), shown, deref(s.names[row.ID]))
+		}
+	}
+	for _, row := range requeststest.Decode[memberList](t, w.Call(t, viewer, http.MethodGet, mine+"?view="+view, nil), http.StatusOK).Rows {
+		if !slices.Contains(sees, row.ID) {
+			t.Errorf("%s's own %s list holds %s, which they neither made nor follow", viewer.Name, view, row.ID)
 		}
 	}
 }
