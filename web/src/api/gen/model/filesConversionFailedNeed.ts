@@ -15,4 +15,6 @@ export interface FilesConversionFailedNeed {
   kind: FilesConversionFailedNeedKind;
   /** The Target whose made file failed */
   targetId: string;
+  /** What failed, where, and for a source fault what to change */
+  words: string;
 }

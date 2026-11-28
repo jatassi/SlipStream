@@ -513,6 +513,7 @@ export const getGetWorkCellsResponseFilesConversionFailedNeedMock = (
     ),
     kind: faker.helpers.arrayElement(["conversion_failed"] as const),
     targetId: faker.string.uuid(),
+    words: faker.string.alpha({ length: { min: 10, max: 20 } }),
   },
   ...overrideResponse,
 });

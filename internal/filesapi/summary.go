@@ -54,6 +54,7 @@ type conversionFailedNeed struct {
 	TargetID     string   `json:"targetId" format:"uuid" doc:"The Target whose made file failed"`
 	Code         string   `json:"code" enum:"encoder,filter,device,crash,stalled,short_output,streams,copy_failed,return_failed,unreadable,container_audio,refused" doc:"The fault"`
 	Class        string   `json:"class" enum:"run,source" doc:"run: it failed on every Node it may try; source: its source file can't be converted"`
+	Words        string   `json:"words" doc:"What failed, where, and for a source fault what to change"`
 }
 
 type upgradeNeed struct {
@@ -107,7 +108,7 @@ var needVariants = map[files.NeedKind]func(files.Need) any{
 	files.NeedConversionFailed: func(n files.Need) any {
 		return conversionFailedNeed{
 			Kind: "conversion_failed", ConversionID: n.Conversion.String(), ItemIDs: itemIDs(n.Items), Edition: string(n.Edition),
-			TargetID: n.Target.String(), Code: n.Code, Class: n.Class,
+			TargetID: n.Target.String(), Code: n.Code, Class: n.Class, Words: n.Words,
 		}
 	},
 	files.NeedUpgrade: func(n files.Need) any {

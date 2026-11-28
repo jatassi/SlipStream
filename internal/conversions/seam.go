@@ -50,7 +50,7 @@ func (s Seam) Cells(ctx context.Context, r storage.Reader[storage.Library], ws w
 			Stage: row.Stage, Node: some(row.NodeID), NodeName: row.NodeName,
 		}
 		if row.FailureCode != nil {
-			v.Code, v.Class = *row.FailureCode, string(faults[Code(*row.FailureCode)].Class)
+			v.Code, v.Class, v.Words = *row.FailureCode, string(faults[Code(*row.FailureCode)].Class), *row.FailureDetail
 		}
 		for _, item := range items {
 			out[files.CellKey{Item: item, Edition: row.Edition, Target: row.TargetID}] = v

@@ -60,7 +60,8 @@ func (NoConversions) Remakes(context.Context, *storage.Tx[file], targets.TargetI
 
 // ConversionCell is a made-from cell's Conversion: Due once its download
 // wait has passed. Node is where it is placed, nil while it is not, Code a
-// failed one's fault and Class that fault's class, run or source.
+// failed one's fault, Class that fault's class, run or source, and Words
+// its sentence.
 type ConversionCell struct {
 	ID                 storage.UUID
 	Unfinished, Failed bool
@@ -70,6 +71,7 @@ type ConversionCell struct {
 	NodeName           string
 	Code               string
 	Class              string
+	Words              string
 }
 
 func (v ConversionCell) Converting() bool { return v.Unfinished && !v.Failed && v.Due }

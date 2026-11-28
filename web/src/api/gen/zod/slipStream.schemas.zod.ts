@@ -3682,6 +3682,7 @@ export const FilesConversionFailedNeed = zod.object({
   itemIds: zod.array(zod.string()).describe("A run of Items in tree order whose entries match"),
   kind: zod.enum(["conversion_failed"]),
   targetId: zod.uuid().describe("The Target whose made file failed"),
+  words: zod.string().describe("What failed, where, and for a source fault what to change"),
 });
 
 export type FilesConversionFailedNeed = zod.input<typeof FilesConversionFailedNeed>;

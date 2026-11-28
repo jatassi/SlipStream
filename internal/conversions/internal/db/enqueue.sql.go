@@ -184,7 +184,7 @@ func (q *Queries) InsertNudge(ctx context.Context, arg InsertNudgeParams) error 
 }
 
 const listCellsOf = `-- name: ListCellsOf :many
-SELECT c.id, c.items, c.edition, c.target_id, c.stage, c.node_id, c.not_before, c.failure_code,
+SELECT c.id, c.items, c.edition, c.target_id, c.stage, c.node_id, c.not_before, c.failure_code, c.failure_detail,
     CAST(coalesce((SELECT a.node_name FROM conversions_attempt AS a WHERE a.conversion_id = c.id ORDER BY a.n DESC LIMIT 1), '') AS TEXT) AS node_name
 FROM conversions_conversion AS c
 WHERE c.work_id IN (/*SLICE:work_ids*/?) AND c.finished_at IS NULL AND c.target_id IS NOT NULL
@@ -192,15 +192,16 @@ ORDER BY c.id
 `
 
 type ListCellsOfRow struct {
-	ID          ConversionID
-	Items       string
-	Edition     targets.Edition
-	TargetID    targets.TargetID
-	Stage       string
-	NodeID      role.NodeID
-	NotBefore   storage.Time
-	FailureCode *string
-	NodeName    string
+	ID            ConversionID
+	Items         string
+	Edition       targets.Edition
+	TargetID      targets.TargetID
+	Stage         string
+	NodeID        role.NodeID
+	NotBefore     storage.Time
+	FailureCode   *string
+	FailureDetail *string
+	NodeName      string
 }
 
 func (q *Queries) ListCellsOf(ctx context.Context, workIds []works.WorkID) ([]ListCellsOfRow, error) {
@@ -231,6 +232,7 @@ func (q *Queries) ListCellsOf(ctx context.Context, workIds []works.WorkID) ([]Li
 			&i.NodeID,
 			&i.NotBefore,
 			&i.FailureCode,
+			&i.FailureDetail,
 			&i.NodeName,
 		); err != nil {
 			return nil, err
@@ -284,7 +286,7 @@ func (q *Queries) ListDeclinedOf(ctx context.Context, sourceFileIds []files.ID) 
 }
 
 const listEveryCell = `-- name: ListEveryCell :many
-SELECT c.id, c.items, c.edition, c.target_id, c.stage, c.node_id, c.not_before, c.failure_code,
+SELECT c.id, c.items, c.edition, c.target_id, c.stage, c.node_id, c.not_before, c.failure_code, c.failure_detail,
     CAST(coalesce((SELECT a.node_name FROM conversions_attempt AS a WHERE a.conversion_id = c.id ORDER BY a.n DESC LIMIT 1), '') AS TEXT) AS node_name
 FROM conversions_conversion AS c
 WHERE c.finished_at IS NULL AND c.target_id IS NOT NULL
@@ -292,15 +294,16 @@ ORDER BY c.id
 `
 
 type ListEveryCellRow struct {
-	ID          ConversionID
-	Items       string
-	Edition     targets.Edition
-	TargetID    targets.TargetID
-	Stage       string
-	NodeID      role.NodeID
-	NotBefore   storage.Time
-	FailureCode *string
-	NodeName    string
+	ID            ConversionID
+	Items         string
+	Edition       targets.Edition
+	TargetID      targets.TargetID
+	Stage         string
+	NodeID        role.NodeID
+	NotBefore     storage.Time
+	FailureCode   *string
+	FailureDetail *string
+	NodeName      string
 }
 
 func (q *Queries) ListEveryCell(ctx context.Context) ([]ListEveryCellRow, error) {
@@ -321,6 +324,7 @@ func (q *Queries) ListEveryCell(ctx context.Context) ([]ListEveryCellRow, error)
 			&i.NodeID,
 			&i.NotBefore,
 			&i.FailureCode,
+			&i.FailureDetail,
 			&i.NodeName,
 		); err != nil {
 			return nil, err

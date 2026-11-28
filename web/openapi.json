@@ -5187,6 +5187,10 @@
             "description": "The Target whose made file failed",
             "format": "uuid",
             "type": "string"
+          },
+          "words": {
+            "description": "What failed, where, and for a source fault what to change",
+            "type": "string"
           }
         },
         "required": [
@@ -5196,7 +5200,8 @@
           "edition",
           "targetId",
           "code",
-          "class"
+          "class",
+          "words"
         ],
         "type": "object"
       },
