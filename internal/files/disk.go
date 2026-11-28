@@ -336,21 +336,24 @@ func (f *Files) ring(ctx context.Context, moves []move) ([]move, error) {
 	return out, nil
 }
 
-// step moves m's bytes and their companions from m.sits to to, then
-// records that they reached it, and that m.sits's folder may be empty
-// now. The move is done when to is the file's path still, and a rename
-// from m's origin is recorded; else the bytes sit at to until the next
-// pass. A target another file holds is storing.ErrOccupied.
+// step moves m's bytes and their companions from m.sits to to, unless
+// they sit there already, then records that they reached it, and that
+// m.sits's folder may be empty now. The move is done when to is the
+// file's path still, and a rename from m's origin is recorded; else the
+// bytes sit at to until the next pass. A target another file holds is
+// storing.ErrOccupied.
 func (f *Files) step(ctx context.Context, m move, to string) (done bool, err error) {
 	if err := ctx.Err(); err != nil {
 		return false, err //nolint:wrapcheck // Run's own cancel
 	}
-	placed, err := f.move(ctx, m.root, m.sits, to)
-	if err != nil {
-		return false, fmt.Errorf("move %s to %s: %w", m.sits, to, err)
-	}
-	for _, left := range placed.Left {
-		f.cfg.Log.Warn("another file has a companion's new name", "root", m.root.String(), "file", to, "companion", left.String())
+	if m.sits != to {
+		placed, err := f.move(ctx, m.root, m.sits, to)
+		if err != nil {
+			return false, fmt.Errorf("move %s to %s: %w", m.sits, to, err)
+		}
+		for _, left := range placed.Left {
+			f.cfg.Log.Warn("another file has a companion's new name", "root", m.root.String(), "file", to, "companion", left.String())
+		}
 	}
 	err = f.cfg.Library.Write(ctx, func(ctx context.Context, tx *storage.Tx[file]) error {
 		var went []fact
