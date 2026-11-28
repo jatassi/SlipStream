@@ -245,6 +245,9 @@ func adminRequestOf(m artwork.Minter, r requests.Row) AdminRequest {
 	if r.Requester != nil {
 		out.Requester = api.Some(requester{ID: r.Requester.Account.String(), Name: r.Requester.Name, Disabled: r.Requester.Disabled})
 	}
+	if r.DecidedBy != nil {
+		out.DecidedBy = &r.DecidedBy.Name
+	}
 	return out
 }
 

@@ -34,13 +34,15 @@ type stored struct {
 	// Poster is zero when the catalog had none.
 	Poster artwork.Ref
 	// Requester nil reads Former Member.
-	Requester   *identity.AccountID
-	Note        Note
-	Future      bool
-	MadeAt      time.Time
-	Decision    Decision
-	Approval    Approval
-	DecidedBy   *identity.AccountID
+	Requester *identity.AccountID
+	Note      Note
+	Future    bool
+	MadeAt    time.Time
+	Decision  Decision
+	Approval  Approval
+	// DecidedBy is the Admin who decided, nil for the API key, an
+	// automatic approval and an Admin whose Account was deleted.
+	DecidedBy   *Person
 	DecidedAt   time.Time
 	Reason      Reason
 	Blocked     Blocked
@@ -111,18 +113,7 @@ func storedOf(ctx context.Context, r storage.Reader[storage.Library], rows []db.
 			watchers[w.RequestID] = append(watchers[w.RequestID], w)
 		}
 	}
-	var accounts []identity.AccountID
-	for _, row := range rows {
-		if !row.AccountID.IsZero() {
-			accounts = append(accounts, row.AccountID)
-		}
-	}
-	for _, ws := range watchers {
-		for _, w := range ws {
-			accounts = append(accounts, w.AccountID)
-		}
-	}
-	names, err := identity.Contacts(ctx, r, unique(accounts))
+	names, err := identity.Contacts(ctx, r, accountsOf(rows, watchers))
 	if err != nil {
 		return nil, nil, err
 	}
@@ -131,6 +122,24 @@ func storedOf(ctx context.Context, r storage.Reader[storage.Library], rows []db.
 		out[i] = storedRow(row, picks[row.ID], watchers[row.ID], names)
 	}
 	return out, names, nil
+}
+
+// accountsOf is every requester, decider and Watcher of rows, once each.
+func accountsOf(rows []db.RequestsRequest, watchers map[ID][]db.RequestsWatcher) []identity.AccountID {
+	var out []identity.AccountID
+	for _, row := range rows {
+		for _, a := range []identity.AccountID{row.AccountID, row.DecidedBy} {
+			if !a.IsZero() {
+				out = append(out, a)
+			}
+		}
+	}
+	for _, ws := range watchers {
+		for _, w := range ws {
+			out = append(out, w.AccountID)
+		}
+	}
+	return unique(out)
 }
 
 func (p Picks) with(row db.RequestsPick) Picks {
@@ -173,7 +182,8 @@ func storedRow(row db.RequestsRequest, picks Picks, ws []db.RequestsWatcher, nam
 		s.Requester = &row.AccountID
 	}
 	if !row.DecidedBy.IsZero() {
-		s.DecidedBy = &row.DecidedBy
+		c := names[row.DecidedBy]
+		s.DecidedBy = &Person{Account: row.DecidedBy, Name: c.Name, Disabled: c.Disabled}
 	}
 	if row.Note != nil {
 		s.Note = Note{s: *row.Note}

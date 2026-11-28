@@ -2,8 +2,6 @@ package requests
 
 import "errors"
 
-var errNotBuilt = errors.New("this part of Requests isn't built yet")
-
 var (
 	ErrNotRequestable   = errors.New("this can't be asked for")
 	ErrClosed           = errors.New("taking Requests is turned off")

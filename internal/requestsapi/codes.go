@@ -1,7 +1,6 @@
 package requestsapi
 
 import (
-	"context"
 	"net/http"
 
 	"github.com/jatassi/slipstream/internal/api"
@@ -28,8 +27,4 @@ var (
 	notAPick           = api.NewCode(http.StatusUnprocessableEntity, "not_a_pick", "Not one of the Request's picks")
 	notNew             = api.NewCode(http.StatusUnprocessableEntity, "not_new", "The Work is already in the library")
 	requestLimitRange  = api.NewCode(http.StatusUnprocessableEntity, "request_limit_out_of_range", "A weekly Request limit is from 0 to 100")
-	// notBuiltYet answers an operation whose notyet_ file still stands.
-	notBuiltYet = api.NewCode(http.StatusNotImplemented, "not_built_yet", "This isn't built yet")
 )
-
-func notBuilt[P, I, O any](context.Context, P, *I) (*O, error) { return nil, notBuiltYet }
