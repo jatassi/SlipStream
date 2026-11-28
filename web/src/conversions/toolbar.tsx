@@ -89,7 +89,7 @@ export function Toolbar({
         placeholder="Search by title"
         value={draft}
         onValueChange={onDraft}
-        className="min-w-0 flex-1 md:ml-auto md:w-72 md:flex-none"
+        className="min-w-48 flex-1 md:ml-auto md:w-72 md:flex-none"
       />
     </div>
   );
