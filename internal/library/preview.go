@@ -23,8 +23,21 @@ type Previewed struct {
 // make, with what each preset would monitor of it, from works.Preview's
 // rolled-back Write.
 func (l *Library) Preview(ctx context.Context, by identity.Admin, t works.TypeID, key works.Key) (Previewed, error) {
+	return l.preview(func(within func(context.Context, storage.Reader[storage.Library], works.Tree) error) (works.Tree, bool, error) {
+		return l.cfg.Works.Preview(ctx, by, t, key, within)
+	})
+}
+
+// PreviewForMember is Preview for a Member asking for a Work.
+func (l *Library) PreviewForMember(ctx context.Context, by identity.Account, t works.TypeID, key works.Key) (Previewed, error) {
+	return l.preview(func(within func(context.Context, storage.Reader[storage.Library], works.Tree) error) (works.Tree, bool, error) {
+		return l.cfg.Works.PreviewForMember(ctx, by, t, key, within)
+	})
+}
+
+func (l *Library) preview(run func(within func(context.Context, storage.Reader[storage.Library], works.Tree) error) (works.Tree, bool, error)) (Previewed, error) {
 	var out Previewed
-	tree, stored, err := l.cfg.Works.Preview(ctx, by, t, key, func(ctx context.Context, r storage.Reader[storage.Library], tree works.Tree) error {
+	tree, stored, err := run(func(ctx context.Context, r storage.Reader[storage.Library], tree works.Tree) error {
 		among := works.Only([]works.WorkID{tree.ID})
 		var err error
 		out.Timings, err = l.cfg.Targets.TimingsIn(ctx, r, tree.ContentType, among)

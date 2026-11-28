@@ -71,14 +71,14 @@ func actorOf(by identity.Admin) entry.Actor {
 	return entry.Actor{Name: a.Profile().DisplayName}
 }
 
-// announceAdded records Works added for w, which the add flow just made,
-// in the add's Write.
-func (l *Library) announceAdded(ctx context.Context, tx *storage.Tx[storage.Library], by identity.Admin, w works.WorkID) error {
+// announceAdded records Works added for w, which by just made, in the
+// add's Write.
+func (l *Library) announceAdded(ctx context.Context, tx *storage.Tx[storage.Library], by entry.Actor, w works.WorkID) error {
 	work, err := entry.WorkIn(ctx, tx, l.cfg.Works, w)
 	if err != nil {
 		return err
 	}
-	f := AddedFacts{Work: work, By: actorOf(by)}
+	f := AddedFacts{Work: work, By: by}
 	root, err := roots.OfWork(ctx, tx, w)
 	switch {
 	case errors.Is(err, roots.ErrNoRoot):
