@@ -39,9 +39,10 @@ type Need struct {
 	// NeedNotFound's Items nothing.
 	Group string
 	// Conversion is a NeedConversionFailed's Conversion, with its fault
-	// in Code and the fault's Class.
+	// in Code, the fault's Class and its sentence in Words.
 	Conversion storage.UUID
 	Class      string
+	Words      string
 }
 
 // Flags reports whether n counts toward the Library's Needs you flag. A
@@ -159,7 +160,7 @@ func conversionNeeds(group []Cell) []Need {
 		if c.State == Failed && c.Conversion != nil {
 			out = append(out, Need{
 				Kind: NeedConversionFailed, Items: []works.ItemID{c.Item.ID}, Edition: c.Edition, Target: c.Target.ID,
-				Conversion: c.Conversion.ID, Code: c.Conversion.Code, Class: c.Conversion.Class,
+				Conversion: c.Conversion.ID, Code: c.Conversion.Code, Class: c.Conversion.Class, Words: c.Conversion.Words,
 			})
 		}
 	}

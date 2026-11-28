@@ -61,13 +61,13 @@ type source struct {
 
 type progress struct {
 	Percent     float64 `json:"percent" minimum:"0" maximum:"100"`
-	Speed       float64 `json:"speed" minimum:"0" doc:"Times real time"`
+	Speed       float64 `json:"speed" minimum:"0" doc:"Its speed as a multiple of real time"`
 	SecondsLeft int64   `json:"secondsLeft" minimum:"0"`
 }
 
 type wait struct {
 	Code         string     `json:"code" enum:"in_line,hours,room,copying,away,download,testing,transcode,no_node,no_source" doc:"Why it hasn't started"`
-	Node         *named     `json:"node,omitempty" doc:"The Node its words name, when one"`
+	Node         *named     `json:"node,omitempty" doc:"The Node the wait names; absent when it names none"`
 	Until        *time.Time `json:"until,omitempty" doc:"For hours and download: when the wait ends"`
 	Servers      []string   `json:"servers,omitempty" doc:"For transcode: the Media Servers transcoding on its Node"`
 	Free         *int64     `json:"free,omitempty" minimum:"0" doc:"For room: the bytes free on the Node"`
@@ -78,17 +78,18 @@ type wait struct {
 }
 
 type failure struct {
-	Code   string   `json:"code" doc:"The fault, such as encoder_failed"`
+	Code   string   `json:"code" enum:"encoder,filter,device,crash,stalled,short_output,streams,copy_failed,return_failed,unreadable,container_audio,refused" doc:"The fault"`
 	Class  string   `json:"class" enum:"run,source" doc:"run: it failed on every Node it may try; source: its source file can't be converted as its settings ask"`
 	Nodes  []string `json:"nodes" nullable:"false" doc:"The Nodes its counted attempts failed on"`
-	Detail string   `json:"detail" doc:"ffmpeg's last lines, for Details"`
+	Words  string   `json:"words" doc:"What failed, where, and for a source fault what to change"`
+	Detail string   `json:"detail" doc:"ffmpeg's last lines from its last failed attempt, for Details; empty when no attempt ran"`
 }
 
 type attempt struct {
 	N         int        `json:"n" minimum:"1"`
 	Node      string     `json:"node" doc:"The Node's name"`
 	Outcome   string     `json:"outcome,omitempty" enum:"failed,stalled,disk_full,put_back" doc:"Absent while the attempt runs"`
-	Code      string     `json:"code" doc:"The fault, empty when none"`
+	Code      string     `json:"code,omitempty" enum:"encoder,filter,device,crash,stalled,short_output,streams,copy_failed,return_failed,unreadable,container_audio,refused,disk_full" doc:"The fault; absent when none"`
 	StartedAt time.Time  `json:"startedAt"`
 	EndedAt   *time.Time `json:"endedAt" doc:"null while the attempt runs"`
 }
@@ -217,7 +218,7 @@ type proof struct {
 	Path     string     `json:"path" enum:"hardware,hardware_opencl,processor"`
 	API      *string    `json:"api" enum:"qsv,vaapi,cuda,videotoolbox" doc:"null for the processor"`
 	Device   string     `json:"device" doc:"Such as Intel UHD Graphics 770"`
-	Speed    float64    `json:"speed" minimum:"0" doc:"Times real time at 1080p"`
+	Speed    float64    `json:"speed" minimum:"0" doc:"Its speed at 1080p as a multiple of real time"`
 	Pauses   bool       `json:"pauses" doc:"Whether a pause stops its progress"`
 	ProvenAt *time.Time `json:"provenAt" doc:"null unless it passed"`
 	FailedAt *time.Time `json:"failedAt" doc:"null unless it failed"`

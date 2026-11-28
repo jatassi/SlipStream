@@ -83,20 +83,14 @@ func TestConversionSettingsAreSavedOrRefusedWithTheirProblem(t *testing.T) {
 	status, reply := s.Call(t, http.MethodPost, "/api/v1/targets", mobile(mobileSettings))
 	var made struct {
 		Conversion *struct {
-			Codec       string `json:"codec"`
-			Kbps        int    `json:"kbps"`
-			Older       int    `json:"older"`
-			DefaultKbps int    `json:"defaultKbps"`
+			Codec string `json:"codec"`
+			Kbps  int    `json:"kbps"`
+			Older int    `json:"older"`
 		} `json:"conversion"`
 	}
 	if err := json.Unmarshal([]byte(reply), &made); status != http.StatusCreated || err != nil || made.Conversion == nil ||
 		made.Conversion.Codec != "h264" || made.Conversion.Kbps != 2000 || made.Conversion.Older != 0 {
 		t.Fatalf("saving the settings = %d %s, want them back", status, reply)
-	}
-	// webdl-720p's floor is 12.5 MiB per minute with no maximum: 12.5 ×
-	// 1.25 × 139.81 kbps.
-	if made.Conversion.DefaultKbps != 2185 {
-		t.Errorf("defaultKbps = %d, want 2185", made.Conversion.DefaultKbps)
 	}
 }
 

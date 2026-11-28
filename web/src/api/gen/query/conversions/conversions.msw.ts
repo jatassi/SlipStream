@@ -18,7 +18,25 @@ export const getListConversionsResponseConversionsConversionRowMock = (
   ...{
     attempts: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => ({
-        code: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        ...(faker.datatype.boolean()
+          ? {
+              code: faker.helpers.arrayElement([
+                "encoder",
+                "filter",
+                "device",
+                "crash",
+                "stalled",
+                "short_output",
+                "streams",
+                "copy_failed",
+                "return_failed",
+                "unreadable",
+                "container_audio",
+                "refused",
+                "disk_full",
+              ] as const),
+            }
+          : {}),
         endedAt: faker.helpers.arrayElement([
           faker.date.past().toISOString().slice(0, 19) + "Z",
           null,
@@ -41,11 +59,25 @@ export const getListConversionsResponseConversionsConversionRowMock = (
     failure: faker.helpers.arrayElement([
       {
         class: faker.helpers.arrayElement(["run", "source"] as const),
-        code: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        code: faker.helpers.arrayElement([
+          "encoder",
+          "filter",
+          "device",
+          "crash",
+          "stalled",
+          "short_output",
+          "streams",
+          "copy_failed",
+          "return_failed",
+          "unreadable",
+          "container_audio",
+          "refused",
+        ] as const),
         detail: faker.string.alpha({ length: { min: 10, max: 20 } }),
         nodes: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
           () => faker.string.alpha({ length: { min: 10, max: 20 } }),
         ),
+        words: faker.string.alpha({ length: { min: 10, max: 20 } }),
       },
       null,
     ]),
@@ -196,7 +228,25 @@ export const getListConversionsResponseMock = (
     () => ({
       attempts: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
         () => ({
-          code: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          ...(faker.datatype.boolean()
+            ? {
+                code: faker.helpers.arrayElement([
+                  "encoder",
+                  "filter",
+                  "device",
+                  "crash",
+                  "stalled",
+                  "short_output",
+                  "streams",
+                  "copy_failed",
+                  "return_failed",
+                  "unreadable",
+                  "container_audio",
+                  "refused",
+                  "disk_full",
+                ] as const),
+              }
+            : {}),
           endedAt: faker.helpers.arrayElement([
             faker.date.past().toISOString().slice(0, 19) + "Z",
             null,
@@ -219,11 +269,25 @@ export const getListConversionsResponseMock = (
       failure: faker.helpers.arrayElement([
         {
           class: faker.helpers.arrayElement(["run", "source"] as const),
-          code: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          code: faker.helpers.arrayElement([
+            "encoder",
+            "filter",
+            "device",
+            "crash",
+            "stalled",
+            "short_output",
+            "streams",
+            "copy_failed",
+            "return_failed",
+            "unreadable",
+            "container_audio",
+            "refused",
+          ] as const),
           detail: faker.string.alpha({ length: { min: 10, max: 20 } }),
           nodes: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
             () => faker.string.alpha({ length: { min: 10, max: 20 } }),
           ),
+          words: faker.string.alpha({ length: { min: 10, max: 20 } }),
         },
         null,
       ]),
@@ -352,7 +416,25 @@ export const getListConversionsResponseMock = (
     () => ({
       attempts: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
         () => ({
-          code: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          ...(faker.datatype.boolean()
+            ? {
+                code: faker.helpers.arrayElement([
+                  "encoder",
+                  "filter",
+                  "device",
+                  "crash",
+                  "stalled",
+                  "short_output",
+                  "streams",
+                  "copy_failed",
+                  "return_failed",
+                  "unreadable",
+                  "container_audio",
+                  "refused",
+                  "disk_full",
+                ] as const),
+              }
+            : {}),
           endedAt: faker.helpers.arrayElement([
             faker.date.past().toISOString().slice(0, 19) + "Z",
             null,
@@ -375,11 +457,25 @@ export const getListConversionsResponseMock = (
       failure: faker.helpers.arrayElement([
         {
           class: faker.helpers.arrayElement(["run", "source"] as const),
-          code: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          code: faker.helpers.arrayElement([
+            "encoder",
+            "filter",
+            "device",
+            "crash",
+            "stalled",
+            "short_output",
+            "streams",
+            "copy_failed",
+            "return_failed",
+            "unreadable",
+            "container_audio",
+            "refused",
+          ] as const),
           detail: faker.string.alpha({ length: { min: 10, max: 20 } }),
           nodes: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
             () => faker.string.alpha({ length: { min: 10, max: 20 } }),
           ),
+          words: faker.string.alpha({ length: { min: 10, max: 20 } }),
         },
         null,
       ]),
@@ -534,7 +630,25 @@ export const getGetConversionGroupResponseMock = (
   rows: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
     attempts: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => ({
-        code: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        ...(faker.datatype.boolean()
+          ? {
+              code: faker.helpers.arrayElement([
+                "encoder",
+                "filter",
+                "device",
+                "crash",
+                "stalled",
+                "short_output",
+                "streams",
+                "copy_failed",
+                "return_failed",
+                "unreadable",
+                "container_audio",
+                "refused",
+                "disk_full",
+              ] as const),
+            }
+          : {}),
         endedAt: faker.helpers.arrayElement([
           faker.date.past().toISOString().slice(0, 19) + "Z",
           null,
@@ -557,11 +671,25 @@ export const getGetConversionGroupResponseMock = (
     failure: faker.helpers.arrayElement([
       {
         class: faker.helpers.arrayElement(["run", "source"] as const),
-        code: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        code: faker.helpers.arrayElement([
+          "encoder",
+          "filter",
+          "device",
+          "crash",
+          "stalled",
+          "short_output",
+          "streams",
+          "copy_failed",
+          "return_failed",
+          "unreadable",
+          "container_audio",
+          "refused",
+        ] as const),
         detail: faker.string.alpha({ length: { min: 10, max: 20 } }),
         nodes: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
           () => faker.string.alpha({ length: { min: 10, max: 20 } }),
         ),
+        words: faker.string.alpha({ length: { min: 10, max: 20 } }),
       },
       null,
     ]),
@@ -694,7 +822,25 @@ export const getCancelConversionResponseMock = (
 ): ConversionsConversionRow => ({
   attempts: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
     () => ({
-      code: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      ...(faker.datatype.boolean()
+        ? {
+            code: faker.helpers.arrayElement([
+              "encoder",
+              "filter",
+              "device",
+              "crash",
+              "stalled",
+              "short_output",
+              "streams",
+              "copy_failed",
+              "return_failed",
+              "unreadable",
+              "container_audio",
+              "refused",
+              "disk_full",
+            ] as const),
+          }
+        : {}),
       endedAt: faker.helpers.arrayElement([
         faker.date.past().toISOString().slice(0, 19) + "Z",
         null,
@@ -717,11 +863,25 @@ export const getCancelConversionResponseMock = (
   failure: faker.helpers.arrayElement([
     {
       class: faker.helpers.arrayElement(["run", "source"] as const),
-      code: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      code: faker.helpers.arrayElement([
+        "encoder",
+        "filter",
+        "device",
+        "crash",
+        "stalled",
+        "short_output",
+        "streams",
+        "copy_failed",
+        "return_failed",
+        "unreadable",
+        "container_audio",
+        "refused",
+      ] as const),
       detail: faker.string.alpha({ length: { min: 10, max: 20 } }),
       nodes: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
         () => faker.string.alpha({ length: { min: 10, max: 20 } }),
       ),
+      words: faker.string.alpha({ length: { min: 10, max: 20 } }),
     },
     null,
   ]),
@@ -847,7 +1007,25 @@ export const getMoveConversionResponseMock = (
 ): ConversionsConversionRow => ({
   attempts: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
     () => ({
-      code: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      ...(faker.datatype.boolean()
+        ? {
+            code: faker.helpers.arrayElement([
+              "encoder",
+              "filter",
+              "device",
+              "crash",
+              "stalled",
+              "short_output",
+              "streams",
+              "copy_failed",
+              "return_failed",
+              "unreadable",
+              "container_audio",
+              "refused",
+              "disk_full",
+            ] as const),
+          }
+        : {}),
       endedAt: faker.helpers.arrayElement([
         faker.date.past().toISOString().slice(0, 19) + "Z",
         null,
@@ -870,11 +1048,25 @@ export const getMoveConversionResponseMock = (
   failure: faker.helpers.arrayElement([
     {
       class: faker.helpers.arrayElement(["run", "source"] as const),
-      code: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      code: faker.helpers.arrayElement([
+        "encoder",
+        "filter",
+        "device",
+        "crash",
+        "stalled",
+        "short_output",
+        "streams",
+        "copy_failed",
+        "return_failed",
+        "unreadable",
+        "container_audio",
+        "refused",
+      ] as const),
       detail: faker.string.alpha({ length: { min: 10, max: 20 } }),
       nodes: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
         () => faker.string.alpha({ length: { min: 10, max: 20 } }),
       ),
+      words: faker.string.alpha({ length: { min: 10, max: 20 } }),
     },
     null,
   ]),
@@ -1000,7 +1192,25 @@ export const getMoveConversionUpResponseMock = (
 ): ConversionsConversionRow => ({
   attempts: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
     () => ({
-      code: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      ...(faker.datatype.boolean()
+        ? {
+            code: faker.helpers.arrayElement([
+              "encoder",
+              "filter",
+              "device",
+              "crash",
+              "stalled",
+              "short_output",
+              "streams",
+              "copy_failed",
+              "return_failed",
+              "unreadable",
+              "container_audio",
+              "refused",
+              "disk_full",
+            ] as const),
+          }
+        : {}),
       endedAt: faker.helpers.arrayElement([
         faker.date.past().toISOString().slice(0, 19) + "Z",
         null,
@@ -1023,11 +1233,25 @@ export const getMoveConversionUpResponseMock = (
   failure: faker.helpers.arrayElement([
     {
       class: faker.helpers.arrayElement(["run", "source"] as const),
-      code: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      code: faker.helpers.arrayElement([
+        "encoder",
+        "filter",
+        "device",
+        "crash",
+        "stalled",
+        "short_output",
+        "streams",
+        "copy_failed",
+        "return_failed",
+        "unreadable",
+        "container_audio",
+        "refused",
+      ] as const),
       detail: faker.string.alpha({ length: { min: 10, max: 20 } }),
       nodes: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
         () => faker.string.alpha({ length: { min: 10, max: 20 } }),
       ),
+      words: faker.string.alpha({ length: { min: 10, max: 20 } }),
     },
     null,
   ]),
@@ -1153,7 +1377,25 @@ export const getRetryConversionResponseMock = (
 ): ConversionsConversionRow => ({
   attempts: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
     () => ({
-      code: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      ...(faker.datatype.boolean()
+        ? {
+            code: faker.helpers.arrayElement([
+              "encoder",
+              "filter",
+              "device",
+              "crash",
+              "stalled",
+              "short_output",
+              "streams",
+              "copy_failed",
+              "return_failed",
+              "unreadable",
+              "container_audio",
+              "refused",
+              "disk_full",
+            ] as const),
+          }
+        : {}),
       endedAt: faker.helpers.arrayElement([
         faker.date.past().toISOString().slice(0, 19) + "Z",
         null,
@@ -1176,11 +1418,25 @@ export const getRetryConversionResponseMock = (
   failure: faker.helpers.arrayElement([
     {
       class: faker.helpers.arrayElement(["run", "source"] as const),
-      code: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      code: faker.helpers.arrayElement([
+        "encoder",
+        "filter",
+        "device",
+        "crash",
+        "stalled",
+        "short_output",
+        "streams",
+        "copy_failed",
+        "return_failed",
+        "unreadable",
+        "container_audio",
+        "refused",
+      ] as const),
       detail: faker.string.alpha({ length: { min: 10, max: 20 } }),
       nodes: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
         () => faker.string.alpha({ length: { min: 10, max: 20 } }),
       ),
+      words: faker.string.alpha({ length: { min: 10, max: 20 } }),
     },
     null,
   ]),

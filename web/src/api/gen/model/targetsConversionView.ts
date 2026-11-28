@@ -15,11 +15,6 @@ export interface TargetsConversionView {
   container: TargetsConversionViewContainer;
   /** The tone mapping curve from HDR to SDR */
   curve: TargetsConversionViewCurve;
-  /**
-   * The bitrate a new setting starts at
-   * @minimum 100
-   */
-  defaultKbps: number;
   depth: TargetsConversionViewDepth;
   dropCommentary: boolean;
   /**

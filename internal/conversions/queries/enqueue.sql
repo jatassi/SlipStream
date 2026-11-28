@@ -47,14 +47,14 @@ SELECT id, work_id FROM conversions_conversion WHERE source_file_id = ? AND fini
 SELECT id FROM conversions_conversion WHERE backfill_id = ? AND finished_at IS NULL ORDER BY id;
 
 -- name: ListCellsOf :many
-SELECT c.id, c.items, c.edition, c.target_id, c.stage, c.node_id, c.not_before, c.failure_code,
+SELECT c.id, c.items, c.edition, c.target_id, c.stage, c.node_id, c.not_before, c.failure_code, c.failure_detail,
     CAST(coalesce((SELECT a.node_name FROM conversions_attempt AS a WHERE a.conversion_id = c.id ORDER BY a.n DESC LIMIT 1), '') AS TEXT) AS node_name
 FROM conversions_conversion AS c
 WHERE c.work_id IN (sqlc.slice(work_ids)) AND c.finished_at IS NULL AND c.target_id IS NOT NULL
 ORDER BY c.id;
 
 -- name: ListEveryCell :many
-SELECT c.id, c.items, c.edition, c.target_id, c.stage, c.node_id, c.not_before, c.failure_code,
+SELECT c.id, c.items, c.edition, c.target_id, c.stage, c.node_id, c.not_before, c.failure_code, c.failure_detail,
     CAST(coalesce((SELECT a.node_name FROM conversions_attempt AS a WHERE a.conversion_id = c.id ORDER BY a.n DESC LIMIT 1), '') AS TEXT) AS node_name
 FROM conversions_conversion AS c
 WHERE c.finished_at IS NULL AND c.target_id IS NOT NULL

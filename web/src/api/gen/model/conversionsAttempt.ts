@@ -1,8 +1,9 @@
+import type { ConversionsAttemptCode } from "./conversionsAttemptCode.ts";
 import type { ConversionsAttemptOutcome } from "./conversionsAttemptOutcome.ts";
 
 export interface ConversionsAttempt {
-  /** The fault, empty when none */
-  code: string;
+  /** The fault; absent when none */
+  code?: ConversionsAttemptCode;
   /**
    * null while the attempt runs
    * @nullable

@@ -834,6 +834,7 @@ func (n *Node) startController(ctx context.Context) error {
 		RootRoom:      found.CopyRoom,
 		TranscodingOn: servers.TranscodingOn,
 		History:       n.history.Recorder("conversions", conversions.Entries()),
+		Describe:      tree.Describe,
 		Changed:       conversions.ChangedEvent.Bind(n.hub),
 		Live:          conversions.LiveEvent.Bind(n.hub),
 		Hub:           n.hub,

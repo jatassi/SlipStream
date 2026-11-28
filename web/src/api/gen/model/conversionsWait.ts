@@ -17,7 +17,7 @@ export interface ConversionsWait {
    * @minimum 0
    */
   need?: number;
-  /** The Node its words name, when one */
+  /** The Node the wait names; absent when it names none */
   node?: ConversionsNamed;
   /**
    * For in_line: its place in line, from 1

@@ -153,9 +153,9 @@ func Parse(raw Raw) (Settings, error) {
 		reason string
 	}{
 		{"Codec", slices.Contains([]Codec{H264, HEVC, AV1}, s.Codec), fmt.Sprintf("%q isn't a video codec", raw.Codec)},
-		{"MaxHeight", slices.Contains([]Height{P2160, P1080, P720, P480}, s.MaxHeight), fmt.Sprintf("%d isn't a largest resolution", raw.MaxHeight)},
+		{"MaxHeight", slices.Contains([]Height{P2160, P1080, P720, P480}, s.MaxHeight), fmt.Sprintf("%d isn't 2160, 1080, 720 or 480", raw.MaxHeight)},
 		{"Kbps", s.Kbps >= MinKbps && s.Kbps <= MaxKbps, fmt.Sprintf("a bitrate of %d kbps is outside 100 to 200,000 kbps", raw.Kbps)},
-		{"Depth", slices.Contains([]Depth{Bit8, Bit10}, s.Depth), fmt.Sprintf("%d isn't a bit depth", raw.Depth)},
+		{"Depth", slices.Contains([]Depth{Bit8, Bit10}, s.Depth), fmt.Sprintf("%d isn't 8 or 10", raw.Depth)},
 		{"Depth", s.Depth != Bit10 || s.Codec != H264, "10 bit needs HEVC or AV1"},
 		{"Range", slices.Contains([]Range{SDR, HDR10, SourceRange}, s.Range), fmt.Sprintf("%q isn't a dynamic range", raw.Range)},
 		{"KeepDV", !s.KeepDV || (s.Range != SDR && s.Codec != H264), "keeping Dolby Vision needs HEVC or AV1 and an HDR range"},

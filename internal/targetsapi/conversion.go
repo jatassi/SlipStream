@@ -60,7 +60,6 @@ type conversionView struct {
 	Version     int     `json:"version" minimum:"1" doc:"Rises with each change of the settings, not of Run on"`
 	Older       int     `json:"older" minimum:"0" doc:"Made files the Target's older settings made"`
 	Causes      []cause `json:"causes" nullable:"false" doc:"Why no Node can convert some of its Conversions"`
-	DefaultKbps int     `json:"defaultKbps" minimum:"100" doc:"The bitrate a new setting starts at"`
 }
 
 // Problem is one reason the Target's Conversion settings can't be saved,
@@ -77,7 +76,7 @@ type sourceInUse struct {
 
 var (
 	conversionRefused = api.NewCarrying[[]Problem](http.StatusUnprocessableEntity, "conversion_refused", "These Conversion settings can't make a file this Target accepts", "problems")
-	targetIsASource   = api.NewCarryingMembers[sourceInUse](http.StatusConflict, "target_is_a_source", "Profiles make other Targets' files from this Target's files")
+	targetIsASource   = api.NewCarryingMembers[sourceInUse](http.StatusConflict, "target_is_a_source", "The change leaves a Made from row with nothing to make its file from")
 )
 
 type madeRow struct {
@@ -148,7 +147,7 @@ func conversionOf(in *conversionSpec) (*targets.Conversion, error) {
 	return out, nil
 }
 
-var runOnRefused = api.Invalid.On("conversion.runOnNodeId", "That Node doesn't have the Converting Role. Choose a Node with the Role, or any Node.")
+var runOnRefused = api.Invalid.On("conversion.runOnNodeId", "That Node doesn't have the Converting Role. Choose a Node with the Role, or Any Node that can.")
 
 // settingWords is the sentence of each setting encode.Parse refuses past
 // what the document states.
@@ -232,7 +231,6 @@ func (m made) viewOf(t targets.Target) api.Nullable[conversionView] {
 	}
 	out := conversionView{
 		ConversionSettings: settingsOf(c.Settings), Version: c.Version, Older: m.older[t.ID], Causes: []cause{},
-		DefaultKbps: defaultKbps(t, c.Settings.MaxHeight),
 	}
 	if c.RunOn != nil {
 		out.RunOnNodeID = new(c.RunOn.String())
@@ -301,9 +299,9 @@ var sourcingWords = []struct {
 	err   error
 	words string
 }{
-	{targets.ErrBadSourcing, "A made-from Target needs the Target it's made from, and only a Downloaded, or made from Target takes a wait."},
+	{targets.ErrBadSourcing, "Choose which Target the file is made from. Set a wait only on a Downloaded, or made from row."},
 	{targets.ErrBadGrace, "Wait between 1 hour and 90 days for a download."},
-	{targets.ErrNoConversion, "Turn on Conversion settings for a Target before a Profile makes its files from another Target's."},
+	{targets.ErrNoConversion, "That Target has no Conversion settings, so SlipStream can't make its file from another Target's. Turn on its Conversion settings first."},
 	{targets.ErrSourceNotAbove, "Make a Target's files from a downloaded Target above it in the Profile."},
 }
 
@@ -314,11 +312,9 @@ func conversionAnswer(err error) error {
 		return conversionRefused.With(problemsOf(refused.Problems))
 	}
 	if inUse, ok := errors.AsType[*targets.SourceInUseError](err); ok {
-		words := " depends on this Target to make files from other Targets' files. Change its made-from Targets first."
-		if len(inUse.Profiles) > 1 {
-			words = " depend on this Target to make files from other Targets' files. Change their made-from Targets first."
-		}
-		return targetIsASource.Explained(joinNames(inUse.Profiles)+words, sourceInUse{Profiles: inUse.Profiles})
+		names := joinNames(inUse.Profiles)
+		words := "In " + names + ", a Target's file is made from another Target's. Change how that Target gets its file in " + names + " first."
+		return targetIsASource.Explained(words, sourceInUse{Profiles: inUse.Profiles})
 	}
 	for _, s := range sourcingWords {
 		if errors.Is(err, s.err) {

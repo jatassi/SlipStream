@@ -63,7 +63,7 @@ function Size({ conversion, set }: FieldsProps) {
           value={conversion.kbps}
           inputMode="decimal"
           error={kbpsProblem(conversion.kbps)}
-          description="At the largest resolution. A smaller source gets less, and never more than its own."
+          description="This is the bitrate at the largest resolution. A smaller source gets a bitrate scaled to its size, and never more than its own bitrate."
           onChange={(kbps) => {
             set({ kbps });
           }}

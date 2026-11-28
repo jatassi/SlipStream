@@ -153,7 +153,7 @@ _Avoid_: Derived from, transcoded from, generated from
 
 **Derived file**:
 A library file a Conversion made, which has no release name and keeps the id of the downloaded file it was made from. It counts for every Target it meets.
-_In UI_: none. Say "From a Conversion of {source file name}".
+_In UI_: none. Say "Made from {source file name}" on the Work page, and "From a Conversion of {source file name}" for its Pending import.
 _Avoid_: Transcoded file, encode, rendition
 
 **Trial run**:

@@ -1,7 +1,11 @@
 import { z } from "zod";
 
+import type { Page } from "@playwright/test";
+
 import { type World, expect, test } from "./fixtures.ts";
 import { add } from "./library.ts";
+import { isPhone } from "./shell.ts";
+import { clickWhenStill } from "./still.ts";
 
 test.use({ scenario: "conversion" });
 test.describe.configure({ timeout: 180_000 });
@@ -53,6 +57,20 @@ async function waiting(world: World) {
   return { session: played.data.result.session, works };
 }
 
+/** A row's "…" menu item, an action sheet's button on phone. */
+const rowAction = (page: Page, name: string) =>
+  page.getByRole(isPhone(page) ? "button" : "menuitem", { name, exact: true });
+
+/** Whether a waiting row's menu offers Move up, read with the menu open. */
+async function offersMoveUp(page: Page, title: string): Promise<boolean> {
+  await page.getByRole("button", { name: `Actions for ${title}` }).click();
+  await expect(rowAction(page, "Cancel…")).toBeVisible();
+  const offered = (await rowAction(page, "Move up").count()) === 1;
+  await page.keyboard.press("Escape");
+  await expect(rowAction(page, "Cancel…")).toBeHidden();
+  return offered;
+}
+
 test("the Conversions tab shows each band, and Move up moves a queued Conversion", async ({
   adminPage: page,
   world,
@@ -67,13 +85,16 @@ test("the Conversions tab shows each band, and Move up moves a queued Conversion
       page.getByRole("list", { name: "New" }).getByRole("link", { name: title }),
     ).toBeVisible();
   }
-  const moveUp = page.getByRole("button", { name: /^Move up /u });
-  await expect(moveUp, "only the Conversion not yet placed can move").toHaveCount(1);
-  const queued = (await moveUp.getAttribute("aria-label"))?.replace(/^Move up /u, "");
-  await moveUp.click();
-  await expect(page.getByRole("list", { name: "Moved up" }).getByRole("link")).toHaveText([
-    queued ?? "",
-  ]);
+  const movable: string[] = [];
+  for (const title of Object.values(movies)) {
+    // oxlint-disable-next-line no-await-in-loop -- one row's menu is open at a time
+    if (await offersMoveUp(page, title)) movable.push(title);
+  }
+  expect(movable, "only the Conversion not yet placed can move").toHaveLength(1);
+  const [queued = ""] = movable;
+  await page.getByRole("button", { name: `Actions for ${queued}` }).click();
+  await clickWhenStill(rowAction(page, "Move up"));
+  await expect(page.getByRole("list", { name: "Moved up" }).getByRole("link")).toHaveText([queued]);
 
   await world.fw.cue("plex-stop", { session });
   const converting = page.getByRole("region", {
