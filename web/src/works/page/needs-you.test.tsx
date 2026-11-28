@@ -1,7 +1,12 @@
 import { expect, test } from "vitest";
 import { page } from "vitest/browser";
 
-import type { FilesCellList, FilesNeed, GrabsGrab } from "../../api/gen/model";
+import type {
+  FilesCellList,
+  FilesNeed,
+  FilesWaitingNeedCode,
+  GrabsGrab,
+} from "../../api/gen/model";
 import { getGetWorkCellsMockHandler } from "../../api/gen/query/files/files.msw";
 import { getListGrabsMockHandler } from "../../api/gen/query/grabs/grabs.msw";
 import { orchardId } from "../../test/library";
@@ -23,160 +28,110 @@ function openWith(needsYou: FilesNeed[], grabs: GrabsGrab[] = []) {
   return page.getByRole("region", { name: "Needs you" });
 }
 
-test("a download waiting on an away Node names it and opens it", async () => {
-  const needsYou = openWith(
-    [{ kind: "waiting", grabId: stuck.id, code: "node_away", clientError: null, importWait: null }],
-    [stuck],
-  );
-  await expect
-    .element(needsYou)
-    .toHaveTextContent(
-      "Needs you1WaitingWaiting for seedboxThe download continues once seedbox is back online.Open seedbox",
-    );
-});
+const transmission = {
+  id: "7d3f9b1e-5a2c-4e8f-b6d0-1c3e5a7f9b2d",
+  kind: "transmission",
+  name: "Transmission",
+} as const;
+const qbittorrent = {
+  id: "2b4d6f8a-0c1e-4a3b-9d5f-7e9a1c3b5d7f",
+  kind: "qbittorrent",
+  name: "qBittorrent",
+} as const;
+const fetching = { stage: "fetching", torrentId: null } as const;
 
-test("a download waiting on a client that isn't responding names the client and offers another", async () => {
-  const inTransmission = {
-    ...stuck,
-    downloadClient: {
-      id: "7d3f9b1e-5a2c-4e8f-b6d0-1c3e5a7f9b2d",
-      kind: "transmission",
-      name: "Transmission",
+const waits: readonly {
+  grab: GrabsGrab;
+  code: FilesWaitingNeedCode;
+  subject: string;
+  fact: string;
+  action: string;
+}[] = [
+  {
+    grab: { ...stuck, id: "a0000000-0000-4000-8000-000000000001" },
+    code: "node_away",
+    subject: "Waiting for seedbox",
+    fact: "once seedbox is back online",
+    action: "Open seedbox",
+  },
+  {
+    grab: { ...stuck, id: "a0000000-0000-4000-8000-000000000002", downloadClient: transmission },
+    code: "client_away",
+    subject: "Waiting for Transmission on seedbox",
+    fact: "once Transmission responds",
+    action: "Send to another client",
+  },
+  {
+    grab: {
+      ...stuck,
+      ...fetching,
+      id: "a0000000-0000-4000-8000-000000000003",
+      waitsFor: { nodeId: stuck.nodeId, client: qbittorrent, off: false },
     },
-  } as const;
+    code: "node_away",
+    subject: "Waiting to send to qBittorrent on seedbox",
+    fact: "seedbox is offline",
+    action: "Send to another client",
+  },
+  {
+    grab: {
+      ...stuck,
+      ...fetching,
+      id: "a0000000-0000-4000-8000-000000000004",
+      nodeId: homeId,
+      waitsFor: { nodeId: seedboxId, client: null, off: false },
+    },
+    code: "node_away",
+    subject: "Waiting to send to the built-in client on seedbox",
+    fact: "seedbox is offline",
+    action: "Send to another client",
+  },
+  {
+    grab: {
+      ...stuck,
+      ...fetching,
+      id: "a0000000-0000-4000-8000-000000000005",
+      nodeId: homeId,
+      source: "manual",
+      waitsFor: { nodeId: seedboxId, client: qbittorrent, off: true },
+    },
+    code: "client_off",
+    subject: "Waiting for qBittorrent on seedbox",
+    fact: "qBittorrent on seedbox is off",
+    action: "Send to another client",
+  },
+];
+
+test("each wait names what it waits for and how to end it, beside the upgrades and a missing library root", async () => {
   const needsYou = openWith(
     [
       {
-        kind: "waiting",
-        grabId: inTransmission.id,
-        code: "client_away",
+        kind: "upgrade",
+        itemIds: [upgradable.items[0]?.itemId ?? ""],
+        edition: "any",
+        upgrades: [upgradable.cells[0]?.targetId ?? ""],
+      },
+      ...waits.map(({ grab, code }) => ({
+        kind: "waiting" as const,
+        grabId: grab.id,
+        code,
         clientError: null,
         importWait: null,
-      },
+      })),
+      { kind: "no_root" },
     ],
-    [inTransmission],
+    waits.map(({ grab }) => grab),
   );
-  await expect
-    .element(needsYou)
-    .toHaveTextContent(
-      "Needs you1WaitingWaiting for Transmission on seedboxThe download continues once Transmission responds.Send to another client",
-    );
-});
-
-test("a download waiting to fetch for an external client on an offline Node names the client", async () => {
-  const toQbittorrent = {
-    ...stuck,
-    stage: "fetching",
-    torrentId: null,
-    waitsFor: {
-      nodeId: stuck.nodeId,
-      client: {
-        id: "2b4d6f8a-0c1e-4a3b-9d5f-7e9a1c3b5d7f",
-        kind: "qbittorrent",
-        name: "qBittorrent",
-      },
-      off: false,
-    },
-  } as const;
-  const needsYou = openWith(
-    [
-      {
-        kind: "waiting",
-        grabId: toQbittorrent.id,
-        code: "node_away",
-        clientError: null,
-        importWait: null,
-      },
-    ],
-    [toQbittorrent],
-  );
-  await expect
-    .element(needsYou)
-    .toHaveTextContent(
-      "Needs you1WaitingWaiting to send to qBittorrent on seedboxseedbox is offline. This download goes there once seedbox is back online.Send to another client",
-    );
-});
-
-test("a download fetched on an online Node that waits for its routed client's offline Node names that Node", async () => {
-  const routed = {
-    ...stuck,
-    nodeId: homeId,
-    stage: "fetching",
-    torrentId: null,
-    waitsFor: { nodeId: seedboxId, client: null, off: false },
-  } as const;
-  const needsYou = openWith(
-    [
-      {
-        kind: "waiting",
-        grabId: routed.id,
-        code: "node_away",
-        clientError: null,
-        importWait: null,
-      },
-    ],
-    [routed],
-  );
-  await expect
-    .element(needsYou)
-    .toHaveTextContent(
-      "Needs you1WaitingWaiting to send to the built-in client on seedboxseedbox is offline. This download goes there once seedbox is back online.Send to another client",
-    );
-});
-
-test("a Manual Grab pinned to a client that is off names it and offers another", async () => {
-  const pinned = {
-    ...stuck,
-    nodeId: homeId,
-    stage: "fetching",
-    torrentId: null,
-    source: "manual",
-    waitsFor: {
-      nodeId: seedboxId,
-      client: {
-        id: "2b4d6f8a-0c1e-4a3b-9d5f-7e9a1c3b5d7f",
-        kind: "qbittorrent",
-        name: "qBittorrent",
-      },
-      off: true,
-    },
-  } as const;
-  const needsYou = openWith(
-    [
-      {
-        kind: "waiting",
-        grabId: pinned.id,
-        code: "client_off",
-        clientError: null,
-        importWait: null,
-      },
-    ],
-    [pinned],
-  );
-  await expect
-    .element(needsYou)
-    .toHaveTextContent(
-      "Needs you1WaitingWaiting for qBittorrent on seedboxqBittorrent on seedbox is off. Turn it on or send this Grab to another client.Send to another client",
-    );
-});
-
-test("a Work with no library root says where to add one", async () => {
-  const needsYou = openWith([{ kind: "no_root" }]);
-  await expect.element(needsYou.getByText("This film has no library root")).toBeVisible();
-  await expect.element(needsYou.getByRole("button", { name: "Open Library roots" })).toBeVisible();
-});
-
-test("an upgrade names its Targets with a way to search", async () => {
-  const needsYou = openWith([
-    {
-      kind: "upgrade",
-      itemIds: [upgradable.items[0]?.itemId ?? ""],
-      edition: "any",
-      upgrades: [upgradable.cells[0]?.targetId ?? ""],
-    },
-  ]);
   const upgrades = needsYou.getByRole("list", { name: "Upgrades available" });
   await expect.element(upgrades).toMatchTextContent(/^Upgrade available for 1080p.+Search/u);
+  await expect.element(needsYou.getByText("This film has no library root")).toBeVisible();
+  await expect.element(needsYou.getByRole("button", { name: "Open Library roots" })).toBeVisible();
+  await expect.element(needsYou.getByRole("button", { name: "Open seedbox" })).toBeVisible();
+  for (const { subject, fact, action } of waits) {
+    const wait = needsYou.getByRole("status").filter({ hasText: subject });
+    expect(wait.element().textContent).toContain(fact);
+    expect(wait.getByRole("button", { name: action }).elements()).toHaveLength(1);
+  }
 });
 
 test("nothing needing the Admin shows no Needs you", async () => {

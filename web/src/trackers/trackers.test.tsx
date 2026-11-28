@@ -66,9 +66,34 @@ test("a refused value shows on the field seeding_value_refused names", async () 
   await expect.element(goalForm().getByText(detail)).toBeVisible();
 });
 
-test("the seeding settings save by key", async () => {
+const stoppedSeeding: HealthItem = {
+  key: seedpoolId,
+  subject: "seedpool",
+  level: "warn",
+  text: "3 torrents on seedpool stopped seeding before seedpool's seeding rule was met. Seed them again before seedpool counts a hit and run.",
+  since: minutesAgo(400),
+  changedAt: minutesAgo(400),
+  unsure: false,
+  detail: [],
+  action: null,
+};
+
+test("Settings > Trackers carries the Seeding Health category's warning on its link and at its top, shows how often the Seeding goals task runs, and saves the seeding settings by key", async () => {
   const server = trackersServer();
-  renderApp({ path: "/settings/trackers", handlers: server.handlers });
+  const health = healthServer(reportOf({ seeding: [stoppedSeeding] }));
+  renderApp({ path: "/settings/trackers", handlers: [...health.handlers, ...server.handlers] });
+  await expect
+    .element(
+      page
+        .getByRole("navigation", { name: "Settings" })
+        .getByRole("link", { name: "Trackers 1 warning" }),
+    )
+    .toBeVisible();
+  await expect.element(page.getByText(stoppedSeeding.text)).toBeVisible();
+  const cadence = page.getByRole("definition").filter({ hasText: "Every 15 min" });
+  await expect.element(cadence).toBeVisible();
+  await expect.element(page.getByRole("term").filter({ hasText: "Seeding goals" })).toBeVisible();
+
   const margin = page.getByRole("textbox", { name: "Extra seeding time" });
   await userEvent.fill(margin, "3");
   await userEvent.click(page.getByRole("button", { name: "Save" }).first());
@@ -79,7 +104,7 @@ test("the seeding settings save by key", async () => {
     ]);
 });
 
-test("the Tracker page leads with its rule and standing, and its Torrents tab holds only its torrents", async () => {
+test("the Tracker page leads with its rule and standing, its Torrents tab holds only its torrents, and its Indexers tab lists the Indexers that reach it with their switches", async () => {
   const { router } = renderApp({ path: trackerPage, handlers: trackersServer().handlers });
   await expect
     .element(
@@ -118,6 +143,12 @@ test("the Tracker page leads with its rule and standing, and its Torrents tab ho
   await expect
     .element(tabs().getByRole("link", { name: /^Torrents/u }))
     .toHaveAttribute("aria-current", "page");
+
+  await userEvent.click(tabs().getByRole("link", { name: /^Indexers/u }));
+  const rows = page.getByRole("list", { name: "Indexers searching seedpool" });
+  await expect.element(rows.getByRole("link", { name: "Larkspur" })).toBeVisible();
+  await expect.element(rows.getByRole("switch").first()).toBeVisible();
+  expect(rows.getByRole("listitem").all()).toHaveLength(1);
 });
 
 test("the Seeding tab saves the rule and the goal whole, and each can go back", async () => {
@@ -160,14 +191,6 @@ test("the Seeding tab saves the rule and the goal whole, and each can go back", 
   ]);
 });
 
-test("the Indexers tab lists the Indexers that reach the Tracker with their switches", async () => {
-  renderApp({ path: `${trackerPage}/indexers`, handlers: trackersServer().handlers });
-  const rows = page.getByRole("list", { name: "Indexers searching seedpool" });
-  await expect.element(rows.getByRole("link", { name: "Larkspur" })).toBeVisible();
-  await expect.element(rows.getByRole("switch").first()).toBeVisible();
-  expect(rows.getByRole("listitem").all()).toHaveLength(1);
-});
-
 test("Remove shows what still uses the Tracker and keeps it", async () => {
   const inUse = "seedpool is still in use. Delete its Indexer and remove its 3 torrents first.";
   const server = trackersServer({ inUse });
@@ -191,40 +214,4 @@ test("Remove of a Tracker nothing uses goes back to Settings > Trackers", async 
   );
   await expect.poll(() => router.state.location.pathname).toBe("/settings/trackers");
   expect(page.getByRole("link", { name: /^seedpool/u }).query()).toBeNull();
-});
-
-test("Settings > Trackers shows how often the Seeding goals task runs", async () => {
-  const server = trackersServer();
-  renderApp({ path: "/settings/trackers", handlers: server.handlers });
-  const cadence = page.getByRole("definition").filter({ hasText: "Every 15 min" });
-  await expect.element(cadence).toBeVisible();
-  await expect.element(page.getByRole("term").filter({ hasText: "Seeding goals" })).toBeVisible();
-});
-
-const stoppedSeeding: HealthItem = {
-  key: seedpoolId,
-  subject: "seedpool",
-  level: "warn",
-  text: "3 torrents on seedpool stopped seeding before seedpool's seeding rule was met. Seed them again before seedpool counts a hit and run.",
-  since: minutesAgo(400),
-  changedAt: minutesAgo(400),
-  unsure: false,
-  detail: [],
-  action: null,
-};
-
-test("Settings > Trackers carries the Seeding Health category's warning on its link and at its top", async () => {
-  const health = healthServer(reportOf({ seeding: [stoppedSeeding] }));
-  renderApp({
-    path: "/settings/trackers",
-    handlers: [...health.handlers, ...trackersServer().handlers],
-  });
-  await expect
-    .element(
-      page
-        .getByRole("navigation", { name: "Settings" })
-        .getByRole("link", { name: "Trackers 1 warning" }),
-    )
-    .toBeVisible();
-  await expect.element(page.getByText(stoppedSeeding.text)).toBeVisible();
 });

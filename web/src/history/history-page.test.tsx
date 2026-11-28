@@ -17,15 +17,18 @@ function openHistory(server: ReturnType<typeof historyServer>, path = "/activity
 
 const rows = () => page.getByRole("main").getByRole("listitem");
 
-test("entries sit under Today, Yesterday and their weekday and date, each at its time of day", async () => {
+test("entries sit under Today, Yesterday and their weekday and date, each at its time of day, under a sentence that links the failed Grabs to Jobs", async () => {
   const now = new Date();
   const older = new Date(now.getTime() - 9 * dayMs);
   openHistory(
-    historyServer([
-      anEntry(3, now.toISOString()),
-      anEntry(2, new Date(now.getTime() - dayMs).toISOString()),
-      anEntry(1, older.toISOString()),
-    ]),
+    historyServer(
+      [
+        anEntry(3, now.toISOString()),
+        anEntry(2, new Date(now.getTime() - dayMs).toISOString()),
+        anEntry(1, older.toISOString()),
+      ],
+      { sentence: { words: "2 Grabs failed and need attention.", needsYou: 2 } },
+    ),
   );
   for (const heading of ["Today", "Yesterday"]) {
     // oxlint-disable-next-line no-await-in-loop -- each heading is checked on the same page
@@ -38,6 +41,9 @@ test("entries sit under Today, Yesterday and their weekday and date, each at its
   const today = page.getByRole("list", { name: "Today" });
   await expect.element(today).toMatchTextContent(/Grabbed The Quiet Orchard 3/u);
   await expect.element(today).toMatchTextContent(/\d{1,2}:\d{2} [AP]M/u);
+  await expect
+    .element(page.getByRole("link", { name: "2 Grabs failed and need attention." }))
+    .toHaveAttribute("href", "/activity");
 });
 
 test("Load more reads the page before the last one shown, with no entry twice", async () => {
@@ -78,17 +84,6 @@ test("with nothing matching, Clear filters lists every entry again", async () =>
   await userEvent.click(page.getByRole("button", { name: "Clear filters" }));
   await expect.element(page.getByText("Grabbed The Quiet Orchard 1")).toBeVisible();
   expect(server.asked.at(-1)?.get("groups")).toBeNull();
-});
-
-test("an empty History says what shows there", async () => {
-  openHistory(historyServer([], { sentence: null }));
-  await expect
-    .element(
-      page.getByText(
-        "History is empty. Grabs, Imports and Works added or deleted show here as they happen.",
-      ),
-    )
-    .toBeVisible();
 });
 
 test("a Clear with filters on empties the list at once and says History is empty", async () => {
@@ -160,15 +155,4 @@ test("Details on a movie's Imported entry lists its file by quality alone", asyn
   await expect
     .element(page.getByRole("main").getByText("WEBDL-1080p", { exact: true }))
     .toBeVisible();
-});
-
-test("the sentence leads with the failed Grabs and links them to Jobs", async () => {
-  openHistory(
-    historyServer([anEntry(1, new Date().toISOString())], {
-      sentence: { words: "2 Grabs failed and need attention.", needsYou: 2 },
-    }),
-  );
-  await expect
-    .element(page.getByRole("link", { name: "2 Grabs failed and need attention." }))
-    .toHaveAttribute("href", "/activity");
 });
