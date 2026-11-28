@@ -255,12 +255,12 @@ type detail struct {
 type approveInput struct {
 	ID   string `path:"id" format:"uuid"`
 	Body struct {
-		Picks     api.Nullable[pickKeys] `json:"picks,omitempty" doc:"The picks to keep, a subset of the Request's; null or absent keeps every pick"`
-		Future    *bool                  `json:"future,omitempty" doc:"Absent keeps the Request's"`
-		ProfileID *string                `json:"profileId,omitempty" format:"uuid" doc:"A new Work only; absent gives the default"`
-		RootID    *string                `json:"rootId,omitempty" format:"uuid" doc:"A new Work only; absent gives the default"`
-		Reason    *string                `json:"reason,omitempty" minLength:"1" maxLength:"200" doc:"A note to the requester on what approval left out"`
-		Search    string                 `json:"search,omitempty" enum:"now,by-hand" default:"now" doc:"now searches for the approved Items; by-hand searches nothing, for the Admin to search by hand"`
+		Picks     api.Patch[pickKeys] `json:"picks,omitempty" doc:"The picks to keep, a subset of the Request's; null or absent keeps every pick"`
+		Future    *bool               `json:"future,omitempty" doc:"Absent keeps the Request's"`
+		ProfileID *string             `json:"profileId,omitempty" format:"uuid" doc:"A new Work only; absent gives the default"`
+		RootID    *string             `json:"rootId,omitempty" format:"uuid" doc:"A new Work only; absent gives the default"`
+		Reason    *string             `json:"reason,omitempty" minLength:"1" maxLength:"200" doc:"A note to the requester on what approval left out"`
+		Search    string              `json:"search,omitempty" enum:"now,by-hand" default:"now" doc:"now searches for the approved Items; by-hand searches nothing, for the Admin to search by hand"`
 	}
 }
 

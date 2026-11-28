@@ -95,63 +95,59 @@ func Routes(r *api.Router, n Owner) {
 		ID: "getRequest", Method: http.MethodGet, Path: "/requests/{id}",
 		Summary: "Get one Request with what approving it would do",
 		Status:  http.StatusOK,
-		Errors:  []*api.Code{requestNotFound, notBuiltYet},
+		Errors:  []*api.Code{requestNotFound},
 	}, getRequest(n))
 
 	api.Register(o, api.Admin, api.Op{
 		ID: "approveRequest", Method: http.MethodPost, Path: "/requests/{id}/approve",
 		Summary: "Approve a Pending Request, or some of its picks, adding the Work when it isn't in the library",
 		Status:  http.StatusOK,
-		Errors:  []*api.Code{requestNotFound, notPending.Code, typeOff, noRoot, noProfile, catalogUnreachable, notAPick, notNew, notBuiltYet},
+		Errors:  []*api.Code{requestNotFound, notPending.Code, typeOff, noRoot, noProfile, catalogUnreachable, notAPick, notNew},
 	}, approveRequest(n))
 
 	api.Register(o, api.Admin, api.Op{
 		ID: "denyRequest", Method: http.MethodPost, Path: "/requests/{id}/deny",
 		Summary: "Deny a Pending Request with a reason the requester reads",
 		Status:  http.StatusNoContent,
-		Errors:  []*api.Code{requestNotFound, notPending.Code, notBuiltYet},
+		Errors:  []*api.Code{requestNotFound, notPending.Code},
 	}, denyRequest(n))
 
 	api.Register(o, api.Admin, api.Op{
 		ID: "deleteRequest", Method: http.MethodDelete, Path: "/requests/{id}",
 		Summary: "Delete a Request. The Work and its files stay",
 		Status:  http.StatusNoContent,
-		Errors:  []*api.Code{requestNotFound, notBuiltYet},
+		Errors:  []*api.Code{requestNotFound},
 	}, deleteRequest(n))
 
 	api.Register(o, api.Admin, api.Op{
 		ID: "approveRequests", Method: http.MethodPost, Path: "/requests/approve",
 		Summary: "Approve up to 100 Pending Requests with every pick, answering how each went",
 		Status:  http.StatusOK,
-		Errors:  []*api.Code{notBuiltYet},
 	}, approveRequests(n))
 
 	api.Register(o, api.Admin, api.Op{
 		ID: "denyRequests", Method: http.MethodPost, Path: "/requests/deny",
 		Summary: "Deny up to 100 Pending Requests with one reason, answering how each went",
 		Status:  http.StatusOK,
-		Errors:  []*api.Code{notBuiltYet},
 	}, denyRequests(n))
 
 	api.Register(o, api.Admin, api.Op{
 		ID: "deleteRequests", Method: http.MethodPost, Path: "/requests/delete",
 		Summary: "Delete up to 100 Requests, answering how each went",
 		Status:  http.StatusOK,
-		Errors:  []*api.Code{notBuiltYet},
 	}, deleteRequests(n))
 
 	api.Register(o, api.Admin, api.Op{
 		ID: "getRequestSettings", Method: http.MethodGet, Path: "/requests/settings",
 		Summary: "Get the Requests settings",
 		Status:  http.StatusOK,
-		Errors:  []*api.Code{notBuiltYet},
 	}, getRequestSettings(n))
 
 	api.Register(o, api.Admin, api.Op{
 		ID: "updateRequestSettings", Method: http.MethodPut, Path: "/requests/settings",
 		Summary: "Change the Requests settings, all or none",
 		Status:  http.StatusOK,
-		Errors:  []*api.Code{settingapi.ErrOutOfRange, settingapi.ErrUnknown, gapTooLong, notBuiltYet},
+		Errors:  []*api.Code{settingapi.ErrOutOfRange, settingapi.ErrUnknown, gapTooLong},
 	}, updateRequestSettings(n))
 
 	api.Register(o, api.Admin, api.Op{

@@ -150,10 +150,14 @@ func startWalk(t *testing.T, s scenario.Scenario, local *fault.Host, fakes *serv
 	}
 	w.writeFolders(t, s)
 	log := slog.New(slog.NewTextHandler(t.Output(), nil))
+	metadata := []fake.Spec{tmdb.Fake, omdb.Fake, tvdb.Fake}
 	fronts := append([]fault.Front{{Target: fault.Target(site.Fake.Name), Layers: fault.HTTP}}, clientFronts(s)...)
+	for _, spec := range metadata {
+		fronts = append(fronts, fault.Front{Target: fault.Target(spec.Name), Layers: fault.HTTP})
+	}
 	faults := fault.NewPlan(append(fronts, subtitleFronts(s)...), nil)
 	w.faults = faults
-	for _, spec := range []fake.Spec{tmdb.Fake, omdb.Fake, tvdb.Fake} {
+	for _, spec := range metadata {
 		server, err := spec.New(s, fake.NewEnv(s, spec, log, faults, nil))
 		if err != nil {
 			t.Fatal(err)

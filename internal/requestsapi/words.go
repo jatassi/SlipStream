@@ -5,6 +5,7 @@ import (
 	"math"
 	"strconv"
 
+	"github.com/jatassi/slipstream/internal/api"
 	"github.com/jatassi/slipstream/internal/library"
 	"github.com/jatassi/slipstream/internal/requests"
 	"github.com/jatassi/slipstream/internal/setting"
@@ -147,6 +148,9 @@ var errorCodes = []struct {
 	{requests.ErrAdminAccount, adminAccount.Because("An Admin's Requests are approved when they're made, so they have no limit.")},
 	{requests.ErrNotActive, notActive.Because("This Request was denied, is ready to watch or is no longer in the library. You can ask for it again.")},
 	{requests.ErrOwnRequest, ownRequest.Because("You hear when your own Request is ready to watch.")},
+	{requests.ErrNotNew, notNew.Because("The Work keeps its own Profile and root. Change them on its page.")},
+	{requests.ErrEmptyTrim, api.Invalid.On("picks", "Keep at least one pick, or deny the Request.")},
+	{requests.ErrLimitNotRequestable, api.Invalid.On("limits", "Members can't ask for one of these kinds of media. Set limits only for the ones they can.")},
 	{works.ErrUnavailable, catalogUnreachable.Because("The metadata source didn't respond. Try again later.")},
 	{works.ErrRefused, catalogUnreachable.Because("The metadata source refused SlipStream's key. An Admin can check it on the Metadata page.")},
 }
