@@ -83,11 +83,11 @@ func runnerOf(path string) testRunner {
 
 // tierRunners are the runners whose tests each quarantinable tier runs.
 var tierRunners = map[string][]testRunner{
-	"go":        {goRunner},
-	"e2e":       {goRunner},
-	"browser":   {playwrightRunner},
-	"component": {vitestRunner},
-	"platform":  {goRunner, playwrightRunner},
+	"go":       {goRunner},
+	"e2e":      {goRunner},
+	"browser":  {playwrightRunner},
+	"web":      {vitestRunner},
+	"platform": {goRunner, playwrightRunner},
 }
 
 var listedTarget = regexp.MustCompile(`^(linux|windows|darwin)-(amd64|arm64)$`)

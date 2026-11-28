@@ -41,7 +41,7 @@ const pageResets = new Set<() => void>();
 
 /**
  * Names how a piece of module state goes back to how a page load finds it.
- * Component tests run one after another in one page, and resetPage between
+ * Web tests run one after another in one page, and resetPage between
  * them stands in for the load.
  */
 export function resetsWithPage(reset: () => void): void {

@@ -12,7 +12,7 @@ import (
 func init() {
 	lint.Register(lint.Rule{
 		Name:  "web-layout",
-		Doc:   "signed-in pages live under web/src/routes/_app/ or web/src/routes/portal/, component tests under web/src/, browser tests under web/e2e/, and web/harness/ is a library the app never imports (specs #131, #135 and #136)",
+		Doc:   "signed-in pages live under web/src/routes/_app/ or web/src/routes/portal/, web tests under web/src/, browser tests under web/e2e/, and web/harness/ is a library the app never imports (specs #131, #135 and #136)",
 		Check: checkWebLayout,
 	})
 }
@@ -84,7 +84,7 @@ func webPlacement(f string) string {
 	}
 	switch {
 	case (strings.HasSuffix(f, ".test.ts") || strings.HasSuffix(f, ".test.tsx")) && !strings.HasPrefix(f, "web/src/"):
-		return "component tests live under web/src/; browser tests are web/e2e/*.spec.ts"
+		return "web tests live under web/src/; browser tests are web/e2e/*.spec.ts"
 	case strings.HasSuffix(f, ".spec.ts") && !strings.HasPrefix(f, "web/e2e/"):
 		return "browser tests live under web/e2e/"
 	case strings.HasPrefix(f, webHarness) && slices.Contains(strings.Split(f, "/"), "routes"):

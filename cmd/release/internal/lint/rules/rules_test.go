@@ -613,7 +613,7 @@ func TestWebLayout(t *testing.T) {
 	const (
 		route   = " signed-in pages live under web/src/routes/_app/ or web/src/routes/portal/; a public route is listed in web-layout"
 		browser = " browser tests live under web/e2e/"
-		comp    = " component tests live under web/src/; browser tests are web/e2e/*.spec.ts"
+		comp    = " web tests live under web/src/; browser tests are web/e2e/*.spec.ts"
 		apart   = " web/harness/ imports nothing from web/src/ or web/e2e/"
 	)
 	assertFindings(t, check(t, "web-layout", fixtureRepo(t, "web-layout")), []string{
