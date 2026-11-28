@@ -62,6 +62,7 @@ const pending: IdentityPendingLink = {
       shown: false,
     },
   ],
+  requests: null,
 };
 
 const issued = (email: string): IdentityIssuedSignupLink => ({

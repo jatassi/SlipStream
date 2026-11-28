@@ -24,6 +24,7 @@ const issued: IdentityIssuedSignupLink = {
     issuedAt: "2026-10-14T10:00:00Z",
     expiresAt: "2026-10-21T10:00:00Z",
     mediaServers: [],
+    requests: null,
   },
   url: "https://media.example.test/signup#token=abc123",
   email: { outcome: "not-set-up" },

@@ -32,9 +32,9 @@ var ledger = []struct {
 	op, method, path, call, body string
 }{
 	{"getMyRequestsStatus", http.MethodGet, "/account/requests/status", "", ""},
-	{"searchRequestable", http.MethodGet, "/account/requests/search", "?contentType=movie&query=arrival", ""},
+	{"searchRequestable", http.MethodGet, "/account/requests/search", "?contentType=shelf&query=arrival", ""},
 	{"getRequestable", http.MethodGet, "/account/requests/catalog/{contentType}/{key}", "", ""},
-	{"makeRequest", http.MethodPost, "/account/requests", "", `{"contentType":"movie","key":"tmdb:1"}`},
+	{"makeRequest", http.MethodPost, "/account/requests", "", `{"contentType":"shelf","key":"tmdb:1"}`},
 	{"listMyRequests", http.MethodGet, "/account/requests", "", ""},
 	{"getMyRequest", http.MethodGet, "/account/requests/{id}", "", ""},
 	{"cancelRequest", http.MethodDelete, "/account/requests/{id}", "", ""},
@@ -55,7 +55,6 @@ var ledger = []struct {
 	{"listRequestUsage", http.MethodGet, "/requests/usage", "", ""},
 }
 
-// documented is each operation's response statuses, by its id.
 func documented(t *testing.T) map[string]map[string]any {
 	t.Helper()
 	r := api.NewRouter(api.Services{})
@@ -96,7 +95,7 @@ func TestNotYetLedger(t *testing.T) {
 		if _, declared := responses[c.op]["501"]; declared != yet {
 			t.Errorf("%s documents 501 = %v, want %v while notyet_%s.go stands = %v", c.op, declared, yet, c.op, yet)
 		}
-		path := strings.NewReplacer("{id}", anID, "{contentType}", "movie", "{key}", "tmdb:1").Replace(c.path) + c.call
+		path := strings.NewReplacer("{id}", anID, "{contentType}", "shelf", "{key}", "tmdb:1").Replace(c.path) + c.call
 		status, reply := o.CallSignedIn(t, c.method, api.Prefix+path, c.body)
 		if answered := status == http.StatusNotImplemented && strings.Contains(reply, `"not_built_yet"`); answered != yet {
 			t.Errorf("%s %s = %d %s, want not_built_yet = %v", c.method, path, status, reply, yet)

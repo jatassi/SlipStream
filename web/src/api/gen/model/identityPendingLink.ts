@@ -1,3 +1,4 @@
+import type { IdentityGrantedRequests } from "./identityGrantedRequests.ts";
 import type { IdentityGrantedServer } from "./identityGrantedServer.ts";
 
 export interface IdentityPendingLink {
@@ -9,4 +10,6 @@ export interface IdentityPendingLink {
   issuedBy?: string;
   /** The Media Servers the link offers */
   mediaServers: IdentityGrantedServer[];
+  /** The Member's request settings the link offers; null when it offers none, and the defaults apply */
+  requests: IdentityGrantedRequests | null;
 }

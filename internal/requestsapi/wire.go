@@ -104,8 +104,6 @@ type AdminRequest struct {
 	Blocked    *string                 `json:"blocked" enum:"type_off,no_root" doc:"Why an approval when it was made couldn't add it; null for none"`
 }
 
-// Member
-
 type memberTypeUse struct {
 	ContentType string    `json:"contentType"`
 	Noun        noun      `json:"noun"`
@@ -218,8 +216,6 @@ type memberPage struct {
 type idInput struct {
 	ID string `path:"id" format:"uuid"`
 }
-
-// Admin
 
 type listInput struct {
 	View        string `query:"view" enum:"pending,in-progress,available,denied" default:"pending"`

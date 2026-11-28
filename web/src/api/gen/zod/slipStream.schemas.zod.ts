@@ -31,6 +31,47 @@ export const ActInputBody = zod.object({
 export type ActInputBody = zod.input<typeof ActInputBody>;
 export type ActInputBodyOutput = zod.output<typeof ActInputBody>;
 
+export const requestsPickKeysItemsMax = 10000;
+
+export const requestsPickKeysLevelsMax = 1000;
+
+export const RequestsPickKeys = zod.object({
+  items: zod.array(zod.string()).max(requestsPickKeysItemsMax),
+  levels: zod.array(zod.string()).max(requestsPickKeysLevelsMax),
+});
+
+export type RequestsPickKeys = zod.input<typeof RequestsPickKeys>;
+export type RequestsPickKeysOutput = zod.output<typeof RequestsPickKeys>;
+
+export const approveInputBodyReasonMax = 200;
+
+export const approveInputBodySearchDefault = `now`;
+
+export const ApproveInputBody = zod.object({
+  future: zod.boolean().exactOptional().describe("Absent keeps the Request's"),
+  picks: zod
+    .union([RequestsPickKeys, zod.null()])
+    .exactOptional()
+    .describe("The picks to keep, a subset of the Request's; null or absent keeps every pick"),
+  profileId: zod.uuid().exactOptional().describe("A new Work only; absent gives the default"),
+  reason: zod
+    .string()
+    .min(1)
+    .max(approveInputBodyReasonMax)
+    .exactOptional()
+    .describe("A note to the requester on what approval left out"),
+  rootId: zod.uuid().exactOptional().describe("A new Work only; absent gives the default"),
+  search: zod
+    .enum(["now", "by-hand"])
+    .default(approveInputBodySearchDefault)
+    .describe(
+      "now searches for the approved Items; by-hand searches nothing, for the Admin to search by hand",
+    ),
+});
+
+export type ApproveInputBody = zod.input<typeof ApproveInputBody>;
+export type ApproveInputBodyOutput = zod.output<typeof ApproveInputBody>;
+
 export const BackupSettingsInputBody = zod.object({
   values: zod
     .record(zod.string(), zod.unknown())
@@ -740,6 +781,46 @@ export const SettingIPField = zod.object({
 export type SettingIPField = zod.input<typeof SettingIPField>;
 export type SettingIPFieldOutput = zod.output<typeof SettingIPField>;
 
+export const SettingLimitValue = zod.object({
+  count: zod.int(),
+  noLimit: zod.boolean().exactOptional(),
+});
+
+export type SettingLimitValue = zod.input<typeof SettingLimitValue>;
+export type SettingLimitValueOutput = zod.output<typeof SettingLimitValue>;
+
+export const SettingLimitField = zod.object({
+  applies: zod.enum(["live", "restart"]),
+  default: SettingLimitValue,
+  defaultFrom: zod
+    .string()
+    .exactOptional()
+    .describe("Where the default comes from, when it is another setting's value"),
+  isDefault: zod
+    .boolean()
+    .describe("The setting has no override; Reset to default leaves it unchanged"),
+  key: zod.string(),
+  kind: zod.enum(["limit"]),
+  label: zod.string(),
+  lockedBy: zod
+    .string()
+    .exactOptional()
+    .describe("The environment variable that sets the value; the control is read-only"),
+  max: zod.int(),
+  min: zod.int(),
+  pendingRestart: zod
+    .boolean()
+    .describe("The saved value differs from the running one until the Node restarts"),
+  running: SettingLimitValue,
+  source: zod.enum(["database", "default", "config.yaml", ".env", "env"]),
+  unit: SettingNoun,
+  value: SettingLimitValue,
+  zero: zod.string().describe("The words for 0, such as Always ask me"),
+});
+
+export type SettingLimitField = zod.input<typeof SettingLimitField>;
+export type SettingLimitFieldOutput = zod.output<typeof SettingLimitField>;
+
 export const SettingField = zod.discriminatedUnion("kind", [
   SettingDurationField,
   SettingCountField,
@@ -756,6 +837,7 @@ export const SettingField = zod.discriminatedUnion("kind", [
   SettingListField,
   SettingSizeField,
   SettingIPField,
+  SettingLimitField,
 ]);
 
 export type SettingField = zod.input<typeof SettingField>;
@@ -1566,6 +1648,27 @@ export const ConversionsNodeSettings = zod.object({
 
 export type ConversionsNodeSettings = zod.input<typeof ConversionsNodeSettings>;
 export type ConversionsNodeSettingsOutput = zod.output<typeof ConversionsNodeSettings>;
+
+export const denyInputBodyReasonMax = 200;
+
+export const DenyInputBody = zod.object({
+  reason: zod.string().min(1).max(denyInputBodyReasonMax),
+});
+
+export type DenyInputBody = zod.input<typeof DenyInputBody>;
+export type DenyInputBodyOutput = zod.output<typeof DenyInputBody>;
+
+export const denyManyInputBodyIdsMax = 100;
+
+export const denyManyInputBodyReasonMax = 200;
+
+export const DenyManyInputBody = zod.object({
+  ids: zod.array(zod.uuid()).min(1).max(denyManyInputBodyIdsMax).nullable(),
+  reason: zod.string().min(1).max(denyManyInputBodyReasonMax),
+});
+
+export type DenyManyInputBody = zod.input<typeof DenyManyInputBody>;
+export type DenyManyInputBodyOutput = zod.output<typeof DenyManyInputBody>;
 
 export const DialInputBody = zod.object({
   nodeAddress: zod.string().describe("The SLN1 text the waiting Node printed"),
@@ -4423,6 +4526,9 @@ export const TargetsMadeRow = zod.object({
   addedAt: zod.iso.datetime({ offset: true }),
   bytes: zod.int().min(targetsMadeRowBytesMin),
   files: zod.int().min(targetsMadeRowFilesMin),
+  requested: zod
+    .boolean()
+    .describe("Whether an approved Request names the Work, for the Requested by Members filter"),
   seconds: zod.int().min(targetsMadeRowSecondsMin),
   title: zod.string(),
   workId: zod.uuid(),
@@ -7375,6 +7481,29 @@ export const IdentityEmailChangeStarted = zod.object({
 export type IdentityEmailChangeStarted = zod.input<typeof IdentityEmailChangeStarted>;
 export type IdentityEmailChangeStartedOutput = zod.output<typeof IdentityEmailChangeStarted>;
 
+export const IdentityGrantedLimit = zod.object({
+  contentType: zod.string(),
+  noun: zod.string().describe("The Content Type's plural noun, such as movies"),
+  present: zod.boolean().describe("False once Members can no longer ask for the Content Type"),
+  weekly: zod
+    .int()
+    .nullable()
+    .describe("Requests a week approved automatically; null for No limit"),
+});
+
+export type IdentityGrantedLimit = zod.input<typeof IdentityGrantedLimit>;
+export type IdentityGrantedLimitOutput = zod.output<typeof IdentityGrantedLimit>;
+
+export const IdentityGrantedRequests = zod.object({
+  autoApprove: zod.boolean(),
+  limits: zod
+    .array(IdentityGrantedLimit)
+    .describe("A Content Type left out uses the default limit"),
+});
+
+export type IdentityGrantedRequests = zod.input<typeof IdentityGrantedRequests>;
+export type IdentityGrantedRequestsOutput = zod.output<typeof IdentityGrantedRequests>;
+
 export const IdentityGrantedServer = zod.object({
   kind: zod.string().describe("The kind's product name, such as Plex"),
   name: zod.string(),
@@ -7413,6 +7542,11 @@ export const IdentityPendingLink = zod.object({
     .exactOptional()
     .describe("The Admin who issued it; absent for the API key"),
   mediaServers: zod.array(IdentityGrantedServer).describe("The Media Servers the link offers"),
+  requests: zod
+    .union([IdentityGrantedRequests, zod.null()])
+    .describe(
+      "The Member's request settings the link offers; null when it offers none, and the defaults apply",
+    ),
 });
 
 export type IdentityPendingLink = zod.input<typeof IdentityPendingLink>;
@@ -7530,6 +7664,33 @@ export const IdentityRegeneratedAPIKey = zod.object({
 
 export type IdentityRegeneratedAPIKey = zod.input<typeof IdentityRegeneratedAPIKey>;
 export type IdentityRegeneratedAPIKeyOutput = zod.output<typeof IdentityRegeneratedAPIKey>;
+
+export const identityRequestLimitContentTypeMax = 64;
+
+export const IdentityRequestLimit = zod.object({
+  contentType: zod.string().max(identityRequestLimitContentTypeMax),
+  weekly: zod
+    .int()
+    .nullable()
+    .describe("Requests a week approved automatically, 0 to 100; null for No limit"),
+});
+
+export type IdentityRequestLimit = zod.input<typeof IdentityRequestLimit>;
+export type IdentityRequestLimitOutput = zod.output<typeof IdentityRequestLimit>;
+
+export const identityRequestGrantLimitsMax = 100;
+
+export const IdentityRequestGrant = zod.object({
+  autoApprove: zod.boolean(),
+  limits: zod
+    .array(IdentityRequestLimit)
+    .max(identityRequestGrantLimitsMax)
+    .nullish()
+    .describe("A Content Type left out uses the default limit"),
+});
+
+export type IdentityRequestGrant = zod.input<typeof IdentityRequestGrant>;
+export type IdentityRequestGrantOutput = zod.output<typeof IdentityRequestGrant>;
 
 export const IdentityServerGrant = zod.object({
   plexHome: zod
@@ -9320,6 +9481,42 @@ export const MakeFolderInputBody = zod.object({
 export type MakeFolderInputBody = zod.input<typeof MakeFolderInputBody>;
 export type MakeFolderInputBodyOutput = zod.output<typeof MakeFolderInputBody>;
 
+export const makeRequestInputBodyContentTypeMax = 64;
+
+export const makeRequestInputBodyItemsMax = 10000;
+
+export const makeRequestInputBodyKeyMax = 200;
+
+export const makeRequestInputBodyLevelsMax = 1000;
+
+export const makeRequestInputBodyNoteMax = 200;
+
+export const MakeRequestInputBody = zod.object({
+  contentType: zod.string().max(makeRequestInputBodyContentTypeMax),
+  future: zod.boolean().exactOptional().describe("Also ask for the Items a refresh adds"),
+  items: zod
+    .array(zod.string())
+    .max(makeRequestInputBodyItemsMax)
+    .nullish()
+    .describe(
+      "Item keys to ask for on their own. With no levels and no Items the ask is the whole Work, for a Content Type whose Works have one Item",
+    ),
+  key: zod.string().max(makeRequestInputBodyKeyMax),
+  levels: zod
+    .array(zod.string())
+    .max(makeRequestInputBodyLevelsMax)
+    .nullish()
+    .describe("Level keys to ask for whole"),
+  note: zod
+    .string()
+    .max(makeRequestInputBodyNoteMax)
+    .exactOptional()
+    .describe("A note for the Admins"),
+});
+
+export type MakeRequestInputBody = zod.input<typeof MakeRequestInputBody>;
+export type MakeRequestInputBodyOutput = zod.output<typeof MakeRequestInputBody>;
+
 export const MediaserversLibrary = zod.object({
   folder: zod
     .string()
@@ -10221,6 +10418,33 @@ export const MediaserversWentUnhealthy = zod.object({
 export type MediaserversWentUnhealthy = zod.input<typeof MediaserversWentUnhealthy>;
 export type MediaserversWentUnhealthyOutput = zod.output<typeof MediaserversWentUnhealthy>;
 
+export const requestsLimitInputContentTypeMax = 64;
+
+export const RequestsLimitInput = zod.object({
+  contentType: zod.string().max(requestsLimitInputContentTypeMax),
+  weekly: zod
+    .int()
+    .nullable()
+    .describe("Requests a week approved automatically, 0 to 100; null for No limit"),
+});
+
+export type RequestsLimitInput = zod.input<typeof RequestsLimitInput>;
+export type RequestsLimitInputOutput = zod.output<typeof RequestsLimitInput>;
+
+export const memberRequestsInputBodyLimitsMax = 100;
+
+export const MemberRequestsInputBody = zod.object({
+  autoApprove: zod.boolean(),
+  limits: zod
+    .array(RequestsLimitInput)
+    .max(memberRequestsInputBodyLimitsMax)
+    .nullish()
+    .describe("A Content Type left out uses the default"),
+});
+
+export type MemberRequestsInputBody = zod.input<typeof MemberRequestsInputBody>;
+export type MemberRequestsInputBodyOutput = zod.output<typeof MemberRequestsInputBody>;
+
 export const MergeTrackerInputBody = zod.object({
   into: zod.uuid().describe("The Tracker it merges into, which is kept"),
 });
@@ -11016,6 +11240,9 @@ export const NewSignupLinkInputBody = zod.object({
     .max(newSignupLinkInputBodyMediaServersMax)
     .nullish()
     .describe("The Media Servers to offer the new Member, each shown to Members"),
+  requests: IdentityRequestGrant.exactOptional().describe(
+    "The Member's request settings; absent uses the defaults",
+  ),
 });
 
 export type NewSignupLinkInputBody = zod.input<typeof NewSignupLinkInputBody>;
@@ -13200,20 +13427,696 @@ export const ReplaceInputBody = zod.object({
 export type ReplaceInputBody = zod.input<typeof ReplaceInputBody>;
 export type ReplaceInputBodyOutput = zod.output<typeof ReplaceInputBody>;
 
+export const requestsTypeCountUsedMin = 0;
+
+export const RequestsTypeCount = zod.object({
+  contentType: zod.string(),
+  used: zod.int().min(requestsTypeCountUsedMin),
+});
+
+export type RequestsTypeCount = zod.input<typeof RequestsTypeCount>;
+export type RequestsTypeCountOutput = zod.output<typeof RequestsTypeCount>;
+
+export const requestsAccountUseTotalMin = 0;
+
+export const RequestsAccountUse = zod.object({
+  accountId: zod.uuid(),
+  total: zod
+    .int()
+    .min(requestsAccountUseTotalMin)
+    .describe("Requests this week that were approved automatically, across every Content Type"),
+  types: zod.array(RequestsTypeCount),
+});
+
+export type RequestsAccountUse = zod.input<typeof RequestsAccountUse>;
+export type RequestsAccountUseOutput = zod.output<typeof RequestsAccountUse>;
+
+export const requestsViewCountsAvailableMin = 0;
+
+export const requestsViewCountsDelayedMin = 0;
+
+export const requestsViewCountsDeniedMin = 0;
+
+export const requestsViewCountsInProgressMin = 0;
+
+export const requestsViewCountsPendingMin = 0;
+
+export const RequestsViewCounts = zod.object({
+  available: zod.int().min(requestsViewCountsAvailableMin),
+  delayed: zod
+    .int()
+    .min(requestsViewCountsDelayedMin)
+    .describe("The In progress Requests that are Delayed"),
+  denied: zod.int().min(requestsViewCountsDeniedMin),
+  inProgress: zod.int().min(requestsViewCountsInProgressMin),
+  pending: zod.int().min(requestsViewCountsPendingMin),
+});
+
+export type RequestsViewCounts = zod.input<typeof RequestsViewCounts>;
+export type RequestsViewCountsOutput = zod.output<typeof RequestsViewCounts>;
+
+export const RequestsLevelStage = zod.object({
+  key: zod.string(),
+  label: zod.string(),
+  stage: zod.enum([
+    "pending",
+    "approved",
+    "searching",
+    "downloading",
+    "processing",
+    "available",
+    "denied",
+  ]),
+});
+
+export type RequestsLevelStage = zod.input<typeof RequestsLevelStage>;
+export type RequestsLevelStageOutput = zod.output<typeof RequestsLevelStage>;
+
+export const RequestsPick = zod.object({
+  key: zod.string(),
+  label: zod.string().describe("The catalog's words when the Request was made"),
+});
+
+export type RequestsPick = zod.input<typeof RequestsPick>;
+export type RequestsPickOutput = zod.output<typeof RequestsPick>;
+
+export const RequestsItemPick = zod.object({
+  in: zod
+    .union([RequestsPick, zod.null()])
+    .describe("The level the Item sits in; null for a Content Type with no levels"),
+  key: zod.string(),
+  label: zod.string().describe("The catalog's words when the Request was made"),
+});
+
+export type RequestsItemPick = zod.input<typeof RequestsItemPick>;
+export type RequestsItemPickOutput = zod.output<typeof RequestsItemPick>;
+
+export const RequestsPicks = zod.object({
+  items: zod
+    .array(RequestsItemPick)
+    .describe(
+      "Items picked on their own. With no levels and no Items the Request is the whole Work",
+    ),
+  levels: zod.array(RequestsPick),
+});
+
+export type RequestsPicks = zod.input<typeof RequestsPicks>;
+export type RequestsPicksOutput = zod.output<typeof RequestsPicks>;
+
+export const requestsProgressDoneMin = 0;
+
+export const requestsProgressTotalMin = 0;
+
+export const RequestsProgress = zod.object({
+  done: zod.int().min(requestsProgressDoneMin).describe("Bytes downloaded, as last recorded"),
+  total: zod.int().min(requestsProgressTotalMin),
+});
+
+export type RequestsProgress = zod.input<typeof RequestsProgress>;
+export type RequestsProgressOutput = zod.output<typeof RequestsProgress>;
+
+export const RequestsRequester = zod.object({
+  disabled: zod.boolean(),
+  id: zod.uuid(),
+  name: zod.string(),
+});
+
+export type RequestsRequester = zod.input<typeof RequestsRequester>;
+export type RequestsRequesterOutput = zod.output<typeof RequestsRequester>;
+
+export const requestsAdminRequestWatchersMin = 0;
+
+export const RequestsAdminRequest = zod.object({
+  approval: zod
+    .union([
+      zod.literal("admin"),
+      zod.literal("auto"),
+      zod.literal("own"),
+      zod.literal("library"),
+      zod.literal(null),
+    ])
+    .nullable()
+    .describe(
+      "How it was approved: by an Admin or the API key, automatically within the Member's limit, an Admin's own, or because the library already monitored everything; null unless approved",
+    ),
+  availableAt: zod.iso
+    .datetime({ offset: true })
+    .nullable()
+    .describe("null until it is ready to watch"),
+  blocked: zod
+    .union([zod.literal("type_off"), zod.literal("no_root"), zod.literal(null)])
+    .nullable()
+    .describe("Why an approval when it was made couldn't add it; null for none"),
+  contentType: zod.string(),
+  decidedAt: zod.iso.datetime({ offset: true }).nullable().describe("null while Pending"),
+  decidedBy: zod
+    .string()
+    .nullable()
+    .describe(
+      "The Admin who approved or denied it; null for the API key, an automatic approval, and while Pending",
+    ),
+  delayed: zod.boolean().describe("Taking longer than the Delayed time"),
+  delayedWhy: zod
+    .array(zod.enum(["no_file", "failed", "unmonitored"]))
+    .describe("Each reason it is Delayed; empty unless delayed"),
+  future: zod.boolean().describe("Items a refresh adds are part of the Request"),
+  gone: zod.boolean().describe("Approved, and the Work is no longer in the library"),
+  id: zod.uuid(),
+  key: zod.string().describe("The Work's catalog key"),
+  label: zod.string().describe("The Work's title when the Request was made"),
+  levels: zod
+    .array(RequestsLevelStage)
+    .describe("Each top level a pick touches, in the Work's order"),
+  madeAt: zod.iso.datetime({ offset: true }),
+  note: zod
+    .string()
+    .exactOptional()
+    .describe(
+      "The requester's note, only to the requester, the Accounts that follow it and Admins",
+    ),
+  picks: RequestsPicks,
+  poster: zod
+    .string()
+    .nullable()
+    .describe("The poster's image path; null when the catalog had none"),
+  progress: zod
+    .union([RequestsProgress, zod.null()])
+    .describe("Summed over the downloads its stage reads; null while nothing downloads"),
+  reason: zod
+    .string()
+    .exactOptional()
+    .describe(
+      "Why it was denied, or what approval left out, only to the requester, the Accounts that follow it and Admins",
+    ),
+  releaseDay: zod.iso
+    .date()
+    .nullable()
+    .describe("The next day something it asks for comes out; null for none"),
+  requester: zod.union([RequestsRequester, zod.null()]).describe("null for a Former Member"),
+  stage: zod.enum([
+    "pending",
+    "approved",
+    "searching",
+    "downloading",
+    "processing",
+    "available",
+    "denied",
+  ]),
+  watchers: zod.int().min(requestsAdminRequestWatchersMin).describe("How many Accounts follow it"),
+  workId: zod.uuid().nullable().describe("null while the Work isn't in the library"),
+});
+
+export type RequestsAdminRequest = zod.input<typeof RequestsAdminRequest>;
+export type RequestsAdminRequestOutput = zod.output<typeof RequestsAdminRequest>;
+
+export const RequestsAdminPage = zod.object({
+  counts: RequestsViewCounts,
+  next: zod.string().exactOptional().describe("The cursor of the next page; absent on the last"),
+  rows: zod.array(RequestsAdminRequest),
+});
+
+export type RequestsAdminPage = zod.input<typeof RequestsAdminPage>;
+export type RequestsAdminPageOutput = zod.output<typeof RequestsAdminPage>;
+
+export const RequestsApproved = zod.object({
+  itemIds: zod.array(zod.uuid()).describe("The Items approval monitored"),
+  request: RequestsAdminRequest,
+  workId: zod.uuid(),
+});
+
+export type RequestsApproved = zod.input<typeof RequestsApproved>;
+export type RequestsApprovedOutput = zod.output<typeof RequestsApproved>;
+
+export const RequestsBrief = zod.object({
+  following: zod.boolean(),
+  id: zod.uuid(),
+  mine: zod.boolean(),
+  stage: zod.enum([
+    "pending",
+    "approved",
+    "searching",
+    "downloading",
+    "processing",
+    "available",
+    "denied",
+  ]),
+});
+
+export type RequestsBrief = zod.input<typeof RequestsBrief>;
+export type RequestsBriefOutput = zod.output<typeof RequestsBrief>;
+
 export const RequestsChanged = zod.object({});
 
 export type RequestsChanged = zod.input<typeof RequestsChanged>;
 export type RequestsChangedOutput = zod.output<typeof RequestsChanged>;
+
+export const RequestsPlacement = zod.object({
+  profileId: zod.uuid().nullable().describe("null when none is set"),
+  rootId: zod.uuid().nullable().describe("null when none is set"),
+});
+
+export type RequestsPlacement = zod.input<typeof RequestsPlacement>;
+export type RequestsPlacementOutput = zod.output<typeof RequestsPlacement>;
+
+export const requestsDetailSearchItemsMin = 0;
+
+export const requestsDetailWatchersMin = 0;
+
+export const RequestsDetail = zod.object({
+  approval: zod
+    .union([
+      zod.literal("admin"),
+      zod.literal("auto"),
+      zod.literal("own"),
+      zod.literal("library"),
+      zod.literal(null),
+    ])
+    .nullable()
+    .describe(
+      "How it was approved: by an Admin or the API key, automatically within the Member's limit, an Admin's own, or because the library already monitored everything; null unless approved",
+    ),
+  availableAt: zod.iso
+    .datetime({ offset: true })
+    .nullable()
+    .describe("null until it is ready to watch"),
+  blocked: zod
+    .union([zod.literal("type_off"), zod.literal("no_root"), zod.literal(null)])
+    .nullable()
+    .describe("Why an approval when it was made couldn't add it; null for none"),
+  contentType: zod.string(),
+  decidedAt: zod.iso.datetime({ offset: true }).nullable().describe("null while Pending"),
+  decidedBy: zod
+    .string()
+    .nullable()
+    .describe(
+      "The Admin who approved or denied it; null for the API key, an automatic approval, and while Pending",
+    ),
+  defaults: RequestsPlacement.describe("The Profile and root an approval gives a new Work"),
+  delayed: zod.boolean().describe("Taking longer than the Delayed time"),
+  delayedWhy: zod
+    .array(zod.enum(["no_file", "failed", "unmonitored"]))
+    .describe("Each reason it is Delayed; empty unless delayed"),
+  future: zod.boolean().describe("Items a refresh adds are part of the Request"),
+  gone: zod.boolean().describe("Approved, and the Work is no longer in the library"),
+  gonePicks: zod.array(RequestsPick).describe("Picks the Work no longer has"),
+  id: zod.uuid(),
+  inLibrary: zod.boolean(),
+  key: zod.string().describe("The Work's catalog key"),
+  label: zod.string().describe("The Work's title when the Request was made"),
+  levels: zod
+    .array(RequestsLevelStage)
+    .describe("Each top level a pick touches, in the Work's order"),
+  madeAt: zod.iso.datetime({ offset: true }),
+  note: zod
+    .string()
+    .exactOptional()
+    .describe(
+      "The requester's note, only to the requester, the Accounts that follow it and Admins",
+    ),
+  picks: RequestsPicks,
+  poster: zod
+    .string()
+    .nullable()
+    .describe("The poster's image path; null when the catalog had none"),
+  progress: zod
+    .union([RequestsProgress, zod.null()])
+    .describe("Summed over the downloads its stage reads; null while nothing downloads"),
+  reason: zod
+    .string()
+    .exactOptional()
+    .describe(
+      "Why it was denied, or what approval left out, only to the requester, the Accounts that follow it and Admins",
+    ),
+  releaseDay: zod.iso
+    .date()
+    .nullable()
+    .describe("The next day something it asks for comes out; null for none"),
+  requester: zod.union([RequestsRequester, zod.null()]).describe("null for a Former Member"),
+  searchItems: zod
+    .int()
+    .min(requestsDetailSearchItemsMin)
+    .describe("How many Items approving searches for"),
+  stage: zod.enum([
+    "pending",
+    "approved",
+    "searching",
+    "downloading",
+    "processing",
+    "available",
+    "denied",
+  ]),
+  watchers: zod.int().min(requestsDetailWatchersMin).describe("How many Accounts follow it"),
+  work: zod
+    .union([RequestsPlacement, zod.null()])
+    .describe("The Work's own Profile and root; null while it isn't in the library"),
+  workId: zod.uuid().nullable().describe("null while the Work isn't in the library"),
+});
+
+export type RequestsDetail = zod.input<typeof RequestsDetail>;
+export type RequestsDetailOutput = zod.output<typeof RequestsDetail>;
+
+export const RequestsFollowable = zod.object({
+  following: zod.boolean().describe("Whether the caller follows it"),
+  id: zod.uuid(),
+  requester: zod
+    .string()
+    .nullable()
+    .describe("The requester's display name; null for a Former Member"),
+  stage: zod.enum([
+    "pending",
+    "approved",
+    "searching",
+    "downloading",
+    "processing",
+    "available",
+    "denied",
+  ]),
+});
+
+export type RequestsFollowable = zod.input<typeof RequestsFollowable>;
+export type RequestsFollowableOutput = zod.output<typeof RequestsFollowable>;
+
+export const RequestsFound = zod.object({
+  availability: zod
+    .enum(["none", "partly", "requested", "playable"])
+    .describe(
+      "playable when everything released is ready to watch, partly when some of it is, requested when an active Request names some of it",
+    ),
+  key: zod.string(),
+  label: zod.string(),
+  overview: zod.string(),
+  poster: zod.string().nullable().describe("null when the catalog has none"),
+  request: zod
+    .union([RequestsBrief, zod.null()])
+    .describe("The active Request naming it; null for none"),
+  workId: zod.uuid().nullable().describe("null while the Work isn't in the library"),
+  year: zod.int().nullable().describe("null when the catalog has none"),
+});
+
+export type RequestsFound = zod.input<typeof RequestsFound>;
+export type RequestsFoundOutput = zod.output<typeof RequestsFound>;
+
+export const requestsIdsBodyIdsMax = 100;
+
+export const RequestsIdsBody = zod.object({
+  ids: zod.array(zod.uuid()).min(1).max(requestsIdsBodyIdsMax).nullable(),
+});
+
+export type RequestsIdsBody = zod.input<typeof RequestsIdsBody>;
+export type RequestsIdsBodyOutput = zod.output<typeof RequestsIdsBody>;
+
+export const RequestsItemRequest = zod.object({
+  following: zod.boolean(),
+  id: zod.uuid(),
+  mine: zod.boolean(),
+});
+
+export type RequestsItemRequest = zod.input<typeof RequestsItemRequest>;
+export type RequestsItemRequestOutput = zod.output<typeof RequestsItemRequest>;
 
 export const RequestsListed = zod.object({});
 
 export type RequestsListed = zod.input<typeof RequestsListed>;
 export type RequestsListedOutput = zod.output<typeof RequestsListed>;
 
+export const requestsMemberRequestWatchersMin = 0;
+
+export const RequestsMemberRequest = zod.object({
+  availableAt: zod.iso
+    .datetime({ offset: true })
+    .nullable()
+    .describe("null until it is ready to watch"),
+  contentType: zod.string(),
+  decidedAt: zod.iso.datetime({ offset: true }).nullable().describe("null while Pending"),
+  delayed: zod.boolean().describe("Taking longer than the Delayed time"),
+  following: zod.boolean().describe("The caller follows it"),
+  future: zod.boolean().describe("Items a refresh adds are part of the Request"),
+  gone: zod.boolean().describe("Approved, and the Work is no longer in the library"),
+  id: zod.uuid(),
+  key: zod.string().describe("The Work's catalog key"),
+  label: zod.string().describe("The Work's title when the Request was made"),
+  levels: zod
+    .array(RequestsLevelStage)
+    .describe("Each top level a pick touches, in the Work's order"),
+  madeAt: zod.iso.datetime({ offset: true }),
+  mine: zod.boolean().describe("The caller made it"),
+  note: zod
+    .string()
+    .exactOptional()
+    .describe(
+      "The requester's note, only to the requester, the Accounts that follow it and Admins",
+    ),
+  picks: RequestsPicks,
+  poster: zod
+    .string()
+    .nullable()
+    .describe("The poster's image path; null when the catalog had none"),
+  progress: zod
+    .union([RequestsProgress, zod.null()])
+    .describe("Summed over the downloads its stage reads; null while nothing downloads"),
+  reason: zod
+    .string()
+    .exactOptional()
+    .describe(
+      "Why it was denied, or what approval left out, only to the requester, the Accounts that follow it and Admins",
+    ),
+  releaseDay: zod.iso
+    .date()
+    .nullable()
+    .describe("The next day something it asks for comes out; null for none"),
+  requester: zod
+    .string()
+    .nullable()
+    .describe("The requester's display name; null for a Former Member"),
+  stage: zod.enum([
+    "pending",
+    "approved",
+    "searching",
+    "downloading",
+    "processing",
+    "available",
+    "denied",
+  ]),
+  watchers: zod.int().min(requestsMemberRequestWatchersMin).describe("How many Accounts follow it"),
+  workId: zod.uuid().nullable().describe("null while the Work isn't in the library"),
+});
+
+export type RequestsMemberRequest = zod.input<typeof RequestsMemberRequest>;
+export type RequestsMemberRequestOutput = zod.output<typeof RequestsMemberRequest>;
+
+export const RequestsMade = zod.object({
+  covered: zod
+    .array(RequestsFollowable)
+    .describe("The active Requests that already named some of what was asked for, to follow"),
+  request: RequestsMemberRequest,
+});
+
+export type RequestsMade = zod.input<typeof RequestsMade>;
+export type RequestsMadeOutput = zod.output<typeof RequestsMade>;
+
+export const RequestsNoun = zod.object({
+  many: zod.string(),
+  one: zod.string(),
+});
+
+export type RequestsNoun = zod.input<typeof RequestsNoun>;
+export type RequestsNounOutput = zod.output<typeof RequestsNoun>;
+
+export const requestsWeeklyWeeklyMin = 0;
+export const requestsWeeklyWeeklyMax = 100;
+
+export const RequestsWeekly = zod.object({
+  weekly: zod
+    .int()
+    .min(requestsWeeklyWeeklyMin)
+    .max(requestsWeeklyWeeklyMax)
+    .nullable()
+    .describe("null for No limit"),
+});
+
+export type RequestsWeekly = zod.input<typeof RequestsWeekly>;
+export type RequestsWeeklyOutput = zod.output<typeof RequestsWeekly>;
+
+export const requestsMemberLimitDefaultMin = 0;
+export const requestsMemberLimitDefaultMax = 100;
+
+export const requestsMemberLimitLimitMin = 0;
+export const requestsMemberLimitLimitMax = 100;
+
+export const requestsMemberLimitUsedMin = 0;
+
+export const RequestsMemberLimit = zod.object({
+  contentType: zod.string(),
+  default: zod
+    .int()
+    .min(requestsMemberLimitDefaultMin)
+    .max(requestsMemberLimitDefaultMax)
+    .nullable()
+    .describe("The default limit; null for No limit"),
+  limit: zod
+    .int()
+    .min(requestsMemberLimitLimitMin)
+    .max(requestsMemberLimitLimitMax)
+    .nullable()
+    .describe("The limit that applies; null for No limit"),
+  noun: RequestsNoun,
+  override: zod
+    .union([RequestsWeekly, zod.null()])
+    .describe("The Account's own limit; null when it uses the default"),
+  used: zod
+    .int()
+    .min(requestsMemberLimitUsedMin)
+    .describe("Requests this week that were approved automatically"),
+});
+
+export type RequestsMemberLimit = zod.input<typeof RequestsMemberLimit>;
+export type RequestsMemberLimitOutput = zod.output<typeof RequestsMemberLimit>;
+
+export const RequestsMemberPage = zod.object({
+  next: zod.string().exactOptional().describe("The cursor of the next page; absent on the last"),
+  rows: zod.array(RequestsMemberRequest),
+});
+
+export type RequestsMemberPage = zod.input<typeof RequestsMemberPage>;
+export type RequestsMemberPageOutput = zod.output<typeof RequestsMemberPage>;
+
+export const RequestsMemberRequests = zod.object({
+  autoApprove: zod.boolean(),
+  types: zod.array(RequestsMemberLimit).describe("Each Content Type Members can ask for"),
+});
+
+export type RequestsMemberRequests = zod.input<typeof RequestsMemberRequests>;
+export type RequestsMemberRequestsOutput = zod.output<typeof RequestsMemberRequests>;
+
+export const requestsMemberTypeUseLimitMin = 0;
+export const requestsMemberTypeUseLimitMax = 100;
+
+export const requestsMemberTypeUseUsedMin = 0;
+
+export const RequestsMemberTypeUse = zod.object({
+  contentType: zod.string(),
+  limit: zod
+    .int()
+    .min(requestsMemberTypeUseLimitMin)
+    .max(requestsMemberTypeUseLimitMax)
+    .nullable()
+    .describe("Requests a week approved automatically; null for No limit"),
+  noun: RequestsNoun,
+  renewsAt: zod.iso.datetime({ offset: true }).describe("When the week renews"),
+  used: zod
+    .int()
+    .min(requestsMemberTypeUseUsedMin)
+    .describe("Requests this week that were approved automatically"),
+});
+
+export type RequestsMemberTypeUse = zod.input<typeof RequestsMemberTypeUse>;
+export type RequestsMemberTypeUseOutput = zod.output<typeof RequestsMemberTypeUse>;
+
+export const RequestsMemberStatus = zod.object({
+  autoApprove: zod.boolean(),
+  open: zod.boolean().describe("Whether Members can ask for anything"),
+  types: zod.array(RequestsMemberTypeUse).describe("Each Content Type Members can ask for"),
+  zone: zod
+    .string()
+    .describe("The Controller's time zone, as an IANA name, that the week renews in"),
+});
+
+export type RequestsMemberStatus = zod.input<typeof RequestsMemberStatus>;
+export type RequestsMemberStatusOutput = zod.output<typeof RequestsMemberStatus>;
+
 export const RequestsMyChanged = zod.object({});
 
 export type RequestsMyChanged = zod.input<typeof RequestsMyChanged>;
 export type RequestsMyChangedOutput = zod.output<typeof RequestsMyChanged>;
+
+export const RequestsOutcome = zod.object({
+  id: zod.uuid(),
+  outcome: zod.enum([
+    "approved",
+    "denied",
+    "deleted",
+    "not_pending",
+    "not_found",
+    "type_off",
+    "no_root",
+    "catalog_unreachable",
+  ]),
+});
+
+export type RequestsOutcome = zod.input<typeof RequestsOutcome>;
+export type RequestsOutcomeOutput = zod.output<typeof RequestsOutcome>;
+
+export const RequestsOutcomes = zod.object({
+  results: zod.array(RequestsOutcome).describe("One per id, in the order asked"),
+});
+
+export type RequestsOutcomes = zod.input<typeof RequestsOutcomes>;
+export type RequestsOutcomesOutput = zod.output<typeof RequestsOutcomes>;
+
+export const RequestsRequestSettings = zod.object({
+  settings: zod
+    .array(SettingField)
+    .describe(
+      "Take Requests and the default limit per Content Type, then the settings under Details",
+    ),
+});
+
+export type RequestsRequestSettings = zod.input<typeof RequestsRequestSettings>;
+export type RequestsRequestSettingsOutput = zod.output<typeof RequestsRequestSettings>;
+
+export const RequestsSearchResults = zod.object({
+  results: zod.array(RequestsFound),
+});
+
+export type RequestsSearchResults = zod.input<typeof RequestsSearchResults>;
+export type RequestsSearchResultsOutput = zod.output<typeof RequestsSearchResults>;
+
+export const RequestsSheetItem = zod.object({
+  key: zod.string(),
+  label: zod.string(),
+  monitored: zod.boolean(),
+  playable: zod.boolean().describe("Ready to watch"),
+  releaseDay: zod.iso.date().nullable().describe("null when unknown"),
+  released: zod.boolean(),
+  request: zod
+    .union([RequestsItemRequest, zod.null()])
+    .describe("The active Request naming it; null for none"),
+});
+
+export type RequestsSheetItem = zod.input<typeof RequestsSheetItem>;
+export type RequestsSheetItemOutput = zod.output<typeof RequestsSheetItem>;
+
+export const RequestsSheetLevel = zod.object({
+  aside: zod.boolean(),
+  items: zod.array(RequestsSheetItem),
+  key: zod.string(),
+  label: zod.string(),
+});
+
+export type RequestsSheetLevel = zod.input<typeof RequestsSheetLevel>;
+export type RequestsSheetLevelOutput = zod.output<typeof RequestsSheetLevel>;
+
+export const RequestsSheet = zod.object({
+  contentType: zod.string(),
+  grows: zod.boolean().describe("The Content Type's Works gain Items, so future means something"),
+  items: zod.array(RequestsSheetItem).describe("Items in no level"),
+  key: zod.string(),
+  label: zod.string(),
+  levels: zod.array(RequestsSheetLevel),
+  workId: zod.uuid().nullable().describe("null while the Work isn't in the library"),
+});
+
+export type RequestsSheet = zod.input<typeof RequestsSheet>;
+export type RequestsSheetOutput = zod.output<typeof RequestsSheet>;
+
+export const RequestsUsage = zod.object({
+  accounts: zod
+    .array(RequestsAccountUse)
+    .describe("Each Member with a Request approved automatically this week"),
+});
+
+export type RequestsUsage = zod.input<typeof RequestsUsage>;
+export type RequestsUsageOutput = zod.output<typeof RequestsUsage>;
 
 export const ResetLinkInputBody = zod.object({
   removePasskeys: zod
@@ -13802,7 +14705,11 @@ export type ShellBannerOutput = zod.output<typeof ShellBanner>;
 
 export const shellCountsActivityMin = 0;
 
+export const shellCountsDelayedRequestsMin = 0;
+
 export const shellCountsPendingImportsMin = 0;
+
+export const shellCountsPendingRequestsMin = 0;
 
 export const ShellCounts = zod.object({
   activity: zod
@@ -13810,6 +14717,10 @@ export const ShellCounts = zod.object({
     .min(shellCountsActivityMin)
     .describe("The Grabs neither imported nor failed, and the Conversions running"),
   alerts: ShellAlerts,
+  delayedRequests: zod
+    .int()
+    .min(shellCountsDelayedRequestsMin)
+    .describe("The In progress Requests that are Delayed; requests.changed keeps it current"),
   downloads: DownloadclientsAggregate.describe(
     "Every download at once; torrents.live keeps it current",
   ),
@@ -13817,6 +14728,10 @@ export const ShellCounts = zod.object({
     .int()
     .min(shellCountsPendingImportsMin)
     .describe("The Imports, of any source, with a file waiting for the Admin, ignored ones aside"),
+  pendingRequests: zod
+    .int()
+    .min(shellCountsPendingRequestsMin)
+    .describe("The Pending Requests; requests.changed keeps it current"),
   reconciling: zod
     .union([ShellBanner, zod.null()])
     .describe(
@@ -16630,6 +17545,12 @@ export const WorksWorkView = zod.object({
   profile: WorksWorkProfile.describe("The Profile the Work wants from"),
   ratings: zod.array(WorksRating).describe("The Work's own, by source"),
   refreshedAt: zod.iso.datetime({ offset: true }),
+  requestedBy: zod
+    .string()
+    .nullable()
+    .describe(
+      "The display name of whoever made the earliest Request naming the Work; null for none",
+    ),
   root: zod
     .union([WorksWorkRoot, zod.null()])
     .describe("The root the Work lives in; null while it has none"),

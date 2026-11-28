@@ -400,8 +400,6 @@ func (s surfaceNode) Requests() (*requests.Requests, bool) {
 	return h.requests, true
 }
 
-// RequestedWorks is every Work an approved Request names, none off a
-// Controller.
 func (s surfaceNode) RequestedWorks() map[works.WorkID]bool {
 	if r, ok := s.Requests(); ok {
 		return r.RequestedWorks()
@@ -409,8 +407,6 @@ func (s surfaceNode) RequestedWorks() map[works.WorkID]bool {
 	return nil
 }
 
-// RequestedBy is whoever made the earliest Request naming w, none off a
-// Controller.
 func (s surfaceNode) RequestedBy(w works.WorkID) (string, bool) {
 	if r, ok := s.Requests(); ok {
 		return r.RequestedBy(w)

@@ -22,6 +22,7 @@ export * from "./notifications/notifications.ts";
 export * from "./pairing/pairing.ts";
 export * from "./reachability/reachability.ts";
 export * from "./reconciling/reconciling.ts";
+export * from "./requests/requests.ts";
 export * from "./restore/restore.ts";
 export * from "./roots/roots.ts";
 export * from "./serving/serving.ts";
