@@ -58,7 +58,7 @@ const shown = () =>
 
 const announced = () => page.getByText(/ moved /u);
 
-test("the arrow keys on a handle move its row and keep focus there, announcing the rank, and dragging a row by its handle reorders the list", async () => {
+test("the arrow keys on a handle move its row and keep focus there, announcing the rank", async () => {
   renderKit(<Qualities initial={[item("Bluray"), item("WEB"), item("HDTV")]} />);
   await expect.element(list()).toHaveAccessibleDescription("Higher ranks are grabbed first.");
   expect(shown()).toEqual(["Rank 1Bluray", "Rank 2WEB", "Rank 3HDTV"]);
@@ -79,7 +79,10 @@ test("the arrow keys on a handle move its row and keep focus there, announcing t
   await expect.element(handle).toHaveFocus();
   await userEvent.keyboard("{ArrowDown}");
   await expect.poll(shown).toEqual(["Rank 1Bluray", "Rank 2HDTV", "Rank 3WEB"]);
+});
 
+test("dragging a row by its handle reorders the list", async () => {
+  renderKit(<Qualities initial={[item("Bluray"), item("WEB"), item("HDTV")]} />);
   await commands.drag('[data-row="HDTV"] [data-control="handle"]', '[data-row="Bluray"]');
   await expect.poll(shown).toEqual(["Rank 1HDTV", "Rank 2Bluray", "Rank 3WEB"]);
   await expect.element(announced()).toMatchTextContent(/HDTV.+rank 1 of 3/u);
