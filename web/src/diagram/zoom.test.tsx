@@ -123,9 +123,9 @@ test("Safari's trackpad pinch zooms about the pointer and keeps the page from zo
   expect(nodeUnder(at)).toBe(right);
 });
 
-test("Zoom in steps up to five times the fitted view, and Fit goes back to it", async () => {
+test("Zoom in steps up to five times the fitted view and Fit goes back to it, and +, - and 0 zoom while the figure has focus, and the arrow keys still walk its parts", async () => {
   await reducedMotion();
-  await render();
+  const { selected } = await render();
   await userEvent.click(zoomButton("Zoom in"));
   expect(zoom()).toBeCloseTo(1.5);
   await userEvent.click(zoomButton("Zoom out"));
@@ -139,11 +139,7 @@ test("Zoom in steps up to five times the fitted view, and Fit goes back to it", 
   await userEvent.click(zoomButton("Fit"));
   expect(zoom()).toBeCloseTo(1);
   await expect.element(zoomButton("Fit")).toBeDisabled();
-});
 
-test("+, - and 0 zoom while the figure has focus, and the arrow keys still walk its parts", async () => {
-  await reducedMotion();
-  const { selected } = await render();
   document.querySelector<HTMLElement>(".diagram")?.focus();
   await userEvent.keyboard("+");
   expect(zoom()).toBeCloseTo(1.5);

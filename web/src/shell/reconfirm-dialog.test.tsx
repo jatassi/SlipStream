@@ -162,7 +162,7 @@ test("actions that ask at once share one dialog, and one PIN runs them all", asy
   await expect(second).resolves.toMatchObject({ pinOffAfter: { value: 8 } });
 });
 
-test.each([
+const refused = [
   ["a wrong PIN", "1235", "That PIN is wrong."],
   [
     "a turned-off PIN",
@@ -179,20 +179,30 @@ test.each([
     "2222",
     `Too many failed sign-ins from this IP address. Try again ${whenWords(waitEnds, "next", own())}.`,
   ],
-])("%s shows its alert in the dialog and clears the PIN", async (_case, pin, alert) => {
+] as const;
+
+test("each refused PIN shows its alert in the dialog and clears the PIN", async () => {
   const server = reconfirmServer();
   await opened(server);
-  const refused = expect(updateIdentitySettings({ pinWaitAfter: 3 })).rejects.toMatchObject({
+  const action = expect(updateIdentitySettings({ pinWaitAfter: 3 })).rejects.toMatchObject({
     code: "needs_reconfirm",
   });
-  await typePin(pin);
-
-  await expect.element(dialog().getByRole("alert")).toHaveTextContent(alert);
-  await userEvent.click(dialog().getByText("Enter your PIN to continue."));
-  await expect.element(dialog().getByRole("alert")).toHaveTextContent(alert);
-  await expect.element(dialog().getByRole("textbox", { name: "PIN", exact: true })).toHaveValue("");
+  for (const [, pin, alert] of refused) {
+    // oxlint-disable-next-line no-await-in-loop -- each PIN is typed into the dialog the last one left
+    await typePin(pin);
+    // oxlint-disable-next-line no-await-in-loop -- as above
+    await expect.element(dialog().getByRole("alert")).toHaveTextContent(alert);
+    // oxlint-disable-next-line no-await-in-loop -- as above
+    await userEvent.click(dialog().getByText("Enter your PIN to continue."));
+    // oxlint-disable-next-line no-await-in-loop -- as above
+    await expect.element(dialog().getByRole("alert")).toHaveTextContent(alert);
+    // oxlint-disable-next-line no-await-in-loop -- as above
+    await expect
+      .element(dialog().getByRole("textbox", { name: "PIN", exact: true }))
+      .toHaveValue("");
+  }
   await userEvent.click(dialog().getByRole("button", { name: "Cancel" }));
-  await refused;
+  await action;
 });
 
 test("on a phone the dialog is a sheet with the keypad", async () => {

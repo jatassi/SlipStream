@@ -7,6 +7,8 @@ import { renderApp } from "../test/render-app";
 
 const orchard = "3c1e9a52-7b4d-4f0e-8a6c-2d5b9e1f7a03";
 const harvest = "5d7f9b1c-3e5a-4c7e-9f1b-3d5f7a9c1e2b";
+const moving = "0190a000-0000-7000-8000-000000000001";
+const still = "0190a000-0000-7000-8000-000000000002";
 
 test("targets.changed invalidates every Work's cells, and the Works it names with their files", async () => {
   const server = liveServer();
@@ -30,4 +32,20 @@ test("targets.changed invalidates every Work's cells, and the Works it names wit
     orchardFiles: true,
     harvestFiles: false,
   });
+});
+
+test("moves.changed invalidates the Work views it names and no other", async () => {
+  const server = liveServer();
+  const app = renderApp({ path: "/nodes", handlers: server.handlers });
+  await synced(app);
+  const invalidated = seeded(app, {
+    moving: getGetWorkQueryKey(moving),
+    still: getGetWorkQueryKey(still),
+  });
+
+  server.clients[0]?.send({
+    event: "moves.changed",
+    data: { batchIds: [], unitIds: [], workIds: [moving] },
+  });
+  await expect.poll(invalidated).toEqual({ moving: true, still: false });
 });

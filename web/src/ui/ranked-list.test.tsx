@@ -58,7 +58,7 @@ const shown = () =>
 
 const announced = () => page.getByText(/ moved /u);
 
-test("the arrow keys on a handle move its row and keep focus there, announcing the rank", async () => {
+test("the arrow keys on a handle move its row and keep focus there, announcing the rank, and dragging a row by its handle reorders the list", async () => {
   renderKit(<Qualities initial={[item("Bluray"), item("WEB"), item("HDTV")]} />);
   await expect.element(list()).toHaveAccessibleDescription("Higher ranks are grabbed first.");
   expect(shown()).toEqual(["Rank 1Bluray", "Rank 2WEB", "Rank 3HDTV"]);
@@ -79,9 +79,13 @@ test("the arrow keys on a handle move its row and keep focus there, announcing t
   await expect.element(handle).toHaveFocus();
   await userEvent.keyboard("{ArrowDown}");
   await expect.poll(shown).toEqual(["Rank 1Bluray", "Rank 2HDTV", "Rank 3WEB"]);
+
+  await commands.drag('[data-row="HDTV"] [data-control="handle"]', '[data-row="Bluray"]');
+  await expect.poll(shown).toEqual(["Rank 1HDTV", "Rank 2Bluray", "Rank 3WEB"]);
+  await expect.element(announced()).toMatchTextContent(/HDTV.+rank 1 of 3/u);
 });
 
-test("Move up and Move down step a row, and the end rows can't step past the list", async () => {
+test("Move up and Move down step a row, the end rows can't step past the list, and a row's trailing control works in place", async () => {
   renderKit(<Qualities initial={[item("Bluray"), item("WEB"), item("HDTV")]} />);
   await expect.element(page.getByRole("button", { name: "Move Bluray up" })).toBeDisabled();
   await expect.element(page.getByRole("button", { name: "Move HDTV down" })).toBeDisabled();
@@ -97,6 +101,13 @@ test("Move up and Move down step a row, and the end rows can't step past the lis
   await expect
     .element(page.getByRole("button", { name: "Move Bluray", exact: true }))
     .toHaveFocus();
+
+  const accept = page.getByRole("checkbox", { name: "Accept HDTV" });
+  await userEvent.click(accept);
+  await expect.element(accept).toBeChecked();
+  await userEvent.click(page.getByRole("button", { name: "Move HDTV up" }));
+  await expect.poll(shown).toEqual(["Rank 1HDTV", "Rank 2WEB", "Rank 3Bluray"]);
+  await expect.element(page.getByRole("checkbox", { name: "Accept HDTV" })).toBeChecked();
 });
 
 test("a row tied with the one above shares its rank, and a step takes it out of the tier", async () => {
@@ -155,23 +166,6 @@ test("a marker moves like a row, passing a whole tier, and holds no rank", async
     .toEqual(["Rank 1Remux", "Rank 2Bluray", "Rank 2WEB", "Rank 3HDTV", "Cutoff"]);
   await expect.element(page.getByRole("button", { name: "Move Cutoff down" })).toBeDisabled();
   expect(tiersOf(latest)).toEqual([["Remux"], ["Bluray", "WEB"], ["HDTV"]]);
-});
-
-test("a row's trailing control works in place", async () => {
-  renderKit(<Qualities initial={[item("Bluray"), item("WEB")]} />);
-  const accept = page.getByRole("checkbox", { name: "Accept WEB" });
-  await userEvent.click(accept);
-  await expect.element(accept).toBeChecked();
-  await userEvent.click(page.getByRole("button", { name: "Move WEB up" }));
-  await expect.poll(shown).toEqual(["Rank 1WEB", "Rank 2Bluray"]);
-  await expect.element(page.getByRole("checkbox", { name: "Accept WEB" })).toBeChecked();
-});
-
-test("dragging a row by its handle reorders the list", async () => {
-  renderKit(<Qualities initial={[item("Bluray"), item("WEB"), item("HDTV")]} />);
-  await commands.drag('[data-row="HDTV"] [data-control="handle"]', '[data-row="Bluray"]');
-  await expect.poll(shown).toEqual(["Rank 1HDTV", "Rank 2Bluray", "Rank 3WEB"]);
-  await expect.element(announced()).toMatchTextContent(/HDTV.+rank 1 of 3/u);
 });
 
 test("a row dragged into a tier joins it, and a marker dragged into one passes it", async () => {

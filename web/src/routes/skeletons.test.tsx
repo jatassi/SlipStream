@@ -42,7 +42,8 @@ test.each(
     ),
   ]),
 )("%s shows its skeleton while its data loads", async (_id, path) => {
-  renderApp({ path, handlers: pendingForever() });
+  const app = renderApp({ path, handlers: pendingForever() });
+  app.router.update({ ...app.router.options, defaultPendingMs: 0 });
   await expect
     .element(page.getByRole("status").and(page.getByLabelText(/^Loading/u)))
     .toBeVisible();

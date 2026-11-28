@@ -93,68 +93,6 @@ const rowTexts = () =>
     .all()
     .map((row) => row.element().textContent);
 
-test("Accounts lists every Account and the pending Signup links", async () => {
-  renderApp({ path: "/accounts", handlers: accountsPage() });
-  await expect.element(page.getByRole("heading", { name: "Accounts", level: 1 })).toBeVisible();
-  await expect.poll(rowTexts).toHaveLength(3);
-  expect(rowTexts().slice(1)).toEqual([
-    `Ada Okaforada@example.testAdminFine2${shown("age", "2026-10-15T08:30:00Z")}On`,
-    "Grace Lindqvistgrace@example.testMemberLocked0NeverTurned off",
-  ]);
-  await expect
-    .element(page.getByRole("link", { name: "Grace Lindqvist" }))
-    .toHaveAttribute("href", `/accounts/${grace.id}`);
-  await expect
-    .element(page.getByRole("list", { name: "Pending Signup links" }).getByRole("listitem"))
-    .toHaveTextContent(
-      `lin@example.testSent ${shown("clock", pending.issuedAt)} by Ada Okafor · Expires ${shown("clock", pending.expiresAt)} · Offers ${denJellyfin.name}`,
-    );
-});
-
-test("Needs you lists the Members' access waiting on an Admin, and only that", async () => {
-  renderApp({ path: "/accounts", handlers: accountsPage([pending], accessList) });
-  const needing = accessList.rows.filter((row) => row.needsYou);
-  const items = page.getByRole("list", { name: "Needs you" }).getByRole("listitem");
-  await expect.poll(() => items.all()).toHaveLength(needing.length);
-  items.all().forEach((item, index) => {
-    expect(item.element().textContent).toContain(needing[index]?.member.name);
-  });
-});
-
-test("New Signup link shows the link to copy and that email is not set up", async () => {
-  const sent: unknown[] = [];
-  const { router } = renderApp({
-    path: "/accounts",
-    handlers: [
-      ...accountsPage([]),
-      http.post("*/api/v1/signup-links", async ({ request }) => {
-        sent.push(await request.json());
-        return HttpResponse.json(issued("lin@example.test"), { status: 201 });
-      }),
-    ],
-  });
-  await expect
-    .element(page.getByText("No Signup links are waiting.", { exact: false }))
-    .toBeVisible();
-  await userEvent.click(page.getByRole("button", { name: "New Signup link" }));
-  const dialog = page.getByRole("dialog", { name: "New Signup link" });
-  await expect.poll(() => router.state.location.search).toEqual({ newLink: true });
-  await userEvent.fill(dialog.getByRole("textbox", { name: "Email" }), " lin@example.test ");
-  await userEvent.click(dialog.getByRole("button", { name: "Make the link" }));
-
-  await expect
-    .element(dialog.getByRole("textbox", { name: "Signup link" }))
-    .toHaveValue("https://media.example.test/signup#token=abc123");
-  await expect
-    .element(dialog.getByText("Email isn't set up. Copy the link and send it yourself."))
-    .toBeVisible();
-  expect(sent).toEqual([{ email: "lin@example.test", mediaServers: [] }]);
-
-  await userEvent.click(dialog.getByRole("button", { name: "Done" }));
-  await expect.element(dialog).not.toBeInTheDocument();
-  expect(router.state.location.search).toEqual({});
-});
-
 test("an email that already has an Account is refused on the field", async () => {
   renderApp({
     path: "/accounts?newLink=true",
@@ -174,7 +112,7 @@ test("an email that already has an Account is refused on the field", async () =>
     .toHaveAttribute("href", `/accounts/${grace.id}`);
 });
 
-test("with no address set, the dialog asks for it, saves it and then makes the link", async () => {
+test("with no address set, the dialog asks for it, saves it and then makes the link to copy, since email isn't set up", async () => {
   const calls: string[] = [];
   let addressSet = false;
   renderApp({
@@ -214,6 +152,9 @@ test("with no address set, the dialog asks for it, saves it and then makes the l
   await expect
     .element(dialog.getByRole("textbox", { name: "Signup link" }))
     .toHaveValue("https://media.example.test/signup#token=abc123");
+  await expect
+    .element(dialog.getByText("Email isn't set up. Copy the link and send it yourself."))
+    .toBeVisible();
   expect(calls).toEqual([
     "POST signup-links",
     'PUT {"address":"https://media.example.test"}',
@@ -222,7 +163,7 @@ test("with no address set, the dialog asks for it, saves it and then makes the l
 });
 
 const pendingLinkHandlers = (calls: string[]) => [
-  ...accountsPage(),
+  ...accountsPage([pending], accessList),
   getGetSignupLinkMockHandler({
     link: pending,
     url: "https://media.example.test/signup#token=first",
@@ -240,12 +181,40 @@ const pendingLinkHandlers = (calls: string[]) => [
   }),
 ];
 
-test("a pending link copies, sends again and withdraws", async () => {
+async function expectNeedsYouRows() {
+  const needing = accessList.rows.filter((row) => row.needsYou);
+  const items = page.getByRole("list", { name: "Needs you" }).getByRole("listitem");
+  await expect.poll(() => items.all()).toHaveLength(needing.length);
+  items.all().forEach((item, index) => {
+    expect(item.element().textContent).toContain(needing[index]?.member.name);
+  });
+}
+
+async function pickPendingAction(name: string) {
+  await userEvent.click(actions());
+  await userEvent.click(page.getByRole("menuitem", { name }));
+}
+
+test("Accounts lists every Account, the Members' access waiting on an Admin, and the pending Signup links, and a pending link copies, sends again and withdraws", async () => {
   const calls: string[] = [];
   renderApp({ path: "/accounts", handlers: pendingLinkHandlers(calls) });
+  await expect.element(page.getByRole("heading", { name: "Accounts", level: 1 })).toBeVisible();
+  await expect.poll(rowTexts).toHaveLength(3);
+  expect(rowTexts().slice(1)).toEqual([
+    `Ada Okaforada@example.testAdminFine2${shown("age", "2026-10-15T08:30:00Z")}On`,
+    "Grace Lindqvistgrace@example.testMemberLocked0NeverTurned off",
+  ]);
+  await expect
+    .element(page.getByRole("link", { name: "Grace Lindqvist" }))
+    .toHaveAttribute("href", `/accounts/${grace.id}`);
+  await expect
+    .element(page.getByRole("list", { name: "Pending Signup links" }).getByRole("listitem"))
+    .toHaveTextContent(
+      `lin@example.testSent ${shown("clock", pending.issuedAt)} by Ada Okafor · Expires ${shown("clock", pending.expiresAt)} · Offers ${denJellyfin.name}`,
+    );
+  await expectNeedsYouRows();
 
-  await userEvent.click(actions());
-  await userEvent.click(page.getByRole("menuitem", { name: "Copy link" }));
+  await pickPendingAction("Copy link");
   const copy = page.getByRole("dialog", { name: "Signup link for lin@example.test" });
   await expect
     .element(copy.getByRole("textbox", { name: "Signup link" }))
@@ -253,8 +222,7 @@ test("a pending link copies, sends again and withdraws", async () => {
   await userEvent.click(copy.getByRole("button", { name: "Done" }));
   await expect.element(copy).not.toBeInTheDocument();
 
-  await userEvent.click(actions());
-  await userEvent.click(page.getByRole("menuitem", { name: "Send again" }));
+  await pickPendingAction("Send again");
   const resend = page.getByRole("dialog", { name: "Send a new Signup link?" });
   await expect
     .element(
@@ -268,8 +236,7 @@ test("a pending link copies, sends again and withdraws", async () => {
   await userEvent.click(resent.getByRole("button", { name: "Done" }));
   await expect.element(resent).not.toBeInTheDocument();
 
-  await userEvent.click(actions());
-  await userEvent.click(page.getByRole("menuitem", { name: "Withdraw" }));
+  await pickPendingAction("Withdraw");
   const withdraw = page.getByRole("dialog", { name: "Withdraw the Signup link?" });
   await userEvent.click(withdraw.getByRole("button", { name: "Withdraw" }));
   await expect.element(withdraw).not.toBeInTheDocument();

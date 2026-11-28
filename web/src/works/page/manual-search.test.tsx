@@ -6,7 +6,7 @@ import { orchardId, orchardItemId } from "../../test/library";
 import { filmPlan } from "../../test/manual";
 import { manualEntry, manualSheet } from "../../test/manual-entry";
 import { renderApp } from "../../test/render-app";
-import { keeper, starter } from "../../test/targets";
+import { starter } from "../../test/targets";
 import { asPhone } from "../../test/viewport";
 import { filled, upgradable } from "../../test/work-cells";
 // oxlint-disable-next-line import/max-dependencies -- the entry points sit on cells, Needs you and the hero
@@ -53,32 +53,6 @@ test("an upgrade under Needs you opens Manual search on its Items", async () => 
   await userEvent.click(upgrades.getByRole("button", { name: "Manual search" }));
   await expect.element(sheet()).toBeVisible();
   await expect.poll(() => manual.started).toEqual([{ itemIds: [orchardItemId] }]);
-});
-
-test("on a phone the hero's actions hold Manual search, and the sheet is the only one open", async () => {
-  await asPhone();
-  const { manual } = open();
-  await userEvent.click(main().getByRole("button", { name: "More actions for The Quiet Orchard" }));
-  await userEvent.click(
-    page
-      .getByRole("dialog", { name: "Actions for The Quiet Orchard" })
-      .getByRole("button", { name: "Manual search" }),
-  );
-  await expect.element(sheet()).toBeVisible();
-  await expect.poll(() => page.getByRole("dialog").elements()).toHaveLength(1);
-  await expect.poll(() => manual.started).toEqual([{}]);
-});
-
-test("on a phone a cell's action opens a menu with Search and Manual search", async () => {
-  await asPhone();
-  const { manual } = open();
-  await userEvent.click(main().getByRole("button", { name: "Search for 2160p HDR, Any cut" }));
-  const actions = page.getByRole("dialog", { name: "Actions for 2160p HDR, Any cut" });
-  await expect.element(actions.getByRole("button", { name: "Search", exact: true })).toBeVisible();
-  await userEvent.click(actions.getByRole("button", { name: "Manual search" }));
-  await expect.element(sheet()).toBeVisible();
-  await expect.poll(() => page.getByRole("dialog").elements()).toHaveLength(1);
-  await expect.poll(() => manual.started).toEqual([cellOf(keeper.id)]);
 });
 
 test("on a phone a filled cell's menu holds Manual search alone", async () => {

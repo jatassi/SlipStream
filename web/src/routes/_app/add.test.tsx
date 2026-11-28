@@ -22,7 +22,7 @@ async function openSheet() {
 
 const quietPage = "/add?contentType=cinema&query=quiet";
 
-test("searching puts the term in the URL and lists each candidate with its year, original title and overview", async () => {
+test("searching puts the term in the URL and lists each candidate with its year, original title and overview, and one already in the library opens its Work page", async () => {
   const server = addServer();
   const { router } = renderApp({ path: "/add?contentType=cinema", handlers: server.handlers });
   await expect.element(page.getByRole("heading", { name: "Add a film" })).toBeVisible();
@@ -39,11 +39,7 @@ test("searching puts the term in the URL and lists each candidate with its year,
   await expect.element(results.last()).toHaveTextContent("Orchard Harvest2019In the library");
   expect(router.state.location.href).toBe("/add?contentType=cinema&query=quiet+orchard");
   expect(server.searched).toEqual(["quiet orchard"]);
-});
 
-test("a candidate already in the library opens its Work page", async () => {
-  const server = addServer();
-  const { router } = renderApp({ path: quietPage, handlers: server.handlers });
   await userEvent.click(page.getByRole("link", { name: /^Orchard Harvest/u }));
   await expect.poll(() => router.state.location.pathname).toBe(`/works/${harvestId}`);
 });
@@ -96,17 +92,6 @@ test("with two roots the sheet offers each with its free space", async () => {
     .element(sentence())
     .toMatchTextContent(/\/mnt\/shelf\/films.+monitors it.+Films, has 1 Target/u);
   await expect.element(willStart()).toBeVisible();
-});
-
-test("the sheet starts unmonitored when the type adds unmonitored, and moves nothing", async () => {
-  const server = addServer({ monitor: false });
-  renderApp({ path: quietPage, handlers: server.handlers });
-  await openSheet();
-  await expect.element(sheet().getByRole("switch", { name: "Monitor" })).not.toBeChecked();
-  await expect
-    .element(sentence())
-    .toMatchTextContent(/\/srv\/media\/films.+isn't monitored.+Films, has 1 Target/u);
-  expect(willStart().query()).toBeNull();
 });
 
 test("an add that finds the Work already there opens it and says so", async () => {

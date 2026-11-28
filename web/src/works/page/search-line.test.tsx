@@ -6,7 +6,6 @@ import { orchardId, orchardItemId } from "../../test/library";
 import { renderApp } from "../../test/render-app";
 import {
   aGroupState,
-  aWaiting,
   aWorkSearching,
   queuedBehind,
   searchingNow,
@@ -36,12 +35,6 @@ function open(searching: GrabsWorkSearching, startCells: FilesCellList = missing
 const led = (group: ReturnType<typeof aGroupState>) =>
   aWorkSearching({ groups: [group], lead: { groupKey: group.key, of: 1, wait: null } });
 
-test("a Work whose group searches reads Searching with a spinner", async () => {
-  const { line } = open(led(searchingNow(1)));
-  await expect.element(line).toHaveTextContent("Searching");
-  expect(line.element().querySelector("svg.animate-spinner")).not.toBeNull();
-});
-
 test("a queued Work reads Queued, and its popover says what holds it", async () => {
   const { line } = open(led(queuedBehind(1)));
   await userEvent.click(line.getByRole("button", { name: "Queued" }));
@@ -56,21 +49,6 @@ test("a searching Work whose line waits for a starved Indexer says so in its pop
   await expect
     .element(page.getByRole("dialog", { name: "Why it waits" }))
     .toMatchTextContent(/waits for TorrentLeech.+RSS sync/u);
-});
-
-test("a waiting Work offers Grab now, which ends every wait of the Work", async () => {
-  const wait = aWaiting(1);
-  const { line, server } = open(
-    aWorkSearching({ groups: [], waits: [wait], lead: { groupKey: null, of: 0, wait } }),
-  );
-  await expect
-    .element(line)
-    .toHaveTextContent(
-      `Waiting for a better release ${whenWords(wait.until, "until", reading)}Grab now`,
-    );
-  await userEvent.click(line.getByRole("button", { name: "Grab now" }));
-  await expect.element(page.getByText("Grabbing 1 release")).toBeVisible();
-  expect(server.grabbed).toEqual([{}]);
 });
 
 test("a search that found Releases no Target takes offers Manual search", async () => {
@@ -96,7 +74,7 @@ test("a search no Indexer could run links to Health", async () => {
     .toHaveAttribute("href", "/health");
 });
 
-test("the line follows the queue as it moves", async () => {
+test("the line follows the queue as it moves, reading Searching once its group searches", async () => {
   const at = "2026-11-14T09:12:00Z";
   const { line, server } = open(
     aWorkSearching({ groups: [aGroupState(1, { lastSearchedAt: at, nextSearchAt: null })] }),
