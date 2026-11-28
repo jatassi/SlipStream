@@ -140,8 +140,8 @@ type search struct {
 	ID         string          `json:"id" format:"uuid"`
 	GroupKey   *string         `json:"groupKey" doc:"The search group the run searched, to compare and never to parse; null for a Manual search's run"`
 	GroupLabel *string         `json:"groupLabel" doc:"The group in words, such as season 3; null for a Manual search's run, and until its Content Type names its groups"`
-	Lane       *string         `json:"lane" enum:"now,bulk,backlog" doc:"The lane it was queued in; null for a Manual search's run"`
-	Trigger    *string         `json:"trigger" enum:"search,search_all,add,monitor,profile,editions,retarget,release_date,refresh,backlog,failed_grab,rss" doc:"What started it; null for a Manual search's run"`
+	Lane       *string         `json:"lane" enum:"now,request,bulk,backlog" doc:"The lane it was queued in; null for a Manual search's run"`
+	Trigger    *string         `json:"trigger" enum:"search,search_all,add,monitor,profile,editions,retarget,release_date,refresh,backlog,failed_grab,rss,request" doc:"What started it; null for a Manual search's run"`
 	ItemIDs    []string        `json:"itemIds" format:"uuid" nullable:"false" doc:"The Items the run searched"`
 	StartedAt  time.Time       `json:"startedAt"`
 	Indexers   []searchIndexer `json:"indexers" nullable:"false" doc:"Each Indexer the run asked or skipped, by priority"`

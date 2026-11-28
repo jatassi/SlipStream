@@ -120,6 +120,8 @@ type world struct {
 	saved      int
 	added      int
 	grabsAdded int
+	// requested is the Items a Member asked for.
+	requested map[works.ItemID]bool
 }
 
 func newWorld(t *testing.T) *world {
@@ -182,6 +184,9 @@ func newWorld(t *testing.T) *world {
 		Library: lib, Sealer: w.sealer, Indexers: xs, Works: w.works, Targets: goals, Files: shelf, Roster: w.r, Router: router, Imports: imports.GrabImports{}, Downloads: clients,
 		Names:   map[works.TypeID]release.Names{contenttypetest.ID: fx, filmsID: fx},
 		Timings: grabs.DefaultTimings(), Today: time.Now, Log: slog.New(slog.DiscardHandler),
+		Requested: func(_ works.WorkID, items []works.ItemID) bool {
+			return slices.ContainsFunc(items, func(it works.ItemID) bool { return w.requested[it] })
+		},
 	})
 	found := imports.New(imports.Config{Library: lib, Works: w.works, Files: shelf, Transfers: transfers.New(transfers.ControllerConfig{Library: lib})})
 	h := home.New(home.Config{
@@ -437,22 +442,24 @@ func ids(gs ...grabs.GrabID) []string {
 	return out
 }
 
-func TestJobsRunNearestAvailableFirstAndEarliestWithinAStop(t *testing.T) {
+func TestJobsRunNearestAvailableFirstThenAskedForThenEarliestWithinAStop(t *testing.T) {
 	w := newWorld(t)
-	attic := w.add(t, contenttypetest.ID, "The Attic", 1)
+	attic := w.add(t, contenttypetest.ID, "The Attic", 2)
+	w.requested = map[works.ItemID]bool{attic.Items[1].ID: true}
 	fetch := w.grab(t, attic, grabbing{stage: grabs.Fetching, created: 0, entered: 0})
 	download := w.grab(t, attic, grabbing{stage: grabs.Downloading, torrent: w.torrent(t, "Attic.Down", nil, nil), created: 1, entered: 1})
 	sending := w.grab(t, attic, grabbing{stage: grabs.Importing, torrent: w.torrent(t, "Attic.Send", nil, nil), created: 2, entered: 2})
 	w.importing(t, sending, "sending", "", "")
 	later := w.grab(t, attic, grabbing{stage: grabs.Importing, torrent: w.torrent(t, "Attic.Late", nil, nil), created: 3, entered: 9})
 	earlier := w.grab(t, attic, grabbing{stage: grabs.Importing, torrent: w.torrent(t, "Attic.Early", nil, nil), created: 4, entered: 5})
+	asked := w.grab(t, attic, grabbing{item: attic.Items[1].ID, stage: grabs.Importing, torrent: w.torrent(t, "Attic.Asked", nil, nil), created: 5, entered: 10})
 
 	got := w.home(t, epoch)
-	want := ids(earlier, later, sending, download, fetch)
-	if !slices.Equal(got.jobs(), want) || got.Jobs.Moving != 5 {
-		t.Fatalf("jobs = %v, %d moving; want %v: importing by the time each entered, then the transfer, downloading and fetching", got.jobs(), got.Jobs.Moving, want)
+	want := ids(asked, earlier, later, sending, download, fetch)
+	if !slices.Equal(got.jobs(), want) || got.Jobs.Moving != 6 {
+		t.Fatalf("jobs = %v, %d moving; want %v: importing with the asked-for one first, then by the time each entered, then the transfer, downloading and fetching", got.jobs(), got.Jobs.Moving, want)
 	}
-	if got.Jobs.Rows[0].Torrent == nil || got.Jobs.Rows[4].Torrent != nil || got.Jobs.Rows[0].Work.Label != "The Attic" {
+	if got.Jobs.Rows[0].Torrent == nil || got.Jobs.Rows[5].Torrent != nil || got.Jobs.Rows[0].Work.Label != "The Attic" {
 		t.Fatalf("jobs = %+v, want each with its Work and its Torrent, none for the fetch", got.Jobs.Rows)
 	}
 	if again := w.home(t, epoch); !slices.Equal(again.jobs(), want) {

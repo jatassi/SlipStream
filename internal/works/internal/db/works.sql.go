@@ -277,22 +277,23 @@ func (q *Queries) InsertRating(ctx context.Context, arg InsertRatingParams) erro
 }
 
 const insertWork = `-- name: InsertWork :exec
-INSERT INTO works_work (id, content_type, key, label, sort_label, added_at, refreshed_at, monitor_new, level_folders, added_by)
+INSERT INTO works_work (id, content_type, key, label, sort_label, added_at, refreshed_at, monitor_new, monitor_asides, level_folders, added_by)
 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7,
-    ?8, ?9, ?10)
+    ?8, ?9, ?10, ?11)
 `
 
 type InsertWorkParams struct {
-	ID           WorkID
-	ContentType  TypeID
-	Key          Key
-	Label        string
-	SortLabel    string
-	AddedAt      storage.Time
-	RefreshedAt  storage.Time
-	MonitorNew   bool
-	LevelFolders bool
-	AddedBy      AddedBy
+	ID            WorkID
+	ContentType   TypeID
+	Key           Key
+	Label         string
+	SortLabel     string
+	AddedAt       storage.Time
+	RefreshedAt   storage.Time
+	MonitorNew    bool
+	MonitorAsides bool
+	LevelFolders  bool
+	AddedBy       AddedBy
 }
 
 func (q *Queries) InsertWork(ctx context.Context, arg InsertWorkParams) error {
@@ -305,6 +306,7 @@ func (q *Queries) InsertWork(ctx context.Context, arg InsertWorkParams) error {
 		arg.AddedAt,
 		arg.RefreshedAt,
 		arg.MonitorNew,
+		arg.MonitorAsides,
 		arg.LevelFolders,
 		arg.AddedBy,
 	)

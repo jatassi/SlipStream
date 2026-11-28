@@ -8,9 +8,11 @@ import (
 )
 
 // Grants are what a Signup link offers besides the Account. Each field
-// belongs to one Granter: MediaServers to mediaservers.
+// belongs to one Granter: MediaServers to mediaservers, Requests to
+// requests.
 type Grants struct {
-	MediaServers []ServerGrant `json:"mediaServers,omitempty"`
+	MediaServers []ServerGrant  `json:"mediaServers,omitempty"`
+	Requests     *RequestGrants `json:"requests,omitempty"`
 }
 
 // ServerGrant is one Media Server a Signup link offers, and for a Plex
@@ -20,12 +22,26 @@ type ServerGrant struct {
 	PlexHome bool         `json:"plexHome,omitempty"`
 }
 
-func (g Grants) Empty() bool { return len(g.MediaServers) == 0 }
+// RequestGrants are the Member's request settings a Signup link offers.
+// A Content Type left out of Limits uses the default limit.
+type RequestGrants struct {
+	AutoApprove bool           `json:"autoApprove"`
+	Limits      []RequestLimit `json:"limits,omitempty"`
+}
+
+type RequestLimit struct {
+	ContentType string `json:"contentType"`
+	// Weekly is nil for No limit.
+	Weekly *int `json:"weekly"`
+}
+
+func (g Grants) Empty() bool { return len(g.MediaServers) == 0 && g.Requests == nil }
 
 // Described is Grants as the pending link row, the by-token view and Send
 // again show them.
 type Described struct {
 	MediaServers []GrantedServer
+	Requests     *DescribedRequests
 }
 
 type GrantedServer struct {
@@ -38,6 +54,20 @@ type GrantedServer struct {
 	// Shown is whether Show to Members is on.
 	Shown    bool
 	PlexHome bool
+}
+
+type DescribedRequests struct {
+	AutoApprove bool
+	Limits      []DescribedLimit
+}
+
+type DescribedLimit struct {
+	ContentType string
+	// Noun is the type's plural noun, for copy.
+	Noun   string
+	Weekly *int
+	// Present is false once the type is gone.
+	Present bool
 }
 
 // Redemption is one Signup link becoming an Account.
@@ -79,6 +109,11 @@ const (
 	NotPlexWay
 	// Gone is a server that was removed.
 	Gone
+	// RequestTypeUnknown is a limit for a Content Type that isn't
+	// requestable.
+	RequestTypeUnknown
+	// RequestLimitOutOfRange is a weekly limit outside 0 to 100.
+	RequestLimitOutOfRange
 )
 
 func (e *NotGrantableError) Error() string {
@@ -88,6 +123,10 @@ func (e *NotGrantableError) Error() string {
 		return e.Name + " isn't a Plex server and has no Plex Home"
 	case Gone:
 		return "a Media Server on the link was removed"
+	case RequestTypeUnknown:
+		return e.Name + " isn't a kind of media Members can ask for"
+	case RequestLimitOutOfRange:
+		return "the weekly Request limit for " + e.Name + " is outside 0 to 100"
 	}
 	return e.Name + " isn't shown to Members"
 }
@@ -99,6 +138,72 @@ var ErrNoGranter = errors.New("nothing has taken the Signup link grants yet")
 // SetGranter hands grants to g. startController calls it once. The offline
 // admin reset never does.
 func (s *Service) SetGranter(g Granter) { s.granter.Store(&g) }
+
+// Granters is one Granter per Grants field, called in order. The first
+// refusal wins, each fills its own Described field, and their afters and
+// dones run in order.
+type Granters []Granter
+
+var _ Granter = Granters(nil)
+
+func (gs Granters) CheckGrants(ctx context.Context, r storage.Reader[file], g Grants) error {
+	for _, one := range gs {
+		if err := one.CheckGrants(ctx, r, g); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (gs Granters) Describe(ctx context.Context, r storage.Reader[file], g Grants) (Described, error) {
+	var d Described
+	for _, one := range gs {
+		part, err := one.Describe(ctx, r, g)
+		if err != nil {
+			return Described{}, err
+		}
+		d.MediaServers = append(d.MediaServers, part.MediaServers...)
+		if part.Requests != nil {
+			d.Requests = part.Requests
+		}
+	}
+	return d, nil
+}
+
+func (gs Granters) Redeemed(ctx context.Context, tx *storage.Tx[file], r Redemption) (func(context.Context), error) {
+	afters := make([]func(context.Context), 0, len(gs))
+	for _, one := range gs {
+		after, err := one.Redeemed(ctx, tx, r)
+		if err != nil {
+			return nil, err
+		}
+		afters = append(afters, after)
+	}
+	return func(ctx context.Context) {
+		for _, after := range afters {
+			after(ctx)
+		}
+	}, nil
+}
+
+// Leaving releases the dones of the Granters before one that fails.
+func (gs Granters) Leaving(ctx context.Context, account AccountID) (func(), error) {
+	dones := make([]func(), 0, len(gs))
+	done := func() {
+		for _, d := range dones {
+			d()
+		}
+	}
+	for _, one := range gs {
+		d, err := one.Leaving(ctx, account)
+		if err != nil {
+			done()
+			return nil, err
+		}
+		dones = append(dones, d)
+	}
+	return done, nil
+}
 
 // NoGrants is the Granter of a Library with no Media Servers, for test
 // harnesses that build identity alone. It refuses every non-empty Grants

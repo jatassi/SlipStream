@@ -23,8 +23,8 @@ type PendingLink struct {
 }
 
 // Issued answers every issuing operation: the link, its URL, shown this
-// once, and what became of its email. Dropped names the servers Send again
-// no longer offers.
+// once, and what became of its email. Dropped is, for Send again, the
+// names of what the new link no longer offers.
 type Issued struct {
 	Link    PendingLink
 	URL     string
@@ -132,7 +132,8 @@ func (s *Service) SignupLink(ctx context.Context, _ Admin, id LinkID) (PendingLi
 
 // ResendSignupLink issues a new link for the email of the live link id,
 // which it withdraws. The new link offers the servers the old one did that
-// are still present and shown to Members, and Dropped names the others.
+// are still present and shown to Members, and the request limits for the
+// Content Types still present. Dropped names the others, servers first.
 func (s *Service) ResendSignupLink(ctx context.Context, by Admin, id LinkID) (Issued, error) {
 	var email string
 	var kept Grants
@@ -148,6 +149,17 @@ func (s *Service) ResendSignupLink(ctx context.Context, by Admin, id LinkID) (Is
 				kept.MediaServers = append(kept.MediaServers, ServerGrant{Server: o.Server, PlexHome: o.PlexHome})
 			} else {
 				dropped = append(dropped, o.Name)
+			}
+		}
+		if offers.Requests == nil {
+			return nil
+		}
+		kept.Requests = &RequestGrants{AutoApprove: offers.Requests.AutoApprove}
+		for _, l := range offers.Requests.Limits {
+			if l.Present {
+				kept.Requests.Limits = append(kept.Requests.Limits, RequestLimit{ContentType: l.ContentType, Weekly: l.Weekly})
+			} else {
+				dropped = append(dropped, l.Noun)
 			}
 		}
 		return nil

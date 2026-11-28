@@ -149,6 +149,10 @@ type Op struct {
 	// every other Admin operation with superseded: the Superseded page's
 	// own.
 	WhileSuperseded bool
+	// Fenced refuses a below-Admin operation on a Superseded Controller,
+	// as every Admin operation is: a Member's write that a replaced
+	// Controller must not take.
+	Fenced bool
 }
 
 var idShape = regexp.MustCompile(`^[a-z]+[A-Z][A-Za-z0-9]*$`)
@@ -158,8 +162,9 @@ type principalKey struct{}
 // Register adds an operation. Its handler receives the principal its
 // level admits. Register panics at start on an id that is not
 // lowerCamelCase or is taken, a level below the owner's floor, an unlimited
-// or overflowing body limit, a GET or HEAD with a request body, or an
-// output embedding an unexported struct.
+// or overflowing body limit, a GET or HEAD with a request body, an
+// output embedding an unexported struct, or a Fenced operation that is
+// WhileSuperseded or at Admin level.
 func Register[P, I, O any](o *Owner, level Level[P], op Op, handler func(context.Context, P, *I) (*O, error)) {
 	r := o.router
 	hop, declared := humaOperation(o, level, op, reflect.TypeFor[I]())
@@ -189,7 +194,7 @@ func humaOperation[P any](o *Owner, level Level[P], op Op, input reflect.Type) (
 	if input.NumField() > 0 {
 		declared = append(declared, Invalid)
 	}
-	fenced := level.rank >= Admin.rank && !op.WhileSuperseded
+	fenced := (level.rank >= Admin.rank && !op.WhileSuperseded) || op.Fenced
 	if fenced {
 		declared = append(declared, Superseded)
 	}
@@ -262,6 +267,12 @@ func (o *Owner) check(level *access, op Op, input reflect.Type) {
 		panic(fmt.Sprintf("api: operation id %s is registered twice: %s and %s", op.ID, other, route))
 	}
 	r.ops[op.ID] = route
+	if op.Fenced && op.WhileSuperseded {
+		panic(op.ID + ": an operation is Fenced or WhileSuperseded, never both")
+	}
+	if op.Fenced && level.rank >= Admin.rank {
+		panic(op.ID + ": an operation at Admin level or above is fenced already; drop Fenced")
+	}
 	if level.rank < o.floor.rank {
 		var admitted []string
 		for _, l := range levels[o.floor.rank:] {

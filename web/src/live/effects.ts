@@ -24,6 +24,7 @@ import { moveEffects } from "./move-effects";
 import { notificationEffects } from "./notification-effects";
 import { everyPath } from "./refresh";
 import { remoteAccessEffects } from "./remote-access-effects";
+import { requestEffects } from "./requests-effects";
 import { searchEffects } from "./search-effects";
 import { subtitleEffects } from "../subtitles/live";
 import { systemEffects } from "./system-effects";
@@ -44,6 +45,7 @@ export const effects = withCalendar(
     ...mediaServerEffects,
     ...moveEffects,
     ...conversionEffects,
+    ...requestEffects,
     ...notificationEffects,
     ...historyEffects,
     ...searchEffects,

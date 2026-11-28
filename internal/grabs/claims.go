@@ -177,7 +177,7 @@ func foundByOf(run Search) FoundBy {
 	case searches.FailedGrab:
 		return FoundByFailedGrab
 	case searches.Search, searches.SearchAll, searches.Add, searches.Monitor, searches.Profile, searches.Editions, searches.Retarget,
-		searches.ReleaseDate, searches.Refresh:
+		searches.ReleaseDate, searches.Refresh, searches.Request:
 	}
 	return FoundBySearch
 }

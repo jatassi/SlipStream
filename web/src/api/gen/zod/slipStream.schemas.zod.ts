@@ -3082,6 +3082,7 @@ export const NotificationsEvent = zod.object({
     "backups",
     "moves",
     "conversions",
+    "requests",
     "system",
   ]),
   id: zod.string(),
@@ -5016,6 +5017,7 @@ export const GrabsBehind = zod.object({
       zod.literal("refresh"),
       zod.literal("backlog"),
       zod.literal("failed_grab"),
+      zod.literal("request"),
       zod.literal(null),
     ])
     .nullable()
@@ -5023,7 +5025,13 @@ export const GrabsBehind = zod.object({
       "What queued the Works ahead, as in Queued behind 140 Works from Search all; null when none are",
     ),
   aheadLane: zod
-    .union([zod.literal("now"), zod.literal("bulk"), zod.literal("backlog"), zod.literal(null)])
+    .union([
+      zod.literal("now"),
+      zod.literal("request"),
+      zod.literal("bulk"),
+      zod.literal("backlog"),
+      zod.literal(null),
+    ])
     .nullable()
     .describe("The lane of the Works ahead; null when none are"),
   indexerId: zod
@@ -5714,7 +5722,13 @@ export const GrabsGroupState = zod.object({
   key: zod.string().describe("The search group's key, to compare and never to parse"),
   label: zod.string().describe("The group in words, such as season 3"),
   lane: zod
-    .union([zod.literal("now"), zod.literal("bulk"), zod.literal("backlog"), zod.literal(null)])
+    .union([
+      zod.literal("now"),
+      zod.literal("request"),
+      zod.literal("bulk"),
+      zod.literal("backlog"),
+      zod.literal(null),
+    ])
     .nullable()
     .describe("The queued entry's lane, else the running search's; null while idle"),
   lastFound: zod
@@ -5761,6 +5775,7 @@ export const GrabsGroupState = zod.object({
       zod.literal("refresh"),
       zod.literal("backlog"),
       zod.literal("failed_grab"),
+      zod.literal("request"),
       zod.literal(null),
     ])
     .nullable()
@@ -6295,7 +6310,13 @@ export const GrabsSearch = zod.object({
     .describe("Each Indexer the run asked or skipped, by priority"),
   itemIds: zod.array(zod.uuid()).describe("The Items the run searched"),
   lane: zod
-    .union([zod.literal("now"), zod.literal("bulk"), zod.literal("backlog"), zod.literal(null)])
+    .union([
+      zod.literal("now"),
+      zod.literal("request"),
+      zod.literal("bulk"),
+      zod.literal("backlog"),
+      zod.literal(null),
+    ])
     .nullable()
     .describe("The lane it was queued in; null for a Manual search's run"),
   notes: zod
@@ -6333,6 +6354,7 @@ export const GrabsSearch = zod.object({
       zod.literal("backlog"),
       zod.literal("failed_grab"),
       zod.literal("rss"),
+      zod.literal("request"),
       zod.literal(null),
     ])
     .nullable()
@@ -6852,6 +6874,7 @@ export const HistoryGroup = zod.object({
     "backups",
     "moves",
     "conversions",
+    "requests",
   ]),
   kinds: zod.array(HistoryKind),
   label: zod.string(),
@@ -6922,6 +6945,7 @@ export const HistoryListEntry = zod.object({
     "backups",
     "moves",
     "conversions",
+    "requests",
   ]),
   id: zod.int(),
   kind: zod.string().describe("A kind GET /history/kinds lists"),
@@ -13176,6 +13200,21 @@ export const ReplaceInputBody = zod.object({
 export type ReplaceInputBody = zod.input<typeof ReplaceInputBody>;
 export type ReplaceInputBodyOutput = zod.output<typeof ReplaceInputBody>;
 
+export const RequestsChanged = zod.object({});
+
+export type RequestsChanged = zod.input<typeof RequestsChanged>;
+export type RequestsChangedOutput = zod.output<typeof RequestsChanged>;
+
+export const RequestsListed = zod.object({});
+
+export type RequestsListed = zod.input<typeof RequestsListed>;
+export type RequestsListedOutput = zod.output<typeof RequestsListed>;
+
+export const RequestsMyChanged = zod.object({});
+
+export type RequestsMyChanged = zod.input<typeof RequestsMyChanged>;
+export type RequestsMyChangedOutput = zod.output<typeof RequestsMyChanged>;
+
 export const ResetLinkInputBody = zod.object({
   removePasskeys: zod
     .boolean()
@@ -17821,6 +17860,30 @@ export const LiveEventReconcilingChanged = zod.object({
 export type LiveEventReconcilingChanged = zod.input<typeof LiveEventReconcilingChanged>;
 export type LiveEventReconcilingChangedOutput = zod.output<typeof LiveEventReconcilingChanged>;
 
+export const LiveEventRequestsChanged = zod.object({
+  event: zod.enum(["requests.changed"]),
+  data: RequestsChanged,
+});
+
+export type LiveEventRequestsChanged = zod.input<typeof LiveEventRequestsChanged>;
+export type LiveEventRequestsChangedOutput = zod.output<typeof LiveEventRequestsChanged>;
+
+export const LiveEventRequestsListed = zod.object({
+  event: zod.enum(["requests.listed"]),
+  data: RequestsListed,
+});
+
+export type LiveEventRequestsListed = zod.input<typeof LiveEventRequestsListed>;
+export type LiveEventRequestsListedOutput = zod.output<typeof LiveEventRequestsListed>;
+
+export const LiveEventRequestsMyChanged = zod.object({
+  event: zod.enum(["requests.my-changed"]),
+  data: RequestsMyChanged,
+});
+
+export type LiveEventRequestsMyChanged = zod.input<typeof LiveEventRequestsMyChanged>;
+export type LiveEventRequestsMyChangedOutput = zod.output<typeof LiveEventRequestsMyChanged>;
+
 export const LiveEventRootsChanged = zod.object({
   event: zod.enum(["roots.changed"]),
   data: RootsChanged,
@@ -18013,6 +18076,9 @@ export const LiveEvent = zod.discriminatedUnion("event", [
   LiveEventNotificationsSeen,
   LiveEventReachabilityChanged,
   LiveEventReconcilingChanged,
+  LiveEventRequestsChanged,
+  LiveEventRequestsListed,
+  LiveEventRequestsMyChanged,
   LiveEventRootsChanged,
   LiveEventSubtitlesAttempt,
   LiveEventSubtitlesChanged,

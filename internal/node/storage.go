@@ -26,6 +26,7 @@ import (
 	"github.com/jatassi/slipstream/internal/notifications"
 	"github.com/jatassi/slipstream/internal/reachability"
 	"github.com/jatassi/slipstream/internal/reconciling"
+	"github.com/jatassi/slipstream/internal/requests"
 	"github.com/jatassi/slipstream/internal/role"
 	"github.com/jatassi/slipstream/internal/roots"
 	"github.com/jatassi/slipstream/internal/secret"
@@ -71,6 +72,7 @@ func LibrarySchemas(types contenttype.Set) []storage.Schema[storage.Library] {
 		firstrun.Schema(),
 		backups.Schema(),
 		reconciling.Schema(),
+		requests.Schema(),
 	}
 	return append(core, types.Schemas()...)
 }

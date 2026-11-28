@@ -129,24 +129,33 @@ func (r *Roots) HomeAll(ctx context.Context, _ identity.Admin, ws []works.WorkID
 // Assign homes w, a Work being added, in root, or in its type's default
 // when root is nil, or nowhere while its type has no root.
 func Assign(ctx context.Context, tx *storage.Tx[file], w works.Summary, root *ID) error {
-	q := db.New(tx)
-	var to Root
-	var err error
 	if root == nil {
-		to, err = found(q.GetDefaultRoot(ctx, w.ContentType))
-		if errors.Is(err, ErrNotFound) {
-			return nil
+		to, ok, err := DefaultIn(ctx, tx, w.ContentType)
+		if err != nil || !ok {
+			return err
 		}
-	} else {
-		to, err = Get(ctx, tx, *root)
+		return db.New(tx).HomeWork(ctx, db.HomeWorkParams{WorkID: w.ID, RootID: to})
 	}
+	to, err := Get(ctx, tx, *root)
 	switch {
 	case err != nil:
 		return err
 	case to.ContentType != w.ContentType:
 		return ErrWrongType
 	}
-	return q.HomeWork(ctx, db.HomeWorkParams{WorkID: w.ID, RootID: to.ID})
+	return db.New(tx).HomeWork(ctx, db.HomeWorkParams{WorkID: w.ID, RootID: to.ID})
+}
+
+// DefaultIn is t's default root in r, false when none is set.
+func DefaultIn(ctx context.Context, r storage.Reader[file], t works.TypeID) (id ID, ok bool, err error) {
+	to, err := found(db.New(r).GetDefaultRoot(ctx, t))
+	switch {
+	case errors.Is(err, ErrNotFound):
+		return ID{}, false, nil
+	case err != nil:
+		return ID{}, false, err
+	}
+	return to.ID, true, nil
 }
 
 // homeRootless homes every rootless Work whose type has a default root in

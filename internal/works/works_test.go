@@ -92,6 +92,7 @@ func open(t testing.TB, lib *storage.DB[storage.Library], catalogs map[works.Typ
 		ItemsAdded:   h.added.ItemsAdded,
 		Changed:      h.changed,
 		TypesChanged: h.types,
+		Removed:      &recorder[works.Removed]{},
 		Log:          slog.New(slog.NewTextHandler(h.log, &slog.HandlerOptions{ReplaceAttr: dropTime})),
 	})
 	if err != nil {
@@ -306,6 +307,118 @@ func TestRacingAddsMakeOneWork(t *testing.T) {
 	sameIDs(t, a.tree, b.tree)
 	if rows := h.rows(t); len(rows) != 1 {
 		t.Fatalf("works = %v, want one", rows)
+	}
+}
+
+type preparedAdd struct {
+	name    string
+	before  bool
+	between func(t *testing.T, h *harness)
+	fetches int
+	created bool
+	err     error
+}
+
+func TestAPreparedAddDecidesInItsWrite(t *testing.T) {
+	cases := []preparedAdd{
+		{name: "key absent", fetches: 1, created: true},
+		{name: "key present at Prepare", before: true, fetches: 1},
+		{name: "key present only in the Write", fetches: 2, between: func(t *testing.T, h *harness) {
+			if _, _, err := h.works.Add(t.Context(), admin, contenttypetest.ID, "w1", works.Adding{}); err != nil {
+				t.Fatal(err)
+			}
+		}},
+		{name: "type turned off in between", fetches: 1, err: works.ErrTypeOff, between: func(t *testing.T, h *harness) {
+			if _, err := h.works.SetEnabled(t.Context(), admin, contenttypetest.ID, false); err != nil {
+				t.Fatal(err)
+			}
+		}},
+		{name: "Work removed in between", before: true, fetches: 1, err: works.ErrNotPrepared, between: removeW1},
+	}
+	for _, c := range cases {
+		t.Run(c.name, c.run)
+	}
+	h := newHarness(t)
+	if _, err := h.works.IDOf(t.Context(), contenttypetest.ID, "w9"); !errors.Is(err, works.ErrNotInLibrary) {
+		t.Fatalf("IDOf a key not in the library = %v, want ErrNotInLibrary", err)
+	}
+}
+
+func removeW1(t *testing.T, h *harness) {
+	id, err := h.works.IDOf(t.Context(), contenttypetest.ID, "w1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	all := func(_ context.Context, _ *storage.Tx[storage.Library], present []works.WorkID) ([]works.WorkID, error) {
+		return present, nil
+	}
+	if _, err := h.works.Delete(t.Context(), admin, []works.WorkID{id}, all); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func (c preparedAdd) run(t *testing.T) {
+	fx := contenttypetest.New()
+	_, h := open(t, storagetest.Library(t, works.Schema()), map[works.TypeID]works.Catalog{contenttypetest.ID: fx, "other": fx.Undated()}, fx.SourceAs(contenttypetest.ID, "other"))
+	h.fx = fx
+	fx.Put("w1", shelf())
+	var was works.WorkID
+	if c.before {
+		tree, _, err := h.works.Add(t.Context(), admin, contenttypetest.ID, "w1", works.Adding{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		was = tree.ID
+	}
+	p, err := h.works.Prepare(t.Context(), contenttypetest.ID, "w1")
+	if err != nil || p.Label() != "The Attic" {
+		t.Fatalf("prepare: label %q, %v", p.Label(), err)
+	}
+	if _, fetched := p.Tree(); fetched == c.before {
+		t.Fatalf("prepare holds a record %t, want %t", fetched, !c.before)
+	}
+	if c.between != nil {
+		c.between(t, h)
+	}
+	var s works.Summary
+	var created bool
+	err = h.lib.Write(t.Context(), func(ctx context.Context, tx *storage.Tx[storage.Library]) error {
+		s, created, err = h.works.AddIn(ctx, tx, p, works.Adding{Monitor: true, MonitorAsides: true})
+		return err
+	})
+	if !errors.Is(err, c.err) || created != c.created {
+		t.Fatalf("AddIn: created %t, %v; want created %t, %v", created, err, c.created, c.err)
+	}
+	if n := fx.Fetches("w1"); n != c.fetches {
+		t.Fatalf("fetches = %d, want %d", n, c.fetches)
+	}
+	if c.err != nil {
+		return
+	}
+	if id, err := h.works.IDOf(t.Context(), contenttypetest.ID, "w1"); err != nil || id != s.ID || c.before && id != was {
+		t.Fatalf("IDOf = %s, %v; want the Work AddIn answered, %s", id, err, s.ID)
+	}
+	if created {
+		addedAsPrepared(t, h, p, s)
+	}
+}
+
+// addedAsPrepared checks a Work AddIn created: Added publishes it, it
+// keeps the monitoring it was added with, and its outline has the
+// record's keys.
+func addedAsPrepared(t *testing.T, h *harness, p works.Prepared, s works.Summary) {
+	t.Helper()
+	h.works.Added(t.Context(), p, s)
+	if got := h.changed.take(); len(got) != 1 || !slices.Equal(got[0].WorkIDs, []string{s.ID.String()}) {
+		t.Fatalf("published %v, want one works.changed for %s", got, s.ID)
+	}
+	tree, err := h.works.Get(t.Context(), admin, s.ID)
+	if err != nil || !tree.MonitorNew || !tree.MonitorAsides {
+		t.Fatalf("added Work: monitor new %t, asides %t, %v; want both on", tree.MonitorNew, tree.MonitorAsides, err)
+	}
+	keys, _ := p.Tree()
+	if got := works.KeysOf(tree); !reflect.DeepEqual(got, keys) {
+		t.Fatalf("the outline's keys %+v differ from the record's %+v", got, keys)
 	}
 }
 

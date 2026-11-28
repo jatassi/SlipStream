@@ -330,6 +330,10 @@ type Config struct {
 	// GapCap is the longest a group's Backlog gap may grow for work's
 	// items, false for no cap of its own.
 	GapCap func(ctx context.Context, r storage.Reader[file], work works.WorkID, items []works.ItemID) (time.Duration, bool)
+	// Requested is whether an approved Request that isn't Available yet
+	// names any of items of work, which puts its Grab first in its stop
+	// on Home.
+	Requested func(work works.WorkID, items []works.ItemID) bool
 	// QueueChanged publishes once a Write that changes a Work's queued
 	// searches, dispatch or last result commits.
 	QueueChanged Publisher[QueueChanged]
@@ -348,6 +352,9 @@ type Config struct {
 func NoGapCap(context.Context, storage.Reader[file], works.WorkID, []works.ItemID) (time.Duration, bool) {
 	return 0, false
 }
+
+// NoneRequested is Requested with no Requests.
+func NoneRequested(works.WorkID, []works.ItemID) bool { return false }
 
 type Grabs struct {
 	cfg       Config

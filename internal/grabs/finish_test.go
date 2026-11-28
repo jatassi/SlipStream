@@ -130,6 +130,34 @@ func TestBacklogSearchSearchesItemsAloneOnlyOnTheirFirstSearchOrAtTheLongestGap(
 	})
 }
 
+func TestASeasonSearchedBeforeHasItsItemsSearchedAloneOnARequestButNotBacklogSearch(t *testing.T) {
+	season, alone := []string{"The Attic"}, []string{"The Attic", "The Attic E02", "The Attic E03", "The Attic Scarf"}
+	for _, tc := range []struct {
+		then searches.Trigger
+		want []string
+	}{
+		{searches.Backlog, season},
+		{searches.Request, alone},
+	} {
+		t.Run(string(tc.then), func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				site := &byQuery{}
+				w := queueWorld(t, grabstest.Options{Sites: []string{"Quick Site"}, Season: 3, Remote: site})
+				steady(t, w)
+				w.Run()
+				enqueue(t, w, searches.Backlog)
+				if got := site.asked(); !slices.Equal(got, alone) {
+					t.Fatalf("the first Backlog search searched %q, want %q", got, alone)
+				}
+				enqueue(t, w, tc.then)
+				if got := site.asked(); !slices.Equal(got, tc.want) {
+					t.Fatalf("a %s search of the season searched %q, want %q", tc.then, got, tc.want)
+				}
+			})
+		})
+	}
+}
+
 func TestAnItemWantedAgainAfterBacklogSearchFoundItWantingNothingIsSearchedAloneAgain(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		site := &byQuery{}
