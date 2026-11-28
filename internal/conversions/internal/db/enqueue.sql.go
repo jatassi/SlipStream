@@ -382,46 +382,6 @@ func (q *Queries) ListHolding(ctx context.Context) ([]ListHoldingRow, error) {
 	return items, nil
 }
 
-const listMadeBefore = `-- name: ListMadeBefore :many
-SELECT work_id, source_file_id, output_file_id FROM conversions_conversion
-WHERE target_id = ?1 AND version < ?2 AND stage = 'done' AND output_file_id IS NOT NULL
-ORDER BY work_id, output_file_id
-`
-
-type ListMadeBeforeParams struct {
-	TargetID targets.TargetID
-	Version  int64
-}
-
-type ListMadeBeforeRow struct {
-	WorkID       works.WorkID
-	SourceFileID files.ID
-	OutputFileID files.ID
-}
-
-func (q *Queries) ListMadeBefore(ctx context.Context, arg ListMadeBeforeParams) ([]ListMadeBeforeRow, error) {
-	rows, err := q.db.QueryContext(ctx, listMadeBefore, arg.TargetID, arg.Version)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []ListMadeBeforeRow
-	for rows.Next() {
-		var i ListMadeBeforeRow
-		if err := rows.Scan(&i.WorkID, &i.SourceFileID, &i.OutputFileID); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const listOpenOfBackfill = `-- name: ListOpenOfBackfill :many
 SELECT id FROM conversions_conversion WHERE backfill_id = ? AND finished_at IS NULL ORDER BY id
 `

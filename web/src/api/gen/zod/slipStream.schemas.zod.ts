@@ -1306,6 +1306,9 @@ export const ConversionsConversionRow = zod.object({
   items: zod.array(ConversionsItem).describe("In tree order"),
   kind: zod.enum(["conversion"]),
   lane: zod.enum(["moved_up", "new", "upgrade", "backfill"]),
+  movable: zod
+    .boolean()
+    .describe("Whether Move up would move it: it is waiting to start and isn't first in line"),
   node: zod
     .union([ConversionsNamed, zod.null()])
     .describe("The Node it is placed on; null until it is placed"),

@@ -635,16 +635,18 @@ func (m *sim) wait(i, place int) Wait {
 		}
 		return Wait{Code: NoNode, Node: n, Cause: w}
 	}
-	for _, n := range m.fits[i] {
-		if n.open {
-			w := m.skip[i]
-			if w.Code == InLine {
-				w.Place = place
-			}
-			return w
+	open := slices.DeleteFunc(slices.Clone(m.fits[i]), func(n *nodeSim) bool { return !n.open })
+	if len(open) == 0 {
+		return Wait{Code: Away, Node: &m.fits[i][0].ID}
+	}
+	w := m.skip[i]
+	if w.Code == InLine {
+		w.Place = place
+		if len(open) == 1 {
+			w.Node = &open[0].ID
 		}
 	}
-	return Wait{Code: Away, Node: &m.fits[i][0].ID}
+	return w
 }
 
 func (m *sim) placedWait(i, place int) Wait {

@@ -83,8 +83,3 @@ ON CONFLICT (node_id) DO UPDATE SET
 
 -- name: ListProofsOf :many
 SELECT * FROM conversions_proof WHERE node_id = ? ORDER BY shape, class;
-
--- name: ListMadeBefore :many
-SELECT work_id, source_file_id, output_file_id FROM conversions_conversion
-WHERE target_id = @target_id AND version < @version AND stage = 'done' AND output_file_id IS NOT NULL
-ORDER BY work_id, output_file_id;

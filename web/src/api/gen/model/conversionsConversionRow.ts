@@ -26,6 +26,8 @@ export interface ConversionsConversionRow {
   items: ConversionsItem[];
   kind: ConversionsConversionRowKind;
   lane: ConversionsConversionRowLane;
+  /** Whether Move up would move it: it is waiting to start and isn't first in line */
+  movable: boolean;
   /** The Node it is placed on; null until it is placed */
   node: ConversionsNamed | null;
   /**

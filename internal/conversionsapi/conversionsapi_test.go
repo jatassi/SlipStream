@@ -164,10 +164,11 @@ func (w *world) seed(t *testing.T, stage string, backfill storage.UUID) string {
 }
 
 type row struct {
-	ID    string `json:"id"`
-	Stage string `json:"stage"`
-	Lane  string `json:"lane"`
-	Work  struct {
+	ID      string `json:"id"`
+	Stage   string `json:"stage"`
+	Lane    string `json:"lane"`
+	Movable bool   `json:"movable"`
+	Work    struct {
 		Title string `json:"title"`
 	} `json:"work"`
 	Items  []struct{} `json:"items"`
@@ -319,6 +320,9 @@ func TestEachActionAnswersTheRowOrItsCode(t *testing.T) {
 		if got := map[bool]string{true: r.Lane, false: r.Stage}[c.action == "move-up"]; r.ID != id || got != c.want {
 			t.Errorf("%s of a %s Conversion answered %+v, want %s", c.action, c.stage, r, c.want)
 		}
+		if c.action == "move-up" && r.Movable {
+			t.Errorf("move-up of a %s Conversion answered %+v, want it first in line and not movable", c.stage, r)
+		}
 	}
 	none := storage.NewUUID().String()
 	for _, path := range []string{"/move-up", "/retry", "/cancel"} {
@@ -329,8 +333,8 @@ func TestEachActionAnswersTheRowOrItsCode(t *testing.T) {
 	after := w.seed(t, "queued", storage.UUID{})
 	moved := w.seed(t, "queued", storage.UUID{})
 	status, reply := w.Call(t, http.MethodPost, "/api/v1/conversions/"+moved+"/move", `{"after":"`+after+`"}`)
-	if r := decode[row](t, status, reply); r.Lane != "new" {
-		t.Errorf("moving after a new Conversion answered %+v, want the new lane", r)
+	if r := decode[row](t, status, reply); r.Lane != "new" || !r.Movable {
+		t.Errorf("moving after a new Conversion answered %+v, want the new lane, movable", r)
 	}
 }
 
@@ -344,6 +348,9 @@ func TestANodesConvertingSectionSavesItsSettings(t *testing.T) {
 	w.Expect(t, http.MethodGet, path, "", http.StatusOK, defaults)
 	w.Expect(t, http.MethodPut, path, `{"atOnce":3,"hours":{"on":true,"window":{"start":"22:00","end":"04:30"}},"processor":false}`, http.StatusOK,
 		`{"atOnce":3,"atOnceDefault":1,"hours":{"on":true,"window":{"start":"22:00","end":"04:30"}},"processor":false,`+
+			`"sentence":{"api":null,"processor":false,"none":true},"proofs":[],"scratch":null,"override":false,"running":0}`)
+	w.Expect(t, http.MethodPut, path, `{"atOnce":null,"hours":{"on":false,"window":{"start":"00:00","end":"23:59"}},"processor":true}`, http.StatusOK,
+		`{"atOnce":1,"atOnceDefault":1,"hours":{"on":false,"window":{"start":"00:00","end":"23:59"}},"processor":true,`+
 			`"sentence":{"api":null,"processor":false,"none":true},"proofs":[],"scratch":null,"override":false,"running":0}`)
 	if status, reply := w.Call(t, http.MethodPut, path, `{"atOnce":null,"hours":{"on":true,"window":{"start":"04:00","end":"04:00"}},"processor":true}`); status != http.StatusUnprocessableEntity {
 		t.Errorf("a window that starts and ends at once = %d %s, want 422", status, reply)
@@ -360,5 +367,55 @@ func TestANodesConvertingSectionSavesItsSettings(t *testing.T) {
 		if status, reply := w.Call(t, c.method, c.path, c.body); status != http.StatusNotFound || problemCode(t, reply) != "node_not_found" {
 			t.Errorf("%s %s = %d %s, want 404 node_not_found", c.method, c.path, status, reply)
 		}
+	}
+}
+
+// A series season's Conversions fold into one group, and canceling the
+// group cancels only that season's.
+func TestASeasonsConversionsFoldAndCancelTogether(t *testing.T) {
+	w := newWorld(t)
+	work := works.WorkID{UUID: storage.NewUUID()}
+	w.write(t, `INSERT INTO works_work (id, content_type, key, label, sort_label, added_at, refreshed_at) VALUES (?, 'series', 'office', 'The Office', 'Office', 0, 0)`, work)
+	episode := func(season storage.UUID, key string, position int) string {
+		item := works.ItemID{UUID: storage.NewUUID()}
+		w.write(t, `INSERT INTO works_item (id, work_id, level_id, key, label, position) VALUES (?, ?, ?, ?, ?, ?)`, item, work, season, key, key, position)
+		items, err := json.Marshal([]works.ItemID{item})
+		if err != nil {
+			t.Fatal(err)
+		}
+		id := w.seed(t, "queued", storage.UUID{})
+		u, err := storage.ParseUUID(id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		w.write(t, `UPDATE conversions_conversion SET work_id = ?, type = 'series', items = ? WHERE id = ?`, work, string(items), u)
+		return id
+	}
+	var seasons [2]storage.UUID
+	for i := range seasons {
+		seasons[i] = storage.NewUUID()
+		w.write(t, `INSERT INTO works_level (id, work_id, depth, key, label, position) VALUES (?, ?, 1, ?, ?, ?)`, seasons[i], work, "s"+strconv.Itoa(i+1), "Season "+strconv.Itoa(i+1), i+1)
+	}
+	episode(seasons[0], "s1e1", 1)
+	episode(seasons[0], "s1e2", 2)
+	other := episode(seasons[1], "s2e1", 3)
+
+	status, reply := w.Call(t, http.MethodGet, "/api/v1/conversions", "")
+	l := decode[list](t, status, reply)
+	if len(l.Next) != 1 || len(l.Next[0].Rows) != 2 {
+		t.Fatalf("next = %s, want the new lane with season 1's group and season 2's row", reply)
+	}
+	g, r := l.Next[0].Rows[0], l.Next[0].Rows[1]
+	if g.Kind != "group" || g.GroupKind != "season" || g.Count != 2 || r.Kind != "conversion" || r.ID != other {
+		t.Fatalf("the new lane = %+v, want a season group of 2 then season 2's Conversion", l.Next[0].Rows)
+	}
+
+	status, reply = w.Call(t, http.MethodPost, "/api/v1/conversions/groups/"+g.ID+"/cancel", "")
+	if n := decode[struct{ Canceled int }](t, status, reply); n.Canceled != 2 {
+		t.Errorf("canceling the season = %s, want 2 canceled", reply)
+	}
+	status, reply = w.Call(t, http.MethodGet, "/api/v1/conversions", "")
+	if l := decode[list](t, status, reply); l.Counts.Waiting != 1 || len(l.Next) != 1 || len(l.Next[0].Rows) != 1 || l.Next[0].Rows[0].ID != other {
+		t.Errorf("after canceling season 1 = %s, want only season 2's Conversion waiting", reply)
 	}
 }

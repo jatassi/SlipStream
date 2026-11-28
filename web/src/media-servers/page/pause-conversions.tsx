@@ -18,7 +18,7 @@ export function PauseConversions({ server }: { server: Server }) {
   }
   const node = server.runsOnNode.name;
   return (
-    <div className="mt-6">
+    <div className="my-6">
       <SettingGroup>
         <div className="flex flex-col gap-1">
           <Switch

@@ -91,6 +91,7 @@ export const getListConversionsResponseConversionsConversionRowMock = (
     ),
     kind: faker.helpers.arrayElement(["conversion"] as const),
     lane: faker.helpers.arrayElement(["moved_up", "new", "upgrade", "backfill"] as const),
+    movable: faker.datatype.boolean(),
     node: faker.helpers.arrayElement([
       { id: faker.string.uuid(), name: faker.string.alpha({ length: { min: 10, max: 20 } }) },
       null,
@@ -304,6 +305,7 @@ export const getListConversionsResponseMock = (
       ),
       kind: faker.helpers.arrayElement(["conversion"] as const),
       lane: faker.helpers.arrayElement(["moved_up", "new", "upgrade", "backfill"] as const),
+      movable: faker.datatype.boolean(),
       node: faker.helpers.arrayElement([
         { id: faker.string.uuid(), name: faker.string.alpha({ length: { min: 10, max: 20 } }) },
         null,
@@ -492,6 +494,7 @@ export const getListConversionsResponseMock = (
       ),
       kind: faker.helpers.arrayElement(["conversion"] as const),
       lane: faker.helpers.arrayElement(["moved_up", "new", "upgrade", "backfill"] as const),
+      movable: faker.datatype.boolean(),
       node: faker.helpers.arrayElement([
         { id: faker.string.uuid(), name: faker.string.alpha({ length: { min: 10, max: 20 } }) },
         null,
@@ -703,6 +706,7 @@ export const getGetConversionGroupResponseMock = (
     ),
     kind: faker.helpers.arrayElement(["conversion"] as const),
     lane: faker.helpers.arrayElement(["moved_up", "new", "upgrade", "backfill"] as const),
+    movable: faker.datatype.boolean(),
     node: faker.helpers.arrayElement([
       { id: faker.string.uuid(), name: faker.string.alpha({ length: { min: 10, max: 20 } }) },
       null,
@@ -893,6 +897,7 @@ export const getCancelConversionResponseMock = (
   })),
   kind: faker.helpers.arrayElement(["conversion"] as const),
   lane: faker.helpers.arrayElement(["moved_up", "new", "upgrade", "backfill"] as const),
+  movable: faker.datatype.boolean(),
   node: faker.helpers.arrayElement([
     { id: faker.string.uuid(), name: faker.string.alpha({ length: { min: 10, max: 20 } }) },
     null,
@@ -1078,6 +1083,7 @@ export const getMoveConversionResponseMock = (
   })),
   kind: faker.helpers.arrayElement(["conversion"] as const),
   lane: faker.helpers.arrayElement(["moved_up", "new", "upgrade", "backfill"] as const),
+  movable: faker.datatype.boolean(),
   node: faker.helpers.arrayElement([
     { id: faker.string.uuid(), name: faker.string.alpha({ length: { min: 10, max: 20 } }) },
     null,
@@ -1263,6 +1269,7 @@ export const getMoveConversionUpResponseMock = (
   })),
   kind: faker.helpers.arrayElement(["conversion"] as const),
   lane: faker.helpers.arrayElement(["moved_up", "new", "upgrade", "backfill"] as const),
+  movable: faker.datatype.boolean(),
   node: faker.helpers.arrayElement([
     { id: faker.string.uuid(), name: faker.string.alpha({ length: { min: 10, max: 20 } }) },
     null,
@@ -1448,6 +1455,7 @@ export const getRetryConversionResponseMock = (
   })),
   kind: faker.helpers.arrayElement(["conversion"] as const),
   lane: faker.helpers.arrayElement(["moved_up", "new", "upgrade", "backfill"] as const),
+  movable: faker.datatype.boolean(),
   node: faker.helpers.arrayElement([
     { id: faker.string.uuid(), name: faker.string.alpha({ length: { min: 10, max: 20 } }) },
     null,
