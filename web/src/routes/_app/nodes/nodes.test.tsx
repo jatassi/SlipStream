@@ -25,15 +25,7 @@ test("/system lands on Nodes", async () => {
   await expect.element(page.getByRole("heading", { name: "Nodes", level: 1 })).toBeVisible();
 });
 
-test("a Node's Overview lists what it reports about itself", async () => {
-  renderApp({ path: `/nodes/${homeId}`, handlers: system });
-  await expect.element(page.getByRole("heading", { name: "home", level: 1 })).toBeVisible();
-  await expect.element(page.getByText("0.0.0-dev+3f2a1c9")).toBeVisible();
-  await expect.element(page.getByText("/data/home", { exact: true })).toBeVisible();
-  await expect.element(page.getByText("127.0.0.2:8080")).toBeVisible();
-});
-
-test("the page tabs link to every section and mark the current one", async () => {
+test("the page tabs link to every section and mark the current one, and with one Node the Overview lists what it reports about itself and has no picker", async () => {
   renderApp({ path: `/nodes/${homeId}/logs`, handlers: system });
   await expect
     .element(tabsOf("home").getByRole("link", { name: "Logs" }))
@@ -52,6 +44,9 @@ test("the page tabs link to every section and mark the current one", async () =>
 
   await userEvent.click(tabsOf("home").getByRole("link", { name: "Overview" }));
   await expect.element(page.getByText("127.0.0.2:8080")).toBeVisible();
+  await expect.element(page.getByText("0.0.0-dev+3f2a1c9")).toBeVisible();
+  await expect.element(page.getByText("/data/home", { exact: true })).toBeVisible();
+  await expect.element(page.getByRole("combobox", { name: "Node" })).not.toBeInTheDocument();
   await expect
     .element(tabsOf("home").getByRole("link", { name: "Overview" }))
     .toHaveAttribute("aria-current", "page");
@@ -60,13 +55,10 @@ test("the page tabs link to every section and mark the current one", async () =>
     .not.toHaveAttribute("aria-current");
 });
 
-test("with one Node there is no picker", async () => {
-  renderApp({ path: `/nodes/${homeId}`, handlers: system });
-  await expect.element(page.getByText("127.0.0.2:8080")).toBeVisible();
-  await expect.element(page.getByRole("combobox", { name: "Node" })).not.toBeInTheDocument();
-});
+const headingLine = () =>
+  page.getByRole("heading", { name: "seedbox", level: 1 }).query()?.parentElement?.textContent;
 
-test("the Node picker lists each Node with its state and switches Node, keeping the section", async () => {
+test("the Node picker lists each Node with its state and switches Node, keeping the section, which opens with its state, when it was last seen, its Roles, Restart and the offline definition", async () => {
   const { router } = renderApp({
     path: `/nodes/${homeId}/logs`,
     handlers: [...system, nodesAre(home, seedbox)],
@@ -82,6 +74,19 @@ test("the Node picker lists each Node with its state and switches Node, keeping 
   await expect
     .element(tabsOf("seedbox").getByRole("link", { name: "Logs" }))
     .toHaveAttribute("aria-current", "page");
+  await expect.poll(headingLine).toMatch(/^seedboxOffline·Last seen .+Downloading$/u);
+  await expect
+    .element(page.getByRole("banner").getByRole("button", { name: "Restart" }))
+    .toBeVisible();
+
+  const offline = page.getByRole("button", { name: "Offline", exact: true });
+  await expect
+    .element(offline)
+    .toHaveAccessibleDescription(
+      "It isn't connected to the Controller, and its work waits until it's back online.",
+    );
+  await userEvent.hover(offline);
+  await expect.element(page.getByRole("dialog", { name: "Offline" })).toBeVisible();
 });
 
 const away = (name: string, id: string, standing: NodesNode["standing"]): NodesNode => ({
@@ -122,33 +127,12 @@ test("the Node picker says how each Node stands: reconnecting, offline, past the
     ]);
 });
 
-const headingLine = () =>
-  page.getByRole("heading", { name: "seedbox", level: 1 }).query()?.parentElement?.textContent;
-
-test.each(["", "/logs"])(
-  "the section at /nodes/<seedbox>%s opens with its state, when it was last seen, its Roles and Restart",
-  async (section) => {
-    renderApp({
-      path: `/nodes/${seedboxId}${section}`,
-      handlers: [...system, nodesAre(home, seedbox)],
-    });
-    await expect.poll(headingLine).toMatch(/^seedboxOffline·Last seen .+Downloading$/u);
-    await expect
-      .element(page.getByRole("banner").getByRole("button", { name: "Restart" }))
-      .toBeVisible();
-  },
-);
-
-test("an offline Worker's state opens its definition", async () => {
-  renderApp({ path: `/nodes/${seedboxId}/logs`, handlers: [...system, nodesAre(home, seedbox)] });
-  const offline = page.getByRole("button", { name: "Offline", exact: true });
+test("a Worker's Overview opens with its state, when it was last seen, its Roles and Restart", async () => {
+  renderApp({ path: `/nodes/${seedboxId}`, handlers: [...system, nodesAre(home, seedbox)] });
+  await expect.poll(headingLine).toMatch(/^seedboxOffline·Last seen .+Downloading$/u);
   await expect
-    .element(offline)
-    .toHaveAccessibleDescription(
-      "It isn't connected to the Controller, and its work waits until it's back online.",
-    );
-  await userEvent.hover(offline);
-  await expect.element(page.getByRole("dialog", { name: "Offline" })).toBeVisible();
+    .element(page.getByRole("banner").getByRole("button", { name: "Restart" }))
+    .toBeVisible();
 });
 
 test("on phone, a pushed section of a Worker opens with its state, its Roles and Restart", async () => {

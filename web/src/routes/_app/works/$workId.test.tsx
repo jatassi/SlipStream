@@ -48,7 +48,7 @@ test("the Work page shows its facts, its cells and one column per Target", async
     .toBeVisible();
 });
 
-test("files.changed shows the new file without a reload", async () => {
+test("files.changed shows the new file without a reload, naming each Target it fills, and a cell below its Target's cutoff shows upgradable with its file", async () => {
   const server = workServer();
   renderApp({ path: `/works/${orchardId}`, handlers: server.handlers });
   await expect.element(cutRow()).toHaveTextContent(missingRow);
@@ -64,27 +64,13 @@ test("files.changed shows the new file without a reload", async () => {
     .toHaveTextContent(
       "The Quiet Orchard (2021) - 1080p.mkvmovies/The Quiet Orchard (2021) · Used for 1080pWEBDL-1080p · 1920×1080 · 700 MBDetails",
     );
-});
-
-test("a file that fills two Targets names both", async () => {
-  const server = workServer();
-  renderApp({ path: `/works/${orchardId}`, handlers: server.handlers });
-  await expect.element(cutRow()).toHaveTextContent(missingRow);
 
   server.fileArrives(filledTwice);
-
   await expect
     .element(page.getByRole("list", { name: "Files" }).getByRole("listitem"))
     .toMatchTextContent(/· Used for 2160p HDR and 1080p/u);
-});
-
-test("a cell below its Target's cutoff shows upgradable with its file", async () => {
-  const server = workServer();
-  renderApp({ path: `/works/${orchardId}`, handlers: server.handlers });
-  await expect.element(cutRow()).toHaveTextContent(missingRow);
 
   server.fileArrives(upgradable);
-
   await expect
     .element(cutRow())
     .toHaveTextContent(

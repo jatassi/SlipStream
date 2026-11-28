@@ -5,7 +5,14 @@ import { problem } from "../test/handlers";
 import { orchardId } from "../test/library";
 import { renderApp } from "../test/render-app";
 import { scannedFiles } from "../test/scanned-files";
-import { missing, subtitlesServer, uhdSubtitles } from "../test/subtitles-work";
+import {
+  met,
+  missing,
+  openOrchard,
+  subtitleRow,
+  subtitlesServer,
+  uhdSubtitles,
+} from "../test/subtitles-work";
 import { workServer } from "../test/work-server";
 
 const title = "English subtitle for The Quiet Orchard (2021) - 2160p.mkv";
@@ -72,4 +79,35 @@ test("a dropped file is sent in base64, and a refusal shows in the dialog", asyn
     )
     .toBeVisible();
   expect(world.uploads).toEqual([{ name: "Orchard.en.srt", bytes: btoa(cue) }]);
+});
+
+test("Mark bad on an uploaded subtitle says the Admin's own file is deleted, and shows a refusal in the dialog", async () => {
+  openOrchard({
+    work: { files: [uhdSubtitles([met("en", { source: "upload", provider: null, final: true })])] },
+    markBad: () =>
+      problem(
+        404,
+        "subtitle_not_found",
+        "The file has no subtitle in that language",
+        "This file has no subtitle in that language to mark bad.",
+      ),
+  });
+  await userEvent.click(
+    subtitleRow("English").getByRole("button", { name: "More for English subtitles" }),
+  );
+  await userEvent.click(page.getByRole("menuitem", { name: "Mark bad…" }));
+  const dialog = page.getByRole("dialog", {
+    name: "Mark The Quiet Orchard (2021) - 2160p.en.srt bad?",
+  });
+  await expect
+    .element(
+      dialog.getByText(
+        "SlipStream didn't download it, so this deletes your file and can't be undone. SlipStream then searches for another English subtitle.",
+      ),
+    )
+    .toBeVisible();
+  await userEvent.click(dialog.getByRole("button", { name: "Mark bad" }));
+  await expect
+    .element(dialog.getByText("This file has no subtitle in that language to mark bad."))
+    .toBeVisible();
 });

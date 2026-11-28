@@ -76,17 +76,6 @@ test("the catalog is asked once typing pauses, and never for one character", asy
   expect(server.searched).toEqual(["orch"]);
 });
 
-test("typing replaces the query in place and pushes no history entry", async () => {
-  const { router } = renderApp({ path: "/activity", handlers: library().handlers });
-  await expect.element(capsule()).toBeVisible();
-  const before = router.history.length;
-  await openFromCapsule();
-  await userEvent.keyboard("orchard");
-  await expect.poll(() => optionTexts("Add a film")).toHaveLength(3);
-  expect(router.history.length).toBe(before);
-  expect(router.state.location.href).toBe("/activity");
-});
-
 test("a catalog result already in the library opens its Work page", async () => {
   const { router } = renderApp({ path: "/activity", handlers: library().handlers });
   await openFromCapsule();
@@ -96,10 +85,15 @@ test("a catalog result already in the library opens its Work page", async () => 
   await expect.element(palette()).not.toBeInTheDocument();
 });
 
-test("any other catalog result opens the add sheet over the page", async () => {
+test("typing replaces the query in place and pushes no history entry, and any other catalog result opens the add sheet over the page", async () => {
   const { router } = renderApp({ path: "/activity", handlers: library().handlers });
+  await expect.element(capsule()).toBeVisible();
+  const before = router.history.length;
   await openFromCapsule();
   await userEvent.keyboard("orch");
+  await expect.poll(() => optionTexts("Add a film")).toHaveLength(3);
+  expect(router.history.length).toBe(before);
+  expect(router.state.location.href).toBe("/activity");
   await userEvent.click(group("Add a film").getByRole("option", { name: /^The Quiet Orchard/u }));
   const sheet = page.getByRole("dialog", { name: "Add The Quiet Orchard" });
   await expect.element(sheet.getByText(/^Adds The Quiet Orchard \(2021\)/u)).toBeVisible();

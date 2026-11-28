@@ -426,21 +426,19 @@ func loadRecords(dir string) (map[laneTarget]recorded, error) {
 }
 
 // fetchTimings downloads into dir, for each lane on a target, the timings
-// of the newest run that recorded it, as each shard's timings-<target>-<lane>-<shard>
-// artifact. A run's first shard always records, so its artifact finds the run.
+// of the newest finished run that recorded it, as each shard's
+// timings-<target>-<lane>-<shard> artifact. A run's first shard always
+// records, so its artifact finds the run. A run still going has uploaded
+// only its finished shards, whose seconds would size the lane too small.
 func fetchTimings(ctx context.Context, dir, repo string, timed []laneTarget) error {
 	for _, lt := range timed {
 		prefix := "timings-" + lt.target + "-" + lt.lane + "-"
-		find := exec.CommandContext(ctx, "gh", "api", "repos/"+repo+"/actions/artifacts?per_page=1&name="+prefix+"1",
-			"--jq", ".artifacts[] | select(.expired | not) | .workflow_run.id")
-		find.Stderr = os.Stderr
-		out, err := find.Output()
+		id, err := newestFinishedRun(ctx, repo, prefix+"1")
 		if err != nil {
 			return fmt.Errorf("find the newest timings of %s on %s: %w", lt.lane, lt.target, err)
 		}
-		id := strings.TrimSpace(string(out))
 		if id == "" {
-			fmt.Printf("%s on %s: no run has recorded timings\n", lt.lane, lt.target)
+			fmt.Printf("%s on %s: no finished run has recorded timings\n", lt.lane, lt.target)
 			continue
 		}
 		fmt.Printf("%s on %s: timings from run %s\n", lt.lane, lt.target, id)
@@ -449,6 +447,36 @@ func fetchTimings(ctx context.Context, dir, repo string, timed []laneTarget) err
 		}
 	}
 	return nil
+}
+
+// newestFinishedRun is the ID of the newest completed run among those that
+// uploaded the artifact, empty when none has.
+func newestFinishedRun(ctx context.Context, repo, artifact string) (string, error) {
+	ids, err := ghLines(ctx, "repos/"+repo+"/actions/artifacts?per_page=20&name="+artifact,
+		".artifacts[] | select(.expired | not) | .workflow_run.id")
+	if err != nil {
+		return "", err
+	}
+	for _, id := range slices.Compact(ids) {
+		status, err := ghLines(ctx, "repos/"+repo+"/actions/runs/"+id, ".status")
+		if err != nil {
+			return "", err
+		}
+		if slices.Equal(status, []string{"completed"}) {
+			return id, nil
+		}
+	}
+	return "", nil
+}
+
+func ghLines(ctx context.Context, path, jq string) ([]string, error) {
+	cmd := exec.CommandContext(ctx, "gh", "api", path, "--jq", jq)
+	cmd.Stderr = os.Stderr
+	out, err := cmd.Output()
+	if err != nil {
+		return nil, fmt.Errorf("gh api %s: %w", path, err)
+	}
+	return strings.Fields(string(out)), nil
 }
 
 type Plan struct {

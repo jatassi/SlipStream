@@ -91,24 +91,7 @@ test("a ported site's form says where fixes come from, leads with its address an
   ]);
 });
 
-test("a multiselect with every choice cleared is sent empty, so the site's default doesn't come back", async () => {
-  const server = addIndexerServer();
-  renderApp({ path: formOf("hdbits"), handlers: server.handlers });
-  const codecs = page.getByRole("group", { name: "Codecs" });
-  await userEvent.fill(page.getByRole("textbox", { name: "Username" }), "ada");
-  await userEvent.fill(page.getByLabelText("Passkey", { exact: true }), "pk-1");
-  await userEvent.click(codecs.getByRole("checkbox", { name: "H.264" }));
-  await userEvent.click(codecs.getByRole("checkbox", { name: "HEVC" }));
-  await userEvent.click(save());
-  await added("HDBits");
-  expect(posted(server.writes)).toEqual([
-    expect.objectContaining({
-      values: { username: "ada", passkey: "pk-1", codecs: "", freeleechOnly: "false" },
-    }),
-  ]);
-});
-
-test("a ported site's credentials are required, and Save names each one left empty", async () => {
+test("a ported site's credentials are required and Save names each one left empty, and a multiselect with every choice cleared is sent empty, so the site's default doesn't come back", async () => {
   const server = addIndexerServer();
   renderApp({ path: formOf("hdbits"), handlers: server.handlers });
   const username = page.getByRole("textbox", { name: "Username" });
@@ -121,14 +104,29 @@ test("a ported site's credentials are required, and Save names each one left emp
   expect(posted(server.writes)).toEqual([]);
   await userEvent.fill(username, "ada");
   await userEvent.fill(passkey, "pk-1");
+  const codecs = page.getByRole("group", { name: "Codecs" });
+  await userEvent.click(codecs.getByRole("checkbox", { name: "H.264" }));
+  await userEvent.click(codecs.getByRole("checkbox", { name: "HEVC" }));
   await userEvent.click(save());
   await added("HDBits");
+  expect(posted(server.writes)).toEqual([
+    expect.objectContaining({
+      values: { username: "ada", passkey: "pk-1", codecs: "", freeleechOnly: "false" },
+    }),
+  ]);
 });
 
-test("a site that moved takes a typed address, checked before the Test", async () => {
+test("a site that moved takes a typed address, checked before the Test, and its cookie form says which User-Agent the cookie needs", async () => {
   const server = addIndexerServer();
   renderApp({ path: formOf("iptorrents"), handlers: server.handlers });
   await expect.element(page.getByText(/^Choose an address for IPTorrents/u)).toBeVisible();
+  await expect
+    .element(
+      page.getByText(
+        "Use the User-Agent of the browser you copied the cookie from. IPTorrents accepts the cookie only with it.",
+      ),
+    )
+    .toBeVisible();
   await userEvent.click(page.getByRole("combobox", { name: "Address" }));
   await expect.element(page.getByRole("option", { name: "https://iptorrents.me/" })).toBeVisible();
   await userEvent.click(page.getByRole("option", { name: "Another address" }));
@@ -153,17 +151,6 @@ test("a site that moved takes a typed address, checked before the Test", async (
       cookie: { cookie: "uid=7; pass=abc", userAgent: "" },
     }),
   ]);
-});
-
-test("a ported cookie site says which User-Agent the cookie needs", async () => {
-  renderApp({ path: formOf("iptorrents"), handlers: addIndexerServer().handlers });
-  await expect
-    .element(
-      page.getByText(
-        "Use the User-Agent of the browser you copied the cookie from. IPTorrents accepts the cookie only with it.",
-      ),
-    )
-    .toBeVisible();
 });
 
 test("a ported cookie site that takes no User-Agent asks only for the cookie, and starts at its site's limits", async () => {
