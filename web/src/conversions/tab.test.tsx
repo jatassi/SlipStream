@@ -2,10 +2,7 @@ import { expect, test } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
 import type { ConversionsConversionList, ConversionsConversionRow } from "../api/gen/model";
-import {
-  getListConversionsMockHandler,
-  getMoveConversionUpMockHandler,
-} from "../api/gen/query/conversions/conversions.msw";
+import { getListConversionsMockHandler } from "../api/gen/query/conversions/conversions.msw";
 import { getListContentTypesMockHandler } from "../api/gen/query/works/works.msw";
 import { anthologies } from "../test/anthology";
 import { renderApp } from "../test/render-app";
@@ -35,9 +32,16 @@ const waiting = (id: string, title: string): ConversionsConversionRow => ({
   attempts: [],
 });
 
+const words = "The 720p mobile Conversion of Ronin failed on home and den.";
+const failed: ConversionsConversionRow = {
+  ...waiting("ronin", "Ronin"),
+  stage: "failed",
+  failure: { class: "run", code: "encoder", detail: "", nodes: ["home", "den"], words },
+};
+
 const list: ConversionsConversionList = {
-  counts: { converting: 0, paused: 0, waiting: 2, failed: 0, clearsAt: null },
-  attention: [],
+  counts: { converting: 0, paused: 0, waiting: 2, failed: 1, clearsAt: null },
+  attention: [failed],
   converting: [],
   next: [{ lane: "new", rows: [waiting("heat", "Heat"), waiting("orchard", "The Quiet Orchard")] }],
   cursor: null,
@@ -45,25 +49,19 @@ const list: ConversionsConversionList = {
 
 function conversionsServer() {
   const bands: (string | null)[] = [];
-  const movedUp: string[] = [];
   return {
     bands,
-    movedUp,
     handlers: [
       getListContentTypesMockHandler({ contentTypes: [] }),
       getListConversionsMockHandler(({ request }) => {
         bands.push(new URL(request.url).searchParams.get("band"));
         return list;
       }),
-      getMoveConversionUpMockHandler(({ params }) => {
-        movedUp.push(String(params["id"]));
-        return waiting(String(params["id"]), "The Quiet Orchard");
-      }),
     ],
   };
 }
 
-test("the band filter asks for one band, and Move up moves that Conversion", async () => {
+test("the band filter asks for one band", async () => {
   const server = conversionsServer();
   const { router } = renderApp({ path: "/activity/conversions", handlers: server.handlers });
   const lane = page.getByRole("list", { name: "New" });
@@ -75,7 +73,13 @@ test("the band filter asks for one band, and Move up moves that Conversion", asy
   );
   await expect.poll(() => router.state.location.search).toMatchObject({ band: "next" });
   await expect.poll(() => server.bands).toEqual([null, "next"]);
+});
 
-  await userEvent.click(page.getByRole("button", { name: "Move up The Quiet Orchard" }));
-  await expect.poll(() => server.movedUp).toEqual(["orchard"]);
+test("a failed Conversion reads in the server's words", async () => {
+  renderApp({ path: "/activity/conversions", handlers: conversionsServer().handlers });
+  await expect
+    .element(
+      page.getByRole("region", { name: "Needs attention" }).getByText(words, { exact: true }),
+    )
+    .toBeVisible();
 });

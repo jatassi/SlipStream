@@ -120,3 +120,28 @@ test.each([
   await shows();
   expect(asked).toContain(orchardId);
 });
+
+test("a failed Conversion's card reads in the server's words", async () => {
+  const words = "The 1080p Conversion of The Quiet Orchard failed on home.";
+  const server = workServer({
+    startCells: {
+      ...missing,
+      needsYou: [
+        {
+          kind: "conversion_failed",
+          conversionId,
+          itemIds: [hdCell.itemId],
+          edition: "any",
+          targetId: hdCell.targetId,
+          code: "encoder",
+          class: "run",
+          words,
+        },
+      ],
+    },
+  });
+  renderApp({ path: `/works/${orchardId}`, handlers: server.handlers });
+  await expect
+    .element(page.getByRole("region", { name: "Needs you" }).getByText(words, { exact: true }))
+    .toBeVisible();
+});

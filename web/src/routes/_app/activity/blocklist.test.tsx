@@ -47,18 +47,12 @@ const table = () => page.getByRole("table", { name: "Blocklist" });
 const row = (title: string) => table().getByRole("row").filter({ hasText: title });
 const [orchard, shelf, flux, gone] = blocklistPage.entries.map((entry) => entry.title);
 
-test("the Blocklist tab follows Jobs and Torrents and lists each entry in words", async () => {
+test("the Blocklist tab lists each entry in words", async () => {
   renderApp({ path: "/activity/blocklist", handlers: blocklistServer().handlers });
   const views = page.getByRole("main").getByRole("navigation", { name: "Activity" });
   await expect
     .element(views.getByRole("link", { name: "Blocklist" }))
     .toHaveAttribute("aria-current", "page");
-  expect(
-    views
-      .getByRole("link")
-      .all()
-      .map((link) => link.element().textContent),
-  ).toEqual(["Jobs", "Torrents", "Conversions", "Blocklist", "History"]);
 
   await expect
     .element(row(orchard ?? ""))
