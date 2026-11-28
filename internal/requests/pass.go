@@ -1,0 +1,361 @@
+package requests
+
+import (
+	"context"
+	"slices"
+	"time"
+
+	"github.com/jatassi/slipstream/internal/files"
+	"github.com/jatassi/slipstream/internal/grabs"
+	"github.com/jatassi/slipstream/internal/identity"
+	"github.com/jatassi/slipstream/internal/reconciling"
+	"github.com/jatassi/slipstream/internal/requests/internal/db"
+	"github.com/jatassi/slipstream/internal/requests/internal/stage"
+	"github.com/jatassi/slipstream/internal/storage"
+	"github.com/jatassi/slipstream/internal/works"
+)
+
+// pass re-derives the Requests t touches, stores the next snapshot and
+// publishes what moved.
+func (s *Requests) pass(ctx context.Context, t touch) error {
+	old := s.snap()
+	var (
+		rows     []*Row
+		gone     []ID
+		settings settingsRead
+	)
+	err := s.cfg.Library.Read(ctx, func(ctx context.Context, r storage.Reader[storage.Library]) error {
+		if s.cfg.ReadHook != nil {
+			if err := s.cfg.ReadHook(); err != nil {
+				return err
+			}
+		}
+		var err error
+		if settings, err = settingsIn(ctx, r); err != nil {
+			return err
+		}
+		rows, gone, err = s.derive(ctx, r, old, t, settings.DelayedAfter)
+		return err
+	})
+	if err != nil {
+		return err
+	}
+	next := old.with(rows, gone)
+	next.settings = settings
+	s.current.Store(next)
+	s.publish(ctx, old.diff(next))
+	return nil
+}
+
+// derive reads the Requests t touches and the facts of their Works, and
+// derives each one's Row. gone is each touched Request no longer stored.
+func (s *Requests) derive(ctx context.Context, r storage.Reader[storage.Library], old *snapshot, t touch, delayed time.Duration) ([]*Row, []ID, error) {
+	read, err := touchedIn(ctx, r, t)
+	if err != nil {
+		return nil, nil, err
+	}
+	all, names, err := storedOf(ctx, r, read)
+	if err != nil {
+		return nil, nil, err
+	}
+	var held []works.WorkID
+	for _, st := range all {
+		if st.Work != nil {
+			held = append(held, *st.Work)
+		}
+	}
+	ready, err := s.cfg.Files.Readiness(ctx, r, works.Only(unique(held)))
+	if err != nil {
+		return nil, nil, err
+	}
+	reconciles, err := reconciling.Blocked(ctx, r)
+	if err != nil {
+		return nil, nil, err
+	}
+	now := s.cfg.Clock()
+	rows := make([]*Row, len(all))
+	var downloads []grabs.GrabID
+	for i, st := range all {
+		rows[i] = rowOf(st, names, ready, reconciles, now, delayed, s.cfg.Zone)
+		for _, g := range rows[i].Reading.Downloads {
+			downloads = append(downloads, grabs.GrabID{UUID: g})
+		}
+	}
+	progress, err := s.cfg.Grabs.ProgressIn(ctx, r, unique(downloads))
+	if err != nil {
+		return nil, nil, err
+	}
+	for _, row := range rows {
+		row.Progress = progressOf(row.Reading.Downloads, progress)
+	}
+	return rows, goneOf(old, t, rows), nil
+}
+
+// settingsIn is the stored settings, each unset one at its default.
+func settingsIn(ctx context.Context, r storage.Reader[storage.Library]) (settingsRead, error) {
+	q := db.New(r)
+	row, err := q.GetSettings(ctx)
+	if err != nil {
+		return settingsRead{}, err
+	}
+	limits, err := q.ListDefaultLimits(ctx)
+	if err != nil {
+		return settingsRead{}, err
+	}
+	var open *bool
+	if row.Open != nil {
+		open = new(*row.Open == 1)
+	}
+	out := settingsRead{
+		Open:            Open.Value(open),
+		DelayedAfter:    DelayedAfter.Value(row.DelayedAfterSeconds),
+		LongestGap:      LongestGap.Value(row.LongestGapSeconds),
+		SearchesAMinute: int(Searches.Value(row.SearchesAMinute)),
+		Defaults:        make(Defaults, len(limits)),
+	}
+	for _, l := range limits {
+		if out.Defaults[l.ContentType], err = limitOf(l.Weekly); err != nil {
+			return settingsRead{}, err
+		}
+	}
+	return out, nil
+}
+
+// limitOf is a stored weekly limit, NULL for No limit.
+func limitOf(weekly *int64) (Limit, error) {
+	if weekly == nil {
+		return NoLimit(), nil
+	}
+	return WeeklyOf(int(*weekly))
+}
+
+// touchedIn is the stored rows of the Requests t touches: every Request
+// on all, else those it names and the active ones of the Works it names.
+func touchedIn(ctx context.Context, r storage.Reader[storage.Library], t touch) ([]db.RequestsRequest, error) {
+	if t.all {
+		return loadStored(ctx, r, true, nil)
+	}
+	out, err := loadStored(ctx, r, false, unique(t.requests))
+	if err != nil {
+		return nil, err
+	}
+	q := db.New(r)
+	for chunk := range slices.Chunk(unique(t.works), works.Batch) {
+		rows, err := q.ListActiveOfWorks(ctx, chunk)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, rows...)
+	}
+	seen := make(map[ID]bool, len(out))
+	return slices.DeleteFunc(out, func(row db.RequestsRequest) bool {
+		was := seen[row.ID]
+		seen[row.ID] = true
+		return was
+	}), nil
+}
+
+// goneOf is each Request t touched that no longer has a row: every one
+// of old's not in rows on all, else each one t names not in rows.
+func goneOf(old *snapshot, t touch, rows []*Row) []ID {
+	found := make(map[ID]bool, len(rows))
+	for _, r := range rows {
+		found[r.ID] = true
+	}
+	named := t.requests
+	if t.all {
+		named = make([]ID, 0, len(old.rows))
+		for id := range old.rows {
+			named = append(named, id)
+		}
+	}
+	var out []ID
+	for _, id := range named {
+		if !found[id] {
+			out = append(out, id)
+		}
+	}
+	return out
+}
+
+// rowOf derives st's Row from its Work's readiness.
+func rowOf(st stored, names map[identity.AccountID]identity.Contacted, ready map[works.WorkID]files.WorkReadiness, reconciles bool, now time.Time, delayed time.Duration, zone *time.Location) *Row {
+	row := &Row{stored: st}
+	if st.Requester != nil {
+		c := names[*st.Requester]
+		row.Requester = &Person{Account: *st.Requester, Name: c.Name, Disabled: c.Disabled}
+	}
+	in := stage.Request{
+		Decision:     stage.Decision(st.Decision),
+		DecidedAt:    st.DecidedAt,
+		AvailableAt:  st.AvailableAt,
+		InLibrary:    st.Work != nil,
+		Reconciling:  reconciles,
+		Now:          now,
+		DelayedAfter: delayed,
+	}
+	if st.Work != nil {
+		w := ready[*st.Work]
+		var items []works.Item
+		items, row.GonePicks = resolve(w.Tree, st.Picks)
+		for _, it := range items {
+			row.Items = append(row.Items, it.ID)
+			in.Items = append(in.Items, itemOf(w, it, zone))
+		}
+	}
+	row.Reading = stage.Of(in)
+	return row
+}
+
+// resolve is the live Items of tree that p names, in tree order, and each
+// pick the tree no longer holds. The whole Work is every live Item.
+func resolve(tree works.Tree, p Picks) (items []works.Item, gone []Pick) {
+	named, gone := namedBy(tree, p)
+	for _, it := range tree.Items {
+		if it.Live() && (p.Whole() || named[it.ID]) {
+			items = append(items, it)
+		}
+	}
+	return items, gone
+}
+
+// namedBy is the live Items p's picks name, a level naming every one at
+// any depth below it, and each pick tree doesn't hold.
+func namedBy(tree works.Tree, p Picks) (map[works.ItemID]bool, []Pick) {
+	named := map[works.ItemID]bool{}
+	var gone []Pick
+	levels := map[works.Key]works.LevelID{}
+	for _, l := range tree.Levels {
+		levels[l.Key] = l.ID
+	}
+	live := map[works.Key]works.ItemID{}
+	for _, it := range tree.Items {
+		if it.Live() {
+			live[it.Key] = it.ID
+		}
+	}
+	for _, pick := range p.Levels {
+		id, ok := levels[pick.Key]
+		if !ok {
+			gone = append(gone, pick)
+			continue
+		}
+		for _, it := range tree.Items {
+			if it.Live() && under(tree, it.LevelID, id) {
+				named[it.ID] = true
+			}
+		}
+	}
+	for _, pick := range p.Items {
+		id, ok := live[pick.Key]
+		if !ok {
+			gone = append(gone, pick)
+			continue
+		}
+		named[id] = true
+	}
+	return named, gone
+}
+
+// under is whether level is ancestor or sits anywhere below it.
+func under(tree works.Tree, level, ancestor works.LevelID) bool {
+	parents := make(map[works.LevelID]works.LevelID, len(tree.Levels))
+	for _, l := range tree.Levels {
+		parents[l.ID] = l.ParentID
+	}
+	for l := level; !l.IsZero(); l = parents[l] {
+		if l == ancestor {
+			return true
+		}
+	}
+	return false
+}
+
+// topLevel is the key of the top level above level, "" for none.
+func topLevel(tree works.Tree, level works.LevelID) works.Key {
+	byID := make(map[works.LevelID]works.Level, len(tree.Levels))
+	for _, l := range tree.Levels {
+		byID[l.ID] = l
+	}
+	var key works.Key
+	for l := level; !l.IsZero(); l = byID[l].ParentID {
+		key = byID[l].Key
+	}
+	return key
+}
+
+var grabOf = map[files.Step]stage.Grab{
+	files.StepFetching:    stage.GrabFetching,
+	files.StepDownloading: stage.GrabDownloading,
+	files.StepReading:     stage.GrabImporting,
+	files.StepWaiting:     stage.GrabImporting,
+	files.StepSending:     stage.GrabImporting,
+	files.StepPlacing:     stage.GrabImporting,
+}
+
+func itemOf(w files.WorkReadiness, it works.Item, zone *time.Location) stage.Item {
+	ready := w.Items[it.ID]
+	out := stage.Item{
+		Key:        it.Key,
+		Level:      topLevel(w.Tree, it.LevelID),
+		Playable:   ready.Playable,
+		Released:   ready.Released,
+		Monitored:  it.Monitored,
+		Grab:       grabOf[ready.Step],
+		Grabs:      ready.Grabs,
+		Converting: ready.Converting,
+		Failed:     ready.Failed,
+	}
+	if from, ok := ready.Timing.From(); ok {
+		out.ReleaseDay = time.Date(from.Year(), from.Month(), from.Day(), 0, 0, 0, 0, zone)
+	}
+	return out
+}
+
+// progressOf sums the recorded progress of ids, nil when none has one.
+func progressOf(ids []storage.UUID, of map[grabs.GrabID]grabs.Progress) *grabs.Progress {
+	var sum *grabs.Progress
+	for _, id := range ids {
+		p, ok := of[grabs.GrabID{UUID: id}]
+		if !ok {
+			continue
+		}
+		if sum == nil {
+			sum = &grabs.Progress{}
+		}
+		sum.Done += p.Done
+		sum.Total += p.Total
+	}
+	return sum
+}
+
+// publish tells Admins any Request moved, each requester and Watcher of a
+// moved one once, and everyone when the All list moves.
+func (s *Requests) publish(ctx context.Context, ch changes) {
+	if len(ch) == 0 {
+		return
+	}
+	s.cfg.Changed.Publish(ctx, Changed{})
+	var accounts []identity.AccountID
+	listed := false
+	for _, c := range ch {
+		for _, r := range []*Row{c.old, c.next} {
+			if r == nil {
+				continue
+			}
+			if r.Requester != nil {
+				accounts = append(accounts, r.Requester.Account)
+			}
+			for _, w := range r.Watchers {
+				accounts = append(accounts, w.Account)
+			}
+		}
+		listed = listed || c.listed
+	}
+	for _, a := range unique(accounts) {
+		s.cfg.Mine.Publish(ctx, a.UUID, MyChanged{})
+	}
+	if listed {
+		s.cfg.Listed.Publish(ctx, Listed{})
+	}
+}

@@ -7,6 +7,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"time"
 
 	"github.com/jatassi/slipstream/internal/backups"
@@ -21,6 +22,7 @@ import (
 	"github.com/jatassi/slipstream/internal/nodes"
 	"github.com/jatassi/slipstream/internal/notifications"
 	"github.com/jatassi/slipstream/internal/reconciling"
+	"github.com/jatassi/slipstream/internal/requests"
 	"github.com/jatassi/slipstream/internal/roots"
 	"github.com/jatassi/slipstream/internal/storage"
 )
@@ -132,10 +134,11 @@ func settleNodes(ctx context.Context, tx *storage.Tx[storage.Library], self link
 	return nodes.ClearFence(ctx, tx)
 }
 
-// carryCredentials keeps, in place, the Accounts, PINs, passkeys and API
-// key of the library the restore replaced, which the swap moved aside to
-// pre. A data dir that held no library has none to keep. A manual
-// rollback replaces the API key, and a new machine keeps the Backup's.
+// carryCredentials keeps, in place, the Accounts, PINs, passkeys, API key
+// and Members' request settings of the library the restore replaced,
+// which the swap moved aside to pre. A data dir that held no library has
+// none to keep. A manual rollback replaces the API key, and a new machine
+// keeps the Backup's.
 func carryCredentials(ctx context.Context, tx *storage.Tx[storage.Library], op *lifecycle.Restore, pre string) error {
 	switch {
 	case op.NewMachine:
@@ -149,5 +152,5 @@ func carryCredentials(ctx context.Context, tx *storage.Tx[storage.Library], op *
 	case err != nil:
 		return fmt.Errorf("find the library the restore replaced: %w", err)
 	}
-	return storage.CarryFrom(ctx, tx, pre, identity.Carried)
+	return storage.CarryFrom(ctx, tx, pre, slices.Concat(identity.Carried, requests.Carried))
 }

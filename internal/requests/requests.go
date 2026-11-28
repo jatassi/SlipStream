@@ -2,6 +2,7 @@ package requests
 
 import (
 	"log/slog"
+	"sync/atomic"
 	"time"
 
 	"github.com/jatassi/slipstream/internal/files"
@@ -33,15 +34,28 @@ type Config struct {
 	// Zone is n.zone().
 	Zone *time.Location
 	Log  *slog.Logger
+	// ReadHook, when set, runs before each pass's read and fails the pass
+	// with its error. Only tests set it.
+	ReadHook func() error
 }
 
 // Requests is the Controller's Requests: what Members ask for, and the
 // Admin decisions on them.
 type Requests struct {
-	cfg Config
+	cfg     Config
+	current atomic.Pointer[snapshot]
+	urgent  chan urgent
+	// ready closes when the start pass has stored its snapshot, and
+	// stopped when Run returns.
+	ready   chan struct{}
+	stopped chan struct{}
 }
 
-func New(cfg Config) *Requests { return &Requests{cfg: cfg} }
+func New(cfg Config) *Requests {
+	s := &Requests{cfg: cfg, urgent: make(chan urgent), ready: make(chan struct{}), stopped: make(chan struct{})}
+	s.current.Store((&snapshot{}).with(nil, nil))
+	return s
+}
 
 // Carried is what a restore keeps of the replaced library.
 var Carried = []storage.Carry{{Table: "requests_member", Key: "account_id"}}
