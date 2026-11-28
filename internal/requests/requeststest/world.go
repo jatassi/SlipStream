@@ -66,15 +66,15 @@ type stream struct {
 	stop  func()
 }
 
-// New launches the home Scenario with a root for each of movie and series,
-// with opts applied. Call it inside synctest.
+// New launches the home Scenario with a root for each Content Type, with
+// opts applied. Call it inside synctest.
 func New(t *testing.T, opts ...Option) *World {
 	t.Helper()
 	s, err := scenario.Load("home")
 	if err != nil {
 		t.Fatal(err)
 	}
-	s.Library.Roots = append(s.Library.Roots, scenario.LibraryRoot{ContentType: "series", Folder: "series"})
+	s.Library.RootEveryContentType()
 	s.Timings.Requests.Settle = Settle
 	for _, o := range opts {
 		o(&s)

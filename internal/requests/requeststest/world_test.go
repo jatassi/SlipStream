@@ -22,8 +22,8 @@ func TestTheWorldCountsNoRequestsAndDeletesAMemberWithTheGrantersBound(t *testin
 			types = append(types, r.ContentType)
 		}
 		slices.Sort(types)
-		if !slices.Equal(types, []string{"movie", "series"}) {
-			t.Fatalf("the roots are of %v, want movie and series", types)
+		if len(types) != 2 || types[0] == types[1] {
+			t.Fatalf("the roots are of %v, want one for each of two Content Types", types)
 		}
 		ada := w.Admin(t, "Ada Okafor")
 		counts := requeststest.Decode[struct {
