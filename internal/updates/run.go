@@ -94,10 +94,13 @@ type Config struct {
 	Swap func(Swap) error
 	// Restart is the Node's Restart, for a manual rollback's commit.
 	Restart func() error
-	Hub     *live.Hub
-	Clock   func() time.Time
-	Timings Timings
-	Log     *slog.Logger
+	// Previous returns once the process this one followed has exited, so
+	// the program file it ran from may move (R13).
+	Previous func(ctx context.Context) error
+	Hub      *live.Hub
+	Clock    func() time.Time
+	Timings  Timings
+	Log      *slog.Logger
 }
 
 type Updates struct{ cfg Config }

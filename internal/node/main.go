@@ -59,6 +59,10 @@ const usageText = `usage: slipstream <command>
   service install|uninstall --user [--data-dir <dir>]
                              run the Node as a systemd user service, or remove it
                              (tarball and AppImage installs)
+  launch run [--data-dir <dir>]
+                             run the Node from its copy in the data dir, adopting
+                             the packaged program after a package upgrade (the
+                             deb and rpm service)
   version                    print the build stamp
   notices                    print the third-party notices
 The data dir is --data-dir, else SLIPSTREAM_DATA_DIR, else the install's default.`
@@ -75,6 +79,11 @@ func run(args []string, types contenttype.Set) int {
 		return usage(nil)
 	}
 	name, rest := args[0], args[1:]
+	if name != "launch" {
+		if code, ran := runCopy(args); ran {
+			return code
+		}
+	}
 	switch name {
 	case "version", "notices":
 		if len(rest) > 0 {
@@ -92,7 +101,11 @@ func run(args []string, types contenttype.Set) int {
 			return usage(err)
 		}
 		env.Mode = ModeRun
-		return ExitCode(Run(context.Background(), env))
+		err = Run(context.Background(), env)
+		if swap, ok := errors.AsType[*SuperviseError](err); ok {
+			return Supervise(context.Background(), env, swap.Swap, args)
+		}
+		return ExitCode(err)
 	case "stop":
 		env, err := nodeEnv(name, rest, types)
 		if err != nil {
@@ -123,6 +136,8 @@ func run(args []string, types contenttype.Set) int {
 		return admin(rest, types)
 	case "service":
 		return service(rest)
+	case "launch":
+		return launch(rest, types)
 	default:
 		return usage(fmt.Errorf("unknown command %q", name))
 	}

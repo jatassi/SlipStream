@@ -89,6 +89,7 @@ const categoryPhrases = [
   ["Subtitles", "subtitles"],
   ["Scheduled tasks", "scheduled tasks"],
   ["Backups", "Backups"],
+  ["Updates", "updates"],
   ["Notifications", "notification connections"],
 ] as const;
 
@@ -99,6 +100,7 @@ const withoutCheckNow = [
   "Indexers",
   "Scheduled tasks",
   "Backups",
+  "Updates",
   "Notifications",
 ];
 
@@ -108,7 +110,7 @@ async function calmPage(page: Page): Promise<void> {
   await expect(page.getByText("Everything is working.")).toBeVisible();
   await expect(
     page.getByText(
-      "Checked storage, the library, Nodes, download clients, Media Servers, remote access, torrents that still need seeding, Indexers, subtitles, scheduled tasks, Backups and notification connections",
+      "Checked storage, the library, Nodes, download clients, Media Servers, remote access, torrents that still need seeding, Indexers, subtitles, scheduled tasks, Backups, updates and notification connections",
     ),
   ).toBeVisible();
   for (const [label, phrase] of categoryPhrases) {

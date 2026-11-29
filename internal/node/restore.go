@@ -25,19 +25,20 @@ import (
 	"github.com/jatassi/slipstream/internal/requests"
 	"github.com/jatassi/slipstream/internal/roots"
 	"github.com/jatassi/slipstream/internal/storage"
+	"github.com/jatassi/slipstream/internal/updates"
 )
 
 // writeRestored opens the swapped library.db with no Backup before its
 // migrations and runs the restore's Write, then records the restore in
-// the Backups index. An automatic rollback only opens: nothing but
-// migrations wrote between its Backup and the rollback.
+// the Backups index. An automatic rollback only records the run (R5):
+// nothing but migrations wrote between its Backup and the rollback.
 func (n *Node) writeRestored(ctx context.Context, op *lifecycle.Restore) error {
 	lib, err := n.openLibraryWith(ctx, nil)
 	if err != nil {
 		return err
 	}
 	if op.Cause == lifecycle.AutomaticRollback {
-		return nil
+		return updates.WriteRolledBack(ctx, lib.db, op, time.Now())
 	}
 	if err := restoredWrite(ctx, lib.db, n.env.DataDir, n.key.Public(), op); err != nil {
 		return err

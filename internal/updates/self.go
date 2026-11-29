@@ -11,7 +11,13 @@ type Self struct {
 	release bool
 }
 
-func SelfOf(buildinfo.Stamp, bool) Self { return Self{} }
+func SelfOf(s buildinfo.Stamp, ok bool) Self {
+	if !ok {
+		return Self{}
+	}
+	v, release := semver.Release(s.Version)
+	return Self{Version: v, release: release}
+}
 
 func (s Self) Development() bool { return !s.release }
 

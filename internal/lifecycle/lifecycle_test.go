@@ -263,7 +263,7 @@ func TestAnUpdateAdvancesToTheRestoreThatRollsItBack(t *testing.T) {
 		t.Fatalf("read the update = %+v, %v; want %+v", got, err, u)
 	}
 	r := &lifecycle.Restore{ID: "r2", Stage: lifecycle.Staged, Cause: lifecycle.AutomaticRollback, RolledBack: &lifecycle.RolledBack{
-		RunID: u.ID, From: u.To, To: u.From, Reason: lifecycle.BackupFailed, TimedOut: true,
+		RunID: u.ID, From: u.To, To: u.From, Cause: u.Cause, StartedAt: at, Reason: lifecycle.BackupFailed, TimedOut: true,
 		Space: &lifecycle.Shortfall{Folder: "/backups", Short: 5 << 20},
 		Moves: []lifecycle.Move{{From: "slipstream.old", To: "slipstream"}},
 	}}
@@ -295,7 +295,7 @@ func rolledBack(cause, backup, rb string) string {
 }
 
 func rollback(reason, space string) string {
-	return fmt.Sprintf(`{"runId": "u1", "from": "2.5.1", "to": "2.5.0", "reason": %q, "space": %s, "moves": []}`, reason, space)
+	return fmt.Sprintf(`{"runId": "u1", "from": "2.5.1", "to": "2.5.0", "cause": "window", "startedAt": "2026-11-20T04:00:00Z", "reason": %q, "space": %s, "moves": []}`, reason, space)
 }
 
 func update(stage, cause, extra string) string {
@@ -323,13 +323,15 @@ func TestReadRefusesOnlyARecordThisBinaryCantResume(t *testing.T) {
 		{"unknown update cause", update("trial", "schedule", ""), true},
 		{"a restore naming an update", rolledBack("restore", "b", rollback("admin", "null")), true},
 		{"a manual rollback of a failed trial", rolledBack("manual_rollback", "b", rollback("trial_failed", "null")), true},
+		{"an automatic rollback of no update", rolledBack("automatic_rollback", "b", "null"), true},
 		{"an automatic rollback by the Admin", rolledBack("automatic_rollback", "b", rollback("admin", "null")), true},
 		{"a full folder on a failed trial", rolledBack("automatic_rollback", "", rollback("trial_failed", fullFolder)), true},
 		{"a child that never started naming a Backup", rolledBack("automatic_rollback", "b", rollback("not_started", "null")), true},
 		{"a failed Backup naming a Backup", rolledBack("automatic_rollback", "b", rollback("backup_failed", "null")), true},
+		{"unknown rolled back cause", rolledBack("automatic_rollback", "", `{"runId": "u1", "cause": "schedule", "reason": "trial_failed", "moves": []}`), true},
 		{"unknown rollback reason", rolledBack("automatic_rollback", "", rollback("gave_up", "null")), true},
 		{"unknown field inside update", update("trial", "now", `, "attempts": 1, "handover": "x"`), false},
-		{"unknown field inside restore", rolledBack("manual_rollback", "b", `{"runId": "u1", "reason": "admin", "by": "sam", "byName": "Sam"}`), false},
+		{"unknown field inside restore", rolledBack("manual_rollback", "b", `{"runId": "u1", "cause": "rollback", "reason": "admin", "by": "sam", "byName": "Sam"}`), false},
 		{"unknown field inside wipe", `{"format": 1, "op": "wipe", "wipe": {"stage": "deleting", "joinCode": "", "address": "x"}}`, false},
 		{"a full folder on a failed Backup", rolledBack("automatic_rollback", "", rollback("backup_failed", fullFolder)), false},
 		{"a failed trial through its Backup", rolledBack("automatic_rollback", "b", rollback("trial_failed", "null")), false},

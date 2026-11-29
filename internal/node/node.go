@@ -34,6 +34,7 @@ import (
 	"github.com/jatassi/slipstream/internal/install"
 	"github.com/jatassi/slipstream/internal/jobs"
 	"github.com/jatassi/slipstream/internal/joincode"
+	"github.com/jatassi/slipstream/internal/lifecycle"
 	"github.com/jatassi/slipstream/internal/link"
 	"github.com/jatassi/slipstream/internal/live"
 	"github.com/jatassi/slipstream/internal/media"
@@ -58,6 +59,7 @@ import (
 	"github.com/jatassi/slipstream/internal/system"
 	"github.com/jatassi/slipstream/internal/torrent/engine"
 	"github.com/jatassi/slipstream/internal/torrent/libtorrent"
+	"github.com/jatassi/slipstream/internal/updates"
 )
 
 // Env is what a Node runs on. A process passes the OS network, libtorrent
@@ -72,7 +74,18 @@ type Env struct {
 	Mode    Mode
 	Environ []string
 	Stderr  io.Writer
+	// Version is Build's version with its v, which Hello carries.
 	Version string
+	// Build is this binary's whole stamp, zero for an unstamped build.
+	Build buildinfo.Stamp
+	// Layout is where the executable runs from, which an update swaps.
+	Layout install.Layout
+	// Supervisor is Systemd when $INVOCATION_ID is set, so a swap execs in
+	// place rather than under a supervising parent.
+	Supervisor updates.Supervisor
+	// AppImage is $APPIMAGE on an AppImage install: the file a restart
+	// starts and an update replaces (R8).
+	AppImage string
 	// Net serves every listener, the control socket's included, and every
 	// link dial.
 	Net    link.Network
@@ -138,9 +151,7 @@ func ProcessEnv(cmd, dataDirFlag string) (Env, error) {
 	}
 	raw := dataDirFlag
 	if raw == "" {
-		if i := slices.IndexFunc(environ, func(kv string) bool { return strings.HasPrefix(kv, config.DataDirVar+"=") }); i >= 0 {
-			raw = strings.TrimPrefix(environ[i], config.DataDirVar+"=")
-		}
+		raw, _ = envValue(environ, config.DataDirVar)
 	}
 	if raw == "" {
 		if raw, err = kind.DefaultDataDir(layout); errors.Is(err, install.ErrNoDefault) {
@@ -158,25 +169,49 @@ func ProcessEnv(cmd, dataDirFlag string) (Env, error) {
 		return Env{}, &UsageError{Err: err}
 	}
 	version := "dev"
-	if s, ok := buildinfo.Current(); ok {
-		version = s.Version
+	stamp, stamped := buildinfo.Current()
+	if stamped {
+		version = stamp.Version
+	}
+	supervisor := updates.NoSupervisor
+	if _, ok := envValue(environ, "INVOCATION_ID"); ok {
+		supervisor = updates.Systemd
+	}
+	exe, appImage := layout.Executable, ""
+	if kind == install.AppImage {
+		if appImage, _ = envValue(environ, "APPIMAGE"); appImage != "" {
+			exe = appImage
+		}
 	}
 	return Env{
-		DataDir:   dir,
-		Install:   kind,
-		Environ:   environ,
-		Stderr:    os.Stderr,
-		Version:   version,
-		Net:       osNetwork{},
-		Engine:    func(c engine.Config) (engine.Engine, error) { return libtorrent.Open(c) },
-		OpenLog:   logs.Open,
-		Scripts:   notifying.ProcessRunner{Environ: environ, TempDir: os.TempDir()},
-		Disk:      OSDisk,
-		Network:   netfacts.OS(osPackets{}),
-		Restart:   processRestart(layout.Executable, os.Args, environ, dir.LogsDir(), os.Stderr),
-		RestartOf: follows,
-		Restore:   restore,
+		DataDir:    dir,
+		Install:    kind,
+		Environ:    environ,
+		Stderr:     os.Stderr,
+		Version:    version,
+		Build:      stamp,
+		Layout:     layout,
+		Supervisor: supervisor,
+		AppImage:   appImage,
+		Net:        osNetwork{},
+		Engine:     func(c engine.Config) (engine.Engine, error) { return libtorrent.Open(c) },
+		OpenLog:    logs.Open,
+		Scripts:    notifying.ProcessRunner{Environ: environ, TempDir: os.TempDir()},
+		Disk:       OSDisk,
+		Network:    netfacts.OS(osPackets{}),
+		Restart:    processRestart(exe, os.Args, environ, dir.LogsDir(), os.Stderr),
+		RestartOf:  follows,
+		Restore:    restore,
 	}, nil
+}
+
+// envValue is key's value in environ.
+func envValue(environ []string, key string) (string, bool) {
+	i := slices.IndexFunc(environ, func(kv string) bool { return strings.HasPrefix(kv, key+"=") })
+	if i < 0 {
+		return "", false
+	}
+	return strings.TrimPrefix(environ[i], key+"="), true
 }
 
 func processLayout(environ []string) (install.Layout, error) {
@@ -294,6 +329,14 @@ type Node struct {
 	// updating is this Node's own update hold, which every start gate
 	// reads.
 	updating *jobs.UpdateHold
+	// pendingSwap is the swap the update run asked this stop to make.
+	pendingSwap atomic.Pointer[updates.Swap]
+	// trial is this start's attempt at an update's start-up check, and
+	// passing the run to Pass once the Node is ready: the trial's, or one
+	// a crash stopped after state.json passed it. Both are set before
+	// anything opens.
+	trial   *trial
+	passing *lifecycle.Update
 	// claimed is where library.db and a half push their stops, so they
 	// stop after HTTP and the link, whenever they start. Its goroutines
 	// halt as the Node starts stopping, so a call they have in flight ends
@@ -342,7 +385,7 @@ func Start(ctx context.Context, env Env) (*Node, error) {
 	if err := n.start(n.canceledAfterStopping(ctx)); err != nil {
 		n.Stop()
 		n.finish(err)
-		return nil, err
+		return nil, n.err
 	}
 	go n.wait()
 	return n, nil
@@ -403,11 +446,17 @@ func (n *Node) start(ctx context.Context) error {
 		n.log.Info("stopped")
 		return log.Close()
 	})
+	n.stack.OnStop("update-swap", n.swapOnStop)
 	if err := n.startLogged(ctx); err != nil {
-		if !errors.Is(err, ErrStopped) {
+		err = n.trialRule(err)
+		_, execs := errors.AsType[*execTarget](err)
+		switch {
+		case execs:
+			n.log.Info("starting the version the program files now hold", "reason", err.Error())
+		case !errors.Is(err, ErrStopped):
 			n.log.Error("start failed", "err", err.Error())
 		}
-		if hint, ok := hookHint(err); ok {
+		if hint, ok := hookHint(err); ok && !execs {
 			_, _ = fmt.Fprintln(n.env.Stderr, hint)
 		}
 		return errors.Join(err, n.stack.unwind(n.deadline))
@@ -470,7 +519,7 @@ func (n *Node) startLogged(ctx context.Context) error {
 	}
 	n.setPhase(PhaseReady)
 	n.log.Info("ready", "ready", n.ready)
-	return nil
+	return n.afterReady(ctx)
 }
 
 // startSubsystems is the start order. Each subsystem pushes its stop onto the
@@ -499,8 +548,8 @@ func (n *Node) startSubsystems(ctx context.Context, cfg Config, l *Listeners) (s
 	n.subtitlesRand = streams.Stream("subtitles")
 	n.cacheRand = streams.Stream("metadata-cache")
 	n.notificationsRand = streams.Stream("notifications")
-	if n.disk, err = n.env.Disk(n.env.DataDir.Path()); err != nil {
-		return 0, "", fmt.Errorf("open the disk: %w", err)
+	if err := n.openDisk(ctx); err != nil {
+		return 0, "", err
 	}
 	if err := n.startTorrent(cfg, l, streams.Stream("torrent"), streams.Stream("download-clients")); err != nil {
 		return 0, "", err
@@ -569,6 +618,15 @@ func (n *Node) startSubsystems(ctx context.Context, cfg Config, l *Listeners) (s
 		return 0, "", err
 	}
 	return claim, setupCode, n.startHTTP(ctx, cfg, l, surface.Services{Node: surfaceNode{n}, Hub: n.hub, Live: cfg.Timings.Live}, n.gate)
+}
+
+// openDisk opens the Node's filesystem, then resumes an update before
+// anything else opens on it (R6).
+func (n *Node) openDisk(ctx context.Context) (err error) {
+	if n.disk, err = n.env.Disk(n.env.DataDir.Path()); err != nil {
+		return fmt.Errorf("open the disk: %w", err)
+	}
+	return n.resumeUpdate(ctx)
 }
 
 // startTorrent opens the torrent engine and the Node's built-in client,

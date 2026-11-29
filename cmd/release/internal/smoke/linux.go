@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/exec"
 	"os/user"
+	"path"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -70,6 +71,9 @@ func (r *Run) smokeService(ctx context.Context, s system, k install.Kind) error 
 	if err := st.want(k, "run"); err != nil {
 		return err
 	}
+	if err := r.smokeLaunch(ctx, s, st.PID); err != nil {
+		return err
+	}
 	code, err := joinCode()
 	if err != nil {
 		return err
@@ -92,6 +96,99 @@ func (r *Run) smokeService(ctx context.Context, s system, k install.Kind) error 
 		return errors.New("removing the package deleted /var/lib/slipstream")
 	}
 	return nil
+}
+
+// launchCopy is the copy of the packaged program the service runs.
+var launchCopy = path.Join("/var/lib/slipstream/bin", install.Executable)
+
+// smokeLaunch checks launch run's adoption. A second package isn't at
+// hand, so the smoke stands one in by changing the version in the seed's
+// build stamp: a higher one is an upgrade, adopted again, and a lower one
+// is a seed older than the copy, kept with one log line across restarts.
+func (r *Run) smokeLaunch(ctx context.Context, s system, pid int) error {
+	exe, err := r.must(ctx, nil, s.root("readlink", "/proc/"+strconv.Itoa(pid)+"/exe")...)
+	if err != nil {
+		return err
+	}
+	if strings.TrimSpace(exe) != launchCopy {
+		return fmt.Errorf("the service runs %s, want the copy %s", strings.TrimSpace(exe), launchCopy)
+	}
+	packaged, err := r.versionOf(ctx, s)
+	if err != nil {
+		return err
+	}
+	if len(packaged) < 6 {
+		return fmt.Errorf("the stamp's version %q is too short to stand in for another", packaged)
+	}
+	upgrade := "v9.0." + strings.Repeat("9", len(packaged)-5)
+	if err := r.restartWithSeed(ctx, s, packaged, upgrade); err != nil {
+		return err
+	}
+	if got, err := r.versionOf(ctx, s); err != nil || got != upgrade {
+		return fmt.Errorf("after an upgrade to %s, the service runs %q: %w", upgrade, got, err)
+	}
+	since := "@" + strconv.FormatInt(time.Now().Unix(), 10)
+	older := "v0.0." + strings.Repeat("1", len(packaged)-5)
+	if err := r.restartWithSeed(ctx, s, upgrade, older); err != nil {
+		return err
+	}
+	if err := r.restartWithSeed(ctx, s, older, older); err != nil {
+		return err
+	}
+	if got, err := r.versionOf(ctx, s); err != nil || got != upgrade {
+		return fmt.Errorf("after a seed older than the copy, the service runs %q, want %s: %w", got, upgrade, err)
+	}
+	res, err := r.exec(ctx, nil, s.root("journalctl", "-u", install.UnitName, "--since", since, "-o", "cat", "--no-pager")...)
+	if err != nil {
+		return err
+	}
+	line := fmt.Sprintf("The packaged version %[1]s is older than the running version %[2]s. SlipStream keeps %[2]s.", older[1:], upgrade[1:])
+	if n := strings.Count(res.stdout, line); n != 1 {
+		return fmt.Errorf("the journal holds %q %d times across two starts, want once", line, n)
+	}
+	return nil
+}
+
+// versionOf is the version the service's copy is stamped with, which the
+// seed runs for every command but launch.
+func (r *Run) versionOf(ctx context.Context, s system) (string, error) {
+	out, err := r.must(ctx, nil, s.as(install.SystemUser, install.Executable, "version")...)
+	if err != nil {
+		return "", err
+	}
+	first, _, _ := strings.Cut(out, "\n")
+	return strings.TrimPrefix(first, install.Executable+" "), nil
+}
+
+// restartWithSeed stops the service, changes the seed's stamped version
+// from one version to another of the same length, and starts it again.
+func (r *Run) restartWithSeed(ctx context.Context, s system, from, to string) error {
+	if _, err := r.must(ctx, nil, s.root("systemctl", "stop", install.UnitName)...); err != nil {
+		return err
+	}
+	field := func(v string) string { return `"version":"` + v + `"` }
+	script := "s/" + strings.ReplaceAll(field(from), ".", `\.`) + "/" + field(to) + "/g"
+	if _, err := r.must(ctx, nil, s.root("sed", "-i", script, install.SystemExecutable)...); err != nil {
+		return err
+	}
+	if _, err := r.must(ctx, nil, s.root("systemctl", "start", install.UnitName)...); err != nil {
+		return err
+	}
+	deadline := time.Now().Add(waitFor)
+	for {
+		res, err := r.exec(ctx, nil, s.as(install.SystemUser, install.Executable, "status")...)
+		if err != nil || res.code == 0 {
+			return err
+		}
+		if time.Now().After(deadline) {
+			return fmt.Errorf("the service didn't respond within %s of its start: %s", waitFor, res)
+		}
+		select {
+		case <-ctx.Done():
+			return fmt.Errorf("wait for the service: %w", ctx.Err())
+		case <-time.After(time.Second):
+		}
+	}
 }
 
 func smokeDeb(ctx context.Context, r *Run, files []string) error {
