@@ -1,6 +1,11 @@
 package updates
 
-import "github.com/jatassi/slipstream/internal/lifecycle"
+import (
+	"slices"
+
+	"github.com/jatassi/slipstream/internal/lifecycle"
+	"github.com/jatassi/slipstream/internal/semver"
+)
 
 type Facts struct {
 	// Library is library.db existing: the Controller, which takes a
@@ -51,8 +56,57 @@ func (FinishRestore) step() {}
 func (FinishFiles) step()   {}
 func (Other) step()         {}
 
-// Decide is the stage table, pure.
-func Decide(lifecycle.Op, bool, Self, Facts) Step { return nil }
+// Decide is the stage table, pure: what a start does with the record it
+// finds, top row first.
+func Decide(op lifecycle.Op, present bool, self Self, f Facts) Step {
+	if !present {
+		return Clean{}
+	}
+	switch op := op.(type) {
+	case *lifecycle.Update:
+		return decideUpdate(*op, self, f)
+	case *lifecycle.Restore:
+		if op.RolledBack == nil {
+			return Other{Op: op}
+		}
+		rb := op.RolledBack
+		switch {
+		case slices.ContainsFunc(rb.Moves, func(m lifecycle.Move) bool { return !m.Done }), !self.is(rb.To):
+			return PutBackLeft{R: op}
+		case op.Backup.Name != "":
+			return FinishRestore{R: op}
+		default:
+			return FinishFiles{R: op}
+		}
+	}
+	return Other{Op: op}
+}
+
+func decideUpdate(u lifecycle.Update, self Self, f Facts) Step {
+	switch {
+	case u.Stage == lifecycle.Quiescing:
+		return EndRun{Run: u}
+	case u.Stage == lifecycle.Swapping:
+		return Undo{Run: u}
+	case self.is(u.From):
+		return Forward{Run: u}
+	case !self.is(u.To):
+		return Abandon{Run: u}
+	case f.State.LastRun == u.ID:
+		return Passed{Run: u}
+	case u.Stage == lifecycle.Trial && u.Attempts >= f.Limit:
+		return Rollback{Run: u, Why: lifecycle.TrialFailed}
+	default:
+		return TrialStart{Run: u}
+	}
+}
+
+// is reports whether this binary is the release v, a record's version
+// without its v.
+func (s Self) is(v string) bool {
+	w, err := semver.Parse(v)
+	return err == nil && s.release && w.Compare(s.Version) == 0
+}
 
 // UpdateStep is what Test.BeforeUpdateStep sees: each record write and
 // each file primitive, so a test stops before any of them like a crash.

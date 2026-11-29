@@ -116,6 +116,8 @@ func (r *Restore) check() error {
 	}
 	rb := r.RolledBack
 	switch {
+	case rb == nil && r.Cause == AutomaticRollback:
+		return errors.New("an automatic rollback names no update it rolls back")
 	case rb == nil:
 		return nil
 	case r.Cause == ByRestore:
@@ -125,6 +127,11 @@ func (r *Restore) check() error {
 	case TrialFailed, BackupFailed, NotStarted, ByAdmin:
 	default:
 		return fmt.Errorf("rollback reason %q", rb.Reason)
+	}
+	switch rb.Cause {
+	case CauseWindow, CauseNow, CauseRollback:
+	default:
+		return fmt.Errorf("rolled back update cause %q", rb.Cause)
 	}
 	switch {
 	case (r.Cause == ManualRollback) != (rb.Reason == ByAdmin):
@@ -254,9 +261,13 @@ type RolledBack struct {
 	RunID string `json:"runId"`
 	From  string `json:"from"`
 	// To is the version being restored.
-	To       string         `json:"to"`
-	Reason   RollbackReason `json:"reason"`
-	TimedOut bool           `json:"timedOut"`
+	To string `json:"to"`
+	// Cause and StartedAt are the update's, which the restored binary
+	// records the run with.
+	Cause     UpdateCause    `json:"cause"`
+	StartedAt time.Time      `json:"startedAt"`
+	Reason    RollbackReason `json:"reason"`
+	TimedOut  bool           `json:"timedOut"`
 	// By is the Admin's name for a manual rollback, as it was then.
 	By string `json:"by"`
 	// Space is a backup_failed whose Backups folder was full.

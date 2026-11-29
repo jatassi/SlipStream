@@ -33,23 +33,47 @@ func (e *HookError) Unwrap() error { return e.Err }
 // leaves it for a rollback. phase is true while the Backup runs.
 func BeforeMigrating(e *Engine, phase func(backingUp bool)) storage.PreMigrationHook {
 	return func(ctx context.Context, u *storage.Unmigrated, _ storage.Plan) error {
-		check, ok, err := u.SecretCheck(ctx)
-		if err != nil {
-			return err
-		}
-		keys, err := secret.Verify(filepath.Join(e.cfg.Dir, secret.KeyFile), check, ok)
-		if err != nil {
-			return err
-		}
-		if _, err := e.Vault(keys); err != nil {
-			return &HookError{Err: err}
-		}
-		phase(true)
-		defer phase(false)
-		if _, err := e.take(ctx, u, request{Trigger: archive.Update}); err != nil {
-			space, _ := errors.AsType[*SpaceError](err)
-			return &HookError{Space: space, Err: err}
-		}
-		return nil
+		_, err := e.takeUpdate(ctx, u, phase)
+		return err
 	}
+}
+
+// KeyCheckOnly is a trial's hook, whose update Backup ForUpdate already
+// took: BeforeMigrating's key check without a Backup.
+func KeyCheckOnly(e *Engine) storage.PreMigrationHook {
+	return func(ctx context.Context, u *storage.Unmigrated, _ storage.Plan) error {
+		_, err := e.verifyKey(ctx, u)
+		return err
+	}
+}
+
+// takeUpdate verifies library.key, then takes an update Backup of u and
+// lists it before it returns. Every failure after the key check is a
+// *HookError.
+func (e *Engine) takeUpdate(ctx context.Context, u *storage.Unmigrated, phase func(backingUp bool)) (Entry, error) {
+	keys, err := e.verifyKey(ctx, u)
+	if err != nil {
+		return Entry{}, err
+	}
+	if _, err := e.Vault(keys); err != nil {
+		return Entry{}, &HookError{Err: err}
+	}
+	phase(true)
+	defer phase(false)
+	entry, err := e.take(ctx, u, request{Trigger: archive.Update})
+	if err != nil {
+		space, _ := errors.AsType[*SpaceError](err)
+		return Entry{}, &HookError{Space: space, Err: err}
+	}
+	return entry, nil
+}
+
+// verifyKey checks library.key against u's secret check row, so a foreign
+// key refuses with LibraryRefused (5) before anything is written.
+func (e *Engine) verifyKey(ctx context.Context, u *storage.Unmigrated) (*secret.Keys, error) {
+	check, ok, err := u.SecretCheck(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return secret.Verify(filepath.Join(e.cfg.Dir, secret.KeyFile), check, ok)
 }
