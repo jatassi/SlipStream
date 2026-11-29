@@ -36,7 +36,11 @@ func (u *Updates) Pass(ctx context.Context, rec *lifecycle.Update) error {
 		return err
 	}
 	u.cfg.Gate.Release(ctx, rec.ID)
-	if err := cacheOld(u.cfg.Cache, rec.Moves, u.cfg.Timings.WindowsRetry); err != nil {
+	err := u.cfg.Previous(ctx)
+	if err == nil {
+		err = cacheOld(u.cfg.Cache, rec.Moves, u.cfg.Timings.WindowsRetry)
+	}
+	if err != nil {
 		u.cfg.Log.Warn("SlipStream couldn't keep the previous version's files for a rollback", "err", err.Error())
 	}
 	return nil

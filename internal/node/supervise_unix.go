@@ -3,6 +3,7 @@
 package node
 
 import (
+	"context"
 	"fmt"
 	"os"
 	"syscall"
@@ -25,3 +26,6 @@ func forward(p *os.Process, sig os.Signal) error {
 	}
 	return nil
 }
+
+// awaitRestartOf has nothing to wait for: Unix moves a file a process runs.
+func (*Node) awaitRestartOf(context.Context) error { return nil }

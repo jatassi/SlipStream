@@ -900,21 +900,22 @@ func (n *Node) startController(ctx context.Context) error {
 	lib.ids.SetGranter(identity.Granters{servers.Granter(), reqs.Granter()})
 	cat.Seal()
 	if upgrader, err = n.startUpdates(ctx, client, updates.Config{
-		Library: lib.db,
-		Dir:     n.lifecycleDir(),
-		State:   n.stateFile(),
-		Self:    n.self(),
-		Install: n.env.Install,
-		Layout:  n.env.Layout,
-		Gate:    n.updating,
-		Backups: kept,
-		Roster:  side,
-		History: recorder,
-		Swap:    n.swapForUpdate,
-		Hub:     n.hub,
-		Clock:   time.Now,
-		Timings: n.cfg.Timings.Updates,
-		Log:     n.rootLog.With("subsystem", "updates"),
+		Library:  lib.db,
+		Dir:      n.lifecycleDir(),
+		State:    n.stateFile(),
+		Self:     n.self(),
+		Install:  n.env.Install,
+		Layout:   n.env.Layout,
+		Gate:     n.updating,
+		Backups:  kept,
+		Roster:   side,
+		History:  recorder,
+		Swap:     n.swapForUpdate,
+		Previous: n.awaitRestartOf,
+		Hub:      n.hub,
+		Clock:    time.Now,
+		Timings:  n.cfg.Timings.Updates,
+		Log:      n.rootLog.With("subsystem", "updates"),
 	}); err != nil {
 		return err
 	}
