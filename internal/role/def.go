@@ -66,12 +66,14 @@ type Snapshot[I proto.Message] struct {
 	// Draining: the Node no longer holds the Role and finishes what it
 	// holds.
 	Draining bool
+	// Held: the Node updates itself, so it finishes what it holds.
+	Held bool
 }
 
 // MayStart reports whether a job may start now: in step with the
-// Controller and not draining. Otherwise, finish in-flight work and start
-// nothing new.
-func (s Snapshot[I]) MayStart() bool { return s.Standing == Live && !s.Draining }
+// Controller, not draining and not updating. Otherwise, finish in-flight
+// work and start nothing new.
+func (s Snapshot[I]) MayStart() bool { return s.Standing == Live && !s.Draining && !s.Held }
 
 // Serve is the Role's Controller half: derive computes a Node's intent from
 // the library, and apply applies one of its results.
@@ -221,13 +223,13 @@ type holder[I, F, R proto.Message] struct {
 func (h holder[I, F, R]) Intent(ctx context.Context) iter.Seq[Snapshot[I]] {
 	return func(yield func(Snapshot[I]) bool) {
 		for {
-			payload, standing, draining, changed := h.h.watch(h.scope)
+			payload, standing, draining, held, changed := h.h.watch(h.scope)
 			if payload != nil {
 				i := newMessage[I]()
 				if err := payload.UnmarshalTo(i); err != nil {
 					panic(fmt.Sprintf("role: %s intent: %v", h.scope, err))
 				}
-				if !yield(Snapshot[I]{Intent: i, Standing: standing, Draining: draining}) {
+				if !yield(Snapshot[I]{Intent: i, Standing: standing, Draining: draining, Held: held}) {
 					return
 				}
 			}
