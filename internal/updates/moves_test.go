@@ -346,3 +346,19 @@ func putBackStoppedAtEachStep(t *testing.T, k install.Kind, n int) {
 		}
 	}
 }
+
+func TestAStartOfAKeptCopyRunsAsTheProgramAtThePath(t *testing.T) {
+	bin := filepath.Join("Programs", "SlipStream")
+	app := filepath.Join("Contents", "MacOS", "slipstream")
+	for exe, want := range map[string]string{
+		filepath.Join(bin, "slipstream.exe.old"):                    filepath.Join(bin, "slipstream.exe"),
+		filepath.Join("Applications", "SlipStream.app.old", app):    filepath.Join("Applications", "SlipStream.app", app),
+		filepath.Join(bin, "slipstream.exe"):                        filepath.Join(bin, "slipstream.exe"),
+		filepath.Join("Applications.old", "SlipStream.app", app):    filepath.Join("Applications.old", "SlipStream.app", app),
+		filepath.Join("opt", "slipstream.old", "bin", "slipstream"): filepath.Join("opt", "slipstream.old", "bin", "slipstream"),
+	} {
+		if got := ProgramPath(exe); got != want {
+			t.Errorf("ProgramPath(%s) = %s, want %s", exe, got, want)
+		}
+	}
+}

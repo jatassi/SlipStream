@@ -220,7 +220,12 @@ func processLayout(environ []string) (install.Layout, error) {
 	if err != nil {
 		return install.Layout{}, fmt.Errorf("find the executable: %w", err)
 	}
-	return install.Layout{GOOS: runtime.GOOS, Executable: exe, Environ: environ}, nil
+	return layoutAt(exe, environ), nil
+}
+
+// layoutAt is the layout of a process running exe.
+func layoutAt(exe string, environ []string) install.Layout {
+	return install.Layout{GOOS: runtime.GOOS, Executable: updates.ProgramPath(exe), Running: exe, Environ: environ}
 }
 
 func checkHost(dir DataDir, kind install.Kind, cmd string) error {

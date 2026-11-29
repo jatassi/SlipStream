@@ -372,7 +372,7 @@ func (n *Node) env() node.Env {
 			}
 			return n.disk.Disk(d), nil
 		},
-		Restart: func() error {
+		Restart: func(string) error {
 			n.restartAsked.Store(true)
 			return nil
 		},

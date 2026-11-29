@@ -102,12 +102,15 @@ func Leftovers(kind install.Kind, l install.Layout, dataDir string, retry time.D
 	}
 	for _, e := range entries {
 		name, path := e.Name(), filepath.Join(root, e.Name())
-		aside := row.Replaces == Files && path != l.Executable && (strings.HasSuffix(name, oldSuffix) || strings.HasSuffix(name, newSuffix))
+		aside := row.Replaces == Files && (strings.HasSuffix(name, oldSuffix) || strings.HasSuffix(name, newSuffix))
 		if aside || strings.HasPrefix(name, stagingPrefix) {
 			paths = append(paths, path)
 		}
 	}
 	for _, p := range paths {
+		if l.Running == p || strings.HasPrefix(l.Running, p+string(filepath.Separator)) {
+			continue
+		}
 		if err := atomicfile.Retried(retry, func() error { return os.RemoveAll(p) }); err != nil {
 			return fmt.Errorf("delete %s: %w", p, err)
 		}
