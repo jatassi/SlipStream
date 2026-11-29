@@ -75,7 +75,7 @@ func TestARestoreOnANewMachineFencesTheOldControllerThroughAWorker(t *testing.T)
 		homeEnv, homeHost := machine(t, net, "127.0.0.2", "home")
 		boxEnv, boxHost := machine(t, net, "127.0.0.3", "box")
 		spareEnv, spareHost := machine(t, net, "127.0.0.4", "spare")
-		boxEnv.Restart = func() error { return nil }
+		boxEnv.Restart = func(string) error { return nil }
 		home, hc := startOn(t, homeEnv, homeHost)
 		apiKey, code := claimedHome(t, home, hc)
 		box, bc := startOn(t, boxEnv, boxHost)

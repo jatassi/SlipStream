@@ -84,6 +84,20 @@ func (p program) started(t *testing.T) (version, exe string) {
 	return string(b), exe
 }
 
+// starts is the version and file a start of exe runs: p.started when a
+// crash leaves exe empty.
+func (p program) starts(t *testing.T, exe string) (version, file string) {
+	t.Helper()
+	if exe == "" {
+		return p.started(t)
+	}
+	b, err := os.ReadFile(exe)
+	if err != nil {
+		t.Fatalf("start %s: %v", exe, err)
+	}
+	return string(b), exe
+}
+
 // run is the update record the swap from 2.5.0 to 2.5.1 wrote, at stage.
 func (p program) run(stage lifecycle.UpdateStage, attempts int, backup string) *lifecycle.Update {
 	return &lifecycle.Update{
@@ -100,7 +114,7 @@ func onVersion(env Env, v string, p program, restarts *atomic.Int32) Env {
 	env.Layout = install.Layout{GOOS: runtime.GOOS, Executable: p.exe()}
 	env.Build.Version = "v" + v
 	env.Version = "v" + v
-	env.Restart = func() error {
+	env.Restart = func(string) error {
 		restarts.Add(1)
 		return nil
 	}
@@ -441,7 +455,7 @@ type crashRow struct {
 	// first, as the Node's stop does.
 	staged string
 	op     func(p program, backup string) *lifecycle.Update
-	// first is the version the first start runs: the one at the path when
+	// first is the file the first start runs: the one at the path when
 	// empty.
 	first string
 	// lands is the versions the walk may end on: a swap stopped before
@@ -528,8 +542,10 @@ func copyTree(t *testing.T, src, dst string) {
 }
 
 // walk runs starts from r's record, the first stopped before its n-th
-// update step, each on the version at the path, until one is ready. It
-// answers whether the stop was reached.
+// update step, until one is ready: after a crash the binary at the path,
+// after a restart the binary the restart started. The ready Node's own
+// restart must start the binary at the path. It answers whether the stop
+// was reached.
 func (r crashRow) walk(t *testing.T, base Env, backup string, n int) bool {
 	t.Helper()
 	data, err := ParseDataDir(shortTempDir(t))
@@ -560,25 +576,32 @@ func (r crashRow) walk(t *testing.T, base Env, backup string, n int) bool {
 			t.Fatalf("swap: %v", err)
 		}
 	}
-	var restarts atomic.Int32
-	v, exe := r.first, p.exe()
+	exe, restarted := "", ""
+	if r.first != "" {
+		exe = filepath.Join(p.dir, r.first)
+	}
 	for range 6 {
-		if v == "" {
-			v, exe = p.started(t)
-		}
-		env, _ := inMemory(onVersion(base, v, p, &restarts))
+		var v string
+		v, exe = p.starts(t, exe)
+		env, _ := inMemory(onVersion(base, v, p, new(atomic.Int32)))
 		env.Layout.Executable = exe
+		env.Restart = func(exe string) error {
+			restarted = exe
+			return nil
+		}
 		env.Test.BeforeUpdateStep = crash
 		node, err := Start(t.Context(), env)
-		v = ""
+		exe, restarted = restarted, ""
 		switch {
 		case err == nil:
-			at, _ := p.at(t)
-			if !slices.Contains(r.lands, at) || record(t, env) != nil {
-				t.Fatalf("ready on %s with %+v left, want one of %v with no record", at, record(t, env), r.lands)
+			r.assertReady(t, p, env)
+			if err := node.Restart(); err != nil {
+				t.Fatal(err)
 			}
-			p.assertOneVersion(t, at)
-			stop(node)
+			<-node.Done()
+			if restarted != p.exe() {
+				t.Fatalf("the ready Node restarts %q, want %s", restarted, p.exe())
+			}
 			return stopped
 		case errors.Is(err, errCrash), ExitCode(err) == ExitOK:
 		default:
@@ -587,6 +610,17 @@ func (r crashRow) walk(t *testing.T, base Env, backup string, n int) bool {
 	}
 	t.Fatalf("no start was ready after six")
 	return stopped
+}
+
+// assertReady asserts a ready start runs on one of r's versions with the
+// record gone.
+func (r crashRow) assertReady(t *testing.T, p program, env Env) {
+	t.Helper()
+	at, _ := p.at(t)
+	if !slices.Contains(r.lands, at) || record(t, env) != nil {
+		t.Fatalf("ready on %s with %+v left, want one of %v with no record", at, record(t, env), r.lands)
+	}
+	p.assertOneVersion(t, at)
 }
 
 // TestACrashAtEachUpdateStepResumesOnOneVersion stops a start before each
@@ -607,7 +641,7 @@ func TestACrashAtEachUpdateStepResumesOnOneVersion(t *testing.T) {
 			op: func(p program, b string) *lifecycle.Update { return p.update(lifecycle.Trial, 2, b) }},
 		{name: "the attempts run out with none", files: toVersion, old: fromVersion, lands: []string{fromVersion},
 			op: func(p program, _ string) *lifecycle.Update { return p.update(lifecycle.Trial, 2, "") }},
-		{name: "From started by hand at swapped", files: toVersion, old: fromVersion, first: fromVersion, lands: []string{toVersion},
+		{name: "From started by hand at swapped", files: toVersion, old: fromVersion, first: "slipstream.old", lands: []string{toVersion},
 			op: func(p program, _ string) *lifecycle.Update { return p.update(lifecycle.UpdateSwapped, 0, "") }},
 		{name: "a third version at trial", files: "2.5.2", old: fromVersion, lands: []string{"2.5.2"},
 			op: func(p program, _ string) *lifecycle.Update { return p.update(lifecycle.Trial, 1, "") }},

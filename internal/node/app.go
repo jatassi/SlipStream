@@ -102,14 +102,14 @@ func appStatus(r *StatusReply) error {
 // deferRestart splits restart in two: the Node's call records the request,
 // and leave, on the main thread, starts the successor. A failed start has
 // been reported, and exits 1.
-func deferRestart(restart func() error) (record func() error, leave func()) {
-	var asked atomic.Bool
-	record = func() error {
-		asked.Store(true)
+func deferRestart(restart func(exe string) error) (record func(exe string) error, leave func()) {
+	var asked atomic.Pointer[string]
+	record = func(exe string) error {
+		asked.Store(&exe)
 		return nil
 	}
 	leave = func() {
-		if asked.Load() && restart() != nil {
+		if exe := asked.Load(); exe != nil && restart(*exe) != nil {
 			os.Exit(ExitFailed) //nolint:revive // AppKit exits 0 once the tray's exit hook returns
 		}
 	}

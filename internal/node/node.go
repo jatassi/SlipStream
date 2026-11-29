@@ -109,10 +109,10 @@ type Env struct {
 	// Disk opens every filesystem call the Storage Role makes, with data
 	// the folder no root may overlap: the OS's own for a process.
 	Disk func(data string) (storing.Disk, error)
-	// Restart starts the process that follows this one once it has stopped
-	// and released the data dir: an exec in place on Unix, a new process on
-	// Windows. Nil for a Node that cannot restart itself.
-	Restart func() error
+	// Restart starts exe as the process that follows this one once it has
+	// stopped and released the data dir: an exec in place on Unix, a new
+	// process on Windows. Nil for a Node that cannot restart itself.
+	Restart func(exe string) error
 	// RestartOf is the PID this process follows after a restart, which
 	// may still hold the data dir; 0 otherwise.
 	RestartOf int
@@ -177,11 +177,9 @@ func ProcessEnv(cmd, dataDirFlag string) (Env, error) {
 	if _, ok := envValue(environ, "INVOCATION_ID"); ok {
 		supervisor = updates.Systemd
 	}
-	exe, appImage := layout.Executable, ""
+	appImage := ""
 	if kind == install.AppImage {
-		if appImage, _ = envValue(environ, "APPIMAGE"); appImage != "" {
-			exe = appImage
-		}
+		appImage, _ = envValue(environ, "APPIMAGE")
 	}
 	return Env{
 		DataDir:    dir,
@@ -199,7 +197,7 @@ func ProcessEnv(cmd, dataDirFlag string) (Env, error) {
 		Scripts:    notifying.ProcessRunner{Environ: environ, TempDir: os.TempDir()},
 		Disk:       OSDisk,
 		Network:    netfacts.OS(osPackets{}),
-		Restart:    processRestart(exe, os.Args, environ, dir.LogsDir(), os.Stderr),
+		Restart:    processRestart(os.Args, environ, dir.LogsDir(), os.Stderr),
 		RestartOf:  follows,
 		Restore:    restore,
 	}, nil

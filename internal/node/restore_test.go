@@ -426,7 +426,7 @@ func TestAnUploadIsNotCutAtFiveSeconds(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		net, _, _, apiKey, b := homeAndBox(t)
 		spareEnv, spareHost := machine(t, net, "127.0.0.4", "spare")
-		spareEnv.Restart = func() error { return nil }
+		spareEnv.Restart = func(string) error { return nil }
 		spare, sc := startOn(t, spareEnv, spareHost)
 		code := spare.Ready().SetupCode
 		file, err := os.ReadFile(b.file)
