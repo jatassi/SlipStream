@@ -105,6 +105,7 @@ func updatingStarts() []updatingStart {
 		movesStart(),
 		conversionsStart(),
 		workerConversionStart(),
+		tasksStart(),
 	}
 }
 
@@ -139,6 +140,39 @@ func launchHeldConversion(t *testing.T) convWorld {
 	conv := simtest.NewConversions()
 	conv.Cue(brickSource, simtest.Hold)
 	return launchConverting(t, conv, []string{"den"})
+}
+
+// tasksStart runs Housekeeping now while home updates: every unit skips,
+// and the task runs again once the hold lifts.
+func tasksStart() updatingStart {
+	var held int64
+	newest := func(t *testing.T, w *sim.World) (int64, string, []string) {
+		d := simtest.GetTask(t, w.API(), "housekeeping")
+		var outcomes []string
+		for _, u := range d.Runs[0].Units {
+			outcomes = append(outcomes, u.Outcome)
+		}
+		return d.Runs[0].ID, d.Runs[0].Result, outcomes
+	}
+	return updatingStart{
+		site:   "tasks: each unit",
+		launch: func(t *testing.T, _ func()) *sim.World { return sim.Launch(t, simtest.Home(t)) },
+		start: func(t *testing.T, w *sim.World, hold func()) {
+			hold()
+			held = simtest.RunNow(t, w.API(), "housekeeping")
+		},
+		waiting: func(t *testing.T, w *sim.World) string {
+			id, _, outcomes := newest(t, w)
+			if id != held || slices.ContainsFunc(outcomes, func(o string) bool { return o != "skipped" }) {
+				return "Housekeeping's newest run is " + strings.Join(outcomes, ", ")
+			}
+			return ""
+		},
+		ran: func(t *testing.T, w *sim.World) bool {
+			id, result, _ := newest(t, w)
+			return id != held && result == "succeeded"
+		},
+	}
 }
 
 // movesStart refuses a Move's start while home updates, and starts it
