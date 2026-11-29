@@ -79,8 +79,6 @@ const (
 	Supervised
 )
 
-type RollbackOffer struct{}
-
 // Playing is the streams one Node would drop while it restarts.
 type Playing struct {
 	Node    NodeName

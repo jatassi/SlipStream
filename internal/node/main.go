@@ -63,6 +63,11 @@ const usageText = `usage: slipstream <command>
                              run the Node from its copy in the data dir, adopting
                              the packaged program after a package upgrade (the
                              deb and rpm service)
+  update now --version <v> [--data-dir <dir>]
+                             install v now on the running Controller
+  update rollback [--version <v>] [--data-dir <dir>]
+                             go back to the previous version and restore the
+                             Backup taken before the update, running or stopped
   version                    print the build stamp
   notices                    print the third-party notices
 The data dir is --data-dir, else SLIPSTREAM_DATA_DIR, else the install's default.`
@@ -138,6 +143,8 @@ func run(args []string, types contenttype.Set) int {
 		return service(rest)
 	case "launch":
 		return launch(rest, types)
+	case "update":
+		return updateCommand(rest, types)
 	default:
 		return usage(fmt.Errorf("unknown command %q", name))
 	}

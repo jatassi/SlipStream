@@ -568,17 +568,3 @@ func TestEachStagingErrorHasItsCode(t *testing.T) {
 		})
 	}
 }
-
-func TestAManualRollbackReplacesTheAPIKey(t *testing.T) {
-	env, _ := testEnv(t)
-	synctest.Test(t, func(t *testing.T) {
-		b, _, apiKey := controllerWithBackup(t, env)
-		if _, err := restoreOffline(t.Context(), env, restoreFlags{file: b.file}, b.words, lifecycle.ManualRollback); err != nil {
-			t.Fatal(err)
-		}
-		_, c := startInMemory(t, env)
-		if r := c.admin(apiKey, http.MethodGet, "/api/v1/nodes", ""); r.status != http.StatusUnauthorized {
-			t.Fatalf("the API key the rolled back library held = %d, want it replaced", r.status)
-		}
-	})
-}

@@ -28,6 +28,12 @@ func WroteRestore(ctx context.Context, r storage.Reader[file], id string) (bool,
 type RestoredFacts struct {
 	Backup  string    `json:"backup"`
 	TakenAt time.Time `json:"takenAt"`
+	// RolledBackFrom, RolledBackTo and By are a manual rollback's: the
+	// versions, and the Admin's name as it was then, empty from the host
+	// command.
+	RolledBackFrom string `json:"rolledBackFrom,omitempty"`
+	RolledBackTo   string `json:"rolledBackTo,omitempty"`
+	By             string `json:"by,omitempty"`
 }
 
 func (RestoredFacts) About() entry.About { return entry.About{} }
@@ -48,9 +54,18 @@ func (FinishedFacts) About() entry.About { return entry.About{} }
 var RestoredRow = entry.Row[RestoredFacts]{
 	Spec: entry.Spec{Kind: "backup_restored", Label: "Backup restored", Group: entry.Backups, OnByDefault: true, BellByDefault: true},
 	Render: func(f RestoredFacts, c entry.Context) entry.Message {
+		line := fmt.Sprintf("SlipStream restored the Backup from %s, %s.", c.Day(f.TakenAt), c.Clock(f.TakenAt))
+		if f.RolledBackTo != "" {
+			by := f.By
+			if by == "" {
+				by = "SlipStream"
+			}
+			line = fmt.Sprintf("%s rolled back from %s to %s. SlipStream restored the Backup taken before the update, on %s at %s.",
+				by, f.RolledBackFrom, f.RolledBackTo, c.Day(f.TakenAt), c.Clock(f.TakenAt))
+		}
 		return entry.Message{
 			Title: "Backup restored",
-			Lines: []string{fmt.Sprintf("SlipStream restored the Backup from %s, %s. It's matching the restored library with the torrents and files on your Nodes.", c.Day(f.TakenAt), c.Clock(f.TakenAt))},
+			Lines: []string{line + " It's matching the restored library with the torrents and files on your Nodes."},
 			Link:  entry.Link{Path: "/reconciling"},
 			Tone:  entry.Good,
 		}

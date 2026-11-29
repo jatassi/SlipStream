@@ -31,8 +31,15 @@ import (
 // writeRestored opens the swapped library.db with no Backup before its
 // migrations and runs the restore's Write, then records the restore in
 // the Backups index. An automatic rollback only records the run (R5):
-// nothing but migrations wrote between its Backup and the rollback.
+// nothing but migrations wrote between its Backup and the rollback. A
+// manual rollback spends previous before the open, and its Write also
+// records the run and skips the version it left.
 func (n *Node) writeRestored(ctx context.Context, op *lifecycle.Restore) error {
+	if op.Cause == lifecycle.ManualRollback {
+		if err := n.stateFile().RolledBack(true); err != nil {
+			return err
+		}
+	}
 	lib, err := n.openLibraryWith(ctx, nil)
 	if err != nil {
 		return err
@@ -76,6 +83,11 @@ func restoredWrite(ctx context.Context, db *storage.DB[storage.Library], dir Dat
 		func(ctx context.Context, tx *storage.Tx[storage.Library]) error {
 			return notifications.GiveUpBefore(ctx, tx, op.Backup.TakenAt)
 		},
+	}
+	if op.Cause == lifecycle.ManualRollback {
+		steps = append(steps, func(ctx context.Context, tx *storage.Tx[storage.Library]) error {
+			return updates.RecordManualRollback(ctx, tx, op, time.Now())
+		})
 	}
 	err := db.Write(ctx, func(ctx context.Context, tx *storage.Tx[storage.Library]) error {
 		done, err := reconciling.WroteRestore(ctx, tx, op.ID)
