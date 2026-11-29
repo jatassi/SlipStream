@@ -105,6 +105,7 @@ func updatingStarts() []updatingStart {
 		movesStart(),
 		conversionsStart(),
 		workerConversionStart(),
+		workerTorrentStart(),
 		tasksStart(),
 	}
 }
@@ -131,6 +132,32 @@ func workerConversionStart() updatingStart {
 			return ""
 		},
 		ran: func(*testing.T, *sim.World) bool { return c.conv.Ran(brickSource) > 0 },
+	}
+}
+
+// workerTorrentStart holds den's own update: its built-in client adds
+// no torrent from intent until the hold lifts, and the Admin sees it
+// waiting while den finishes its work.
+func workerTorrentStart() updatingStart {
+	var s seeded
+	return updatingStart{
+		site:   "a Worker's Role: a built-in torrent added from intent",
+		node:   "den",
+		launch: func(t *testing.T, _ func()) *sim.World { return launchMoves(t) },
+		start: func(t *testing.T, w *sim.World, hold func()) {
+			hold()
+			s = grab(t, w, client{"den", ""})
+		},
+		waiting: func(t *testing.T, w *sim.World) string {
+			if slices.Contains(startedBy(w, s), "den") {
+				return "den started the torrent"
+			}
+			if r := retryRows(t, w)[s.id.String()]; r.State != "queued" || r.Hold != "draining" {
+				return "the torrent reads " + r.State + " held " + r.Hold
+			}
+			return ""
+		},
+		ran: func(_ *testing.T, w *sim.World) bool { return slices.Contains(startedBy(w, s), "den") },
 	}
 }
 
