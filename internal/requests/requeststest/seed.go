@@ -38,9 +38,9 @@ func (g *Generated) Option() Option {
 		for i := range g.Ones {
 			g.ones = append(g.ones, strconv.FormatInt(s.TMDB.Generated.ID(i), 10))
 		}
-		for series := range s.TVDB.All() {
-			if series.ID >= scenario.TVDBGeneratedFirstID && len(g.manys) < g.Manys {
-				g.manys = append(g.manys, strconv.FormatInt(series.ID, 10))
+		for show := range s.TVDB.All() {
+			if show.ID >= scenario.TVDBGeneratedFirstID && len(g.manys) < g.Manys {
+				g.manys = append(g.manys, strconv.FormatInt(show.ID, 10))
 			}
 		}
 	}
