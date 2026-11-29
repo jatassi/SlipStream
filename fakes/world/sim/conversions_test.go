@@ -95,6 +95,13 @@ func (r convRow) on() string {
 // makes each worker's scratch folder, which a real test run makes.
 func launchConverting(t *testing.T, conv *simtest.Conversions, workers []string) convWorld {
 	t.Helper()
+	return convOn(t, sim.Launch(t, convScenario(t, workers), sim.WithWalk(), conv.Option()), conv, workers)
+}
+
+// convScenario is the subtitles Scenario with the Converting Role on
+// workers alone.
+func convScenario(t *testing.T, workers []string) scenario.Scenario {
+	t.Helper()
 	s, err := scenario.Load("subtitles")
 	if err != nil {
 		t.Fatal(err)
@@ -103,7 +110,14 @@ func launchConverting(t *testing.T, conv *simtest.Conversions, workers []string)
 	for _, name := range workers {
 		s.Nodes = append(s.Nodes, scenario.Node{Name: name, Setup: scenario.SetupJoin, Roles: []role.Name{role.Converting}})
 	}
-	c := convWorld{t: t, w: sim.Launch(t, s, sim.WithWalk(), conv.Option()), conv: conv}
+	return s
+}
+
+// convOn is the world w launched on convScenario, once Brick Lane Echo's
+// file fills its Target.
+func convOn(t *testing.T, w *sim.World, conv *simtest.Conversions, workers []string) convWorld {
+	t.Helper()
+	c := convWorld{t: t, w: w, conv: conv}
 	for _, name := range workers {
 		if err := os.MkdirAll(c.w.Node(name).DataDir().Resolve(converting.DefaultSettings().Scratch), 0o700); err != nil {
 			t.Fatal(err)

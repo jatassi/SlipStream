@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/netip"
 	"net/url"
+	"os"
 	"path/filepath"
 	"runtime"
 	"slices"
@@ -471,6 +472,51 @@ func TestAnAutomaticInstallWaitsForTheWindowAndTheWait(t *testing.T) {
 		r.expectOn("the window after the wait", "2.5.1")
 		if n := r.entries("update_installed"); n != 1 {
 			t.Errorf("History holds %d Update installed entries, want 1", n)
+		}
+	})
+}
+
+// TestAConversionHoldsOneWindow runs a Conversion on den through two
+// windows: the first installs nothing while it runs, the second puts it
+// back at the quiesce limit and installs 2.5.1, and once den restarts on
+// 2.5.1 the Conversion runs there again and lands.
+func TestAConversionHoldsOneWindow(t *testing.T) {
+	t.Parallel()
+	synctest.Test(t, func(t *testing.T) {
+		conv := simtest.NewConversions()
+		conv.Cue(brickSource, simtest.Hold)
+		den := sim.NewProgram(t, "2.5.0")
+		r := newRunWorld(t)
+		r.w = sim.Launch(t, convScenario(t, []string{"den"}), append(r.options(), sim.WithWalk(), conv.Option(), den.Option("den"))...)
+		r.serveFeed()
+		c := convOn(t, r.w, conv, []string{"den"})
+		restartOn := func(v string) {
+			if err := os.WriteFile(den.Exe(), []byte(v), 0o700); err != nil {
+				t.Fatal(err)
+			}
+			den.Use()
+			n := r.w.Node("den")
+			n.Stop()
+			n.Start()
+			synctest.Wait()
+		}
+		restartOn("2.5.0")
+		c.derive(720)
+		c.running(1)
+		r.publish("2.5.1")
+		afterWindow()
+		r.expectOn("the window with a Conversion running", "2.5.0")
+		if row := c.row(); row.Stage != "running" || len(row.Attempts) != 1 {
+			t.Errorf("after the held window the Conversion is %s after %d attempts, want running after 1", row.Stage, len(row.Attempts))
+		}
+		afterWindow()
+		r.w.Node("home").AwaitRestart()
+		synctest.Wait()
+		r.expectOn("the window after the hold", "2.5.1")
+		restartOn("2.5.1")
+		c.met()
+		if n := conv.Ran(brickSource); n != 2 {
+			t.Errorf("den ran the Conversion %d times, want twice: held through the first window, then after the update", n)
 		}
 	})
 }
