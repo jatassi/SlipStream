@@ -101,7 +101,11 @@ func run(args []string, types contenttype.Set) int {
 			return usage(err)
 		}
 		env.Mode = ModeRun
-		return ExitCode(Run(context.Background(), env))
+		err = Run(context.Background(), env)
+		if swap, ok := errors.AsType[*SuperviseError](err); ok {
+			return Supervise(context.Background(), env, swap.Swap, args)
+		}
+		return ExitCode(err)
 	case "stop":
 		env, err := nodeEnv(name, rest, types)
 		if err != nil {
