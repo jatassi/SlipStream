@@ -92,8 +92,10 @@ func (p *Program) Beside() []string {
 
 // AwaitRestartThrough is AwaitRestart for a restart whose successor puts
 // program files back before anything opens and starts the binary now at
-// the path, as a manual rollback's does: each start that ends in that
-// exec is followed by the next, until one is ready.
+// the path, as a manual rollback's or a failed trial's does: each start
+// that ends in that exec is followed by the next, and each start that
+// fails its trial is started again, as systemd's Restart=on-failure
+// does, until one is ready.
 func (n *Node) AwaitRestartThrough() {
 	t := n.w.t
 	t.Helper()
@@ -101,15 +103,16 @@ func (n *Node) AwaitRestartThrough() {
 	if err := n.running.Err(); err != nil || !n.restartAsked.Swap(false) {
 		t.Fatalf("node %s stopped with %v, want a restart it asked for", n.spec.Name, err)
 	}
-	for range 3 {
+	for range 5 {
 		running, err := node.Start(context.WithoutCancel(t.Context()), n.env())
 		if err == nil {
 			n.running = running
 			return
 		}
-		if node.ExitCode(err) != node.ExitOK || !n.restartAsked.Swap(false) {
+		code := node.ExitCode(err)
+		if code != node.ExitTrialFailed && (code != node.ExitOK || !n.restartAsked.Swap(false)) {
 			t.Fatalf("start node %s: %v", n.spec.Name, err)
 		}
 	}
-	t.Fatalf("node %s wasn't ready after three starts", n.spec.Name)
+	t.Fatalf("node %s wasn't ready after five starts", n.spec.Name)
 }

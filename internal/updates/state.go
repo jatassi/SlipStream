@@ -18,7 +18,7 @@ import (
 // State is state.json, outside library.db, so a start reads it before
 // library.db opens.
 type State struct {
-	Accepted semver.Version `json:"accepted"`
+	Accepted semver.Version `json:"accepted,omitzero"`
 	// LastRun is the last run that passed on this Node.
 	LastRun string `json:"lastRun"`
 	// Previous is the Controller's way back.

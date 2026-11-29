@@ -69,6 +69,7 @@ func TestAManualRollbackStartsReconcilingAndSkipsTheVersion(t *testing.T) {
 	t.Parallel()
 	synctest.Test(t, func(t *testing.T) {
 		r := passed(t)
+		r.expectLead("after the pass", "updatedToday", "rollBack", "check")
 		r.call(http.MethodGet, "/api/v1/updates/rollback/preview", "", http.StatusOK)
 		if status := r.rollBack("2.5.0"); status != http.StatusAccepted {
 			t.Fatalf("Roll back answered %d, want 202", status)
