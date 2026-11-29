@@ -897,12 +897,16 @@ func (n *Node) startController(ctx context.Context) error {
 	})
 	upgrader = updates.New(updates.Config{
 		Library: lib.db,
-		Dir:     n.env.DataDir.lifecycle(n.cfg.Timings.Backups.WindowsRetry),
+		Dir:     n.lifecycleDir(),
+		State:   n.stateFile(),
+		Self:    n.self(),
 		Install: n.env.Install,
+		Layout:  n.env.Layout,
 		Gate:    n.updating,
 		Backups: kept,
 		Roster:  side,
 		History: n.history.Recorder("updates", updates.Entries()),
+		Swap:    n.swapForUpdate,
 		Hub:     n.hub,
 		Clock:   time.Now,
 		Timings: n.cfg.Timings.Updates,

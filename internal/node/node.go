@@ -58,6 +58,7 @@ import (
 	"github.com/jatassi/slipstream/internal/system"
 	"github.com/jatassi/slipstream/internal/torrent/engine"
 	"github.com/jatassi/slipstream/internal/torrent/libtorrent"
+	"github.com/jatassi/slipstream/internal/updates"
 )
 
 // Env is what a Node runs on. A process passes the OS network, libtorrent
@@ -72,7 +73,18 @@ type Env struct {
 	Mode    Mode
 	Environ []string
 	Stderr  io.Writer
+	// Version is Build's version with its v, which Hello carries.
 	Version string
+	// Build is this binary's whole stamp, zero for an unstamped build.
+	Build buildinfo.Stamp
+	// Layout is where the executable runs from, which an update swaps.
+	Layout install.Layout
+	// Supervisor is Systemd when $INVOCATION_ID is set, so a swap execs in
+	// place rather than under a supervising parent.
+	Supervisor updates.Supervisor
+	// AppImage is $APPIMAGE on an AppImage install: the file a restart
+	// starts and an update replaces (R8).
+	AppImage string
 	// Net serves every listener, the control socket's included, and every
 	// link dial.
 	Net    link.Network
@@ -138,9 +150,7 @@ func ProcessEnv(cmd, dataDirFlag string) (Env, error) {
 	}
 	raw := dataDirFlag
 	if raw == "" {
-		if i := slices.IndexFunc(environ, func(kv string) bool { return strings.HasPrefix(kv, config.DataDirVar+"=") }); i >= 0 {
-			raw = strings.TrimPrefix(environ[i], config.DataDirVar+"=")
-		}
+		raw, _ = envValue(environ, config.DataDirVar)
 	}
 	if raw == "" {
 		if raw, err = kind.DefaultDataDir(layout); errors.Is(err, install.ErrNoDefault) {
@@ -158,25 +168,49 @@ func ProcessEnv(cmd, dataDirFlag string) (Env, error) {
 		return Env{}, &UsageError{Err: err}
 	}
 	version := "dev"
-	if s, ok := buildinfo.Current(); ok {
-		version = s.Version
+	stamp, stamped := buildinfo.Current()
+	if stamped {
+		version = stamp.Version
+	}
+	supervisor := updates.NoSupervisor
+	if _, ok := envValue(environ, "INVOCATION_ID"); ok {
+		supervisor = updates.Systemd
+	}
+	exe, appImage := layout.Executable, ""
+	if kind == install.AppImage {
+		if appImage, _ = envValue(environ, "APPIMAGE"); appImage != "" {
+			exe = appImage
+		}
 	}
 	return Env{
-		DataDir:   dir,
-		Install:   kind,
-		Environ:   environ,
-		Stderr:    os.Stderr,
-		Version:   version,
-		Net:       osNetwork{},
-		Engine:    func(c engine.Config) (engine.Engine, error) { return libtorrent.Open(c) },
-		OpenLog:   logs.Open,
-		Scripts:   notifying.ProcessRunner{Environ: environ, TempDir: os.TempDir()},
-		Disk:      OSDisk,
-		Network:   netfacts.OS(osPackets{}),
-		Restart:   processRestart(layout.Executable, os.Args, environ, dir.LogsDir(), os.Stderr),
-		RestartOf: follows,
-		Restore:   restore,
+		DataDir:    dir,
+		Install:    kind,
+		Environ:    environ,
+		Stderr:     os.Stderr,
+		Version:    version,
+		Build:      stamp,
+		Layout:     layout,
+		Supervisor: supervisor,
+		AppImage:   appImage,
+		Net:        osNetwork{},
+		Engine:     func(c engine.Config) (engine.Engine, error) { return libtorrent.Open(c) },
+		OpenLog:    logs.Open,
+		Scripts:    notifying.ProcessRunner{Environ: environ, TempDir: os.TempDir()},
+		Disk:       OSDisk,
+		Network:    netfacts.OS(osPackets{}),
+		Restart:    processRestart(exe, os.Args, environ, dir.LogsDir(), os.Stderr),
+		RestartOf:  follows,
+		Restore:    restore,
 	}, nil
+}
+
+// envValue is key's value in environ.
+func envValue(environ []string, key string) (string, bool) {
+	i := slices.IndexFunc(environ, func(kv string) bool { return strings.HasPrefix(kv, key+"=") })
+	if i < 0 {
+		return "", false
+	}
+	return strings.TrimPrefix(environ[i], key+"="), true
 }
 
 func processLayout(environ []string) (install.Layout, error) {
@@ -294,6 +328,8 @@ type Node struct {
 	// updating is this Node's own update hold, which every start gate
 	// reads.
 	updating *jobs.UpdateHold
+	// pendingSwap is the swap the update run asked this stop to make.
+	pendingSwap atomic.Pointer[updates.Swap]
 	// claimed is where library.db and a half push their stops, so they
 	// stop after HTTP and the link, whenever they start. Its goroutines
 	// halt as the Node starts stopping, so a call they have in flight ends
@@ -403,6 +439,7 @@ func (n *Node) start(ctx context.Context) error {
 		n.log.Info("stopped")
 		return log.Close()
 	})
+	n.stack.OnStop("update-swap", n.swapOnStop)
 	if err := n.startLogged(ctx); err != nil {
 		if !errors.Is(err, ErrStopped) {
 			n.log.Error("start failed", "err", err.Error())

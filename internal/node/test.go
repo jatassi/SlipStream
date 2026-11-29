@@ -22,6 +22,7 @@ import (
 	"github.com/jatassi/slipstream/internal/storage"
 	"github.com/jatassi/slipstream/internal/tasks"
 	"github.com/jatassi/slipstream/internal/transfers"
+	"github.com/jatassi/slipstream/internal/updates"
 )
 
 // Test is what the simulation tier adds to a Node: test-only Roles, such
@@ -65,6 +66,10 @@ type Test struct {
 	// BeforeRestoreStage sees each step of a restore's finish at start
 	// before it runs. An error stops the start there, as a crash would.
 	BeforeRestoreStage func(RestoreStep) error
+	// BeforeUpdateStep sees each record write and each file primitive of
+	// an update or its rollback before it runs. An error stops there, as
+	// a crash would.
+	BeforeUpdateStep func(updates.UpdateStep) error
 	// BeforeWipeStep sees each step of a Wipe and join's finish at start:
 	// each file's name before it goes, WipeFinish and WipeJoin. An error
 	// stops the start there, as a crash would.
@@ -138,6 +143,13 @@ func (t Test) beforeRestoreStage(s RestoreStep) error {
 		return nil
 	}
 	return t.BeforeRestoreStage(s)
+}
+
+func (t Test) beforeUpdateStep(s updates.UpdateStep) error {
+	if t.BeforeUpdateStep == nil {
+		return nil
+	}
+	return t.BeforeUpdateStep(s)
 }
 
 func (t Test) beforeWipeStep(step string) error {
