@@ -31,7 +31,6 @@ import (
 	"github.com/jatassi/slipstream/internal/identity"
 	"github.com/jatassi/slipstream/internal/imports"
 	"github.com/jatassi/slipstream/internal/indexers"
-	"github.com/jatassi/slipstream/internal/jobs"
 	"github.com/jatassi/slipstream/internal/library"
 	"github.com/jatassi/slipstream/internal/link"
 	"github.com/jatassi/slipstream/internal/mail"
@@ -891,7 +890,6 @@ func (n *Node) startController(ctx context.Context) error {
 		Library: lib.db,
 		Dir:     n.env.DataDir.lifecycle(n.cfg.Timings.Backups.WindowsRetry),
 		Install: n.env.Install,
-		Gate:    &n.updating,
 		Backups: kept,
 		Roster:  side,
 		History: n.history.Recorder("updates", updates.Entries()),
@@ -1016,18 +1014,6 @@ func (n *Node) startController(ctx context.Context) error {
 	n.claimed.Go("first setup", h.firstRun.Run)
 	n.env.Test.started(started)
 	return nil
-}
-
-// wide is the Controller's start gate for the sites that wait while
-// Reconciling or Superseded, and while this Node updates.
-func (n *Node) wide() jobs.Gate {
-	return jobs.Gate{Reconciling: reconciling.Blocked, Updating: &n.updating}
-}
-
-// narrow is the start gate for the sites that wait only while
-// Reconciling, and while this Node updates.
-func (n *Node) narrow() jobs.Gate {
-	return jobs.Gate{Reconciling: whileReconciling, Updating: &n.updating}
 }
 
 // openedRoster is the nodes service once it opens: the download clients

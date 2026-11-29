@@ -216,8 +216,6 @@ var (
 	// Reconciling. A handler returns it bare, and its detail names what
 	// Reconciling waits on, from Services.Reconciling.
 	Reconciling = NewCode(http.StatusConflict, "reconciling", "SlipStream is Reconciling after a restore")
-	// Updating refuses a start while this Node updates.
-	Updating = NewCode(http.StatusConflict, "updating", "SlipStream is updating. Try again once it restarts.")
 	// Superseded refuses every Admin operation on a Controller a restore
 	// on another machine replaced, but those that say WhileSuperseded, and
 	// every Fenced one.
