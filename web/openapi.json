@@ -11514,6 +11514,7 @@
           "subtitles",
           "scheduled-tasks",
           "backups",
+          "updates",
           "notifications"
         ],
         "type": "string"
@@ -16700,6 +16701,21 @@
         },
         "required": [
           "trackerId"
+        ],
+        "type": "object"
+      },
+      "InstallInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "version": {
+            "description": "The version the preview showed, such as 2.5.1",
+            "maxLength": 64,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "version"
         ],
         "type": "object"
       },
@@ -27097,6 +27113,27 @@
         ],
         "type": "object"
       },
+      "RollBackInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "typed": {
+            "description": "The version as the Admin typed it to confirm",
+            "maxLength": 64,
+            "type": "string"
+          },
+          "version": {
+            "description": "The version the preview showed, such as 2.5.0",
+            "maxLength": 64,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "typed"
+        ],
+        "type": "object"
+      },
       "RootSettingsInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -35561,6 +35598,1297 @@
         },
         "required": [
           "contentTypes"
+        ],
+        "type": "object"
+      },
+      "UpdatesBackup": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "description": "The Backup's file name",
+            "type": "string"
+          },
+          "takenAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "takenAt"
+        ],
+        "type": "object"
+      },
+      "UpdatesBlockKind": {
+        "enum": [
+          "heading",
+          "paragraph",
+          "item"
+        ],
+        "type": "string"
+      },
+      "UpdatesChanged": {
+        "additionalProperties": false,
+        "type": "object"
+      },
+      "UpdatesCheckFailingLead": {
+        "additionalProperties": false,
+        "properties": {
+          "nodes": {
+            "format": "int64",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "since": {
+            "description": "When the check last worked, or first failed",
+            "format": "date-time",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "checkFailing"
+            ],
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "since",
+          "version",
+          "nodes"
+        ],
+        "type": "object"
+      },
+      "UpdatesDetails": {
+        "additionalProperties": false,
+        "properties": {
+          "checkResult": {
+            "description": "limited: GitHub's rate limit refused the check",
+            "enum": [
+              "ok",
+              "failing",
+              "limited"
+            ],
+            "type": "string"
+          },
+          "keyId": {
+            "description": "The key that verified the candidate's files; null with no candidate",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lastCheck": {
+            "description": "When SlipStream last asked GitHub for new versions; null before it has",
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "lastCheck",
+          "checkResult",
+          "keyId"
+        ],
+        "type": "object"
+      },
+      "UpdatesDevelopmentLead": {
+        "additionalProperties": false,
+        "properties": {
+          "state": {
+            "enum": [
+              "development"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "state"
+        ],
+        "type": "object"
+      },
+      "UpdatesDevelopmentRow": {
+        "additionalProperties": false,
+        "properties": {
+          "state": {
+            "enum": [
+              "development"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "state"
+        ],
+        "type": "object"
+      },
+      "UpdatesDockerControllerLead": {
+        "additionalProperties": false,
+        "properties": {
+          "pull": {
+            "description": "The command that pulls the new image",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "dockerController"
+            ],
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "version",
+          "pull"
+        ],
+        "type": "object"
+      },
+      "UpdatesDockerWorker": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "pull": {
+            "description": "The command that pulls the old image",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "pull"
+        ],
+        "type": "object"
+      },
+      "UpdatesDownloadingRow": {
+        "additionalProperties": false,
+        "properties": {
+          "forNode": {
+            "description": "The Controller downloads this Node's files for it",
+            "type": "boolean"
+          },
+          "percent": {
+            "format": "int64",
+            "maximum": 100,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "state": {
+            "enum": [
+              "downloading"
+            ],
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "version",
+          "percent",
+          "forNode"
+        ],
+        "type": "object"
+      },
+      "UpdatesDueTonightLead": {
+        "additionalProperties": false,
+        "properties": {
+          "at": {
+            "description": "When the install starts",
+            "format": "date-time",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "dueTonight"
+            ],
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "version",
+          "at"
+        ],
+        "type": "object"
+      },
+      "UpdatesFailedRow": {
+        "additionalProperties": false,
+        "properties": {
+          "failure": {
+            "$ref": "#/components/schemas/UpdatesFailureWord"
+          },
+          "state": {
+            "enum": [
+              "failed"
+            ],
+            "type": "string"
+          },
+          "version": {
+            "description": "The version it couldn't update to. Retry tries again",
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "failure",
+          "version"
+        ],
+        "type": "object"
+      },
+      "UpdatesFailureWord": {
+        "enum": [
+          "noSpace",
+          "downloadFailed",
+          "verifyFailed",
+          "swapFailed",
+          "trialFailed"
+        ],
+        "type": "string"
+      },
+      "UpdatesFinishingJobsRow": {
+        "additionalProperties": false,
+        "properties": {
+          "jobs": {
+            "items": {
+              "$ref": "#/components/schemas/UpdatesJob"
+            },
+            "type": "array"
+          },
+          "state": {
+            "enum": [
+              "finishingJobs"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "jobs"
+        ],
+        "type": "object"
+      },
+      "UpdatesFound": {
+        "additionalProperties": false,
+        "properties": {
+          "beta": {
+            "type": "boolean"
+          },
+          "published": {
+            "description": "When GitHub published it",
+            "format": "date-time",
+            "type": "string"
+          },
+          "skipped": {
+            "description": "It failed its start-up check here, or a rollback left it. Only Update now installs it",
+            "type": "boolean"
+          },
+          "version": {
+            "description": "Such as 2.5.1",
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "beta",
+          "published",
+          "skipped"
+        ],
+        "type": "object"
+      },
+      "UpdatesHeldByConversionLead": {
+        "additionalProperties": false,
+        "properties": {
+          "next": {
+            "description": "When the next try starts",
+            "format": "date-time",
+            "type": "string"
+          },
+          "node": {
+            "description": "The Node a Conversion runs on",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "heldByConversion"
+            ],
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "version",
+          "node",
+          "next"
+        ],
+        "type": "object"
+      },
+      "UpdatesHeldByReconcilingLead": {
+        "additionalProperties": false,
+        "properties": {
+          "state": {
+            "enum": [
+              "heldByReconciling"
+            ],
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "version"
+        ],
+        "type": "object"
+      },
+      "UpdatesHeldByWaitLead": {
+        "additionalProperties": false,
+        "properties": {
+          "installsAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "heldByWait"
+            ],
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "waitSeconds": {
+            "description": "The wait after a version is published",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "state",
+          "version",
+          "installsAt",
+          "waitSeconds"
+        ],
+        "type": "object"
+      },
+      "UpdatesJob": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "enum": [
+              "search",
+              "import",
+              "move",
+              "transfer",
+              "conversion",
+              "subtitle-search",
+              "task"
+            ],
+            "type": "string"
+          },
+          "label": {
+            "description": "Such as The Office S02E03",
+            "type": "string"
+          },
+          "node": {
+            "description": "The Node it runs on",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "label",
+          "node"
+        ],
+        "type": "object"
+      },
+      "UpdatesLead": {
+        "discriminator": {
+          "mapping": {
+            "checkFailing": "#/components/schemas/UpdatesCheckFailingLead",
+            "development": "#/components/schemas/UpdatesDevelopmentLead",
+            "dockerController": "#/components/schemas/UpdatesDockerControllerLead",
+            "dueTonight": "#/components/schemas/UpdatesDueTonightLead",
+            "heldByConversion": "#/components/schemas/UpdatesHeldByConversionLead",
+            "heldByReconciling": "#/components/schemas/UpdatesHeldByReconcilingLead",
+            "heldByWait": "#/components/schemas/UpdatesHeldByWaitLead",
+            "needsAdmin": "#/components/schemas/UpdatesNeedsAdminLead",
+            "onlyTellMe": "#/components/schemas/UpdatesOnlyTellMeLead",
+            "rolledBackAuto": "#/components/schemas/UpdatesRolledBackAutoLead",
+            "rollingBack": "#/components/schemas/UpdatesRollingBackLead",
+            "spaceShort": "#/components/schemas/UpdatesSpaceShortLead",
+            "upToDate": "#/components/schemas/UpdatesUpToDateLead",
+            "updatedToday": "#/components/schemas/UpdatesUpdatedTodayLead",
+            "updating": "#/components/schemas/UpdatesUpdatingLead"
+          },
+          "propertyName": "state"
+        },
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/UpdatesDevelopmentLead"
+          },
+          {
+            "$ref": "#/components/schemas/UpdatesUpdatingLead"
+          },
+          {
+            "$ref": "#/components/schemas/UpdatesRollingBackLead"
+          },
+          {
+            "$ref": "#/components/schemas/UpdatesRolledBackAutoLead"
+          },
+          {
+            "$ref": "#/components/schemas/UpdatesNeedsAdminLead"
+          },
+          {
+            "$ref": "#/components/schemas/UpdatesDockerControllerLead"
+          },
+          {
+            "$ref": "#/components/schemas/UpdatesSpaceShortLead"
+          },
+          {
+            "$ref": "#/components/schemas/UpdatesHeldByReconcilingLead"
+          },
+          {
+            "$ref": "#/components/schemas/UpdatesHeldByConversionLead"
+          },
+          {
+            "$ref": "#/components/schemas/UpdatesHeldByWaitLead"
+          },
+          {
+            "$ref": "#/components/schemas/UpdatesDueTonightLead"
+          },
+          {
+            "$ref": "#/components/schemas/UpdatesOnlyTellMeLead"
+          },
+          {
+            "$ref": "#/components/schemas/UpdatesUpdatedTodayLead"
+          },
+          {
+            "$ref": "#/components/schemas/UpdatesCheckFailingLead"
+          },
+          {
+            "$ref": "#/components/schemas/UpdatesUpToDateLead"
+          }
+        ]
+      },
+      "UpdatesLost": {
+        "additionalProperties": false,
+        "properties": {
+          "grabs": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "imports": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "settings": {
+            "description": "Settings changes",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "grabs",
+          "imports",
+          "settings"
+        ],
+        "type": "object"
+      },
+      "UpdatesManualRow": {
+        "additionalProperties": false,
+        "properties": {
+          "pull": {
+            "description": "The command that pulls the new image",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "manual"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "pull"
+        ],
+        "type": "object"
+      },
+      "UpdatesNeedsAdminLead": {
+        "additionalProperties": false,
+        "properties": {
+          "node": {
+            "description": "The Docker Node to update by hand",
+            "type": "string"
+          },
+          "pull": {
+            "description": "The command that pulls the new image",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "needsAdmin"
+            ],
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "node",
+          "version",
+          "pull"
+        ],
+        "type": "object"
+      },
+      "UpdatesNode": {
+        "additionalProperties": false,
+        "properties": {
+          "arch": {
+            "description": "Such as amd64; left out before it first connects",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "install": {
+            "description": "How it was installed; left out before it first connects",
+            "enum": [
+              "dev",
+              "msi",
+              "zip",
+              "app",
+              "deb",
+              "rpm",
+              "appimage",
+              "tarball",
+              "docker"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "os": {
+            "description": "Such as windows; left out before it first connects",
+            "type": "string"
+          },
+          "row": {
+            "$ref": "#/components/schemas/UpdatesNodeRow",
+            "description": "Where its update stands"
+          },
+          "version": {
+            "description": "Its version; null before it first connects",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "version",
+          "row"
+        ],
+        "type": "object"
+      },
+      "UpdatesNodeRow": {
+        "discriminator": {
+          "mapping": {
+            "development": "#/components/schemas/UpdatesDevelopmentRow",
+            "downloading": "#/components/schemas/UpdatesDownloadingRow",
+            "failed": "#/components/schemas/UpdatesFailedRow",
+            "finishingJobs": "#/components/schemas/UpdatesFinishingJobsRow",
+            "manual": "#/components/schemas/UpdatesManualRow",
+            "offline": "#/components/schemas/UpdatesOfflineRow",
+            "restarting": "#/components/schemas/UpdatesRestartingRow",
+            "startupCheck": "#/components/schemas/UpdatesStartupCheckRow",
+            "upToDate": "#/components/schemas/UpdatesUpToDateRow"
+          },
+          "propertyName": "state"
+        },
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/UpdatesUpToDateRow"
+          },
+          {
+            "$ref": "#/components/schemas/UpdatesDownloadingRow"
+          },
+          {
+            "$ref": "#/components/schemas/UpdatesFinishingJobsRow"
+          },
+          {
+            "$ref": "#/components/schemas/UpdatesRestartingRow"
+          },
+          {
+            "$ref": "#/components/schemas/UpdatesStartupCheckRow"
+          },
+          {
+            "$ref": "#/components/schemas/UpdatesFailedRow"
+          },
+          {
+            "$ref": "#/components/schemas/UpdatesManualRow"
+          },
+          {
+            "$ref": "#/components/schemas/UpdatesOfflineRow"
+          },
+          {
+            "$ref": "#/components/schemas/UpdatesDevelopmentRow"
+          }
+        ]
+      },
+      "UpdatesNoteBlock": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/UpdatesBlockKind"
+          },
+          "level": {
+            "description": "A heading's level, 1 to 3; 0 for any other block",
+            "format": "int64",
+            "maximum": 3,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "spans": {
+            "items": {
+              "$ref": "#/components/schemas/UpdatesNoteSpan"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "kind",
+          "level",
+          "spans"
+        ],
+        "type": "object"
+      },
+      "UpdatesNoteSpan": {
+        "additionalProperties": false,
+        "properties": {
+          "href": {
+            "description": "A link's https address",
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/UpdatesSpanKind"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "text"
+        ],
+        "type": "object"
+      },
+      "UpdatesOffered": {
+        "additionalProperties": false,
+        "properties": {
+          "state": {
+            "enum": [
+              "offered"
+            ],
+            "type": "string"
+          },
+          "version": {
+            "description": "The version Roll back returns to",
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "version"
+        ],
+        "type": "object"
+      },
+      "UpdatesOfflineRow": {
+        "additionalProperties": false,
+        "properties": {
+          "state": {
+            "enum": [
+              "offline"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "state"
+        ],
+        "type": "object"
+      },
+      "UpdatesOnlyTellMeLead": {
+        "additionalProperties": false,
+        "properties": {
+          "state": {
+            "enum": [
+              "onlyTellMe"
+            ],
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "version"
+        ],
+        "type": "object"
+      },
+      "UpdatesPreview": {
+        "additionalProperties": false,
+        "properties": {
+          "stops": {
+            "description": "The jobs running now, which finish or stop before the restart",
+            "items": {
+              "$ref": "#/components/schemas/UpdatesJob"
+            },
+            "type": "array"
+          },
+          "streams": {
+            "description": "Each restarting Node that is playing to someone",
+            "items": {
+              "$ref": "#/components/schemas/UpdatesStream"
+            },
+            "type": "array"
+          },
+          "version": {
+            "description": "The version Update now installs",
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "stops",
+          "streams"
+        ],
+        "type": "object"
+      },
+      "UpdatesRelease": {
+        "additionalProperties": false,
+        "properties": {
+          "notes": {
+            "description": "Its release notes, in order",
+            "items": {
+              "$ref": "#/components/schemas/UpdatesNoteBlock"
+            },
+            "type": "array"
+          },
+          "published": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "published",
+          "notes"
+        ],
+        "type": "object"
+      },
+      "UpdatesRestartingRow": {
+        "additionalProperties": false,
+        "properties": {
+          "state": {
+            "enum": [
+              "restarting"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "state"
+        ],
+        "type": "object"
+      },
+      "UpdatesRollback": {
+        "discriminator": {
+          "mapping": {
+            "offered": "#/components/schemas/UpdatesOffered",
+            "unavailable": "#/components/schemas/UpdatesUnavailable"
+          },
+          "propertyName": "state"
+        },
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/UpdatesOffered"
+          },
+          {
+            "$ref": "#/components/schemas/UpdatesUnavailable"
+          }
+        ]
+      },
+      "UpdatesRollbackPreview": {
+        "additionalProperties": false,
+        "properties": {
+          "backup": {
+            "$ref": "#/components/schemas/UpdatesBackup",
+            "description": "The Backup it restores"
+          },
+          "dockerWorkers": {
+            "description": "Each Docker Worker to go back by hand",
+            "items": {
+              "$ref": "#/components/schemas/UpdatesDockerWorker"
+            },
+            "type": "array"
+          },
+          "lost": {
+            "$ref": "#/components/schemas/UpdatesLost",
+            "description": "What changed since the Backup, which the rollback undoes"
+          },
+          "version": {
+            "description": "The version Roll back returns to",
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "backup",
+          "lost",
+          "dockerWorkers"
+        ],
+        "type": "object"
+      },
+      "UpdatesRollbackReason": {
+        "enum": [
+          "noPrevious",
+          "backupDeleted",
+          "filesMissing",
+          "docker",
+          "development",
+          "controllerChanged"
+        ],
+        "type": "string"
+      },
+      "UpdatesRolledBackAutoLead": {
+        "additionalProperties": false,
+        "properties": {
+          "back": {
+            "description": "The version SlipStream went back to",
+            "type": "string"
+          },
+          "failed": {
+            "description": "The version whose start-up check failed",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "rolledBackAuto"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "failed",
+          "back"
+        ],
+        "type": "object"
+      },
+      "UpdatesRollingBackLead": {
+        "additionalProperties": false,
+        "properties": {
+          "state": {
+            "enum": [
+              "rollingBack"
+            ],
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "to"
+        ],
+        "type": "object"
+      },
+      "UpdatesRun": {
+        "additionalProperties": false,
+        "properties": {
+          "cause": {
+            "description": "window: the automatic install; now: Update now; rollback: Roll back",
+            "enum": [
+              "window",
+              "now",
+              "rollback"
+            ],
+            "type": "string"
+          },
+          "from": {
+            "type": "string"
+          },
+          "steps": {
+            "description": "Each step reached so far, in order",
+            "items": {
+              "$ref": "#/components/schemas/UpdatesRunStep"
+            },
+            "type": "array"
+          },
+          "to": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "cause",
+          "steps"
+        ],
+        "type": "object"
+      },
+      "UpdatesRunStep": {
+        "additionalProperties": false,
+        "properties": {
+          "at": {
+            "description": "When the step started",
+            "format": "date-time",
+            "type": "string"
+          },
+          "step": {
+            "enum": [
+              "preflight",
+              "download",
+              "finishingJobs",
+              "restart",
+              "startupCheck",
+              "passed"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "step",
+          "at"
+        ],
+        "type": "object"
+      },
+      "UpdatesSpaceShortLead": {
+        "additionalProperties": false,
+        "properties": {
+          "bytes": {
+            "description": "The space still needed",
+            "format": "int64",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "next": {
+            "description": "When the next try starts",
+            "format": "date-time",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "spaceShort"
+            ],
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "version",
+          "bytes",
+          "next"
+        ],
+        "type": "object"
+      },
+      "UpdatesSpanKind": {
+        "enum": [
+          "text",
+          "code",
+          "link"
+        ],
+        "type": "string"
+      },
+      "UpdatesStartupCheckRow": {
+        "additionalProperties": false,
+        "properties": {
+          "state": {
+            "enum": [
+              "startupCheck"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "state"
+        ],
+        "type": "object"
+      },
+      "UpdatesStream": {
+        "additionalProperties": false,
+        "properties": {
+          "node": {
+            "description": "The Node's name",
+            "type": "string"
+          },
+          "playing": {
+            "description": "How many people it plays to",
+            "format": "int64",
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "node",
+          "playing"
+        ],
+        "type": "object"
+      },
+      "UpdatesUnavailable": {
+        "additionalProperties": false,
+        "properties": {
+          "reason": {
+            "$ref": "#/components/schemas/UpdatesRollbackReason"
+          },
+          "state": {
+            "enum": [
+              "unavailable"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "reason"
+        ],
+        "type": "object"
+      },
+      "UpdatesUpToDateLead": {
+        "additionalProperties": false,
+        "properties": {
+          "nodes": {
+            "format": "int64",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "state": {
+            "enum": [
+              "upToDate"
+            ],
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "version",
+          "nodes"
+        ],
+        "type": "object"
+      },
+      "UpdatesUpToDateRow": {
+        "additionalProperties": false,
+        "properties": {
+          "state": {
+            "enum": [
+              "upToDate"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "state"
+        ],
+        "type": "object"
+      },
+      "UpdatesUpdateSettings": {
+        "additionalProperties": false,
+        "properties": {
+          "settings": {
+            "description": "Whether SlipStream installs updates itself, which versions it installs and how long it waits after one is published",
+            "items": {
+              "$ref": "#/components/schemas/SettingField"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "settings"
+        ],
+        "type": "object"
+      },
+      "UpdatesUpdatedTodayLead": {
+        "additionalProperties": false,
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "back": {
+            "description": "The version Roll back returns to; null while it isn't offered",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "state": {
+            "enum": [
+              "updatedToday"
+            ],
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "to",
+          "at",
+          "back"
+        ],
+        "type": "object"
+      },
+      "UpdatesUpdatingLead": {
+        "additionalProperties": false,
+        "properties": {
+          "node": {
+            "description": "The Node updating now",
+            "type": "string"
+          },
+          "others": {
+            "description": "How many other Nodes still update",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "state": {
+            "enum": [
+              "updating"
+            ],
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "node",
+          "to",
+          "others"
+        ],
+        "type": "object"
+      },
+      "UpdatesView": {
+        "additionalProperties": false,
+        "properties": {
+          "actions": {
+            "description": "What the Admin may do now",
+            "items": {
+              "enum": [
+                "check",
+                "install",
+                "cancel",
+                "rollBack"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "candidate": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UpdatesFound"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The version an update would install; null when there is none"
+          },
+          "current": {
+            "description": "This Node's version, such as 2.5.0; null for a development build",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "details": {
+            "$ref": "#/components/schemas/UpdatesDetails"
+          },
+          "lead": {
+            "$ref": "#/components/schemas/UpdatesLead",
+            "description": "The state the page leads with, and its facts. The web words it"
+          },
+          "nodes": {
+            "description": "This Node first, then every other",
+            "items": {
+              "$ref": "#/components/schemas/UpdatesNode"
+            },
+            "type": "array"
+          },
+          "rollback": {
+            "$ref": "#/components/schemas/UpdatesRollback",
+            "description": "Whether Roll back is offered, and why not"
+          },
+          "run": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UpdatesRun"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The update or rollback running now; null while none runs"
+          },
+          "whatsNew": {
+            "description": "Every version after this one up to the candidate, newest first",
+            "items": {
+              "$ref": "#/components/schemas/UpdatesRelease"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "current",
+          "lead",
+          "actions",
+          "candidate",
+          "whatsNew",
+          "nodes",
+          "run",
+          "rollback",
+          "details"
         ],
         "type": "object"
       },
@@ -56667,6 +57995,32 @@
                           "event"
                         ],
                         "title": "Event transfers.changed",
+                        "type": "object"
+                      },
+                      {
+                        "properties": {
+                          "data": {
+                            "$ref": "#/components/schemas/UpdatesChanged"
+                          },
+                          "event": {
+                            "const": "updates.changed",
+                            "description": "The event name.",
+                            "type": "string"
+                          },
+                          "id": {
+                            "description": "The event ID.",
+                            "type": "integer"
+                          },
+                          "retry": {
+                            "description": "The retry time in milliseconds.",
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "data",
+                          "event"
+                        ],
+                        "title": "Event updates.changed",
                         "type": "object"
                       },
                       {
@@ -117477,6 +118831,1757 @@
         "summary": "Get a Transfer with its state, progress, speed and files",
         "tags": [
           "transfers"
+        ],
+        "x-slipstream-access": "admin"
+      }
+    },
+    "/update-settings": {
+      "get": {
+        "operationId": "getUpdateSettings",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdatesUpdateSettings"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "api_key_wrong",
+                            "signed_out"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "needs_admin",
+                            "pin_required"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "superseded",
+                            "worker_node"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "internal"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "501": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "not_built_yet"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Not Implemented"
+          }
+        },
+        "security": [
+          {
+            "session": [
+              "admin"
+            ]
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Get the Updates settings",
+        "tags": [
+          "updates"
+        ],
+        "x-slipstream-access": "admin"
+      },
+      "patch": {
+        "operationId": "updateUpdateSettings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SettingsInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdatesUpdateSettings"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "api_key_wrong",
+                            "signed_out"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "needs_admin",
+                            "pin_required"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "superseded",
+                            "worker_node"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "invalid",
+                            "setting_out_of_range",
+                            "unknown_setting"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "internal"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "501": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "not_built_yet"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Not Implemented"
+          }
+        },
+        "security": [
+          {
+            "session": [
+              "admin"
+            ]
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Change Updates settings by key, all or none",
+        "tags": [
+          "updates"
+        ],
+        "x-slipstream-access": "admin"
+      }
+    },
+    "/updates": {
+      "get": {
+        "operationId": "getUpdates",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdatesView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "api_key_wrong",
+                            "signed_out"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "needs_admin",
+                            "pin_required"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "superseded",
+                            "worker_node"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "internal"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "501": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "not_built_yet"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Not Implemented"
+          }
+        },
+        "security": [
+          {
+            "session": [
+              "admin"
+            ]
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Get the version of every Node, the newest version and how an update or rollback stands",
+        "tags": [
+          "updates"
+        ],
+        "x-slipstream-access": "admin"
+      }
+    },
+    "/updates/cancel": {
+      "post": {
+        "operationId": "cancelUpdate",
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "api_key_wrong",
+                            "signed_out"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "needs_admin",
+                            "pin_required"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "no_update",
+                            "superseded",
+                            "too_late_to_cancel",
+                            "worker_node"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "internal"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "501": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "not_built_yet"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Not Implemented"
+          }
+        },
+        "security": [
+          {
+            "session": [
+              "admin"
+            ]
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Cancel the running update before SlipStream replaces its files",
+        "tags": [
+          "updates"
+        ],
+        "x-slipstream-access": "admin"
+      }
+    },
+    "/updates/check": {
+      "post": {
+        "operationId": "checkForUpdates",
+        "responses": {
+          "202": {
+            "description": "Accepted"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "api_key_wrong",
+                            "signed_out"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "needs_admin",
+                            "pin_required"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "development_build",
+                            "superseded",
+                            "worker_node"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "internal"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "501": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "not_built_yet"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Not Implemented"
+          }
+        },
+        "security": [
+          {
+            "session": [
+              "admin"
+            ]
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Ask GitHub for new versions now. The Update check task's run shows how it went",
+        "tags": [
+          "updates"
+        ],
+        "x-slipstream-access": "admin"
+      }
+    },
+    "/updates/install": {
+      "post": {
+        "operationId": "installUpdate",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InstallInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Accepted"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "api_key_wrong",
+                            "signed_out"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "needs_admin",
+                            "pin_required"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "docker_install",
+                            "lifecycle_busy",
+                            "no_update",
+                            "superseded",
+                            "update_running",
+                            "worker_node"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "invalid"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "internal"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "501": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "not_built_yet"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Not Implemented"
+          }
+        },
+        "security": [
+          {
+            "session": [
+              "admin"
+            ]
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Install the newest version now, on every Node, ignoring the Maintenance window and the wait",
+        "tags": [
+          "updates"
+        ],
+        "x-slipstream-access": "admin"
+      }
+    },
+    "/updates/install/preview": {
+      "get": {
+        "operationId": "previewUpdate",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdatesPreview"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "api_key_wrong",
+                            "signed_out"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "needs_admin",
+                            "pin_required"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "docker_install",
+                            "no_update",
+                            "superseded",
+                            "worker_node"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "internal"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "501": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "not_built_yet"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Not Implemented"
+          }
+        },
+        "security": [
+          {
+            "session": [
+              "admin"
+            ]
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Get what Update now installs and what it stops",
+        "tags": [
+          "updates"
+        ],
+        "x-slipstream-access": "admin"
+      }
+    },
+    "/updates/nodes/{node}/retry": {
+      "post": {
+        "operationId": "retryNodeUpdate",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "node",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "api_key_wrong",
+                            "signed_out"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "needs_admin",
+                            "pin_required"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "not_found"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "superseded",
+                            "worker_node"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "invalid"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "internal"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "501": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "not_built_yet"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Not Implemented"
+          }
+        },
+        "security": [
+          {
+            "session": [
+              "admin"
+            ]
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Try a Node's failed update again now",
+        "tags": [
+          "updates"
+        ],
+        "x-slipstream-access": "admin"
+      }
+    },
+    "/updates/rollback": {
+      "post": {
+        "operationId": "rollBack",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RollBackInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Accepted"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "api_key_wrong",
+                            "signed_out"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "needs_admin",
+                            "pin_required"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "lifecycle_busy",
+                            "rollback_unavailable",
+                            "superseded",
+                            "update_running",
+                            "worker_node"
+                          ],
+                          "type": "string"
+                        },
+                        "reason": {
+                          "$ref": "#/components/schemas/UpdatesRollbackReason"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "invalid",
+                            "typed_mismatch"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "internal"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "501": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "not_built_yet"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Not Implemented"
+          }
+        },
+        "security": [
+          {
+            "session": [
+              "admin"
+            ]
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Go back to the previous version and restore the Backup taken before the update",
+        "tags": [
+          "updates"
+        ],
+        "x-slipstream-access": "admin"
+      }
+    },
+    "/updates/rollback/preview": {
+      "get": {
+        "operationId": "previewRollback",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdatesRollbackPreview"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "api_key_wrong",
+                            "signed_out"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "needs_admin",
+                            "pin_required"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "rollback_unavailable",
+                            "superseded",
+                            "worker_node"
+                          ],
+                          "type": "string"
+                        },
+                        "reason": {
+                          "$ref": "#/components/schemas/UpdatesRollbackReason"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "internal"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "501": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "not_built_yet"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Not Implemented"
+          }
+        },
+        "security": [
+          {
+            "session": [
+              "admin"
+            ]
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Get the version Roll back returns to, the Backup it restores and what that undoes",
+        "tags": [
+          "updates"
         ],
         "x-slipstream-access": "admin"
       }

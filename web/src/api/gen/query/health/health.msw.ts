@@ -29,6 +29,7 @@ export const getGetSystemHealthResponseMock = (
         "subtitles",
         "scheduled-tasks",
         "backups",
+        "updates",
         "notifications",
       ] as const),
       items: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
@@ -95,6 +96,7 @@ export const getGetSystemHealthResponseMock = (
         "subtitles",
         "scheduled-tasks",
         "backups",
+        "updates",
         "notifications",
       ] as const),
       key: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -125,6 +127,7 @@ export const getCheckSystemHealthResponseMock = (
           "subtitles",
           "scheduled-tasks",
           "backups",
+          "updates",
           "notifications",
         ] as const),
         items: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
@@ -191,6 +194,7 @@ export const getCheckSystemHealthResponseMock = (
           "subtitles",
           "scheduled-tasks",
           "backups",
+          "updates",
           "notifications",
         ] as const),
         key: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -581,6 +585,7 @@ export const getCheckHealthCategoryResponseMock = (
           "subtitles",
           "scheduled-tasks",
           "backups",
+          "updates",
           "notifications",
         ] as const),
         items: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
@@ -647,6 +652,7 @@ export const getCheckHealthCategoryResponseMock = (
           "subtitles",
           "scheduled-tasks",
           "backups",
+          "updates",
           "notifications",
         ] as const),
         key: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -689,6 +695,7 @@ export const getCheckHealthItemResponseMock = (
           "subtitles",
           "scheduled-tasks",
           "backups",
+          "updates",
           "notifications",
         ] as const),
         items: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
@@ -755,6 +762,7 @@ export const getCheckHealthItemResponseMock = (
           "subtitles",
           "scheduled-tasks",
           "backups",
+          "updates",
           "notifications",
         ] as const),
         key: faker.string.alpha({ length: { min: 10, max: 20 } }),

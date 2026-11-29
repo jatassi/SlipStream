@@ -6747,6 +6747,7 @@ export const HealthCategoryID = zod.enum([
   "subtitles",
   "scheduled-tasks",
   "backups",
+  "updates",
   "notifications",
 ]);
 
@@ -9327,6 +9328,19 @@ export const IndexersTrackerChanged = zod.object({
 
 export type IndexersTrackerChanged = zod.input<typeof IndexersTrackerChanged>;
 export type IndexersTrackerChangedOutput = zod.output<typeof IndexersTrackerChanged>;
+
+export const installInputBodyVersionMax = 64;
+
+export const InstallInputBody = zod.object({
+  version: zod
+    .string()
+    .min(1)
+    .max(installInputBodyVersionMax)
+    .describe("The version the preview showed, such as 2.5.1"),
+});
+
+export type InstallInputBody = zod.input<typeof InstallInputBody>;
+export type InstallInputBodyOutput = zod.output<typeof InstallInputBody>;
 
 export const joinInputBodyDisplayNameMax = 100;
 
@@ -14186,6 +14200,25 @@ export const RestoreUploaded = zod.object({
 export type RestoreUploaded = zod.input<typeof RestoreUploaded>;
 export type RestoreUploadedOutput = zod.output<typeof RestoreUploaded>;
 
+export const rollBackInputBodyTypedMax = 64;
+
+export const rollBackInputBodyVersionMax = 64;
+
+export const RollBackInputBody = zod.object({
+  typed: zod
+    .string()
+    .max(rollBackInputBodyTypedMax)
+    .describe("The version as the Admin typed it to confirm"),
+  version: zod
+    .string()
+    .min(1)
+    .max(rollBackInputBodyVersionMax)
+    .describe("The version the preview showed, such as 2.5.0"),
+});
+
+export type RollBackInputBody = zod.input<typeof RollBackInputBody>;
+export type RollBackInputBodyOutput = zod.output<typeof RollBackInputBody>;
+
 export const RootSettingsInputBody = zod.object({
   sampleEvery: zod.int().nullish().describe("Seconds; null resets it to its default"),
 });
@@ -17229,6 +17262,531 @@ export const UnmatchedOutputBody = zod.object({
 export type UnmatchedOutputBody = zod.input<typeof UnmatchedOutputBody>;
 export type UnmatchedOutputBodyOutput = zod.output<typeof UnmatchedOutputBody>;
 
+export const UpdatesBackup = zod.object({
+  name: zod.string().describe("The Backup's file name"),
+  takenAt: zod.iso.datetime({ offset: true }),
+});
+
+export type UpdatesBackup = zod.input<typeof UpdatesBackup>;
+export type UpdatesBackupOutput = zod.output<typeof UpdatesBackup>;
+
+export const UpdatesBlockKind = zod.enum(["heading", "paragraph", "item"]);
+
+export type UpdatesBlockKind = zod.input<typeof UpdatesBlockKind>;
+export type UpdatesBlockKindOutput = zod.output<typeof UpdatesBlockKind>;
+
+export const UpdatesChanged = zod.object({});
+
+export type UpdatesChanged = zod.input<typeof UpdatesChanged>;
+export type UpdatesChangedOutput = zod.output<typeof UpdatesChanged>;
+
+export const UpdatesCheckFailingLead = zod.object({
+  nodes: zod.int().min(1),
+  since: zod.iso.datetime({ offset: true }).describe("When the check last worked, or first failed"),
+  state: zod.enum(["checkFailing"]),
+  version: zod.string(),
+});
+
+export type UpdatesCheckFailingLead = zod.input<typeof UpdatesCheckFailingLead>;
+export type UpdatesCheckFailingLeadOutput = zod.output<typeof UpdatesCheckFailingLead>;
+
+export const UpdatesDetails = zod.object({
+  checkResult: zod
+    .enum(["ok", "failing", "limited"])
+    .describe("limited: GitHub's rate limit refused the check"),
+  keyId: zod
+    .string()
+    .nullable()
+    .describe("The key that verified the candidate's files; null with no candidate"),
+  lastCheck: zod.iso
+    .datetime({ offset: true })
+    .nullable()
+    .describe("When SlipStream last asked GitHub for new versions; null before it has"),
+});
+
+export type UpdatesDetails = zod.input<typeof UpdatesDetails>;
+export type UpdatesDetailsOutput = zod.output<typeof UpdatesDetails>;
+
+export const UpdatesDevelopmentLead = zod.object({
+  state: zod.enum(["development"]),
+});
+
+export type UpdatesDevelopmentLead = zod.input<typeof UpdatesDevelopmentLead>;
+export type UpdatesDevelopmentLeadOutput = zod.output<typeof UpdatesDevelopmentLead>;
+
+export const UpdatesDevelopmentRow = zod.object({
+  state: zod.enum(["development"]),
+});
+
+export type UpdatesDevelopmentRow = zod.input<typeof UpdatesDevelopmentRow>;
+export type UpdatesDevelopmentRowOutput = zod.output<typeof UpdatesDevelopmentRow>;
+
+export const UpdatesDockerControllerLead = zod.object({
+  pull: zod.string().describe("The command that pulls the new image"),
+  state: zod.enum(["dockerController"]),
+  version: zod.string(),
+});
+
+export type UpdatesDockerControllerLead = zod.input<typeof UpdatesDockerControllerLead>;
+export type UpdatesDockerControllerLeadOutput = zod.output<typeof UpdatesDockerControllerLead>;
+
+export const UpdatesDockerWorker = zod.object({
+  name: zod.string(),
+  pull: zod.string().describe("The command that pulls the old image"),
+});
+
+export type UpdatesDockerWorker = zod.input<typeof UpdatesDockerWorker>;
+export type UpdatesDockerWorkerOutput = zod.output<typeof UpdatesDockerWorker>;
+
+export const updatesDownloadingRowPercentMin = 0;
+export const updatesDownloadingRowPercentMax = 100;
+
+export const UpdatesDownloadingRow = zod.object({
+  forNode: zod.boolean().describe("The Controller downloads this Node's files for it"),
+  percent: zod.int().min(updatesDownloadingRowPercentMin).max(updatesDownloadingRowPercentMax),
+  state: zod.enum(["downloading"]),
+  version: zod.string(),
+});
+
+export type UpdatesDownloadingRow = zod.input<typeof UpdatesDownloadingRow>;
+export type UpdatesDownloadingRowOutput = zod.output<typeof UpdatesDownloadingRow>;
+
+export const UpdatesDueTonightLead = zod.object({
+  at: zod.iso.datetime({ offset: true }).describe("When the install starts"),
+  state: zod.enum(["dueTonight"]),
+  version: zod.string(),
+});
+
+export type UpdatesDueTonightLead = zod.input<typeof UpdatesDueTonightLead>;
+export type UpdatesDueTonightLeadOutput = zod.output<typeof UpdatesDueTonightLead>;
+
+export const UpdatesFailureWord = zod.enum([
+  "noSpace",
+  "downloadFailed",
+  "verifyFailed",
+  "swapFailed",
+  "trialFailed",
+]);
+
+export type UpdatesFailureWord = zod.input<typeof UpdatesFailureWord>;
+export type UpdatesFailureWordOutput = zod.output<typeof UpdatesFailureWord>;
+
+export const UpdatesFailedRow = zod.object({
+  failure: UpdatesFailureWord,
+  state: zod.enum(["failed"]),
+  version: zod.string().describe("The version it couldn't update to. Retry tries again"),
+});
+
+export type UpdatesFailedRow = zod.input<typeof UpdatesFailedRow>;
+export type UpdatesFailedRowOutput = zod.output<typeof UpdatesFailedRow>;
+
+export const UpdatesJob = zod.object({
+  kind: zod.enum(["search", "import", "move", "transfer", "conversion", "subtitle-search", "task"]),
+  label: zod.string().describe("Such as The Office S02E03"),
+  node: zod.string().describe("The Node it runs on"),
+});
+
+export type UpdatesJob = zod.input<typeof UpdatesJob>;
+export type UpdatesJobOutput = zod.output<typeof UpdatesJob>;
+
+export const UpdatesFinishingJobsRow = zod.object({
+  jobs: zod.array(UpdatesJob),
+  state: zod.enum(["finishingJobs"]),
+});
+
+export type UpdatesFinishingJobsRow = zod.input<typeof UpdatesFinishingJobsRow>;
+export type UpdatesFinishingJobsRowOutput = zod.output<typeof UpdatesFinishingJobsRow>;
+
+export const UpdatesFound = zod.object({
+  beta: zod.boolean(),
+  published: zod.iso.datetime({ offset: true }).describe("When GitHub published it"),
+  skipped: zod
+    .boolean()
+    .describe(
+      "It failed its start-up check here, or a rollback left it. Only Update now installs it",
+    ),
+  version: zod.string().describe("Such as 2.5.1"),
+});
+
+export type UpdatesFound = zod.input<typeof UpdatesFound>;
+export type UpdatesFoundOutput = zod.output<typeof UpdatesFound>;
+
+export const UpdatesHeldByConversionLead = zod.object({
+  next: zod.iso.datetime({ offset: true }).describe("When the next try starts"),
+  node: zod.string().describe("The Node a Conversion runs on"),
+  state: zod.enum(["heldByConversion"]),
+  version: zod.string(),
+});
+
+export type UpdatesHeldByConversionLead = zod.input<typeof UpdatesHeldByConversionLead>;
+export type UpdatesHeldByConversionLeadOutput = zod.output<typeof UpdatesHeldByConversionLead>;
+
+export const UpdatesHeldByReconcilingLead = zod.object({
+  state: zod.enum(["heldByReconciling"]),
+  version: zod.string(),
+});
+
+export type UpdatesHeldByReconcilingLead = zod.input<typeof UpdatesHeldByReconcilingLead>;
+export type UpdatesHeldByReconcilingLeadOutput = zod.output<typeof UpdatesHeldByReconcilingLead>;
+
+export const updatesHeldByWaitLeadWaitSecondsMin = 0;
+
+export const UpdatesHeldByWaitLead = zod.object({
+  installsAt: zod.iso.datetime({ offset: true }),
+  state: zod.enum(["heldByWait"]),
+  version: zod.string(),
+  waitSeconds: zod
+    .int()
+    .min(updatesHeldByWaitLeadWaitSecondsMin)
+    .describe("The wait after a version is published"),
+});
+
+export type UpdatesHeldByWaitLead = zod.input<typeof UpdatesHeldByWaitLead>;
+export type UpdatesHeldByWaitLeadOutput = zod.output<typeof UpdatesHeldByWaitLead>;
+
+export const updatesUpdatingLeadOthersMin = 0;
+
+export const UpdatesUpdatingLead = zod.object({
+  node: zod.string().describe("The Node updating now"),
+  others: zod.int().min(updatesUpdatingLeadOthersMin).describe("How many other Nodes still update"),
+  state: zod.enum(["updating"]),
+  to: zod.string(),
+});
+
+export type UpdatesUpdatingLead = zod.input<typeof UpdatesUpdatingLead>;
+export type UpdatesUpdatingLeadOutput = zod.output<typeof UpdatesUpdatingLead>;
+
+export const UpdatesRollingBackLead = zod.object({
+  state: zod.enum(["rollingBack"]),
+  to: zod.string(),
+});
+
+export type UpdatesRollingBackLead = zod.input<typeof UpdatesRollingBackLead>;
+export type UpdatesRollingBackLeadOutput = zod.output<typeof UpdatesRollingBackLead>;
+
+export const UpdatesRolledBackAutoLead = zod.object({
+  back: zod.string().describe("The version SlipStream went back to"),
+  failed: zod.string().describe("The version whose start-up check failed"),
+  state: zod.enum(["rolledBackAuto"]),
+});
+
+export type UpdatesRolledBackAutoLead = zod.input<typeof UpdatesRolledBackAutoLead>;
+export type UpdatesRolledBackAutoLeadOutput = zod.output<typeof UpdatesRolledBackAutoLead>;
+
+export const UpdatesNeedsAdminLead = zod.object({
+  node: zod.string().describe("The Docker Node to update by hand"),
+  pull: zod.string().describe("The command that pulls the new image"),
+  state: zod.enum(["needsAdmin"]),
+  version: zod.string(),
+});
+
+export type UpdatesNeedsAdminLead = zod.input<typeof UpdatesNeedsAdminLead>;
+export type UpdatesNeedsAdminLeadOutput = zod.output<typeof UpdatesNeedsAdminLead>;
+
+export const UpdatesSpaceShortLead = zod.object({
+  bytes: zod.int().min(1).describe("The space still needed"),
+  next: zod.iso.datetime({ offset: true }).describe("When the next try starts"),
+  state: zod.enum(["spaceShort"]),
+  version: zod.string(),
+});
+
+export type UpdatesSpaceShortLead = zod.input<typeof UpdatesSpaceShortLead>;
+export type UpdatesSpaceShortLeadOutput = zod.output<typeof UpdatesSpaceShortLead>;
+
+export const UpdatesOnlyTellMeLead = zod.object({
+  state: zod.enum(["onlyTellMe"]),
+  version: zod.string(),
+});
+
+export type UpdatesOnlyTellMeLead = zod.input<typeof UpdatesOnlyTellMeLead>;
+export type UpdatesOnlyTellMeLeadOutput = zod.output<typeof UpdatesOnlyTellMeLead>;
+
+export const UpdatesUpdatedTodayLead = zod.object({
+  at: zod.iso.datetime({ offset: true }),
+  back: zod
+    .string()
+    .nullable()
+    .describe("The version Roll back returns to; null while it isn't offered"),
+  state: zod.enum(["updatedToday"]),
+  to: zod.string(),
+});
+
+export type UpdatesUpdatedTodayLead = zod.input<typeof UpdatesUpdatedTodayLead>;
+export type UpdatesUpdatedTodayLeadOutput = zod.output<typeof UpdatesUpdatedTodayLead>;
+
+export const UpdatesUpToDateLead = zod.object({
+  nodes: zod.int().min(1),
+  state: zod.enum(["upToDate"]),
+  version: zod.string(),
+});
+
+export type UpdatesUpToDateLead = zod.input<typeof UpdatesUpToDateLead>;
+export type UpdatesUpToDateLeadOutput = zod.output<typeof UpdatesUpToDateLead>;
+
+export const UpdatesLead = zod.discriminatedUnion("state", [
+  UpdatesDevelopmentLead,
+  UpdatesUpdatingLead,
+  UpdatesRollingBackLead,
+  UpdatesRolledBackAutoLead,
+  UpdatesNeedsAdminLead,
+  UpdatesDockerControllerLead,
+  UpdatesSpaceShortLead,
+  UpdatesHeldByReconcilingLead,
+  UpdatesHeldByConversionLead,
+  UpdatesHeldByWaitLead,
+  UpdatesDueTonightLead,
+  UpdatesOnlyTellMeLead,
+  UpdatesUpdatedTodayLead,
+  UpdatesCheckFailingLead,
+  UpdatesUpToDateLead,
+]);
+
+export type UpdatesLead = zod.input<typeof UpdatesLead>;
+export type UpdatesLeadOutput = zod.output<typeof UpdatesLead>;
+
+export const updatesLostGrabsMin = 0;
+
+export const updatesLostImportsMin = 0;
+
+export const updatesLostSettingsMin = 0;
+
+export const UpdatesLost = zod.object({
+  grabs: zod.int().min(updatesLostGrabsMin),
+  imports: zod.int().min(updatesLostImportsMin),
+  settings: zod.int().min(updatesLostSettingsMin).describe("Settings changes"),
+});
+
+export type UpdatesLost = zod.input<typeof UpdatesLost>;
+export type UpdatesLostOutput = zod.output<typeof UpdatesLost>;
+
+export const UpdatesManualRow = zod.object({
+  pull: zod.string().describe("The command that pulls the new image"),
+  state: zod.enum(["manual"]),
+});
+
+export type UpdatesManualRow = zod.input<typeof UpdatesManualRow>;
+export type UpdatesManualRowOutput = zod.output<typeof UpdatesManualRow>;
+
+export const UpdatesUpToDateRow = zod.object({
+  state: zod.enum(["upToDate"]),
+});
+
+export type UpdatesUpToDateRow = zod.input<typeof UpdatesUpToDateRow>;
+export type UpdatesUpToDateRowOutput = zod.output<typeof UpdatesUpToDateRow>;
+
+export const UpdatesRestartingRow = zod.object({
+  state: zod.enum(["restarting"]),
+});
+
+export type UpdatesRestartingRow = zod.input<typeof UpdatesRestartingRow>;
+export type UpdatesRestartingRowOutput = zod.output<typeof UpdatesRestartingRow>;
+
+export const UpdatesStartupCheckRow = zod.object({
+  state: zod.enum(["startupCheck"]),
+});
+
+export type UpdatesStartupCheckRow = zod.input<typeof UpdatesStartupCheckRow>;
+export type UpdatesStartupCheckRowOutput = zod.output<typeof UpdatesStartupCheckRow>;
+
+export const UpdatesOfflineRow = zod.object({
+  state: zod.enum(["offline"]),
+});
+
+export type UpdatesOfflineRow = zod.input<typeof UpdatesOfflineRow>;
+export type UpdatesOfflineRowOutput = zod.output<typeof UpdatesOfflineRow>;
+
+export const UpdatesNodeRow = zod.discriminatedUnion("state", [
+  UpdatesUpToDateRow,
+  UpdatesDownloadingRow,
+  UpdatesFinishingJobsRow,
+  UpdatesRestartingRow,
+  UpdatesStartupCheckRow,
+  UpdatesFailedRow,
+  UpdatesManualRow,
+  UpdatesOfflineRow,
+  UpdatesDevelopmentRow,
+]);
+
+export type UpdatesNodeRow = zod.input<typeof UpdatesNodeRow>;
+export type UpdatesNodeRowOutput = zod.output<typeof UpdatesNodeRow>;
+
+export const UpdatesNode = zod.object({
+  arch: zod.string().exactOptional().describe("Such as amd64; left out before it first connects"),
+  id: zod.uuid(),
+  install: zod
+    .enum(["dev", "msi", "zip", "app", "deb", "rpm", "appimage", "tarball", "docker"])
+    .exactOptional()
+    .describe("How it was installed; left out before it first connects"),
+  name: zod.string(),
+  os: zod.string().exactOptional().describe("Such as windows; left out before it first connects"),
+  row: UpdatesNodeRow.describe("Where its update stands"),
+  version: zod.string().nullable().describe("Its version; null before it first connects"),
+});
+
+export type UpdatesNode = zod.input<typeof UpdatesNode>;
+export type UpdatesNodeOutput = zod.output<typeof UpdatesNode>;
+
+export const UpdatesSpanKind = zod.enum(["text", "code", "link"]);
+
+export type UpdatesSpanKind = zod.input<typeof UpdatesSpanKind>;
+export type UpdatesSpanKindOutput = zod.output<typeof UpdatesSpanKind>;
+
+export const UpdatesNoteSpan = zod.object({
+  href: zod.string().exactOptional().describe("A link's https address"),
+  kind: UpdatesSpanKind,
+  text: zod.string(),
+});
+
+export type UpdatesNoteSpan = zod.input<typeof UpdatesNoteSpan>;
+export type UpdatesNoteSpanOutput = zod.output<typeof UpdatesNoteSpan>;
+
+export const updatesNoteBlockLevelMin = 0;
+export const updatesNoteBlockLevelMax = 3;
+
+export const UpdatesNoteBlock = zod.object({
+  kind: UpdatesBlockKind,
+  level: zod
+    .int()
+    .min(updatesNoteBlockLevelMin)
+    .max(updatesNoteBlockLevelMax)
+    .describe("A heading's level, 1 to 3; 0 for any other block"),
+  spans: zod.array(UpdatesNoteSpan),
+});
+
+export type UpdatesNoteBlock = zod.input<typeof UpdatesNoteBlock>;
+export type UpdatesNoteBlockOutput = zod.output<typeof UpdatesNoteBlock>;
+
+export const UpdatesOffered = zod.object({
+  state: zod.enum(["offered"]),
+  version: zod.string().describe("The version Roll back returns to"),
+});
+
+export type UpdatesOffered = zod.input<typeof UpdatesOffered>;
+export type UpdatesOfferedOutput = zod.output<typeof UpdatesOffered>;
+
+export const UpdatesStream = zod.object({
+  node: zod.string().describe("The Node's name"),
+  playing: zod.int().min(1).describe("How many people it plays to"),
+});
+
+export type UpdatesStream = zod.input<typeof UpdatesStream>;
+export type UpdatesStreamOutput = zod.output<typeof UpdatesStream>;
+
+export const UpdatesPreview = zod.object({
+  stops: zod
+    .array(UpdatesJob)
+    .describe("The jobs running now, which finish or stop before the restart"),
+  streams: zod.array(UpdatesStream).describe("Each restarting Node that is playing to someone"),
+  version: zod.string().describe("The version Update now installs"),
+});
+
+export type UpdatesPreview = zod.input<typeof UpdatesPreview>;
+export type UpdatesPreviewOutput = zod.output<typeof UpdatesPreview>;
+
+export const UpdatesRelease = zod.object({
+  notes: zod.array(UpdatesNoteBlock).describe("Its release notes, in order"),
+  published: zod.iso.datetime({ offset: true }),
+  version: zod.string(),
+});
+
+export type UpdatesRelease = zod.input<typeof UpdatesRelease>;
+export type UpdatesReleaseOutput = zod.output<typeof UpdatesRelease>;
+
+export const UpdatesRollbackReason = zod.enum([
+  "noPrevious",
+  "backupDeleted",
+  "filesMissing",
+  "docker",
+  "development",
+  "controllerChanged",
+]);
+
+export type UpdatesRollbackReason = zod.input<typeof UpdatesRollbackReason>;
+export type UpdatesRollbackReasonOutput = zod.output<typeof UpdatesRollbackReason>;
+
+export const UpdatesUnavailable = zod.object({
+  reason: UpdatesRollbackReason,
+  state: zod.enum(["unavailable"]),
+});
+
+export type UpdatesUnavailable = zod.input<typeof UpdatesUnavailable>;
+export type UpdatesUnavailableOutput = zod.output<typeof UpdatesUnavailable>;
+
+export const UpdatesRollback = zod.discriminatedUnion("state", [
+  UpdatesOffered,
+  UpdatesUnavailable,
+]);
+
+export type UpdatesRollback = zod.input<typeof UpdatesRollback>;
+export type UpdatesRollbackOutput = zod.output<typeof UpdatesRollback>;
+
+export const UpdatesRollbackPreview = zod.object({
+  backup: UpdatesBackup.describe("The Backup it restores"),
+  dockerWorkers: zod.array(UpdatesDockerWorker).describe("Each Docker Worker to go back by hand"),
+  lost: UpdatesLost.describe("What changed since the Backup, which the rollback undoes"),
+  version: zod.string().describe("The version Roll back returns to"),
+});
+
+export type UpdatesRollbackPreview = zod.input<typeof UpdatesRollbackPreview>;
+export type UpdatesRollbackPreviewOutput = zod.output<typeof UpdatesRollbackPreview>;
+
+export const UpdatesRunStep = zod.object({
+  at: zod.iso.datetime({ offset: true }).describe("When the step started"),
+  step: zod.enum(["preflight", "download", "finishingJobs", "restart", "startupCheck", "passed"]),
+});
+
+export type UpdatesRunStep = zod.input<typeof UpdatesRunStep>;
+export type UpdatesRunStepOutput = zod.output<typeof UpdatesRunStep>;
+
+export const UpdatesRun = zod.object({
+  cause: zod
+    .enum(["window", "now", "rollback"])
+    .describe("window: the automatic install; now: Update now; rollback: Roll back"),
+  from: zod.string(),
+  steps: zod.array(UpdatesRunStep).describe("Each step reached so far, in order"),
+  to: zod.string(),
+});
+
+export type UpdatesRun = zod.input<typeof UpdatesRun>;
+export type UpdatesRunOutput = zod.output<typeof UpdatesRun>;
+
+export const UpdatesUpdateSettings = zod.object({
+  settings: zod
+    .array(SettingField)
+    .describe(
+      "Whether SlipStream installs updates itself, which versions it installs and how long it waits after one is published",
+    ),
+});
+
+export type UpdatesUpdateSettings = zod.input<typeof UpdatesUpdateSettings>;
+export type UpdatesUpdateSettingsOutput = zod.output<typeof UpdatesUpdateSettings>;
+
+export const UpdatesView = zod.object({
+  actions: zod
+    .array(zod.enum(["check", "install", "cancel", "rollBack"]))
+    .describe("What the Admin may do now"),
+  candidate: zod
+    .union([UpdatesFound, zod.null()])
+    .describe("The version an update would install; null when there is none"),
+  current: zod
+    .string()
+    .nullable()
+    .describe("This Node's version, such as 2.5.0; null for a development build"),
+  details: UpdatesDetails,
+  lead: UpdatesLead.describe("The state the page leads with, and its facts. The web words it"),
+  nodes: zod.array(UpdatesNode).describe("This Node first, then every other"),
+  rollback: UpdatesRollback.describe("Whether Roll back is offered, and why not"),
+  run: zod
+    .union([UpdatesRun, zod.null()])
+    .describe("The update or rollback running now; null while none runs"),
+  whatsNew: zod
+    .array(UpdatesRelease)
+    .describe("Every version after this one up to the candidate, newest first"),
+});
+
+export type UpdatesView = zod.input<typeof UpdatesView>;
+export type UpdatesViewOutput = zod.output<typeof UpdatesView>;
+
 export const wipeInputBodyJoinCodeMax = 1024;
 
 export const WipeInputBody = zod.object({
@@ -18926,6 +19484,14 @@ export const LiveEventTransfersChanged = zod.object({
 export type LiveEventTransfersChanged = zod.input<typeof LiveEventTransfersChanged>;
 export type LiveEventTransfersChangedOutput = zod.output<typeof LiveEventTransfersChanged>;
 
+export const LiveEventUpdatesChanged = zod.object({
+  event: zod.enum(["updates.changed"]),
+  data: UpdatesChanged,
+});
+
+export type LiveEventUpdatesChanged = zod.input<typeof LiveEventUpdatesChanged>;
+export type LiveEventUpdatesChangedOutput = zod.output<typeof LiveEventUpdatesChanged>;
+
 export const LiveEventVolumesChanged = zod.object({
   event: zod.enum(["volumes.changed"]),
   data: RootsVolumesChanged,
@@ -19031,6 +19597,7 @@ export const LiveEvent = zod.discriminatedUnion("event", [
   LiveEventTrackersChanged,
   LiveEventTrackersSeedingChanged,
   LiveEventTransfersChanged,
+  LiveEventUpdatesChanged,
   LiveEventVolumesChanged,
   LiveEventWorksChanged,
   LiveEventWorksContentTypesChanged,

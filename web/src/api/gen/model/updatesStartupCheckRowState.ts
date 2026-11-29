@@ -1,0 +1,1 @@
+export type UpdatesStartupCheckRowState = "startupCheck";
