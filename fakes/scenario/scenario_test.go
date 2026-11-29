@@ -143,7 +143,7 @@ func shelfSeries() *TVDB {
 
 func TestLoadRefusesANameOutsideTheCatalog(t *testing.T) {
 	_, err := Load("office")
-	if want := "scenario office is not in the catalog (auto-search, busy-feed, catalog-sites, cgnat-home, conversion, dead-controller, external-clients, external-kinds, fault-loop, first-run, five-indexers-one-late, full-backups-folder, gone-with-rss, hold, home, hostile-worker, imports, indexers, limited-tracker, low-space-warning, low-space, magnets, manual-search, media-servers, moves, movies, music, offline-destination, pack-beats-singles, packs, playback, ported-sites, remote-cgnat, remote-double-nat, remote-ipv6, remote-mappable, remote-open, remote-own-proxy, remote-single-machine, remote-vpn, repair, restore-in-place-after-grab, scale, seedbox-nas, seeding-routing, seeding, series-files-scale, series-scale, series, serving, showcase, single-machine, sizes, subtitles, targets, torrents)"; err == nil || err.Error() != want {
+	if want := "scenario office is not in the catalog (auto-search, busy-feed, catalog-sites, cgnat-home, conversion, dead-controller, external-clients, external-kinds, fault-loop, first-run, five-indexers-one-late, full-backups-folder, gone-with-rss, hold, home, hostile-worker, imports, indexers, limited-tracker, low-space-warning, low-space, magnets, manual-search, media-servers, moves, movies, music, offline-destination, pack-beats-singles, packs, playback, ported-sites, remote-cgnat, remote-double-nat, remote-ipv6, remote-mappable, remote-open, remote-own-proxy, remote-single-machine, remote-vpn, repair, requests, restore-in-place-after-grab, scale, seedbox-nas, seeding-routing, seeding, series-files-scale, series-scale, series, serving, showcase, single-machine, sizes, subtitles, targets, torrents)"; err == nil || err.Error() != want {
 		t.Fatalf("err = %v, want %s", err, want)
 	}
 }
@@ -244,6 +244,21 @@ func TestParseRefuses(t *testing.T) {
 			"member pin",
 			"seed: x\nadmin: {email: ada@example.test, display_name: Ada, pin: \"2468\"}\nmembers: [{email: grace@example.test, display_name: Grace, pin: \"135\"}]\nnodes: [{name: home, setup: controller}]\n",
 			`scenario x: member grace@example.test pin "135" is not four digits`,
+		},
+		{
+			"requests the library can't hold",
+			"seed: x\nadmin: {email: ada@example.test, display_name: Ada, pin: \"2468\"}\n" +
+				"members: [{email: sam@example.test, display_name: Sam, pin: \"1357\", requests: {limits: {movie: 101, series: 1}}}]\n" +
+				"nodes: [{name: home, setup: controller}]\n" +
+				"tmdb: {movies: [{id: 1, imdb_id: tt0000001, title: A}]}\n" +
+				"library:\n  roots: [{content_type: movie, folder: movies}]\n" +
+				"requests: [{by: lin@example.test, content_type: movie, key: \"2\"}, {by: sam@example.test, content_type: series, key: \"1\"}]\n",
+			"scenario x: member sam@example.test request limit for movie is 101; a limit is 0 to 100\n" +
+				"scenario x: member sam@example.test has a request limit for series, which no library root holds\n" +
+				"scenario x: request 1 is by lin@example.test, who isn't a member\n" +
+				"scenario x: request 1 asks for movie 2, which the catalog doesn't list\n" +
+				"scenario x: request 2 asks for a series, which no library root holds\n" +
+				"scenario x: request 2 asks for series 1, which the catalog doesn't list",
 		},
 		{
 			"two controllers",

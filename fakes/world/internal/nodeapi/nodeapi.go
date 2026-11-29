@@ -615,17 +615,69 @@ func SetAddress(ctx context.Context, c *http.Client, baseURL, apiKey, address st
 	return err
 }
 
-func CreateSignupLink(ctx context.Context, c *http.Client, baseURL, apiKey, email string) (string, error) {
+func CreateSignupLink(ctx context.Context, c *http.Client, baseURL, apiKey, email string, grant *scenario.MemberRequests) (string, error) {
 	var issued struct {
 		URL string `json:"url"`
 	}
 	err := call(ctx, c, request{
 		what: "issue a Signup link for " + email, method: http.MethodPost, url: baseURL + "/api/v1/signup-links",
 		header: apiKeyHeader(apiKey), body: struct {
-			Email string `json:"email"`
-		}{email}, want: http.StatusCreated,
+			Email    string        `json:"email"`
+			Requests *requestGrant `json:"requests,omitempty"`
+		}{email, requestGrantOf(grant)}, want: http.StatusCreated,
 	}, &issued)
 	return issued.URL, err
+}
+
+type requestGrant struct {
+	AutoApprove bool           `json:"autoApprove"`
+	Limits      []requestLimit `json:"limits"`
+}
+
+type requestLimit struct {
+	ContentType string `json:"contentType"`
+	Weekly      *int   `json:"weekly"`
+}
+
+func requestGrantOf(g *scenario.MemberRequests) *requestGrant {
+	if g == nil {
+		return nil
+	}
+	out := &requestGrant{AutoApprove: g.AutoApprove, Limits: []requestLimit{}}
+	for _, t := range slices.Sorted(maps.Keys(g.Limits)) {
+		out.Limits = append(out.Limits, requestLimit{ContentType: t, Weekly: g.Limits[t]})
+	}
+	return out
+}
+
+// MakeRequest makes r as the Member signed in with session, and returns
+// the new Request's id.
+func MakeRequest(ctx context.Context, c *http.Client, baseURL string, session *http.Cookie, r scenario.Request) (string, error) {
+	var made struct {
+		Request struct {
+			ID string `json:"id"`
+		} `json:"request"`
+	}
+	err := call(ctx, c, request{
+		what: "make " + r.By + "'s Request for " + r.ContentType + " " + r.Key, method: http.MethodPost, url: baseURL + "/api/v1/account/requests",
+		header: http.Header{"Cookie": {session.String()}}, body: struct {
+			ContentType string   `json:"contentType"`
+			Key         string   `json:"key"`
+			Levels      []string `json:"levels,omitempty"`
+			Items       []string `json:"items,omitempty"`
+			Future      bool     `json:"future,omitempty"`
+			Note        string   `json:"note,omitempty"`
+		}{r.ContentType, r.Key, r.Levels, r.Items, r.Future, r.Note}, want: http.StatusCreated,
+	}, &made)
+	return made.Request.ID, err
+}
+
+// ReadRequest reads the Request id as the Member signed in with session.
+func ReadRequest(ctx context.Context, c *http.Client, baseURL string, session *http.Cookie, id string) error {
+	return call(ctx, c, request{
+		what: "read Request " + id, method: http.MethodGet, url: baseURL + "/api/v1/account/requests/" + id,
+		header: http.Header{"Cookie": {session.String()}}, want: http.StatusOK,
+	}, nil)
 }
 
 // RedeemSignupLink makes the Account a Signup link's token was issued for,

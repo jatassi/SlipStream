@@ -78,9 +78,15 @@ func (e *walker) approve(t *testing.T) {
 
 func (e *walker) remove(t *testing.T) { e.w.Remove(t, *e.staged(t).WorkID) }
 
-func delayAfter(d time.Duration) func(t *testing.T, e *walker) {
+// delayAfter sets the Delayed time to d, and the longest gap to gap when
+// one is given.
+func delayAfter(d time.Duration, gap ...time.Duration) func(t *testing.T, e *walker) {
 	return func(t *testing.T, e *walker) {
-		body := map[string]any{"values": map[string]int64{"requests.delayedAfter": int64(d / time.Second)}}
+		values := map[string]int64{"requests.delayedAfter": int64(d / time.Second)}
+		for _, g := range gap {
+			values["requests.longestGap"] = int64(g / time.Second)
+		}
+		body := map[string]any{"values": values}
 		if a := e.w.Call(t, e.ada, http.MethodPut, "/api/v1/requests/settings", body); a.Status != http.StatusOK {
 			t.Fatalf("setting the Delayed time to %s = %d %s", d, a.Status, a.Body)
 		}
@@ -108,9 +114,9 @@ func rarOnly(s *scenario.Scenario) {
 	s.Leecher = nil
 }
 
-// paperComet adds a film out two days after the World starts.
+// paperComet adds a film out the day after the World starts.
 func paperComet(s *scenario.Scenario) {
-	s.TMDB.Movies = append(s.TMDB.Movies, scenario.Feature(9000106, "Paper Comet", "2026-01-03", 95*time.Minute))
+	s.TMDB.Movies = append(s.TMDB.Movies, scenario.Feature(9000106, "Paper Comet", "2026-01-02", 95*time.Minute))
 }
 
 type walkStep struct {
@@ -185,8 +191,8 @@ func TestStageWalk(t *testing.T) {
 			{name: "Reconciling finished", do: reconciling(false, requeststest.Settle), want: searching},
 		}},
 		{name: "a release day passing", opts: []requeststest.Option{paperComet}, title: "Paper Comet", steps: []walkStep{
-			{name: "approved", do: approve, want: read{stage: "approved", releaseDay: "2026-01-03"}, kinds: []string{"request_approved"}},
-			{name: "the day comes", do: advance(2*aDay + time.Hour), want: searching},
+			{name: "approved", do: approve, want: read{stage: "approved", releaseDay: "2026-01-02"}, kinds: []string{"request_approved"}},
+			{name: "the day comes", do: advance(aDay + time.Hour), want: searching},
 		}},
 		{name: "a season that stops being monitored", levels: 2, steps: []walkStep{
 			{name: "asked", want: read{stage: "pending", levels: []string{"pending", "pending"}}},
@@ -194,10 +200,11 @@ func TestStageWalk(t *testing.T) {
 			{name: "the second season unmonitored", do: func(t *testing.T, e *walker) { e.w.Unmonitor(t, *e.staged(t).WorkID, e.levels[1]) }, want: read{stage: "approved", levels: []string{"searching", "approved"}, why: []string{"unmonitored"}}, kinds: []string{"request_delayed"}},
 		}},
 		{name: "the Delayed time passing with no event", title: "Copper Kettle", steps: []walkStep{
+			{name: "the shortest Delayed time", do: delayAfter(aDay, 12*time.Hour), want: read{stage: "pending"}},
 			{name: "approved", do: approve, want: searching, kinds: []string{"request_approved"}},
-			{name: "the Delayed time passes", do: advance(3*aDay + time.Minute), want: read{stage: "searching", why: []string{"no_file"}}, kinds: []string{"request_delayed"}},
-			{name: "a longer Delayed time clears it", do: delayAfter(5 * aDay), want: searching},
-			{name: "the Delayed time back", do: delayAfter(3 * aDay), want: read{stage: "searching", why: []string{"no_file"}}},
+			{name: "the Delayed time passes", do: advance(aDay + time.Minute), want: read{stage: "searching", why: []string{"no_file"}}, kinds: []string{"request_delayed"}},
+			{name: "a longer Delayed time clears it", do: delayAfter(2 * aDay), want: searching},
+			{name: "the Delayed time back", do: delayAfter(aDay), want: read{stage: "searching", why: []string{"no_file"}}},
 		}},
 		{name: "a Work removed from the library", title: "Copper Kettle", steps: []walkStep{
 			{name: "approved", do: approve, want: searching, kinds: []string{"request_approved"}},

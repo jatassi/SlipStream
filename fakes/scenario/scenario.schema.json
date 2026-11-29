@@ -85,6 +85,21 @@
               ]
             },
             "type": "array"
+          },
+          "requests": {
+            "properties": {
+              "auto_approve": {
+                "type": "boolean"
+              },
+              "limits": {
+                "additionalProperties": {
+                  "type": "integer"
+                },
+                "type": "object"
+              }
+            },
+            "additionalProperties": false,
+            "type": "object"
           }
         },
         "additionalProperties": false,
@@ -3893,6 +3908,55 @@
       },
       "additionalProperties": false,
       "type": "object"
+    },
+    "requests": {
+      "items": {
+        "properties": {
+          "by": {
+            "type": "string"
+          },
+          "content_type": {
+            "type": "string",
+            "enum": [
+              "movie",
+              "series"
+            ]
+          },
+          "key": {
+            "type": "string",
+            "pattern": "^[0-9]+$"
+          },
+          "levels": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "uniqueItems": true
+          },
+          "items": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "uniqueItems": true
+          },
+          "future": {
+            "type": "boolean"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 200
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "by",
+          "content_type",
+          "key"
+        ]
+      },
+      "type": "array"
     },
     "network": {
       "properties": {
