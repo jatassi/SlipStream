@@ -52,6 +52,9 @@ type OfferSource struct {
 	Self     Self
 	Platform Platform
 	Ledger   backups.Ledger
+	// Fetch downloads a version's manifest and files the cache lacks from
+	// its release. Nil offline, where only the cache counts.
+	Fetch func(ctx context.Context, v semver.Version) error
 }
 
 // ThisPlatform is the platform this binary runs on, as kind installed it.
@@ -122,6 +125,11 @@ func Offer(ctx context.Context, s OfferSource) (RollbackOffer, error) {
 		}
 		if m, f.Files, err = cachedFiles(s, p.Version); err != nil {
 			return RollbackOffer{}, err
+		}
+		if !f.Files && f.Backup != nil && s.Fetch != nil && s.Fetch(ctx, p.Version) == nil {
+			if m, f.Files, err = cachedFiles(s, p.Version); err != nil {
+				return RollbackOffer{}, err
+			}
 		}
 	}
 	offer := offerOf(f)
@@ -208,8 +216,46 @@ func PreviewRollback(ctx context.Context, lib *storage.DB[storage.Library], offe
 func (u *Updates) offerSource() OfferSource {
 	return OfferSource{
 		Library: u.cfg.Library, State: u.cfg.State, Cache: u.cfg.Cache, Trust: u.cfg.Trust, Self: u.cfg.Self,
-		Platform: ThisPlatform(u.cfg.Install), Ledger: u.cfg.Backups.Ledger(),
+		Platform: ThisPlatform(u.cfg.Install), Ledger: u.cfg.Backups.Ledger(), Fetch: u.fetchOld,
 	}
+}
+
+// fetchOld downloads v's manifest and every file of it the cache lacks
+// from its release, which must still verify.
+func (u *Updates) fetchOld(ctx context.Context, v semver.Version) error {
+	err := u.downloadOld(ctx, v)
+	if err != nil {
+		u.cfg.Log.Warn("SlipStream couldn't download the files of "+v.String()+" for a rollback", "err", err.Error())
+	}
+	return err
+}
+
+func (u *Updates) downloadOld(ctx context.Context, v semver.Version) error {
+	rel, err := u.cfg.Feed.ByTag(ctx, v)
+	if err != nil {
+		return err
+	}
+	set, err := u.cfg.Feed.Manifest(ctx, rel)
+	if err != nil {
+		return err
+	}
+	p := u.platform()
+	m, _, err := u.cfg.Trust.Admit(set, Want{Tag: v.Tag(), Platform: p, Exempt: AdminRollback})
+	if err != nil {
+		return err
+	}
+	if err := u.cfg.Cache.KeepManifest(v, set); err != nil {
+		return err
+	}
+	line, _ := m.Platform(p.OS, p.Arch)
+	if w, ok := wholeOf(line, p.Kind); ok {
+		return u.fetch(ctx, v, []blob{{Blob: Blob{SHA256: w.SHA256, Size: w.Size}, asset: w.Asset}})
+	}
+	blobs := make([]blob, 0, len(line.Files))
+	for _, f := range line.Files {
+		blobs = append(blobs, blob{Blob: Blob{SHA256: f.SHA256, Size: f.Size}, asset: f.Asset})
+	}
+	return u.fetch(ctx, v, blobs)
 }
 
 func (u *Updates) RollbackPreview(ctx context.Context) (RollbackPreview, error) {

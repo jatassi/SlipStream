@@ -9,6 +9,7 @@ import (
 
 	"github.com/jatassi/slipstream/internal/atomicfile"
 	"github.com/jatassi/slipstream/internal/backups"
+	"github.com/jatassi/slipstream/internal/backups/archive"
 	"github.com/jatassi/slipstream/internal/identity"
 	"github.com/jatassi/slipstream/internal/install"
 	"github.com/jatassi/slipstream/internal/lifecycle"
@@ -17,8 +18,67 @@ import (
 	"github.com/jatassi/slipstream/internal/updates/internal/db"
 )
 
-func (u *Updates) RollBack(context.Context, identity.Account, semver.Version, semver.Version) error {
-	return errNotBuilt
+// RollBack starts a manual rollback to v, the version the preview
+// showed, once typed is it.
+func (u *Updates) RollBack(ctx context.Context, by identity.Account, v, typed semver.Version) error {
+	offer, err := Offer(ctx, u.offerSource())
+	if err != nil {
+		return err
+	}
+	if !offer.Offered {
+		return &RollbackUnavailableError{Reason: offer.Reason}
+	}
+	if typed.Compare(v) != 0 || v.Compare(offer.Version) != 0 {
+		return ErrTypedMismatch
+	}
+	return u.start(ctx, Run{ID: newRunID(), From: u.cfg.Self.Version, To: v, Cause: lifecycle.CauseRollback, By: by, Old: &offer})
+}
+
+// rollBack is the loop's manual rollback: the gate and the record as an
+// update quiesces, the steps with the same Finishing jobs, then the
+// restart the next start finishes from. StageOld's copies sit beside the
+// live files, so they never become the run's staging folder.
+func (u *Updates) rollBack(ctx context.Context, a *active) error {
+	root, err := ProgramRoot(u.cfg.Install, u.cfg.Layout, u.cfg.DataDir)
+	if err != nil {
+		return err
+	}
+	stager, err := u.cfg.Stager()
+	if err != nil {
+		return err
+	}
+	stager.Before = BeforeRestore(stager)
+	started := u.cfg.Clock()
+	u.cfg.Gate.Hold(ctx, a.ID)
+	rec := a.Record(lifecycle.Quiescing, started)
+	if err := u.cfg.Dir.Begin(rec); err != nil {
+		u.cfg.Gate.Release(ctx, a.ID)
+		return err
+	}
+	u.mu.Lock()
+	a.Started, a.record = started, rec
+	u.mu.Unlock()
+	u.step(a, StepFinishingJobs)
+	m := ManualRollback{Dir: u.cfg.Dir, Cache: u.cfg.Cache, Platform: u.platform(), Root: root, Stager: stager, Before: func(UpdateStep) error { return nil }}
+	if err := m.Commit(ctx, a.Run, func(ctx context.Context) error { return u.finishJobs(ctx, a) }); err != nil {
+		u.cfg.Gate.Release(ctx, a.ID)
+		return err
+	}
+	u.mu.Lock()
+	a.swapping = true
+	a.steps = append(a.steps, Stepped{Step: StepRestart, At: u.cfg.Clock()})
+	u.mu.Unlock()
+	return u.cfg.Restart()
+}
+
+// BeforeRestore is a manual rollback's safety Backup of the live
+// library, taken by the engine itself: the gate the rollback holds pauses
+// the Backups task.
+func BeforeRestore(s *backups.Stager) func(context.Context) error {
+	return func(ctx context.Context) error {
+		_, err := s.Engine.TakeOffline(ctx, s.Live, s.Keys, archive.BeforeRestore)
+		return err
+	}
 }
 
 // ProgramRoot is the folder, bundle or AppImage an install of kind

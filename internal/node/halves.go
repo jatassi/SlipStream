@@ -914,6 +914,7 @@ func (n *Node) startController(ctx context.Context) error {
 		Swap:          n.swapForUpdate,
 		Previous:      n.awaitRestartOf,
 		Restart:       n.Restart,
+		Stager:        n.stager,
 		Tasks:         lateTasks{&scheduler},
 		Jobs:          updateOwners(converts, &scheduler),
 		Streams:       noStreams,

@@ -57,13 +57,13 @@ func Routes(r *api.Router, n Owner) {
 		ID: "previewRollback", Method: http.MethodGet, Path: "/updates/rollback/preview",
 		Summary: "Get the version Roll back returns to, the Backup it restores and what that undoes",
 		Status:  http.StatusOK,
-		Errors:  []*api.Code{rollbackUnavailable.Code, notBuiltYet},
+		Errors:  []*api.Code{rollbackUnavailable.Code},
 	}, previewRollback(n))
 	api.Register(o, api.Admin, api.Op{
 		ID: "rollBack", Method: http.MethodPost, Path: "/updates/rollback",
 		Summary: "Go back to the previous version and restore the Backup taken before the update",
 		Status:  http.StatusAccepted,
-		Errors:  []*api.Code{rollbackUnavailable.Code, typedMismatch, updateRunning, api.LifecycleBusy, notBuiltYet},
+		Errors:  []*api.Code{rollbackUnavailable.Code, typedMismatch, updateRunning, api.LifecycleBusy},
 	}, rollBack(n))
 	api.Register(o, api.Admin, api.Op{
 		ID: "getUpdateSettings", Method: http.MethodGet, Path: "/update-settings",

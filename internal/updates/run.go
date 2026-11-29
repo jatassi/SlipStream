@@ -120,6 +120,8 @@ type Config struct {
 	Swap func(Swap) error
 	// Restart is the Node's Restart, for a manual rollback's commit.
 	Restart func() error
+	// Stager stages a manual rollback's Backup over the live library.
+	Stager func() (*backups.Stager, error)
 	// Previous returns once the process this one followed has exited, so
 	// the program file it ran from may move (R13).
 	Previous func(ctx context.Context) error
@@ -241,10 +243,13 @@ var (
 	errPulled   = errors.New("the version was pulled from GitHub")
 )
 
-// carry is the run's steps: preflight and staging hold no lock and write
+// carry is a manual rollback's steps, or an update's: preflight and staging hold no lock and write
 // no record, a version GitHub pulled ends the run before and after them,
 // Quiesce begins the record, and the swap stops the Node.
 func (u *Updates) carry(ctx context.Context, a *active) error {
+	if a.Cause == lifecycle.CauseRollback {
+		return u.rollBack(ctx, a)
+	}
 	u.step(a, StepPreflight)
 	if err := u.unpulled(ctx, a); err != nil {
 		return err

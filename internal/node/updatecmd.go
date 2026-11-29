@@ -15,7 +15,6 @@ import (
 	"time"
 
 	"github.com/jatassi/slipstream/internal/backups"
-	"github.com/jatassi/slipstream/internal/backups/archive"
 	"github.com/jatassi/slipstream/internal/contenttype"
 	"github.com/jatassi/slipstream/internal/history"
 	"github.com/jatassi/slipstream/internal/history/entry"
@@ -183,7 +182,8 @@ func rollBackOffline(ctx context.Context, env Env, version string, in io.Reader,
 	if err := m.Before(updates.UpdateStep{Stage: lifecycle.Quiescing, Move: -1}); err != nil {
 		return err
 	}
-	if err := d.Begin(run.Record(lifecycle.Quiescing, time.Now())); err != nil {
+	run.Started = time.Now()
+	if err := d.Begin(run.Record(lifecycle.Quiescing, run.Started)); err != nil {
 		return err
 	}
 	if err := m.Commit(ctx, run, func(context.Context) error { return nil }); err != nil {
@@ -252,10 +252,8 @@ func offlineRollback(env Env, cfg Config, d lifecycle.Dir, lib *libraryDB) (upda
 		Cache: updates.NewCache(dir, cfg.Timings.Updates.WindowsRetry), Trust: trust,
 		Self: updates.SelfOf(env.Build, env.Build.Version != ""), Platform: updates.ThisPlatform(env.Install), Ledger: engine.Index().Read(),
 	}
-	stager := &backups.Stager{Engine: engine, Live: lib.db, Keys: lib.keys, Storage: cfg.Timings.Storage, Log: log, Before: func(ctx context.Context) error {
-		_, err := engine.TakeOffline(ctx, lib.db, lib.keys, archive.BeforeRestore)
-		return err
-	}}
+	stager := &backups.Stager{Engine: engine, Live: lib.db, Keys: lib.keys, Storage: cfg.Timings.Storage, Log: log}
+	stager.Before = updates.BeforeRestore(stager)
 	m = updates.ManualRollback{Dir: d, Cache: src.Cache, Platform: src.Platform, Root: root, Stager: stager, Before: env.Test.beforeUpdateStep}
 	return m, src, nil
 }
@@ -306,6 +304,7 @@ func rollbackLines(p updates.RollbackPreview) []string {
 	lines := []string{
 		"Roll back to " + v + "?",
 		"SlipStream restores the Backup taken before the update, on " + p.Backup.TakenAt.Local().Format("Jan 2 at 3:04 PM") + ". " + lostWords(p.Lost) + " Files already on disk stay where they are.",
+		"Settings return to what they were in the Backup.",
 		"Before it starts, SlipStream takes a Backup of the library as it is now, so you can go back to it.",
 		"Afterwards:",
 		"- SlipStream runs Reconciling. Searches and removals wait until every Node is on " + v + " and SlipStream has checked the torrents and files on it.",
