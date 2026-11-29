@@ -86,7 +86,7 @@ function OffBanner() {
       <Callout
         tone="warn"
         chip="Off"
-        subject="Requests are turned off"
+        subject="Requests are off"
         action={{
           label: "Open Requests settings",
           onClick: () => {
@@ -94,7 +94,8 @@ function OffBanner() {
           },
         }}
       >
-        Members can&apos;t make Requests. Requests already approved still finish.
+        Members can&apos;t ask for anything until you turn on Take Requests. SlipStream keeps
+        searching for approved Requests.
       </Callout>
     </div>
   );

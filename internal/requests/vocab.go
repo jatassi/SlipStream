@@ -39,6 +39,14 @@ const (
 	ByLibrary
 )
 
+// MarshalText is a's column word, which History's facts keep.
+func (a Approval) MarshalText() ([]byte, error) { return []byte(approvalColumn[a]), nil }
+
+func (a *Approval) UnmarshalText(b []byte) error {
+	*a = columnValue[Approval](approvalColumn[:], new(string(b)))
+	return nil
+}
+
 // Blocked is why an approval at create couldn't run. It is set only on a
 // Pending row and cleared by the approval that follows.
 type Blocked uint8

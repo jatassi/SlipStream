@@ -29,8 +29,7 @@ var (
 	notShownToMembers  = api.NewCode(http.StatusConflict, "not_shown_to_members", "The Media Server isn't shown to Members")
 	plexHomeNotPlex    = api.NewCode(http.StatusUnprocessableEntity, "plex_home_not_plex", "Plex Home is a choice for Plex servers only")
 	requestTypeUnknown = api.NewCode(http.StatusConflict, "request_type_unknown", "Members can't ask for that kind of media")
-	requestLimitRange  = api.NewCode(http.StatusUnprocessableEntity, "request_limit_out_of_range", "A weekly Request limit is from 0 to 100")
-	requestsNotBuilt   = api.NewCode(http.StatusUnprocessableEntity, "not_built_yet", "A Signup link can't offer Request settings yet")
+	requestLimitRange  = api.NewCode(http.StatusUnprocessableEntity, "request_limit_out_of_range", "A weekly Request limit must be from 0 to 100")
 )
 
 var pinChecked = []*api.Code{pinWrong, pinWait.Code, pinOff, tooManyAttempts.Code}
@@ -66,7 +65,7 @@ func answer(err error) error {
 		case identity.Gone:
 			return notShownToMembers.Because("A Media Server on this link was removed. Reload the page and pick the servers again.")
 		case identity.RequestTypeUnknown:
-			return requestTypeUnknown.Because("A kind of media on this link can't be asked for anymore. Reload the page and set the limits again.")
+			return requestTypeUnknown.Because("A kind of media on this link can't be asked for any more. Reload the page and set the limits again.")
 		case identity.RequestLimitOutOfRange:
 			return requestLimitRange.Because("Set each weekly limit from 0 to 100, or pick No limit.")
 		}

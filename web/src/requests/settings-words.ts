@@ -26,7 +26,7 @@ const approvalWords: Readonly<Record<Kind, (limits: readonly TypeLimit[]) => str
   unlimited: (limits) =>
     `Every ${ones(limits)} a Member with auto-approve asks for is approved automatically.`,
   asked: (limits) =>
-    `You approve every ${ones(limits)} yourself, even from a Member with auto-approve.`,
+    `You approve each ${ones(limits)} Request yourself, even from a Member with auto-approve.`,
 };
 
 const kinds: readonly Kind[] = ["counted", "unlimited", "asked"];

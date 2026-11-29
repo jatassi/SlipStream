@@ -1,6 +1,6 @@
 export interface IdentityGrantedLimit {
   contentType: string;
-  /** The Content Type's plural noun, such as movies */
+  /** The Content Type's plural noun, such as Movies */
   noun: string;
   /** False once Members can no longer ask for the Content Type */
   present: boolean;

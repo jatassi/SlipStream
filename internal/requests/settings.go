@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"maps"
 	"slices"
+	"strings"
 	"time"
 	"unicode"
 	"unicode/utf8"
@@ -30,7 +31,7 @@ func limitSetting(t works.TypeID, d works.Description) setting.Limit {
 	first, size := utf8.DecodeRuneInString(d.Work.Many)
 	return setting.Limit{
 		Key: "requests.limit." + string(t), Label: string(unicode.ToUpper(first)) + d.Work.Many[size:] + " a week",
-		Default: setting.LimitValue{Count: DefaultWeekly}, Min: 0, Max: maxWeekly, Unit: setting.Noun(d.Work), Zero: "Always ask me",
+		Default: setting.LimitValue{Count: DefaultWeekly}, Min: 0, Max: maxWeekly, Unit: setting.Noun{One: strings.ToLower(d.Work.One), Many: strings.ToLower(d.Work.Many)}, Zero: "Always ask me",
 	}
 }
 

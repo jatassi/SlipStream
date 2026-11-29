@@ -20,8 +20,9 @@ type Facts struct {
 	Requester *string `json:"requester"`
 	Removed   []Pick  `json:"removed,omitempty"`
 	// Reason is a deny reason, or the note on what approval left out.
-	Reason string      `json:"reason,omitempty"`
-	By     entry.Actor `json:"by"`
+	Reason   string      `json:"reason,omitempty"`
+	Approval Approval    `json:"approval,omitempty"`
+	By       entry.Actor `json:"by"`
 	// To is who a pass-on gave the Request to.
 	To *string `json:"to,omitempty"`
 }
@@ -58,11 +59,20 @@ func renderMade(f Facts, _ entry.Context) entry.Message {
 
 func renderAutoApproved(f Facts, _ entry.Context) entry.Message {
 	m := f.message("Approved "+requestOf(f)+" automatically", entry.Good)
-	m.Lines = append(m.Lines, f.By.Subject()+" approved it.")
+	if f.Approval == ByLibrary {
+		m.Lines = append(m.Lines, "Everything it asks for was already monitored.")
+		return m
+	}
+	m.Lines = append(m.Lines, "It was within "+requesterOf(f)+"'s Request limit for the week.")
 	return m
 }
 
 func renderApproved(f Facts, _ entry.Context) entry.Message {
+	if f.Approval == ByOwn {
+		m := f.message("Approved "+requesterOf(f)+"'s own Request for "+f.Label, entry.Good)
+		m.Lines = append(m.Lines, "An Admin's own Request is approved when it's made.")
+		return m
+	}
 	m := f.message("Approved "+requestOf(f), entry.Good)
 	if len(f.Removed) > 0 {
 		m.Lines = append(m.Lines, "Left out "+picksWords(f.Removed)+".")
@@ -82,15 +92,25 @@ func renderDenied(f Facts, _ entry.Context) entry.Message {
 
 func renderDeleted(f Facts, _ entry.Context) entry.Message {
 	m := f.message("Deleted "+requestOf(f), entry.Info)
+	if f.Requester == nil && f.By == bySlipStream {
+		m.Lines = append(m.Lines, accountDeleted)
+		return m
+	}
 	m.Lines = append(m.Lines, f.By.Subject()+" deleted it.")
 	return m
 }
 
 func renderPassedOn(f Facts, _ entry.Context) entry.Message {
 	m := f.message("Gave "+requestOf(f)+" to "+*f.To, entry.Info)
-	m.Lines = append(m.Lines, f.By.Subject()+" passed it on.")
+	if f.Requester == nil {
+		m.Lines = append(m.Lines, accountDeleted)
+		return m
+	}
+	m.Lines = append(m.Lines, f.By.Subject()+" canceled it.")
 	return m
 }
+
+const accountDeleted = "The Account that made it was deleted."
 
 func renderReady(f Facts, _ entry.Context) entry.Message {
 	return f.message(f.Label+" is ready to watch for "+requesterOf(f), entry.Good)
@@ -98,7 +118,7 @@ func renderReady(f Facts, _ entry.Context) entry.Message {
 
 func renderDelayed(f Facts, _ entry.Context) entry.Message {
 	m := f.message(requestOf(f)+" is Delayed", entry.Warn)
-	m.Lines = append(m.Lines, "It's taking longer than usual. SlipStream keeps searching.")
+	m.Lines = append(m.Lines, "It's taking longer than usual. The Requests page shows why.")
 	m.Link = entry.Link{Path: "/requests/in-progress"}
 	return m
 }

@@ -7483,7 +7483,7 @@ export type IdentityEmailChangeStartedOutput = zod.output<typeof IdentityEmailCh
 
 export const IdentityGrantedLimit = zod.object({
   contentType: zod.string(),
-  noun: zod.string().describe("The Content Type's plural noun, such as movies"),
+  noun: zod.string().describe("The Content Type's plural noun, such as Movies"),
   present: zod.boolean().describe("False once Members can no longer ask for the Content Type"),
   weekly: zod
     .int()
@@ -7557,7 +7557,7 @@ export const IdentityIssuedSignupLink = zod.object({
     .array(zod.string())
     .nullish()
     .describe(
-      "Send again only: the Media Servers the old link offered that the new one doesn't, because they are removed or no longer shown to Members",
+      "Send again only: the names of what the old link offered that the new one doesn't, Media Servers first. A Media Server drops out when it is removed or no longer shown to Members, a Content Type's limit when Members can no longer ask for that type",
     ),
   email: MailOutcome,
   link: IdentityPendingLink,
@@ -13573,12 +13573,18 @@ export const RequestsAdminRequest = zod.object({
     .string()
     .nullable()
     .describe(
-      "The Admin who approved or denied it; null for the API key, an automatic approval, and while Pending",
+      "The Admin who approved or denied it; null for the API key, an automatic approval, a deleted Admin and while Pending",
     ),
-  delayed: zod.boolean().describe("Taking longer than the Delayed time"),
+  delayed: zod
+    .boolean()
+    .describe(
+      "Something released that it asks for isn't ready to watch after the Delayed time, failed to download and isn't searched for again, or isn't monitored any more",
+    ),
   delayedWhy: zod
     .array(zod.enum(["no_file", "failed", "unmonitored"]))
-    .describe("Each reason it is Delayed; empty unless delayed"),
+    .describe(
+      "Each reason it is Delayed: no_file after the Delayed time, failed when a download failed and searching stopped, unmonitored when it isn't monitored any more; empty unless Delayed",
+    ),
   future: zod.boolean().describe("Items a refresh adds are part of the Request"),
   gone: zod.boolean().describe("Approved, and the Work is no longer in the library"),
   id: zod.uuid(),
@@ -13709,13 +13715,19 @@ export const RequestsDetail = zod.object({
     .string()
     .nullable()
     .describe(
-      "The Admin who approved or denied it; null for the API key, an automatic approval, and while Pending",
+      "The Admin who approved or denied it; null for the API key, an automatic approval, a deleted Admin and while Pending",
     ),
   defaults: RequestsPlacement.describe("The Profile and root an approval gives a new Work"),
-  delayed: zod.boolean().describe("Taking longer than the Delayed time"),
+  delayed: zod
+    .boolean()
+    .describe(
+      "Something released that it asks for isn't ready to watch after the Delayed time, failed to download and isn't searched for again, or isn't monitored any more",
+    ),
   delayedWhy: zod
     .array(zod.enum(["no_file", "failed", "unmonitored"]))
-    .describe("Each reason it is Delayed; empty unless delayed"),
+    .describe(
+      "Each reason it is Delayed: no_file after the Delayed time, failed when a download failed and searching stopped, unmonitored when it isn't monitored any more; empty unless Delayed",
+    ),
   future: zod.boolean().describe("Items a refresh adds are part of the Request"),
   gone: zod.boolean().describe("Approved, and the Work is no longer in the library"),
   gonePicks: zod.array(RequestsPick).describe("Picks the Work no longer has"),
@@ -13848,7 +13860,11 @@ export const RequestsMemberRequest = zod.object({
     .describe("null until it is ready to watch"),
   contentType: zod.string(),
   decidedAt: zod.iso.datetime({ offset: true }).nullable().describe("null while Pending"),
-  delayed: zod.boolean().describe("Taking longer than the Delayed time"),
+  delayed: zod
+    .boolean()
+    .describe(
+      "Something released that it asks for isn't ready to watch after the Delayed time, failed to download and isn't searched for again, or isn't monitored any more",
+    ),
   following: zod.boolean().describe("The caller follows it"),
   future: zod.boolean().describe("Items a refresh adds are part of the Request"),
   gone: zod.boolean().describe("Approved, and the Work is no longer in the library"),

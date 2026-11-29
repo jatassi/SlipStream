@@ -4,6 +4,7 @@ import "errors"
 
 var (
 	ErrNotRequestable   = errors.New("this can't be asked for")
+	ErrNotInCatalog     = errors.New("the catalog doesn't list some of what was asked for")
 	ErrClosed           = errors.New("taking Requests is turned off")
 	ErrNotFound         = errors.New("no Request has this id")
 	ErrNotYours         = errors.New("another Account made this Request")

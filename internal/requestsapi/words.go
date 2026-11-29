@@ -136,23 +136,32 @@ func alreadyRequestedWords(fs []requests.Followable) string {
 	return "Someone already asked for this. Follow their Request to hear when it's ready to watch."
 }
 
+// gapWords words a gap refusal for the setting the Admin moved.
+func gapWords(e *requests.GapTooLongError) string {
+	if e.Key == requests.DelayedAfter.Key {
+		return "Set it longer than " + setting.Words(e.Gap) + ", the longest a requested file goes between searches."
+	}
+	return "Set it shorter than the Delayed time of " + setting.Words(e.Delayed) + "."
+}
+
 var errorCodes = []struct {
 	err  error
 	code error
 }{
 	{requests.ErrNotRequestable, notRequestable.Because("Members can't ask for this kind of media.")},
+	{requests.ErrNotInCatalog, notRequestable.Because("The metadata source doesn't list some of what you picked. Reload the page and pick again.")},
 	{requests.ErrClosed, requestsClosed.Because("An Admin has turned Requests off. You can't ask for anything right now.")},
 	{requests.ErrNotFound, requestNotFound},
 	{requests.ErrNotYours, notYours.Because("Another Account made this Request, so only they can cancel it.")},
 	{requests.ErrAlreadyAvailable, alreadyAvailable.Explained("Everything you asked for is ready to watch.", []followable{})},
 	{requests.ErrAdminAccount, adminAccount.Because("An Admin's Requests are approved when they're made, so they have no limit.")},
 	{requests.ErrNotActive, notActive.Because("This Request was denied, is ready to watch or is no longer in the library. You can ask for it again.")},
-	{requests.ErrOwnRequest, ownRequest.Because("You hear when your own Request is ready to watch.")},
-	{requests.ErrNotNew, notNew.Because("The Work keeps its own Profile and root. Change them on its page.")},
+	{requests.ErrOwnRequest, ownRequest.Because("You can't follow your own Request.")},
+	{requests.ErrNotNew, notNew.Because("It keeps its own Profile and root. Change them on its page.")},
 	{requests.ErrEmptyTrim, api.Invalid.On("picks", "Keep at least one pick, or deny the Request.")},
 	{requests.ErrLimitNotRequestable, api.Invalid.On("limits", "Members can't ask for one of these kinds of media. Set limits only for the ones they can.")},
 	{works.ErrUnavailable, catalogUnreachable.Because("The metadata source didn't respond. Try again later.")},
-	{works.ErrRefused, catalogUnreachable.Because("The metadata source refused SlipStream's key. An Admin can check it on the Metadata page.")},
+	{works.ErrRefused, catalogUnreachable.Because("The metadata source refused SlipStream's key. An Admin can check it in Settings under Metadata.")},
 }
 
 var refusalCodes = map[library.Refusal]error{
@@ -176,16 +185,20 @@ func answer(err error) error {
 	}
 	if e, ok := errors.AsType[*requests.TooOftenError](err); ok {
 		n := int(math.Ceil(e.Wait.Seconds()))
-		return searchingTooOften.RetryIn("That's more searches than a minute allows. Try again in "+strconv.Itoa(n)+" seconds.", n, e.Wait)
+		seconds := strconv.Itoa(n) + " seconds"
+		if n == 1 {
+			seconds = "1 second"
+		}
+		return searchingTooOften.RetryIn("That's more searches than a minute allows. Try again in "+seconds+".", n, e.Wait)
 	}
 	if e, ok := errors.AsType[*requests.LimitRangeError](err); ok {
 		return requestLimitRange.Because("A weekly limit of " + strconv.Itoa(e.N) + " is outside 0 to 100. Set it from 0 to 100, or pick No limit.")
 	}
-	if e, ok := errors.AsType[*requests.NotAPickError](err); ok {
-		return notAPick.Because("The Request doesn't ask for " + string(e.Key) + ". Keep only the picks it has.")
+	if _, ok := errors.AsType[*requests.NotAPickError](err); ok {
+		return notAPick.Because("The Request doesn't ask for one of these picks. Keep only the picks it has.")
 	}
 	if e, ok := errors.AsType[*requests.GapTooLongError](err); ok {
-		return gapTooLong.On("values."+e.Key, "Set it shorter than the Delayed time of "+setting.Words(e.Delayed)+".")
+		return gapTooLong.On("values."+e.Key, gapWords(e))
 	}
 	if e, ok := errors.AsType[*library.RefusedError](err); ok {
 		return refusalCodes[e.Why]

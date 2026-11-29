@@ -32,15 +32,15 @@ export interface RequestsDetail {
    */
   decidedAt: string | null;
   /**
-   * The Admin who approved or denied it; null for the API key, an automatic approval, and while Pending
+   * The Admin who approved or denied it; null for the API key, an automatic approval, a deleted Admin and while Pending
    * @nullable
    */
   decidedBy: string | null;
   /** The Profile and root an approval gives a new Work */
   defaults: RequestsPlacement;
-  /** Taking longer than the Delayed time */
+  /** Something released that it asks for isn't ready to watch after the Delayed time, failed to download and isn't searched for again, or isn't monitored any more */
   delayed: boolean;
-  /** Each reason it is Delayed; empty unless delayed */
+  /** Each reason it is Delayed: no_file after the Delayed time, failed when a download failed and searching stopped, unmonitored when it isn't monitored any more; empty unless Delayed */
   delayedWhy: RequestsDetailDelayedWhyItem[];
   /** Items a refresh adds are part of the Request */
   future: boolean;

@@ -12933,7 +12933,7 @@
             "type": "string"
           },
           "noun": {
-            "description": "The Content Type's plural noun, such as movies",
+            "description": "The Content Type's plural noun, such as Movies",
             "type": "string"
           },
           "present": {
@@ -13036,7 +13036,7 @@
         "additionalProperties": false,
         "properties": {
           "dropped": {
-            "description": "Send again only: the Media Servers the old link offered that the new one doesn't, because they are removed or no longer shown to Members",
+            "description": "Send again only: the names of what the old link offered that the new one doesn't, Media Servers first. A Media Server drops out when it is removed or no longer shown to Members, a Content Type's limit when Members can no longer ask for that type",
             "items": {
               "type": "string"
             },
@@ -25516,18 +25516,18 @@
             ]
           },
           "decidedBy": {
-            "description": "The Admin who approved or denied it; null for the API key, an automatic approval, and while Pending",
+            "description": "The Admin who approved or denied it; null for the API key, an automatic approval, a deleted Admin and while Pending",
             "type": [
               "string",
               "null"
             ]
           },
           "delayed": {
-            "description": "Taking longer than the Delayed time",
+            "description": "Something released that it asks for isn't ready to watch after the Delayed time, failed to download and isn't searched for again, or isn't monitored any more",
             "type": "boolean"
           },
           "delayedWhy": {
-            "description": "Each reason it is Delayed; empty unless delayed",
+            "description": "Each reason it is Delayed: no_file after the Delayed time, failed when a download failed and searching stopped, unmonitored when it isn't monitored any more; empty unless Delayed",
             "items": {
               "enum": [
                 "no_file",
@@ -25782,7 +25782,7 @@
             ]
           },
           "decidedBy": {
-            "description": "The Admin who approved or denied it; null for the API key, an automatic approval, and while Pending",
+            "description": "The Admin who approved or denied it; null for the API key, an automatic approval, a deleted Admin and while Pending",
             "type": [
               "string",
               "null"
@@ -25793,11 +25793,11 @@
             "description": "The Profile and root an approval gives a new Work"
           },
           "delayed": {
-            "description": "Taking longer than the Delayed time",
+            "description": "Something released that it asks for isn't ready to watch after the Delayed time, failed to download and isn't searched for again, or isn't monitored any more",
             "type": "boolean"
           },
           "delayedWhy": {
-            "description": "Each reason it is Delayed; empty unless delayed",
+            "description": "Each reason it is Delayed: no_file after the Delayed time, failed when a download failed and searching stopped, unmonitored when it isn't monitored any more; empty unless Delayed",
             "items": {
               "enum": [
                 "no_file",
@@ -26326,7 +26326,7 @@
             ]
           },
           "delayed": {
-            "description": "Taking longer than the Delayed time",
+            "description": "Something released that it asks for isn't ready to watch after the Delayed time, failed to download and isn't searched for again, or isn't monitored any more",
             "type": "boolean"
           },
           "following": {
@@ -105150,7 +105150,6 @@
                         "code": {
                           "enum": [
                             "invalid",
-                            "not_built_yet",
                             "plex_home_not_plex",
                             "request_limit_out_of_range"
                           ],

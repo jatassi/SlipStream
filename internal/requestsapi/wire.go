@@ -72,7 +72,7 @@ type Request struct {
 	Reason      string                 `json:"reason,omitempty" doc:"Why it was denied, or what approval left out, only to the requester, the Accounts that follow it and Admins"`
 	Stage       string                 `json:"stage" enum:"pending,approved,searching,downloading,processing,available,denied"`
 	Levels      []levelStage           `json:"levels" nullable:"false" doc:"Each top level a pick touches, in the Work's order"`
-	Delayed     bool                   `json:"delayed" doc:"Taking longer than the Delayed time"`
+	Delayed     bool                   `json:"delayed" doc:"Something released that it asks for isn't ready to watch after the Delayed time, failed to download and isn't searched for again, or isn't monitored any more"`
 	ReleaseDay  *string                `json:"releaseDay" format:"date" doc:"The next day something it asks for comes out; null for none"`
 	Gone        bool                   `json:"gone" doc:"Approved, and the Work is no longer in the library"`
 	Progress    api.Nullable[progress] `json:"progress" doc:"Summed over the downloads its stage reads; null while nothing downloads"`
@@ -99,8 +99,8 @@ type AdminRequest struct {
 	Request
 	Requester  api.Nullable[requester] `json:"requester" doc:"null for a Former Member"`
 	Approval   *string                 `json:"approval" enum:"admin,auto,own,library" doc:"How it was approved: by an Admin or the API key, automatically within the Member's limit, an Admin's own, or because the library already monitored everything; null unless approved"`
-	DecidedBy  *string                 `json:"decidedBy" doc:"The Admin who approved or denied it; null for the API key, an automatic approval, and while Pending"`
-	DelayedWhy []string                `json:"delayedWhy" nullable:"false" enum:"no_file,failed,unmonitored" doc:"Each reason it is Delayed; empty unless delayed"`
+	DecidedBy  *string                 `json:"decidedBy" doc:"The Admin who approved or denied it; null for the API key, an automatic approval, a deleted Admin and while Pending"`
+	DelayedWhy []string                `json:"delayedWhy" nullable:"false" enum:"no_file,failed,unmonitored" doc:"Each reason it is Delayed: no_file after the Delayed time, failed when a download failed and searching stopped, unmonitored when it isn't monitored any more; empty unless Delayed"`
 	Blocked    *string                 `json:"blocked" enum:"type_off,no_root" doc:"Why an approval when it was made couldn't add it; null for none"`
 }
 

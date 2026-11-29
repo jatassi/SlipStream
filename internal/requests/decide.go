@@ -119,7 +119,7 @@ func factsIn(ctx context.Context, r storage.Reader[storage.Library], id ID) (Fac
 	if err != nil {
 		return Facts{}, err
 	}
-	f := Facts{Request: st.ID, Type: st.Type, Work: st.Work, Label: st.Label, Picks: st.Picks.all(), Reason: st.Reason.String()}
+	f := Facts{Request: st.ID, Type: st.Type, Work: st.Work, Label: st.Label, Picks: st.Picks.all(), Reason: st.Reason.String(), Approval: st.Approval}
 	if st.Requester != nil {
 		name := names[*st.Requester].Name
 		f.Requester = &name

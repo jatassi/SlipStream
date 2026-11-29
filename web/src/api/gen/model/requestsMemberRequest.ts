@@ -15,7 +15,7 @@ export interface RequestsMemberRequest {
    * @nullable
    */
   decidedAt: string | null;
-  /** Taking longer than the Delayed time */
+  /** Something released that it asks for isn't ready to watch after the Delayed time, failed to download and isn't searched for again, or isn't monitored any more */
   delayed: boolean;
   /** The caller follows it */
   following: boolean;
