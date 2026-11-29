@@ -74,6 +74,20 @@ func (e *TrialError) Unwrap() error { return e.Err }
 
 var ErrStopped = errors.New("node stopped before it was ready")
 
+// trialRule is a start error inside an update's trial: one that would exit
+// 5 or 6 exits 8, a failed attempt systemd starts again, since 5 and 6
+// are in its RestartPreventExitStatus.
+func (n *Node) trialRule(err error) error {
+	if n.trial == nil {
+		return err
+	}
+	switch ExitCode(err) {
+	case ExitLibraryRefused, ExitRecordRefused:
+		return &TrialError{Err: err}
+	}
+	return err
+}
+
 func ExitCode(err error) int {
 	var usage *UsageError
 	var cfg *ConfigError

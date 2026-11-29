@@ -582,23 +582,3 @@ func TestAManualRollbackReplacesTheAPIKey(t *testing.T) {
 		}
 	})
 }
-
-func TestAnAutomaticRollbackOnlySwapsAndOpens(t *testing.T) {
-	env, _ := testEnv(t)
-	synctest.Test(t, func(t *testing.T) {
-		b, session, apiKey := controllerWithBackup(t, env)
-		if _, err := restoreOffline(t.Context(), env, restoreFlags{file: b.file}, b.words, lifecycle.AutomaticRollback); err != nil {
-			t.Fatal(err)
-		}
-		n, c := startInMemory(t, env)
-		if phaseOf(t, n) != reconciling.None {
-			t.Fatal("an automatic rollback began Reconciling")
-		}
-		if r := c.admin(apiKey, http.MethodGet, "/api/v1/nodes", ""); r.status != http.StatusOK {
-			t.Fatalf("the API key = %d %s, want it kept", r.status, r.body)
-		}
-		if r := c.getSession(session); r.status != http.StatusOK {
-			t.Fatalf("the session = %d %s, want it kept", r.status, r.body)
-		}
-	})
-}

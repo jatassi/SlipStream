@@ -9,6 +9,7 @@ import (
 	"github.com/jatassi/slipstream/internal/atomicfile"
 	"github.com/jatassi/slipstream/internal/backups"
 	"github.com/jatassi/slipstream/internal/lifecycle"
+	"github.com/jatassi/slipstream/internal/updates"
 )
 
 // lifecycle is d's record and swap. retry is timings.backups.windows_retry,
@@ -40,24 +41,31 @@ type RestoreStep struct {
 	Rename lifecycle.Step
 }
 
-// resumeLifecycle runs before library.db opens. It finishes the operation
-// lifecycle.json names, or, with no record, deletes the files a staging
-// left without writing one. A record this binary can't resume refuses the
-// start with RecordRefused.
+// resumeLifecycle runs before library.db opens, after resumeUpdate. It
+// finishes the restore or wipe lifecycle.json names, a rollback's among
+// them, or, with no record, deletes the files a staging left without
+// writing one. A record this binary can't resume refuses the start with
+// RecordRefused.
 func (n *Node) resumeLifecycle(ctx context.Context) error {
-	d := n.env.DataDir.lifecycle(n.cfg.Timings.Backups.WindowsRetry)
-	op, ok, err := readLifecycle(d)
+	d := n.lifecycleDir()
+	step, err := n.decide(d)
 	if err != nil {
 		return err
 	}
-	if !ok {
+	switch s := step.(type) {
+	case updates.Clean:
 		return errors.Join(d.Leftovers(), atomicfile.Remove(filepath.Join(d.Path, backups.UploadFile), d.Retry))
-	}
-	switch op := op.(type) {
-	case *lifecycle.Restore:
-		return n.finishRestore(ctx, d, op)
-	case *lifecycle.Wipe:
-		return n.finishWipe(d, op)
+	case updates.FinishRestore:
+		return n.finishRestore(ctx, d, s.R)
+	case updates.FinishFiles:
+		return n.finishFiles(ctx, d, s.R)
+	case updates.Other:
+		switch op := s.Op.(type) {
+		case *lifecycle.Restore:
+			return n.finishRestore(ctx, d, op)
+		case *lifecycle.Wipe:
+			return n.finishWipe(d, op)
+		}
 	}
 	return nil
 }

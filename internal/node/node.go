@@ -34,6 +34,7 @@ import (
 	"github.com/jatassi/slipstream/internal/install"
 	"github.com/jatassi/slipstream/internal/jobs"
 	"github.com/jatassi/slipstream/internal/joincode"
+	"github.com/jatassi/slipstream/internal/lifecycle"
 	"github.com/jatassi/slipstream/internal/link"
 	"github.com/jatassi/slipstream/internal/live"
 	"github.com/jatassi/slipstream/internal/media"
@@ -330,6 +331,12 @@ type Node struct {
 	updating *jobs.UpdateHold
 	// pendingSwap is the swap the update run asked this stop to make.
 	pendingSwap atomic.Pointer[updates.Swap]
+	// trial is this start's attempt at an update's start-up check, and
+	// passing the run to Pass once the Node is ready: the trial's, or one
+	// a crash stopped after state.json passed it. Both are set before
+	// anything opens.
+	trial   *trial
+	passing *lifecycle.Update
 	// claimed is where library.db and a half push their stops, so they
 	// stop after HTTP and the link, whenever they start. Its goroutines
 	// halt as the Node starts stopping, so a call they have in flight ends
@@ -378,7 +385,7 @@ func Start(ctx context.Context, env Env) (*Node, error) {
 	if err := n.start(n.canceledAfterStopping(ctx)); err != nil {
 		n.Stop()
 		n.finish(err)
-		return nil, err
+		return nil, n.err
 	}
 	go n.wait()
 	return n, nil
@@ -441,10 +448,15 @@ func (n *Node) start(ctx context.Context) error {
 	})
 	n.stack.OnStop("update-swap", n.swapOnStop)
 	if err := n.startLogged(ctx); err != nil {
-		if !errors.Is(err, ErrStopped) {
+		err = n.trialRule(err)
+		_, execs := errors.AsType[*execTarget](err)
+		switch {
+		case execs:
+			n.log.Info("starting the version the program files now hold", "reason", err.Error())
+		case !errors.Is(err, ErrStopped):
 			n.log.Error("start failed", "err", err.Error())
 		}
-		if hint, ok := hookHint(err); ok {
+		if hint, ok := hookHint(err); ok && !execs {
 			_, _ = fmt.Fprintln(n.env.Stderr, hint)
 		}
 		return errors.Join(err, n.stack.unwind(n.deadline))
@@ -507,7 +519,7 @@ func (n *Node) startLogged(ctx context.Context) error {
 	}
 	n.setPhase(PhaseReady)
 	n.log.Info("ready", "ready", n.ready)
-	return nil
+	return n.afterReady(ctx)
 }
 
 // startSubsystems is the start order. Each subsystem pushes its stop onto the
@@ -536,8 +548,8 @@ func (n *Node) startSubsystems(ctx context.Context, cfg Config, l *Listeners) (s
 	n.subtitlesRand = streams.Stream("subtitles")
 	n.cacheRand = streams.Stream("metadata-cache")
 	n.notificationsRand = streams.Stream("notifications")
-	if n.disk, err = n.env.Disk(n.env.DataDir.Path()); err != nil {
-		return 0, "", fmt.Errorf("open the disk: %w", err)
+	if err := n.openDisk(ctx); err != nil {
+		return 0, "", err
 	}
 	if err := n.startTorrent(cfg, l, streams.Stream("torrent"), streams.Stream("download-clients")); err != nil {
 		return 0, "", err
@@ -606,6 +618,15 @@ func (n *Node) startSubsystems(ctx context.Context, cfg Config, l *Listeners) (s
 		return 0, "", err
 	}
 	return claim, setupCode, n.startHTTP(ctx, cfg, l, surface.Services{Node: surfaceNode{n}, Hub: n.hub, Live: cfg.Timings.Live}, n.gate)
+}
+
+// openDisk opens the Node's filesystem, then resumes an update before
+// anything else opens on it (R6).
+func (n *Node) openDisk(ctx context.Context) (err error) {
+	if n.disk, err = n.env.Disk(n.env.DataDir.Path()); err != nil {
+		return fmt.Errorf("open the disk: %w", err)
+	}
+	return n.resumeUpdate(ctx)
 }
 
 // startTorrent opens the torrent engine and the Node's built-in client,

@@ -74,18 +74,46 @@ func (e *SuperviseError) Error() string {
 // no systemd answers *SuperviseError, which the process's main turns into
 // the supervising parent.
 func (n *Node) handoff(err error) error {
+	if _, execs := errors.AsType[*execTarget](err); execs {
+		return n.execPath(err)
+	}
 	if !n.restart || err != nil {
 		return err
 	}
-	select {
-	case <-n.released:
-	default:
-		return errors.New("the data dir was not released, so no successor starts")
+	if !n.releasedLock() {
+		return errNotReleased
 	}
 	if plan := n.pendingSwap.Load(); plan != nil && n.env.Supervisor == updates.NoSupervisor {
 		return &SuperviseError{Swap: *plan}
 	}
 	return n.env.Restart()
+}
+
+var errNotReleased = errors.New("the data dir was not released, so no successor starts")
+
+func (n *Node) releasedLock() bool {
+	select {
+	case <-n.released:
+		return true
+	default:
+		return false
+	}
+}
+
+// execPath starts the binary at the path in this process's place, once a
+// resume moved the program files to another version. A successor that
+// started leaves this start stopped, which exits 0.
+func (n *Node) execPath(cause error) error {
+	if !n.releasedLock() {
+		return errors.Join(cause, errNotReleased)
+	}
+	if n.env.Restart == nil {
+		return errors.Join(cause, ErrCannotRestart)
+	}
+	if err := n.env.Restart(); err != nil {
+		return errors.Join(cause, err)
+	}
+	return ErrStopped
 }
 
 type RestartRequest struct{}

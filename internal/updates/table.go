@@ -71,7 +71,7 @@ func Decide(op lifecycle.Op, present bool, self Self, f Facts) Step {
 		}
 		rb := op.RolledBack
 		switch {
-		case slices.ContainsFunc(rb.Moves, func(m lifecycle.Move) bool { return !m.Done }), !self.is(rb.To):
+		case slices.ContainsFunc(rb.Moves, func(m lifecycle.Move) bool { return !m.Done }), !self.Is(rb.To):
 			return PutBackLeft{R: op}
 		case op.Backup.Name != "":
 			return FinishRestore{R: op}
@@ -88,9 +88,9 @@ func decideUpdate(u lifecycle.Update, self Self, f Facts) Step {
 		return EndRun{Run: u}
 	case u.Stage == lifecycle.Swapping:
 		return Undo{Run: u}
-	case self.is(u.From):
+	case self.Is(u.From):
 		return Forward{Run: u}
-	case !self.is(u.To):
+	case !self.Is(u.To):
 		return Abandon{Run: u}
 	case f.State.LastRun == u.ID:
 		return Passed{Run: u}
@@ -101,9 +101,9 @@ func decideUpdate(u lifecycle.Update, self Self, f Facts) Step {
 	}
 }
 
-// is reports whether this binary is the release v, a record's version
+// Is reports whether this binary is the release v, a record's version
 // without its v.
-func (s Self) is(v string) bool {
+func (s Self) Is(v string) bool {
 	w, err := semver.Parse(v)
 	return err == nil && s.release && w.Compare(s.Version) == 0
 }

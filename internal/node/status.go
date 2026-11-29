@@ -35,9 +35,12 @@ const (
 	// PhaseRestoring is a restore finishing at start.
 	PhaseRestoring
 	PhaseReady
+	// PhaseMigrating is library.db migrating, after the Backup before it
+	// (R11).
+	PhaseMigrating
 )
 
-var phaseNames = [...]string{PhaseStarting: "starting", PhaseBackingUp: "backing up", PhaseRestoring: "restoring", PhaseReady: "ready"}
+var phaseNames = [...]string{PhaseStarting: "starting", PhaseBackingUp: "backing up", PhaseRestoring: "restoring", PhaseReady: "ready", PhaseMigrating: "migrating"}
 
 func (p Phase) String() string { return phaseNames[p] }
 

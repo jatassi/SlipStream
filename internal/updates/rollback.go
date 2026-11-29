@@ -3,16 +3,19 @@ package updates
 import (
 	"context"
 	"fmt"
+	"os"
+	"path/filepath"
 	"slices"
+	"strings"
 	"time"
 
+	"github.com/jatassi/slipstream/internal/atomicfile"
+	"github.com/jatassi/slipstream/internal/install"
 	"github.com/jatassi/slipstream/internal/lifecycle"
+	"github.com/jatassi/slipstream/internal/semver"
 	"github.com/jatassi/slipstream/internal/storage"
 	"github.com/jatassi/slipstream/internal/updates/internal/db"
 )
-
-// Old is the suffix a swapped-out file keeps beside its live path.
-const Old = ".old"
 
 type RolledBack struct{ lifecycle.RolledBack }
 
@@ -22,7 +25,7 @@ type RolledBack struct{ lifecycle.RolledBack }
 func RolledBackOf(u lifecycle.Update, why lifecycle.RollbackReason, space *lifecycle.Shortfall) RolledBack {
 	moves := make([]lifecycle.Move, 0, len(u.Moves))
 	for _, m := range slices.Backward(u.Moves) {
-		moves = append(moves, lifecycle.Move{From: m.To + Old, To: m.To})
+		moves = append(moves, lifecycle.Move{From: m.To + oldSuffix, To: m.To})
 	}
 	return RolledBack{lifecycle.RolledBack{
 		RunID: u.ID, From: u.To, To: u.From, Cause: u.Cause, StartedAt: u.At[lifecycle.Quiescing],
@@ -40,6 +43,80 @@ func (rb RolledBack) Restore(backup lifecycle.Backup) *lifecycle.Restore {
 	r := rb.RolledBack
 	return &lifecycle.Restore{ID: rb.RunID, Stage: lifecycle.Staged, Cause: cause, Backup: backup, RolledBack: &r}
 }
+
+// UndoSwap puts back every move of a swap a crash stopped, last first, each by
+// the files it finds, then ends the run. It writes no record before the
+// Finish, so a crash during it undoes again.
+func UndoSwap(_ context.Context, d lifecycle.Dir, u lifecycle.Update, before func(UpdateStep) error) error {
+	from, err := semver.Parse(u.From)
+	if err != nil {
+		return err
+	}
+	for i, m := range RolledBackOf(u, "", nil).Moves {
+		if err := putBack(m, from, d.Retry, func(p string) error { return before(UpdateStep{Stage: u.Stage, Move: i, Primitive: p}) }); err != nil {
+			return fmt.Errorf("put %s back at %s: %w", m.From, m.To, err)
+		}
+	}
+	if err := before(UpdateStep{Stage: u.Stage, Move: -1}); err != nil {
+		return err
+	}
+	return d.Finish()
+}
+
+// Reapply applies the moves of a swap that finished, each finding itself
+// done, for a From binary started by hand before its successor.
+func Reapply(_ context.Context, d lifecycle.Dir, u lifecycle.Update, before func(UpdateStep) error) error {
+	to, err := semver.Parse(u.To)
+	if err != nil {
+		return err
+	}
+	for i, m := range u.Moves {
+		if err := swapIn(m, to, d.Retry, func(p string) error { return before(UpdateStep{Stage: u.Stage, Move: i, Primitive: p}) }); err != nil {
+			return fmt.Errorf("move %s to %s: %w", m.From, m.To, err)
+		}
+	}
+	return nil
+}
+
+// Leftovers deletes what a run left beside the program with no record to
+// own it: staging folders, and the .old and .new files beside the program
+// files. kind is the install's, and Docker and development builds hold
+// none.
+func Leftovers(kind install.Kind, l install.Layout, dataDir string, retry time.Duration) error {
+	row := kinds[kind]
+	if row.Replaces == Nothing {
+		return nil
+	}
+	root, err := row.Root(l, dataDir)
+	if err != nil {
+		return err
+	}
+	var paths []string
+	if row.Replaces != Files {
+		paths = []string{root + oldSuffix, root + newSuffix}
+	}
+	entries, err := os.ReadDir(root)
+	if err != nil && row.Replaces == Files {
+		return fmt.Errorf("read the program folder %s: %w", root, err)
+	}
+	for _, e := range entries {
+		name := e.Name()
+		aside := row.Replaces == Files && (strings.HasSuffix(name, oldSuffix) || strings.HasSuffix(name, newSuffix))
+		if aside || strings.HasPrefix(name, stagingPrefix) {
+			paths = append(paths, filepath.Join(root, name))
+		}
+	}
+	for _, p := range paths {
+		if err := atomicfile.Retried(retry, func() error { return os.RemoveAll(p) }); err != nil {
+			return fmt.Errorf("delete %s: %w", p, err)
+		}
+	}
+	return nil
+}
+
+// stagingPrefix names the folder staging writes a version's changed files
+// into, inside the program folder.
+const stagingPrefix = ".update-"
 
 // WriteRolledBack is the From binary's one Write after an automatic
 // rollback (R5): the run rolled back and not yet announced, its version

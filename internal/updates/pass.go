@@ -35,7 +35,10 @@ func (u *Updates) Pass(ctx context.Context, rec *lifecycle.Update) error {
 		return err
 	}
 	u.cfg.Gate.Release(ctx, rec.ID)
-	return cacheOld(u.cfg.Cache, rec.Moves, u.cfg.Timings.WindowsRetry)
+	if err := cacheOld(u.cfg.Cache, rec.Moves, u.cfg.Timings.WindowsRetry); err != nil {
+		u.cfg.Log.Warn("SlipStream couldn't keep the previous version's files for a rollback", "err", err.Error())
+	}
+	return nil
 }
 
 // cacheOld moves each file the swap set aside into the cache, where a
@@ -43,7 +46,7 @@ func (u *Updates) Pass(ctx context.Context, rec *lifecycle.Update) error {
 func cacheOld(c Cache, moves []lifecycle.Move, retry time.Duration) error {
 	var errs []error
 	for _, m := range moves {
-		old := m.To + Old
+		old := m.To + oldSuffix
 		blob, err := blobOf(old)
 		if errors.Is(err, fs.ErrNotExist) {
 			continue
