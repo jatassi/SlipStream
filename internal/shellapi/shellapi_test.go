@@ -243,6 +243,11 @@ var quietBackups = health.Category{
 	Source: health.Source{Answer: func(context.Context) (health.Answer, error) { return health.Answer{}, nil }},
 }
 
+var quietUpdates = health.Category{
+	About:  health.About{ID: health.UpdatesID, Label: "Updates", Phrase: "updates"},
+	Source: health.Source{Answer: func(context.Context) (health.Answer, error) { return health.Answer{}, nil }},
+}
+
 var quietNotifications = health.Category{
 	About:  health.About{ID: health.NotificationsID, Label: "Notifications", Phrase: "notification connections"},
 	Source: health.Source{Answer: func(context.Context) (health.Answer, error) { return health.Answer{}, nil }},
@@ -263,7 +268,7 @@ func openHealth(t *testing.T, lib *storage.DB[storage.Library], roster *nodes.Se
 		Library:    lib,
 		Hub:        hub,
 		Changed:    discard[health.Changed]{},
-		Categories: []health.Category{quietLibrary, {About: nodes.HealthAbout, Source: roster.HealthSource()}, quietClients, quietMediaServers, quietRemoteAccess, quietSeeding, quietIndexers, quietSubtitles, failedTask, quietBackups, quietNotifications},
+		Categories: []health.Category{quietLibrary, {About: nodes.HealthAbout, Source: roster.HealthSource()}, quietClients, quietMediaServers, quietRemoteAccess, quietSeeding, quietIndexers, quietSubtitles, failedTask, quietBackups, quietUpdates, quietNotifications},
 		Timings:    health.DefaultTimings(),
 		Log:        slog.New(slog.DiscardHandler),
 	})

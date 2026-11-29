@@ -9342,6 +9342,11 @@ export const InstallInputBody = zod.object({
 export type InstallInputBody = zod.input<typeof InstallInputBody>;
 export type InstallInputBodyOutput = zod.output<typeof InstallInputBody>;
 
+export const JobsChanged = zod.object({});
+
+export type JobsChanged = zod.input<typeof JobsChanged>;
+export type JobsChangedOutput = zod.output<typeof JobsChanged>;
+
 export const joinInputBodyDisplayNameMax = 100;
 
 export const joinInputBodyPinRegExp = new RegExp("^[0-9]{4}$");
@@ -16341,7 +16346,9 @@ export const TasksTask = zod.object({
   name: zod.string(),
   nodes: zod.array(zod.string()).describe("The Nodes its units run on"),
   noun: SettingNoun.describe("What its progress counts: 3 of 12 steps"),
-  overdue: SettingChoiceField,
+  overdue: SettingChoiceField.exactOptional().describe(
+    "The task's overdue rule; absent when the task fixes it",
+  ),
   runNow: TasksRunNow,
   state: TasksState,
 });
@@ -17169,6 +17176,7 @@ export const TransfersWait = zod.object({
     "source_not_ready",
     "folder_not_ready",
     "reconciling",
+    "updating",
   ]),
   nodeId: zod.uuid().describe("The Node it waits for"),
 });
@@ -19162,6 +19170,14 @@ export type LiveEventIndexersStatusChangedOutput = zod.output<
   typeof LiveEventIndexersStatusChanged
 >;
 
+export const LiveEventJobsChanged = zod.object({
+  event: zod.enum(["jobs.changed"]),
+  data: JobsChanged,
+});
+
+export type LiveEventJobsChanged = zod.input<typeof LiveEventJobsChanged>;
+export type LiveEventJobsChangedOutput = zod.output<typeof LiveEventJobsChanged>;
+
 export const LiveEventLiveAccessChanged = zod.object({
   event: zod.enum(["live.access-changed"]),
   data: LiveAccessChanged,
@@ -19560,6 +19576,7 @@ export const LiveEvent = zod.discriminatedUnion("event", [
   LiveEventIndexersRssChanged,
   LiveEventIndexersSettingsChanged,
   LiveEventIndexersStatusChanged,
+  LiveEventJobsChanged,
   LiveEventLiveAccessChanged,
   LiveEventLiveResync,
   LiveEventLiveSessionEnded,

@@ -23,6 +23,7 @@ import type { LiveEventIndexersChanged } from "./liveEventIndexersChanged.ts";
 import type { LiveEventIndexersRssChanged } from "./liveEventIndexersRssChanged.ts";
 import type { LiveEventIndexersSettingsChanged } from "./liveEventIndexersSettingsChanged.ts";
 import type { LiveEventIndexersStatusChanged } from "./liveEventIndexersStatusChanged.ts";
+import type { LiveEventJobsChanged } from "./liveEventJobsChanged.ts";
 import type { LiveEventLiveAccessChanged } from "./liveEventLiveAccessChanged.ts";
 import type { LiveEventLiveResync } from "./liveEventLiveResync.ts";
 import type { LiveEventLiveSessionEnded } from "./liveEventLiveSessionEnded.ts";
@@ -93,6 +94,7 @@ export type LiveEvent =
   | LiveEventIndexersRssChanged
   | LiveEventIndexersSettingsChanged
   | LiveEventIndexersStatusChanged
+  | LiveEventJobsChanged
   | LiveEventLiveAccessChanged
   | LiveEventLiveResync
   | LiveEventLiveSessionEnded

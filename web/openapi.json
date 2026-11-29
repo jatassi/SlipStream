@@ -16719,6 +16719,10 @@
         ],
         "type": "object"
       },
+      "JobsChanged": {
+        "additionalProperties": false,
+        "type": "object"
+      },
       "JoinInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -33944,7 +33948,8 @@
             "description": "What its progress counts: 3 of 12 steps"
           },
           "overdue": {
-            "$ref": "#/components/schemas/SettingChoiceField"
+            "$ref": "#/components/schemas/SettingChoiceField",
+            "description": "The task's overdue rule; absent when the task fixes it"
           },
           "runNow": {
             "$ref": "#/components/schemas/TasksRunNow"
@@ -33960,7 +33965,6 @@
           "group",
           "noun",
           "cadence",
-          "overdue",
           "state",
           "nodes",
           "runNow"
@@ -35551,7 +35555,8 @@
               "source_checking",
               "source_not_ready",
               "folder_not_ready",
-              "reconciling"
+              "reconciling",
+              "updating"
             ],
             "type": "string"
           },
@@ -57033,6 +57038,32 @@
                           "event"
                         ],
                         "title": "Event indexers.status-changed",
+                        "type": "object"
+                      },
+                      {
+                        "properties": {
+                          "data": {
+                            "$ref": "#/components/schemas/JobsChanged"
+                          },
+                          "event": {
+                            "const": "jobs.changed",
+                            "description": "The event name.",
+                            "type": "string"
+                          },
+                          "id": {
+                            "description": "The event ID.",
+                            "type": "integer"
+                          },
+                          "retry": {
+                            "description": "The retry time in milliseconds.",
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "data",
+                          "event"
+                        ],
+                        "title": "Event jobs.changed",
                         "type": "object"
                       },
                       {
@@ -81138,6 +81169,7 @@
                             "nothing_to_move",
                             "reconciling",
                             "superseded",
+                            "updating",
                             "worker_node"
                           ],
                           "type": "string"
@@ -123644,6 +123676,7 @@
                             "not_searchable",
                             "reconciling",
                             "superseded",
+                            "updating",
                             "worker_node"
                           ],
                           "type": "string"
@@ -123853,6 +123886,7 @@
                             "manual_search_replaced",
                             "reconciling",
                             "superseded",
+                            "updating",
                             "worker_node"
                           ],
                           "type": "string"
@@ -125491,6 +125525,7 @@
                           "enum": [
                             "reconciling",
                             "superseded",
+                            "updating",
                             "worker_node"
                           ],
                           "type": "string"

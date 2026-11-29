@@ -3,4 +3,5 @@ export type StartMoves409Code =
   | "nothing_to_move"
   | "reconciling"
   | "superseded"
+  | "updating"
   | "worker_node";
