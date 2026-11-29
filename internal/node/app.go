@@ -11,6 +11,7 @@ import (
 
 	"github.com/jatassi/slipstream/internal/contenttype"
 	"github.com/jatassi/slipstream/internal/install"
+	"github.com/jatassi/slipstream/internal/lifecycle"
 	"github.com/jatassi/slipstream/internal/node/internal/desktop"
 	"github.com/jatassi/slipstream/internal/node/internal/logs"
 	"github.com/jatassi/slipstream/internal/system"
@@ -38,10 +39,18 @@ func app(args []string, types contenttype.Set) int {
 	if _, held := errors.AsType[*InUseError](err); held {
 		return openRunning(env)
 	}
-	if code := ExitCode(err); !ready && code != ExitOK {
+	if code := ExitCode(err); !ready && code != ExitOK && !inTrial(env.DataDir) {
 		desktop.Alert(install.ProductName, fmt.Sprintf("SlipStream couldn't start: %v\n\nThe log is at %s", err, filepath.Join(env.DataDir.LogsDir(), logs.File)))
 	}
 	return ExitCode(err)
+}
+
+// inTrial is an update's start-up check running, whose failed start the
+// update counts and rolls back, so it shows no Alert.
+func inTrial(d DataDir) bool {
+	op, _, _ := d.lifecycle(0).Read()
+	u, ok := op.(*lifecycle.Update)
+	return ok && u.Stage == lifecycle.Trial
 }
 
 func (n *Node) appReady(fresh bool) {

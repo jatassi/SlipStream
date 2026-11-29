@@ -265,10 +265,13 @@ func TestInstallMarker(t *testing.T) {
 	)
 	assertFindings(t, check(t, "install-marker", fixtureRepo(t, "install-marker")), []string{
 		"cmd/slipstream/main.go:5:" + write,
+		"fakes/world/programs.go:7:" + read,
+		"internal/node/launch.go:7:" + write,
 		"internal/node/node.go:11:" + read,
 		"internal/node/node.go:17:" + write,
 		"internal/node/node.go:19:" + read,
 		"internal/nodes/nodes.go:5:" + read,
+		"internal/updates/adopt.go:7:" + write,
 	})
 }
 

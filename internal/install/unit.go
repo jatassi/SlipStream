@@ -9,8 +9,11 @@ import (
 )
 
 const (
+	// SystemDir is where the deb and rpm place the program, which the
+	// launcher copies into the data dir to run.
+	SystemDir = "/usr/lib/slipstream"
 	// SystemExecutable is where the deb and rpm place the binary.
-	SystemExecutable = "/usr/lib/slipstream/slipstream"
+	SystemExecutable = SystemDir + "/" + Executable
 	// UnitName names both the system and the user unit.
 	UnitName = "slipstream.service"
 	// SystemUser owns the system service and /var/lib/slipstream.
@@ -61,10 +64,10 @@ func render(u unit) string {
 	return b.String()
 }
 
-// SystemUnit is the deb and rpm unit: the packaged binary as the slipstream
-// user on its default data dir.
+// SystemUnit is the deb and rpm unit: the packaged binary's launcher as
+// the slipstream user on its default data dir.
 func SystemUnit() string {
-	return render(unit{System: true, User: SystemUser, ExecStart: execStart(SystemExecutable, "run"), WantedBy: "multi-user.target"})
+	return render(unit{System: true, User: SystemUser, ExecStart: execStart(SystemExecutable, "launch", "run"), WantedBy: "multi-user.target"})
 }
 
 // UserUnit is service install --user's unit: exe running the Node on dataDir.
