@@ -1,6 +1,7 @@
 package sim_test
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"net/http"
@@ -12,6 +13,7 @@ import (
 	"time"
 
 	"github.com/jatassi/slipstream/fakes/world/sim"
+	"github.com/jatassi/slipstream/fakes/world/sim/movestest"
 	"github.com/jatassi/slipstream/fakes/world/sim/simtest"
 	"github.com/jatassi/slipstream/internal/grabs"
 	"github.com/jatassi/slipstream/internal/jobs"
@@ -19,11 +21,13 @@ import (
 )
 
 // updatingStart is one start the update gate guards. launch builds its
-// world, and start brings the start to the gate and holds home's update
-// with hold. waiting answers what moved while the hold stands, "" when
-// nothing did, and ran whether the start ran once the hold lifted.
+// world, and start brings the start to the gate and holds the update of
+// node, home when empty, with hold. waiting answers what moved while the
+// hold stands, "" when nothing did, and ran whether the start ran once
+// the hold lifted.
 type updatingStart struct {
 	site    string
+	node    string
 	launch  func(t *testing.T, hold func()) *sim.World
 	start   func(t *testing.T, w *sim.World, hold func())
 	waiting func(t *testing.T, w *sim.World) string
@@ -98,6 +102,90 @@ func updatingStarts() []updatingStart {
 				return len(got) > 0 && !slices.ContainsFunc(got, func(g string) bool { return !strings.HasPrefix(g, "met") })
 			},
 		},
+		movesStart(),
+		conversionsStart(),
+		workerConversionStart(),
+	}
+}
+
+// workerConversionStart holds den's own update: its Converting Role
+// starts no run of the Conversion placed on it until the hold lifts.
+func workerConversionStart() updatingStart {
+	var c convWorld
+	return updatingStart{
+		site: "a Worker's Role: a Conversion run",
+		node: "den",
+		launch: func(t *testing.T, _ func()) *sim.World {
+			c = launchHeldConversion(t)
+			return c.w
+		},
+		start: func(_ *testing.T, _ *sim.World, hold func()) {
+			hold()
+			c.derive(720)
+		},
+		waiting: func(*testing.T, *sim.World) string {
+			if ran := c.conv.Ran(brickSource); ran > 0 {
+				return "den ran the Conversion"
+			}
+			return ""
+		},
+		ran: func(*testing.T, *sim.World) bool { return c.conv.Ran(brickSource) > 0 },
+	}
+}
+
+// launchHeldConversion converts on den, whose runs of Brick Lane Echo
+// hold until the test ends.
+func launchHeldConversion(t *testing.T) convWorld {
+	conv := simtest.NewConversions()
+	conv.Cue(brickSource, simtest.Hold)
+	return launchConverting(t, conv, []string{"den"})
+}
+
+// movesStart refuses a Move's start while home updates, and starts it
+// once the hold lifts.
+func movesStart() updatingStart {
+	var mw movestest.World
+	return updatingStart{
+		site: "moves: a start",
+		launch: func(t *testing.T, _ func()) *sim.World {
+			mw = movestest.Launch(t)
+			return mw.World
+		},
+		start: func(t *testing.T, _ *sim.World, hold func()) {
+			plan := previewOver(t, mw, "movies-f")
+			hold()
+			if code := problemCode(t, "startMoves while updating", startOver(mw, plan.Token, 1), http.StatusConflict); code != "updating" {
+				t.Errorf("startMoves while updating answered %s, want updating", code)
+			}
+		},
+		waiting: func(*testing.T, *sim.World) string { return "" },
+		ran: func(t *testing.T, _ *sim.World) bool {
+			return startOver(mw, previewOver(t, mw, "movies-f").Token, 1).Status == http.StatusAccepted
+		},
+	}
+}
+
+// conversionsStart makes a 720p Target while home updates: its
+// Conversion isn't placed until the hold lifts.
+func conversionsStart() updatingStart {
+	var c convWorld
+	return updatingStart{
+		site: "conversions: placement",
+		launch: func(t *testing.T, _ func()) *sim.World {
+			c = launchHeldConversion(t)
+			return c.w
+		},
+		start: func(_ *testing.T, _ *sim.World, hold func()) {
+			hold()
+			c.derive(720)
+		},
+		waiting: func(*testing.T, *sim.World) string {
+			if on := c.row().on(); on != "" {
+				return "the 720p Conversion was placed on " + on
+			}
+			return ""
+		},
+		ran: func(*testing.T, *sim.World) bool { return c.row().on() != "" },
 	}
 }
 
@@ -110,7 +198,7 @@ func (row updatingStart) check(t *testing.T) {
 		}
 	}
 	w := row.launch(t, hold)
-	held.Store(w.Node("home").Half().Updating)
+	held.Store(w.Node(cmp.Or(row.node, "home")).Half().Updating)
 	row.start(t, w, hold)
 	time.Sleep(simtest.Settled)
 	synctest.Wait()
