@@ -49,7 +49,7 @@ func (q *Queries) NodeBuild(ctx context.Context, nodeID role.NodeID) (UpdatesNod
 }
 
 const nodeBuilds = `-- name: NodeBuilds :many
-SELECT node_id, version, os, arch, install_kind, seen_at FROM updates_node_builds
+SELECT node_id, version, os, arch, install_kind, seen_at FROM updates_node_builds ORDER BY node_id
 `
 
 func (q *Queries) NodeBuilds(ctx context.Context) ([]UpdatesNodeBuild, error) {
@@ -131,7 +131,7 @@ func (q *Queries) NodeFailure(ctx context.Context, nodeID role.NodeID) (UpdatesN
 }
 
 const nodeFailures = `-- name: NodeFailures :many
-SELECT node_id, version, failure, at FROM updates_node_failures
+SELECT node_id, version, failure, at FROM updates_node_failures ORDER BY node_id
 `
 
 func (q *Queries) NodeFailures(ctx context.Context) ([]UpdatesNodeFailure, error) {

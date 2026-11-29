@@ -2,7 +2,6 @@ package updates
 
 import (
 	"context"
-	"database/sql"
 	"encoding/json"
 	"errors"
 	"maps"
@@ -158,7 +157,7 @@ func store(ctx context.Context, tx *storage.Tx[storage.Library], patch setting.P
 // change.
 func storedSettings(ctx context.Context, r storage.Reader[storage.Library]) (db.SettingsRow, error) {
 	row, err := db.New(r).Settings(ctx)
-	if errors.Is(err, sql.ErrNoRows) {
+	if errors.Is(err, storage.ErrNoRows) {
 		return db.SettingsRow{}, nil
 	}
 	return row, err

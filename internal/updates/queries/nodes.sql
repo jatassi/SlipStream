@@ -12,7 +12,7 @@ ON CONFLICT (node_id) DO UPDATE SET
 SELECT * FROM updates_node_builds WHERE node_id = @node_id;
 
 -- name: NodeBuilds :many
-SELECT * FROM updates_node_builds;
+SELECT * FROM updates_node_builds ORDER BY node_id;
 
 -- name: SetNodeFailure :exec
 INSERT INTO updates_node_failures (node_id, version, failure, at) VALUES (@node_id, @version, @failure, @at)
@@ -22,7 +22,7 @@ ON CONFLICT (node_id) DO UPDATE SET version = excluded.version, failure = exclud
 SELECT * FROM updates_node_failures WHERE node_id = @node_id;
 
 -- name: NodeFailures :many
-SELECT * FROM updates_node_failures;
+SELECT * FROM updates_node_failures ORDER BY node_id;
 
 -- name: ClearNodeFailure :exec
 DELETE FROM updates_node_failures WHERE node_id = @node_id;
