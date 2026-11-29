@@ -7,6 +7,7 @@ import (
 	"net"
 	"net/http"
 	"net/netip"
+	"path/filepath"
 	"slices"
 	"sync/atomic"
 	"time"
@@ -895,7 +896,10 @@ func (n *Node) startController(ctx context.Context) error {
 		Log:         n.rootLog.With("subsystem", "requests"),
 		ReadHook:    n.env.Test.BeforeRequestsPass,
 	})
-	upgrader = updates.New(updates.Config{
+	recorder := n.history.Recorder("updates", updates.Entries())
+	lib.ids.SetGranter(identity.Granters{servers.Granter(), reqs.Granter()})
+	cat.Seal()
+	if upgrader, err = n.startUpdates(ctx, client, updates.Config{
 		Library: lib.db,
 		Dir:     n.lifecycleDir(),
 		State:   n.stateFile(),
@@ -905,15 +909,15 @@ func (n *Node) startController(ctx context.Context) error {
 		Gate:    n.updating,
 		Backups: kept,
 		Roster:  side,
-		History: n.history.Recorder("updates", updates.Entries()),
+		History: recorder,
 		Swap:    n.swapForUpdate,
 		Hub:     n.hub,
 		Clock:   time.Now,
 		Timings: n.cfg.Timings.Updates,
 		Log:     n.rootLog.With("subsystem", "updates"),
-	})
-	lib.ids.SetGranter(identity.Granters{servers.Granter(), reqs.Granter()})
-	cat.Seal()
+	}); err != nil {
+		return err
+	}
 
 	started := Half{Link: n.link, Dispatch: dispatch, Local: local, Library: lib.db, Controls: controls, Cluster: cluster, Clients: clients, Imports: found, Transfers: copies, Moves: mover, Conversions: converts, Requests: reqs, Hub: n.hub, Updating: n.updating}
 	scheduler, err = tasks.Open(ctx, tasks.Config{
@@ -943,7 +947,7 @@ func (n *Node) startController(ctx context.Context) error {
 			Types:    contenttype.Project(opened, func(t contenttype.Library) metadata.Refreshing { return t }),
 			Today:    n.today,
 			Log:      n.rootLog.With("subsystem", "metadata-refresh"),
-		}, found, kept), append(append(append(registry.Tasks(), seeding.Task(), servers.RenewalTask(), subtitler.Task(), reach.Task()), pipeline.Tasks()...), n.env.Test.tasks(started)...)...),
+		}, found, kept, upgrader), append(append(append(registry.Tasks(), seeding.Task(), servers.RenewalTask(), subtitler.Task(), reach.Task()), pipeline.Tasks()...), n.env.Test.tasks(started)...)...),
 		Roster:     side,
 		Zone:       n.zone(),
 		Rand:       n.tasksRand,
@@ -1214,6 +1218,24 @@ func (n *Node) today() time.Time {
 		return n.env.Test.Today().In(n.zone())
 	}
 	return time.Now().In(n.zone())
+}
+
+// startUpdates is cfg with the feed, the cache and the trust rule of this
+// Node's config, started once History's catalog is sealed: a version that
+// started without a run records Update installed.
+func (n *Node) startUpdates(ctx context.Context, client *http.Client, cfg updates.Config) (*updates.Updates, error) {
+	trust, err := updates.NewTrust(n.cfg.Updates.ExtraKey)
+	if err != nil {
+		return nil, err
+	}
+	cfg.Trust = trust
+	cfg.Feed = updates.NewFeed(client, n.cfg.Endpoints.Updates, n.userAgent())
+	cfg.Cache = updates.NewCache(filepath.Join(n.env.DataDir.Path(), UpdatesDir), n.cfg.Timings.Updates.WindowsRetry)
+	u := updates.New(cfg)
+	if err := u.Started(ctx); err != nil {
+		return nil, err
+	}
+	return u, nil
 }
 
 func (n *Node) zone() *time.Location {
