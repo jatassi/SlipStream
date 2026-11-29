@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/jatassi/slipstream/internal/atomicfile"
@@ -20,6 +21,21 @@ const (
 	// newSuffix is where a put-back moves a file it can't replace in place.
 	newSuffix = ".new"
 )
+
+// ProgramPath is the program file or bundle path the running image exe
+// belongs to: exe itself, or To for the copy a swap or put-back keeps at
+// To.old, which the trampoline or a person may start. A restart then
+// starts the binary at the path, never the copy beside it.
+func ProgramPath(exe string) string {
+	if path, ok := strings.CutSuffix(exe, oldSuffix); ok {
+		return path
+	}
+	bundle := filepath.Dir(filepath.Dir(filepath.Dir(exe)))
+	if root, ok := strings.CutSuffix(bundle, ".app"+oldSuffix); ok {
+		return filepath.Join(root+".app", strings.TrimPrefix(exe, bundle))
+	}
+	return exe
+}
 
 // SwapFiles deletes every To.old and To.new beside a move while the record
 // is still at quiescing, then advances to swapping with every move, applies

@@ -14,8 +14,8 @@ import (
 // one's stdio, since Windows has no exec in place; this process then
 // exits, and the successor waits for it to release the data dir. The app
 // gets no console window.
-func processRestart(exe string, args, environ []string, logsDir string, stderr io.Writer) func() error {
-	return func() error {
+func processRestart(args, environ []string, logsDir string, stderr io.Writer) func(exe string) error {
+	return func(exe string) error {
 		cmd := exec.CommandContext(context.Background(), exe, args[1:]...) //nolint:gosec // G204: this process's own executable and arguments
 		cmd.Env = successorEnviron(environ)
 		cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr

@@ -1,9 +1,17 @@
 package updates
 
 import (
+	"context"
+	"encoding/json"
+	"errors"
+	"maps"
+	"slices"
 	"time"
 
 	"github.com/jatassi/slipstream/internal/setting"
+	"github.com/jatassi/slipstream/internal/storage"
+	"github.com/jatassi/slipstream/internal/tasks"
+	"github.com/jatassi/slipstream/internal/updates/internal/db"
 )
 
 type Install string
@@ -44,4 +52,121 @@ type Settings struct {
 	Wait     time.Duration
 }
 
-func (u *Updates) Settings() setting.Panel { return nil }
+// Settings is the Updates section: updates_settings, and the two tasks'
+// cadences, which tasks stores.
+func (u *Updates) Settings() setting.Panel { return panel{u} }
+
+type panel struct{ u *Updates }
+
+func (p panel) Fields(ctx context.Context) ([]setting.Field, error) {
+	var row db.SettingsRow
+	err := p.u.cfg.Library.Read(ctx, func(ctx context.Context, r storage.Reader[storage.Library]) error {
+		var err error
+		row, err = storedSettings(ctx, r)
+		return err
+	})
+	if err != nil {
+		return nil, err
+	}
+	check, err := p.u.cfg.Tasks.Every(ctx, CheckTaskID)
+	if err != nil {
+		return nil, err
+	}
+	install, err := p.u.cfg.Tasks.Every(ctx, InstallTaskID)
+	if err != nil {
+		return nil, err
+	}
+	return []setting.Field{
+		InstallSetting.Field((*Install)(row.Install)),
+		VersionsSetting.Field((*Versions)(row.Versions)),
+		WaitSetting.Field(row.WaitS),
+		CheckCadence.Field(check),
+		InstallDays.Field(install),
+	}, nil
+}
+
+// Apply stores the patch, all or none: updates_settings in one Write,
+// which tells each beta version found while Stable versions only stood
+// once Stable and beta versions is chosen, then the cadences through
+// tasks.
+func (p panel) Apply(ctx context.Context, patch setting.Patch) error {
+	cadences := map[tasks.TaskID]setting.Stored[int64]{}
+	for id, d := range map[tasks.TaskID]setting.Duration{CheckTaskID: CheckCadence, InstallTaskID: InstallDays} {
+		if raw, ok := patch[d.Key]; ok {
+			v, err := d.ParseJSON(raw)
+			if err != nil {
+				return err
+			}
+			cadences[id] = v
+		}
+	}
+	if err := p.u.write(ctx, func(ctx context.Context, tx *storage.Tx[storage.Library]) error {
+		if err := store(ctx, tx, patch); err != nil {
+			return err
+		}
+		return p.u.tellIn(ctx, tx)
+	}); err != nil {
+		return err
+	}
+	for _, id := range slices.Sorted(maps.Keys(cadences)) {
+		if err := p.u.cfg.Tasks.SetCadence(ctx, id, cadences[id]); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func store(ctx context.Context, tx *storage.Tx[storage.Library], patch setting.Patch) error {
+	row, err := storedSettings(ctx, tx)
+	if err != nil {
+		return err
+	}
+	next := db.SetSettingsParams(row)
+	stored := map[string]func(json.RawMessage) error{
+		CheckCadence.Key: func(json.RawMessage) error { return nil },
+		InstallDays.Key:  func(json.RawMessage) error { return nil },
+		InstallSetting.Key: func(raw json.RawMessage) error {
+			v, err := InstallSetting.ParseJSON(raw)
+			next.Install = (*string)(v.Override())
+			return err
+		},
+		VersionsSetting.Key: func(raw json.RawMessage) error {
+			v, err := VersionsSetting.ParseJSON(raw)
+			next.Versions = (*string)(v.Override())
+			return err
+		},
+		WaitSetting.Key: func(raw json.RawMessage) error {
+			v, err := WaitSetting.ParseJSON(raw)
+			next.WaitS = v.Override()
+			return err
+		},
+	}
+	for _, key := range slices.Sorted(maps.Keys(patch)) {
+		parse, ok := stored[key]
+		if !ok {
+			return &setting.UnknownKeyError{Key: key}
+		}
+		if err := parse(patch[key]); err != nil {
+			return err
+		}
+	}
+	return db.New(tx).SetSettings(ctx, next)
+}
+
+// storedSettings is updates_settings' row, all null before the first
+// change.
+func storedSettings(ctx context.Context, r storage.Reader[storage.Library]) (db.SettingsRow, error) {
+	row, err := db.New(r).Settings(ctx)
+	if errors.Is(err, storage.ErrNoRows) {
+		return db.SettingsRow{}, nil
+	}
+	return row, err
+}
+
+func settingsOf(row db.SettingsRow) Settings {
+	return Settings{
+		Install:  InstallSetting.Value((*Install)(row.Install)),
+		Versions: VersionsSetting.Value((*Versions)(row.Versions)),
+		Wait:     WaitSetting.Value(row.WaitS),
+	}
+}

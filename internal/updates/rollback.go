@@ -80,8 +80,9 @@ func Reapply(_ context.Context, d lifecycle.Dir, u lifecycle.Update, before func
 
 // Leftovers deletes what a run left beside the program with no record to
 // own it: staging folders, and the .old and .new files beside the program
-// files. kind is the install's, and Docker and development builds hold
-// none.
+// files, except the running binary, which the Windows trampoline starts
+// from slipstream.exe.old between an update's two renames. kind is the
+// install's, and Docker and development builds hold none.
 func Leftovers(kind install.Kind, l install.Layout, dataDir string, retry time.Duration) error {
 	row := kinds[kind]
 	if row.Replaces == Nothing {
@@ -100,13 +101,16 @@ func Leftovers(kind install.Kind, l install.Layout, dataDir string, retry time.D
 		return fmt.Errorf("read the program folder %s: %w", root, err)
 	}
 	for _, e := range entries {
-		name := e.Name()
+		name, path := e.Name(), filepath.Join(root, e.Name())
 		aside := row.Replaces == Files && (strings.HasSuffix(name, oldSuffix) || strings.HasSuffix(name, newSuffix))
 		if aside || strings.HasPrefix(name, stagingPrefix) {
-			paths = append(paths, filepath.Join(root, name))
+			paths = append(paths, path)
 		}
 	}
 	for _, p := range paths {
+		if l.Running == p || strings.HasPrefix(l.Running, p+string(filepath.Separator)) {
+			continue
+		}
 		if err := atomicfile.Retried(retry, func() error { return os.RemoveAll(p) }); err != nil {
 			return fmt.Errorf("delete %s: %w", p, err)
 		}

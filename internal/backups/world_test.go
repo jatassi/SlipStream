@@ -207,7 +207,8 @@ func (w *world) open(version string) (*backups.Backups, error) {
 			v.Path = folder
 			return v, nil
 		},
-		Tasks: &w.cadences,
+		Tasks:    &w.cadences,
+		Updating: jobstest.Hold(),
 		Roster: func(id role.NodeID) (string, bool) {
 			if id == w.home {
 				return "home", true

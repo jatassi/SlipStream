@@ -12,9 +12,13 @@ var linuxDataName = strings.ToLower(DataName)
 // the process boundary, so every OS's rules run on any host.
 type Layout struct {
 	GOOS string
-	// Executable is the symlink-resolved path of the running binary.
+	// Executable is the program path the running binary belongs to: what
+	// an update swaps and a restart starts.
 	Executable string
-	Environ    []string
+	// Running is the symlink-resolved path of the running binary itself:
+	// Executable, or the copy an update keeps beside it.
+	Running string
+	Environ []string
 }
 
 // Getenv is the last value of name in l's environment, or "".

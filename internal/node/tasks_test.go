@@ -30,7 +30,7 @@ func TestTheCatalogListsEachTaskOnceInItsWindowOrder(t *testing.T) {
 			window = append(window, task.ID)
 		}
 	}
-	if want := []tasks.TaskID{"backup", "metadata-refresh", "library-scan", "housekeeping"}; !slices.Equal(window, want) {
+	if want := []tasks.TaskID{"update-install", "backup", "metadata-refresh", "library-scan", "housekeeping"}; !slices.Equal(window, want) {
 		t.Fatalf("window order %q, want %q", window, want)
 	}
 }

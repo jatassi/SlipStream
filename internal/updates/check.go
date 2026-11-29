@@ -37,8 +37,18 @@ func (u *Updates) CheckTask() tasks.Task {
 	}
 }
 
-// Check is Check now: the update-check task, run now.
-func (u *Updates) Check(context.Context) error { return errNotBuilt }
+// Check is Check now: a run-now run of the Update check for the Admin
+// by. A check already running is the one asked for.
+func (u *Updates) Check(ctx context.Context, by storage.UUID) error {
+	if u.cfg.Self.Development() {
+		return ErrDevelopment
+	}
+	_, err := u.cfg.Tasks.Start(ctx, tasks.Start{Task: CheckTaskID, Trigger: tasks.ByRunNow, By: by})
+	if _, running := errors.AsType[*tasks.ErrRunning](err); running {
+		return nil
+	}
+	return err
+}
 
 func (u *Updates) runCheck(ctx context.Context, _ tasks.Unit, _ *tasks.Progress) error {
 	state, err := u.checkState(ctx)

@@ -93,6 +93,14 @@ type BeginArgs struct {
 	TakenAt time.Time
 	// NewMachine waits for the old Controller's folders to be found.
 	NewMachine bool
+	// RolledBack is a manual rollback's facts for Backup restored.
+	RolledBack *RolledBack
+}
+
+// RolledBack is a manual rollback: the versions, and the Admin's name as
+// it was then, empty from the host command.
+type RolledBack struct {
+	From, To, By string
 }
 
 // Begin is reconciling's part of the restore's Write: it drops whatever
@@ -111,10 +119,14 @@ func Begin(ctx context.Context, tx *storage.Tx[file], b BeginArgs) error {
 	if !b.NewMachine {
 		saved = now
 	}
-	err := q.InsertState(ctx, db.InsertStateParams{
+	state := db.InsertStateParams{
 		RestoreID: db.RestoreID(b.ID), StartedAt: now, Cause: string(b.Cause), BackupName: b.Backup, BackupTakenAt: storage.FromTime(b.TakenAt),
 		NewMachine: boolInt(b.NewMachine), RehomeSavedAt: saved,
-	})
+	}
+	if rb := b.RolledBack; rb != nil {
+		state.RolledBackFrom, state.RolledBackTo, state.RolledBackBy = &rb.From, &rb.To, &rb.By
+	}
+	err := q.InsertState(ctx, state)
 	if err != nil {
 		return fmt.Errorf("begin Reconciling: %w", err)
 	}

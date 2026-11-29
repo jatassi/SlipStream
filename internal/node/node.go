@@ -109,10 +109,10 @@ type Env struct {
 	// Disk opens every filesystem call the Storage Role makes, with data
 	// the folder no root may overlap: the OS's own for a process.
 	Disk func(data string) (storing.Disk, error)
-	// Restart starts the process that follows this one once it has stopped
-	// and released the data dir: an exec in place on Unix, a new process on
-	// Windows. Nil for a Node that cannot restart itself.
-	Restart func() error
+	// Restart starts exe as the process that follows this one once it has
+	// stopped and released the data dir: an exec in place on Unix, a new
+	// process on Windows. Nil for a Node that cannot restart itself.
+	Restart func(exe string) error
 	// RestartOf is the PID this process follows after a restart, which
 	// may still hold the data dir; 0 otherwise.
 	RestartOf int
@@ -177,11 +177,9 @@ func ProcessEnv(cmd, dataDirFlag string) (Env, error) {
 	if _, ok := envValue(environ, "INVOCATION_ID"); ok {
 		supervisor = updates.Systemd
 	}
-	exe, appImage := layout.Executable, ""
+	appImage := ""
 	if kind == install.AppImage {
-		if appImage, _ = envValue(environ, "APPIMAGE"); appImage != "" {
-			exe = appImage
-		}
+		appImage, _ = envValue(environ, "APPIMAGE")
 	}
 	return Env{
 		DataDir:    dir,
@@ -199,7 +197,7 @@ func ProcessEnv(cmd, dataDirFlag string) (Env, error) {
 		Scripts:    notifying.ProcessRunner{Environ: environ, TempDir: os.TempDir()},
 		Disk:       OSDisk,
 		Network:    netfacts.OS(osPackets{}),
-		Restart:    processRestart(exe, os.Args, environ, dir.LogsDir(), os.Stderr),
+		Restart:    processRestart(os.Args, environ, dir.LogsDir(), os.Stderr),
 		RestartOf:  follows,
 		Restore:    restore,
 	}, nil
@@ -222,7 +220,12 @@ func processLayout(environ []string) (install.Layout, error) {
 	if err != nil {
 		return install.Layout{}, fmt.Errorf("find the executable: %w", err)
 	}
-	return install.Layout{GOOS: runtime.GOOS, Executable: exe, Environ: environ}, nil
+	return layoutAt(exe, environ), nil
+}
+
+// layoutAt is the layout of a process running exe.
+func layoutAt(exe string, environ []string) install.Layout {
+	return install.Layout{GOOS: runtime.GOOS, Executable: updates.ProgramPath(exe), Running: exe, Environ: environ}
 }
 
 func checkHost(dir DataDir, kind install.Kind, cmd string) error {
@@ -310,9 +313,11 @@ type Node struct {
 	downloading *downloading.Node
 	// mediaLink is the running half's Media Server link holder.
 	mediaLink *mediaserverlink.Link
-	// converter runs this Node's ffmpeg, and proofs are its test runs.
+	// converter runs this Node's ffmpeg, proofs are its test runs, and
+	// convert is the running half's Converting holder.
 	converter converting.Converter
 	proofs    converting.Proofs
+	convert   *converting.Holder
 	// network is the running half's network facts, and web the web
 	// listener they report as SlipStream's own, once HTTP binds.
 	network *netfacts.Netfacts
@@ -767,7 +772,7 @@ func bundledTools(environ []string) (clip.Tools, error) {
 	if err != nil {
 		return clip.Tools{}, fmt.Errorf("find the executable: %w", err)
 	}
-	beside := func(tool string) string { return filepath.Join(filepath.Dir(exe), tool+filepath.Ext(exe)) }
+	beside := func(tool string) string { return filepath.Join(filepath.Dir(exe), install.Program(runtime.GOOS, tool)) }
 	for _, tool := range []string{"ffprobe", "ffmpeg", "dovi_tool"} {
 		if info, err := os.Stat(beside(tool)); err != nil || !info.Mode().IsRegular() {
 			return clip.Tools{}, fmt.Errorf("no %s beside %s", tool, exe)

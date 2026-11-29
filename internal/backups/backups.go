@@ -12,6 +12,7 @@ import (
 	"github.com/jatassi/slipstream/internal/backups/archive"
 	"github.com/jatassi/slipstream/internal/history/entry"
 	"github.com/jatassi/slipstream/internal/identity"
+	"github.com/jatassi/slipstream/internal/jobs"
 	"github.com/jatassi/slipstream/internal/live"
 	"github.com/jatassi/slipstream/internal/role"
 	"github.com/jatassi/slipstream/internal/roots"
@@ -56,6 +57,9 @@ type Config struct {
 	Changed ChangedPublisher
 	// Zone is the Controller's time zone, for the times Health writes.
 	Zone *time.Location
+	// Updating is this Node's update hold. The Backup task skips every
+	// unit while it is held, so Take refuses then.
+	Updating *jobs.UpdateHold
 }
 
 // Changed reaches Admins after any change to the Backups index or the
@@ -140,8 +144,12 @@ func (r *Run) Wait(ctx context.Context) (Entry, error) {
 // Take starts a run of the backup task's Backup unit ByEvent for req. It
 // is the one way to take a Backup outside the schedule. Back up now
 // doesn't Wait; slipstream backup and each step that backs up before it
-// changes the library do.
+// changes the library do. While this Node updates it answers
+// jobs.ErrUpdating.
 func (b *Backups) Take(ctx context.Context, req Request) (*Run, error) {
+	if b.cfg.Updating.Held() {
+		return nil, jobs.ErrUpdating
+	}
 	run := &Run{req: req, done: make(chan result, 1)}
 	b.mu.Lock()
 	b.queue = append(b.queue, run)

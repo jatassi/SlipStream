@@ -58,6 +58,9 @@ type options struct {
 	metadata bool
 	listed   func(*site.Release)
 	edits    []func(name string, e *node.Env)
+	// keepsLink reports whether the Node named name starts on the link
+	// listener of its last start, as an installed Node's config fixes it.
+	keepsLink []func(name string) bool
 }
 
 type Option func(*options)
@@ -97,7 +100,9 @@ type Node struct {
 	dir  node.DataDir
 	disk *fault.Plan
 
-	running      *node.Node
+	running *node.Node
+	// link is the link listener of the Node's last start.
+	link         netip.AddrPort
 	syncs        atomic.Int64
 	restartAsked atomic.Bool
 
@@ -180,6 +185,10 @@ func Launch(t *testing.T, s scenario.Scenario, opts ...Option) *World {
 	ready := make([]node.Ready, len(w.nodes))
 	for i, n := range w.nodes {
 		ready[i] = n.Ready()
+		if ready[i].Version != ready[0].Version {
+			t.Fatalf("node %s starts on %s and node %s on %s, but the Nodes of a world set up on one build: start a Node on another after Launch",
+				n.spec.Name, ready[i].Version, w.nodes[0].spec.Name, ready[0].Version)
+		}
 	}
 	var err error
 	if w.claims, err = setup.Steps(t.Context(), w.client, s, ready); err != nil {
@@ -337,6 +346,7 @@ func (n *Node) Start(edit ...func(*node.Env)) {
 		t.Fatalf("start node %s: %v", n.spec.Name, err)
 	}
 	n.running = running
+	n.link = running.Ready().Listeners.Link
 }
 
 // Join runs slipstream join on the stopped Node's data dir, as an
@@ -372,7 +382,7 @@ func (n *Node) env() node.Env {
 			}
 			return n.disk.Disk(d), nil
 		},
-		Restart: func() error {
+		Restart: func(string) error {
 			n.restartAsked.Store(true)
 			return nil
 		},
@@ -385,6 +395,11 @@ func (n *Node) env() node.Env {
 	env.Media, env.Converting = n.w.made, n.w.made.Converting
 	for _, edit := range n.w.opts.edits {
 		edit(n.spec.Name, &env)
+	}
+	for _, keeps := range n.w.opts.keepsLink {
+		if keeps(n.spec.Name) && n.link.IsValid() {
+			env.Environ = append(env.Environ, "SLIPSTREAM_LINK_LISTEN="+n.link.String())
+		}
 	}
 	return env
 }

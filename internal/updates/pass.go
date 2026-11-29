@@ -26,6 +26,8 @@ func (u *Updates) Pass(ctx context.Context, rec *lifecycle.Update) error {
 	if _, _, err := lifecycle.UpdateStep(rec.Stage, lifecycle.Passed); err != nil {
 		return err
 	}
+	u.mu.Lock()
+	defer u.mu.Unlock()
 	if err := u.cfg.State.Passed(rec, true); err != nil {
 		return err
 	}

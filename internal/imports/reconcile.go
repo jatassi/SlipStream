@@ -26,11 +26,7 @@ type job struct {
 // least every RetryMax. A job runs once at a time, and what it reads it
 // reads again in its Write, so a restart anywhere runs it again.
 func (im *Imports) reconcile(ctx context.Context) {
-	var (
-		mu      sync.Mutex
-		running = map[job]bool{}
-		wg      sync.WaitGroup
-	)
+	var wg sync.WaitGroup
 	defer wg.Wait()
 	timer := time.NewTimer(0)
 	defer timer.Stop()
@@ -46,20 +42,21 @@ func (im *Imports) reconcile(ctx context.Context) {
 			im.cfg.Log.Warn("read the unfinished imports", "err", err)
 		}
 		for j, run := range due {
-			mu.Lock()
-			if running[j] {
-				mu.Unlock()
+			im.runMu.Lock()
+			if im.running[j] {
+				im.runMu.Unlock()
 				continue
 			}
-			running[j] = true
-			mu.Unlock()
+			im.running[j] = true
+			im.runMu.Unlock()
 			wg.Go(func() {
 				if err := run(ctx); err != nil && !errors.Is(err, ErrNoImport) && ctx.Err() == nil {
 					im.cfg.Log.Warn("import a file", "import", j.id, "position", j.position, "err", err)
 				}
-				mu.Lock()
-				delete(running, j)
-				mu.Unlock()
+				im.runMu.Lock()
+				delete(im.running, j)
+				im.runMu.Unlock()
+				im.cfg.Changed.Publish(context.WithoutCancel(ctx), changedOf())
 				im.Touch()
 			})
 		}

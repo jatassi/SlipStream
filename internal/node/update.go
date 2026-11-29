@@ -388,11 +388,11 @@ var workerFailure = map[lifecycle.RollbackReason]updates.Failure{
 }
 
 // afterReady ends a trial that reached ready, or a pass a crash stopped:
-// on the Controller its Pass, then Update failed for each rollback not
+// its Pass, then on the Controller Update failed for each rollback not
 // yet announced.
 func (n *Node) afterReady(ctx context.Context) error {
 	h := n.half.Load()
-	if h == nil || h.updates == nil {
+	if h == nil || (h.updates == nil && h.follower == nil) {
 		return nil
 	}
 	if run := n.passing; run != nil {
@@ -403,9 +403,16 @@ func (n *Node) afterReady(ctx context.Context) error {
 				return n.checkpoint()
 			}
 		}
-		if err := h.updates.Pass(ctx, run); err != nil {
+		pass := h.updates.Pass
+		if h.updates == nil {
+			pass = h.follower.Pass
+		}
+		if err := pass(ctx, run); err != nil {
 			return err
 		}
+	}
+	if h.updates == nil {
+		return nil
 	}
 	if err := h.updates.Announce(ctx); err != nil {
 		n.log.Error("SlipStream couldn't record the failed update in History", "err", err.Error())
