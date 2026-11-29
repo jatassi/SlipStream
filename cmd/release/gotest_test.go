@@ -2,7 +2,6 @@ package main
 
 import (
 	"fmt"
-	"io"
 	"maps"
 	"os"
 	"os/exec"
@@ -478,7 +477,7 @@ func TestGoTestLogPrintsWhatGoTestPrintsWithoutV(t *testing.T) {
 	}
 }
 
-func TestGoTestLogWeighsATestByItsParallelSubtests(t *testing.T) {
+func TestGoTestLogWeighsEachTopLevelTest(t *testing.T) {
 	events := []string{
 		`{"Action":"pass","Package":"p","Test":"TestSuite/v1/a","Elapsed":30}`,
 		`{"Action":"pass","Package":"p","Test":"TestSuite/v2/a","Elapsed":25}`,
@@ -489,15 +488,31 @@ func TestGoTestLogWeighsATestByItsParallelSubtests(t *testing.T) {
 		`{"Action":"pass","Package":"p","Test":"TestSerial/a","Elapsed":4}`,
 		`{"Action":"pass","Package":"p","Test":"TestSerial","Elapsed":5}`,
 		`{"Action":"pass","Package":"p","Elapsed":60}`,
+		`{"Action":"pass","Package":"q","Test":"TestDone","Elapsed":40}`,
+		`{"Action":"output","Package":"q","Test":"TestDone","Output":"panic: test timed out after 25m0s\n"}`,
+		`{"Action":"output","Package":"q","Test":"TestDone","Output":"\trunning tests:\n"}`,
+		`{"Action":"output","Package":"q","Test":"TestDone","Output":"\t\tTestWalk (24m20s)\n"}`,
+		`{"Action":"output","Package":"q","Test":"TestDone","Output":"\t\tTestWalk/a_day (5m0s)\n"}`,
+		`{"Action":"output","Package":"q","Test":"TestDone","Output":"\n"}`,
+		`{"Action":"fail","Package":"q","Elapsed":1500.4}`,
 	}
-	log := newGoTestLog(io.Discard)
+	var printed strings.Builder
+	log := newGoTestLog(&printed)
 	for _, e := range events {
 		if _, err := log.Write([]byte(e + "\n")); err != nil {
 			t.Fatal(err)
 		}
 	}
-	want := map[string]float64{"TestSuite": 70, "TestSerial": 5}
-	if got := log.timings.Packages["p"].Tests; fmt.Sprint(got) != fmt.Sprint(want) {
-		t.Errorf("tests = %v, want %v", got, want)
+	want := map[string]map[string]float64{
+		"p": {"TestSuite": 70, "TestSerial": 5},
+		"q": {"TestDone": 40, "TestWalk": 1460},
+	}
+	for pkg, tests := range want {
+		if got := log.timings.Packages[pkg].Tests; fmt.Sprint(got) != fmt.Sprint(tests) {
+			t.Errorf("%s tests = %v, want %v", pkg, got, tests)
+		}
+	}
+	if want := "running tests:\n\tTestWalk (24m20s)\n\tTestWalk/a_day (5m0s)\n"; !strings.Contains(printed.String(), want) {
+		t.Errorf("printed\n%s\nwant it to list\n%s", printed.String(), want)
 	}
 }
