@@ -19,6 +19,7 @@ import (
 	"github.com/jatassi/slipstream/internal/grabs"
 	"github.com/jatassi/slipstream/internal/history/entry"
 	"github.com/jatassi/slipstream/internal/identity"
+	"github.com/jatassi/slipstream/internal/jobs"
 	"github.com/jatassi/slipstream/internal/library"
 	"github.com/jatassi/slipstream/internal/live"
 	"github.com/jatassi/slipstream/internal/role"
@@ -101,18 +102,20 @@ type Config struct {
 	// Subtitles hears each file that lands, in the landing Write,
 	// NoSubtitles when nil.
 	Subtitles Subtitles
-	// Reconciling holds the pipeline while a restored Controller is
-	// Reconciling, NotReconciling when nil.
+	// Gate holds the pipeline while a restored Controller is Reconciling
+	// and while this Node updates.
+	Gate jobs.Gate
+	// Reconciling is a restored Controller's scans, NotReconciling when
+	// nil.
 	Reconciling Reconciling
 	Log         *slog.Logger
 }
 
 // Reconciling is what a restored Controller's Reconciling asks of the
-// pipeline: Imports wait while it runs, a root left for later in the
-// re-home step isn't scanned, and the Write that finishes a root's scan
-// ends Reconciling's wait on it.
+// pipeline's scans: a root left for later in the re-home step isn't
+// scanned, and the Write that finishes a root's scan ends Reconciling's
+// wait on it.
 type Reconciling interface {
-	Blocked(ctx context.Context, r storage.Reader[file]) (bool, error)
 	Later(ctx context.Context, r storage.Reader[file], root roots.ID) (bool, error)
 	Scanned(ctx context.Context, tx *storage.Tx[file], root roots.ID) error
 	// ScanEnded runs once the Write that called Scanned committed.
@@ -121,8 +124,6 @@ type Reconciling interface {
 
 // NotReconciling is the Reconciling of a library never restored.
 type NotReconciling struct{}
-
-func (NotReconciling) Blocked(context.Context, storage.Reader[file]) (bool, error) { return false, nil }
 
 func (NotReconciling) Later(context.Context, storage.Reader[file], roots.ID) (bool, error) {
 	return false, nil

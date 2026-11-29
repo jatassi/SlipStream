@@ -33,6 +33,7 @@ import (
 	"github.com/jatassi/slipstream/internal/importsapi"
 	"github.com/jatassi/slipstream/internal/indexers"
 	"github.com/jatassi/slipstream/internal/indexersapi"
+	"github.com/jatassi/slipstream/internal/jobs"
 	"github.com/jatassi/slipstream/internal/live"
 	"github.com/jatassi/slipstream/internal/liveapi"
 	"github.com/jatassi/slipstream/internal/mailapi"
@@ -139,6 +140,7 @@ var Events = []live.Event{
 	subtitles.ProvidersChangedEvent,
 	subtitles.AttemptEvent,
 	reconciling.ChangedEvent,
+	jobs.ChangedEvent,
 	backups.ChangedEvent,
 	conversions.ChangedEvent,
 	conversions.LiveEvent,

@@ -293,7 +293,7 @@ type Node struct {
 	backups *backups.Engine
 	// updating is this Node's own update hold, which every start gate
 	// reads.
-	updating jobs.UpdateHold
+	updating *jobs.UpdateHold
 	// claimed is where library.db and a half push their stops, so they
 	// stop after HTTP and the link, whenever they start. Its goroutines
 	// halt as the Node starts stopping, so a call they have in flight ends
@@ -487,6 +487,7 @@ func (n *Node) startSubsystems(ctx context.Context, cfg Config, l *Listeners) (s
 	streams := NewStreams(cfg.Seed)
 	n.roleRand = streams.Stream("role")
 	n.hub = live.NewHub(surface.Events)
+	n.updating = jobs.NewUpdateHold(n.hub)
 	n.grabsRand = streams.Stream("grabs")
 	n.importsRand = streams.Stream("imports")
 	n.filesRand = streams.Stream("files")

@@ -34,6 +34,7 @@ import (
 	"github.com/jatassi/slipstream/internal/jobs"
 	"github.com/jatassi/slipstream/internal/library"
 	"github.com/jatassi/slipstream/internal/link"
+	"github.com/jatassi/slipstream/internal/live"
 	"github.com/jatassi/slipstream/internal/mail"
 	"github.com/jatassi/slipstream/internal/media"
 	"github.com/jatassi/slipstream/internal/mediaserverlink"
@@ -719,6 +720,7 @@ func (n *Node) startController(ctx context.Context) error {
 		GapCap:      subtitles.NoGapCap,
 		Roster:      side,
 		Reconciling: reconciling.Blocked,
+		Gate:        n.wide(),
 		History:     n.history.Recorder("subtitles", subtitles.Entries()),
 		Timings:     n.cfg.Timings.Subtitles,
 		Clock:       time.Now,
@@ -761,6 +763,7 @@ func (n *Node) startController(ctx context.Context) error {
 		FilesChanged:     files.ChangedEvent.Bind(n.hub),
 		BlocklistChanged: grabs.BlocklistChangedEvent.Bind(n.hub),
 		Reconciling:      reconciling.Blocked,
+		Gate:             n.wide(),
 		BeforeStep:       n.env.Test.BeforeStep,
 		Tasks:            lateTasks{&scheduler},
 		GapCap: func(ctx context.Context, r storage.Reader[storage.Library], w works.WorkID, items []works.ItemID) (time.Duration, bool) {
@@ -809,6 +812,7 @@ func (n *Node) startController(ctx context.Context) error {
 		BeforeImport: n.env.Test.BeforeImport,
 		History:      n.history.Recorder("imports", imports.Entries()),
 		Subtitles:    subtitler,
+		Gate:         n.wide(),
 		Reconciling:  keeper,
 		Log:          n.rootLog.With("subsystem", "imports"),
 	})
@@ -891,7 +895,7 @@ func (n *Node) startController(ctx context.Context) error {
 		Library: lib.db,
 		Dir:     n.env.DataDir.lifecycle(n.cfg.Timings.Backups.WindowsRetry),
 		Install: n.env.Install,
-		Gate:    &n.updating,
+		Gate:    n.updating,
 		Backups: kept,
 		Roster:  side,
 		History: n.history.Recorder("updates", updates.Entries()),
@@ -992,6 +996,7 @@ func (n *Node) startController(ctx context.Context) error {
 	n.claimed.Go("roots", homes.Run)
 	n.claimed.Go("indexers", registry.Run)
 	n.claimed.Go("grabs", pipeline.Run)
+	n.claimed.Go("update hold", liftWakes(n.hub, pipeline.Lifted, found.Touch))
 	n.claimed.Go("torrent clients", clients.Run)
 	n.claimed.Go("reconciling", keeper.Run)
 	n.claimed.Go("transfers", copies.Run)
@@ -1018,16 +1023,34 @@ func (n *Node) startController(ctx context.Context) error {
 	return nil
 }
 
+// liftWakes runs each wake once this Node's update hold lifts, so the
+// start loops that waited on it run again.
+func liftWakes(hub *live.Hub, wakes ...func()) func(context.Context) error {
+	return func(ctx context.Context) error {
+		lifted := hub.Watch(ctx, jobs.ChangedEvent)
+		for {
+			select {
+			case <-ctx.Done():
+				return nil
+			case <-lifted:
+				for _, wake := range wakes {
+					wake()
+				}
+			}
+		}
+	}
+}
+
 // wide is the Controller's start gate for the sites that wait while
 // Reconciling or Superseded, and while this Node updates.
 func (n *Node) wide() jobs.Gate {
-	return jobs.Gate{Reconciling: reconciling.Blocked, Updating: &n.updating}
+	return jobs.Gate{Reconciling: reconciling.Blocked, Updating: n.updating}
 }
 
 // narrow is the start gate for the sites that wait only while
 // Reconciling, and while this Node updates.
 func (n *Node) narrow() jobs.Gate {
-	return jobs.Gate{Reconciling: whileReconciling, Updating: &n.updating}
+	return jobs.Gate{Reconciling: whileReconciling, Updating: n.updating}
 }
 
 // openedRoster is the nodes service once it opens: the download clients

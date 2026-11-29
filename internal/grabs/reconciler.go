@@ -309,6 +309,9 @@ func (gr *Grabs) open(ctx context.Context) ([]Search, []Grab, error) {
 	return searches, grabs, err
 }
 
+// Lifted runs dispatch again once this Node's update hold lifts.
+func (gr *Grabs) Lifted() { gr.wake() }
+
 func (gr *Grabs) wake() {
 	select {
 	case gr.poke <- struct{}{}:

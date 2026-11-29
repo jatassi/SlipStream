@@ -60,7 +60,7 @@ func (gr *Grabs) settle(ctx context.Context, run Search) result {
 	switch {
 	case errors.Is(err, errRunGone):
 		return committed
-	case errors.Is(err, ErrReconciling):
+	case errors.Is(err, ErrReconciling), errors.Is(err, ErrUpdating):
 		return waited
 	case err != nil:
 		return gr.searchWaits(ctx, run, err)
@@ -78,7 +78,7 @@ func (gr *Grabs) settle(ctx context.Context, run Search) result {
 	return committed
 }
 
-// decideRun is run's one fenced Write over as, what h heard assessed. A
+// decideRun is run's one gated Write over as, what h heard assessed. A
 // first phase that leaves Items it may search alone plans their lines and
 // reports planned. Otherwise it decides, keeps every Release with its
 // outcome and finishes the run, answering the Grabs the run made or
@@ -87,7 +87,7 @@ func (gr *Grabs) decideRun(ctx context.Context, run Search, h heardRun, as []ass
 	var grabs []Grab
 	planned := false
 	err := gr.cfg.Library.Write(ctx, func(ctx context.Context, tx *storage.Tx[file]) error {
-		if err := gr.fence(ctx, tx); err != nil {
+		if err := gr.gate(ctx, tx); err != nil {
 			return err
 		}
 		q := db.New(tx)
