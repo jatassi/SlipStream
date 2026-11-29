@@ -156,6 +156,34 @@ func TestAHardwareRowFailsItsTestRunWithoutAGPU(t *testing.T) {
 	}
 }
 
+// TestATestRunPassesWhileOthersOfItsKeyEnd runs the base test while
+// other test runs of the base key start and end beside it, as Warm's base
+// test and the Controller's ask of it do when a Node is claimed while
+// Warm runs. Each of the others ends at once: its context is canceled.
+func TestATestRunPassesWhileOthersOfItsKeyEnd(t *testing.T) {
+	p := realProofsWith(t, t.TempDir(), nil)
+	canceled, cancel := context.WithCancel(t.Context())
+	cancel()
+	done := make(chan struct{})
+	var proved Proved
+	var err error
+	go func() {
+		defer close(done)
+		proved, err = p.Test(t.Context(), Base)
+	}()
+	for {
+		select {
+		case <-done:
+			if err != nil || !proved.Passed {
+				t.Fatalf("the base test = %+v, %v, want a pass", proved, err)
+			}
+			return
+		default:
+			_, _ = p.Test(canceled, Base)
+		}
+	}
+}
+
 // tapConverter keeps every progress its runs report, and lets a test
 // write p behind the holder's back.
 type tapConverter struct {
