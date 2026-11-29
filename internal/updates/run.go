@@ -144,6 +144,8 @@ type Updates struct {
 	// until its cacheOld returns.
 	mu  sync.Mutex
 	run *active
+	// serving is the UpdateService Workers call.
+	serving *service
 }
 
 // active is the run the loop owns, from start until it ends or asks the
@@ -175,7 +177,11 @@ type Stepped struct {
 	At   time.Time
 }
 
-func New(cfg Config) *Updates { return &Updates{cfg: cfg, runs: make(chan *active, 1)} }
+func New(cfg Config) *Updates {
+	u := &Updates{cfg: cfg, runs: make(chan *active, 1)}
+	u.serving = newService(u)
+	return u
+}
 
 // start refuses a Docker install, a run in memory and a lifecycle record,
 // then hands r to the loop.
