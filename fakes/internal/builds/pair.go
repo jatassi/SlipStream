@@ -54,7 +54,7 @@ func Pair(ctx context.Context, dir string) (from, to Build, err error) {
 
 func build(ctx context.Context, dir, cache string, stamp buildinfo.Stamp, version string) (Build, error) {
 	stamp.Version, stamp.Fingerprint, stamp.Target = version, buildinfo.CleanFingerprint, runtime.GOOS+"-"+runtime.GOARCH
-	b := Build{Path: filepath.Join(cache, version, install.Executable+exe()), Stamp: stamp}
+	b := Build{Path: filepath.Join(cache, version, install.Program(runtime.GOOS, install.Executable)), Stamp: stamp}
 	if _, err := os.Stat(b.Path); err == nil {
 		return b, nil
 	}
@@ -65,7 +65,7 @@ func build(ctx context.Context, dir, cache string, stamp buildinfo.Stamp, versio
 	if err := os.MkdirAll(filepath.Dir(b.Path), 0o755); err != nil {
 		return Build{}, fmt.Errorf("build %s: %w", version, err)
 	}
-	part, err := os.CreateTemp(filepath.Dir(b.Path), "build-*"+exe())
+	part, err := os.CreateTemp(filepath.Dir(b.Path), install.Program(runtime.GOOS, "build-*"))
 	if err != nil {
 		return Build{}, fmt.Errorf("build %s: %w", version, err)
 	}
@@ -93,11 +93,4 @@ func tags() string {
 		}
 	}
 	return "release"
-}
-
-func exe() string {
-	if runtime.GOOS == "windows" {
-		return ".exe"
-	}
-	return ""
 }
