@@ -84,7 +84,7 @@ func TestNoAnswerOrLogHoldsASecret(t *testing.T) {
 			answers = append(answers, got)
 		}
 		s.want(t, http.MethodGet, "/api/v1/notifications/connections/"+id, "", http.StatusOK,
-			`{"id":"id1","name":"Home","provider":"hook","on":true,"events":["health_item_cleared","new_health_item","ping","pong"],"warnings":false,"posters":true,"node":null,`+
+			`{"id":"id1","name":"Home","provider":"hook","on":true,"events":["health_item_cleared","new_health_item","ping","pong","update"],"warnings":false,"posters":true,"node":null,`+
 				`"values":{"url":"https://hook.example/Family"},"sealed":["token","signing"],"shown":{},`+
 				`"status":{"shown":"ok","since":null,"until":null,"reason":"","waiting":0,"givenUp":0,"lastSent":null}}`)
 		everything := strings.Join(answers, "\n") + s.Log.String() + s.w.Logs()
