@@ -3768,6 +3768,8 @@ export * from "./makeRequest401.ts";
 export * from "./makeRequest401Code.ts";
 export * from "./makeRequest403.ts";
 export * from "./makeRequest403Code.ts";
+export * from "./makeRequest404.ts";
+export * from "./makeRequest404Code.ts";
 export * from "./makeRequest409.ts";
 export * from "./makeRequest409Code.ts";
 export * from "./makeRequest422.ts";

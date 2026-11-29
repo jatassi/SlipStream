@@ -46,7 +46,7 @@ func Routes(r *api.Router, n Owner) {
 		Summary: "Ask for a Work, or some of its levels and Items",
 		Status:  http.StatusCreated,
 		Fenced:  true,
-		Errors:  []*api.Code{alreadyRequested.Code, alreadyAvailable.Code, requestsClosed, notRequestable, searchingTooOften.Code, catalogUnreachable},
+		Errors:  []*api.Code{alreadyRequested.Code, alreadyAvailable.Code, requestsClosed, notRequestable, searchingTooOften.Code, catalogUnreachable, requestNotFound},
 	}, makeRequest(n))
 
 	api.Register(o, api.Account, api.Op{

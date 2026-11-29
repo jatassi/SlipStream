@@ -195,7 +195,7 @@ func TestApproveIn(t *testing.T) {
 			arrange:  ownProfile,
 			by:       func(*testing.T, shelf) library.Actor { return library.Automatic("Sam") },
 			approval: library.Approval{Picks: library.Picks{Levels: []works.Key{"s1"}, Items: []works.Key{"c4"}}, Search: true},
-			want:     approveWant{created: true, monitored: []works.Key{"c4", "x1", "x2"}, monitorAsides: true, asked: true, addedBy: "Automatic approval for Sam"},
+			want:     approveWant{created: true, monitored: []works.Key{"c4", "x1", "x2"}, monitorAsides: true, asked: true, addedBy: "Sam's Request"},
 		},
 		{
 			name:     "an Admin's approval names the Admin",
