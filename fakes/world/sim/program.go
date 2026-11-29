@@ -38,19 +38,24 @@ func NewProgram(t *testing.T, version string) *Program {
 func (p *Program) Exe() string { return filepath.Join(p.dir, "slipstream") }
 
 // Option runs the Node named name from the folder under systemd, so a swap
-// restarts it in place, from its first start after Use.
+// restarts it in place, from its first start after Use. Like an installed
+// Node, it keeps its link listener across those starts, so a peer that
+// restarts too finds it again.
 func (p *Program) Option(name string) Option {
-	return Edit(func(n string, e *node.Env) {
-		if n != name || !p.on.Load() {
-			return
-		}
-		v := p.Version()
-		e.Install = install.Tarball
-		e.Layout = install.Layout{GOOS: runtime.GOOS, Executable: p.Exe()}
-		e.Supervisor = updates.Systemd
-		e.Build = buildinfo.Stamp{Version: "v" + v, Fingerprint: buildinfo.CleanFingerprint}
-		e.Version = "v" + v
-	})
+	return func(o *options) {
+		o.edits = append(o.edits, func(n string, e *node.Env) {
+			if n != name || !p.on.Load() {
+				return
+			}
+			v := p.Version()
+			e.Install = install.Tarball
+			e.Layout = install.Layout{GOOS: runtime.GOOS, Executable: p.Exe()}
+			e.Supervisor = updates.Systemd
+			e.Build = buildinfo.Stamp{Version: "v" + v, Fingerprint: buildinfo.CleanFingerprint}
+			e.Version = "v" + v
+		})
+		o.keepsLink = append(o.keepsLink, func(n string) bool { return n == name && p.on.Load() })
+	}
 }
 
 // Use has the Node's next start run from the folder. A world sets up on

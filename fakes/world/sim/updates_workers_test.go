@@ -3,7 +3,6 @@ package sim_test
 import (
 	"os"
 	"strings"
-	"sync"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -15,8 +14,7 @@ import (
 )
 
 // workersWorld is runWorld with seedbox on 2.5.0 in its own program
-// folder, trusting the harness's extra key. Each Node keeps its link
-// address across restarts, so a swap's restart finds its peer again.
+// folder, trusting the harness's extra key.
 type workersWorld struct {
 	*runWorld
 	seedbox *sim.Program
@@ -26,21 +24,7 @@ func launchWorkers(t *testing.T, opts ...sim.Option) workersWorld {
 	t.Helper()
 	r := newRunWorld(t)
 	w := workersWorld{runWorld: r, seedbox: sim.NewProgram(t, "2.5.0")}
-	var mu sync.Mutex
-	links := map[string]string{}
-	pinned := sim.Edit(func(name string, e *node.Env) {
-		mu.Lock()
-		defer mu.Unlock()
-		if at, ok := links[name]; ok {
-			e.Environ = append(e.Environ, "SLIPSTREAM_LINK_LISTEN="+at)
-		}
-	})
-	r.w = sim.Launch(t, simtest.Home(t), append(append(r.options(), w.seedbox.Option("seedbox"), pinned), opts...)...)
-	mu.Lock()
-	for _, name := range []string{"home", "seedbox"} {
-		links[name] = r.w.Node(name).Ready().Listeners.Link.String()
-	}
-	mu.Unlock()
+	r.w = sim.Launch(t, simtest.Home(t), append(append(r.options(), w.seedbox.Option("seedbox")), opts...)...)
 	feed, key := r.serveFeed()
 	seedbox := r.w.Node("seedbox")
 	seedbox.Stop()
