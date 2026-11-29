@@ -1,0 +1,213 @@
+# yaml-language-server: $schema=../scenario.schema.json
+description: >-
+  One Node set up as the Controller, for S40 (Requests and approval). Ada
+  is the Admin. Sam auto-approves up to 2 movies a week, Lin's Requests
+  wait for an Admin, and Noor's Signup link granted nothing, so the
+  defaults apply. fake-tvdb lists The Lantern Keepers, running, and Harbor
+  Nights, ended. fake-tmdb lists The Quiet Orchard and The Salt Road,
+  released, Meadowlark, released with only rar-part Releases, so each Grab
+  fails no_video_file until the third stops the cell, and Long Division,
+  out on 2099-01-01. Harbor Lights is in the library from its first scan
+  with a 480p file, which no Target of the default Profile wants, so it is
+  Kept. Fixture Site lists 1080p WEB-DLs of the released movies and an
+  episode of every aired episode of both series. Once the library is
+  seeded, Lin asks for seasons 1 and 2 of Harbor Nights with a note and
+  for Long Division, Noor asks for The Lantern Keepers and its new
+  episodes and for The Salt Road, all four Pending, and Sam asks for The
+  Quiet Orchard, which his limit approves, so it searches and lands.
+  Backlog search and RSS sync are off, so only Requests and the Admin
+  search.
+seed: requests
+admin:
+  email: ada@example.test
+  display_name: Ada Okafor
+  pin: "2468"
+members:
+  - email: sam@example.test
+    display_name: Sam Reyes
+    pin: "1357"
+    requests: {auto_approve: true, limits: {movie: 2}}
+  - email: lin@example.test
+    display_name: Lin Park
+    pin: "9753"
+    requests: {auto_approve: false}
+  - email: noor@example.test
+    display_name: Noor Haddad
+    pin: "8642"
+nodes:
+  - name: home
+    setup: controller
+timings:
+  node:
+    stop_deadline: 15s
+tvdb:
+  series:
+    - id: 1001
+      name: The Lantern Keepers
+      status: continuing
+      network: Lantern One
+      imdb: tt1001001
+      seasons:
+        - number: 1
+          episodes:
+            - {id: 100111, number: 1, name: First Flame, aired: 2020-01-10, runtime: 52}
+            - {id: 100112, number: 2, name: The Tide Book, aired: 2020-01-17, runtime: 50}
+        - number: 2
+          episodes:
+            - {id: 100121, number: 1, name: The Northern Lamp, aired: 2021-01-08, runtime: 49}
+            - {id: 100122, number: 2, name: Fog Signal, aired: 2099-01-15, runtime: 47}
+    - id: 1002
+      name: Harbor Nights
+      status: ended
+      network: Harbor TV
+      imdb: tt1002001
+      seasons:
+        - number: 1
+          episodes:
+            - {id: 100211, number: 1, name: Docklands, aired: 2015-09-14, runtime: 42}
+            - {id: 100212, number: 2, name: The Night Ferry, aired: 2015-09-21, runtime: 43}
+        - number: 2
+          episodes:
+            - {id: 100221, number: 1, name: Low Water, aired: 2016-09-12, runtime: 44}
+            - {id: 100222, number: 2, name: Last Crossing, aired: 2016-09-19, runtime: 45}
+tmdb:
+  movies:
+    - id: 9000001
+      imdb_id: tt9000001
+      title: The Quiet Orchard
+      released: 2021-04-16
+      runtime: 104m
+    - id: 9000005
+      imdb_id: tt9000005
+      title: The Salt Road
+      released: 2022-09-14
+      runtime: 112m
+    - id: 9000006
+      imdb_id: tt9000006
+      title: Meadowlark
+      released: 2023-05-12
+      runtime: 98m
+    - id: 9000007
+      imdb_id: tt9000007
+      title: Harbor Lights
+      released: 2017-02-03
+      runtime: 101m
+    - id: 9100002
+      imdb_id: tt9100002
+      title: Long Division
+      released: 2099-01-01
+      runtime: 95m
+releases:
+  - name: The.Quiet.Orchard.2021.1080p.WEB-DL.H264-FKW
+    tmdb_id: 9000001
+    video: {width: 1920, height: 1080, seconds: 6}
+    seeders: 30
+    seeded: true
+    advertised_size: 8.2GiB
+  - name: The.Salt.Road.2022.1080p.WEB-DL.H264-FKW
+    tmdb_id: 9000005
+    video: {width: 1920, height: 1080, seconds: 6}
+    seeders: 22
+    seeded: true
+    advertised_size: 8.6GiB
+  - name: Meadowlark.2023.1080p.WEB-DL.H264-RAR
+    tmdb_id: 9000006
+    seeders: 30
+    seeded: true
+    advertised_size: 7.9GiB
+    files:
+      - {path: meadowlark.2023.1080p.web-dl.h264-rar.rar, size: 1MiB}
+      - {path: meadowlark.2023.1080p.web-dl.h264-rar.r00, size: 1MiB}
+      - {path: Meadowlark.2023.1080p.WEB-DL.H264-RAR.nfo, size: 2KiB}
+  - name: Meadowlark.2023.1080p.WEB-DL.H264-SFV
+    tmdb_id: 9000006
+    seeders: 24
+    seeded: true
+    advertised_size: 7.9GiB
+    files:
+      - {path: meadowlark.2023.1080p.web-dl.h264-sfv.rar, size: 1MiB}
+      - {path: meadowlark.2023.1080p.web-dl.h264-sfv.r00, size: 1MiB}
+      - {path: Meadowlark.2023.1080p.WEB-DL.H264-SFV.nfo, size: 2KiB}
+  - name: Meadowlark.2023.1080p.WEB-DL.H264-PAR
+    tmdb_id: 9000006
+    seeders: 18
+    seeded: true
+    advertised_size: 7.9GiB
+    files:
+      - {path: meadowlark.2023.1080p.web-dl.h264-par.rar, size: 1MiB}
+      - {path: meadowlark.2023.1080p.web-dl.h264-par.r00, size: 1MiB}
+      - {path: Meadowlark.2023.1080p.WEB-DL.H264-PAR.nfo, size: 2KiB}
+  - name: The.Lantern.Keepers.S01E01.1080p.WEB-DL.H264-FKW
+    tvdb: {series: 1001, season: 1, episode: 1}
+    video: {width: 1920, height: 1080, seconds: 6}
+    seeders: 9
+    seeded: true
+    advertised_size: 4.1GiB
+  - name: The.Lantern.Keepers.S01E02.1080p.WEB-DL.H264-FKW
+    tvdb: {series: 1001, season: 1, episode: 2}
+    video: {width: 1920, height: 1080, seconds: 6}
+    seeders: 9
+    seeded: true
+    advertised_size: 4.0GiB
+  - name: The.Lantern.Keepers.S02E01.1080p.WEB-DL.H264-FKW
+    tvdb: {series: 1001, season: 2, episode: 1}
+    video: {width: 1920, height: 1080, seconds: 6}
+    seeders: 9
+    seeded: true
+    advertised_size: 4.2GiB
+  - name: Harbor.Nights.S01E01.1080p.WEB-DL.H264-FKW
+    tvdb: {series: 1002, season: 1, episode: 1}
+    video: {width: 1920, height: 1080, seconds: 6}
+    seeders: 8
+    seeded: true
+    advertised_size: 3.9GiB
+  - name: Harbor.Nights.S01E02.1080p.WEB-DL.H264-FKW
+    tvdb: {series: 1002, season: 1, episode: 2}
+    video: {width: 1920, height: 1080, seconds: 6}
+    seeders: 8
+    seeded: true
+    advertised_size: 3.9GiB
+  - name: Harbor.Nights.S02E01.1080p.WEB-DL.H264-FKW
+    tvdb: {series: 1002, season: 2, episode: 1}
+    video: {width: 1920, height: 1080, seconds: 6}
+    seeders: 8
+    seeded: true
+    advertised_size: 4.0GiB
+  - name: Harbor.Nights.S02E02.1080p.WEB-DL.H264-FKW
+    tvdb: {series: 1002, season: 2, episode: 2}
+    video: {width: 1920, height: 1080, seconds: 6}
+    seeders: 8
+    seeded: true
+    advertised_size: 4.0GiB
+tracker:
+  interval: 5s
+library:
+  storage_levels: {warn_below: 0B, error_below: 0B}
+  roots: [{content_type: movie, folder: movies}, {content_type: series, folder: tv}]
+  indexers: [{name: Fixture Site, kind: torznab, site: torznab}]
+  automatic_search: {backlog_search: false, rss_sync: false}
+  folders:
+    - folder: movies
+      files:
+        - path: Harbor Lights (2017) {tmdb-9000007}/Harbor Lights (2017).mkv
+          video: {width: 640, height: 480, seconds: 1, hdr: sdr}
+requests:
+  - by: lin@example.test
+    content_type: series
+    key: "1002"
+    levels: ["1002001", "1002002"]
+    note: The whole run, please. Season 2 ends it.
+  - by: noor@example.test
+    content_type: series
+    key: "1001"
+    levels: ["1001001", "1001002"]
+    future: true
+  - by: lin@example.test
+    content_type: movie
+    key: "9100002"
+  - by: noor@example.test
+    content_type: movie
+    key: "9000005"
+  - by: sam@example.test
+    content_type: movie
+    key: "9000001"

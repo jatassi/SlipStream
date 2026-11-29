@@ -839,6 +839,13 @@ func (r *Run) seedLibrary(ctx context.Context, _ *unwind) error {
 		r.record(events.WorksAdded, added)
 		r.log.Info("works added", "contentType", added.ContentType, "count", added.Count, "seconds", added.Seconds)
 	}
+	if len(r.scenario.Requests) == 0 {
+		return nil
+	}
+	if err := setup.Requests(ctx, http.DefaultClient, r.scenario, r.ready()); err != nil {
+		return err
+	}
+	r.log.Info("requests made", "count", len(r.scenario.Requests))
 	return nil
 }
 
@@ -934,7 +941,8 @@ func (r *Run) captureAdmin(ctx context.Context, undo *unwind) error {
 		return nil
 	}
 	i := slices.IndexFunc(r.manifest.Nodes, func(n Node) bool { return n.Setup == scenario.SetupController })
-	_, err := r.captureSSE(ctx, *r.manifest.Admin, r.manifest.Nodes[i])
+	admin := r.manifest.Admin
+	_, err := r.captureSSE(ctx, AdminIdentity, credentials{admin.Email, admin.PIN}, r.manifest.Nodes[i])
 	return err
 }
 

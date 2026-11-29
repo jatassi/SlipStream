@@ -71,6 +71,9 @@ type Scenario struct {
 	// Library is what the world creates on the controller Node after
 	// setting it up.
 	Library *Library `yaml:"library,omitempty"`
+	// Requests are made by their Members, in order, once the library's
+	// Works are added.
+	Requests []Request `yaml:"requests,omitempty"`
 	// Network is the world outside the Nodes; nil runs no network fake.
 	Network *Network `yaml:"network,omitempty"`
 	// Faults are the fault rules the world sets at launch, before any Node
@@ -97,6 +100,9 @@ type Member struct {
 	// Access is the Member's access to the Scenario's Media Servers, which
 	// the world drives to each state once the servers are added.
 	Access []MemberAccess `yaml:"access,omitempty"`
+	// Requests are the request settings the Member's Signup link grants;
+	// nil grants none, so the defaults apply.
+	Requests *MemberRequests `yaml:"requests,omitempty"`
 }
 
 type Node struct {
@@ -238,6 +244,7 @@ func (s Scenario) Validate() error {
 		s.checkHomes(add)
 		s.checkWorks(add)
 	}
+	s.checkRequests(add)
 	s.checkMediaServers(add)
 	s.checkNetwork(add)
 	checkFaults(add, s.Faults)
@@ -267,6 +274,7 @@ func (s Scenario) checkMembers(add func(format string, args ...any)) {
 		if !pin.MatchString(m.PIN) {
 			add("member %s pin %q is not four digits", m.Email, m.PIN)
 		}
+		s.checkMemberRequests(add, m)
 	}
 	s.checkAccess(add)
 }
