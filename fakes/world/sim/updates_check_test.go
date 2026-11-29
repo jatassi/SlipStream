@@ -186,7 +186,8 @@ func (c checkWorld) expect(what string, wantAvailable int, wantItems ...string) 
 // 304 and a restart, and leaves the beta untold under Stable versions
 // only; a release signed with a key home doesn't have raises its item,
 // which stands across the 304 and the restart and clears once the
-// release leaves the feed.
+// release leaves the feed. Switching to Stable and beta versions then
+// records the beta once.
 func TestTheCheckRecordsEachVersionOnce(t *testing.T) {
 	t.Parallel()
 	synctest.Test(t, func(t *testing.T) {
@@ -210,5 +211,12 @@ func TestTheCheckRecordsEachVersionOnce(t *testing.T) {
 		c.publish("", "2.4.0", "2.5.1", "2.5.2", "2.6.0-beta.1")
 		c.check(c.w.API())
 		c.expect("a check after the unsigned release left the feed", 2)
+
+		if r := c.w.API().Admin("home", http.MethodPatch, "/api/v1/update-settings", `{"values":{"updates.versions":"beta"}}`); r.Status != http.StatusOK {
+			t.Fatalf("updateUpdateSettings = %d %s, want 200", r.Status, r.Body)
+		}
+		c.expect("switching to Stable and beta versions", 3)
+		c.check(c.w.API())
+		c.expect("a check after switching", 3)
 	})
 }

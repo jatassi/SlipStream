@@ -13,21 +13,12 @@ import (
 	"github.com/jatassi/slipstream/internal/updates/internal/db"
 )
 
-// quiesce asks GitHub whether the version still stands, holds the gate,
+// quiesce asks GitHub again whether the version still stands, holds the gate,
 // begins the record, then waits for the running jobs to finish. The gate
 // is held before the record, so no start slips in between.
 func (u *Updates) quiesce(ctx context.Context, a *active) error {
-	pulled, err := u.cfg.Feed.Pulled(ctx, a.To)
-	if err != nil {
+	if err := u.unpulled(ctx, a); err != nil {
 		return err
-	}
-	if pulled {
-		if err := u.write(ctx, func(ctx context.Context, tx *storage.Tx[storage.Library]) error {
-			return db.New(tx).SetPulled(ctx, db.SetPulledParams{Version: a.To.String(), At: u.now()})
-		}); err != nil {
-			return err
-		}
-		return errPulled
 	}
 	started := u.cfg.Clock()
 	u.cfg.Gate.Hold(ctx, a.ID)
@@ -41,6 +32,21 @@ func (u *Updates) quiesce(ctx context.Context, a *active) error {
 	u.mu.Unlock()
 	u.step(a, StepFinishingJobs)
 	return u.finishJobs(ctx, a)
+}
+
+// unpulled refuses a version GitHub no longer lists, and keeps that in
+// one Write so it is never chosen again.
+func (u *Updates) unpulled(ctx context.Context, a *active) error {
+	pulled, err := u.cfg.Feed.Pulled(ctx, a.To)
+	if err != nil || !pulled {
+		return err
+	}
+	if err := u.write(ctx, func(ctx context.Context, tx *storage.Tx[storage.Library]) error {
+		return db.New(tx).SetPulled(ctx, db.SetPulledParams{Version: a.To.String(), At: u.now()})
+	}); err != nil {
+		return err
+	}
+	return errPulled
 }
 
 // finishJobs waits until no owner runs a job, waking on each owner's

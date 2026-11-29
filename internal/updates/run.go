@@ -244,9 +244,13 @@ var (
 )
 
 // carry is the run's steps: preflight and staging hold no lock and write
-// no record, Quiesce begins the record, and the swap stops the Node.
+// no record, a version GitHub pulled ends the run before and after them,
+// Quiesce begins the record, and the swap stops the Node.
 func (u *Updates) carry(ctx context.Context, a *active) error {
 	u.step(a, StepPreflight)
+	if err := u.unpulled(ctx, a); err != nil {
+		return err
+	}
 	if err := u.prepare(ctx, a); err != nil {
 		return err
 	}
