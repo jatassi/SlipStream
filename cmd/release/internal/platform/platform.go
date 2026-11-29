@@ -22,7 +22,8 @@ var Tests = []Test{
 		Run: "^(TestTheTrampolineStartsTheAppAndTheConsoleKeepsItsExitCodes|TestRunNeverOpensTheBrowserNorShowsATray|" +
 			"TestRestartExecsInPlace|TestRestartStartsASuccessorProcess|TestSIGTERMStopsTheNodeCleanly|" +
 			"TestADataDirAnotherUserOwnsExitsWithTheUsageCode|TestTheMarkerPicksTheDefaultDataDir|TestStopWaitsUntilTheDataDirIsFree|" +
-			"TestJoinOffline|TestJoinRunning|TestTheTrampolineStartsTheOldFileWhenTheNewOneIsMissing)$",
+			"TestJoinOffline|TestJoinRunning|TestTheTrampolineStartsTheOldFileWhenTheNewOneIsMissing|" +
+			"TestTheParentRestartsAFailedChildThenPutsBack|TestAFailedTrialUnderSystemdRestartsInPlace)$",
 		Covers: []string{"cmd/slipstream-app", "fakes/testbin", "internal/node/internal/desktop"},
 	},
 	{
@@ -63,7 +64,7 @@ var Tests = []Test{
 		Package: "internal/node",
 		Run: "^(TestARestoreInPlaceKeepsTheBeforeRestoreBackupNewerBackupsAndCredentials|TestARestoreOnANewMachineFencesTheOldControllerThroughAWorker|" +
 			"TestAWorkerJoinsThroughTheSetupGate|TestACrashBeforeEachSwapStepFinishesAtTheNextStart|TestStartRefusesAHeldDataDir|" +
-			"TestParseDataDirMakesTheSocketPathAbsoluteAndShort)$",
+			"TestParseDataDirMakesTheSocketPathAbsoluteAndShort|TestACrashAtEachUpdateStepResumesOnOneVersion)$",
 	},
 	{Package: "internal/node/internal/host", Run: "^(TestBelowFloor|TestOnNetworkShareChecksTheNearestExistingAncestor)$"},
 	{Package: "internal/notifying", Run: "^(TestAScriptGetsItsArgumentsTheEventAndACleanEnvironment|TestAScriptPastStopIsKilledWithEverythingItStarted)$"},
