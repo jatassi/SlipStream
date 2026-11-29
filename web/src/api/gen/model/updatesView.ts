@@ -18,7 +18,7 @@ export interface UpdatesView {
    */
   current: string | null;
   details: UpdatesDetails;
-  /** The state the page leads with, and its facts. The web words it */
+  /** The state the page leads with and its facts. The web client writes the sentence */
   lead: UpdatesLead;
   /** This Node first, then every other */
   nodes: UpdatesNode[];

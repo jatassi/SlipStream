@@ -41,7 +41,7 @@ var (
 	}
 	CheckCadence = setting.Duration{
 		Key: "tasks.update-check.cadence", Label: "Check for updates every", Default: 24 * time.Hour, Min: time.Hour, Max: 7 * 24 * time.Hour, Step: time.Hour,
-		Floor: "GitHub allows 60 checks an hour from one network.",
+		Floor: "GitHub allows 60 requests an hour from one network.",
 	}
 	InstallDays = setting.Duration{Key: "tasks.update-install.cadence", Label: "Install updates every", Default: 24 * time.Hour, Min: 24 * time.Hour, Max: 7 * 24 * time.Hour, Step: 24 * time.Hour}
 )

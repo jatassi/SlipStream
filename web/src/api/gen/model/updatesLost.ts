@@ -3,9 +3,4 @@ export interface UpdatesLost {
   grabs: number;
   /** @minimum 0 */
   imports: number;
-  /**
-   * Settings changes
-   * @minimum 0
-   */
-  settings: number;
 }

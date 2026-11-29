@@ -28,7 +28,7 @@ func (u *Updates) CheckTask() tasks.Task {
 		WhileReconciling: tasks.Runs,
 		Noun:             setting.Noun{One: "check", Many: "checks"},
 		Units: func(context.Context, storage.Reader[storage.Library]) ([]tasks.Unit, error) {
-			return []tasks.Unit{{Key: "releases", Label: "SlipStream's releases on GitHub", Place: tasks.OnController()}}, nil
+			return []tasks.Unit{{Key: "releases", Label: "SlipStream's versions on GitHub", Place: tasks.OnController()}}, nil
 		},
 		Run: u.runCheck,
 		Off: func(context.Context, storage.Reader[storage.Library]) (bool, error) {

@@ -17301,7 +17301,9 @@ export type UpdatesCheckFailingLeadOutput = zod.output<typeof UpdatesCheckFailin
 export const UpdatesDetails = zod.object({
   checkResult: zod
     .enum(["ok", "failing", "limited"])
-    .describe("limited: GitHub's rate limit refused the check"),
+    .describe(
+      "ok: the last check worked; failing: GitHub isn't responding; limited: GitHub is limiting requests from this network",
+    ),
   keyId: zod
     .string()
     .nullable()
@@ -17309,7 +17311,7 @@ export const UpdatesDetails = zod.object({
   lastCheck: zod.iso
     .datetime({ offset: true })
     .nullable()
-    .describe("When SlipStream last asked GitHub for new versions; null before it has"),
+    .describe("When the last check that worked ran; null before one has"),
 });
 
 export type UpdatesDetails = zod.input<typeof UpdatesDetails>;
@@ -17330,7 +17332,7 @@ export type UpdatesDevelopmentRow = zod.input<typeof UpdatesDevelopmentRow>;
 export type UpdatesDevelopmentRowOutput = zod.output<typeof UpdatesDevelopmentRow>;
 
 export const UpdatesDockerControllerLead = zod.object({
-  pull: zod.string().describe("The command that pulls the new image"),
+  pull: zod.string().describe("The image to pull, such as ghcr.io/jatassi/slipstream:2.5.1"),
   state: zod.enum(["dockerController"]),
   version: zod.string(),
 });
@@ -17340,7 +17342,7 @@ export type UpdatesDockerControllerLeadOutput = zod.output<typeof UpdatesDockerC
 
 export const UpdatesDockerWorker = zod.object({
   name: zod.string(),
-  pull: zod.string().describe("The command that pulls the old image"),
+  pull: zod.string().describe("The image to pull, such as ghcr.io/jatassi/slipstream:2.5.0"),
 });
 
 export type UpdatesDockerWorker = zod.input<typeof UpdatesDockerWorker>;
@@ -17411,7 +17413,7 @@ export const UpdatesFound = zod.object({
   skipped: zod
     .boolean()
     .describe(
-      "It failed its start-up check here, or a rollback left it. Only Update now installs it",
+      "Its start-up check failed here, or an Admin rolled back from it. Only Update now installs it",
     ),
   version: zod.string().describe("Such as 2.5.1"),
 });
@@ -17456,7 +17458,10 @@ export const updatesUpdatingLeadOthersMin = 0;
 
 export const UpdatesUpdatingLead = zod.object({
   node: zod.string().describe("The Node updating now"),
-  others: zod.int().min(updatesUpdatingLeadOthersMin).describe("How many other Nodes still update"),
+  others: zod
+    .int()
+    .min(updatesUpdatingLeadOthersMin)
+    .describe("How many other Nodes are already on the new version"),
   state: zod.enum(["updating"]),
   to: zod.string(),
 });
@@ -17483,7 +17488,7 @@ export type UpdatesRolledBackAutoLeadOutput = zod.output<typeof UpdatesRolledBac
 
 export const UpdatesNeedsAdminLead = zod.object({
   node: zod.string().describe("The Docker Node to update by hand"),
-  pull: zod.string().describe("The command that pulls the new image"),
+  pull: zod.string().describe("The image to pull, such as ghcr.io/jatassi/slipstream:2.5.1"),
   state: zod.enum(["needsAdmin"]),
   version: zod.string(),
 });
@@ -17556,19 +17561,16 @@ export const updatesLostGrabsMin = 0;
 
 export const updatesLostImportsMin = 0;
 
-export const updatesLostSettingsMin = 0;
-
 export const UpdatesLost = zod.object({
   grabs: zod.int().min(updatesLostGrabsMin),
   imports: zod.int().min(updatesLostImportsMin),
-  settings: zod.int().min(updatesLostSettingsMin).describe("Settings changes"),
 });
 
 export type UpdatesLost = zod.input<typeof UpdatesLost>;
 export type UpdatesLostOutput = zod.output<typeof UpdatesLost>;
 
 export const UpdatesManualRow = zod.object({
-  pull: zod.string().describe("The command that pulls the new image"),
+  pull: zod.string().describe("The image to pull, such as ghcr.io/jatassi/slipstream:2.5.1"),
   state: zod.enum(["manual"]),
 });
 
@@ -17674,7 +17676,7 @@ export type UpdatesOfferedOutput = zod.output<typeof UpdatesOffered>;
 
 export const UpdatesStream = zod.object({
   node: zod.string().describe("The Node's name"),
-  playing: zod.int().min(1).describe("How many people it plays to"),
+  playing: zod.int().min(1).describe("How many streams play through it now"),
 });
 
 export type UpdatesStream = zod.input<typeof UpdatesStream>;
@@ -17684,7 +17686,7 @@ export const UpdatesPreview = zod.object({
   stops: zod
     .array(UpdatesJob)
     .describe("The jobs running now, which finish or stop before the restart"),
-  streams: zod.array(UpdatesStream).describe("Each restarting Node that is playing to someone"),
+  streams: zod.array(UpdatesStream).describe("Each restarting Node that streams play through"),
   version: zod.string().describe("The version Update now installs"),
 });
 
@@ -17731,7 +17733,7 @@ export type UpdatesRollbackOutput = zod.output<typeof UpdatesRollback>;
 export const UpdatesRollbackPreview = zod.object({
   backup: UpdatesBackup.describe("The Backup it restores"),
   dockerWorkers: zod.array(UpdatesDockerWorker).describe("Each Docker Worker to go back by hand"),
-  lost: UpdatesLost.describe("What changed since the Backup, which the rollback undoes"),
+  lost: UpdatesLost.describe("The Grabs and Imports since the Backup, which the rollback undoes"),
   version: zod.string().describe("The version Roll back returns to"),
 });
 
@@ -17781,7 +17783,9 @@ export const UpdatesView = zod.object({
     .nullable()
     .describe("This Node's version, such as 2.5.0; null for a development build"),
   details: UpdatesDetails,
-  lead: UpdatesLead.describe("The state the page leads with, and its facts. The web words it"),
+  lead: UpdatesLead.describe(
+    "The state the page leads with and its facts. The web client writes the sentence",
+  ),
   nodes: zod.array(UpdatesNode).describe("This Node first, then every other"),
   rollback: UpdatesRollback.describe("Whether Roll back is offered, and why not"),
   run: zod

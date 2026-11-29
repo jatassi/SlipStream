@@ -7,7 +7,7 @@ export interface UpdatesRollbackPreview {
   backup: UpdatesBackup;
   /** Each Docker Worker to go back by hand */
   dockerWorkers: UpdatesDockerWorker[];
-  /** What changed since the Backup, which the rollback undoes */
+  /** The Grabs and Imports since the Backup, which the rollback undoes */
   lost: UpdatesLost;
   /** The version Roll back returns to */
   version: string;

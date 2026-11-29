@@ -46,11 +46,7 @@ test("an offline Worker's Overview says what it found, and still removes it", as
     .element(overview().getByRole("list", { name: "What seedbox found" }))
     .toMatchTextContent(/^Weak.+network share/u);
   await expect
-    .element(
-      page.getByText(
-        "seedbox is offline. Its version and listeners show again when it reconnects.",
-      ),
-    )
+    .element(page.getByText("seedbox is offline. Its listeners show again when it reconnects."))
     .toBeVisible();
 
   await userEvent.click(page.getByRole("button", { name: "Remove seedbox" }));

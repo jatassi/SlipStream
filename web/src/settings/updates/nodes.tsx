@@ -36,7 +36,7 @@ function NodeRow({ node }: { node: UpdatesNode }) {
         <span className="text-ink-2">{nodeRowWords(row)}</span>
       </div>
       {row.state === "failed" && <RetryButton node={node} />}
-      {row.state === "manual" && <ReadOnlyField label="Pull command" value={row.pull} />}
+      {row.state === "manual" && <ReadOnlyField label="Image" value={row.pull} />}
     </li>
   );
 }

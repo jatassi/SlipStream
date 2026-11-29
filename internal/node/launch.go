@@ -70,7 +70,7 @@ func adopt(env Env, dir string) error {
 		_, _ = fmt.Fprintf(os.Stderr, "The packaged version %s is older than the running version %s. SlipStream keeps %s.\n", versionOf(seed), running, running)
 		return updates.RecordAdopted(dir, seed)
 	case updates.KeepDuringUpdate:
-		_, _ = fmt.Fprintln(os.Stderr, "A package upgrade arrived during an update. SlipStream adopts it at the next start.")
+		_, _ = fmt.Fprintln(os.Stderr, "The package manager installed a new version during an update. SlipStream uses it from the next start.")
 	case updates.KeepCopy:
 	}
 	return nil
