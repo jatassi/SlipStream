@@ -16,6 +16,8 @@ import (
 	"testing/synctest"
 	"time"
 
+	"github.com/jatassi/slipstream/internal/jobs"
+	"github.com/jatassi/slipstream/internal/jobs/jobstest"
 	"github.com/jatassi/slipstream/internal/live"
 	"github.com/jatassi/slipstream/internal/nodes"
 	"github.com/jatassi/slipstream/internal/role"
@@ -109,7 +111,7 @@ func openOn(t *testing.T, lib *storage.DB[storage.Library], r tasks.Roster, hub 
 	t.Helper()
 	s, err := tasks.Open(t.Context(), tasks.Config{
 		Library: lib, Catalog: catalog, Roster: r, Zone: time.UTC, Rand: rand.New(rand.NewPCG(1, 2)), //nolint:gosec // seeded on purpose so tests replay
-		Hub: hub, Changed: quiet{}, Progressed: still{}, Log: slog.New(slog.DiscardHandler),
+		Hub: hub, Changed: quiet{}, Progressed: still{}, Gate: jobs.Gate{Updating: jobstest.Hold()}, Log: slog.New(slog.DiscardHandler),
 	})
 	if err != nil {
 		t.Fatal(err)

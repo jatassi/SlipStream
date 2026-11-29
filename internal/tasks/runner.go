@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/jatassi/slipstream/internal/jobs"
 	"github.com/jatassi/slipstream/internal/nodes"
 	"github.com/jatassi/slipstream/internal/role"
 	"github.com/jatassi/slipstream/internal/rpc"
@@ -340,23 +341,29 @@ func (s *Scheduler) unit(a *active, u Unit, node role.NodeID) result {
 	return res
 }
 
-// runUnit runs u through its task's Run, unless the task pauses while
-// Reconciling and the Controller is.
+// runUnit runs u through its task's Run, unless the gate pauses it: every
+// task while this Node updates, and a task that pauses while Reconciling
+// while the Controller is.
 func (s *Scheduler) runUnit(a *active, u Unit, node role.NodeID, who peer) result {
 	r := a.run
-	if r.task.WhileReconciling == Pauses {
-		var paused bool
-		err := s.cfg.Library.Read(a.runCtx, func(ctx context.Context, rd storage.Reader[file]) error {
-			var err error
-			paused, err = s.cfg.Reconciling(ctx, rd)
-			return err
-		})
-		if err == nil && paused {
-			err = PausedWhileReconciling(r.task.Name)
-		}
-		if err != nil {
-			return classify(a.runCtx, err, u.Place, who)
-		}
+	var reason jobs.Reason
+	err := s.cfg.Library.Read(a.runCtx, func(ctx context.Context, rd storage.Reader[file]) error {
+		var err error
+		reason, err = s.cfg.Gate.Start(ctx, rd)
+		return err
+	})
+	switch {
+	case err != nil:
+	case reason == jobs.Updating:
+		s.mu.Lock()
+		s.held[r.task.ID] = true
+		s.mu.Unlock()
+		err = PausedWhileUpdating(r.task.Name)
+	case reason == jobs.Reconciling && r.task.WhileReconciling == Pauses:
+		err = PausedWhileReconciling(r.task.Name)
+	}
+	if err != nil {
+		return classify(a.runCtx, err, u.Place, who)
 	}
 	p := &Progress{step: func(st Step) { s.stepped(a, u.Key, st) }, trigger: r.trigger}
 	res := classify(a.runCtx, r.task.Run(a.runCtx, placedOn(u, node), p), u.Place, who)

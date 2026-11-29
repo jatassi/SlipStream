@@ -454,7 +454,10 @@ func (n *Node) startController(ctx context.Context) error {
 	}
 	arrivals := roots.NewArrivals()
 	fenced := nodes.FencedEvent.Bind(n.hub)
-	var systems *nodesystem.Nodes
+	var (
+		systems  *nodesystem.Nodes
+		upgrader *updates.Updates
+	)
 	conversionRuns = converting.Def.Serve(
 		deriveConversions(&built),
 		func(ctx context.Context, tx *storage.Tx[storage.Library], id role.NodeID, res *cv1.Result) error {
@@ -503,11 +506,12 @@ func (n *Node) startController(ctx context.Context) error {
 			downloads.Touch(ids...)
 			fenced.Publish(ctx, nodes.Fenced{Superseded: superseded})
 		},
-		Paired:  reconciling.Paired,
-		Pending: reconciling.Pending,
-		Timings: n.cfg.Timings.Nodes,
-		Stall:   n.cfg.Timings.Role.Stall,
-		Log:     n.rootLog.With("subsystem", "nodes"),
+		Updating: func(id nodes.ID) nodes.UpdateStanding { return upgrader.Updating(id) },
+		Paired:   reconciling.Paired,
+		Pending:  reconciling.Pending,
+		Timings:  n.cfg.Timings.Nodes,
+		Stall:    n.cfg.Timings.Role.Stall,
+		Log:      n.rootLog.With("subsystem", "nodes"),
 	})
 	if err != nil {
 		return err
@@ -891,7 +895,7 @@ func (n *Node) startController(ctx context.Context) error {
 		Log:         n.rootLog.With("subsystem", "requests"),
 		ReadHook:    n.env.Test.BeforeRequestsPass,
 	})
-	upgrader := updates.New(updates.Config{
+	upgrader = updates.New(updates.Config{
 		Library: lib.db,
 		Dir:     n.env.DataDir.lifecycle(n.cfg.Timings.Backups.WindowsRetry),
 		Install: n.env.Install,
@@ -936,14 +940,14 @@ func (n *Node) startController(ctx context.Context) error {
 			Today:    n.today,
 			Log:      n.rootLog.With("subsystem", "metadata-refresh"),
 		}, found, kept), append(append(append(registry.Tasks(), seeding.Task(), servers.RenewalTask(), subtitler.Task(), reach.Task()), pipeline.Tasks()...), n.env.Test.tasks(started)...)...),
-		Roster:      side,
-		Zone:        n.zone(),
-		Rand:        n.tasksRand,
-		Hub:         n.hub,
-		Changed:     tasks.ChangedEvent.Bind(n.hub),
-		Progressed:  tasks.ProgressEvent.Bind(n.hub),
-		Reconciling: reconciling.Blocked,
-		Log:         n.rootLog.With("subsystem", "tasks"),
+		Roster:     side,
+		Zone:       n.zone(),
+		Rand:       n.tasksRand,
+		Hub:        n.hub,
+		Changed:    tasks.ChangedEvent.Bind(n.hub),
+		Progressed: tasks.ProgressEvent.Bind(n.hub),
+		Gate:       n.wide(),
+		Log:        n.rootLog.With("subsystem", "tasks"),
 	})
 	if err != nil {
 		return err
@@ -996,7 +1000,7 @@ func (n *Node) startController(ctx context.Context) error {
 	n.claimed.Go("roots", homes.Run)
 	n.claimed.Go("indexers", registry.Run)
 	n.claimed.Go("grabs", pipeline.Run)
-	n.claimed.Go("update hold", liftWakes(n.hub, pipeline.Lifted, found.Touch, poke.Wake, copies.Touch))
+	n.claimed.Go("update hold", liftWakes(n.hub, pipeline.Lifted, found.Touch, poke.Wake, copies.Touch, scheduler.Lifted))
 	n.claimed.Go("torrent clients", clients.Run)
 	n.claimed.Go("reconciling", keeper.Run)
 	n.claimed.Go("transfers", copies.Run)

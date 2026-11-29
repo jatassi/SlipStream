@@ -12,6 +12,8 @@ import (
 	"time"
 
 	"github.com/jatassi/slipstream/internal/health"
+	"github.com/jatassi/slipstream/internal/jobs"
+	"github.com/jatassi/slipstream/internal/jobs/jobstest"
 	"github.com/jatassi/slipstream/internal/nodes"
 	"github.com/jatassi/slipstream/internal/role"
 	"github.com/jatassi/slipstream/internal/setting"
@@ -284,7 +286,7 @@ func TestStepUnknownTotal(t *testing.T) {
 		f := &frames{}
 		s, err := tasks.Open(t.Context(), tasks.Config{
 			Library: lib, Catalog: []tasks.Task{walk}, Roster: roster{}, Zone: time.UTC, Rand: rand.New(rand.NewPCG(1, 2)), //nolint:gosec // seeded on purpose so tests replay
-			Hub: newHub(t), Changed: quiet{}, Progressed: f, Log: slog.New(slog.DiscardHandler),
+			Hub: newHub(t), Changed: quiet{}, Progressed: f, Gate: jobs.Gate{Updating: jobstest.Hold()}, Log: slog.New(slog.DiscardHandler),
 		})
 		if err != nil {
 			t.Fatal(err)

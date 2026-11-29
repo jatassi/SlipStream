@@ -24,6 +24,26 @@ var HealthAbout = health.About{
 	Events: []live.Event{ChangedEvent},
 }
 
+// UpdateStanding is NotUpdating, Updating, UpdateFailed or ManualUpdate.
+type UpdateStanding interface{ standing() }
+
+type (
+	NotUpdating struct{}
+	// Updating holds a Node's version item unsure while it converges.
+	Updating struct{}
+	// UpdateFailed is a Node that couldn't update to Version and is still
+	// on Still.
+	UpdateFailed struct{ Version, Still string }
+	// ManualUpdate is a Docker Node still on Still, updated by pulling
+	// Pull.
+	ManualUpdate struct{ Version, Still, Pull string }
+)
+
+func (NotUpdating) standing()  {}
+func (Updating) standing()     {}
+func (UpdateFailed) standing() {}
+func (ManualUpdate) standing() {}
+
 // HealthSource answers what is wrong with the Nodes from the board, the
 // probe verdicts kept from their facts and the results skipped from them,
 // and re-runs a Node's probes for Check now. It stores nothing.
@@ -41,7 +61,7 @@ func (s *Service) HealthSource() health.Source {
 			s.mu.Lock()
 			probes := maps.Clone(s.probes)
 			s.mu.Unlock()
-			a := itemsOf(s.Board(), probes, rejected)
+			a := itemsOf(s.Board(), probes, rejected, s.cfg.Updating)
 			if fenced && fence.State == Unproven {
 				a.Items = append(a.Items, unprovenItem(s.Board(), fence))
 			}
@@ -64,13 +84,13 @@ var probeFixes = map[role.ProbeReason]string{
 }
 
 // itemsOf is the Nodes category's answer on b: a Node lapsed or on another
-// version fails; a Node waiting to be adopted warns, linked to Reconciling;
+// version fails, unless it is updating, which is unsure; a Node waiting to be adopted warns, linked to Reconciling;
 // a probe that fails or is weak for a Role the Node holds
 // fails or warns; results skipped from a Node and the Controller covering a
 // Role warn. A Node away inside its grace, and a probe whose verdict isn't
 // in since the Controller started, is unsure, so a blip or a restart
 // neither raises nor clears.
-func itemsOf(b *Board, probes map[ID][]role.ProbeResult, rejected map[ID]role.Rejected) health.Answer {
+func itemsOf(b *Board, probes map[ID][]role.ProbeResult, rejected map[ID]role.Rejected, updating func(ID) UpdateStanding) health.Answer {
 	var a health.Answer
 	for i, v := range b.nodes {
 		key := health.KeyOf(v.ID.String())
@@ -81,7 +101,16 @@ func itemsOf(b *Board, probes map[ID][]role.ProbeResult, rejected map[ID]role.Re
 		case LapsedNode:
 			a.Items = append(a.Items, nodeItem(v, v.Name+" has been offline for longer than the Offline grace. Start SlipStream on it, or remove it if you no longer use it.", "Offline since"))
 		case MismatchedNode:
-			a.Items = append(a.Items, nodeItem(v, v.Name+" runs another version of SlipStream. Update it to the Controller's version.", "Since"))
+			switch u := updating(v.ID).(type) {
+			case NotUpdating:
+				a.Items = append(a.Items, nodeItem(v, v.Name+" runs another version of SlipStream. Update it to the Controller's version.", "Since"))
+			case Updating:
+				a.Unsure = append(a.Unsure, health.Unsure{Key: key, Says: health.Says{Subject: v.Name, Text: v.Name + " is updating to the Controller's version."}})
+			case UpdateFailed:
+				a.Items = append(a.Items, nodeItem(v, v.Name+" couldn't update to "+u.Version+" and is still on "+u.Still+". It starts no new work until it updates. Retry it in Settings > Updates.", "Since"))
+			case ManualUpdate:
+				a.Items = append(a.Items, nodeItem(v, v.Name+" is still on "+u.Still+". Pull "+u.Pull+" on it and recreate the container.", "Since"))
+			}
 		}
 		if v.Pending {
 			a.Items = append(a.Items, pendingItem(v))
