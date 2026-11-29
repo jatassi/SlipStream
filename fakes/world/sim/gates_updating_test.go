@@ -215,7 +215,7 @@ func movesStart() updatingStart {
 			return mw.World
 		},
 		start: func(t *testing.T, _ *sim.World, hold func()) {
-			plan := previewOver(t, mw, "movies-f")
+			plan := previewOver(t, mw)
 			hold()
 			if code := problemCode(t, "startMoves while updating", startOver(mw, plan.Token, 1), http.StatusConflict); code != "updating" {
 				t.Errorf("startMoves while updating answered %s, want updating", code)
@@ -223,7 +223,7 @@ func movesStart() updatingStart {
 		},
 		waiting: func(*testing.T, *sim.World) string { return "" },
 		ran: func(t *testing.T, _ *sim.World) bool {
-			return startOver(mw, previewOver(t, mw, "movies-f").Token, 1).Status == http.StatusAccepted
+			return startOver(mw, previewOver(t, mw).Token, 1).Status == http.StatusAccepted
 		},
 	}
 }

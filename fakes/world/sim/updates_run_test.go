@@ -533,7 +533,7 @@ func quiescedJobs() []quiescedJob {
 				return mw.World
 			},
 			start: func(t *testing.T, _ *runWorld) {
-				if reply := startOver(mw, previewOver(t, mw, "movies-f").Token, 1); reply.Status != http.StatusAccepted {
+				if reply := startOver(mw, previewOver(t, mw).Token, 1); reply.Status != http.StatusAccepted {
 					t.Fatalf("startMoves = %d %s, want 202", reply.Status, reply.Body)
 				}
 			},
