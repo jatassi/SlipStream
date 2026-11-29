@@ -51,7 +51,7 @@ func Routes(r *api.Router, n Owner) {
 		ID: "retryNodeUpdate", Method: http.MethodPost, Path: "/updates/nodes/{node}/retry",
 		Summary: "Try a Node's failed update again now",
 		Status:  http.StatusNoContent,
-		Errors:  []*api.Code{nodeNotFound, notBuiltYet},
+		Errors:  []*api.Code{nodeNotFound},
 	}, retryNodeUpdate(n))
 	api.Register(o, api.Admin, api.Op{
 		ID: "previewRollback", Method: http.MethodGet, Path: "/updates/rollback/preview",

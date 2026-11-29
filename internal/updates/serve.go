@@ -419,3 +419,19 @@ func failureOf(token string) Failure {
 }
 
 func isMain(name string) bool { return strings.TrimSuffix(path.Base(name), ".exe") == "slipstream" }
+
+// converging reports a Worker still updating to v outside the lock: it
+// was served v's set and its link is up on another version.
+func (s *service) converging(board *nodes.Board, v semver.Version) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for id, f := range s.per {
+		if f.Version.Compare(v) != 0 {
+			continue
+		}
+		if view, ok := board.Node(id); ok && view.Standing == nodes.MismatchedNode {
+			return true
+		}
+	}
+	return false
+}

@@ -51,13 +51,17 @@ const heldTask tasks.TaskID = "held"
 
 func launchRun(t *testing.T) *runWorld {
 	t.Helper()
-	r := &runWorld{
-		t: t, shared: fake.NewShared(), program: sim.NewProgram(t, "2.5.0"),
-		release: make(chan struct{}), armed: new(atomic.Bool), swapped: new(atomic.Pointer[lifecycle.Update]),
-	}
+	r := newRunWorld(t)
 	r.w = sim.Launch(t, simtest.Home(t), r.options()...)
 	r.serveFeed()
 	return r
+}
+
+func newRunWorld(t *testing.T) *runWorld {
+	return &runWorld{
+		t: t, shared: fake.NewShared(), program: sim.NewProgram(t, "2.5.0"),
+		release: make(chan struct{}), armed: new(atomic.Bool), swapped: new(atomic.Pointer[lifecycle.Update]),
+	}
 }
 
 // options runs home from the program folder, with the held task and the
@@ -98,8 +102,9 @@ func (r *runWorld) keepSwapped(dir lifecycle.Dir) func(updates.UpdateStep) error
 }
 
 // serveFeed serves fake-releasefeed on the world's network and restarts
-// home on it, with the harness's extra key, from the program folder.
-func (r *runWorld) serveFeed() {
+// home on it, with the harness's extra key, from the program folder. It
+// answers the feed's URL and the key.
+func (r *runWorld) serveFeed() (feed, key string) {
 	t := r.t
 	t.Helper()
 	pub, sec, err := minisign.GenerateKey(rand.Reader)
@@ -131,10 +136,12 @@ func (r *runWorld) serveFeed() {
 	})
 	home := r.w.Node("home")
 	home.Stop()
-	editConfig(t, home.DataDir(), "http://"+l.Addr().String(), string(line))
+	feed, key = "http://"+l.Addr().String(), string(line)
+	editConfig(t, home.DataDir(), feed, key)
 	r.program.Use()
 	home.Start()
 	synctest.Wait()
+	return feed, key
 }
 
 func heldTaskOf(hold func(context.Context)) tasks.Task {

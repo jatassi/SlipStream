@@ -11,7 +11,6 @@ import (
 	"path/filepath"
 	"runtime"
 	"slices"
-	"strings"
 	"sync"
 	"time"
 
@@ -23,7 +22,6 @@ import (
 	"github.com/jatassi/slipstream/internal/pb/slipstream/link/v1/linkv1connect"
 	"github.com/jatassi/slipstream/internal/rpc"
 	"github.com/jatassi/slipstream/internal/semver"
-	"github.com/jatassi/slipstream/internal/storage"
 	"github.com/jatassi/slipstream/internal/storing"
 	"github.com/jatassi/slipstream/internal/updates/manifest"
 )
@@ -187,7 +185,7 @@ func (f *Follower) run(ctx context.Context, want semver.Version, m manifest.Mani
 	if err != nil {
 		return err
 	}
-	run := Run{ID: strings.ToLower(storage.NewUUID().String()), From: f.cfg.Self.Version, To: want, Cause: lifecycle.CauseWindow}
+	run := Run{ID: newRunID(), From: f.cfg.Self.Version, To: want, Cause: lifecycle.CauseWindow}
 	f.cfg.Gate.Hold(ctx, run.ID)
 	rec := run.Record(lifecycle.Quiescing, f.cfg.Clock())
 	if err := f.cfg.Dir.Begin(rec); err != nil {

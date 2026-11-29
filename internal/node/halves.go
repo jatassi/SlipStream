@@ -58,6 +58,7 @@ import (
 	"github.com/jatassi/slipstream/internal/pb/slipstream/downloading/v1/downloadingv1connect"
 	"github.com/jatassi/slipstream/internal/pb/slipstream/housekeeping/v1/housekeepingv1connect"
 	linkv1 "github.com/jatassi/slipstream/internal/pb/slipstream/link/v1"
+	"github.com/jatassi/slipstream/internal/pb/slipstream/link/v1/linkv1connect"
 	"github.com/jatassi/slipstream/internal/pb/slipstream/media/v1/mediav1connect"
 	msv1 "github.com/jatassi/slipstream/internal/pb/slipstream/mediaserver/v1"
 	"github.com/jatassi/slipstream/internal/pb/slipstream/mediaserver/v1/mediaserverv1connect"
@@ -180,6 +181,9 @@ type half struct {
 	requests *requests.Requests
 	// updates installs new versions and rolls back, on a Controller.
 	updates *updates.Updates
+	// follower converges this Node on the Controller's version, on a
+	// Worker.
+	follower *updates.Follower
 	// scratch is each Converting Node's scratch volume, on a Controller.
 	scratch func(node role.NodeID) *cv1.Volume
 	// serving proxies to the Controller while a Worker holds Serving.
@@ -1037,6 +1041,8 @@ func (n *Node) startController(ctx context.Context) error {
 	n.claimed.Go("subtitles", subtitler.Run)
 	n.claimed.Go("tasks", scheduler.Run)
 	n.claimed.Go("updates", upgrader.Run)
+	n.claimed.Go("update serving", upgrader.Serve)
+	n.claimed.Go("node builds", func(ctx context.Context) error { return n.recordBuilds(ctx, side, upgrader) })
 	n.claimed.Go("library scan", found.Run)
 	n.claimed.Go("metadata", meta.Run)
 	n.claimed.Go("availability", metadata.NewAvailability(metadata.AvailabilityConfig{
@@ -1437,8 +1443,12 @@ func (n *Node) startWorker(ctx context.Context) error {
 	networkv1connect.NodeNetworkService.Mount(dispatch, netfacts.NewService(n.network))
 	housekeepingv1connect.HousekeepingService.Mount(dispatch, housekeeping.Service{Local: local})
 	n.lockstep.Handle("/", dispatch)
-	n.setHalf(&half{self: rec.NodeID, peers: side, dispatch: dispatch, holding: holding, serving: front, copier: copier})
+	changes := make(chan updates.LinkChange)
+	follower := n.newFollower(controller.Key, changes)
+	n.setHalf(&half{self: rec.NodeID, peers: side, dispatch: dispatch, holding: holding, serving: front, copier: copier, follower: follower})
 	n.link.Keep(controller)
+	n.claimed.Go("update follow", follower.Run)
+	n.claimed.Go("controller link", func(ctx context.Context) error { return n.feedController(ctx, controller.Key, changes) })
 	n.claimed.Go("pairing", side.Run)
 	n.claimed.Go("superseded", func(ctx context.Context) error { return side.Tell(ctx, n.cfg.Timings.Pairing.SupersededDial) })
 	n.claimed.Go("serving", front.Follow)
@@ -1785,4 +1795,117 @@ func notedConversions(built *atomic.Pointer[conversions.Conversions], id role.No
 	if c := built.Load(); c != nil {
 		c.Noted(id, scope)
 	}
+}
+
+// claimUpdates serves UpdateService on a Controller, recording the build
+// each caller's Hello reported first, and answers Unimplemented on any
+// other Node.
+type claimUpdates struct{ n *Node }
+
+func (c claimUpdates) handler(ctx context.Context) (linkv1connect.UpdateServiceHandler, error) {
+	h := c.n.half.Load()
+	if h == nil || h.updates == nil {
+		return linkv1connect.UnimplementedUpdateServiceHandler{}, nil
+	}
+	id, known := h.nodes.Caller(ctx)
+	info, said := link.PeerInfoOf(ctx)
+	if known && said {
+		if err := h.updates.NodeBuilt(ctx, id, updates.BuildOf(info.Version, info.OS, info.Arch, info.InstallKind)); err != nil {
+			return nil, err
+		}
+	}
+	return h.updates.Service(), nil
+}
+
+func (c claimUpdates) GetManifest(ctx context.Context, req *linkv1.GetManifestRequest) (*linkv1.GetManifestResponse, error) {
+	h, err := c.handler(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return h.GetManifest(ctx, req)
+}
+
+func (c claimUpdates) FetchArtifact(ctx context.Context, req *linkv1.FetchArtifactRequest, out linkv1connect.UpdateServiceFetchArtifactServerStream) error {
+	h := c.n.half.Load()
+	if h == nil || h.updates == nil {
+		return linkv1connect.UnimplementedUpdateServiceHandler{}.FetchArtifact(ctx, req, out)
+	}
+	return h.updates.Service().FetchArtifact(ctx, req, out)
+}
+
+// recordBuilds stores each Node's build on every Live change (R16).
+func (n *Node) recordBuilds(ctx context.Context, roster *nodes.Service, u *updates.Updates) error {
+	for c := range n.link.Subscribe(ctx) {
+		up, isLive := c.State.(link.Live)
+		id, known := roster.NodeOf(c.Key)
+		if !isLive || !known {
+			continue
+		}
+		if err := u.NodeBuilt(ctx, id, updates.BuildOf(up.Peer.Version, up.Peer.OS, up.Peer.Arch, up.Peer.InstallKind)); err != nil && ctx.Err() == nil {
+			n.log.Error("SlipStream couldn't record a Node's version", "err", err.Error())
+		}
+	}
+	return nil
+}
+
+// newFollower is the Worker's Follower over the Controller key's link
+// changes.
+func (n *Node) newFollower(controller link.Key, changes <-chan updates.LinkChange) *updates.Follower {
+	trust, err := updates.NewTrust(n.cfg.Updates.ExtraKey)
+	if err != nil {
+		panic("node: the extra key was read at start: " + err.Error())
+	}
+	return updates.NewFollower(updates.FollowConfig{
+		Client:     n.link.UpdateClient(controller),
+		Changes:    changes,
+		Dir:        n.lifecycleDir(),
+		State:      n.stateFile(),
+		Cache:      n.updatesCache(),
+		Trust:      trust,
+		Self:       n.self(),
+		Install:    n.env.Install,
+		Layout:     n.env.Layout,
+		Mode:       n.updateMode(),
+		Supervisor: n.env.Supervisor,
+		Gate:       n.updating,
+		Running:    noConversions,
+		Volume:     n.store.Volume,
+		Swap:       n.swapForUpdate,
+		Previous:   n.awaitRestartOf,
+		Timings:    n.cfg.Timings.Updates,
+		Clock:      time.Now,
+		Log:        n.rootLog.With("subsystem", "updates"),
+	})
+}
+
+// noConversions is the Worker's running Conversions until converting
+// lists them.
+func noConversions(context.Context) ([]jobs.Job, error) { return nil, nil }
+
+// feedController sends the Controller key's link state now, then each
+// change to it.
+func (n *Node) feedController(ctx context.Context, controller link.Key, out chan<- updates.LinkChange) error {
+	changes := n.link.Subscribe(ctx)
+	send := func(st link.State) bool {
+		select {
+		case out <- linkChangeOf(st):
+			return true
+		case <-ctx.Done():
+			return false
+		}
+	}
+	if !send(n.link.State(controller)) {
+		return nil
+	}
+	for c := range changes {
+		if c.Key == controller && !send(c.State) {
+			return nil
+		}
+	}
+	return nil
+}
+
+func linkChangeOf(s link.State) updates.LinkChange {
+	up, isLive := s.(link.Live)
+	return updates.LinkChange{Live: isLive, Matched: up.Matched, PeerVersion: up.Peer.Version}
 }

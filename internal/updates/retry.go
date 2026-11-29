@@ -25,3 +25,11 @@ func (u *Updates) Retry(ctx context.Context, node nodes.ID) error {
 	}
 	return nil
 }
+
+// windowOpened clears the failures a Maintenance window tries again: no
+// space, a failed download and a failed swap.
+func (u *Updates) windowOpened(ctx context.Context) error {
+	return u.write(ctx, func(ctx context.Context, tx *storage.Tx[storage.Library]) error {
+		return db.New(tx).ClearRetryingFailures(ctx)
+	})
+}

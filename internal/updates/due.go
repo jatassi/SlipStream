@@ -114,6 +114,11 @@ func (u *Updates) InstallTask() tasks.Task {
 }
 
 func (u *Updates) runInstall(ctx context.Context, _ tasks.Unit, p *tasks.Progress) error {
+	if p.Trigger() != tasks.ByRunNow {
+		if err := u.windowOpened(ctx); err != nil {
+			return err
+		}
+	}
 	f, err := u.dueFacts(ctx, p.Trigger())
 	if err != nil {
 		return err

@@ -191,7 +191,7 @@ func (u *Updates) start(ctx context.Context, r Run) error {
 	}
 	u.mu.Lock()
 	defer u.mu.Unlock()
-	if u.run != nil {
+	if u.run != nil || u.serving.converging(u.cfg.Roster.Board(), u.cfg.Self.Version) {
 		return ErrRunning
 	}
 	_, open, err := u.cfg.Dir.Read()
