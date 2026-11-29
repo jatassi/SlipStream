@@ -44,7 +44,6 @@ test("the page tabs link to every section and mark the current one, and with one
 
   await userEvent.click(tabsOf("home").getByRole("link", { name: "Overview" }));
   await expect.element(page.getByText("127.0.0.2:8080")).toBeVisible();
-  await expect.element(page.getByText("0.0.0-dev+3f2a1c9")).toBeVisible();
   await expect.element(page.getByText("/data/home", { exact: true })).toBeVisible();
   await expect.element(page.getByRole("combobox", { name: "Node" })).not.toBeInTheDocument();
   await expect

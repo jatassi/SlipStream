@@ -40,6 +40,7 @@ import { remoteAccessSection } from "./remote-access";
 import type { SettingsGroup, SettingsSection } from "./section";
 import { SignInSection } from "./sign-in";
 import { subtitlesSection } from "./subtitles";
+import { updatesSection } from "./updates/section";
 
 const addressSection: SettingsSection = {
   id: "address",
@@ -158,6 +159,7 @@ export const settingsGroups: readonly [SettingsGroup, ...SettingsGroup[]] = [
       emailSection,
       mediaServersSection,
       notificationsSection,
+      updatesSection,
     ],
   },
 ];
