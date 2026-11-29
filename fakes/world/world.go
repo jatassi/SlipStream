@@ -269,6 +269,9 @@ func checkOptions(opts Options, fakes []fake.Spec) error {
 			}
 		}
 	}
+	if opts.Scenario.Updates != nil {
+		return fmt.Errorf("scenario %s has an updates block, whose program folders and releases the process world doesn't build yet", opts.Scenario.Name)
+	}
 	if opts.Origin.Kind != FromSteps && opts.Origin.Kind != FromTest {
 		return fmt.Errorf("launch %s: the options name no origin", opts.Scenario.Name)
 	}
