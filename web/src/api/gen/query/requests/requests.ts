@@ -120,6 +120,7 @@ import type {
   ListRequestsParams,
   MakeRequest401,
   MakeRequest403,
+  MakeRequest404,
   MakeRequest409,
   MakeRequest422,
   MakeRequest429,
@@ -409,6 +410,7 @@ export const getMakeRequestMutationOptions = <
   TError = ErrorType<
     | MakeRequest401
     | MakeRequest403
+    | MakeRequest404
     | MakeRequest409
     | MakeRequest422
     | MakeRequest429
@@ -454,6 +456,7 @@ export type MakeRequestMutationBody = MakeRequestInputBody;
 export type MakeRequestMutationError = ErrorType<
   | MakeRequest401
   | MakeRequest403
+  | MakeRequest404
   | MakeRequest409
   | MakeRequest422
   | MakeRequest429
@@ -469,6 +472,7 @@ export const useMakeRequest = <
   TError = ErrorType<
     | MakeRequest401
     | MakeRequest403
+    | MakeRequest404
     | MakeRequest409
     | MakeRequest422
     | MakeRequest429

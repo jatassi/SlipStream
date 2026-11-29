@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/jatassi/slipstream/internal/history/entry"
@@ -93,7 +94,9 @@ func (s *Requests) Create(ctx context.Context, by identity.Account, a Asking) (M
 	}
 	p, err := s.prepare(ctx, a.Type, a.Key)
 	switch {
-	case errors.Is(err, works.ErrNotFound) || errors.As(err, new(*library.RefusedError)):
+	case errors.Is(err, works.ErrNotFound):
+		return Made{}, ErrNotInCatalog
+	case errors.As(err, new(*library.RefusedError)):
 		return Made{}, ErrNotRequestable
 	case err != nil:
 		return Made{}, err
@@ -128,7 +131,7 @@ func (s *Requests) Create(ctx context.Context, by identity.Account, a Asking) (M
 func (s *Requests) picked(a Asking) error {
 	desc, _ := s.cfg.Works.Describe(a.Type)
 	if desc.Items == works.ItemsMany && len(a.Ask.Levels) == 0 && len(a.Ask.Items) == 0 {
-		return &NoPicksError{Level: desc.Levels[0].One, Item: desc.Item.One}
+		return &NoPicksError{Level: strings.ToLower(desc.Levels[0].One), Item: strings.ToLower(desc.Item.One)}
 	}
 	return nil
 }
@@ -163,7 +166,7 @@ func (s *Requests) createIn(ctx context.Context, tx *storage.Tx[storage.Library]
 	switch refused {
 	case picks.None:
 	case picks.NotInWork:
-		return created{}, ErrNotRequestable
+		return created{}, ErrNotInCatalog
 	case picks.AlreadyAvailable:
 		return created{}, ErrAlreadyAvailable
 	case picks.AlreadyRequested:

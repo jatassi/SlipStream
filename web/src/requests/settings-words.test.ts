@@ -41,7 +41,7 @@ const cases: readonly [
     true,
     [films({ count: 0 }), shows({ count: 2 })],
     true,
-    ["2 shows", "every film yourself", "auto-approve"],
+    ["2 shows", "each film Request yourself", "auto-approve"],
     ["0 films", "Every"],
   ],
   [

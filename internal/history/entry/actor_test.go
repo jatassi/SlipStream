@@ -13,7 +13,7 @@ func TestAnActorIsWordedAsItsSubject(t *testing.T) {
 	}{
 		{entry.Actor{Name: "Ada"}, "Ada"},
 		{entry.Actor{APIKey: true}, "An app using the API key"},
-		{entry.Actor{For: "Sam"}, "Automatic approval for Sam"},
+		{entry.Actor{For: "Sam"}, "Sam's Request"},
 	} {
 		if got := c.actor.Subject(); got != c.want {
 			t.Errorf("%+v.Subject() = %q, want %q", c.actor, got, c.want)

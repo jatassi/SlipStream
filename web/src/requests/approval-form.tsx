@@ -20,7 +20,7 @@ import {
 import { type ApprovalSearch, leadSentence } from "./approval-words";
 
 const approveForm = z.object({
-  reason: z.string().trim().max(200, "Use 200 characters or fewer"),
+  reason: z.string().trim().max(200, "Use 200 characters or fewer."),
 });
 
 const searchNow: { search: ApprovalSearch } = { search: "now" };

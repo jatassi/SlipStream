@@ -15,11 +15,13 @@ export type RowPicks = {
   readonly toggle: (id: string, range: boolean) => void;
 };
 
+/** The stage, led by Delayed. A failed download stops searching, so a Delayed row with one doesn't read Searching. */
 function Stage({ row }: { row: RequestsAdminRequest }) {
+  const stopped = row.stage === "searching" && row.delayedWhy.includes("failed");
   return (
     <span className="flex items-center gap-2 tabular-nums">
       {row.delayed && <Chip>Delayed</Chip>}
-      {[stageWords[row.stage], progressWords(row)].filter(Boolean).join(" ")}
+      {!stopped && [stageWords[row.stage], progressWords(row)].filter(Boolean).join(" ")}
     </span>
   );
 }

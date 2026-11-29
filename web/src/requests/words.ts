@@ -63,13 +63,14 @@ export const delayedWords = (
   after: number,
 ): readonly string[] => why.map((each) => delayed[each](after));
 
-/** Why an auto-approval couldn't add a Pending Request, naming its Content Type. */
-export function blockedWords(
+/** Why an auto-approval couldn't add a Pending Request, in its Content Type's noun. */
+function blockedWords(
   blocked: NonNullable<RequestsAdminRequestBlocked>,
-  type: Pick<WorksContentType, "name">,
+  type: Pick<WorksContentType, "work">,
 ): string {
+  const works = type.work.many.toLowerCase();
   const because =
-    blocked === "type_off" ? `${type.name} are turned off` : `no root is set for ${type.name}`;
+    blocked === "type_off" ? `${works} are turned off` : `no root is set for ${works}`;
   return `Couldn't add this automatically because ${because}.`;
 }
 

@@ -38,7 +38,7 @@ func Routes(r *api.Router, n Owner) {
 		ID: "getRequestable", Method: http.MethodGet, Path: "/account/requests/catalog/{contentType}/{key}",
 		Summary: "Get the request sheet of a Work: its levels and Items with what the library has of each",
 		Status:  http.StatusOK,
-		Errors:  []*api.Code{notRequestable, searchingTooOften.Code, catalogUnreachable, requestNotFound},
+		Errors:  []*api.Code{notRequestable, searchingTooOften.Code, catalogUnreachable, catalogNotFound},
 	}, getRequestable(n))
 
 	api.Register(o, api.Account, api.Op{
@@ -46,7 +46,7 @@ func Routes(r *api.Router, n Owner) {
 		Summary: "Ask for a Work, or some of its levels and Items",
 		Status:  http.StatusCreated,
 		Fenced:  true,
-		Errors:  []*api.Code{alreadyRequested.Code, alreadyAvailable.Code, requestsClosed, notRequestable, searchingTooOften.Code, catalogUnreachable},
+		Errors:  []*api.Code{alreadyRequested.Code, alreadyAvailable.Code, requestsClosed, notRequestable, searchingTooOften.Code, catalogUnreachable, requestNotFound},
 	}, makeRequest(n))
 
 	api.Register(o, api.Account, api.Op{

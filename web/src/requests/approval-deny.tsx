@@ -7,7 +7,7 @@ import { Button } from "../ui/button";
 import { submitErrors, useAppForm } from "../ui/form";
 
 const denyForm = z.object({
-  reason: z.string().trim().min(1, "Enter a reason").max(200, "Use 200 characters or fewer"),
+  reason: z.string().trim().min(1, "Enter a reason.").max(200, "Use 200 characters or fewer."),
 });
 
 /** The sheet's Deny step, which asks for the reason the requester reads. */
@@ -43,7 +43,9 @@ export function DenyForm({
     >
       <form.AppForm>
         <p className="text-body text-ink-1">
-          {`Denying adds nothing to the library, and ${detail.requester?.name ?? "the Former Member"} can ask again.`}
+          {detail.requester === null
+            ? "Denying adds nothing to the library."
+            : `Denying adds nothing to the library, and ${detail.requester.name} can ask again.`}
         </p>
         <form.AppField name="reason">
           {(field) => <field.TextArea label="Reason" rows={2} />}

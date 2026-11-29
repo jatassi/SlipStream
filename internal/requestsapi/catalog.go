@@ -60,7 +60,7 @@ func getRequestable(n Owner) func(context.Context, identity.Account, *catalogInp
 		}
 		sh, err := owned(n).Sheet(ctx, by, works.TypeID(in.ContentType), key)
 		if errors.Is(err, works.ErrNotFound) || errors.Is(err, works.ErrNotOnSource) {
-			return nil, requestNotFound.Because("The metadata source has nothing with this key.")
+			return nil, catalogNotFound.Because("Search again and pick one of the results.")
 		}
 		if err != nil {
 			return nil, answer(err)
