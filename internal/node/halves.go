@@ -907,7 +907,7 @@ func (n *Node) startController(ctx context.Context) error {
 	lib.ids.SetGranter(identity.Granters{servers.Granter(), reqs.Granter()})
 	cat.Seal()
 
-	started := Half{Link: n.link, Dispatch: dispatch, Local: local, Library: lib.db, Controls: controls, Cluster: cluster, Clients: clients, Imports: found, Transfers: copies, Moves: mover, Conversions: converts, Requests: reqs, Hub: n.hub}
+	started := Half{Link: n.link, Dispatch: dispatch, Local: local, Library: lib.db, Controls: controls, Cluster: cluster, Clients: clients, Imports: found, Transfers: copies, Moves: mover, Conversions: converts, Requests: reqs, Hub: n.hub, Updating: n.updating}
 	scheduler, err = tasks.Open(ctx, tasks.Config{
 		Library: lib.db,
 		Catalog: append(catalog(housekeeping.Config{
@@ -1023,8 +1023,8 @@ func (n *Node) startController(ctx context.Context) error {
 	return nil
 }
 
-// liftWakes runs each wake once this Node's update hold lifts, so the
-// start loops that waited on it run again.
+// liftWakes runs each wake once this Node's update hold begins or lifts,
+// so the start loops that read it read it again.
 func liftWakes(hub *live.Hub, wakes ...func()) func(context.Context) error {
 	return func(ctx context.Context) error {
 		lifted := hub.Watch(ctx, jobs.ChangedEvent)
@@ -1349,7 +1349,7 @@ func (n *Node) startWorker(ctx context.Context) error {
 	n.claimed.Go("pairing", side.Run)
 	n.claimed.Go("superseded", func(ctx context.Context) error { return side.Tell(ctx, n.cfg.Timings.Pairing.SupersededDial) })
 	n.claimed.Go("serving", front.Follow)
-	n.env.Test.started(Half{Link: n.link, Dispatch: dispatch, Local: local})
+	n.env.Test.started(Half{Link: n.link, Dispatch: dispatch, Local: local, Updating: n.updating})
 	return nil
 }
 

@@ -48,8 +48,8 @@ func (g Gate) Start(ctx context.Context, r storage.Reader[storage.Library]) (Rea
 // it to api.Updating beside ErrReconciling.
 var ErrUpdating = errors.New("SlipStream is updating")
 
-// Changed tells Admins that this Node's update hold lifted, so every
-// start that waited on it may run.
+// Changed tells Admins that this Node's update hold began or lifted, so
+// every start that reads it reads it again.
 type Changed struct{}
 
 var ChangedEvent = live.AdminEvent[Changed]("jobs.changed")
@@ -66,7 +66,11 @@ func NewUpdateHold(hub *live.Hub) *UpdateHold {
 	return &UpdateHold{changed: ChangedEvent.Bind(hub)}
 }
 
-func (u *UpdateHold) Hold(run string) { u.run.Store(&run) }
+// Hold holds run and publishes ChangedEvent.
+func (u *UpdateHold) Hold(ctx context.Context, run string) {
+	u.run.Store(&run)
+	u.changed.Publish(ctx, Changed{})
+}
 
 // Release ends the hold of run and publishes ChangedEvent. A hold of
 // another run stays.

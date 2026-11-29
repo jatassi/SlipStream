@@ -10,6 +10,7 @@ import (
 	"github.com/jatassi/slipstream/internal/downloadclients"
 	"github.com/jatassi/slipstream/internal/grabs"
 	"github.com/jatassi/slipstream/internal/imports"
+	"github.com/jatassi/slipstream/internal/jobs"
 	"github.com/jatassi/slipstream/internal/link"
 	"github.com/jatassi/slipstream/internal/live"
 	"github.com/jatassi/slipstream/internal/moves"
@@ -100,6 +101,8 @@ type Half struct {
 	Requests *requests.Requests
 	// Hub carries the Node's live events.
 	Hub *live.Hub
+	// Updating is the Node's own update hold.
+	Updating *jobs.UpdateHold
 }
 
 func (t Test) held(local *storage.DB[storage.Local]) []role.Held {

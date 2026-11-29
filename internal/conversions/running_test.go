@@ -34,7 +34,7 @@ func TestReconcilingHaltsAndUpdatingOnlyStopsNewStarts(t *testing.T) {
 			running := w.seed(t, seed{Stage: StageRunning, Node: &w.attic, Attempt: 1})
 			w.reconciling = c.gate == jobs.Reconciling
 			if c.gate == jobs.Updating {
-				w.updating.Hold("run-1")
+				w.updating.Hold(t.Context(), "run-1")
 			}
 			w.pass(t)
 			if got := w.read(t, queued.ID); (got.Node != nil) != c.placed {

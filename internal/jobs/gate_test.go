@@ -33,7 +33,7 @@ func TestTheGateAnswersReconcilingBeforeUpdating(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			hold := NewUpdateHold(live.NewHub([]live.Event{ChangedEvent}))
 			if c.held {
-				hold.Hold("run-1")
+				hold.Hold(t.Context(), "run-1")
 			}
 			got, err := Gate{Reconciling: c.reconciling, Updating: hold}.Start(t.Context(), nil)
 			if got != c.want || !errors.Is(err, c.wantErr) {
