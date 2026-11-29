@@ -154,6 +154,34 @@ Tags:
 
 The image never updates itself. Pull a newer tag and recreate the container.
 
+## Updates
+
+The Controller checks GitHub for new versions every 24 hours and installs each one in the Maintenance window once it has been public for 24 hours. **Settings > System > Updates** sets how, with **Install updates**, **Versions to install**, **Wait before installing a new version** and **Check for updates every**. **Update now** there installs the newest version at once.
+
+Every release carries a signed `manifest.json` that lists each program file with its SHA-256. A Node installs only files that a key built into SlipStream signed. The Controller downloads the files for every system its Workers run, and each Worker gets them from the Controller, never from GitHub. Each Worker then updates to the Controller's version by itself.
+
+An update finishes the running jobs, starts nothing new, replaces the program files, and restarts. The new version then runs a start-up check. On the Controller it first takes a Backup, then migrates the database. If the check fails twice, SlipStream puts the old version back and restores that Backup, and the next Maintenance window skips that version. **Roll back** in Settings > System > Updates goes back to the version before the last update, with the Backup taken before it. Everything since that Backup is lost.
+
+How each install updates:
+
+| Install | What the update replaces |
+|---|---|
+| Windows installer (MSI) and portable ZIP | The changed files in the program folder. The old ones stay beside them as `.old` until the update passes. |
+| macOS | The whole `SlipStream.app`. SlipStream updates itself only from a folder it can write to, such as Applications, and not from the disk image. |
+| Linux deb and rpm | The copy of the program in `/var/lib/slipstream/bin`, which the service runs. |
+| Linux tarball | The changed files in the folder you extracted. |
+| AppImage | The `.AppImage` file itself, so keep it in a folder your user can write to. |
+| Docker | Nothing. Pull the new tag and recreate the container. Settings > System > Updates shows the command. |
+
+The deb and the rpm install the program in `/usr/lib/slipstream`, and the service starts it with `slipstream launch run`. At each start the launcher copies a newly installed package into `/var/lib/slipstream/bin`, then runs that copy. An `apt upgrade` or `dnf upgrade` therefore takes effect at the next start. A package older than the running copy is kept aside, and the service log says so once. Host commands through `/usr/bin/slipstream` run the copy too, so run them as the service user:
+
+```sh
+sudo -u slipstream slipstream update now --version <v>
+sudo -u slipstream slipstream update rollback
+```
+
+`slipstream update rollback` also works with SlipStream stopped. It prints what the rollback restores and loses, asks you to type the version, puts the old program files back and exits. The next start restores the Backup. A Worker refuses it, because each Worker follows the Controller.
+
 ## Backups
 
 The Controller keeps its Backups in the Backups folder, `backups` inside its data dir unless its Node setting `backups.folder` names another:
@@ -197,7 +225,7 @@ Host commands act on the Node whose data dir is `--data-dir`, else `SLIPSTREAM_D
 
 | Command | What it does |
 |---|---|
-| `slipstream status` | Prints the running Node's status as JSON. While the Node starts, `phase` is `starting`, `backing up` or `restoring`, and `claim` and `url` appear once it is `ready`. |
+| `slipstream status` | Prints the running Node's status as JSON. While the Node starts, `phase` is `starting`, `backing up`, `migrating` or `restoring`, and `claim` and `url` appear once it is `ready`. During an update, `update` holds its stage and its versions. On a Controller, `update` also names the version Update now installs. |
 | `slipstream stop` | Stops the Node and waits until it releases its data dir. |
 | `slipstream restart` | Restarts the Node and prints its web address once it answers again. |
 | `slipstream config` | Prints the resolved configuration as JSON. |
@@ -206,6 +234,8 @@ Host commands act on the Node whose data dir is `--data-dir`, else `SLIPSTREAM_D
 | `slipstream join [--node-port <port>] <code>` | Joins an Unclaimed Node, stopped or running, to the Controller a Join Code names, and prints the Controller and the name it joined as. `--node-port` first saves `link.listen` at that port in `config.yaml`. |
 | `slipstream backup` | Takes a Backup on the running Controller, checks that it opens, and prints its size and path. |
 | `slipstream restore [--passphrase-file <file>] [--old-controller-off] <backup>` | Restores a Backup. With no Node running it prepares the restore for the next start; with one running, that Node restarts to finish it. Without `--passphrase-file` it asks for the passphrase. |
+| `slipstream update now --version <v>` | Installs version `<v>` on the running Controller, as Update now does. |
+| `slipstream update rollback [--version <v>]` | Rolls the Controller back to the version before the last update, running or stopped. Without `--version` it asks you to type the version. |
 | `slipstream node-address` | Prints the Node address, `SLN1-…`, that a Controller dials this Node at. |
 | `slipstream admin reset [--address <origin>] <email>` | Prints a Reset link for the Account with that email and ends its sessions. `--address` sets the address links use when none is set. |
 | `slipstream service install --user` | Runs the Node as a `systemctl --user` service, for a tarball or AppImage install. `service uninstall --user` removes it. |
