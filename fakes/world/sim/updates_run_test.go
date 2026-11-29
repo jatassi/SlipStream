@@ -10,6 +10,7 @@ import (
 	"net/url"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"sync/atomic"
 	"testing"
 	"testing/synctest"
@@ -213,6 +214,20 @@ func (r *runWorld) install() {
 	synctest.Wait()
 }
 
+// expectLead asserts GET /updates' lead state and its actions.
+func (r *runWorld) expectLead(what, state string, actions ...string) {
+	r.t.Helper()
+	v := simtest.Decode[struct {
+		Lead struct {
+			State string `json:"state"`
+		} `json:"lead"`
+		Actions []string `json:"actions"`
+	}](r.t, "getUpdates", r.call(http.MethodGet, "/api/v1/updates", "", http.StatusOK))
+	if v.Lead.State != state || !slices.Equal(v.Actions, actions) {
+		r.t.Errorf("%s: the lead is %s with %v, want %s with %v", what, v.Lead.State, v.Actions, state, actions)
+	}
+}
+
 // holdJob starts the held task, so Finishing jobs waits on its run.
 func (r *runWorld) holdJob() {
 	r.t.Helper()
@@ -282,12 +297,14 @@ func TestUpdateNowSwapsAndPasses(t *testing.T) {
 	t.Parallel()
 	synctest.Test(t, func(t *testing.T) {
 		r := launchRun(t)
+		r.expectLead("before a check", "upToDate", "check")
 		r.publish("2.5.1")
 		r.holdJob()
 		r.install()
 		if got := r.stage(); got != lifecycle.Quiescing {
 			t.Fatalf("with a task running the record is at %q, want quiescing", got)
 		}
+		r.expectLead("while finishing jobs", "updating", "cancel")
 		if code := r.problem(http.MethodPost, "/api/v1/updates/install", `{"version":"2.5.1"}`); code != "update_running" {
 			t.Errorf("a second Update now answered %s, want update_running", code)
 		}
@@ -301,6 +318,7 @@ func TestUpdateNowSwapsAndPasses(t *testing.T) {
 			t.Errorf("the swap's last record is %#v, want one move of %s, done", swapped, r.program.Exe())
 		}
 		r.expectOn("after the pass", "2.5.1")
+		r.expectLead("after the pass, 2.5.0's files never cached", "updatedToday", "check")
 		if n := r.entries("update_installed"); n != 1 {
 			t.Errorf("History holds %d Update installed entries, want 1", n)
 		}

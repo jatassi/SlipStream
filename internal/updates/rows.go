@@ -25,9 +25,6 @@ func nodeFailureOf(row db.UpdatesNodeFailure) NodeFailure {
 	return NodeFailure{Version: v, Failure: failureOf(row.Failure), At: row.At.Time()}
 }
 
-// RunView is the Controller's own run as its row and the lead read it.
-type RunView struct{}
-
 type NodeFacts struct {
 	ID   nodes.ID
 	Name string
@@ -118,12 +115,24 @@ func RowOf(f NodeFacts) Row {
 	return Downloading{Version: f.Want}
 }
 
+// controllerRow is the Controller's own run by its furthest step.
 func controllerRow(f NodeFacts) Row {
-	if f.Build == nil {
-		return UpToDate{}
-	}
 	if _, ok := f.Build.release(); !ok {
 		return DevelopmentRow{}
+	}
+	if f.Run == nil {
+		return UpToDate{}
+	}
+	switch f.Run.Step() {
+	case StepPreflight, StepDownload:
+		return Downloading{Version: f.Run.To}
+	case StepFinishingJobs:
+		return FinishingJobs{Jobs: f.Run.Jobs}
+	case StepRestart:
+		return Restarting{}
+	case StepStartupCheck:
+		return StartupCheck{}
+	case StepPassed:
 	}
 	return UpToDate{}
 }

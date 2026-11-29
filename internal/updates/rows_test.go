@@ -44,6 +44,11 @@ func TestRowOf(t *testing.T) {
 		{"not asked yet", NodeFacts{Live: true, Build: tarball}, Downloading{Version: want}},
 		{"the Controller", NodeFacts{Self: true, Live: true, Build: &Build{Version: "v2.5.1", Platform: Platform{Kind: install.MSI}}}, UpToDate{}},
 		{"a development Controller", NodeFacts{Self: true, Live: true, Build: dev}, DevelopmentRow{}},
+		{"the Controller's preflight", controllerRun(StepPreflight), Downloading{Version: want}},
+		{"the Controller downloading", controllerRun(StepPreflight, StepDownload), Downloading{Version: want}},
+		{"the Controller finishing jobs", controllerRun(StepPreflight, StepDownload, StepFinishingJobs), FinishingJobs{Jobs: encode}},
+		{"the Controller restarting", controllerRun(StepFinishingJobs, StepRestart), Restarting{}},
+		{"the Controller's start-up check", controllerRun(StepFinishingJobs, StepRestart, StepStartupCheck), StartupCheck{}},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -53,4 +58,12 @@ func TestRowOf(t *testing.T) {
 			}
 		})
 	}
+}
+
+func controllerRun(steps ...RunStep) NodeFacts {
+	r := &RunView{From: semver.MustParse("2.5.0"), To: semver.MustParse("2.5.1"), Jobs: []jobs.Job{{Kind: "conversion", Label: "Dune (2021)", Node: "den"}}}
+	for _, s := range steps {
+		r.Steps = append(r.Steps, Stepped{Step: s})
+	}
+	return NodeFacts{Self: true, Live: true, Build: &Build{Version: "v2.5.0", Platform: Platform{Kind: install.MSI}}, Run: r}
 }

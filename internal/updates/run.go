@@ -170,6 +170,8 @@ const (
 	StepDownload
 	StepFinishingJobs
 	StepRestart
+	StepStartupCheck
+	StepPassed
 )
 
 type Stepped struct {

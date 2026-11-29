@@ -21,7 +21,6 @@ func Routes(r *api.Router, n Owner) {
 		ID: "getUpdates", Method: http.MethodGet, Path: "/updates",
 		Summary: "Get the version of every Node, the newest version and how an update or rollback stands",
 		Status:  http.StatusOK,
-		Errors:  []*api.Code{notBuiltYet},
 	}, getUpdates(n))
 	api.Register(o, api.Admin, api.Op{
 		ID: "checkForUpdates", Method: http.MethodPost, Path: "/updates/check",

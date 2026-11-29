@@ -89,14 +89,7 @@ func (u *Updates) candidateIn(ctx context.Context, r storage.Reader[storage.Libr
 	}
 	known := make([]Known, len(rows))
 	for i, v := range rows {
-		known[i] = Known{
-			Version: semver.MustParse(v.Version), Channel: manifest.Channel(v.Channel), Published: v.PublishedAt.Time(),
-			Skipped: !v.SkippedAt.IsZero(), Pulled: !v.PulledAt.IsZero(),
-		}
-		if !v.HeldAt.IsZero() {
-			held := v.HeldAt.Time()
-			known[i].HeldAt = &held
-		}
+		known[i] = knownOf(v)
 	}
 	c, ok := Choose(ChooseFacts{Self: u.cfg.Self, Accepted: state.Accepted, Versions: settingsOf(row).Versions, Known: known, By: by})
 	return c, ok, nil

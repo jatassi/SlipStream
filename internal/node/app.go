@@ -148,7 +148,7 @@ func (a appNode) Leave() {
 func trayLine(s StatusReply) string {
 	switch *s.Claim {
 	case system.Controller:
-		return "Controller · running"
+		return "Controller · " + updateLine(s.Update, "running")
 	case system.Worker:
 		if s.Controller == nil {
 			return "Worker · joining"
@@ -157,8 +157,20 @@ func trayLine(s StatusReply) string {
 		if !s.Controller.Reachable {
 			state = "Controller unreachable"
 		}
-		return "Worker of " + s.Controller.Name + " · " + state
+		return "Worker of " + s.Controller.Name + " · " + updateLine(s.Update, state)
 	case system.Unclaimed:
 	}
 	return "Not set up · open " + install.ProductName + " to set it up"
+}
+
+// updateLine is the update's state in place of the Node's while it has
+// one.
+func updateLine(u *UpdateStatus, state string) string {
+	switch {
+	case u == nil:
+		return state
+	case u.Stage != "":
+		return "Updating to " + u.To
+	}
+	return "Update available: " + u.Available
 }
