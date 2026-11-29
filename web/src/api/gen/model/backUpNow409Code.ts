@@ -1,1 +1,1 @@
-export type BackUpNow409Code = "superseded" | "worker_node";
+export type BackUpNow409Code = "superseded" | "updating" | "worker_node";

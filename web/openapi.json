@@ -46656,6 +46656,7 @@
                         "code": {
                           "enum": [
                             "superseded",
+                            "updating",
                             "worker_node"
                           ],
                           "type": "string"
@@ -46927,6 +46928,7 @@
                         "code": {
                           "enum": [
                             "superseded",
+                            "updating",
                             "worker_node"
                           ],
                           "type": "string"
