@@ -22,7 +22,7 @@ var Tests = []Test{
 		Run: "^(TestTheTrampolineStartsTheAppAndTheConsoleKeepsItsExitCodes|TestRunNeverOpensTheBrowserNorShowsATray|" +
 			"TestRestartExecsInPlace|TestRestartStartsASuccessorProcess|TestSIGTERMStopsTheNodeCleanly|" +
 			"TestADataDirAnotherUserOwnsExitsWithTheUsageCode|TestTheMarkerPicksTheDefaultDataDir|TestStopWaitsUntilTheDataDirIsFree|" +
-			"TestJoinOffline|TestJoinRunning)$",
+			"TestJoinOffline|TestJoinRunning|TestTheTrampolineStartsTheOldFileWhenTheNewOneIsMissing)$",
 		Covers: []string{"cmd/slipstream-app", "fakes/testbin", "internal/node/internal/desktop"},
 	},
 	{
@@ -80,4 +80,5 @@ var Tests = []Test{
 		Run: "^(TestTheShimStructsMatchGo|TestEngineRoundTrip|TestFilesListThePathsLibtorrentSanitized|TestEngineListensWhenTheNextTCPPortsAreTakenForUDP|" +
 			"TestADownloadThatFillsTheDiskPausesUntilResumed|TestTheListenerFollowsTheDefaultRoute)$",
 	},
+	{Package: "internal/updates", Run: "^(TestASwapStoppedAtEachStepConverges|TestAPutBackStoppedAtEachStepConverges)$"},
 }
