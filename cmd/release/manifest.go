@@ -29,9 +29,11 @@ func init() {
 	register("manifest", "write the release's manifest.json, a signature by each key in "+releaseKeysEnv+" and each program file as an asset into -o, from every target's packages in -packages, preferring the copy of the same name in -signed", runManifest)
 }
 
-// releaseKeysEnv holds the release keys: unencrypted minisign secret keys,
-// one per line, each optionally after its untrusted comment line.
+// releaseKeysEnv holds the release keys: unencrypted minisign secret key
+// files, whole and one after another.
 const releaseKeysEnv = "SLIPSTREAM_RELEASE_KEYS"
+
+const untrustedComment = "untrusted comment:"
 
 func runManifest(ctx context.Context, args []string) error {
 	flags := flag.NewFlagSet("manifest", flag.ContinueOnError)
@@ -76,9 +78,11 @@ func runManifest(ctx context.Context, args []string) error {
 
 func releaseKeys(text string) ([]minisign.PrivateKey, error) {
 	var keys []minisign.PrivateKey
-	for line := range strings.Lines(text) {
+	// aead.dev/minisign writes a key file with no final newline, so the
+	// next file's comment can start on the key's line.
+	for line := range strings.Lines(strings.ReplaceAll(text, untrustedComment, "\n"+untrustedComment)) {
 		line = strings.TrimSpace(line)
-		if line == "" || strings.HasPrefix(line, "untrusted comment:") {
+		if line == "" || strings.HasPrefix(line, untrustedComment) {
 			continue
 		}
 		var k minisign.PrivateKey
