@@ -17,6 +17,8 @@ import (
 	"github.com/jatassi/slipstream/internal/backups"
 	"github.com/jatassi/slipstream/internal/backups/archive"
 	"github.com/jatassi/slipstream/internal/contenttype"
+	"github.com/jatassi/slipstream/internal/history"
+	"github.com/jatassi/slipstream/internal/history/entry"
 	"github.com/jatassi/slipstream/internal/identity"
 	"github.com/jatassi/slipstream/internal/lifecycle"
 	"github.com/jatassi/slipstream/internal/node/internal/control"
@@ -26,6 +28,7 @@ import (
 	"github.com/jatassi/slipstream/internal/semver"
 	"github.com/jatassi/slipstream/internal/storage"
 	"github.com/jatassi/slipstream/internal/updates"
+	"github.com/jatassi/slipstream/internal/works"
 )
 
 // UpdateRollbackOp is slipstream update rollback on a running Controller:
@@ -302,7 +305,7 @@ func rollbackLines(p updates.RollbackPreview) []string {
 	v := p.Version.String()
 	lines := []string{
 		"Roll back to " + v + "?",
-		"SlipStream restores the Backup taken before the update, on " + p.Backup.TakenAt.Local().Format("Jan 2 at 3:04 PM") + ". Everything since then is lost. Files already on disk stay where they are.",
+		"SlipStream restores the Backup taken before the update, on " + p.Backup.TakenAt.Local().Format("Jan 2 at 3:04 PM") + ". " + lostWords(p.Lost) + " Files already on disk stay where they are.",
 		"Before it starts, SlipStream takes a Backup of the library as it is now, so you can go back to it.",
 		"Afterwards:",
 		"- SlipStream runs Reconciling. Searches and removals wait until every Node is on " + v + " and SlipStream has checked the torrents and files on it.",
@@ -311,6 +314,21 @@ func rollbackLines(p updates.RollbackPreview) []string {
 		lines = append(lines, "- "+w.Name+" runs in Docker. Pull "+w.Pull+" on it and recreate the container, or Reconciling waits for it.")
 	}
 	return append(lines, "- The API key changes. Copy the new one into every app that uses it.", "- Everyone is signed out, including you.")
+}
+
+// lostWords is the dialog's sentence on what the rollback undoes.
+func lostWords(l history.Lost) string {
+	var parts []string
+	if l.Grabs > 0 {
+		parts = append(parts, entry.Count(l.Grabs, works.Noun{One: "Grab", Many: "Grabs"}))
+	}
+	if l.Imports > 0 {
+		parts = append(parts, entry.Count(l.Imports, works.Noun{One: "Import", Many: "Imports"}))
+	}
+	if len(parts) == 0 {
+		return "Everything since then is lost."
+	}
+	return "Everything since then is lost: " + strings.Join(parts, " and ") + "."
 }
 
 // serveUpdateRollback is UpdateRollbackOp on the running Controller.

@@ -6,6 +6,7 @@ import (
 	"runtime"
 
 	"github.com/jatassi/slipstream/internal/backups"
+	"github.com/jatassi/slipstream/internal/history"
 	"github.com/jatassi/slipstream/internal/install"
 	"github.com/jatassi/slipstream/internal/nodes"
 	"github.com/jatassi/slipstream/internal/semver"
@@ -158,6 +159,8 @@ func cachedFiles(s OfferSource, v semver.Version) (manifest.Manifest, bool, erro
 type RollbackPreview struct {
 	Version semver.Version
 	Backup  backups.Entry
+	// Lost is what the rollback undoes, counted from the Backup's time.
+	Lost history.Lost
 	// DockerWorkers is each Docker Worker the Admin rolls back by hand.
 	DockerWorkers []DockerWorker
 }
@@ -178,6 +181,10 @@ func PreviewRollback(ctx context.Context, lib *storage.DB[storage.Library], offe
 	}
 	p := RollbackPreview{Version: offer.Version, Backup: offer.Backup}
 	err := lib.Read(ctx, func(ctx context.Context, r storage.Reader[storage.Library]) error {
+		var err error
+		if p.Lost, err = history.CountSince(ctx, r, offer.Backup.TakenAt); err != nil {
+			return err
+		}
 		docker, err := db.New(r).DockerNodes(ctx)
 		if err != nil {
 			return err

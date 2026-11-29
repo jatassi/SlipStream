@@ -2,9 +2,10 @@
 SELECT * FROM reconciling_state WHERE id = 1;
 
 -- name: InsertState :exec
-INSERT INTO reconciling_state (id, restore_id, started_at, cause, backup_name, backup_taken_at, new_machine, rehome_saved_at)
+INSERT INTO reconciling_state (id, restore_id, started_at, cause, backup_name, backup_taken_at, new_machine, rehome_saved_at,
+    rolled_back_from, rolled_back_to, rolled_back_by)
 VALUES (1, sqlc.arg(restore_id), sqlc.arg(started_at), sqlc.arg(cause), sqlc.arg(backup_name), sqlc.arg(backup_taken_at),
-    sqlc.arg(new_machine), sqlc.narg(rehome_saved_at));
+    sqlc.arg(new_machine), sqlc.narg(rehome_saved_at), sqlc.narg(rolled_back_from), sqlc.narg(rolled_back_to), sqlc.narg(rolled_back_by));
 
 -- name: DeleteState :exec
 DELETE FROM reconciling_state;

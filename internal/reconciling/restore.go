@@ -113,7 +113,11 @@ func (s *Service) announce(ctx context.Context) error {
 		if n, err := q.SetAnnounced(ctx, storage.Now()); err != nil || n == 0 {
 			return err
 		}
-		if err := RestoredRow.Record(ctx, tx, *s.cfg.History, RestoredFacts{Backup: state.BackupName, TakenAt: state.BackupTakenAt.Time()}); err != nil {
+		facts := RestoredFacts{Backup: state.BackupName, TakenAt: state.BackupTakenAt.Time()}
+		if state.RolledBackTo != nil {
+			facts.RolledBackFrom, facts.RolledBackTo, facts.By = *state.RolledBackFrom, *state.RolledBackTo, *state.RolledBackBy
+		}
+		if err := RestoredRow.Record(ctx, tx, *s.cfg.History, facts); err != nil {
 			return err
 		}
 		if state.NewMachine == 0 {

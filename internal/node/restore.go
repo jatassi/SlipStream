@@ -68,9 +68,13 @@ func restoredWrite(ctx context.Context, db *storage.DB[storage.Library], dir Dat
 			return settleNodes(ctx, tx, self, op)
 		},
 		func(ctx context.Context, tx *storage.Tx[storage.Library]) error {
-			return reconciling.Begin(ctx, tx, reconciling.BeginArgs{
+			b := reconciling.BeginArgs{
 				ID: op.ID, Cause: reconcilingCause[op.Cause], Backup: op.Backup.Name, TakenAt: op.Backup.TakenAt, NewMachine: op.NewMachine,
-			})
+			}
+			if rb := op.RolledBack; rb != nil {
+				b.RolledBack = &reconciling.RolledBack{From: rb.From, To: rb.To, By: rb.By}
+			}
+			return reconciling.Begin(ctx, tx, b)
 		},
 		func(ctx context.Context, tx *storage.Tx[storage.Library]) error {
 			return carryCredentials(ctx, tx, op, pre)
