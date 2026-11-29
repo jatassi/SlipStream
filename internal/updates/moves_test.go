@@ -259,7 +259,7 @@ func (p program) resume(t *testing.T) semver.Version {
 // in reverse, as a rollback does.
 func (p program) rollBack(t *testing.T, u *lifecycle.Update) {
 	t.Helper()
-	rb := &lifecycle.RolledBack{RunID: u.ID, From: u.To, To: u.From, Reason: lifecycle.NotStarted}
+	rb := &lifecycle.RolledBack{RunID: u.ID, From: u.To, To: u.From, Cause: u.Cause, Reason: lifecycle.NotStarted}
 	for _, m := range slices.Backward(u.Moves) {
 		rb.Moves = append(rb.Moves, lifecycle.Move{From: m.To + ".old", To: m.To})
 	}
