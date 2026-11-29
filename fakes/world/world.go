@@ -22,6 +22,7 @@ import (
 	"net/netip"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"sync"
@@ -41,6 +42,7 @@ import (
 	"github.com/jatassi/slipstream/fakes/internal/nodeenv"
 	"github.com/jatassi/slipstream/fakes/internal/releases"
 	"github.com/jatassi/slipstream/fakes/internal/seeders"
+	"github.com/jatassi/slipstream/fakes/releasefeed"
 	"github.com/jatassi/slipstream/fakes/scenario"
 	"github.com/jatassi/slipstream/fakes/smtp"
 	"github.com/jatassi/slipstream/fakes/tracker"
@@ -88,6 +90,7 @@ type Run struct {
 	table     fake.Fronts
 	sink      *sink
 	releases  *releases.Catalog
+	feed      []releasefeed.Release
 	seeders   *seeders.Seeders
 	nodes     []*nodeRun
 	used      map[string]bool
@@ -114,6 +117,7 @@ type nodeRun struct {
 	spec    scenario.Node
 	addr    netip.Addr
 	dataDir node.DataDir
+	exe     string
 	env     []string
 	log     string
 	life    *lifecycle.Node
@@ -229,6 +233,7 @@ func launch(ctx context.Context, opts Options, fakes []fake.Spec) (_ *Run, err e
 		func(context.Context, *unwind) error { return r.copyBinary(opts.Binary) },
 		r.mintCA,
 		r.probeBinary,
+		r.placePrograms,
 		func(ctx context.Context, undo *unwind) error { return r.bindFronts(ctx, undo, fakes) },
 		r.bindSink,
 		r.buildReleases,
@@ -269,8 +274,10 @@ func checkOptions(opts Options, fakes []fake.Spec) error {
 			}
 		}
 	}
-	if opts.Scenario.Updates != nil {
-		return fmt.Errorf("scenario %s has an updates block, whose program folders and releases the process world doesn't build yet", opts.Scenario.Name)
+	for _, n := range opts.Scenario.Nodes {
+		if n.Install == "docker" && runtime.GOOS != "linux" {
+			return fmt.Errorf("scenario %s: node %s installs as docker, which runs only on linux", opts.Scenario.Name, n.Name)
+		}
 	}
 	if opts.Origin.Kind != FromSteps && opts.Origin.Kind != FromTest {
 		return fmt.Errorf("launch %s: the options name no origin", opts.Scenario.Name)
@@ -378,7 +385,7 @@ func (r *Run) mintCA(context.Context, *unwind) error {
 
 func (r *Run) probeBinary(ctx context.Context, _ *unwind) error {
 	var err error
-	if r.probe, err = r.resolve(ctx, "", filepath.Join(r.scratchDir, ".probe"), nodeenv.Environ(r.caFile)); err != nil {
+	if r.probe, err = r.resolve(ctx, r.binary.Path, "", filepath.Join(r.scratchDir, ".probe"), nodeenv.Environ(r.caFile)); err != nil {
 		return err
 	}
 	for _, id := range r.scenario.ContentTypes() {
@@ -443,6 +450,7 @@ func (r *Run) writeFolders(ctx context.Context, _ *unwind) error {
 
 func (r *Run) serveFakes(_ context.Context, undo *unwind) error {
 	shared := fake.NewShared()
+	releasefeed.Publish(shared, r.feed)
 	for _, f := range r.fakes {
 		f.env = fake.NewEnv(r.scenario, f.spec, r.log, r.faults, r.events)
 		f.env.Releases, f.env.Fronts, f.env.Files, f.env.Dir, f.env.Media, f.env.Shared = r.releases, r.table, r.runDir, r.fakeDir(f.spec.Name), r.mediaDir(), shared
@@ -550,8 +558,8 @@ func (r *Run) prepareNodes(ctx context.Context, _ *unwind) error {
 		}
 		n.env = env
 		n.log = filepath.Join(r.runDir, "nodes", name+".log")
-		n.life = lifecycle.New(lifecycle.Config{Name: name, Binary: r.binary.Path, DataDir: n.dataDir, Env: env, Log: n.log, Record: r.recordFor, Append: r.appendRecord, Changed: func() { r.nodeChanged(i) }})
-		resolved, err := r.resolve(ctx, name, n.dataDir.Path(), env)
+		n.life = lifecycle.New(lifecycle.Config{Name: name, Binary: n.exe, DataDir: n.dataDir, Env: env, Log: n.log, Record: r.recordFor, Append: r.appendRecord, Changed: func() { r.nodeChanged(i) }})
+		resolved, err := r.resolve(ctx, n.exe, name, n.dataDir.Path(), env)
 		if err != nil {
 			return err
 		}
@@ -562,8 +570,8 @@ func (r *Run) prepareNodes(ctx context.Context, _ *unwind) error {
 	return nil
 }
 
-func (r *Run) resolve(ctx context.Context, name, dir string, env []string) (node.Resolved, error) {
-	res, err := proc.Run(ctx, r.binary.Path, []string{"config", "--data-dir", dir}, env)
+func (r *Run) resolve(ctx context.Context, exe, name, dir string, env []string) (node.Resolved, error) {
+	res, err := proc.Run(ctx, exe, []string{"config", "--data-dir", dir}, env)
 	if err != nil {
 		return node.Resolved{}, err
 	}
@@ -640,7 +648,7 @@ func overrides(keys []node.Key) []node.Key {
 }
 
 func (r *Run) startNodes(ctx context.Context, undo *unwind) error {
-	if err := os.Mkdir(filepath.Join(r.runDir, "nodes"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(r.runDir, "nodes"), 0o755); err != nil {
 		return fmt.Errorf("node logs: %w", err)
 	}
 	r.serveLinkFronts()
@@ -748,7 +756,7 @@ func (r *Run) pinPorts(ctx context.Context, _ *unwind) error {
 		if err := os.WriteFile(path, config, 0o600); err != nil {
 			return fmt.Errorf("node %s: %w", name, err)
 		}
-		resolved, err := r.resolve(ctx, name, n.dataDir.Path(), n.env)
+		resolved, err := r.resolve(ctx, n.exe, name, n.dataDir.Path(), n.env)
 		if err != nil {
 			return err
 		}
