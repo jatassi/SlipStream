@@ -56,9 +56,15 @@ func (n *Node) resumeLifecycle(ctx context.Context) error {
 	case updates.Clean:
 		return errors.Join(d.Leftovers(), atomicfile.Remove(filepath.Join(d.Path, backups.UploadFile), d.Retry))
 	case updates.FinishRestore:
-		return n.finishRestore(ctx, d, s.R)
+		if err := n.finishRestore(ctx, d, s.R); err != nil {
+			return err
+		}
+		return n.programLeftovers()
 	case updates.FinishFiles:
-		return n.finishFiles(ctx, d, s.R)
+		if err := n.finishFiles(ctx, d, s.R); err != nil {
+			return err
+		}
+		return n.programLeftovers()
 	case updates.Other:
 		switch op := s.Op.(type) {
 		case *lifecycle.Restore:

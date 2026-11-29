@@ -9,6 +9,7 @@ import (
 	"io"
 	"io/fs"
 	"os"
+	"path/filepath"
 	"time"
 
 	"github.com/jatassi/slipstream/internal/atomicfile"
@@ -42,10 +43,13 @@ func (u *Updates) Pass(ctx context.Context, rec *lifecycle.Update) error {
 }
 
 // cacheOld moves each file the swap set aside into the cache, where a
-// manual rollback finds the version it goes back to, and deletes it.
+// manual rollback finds the version it goes back to, and deletes it and
+// the emptied staging folder.
 func cacheOld(c Cache, moves []lifecycle.Move, retry time.Duration) error {
 	var errs []error
 	for _, m := range moves {
+		staging := filepath.Dir(m.From)
+		errs = append(errs, atomicfile.Retried(retry, func() error { return os.RemoveAll(staging) }))
 		old := m.To + oldSuffix
 		blob, err := blobOf(old)
 		if errors.Is(err, fs.ErrNotExist) {

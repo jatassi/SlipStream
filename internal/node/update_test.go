@@ -2,13 +2,16 @@ package node
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"io/fs"
 	"log/slog"
 	"net/http"
 	"os"
 	"path/filepath"
 	"runtime"
 	"slices"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"testing/synctest"
@@ -20,6 +23,7 @@ import (
 	"github.com/jatassi/slipstream/internal/install"
 	"github.com/jatassi/slipstream/internal/lifecycle"
 	"github.com/jatassi/slipstream/internal/reconciling"
+	"github.com/jatassi/slipstream/internal/semver"
 	"github.com/jatassi/slipstream/internal/storage"
 	"github.com/jatassi/slipstream/internal/storing"
 	"github.com/jatassi/slipstream/internal/updates"
@@ -410,4 +414,195 @@ func TestAnAutomaticRollbackRecordsUpdateFailedOnce(t *testing.T) {
 			t.Fatalf("runs %v and %d Update failed, want two rolled back runs recorded once", got, historyKinds(t, n, updates.FailedRow.Kind))
 		}
 	})
+}
+
+// crashRow is a record a start can find, with the program files beside it.
+type crashRow struct {
+	name string
+	// files is each program file's version, and old each .old's.
+	files, old string
+	// staged is the version staged in .update-2.5.1, which the walk swaps in
+	// first, as the Node's stop does.
+	staged string
+	op     func(p program, backup string) *lifecycle.Update
+	// first is the version the first start runs: the one at the path when
+	// empty.
+	first string
+	// lands is the versions the walk may end on: a swap stopped before
+	// swapped ends on From.
+	lands []string
+}
+
+var programFiles = []string{"ffmpeg", "slipstream"}
+
+func (p program) lay(t *testing.T, r crashRow) {
+	t.Helper()
+	for _, name := range programFiles {
+		put(t, filepath.Join(p.dir, name), []byte(r.files))
+		if r.old != "" {
+			put(t, filepath.Join(p.dir, name+".old"), []byte(r.old))
+		}
+		if r.staged != "" {
+			if err := os.MkdirAll(filepath.Join(p.dir, ".update-2.5.1"), 0o700); err != nil {
+				t.Fatal(err)
+			}
+			put(t, filepath.Join(p.dir, ".update-2.5.1", name), []byte(r.staged))
+		}
+	}
+}
+
+func (p program) moves() []lifecycle.Move {
+	var moves []lifecycle.Move
+	for _, name := range programFiles {
+		moves = append(moves, lifecycle.Move{From: filepath.Join(p.dir, ".update-2.5.1", name), To: filepath.Join(p.dir, name), Done: true})
+	}
+	return moves
+}
+
+func (p program) update(stage lifecycle.UpdateStage, attempts int, backup string) *lifecycle.Update {
+	u := p.run(stage, attempts, backup)
+	u.Moves = p.moves()
+	return u
+}
+
+// assertOneVersion asserts every program file holds v, with no staging and
+// no .new beside them, and no .old once a rollback put them back.
+func (p program) assertOneVersion(t *testing.T, v string) {
+	t.Helper()
+	for _, name := range programFiles {
+		if b, err := os.ReadFile(filepath.Join(p.dir, name)); err != nil || string(b) != v {
+			t.Fatalf("%s holds %q, %v; want %s", name, b, err, v)
+		}
+	}
+	_, beside := p.at(t)
+	for _, name := range beside {
+		if name == "ffmpeg" || v == toVersion && strings.HasSuffix(name, ".old") {
+			continue
+		}
+		t.Fatalf("%s left beside the program files on %s", name, v)
+	}
+}
+
+func copyTree(t *testing.T, src, dst string) {
+	t.Helper()
+	err := filepath.WalkDir(src, func(path string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		rel, _ := filepath.Rel(src, path)
+		info, err := d.Info()
+		if err != nil {
+			return fmt.Errorf("copy %s: %w", rel, err)
+		}
+		switch {
+		case d.IsDir():
+			return os.MkdirAll(filepath.Join(dst, rel), info.Mode().Perm())
+		case !info.Mode().IsRegular():
+			return nil
+		}
+		b, err := os.ReadFile(path)
+		if err != nil {
+			return fmt.Errorf("copy %s: %w", rel, err)
+		}
+		return os.WriteFile(filepath.Join(dst, rel), b, info.Mode().Perm())
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+// walk runs starts from r's record, the first stopped before its n-th
+// update step, each on the version at the path, until one is ready. It
+// answers whether the stop was reached.
+func (r crashRow) walk(t *testing.T, base Env, backup string, n int) bool {
+	t.Helper()
+	data, err := ParseDataDir(shortTempDir(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	copyTree(t, base.DataDir.Path(), data.Path())
+	base.DataDir = data
+	p := program{dir: shortTempDir(t)}
+	p.lay(t, r)
+	steps, stopped := 0, false
+	crash := func(updates.UpdateStep) error {
+		steps++
+		if steps == n+1 {
+			stopped = true
+			return errCrash
+		}
+		return nil
+	}
+	op := r.op(p, backup)
+	writeRecord(t, base, op)
+	if r.staged != "" {
+		swap := updates.Swap{Record: op, Moves: p.moves(), Want: semver.MustParse(toVersion)}
+		for i := range swap.Moves {
+			swap.Moves[i].Done = false
+		}
+		if err := updates.SwapFiles(t.Context(), base.DataDir.lifecycle(0), swap, crash); err != nil && !errors.Is(err, errCrash) {
+			t.Fatalf("swap: %v", err)
+		}
+	}
+	var restarts atomic.Int32
+	v := r.first
+	for range 6 {
+		if v == "" {
+			v, _ = p.at(t)
+		}
+		env, _ := inMemory(onVersion(base, v, p, &restarts))
+		env.Test.BeforeUpdateStep = crash
+		node, err := Start(t.Context(), env)
+		v = ""
+		switch {
+		case err == nil:
+			at, _ := p.at(t)
+			if !slices.Contains(r.lands, at) || record(t, env) != nil {
+				t.Fatalf("ready on %s with %+v left, want one of %v with no record", at, record(t, env), r.lands)
+			}
+			p.assertOneVersion(t, at)
+			stop(node)
+			return stopped
+		case errors.Is(err, errCrash), ExitCode(err) == ExitOK:
+		default:
+			t.Fatalf("start = %v", err)
+		}
+	}
+	t.Fatalf("no start was ready after six")
+	return stopped
+}
+
+// TestACrashAtEachUpdateStepResumesOnOneVersion stops a start before each
+// record write and file primitive of each row of the stage table, then
+// starts whichever binary sits at the path until one is ready, which must
+// run on one version's files with the record gone.
+func TestACrashAtEachUpdateStepResumesOnOneVersion(t *testing.T) {
+	base, _ := testEnv(t)
+	var backup string
+	synctest.Test(t, func(t *testing.T) {
+		controllerWithBackup(t, base)
+		backup = takeUpdateBackup(t, onVersion(base, toVersion, program{dir: shortTempDir(t)}, new(atomic.Int32)))
+	})
+	for _, r := range []crashRow{
+		{name: "a swap from quiescing, passing", files: fromVersion, staged: toVersion, lands: []string{fromVersion, toVersion},
+			op: func(p program, _ string) *lifecycle.Update { return p.update(lifecycle.Quiescing, 0, "") }},
+		{name: "the attempts run out with a Backup", files: toVersion, old: fromVersion, lands: []string{fromVersion},
+			op: func(p program, b string) *lifecycle.Update { return p.update(lifecycle.Trial, 2, b) }},
+		{name: "the attempts run out with none", files: toVersion, old: fromVersion, lands: []string{fromVersion},
+			op: func(p program, _ string) *lifecycle.Update { return p.update(lifecycle.Trial, 2, "") }},
+		{name: "From started by hand at swapped", files: toVersion, old: fromVersion, first: fromVersion, lands: []string{toVersion},
+			op: func(p program, _ string) *lifecycle.Update { return p.update(lifecycle.UpdateSwapped, 0, "") }},
+		{name: "a third version at trial", files: "2.5.2", old: fromVersion, lands: []string{"2.5.2"},
+			op: func(p program, _ string) *lifecycle.Update { return p.update(lifecycle.Trial, 1, "") }},
+	} {
+		t.Run(r.name, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				for n := 0; ; n++ {
+					if !r.walk(t, base, backup, n) {
+						return
+					}
+				}
+			})
+		})
+	}
 }
