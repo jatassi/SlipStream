@@ -174,7 +174,7 @@ func over(t *testing.T, owner notificationstest.Owner, f func(t *testing.T, w *w
 			Library: lib, Hub: hub, Changed: discard[health.Changed]{},
 			Categories: []health.Category{
 				library, quiet(health.NodesID, "Nodes"), quiet(health.DownloadClientsID, "Download Clients"), quiet(health.MediaServersID, "Media Servers"), quiet(health.RemoteAccessID, "Remote access"),
-				quiet(health.SeedingID, "Seeding"), quiet(health.IndexersID, "Indexers"), quiet(health.SubtitlesID, "Subtitles"), quiet(health.ScheduledTasksID, "Scheduled tasks"), quiet(health.BackupsID, "Backups"), quiet(health.NotificationsID, "Notifications"),
+				quiet(health.SeedingID, "Seeding"), quiet(health.IndexersID, "Indexers"), quiet(health.SubtitlesID, "Subtitles"), quiet(health.ScheduledTasksID, "Scheduled tasks"), quiet(health.BackupsID, "Backups"), quiet(health.UpdatesID, "Updates"), quiet(health.NotificationsID, "Notifications"),
 			},
 			Transitions: func(ctx context.Context, tx *storage.Tx[storage.Library], ts []health.Transition) error {
 				return w.History.Transitions(ctx, tx, ts)
@@ -565,7 +565,7 @@ func TestTheKindsAreTheCatalogByGroup(t *testing.T) {
 			"imports Imports: Imported",
 			"library Library: Pong, Works deleted",
 			"health Health: New Health item, Health item cleared",
-			"updates Updates: Update available, Update installed, Update failed",
+			"updates Updates: Update, Update available, Update installed, Update failed",
 		}
 		if !slices.Equal(lines, want) {
 			t.Fatalf("the kinds are %q, want %q", lines, want)

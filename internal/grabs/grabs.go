@@ -20,6 +20,7 @@ import (
 	"github.com/jatassi/slipstream/internal/grabs/internal/db"
 	"github.com/jatassi/slipstream/internal/history/entry"
 	"github.com/jatassi/slipstream/internal/indexers"
+	"github.com/jatassi/slipstream/internal/jobs"
 	"github.com/jatassi/slipstream/internal/live"
 	"github.com/jatassi/slipstream/internal/magnet"
 	"github.com/jatassi/slipstream/internal/release"
@@ -236,6 +237,7 @@ var (
 	ErrNotSearchable = errors.New("the Work's Content Type can't be searched")
 	ErrNoGrab        = errors.New("no Grab has that id")
 	ErrReconciling   = downloadclients.ErrReconciling
+	ErrUpdating      = jobs.ErrUpdating
 )
 
 type RootUnreachableError = roots.UnreachableError
@@ -319,8 +321,11 @@ type Config struct {
 	// Blocklist entries commits.
 	BlocklistChanged Publisher[BlocklistChanged]
 	// Reconciling is whether a restored Controller is Reconciling, read in
-	// the caller's snapshot.
+	// the caller's snapshot by the sites only Reconciling stops.
 	Reconciling func(ctx context.Context, r storage.Reader[file]) (bool, error)
+	// Gate is the start gate each search or grab start reads in its
+	// Write.
+	Gate jobs.Gate
 	// BeforeStep sees each step before it runs: the simulation tier's
 	// hook, nil in production.
 	BeforeStep func(context.Context, Stage)

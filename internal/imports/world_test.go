@@ -23,6 +23,8 @@ import (
 	"github.com/jatassi/slipstream/internal/history/entry/entrytest"
 	"github.com/jatassi/slipstream/internal/identity"
 	"github.com/jatassi/slipstream/internal/indexers"
+	"github.com/jatassi/slipstream/internal/jobs"
+	"github.com/jatassi/slipstream/internal/jobs/jobstest"
 	"github.com/jatassi/slipstream/internal/library"
 	"github.com/jatassi/slipstream/internal/media"
 	"github.com/jatassi/slipstream/internal/naming"
@@ -229,7 +231,8 @@ func newWorld(t *testing.T) *world {
 				(*stop)(ctx, s)
 			}
 		},
-		Log: slog.New(slog.DiscardHandler),
+		Gate: jobs.Gate{Updating: jobstest.Hold()},
+		Log:  slog.New(slog.DiscardHandler),
 	}
 	w.im = w.newImports(w.cfg)
 	var shelf entry.Recorder

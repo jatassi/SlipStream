@@ -11,6 +11,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/jatassi/slipstream/internal/jobs"
 	"github.com/jatassi/slipstream/internal/live"
 	"github.com/jatassi/slipstream/internal/nodes"
 	"github.com/jatassi/slipstream/internal/role"
@@ -86,10 +87,10 @@ type Config struct {
 	Hub        Hub
 	Changed    ChangedPublisher
 	Progressed ProgressPublisher
-	// Reconciling is whether a restored Controller is Reconciling, which
-	// pauses each task declared Pause.
-	Reconciling func(ctx context.Context, r storage.Reader[file]) (bool, error)
-	Log         *slog.Logger
+	// Gate pauses each task declared Pauses while a restored Controller is
+	// Reconciling, and every task while this Node updates.
+	Gate jobs.Gate
+	Log  *slog.Logger
 }
 
 var (
@@ -130,6 +131,8 @@ type Scheduler struct {
 	running map[RunID]*active
 	cut     map[TaskID]bool
 	soon    map[TaskID]bool
+	// held is each task a unit of skipped while this Node updated.
+	held map[TaskID]bool
 }
 
 // Open checks the catalog, drops rows of tasks it no longer lists, adds
@@ -145,6 +148,7 @@ func Open(ctx context.Context, cfg Config) (*Scheduler, error) {
 		running: map[RunID]*active{},
 		cut:     map[TaskID]bool{},
 		soon:    map[TaskID]bool{},
+		held:    map[TaskID]bool{},
 	}
 	err := cfg.Library.Write(ctx, func(ctx context.Context, tx *storage.Tx[file]) error {
 		q := db.New(tx)
@@ -200,6 +204,9 @@ func catalogByID(catalog []Task) map[TaskID]Task {
 		}
 		if t.WhileReconciling != Runs && t.WhileReconciling != Pauses {
 			panic(fmt.Sprintf("tasks: %s declares no WhileReconciling", t.ID))
+		}
+		if t.FixedOverdue && t.Overdue == FollowGlobal {
+			panic(fmt.Sprintf("tasks: %s fixes its overdue rule and declares none", t.ID))
 		}
 		if t.Prepare != nil && t.Shown == nil {
 			panic(fmt.Sprintf("tasks: %s has Prepare and no Shown", t.ID))
@@ -316,6 +323,18 @@ func (s *Scheduler) Reconciled() {
 		if t.WhileReconciling == Pauses {
 			s.Soon(t.ID)
 		}
+	}
+}
+
+// Lifted asks for a run of each task a unit of skipped while this Node
+// updated, once its update hold lifts.
+func (s *Scheduler) Lifted() {
+	s.mu.Lock()
+	held := s.held
+	s.held = map[TaskID]bool{}
+	s.mu.Unlock()
+	for id := range held {
+		s.Soon(id)
 	}
 }
 

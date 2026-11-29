@@ -19,16 +19,26 @@ export function System({ node }: { node: NodesNode }) {
   }
   if (system.isError) {
     const failure: unknown = system.error;
-    if (!isProblem(failure, "node_offline")) {
-      throw failure;
+    if (isProblem(failure, "node_offline")) {
+      return (
+        <Section title="System">
+          <Empty look="sheet">
+            {node.name} is offline. Its version and listeners show again when it reconnects.
+          </Empty>
+        </Section>
+      );
     }
-    return (
-      <Section title="System">
-        <Empty look="sheet">
-          {node.name} is offline. Its version and listeners show again when it reconnects.
-        </Empty>
-      </Section>
-    );
+    if (isProblem(failure, "node_mismatched")) {
+      return (
+        <Section title="System">
+          <Empty look="sheet">
+            {node.name} runs another version of SlipStream. Its listeners show again once it runs
+            the Controller&apos;s version.
+          </Empty>
+        </Section>
+      );
+    }
+    throw failure;
   }
   return <SystemFacts nodeId={node.id} data={system.data} />;
 }

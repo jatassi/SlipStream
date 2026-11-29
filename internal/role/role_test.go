@@ -441,6 +441,30 @@ func TestADrainingRoleRunsUntilItIsReleased(t *testing.T) {
 	})
 }
 
+// TestAnUpdatingWorkerStartsNothingNew holds the Worker's update: the same
+// run goes on, starting nothing new, and may start again once the hold
+// lifts.
+func TestAnUpdatingWorkerStartsNothingNew(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		c := newCluster(t, "", "")
+		c.setIntent(t, c.workerID, "held")
+		c.assign(c.workerID, roletest.Name)
+		w := c.startWorker(t, storagetest.Local(t, role.LocalSchema()))
+		c.pair.Connect(t)
+		synctest.Wait()
+
+		w.SetHeld(true)
+		synctest.Wait()
+		check(t, "updating, the probe", snapshot(t, w.probe), `"held" live may start false`)
+		w.SetHeld(false)
+		synctest.Wait()
+		check(t, "updated, the probe", snapshot(t, w.probe), `"held" live may start true`)
+		if starts, releases := w.probe.Starts(), w.probe.Releases(); starts != 1 || releases != 0 {
+			t.Errorf("the probe started %d times and was released %d times, want once and never", starts, releases)
+		}
+	})
+}
+
 // TestARoleIsReleasedOnlyWhenLetGo crashes the probe, so it restarts, and
 // then stops the holder half: neither releases it.
 func TestARoleIsReleasedOnlyWhenLetGo(t *testing.T) {

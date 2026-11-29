@@ -10,4 +10,5 @@ export type HealthCategoryID =
   | "subtitles"
   | "scheduled-tasks"
   | "backups"
+  | "updates"
   | "notifications";

@@ -129,7 +129,7 @@ func (w *World) Restart() {
 		Library: w.Lib, Catalog: cat, Outbox: w.Service, Changed: nopHistory{}, Batch: 1000,
 		Log: slog.New(slog.NewTextHandler(w.log, &slog.HandlerOptions{Level: slog.LevelInfo})),
 	})
-	w.rec = w.History.Recorder("pings", []entry.Entry{PingRow, PongRow})
+	w.rec = w.History.Recorder("pings", []entry.Entry{PingRow, PongRow, UpdateRow})
 	w.recs = map[string]entry.Recorder{}
 	for _, o := range w.owners {
 		w.recs[o.Name] = w.History.Recorder(o.Name, o.Rows)
@@ -275,7 +275,7 @@ func (w *World) Status(id notifications.ConnectionID) notifications.Status {
 	return v.Status
 }
 
-// Record records each of fs in one Write, as PingRow or PongRow.
+// Record records each of fs in one Write, as one of the World's own rows.
 func (w *World) Record(row entry.Row[Ping], fs ...Ping) {
 	w.t.Helper()
 	err := w.Lib.Write(w.t.Context(), func(ctx context.Context, tx *storage.Tx[storage.Library]) error {

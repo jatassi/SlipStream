@@ -29,6 +29,7 @@ import { searchEffects } from "./search-effects";
 import { subtitleEffects } from "../subtitles/live";
 import { systemEffects } from "./system-effects";
 import { targetsEffects } from "./targets-effects";
+import { updatesEffects } from "./updates-effects";
 
 const everyAccount = everyPath(/^\/api\/v1\/accounts\/[^/]+(\/sessions)?$/u);
 const everySignupLink = everyPath(/^\/api\/v1\/signup-links\/[^/]+$/u);
@@ -38,6 +39,7 @@ export const effects = withCalendar(
   withHome({
     ...systemEffects,
     ...backupEffects,
+    ...updatesEffects,
     ...libraryEffects,
     ...downloadEffects,
     ...indexerEffects,

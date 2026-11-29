@@ -49,6 +49,7 @@ import (
 	"github.com/jatassi/slipstream/internal/tasks"
 	"github.com/jatassi/slipstream/internal/trackers"
 	"github.com/jatassi/slipstream/internal/transfers"
+	"github.com/jatassi/slipstream/internal/updates"
 	"github.com/jatassi/slipstream/internal/works"
 )
 
@@ -111,6 +112,7 @@ func (worker) Transfers() (*transfers.Transfers, bool)           { return nil, f
 func (worker) Moves() (*moves.Moves, bool)                       { return nil, false }
 func (worker) Conversions() (*conversions.Conversions, bool)     { return nil, false }
 func (worker) Backups() (*backups.Backups, bool)                 { return nil, false }
+func (worker) Updates() (*updates.Updates, bool)                 { return nil, false }
 
 func (worker) Health() (*health.Health, bool) { return nil, false }
 

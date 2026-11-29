@@ -8,6 +8,7 @@ import (
 	"errors"
 	"sync/atomic"
 
+	"github.com/jatassi/slipstream/internal/live"
 	"github.com/jatassi/slipstream/internal/storage"
 )
 
@@ -47,18 +48,38 @@ func (g Gate) Start(ctx context.Context, r storage.Reader[storage.Library]) (Rea
 // it to api.Updating beside ErrReconciling.
 var ErrUpdating = errors.New("SlipStream is updating")
 
+// Changed tells Admins that this Node's update hold began or lifted, so
+// every start that reads it reads it again.
+type Changed struct{}
+
+var ChangedEvent = live.AdminEvent[Changed]("jobs.changed")
+
 // UpdateHold is this Node's own update record, held in memory: set by the
 // resume when a record exists and by the run before it writes one,
 // released by the pass, the run's end and Cancel.
-type UpdateHold struct{ run atomic.Pointer[string] }
+type UpdateHold struct {
+	run     atomic.Pointer[string]
+	changed live.AdminPublisher[Changed]
+}
 
-func (u *UpdateHold) Hold(run string) { u.run.Store(&run) }
+func NewUpdateHold(hub *live.Hub) *UpdateHold {
+	return &UpdateHold{changed: ChangedEvent.Bind(hub)}
+}
 
-// Release ends the hold of run. A hold of another run stays.
-func (u *UpdateHold) Release(run string) {
-	if held := u.run.Load(); held != nil && *held == run {
-		u.run.CompareAndSwap(held, nil)
+// Hold holds run and publishes ChangedEvent.
+func (u *UpdateHold) Hold(ctx context.Context, run string) {
+	u.run.Store(&run)
+	u.changed.Publish(ctx, Changed{})
+}
+
+// Release ends the hold of run and publishes ChangedEvent. A hold of
+// another run stays.
+func (u *UpdateHold) Release(ctx context.Context, run string) {
+	held := u.run.Load()
+	if held == nil || *held != run || !u.run.CompareAndSwap(held, nil) {
+		return
 	}
+	u.changed.Publish(ctx, Changed{})
 }
 
 func (u *UpdateHold) Held() bool { return u.run.Load() != nil }

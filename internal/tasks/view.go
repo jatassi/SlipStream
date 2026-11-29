@@ -383,6 +383,9 @@ func (s *Scheduler) views(l look, now time.Time) []View {
 		units := l.listed[t.ID]
 		row := rows[t.ID]
 		v := View{Task: t, Every: row.EverySeconds, Overdue: row.Overdue, Global: k.overdue, Nodes: s.names(l, units)}
+		if t.FixedOverdue {
+			v.Overdue = nil
+		}
 		if run, ok := latest[t.ID]; ok {
 			last := l.runOf(run)
 			v.Last = &last

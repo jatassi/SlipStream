@@ -23,6 +23,7 @@ import (
 	"github.com/jatassi/slipstream/internal/tasks"
 	"github.com/jatassi/slipstream/internal/trackers"
 	"github.com/jatassi/slipstream/internal/transfers"
+	"github.com/jatassi/slipstream/internal/updates"
 )
 
 // healthCategories is every Health category after Storage, one line each,
@@ -39,6 +40,7 @@ func healthCategories(h *half) []health.Category {
 		{About: subtitles.HealthAbout, Source: health.Join(h.subtitles.HealthSource(), h.tasks.HealthSource(health.SubtitlesID))},
 		{About: tasks.HealthAbout, Source: h.tasks.HealthSource(health.ScheduledTasksID)},
 		{About: backups.HealthAbout, Source: h.backups.HealthSource()},
+		{About: updates.HealthAbout, Source: h.updates.HealthSource()},
 		{About: notifications.HealthAbout, Source: h.notifications.HealthSource()},
 	}
 }

@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jatassi/slipstream/internal/jobs"
 	tv1 "github.com/jatassi/slipstream/internal/pb/slipstream/transfer/v1"
 	"github.com/jatassi/slipstream/internal/role"
 	"github.com/jatassi/slipstream/internal/transfers/source"
@@ -57,24 +58,46 @@ func TestALowCopyWaitsBehindNormalAndRunsAfterTheLimit(t *testing.T) {
 	same(t, "a copy already running", states(judge(w.s)), map[byte]string{1: "copying route 1", 2: "queued 1"})
 }
 
-// TestNothingDispatchesWhileBlocked: while the library is Reconciling no
-// Transfer is active on either end, each waits for Reconciling to finish,
-// and every receiver still keeps its staging.
-func TestNothingDispatchesWhileBlocked(t *testing.T) {
-	w := newWorld().add(1, seedbox, onNas, gb).copyTo(2, vps, "/backups")
-	w.s.paused = true
-	j := judge(w.s)
-	same(t, "states", states(j), map[byte]string{1: "waiting reconciling ", 2: "waiting reconciling "})
-	if a := actives(j); len(a) > 0 {
-		t.Errorf("active while Reconciling: %v", a)
+// TestTheGateHaltsOrFinishesTheLines: while the library is Reconciling no
+// Transfer is active on either end, and while this Node updates only the
+// one its receiver already runs stays active. Each other one waits for
+// the gate to lift, and every receiver still keeps its staging.
+func TestTheGateHaltsOrFinishesTheLines(t *testing.T) {
+	cases := []struct {
+		name    string
+		gate    jobs.Reason
+		states  map[byte]string
+		actives map[string][]string
+		reason  string
+	}{
+		{
+			name: "reconciling", gate: jobs.Reconciling, states: map[byte]string{1: "waiting reconciling ", 2: "waiting reconciling "},
+			actives: map[string][]string{}, reason: "Waiting for SlipStream to finish Reconciling.",
+		},
+		{
+			name: "updating", gate: jobs.Updating, states: map[byte]string{1: "waiting updating ", 2: "copying route 1"},
+			actives: map[string][]string{"home": {"send 2"}, "vps": {"receive 2"}}, reason: "Waiting for SlipStream to finish updating.",
+		},
 	}
-	for node, id := range map[role.NodeID]ID{nas: tid(1), vps: tid(2)} {
-		if !slices.ContainsFunc(j.intents.of(node).GetKeep(), func(k *tv1.Kept) bool { got, _ := idOf(k.GetTransferId()); return got == id }) {
-			t.Errorf("%s doesn't keep Transfer %d", names[node], id.Bytes()[15])
-		}
-	}
-	if got := (View{State: Waiting, Wait: j.views[0].Wait}).Reason(names); got != "Waiting for SlipStream to finish Reconciling." {
-		t.Errorf("the reason reads %q", got)
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			w := newWorld().add(1, seedbox, onNas, gb).copyTo(2, vps, "/backups").
+				receiving(vps, &tv1.Receiving{TransferId: tid(2).Bytes(), Route: tv1.Route_ROUTE_RECEIVER_DIALS, Active: true, Moving: true})
+			w.s.gate = c.gate
+			j := judge(w.s)
+			same(t, "states", states(j), c.states)
+			if a := actives(j); !maps.EqualFunc(a, c.actives, slices.Equal) {
+				t.Errorf("actives: got %v, want %v", a, c.actives)
+			}
+			for node, id := range map[role.NodeID]ID{nas: tid(1), vps: tid(2)} {
+				if !slices.ContainsFunc(j.intents.of(node).GetKeep(), func(k *tv1.Kept) bool { got, _ := idOf(k.GetTransferId()); return got == id }) {
+					t.Errorf("%s doesn't keep Transfer %d", names[node], id.Bytes()[15])
+				}
+			}
+			if got := j.views[0].Reason(names); got != c.reason {
+				t.Errorf("the reason reads %q", got)
+			}
+		})
 	}
 }
 

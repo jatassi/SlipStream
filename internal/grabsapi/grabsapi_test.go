@@ -27,6 +27,8 @@ import (
 	"github.com/jatassi/slipstream/internal/imports"
 	"github.com/jatassi/slipstream/internal/indexers"
 	"github.com/jatassi/slipstream/internal/indexers/indexerstest"
+	"github.com/jatassi/slipstream/internal/jobs"
+	"github.com/jatassi/slipstream/internal/jobs/jobstest"
 	"github.com/jatassi/slipstream/internal/magnet"
 	"github.com/jatassi/slipstream/internal/metadata/artwork"
 	"github.com/jatassi/slipstream/internal/newznab"
@@ -263,6 +265,7 @@ func searchable(t *testing.T, remote searching.Remote) *atticFixture {
 		QueueChanged: discard[grabs.QueueChanged]{},
 		Tasks:        &grabstest.StoredCadences{}, GapCap: grabs.NoGapCap,
 		Reconciling: notReconciling,
+		Gate:        jobs.Gate{Reconciling: notReconciling, Updating: jobstest.Hold()},
 		Log:         slog.New(slog.DiscardHandler),
 		History:     grabstest.History(),
 	})

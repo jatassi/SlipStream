@@ -16,6 +16,7 @@ import (
 	"github.com/jatassi/slipstream/internal/nodes"
 	"github.com/jatassi/slipstream/internal/semver"
 	"github.com/jatassi/slipstream/internal/storage"
+	"github.com/jatassi/slipstream/internal/tasks"
 )
 
 // Run is one update or manual rollback on this Node, in memory until the
@@ -85,7 +86,10 @@ type Config struct {
 	Estimate    func(ctx context.Context) (int64, error)
 	Backups     *backups.Backups
 	Roster      *nodes.Service
-	History     entry.Recorder
+	// Tasks stores the cadences of the Update check and the automatic
+	// install.
+	Tasks   tasks.Cadences
+	History entry.Recorder
 	// Swap is the Node's swapForUpdate.
 	Swap func(Swap) error
 	// Restart is the Node's Restart, for a manual rollback's commit.

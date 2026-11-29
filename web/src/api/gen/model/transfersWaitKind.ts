@@ -8,4 +8,5 @@ export type TransfersWaitKind =
   | "source_checking"
   | "source_not_ready"
   | "folder_not_ready"
-  | "reconciling";
+  | "reconciling"
+  | "updating";

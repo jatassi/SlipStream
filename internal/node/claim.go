@@ -46,6 +46,7 @@ import (
 	"github.com/jatassi/slipstream/internal/tasks"
 	"github.com/jatassi/slipstream/internal/trackers"
 	"github.com/jatassi/slipstream/internal/transfers"
+	"github.com/jatassi/slipstream/internal/updates"
 	"github.com/jatassi/slipstream/internal/works"
 )
 
@@ -366,6 +367,14 @@ func (s surfaceNode) Backups() (*backups.Backups, bool) {
 		return nil, false
 	}
 	return h.backups, true
+}
+
+func (s surfaceNode) Updates() (*updates.Updates, bool) {
+	h := s.n.half.Load()
+	if h == nil || h.updates == nil {
+		return nil, false
+	}
+	return h.updates, true
 }
 
 func (s surfaceNode) Transfers() (*transfers.Transfers, bool) {

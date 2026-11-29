@@ -188,7 +188,7 @@ func TestAGrabIsRefusedWholeWhileReconciling(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		a := newTwinWorld(t, twin{sites: []twinSite{{name: "Better Site", priority: 10, releases: []searching.Release{listing(bluRay, 9, "a")}}}})
 		v := a.searchedByHand(t)
-		a.cfg.Reconciling = func(context.Context, storage.Reader[storage.Library]) (bool, error) { return true, nil }
+		a.cfg.Gate.Reconciling = func(context.Context, storage.Reader[storage.Library]) (bool, error) { return true, nil }
 		_, err := a.open().GrabFromManual(t.Context(), identity.Admin{}, a.work, v.ID, []grabs.ManualPick{rowPick(t, v)})
 		if !errors.Is(err, grabs.ErrReconciling) || a.grabRows(t) != 0 {
 			t.Fatalf("the grab = %v with %d Grabs, want ErrReconciling and none", err, a.grabRows(t))

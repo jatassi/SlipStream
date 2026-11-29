@@ -5,6 +5,7 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/jatassi/slipstream/internal/live"
 	"github.com/jatassi/slipstream/internal/storage"
 )
 
@@ -30,11 +31,11 @@ func TestTheGateAnswersReconcilingBeforeUpdating(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			var hold UpdateHold
+			hold := NewUpdateHold(live.NewHub([]live.Event{ChangedEvent}))
 			if c.held {
-				hold.Hold("run-1")
+				hold.Hold(t.Context(), "run-1")
 			}
-			got, err := Gate{Reconciling: c.reconciling, Updating: &hold}.Start(t.Context(), nil)
+			got, err := Gate{Reconciling: c.reconciling, Updating: hold}.Start(t.Context(), nil)
 			if got != c.want || !errors.Is(err, c.wantErr) {
 				t.Fatalf("Start = %v, %v; want %v, %v", got, err, c.want, c.wantErr)
 			}

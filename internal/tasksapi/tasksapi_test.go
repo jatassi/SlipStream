@@ -16,6 +16,8 @@ import (
 	"github.com/jatassi/slipstream/internal/api"
 	"github.com/jatassi/slipstream/internal/api/ownertest"
 	"github.com/jatassi/slipstream/internal/identity"
+	"github.com/jatassi/slipstream/internal/jobs"
+	"github.com/jatassi/slipstream/internal/jobs/jobstest"
 	"github.com/jatassi/slipstream/internal/live"
 	"github.com/jatassi/slipstream/internal/nodes"
 	"github.com/jatassi/slipstream/internal/role"
@@ -110,7 +112,7 @@ func serveIn(t *testing.T, zone *time.Location, catalog ...tasks.Task) *ownertes
 	t.Cleanup(hub.Close)
 	s, err := tasks.Open(t.Context(), tasks.Config{
 		Library: lib, Catalog: catalog, Roster: roster{}, Zone: zone, Rand: rand.New(rand.NewPCG(1, 2)), //nolint:gosec // seeded on purpose so tests replay
-		Hub: hub, Changed: discard[tasks.Changed]{}, Progressed: discard[tasks.Progressed]{}, Log: slog.New(slog.DiscardHandler),
+		Hub: hub, Changed: discard[tasks.Changed]{}, Progressed: discard[tasks.Progressed]{}, Gate: jobs.Gate{Updating: jobstest.Hold()}, Log: slog.New(slog.DiscardHandler),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -200,6 +202,20 @@ func TestACadenceOutsideItsRangeAnswersItsSentenceAndNullResets(t *testing.T) {
 		o.Expect(t, http.MethodPatch, "/api/v1/tasks/tidy", `{"cadence":null}`, http.StatusOK, tidyTask(8, idle, "", available))
 		o.Expect(t, http.MethodPatch, "/api/v1/tasks/nothing", `{"cadence":null}`, http.StatusNotFound,
 			`{"status":404,"code":"task_unknown","title":"No task has this id"}`)
+	})
+}
+
+func TestATaskThatFixesItsOverdueRuleShowsNoControlAndRefusesOne(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		fixed := task("tidy", onController("a"))
+		fixed.FixedOverdue = true
+		o := serve(t, fixed)
+		o.Expect(t, http.MethodPatch, "/api/v1/tasks/tidy", `{"overdue":"catch-up"}`, http.StatusUnprocessableEntity,
+			`{"status":422,"code":"unknown_setting","title":"No setting has this key","detail":"No setting has the key tasks.tidy.overdue."}`)
+		o.Expect(t, http.MethodPatch, "/api/v1/tasks/tidy", `{"cadence":7200}`, http.StatusOK,
+			`{"id":"tidy","name":"Tidy","about":"Tidies up.","group":"controller","noun":{"one":"step","many":"steps"},`+
+				`"cadence":{"words":"Every 2 h","inWindow":false,"field":{"key":"tasks.tidy.cadence","label":"Runs every","source":"database","applies":"live","isDefault":false,"pendingRestart":false,"kind":"duration","value":7200,"running":7200,"default":28800,"min":3600,"max":86400,"step":3600}},`+
+				`"state":`+idle+`,"nodes":["home"],"runNow":`+available+`}`)
 	})
 }
 

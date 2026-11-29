@@ -34,4 +34,5 @@ export * from "./targets/targets.ts";
 export * from "./tasks/tasks.ts";
 export * from "./trackers/trackers.ts";
 export * from "./transfers/transfers.ts";
+export * from "./updates/updates.ts";
 export * from "./works/works.ts";

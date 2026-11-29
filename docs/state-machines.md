@@ -54,6 +54,24 @@ While `reconciling`, each Node's row moves through three states.
 
 The review list, `reconciling_torrent`, outlives Reconciling: each row leaves by Re-add, Forget, or the Node reporting the hash.
 
+### The start gate
+
+`jobs.Gate` answers why a start waits: `Reconciling` (or Superseded), then `Updating`, which is this Node's own update hold, from the read of its update record at start, or the run's hold before it writes one, to the pass, the run's end or Cancel. Each start site reads it in the Write it guards. The Controller has two gates: the wide one over `reconciling.Blocked`, and the narrow one over Reconciling alone, for Transfers. A lift publishes `jobs.changed`, and every loop that waited runs again.
+
+| Site | Under Reconciling | Under Updating |
+|---|---|---|
+| Grabs: dispatch, a run's decision, a wait's end, an RSS pass, a Manual search and its grab | Refused, as below | Refused; queued searches stay queued |
+| Imports: the pass | No Import is due | No Import is due |
+| Moves: a start | Refused | Refused |
+| Moves: a step | Halts | Runs, so the Move finishes |
+| Transfers: the judge (narrow) | Holds every candidate, the active one too | Holds only the candidates not active |
+| Conversions: placement and a test ask | As today; the pass skips | Neither starts; running ones go on |
+| Subtitles: the search drain and the search task | Refused | Refused |
+| Tasks: each unit | `Pauses` tasks skip | Every unit skips and runs again on `jobs.changed` |
+| A Worker's `MayStart` | | False during its own trial |
+
+A start refused for Updating answers the problem `updating` (409). The Reconciling-only sites never wait for an update: a Grab's vanish, sending a Grab to another client, a cancel's removal, the Blocklist, a release fault, renames, deletes with files, Later scans, Requests stamps, and a download client's pause, resume and remove.
+
 ## Keeping
 
 A Node whose Holdings wait to be adopted reads `keeping` for the Downloading Role on the Nodes page, owned by the role board in `internal/nodes`. It replaces `draining` for that Node, so nothing it holds is dropped.

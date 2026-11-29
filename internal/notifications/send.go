@@ -35,7 +35,7 @@ func (s *Service) send(ctx context.Context, j job) result {
 // It answers the Node it picked, zero when none may send.
 func (s *Service) attempt(ctx context.Context, c Connection, secrets providers.Values, e event, accepted []string) (providers.Verdict, role.NodeID) {
 	p := s.provider(c.Provider)
-	node, why, ok := s.pick(c)
+	node, why, ok := s.pick(c, e.Kind)
 	if !ok {
 		return providers.Verdict{Outcome: providers.Transient, Reason: why}, role.NodeID{}
 	}
@@ -70,9 +70,11 @@ func (s *Service) try(ctx context.Context, p providers.Provider, node role.NodeI
 	return v
 }
 
-// pick is the Node that sends for c now: a Custom Script's own Node, or
-// the Node with the Notifying Role, the Controller first.
-func (s *Service) pick(c Connection) (role.NodeID, providers.Reason, bool) {
+// pick is the Node that sends kind for c now: a Custom Script's own Node,
+// or the Node with the Notifying Role, the Controller first. An Updates
+// message no Notifying Node may send goes from the Controller, so a
+// message about a behind Worker never waits on that Worker.
+func (s *Service) pick(c Connection, kind entry.Kind) (role.NodeID, providers.Reason, bool) {
 	if c.script() {
 		if !s.cfg.Roster.InStep(c.Node) {
 			return role.NodeID{}, providers.Reason{Code: nodeOffline, Node: c.Node}, false
@@ -80,7 +82,11 @@ func (s *Service) pick(c Connection) (role.NodeID, providers.Reason, bool) {
 		return c.Node, providers.Reason{}, true
 	}
 	node, ok := s.cfg.Roster.Pick(role.Notifying, s.cfg.Roster.Self())
-	if !ok {
+	switch {
+	case ok:
+	case s.spec(kind).Group == entry.Updates:
+		node = s.cfg.Roster.Self()
+	default:
 		return role.NodeID{}, providers.Reason{Code: providers.NoNode}, false
 	}
 	return node, providers.Reason{}, true

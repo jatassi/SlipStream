@@ -31,8 +31,10 @@ import (
 	"github.com/jatassi/slipstream/internal/identity"
 	"github.com/jatassi/slipstream/internal/imports"
 	"github.com/jatassi/slipstream/internal/indexers"
+	"github.com/jatassi/slipstream/internal/jobs"
 	"github.com/jatassi/slipstream/internal/library"
 	"github.com/jatassi/slipstream/internal/link"
+	"github.com/jatassi/slipstream/internal/live"
 	"github.com/jatassi/slipstream/internal/mail"
 	"github.com/jatassi/slipstream/internal/media"
 	"github.com/jatassi/slipstream/internal/mediaserverlink"
@@ -319,7 +321,7 @@ func (n *Node) startController(ctx context.Context) error {
 		},
 		Moved:        clients.Moved,
 		LowWait:      backups.CopyWaitLimitIn,
-		Paused:       whileReconciling,
+		Gate:         n.narrow(),
 		Folders:      func(id role.NodeID) []transfers.BackupFolder { return kept.Folders(id) },
 		FoldersNoted: func(id role.NodeID) { kept.FoldersNoted(id) },
 		Sample:       func(ctx context.Context, id role.NodeID) error { return homes.Sample(ctx, id) },
@@ -452,7 +454,10 @@ func (n *Node) startController(ctx context.Context) error {
 	}
 	arrivals := roots.NewArrivals()
 	fenced := nodes.FencedEvent.Bind(n.hub)
-	var systems *nodesystem.Nodes
+	var (
+		systems  *nodesystem.Nodes
+		upgrader *updates.Updates
+	)
 	conversionRuns = converting.Def.Serve(
 		deriveConversions(&built),
 		func(ctx context.Context, tx *storage.Tx[storage.Library], id role.NodeID, res *cv1.Result) error {
@@ -501,11 +506,12 @@ func (n *Node) startController(ctx context.Context) error {
 			downloads.Touch(ids...)
 			fenced.Publish(ctx, nodes.Fenced{Superseded: superseded})
 		},
-		Paired:  reconciling.Paired,
-		Pending: reconciling.Pending,
-		Timings: n.cfg.Timings.Nodes,
-		Stall:   n.cfg.Timings.Role.Stall,
-		Log:     n.rootLog.With("subsystem", "nodes"),
+		Updating: func(id nodes.ID) nodes.UpdateStanding { return upgrader.Updating(id) },
+		Paired:   reconciling.Paired,
+		Pending:  reconciling.Pending,
+		Timings:  n.cfg.Timings.Nodes,
+		Stall:    n.cfg.Timings.Role.Stall,
+		Log:      n.rootLog.With("subsystem", "nodes"),
 	})
 	if err != nil {
 		return err
@@ -718,6 +724,7 @@ func (n *Node) startController(ctx context.Context) error {
 		GapCap:      subtitles.NoGapCap,
 		Roster:      side,
 		Reconciling: reconciling.Blocked,
+		Gate:        n.wide(),
 		History:     n.history.Recorder("subtitles", subtitles.Entries()),
 		Timings:     n.cfg.Timings.Subtitles,
 		Clock:       time.Now,
@@ -760,6 +767,7 @@ func (n *Node) startController(ctx context.Context) error {
 		FilesChanged:     files.ChangedEvent.Bind(n.hub),
 		BlocklistChanged: grabs.BlocklistChangedEvent.Bind(n.hub),
 		Reconciling:      reconciling.Blocked,
+		Gate:             n.wide(),
 		BeforeStep:       n.env.Test.BeforeStep,
 		Tasks:            lateTasks{&scheduler},
 		GapCap: func(ctx context.Context, r storage.Reader[storage.Library], w works.WorkID, items []works.ItemID) (time.Duration, bool) {
@@ -808,6 +816,7 @@ func (n *Node) startController(ctx context.Context) error {
 		BeforeImport: n.env.Test.BeforeImport,
 		History:      n.history.Recorder("imports", imports.Entries()),
 		Subtitles:    subtitler,
+		Gate:         n.wide(),
 		Reconciling:  keeper,
 		Log:          n.rootLog.With("subsystem", "imports"),
 	})
@@ -817,7 +826,7 @@ func (n *Node) startController(ctx context.Context) error {
 		Destinations: func(ctx context.Context, r storage.Reader[storage.Library], ids []roots.ID) (map[roots.ID]roots.Destination, error) {
 			return roots.DestinationsIn(ctx, r, ids, stored, side)
 		},
-		Writing: writing, Roster: side, Videos: imports.Videos, Reconciling: reconciling.Blocked, Hub: n.hub,
+		Writing: writing, Roster: side, Videos: imports.Videos, Reconciling: reconciling.Blocked, Gate: n.wide(), Hub: n.hub,
 		Changed: moves.ChangedEvent.Bind(n.hub), FilesChanged: files.ChangedEvent.Bind(n.hub),
 		Touch:   func(nodes ...role.NodeID) { stored.Touch(nodes...) },
 		Clients: clients,
@@ -848,7 +857,7 @@ func (n *Node) startController(ctx context.Context) error {
 		Live:          conversions.LiveEvent.Bind(n.hub),
 		Hub:           n.hub,
 		Poke:          poke,
-		Reconciling:   reconciling.Blocked,
+		Gate:          n.wide(),
 		Zone:          n.zone,
 		Timings:       n.cfg.Timings.Conversions,
 		Run:           n.cfg.Timings.Converting,
@@ -886,10 +895,11 @@ func (n *Node) startController(ctx context.Context) error {
 		Log:         n.rootLog.With("subsystem", "requests"),
 		ReadHook:    n.env.Test.BeforeRequestsPass,
 	})
-	upgrader := updates.New(updates.Config{
+	upgrader = updates.New(updates.Config{
 		Library: lib.db,
 		Dir:     n.env.DataDir.lifecycle(n.cfg.Timings.Backups.WindowsRetry),
 		Install: n.env.Install,
+		Gate:    n.updating,
 		Backups: kept,
 		Roster:  side,
 		History: n.history.Recorder("updates", updates.Entries()),
@@ -901,7 +911,7 @@ func (n *Node) startController(ctx context.Context) error {
 	lib.ids.SetGranter(identity.Granters{servers.Granter(), reqs.Granter()})
 	cat.Seal()
 
-	started := Half{Link: n.link, Dispatch: dispatch, Local: local, Library: lib.db, Controls: controls, Cluster: cluster, Clients: clients, Imports: found, Transfers: copies, Moves: mover, Conversions: converts, Requests: reqs, Hub: n.hub}
+	started := Half{Link: n.link, Dispatch: dispatch, Local: local, Library: lib.db, Controls: controls, Cluster: cluster, Clients: clients, Imports: found, Transfers: copies, Moves: mover, Conversions: converts, Requests: reqs, Hub: n.hub, Updating: n.updating}
 	scheduler, err = tasks.Open(ctx, tasks.Config{
 		Library: lib.db,
 		Catalog: append(catalog(housekeeping.Config{
@@ -930,14 +940,14 @@ func (n *Node) startController(ctx context.Context) error {
 			Today:    n.today,
 			Log:      n.rootLog.With("subsystem", "metadata-refresh"),
 		}, found, kept), append(append(append(registry.Tasks(), seeding.Task(), servers.RenewalTask(), subtitler.Task(), reach.Task()), pipeline.Tasks()...), n.env.Test.tasks(started)...)...),
-		Roster:      side,
-		Zone:        n.zone(),
-		Rand:        n.tasksRand,
-		Hub:         n.hub,
-		Changed:     tasks.ChangedEvent.Bind(n.hub),
-		Progressed:  tasks.ProgressEvent.Bind(n.hub),
-		Reconciling: reconciling.Blocked,
-		Log:         n.rootLog.With("subsystem", "tasks"),
+		Roster:     side,
+		Zone:       n.zone(),
+		Rand:       n.tasksRand,
+		Hub:        n.hub,
+		Changed:    tasks.ChangedEvent.Bind(n.hub),
+		Progressed: tasks.ProgressEvent.Bind(n.hub),
+		Gate:       n.wide(),
+		Log:        n.rootLog.With("subsystem", "tasks"),
 	})
 	if err != nil {
 		return err
@@ -990,6 +1000,7 @@ func (n *Node) startController(ctx context.Context) error {
 	n.claimed.Go("roots", homes.Run)
 	n.claimed.Go("indexers", registry.Run)
 	n.claimed.Go("grabs", pipeline.Run)
+	n.claimed.Go("update hold", liftWakes(n.hub, pipeline.Lifted, found.Touch, poke.Wake, copies.Touch, scheduler.Lifted))
 	n.claimed.Go("torrent clients", clients.Run)
 	n.claimed.Go("reconciling", keeper.Run)
 	n.claimed.Go("transfers", copies.Run)
@@ -1014,6 +1025,36 @@ func (n *Node) startController(ctx context.Context) error {
 	n.claimed.Go("first setup", h.firstRun.Run)
 	n.env.Test.started(started)
 	return nil
+}
+
+// liftWakes runs each wake once this Node's update hold begins or lifts,
+// so the start loops that read it read it again.
+func liftWakes(hub *live.Hub, wakes ...func()) func(context.Context) error {
+	return func(ctx context.Context) error {
+		lifted := hub.Watch(ctx, jobs.ChangedEvent)
+		for {
+			select {
+			case <-ctx.Done():
+				return nil
+			case <-lifted:
+				for _, wake := range wakes {
+					wake()
+				}
+			}
+		}
+	}
+}
+
+// wide is the Controller's start gate for the sites that wait while
+// Reconciling or Superseded, and while this Node updates.
+func (n *Node) wide() jobs.Gate {
+	return jobs.Gate{Reconciling: reconciling.Blocked, Updating: n.updating}
+}
+
+// narrow is the start gate for the sites that wait only while
+// Reconciling, and while this Node updates.
+func (n *Node) narrow() jobs.Gate {
+	return jobs.Gate{Reconciling: whileReconciling, Updating: n.updating}
 }
 
 // openedRoster is the nodes service once it opens: the download clients
@@ -1312,7 +1353,7 @@ func (n *Node) startWorker(ctx context.Context) error {
 	n.claimed.Go("pairing", side.Run)
 	n.claimed.Go("superseded", func(ctx context.Context) error { return side.Tell(ctx, n.cfg.Timings.Pairing.SupersededDial) })
 	n.claimed.Go("serving", front.Follow)
-	n.env.Test.started(Half{Link: n.link, Dispatch: dispatch, Local: local})
+	n.env.Test.started(Half{Link: n.link, Dispatch: dispatch, Local: local, Updating: n.updating})
 	return nil
 }
 
@@ -1382,7 +1423,9 @@ func (n *Node) startHolding(ctx context.Context, self role.NodeID, upstream role
 	if err != nil {
 		return nil, nil, nil, err
 	}
+	holding.SetHeld(n.updating.Held())
 	n.claimed.Go("role", holding.Run)
+	n.claimed.Go("role update hold", liftWakes(n.hub, func() { holding.SetHeld(n.updating.Held()) }))
 	return holding, local, copier, nil
 }
 
