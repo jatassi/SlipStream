@@ -27,25 +27,25 @@ func Routes(r *api.Router, n Owner) {
 		ID: "checkForUpdates", Method: http.MethodPost, Path: "/updates/check",
 		Summary: "Ask GitHub for new versions now. The Update check task's run shows how it went",
 		Status:  http.StatusAccepted,
-		Errors:  []*api.Code{developmentBuild, notBuiltYet},
+		Errors:  []*api.Code{developmentBuild},
 	}, checkForUpdates(n))
 	api.Register(o, api.Admin, api.Op{
 		ID: "previewUpdate", Method: http.MethodGet, Path: "/updates/install/preview",
 		Summary: "Get what Update now installs and what it stops",
 		Status:  http.StatusOK,
-		Errors:  []*api.Code{noUpdate, dockerInstall, notBuiltYet},
+		Errors:  []*api.Code{noUpdate, dockerInstall},
 	}, previewUpdate(n))
 	api.Register(o, api.Admin, api.Op{
 		ID: "installUpdate", Method: http.MethodPost, Path: "/updates/install",
 		Summary: "Install the newest version now, on every Node, ignoring the Maintenance window and the wait",
 		Status:  http.StatusAccepted,
-		Errors:  []*api.Code{noUpdate, updateRunning, api.LifecycleBusy, dockerInstall, notBuiltYet},
+		Errors:  []*api.Code{noUpdate, updateRunning, api.LifecycleBusy, dockerInstall},
 	}, installUpdate(n))
 	api.Register(o, api.Admin, api.Op{
 		ID: "cancelUpdate", Method: http.MethodPost, Path: "/updates/cancel",
 		Summary: "Cancel the running update before SlipStream replaces its files",
 		Status:  http.StatusNoContent,
-		Errors:  []*api.Code{tooLateToCancel, noUpdate, notBuiltYet},
+		Errors:  []*api.Code{tooLateToCancel, noUpdate},
 	}, cancelUpdate(n))
 	api.Register(o, api.Admin, api.Op{
 		ID: "retryNodeUpdate", Method: http.MethodPost, Path: "/updates/nodes/{node}/retry",
@@ -69,12 +69,11 @@ func Routes(r *api.Router, n Owner) {
 		ID: "getUpdateSettings", Method: http.MethodGet, Path: "/update-settings",
 		Summary: "Get the Updates settings",
 		Status:  http.StatusOK,
-		Errors:  []*api.Code{notBuiltYet},
 	}, getUpdateSettings(n))
 	api.Register(o, api.Admin, api.Op{
 		ID: "updateUpdateSettings", Method: http.MethodPatch, Path: "/update-settings",
 		Summary: "Change Updates settings by key, all or none",
 		Status:  http.StatusOK,
-		Errors:  []*api.Code{settingapi.ErrOutOfRange, settingapi.ErrUnknown, notBuiltYet},
+		Errors:  []*api.Code{settingapi.ErrOutOfRange, settingapi.ErrUnknown},
 	}, updateUpdateSettings(n))
 }

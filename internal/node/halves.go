@@ -9,6 +9,7 @@ import (
 	"net/netip"
 	"path/filepath"
 	"slices"
+	"strings"
 	"sync/atomic"
 	"time"
 
@@ -900,22 +901,34 @@ func (n *Node) startController(ctx context.Context) error {
 	lib.ids.SetGranter(identity.Granters{servers.Granter(), reqs.Granter()})
 	cat.Seal()
 	if upgrader, err = n.startUpdates(ctx, client, updates.Config{
-		Library:  lib.db,
-		Dir:      n.lifecycleDir(),
-		State:    n.stateFile(),
-		Self:     n.self(),
-		Install:  n.env.Install,
-		Layout:   n.env.Layout,
-		Gate:     n.updating,
-		Backups:  kept,
-		Roster:   side,
-		History:  recorder,
-		Swap:     n.swapForUpdate,
-		Previous: n.awaitRestartOf,
-		Hub:      n.hub,
-		Clock:    time.Now,
-		Timings:  n.cfg.Timings.Updates,
-		Log:      n.rootLog.With("subsystem", "updates"),
+		Library:       lib.db,
+		Dir:           n.lifecycleDir(),
+		State:         n.stateFile(),
+		Self:          n.self(),
+		Install:       n.env.Install,
+		Layout:        n.env.Layout,
+		Gate:          n.updating,
+		Backups:       kept,
+		Roster:        side,
+		History:       recorder,
+		Swap:          n.swapForUpdate,
+		Previous:      n.awaitRestartOf,
+		Restart:       n.Restart,
+		Tasks:         lateTasks{&scheduler},
+		Jobs:          updateOwners(converts, &scheduler),
+		Streams:       noStreams,
+		Reconciling:   reconciling.Blocked,
+		Converting:    convertingOn(converts),
+		Estimate:      lib.db.Estimate,
+		Volume:        n.store.Volume,
+		BackupsFolder: n.env.DataDir.Resolve(n.cfg.Backups.Folder),
+		DataDir:       n.env.DataDir.Path(),
+		Mode:          n.updateMode(),
+		Supervisor:    n.env.Supervisor,
+		Hub:           n.hub,
+		Clock:         time.Now,
+		Timings:       n.cfg.Timings.Updates,
+		Log:           n.rootLog.With("subsystem", "updates"),
 	}); err != nil {
 		return err
 	}
@@ -1022,6 +1035,7 @@ func (n *Node) startController(ctx context.Context) error {
 	n.claimed.Go("requests", reqs.Run)
 	n.claimed.Go("subtitles", subtitler.Run)
 	n.claimed.Go("tasks", scheduler.Run)
+	n.claimed.Go("updates", upgrader.Run)
 	n.claimed.Go("library scan", found.Run)
 	n.claimed.Go("metadata", meta.Run)
 	n.claimed.Go("availability", metadata.NewAvailability(metadata.AvailabilityConfig{
@@ -1219,6 +1233,53 @@ func (n *Node) today() time.Time {
 		return n.env.Test.Today().In(n.zone())
 	}
 	return time.Now().In(n.zone())
+}
+
+// updateOwners is what an update waits on and puts back: the placed
+// Conversions, which a stop doesn't checkpoint, and the open task runs
+// other than Install update's own.
+func updateOwners(converts *conversions.Conversions, scheduler **tasks.Scheduler) jobs.Owners {
+	return jobs.Owners{
+		{Name: "conversions", Running: converts.Running, PutBack: converts.PutBackAll, Changed: conversions.ChangedEvent},
+		{
+			Name: "tasks",
+			Running: func(ctx context.Context, _ storage.Reader[storage.Library]) ([]jobs.Job, error) {
+				open, err := (*scheduler).Running(ctx)
+				var out []jobs.Job
+				for _, a := range open {
+					if a.Task != updates.InstallTaskID {
+						out = append(out, jobs.Job{Kind: "task", Label: a.Name, Node: strings.Join(a.Nodes, ", ")})
+					}
+				}
+				return out, err
+			},
+			Changed: tasks.ChangedEvent,
+		},
+	}
+}
+
+// convertingOn names the Nodes a Conversion is placed on, which hold an
+// automatic install for one window.
+func convertingOn(converts *conversions.Conversions) func(context.Context, storage.Reader[storage.Library]) ([]updates.NodeName, error) {
+	return func(ctx context.Context, r storage.Reader[storage.Library]) ([]updates.NodeName, error) {
+		on, err := converts.RunningOn(ctx, r)
+		names := make([]updates.NodeName, len(on))
+		for i, name := range on {
+			names[i] = updates.NodeName(name)
+		}
+		return names, err
+	}
+}
+
+// noStreams is the streams a restart drops: no Node serves or relays
+// one yet (R19).
+func noStreams(context.Context) ([]updates.Playing, error) { return nil, nil }
+
+func (n *Node) updateMode() updates.Mode {
+	if n.env.Mode == ModeApp {
+		return updates.ModeApp
+	}
+	return updates.ModeRun
 }
 
 // startUpdates is cfg with the feed, the cache and the trust rule of this

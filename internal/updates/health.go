@@ -41,6 +41,9 @@ func (u *Updates) healthAnswer(ctx context.Context) (health.Answer, error) {
 	if item, ok := u.checkItem(state); ok {
 		a.Items = append(a.Items, item)
 	}
+	if item, ok := spaceItem(state); ok {
+		a.Items = append(a.Items, item)
+	}
 	for _, row := range refused {
 		a.Items = append(a.Items, refusedItem(row))
 	}
