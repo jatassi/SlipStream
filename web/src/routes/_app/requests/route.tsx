@@ -9,7 +9,7 @@ import {
 
 import type { ListRequestsView, RequestsViewCounts } from "../../../api/gen/model";
 import { loadQueueSettings, queueQuery, useQueueSettings } from "../../../requests/queue";
-import { Page, useShellSlots } from "../../../shell/page";
+import { Page, PagePending, useShellSlots } from "../../../shell/page";
 import { Callout } from "../../../ui/callout";
 import { PageTabs, pageTab } from "../../../ui/page-tabs";
 import { SegmentCount, Segmented } from "../../../ui/segmented";
@@ -55,6 +55,7 @@ const queueViews = [
 export const Route = createFileRoute("/_app/requests")({
   staticData: { title: "Requests" },
   loader: ({ context: { queryClient } }) => loadQueueSettings(queryClient),
+  pendingComponent: () => <PagePending label="Loading Requests" shape="rows" lines={2} />,
   component: RequestsLayout,
 });
 
