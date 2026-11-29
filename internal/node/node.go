@@ -32,6 +32,7 @@ import (
 	"github.com/jatassi/slipstream/internal/history"
 	"github.com/jatassi/slipstream/internal/identity"
 	"github.com/jatassi/slipstream/internal/install"
+	"github.com/jatassi/slipstream/internal/jobs"
 	"github.com/jatassi/slipstream/internal/joincode"
 	"github.com/jatassi/slipstream/internal/link"
 	"github.com/jatassi/slipstream/internal/live"
@@ -290,6 +291,9 @@ type Node struct {
 	disk  storing.Disk
 	// backups takes every Backup, the hook's included.
 	backups *backups.Engine
+	// updating is this Node's own update hold, which every start gate
+	// reads.
+	updating jobs.UpdateHold
 	// claimed is where library.db and a half push their stops, so they
 	// stop after HTTP and the link, whenever they start. Its goroutines
 	// halt as the Node starts stopping, so a call they have in flight ends
