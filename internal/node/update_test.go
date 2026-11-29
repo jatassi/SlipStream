@@ -68,6 +68,22 @@ func (p program) at(t *testing.T) (version string, beside []string) {
 	return string(b), beside
 }
 
+// started is the version a start runs and its file: the file at the path,
+// or, between the two renames of a Windows swap or put-back, the .old file
+// the trampoline starts in its place.
+func (p program) started(t *testing.T) (version, exe string) {
+	t.Helper()
+	exe = p.exe()
+	if _, err := os.Stat(exe); errors.Is(err, fs.ErrNotExist) {
+		exe += ".old"
+	}
+	b, err := os.ReadFile(exe)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(b), exe
+}
+
 // run is the update record the swap from 2.5.0 to 2.5.1 wrote, at stage.
 func (p program) run(stage lifecycle.UpdateStage, attempts int, backup string) *lifecycle.Update {
 	return &lifecycle.Update{
@@ -545,12 +561,13 @@ func (r crashRow) walk(t *testing.T, base Env, backup string, n int) bool {
 		}
 	}
 	var restarts atomic.Int32
-	v := r.first
+	v, exe := r.first, p.exe()
 	for range 6 {
 		if v == "" {
-			v, _ = p.at(t)
+			v, exe = p.started(t)
 		}
 		env, _ := inMemory(onVersion(base, v, p, &restarts))
+		env.Layout.Executable = exe
 		env.Test.BeforeUpdateStep = crash
 		node, err := Start(t.Context(), env)
 		v = ""
