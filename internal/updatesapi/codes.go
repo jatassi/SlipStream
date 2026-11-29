@@ -1,7 +1,6 @@
 package updatesapi
 
 import (
-	"context"
 	"net/http"
 
 	"github.com/jatassi/slipstream/internal/api"
@@ -16,8 +15,4 @@ var (
 	typedMismatch       = api.NewCode(http.StatusUnprocessableEntity, "typed_mismatch", "Type the version to confirm")
 	developmentBuild    = api.NewCode(http.StatusConflict, "development_build", "This is a development build. It doesn't update itself.")
 	nodeNotFound        = api.NewCode(http.StatusNotFound, "not_found", "No Node has this id")
-	// notBuiltYet answers an operation whose notyet_ file still stands.
-	notBuiltYet = api.NewCode(http.StatusNotImplemented, "not_built_yet", "This isn't built yet")
 )
-
-func notBuilt[P, I, O any](context.Context, P, *I) (*O, error) { return nil, notBuiltYet }
