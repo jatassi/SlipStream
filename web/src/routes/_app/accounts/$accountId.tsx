@@ -16,19 +16,22 @@ import { AccountDialogs, type Asking } from "./-confirmations";
 export const Route = createFileRoute("/_app/accounts/$accountId")({
   staticData: { title: loaderTitle },
   loader: async ({ context, params: { accountId } }) => {
-    const access = ensureQuery(
-      context.queryClient,
-      getListMediaServerAccessSuspenseQueryOptions({ account: accountId }),
-    );
-    const { account } = await ensureQuery(
-      context.queryClient,
-      getGetAccountSuspenseQueryOptions(accountId),
-    );
-    await Promise.all([
-      access,
-      account.admin
-        ? undefined
-        : freshQuery(context.queryClient, getGetMemberRequestsSuspenseQueryOptions(accountId)),
+    const [{ account }] = await Promise.all([
+      ensureQuery(context.queryClient, getGetAccountSuspenseQueryOptions(accountId)).then(
+        async (read) => {
+          if (!read.account.admin) {
+            await freshQuery(
+              context.queryClient,
+              getGetMemberRequestsSuspenseQueryOptions(accountId),
+            );
+          }
+          return read;
+        },
+      ),
+      ensureQuery(
+        context.queryClient,
+        getListMediaServerAccessSuspenseQueryOptions({ account: accountId }),
+      ),
     ]);
     return { title: account.displayName, trail: [{ title: "Accounts", pathname: "/accounts" }] };
   },
