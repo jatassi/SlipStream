@@ -358,7 +358,7 @@ func (s *Scheduler) runUnit(a *active, u Unit, node role.NodeID, who peer) resul
 			return classify(a.runCtx, err, u.Place, who)
 		}
 	}
-	p := &Progress{step: func(st Step) { s.stepped(a, u.Key, st) }}
+	p := &Progress{step: func(st Step) { s.stepped(a, u.Key, st) }, trigger: r.trigger}
 	res := classify(a.runCtx, r.task.Run(a.runCtx, placedOn(u, node), p), u.Place, who)
 	if res.outcome == Succeeded {
 		res.note = p.note

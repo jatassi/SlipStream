@@ -127,6 +127,15 @@ func (s *Scheduler) EveryIn(ctx context.Context, r storage.Reader[file], id Task
 	return nil, err
 }
 
+// Cadences is how a feature whose settings show its tasks' cadences reads
+// and stores them: the Scheduler.
+type Cadences interface {
+	Every(ctx context.Context, id TaskID) (*int64, error)
+	EveryIn(ctx context.Context, r storage.Reader[file], id TaskID) (*int64, error)
+	SetCadence(ctx context.Context, id TaskID, v setting.Stored[int64]) error
+	Next(ctx context.Context, id TaskID) (time.Time, error)
+}
+
 // SetCadence stores the task's cadence override in seconds, which the
 // next plan reads.
 func (s *Scheduler) SetCadence(ctx context.Context, id TaskID, v setting.Stored[int64]) error {
@@ -135,7 +144,12 @@ func (s *Scheduler) SetCadence(ctx context.Context, id TaskID, v setting.Stored[
 	})
 }
 
+// SetOverdue stores the task's overdue override. A task that fixes its
+// rule has no such setting.
 func (s *Scheduler) SetOverdue(ctx context.Context, id TaskID, v setting.Stored[Overdue]) error {
+	if s.byID[id].FixedOverdue {
+		return &setting.UnknownKeyError{Key: "tasks." + string(id) + ".overdue"}
+	}
 	return s.setTask(ctx, id, func(ctx context.Context, q *db.Queries) error {
 		return q.SetTaskOverdue(ctx, db.SetTaskOverdueParams{ID: id, Overdue: v.Override()})
 	})

@@ -201,6 +201,9 @@ func catalogByID(catalog []Task) map[TaskID]Task {
 		if t.WhileReconciling != Runs && t.WhileReconciling != Pauses {
 			panic(fmt.Sprintf("tasks: %s declares no WhileReconciling", t.ID))
 		}
+		if t.FixedOverdue && t.Overdue == FollowGlobal {
+			panic(fmt.Sprintf("tasks: %s fixes its overdue rule and declares none", t.ID))
+		}
 		if t.Prepare != nil && t.Shown == nil {
 			panic(fmt.Sprintf("tasks: %s has Prepare and no Shown", t.ID))
 		}
