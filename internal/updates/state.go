@@ -106,11 +106,39 @@ func (f StateFile) update(change func(*State) error) error {
 	return atomicfile.Replace(f.path, b, f.retry)
 }
 
-func (f StateFile) RolledBack(bool) error { return errNotBuilt }
+// RolledBack clears previous: the way back is spent, or an Admin's
+// rollback took it.
+func (f StateFile) RolledBack(bool) error {
+	return f.update(func(s *State) error {
+		s.Previous = nil
+		return nil
+	})
+}
 
-func (f StateFile) Fail(semver.Version, Failure) error { return errNotBuilt }
+func (f StateFile) Fail(v semver.Version, why Failure) error {
+	return f.update(func(s *State) error {
+		s.Failed = &FailedUpdate{Version: v, Failure: why, At: time.Now()}
+		return nil
+	})
+}
 
-func (f StateFile) Reported() error { return errNotBuilt }
+// Reported clears failed once the Controller has it.
+func (f StateFile) Reported() error {
+	return f.update(func(s *State) error {
+		s.Failed = nil
+		return nil
+	})
+}
+
+// accept raises accepted to v, for a version that started without a run.
+func (f StateFile) accept(v semver.Version) error {
+	return f.update(func(s *State) error {
+		if s.Accepted.Less(v) {
+			s.Accepted = v
+		}
+		return nil
+	})
+}
 
 type Failure uint8
 
@@ -122,10 +150,27 @@ const (
 	TrialFailed
 )
 
-func (f Failure) Proto() linkv1.UpdateFailure { return linkv1.UpdateFailure_UPDATE_FAILURE_UNSPECIFIED }
+var failureProtos = map[Failure]linkv1.UpdateFailure{
+	NoSpace:        linkv1.UpdateFailure_UPDATE_FAILURE_NO_SPACE,
+	DownloadFailed: linkv1.UpdateFailure_UPDATE_FAILURE_DOWNLOAD_FAILED,
+	VerifyFailed:   linkv1.UpdateFailure_UPDATE_FAILURE_VERIFY_FAILED,
+	SwapFailed:     linkv1.UpdateFailure_UPDATE_FAILURE_SWAP_FAILED,
+	TrialFailed:    linkv1.UpdateFailure_UPDATE_FAILURE_TRIAL_FAILED,
+}
 
-func FailureOf(linkv1.UpdateFailure) Failure { return 0 }
+func (f Failure) Proto() linkv1.UpdateFailure { return failureProtos[f] }
+
+// FailureOf is 0 for UNSPECIFIED and for a value this version doesn't
+// know.
+func FailureOf(p linkv1.UpdateFailure) Failure {
+	for f, q := range failureProtos {
+		if q == p {
+			return f
+		}
+	}
+	return 0
+}
 
 // Retries is a failure the next window tries again: NoSpace,
 // DownloadFailed and SwapFailed. The others wait for Retry.
-func (f Failure) Retries() bool { return false }
+func (f Failure) Retries() bool { return f == NoSpace || f == DownloadFailed || f == SwapFailed }
