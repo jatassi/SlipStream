@@ -109,6 +109,16 @@ export const adminNav: NavTable = [
     within: true,
   },
   {
+    id: "requests",
+    label: "Requests",
+    icon: Task01Icon,
+    to: "/requests/pending",
+    audience: "admin",
+    place: "main",
+    count: "pendingRequests",
+    within: ["/requests"],
+  },
+  {
     id: "nodes",
     label: "Nodes",
     icon: ServerStack01Icon,

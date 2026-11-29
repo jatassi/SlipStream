@@ -51,15 +51,17 @@ function AboutValue({ holder, item: { spec, value } }: { holder: Holder; item: P
   );
 }
 
-/** A Work's or an Item's fields as Facts, inline in About or in a well under Details. */
+/** A Work's or an Item's fields as Facts, inline in About or in a well under Details, then any facts of its own. */
 export function FieldFacts({
   holder,
   items,
   look,
+  children,
 }: {
   holder: Holder;
   items: readonly Placed[];
   look: "inline" | "well";
+  children?: ReactNode;
 }) {
   return (
     <Facts look={look}>
@@ -68,6 +70,7 @@ export function FieldFacts({
           <AboutValue holder={holder} item={item} />
         </Fact>
       ))}
+      {children}
     </Facts>
   );
 }
@@ -220,7 +223,16 @@ function availabilityOf(
   ];
 }
 
-/** About the Work: its tagline and what its type places there, its credits, ratings, links and Open in links, then Details. */
+/** The fields the Work's type places in About, then who requested it. */
+function AboutFacts({ type, work }: { type: WorksContentType; work: WorksWorkView }) {
+  return (
+    <FieldFacts holder={work} items={placed(type, work, "about")} look="inline">
+      {work.requestedBy !== null && <Fact label="Requested by">{work.requestedBy}</Fact>}
+    </FieldFacts>
+  );
+}
+
+/** About the Work: its tagline, what its type places there and who requested it, its credits, ratings, links and Open in links, then Details. */
 export function About({
   type,
   work,
@@ -241,7 +253,7 @@ export function About({
         {tagline !== undefined && (
           <p className="text-card-title text-ink-1">{aboutText(tagline.value)}</p>
         )}
-        <FieldFacts holder={work} items={placed(type, work, "about")} look="inline" />
+        <AboutFacts type={type} work={work} />
         {availability.map((line) => (
           <p key={line} className="text-ink-2">
             {line}

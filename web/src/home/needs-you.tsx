@@ -1,3 +1,4 @@
+import { ArrowRight01Icon } from "@hugeicons/core-free-icons";
 import { Link } from "@tanstack/react-router";
 
 import type { HomeNeed, HomeSummary, WorksContentType } from "../api/gen/model";
@@ -5,15 +6,17 @@ import { GrabFailure, failureAnchor } from "../grabs/failure-cards";
 import { type FailedGrab, isFailed, trackStage } from "../grabs/stages";
 import { PendingLink } from "../imports/pending-link";
 import { useCounts } from "../shell/counts";
+import { Icon } from "../ui/icon";
+import { List, ListRow } from "../ui/list";
 import { Section } from "../ui/section";
+// oxlint-disable-next-line import/max-dependencies -- Needs you draws failure cards, Signal rows, waiting Callouts, pending imports and Requests
 import { SignalRow } from "../ui/signal-row";
 import { stageLabel } from "../ui/stage-track";
 import { typeOf } from "../works/fields";
-// oxlint-disable-next-line import/max-dependencies -- Needs you draws failure cards, Signal rows, waiting Callouts and pending imports
 import { Waiting } from "../works/page/waiting";
 import { seeAllLink } from "./jobs";
 import { MoveNeeds } from "./move-need";
-import { failedCap, needsAnchor } from "./words";
+import { delayedRequestsWords, failedCap, needsAnchor, pendingRequestsWords } from "./words";
 
 // As the Work page does: the first failures as cards, the rest as Signal rows.
 const cardsShown = 3;
@@ -35,16 +38,64 @@ function FailedRow({ grab, work }: { grab: FailedGrab; work: string }) {
   );
 }
 
+const arrow = <Icon icon={ArrowRight01Icon} className="size-4" />;
+
+/** The lines to the Pending and In progress views, each left out at zero. */
+function RequestLines() {
+  const counts = useCounts();
+  const pending = counts?.pendingRequests ?? 0;
+  const delayed = counts?.delayedRequests ?? 0;
+  if (pending === 0 && delayed === 0) {
+    return null;
+  }
+  return (
+    <List label="Requests">
+      {pending > 0 && (
+        <ListRow
+          title={pendingRequestsWords(pending)}
+          trailing={arrow}
+          render={<Link to="/requests/pending" preload={false} />}
+        />
+      )}
+      {delayed > 0 && (
+        <ListRow
+          title={delayedRequestsWords(delayed)}
+          trailing={arrow}
+          render={<Link to="/requests/in-progress" preload={false} />}
+        />
+      )}
+    </List>
+  );
+}
+
 const failedOf = (needs: readonly HomeNeed[]) =>
   needs.flatMap(({ grab, work, wait }) =>
     wait === null && isFailed(grab) ? [{ grab, work: work.label }] : [],
   );
 
+function Failures({ needs }: { needs: readonly HomeNeed[] }) {
+  const failures = failedOf(needs);
+  return (
+    <>
+      {failures.length > 0 && (
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(360px,100%),1fr))] gap-3">
+          {failures.slice(0, cardsShown).map(({ grab, work }) => (
+            <GrabFailure key={grab.id} grab={grab} subject={work} work={work} form="full" />
+          ))}
+        </div>
+      )}
+      {failures.slice(cardsShown).map(({ grab, work }) => (
+        <FailedRow key={grab.id} grab={grab} work={work} />
+      ))}
+    </>
+  );
+}
+
 /**
  * What only the Admin can resolve: failed Grabs, Grabs that wait on the
  * Admin in their Work page's words, Moves that failed or wait long to
- * switch, then the pending imports row. It is left
- * out while nothing needs the Admin.
+ * switch, then the pending imports row and the Pending and Delayed Requests
+ * lines. It is left out while nothing needs the Admin.
  */
 export function NeedsYou({
   needsYou,
@@ -53,26 +104,18 @@ export function NeedsYou({
   needsYou: HomeSummary["needsYou"];
   types: WorksContentType[];
 }) {
-  const pending = useCounts()?.pendingImports ?? 0;
+  const counts = useCounts();
+  const asides =
+    (counts?.pendingImports ?? 0) + (counts?.pendingRequests ?? 0) + (counts?.delayedRequests ?? 0);
   const { rows, moves, failed, waiting } = needsYou;
-  if (rows.length === 0 && moves.length === 0 && pending === 0) {
+  if (rows.length + moves.length + asides === 0) {
     return null;
   }
-  const failures = failedOf(rows);
   const total = failed + waiting + moves.length;
   return (
     <Section id={needsAnchor} title="Needs you" {...(failed < failedCap && { count: total })}>
       <div className="flex flex-col gap-3">
-        {failures.length > 0 && (
-          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(360px,100%),1fr))] gap-3">
-            {failures.slice(0, cardsShown).map(({ grab, work }) => (
-              <GrabFailure key={grab.id} grab={grab} subject={work} work={work} form="full" />
-            ))}
-          </div>
-        )}
-        {failures.slice(cardsShown).map(({ grab, work }) => (
-          <FailedRow key={grab.id} grab={grab} work={work} />
-        ))}
+        <Failures needs={rows} />
         {rows.map(
           ({ grab, work, wait }) =>
             wait !== null && (
@@ -86,6 +129,7 @@ export function NeedsYou({
         )}
         <MoveNeeds needs={moves} />
         <PendingLink preload={false} />
+        <RequestLines />
         {total > rows.length + moves.length && (
           <Link to="/activity" preload={false} className={seeAllLink}>
             See all {failed >= failedCap ? `${failedCap}+` : total} in Activity

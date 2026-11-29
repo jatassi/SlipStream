@@ -13,8 +13,8 @@ const list = new Intl.ListFormat("en", { type: "conjunction" });
 function droppedSentence(dropped: readonly string[]): string {
   const names = list.format(dropped);
   return dropped.length === 1
-    ? `${names} is no longer shown to Members and isn't offered by the new link.`
-    : `${names} are no longer shown to Members and aren't offered by the new link.`;
+    ? `${names} is no longer offered to Members, so the new link leaves it out.`
+    : `${names} are no longer offered to Members, so the new link leaves them out.`;
 }
 
 export function IssuedSignupLink({ issued }: { issued: IdentityIssuedSignupLink }) {
