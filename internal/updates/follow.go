@@ -108,7 +108,7 @@ func (f *Follower) Run(ctx context.Context) error {
 			return nil
 		case ctx.Err() != nil:
 			return nil
-		case err != nil && rpc.CodeOf(err) != rpc.CodeUnavailable:
+		case err != nil && rpc.CodeOf(err) != rpc.CodeUnavailable && rpc.CodeOf(err) != rpc.CodeResourceExhausted:
 			f.cfg.Log.Warn("SlipStream couldn't update to "+want.String()+". It asks the Controller again in "+f.cfg.Timings.AskAgain.String()+".", "err", err.Error())
 		}
 		again.Reset(f.cfg.Timings.AskAgain)
@@ -224,7 +224,7 @@ func (f *Follower) stage(ctx context.Context, want semver.Version, m manifest.Ma
 	for _, name := range f.order(m, assets) {
 		b := name.blob
 		if err := f.cfg.Cache.Put(ctx, b, artifact{client: f.cfg.Client, name: name.asset}); err != nil {
-			if ctx.Err() != nil {
+			if ctx.Err() != nil || rpc.CodeOf(err) == rpc.CodeResourceExhausted {
 				return Staged{}, err
 			}
 			return Staged{}, f.fail(want, DownloadFailed, err)

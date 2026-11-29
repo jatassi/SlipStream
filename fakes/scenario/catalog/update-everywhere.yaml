@@ -1,0 +1,28 @@
+# yaml-language-server: $schema=../scenario.schema.json
+description: >-
+  Three Nodes on release 9.0.0, each run from a program folder of its own,
+  with 9.0.1 on fake-releasefeed signed by the harness key. The Controller
+  home, the Worker seedbox installed from the tarball and the Worker
+  nas-docker installed as a Docker image, which updates only by hand. An
+  update reaches home and seedbox, then a rollback takes both back.
+seed: update-everywhere
+admin:
+  email: ada@example.test
+  display_name: Ada Okafor
+  pin: "2468"
+nodes:
+  - name: home
+    setup: controller
+    roles: [storage, converting, subtitles, metadata, media-server-link, notifying, serving]
+  - name: seedbox
+    setup: join
+    roles: [searching, downloading]
+  - name: nas-docker
+    setup: join
+    install: docker
+timings:
+  node:
+    stop_deadline: 15s
+library:
+  roots: [{content_type: movie, folder: movies}]
+updates: {}

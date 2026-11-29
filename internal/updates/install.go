@@ -2,8 +2,10 @@ package updates
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
+	"path/filepath"
 	"runtime"
 
 	"github.com/jatassi/slipstream/internal/atomicfile"
@@ -122,6 +124,9 @@ func (u *Updates) prepare(ctx context.Context, a *active) error {
 	if err != nil {
 		return err
 	}
+	if err := u.keepFrom(ctx, root); err != nil {
+		u.cfg.Log.Warn("SlipStream couldn't keep the files of "+u.cfg.Self.Version.String()+" for a rollback", "err", err.Error())
+	}
 	blobs := u.toFetch(m, root)
 	var size int64
 	for _, b := range blobs {
@@ -136,6 +141,53 @@ func (u *Updates) prepare(ctx context.Context, a *active) error {
 	}
 	a.staged, err = u.cfg.Cache.StageChanged(m, u.platform(), root)
 	return err
+}
+
+// keepFrom keeps the running version's manifest and copies into the
+// cache each installed file whose hash it lists, so a rollback to this
+// version needs nothing from GitHub and an unchanged file is never
+// fetched.
+func (u *Updates) keepFrom(ctx context.Context, root string) error {
+	from := u.cfg.Self.Version
+	set, kept, err := u.cfg.Cache.Manifest(from)
+	if err != nil {
+		return err
+	}
+	if !kept {
+		rel, err := u.cfg.Feed.ByTag(ctx, from)
+		if err != nil {
+			return err
+		}
+		if set, err = u.cfg.Feed.Manifest(ctx, rel); err != nil {
+			return err
+		}
+	}
+	p := u.platform()
+	m, _, err := u.cfg.Trust.Admit(set, Want{Tag: from.Tag(), Platform: p, Exempt: AdminRollback})
+	if err != nil {
+		return err
+	}
+	if !kept {
+		if err := u.cfg.Cache.KeepManifest(from, set); err != nil {
+			return err
+		}
+	}
+	line, _ := m.Platform(p.OS, p.Arch)
+	installed := map[string]Blob{}
+	if w, ok := wholeOf(line, p.Kind); ok {
+		installed[root] = Blob{SHA256: w.SHA256, Size: w.Size}
+	} else {
+		for _, f := range line.Files {
+			installed[filepath.Join(root, filepath.FromSlash(f.Name))] = Blob{SHA256: f.SHA256, Size: f.Size}
+		}
+	}
+	var errs []error
+	for path, b := range installed {
+		if sum, err := sha256Of(path); err == nil && sum == b.SHA256 {
+			errs = append(errs, u.cfg.Cache.Adopt(path, b))
+		}
+	}
+	return errors.Join(errs...)
 }
 
 // blob is one file to fetch for a run and the release asset holding it.

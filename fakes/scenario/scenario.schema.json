@@ -547,6 +547,12 @@
               "all",
               "local"
             ]
+          },
+          "install": {
+            "type": "string",
+            "enum": [
+              "docker"
+            ]
           }
         },
         "additionalProperties": false,
@@ -4270,6 +4276,20 @@
         ]
       },
       "type": "array"
+    },
+    "updates": {
+      "properties": {
+        "cues": {
+          "items": {
+            "type": "string",
+            "pattern": "^trial-(exits|hangs)(:[a-z][a-z0-9-]{0,15})?$"
+          },
+          "type": "array",
+          "uniqueItems": true
+        }
+      },
+      "additionalProperties": false,
+      "type": "object"
     }
   },
   "additionalProperties": false,
