@@ -3,6 +3,7 @@ package node
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log/slog"
 	"os"
@@ -12,6 +13,7 @@ import (
 	"github.com/jatassi/slipstream/internal/backups"
 	"github.com/jatassi/slipstream/internal/backups/archive"
 	"github.com/jatassi/slipstream/internal/contenttype"
+	"github.com/jatassi/slipstream/internal/jobs"
 	"github.com/jatassi/slipstream/internal/link"
 	"github.com/jatassi/slipstream/internal/live"
 	"github.com/jatassi/slipstream/internal/node/internal/control"
@@ -111,6 +113,9 @@ func (n *Node) serveBackup(ctx context.Context, body json.RawMessage, send func(
 		return &control.Error{Code: control.CodeFailed, Message: "this Node isn't the Controller, so it keeps no Backups"}
 	}
 	run, err := h.backups.Take(ctx, backups.Request{Trigger: archive.Manual})
+	if errors.Is(err, jobs.ErrUpdating) {
+		return &control.Error{Code: control.CodeFailed, Message: "SlipStream is updating. Try again once it restarts."}
+	}
 	if err != nil {
 		return &control.Error{Code: control.CodeFailed, Message: err.Error()}
 	}

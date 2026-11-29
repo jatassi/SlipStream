@@ -440,6 +440,7 @@ func (n *Node) startController(ctx context.Context) error {
 			return scheduler.Start(ctx, st)
 		},
 		Reconciling: whileReconciling,
+		Updating:    n.updating,
 		History:     n.history.Recorder("backups", backups.Entries()),
 		Log:         n.rootLog.With("subsystem", "backups"),
 		Transfers:   copies,

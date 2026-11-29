@@ -15,6 +15,7 @@ import (
 	"github.com/jatassi/slipstream/internal/backups"
 	"github.com/jatassi/slipstream/internal/backups/archive"
 	"github.com/jatassi/slipstream/internal/identity"
+	"github.com/jatassi/slipstream/internal/jobs"
 	"github.com/jatassi/slipstream/internal/setting"
 	"github.com/jatassi/slipstream/internal/settingapi"
 )
@@ -178,7 +179,16 @@ func (h handlers) backUpNow(ctx context.Context, by identity.Admin, _ *struct{})
 		req.By = account.Profile().ID.UUID
 	}
 	_, err := open(h.k).Take(context.WithoutCancel(ctx), req)
-	return nil, err
+	return nil, updating(err)
+}
+
+// updating is err with a start refused while this Node updates answered
+// as api.Updating.
+func updating(err error) error {
+	if errors.Is(err, jobs.ErrUpdating) {
+		return api.Updating
+	}
+	return err
 }
 
 func parseBackup(s string) (archive.ID, error) {
@@ -275,7 +285,7 @@ func (h handlers) getPassphrase(context.Context, identity.Admin, *struct{}) (*pa
 func (h handlers) replacePassphrase(ctx context.Context, by identity.Admin, in *replaceInput) (*struct{}, error) {
 	account, _ := by.Account()
 	_, err := open(h.k).Replace(context.WithoutCancel(ctx), account.Profile().ID.UUID, in.Body.DeleteOlder)
-	return nil, err
+	return nil, updating(err)
 }
 
 func (h handlers) savedPassphrase(_ context.Context, by identity.Admin, _ *struct{}) (*struct{}, error) {

@@ -15,6 +15,7 @@ import (
 	"github.com/jatassi/slipstream/fakes/world/sim"
 	"github.com/jatassi/slipstream/fakes/world/sim/movestest"
 	"github.com/jatassi/slipstream/fakes/world/sim/simtest"
+	"github.com/jatassi/slipstream/fakes/world/worldtest"
 	"github.com/jatassi/slipstream/internal/grabs"
 	"github.com/jatassi/slipstream/internal/jobs"
 	"github.com/jatassi/slipstream/internal/node"
@@ -103,6 +104,7 @@ func updatingStarts() []updatingStart {
 			},
 		},
 		movesStart(),
+		backupsStart(),
 		conversionsStart(),
 		workerConversionStart(),
 		workerTorrentStart(),
@@ -223,6 +225,27 @@ func movesStart() updatingStart {
 		ran: func(t *testing.T, _ *sim.World) bool {
 			return startOver(mw, previewOver(t, mw, "movies-f").Token, 1).Status == http.StatusAccepted
 		},
+	}
+}
+
+// backupsStart presses Back up now while home updates: the Backup task
+// skips every unit then, so the press is refused at once and answers 202
+// once the hold lifts.
+func backupsStart() updatingStart {
+	backUpNow := func(w *sim.World) worldtest.Reply {
+		return w.API().Admin("home", http.MethodPost, "/api/v1/backups", "")
+	}
+	return updatingStart{
+		site:   "backups: Back up now",
+		launch: func(t *testing.T, _ func()) *sim.World { return sim.Launch(t, simtest.Home(t)) },
+		start: func(t *testing.T, w *sim.World, hold func()) {
+			hold()
+			if code := problemCode(t, "backUpNow while updating", backUpNow(w), http.StatusConflict); code != "updating" {
+				t.Errorf("backUpNow while updating answered %s, want updating", code)
+			}
+		},
+		waiting: func(*testing.T, *sim.World) string { return "" },
+		ran:     func(_ *testing.T, w *sim.World) bool { return backUpNow(w).Status == http.StatusAccepted },
 	}
 }
 
