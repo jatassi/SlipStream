@@ -313,9 +313,11 @@ type Node struct {
 	downloading *downloading.Node
 	// mediaLink is the running half's Media Server link holder.
 	mediaLink *mediaserverlink.Link
-	// converter runs this Node's ffmpeg, and proofs are its test runs.
+	// converter runs this Node's ffmpeg, proofs are its test runs, and
+	// convert is the running half's Converting holder.
 	converter converting.Converter
 	proofs    converting.Proofs
+	convert   *converting.Holder
 	// network is the running half's network facts, and web the web
 	// listener they report as SlipStream's own, once HTTP binds.
 	network *netfacts.Netfacts

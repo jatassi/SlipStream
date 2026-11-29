@@ -14,6 +14,7 @@ import (
 
 	"github.com/jatassi/slipstream/internal/converting/pipeline"
 	"github.com/jatassi/slipstream/internal/encode"
+	"github.com/jatassi/slipstream/internal/jobs"
 	"github.com/jatassi/slipstream/internal/language"
 	"github.com/jatassi/slipstream/internal/media"
 	cv1 "github.com/jatassi/slipstream/internal/pb/slipstream/converting/v1"
@@ -131,6 +132,23 @@ func (h *Holder) have() []Have {
 	}
 	slices.SortFunc(have, func(a, b Have) int { return cmp.Compare(a.ID, b.ID) })
 	return have
+}
+
+// Running is a Conversion for each run this holder has going now, named
+// by its source file, which a Worker's update waits on.
+func (h *Holder) Running(context.Context) ([]jobs.Job, error) {
+	style := h.cfg.Disk.Host().Style
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	var out []jobs.Job
+	for _, r := range h.runs {
+		if r.ended {
+			continue
+		}
+		segs := style.Segments(r.job.Input)
+		out = append(out, jobs.Job{Kind: "conversion", Label: segs[len(segs)-1].Name})
+	}
+	return out, nil
 }
 
 func (h *Holder) took(j *cv1.Job, r *running) {

@@ -1606,7 +1606,7 @@ func writing(ctx context.Context, r storage.Reader[storage.Library], fs []files.
 // heldRoles is every Role this binary runs, and the Node-wide channels
 // every Node holds, one held line each.
 func (n *Node) heldRoles(local *storage.DB[storage.Local], dispatch *rpc.Dispatch, copier *transfers.Node) []role.Held {
-	convert := converting.Hold(converting.HolderConfig{
+	n.convert = converting.Hold(converting.HolderConfig{
 		Converter: n.converter, Proofs: n.proofs, Media: n.env.Media, Scratch: n.scratch, Override: n.ffmpegPath,
 		Local: n.store.Local, Disk: n.disk, DB: local,
 		Timings: n.cfg.Timings.Converting, Log: n.rootLog.With("subsystem", "converting"),
@@ -1617,7 +1617,7 @@ func (n *Node) heldRoles(local *storage.DB[storage.Local], dispatch *rpc.Dispatc
 		transfers.Def.Hold(copier.Run, copier.Release),
 		mediaserverlink.Def.Hold(n.mediaLink.Run(local, mediaserverv1connect.MediaServerControlService.Call(dispatch)), n.mediaLink.Release),
 		netmodel.Def.Hold(n.network.Watch, n.network.Release),
-		converting.Def.Hold(convert.Run, convert.Release),
+		converting.Def.Hold(n.convert.Run, n.convert.Release),
 	}
 }
 
@@ -1868,7 +1868,7 @@ func (n *Node) newFollower(controller link.Key, changes <-chan updates.LinkChang
 		Mode:       n.updateMode(),
 		Supervisor: n.env.Supervisor,
 		Gate:       n.updating,
-		Running:    noConversions,
+		Running:    n.convert.Running,
 		Volume:     n.store.Volume,
 		Swap:       n.swapForUpdate,
 		Previous:   n.awaitRestartOf,
@@ -1877,10 +1877,6 @@ func (n *Node) newFollower(controller link.Key, changes <-chan updates.LinkChang
 		Log:        n.rootLog.With("subsystem", "updates"),
 	})
 }
-
-// noConversions is the Worker's running Conversions until converting
-// lists them.
-func noConversions(context.Context) ([]jobs.Job, error) { return nil, nil }
 
 // feedController sends the Controller key's link state now, then each
 // change to it.
