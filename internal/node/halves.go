@@ -94,6 +94,7 @@ import (
 	"github.com/jatassi/slipstream/internal/trackers"
 	"github.com/jatassi/slipstream/internal/transfers"
 	"github.com/jatassi/slipstream/internal/transfers/source"
+	"github.com/jatassi/slipstream/internal/updates"
 	"github.com/jatassi/slipstream/internal/works"
 )
 
@@ -173,6 +174,8 @@ type half struct {
 	conversions *conversions.Conversions
 	// requests takes what Members ask for, on a Controller.
 	requests *requests.Requests
+	// updates installs new versions and rolls back, on a Controller.
+	updates *updates.Updates
 	// scratch is each Converting Node's scratch volume, on a Controller.
 	scratch func(node role.NodeID) *cv1.Volume
 	// serving proxies to the Controller while a Worker holds Serving.
@@ -883,6 +886,18 @@ func (n *Node) startController(ctx context.Context) error {
 		Log:         n.rootLog.With("subsystem", "requests"),
 		ReadHook:    n.env.Test.BeforeRequestsPass,
 	})
+	upgrader := updates.New(updates.Config{
+		Library: lib.db,
+		Dir:     n.env.DataDir.lifecycle(n.cfg.Timings.Backups.WindowsRetry),
+		Install: n.env.Install,
+		Backups: kept,
+		Roster:  side,
+		History: n.history.Recorder("updates", updates.Entries()),
+		Hub:     n.hub,
+		Clock:   time.Now,
+		Timings: n.cfg.Timings.Updates,
+		Log:     n.rootLog.With("subsystem", "updates"),
+	})
 	lib.ids.SetGranter(identity.Granters{servers.Granter(), reqs.Granter()})
 	cat.Seal()
 
@@ -940,6 +955,7 @@ func (n *Node) startController(ctx context.Context) error {
 		clients: clients,
 		tasks:   scheduler,
 		backups: kept,
+		updates: upgrader,
 
 		mediaServers: servers.Service(),
 
