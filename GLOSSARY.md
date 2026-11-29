@@ -772,14 +772,19 @@ _Avoid_: Recovery email, password reset
 ## Requests
 
 **Request**:
-An Account's ask for a Work, or some of its levels or Items, to be added and monitored, which an Admin approves or auto-approval admits. Its stage is Pending, Approved, Searching, Downloading, Processing, Available or Denied, and Delayed flags it.
+An Account's ask for a Work, or some of its levels or Items, to be added and monitored, approved by an Admin, automatically for a Member under their Request limit, at once for an Admin's own ask, or at once when the library already monitors every Item it asks for. Its stage is Pending, Approved, Searching, Downloading, Processing, Available or Denied, and Delayed flags it.
 _In UI_: "Request", and each stage's name.
 _Avoid_: Order, ticket, portal request; Requested, Coming, Ready (for a stage)
 
 **Watcher**:
-An Account following another Account's Request, who gets its notices without spending a Request and inherits it if the requester cancels.
-_In UI_: none. Say "following", such as "You're following this request".
+An Account following another Account's Request, who gets its notices without spending a Request and inherits it if the requester cancels or their Account is deleted.
+_In UI_: none. Say "following", such as "You're following this Request".
 _Avoid_: Subscriber, follower
+
+**Former Member**:
+The requester a Request names once their Account is deleted and no Watcher took it over.
+_In UI_: "Former Member".
+_Avoid_: Deleted user, unknown user
 
 **Request limit**:
 How many of a Member's Requests per week, per Content Type, are approved automatically. A Request over the limit waits for an Admin.
@@ -792,7 +797,7 @@ _In UI_: "Ready to watch".
 _Avoid_: Downloaded, complete, available (for an Item)
 
 **Delayed**:
-A flag on a Request whose released Items have stayed unplayable too long or hold a failed cell. Search keeps running underneath it.
+A flag on an approved Request with a released Item that has stayed unplayable too long, holds a failed cell or isn't monitored any more. It isn't a stage.
 _In UI_: "Delayed".
 _Avoid_: Failed, stuck
 

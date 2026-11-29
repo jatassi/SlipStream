@@ -605,7 +605,7 @@ A checkbox is a 16px square with a 4px radius (22px and 6px in Touch). A radio i
 - **Met pill:** Solid white capsule, 28px, with a check.
 - **Node state:** A Node's state is a 6px lamp and its word in `ink-2`. The lamp is green for Online, amber for Reconnecting, Offline (inside the Offline grace) and On another version, red for Offline too long, and white with the Work's glow for Restarting. Reconnecting, Offline, Offline too long and On another version are technical states: the word has the dotted `ink-4` underline and opens its one-sentence definition on hover, tap and Enter. Inside another control, such as a Select option, a sheet item or a Roster row, the lamp carries its word for a screen reader and opens no definition.
 - **Count:** A number in Label at `ink-3` with tabular numerals, optionally led by the live dot or a 6px amber or red dot. A screen reader hears the dot as a word.
-- **Request stages (portal):** A Member sees a Request's stage (Pending, Approved, Searching, Downloading, Processing, Available or Denied) and the Delayed flag, as [Requests portal under Editions and Targets](https://github.com/jatassi/SlipStream/issues/88) decided and [ADR 0020](docs/adr/0020-a-request-stores-only-admin-decisions-and-derives-its-stage-from-the-work-tree.md) records. The Member portal's spec draws them. The Requested, Coming and Ready ribbons are retired.
+- **Request stages:** A Request reads one stage (Pending, Approved, Searching, Downloading, Processing, Available or Denied) and can carry the Delayed flag, as [Requests portal under Editions and Targets](https://github.com/jatassi/SlipStream/issues/88) decided and [ADR 0020](docs/adr/0020-a-request-stores-only-admin-decisions-and-derives-its-stage-from-the-work-tree.md) records. A row of the Requests queue ends in its stage word in tabular numerals, led by a Delayed Chip while it is Delayed and followed by the percent while it is Downloading. What needs the Admin's look sits under the row as `warn` Signal lines, one each: Member disabled, a blocked auto-approval, no longer in the library, and each Delayed reason. The Member portal's spec draws the stages for Members. The Requested, Coming and Ready ribbons are retired.
 
 ### Status sentence
 
@@ -814,7 +814,7 @@ A non-modal panel on the right, for the detail of a selected row, hop or Node. I
 
 ### Dialog
 
-A centred modal for a decision or a guided task: provider key setup, backfill, removing torrents, Pairing and Handover. Widths are 460, 680 and 940px, with 24px padding and radius 20 on glass with float large, over a .5 black scrim. Its title is Title. It fades in from 96% scale on the spring over 360ms. Focus is trapped and returns to the opener on close. On phone, a Dialog is a bottom sheet.
+A centred modal for a decision or a guided task: provider key setup, backfill, removing torrents, Pairing, Handover and a Pending Request's approval. Widths are 460, 680 and 940px, with 24px padding and radius 20 on glass with float large, over a .5 black scrim. Its title is Title. It fades in from 96% scale on the spring over 360ms. Focus is trapped and returns to the opener on close. On phone, a Dialog is a bottom sheet.
 
 ### Popover and menus
 
