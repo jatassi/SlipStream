@@ -270,6 +270,7 @@ export const getListNotificationEventsResponseMock = (
         "moves",
         "conversions",
         "requests",
+        "updates",
         "system",
       ] as const),
       id: faker.string.alpha({ length: { min: 10, max: 20 } }),

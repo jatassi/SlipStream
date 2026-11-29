@@ -3,6 +3,7 @@
 package linktest
 
 import (
+	"cmp"
 	"context"
 	"crypto/sha256"
 	"encoding/binary"
@@ -18,6 +19,7 @@ import (
 	"github.com/jatassi/slipstream/fakes/fault"
 	"github.com/jatassi/slipstream/internal/link"
 	linkv1 "github.com/jatassi/slipstream/internal/pb/slipstream/link/v1"
+	"github.com/jatassi/slipstream/internal/pb/slipstream/link/v1/linkv1connect"
 )
 
 const Port = 8485
@@ -37,12 +39,17 @@ var Timings = link.Timings{
 
 const StreamWindow = 16 << 20
 
-// Side configures one Node. The zero Side runs version "0.0.0-test",
-// answers lockstep calls 404, and answers Pair NOT_A_CONTROLLER.
+// Side configures one Node. The zero Side runs version "0.0.0-test" as a
+// development build on linux/amd64, answers lockstep and UpdateService
+// calls 404, and answers Pair NOT_A_CONTROLLER.
 type Side struct {
-	Version  string
-	Lockstep http.Handler
-	Pair     link.PairFunc
+	Version     string
+	OS          string
+	Arch        string
+	InstallKind linkv1.InstallKind
+	Lockstep    http.Handler
+	Update      linkv1connect.UpdateServiceHandler
+	Pair        link.PairFunc
 	// Trust replaces the Node's static Trust for its sessions.
 	Trust     link.Trust
 	Timings   link.Timings
@@ -110,13 +117,14 @@ func Start(t testing.TB, nw *fault.Network, name string, addrs []netip.Addr, sid
 	}
 	l, err := link.New(link.Config{
 		Key:      key,
-		Node:     link.NodeInfo{Version: side.Version, OS: "linux", Arch: "amd64", InstallKind: linkv1.InstallKind_INSTALL_KIND_DEV},
+		Node:     link.NodeInfo{Version: side.Version, OS: cmp.Or(side.OS, "linux"), Arch: cmp.Or(side.Arch, "amd64"), InstallKind: cmp.Or(side.InstallKind, linkv1.InstallKind_INSTALL_KIND_DEV)},
 		Timings:  side.Timings,
 		Settings: link.Settings{Advertise: side.Advertise, StreamWindow: StreamWindow},
 		Net:      dialer,
 		Rand:     rand.New(&splitmix{x: binary.BigEndian.Uint64(seed[:])}), //nolint:gosec // seeded on purpose so tests replay
 		Trust:    trust,
 		Lockstep: side.Lockstep,
+		Update:   side.Update,
 		Pair:     side.Pair,
 		Told:     side.Told,
 		Unknown:  func(link.Key, link.NodeInfo, netip.AddrPort) {},
