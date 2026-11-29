@@ -2,7 +2,6 @@ package updates
 
 import (
 	"context"
-	"database/sql"
 	"encoding/hex"
 	"errors"
 	"slices"
@@ -95,7 +94,7 @@ func (u *Updates) checkState(ctx context.Context) (db.UpdatesState, error) {
 	err := u.cfg.Library.Read(ctx, func(ctx context.Context, r storage.Reader[storage.Library]) error {
 		var err error
 		s, err = db.New(r).State(ctx)
-		if errors.Is(err, sql.ErrNoRows) {
+		if errors.Is(err, storage.ErrNoRows) {
 			return nil
 		}
 		return err
@@ -224,7 +223,7 @@ func (u *Updates) found(ctx context.Context, v semver.Version, m manifest.Manife
 func (u *Updates) tellIn(ctx context.Context, tx *storage.Tx[storage.Library]) error {
 	q := db.New(tx)
 	chosen, err := q.VersionsChosen(ctx)
-	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+	if err != nil && !errors.Is(err, storage.ErrNoRows) {
 		return err
 	}
 	versions := VersionsSetting.Default
