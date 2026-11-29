@@ -22,17 +22,10 @@ type workersWorld struct {
 
 func launchWorkers(t *testing.T, opts ...sim.Option) workersWorld {
 	t.Helper()
-	r := newRunWorld(t)
-	w := workersWorld{runWorld: r, seedbox: sim.NewProgram(t, "2.5.0")}
-	r.w = sim.Launch(t, simtest.Home(t), append(append(r.options(), w.seedbox.Option("seedbox")), opts...)...)
-	feed, key := r.serveFeed()
-	seedbox := r.w.Node("seedbox")
-	seedbox.Stop()
-	editConfig(t, seedbox.DataDir(), feed, key)
-	w.seedbox.Use()
-	seedbox.Start()
-	synctest.Wait()
-	return w
+	r := launchRunWith(t, []string{"seedbox"}, func(t *testing.T, run ...sim.Option) *sim.World {
+		return sim.Launch(t, simtest.Home(t), append(run, opts...)...)
+	})
+	return workersWorld{runWorld: r, seedbox: r.workers["seedbox"]}
 }
 
 // TestWorkersFollowTheControllerDown updates the Controller to 2.5.1 and

@@ -170,6 +170,10 @@ type Imports struct {
 	// hooked is what each job's Transfers hooks changed, published once
 	// their Write commits.
 	hooked map[string]after
+
+	runMu sync.Mutex
+	// running is each job the reconciler runs now.
+	running map[job]bool
 }
 
 // New builds the pipeline and registers its Transfers purpose.
@@ -183,7 +187,7 @@ func New(cfg Config) *Imports {
 	if cfg.OtherCopies == nil {
 		cfg.OtherCopies = func(context.Context, storage.Reader[file], role.NodeID, string) (int64, error) { return 0, nil }
 	}
-	im := &Imports{cfg: cfg, probes: newSlots(), wake: make(chan struct{}, 1), hooked: map[string]after{}}
+	im := &Imports{cfg: cfg, probes: newSlots(), wake: make(chan struct{}, 1), hooked: map[string]after{}, running: map[job]bool{}}
 	cfg.Transfers.Register(im.purpose())
 	return im
 }

@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"slices"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"testing/synctest"
@@ -23,9 +24,12 @@ import (
 	"github.com/jatassi/slipstream/fakes/fault"
 	"github.com/jatassi/slipstream/fakes/releasefeed"
 	"github.com/jatassi/slipstream/fakes/world/sim"
+	"github.com/jatassi/slipstream/fakes/world/sim/movestest"
 	"github.com/jatassi/slipstream/fakes/world/sim/simtest"
 	"github.com/jatassi/slipstream/fakes/world/worldtest"
+	"github.com/jatassi/slipstream/internal/imports"
 	"github.com/jatassi/slipstream/internal/lifecycle"
+	"github.com/jatassi/slipstream/internal/moves"
 	"github.com/jatassi/slipstream/internal/node"
 	"github.com/jatassi/slipstream/internal/setting"
 	"github.com/jatassi/slipstream/internal/storage"
@@ -47,15 +51,37 @@ type runWorld struct {
 	armed *atomic.Bool
 	// swapped is the record as the swap last wrote it at swapped.
 	swapped *atomic.Pointer[lifecycle.Update]
+	// workers is each Worker's program folder, by name.
+	workers map[string]*sim.Program
 }
 
 const heldTask tasks.TaskID = "held"
 
 func launchRun(t *testing.T) *runWorld {
 	t.Helper()
+	return launchRunWith(t, nil, func(t *testing.T, opts ...sim.Option) *sim.World { return sim.Launch(t, simtest.Home(t), opts...) })
+}
+
+// launchRunWith is launchRun over the world launch builds, with each of
+// workers on release 2.5.0 in a program folder of its own.
+func launchRunWith(t *testing.T, workers []string, launch func(t *testing.T, opts ...sim.Option) *sim.World) *runWorld {
+	t.Helper()
 	r := newRunWorld(t)
-	r.w = sim.Launch(t, simtest.Home(t), r.options()...)
-	r.serveFeed()
+	opts := r.options()
+	for _, name := range workers {
+		r.workers[name] = sim.NewProgram(t, "2.5.0")
+		opts = append(opts, r.workers[name].Option(name))
+	}
+	r.w = launch(t, opts...)
+	feed, key := r.serveFeed()
+	for _, name := range workers {
+		n := r.w.Node(name)
+		n.Stop()
+		editConfig(t, n.DataDir(), feed, key)
+		r.workers[name].Use()
+		n.Start()
+	}
+	synctest.Wait()
 	return r
 }
 
@@ -63,6 +89,7 @@ func newRunWorld(t *testing.T) *runWorld {
 	return &runWorld{
 		t: t, shared: fake.NewShared(), program: sim.NewProgram(t, "2.5.0"),
 		release: make(chan struct{}), armed: new(atomic.Bool), swapped: new(atomic.Pointer[lifecycle.Update]),
+		workers: map[string]*sim.Program{},
 	}
 }
 
@@ -358,26 +385,218 @@ func TestCancelLiftsTheGateAndWakesEveryLoop(t *testing.T) {
 	})
 }
 
-// TestTheQuiesceLimitPutsJobsBack waits on a task that never ends: the
-// swap waits until timings.updates.quiesce, then goes ahead.
+// quiescedJob is one kind of job Finishing jobs waits on. launch builds
+// its world with opts, with workers its Workers. start starts the job
+// and holds it, and end, when set, ends it, once or more. A job with no
+// end still runs at timings.updates.quiesce, when putBack, when set,
+// says whether it was put back.
+type quiescedJob struct {
+	kind    string
+	workers []string
+	launch  func(t *testing.T, opts ...sim.Option) *sim.World
+	start   func(t *testing.T, r *runWorld)
+	end     func()
+	putBack func(t *testing.T, r *runWorld) bool
+}
+
+// TestTheQuiesceLimitPutsJobsBack presses Update now with a job of each
+// kind running: the record waits at quiescing and the preview names the
+// job. A job that ends lets the swap go ahead before the limit. One that
+// runs past it is put back if a stop doesn't checkpoint it, and the swap
+// goes ahead at the limit.
 func TestTheQuiesceLimitPutsJobsBack(t *testing.T) {
 	t.Parallel()
-	synctest.Test(t, func(t *testing.T) {
-		r := launchRun(t)
-		r.publish("2.5.1")
-		r.holdJob()
-		r.install()
-		limit := updates.DefaultTimings().Quiesce
+	for i, job := range quiescedJobs() {
+		t.Run(job.kind, func(t *testing.T) {
+			t.Parallel()
+			synctest.Test(t, func(t *testing.T) { quiescedJobs()[i].check(t) })
+		})
+	}
+}
+
+func (job quiescedJob) check(t *testing.T) {
+	r := launchRunWith(t, job.workers, job.launch)
+	if job.end != nil {
+		t.Cleanup(job.end)
+	}
+	r.publish("2.5.1")
+	job.start(t, r)
+	simtest.Eventually(t, "the preview names a running "+job.kind, func() bool { return slices.Contains(r.stops(), job.kind) })
+	began := time.Now()
+	r.install()
+	if got := r.stage(); got != lifecycle.Quiescing {
+		t.Fatalf("with a %s running the record is at %q, want quiescing", job.kind, got)
+	}
+	limit := updates.DefaultTimings().Quiesce
+	if job.end == nil {
 		time.Sleep(limit - time.Second)
 		synctest.Wait()
 		if got := r.stage(); got != lifecycle.Quiescing {
 			t.Fatalf("just before the limit the record is at %q, want quiescing", got)
 		}
-		time.Sleep(2 * time.Second)
-		r.w.Node("home").AwaitRestart()
-		synctest.Wait()
-		r.expectOn("after the limit", "2.5.1")
-	})
+	} else {
+		job.end()
+	}
+	r.w.Node("home").AwaitRestart()
+	synctest.Wait()
+	switch waited := time.Since(began); {
+	case job.end != nil && waited >= limit:
+		t.Errorf("the swap came %s after Update now, want it once the %s ended, before the %s limit", waited, job.kind, limit)
+	case job.end == nil && waited < limit:
+		t.Errorf("the swap came %s after Update now, want it at the %s limit", waited, limit)
+	}
+	r.expectOn("after the swap", "2.5.1")
+	if job.putBack != nil && !job.putBack(t, r) {
+		t.Errorf("the %s still runs after the limit, want it queued again", job.kind)
+	}
+}
+
+// heldStep is a hook that holds the first step it is armed for until
+// release closes.
+type heldStep struct {
+	once    sync.Once
+	release chan struct{}
+}
+
+func newHeldStep() *heldStep { return &heldStep{release: make(chan struct{})} }
+
+func (h *heldStep) hold(ctx context.Context) {
+	select {
+	case <-h.release:
+	case <-ctx.Done():
+	}
+}
+
+func (h *heldStep) end() { h.once.Do(func() { close(h.release) }) }
+
+// slowAnswers delays every answer of the fake named target by a minute,
+// well inside each caller's own wait.
+func slowAnswers(t *testing.T, w *sim.World, targets ...fault.Target) {
+	t.Helper()
+	for _, target := range targets {
+		if _, err := w.Faults().Set(fault.Rule{ID: "slow-" + string(target), Target: target, Fault: fault.Delay(time.Minute)}); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+// quiescedJobs is built inside each row's bubble, so its holds block
+// durably.
+func quiescedJobs() []quiescedJob {
+	walk := func(t *testing.T, opts ...sim.Option) *sim.World {
+		return sim.Launch(t, simtest.Home(t), append([]sim.Option{sim.WithWalk()}, opts...)...)
+	}
+	placing, stepping, sending := newHeldStep(), newHeldStep(), parkedAt(1)
+	var mw movestest.World
+	var conv convWorld
+	return []quiescedJob{
+		{
+			kind:    "search",
+			workers: []string{"seedbox"},
+			launch:  walk,
+			start: func(t *testing.T, r *runWorld) {
+				slowAnswers(t, r.w, "fixture-site")
+				simtest.Search(t, r.w, simtest.AddOrchard(t, r.w))
+			},
+			end: func() {},
+		},
+		{
+			kind:    "import",
+			workers: []string{"seedbox"},
+			launch: func(t *testing.T, opts ...sim.Option) *sim.World {
+				return walk(t, append(opts, sim.Edit(func(name string, e *node.Env) {
+					if name == "home" {
+						e.Test.BeforeImport = func(ctx context.Context, s imports.Step) {
+							if s.At == imports.AtPlace {
+								placing.hold(ctx)
+							}
+						}
+					}
+				}))...)
+			},
+			start: func(t *testing.T, r *runWorld) { simtest.Search(t, r.w, simtest.AddOrchard(t, r.w)) },
+			end:   placing.end,
+		},
+		{
+			kind:    "move",
+			workers: []string{"seedbox", "den"},
+			launch: func(t *testing.T, opts ...sim.Option) *sim.World {
+				mw = movestest.Launch(t, append(opts, sim.Edit(func(name string, e *node.Env) {
+					if name == "home" {
+						e.Test.BeforeMoveStep = func(ctx context.Context, s moves.Step) {
+							if s.Action == "place_file" {
+								stepping.hold(ctx)
+							}
+						}
+					}
+				}))...)
+				return mw.World
+			},
+			start: func(t *testing.T, _ *runWorld) {
+				if reply := startOver(mw, previewOver(t, mw, "movies-f").Token, 1); reply.Status != http.StatusAccepted {
+					t.Fatalf("startMoves = %d %s, want 202", reply.Status, reply.Body)
+				}
+			},
+			end: stepping.end,
+		},
+		{
+			kind:    "transfer",
+			workers: []string{"seedbox", "nas"},
+			launch: func(t *testing.T, opts ...sim.Option) *sim.World {
+				return sim.Launch(t, seedboxNAS(t), append(opts, sim.WithWalk(), simtest.OnSeedbox(func(e *node.Env) { e.Test.Transfers.Sent = sending.sent }))...)
+			},
+			start: func(t *testing.T, r *runWorld) { simtest.Search(t, r.w, simtest.AddOrchard(t, r.w)) },
+			end:   sync.OnceFunc(func() { close(sending.release) }),
+		},
+		{
+			kind:   "subtitle-search",
+			launch: func(t *testing.T, opts ...sim.Option) *sim.World { return launchSubtitles(t, nil, opts...).w },
+			start: func(t *testing.T, r *runWorld) {
+				s := subWorld{t: t, w: r.w, at: "home"}
+				s.want("Movies", english("allow"))
+				s.scanned(brick)
+				slowAnswers(t, r.w, "subdl", "subsource")
+				s.searchNow(brick)
+			},
+			end: func() {},
+		},
+		{
+			kind:    "task",
+			workers: []string{"seedbox"},
+			launch:  func(t *testing.T, opts ...sim.Option) *sim.World { return sim.Launch(t, simtest.Home(t), opts...) },
+			start:   func(_ *testing.T, r *runWorld) { r.holdJob() },
+		},
+		{
+			kind:    "conversion",
+			workers: []string{"den"},
+			launch: func(t *testing.T, opts ...sim.Option) *sim.World {
+				c := simtest.NewConversions()
+				c.Cue(brickSource, simtest.Hold)
+				conv = launchConverting(t, c, []string{"den"}, opts...)
+				return conv.w
+			},
+			start: func(*testing.T, *runWorld) {
+				conv.derive(720)
+				conv.awaitRow("it runs on den", func(row convRow) bool { return row.on() == "den" })
+			},
+			putBack: func(*testing.T, *runWorld) bool { return conv.row().on() == "" },
+		},
+	}
+}
+
+// stops is the kind of each job the install preview says would stop.
+func (r *runWorld) stops() []string {
+	r.t.Helper()
+	p := simtest.Decode[struct {
+		Stops []struct {
+			Kind string `json:"kind"`
+		} `json:"stops"`
+	}](r.t, "previewUpdateInstall", r.call(http.MethodGet, "/api/v1/updates/install/preview", "", http.StatusOK))
+	kinds := make([]string, len(p.Stops))
+	for i, s := range p.Stops {
+		kinds[i] = s.Kind
+	}
+	return kinds
 }
 
 // TestAPulledVersionNeverInstalls removes 2.5.1 from GitHub after the

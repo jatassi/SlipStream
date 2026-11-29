@@ -920,7 +920,7 @@ func (n *Node) startController(ctx context.Context) error {
 		Restart:       n.Restart,
 		Stager:        n.stager,
 		Tasks:         lateTasks{&scheduler},
-		Jobs:          updateOwners(converts, &scheduler),
+		Jobs:          updateOwners(converts, found, copies, mover, &scheduler),
 		Streams:       noStreams,
 		Reconciling:   reconciling.Blocked,
 		Converting:    convertingOn(converts),
@@ -1243,11 +1243,17 @@ func (n *Node) today() time.Time {
 }
 
 // updateOwners is what an update waits on and puts back: the placed
-// Conversions, which a stop doesn't checkpoint, and the open task runs
-// other than Install update's own.
-func updateOwners(converts *conversions.Conversions, scheduler **tasks.Scheduler) jobs.Owners {
+// Conversions, which a stop doesn't checkpoint, the searches, Imports,
+// Moves, Transfers and subtitle searches that run now, which resume from
+// a stop, and the open task runs other than Install update's own.
+func updateOwners(converts *conversions.Conversions, found *imports.Imports, copies *transfers.Transfers, mover *moves.Moves, scheduler **tasks.Scheduler) jobs.Owners {
 	return jobs.Owners{
 		{Name: "conversions", Running: converts.Running, PutBack: converts.PutBackAll, Changed: conversions.ChangedEvent},
+		{Name: "grabs", Running: grabs.Running, Changed: grabs.QueueChangedEvent},
+		{Name: "imports", Running: found.Running, Changed: imports.ChangedEvent},
+		{Name: "moves", Running: mover.Running, Changed: moves.ChangedEvent},
+		{Name: "transfers", Running: copies.Running, Changed: transfers.ChangedEvent},
+		{Name: "subtitles", Running: subtitles.Running, Changed: subtitles.ChangedEvent},
 		{
 			Name: "tasks",
 			Running: func(ctx context.Context, _ storage.Reader[storage.Library]) ([]jobs.Job, error) {

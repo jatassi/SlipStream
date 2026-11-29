@@ -92,10 +92,11 @@ func (r convRow) on() string {
 // launchConverting launches the subtitles Scenario with its roots on home
 // and the Converting Role on workers alone, so each run reads a copy of
 // its source, and waits for Brick Lane Echo's file to fill its Target. It
-// makes each worker's scratch folder, which a real test run makes.
-func launchConverting(t *testing.T, conv *simtest.Conversions, workers []string) convWorld {
+// makes each worker's scratch folder, which a real test run makes. opts
+// go to the launch.
+func launchConverting(t *testing.T, conv *simtest.Conversions, workers []string, opts ...sim.Option) convWorld {
 	t.Helper()
-	return convOn(t, sim.Launch(t, convScenario(t, workers), sim.WithWalk(), conv.Option()), conv, workers)
+	return convOn(t, sim.Launch(t, convScenario(t, workers), append([]sim.Option{sim.WithWalk(), conv.Option()}, opts...)...), conv, workers)
 }
 
 // convScenario is the subtitles Scenario with the Converting Role on
