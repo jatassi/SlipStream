@@ -7,4 +7,5 @@ export type HistoryListEntryGroup =
   | "backups"
   | "moves"
   | "conversions"
-  | "requests";
+  | "requests"
+  | "updates";

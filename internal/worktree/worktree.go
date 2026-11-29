@@ -27,8 +27,7 @@ func Root(ctx context.Context, dir string) (string, error) {
 	return filepath.FromSlash(strings.TrimSpace(string(top))), nil
 }
 
-// CleanFingerprint is the fingerprint of a worktree with nothing changed or untracked.
-const CleanFingerprint = "clean"
+const CleanFingerprint = buildinfo.CleanFingerprint
 
 // Stamp returns the version, commit and fingerprint of the worktree at dir.
 func Stamp(ctx context.Context, dir string) (buildinfo.Stamp, error) {

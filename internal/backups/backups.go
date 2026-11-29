@@ -6,8 +6,6 @@ import (
 	"fmt"
 	"log/slog"
 	"slices"
-	"strconv"
-	"strings"
 	"sync"
 	"time"
 
@@ -18,6 +16,7 @@ import (
 	"github.com/jatassi/slipstream/internal/role"
 	"github.com/jatassi/slipstream/internal/roots"
 	"github.com/jatassi/slipstream/internal/secret"
+	"github.com/jatassi/slipstream/internal/semver"
 	"github.com/jatassi/slipstream/internal/setting"
 	"github.com/jatassi/slipstream/internal/storage"
 	"github.com/jatassi/slipstream/internal/tasks"
@@ -98,7 +97,9 @@ func Open(ctx context.Context, cfg Config) (*Backups, error) {
 	version := cfg.Engine.cfg.Version
 	ledger := index.Read()
 	listed := slices.ContainsFunc(ledger.Backups, func(e Entry) bool { return e.Trigger == archive.Update && e.Version == version })
-	if newer(version, ledger.StartedVersion) && !listed {
+	this, errThis := semver.Parse(version)
+	started, errStarted := semver.Parse(ledger.StartedVersion)
+	if errThis == nil && errStarted == nil && started.Less(this) && !listed {
 		if _, err := b.take(ctx, request{Trigger: archive.Update}); err != nil {
 			space, _ := errors.AsType[*SpaceError](err)
 			return nil, &HookError{Space: space, Err: err}
@@ -284,52 +285,4 @@ func (b *Backups) recordFailed(ctx context.Context, trigger archive.Trigger) err
 	return b.cfg.Library.Write(ctx, func(ctx context.Context, tx *storage.Tx[storage.Library]) error {
 		return FailedRow.Record(ctx, tx, b.cfg.History, FailedFacts{Trigger: trigger})
 	})
-}
-
-// newer is whether this version is above started, both semver. A build
-// that isn't semver, such as dev, is never newer.
-func newer(this, started string) bool {
-	a, okA := parseSemver(this)
-	b, okB := parseSemver(started)
-	return okA && okB && compareSemver(a, b) > 0
-}
-
-type semver struct {
-	core [3]int
-	pre  string
-}
-
-func parseSemver(s string) (semver, bool) {
-	s = strings.TrimPrefix(s, "v")
-	s, _, _ = strings.Cut(s, "+")
-	core, pre, _ := strings.Cut(s, "-")
-	parts := strings.Split(core, ".")
-	if len(parts) != 3 {
-		return semver{}, false
-	}
-	var v semver
-	for i, p := range parts {
-		n, err := strconv.Atoi(p)
-		if err != nil || n < 0 {
-			return semver{}, false
-		}
-		v.core[i] = n
-	}
-	v.pre = pre
-	return v, true
-}
-
-func compareSemver(a, b semver) int {
-	if c := slices.Compare(a.core[:], b.core[:]); c != 0 {
-		return c
-	}
-	switch {
-	case a.pre == b.pre:
-		return 0
-	case a.pre == "":
-		return 1
-	case b.pre == "":
-		return -1
-	}
-	return strings.Compare(a.pre, b.pre)
 }

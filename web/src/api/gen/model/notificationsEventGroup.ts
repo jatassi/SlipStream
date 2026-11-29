@@ -8,4 +8,5 @@ export type NotificationsEventGroup =
   | "moves"
   | "conversions"
   | "requests"
+  | "updates"
   | "system";
