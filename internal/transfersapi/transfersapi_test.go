@@ -16,6 +16,7 @@ import (
 	"github.com/jatassi/slipstream/internal/health"
 	"github.com/jatassi/slipstream/internal/identity"
 	"github.com/jatassi/slipstream/internal/jobs"
+	"github.com/jatassi/slipstream/internal/jobs/jobstest"
 	"github.com/jatassi/slipstream/internal/link"
 	"github.com/jatassi/slipstream/internal/live"
 	"github.com/jatassi/slipstream/internal/nodes"
@@ -124,7 +125,7 @@ func serve(t *testing.T) *world {
 		Folders:      func(role.NodeID) []transfers.BackupFolder { return nil },
 		FoldersNoted: func(role.NodeID) {},
 		LowWait:      func(context.Context, storage.Reader[storage.Library]) (time.Duration, error) { return time.Hour, nil },
-		Gate:         jobs.Gate{Updating: &jobs.UpdateHold{}},
+		Gate:         jobs.Gate{Updating: jobstest.Hold()},
 		Sample:       func(context.Context, role.NodeID) error { return nil },
 		Hub:          live.NewHub([]live.Event{transfers.ChangedEvent}),
 		Changed:      quiet{},

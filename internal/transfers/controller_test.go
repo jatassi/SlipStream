@@ -18,6 +18,7 @@ import (
 	"github.com/jatassi/slipstream/internal/bencode"
 	"github.com/jatassi/slipstream/internal/health"
 	"github.com/jatassi/slipstream/internal/jobs"
+	"github.com/jatassi/slipstream/internal/jobs/jobstest"
 	"github.com/jatassi/slipstream/internal/link"
 	"github.com/jatassi/slipstream/internal/link/linktest"
 	"github.com/jatassi/slipstream/internal/live"
@@ -279,7 +280,7 @@ func newCluster(t *testing.T) *cluster {
 		LowWait: func(context.Context, storage.Reader[storage.Library]) (time.Duration, error) {
 			return 24 * time.Hour, nil
 		},
-		Gate:          jobs.Gate{Updating: &jobs.UpdateHold{}},
+		Gate:          jobs.Gate{Updating: jobstest.Hold()},
 		Sample:        func(context.Context, role.NodeID) error { return nil },
 		ScratchVolume: func(id role.NodeID) (string, bool) { return "v2", id == r.home },
 		Hub:           live.NewHub([]live.Event{roots.ChangedEvent, roots.VolumesChangedEvent, health.ChangedEvent, nodes.ChangedEvent, transfers.ChangedEvent}),

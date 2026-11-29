@@ -21,6 +21,7 @@ import (
 	"github.com/jatassi/slipstream/internal/identity"
 	"github.com/jatassi/slipstream/internal/indexers"
 	"github.com/jatassi/slipstream/internal/jobs"
+	"github.com/jatassi/slipstream/internal/jobs/jobstest"
 	"github.com/jatassi/slipstream/internal/mediaservers"
 	"github.com/jatassi/slipstream/internal/nodes"
 	"github.com/jatassi/slipstream/internal/nodes/nodestest"
@@ -115,7 +116,7 @@ func newWorld(t *testing.T) *world {
 		TranscodingOn: func(context.Context, storage.Reader[storage.Library], role.NodeID) ([]mediaservers.Transcoding, error) {
 			return nil, nil
 		},
-		Gate: jobs.Gate{Updating: &jobs.UpdateHold{}},
+		Gate: jobs.Gate{Updating: jobstest.Hold()},
 		Zone: func() *time.Location { return time.UTC }, Timings: conversions.DefaultTimings(), Run: converting.DefaultTimings(),
 		Clock: func() time.Time { return now }, Log: slog.New(slog.DiscardHandler),
 	})

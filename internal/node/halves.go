@@ -321,7 +321,7 @@ func (n *Node) startController(ctx context.Context) error {
 		},
 		Moved:        clients.Moved,
 		LowWait:      backups.CopyWaitLimitIn,
-		Paused:       whileReconciling,
+		Gate:         n.narrow(),
 		Folders:      func(id role.NodeID) []transfers.BackupFolder { return kept.Folders(id) },
 		FoldersNoted: func(id role.NodeID) { kept.FoldersNoted(id) },
 		Sample:       func(ctx context.Context, id role.NodeID) error { return homes.Sample(ctx, id) },
@@ -822,7 +822,7 @@ func (n *Node) startController(ctx context.Context) error {
 		Destinations: func(ctx context.Context, r storage.Reader[storage.Library], ids []roots.ID) (map[roots.ID]roots.Destination, error) {
 			return roots.DestinationsIn(ctx, r, ids, stored, side)
 		},
-		Writing: writing, Roster: side, Videos: imports.Videos, Reconciling: reconciling.Blocked, Hub: n.hub,
+		Writing: writing, Roster: side, Videos: imports.Videos, Reconciling: reconciling.Blocked, Gate: n.wide(), Hub: n.hub,
 		Changed: moves.ChangedEvent.Bind(n.hub), FilesChanged: files.ChangedEvent.Bind(n.hub),
 		Touch:   func(nodes ...role.NodeID) { stored.Touch(nodes...) },
 		Clients: clients,
@@ -853,7 +853,7 @@ func (n *Node) startController(ctx context.Context) error {
 		Live:          conversions.LiveEvent.Bind(n.hub),
 		Hub:           n.hub,
 		Poke:          poke,
-		Reconciling:   reconciling.Blocked,
+		Gate:          n.wide(),
 		Zone:          n.zone,
 		Timings:       n.cfg.Timings.Conversions,
 		Run:           n.cfg.Timings.Converting,
@@ -996,7 +996,7 @@ func (n *Node) startController(ctx context.Context) error {
 	n.claimed.Go("roots", homes.Run)
 	n.claimed.Go("indexers", registry.Run)
 	n.claimed.Go("grabs", pipeline.Run)
-	n.claimed.Go("update hold", liftWakes(n.hub, pipeline.Lifted, found.Touch))
+	n.claimed.Go("update hold", liftWakes(n.hub, pipeline.Lifted, found.Touch, poke.Wake, copies.Touch))
 	n.claimed.Go("torrent clients", clients.Run)
 	n.claimed.Go("reconciling", keeper.Run)
 	n.claimed.Go("transfers", copies.Run)
@@ -1419,7 +1419,9 @@ func (n *Node) startHolding(ctx context.Context, self role.NodeID, upstream role
 	if err != nil {
 		return nil, nil, nil, err
 	}
+	holding.SetHeld(n.updating.Held())
 	n.claimed.Go("role", holding.Run)
+	n.claimed.Go("role update hold", liftWakes(n.hub, func() { holding.SetHeld(n.updating.Held()) }))
 	return holding, local, copier, nil
 }
 
