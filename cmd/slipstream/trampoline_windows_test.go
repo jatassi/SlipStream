@@ -24,11 +24,12 @@ func TestTheTrampolineStartsTheOldFileWhenTheNewOneIsMissing(t *testing.T) {
 	dir := filepath.Join(filepath.Dir(bin), "data")
 	launch := exec.CommandContext(t.Context(), trampoline)
 	launch.Env = childEnv(localListeners...)
-	if out, err := launch.CombinedOutput(); err != nil {
+	out, err := launch.CombinedOutput()
+	if err != nil {
 		t.Fatalf("slipstream-app: %v\n%s", err, out)
 	}
 	t.Cleanup(func() { _ = exec.CommandContext(context.Background(), old, "stop", "--data-dir", dir).Run() })
-	ready := awaitReadyLog(t, filepath.Join(dir, "logs", "slipstream.log"))
+	ready := awaitReadyLog(t, filepath.Join(dir, "logs", "slipstream.log"), func() string { return startDiagnosis(filepath.Dir(bin), old, launch, out) })
 
 	if got := statusOf(t, dir); got["pid"] != float64(ready.PID) || got["mode"] != "app" {
 		t.Fatalf("status = %v, want the Node slipstream.exe.old started in app mode", got)

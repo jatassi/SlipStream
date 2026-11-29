@@ -767,7 +767,7 @@ func bundledTools(environ []string) (clip.Tools, error) {
 	if err != nil {
 		return clip.Tools{}, fmt.Errorf("find the executable: %w", err)
 	}
-	beside := func(tool string) string { return filepath.Join(filepath.Dir(exe), tool+filepath.Ext(exe)) }
+	beside := func(tool string) string { return filepath.Join(filepath.Dir(exe), install.Program(runtime.GOOS, tool)) }
 	for _, tool := range []string{"ffprobe", "ffmpeg", "dovi_tool"} {
 		if info, err := os.Stat(beside(tool)); err != nil || !info.Mode().IsRegular() {
 			return clip.Tools{}, fmt.Errorf("no %s beside %s", tool, exe)
