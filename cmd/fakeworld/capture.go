@@ -20,10 +20,13 @@ import (
 	"github.com/jatassi/slipstream/fakes/world"
 )
 
-const captureUsage = `  sse list|wait <run-dir> [--as admin] [--event e] [--node n] [--where k=v]...
-            [--after seq] [--timeout 2m]
-      read the event streams the run captured from launch, as sse.message
-      records; wait waits for one after the last step's start
+const captureUsage = `  sse capture <run-dir> --as <member-email> [--node n]
+      capture a Member's event stream on the Node, the Controller by default,
+      from now until the run stops
+  sse list|wait <run-dir> [--as admin|<member-email>] [--event e] [--node n]
+            [--where k=v]... [--after seq] [--timeout 2m]
+      read the event streams the run captured, the Admin's from launch, as
+      sse.message records; wait waits for one after the last step's start
   <capture> list <run-dir> [--node n] [--where k=v]... [--after seq]
       print the capture's records
   <capture> wait <run-dir> [--node n] [--where k=v]... [--after seq] [--timeout 2m]
@@ -67,6 +70,9 @@ func captureCommand(c reader) func(args []string) int {
 		"wait": captureWait,
 		"open": captureOpen,
 	}
+	if c.Kind == events.SSEMessage {
+		verbs["capture"] = sseCapture
+	}
 	return func(args []string) int {
 		if len(args) < 2 {
 			return usage(fmt.Errorf("%s: takes list, wait or open and a run dir", c.Name))
@@ -77,6 +83,25 @@ func captureCommand(c reader) func(args []string) int {
 		}
 		return verb(c, args[1], args[2:])
 	}
+}
+
+// sseCapture starts capturing the stream of the manifest identity --as.
+func sseCapture(_ reader, runDir string, args []string) int {
+	fs := newFlagSet("sse capture")
+	var as, node string
+	fs.StringVar(&as, "as", "", "")
+	fs.StringVar(&node, "node", "", "")
+	if err := noArguments(fs, args); err != nil {
+		return usage(err)
+	}
+	if as == "" {
+		return usage(errors.New("sse capture: takes --as, a Member's email"))
+	}
+	ctx, stop := interrupted()
+	defer stop()
+	return journal(ctx, runDir, "sse capture", args, func(ctx context.Context, c world.Controls, _ world.Step) (int, map[string]string) {
+		return printed("sse capture", func() (any, error) { return c.CaptureSSE(ctx, as, node) }), nil
+	})
 }
 
 func parseCaptureQuery(c reader, verb string, args []string, timeout *time.Duration) (events.Query, error) {

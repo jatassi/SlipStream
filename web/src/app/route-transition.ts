@@ -15,7 +15,27 @@ export const transitionTypeFor = (
   popstate?: PopStateEvent,
 ): TransitionType | null => (popstate?.hasUAVisualTransition === true ? null : types[action]);
 
+// TanStack Router keeps only a transition's updateCallbackDone, which reports a
+// failed update. A browser that skips the animation, as Chromium does when it
+// can't paint the new page within 4 seconds, rejects ready too, and left alone
+// that rejection is unhandled though the page moved.
+function observeSkips(): () => void {
+  if (typeof document.startViewTransition !== "function") {
+    return () => {};
+  }
+  const start = document.startViewTransition.bind(document);
+  document.startViewTransition = (update) => {
+    const transition = start(update);
+    transition.ready.catch(() => {});
+    return transition;
+  };
+  return () => {
+    Reflect.deleteProperty(document, "startViewTransition");
+  };
+}
+
 export function routeTransitions(history: RouterHistory) {
+  const stopObserving = observeSkips();
   let popstate: PopStateEvent | undefined;
   let type: TransitionType | null = null;
   const onPopState = (event: PopStateEvent) => {
@@ -34,6 +54,7 @@ export function routeTransitions(history: RouterHistory) {
       return next === null ? false : [next];
     },
     dispose: () => {
+      stopObserving();
       window.removeEventListener("popstate", onPopState, { capture: true });
       unsubscribe();
     },

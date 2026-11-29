@@ -137,15 +137,15 @@ func (gr *Grabs) decided(ctx context.Context, tx *storage.Tx[file], run Search, 
 
 // singlesOf is the Items of run, a first phase queued in lane, that its
 // group's query left without a grabbable Release at an open cell and that
-// may each be searched alone: all of them on a press or once the group's
-// gap reached the longest gap, else those no run searched before. A run of
-// one Item, or one no Indexer answered, has none.
+// may each be searched alone: all of them on a press, a Request's approval
+// or once the group's gap reached the longest gap, else those no run
+// searched before. A run of one Item, or one no Indexer answered, has none.
 func (gr *Grabs) singlesOf(ctx context.Context, tx *storage.Tx[file], run Search, lane pace.Lane, h heardRun, as []assessed, interval time.Duration) ([]works.ItemID, error) {
 	if len(run.Items) < 2 || len(h.asked) == 0 {
 		return nil, nil
 	}
 	uncovered, err := gr.uncovered(ctx, tx, run, as)
-	if err != nil || len(uncovered) == 0 || lane == pace.Now {
+	if err != nil || len(uncovered) == 0 || lane == pace.Now || lane == pace.Request {
 		return uncovered, err
 	}
 	q := db.New(tx)

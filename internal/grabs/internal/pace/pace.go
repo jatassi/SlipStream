@@ -12,13 +12,15 @@ import (
 )
 
 // Lane is a queue lane, stored as its rank: a lower rank is served first.
-// The zero Lane is not queued. S40 (Requests and approval) adds rank 20.
+// The zero Lane is not queued.
 type Lane int64
 
 const (
 	// Now is the Admin's presses on one Work, an add, monitoring on, a
 	// Profile or Editions change of one Work, and search again.
 	Now Lane = 10
+	// Request is a Request's approval.
+	Request Lane = 20
 	// Bulk is Search all and the Library's bulk Search.
 	Bulk Lane = 30
 	// Backlog is Backlog search, release dates, refreshes, bulk changes
@@ -28,13 +30,15 @@ const (
 
 // Lanes is every Lane in the order dispatch serves them. A test pins the
 // lane CHECKs to it.
-var Lanes = []Lane{Now, Bulk, Backlog}
+var Lanes = []Lane{Now, Request, Bulk, Backlog}
 
 // String is l's wire word. The wire never shows a rank.
 func (l Lane) String() string {
 	switch l {
 	case Now:
 		return "now"
+	case Request:
+		return "request"
 	case Bulk:
 		return "bulk"
 	case Backlog:

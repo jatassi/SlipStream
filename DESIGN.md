@@ -458,7 +458,7 @@ The system has two shells and two densities. The shell follows the viewport and 
 
 - **Desktop shell (768px and up).** Three columns: the sidebar, the content, and the Inspector's column when one is open. The top bar runs over the content and the Inspector's column.
   - **Sidebar.** 228px wide, collapsing to a 60px rail. It collapses on its own below 1100px, and the Admin can collapse it at any width with its button or ⌘K "Toggle sidebar". The choice is remembered per browser and holds at 1100px and up. Expanding the rail below 1100px is not remembered. The sidebar is `chrome` with a hairline on its right edge, and the mark (24px) and wordmark (17px) sit at its top beside the collapse button.
-  - **Nav.** Items are 32px tall with 16px icons, `ink-2` until hovered (`fill`), and `selected` with `ink-1` at 500 when current. Activity carries a live count (a white glowing dot and a number), and other rows carry plain counts. A count shows only above zero and can carry an amber or red dot. Content Type rows nest under Library, indented 32px. The system rows, such as Nodes, sit below a separator. A row that lands on a page below its own, as Nodes lands on the Node the browser talks to, stays current on every page under it. On the rail, each row is its icon alone, with a Tooltip on the right carrying the label and count, and the live dot pinned to the icon's top right.
+  - **Nav.** Items are 32px tall with 16px icons, `ink-2` until hovered (`fill`), and `selected` with `ink-1` at 500 when current. Activity carries a live count (a white glowing dot and a number), and other rows carry plain counts, such as Requests, after Activity, with its Pending Requests. A count shows only above zero and can carry an amber or red dot. Content Type rows nest under Library, indented 32px. The system rows, such as Nodes, sit below a separator. A row that lands on a page below its own, as Nodes lands on the Node the browser talks to, stays current on every page under it. On the rail, each row is its icon alone, with a Tooltip on the right carrying the label and count, and the live dot pinned to the icon's top right.
   - **Account.** The sidebar's foot is a 28px avatar with the Account's initial, the display name and "Admin". It opens a menu with Open the portal, the Startup sequence switch, Restart SlipStream… and Sign out.
   - **Top bar.** Sticky, 56px tall, laid out as `1fr minmax(320px, 440px) 1fr` with 28px sides. Breadcrumbs sit on the left in `ink-3`, with the current page in `ink-1` at 500. The ⌘K search capsule ("Search Works or run a command", ending with the platform's shortcut as a key hint) sits in the middle. The right holds slots in a fixed order: the live connection line, shown only while reconnecting, the running tasks capsule, then later controls such as live rates, then the bell, then the page's main action.
   - **Content.** Padding is 24px top, 28px sides and 120px bottom, with a 1480px maximum width and 24px between sections. The page's title opens the content in Sentence type, 24px above what follows.
@@ -554,7 +554,7 @@ The Segmented control's look over links, for a choice where each option is its o
 ### Page tabs
 
 The row of links under a page's title that moves between the page's sections, such as a Node's Overview, Web and API, Logs and Log settings. Each section is a route, so the row is a `nav` landmark named for the page's subject, holding links with `aria-current="page"`, never ARIA tabs.
-- **Desktop:** Links are 36px tall in Body at 500, 24px apart, on a hairline that runs the row's width, with 24px below the row. A link is `ink-3`, turning `ink-1` on hover. The current link is `ink-1` with a 2px `glow` underline.
+- **Desktop:** Links are 36px tall in Body at 500, 24px apart, on a hairline that runs the row's width, with 24px below the row. A link is `ink-3`, turning `ink-1` on hover. The current link is `ink-1` with a 2px `glow` underline. A link may end in its section's count in tabular `ink-3`, as the Segmented control's options do, such as each Requests view's.
 - **Phone:** No row. The page lists its sections as Touch rows with a chevron, and each section is a pushed page whose back link names the nav destination ("Nodes").
 
 ### Node header
@@ -605,7 +605,7 @@ A checkbox is a 16px square with a 4px radius (22px and 6px in Touch). A radio i
 - **Met pill:** Solid white capsule, 28px, with a check.
 - **Node state:** A Node's state is a 6px lamp and its word in `ink-2`. The lamp is green for Online, amber for Reconnecting, Offline (inside the Offline grace) and On another version, red for Offline too long, and white with the Work's glow for Restarting. Reconnecting, Offline, Offline too long and On another version are technical states: the word has the dotted `ink-4` underline and opens its one-sentence definition on hover, tap and Enter. Inside another control, such as a Select option, a sheet item or a Roster row, the lamp carries its word for a screen reader and opens no definition.
 - **Count:** A number in Label at `ink-3` with tabular numerals, optionally led by the live dot or a 6px amber or red dot. A screen reader hears the dot as a word.
-- **Request stages (portal):** A Member sees a Request's stage (Pending, Approved, Searching, Downloading, Processing, Available or Denied) and the Delayed flag, as [Requests portal under Editions and Targets](https://github.com/jatassi/SlipStream/issues/88) decided and [ADR 0020](docs/adr/0020-a-request-stores-only-admin-decisions-and-derives-its-stage-from-the-work-tree.md) records. The Member portal's spec draws them. The Requested, Coming and Ready ribbons are retired.
+- **Request stages:** A Request reads one stage (Pending, Approved, Searching, Downloading, Processing, Available or Denied) and can carry the Delayed flag, as [Requests portal under Editions and Targets](https://github.com/jatassi/SlipStream/issues/88) decided and [ADR 0020](docs/adr/0020-a-request-stores-only-admin-decisions-and-derives-its-stage-from-the-work-tree.md) records. A row of the Requests queue ends in its stage word in tabular numerals, led by a Delayed Chip while it is Delayed and followed by the percent while it is Downloading. What needs the Admin's look sits under the row as `warn` Signal lines, one each: Member disabled, a blocked auto-approval, no longer in the library, and each Delayed reason. The Member portal's spec draws the stages for Members. The Requested, Coming and Ready ribbons are retired.
 
 ### Status sentence
 
@@ -702,6 +702,13 @@ Lists and tables are glass sheets with radius 14, a hairline ring and hairlines 
 **Release row:** Every list of releases draws each one alike. Its first line is the Quality chip, then the revision, HDR format, audio and Release group in `ink-1` with `ink-4` dots between them, then the size in Data and a Freeleech chip, each left out when the title doesn't name it. The revision and Freeleech open their definitions as a technical state does. A search run's list adds the title in Data at `ink-3` and the Indexers and seeders in Meta, and Manual search keeps those under Details. The screen's sentences follow. The row's one button sits to the right of the facts and drops under them when the row is too narrow, and a plan's tick before the facts is named by them. A table cell or a fact, such as the Blocklist's Release column, draws the facts over the title.
 
 A list too long to draw whole, such as a Node's log, draws only the rows near its view (`VirtualRows`). It follows the tail while scrolled to the end, stops following once scrolled up, and follows again when scrolled back down.
+
+### Bulk bar
+
+The floating bar over picked rows (`BulkBar` in `web/src/ui/bulk-bar.tsx`), shared by the Library's Works and the Requests queue. It is a `toolbar` named "Selected" and the rows' plural, `popover` at radius 14 with the `float` shadow and the floating blur, sticky at the bottom of the view and above a phone's tabs, and it comes after the rows so that opening it never moves them. It leads with what is picked ("3 films selected"), then Select all, the actions and Done.
+- **Desktop:** The primary actions are buttons and the secondary ones sit in a More actions menu, so the bar stays one row. A destructive action is a ghost button. An action the picks can't take is left out, and a line after the actions can say why.
+- **Phone:** Select all and every action sit in one menu, an action sheet, beside Done. An action the picks can't take is disabled there.
+- **Requests:** The bar shows once a Request is picked. Pending offers Approve, Deny… and Delete, and every other view offers Delete. A batch answers with one toast that names any Request that didn't go through.
 
 ### Artwork
 
@@ -807,7 +814,7 @@ A non-modal panel on the right, for the detail of a selected row, hop or Node. I
 
 ### Dialog
 
-A centred modal for a decision or a guided task: provider key setup, backfill, removing torrents, Pairing and Handover. Widths are 460, 680 and 940px, with 24px padding and radius 20 on glass with float large, over a .5 black scrim. Its title is Title. It fades in from 96% scale on the spring over 360ms. Focus is trapped and returns to the opener on close. On phone, a Dialog is a bottom sheet.
+A centred modal for a decision or a guided task: provider key setup, backfill, removing torrents, Pairing, Handover and a Pending Request's approval. Widths are 460, 680 and 940px, with 24px padding and radius 20 on glass with float large, over a .5 black scrim. Its title is Title. It fades in from 96% scale on the spring over 360ms. Focus is trapped and returns to the opener on close. On phone, a Dialog is a bottom sheet.
 
 ### Popover and menus
 

@@ -11,6 +11,7 @@ import type {
   SettingFileField,
   SettingFolderField,
   SettingIPField,
+  SettingLimitField,
   SettingListField,
   SettingListenField,
   SettingRateField,
@@ -565,6 +566,52 @@ export const getGetNodeConfigResponseSettingIPFieldMock = (
   ...overrideResponse,
 });
 
+export const getGetNodeConfigResponseSettingLimitFieldMock = (
+  overrideResponse: Partial<SettingLimitField> = {},
+): SettingLimitField => ({
+  ...{
+    applies: faker.helpers.arrayElement(["live", "restart"] as const),
+    default: {
+      count: faker.number.int(),
+      ...(faker.datatype.boolean() ? { noLimit: faker.datatype.boolean() } : {}),
+    },
+    ...(faker.datatype.boolean()
+      ? { defaultFrom: faker.string.alpha({ length: { min: 10, max: 20 } }) }
+      : {}),
+    isDefault: faker.datatype.boolean(),
+    key: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    kind: faker.helpers.arrayElement(["limit"] as const),
+    label: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    ...(faker.datatype.boolean()
+      ? { lockedBy: faker.string.alpha({ length: { min: 10, max: 20 } }) }
+      : {}),
+    max: faker.number.int(),
+    min: faker.number.int(),
+    pendingRestart: faker.datatype.boolean(),
+    running: {
+      count: faker.number.int(),
+      ...(faker.datatype.boolean() ? { noLimit: faker.datatype.boolean() } : {}),
+    },
+    source: faker.helpers.arrayElement([
+      "database",
+      "default",
+      "config.yaml",
+      ".env",
+      "env",
+    ] as const),
+    unit: {
+      many: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      one: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    },
+    value: {
+      count: faker.number.int(),
+      ...(faker.datatype.boolean() ? { noLimit: faker.datatype.boolean() } : {}),
+    },
+    zero: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  },
+  ...overrideResponse,
+});
+
 export const getGetNodeConfigResponseMock = (
   overrideResponse: Partial<Extract<SystemNodeConfig, object>> = {},
 ): SystemNodeConfig => ({
@@ -588,6 +635,7 @@ export const getGetNodeConfigResponseMock = (
             { ...getGetNodeConfigResponseSettingListFieldMock() },
             { ...getGetNodeConfigResponseSettingSizeFieldMock() },
             { ...getGetNodeConfigResponseSettingIPFieldMock() },
+            { ...getGetNodeConfigResponseSettingLimitFieldMock() },
           ]),
       ),
       id: faker.helpers.arrayElement(["web", "log", "torrent", "backups", "converting"] as const),
@@ -1131,6 +1179,52 @@ export const getUpdateNodeConfigResponseSettingIPFieldMock = (
   ...overrideResponse,
 });
 
+export const getUpdateNodeConfigResponseSettingLimitFieldMock = (
+  overrideResponse: Partial<SettingLimitField> = {},
+): SettingLimitField => ({
+  ...{
+    applies: faker.helpers.arrayElement(["live", "restart"] as const),
+    default: {
+      count: faker.number.int(),
+      ...(faker.datatype.boolean() ? { noLimit: faker.datatype.boolean() } : {}),
+    },
+    ...(faker.datatype.boolean()
+      ? { defaultFrom: faker.string.alpha({ length: { min: 10, max: 20 } }) }
+      : {}),
+    isDefault: faker.datatype.boolean(),
+    key: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    kind: faker.helpers.arrayElement(["limit"] as const),
+    label: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    ...(faker.datatype.boolean()
+      ? { lockedBy: faker.string.alpha({ length: { min: 10, max: 20 } }) }
+      : {}),
+    max: faker.number.int(),
+    min: faker.number.int(),
+    pendingRestart: faker.datatype.boolean(),
+    running: {
+      count: faker.number.int(),
+      ...(faker.datatype.boolean() ? { noLimit: faker.datatype.boolean() } : {}),
+    },
+    source: faker.helpers.arrayElement([
+      "database",
+      "default",
+      "config.yaml",
+      ".env",
+      "env",
+    ] as const),
+    unit: {
+      many: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      one: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    },
+    value: {
+      count: faker.number.int(),
+      ...(faker.datatype.boolean() ? { noLimit: faker.datatype.boolean() } : {}),
+    },
+    zero: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  },
+  ...overrideResponse,
+});
+
 export const getUpdateNodeConfigResponseMock = (
   overrideResponse: Partial<Extract<SystemNodeConfig, object>> = {},
 ): SystemNodeConfig => ({
@@ -1154,6 +1248,7 @@ export const getUpdateNodeConfigResponseMock = (
             { ...getUpdateNodeConfigResponseSettingListFieldMock() },
             { ...getUpdateNodeConfigResponseSettingSizeFieldMock() },
             { ...getUpdateNodeConfigResponseSettingIPFieldMock() },
+            { ...getUpdateNodeConfigResponseSettingLimitFieldMock() },
           ]),
       ),
       id: faker.helpers.arrayElement(["web", "log", "torrent", "backups", "converting"] as const),

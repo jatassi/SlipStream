@@ -56,6 +56,8 @@ func (goals) Conversions() (*conversions.Conversions, bool) { return nil, false 
 
 func (goals) Nodes() (*nodes.Service, bool) { return nil, false }
 
+func (goals) RequestedWorks() map[works.WorkID]bool { return nil }
+
 func (goals) Minter() (artwork.Minter, bool) { return artwork.Minter{}, false }
 
 type discard[T any] struct{}

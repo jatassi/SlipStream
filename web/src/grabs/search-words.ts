@@ -37,6 +37,7 @@ export const triggerWords: Readonly<Record<Trigger, string>> = {
   backlog: "Backlog search",
   failed_grab: "After a failed Grab",
   rss: "RSS sync",
+  request: "A Request's approval",
 };
 
 type Outcome = NonNullable<GrabsSearch["outcome"]>;

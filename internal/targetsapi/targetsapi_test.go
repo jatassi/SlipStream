@@ -55,6 +55,8 @@ func (g goals) Conversions() (*conversions.Conversions, bool) { return g.c, true
 
 func (g goals) Nodes() (*nodes.Service, bool) { return g.n, true }
 
+func (goals) RequestedWorks() map[works.WorkID]bool { return nil }
+
 type served struct {
 	*ownertest.Owner
 	lib     *storage.DB[storage.Library]

@@ -36,4 +36,5 @@ export type Scenario =
   | "limited-tracker"
   | "subtitles"
   | "remote-own-proxy"
-  | "conversion";
+  | "conversion"
+  | "requests";

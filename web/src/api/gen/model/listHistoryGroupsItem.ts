@@ -6,4 +6,5 @@ export type ListHistoryGroupsItem =
   | "health"
   | "backups"
   | "moves"
-  | "conversions";
+  | "conversions"
+  | "requests";

@@ -27,7 +27,7 @@ type Field interface {
 func (a About) about() About { return a }
 
 // Kinds is every kind of Field, once each.
-var Kinds = []Field{DurationField{}, CountField{}, ChoiceField{}, WindowField{}, ListenField{}, SwitchField{}, RateField{}, AddressField{}, FolderField{}, FileField{}, SpaceField{}, TemplateField{}, ListField{}, SizeField{}, IPField{}}
+var Kinds = []Field{DurationField{}, CountField{}, ChoiceField{}, WindowField{}, ListenField{}, SwitchField{}, RateField{}, AddressField{}, FolderField{}, FileField{}, SpaceField{}, TemplateField{}, ListField{}, SizeField{}, IPField{}, LimitField{}}
 
 // DurationField is a Duration on the wire, in seconds.
 type DurationField struct {
@@ -54,6 +54,19 @@ type CountField struct {
 	Unit    Noun   `json:"unit"`
 	Zero    string `json:"zero,omitempty" doc:"The words for 0, such as No limit"`
 	Floor   string `json:"floor,omitempty" doc:"Why the minimum protects someone outside the install"`
+}
+
+// LimitField is a Limit on the wire.
+type LimitField struct {
+	About
+	Kind    string     `json:"kind" enum:"limit"`
+	Value   LimitValue `json:"value"`
+	Running LimitValue `json:"running"`
+	Default LimitValue `json:"default"`
+	Min     int64      `json:"min"`
+	Max     int64      `json:"max"`
+	Unit    Noun       `json:"unit"`
+	Zero    string     `json:"zero" doc:"The words for 0, such as Always ask me"`
 }
 
 type ChoiceField struct {

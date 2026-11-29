@@ -12,12 +12,36 @@ import (
 )
 
 type pendingLink struct {
-	ID           string          `json:"id" format:"uuid"`
-	Email        string          `json:"email" format:"email"`
-	IssuedBy     string          `json:"issuedBy,omitempty" doc:"The Admin who issued it; absent for the API key"`
-	IssuedAt     time.Time       `json:"issuedAt"`
-	ExpiresAt    time.Time       `json:"expiresAt"`
-	MediaServers []grantedServer `json:"mediaServers" nullable:"false" doc:"The Media Servers the link offers"`
+	ID           string                        `json:"id" format:"uuid"`
+	Email        string                        `json:"email" format:"email"`
+	IssuedBy     string                        `json:"issuedBy,omitempty" doc:"The Admin who issued it; absent for the API key"`
+	IssuedAt     time.Time                     `json:"issuedAt"`
+	ExpiresAt    time.Time                     `json:"expiresAt"`
+	MediaServers []grantedServer               `json:"mediaServers" nullable:"false" doc:"The Media Servers the link offers"`
+	Requests     api.Nullable[grantedRequests] `json:"requests" doc:"The Member's request settings the link offers; null when it offers none, and the defaults apply"`
+}
+
+type grantedRequests struct {
+	AutoApprove bool           `json:"autoApprove"`
+	Limits      []grantedLimit `json:"limits" nullable:"false" doc:"A Content Type left out uses the default limit"`
+}
+
+type grantedLimit struct {
+	ContentType string `json:"contentType"`
+	Noun        string `json:"noun" doc:"The Content Type's plural noun, such as Movies"`
+	Weekly      *int   `json:"weekly" doc:"Requests a week approved automatically; null for No limit"`
+	Present     bool   `json:"present" doc:"False once Members can no longer ask for the Content Type"`
+}
+
+// requestGrant is the Member's request settings a new Signup link offers.
+type requestGrant struct {
+	AutoApprove bool           `json:"autoApprove"`
+	Limits      []requestLimit `json:"limits,omitempty" maxItems:"100" doc:"A Content Type left out uses the default limit"`
+}
+
+type requestLimit struct {
+	ContentType string `json:"contentType" maxLength:"64"`
+	Weekly      *int   `json:"weekly" doc:"Requests a week approved automatically, 0 to 100; null for No limit"`
 }
 
 // grantedServer is a Media Server a pending Signup link offers.
@@ -47,7 +71,15 @@ func pendingOf(l identity.PendingLink) pendingLink {
 	for i, g := range l.Offers.MediaServers {
 		servers[i] = grantedServer{Server: g.Server.String(), Name: g.Name, Kind: g.Kind, Present: g.Present, Shown: g.Shown, PlexHome: g.PlexHome}
 	}
-	return pendingLink{ID: l.ID.String(), Email: l.Email, IssuedBy: l.IssuedBy, IssuedAt: l.IssuedAt, ExpiresAt: l.ExpiresAt, MediaServers: servers}
+	out := pendingLink{ID: l.ID.String(), Email: l.Email, IssuedBy: l.IssuedBy, IssuedAt: l.IssuedAt, ExpiresAt: l.ExpiresAt, MediaServers: servers}
+	if r := l.Offers.Requests; r != nil {
+		limits := make([]grantedLimit, len(r.Limits))
+		for i, d := range r.Limits {
+			limits[i] = grantedLimit{ContentType: d.ContentType, Noun: d.Noun, Weekly: d.Weekly, Present: d.Present}
+		}
+		out.Requests = api.Some(grantedRequests{AutoApprove: r.AutoApprove, Limits: limits})
+	}
+	return out
 }
 
 // offeredOf is what a Signup link's page names: the servers still shown
@@ -65,8 +97,14 @@ func offeredOf(d *identity.Described) *[]offeredServer {
 	return &out
 }
 
-func grantsOf(in []serverGrant) (identity.Grants, error) {
+func grantsOf(in []serverGrant, requests *requestGrant) (identity.Grants, error) {
 	var g identity.Grants
+	if requests != nil {
+		g.Requests = &identity.RequestGrants{AutoApprove: requests.AutoApprove}
+		for _, l := range requests.Limits {
+			g.Requests.Limits = append(g.Requests.Limits, identity.RequestLimit{ContentType: l.ContentType, Weekly: l.Weekly})
+		}
+	}
 	for _, s := range in {
 		id, err := storage.ParseUUID(s.Server)
 		if err != nil {
@@ -85,7 +123,7 @@ type issuedSignupLink struct {
 	Link    pendingLink     `json:"link"`
 	URL     string          `json:"url" format:"uri" doc:"The link itself, to copy"`
 	Email   mailapi.Outcome `json:"email"`
-	Dropped []string        `json:"dropped,omitempty" doc:"Send again only: the Media Servers the old link offered that the new one doesn't, because they are removed or no longer shown to Members"`
+	Dropped []string        `json:"dropped,omitempty" doc:"Send again only: the names of what the old link offered that the new one doesn't, Media Servers first. A Media Server drops out when it is removed or no longer shown to Members, a Content Type's limit when Members can no longer ask for that type"`
 }
 
 type issuedResetLink struct {
@@ -133,6 +171,7 @@ type newSignupLinkInput struct {
 	Body struct {
 		Email        string        `json:"email" format:"email" maxLength:"254"`
 		MediaServers []serverGrant `json:"mediaServers,omitempty" maxItems:"100" doc:"The Media Servers to offer the new Member, each shown to Members"`
+		Requests     *requestGrant `json:"requests,omitempty" doc:"The Member's request settings; absent uses the defaults"`
 	}
 }
 
@@ -202,7 +241,7 @@ func signupIssued(i identity.Issued, err error) (*signupIssuedOutput, error) {
 
 func issueSignupLink(lib Library) func(context.Context, identity.Admin, *newSignupLinkInput) (*signupIssuedOutput, error) {
 	return func(ctx context.Context, a identity.Admin, in *newSignupLinkInput) (*signupIssuedOutput, error) {
-		g, err := grantsOf(in.Body.MediaServers)
+		g, err := grantsOf(in.Body.MediaServers, in.Body.Requests)
 		if err != nil {
 			return nil, err
 		}

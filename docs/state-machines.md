@@ -71,3 +71,43 @@ An old Controller's fence, the `nodes_fence` row, owned by `internal/nodes`. `re
 | none | No row. | A Worker this Controller pins answers with `Superseded`. With a proof that opens under this Controller's fence secret: `proven`. Without one: `unproven`. An Admin presses Retire this Controller: `retired`. |
 | `unproven` | Only a Nodes Health Error names the Worker. The Controller keeps running. | A later reply carries a proof: `proven`. The Admin presses Stop this Controller: `stopped`. |
 | `proven`, `stopped`, `retired` | Every gate holds, the built-in client pauses every torrent, no new intent goes out, every page opens the Superseded page, and no History row or notification is recorded. | Resume this Controller clears the row and regenerates the fence secret, which stops every earlier proof: none. Wipe and join takes a `superseded` Backup and writes the Wipe record, and the Node starts again as a Worker of the new Controller, keeping its torrents. |
+
+## Request decision
+
+One column, `requests_request.decision`, owned by `internal/requests`. Stages are never stored (ADR 0020). Every change below is one Write that also records its History entry.
+
+| Decision | Enters when | Leaves when |
+|---|---|---|
+| none | An Account asks. The create Write counts the Member's `auto` Requests this week, subtracts the Items that are Playable or that an active Request names, and inserts the row. | The same Write: `approved` as `library` when the Work is in the library and every Item left is already monitored, as `own` for an Admin's own Request, or as `auto` for a Member with auto-approve on and under their Request limit. Otherwise `pending`. |
+| `pending` | A create that waits for an Admin, recorded as New Request. An `own` or `auto` approval that `library.ApproveIn` refused before writing also waits here, with `blocked` set to `type_off` or `no_root`. | An Admin's or the API key's Approve, or "Approve and search by hand": `approved` as `admin`, with `blocked` cleared. Deny with a reason of 1 to 200 characters: `denied`. An Admin's delete, or a cancel with no Watchers: the row goes. |
+| `approved` | `library.ApproveIn` added the Work or monitored the picks in the same Write, or the Request is `library`, which adds nothing. | Only an Admin's delete. The stamps `available_at` and `delayed_at` are set on it once each, and never cleared. |
+| `denied` | Deny. It adds nothing to the library, and the Member may ask again. | Only an Admin's delete. |
+
+The requester can change under any decision, by one rule over current rows.
+
+| Requester | Enters when | Leaves when |
+|---|---|---|
+| an Account | The create. Or a pass: a cancel of a Pending Request, or a Request whose requester is gone, passes to the earliest Watcher by `watched_at`, which removes their Watcher row, sets `passed_at` and records Request passed on. Following a Request with no requester makes the follower its requester in the follow Write. | The requester cancels a Pending Request. Or their Account is deleted, or a restore drops it, and the FK sets `account_id` to null. |
+| none | The Account went. The settle loop applies the pass-on rule on `identity.accounts-changed`, at start and after a restore: a Request with a Watcher passes on, and a Pending one with none is deleted, recorded as Request deleted by SlipStream. | Someone follows it while it is active, and becomes its requester. An approved or denied Request with no Watcher stays, read as Former Member. |
+
+## Request stage
+
+Derived, never stored. `stage.Of` in `internal/requests/internal/stage` reads it from the decision, `available_at` and each requested Item's facts, and the settle loop serves it from its snapshot. The loop re-derives the Requests a change event touches, every Request at start, and the Requests whose Delayed time or release day comes due on its timer. Each requested Item reads the first row that holds.
+
+| Item reads | When |
+|---|---|
+| Playable | It has a library file a Media Server can play, Kept files included. |
+| Not released | Its release timing says it isn't out. |
+| Processing | A Grab for it is importing, or it is converting. |
+| Downloading | A Grab for it is fetching or downloading. |
+| Searching | It is monitored and the Controller isn't Reconciling. |
+| Idle | Anything else. |
+
+| Request stage | Reads when |
+|---|---|
+| Pending, Denied | The decision is `pending` or `denied`. |
+| Available | `available_at` is set. The loop stamps it, outside Reconciling, the first time every released requested Item is Playable and at least one is released, and records Request ready to watch. It never reverts. |
+| Approved | Approved and not Available, and the Work left the library, or no requested Item is released yet (with the earliest release day), or the least advanced released, unplayable Item reads Idle. |
+| Searching, Downloading, Processing | The least advanced reading among the released, unplayable Items, in that order. |
+
+A series Request also reads one stage per top level a pick touches, by the same rules over that level's Items. Delayed is a flag beside the stage, on an approved Request that isn't Available, while some released, unplayable Item has passed "Mark a Request Delayed after" since approval or its release, holds a failed cell, or isn't monitored. The loop stamps `delayed_at` the first time it holds, outside Reconciling, and records Request Delayed once.

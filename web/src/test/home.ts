@@ -174,6 +174,8 @@ export const quietCounts: ShellCounts = {
   downloads: { done: 0, wanted: 0, allPaused: false },
   alerts: { nodes: null, health: null, tasks: null, conversions: null },
   pendingImports: 0,
+  pendingRequests: 0,
+  delayedRequests: 0,
   reconciling: null,
 };
 

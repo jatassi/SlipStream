@@ -6,7 +6,8 @@ import {
   useGetAccountSuspense,
 } from "../../../api/gen/query/identity/identity";
 import { getListMediaServerAccessSuspenseQueryOptions } from "../../../api/gen/query/mediaservers/mediaservers";
-import { ensureQuery } from "../../../api/query-client";
+import { getGetMemberRequestsSuspenseQueryOptions } from "../../../api/gen/query/requests/requests";
+import { ensureQuery, freshQuery } from "../../../api/query-client";
 import { Page, PagePending } from "../../../shell/page";
 import { loaderTitle } from "../../../shell/titles";
 import { AccountSections } from "./-account-sections";
@@ -16,7 +17,17 @@ export const Route = createFileRoute("/_app/accounts/$accountId")({
   staticData: { title: loaderTitle },
   loader: async ({ context, params: { accountId } }) => {
     const [{ account }] = await Promise.all([
-      ensureQuery(context.queryClient, getGetAccountSuspenseQueryOptions(accountId)),
+      ensureQuery(context.queryClient, getGetAccountSuspenseQueryOptions(accountId)).then(
+        async (read) => {
+          if (!read.account.admin) {
+            await freshQuery(
+              context.queryClient,
+              getGetMemberRequestsSuspenseQueryOptions(accountId),
+            );
+          }
+          return read;
+        },
+      ),
       ensureQuery(
         context.queryClient,
         getListMediaServerAccessSuspenseQueryOptions({ account: accountId }),

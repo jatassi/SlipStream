@@ -54,6 +54,8 @@ import (
 	"github.com/jatassi/slipstream/internal/reachabilityapi"
 	"github.com/jatassi/slipstream/internal/reconciling"
 	"github.com/jatassi/slipstream/internal/reconcilingapi"
+	"github.com/jatassi/slipstream/internal/requests"
+	"github.com/jatassi/slipstream/internal/requestsapi"
 	"github.com/jatassi/slipstream/internal/restoreapi"
 	"github.com/jatassi/slipstream/internal/roots"
 	"github.com/jatassi/slipstream/internal/rootsapi"
@@ -140,6 +142,9 @@ var Events = []live.Event{
 	backups.ChangedEvent,
 	conversions.ChangedEvent,
 	conversions.LiveEvent,
+	requests.ChangedEvent,
+	requests.MyChangedEvent,
+	requests.ListedEvent,
 }
 
 // Node is the running Node as the operations reach it: its claim, the
@@ -184,6 +189,7 @@ type Node interface {
 	subtitlesapi.Owner
 	reconcilingapi.Reconciler
 	restoreapi.Restorer
+	requestsapi.Owner
 }
 
 // Services are what the operations run against. Document passes none.
@@ -232,6 +238,7 @@ func Mount(r *api.Router, s Services) {
 	subtitlesapi.Routes(r, s.Node)
 	reconcilingapi.Routes(r, s.Node)
 	restoreapi.Routes(r, s.Node)
+	requestsapi.Routes(r, s.Node)
 	supersededapi.Routes(r, s.Node)
 }
 

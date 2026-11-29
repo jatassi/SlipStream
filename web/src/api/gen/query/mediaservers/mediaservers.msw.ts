@@ -35,6 +35,7 @@ import type {
   SettingFileField,
   SettingFolderField,
   SettingIPField,
+  SettingLimitField,
   SettingListField,
   SettingListenField,
   SettingRateField,
@@ -1597,6 +1598,52 @@ export const getGetMediaServerSettingsResponseSettingIPFieldMock = (
   ...overrideResponse,
 });
 
+export const getGetMediaServerSettingsResponseSettingLimitFieldMock = (
+  overrideResponse: Partial<SettingLimitField> = {},
+): SettingLimitField => ({
+  ...{
+    applies: faker.helpers.arrayElement(["live", "restart"] as const),
+    default: {
+      count: faker.number.int(),
+      ...(faker.datatype.boolean() ? { noLimit: faker.datatype.boolean() } : {}),
+    },
+    ...(faker.datatype.boolean()
+      ? { defaultFrom: faker.string.alpha({ length: { min: 10, max: 20 } }) }
+      : {}),
+    isDefault: faker.datatype.boolean(),
+    key: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    kind: faker.helpers.arrayElement(["limit"] as const),
+    label: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    ...(faker.datatype.boolean()
+      ? { lockedBy: faker.string.alpha({ length: { min: 10, max: 20 } }) }
+      : {}),
+    max: faker.number.int(),
+    min: faker.number.int(),
+    pendingRestart: faker.datatype.boolean(),
+    running: {
+      count: faker.number.int(),
+      ...(faker.datatype.boolean() ? { noLimit: faker.datatype.boolean() } : {}),
+    },
+    source: faker.helpers.arrayElement([
+      "database",
+      "default",
+      "config.yaml",
+      ".env",
+      "env",
+    ] as const),
+    unit: {
+      many: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      one: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    },
+    value: {
+      count: faker.number.int(),
+      ...(faker.datatype.boolean() ? { noLimit: faker.datatype.boolean() } : {}),
+    },
+    zero: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  },
+  ...overrideResponse,
+});
+
 export const getGetMediaServerSettingsResponseMock = (
   overrideResponse: Partial<Extract<MediaserversSettings, object>> = {},
 ): MediaserversSettings => ({
@@ -1617,6 +1664,7 @@ export const getGetMediaServerSettingsResponseMock = (
       { ...getGetMediaServerSettingsResponseSettingListFieldMock() },
       { ...getGetMediaServerSettingsResponseSettingSizeFieldMock() },
       { ...getGetMediaServerSettingsResponseSettingIPFieldMock() },
+      { ...getGetMediaServerSettingsResponseSettingLimitFieldMock() },
     ]),
   ),
   ...overrideResponse,
@@ -2157,6 +2205,52 @@ export const getUpdateMediaServerSettingsResponseSettingIPFieldMock = (
   ...overrideResponse,
 });
 
+export const getUpdateMediaServerSettingsResponseSettingLimitFieldMock = (
+  overrideResponse: Partial<SettingLimitField> = {},
+): SettingLimitField => ({
+  ...{
+    applies: faker.helpers.arrayElement(["live", "restart"] as const),
+    default: {
+      count: faker.number.int(),
+      ...(faker.datatype.boolean() ? { noLimit: faker.datatype.boolean() } : {}),
+    },
+    ...(faker.datatype.boolean()
+      ? { defaultFrom: faker.string.alpha({ length: { min: 10, max: 20 } }) }
+      : {}),
+    isDefault: faker.datatype.boolean(),
+    key: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    kind: faker.helpers.arrayElement(["limit"] as const),
+    label: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    ...(faker.datatype.boolean()
+      ? { lockedBy: faker.string.alpha({ length: { min: 10, max: 20 } }) }
+      : {}),
+    max: faker.number.int(),
+    min: faker.number.int(),
+    pendingRestart: faker.datatype.boolean(),
+    running: {
+      count: faker.number.int(),
+      ...(faker.datatype.boolean() ? { noLimit: faker.datatype.boolean() } : {}),
+    },
+    source: faker.helpers.arrayElement([
+      "database",
+      "default",
+      "config.yaml",
+      ".env",
+      "env",
+    ] as const),
+    unit: {
+      many: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      one: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    },
+    value: {
+      count: faker.number.int(),
+      ...(faker.datatype.boolean() ? { noLimit: faker.datatype.boolean() } : {}),
+    },
+    zero: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  },
+  ...overrideResponse,
+});
+
 export const getUpdateMediaServerSettingsResponseMock = (
   overrideResponse: Partial<Extract<MediaserversSettings, object>> = {},
 ): MediaserversSettings => ({
@@ -2177,6 +2271,7 @@ export const getUpdateMediaServerSettingsResponseMock = (
       { ...getUpdateMediaServerSettingsResponseSettingListFieldMock() },
       { ...getUpdateMediaServerSettingsResponseSettingSizeFieldMock() },
       { ...getUpdateMediaServerSettingsResponseSettingIPFieldMock() },
+      { ...getUpdateMediaServerSettingsResponseSettingLimitFieldMock() },
     ]),
   ),
   ...overrideResponse,

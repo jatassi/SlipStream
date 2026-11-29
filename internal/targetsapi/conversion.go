@@ -80,12 +80,13 @@ var (
 )
 
 type madeRow struct {
-	WorkID  string    `json:"workId" format:"uuid"`
-	Title   string    `json:"title"`
-	Files   int       `json:"files" minimum:"0"`
-	Seconds int64     `json:"seconds" minimum:"0"`
-	Bytes   int64     `json:"bytes" minimum:"0"`
-	AddedAt time.Time `json:"addedAt"`
+	WorkID    string    `json:"workId" format:"uuid"`
+	Title     string    `json:"title"`
+	Files     int       `json:"files" minimum:"0"`
+	Seconds   int64     `json:"seconds" minimum:"0"`
+	Bytes     int64     `json:"bytes" minimum:"0"`
+	AddedAt   time.Time `json:"addedAt"`
+	Requested bool      `json:"requested" doc:"Whether an approved Request names the Work, for the Requested by Members filter"`
 }
 
 type madeImpact struct {
@@ -268,7 +269,8 @@ func remakeOf(r files.RemakeImpact) remakeImpact {
 	return remakeImpact{Older: r.Older, Rows: madeRowsOf(r.Rows)}
 }
 
-// titled names the Works of i's made and remade rows.
+// titled names the Works of i's made and remade rows, and marks those
+// an approved Request names.
 func (h handlers) titled(ctx context.Context, i *Impact) error {
 	var ws []works.WorkID
 	for _, rows := range [][]madeRow{i.Made.Rows, i.Remake.Rows} {
@@ -284,10 +286,12 @@ func (h handlers) titled(ctx context.Context, i *Impact) error {
 	if err != nil {
 		return err
 	}
+	requested := h.goals.RequestedWorks()
 	for _, rows := range [][]madeRow{i.Made.Rows, i.Remake.Rows} {
 		for k := range rows {
 			u, _ := storage.ParseUUID(rows[k].WorkID)
-			rows[k].Title = titles[works.WorkID{UUID: u}]
+			id := works.WorkID{UUID: u}
+			rows[k].Title, rows[k].Requested = titles[id], requested[id]
 		}
 	}
 	return nil

@@ -57,7 +57,7 @@ func Accounts(ctx context.Context, c *http.Client, s scenario.Scenario, ready []
 }
 
 func redeem(ctx context.Context, c *http.Client, base, apiKey string, m scenario.Member) (string, error) {
-	link, err := nodeapi.CreateSignupLink(ctx, c, base, apiKey, m.Email)
+	link, err := nodeapi.CreateSignupLink(ctx, c, base, apiKey, m.Email, m.Requests)
 	if err != nil {
 		return "", err
 	}

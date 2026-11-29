@@ -202,6 +202,63 @@ func (c Count) Field(override *int64) CountField {
 
 func (c Count) Check() error { return checkRange(c.Key, c.Default, c.Min, c.Max, 1) }
 
+// Limit is a count from Min to Max or No limit, its own choice. Zero is the
+// words for 0, such as Always ask me.
+type Limit struct {
+	Key, Label string
+	Default    LimitValue
+	Min, Max   int64
+	Unit       Noun
+	Zero       string
+}
+
+// LimitValue is a Limit's count, or No limit when NoLimit is set.
+type LimitValue struct {
+	Count   int64 `json:"count"`
+	NoLimit bool  `json:"noLimit,omitempty"`
+}
+
+func (l Limit) Value(override *LimitValue) LimitValue {
+	if override == nil {
+		return l.Default
+	}
+	return *override
+}
+
+// Parse accepts No limit or a count within the range; nil resets.
+func (l Limit) Parse(v *LimitValue) (Stored[LimitValue], error) {
+	switch {
+	case v == nil:
+		return Stored[LimitValue]{}, nil
+	case v.NoLimit:
+		return override(LimitValue{NoLimit: true}), nil
+	case v.Count < l.Min || v.Count > l.Max:
+		return Stored[LimitValue]{}, refuse(l.Key, "Between %d and %d %s, or No limit.", l.Min, l.Max, l.Unit.Of(l.Max))
+	}
+	return override(*v), nil
+}
+
+func (l Limit) Field(override *LimitValue) LimitField {
+	return LimitField{
+		About:   about(l.Key, l.Label, override == nil),
+		Kind:    "limit",
+		Value:   l.Value(override),
+		Running: l.Value(override),
+		Default: l.Default,
+		Min:     l.Min,
+		Max:     l.Max,
+		Unit:    l.Unit,
+		Zero:    l.Zero,
+	}
+}
+
+func (l Limit) Check() error {
+	if l.Default.NoLimit {
+		return checkRange(l.Key, l.Min, l.Min, l.Max, 1)
+	}
+	return checkRange(l.Key, l.Default.Count, l.Min, l.Max, 1)
+}
+
 func checkRange[T int64 | time.Duration](key string, def, lo, hi, step T) error {
 	switch {
 	case lo > hi:

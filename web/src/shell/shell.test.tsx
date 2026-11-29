@@ -50,7 +50,7 @@ function counting(first: number) {
   };
 }
 
-test("the sidebar lists Library with each enabled Content Type, Activity and the system rows", async () => {
+test("the sidebar lists Library with each enabled Content Type, Activity, Requests and the system rows", async () => {
   const server = liveServer();
   let contentTypes = [cinema, shows];
   renderApp({
@@ -70,6 +70,7 @@ test("the sidebar lists Library with each enabled Content Type, Activity and the
     "Library",
     "Films",
     "Activity",
+    "Requests",
     "Nodes",
     "Health",
     "Accounts",

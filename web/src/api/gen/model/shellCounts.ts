@@ -9,6 +9,11 @@ export interface ShellCounts {
    */
   activity: number;
   alerts: ShellAlerts;
+  /**
+   * The In progress Requests that are Delayed; requests.changed keeps it current
+   * @minimum 0
+   */
+  delayedRequests: number;
   /** Every download at once; torrents.live keeps it current */
   downloads: DownloadclientsAggregate;
   /**
@@ -16,6 +21,11 @@ export interface ShellCounts {
    * @minimum 0
    */
   pendingImports: number;
+  /**
+   * The Pending Requests; requests.changed keeps it current
+   * @minimum 0
+   */
+  pendingRequests: number;
   /** What Reconciling after a restore waits on, for the shell's line; null outside it. reconciling.changed keeps it current */
   reconciling: ShellBanner | null;
 }

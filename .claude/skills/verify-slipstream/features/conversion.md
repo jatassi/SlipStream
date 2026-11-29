@@ -10,7 +10,7 @@ A Target with Conversion settings gets its file made from another Target's file 
 - `conversion-run` after `plex-stop`, the Conversions run one at a time on home's processor: the Converting band shows a row with a live progress bar, seconds left and speed, and the tab ends empty.
 - `conversion-landed` each Work's 720p mobile cell reads `Met`, its Files list `<Work> - 720p mobile.mkv`, the API's file reads `placedBy` `converted`, `madeFrom` the 1080p file and a 1280x720 H.264 probe, and `fs stat` finds it in the movies root.
 - `conversion-node` Node › Converting reads `home converts with its processor.`, with Conversions at once, the hours switch, the processor switch, the scratch folder with its free space, and the passed processor test run under `Test runs`.
-- `conversion-backfill` adding SD `Made from 1080p` to Films and pressing `Save` opens `Convert existing movies to SD` with the steps `Cost`, `Movies` and `The rest`, the cost of 3 files on home, `Convert all`, `Choose movies` and `Convert none`, and a restating sentence; `Save` queues the 3 Conversions in the Backfill lane and each Work's SD cell reads `met`.
+- `conversion-backfill` adding SD `Made from 1080p` to Films and pressing `Save` opens `Convert existing movies to SD` with the steps `Cost`, `Movies` and `The rest`, the cost of 3 files on home, `Convert all`, `Choose movies` and `Convert none`, and a restating sentence; `Choose movies` lists the Works with `Search Works`, `Sort by` and the switches `Added in the last 30 days` and `Requested by Members`, which keeps only Works an approved Request names; `Save` queues the 3 Conversions in the Backfill lane and each Work's SD cell reads `met`.
 
 ## How to get to it (user POV)
 

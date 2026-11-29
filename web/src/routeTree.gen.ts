@@ -28,6 +28,7 @@ import { Route as AppAddRouteImport } from "./routes/_app/add";
 import { Route as AppHealthRouteImport } from "./routes/_app/health";
 import { Route as AppLibraryRouteRouteImport } from "./routes/_app/library/route";
 import { Route as AppNodesRouteRouteImport } from "./routes/_app/nodes/route";
+import { Route as AppRequestsRouteRouteImport } from "./routes/_app/requests/route";
 import { Route as AppSystemRouteImport } from "./routes/_app/system";
 import { Route as AppTasksRouteRouteImport } from "./routes/_app/tasks/route";
 import { Route as PortalIndexRouteImport } from "./routes/portal/index";
@@ -55,6 +56,11 @@ import { Route as AppNodesRemoteAccessRouteImport } from "./routes/_app/nodes/re
 import { Route as AppReconcilingIndexRouteImport } from "./routes/_app/reconciling/index";
 import { Route as AppReconcilingFoldersRouteImport } from "./routes/_app/reconciling/folders";
 import { Route as AppReconcilingTorrentsRouteImport } from "./routes/_app/reconciling/torrents";
+import { Route as AppRequestsIndexRouteImport } from "./routes/_app/requests/index";
+import { Route as AppRequestsAvailableRouteImport } from "./routes/_app/requests/available";
+import { Route as AppRequestsDeniedRouteImport } from "./routes/_app/requests/denied";
+import { Route as AppRequestsInProgressRouteImport } from "./routes/_app/requests/in-progress";
+import { Route as AppRequestsPendingRouteImport } from "./routes/_app/requests/pending";
 import { Route as AppSettingsIndexRouteImport } from "./routes/_app/settings/index";
 import { Route as AppSettingsSectionRouteImport } from "./routes/_app/settings/$section";
 import { Route as AppTasksIndexRouteImport } from "./routes/_app/tasks/index";
@@ -198,6 +204,11 @@ const AppNodesRouteRoute = AppNodesRouteRouteImport.update({
   path: "/nodes",
   getParentRoute: () => AppRoute,
 } as any);
+const AppRequestsRouteRoute = AppRequestsRouteRouteImport.update({
+  id: "/requests",
+  path: "/requests",
+  getParentRoute: () => AppRoute,
+} as any);
 const AppSystemRoute = AppSystemRouteImport.update({
   id: "/system",
   path: "/system",
@@ -332,6 +343,31 @@ const AppReconcilingTorrentsRoute = AppReconcilingTorrentsRouteImport.update({
   id: "/reconciling/torrents",
   path: "/reconciling/torrents",
   getParentRoute: () => AppRoute,
+} as any);
+const AppRequestsIndexRoute = AppRequestsIndexRouteImport.update({
+  id: "/",
+  path: "/",
+  getParentRoute: () => AppRequestsRouteRoute,
+} as any);
+const AppRequestsAvailableRoute = AppRequestsAvailableRouteImport.update({
+  id: "/available",
+  path: "/available",
+  getParentRoute: () => AppRequestsRouteRoute,
+} as any);
+const AppRequestsDeniedRoute = AppRequestsDeniedRouteImport.update({
+  id: "/denied",
+  path: "/denied",
+  getParentRoute: () => AppRequestsRouteRoute,
+} as any);
+const AppRequestsInProgressRoute = AppRequestsInProgressRouteImport.update({
+  id: "/in-progress",
+  path: "/in-progress",
+  getParentRoute: () => AppRequestsRouteRoute,
+} as any);
+const AppRequestsPendingRoute = AppRequestsPendingRouteImport.update({
+  id: "/pending",
+  path: "/pending",
+  getParentRoute: () => AppRequestsRouteRoute,
 } as any);
 const AppSettingsIndexRoute = AppSettingsIndexRouteImport.update({
   id: "/settings/",
@@ -620,6 +656,7 @@ export interface FileRoutesByFullPath {
   "/activity": typeof AppActivityRouteRouteWithChildren;
   "/library": typeof AppLibraryRouteRouteWithChildren;
   "/nodes": typeof AppNodesRouteRouteWithChildren;
+  "/requests": typeof AppRequestsRouteRouteWithChildren;
   "/tasks": typeof AppTasksRouteRouteWithChildren;
   "/$": typeof AppSplatRoute;
   "/account": typeof AppAccountRoute;
@@ -646,6 +683,10 @@ export interface FileRoutesByFullPath {
   "/nodes/remote-access": typeof AppNodesRemoteAccessRoute;
   "/reconciling/folders": typeof AppReconcilingFoldersRoute;
   "/reconciling/torrents": typeof AppReconcilingTorrentsRoute;
+  "/requests/available": typeof AppRequestsAvailableRoute;
+  "/requests/denied": typeof AppRequestsDeniedRoute;
+  "/requests/in-progress": typeof AppRequestsInProgressRoute;
+  "/requests/pending": typeof AppRequestsPendingRoute;
   "/settings/$section": typeof AppSettingsSectionRoute;
   "/tasks/$taskId": typeof AppTasksTaskIdRoute;
   "/works/$workId": typeof AppWorksWorkIdRoute;
@@ -655,6 +696,7 @@ export interface FileRoutesByFullPath {
   "/library/": typeof AppLibraryIndexRoute;
   "/nodes/": typeof AppNodesIndexRoute;
   "/reconciling/": typeof AppReconcilingIndexRoute;
+  "/requests/": typeof AppRequestsIndexRoute;
   "/settings/": typeof AppSettingsIndexRoute;
   "/tasks/": typeof AppTasksIndexRoute;
   "/settings/media-servers/$serverId": typeof AppSettingsMediaServersServerIdRouteRouteWithChildren;
@@ -734,6 +776,10 @@ export interface FileRoutesByTo {
   "/nodes/remote-access": typeof AppNodesRemoteAccessRoute;
   "/reconciling/folders": typeof AppReconcilingFoldersRoute;
   "/reconciling/torrents": typeof AppReconcilingTorrentsRoute;
+  "/requests/available": typeof AppRequestsAvailableRoute;
+  "/requests/denied": typeof AppRequestsDeniedRoute;
+  "/requests/in-progress": typeof AppRequestsInProgressRoute;
+  "/requests/pending": typeof AppRequestsPendingRoute;
   "/settings/$section": typeof AppSettingsSectionRoute;
   "/tasks/$taskId": typeof AppTasksTaskIdRoute;
   "/works/$workId": typeof AppWorksWorkIdRoute;
@@ -743,6 +789,7 @@ export interface FileRoutesByTo {
   "/library": typeof AppLibraryIndexRoute;
   "/nodes": typeof AppNodesIndexRoute;
   "/reconciling": typeof AppReconcilingIndexRoute;
+  "/requests": typeof AppRequestsIndexRoute;
   "/settings": typeof AppSettingsIndexRoute;
   "/tasks": typeof AppTasksIndexRoute;
   "/settings/trackers/$trackerId": typeof AppSettingsTrackersTrackerIdTorrentsIndexRoute;
@@ -801,6 +848,7 @@ export interface FileRoutesById {
   "/_app/activity": typeof AppActivityRouteRouteWithChildren;
   "/_app/library": typeof AppLibraryRouteRouteWithChildren;
   "/_app/nodes": typeof AppNodesRouteRouteWithChildren;
+  "/_app/requests": typeof AppRequestsRouteRouteWithChildren;
   "/_app/tasks": typeof AppTasksRouteRouteWithChildren;
   "/_app/$": typeof AppSplatRoute;
   "/_app/account": typeof AppAccountRoute;
@@ -828,6 +876,10 @@ export interface FileRoutesById {
   "/_app/nodes/remote-access": typeof AppNodesRemoteAccessRoute;
   "/_app/reconciling/folders": typeof AppReconcilingFoldersRoute;
   "/_app/reconciling/torrents": typeof AppReconcilingTorrentsRoute;
+  "/_app/requests/available": typeof AppRequestsAvailableRoute;
+  "/_app/requests/denied": typeof AppRequestsDeniedRoute;
+  "/_app/requests/in-progress": typeof AppRequestsInProgressRoute;
+  "/_app/requests/pending": typeof AppRequestsPendingRoute;
   "/_app/settings/$section": typeof AppSettingsSectionRoute;
   "/_app/tasks/$taskId": typeof AppTasksTaskIdRoute;
   "/_app/works/$workId": typeof AppWorksWorkIdRoute;
@@ -837,6 +889,7 @@ export interface FileRoutesById {
   "/_app/library/": typeof AppLibraryIndexRoute;
   "/_app/nodes/": typeof AppNodesIndexRoute;
   "/_app/reconciling/": typeof AppReconcilingIndexRoute;
+  "/_app/requests/": typeof AppRequestsIndexRoute;
   "/_app/settings/": typeof AppSettingsIndexRoute;
   "/_app/tasks/": typeof AppTasksIndexRoute;
   "/_app/settings/media-servers/$serverId": typeof AppSettingsMediaServersServerIdRouteRouteWithChildren;
@@ -899,6 +952,7 @@ export interface FileRouteTypes {
     | "/activity"
     | "/library"
     | "/nodes"
+    | "/requests"
     | "/tasks"
     | "/$"
     | "/account"
@@ -925,6 +979,10 @@ export interface FileRouteTypes {
     | "/nodes/remote-access"
     | "/reconciling/folders"
     | "/reconciling/torrents"
+    | "/requests/available"
+    | "/requests/denied"
+    | "/requests/in-progress"
+    | "/requests/pending"
     | "/settings/$section"
     | "/tasks/$taskId"
     | "/works/$workId"
@@ -934,6 +992,7 @@ export interface FileRouteTypes {
     | "/library/"
     | "/nodes/"
     | "/reconciling/"
+    | "/requests/"
     | "/settings/"
     | "/tasks/"
     | "/settings/media-servers/$serverId"
@@ -1013,6 +1072,10 @@ export interface FileRouteTypes {
     | "/nodes/remote-access"
     | "/reconciling/folders"
     | "/reconciling/torrents"
+    | "/requests/available"
+    | "/requests/denied"
+    | "/requests/in-progress"
+    | "/requests/pending"
     | "/settings/$section"
     | "/tasks/$taskId"
     | "/works/$workId"
@@ -1022,6 +1085,7 @@ export interface FileRouteTypes {
     | "/library"
     | "/nodes"
     | "/reconciling"
+    | "/requests"
     | "/settings"
     | "/tasks"
     | "/settings/trackers/$trackerId"
@@ -1079,6 +1143,7 @@ export interface FileRouteTypes {
     | "/_app/activity"
     | "/_app/library"
     | "/_app/nodes"
+    | "/_app/requests"
     | "/_app/tasks"
     | "/_app/$"
     | "/_app/account"
@@ -1106,6 +1171,10 @@ export interface FileRouteTypes {
     | "/_app/nodes/remote-access"
     | "/_app/reconciling/folders"
     | "/_app/reconciling/torrents"
+    | "/_app/requests/available"
+    | "/_app/requests/denied"
+    | "/_app/requests/in-progress"
+    | "/_app/requests/pending"
     | "/_app/settings/$section"
     | "/_app/tasks/$taskId"
     | "/_app/works/$workId"
@@ -1115,6 +1184,7 @@ export interface FileRouteTypes {
     | "/_app/library/"
     | "/_app/nodes/"
     | "/_app/reconciling/"
+    | "/_app/requests/"
     | "/_app/settings/"
     | "/_app/tasks/"
     | "/_app/settings/media-servers/$serverId"
@@ -1313,6 +1383,13 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof AppNodesRouteRouteImport;
       parentRoute: typeof AppRoute;
     };
+    "/_app/requests": {
+      id: "/_app/requests";
+      path: "/requests";
+      fullPath: "/requests";
+      preLoaderRoute: typeof AppRequestsRouteRouteImport;
+      parentRoute: typeof AppRoute;
+    };
     "/_app/system": {
       id: "/_app/system";
       path: "/system";
@@ -1501,6 +1578,41 @@ declare module "@tanstack/react-router" {
       fullPath: "/reconciling/torrents";
       preLoaderRoute: typeof AppReconcilingTorrentsRouteImport;
       parentRoute: typeof AppRoute;
+    };
+    "/_app/requests/": {
+      id: "/_app/requests/";
+      path: "/";
+      fullPath: "/requests/";
+      preLoaderRoute: typeof AppRequestsIndexRouteImport;
+      parentRoute: typeof AppRequestsRouteRoute;
+    };
+    "/_app/requests/available": {
+      id: "/_app/requests/available";
+      path: "/available";
+      fullPath: "/requests/available";
+      preLoaderRoute: typeof AppRequestsAvailableRouteImport;
+      parentRoute: typeof AppRequestsRouteRoute;
+    };
+    "/_app/requests/denied": {
+      id: "/_app/requests/denied";
+      path: "/denied";
+      fullPath: "/requests/denied";
+      preLoaderRoute: typeof AppRequestsDeniedRouteImport;
+      parentRoute: typeof AppRequestsRouteRoute;
+    };
+    "/_app/requests/in-progress": {
+      id: "/_app/requests/in-progress";
+      path: "/in-progress";
+      fullPath: "/requests/in-progress";
+      preLoaderRoute: typeof AppRequestsInProgressRouteImport;
+      parentRoute: typeof AppRequestsRouteRoute;
+    };
+    "/_app/requests/pending": {
+      id: "/_app/requests/pending";
+      path: "/pending";
+      fullPath: "/requests/pending";
+      preLoaderRoute: typeof AppRequestsPendingRouteImport;
+      parentRoute: typeof AppRequestsRouteRoute;
     };
     "/_app/settings/": {
       id: "/_app/settings/";
@@ -1946,6 +2058,25 @@ const AppNodesRouteRouteWithChildren = AppNodesRouteRoute._addFileChildren(
   AppNodesRouteRouteChildren,
 );
 
+interface AppRequestsRouteRouteChildren {
+  AppRequestsAvailableRoute: typeof AppRequestsAvailableRoute;
+  AppRequestsDeniedRoute: typeof AppRequestsDeniedRoute;
+  AppRequestsInProgressRoute: typeof AppRequestsInProgressRoute;
+  AppRequestsPendingRoute: typeof AppRequestsPendingRoute;
+  AppRequestsIndexRoute: typeof AppRequestsIndexRoute;
+}
+
+const AppRequestsRouteRouteChildren: AppRequestsRouteRouteChildren = {
+  AppRequestsAvailableRoute: AppRequestsAvailableRoute,
+  AppRequestsDeniedRoute: AppRequestsDeniedRoute,
+  AppRequestsInProgressRoute: AppRequestsInProgressRoute,
+  AppRequestsPendingRoute: AppRequestsPendingRoute,
+  AppRequestsIndexRoute: AppRequestsIndexRoute,
+};
+
+const AppRequestsRouteRouteWithChildren =
+  AppRequestsRouteRoute._addFileChildren(AppRequestsRouteRouteChildren);
+
 interface AppTasksRouteRouteChildren {
   AppTasksTaskIdRoute: typeof AppTasksTaskIdRoute;
   AppTasksIndexRoute: typeof AppTasksIndexRoute;
@@ -2036,6 +2167,7 @@ interface AppRouteChildren {
   AppActivityRouteRoute: typeof AppActivityRouteRouteWithChildren;
   AppLibraryRouteRoute: typeof AppLibraryRouteRouteWithChildren;
   AppNodesRouteRoute: typeof AppNodesRouteRouteWithChildren;
+  AppRequestsRouteRoute: typeof AppRequestsRouteRouteWithChildren;
   AppTasksRouteRoute: typeof AppTasksRouteRouteWithChildren;
   AppSplatRoute: typeof AppSplatRoute;
   AppAccountRoute: typeof AppAccountRoute;
@@ -2071,6 +2203,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppActivityRouteRoute: AppActivityRouteRouteWithChildren,
   AppLibraryRouteRoute: AppLibraryRouteRouteWithChildren,
   AppNodesRouteRoute: AppNodesRouteRouteWithChildren,
+  AppRequestsRouteRoute: AppRequestsRouteRouteWithChildren,
   AppTasksRouteRoute: AppTasksRouteRouteWithChildren,
   AppSplatRoute: AppSplatRoute,
   AppAccountRoute: AppAccountRoute,

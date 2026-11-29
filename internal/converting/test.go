@@ -61,7 +61,14 @@ func (p *realProofs) test(ctx context.Context, k encode.Key) (Proved, bool, erro
 	if err != nil {
 		return Proved{}, false, err
 	}
-	dir := filepath.Join(p.cfg.Scratch(), clipsDir, k.Shape.String()+"-"+string(k.Class))
+	clips := filepath.Join(p.cfg.Scratch(), clipsDir)
+	if err := os.MkdirAll(clips, 0o750); err != nil {
+		return Proved{}, false, fmt.Errorf("create the clips folder: %w", err)
+	}
+	dir, err := os.MkdirTemp(clips, k.Shape.String()+"-"+string(k.Class)+"-")
+	if err != nil {
+		return Proved{}, false, fmt.Errorf("create the test run's folder: %w", err)
+	}
 	defer func() { _ = os.RemoveAll(dir) }()
 	made, err := clip.Make(ctx, p.cfg.Tools, k.Class, clip.Trial, dir)
 	if err != nil {

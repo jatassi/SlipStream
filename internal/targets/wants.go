@@ -21,27 +21,36 @@ type Goals struct {
 	Own      bool
 }
 
-// Assign gives w its wants row in tx: Profile profile, or its Content
-// Type's default when profile is nil. A Profile of another Content Type is
-// ErrProfileWrongType.
+// Assign gives w its wants row in tx: the Profile ProfileIn answers.
 func Assign(ctx context.Context, tx *storage.Tx[file], w works.Summary, profile *ProfileID) error {
-	q := db.New(tx)
+	p, err := ProfileIn(ctx, tx, w.ContentType, profile)
+	if err != nil {
+		return err
+	}
+	return db.New(tx).InsertWants(ctx, db.InsertWantsParams{WorkID: w.ID, ProfileID: p})
+}
+
+// ProfileIn is the Profile Assign would give a Work of t: profile, or the
+// default when nil. ErrNoProfile, or ErrProfileWrongType for a Profile of
+// another Content Type. It writes nothing.
+func ProfileIn(ctx context.Context, r storage.Reader[file], t works.TypeID, profile *ProfileID) (ProfileID, error) {
+	q := db.New(r)
 	var p db.TargetsProfile
 	var err error
 	if profile == nil {
-		p, err = q.DefaultProfile(ctx, w.ContentType)
+		p, err = q.DefaultProfile(ctx, t)
 	} else {
 		p, err = q.GetProfile(ctx, *profile)
 	}
 	switch {
 	case errors.Is(err, storage.ErrNoRows):
-		return ErrNoProfile
+		return ProfileID{}, ErrNoProfile
 	case err != nil:
-		return err
-	case p.ContentType != w.ContentType:
-		return ErrProfileWrongType
+		return ProfileID{}, err
+	case p.ContentType != t:
+		return ProfileID{}, ErrProfileWrongType
 	}
-	return q.InsertWants(ctx, db.InsertWantsParams{WorkID: w.ID, ProfileID: p.ID})
+	return p.ID, nil
 }
 
 // GoalsIn reads work's Goals in r, works.ErrNoWork when no Work has id

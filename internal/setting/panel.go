@@ -44,6 +44,10 @@ func (c Count) ParseJSON(raw json.RawMessage) (Stored[int64], error) {
 	return parseJSON(raw, c.Key, "A whole number.", c.Parse)
 }
 
+func (l Limit) ParseJSON(raw json.RawMessage) (Stored[LimitValue], error) {
+	return parseJSON(raw, l.Key, "A whole number, or No limit.", l.Parse)
+}
+
 func (c Choice[T]) ParseJSON(raw json.RawMessage) (Stored[T], error) {
 	return parseJSON(raw, c.Key, "One of the options, as a word.", c.Parse)
 }

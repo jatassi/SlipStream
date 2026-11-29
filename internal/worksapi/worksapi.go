@@ -31,6 +31,9 @@ type Shelf interface {
 	// OpenIn links to a Work on each Media Server that holds it, on a
 	// Controller.
 	OpenIn(ctx context.Context, work works.WorkID) ([]mediaservers.OpenIn, error)
+	// RequestedBy is the display name of whoever made the earliest Request
+	// naming work, false for none.
+	RequestedBy(work works.WorkID) (name string, ok bool)
 }
 
 func open(s Shelf) *works.Works {

@@ -11,8 +11,10 @@ import (
 	"github.com/jatassi/slipstream/internal/grabs"
 	"github.com/jatassi/slipstream/internal/imports"
 	"github.com/jatassi/slipstream/internal/link"
+	"github.com/jatassi/slipstream/internal/live"
 	"github.com/jatassi/slipstream/internal/moves"
 	"github.com/jatassi/slipstream/internal/node/internal/logs"
+	"github.com/jatassi/slipstream/internal/requests"
 	"github.com/jatassi/slipstream/internal/role"
 	"github.com/jatassi/slipstream/internal/roots"
 	"github.com/jatassi/slipstream/internal/rpc"
@@ -66,6 +68,9 @@ type Test struct {
 	// each file's name before it goes, WipeFinish and WipeJoin. An error
 	// stops the start there, as a crash would.
 	BeforeWipeStep func(step string) error
+	// BeforeRequestsPass runs before each Requests pass's read on the
+	// Controller. An error fails that pass, as a failed read would.
+	BeforeRequestsPass func() error
 	// Today stands in for the Node's clock where it decides which Items
 	// are out and which years a search names, for a synctest bubble, whose
 	// time starts in 2000.
@@ -91,6 +96,10 @@ type Half struct {
 	Moves *moves.Moves
 	// Conversions is the Controller's S44 (Conversion).
 	Conversions *conversions.Conversions
+	// Requests is the Controller's S40 (Requests and approval).
+	Requests *requests.Requests
+	// Hub carries the Node's live events.
+	Hub *live.Hub
 }
 
 func (t Test) held(local *storage.DB[storage.Local]) []role.Held {

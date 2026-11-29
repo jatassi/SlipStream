@@ -223,6 +223,34 @@ func TestACarryingCodeAnswersItsMemberAndDocumentsIt(t *testing.T) {
 	}
 }
 
+var (
+	fixtureWaiting = NewWaiting(http.StatusTooManyRequests, "fixture_waiting", "The fixture is busy")
+	fixtureSlowed  = NewCarrying[int](http.StatusTooManyRequests, "fixture_slowed", "The fixture is slowed", "seconds")
+)
+
+func TestAWaitingProblemSendsRetryAfter(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		for _, c := range []struct {
+			name string
+			err  func() error
+			body string
+		}{
+			{"Until", func() error { return fixtureWaiting.Until(time.Now().Add(90 * time.Second)) },
+				`{"status":429,"code":"fixture_waiting","title":"The fixture is busy","detail":"Try again at 00:01.","until":"2000-01-01T00:01:30Z"}`},
+			{"RetryIn", func() error { return fixtureSlowed.RetryIn("Wait 90 seconds.", 90, 90*time.Second) },
+				`{"status":429,"code":"fixture_slowed","title":"The fixture is slowed","detail":"Wait 90 seconds.","seconds":90}`},
+		} {
+			r := newRouter(t, &bytes.Buffer{})
+			Register(r.Owner("fixture", Public), Public, Op{ID: "fixtureGet", Method: http.MethodGet, Path: "/fixture", Errors: []*Code{fixtureWaiting.Code, fixtureSlowed.Code}},
+				func(context.Context, identity.Anyone, *struct{}) (*struct{}, error) { return nil, c.err() })
+			w := get(t, r.Handler(), "/api/v1/fixture")
+			if w.Code != http.StatusTooManyRequests || w.Body.String() != c.body+"\n" || w.Header().Get("Retry-After") != "90" {
+				t.Errorf("%s answered %d %q with Retry-After %q, want 429 %q with 90", c.name, w.Code, w.Body, w.Header().Get("Retry-After"), c.body)
+			}
+		}
+	})
+}
+
 type fixtureRefusal struct {
 	Fresh *fixtureFresh `json:"fresh,omitempty"`
 	Cause string        `json:"cause" enum:"late,early"`

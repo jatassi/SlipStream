@@ -36,11 +36,13 @@ const (
 	FailedGrab Trigger = "failed_grab"
 	// RSS is an RSS sync run's trigger only, never a queued one.
 	RSS Trigger = "rss"
+	// Request is a Request's approval.
+	Request Trigger = "request"
 )
 
 // Triggers is every Trigger, in the order the wire lists them.
 func Triggers() []Trigger {
-	return []Trigger{Search, SearchAll, Add, Monitor, Profile, Editions, Retarget, ReleaseDate, Refresh, Backlog, FailedGrab, RSS}
+	return []Trigger{Search, SearchAll, Add, Monitor, Profile, Editions, Retarget, ReleaseDate, Refresh, Backlog, FailedGrab, RSS, Request}
 }
 
 // Ask is a Work's Items to search. Items nil is the whole Work.

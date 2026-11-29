@@ -200,6 +200,7 @@ export const longShelf: WorksWorkView = {
   options: [order, byPrinting],
   openIn: [],
   move: null,
+  requestedBy: null,
 };
 
 /** Every Story of The Long Shelf without a cell. */

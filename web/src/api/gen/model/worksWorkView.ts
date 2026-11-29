@@ -48,6 +48,11 @@ export interface WorksWorkView {
   /** The Work's own, by source */
   ratings: WorksRating[];
   refreshedAt: string;
+  /**
+   * The display name of whoever made the earliest Request naming the Work; null for none
+   * @nullable
+   */
+  requestedBy: string | null;
   /** The root the Work lives in; null while it has none */
   root: WorksWorkRoot | null;
   sortLabel: string;

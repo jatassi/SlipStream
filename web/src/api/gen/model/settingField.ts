@@ -5,6 +5,7 @@ import type { SettingDurationField } from "./settingDurationField.ts";
 import type { SettingFileField } from "./settingFileField.ts";
 import type { SettingFolderField } from "./settingFolderField.ts";
 import type { SettingIPField } from "./settingIPField.ts";
+import type { SettingLimitField } from "./settingLimitField.ts";
 import type { SettingListenField } from "./settingListenField.ts";
 import type { SettingListField } from "./settingListField.ts";
 import type { SettingRateField } from "./settingRateField.ts";
@@ -29,4 +30,5 @@ export type SettingField =
   | SettingTemplateField
   | SettingListField
   | SettingSizeField
-  | SettingIPField;
+  | SettingIPField
+  | SettingLimitField;

@@ -8,8 +8,9 @@ import { List, ListRow } from "../../../ui/list";
 import { RelativeTime } from "../../../ui/relative-time";
 import { Section } from "../../../ui/section";
 import type { Asking } from "./-confirmations";
-// oxlint-disable-next-line import/max-dependencies -- the Account page lays out its Profile, PIN, Passkeys, Sessions, Media Servers and Delete sections
+// oxlint-disable-next-line import/max-dependencies -- the Account page lays out its Profile, PIN, Passkeys, Sessions, Media Servers, Requests and Delete sections
 import { MediaServers } from "./-media-servers";
+import { Requests } from "./-requests";
 
 type Props = { detail: IdentityAccountDetail; onAsk: (asking: Asking) => void };
 
@@ -152,6 +153,7 @@ export function AccountSections(props: Props) {
       <Passkeys {...props} />
       <Sessions {...props} />
       <MediaServers account={props.detail.account} />
+      <Requests account={props.detail.account} />
       <Section title="Delete">
         <AskButton asking="delete" label="Delete Account" look="fail" onAsk={props.onAsk} />
       </Section>

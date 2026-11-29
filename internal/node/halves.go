@@ -76,6 +76,7 @@ import (
 	"github.com/jatassi/slipstream/internal/reachability"
 	"github.com/jatassi/slipstream/internal/reconciling"
 	"github.com/jatassi/slipstream/internal/release"
+	"github.com/jatassi/slipstream/internal/requests"
 	"github.com/jatassi/slipstream/internal/role"
 	"github.com/jatassi/slipstream/internal/roots"
 	"github.com/jatassi/slipstream/internal/rpc"
@@ -170,6 +171,8 @@ type half struct {
 	// conversions queues, places and lands every Conversion, on a
 	// Controller.
 	conversions *conversions.Conversions
+	// requests takes what Members ask for, on a Controller.
+	requests *requests.Requests
 	// scratch is each Converting Node's scratch volume, on a Controller.
 	scratch func(node role.NodeID) *cv1.Volume
 	// serving proxies to the Controller while a Worker holds Serving.
@@ -375,7 +378,6 @@ func (n *Node) startController(ctx context.Context) error {
 		PlexFacts: plextv.Recorded,
 	})
 	linked = mediaserverlink.Def.Serve(servers.Intent, servers.Apply)
-	lib.ids.SetGranter(servers.Granter())
 	reach := reachability.New(reachability.Config{
 		Library: lib.db,
 		Hub:     n.hub,
@@ -733,6 +735,7 @@ func (n *Node) startController(ctx context.Context) error {
 		Library: lib.db, Types: contenttype.Project(opened, func(t contenttype.Library) calendar.Facet { return t }),
 		Works: tree, Files: shelf, Today: n.today,
 	})
+	var reqs *requests.Requests
 	pipeline = grabs.New(grabs.Config{
 		Library:          lib.db,
 		Works:            tree,
@@ -756,12 +759,15 @@ func (n *Node) startController(ctx context.Context) error {
 		Reconciling:      reconciling.Blocked,
 		BeforeStep:       n.env.Test.BeforeStep,
 		Tasks:            lateTasks{&scheduler},
-		GapCap:           grabs.NoGapCap,
-		QueueChanged:     grabs.QueueChangedEvent.Bind(n.hub),
-		Clock:            time.Now,
-		Today:            n.today,
-		History:          n.history.Recorder("grabs", grabs.Entries()),
-		Log:              n.rootLog.With("subsystem", "grabs"),
+		GapCap: func(ctx context.Context, r storage.Reader[storage.Library], w works.WorkID, items []works.ItemID) (time.Duration, bool) {
+			return reqs.GapCap(ctx, r, w, items)
+		},
+		Requested:    func(w works.WorkID, items []works.ItemID) bool { return reqs.Requested(w, items) },
+		QueueChanged: grabs.QueueChangedEvent.Bind(n.hub),
+		Clock:        time.Now,
+		Today:        n.today,
+		History:      n.history.Recorder("grabs", grabs.Entries()),
+		Log:          n.rootLog.With("subsystem", "grabs"),
 	})
 	searchQueue.Bind(pipeline)
 	var composer *library.Library
@@ -859,9 +865,28 @@ func (n *Node) startController(ctx context.Context) error {
 	composer = library.New(library.Config{Library: lib.db, Works: tree, Targets: goals, Roots: homes, Files: shelf, Imports: found, Leaver: found, Queue: searchQueue, Moves: mover.Hooks().Library,
 		History: n.history.Recorder("library", library.Entries()), Subtitles: subtitler,
 	})
+	reqs = requests.New(requests.Config{
+		Library:     lib.db,
+		Works:       tree,
+		Composer:    composer,
+		Files:       shelf,
+		Grabs:       pipeline,
+		Requestable: n.env.Types.Requestable(),
+		Hub:         n.hub,
+		Changed:     requests.ChangedEvent.Bind(n.hub),
+		Mine:        requests.MyChangedEvent.Bind(n.hub),
+		Listed:      requests.ListedEvent.Bind(n.hub),
+		History:     n.history.Recorder("requests", requests.Entries()),
+		Timings:     n.cfg.Timings.Requests,
+		Clock:       n.today,
+		Zone:        n.zone(),
+		Log:         n.rootLog.With("subsystem", "requests"),
+		ReadHook:    n.env.Test.BeforeRequestsPass,
+	})
+	lib.ids.SetGranter(identity.Granters{servers.Granter(), reqs.Granter()})
 	cat.Seal()
 
-	started := Half{Link: n.link, Dispatch: dispatch, Local: local, Library: lib.db, Controls: controls, Cluster: cluster, Clients: clients, Imports: found, Transfers: copies, Moves: mover, Conversions: converts}
+	started := Half{Link: n.link, Dispatch: dispatch, Local: local, Library: lib.db, Controls: controls, Cluster: cluster, Clients: clients, Imports: found, Transfers: copies, Moves: mover, Conversions: converts, Requests: reqs, Hub: n.hub}
 	scheduler, err = tasks.Open(ctx, tasks.Config{
 		Library: lib.db,
 		Catalog: append(catalog(housekeeping.Config{
@@ -928,6 +953,8 @@ func (n *Node) startController(ctx context.Context) error {
 
 		home: front,
 
+		requests: reqs,
+
 		history: n.history,
 
 		subtitles: subtitler,
@@ -956,6 +983,7 @@ func (n *Node) startController(ctx context.Context) error {
 	n.claimed.Go("files", shelf.Run)
 	n.claimed.Go("moves", mover.Run)
 	n.claimed.Go("conversions", converts.Run)
+	n.claimed.Go("requests", reqs.Run)
 	n.claimed.Go("subtitles", subtitler.Run)
 	n.claimed.Go("tasks", scheduler.Run)
 	n.claimed.Go("library scan", found.Run)

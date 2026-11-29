@@ -9,6 +9,7 @@ import (
 	"github.com/jatassi/slipstream/internal/files"
 	"github.com/jatassi/slipstream/internal/grabs/internal/db"
 	"github.com/jatassi/slipstream/internal/storage"
+	"github.com/jatassi/slipstream/internal/works"
 )
 
 // GrabWait is what an unfinished Grab waits on for an Admin: the Work page's
@@ -43,8 +44,12 @@ type Need struct {
 
 // moving is a Grab that moves with no wait, keyed for importance.
 type moving struct {
-	id      GrabID
-	stop    int
+	id   GrabID
+	work works.WorkID
+	item works.ItemID
+	stop int
+	// asked is whether Requested holds for the Grab's Items.
+	asked   bool
 	entered time.Time
 }
 
@@ -57,10 +62,19 @@ const (
 )
 
 // less orders moving Grabs by importance: the stop nearest Available
-// first, then the earliest to enter it. S40 (Requests and approval) adds
-// "a Member asked for this" after the stop.
+// first, then those Requested holds for, then the earliest to enter it.
 func less(a, b moving) int {
-	return cmp.Or(cmp.Compare(a.stop, b.stop), a.entered.Compare(b.entered), a.id.Compare(b.id.UUID))
+	return cmp.Or(cmp.Compare(a.stop, b.stop), askedFirst(a.asked, b.asked), a.entered.Compare(b.entered), a.id.Compare(b.id.UUID))
+}
+
+func askedFirst(a, b bool) int {
+	switch {
+	case a == b:
+		return 0
+	case a:
+		return -1
+	}
+	return 1
 }
 
 // Pipeline reads Home's Jobs and Needs you in r, each at most rows long.
@@ -111,8 +125,11 @@ func (gr *Grabs) Pipeline(ctx context.Context, r storage.Reader[file], rows int)
 			waiting = append(waiting, waitingGrab{g.ID, g.CreatedAt, GrabWait{Code: w.code, ClientError: w.clientError}})
 		case im.Waiting > 0:
 		default:
-			jobs = append(jobs, moving{id: g.ID, stop: stopOf(g.Stage, im), entered: row.EnteredAt.Time()})
+			jobs = append(jobs, moving{id: g.ID, work: g.WorkID, item: g.ItemID, stop: stopOf(g.Stage, im), entered: row.EnteredAt.Time()})
 		}
+	}
+	if err := gr.askedOf(ctx, r, jobs); err != nil {
+		return Pipeline{}, err
 	}
 	slices.SortFunc(jobs, less)
 	failed, nFailed, err := needsYouWalk(ctx, r, rows)
@@ -154,6 +171,30 @@ func (gr *Grabs) Pipeline(ctx context.Context, r storage.Reader[file], rows int)
 		out.Needs = append(out.Needs, Need{View: views[n.id], Wait: n.wait})
 	}
 	return out, nil
+}
+
+// askedOf sets whether Requested holds for each of jobs, from its Grab's
+// row and its Items.
+func (gr *Grabs) askedOf(ctx context.Context, r storage.Reader[file], jobs []moving) error {
+	q := db.New(r)
+	items := map[GrabID][]works.ItemID{}
+	for chunk := range slices.Chunk(jobs, works.Batch) {
+		ids := make([]GrabID, len(chunk))
+		for i, j := range chunk {
+			ids[i] = j.id
+		}
+		rows, err := q.ListGrabItemsOf(ctx, ids)
+		if err != nil {
+			return err
+		}
+		for _, row := range rows {
+			items[row.GrabID] = append(items[row.GrabID], row.ItemID)
+		}
+	}
+	for i, j := range jobs {
+		jobs[i].asked = gr.cfg.Requested(j.work, append([]works.ItemID{j.item}, items[j.id]...))
+	}
+	return nil
 }
 
 // stopOf is the stop a moving Grab at stage s is at, im its Import.

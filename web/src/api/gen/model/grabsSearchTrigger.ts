@@ -15,4 +15,5 @@ export type GrabsSearchTrigger =
   | "backlog"
   | "failed_grab"
   | "rss"
+  | "request"
   | null;

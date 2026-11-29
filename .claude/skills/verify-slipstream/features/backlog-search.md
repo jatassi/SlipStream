@@ -50,3 +50,4 @@ Steps:
 - A run's note counts groups, not Works: a series' season is one group.
 - `Cancel queued searches` on Wanted keeps each group's due time, so the next Backlog search queues them again, and each canceled row's next search reads that run's time.
 - Turned off, the task's header and its Tasks row read `Off` in place of the next run.
+- A Request's approval resets its groups' gaps to the Backlog search interval, as a press does.

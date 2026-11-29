@@ -890,3 +890,5 @@ func (s *shelves) seed(t *testing.T, n int, profile targets.ProfileID) []string 
 }
 
 func (node) OpenIn(context.Context, works.WorkID) ([]mediaservers.OpenIn, error) { return nil, nil }
+
+func (node) RequestedBy(works.WorkID) (string, bool) { return "", false }

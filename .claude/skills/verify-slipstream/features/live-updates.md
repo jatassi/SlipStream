@@ -7,6 +7,7 @@ Every signed-in page keeps a live stream open to the Controller and says nothing
 - `live-on` while the stream is open, no connection line shows.
 - `live-reconnect` killing the Controller shows the status `Reconnecting to SlipStream…`, and starting it again on the same port removes it.
 - `live-stream-captured` the Admin's stream is captured from launch: it opens with `live.resync`, and opens again with `live.resync` after the Controller restarts.
+- `live-requests` a Request's stage follows its Work with no reload: each stage move sends Admins `requests.changed`, its requester and each Account that follows it `requests.my-changed`, and everyone `requests.listed`. A download's progress alone sends the first two, never `requests.listed`.
 - `live-monitoring` a Monitor switch, the Monitoring dialog or bulk monitoring publishes `works.changed` with the Work's id, and a Work page open in a second tab redraws the season and the hero's count without a reload.
 
 ## How to get to it (user POV)
@@ -52,7 +53,18 @@ Steps:
   $FW sse list $RUN --as admin --event live.resync
   ```
 
+- **Follow a Request.** Grace asks for The Quiet Orchard, Ada approves it, and once the Grab imports, `GET /requests/{id}` reads `stage: available` with `availableAt` set, and the Admin's stream holds `requests.changed` and `requests.listed` after the approval.
+
+  ```sh
+  $FW exec $RUN --proof live-updates/live-requests -- curl -sS -b '{runDir}/grace.cookies' -H 'Content-Type: application/json' -X POST '{nodes.home.url}/api/v1/account/requests' -d '{"contentType":"movie","key":"9000001"}'
+  $FW exec $RUN --proof live-updates/live-requests -- curl -sS -H 'X-Api-Key: {apiKey}' -H 'Content-Type: application/json' -X POST '{nodes.home.url}/api/v1/requests/{id}/approve' -d '{}'
+  $FW exec $RUN --proof live-updates/live-requests -- curl -sS -H 'X-Api-Key: {apiKey}' '{nodes.home.url}/api/v1/requests/{id}'
+  $FW sse list $RUN --as admin --event requests.listed
+  ```
+
 ## Gotchas
+
+- The Requests loop gathers change events for `timings.requests.settle` (2 s) before it passes, so a stage reads its move up to one window late.
 
 - The line is an empty `status` while the stream is open, so prove `live-on` by its absence in the banner's snapshot, not by a text.
 - Right after `node start home`, doctor's check 3 can read `node seedbox's link is down, not up` until the seedbox relinks; run doctor again.

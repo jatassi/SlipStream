@@ -23,7 +23,7 @@ import { resize, restoreViewport } from "../test/viewport";
 
 afterEach(restoreViewport);
 
-test("the status sentence counts what moves, fails and waits, with Health's worst, each linked", async () => {
+test("the status sentence counts what moves, fails and waits, Pending Requests among it, with Health's worst, each linked", async () => {
   const failed = need(failedGrab("2026-10-12T09:02:00Z"), harvestWork, null);
   renderHome(
     summaryOf({
@@ -32,18 +32,18 @@ test("the status sentence counts what moves, fails and waits, with Health's wors
       today: { imported: 5, upgraded: 1 },
     }),
     [
-      countsAre({ pendingImports: 1 }),
+      countsAre({ pendingImports: 1, pendingRequests: 2 }),
       ...healthServer(reportOf({ storage: [fillingVolume] })).handlers,
     ],
   );
   await expect
     .element(homeSentence())
-    .toHaveTextContent("1 job running · 1 failure · 2 waiting for you · Storage warning");
+    .toHaveTextContent("1 job running · 1 failure · 4 waiting for you · Storage warning");
   await expect
     .element(homeSentence().getByRole("link", { name: "1 failure" }))
     .toHaveAttribute("href", `#failed-${failed.grab.id}`);
   await expect
-    .element(page.getByRole("link", { name: "2 waiting for you" }))
+    .element(page.getByRole("link", { name: "4 waiting for you" }))
     .toHaveAttribute("href", "#needs-you");
   await expect
     .element(page.getByRole("link", { name: "Storage warning" }))

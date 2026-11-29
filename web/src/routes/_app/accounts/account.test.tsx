@@ -80,6 +80,7 @@ test("an Account shows its profile, PIN state, passkeys and sessions", async () 
     path: `/accounts/${grace.id}`,
     handlers: [getGetAccountMockHandler(graceDetail), noAccess],
   });
+  await expect.element(page.getByRole("region", { name: "Profile" })).toBeVisible();
   await expect.element(page.getByRole("heading", { name: "Grace Lindqvist" })).toBeVisible();
   expect(factsOf("Profile")).toEqual([
     ["Name", "Grace Lindqvist"],

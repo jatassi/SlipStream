@@ -45,6 +45,9 @@ import type { LiveEventNotificationsChanged } from "./liveEventNotificationsChan
 import type { LiveEventNotificationsSeen } from "./liveEventNotificationsSeen.ts";
 import type { LiveEventReachabilityChanged } from "./liveEventReachabilityChanged.ts";
 import type { LiveEventReconcilingChanged } from "./liveEventReconcilingChanged.ts";
+import type { LiveEventRequestsChanged } from "./liveEventRequestsChanged.ts";
+import type { LiveEventRequestsListed } from "./liveEventRequestsListed.ts";
+import type { LiveEventRequestsMyChanged } from "./liveEventRequestsMyChanged.ts";
 import type { LiveEventRootsChanged } from "./liveEventRootsChanged.ts";
 import type { LiveEventSubtitlesAttempt } from "./liveEventSubtitlesAttempt.ts";
 import type { LiveEventSubtitlesChanged } from "./liveEventSubtitlesChanged.ts";
@@ -111,6 +114,9 @@ export type LiveEvent =
   | LiveEventNotificationsSeen
   | LiveEventReachabilityChanged
   | LiveEventReconcilingChanged
+  | LiveEventRequestsChanged
+  | LiveEventRequestsListed
+  | LiveEventRequestsMyChanged
   | LiveEventRootsChanged
   | LiveEventSubtitlesAttempt
   | LiveEventSubtitlesChanged

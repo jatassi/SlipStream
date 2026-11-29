@@ -23,6 +23,7 @@ type workView struct {
 	Options       []api.OneOf[settingapi.Field] `json:"options" nullable:"false" doc:"The Content Type's own options for the Work, in Edit's order; empty when it has none"`
 	OpenIn        []openIn                      `json:"openIn" nullable:"false" doc:"A link to the Work on each Media Server that holds it"`
 	Move          api.Nullable[workMove]        `json:"move" doc:"Its Move in flight, or failed; null for none"`
+	RequestedBy   *string                       `json:"requestedBy" doc:"The display name of whoever made the earliest Request naming the Work; null for none"`
 }
 
 type workMove struct {
@@ -84,7 +85,11 @@ func (h handlers) view(ctx context.Context, by identity.Admin, id works.WorkID) 
 	if err != nil {
 		return workView{}, err
 	}
-	return viewOf(minter(h.shelf), w, links), nil
+	out := viewOf(minter(h.shelf), w, links)
+	if name, ok := h.shelf.RequestedBy(id); ok {
+		out.RequestedBy = &name
+	}
+	return out, nil
 }
 
 func viewOf(m artwork.Minter, w library.Work, links []mediaservers.OpenIn) workView {

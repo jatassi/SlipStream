@@ -121,6 +121,9 @@ type Registration interface {
 	OpenProvider(deps ProviderDeps, endpoints any) metadata.Source
 	// OpenLibrary builds the library half from deps and the same section.
 	OpenLibrary(deps LibraryDeps, endpoints any) Library
+	// TestOnly is a type registered only for tests, which no Member can
+	// request.
+	TestOnly() bool
 }
 
 type Def[E any] struct {
@@ -128,6 +131,7 @@ type Def[E any] struct {
 	schema           *storage.Schema[storage.Library]
 	defaultEndpoints func() E
 	halves           Halves[E]
+	testOnly         bool
 }
 
 var idShape = regexp.MustCompile(`^[a-z][a-z0-9]{1,15}$`)
@@ -156,6 +160,14 @@ func Define[E any](id string, migrations fs.FS, defaultEndpoints func() E, h Hal
 }
 
 func (d Def[E]) ID() works.TypeID { return d.id }
+
+// ForTestsOnly is d registered only for tests.
+func (d Def[E]) ForTestsOnly() Def[E] {
+	d.testOnly = true
+	return d
+}
+
+func (d Def[E]) TestOnly() bool { return d.testOnly }
 
 func (d Def[E]) Schema() (storage.Schema[storage.Library], bool) {
 	if d.schema == nil {
@@ -214,6 +226,18 @@ func (s Set) IDs() []works.TypeID {
 	ids := make([]works.TypeID, len(s.defs))
 	for i, d := range s.defs {
 		ids[i] = d.ID()
+	}
+	return ids
+}
+
+// Requestable lists the registered types a Member can request: every one
+// not registered only for tests, in id order.
+func (s Set) Requestable() []works.TypeID {
+	var ids []works.TypeID
+	for _, d := range s.defs {
+		if !d.TestOnly() {
+			ids = append(ids, d.ID())
+		}
 	}
 	return ids
 }

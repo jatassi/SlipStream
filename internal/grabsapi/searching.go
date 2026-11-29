@@ -29,8 +29,8 @@ type groupState struct {
 	Key       string               `json:"key" doc:"The search group's key, to compare and never to parse"`
 	Label     string               `json:"label" doc:"The group in words, such as season 3"`
 	State     string               `json:"state" enum:"idle,queued,searching"`
-	Lane      *string              `json:"lane" enum:"now,bulk,backlog" doc:"The queued entry's lane, else the running search's; null while idle"`
-	Trigger   *string              `json:"trigger" enum:"search,search_all,add,monitor,profile,editions,retarget,release_date,refresh,backlog,failed_grab" doc:"What queued it, else what started the running search; null while idle"`
+	Lane      *string              `json:"lane" enum:"now,request,bulk,backlog" doc:"The queued entry's lane, else the running search's; null while idle"`
+	Trigger   *string              `json:"trigger" enum:"search,search_all,add,monitor,profile,editions,retarget,release_date,refresh,backlog,failed_grab,request" doc:"What queued it, else what started the running search; null while idle"`
 	Again     bool                 `json:"again" doc:"Queued again behind its own running search"`
 	Behind    api.Nullable[behind] `json:"behind" doc:"What it waits on; null when nothing holds it"`
 	LastAt    *time.Time           `json:"lastSearchedAt" doc:"When its last search finished; null before one did"`
@@ -42,8 +42,8 @@ type groupState struct {
 
 type behind struct {
 	Ahead       int        `json:"ahead" minimum:"0" doc:"Works ahead of it in its lane"`
-	AheadLane   *string    `json:"aheadLane" enum:"now,bulk,backlog" doc:"The lane of the Works ahead; null when none are"`
-	AheadFrom   *string    `json:"aheadFrom" enum:"search,search_all,add,monitor,profile,editions,retarget,release_date,refresh,backlog,failed_grab" doc:"What queued the Works ahead, as in Queued behind 140 Works from Search all; null when none are"`
+	AheadLane   *string    `json:"aheadLane" enum:"now,request,bulk,backlog" doc:"The lane of the Works ahead; null when none are"`
+	AheadFrom   *string    `json:"aheadFrom" enum:"search,search_all,add,monitor,profile,editions,retarget,release_date,refresh,backlog,failed_grab,request" doc:"What queued the Works ahead, as in Queued behind 140 Works from Search all; null when none are"`
 	IndexerID   *string    `json:"indexerId" format:"uuid" doc:"The Indexer whose search limit it waits for; null when it waits for none"`
 	IndexerName *string    `json:"indexerName" doc:"That Indexer's name; null when it waits for none"`
 	Until       *time.Time `json:"until" doc:"When the Indexer's search limit frees a search; null when it waits for none"`
