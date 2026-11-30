@@ -328,8 +328,8 @@ func (n *Node) stay() {
 	}
 }
 
-// Stop runs slipstream stop on the Node's data dir and returns once its
-// process has exited.
+// Stop runs slipstream stop on the Node's data dir, and again on each
+// process that announces itself after, and returns once they have exited.
 func (n *Node) Stop(ctx context.Context) error {
 	n.act.Lock()
 	defer n.act.Unlock()
@@ -337,13 +337,32 @@ func (n *Node) Stop(ctx context.Context) error {
 		return err
 	}
 	p, gone := n.leave(Stopped)
-	if err := n.command(ctx, "stop"); err != nil {
+	if err := n.halt(gone, func() error { return n.command(ctx, "stop") }); err != nil {
 		n.stay()
 		return err
 	}
-	<-gone
 	n.cfg.Record(ctx, events.Record{Kind: events.NodeStopped, Node: n.cfg.Name, Data: data(pid{p.PID})})
 	return nil
+}
+
+// halt runs end until the Node is gone. A Node that was restarting starts
+// its successor after end reached the process it replaces, or its
+// supervising parent starts it again, so each readiness record that comes
+// first runs end again on the process that wrote it.
+func (n *Node) halt(gone <-chan struct{}, end func() error) error {
+	for {
+		n.mu.Lock()
+		ready := n.announced
+		n.mu.Unlock()
+		if err := end(); err != nil {
+			return err
+		}
+		select {
+		case <-gone:
+			return nil
+		case <-ready:
+		}
+	}
 }
 
 // command runs slipstream cmd on the Node's data dir.
@@ -382,7 +401,8 @@ func (n *Node) Restart(ctx context.Context) error {
 	}
 }
 
-// Kill kills the Node's process and returns once it has exited.
+// Kill kills the Node's process, and each process that announces itself
+// after, and returns once they have exited.
 func (n *Node) Kill(ctx context.Context) error {
 	n.act.Lock()
 	defer n.act.Unlock()
@@ -390,11 +410,10 @@ func (n *Node) Kill(ctx context.Context) error {
 		return err
 	}
 	p, gone := n.leave(Killed)
-	if err := n.kill(p); err != nil {
+	if err := n.halt(gone, func() error { return n.kill(p) }); err != nil {
 		n.stay()
 		return fmt.Errorf("node %s: %w", n.cfg.Name, err)
 	}
-	<-gone
 	n.cfg.Record(ctx, events.Record{Kind: events.NodeKilled, Node: n.cfg.Name, Data: data(pid{p.PID})})
 	return nil
 }
@@ -449,9 +468,9 @@ type Ending struct {
 	StopFailed string
 }
 
-// End stops a running Node, killing it when slipstream stop fails, and
-// reports how its last process ended. A Node no process ran reports
-// exit code 0.
+// End stops a running Node as Stop does, killing it when slipstream stop
+// fails, and reports how its last process ended. A Node no process ran
+// reports exit code 0.
 func (n *Node) End(ctx context.Context) Ending {
 	n.act.Lock()
 	defer n.act.Unlock()
@@ -459,13 +478,17 @@ func (n *Node) End(ctx context.Context) Ending {
 	var e Ending
 	if n.State() == Running {
 		p, gone := n.leave(Stopped)
-		if err := n.command(ctx, "stop"); err != nil {
-			e.StopFailed = strings.TrimPrefix(err.Error(), "node "+n.cfg.Name+": ")
-			if kerr := n.kill(p); kerr != nil {
-				e.StopFailed += "; " + kerr.Error()
+		var failed []string
+		_ = n.halt(gone, func() error {
+			if err := n.command(ctx, "stop"); err != nil {
+				failed = append(failed, strings.TrimPrefix(err.Error(), "node "+n.cfg.Name+": "))
+				if kerr := n.kill(p); kerr != nil {
+					failed = append(failed, kerr.Error())
+				}
 			}
-		}
-		<-gone
+			return nil
+		})
+		e.StopFailed = strings.Join(failed, "; ")
 	}
 	n.mu.Lock()
 	defer n.mu.Unlock()
