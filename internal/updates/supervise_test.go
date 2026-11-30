@@ -7,8 +7,8 @@ import (
 )
 
 func TestNextSupervision(t *testing.T) {
-	code := 8
-	exited := &code
+	code, ok := 8, 0
+	exited, stopped := &code, &ok
 	update := func(stage lifecycle.UpdateStage, attempts int) *lifecycle.Update {
 		return &lifecycle.Update{From: "2.5.0", To: "2.5.1", Cause: lifecycle.CauseWindow, Stage: stage, Attempts: attempts}
 	}
@@ -31,6 +31,7 @@ func TestNextSupervision(t *testing.T) {
 		{"exited at swapped", exited, update(lifecycle.UpdateSwapped, 0), false, both{PutBackAndStartFrom, PutBackAndStartFrom}},
 		{"exited at trial within the limit", exited, update(lifecycle.Trial, 1), false, both{StartAgain, StartAgain}},
 		{"exited at trial at the limit", exited, update(lifecycle.Trial, 2), false, both{StartAgain, StartAgain}},
+		{"stopped at trial", stopped, update(lifecycle.Trial, 1), false, both{ExitWithChild, ExitWithChild}},
 		{"exited with a restore", exited, restore, false, both{ExitZero, ExitWithChild}},
 		{"exited with the record gone", exited, nil, false, both{ExitWithChild, ExitWithChild}},
 		{"exited at quiescing", exited, update(lifecycle.Quiescing, 0), false, both{ExitWithChild, ExitWithChild}},
