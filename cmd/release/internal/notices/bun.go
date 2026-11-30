@@ -58,22 +58,7 @@ func npmPackages(web string, targets []string) ([]Dependency, error) {
 			return nil
 		}
 		seen[key] = true
-		var ident string
-		if err := json.Unmarshal(entry[0], &ident); err != nil {
-			return fmt.Errorf("web/bun.lock: package %s: %w", key, err)
-		}
-		version := ident[strings.LastIndex(ident, "@")+1:]
-		dir := installDir(web, key)
-		var dep Dependency
-		var meta bunDeps
-		if strings.HasPrefix(version, "github:") {
-			dep, meta, err = githubPackage(dir, key, name, entry, targets)
-		} else {
-			dep, err = npmPackage(dir, name, version, targets)
-			if err == nil {
-				meta, err = entryDeps(key, entry, 2)
-			}
-		}
+		dep, meta, err := lockPackage(web, key, name, entry, targets)
 		if err != nil {
 			return err
 		}
@@ -91,6 +76,26 @@ func npmPackages(web string, targets []string) ([]Dependency, error) {
 		}
 	}
 	return deps, nil
+}
+
+// lockPackage reads the dependency one lockfile entry names, and the
+// dependencies its entry lists.
+func lockPackage(web, key, name string, entry []json.RawMessage, targets []string) (Dependency, bunDeps, error) {
+	var ident string
+	if err := json.Unmarshal(entry[0], &ident); err != nil {
+		return Dependency{}, bunDeps{}, fmt.Errorf("web/bun.lock: package %s: %w", key, err)
+	}
+	version := ident[strings.LastIndex(ident, "@")+1:]
+	dir := installDir(web, key)
+	if strings.HasPrefix(version, "github:") {
+		return githubPackage(dir, key, name, entry, targets)
+	}
+	dep, err := npmPackage(dir, name, version, targets)
+	if err != nil {
+		return Dependency{}, bunDeps{}, err
+	}
+	meta, err := entryDeps(key, entry, 2)
+	return dep, meta, err
 }
 
 func installDir(web, key string) string {

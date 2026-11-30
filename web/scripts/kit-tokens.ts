@@ -46,50 +46,15 @@ function readMap(): readonly Row[] {
 
 // The colour utilities, longest first, and the ones that are also a style
 // keyword ("border-solid" is a border style, not the solid colour).
-const colourPrefixes = [
-  "inset-shadow",
-  "inset-ring",
-  "ring-offset",
-  "drop-shadow",
-  "placeholder",
-  "decoration",
-  "border-x",
-  "border-y",
-  "border-s",
-  "border-e",
-  "border-t",
-  "border-r",
-  "border-b",
-  "border-l",
-  "outline",
-  "border",
-  "divide",
-  "accent",
-  "shadow",
-  "stroke",
-  "caret",
-  "fill",
-  "from",
-  "text",
-  "ring",
-  "via",
-  "bg",
-  "to",
-];
-const styleKeywordPrefixes = new Set([
-  "outline",
-  "border",
-  "divide",
-  "decoration",
-  "border-x",
-  "border-y",
-  "border-s",
-  "border-e",
-  "border-t",
-  "border-r",
-  "border-b",
-  "border-l",
-]);
+const colourPrefixes =
+  "inset-shadow inset-ring ring-offset drop-shadow placeholder decoration border-x border-y border-s border-e border-t border-r border-b border-l outline border divide accent shadow stroke caret fill from text ring via bg to".split(
+    " ",
+  );
+const styleKeywordPrefixes = new Set(
+  "outline border divide decoration border-x border-y border-s border-e border-t border-r border-b border-l".split(
+    " ",
+  ),
+);
 const radiusSides = /^rounded(-(?:tl|tr|br|bl|ss|se|es|ee|t|r|b|l|s|e|x|y))?-(.+)$/u;
 
 type Maps = {

@@ -15,7 +15,7 @@ func init() {
 }
 
 var generators = map[string]func(ctx context.Context, root string) error{
-	"icons":  genIcons,
+	"icons": genIcons,
 }
 
 func genIcons(ctx context.Context, root string) error {
