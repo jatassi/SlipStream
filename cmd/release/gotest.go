@@ -31,6 +31,17 @@ const modulePath = "github.com/jatassi/slipstream"
 // a package whose tests depend on it belongs to the e2e tier.
 const testbinPath = modulePath + "/fakes/testbin"
 
+// goTestTimeout is go test's -timeout for each go test of a shard. A
+// simulation package and worksapi's 20,000-Work and 32,767-Item cases run
+// for most of twenty minutes under -race on a busy runner; the e2e job's
+// own limit is forty-five.
+const goTestTimeout = 25 * time.Minute
+
+// partLimit is the most a package part may weigh, in timed seconds, before
+// partition splits it further. A part's seconds swing by half from run to
+// run with what shares its runner, so it keeps to half the timeout.
+const partLimit = goTestTimeout / 2
+
 // testGoPackages runs the go or e2e tier's packages, or this shard's part
 // of them, through go test -json, printing what go test prints without -v.
 func testGoPackages(ctx context.Context, root string, o testOptions, tier string) (results, error) {
@@ -42,10 +53,7 @@ func testGoPackages(ctx context.Context, root string, o testOptions, tier string
 	if err != nil {
 		return results{}, err
 	}
-	// A simulation package and worksapi's 20,000-Work and 32,767-Item
-	// cases run for most of twenty minutes under -race on a busy runner;
-	// the e2e job's own limit is forty-five.
-	base := []string{"-race", "-shuffle=on", "-timeout", "25m"}
+	base := []string{"-race", "-shuffle=on", "-timeout", goTestTimeout.String()}
 	if len(o.goArgs) > 0 {
 		return results{}, goTest(ctx, root, env, append(base, o.goArgs...), os.Stdout)
 	}
@@ -298,22 +306,46 @@ type weighed struct {
 // over the runner's CPUs splits by its top-level tests, into a part per
 // such span, on as many shards. It splits so whether or not the timings
 // have its tests, since a package that runs whole can outlast go test's
-// -timeout. The timings may come from other targets, as loadTimings says,
-// which works because only their ratios matter.
+// -timeout. A timed package also splits into as many more parts as keep
+// each under partLimit, even past the shard count, since each part is its
+// own go test with its own -timeout; only a part of one test can weigh
+// more. The span may come from other targets' timings, as loadTimings
+// says, which works because only their ratios matter; partLimit compares
+// seconds as they are.
 func partition(pkgs []goPackage, past timings, shards int, splitTests bool) [][]goRun {
-	seconds, total := weigh(pkgs, past)
+	seconds, total, timed := weigh(pkgs, past)
 	span := total / float64(shards*max(past.CPUs, 1))
 	var items []weighed
 	for _, p := range pkgs {
 		w := seconds[p.path]
 		tests, covered := testWeights(past.Packages[p.path].Tests, p.testNames)
-		if !splitTests || w <= span || len(tests) < 2 || shards < 2 {
+		n := 1
+		if w > span {
+			n = min(shards, int(math.Ceil(w/span)))
+		}
+		if timed {
+			n = max(n, int(math.Ceil(w/partLimit.Seconds())))
+		}
+		n = min(n, len(tests))
+		if !splitTests || n < 2 {
 			items = append(items, weighed{pkg: p.path, seconds: w})
 			continue
 		}
-		items = append(items, splitPackage(p.path, w, tests, covered, min(shards, len(tests), int(math.Ceil(w/span))))...)
+		parts := splitPackage(p.path, w, tests, covered, n)
+		for timed && n < len(tests) && overLimit(parts) {
+			n++
+			parts = splitPackage(p.path, w, tests, covered, n)
+		}
+		items = append(items, parts...)
 	}
 	return packShards(items, shards)
+}
+
+// overLimit says the heaviest part weighs more than partLimit and runs
+// more than one test, so another part could take some of its weight.
+func overLimit(parts []weighed) bool {
+	heaviest := slices.MaxFunc(parts, func(a, b weighed) int { return cmp.Compare(a.seconds, b.seconds) })
+	return heaviest.seconds > partLimit.Seconds() && len(heaviest.tests) > 1
 }
 
 // testWeights weighs each of a package's top-level tests, timed or
@@ -347,11 +379,12 @@ func testWeights(timed map[string]float64, declared []string) (weights map[strin
 }
 
 // weigh gives each package its seconds, or its test-file bytes when the
-// timings have none of the packages, and sums them. Each shard
+// timings have none of the packages, and sums them; timed says the weights
+// are seconds. Each shard
 // partitions on its own, so every sum runs in package order: float
 // addition in map order could tip a comparison one way in one shard and
 // the other way in the next.
-func weigh(pkgs []goPackage, past timings) (seconds map[string]float64, total float64) {
+func weigh(pkgs []goPackage, past timings) (seconds map[string]float64, total float64, timed bool) {
 	seconds = map[string]float64{}
 	var known float64
 	var seen int
@@ -379,11 +412,13 @@ func weigh(pkgs []goPackage, past timings) (seconds map[string]float64, total fl
 		}
 		total += seconds[p.path]
 	}
-	return seconds, total
+	return seconds, total, known > 0
 }
 
 // packShards gives each item, longest first, to the shard with the least so
-// far, keeping a package's parts on different shards. A shard lists its
+// far among those holding the fewest of its package's parts, so a
+// package's parts share a shard only once it has more parts than there are
+// shards; runShard runs a shard's go tests at once. A shard lists its
 // whole packages longest first too, since go test starts them in that
 // order: listed by name, a long package could start last and end the shard
 // long after the rest.
@@ -395,10 +430,17 @@ func packShards(items []weighed, shards int) [][]goRun {
 	whole := make([][]string, shards)
 	parts := make([][]weighed, shards)
 	for _, it := range items {
-		best := -1
+		held := make([]int, shards)
 		for i := range shards {
-			taken := it.tests != nil && slices.ContainsFunc(parts[i], func(w weighed) bool { return w.pkg == it.pkg })
-			if !taken && (best < 0 || load[i] < load[best]) {
+			for _, w := range parts[i] {
+				if w.pkg == it.pkg {
+					held[i]++
+				}
+			}
+		}
+		best := 0
+		for i := range shards {
+			if cmp.Or(cmp.Compare(held[i], held[best]), cmp.Compare(load[i], load[best])) < 0 {
 				best = i
 			}
 		}

@@ -161,6 +161,71 @@ func TestPartitionSplitsAPackageLongerThanAShardCanSpread(t *testing.T) {
 	}
 }
 
+func TestPartitionKeepsEachPartUnderTheLimit(t *testing.T) {
+	limit := partLimit.Seconds()
+	evenly := func(n int, each float64) map[string]float64 {
+		tests := map[string]float64{}
+		for i := range n {
+			tests[fmt.Sprintf("Test%02d", i)] = each
+		}
+		return tests
+	}
+	for _, c := range []struct {
+		name   string
+		tests  map[string]float64
+		timed  bool
+		shards int
+		parts  int
+	}{
+		{"past the limit over five shards, into more parts than shards", evenly(40, 0.19*limit), true, 5, 8},
+		{"past the limit on one shard", evenly(4, 2*limit/3), true, 1, 4},
+		{"with one test past the limit, which takes a part of its own", map[string]float64{"TestBig": 1.2 * limit, "TestA": 0.1 * limit, "TestB": 0.1 * limit, "TestC": 0.1 * limit}, true, 1, 2},
+		{"weighed by its bytes, whole on one shard", evenly(4, 1), false, 1, 0},
+	} {
+		pkgs := packages("heavy", "x")
+		pkgs[0].testNames = slices.Sorted(maps.Keys(c.tests))
+		pkgs[0].testBytes, pkgs[1].testBytes = 1e9, 1
+		past := timings{Packages: map[string]packageTimings{}}
+		if c.timed {
+			var sum float64
+			for _, name := range pkgs[0].testNames {
+				sum += c.tests[name]
+			}
+			past.Packages["heavy"] = packageTimings{Seconds: sum, Tests: c.tests}
+			past.Packages["x"] = packageTimings{Seconds: 1}
+		}
+		var parts []goRun
+		for _, runs := range partition(pkgs, past, c.shards, true) {
+			for _, r := range runs {
+				if r.run != "" || r.skip != "" {
+					parts = append(parts, r)
+				}
+			}
+		}
+		if len(parts) != c.parts {
+			t.Errorf("heavy %s splits into %d parts %v, want %d", c.name, len(parts), parts, c.parts)
+		}
+		for _, name := range pkgs[0].testNames {
+			if n := timesRun(parts, name); len(parts) > 0 && n != 1 {
+				t.Errorf("heavy %s: its parts run %s %d times, want once", c.name, name, n)
+			}
+		}
+		for _, p := range parts {
+			var seconds float64
+			var runs int
+			for name, s := range c.tests {
+				if timesRun([]goRun{p}, name) == 1 {
+					seconds += s
+					runs++
+				}
+			}
+			if seconds > limit && runs > 1 {
+				t.Errorf("heavy %s: part %v weighs %.0f s over %d tests, want at most %.0f s or one test", c.name, p.args(), seconds, runs, limit)
+			}
+		}
+	}
+}
+
 // splitParts lists the parts of split packages across shards, and fails
 // the test when a shard runs two parts of one package.
 func splitParts(t *testing.T, shards [][]goRun) []goRun {
