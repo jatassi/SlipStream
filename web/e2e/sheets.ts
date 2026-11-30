@@ -24,13 +24,19 @@ async function arrive(page: Page): Promise<void> {
     );
   });
   // A sheet that a finger scrolls takes no tap until it rests, and a click
-  // that lands meanwhile scrolls it away.
-  await open.last().evaluate(
-    (sheet) =>
+  // that lands meanwhile scrolls it away. One taller than the screen is tried
+  // below the screen's top, and one that starts closing meanwhile takes no tap.
+  await open.evaluateAll(
+    (popups, selector) =>
       new Promise<void>((resolve) => {
+        const sheet = popups.at(-1);
         const hit = () => {
+          if (sheet === undefined || !sheet.matches(selector) || !sheet.isConnected) {
+            resolve();
+            return;
+          }
           const { x, y, width } = sheet.getBoundingClientRect();
-          if (sheet.contains(document.elementFromPoint(x + width / 2, y + 24))) {
+          if (sheet.contains(document.elementFromPoint(x + width / 2, Math.max(y, 0) + 24))) {
             resolve();
           } else {
             requestAnimationFrame(hit);
@@ -38,6 +44,7 @@ async function arrive(page: Page): Promise<void> {
         };
         hit();
       }),
+    sheets,
   );
 }
 
