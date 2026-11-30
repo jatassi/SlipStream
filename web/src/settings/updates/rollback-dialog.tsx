@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useRouteContext } from "@tanstack/react-router";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { sentenceOf } from "../../api/errors";
 import type { UpdatesLost, UpdatesRollbackPreview } from "../../api/gen/model";
@@ -40,7 +40,7 @@ function Costs({ preview, clock }: { preview: UpdatesRollbackPreview; clock: Clo
   return (
     <>
       <p>
-        SlipStream restores the Backup taken before the update,{" "}
+        SlipStream restores the Backup taken before the update{" "}
         {whenWords(backup.takenAt, "at", clock)}. {lostWords(lost)} Settings go back to what they
         were in that Backup. Files already on disk stay where they are.
       </p>
@@ -195,6 +195,11 @@ function Asking({
  */
 export function RollbackDialog({ open, onOpenChange }: Open) {
   const [started, setStarted] = useState<Started | null>(null);
+  const holdSession = useRouteContext({
+    from: "__root__",
+    select: (context) => context.holdSession,
+  });
+  useEffect(() => (started === null ? undefined : holdSession()), [started, holdSession]);
   if (started === null) {
     return <Asking open={open} onOpenChange={onOpenChange} onStarted={setStarted} />;
   }

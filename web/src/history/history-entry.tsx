@@ -6,7 +6,7 @@ import { getGetHistoryEntryQueryKey, getHistoryEntry } from "../api/gen/query/hi
 import { isApiError, sentenceOf } from "../api/errors";
 import { stageWord } from "../grabs/stages";
 import { itemAnchor } from "../health/levels";
-import { ownZone } from "../ui/clock";
+import { ownHourCycle, ownZone } from "../ui/clock";
 import { RelativeTime } from "../ui/relative-time";
 import { Spinner } from "../ui/spinner";
 
@@ -106,7 +106,7 @@ function Parts({ one }: { one: HistoryOneEntry }) {
 
 /** One entry in full, its times in the browser's zone, with a link to each page that still shows what it names. */
 export function HistoryEntry({ id }: { id: number }) {
-  const params = { zone: ownZone() };
+  const params = { zone: ownZone(), hourCycle: ownHourCycle() };
   const one = useQuery({
     queryKey: getGetHistoryEntryQueryKey(id, params),
     queryFn: ({ signal }) => getHistoryEntry(id, params, { signal }),

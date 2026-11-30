@@ -10,6 +10,12 @@ export type RouterContext = {
   queryClient: QueryClient;
   live: LiveStream;
   endSession: (reason: SessionEndReason) => void;
+  /**
+   * Keeps this tab's session through a restart that ends every session, such
+   * as a rollback's, while the dialog that follows it takes the tab to Sign
+   * in. The release ends the hold.
+   */
+  holdSession: () => () => void;
 };
 
 export function createAppRouter(

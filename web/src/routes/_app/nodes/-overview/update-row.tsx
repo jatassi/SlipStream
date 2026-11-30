@@ -22,6 +22,8 @@ export function nodeRowWords(row: UpdatesNodeRow): string {
   switch (row.state) {
     case "upToDate":
       return "Up to date";
+    case "available":
+      return `Update available: ${row.version}`;
     case "downloading":
       return row.forNode
         ? `Downloading ${row.version} for this Node`

@@ -48,7 +48,7 @@ func previewUpdate(n Owner) func(context.Context, identity.Admin, *struct{}) (*p
 		if err != nil {
 			return nil, answer(err)
 		}
-		out := preview{Version: p.Version.String(), Stops: jobsOf(p.Stops), Streams: make([]stream, len(p.Streams))}
+		out := preview{Version: p.Version.String(), Stops: jobsOf(p.Stops), Streams: make([]stream, len(p.Streams)), DockerWorkers: dockerWorkersOf(p.DockerWorkers)}
 		for i, s := range p.Streams {
 			out.Streams[i] = stream{Node: string(s.Node), Playing: s.Playing}
 		}

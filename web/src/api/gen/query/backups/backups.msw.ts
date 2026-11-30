@@ -1378,7 +1378,10 @@ export const getListBackupsResponseMock = (
         "superseded",
         "restored",
       ] as const),
-      version: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      version: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
       whileReconciling: faker.datatype.boolean(),
     }),
   ),
@@ -1461,7 +1464,10 @@ export const getDeleteBackupResponseMock = (
         "superseded",
         "restored",
       ] as const),
-      version: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      version: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
       whileReconciling: faker.datatype.boolean(),
     }),
   ),

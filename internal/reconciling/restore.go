@@ -54,18 +54,18 @@ func (FinishedFacts) About() entry.About { return entry.About{} }
 var RestoredRow = entry.Row[RestoredFacts]{
 	Spec: entry.Spec{Kind: "backup_restored", Label: "Backup restored", Group: entry.Backups, OnByDefault: true, BellByDefault: true},
 	Render: func(f RestoredFacts, c entry.Context) entry.Message {
-		line := fmt.Sprintf("SlipStream restored the Backup from %s, %s.", c.Day(f.TakenAt), c.Clock(f.TakenAt))
+		line := fmt.Sprintf("SlipStream restored the Backup taken %s.", c.At(f.TakenAt))
 		if f.RolledBackTo != "" {
 			by := f.By
 			if by == "" {
 				by = "SlipStream"
 			}
-			line = fmt.Sprintf("%s rolled back from %s to %s. SlipStream restored the Backup taken before the update, on %s at %s.",
-				by, f.RolledBackFrom, f.RolledBackTo, c.Day(f.TakenAt), c.Clock(f.TakenAt))
+			line = fmt.Sprintf("%s rolled back from %s to %s. SlipStream restored the Backup taken before the update %s.",
+				by, f.RolledBackFrom, f.RolledBackTo, c.At(f.TakenAt))
 		}
 		return entry.Message{
 			Title: "Backup restored",
-			Lines: []string{line + " It's matching the restored library with the torrents and files on your Nodes."},
+			Lines: []string{line, "Then it started matching the restored library with the torrents and files on your Nodes."},
 			Link:  entry.Link{Path: "/reconciling"},
 			Tone:  entry.Good,
 		}

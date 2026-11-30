@@ -15,7 +15,7 @@ type view struct {
 	Lead      api.OneOf[lead]     `json:"lead" doc:"The state the page leads with and its facts. The web client writes the sentence"`
 	Actions   []string            `json:"actions" enum:"check,install,cancel,rollBack" nullable:"false" doc:"What the Admin may do now"`
 	Candidate api.Nullable[found] `json:"candidate" doc:"The version an update would install; null when there is none"`
-	WhatsNew  []release           `json:"whatsNew" nullable:"false" doc:"Every version after this one up to the candidate, newest first"`
+	WhatsNew  []release           `json:"whatsNew" nullable:"false" doc:"Every version after this one up to the candidate, newest first; with no candidate, the versions an update in the last day installed"`
 	Nodes     []node              `json:"nodes" nullable:"false" doc:"This Node first, then every other"`
 	Run       api.Nullable[run]   `json:"run" doc:"The update or rollback running now; null while none runs"`
 	Rollback  api.OneOf[rollback] `json:"rollback" doc:"Whether Roll back is offered, and why not"`
@@ -96,7 +96,7 @@ type lead struct{}
 func (lead) Variants() (discriminator string, variants []any) {
 	return "state", []any{
 		developmentLead{}, updatingLead{}, rollingBackLead{}, rolledBackAutoLead{}, needsAdminLead{}, dockerControllerLead{},
-		spaceShortLead{}, heldByReconcilingLead{}, heldByConversionLead{}, heldByWaitLead{}, dueTonightLead{}, onlyTellMeLead{},
+		spaceShortLead{}, heldByReconcilingLead{}, heldByConversionLead{}, heldByWaitLead{}, dueTonightLead{}, skippedLead{}, onlyTellMeLead{},
 		updatedTodayLead{}, checkFailingLead{}, upToDateLead{},
 	}
 }
@@ -158,6 +158,10 @@ type (
 		Version string    `json:"version"`
 		At      time.Time `json:"at" doc:"When the install starts"`
 	}
+	skippedLead struct {
+		State   string `json:"state" enum:"skipped"`
+		Version string `json:"version" doc:"The version an Admin rolled back from, which installs only by Update now"`
+	}
 	onlyTellMeLead struct {
 		State   string `json:"state" enum:"onlyTellMe"`
 		Version string `json:"version"`
@@ -185,13 +189,17 @@ type nodeRow struct{}
 
 func (nodeRow) Variants() (discriminator string, variants []any) {
 	return "state", []any{
-		upToDateRow{}, downloadingRow{}, finishingJobsRow{}, restartingRow{}, startupCheckRow{}, failedRow{}, manualRow{}, offlineRow{}, developmentRow{},
+		upToDateRow{}, availableRow{}, downloadingRow{}, finishingJobsRow{}, restartingRow{}, startupCheckRow{}, failedRow{}, manualRow{}, offlineRow{}, developmentRow{},
 	}
 }
 
 type (
 	upToDateRow struct {
 		State string `json:"state" enum:"upToDate"`
+	}
+	availableRow struct {
+		State   string `json:"state" enum:"available"`
+		Version string `json:"version" doc:"The newer version Update now installs"`
 	}
 	downloadingRow struct {
 		State   string `json:"state" enum:"downloading"`
@@ -231,6 +239,8 @@ func rowOf(r updates.Row) api.OneOf[nodeRow] {
 	switch r := r.(type) {
 	case updates.UpToDate:
 		out = upToDateRow{State: "upToDate"}
+	case updates.Available:
+		out = availableRow{State: "available", Version: r.Version.String()}
 	case updates.Downloading:
 		out = downloadingRow{State: "downloading", Version: r.Version.String(), Percent: r.Percent, ForNode: r.ForNode}
 	case updates.FinishingJobs:
@@ -308,9 +318,10 @@ type spanKind struct{}
 func (spanKind) Values() []string { return spanKinds[:] }
 
 type preview struct {
-	Version string   `json:"version" doc:"The version Update now installs"`
-	Stops   []job    `json:"stops" nullable:"false" doc:"The jobs running now, which finish or stop before the restart"`
-	Streams []stream `json:"streams" nullable:"false" doc:"Each restarting Node that streams play through"`
+	Version       string         `json:"version" doc:"The version Update now installs"`
+	Stops         []job          `json:"stops" nullable:"false" doc:"The jobs running now, which finish or stop before the restart"`
+	Streams       []stream       `json:"streams" nullable:"false" doc:"Each restarting Node that streams play through"`
+	DockerWorkers []dockerWorker `json:"dockerWorkers" nullable:"false" doc:"Each Docker Worker to update by hand"`
 }
 
 type stream struct {
@@ -350,6 +361,14 @@ type lost struct {
 type dockerWorker struct {
 	Name string `json:"name"`
 	Pull string `json:"pull" doc:"The image to pull, such as ghcr.io/jatassi/slipstream:2.5.0"`
+}
+
+func dockerWorkersOf(ws []updates.DockerWorker) []dockerWorker {
+	out := make([]dockerWorker, len(ws))
+	for i, w := range ws {
+		out[i] = dockerWorker{Name: w.Name, Pull: w.Pull}
+	}
+	return out
 }
 
 type rollbackPreviewOutput struct{ Body rollbackPreview }

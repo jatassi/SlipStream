@@ -42,12 +42,18 @@ type NodeFacts struct {
 	InStep bool
 	Run    *RunView
 	Want   semver.Version
+	// Candidate is the version Update now installs, nil while there is
+	// none.
+	Candidate *semver.Version
 }
 
 type Row interface{ row() }
 
 type (
-	UpToDate    struct{}
+	UpToDate struct{}
+	// Available is a Node on the Controller's version while a newer one
+	// is out.
+	Available   struct{ Version semver.Version }
 	Downloading struct {
 		Version semver.Version
 		Percent int
@@ -69,6 +75,7 @@ type (
 )
 
 func (UpToDate) row()       {}
+func (Available) row()      {}
 func (Downloading) row()    {}
 func (FinishingJobs) row()  {}
 func (Restarting) row()     {}
@@ -100,7 +107,7 @@ func RowOf(f NodeFacts) Row {
 	}
 	switch {
 	case f.InStep:
-		return UpToDate{}
+		return current(f)
 	case f.Matched:
 		return StartupCheck{}
 	case f.Build.Platform.Kind == install.Docker:
@@ -121,7 +128,7 @@ func controllerRow(f NodeFacts) Row {
 		return DevelopmentRow{}
 	}
 	if f.Run == nil {
-		return UpToDate{}
+		return current(f)
 	}
 	switch f.Run.Step() {
 	case StepPreflight, StepDownload:
@@ -133,6 +140,13 @@ func controllerRow(f NodeFacts) Row {
 	case StepStartupCheck:
 		return StartupCheck{}
 	case StepPassed:
+	}
+	return UpToDate{}
+}
+
+func current(f NodeFacts) Row {
+	if f.Candidate != nil {
+		return Available{Version: *f.Candidate}
 	}
 	return UpToDate{}
 }

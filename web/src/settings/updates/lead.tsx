@@ -47,6 +47,8 @@ export function leadWords(lead: UpdatesLead, clock: Clock): string {
       return `${lead.version} is available. It installs ${whenWords(lead.installsAt, "at", clock)}, ${waitWords(lead.waitSeconds)} after it was published.`;
     case "dueTonight":
       return `${lead.version} is available. It installs ${whenWords(lead.at, "at", clock)}.`;
+    case "skipped":
+      return `${lead.version} is available. SlipStream won't install it automatically. Install it when you're ready.`;
     case "onlyTellMe":
       return `${lead.version} is available. Install it when you're ready.`;
     case "updatedToday": {

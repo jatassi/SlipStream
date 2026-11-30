@@ -18,8 +18,11 @@ export interface BackupsBackup {
   takenAt: string;
   /** Why it was taken */
   trigger: BackupsBackupTrigger;
-  /** The SlipStream version that took it */
-  version: string;
+  /**
+   * The SlipStream version that took it, such as 2.5.0; null for a development build
+   * @nullable
+   */
+  version: string | null;
   /** Taken while SlipStream was Reconciling after a restore */
   whileReconciling: boolean;
 }

@@ -2,6 +2,7 @@ package updates_test
 
 import (
 	"reflect"
+	"slices"
 	"testing"
 	"time"
 
@@ -40,6 +41,7 @@ func jackson() updates.LeadFacts {
 		Rows:       []updates.Row{updates.UpToDate{}, updates.UpToDate{}, updates.UpToDate{}},
 		NextWindow: tonight,
 		WindowDays: 1,
+		Known:      []updates.Known{{Version: v250}, {Version: v251}, {Version: v252}},
 		Now:        now,
 	}
 }
@@ -52,10 +54,11 @@ func TestTheLeadFollowsTheFacts(t *testing.T) {
 	longAgo := now.Add(-72 * time.Hour)
 	installs := []updates.LeadAction{updates.UpdateNow, updates.CheckNow}
 	rows := []struct {
-		name    string
-		facts   func(f *updates.LeadFacts)
-		want    updates.LeadState
-		actions []updates.LeadAction
+		name     string
+		facts    func(f *updates.LeadFacts)
+		want     updates.LeadState
+		actions  []updates.LeadAction
+		whatsNew []semver.Version
 	}{
 		{
 			name: "a development build, whatever else stands",
@@ -103,7 +106,8 @@ func TestTheLeadFollowsTheFacts(t *testing.T) {
 				f.Rows[1] = updates.Downloading{Version: v251, Percent: 42}
 				f.Latest = &updates.RunRow{From: v250, To: v251, Cause: lifecycle.CauseWindow, Ended: now}
 			},
-			want: updates.Updating{Node: "vps-relay", To: v251, Others: 2},
+			want:     updates.Updating{Node: "vps-relay", To: v251, Others: 2},
+			whatsNew: []semver.Version{v251},
 		},
 		{
 			name: "Workers following a manual rollback down",
@@ -151,6 +155,20 @@ func TestTheLeadFollowsTheFacts(t *testing.T) {
 			},
 			want:    updates.NeedsAdmin{Node: "den", Version: v251, Pull: "ghcr.io/jatassi/slipstream:2.5.1"},
 			actions: []updates.LeadAction{updates.RollBackNow, updates.CheckNow},
+		},
+		{
+			name: "a Docker Worker to pull by hand after an install lists what it installed",
+			facts: func(f *updates.LeadFacts) {
+				f.Self = updates.SelfOf(buildinfo.Stamp{Version: "v2.5.1"}, true)
+				f.Nodes = on("2.5.1", "home", "vps-relay", "den")
+				f.Nodes[2].Build.Version = "v2.5.0"
+				f.Rows[2] = updates.Manual{Pull: "ghcr.io/jatassi/slipstream:2.5.1"}
+				f.Latest = &updates.RunRow{From: v250, To: v251, Cause: lifecycle.CauseNow, Ended: now.Add(-3 * time.Hour)}
+				f.Back = &v250
+			},
+			want:     updates.NeedsAdmin{Node: "den", Version: v251, Pull: "ghcr.io/jatassi/slipstream:2.5.1"},
+			actions:  []updates.LeadAction{updates.RollBackNow, updates.CheckNow},
+			whatsNew: []semver.Version{v251},
 		},
 		{
 			name: "a Docker Controller never reads the window",
@@ -262,10 +280,21 @@ func TestTheLeadFollowsTheFacts(t *testing.T) {
 			actions: installs,
 		},
 		{
-			name: "a skipped version installs only by Update now",
+			name: "a version rolled back from installs only by Update now",
 			facts: func(f *updates.LeadFacts) {
 				f.Candidate = found(v251, longAgo)
 				f.Candidate.Skipped = true
+				f.Reconciling = true
+			},
+			want:    updates.Skipped{Version: v251},
+			actions: installs,
+		},
+		{
+			name: "a skipped version with only tell me",
+			facts: func(f *updates.LeadFacts) {
+				f.Candidate = found(v251, longAgo)
+				f.Candidate.Skipped = true
+				f.Settings.Install = updates.InstallTell
 			},
 			want:    updates.OnlyTellMe{Version: v251},
 			actions: installs,
@@ -277,8 +306,9 @@ func TestTheLeadFollowsTheFacts(t *testing.T) {
 				f.Latest = &updates.RunRow{From: v250, To: v251, Cause: lifecycle.CauseWindow, Ended: now.Add(-3 * time.Hour)}
 				f.Back = &v250
 			},
-			want:    updates.UpdatedToday{To: v251, At: now.Add(-3 * time.Hour), Back: &v250},
-			actions: []updates.LeadAction{updates.RollBackNow, updates.CheckNow},
+			want:     updates.UpdatedToday{To: v251, At: now.Add(-3 * time.Hour), Back: &v250},
+			actions:  []updates.LeadAction{updates.RollBackNow, updates.CheckNow},
+			whatsNew: []semver.Version{v251},
 		},
 		{
 			name: "updated 3 hours ago, Roll back not offered",
@@ -286,8 +316,9 @@ func TestTheLeadFollowsTheFacts(t *testing.T) {
 				f.Self = updates.SelfOf(buildinfo.Stamp{Version: "v2.5.1"}, true)
 				f.Latest = &updates.RunRow{From: v250, To: v251, Cause: lifecycle.CauseNow, Ended: now.Add(-3 * time.Hour)}
 			},
-			want:    updates.UpdatedToday{To: v251, At: now.Add(-3 * time.Hour)},
-			actions: []updates.LeadAction{updates.CheckNow},
+			want:     updates.UpdatedToday{To: v251, At: now.Add(-3 * time.Hour)},
+			actions:  []updates.LeadAction{updates.CheckNow},
+			whatsNew: []semver.Version{v251},
 		},
 		{
 			name: "updated over a day ago",
@@ -339,6 +370,13 @@ func TestTheLeadFollowsTheFacts(t *testing.T) {
 			}
 			if !reflect.DeepEqual(actions, row.actions) {
 				t.Errorf("actions = %v, want %v", actions, row.actions)
+			}
+			var listed []semver.Version
+			for _, k := range f.WhatsNew() {
+				listed = append(listed, k.Version)
+			}
+			if !slices.EqualFunc(listed, row.whatsNew, func(a, b semver.Version) bool { return a.Compare(b) == 0 }) {
+				t.Errorf("What's new = %v, want %v", listed, row.whatsNew)
 			}
 		})
 	}

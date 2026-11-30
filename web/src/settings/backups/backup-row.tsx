@@ -29,7 +29,9 @@ function BackupFacts({ backup, copies }: { backup: BackupsBackup; copies: string
         <StateMark backup={backup} />
       </div>
       <p className="text-meta text-ink-3">
-        {triggerWords[backup.trigger]} · SlipStream {backup.version} · {bytes(backup.size)}
+        {triggerWords[backup.trigger]} ·{" "}
+        {backup.version === null ? "Development build" : `SlipStream ${backup.version}`} ·{" "}
+        {bytes(backup.size)}
         {backup.whileReconciling && (
           <>
             {" "}

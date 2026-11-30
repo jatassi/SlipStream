@@ -48,34 +48,14 @@ func (u *Updates) View(ctx context.Context) (View, error) {
 	v := View{Self: f.Self, Candidate: f.Candidate, Nodes: f.Nodes, Rows: f.Rows, Run: f.Run, Back: f.Back, Unavailable: g.unavailable, Check: f.Check}
 	v.Lead, v.Actions = Lead(f)
 	v.KeyID = string(g.rows[f.Self.Version.String()].KeyID)
-	for _, k := range whatsNew(f, g.known, v.Lead) {
+	for _, k := range f.WhatsNew() {
 		v.WhatsNew = append(v.WhatsNew, WhatsNew{Version: k.Version, Published: k.Published, Notes: Notes(g.rows[k.Version.String()].Notes)})
 	}
 	return v, nil
 }
 
-// whatsNew is every version after this one up to the candidate, or, the
-// day of an install, the versions it installed; newest first.
-func whatsNew(f LeadFacts, known []Known, lead LeadState) []Known {
-	if f.Candidate != nil {
-		return f.Candidate.Notes
-	}
-	if _, ok := lead.(UpdatedToday); !ok {
-		return nil
-	}
-	var out []Known
-	for _, k := range known {
-		if f.Latest.From.Less(k.Version) && !f.Latest.To.Less(k.Version) {
-			out = append(out, k)
-		}
-	}
-	slices.SortFunc(out, func(a, b Known) int { return b.Version.Compare(a.Version) })
-	return out
-}
-
 type gathered struct {
 	rows        map[string]db.UpdatesVersion
-	known       []Known
 	unavailable RollbackReason
 }
 
@@ -98,6 +78,9 @@ func (u *Updates) leadFacts(ctx context.Context) (LeadFacts, gathered, error) {
 	for i, n := range f.Nodes {
 		if n.Self && run != nil {
 			f.Nodes[i].Run, f.Nodes[i].Want = run, run.To
+		}
+		if f.Candidate != nil {
+			f.Nodes[i].Candidate = &f.Candidate.Version
 		}
 		f.Rows = append(f.Rows, RowOf(f.Nodes[i]))
 	}
@@ -133,7 +116,7 @@ func (u *Updates) readFacts(ctx context.Context, r storage.Reader[storage.Librar
 	}
 	for _, row := range versions {
 		g.rows[row.Version] = row
-		g.known = append(g.known, knownOf(row))
+		f.Known = append(f.Known, knownOf(row))
 	}
 	if f.Latest, err = latest(ctx, q); err != nil {
 		return err

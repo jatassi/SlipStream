@@ -9,6 +9,7 @@ import {
 } from "../../api/gen/query/updates/updates";
 import { countWords } from "../../format";
 import { ConfirmDialog } from "../../ui/confirm-dialog";
+import { Data } from "../../ui/data";
 import { List, ListRow } from "../../ui/list";
 import { SignalLine } from "../../ui/signal-line";
 import { Spinner } from "../../ui/spinner";
@@ -25,13 +26,26 @@ const kindWords: Record<UpdatesJobKind, string> = {
 
 const streams = { one: "stream is", many: "streams are" };
 
+const listed = new Intl.ListFormat("en", { type: "conjunction" });
+
 function Stops({ preview }: { preview: UpdatesPreview }) {
+  const { version, dockerWorkers } = preview;
+  const nodes =
+    dockerWorkers.length === 0
+      ? "every Node"
+      : `every Node except ${listed.format(dockerWorkers.map(({ name }) => name))}`;
   return (
     <>
       <p>
-        SlipStream installs {preview.version} on every Node and restarts each one. If a Node
-        doesn&apos;t pass its start-up check, it goes back to the version it had.
+        SlipStream installs {version} on {nodes} and restarts each one. If a Node doesn&apos;t pass
+        its start-up check, it goes back to the version it had.
       </p>
+      {dockerWorkers.map((worker) => (
+        <p key={worker.name}>
+          {worker.name} runs in Docker. Pull <Data>{worker.pull}</Data> on it and recreate the
+          container.
+        </p>
+      ))}
       {preview.stops.length === 0 ? (
         <p>No jobs are running, so nothing has to stop.</p>
       ) : (

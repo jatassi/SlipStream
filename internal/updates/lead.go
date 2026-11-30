@@ -1,6 +1,7 @@
 package updates
 
 import (
+	"slices"
 	"time"
 
 	"github.com/jatassi/slipstream/internal/install"
@@ -81,6 +82,8 @@ type LeadFacts struct {
 	Back        *semver.Version
 	Reconciling bool
 	Converting  []NodeName
+	// Known is every version on the feed whose manifest verified.
+	Known []Known
 	// NextWindow is when the Install update task next starts, and
 	// WindowDays its days between starts.
 	NextWindow time.Time
@@ -130,6 +133,9 @@ type (
 		Version semver.Version
 		At      time.Time
 	}
+	// Skipped is a candidate the Install update task passes over, after a
+	// manual rollback from it.
+	Skipped      struct{ Version semver.Version }
 	OnlyTellMe   struct{ Version semver.Version }
 	UpdatedToday struct {
 		To semver.Version
@@ -159,6 +165,7 @@ func (HeldByReconciling) lead() {}
 func (HeldByConversion) lead()  {}
 func (HeldByWait) lead()        {}
 func (DueTonight) lead()        {}
+func (Skipped) lead()           {}
 func (OnlyTellMe) lead()        {}
 func (UpdatedToday) lead()      {}
 func (CheckFailing) lead()      {}
@@ -180,7 +187,7 @@ type leadRow func(f LeadFacts) (LeadState, []LeadAction, bool)
 // development or Docker Controller never reads a window it doesn't have.
 var leadRows = []leadRow{
 	development, inProgress, rolledBackAuto, needsAdmin, dockerController,
-	spaceShort, heldByReconciling, heldByConversion, heldByWait, dueTonight, onlyTellMe,
+	spaceShort, heldByReconciling, heldByConversion, heldByWait, dueTonight, skipped, onlyTellMe,
 	updatedToday, checkFailing,
 }
 
@@ -340,6 +347,13 @@ func dueTonight(f LeadFacts) (LeadState, []LeadAction, bool) {
 	return DueTonight{Version: f.Candidate.Version, At: f.next()}, installs, true
 }
 
+func skipped(f LeadFacts) (LeadState, []LeadAction, bool) {
+	if f.Candidate == nil || !f.Candidate.Skipped || f.Settings.Install != InstallAutomatic {
+		return nil, nil, false
+	}
+	return Skipped{Version: f.Candidate.Version}, installs, true
+}
+
 func onlyTellMe(f LeadFacts) (LeadState, []LeadAction, bool) {
 	if f.Candidate == nil {
 		return nil, nil, false
@@ -347,12 +361,36 @@ func onlyTellMe(f LeadFacts) (LeadState, []LeadAction, bool) {
 	return OnlyTellMe{Version: f.Candidate.Version}, installs, true
 }
 
-func updatedToday(f LeadFacts) (LeadState, []LeadAction, bool) {
+// installedToday is a run to this version that passed in the last day.
+func (f LeadFacts) installedToday() bool {
 	l := f.Latest
-	if l == nil || l.Reason != "" || l.To.Compare(f.Self.Version) != 0 || f.Now.Sub(l.Ended) >= 24*time.Hour {
+	return l != nil && l.Reason == "" && l.To.Compare(f.Self.Version) == 0 && f.Now.Sub(l.Ended) < 24*time.Hour
+}
+
+func updatedToday(f LeadFacts) (LeadState, []LeadAction, bool) {
+	if !f.installedToday() {
 		return nil, nil, false
 	}
-	return UpdatedToday{To: l.To, At: l.Ended, Back: f.Back}, f.withRollBack(CheckNow), true
+	return UpdatedToday{To: f.Latest.To, At: f.Latest.Ended, Back: f.Back}, f.withRollBack(CheckNow), true
+}
+
+// WhatsNew is every version after this one up to the candidate, or, the
+// day of an install, the versions it installed; newest first.
+func (f LeadFacts) WhatsNew() []Known {
+	if f.Candidate != nil {
+		return f.Candidate.Notes
+	}
+	if !f.installedToday() {
+		return nil
+	}
+	var out []Known
+	for _, k := range f.Known {
+		if f.Latest.From.Less(k.Version) && !f.Latest.To.Less(k.Version) {
+			out = append(out, k)
+		}
+	}
+	slices.SortFunc(out, func(a, b Known) int { return b.Version.Compare(a.Version) })
+	return out
 }
 
 func checkFailing(f LeadFacts) (LeadState, []LeadAction, bool) {

@@ -9,7 +9,7 @@ export interface HistoryOneEntry {
   files: HistoryFile[];
   /** A Health entry's items */
   health: HistoryHealthItem[];
-  /** Whole sentences, with clock times in zone */
+  /** Whole sentences, with times in zone and hourCycle */
   lines: string[];
   /** Each stage a failed Grab reached, in order */
   stages: HistoryStageAt[];

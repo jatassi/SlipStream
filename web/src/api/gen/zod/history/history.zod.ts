@@ -95,10 +95,16 @@ export const GetHistoryEntryParams = zod.object({
   id: zod.int().min(1),
 });
 
+export const getHistoryEntryQueryHourCycleDefault = `h23`;
+
 export const GetHistoryEntryQueryParams = zod.object({
   zone: zod
     .string()
     .describe("The IANA time zone the clock times are worded in, such as Europe/London"),
+  hourCycle: zod
+    .enum(["h12", "h23"])
+    .default(getHistoryEntryQueryHourCycleDefault)
+    .describe("The reader's hour cycle: h12 words 2:02 PM, h23 words 14:02"),
 });
 
 export const GetHistoryEntryResponse = HistoryOneEntry;
