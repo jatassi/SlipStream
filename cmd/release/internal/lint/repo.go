@@ -63,6 +63,14 @@ func (r *Repo) Files() ([]string, error) {
 	return r.files, nil
 }
 
+func (r *Repo) Git(args ...string) ([]byte, error) {
+	out, err := r.command("git", args...).Output()
+	if err != nil {
+		return nil, fmt.Errorf("git %s: %w", strings.Join(args, " "), err)
+	}
+	return out, nil
+}
+
 func (r *Repo) Read(rel string) ([]byte, error) {
 	data, err := os.ReadFile(filepath.Join(r.Root, filepath.FromSlash(rel)))
 	if err != nil {

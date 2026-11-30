@@ -79,6 +79,17 @@ type Scenario struct {
 	// Faults are the fault rules the world sets at launch, before any Node
 	// starts, as fakeworld fault set would.
 	Faults []fault.Rule `yaml:"faults,omitempty"`
+	// Updates has every Node run release 9.0.0 from a program folder of
+	// its own, with 9.0.1 on fake-releasefeed signed by the harness key;
+	// nil runs the binary under test as it is.
+	Updates *Updates `yaml:"updates,omitempty"`
+}
+
+// Updates is how 9.0.1's manifest misbehaves.
+type Updates struct {
+	// Cues are the manifest's cues: trial-exits or trial-hangs, each for
+	// every Node or, as trial-exits:seedbox, for one.
+	Cues []string `jsonschema:"uniqueItems=true,pattern=^trial-(exits|hangs)(:[a-z][a-z0-9-]{0\\,15})?$" yaml:"cues,omitempty"`
 }
 
 // Admin is the first Admin a controller Node is set up with.
@@ -141,6 +152,9 @@ type Node struct {
 	// Bind is what SlipStream's web listener accepts: all, or local for
 	// this machine only.
 	Bind string `jsonschema:"enum=all,enum=local" yaml:"bind,omitempty"`
+	// Install is how a Node of an updates Scenario was installed: empty
+	// for the platform's own archive, or docker, which runs only on Linux.
+	Install string `jsonschema:"enum=docker" yaml:"install,omitempty"`
 }
 
 const MaxNodes = 31
@@ -248,10 +262,28 @@ func (s Scenario) Validate() error {
 	s.checkMediaServers(add)
 	s.checkNetwork(add)
 	checkFaults(add, s.Faults)
+	s.checkUpdates(add)
 	if problems != nil {
 		return errors.New(strings.Join(problems, "\n"))
 	}
 	return nil
+}
+
+func (s Scenario) checkUpdates(add func(format string, args ...any)) {
+	for _, n := range s.Nodes {
+		if n.Install != "" && s.Updates == nil {
+			add("node %s sets install, but no updates block runs it from a program folder", n.Name)
+		}
+	}
+	if s.Updates == nil {
+		return
+	}
+	for _, cue := range s.Updates.Cues {
+		_, name, named := strings.Cut(cue, ":")
+		if named && !slices.ContainsFunc(s.Nodes, func(n Node) bool { return n.Name == name }) {
+			add("updates cue %s names node %s, which the Scenario doesn't list", cue, name)
+		}
+	}
 }
 
 func (s Scenario) checkMembers(add func(format string, args ...any)) {

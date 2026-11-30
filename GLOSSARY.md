@@ -806,6 +806,48 @@ A Member's report that one language's subtitles on an Item are wrong, which Slip
 _In UI_: "Report subtitles".
 _Avoid_: Complaint, issue, flag
 
+## Updates
+
+**Update**:
+Moving a Node's program files to another version from a signed release, then restarting it and passing the Health trial. The Controller updates to a newer version, and each Worker then follows the Controller's version, up or down.
+_In UI_: "update", such as "Update now" and "Couldn't update".
+_Avoid_: Upgrade, patch, release (for what GitHub publishes)
+
+**Version**:
+The release tag a SlipStream build was stamped from, without its v, ordered by Semantic Versioning precedence. A build stamped from anything else is a development build, which never updates itself.
+_In UI_: "version", with the number written as "2.5.1", or "Development build".
+_Avoid_: Build, release; never "version" for a Work's Edition or Cut
+
+**Beta version**:
+A version whose tag has a pre-release suffix, such as 2.6.0-beta.1, which its signed manifest marks as beta. The Controller offers one only while Versions to install is Stable and beta versions.
+_In UI_: "beta version", and "Stable and beta versions" in Versions to install.
+_Avoid_: Channel, prerelease, insider build
+
+**Health trial**:
+The check a new version runs after an update, which passes once the Node is ready within `timings.updates.trial`, with library.db migrated on the Controller. A Node whose trial fails twice rolls back to the version it came from.
+_In UI_: "start-up check".
+_Avoid_: Health check, smoke test, probation
+
+**Quiesce**:
+The first stage of an update, in which the Node starts no new job and waits for the running ones to finish, for up to `timings.updates.quiesce`. At the limit it puts the running Conversions back in the queue.
+_In UI_: "Finishing jobs", never Draining's "Finishing its work".
+_Avoid_: Drain, pause, freeze
+
+**Rollback**:
+Returning a Node to the version it updated from, with the Controller restoring the Backup taken before that update. SlipStream rolls back automatically after a failed Health trial, and an Admin can roll back with Roll back.
+_In UI_: "Roll back" for the action, and "went back to 2.5.0" in sentences.
+_Avoid_: Downgrade, revert, undo
+
+**Release key**:
+A minisign key whose signature on a release's manifest lets a Node install its files, because its public half is built into SlipStream. A Node also trusts one extra key from its own config, which the Fake world signs with.
+_In UI_: none. Say "a key built into this version of SlipStream".
+_Avoid_: Signing certificate, code-signing key
+
+**Skipped version**:
+A version that the automatic install passes over because its Health trial failed or an Admin rolled back from it. Update now still offers it.
+_In UI_: none. Say "SlipStream won't install 2.5.1 automatically".
+_Avoid_: Blocked version, blacklisted version
+
 ## Development
 
 **Offline mode**:

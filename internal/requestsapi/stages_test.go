@@ -146,11 +146,18 @@ type walk struct {
 	steps  []walkStep
 }
 
+func adaApproves(t *testing.T, e *walker) { e.approve(t) }
+
+func advance(d time.Duration) func(t *testing.T, e *walker) {
+	return func(_ *testing.T, e *walker) { e.w.Advance(d) }
+}
+
+var searching = read{stage: "searching"}
+
 // Each walk takes one Request through steps on the World, checking after
 // each its stage and per-level stages as the Admin reads them, the
 // History it recorded, and the events its Watcher and the Admin received.
 func TestStageWalk(t *testing.T) {
-	approve := func(t *testing.T, e *walker) { e.approve(t) }
 	remove := func(t *testing.T, e *walker) { e.remove(t) }
 	landed := func(t *testing.T, e *walker) { e.landed(t) }
 	reconciling := func(on bool, then time.Duration) func(t *testing.T, e *walker) {
@@ -159,10 +166,6 @@ func TestStageWalk(t *testing.T) {
 			e.w.Advance(then)
 		}
 	}
-	advance := func(d time.Duration) func(t *testing.T, e *walker) {
-		return func(_ *testing.T, e *walker) { e.w.Advance(d) }
-	}
-	searching := read{stage: "searching"}
 	available := read{stage: "available", available: true}
 	for _, wk := range []walk{
 		{name: "an auto-approved Request whose file lands, then its Work goes", title: "The Quiet Orchard", auto: true, steps: []walkStep{
@@ -183,31 +186,20 @@ func TestStageWalk(t *testing.T) {
 			}, want: read{stage: "downloading"}, progressed: true},
 		}},
 		{name: "a Grab that fails and waits on the Admin", opts: []requeststest.Option{rarOnly}, title: "The Quiet Orchard", steps: []walkStep{
-			{name: "approved", do: approve, within: 5 * time.Minute, want: read{stage: "searching", why: []string{"failed"}}, kinds: []string{"request_approved", "request_delayed"}},
+			{name: "approved", do: adaApproves, within: 5 * time.Minute, want: read{stage: "searching", why: []string{"failed"}}, kinds: []string{"request_approved", "request_delayed"}},
 		}},
 		{name: "Reconciling on and off", title: "Copper Kettle", steps: []walkStep{
-			{name: "approved", do: approve, want: searching, kinds: []string{"request_approved"}},
+			{name: "approved", do: adaApproves, want: searching, kinds: []string{"request_approved"}},
 			{name: "Reconciling", do: reconciling(true, requeststest.Settle), want: read{stage: "approved"}},
 			{name: "Reconciling finished", do: reconciling(false, requeststest.Settle), want: searching},
 		}},
-		{name: "a release day passing", opts: []requeststest.Option{paperComet}, title: "Paper Comet", steps: []walkStep{
-			{name: "approved", do: approve, want: read{stage: "approved", releaseDay: "2026-01-02"}, kinds: []string{"request_approved"}},
-			{name: "the day comes", do: advance(aDay + time.Hour), want: searching},
-		}},
 		{name: "a season that stops being monitored", levels: 2, steps: []walkStep{
 			{name: "asked", want: read{stage: "pending", levels: []string{"pending", "pending"}}},
-			{name: "approved", do: approve, want: read{stage: "searching", levels: []string{"searching", "searching"}}, kinds: []string{"request_approved"}},
+			{name: "approved", do: adaApproves, want: read{stage: "searching", levels: []string{"searching", "searching"}}, kinds: []string{"request_approved"}},
 			{name: "the second season unmonitored", do: func(t *testing.T, e *walker) { e.w.Unmonitor(t, *e.staged(t).WorkID, e.levels[1]) }, want: read{stage: "approved", levels: []string{"searching", "approved"}, why: []string{"unmonitored"}}, kinds: []string{"request_delayed"}},
 		}},
-		{name: "the Delayed time passing with no event", title: "Copper Kettle", steps: []walkStep{
-			{name: "the shortest Delayed time", do: delayAfter(aDay, 12*time.Hour), want: read{stage: "pending"}},
-			{name: "approved", do: approve, want: searching, kinds: []string{"request_approved"}},
-			{name: "the Delayed time passes", do: advance(aDay + time.Minute), want: read{stage: "searching", why: []string{"no_file"}}, kinds: []string{"request_delayed"}},
-			{name: "a longer Delayed time clears it", do: delayAfter(2 * aDay), want: searching},
-			{name: "the Delayed time back", do: delayAfter(aDay), want: read{stage: "searching", why: []string{"no_file"}}},
-		}},
 		{name: "a Work removed from the library", title: "Copper Kettle", steps: []walkStep{
-			{name: "approved", do: approve, want: searching, kinds: []string{"request_approved"}},
+			{name: "approved", do: adaApproves, want: searching, kinds: []string{"request_approved"}},
 			{name: "the Work is removed", do: remove, want: read{stage: "approved", gone: true}},
 		}},
 		{name: "a restart between the landing and the pass", opts: []requeststest.Option{requeststest.SettleEvery(time.Hour)}, title: "The Quiet Orchard", auto: true, steps: []walkStep{
@@ -225,6 +217,25 @@ func TestStageWalk(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) { wk.run(t) })
 		})
 	}
+}
+
+// A walk through a day costs the World minutes of CPU, so each of the two
+// is a test of its own that the e2e tier's plan can put on its own shard.
+func TestStageWalkAReleaseDayPassing(t *testing.T) {
+	synctest.Test(t, walk{opts: []requeststest.Option{paperComet}, title: "Paper Comet", steps: []walkStep{
+		{name: "approved", do: adaApproves, want: read{stage: "approved", releaseDay: "2026-01-02"}, kinds: []string{"request_approved"}},
+		{name: "the day comes", do: advance(aDay + time.Hour), want: searching},
+	}}.run)
+}
+
+func TestStageWalkTheDelayedTimePassingWithNoEvent(t *testing.T) {
+	synctest.Test(t, walk{title: "Copper Kettle", steps: []walkStep{
+		{name: "the shortest Delayed time", do: delayAfter(aDay, 12*time.Hour), want: read{stage: "pending"}},
+		{name: "approved", do: adaApproves, want: searching, kinds: []string{"request_approved"}},
+		{name: "the Delayed time passes", do: advance(aDay + time.Minute), want: read{stage: "searching", why: []string{"no_file"}}, kinds: []string{"request_delayed"}},
+		{name: "a longer Delayed time clears it", do: delayAfter(2 * aDay), want: searching},
+		{name: "the Delayed time back", do: delayAfter(aDay), want: read{stage: "searching", why: []string{"no_file"}}},
+	}}.run)
 }
 
 func (wk walk) run(t *testing.T) {

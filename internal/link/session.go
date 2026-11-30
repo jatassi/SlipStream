@@ -199,12 +199,24 @@ func PeerOf(ctx context.Context) (Key, bool) {
 	return Key{}, false
 }
 
-// routes serves Pair and Hello itself, refuses the rest of
-// slipstream.link.v1 until its owners mount it, and gates the lockstep
-// handler.
+// PeerInfoOf is the caller's NodeInfo from its Hello, on a handler the
+// link mounted.
+func PeerInfoOf(ctx context.Context) (NodeInfo, bool) {
+	if s := sessionOf(ctx); s != nil {
+		return s.peer, true
+	}
+	return NodeInfo{}, false
+}
+
+// routes serves Pair and Hello itself, admits UpdateService across
+// versions to its handler, refuses the rest of slipstream.link.v1, and
+// gates the lockstep handler.
 func (l *Link) routes() http.Handler {
 	srv := connect.NewServer()
 	linkv1connect.RegisterLinkServiceHandler(srv, linkService{l})
+	if l.cfg.Update != nil {
+		linkv1connect.RegisterUpdateServiceHandler(srv, updateService{l})
+	}
 	m := http.NewServeMux()
 	connecthttp.Mount(m, srv)
 	m.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
@@ -257,6 +269,24 @@ func (l *Link) admitted(ctx context.Context, s *session, acrossVersions bool) er
 		return rpcError(connect.CodeFailedPrecondition, ErrMismatched)
 	}
 	return nil
+}
+
+// updateService runs the configured UpdateService handler on sessions
+// admitted across versions.
+type updateService struct{ l *Link }
+
+func (h updateService) GetManifest(ctx context.Context, req *linkv1.GetManifestRequest) (*linkv1.GetManifestResponse, error) {
+	if err := h.l.admitted(ctx, sessionOf(ctx), true); err != nil {
+		return nil, err
+	}
+	return h.l.cfg.Update.GetManifest(ctx, req)
+}
+
+func (h updateService) FetchArtifact(ctx context.Context, req *linkv1.FetchArtifactRequest, out linkv1connect.UpdateServiceFetchArtifactServerStream) error {
+	if err := h.l.admitted(ctx, sessionOf(ctx), true); err != nil {
+		return err
+	}
+	return h.l.cfg.Update.FetchArtifact(ctx, req, out)
 }
 
 type linkService struct{ l *Link }

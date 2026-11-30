@@ -2,7 +2,6 @@ package main
 
 import (
 	"fmt"
-	"io"
 	"maps"
 	"os"
 	"os/exec"
@@ -160,6 +159,85 @@ func TestPartitionSplitsAPackageLongerThanAShardCanSpread(t *testing.T) {
 	if past.CPUs = 1; placed(partition(pkgs, past, 2, true))["node"] != 1 {
 		t.Error("node, within one shard's share on one CPU, was split")
 	}
+}
+
+func TestPartitionKeepsEachPartUnderTheLimit(t *testing.T) {
+	limit := partLimit.Seconds()
+	evenly := func(n int, each float64) map[string]float64 {
+		tests := map[string]float64{}
+		for i := range n {
+			tests[fmt.Sprintf("Test%02d", i)] = each
+		}
+		return tests
+	}
+	for _, c := range []struct {
+		name   string
+		tests  map[string]float64
+		timed  bool
+		shards int
+		parts  int
+	}{
+		{"past the limit over five shards, into more parts than shards", evenly(40, 0.19*limit), true, 5, 8},
+		{"past the limit on one shard", evenly(4, 2*limit/3), true, 1, 4},
+		{"with one test past the limit, which takes a part of its own", map[string]float64{"TestBig": 1.2 * limit, "TestA": 0.1 * limit, "TestB": 0.1 * limit, "TestC": 0.1 * limit}, true, 1, 2},
+		{"weighed by its bytes, whole on one shard", evenly(4, 1), false, 1, 0},
+	} {
+		pkgs := packages("heavy", "x")
+		pkgs[0].testNames = slices.Sorted(maps.Keys(c.tests))
+		pkgs[0].testBytes, pkgs[1].testBytes = 1e9, 1
+		past := timings{Packages: map[string]packageTimings{}}
+		if c.timed {
+			past.Packages["heavy"] = packageTimings{Seconds: sumOf(c.tests), Tests: c.tests}
+			past.Packages["x"] = packageTimings{Seconds: 1}
+		}
+		parts := packageParts(partition(pkgs, past, c.shards, true))
+		if len(parts) != c.parts {
+			t.Errorf("heavy %s splits into %d parts %v, want %d", c.name, len(parts), parts, c.parts)
+		}
+		for _, name := range pkgs[0].testNames {
+			if n := timesRun(parts, name); len(parts) > 0 && n != 1 {
+				t.Errorf("heavy %s: its parts run %s %d times, want once", c.name, name, n)
+			}
+		}
+		for _, p := range parts {
+			seconds, runs := partWeight(p, c.tests)
+			if seconds > limit && runs > 1 {
+				t.Errorf("heavy %s: part %v weighs %.0f s over %d tests, want at most %.0f s or one test", c.name, p.args(), seconds, runs, limit)
+			}
+		}
+	}
+}
+
+// packageParts lists the runs across shards that run part of a package.
+func packageParts(shards [][]goRun) []goRun {
+	var parts []goRun
+	for _, runs := range shards {
+		for _, r := range runs {
+			if r.run != "" || r.skip != "" {
+				parts = append(parts, r)
+			}
+		}
+	}
+	return parts
+}
+
+// partWeight sums the seconds of the tests a part runs, and counts them.
+func partWeight(p goRun, tests map[string]float64) (seconds float64, runs int) {
+	for name, s := range tests {
+		if timesRun([]goRun{p}, name) == 1 {
+			seconds += s
+			runs++
+		}
+	}
+	return seconds, runs
+}
+
+func sumOf(tests map[string]float64) float64 {
+	var sum float64
+	for _, name := range slices.Sorted(maps.Keys(tests)) {
+		sum += tests[name]
+	}
+	return sum
 }
 
 // splitParts lists the parts of split packages across shards, and fails
@@ -478,7 +556,7 @@ func TestGoTestLogPrintsWhatGoTestPrintsWithoutV(t *testing.T) {
 	}
 }
 
-func TestGoTestLogWeighsATestByItsParallelSubtests(t *testing.T) {
+func TestGoTestLogWeighsEachTopLevelTest(t *testing.T) {
 	events := []string{
 		`{"Action":"pass","Package":"p","Test":"TestSuite/v1/a","Elapsed":30}`,
 		`{"Action":"pass","Package":"p","Test":"TestSuite/v2/a","Elapsed":25}`,
@@ -489,15 +567,31 @@ func TestGoTestLogWeighsATestByItsParallelSubtests(t *testing.T) {
 		`{"Action":"pass","Package":"p","Test":"TestSerial/a","Elapsed":4}`,
 		`{"Action":"pass","Package":"p","Test":"TestSerial","Elapsed":5}`,
 		`{"Action":"pass","Package":"p","Elapsed":60}`,
+		`{"Action":"pass","Package":"q","Test":"TestDone","Elapsed":40}`,
+		`{"Action":"output","Package":"q","Test":"TestDone","Output":"panic: test timed out after 25m0s\n"}`,
+		`{"Action":"output","Package":"q","Test":"TestDone","Output":"\trunning tests:\n"}`,
+		`{"Action":"output","Package":"q","Test":"TestDone","Output":"\t\tTestWalk (24m20s)\n"}`,
+		`{"Action":"output","Package":"q","Test":"TestDone","Output":"\t\tTestWalk/a_day (5m0s)\n"}`,
+		`{"Action":"output","Package":"q","Test":"TestDone","Output":"\n"}`,
+		`{"Action":"fail","Package":"q","Elapsed":1500.4}`,
 	}
-	log := newGoTestLog(io.Discard)
+	var printed strings.Builder
+	log := newGoTestLog(&printed)
 	for _, e := range events {
 		if _, err := log.Write([]byte(e + "\n")); err != nil {
 			t.Fatal(err)
 		}
 	}
-	want := map[string]float64{"TestSuite": 70, "TestSerial": 5}
-	if got := log.timings.Packages["p"].Tests; fmt.Sprint(got) != fmt.Sprint(want) {
-		t.Errorf("tests = %v, want %v", got, want)
+	want := map[string]map[string]float64{
+		"p": {"TestSuite": 70, "TestSerial": 5},
+		"q": {"TestDone": 40, "TestWalk": 1460},
+	}
+	for pkg, tests := range want {
+		if got := log.timings.Packages[pkg].Tests; fmt.Sprint(got) != fmt.Sprint(tests) {
+			t.Errorf("%s tests = %v, want %v", pkg, got, tests)
+		}
+	}
+	if want := "running tests:\n\tTestWalk (24m20s)\n\tTestWalk/a_day (5m0s)\n"; !strings.Contains(printed.String(), want) {
+		t.Errorf("printed\n%s\nwant it to list\n%s", printed.String(), want)
 	}
 }

@@ -151,17 +151,17 @@ type runNow struct {
 }
 
 type task struct {
-	ID      string              `json:"id"`
-	Name    string              `json:"name"`
-	About   string              `json:"about"`
-	Group   string              `json:"group" enum:"controller,acquire,store,process,connect,reach"`
-	Noun    setting.Noun        `json:"noun" doc:"What its progress counts: 3 of 12 steps"`
-	Cadence cadence             `json:"cadence"`
-	Overdue setting.ChoiceField `json:"overdue"`
-	State   api.OneOf[state]    `json:"state"`
-	LastRun *run                `json:"lastRun,omitempty" doc:"The latest finished run, absent before one has"`
-	Nodes   []string            `json:"nodes" nullable:"false" doc:"The Nodes its units run on"`
-	RunNow  runNow              `json:"runNow"`
+	ID      string               `json:"id"`
+	Name    string               `json:"name"`
+	About   string               `json:"about"`
+	Group   string               `json:"group" enum:"controller,acquire,store,process,connect,reach"`
+	Noun    setting.Noun         `json:"noun" doc:"What its progress counts: 3 of 12 steps"`
+	Cadence cadence              `json:"cadence"`
+	Overdue *setting.ChoiceField `json:"overdue,omitempty" doc:"The task's overdue rule; absent when the task fixes it"`
+	State   api.OneOf[state]     `json:"state"`
+	LastRun *run                 `json:"lastRun,omitempty" doc:"The latest finished run, absent before one has"`
+	Nodes   []string             `json:"nodes" nullable:"false" doc:"The Nodes its units run on"`
+	RunNow  runNow               `json:"runNow"`
 }
 
 func taskOf(v tasks.View) task {
@@ -169,7 +169,10 @@ func taskOf(v tasks.View) task {
 	out := task{
 		ID: string(v.Task.ID), Name: v.Task.Name, About: v.Task.About, Group: v.Task.Group.String(), Noun: v.Task.Noun,
 		Cadence: cadence{Words: v.Cadence(), InWindow: inWindow, Field: v.CadenceField()},
-		Overdue: v.OverdueField(), State: stateOf(v.Status), Nodes: nonNil(v.Nodes), RunNow: runNow{Available: true},
+		State:   stateOf(v.Status), Nodes: nonNil(v.Nodes), RunNow: runNow{Available: true},
+	}
+	if !v.Task.FixedOverdue {
+		out.Overdue = new(v.OverdueField())
 	}
 	if v.Last != nil {
 		last := runOf(*v.Last)

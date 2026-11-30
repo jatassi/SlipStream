@@ -9,7 +9,9 @@
 package main
 
 import (
+	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 )
@@ -30,6 +32,11 @@ func start() error {
 		return fmt.Errorf("find the launcher: %w", err)
 	}
 	node := filepath.Join(filepath.Dir(exe), "slipstream"+filepath.Ext(exe))
+	// An update renames the running file aside before it renames the new
+	// one in, so between the two only the .old file is there.
+	if _, err := os.Stat(node); errors.Is(err, fs.ErrNotExist) {
+		node += ".old"
+	}
 	if err := launch(node, append([]string{"app"}, os.Args[1:]...)); err != nil {
 		return fmt.Errorf("start %s: %w", node, err)
 	}

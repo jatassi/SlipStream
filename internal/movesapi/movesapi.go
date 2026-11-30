@@ -12,6 +12,7 @@ import (
 	"github.com/jatassi/slipstream/internal/api"
 	"github.com/jatassi/slipstream/internal/downloadclients"
 	"github.com/jatassi/slipstream/internal/identity"
+	"github.com/jatassi/slipstream/internal/jobs"
 	"github.com/jatassi/slipstream/internal/moves"
 	"github.com/jatassi/slipstream/internal/role"
 	"github.com/jatassi/slipstream/internal/roots"
@@ -75,6 +76,8 @@ func answer(err error) error {
 		return torrentNotFound
 	case errors.Is(err, moves.ErrReconciling):
 		return api.Reconciling
+	case errors.Is(err, jobs.ErrUpdating):
+		return api.Updating
 	}
 	return err
 }
@@ -581,7 +584,7 @@ func Routes(r *api.Router, n Mover) {
 	api.Register(o, api.Admin, api.Op{
 		ID: "startMoves", Method: http.MethodPost, Path: "/moves",
 		Summary: "Start a previewed Move. A Start sent again returns the same batch",
-		Status:  http.StatusAccepted, Errors: []*api.Code{planChanged, planExpired, nothingToMove, api.Reconciling},
+		Status:  http.StatusAccepted, Errors: []*api.Code{planChanged, planExpired, nothingToMove, api.Reconciling, api.Updating},
 	}, h.start)
 
 	api.Register(o, api.Admin, api.Op{

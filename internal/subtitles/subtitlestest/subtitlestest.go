@@ -29,6 +29,8 @@ import (
 	"github.com/jatassi/slipstream/internal/history/entry/entrytest"
 	"github.com/jatassi/slipstream/internal/identity"
 	"github.com/jatassi/slipstream/internal/indexers"
+	"github.com/jatassi/slipstream/internal/jobs"
+	"github.com/jatassi/slipstream/internal/jobs/jobstest"
 	"github.com/jatassi/slipstream/internal/language"
 	"github.com/jatassi/slipstream/internal/media"
 	"github.com/jatassi/slipstream/internal/media/speech"
@@ -240,12 +242,11 @@ func (w *World) config() subtitles.Config {
 		Works:        w.Works,
 		FetchCap:     w.fetchCap,
 
-		Tasks:  w.Cadences,
-		GapCap: subtitles.NoGapCap,
-		Roster: roster{w},
-		Reconciling: func(context.Context, storage.Reader[storage.Library]) (bool, error) {
-			return w.restored.Load(), nil
-		},
+		Tasks:            w.Cadences,
+		GapCap:           subtitles.NoGapCap,
+		Roster:           roster{w},
+		Reconciling:      w.reconciling,
+		Gate:             jobs.Gate{Reconciling: w.reconciling, Updating: jobstest.Hold()},
 		History:          w.history,
 		Changed:          &w.Changed,
 		ProvidersChanged: &w.ProvidersChanged,
@@ -350,6 +351,10 @@ func (l lostCalls) Write(ctx context.Context, _ storing.SidecarWrite) (storing.R
 
 func (l lostCalls) Remove(ctx context.Context, _ storage.UUID, _ storing.Rel, _ [32]byte) error {
 	return l.fail(ctx)
+}
+
+func (w *World) reconciling(context.Context, storage.Reader[storage.Library]) (bool, error) {
+	return w.restored.Load(), nil
 }
 
 // Restoring sets whether the Controller reads as Reconciling.

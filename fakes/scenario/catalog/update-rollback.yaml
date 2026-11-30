@@ -1,0 +1,25 @@
+# yaml-language-server: $schema=../scenario.schema.json
+description: >-
+  The Controller home and the Worker seedbox on release 9.0.0, each in a
+  program folder of its own, with 9.0.1 on fake-releasefeed. Once both
+  run 9.0.1, Roll back on the dashboard, or slipstream update rollback
+  against the stopped home, restores home's update Backup, starts
+  Reconciling, and seedbox follows home back down.
+seed: update-rollback
+admin:
+  email: ada@example.test
+  display_name: Ada Okafor
+  pin: "2468"
+nodes:
+  - name: home
+    setup: controller
+    roles: [storage, converting, subtitles, metadata, media-server-link, notifying, serving]
+  - name: seedbox
+    setup: join
+    roles: [searching, downloading]
+timings:
+  node:
+    stop_deadline: 15s
+library:
+  roots: [{content_type: movie, folder: movies}]
+updates: {}

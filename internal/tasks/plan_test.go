@@ -111,6 +111,21 @@ func TestPlan(t *testing.T) {
 			},
 		},
 		{
+			name:  "a task that fixes Wait ignores a stored Catch up override",
+			now:   "2026-10-16T00:00:00Z",
+			knobs: baseKnobs("2026-10-16T00:00:00Z"),
+			states: []state{func() state {
+				s := downThreeDays
+				s.task.Overdue, s.task.FixedOverdue, s.override = Wait, true, overdue(CatchUp)
+				return s
+			}()},
+			want: Plan{
+				Pass: []Passed{{"sync", at("2026-10-15T16:02:30Z")}},
+				Next: map[TaskID]time.Time{"sync": at("2026-10-16T00:05:00Z")},
+				Wake: at("2026-10-16T00:05:00Z"),
+			},
+		},
+		{
 			name:   "a jittered slot",
 			now:    "2026-10-16T01:00:00Z",
 			knobs:  baseKnobs("2026-10-15T00:00:00Z"),

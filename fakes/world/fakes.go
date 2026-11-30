@@ -24,6 +24,7 @@ import (
 	"github.com/jatassi/slipstream/fakes/plextv"
 	"github.com/jatassi/slipstream/fakes/proxy"
 	"github.com/jatassi/slipstream/fakes/qbittorrent"
+	"github.com/jatassi/slipstream/fakes/releasefeed"
 	"github.com/jatassi/slipstream/fakes/rtorrent"
 	"github.com/jatassi/slipstream/fakes/site"
 	"github.com/jatassi/slipstream/fakes/smtp"
@@ -36,7 +37,7 @@ import (
 	"github.com/jatassi/slipstream/fakes/tvdb"
 )
 
-var fakes = []fake.Spec{musicmeta.Fake, coverart.Fake, tmdb.Fake, tvdb.Fake, omdb.Fake, subdl.Fake, subdl.DL, subsource.Fake, gestdown.Fake, imagecdn.Fake, tracker.Fake, tracker.UDP, dht.Fake, site.Fake, catalog.Fake, challengesolver.Fake, smtp.Fake, qbittorrent.Fake, transmission.Fake, deluge.Fake, rtorrent.Fake, plex.Fake, jellyfin.Fake, emby.Fake, plextv.Fake, plextv.Auth, plextv.Web, capturescript.Fake, notifysink.Fake, stun.Fake, stun.Second, gateway.Fake, gateway.IGD, fakedns.Fake, outside.Fake, proxy.Fake}
+var fakes = []fake.Spec{musicmeta.Fake, coverart.Fake, tmdb.Fake, tvdb.Fake, omdb.Fake, subdl.Fake, subdl.DL, subsource.Fake, gestdown.Fake, imagecdn.Fake, tracker.Fake, tracker.UDP, dht.Fake, site.Fake, catalog.Fake, challengesolver.Fake, smtp.Fake, qbittorrent.Fake, transmission.Fake, deluge.Fake, rtorrent.Fake, plex.Fake, jellyfin.Fake, emby.Fake, plextv.Fake, plextv.Auth, plextv.Web, capturescript.Fake, notifysink.Fake, stun.Fake, stun.Second, gateway.Fake, gateway.IGD, fakedns.Fake, outside.Fake, proxy.Fake, releasefeed.Fake}
 
 // Cues are the cues the world's fakes declare, each a name fakeworld cue
 // takes.

@@ -34,4 +34,5 @@ export * from "./targets/targets.zod.ts";
 export * from "./tasks/tasks.zod.ts";
 export * from "./trackers/trackers.zod.ts";
 export * from "./transfers/transfers.zod.ts";
+export * from "./updates/updates.zod.ts";
 export * from "./works/works.zod.ts";

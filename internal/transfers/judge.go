@@ -5,6 +5,7 @@ import (
 	"slices"
 	"time"
 
+	"github.com/jatassi/slipstream/internal/jobs"
 	"github.com/jatassi/slipstream/internal/nodes"
 	tv1 "github.com/jatassi/slipstream/internal/pb/slipstream/transfer/v1"
 	"github.com/jatassi/slipstream/internal/role"
@@ -332,16 +333,17 @@ func (s snapshot) space(t Transfer, d dest, recv *tv1.Receiving, reserved map[vo
 	return files[:sent], nil
 }
 
-// hold judges a line while the library is Reconciling: nothing on it is
-// active, and each Transfer keeps its staging and waits.
-func (j *judgment) hold(l *line) {
-	for _, c := range l.cands {
+// hold has each of cs keep its staging and wait for kind to end.
+func (j *judgment) hold(cs []candidate, kind WaitKind) {
+	for _, c := range cs {
 		v := &j.views[c.i]
-		v.State, v.Wait = Waiting, &Wait{Kind: Reconciling}
+		v.State, v.Wait = Waiting, &Wait{Kind: kind}
 	}
 }
 
-// run judges one pair's line, held while the library is Reconciling: its first Transfer is active and every
+// run judges one pair's line. While the library is Reconciling nothing
+// on it is active, and while this Node updates only a Transfer its
+// receiver already runs stays active. Otherwise its first Transfer is active and every
 // other waits behind it. One whose receiver reported a step-aside wait
 // goes to the back, so alone on its pair it stays active and its receiver
 // retries. A Low one goes behind every Normal one until it has waited
@@ -349,9 +351,18 @@ func (j *judgment) hold(l *line) {
 // yields is preempted: it goes behind every Normal one even while its
 // receiver runs it.
 func (j *judgment) run(s snapshot, l *line) {
-	if s.paused {
-		j.hold(l)
+	switch s.gate {
+	case jobs.Reconciling:
+		j.hold(l.cands, Reconciling)
 		return
+	case jobs.Updating:
+		running, idle := split(l.cands)
+		j.hold(idle, Updating)
+		if len(running) == 0 {
+			return
+		}
+		l.cands = running
+	case jobs.Open:
 	}
 	rank := func(c candidate) int {
 		switch {
@@ -399,6 +410,18 @@ func (j *judgment) run(s snapshot, l *line) {
 		v.State, v.Wait = Waiting, &Wait{Kind: Connecting, Node: c.t.Source}
 	}
 	j.activate(s, c, route)
+}
+
+// split is the candidates of cs their receivers run now, and the others.
+func split(cs []candidate) (running, idle []candidate) {
+	for _, c := range cs {
+		if c.recv.GetActive() {
+			running = append(running, c)
+		} else {
+			idle = append(idle, c)
+		}
+	}
+	return running, idle
 }
 
 // yields is whether c's purpose yields and a Normal Transfer waits on its

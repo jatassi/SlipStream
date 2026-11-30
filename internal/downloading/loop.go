@@ -614,7 +614,7 @@ func (l *loop) decide(now time.Time) {
 		ActiveChecks:    int(settings.GetActiveChecks()),
 		StalledAfter:    time.Duration(settings.GetStalledAfterSeconds()) * time.Second,
 		Live:            l.intent.Standing == role.Live,
-		Draining:        l.intent.Draining,
+		Draining:        l.intent.Draining || l.intent.Held,
 		HoldDownloads:   l.intent.Intent.GetHoldDownloads(),
 		DiskRecovered:   l.diskRecovered(),
 	}

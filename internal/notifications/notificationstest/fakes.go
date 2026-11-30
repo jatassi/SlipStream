@@ -36,6 +36,12 @@ var (
 		Spec:   entry.Spec{Kind: "pong", Label: "Pong", Group: entry.Library, OnByDefault: true, BellByDefault: true},
 		Render: func(f Ping, _ entry.Context) entry.Message { return pingMessage("Pong", f) },
 	}
+	// UpdateRow is a kind of the Updates group, which the Controller sends
+	// itself when no Notifying Node may.
+	UpdateRow = entry.Row[Ping]{
+		Spec:   entry.Spec{Kind: "update", Label: "Update", Group: entry.Updates, OnByDefault: true, BellByDefault: true},
+		Render: func(f Ping, _ entry.Context) entry.Message { return pingMessage("Update", f) },
+	}
 )
 
 func pingMessage(label string, f Ping) entry.Message {

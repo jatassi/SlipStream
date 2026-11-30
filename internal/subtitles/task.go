@@ -6,6 +6,7 @@ import (
 
 	"github.com/jatassi/slipstream/internal/health"
 	"github.com/jatassi/slipstream/internal/housekeeping"
+	"github.com/jatassi/slipstream/internal/jobs"
 	"github.com/jatassi/slipstream/internal/role"
 	"github.com/jatassi/slipstream/internal/setting"
 	"github.com/jatassi/slipstream/internal/storage"
@@ -47,12 +48,13 @@ func (s *Subtitles) search(ctx context.Context, _ tasks.Unit, p *tasks.Progress)
 	if _, err := s.Reconcile(ctx); err != nil {
 		return err
 	}
-	var on, halt bool
+	var on bool
+	var gate jobs.Reason
 	var n int
 	err := s.cfg.Library.Write(ctx, func(ctx context.Context, tx *storage.Tx[storage.Library]) error {
 		var err error
-		halt, err = s.cfg.Reconciling(ctx, tx)
-		if err != nil || halt {
+		gate, err = s.cfg.Gate.Start(ctx, tx)
+		if err != nil || gate != jobs.Open {
 			return err
 		}
 		q := db.New(tx)
@@ -66,11 +68,13 @@ func (s *Subtitles) search(ctx context.Context, _ tasks.Unit, p *tasks.Progress)
 		n, err = s.queue(ctx, q, everyDue, SearchUpgrades.Value(row.SearchUpgrades))
 		return err
 	})
-	if err != nil {
+	switch {
+	case err != nil:
 		return err
-	}
-	if halt {
+	case gate == jobs.Reconciling:
 		return tasks.PausedWhileReconciling(taskName)
+	case gate == jobs.Updating:
+		return tasks.PausedWhileUpdating(taskName)
 	}
 	if !on {
 		return tasks.SkipOwned("Subtitle search is off in Settings.")

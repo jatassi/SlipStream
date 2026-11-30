@@ -101,7 +101,7 @@ func (gr *Grabs) syncFeed(ctx context.Context, id indexers.ID) (string, error) {
 	var runs []Search
 	var seen indexers.Seen
 	err = gr.cfg.Library.Write(ctx, func(ctx context.Context, tx *storage.Tx[file]) error {
-		if err := gr.fence(ctx, tx); err != nil {
+		if err := gr.gate(ctx, tx); err != nil {
 			return err
 		}
 		for _, m := range ms {
@@ -118,10 +118,12 @@ func (gr *Grabs) syncFeed(ctx context.Context, id indexers.ID) (string, error) {
 		seen, err = gr.cfg.Indexers.Saw(ctx, tx, feed)
 		return err
 	})
-	if errors.Is(err, ErrReconciling) {
+	switch {
+	case errors.Is(err, ErrReconciling):
 		return "", tasks.PausedWhileReconciling(rssName)
-	}
-	if err != nil {
+	case errors.Is(err, ErrUpdating):
+		return "", tasks.PausedWhileUpdating(rssName)
+	case err != nil:
 		return "", err
 	}
 	gr.announceFeed(ctx, seen, runs, took)

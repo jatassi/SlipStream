@@ -37,6 +37,7 @@ import (
 	"github.com/jatassi/slipstream/internal/tasks"
 	"github.com/jatassi/slipstream/internal/trackers"
 	"github.com/jatassi/slipstream/internal/transfers"
+	"github.com/jatassi/slipstream/internal/updates"
 	"github.com/jatassi/slipstream/internal/works"
 )
 
@@ -73,6 +74,7 @@ func LibrarySchemas(types contenttype.Set) []storage.Schema[storage.Library] {
 		backups.Schema(),
 		reconciling.Schema(),
 		requests.Schema(),
+		updates.Schema(),
 	}
 	return append(core, types.Schemas()...)
 }

@@ -234,7 +234,7 @@ func TestWhereANodeListensWaitsForNoRestart(t *testing.T) {
 func TestARestartAfterAFallbackMovesToTheConfiguredPort(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		env, host := inMemory(fallbackEnv(t, "3"))
-		env.Restart = func() error { return nil }
+		env.Restart = func(string) error { return nil }
 		held, err := host.Listen("tcp", "127.0.0.1:8484")
 		if err != nil {
 			t.Fatal(err)

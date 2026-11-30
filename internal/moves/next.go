@@ -270,7 +270,7 @@ func waitOfTransfer(v *transfers.View) Wait {
 		case transfers.NodeAway, transfers.NodeOtherBuild:
 			return WaitNodeOffline
 		case transfers.RootNotReady, transfers.StorageDraining, transfers.SourceChecking, transfers.SourceNotReady,
-			transfers.FolderNotReady, transfers.Reconciling:
+			transfers.FolderNotReady, transfers.Reconciling, transfers.Updating:
 		}
 	case transfers.Copying, transfers.Failed:
 	}

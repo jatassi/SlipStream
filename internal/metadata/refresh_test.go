@@ -16,6 +16,8 @@ import (
 	"github.com/jatassi/slipstream/internal/contenttype"
 	"github.com/jatassi/slipstream/internal/contenttype/contenttypetest"
 	"github.com/jatassi/slipstream/internal/identity"
+	"github.com/jatassi/slipstream/internal/jobs"
+	"github.com/jatassi/slipstream/internal/jobs/jobstest"
 	"github.com/jatassi/slipstream/internal/live"
 	"github.com/jatassi/slipstream/internal/metadata"
 	"github.com/jatassi/slipstream/internal/metadata/artwork"
@@ -122,7 +124,7 @@ func openRefreshed(t *testing.T, pages int) *refreshed {
 			Today: func() time.Time { return time.Now().UTC() }, Log: slog.New(slog.DiscardHandler),
 		})},
 		Roster: alone{}, Zone: time.UTC, Rand: rand.New(rand.NewPCG(3, 4)), //nolint:gosec // a fixed draw the test replays
-		Hub: hub, Changed: tasks.ChangedEvent.Bind(hub), Progressed: tasks.ProgressEvent.Bind(hub), Log: slog.New(slog.DiscardHandler),
+		Hub: hub, Changed: tasks.ChangedEvent.Bind(hub), Progressed: tasks.ProgressEvent.Bind(hub), Gate: jobs.Gate{Updating: jobstest.Hold()}, Log: slog.New(slog.DiscardHandler),
 	})
 	if err != nil {
 		t.Fatal(err)

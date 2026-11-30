@@ -58,15 +58,18 @@ type ReconcilingRoot struct {
 }
 
 type ReconcilingState struct {
-	ID            Singleton
-	RestoreID     RestoreID
-	StartedAt     storage.Time
-	Cause         string
-	BackupName    string
-	BackupTakenAt storage.Time
-	NewMachine    int64
-	RehomeSavedAt storage.Time
-	AnnouncedAt   storage.Time
+	ID             Singleton
+	RestoreID      RestoreID
+	StartedAt      storage.Time
+	Cause          string
+	BackupName     string
+	BackupTakenAt  storage.Time
+	NewMachine     int64
+	RehomeSavedAt  storage.Time
+	AnnouncedAt    storage.Time
+	RolledBackFrom *string
+	RolledBackTo   *string
+	RolledBackBy   *string
 }
 
 type ReconcilingTorrent struct {

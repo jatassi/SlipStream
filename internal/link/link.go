@@ -54,7 +54,10 @@ type Config struct {
 	// Lockstep serves every path outside slipstream.link.v1, on sessions
 	// whose peer runs this version.
 	Lockstep http.Handler
-	Pair     PairFunc
+	// Update serves slipstream.link.v1.UpdateService on admitted sessions
+	// of any version. Nil answers it 404.
+	Update linkv1connect.UpdateServiceHandler
+	Pair   PairFunc
 	// Told is called when a pinned peer says this Node was superseded,
 	// answering this Node's Hello or in its own. The link never checks the
 	// proof. It must not block.

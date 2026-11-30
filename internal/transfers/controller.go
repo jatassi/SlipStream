@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/jatassi/slipstream/internal/bencode"
+	"github.com/jatassi/slipstream/internal/jobs"
 	"github.com/jatassi/slipstream/internal/live"
 	"github.com/jatassi/slipstream/internal/nodes"
 	tv1 "github.com/jatassi/slipstream/internal/pb/slipstream/transfer/v1"
@@ -252,9 +253,10 @@ type ControllerConfig struct {
 	// LowWait is how long a Low Transfer waits behind Normal ones before
 	// it runs as Normal, read in rd.
 	LowWait func(ctx context.Context, rd storage.Reader[storage.Library]) (time.Duration, error)
-	// Paused is whether the library is Reconciling, read in rd: nothing
-	// becomes active, and every Transfer keeps its staging.
-	Paused func(ctx context.Context, rd storage.Reader[storage.Library]) (bool, error)
+	// Gate is read in rd: while Reconciling nothing becomes active, and
+	// while this Node updates only what its receiver runs stays active.
+	// Every Transfer keeps its staging.
+	Gate jobs.Gate
 	// Folders is node's Backup folders for its intent. It reads no
 	// library: backups answers it from backups.json, and Touches the
 	// Nodes whose folders change.

@@ -12,7 +12,7 @@ import (
 func init() {
 	lint.Register(lint.Rule{
 		Name:  "install-marker",
-		Doc:   "install.Read and install.Write are called only from ProcessEnv and cmd/release (spec #181, Lints and linkage)",
+		Doc:   "install.Read and install.Write are called only from ProcessEnv, the launcher, the launcher's copy, the Fake world and cmd/release (spec #181, Lints and linkage; S57 R10)",
 		Check: checkInstallMarker,
 	})
 }
@@ -22,8 +22,8 @@ const installPkg = "internal/install"
 type markerUse struct{ dir, fn string }
 
 var markerUses = map[string][]markerUse{
-	"Read":  {{dir: "internal/node", fn: "ProcessEnv"}, {dir: "cmd/release/..."}},
-	"Write": {{dir: "cmd/release/..."}},
+	"Read":  {{dir: "internal/node", fn: "ProcessEnv"}, {dir: "internal/node", fn: "launch"}, {dir: "cmd/release/..."}},
+	"Write": {{dir: "internal/updates", fn: "CopySeed"}, {dir: "fakes/world"}, {dir: "cmd/release/..."}},
 }
 
 var markerAdvice = map[string]string{

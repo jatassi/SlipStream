@@ -4,4 +4,5 @@ export type StartManualSearch409Code =
   | "not_searchable"
   | "reconciling"
   | "superseded"
+  | "updating"
   | "worker_node";

@@ -141,7 +141,7 @@ var (
 		Render: func(f ProviderOutFacts, c entry.Context) entry.Message {
 			return entry.Message{
 				Title: f.Provider + " is out of downloads",
-				Lines: []string{"SlipStream searches " + f.Provider + " again on " + c.Day(f.Until) + " at " + c.Clock(f.Until) + "."},
+				Lines: []string{"SlipStream searches " + f.Provider + " again " + c.At(f.Until) + "."},
 				Tone:  entry.Warn,
 			}
 		},

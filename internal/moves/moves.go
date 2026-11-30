@@ -18,6 +18,7 @@ import (
 	"github.com/jatassi/slipstream/internal/files"
 	"github.com/jatassi/slipstream/internal/history/entry"
 	"github.com/jatassi/slipstream/internal/imports"
+	"github.com/jatassi/slipstream/internal/jobs"
 	"github.com/jatassi/slipstream/internal/live"
 	"github.com/jatassi/slipstream/internal/media"
 	"github.com/jatassi/slipstream/internal/mediaserverlink/link"
@@ -98,8 +99,10 @@ type Config struct {
 	// companions.
 	Videos func(ctx context.Context, r storage.Reader[file]) (media.Videos, error)
 	// Reconciling is whether a restored Controller is Reconciling: no
-	// step runs, and Start refuses.
-	Reconciling  func(ctx context.Context, r storage.Reader[file]) (bool, error)
+	// step runs, and a switch waits.
+	Reconciling func(ctx context.Context, r storage.Reader[file]) (bool, error)
+	// Gate refuses a Start while Reconciling or while this Node updates.
+	Gate         jobs.Gate
 	Hub          *live.Hub
 	Changed      Publisher[Changed]
 	FilesChanged Publisher[files.Changed]
@@ -177,6 +180,20 @@ func (m *Moves) fence(ctx context.Context, r storage.Reader[file]) error {
 	on, err := m.cfg.Reconciling(ctx, r)
 	if err == nil && on {
 		return ErrReconciling
+	}
+	return err
+}
+
+// gate refuses a Start with ErrReconciling, or with jobs.ErrUpdating
+// while this Node updates.
+func (m *Moves) gate(ctx context.Context, r storage.Reader[file]) error {
+	reason, err := m.cfg.Gate.Start(ctx, r)
+	switch reason {
+	case jobs.Reconciling:
+		return ErrReconciling
+	case jobs.Updating:
+		return jobs.ErrUpdating
+	case jobs.Open:
 	}
 	return err
 }

@@ -9,6 +9,7 @@ import (
 	"github.com/jatassi/slipstream/internal/conversions/internal/db"
 	"github.com/jatassi/slipstream/internal/conversions/internal/plan"
 	"github.com/jatassi/slipstream/internal/encode"
+	"github.com/jatassi/slipstream/internal/jobs"
 	"github.com/jatassi/slipstream/internal/role"
 	"github.com/jatassi/slipstream/internal/storage"
 )
@@ -96,7 +97,8 @@ func forget(ctx context.Context, q *db.Queries, n role.NodeID) error {
 // place writes plan.Run's first step in one Write: it puts back what a
 // transcode preempts on a Node that can't pause, fails what its container
 // can't hold, places at most AtOnce+1 sources per Node and diffs the
-// causes. due is the next time a queued row's wait ends.
+// causes. While the gate is shut it places nothing and asks no test run.
+// due is the next time a queued row's wait ends.
 func (c *Conversions) place(ctx context.Context, ros roster) (step plan.Step, moved []ID, due time.Time, err error) {
 	err = c.cfg.Library.Write(ctx, func(ctx context.Context, tx *storage.Tx[storage.Library]) error {
 		moved, due, step = nil, time.Time{}, plan.Step{}
@@ -114,16 +116,14 @@ func (c *Conversions) place(ctx context.Context, ros roster) (step plan.Step, mo
 			return err
 		}
 		moved = append(moved, ids...)
+		if gate, err := c.cfg.Gate.Start(ctx, tx); err != nil || gate != jobs.Open {
+			return err
+		}
 		step, _ = plan.Run(s.Snapshot, s.Now)
-		for _, p := range step.Placed {
-			proof := p.Proof
-			id := ID{UUID: p.Job}
-			if err := c.advance(ctx, tx, id, Event{
-				On: Placed, Node: p.Node, Proof: &proof, Copy: p.Copy, Basis: Basis{Stage: Stage(p.Stage), Attempt: p.Attempt},
-			}); err != nil {
-				return err
-			}
-			moved = append(moved, id)
+		ids, err = c.placeAll(ctx, tx, step.Placed)
+		moved = append(moved, ids...)
+		if err != nil {
+			return err
 		}
 		for _, j := range s.Jobs {
 			if j.Stage == string(StageQueued) && j.NotBefore.After(s.Now) && (due.IsZero() || j.NotBefore.Before(due)) {
@@ -133,6 +133,22 @@ func (c *Conversions) place(ctx context.Context, ros roster) (step plan.Step, mo
 		return c.causes(ctx, tx, s, step.Causes)
 	})
 	return step, moved, due, err
+}
+
+// placeAll places each of ps, in tx.
+func (c *Conversions) placeAll(ctx context.Context, tx *storage.Tx[storage.Library], ps []plan.Placed) ([]ID, error) {
+	moved := make([]ID, 0, len(ps))
+	for _, p := range ps {
+		proof := p.Proof
+		id := ID{UUID: p.Job}
+		if err := c.advance(ctx, tx, id, Event{
+			On: Placed, Node: p.Node, Proof: &proof, Copy: p.Copy, Basis: Basis{Stage: Stage(p.Stage), Attempt: p.Attempt},
+		}); err != nil {
+			return moved, err
+		}
+		moved = append(moved, id)
+	}
+	return moved, nil
 }
 
 // preempt puts back each running or paused row on a Node a transcode

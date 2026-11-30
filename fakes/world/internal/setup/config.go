@@ -13,6 +13,7 @@ import (
 
 	"go.yaml.in/yaml/v3"
 
+	"github.com/jatassi/slipstream/fakes/internal/builds"
 	"github.com/jatassi/slipstream/fakes/internal/yamltree"
 	"github.com/jatassi/slipstream/fakes/scenario"
 	"github.com/jatassi/slipstream/internal/contenttype"
@@ -52,7 +53,8 @@ const lowScrypt = 15
 // its own address, loopback peers counting for its listen port, the
 // timings the Scenario sets, a low scrypt work factor, 127.0.0.1 as a
 // trusted proxy in a Scenario with a network, where the outside dialer
-// connects from it, the scripted readers' file script there, and the
+// connects from it, the scripted readers' file script there, the
+// harness's release key in a Scenario with an updates block, and the
 // endpoints the fakes moved. A world of
 // fronts passes the Node's link front, which the Node advertises. The
 // simulation tier, which has no fronts, passes the zero link.
@@ -77,6 +79,13 @@ func Config(s scenario.Scenario, i int, listen []string, link netip.AddrPort, sc
 	if s.Network != nil {
 		set(root, "http.trusted_proxies", &yaml.Node{Kind: yaml.SequenceNode, Content: []*yaml.Node{scalar("127.0.0.1")}})
 		set(root, "network.script", scalar(script))
+	}
+	if s.Updates != nil {
+		key, err := builds.PublicLine(s.Seed)
+		if err != nil {
+			return nil, err
+		}
+		set(root, "updates.extra_key", scalar(key))
 	}
 	timings := s.Timings
 	if timings.Backups.Scrypt == 0 {

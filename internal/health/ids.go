@@ -14,10 +14,11 @@ const (
 	SubtitlesID       ID = "subtitles"
 	ScheduledTasksID  ID = "scheduled-tasks"
 	BackupsID         ID = "backups"
+	UpdatesID         ID = "updates"
 	NotificationsID   ID = "notifications"
 )
 
 // IDs is every category, in page order.
 func IDs() []ID {
-	return []ID{StorageID, LibraryID, NodesID, DownloadClientsID, MediaServersID, RemoteAccessID, SeedingID, IndexersID, SubtitlesID, ScheduledTasksID, BackupsID, NotificationsID}
+	return []ID{StorageID, LibraryID, NodesID, DownloadClientsID, MediaServersID, RemoteAccessID, SeedingID, IndexersID, SubtitlesID, ScheduledTasksID, BackupsID, UpdatesID, NotificationsID}
 }

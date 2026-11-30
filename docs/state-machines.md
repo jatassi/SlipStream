@@ -30,10 +30,74 @@ A restore crosses a restart, so its state is `lifecycle.json` in the data dir, o
 |---|---|---|
 | none | Staging: the archive streams to a `.part`, the passphrase opens it into the `.restore` files, `Inspect` refuses a newer schema, and except for a rollback the staged library migrates so the summary reads its Controller and Nodes. Nothing live is written. | The Admin confirms, on a new machine only with the old Controller off. In place, the `before-restore` Backup is taken into the kept index. The record is written and the Node restarts: `staged`. Cancelling deletes the `.restore` files. |
 | `staged` | Every `.restore` file is synced and nothing live has changed. | At the next start, each live file with a `.restore` file renames aside to `.pre-restore`, and the `.restore` file renames in. The renames aren't stages: the plan is read from the files, so a crash between two renames resumes with the renames left. Then `swapped`. |
-| `swapped` | The live files are the restored ones. library.db opens with no Backup before a migration. | The restore's Write commits, stamped with the record's id so it never runs twice: `written`. An automatic rollback skips the Write. |
+| `swapped` | The live files are the restored ones. library.db opens with no Backup before a migration. | The restore's Write commits, stamped with the record's id so it never runs twice: `written`. An automatic rollback's Write records the update run instead, and starts no Reconciling. |
 | `written` | Reconciling has begun, the new key is in on a new machine, credentials are carried over in place, and sessions and Health items are gone. | The `.pre-restore` files are deleted, then the record. The Node runs as the restored Controller. |
 
 Wipe and join uses the same record with one stage, `deleting`, written after its `superseded` Backup is listed. The resume deletes library.db, library.key, `backup.key` and `backups.json`, then joins with the record's Join Code.
+
+## Update run
+
+An update crosses a restart, so its state is the `update` op of `lifecycle.json` in the data dir. `internal/lifecycle` owns the planned transitions (`lifecycle.UpdateStep`) and `internal/updates` owns what a start does with the record it finds (`updates.Decide`). The record exists from Finishing jobs to the pass, and while it exists no restore, Handover, claim or join starts (`lifecycle_busy`). The Controller and each Worker run the same stages. Only the Controller, which holds library.db, takes the `update` Backup.
+
+| Stage | Enters when | Leaves when |
+|---|---|---|
+| none | Preflight checks the space the staged files and the Backup need. Staging fetches each missing file into the cache, which renames a file in only once its SHA-256 matches, and copies each changed file into `.update-<v>` beside the program. Nothing holds a lock or writes a record. | The run holds the update gate, then `Begin` writes the record: `quiescing`. A start that finds no record deletes the `.update-<v>` folders, and moves each `.old` and `.new` file beside the program into the cache when a cached manifest lists its hash, else deletes it. |
+| `quiescing` | Finishing jobs. Every start site reads `Updating` (see [The start gate](#the-start-gate)), and the run waits for the running jobs for up to `timings.updates.quiesce`, then puts the running Conversions back. A manual rollback writes the cached old files as `.old` and stages its Backup here. | The Node stops to swap: `swapping`. Cancel, or a start that finds the record here, ends the record and deletes the staging folder, or a manual rollback's `.old` copies. A manual rollback takes the `before-restore` Backup and becomes a `RolledBack` restore. |
+| `swapping` | Every subsystem stopped, with the data dir lock still held. Each `.old` and `.new` file beside a planned move is deleted, then the record lists every move. Each move is marked done after it runs: tools first, the trampoline, then `slipstream`. | Every move is done: `swapped`. A start that finds the record here puts back every move in reverse, ends the record and runs the From binary. |
+| `swapped` | The program folder holds To's files. The successor starts as the supervising parent's child, or in place under systemd. | To counts its first attempt: `trial`. The child exits before that: a `RolledBack` restore with reason `not_started`. |
+| `trial` | To counts the attempt before anything opens. The Controller takes the `update` Backup through its own unmigrated open and writes its name into the record, then opens library.db, which migrates. The clock, `timings.updates.trial`, starts when that open returns. | Ready: `state.json` records the pass, the run's Write records Update installed, and the record ends. A failed attempt within `trial_attempts`: `trial` again at the next start. A stop request, during the Backup too: the Node exits 0, the record stays, and the next start resumes the trial. The attempts run out, or the Backup fails on its own: a `RolledBack` restore. |
+
+A start error inside a trial that would exit 5 or 6 exits 8, so it counts as one failed attempt and systemd still restarts it. A stop request exits 0, so neither systemd's `Restart=on-failure` nor a supervising parent starts the child again.
+
+### What a start does with the record
+
+Every start runs `updates.Decide` before `startTorrent`, Storage and Converting open. The first row that matches wins. "Self" is this binary's version. A start that ends on another version starts the binary at the program path, which is `$APPIMAGE` for an AppImage.
+
+| Record | Self | Step | What the start does | Then |
+|---|---|---|---|---|
+| none | | `Clean` | Deletes what staging and passes left, as the none row above says. | Opens as usual. |
+| `update` at `quiescing` | any | `EndRun` | Ends the record, and deletes the staging folder or a manual rollback's `.old` copies. | Opens as usual. |
+| `update` at `swapping` | any | `Undo` | Puts back every move in reverse, then ends the record. | Starts the program path unless self is From. |
+| `update` at `swapped` or `trial` | From | `Forward` | Applies every move, each finding itself done or finishing. | Starts the program path. |
+| `update` at `swapped` or `trial` | neither | `Abandon` | Ends the record, and deletes the `.old` files and the staging folder. | Opens as itself. Update installed is recorded if self is newer. |
+| `update` at `swapped` or `trial` | To, and `state.json` passed this run | `Passed` | Holds the gate. | Finishes the pass once ready. |
+| `update` at `trial` | To, out of attempts | `Rollback` | With library.db and a Backup named, stages the Backup. Advances to a `RolledBack` restore with reason `trial_failed`, then puts back. | Starts the program path. |
+| `update` at `swapped` or `trial` | To | `TrialStart` | Counts the attempt, sets `trial` and holds the gate. | Opens, taking the `update` Backup first on the Controller. |
+| `restore` with `RolledBack`, put-backs left or self isn't `RolledBack.To` | any | `PutBackLeft` | Puts back the moves not done. | Starts the program path unless self is `RolledBack.To`. |
+| `restore` with `RolledBack` and a Backup | `RolledBack.To` | `FinishRestore` | The restore stages below. A manual rollback clears `state.json`'s previous version. | Opens as usual. |
+| `restore` with `RolledBack` and no Backup | `RolledBack.To` | `FinishFiles` | On the Controller, one Write records the run over the untouched library. On a Worker, `state.json` records the failure. Ends the record. | Opens as usual. |
+| any other `restore`, or `wipe` | | `Other` | The restore stages below, or Wipe and join. | |
+
+### The planned transitions
+
+`lifecycle.UpdateStep` is this table, and every planned write asks it first, so a stage written by hand fails at once. `Begin` writes `quiescing`, and nothing else starts a record.
+
+| From | On | To |
+|---|---|---|
+| `quiescing` | `canceled` | the record ends |
+| `quiescing` | `quiesced` | `swapping` |
+| `quiescing` | `rolls-back` | a `RolledBack` restore, for a manual rollback |
+| `swapping` | `moved` | `swapping` |
+| `swapping` | `all-moved` | `swapped` |
+| `swapped` | `started` | `trial` |
+| `swapped` | `rolls-back` | a `RolledBack` restore, for `not_started` |
+| `trial` | `started` | `trial` |
+| `trial` | `passed` | the record ends |
+| `trial` | `rolls-back` | a `RolledBack` restore, for `trial_failed` or `backup_failed` |
+
+### Rollback paths
+
+Every rollback replaces the `update` record with a `restore` at `staged` that carries a `RolledBack` block, in one `lifecycle.Advance`. The block names the version to return to, the put-backs and the reason. Only `RolledBack.To` opens library.db.
+
+| Reason | Who writes the restore | Backup restored | Then |
+|---|---|---|---|
+| `trial_failed` | To's start, once `trial_attempts` attempts failed | The `update` Backup, staged without a safety Backup of the library that failed. None when no attempt reached the Backup, since nothing migrated. | From finishes the restore with no Reconciling. Its Write records the run and skips the version for automatic installs. |
+| `backup_failed` | To's start, when the `update` Backup fails with exit 7 | None. Nothing migrated. | From's Write records the run and, for a full Backups folder, the shortfall. The next Maintenance window tries again. |
+| `not_started` | The supervising parent, when the child exits before its first attempt | None. | As `backup_failed`, with no shortfall. A Worker reports `SWAP_FAILED`. |
+| `admin`, from the dashboard | The Controller's update loop, after Finishing jobs and the `before-restore` Backup | The `update` Backup of the run it returns from. | To's start puts back the files and starts From, which finishes the restore in Reconciling, replaces the API key and signs everyone out. Its Write skips the version and records no Update failed. |
+| `admin`, from `slipstream update rollback` on a stopped Controller | The host command, which runs the dashboard's steps with nothing to quiesce and then puts back the files itself | As from the dashboard. | The next start is From, which finishes the restore as from the dashboard. |
+
+On the Controller, after `trial_failed`, `backup_failed` and `not_started`, the From binary records Update failed once its restore finishes, once per version and reason. A start that finds the restore with put-backs left finishes them first (`PutBackLeft`), so a crash at any point of a rollback resumes on one version.
 
 ## Reconciling
 
@@ -53,6 +117,24 @@ While `reconciling`, each Node's row moves through three states.
 | continued without | Continue without or Finish now sets `continued_without_at`. The Node keeps `keep_all` until it reports. | Its Holdings are adopted later, or Reconciling ends. |
 
 The review list, `reconciling_torrent`, outlives Reconciling: each row leaves by Re-add, Forget, or the Node reporting the hash.
+
+### The start gate
+
+`jobs.Gate` answers why a start waits: `Reconciling` (or Superseded), then `Updating`, which is this Node's own update hold, from the read of its update record at start, or the run's hold before it writes one, to the pass, the run's end or Cancel. Each start site reads it in the Write it guards. The Controller has two gates: the wide one over `reconciling.Blocked`, and the narrow one over Reconciling alone, for Transfers. A lift publishes `jobs.changed`, and every loop that waited runs again.
+
+| Site | Under Reconciling | Under Updating |
+|---|---|---|
+| Grabs: dispatch, a run's decision, a wait's end, an RSS pass, a Manual search and its grab | Refused, as below | Refused; queued searches stay queued |
+| Imports: the pass | No Import is due | No Import is due |
+| Moves: a start | Refused | Refused |
+| Moves: a step | Halts | Runs, so the Move finishes |
+| Transfers: the judge (narrow) | Holds every candidate, the active one too | Holds only the candidates not active |
+| Conversions: placement and a test ask | As today; the pass skips | Neither starts; running ones go on |
+| Subtitles: the search drain and the search task | Refused | Refused |
+| Tasks: each unit | `Pauses` tasks skip | Every unit skips and runs again on `jobs.changed` |
+| A Worker's `MayStart` | | False during its own trial |
+
+A start refused for Updating answers the problem `updating` (409). The Reconciling-only sites never wait for an update: a Grab's vanish, sending a Grab to another client, a cancel's removal, the Blocklist, a release fault, renames, deletes with files, Later scans, Requests stamps, and a download client's pause, resume and remove.
 
 ## Keeping
 

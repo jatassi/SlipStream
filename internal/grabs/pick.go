@@ -99,8 +99,8 @@ var errRegrab = errors.New("a pick was refused after it changed the library")
 // make one Grab, from one run or from two that listed one pack, and a
 // pick whose cell a Grab from this search holds with its Release answers
 // that Grab, so a request sent twice grabs once. It
-// fails as a whole with ErrManualSearchReplaced, ErrReconciling, ErrNoWork
-// or a library error.
+// fails as a whole with ErrManualSearchReplaced, ErrReconciling,
+// ErrUpdating, ErrNoWork or a library error.
 func (gr *Grabs) GrabFromManual(ctx context.Context, by identity.Admin, work works.WorkID, id ManualID, picks []ManualPick) ([]PickResult, error) {
 	refused := map[int]*PickError{}
 	for {
@@ -176,15 +176,11 @@ func (g *grabbing) run(ctx context.Context, work works.WorkID, id ManualID) erro
 }
 
 // open works out work's Manual search id in the Write, as the sheet
-// shows it. It refuses the whole grab while Reconciling, as ADR 0019
-// has a restored Controller start nothing new.
+// shows it. It refuses the whole grab while the gate is shut, as ADR
+// 0019 has a restored Controller start nothing new.
 func (g *grabbing) open(ctx context.Context, work works.WorkID, id ManualID) error {
-	reconciling, err := g.gr.cfg.Reconciling(ctx, g.tx)
-	if err != nil {
+	if err := g.gr.gate(ctx, g.tx); err != nil {
 		return err
-	}
-	if reconciling {
-		return ErrReconciling
 	}
 	in, err := g.gr.manualInput(ctx, g.tx, work)
 	if errors.Is(err, ErrNoManualSearch) {

@@ -1,0 +1,49 @@
+version: "2"
+sql:
+  - engine: sqlite
+    schema: schema
+    queries: queries
+    gen:
+      go:
+        package: db
+        out: internal/db
+        emit_pointers_for_null_types: true
+        overrides:
+          - column: "*.*_at"
+            go_type:
+              import: github.com/jatassi/slipstream/internal/storage
+              type: Time
+          - column: updates_state.failing_since
+            go_type:
+              import: github.com/jatassi/slipstream/internal/storage
+              type: Time
+          - column: updates_state.limited_until
+            go_type:
+              import: github.com/jatassi/slipstream/internal/storage
+              type: Time
+          - column: updates_refused.at
+            go_type:
+              import: github.com/jatassi/slipstream/internal/storage
+              type: Time
+          - column: updates_node_failures.at
+            go_type:
+              import: github.com/jatassi/slipstream/internal/storage
+              type: Time
+          - column: "*.node_id"
+            go_type:
+              import: github.com/jatassi/slipstream/internal/role
+              type: NodeID
+          - column: updates_runs.id
+            go_type:
+              type: RunID
+          - column: updates_settings.id
+            go_type:
+              type: Singleton
+          - column: updates_state.id
+            go_type:
+              type: Singleton
+          - column: updates_versions.key_id
+            go_type:
+              type: KeyID
+          - column: updates_runs.timed_out
+            go_type: bool
