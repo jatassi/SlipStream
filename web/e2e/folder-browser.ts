@@ -3,11 +3,8 @@ import type { Page } from "@playwright/test";
 import { isPhone } from "./shell.ts";
 import { clickWhenStill } from "./still.ts";
 
-// A phone shell's Menu is a sheet of buttons.
 export const menuItem = (page: Page, menu: string, name: string) =>
-  isPhone(page)
-    ? page.getByRole("dialog", { name: menu }).getByRole("button", { name, exact: true })
-    : page.getByRole("menu", { name: menu }).getByRole("menuitem", { name, exact: true });
+  page.getByRole("menu", { name: menu }).getByRole("menuitem", { name, exact: true });
 
 export const browser = (page: Page) =>
   page.getByRole("dialog", { name: "Choose a folder on home" });

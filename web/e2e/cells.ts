@@ -35,7 +35,5 @@ export const workSearch = (page: Page) =>
 /** Picks an action from the hero's "…" menu, an action sheet on phone. */
 export async function workAction(page: Page, name: string, work = label): Promise<void> {
   await page.getByRole("button", { name: `More actions for ${work}` }).click();
-  await clickWhenStill(
-    page.getByRole(isPhone(page) ? "button" : "menuitem", { name, exact: true }),
-  );
+  await clickWhenStill(page.getByRole("menuitem", { name, exact: true }));
 }

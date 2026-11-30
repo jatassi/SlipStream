@@ -18,18 +18,14 @@ export async function openFromHero(page: Page, title: string): Promise<void> {
     .click();
 }
 
-/** Chooses an action from the menu that label names, an action sheet on phone. */
+/** Chooses an action from the menu that label names, which a phone presents as a sheet. */
 export async function menuAction(
   page: Page,
   label: string | RegExp,
   action: string,
 ): Promise<void> {
   await clickWhenStill(
-    isPhone(page)
-      ? page.getByRole("dialog", { name: label }).getByRole("button", { name: action, exact: true })
-      : page
-          .getByRole("menu", { name: label })
-          .getByRole("menuitem", { name: action, exact: true }),
+    page.getByRole("menu", { name: label }).getByRole("menuitem", { name: action, exact: true }),
   );
 }
 

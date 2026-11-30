@@ -4,7 +4,7 @@ import { type World, expect, test } from "./fixtures.ts";
 import { expectColumns, orchardCells } from "./cells.ts";
 import { add, orchard } from "./library.ts";
 import { addSeries, harborNights, lanternKeepers } from "./series.ts";
-import { isPhone, navigate } from "./shell.ts";
+import { navigate } from "./shell.ts";
 import { clickWhenStill } from "./still.ts";
 
 /** The Library's poster cards, not the Pending imports row above them. */
@@ -49,7 +49,7 @@ test("an Admin adds a movie from the catalog and sees its missing cell @platform
 
 // A phone shows a menu as a sheet of switches.
 const menuChoice = (page: Page, options: { name: string }) =>
-  page.getByRole(isPhone(page) ? "switch" : "menuitemcheckbox", options);
+  page.getByRole("menuitemcheckbox", options);
 
 async function seedBoth(world: World) {
   await addSeries(world, lanternKeepers, { preset: "first" });

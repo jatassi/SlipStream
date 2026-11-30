@@ -5,7 +5,6 @@ import type { Page } from "@playwright/test";
 
 import { expect, expectAccessible, test } from "./fixtures.ts";
 import { frame, workId } from "./manual-search.ts";
-import { isPhone } from "./shell.ts";
 import {
   cinder,
   cinderSidecar,
@@ -25,11 +24,7 @@ test.describe.configure({ timeout: 300_000 });
 async function addEnglish(page: Page): Promise<void> {
   const section = page.getByRole("region", { name: "Subtitles" });
   await section.getByRole("button", { name: "Add language" }).click();
-  await (
-    isPhone(page)
-      ? page.getByRole("dialog").getByRole("button", { name: "English", exact: true })
-      : page.getByRole("menuitem", { name: "English", exact: true })
-  ).click();
+  await page.getByRole("menuitem", { name: "English", exact: true }).click();
   await expect(
     page
       .getByRole("list", { name: "Subtitle languages" })

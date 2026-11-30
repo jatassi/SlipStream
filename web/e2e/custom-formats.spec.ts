@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 import { z } from "zod";
 
 import { type World, expect, expectAccessible, test } from "./fixtures.ts";
-import { isPhone, openSettingsSection } from "./shell.ts";
+import { openSettingsSection } from "./shell.ts";
 import { clickWhenStill } from "./still.ts";
 import { screenshotWholePage } from "./whole-page.ts";
 
@@ -225,9 +225,7 @@ test("deleting a format names the Targets that score it and drops their scores",
   await openFormats(page);
   await expect(formatRow(page, "Golden")).toContainText(names.join(", "));
   await formatRow(page, "Golden").getByRole("button", { name: "Actions for Golden" }).click();
-  await clickWhenStill(
-    page.getByRole(isPhone(page) ? "button" : "menuitem", { name: "Delete", exact: true }),
-  );
+  await clickWhenStill(page.getByRole("menuitem", { name: "Delete", exact: true }));
   const dialog = page.getByRole("dialog", { name: "Delete Golden?" });
   await expect(dialog).toContainText(
     `${names.slice(0, -1).join(", ")} and ${names.at(-1) ?? ""} score it. Deleting it also deletes those scores.`,

@@ -3,7 +3,7 @@ import { z } from "zod";
 
 import { expectColumns, orchardCells } from "./cells.ts";
 import { type World, expect, expectAccessible, test } from "./fixtures.ts";
-import { isPhone, openSettingsSection } from "./shell.ts";
+import { openSettingsSection } from "./shell.ts";
 import { clickWhenStill } from "./still.ts";
 import { screenshotWholePage } from "./whole-page.ts";
 
@@ -27,9 +27,7 @@ async function openProfiles(page: Page) {
 
 async function pick(page: Page, button: string, item: string) {
   await page.getByRole("button", { name: button }).click();
-  await clickWhenStill(
-    page.getByRole(isPhone(page) ? "button" : "menuitem", { name: item, exact: true }),
-  );
+  await clickWhenStill(page.getByRole("menuitem", { name: item, exact: true }));
 }
 
 // On phone the table stacks each row as a card, labels inline, so a row is read by its parts.

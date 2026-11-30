@@ -50,9 +50,9 @@ async function act(page: Page, action: string): Promise<void> {
   await row(page)
     .getByRole("button", { name: `${work} actions` })
     .click();
-  const actions = isPhone(page)
-    ? page.getByRole("dialog", { name: `${work} actions` }).getByRole("button", { name: action })
-    : page.getByRole("menu", { name: `${work} actions` }).getByRole("menuitem", { name: action });
+  const actions = page
+    .getByRole("menu", { name: `${work} actions` })
+    .getByRole("menuitem", { name: action });
   await actions.click();
 }
 

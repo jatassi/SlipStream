@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 import { z } from "zod";
 
 import { type World, expect, expectAccessible, test } from "./fixtures.ts";
-import { isPhone, openSettingsSection } from "./shell.ts";
+import { openSettingsSection } from "./shell.ts";
 import { clickWhenStill } from "./still.ts";
 import { screenshotWholePage } from "./whole-page.ts";
 
@@ -27,9 +27,7 @@ const cutRow = (page: Page, name: string) =>
 
 async function pick(page: Page, button: string, item: string) {
   await page.getByRole("button", { name: button }).click();
-  await clickWhenStill(
-    page.getByRole(isPhone(page) ? "button" : "menuitem", { name: item, exact: true }),
-  );
+  await clickWhenStill(page.getByRole("menuitem", { name: item, exact: true }));
 }
 
 async function filmsId(world: World) {
@@ -110,7 +108,7 @@ test("an Admin adds a custom cut, lists it in a Profile, and renames it and its 
 
   await openEditions(page);
   await page.getByRole("button", { name: "Actions for Superfan" }).click();
-  await clickWhenStill(page.getByRole(isPhone(page) ? "button" : "menuitem", { name: "Edit" }));
+  await clickWhenStill(page.getByRole("menuitem", { name: "Edit" }));
   const editing = page.getByRole("dialog", { name: "Edit Superfan" });
   await editing.getByRole("textbox", { name: "Name" }).fill("Superfan Edition");
   await editing.getByRole("button", { name: "Save" }).click();
