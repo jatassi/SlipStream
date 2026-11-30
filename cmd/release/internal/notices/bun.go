@@ -63,15 +63,21 @@ func npmPackages(web string, targets []string) ([]Dependency, error) {
 			return fmt.Errorf("web/bun.lock: package %s: %w", key, err)
 		}
 		version := ident[strings.LastIndex(ident, "@")+1:]
-		dep, err := npmPackage(installDir(web, key), name, version, targets)
+		dir := installDir(web, key)
+		var dep Dependency
+		var meta bunDeps
+		if strings.HasPrefix(version, "github:") {
+			dep, meta, err = githubPackage(dir, key, name, entry, targets)
+		} else {
+			dep, err = npmPackage(dir, name, version, targets)
+			if err == nil {
+				meta, err = entryDeps(key, entry, 2)
+			}
+		}
 		if err != nil {
 			return err
 		}
 		deps = append(deps, dep)
-		meta, err := entryDeps(key, entry)
-		if err != nil {
-			return err
-		}
 		for _, child := range meta.names() {
 			if err := visit(key, child); err != nil {
 				return err
@@ -95,10 +101,10 @@ func installDir(web, key string) string {
 	return dir
 }
 
-func entryDeps(key string, entry []json.RawMessage) (bunDeps, error) {
+func entryDeps(key string, entry []json.RawMessage, at int) (bunDeps, error) {
 	var meta bunDeps
-	if len(entry) > 2 {
-		if err := json.Unmarshal(entry[2], &meta); err != nil {
+	if len(entry) > at {
+		if err := json.Unmarshal(entry[at], &meta); err != nil {
 			return bunDeps{}, fmt.Errorf("web/bun.lock: package %s: %w", key, err)
 		}
 	}
@@ -163,6 +169,35 @@ func npmPackage(dir, name, version string, targets []string) (Dependency, error)
 		license = noLicense
 	}
 	return Dependency{SourceNPM, name, version, license, targets, text, ""}, nil
+}
+
+// githubPackage reads a dependency installed from a GitHub tag. Its lockfile
+// entry is [ident, metadata, tag, integrity], where a registry package's is
+// [ident, registry, metadata, integrity], and bun writes the tag it installed
+// to .bun-tag in the package's folder.
+func githubPackage(dir, key, name string, entry []json.RawMessage, targets []string) (Dependency, bunDeps, error) {
+	var tag string
+	if len(entry) < 3 || json.Unmarshal(entry[2], &tag) != nil {
+		return Dependency{}, bunDeps{}, fmt.Errorf("web/bun.lock: package %s has no GitHub tag", key)
+	}
+	installed, err := os.ReadFile(filepath.Join(dir, ".bun-tag"))
+	if err != nil || strings.TrimSpace(string(installed)) != tag {
+		return Dependency{}, bunDeps{}, fmt.Errorf("%s does not hold %s at %s; run bun install --frozen-lockfile in web", dir, name, tag)
+	}
+	data, err := os.ReadFile(filepath.Join(dir, "package.json"))
+	if err != nil {
+		return Dependency{}, bunDeps{}, fmt.Errorf("%w; run bun install --frozen-lockfile in web", err)
+	}
+	var pkg packageJSON
+	if err := json.Unmarshal(data, &pkg); err != nil {
+		return Dependency{}, bunDeps{}, fmt.Errorf("%s: %w", dir, err)
+	}
+	dep, err := npmPackage(dir, name, pkg.Version, targets)
+	if err != nil {
+		return Dependency{}, bunDeps{}, err
+	}
+	meta, err := entryDeps(key, entry, 1)
+	return dep, meta, err
 }
 
 func stripTrailingCommas(data []byte) []byte {

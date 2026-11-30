@@ -1,4 +1,6 @@
-:root:active-view-transition-type(startup)::view-transition-group(*) {
-  animation-duration: 360ms;
-  animation-timing-function: var(--ease-standard);
+@layer app {
+  :root:active-view-transition-type(startup)::view-transition-group(*) {
+    animation-duration: 360ms;
+    animation-timing-function: var(--ease-standard);
+  }
 }
