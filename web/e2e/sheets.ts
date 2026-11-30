@@ -13,11 +13,32 @@ const sheets =
 async function arrive(page: Page): Promise<void> {
   const open = page.locator(sheets);
   await expect(open.and(page.locator("[data-starting-style]"))).toHaveCount(0);
+  // A sheet that a finger scrolls also runs animations on its scroll, which
+  // never finish, so only the time-based ones are waited out.
   await open.evaluateAll(async (popups) => {
     await Promise.allSettled(
-      popups.flatMap((popup) => popup.getAnimations()).map((animation) => animation.finished),
+      popups
+        .flatMap((popup) => popup.getAnimations({ subtree: true }))
+        .filter((animation) => animation.timeline === document.timeline)
+        .map((animation) => animation.finished),
     );
   });
+  // A sheet that a finger scrolls takes no tap until it rests, and a click
+  // that lands meanwhile scrolls it away.
+  await open.last().evaluate(
+    (sheet) =>
+      new Promise<void>((resolve) => {
+        const hit = () => {
+          const { x, y, width } = sheet.getBoundingClientRect();
+          if (sheet.contains(document.elementFromPoint(x + width / 2, y + 24))) {
+            resolve();
+          } else {
+            requestAnimationFrame(hit);
+          }
+        };
+        hit();
+      }),
+  );
 }
 
 export function waitForSheets(context: BrowserContext): void {
