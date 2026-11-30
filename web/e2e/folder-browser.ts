@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import { type Page, expect } from "@playwright/test";
 
 import { isPhone } from "./shell.ts";
 import { clickWhenStill } from "./still.ts";
@@ -40,3 +40,9 @@ export async function newFolder(page: Page, name: string): Promise<void> {
 
 export const useButton = (page: Page, name: string) =>
   browser(page).getByRole("button", { name: `Use ${name}`, exact: true });
+
+/** Uses a folder and waits for the browser to leave, since a closing dialog keeps the page inert. */
+export async function useFolder(page: Page, name: string): Promise<void> {
+  await useButton(page, name).click();
+  await expect(browser(page)).toHaveCount(0);
+}

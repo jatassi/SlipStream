@@ -14,6 +14,7 @@ import {
   newFolder,
   upTo,
   useButton,
+  useFolder,
 } from "./folder-browser.ts";
 
 test.use({ scenario: "home" });
@@ -84,9 +85,8 @@ async function browseToFilms(page: Page, movies: Movies): Promise<void> {
   );
   await expect(useButton(page, "media")).toBeDisabled();
   await newFolder(page, "films");
-  await expect(useButton(page, "films")).toBeEnabled();
   await expect(browser(page)).toContainText(/This folder is on .+, .+ free\./u);
-  await useButton(page, "films").click();
+  await useFolder(page, "films");
 }
 
 async function expectOneVolume(page: Page, world: World, paths: readonly string[]): Promise<void> {
@@ -153,7 +153,6 @@ test("an Admin adds a root through home's folder browser, makes it the default, 
   await browseToFilms(page, movies);
   await expect(adding.getByRole("textbox", { name: "Folder" })).toHaveValue(films);
   await expect(adding).toContainText(/This folder is on .+, .+ free\./u);
-  await expect(browser(page)).toHaveCount(0);
   await adding.getByRole("checkbox", { name: "Make this the default for Movies" }).check();
   await adding.getByRole("button", { name: "Add", exact: true }).click();
   await expect(toasts(page)).toContainText(films);
@@ -232,7 +231,7 @@ async function rehomeForgetting(page: Page, movies: Movies): Promise<string> {
   await editing.getByRole("button", { name: "Browse" }).click();
   await upTo(page, "media");
   await newFolder(page, "moved");
-  await useButton(page, "moved").click();
+  await useFolder(page, "moved");
   const moved = `${movies.media}${movies.sep}moved`;
   await expect(editing.getByRole("textbox", { name: "Folder" })).toHaveValue(moved);
   await editing.getByRole("button", { name: "Save", exact: true }).click();
