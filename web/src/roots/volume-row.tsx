@@ -11,7 +11,7 @@ import { VolumeMenu } from "./volume-menu";
 const kindChip = { local: undefined, removable: "Removable", network: "Network" } as const;
 
 /** A volume's Storage level as a chip, nothing while it has none. */
-export const LevelChip = ({ level }: { level: HealthVolumeLevel | undefined }) =>
+const LevelChip = ({ level }: { level: HealthVolumeLevel | undefined }) =>
   level === null || level === undefined ? null : (
     <SignalChip kind={level}>{levels[level].chip}</SignalChip>
   );

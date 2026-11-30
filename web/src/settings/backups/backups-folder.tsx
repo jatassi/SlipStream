@@ -3,7 +3,7 @@ import { useListRootsSuspense } from "../../api/gen/query/roots/roots";
 import { useListContentTypesSuspense } from "../../api/gen/query/works/works";
 import { FolderField } from "../../folders/folder-field";
 import { purposeCheck } from "../../roots/check";
-import { NodeDot } from "../../nodes/state-mark";
+import { useNodeOptions } from "../../nodes/state-mark";
 import { Select } from "../../ui/select";
 
 export function BackupsFolder({ node }: { node: NodesNode }) {
@@ -33,11 +33,7 @@ export function NodePicker({
   return (
     <Select
       label="Node"
-      options={nodes.map((each) => ({
-        value: each.id,
-        label: each.name,
-        leading: <NodeDot node={each} />,
-      }))}
+      options={useNodeOptions(nodes)}
       value={nodeId}
       onValueChange={onNodeChange}
     />

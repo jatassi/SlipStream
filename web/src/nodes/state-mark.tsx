@@ -1,8 +1,9 @@
 import type { NodesNode } from "../api/gen/model";
 import { Defined } from "../ui/defined";
 import { LiveDot } from "../ui/live-chip";
+import type { SelectOption } from "../ui/select";
 import type { Signal } from "../ui/signal-chip";
-import { type NodeState, nodeStates, useNodeState } from "./state";
+import { type NodeState, nodeStates, stateOf, useNodeState, useRestarting } from "./state";
 
 const lamps: { readonly [S in Signal]: string } = {
   ok: "bg-ok",
@@ -48,4 +49,13 @@ export function NodeStateMark({ state }: { state: NodeState }) {
       )}
     </Defined>
   );
+}
+
+/** Each Node as a select option, its state's word before its name, since an option is words alone. */
+export function useNodeOptions(nodes: readonly NodesNode[]): SelectOption<string>[] {
+  const restarting = useRestarting(nodes);
+  return nodes.map((node) => ({
+    value: node.id,
+    label: `${nodeStates[restarting.has(node.id) ? "restarting" : stateOf(node)].word} ${node.name}`,
+  }));
 }

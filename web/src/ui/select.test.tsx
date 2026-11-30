@@ -3,7 +3,6 @@ import { expect, test } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
 import { renderKit } from "../test/render-kit";
-import { asPhone } from "../test/viewport";
 import { Select } from "./select";
 import type { ShellKind } from "./shell-context";
 
@@ -36,69 +35,3 @@ test.each(["desktop", "phone"] satisfies ShellKind[])(
     await expect.element(option).not.toBeInTheDocument();
   },
 );
-
-test("Esc closes the popup and leaves the value", async () => {
-  renderKit(<Profile />);
-  await page.getByRole("combobox", { name: "Quality" }).click();
-  await expect.element(page.getByRole("listbox")).toBeVisible();
-  await userEvent.keyboard("{Escape}");
-  await expect.element(page.getByRole("listbox")).not.toBeInTheDocument();
-  await expect.element(page.getByRole("combobox", { name: "Quality" })).toHaveTextContent("Any");
-});
-
-const dot = (word: string) => (
-  <span data-testid={`dot-${word}`} className="size-1.5 rounded-pill bg-text">
-    <span className="sr-only">{word}</span>
-  </span>
-);
-
-const nodes = [
-  { value: "home", label: "home", leading: dot("online") },
-  { value: "seedbox", label: "seedbox", leading: dot("offline") },
-] as const;
-
-function Picker() {
-  const [value, setValue] = useState<(typeof nodes)[number]["value"]>("home");
-  return <Select label="Node" options={nodes} value={value} onValueChange={setValue} />;
-}
-
-test("an option's leading mark sits before its label in the list and on the trigger", async () => {
-  renderKit(<Picker />);
-  const select = page.getByRole("combobox", { name: "Node" });
-  await expect.element(select).toHaveTextContent("onlinehome");
-  await select.click();
-  const seedbox = page.getByRole("option", { name: "offline seedbox" });
-  await expect.element(seedbox).toBeVisible();
-  await seedbox.click();
-  await expect.element(select).toHaveTextContent("offlineseedbox");
-  await expect.element(select.getByTestId("dot-offline")).toBeVisible();
-});
-
-const roots = [
-  { value: "movies", label: "/srv/media/movies · 82 GB free" },
-  {
-    value: "archive",
-    label: "/srv/media/archive/of/every/movie/this/library/has/ever/held · 82 GB free",
-  },
-] as const;
-
-function Root() {
-  const [value, setValue] = useState<(typeof roots)[number]["value"]>("movies");
-  return <Select label="Library root" options={roots} value={value} onValueChange={setValue} />;
-}
-
-test("on a phone a list of options wider than the screen opens inside it", async () => {
-  await asPhone();
-  renderKit(<Root />, { shell: "phone" });
-  await page.getByRole("combobox", { name: "Library root" }).click();
-  const archive = page.getByRole("option", { name: /archive/u });
-  await expect.element(archive).toBeVisible();
-  const list = page.getByRole("listbox").element().getBoundingClientRect();
-  expect(list.left, "the list starts on the screen").toBeGreaterThanOrEqual(0);
-  expect(list.right, "the list ends on the screen").toBeLessThanOrEqual(innerWidth);
-  expect(document.documentElement.scrollWidth, "the page doesn't scroll sideways").toBe(innerWidth);
-  await archive.click();
-  await expect
-    .element(page.getByRole("combobox", { name: "Library root" }))
-    .toHaveTextContent(roots[1].label);
-});

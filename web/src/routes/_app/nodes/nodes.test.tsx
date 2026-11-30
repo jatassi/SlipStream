@@ -63,7 +63,7 @@ test("the Node picker lists each Node with its state and switches Node, keeping 
     handlers: [...system, nodesAre(home, seedbox)],
   });
   const picker = page.getByRole("combobox", { name: "Node" });
-  await expect.element(picker).toHaveTextContent("Onlinehome");
+  await expect.element(picker).toHaveTextContent("Online home");
   await picker.click();
   await expect.element(page.getByRole("option", { name: "Online home" })).toBeVisible();
   await userEvent.click(page.getByRole("option", { name: "Offline seedbox" }));
@@ -118,11 +118,11 @@ test("the Node picker says how each Node stands: reconnecting, offline, past the
         .map((option) => option.element().textContent),
     )
     .toEqual([
-      "Onlinehome",
-      "Reconnectingseedbox",
-      "Offlinevps",
-      "Offline too longnas",
-      "On another versionlaptop",
+      "Online home",
+      "Reconnecting seedbox",
+      "Offline vps",
+      "Offline too long nas",
+      "On another version laptop",
     ]);
 });
 
