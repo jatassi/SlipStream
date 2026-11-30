@@ -153,6 +153,7 @@ test("an Admin adds a root through home's folder browser, makes it the default, 
   await browseToFilms(page, movies);
   await expect(adding.getByRole("textbox", { name: "Folder" })).toHaveValue(films);
   await expect(adding).toContainText(/This folder is on .+, .+ free\./u);
+  await expect(browser(page)).toHaveCount(0);
   await adding.getByRole("checkbox", { name: "Make this the default for Movies" }).check();
   await adding.getByRole("button", { name: "Add", exact: true }).click();
   await expect(toasts(page)).toContainText(films);
