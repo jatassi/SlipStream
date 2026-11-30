@@ -187,21 +187,10 @@ func TestPartitionKeepsEachPartUnderTheLimit(t *testing.T) {
 		pkgs[0].testBytes, pkgs[1].testBytes = 1e9, 1
 		past := timings{Packages: map[string]packageTimings{}}
 		if c.timed {
-			var sum float64
-			for _, name := range pkgs[0].testNames {
-				sum += c.tests[name]
-			}
-			past.Packages["heavy"] = packageTimings{Seconds: sum, Tests: c.tests}
+			past.Packages["heavy"] = packageTimings{Seconds: sumOf(c.tests), Tests: c.tests}
 			past.Packages["x"] = packageTimings{Seconds: 1}
 		}
-		var parts []goRun
-		for _, runs := range partition(pkgs, past, c.shards, true) {
-			for _, r := range runs {
-				if r.run != "" || r.skip != "" {
-					parts = append(parts, r)
-				}
-			}
-		}
+		parts := packageParts(partition(pkgs, past, c.shards, true))
 		if len(parts) != c.parts {
 			t.Errorf("heavy %s splits into %d parts %v, want %d", c.name, len(parts), parts, c.parts)
 		}
@@ -211,19 +200,44 @@ func TestPartitionKeepsEachPartUnderTheLimit(t *testing.T) {
 			}
 		}
 		for _, p := range parts {
-			var seconds float64
-			var runs int
-			for name, s := range c.tests {
-				if timesRun([]goRun{p}, name) == 1 {
-					seconds += s
-					runs++
-				}
-			}
+			seconds, runs := partWeight(p, c.tests)
 			if seconds > limit && runs > 1 {
 				t.Errorf("heavy %s: part %v weighs %.0f s over %d tests, want at most %.0f s or one test", c.name, p.args(), seconds, runs, limit)
 			}
 		}
 	}
+}
+
+// packageParts lists the runs across shards that run part of a package.
+func packageParts(shards [][]goRun) []goRun {
+	var parts []goRun
+	for _, runs := range shards {
+		for _, r := range runs {
+			if r.run != "" || r.skip != "" {
+				parts = append(parts, r)
+			}
+		}
+	}
+	return parts
+}
+
+// partWeight sums the seconds of the tests a part runs, and counts them.
+func partWeight(p goRun, tests map[string]float64) (seconds float64, runs int) {
+	for name, s := range tests {
+		if timesRun([]goRun{p}, name) == 1 {
+			seconds += s
+			runs++
+		}
+	}
+	return seconds, runs
+}
+
+func sumOf(tests map[string]float64) float64 {
+	var sum float64
+	for _, name := range slices.Sorted(maps.Keys(tests)) {
+		sum += tests[name]
+	}
+	return sum
 }
 
 // splitParts lists the parts of split packages across shards, and fails

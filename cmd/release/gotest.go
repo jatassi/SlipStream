@@ -430,17 +430,9 @@ func packShards(items []weighed, shards int) [][]goRun {
 	whole := make([][]string, shards)
 	parts := make([][]weighed, shards)
 	for _, it := range items {
-		held := make([]int, shards)
-		for i := range shards {
-			for _, w := range parts[i] {
-				if w.pkg == it.pkg {
-					held[i]++
-				}
-			}
-		}
 		best := 0
 		for i := range shards {
-			if cmp.Or(cmp.Compare(held[i], held[best]), cmp.Compare(load[i], load[best])) < 0 {
+			if cmp.Or(cmp.Compare(partsOf(parts[i], it.pkg), partsOf(parts[best], it.pkg)), cmp.Compare(load[i], load[best])) < 0 {
 				best = i
 			}
 		}
@@ -461,6 +453,17 @@ func packShards(items []weighed, shards int) [][]goRun {
 		}
 	}
 	return out
+}
+
+// partsOf counts the parts of pkg a shard holds.
+func partsOf(parts []weighed, pkg string) int {
+	n := 0
+	for _, w := range parts {
+		if w.pkg == pkg {
+			n++
+		}
+	}
+	return n
 }
 
 // splitPackage packs a package's top-level tests, as testWeights weighs
