@@ -22,9 +22,6 @@ const widths = { 340: "w-[340px]", 400: "w-[400px]" } as const;
 
 export const detailPopup = `${widths[340]} max-w-(--available-width) text-body`;
 
-// UI SDK's --available-height stops at the popup, so its content reads the room as --popup-room.
-const room = "[--popup-room:var(--available-height)]";
-
 export function Popover({
   trigger,
   label,
@@ -41,7 +38,7 @@ export function Popover({
       <PopoverContent
         {...naming}
         collisionPadding={12}
-        className={`${widths[width]} max-w-(--available-width) text-body ${room}`}
+        className={`${widths[width]} max-w-(--available-width) text-body`}
       >
         {children}
       </PopoverContent>
