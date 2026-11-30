@@ -13,7 +13,6 @@ import (
 	"github.com/jatassi/slipstream/fakes/releasefeed"
 	"github.com/jatassi/slipstream/fakes/scenario"
 	"github.com/jatassi/slipstream/internal/install"
-	"github.com/jatassi/slipstream/internal/worktree"
 )
 
 // placePrograms has each Node run the binary under test, or, in a
@@ -27,11 +26,7 @@ func (r *Run) placePrograms(ctx context.Context, _ *unwind) error {
 	if r.scenario.Updates == nil {
 		return nil
 	}
-	dir, err := worktree.Root(ctx, ".")
-	if err != nil {
-		return fmt.Errorf("the harness builds: %w", err)
-	}
-	from, to, err := builds.Pair(ctx, dir)
+	from, to, err := builds.Pair(ctx)
 	if err != nil {
 		return err
 	}
@@ -75,7 +70,7 @@ func (r *Run) writeProgram(spec scenario.Node, from builds.Build) (string, error
 	if err := install.Write(marker, kind); err != nil {
 		return "", fmt.Errorf("node %s's program folder: %w", spec.Name, err)
 	}
-	r.log.Info("program folder written", "node", spec.Name, "executable", exe, "install", kind.String(), "version", from.Stamp.Version)
+	r.log.Info("program folder written", "node", spec.Name, "executable", exe, "install", kind.String(), "version", from.Version)
 	return exe, nil
 }
 
@@ -96,12 +91,12 @@ func (r *Run) signReleases(from, to builds.Build) ([]releasefeed.Release, error)
 	}{{to, now.Add(-time.Hour)}, {from, now.Add(-48 * time.Hour)}} {
 		data, err := os.ReadFile(b.build.Path)
 		if err != nil {
-			return nil, fmt.Errorf("release %s: %w", b.build.Stamp.Version, err)
+			return nil, fmt.Errorf("release %s: %w", b.build.Version, err)
 		}
-		version := strings.TrimPrefix(b.build.Stamp.Version, "v")
+		version := strings.TrimPrefix(b.build.Version, "v")
 		rel, err := releasefeed.Signed(key, version, b.published, "- the harness's release "+version, runtime.GOOS, runtime.GOARCH,
 			map[string][]byte{filepath.Base(b.build.Path): data})
-		if err == nil && b.build.Stamp.Version == builds.To && len(r.scenario.Updates.Cues) > 0 {
+		if err == nil && b.build.Version == builds.To && len(r.scenario.Updates.Cues) > 0 {
 			rel, err = rel.Cued(key, r.scenario.Updates.Cues...)
 		}
 		if err != nil {
@@ -110,4 +105,11 @@ func (r *Run) signReleases(from, to builds.Build) ([]releasefeed.Release, error)
 		out = append(out, rel)
 	}
 	return out, nil
+}
+
+// ShipUpdateBuilds builds the From and To an updates Scenario runs into
+// out, for a machine with no Go toolchain to run with
+// TEST_FAKEWORLD_UPDATE_BUILDS naming out.
+func ShipUpdateBuilds(ctx context.Context, out string) error {
+	return builds.Ship(ctx, out)
 }

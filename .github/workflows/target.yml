@@ -78,8 +78,9 @@ jobs:
         with:
           path: ${{ runner.temp }}/slipstream-native
           key: native-${{ matrix.target }}-${{ hashFiles('native/lock.json') }}
-      # The e2e and browser jobs run fakeworld and the release tool from
-      # dist/, so no job after this one builds anything.
+      # The e2e and browser jobs run fakeworld, the release tool and the
+      # updates Scenarios' two releases from dist/, so no job after this
+      # one builds anything.
       # Only a tag build carries SlipStream's metadata keys, and only into
       # cmd/slipstream; its e2e jobs still reach nothing but fakes. Until the
       # repository has the secrets, a release is keyless and status says so;
@@ -91,6 +92,7 @@ jobs:
           go run ./cmd/release build "${args[@]}"
           eval "$(go run ./cmd/release deps env)"
           go build -o dist/ ./cmd/fakeworld ./cmd/release
+          go run ./cmd/fakeworld update-builds dist/updates
         env:
           TAG: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/') }}
           SLIPSTREAM_TMDB_KEY: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/') && secrets.TMDB_API_KEY || '' }}
@@ -210,6 +212,7 @@ jobs:
           TEST_SLIPSTREAM_BINARY: ${{ github.workspace }}/dist/slipstream${{ matrix.exe }}
           TEST_SLIPSTREAM_E2E_BINARY: ${{ github.workspace }}/dist/slipstream-e2e${{ matrix.exe }}
           TEST_FAKEWORLD_BINARY: ${{ github.workspace }}/dist/fakeworld${{ matrix.exe }}
+          TEST_FAKEWORLD_UPDATE_BUILDS: ${{ github.workspace }}/dist/updates
           TEST_FAKEWORLD_RUNS: ${{ runner.temp }}/fakeworld-runs
       # Each failed run dir is a replay bundle. The run's copies of the
       # binaries stay out of it; fakeworld replay --binary takes them from
@@ -338,6 +341,7 @@ jobs:
         env:
           TEST_SLIPSTREAM_BINARY: ${{ github.workspace }}/dist/slipstream${{ matrix.exe }}
           TEST_FAKEWORLD_BINARY: ${{ github.workspace }}/dist/fakeworld${{ matrix.exe }}
+          TEST_FAKEWORLD_UPDATE_BUILDS: ${{ github.workspace }}/dist/updates
           TEST_FAKEWORLD_RUNS: ${{ github.workspace }}/fakeworld-runs
       # The runs sit in the workspace because the runner maps a host path in
       # a step's input to the container's only when the path starts the
