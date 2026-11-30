@@ -70,7 +70,7 @@ test("Forget on a file another tab already forgot shows no failure", async () =>
 
   await expect.poll(() => answered).toBe(true);
   await expect.element(forget()).not.toHaveAttribute("aria-busy");
-  expect(notifications().element().textContent).toBe("");
+  expect(notifications().query()).toBeNull();
 });
 
 test("a file back on disk can't be forgotten, and the toast says where it is", async () => {

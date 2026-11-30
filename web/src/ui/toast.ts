@@ -1,6 +1,4 @@
-import { Toast } from "@base-ui/react/toast";
-
-export const toastManager = Toast.createToastManager();
+import { type ToastSpec, toast as kitToast } from "@jatassi/kit";
 
 export type ToastKind = "done" | "fail";
 
@@ -9,11 +7,20 @@ export type ToastOptions = {
   kind?: ToastKind;
 };
 
-export function toast(message: string, { action, kind = "done" }: ToastOptions = {}) {
-  toastManager.add({
-    title: message,
-    type: kind,
-    timeout: action ? 0 : 2800,
-    ...(action && { actionProps: { children: action.label, onClick: action.onClick } }),
+const words: Record<ToastKind, (message: string) => ToastSpec> = {
+  done: (message) => ({ title: message, status: "ok" }),
+  fail: (message) => ({ title: "Failed", description: message, status: "bad" }),
+};
+
+/** Shows a toast and returns its id, which dismissToast closes. A failed one leads with Failed. */
+export function toast(message: string, { action, kind = "done" }: ToastOptions = {}): string {
+  return kitToast({
+    ...words[kind](message),
+    duration: action ? Infinity : 2800,
+    ...(action && { action: { label: action.label, onAction: action.onClick } }),
   });
 }
+
+export const dismissToast = (id: string): void => {
+  kitToast.dismiss(id);
+};
