@@ -20,10 +20,17 @@ export type PinInputProps = {
 
 const digitsOf = (text: string) => text.replaceAll(/\D/gu, "");
 
+/** What a box gained: one typed digit beside the one it held, or a whole code filled in. */
+const freshDigits = (typed: string, held: string) => {
+  const digits = digitsOf(typed);
+  return held !== "" && digits.length === 2 ? digits.replace(held, "") : digits;
+};
+
 type Entry = Pick<PinInputProps, "value" | "onValueChange" | "onComplete" | "autoSubmit">;
 
 // Typing a digit fills its box and moves on, Backspace empties the last
-// filled box and moves back, and a paste fills the boxes from the first.
+// filled box and moves back, and a paste or an autofilled code fills the boxes
+// from the one it lands in.
 function usePinEntry({ value, onValueChange, onComplete, autoSubmit = false }: Entry) {
   const slots = useRef<(HTMLInputElement | null)[]>([]);
   const focus = (slot: number) => {
@@ -45,9 +52,9 @@ function usePinEntry({ value, onValueChange, onComplete, autoSubmit = false }: E
       slots.current[slot] = element;
     },
     type: (slot: number, typed: string) => {
-      const digit = digitsOf(typed).slice(-1);
-      if (digit !== "") {
-        change(value.slice(0, slot) + digit + value.slice(slot + 1));
+      const fresh = freshDigits(typed, value.charAt(slot));
+      if (fresh !== "") {
+        change(value.slice(0, slot) + fresh + value.slice(slot + fresh.length));
       }
     },
     back: (slot: number) => (event: KeyboardEvent<HTMLInputElement>) => {
