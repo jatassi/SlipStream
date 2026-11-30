@@ -20,9 +20,9 @@ export type PaletteGroup = { readonly label: string; readonly items: PaletteOpti
 
 /**
  * The kit's command palette over results SlipStream finds for the query, a
- * float on desktop and a sheet on a phone. The highlight stays on its result
- * while the results change under it, and moves to the top result when its
- * result leaves.
+ * float on desktop and a sheet on a phone, its groups in the order given. A
+ * result the arrow keys highlight stays highlighted while results change
+ * under it, and the highlight moves to the top result when that result leaves.
  */
 export function CommandPalette({
   label,
@@ -55,12 +55,7 @@ export function CommandPalette({
     <KitPalette
       copy={copy}
       open={open}
-      onOpenChange={(next) => {
-        if (next) {
-          onQueryChange("");
-        }
-        onOpenChange(next);
-      }}
+      onOpenChange={onOpenChange}
       query={query}
       onQueryChange={onQueryChange}
       groups={kitGroups(groups)}

@@ -40,6 +40,13 @@ export function Palette() {
     };
   }, [open]);
   const [query, setQuery] = useState("");
+  const [shown, setShown] = useState(open);
+  if (open !== shown) {
+    setShown(open);
+    if (open) {
+      setQuery("");
+    }
+  }
   return (
     <CommandPalette
       label={label}
