@@ -51,11 +51,15 @@ export function NodeStateMark({ state }: { state: NodeState }) {
   );
 }
 
-/** Each Node as a select option, its state's word before its name, since an option is words alone. */
+/** Each Node as a select option led by its lamp, its state's word before its name. */
 export function useNodeOptions(nodes: readonly NodesNode[]): SelectOption<string>[] {
   const restarting = useRestarting(nodes);
-  return nodes.map((node) => ({
-    value: node.id,
-    label: `${nodeStates[restarting.has(node.id) ? "restarting" : stateOf(node)].word} ${node.name}`,
-  }));
+  return nodes.map((node) => {
+    const state = restarting.has(node.id) ? "restarting" : stateOf(node);
+    return {
+      value: node.id,
+      label: `${nodeStates[state].word} ${node.name}`,
+      leading: <NodeLamp state={state} decorative />,
+    };
+  });
 }

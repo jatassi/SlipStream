@@ -5,6 +5,7 @@ import { useListRootsSuspense, useListVolumesSuspense } from "../api/gen/query/r
 import { freeOf } from "../roots/root-columns";
 import { healthOfRoot } from "../roots/storage-block";
 import { levels } from "../health/levels";
+import { dotOf } from "../ui/count";
 import { Select } from "../ui/select";
 
 const levelWord = (level: HealthVolumeLevel | undefined) =>
@@ -41,10 +42,14 @@ export function RootPicker({
   return (
     <Select
       label={label}
-      options={roots.map((root) => ({
-        value: root.id,
-        label: `${levelWord(healthOfRoot(root, nodes, levelled)?.level)}${root.path} on ${names.get(root.nodeId) ?? root.nodeId} · ${freeOf(root, nodes)}`,
-      }))}
+      options={roots.map((root) => {
+        const level = healthOfRoot(root, nodes, levelled)?.level;
+        return {
+          value: root.id,
+          label: `${levelWord(level)}${root.path} on ${names.get(root.nodeId) ?? root.nodeId} · ${freeOf(root, nodes)}`,
+          leading: level === null || level === undefined ? undefined : dotOf(level),
+        };
+      })}
       value={value}
       onValueChange={onValueChange}
     />
