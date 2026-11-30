@@ -76,27 +76,27 @@ type RowProps = {
 function PhoneRow({ entry, poster = true }: RowProps) {
   const [open, setOpen] = useState(false);
   return (
-    <ListRow
-      leading={poster ? <Leading entry={entry} /> : undefined}
-      title={entry.words}
-      wrap
-      meta={<Meta entry={entry} />}
-      trailing={<Chevron />}
-      render={
-        // oxlint-disable-next-line jsx-a11y/control-has-associated-label -- ListRow fills the button with the entry's words and time
-        <button
-          type="button"
-          onClick={() => {
-            setOpen(true);
-          }}
-        />
-      }
-      opens={
-        <Sheet title={entry.words} open={open} onOpenChange={setOpen}>
-          <HistoryEntry id={entry.id} />
-        </Sheet>
-      }
-    />
+    <>
+      <ListRow
+        leading={poster ? <Leading entry={entry} /> : undefined}
+        title={entry.words}
+        wrap
+        meta={<Meta entry={entry} />}
+        trailing={<Chevron />}
+        render={
+          // oxlint-disable-next-line jsx-a11y/control-has-associated-label -- ListRow fills the button with the entry's words and time
+          <button
+            type="button"
+            onClick={() => {
+              setOpen(true);
+            }}
+          />
+        }
+      />
+      <Sheet title={entry.words} open={open} onOpenChange={setOpen}>
+        <HistoryEntry id={entry.id} />
+      </Sheet>
+    </>
   );
 }
 
