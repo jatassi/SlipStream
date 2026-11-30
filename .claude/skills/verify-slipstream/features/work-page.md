@@ -1,10 +1,10 @@
 # Work page
 
-One Work on one scroll. The hero sets the Work's backdrop behind its poster, its title treatment as the heading, the facts line with its first rating, pills for what its cells add up to, its overview, and its actions: Search, Editions, Monitored and the `More actions` menu with Edit, Refresh metadata, Rename files and Delete. Needs you lists what only an Admin can resolve. The Edition by Target matrix shows each wanted Edition's cells with their files, progress or failure, then Files and Kept files, About with the fields its type places there, and its Grabs and searches.
+One Work on one scroll. The hero shows its poster, which tints the colour field behind the app, its title treatment as the heading, the facts line with its first rating, pills for what its cells add up to, its overview, and its actions: Search, Editions, Monitored and the `More actions` menu with Edit, Refresh metadata, Rename files and Delete. Needs you lists what only an Admin can resolve. The Edition by Target matrix shows each wanted Edition's cells with their files, progress or failure, then Files and Kept files, About with the fields its type places there, and its Grabs and searches.
 
 ## Sub-features
 
-- `work-hero` The Salt Road's page on `movies` shows the backdrop, the poster and the title treatment as an image inside the `h1` named `The Salt Road`, the facts line `2022 · Movie · 1h 52m · PG-13 · Drama, Adventure` with its first rating, `IMDb 7.1`, the `Cells` pills, and the overview clamped to three lines with `More` (P-045).
+- `work-hero` The Salt Road's page on `movies` shows the poster, tinting the field from it, and the title treatment as an image inside the `h1` named `The Salt Road`, the facts line `2022 · Movie · 1h 52m · PG-13 · Drama, Adventure` with its first rating, `IMDb 7.1`, the `Cells` pills, and the overview clamped to three lines with `More` (P-045).
 - `work-hero-steady` while the title treatment is still loading, its place in the hero already has its full height, so `More actions for <title>` is at the same spot before and after the image arrives.
 - `work-needs-you` a Work with no library root reads `No library root for this Work` with `Open Library roots` under `Needs you`; a failed download reads one compact failure card named for the cell that failed, with `Search again`, and the pills read `failed`.
 - `work-needs-you-client-away` while a Grab's Torrent is in an external client that isn't responding, refused the sign-in or needs attention, and its Node is in step, `needs` holds `{kind: "waiting", grabId, code: "client_away"}`; an out-of-step Node reads `node_away` instead. Needs you shows it as `Waiting for Transmission on seedbox` with `Its download carries on once Transmission responds again.` and `Send to another client`, which opens `Send to another client`: every other client that can take it (`Built-in client on home`, each on, responding external as `qBittorrent on home`), and `Send` posts `{builtInOn}` or `{clientId}` to `POST /api/v1/grabs/{grabId}/send-to`, toasting `Sent <release> to the built-in client on home`. A client on the same Node that already has the torrent shows `grab_torrent_in_client`'s detail in the sheet.
@@ -120,7 +120,7 @@ Steps:
 ## Gotchas
 
 - On phone the nav bar holds the page's `h1`, so the hero's title is not a heading there: find the Work by `getByRole("heading", { name: "<title>", exact: true })`, which matches one element in either shell.
-- The hero's backdrop shows only once the ambient has sampled it, so a screenshot taken at once can lack it. Wait for the `img` inside the backdrop before capturing.
+- The field takes the poster's tint only once it has sampled the poster, so a screenshot taken at once can show it neutral. Wait a few seconds after the poster's `img` loads before capturing.
 - `Search` is exact: each cell's own button is named `Search for <Target>, <Edition>`, and the upgrades list has its own `Search` per row inside `Needs you`.
 - `Refresh metadata` while gone upstream is disabled, not hidden; the warning beside the actions says why.
 - `Files`' `Folder` reads the first listed file's folder, so a series with season folders reads one season's folder, such as `The Tin Signal [tvdbid-9100201]/Season 02`.
