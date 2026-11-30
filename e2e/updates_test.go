@@ -354,3 +354,19 @@ func TestTheFeedsFaultsNeverInstall(t *testing.T) {
 	}
 	u.settled(t, "home", toVersion, u.install(t))
 }
+
+// TestAWorldEndsWhileANodeRestartsForAnUpdate ends the world once home's
+// 9.0.1 has taken its update Backup in its start-up check: the stop ends
+// that attempt, the supervising parent starts 9.0.1 again, and the world
+// stops that start too.
+func TestAWorldEndsWhileANodeRestartsForAnUpdate(t *testing.T) {
+	t.Parallel()
+	u := launchUpdating(t, "update-rollback", func(s *scenario.Scenario) {
+		s.Nodes = slices.DeleteFunc(s.Nodes, func(n scenario.Node) bool { return n.Name != "home" })
+	})
+	u.install(t)
+	worldtest.Until(t, "home takes its update Backup", func() (bool, error) {
+		run, ok := u.record(t, "home").(*lifecycle.Update)
+		return ok && run.Stage == lifecycle.Trial && run.Backup != "", nil
+	})
+}
