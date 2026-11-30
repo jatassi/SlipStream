@@ -1,7 +1,4 @@
-import { Checkbox as BaseCheckbox } from "@base-ui/react/checkbox";
-import { MinusSignIcon, Tick02Icon } from "@hugeicons/core-free-icons";
-
-import { Icon } from "./icon";
+import { Checkbox as KitCheckbox } from "@jatassi/kit";
 
 /** How the change was made: shift held means a range, as a list reads it. */
 export type CheckedBy = { readonly shiftKey: boolean };
@@ -30,28 +27,22 @@ export function Checkbox({
   onCheckedChange: (checked: boolean, by: CheckedBy) => void;
   disabled?: boolean;
 }) {
+  const naming: { "aria-label"?: string; "aria-labelledby"?: string } =
+    labelledBy === undefined
+      ? hideLabel
+        ? { "aria-label": label }
+        : {}
+      : { "aria-labelledby": labelledBy };
   return (
-    <label className="inline-flex min-h-(--control-height) cursor-default items-center gap-2.5 text-body text-text select-none has-data-disabled:opacity-40 in-data-[density=touch]:gap-3 in-data-[density=touch]:text-body">
-      <BaseCheckbox.Root
-        {...(labelledBy === undefined
-          ? hideLabel && { "aria-label": label }
-          : { "aria-labelledby": labelledBy })}
-        checked={checked}
-        indeterminate={indeterminate}
-        onCheckedChange={(next, { event }) => {
-          onCheckedChange(next, { shiftKey: event instanceof MouseEvent && event.shiftKey });
-        }}
-        disabled={disabled}
-        className="flex size-4 shrink-0 items-center justify-center rounded-[4px] bg-well text-text ring-1 ring-line-float ring-inset transition-[background-color] duration-(--t-state) ease-kit in-data-[density=touch]:size-5.5 in-data-[density=touch]:rounded-[6px] data-checked:bg-ink data-checked:text-on-ink data-checked:ring-0 data-indeterminate:bg-ink data-indeterminate:text-on-ink data-indeterminate:ring-0 motion-reduce:transition-none"
-      >
-        <BaseCheckbox.Indicator>
-          <Icon
-            icon={indeterminate ? MinusSignIcon : Tick02Icon}
-            className="size-3 in-data-[density=touch]:size-4"
-          />
-        </BaseCheckbox.Indicator>
-      </BaseCheckbox.Root>
-      {!hideLabel && label}
-    </label>
+    <KitCheckbox
+      {...naming}
+      checked={indeterminate ? "indeterminate" : checked}
+      onCheckedChange={(next: unknown, { event }: { event?: Event | undefined }) => {
+        onCheckedChange(next === true, { shiftKey: event instanceof MouseEvent && event.shiftKey });
+      }}
+      disabled={disabled}
+    >
+      {hideLabel ? undefined : label}
+    </KitCheckbox>
   );
 }

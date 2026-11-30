@@ -1,4 +1,4 @@
-import type { ReactElement, ReactNode } from "react";
+import type { HTMLAttributes, ReactElement, ReactNode } from "react";
 
 import type { TrackersWindow } from "../api/gen/model";
 import type { Clock } from "../ui/clock";
@@ -20,7 +20,7 @@ function Row({
   tracker: string;
   clock: Clock;
   lanes: ReactNode;
-  link: ReactElement | undefined;
+  link: ReactElement<HTMLAttributes<HTMLElement>> | undefined;
 }) {
   const sentences = windowSentences(window, tracker, clock);
   return (
@@ -69,7 +69,7 @@ export function WindowList({
   tracker: string;
   clock: Clock;
   lanes?: (window: TrackersWindow) => ReactNode;
-  link: (window: TrackersWindow) => ReactElement | undefined;
+  link: (window: TrackersWindow) => ReactElement<HTMLAttributes<HTMLElement>> | undefined;
 }) {
   return (
     <Section title={title}>

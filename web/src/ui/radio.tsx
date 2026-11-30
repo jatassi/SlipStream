@@ -1,5 +1,4 @@
-import { Radio } from "@base-ui/react/radio";
-import { RadioGroup as BaseRadioGroup } from "@base-ui/react/radio-group";
+import { Radio, RadioGroup as KitRadioGroup } from "@jatassi/kit";
 import { type ReactNode, useId } from "react";
 
 /** A description sits under its label and is read as the radio's description. */
@@ -14,21 +13,14 @@ function RadioRow<V extends string>({
 }) {
   return (
     <div className="flex flex-col">
-      <label className="inline-flex min-h-(--control-height) cursor-default items-center gap-2.5 text-body text-text select-none has-data-disabled:opacity-40 in-data-[density=touch]:gap-3 in-data-[density=touch]:text-body">
-        <Radio.Root
-          value={option.value}
-          aria-describedby={option.description === undefined ? undefined : noteId}
-          className="flex size-4 shrink-0 items-center justify-center rounded-pill bg-well ring-1 ring-line-float ring-inset transition-[background-color] duration-(--t-state) ease-kit in-data-[density=touch]:size-5.5 data-checked:bg-ink data-checked:ring-0 motion-reduce:transition-none"
-        >
-          <Radio.Indicator className="size-1.5 rounded-pill bg-on-ink in-data-[density=touch]:size-2" />
-        </Radio.Root>
+      <Radio
+        value={option.value}
+        {...(option.description !== undefined && { "aria-describedby": noteId })}
+      >
         {option.label}
-      </label>
+      </Radio>
       {option.description !== undefined && (
-        <p
-          id={noteId}
-          className="-mt-1 mb-1 pl-6.5 text-small text-muted in-data-[density=touch]:pl-8.5 in-data-[density=touch]:text-body"
-        >
+        <p id={noteId} className="mb-1 pl-6.5 text-small text-muted">
           {option.description}
         </p>
       )}
@@ -50,27 +42,30 @@ export function RadioGroup<V extends string>({
   onValueChange: (value: V) => void;
 }) {
   const id = useId();
+  const byValue = new Map(options.map((option) => [option.value as string, option.value]));
   return (
-    <BaseRadioGroup
+    <KitRadioGroup
       aria-label={label}
       value={value}
       disabled={disabled}
-      onValueChange={(next) => {
-        onValueChange(next);
+      onValueChange={(next: string | null) => {
+        const picked = next === null ? undefined : byValue.get(next);
+        if (picked !== undefined) {
+          onValueChange(picked);
+        }
       }}
-      className="flex flex-col"
     >
       {options.map((option) => (
         <RadioRow key={option.value} option={option} noteId={`${id}-${option.value}`} />
       ))}
-    </BaseRadioGroup>
+    </KitRadioGroup>
   );
 }
 
 export type RadioCard<V extends string> = { value: V; label: string; mark: ReactNode };
 
 const card =
-  "flex min-h-14 items-center gap-3 rounded-card bg-panel px-3 py-2.5 text-left text-body font-strong text-text ring-1 ring-line ring-inset transition-[background-color,box-shadow] duration-(--t-state) ease-kit select-none hover:bg-btn2 in-data-[density=touch]:text-body data-checked:bg-btn2h data-checked:ring-2 data-checked:ring-text motion-reduce:transition-none";
+  "flex min-h-14 items-center rounded-card bg-lift-content px-3 py-2.5 text-body font-strong text-text ring-1 ring-line ring-inset transition-[background-color,box-shadow] duration-(--t-state) ease-kit select-none hover:bg-hover has-data-checked:ring-2 has-data-checked:ring-text motion-reduce:transition-none";
 
 /** Radio cards: each option its mark and name, three columns from a 448px container and two below. */
 export function RadioCards<V extends string>({
@@ -84,23 +79,31 @@ export function RadioCards<V extends string>({
   value: V;
   onValueChange: (value: V) => void;
 }) {
+  const byValue = new Map(options.map((option) => [option.value as string, option.value]));
   return (
     <div className="@container">
-      <BaseRadioGroup
+      <KitRadioGroup
         aria-label={label}
         value={value}
-        onValueChange={(next) => {
-          onValueChange(next);
+        onValueChange={(next: string | null) => {
+          const picked = next === null ? undefined : byValue.get(next);
+          if (picked !== undefined) {
+            onValueChange(picked);
+          }
         }}
         className="grid grid-cols-2 gap-2 @md:grid-cols-3"
       >
         {options.map((option) => (
-          <Radio.Root key={option.value} value={option.value} className={card}>
-            {option.mark}
-            <span className="min-w-0">{option.label}</span>
-          </Radio.Root>
+          <div key={option.value} className={card}>
+            <Radio value={option.value}>
+              <span className="flex min-w-0 items-center gap-3">
+                {option.mark}
+                <span className="min-w-0">{option.label}</span>
+              </span>
+            </Radio>
+          </div>
         ))}
-      </BaseRadioGroup>
+      </KitRadioGroup>
     </div>
   );
 }

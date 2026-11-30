@@ -1,4 +1,4 @@
-import { Progress } from "@base-ui/react/progress";
+import { Progress } from "@jatassi/kit";
 import type { ReactNode } from "react";
 
 import { Data } from "./data";
@@ -6,19 +6,15 @@ import { Data } from "./data";
 /** Live while the work moves, settled while it's paused or its numbers are an old sample. */
 export type Motion = "live" | "settled";
 
-const looks: { readonly [M in Motion]: { readonly track: string; readonly fill: string } } = {
-  live: {
-    track: "bg-btn2 ring-1 ring-line-float ring-inset",
-    fill: "relative overflow-hidden bg-linear-to-r from-text to-ink transition-[width] duration-1000 ease-linear after:absolute after:inset-0 after:animate-(--sheen) after:bg-linear-to-r after:from-transparent after:via-[rgba(255,255,255,.55)] after:to-transparent motion-reduce:transition-none motion-reduce:after:animate-none",
-  },
-  settled: { track: "bg-btn2", fill: "bg-muted" },
-};
-
 /** A whole percent of done over total, floored so it reads 100 only when done. `empty` is the percent with nothing to do. */
 export const percentOf = (done: number, total: number, empty: 0 | 100): number =>
   total === 0 ? empty : Math.floor((done / total) * 100);
 
-/** Work that is moving, as a 6px bar whichever its motion, so a pause never shifts the row. */
+/**
+ * Work that is moving, as a 6px bar whichever its motion, so a pause never
+ * shifts the row. A live bar is the kit's, which shimmers while it runs; a
+ * settled one holds still.
+ */
 export function ProgressBar({
   label,
   value,
@@ -28,21 +24,25 @@ export function ProgressBar({
   value: number;
   motion: Motion;
 }) {
-  // Base UI appends a hidden "x" to the bar's children, which leaks into the
-  // text of the row around it, so the bar renders its track as its only child.
-  const track = (
-    <Progress.Track className={`h-1.5 overflow-hidden rounded-pill ${looks[motion].track}`}>
-      <Progress.Indicator className={`rounded-pill ${looks[motion].fill}`} />
-    </Progress.Track>
-  );
+  if (motion === "live") {
+    return (
+      <span className="block w-full">
+        <Progress value={value} aria-label={label} />
+      </span>
+    );
+  }
   return (
-    <Progress.Root
-      value={value}
+    <div
+      // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- the settled bar matches the kit's live one, which a native progress can't
+      role="progressbar"
       aria-label={label}
-      data-motion={motion}
-      className="w-full"
-      render={(props) => <div {...props}>{track}</div>}
-    />
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={value}
+      className="h-1.5 w-full overflow-hidden rounded-pill bg-btn2"
+    >
+      <div className="h-full rounded-pill bg-muted" style={{ width: `${value}%` }} />
+    </div>
   );
 }
 

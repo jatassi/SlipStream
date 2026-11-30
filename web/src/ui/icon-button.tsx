@@ -1,6 +1,5 @@
-import { Button as BaseButton } from "@base-ui/react/button";
 import type { IconSvgElement } from "@hugeicons/react";
-import type { ComponentProps } from "react";
+import { Button as KitButton, type ButtonProps as KitButtonProps } from "@jatassi/kit";
 
 import { Icon } from "./icon";
 import { Spinner } from "./spinner";
@@ -13,25 +12,32 @@ export function IconButton({
   className = "",
   ...props
 }: Omit<
-  ComponentProps<typeof BaseButton>,
-  "className" | "children" | "aria-label" | "focusableWhenDisabled"
+  KitButtonProps,
+  | "variant"
+  | "size"
+  | "icon"
+  | "lead"
+  | "pendingLabel"
+  | "morphKey"
+  | "children"
+  | "aria-label"
+  | "focusableWhenDisabled"
 > & {
   icon: IconSvgElement;
   label: string;
   /** A spinner takes the icon's place, and the button keeps its focus but can't be pressed. */
   busy?: boolean;
-  className?: string;
 }) {
   return (
-    <BaseButton
+    <KitButton
       {...props}
+      variant="ghost"
+      lead={busy ? <Spinner /> : <Icon icon={icon} className="size-4" />}
       disabled={disabled || busy}
       focusableWhenDisabled={busy}
       aria-busy={busy || undefined}
       aria-label={label}
-      className={`inline-flex size-(--icon-button-size) shrink-0 items-center justify-center rounded-pill text-muted transition-[background-color,color,scale] duration-(--t-state) ease-kit data-disabled:opacity-40 not-data-disabled:hover:bg-btn2 not-data-disabled:hover:text-text not-data-disabled:active:scale-[.97] motion-reduce:transition-none motion-reduce:not-data-disabled:active:scale-100 ${busy ? "data-disabled:opacity-100" : ""} ${className}`}
-    >
-      {busy ? <Spinner /> : <Icon icon={icon} />}
-    </BaseButton>
+      className={`aspect-square justify-center px-0 ${className}`}
+    />
   );
 }

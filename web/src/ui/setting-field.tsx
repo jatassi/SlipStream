@@ -120,7 +120,7 @@ function Body<K extends SettingKind>({ kind, field, onSave, onWarn, onSaved }: B
 }
 
 const rowLook =
-  "-mx-2 inline-flex min-h-(--control-height) max-w-[calc(100%+1rem)] items-center gap-1.5 rounded-field px-2 py-1 text-left text-pretty text-text transition-colors duration-(--t-state) ease-kit hover:bg-btn2 data-popup-open:bg-btn2";
+  "-mx-2 inline-flex min-h-(--control-height) max-w-[calc(100%+1rem)] items-center gap-1.5 rounded-field px-2 py-1 text-left text-pretty text-text transition-colors duration-(--t-state) ease-kit hover:bg-btn2 data-open:bg-btn2";
 
 const withUnitsKept = (words: string): string => words.replaceAll(/(?<=\d) (?=\S)/gu, "\u00A0");
 

@@ -1,8 +1,8 @@
-import { Popover as BasePopover } from "@base-ui/react/popover";
+import { Popover as KitPopover, PopoverContent } from "@jatassi/kit";
 import { type ReactNode, useCallback, useEffect, useState } from "react";
 
+import { useNamed } from "./named";
 import { detailPopup } from "./popover";
-import { usePortalDensity } from "./portal-density";
 
 const openDelay = 120;
 const closeDelay = 160;
@@ -106,17 +106,20 @@ export function cellTrigger<C>(controls: CellPopoverControls<C>, cell: C) {
  * A press on the anchored cell, or focus moving back to it, comes before that
  * cell's click, which unpins. Closing here would make the click pin again.
  */
-function towardsAnchor(details: BasePopover.Root.ChangeEventDetails, anchor: HTMLElement) {
+type Dismissal = { readonly reason: string; readonly event?: Event | undefined };
+
+function towardsAnchor(details: Dismissal, anchor: HTMLElement) {
   if (details.reason !== "outside-press" && details.reason !== "focus-out") {
     return false;
   }
   const { event } = details;
-  const to = event instanceof FocusEvent ? event.relatedTarget : event.target;
+  const to =
+    event instanceof FocusEvent && event.type === "focusout" ? event.relatedTarget : event?.target;
   return to instanceof Node && anchor.contains(to);
 }
 
 function dismissalOf<C>({ shown: { open, at }, controls }: CellPopoverState<C>) {
-  return (next: boolean, details: BasePopover.Root.ChangeEventDetails) => {
+  return (next: boolean, details: Dismissal) => {
     if (next || at === null || towardsAnchor(details, at.el)) {
       return;
     }
@@ -136,37 +139,33 @@ export function CellPopover<C>({
   label: (cell: C) => string;
   children: (cell: C) => ReactNode;
 }) {
-  const { density, probe } = usePortalDensity();
   const { open, at } = state.shown;
   const pinned = open && at?.pinned === true;
+  const { naming, name } = useNamed(at === null ? undefined : label(at.cell));
   const focusWhenPinned = useCallback(
     (popup: HTMLDivElement | null) => {
       if (pinned) {
-        popup?.focus();
+        popup?.focus({ preventScroll: true });
       }
     },
     [pinned],
   );
   return (
-    <>
-      {probe}
-      <BasePopover.Root open={open} onOpenChange={dismissalOf(state)}>
-        <BasePopover.Portal data-density={density}>
-          <BasePopover.Positioner anchor={at?.el} sideOffset={6} collisionPadding={12}>
-            <BasePopover.Popup
-              ref={focusWhenPinned}
-              aria-label={at === null ? undefined : label(at.cell)}
-              initialFocus={false}
-              finalFocus={false}
-              onPointerEnter={state.controls.stay}
-              onPointerLeave={state.controls.leave}
-              className={detailPopup}
-            >
-              {at === null ? null : children(at.cell)}
-            </BasePopover.Popup>
-          </BasePopover.Positioner>
-        </BasePopover.Portal>
-      </BasePopover.Root>
-    </>
+    <KitPopover open={open} onOpenChange={dismissalOf(state)}>
+      {name}
+      <PopoverContent
+        ref={focusWhenPinned}
+        anchor={at?.el ?? null}
+        collisionPadding={12}
+        {...naming}
+        initialFocus="none"
+        finalFocus="none"
+        onPointerEnter={state.controls.stay}
+        onPointerLeave={state.controls.leave}
+        className={detailPopup}
+      >
+        {at === null ? null : children(at.cell)}
+      </PopoverContent>
+    </KitPopover>
   );
 }

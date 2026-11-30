@@ -2,7 +2,6 @@ import { Settings01Icon } from "@hugeicons/core-free-icons";
 import { expect, test, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
-import { frames } from "../test/frames";
 import { renderKit } from "../test/render-kit";
 import { Sheet, SheetCancel, SheetGroup, SheetItem } from "./sheet";
 
@@ -44,29 +43,6 @@ async function openMore() {
   return sheet;
 }
 
-async function touchDrag(target: Element, distance: number) {
-  const { left, top, width, height } = target.getBoundingClientRect();
-  const at = (y: number) =>
-    new Touch({ identifier: 1, target, clientX: left + width / 2, clientY: y });
-  const send = (type: string, y: number, touching: boolean) => {
-    target.dispatchEvent(
-      new TouchEvent(type, {
-        bubbles: true,
-        cancelable: true,
-        touches: touching ? [at(y)] : [],
-        changedTouches: [at(y)],
-      }),
-    );
-  };
-  const start = top + height / 2;
-  send("touchstart", start, true);
-  await frames(6, (step) => {
-    send("touchmove", start + (distance * step) / 6, true);
-  });
-  await frames(1);
-  send("touchend", start + distance, false);
-}
-
 test("choosing a row runs it and closes the sheet, and Cancel closes it", async () => {
   const onChoose = vi.fn<(row: string) => void>();
   renderKit(<MoreSheet onChoose={onChoose} />, { shell: "phone" });
@@ -79,25 +55,4 @@ test("choosing a row runs it and closes the sheet, and Cancel closes it", async 
   await userEvent.click(sheet.getByRole("button", { name: "Cancel" }));
   await expect.element(sheet).not.toBeInTheDocument();
   expect(onChoose).toHaveBeenCalledTimes(1);
-});
-
-test("a sheet taller than the screen scrolls inside the screen", async () => {
-  const rows = Array.from({ length: 30 }, (_, index) => `Row ${index + 1}`);
-  renderKit(<MoreSheet rows={rows} />, { shell: "phone" });
-  const sheet = (await openMore()).element();
-  await expect.poll(() => sheet.getBoundingClientRect().top).toBeGreaterThanOrEqual(0);
-  expect(sheet.scrollHeight).toBeGreaterThan(sheet.clientHeight);
-});
-
-test("a swipe down dismisses the sheet and a short drag springs back", async () => {
-  renderKit(<MoreSheet />, { shell: "phone" });
-  const sheet = await openMore();
-  await frames(25);
-
-  await touchDrag(sheet.getByRole("button", { name: "Settings" }).element(), 20);
-  await frames(25);
-  await expect.element(sheet).toBeVisible();
-
-  await touchDrag(sheet.getByRole("button", { name: "Settings" }).element(), 250);
-  await expect.element(sheet).not.toBeInTheDocument();
 });

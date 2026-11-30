@@ -13,7 +13,7 @@ import type {
   WorksLevel,
   WorksWorkView,
 } from "../../api/gen/model";
-import type { SwitchChecked } from "../../ui/switch";
+import type { SwitchChecked } from "../../ui/row-switch";
 import type { Slot } from "../../ui/episode-strip";
 import { codeOf } from "../fields-by-tier";
 import { anyCut, cutNameOf, fileOf } from "../page/matrix-model";

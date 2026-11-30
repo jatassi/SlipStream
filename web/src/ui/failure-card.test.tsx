@@ -60,9 +60,9 @@ test("a phone failure card holds its other actions behind More", async () => {
     />,
     { shell: "phone" },
   );
-  await expect.element(page.getByRole("button", { name: "Remove" })).not.toBeInTheDocument();
+  await expect.element(page.getByRole("menuitem", { name: "Remove" })).not.toBeInTheDocument();
   await page.getByRole("button", { name: "More" }).click();
-  await expect.element(page.getByRole("button", { name: "Remove" })).toBeVisible();
+  await expect.element(page.getByRole("menuitem", { name: "Remove" })).toBeVisible();
 });
 
 test("a compact failure card drops its stage track", async () => {

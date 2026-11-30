@@ -1,8 +1,7 @@
-import { Popover as BasePopover } from "@base-ui/react/popover";
+import { Popover as KitPopover, PopoverContent, PopoverTrigger } from "@jatassi/kit";
 import type { ReactElement, ReactNode } from "react";
 
-import { floatingPanel } from "./floating";
-import { usePortalDensity } from "./portal-density";
+import { useNamed } from "./named";
 
 export const hoverOpening = { openOnHover: true, closeDelay: 160 } as const;
 
@@ -21,9 +20,10 @@ export type PopoverProps = {
 
 const widths = { 340: "w-[340px]", 400: "w-[400px]" } as const;
 
-const popupLook = `max-w-(--available-width) p-4 text-(length:--body-size) leading-(--body-line-height) ${floatingPanel}`;
+export const detailPopup = `${widths[340]} max-w-(--available-width) text-body`;
 
-export const detailPopup = `${widths[340]} ${popupLook}`;
+// UI SDK's --available-height stops at the popup, so its content reads the room as --popup-room.
+const room = "[--popup-room:var(--available-height)]";
 
 export function Popover({
   trigger,
@@ -33,20 +33,18 @@ export function Popover({
   children,
   ...root
 }: PopoverProps) {
-  const { density, probe } = usePortalDensity();
+  const { naming, name } = useNamed(label);
   return (
-    <>
-      {probe}
-      <BasePopover.Root {...root}>
-        <BasePopover.Trigger render={trigger} {...opening[opensOn]} />
-        <BasePopover.Portal data-density={density}>
-          <BasePopover.Positioner sideOffset={6} collisionPadding={12}>
-            <BasePopover.Popup aria-label={label} className={`${widths[width]} ${popupLook}`}>
-              {children}
-            </BasePopover.Popup>
-          </BasePopover.Positioner>
-        </BasePopover.Portal>
-      </BasePopover.Root>
-    </>
+    <KitPopover {...root} {...opening[opensOn]}>
+      <PopoverTrigger render={trigger} />
+      {name}
+      <PopoverContent
+        {...naming}
+        collisionPadding={12}
+        className={`${widths[width]} max-w-(--available-width) text-body ${room}`}
+      >
+        {children}
+      </PopoverContent>
+    </KitPopover>
   );
 }

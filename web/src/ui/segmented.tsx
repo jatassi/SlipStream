@@ -1,5 +1,4 @@
-import { Radio } from "@base-ui/react/radio";
-import { RadioGroup } from "@base-ui/react/radio-group";
+import { Segmented as KitSegmented } from "@jatassi/kit";
 
 import { scrollFadeLook, useScrollFade } from "./scroll-fade";
 import { useShell } from "./shell-context";
@@ -33,28 +32,31 @@ export function Segmented<V extends string>({
   onValueChange: (value: V) => void;
 }) {
   const { ref, fade } = useScrollFade();
+  const phone = useShell() === "phone";
   return (
-    <RadioGroup
+    <div
       ref={ref}
       data-fade={fade}
-      aria-label={label}
-      value={value}
-      disabled={disabled}
-      onValueChange={(next) => {
-        onValueChange(next);
-      }}
-      className={`${segmentedTracks[useShell()]} ${scrollFadeLook} data-disabled:opacity-40`}
+      className={phone ? `w-full overflow-x-auto ${scrollFadeLook}` : "inline-flex"}
     >
-      {options.map((option) => (
-        <Radio.Root
-          key={option.value}
-          value={option.value}
-          className={`${segmentedOption} data-checked:bg-btn2h data-checked:text-text data-checked:shadow-[0_1px_3px_rgba(0,0,0,.28)]`}
-        >
-          {option.label}
-          {option.count === undefined ? null : <SegmentCount count={option.count} />}
-        </Radio.Root>
-      ))}
-    </RadioGroup>
+      <KitSegmented<V>
+        aria-label={label}
+        value={value}
+        disabled={disabled}
+        onValueChange={onValueChange}
+        options={options.map((option) => ({
+          value: option.value,
+          label:
+            option.count === undefined ? (
+              option.label
+            ) : (
+              <span className="inline-flex items-center gap-1.5">
+                {option.label}
+                <SegmentCount count={option.count} />
+              </span>
+            ),
+        }))}
+      />
+    </div>
   );
 }

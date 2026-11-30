@@ -198,20 +198,20 @@ test("at the Touch density one row action holds the moves and the tie", async ()
   await expect.element(page.getByRole("button", { name: "Move WEB", exact: true })).toBeVisible();
 
   await userEvent.click(page.getByRole("button", { name: "Actions for WEB" }));
-  await userEvent.click(page.getByRole("button", { name: "Tie with the one above" }));
+  await userEvent.click(page.getByRole("menuitem", { name: "Tie with the one above" }));
   await expect.poll(shown).toEqual(["Rank 1Bluray", "Rank 1WEB", "Rank 2HDTV"]);
   await expect.element(page.getByRole("button", { name: "Actions for WEB" })).toHaveFocus();
 
   await userEvent.click(page.getByRole("button", { name: "Actions for HDTV" }));
-  await userEvent.click(page.getByRole("button", { name: "Move up" }));
+  await userEvent.click(page.getByRole("menuitem", { name: "Move up" }));
   await expect.poll(shown).toEqual(["Rank 1HDTV", "Rank 2Bluray", "Rank 2WEB"]);
   await expect.element(announced()).toMatchTextContent(/HDTV.+rank 1 of 2/u);
 
   await userEvent.click(page.getByRole("button", { name: "Actions for HDTV" }));
-  await expect.element(page.getByRole("button", { name: "Move down" })).toBeVisible();
-  await expect.element(page.getByRole("button", { name: "Move up" })).not.toBeInTheDocument();
-  await userEvent.click(page.getByRole("button", { name: "Cancel" }));
+  await expect.element(page.getByRole("menuitem", { name: "Move down" })).toBeVisible();
+  await expect.element(page.getByRole("menuitem", { name: "Move up" })).not.toBeInTheDocument();
+  await userEvent.keyboard("{Escape}");
   await userEvent.click(page.getByRole("button", { name: "Actions for WEB" }));
-  await userEvent.click(page.getByRole("button", { name: "Untie from the one above" }));
+  await userEvent.click(page.getByRole("menuitem", { name: "Untie from the one above" }));
   await expect.poll(shown).toEqual(["Rank 1HDTV", "Rank 2Bluray", "Rank 3WEB"]);
 });

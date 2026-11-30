@@ -58,12 +58,12 @@ test("a named strip is an image of its counts in the state order, sized by them"
 });
 
 test("an empty strip says so, and one the words beside it name stays silent", async () => {
-  renderKit(
+  const strips = renderKit(
     <>
       <EpisodeStrip strip={segmentsOf([], "header")} look="header" named />
       <EpisodeStrip strip={segmentsOf(inOrder(["met"]), "edge")} look="edge" named={false} />
     </>,
   );
   await expect.element(page.getByRole("img", { name: "Nothing to download" })).toBeVisible();
-  expect(document.querySelectorAll("[aria-hidden=true]")).toHaveLength(1);
+  expect(strips.querySelectorAll("[aria-hidden=true]")).toHaveLength(1);
 });

@@ -1,9 +1,7 @@
-import { Field } from "@base-ui/react/field";
-import { OTPField } from "@base-ui/react/otp-field";
-import { Alert02Icon } from "@hugeicons/core-free-icons";
+import { Input } from "@jatassi/kit";
+import { type ClipboardEvent, type KeyboardEvent, useId, useRef } from "react";
 
 import { errorText, useFieldContext } from "./form-context";
-import { Icon } from "./icon";
 
 export const pinLength = 4;
 
@@ -20,6 +18,85 @@ export type PinInputProps = {
   className?: string;
 };
 
+const digitsOf = (text: string) => text.replaceAll(/\D/gu, "");
+
+type Entry = Pick<PinInputProps, "value" | "onValueChange" | "onComplete" | "autoSubmit">;
+
+// Typing a digit fills its box and moves on, Backspace empties the last
+// filled box and moves back, and a paste fills the boxes from the first.
+function usePinEntry({ value, onValueChange, onComplete, autoSubmit = false }: Entry) {
+  const slots = useRef<(HTMLInputElement | null)[]>([]);
+  const focus = (slot: number) => {
+    slots.current[Math.min(Math.max(slot, 0), pinLength - 1)]?.focus();
+  };
+  const change = (next: string) => {
+    const pin = digitsOf(next).slice(0, pinLength);
+    onValueChange(pin);
+    focus(pin.length);
+    if (pin.length === pinLength && pin !== value) {
+      onComplete?.(pin);
+      if (autoSubmit) {
+        slots.current[0]?.form?.requestSubmit();
+      }
+    }
+  };
+  return {
+    attach: (slot: number) => (element: HTMLInputElement | null) => {
+      slots.current[slot] = element;
+    },
+    type: (slot: number, typed: string) => {
+      const digit = digitsOf(typed).slice(-1);
+      if (digit !== "") {
+        change(value.slice(0, slot) + digit + value.slice(slot + 1));
+      }
+    },
+    back: (slot: number) => (event: KeyboardEvent<HTMLInputElement>) => {
+      if (event.key !== "Backspace") {
+        return;
+      }
+      event.preventDefault();
+      const at = slot < value.length ? slot : value.length - 1;
+      if (at >= 0) {
+        onValueChange(value.slice(0, at) + value.slice(at + 1));
+        focus(at);
+      }
+    },
+    paste: (event: ClipboardEvent<HTMLInputElement>) => {
+      event.preventDefault();
+      change(event.clipboardData.getData("text"));
+    },
+    /** A box past the next empty one sends focus back to it. */
+    hold: (slot: number) => () => {
+      if (slot > value.length) {
+        focus(value.length);
+      }
+    },
+  };
+}
+
+// The first box takes the field's label, and each other box names its digit.
+function slotNaming(
+  {
+    id,
+    label,
+    autoComplete,
+    name,
+    error,
+  }: Pick<PinInputProps, "label" | "autoComplete" | "error"> & {
+    id: string;
+    name: string | undefined;
+  },
+  slot: number,
+) {
+  return {
+    ...(slot === 0
+      ? { id, autoComplete, ...(name !== undefined && { name }) }
+      : { "aria-label": `${label} digit ${slot + 1} of ${pinLength}`, autoComplete: "off" }),
+    ...(error !== undefined && { "aria-invalid": true, "aria-describedby": `${id}-error` }),
+  };
+}
+
+/** Four masked digit boxes that hold one PIN. */
 export function PinInput({
   label,
   value,
@@ -32,49 +109,42 @@ export function PinInput({
   keypad = false,
   className = "",
 }: PinInputProps) {
+  const id = useId();
+  const entry = usePinEntry({
+    value,
+    onValueChange,
+    autoSubmit,
+    ...(onComplete && { onComplete }),
+  });
   return (
-    <Field.Root
-      name={name}
-      invalid={error !== undefined}
-      className={`flex flex-col gap-1.5 ${className}`}
-    >
-      <Field.Label className="text-body font-title text-muted in-data-[density=touch]:text-body in-data-[density=touch]:font-title">
+    <div className={`flex flex-col gap-1.5 ${className}`}>
+      <label htmlFor={id} className="text-small font-strong text-muted">
         {label}
-      </Field.Label>
-      <OTPField.Root
-        length={pinLength}
-        mask
-        validationType="numeric"
-        inputMode={keypad ? "none" : "numeric"}
-        autoComplete={autoComplete}
-        autoSubmit={autoSubmit}
-        value={value}
-        onValueChange={onValueChange}
-        {...(onComplete && { onValueComplete: onComplete })}
-        className="flex gap-2"
-      >
+      </label>
+      <div className="flex gap-2">
         {Array.from({ length: pinLength }, (_, slot) => (
-          <OTPField.Input
+          <Input
             key={slot}
-            aria-label={slot === 0 ? undefined : `${label} digit ${slot + 1} of ${pinLength}`}
-            className="h-(--input-height) w-10 rounded-field bg-well text-center text-body text-text tabular-nums ring-1 ring-line ring-inset in-data-[density=touch]:w-12 in-data-[density=touch]:text-[16px]"
+            ref={entry.attach(slot)}
+            {...slotNaming({ id, label, autoComplete, name, error }, slot)}
+            inputMode={keypad ? "none" : "numeric"}
+            value={value.charAt(slot)}
+            onValueChange={(typed: string) => {
+              entry.type(slot, typed);
+            }}
+            onKeyDown={entry.back(slot)}
+            onPaste={entry.paste}
+            onFocus={entry.hold(slot)}
+            className="w-10 text-center tabular-nums [-webkit-text-security:disc]"
           />
         ))}
-      </OTPField.Root>
-      <PinError error={error} />
-    </Field.Root>
-  );
-}
-
-function PinError({ error }: { error: string | undefined }) {
-  return error === undefined ? null : (
-    <Field.Error
-      match
-      className="flex items-center gap-1.5 text-small text-bad in-data-[density=touch]:text-body"
-    >
-      <Icon icon={Alert02Icon} className="size-3.5 shrink-0" />
-      {error}
-    </Field.Error>
+      </div>
+      {error !== undefined && (
+        <p id={`${id}-error`} className="text-small text-bad">
+          {error}
+        </p>
+      )}
+    </div>
   );
 }
 

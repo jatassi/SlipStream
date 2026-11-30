@@ -1,5 +1,4 @@
-import { Field } from "@base-ui/react/field";
-import { Input } from "@base-ui/react/input";
+import { Field, Input } from "@jatassi/kit";
 import { type ReactNode, useState } from "react";
 
 import { Button } from "./button";
@@ -63,18 +62,15 @@ function TypedField({
   onEntry: (entry: string) => void;
 }) {
   return (
-    <Field.Root className="flex flex-col gap-1.5">
-      <Field.Label className="text-body font-title text-muted in-data-[density=touch]:text-body in-data-[density=touch]:font-title">
-        {label}
-      </Field.Label>
+    <Field label={label}>
       <Input
         value={entry}
         onValueChange={onEntry}
         autoComplete="off"
         spellCheck={false}
-        className={`h-(--input-height) min-w-0 rounded-field bg-well px-3 text-body text-text ring-1 ring-line ring-inset in-data-[density=touch]:text-[16px] ${dataFont}`}
+        className={dataFont}
       />
-    </Field.Root>
+    </Field>
   );
 }
 
@@ -114,7 +110,7 @@ export function ConfirmDialog({
           {dismissLabel}
         </Button>
         <Button
-          look={look}
+          look={look === "fail" ? "on-fail" : look}
           busy={busy}
           disabled={confirmDisabled || (typed !== undefined && entry !== typed.value)}
           onClick={() => void confirm()}

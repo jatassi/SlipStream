@@ -1,5 +1,3 @@
-import { Meter as BaseMeter } from "@base-ui/react/meter";
-
 import { Data } from "./data";
 
 /**
@@ -60,35 +58,33 @@ function valueText(lane: Lane, risk: boolean) {
 
 function LaneBar({ lane, risk, size }: { lane: Lane; risk: boolean; size: LaneSize }) {
   const end = endOf(lane);
-  const track =
-    end === 0 ? (
-      <BaseMeter.Track
-        className={`${sizes[size].lane} rounded-pill ring-1 ring-line-float ring-inset`}
-      />
-    ) : (
-      <BaseMeter.Track className={`${sizes[size].lane} overflow-hidden rounded-pill bg-btn2`}>
-        <BaseMeter.Indicator className="rounded-pill bg-muted" />
-      </BaseMeter.Track>
-    );
+  const max = Math.max(end, 1);
+  const value = Math.min(lane.value, end);
   return (
-    <BaseMeter.Root
-      value={Math.min(lane.value, end)}
-      max={Math.max(end, 1)}
+    <div
+      // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a native meter can't hold the rule and goal marks laid over its lane
+      role="meter"
       aria-label={lane.label}
-      getAriaValueText={() => valueText(lane, risk)}
+      aria-valuemin={0}
+      aria-valuemax={max}
+      aria-valuenow={value}
+      aria-valuetext={valueText(lane, risk)}
       className="relative w-full"
-      render={(props) => (
-        <div {...props}>
-          {track}
-          {lane.goal !== undefined && lane.goal < end && (
-            <Mark kind="goal" at={lane.goal} end={end} size={size} />
-          )}
-          {lane.rule !== undefined && (
-            <Mark kind={risk ? "risk" : "rule"} at={lane.rule} end={end} size={size} />
-          )}
+    >
+      {end === 0 ? (
+        <div className={`${sizes[size].lane} rounded-pill ring-1 ring-line-float ring-inset`} />
+      ) : (
+        <div className={`${sizes[size].lane} overflow-hidden rounded-pill bg-btn2`}>
+          <div className="h-full rounded-pill bg-muted" style={{ width: percent(value, max) }} />
         </div>
       )}
-    />
+      {lane.goal !== undefined && lane.goal < end && (
+        <Mark kind="goal" at={lane.goal} end={end} size={size} />
+      )}
+      {lane.rule !== undefined && (
+        <Mark kind={risk ? "risk" : "rule"} at={lane.rule} end={end} size={size} />
+      )}
+    </div>
   );
 }
 

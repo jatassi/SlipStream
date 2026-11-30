@@ -1,9 +1,8 @@
-import { Popover as BasePopover } from "@base-ui/react/popover";
+import { Popover as KitPopover, PopoverContent, PopoverTrigger } from "@jatassi/kit";
 import type { ReactNode } from "react";
 
-import { labelPopup } from "./floating";
+import { useNamed } from "./named";
 import { hoverOpening } from "./popover";
-import { usePortalDensity } from "./portal-density";
 
 /** One sentence that ends in a period, as a definition reads on hover or tap. */
 export type Definition = `${string}.`;
@@ -26,12 +25,13 @@ export const definedWord = "underline decoration-faint decoration-dotted underli
 const trigger =
   "relative inline-flex rounded-pill before:absolute before:-inset-x-1 before:-inset-y-2 focus-visible:outline-2 focus-visible:outline-offset-2";
 
-const notePopup = `max-w-[min(280px,var(--available-width))] text-pretty whitespace-pre-line ${labelPopup}`;
+const notePopup =
+  "max-w-[min(280px,var(--available-width))] text-small text-pretty whitespace-pre-line";
 
 /**
  * Draws a look around a term's word. A term with a definition underlines the
  * word with a dotted line and makes the whole look one button, which opens the
- * definition on hover, tap and Enter in the tooltip's glass label.
+ * definition on hover, tap and Enter in a float.
  */
 export function Defined({
   term,
@@ -62,28 +62,21 @@ export function HoverNote({
   note: string;
   children: ReactNode;
 }) {
-  const { density, probe } = usePortalDensity();
+  const { naming, name: named } = useNamed(name);
   return (
-    <>
-      {probe}
-      <BasePopover.Root>
-        <BasePopover.Trigger
-          render={
-            // oxlint-disable-next-line jsx-a11y/role-supports-aria-props -- ARIA 1.3's aria-description keeps the note out of the row's text
-            <button type="button" aria-description={note} className={trigger}>
-              {children}
-            </button>
-          }
-          {...hoverOpening}
-        />
-        <BasePopover.Portal data-density={density}>
-          <BasePopover.Positioner sideOffset={6} collisionPadding={12}>
-            <BasePopover.Popup aria-label={name} initialFocus={false} className={notePopup}>
-              {note}
-            </BasePopover.Popup>
-          </BasePopover.Positioner>
-        </BasePopover.Portal>
-      </BasePopover.Root>
-    </>
+    <KitPopover {...hoverOpening}>
+      <PopoverTrigger
+        render={
+          // oxlint-disable-next-line jsx-a11y/role-supports-aria-props -- ARIA 1.3's aria-description keeps the note out of the row's text
+          <button type="button" aria-description={note} className={trigger}>
+            {children}
+          </button>
+        }
+      />
+      {named}
+      <PopoverContent {...naming} initialFocus="none" collisionPadding={12} className={notePopup}>
+        {note}
+      </PopoverContent>
+    </KitPopover>
   );
 }

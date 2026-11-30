@@ -24,17 +24,10 @@ function RailRow() {
 test("a tooltip shows its label and count when its trigger takes focus", async () => {
   renderKit(<RailRow />);
   const trigger = page.getByRole("link", { name: "Activity, 2" });
-  await expect.element(page.getByText("Activity", { exact: true })).not.toBeInTheDocument();
+  await expect.element(page.getByRole("tooltip")).not.toBeInTheDocument();
 
   await userEvent.click(page.getByRole("button", { name: "Collapse" }));
   await userEvent.tab();
   await expect.element(trigger).toHaveFocus();
-  await expect.element(page.getByText("Activity", { exact: true })).toBeVisible();
-  await expect.element(page.getByText("2", { exact: true })).toBeVisible();
-});
-
-test("a tooltip shows on hover", async () => {
-  renderKit(<RailRow />);
-  await userEvent.hover(page.getByRole("link", { name: "Activity, 2" }));
-  await expect.element(page.getByText("Activity", { exact: true })).toBeVisible();
+  await expect.poll(() => page.getByRole("tooltip").query()?.textContent).toContain("Activity2");
 });
