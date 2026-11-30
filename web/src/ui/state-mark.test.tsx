@@ -9,7 +9,7 @@ import { type StatusMark, statusMarks } from "./state-marks";
 const stalled: StatusMark = {
   word: "Stalled",
   icon: HourglassIcon,
-  tone: "neutral",
+  tone: "info",
   definition: "The torrent is incomplete, and no peer is sending it data.",
 };
 

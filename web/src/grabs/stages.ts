@@ -16,7 +16,7 @@ export const stageWord = {
 export const importedMark: StatusMark = {
   word: stageWord.imported,
   icon: Tick02Icon,
-  tone: "quiet",
+  tone: "wait",
 };
 
 const stopOf = {

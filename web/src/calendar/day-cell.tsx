@@ -11,12 +11,12 @@ import { type StatusMark, type Tone, stateOrder, statusMarks } from "../ui/state
 import { CalendarRow, rowKey, rowWords } from "./calendar-row";
 
 const toneInks: { readonly [T in Tone]: string } = {
-  fail: "text-bad",
+  bad: "text-bad",
   warn: "text-run",
-  quiet: "text-muted",
-  neutral: "text-muted",
-  live: "text-text",
-  met: "text-text",
+  wait: "text-muted",
+  info: "text-muted",
+  run: "text-text",
+  ok: "text-text",
 };
 
 /** A mark's icon alone, its word for a screen reader. */
