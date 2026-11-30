@@ -40,7 +40,7 @@ export function ChoiceSet({
           <p className="text-small text-muted in-data-[density=touch]:text-body">{description}</p>
         )
       ) : (
-        <p role="alert" className="text-small text-bad">
+        <p role="alert" className="text-small text-bad-text">
           {error}
         </p>
       )}

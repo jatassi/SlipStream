@@ -135,7 +135,7 @@ export function ScoresSection({ draft, onChange }: SectionProps<TargetDraft>) {
       fields
       summary={<span aria-live="polite">{lead}</span>}
       action={warnings.map((warning) => (
-        <p key={warning} className="flex items-start gap-1.5 text-run">
+        <p key={warning} className="flex items-start gap-1.5 text-run-text">
           <Icon icon={Alert02Icon} className="mt-0.5 size-4 shrink-0" />
           {warning}
         </p>

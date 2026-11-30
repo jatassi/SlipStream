@@ -102,7 +102,7 @@ function NodeKind({ form, field, nodes }: Drawn) {
           {errorText(control.state.meta.errors) === undefined ? (
             field.help !== "" && <p className="text-small text-muted">{field.help}</p>
           ) : (
-            <p role="alert" className="text-small text-bad">
+            <p role="alert" className="text-small text-bad-text">
               {errorText(control.state.meta.errors)}
             </p>
           )}

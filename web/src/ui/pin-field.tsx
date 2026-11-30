@@ -70,7 +70,7 @@ function PinError({ error }: { error: string | undefined }) {
   return error === undefined ? null : (
     <Field.Error
       match
-      className="flex items-center gap-1.5 text-small text-bad in-data-[density=touch]:text-body"
+      className="flex items-center gap-1.5 text-small text-bad-text in-data-[density=touch]:text-body"
     >
       <Icon icon={Alert02Icon} className="size-3.5 shrink-0" />
       {error}

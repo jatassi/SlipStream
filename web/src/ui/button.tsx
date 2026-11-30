@@ -13,7 +13,7 @@ const looks: { readonly [L in ButtonLook]: string } = {
   primary: "bg-ink text-on-ink",
   ghost:
     "bg-transparent text-muted not-data-disabled:hover:bg-btn2 not-data-disabled:hover:text-text",
-  fail: "bg-bad text-on-bad",
+  fail: "bg-bad-solid text-on-bad",
   warn: "bg-run text-on-ink",
 };
 

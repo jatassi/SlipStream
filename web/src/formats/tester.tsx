@@ -44,7 +44,7 @@ export function NamesBox({
       />
       <p
         id={`${id}-message`}
-        className={`text-small in-data-[density=touch]:text-body ${problem === undefined ? "text-muted" : "text-bad"}`}
+        className={`text-small in-data-[density=touch]:text-body ${problem === undefined ? "text-muted" : "text-bad-text"}`}
       >
         {problem ?? `One per line, up to ${String(nameLimit)}.`}
       </p>

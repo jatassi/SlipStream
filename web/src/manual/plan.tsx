@@ -39,7 +39,7 @@ function Folded({ folded }: { folded: GrabsFolded }) {
         {folded.groups.map((group) => (
           <li
             key={group.words}
-            className={`flex items-center gap-1.5 ${group.fault ? "text-bad" : ""}`}
+            className={`flex items-center gap-1.5 ${group.fault ? "text-bad-text" : ""}`}
           >
             {group.fault && (
               <>

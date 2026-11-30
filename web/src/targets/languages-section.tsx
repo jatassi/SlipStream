@@ -141,7 +141,7 @@ function WantRow({
           {wantMeanings(want)}
         </p>
         {twice && (
-          <p role="alert" className="text-small text-bad in-data-[density=touch]:text-body">
+          <p role="alert" className="text-small text-bad-text in-data-[density=touch]:text-body">
             {duplicateWords(want)}
           </p>
         )}

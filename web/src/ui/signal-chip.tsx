@@ -7,7 +7,7 @@ import { Icon } from "./icon";
 export type Signal = "fail" | "warn" | "ok";
 
 export const signals: { readonly [S in Signal]: { icon: IconSvgElement; className: string } } = {
-  fail: { icon: CancelCircleIcon, className: "bg-bad text-on-bad" },
+  fail: { icon: CancelCircleIcon, className: "bg-bad-solid text-on-bad" },
   warn: { icon: Alert02Icon, className: "bg-run text-on-ink" },
   ok: { icon: CheckmarkCircle02Icon, className: "bg-ok text-on-ink" },
 };

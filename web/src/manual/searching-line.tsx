@@ -29,7 +29,7 @@ function IndexerLine({
         <span className="font-title text-text">{line.name}</span>
         {line.failed && <SignalChip kind="fail">Failed</SignalChip>}
       </span>
-      <span className={`min-w-0 ${line.failed ? "text-bad" : ""}`}>{line.sentence}</span>
+      <span className={`min-w-0 ${line.failed ? "text-bad-text" : ""}`}>{line.sentence}</span>
       <span className="flex items-center justify-end gap-2">
         {line.indexerId !== null && (
           <Button

@@ -30,7 +30,7 @@ const popup =
 const row =
   "flex h-(--menu-item-height) w-full items-center gap-3 px-4 text-left text-dialog-title font-title outline-none hover:bg-btn2h focus-visible:bg-btn2h focus-visible:shadow-[inset_0_-2px_0_var(--text)]";
 
-export const tones = { default: "text-text", danger: "text-bad" } as const;
+export const tones = { default: "text-text", danger: "text-bad-text" } as const;
 
 export type Tone = keyof typeof tones;
 

@@ -76,7 +76,7 @@ export function TaskRuns({ runs, clock }: { runs: readonly TasksRun[]; clock: Cl
         <ExpandList label="Runs">
           {runs.map((run) => (
             <ExpandRow key={run.id} head={<RunHead run={run} clock={clock} />}>
-              {run.cause !== null && <p className="mb-2 text-bad">{run.cause}</p>}
+              {run.cause !== null && <p className="mb-2 text-bad-text">{run.cause}</p>}
               <RunUnits run={run} />
             </ExpandRow>
           ))}

@@ -21,7 +21,7 @@ export function CinemaSources({
           onChange({ ...draft, cinema });
         }}
       />
-      <p className="flex items-center gap-1.5 text-small text-run">
+      <p className="flex items-center gap-1.5 text-small text-run-text">
         <Icon icon={Alert02Icon} className="size-3.5 shrink-0" />
         Cinema recordings (CAM, TS, TELESYNC, HDCAM) are filmed in a theatre. They rank below every
         other quality. Accept them only if you want cinema recordings.

@@ -67,7 +67,7 @@ export function RuleLine({ tracker: { name, rule, privacy } }: { tracker: Tracke
 function Attention({ attention }: { attention: readonly TrackersAttention[] }) {
   return attention.map(({ level, text }) =>
     level === "warn" ? (
-      <span key={text} className="text-run">
+      <span key={text} className="text-run-text">
         <Icon
           icon={signals.warn.icon}
           className="mr-1.5 inline-block size-[0.9em] align-[-0.1em]"

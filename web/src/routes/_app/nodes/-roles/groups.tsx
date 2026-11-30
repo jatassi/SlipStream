@@ -24,8 +24,8 @@ import { Icon } from "../../../../ui/icon";
 import { SwitchControl } from "../../../../ui/switch";
 
 const hintLooks = {
-  block: { icon: CancelCircleIcon, className: "text-bad" },
-  warn: { icon: Alert02Icon, className: "text-run" },
+  block: { icon: CancelCircleIcon, className: "text-bad-text" },
+  warn: { icon: Alert02Icon, className: "text-run-text" },
 } as const;
 
 function HintLine({ hint }: { hint: Hint }) {

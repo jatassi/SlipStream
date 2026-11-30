@@ -13,8 +13,8 @@ export type StatusPart =
   | { kind: "warning"; text: string; href: string };
 
 const signalLink = {
-  failure: { icon: signals.fail.icon, ink: "text-bad" },
-  warning: { icon: signals.warn.icon, ink: "text-run" },
+  failure: { icon: signals.fail.icon, ink: "text-bad-text" },
+  warning: { icon: signals.warn.icon, ink: "text-run-text" },
 } as const;
 
 function Part({ part }: { part: StatusPart }) {

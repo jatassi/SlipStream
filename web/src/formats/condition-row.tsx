@@ -102,7 +102,7 @@ function KindField({
           onChange({ ...condition, kind, value: blankValue(kind) });
         }}
       />
-      {problem !== undefined && <p className="mt-1.5 text-small text-bad">{problem}</p>}
+      {problem !== undefined && <p className="mt-1.5 text-small text-bad-text">{problem}</p>}
     </div>
   );
 }
