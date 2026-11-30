@@ -260,7 +260,7 @@ func offlineRollback(env Env, cfg Config, d lifecycle.Dir, lib *libraryDB) (upda
 
 var (
 	errWorkerRollback = errors.New("this Node is a Worker. Roll back the Controller, and each Worker follows it")
-	errTypedMismatch  = errors.New("the version you typed isn't the one Roll back returns to. Nothing changed")
+	errTypedMismatch  = errors.New("that isn't the version Roll back returns to. Nothing changed")
 )
 
 // rollbackRefused words why Roll back isn't offered for the terminal.
@@ -273,12 +273,12 @@ func rollbackRefused(err error) error {
 }
 
 var rollbackWords = map[updates.RollbackReason]string{
-	updates.NoPrevious:        "Roll back isn't available: SlipStream has no previous version to go back to. A rollback or a restore spends it, and the next update sets it again",
-	updates.BackupDeleted:     "Roll back isn't available: the Backup taken before the update was deleted. To keep Roll back available longer next time, raise Keep the newest Backups taken before updates and restores in Settings > Backups",
-	updates.FilesMissing:      "Roll back isn't available: SlipStream no longer has the files of the previous version",
-	updates.OnDocker:          "Roll back isn't available: this Node runs in Docker. Pull the previous image and recreate the container",
-	updates.OnDevelopment:     "Roll back isn't available: this is a development build",
-	updates.ControllerChanged: "Roll back isn't available: this machine became the Controller after the update",
+	updates.NoPrevious:        "Roll back isn't available. SlipStream has no previous version to go back to until the next update",
+	updates.BackupDeleted:     "Roll back isn't available. The Backup taken before the update was deleted. To keep Roll back available longer next time, raise Keep the newest Backups taken before updates and restores in Settings > Backups",
+	updates.FilesMissing:      "Roll back isn't available. SlipStream no longer has the files of the previous version",
+	updates.OnDocker:          "Roll back isn't available. This Node runs in Docker. Pull the previous image and recreate the container",
+	updates.OnDevelopment:     "Roll back isn't available. This is a development build",
+	updates.ControllerChanged: "Roll back isn't available. This Node became the Controller after the update",
 }
 
 // typedVersion prints lines and answers version, else the line typed at
@@ -303,8 +303,7 @@ func rollbackLines(p updates.RollbackPreview) []string {
 	v := p.Version.String()
 	lines := []string{
 		"Roll back to " + v + "?",
-		"SlipStream restores the Backup taken before the update, on " + p.Backup.TakenAt.Local().Format("Jan 2 at 3:04 PM") + ". " + lostWords(p.Lost) + " Files already on disk stay where they are.",
-		"Settings return to what they were in the Backup.",
+		"SlipStream restores the Backup taken before the update, on " + p.Backup.TakenAt.Local().Format("Jan 2 at 3:04 PM") + ". " + lostWords(p.Lost) + " Settings go back to what they were in that Backup. Files already on disk stay where they are.",
 		"Before it starts, SlipStream takes a Backup of the library as it is now, so you can go back to it.",
 		"Afterwards:",
 		"- SlipStream runs Reconciling. Searches and removals wait until every Node is on " + v + " and SlipStream has checked the torrents and files on it.",
@@ -327,7 +326,7 @@ func lostWords(l history.Lost) string {
 	if len(parts) == 0 {
 		return "Everything since then is lost."
 	}
-	return "Everything since then is lost: " + strings.Join(parts, " and ") + "."
+	return "Everything since then is lost, including " + strings.Join(parts, " and ") + "."
 }
 
 // serveUpdateRollback is UpdateRollbackOp on the running Controller.

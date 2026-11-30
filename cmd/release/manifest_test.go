@@ -312,3 +312,55 @@ func writeTestTarball(t *testing.T, path string, files map[string][]byte) {
 	}
 	writeTestFile(t, path, b.Bytes())
 }
+
+func TestReleaseKeysReadsEachWholeKeyFile(t *testing.T) {
+	_, first, err := minisign.GenerateKey(rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, second, err := minisign.GenerateKey(rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	goFile := func(k minisign.PrivateKey) string {
+		text, err := k.MarshalText()
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(text)
+	}
+	cFile := func(k minisign.PrivateKey) string {
+		_, key, _ := strings.Cut(goFile(k), "\n")
+		return "untrusted comment: minisign secret key\n" + key + "\n"
+	}
+	encrypted, err := minisign.EncryptKey("password", first)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct {
+		name string
+		text string
+		want []minisign.PrivateKey
+	}{
+		{"two files written by aead.dev/minisign, joined", goFile(first) + goFile(second), []minisign.PrivateKey{first, second}},
+		{"two files written by the minisign CLI, joined", cFile(first) + cFile(second), []minisign.PrivateKey{first, second}},
+		{"one file between blank lines", "\n" + cFile(second) + "\n\n", []minisign.PrivateKey{second}},
+		{"an encrypted key", string(encrypted), nil},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			got, err := releaseKeys(c.text)
+			if c.want == nil {
+				if err == nil {
+					t.Fatalf("read %d keys from an encrypted key file", len(got))
+				}
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !slices.EqualFunc(got, c.want, func(a, b minisign.PrivateKey) bool { return a.Equal(b) }) {
+				t.Errorf("read %d keys, want %d in order", len(got), len(c.want))
+			}
+		})
+	}
+}

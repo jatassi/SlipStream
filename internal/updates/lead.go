@@ -267,7 +267,7 @@ func rolledBackAuto(f LeadFacts) (LeadState, []LeadAction, bool) {
 func needsAdmin(f LeadFacts) (LeadState, []LeadAction, bool) {
 	for i, row := range f.Rows {
 		if m, ok := row.(Manual); ok {
-			return NeedsAdmin{Node: f.Nodes[i].Name, Version: f.Nodes[i].Want, Pull: m.Pull}, []LeadAction{CheckNow}, true
+			return NeedsAdmin{Node: f.Nodes[i].Name, Version: f.Nodes[i].Want, Pull: m.Pull}, f.withRollBack(CheckNow), true
 		}
 	}
 	return nil, nil, false

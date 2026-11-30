@@ -209,11 +209,7 @@ test("on phone, the Node row opens a sheet of Nodes that switches Node", async (
   await userEvent.click(sheet.getByRole("button", { name: "Offline seedbox" }));
   await expect.poll(() => router.state.location.href).toBe(`/nodes/${seedboxId}`);
   await expect
-    .element(
-      page.getByText(
-        "seedbox is offline. Its version and listeners show again when it reconnects.",
-      ),
-    )
+    .element(page.getByText("seedbox is offline. Its listeners show again when it reconnects."))
     .toBeVisible();
   await expect.element(page.getByRole("button", { name: "Offline seedbox Node" })).toBeVisible();
 });

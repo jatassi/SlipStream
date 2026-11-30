@@ -350,8 +350,8 @@ func TestUpdateNowSwapsAndPasses(t *testing.T) {
 		if n := r.entries("update_installed"); n != 1 {
 			t.Errorf("History holds %d Update installed entries, want 1", n)
 		}
-		if code := r.problem(http.MethodPost, "/api/v1/updates/cancel", ""); code != "no_update" {
-			t.Errorf("Cancel after the pass answered %s, want no_update", code)
+		if code := r.problem(http.MethodPost, "/api/v1/updates/cancel", ""); code != "not_updating" {
+			t.Errorf("Cancel after the pass answered %s, want not_updating", code)
 		}
 		if code := r.problem(http.MethodGet, "/api/v1/updates/install/preview", ""); code != "no_update" {
 			t.Errorf("the preview after the pass answered %s, want no_update", code)

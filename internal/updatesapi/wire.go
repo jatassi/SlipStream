@@ -12,7 +12,7 @@ import (
 
 type view struct {
 	Current   *string             `json:"current" doc:"This Node's version, such as 2.5.0; null for a development build"`
-	Lead      api.OneOf[lead]     `json:"lead" doc:"The state the page leads with, and its facts. The web words it"`
+	Lead      api.OneOf[lead]     `json:"lead" doc:"The state the page leads with and its facts. The web client writes the sentence"`
 	Actions   []string            `json:"actions" enum:"check,install,cancel,rollBack" nullable:"false" doc:"What the Admin may do now"`
 	Candidate api.Nullable[found] `json:"candidate" doc:"The version an update would install; null when there is none"`
 	WhatsNew  []release           `json:"whatsNew" nullable:"false" doc:"Every version after this one up to the candidate, newest first"`
@@ -28,7 +28,7 @@ type found struct {
 	Version   string    `json:"version" doc:"Such as 2.5.1"`
 	Beta      bool      `json:"beta"`
 	Published time.Time `json:"published" doc:"When GitHub published it"`
-	Skipped   bool      `json:"skipped" doc:"It failed its start-up check here, or a rollback left it. Only Update now installs it"`
+	Skipped   bool      `json:"skipped" doc:"Its start-up check failed here, or an Admin rolled back from it. Only Update now installs it"`
 }
 
 type release struct {
@@ -72,9 +72,9 @@ type runStep struct {
 }
 
 type details struct {
-	LastCheck   *time.Time `json:"lastCheck" doc:"When SlipStream last asked GitHub for new versions; null before it has"`
-	CheckResult string     `json:"checkResult" enum:"ok,failing,limited" doc:"limited: GitHub's rate limit refused the check"`
-	KeyID       *string    `json:"keyId" doc:"The key that verified the candidate's files; null with no candidate"`
+	LastCheck   *time.Time `json:"lastCheck" doc:"When the last check that worked ran; null before one has"`
+	CheckResult string     `json:"checkResult" enum:"ok,failing,limited" doc:"ok: the last check worked; failing: GitHub isn't responding; limited: GitHub is limiting requests from this network"`
+	KeyID       *string    `json:"keyId" doc:"The key that verified this version's files; null when no update installed it"`
 }
 
 type job struct {
@@ -109,7 +109,7 @@ type (
 		State  string `json:"state" enum:"updating"`
 		Node   string `json:"node" doc:"The Node updating now"`
 		To     string `json:"to"`
-		Others int    `json:"others" minimum:"0" doc:"How many other Nodes still update"`
+		Others int    `json:"others" minimum:"0" doc:"How many other Nodes are already on the new version"`
 	}
 	rollingBackLead struct {
 		State string `json:"state" enum:"rollingBack"`
@@ -124,12 +124,12 @@ type (
 		State   string `json:"state" enum:"needsAdmin"`
 		Node    string `json:"node" doc:"The Docker Node to update by hand"`
 		Version string `json:"version"`
-		Pull    string `json:"pull" doc:"The command that pulls the new image"`
+		Pull    string `json:"pull" doc:"The image to pull, such as ghcr.io/jatassi/slipstream:2.5.1"`
 	}
 	dockerControllerLead struct {
 		State   string `json:"state" enum:"dockerController"`
 		Version string `json:"version"`
-		Pull    string `json:"pull" doc:"The command that pulls the new image"`
+		Pull    string `json:"pull" doc:"The image to pull, such as ghcr.io/jatassi/slipstream:2.5.1"`
 	}
 	spaceShortLead struct {
 		State   string    `json:"state" enum:"spaceShort"`
@@ -216,7 +216,7 @@ type (
 	}
 	manualRow struct {
 		State string `json:"state" enum:"manual"`
-		Pull  string `json:"pull" doc:"The command that pulls the new image"`
+		Pull  string `json:"pull" doc:"The image to pull, such as ghcr.io/jatassi/slipstream:2.5.1"`
 	}
 	offlineRow struct {
 		State string `json:"state" enum:"offline"`
@@ -310,12 +310,12 @@ func (spanKind) Values() []string { return spanKinds[:] }
 type preview struct {
 	Version string   `json:"version" doc:"The version Update now installs"`
 	Stops   []job    `json:"stops" nullable:"false" doc:"The jobs running now, which finish or stop before the restart"`
-	Streams []stream `json:"streams" nullable:"false" doc:"Each restarting Node that is playing to someone"`
+	Streams []stream `json:"streams" nullable:"false" doc:"Each restarting Node that streams play through"`
 }
 
 type stream struct {
 	Node    string `json:"node" doc:"The Node's name"`
-	Playing int    `json:"playing" minimum:"1" doc:"How many people it plays to"`
+	Playing int    `json:"playing" minimum:"1" doc:"How many streams play through it now"`
 }
 
 type previewOutput struct{ Body preview }
@@ -333,7 +333,7 @@ type nodeInput struct {
 type rollbackPreview struct {
 	Version       string         `json:"version" doc:"The version Roll back returns to"`
 	Backup        backup         `json:"backup" doc:"The Backup it restores"`
-	Lost          lost           `json:"lost" doc:"What changed since the Backup, which the rollback undoes"`
+	Lost          lost           `json:"lost" doc:"The Grabs and Imports since the Backup, which the rollback undoes"`
 	DockerWorkers []dockerWorker `json:"dockerWorkers" nullable:"false" doc:"Each Docker Worker to go back by hand"`
 }
 
@@ -343,14 +343,13 @@ type backup struct {
 }
 
 type lost struct {
-	Grabs    int `json:"grabs" minimum:"0"`
-	Imports  int `json:"imports" minimum:"0"`
-	Settings int `json:"settings" minimum:"0" doc:"Settings changes"`
+	Grabs   int `json:"grabs" minimum:"0"`
+	Imports int `json:"imports" minimum:"0"`
 }
 
 type dockerWorker struct {
 	Name string `json:"name"`
-	Pull string `json:"pull" doc:"The command that pulls the old image"`
+	Pull string `json:"pull" doc:"The image to pull, such as ghcr.io/jatassi/slipstream:2.5.0"`
 }
 
 type rollbackPreviewOutput struct{ Body rollbackPreview }

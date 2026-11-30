@@ -56,7 +56,8 @@ const (
 // stays while its child runs, since on Unix the child's own restarts exec
 // in the same process; a desktop parent leaves once the update is over.
 // Both trial rows start the child again, so the rollback runs in the
-// child's resume.
+// child's resume. A child that exits 0 at trial was stopped, so the
+// parent exits too and the next start resumes the trial, as under systemd.
 func NextSupervision(o Observation, foreground bool) Action {
 	u, updating := o.Record.(*lifecycle.Update)
 	trying := updating && (u.Stage == lifecycle.UpdateSwapped || u.Stage == lifecycle.Trial)
@@ -70,7 +71,7 @@ func NextSupervision(o Observation, foreground bool) Action {
 		return ExitZero
 	case updating && u.Stage == lifecycle.UpdateSwapped:
 		return PutBackAndStartFrom
-	case updating && u.Stage == lifecycle.Trial:
+	case updating && u.Stage == lifecycle.Trial && *o.Exited != exitcode.OK:
 		return StartAgain
 	case restoring && !foreground:
 		return ExitZero

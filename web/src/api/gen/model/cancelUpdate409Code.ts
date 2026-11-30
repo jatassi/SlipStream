@@ -1,1 +1,5 @@
-export type CancelUpdate409Code = "no_update" | "superseded" | "too_late_to_cancel" | "worker_node";
+export type CancelUpdate409Code =
+  | "not_updating"
+  | "superseded"
+  | "too_late_to_cancel"
+  | "worker_node";

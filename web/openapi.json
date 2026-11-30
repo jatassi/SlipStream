@@ -35671,7 +35671,7 @@
         "additionalProperties": false,
         "properties": {
           "checkResult": {
-            "description": "limited: GitHub's rate limit refused the check",
+            "description": "ok: the last check worked; failing: GitHub isn't responding; limited: GitHub is limiting requests from this network",
             "enum": [
               "ok",
               "failing",
@@ -35680,14 +35680,14 @@
             "type": "string"
           },
           "keyId": {
-            "description": "The key that verified the candidate's files; null with no candidate",
+            "description": "The key that verified this version's files; null when no update installed it",
             "type": [
               "string",
               "null"
             ]
           },
           "lastCheck": {
-            "description": "When SlipStream last asked GitHub for new versions; null before it has",
+            "description": "When the last check that worked ran; null before one has",
             "format": "date-time",
             "type": [
               "string",
@@ -35736,7 +35736,7 @@
         "additionalProperties": false,
         "properties": {
           "pull": {
-            "description": "The command that pulls the new image",
+            "description": "The image to pull, such as ghcr.io/jatassi/slipstream:2.5.1",
             "type": "string"
           },
           "state": {
@@ -35763,7 +35763,7 @@
             "type": "string"
           },
           "pull": {
-            "description": "The command that pulls the old image",
+            "description": "The image to pull, such as ghcr.io/jatassi/slipstream:2.5.0",
             "type": "string"
           }
         },
@@ -35897,7 +35897,7 @@
             "type": "string"
           },
           "skipped": {
-            "description": "It failed its start-up check here, or a rollback left it. Only Update now installs it",
+            "description": "Its start-up check failed here, or an Admin rolled back from it. Only Update now installs it",
             "type": "boolean"
           },
           "version": {
@@ -36105,18 +36105,11 @@
             "format": "int64",
             "minimum": 0,
             "type": "integer"
-          },
-          "settings": {
-            "description": "Settings changes",
-            "format": "int64",
-            "minimum": 0,
-            "type": "integer"
           }
         },
         "required": [
           "grabs",
-          "imports",
-          "settings"
+          "imports"
         ],
         "type": "object"
       },
@@ -36124,7 +36117,7 @@
         "additionalProperties": false,
         "properties": {
           "pull": {
-            "description": "The command that pulls the new image",
+            "description": "The image to pull, such as ghcr.io/jatassi/slipstream:2.5.1",
             "type": "string"
           },
           "state": {
@@ -36148,7 +36141,7 @@
             "type": "string"
           },
           "pull": {
-            "description": "The command that pulls the new image",
+            "description": "The image to pull, such as ghcr.io/jatassi/slipstream:2.5.1",
             "type": "string"
           },
           "state": {
@@ -36379,7 +36372,7 @@
             "type": "array"
           },
           "streams": {
-            "description": "Each restarting Node that is playing to someone",
+            "description": "Each restarting Node that streams play through",
             "items": {
               "$ref": "#/components/schemas/UpdatesStream"
             },
@@ -36470,7 +36463,7 @@
           },
           "lost": {
             "$ref": "#/components/schemas/UpdatesLost",
-            "description": "What changed since the Backup, which the rollback undoes"
+            "description": "The Grabs and Imports since the Backup, which the rollback undoes"
           },
           "version": {
             "description": "The version Roll back returns to",
@@ -36663,7 +36656,7 @@
             "type": "string"
           },
           "playing": {
-            "description": "How many people it plays to",
+            "description": "How many streams play through it now",
             "format": "int64",
             "minimum": 1,
             "type": "integer"
@@ -36790,7 +36783,7 @@
             "type": "string"
           },
           "others": {
-            "description": "How many other Nodes still update",
+            "description": "How many other Nodes are already on the new version",
             "format": "int64",
             "minimum": 0,
             "type": "integer"
@@ -36852,7 +36845,7 @@
           },
           "lead": {
             "$ref": "#/components/schemas/UpdatesLead",
-            "description": "The state the page leads with, and its facts. The web words it"
+            "description": "The state the page leads with and its facts. The web client writes the sentence"
           },
           "nodes": {
             "description": "This Node first, then every other",
@@ -119380,7 +119373,7 @@
                       "properties": {
                         "code": {
                           "enum": [
-                            "no_update",
+                            "not_updating",
                             "superseded",
                             "too_late_to_cancel",
                             "worker_node"

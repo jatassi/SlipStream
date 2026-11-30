@@ -109,7 +109,7 @@ func (f *Follower) Run(ctx context.Context) error {
 		case ctx.Err() != nil:
 			return nil
 		case err != nil && rpc.CodeOf(err) != rpc.CodeUnavailable && rpc.CodeOf(err) != rpc.CodeResourceExhausted:
-			f.cfg.Log.Warn("SlipStream couldn't update to "+want.String()+". It asks the Controller again in "+f.cfg.Timings.AskAgain.String()+".", "err", err.Error())
+			f.cfg.Log.Warn("SlipStream couldn't update to "+want.String()+". It tries again in "+f.cfg.Timings.AskAgain.String()+".", "err", err.Error())
 		}
 		again.Reset(f.cfg.Timings.AskAgain)
 	}
@@ -371,7 +371,7 @@ func (f *Follower) Pass(ctx context.Context, rec *lifecycle.Update) error {
 		err = cacheOld(f.cfg.Cache, rec.Moves, f.cfg.Timings.WindowsRetry)
 	}
 	if err != nil {
-		f.cfg.Log.Warn("SlipStream couldn't delete the previous version's files", "err", err.Error())
+		f.cfg.Log.Warn("SlipStream couldn't move the previous version's files into the update cache", "err", err.Error())
 	}
 	return nil
 }

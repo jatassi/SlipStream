@@ -635,16 +635,17 @@ type goTestLog struct {
 }
 
 // goTimeout is what go test's -timeout panic says: its first line and the
-// tests it lists as running.
+// tests it lists as running, with how long each had run.
 type goTimeout struct {
 	panic   string
 	running []string
+	ran     []time.Duration
 	// listing is true while the lines are the running tests.
 	listing bool
 }
 
 // goRunningTest is a line of the -timeout panic's running tests.
-var goRunningTest = regexp.MustCompile(`^\t\t(\S+) \(`)
+var goRunningTest = regexp.MustCompile(`^\t\t(\S+) \((\S+)\)`)
 
 // timeout records a -timeout panic's lines as they come.
 func (l *goTestLog) timeout(pkg, output string) {
@@ -661,7 +662,13 @@ func (l *goTestLog) timeout(pkg, output string) {
 			t.listing = false
 			return
 		}
+		ran, err := time.ParseDuration(m[2])
+		if err != nil {
+			t.listing = false
+			return
+		}
 		t.running = append(t.running, m[1])
+		t.ran = append(t.ran, ran)
 	}
 }
 
@@ -755,16 +762,25 @@ func (l *goTestLog) packageEnded(pkg string, failed bool) error {
 }
 
 // timedOut records each test a package's -timeout panic lists as running,
-// with the panic, and prints them, since their output may have gone to a
-// test that passed.
+// with the panic, and prints them with how long each had run, since their
+// output may have gone to a test that passed. A top-level test weighs the
+// time the panic says it had run, which go test reports nowhere else, so
+// the next plan doesn't take it for an average test and pack it into a
+// crowded part.
 func (l *goTestLog) timedOut(pkg string, t *goTimeout) error {
-	for _, test := range t.running {
+	var out strings.Builder
+	out.WriteString(t.panic + "\nrunning tests:\n")
+	for i, test := range t.running {
+		if !strings.Contains(test, "/") {
+			l.record(testEvent{Package: pkg, Test: test, Elapsed: t.ran[i].Seconds()})
+		}
 		f := failure{Package: pkg, Test: test, Message: t.panic}
 		l.run.failed = slices.DeleteFunc(l.run.failed, func(o failure) bool { return o.key() == f.key() })
 		l.run.failed = append(l.run.failed, f)
 		delete(l.held, f.key())
+		fmt.Fprintf(&out, "\t%s (%s)\n", test, t.ran[i])
 	}
-	return l.print(t.panic + "\nrunning tests:\n\t" + strings.Join(t.running, "\n\t") + "\n")
+	return l.print(out.String())
 }
 
 // packageFailed records the tests still running when their package

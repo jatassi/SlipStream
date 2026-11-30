@@ -269,6 +269,35 @@ func TestABackupErrorInATrialRollsBack(t *testing.T) {
 	}
 }
 
+func TestAStopDuringTheTrialBackupResumesTheTrial(t *testing.T) {
+	env := oldLibrary(t)
+	p := swappedProgram(t)
+	writeRecord(t, env, p.run(lifecycle.UpdateSwapped, 0, ""))
+	var restarts atomic.Int32
+	env = onVersion(env, toVersion, p, &restarts)
+	stopping := env
+	var stop context.CancelFunc
+	sabotage(&stopping, func(*storing.Volume) { stop() })
+	synctest.Test(t, func(t *testing.T) {
+		stopping, _ := inMemory(stopping)
+		ctx, cancel := context.WithCancel(t.Context())
+		defer cancel()
+		stop = cancel
+		if _, err := Start(ctx, stopping); ExitCode(err) != ExitOK {
+			t.Fatalf("start = %v (exit %d), want a stop", err, ExitCode(err))
+		}
+		u, ok := record(t, env).(*lifecycle.Update)
+		if at, _ := p.at(t); !ok || u.Stage != lifecycle.Trial || u.Attempts != 1 || u.Backup != "" || at != toVersion || restarts.Load() != 0 {
+			t.Fatalf("record %+v, %s at the path, %d restarts; want the trial's first attempt kept on %s", record(t, env), at, restarts.Load(), toVersion)
+		}
+		n, _ := startInMemory(t, env)
+		u, ok = record(t, env).(*lifecycle.Update)
+		if !ok || u.Stage != lifecycle.Trial || u.Backup == "" || n.phase() != PhaseReady || restarts.Load() != 0 {
+			t.Fatalf("record %+v, phase %s, %d restarts; want the trial resumed with its Backup named", record(t, env), n.phase(), restarts.Load())
+		}
+	})
+}
+
 func put(t *testing.T, path string, b []byte) {
 	t.Helper()
 	if err := os.WriteFile(path, b, 0o600); err != nil {

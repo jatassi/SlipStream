@@ -23,7 +23,7 @@ export function System({ node }: { node: NodesNode }) {
       return (
         <Section title="System">
           <Empty look="sheet">
-            {node.name} is offline. Its version and listeners show again when it reconnects.
+            {node.name} is offline. Its listeners show again when it reconnects.
           </Empty>
         </Section>
       );

@@ -1723,11 +1723,7 @@ export const getPreviewRollbackResponseMock = (
       pull: faker.string.alpha({ length: { min: 10, max: 20 } }),
     }),
   ),
-  lost: {
-    grabs: faker.number.int({ min: 0 }),
-    imports: faker.number.int({ min: 0 }),
-    settings: faker.number.int({ min: 0 }),
-  },
+  lost: { grabs: faker.number.int({ min: 0 }), imports: faker.number.int({ min: 0 }) },
   version: faker.string.alpha({ length: { min: 10, max: 20 } }),
   ...overrideResponse,
 });

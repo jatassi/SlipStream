@@ -41,6 +41,8 @@ func viewOf(v updates.View) view {
 	}
 	if c := v.Candidate; c != nil {
 		out.Candidate = api.Some(found{Version: c.Version.String(), Beta: c.Channel == manifest.Beta, Published: c.Published, Skipped: c.Skipped})
+	}
+	if v.KeyID != "" {
 		out.Details.KeyID = &v.KeyID
 	}
 	for i, w := range v.WhatsNew {

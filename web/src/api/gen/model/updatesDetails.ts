@@ -1,15 +1,15 @@
 import type { UpdatesDetailsCheckResult } from "./updatesDetailsCheckResult.ts";
 
 export interface UpdatesDetails {
-  /** limited: GitHub's rate limit refused the check */
+  /** ok: the last check worked; failing: GitHub isn't responding; limited: GitHub is limiting requests from this network */
   checkResult: UpdatesDetailsCheckResult;
   /**
-   * The key that verified the candidate's files; null with no candidate
+   * The key that verified this version's files; null when no update installed it
    * @nullable
    */
   keyId: string | null;
   /**
-   * When SlipStream last asked GitHub for new versions; null before it has
+   * When the last check that worked ran; null before one has
    * @nullable
    */
   lastCheck: string | null;

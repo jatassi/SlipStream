@@ -4,7 +4,7 @@ export interface UpdatesUpdatingLead {
   /** The Node updating now */
   node: string;
   /**
-   * How many other Nodes still update
+   * How many other Nodes are already on the new version
    * @minimum 0
    */
   others: number;

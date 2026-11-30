@@ -41,8 +41,7 @@ const osWords: Readonly<Record<string, string>> = {
   linux: "Linux",
 };
 
-const checkWords: { readonly [R in UpdatesDetailsCheckResult]: string } = {
-  ok: "It worked",
+const checkWords: { readonly [R in Exclude<UpdatesDetailsCheckResult, "ok">]: string } = {
   failing: "GitHub isn't responding",
   limited: "GitHub is limiting requests from this network",
 };
@@ -88,14 +87,9 @@ function Builds({ nodes, details }: { nodes: readonly UpdatesNode[]; details: De
           )
         );
       })}
-      <Fact label="Last check">
-        {details.lastCheck === null ? (
-          "Not yet"
-        ) : (
-          <>
-            <PlainTime at={details.lastCheck} form="clock" />. {checkWords[details.checkResult]}.
-          </>
-        )}
+      <Fact label="Last check that worked">
+        {details.lastCheck === null ? "Not yet" : <PlainTime at={details.lastCheck} form="clock" />}
+        {details.checkResult !== "ok" && <>. {checkWords[details.checkResult]}.</>}
       </Fact>
       {details.keyId !== null && (
         <Fact label="Signed with key">

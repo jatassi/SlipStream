@@ -267,7 +267,7 @@ An exception is written on its row only with the maintainer's explicit yes.
 | P-179 | Series added and series deleted events | `internal/library/tv/service.go` | working | kept | [Notifications](https://github.com/jatassi/SlipStream/issues/162) | planned |
 | P-180 | Health Issue and Health Restored events with opt-in for warnings | `internal/health/service.go` | working | kept | [Notifications](https://github.com/jatassi/SlipStream/issues/162) | planned |
 | P-181 | New portal request announced to admin connections | `internal/portal/notifications/service.go (DispatchGenericMessage)` | working | kept | [Portal inbox and Member notifications](https://github.com/jatassi/SlipStream/issues/167) | planned |
-| P-182 | On App Update event declared but never dispatched | `internal/notification/types/types.go`, `internal/update` | half-built | kept | [Updates and rollback](https://github.com/jatassi/SlipStream/issues/182) | planned |
+| P-182 | On App Update event declared but never dispatched | `internal/notification/types/types.go`, `internal/update` | half-built | kept | [Updates and rollback](https://github.com/jatassi/SlipStream/issues/182) | shipped |
 | P-183 | Discord provider with rich embeds and posters | `internal/notification/discord` | working | kept | [Notifications](https://github.com/jatassi/SlipStream/issues/162) | planned |
 | P-184 | Telegram provider with topic, silent and links | `internal/notification/telegram` | working | kept | [Notifications](https://github.com/jatassi/SlipStream/issues/162) | planned |
 | P-185 | Webhook provider with method, basic auth and custom headers | `internal/notification/webhook` | working | kept | [Notifications](https://github.com/jatassi/SlipStream/issues/162) | planned |
@@ -388,7 +388,7 @@ An exception is written on its row only with the maintainer's explicit yes.
 | P-260 | Prowlarr mode overridden in developer mode | `internal/prowlarr/mode.go` | working | out of scope | [Offline mode boundary](https://github.com/jatassi/SlipStream/issues/26) | - |
 | P-261 | Force Loading switch that shows every loading skeleton | `web/src/components/layout/dev-mode-controls.tsx` | working | superseded by generated MSW mocks | [Web app foundations](https://github.com/jatassi/SlipStream/issues/131) | planned |
 | P-262 | Release parse and profile match debug tools | `internal/library/slots/debug.go`, `slot-debug-panel.tsx` | working | kept as the tester in Settings > Targets and Profiles > Custom Formats, for Admins | [Release parsing and Custom Formats](https://github.com/jatassi/SlipStream/issues/148) | shipped |
-| P-263 | Update state debug switcher | `web/src/routes/system/use-update-page.ts (DEBUG_STATE_CONFIG)` | working | superseded by the Fake world | [Updates and rollback](https://github.com/jatassi/SlipStream/issues/182) | planned |
+| P-263 | Update state debug switcher | `web/src/routes/system/use-update-page.ts (DEBUG_STATE_CONFIG)` | working | superseded by the Fake world | [Updates and rollback](https://github.com/jatassi/SlipStream/issues/182) | shipped |
 | P-264 | Controls showcase page | `web/src/routes/dev/` | working | excepted, [maintainer's yes](https://github.com/jatassi/SlipStream/issues/3#issuecomment-5988347467) | - | - |
 | P-265 | Mock fixture tooling that pulls real TMDB, TVDB and indexer data | `cmd/fetchmockdata`, `cmd/convertmockdata` | working | excepted, [maintainer's yes](https://github.com/jatassi/SlipStream/issues/26#issuecomment-6110255462) | [Offline mode boundary](https://github.com/jatassi/SlipStream/issues/26) | - |
 
@@ -396,12 +396,12 @@ An exception is written on its row only with the maintainer's explicit yes.
 
 | ID | Feature | v1 path | v1 state | v2 disposition | Covered by | Status |
 |---|---|---|---|---|---|---|
-| P-266 | Update page with check, install, cancel, progress, release notes and failure retry | `internal/update/service.go`, `web/src/routes/system/update.tsx` | working | kept | [Updates and rollback](https://github.com/jatassi/SlipStream/issues/182) | planned |
-| P-267 | Update check daily and on start against GitHub Releases with per-platform assets | `internal/scheduler/tasks/update.go`, `internal/update/service.go` | working | kept | [Updates and rollback](https://github.com/jatassi/SlipStream/issues/182) | planned |
-| P-268 | Self-replace install that relaunches the app | `internal/update/`, `cmd/slipstream/main.go (--complete-update)` | working | kept | [Updates and rollback](https://github.com/jatassi/SlipStream/issues/182) | planned |
-| P-269 | Auto-install setting with no UI | `GET/PUT /update/settings` | half-built | kept | [Updates and rollback](https://github.com/jatassi/SlipStream/issues/182) | planned |
+| P-266 | Update page with check, install, cancel, progress, release notes and failure retry | `internal/update/service.go`, `web/src/routes/system/update.tsx` | working | kept | [Updates and rollback](https://github.com/jatassi/SlipStream/issues/182) | shipped |
+| P-267 | Update check daily and on start against GitHub Releases with per-platform assets | `internal/scheduler/tasks/update.go`, `internal/update/service.go` | working | kept | [Updates and rollback](https://github.com/jatassi/SlipStream/issues/182) | shipped |
+| P-268 | Self-replace install that relaunches the app | `internal/update/`, `cmd/slipstream/main.go (--complete-update)` | working | kept | [Updates and rollback](https://github.com/jatassi/SlipStream/issues/182) | shipped |
+| P-269 | Auto-install setting with no UI | `GET/PUT /update/settings` | half-built | kept | [Updates and rollback](https://github.com/jatassi/SlipStream/issues/182) | shipped |
 | P-270 | Pre-update database backup that only logs | `internal/update/service.go (backupDatabase)` | half-built | kept, as a Backup before every migration | [Backups and restore](https://github.com/jatassi/SlipStream/issues/174) | shipped |
-| P-271 | Linux stub launcher so packaged installs update without sudo | `cmd/stub/main.go` | working | kept | [Updates and rollback](https://github.com/jatassi/SlipStream/issues/182) | planned |
+| P-271 | Linux stub launcher so packaged installs update without sudo | `cmd/stub/main.go` | working | kept | [Updates and rollback](https://github.com/jatassi/SlipStream/issues/182) | shipped |
 
 ## Packaging
 

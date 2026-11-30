@@ -1,0 +1,58 @@
+import { z } from "zod";
+
+import { signIn } from "../harness/sign-in.ts";
+import { type World, expect, expectAccessible, test } from "./fixtures.ts";
+
+test.use({ scenario: "update-rollback" });
+test.describe.configure({ timeout: 300_000 });
+
+const Versions = z.object({ nodes: z.array(z.object({ version: z.string().nullable() })) });
+
+// The rollback replaces the API key, so the world's key reads nothing after it.
+async function updateEveryNode(world: World): Promise<void> {
+  expect((await world.api("POST", "/api/v1/updates/install", { version: "9.0.1" })).status).toBe(
+    202,
+  );
+  await expect
+    .poll(
+      async () => {
+        const { status, body } = await world.api("GET", "/api/v1/updates");
+        return (
+          status === 200 && Versions.parse(body).nodes.every(({ version }) => version === "9.0.1")
+        );
+      },
+      { timeout: 120_000 },
+    )
+    .toBe(true);
+}
+
+test("Roll back typed to confirm restores home's update Backup, signs everyone out, and both Nodes go back to 9.0.0", async ({
+  adminPage: page,
+  world,
+}) => {
+  await updateEveryNode(world);
+  await page.goto("/settings/updates");
+  const main = page.getByRole("main");
+  await main.getByRole("button", { name: "Roll back" }).click();
+
+  const dialog = page.getByRole("dialog", { name: "Roll back to 9.0.0?" });
+  const confirm = dialog.getByRole("button", { name: "Roll back" });
+  await expect(confirm).toBeDisabled();
+  await expectAccessible(page);
+  await dialog.getByRole("textbox", { name: "Type 9.0.0 to confirm" }).fill("9.0.1");
+  await expect(confirm).toBeDisabled();
+  await dialog.getByRole("textbox", { name: "Type 9.0.0 to confirm" }).fill("9.0.0");
+  await confirm.click();
+  await expect(page).toHaveURL(/\/sign-in(?:\?|$)/u, { timeout: 120_000 });
+
+  await signIn(page, world.admin());
+  await page.goto("/settings/updates");
+  const nodes = main.getByRole("list", { name: "Nodes" });
+  await expect(nodes.getByRole("listitem", { name: "home" })).toContainText("9.0.0");
+  await expect(nodes.getByRole("listitem", { name: "seedbox" })).toContainText(
+    /9\.0\.0\s*Up to date/u,
+    { timeout: 120_000 },
+  );
+  await expect(main.getByRole("button", { name: "Roll back" })).toHaveCount(0);
+  await expect(main.getByRole("button", { name: "Update now" })).toBeVisible();
+});
