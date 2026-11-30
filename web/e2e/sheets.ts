@@ -13,8 +13,9 @@ const sheets =
 async function arrive(page: Page): Promise<void> {
   const open = page.locator(sheets);
   await expect(open.and(page.locator("[data-starting-style]"))).toHaveCount(0);
-  // A sheet that a finger scrolls also runs animations on its scroll, and a
-  // spinner in a sheet repeats forever, so only the motion that ends is waited out.
+  // A sheet that a finger scrolls also runs animations on its scroll, a spinner
+  // in a sheet repeats forever and a paused one waits, so only the motion that
+  // runs to an end is waited out.
   await open.evaluateAll(async (popups) => {
     await Promise.allSettled(
       popups
@@ -22,6 +23,7 @@ async function arrive(page: Page): Promise<void> {
         .filter(
           (animation) =>
             animation.timeline === document.timeline &&
+            animation.playState === "running" &&
             animation.effect?.getComputedTiming().iterations !== Infinity,
         )
         .map((animation) => animation.finished),
