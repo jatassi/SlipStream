@@ -18,10 +18,7 @@ func previewRollback(n Owner) func(context.Context, identity.Admin, *struct{}) (
 		}
 		out := rollbackPreview{
 			Version: p.Version.String(), Backup: backup{Name: p.Backup.Name.String(), TakenAt: p.Backup.TakenAt},
-			Lost: lost{Grabs: p.Lost.Grabs, Imports: p.Lost.Imports}, DockerWorkers: make([]dockerWorker, len(p.DockerWorkers)),
-		}
-		for i, w := range p.DockerWorkers {
-			out.DockerWorkers[i] = dockerWorker{Name: w.Name, Pull: w.Pull}
+			Lost: lost{Grabs: p.Lost.Grabs, Imports: p.Lost.Imports}, DockerWorkers: dockerWorkersOf(p.DockerWorkers),
 		}
 		return &rollbackPreviewOutput{Body: out}, nil
 	}

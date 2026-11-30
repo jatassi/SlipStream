@@ -132,6 +132,8 @@ func leadOf(s updates.LeadState) api.OneOf[lead] {
 		out = heldByWaitLead{State: "heldByWait", Version: s.Version.String(), InstallsAt: s.InstallsAt, WaitSeconds: int64(s.Wait.Seconds())}
 	case updates.DueTonight:
 		out = dueTonightLead{State: "dueTonight", Version: s.Version.String(), At: s.At}
+	case updates.Skipped:
+		out = skippedLead{State: "skipped", Version: s.Version.String()}
 	case updates.OnlyTellMe:
 		out = onlyTellMeLead{State: "onlyTellMe", Version: s.Version.String()}
 	case updates.UpdatedToday:

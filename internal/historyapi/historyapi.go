@@ -303,13 +303,14 @@ func (o owners) workOf(w works.Row) workSummary {
 func toneOf(t entry.Tone) string { return [...]string{"info", "good", "warn", "fail"}[t] }
 
 type oneInput struct {
-	ID   int64  `path:"id" minimum:"1"`
-	Zone string `query:"zone" required:"true" doc:"The IANA time zone the clock times are worded in, such as Europe/London"`
+	ID        int64  `path:"id" minimum:"1"`
+	Zone      string `query:"zone" required:"true" doc:"The IANA time zone the clock times are worded in, such as Europe/London"`
+	HourCycle string `query:"hourCycle" enum:"h12,h23" default:"h23" doc:"The reader's hour cycle: h12 words 2:02 PM, h23 words 14:02"`
 }
 
 type oneEntry struct {
 	Entry  listEntry    `json:"entry"`
-	Lines  []string     `json:"lines" nullable:"false" doc:"Whole sentences, with clock times in zone"`
+	Lines  []string     `json:"lines" nullable:"false" doc:"Whole sentences, with times in zone and hourCycle"`
 	Files  []file       `json:"files" nullable:"false" doc:"Each file an Import placed"`
 	Stages []stageAt    `json:"stages" nullable:"false" doc:"Each stage a failed Grab reached, in order"`
 	Health []healthItem `json:"health" nullable:"false" doc:"A Health entry's items"`
@@ -341,7 +342,7 @@ func one(ctx context.Context, o owners, by identity.Admin, in *oneInput) (*oneOu
 	if err != nil || strings.EqualFold(in.Zone, "local") {
 		return nil, refused("zone", "There's no time zone called "+in.Zone+". Use an IANA name, such as Europe/London.")
 	}
-	e, err := o.history.One(ctx, by, history.EventID(in.ID), zone)
+	e, err := o.history.One(ctx, by, history.EventID(in.ID), entry.Context{Zone: zone, Hour12: in.HourCycle == "h12"})
 	if errors.Is(err, history.ErrGone) {
 		return nil, entryGone.Because("It was cleared, or it was older than Keep history for.")
 	}

@@ -43,14 +43,17 @@ test("Roll back typed to confirm restores home's update Backup, signs everyone o
   await expect(confirm).toBeDisabled();
   await dialog.getByRole("textbox", { name: "Type 9.0.0 to confirm" }).fill("9.0.0");
   await confirm.click();
-  await expect(page).toHaveURL(/\/sign-in(?:\?|$)/u, { timeout: 120_000 });
+  // The dialog follows home across its restart and opens Sign in itself, so
+  // the signed-out answers during the restart never send the tab there first.
+  await expect(page.getByRole("dialog", { name: "Rolling back to 9.0.0" })).toBeVisible();
+  await expect(page).toHaveURL(/\/sign-in$/u, { timeout: 120_000 });
 
   await signIn(page, world.admin());
   await page.goto("/settings/updates");
   const nodes = main.getByRole("list", { name: "Nodes" });
-  await expect(nodes.getByRole("listitem", { name: "home" })).toContainText("9.0.0");
+  await expect(nodes.getByRole("listitem", { name: "home" })).toContainText(/^home\s*9\.0\.0/u);
   await expect(nodes.getByRole("listitem", { name: "seedbox" })).toContainText(
-    /9\.0\.0\s*Up to date/u,
+    /^seedbox\s*9\.0\.0/u,
     { timeout: 120_000 },
   );
   await expect(main.getByRole("button", { name: "Roll back" })).toHaveCount(0);

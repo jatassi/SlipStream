@@ -73,7 +73,7 @@ func renderAvailable(f AvailableFacts, _ entry.Context) entry.Message {
 }
 
 func renderInstalled(f InstalledFacts, c entry.Context) entry.Message {
-	lines := []string{fmt.Sprintf("Updated from %s to %s at %s.", f.From, f.To, c.Clock(f.At))}
+	lines := []string{fmt.Sprintf("Updated from %s to %s %s.", f.From, f.To, c.At(f.At))}
 	if f.Run != "" {
 		lines = append(lines, "If something's wrong, roll back in Settings > Updates, or run slipstream update rollback on the Controller.")
 	}

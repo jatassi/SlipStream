@@ -26,6 +26,6 @@ export interface UpdatesView {
   rollback: UpdatesRollback;
   /** The update or rollback running now; null while none runs */
   run: UpdatesRun | null;
-  /** Every version after this one up to the candidate, newest first */
+  /** Every version after this one up to the candidate, newest first; with no candidate, the versions an update in the last day installed */
   whatsNew: UpdatesRelease[];
 }

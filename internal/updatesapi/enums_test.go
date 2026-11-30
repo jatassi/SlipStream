@@ -54,7 +54,7 @@ func TestEveryEnumNamesEveryUpdatesValueInOrder(t *testing.T) {
 	}
 	var rows []string
 	for _, r := range []updates.Row{
-		updates.UpToDate{}, updates.Downloading{}, updates.FinishingJobs{}, updates.Restarting{}, updates.StartupCheck{},
+		updates.UpToDate{}, updates.Available{}, updates.Downloading{}, updates.FinishingJobs{}, updates.Restarting{}, updates.StartupCheck{},
 		updates.Failed{Failure: updates.NoSpace}, updates.Manual{}, updates.Offline{}, updates.DevelopmentRow{},
 	} {
 		b, err := json.Marshal(rowOf(r))
@@ -77,11 +77,11 @@ func TestEveryEnumNamesEveryUpdatesValueInOrder(t *testing.T) {
 	}{
 		{"failure", failureWord{}.Values(), proto},
 		{"rollback reason", rollbackReason{}.Values(), []string{"noPrevious", "backupDeleted", "filesMissing", "docker", "development", "controllerChanged"}},
-		{"rowOf over every updates Row", rows, []string{"upToDate", "downloading", "finishingJobs", "restarting", "startupCheck", "failed", "manual", "offline", "development"}},
+		{"rowOf over every updates Row", rows, []string{"upToDate", "available", "downloading", "finishingJobs", "restarting", "startupCheck", "failed", "manual", "offline", "development"}},
 		{"node row", states(t, nodeRow{}), rows},
 		{"lead", states(t, lead{}), []string{
 			"development", "updating", "rollingBack", "rolledBackAuto", "needsAdmin", "dockerController", "spaceShort",
-			"heldByReconciling", "heldByConversion", "heldByWait", "dueTonight", "onlyTellMe", "updatedToday", "checkFailing", "upToDate",
+			"heldByReconciling", "heldByConversion", "heldByWait", "dueTonight", "skipped", "onlyTellMe", "updatedToday", "checkFailing", "upToDate",
 		}},
 		{"node.Install", enumOf[node](t, "Install"), kinds},
 		{"run.Cause", enumOf[run](t, "Cause"), []string{string(lifecycle.CauseWindow), string(lifecycle.CauseNow), string(lifecycle.CauseRollback)}},

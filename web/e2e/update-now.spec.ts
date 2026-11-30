@@ -46,6 +46,7 @@ test("Update now installs 9.0.1 on home and seedbox, leaves nas-docker to its Ad
   await main.getByRole("button", { name: "Update now" }).click();
   const dialog = page.getByRole("dialog", { name: "Update to 9.0.1?" });
   await expect(dialog).toContainText("No jobs are running");
+  await expect(dialog).toContainText("nas-docker");
   await dialog.getByRole("button", { name: "Update now" }).click();
 
   await expect(nodes.getByRole("listitem", { name: "home" })).toContainText("9.0.1", {

@@ -9,6 +9,7 @@ import type { UpdatesNeedsAdminLead } from "./updatesNeedsAdminLead.ts";
 import type { UpdatesOnlyTellMeLead } from "./updatesOnlyTellMeLead.ts";
 import type { UpdatesRolledBackAutoLead } from "./updatesRolledBackAutoLead.ts";
 import type { UpdatesRollingBackLead } from "./updatesRollingBackLead.ts";
+import type { UpdatesSkippedLead } from "./updatesSkippedLead.ts";
 import type { UpdatesSpaceShortLead } from "./updatesSpaceShortLead.ts";
 import type { UpdatesUpdatedTodayLead } from "./updatesUpdatedTodayLead.ts";
 import type { UpdatesUpdatingLead } from "./updatesUpdatingLead.ts";
@@ -26,6 +27,7 @@ export type UpdatesLead =
   | UpdatesHeldByConversionLead
   | UpdatesHeldByWaitLead
   | UpdatesDueTonightLead
+  | UpdatesSkippedLead
   | UpdatesOnlyTellMeLead
   | UpdatesUpdatedTodayLead
   | UpdatesCheckFailingLead

@@ -203,8 +203,11 @@
             "type": "string"
           },
           "version": {
-            "description": "The SlipStream version that took it",
-            "type": "string"
+            "description": "The SlipStream version that took it, such as 2.5.0; null for a development build",
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "whileReconciling": {
             "description": "Taken while SlipStream was Reconciling after a restore",
@@ -12243,7 +12246,7 @@
             "type": "array"
           },
           "lines": {
-            "description": "Whole sentences, with clock times in zone",
+            "description": "Whole sentences, with times in zone and hourCycle",
             "items": {
               "type": "string"
             },
@@ -35606,6 +35609,26 @@
         ],
         "type": "object"
       },
+      "UpdatesAvailableRow": {
+        "additionalProperties": false,
+        "properties": {
+          "state": {
+            "enum": [
+              "available"
+            ],
+            "type": "string"
+          },
+          "version": {
+            "description": "The newer version Update now installs",
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "version"
+        ],
+        "type": "object"
+      },
       "UpdatesBackup": {
         "additionalProperties": false,
         "properties": {
@@ -36038,6 +36061,7 @@
             "onlyTellMe": "#/components/schemas/UpdatesOnlyTellMeLead",
             "rolledBackAuto": "#/components/schemas/UpdatesRolledBackAutoLead",
             "rollingBack": "#/components/schemas/UpdatesRollingBackLead",
+            "skipped": "#/components/schemas/UpdatesSkippedLead",
             "spaceShort": "#/components/schemas/UpdatesSpaceShortLead",
             "upToDate": "#/components/schemas/UpdatesUpToDateLead",
             "updatedToday": "#/components/schemas/UpdatesUpdatedTodayLead",
@@ -36078,6 +36102,9 @@
           },
           {
             "$ref": "#/components/schemas/UpdatesDueTonightLead"
+          },
+          {
+            "$ref": "#/components/schemas/UpdatesSkippedLead"
           },
           {
             "$ref": "#/components/schemas/UpdatesOnlyTellMeLead"
@@ -36218,6 +36245,7 @@
       "UpdatesNodeRow": {
         "discriminator": {
           "mapping": {
+            "available": "#/components/schemas/UpdatesAvailableRow",
             "development": "#/components/schemas/UpdatesDevelopmentRow",
             "downloading": "#/components/schemas/UpdatesDownloadingRow",
             "failed": "#/components/schemas/UpdatesFailedRow",
@@ -36233,6 +36261,9 @@
         "oneOf": [
           {
             "$ref": "#/components/schemas/UpdatesUpToDateRow"
+          },
+          {
+            "$ref": "#/components/schemas/UpdatesAvailableRow"
           },
           {
             "$ref": "#/components/schemas/UpdatesDownloadingRow"
@@ -36364,6 +36395,13 @@
       "UpdatesPreview": {
         "additionalProperties": false,
         "properties": {
+          "dockerWorkers": {
+            "description": "Each Docker Worker to update by hand",
+            "items": {
+              "$ref": "#/components/schemas/UpdatesDockerWorker"
+            },
+            "type": "array"
+          },
           "stops": {
             "description": "The jobs running now, which finish or stop before the restart",
             "items": {
@@ -36386,7 +36424,8 @@
         "required": [
           "version",
           "stops",
-          "streams"
+          "streams",
+          "dockerWorkers"
         ],
         "type": "object"
       },
@@ -36590,6 +36629,26 @@
         "required": [
           "step",
           "at"
+        ],
+        "type": "object"
+      },
+      "UpdatesSkippedLead": {
+        "additionalProperties": false,
+        "properties": {
+          "state": {
+            "enum": [
+              "skipped"
+            ],
+            "type": "string"
+          },
+          "version": {
+            "description": "The version an Admin rolled back from, which installs only by Update now",
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "version"
         ],
         "type": "object"
       },
@@ -36870,7 +36929,7 @@
             "description": "The update or rollback running now; null while none runs"
           },
           "whatsNew": {
-            "description": "Every version after this one up to the candidate, newest first",
+            "description": "Every version after this one up to the candidate, newest first; with no candidate, the versions an update in the last day installed",
             "items": {
               "$ref": "#/components/schemas/UpdatesRelease"
             },
@@ -63977,6 +64036,21 @@
             "required": true,
             "schema": {
               "description": "The IANA time zone the clock times are worded in, such as Europe/London",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The reader's hour cycle: h12 words 2:02 PM, h23 words 14:02",
+            "explode": false,
+            "in": "query",
+            "name": "hourCycle",
+            "schema": {
+              "default": "h23",
+              "description": "The reader's hour cycle: h12 words 2:02 PM, h23 words 14:02",
+              "enum": [
+                "h12",
+                "h23"
+              ],
               "type": "string"
             }
           }

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"runtime"
+	"slices"
 
 	"github.com/jatassi/slipstream/internal/backups"
 	"github.com/jatassi/slipstream/internal/history"
@@ -193,24 +194,29 @@ func PreviewRollback(ctx context.Context, lib *storage.DB[storage.Library], offe
 		if p.Lost, err = history.CountSince(ctx, r, offer.Backup.TakenAt); err != nil {
 			return err
 		}
-		docker, err := db.New(r).DockerNodes(ctx)
-		if err != nil {
-			return err
-		}
-		named, err := nodes.Names(ctx, r)
-		if err != nil {
-			return err
-		}
-		for _, n := range named {
-			for _, id := range docker {
-				if id == n.ID && !n.Removed {
-					p.DockerWorkers = append(p.DockerWorkers, DockerWorker{Name: n.Name, Pull: DockerPull(offer.Version)})
-				}
-			}
-		}
-		return nil
+		p.DockerWorkers, err = dockerWorkersIn(ctx, r, offer.Version)
+		return err
 	})
 	return p, err
+}
+
+// dockerWorkersIn is each Docker Worker, which pulls v by hand.
+func dockerWorkersIn(ctx context.Context, r storage.Reader[storage.Library], v semver.Version) ([]DockerWorker, error) {
+	docker, err := db.New(r).DockerNodes(ctx)
+	if err != nil {
+		return nil, err
+	}
+	named, err := nodes.Names(ctx, r)
+	if err != nil {
+		return nil, err
+	}
+	var out []DockerWorker
+	for _, n := range named {
+		if !n.Removed && slices.Contains(docker, n.ID) {
+			out = append(out, DockerWorker{Name: n.Name, Pull: DockerPull(v)})
+		}
+	}
+	return out, nil
 }
 
 func (u *Updates) offerSource() OfferSource {

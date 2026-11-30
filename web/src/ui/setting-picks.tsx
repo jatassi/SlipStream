@@ -3,6 +3,7 @@ import { Input } from "@base-ui/react/input";
 import { useState } from "react";
 
 import type { SettingChoiceField, SettingTimes } from "../api/gen/model";
+import { RadioGroup } from "./radio";
 import { Segmented } from "./segmented";
 import { Select } from "./select";
 import { Switch } from "./switch";
@@ -17,38 +18,46 @@ import {
   onSubmit,
   unitLook,
 } from "./setting-kind";
+import { useShell } from "./shell-context";
 
 const optionWords = (field: SettingChoiceField, value: string) =>
   field.options.find((option) => option.value === value)?.label ?? value;
 
 const segmentsAtMost = 3;
 
+// On a phone the options stack as radios, which wrap a long label instead of
+// scrolling it out of the card.
 function ChoiceControl({ field, busy, disabled, submit }: ControlProps<"choice">) {
+  const phone = useShell() === "phone";
   const choose = (value: string) => {
     if (value !== field.value) {
       submit({ value });
     }
   };
-  return field.options.length > segmentsAtMost ? (
-    <Select
-      label={field.label}
-      options={field.options}
-      value={field.value}
-      disabled={disabled || busy}
-      onValueChange={choose}
-    />
-  ) : (
-    <div className="flex flex-col items-start gap-1.5">
-      <span aria-hidden="true" className={labelLook}>
-        {field.label}
-      </span>
-      <Segmented
+  if (field.options.length > segmentsAtMost) {
+    return (
+      <Select
         label={field.label}
         options={field.options}
         value={field.value}
         disabled={disabled || busy}
         onValueChange={choose}
       />
+    );
+  }
+  const props = {
+    label: field.label,
+    options: field.options,
+    value: field.value,
+    disabled: disabled || busy,
+    onValueChange: choose,
+  };
+  return (
+    <div className="flex flex-col items-start gap-1.5">
+      <span aria-hidden="true" className={labelLook}>
+        {field.label}
+      </span>
+      {phone ? <RadioGroup {...props} /> : <Segmented {...props} />}
     </div>
   );
 }
@@ -61,19 +70,30 @@ export const choiceKind: Kind<"choice"> = {
 
 const clockPattern = /^(?:[01]\d|2[0-3]):[0-5]\d$/u;
 
+// A time input shows the reader's hour cycle, so the words around it do too.
+const wallClock = new Intl.DateTimeFormat(undefined, {
+  hour: "2-digit",
+  minute: "2-digit",
+  timeZone: "UTC",
+});
+
+function clockWords(time: string): string {
+  const [hours, minutes] = time.split(":").map(Number);
+  return wallClock.format(Date.UTC(1970, 0, 1, hours, minutes));
+}
+
+const windowWords = ({ start, end }: SettingTimes) => `${clockWords(start)} to ${clockWords(end)}`;
+
 function parseWindow(times: SettingTimes): Draft<"window"> {
   if (!clockPattern.test(times.start) || !clockPattern.test(times.end)) {
-    return { refused: "Times are 00:00 to 23:59." };
+    return { refused: `Times are ${windowWords({ start: "00:00", end: "23:59" })}.` };
   }
   return times.start === times.end
     ? {
-        refused:
-          "The start and end are the same time. Choose a different end. A window can cross midnight, such as 22:00 to 04:00.",
+        refused: `The start and end are the same time. Choose a different end. A window can cross midnight, such as ${windowWords({ start: "22:00", end: "04:00" })}.`,
       }
     : { value: times };
 }
-
-const windowWords = ({ start, end }: SettingTimes) => `${start} to ${end}`;
 
 function TimeInput({
   label,

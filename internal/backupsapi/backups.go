@@ -16,6 +16,7 @@ import (
 	"github.com/jatassi/slipstream/internal/backups/archive"
 	"github.com/jatassi/slipstream/internal/identity"
 	"github.com/jatassi/slipstream/internal/jobs"
+	"github.com/jatassi/slipstream/internal/semver"
 	"github.com/jatassi/slipstream/internal/setting"
 	"github.com/jatassi/slipstream/internal/settingapi"
 )
@@ -46,7 +47,7 @@ type backup struct {
 	Name             string       `json:"name" doc:"The Backup's file name"`
 	TakenAt          time.Time    `json:"takenAt"`
 	Trigger          string       `json:"trigger" enum:"scheduled,manual,update,before-restore,before-import,before-handover,superseded,restored" doc:"Why it was taken"`
-	Version          string       `json:"version" doc:"The SlipStream version that took it"`
+	Version          *string      `json:"version" doc:"The SlipStream version that took it, such as 2.5.0; null for a development build"`
 	Size             int64        `json:"size" doc:"Bytes"`
 	State            string       `json:"state" enum:"taking,verified,failed,deleting" doc:"verified: it passed its check; failed: it didn't pass its check, and the next Backup deletes it"`
 	Local            bool         `json:"local" doc:"Its file is in this machine's Backups folder"`
@@ -155,8 +156,11 @@ func listOf(l backups.Ledger) backupList {
 func backupOf(l backups.Ledger, e backups.Entry) backup {
 	id, _ := e.ID.MarshalText()
 	out := backup{
-		ID: string(id), Name: e.Name.String(), TakenAt: e.TakenAt, Trigger: string(e.Trigger), Version: e.Version,
+		ID: string(id), Name: e.Name.String(), TakenAt: e.TakenAt, Trigger: string(e.Trigger),
 		Size: e.Size, State: string(e.State), Local: e.Local, Copies: []backupCopy{}, WhileReconciling: e.WhileReconciling,
+	}
+	if v, ok := semver.Release(e.Version); ok {
+		out.Version = new(v.String())
 	}
 	for _, d := range l.Destinations {
 		c, ok := e.Copy(d.ID)

@@ -67,7 +67,10 @@ export function Actions({
   actions,
   rollback,
   current,
-}: Pick<UpdatesView, "rollback" | "current"> & { actions: readonly UpdatesViewActionsItem[] }) {
+  run,
+}: Pick<UpdatesView, "rollback" | "current" | "run"> & {
+  actions: readonly UpdatesViewActionsItem[];
+}) {
   const check = useAttempt(checkForUpdates);
   const cancel = useAttempt(cancelUpdate);
   const offered = new Set(actions);
@@ -81,7 +84,7 @@ export function Actions({
         {offered.has("install") && <UpdateNow />}
         {offered.has("cancel") && (
           <Button busy={cancel.busy} onClick={cancel.run}>
-            Cancel update
+            {run?.cause === "rollback" ? "Cancel rollback" : "Cancel update"}
           </Button>
         )}
         {offered.has("rollBack") && <RollBack />}

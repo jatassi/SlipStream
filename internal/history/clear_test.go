@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/jatassi/slipstream/internal/history"
+	"github.com/jatassi/slipstream/internal/history/entry"
 	"github.com/jatassi/slipstream/internal/identity"
 	"github.com/jatassi/slipstream/internal/notifications/notificationstest"
 )
@@ -138,7 +139,7 @@ func TestAClearIsAnEntryThatIsGone(t *testing.T) {
 			t.Fatalf("History lists %+v (%v)", p, err)
 		}
 		clearAll(t, w)
-		if _, err := w.History.One(t.Context(), identity.Admin{}, p.Entries[0].ID, time.UTC); !errors.Is(err, history.ErrGone) {
+		if _, err := w.History.One(t.Context(), identity.Admin{}, p.Entries[0].ID, entry.Context{Zone: time.UTC}); !errors.Is(err, history.ErrGone) {
 			t.Fatalf("a cleared entry read %v, want it gone", err)
 		}
 	})

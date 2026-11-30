@@ -21,6 +21,7 @@ func TestRowOf(t *testing.T) {
 	dev := &Build{Version: "v2.5.0", Platform: Platform{OS: "linux", Arch: "amd64", Kind: install.Dev}}
 	done := time.Date(2026, 11, 29, 3, 0, 0, 0, time.UTC)
 	encode := []jobs.Job{{Kind: "conversion", Label: "Dune (2021)", Node: "den"}}
+	newer := semver.MustParse("2.5.2")
 	cases := []struct {
 		name string
 		f    NodeFacts
@@ -32,6 +33,7 @@ func TestRowOf(t *testing.T) {
 		{"no build yet", NodeFacts{Live: true}, UpToDate{}},
 		{"a development build", NodeFacts{Live: true, Build: dev}, DevelopmentRow{}},
 		{"in step", NodeFacts{Live: true, Matched: true, InStep: true, Build: tarball}, UpToDate{}},
+		{"in step with a newer version out", NodeFacts{Live: true, Matched: true, InStep: true, Build: tarball, Candidate: &newer}, Available{Version: newer}},
 		{"its start-up check", NodeFacts{Live: true, Matched: true, Build: tarball}, StartupCheck{}},
 		{"Docker", NodeFacts{Live: true, Build: docker}, Manual{Pull: "ghcr.io/jatassi/slipstream:2.5.1"}},
 		{"failed this version", NodeFacts{Live: true, Build: tarball, Failure: &NodeFailure{Version: want, Failure: TrialFailed}}, Failed{Failure: TrialFailed, Version: want}},
@@ -43,6 +45,7 @@ func TestRowOf(t *testing.T) {
 		{"a download of an older version", NodeFacts{Live: true, Build: tarball, Fetch: &fetch{Version: semver.MustParse("2.5.0"), Done: done}}, Downloading{Version: want}},
 		{"not asked yet", NodeFacts{Live: true, Build: tarball}, Downloading{Version: want}},
 		{"the Controller", NodeFacts{Self: true, Live: true, Build: &Build{Version: "v2.5.1", Platform: Platform{Kind: install.MSI}}}, UpToDate{}},
+		{"the Controller with a newer version out", NodeFacts{Self: true, Live: true, Build: &Build{Version: "v2.5.1", Platform: Platform{Kind: install.MSI}}, Candidate: &newer}, Available{Version: newer}},
 		{"a development Controller", NodeFacts{Self: true, Live: true, Build: dev}, DevelopmentRow{}},
 		{"the Controller's preflight", controllerRun(StepPreflight), Downloading{Version: want}},
 		{"the Controller downloading", controllerRun(StepPreflight, StepDownload), Downloading{Version: want}},

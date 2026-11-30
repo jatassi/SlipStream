@@ -25,6 +25,8 @@ type Preview struct {
 	Version semver.Version
 	Stops   []jobs.Job
 	Streams []Playing
+	// DockerWorkers is each Docker Worker the Admin updates by hand.
+	DockerWorkers []DockerWorker
 }
 
 func (u *Updates) Preview(ctx context.Context) (Preview, error) {
@@ -32,12 +34,19 @@ func (u *Updates) Preview(ctx context.Context) (Preview, error) {
 	if err != nil {
 		return Preview{}, err
 	}
-	running, err := u.cfg.Jobs.Running(ctx, u.cfg.Library)
+	p := Preview{Version: c.Version}
+	if p.Stops, err = u.cfg.Jobs.Running(ctx, u.cfg.Library); err != nil {
+		return Preview{}, err
+	}
+	err = u.cfg.Library.Read(ctx, func(ctx context.Context, r storage.Reader[storage.Library]) error {
+		p.DockerWorkers, err = dockerWorkersIn(ctx, r, c.Version)
+		return err
+	})
 	if err != nil {
 		return Preview{}, err
 	}
-	streams, err := u.cfg.Streams(ctx)
-	return Preview{Version: c.Version, Stops: running, Streams: streams}, err
+	p.Streams, err = u.cfg.Streams(ctx)
+	return p, err
 }
 
 // Install is Update now: the window and the wait are ignored, and a

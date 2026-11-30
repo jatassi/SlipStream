@@ -28,7 +28,12 @@ function UpdatesSection() {
     <>
       <div className="flex flex-col gap-4">
         <Lead lead={view.lead} clock={clock} />
-        <Actions actions={view.actions} rollback={view.rollback} current={view.current} />
+        <Actions
+          actions={view.actions}
+          rollback={view.rollback}
+          current={view.current}
+          run={view.run}
+        />
         <UpFront settings={settings} schedule={schedule} />
       </div>
       <NodeRows nodes={view.nodes} />

@@ -20,6 +20,7 @@ import type {
   SettingSwitchField,
   SettingTemplateField,
   SettingWindowField,
+  UpdatesAvailableRow,
   UpdatesCheckFailingLead,
   UpdatesDevelopmentLead,
   UpdatesDevelopmentRow,
@@ -41,6 +42,7 @@ import type {
   UpdatesRollbackPreview,
   UpdatesRolledBackAutoLead,
   UpdatesRollingBackLead,
+  UpdatesSkippedLead,
   UpdatesSpaceShortLead,
   UpdatesStartupCheckRow,
   UpdatesUnavailable,
@@ -1386,6 +1388,16 @@ export const getGetUpdatesResponseUpdatesDueTonightLeadMock = (
   ...overrideResponse,
 });
 
+export const getGetUpdatesResponseUpdatesSkippedLeadMock = (
+  overrideResponse: Partial<UpdatesSkippedLead> = {},
+): UpdatesSkippedLead => ({
+  ...{
+    state: faker.helpers.arrayElement(["skipped"] as const),
+    version: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  },
+  ...overrideResponse,
+});
+
 export const getGetUpdatesResponseUpdatesOnlyTellMeLeadMock = (
   overrideResponse: Partial<UpdatesOnlyTellMeLead> = {},
 ): UpdatesOnlyTellMeLead => ({
@@ -1435,6 +1447,16 @@ export const getGetUpdatesResponseUpdatesUpToDateRowMock = (
   overrideResponse: Partial<UpdatesUpToDateRow> = {},
 ): UpdatesUpToDateRow => ({
   ...{ state: faker.helpers.arrayElement(["upToDate"] as const) },
+  ...overrideResponse,
+});
+
+export const getGetUpdatesResponseUpdatesAvailableRowMock = (
+  overrideResponse: Partial<UpdatesAvailableRow> = {},
+): UpdatesAvailableRow => ({
+  ...{
+    state: faker.helpers.arrayElement(["available"] as const),
+    version: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  },
   ...overrideResponse,
 });
 
@@ -1590,6 +1612,7 @@ export const getGetUpdatesResponseMock = (
     { ...getGetUpdatesResponseUpdatesHeldByConversionLeadMock() },
     { ...getGetUpdatesResponseUpdatesHeldByWaitLeadMock() },
     { ...getGetUpdatesResponseUpdatesDueTonightLeadMock() },
+    { ...getGetUpdatesResponseUpdatesSkippedLeadMock() },
     { ...getGetUpdatesResponseUpdatesOnlyTellMeLeadMock() },
     { ...getGetUpdatesResponseUpdatesUpdatedTodayLeadMock() },
     { ...getGetUpdatesResponseUpdatesCheckFailingLeadMock() },
@@ -1621,6 +1644,7 @@ export const getGetUpdatesResponseMock = (
       : {}),
     row: faker.helpers.arrayElement([
       { ...getGetUpdatesResponseUpdatesUpToDateRowMock() },
+      { ...getGetUpdatesResponseUpdatesAvailableRowMock() },
       { ...getGetUpdatesResponseUpdatesDownloadingRowMock() },
       { ...getGetUpdatesResponseUpdatesFinishingJobsRowMock() },
       { ...getGetUpdatesResponseUpdatesRestartingRowMock() },
@@ -1687,6 +1711,12 @@ export const getGetUpdatesResponseMock = (
 export const getPreviewUpdateResponseMock = (
   overrideResponse: Partial<Extract<UpdatesPreview, object>> = {},
 ): UpdatesPreview => ({
+  dockerWorkers: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+    () => ({
+      name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      pull: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    }),
+  ),
   stops: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
     kind: faker.helpers.arrayElement([
       "search",
