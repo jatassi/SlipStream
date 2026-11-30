@@ -84,13 +84,6 @@
     --body-line-height: var(--lh-body);
   }
 
-  /* UI SDK presents a phone's menu or select as a sheet as tall as its
-     options, so a long one scrolls inside the screen instead of past its top. */
-  [data-presentation="sheet"] {
-    max-height: calc(100dvh - 48px);
-    overflow-y: auto;
-  }
-
   @media (prefers-contrast: more) {
     :root {
       --muted: var(--text);
