@@ -7,7 +7,7 @@ import { useShell } from "../../ui/shell-context";
 import { placed } from "./about";
 import { factsLine } from "./facts";
 import { aboutText, ratingValue } from "./fields-format";
-import { Backdrop, TitleHeading, artOf } from "./hero-art";
+import { TitleHeading, artOf } from "./hero-art";
 import { MoveBand } from "./move-band";
 // oxlint-disable-next-line import/max-dependencies -- the hero lays out its art, facts, summary, search line, Move band and actions
 import { type HeroControls, Actions } from "./hero-actions";
@@ -15,7 +15,7 @@ import { Overview } from "./overview";
 import { Summary } from "./summary";
 
 /**
- * The Work page's header over its backdrop: the poster, the title
+ * The Work page's header: the poster, the title
  * treatment, the facts line and first rating, what its cells add up to,
  * the line about its searches, the overview, its Move while one runs, then
  * the actions.
@@ -36,13 +36,11 @@ export function Hero({
   searchLine: ReactNode;
   actions: HeroControls;
 }) {
-  const backdrop = artOf(work, type.art.backdrop);
   const overview = placed(type, work, "overview").at(0);
   const [rating] = work.ratings;
   const phone = useShell() === "phone";
   return (
     <header className="relative isolate">
-      {backdrop !== undefined && <Backdrop route={backdrop} />}
       <div className="flex flex-col gap-5 pt-[clamp(24px,14vw,180px)] sm:flex-row sm:items-end">
         <Artwork use="poster" size="hero" url={artOf(work, type.art.poster)} label={work.label} />
         <div className="flex min-w-0 flex-col gap-3">

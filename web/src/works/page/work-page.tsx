@@ -2,7 +2,7 @@ import type { WorksContentType, WorksWorkView } from "../../api/gen/model";
 import { useImpactSheet } from "../../targets/impact-sheet";
 import { GoneUpstream } from "./gone-upstream";
 import { Hero } from "./hero";
-import { useWorkAmbient } from "./hero-art";
+import { useWorkTint } from "./hero-art";
 import { useWorkReads } from "./reads";
 import { SearchLine } from "./search-line";
 import { searchedOf } from "./searched";
@@ -28,7 +28,7 @@ export function WorkPage({
     save: impact.save,
     onDeleting,
   });
-  useWorkAmbient(type, work, reads.cells.summary.status === "failed");
+  useWorkTint(type, work, reads.cells.summary.status === "failed");
   return (
     <>
       <Hero

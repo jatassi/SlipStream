@@ -19,7 +19,10 @@ export function DesktopShell({ children }: { children: ReactNode }) {
             <TopBar />
           </ActionSlotTarget>
           <ReconcilingBanner />
-          <div className="grid flex-1 grid-cols-[minmax(0,1fr)_auto]">
+          <div
+            data-role="panel"
+            className="mx-inset mb-inset grid flex-1 grid-cols-[minmax(0,1fr)_auto] rounded-surface"
+          >
             <main className="mx-auto w-full max-w-[1480px] px-7 pt-6 pb-30 [view-transition-name:content]">
               {children}
             </main>

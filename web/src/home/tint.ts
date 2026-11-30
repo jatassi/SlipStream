@@ -1,11 +1,11 @@
-import { type FocusEvent, type PointerEvent, useEffect, useMemo, useRef, useState } from "react";
+import { type FocusEvent, type PointerEvent, useEffect, useRef, useState } from "react";
 
 import type { HomeJob } from "../api/gen/model";
-import { type AmbientSource, useAmbient } from "../shell/ambient/use-ambient";
 import { sized } from "../ui/artwork";
 import { useShell } from "../ui/shell-context";
+import { useTint } from "../ui/stage";
 
-// DESIGN.md's Admin Home: a pointed row tints after a short pause so skimming
+// Home's tint: a pointed row tints after a short pause so skimming
 // doesn't flash colours, and the tint returns a moment after leaving.
 const enterDelay = 90;
 const returnDelay = 450;
@@ -13,8 +13,6 @@ const returnDelay = 450;
 const rowPrefix = "job-";
 
 export const jobAnchor = (job: HomeJob): string => `${rowPrefix}${job.grab.id}`;
-
-const neutral: AmbientSource = { kind: "neutral" };
 
 const grabOf = (target: EventTarget | null): string | undefined => {
   const row = target instanceof Element ? target.closest(`[id^="${rowPrefix}"]`) : null;
@@ -111,16 +109,10 @@ export function useHomeTint(jobs: readonly HomeJob[]) {
   const chosen =
     jobs.find(({ grab }) => (desktop ? grab.id === pointed : inBand.has(grab.id))) ??
     jobs.find(({ work }) => !work.failed);
-  const workId = chosen?.work.id;
   const backdrop = chosen?.work.backdropUrl ?? null;
   const failed = chosen?.work.failed ?? true;
-  const source = useMemo<AmbientSource>(
-    () =>
-      workId === undefined || failed || backdrop === null
-        ? neutral
-        : { kind: "artwork", url: sized(backdrop, "large"), workId },
-    [workId, backdrop, failed],
-  );
-  useAmbient(source, { returnDelay: desktop ? returnDelay : 0 });
+  useTint(failed || backdrop === null ? undefined : sized(backdrop, "large"), {
+    returnDelay: desktop ? returnDelay : 0,
+  });
   return desktop ? handlers : {};
 }

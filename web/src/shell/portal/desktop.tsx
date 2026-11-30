@@ -23,7 +23,12 @@ export function PortalDesktop({ children }: { children: ReactNode }) {
     <div className="relative [--gutter:clamp(24px,3.6vw,56px)]">
       <span ref={sentinel} aria-hidden="true" className="absolute top-6 left-0 h-px w-px" />
       <TopNav glass={glass} />
-      <main className="px-(--gutter) pt-22 pb-30 [view-transition-name:content]">{children}</main>
+      <main
+        data-role="panel"
+        className="mx-inset mt-16 mb-inset rounded-surface px-(--gutter) pt-6 pb-30 [view-transition-name:content]"
+      >
+        {children}
+      </main>
     </div>
   );
 }
