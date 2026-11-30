@@ -148,7 +148,7 @@ function Opener({
       type="button"
       aria-expanded={open}
       aria-label={`Files of ${title}`}
-      {...(open && { "data-panel-open": "" })}
+      {...(open && { "data-open": "" })}
       onClick={() => {
         onOpenChange(!open);
       }}

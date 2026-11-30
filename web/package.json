@@ -15,7 +15,6 @@
     "diagram:check": "bun scripts/diagram-check.ts"
   },
   "dependencies": {
-    "@base-ui/react": "1.9.0",
     "@fontsource-variable/geist": "5.3.0",
     "@fontsource-variable/geist-mono": "5.3.0",
     "@hugeicons/core-free-icons": "4.3.5",
@@ -58,7 +57,6 @@
   },
   "packageManager": "bun@1.4.3",
   "patchedDependencies": {
-    "msw@3.0.3": "patches/msw@3.0.3.patch",
-    "@base-ui/react@1.9.0": "patches/@base-ui%2Freact@1.9.0.patch"
+    "msw@3.0.3": "patches/msw@3.0.3.patch"
   }
 }

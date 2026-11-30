@@ -55,7 +55,7 @@ function Disclosure({
       type="button"
       aria-expanded={open}
       aria-label={`Details, ${words}`}
-      {...(open && { "data-panel-open": "" })}
+      {...(open && { "data-open": "" })}
       onClick={() => {
         onOpenChange(!open);
       }}

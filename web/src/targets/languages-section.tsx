@@ -19,7 +19,7 @@ import type { SectionProps } from "./editor";
 import { type ProfileDraft, duplicateOf } from "./profile-draft";
 
 const tokenLook =
-  "-mx-0.5 inline-flex items-center rounded-field px-1 py-0.5 font-strong text-text underline decoration-muted decoration-dotted underline-offset-4 hover:bg-btn2 data-popup-open:bg-btn2";
+  "-mx-0.5 inline-flex items-center rounded-field px-1 py-0.5 font-strong text-text underline decoration-muted decoration-dotted underline-offset-4 hover:bg-btn2 data-open:bg-btn2";
 
 function Token<V extends string | boolean>({
   label,

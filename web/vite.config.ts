@@ -9,7 +9,6 @@ import { type Plugin, type ServerOptions, defineConfig, normalizePath } from "vi
 
 const cacheGroups = {
   react: ["node_modules/react", "node_modules/react-dom", "node_modules/scheduler"],
-  "base-ui": ["node_modules/@base-ui", "node_modules/@floating-ui"],
   motion: [
     "node_modules/motion",
     "node_modules/motion-dom",
