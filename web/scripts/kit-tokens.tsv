@@ -25,14 +25,14 @@ color	halo	focus-ring
 color	solid	ink
 color	on-solid	on-ink
 color	fail	bad
-color	fail-ink	bad
+color	fail-ink	bad-text
 color	fail-text	text
 color	fail-dim	muted
 color	fail-deep	on-bad
 color	fail-card	
 color	fail-line	line
 color	warn	run
-color	warn-ink	run
+color	warn-ink	run-text
 color	warn-text	text
 color	warn-dim	muted
 color	warn-deep	on-ink
@@ -101,9 +101,9 @@ var	--color-halo	--focus-ring
 var	--color-solid	--ink
 var	--color-on-solid	--on-ink
 var	--color-fail	--bad
-var	--color-fail-ink	--bad
+var	--color-fail-ink	--bad-text
 var	--color-warn	--run
-var	--color-warn-ink	--run
+var	--color-warn-ink	--run-text
 var	--color-warn-line	--line
 var	--color-fail-line	--line
 var	--color-ok	--ok
