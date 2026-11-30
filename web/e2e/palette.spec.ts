@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { z } from "zod";
 
 import { expect, expectAccessible, test } from "./fixtures.ts";
@@ -43,6 +43,36 @@ test("the palette opens a Work by its name", async ({ adminPage: page, world }) 
   await expect(page).toHaveURL(new RegExp(`/works/${id}$`, "u"));
   await expect(page.getByRole("heading", { name: "The Quiet Orchard", exact: true })).toBeVisible();
   await expect(palette).toHaveCount(0);
+});
+
+const highlighted = (palette: Locator) => async (): Promise<string | null> => {
+  const id = await palette.getByRole("combobox").getAttribute("aria-activedescendant");
+  return id === null ? null : palette.locator(`[id="${id}"]`).textContent();
+};
+
+// The catalogs answer seconds after the commands show, and their groups land above them.
+test("the highlighted result stays highlighted while results arrive above it", async ({
+  adminPage: page,
+  world,
+}) => {
+  for (const target of ["tmdb", "tvdb"]) {
+    // oxlint-disable-next-line no-await-in-loop -- one rule per catalog
+    await world.fw.fault.set({ id: `${target}-slow`, target, route: "search", fault: "delay=5s" });
+  }
+  await openPalette(page);
+  const palette = page.getByRole("dialog", { name: "Search Works or run a command" });
+  await page.keyboard.type("ad");
+  const commands = palette.getByRole("group", { name: "Commands" }).getByRole("option");
+  await expect.poll(highlighted(palette)).toBe(await commands.first().textContent());
+  await page.keyboard.press("ArrowDown");
+  const second = await commands.nth(1).textContent();
+  await expect.poll(highlighted(palette)).toBe(second);
+  await expect(palette.getByRole("group")).toHaveCount(1);
+
+  await expect(palette.getByRole("group").first()).toHaveAccessibleName(/^Add a /u, {
+    timeout: 15_000,
+  });
+  expect(await highlighted(palette)()).toBe(second);
 });
 
 // Esc starts the close animation, and the palette reopens before it ends.
