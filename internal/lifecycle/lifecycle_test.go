@@ -2,6 +2,7 @@ package lifecycle_test
 
 import (
 	"errors"
+	"fmt"
 	"io/fs"
 	"maps"
 	"os"
@@ -245,6 +246,35 @@ func TestARecordRoundTripsUntilFinished(t *testing.T) {
 	}
 }
 
+// TestAnUpdateAdvancesToTheRestoreThatRollsItBack writes a rollback's
+// restore over the update, as every rollback does, never by Begin.
+func TestAnUpdateAdvancesToTheRestoreThatRollsItBack(t *testing.T) {
+	d := lifecycle.Dir{Path: t.TempDir()}
+	at := time.Date(2026, 11, 20, 4, 0, 0, 0, time.UTC)
+	u := &lifecycle.Update{
+		ID: "u1", From: "2.5.0", To: "2.5.1", Cause: lifecycle.CauseWindow, Stage: lifecycle.Trial, Attempts: 2, TimedOut: true,
+		Moves: []lifecycle.Move{{From: ".update-2.5.1/slipstream", To: "slipstream", Done: true}},
+		At:    map[lifecycle.UpdateStage]time.Time{lifecycle.Quiescing: at, lifecycle.Trial: at.Add(time.Minute)},
+	}
+	if err := d.Begin(u); err != nil {
+		t.Fatal(err)
+	}
+	if got, _, err := d.Read(); err != nil || !reflect.DeepEqual(got, u) {
+		t.Fatalf("read the update = %+v, %v; want %+v", got, err, u)
+	}
+	r := &lifecycle.Restore{ID: "r2", Stage: lifecycle.Staged, Cause: lifecycle.AutomaticRollback, RolledBack: &lifecycle.RolledBack{
+		RunID: u.ID, From: u.To, To: u.From, Cause: u.Cause, StartedAt: at, Reason: lifecycle.BackupFailed, TimedOut: true,
+		Space: &lifecycle.Shortfall{Folder: "/backups", Short: 5 << 20},
+		Moves: []lifecycle.Move{{From: "slipstream.old", To: "slipstream"}},
+	}}
+	if err := d.Advance(r); err != nil {
+		t.Fatal(err)
+	}
+	if got, _, err := d.Read(); err != nil || !reflect.DeepEqual(got, r) {
+		t.Fatalf("read the update rolled back = %+v, %v; want %+v", got, err, r)
+	}
+}
+
 func TestABegunRecordRefusesASecondOp(t *testing.T) {
 	d := lifecycle.Dir{Path: t.TempDir()}
 	if err := d.Begin(restore()); err != nil {
@@ -258,22 +288,61 @@ func TestABegunRecordRefusesASecondOp(t *testing.T) {
 	}
 }
 
-func TestARecordThisBinaryCantResumeIsRefused(t *testing.T) {
-	for name, body := range map[string]string{
-		"newer format":      `{"format": 2, "op": "update", "update": {}}`,
-		"unknown op":        `{"format": 1, "op": "handover", "handover": {}}`,
-		"unknown field":     `{"format": 1, "op": "wipe", "wipe": {"stage": "deleting", "joinCode": "", "address": "x"}}`,
-		"unknown stage":     `{"format": 1, "op": "wipe", "wipe": {"stage": "backed-up", "joinCode": ""}}`,
-		"another op's body": `{"format": 1, "op": "wipe", "restore": {}}`,
-		"not json":          `{"format": 1,`,
-		"no format":         `{"op": "wipe", "wipe": {"stage": "deleting", "joinCode": ""}}`,
-		"empty":             ``,
+// rolledBack is a restore record of cause, naming Backup backup, that
+// carries rb, or nothing when rb is null.
+func rolledBack(cause, backup, rb string) string {
+	return fmt.Sprintf(`{"format": 1, "op": "restore", "restore": {"id": "r1", "stage": "staged", "cause": %q, "backup": {"name": %q}, "rolledBack": %s}}`, cause, backup, rb)
+}
+
+func rollback(reason, space string) string {
+	return fmt.Sprintf(`{"runId": "u1", "from": "2.5.1", "to": "2.5.0", "cause": "window", "startedAt": "2026-11-20T04:00:00Z", "reason": %q, "space": %s, "moves": []}`, reason, space)
+}
+
+func update(stage, cause, extra string) string {
+	return fmt.Sprintf(`{"format": 1, "op": "update", "update": {"id": "u1", "from": "2.5.0", "to": "2.5.1", "cause": %q, "stage": %q%s}}`, cause, stage, extra)
+}
+
+const fullFolder = `{"folder": "/backups", "short": 5}`
+
+func TestReadRefusesOnlyARecordThisBinaryCantResume(t *testing.T) {
+	for _, c := range []struct {
+		name    string
+		body    string
+		refused bool
+	}{
+		{"newer format", `{"format": 2, "op": "update", "update": {}}`, true},
+		{"unknown op", `{"format": 1, "op": "handover", "handover": {}}`, true},
+		{"unknown field", `{"format": 1, "op": "wipe", "wipe": {"stage": "deleting", "joinCode": ""}, "address": "x"}`, true},
+		{"unknown stage", `{"format": 1, "op": "wipe", "wipe": {"stage": "backed-up", "joinCode": ""}}`, true},
+		{"another op's body", `{"format": 1, "op": "wipe", "restore": {}}`, true},
+		{"two bodies", `{"format": 1, "op": "wipe", "wipe": {"stage": "deleting", "joinCode": ""}, "update": {}}`, true},
+		{"not json", `{"format": 1,`, true},
+		{"no format", `{"op": "wipe", "wipe": {"stage": "deleting", "joinCode": ""}}`, true},
+		{"empty", ``, true},
+		{"unknown update stage", update("installing", "now", ""), true},
+		{"unknown update cause", update("trial", "schedule", ""), true},
+		{"a restore naming an update", rolledBack("restore", "b", rollback("admin", "null")), true},
+		{"a manual rollback of a failed trial", rolledBack("manual_rollback", "b", rollback("trial_failed", "null")), true},
+		{"an automatic rollback of no update", rolledBack("automatic_rollback", "b", "null"), true},
+		{"an automatic rollback by the Admin", rolledBack("automatic_rollback", "b", rollback("admin", "null")), true},
+		{"a full folder on a failed trial", rolledBack("automatic_rollback", "", rollback("trial_failed", fullFolder)), true},
+		{"a child that never started naming a Backup", rolledBack("automatic_rollback", "b", rollback("not_started", "null")), true},
+		{"a failed Backup naming a Backup", rolledBack("automatic_rollback", "b", rollback("backup_failed", "null")), true},
+		{"unknown rolled back cause", rolledBack("automatic_rollback", "", `{"runId": "u1", "cause": "schedule", "reason": "trial_failed", "moves": []}`), true},
+		{"unknown rollback reason", rolledBack("automatic_rollback", "", rollback("gave_up", "null")), true},
+		{"unknown field inside update", update("trial", "now", `, "attempts": 1, "handover": "x"`), false},
+		{"unknown field inside restore", rolledBack("manual_rollback", "b", `{"runId": "u1", "cause": "rollback", "reason": "admin", "by": "sam", "byName": "Sam"}`), false},
+		{"unknown field inside wipe", `{"format": 1, "op": "wipe", "wipe": {"stage": "deleting", "joinCode": "", "address": "x"}}`, false},
+		{"a full folder on a failed Backup", rolledBack("automatic_rollback", "", rollback("backup_failed", fullFolder)), false},
+		{"a failed trial through its Backup", rolledBack("automatic_rollback", "b", rollback("trial_failed", "null")), false},
+		{"a restore", rolledBack("restore", "b", "null"), false},
 	} {
-		t.Run(name, func(t *testing.T) {
+		t.Run(c.name, func(t *testing.T) {
 			d := lifecycle.Dir{Path: t.TempDir()}
-			write(t, d.Path, lifecycle.FileName, body)
-			if _, _, err := d.Read(); !errors.As(err, new(*lifecycle.RefusedError)) {
-				t.Fatalf("read %s = %v, want a *lifecycle.RefusedError", body, err)
+			write(t, d.Path, lifecycle.FileName, c.body)
+			_, ok, err := d.Read()
+			if refused := errors.As(err, new(*lifecycle.RefusedError)); refused != c.refused || !c.refused && (!ok || err != nil) {
+				t.Fatalf("read %s = %v, %v; want refused %v", c.body, ok, err, c.refused)
 			}
 		})
 	}

@@ -15,7 +15,7 @@ import (
 
 // GrabWaiting is Grab now: it ends work's waits at cells, or every wait
 // of the Work when cells is empty, at once, and answers how many Releases
-// it grabs. It fails with ErrReconciling and ErrNoWork.
+// it grabs. It fails with ErrReconciling, ErrUpdating and ErrNoWork.
 func (gr *Grabs) GrabWaiting(ctx context.Context, _ identity.Admin, work works.WorkID, cells []files.CellKey) (int, error) {
 	ended, err := gr.endWaits(ctx, work, cells, true)
 	if err != nil {
@@ -48,7 +48,7 @@ func waitEndsIn(ctx context.Context, q *db.Queries, now storage.Time) (waitEnds,
 func (gr *Grabs) endDue(ctx context.Context, work works.WorkID) result {
 	ended, err := gr.endWaits(ctx, work, nil, false)
 	switch {
-	case errors.Is(err, ErrReconciling):
+	case errors.Is(err, ErrReconciling), errors.Is(err, ErrUpdating):
 		return waited
 	case errors.Is(err, ErrNoWork):
 		return committed
@@ -93,7 +93,7 @@ type candidate struct {
 	position int64
 }
 
-// endWaits ends, in one fenced Write, work's waits at cells, every one
+// endWaits ends, in one gated Write, work's waits at cells, every one
 // when cells is empty, that are due, or all of them when now. Taking them
 // in that Write is what ends a wait once. It decides again over every
 // candidate they kept, with a fresh Blocklist read and no Hold, at the
@@ -103,7 +103,7 @@ type candidate struct {
 func (gr *Grabs) endWaits(ctx context.Context, work works.WorkID, cells []files.CellKey, now bool) (waitsEnded, error) {
 	var out waitsEnded
 	err := gr.cfg.Library.Write(ctx, func(ctx context.Context, tx *storage.Tx[file]) error {
-		if err := gr.fence(ctx, tx); err != nil {
+		if err := gr.gate(ctx, tx); err != nil {
 			return err
 		}
 		tree, err := gr.cfg.Works.TreeIn(ctx, tx, work)

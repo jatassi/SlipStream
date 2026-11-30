@@ -9,10 +9,12 @@ import (
 	"time"
 
 	"github.com/jatassi/slipstream/internal/install"
+	"github.com/jatassi/slipstream/internal/lifecycle"
 	"github.com/jatassi/slipstream/internal/link"
 	"github.com/jatassi/slipstream/internal/node/internal/control"
 	"github.com/jatassi/slipstream/internal/node/op"
 	"github.com/jatassi/slipstream/internal/system"
+	"github.com/jatassi/slipstream/internal/updates"
 )
 
 // Mode is how the process runs the Node: run is headless, app is the
@@ -35,9 +37,12 @@ const (
 	// PhaseRestoring is a restore finishing at start.
 	PhaseRestoring
 	PhaseReady
+	// PhaseMigrating is library.db migrating, after the Backup before it
+	// (R11).
+	PhaseMigrating
 )
 
-var phaseNames = [...]string{PhaseStarting: "starting", PhaseBackingUp: "backing up", PhaseRestoring: "restoring", PhaseReady: "ready"}
+var phaseNames = [...]string{PhaseStarting: "starting", PhaseBackingUp: "backing up", PhaseRestoring: "restoring", PhaseReady: "ready", PhaseMigrating: "migrating"}
 
 func (p Phase) String() string { return phaseNames[p] }
 
@@ -78,6 +83,17 @@ type StatusReply struct {
 	Tray         string            `json:"tray,omitempty"`
 	StartAtLogin *bool             `json:"start_at_login,omitempty"`
 	URL          string            `json:"url,omitempty"`
+	Update       *UpdateStatus     `json:"update,omitempty"`
+}
+
+// UpdateStatus is the Node's update: the run's stage while one stands,
+// and on a Controller the version Update now installs. Versions read
+// 2.5.1.
+type UpdateStatus struct {
+	Stage     lifecycle.UpdateStage `json:"stage,omitempty"`
+	From      string                `json:"from,omitempty"`
+	To        string                `json:"to,omitempty"`
+	Available string                `json:"available,omitempty"`
 }
 
 // ControllerStatus is a Worker's Controller: the name it gave at pairing
@@ -132,12 +148,36 @@ func (n *Node) Status(ctx context.Context) (StatusReply, error) {
 		}
 	case system.Controller:
 	}
+	if reply.Update, err = n.updateStatus(ctx); err != nil {
+		return StatusReply{}, err
+	}
 	if n.env.Mode == ModeApp {
 		if err := appStatus(&reply); err != nil {
 			return StatusReply{}, err
 		}
 	}
 	return reply, nil
+}
+
+func (n *Node) updateStatus(ctx context.Context) (*UpdateStatus, error) {
+	var s updates.Status
+	var err error
+	if h := n.half.Load(); h != nil && h.updates != nil {
+		s, err = h.updates.Status(ctx)
+	} else {
+		s, err = updates.RecordStatus(n.lifecycleDir())
+	}
+	if err != nil || (s.Run == nil && s.Available == nil) {
+		return nil, err
+	}
+	out := &UpdateStatus{}
+	if s.Run != nil {
+		out.Stage, out.From, out.To = s.Run.Stage, s.Run.From, s.Run.To
+	}
+	if s.Available != nil {
+		out.Available = s.Available.String()
+	}
+	return out, nil
 }
 
 func nodeURL(http netip.AddrPort) string {

@@ -27,6 +27,24 @@ func (u *Unmigrated) Versions(ctx context.Context) (Versions, error) {
 	return readVersions(ctx, u.conn)
 }
 
+// WithUnmigrated opens path on the migration connection without migrating
+// and hands it to f, whatever the plan. The update Backup reads the
+// library through it before any migration is planned.
+func WithUnmigrated[F File](ctx context.Context, path string, t Timings, f func(ctx context.Context, u *Unmigrated) error) (err error) {
+	p := policyOf[F]()
+	conn, err := sql.Open("sqlite", dsn(path, p, t, roleMigrate))
+	if err != nil {
+		return fmt.Errorf("%s: open: %w", p.name, err)
+	}
+	conn.SetMaxOpenConns(1)
+	defer func() {
+		if cerr := conn.Close(); cerr != nil {
+			err = errors.Join(err, fmt.Errorf("%s: close migration connection: %w", p.name, cerr))
+		}
+	}()
+	return f(ctx, &Unmigrated{conn: conn})
+}
+
 func migrate[F File](ctx context.Context, path string, schemas []Schema[F], hook PreMigrationHook, t Timings, log *slog.Logger) (err error) {
 	p := policyOf[F]()
 	conn, err := sql.Open("sqlite", dsn(path, p, t, roleMigrate))

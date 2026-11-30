@@ -18,6 +18,7 @@ const (
 	ExitLibraryRefused = exitcode.LibraryRefused
 	ExitRecordRefused  = exitcode.RecordRefused
 	ExitBackupFailed   = exitcode.BackupFailed
+	ExitTrialFailed    = exitcode.TrialFailed
 )
 
 // UsageError is a bad command line or a missing or invalid data dir.
@@ -63,7 +64,29 @@ func refusedRecord(err error) error {
 	return err
 }
 
+// TrialError is a start error inside an update's trial, which counts as
+// one failed attempt.
+type TrialError struct{ Err error }
+
+func (e *TrialError) Error() string { return e.Err.Error() }
+
+func (e *TrialError) Unwrap() error { return e.Err }
+
 var ErrStopped = errors.New("node stopped before it was ready")
+
+// trialRule is a start error inside an update's trial: one that would exit
+// 5 or 6 exits 8, a failed attempt systemd starts again, since 5 and 6
+// are in its RestartPreventExitStatus.
+func (n *Node) trialRule(err error) error {
+	if n.trial == nil {
+		return err
+	}
+	switch ExitCode(err) {
+	case ExitLibraryRefused, ExitRecordRefused:
+		return &TrialError{Err: err}
+	}
+	return err
+}
 
 func ExitCode(err error) int {
 	var usage *UsageError
@@ -73,9 +96,12 @@ func ExitCode(err error) int {
 	var record *RecordError
 	var hook *backups.HookError
 	var restore *RestoreError
+	var trial *TrialError
 	switch {
 	case err == nil, errors.Is(err, ErrStopped):
 		return ExitOK
+	case errors.As(err, &trial):
+		return ExitTrialFailed
 	case errors.As(err, &usage), errors.As(err, &cfg), errors.As(err, &restore):
 		return ExitUsage
 	case errors.As(err, &inUse):

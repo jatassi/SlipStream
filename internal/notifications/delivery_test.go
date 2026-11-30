@@ -508,3 +508,18 @@ func TestAScriptLeftAtItsDefaultStopRunsForItAndAFailureNamesItsNode(t *testing.
 		}
 	})
 }
+
+func TestAnUpdateMessageGoesFromTheControllerWhenNoNotifyingNodeMaySend(t *testing.T) {
+	run(t, func(t *testing.T, w *world) {
+		w.Connect("family")
+		w.Roster.SetOnline(w.Self, false)
+		synctest.Wait()
+		w.Record(notificationstest.UpdateRow, ping("one"))
+		w.Record(notificationstest.PingRow, ping("two"))
+		w.Advance(time.Hour)
+		got := w.Courier.Received(family)
+		if len(got) != 1 || got[0].Title != "Update one" || got[0].Node != w.Self {
+			t.Fatalf("with no Notifying Node in step family received %+v, want only the Update, sent from the Controller, and the Ping held", got)
+		}
+	})
+}

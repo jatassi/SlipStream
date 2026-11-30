@@ -8,6 +8,7 @@ import (
 	"github.com/jatassi/slipstream/internal/grabs/internal/db"
 	"github.com/jatassi/slipstream/internal/grabs/internal/pace"
 	"github.com/jatassi/slipstream/internal/indexers"
+	"github.com/jatassi/slipstream/internal/jobs"
 	"github.com/jatassi/slipstream/internal/storage"
 	"github.com/jatassi/slipstream/internal/works"
 )
@@ -29,6 +30,21 @@ func (gr *Grabs) fence(ctx context.Context, r storage.Reader[file]) error {
 	return nil
 }
 
+// gate refuses with ErrReconciling or ErrUpdating while the Node's start
+// gate is shut: nothing searches or grabs then.
+func (gr *Grabs) gate(ctx context.Context, r storage.Reader[file]) error {
+	reason, err := gr.cfg.Gate.Start(ctx, r)
+	switch {
+	case err != nil:
+		return err
+	case reason == jobs.Reconciling:
+		return ErrReconciling
+	case reason == jobs.Updating:
+		return ErrUpdating
+	}
+	return nil
+}
+
 // pass is one dispatch Write: what it read once, what it changed, and the
 // earliest time a line that waits may go.
 type pass struct {
@@ -46,14 +62,14 @@ type pass struct {
 	wake time.Time
 }
 
-// dispatch is one fenced Write. It sends each Indexer's planned lines
+// dispatch is one gated Write. It sends each Indexer's planned lines
 // while its room takes them, starts queued rows while every Indexer a
 // row's run would ask has room in its line, then sends the new runs'
-// lines. While Reconciling it does nothing.
+// lines. While the gate is shut it does nothing.
 func (gr *Grabs) dispatch(ctx context.Context) (time.Time, error) {
 	var p *pass
 	err := gr.cfg.Library.Write(ctx, func(ctx context.Context, tx *storage.Tx[file]) error {
-		if err := gr.fence(ctx, tx); err != nil {
+		if err := gr.gate(ctx, tx); err != nil {
 			return err
 		}
 		wait, err := indexers.SearchWaitDurationIn(ctx, tx)
@@ -74,7 +90,7 @@ func (gr *Grabs) dispatch(ctx context.Context) (time.Time, error) {
 		}
 		return gr.send(ctx, p)
 	})
-	if errors.Is(err, ErrReconciling) {
+	if errors.Is(err, ErrReconciling) || errors.Is(err, ErrUpdating) {
 		return time.Time{}, nil
 	}
 	if err != nil {

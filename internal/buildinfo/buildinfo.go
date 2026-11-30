@@ -21,6 +21,12 @@ type Stamp struct {
 	Libtorrent   string `json:"libtorrent"`
 }
 
+// CleanFingerprint is the fingerprint of a worktree with nothing changed or untracked.
+const CleanFingerprint = "clean"
+
+// Clean is whether the stamp's worktree had nothing changed or untracked.
+func (s Stamp) Clean() bool { return s.Fingerprint == CleanFingerprint }
+
 const magic = "slipstream-stamp:"
 
 // ErrUnstamped reports a binary built without the release tool's stamp.

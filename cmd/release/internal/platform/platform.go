@@ -22,12 +22,14 @@ var Tests = []Test{
 		Run: "^(TestTheTrampolineStartsTheAppAndTheConsoleKeepsItsExitCodes|TestRunNeverOpensTheBrowserNorShowsATray|" +
 			"TestRestartExecsInPlace|TestRestartStartsASuccessorProcess|TestSIGTERMStopsTheNodeCleanly|" +
 			"TestADataDirAnotherUserOwnsExitsWithTheUsageCode|TestTheMarkerPicksTheDefaultDataDir|TestStopWaitsUntilTheDataDirIsFree|" +
-			"TestJoinOffline|TestJoinRunning)$",
+			"TestJoinOffline|TestJoinRunning|TestTheTrampolineStartsTheOldFileWhenTheNewOneIsMissing|" +
+			"TestTheParentRestartsAFailedChildThenPutsBack|TestAFailedTrialUnderSystemdRestartsInPlace)$",
 		Covers: []string{"cmd/slipstream-app", "fakes/testbin", "internal/node/internal/desktop"},
 	},
 	{
 		Package: "e2e",
-		Run:     "^(TestTheOldControllerIsFencedThenJoinsAsAWorker|TestARestoreInPlaceAfterAGrab|TestRestartingAWorkerFromItsHost)$",
+		Run: "^(TestTheOldControllerIsFencedThenJoinsAsAWorker|TestARestoreInPlaceAfterAGrab|TestRestartingAWorkerFromItsHost|" +
+			"TestAnUpdateReachesEveryNodeThenRollsBack|TestAnOfflineRollbackFinishesAtTheNextStart|TestAStartupCheckThatFailsRollsBackThroughTheBackup)$",
 	},
 	{Package: "fakes/internal/front", Run: "^TestARefusedFrontRefusesOnceTheRuleIsSetAndListensOnceItClears$"},
 	{Package: "fakes/internal/fsinfo", Run: "^TestStat$"},
@@ -63,7 +65,7 @@ var Tests = []Test{
 		Package: "internal/node",
 		Run: "^(TestARestoreInPlaceKeepsTheBeforeRestoreBackupNewerBackupsAndCredentials|TestARestoreOnANewMachineFencesTheOldControllerThroughAWorker|" +
 			"TestAWorkerJoinsThroughTheSetupGate|TestACrashBeforeEachSwapStepFinishesAtTheNextStart|TestStartRefusesAHeldDataDir|" +
-			"TestParseDataDirMakesTheSocketPathAbsoluteAndShort)$",
+			"TestParseDataDirMakesTheSocketPathAbsoluteAndShort|TestACrashAtEachUpdateStepResumesOnOneVersion)$",
 	},
 	{Package: "internal/node/internal/host", Run: "^(TestBelowFloor|TestOnNetworkShareChecksTheNearestExistingAncestor)$"},
 	{Package: "internal/notifying", Run: "^(TestAScriptGetsItsArgumentsTheEventAndACleanEnvironment|TestAScriptPastStopIsKilledWithEverythingItStarted)$"},
@@ -80,4 +82,5 @@ var Tests = []Test{
 		Run: "^(TestTheShimStructsMatchGo|TestEngineRoundTrip|TestFilesListThePathsLibtorrentSanitized|TestEngineListensWhenTheNextTCPPortsAreTakenForUDP|" +
 			"TestADownloadThatFillsTheDiskPausesUntilResumed|TestTheListenerFollowsTheDefaultRoute)$",
 	},
+	{Package: "internal/updates", Run: "^(TestASwapStoppedAtEachStepConverges|TestAPutBackStoppedAtEachStepConverges)$"},
 }

@@ -11,6 +11,7 @@ import (
 
 	"github.com/jatassi/slipstream/internal/contenttype"
 	"github.com/jatassi/slipstream/internal/install"
+	"github.com/jatassi/slipstream/internal/lifecycle"
 	"github.com/jatassi/slipstream/internal/node/internal/desktop"
 	"github.com/jatassi/slipstream/internal/node/internal/logs"
 	"github.com/jatassi/slipstream/internal/system"
@@ -23,6 +24,7 @@ func app(args []string, types contenttype.Set) int {
 		return usage(err)
 	}
 	env.Mode = ModeApp
+	command := append([]string{string(ModeApp)}, args...)
 	leave := func() {}
 	if desktop.RestartOnMainThread {
 		env.Restart, leave = deferRestart(env.Restart)
@@ -33,15 +35,26 @@ func app(args []string, types contenttype.Set) int {
 	err = serve(context.Background(), env, func(n *Node, exit <-chan struct{}) {
 		ready = true
 		n.appReady(fresh)
-		desktop.Run(appNode{n: n, exit: exit, leave: leave}, desktop.Options{Log: n.log})
+		desktop.Run(appNode{n: n, exit: exit, leave: leave, env: env, args: command}, desktop.Options{Log: n.log})
 	})
 	if _, held := errors.AsType[*InUseError](err); held {
 		return openRunning(env)
 	}
-	if code := ExitCode(err); !ready && code != ExitOK {
+	if swap, ok := errors.AsType[*SuperviseError](err); ok {
+		return Supervise(context.Background(), env, swap.Swap, command)
+	}
+	if code := ExitCode(err); !ready && code != ExitOK && !inTrial(env.DataDir) {
 		desktop.Alert(install.ProductName, fmt.Sprintf("SlipStream couldn't start: %v\n\nThe log is at %s", err, filepath.Join(env.DataDir.LogsDir(), logs.File)))
 	}
 	return ExitCode(err)
+}
+
+// inTrial is an update's start-up check running, whose failed start the
+// update counts and rolls back, so it shows no Alert.
+func inTrial(d DataDir) bool {
+	op, _, _ := d.lifecycle(0).Read()
+	u, ok := op.(*lifecycle.Update)
+	return ok && u.Stage == lifecycle.Trial
 }
 
 func (n *Node) appReady(fresh bool) {
@@ -89,14 +102,14 @@ func appStatus(r *StatusReply) error {
 // deferRestart splits restart in two: the Node's call records the request,
 // and leave, on the main thread, starts the successor. A failed start has
 // been reported, and exits 1.
-func deferRestart(restart func() error) (record func() error, leave func()) {
-	var asked atomic.Bool
-	record = func() error {
-		asked.Store(true)
+func deferRestart(restart func(exe string) error) (record func(exe string) error, leave func()) {
+	var asked atomic.Pointer[string]
+	record = func(exe string) error {
+		asked.Store(&exe)
 		return nil
 	}
 	leave = func() {
-		if asked.Load() && restart() != nil {
+		if exe := asked.Load(); exe != nil && restart(*exe) != nil {
 			os.Exit(ExitFailed) //nolint:revive // AppKit exits 0 once the tray's exit hook returns
 		}
 	}
@@ -107,6 +120,8 @@ type appNode struct {
 	n     *Node
 	exit  <-chan struct{}
 	leave func()
+	env   Env
+	args  []string
 }
 
 func (a appNode) Status(ctx context.Context) (desktop.Status, error) {
@@ -121,12 +136,19 @@ func (a appNode) Stop() { a.n.Stop() }
 
 func (a appNode) Done() <-chan struct{} { return a.exit }
 
-func (a appNode) Leave() { a.leave() }
+// Leave runs the supervising parent a swap asked for on macOS, where AppKit
+// exits once the tray's exit hook returns.
+func (a appNode) Leave() {
+	if swap, ok := errors.AsType[*SuperviseError](a.n.Err()); ok && desktop.RestartOnMainThread {
+		os.Exit(Supervise(context.Background(), a.env, swap.Swap, a.args)) //nolint:revive // AppKit exits 0 once the tray's exit hook returns
+	}
+	a.leave()
+}
 
 func trayLine(s StatusReply) string {
 	switch *s.Claim {
 	case system.Controller:
-		return "Controller · running"
+		return "Controller · " + updateLine(s.Update, "running")
 	case system.Worker:
 		if s.Controller == nil {
 			return "Worker · joining"
@@ -135,8 +157,20 @@ func trayLine(s StatusReply) string {
 		if !s.Controller.Reachable {
 			state = "Controller unreachable"
 		}
-		return "Worker of " + s.Controller.Name + " · " + state
+		return "Worker of " + s.Controller.Name + " · " + updateLine(s.Update, state)
 	case system.Unclaimed:
 	}
 	return "Not set up · open " + install.ProductName + " to set it up"
+}
+
+// updateLine is the update's state in place of the Node's while it has
+// one.
+func updateLine(u *UpdateStatus, state string) string {
+	switch {
+	case u == nil:
+		return state
+	case u.Stage != "":
+		return "Updating to " + u.To
+	}
+	return "Update available: " + u.Available
 }

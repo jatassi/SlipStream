@@ -34,7 +34,7 @@ test("a page that fails says why in the content, keeps the sidebar, and Try agai
 
   failing = false;
   await userEvent.click(page.getByRole("button", { name: "Try again" }));
-  await expect.element(page.getByText("0.0.0-dev+3f2a1c9")).toBeVisible();
+  await expect.element(page.getByText("/data/home", { exact: true })).toBeVisible();
   await expect.element(alert).not.toBeInTheDocument();
 });
 

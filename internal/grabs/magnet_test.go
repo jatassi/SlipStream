@@ -23,6 +23,8 @@ import (
 	"github.com/jatassi/slipstream/internal/imports"
 	"github.com/jatassi/slipstream/internal/indexers"
 	"github.com/jatassi/slipstream/internal/indexers/indexerstest"
+	"github.com/jatassi/slipstream/internal/jobs"
+	"github.com/jatassi/slipstream/internal/jobs/jobstest"
 	"github.com/jatassi/slipstream/internal/magnet"
 	"github.com/jatassi/slipstream/internal/nodes"
 	"github.com/jatassi/slipstream/internal/nodes/nodestest"
@@ -231,7 +233,8 @@ func newPipeline(t *testing.T, answers ...answer) *pipeline {
 		Timings: grabs.DefaultTimings(), Today: time.Now, Rand: rand.New(rand.NewPCG(1, 2)), //nolint:gosec // seeded on purpose so tests replay
 		Changed: p.changed, BlocklistChanged: discard[grabs.BlocklistChanged]{}, Tasks: grabstest.Cadences{}, Log: slog.New(slog.DiscardHandler),
 		History:     grabstest.History(),
-		Reconciling: func(context.Context, storage.Reader[storage.Library]) (bool, error) { return p.reconciling.Load(), nil },
+		Reconciling: p.isReconciling,
+		Gate:        jobs.Gate{Reconciling: p.isReconciling, Updating: jobstest.Hold()},
 		BeforeStep: func(ctx context.Context, s grabs.Stage) {
 			if p.beforeStep != nil {
 				p.beforeStep(ctx, s)
@@ -278,6 +281,10 @@ func (i *importer) handed() []grabs.GrabID {
 	i.mu.Lock()
 	defer i.mu.Unlock()
 	return slices.Clone(i.started)
+}
+
+func (p *pipeline) isReconciling(context.Context, storage.Reader[storage.Library]) (bool, error) {
+	return p.reconciling.Load(), nil
 }
 
 func (p *pipeline) grab(link string, hint *bencode.InfoHash) grabs.GrabID {

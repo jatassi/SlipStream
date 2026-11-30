@@ -46,8 +46,8 @@ type subWorld struct {
 }
 
 // launchSubtitles launches the subtitles Scenario after edit, with SubDL
-// and SubSource keyed.
-func launchSubtitles(t *testing.T, edit func(*scenario.Scenario)) subWorld {
+// and SubSource keyed, walking, with opts.
+func launchSubtitles(t *testing.T, edit func(*scenario.Scenario), opts ...sim.Option) subWorld {
 	t.Helper()
 	s, err := scenario.Load("subtitles")
 	if err != nil {
@@ -56,7 +56,7 @@ func launchSubtitles(t *testing.T, edit func(*scenario.Scenario)) subWorld {
 	if edit != nil {
 		edit(&s)
 	}
-	sw := subWorld{t: t, w: sim.Launch(t, s, sim.WithWalk()), at: s.Nodes[0].Name}
+	sw := subWorld{t: t, w: sim.Launch(t, s, append([]sim.Option{sim.WithWalk()}, opts...)...), at: s.Nodes[0].Name}
 	sw.key("subdl")
 	sw.key("subsource")
 	return sw

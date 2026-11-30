@@ -57,6 +57,7 @@ import (
 	"github.com/jatassi/slipstream/internal/subtitling"
 	"github.com/jatassi/slipstream/internal/torrent/engine"
 	"github.com/jatassi/slipstream/internal/transfers"
+	"github.com/jatassi/slipstream/internal/updates"
 	"github.com/jatassi/slipstream/internal/works"
 )
 
@@ -76,6 +77,7 @@ type Config struct {
 	Backups    backups.Settings    `yaml:"backups"`
 	Converting converting.Settings `yaml:"converting"`
 	Network    netmodel.Settings   `yaml:"network"`
+	Updates    updates.Local       `yaml:"updates"`
 	Endpoints  EndpointsBlock      `yaml:"endpoints"`
 	Timings    TimingsBlock        `yaml:"timings"`
 }
@@ -93,6 +95,7 @@ type EndpointsBlock struct {
 	Indexers     indexers.Endpoints   `yaml:"indexers"`
 	Notify       providers.Endpoints  `yaml:"notify"`
 	Searching    searching.Endpoints  `yaml:"searching"`
+	Updates      updates.Endpoints    `yaml:"updates"`
 	ContentTypes ContentTypeEndpoints `yaml:"content_types"`
 }
 
@@ -203,6 +206,7 @@ type TimingsBlock struct {
 	Netfacts      netfacts.Timings       `yaml:"netfacts"`
 	Reachability  reachability.Timings   `yaml:"reachability"`
 	Requests      requests.Timings       `yaml:"requests"`
+	Updates       updates.Timings        `yaml:"updates"`
 }
 
 type Timings struct {
@@ -243,6 +247,7 @@ func Defaults(types contenttype.Set, kind install.Kind) Config {
 			Network:      netfacts.DefaultEndpoints(),
 			Indexers:     indexers.DefaultEndpoints(),
 			Notify:       providers.DefaultEndpoints(),
+			Updates:      updates.DefaultEndpoints(),
 			ContentTypes: contentTypeEndpoints(types),
 		},
 		Link: link.Settings{
@@ -302,6 +307,7 @@ func Defaults(types contenttype.Set, kind install.Kind) Config {
 			Netfacts:      netfacts.DefaultTimings(),
 			Reachability:  reachability.DefaultTimings(),
 			Requests:      requests.DefaultTimings(),
+			Updates:       updates.DefaultTimings(),
 		},
 	}
 }
@@ -362,6 +368,7 @@ func (c *Config) CheckConfig(fail func(key string, err error)) {
 		fail("timings.searching.job_cap", fmt.Errorf("%s isn't longer than the longest search wait, %s, so the Node can end a slow search before it reads as late", limit, indexers.SearchWait.Max))
 	}
 	c.Timings.Backups.Check(fail)
+	c.Timings.Updates.Check(fail)
 	if n := c.Timings.Downloading.HoldingsPage; n < 100 || n > 10_000 {
 		fail("timings.downloading.holdings_page", fmt.Errorf("%d isn't between 100 and 10,000", n))
 	}

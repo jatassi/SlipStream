@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/jatassi/slipstream/internal/backups/archive"
+	"github.com/jatassi/slipstream/internal/jobs"
 	"github.com/jatassi/slipstream/internal/storage"
 )
 
@@ -51,8 +52,12 @@ func (b *Backups) Check(typed string) (bool, error) {
 // current one is no longer saved, then starts a Backup with it. With
 // deleteOlder, every Backup of an earlier passphrase is deleted, copies
 // included, once the first Backup of the new one passes its check, which
-// the index records so a stop before that Backup keeps the choice.
+// the index records so a stop before that Backup keeps the choice. While
+// this Node updates it changes nothing and answers jobs.ErrUpdating.
 func (b *Backups) Replace(ctx context.Context, by storage.UUID, deleteOlder bool) (*Run, error) {
+	if b.cfg.Updating.Held() {
+		return nil, jobs.ErrUpdating
+	}
 	v, err := b.cfg.Engine.Vault(b.cfg.Keys)
 	if err != nil {
 		return nil, err

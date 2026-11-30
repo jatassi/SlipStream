@@ -29,6 +29,8 @@ import (
 	"github.com/jatassi/slipstream/internal/imports"
 	"github.com/jatassi/slipstream/internal/indexers"
 	"github.com/jatassi/slipstream/internal/indexers/indexerstest"
+	"github.com/jatassi/slipstream/internal/jobs"
+	"github.com/jatassi/slipstream/internal/jobs/jobstest"
 	"github.com/jatassi/slipstream/internal/magnet"
 	"github.com/jatassi/slipstream/internal/newznab"
 	"github.com/jatassi/slipstream/internal/nodes"
@@ -250,7 +252,8 @@ func New(t testing.TB, o Options) *World {
 		Timings: o.Grabs, Rand: rand.New(&splitmix{x: 1}), //nolint:gosec // seeded on purpose so tests replay
 		Changed: discard[grabs.Changed]{}, SearchChanged: discard[grabs.SearchChanged]{}, FilesChanged: discard[files.Changed]{},
 		BlocklistChanged: discard[grabs.BlocklistChanged]{}, QueueChanged: discard[grabs.QueueChanged]{},
-		Reconciling: func(context.Context, storage.Reader[storage.Library]) (bool, error) { return w.reconciling.Load(), nil },
+		Reconciling: w.isReconciling,
+		Gate:        jobs.Gate{Reconciling: w.isReconciling, Updating: jobstest.Hold()},
 		Tasks:       Cadences{Backlog: o.BacklogEvery, RSS: o.RSSEvery}, GapCap: grabs.NoGapCap, Requested: grabs.NoneRequested, Clock: time.Now, Today: time.Now, Log: log,
 		History: rec,
 	}
@@ -352,6 +355,10 @@ func (w *World) AdvanceTo(at time.Time) {
 func (w *World) open() {
 	w.Grabs = grabs.New(w.Config)
 	w.queue.Bind(w.Grabs)
+}
+
+func (w *World) isReconciling(context.Context, storage.Reader[storage.Library]) (bool, error) {
+	return w.reconciling.Load(), nil
 }
 
 // Reconciling sets whether the Controller is Reconciling after a restore.

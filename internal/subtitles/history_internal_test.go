@@ -34,5 +34,5 @@ func TestHistoryRowsRender(t *testing.T) {
 	stored(missingRow, SearchFacts{Work: dune, File: file, Language: "English"}, "missing", "Dune (1965)", "English", file, page)
 	stored(timingFailedRow, SearchFacts{Work: dune, File: file, Language: "English", Forced: true, Found: 3}, "timing-failed", "Dune (1965)", "3 forced English", file, page)
 	stored(timingFailedRow, SearchFacts{Work: dune, File: file, Language: "French", Found: 1}, "timing-failed-one", "Dune (1965)", "1 French", file, page)
-	stored(providerOutRow, ProviderOutFacts{Provider: "SubDL", Until: time.Date(2026, 11, 19, 19, 0, 0, 0, time.UTC)}, "provider-out", "SubDL", "19 November", "19:00")
+	stored(providerOutRow, ProviderOutFacts{Provider: "SubDL", Until: time.Date(2026, 11, 19, 19, 0, 0, 0, time.UTC)}, "provider-out", "SubDL", "Thu", "19:00")
 }

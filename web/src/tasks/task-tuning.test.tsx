@@ -66,13 +66,24 @@ test("a task's tuning shows through the shared control and saves under tuning by
     ]);
 });
 
-test("a task with no tuning shows only its cadence and overdue rule", async () => {
-  renderApp({
-    path: "/tasks/housekeeping",
-    handlers: taskServer({ tasks: [housekeeping] }).handlers,
-  });
+const { overdue: _, ...fixedOverdue } = housekeeping;
+
+test.each([
+  {
+    name: "a task with no tuning shows only its cadence and overdue rule",
+    task: housekeeping,
+    overdue: true,
+  },
+  {
+    name: "a task that fixes its overdue rule shows only its cadence",
+    task: fixedOverdue,
+    overdue: false,
+  },
+])("$name", async ({ task, overdue }) => {
+  renderApp({ path: "/tasks/housekeeping", handlers: taskServer({ tasks: [task] }).handlers });
   const when = page.getByRole("region", { name: "When it runs" });
   await expect.element(when.getByRole("textbox", { name: "Every" })).toBeVisible();
+  expect(when.getByRole("radiogroup", { name: "When overdue" }).query() !== null).toBe(overdue);
   expect(when.getByRole("switch").query()).toBeNull();
   expect(when.getByRole("textbox").all()).toHaveLength(1);
 });

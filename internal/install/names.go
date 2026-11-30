@@ -20,3 +20,13 @@ const (
 	// It is fixed because firewall rules key on it.
 	WindowsProgramDir = `Programs\` + ProductName
 )
+
+// Program is the file name of the shipped program name on goos, which
+// holds for the Node binary's siblings even while the Node itself runs as
+// slipstream.exe.old.
+func Program(goos, name string) string {
+	if goos == "windows" {
+		return name + ".exe"
+	}
+	return name
+}

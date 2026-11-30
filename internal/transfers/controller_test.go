@@ -11,13 +11,14 @@ import (
 	"strconv"
 	"strings"
 	"sync"
-	"sync/atomic"
 	"testing"
 	"testing/synctest"
 	"time"
 
 	"github.com/jatassi/slipstream/internal/bencode"
 	"github.com/jatassi/slipstream/internal/health"
+	"github.com/jatassi/slipstream/internal/jobs"
+	"github.com/jatassi/slipstream/internal/jobs/jobstest"
 	"github.com/jatassi/slipstream/internal/link"
 	"github.com/jatassi/slipstream/internal/link/linktest"
 	"github.com/jatassi/slipstream/internal/live"
@@ -61,8 +62,6 @@ type cluster struct {
 	// paused, while set, holds the loop at its next wake, before it judges.
 	paused chan struct{}
 	held   bool
-	// blocked is the library Reconciling.
-	blocked atomic.Bool
 }
 
 func (r *cluster) Self() role.NodeID { return r.home }
@@ -281,9 +280,7 @@ func newCluster(t *testing.T) *cluster {
 		LowWait: func(context.Context, storage.Reader[storage.Library]) (time.Duration, error) {
 			return 24 * time.Hour, nil
 		},
-		Paused: func(context.Context, storage.Reader[storage.Library]) (bool, error) {
-			return r.blocked.Load(), nil
-		},
+		Gate:          jobs.Gate{Updating: jobstest.Hold()},
 		Sample:        func(context.Context, role.NodeID) error { return nil },
 		ScratchVolume: func(id role.NodeID) (string, bool) { return "v2", id == r.home },
 		Hub:           live.NewHub([]live.Event{roots.ChangedEvent, roots.VolumesChangedEvent, health.ChangedEvent, nodes.ChangedEvent, transfers.ChangedEvent}),

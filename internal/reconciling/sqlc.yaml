@@ -68,3 +68,15 @@ sql:
             go_type:
               type: string
               pointer: true
+          - column: reconciling_state.rolled_back_from
+            go_type:
+              type: string
+              pointer: true
+          - column: reconciling_state.rolled_back_to
+            go_type:
+              type: string
+              pointer: true
+          - column: reconciling_state.rolled_back_by
+            go_type:
+              type: string
+              pointer: true

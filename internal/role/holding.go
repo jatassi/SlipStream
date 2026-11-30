@@ -55,6 +55,7 @@ type Holding struct {
 
 	mu       sync.Mutex
 	standing Standing
+	held     bool
 	cache    map[string]cached
 	assigned []Name
 	draining []Name
@@ -280,8 +281,9 @@ func (h *Holding) wake() {
 }
 
 // watch is scope's cached intent, the standing, whether the Node drains
-// the Role, and a channel closed when any of them changes.
-func (h *Holding) watch(scope string) (payload *anypb.Any, standing Standing, draining bool, changed <-chan struct{}) {
+// the Role, whether it holds its update, and a channel closed when any of
+// them changes.
+func (h *Holding) watch(scope string) (payload *anypb.Any, standing Standing, draining, held bool, changed <-chan struct{}) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	ch := h.waits[scope]
@@ -289,7 +291,7 @@ func (h *Holding) watch(scope string) (payload *anypb.Any, standing Standing, dr
 		ch = make(chan struct{})
 		h.waits[scope] = ch
 	}
-	return h.cache[scope].payload, h.standing, slices.Contains(h.draining, Name(scope)), ch
+	return h.cache[scope].payload, h.standing, slices.Contains(h.draining, Name(scope)), h.held, ch
 }
 
 func (h *Holding) setStanding(s Standing) {
@@ -299,6 +301,23 @@ func (h *Holding) setStanding(s Standing) {
 		return
 	}
 	h.standing = s
+	h.rewatch()
+}
+
+// SetHeld records whether this Node holds its own update, which has
+// every Role finish what it holds and start nothing new.
+func (h *Holding) SetHeld(held bool) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if h.held == held {
+		return
+	}
+	h.held = held
+	h.rewatch()
+}
+
+// rewatch wakes every scope's watchers. The caller holds h.mu.
+func (h *Holding) rewatch() {
 	for _, ch := range h.waits {
 		close(ch)
 	}

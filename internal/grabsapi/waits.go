@@ -33,7 +33,7 @@ var grabWaitingOp = api.Op{
 	Path:    "/works/{workId}/waits/grab",
 	Summary: "End a Work's waits for a better Release and grab the best one found for each now",
 	Status:  http.StatusAccepted,
-	Errors:  []*api.Code{workNotFound, api.Reconciling},
+	Errors:  []*api.Code{workNotFound, api.Reconciling, api.Updating},
 }
 
 func (h handlers) grabWaiting(ctx context.Context, by identity.Admin, in *grabWaitingInput) (*grabbingOutput, error) {
@@ -54,10 +54,12 @@ func (h handlers) grabWaiting(ctx context.Context, by identity.Admin, in *grabWa
 		cells[i] = files.CellKey{Item: works.ItemID{UUID: item}, Edition: targets.Edition(c.Edition), Target: targets.TargetID{UUID: target}}
 	}
 	n, err := open(h.p).GrabWaiting(ctx, by, works.WorkID{UUID: u}, cells)
-	if errors.Is(err, grabs.ErrReconciling) {
+	switch {
+	case errors.Is(err, grabs.ErrReconciling):
 		return nil, api.Reconciling
-	}
-	if err != nil {
+	case errors.Is(err, grabs.ErrUpdating):
+		return nil, api.Updating
+	case err != nil:
 		return nil, answer(err)
 	}
 	return &grabbingOutput{Body: grabbing{Grabbing: n}}, nil

@@ -17,6 +17,8 @@ import (
 	"github.com/jatassi/slipstream/internal/history/entry/entrytest"
 	"github.com/jatassi/slipstream/internal/identity"
 	"github.com/jatassi/slipstream/internal/indexers"
+	"github.com/jatassi/slipstream/internal/jobs"
+	"github.com/jatassi/slipstream/internal/jobs/jobstest"
 	"github.com/jatassi/slipstream/internal/media"
 	"github.com/jatassi/slipstream/internal/mediaservers"
 	"github.com/jatassi/slipstream/internal/nodes"
@@ -55,6 +57,9 @@ type life struct {
 	now       time.Time
 	// key is the proof every seeded Conversion runs under.
 	key encode.Key
+	// reconciling and updating are what the gate reads.
+	reconciling bool
+	updating    *jobs.UpdateHold
 }
 
 // located is Files: each source file's Located.
@@ -162,6 +167,7 @@ func newLife(t *testing.T) *life {
 		transfers: &wanted{last: map[string]transfers.Request{}, ids: map[string]transfers.ID{}},
 		importer:  &imported{},
 		now:       time.Date(2026, 11, 28, 22, 0, 0, 0, time.UTC),
+		updating:  jobstest.Hold(),
 	}
 	l.write(t, func(ctx context.Context, tx *storage.Tx[storage.Library]) error {
 		if err := nodestest.Insert(ctx, tx, l.attic, "Attic"); err != nil {
@@ -216,8 +222,11 @@ func newLife(t *testing.T) *life {
 		TranscodingOn: func(context.Context, storage.Reader[storage.Library], role.NodeID) ([]mediaservers.Transcoding, error) {
 			return nil, nil
 		},
-		Reconciling: func(context.Context, storage.Reader[storage.Library]) (bool, error) { return false, nil },
-		Zone:        func() *time.Location { return time.UTC }, Timings: DefaultTimings(), Run: converting.DefaultTimings(),
+		Gate: jobs.Gate{
+			Reconciling: func(context.Context, storage.Reader[storage.Library]) (bool, error) { return l.reconciling, nil },
+			Updating:    l.updating,
+		},
+		Zone: func() *time.Location { return time.UTC }, Timings: DefaultTimings(), Run: converting.DefaultTimings(),
 	})
 	l.c.Register(l.importer)
 	l.c.roster = func() roster {

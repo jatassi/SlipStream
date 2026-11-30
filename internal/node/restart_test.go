@@ -12,7 +12,7 @@ import (
 func restartable(t *testing.T, env Env) (with Env, successor <-chan *Node) {
 	t.Helper()
 	next := make(chan *Node, 1)
-	env.Restart = func() error {
+	env.Restart = func(string) error {
 		go func() {
 			n, err := Start(t.Context(), env)
 			if err != nil {

@@ -9,6 +9,7 @@ import (
 	"github.com/jatassi/slipstream/internal/conversions/internal/db"
 	"github.com/jatassi/slipstream/internal/converting"
 	"github.com/jatassi/slipstream/internal/encode"
+	"github.com/jatassi/slipstream/internal/jobs"
 	"github.com/jatassi/slipstream/internal/nodes"
 	cv1 "github.com/jatassi/slipstream/internal/pb/slipstream/converting/v1"
 	"github.com/jatassi/slipstream/internal/role"
@@ -121,7 +122,7 @@ func (c *Conversions) pass(ctx context.Context, ros roster) (due time.Time, err 
 		}
 		moved = append(moved, ids...)
 	}
-	if blocked, err := c.reconciling(ctx); err != nil || blocked {
+	if gate, err := c.gate(ctx); err != nil || gate == jobs.Reconciling {
 		c.publish(ctx, moved, ros)
 		return time.Time{}, err
 	}
@@ -148,14 +149,14 @@ func (c *Conversions) pass(ctx context.Context, ros roster) (due time.Time, err 
 	return due, err
 }
 
-func (c *Conversions) reconciling(ctx context.Context) (bool, error) {
-	var blocked bool
+func (c *Conversions) gate(ctx context.Context) (jobs.Reason, error) {
+	var gate jobs.Reason
 	err := c.cfg.Library.Read(ctx, func(ctx context.Context, r storage.Reader[storage.Library]) error {
 		var err error
-		blocked, err = c.cfg.Reconciling(ctx, r)
+		gate, err = c.cfg.Gate.Start(ctx, r)
 		return err
 	})
-	return blocked, err
+	return gate, err
 }
 
 // publish tells the holders, Transfers and imports a pass's Writes, and

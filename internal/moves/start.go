@@ -57,7 +57,7 @@ func (m *Moves) Start(ctx context.Context, by identity.Admin, token Token, confi
 		case !errors.Is(err, storage.ErrNoRows):
 			return err
 		}
-		if err := m.fence(ctx, tx); err != nil {
+		if err := m.gate(ctx, tx); err != nil {
 			return err
 		}
 		keep, dropped, err := m.recheck(ctx, tx, p)

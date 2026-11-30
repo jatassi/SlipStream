@@ -1612,6 +1612,73 @@ func (q *Queries) ListReservedTo(ctx context.Context, argRoots []roots.ID) ([]Li
 	return items, nil
 }
 
+const listStepping = `-- name: ListStepping :many
+SELECT id, batch_id, seq, position, kind, work_id, content_type, torrent_id, from_root_id, from_node_id, from_client_id, to_root_id, to_node_id, to_client_id, to_folder, lane, phase, waiting, waiting_at, due_at, handoff, handoff_at, pass, switch_now_at, failure_code, failure_detail, failed_phase, keeps_copy, undone_at, reconcile, transfer_id, dest_torrent_id, pairs_with_unit_id, planned_bytes, planned_at, switched_at, cleaned_at, notes FROM moves_unit WHERE phase IN ('transfer', 'place', 'switch', 'cleanup') AND waiting IS NULL ORDER BY seq
+`
+
+// The units whose IO steps run now, which an update waits on.
+func (q *Queries) ListStepping(ctx context.Context) ([]MovesUnit, error) {
+	rows, err := q.db.QueryContext(ctx, listStepping)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []MovesUnit
+	for rows.Next() {
+		var i MovesUnit
+		if err := rows.Scan(
+			&i.ID,
+			&i.BatchID,
+			&i.Seq,
+			&i.Position,
+			&i.Kind,
+			&i.WorkID,
+			&i.ContentType,
+			&i.TorrentID,
+			&i.FromRootID,
+			&i.FromNodeID,
+			&i.FromClientID,
+			&i.ToRootID,
+			&i.ToNodeID,
+			&i.ToClientID,
+			&i.ToFolder,
+			&i.Lane,
+			&i.Phase,
+			&i.Waiting,
+			&i.WaitingAt,
+			&i.DueAt,
+			&i.Handoff,
+			&i.HandoffAt,
+			&i.Pass,
+			&i.SwitchNowAt,
+			&i.FailureCode,
+			&i.FailureDetail,
+			&i.FailedPhase,
+			&i.KeepsCopy,
+			&i.UndoneAt,
+			&i.Reconcile,
+			&i.TransferID,
+			&i.DestTorrentID,
+			&i.PairsWithUnitID,
+			&i.PlannedBytes,
+			&i.PlannedAt,
+			&i.SwitchedAt,
+			&i.CleanedAt,
+			&i.Notes,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listUnitFiles = `-- name: ListUnitFiles :many
 SELECT unit_id, position, kind, via, file_id, sits_rel, payload_index, size, modified_at, node_file_id, node_volume_id, link_group, ledger, placed, placed_modified_at, placed_node_file_id, placed_node_volume_id, copy_bytes, dropped_at, cleanup FROM moves_unit_file WHERE unit_id IN (/*SLICE:units*/?) ORDER BY unit_id, position
 `

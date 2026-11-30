@@ -47,9 +47,9 @@ func problemCode(t *testing.T, what string, r worldtest.Reply, status int) strin
 	return p.Code
 }
 
-func previewOver(t *testing.T, w movestest.World, folder string) previewReply {
+func previewOver(t *testing.T, w movestest.World) previewReply {
 	t.Helper()
-	body := fmt.Sprintf(`{"origin":"work","works":[{"workId":%q,"rootId":%q}]}`, w.Work, w.Roots[folder].ID)
+	body := fmt.Sprintf(`{"origin":"work","works":[{"workId":%q,"rootId":%q}]}`, w.Work, w.Roots["movies-f"].ID)
 	return simtest.Decode[previewReply](t, "previewMoves", w.API().Admin("home", http.MethodPost, "/api/v1/moves/preview", body))
 }
 
@@ -66,7 +66,7 @@ func TestTheMovesAPIStartsOnceAndRefusesWhatItCannotDo(t *testing.T) {
 	t.Parallel()
 	synctest.Test(t, func(t *testing.T) {
 		w := movestest.Launch(t)
-		plan := previewOver(t, w, "movies-f")
+		plan := previewOver(t, w)
 		if plan.Movable != 1 || len(plan.Units) != 1 || plan.Units[0].To.NodeName != "den" {
 			t.Fatalf("the preview is %+v, want one Work that moves to den", plan)
 		}

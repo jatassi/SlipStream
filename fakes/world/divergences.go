@@ -93,6 +93,12 @@ var divergences = []divergence{
 		spec:        "#176",
 	},
 	{
+		id:          "release-extra-key",
+		keyPatterns: []string{"updates.extra_key"},
+		reason:      "In a Scenario with an updates block, each Node trusts the harness's release key beside the built-in ones, so fake-releasefeed's releases verify and their trial cues play.",
+		spec:        "#182",
+	},
+	{
 		id:          "fake-endpoints",
 		keyPatterns: []string{"endpoints.*"},
 		reason:      "Each boundary's endpoints point at its fake.",

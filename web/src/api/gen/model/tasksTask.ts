@@ -18,7 +18,8 @@ export interface TasksTask {
   nodes: string[];
   /** What its progress counts: 3 of 12 steps */
   noun: SettingNoun;
-  overdue: SettingChoiceField;
+  /** The task's overdue rule; absent when the task fixes it */
+  overdue?: SettingChoiceField;
   runNow: TasksRunNow;
   state: TasksState;
 }

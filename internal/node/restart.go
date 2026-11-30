@@ -18,6 +18,7 @@ import (
 	"github.com/jatassi/slipstream/internal/node/internal/lock"
 	"github.com/jatassi/slipstream/internal/node/internal/logs"
 	"github.com/jatassi/slipstream/internal/node/op"
+	"github.com/jatassi/slipstream/internal/updates"
 )
 
 // restartOfVar carries the PID a restarted process follows. ProcessEnv
@@ -60,18 +61,68 @@ func (n *Node) stop(restart bool) bool {
 	return stopped
 }
 
+// SuperviseError is a stopped Node whose swap needs a supervising parent
+// to start its successor: no systemd restarts it.
+type SuperviseError struct{ Swap updates.Swap }
+
+func (e *SuperviseError) Error() string {
+	return "the program files are replaced, and " + e.Swap.Restart.Path + " starts under this process"
+}
+
 // handoff is a stopped Node's last step: the successor a restart asked
-// for, when the unwind was clean and released the data dir.
+// for, when the unwind was clean and released the data dir. A swap with
+// no systemd answers *SuperviseError, which the process's main turns into
+// the supervising parent.
 func (n *Node) handoff(err error) error {
+	if _, execs := errors.AsType[*execTarget](err); execs {
+		return n.execPath(err)
+	}
 	if !n.restart || err != nil {
 		return err
 	}
+	if !n.releasedLock() {
+		return errNotReleased
+	}
+	if plan := n.pendingSwap.Load(); plan != nil && n.env.Supervisor == updates.NoSupervisor {
+		return &SuperviseError{Swap: *plan}
+	}
+	return n.env.Restart(n.program())
+}
+
+// program is the binary a restart starts: $APPIMAGE on an AppImage
+// install, else the executable.
+func (n *Node) program() string {
+	if n.env.AppImage != "" {
+		return n.env.AppImage
+	}
+	return n.env.Layout.Executable
+}
+
+var errNotReleased = errors.New("the data dir was not released, so no successor starts")
+
+func (n *Node) releasedLock() bool {
 	select {
 	case <-n.released:
-		return n.env.Restart()
+		return true
 	default:
-		return errors.New("the data dir was not released, so no successor starts")
+		return false
 	}
+}
+
+// execPath starts the binary at the path in this process's place, once a
+// resume moved the program files to another version. A successor that
+// started leaves this start stopped, which exits 0.
+func (n *Node) execPath(cause error) error {
+	if !n.releasedLock() {
+		return errors.Join(cause, errNotReleased)
+	}
+	if n.env.Restart == nil {
+		return errors.Join(cause, ErrCannotRestart)
+	}
+	if err := n.env.Restart(n.program()); err != nil {
+		return errors.Join(cause, err)
+	}
+	return ErrStopped
 }
 
 type RestartRequest struct{}

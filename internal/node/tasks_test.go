@@ -12,12 +12,13 @@ import (
 	"github.com/jatassi/slipstream/internal/metadata"
 	"github.com/jatassi/slipstream/internal/tasks"
 	"github.com/jatassi/slipstream/internal/transfers"
+	"github.com/jatassi/slipstream/internal/updates"
 )
 
 func TestTheCatalogListsEachTaskOnceInItsWindowOrder(t *testing.T) {
 	seen := map[tasks.TaskID]bool{}
 	var window []tasks.TaskID
-	for _, task := range catalog(housekeeping.Config{}, metadata.RefreshConfig{}, imports.New(imports.Config{Transfers: transfers.New(transfers.ControllerConfig{})}), &backups.Backups{}) {
+	for _, task := range catalog(housekeeping.Config{}, metadata.RefreshConfig{}, imports.New(imports.Config{Transfers: transfers.New(transfers.ControllerConfig{})}), &backups.Backups{}, updates.New(updates.Config{})) {
 		if seen[task.ID] {
 			t.Fatalf("the catalog lists %q twice", task.ID)
 		}
@@ -29,7 +30,7 @@ func TestTheCatalogListsEachTaskOnceInItsWindowOrder(t *testing.T) {
 			window = append(window, task.ID)
 		}
 	}
-	if want := []tasks.TaskID{"backup", "metadata-refresh", "library-scan", "housekeeping"}; !slices.Equal(window, want) {
+	if want := []tasks.TaskID{"update-install", "backup", "metadata-refresh", "library-scan", "housekeeping"}; !slices.Equal(window, want) {
 		t.Fatalf("window order %q, want %q", window, want)
 	}
 }

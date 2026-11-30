@@ -43,8 +43,19 @@ const unitFor = (seconds: number, units: readonly DurationUnit[]): DurationUnit 
   units.at(-1) ??
   durationUnits[3];
 
-const durationRange = (field: SettingDurationField) =>
-  `Between ${durationWords(field.min)} and ${durationWords(field.max)}.`;
+// The hints word an amount in the units the picker offers: "0 h", never "0 s".
+function amountWords(seconds: number, units: readonly DurationUnit[]): string {
+  const unit = unitFor(seconds, units);
+  const count = seconds / unit.seconds;
+  return `${grouped.format(count)} ${nounOf(count, unit)}`;
+}
+
+const grouped = new Intl.NumberFormat("en");
+
+const durationRange = (field: SettingDurationField) => {
+  const units = unitsOf(field);
+  return `Between ${amountWords(field.min, units)} and ${amountWords(field.max, units)}.`;
+};
 
 function parseDuration(
   field: SettingDurationField,
@@ -56,7 +67,7 @@ function parseDuration(
     return { refused: durationRange(field) };
   }
   if (seconds < field.min && field.floor !== undefined) {
-    return { refused: `Use ${durationWords(field.min)} or longer. ${field.floor}` };
+    return { refused: `Use ${amountWords(field.min, unitsOf(field))} or longer. ${field.floor}` };
   }
   if (seconds < field.min || seconds > field.max) {
     return { refused: durationRange(field) };
@@ -150,10 +161,10 @@ export const durationKind: Kind<"duration"> = {
   words: (field) => durationWords(field.value),
   hints: (field) => [
     ...(field.description === undefined ? [] : [field.description]),
-    `${defaultHint(field, durationWords(field.default))} ${durationRange(field)}`,
+    `${defaultHint(field, amountWords(field.default, unitsOf(field)))} ${durationRange(field)}`,
     ...(field.floor === undefined
       ? []
-      : [`Use ${durationWords(field.min)} or longer. ${field.floor}`]),
+      : [`Use ${amountWords(field.min, unitsOf(field))} or longer. ${field.floor}`]),
   ],
   Control: DurationControl,
 };

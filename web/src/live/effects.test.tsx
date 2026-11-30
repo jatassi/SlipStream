@@ -24,7 +24,9 @@ import {
   getListNodesQueryKey,
 } from "../api/gen/query/nodes/nodes";
 import { getGetCountsQueryKey } from "../api/gen/query/shell/shell";
+import { getGetUpdatesQueryKey } from "../api/gen/query/updates/updates";
 import { liveServer, seeded, synced } from "../test/live-server";
+// oxlint-disable-next-line import/max-dependencies -- the nodes.changed table names every read it refreshes
 import { renderApp } from "../test/render-app";
 
 const orchard = "3c1e9a52-7b4d-4f0e-8a6c-2d5b9e1f7a03";
@@ -32,7 +34,7 @@ const harvest = "5d7f9b1c-3e5a-4c7e-9f1b-3d5f7a9c1e2b";
 const grab = "7e9a1c3d-5f7b-4d9e-8a1c-5e7f9b1d3a4c";
 const otherGrab = "9a1c3e5f-7b9d-4f1a-8c3e-7a9b1d3f5c6e";
 
-test("nodes.changed invalidates the Nodes, that Node, the Role board, the counts, the Indexers and the Join Codes", async () => {
+test("nodes.changed invalidates the Nodes, that Node, the Role board, the counts, the Indexers, the Join Codes and the Updates view", async () => {
   const server = liveServer();
   const app = renderApp({ path: "/library", handlers: server.handlers });
   await synced(app);
@@ -48,6 +50,7 @@ test("nodes.changed invalidates the Nodes, that Node, the Role board, the counts
     indexers: getListIndexersQueryKey(),
     codes: getListJoinCodesQueryKey(),
     code: getGetJoinCodeQueryKey(code),
+    updates: getGetUpdatesQueryKey(),
   });
 
   server.clients[0]?.send({ event: "nodes.changed", data: { nodeId: seedbox } });
@@ -60,6 +63,7 @@ test("nodes.changed invalidates the Nodes, that Node, the Role board, the counts
     indexers: true,
     codes: true,
     code: true,
+    updates: true,
   });
 });
 

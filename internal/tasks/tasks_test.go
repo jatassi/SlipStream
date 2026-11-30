@@ -16,6 +16,8 @@ import (
 	"testing/synctest"
 	"time"
 
+	"github.com/jatassi/slipstream/internal/jobs"
+	"github.com/jatassi/slipstream/internal/jobs/jobstest"
 	"github.com/jatassi/slipstream/internal/live"
 	"github.com/jatassi/slipstream/internal/nodes"
 	"github.com/jatassi/slipstream/internal/role"
@@ -109,7 +111,7 @@ func openOn(t *testing.T, lib *storage.DB[storage.Library], r tasks.Roster, hub 
 	t.Helper()
 	s, err := tasks.Open(t.Context(), tasks.Config{
 		Library: lib, Catalog: catalog, Roster: r, Zone: time.UTC, Rand: rand.New(rand.NewPCG(1, 2)), //nolint:gosec // seeded on purpose so tests replay
-		Hub: hub, Changed: quiet{}, Progressed: still{}, Log: slog.New(slog.DiscardHandler),
+		Hub: hub, Changed: quiet{}, Progressed: still{}, Gate: jobs.Gate{Updating: jobstest.Hold()}, Log: slog.New(slog.DiscardHandler),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -684,6 +686,8 @@ func TestPrepareRunsBeforeUnitsOutsideARead(t *testing.T) {
 	})
 }
 
+// TestRunNowIgnoresTheSpread also pins that each unit's Run sees the
+// trigger that opened its run.
 func TestRunNowIgnoresTheSpread(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		lib := storagetest.Library(t, tasks.Schema())
@@ -692,7 +696,16 @@ func TestRunNowIgnoresTheSpread(t *testing.T) {
 			Days:   setting.Duration{Key: "tasks.tidy.cadence", Label: "Tidy", Default: 24 * time.Hour, Min: 24 * time.Hour, Max: 7 * 24 * time.Hour, Step: 24 * time.Hour},
 			Spread: 30 * time.Minute,
 		}
-		nightly.Run = func(context.Context, tasks.Unit, *tasks.Progress) error { return nil }
+		var (
+			mu       sync.Mutex
+			triggers []tasks.Trigger
+		)
+		nightly.Run = func(_ context.Context, _ tasks.Unit, p *tasks.Progress) error {
+			mu.Lock()
+			defer mu.Unlock()
+			triggers = append(triggers, p.Trigger())
+			return nil
+		}
 		s := open(t, lib, nightly)
 		clock(t, s)
 		time.Sleep(4 * time.Hour)
@@ -710,6 +723,11 @@ func TestRunNowIgnoresTheSpread(t *testing.T) {
 		}
 		if _, err := fmt.Sscanf(got[1], "schedule|%d", &offset); err != nil || offset <= 0 || offset >= 30*60 {
 			t.Fatalf("the scheduled run started %q seconds after the opening, want inside its first 30 minutes", got[1])
+		}
+		mu.Lock()
+		defer mu.Unlock()
+		if want := []tasks.Trigger{tasks.ByRunNow, tasks.ByRunNow, tasks.ByRunNow, tasks.BySchedule, tasks.BySchedule, tasks.BySchedule}; !slices.Equal(triggers, want) {
+			t.Fatalf("the three units' Run saw the triggers %q, want each unit's run-now, then each one's schedule", triggers)
 		}
 	})
 }

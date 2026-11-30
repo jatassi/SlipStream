@@ -7,8 +7,9 @@ import { NodeFacts } from "./facts";
 import { RemoveRow } from "./remove-row";
 import { StopRow } from "./stop-row";
 import { System } from "./system";
+import { UpdateRow } from "./update-row";
 
-/** A Node's Overview: what it is and does, how it is reached, its own report, and Remove. */
+/** A Node's Overview: what it is and does, how it is reached, its version, its own report, and Remove. */
 export function Overview({ nodeId }: { nodeId: string }) {
   const { nodes } = useListNodesSuspense().data;
   const node = nodeOf(nodes, nodeId);
@@ -16,6 +17,7 @@ export function Overview({ nodeId }: { nodeId: string }) {
   return (
     <>
       <NodeFacts node={node} nodes={nodes} act={setActing} />
+      <UpdateRow node={node} />
       <System node={node} />
       <StopRow node={node} />
       <RemoveRow node={node} act={setActing} />

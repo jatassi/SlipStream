@@ -90,3 +90,7 @@ UPDATE subtitles_file SET map_rank = min(map_rank, CAST(sqlc.arg(rank) AS INTEGE
 -- name: DueNowOf :exec
 -- A fresh import's missing wants search once its audio is scanned.
 UPDATE subtitles_want SET due_at = sqlc.arg(now) WHERE file_id = sqlc.arg(file_id) AND unmet = 1;
+
+-- name: ListLeasedWorks :many
+-- The Works of every want an attempt holds the lease of.
+SELECT work_id FROM subtitles_want WHERE attempt_id IS NOT NULL ORDER BY work_id;

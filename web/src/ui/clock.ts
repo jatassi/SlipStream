@@ -125,6 +125,12 @@ export function useClockValue<T extends string | number>(tick: Tick, read: (now:
   return useSyncExternalStore(subscriptions[tick], () => read(snapshots[tick]()));
 }
 
+/** The person's own hour cycle, which every time on screen follows. */
+export const ownHourCycle = (): "h12" | "h23" => {
+  const cycle = new Intl.DateTimeFormat(undefined, { hour: "numeric" }).resolvedOptions().hourCycle;
+  return cycle === "h11" || cycle === "h12" ? "h12" : "h23";
+};
+
 /** The person's own time zone, the browser's. */
 export const ownZone = (): string => Intl.DateTimeFormat().resolvedOptions().timeZone;
 

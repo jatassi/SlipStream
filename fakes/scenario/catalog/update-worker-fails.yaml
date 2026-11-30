@@ -1,0 +1,25 @@
+# yaml-language-server: $schema=../scenario.schema.json
+description: >-
+  The Controller home and the Worker seedbox on release 9.0.0, each in a
+  program folder of its own, with 9.0.1 on fake-releasefeed, whose
+  manifest has seedbox alone fail its start-up check. home updates;
+  seedbox goes back to 9.0.0, keeps seeding, and waits for Retry.
+seed: update-worker-fails
+admin:
+  email: ada@example.test
+  display_name: Ada Okafor
+  pin: "2468"
+nodes:
+  - name: home
+    setup: controller
+    roles: [storage, converting, subtitles, metadata, media-server-link, notifying, serving]
+  - name: seedbox
+    setup: join
+    roles: [searching, downloading]
+timings:
+  node:
+    stop_deadline: 15s
+library:
+  roots: [{content_type: movie, folder: movies}]
+updates:
+  cues: ["trial-exits:seedbox"]

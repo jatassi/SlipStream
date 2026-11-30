@@ -47,6 +47,7 @@ func (n *Node) startLink(cfg Config, streams *Streams, l *Listeners) error {
 		Pair:     peers.Pair,
 		Told:     peers.Told,
 		Unknown:  peers.Unknown,
+		Update:   claimUpdates{n},
 		Log:      n.rootLog.With("subsystem", "link"),
 	})
 	if err != nil {

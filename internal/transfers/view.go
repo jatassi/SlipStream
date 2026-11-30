@@ -62,10 +62,13 @@ const (
 	// Reconciling: the library is Reconciling after a restore, so no
 	// Transfer starts until it finishes.
 	Reconciling
+	// Updating: SlipStream is updating, so no Transfer starts until it
+	// restarts.
+	Updating
 )
 
 func (k WaitKind) String() string {
-	return [...]string{"", "node_away", "node_other_build", "connecting", "no_route", "root_not_ready", "storage_draining", "source_checking", "source_not_ready", "folder_not_ready", "reconciling"}[k]
+	return [...]string{"", "node_away", "node_other_build", "connecting", "no_route", "root_not_ready", "storage_draining", "source_checking", "source_not_ready", "folder_not_ready", "reconciling", "updating"}[k]
 }
 
 // Wait is a typed reason. Detail is OS or engine text, never words.

@@ -15,6 +15,8 @@ import (
 	"github.com/jatassi/slipstream/internal/health"
 	"github.com/jatassi/slipstream/internal/history/entry/entrytest"
 	"github.com/jatassi/slipstream/internal/identity"
+	"github.com/jatassi/slipstream/internal/jobs"
+	"github.com/jatassi/slipstream/internal/jobs/jobstest"
 	"github.com/jatassi/slipstream/internal/live"
 	"github.com/jatassi/slipstream/internal/nodes"
 	tv1 "github.com/jatassi/slipstream/internal/pb/slipstream/transfer/v1"
@@ -155,7 +157,7 @@ func (w *world) transfers() *transfers.Transfers {
 		Folders:      func(id role.NodeID) []transfers.BackupFolder { return w.backups.Folders(id) },
 		FoldersNoted: func(role.NodeID) {},
 		LowWait:      func(context.Context, storage.Reader[storage.Library]) (time.Duration, error) { return time.Hour, nil },
-		Paused:       func(context.Context, storage.Reader[storage.Library]) (bool, error) { return false, nil },
+		Gate:         jobs.Gate{Updating: jobstest.Hold()},
 		Sample:       func(context.Context, role.NodeID) error { return nil },
 		Hub:          live.NewHub([]live.Event{transfers.ChangedEvent}),
 		Changed:      quiet{},
@@ -205,7 +207,8 @@ func (w *world) open(version string) (*backups.Backups, error) {
 			v.Path = folder
 			return v, nil
 		},
-		Tasks: &w.cadences,
+		Tasks:    &w.cadences,
+		Updating: jobstest.Hold(),
 		Roster: func(id role.NodeID) (string, bool) {
 			if id == w.home {
 				return "home", true

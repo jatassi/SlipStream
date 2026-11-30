@@ -149,7 +149,10 @@ type Config struct {
 	// Fenced is called once a Write that made this Controller Superseded,
 	// or resumed it, commits, with every Node's id.
 	Fenced func(ctx context.Context, superseded bool, nodes []ID)
-	Log    *slog.Logger
+	// Updating is how a Node on another version stands with its update,
+	// which decides its item in the Nodes category.
+	Updating func(node ID) UpdateStanding
+	Log      *slog.Logger
 }
 
 var (

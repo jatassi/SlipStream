@@ -25,19 +25,27 @@ import (
 	"github.com/jatassi/slipstream/internal/requests"
 	"github.com/jatassi/slipstream/internal/roots"
 	"github.com/jatassi/slipstream/internal/storage"
+	"github.com/jatassi/slipstream/internal/updates"
 )
 
 // writeRestored opens the swapped library.db with no Backup before its
 // migrations and runs the restore's Write, then records the restore in
-// the Backups index. An automatic rollback only opens: nothing but
-// migrations wrote between its Backup and the rollback.
+// the Backups index. An automatic rollback only records the run (R5):
+// nothing but migrations wrote between its Backup and the rollback. A
+// manual rollback spends previous before the open, and its Write also
+// records the run and skips the version it left.
 func (n *Node) writeRestored(ctx context.Context, op *lifecycle.Restore) error {
+	if op.Cause == lifecycle.ManualRollback {
+		if err := n.stateFile().RolledBack(true); err != nil {
+			return err
+		}
+	}
 	lib, err := n.openLibraryWith(ctx, nil)
 	if err != nil {
 		return err
 	}
 	if op.Cause == lifecycle.AutomaticRollback {
-		return nil
+		return updates.WriteRolledBack(ctx, lib.db, op, time.Now())
 	}
 	if err := restoredWrite(ctx, lib.db, n.env.DataDir, n.key.Public(), op); err != nil {
 		return err
@@ -60,9 +68,13 @@ func restoredWrite(ctx context.Context, db *storage.DB[storage.Library], dir Dat
 			return settleNodes(ctx, tx, self, op)
 		},
 		func(ctx context.Context, tx *storage.Tx[storage.Library]) error {
-			return reconciling.Begin(ctx, tx, reconciling.BeginArgs{
+			b := reconciling.BeginArgs{
 				ID: op.ID, Cause: reconcilingCause[op.Cause], Backup: op.Backup.Name, TakenAt: op.Backup.TakenAt, NewMachine: op.NewMachine,
-			})
+			}
+			if rb := op.RolledBack; rb != nil {
+				b.RolledBack = &reconciling.RolledBack{From: rb.From, To: rb.To, By: rb.By}
+			}
+			return reconciling.Begin(ctx, tx, b)
 		},
 		func(ctx context.Context, tx *storage.Tx[storage.Library]) error {
 			return carryCredentials(ctx, tx, op, pre)
@@ -75,6 +87,11 @@ func restoredWrite(ctx context.Context, db *storage.DB[storage.Library], dir Dat
 		func(ctx context.Context, tx *storage.Tx[storage.Library]) error {
 			return notifications.GiveUpBefore(ctx, tx, op.Backup.TakenAt)
 		},
+	}
+	if op.Cause == lifecycle.ManualRollback {
+		steps = append(steps, func(ctx context.Context, tx *storage.Tx[storage.Library]) error {
+			return updates.RecordManualRollback(ctx, tx, op, time.Now())
+		})
 	}
 	err := db.Write(ctx, func(ctx context.Context, tx *storage.Tx[storage.Library]) error {
 		done, err := reconciling.WroteRestore(ctx, tx, op.ID)

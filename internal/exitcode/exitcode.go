@@ -19,6 +19,10 @@ const (
 	// BackupFailed is the Backup before a migration failing, so nothing
 	// migrated and the previous binary still opens library.db.
 	BackupFailed = 7
+	// TrialFailed is a start that failed inside an update's trial. It is
+	// outside NoRestart, so the service manager starts the new binary
+	// again, and that start begins the next attempt or rolls back.
+	TrialFailed = 8
 )
 
 // NoRestart are the codes a restart cannot fix, so a service manager must

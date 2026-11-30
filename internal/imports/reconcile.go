@@ -9,6 +9,7 @@ import (
 
 	"github.com/jatassi/slipstream/internal/backoff"
 	"github.com/jatassi/slipstream/internal/imports/internal/db"
+	"github.com/jatassi/slipstream/internal/jobs"
 	"github.com/jatassi/slipstream/internal/storage"
 	"github.com/jatassi/slipstream/internal/works"
 )
@@ -25,11 +26,7 @@ type job struct {
 // least every RetryMax. A job runs once at a time, and what it reads it
 // reads again in its Write, so a restart anywhere runs it again.
 func (im *Imports) reconcile(ctx context.Context) {
-	var (
-		mu      sync.Mutex
-		running = map[job]bool{}
-		wg      sync.WaitGroup
-	)
+	var wg sync.WaitGroup
 	defer wg.Wait()
 	timer := time.NewTimer(0)
 	defer timer.Stop()
@@ -45,20 +42,21 @@ func (im *Imports) reconcile(ctx context.Context) {
 			im.cfg.Log.Warn("read the unfinished imports", "err", err)
 		}
 		for j, run := range due {
-			mu.Lock()
-			if running[j] {
-				mu.Unlock()
+			im.runMu.Lock()
+			if im.running[j] {
+				im.runMu.Unlock()
 				continue
 			}
-			running[j] = true
-			mu.Unlock()
+			im.running[j] = true
+			im.runMu.Unlock()
 			wg.Go(func() {
 				if err := run(ctx); err != nil && !errors.Is(err, ErrNoImport) && ctx.Err() == nil {
 					im.cfg.Log.Warn("import a file", "import", j.id, "position", j.position, "err", err)
 				}
-				mu.Lock()
-				delete(running, j)
-				mu.Unlock()
+				im.runMu.Lock()
+				delete(im.running, j)
+				im.runMu.Unlock()
+				im.cfg.Changed.Publish(context.WithoutCancel(ctx), changedOf())
 				im.Touch()
 			})
 		}
@@ -67,13 +65,13 @@ func (im *Imports) reconcile(ctx context.Context) {
 }
 
 // pass reads every unfinished Import and answers the jobs due now and
-// how long until the next hold's backoff passes. While a restored
-// Controller is Reconciling nothing is due: Imports run against the
-// scanned records once it ends.
+// how long until the next hold's backoff passes. While the gate is shut
+// nothing is due: Imports run once a restored Controller's Reconciling
+// ends, against the scanned records, or once this Node's update ends.
 func (im *Imports) pass(ctx context.Context) (map[job]func(context.Context) error, time.Duration, error) {
 	p := plan{due: map[job]func(context.Context) error{}, next: im.cfg.Timings.RetryMax, now: time.Now()}
 	err := im.cfg.Library.Read(ctx, func(ctx context.Context, r storage.Reader[file]) error {
-		if waits, err := im.cfg.Reconciling.Blocked(ctx, r); err != nil || waits {
+		if reason, err := im.cfg.Gate.Start(ctx, r); err != nil || reason != jobs.Open {
 			return err
 		}
 		rows, err := db.New(r).ListUnfinished(ctx)
