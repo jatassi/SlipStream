@@ -8,7 +8,10 @@ import { SwitchControl } from "./switch";
 type Naming = { title: string; label?: never } | { label: string; title?: never };
 
 export type SheetProps = Naming & {
-  /** Opens at its full height, for content that fills it, such as a list with a bar under it. */
+  /**
+   * Opens at its full height, for content that fills it, such as a list with
+   * a bar under it or a dialog's task on a phone.
+   */
   fill?: boolean;
   trigger?: ReactElement;
   open?: boolean;

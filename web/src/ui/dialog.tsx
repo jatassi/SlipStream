@@ -30,7 +30,7 @@ export type DialogProps = {
 
 export function Dialog({ size, initialFocus, ...props }: DialogProps) {
   return useShell() === "phone" ? (
-    <Sheet {...props} />
+    <Sheet fill {...props} />
   ) : (
     <CentredDialog size={size ?? 460} {...(initialFocus && { initialFocus })} {...props} />
   );
