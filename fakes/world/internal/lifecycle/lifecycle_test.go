@@ -33,22 +33,24 @@ func TestStoppingARestartedNodeWaitsForTheSuccessorToExit(t *testing.T) {
 	}
 }
 
-// A Node that stops on its own as its world ends answers no slipstream
-// stop, which fails the world's end only while the Node runs on.
+// A Node that stops on its own, or restarts, as its world ends answers no
+// slipstream stop, which fails the world's end only while the Node runs on
+// unannounced.
 func TestAWorldsEndReportsAFailedStopOnlyForANodeStillRunning(t *testing.T) {
 	t.Parallel()
 	for _, tc := range []struct {
 		name       string
-		exitsAfter string
+		ldflags    string
 		stopFailed bool
 		exitCode   int
 	}{
-		{name: "exits on its own", exitsAfter: "500ms", exitCode: 0},
-		{name: "runs on", exitsAfter: "10m", stopFailed: true, exitCode: -1},
+		{name: "exits on its own", ldflags: "-X=main.deaf=500ms", exitCode: 0},
+		{name: "restarts in place", ldflags: "-X=main.restarts=1s", exitCode: 0},
+		{name: "runs on", ldflags: "-X=main.deaf=10m", stopFailed: true, exitCode: -1},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
-			n, _ := startStub(t, "-X=main.deaf="+tc.exitsAfter)
+			n, _ := startStub(t, tc.ldflags)
 			e := n.End(worldtest.Context(t))
 			if (e.StopFailed != "") != tc.stopFailed || e.ExitCode != tc.exitCode {
 				t.Fatalf("the end reported stop failure %q and exit code %d, want a stop failure %t and exit code %d", e.StopFailed, e.ExitCode, tc.stopFailed, tc.exitCode)
