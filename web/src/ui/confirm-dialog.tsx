@@ -44,7 +44,7 @@ function useConfirm({
   return { busy, failure, confirm, close };
 }
 
-/** A yes-or-no question on the kit's Dialog, a bottom sheet on phone. It closes once onConfirm settles. */
+/** A yes-or-no question on SlipStream's Dialog wrapper, a bottom sheet on phone. It closes once onConfirm settles. */
 export function ConfirmDialog({
   title,
   confirmLabel,
