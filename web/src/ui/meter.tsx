@@ -2,7 +2,9 @@ import { Meter as KitMeter } from "@jatassi/kit";
 
 import type { AlertTone } from "./count";
 
-/** The kit's meter. Its label names it for assistive tech only, and an alert tone turns the fill amber. */
+const tones = { warn: "warn", fail: "bad" } as const;
+
+/** The kit's meter. Its label names it for assistive tech only, and an alert tone colours the fill. */
 export function Meter({
   label,
   value,
@@ -20,7 +22,7 @@ export function Meter({
         value={value}
         max={max}
         label={<span className="sr-only">{label}</span>}
-        warnAt={tone === undefined ? Infinity : 0}
+        tone={tone === undefined ? "ink" : tones[tone]}
       />
     </span>
   );
