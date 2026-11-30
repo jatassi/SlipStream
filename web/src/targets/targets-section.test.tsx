@@ -5,6 +5,7 @@ import { page, userEvent } from "vitest/browser";
 import type { TargetsTarget } from "../api/gen/model";
 import { renderApp } from "../test/render-app";
 import { keeper, starter, targetHandlers } from "../test/targets";
+import { dialogGone } from "../test/dialogs";
 
 const table = () => page.getByRole("table", { name: "Targets" });
 
@@ -76,6 +77,7 @@ test("deleting a Target a Profile holds is refused with the Profiles named", asy
     .element(dialog.getByRole("alert"))
     .toMatchTextContent(/1080p can't be deleted.+Movies/u);
   await userEvent.click(dialog.getByRole("button", { name: "Cancel" }));
+  await dialogGone(dialog);
 
   await userEvent.click(page.getByRole("button", { name: "Actions for 2160p HDR" }));
   await userEvent.click(page.getByRole("menuitem", { name: "Delete" }));

@@ -6,6 +6,7 @@ import { anthologies } from "../test/anthology";
 import { torrentLeech } from "../test/indexers";
 import { cinema } from "../test/library";
 import { renderApp } from "../test/render-app";
+import { dialogGone } from "../test/dialogs";
 import {
   aQueueStatus,
   aWantedPage,
@@ -128,7 +129,7 @@ test("Search all asks first above 100 Works, and Cancel sends nothing", async ()
     .element(dialog.getByText("They wait for each Indexer's limit and can take several days."))
     .toBeVisible();
   await userEvent.click(dialog.getByRole("button", { name: "Cancel" }));
-  await expect.element(dialog).not.toBeInTheDocument();
+  await dialogGone(dialog);
   expect(server.searched).toEqual([]);
 
   await userEvent.click(page.getByRole("button", { name: "Search 1,204 Works" }));

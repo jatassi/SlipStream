@@ -42,8 +42,8 @@ test("on a phone a level's actions hold Manual search", async () => {
   await userEvent.click(levels().getByRole("button", { name: "More actions for Volume 1" }));
   await userEvent.click(
     page
-      .getByRole("dialog", { name: "Actions for Volume 1" })
-      .getByRole("button", { name: "Manual search" }),
+      .getByRole("menu", { name: "Actions for Volume 1" })
+      .getByRole("menuitem", { name: "Manual search" }),
   );
   await expect.element(sheet()).toBeVisible();
   await expect.poll(() => page.getByRole("dialog").elements()).toHaveLength(1);

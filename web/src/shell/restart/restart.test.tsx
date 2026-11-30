@@ -47,11 +47,10 @@ test("More on a phone offers Restart SlipStream…", async () => {
   await asPhone();
   renderApp({ path: "/library", handlers: nodeSystems().handlers });
   await userEvent.click(page.getByRole("button", { name: "More" }));
-  await userEvent.click(
-    page.getByRole("dialog", { name: "More" }).getByRole("button", { name: "Restart SlipStream…" }),
-  );
+  const more = page.getByRole("dialog", { name: "More" });
+  await userEvent.click(more.getByRole("button", { name: "Restart SlipStream…" }));
   await expect.element(confirm("Restart SlipStream?")).toMatchTextContent(said);
-  await userEvent.click(page.getByRole("button", { name: "Cancel" }));
+  await userEvent.click(confirm("Restart SlipStream?").getByRole("button", { name: "Cancel" }));
 });
 
 test("a Worker restarted from Nodes shows Restarting until its link is up again", async () => {
@@ -80,7 +79,7 @@ test("a Worker restarted from Nodes shows Restarting until its link is up again"
   expect(restart.asked).toEqual([seedboxId]);
   await expect
     .element(page.getByRole("combobox", { name: "Node" }))
-    .toHaveTextContent("Restartingseedbox");
+    .toHaveTextContent("Restarting seedbox");
   await expect.element(page.getByRole("button", { name: "Restart", exact: true })).toBeDisabled();
 
   const back = new Date(Date.now() + 1000).toISOString();
@@ -97,7 +96,7 @@ test("a Worker restarted from Nodes shows Restarting until its link is up again"
   server.clients[0]?.send({ event: "nodes.changed", data: { nodeId: seedboxId } });
   await expect
     .element(page.getByRole("combobox", { name: "Node" }))
-    .toHaveTextContent("Offlineseedbox");
+    .toHaveTextContent("Offline seedbox");
   await expect.element(page.getByText("seedbox is restarting…")).not.toBeInTheDocument();
 });
 
