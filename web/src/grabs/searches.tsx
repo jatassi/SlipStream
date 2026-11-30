@@ -57,7 +57,7 @@ function SearchRow({ search, grab, releases, onTest }: Run) {
   );
   const stage = grab !== undefined && (
     <>
-      <span className={grab.stage === "failed" ? "text-bad" : undefined}>
+      <span className={grab.stage === "failed" ? "text-bad-text" : undefined}>
         {stageWord[grab.stage]}
       </span>
       {" · "}

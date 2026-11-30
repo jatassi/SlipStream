@@ -59,7 +59,7 @@ function StandingLine({ standing }: { standing: Standing }) {
       return <p className="text-muted">The folder is there.</p>;
     case "refused":
       return (
-        <p className="text-bad">
+        <p className="text-bad-text">
           {standing.missing === null
             ? standing.sentence
             : `${filesWords(standing.missing)} ${standing.missing === 1 ? "isn't" : "aren't"} in this folder.`}

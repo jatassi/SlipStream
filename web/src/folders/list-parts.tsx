@@ -53,7 +53,7 @@ export function NewFolderRow({
         </Button>
       </div>
       {folder.error !== null && (
-        <p id={errorId} className="px-4 pb-2 text-small text-bad">
+        <p id={errorId} className="px-4 pb-2 text-small text-bad-text">
           {folder.error}
         </p>
       )}

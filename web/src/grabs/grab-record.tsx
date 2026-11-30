@@ -18,7 +18,7 @@ export function GrabOutcome({ grab }: { grab: GrabsGrab }) {
   const { cause, recovery } = grab.failure;
   return (
     <div className="flex flex-col gap-1">
-      <p className={`${lead} text-bad`}>{cause}</p>
+      <p className={`${lead} text-bad-text`}>{cause}</p>
       {recovery !== null && <p>{recovery}</p>}
       <p className="text-muted">{grab.failure.message}</p>
     </div>

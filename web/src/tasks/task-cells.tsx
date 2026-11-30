@@ -85,7 +85,7 @@ export function TaskState({
   }
   if (state.kind === "waiting") {
     return (
-      <span className="flex items-center gap-1.5 font-strong text-run">
+      <span className="flex items-center gap-1.5 font-strong text-run-text">
         <Icon icon={Alert02Icon} className="size-4 shrink-0" />
         {waitingWords(state, clock)}
       </span>

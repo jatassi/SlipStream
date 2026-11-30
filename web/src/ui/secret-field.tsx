@@ -82,7 +82,7 @@ function Saved({
       {error === undefined ? (
         description !== undefined && <p className="text-small text-faint">{description}</p>
       ) : (
-        <p className="text-small text-bad">{error}</p>
+        <p className="text-small text-bad-text">{error}</p>
       )}
     </fieldset>
   );

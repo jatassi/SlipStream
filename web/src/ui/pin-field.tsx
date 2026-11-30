@@ -147,7 +147,7 @@ export function PinInput({
         ))}
       </div>
       {error !== undefined && (
-        <p id={`${id}-error`} className="text-small text-bad">
+        <p id={`${id}-error`} className="text-small text-bad-text">
           {error}
         </p>
       )}

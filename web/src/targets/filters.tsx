@@ -63,7 +63,7 @@ function ValuePicker({
         }))}
       />
       {problem !== undefined && (
-        <p className="flex items-center gap-1.5 text-small text-bad">
+        <p className="flex items-center gap-1.5 text-small text-bad-text">
           <Icon icon={Alert02Icon} className="size-3.5 shrink-0" />
           {problem}
         </p>

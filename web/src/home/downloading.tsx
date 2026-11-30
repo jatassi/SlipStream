@@ -62,8 +62,12 @@ function NodeLine({
           {words}
         </span>
       ))}
-      {failures !== undefined && <Problems node={counted.nodeId} words={failures} ink="text-bad" />}
-      {warnings !== undefined && <Problems node={counted.nodeId} words={warnings} ink="text-run" />}
+      {failures !== undefined && (
+        <Problems node={counted.nodeId} words={failures} ink="text-bad-text" />
+      )}
+      {warnings !== undefined && (
+        <Problems node={counted.nodeId} words={warnings} ink="text-run-text" />
+      )}
     </li>
   );
 }

@@ -25,7 +25,7 @@ export const handleLabel = "Resize";
 const row =
   "flex min-h-11 w-full items-center gap-3 px-4 text-left text-body font-strong outline-none hover:bg-hover focus-visible:bg-hover";
 
-export const tones = { default: "text-text", danger: "text-bad" } as const;
+export const tones = { default: "text-text", danger: "text-bad-text" } as const;
 
 export type Tone = keyof typeof tones;
 

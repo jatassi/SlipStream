@@ -45,7 +45,7 @@ function Path({ parts, look }: { parts: readonly Part[]; look: "from" | "to" }) 
   );
 }
 
-const blockLook = "text-run";
+const blockLook = "text-run-text";
 
 /** The other Work of a clash by its title, as the Library holds it. */
 function Clash({ block, workId, other }: { block: FilesRowBlock; workId: string; other: string }) {

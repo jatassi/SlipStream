@@ -26,7 +26,7 @@ function FolderCell({ root, node }: { root: RootsRoot; node: string }) {
         </span>
       )}
       {state.tone !== "ready" && (
-        <span className={`text-small ${state.tone === "warn" ? "text-run" : "text-muted"}`}>
+        <span className={`text-small ${state.tone === "warn" ? "text-run-text" : "text-muted"}`}>
           {state.words(node)}
         </span>
       )}

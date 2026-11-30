@@ -77,7 +77,7 @@ export function VerdictLine({
         ) : (
           <>
             <Icon icon={Alert02Icon} className="size-3.5 shrink-0 translate-y-0.5 text-bad" />
-            <span className="text-bad">{judging.verdict.sentence}</span>
+            <span className="text-bad-text">{judging.verdict.sentence}</span>
           </>
         ))}
     </output>

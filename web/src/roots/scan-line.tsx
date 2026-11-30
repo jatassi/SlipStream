@@ -44,7 +44,7 @@ export function ScanLine({ scan }: { scan: RootsScan }) {
     return <Running running={scan.running} />;
   }
   if (scan.stopped !== null) {
-    return <span className="text-small text-run">{scan.summary}</span>;
+    return <span className="text-small text-run-text">{scan.summary}</span>;
   }
   return scan.lastAt === null ? (
     <span className="text-small text-muted">Not scanned yet.</span>
