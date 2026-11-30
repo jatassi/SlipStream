@@ -18,6 +18,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/jatassi/slipstream/fakes/events"
 	"github.com/jatassi/slipstream/fakes/world/internal/proc"
@@ -468,9 +469,15 @@ type Ending struct {
 	StopFailed string
 }
 
+// exitGrace is how long a Node that answered no slipstream stop has to
+// exit before its world's end kills it. A Node that stops on its own, or
+// that an earlier stop of the same end reached, closes its control socket
+// before it exits.
+const exitGrace = 5 * time.Second
+
 // End stops a running Node as Stop does, killing it when slipstream stop
-// fails, and reports how its last process ended. A Node no process ran
-// reports exit code 0.
+// fails and it has not exited within exitGrace, and reports how its last
+// process ended. A Node no process ran reports exit code 0.
 func (n *Node) End(ctx context.Context) Ending {
 	n.act.Lock()
 	defer n.act.Unlock()
@@ -481,6 +488,9 @@ func (n *Node) End(ctx context.Context) Ending {
 		var failed []string
 		_ = n.halt(gone, func() error {
 			if err := n.command(ctx, "stop"); err != nil {
+				if exits(ctx, gone) {
+					return nil
+				}
 				failed = append(failed, strings.TrimPrefix(err.Error(), "node "+n.cfg.Name+": "))
 				if kerr := n.kill(p); kerr != nil {
 					failed = append(failed, kerr.Error())
@@ -497,6 +507,18 @@ func (n *Node) End(ctx context.Context) Ending {
 	}
 	e.Killed = n.state == Killed
 	return e
+}
+
+// exits reports whether gone closes within exitGrace.
+func exits(ctx context.Context, gone <-chan struct{}) bool {
+	ctx, cancel := context.WithTimeout(ctx, exitGrace)
+	defer cancel()
+	select {
+	case <-gone:
+		return true
+	case <-ctx.Done():
+		return false
+	}
 }
 
 // errorLine is a Node log line at level ERROR.
