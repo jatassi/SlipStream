@@ -100,7 +100,6 @@ export function Menu({ trigger, label, items }: MenuProps) {
                   label={entry.label}
                   disabled={entry.disabled ?? false}
                   destructive={entry.tone === "danger"}
-                  className={entry.tone === "danger" ? "text-bad" : ""}
                 >
                   <Labelled icon={entry.icon} label={entry.label} />
                 </KitMenuItem>
