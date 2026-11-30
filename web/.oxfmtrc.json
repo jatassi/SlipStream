@@ -4,8 +4,6 @@
     "openapi.json",
     "src/diagram/keys.gen.ts",
     "src/routeTree.gen.ts",
-    "src/theme.gen.css",
-    "src/theme.gen.ts",
     "vendor/**"
   ]
 }

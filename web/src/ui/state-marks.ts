@@ -60,7 +60,7 @@ export const statusMarks = {
     icon: Download04Icon,
     tone: "live",
     square:
-      "overflow-hidden ring-1 ring-[hsl(var(--h)_90%_65%/.32)] ring-inset after:absolute after:inset-x-0 after:bottom-0 after:h-1/2 after:bg-linear-to-t after:from-text after:to-ink",
+      "overflow-hidden ring-1 ring-line-float ring-inset after:absolute after:inset-x-0 after:bottom-0 after:h-1/2 after:bg-linear-to-t after:from-text after:to-ink",
     bar: "bg-linear-to-r from-text to-ink",
   },
   converting: {
@@ -68,7 +68,7 @@ export const statusMarks = {
     icon: Exchange01Icon,
     tone: "live",
     square:
-      "overflow-hidden ring-1 ring-[hsl(var(--h)_90%_65%/.32)] ring-inset after:absolute after:inset-y-0 after:left-0 after:w-1/2 after:bg-linear-to-r after:from-text after:to-ink",
+      "overflow-hidden ring-1 ring-line-float ring-inset after:absolute after:inset-y-0 after:left-0 after:w-1/2 after:bg-linear-to-r after:from-text after:to-ink",
     bar: "bg-linear-to-r from-ink to-text",
   },
   upgradable: {

@@ -8,7 +8,7 @@ export type Motion = "live" | "settled";
 
 const looks: { readonly [M in Motion]: { readonly track: string; readonly fill: string } } = {
   live: {
-    track: "bg-[hsl(var(--h)_60%_80%/.14)] ring-1 ring-[hsl(var(--h)_90%_65%/.32)] ring-inset",
+    track: "bg-btn2 ring-1 ring-line-float ring-inset",
     fill: "relative overflow-hidden bg-linear-to-r from-text to-ink transition-[width] duration-1000 ease-linear after:absolute after:inset-0 after:animate-(--sheen) after:bg-linear-to-r after:from-transparent after:via-[rgba(255,255,255,.55)] after:to-transparent motion-reduce:transition-none motion-reduce:after:animate-none",
   },
   settled: { track: "bg-btn2", fill: "bg-muted" },
@@ -49,8 +49,8 @@ export function ProgressBar({
 const spans = { cell: "max-w-60", line: "max-w-90", fill: "" } as const;
 
 /**
- * A bar under its amount and a note: the amount on the left in ink-1, the
- * percent unless the caller names it, and the note on the right in ink-3,
+ * A bar under its amount and a note: the amount on the left in the text tone, the
+ * percent unless the caller names it, and the note on the right muted,
  * such as the pace, the time left or when it started. It is at most 240px
  * wide in a table cell and 360px in a line.
  */

@@ -8,15 +8,13 @@ import (
 	"strings"
 
 	"github.com/jatassi/slipstream/cmd/release/internal/icons"
-	"github.com/jatassi/slipstream/cmd/release/internal/tokens"
 )
 
 func init() {
-	register("gen", "write a committed generated source: tokens (the web theme from DESIGN.md) or icons (the web app's PNG icons from brand/app-icon.svg)", runGen)
+	register("gen", "write a committed generated source: icons (the web app's PNG icons from brand/app-icon.svg)", runGen)
 }
 
 var generators = map[string]func(ctx context.Context, root string) error{
-	"tokens": func(_ context.Context, root string) error { return tokens.Write(root) },
 	"icons":  genIcons,
 }
 

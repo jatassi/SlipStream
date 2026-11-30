@@ -4,10 +4,10 @@ import { Switch as BaseSwitch } from "@base-ui/react/switch";
 export type SwitchChecked = boolean | "mixed";
 
 export const switchTrack =
-  "flex h-5 w-8.5 shrink-0 items-center rounded-pill bg-[hsl(var(--h)_20%_90%/.22)] p-0.5 transition-[background-color] duration-(--t-state) ease-kit in-data-[density=touch]:h-7.75 in-data-[density=touch]:w-12.75 data-checked:bg-[hsl(var(--h)_62%_46%)] data-mixed:bg-[hsl(var(--h)_62%_46%/.55)] motion-reduce:transition-none";
+  "flex h-5 w-8.5 shrink-0 items-center rounded-pill bg-switch-off p-0.5 transition-[background-color] duration-(--t-state) ease-kit in-data-[density=touch]:h-7.75 in-data-[density=touch]:w-12.75 data-checked:bg-ink data-mixed:bg-ink/55 motion-reduce:transition-none";
 
 export const switchKnob =
-  "size-4 rounded-pill bg-ink shadow-[0_1px_3px_rgba(0,0,0,.3)] transition-[translate] duration-280 ease-kit in-data-[density=touch]:size-6.75 data-checked:translate-x-3.5 in-data-[density=touch]:data-checked:translate-x-5 data-mixed:translate-x-1.75 in-data-[density=touch]:data-mixed:translate-x-2.5 motion-reduce:transition-none";
+  "size-4 rounded-pill bg-panel shadow-[0_1px_2px_var(--line-float)] data-checked:bg-on-ink transition-[translate] duration-280 ease-kit in-data-[density=touch]:size-6.75 data-checked:translate-x-3.5 in-data-[density=touch]:data-checked:translate-x-5 data-mixed:translate-x-1.75 in-data-[density=touch]:data-mixed:translate-x-2.5 motion-reduce:transition-none";
 
 export function mixedAttributes(checked: SwitchChecked) {
   return checked === "mixed" ? ({ "aria-checked": "mixed", ...mixedKnob(checked) } as const) : {};

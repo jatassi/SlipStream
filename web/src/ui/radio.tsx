@@ -34,9 +34,9 @@ export function RadioGroup<V extends string>({
               <Radio.Root
                 value={option.value}
                 aria-describedby={option.description === undefined ? undefined : noteId}
-                className="flex size-4 shrink-0 items-center justify-center rounded-pill bg-well ring-1 ring-line-float ring-inset transition-[background-color] duration-(--t-state) ease-kit in-data-[density=touch]:size-5.5 data-checked:bg-[hsl(var(--h)_62%_46%)] data-checked:ring-0 motion-reduce:transition-none"
+                className="flex size-4 shrink-0 items-center justify-center rounded-pill bg-well ring-1 ring-line-float ring-inset transition-[background-color] duration-(--t-state) ease-kit in-data-[density=touch]:size-5.5 data-checked:bg-ink data-checked:ring-0 motion-reduce:transition-none"
               >
-                <Radio.Indicator className="size-1.5 rounded-pill bg-ink in-data-[density=touch]:size-2" />
+                <Radio.Indicator className="size-1.5 rounded-pill bg-on-ink in-data-[density=touch]:size-2" />
               </Radio.Root>
               {option.label}
             </label>

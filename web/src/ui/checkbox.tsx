@@ -42,7 +42,7 @@ export function Checkbox({
           onCheckedChange(next, { shiftKey: event instanceof MouseEvent && event.shiftKey });
         }}
         disabled={disabled}
-        className="flex size-4 shrink-0 items-center justify-center rounded-[4px] bg-well text-text ring-1 ring-line-float ring-inset transition-[background-color] duration-(--t-state) ease-kit in-data-[density=touch]:size-5.5 in-data-[density=touch]:rounded-[6px] data-checked:bg-[hsl(var(--h)_62%_46%)] data-checked:ring-0 data-indeterminate:bg-[hsl(var(--h)_62%_46%)] data-indeterminate:ring-0 motion-reduce:transition-none"
+        className="flex size-4 shrink-0 items-center justify-center rounded-[4px] bg-well text-text ring-1 ring-line-float ring-inset transition-[background-color] duration-(--t-state) ease-kit in-data-[density=touch]:size-5.5 in-data-[density=touch]:rounded-[6px] data-checked:bg-ink data-checked:text-on-ink data-checked:ring-0 data-indeterminate:bg-ink data-indeterminate:text-on-ink data-indeterminate:ring-0 motion-reduce:transition-none"
       >
         <BaseCheckbox.Indicator>
           <Icon

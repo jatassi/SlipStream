@@ -36,9 +36,9 @@ func TestOf(t *testing.T) {
 		},
 		{
 			name:         "design sources are read by checks",
-			changes:      []nativetouch.Change{modified("DESIGN.md"), modified(".impeccable/design.json"), added("brand/logo.svg")},
+			changes:      []nativetouch.Change{modified(".impeccable/design.json"), added("brand/logo.svg")},
 			want:         PR,
-			wantNotInert: []string{"DESIGN.md", ".impeccable/design.json", "brand/logo.svg"},
+			wantNotInert: []string{".impeccable/design.json", "brand/logo.svg"},
 		},
 		{
 			name:         "parity matrix is read by a lint",

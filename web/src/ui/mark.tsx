@@ -26,8 +26,8 @@ export function Mark({
         strokeLinejoin="round"
         className="stroke-text"
       />
-      <circle cx="52" cy="14" r="5.5" className="fill-text" />
-      <circle cx="12" cy="50" r="5.5" className="fill-text" />
+      <circle cx="52" cy="14" r="5.5" fill="#74affb" />
+      <circle cx="12" cy="50" r="5.5" fill="#74affb" />
     </svg>
   );
 }
