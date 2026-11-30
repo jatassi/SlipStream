@@ -28,12 +28,12 @@ function NodeRow({ node }: { node: UpdatesNode }) {
         <Link
           to="/nodes/$nodeId"
           params={{ nodeId: node.id }}
-          className="font-medium text-ink-1 underline decoration-ink-3 underline-offset-4 hover:decoration-ink-1"
+          className="font-strong text-text underline decoration-muted underline-offset-4 hover:decoration-text"
         >
           {node.name}
         </Link>
-        {node.version !== null && <span className="text-ink-3 tabular-nums">{node.version}</span>}
-        <span className="text-ink-2">{nodeRowWords(row)}</span>
+        {node.version !== null && <span className="text-muted tabular-nums">{node.version}</span>}
+        <span className="text-muted">{nodeRowWords(row)}</span>
       </div>
       {row.state === "failed" && <RetryButton node={node} />}
       {row.state === "manual" && <ReadOnlyField label="Image" value={row.pull} />}
@@ -50,7 +50,7 @@ export function NodeRows({ nodes }: { nodes: readonly UpdatesNode[] }) {
     <Section title="Nodes">
       <ul
         aria-label="Nodes"
-        className="flex flex-col rounded-card bg-glass ring-1 ring-hairline ring-inset *:not-first:shadow-[inset_0_1px_0_var(--color-hairline)]"
+        className="flex flex-col rounded-card bg-panel ring-1 ring-line ring-inset *:not-first:shadow-[inset_0_1px_0_var(--line)]"
       >
         {nodes.map((node) => (
           <NodeRow key={node.id} node={node} />

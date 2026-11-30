@@ -58,7 +58,7 @@ function platformWords({ os, arch, install }: UpdatesNode): string | undefined {
 function RunSteps({ run }: { run: UpdatesRun }) {
   return (
     <div className="flex flex-col gap-2">
-      <h3 className="font-semibold text-ink-1">
+      <h3 className="font-title text-text">
         {run.cause === "rollback"
           ? `Rolling back from ${run.from} to ${run.to}`
           : `Updating from ${run.from} to ${run.to}`}

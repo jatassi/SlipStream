@@ -69,5 +69,5 @@ export function leadWords(lead: UpdatesLead, clock: Clock): string {
 }
 
 export function Lead({ lead, clock }: { lead: UpdatesLead; clock: Clock }) {
-  return <p className="text-pretty text-ink-1">{leadWords(lead, clock)}</p>;
+  return <p className="text-pretty text-text">{leadWords(lead, clock)}</p>;
 }

@@ -117,8 +117,8 @@ function Following({
     );
   }
   return (
-    <output className="flex items-center gap-2 text-ink-1">
-      <Spinner className="size-4 text-ink-2" />
+    <output className="flex items-center gap-2 text-text">
+      <Spinner className="size-4 text-muted" />
       SlipStream is waiting for running jobs to finish. Then it restarts on {version}.
     </output>
   );

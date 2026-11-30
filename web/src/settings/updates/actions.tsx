@@ -66,7 +66,7 @@ function RollBack({ offered, why }: { offered: boolean; why: string | undefined 
           <Button disabled aria-describedby={whyId}>
             Roll back
           </Button>
-          <p id={whyId} className="order-last basis-full text-ink-2">
+          <p id={whyId} className="order-last basis-full text-muted">
             {why}
           </p>
         </>
