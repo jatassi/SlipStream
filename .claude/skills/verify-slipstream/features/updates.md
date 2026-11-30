@@ -4,12 +4,12 @@ The Controller checks GitHub for new versions, verifies each release's manifest 
 
 ## Sub-features
 
-- `check` the Update check task finds 9.0.1 at start and on Check now: Settings > Updates leads with `9.0.1 is available. It installs on <day> at 4:00 AM, 24 hours after it was published.`, What's new lists 9.0.1's notes, and Details reads `Last check that worked` with its time (P-267).
+- `check` the Update check task finds 9.0.1 at start and on Check now: Settings > Updates leads with `9.0.1 is available. It installs on <day> at 4:00 AM, 24 hours after it was published.`, every Node row reads `9.0.0 Update available: 9.0.1`, What's new lists 9.0.1's notes, and Details reads `Last check that worked` with its time (P-267).
 - `settings` Install updates, Versions to install and the Maintenance window up front, and under Details the wait (disabled under Only tell me) and Check for updates every, each saved through `PATCH /api/v1/update-settings` and kept after a reload (P-269).
-- `update-now` Update now opens `Update to 9.0.1?` with the jobs it stops, then home swaps its files, restarts on 9.0.1 and passes. The Nodes list reads home `9.0.1 Up to date`, seedbox moves through `Downloading 9.0.1`, `Finishing jobs` and `Restarting` to `9.0.1 Up to date` live, and nas-docker reads `Needs a manual update` with its `Image` field holding `ghcr.io/jatassi/slipstream:9.0.1`. History records one Update installed (P-266, P-268, P-182).
+- `update-now` Update now opens `Update to 9.0.1?`, which installs on every Node except nas-docker and gives the image to pull on it, with the jobs it stops. Then home swaps its files, restarts on 9.0.1 and passes. The Nodes list reads home `9.0.1 Up to date`, seedbox moves through `Downloading 9.0.1`, `Finishing jobs` and `Restarting` to `9.0.1 Up to date` live, and nas-docker reads `Needs a manual update` with its `Image` field holding `ghcr.io/jatassi/slipstream:9.0.1`. The lead asks for nas-docker's manual update, and What's new still lists 9.0.1. History records one Update installed (P-266, P-268, P-182).
 - `signed-with-key` Details shows `Signed with key` with the key id that verified the version running now, and shows none on 9.0.0, which no update installed (P-266).
-- `cancel` Cancel update before the swap ends the run with nothing changed. `POST /api/v1/updates/cancel` with no run answers 409 `not_updating`, and once the files are replaced 409 `too_late_to_cancel` (P-266).
-- `rollback` Roll back opens `Roll back to 9.0.0?` with the Backup's time and what is lost, and stays disabled until `Type 9.0.0 to confirm` holds 9.0.0. Then home restarts on 9.0.0, restores the update Backup, signs everyone out and runs Reconciling, and seedbox follows it down to `9.0.0 Up to date`. Roll back is gone afterwards, and Update now still installs 9.0.1, which no window does (P-266).
+- `cancel` Cancel update before the swap ends the run with nothing changed. During a rollback the button reads Cancel rollback. `POST /api/v1/updates/cancel` with no run answers 409 `not_updating`, and once the files are replaced 409 `too_late_to_cancel` (P-266).
+- `rollback` Roll back opens `Roll back to 9.0.0?` with the Backup's time and what is lost, and stays disabled until `Type 9.0.0 to confirm` holds 9.0.0. Then the dialog becomes `Rolling back to 9.0.0` and stays open while home restarts on 9.0.0, restores the update Backup, signs everyone out and runs Reconciling. Once home answers again it lands on `/sign-in`. seedbox follows home down to `9.0.0 Update available: 9.0.1`. Roll back is gone afterwards, and the lead reads `9.0.1 is available. SlipStream won't install it automatically. Install it when you're ready.`: Update now still installs 9.0.1, which no window does (P-266).
 - `rollback-unavailable` with the update Backup deleted, Roll back is disabled and described by `The Backup taken before the update to 9.0.1 was deleted. To keep Roll back available longer next time, raise Keep the newest Backups taken before updates and restores in Settings > Backups.` (P-266).
 - `rollback-offline` `slipstream update rollback --version 9.0.0` on the stopped home prints the dialog's lines, writes the record and moves the files, and the next start finishes the restore on 9.0.0 (P-266).
 - `fake-world` each `update-*` Scenario launches its Nodes on 9.0.0 from their program folders, with the install kind in the Nodes list's Details (`Linux, amd64, Linux archive`, and `Docker` for nas-docker) (P-263).
@@ -17,7 +17,7 @@ The Controller checks GitHub for new versions, verifies each release's manifest 
 
 ## How to get to it (user POV)
 
-- Desktop: Settings > Updates (System, after Notifications). The lead sentence, then Update now, Cancel update, Roll back and Check now, the settings up front, Nodes, What's new and Details.
+- Desktop: Settings > Updates (System, after Notifications). The lead sentence, then Update now, Cancel update (Cancel rollback during a rollback), Roll back and Check now, the settings up front, Nodes, What's new and Details.
 - Phone: Settings, then Updates in the System list. The same section, one column.
 - Node page: each Node's Overview shows its version and update state, read from `GET /api/v1/updates`.
 - API on the Controller (Admin): `GET /api/v1/updates`, `POST /api/v1/updates/check`, `GET /api/v1/updates/install/preview`, `POST /api/v1/updates/install` with `{version}`, `POST /api/v1/updates/cancel`, `POST /api/v1/updates/nodes/{node}/retry`, `GET /api/v1/updates/rollback/preview`, `POST /api/v1/updates/rollback` with `{version, typed}`, and `GET`/`PATCH /api/v1/update-settings`. `updates.changed` and `nodes.changed` on the live stream refresh the section.
@@ -89,7 +89,6 @@ Steps:
 ## Gotchas
 
 - The rollback replaces the API key, so `{apiKey}` reads 401 after it. Read state through the browser after signing in again, or copy the new key from Settings > API key.
-- After the rollback the page can land on `/sign-in?reason=expired` instead of `/sign-in`: the live stream's 401 can beat the dialog's own restart wait. Both are the sign-out.
 - An `update-*` world runs the pair `fakeworld start` built, not `dist/slipstream`. Doctor's build check still reads the worktree, so rebuild with `release build` after a change for the pair to rebuild too.
 - 9.0.1 was published an hour before launch, inside the 24-hour wait, so only Update now installs it during a run.
 - The host command refuses a `SLIPSTREAM_*` variable it doesn't know, such as a metadata key or `SLIPSTREAM_NATIVE_TOOLS` your shell exports. Run it under `env -u <name>` for each.
