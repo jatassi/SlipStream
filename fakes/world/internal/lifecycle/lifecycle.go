@@ -338,7 +338,7 @@ func (n *Node) Stop(ctx context.Context) error {
 		return err
 	}
 	p, gone := n.leave(Stopped)
-	if err := n.halt(gone, func() error { return n.command(ctx, "stop") }); err != nil {
+	if err := n.halt(ctx, gone, func() error { return n.command(ctx, "stop") }); err != nil {
 		n.stay()
 		return err
 	}
@@ -349,13 +349,15 @@ func (n *Node) Stop(ctx context.Context) error {
 // halt runs end until the Node is gone. A Node that was restarting starts
 // its successor after end reached the process it replaces, or its
 // supervising parent starts it again, so each readiness record that comes
-// first runs end again on the process that wrote it.
-func (n *Node) halt(gone <-chan struct{}, end func() error) error {
+// first runs end again on the process that wrote it. A Node between the
+// processes of a restart answers no end, so a failed end counts only when
+// the Node neither exits nor announces itself again within exitGrace.
+func (n *Node) halt(ctx context.Context, gone <-chan struct{}, end func() error) error {
 	for {
 		n.mu.Lock()
 		ready := n.announced
 		n.mu.Unlock()
-		if err := end(); err != nil {
+		if err := end(); err != nil && !settles(ctx, gone, ready) {
 			return err
 		}
 		select {
@@ -411,7 +413,7 @@ func (n *Node) Kill(ctx context.Context) error {
 		return err
 	}
 	p, gone := n.leave(Killed)
-	if err := n.halt(gone, func() error { return n.kill(p) }); err != nil {
+	if err := n.halt(ctx, gone, func() error { return n.kill(p) }); err != nil {
 		n.stay()
 		return fmt.Errorf("node %s: %w", n.cfg.Name, err)
 	}
@@ -469,15 +471,16 @@ type Ending struct {
 	StopFailed string
 }
 
-// exitGrace is how long a Node that answered no slipstream stop has to
-// exit before its world's end kills it. A Node that stops on its own, or
-// that an earlier stop of the same end reached, closes its control socket
-// before it exits.
+// exitGrace is how long a Node that answered no slipstream stop or kill
+// has to exit or announce itself again before the stop or kill fails. A
+// Node that stops on its own, or that an earlier stop of the same end
+// reached, closes its control socket before it exits, and one that
+// restarts closes it until its next process is ready.
 const exitGrace = 5 * time.Second
 
-// End stops a running Node as Stop does, killing it when slipstream stop
-// fails and it has not exited within exitGrace, and reports how its last
-// process ended. A Node no process ran reports exit code 0.
+// End stops a running Node as Stop does, killing it when the stop fails,
+// and reports how its last process ended. A Node no process ran reports
+// exit code 0.
 func (n *Node) End(ctx context.Context) Ending {
 	n.act.Lock()
 	defer n.act.Unlock()
@@ -486,18 +489,12 @@ func (n *Node) End(ctx context.Context) Ending {
 	if n.State() == Running {
 		p, gone := n.leave(Stopped)
 		var failed []string
-		_ = n.halt(gone, func() error {
-			if err := n.command(ctx, "stop"); err != nil {
-				if exits(ctx, gone) {
-					return nil
-				}
-				failed = append(failed, strings.TrimPrefix(err.Error(), "node "+n.cfg.Name+": "))
-				if kerr := n.kill(p); kerr != nil {
-					failed = append(failed, kerr.Error())
-				}
+		if err := n.halt(ctx, gone, func() error { return n.command(ctx, "stop") }); err != nil {
+			failed = append(failed, strings.TrimPrefix(err.Error(), "node "+n.cfg.Name+": "))
+			if kerr := n.halt(ctx, gone, func() error { return n.kill(p) }); kerr != nil {
+				failed = append(failed, kerr.Error())
 			}
-			return nil
-		})
+		}
 		e.StopFailed = strings.Join(failed, "; ")
 	}
 	n.mu.Lock()
@@ -509,12 +506,14 @@ func (n *Node) End(ctx context.Context) Ending {
 	return e
 }
 
-// exits reports whether gone closes within exitGrace.
-func exits(ctx context.Context, gone <-chan struct{}) bool {
+// settles reports whether gone or ready closes within exitGrace.
+func settles(ctx context.Context, gone, ready <-chan struct{}) bool {
 	ctx, cancel := context.WithTimeout(ctx, exitGrace)
 	defer cancel()
 	select {
 	case <-gone:
+		return true
+	case <-ready:
 		return true
 	case <-ctx.Done():
 		return false
