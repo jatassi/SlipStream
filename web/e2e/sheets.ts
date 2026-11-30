@@ -1,6 +1,8 @@
 import { type BrowserContext, type Page, expect } from "@playwright/test";
 
-const sheets = "[role=dialog][data-swipe-direction]:not([data-ending-style])";
+// The kit's sheets, and a menu or select that UI SDK presents as a sheet.
+const sheets =
+  '[data-role="sheet"]:not([data-ending-style]), [data-presentation="sheet"]:not([data-ending-style])';
 
 // A sheet slides up from below the screen as it opens. Under load the page can
 // stall before the slide starts, and Playwright's stable check reads the frames

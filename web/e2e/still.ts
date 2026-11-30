@@ -1,6 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 
-// Base UI can hold a popup in data-starting-style for several frames before
+// UI SDK can hold a popup in data-starting-style for several frames before
 // its transition starts, so wait for two frames in a row with nothing
 // entering, leaving or animating. A live progress bar eases for a second to
 // each value its download reports every second, so like an endless animation
