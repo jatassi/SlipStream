@@ -61,7 +61,7 @@ test("the highlighted result stays highlighted while results arrive above it", a
   }
   await openPalette(page);
   const palette = page.getByRole("dialog", { name: "Search Works or run a command" });
-  await page.keyboard.type("ad");
+  await page.keyboard.type("or");
   const commands = palette.getByRole("group", { name: "Commands" }).getByRole("option");
   await expect.poll(highlighted(palette)).toBe(await commands.first().textContent());
   await page.keyboard.press("ArrowDown");
