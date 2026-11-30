@@ -4,7 +4,7 @@ import {
   type PaletteCopy,
   type PaletteGroup as KitGroup,
 } from "@jatassi/kit/features";
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 
 import { sized } from "./artwork";
 
@@ -53,7 +53,7 @@ export function CommandPalette({
   };
   const options = new Map(groups.flatMap((group) => group.items).map((item) => [item.id, item]));
   return (
-    <QueryOf onQueryChange={onQueryChange}>
+    <QueryOf onQueryChange={onQueryChange} groups={groups}>
       <KitPalette
         copy={copy}
         open={open}
@@ -74,19 +74,35 @@ export function CommandPalette({
 
 // Until the kit takes the query and shows the groups as given (kit-v0.2.2),
 // the query is read from the palette's input as it bubbles, and each option
-// carries it as a keyword so the kit's own filter keeps every result.
+// carries it as a keyword so the kit's own filter keeps every result. The kit
+// picks its highlight as the query changes, before SlipStream's results for it
+// arrive, so results that land on no highlight get the top one.
 function QueryOf({
   onQueryChange,
+  groups,
   children,
 }: {
   onQueryChange: (query: string) => void;
+  groups: readonly PaletteGroup[];
   children: ReactNode;
 }) {
+  const input = useRef<HTMLInputElement | null>(null);
+  useEffect(() => {
+    const field = input.current;
+    if (field?.isConnected !== true || groups.every((group) => group.items.length === 0)) {
+      return;
+    }
+    const active = field.getAttribute("aria-activedescendant");
+    if (active === null || document.querySelector(`[id="${CSS.escape(active)}"]`) === null) {
+      field.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
+    }
+  }, [groups]);
   return (
     <span
       className="contents"
       onInput={(event: { target: EventTarget }) => {
         if (event.target instanceof HTMLInputElement) {
+          input.current = event.target;
           onQueryChange(event.target.value);
         }
       }}
