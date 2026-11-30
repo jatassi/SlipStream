@@ -307,8 +307,13 @@ func (n *Node) openTrialLibrary(ctx context.Context) (*libraryDB, error) {
 
 // trialBackupFailed rolls back a trial whose update Backup failed with
 // exit 7, whatever the cause, so no trial stays down at 7 under systemd.
-// Any other error, the key check's 5 among them, is a failed attempt.
+// Any other error, the key check's 5 among them, is a failed attempt. A
+// stop that canceled the Backup is neither: the next start resumes the
+// trial.
 func (n *Node) trialBackupFailed(ctx context.Context, cause error) error {
+	if err := n.checkpoint(); err != nil {
+		return err
+	}
 	if ExitCode(cause) != ExitBackupFailed {
 		return cause
 	}
