@@ -54,8 +54,8 @@ export function PreviewGroups({ units }: { units: readonly MovesPreviewUnit[] })
         return (
           shown.length > 0 && (
             <section key={verdict} aria-label={headings[verdict]} className="flex flex-col gap-2">
-              <h3 className="text-card-title font-semibold text-ink-1">
-                {headings[verdict]} <span className="font-normal text-ink-3">{shown.length}</span>
+              <h3 className="text-dialog-title font-title text-text">
+                {headings[verdict]} <span className="font-body text-muted">{shown.length}</span>
               </h3>
               <Lines verdict={verdict} units={shown} />
             </section>

@@ -31,12 +31,12 @@ type Fit = {
 };
 
 /** One placeholder bar, breathing between fill and fill-hover. */
-export const skeletonBar = "block rounded-chip bg-fill animate-skeleton motion-reduce:animate-none";
+export const skeletonBar = "block rounded-pill bg-btn2 animate-pulse motion-reduce:animate-none";
 
-const sheet = "rounded-card bg-glass ring-1 ring-hairline ring-inset";
+const sheet = "rounded-card bg-panel ring-1 ring-line ring-inset";
 
 const ruled =
-  "relative not-first:before:absolute not-first:before:inset-x-0 not-first:before:top-0 not-first:before:h-px not-first:before:bg-hairline in-data-[density=touch]:not-first:before:left-4";
+  "relative not-first:before:absolute not-first:before:inset-x-0 not-first:before:top-0 not-first:before:h-px not-first:before:bg-line in-data-[density=touch]:not-first:before:left-4";
 
 const rowHeight: { readonly [L in Lines]: string } = {
   1: "h-(--row-height)",
@@ -99,7 +99,7 @@ function Table({ lines }: Fit) {
       {titles("table").map((width) => (
         <div
           key={width}
-          className={`${tableColumns} ${rowHeight[lines]} relative before:absolute before:inset-x-0 before:top-0 before:h-px before:bg-hairline`}
+          className={`${tableColumns} ${rowHeight[lines]} relative before:absolute before:inset-x-0 before:top-0 before:h-px before:bg-line`}
         >
           <span className={`h-3 ${width} ${skeletonBar}`} />
           <span className={`h-3 w-1/2 ${skeletonBar}`} />
@@ -152,7 +152,7 @@ function Form() {
       {keysOf("form").map((key) => (
         <div key={key} className="flex flex-col gap-2">
           <span className={`h-3 w-24 ${skeletonBar}`} />
-          <span className="block h-(--input-height) rounded-item bg-well ring-1 ring-hairline ring-inset" />
+          <span className="block h-(--input-height) rounded-field bg-well ring-1 ring-line ring-inset" />
         </div>
       ))}
     </div>
@@ -167,7 +167,7 @@ function Hero(fit: Fit) {
       <div className="flex flex-col gap-5 pt-[clamp(24px,14vw,180px)] sm:flex-row sm:items-end">
         <ArtworkFrame size="hero" />
         <div className="flex min-w-0 flex-1 flex-col gap-3">
-          <span className={`h-[1lh] w-2/3 max-w-96 text-title-large ${skeletonBar}`} />
+          <span className={`h-[1lh] w-2/3 max-w-96 text-large-title font-title ${skeletonBar}`} />
           {heroLines.map((width) => (
             <span key={width} className={`h-3 ${width} ${skeletonBar}`} />
           ))}
@@ -199,7 +199,7 @@ export function Skeleton(props: SkeletonProps) {
   return (
     <output
       aria-label={props.label}
-      className="block animate-skeleton-in motion-reduce:[animation-duration:0s]"
+      className="block animate-(--skeleton-in) motion-reduce:[animation-duration:0s]"
     >
       <Shape
         lines={"lines" in props ? props.lines : 1}

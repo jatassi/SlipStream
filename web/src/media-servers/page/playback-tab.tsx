@@ -47,7 +47,7 @@ export function PlaybackTab({ server }: { server: Server }) {
         <Empty look="sheet">{`Nothing has played on ${server.name} ${window}.`}</Empty>
       ) : (
         <>
-          <p className="text-pretty text-ink-1">{serverLine(server.name, report, window)}</p>
+          <p className="text-pretty text-text">{serverLine(server.name, report, window)}</p>
           <List label={`Players on ${server.name}`}>
             {report.players.map((player) => (
               <PlayerRow

@@ -95,7 +95,7 @@ function BackfillBody({ shown, backfilling, onSave, onClose }: Props) {
       {last && (
         <>
           <RestStep {...step} rest={converted.rest} />
-          <output className="text-ink-1">{restating(plan, impact, shown)}</output>
+          <output className="text-text">{restating(plan, impact, shown)}</output>
         </>
       )}
       {saving.failure}

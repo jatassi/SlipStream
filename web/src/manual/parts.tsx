@@ -45,7 +45,7 @@ export function Result({
   const { problem } = result;
   if (problem === null) {
     return (
-      <p className="flex items-center gap-1.5 text-ink-1">
+      <p className="flex items-center gap-1.5 text-text">
         <Icon icon={CheckmarkCircle02Icon} className="size-4 shrink-0 text-ok" />
         Grabbed.
       </p>

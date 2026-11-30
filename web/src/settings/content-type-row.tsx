@@ -42,7 +42,7 @@ export function ContentTypeRow({ type }: { type: WorksContentType }) {
   return (
     <article
       aria-label={type.name}
-      className="flex flex-col gap-4 rounded-card bg-glass p-4 ring-1 ring-hairline ring-inset"
+      className="flex flex-col gap-4 rounded-card bg-panel p-4 ring-1 ring-line ring-inset"
     >
       <ContentTypeSwitch type={type} />
       {type.enabled && (
@@ -57,13 +57,13 @@ export function ContentTypeRow({ type }: { type: WorksContentType }) {
             <TypeSettings type={type} />
           </SettingGroup>
           <RefreshAll type={type} />
-          <p className="text-ink-2">
+          <p className="text-muted">
             The names of {type.work.one.toLowerCase()} files and folders are set in{" "}
             <Link
               to="/settings/$section"
               params={{ section: "naming" }}
               hash={type.id}
-              className="rounded-item font-medium text-ink-1 underline-offset-4 hover:underline"
+              className="rounded-field font-strong text-text underline-offset-4 hover:underline"
             >
               Naming
             </Link>

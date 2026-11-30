@@ -48,8 +48,8 @@ function Row({
 }) {
   if (row.kind === "section") {
     return (
-      <h2 className="flex items-baseline gap-2 pt-4 pb-3 text-heading text-ink-1">
-        {row.section.label} <span className="text-label text-ink-3 tabular-nums">{row.count}</span>
+      <h2 className="flex items-baseline gap-2 pt-4 pb-3 text-body font-title text-text">
+        {row.section.label} <span className="text-label text-muted tabular-nums">{row.count}</span>
       </h2>
     );
   }

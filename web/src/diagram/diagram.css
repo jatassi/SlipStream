@@ -22,11 +22,11 @@
     --anatomy-halo: hsl(0 0% 2%);
     --anatomy-halo-opacity: 0.9;
     --anatomy-dot: hsl(0 0% 90%);
-    --anatomy-mono: var(--font-mono);
-    --diagram-glow: var(--color-glow);
-    --diagram-ok: var(--color-ok);
-    --diagram-warn: var(--color-warn);
-    --diagram-fail: var(--color-fail);
+    --anatomy-mono: var(--mono);
+    --diagram-glow: var(--text);
+    --diagram-ok: var(--ok);
+    --diagram-warn: var(--run);
+    --diagram-fail: var(--bad);
     position: relative;
     outline: none;
     touch-action: pan-y;

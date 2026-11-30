@@ -36,7 +36,7 @@ function NodesSection() {
   };
   return groups.map(({ title, about, key }) => (
     <Section key={key} title={title}>
-      <p className="mb-3 text-ink-3">{about}</p>
+      <p className="mb-3 text-muted">{about}</p>
       <SettingGroup>
         <SettingField field={settings[key]} onSave={(value) => save(key, value)} />
       </SettingGroup>

@@ -174,7 +174,7 @@ function Layer({ handOff, onGone }: { handOff: HandOff; onGone: () => void }) {
       // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- the sequence is drawn in layers inside this stage
       role="img"
       aria-label="SlipStream"
-      className={`startup-stage z-100 transition-opacity duration-360 ease-standard ${fading ? "pointer-events-none opacity-0" : ""}`}
+      className={`startup-stage z-100 transition-opacity duration-360 ease-kit ${fading ? "pointer-events-none opacity-0" : ""}`}
       onTransitionEnd={onGone}
     />
   );

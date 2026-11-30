@@ -17,7 +17,7 @@ export function ConnectionLine() {
   const line = lines[useLiveState()];
   const restarting = useRestartState().self !== null;
   return (
-    <output className="text-meta whitespace-nowrap text-ink-3 empty:hidden">
+    <output className="text-small whitespace-nowrap text-muted empty:hidden">
       {restarting ? "" : line}
     </output>
   );

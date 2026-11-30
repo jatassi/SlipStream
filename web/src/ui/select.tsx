@@ -35,11 +35,11 @@ export function Select<V extends string>({
       }}
     >
       <div className="flex flex-col gap-1.5">
-        <BaseSelect.Label className="text-body font-semibold text-ink-2 in-data-[density=touch]:text-body-touch in-data-[density=touch]:font-semibold">
+        <BaseSelect.Label className="text-body font-title text-muted in-data-[density=touch]:text-body in-data-[density=touch]:font-title">
           {label}
         </BaseSelect.Label>
         {probe}
-        <BaseSelect.Trigger className="flex h-(--input-height) cursor-default items-center justify-between gap-3 rounded-item bg-well pr-2 pl-3 text-body text-ink-1 ring-1 ring-hairline ring-inset select-none data-disabled:opacity-40 in-data-[density=touch]:text-input-touch">
+        <BaseSelect.Trigger className="flex h-(--input-height) cursor-default items-center justify-between gap-3 rounded-field bg-well pr-2 pl-3 text-body text-text ring-1 ring-line ring-inset select-none data-disabled:opacity-40 in-data-[density=touch]:text-[16px]">
           <BaseSelect.Value className="flex min-w-0 items-center gap-2">
             {() => (
               <>
@@ -48,7 +48,7 @@ export function Select<V extends string>({
               </>
             )}
           </BaseSelect.Value>
-          <BaseSelect.Icon className="flex text-ink-3">
+          <BaseSelect.Icon className="flex text-muted">
             <Icon icon={UnfoldMoreIcon} className="size-4" />
           </BaseSelect.Icon>
         </BaseSelect.Trigger>
@@ -81,7 +81,7 @@ function SelectPopup<V extends string>({
               <BaseSelect.Item
                 key={option.value}
                 value={option.value}
-                className="flex h-(--menu-item-height) cursor-default items-center gap-2 rounded-item px-3 text-body outline-none select-none in-data-[density=touch]:text-body-touch data-highlighted:bg-fill-hover"
+                className="flex h-(--menu-item-height) cursor-default items-center gap-2 rounded-field px-3 text-body outline-none select-none in-data-[density=touch]:text-body data-highlighted:bg-btn2h"
               >
                 <span className="flex w-4 shrink-0">
                   <BaseSelect.ItemIndicator>

@@ -13,13 +13,13 @@ export type GuidedStep = {
 };
 
 const discLook = {
-  done: "bg-selected text-ink-1",
-  current: "bg-solid text-on-solid shadow-live-glow",
-  pending: "bg-fill text-ink-2 ring-1 ring-hairline-strong ring-inset",
+  done: "bg-btn2h text-text",
+  current: "bg-ink text-on-ink",
+  pending: "bg-btn2 text-muted ring-1 ring-line-float ring-inset",
 } as const;
 
 const linkLook =
-  "inline-flex h-(--control-height) items-center justify-center gap-2 self-start rounded-capsule bg-fill px-3.5 text-button font-semibold text-ink-1 ring-1 ring-hairline-strong ring-inset hover:bg-fill-hover in-data-[density=touch]:self-stretch in-data-[density=touch]:text-body-touch";
+  "inline-flex h-(--control-height) items-center justify-center gap-2 self-start rounded-pill bg-btn2 px-3.5 text-body font-title text-text ring-1 ring-line-float ring-inset hover:bg-btn2h in-data-[density=touch]:self-stretch in-data-[density=touch]:text-body";
 
 /**
  * A numbered list of steps on a connector. The first step not done is
@@ -37,16 +37,16 @@ export function GuidedSteps({ label, steps }: { label: string; steps: readonly G
           <li
             key={step.label}
             aria-current={state === "current" ? "step" : undefined}
-            className="relative flex gap-3 pb-5 last:pb-0 not-last:before:absolute not-last:before:top-8.5 not-last:before:bottom-1 not-last:before:left-[14.5px] not-last:before:w-px not-last:before:bg-hairline-strong"
+            className="relative flex gap-3 pb-5 last:pb-0 not-last:before:absolute not-last:before:top-8.5 not-last:before:bottom-1 not-last:before:left-[14.5px] not-last:before:w-px not-last:before:bg-line-float"
           >
             <span
               aria-hidden="true"
-              className={`flex size-7.5 shrink-0 items-center justify-center rounded-capsule text-meta font-semibold tabular-nums ${discLook[state]}`}
+              className={`flex size-7.5 shrink-0 items-center justify-center rounded-pill text-small font-title tabular-nums ${discLook[state]}`}
             >
               {state === "done" ? <Icon icon={Tick02Icon} className="size-4" /> : index + 1}
             </span>
             <div className="flex min-w-0 flex-1 flex-col gap-2 pt-1">
-              <p className={state === "pending" ? "text-ink-2" : "text-ink-1"}>
+              <p className={state === "pending" ? "text-muted" : "text-text"}>
                 <span className="sr-only">
                   {`Step ${String(index + 1)}${state === "done" ? ", done" : ""}: `}
                 </span>

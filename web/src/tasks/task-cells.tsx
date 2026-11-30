@@ -23,23 +23,23 @@ export function TaskName({ task }: { task: TasksTask }) {
       <Link
         to="/tasks/$taskId"
         params={{ taskId: task.id }}
-        className="rounded-item font-medium hover:underline"
+        className="rounded-field font-strong hover:underline"
       >
         {task.name}
       </Link>
-      <span className="text-meta text-pretty text-ink-3">{task.about}</span>
+      <span className="text-small text-pretty text-muted">{task.about}</span>
     </span>
   );
 }
 
 export function LastRun({ run, clock }: { run: TasksRun | undefined; clock: Clock }) {
   if (run === undefined) {
-    return <span className="text-ink-3">Not run yet</span>;
+    return <span className="text-muted">Not run yet</span>;
   }
   return (
     <span className="flex min-w-0 flex-col items-start gap-1">
       <OutcomeChip outcome={run.result} />
-      <span className="max-w-full text-meta text-pretty text-ink-3">
+      <span className="max-w-full text-small text-pretty text-muted">
         {run.summary}
         {run.summary !== "" && run.endedAt !== null && " · "}
         {run.endedAt !== null && <PlainTime at={run.endedAt} form="clock" zone={clock.zone} />}
@@ -85,7 +85,7 @@ export function TaskState({
   }
   if (state.kind === "waiting") {
     return (
-      <span className="flex items-center gap-1.5 font-medium text-warn-ink">
+      <span className="flex items-center gap-1.5 font-strong text-run">
         <Icon icon={Alert02Icon} className="size-4 shrink-0" />
         {waitingWords(state, clock)}
       </span>

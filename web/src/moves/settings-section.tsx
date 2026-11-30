@@ -15,7 +15,7 @@ export function MovesSettings() {
   return (
     <Section title="Moves">
       <div className="flex flex-col gap-5">
-        <p className="text-ink-2">
+        <p className="text-muted">
           A moved Work switches to its new root once nobody is playing it and no job has its files
           open. SlipStream deletes the old files once Plex has found the new ones, or after the time
           below.

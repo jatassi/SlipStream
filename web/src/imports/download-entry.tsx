@@ -34,17 +34,17 @@ export function DownloadEntry({
   return (
     <li
       aria-label={entry.grab?.release ?? entry.folder}
-      className="flex flex-col gap-3 rounded-card bg-glass p-4 ring-1 ring-hairline ring-inset"
+      className="flex flex-col gap-3 rounded-card bg-panel p-4 ring-1 ring-line ring-inset"
     >
       <div className="flex min-w-0 flex-col gap-0.5">
-        <span className="font-semibold text-ink-1 wrap-anywhere">
+        <span className="font-title text-text wrap-anywhere">
           <Data>{entry.grab?.release}</Data>
         </span>
-        <span className="text-meta text-ink-3">
+        <span className="text-small text-muted">
           {work.label} · Downloaded on {nodeName(entry.nodeId)}
         </span>
       </div>
-      {entry.seeding && <p className="text-ink-2">Seeding continues while this waits.</p>}
+      {entry.seeding && <p className="text-muted">Seeding continues while this waits.</p>}
       <ul aria-label="Files that wait" className="flex flex-col gap-4">
         {waitingFiles(entry).map((file) => (
           <FileRow key={file.position} entry={entry} file={file} type={type} items={work.items} />

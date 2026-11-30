@@ -16,7 +16,7 @@ export function AccountMenu() {
         <button
           type="button"
           aria-label="Account"
-          className="grid size-11 place-items-center rounded-capsule hover:bg-fill"
+          className="grid size-11 place-items-center rounded-pill hover:bg-btn2"
         >
           <Avatar name={displayName} />
         </button>

@@ -68,7 +68,7 @@ export function MonitoringFields({ type, works, preview, choice, onChange }: Fie
           }}
         />
       </div>
-      <p aria-live="polite" className="text-ink-2">
+      <p aria-live="polite" className="text-muted">
         {changeWords(type, preview.data, works)}
       </p>
     </>

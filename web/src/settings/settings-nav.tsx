@@ -20,7 +20,7 @@ function NavGroup({ group }: { group: SettingsGroup }) {
   const labelId = useId();
   return (
     <div className="flex flex-col gap-1">
-      <span id={labelId} className="px-2.5 text-meta font-medium text-ink-3">
+      <span id={labelId} className="px-2.5 text-small font-strong text-muted">
         {group.label}
       </span>
       <ul aria-labelledby={labelId} className="flex flex-col gap-0.5">
@@ -29,7 +29,7 @@ function NavGroup({ group }: { group: SettingsGroup }) {
             <Link
               to="/settings/$section"
               params={{ section: section.id }}
-              className="flex h-8 items-center gap-2.5 rounded-item px-2.5 text-body text-ink-2 transition-colors duration-(--duration-control) hover:bg-fill hover:text-ink-1 aria-[current=page]:bg-selected aria-[current=page]:font-medium aria-[current=page]:text-ink-1"
+              className="flex h-8 items-center gap-2.5 rounded-field px-2.5 text-body text-muted transition-colors duration-(--t-state) hover:bg-btn2 hover:text-text aria-[current=page]:bg-btn2h aria-[current=page]:font-strong aria-[current=page]:text-text"
             >
               <span className="min-w-0 flex-1 truncate">{section.label}</span>
               <SectionDot section={section} />

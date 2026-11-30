@@ -20,7 +20,7 @@ export function NodeName({
     <Link
       to="/nodes/$nodeId"
       params={{ nodeId }}
-      className="rounded-item underline-offset-4 hover:underline"
+      className="rounded-field underline-offset-4 hover:underline"
     >
       {name}
     </Link>

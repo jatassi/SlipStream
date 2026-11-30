@@ -17,7 +17,7 @@ function Answered({ answer }: { answer: Answer }) {
   return (
     <>
       {answer.checked === "matches" && (
-        <output className="flex items-center gap-1.5 text-ink-1">
+        <output className="flex items-center gap-1.5 text-text">
           <Icon icon={Tick02Icon} className="size-4 shrink-0 text-ok" />
           That&apos;s your current passphrase.
         </output>

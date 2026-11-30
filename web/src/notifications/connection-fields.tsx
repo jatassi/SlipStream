@@ -66,7 +66,7 @@ function Choosing({ sheet, events }: { sheet: ConnectionSheetState; events: read
               checked={field.state.value}
               onCheckedChange={field.handleChange}
             />
-            <p className="text-meta text-ink-3">Sends Health warnings as well as errors.</p>
+            <p className="text-small text-muted">Sends Health warnings as well as errors.</p>
           </div>
         )}
       </form.Field>
@@ -79,7 +79,7 @@ function Choosing({ sheet, events }: { sheet: ConnectionSheetState; events: read
                 checked={field.state.value}
                 onCheckedChange={field.handleChange}
               />
-              <p className="text-meta text-ink-3">Adds the poster to each message that has one.</p>
+              <p className="text-small text-muted">Adds the poster to each message that has one.</p>
             </div>
           )}
         </form.Field>

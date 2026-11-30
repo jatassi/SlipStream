@@ -56,13 +56,13 @@ export function StorageBlock({
               const node = nodes.find((candidate) => candidate.id === group.nodeId);
               return (
                 <div key={group.nodeId} className="flex flex-col gap-2">
-                  <h3 className="flex items-center gap-2 font-semibold text-ink-2">
+                  <h3 className="flex items-center gap-2 font-title text-muted">
                     {node !== undefined && <NodeDot node={node} />}
                     {node?.name ?? "A removed Node"}
                   </h3>
                   <ul
                     aria-label={`Volumes on ${node?.name ?? "a removed Node"}`}
-                    className="rounded-card bg-glass ring-1 ring-hairline ring-inset"
+                    className="rounded-card bg-panel ring-1 ring-line ring-inset"
                   >
                     {group.volumes.map((volume) => (
                       <VolumeRow

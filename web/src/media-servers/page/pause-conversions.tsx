@@ -41,7 +41,7 @@ export function PauseConversions({ server }: { server: Server }) {
                 });
             }}
           />
-          <p className="text-meta text-ink-3">
+          <p className="text-small text-muted">
             Conversions on {node} pause while {server.name} re-encodes video, and start again when
             it stops.
           </p>

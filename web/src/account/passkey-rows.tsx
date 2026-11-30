@@ -26,7 +26,7 @@ function Meta({ passkey: { host, createdAt, lastUsedAt } }: { passkey: IdentityP
 export function PasskeyRows({ act }: { act: (acting: Acting) => void }) {
   const { passkeys } = useListPasskeysSuspense().data;
   if (passkeys.length === 0) {
-    return <p className="text-ink-3">You have no passkeys yet.</p>;
+    return <p className="text-muted">You have no passkeys yet.</p>;
   }
   return (
     <List label="Passkeys">

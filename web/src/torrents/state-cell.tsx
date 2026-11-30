@@ -14,7 +14,7 @@ function MoveTag({ row }: { row: Row }) {
     <Link
       to="/activity"
       preload={false}
-      className="max-w-full truncate rounded-item text-meta text-ink-2 underline hover:text-ink-1"
+      className="max-w-full truncate rounded-field text-small text-muted underline hover:text-text"
     >
       {row.move.words}
     </Link>
@@ -25,7 +25,7 @@ export function StateCell({ row, live, names, clock }: CellProps) {
   return (
     <span className="flex min-w-0 flex-col items-start gap-0.5">
       <Mark mark={torrentMark(row)} />
-      <span className="max-w-full truncate text-meta text-ink-3">
+      <span className="max-w-full truncate text-small text-muted">
         {stateLine(row, live, { node: names.node(row.nodeId), clock })}
       </span>
       <MoveTag row={row} />

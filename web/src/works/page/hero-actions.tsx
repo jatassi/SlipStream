@@ -87,7 +87,7 @@ export function Actions({ work, actions }: { work: WorksWorkView; actions: HeroC
       <ManualSearchButton workId={work.id} />
       {actions.editions(
         <Button>
-          Editions <span className="font-normal text-ink-3">{actions.editionsFrom}</span>
+          Editions <span className="font-body text-muted">{actions.editionsFrom}</span>
         </Button>,
       )}
       {actions.monitoring.kind === "switch" ? (

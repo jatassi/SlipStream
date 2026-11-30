@@ -28,7 +28,7 @@ function WeekdayHeads({ from }: { from: IsoDay }) {
               key={offset}
               scope="col"
               abbr={names.long}
-              className="h-8 text-label font-normal text-ink-3"
+              className="h-8 text-label font-body text-muted"
             >
               {names.short}
             </th>
@@ -54,11 +54,11 @@ function Day({
   return (
     <td
       {...(isToday && { "aria-current": "date" as const })}
-      className={`relative h-14 border-t border-hairline p-1 align-top not-first:border-l @min-[640px]:h-32 ${inMonth(day, month) ? "" : "[&>*]:opacity-55"}`}
+      className={`relative h-14 border-t border-line p-1 align-top not-first:border-l @min-[640px]:h-32 ${inMonth(day, month) ? "" : "[&>*]:opacity-55"}`}
     >
       <span
         aria-hidden="true"
-        className={`inline-flex size-6 items-center justify-center rounded-capsule text-meta tabular-nums ${isToday ? "bg-selected font-semibold text-ink-1 ring-1 ring-glow" : "text-ink-2"}`}
+        className={`inline-flex size-6 items-center justify-center rounded-pill text-small tabular-nums ${isToday ? "bg-btn2h font-title text-text ring-1 ring-text" : "text-muted"}`}
       >
         {Number(day.slice(8))}
       </span>
@@ -91,7 +91,7 @@ export function MonthGrid({
     <div className="@container">
       <table
         aria-label={label}
-        className="w-full table-fixed border-separate border-spacing-0 overflow-hidden rounded-card bg-glass ring-1 ring-hairline ring-inset"
+        className="w-full table-fixed border-separate border-spacing-0 overflow-hidden rounded-card bg-panel ring-1 ring-line ring-inset"
       >
         <WeekdayHeads from={from} />
         <tbody>

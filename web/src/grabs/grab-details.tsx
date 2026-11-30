@@ -102,7 +102,7 @@ export function GrabDialogs({
   return (
     <>
       <Dialog title={`Grab of ${work}`} size={680} open={view === "details"} onOpenChange={close}>
-        <div className="flex flex-col gap-4 text-ink-2">
+        <div className="flex flex-col gap-4 text-muted">
           <GrabOutcome grab={grab} />
           <GrabRecord grab={grab} />
           <GrabStages grab={grab} />

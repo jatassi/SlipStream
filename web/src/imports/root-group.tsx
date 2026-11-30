@@ -23,7 +23,7 @@ function Lead({ lead, type }: { lead: ImportsLead; type: WorksContentType }) {
           to="/library/$contentType"
           params={{ contentType: type.id }}
           search={{ scanned: 1, root: lead.root.id }}
-          className="font-medium text-ink-2 underline hover:text-ink-1"
+          className="font-strong text-muted underline hover:text-text"
         >
           Show the {type.work.many.toLowerCase()} it added
         </Link>

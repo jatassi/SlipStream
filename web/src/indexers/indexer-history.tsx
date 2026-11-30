@@ -8,10 +8,10 @@ import { RelativeTime } from "../ui/relative-time";
 import { Section } from "../ui/section";
 import { outcomeWords, useWords } from "./words";
 
-const listClass = "rounded-card bg-glass ring-1 ring-hairline ring-inset";
+const listClass = "rounded-card bg-panel ring-1 ring-line ring-inset";
 
 const rowClass =
-  "flex min-h-(--row-height) flex-wrap items-center gap-x-3 px-4 py-2 not-first:shadow-[inset_0_1px_0_var(--color-hairline)]";
+  "flex min-h-(--row-height) flex-wrap items-center gap-x-3 px-4 py-2 not-first:shadow-[inset_0_1px_0_var(--line)]";
 
 /** The newest searches, fetches and Tests, newest first. */
 export function RecentQueries({ queries }: { queries: readonly IndexersQuery[] }) {
@@ -23,9 +23,9 @@ export function RecentQueries({ queries }: { queries: readonly IndexersQuery[] }
         <ul aria-label="Recent queries" className={listClass}>
           {queries.map((query) => (
             <li key={query.id} className={rowClass}>
-              <span className="w-28 shrink-0 text-ink-3">{useWords[query.use]}</span>
-              <span className="min-w-0 flex-1 basis-40 text-ink-1">{outcomeWords(query)}</span>
-              <span className="shrink-0 text-ink-3">
+              <span className="w-28 shrink-0 text-muted">{useWords[query.use]}</span>
+              <span className="min-w-0 flex-1 basis-40 text-text">{outcomeWords(query)}</span>
+              <span className="shrink-0 text-muted">
                 <RelativeTime at={query.reservedAt} form="clock" data />
               </span>
             </li>
@@ -49,12 +49,12 @@ export function RecentGrabs({ grabs }: { grabs: readonly GrabsGrab[] }) {
               <Link
                 to="/works/$workId"
                 params={{ workId: grab.workId }}
-                className="min-w-0 flex-1 basis-40 truncate rounded-item text-ink-1 hover:underline"
+                className="min-w-0 flex-1 basis-40 truncate rounded-field text-text hover:underline"
               >
                 <Data>{grab.releaseTitle}</Data>
               </Link>
-              <span className="w-28 shrink-0 text-ink-3">{stageWord[grab.stage]}</span>
-              <span className="shrink-0 text-ink-3">
+              <span className="w-28 shrink-0 text-muted">{stageWord[grab.stage]}</span>
+              <span className="shrink-0 text-muted">
                 <RelativeTime at={grab.createdAt} form="clock" data />
               </span>
             </li>

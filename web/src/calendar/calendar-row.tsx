@@ -27,7 +27,7 @@ function RowItems({ row, types }: { row: Row; types: readonly WorksContentType[]
   return (
     <div className="relative z-1 pl-11">
       <Details label={items}>
-        <ul aria-label={items} className="flex flex-col gap-1 pb-1 text-meta">
+        <ul aria-label={items} className="flex flex-col gap-1 pb-1 text-small">
           {row.items.map((item) => (
             <li key={item.id}>{item.label}</li>
           ))}
@@ -64,7 +64,7 @@ export function CalendarRow({
         <Link
           to="/works/$workId"
           params={{ workId: row.work.id }}
-          className={`rounded-item hover:underline ${stretched}`}
+          className={`rounded-field hover:underline ${stretched}`}
         >
           {row.work.label}
         </Link>

@@ -42,10 +42,10 @@
       content: attr(data-label);
       display: block;
       margin-bottom: 2px;
-      font-size: var(--text-label);
-      line-height: var(--text-label--line-height);
-      font-weight: var(--text-label--font-weight);
-      color: var(--color-ink-3);
+      font-size: var(--fs-label);
+      line-height: var(--lh-body);
+      font-weight: var(--fw-strong);
+      color: var(--muted);
     }
 
     .library-table td:empty {

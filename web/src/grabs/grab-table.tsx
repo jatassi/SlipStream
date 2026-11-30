@@ -29,11 +29,11 @@ function WorkCell({ grab, work }: GrabRow) {
       <Link
         to="/works/$workId"
         params={{ workId: grab.workId }}
-        className="truncate rounded-item hover:underline"
+        className="truncate rounded-field hover:underline"
       >
         {work}
       </Link>
-      <span className="truncate text-meta text-ink-3">
+      <span className="truncate text-small text-muted">
         <Data>{grab.releaseTitle}</Data>
       </span>
     </span>

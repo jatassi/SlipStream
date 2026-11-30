@@ -20,7 +20,7 @@ function Refusal({ type, error }: { type: WorksContentType; error: unknown }) {
       <Link
         to="/library/$contentType"
         params={{ contentType: type.id }}
-        className="text-ink-1 underline"
+        className="text-text underline"
       >
         {type.name} Library
       </Link>

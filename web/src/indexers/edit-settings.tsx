@@ -97,7 +97,7 @@ export function EditSettings({
           userAgent={userAgentHelp(settings.form)}
         />
       )}
-      <p className="text-meta text-ink-3 in-data-[density=touch]:text-body-touch">
+      <p className="text-small text-muted in-data-[density=touch]:text-body">
         {cookie
           ? "Saving a new address, setting or cookie tests the Indexer first."
           : "Saving a new address or setting tests the Indexer first."}

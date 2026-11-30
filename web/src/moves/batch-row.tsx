@@ -75,9 +75,9 @@ export function BatchRow({ batch }: { batch: MovesBatchRow }) {
   const [back, setBack] = useState(false);
   const remaining = remainingOf(batch);
   return (
-    <div className="flex flex-col gap-1 rounded-card bg-glass px-4 py-3 ring-1 ring-hairline ring-inset">
+    <div className="flex flex-col gap-1 rounded-card bg-panel px-4 py-3 ring-1 ring-line ring-inset">
       <Details
-        summary={<span className="font-medium">{batch.words}</span>}
+        summary={<span className="font-strong">{batch.words}</span>}
         action={
           <span className="flex flex-wrap gap-2">
             {batch.canCancel && remaining > 0 && (

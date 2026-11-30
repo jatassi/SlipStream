@@ -25,14 +25,14 @@ function Path({ parts, look }: { parts: readonly Part[]; look: "from" | "to" }) 
   const Tag = look === "from" ? "del" : "ins";
   return (
     <Tag
-      className={`${dataFont} text-data no-underline ${look === "from" ? "text-ink-3" : "text-ink-1"}`}
+      className={`${dataFont} text-small no-underline ${look === "from" ? "text-muted" : "text-text"}`}
     >
       {parts.map(({ text, changed }, index) =>
         changed ? (
           <mark
             // oxlint-disable-next-line react/no-array-index-key -- a path's parts never move
             key={index}
-            className={`rounded-[3px] text-inherit ${look === "from" ? "bg-fail/20 line-through decoration-ink-4" : "bg-live-fill"}`}
+            className={`rounded-[3px] text-inherit ${look === "from" ? "bg-bad/20 line-through decoration-faint" : "bg-btn2"}`}
           >
             {text}
           </mark>
@@ -45,7 +45,7 @@ function Path({ parts, look }: { parts: readonly Part[]; look: "from" | "to" }) 
   );
 }
 
-const blockLook = "text-warn-ink";
+const blockLook = "text-run";
 
 /** The other Work of a clash by its title, as the Library holds it. */
 function Clash({ block, workId, other }: { block: FilesRowBlock; workId: string; other: string }) {
@@ -79,7 +79,7 @@ function FileRow({
   onTick: (on: boolean) => void;
 }) {
   const diff = pathDiff(row.from, row.to);
-  const meta = "text-meta text-ink-3 in-data-[density=touch]:text-body-touch";
+  const meta = "text-small text-muted in-data-[density=touch]:text-body";
   return (
     <li className="flex items-start gap-3">
       <Checkbox
@@ -152,7 +152,7 @@ function Opener({
       onClick={() => {
         onOpenChange(!open);
       }}
-      className="group flex size-(--control-height) shrink-0 items-center justify-center rounded-item text-ink-2 hover:text-ink-1"
+      className="group flex size-(--control-height) shrink-0 items-center justify-center rounded-field text-muted hover:text-text"
     >
       <Chevron />
     </button>
@@ -180,7 +180,7 @@ export function WorkRow({
 }) {
   const tick = workTick(ticks, line, rows);
   return (
-    <div className="flex flex-col border-b border-hairline">
+    <div className="flex flex-col border-b border-line">
       <div className="flex items-center gap-3">
         <div className="flex min-w-0 flex-1 flex-col pb-1.5">
           <Checkbox
@@ -192,7 +192,7 @@ export function WorkRow({
               onTicks(tickWork(ticks, line.workId, on));
             }}
           />
-          <span className="-mt-1.5 pl-6.5 text-meta text-ink-3 tabular-nums in-data-[density=touch]:pl-8.5 in-data-[density=touch]:text-body-touch">
+          <span className="-mt-1.5 pl-6.5 text-small text-muted tabular-nums in-data-[density=touch]:pl-8.5 in-data-[density=touch]:text-body">
             {workWords(tickedIn(ticks, line, rows), line.rename, line.blocked)}
           </span>
         </div>

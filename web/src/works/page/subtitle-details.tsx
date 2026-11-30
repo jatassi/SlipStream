@@ -101,8 +101,8 @@ function Track({ track, file }: { track: SubtitlesTrack; file: SubtitleFile }) {
   return (
     <li className="flex flex-wrap items-center gap-x-3 gap-y-1">
       <span className="flex min-w-0 flex-1 flex-col">
-        <Data className="text-ink-1">{trackName(track)}</Data>
-        <span className="text-meta text-ink-3">{trackWords(track, file.subtitles.wants)}</span>
+        <Data className="text-text">{trackName(track)}</Data>
+        <span className="text-small text-muted">{trackWords(track, file.subtitles.wants)}</span>
       </span>
       {track.ignored && (
         <Button size="small" onClick={() => void actions.count(track.stream)}>
@@ -169,12 +169,12 @@ export function SubtitleDetails({ file }: { file: SubtitleFile }) {
         )}
         {beside.length > 0 && (
           <div className="flex flex-col gap-1">
-            <span className="text-ink-2">Subtitle files beside this video</span>
+            <span className="text-muted">Subtitle files beside this video</span>
             <ul aria-label="Subtitle files beside this video" className="flex flex-col gap-1">
               {beside.map(({ name, words }) => (
                 <li key={name} className="flex flex-col">
-                  <Data className="break-all text-ink-1">{name}</Data>
-                  <span className="text-meta text-ink-3">{words}</span>
+                  <Data className="break-all text-text">{name}</Data>
+                  <span className="text-small text-muted">{words}</span>
                 </li>
               ))}
             </ul>

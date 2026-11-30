@@ -16,7 +16,7 @@ import { TokenInput } from "./token-input";
 function Recommended({ field, onUse }: { field: SettingTemplateField; onUse: () => void }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-      <p className="min-w-0 text-meta break-all text-ink-3 in-data-[density=touch]:text-body-touch">
+      <p className="min-w-0 text-small break-all text-muted in-data-[density=touch]:text-body">
         Recommended &quot;{field.default}&quot;.
       </p>
       <Button look="ghost" size="small" onClick={onUse}>
@@ -35,8 +35,8 @@ function FieldPreview({ label, preview }: { label: string; preview: NamingFieldP
           {preview.samples.map((sample, index) => (
             // oxlint-disable-next-line react/no-array-index-key -- two samples can name one path under one label
             <li key={index} className="flex flex-col">
-              <span className="text-meta text-ink-3">{sample.label}</span>
-              <Data className="break-all text-ink-1">{sample.path}</Data>
+              <span className="text-small text-muted">{sample.label}</span>
+              <Data className="break-all text-text">{sample.path}</Data>
             </li>
           ))}
         </ul>

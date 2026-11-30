@@ -43,7 +43,7 @@ function RemakeBody({
   });
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-ink-1">
+      <p className="text-text">
         {olderWords(remake.older)} They stay until you remake them. Pick the Works to make again
         with these settings.
       </p>

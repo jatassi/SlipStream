@@ -77,7 +77,7 @@ export function GoalEditor({
   return (
     <EditorForm label="Seeding goal" submit={() => form.handleSubmit()}>
       <form.AppForm>
-        <p className="text-ink-1">{goalSentence(goal)}</p>
+        <p className="text-text">{goalSentence(goal)}</p>
         <form.Field name="combine">
           {(field) => (
             <Choice

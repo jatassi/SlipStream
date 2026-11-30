@@ -13,7 +13,7 @@ export function Sidebar() {
   const rows = useAdminNav();
   return (
     <div
-      className={`sticky top-0 z-30 flex h-dvh flex-col bg-chrome shadow-[inset_-1px_0_0_var(--color-hairline)] transition-[width] duration-(--duration-inspector) ease-standard [view-transition-name:sidebar] motion-reduce:transition-none ${collapsed ? "w-15" : "w-57"}`}
+      className={`sticky top-0 z-30 flex h-dvh flex-col bg-ground/64 shadow-[inset_-1px_0_0_var(--line)] transition-[width] duration-(--t-state) ease-kit [view-transition-name:sidebar] motion-reduce:transition-none ${collapsed ? "w-15" : "w-57"}`}
     >
       <Brand collapsed={collapsed} />
       <nav
@@ -21,7 +21,7 @@ export function Sidebar() {
         className="flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto px-2.5 py-2"
       >
         <NavRows rows={rows.filter((row) => row.place === "main")} collapsed={collapsed} />
-        <hr className="mx-2 my-3 h-px shrink-0 border-0 bg-hairline" />
+        <hr className="mx-2 my-3 h-px shrink-0 border-0 bg-line" />
         <NavRows rows={rows.filter((row) => row.place === "system")} collapsed={collapsed} />
       </nav>
       <AccountFoot collapsed={collapsed} />
@@ -42,7 +42,7 @@ function Brand({ collapsed }: { collapsed: boolean }) {
       <BrandLink
         to="/"
         aria-label="SlipStream"
-        className={`grid items-center rounded-item text-[17px] tracking-[-0.03em] whitespace-nowrap text-ink-1 transition-[grid-template-columns] duration-(--duration-inspector) ease-standard motion-reduce:transition-none ${collapsed ? "grid-cols-[auto_0fr]" : "grid-cols-[auto_1fr]"}`}
+        className={`grid items-center rounded-field text-[17px] tracking-[-0.03em] whitespace-nowrap text-text transition-[grid-template-columns] duration-(--t-state) ease-kit motion-reduce:transition-none ${collapsed ? "grid-cols-[auto_0fr]" : "grid-cols-[auto_1fr]"}`}
       >
         <Mark
           size={24}
@@ -50,8 +50,8 @@ function Brand({ collapsed }: { collapsed: boolean }) {
           {...(markName === undefined ? {} : { viewTransitionName: markName })}
         />
         <span className="overflow-hidden">
-          <span className="pl-2 font-semibold">Slip</span>
-          <span className="font-normal">Stream</span>
+          <span className="pl-2 font-title">Slip</span>
+          <span className="font-body">Stream</span>
         </span>
       </BrandLink>
     </div>

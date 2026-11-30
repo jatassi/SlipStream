@@ -18,7 +18,7 @@ export function NodeWords({ node, act }: { node: NodeRow; act: (acting: Acting) 
     <>
       <InspectorSection>
         <NodeStateMark state={node.state} />
-        <p className="mt-2 text-ink-3">
+        <p className="mt-2 text-muted">
           {node.seenAt !== undefined && (
             <>
               Last seen <RelativeTime at={node.seenAt} form="age" />

@@ -22,7 +22,7 @@ export function ConversionFailed({
       <Link
         to="/activity/conversions"
         search={{ band: "attention" }}
-        className="text-fail-dim underline underline-offset-4"
+        className="text-muted underline underline-offset-4"
       >
         Open Conversions
       </Link>

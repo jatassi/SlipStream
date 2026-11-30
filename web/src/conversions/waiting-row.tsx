@@ -20,7 +20,7 @@ export function WaitingRow({ row }: { row: ConversionsConversionRow }) {
     void moveUp(row, subject);
   };
   return (
-    <div className={`${rowLook} ${over ? "ring-solid" : ""}`} {...handlers}>
+    <div className={`${rowLook} ${over ? "ring-ink" : ""}`} {...handlers}>
       {movable && desk && <Handle row={row} />}
       <Lines first={<WorkLink row={row} />} second={waitingLine(row, clock)} />
       {row.movable && desk && <MoveUpButton subject={subject} onMoveUp={up} />}

@@ -13,16 +13,16 @@ const unseenWords =
 
 function MatrixTable({ matrix, shown }: { matrix: Matrix; shown: MatrixShown }) {
   return (
-    <div className="overflow-x-auto rounded-card bg-glass ring-1 ring-hairline ring-inset">
+    <div className="overflow-x-auto rounded-card bg-panel ring-1 ring-line ring-inset">
       <table aria-label="Editions and Targets" className="w-full border-collapse text-left">
         <thead>
-          <tr className="h-8 text-label text-ink-3">
-            <th scope="col" className="w-[168px] px-4 font-medium">
+          <tr className="h-8 text-label text-muted">
+            <th scope="col" className="w-[168px] px-4 font-strong">
               Edition
             </th>
             {matrix.targets.map((target) => (
-              <th key={target.id} scope="col" className="px-4 font-medium">
-                <span className="text-ink-1">{target.name}</span> {target.sourcing}
+              <th key={target.id} scope="col" className="px-4 font-strong">
+                <span className="text-text">{target.name}</span> {target.sourcing}
               </th>
             ))}
           </tr>
@@ -31,13 +31,13 @@ function MatrixTable({ matrix, shown }: { matrix: Matrix; shown: MatrixShown }) 
           {matrix.rows.map((row) => (
             <tr
               key={row.edition}
-              className="align-top shadow-[inset_0_1px_0_var(--color-hairline)]"
+              className="align-top shadow-[inset_0_1px_0_var(--line)]"
             >
-              <th scope="row" className="w-[168px] px-4 py-3 text-left font-normal">
+              <th scope="row" className="w-[168px] px-4 py-3 text-left font-body">
                 <RowHead row={row} shown={shown} />
               </th>
               {row.kind === "unseen" ? (
-                <td colSpan={matrix.targets.length} className="px-4 py-3 text-ink-3">
+                <td colSpan={matrix.targets.length} className="px-4 py-3 text-muted">
                   {unseenWords}
                 </td>
               ) : (
@@ -62,15 +62,15 @@ function MatrixCards({ matrix, shown }: { matrix: Matrix; shown: MatrixShown }) 
         <li
           key={row.edition}
           aria-label={row.name}
-          className="flex flex-col gap-3 rounded-card bg-glass p-4 ring-1 ring-hairline ring-inset"
+          className="flex flex-col gap-3 rounded-card bg-panel p-4 ring-1 ring-line ring-inset"
         >
           <RowHead row={row} shown={shown} />
-          {row.kind === "unseen" && <p className="text-ink-3">{unseenWords}</p>}
+          {row.kind === "unseen" && <p className="text-muted">{unseenWords}</p>}
           {row.kind === "edition" &&
             row.cells.map((view) => (
               <div key={view.target.id} className="flex flex-col gap-1">
-                <span className="text-label text-ink-3">
-                  <span className="text-ink-1">{view.target.name}</span> {view.target.sourcing}
+                <span className="text-label text-muted">
+                  <span className="text-text">{view.target.name}</span> {view.target.sourcing}
                 </span>
                 <CellBlock view={view} row={row.name} shown={shown} />
               </div>
@@ -97,7 +97,7 @@ export function MatrixSection({
   return (
     <Section title="Editions and Targets">
       {matrix.targets.length === 0 ? (
-        <p className="text-ink-3">
+        <p className="text-muted">
           This {type.work.one.toLowerCase()}&apos;s Profile has no Targets, so SlipStream won&apos;t
           download anything for it.
         </p>

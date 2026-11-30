@@ -19,7 +19,7 @@ export type FieldsProps = {
   readonly set: (change: Partial<ConversionDraft>) => void;
 };
 
-const meta = "text-meta text-ink-3 in-data-[density=touch]:text-body-touch";
+const meta = "text-small text-muted in-data-[density=touch]:text-body";
 
 const anyNode = "any";
 

@@ -65,10 +65,10 @@ export function ProviderBody({
   return (
     <div className="flex flex-col gap-1.5 py-1">
       <div className="flex items-center justify-between gap-3">
-        <span className="font-semibold text-ink-1">{provider.name}</span>
+        <span className="font-title text-text">{provider.name}</span>
         <OnSwitch provider={provider} />
       </div>
-      <span className="text-meta text-ink-2 in-data-[density=touch]:text-body-touch">
+      <span className="text-small text-muted in-data-[density=touch]:text-body">
         {providerLine(provider, types, clock)}
       </span>
       {downloads !== null && provider.state.kind !== "off" && (

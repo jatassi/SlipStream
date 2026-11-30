@@ -44,7 +44,7 @@ export function DeleteFormatDialog({
     <>
       <Dialog title={`Delete ${format.name}?`} open={open} onOpenChange={onOpenChange}>
         <div className="flex flex-col gap-4">
-          <p className="text-ink-2">{scoredWords(format)}</p>
+          <p className="text-muted">{scoredWords(format)}</p>
           <AttemptActions attempt={deleting} look="fail" onCancel={close}>
             Delete {format.name}
           </AttemptActions>

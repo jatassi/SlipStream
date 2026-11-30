@@ -46,7 +46,7 @@ export function ReadOnlyField({
   const [copied, markCopied] = useCopied();
   return (
     <Field.Root className="flex flex-col gap-1.5">
-      <Field.Label className="text-body font-semibold text-ink-2 in-data-[density=touch]:text-body-touch in-data-[density=touch]:font-semibold">
+      <Field.Label className="text-body font-title text-muted in-data-[density=touch]:text-body in-data-[density=touch]:font-title">
         {label}
       </Field.Label>
       <div className="flex items-center gap-2">
@@ -57,7 +57,7 @@ export function ReadOnlyField({
           onFocus={(event) => {
             event.currentTarget.select();
           }}
-          className={`h-(--input-height) min-w-0 flex-1 rounded-item bg-well px-3 ${dataFont} text-body text-ink-1 ring-1 ring-hairline ring-inset in-data-[density=touch]:text-input-touch`}
+          className={`h-(--input-height) min-w-0 flex-1 rounded-field bg-well px-3 ${dataFont} text-body text-text ring-1 ring-line ring-inset in-data-[density=touch]:text-[16px]`}
         />
         <Button
           aria-label={copied ? `Copied ${label}` : `Copy ${label}`}
@@ -72,7 +72,7 @@ export function ReadOnlyField({
         </Button>
       </div>
       {description !== undefined && (
-        <Field.Description className="text-meta text-ink-3 in-data-[density=touch]:text-body-touch">
+        <Field.Description className="text-small text-muted in-data-[density=touch]:text-body">
           {description}
         </Field.Description>
       )}

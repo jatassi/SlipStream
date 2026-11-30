@@ -19,7 +19,7 @@ type Look = {
 };
 
 const framed =
-  "relative block shrink-0 overflow-hidden bg-glass-raised ring-1 ring-hairline ring-inset";
+  "relative block shrink-0 overflow-hidden bg-content ring-1 ring-line ring-inset";
 
 const cover = "absolute inset-0 size-full object-cover";
 
@@ -33,7 +33,7 @@ const looks = {
     fade: "artwork",
   },
   row: {
-    box: `${framed} h-12 w-8 rounded-item`,
+    box: `${framed} h-12 w-8 rounded-field`,
     image: cover,
     art: "small",
     loading: "lazy",
@@ -57,7 +57,7 @@ const looks = {
     fade: "artwork",
   },
   card: {
-    box: `${framed} aspect-2/3 w-full rounded-card shadow-poster transition-opacity duration-(--duration-control)`,
+    box: `${framed} aspect-2/3 w-full rounded-card transition-opacity duration-(--t-state)`,
     image: cover,
     art: "medium",
     loading: "lazy",
@@ -65,7 +65,7 @@ const looks = {
     fade: "artwork",
   },
   wide: {
-    box: `${framed} aspect-video w-full rounded-item`,
+    box: `${framed} aspect-video w-full rounded-field`,
     image: cover,
     art: "medium",
     loading: "eager",
@@ -73,7 +73,7 @@ const looks = {
     fade: "artwork",
   },
   tile: {
-    box: `${framed} aspect-2/3 w-24 rounded-item`,
+    box: `${framed} aspect-2/3 w-24 rounded-field`,
     image: cover,
     art: "medium",
     loading: "lazy",
@@ -108,9 +108,9 @@ const looks = {
 
 const fades: { readonly [F in Fade]: string } = {
   artwork:
-    "transition-opacity duration-(--duration-artwork) ease-standard motion-reduce:transition-none",
+    "transition-opacity duration-(--t-state) ease-kit motion-reduce:transition-none",
   ambient:
-    "transition-opacity duration-(--duration-ambient) ease-standard motion-reduce:transition-none",
+    "transition-opacity duration-(--t-palette) ease-kit motion-reduce:transition-none",
   none: "",
 };
 
@@ -137,13 +137,13 @@ const placeholders: {
   title: (label, imaged) =>
     imaged ? null : (
       <span className="absolute inset-0 flex items-center justify-center px-3 text-center">
-        <span className="line-clamp-3 text-meta font-semibold text-balance text-ink-3">
+        <span className="line-clamp-3 text-small font-title text-balance text-muted">
           {label}
         </span>
       </span>
     ),
   initials: (label) => (
-    <span className="absolute inset-0 flex items-center justify-center text-label text-ink-3">
+    <span className="absolute inset-0 flex items-center justify-center text-label text-muted">
       {initialsOf(label)}
     </span>
   ),

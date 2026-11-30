@@ -53,7 +53,7 @@ function Harness() {
   const [selected, setSelected] = useState<Part>();
   const [dropped, setDropped] = useState<Drop>();
   return (
-    <main className="min-h-dvh bg-page p-6">
+    <main className="min-h-dvh bg-ground p-6">
       <DiagramFigure
         landing={landing}
         takesDrags
@@ -69,7 +69,7 @@ function Harness() {
         }
         onDrop={setDropped}
       />
-      <p className="mt-3 text-meta text-ink-3" data-dropped="">
+      <p className="mt-3 text-small text-muted" data-dropped="">
         {dropped === undefined
           ? ""
           : `${dropped.add ? "Add" : "Move"} ${dropped.role} to ${dropped.to}`}

@@ -14,7 +14,7 @@ import { type Column, Table } from "../ui/table";
 import { bodyText } from "../ui/type";
 import { jobAnchor, useHomeTint } from "./tint";
 
-export const seeAllLink = `w-fit rounded-item text-ink-2 underline-offset-4 hover:text-ink-1 hover:underline ${bodyText}`;
+export const seeAllLink = `w-fit rounded-field text-muted underline-offset-4 hover:text-text hover:underline ${bodyText}`;
 
 function WorkCell({ job: { grab, work } }: { job: HomeJob }) {
   return (
@@ -25,11 +25,11 @@ function WorkCell({ job: { grab, work } }: { job: HomeJob }) {
           to="/works/$workId"
           params={{ workId: work.id }}
           preload={false}
-          className="truncate rounded-item hover:underline"
+          className="truncate rounded-field hover:underline"
         >
           {work.label}
         </Link>
-        <span className="truncate text-meta text-ink-3">
+        <span className="truncate text-small text-muted">
           <Data>{grab.releaseTitle}</Data>
         </span>
       </span>

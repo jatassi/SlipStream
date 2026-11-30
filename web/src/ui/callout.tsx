@@ -70,7 +70,7 @@ function Line(props: CalloutProps) {
       className={`flex flex-wrap items-baseline gap-x-3 gap-y-2 px-4 py-3 ${card} ${look.row}`}
     >
       <SignalChip kind={tone}>{chip}</SignalChip>
-      {subject !== undefined && <span className="font-bold">{subject}</span>}
+      {subject !== undefined && <span className="font-title">{subject}</span>}
       <div className={`min-w-0 flex-[1_1_24ch] ${subject === undefined ? "" : look.dim}`}>
         {children}
       </div>
@@ -104,7 +104,7 @@ function Row(props: CalloutProps & { readonly subject: string }) {
           className={`flex min-h-(--control-height) w-full items-center gap-3 px-4 py-3 text-left ${card} ${look.row}`}
         >
           <SignalChip kind={tone}>{chip}</SignalChip>
-          <span className="min-w-0 flex-1 truncate font-bold">{subject}</span>
+          <span className="min-w-0 flex-1 truncate font-title">{subject}</span>
           <Icon icon={ArrowRight01Icon} className={`size-4 shrink-0 ${look.dim}`} />
         </button>
       }

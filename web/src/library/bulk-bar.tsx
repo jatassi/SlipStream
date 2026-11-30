@@ -35,7 +35,7 @@ export function BulkBar({ picking }: { picking: Picking }) {
           {picked.length === 0
             ? "Select Works to change them together."
             : `${countWords(picked.length, type ? { one: type.work.one.toLowerCase(), many: type.work.many.toLowerCase() } : anyWork)} selected`}
-          {hidden > 0 && <span className="text-ink-3">{` · ${hidden} hidden by filters`}</span>}
+          {hidden > 0 && <span className="text-muted">{` · ${hidden} hidden by filters`}</span>}
         </>
       }
       actions={
@@ -47,7 +47,7 @@ export function BulkBar({ picking }: { picking: Picking }) {
       }
       note={
         !oneType && (
-          <span className="text-meta text-ink-3">
+          <span className="text-small text-muted">
             Select Works of one kind of media to change their Profile or library root.
           </span>
         )

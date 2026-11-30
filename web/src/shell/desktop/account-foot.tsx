@@ -11,13 +11,13 @@ export function AccountFoot({ collapsed }: { collapsed: boolean }) {
   const [startupOn, setStartupOn] = useStartupOn();
   const leave = useLeaveActions();
   return (
-    <div className="shrink-0 px-2.5 pt-2 pb-3 shadow-[inset_0_1px_0_var(--color-hairline)]">
+    <div className="shrink-0 px-2.5 pt-2 pb-3 shadow-[inset_0_1px_0_var(--line)]">
       <Menu
         label="Account"
         trigger={
           <button
             type="button"
-            className={`flex w-full items-center gap-2.5 rounded-item p-1.5 text-left hover:bg-fill ${collapsed ? "justify-center" : ""}`}
+            className={`flex w-full items-center gap-2.5 rounded-field p-1.5 text-left hover:bg-btn2 ${collapsed ? "justify-center" : ""}`}
           >
             <span className="sr-only">Account</span>
             <Avatar name={account.displayName} />
@@ -56,8 +56,8 @@ export function AccountFoot({ collapsed }: { collapsed: boolean }) {
 function AccountName({ name }: { name: string }) {
   return (
     <span className="min-w-0 flex-1">
-      <span className="block truncate text-body font-medium text-ink-1">{name}</span>
-      <span className="block text-meta text-ink-3">Admin</span>
+      <span className="block truncate text-body font-strong text-text">{name}</span>
+      <span className="block text-small text-muted">Admin</span>
     </span>
   );
 }

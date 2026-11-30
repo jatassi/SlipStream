@@ -26,7 +26,7 @@ function PasteBox({
 }) {
   return (
     <label className="flex flex-col gap-1.5">
-      <span className="text-body font-semibold text-ink-2 in-data-[density=touch]:text-body-touch in-data-[density=touch]:font-semibold">
+      <span className="text-body font-title text-muted in-data-[density=touch]:text-body in-data-[density=touch]:font-title">
         JSON
       </span>
       <textarea
@@ -37,7 +37,7 @@ function PasteBox({
         onChange={(event) => {
           onText(event.target.value);
         }}
-        className={`min-h-(--input-height) w-full resize-y rounded-item bg-well px-3 py-2 text-body text-ink-1 ring-1 ring-hairline ring-inset aria-invalid:ring-fail-line in-data-[density=touch]:text-input-touch ${dataFont}`}
+        className={`min-h-(--input-height) w-full resize-y rounded-field bg-well px-3 py-2 text-body text-text ring-1 ring-line ring-inset aria-invalid:ring-line in-data-[density=touch]:text-[16px] ${dataFont}`}
       />
     </label>
   );
@@ -95,7 +95,7 @@ function PasteBody({ onDone }: { onDone: () => void }) {
   };
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-ink-2">
+      <p className="text-muted">
         Paste one Custom Format&apos;s JSON or a list of them, as TRaSH Guides, Radarr and Sonarr
         export them. Scores aren&apos;t pasted. Give each format its score on a Target.
       </p>

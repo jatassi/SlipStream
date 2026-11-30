@@ -64,7 +64,7 @@ function factsLine(release: Release, id?: string): ReactNode {
   ].filter((part) => part !== undefined && part !== false);
   const parts = [
     quality !== undefined && <Quality key="quality" quality={quality} />,
-    words.length > 0 && <span key="words">{dotted(words, "text-ink-4")}</span>,
+    words.length > 0 && <span key="words">{dotted(words, "text-faint")}</span>,
     release.freeleech === true && (
       <Defined key="freeleech" term={freeleech}>
         {(word) => <Chip>{word}</Chip>}
@@ -75,7 +75,7 @@ function factsLine(release: Release, id?: string): ReactNode {
     return undefined;
   }
   return (
-    <span id={id} className="flex flex-wrap items-center gap-x-2 gap-y-1 text-ink-1">
+    <span id={id} className="flex flex-wrap items-center gap-x-2 gap-y-1 text-text">
       {dotted(parts, "sr-only")}
     </span>
   );
@@ -83,7 +83,7 @@ function factsLine(release: Release, id?: string): ReactNode {
 
 /** The title alone, as a Release that shows no fact reads. */
 const bareTitle = (release: Release, id?: string) => (
-  <span id={id} className="wrap-anywhere text-ink-1">
+  <span id={id} className="wrap-anywhere text-text">
     <Data>{release.title}</Data>
   </span>
 );
@@ -95,7 +95,7 @@ function named(release: Release, factsId?: string): ReactNode {
   ) : (
     <span className="flex min-w-0 flex-col gap-1">
       {facts}
-      <span className="text-meta wrap-anywhere text-ink-3">
+      <span className="text-small wrap-anywhere text-muted">
         <Data>{release.title}</Data>
       </span>
     </span>
@@ -142,7 +142,7 @@ export function ReleaseRow({
           {action}
         </div>
         {heard !== undefined && (
-          <span className="text-meta text-ink-3">
+          <span className="text-small text-muted">
             {list.format(heard.indexers)} · {countWords(heard.seeders, seeders)}
           </span>
         )}

@@ -16,7 +16,7 @@ export function OpenIn({ links }: { links: readonly WorksOpenIn[] }) {
   }
   return (
     <div className="flex flex-col gap-2">
-      <h3 className="text-label text-ink-3">Media Servers</h3>
+      <h3 className="text-label text-muted">Media Servers</h3>
       <ul aria-label="Open in" className="flex flex-wrap gap-2">
         {links.map((link) => (
           <li key={link.serverId}>
@@ -25,7 +25,7 @@ export function OpenIn({ links }: { links: readonly WorksOpenIn[] }) {
               target="_blank"
               rel="noopener noreferrer"
               title={link.name}
-              className="inline-flex h-(--control-height) items-center gap-2 rounded-capsule bg-fill px-3.5 text-button font-semibold text-ink-1 ring-1 ring-hairline-strong ring-inset hover:bg-fill-hover"
+              className="inline-flex h-(--control-height) items-center gap-2 rounded-pill bg-btn2 px-3.5 text-body font-title text-text ring-1 ring-line-float ring-inset hover:bg-btn2h"
             >
               <Icon icon={ArrowUpRight01Icon} className="size-4" />
               {labelOf(link, links)}

@@ -17,9 +17,9 @@ export type SignalLineProps = {
 type Look = { readonly icon: string; readonly text: string; readonly role: "alert" | "status" };
 
 const looks: { readonly [S in Signal]: Look } = {
-  fail: { icon: "text-fail", text: "text-fail-ink", role: "alert" },
-  warn: { icon: "text-warn", text: "text-warn-ink", role: "status" },
-  ok: { icon: "text-ok", text: "text-ink-1", role: "status" },
+  fail: { icon: "text-bad", text: "text-bad", role: "alert" },
+  warn: { icon: "text-run", text: "text-run", role: "status" },
+  ok: { icon: "text-ok", text: "text-text", role: "status" },
 };
 
 /** One sentence led by its signal's icon: the outcome of what was just done, beside the control. */

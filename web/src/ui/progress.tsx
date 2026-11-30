@@ -9,9 +9,9 @@ export type Motion = "live" | "settled";
 const looks: { readonly [M in Motion]: { readonly track: string; readonly fill: string } } = {
   live: {
     track: "bg-[hsl(var(--h)_60%_80%/.14)] ring-1 ring-[hsl(var(--h)_90%_65%/.32)] ring-inset",
-    fill: "relative overflow-hidden bg-linear-to-r from-glow to-solid shadow-live-glow transition-[width] duration-(--duration-live-tick) ease-linear after:absolute after:inset-0 after:animate-sheen after:bg-linear-to-r after:from-transparent after:via-[rgba(255,255,255,.55)] after:to-transparent motion-reduce:transition-none motion-reduce:after:animate-none",
+    fill: "relative overflow-hidden bg-linear-to-r from-text to-ink transition-[width] duration-1000 ease-linear after:absolute after:inset-0 after:animate-(--sheen) after:bg-linear-to-r after:from-transparent after:via-[rgba(255,255,255,.55)] after:to-transparent motion-reduce:transition-none motion-reduce:after:animate-none",
   },
-  settled: { track: "bg-fill", fill: "bg-ink-2" },
+  settled: { track: "bg-btn2", fill: "bg-muted" },
 };
 
 /** A whole percent of done over total, floored so it reads 100 only when done. `empty` is the percent with nothing to do. */
@@ -31,8 +31,8 @@ export function ProgressBar({
   // Base UI appends a hidden "x" to the bar's children, which leaks into the
   // text of the row around it, so the bar renders its track as its only child.
   const track = (
-    <Progress.Track className={`h-1.5 overflow-hidden rounded-capsule ${looks[motion].track}`}>
-      <Progress.Indicator className={`rounded-capsule ${looks[motion].fill}`} />
+    <Progress.Track className={`h-1.5 overflow-hidden rounded-pill ${looks[motion].track}`}>
+      <Progress.Indicator className={`rounded-pill ${looks[motion].fill}`} />
     </Progress.Track>
   );
   return (
@@ -71,8 +71,8 @@ export function ProgressCell({
 }) {
   return (
     <span className={`flex w-full min-w-0 flex-col gap-1.5 ${spans[span]}`}>
-      <span className="flex items-baseline justify-between gap-3 text-meta text-ink-3">
-        <span className="shrink-0 whitespace-nowrap text-ink-1">
+      <span className="flex items-baseline justify-between gap-3 text-small text-muted">
+        <span className="shrink-0 whitespace-nowrap text-text">
           {amount ?? <Data>{value}%</Data>}
         </span>
         {note !== undefined && <span className="min-w-0 truncate text-right">{note}</span>}

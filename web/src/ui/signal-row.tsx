@@ -7,10 +7,10 @@ import { useShell } from "./shell-context";
 import { SignalChip } from "./signal-chip";
 
 export const signalLook = {
-  fail: { row: "bg-fail-card text-fail-text shadow-signal-lift", dim: "text-fail-dim" },
+  fail: { row: "text-text", dim: "text-muted" },
   warn: {
-    row: "bg-warn-card text-warn-text ring-1 ring-warn-line ring-inset",
-    dim: "text-warn-dim",
+    row: "text-text ring-1 ring-line ring-inset",
+    dim: "text-muted",
   },
 } as const;
 
@@ -44,13 +44,13 @@ export function SignalRow({
             : "grid-cols-[auto_auto_minmax(0,1fr)_minmax(0,2fr)_auto] [grid-template-areas:'chevron_chip_subject_verdict_time']"
         }`}
       >
-        <span className="flex text-ink-4 [grid-area:chevron]">
+        <span className="flex text-faint [grid-area:chevron]">
           <Chevron />
         </span>
         <span className="flex justify-self-start [grid-area:chip]">
           <SignalChip kind={signal}>{chip}</SignalChip>
         </span>
-        <span className="truncate font-semibold [grid-area:subject]">{subject}</span>
+        <span className="truncate font-title [grid-area:subject]">{subject}</span>
         <span className={`line-clamp-2 [grid-area:verdict] ${look.dim}`}>{verdict}</span>
         <span className={`justify-self-end whitespace-nowrap [grid-area:time] ${look.dim}`}>
           {at !== undefined && timeLead !== undefined && `${timeLead} `}

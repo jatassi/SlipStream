@@ -158,7 +158,7 @@ export function ApproveForm({
   return (
     <div className="flex flex-col gap-4">
       <form.AppForm>
-        <p className="text-body text-ink-1">{lead}</p>
+        <p className="text-body text-text">{lead}</p>
         <ApprovalFields detail={detail} type={type} choices={choices} onChange={setChoices} />
         {picks !== null && (
           <form.AppField name="reason">

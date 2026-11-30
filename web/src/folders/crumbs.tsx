@@ -25,7 +25,7 @@ export function Crumbs({ browser, nodeName }: { browser: Browser; nodeName: stri
       <ol className="flex min-w-0 items-center gap-0.5 text-body">
         {shown.map((crumb, index) => (
           <li key={crumb?.path ?? "folded"} className="flex min-w-0 items-center gap-0.5">
-            {index > 0 && <Icon icon={ArrowRight01Icon} className="size-3.5 shrink-0 text-ink-4" />}
+            {index > 0 && <Icon icon={ArrowRight01Icon} className="size-3.5 shrink-0 text-faint" />}
             {crumb === null ? (
               <Menu
                 label="More folders above"
@@ -42,7 +42,7 @@ export function Crumbs({ browser, nodeName }: { browser: Browser; nodeName: stri
                 }))}
               />
             ) : crumb.path === here ? (
-              <span aria-current="page" className="truncate px-1 font-medium text-ink-1">
+              <span aria-current="page" className="truncate px-1 font-strong text-text">
                 {crumb.name}
               </span>
             ) : (

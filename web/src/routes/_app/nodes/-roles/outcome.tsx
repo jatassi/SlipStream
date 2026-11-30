@@ -16,9 +16,9 @@ export function Planned({ outcome, stale }: { outcome: NodesOutcome; stale: bool
     <>
       {stale && <SignalLine tone="warn">{staleWords}</SignalLine>}
       {outcome.effects.length === 0 ? (
-        <p className="text-ink-2">Nothing changes.</p>
+        <p className="text-muted">Nothing changes.</p>
       ) : (
-        <ul aria-label="What changes" className="flex flex-col gap-2 text-ink-1">
+        <ul aria-label="What changes" className="flex flex-col gap-2 text-text">
           {outcome.effects.map((effect) => (
             <li key={effect.words}>{effect.words}</li>
           ))}
@@ -42,7 +42,7 @@ export function Checks({ checks }: { checks: readonly NodesCheck[] }) {
             className="flex items-start gap-2"
           >
             <SignalChip kind={signal}>{chip}</SignalChip>
-            <span className="text-ink-2">{check.words}</span>
+            <span className="text-muted">{check.words}</span>
           </li>
         );
       })}

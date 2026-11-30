@@ -19,7 +19,7 @@ function Result({ result }: { result: TestResult | undefined }) {
     return null;
   }
   return result.passed ? (
-    <output className="text-ink-2">{result.words}</output>
+    <output className="text-muted">{result.words}</output>
   ) : (
     <SignalLine tone="fail" announce>
       {result.words}

@@ -25,7 +25,7 @@ export function HealthHead({ report }: { report: HealthReport }) {
         </Button>
       </div>
       {check.data !== undefined && (
-        <div className="mt-3 text-ink-2">
+        <div className="mt-3 text-muted">
           <Checked unreached={check.data.unreached} />
         </div>
       )}
@@ -47,7 +47,7 @@ export function HealthVerdict({
     return (
       <div>
         <StatusSentence parts={[{ kind: "plain", text: "Everything is working." }]} scale={scale} />
-        <p className={`mt-1 text-ink-3 ${scale === "section" ? bodyText : ""}`}>
+        <p className={`mt-1 text-muted ${scale === "section" ? bodyText : ""}`}>
           Checked {andList.format(categories.map((category) => category.phrase))}
         </p>
       </div>

@@ -13,7 +13,7 @@ function UnknownRow({ node, clock }: { node: ReconcilingUnknown; clock: Clock })
       title={node.address}
       wrap
       detail={
-        <div className="flex flex-col gap-2 pb-1 text-ink-2">
+        <div className="flex flex-col gap-2 pb-1 text-muted">
           <p>{unknownLine(node, clock)}</p>
           <Details>
             <p>

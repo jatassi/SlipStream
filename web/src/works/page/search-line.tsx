@@ -21,7 +21,7 @@ function Action({ lead, workId }: { lead: Lead; workId: string }) {
       return <ManualSearchButton workId={workId} size="small" />;
     case "no_indexer":
       return (
-        <Link to="/health" className="text-meta font-semibold text-ink-1 underline">
+        <Link to="/health" className="text-small font-title text-text underline">
           Open Health
         </Link>
       );
@@ -50,12 +50,12 @@ function Words({ lead }: { lead: Lead }) {
           </Button>
         }
       >
-        <p className="text-ink-1">{lead.behind}</p>
+        <p className="text-text">{lead.behind}</p>
       </Popover>
     );
   }
   return (
-    <span className="flex items-center gap-2 text-ink-2">
+    <span className="flex items-center gap-2 text-muted">
       {spinner}
       {lead.words}
     </span>

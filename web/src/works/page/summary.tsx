@@ -31,7 +31,7 @@ export function Summary({
       {pills.map((pill) => (
         <li key={pill.words}>{pillLooks[pill.tone](pill.words)}</li>
       ))}
-      {rest.length > 0 && <li className="text-meta text-ink-3">{rest.join(" · ")}</li>}
+      {rest.length > 0 && <li className="text-small text-muted">{rest.join(" · ")}</li>}
     </ul>
   );
 }

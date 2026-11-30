@@ -11,12 +11,12 @@ import { type StatusMark, type Tone, stateOrder, statusMarks } from "../ui/state
 import { CalendarRow, rowKey, rowWords } from "./calendar-row";
 
 const toneInks: { readonly [T in Tone]: string } = {
-  fail: "text-fail-ink",
-  warn: "text-warn",
-  quiet: "text-ink-3",
-  neutral: "text-ink-2",
-  live: "text-glow",
-  met: "text-ink-1",
+  fail: "text-bad",
+  warn: "text-run",
+  quiet: "text-muted",
+  neutral: "text-muted",
+  live: "text-text",
+  met: "text-text",
 };
 
 /** A mark's icon alone, its word for a screen reader. */
@@ -47,12 +47,12 @@ function CellRow({ row, withKind }: { row: Row; withKind: boolean }) {
         to="/works/$workId"
         params={{ workId: row.work.id }}
         title={words === "" ? row.work.label : `${row.work.label} · ${words}`}
-        className="flex items-center gap-1.5 rounded-item p-0.5 transition-colors duration-350 ease-standard hover:bg-(--row-wash) focus-visible:bg-(--row-wash)"
+        className="flex items-center gap-1.5 rounded-field p-0.5 transition-colors duration-350 ease-kit hover:bg-(--row-wash) focus-visible:bg-(--row-wash)"
       >
         <Artwork use="poster" size="option" url={row.work.posterUrl ?? undefined} />
-        <span className="flex min-w-0 flex-1 flex-col text-meta">
-          <span className="truncate text-ink-1">{row.work.label}</span>
-          {words !== "" && <span className="line-clamp-2 text-ink-3">{words}</span>}
+        <span className="flex min-w-0 flex-1 flex-col text-small">
+          <span className="truncate text-text">{row.work.label}</span>
+          {words !== "" && <span className="line-clamp-2 text-muted">{words}</span>}
         </span>
         {row.state !== null && <MarkIcon mark={statusMarks[row.state]} />}
         {!row.monitored && <MarkIcon mark={notMonitored} />}
@@ -85,12 +85,12 @@ function MoreRows({
       label={words}
       width={400}
       trigger={
-        <button type="button" className="rounded-item px-1 text-meta text-ink-2 hover:text-ink-1">
+        <button type="button" className="rounded-field px-1 text-small text-muted hover:text-text">
           +{more} more
         </button>
       }
     >
-      <h3 className="mb-3 text-heading text-ink-1">{words}</h3>
+      <h3 className="mb-3 text-body font-title text-text">{words}</h3>
       <List label={words}>
         {rows.map((row) => (
           <CalendarRow key={rowKey(row)} row={row} types={types} withKind={withKind} />
@@ -119,14 +119,14 @@ function DayButton({
     <button
       type="button"
       aria-pressed={picked}
-      className="absolute inset-0 flex items-end justify-center pb-1.5 aria-pressed:bg-selected @min-[640px]:hidden"
+      className="absolute inset-0 flex items-end justify-center pb-1.5 aria-pressed:bg-btn2h @min-[640px]:hidden"
       onClick={() => {
         onPick(day);
       }}
     >
       <span className="sr-only">{calendarDayWords(day, today)}</span>
       {state === undefined ? (
-        rows.length > 0 && <span className="size-1.5 rounded-capsule bg-ink-2" />
+        rows.length > 0 && <span className="size-1.5 rounded-pill bg-muted" />
       ) : (
         <MarkIcon mark={statusMarks[state]} />
       )}

@@ -98,12 +98,12 @@ export function ServersPart({ account, ...props }: Props & { account: Account })
   const [first, ...rest] = servers;
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-pretty text-ink-1">
+      <p className="text-pretty text-text">
         {`Signed in to Plex as ${account.name}. ${account.plexPass ? "The account has Plex Pass." : "The account doesn't have Plex Pass."}`}
       </p>
       {first === undefined ? (
         <>
-          <p className="text-pretty text-ink-1">
+          <p className="text-pretty text-text">
             {`${account.name}'s Plex account has no servers. Sign in to Plex Media Server with this account, then add the server here again.`}
           </p>
           <div className="flex justify-end">
@@ -112,7 +112,7 @@ export function ServersPart({ account, ...props }: Props & { account: Account })
         </>
       ) : (
         <>
-          <p className="text-pretty text-ink-1">
+          <p className="text-pretty text-text">
             Pick the server SlipStream keeps up to date. SlipStream finds an address for it from the
             ones plex.tv lists.
           </p>

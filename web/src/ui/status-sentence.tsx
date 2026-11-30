@@ -13,8 +13,8 @@ export type StatusPart =
   | { kind: "warning"; text: string; href: string };
 
 const signalLink = {
-  failure: { icon: signals.fail.icon, ink: "text-fail-ink" },
-  warning: { icon: signals.warn.icon, ink: "text-warn" },
+  failure: { icon: signals.fail.icon, ink: "text-bad" },
+  warning: { icon: signals.warn.icon, ink: "text-run" },
 } as const;
 
 function Part({ part }: { part: StatusPart }) {
@@ -33,7 +33,7 @@ function Part({ part }: { part: StatusPart }) {
   }
   const { icon, ink } = signalLink[part.kind];
   return (
-    <a href={part.href} className={`rounded-item underline-offset-4 hover:underline ${ink}`}>
+    <a href={part.href} className={`rounded-field underline-offset-4 hover:underline ${ink}`}>
       <Icon icon={icon} className="mr-1.5 inline-block size-[0.8em] align-[-0.05em]" />
       {part.text}
     </a>
@@ -51,18 +51,18 @@ export function StatusSentence({
   const phone = useShell() === "phone";
   const type =
     scale === "section"
-      ? "text-card-title font-semibold"
+      ? "text-dialog-title font-title"
       : phone
-        ? "text-sentence-touch"
-        : "text-sentence";
+        ? "text-dialog-title font-title"
+        : "text-title font-title";
   return (
-    <p className={`${type} text-ink-1 tabular-nums text-shadow-[0_1px_16px_rgb(0_0_0/.45)]`}>
+    <p className={`${type} text-text tabular-nums text-shadow-[0_1px_16px_rgb(0_0_0/.45)]`}>
       {parts.map((part, index) => (
         <Fragment key={`${part.kind}:${part.text}`}>
           {index > 0 && (
             <>
               {" "}
-              <span aria-hidden="true" className="px-1 text-ink-4">
+              <span aria-hidden="true" className="px-1 text-faint">
                 ·
               </span>{" "}
             </>

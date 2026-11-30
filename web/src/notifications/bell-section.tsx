@@ -36,7 +36,7 @@ export function BellSection() {
         </Button>
       }
     >
-      <p className="mb-3 text-ink-1">{bellWords(bell, events)}</p>
+      <p className="mb-3 text-text">{bellWords(bell, events)}</p>
       <Dialog title="The bell's events" open={open} onOpenChange={setOpen}>
         <BellForm
           bell={bell}

@@ -85,9 +85,9 @@ export function TypeCard({ type, naming, onDraft }: TypeCardProps) {
     <article
       id={type.id}
       aria-labelledby={titleId}
-      className="flex scroll-mt-20 flex-col gap-2 rounded-card bg-glass p-4 ring-1 ring-hairline ring-inset"
+      className="flex scroll-mt-20 flex-col gap-2 rounded-card bg-panel p-4 ring-1 ring-line ring-inset"
     >
-      <h3 id={titleId} className="text-card-title text-ink-1">
+      <h3 id={titleId} className="text-dialog-title font-title text-text">
         {type.name}
       </h3>
       <Details

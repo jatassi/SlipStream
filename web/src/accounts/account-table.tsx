@@ -21,7 +21,7 @@ function UseByType({ use }: { use: RequestsAccountUse }) {
         </button>
       }
     >
-      <ul className="flex flex-col gap-1 text-ink-1">
+      <ul className="flex flex-col gap-1 text-text">
         {use.types.flatMap(({ contentType, used }) => {
           const work = types.find((type) => type.id === contentType)?.work;
           return work === undefined

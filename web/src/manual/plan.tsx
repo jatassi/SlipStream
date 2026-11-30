@@ -39,7 +39,7 @@ function Folded({ folded }: { folded: GrabsFolded }) {
         {folded.groups.map((group) => (
           <li
             key={group.words}
-            className={`flex items-center gap-1.5 ${group.fault ? "text-fail-ink" : ""}`}
+            className={`flex items-center gap-1.5 ${group.fault ? "text-bad" : ""}`}
           >
             {group.fault && (
               <>
@@ -69,7 +69,7 @@ function HeldCells({
   const left = held.filter(({ grabId }) => !shown.has(grabId));
   return (
     left.length > 0 && (
-      <ul aria-label="Files already downloading" className="flex flex-col gap-1 text-ink-2">
+      <ul aria-label="Files already downloading" className="flex flex-col gap-1 text-muted">
         {left.map((cell) => (
           <li key={cell.grabId}>{cell.words}</li>
         ))}

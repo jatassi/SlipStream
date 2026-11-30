@@ -33,7 +33,7 @@ function ConditionList({
   return (
     <ul
       aria-label="Conditions"
-      className="divide-y divide-hairline rounded-card bg-glass ring-1 ring-hairline ring-inset"
+      className="divide-y divide-line rounded-card bg-panel ring-1 ring-line ring-inset"
     >
       {draft.conditions.map((condition, index) => (
         <ConditionRow
@@ -72,11 +72,11 @@ export function ConditionsSection({
   return (
     <div className="flex flex-col gap-3">
       {slow !== undefined && slow.releases > 0 && <SlowWarning slow={slow} />}
-      <p className="text-ink-1">
+      <p className="text-text">
         {matchSentence(draft.conditions) ?? "Add a condition to say which releases this matches."}
       </p>
       {draft.dialect !== "slipstream" && (
-        <p className="text-meta text-ink-3 in-data-[density=touch]:text-body-touch">
+        <p className="text-small text-muted in-data-[density=touch]:text-body">
           {`This format was written for ${appWords[draft.dialect]}, and its conditions use ${appWords[draft.dialect]}'s values.`}
         </p>
       )}

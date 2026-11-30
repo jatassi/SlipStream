@@ -55,7 +55,7 @@ function RequestsSection() {
   return (
     <Section title="Requests">
       <div className="flex flex-col gap-5">
-        <p className="text-ink-2">
+        <p className="text-muted">
           {leadSentence(
             switchOn(settings, keys.open),
             limits,

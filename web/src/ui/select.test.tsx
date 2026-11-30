@@ -47,7 +47,7 @@ test("Esc closes the popup and leaves the value", async () => {
 });
 
 const dot = (word: string) => (
-  <span data-testid={`dot-${word}`} className="size-1.5 rounded-capsule bg-ink-1">
+  <span data-testid={`dot-${word}`} className="size-1.5 rounded-pill bg-text">
     <span className="sr-only">{word}</span>
   </span>
 );

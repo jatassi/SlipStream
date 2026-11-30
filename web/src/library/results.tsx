@@ -27,7 +27,7 @@ function Count({
   children: ReactNode;
 }) {
   return (
-    <p className="mb-4 flex items-center gap-3 text-meta text-ink-3 tabular-nums">
+    <p className="mb-4 flex items-center gap-3 text-small text-muted tabular-nums">
       <span>{`${arranged.works.length} of ${arranged.total} ${noun}`}</span>
       {children}
     </p>

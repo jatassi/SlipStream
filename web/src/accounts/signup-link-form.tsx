@@ -89,7 +89,7 @@ function ExistingAccount({ account }: { account: IdentityAccountRow }) {
       <Link
         to="/accounts/$accountId"
         params={{ accountId: account.id }}
-        className="text-ink-1 underline"
+        className="text-text underline"
       >
         their Account page
       </Link>
@@ -130,7 +130,7 @@ export function LinkForm({ onIssued }: { onIssued: (issued: IdentityIssuedSignup
         void form.handleSubmit();
       }}
     >
-      <p className="text-ink-2">
+      <p className="text-muted">
         The person opens the link to make their own Member Account with a name and a PIN.
       </p>
       <form.AppForm>
@@ -149,7 +149,7 @@ export function LinkForm({ onIssued }: { onIssued: (issued: IdentityIssuedSignup
           )}
         </form.Field>
         <fieldset className="flex flex-col gap-4">
-          <legend className="mb-2 text-body font-semibold text-ink-2">Requests</legend>
+          <legend className="mb-2 text-body font-title text-muted">Requests</legend>
           <RequestGrantFields
             form={form}
             fields={{ autoApprove: "autoApprove", limits: "limits" }}

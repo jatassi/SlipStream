@@ -29,7 +29,7 @@ function Reload({ look, onReload }: { look: "default" | "ghost"; onReload: () =>
 
 /** The frame of a sign-in step the Admin answers: the captcha, or the two-factor code. */
 export const panel =
-  "flex flex-col items-start gap-3 rounded-card bg-glass p-4 ring-1 ring-hairline ring-inset";
+  "flex flex-col items-start gap-3 rounded-card bg-panel p-4 ring-1 ring-line ring-inset";
 
 type Shown = Extract<SignInStep, { kind: "shown" | "expired" }>;
 
@@ -38,7 +38,7 @@ type Reloads = { onReload?: (() => Promise<void>) | undefined };
 function Expired({ words, onReload }: Reloads & { words: string }) {
   return (
     <div className={panel}>
-      <p role="alert" className="text-ink-1">
+      <p role="alert" className="text-text">
         {words}
       </p>
       {onReload !== undefined && <Reload look="default" onReload={onReload} />}
@@ -61,7 +61,7 @@ function Image({
   const clock = useClock();
   return (
     <div className={panel}>
-      <p className="text-ink-1">
+      <p className="text-text">
         Signing in to {name} needs the code in this image, which {home} fetched. It expires{" "}
         {whenWords(captcha.expiresAt, "at", clock)}.
       </p>
@@ -69,7 +69,7 @@ function Image({
       <img
         src={captcha.image}
         alt={`The captcha ${name} shows`}
-        className="max-h-24 max-w-full rounded-item bg-solid object-contain p-1"
+        className="max-h-24 max-w-full rounded-field bg-ink object-contain p-1"
       />
       <div className="flex w-full flex-wrap items-end gap-2">
         <div className="min-w-0 flex-[1_1_16rem]">{children}</div>
@@ -137,7 +137,7 @@ export const CodeField = withFieldGroup({
   render: function Code({ group, name }) {
     return (
       <div className={panel}>
-        <p className="text-ink-1">
+        <p className="text-text">
           {name} needs the current code from your authenticator app to sign in.
         </p>
         <div className="w-full max-w-80">

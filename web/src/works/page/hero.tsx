@@ -47,12 +47,12 @@ export function Hero({
         <Artwork use="poster" size="hero" url={artOf(work, type.art.poster)} label={work.label} />
         <div className="flex min-w-0 flex-col gap-3">
           <TitleHeading label={work.label} treatment={artOf(work, type.art.title)} />
-          <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-ink-2">
+          <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-muted">
             <span>{factsLine(type, work.fields)}</span>
             {rating !== undefined && (
               <span>
-                <span className="font-semibold text-ink-1">{rating.label}</span>{" "}
-                <Data className="text-ink-1">{ratingValue(rating)}</Data>
+                <span className="font-title text-text">{rating.label}</span>{" "}
+                <Data className="text-text">{ratingValue(rating)}</Data>
               </span>
             )}
           </p>

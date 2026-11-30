@@ -56,7 +56,7 @@ export function ContentTypeSwitches() {
         ))}
       </ul>
       {on === 1 && (
-        <p className="text-meta text-ink-3 in-data-[density=touch]:text-body-touch">
+        <p className="text-small text-muted in-data-[density=touch]:text-body">
           At least one kind of media stays on.
         </p>
       )}

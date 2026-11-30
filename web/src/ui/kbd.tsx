@@ -99,7 +99,7 @@ export function Kbd({ shortcut: shown }: { readonly shortcut: Shortcut }) {
   return (
     <kbd
       aria-hidden="true"
-      className="shrink-0 rounded-chip bg-fill px-1.5 py-0.5 font-sans text-label text-ink-2"
+      className="shrink-0 rounded-pill bg-btn2 px-1.5 py-0.5 font-sans text-label text-muted"
     >
       {shown.label}
     </kbd>

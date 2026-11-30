@@ -23,8 +23,8 @@ const looks: {
     readonly segment: string;
   };
 } = {
-  header: { fit: 45, box: "h-2 w-45 shrink-0 rounded-[2px] bg-fill", segment: "rounded-[2px]" },
-  edge: { fit: 86, box: "h-0.75 w-full rounded-[1px] bg-fill", segment: "rounded-[1px]" },
+  header: { fit: 45, box: "h-2 w-45 shrink-0 rounded-[2px] bg-btn2", segment: "rounded-[2px]" },
+  edge: { fit: 86, box: "h-0.75 w-full rounded-[1px] bg-btn2", segment: "rounded-[1px]" },
   poster: { fit: 26, box: "h-1 w-full rounded-[1px] bg-well", segment: "rounded-[1px]" },
 };
 

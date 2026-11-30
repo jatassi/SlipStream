@@ -64,7 +64,7 @@ function Failed({
       }
       at={grab.history.at(-1)?.at ?? grab.createdAt}
     >
-      <p className="text-fail-dim">{grab.failure.message}</p>
+      <p className="text-muted">{grab.failure.message}</p>
     </SignalRow>
   );
 }

@@ -39,7 +39,7 @@ const columns: readonly [Column<Row>, ...Column<Row>[]] = [
         <Link
           to="/works/$workId"
           params={{ workId: work.id }}
-          className="rounded-item hover:underline"
+          className="rounded-field hover:underline"
         >
           {work.title}
         </Link>

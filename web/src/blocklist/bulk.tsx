@@ -21,9 +21,9 @@ export function BulkBar({ picked, onClear }: { picked: readonly string[]; onClea
     <div
       role="toolbar"
       aria-label="Selected entries"
-      className="mb-4 flex flex-wrap items-center gap-2 rounded-card bg-glass px-4 py-2 ring-1 ring-hairline ring-inset"
+      className="mb-4 flex flex-wrap items-center gap-2 rounded-card bg-panel px-4 py-2 ring-1 ring-line ring-inset"
     >
-      <span className="mr-auto text-ink-1">
+      <span className="mr-auto text-text">
         {picked.length} {releases(picked.length)} picked
       </span>
       <Button

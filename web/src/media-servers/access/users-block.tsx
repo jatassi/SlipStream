@@ -49,7 +49,7 @@ export function UsersOffered({ row }: BlockProps) {
         <form.FormAlert />
         <form.SubmitButton label={`Make my ${app} account`} />
       </form.AppForm>
-      <p className="text-meta text-ink-3 in-data-[density=touch]:text-body-touch">
+      <p className="text-small text-muted in-data-[density=touch]:text-body">
         Already have an account on {row.server.name}? Ask {row.adminName} to link it.
       </p>
     </form>
@@ -58,7 +58,7 @@ export function UsersOffered({ row }: BlockProps) {
 
 export function UsersMaking({ row }: BlockProps) {
   return (
-    <p className="flex items-center gap-2 text-ink-1">
+    <p className="flex items-center gap-2 text-text">
       <Spinner />
       SlipStream is making your {row.server.label} account on {row.server.name}.
     </p>

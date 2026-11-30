@@ -41,7 +41,7 @@ function columnsOf(
           <Link
             to="/settings/profiles/$profileId"
             params={{ profileId: profile.id }}
-            className="font-medium hover:underline"
+            className="font-strong hover:underline"
           >
             {profile.name}
           </Link>
@@ -75,7 +75,7 @@ export function ProfilesSection() {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-ink-2">
+        <p className="text-muted">
           A Profile lists the Targets a Work should have, in order, and the cuts to get them in. New
           Works use their Content Type&apos;s default Profile.
         </p>

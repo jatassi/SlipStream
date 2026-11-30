@@ -44,7 +44,7 @@ export function SourceStep({ catalog }: { catalog: IndexersIndexerCatalog }) {
   const navigate = useNavigate();
   return (
     <div className="flex max-w-[760px] flex-col">
-      <p className="mb-6 text-ink-1">
+      <p className="mb-6 text-text">
         Search the Indexer catalog for the Tracker you use. For one the catalog lacks, add its
         Torznab or RSS feed, or a custom definition.
       </p>
@@ -66,7 +66,7 @@ export function SourceStep({ catalog }: { catalog: IndexersIndexerCatalog }) {
               key={way.to}
               title={way.title}
               meta={way.meta}
-              leading={<Icon icon={way.icon} className="size-4.5 shrink-0 text-ink-2" />}
+              leading={<Icon icon={way.icon} className="size-4.5 shrink-0 text-muted" />}
               trailing={<Icon icon={ArrowRight01Icon} className="size-4" />}
               render={<Link to={way.to} />}
             />

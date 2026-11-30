@@ -22,7 +22,7 @@ export function ColumnNames({
   targets: readonly LevelTarget[];
 }) {
   return (
-    <span aria-hidden="true" className="flex shrink-0 gap-3 text-label text-ink-3">
+    <span aria-hidden="true" className="flex shrink-0 gap-3 text-label text-muted">
       {columns.map((column) => (
         <span
           key={column.edition}
@@ -51,7 +51,7 @@ export function ColumnNames({
 function Unseen({ code, column, style }: { code: string; column: Column; style: CSSProperties }) {
   return (
     <span style={style} className="flex h-7.5 items-center px-3">
-      <span aria-hidden="true" className="w-full border-t-2 border-dotted border-ink-4" />
+      <span aria-hidden="true" className="w-full border-t-2 border-dotted border-faint" />
       <span className="sr-only">
         {code} {column.name}, no release yet
       </span>

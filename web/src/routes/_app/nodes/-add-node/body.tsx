@@ -8,7 +8,7 @@ import { type Mint, MintButton, Unshown, Ways } from "./ways";
 function Closed({ text, mint }: { text: string; mint: Mint }) {
   return (
     <div className="flex flex-wrap items-center gap-3">
-      <p className="flex-1 text-ink-2">{text}</p>
+      <p className="flex-1 text-muted">{text}</p>
       <MintButton {...mint} />
     </div>
   );

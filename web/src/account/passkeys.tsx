@@ -20,7 +20,7 @@ export function Passkeys({
   return (
     <Section title="Passkeys">
       <div className="flex flex-col items-start gap-3">
-        {!support.available && <p className="text-ink-2">{support.why}</p>}
+        {!support.available && <p className="text-muted">{support.why}</p>}
         <div className="self-stretch">
           <PasskeyRows act={act} />
         </div>

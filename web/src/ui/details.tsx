@@ -27,17 +27,17 @@ export function Details({
     <Collapsible.Root
       {...(open !== undefined && { open })}
       {...(onOpenChange && { onOpenChange })}
-      className="flex flex-col items-start gap-1 text-body text-ink-1 in-data-[density=touch]:text-body-touch"
+      className="flex flex-col items-start gap-1 text-body text-text in-data-[density=touch]:text-body"
     >
       {summary !== undefined && <p>{summary}</p>}
       {action}
-      <Collapsible.Trigger className="group -mx-2 inline-flex h-(--control-height) items-center gap-1 rounded-item px-2 font-medium text-ink-2 hover:text-ink-1">
+      <Collapsible.Trigger className="group -mx-2 inline-flex h-(--control-height) items-center gap-1 rounded-field px-2 font-strong text-muted hover:text-text">
         <Chevron />
         {label}
       </Collapsible.Trigger>
       <Collapsible.Panel
         keepMounted={fields}
-        className={`max-w-full text-ink-2 ${fields ? "self-stretch" : ""}`}
+        className={`max-w-full text-muted ${fields ? "self-stretch" : ""}`}
       >
         {children}
       </Collapsible.Panel>

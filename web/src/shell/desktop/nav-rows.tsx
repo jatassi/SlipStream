@@ -94,7 +94,7 @@ function Row({
   const anchor = (
     <Link
       {...link}
-      className={`relative flex h-8 items-center gap-2.5 rounded-item text-body text-ink-2 transition-colors duration-(--duration-control) hover:bg-fill hover:text-ink-1 aria-[current=page]:bg-selected aria-[current=page]:font-medium aria-[current=page]:text-ink-1 ${collapsed ? "justify-center" : nested ? "pr-2.5 pl-8" : "px-2.5"}`}
+      className={`relative flex h-8 items-center gap-2.5 rounded-field text-body text-muted transition-colors duration-(--t-state) hover:bg-btn2 hover:text-text aria-[current=page]:bg-btn2h aria-[current=page]:font-strong aria-[current=page]:text-text ${collapsed ? "justify-center" : nested ? "pr-2.5 pl-8" : "px-2.5"}`}
     >
       <RowIcon icon={icon} dot={collapsed ? (alert ?? shown?.dot) : undefined} />
       {!collapsed && <span className="min-w-0 flex-1 truncate">{label}</span>}
@@ -120,7 +120,7 @@ function Filled({ fill, children }: { fill: Fill | undefined; children: ReactNod
     children
   ) : (
     <div className="relative">
-      <RowFill label="Downloads" {...fill} className="inset-0 rounded-item" />
+      <RowFill label="Downloads" {...fill} className="inset-0 rounded-field" />
       {children}
     </div>
   );

@@ -45,7 +45,7 @@ export function Choice<V extends string>({
     <div className="flex flex-col items-start gap-1.5">
       <span
         aria-hidden="true"
-        className="text-body font-semibold text-ink-2 in-data-[density=touch]:text-body-touch"
+        className="text-body font-title text-muted in-data-[density=touch]:text-body"
       >
         {label}
       </span>

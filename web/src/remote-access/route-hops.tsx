@@ -26,7 +26,7 @@ const notes: { readonly [W in ReachabilityHopViewWorst]?: string } = {
 };
 
 const tile =
-  "flex min-h-(--control-height) flex-col items-start justify-center gap-0.5 rounded-item px-3 py-1.5 text-left transition-colors duration-(--duration-control) ease-standard focus-visible:outline-2 focus-visible:outline-offset-2";
+  "flex min-h-(--control-height) flex-col items-start justify-center gap-0.5 rounded-field px-3 py-1.5 text-left transition-colors duration-(--t-state) ease-kit focus-visible:outline-2 focus-visible:outline-offset-2";
 
 function tileLook(hop: ReachabilityHopView, selected: boolean): string {
   const signal = hopSignal(hop);
@@ -34,14 +34,14 @@ function tileLook(hop: ReachabilityHopView, selected: boolean): string {
     return signalLook[signal].row;
   }
   const ring = selected
-    ? "ring-2 ring-ink-2"
+    ? "ring-2 ring-muted"
     : hop.worst === "not-tested"
-      ? "ring-1 ring-hairline-strong ring-inset"
+      ? "ring-1 ring-line-float ring-inset"
       : "";
   if (hop.worst === "not-reached") {
-    return `border border-dashed border-hairline-strong text-ink-3 ${ring}`;
+    return `border border-dashed border-line-float text-muted ${ring}`;
   }
-  return `bg-fill hover:bg-fill-hover ${hop.worst === "not-used" ? "text-ink-3" : "text-ink-1"} ${ring}`;
+  return `bg-btn2 hover:bg-btn2h ${hop.worst === "not-used" ? "text-muted" : "text-text"} ${ring}`;
 }
 
 function Mark({ hop }: { hop: ReachabilityHopView }) {
@@ -62,10 +62,10 @@ function Connector({ after, to }: { after: ReachabilityHopView; to: Reachability
   const signal = hopSignal(after);
   const line =
     to.worst === "not-reached"
-      ? "w-0 border-l-2 border-dashed border-hairline-strong @min-[39rem]:h-0 @min-[39rem]:border-t-2 @min-[39rem]:border-l-0"
+      ? "w-0 border-l-2 border-dashed border-line-float @min-[39rem]:h-0 @min-[39rem]:border-t-2 @min-[39rem]:border-l-0"
       : signal === undefined
-        ? "w-0.5 bg-hairline-strong @min-[39rem]:h-0.5"
-        : `w-[3px] @min-[39rem]:h-[3px] ${signal === "fail" ? "bg-fail" : "bg-warn"}`;
+        ? "w-0.5 bg-line-float @min-[39rem]:h-0.5"
+        : `w-[3px] @min-[39rem]:h-[3px] ${signal === "fail" ? "bg-bad" : "bg-run"}`;
   return (
     <span
       aria-hidden="true"
@@ -104,14 +104,14 @@ export function RouteHops({
                   onSelect(index);
                 }}
               >
-                <span className="inline-flex items-center gap-1.5 font-semibold">
+                <span className="inline-flex items-center gap-1.5 font-title">
                   <Mark hop={hop} />
                   {hopNames[hop.kind]}
                 </span>
                 {notes[hop.worst] !== undefined && (
                   <>
                     {" "}
-                    <span className="text-meta text-ink-3">{notes[hop.worst]}</span>
+                    <span className="text-small text-muted">{notes[hop.worst]}</span>
                   </>
                 )}
               </button>

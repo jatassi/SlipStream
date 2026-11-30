@@ -39,7 +39,7 @@ export function Chosen({
     return (
       <EntryPage title={setupTitle}>
         <Removed />
-        {linked ? <p className="text-meta text-ink-3">Setup code filled in</p> : null}
+        {linked ? <p className="text-small text-muted">Setup code filled in</p> : null}
         <ChoiceList status={status} choose={setChosen} />
       </EntryPage>
     );

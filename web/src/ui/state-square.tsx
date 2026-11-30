@@ -31,7 +31,7 @@ export function StateButton({
       {...props}
       type="button"
       aria-label={`${label}, ${statusMarks[state].word}`}
-      className="inline-flex h-7.5 w-10.5 shrink-0 items-center justify-center rounded-item transition-[background-color] duration-(--duration-control) ease-standard hover:bg-[hsl(var(--h)_50%_70%/.1)] motion-reduce:transition-none"
+      className="inline-flex h-7.5 w-10.5 shrink-0 items-center justify-center rounded-field transition-[background-color] duration-(--t-state) ease-kit hover:bg-[hsl(var(--h)_50%_70%/.1)] motion-reduce:transition-none"
     >
       <StateSquare state={state} quiet={quiet} />
     </button>

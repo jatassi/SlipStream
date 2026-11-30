@@ -22,10 +22,10 @@ const startedBy = ({ trigger, groupLabel }: GrabsSearch): string =>
 
 function IndexerLines({ search }: { search: GrabsSearch }) {
   return (
-    <ul aria-label="Indexers" className="flex flex-col gap-0.5 py-1 text-meta text-ink-3">
+    <ul aria-label="Indexers" className="flex flex-col gap-0.5 py-1 text-small text-muted">
       {search.indexers.map((line, at) => (
         <li key={line.indexerId ?? at} className="flex flex-wrap gap-x-2">
-          <span className="text-ink-2">{line.name}</span>
+          <span className="text-muted">{line.name}</span>
           <span>{line.sentence}</span>
         </li>
       ))}
@@ -51,13 +51,13 @@ function RunDetails({ search, releases, onTest }: Omit<Run, "grab">) {
 
 function SearchRow({ search, grab, releases, onTest }: Run) {
   const time = (
-    <span className="text-meta">
+    <span className="text-small">
       <RelativeTime at={search.startedAt} form="clock" data />
     </span>
   );
   const stage = grab !== undefined && (
     <>
-      <span className={grab.stage === "failed" ? "text-fail-ink" : undefined}>
+      <span className={grab.stage === "failed" ? "text-bad" : undefined}>
         {stageWord[grab.stage]}
       </span>
       {" · "}

@@ -37,17 +37,17 @@ export function Files({ detail }: { detail: DownloadclientsTorrentDetail }) {
           return (
             <li
               key={file.index}
-              className="flex flex-col gap-0.5 py-2 not-first:shadow-[inset_0_1px_0_var(--color-hairline)]"
+              className="flex flex-col gap-0.5 py-2 not-first:shadow-[inset_0_1px_0_var(--line)]"
             >
               <span className="flex items-baseline justify-between gap-3">
                 <Data className="min-w-0 wrap-anywhere">{file.path}</Data>
                 {file.done !== undefined && (
-                  <Data className="shrink-0 text-ink-2">
+                  <Data className="shrink-0 text-muted">
                     {percentOf(file.done, file.size, 100)}%
                   </Data>
                 )}
               </span>
-              <span className="text-meta text-ink-3">
+              <span className="text-small text-muted">
                 <Data>{bytes(file.size)}</Data>
                 {labels.length > 0 && ` · Filled ${labels.join(", ")}`}
               </span>

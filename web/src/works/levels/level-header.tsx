@@ -35,19 +35,19 @@ function StateWord({ search }: { search: LevelSearch | undefined }) {
     return null;
   }
   if (search.sentence === undefined) {
-    return <span className="shrink-0 text-ink-2">{search.word}</span>;
+    return <span className="shrink-0 text-muted">{search.word}</span>;
   }
   return (
     <Popover
       label={search.word}
       opensOn="hover"
       trigger={
-        <button type="button" className="shrink-0 text-ink-2 underline decoration-dotted">
+        <button type="button" className="shrink-0 text-muted underline decoration-dotted">
           {search.word}
         </button>
       }
     >
-      <p className="text-ink-1">{search.sentence}</p>
+      <p className="text-text">{search.sentence}</p>
     </Popover>
   );
 }
@@ -73,15 +73,15 @@ function Title({
         type="button"
         aria-expanded={open}
         onClick={onToggle}
-        className="flex min-w-0 items-center gap-2 text-left font-semibold text-ink-1"
+        className="flex min-w-0 items-center gap-2 text-left font-title text-text"
       >
         <span className="truncate">{level.name}</span>
         <Icon
           icon={ArrowDown01Icon}
-          className={`size-4 shrink-0 text-ink-3 transition-[rotate] duration-(--duration-chevron) motion-reduce:transition-none ${open ? "" : "-rotate-90"}`}
+          className={`size-4 shrink-0 text-muted transition-[rotate] duration-(--t-state) motion-reduce:transition-none ${open ? "" : "-rotate-90"}`}
         />
       </button>
-      <span className="flex min-w-0 items-center gap-3 text-meta font-normal text-ink-3 tabular-nums">
+      <span className="flex min-w-0 items-center gap-3 text-small font-body text-muted tabular-nums">
         {!phone && (
           <EpisodeStrip strip={segmentsOf(inOrder(level.slots), "header")} look="header" named />
         )}
@@ -122,7 +122,7 @@ export const LevelHeader = memo(function LevelHeader({
   return (
     <div className={first ? "" : "pt-3"}>
       <div
-        className={`relative flex h-14 items-center gap-3 bg-glass px-4 ${open ? "rounded-t-card" : "rounded-card"}`}
+        className={`relative flex h-14 items-center gap-3 bg-panel px-4 ${open ? "rounded-t-card" : "rounded-card"}`}
       >
         {phone && (
           <span className="absolute inset-x-4 bottom-1">
@@ -152,5 +152,5 @@ export const LevelHeader = memo(function LevelHeader({
 });
 
 export function FooterRow() {
-  return <div className="h-3 rounded-b-card bg-glass" />;
+  return <div className="h-3 rounded-b-card bg-panel" />;
 }

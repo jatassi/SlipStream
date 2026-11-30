@@ -201,7 +201,7 @@ function LinkForm({
         void form.handleSubmit();
       }}
     >
-      <p className="text-ink-2">
+      <p className="text-muted">
         {`${row.member.name} signs in to ${row.server.name} as this user. SlipStream doesn't change the libraries this user can see.`}
       </p>
       <form.AppForm>

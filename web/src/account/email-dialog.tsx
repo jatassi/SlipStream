@@ -59,7 +59,7 @@ function EmailForm({ onSent }: { onSent: (outcome: string) => void }) {
         void form.handleSubmit();
       }}
     >
-      <p className="text-ink-2">
+      <p className="text-muted">
         SlipStream sends a confirmation link to the new address, and your email changes once you
         open it.
       </p>
@@ -86,7 +86,7 @@ function EmailChange() {
   }
   return (
     <>
-      <output className="block text-ink-1">{outcome}</output>
+      <output className="block text-text">{outcome}</output>
       <DialogActions>
         <DialogClose>
           <Button look="primary">Done</Button>

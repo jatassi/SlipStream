@@ -18,7 +18,7 @@ export type RowActions = {
   readonly open: (view: ItemView) => void;
 };
 
-export const cardBody = "bg-glass px-4 shadow-[inset_0_1px_0_var(--color-hairline)]";
+export const cardBody = "bg-panel px-4 shadow-[inset_0_1px_0_var(--line)]";
 
 /** "Not monitored", "No longer listed by TVDB", or nothing for a monitored live Item. */
 export const quietWords = (view: ItemView, source: string) =>
@@ -29,10 +29,10 @@ export function Says({ view, source }: { view: ItemView; source: string }) {
   const quiet = quietWords(view, source);
   return (
     <span className="flex min-w-0 flex-1 items-baseline gap-2">
-      <span className={`truncate ${quiet === undefined ? "text-ink-1" : "text-ink-2"}`}>
+      <span className={`truncate ${quiet === undefined ? "text-text" : "text-muted"}`}>
         {view.item.label}
       </span>
-      {quiet !== undefined && <span className="shrink-0 text-meta text-ink-3">{quiet}</span>}
+      {quiet !== undefined && <span className="shrink-0 text-small text-muted">{quiet}</span>}
     </span>
   );
 }
@@ -55,9 +55,9 @@ export const ItemRow = memo(function ItemRow({
 }) {
   return (
     <div className={`flex h-9 items-center gap-3 ${cardBody}`}>
-      <span className="w-20 shrink-0 truncate text-meta text-ink-2 tabular-nums">{view.code}</span>
+      <span className="w-20 shrink-0 truncate text-small text-muted tabular-nums">{view.code}</span>
       <Says view={view} source={source} />
-      <span className="w-40 shrink-0 truncate text-meta text-ink-3 tabular-nums">
+      <span className="w-40 shrink-0 truncate text-small text-muted tabular-nums">
         {view.date === null ? "" : dayWords(view.date)}
       </span>
       <Squares view={view} columns={columns} targets={targets} controls={controls} />
@@ -72,7 +72,7 @@ export function FoldRow({ fold, phone }: { fold: Fold<ItemView>; phone: boolean 
   return (
     <div className={`flex items-center gap-3 ${phone ? "h-13" : "h-9"} ${cardBody}`}>
       <span className={`${phone ? "w-16" : "w-20"} shrink-0`} />
-      <span className="truncate text-ink-3">{fold.words}</span>
+      <span className="truncate text-muted">{fold.words}</span>
     </div>
   );
 }

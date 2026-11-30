@@ -27,7 +27,7 @@ const endOf = (lane: Lane) => Math.max(lane.rule ?? 0, lane.goal ?? 0);
 
 const percent = (part: number, whole: number) => `${(Math.min(part, whole) / whole) * 100}%`;
 
-const markLooks = { rule: "bg-ink-1", risk: "bg-warn", goal: "bg-ink-3" } as const;
+const markLooks = { rule: "bg-text", risk: "bg-run", goal: "bg-muted" } as const;
 
 function Mark({
   kind,
@@ -63,11 +63,11 @@ function LaneBar({ lane, risk, size }: { lane: Lane; risk: boolean; size: LaneSi
   const track =
     end === 0 ? (
       <BaseMeter.Track
-        className={`${sizes[size].lane} rounded-capsule ring-1 ring-hairline-strong ring-inset`}
+        className={`${sizes[size].lane} rounded-pill ring-1 ring-line-float ring-inset`}
       />
     ) : (
-      <BaseMeter.Track className={`${sizes[size].lane} overflow-hidden rounded-capsule bg-fill`}>
-        <BaseMeter.Indicator className="rounded-capsule bg-ink-2" />
+      <BaseMeter.Track className={`${sizes[size].lane} overflow-hidden rounded-pill bg-btn2`}>
+        <BaseMeter.Indicator className="rounded-pill bg-muted" />
       </BaseMeter.Track>
     );
   return (
@@ -113,9 +113,9 @@ export function LaneMeter({
           <LaneBar key={lane.label} lane={lane} risk={risk} size={size} />
         ) : (
           <div key={lane.label} className="flex flex-col gap-1.5">
-            <span className="flex items-baseline justify-between gap-3 text-meta">
-              <span className="text-ink-2">{lane.label}</span>
-              <Data className="text-ink-1">{laneWords(lane)}</Data>
+            <span className="flex items-baseline justify-between gap-3 text-small">
+              <span className="text-muted">{lane.label}</span>
+              <Data className="text-text">{laneWords(lane)}</Data>
             </span>
             <LaneBar lane={lane} risk={risk} size={size} />
           </div>

@@ -12,7 +12,7 @@ import { Button } from "../ui/button";
 import { List, ListRow } from "../ui/list";
 
 const primaryLink =
-  "inline-flex h-(--control-height) items-center rounded-capsule bg-solid px-3.5 text-button font-semibold text-on-solid in-data-[density=touch]:text-body-touch";
+  "inline-flex h-(--control-height) items-center rounded-pill bg-ink px-3.5 text-body font-title text-on-ink in-data-[density=touch]:text-body";
 
 /** What holds first, each Storage Node's scans left once ready, then the Admin's next step. */
 export function Lead({
@@ -30,9 +30,9 @@ export function Lead({
   const scans = lead.kind === "ready" ? lead.scans : [];
   return (
     <div className="flex flex-col items-start gap-3">
-      <p className="text-ink-1">{sentences.join(" ")}</p>
+      <p className="text-text">{sentences.join(" ")}</p>
       {scans.length > 0 && (
-        <ul aria-label="Audio scans left" className="flex flex-col gap-1 text-ink-2">
+        <ul aria-label="Audio scans left" className="flex flex-col gap-1 text-muted">
           {scans.map((scan) => (
             <li key={scan.nodeId}>{scansLeft(scan.name, scan.left)}</li>
           ))}
@@ -66,7 +66,7 @@ export function ProfileRows({ profiles }: { profiles: readonly SubtitlesProfileL
           key={profile.id}
           title={profile.name}
           detail={
-            <span className="flex flex-col text-meta text-ink-3 in-data-[density=touch]:text-body-touch">
+            <span className="flex flex-col text-small text-muted in-data-[density=touch]:text-body">
               {profile.languages.map((want) => (
                 <span key={`${want.language}-${String(want.forced)}`}>{wantPhrase(want)}</span>
               ))}

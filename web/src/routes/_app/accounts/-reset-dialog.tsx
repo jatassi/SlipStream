@@ -20,7 +20,7 @@ function Issued({
   return (
     <div className="flex flex-col gap-6">
       <IssuedLink label="Reset link" url={issued.url} to={account.email} mail={issued.email} />
-      <p className="text-ink-2">SlipStream shows this link only once.</p>
+      <p className="text-muted">SlipStream shows this link only once.</p>
       <div className="flex justify-end">
         <DialogClose>
           <Button look="primary">Done</Button>
@@ -56,7 +56,7 @@ function ResetBody({ account }: { account: IdentityAccountRow }) {
   }
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-ink-2">
+      <p className="text-muted">
         The link lets {account.displayName} set a new PIN. Sending it signs them out everywhere.
       </p>
       <div className="flex flex-col gap-1">
@@ -65,7 +65,7 @@ function ResetBody({ account }: { account: IdentityAccountRow }) {
           checked={removePasskeys}
           onCheckedChange={setRemovePasskeys}
         />
-        <p className="text-meta text-ink-3">Turn this on if someone else may have had access.</p>
+        <p className="text-small text-muted">Turn this on if someone else may have had access.</p>
       </div>
       {reset.error === null ? null : (
         <Refusal

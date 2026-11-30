@@ -6,8 +6,8 @@ import { type NodeState, nodeStates, useNodeState } from "./state";
 
 const lamps: { readonly [S in Signal]: string } = {
   ok: "bg-ok",
-  warn: "bg-warn",
-  fail: "bg-fail",
+  warn: "bg-run",
+  fail: "bg-bad",
 };
 
 /** A Node's state as its 6px lamp, which says its word to a screen reader unless `decorative`, because the word sits beside it. */
@@ -24,7 +24,7 @@ export function NodeLamp({
       {lamp === "live" ? (
         <LiveDot />
       ) : (
-        <span aria-hidden="true" className={`size-1.5 rounded-capsule ${lamps[lamp]}`} />
+        <span aria-hidden="true" className={`size-1.5 rounded-pill ${lamps[lamp]}`} />
       )}
       {!decorative && <span className="sr-only">{word}</span>}
     </span>
@@ -41,7 +41,7 @@ export function NodeStateMark({ state }: { state: NodeState }) {
   return (
     <Defined term={nodeStates[state]}>
       {(word) => (
-        <span className="inline-flex items-center gap-2 text-ink-2">
+        <span className="inline-flex items-center gap-2 text-muted">
           <NodeLamp state={state} decorative />
           {word}
         </span>

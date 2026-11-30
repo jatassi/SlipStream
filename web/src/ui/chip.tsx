@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 
 const looks = {
-  fill: "bg-fill",
-  outline: "ring-1 ring-hairline-strong ring-inset",
+  fill: "bg-btn2",
+  outline: "ring-1 ring-line-float ring-inset",
 } as const;
 
 export function Chip({
@@ -14,7 +14,7 @@ export function Chip({
 }) {
   return (
     <span
-      className={`inline-flex h-6 items-center gap-1 rounded-chip px-2 text-chip whitespace-nowrap text-ink-2 ${looks[look]}`}
+      className={`inline-flex h-6 items-center gap-1 rounded-pill px-2 text-chip whitespace-nowrap text-muted ${looks[look]}`}
     >
       {children}
     </span>

@@ -31,7 +31,7 @@ export function VolumeRow({
   const chip = kindChip[volume.kind];
   const level = health?.level ?? undefined;
   return (
-    <li className="flex flex-col gap-2 px-4 py-3.5 not-first:shadow-[inset_0_1px_0_var(--color-hairline)]">
+    <li className="flex flex-col gap-2 px-4 py-3.5 not-first:shadow-[inset_0_1px_0_var(--line)]">
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
         <span className="flex min-w-0 items-center gap-2">
           <LevelChip level={level} />
@@ -51,7 +51,7 @@ export function VolumeRow({
         tone={level}
       />
       {held.length > 0 && (
-        <p className="flex flex-wrap gap-x-3 text-meta text-ink-3 in-data-[density=touch]:text-body-touch">
+        <p className="flex flex-wrap gap-x-3 text-small text-muted in-data-[density=touch]:text-body">
           {held.map((root) => (
             <Data key={root.id} className="break-all">
               {root.path}

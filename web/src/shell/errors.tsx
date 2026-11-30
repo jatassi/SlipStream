@@ -51,10 +51,10 @@ function failureOf(error: unknown): Failure {
   return { sentence: "This page couldn't load.", facts, action: "retry" };
 }
 
-const sentence = "text-sentence text-ink-1 in-data-[density=touch]:text-sentence-touch";
+const sentence = "text-title font-title text-text in-data-[density=touch]:text-dialog-title in-data-[density=touch]:font-title";
 
 const card =
-  "flex max-w-[560px] flex-col gap-2 rounded-card bg-glass p-4 ring-1 ring-hairline ring-inset";
+  "flex max-w-[560px] flex-col gap-2 rounded-card bg-panel p-4 ring-1 ring-line ring-inset";
 
 /** The error page's card: one plain sentence, its action, then the machinery under Details. */
 export function ProblemCard({

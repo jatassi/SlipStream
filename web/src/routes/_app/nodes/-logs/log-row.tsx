@@ -71,19 +71,19 @@ function LogLine({
   onToggle: () => void;
 }) {
   return (
-    <div className={expanded ? "bg-fill" : ""}>
+    <div className={expanded ? "bg-btn2" : ""}>
       <button
         type="button"
         aria-expanded={expanded}
         onClick={onToggle}
-        className="flex w-full items-center gap-3 px-3 py-1 text-left outline-none hover:bg-fill-hover focus-visible:bg-fill-hover"
+        className="flex w-full items-center gap-3 px-3 py-1 text-left outline-none hover:bg-btn2h focus-visible:bg-btn2h"
       >
-        <span className="shrink-0 text-ink-3">
+        <span className="shrink-0 text-muted">
           <PlainTime at={line.time} form="stamp" />
         </span>
         {levels[line.level]}
-        <span className="shrink-0 text-ink-2">{line.subsystem}</span>
-        <span className="min-w-0 flex-1 truncate text-ink-1">{line.msg}</span>
+        <span className="shrink-0 text-muted">{line.subsystem}</span>
+        <span className="min-w-0 flex-1 truncate text-text">{line.msg}</span>
       </button>
       {expanded && <Attributes line={line} />}
     </div>
@@ -114,11 +114,11 @@ export function LogRowView({
   onToggle: () => void;
 }) {
   return (
-    <div className={`${dataFont} text-data`}>
+    <div className={`${dataFont} text-small`}>
       {row.kind === "line" ? (
         <LogLine line={row} expanded={expanded} onToggle={onToggle} />
       ) : (
-        <p className="flex items-center gap-3 px-3 py-2 text-ink-2 before:h-px before:flex-1 before:bg-hairline after:h-px after:flex-1 after:bg-hairline">
+        <p className="flex items-center gap-3 px-3 py-2 text-muted before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">
           <DividerWords divider={row} />
         </p>
       )}

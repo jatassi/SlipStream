@@ -75,7 +75,7 @@ function TestEmail() {
         Send a test email
       </Button>
       {test.data === undefined ? null : (
-        <output className="text-ink-2">
+        <output className="text-muted">
           {testSentence[test.data.outcome](email, test.data.detail)}
         </output>
       )}
@@ -195,7 +195,7 @@ export function EmailSection() {
   const settings = useGetMailSettingsSuspense().data;
   return (
     <div className="flex flex-col gap-6">
-      <p className="text-ink-2">
+      <p className="text-muted">
         {settings.host === ""
           ? "Not set up. SlipStream sends no email until a server is saved."
           : `Every email SlipStream sends goes through ${settings.host}.`}

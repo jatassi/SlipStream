@@ -18,7 +18,7 @@ export function SearchField({
 }) {
   return (
     <span
-      className={`relative flex h-(--control-height) items-center rounded-capsule bg-fill text-ink-3 ring-1 ring-hairline ring-inset ${className}`}
+      className={`relative flex h-(--control-height) items-center rounded-pill bg-btn2 text-muted ring-1 ring-line ring-inset ${className}`}
     >
       <Icon icon={Search01Icon} className="pointer-events-none absolute left-3 size-4" />
       <Input
@@ -29,7 +29,7 @@ export function SearchField({
         onValueChange={(next) => {
           onValueChange(next);
         }}
-        className="h-full w-full min-w-0 rounded-capsule bg-transparent pr-3.5 pl-9 text-body text-ink-1 placeholder:text-ink-3 in-data-[density=touch]:text-input-touch"
+        className="h-full w-full min-w-0 rounded-pill bg-transparent pr-3.5 pl-9 text-body text-text placeholder:text-muted in-data-[density=touch]:text-[16px]"
       />
     </span>
   );

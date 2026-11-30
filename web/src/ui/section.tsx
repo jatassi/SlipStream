@@ -3,7 +3,7 @@ import { type ReactNode, useId } from "react";
 import { useShell } from "./shell-context";
 
 const shellLook = {
-  desktop: { section: "[section+&]:mt-6", title: "text-heading" },
+  desktop: { section: "[section+&]:mt-6", title: "text-body font-title" },
   phone: { section: "[section+&]:mt-7", title: "text-title" },
 } as const;
 
@@ -27,11 +27,11 @@ export function Section({
   return (
     <section id={id} aria-labelledby={titleId} className={`scroll-mt-20 ${look.section}`}>
       <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2">
-        <h2 className={`flex items-baseline gap-2 text-ink-1 ${look.title}`}>
+        <h2 className={`flex items-baseline gap-2 text-text ${look.title}`}>
           <span id={titleId}>{title}</span>
           {chip}
           {count !== undefined && (
-            <span className="font-normal text-ink-3 tabular-nums">{count}</span>
+            <span className="font-body text-muted tabular-nums">{count}</span>
           )}
         </h2>
         {action !== undefined && <div className="ml-auto">{action}</div>}

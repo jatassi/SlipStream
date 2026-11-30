@@ -12,7 +12,7 @@ export const toneOf: { readonly [V in MovesPreviewUnitVerdict]: Signal } = {
 export function VerdictLine({ unit }: { unit: MovesPreviewUnit }) {
   return (
     <SignalLine tone={toneOf[unit.verdict]}>
-      <span className="font-medium text-ink-1">{unit.name}</span>
+      <span className="font-strong text-text">{unit.name}</span>
       {unit.reasons.map(({ code, words }) => (
         <span key={code}> {words}</span>
       ))}

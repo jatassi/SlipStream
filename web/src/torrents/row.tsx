@@ -22,7 +22,7 @@ function Lines({ first, second }: { first: ReactNode; second: ReactNode }) {
   return (
     <span className="flex min-w-0 flex-col gap-0.5">
       <span className="truncate">{first}</span>
-      <span className="truncate text-meta text-ink-3">{second}</span>
+      <span className="truncate text-small text-muted">{second}</span>
     </span>
   );
 }
@@ -35,7 +35,7 @@ function WorkLines({ row, names }: CellProps) {
   const edition = row.edition === undefined ? undefined : names.edition(row.edition);
   return (
     <Lines
-      first={<span className="font-semibold">{work}</span>}
+      first={<span className="font-title">{work}</span>}
       second={
         edition === undefined && row.quality === undefined ? (
           <Data>{row.name}</Data>
@@ -64,11 +64,11 @@ export function SpeedCell({ live }: CellProps) {
   const down = rateWords(live?.downBps ?? 0);
   const up = rateWords(live?.upBps ?? 0);
   return (
-    <span className="flex flex-col gap-0.5 text-meta">
-      <Data className="text-ink-1">
+    <span className="flex flex-col gap-0.5 text-small">
+      <Data className="text-text">
         <span aria-label="Down">↓</span> {down}
       </Data>
-      <Data className="text-ink-3">
+      <Data className="text-muted">
         <span aria-label="Up">↑</span> {up}
       </Data>
     </span>

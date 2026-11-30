@@ -8,7 +8,7 @@ import { fillOf, useCounts } from "../counts";
 import type { ShownRow } from "../nav";
 
 const cell =
-  "relative flex h-[49px] w-full flex-col items-center justify-center gap-0.5 text-label transition-colors duration-(--duration-control)";
+  "relative flex h-[49px] w-full flex-col items-center justify-center gap-0.5 text-label transition-colors duration-(--t-state)";
 
 export type TabAction = {
   readonly label: string;
@@ -31,7 +31,7 @@ export function TabBar({
   return (
     <nav
       aria-label="Tabs"
-      className="fixed inset-x-0 bottom-0 z-20 bg-chrome pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] shadow-[inset_0_1px_0_var(--color-hairline)] backdrop-blur-[24px] backdrop-saturate-[1.6] [view-transition-name:tab-bar]"
+      className="fixed inset-x-0 bottom-0 z-20 bg-ground/64 pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] shadow-[inset_0_1px_0_var(--line)] backdrop-blur-[24px] backdrop-saturate-[1.6] [view-transition-name:tab-bar]"
     >
       <ul className="grid auto-cols-fr grid-flow-col">
         {tabs.map((row) => {
@@ -42,7 +42,7 @@ export function TabBar({
                 <RowFill
                   label="Downloads"
                   {...fill}
-                  className="inset-x-1.5 inset-y-1 rounded-item"
+                  className="inset-x-1.5 inset-y-1 rounded-field"
                 />
               )}
               <Tab
@@ -56,7 +56,7 @@ export function TabBar({
         })}
         {actions.map((action) => (
           <li key={action.label}>
-            <button type="button" onClick={action.onPress} className={`${cell} text-ink-3`}>
+            <button type="button" onClick={action.onPress} className={`${cell} text-muted`}>
               <TabFace icon={action.icon} label={action.label} />
             </button>
           </li>
@@ -87,11 +87,11 @@ function Tab({
         event.preventDefault();
         onOpen(row);
       }}
-      className={`${cell} ${current ? "text-glow" : "text-ink-3"}`}
+      className={`${cell} ${current ? "text-text" : "text-muted"}`}
     >
       <TabFace icon={row.icon} label={row.label} />
       {badge > 0 && (
-        <span className="absolute top-1 left-[calc(50%+6px)] grid h-4.5 min-w-4.5 place-items-center rounded-capsule bg-solid px-1 text-chip text-on-solid tabular-nums">
+        <span className="absolute top-1 left-[calc(50%+6px)] grid h-4.5 min-w-4.5 place-items-center rounded-pill bg-ink px-1 text-chip text-on-ink tabular-nums">
           {badge}
         </span>
       )}

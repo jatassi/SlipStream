@@ -139,7 +139,7 @@ export function RankedList<T>(props: RankedListProps<T>) {
   return (
     <MotionConfig reducedMotion="user">
       <div className="flex flex-col gap-3">
-        <p id={captionId} className="text-meta text-ink-3">
+        <p id={captionId} className="text-small text-muted">
           {props.caption}
         </p>
         <span id={hintId} hidden>
@@ -153,7 +153,7 @@ export function RankedList<T>(props: RankedListProps<T>) {
           onReorder={reorder}
           aria-label={props.label}
           aria-describedby={captionId}
-          className="rounded-card bg-glass ring-1 ring-hairline ring-inset"
+          className="rounded-card bg-panel ring-1 ring-line ring-inset"
         >
           {shown.map((row) => (
             <RankedListRow key={row.id} row={row} list={state} />

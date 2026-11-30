@@ -66,7 +66,7 @@ export function PlanList({ lines, review }: { lines: readonly FilesWorkLine[]; r
         />
       )}
       <div
-        className={`flex flex-col rounded-card bg-glass px-3 ring-1 ring-hairline ring-inset ${shell === "phone" ? "min-h-0 flex-1" : "max-h-[min(56vh,560px)]"}`}
+        className={`flex flex-col rounded-card bg-panel px-3 ring-1 ring-line ring-inset ${shell === "phone" ? "min-h-0 flex-1" : "max-h-[min(56vh,560px)]"}`}
       >
         {shown.length === 0 ? (
           <Empty look="row">No Work matches &quot;{query.trim()}&quot;.</Empty>

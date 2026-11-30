@@ -53,39 +53,39 @@
       }
 
       &::view-transition-old(content) {
-        animation: content-fade-out 180ms var(--ease-standard) both;
+        animation: content-fade-out 180ms var(--ease) both;
       }
 
       &::view-transition-new(content) {
-        animation: content-fade-in 180ms var(--ease-standard) both;
+        animation: content-fade-in 180ms var(--ease) both;
       }
     }
   }
 
   @media (max-width: 767px) {
     :root:active-view-transition-type(push, pop)::view-transition-group(content) {
-      animation-duration: var(--duration-sheet-in);
-      animation-timing-function: var(--ease-spring);
+      animation-duration: var(--t-dialog-in);
+      animation-timing-function: var(--ease);
     }
 
     :root:active-view-transition-type(push) {
       &::view-transition-old(content) {
-        animation: push-out var(--duration-sheet-in) var(--ease-spring) both;
+        animation: push-out var(--t-dialog-in) var(--ease) both;
       }
 
       &::view-transition-new(content) {
-        animation: push-in var(--duration-sheet-in) var(--ease-spring) both;
+        animation: push-in var(--t-dialog-in) var(--ease) both;
       }
     }
 
     :root:active-view-transition-type(pop) {
       &::view-transition-old(content) {
         z-index: 1;
-        animation: pop-out var(--duration-sheet-in) var(--ease-spring) both;
+        animation: pop-out var(--t-dialog-in) var(--ease) both;
       }
 
       &::view-transition-new(content) {
-        animation: pop-in var(--duration-sheet-in) var(--ease-spring) both;
+        animation: pop-in var(--t-dialog-in) var(--ease) both;
       }
     }
   }

@@ -97,7 +97,7 @@ function ClientForm({ opened, kinds, nodes, onDone }: Props) {
           )}
         </form.Field>
         {changingNode && (
-          <p className="text-ink-2">
+          <p className="text-muted">
             Pick the Node it runs on now, and set each Remote path mapping to the folder&apos;s path
             on that Node. SlipStream first checks that every torrent&apos;s files are there. Then
             the client and its torrents move to that Node. Nothing is copied.

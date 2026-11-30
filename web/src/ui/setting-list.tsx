@@ -157,7 +157,7 @@ function Entry({
           aria-label={`Remove ${entry}`}
           disabled={disabled}
           onClick={onRemove}
-          className="-mr-1 inline-flex size-4 items-center justify-center rounded-capsule text-ink-3 transition-colors duration-(--duration-control) ease-standard hover:text-ink-1 disabled:opacity-40 in-data-[density=touch]:size-6"
+          className="-mr-1 inline-flex size-4 items-center justify-center rounded-pill text-muted transition-colors duration-(--t-state) ease-kit hover:text-text disabled:opacity-40 in-data-[density=touch]:size-6"
         >
           <Icon icon={Cancel01Icon} className="size-3" />
         </button>
@@ -221,7 +221,7 @@ function EntryInput({
           onRemoveLast();
         }
       }}
-      className="h-7 min-w-32 flex-1 bg-transparent px-1.5 text-body text-ink-1 outline-none placeholder:text-ink-3 focus-visible:shadow-none disabled:opacity-40 in-data-[density=touch]:text-input-touch"
+      className="h-7 min-w-32 flex-1 bg-transparent px-1.5 text-body text-text outline-none placeholder:text-muted focus-visible:shadow-none disabled:opacity-40 in-data-[density=touch]:text-[16px]"
     />
   );
 }
@@ -249,7 +249,7 @@ function ListControl({ field, busy, invalid, disabled, submit, onEdit }: Control
         className="flex flex-col gap-1.5 self-stretch"
       >
         <Field.Label className={labelLook}>{field.label}</Field.Label>
-        <div className="flex min-h-(--input-height) flex-wrap items-center gap-1.5 rounded-item bg-well px-1.5 py-1 ring-1 ring-hairline ring-inset has-aria-invalid:ring-fail-line has-focus-visible:shadow-[0_0_0_6px_var(--color-halo)] has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-white">
+        <div className="flex min-h-(--input-height) flex-wrap items-center gap-1.5 rounded-field bg-well px-1.5 py-1 ring-1 ring-line ring-inset has-aria-invalid:ring-line has-focus-visible:shadow-[0_0_0_6px_var(--focus-ring)] has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-white">
           <Entries label={field.label} entries={entries} disabled={disabled} onRemove={remove} />
           <EntryInput
             placeholder={item.adding}

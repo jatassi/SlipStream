@@ -25,7 +25,7 @@ export function Speeds({ node }: { node: NodesNode }) {
   return (
     <Section title="Recent speeds">
       {rows.length === 0 ? (
-        <p className="text-ink-3">
+        <p className="text-muted">
           No Transfer has moved bytes between {node.name} and another Node yet.
         </p>
       ) : (
@@ -39,7 +39,7 @@ export function Speeds({ node }: { node: NodesNode }) {
                   Measured <RelativeTime at={speed.rateAt} form="age" />
                 </>
               }
-              trailing={<Data className="text-ink-1">{rateWords(speed.rate)}</Data>}
+              trailing={<Data className="text-text">{rateWords(speed.rate)}</Data>}
             />
           ))}
         </List>

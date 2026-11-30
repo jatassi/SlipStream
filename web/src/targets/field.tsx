@@ -4,10 +4,10 @@ import { useId } from "react";
 import { Icon } from "../ui/icon";
 
 const labelLook =
-  "text-body font-semibold text-ink-2 in-data-[density=touch]:text-body-touch in-data-[density=touch]:font-semibold";
+  "text-body font-title text-muted in-data-[density=touch]:text-body in-data-[density=touch]:font-title";
 
 const inputLook =
-  "h-(--input-height) w-full min-w-0 rounded-item bg-well px-3 text-body text-ink-1 ring-1 ring-hairline ring-inset placeholder:text-ink-3 aria-invalid:ring-fail-line in-data-[density=touch]:text-input-touch";
+  "h-(--input-height) w-full min-w-0 rounded-field bg-well px-3 text-body text-text ring-1 ring-line ring-inset placeholder:text-muted aria-invalid:ring-line in-data-[density=touch]:text-[16px]";
 
 export function DraftField({
   label,
@@ -68,7 +68,7 @@ function Note({
     return (
       <p
         id={id}
-        className="flex items-center gap-1.5 text-meta text-fail-ink in-data-[density=touch]:text-body-touch"
+        className="flex items-center gap-1.5 text-small text-bad in-data-[density=touch]:text-body"
       >
         <Icon icon={Alert02Icon} className="size-3.5 shrink-0" />
         {error}
@@ -76,7 +76,7 @@ function Note({
     );
   }
   return description === undefined ? null : (
-    <p id={id} className="text-meta text-ink-3 in-data-[density=touch]:text-body-touch">
+    <p id={id} className="text-small text-muted in-data-[density=touch]:text-body">
       {description}
     </p>
   );

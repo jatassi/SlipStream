@@ -19,7 +19,7 @@ import type { SectionProps } from "./editor";
 import { type ProfileDraft, duplicateOf } from "./profile-draft";
 
 const tokenLook =
-  "-mx-0.5 inline-flex items-center rounded-item px-1 py-0.5 font-medium text-ink-1 underline decoration-ink-3 decoration-dotted underline-offset-4 hover:bg-fill data-popup-open:bg-fill";
+  "-mx-0.5 inline-flex items-center rounded-field px-1 py-0.5 font-strong text-text underline decoration-muted decoration-dotted underline-offset-4 hover:bg-btn2 data-popup-open:bg-btn2";
 
 function Token<V extends string | boolean>({
   label,
@@ -67,7 +67,7 @@ const kindOptions = [false, true].map((value) => ({ value, label: kindWords(valu
 function WantSentence({ want, onChange }: { want: Want; onChange: (next: Want) => void }) {
   const name = languageName(want.language);
   return (
-    <p aria-label={wantSentence(want)} className="leading-8 text-ink-2">
+    <p aria-label={wantSentence(want)} className="leading-8 text-muted">
       <Token
         label="When"
         words={audioWords(want)}
@@ -134,16 +134,16 @@ function WantRow({
   onRemove: () => void;
 }) {
   return (
-    <li className="flex items-start gap-2 rounded-card bg-glass px-4 py-3 ring-1 ring-hairline ring-inset">
+    <li className="flex items-start gap-2 rounded-card bg-panel px-4 py-3 ring-1 ring-line ring-inset">
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <WantSentence want={want} onChange={onChange} />
-        <p className="text-meta text-ink-3 in-data-[density=touch]:text-body-touch">
+        <p className="text-small text-muted in-data-[density=touch]:text-body">
           {wantMeanings(want)}
         </p>
         {twice && (
           <p
             role="alert"
-            className="text-meta text-fail-ink in-data-[density=touch]:text-body-touch"
+            className="text-small text-bad in-data-[density=touch]:text-body"
           >
             {duplicateWords(want)}
           </p>
@@ -185,7 +185,7 @@ export function LanguagesSection({ draft, onChange }: SectionProps<ProfileDraft>
   };
   return (
     <div className="flex flex-col items-start gap-4">
-      <p className="text-ink-2">
+      <p className="text-muted">
         The subtitles SlipStream gets for this Profile&apos;s files. An embedded text track or a
         subtitle file already beside a file counts.
       </p>

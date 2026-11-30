@@ -22,7 +22,7 @@ export function GoalSection({
   return (
     <Section title="Goal">
       <div className="flex flex-col gap-4">
-        <p className="text-ink-2">
+        <p className="text-muted">
           {goal === null
             ? `${name} follows the default goal from Settings > Trackers. Saving a different goal here gives ${name} its own.`
             : `${name} has its own goal. A goal never ends a torrent's seeding before ${name}'s rule is met.`}

@@ -63,7 +63,7 @@ function ValuePicker({
         }))}
       />
       {problem !== undefined && (
-        <p className="flex items-center gap-1.5 text-meta text-fail-ink">
+        <p className="flex items-center gap-1.5 text-small text-bad">
           <Icon icon={Alert02Icon} className="size-3.5 shrink-0" />
           {problem}
         </p>
@@ -86,7 +86,7 @@ function FilterRow({
   return (
     <li className="flex flex-col gap-2 px-4 py-3">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <span className="font-semibold text-ink-1">{label}</span>
+        <span className="font-title text-text">{label}</span>
         <Segmented
           label={label}
           options={modes}
@@ -108,14 +108,14 @@ function FilterRow({
 export function FiltersSection({ draft, onChange }: SectionProps<TargetDraft>) {
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-ink-2">
+      <p className="text-muted">
         This Target never uses a release or file that fails a filter. If a release title
         doesn&apos;t say, the release passes, and SlipStream checks the file again after it reads
         its media info.
       </p>
       <ul
         aria-label="Filters"
-        className="divide-y divide-hairline rounded-card bg-glass ring-1 ring-hairline ring-inset"
+        className="divide-y divide-line rounded-card bg-panel ring-1 ring-line ring-inset"
       >
         {attributes.map(({ key, label, values }) => (
           <FilterRow

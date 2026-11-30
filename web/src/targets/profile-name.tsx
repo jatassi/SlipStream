@@ -9,7 +9,7 @@ function ContentType({ draft, onChange }: SectionProps<ProfileDraft>) {
   const type = contentTypes.find((candidate) => candidate.id === draft.contentType);
   if (draft.id !== null) {
     return (
-      <p className="text-meta text-ink-3 in-data-[density=touch]:text-body-touch">
+      <p className="text-small text-muted in-data-[density=touch]:text-body">
         For {type?.work.many ?? draft.contentType}. A Profile&apos;s Content Type is fixed.
       </p>
     );

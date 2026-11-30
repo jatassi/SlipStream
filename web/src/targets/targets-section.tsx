@@ -54,7 +54,7 @@ function columnsOf(
         <Link
           to="/settings/targets/$targetId"
           params={{ targetId: target.id }}
-          className="font-medium hover:underline"
+          className="font-strong hover:underline"
         >
           {target.name}
         </Link>
@@ -80,7 +80,7 @@ export function TargetsSection() {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-ink-2">
+        <p className="text-muted">
           A Target is one version of a Work to keep, such as 1080p or 2160p HDR. Profiles choose
           which Targets each Work wants.
         </p>

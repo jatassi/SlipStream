@@ -17,7 +17,7 @@ export function ReleaseDetails({ release }: { release: GrabsReleaseDetails }) {
   const lostAt = release.lostAt;
   return (
     <div className="flex flex-col gap-2 py-1">
-      <Data className="text-meta break-all text-ink-2">{release.title}</Data>
+      <Data className="text-small break-all text-muted">{release.title}</Data>
       <ul aria-label="Verdicts" className="flex list-disc flex-col gap-0.5 pl-5">
         {release.verdicts.map((verdict) => (
           <li key={verdict}>{verdict}</li>
@@ -32,7 +32,7 @@ export function ReleaseDetails({ release }: { release: GrabsReleaseDetails }) {
           )}
         </p>
       )}
-      <div className="text-meta in-data-[density=touch]:text-body-touch">
+      <div className="text-small in-data-[density=touch]:text-body">
         <Facts look="inline">
           <Fact label="Indexers">{release.indexers.join(", ")}</Fact>
           {release.tracker !== undefined && <Fact label="Tracker">{release.tracker}</Fact>}

@@ -31,9 +31,9 @@ export function PortalDesktop({ children }: { children: ReactNode }) {
 function TopNav({ glass }: { glass: boolean }) {
   return (
     <header
-      className={`fixed inset-x-0 top-0 z-20 flex h-16 items-center gap-8 px-(--gutter) transition-[background-color,box-shadow] duration-(--duration-control) [view-transition-name:top-bar] ${glass ? barGlass : ""}`}
+      className={`fixed inset-x-0 top-0 z-20 flex h-16 items-center gap-8 px-(--gutter) transition-[background-color,box-shadow] duration-(--t-state) [view-transition-name:top-bar] ${glass ? barGlass : ""}`}
     >
-      <BrandLink to="/portal" aria-label="SlipStream" className="rounded-item text-[19px]">
+      <BrandLink to="/portal" aria-label="SlipStream" className="rounded-field text-[19px]">
         <Wordmark />
       </BrandLink>
       <nav aria-label="Portal" className="min-w-0 flex-1">
@@ -43,7 +43,7 @@ function TopNav({ glass }: { glass: boolean }) {
               <Link
                 to={row.to}
                 activeOptions={{ exact: true }}
-                className="flex h-10 items-center rounded-capsule px-4 text-body-touch text-ink-2 transition-colors duration-(--duration-control) hover:bg-fill hover:text-ink-1 aria-[current=page]:bg-selected aria-[current=page]:font-medium aria-[current=page]:text-ink-1"
+                className="flex h-10 items-center rounded-pill px-4 text-body text-muted transition-colors duration-(--t-state) hover:bg-btn2 hover:text-text aria-[current=page]:bg-btn2h aria-[current=page]:font-strong aria-[current=page]:text-text"
               >
                 {row.label}
               </Link>

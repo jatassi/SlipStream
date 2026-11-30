@@ -49,7 +49,7 @@ function Picker() {
           setChosen(folders[index] ?? "a missing row");
         }}
         renderRow={(row, isActive) => (
-          <div className={`h-11 ${isActive ? "bg-fill-hover" : ""}`}>{row}</div>
+          <div className={`h-11 ${isActive ? "bg-btn2h" : ""}`}>{row}</div>
         )}
       />
     </div>

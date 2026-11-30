@@ -38,7 +38,7 @@ export function ConnectionsSection() {
         <Empty look="sheet">{sentence}</Empty>
       ) : (
         <div className="flex flex-col gap-3">
-          <p className="text-ink-1 text-pretty">{sentence}</p>
+          <p className="text-text text-pretty">{sentence}</p>
           <ConnectionList connections={connections} clock={clock} {...choices} />
         </div>
       )}

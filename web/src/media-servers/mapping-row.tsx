@@ -61,7 +61,7 @@ export function MappingRow({ folders, ...row }: Row & { folders: string }) {
   return (
     <fieldset
       aria-labelledby={titleId}
-      className="flex flex-col gap-3 rounded-card bg-glass px-4 py-3 ring-1 ring-hairline ring-inset"
+      className="flex flex-col gap-3 rounded-card bg-panel px-4 py-3 ring-1 ring-line ring-inset"
     >
       <form.Subscribe selector={(state) => state.values.mappings[index]}>
         {(value) => {
@@ -70,10 +70,10 @@ export function MappingRow({ folders, ...row }: Row & { folders: string }) {
           return (
             <>
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                <h4 id={titleId} className="font-semibold text-ink-1">
+                <h4 id={titleId} className="font-title text-text">
                   {view.rootName}
                 </h4>
-                <span className="text-meta text-ink-3">On {view.rootNode.name}</span>
+                <span className="text-small text-muted">On {view.rootNode.name}</span>
                 {value?.shown === true && view.guess && prefilled && <Chip>Guess</Chip>}
               </div>
               {view.words !== undefined && prefilled && (

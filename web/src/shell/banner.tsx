@@ -14,12 +14,12 @@ function DesktopBanner({ next }: { next: Next | "loading" }) {
   return (
     <aside
       aria-label="Reconciling"
-      className="flex flex-wrap items-center gap-x-6 gap-y-3 bg-glass px-7 py-3 text-body shadow-[inset_0_-1px_0_var(--color-hairline)]"
+      className="flex flex-wrap items-center gap-x-6 gap-y-3 bg-panel px-7 py-3 text-body shadow-[inset_0_-1px_0_var(--line)]"
     >
       <Spinner />
       <div className="flex min-w-0 flex-1 basis-[420px] flex-col gap-0.5">
-        <p className="text-ink-1">{bannerLead}</p>
-        {next !== "loading" && <p className="text-ink-2">{next.sentence}</p>}
+        <p className="text-text">{bannerLead}</p>
+        {next !== "loading" && <p className="text-muted">{next.sentence}</p>}
       </div>
       <div className="flex flex-wrap items-center gap-2">
         {only !== undefined && <ContinueWithout node={only} look="primary" />}
@@ -41,14 +41,14 @@ function PhoneBanner({ next }: { next: Next | "loading" }) {
     >
       <Link
         to="/reconciling"
-        className="flex items-center gap-3 rounded-card bg-chrome px-4 py-3 shadow-float ring-1 ring-hairline ring-inset backdrop-blur-[24px] backdrop-saturate-[1.6]"
+        className="flex items-center gap-3 rounded-card bg-ground/64 px-4 py-3 shadow-halo ring-1 ring-line ring-inset backdrop-blur-[24px] backdrop-saturate-[1.6]"
       >
         <Spinner />
-        <span className="flex min-w-0 flex-1 flex-col gap-0.5 text-meta">
-          <span className="text-ink-1">{bannerLead}</span>
-          {next !== "loading" && <span className="text-ink-2">{next.sentence}</span>}
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5 text-small">
+          <span className="text-text">{bannerLead}</span>
+          {next !== "loading" && <span className="text-muted">{next.sentence}</span>}
         </span>
-        <Icon icon={ArrowRight01Icon} className="size-5 shrink-0 text-ink-3" />
+        <Icon icon={ArrowRight01Icon} className="size-5 shrink-0 text-muted" />
       </Link>
     </aside>
   );

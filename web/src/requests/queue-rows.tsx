@@ -31,7 +31,7 @@ function Title({ row, onOpen }: { row: RequestsAdminRequest; onOpen: (id: string
     return (
       <button
         type="button"
-        className="rounded-item text-left hover:underline"
+        className="rounded-field text-left hover:underline"
         onClick={() => {
           onOpen(row.id);
         }}
@@ -46,7 +46,7 @@ function Title({ row, onOpen }: { row: RequestsAdminRequest; onOpen: (id: string
     <Link
       to="/works/$workId"
       params={{ workId: row.workId }}
-      className="rounded-item hover:underline"
+      className="rounded-field hover:underline"
     >
       {row.label}
     </Link>
@@ -58,8 +58,8 @@ function Notes({ row, warnings }: { row: RequestsAdminRequest; warnings: readonl
     return null;
   }
   return (
-    <span className="flex flex-col gap-1 pt-1 text-meta">
-      {row.note !== undefined && <span className="text-ink-2">{`"${row.note}"`}</span>}
+    <span className="flex flex-col gap-1 pt-1 text-small">
+      {row.note !== undefined && <span className="text-muted">{`"${row.note}"`}</span>}
       {warnings.map((warning) => (
         <SignalLine key={warning} tone="warn">
           {warning}

@@ -18,10 +18,10 @@ const outcomeWords: { readonly [O in ImportsImportFileOutcome]: string } = {
 export function FileLine({ file }: { file: ImportsImportFile }) {
   return (
     <li className="flex min-w-0 flex-col gap-0.5">
-      <span className="font-semibold text-ink-1 wrap-anywhere">
+      <span className="font-title text-text wrap-anywhere">
         <Data>{nameOf(file.path)}</Data>
       </span>
-      <span className="text-ink-2">
+      <span className="text-muted">
         {outcomeWords[file.outcome]}
         {file.reason?.sentence === undefined || file.reason.sentence === null
           ? ""

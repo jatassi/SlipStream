@@ -18,7 +18,7 @@ export function ShownPassphrase({ passphrase }: { passphrase: string }) {
   return (
     <div className="flex flex-col gap-2">
       <ReadOnlyField label="Backup passphrase" value={passphrase} />
-      <p className="text-ink-2">{passphraseAbout}</p>
+      <p className="text-muted">{passphraseAbout}</p>
     </div>
   );
 }
@@ -42,7 +42,7 @@ export function PassphraseSection({
   return (
     <Section title="Backup passphrase">
       <div className="flex flex-col items-start gap-3">
-        <p className="text-ink-2">{savedWords(state, clock)}</p>
+        <p className="text-muted">{savedWords(state, clock)}</p>
         {shown !== undefined && (
           <div className="self-stretch">
             <ShownPassphrase passphrase={shown} />

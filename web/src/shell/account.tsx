@@ -37,7 +37,7 @@ export function Avatar({ name }: { name: string }) {
   return (
     <span
       aria-hidden="true"
-      className="grid size-7 shrink-0 place-items-center rounded-capsule bg-fill-hover text-chip text-ink-1 ring-1 ring-hairline-strong ring-inset"
+      className="grid size-7 shrink-0 place-items-center rounded-pill bg-btn2h text-chip text-text ring-1 ring-line-float ring-inset"
     >
       {name.trim().charAt(0).toUpperCase()}
     </span>

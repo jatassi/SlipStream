@@ -15,7 +15,7 @@ const subjectOf = (signal: Signal, names: Names) => {
 function Held({ row, names }: { row: Row; names: Names }) {
   return (
     <li className="flex min-w-0 flex-col gap-0.5 py-1.5">
-      <span className="truncate font-semibold">{names.work(row.workId) ?? row.name}</span>
+      <span className="truncate font-title">{names.work(row.workId) ?? row.name}</span>
       <span className="truncate opacity-80">
         <Data>{row.name}</Data> · {names.node(row.nodeId)}
       </span>

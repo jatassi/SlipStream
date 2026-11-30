@@ -89,7 +89,7 @@ function ActionSheet({ trigger, label, items }: MenuProps) {
 const popup = `group/rows max-h-[min(400px,var(--available-height))] min-w-[220px] overflow-y-auto p-1 ${floatingPanel}`;
 
 const item =
-  "flex h-(--menu-item-height) cursor-default items-center gap-2 rounded-item px-3 text-(length:--body-size) leading-(--body-line-height) outline-none select-none data-disabled:opacity-40 data-highlighted:bg-fill-hover focus-visible:shadow-[inset_0_-2px_0_var(--color-glow)]";
+  "flex h-(--menu-item-height) cursor-default items-center gap-2 rounded-field px-3 text-(length:--body-size) leading-(--body-line-height) outline-none select-none data-disabled:opacity-40 data-highlighted:bg-btn2h focus-visible:shadow-[inset_0_-2px_0_var(--text)]";
 
 function ItemIcon({ icon }: { icon: IconSvgElement | undefined }) {
   return icon ? (
@@ -111,7 +111,7 @@ function PopupMenu({ trigger, label, items }: MenuProps) {
             <BaseMenu.Popup aria-label={label} className={popup}>
               {groupsOf(items).map((group, index) => (
                 <Fragment key={keyOf(group)}>
-                  {index > 0 && <BaseMenu.Separator className="mx-2 my-1 h-px bg-hairline" />}
+                  {index > 0 && <BaseMenu.Separator className="mx-2 my-1 h-px bg-line" />}
                   {group.map((entry) =>
                     entry.kind === "toggle" ? (
                       <BaseMenu.CheckboxItem
@@ -124,7 +124,7 @@ function PopupMenu({ trigger, label, items }: MenuProps) {
                       >
                         <ItemIcon icon={entry.icon} />
                         <span className="flex-1">{entry.label}</span>
-                        <BaseMenu.CheckboxItemIndicator className="text-glow">
+                        <BaseMenu.CheckboxItemIndicator className="text-text">
                           <Icon icon={Tick02Icon} className="size-4" />
                         </BaseMenu.CheckboxItemIndicator>
                       </BaseMenu.CheckboxItem>

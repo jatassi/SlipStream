@@ -24,10 +24,10 @@ export function Mark({
         strokeWidth="8"
         strokeLinecap="round"
         strokeLinejoin="round"
-        className="stroke-ink-1"
+        className="stroke-text"
       />
-      <circle cx="52" cy="14" r="5.5" className="fill-glow" />
-      <circle cx="12" cy="50" r="5.5" className="fill-glow" />
+      <circle cx="52" cy="14" r="5.5" className="fill-text" />
+      <circle cx="12" cy="50" r="5.5" className="fill-text" />
     </svg>
   );
 }

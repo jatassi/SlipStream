@@ -20,7 +20,7 @@ export function useCategoryCheck(category: HealthCategory) {
       </Button>
     ) : undefined,
     answer: check.data !== undefined && (
-      <div className="mb-3 text-ink-2">
+      <div className="mb-3 text-muted">
         <Checked unreached={check.data.unreached} />
       </div>
     ),

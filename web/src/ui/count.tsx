@@ -10,17 +10,17 @@ const dots: { readonly [D in CountDot]: { word: string; dot: ReactElement } } = 
   live: { word: "live", dot: <LiveDot /> },
   warn: {
     word: "needs attention",
-    dot: <span aria-hidden="true" className="size-1.5 shrink-0 rounded-capsule bg-warn" />,
+    dot: <span aria-hidden="true" className="size-1.5 shrink-0 rounded-pill bg-run" />,
   },
   fail: {
     word: "failed",
-    dot: <span aria-hidden="true" className="size-1.5 shrink-0 rounded-capsule bg-fail" />,
+    dot: <span aria-hidden="true" className="size-1.5 shrink-0 rounded-pill bg-bad" />,
   },
 };
 
 export function Count({ value, dot }: { value: number; dot?: CountDot | undefined }) {
   return (
-    <span className="inline-flex items-center gap-1.5 text-label text-ink-3 tabular-nums">
+    <span className="inline-flex items-center gap-1.5 text-label text-muted tabular-nums">
       {dot === undefined ? null : dots[dot].dot}
       {value}
       {dot === undefined ? null : <span className="sr-only"> {dots[dot].word}</span>}

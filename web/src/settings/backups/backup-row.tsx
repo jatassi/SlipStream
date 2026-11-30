@@ -23,12 +23,12 @@ function BackupFacts({ backup, copies }: { backup: BackupsBackup; copies: string
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-0.5">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <span className="font-semibold text-ink-1">
+        <span className="font-title text-text">
           <RelativeTime at={backup.takenAt} form="clock" />
         </span>
         <StateMark backup={backup} />
       </div>
-      <p className="text-meta text-ink-3">
+      <p className="text-small text-muted">
         {triggerWords[backup.trigger]} · SlipStream {backup.version} · {bytes(backup.size)}
         {backup.whileReconciling && (
           <>
@@ -37,7 +37,7 @@ function BackupFacts({ backup, copies }: { backup: BackupsBackup; copies: string
           </>
         )}
       </p>
-      {copies !== undefined && <p className="text-meta text-ink-3">{copies}</p>}
+      {copies !== undefined && <p className="text-small text-muted">{copies}</p>}
     </div>
   );
 }
@@ -53,7 +53,7 @@ export function BackupRow({
   const copies = copiesLine(backup, destinations, names);
   const from = whenWords(backup.takenAt, "from", clock);
   return (
-    <li className="relative flex items-center gap-3 px-4 py-2.5 not-first:before:absolute not-first:before:inset-x-0 not-first:before:top-0 not-first:before:h-px not-first:before:bg-hairline in-data-[density=touch]:not-first:before:left-4">
+    <li className="relative flex items-center gap-3 px-4 py-2.5 not-first:before:absolute not-first:before:inset-x-0 not-first:before:top-0 not-first:before:h-px not-first:before:bg-line in-data-[density=touch]:not-first:before:left-4">
       <BackupFacts backup={backup} copies={copies} />
       <BackupMenu
         backup={backup}

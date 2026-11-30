@@ -28,7 +28,7 @@ function Older({ draft, saved }: { draft: TargetDraft; saved: SavedConversion })
   return (
     <div className="flex flex-col items-start gap-2">
       <div className="flex flex-wrap items-center gap-3">
-        <p className="text-ink-1">{olderWords(saved.older)}</p>
+        <p className="text-text">{olderWords(saved.older)}</p>
         <Button busy={opening.busy} onClick={opening.run}>
           Remake…
         </Button>

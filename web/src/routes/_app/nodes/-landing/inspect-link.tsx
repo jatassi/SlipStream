@@ -34,7 +34,7 @@ export function LinkWords({
                 : `${worker.name} sends ${landing.controller} ${megabits(sample.baBps)} and receives ${megabits(sample.abBps)}. This includes the link and every Transfer between them.`}
             </p>
             {link.rttMs !== undefined && (
-              <p className="mt-2 text-ink-3">Each round trip takes {link.rttMs} ms.</p>
+              <p className="mt-2 text-muted">Each round trip takes {link.rttMs} ms.</p>
             )}
           </>
         ) : (

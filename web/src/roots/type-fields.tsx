@@ -43,7 +43,7 @@ export function DefaultChoice({
       onCheckedChange={onMakeDefaultChange}
     />
   ) : (
-    <p className="text-ink-3">
+    <p className="text-muted">
       It becomes the default for {label}, so new {label.toLowerCase()} go there.
     </p>
   );

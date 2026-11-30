@@ -57,7 +57,7 @@ export const AddressField = withFieldGroup({
             )}
           </group.Field>
           {typeable && (
-            <p className="text-meta text-ink-3 in-data-[density=touch]:text-body-touch">
+            <p className="text-small text-muted in-data-[density=touch]:text-body">
               Choose an address for {name}, or type a new one if {name} moves.
             </p>
           )}

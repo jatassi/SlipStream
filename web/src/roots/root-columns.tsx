@@ -20,13 +20,13 @@ function FolderCell({ root, node }: { root: RootsRoot; node: string }) {
         {root.default && <Chip>Default</Chip>}
       </span>
       {root.rehome !== undefined && (
-        <span className="text-meta text-ink-3">
+        <span className="text-small text-muted">
           Checking its files at a new place, {counted.format(root.rehome.checked)} of{" "}
           {counted.format(root.rehome.total)}
         </span>
       )}
       {state.tone !== "ready" && (
-        <span className={`text-meta ${state.tone === "warn" ? "text-warn-ink" : "text-ink-3"}`}>
+        <span className={`text-small ${state.tone === "warn" ? "text-run" : "text-muted"}`}>
           {state.words(node)}
         </span>
       )}

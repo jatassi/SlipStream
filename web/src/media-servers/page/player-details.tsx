@@ -123,7 +123,7 @@ export function PlayerDetails({
   const outcomes = player.groups.flatMap((group) => group.outcomes);
   return (
     <Details>
-      <div className="flex flex-col gap-3 pt-1 text-meta">
+      <div className="flex flex-col gap-3 pt-1 text-small">
         <p>{`Direct play ${player.directPlays} · Direct stream ${player.directStreams} · Transcode ${player.transcoded}`}</p>
         {player.groups.map((group) => (
           <GroupDetail

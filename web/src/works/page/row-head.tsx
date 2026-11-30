@@ -44,8 +44,8 @@ export function RowHead({ row, shown }: { row: MatrixRow; shown: MatrixShown }) 
   return (
     <div className="flex items-start justify-between gap-2">
       <div className="flex min-w-0 flex-col">
-        <span className="font-semibold text-ink-1">{row.name}</span>
-        <span className="text-meta text-ink-3">{editionsSource(shown.wants)}</span>
+        <span className="font-title text-text">{row.name}</span>
+        <span className="text-small text-muted">{editionsSource(shown.wants)}</span>
       </div>
       {entries.length > 0 && (
         <Menu

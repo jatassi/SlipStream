@@ -31,7 +31,7 @@ export function DialogClose({ children }: { children: ReactElement }) {
 }
 
 const popup =
-  "max-h-full max-w-full overflow-y-auto rounded-dialog bg-popover p-6 text-ink-1 shadow-float-large outline-none backdrop-blur-[30px] backdrop-saturate-[1.7] transition-[scale,opacity] duration-(--duration-dialog) ease-spring data-starting-style:opacity-0 data-ending-style:opacity-0 motion-safe:data-starting-style:scale-[.96] motion-safe:data-ending-style:scale-[.96]";
+  "max-h-full max-w-full overflow-y-auto rounded-dialog bg-overlay p-6 text-text shadow-halo outline-none backdrop-blur-[30px] backdrop-saturate-[1.7] transition-[scale,opacity] duration-(--t-dialog-in) ease-kit data-starting-style:opacity-0 data-ending-style:opacity-0 motion-safe:data-starting-style:scale-[.96] motion-safe:data-ending-style:scale-[.96]";
 
 function CentredDialog({
   title,
@@ -48,7 +48,7 @@ function CentredDialog({
       <BaseDialog.Root {...root}>
         {trigger && <BaseDialog.Trigger render={trigger} />}
         <BaseDialog.Portal data-density={density}>
-          <BaseDialog.Backdrop className="fixed inset-0 bg-[rgb(0_0_0/0.5)] transition-opacity duration-(--duration-dialog) ease-spring data-starting-style:opacity-0 data-ending-style:opacity-0" />
+          <BaseDialog.Backdrop className="fixed inset-0 bg-[rgb(0_0_0/0.5)] transition-opacity duration-(--t-dialog-in) ease-kit data-starting-style:opacity-0 data-ending-style:opacity-0" />
           <BaseDialog.Viewport className="fixed inset-0 grid place-items-center p-4">
             <BaseDialog.Popup
               aria-modal="true"

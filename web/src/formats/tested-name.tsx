@@ -18,7 +18,7 @@ import {
 function Part({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-1.5">
-      <h3 className="font-semibold text-ink-1">{title}</h3>
+      <h3 className="font-title text-text">{title}</h3>
       {children}
     </div>
   );
@@ -49,7 +49,7 @@ function Format({ format }: { format: FormatsExplained }) {
   return (
     <li className="flex flex-col gap-1">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <span className="font-semibold text-ink-1">{format.name}</span>
+        <span className="font-title text-text">{format.name}</span>
         {format.draft && <Chip>Draft</Chip>}
         <span>{formatResult(format)}</span>
       </div>
@@ -57,10 +57,10 @@ function Format({ format }: { format: FormatsExplained }) {
         {format.conditions.map((condition, index) => (
           // A format can hold two conditions of one name.
           <li key={`${String(index)} ${condition.name}`} className="flex flex-wrap gap-x-2">
-            <span className="text-ink-1">{condition.name}</span>
+            <span className="text-text">{condition.name}</span>
             <span>{conditionResult(condition)}</span>
             {conditionNotes(condition).map((note) => (
-              <span key={note} className="text-ink-3">
+              <span key={note} className="text-muted">
                 {note}
               </span>
             ))}
@@ -98,7 +98,7 @@ function Targets({ result }: { result: FormatsParsed }) {
           {result.targets.map((target) => (
             <li key={target.targetId} className="flex flex-col gap-0.5">
               <div className="flex flex-wrap gap-x-3">
-                <span className="font-semibold text-ink-1">{target.name}</span>
+                <span className="font-title text-text">{target.name}</span>
                 <span className="tabular-nums">Score {target.score}</span>
                 <span>{verdictWords(result, target.wouldFill)}</span>
               </div>
@@ -119,10 +119,10 @@ function Targets({ result }: { result: FormatsParsed }) {
 
 export function TestedName({ result }: { result: FormatsParsed }) {
   return (
-    <li className="border-t border-hairline py-3 first:border-t-0 first:pt-0">
+    <li className="border-t border-line py-3 first:border-t-0 first:pt-0">
       <Details
         summary={result.sentence}
-        action={<Data className="wrap-anywhere text-ink-3">{result.name}</Data>}
+        action={<Data className="wrap-anywhere text-muted">{result.name}</Data>}
       >
         <div className="mt-1 flex flex-col gap-4">
           <ReadFacts facts={result.facts} />

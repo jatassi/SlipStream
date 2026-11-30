@@ -19,13 +19,13 @@ function DestinationRow({
   return (
     <li
       aria-label={`${node}: ${destination.folder}`}
-      className="relative flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 not-first:before:absolute not-first:before:inset-x-0 not-first:before:top-0 not-first:before:h-px not-first:before:bg-hairline"
+      className="relative flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 not-first:before:absolute not-first:before:inset-x-0 not-first:before:top-0 not-first:before:h-px not-first:before:bg-line"
     >
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <p className="font-semibold text-ink-1">
+        <p className="font-title text-text">
           {node}: <Data className="break-all">{destination.folder}</Data>
         </p>
-        <p className="text-meta text-ink-3">{destinationWords(destination, node, clock)}</p>
+        <p className="text-small text-muted">{destinationWords(destination, node, clock)}</p>
       </div>
       <RemoveButton destination={destination} node={node} />
     </li>
@@ -50,14 +50,14 @@ export function DestinationsSection({
       action={<AddDestinationButton nodes={nodes} />}
     >
       {destinations.length === 0 ? (
-        <p className="text-ink-2">
+        <p className="text-muted">
           Every Backup is only on this machine. Add a folder on another Node or disk to keep a copy
           there.
         </p>
       ) : (
         <ul
           aria-label="Backup destinations"
-          className="rounded-card bg-glass ring-1 ring-hairline ring-inset"
+          className="rounded-card bg-panel ring-1 ring-line ring-inset"
         >
           {destinations.map((destination) => (
             <DestinationRow

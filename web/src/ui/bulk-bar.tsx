@@ -22,7 +22,7 @@ export type BulkBarAction = {
 // It floats at the bottom of the view, above a phone's tabs, and comes after
 // the rows so that opening it never moves them.
 const floating =
-  "sticky z-10 mt-4 flex items-center gap-2 rounded-card bg-popover py-2 pl-4 shadow-float ring-1 ring-hairline ring-inset backdrop-blur-[30px] backdrop-saturate-[1.7]";
+  "sticky z-10 mt-4 flex items-center gap-2 rounded-card bg-overlay py-2 pl-4 shadow-halo ring-1 ring-line ring-inset backdrop-blur-[30px] backdrop-saturate-[1.7]";
 
 const placed = {
   phone: "bottom-[calc(env(safe-area-inset-bottom)+57px)] pr-2",
@@ -126,7 +126,7 @@ export function BulkBar({
       aria-label={`Selected ${of}`}
       className={`${floating} ${placed[phone ? "phone" : "desktop"]}`}
     >
-      <span className="mr-auto min-w-0 text-ink-1 tabular-nums">{summary}</span>
+      <span className="mr-auto min-w-0 text-text tabular-nums">{summary}</span>
       {phone ? (
         <BulkMenu
           name={`Actions for the selected ${of}`}

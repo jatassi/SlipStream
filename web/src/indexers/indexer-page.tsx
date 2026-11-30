@@ -18,15 +18,15 @@ const waitsOnLapsedHome = (indexer: IndexersIndexer) =>
   indexer.signsIn && indexer.waits?.kind === "waiting" && indexer.waits.lapsed;
 
 function Lead({ indexer }: { indexer: IndexersIndexer }) {
-  const type = useShell() === "phone" ? "text-sentence-touch" : "text-sentence";
+  const type = useShell() === "phone" ? "text-dialog-title font-title" : "text-title font-title";
   return (
     <div className="flex flex-col gap-2">
       <div className={type}>
         <StatusLine indexer={indexer} />
       </div>
-      {indexer.fix !== null && <p className="text-ink-1">{indexer.fix}</p>}
+      {indexer.fix !== null && <p className="text-text">{indexer.fix}</p>}
       {indexer.notes.map((note) => (
-        <p key={note} className="text-ink-2">
+        <p key={note} className="text-muted">
           {note}
         </p>
       ))}

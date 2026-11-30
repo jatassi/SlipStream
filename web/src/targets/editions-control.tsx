@@ -22,7 +22,7 @@ function Meaning({ sentence }: { sentence: EditionsSentence }) {
           {sentence.text}
         </Callout>
       ) : (
-        <p className="text-ink-1">{sentence.text}</p>
+        <p className="text-text">{sentence.text}</p>
       )}
     </div>
   );
@@ -50,7 +50,7 @@ function ChosenCuts({
           onChange={(rows) => {
             onChange({ ...value, cuts: keysOf(tiersOf(rows).flat()) });
           }}
-          renderRow={(key) => <span className="text-ink-1">{nameOf(key)}</span>}
+          renderRow={(key) => <span className="text-text">{nameOf(key)}</span>}
           renderTrailing={(key) => (
             <RemoveButton
               name={nameOf(key)}

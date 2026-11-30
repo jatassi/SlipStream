@@ -21,13 +21,13 @@ export function ConvertingSection({ node }: { node: NodesNode }) {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-2">
-        <p className="text-ink-1">{convertsWith(node.name, converting)}</p>
+        <p className="text-text">{convertsWith(node.name, converting)}</p>
         {running > 0 && (
-          <p className="text-ink-2">
+          <p className="text-muted">
             <Link
               to="/activity/conversions"
               search={{ node: node.id }}
-              className="underline decoration-ink-3 underline-offset-4 hover:decoration-ink-1"
+              className="underline decoration-muted underline-offset-4 hover:decoration-text"
             >
               {running === 1 ? "1 Conversion" : `${String(running)} Conversions`}
             </Link>{" "}

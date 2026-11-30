@@ -11,8 +11,8 @@ export const findingsOf = (probes: readonly NodesProbe[]): Finding[] =>
   );
 
 const looks = {
-  weak: { icon: signals.warn.icon, ink: "text-warn", word: "Weak" },
-  fails: { icon: signals.fail.icon, ink: "text-fail-ink", word: "Fails" },
+  weak: { icon: signals.warn.icon, ink: "text-run", word: "Weak" },
+  fails: { icon: signals.fail.icon, ink: "text-bad", word: "Fails" },
 } as const;
 
 /** The probes a Node runs on itself that found it weak or failing, each in words. */
@@ -23,7 +23,7 @@ export function Findings({ findings, label }: { findings: readonly Finding[]; la
   return (
     <ul aria-label={label} className="flex flex-col gap-1">
       {findings.map(({ fit, words }) => (
-        <li key={words} className="flex items-start gap-1.5 text-meta text-ink-2">
+        <li key={words} className="flex items-start gap-1.5 text-small text-muted">
           <Icon icon={looks[fit].icon} className={`mt-0.5 size-3.5 shrink-0 ${looks[fit].ink}`} />
           <span>
             <span className="sr-only">{looks[fit].word}: </span>

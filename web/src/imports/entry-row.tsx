@@ -12,12 +12,12 @@ import { filesWords, named, reasonsOf } from "./words";
 function Suggestion({ entry }: { entry: RootEntry }) {
   const { suggestion } = entry;
   if (suggestion === null) {
-    return <p className="text-ink-2">No match yet.</p>;
+    return <p className="text-muted">No match yet.</p>;
   }
   return (
     <p className="flex flex-wrap items-center gap-2">
-      <span className="text-ink-2">Suggested match</span>
-      <span className="font-semibold">{named(suggestion.label, suggestion.year)}</span>
+      <span className="text-muted">Suggested match</span>
+      <span className="font-title">{named(suggestion.label, suggestion.year)}</span>
       {suggestion.workId !== null && <Chip>In the library</Chip>}
     </p>
   );
@@ -32,15 +32,15 @@ export function EntryRow({ entry, type }: { entry: RootEntry; type: WorksContent
   return (
     <li
       aria-label={entry.folder}
-      className="flex gap-3 rounded-card bg-glass p-4 ring-1 ring-hairline ring-inset"
+      className="flex gap-3 rounded-card bg-panel p-4 ring-1 ring-line ring-inset"
     >
       <Artwork use="poster" size="row" url={entry.suggestion?.posterUrl ?? undefined} />
       <div className="flex min-w-0 flex-1 flex-col items-start gap-2">
         <div className="flex min-w-0 flex-col gap-0.5">
-          <span className="font-semibold text-ink-1 wrap-anywhere">
+          <span className="font-title text-text wrap-anywhere">
             <Data>{entry.folder}</Data>
           </span>
-          <span className="text-meta text-ink-3">
+          <span className="text-small text-muted">
             {filesWords(entry.files.length)} · {bytes(size)}
             {qualities.map((quality) => (
               <span key={quality}>

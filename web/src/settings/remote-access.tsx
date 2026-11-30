@@ -44,7 +44,7 @@ function RemoteAccessSection() {
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-col items-start gap-3">
-        <p className="text-ink-2">
+        <p className="text-muted">
           SlipStream checks whether players outside your home can connect to what you set up for use
           away from home, and warns in Health when a route keeps failing.
         </p>

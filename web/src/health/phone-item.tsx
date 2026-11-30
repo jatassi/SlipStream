@@ -26,7 +26,7 @@ export function PhoneItem({ category, item }: { category: HealthCategoryID; item
         >
           {chip}
           <span className="min-w-0 flex-1">
-            <span className="block truncate font-semibold">{item.subject}</span>
+            <span className="block truncate font-title">{item.subject}</span>
             <span className={`line-clamp-2 ${look.dim}`}>{item.text}</span>
           </span>
           <Icon icon={ArrowRight01Icon} className={`size-4 shrink-0 ${look.dim}`} />

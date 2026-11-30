@@ -40,14 +40,14 @@ export type StateMark = StatusMark & { readonly square: string; readonly bar: st
 export type MarksFor<S extends string> = { readonly [K in S]: StateMark };
 
 const hatch =
-  "bg-[repeating-linear-gradient(135deg,var(--color-ink-2)_0_1.5px,transparent_1.5px_4px)] ring-1 ring-hairline-strong ring-inset";
-const hairline = "ring-1 ring-hairline-strong ring-inset";
+  "bg-[repeating-linear-gradient(135deg,var(--muted)_0_1.5px,transparent_1.5px_4px)] ring-1 ring-line-float ring-inset";
+const hairline = "ring-1 ring-line-float ring-inset";
 
 /** Every state in the wire's order, what needs attention first, which the bar, sort, filter and hero follow. */
 export const stateOrder: readonly FilesState[] = wireStates.options;
 
 export const statusMarks = {
-  failed: { word: "Failed", icon: Alert02Icon, tone: "fail", square: "bg-fail", bar: "bg-fail" },
+  failed: { word: "Failed", icon: Alert02Icon, tone: "fail", square: "bg-bad", bar: "bg-bad" },
   missing: {
     word: "Missing",
     icon: DashedLineCircleIcon,
@@ -60,24 +60,24 @@ export const statusMarks = {
     icon: Download04Icon,
     tone: "live",
     square:
-      "overflow-hidden shadow-live-glow ring-1 ring-[hsl(var(--h)_90%_65%/.32)] ring-inset after:absolute after:inset-x-0 after:bottom-0 after:h-1/2 after:bg-linear-to-t after:from-glow after:to-solid",
-    bar: "bg-linear-to-r from-glow to-solid shadow-live-glow",
+      "overflow-hidden ring-1 ring-[hsl(var(--h)_90%_65%/.32)] ring-inset after:absolute after:inset-x-0 after:bottom-0 after:h-1/2 after:bg-linear-to-t after:from-text after:to-ink",
+    bar: "bg-linear-to-r from-text to-ink",
   },
   converting: {
     word: "Converting",
     icon: Exchange01Icon,
     tone: "live",
     square:
-      "overflow-hidden shadow-live-glow ring-1 ring-[hsl(var(--h)_90%_65%/.32)] ring-inset after:absolute after:inset-y-0 after:left-0 after:w-1/2 after:bg-linear-to-r after:from-glow after:to-solid",
-    bar: "bg-linear-to-r from-solid to-glow shadow-live-glow",
+      "overflow-hidden ring-1 ring-[hsl(var(--h)_90%_65%/.32)] ring-inset after:absolute after:inset-y-0 after:left-0 after:w-1/2 after:bg-linear-to-r after:from-text after:to-ink",
+    bar: "bg-linear-to-r from-ink to-text",
   },
   upgradable: {
     word: "Upgrade available",
     icon: CircleArrowUp01Icon,
     tone: "neutral",
     square:
-      "ring-2 ring-solid ring-inset after:absolute after:inset-1.25 after:rounded-capsule after:bg-solid",
-    bar: "ring-1 ring-solid ring-inset",
+      "ring-2 ring-ink ring-inset after:absolute after:inset-1.25 after:rounded-pill after:bg-ink",
+    bar: "ring-1 ring-ink ring-inset",
   },
   unreleased: {
     word: "Unreleased",
@@ -86,5 +86,5 @@ export const statusMarks = {
     square: hairline,
     bar: hairline,
   },
-  met: { word: "Met", icon: Tick02Icon, tone: "met", square: "bg-solid", bar: "bg-solid" },
+  met: { word: "Met", icon: Tick02Icon, tone: "met", square: "bg-ink", bar: "bg-ink" },
 } as const satisfies MarksFor<FilesState>;

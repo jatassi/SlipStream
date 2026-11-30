@@ -13,10 +13,10 @@ export const notMonitored: StatusMark = {
 };
 
 const inks: { readonly [T in Exclude<Tone, "fail" | "warn">]: string } = {
-  quiet: "text-ink-3",
-  neutral: "text-ink-2",
-  live: "text-ink-1 [&_svg]:text-glow",
-  met: "text-ink-1",
+  quiet: "text-muted",
+  neutral: "text-muted",
+  live: "text-text [&_svg]:text-text",
+  met: "text-text",
 };
 
 /**
@@ -46,7 +46,7 @@ export function Mark({
           <SignalChip kind={mark.tone}>{words}</SignalChip>
         ) : (
           <span
-            className={`inline-flex items-center gap-1 text-meta whitespace-nowrap ${inks[mark.tone]}`}
+            className={`inline-flex items-center gap-1 text-small whitespace-nowrap ${inks[mark.tone]}`}
           >
             <Icon icon={mark.icon} className="size-3.5 shrink-0" />
             {words}

@@ -31,9 +31,9 @@ function DaySection({
       {...(isToday && { "aria-current": "date" as const })}
       className="flex w-full flex-col gap-2"
     >
-      <h3 className="flex items-center gap-2 text-heading text-ink-1">
+      <h3 className="flex items-center gap-2 text-body font-title text-text">
         {words}
-        {isToday && <span className="text-label text-glow">Today</span>}
+        {isToday && <span className="text-label text-text">Today</span>}
       </h3>
       <List label={words}>
         {rows.map((row) => (
@@ -57,7 +57,7 @@ function Days({
   withKind: boolean;
 }) {
   if (answer.days.length === 0) {
-    return <p className="text-ink-2">{listEmptyWords(place)}</p>;
+    return <p className="text-muted">{listEmptyWords(place)}</p>;
   }
   const today = isoDay(answer.today);
   return answer.days.map(({ day, rows }) => (
@@ -97,7 +97,7 @@ export function ListView({
   };
   return (
     <div className="flex flex-col items-start gap-6 @container">
-      <h2 className="text-heading text-ink-1">{spanWords(place.from, addDays(place.to, -1))}</h2>
+      <h2 className="text-body font-title text-text">{spanWords(place.from, addDays(place.to, -1))}</h2>
       <Button
         size="small"
         onClick={() => {

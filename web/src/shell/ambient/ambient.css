@@ -1,13 +1,13 @@
 :root {
   transition:
-    --h var(--duration-ambient) var(--ease-standard),
-    --s var(--duration-ambient) var(--ease-standard);
+    --h var(--t-palette) var(--ease),
+    --s var(--t-palette) var(--ease);
 }
 
 [data-ambient-backdrop] {
   transition:
-    opacity var(--duration-ambient) var(--ease-standard),
-    scale var(--duration-backdrop-settle) var(--ease-standard);
+    opacity var(--t-palette) var(--ease),
+    scale var(--t-big) var(--ease);
 }
 
 @starting-style {

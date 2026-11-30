@@ -17,9 +17,9 @@ function Content({ row, names }: { row: Row; names: Names }) {
   return (
     <>
       <InspectorSection>
-        <p className="text-sentence text-ink-1">{inspectorSentence(row, live, { node, clock })}</p>
+        <p className="text-title font-title text-text">{inspectorSentence(row, live, { node, clock })}</p>
         {attachedSentence(row) !== undefined && (
-          <p className="mt-3 text-ink-2">{attachedSentence(row)}</p>
+          <p className="mt-3 text-muted">{attachedSentence(row)}</p>
         )}
         {row.fault !== undefined && (
           <p className="mt-3 flex flex-wrap items-center gap-2">

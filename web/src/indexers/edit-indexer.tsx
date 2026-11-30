@@ -31,7 +31,7 @@ function Secrets({ form, indexer }: { form: EditForm; indexer: IndexersIndexer }
           {(field) => <field.SecretField label="API key" saved />}
         </form.AppField>
       )}
-      <p className="text-meta text-ink-3 in-data-[density=touch]:text-body-touch">
+      <p className="text-small text-muted in-data-[density=touch]:text-body">
         Saving a new address or API key tests the Indexer first.
       </p>
     </>

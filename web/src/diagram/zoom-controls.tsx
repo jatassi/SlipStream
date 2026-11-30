@@ -13,7 +13,7 @@ export function ZoomControls({ zoom }: { zoom: Zoom }) {
   return (
     <fieldset
       aria-label="Zoom"
-      className="absolute top-3 right-3 flex items-center gap-2 rounded-capsule bg-popover px-2 py-1.5 shadow-float ring-1 ring-hairline backdrop-blur-[30px] backdrop-saturate-[1.7]"
+      className="absolute top-3 right-3 flex items-center gap-2 rounded-pill bg-overlay px-2 py-1.5 shadow-halo ring-1 ring-line backdrop-blur-[30px] backdrop-saturate-[1.7]"
     >
       <Tooltip label="Zoom out" shortcut={keys.out}>
         <IconButton
@@ -35,7 +35,7 @@ export function ZoomControls({ zoom }: { zoom: Zoom }) {
           }}
         />
       </Tooltip>
-      <span aria-hidden="true" className="h-5 w-px bg-hairline" />
+      <span aria-hidden="true" className="h-5 w-px bg-line" />
       <Tooltip label="Fit" shortcut={keys.fit}>
         <IconButton icon={FitToScreenIcon} label="Fit" disabled={zoom.fitted} onClick={zoom.fit} />
       </Tooltip>

@@ -15,7 +15,7 @@ export function RowFill({
 }) {
   const indicator = (
     <Progress.Indicator
-      className={`h-full bg-live-fill transition-[width,opacity] duration-(--duration-live-tick) ease-linear motion-reduce:transition-none ${paused ? "opacity-40" : ""}`}
+      className={`h-full bg-btn2 transition-[width,opacity] duration-1000 ease-linear motion-reduce:transition-none ${paused ? "opacity-40" : ""}`}
     />
   );
   return (

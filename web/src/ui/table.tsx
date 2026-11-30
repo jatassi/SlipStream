@@ -24,7 +24,7 @@ const lineHeight = {
 } as const;
 
 const rowLook =
-  "relative transition-colors duration-350 ease-standard *:shadow-[inset_0_1px_0_var(--color-hairline)] hover:bg-(--row-wash) has-focus-visible:bg-(--row-wash) has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-solid data-[tone=warn]:bg-warn-card/60 data-[tone=warn]:*:shadow-[inset_0_1px_0_var(--color-warn-line)]";
+  "relative transition-colors duration-350 ease-kit *:shadow-[inset_0_1px_0_var(--line)] hover:bg-(--row-wash) has-focus-visible:bg-(--row-wash) has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-solid data-[tone=warn]:*:shadow-[inset_0_1px_0_var(--line)]";
 
 const alignLook = { start: "text-left", end: "text-right" } as const;
 
@@ -47,10 +47,10 @@ function reflow(
   ${scope} thead { display: none; }
   ${scope} :is(table, tbody, tr) { display: block; }
   ${scope} tr { padding: 12px 16px; }
-  ${scope} tr + tr { box-shadow: inset 0 1px 0 var(--color-hairline); }
+  ${scope} tr + tr { box-shadow: inset 0 1px 0 var(--line); }
   ${scope} td { display: block; height: auto; min-height: 0; padding: 2px 0; box-shadow: none; text-align: start; }
   ${scope} td:empty { display: none; }
-  ${scope} td::before { content: attr(data-label); display: block; font-size: var(--text-label); color: var(--color-ink-3); }
+  ${scope} td::before { content: attr(data-label); display: block; font-size: var(--fs-label); color: var(--muted); }
 }`,
         ];
   return [...hidden, ...stacked].join("\n");
@@ -71,7 +71,7 @@ function Cell<Row>({
     <td
       data-col={column.id}
       data-label={column.header}
-      className={`px-4 align-middle text-(length:--body-size) leading-(--body-line-height) text-ink-1 ${lineHeight[lines]} ${alignLook[column.align ?? "start"]}`}
+      className={`px-4 align-middle text-(length:--body-size) leading-(--body-line-height) text-text ${lineHeight[lines]} ${alignLook[column.align ?? "start"]}`}
     >
       {target ?? column.cell(row)}
     </td>
@@ -91,7 +91,7 @@ function Head({
             key={col}
             data-col={col}
             scope="col"
-            className={`h-8 min-h-8 px-4 text-label text-ink-3 ${alignLook[align ?? "start"]}`}
+            className={`h-8 min-h-8 px-4 text-label text-muted ${alignLook[align ?? "start"]}`}
           >
             {header}
           </th>
@@ -126,7 +126,7 @@ function RowTarget<Row>({
       {selection.selected && (
         <span
           aria-hidden="true"
-          className="absolute inset-y-2 left-0 w-[3px] rounded-capsule bg-solid shadow-live-glow"
+          className="absolute inset-y-2 left-0 w-[3px] rounded-pill bg-ink"
         />
       )}
       {first.cell(row)}
@@ -190,7 +190,7 @@ export function Table<Row>({
   return (
     <div data-table-frame="" className="@container">
       <style>{reflow(id, columns, stackBelow)}</style>
-      <div data-table={id} className="rounded-card bg-glass ring-1 ring-hairline ring-inset">
+      <div data-table={id} className="rounded-card bg-panel ring-1 ring-line ring-inset">
         <table aria-label={label} className="w-full border-separate border-spacing-0">
           <Head columns={columns} />
           <tbody {...{ [rowGroup]: "" }}>

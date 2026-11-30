@@ -9,13 +9,13 @@ export function Wordmark({
 }) {
   return (
     <span
-      className={`inline-flex items-center gap-[calc(1.4em/3)] tracking-[-0.03em] text-ink-1 ${className}`}
+      className={`inline-flex items-center gap-[calc(1.4em/3)] tracking-[-0.03em] text-text ${className}`}
       style={viewTransitionName === undefined ? undefined : { viewTransitionName }}
     >
       <Mark decorative className="size-[1.4em]" />
       <span>
-        <span className="font-semibold">Slip</span>
-        <span className="font-normal">Stream</span>
+        <span className="font-title">Slip</span>
+        <span className="font-body">Stream</span>
       </span>
     </span>
   );

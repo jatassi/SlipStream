@@ -37,11 +37,11 @@ export function CellDetail({
   const file = fileOf(cell);
   return (
     <div className="flex flex-col items-start gap-2">
-      <span className="font-semibold text-ink-1">{cellLabel(popped)}</span>
+      <span className="font-title text-text">{cellLabel(popped)}</span>
       <StateChip state={cell.state} />
       <CellFacts cell={cell} grabs={shown.grabs} workId={shown.work.id} />
       {file !== null && (
-        <span className="break-all text-meta text-ink-2">
+        <span className="break-all text-small text-muted">
           <Data>{nameOf(file.path)}</Data>
         </span>
       )}

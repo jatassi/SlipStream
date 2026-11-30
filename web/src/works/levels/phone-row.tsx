@@ -25,12 +25,12 @@ export const PhoneItemRow = memo(function PhoneItemRow({
         }}
         className="flex h-full min-w-0 flex-1 items-center gap-3 text-left"
       >
-        <span className="w-16 shrink-0 truncate text-meta text-ink-2 tabular-nums">
+        <span className="w-16 shrink-0 truncate text-small text-muted tabular-nums">
           {view.code}
         </span>
         <Says view={view} source={source} />
         {view.status !== null && <StateSquare state={view.status} quiet={view.quiet} />}
-        <Icon icon={ArrowRight01Icon} className="size-4 shrink-0 text-ink-3" />
+        <Icon icon={ArrowRight01Icon} className="size-4 shrink-0 text-muted" />
       </button>
     </div>
   );

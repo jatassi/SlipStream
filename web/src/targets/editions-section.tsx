@@ -14,7 +14,7 @@ function columnsOf(
     {
       id: "name",
       header: "Name",
-      cell: (cut) => <span className="font-medium">{cut.name}</span>,
+      cell: (cut) => <span className="font-strong">{cut.name}</span>,
     },
     { id: "aliases", header: "Aliases", cell: readAsOf },
     { id: "origin", header: "Comes from", cell: (cut) => originOf(cut, types) },

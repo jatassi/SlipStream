@@ -87,7 +87,7 @@ export function FileRow({
   const name = nameOf(file.path);
   return (
     <li aria-label={name} className="flex min-w-0 flex-col items-start gap-2">
-      <span className="font-semibold text-ink-1 wrap-anywhere">
+      <span className="font-title text-text wrap-anywhere">
         <Data>{name}</Data>
       </span>
       <p>{fileSentence(file, type)}</p>

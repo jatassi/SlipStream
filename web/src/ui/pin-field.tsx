@@ -38,7 +38,7 @@ export function PinInput({
       invalid={error !== undefined}
       className={`flex flex-col gap-1.5 ${className}`}
     >
-      <Field.Label className="text-body font-semibold text-ink-2 in-data-[density=touch]:text-body-touch in-data-[density=touch]:font-semibold">
+      <Field.Label className="text-body font-title text-muted in-data-[density=touch]:text-body in-data-[density=touch]:font-title">
         {label}
       </Field.Label>
       <OTPField.Root
@@ -57,7 +57,7 @@ export function PinInput({
           <OTPField.Input
             key={slot}
             aria-label={slot === 0 ? undefined : `${label} digit ${slot + 1} of ${pinLength}`}
-            className="h-(--input-height) w-10 rounded-item bg-well text-center text-body text-ink-1 tabular-nums ring-1 ring-hairline ring-inset in-data-[density=touch]:w-12 in-data-[density=touch]:text-input-touch"
+            className="h-(--input-height) w-10 rounded-field bg-well text-center text-body text-text tabular-nums ring-1 ring-line ring-inset in-data-[density=touch]:w-12 in-data-[density=touch]:text-[16px]"
           />
         ))}
       </OTPField.Root>
@@ -70,7 +70,7 @@ function PinError({ error }: { error: string | undefined }) {
   return error === undefined ? null : (
     <Field.Error
       match
-      className="flex items-center gap-1.5 text-meta text-fail-ink in-data-[density=touch]:text-body-touch"
+      className="flex items-center gap-1.5 text-small text-bad in-data-[density=touch]:text-body"
     >
       <Icon icon={Alert02Icon} className="size-3.5 shrink-0" />
       {error}

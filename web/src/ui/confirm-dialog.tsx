@@ -60,7 +60,7 @@ export function ConfirmDialog({
   const stacked = useShell() === "phone";
   return (
     <Dialog title={title} {...(size && { size })} open={open} onOpenChange={close}>
-      <div className="flex flex-col gap-4 text-ink-2">
+      <div className="flex flex-col gap-4 text-muted">
         {children}
         {failure === undefined ? null : (
           <SignalLine tone="fail" announce>

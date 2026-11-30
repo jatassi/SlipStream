@@ -21,10 +21,10 @@ export type Defines<S extends string, Row extends Term, Plain extends S = never>
 };
 
 /** The dotted underline of a word that opens what it means. */
-export const definedWord = "underline decoration-ink-4 decoration-dotted underline-offset-3";
+export const definedWord = "underline decoration-faint decoration-dotted underline-offset-3";
 
 const trigger =
-  "relative inline-flex rounded-chip before:absolute before:-inset-x-1 before:-inset-y-2 focus-visible:outline-2 focus-visible:outline-offset-2";
+  "relative inline-flex rounded-pill before:absolute before:-inset-x-1 before:-inset-y-2 focus-visible:outline-2 focus-visible:outline-offset-2";
 
 const notePopup = `max-w-[min(280px,var(--available-width))] text-pretty whitespace-pre-line ${labelPopup}`;
 

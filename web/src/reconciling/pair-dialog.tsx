@@ -13,7 +13,7 @@ function Body({ node }: { node: string }) {
   switch (minted.kind) {
     case "minting":
       return (
-        <p className="flex items-center gap-2 text-ink-2">
+        <p className="flex items-center gap-2 text-muted">
           <Spinner />
           Creating a Join Code…
         </p>
@@ -50,7 +50,7 @@ export function PairDialog({
   return (
     <Dialog title={title} size={680} open={open} onOpenChange={onOpenChange}>
       <div className="flex flex-col gap-5">
-        <p className="text-ink-2">
+        <p className="text-muted">
           Give {node} this Join Code. It pairs with this Controller, keeps its torrents and
           restarts.
         </p>

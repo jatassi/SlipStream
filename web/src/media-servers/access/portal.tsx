@@ -37,7 +37,7 @@ function ServerHowTo({ row, plexPassLine }: { row: MyRow; plexPassLine: boolean 
   const titleId = useId();
   return (
     <section aria-labelledby={titleId} className="flex flex-col gap-3">
-      <h3 id={titleId} className="font-semibold text-ink-1">
+      <h3 id={titleId} className="font-title text-text">
         {row.server.name}
       </h3>
       <HowToWatch row={row} plexPassLine={plexPassLine} />

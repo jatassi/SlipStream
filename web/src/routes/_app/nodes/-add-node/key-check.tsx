@@ -6,14 +6,14 @@ import { Fact, Facts } from "../../../../ui/facts";
 export function KeyCheck({ node, reached }: { node: NodesNode; reached: string }) {
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-ink-1">{node.name} paired.</p>
+      <p className="text-text">{node.name} paired.</p>
       <Facts look="sheet">
         <Fact label="Key">
           <Data>{node.key}</Data>
         </Fact>
         <Fact label="Connection">{reached}</Fact>
       </Facts>
-      <p className="text-ink-2">
+      <p className="text-muted">
         Check that the key matches the one {node.name} shows, so you know you paired the right
         machine.
       </p>

@@ -37,11 +37,11 @@ export function Preview({ type, work }: { type: WorksContentType; work: WorksTre
     <div className="flex gap-4">
       <Artwork use="poster" size="preview" url={artOf(work, type.art.poster)} label={work.label} />
       <div className="flex min-w-0 flex-col gap-2">
-        <p className="text-meta text-ink-2">
+        <p className="text-small text-muted">
           {[...factTexts(type, work.fields), ...sizeTexts(type, work)].join(" · ")}
         </p>
         {overview?.kind === "text" && (
-          <p className="line-clamp-5 text-body text-ink-2">{overview.text}</p>
+          <p className="line-clamp-5 text-body text-muted">{overview.text}</p>
         )}
       </div>
     </div>

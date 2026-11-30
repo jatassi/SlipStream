@@ -19,12 +19,12 @@ type Choices = {
 };
 
 const rowLook =
-  "relative flex flex-col gap-2 px-4 py-3 not-first:before:absolute not-first:before:inset-x-0 not-first:before:top-0 not-first:before:h-px not-first:before:bg-hairline in-data-[density=touch]:not-first:before:left-4";
+  "relative flex flex-col gap-2 px-4 py-3 not-first:before:absolute not-first:before:inset-x-0 not-first:before:top-0 not-first:before:h-px not-first:before:bg-line in-data-[density=touch]:not-first:before:left-4";
 
 function StatusWords({ connection, clock }: { connection: Connection; clock: Clock }) {
   const { level, text } = statusLine(connection, clock);
   return level === "off" ? (
-    <p className="text-ink-3">{text}</p>
+    <p className="text-muted">{text}</p>
   ) : (
     <SignalLine tone={level}>{text}</SignalLine>
   );
@@ -42,13 +42,13 @@ function ConnectionRow({
   return (
     <li aria-labelledby={nameId} className={rowLook}>
       <div className="flex flex-wrap items-baseline gap-x-2">
-        <h3 id={nameId} className="font-semibold text-ink-1">
+        <h3 id={nameId} className="font-title text-text">
           {connection.name}
         </h3>
-        <p className="text-meta text-ink-3">{provider.label}</p>
+        <p className="text-small text-muted">{provider.label}</p>
       </div>
       <StatusWords connection={connection} clock={clock} />
-      {note !== undefined && <p className="text-ink-2">{note}</p>}
+      {note !== undefined && <p className="text-muted">{note}</p>}
       <div className="flex flex-wrap items-center gap-2">
         <EditConnectionButton
           connection={connection}
@@ -71,7 +71,7 @@ export function ConnectionList({
   return (
     <ul
       aria-label="Notification connections"
-      className="rounded-card bg-glass ring-1 ring-hairline ring-inset"
+      className="rounded-card bg-panel ring-1 ring-line ring-inset"
     >
       {connections.map((connection) => (
         <ConnectionRow key={connection.id} connection={connection} clock={clock} {...choices} />

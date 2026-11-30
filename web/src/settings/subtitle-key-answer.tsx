@@ -12,11 +12,11 @@ import { Icon } from "../ui/icon";
 function Accepted({ provider }: { provider: SubtitlesProvider }) {
   return (
     <div className="flex flex-col gap-4">
-      <output className="flex items-start gap-3 rounded-card bg-glass p-4 ring-1 ring-hairline ring-inset">
-        <span className="flex size-7.5 shrink-0 items-center justify-center rounded-capsule bg-solid text-on-solid shadow-live-glow">
+      <output className="flex items-start gap-3 rounded-card bg-panel p-4 ring-1 ring-line ring-inset">
+        <span className="flex size-7.5 shrink-0 items-center justify-center rounded-pill bg-ink text-on-ink">
           <Icon icon={Tick02Icon} className="size-4" />
         </span>
-        <span className="pt-1 text-ink-1">{acceptedWords(provider)}</span>
+        <span className="pt-1 text-text">{acceptedWords(provider)}</span>
       </output>
       <DialogActions>
         <DialogClose>

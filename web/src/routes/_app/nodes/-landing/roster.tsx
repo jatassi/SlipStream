@@ -29,10 +29,10 @@ function RosterRow({ node, act }: { node: NodeRow; act: (acting: Acting) => void
             <NodeLamp state={node.state} decorative />
           </span>
           <span className="flex min-w-0 flex-1 flex-col gap-1.5">
-            <span className="text-(length:--body-size) leading-(--body-line-height) font-medium text-ink-1 in-data-[density=touch]:text-card-title">
+            <span className="text-(length:--body-size) leading-(--body-line-height) font-strong text-text in-data-[density=touch]:text-dialog-title in-data-[density=touch]:font-title">
               {node.name}
             </span>
-            <span className="text-meta text-ink-3">
+            <span className="text-small text-muted">
               {node.facts[0]}
               {node.seenAt !== undefined && (
                 <>
@@ -44,7 +44,7 @@ function RosterRow({ node, act }: { node: NodeRow; act: (acting: Acting) => void
             </span>
             <RoleChips roles={node.roles} />
             {node.torrents.length > 0 && (
-              <span className="text-meta text-ink-3">{torrentsLine(node)}</span>
+              <span className="text-small text-muted">{torrentsLine(node)}</span>
             )}
             <Findings findings={node.findings} label={`What ${node.name} found`} />
           </span>
@@ -75,7 +75,7 @@ export function Roster({
     <ul
       aria-label="Nodes list"
       {...rosterGroup}
-      className="rounded-card bg-glass ring-1 ring-hairline ring-inset"
+      className="rounded-card bg-panel ring-1 ring-line ring-inset"
     >
       {landing.nodes.map((node) => (
         <RosterRow key={node.id} node={node} act={act} />

@@ -35,7 +35,7 @@ function EmailForm({ account, onDone }: { account: IdentityAccountRow; onDone: (
         void form.handleSubmit();
       }}
     >
-      <p className="text-ink-2">
+      <p className="text-muted">
         It changes at once, with no confirmation link. SlipStream emails the old address about the
         change.
       </p>

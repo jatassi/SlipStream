@@ -71,7 +71,7 @@ function Work({
 }) {
   return (
     <div className="flex flex-col gap-3">
-      <h3 id={id} className="text-card-title text-fail-text">
+      <h3 id={id} className="text-dialog-title font-title text-text">
         {work}
       </h3>
       {track && (
@@ -117,11 +117,11 @@ export function FailureCard({
   return (
     <article
       aria-labelledby={titleId}
-      className={`flex flex-col gap-4 bg-fail-card px-5 pt-4 pb-5 text-(length:--body-size) leading-(--body-line-height) text-fail-text shadow-signal-lift ${shown === "phone" ? "rounded-[16px]" : "rounded-card"}`}
+      className={`flex flex-col gap-4 px-5 pt-4 pb-5 text-(length:--body-size) leading-(--body-line-height) text-text ${shown === "phone" ? "rounded-[16px]" : "rounded-card"}`}
     >
       <header className="flex flex-wrap items-center gap-3">
         <SignalChip kind="fail">Failed at {stageLabel[stage]}</SignalChip>
-        <span className="text-fail-dim">
+        <span className="text-muted">
           <RelativeTime at={at} form="clock" data />
         </span>
         {shown === "full" && (

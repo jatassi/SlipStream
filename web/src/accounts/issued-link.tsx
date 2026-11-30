@@ -28,7 +28,7 @@ export function IssuedLink({
         value={url}
         description="Anyone with this link can use it. Send it only to the person it's for."
       />
-      <output className="text-ink-2">{mailSentence[mail.outcome](to, mail.detail)}</output>
+      <output className="text-muted">{mailSentence[mail.outcome](to, mail.detail)}</output>
     </div>
   );
 }

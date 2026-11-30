@@ -47,12 +47,12 @@ function NodeCard({ node, scans }: { node: NodesNode; scans: SubtitlesScans | un
   return (
     <section
       aria-label={node.name}
-      className="flex flex-col gap-3 rounded-card bg-glass p-4 ring-1 ring-hairline ring-inset"
+      className="flex flex-col gap-3 rounded-card bg-panel p-4 ring-1 ring-line ring-inset"
     >
-      <h3 className="flex flex-wrap items-center gap-2 font-semibold text-ink-1">
+      <h3 className="flex flex-wrap items-center gap-2 font-title text-text">
         <Chip look="outline">{node.name}</Chip>
       </h3>
-      {scans !== undefined && <p className="text-ink-2">{scansLeft(node.name, scans.left)}</p>}
+      {scans !== undefined && <p className="text-muted">{scansLeft(node.name, scans.left)}</p>}
       <SettingField
         field={slotsField(settings)}
         onSave={(value) => saveNodeSetting(node.id, mapSlots, value)}

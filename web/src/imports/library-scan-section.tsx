@@ -26,30 +26,30 @@ function Cadence() {
       </SettingGroup>
     </div>
   ) : (
-    <p className="text-ink-2">Add a library root to scan it.</p>
+    <p className="text-muted">Add a library root to scan it.</p>
   );
 }
 
 function Elsewhere() {
   return (
     <>
-      <p className="text-ink-2">
+      <p className="text-muted">
         See each root&apos;s last scan, or start one with Scan now, in{" "}
         <Link
           to="/settings/$section"
           params={{ section: "library-roots" }}
-          className="rounded-item font-medium text-ink-1 underline-offset-4 hover:underline"
+          className="rounded-field font-strong text-text underline-offset-4 hover:underline"
         >
           Library roots
         </Link>
         .
       </p>
-      <p className="text-ink-2">
+      <p className="text-muted">
         A scan counts only the files whose extension is in Video file extensions, under{" "}
         <Link
           to="/settings/$section"
           params={{ section: "importing" }}
-          className="rounded-item font-medium text-ink-1 underline-offset-4 hover:underline"
+          className="rounded-field font-strong text-text underline-offset-4 hover:underline"
         >
           Importing
         </Link>

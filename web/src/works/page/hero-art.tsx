@@ -47,7 +47,7 @@ export function TitleHeading({
   const Title = useShellSlots().heading.kind === "bar" ? "p" : "h1";
   const hidden = Title === "p" ? { "aria-hidden": true } : {};
   return (
-    <Title className="text-title-large text-ink-1" {...hidden}>
+    <Title className="text-large-title font-title text-text" {...hidden}>
       <Artwork use="logo" size="title" url={treatment} label={label} />
     </Title>
   );

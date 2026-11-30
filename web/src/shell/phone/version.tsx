@@ -8,7 +8,7 @@ export function Version() {
     queryFn: ({ signal }) => getSystem({ signal }),
   }).data;
   return (
-    <p className="py-1 text-center text-meta text-ink-3">
+    <p className="py-1 text-center text-small text-muted">
       {system === undefined ? "SlipStream" : `SlipStream ${system.build.version ?? "unstamped"}`}
     </p>
   );

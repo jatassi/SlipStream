@@ -43,7 +43,7 @@ function Notes({
   return outcomes
     .filter(({ kind }) => kind !== "ok")
     .map((outcome) => (
-      <p key={outcome.provider} className="text-meta text-ink-3">
+      <p key={outcome.provider} className="text-small text-muted">
         {outcomeWords(outcome, providers, clock)}
       </p>
     ));
@@ -51,13 +51,13 @@ function Notes({
 
 function Steps({ reasons }: { reasons: readonly SubtitlesCandidateReasonsItem[] }) {
   return (
-    <ul aria-label="Ranking steps" className="flex flex-wrap gap-x-4 gap-y-1 text-meta">
+    <ul aria-label="Ranking steps" className="flex flex-wrap gap-x-4 gap-y-1 text-small">
       {steps.map((step) => {
         const holds = reasons.includes(step);
         return (
           <li
             key={step}
-            className={`flex items-center gap-1 ${holds ? "text-ink-1" : "text-ink-3"}`}
+            className={`flex items-center gap-1 ${holds ? "text-text" : "text-muted"}`}
           >
             {holds && <Icon icon={Tick02Icon} className="size-3.5" />}
             <span>
@@ -89,9 +89,9 @@ function Card({ candidate, best, providers, busy, locked, onPick }: CardProps) {
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <span className="flex min-w-0 items-center gap-2">
             {best && <Chip look="outline">Best</Chip>}
-            <Data className="truncate text-ink-1">{candidate.release}</Data>
+            <Data className="truncate text-text">{candidate.release}</Data>
           </span>
-          <span className="text-meta text-ink-3">
+          <span className="text-small text-muted">
             {providerName(providers, candidate.provider)}
             {tried !== null && ` · ${triedWords(tried, clock)}`}
             {tried !== null && tried.match !== null && ` · ${matchWords(tried.match)}`}
@@ -154,7 +154,7 @@ function CandidateList({
   return (
     <ul
       aria-label={label}
-      className="divide-y divide-hairline rounded-card bg-glass ring-1 ring-hairline ring-inset"
+      className="divide-y divide-line rounded-card bg-panel ring-1 ring-line ring-inset"
     >
       {candidates.map((candidate, index) => (
         <Card
@@ -220,14 +220,14 @@ function SearchLines({
   return (
     <>
       {state === "searching" && (
-        <output className="flex items-center gap-2 text-ink-2">
+        <output className="flex items-center gap-2 text-muted">
           <Spinner />
           Searching the Subtitle Providers…
         </output>
       )}
       <Notes outcomes={outcomes} providers={providers} />
       {state === "done" && candidates.length === 0 && (
-        <p className="text-ink-2">No subtitle was found for this file.</p>
+        <p className="text-muted">No subtitle was found for this file.</p>
       )}
     </>
   );

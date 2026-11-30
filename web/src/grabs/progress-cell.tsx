@@ -66,19 +66,19 @@ function ReportedProgress({ grab }: { grab: GrabsGrab }) {
 }
 
 function FetchWaitCell({ wait }: { wait: GrabsFetchWait }) {
-  return <span className="block max-w-[240px] text-meta text-ink-3">{wait.sentence}</span>;
+  return <span className="block max-w-[240px] text-small text-muted">{wait.sentence}</span>;
 }
 
 /** "Importing 6 of 10 episodes", and while a file waits for the Admin, the link to its Pending import. */
 function ImportCell({ progress }: { progress: GrabsGrabImport }) {
   return (
-    <span className="flex max-w-[240px] flex-col gap-0.5 text-meta">
-      <span className="text-ink-2">{progress.words}</span>
+    <span className="flex max-w-[240px] flex-col gap-0.5 text-small">
+      <span className="text-muted">{progress.words}</span>
       {progress.waiting > 0 && (
         <Link
           to="/library/pending/$importId"
           params={{ importId: progress.id }}
-          className="w-fit rounded-item text-ink-1 underline hover:text-ink-2"
+          className="w-fit rounded-field text-text underline hover:text-muted"
         >
           Waiting for you
         </Link>

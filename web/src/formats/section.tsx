@@ -21,7 +21,7 @@ function FormatsSection() {
   const [pasting, setPasting] = useState(false);
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-ink-2">
+      <p className="text-muted">
         A Custom Format describes Releases you care about, such as Dolby Vision or one release
         group. A Target gives each format a score, and a Release with a higher score wins.
       </p>
@@ -44,7 +44,7 @@ function FormatsSection() {
         </Button>
       </div>
       {formats.length === 0 ? (
-        <p className="text-ink-3">
+        <p className="text-muted">
           No Custom Formats yet. Paste one from TRaSH Guides, Radarr or Sonarr, or make one.
         </p>
       ) : (

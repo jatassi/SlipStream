@@ -24,14 +24,14 @@ import { Icon } from "../../../../ui/icon";
 import { SwitchControl } from "../../../../ui/switch";
 
 const hintLooks = {
-  block: { icon: CancelCircleIcon, className: "text-fail-ink" },
-  warn: { icon: Alert02Icon, className: "text-warn-ink" },
+  block: { icon: CancelCircleIcon, className: "text-bad" },
+  warn: { icon: Alert02Icon, className: "text-run" },
 } as const;
 
 function HintLine({ hint }: { hint: Hint }) {
   const { icon, className } = hintLooks[hint.tone];
   return (
-    <p className={`flex items-start gap-1.5 text-meta ${className}`}>
+    <p className={`flex items-start gap-1.5 text-small ${className}`}>
       <Icon icon={icon} className="mt-0.5 size-3.5 shrink-0" />
       {hint.text}
     </p>
@@ -56,10 +56,10 @@ function RoleRow({ row, onTick }: { row: Row; onTick: (on: boolean) => void }) {
           disabled={row.locked}
           onCheckedChange={onTick}
         />
-        {row.line !== undefined && <span className="text-meta text-ink-3">{row.line}</span>}
+        {row.line !== undefined && <span className="text-small text-muted">{row.line}</span>}
       </div>
       {row.locked && (
-        <p className="text-meta text-ink-3">
+        <p className="text-small text-muted">
           The Controller always has the {row.entry.label} Role.
         </p>
       )}
@@ -107,7 +107,7 @@ function GroupCard({
       onOpenChange={setOpen}
       aside={
         <>
-          <span className="text-meta text-ink-3 tabular-nums">
+          <span className="text-small text-muted tabular-nums">
             {ticked} of {rows.length}
           </span>
           <SwitchControl
@@ -121,7 +121,7 @@ function GroupCard({
         </>
       }
     >
-      <ul className="divide-y divide-hairline">
+      <ul className="divide-y divide-line">
         {rows.map((row) => (
           <RoleRow
             key={row.entry.role}

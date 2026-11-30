@@ -7,7 +7,7 @@ import { useDensity } from "./shell-context";
 const digits = ["1", "2", "3", "4", "5", "6", "7", "8", "9"] as const;
 
 const key =
-  "grid size-20 place-items-center rounded-capsule bg-fill text-numeral font-normal text-ink-1 ring-1 ring-hairline ring-inset transition-colors duration-250 ease-standard select-none active:bg-selected active:duration-0 disabled:opacity-40 motion-reduce:transition-none";
+  "grid size-20 place-items-center rounded-pill bg-btn2 text-large-title font-body text-text ring-1 ring-line ring-inset transition-colors duration-250 ease-kit select-none active:bg-btn2h active:duration-0 disabled:opacity-40 motion-reduce:transition-none";
 
 function Keypad({
   value,
@@ -48,7 +48,7 @@ function Keypad({
       <button
         type="button"
         disabled={value === ""}
-        className="grid h-20 place-items-center rounded-capsule text-body-touch font-semibold text-ink-1 select-none disabled:opacity-40"
+        className="grid h-20 place-items-center rounded-pill text-body font-title text-text select-none disabled:opacity-40"
         onClick={() => {
           onValueChange(value.slice(0, -1));
         }}
@@ -76,7 +76,7 @@ function PinEntry({ value, onValueChange, onComplete, shake = false, ...input }:
         onValueChange={onValueChange}
         onComplete={onComplete}
         keypad={keypad}
-        className={`in-data-[density=touch]:items-center ${shake ? "motion-safe:animate-shake" : ""}`}
+        className={`in-data-[density=touch]:items-center ${shake ? "motion-safe:animate-(--shake)" : ""}`}
       />
       {keypad && <Keypad value={value} onValueChange={onValueChange} onComplete={onComplete} />}
     </div>

@@ -27,7 +27,7 @@ export function FoldersStep() {
   return (
     <Page>
       <div className="flex max-w-[760px] flex-col gap-4">
-        <p className="text-ink-1">{leadOf(rows, standings)}</p>
+        <p className="text-text">{leadOf(rows, standings)}</p>
         <List label="Folders">
           {rows.map((row) => (
             <FolderRow

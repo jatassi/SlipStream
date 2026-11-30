@@ -134,7 +134,7 @@ function WindowControl({ field, busy, invalid, disabled, submit, onEdit }: Contr
               edit({ ...times, end });
             }}
           />
-          <span className="text-body text-ink-3 in-data-[density=touch]:text-body-touch">
+          <span className="text-body text-muted in-data-[density=touch]:text-body">
             {field.zone}
           </span>
           <SaveButton
