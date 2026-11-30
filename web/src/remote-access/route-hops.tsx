@@ -56,20 +56,20 @@ function Mark({ hop }: { hop: ReachabilityHopView }) {
 }
 
 // The chain runs down in a narrow route and across in a wide one, so a
-// connector never ends a wrapped line. 39rem holds an own-proxy route's six
+// connector never ends a wrapped line. 38rem holds an own-proxy route's six
 // hops, the widest drawn, so the chain stays across beside the Inspector.
 function Connector({ after, to }: { after: ReachabilityHopView; to: ReachabilityHopView }) {
   const signal = hopSignal(after);
   const line =
     to.worst === "not-reached"
-      ? "w-0 border-l-2 border-dashed border-line-float @min-[39rem]:h-0 @min-[39rem]:border-t-2 @min-[39rem]:border-l-0"
+      ? "w-0 border-l-2 border-dashed border-line-float @min-[38rem]:h-0 @min-[38rem]:border-t-2 @min-[38rem]:border-l-0"
       : signal === undefined
-        ? "w-0.5 bg-line-float @min-[39rem]:h-0.5"
-        : `w-[3px] @min-[39rem]:h-[3px] ${signal === "fail" ? "bg-bad" : "bg-run"}`;
+        ? "w-0.5 bg-line-float @min-[38rem]:h-0.5"
+        : `w-[3px] @min-[38rem]:h-[3px] ${signal === "fail" ? "bg-bad" : "bg-run"}`;
   return (
     <span
       aria-hidden="true"
-      className={`ml-5 h-3 shrink-0 @min-[39rem]:ml-0 @min-[39rem]:w-3 @min-[39rem]:self-center ${line}`}
+      className={`ml-5 h-3 shrink-0 @min-[38rem]:ml-0 @min-[38rem]:w-3 @min-[38rem]:self-center ${line}`}
     />
   );
 }
@@ -89,7 +89,7 @@ export function RouteHops({
     <div className="@container">
       <ol
         aria-label={`Hops of ${subject}`}
-        className="flex flex-col items-start @min-[39rem]:flex-row @min-[39rem]:flex-wrap @min-[39rem]:items-stretch @min-[39rem]:gap-y-2"
+        className="flex flex-col items-start @min-[38rem]:flex-row @min-[38rem]:flex-wrap @min-[38rem]:items-stretch @min-[38rem]:gap-y-2"
       >
         {hops.map((hop, index) => (
           <Fragment key={hop.kind}>
