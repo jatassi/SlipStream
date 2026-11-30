@@ -32,7 +32,7 @@ function Path({ parts, look }: { parts: readonly Part[]; look: "from" | "to" }) 
           <mark
             // oxlint-disable-next-line react/no-array-index-key -- a path's parts never move
             key={index}
-            className={`rounded-[3px] text-inherit ${look === "from" ? "bg-bad/20 line-through decoration-faint" : "bg-btn2"}`}
+            className={`rounded-[3px] text-inherit ${look === "from" ? "bg-btn2h line-through decoration-faint" : "bg-btn2"}`}
           >
             {text}
           </mark>

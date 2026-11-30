@@ -29,8 +29,7 @@ export async function loadPlace(queryClient: QueryClient, at: FirstrunStepID | "
     : screens[at].load(queryClient));
 }
 
-const link =
-  "text-small text-muted underline hover:text-text in-data-[density=touch]:text-body";
+const link = "text-small text-muted underline hover:text-text in-data-[density=touch]:text-body";
 
 function SettingsLink({ href, onSettings }: { href: string; onSettings: (href: string) => void }) {
   return (

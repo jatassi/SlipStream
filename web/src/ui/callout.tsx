@@ -1,4 +1,5 @@
 import { ArrowRight01Icon } from "@hugeicons/core-free-icons";
+import { StatusMark } from "@jatassi/kit";
 import { type ReactNode, useState } from "react";
 
 import { Button, type ButtonLook } from "./button";
@@ -7,8 +8,6 @@ import { Icon } from "./icon";
 import { RelativeTime } from "./relative-time";
 import { Sheet } from "./sheet";
 import { useShell } from "./shell-context";
-import { SignalChip } from "./signal-chip";
-import { signalLook } from "./signal-row";
 
 /** The one fix a signal offers, as a Warn or Fail button. */
 export type CalloutAction = {
@@ -21,9 +20,9 @@ type Shared = {
   /** Names the condition, such as Changed or Restart needed. Every Callout has one (Never Alone Rule). */
   readonly chip: string;
   /**
-   * A short headline, set bold, for a standing warning on a page. With one,
-   * the children read as its detail in the dim ink, and the phone shell shows
-   * the Callout as a row that opens a sheet titled with it.
+   * A short headline, set strong, for a standing warning on a page. With one,
+   * the children read as its detail in the muted ink, and the phone shell
+   * shows the Callout as a row that opens a sheet titled with it.
    */
   readonly subject?: string;
   /** The instant the condition started. */
@@ -38,12 +37,14 @@ export type CalloutProps = Shared &
     | {
         readonly tone: "fail";
         readonly action?: CalloutAction;
-        /** Buttons after the fix, in the on-fail look, as a failure card has. */
+        /** Buttons after the fix, in the default look, as a failure card has. */
         readonly more?: readonly CalloutAction[];
       }
   );
 
-const card = "rounded-card text-(length:--body-size) leading-(--body-line-height)";
+const text = "text-(length:--body-size) leading-(--body-line-height)";
+
+const statusOf = { warn: "warn", fail: "bad" } as const;
 
 type Shown = { readonly action: CalloutAction; readonly look: ButtonLook };
 
@@ -51,12 +52,22 @@ function buttonsOf(props: CalloutProps): readonly Shown[] {
   const fix: Shown[] =
     props.action === undefined ? [] : [{ action: props.action, look: props.tone }];
   const more = props.tone === "fail" ? (props.more ?? []) : [];
-  return [...fix, ...more.map((action): Shown => ({ action, look: "on-fail" }))];
+  return [...fix, ...more.map((action): Shown => ({ action, look: "default" }))];
 }
 
-function Since({ since, tone }: { since: string; tone: AlertTone }) {
+/** The condition's status mark and its name, such as Restart needed. */
+function Condition({ tone, chip }: { tone: AlertTone; chip: string }) {
   return (
-    <span className={`whitespace-nowrap ${signalLook[tone].dim}`}>
+    <span className="inline-flex shrink-0 items-center gap-2 font-strong whitespace-nowrap">
+      <StatusMark status={statusOf[tone]} size={16} />
+      {chip}
+    </span>
+  );
+}
+
+function Since({ since }: { since: string }) {
+  return (
+    <span className="whitespace-nowrap text-muted">
       since <RelativeTime at={since} form="clock" data />
     </span>
   );
@@ -64,17 +75,14 @@ function Since({ since, tone }: { since: string; tone: AlertTone }) {
 
 function Line(props: CalloutProps) {
   const { tone, chip, subject, since, children } = props;
-  const look = signalLook[tone];
   return (
-    <output
-      className={`flex flex-wrap items-baseline gap-x-3 gap-y-2 px-4 py-3 ${card} ${look.row}`}
-    >
-      <SignalChip kind={tone}>{chip}</SignalChip>
+    <output className={`flex flex-wrap items-center gap-x-3 gap-y-2 py-1 ${text}`}>
+      <Condition tone={tone} chip={chip} />
       {subject !== undefined && <span className="font-title">{subject}</span>}
-      <div className={`min-w-0 flex-[1_1_24ch] ${subject === undefined ? "" : look.dim}`}>
+      <div className={`min-w-0 flex-[1_1_24ch] ${subject === undefined ? "" : "text-muted"}`}>
         {children}
       </div>
-      {since !== undefined && <Since since={since} tone={tone} />}
+      {since !== undefined && <Since since={since} />}
       {buttonsOf(props).map(({ action, look: button }) => (
         <Button
           key={action.label}
@@ -92,7 +100,6 @@ function Line(props: CalloutProps) {
 function Row(props: CalloutProps & { readonly subject: string }) {
   const [open, setOpen] = useState(false);
   const { tone, chip, subject, since, children } = props;
-  const look = signalLook[tone];
   return (
     <Sheet
       title={subject}
@@ -101,18 +108,18 @@ function Row(props: CalloutProps & { readonly subject: string }) {
       trigger={
         <button
           type="button"
-          className={`flex min-h-(--control-height) w-full items-center gap-3 px-4 py-3 text-left ${card} ${look.row}`}
+          className={`flex min-h-(--control-height) w-full items-center gap-3 py-3 text-left ${text}`}
         >
-          <SignalChip kind={tone}>{chip}</SignalChip>
+          <Condition tone={tone} chip={chip} />
           <span className="min-w-0 flex-1 truncate font-title">{subject}</span>
-          <Icon icon={ArrowRight01Icon} className={`size-4 shrink-0 ${look.dim}`} />
+          <Icon icon={ArrowRight01Icon} className="size-4 shrink-0 text-muted" />
         </button>
       }
     >
-      <div className={`flex flex-col items-start gap-3 p-4 ${card} ${look.row}`}>
-        <SignalChip kind={tone}>{chip}</SignalChip>
-        <div className={look.dim}>{children}</div>
-        {since !== undefined && <Since since={since} tone={tone} />}
+      <div className={`flex flex-col items-start gap-3 py-2 ${text}`}>
+        <Condition tone={tone} chip={chip} />
+        <div className="text-muted">{children}</div>
+        {since !== undefined && <Since since={since} />}
       </div>
       {buttonsOf(props).map(({ action, look: button }) => (
         <Button
@@ -132,8 +139,9 @@ function Row(props: CalloutProps & { readonly subject: string }) {
 }
 
 /**
- * An amber or red card that names a condition to weigh: a chip, the sentence,
- * and at most one fix. A Signal line reports what was just done instead.
+ * A condition to weigh, on the page with no surface of its own: its status
+ * mark and name, the sentence, and at most one fix. A Signal line reports
+ * what was just done instead.
  */
 export function Callout(props: CalloutProps) {
   const phone = useShell() === "phone";

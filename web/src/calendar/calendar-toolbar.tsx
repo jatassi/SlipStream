@@ -84,7 +84,9 @@ function MonthControls({
           go(-1);
         }}
       />
-      <h2 className="min-w-36 text-center text-body font-title text-text">{monthWords(place.month)}</h2>
+      <h2 className="min-w-36 text-center text-body font-title text-text">
+        {monthWords(place.month)}
+      </h2>
       <IconButton
         icon={ArrowRight01Icon}
         label="Next month"

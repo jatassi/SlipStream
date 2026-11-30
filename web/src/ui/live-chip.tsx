@@ -1,12 +1,7 @@
 import type { ReactNode } from "react";
 
 export function LiveDot() {
-  return (
-    <span
-      aria-hidden="true"
-      className="size-1.5 shrink-0 rounded-pill bg-text"
-    />
-  );
+  return <span aria-hidden="true" className="size-1.5 shrink-0 rounded-pill bg-text" />;
 }
 
 export function LiveChip({ children }: { children: ReactNode }) {

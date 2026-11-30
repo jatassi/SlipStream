@@ -5,19 +5,16 @@ import type { ComponentProps, ReactNode } from "react";
 import { Icon } from "./icon";
 import { Spinner } from "./spinner";
 
-export type ButtonLook = "default" | "primary" | "ghost" | "fail" | "warn" | "on-fail";
+export type ButtonLook = "default" | "primary" | "ghost" | "fail" | "warn";
 export type ButtonSize = "default" | "small";
 
 const looks: { readonly [L in ButtonLook]: string } = {
-  default:
-    "bg-btn2 text-text ring-1 ring-line-float ring-inset not-data-disabled:hover:bg-btn2h",
+  default: "bg-btn2 text-text ring-1 ring-line-float ring-inset not-data-disabled:hover:bg-btn2h",
   primary: "bg-ink text-on-ink",
   ghost:
     "bg-transparent text-muted not-data-disabled:hover:bg-btn2 not-data-disabled:hover:text-text",
   fail: "bg-bad text-on-bad",
   warn: "bg-run text-on-ink",
-  "on-fail":
-    "bg-[rgba(255,220,216,.1)] text-text ring-1 ring-[rgba(255,220,216,.16)] ring-inset",
 };
 
 const smallHeight = "h-7 px-3 in-data-[density=touch]:h-(--control-height)";

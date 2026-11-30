@@ -18,7 +18,16 @@ type Kind = "color" | "text" | "weight" | "radius" | "shadow" | "ease" | "class"
 
 type Row = { readonly kind: Kind; readonly old: string; readonly next: string };
 
-const kinds: readonly Kind[] = ["color", "text", "weight", "radius", "shadow", "ease", "class", "var"];
+const kinds: readonly Kind[] = [
+  "color",
+  "text",
+  "weight",
+  "radius",
+  "shadow",
+  "ease",
+  "class",
+  "var",
+];
 
 function readMap(): readonly Row[] {
   const table = readFileSync(join(WEB, "scripts/kit-tokens.tsv"), "utf8");
@@ -67,7 +76,20 @@ const colourPrefixes = [
   "bg",
   "to",
 ];
-const styleKeywordPrefixes = new Set(["outline", "border", "divide", "decoration", "border-x", "border-y", "border-s", "border-e", "border-t", "border-r", "border-b", "border-l"]);
+const styleKeywordPrefixes = new Set([
+  "outline",
+  "border",
+  "divide",
+  "decoration",
+  "border-x",
+  "border-y",
+  "border-s",
+  "border-e",
+  "border-t",
+  "border-r",
+  "border-b",
+  "border-l",
+]);
 const radiusSides = /^rounded(-(?:tl|tr|br|bl|ss|se|es|ee|t|r|b|l|s|e|x|y))?-(.+)$/u;
 
 type Maps = {
@@ -78,7 +100,8 @@ type Maps = {
 };
 
 function mapsOf(rows: readonly Row[]): Maps {
-  const of = (kind: Kind) => new Map(rows.filter((r) => r.kind === kind).map((r) => [r.old, r.next]));
+  const of = (kind: Kind) =>
+    new Map(rows.filter((r) => r.kind === kind).map((r) => [r.old, r.next]));
   const byKind = {
     color: of("color"),
     text: of("text"),
@@ -159,7 +182,9 @@ function rewrite(token: string, maps: Maps): readonly string[] | undefined {
   if (radius !== null && corner !== undefined) {
     return wrap(`rounded${radius[1] ?? ""}-${corner}`, false);
   }
-  const prefix = colourPrefixes.find((p) => utility.startsWith(`${p}-`) && byKind.color.has(utility.slice(p.length + 1)));
+  const prefix = colourPrefixes.find(
+    (p) => utility.startsWith(`${p}-`) && byKind.color.has(utility.slice(p.length + 1)),
+  );
   if (prefix === undefined) {
     return undefined;
   }
@@ -198,7 +223,8 @@ function rewriteRun(run: string, maps: Maps, found: string[]): string {
     const fresh = next.filter(
       (c) =>
         c === piece ||
-        (!present.has(c) && !(isWeight(c) && !isWeight(piece) && weighted(pieces, partsOf(c).variants))),
+        (!present.has(c) &&
+          !(isWeight(c) && !isWeight(piece) && weighted(pieces, partsOf(c).variants))),
     );
     for (const c of fresh) present.add(c);
     return fresh.length === 0 ? null : fresh.join(" ");
@@ -219,7 +245,9 @@ function rewriteRun(run: string, maps: Maps, found: string[]): string {
 function rewriteSource(path: string, text: string, maps: Maps, found: string[]): string {
   let next = text;
   if (!path.endsWith(".css")) {
-    next = next.replace(runs, (run) => (/[a-z]-[a-z0-9]/u.test(run) ? rewriteRun(run, maps, found) : run));
+    next = next.replace(runs, (run) =>
+      /[a-z]-[a-z0-9]/u.test(run) ? rewriteRun(run, maps, found) : run,
+    );
   }
   for (const [pattern, old, to] of maps.vars) {
     if (to === "") {
@@ -278,11 +306,15 @@ for (const root of ROOTS) {
 }
 if (check) {
   if (problems.length > 0) {
-    stdout.write(`${problems.join("\n")}\nOld SlipStream tokens remain. Run bun scripts/kit-tokens.ts from web/ to rewrite them to the kit's.\n`);
+    stdout.write(
+      `${problems.join("\n")}\nOld SlipStream tokens remain. Run bun scripts/kit-tokens.ts from web/ to rewrite them to the kit's.\n`,
+    );
     exit(1);
   }
 } else {
-  stdout.write(`Rewrote ${String(changed)} files under ${ROOTS.map((r) => relative(WEB, join(WEB, r))).join(", ")}.\n`);
+  stdout.write(
+    `Rewrote ${String(changed)} files under ${ROOTS.map((r) => relative(WEB, join(WEB, r))).join(", ")}.\n`,
+  );
   if (problems.length > 0) {
     stdout.write(`${problems.join("\n")}\n`);
     exit(1);

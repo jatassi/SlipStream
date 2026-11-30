@@ -23,8 +23,7 @@ import { type Row, rowKey } from "./rows";
 
 export const row = "flex items-center gap-3 px-4 text-left";
 
-export const ruled =
-  "shadow-[inset_0_1px_0_var(--line)] in-[[aria-posinset='1']]:shadow-none";
+export const ruled = "shadow-[inset_0_1px_0_var(--line)] in-[[aria-posinset='1']]:shadow-none";
 
 const placeIcons: { readonly [K in RootsPlaceKind]: IconSvgElement } = {
   local: HardDriveIcon,

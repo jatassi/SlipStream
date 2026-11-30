@@ -10,7 +10,8 @@ import { RestartDialog } from "./restart-dialog";
 import { WaitForSelf } from "./restart-poll";
 import { type Move, type SelfRestart, restartStore, useRestartState } from "./restart-state";
 
-const sentence = "text-title font-title text-text in-data-[density=touch]:text-dialog-title in-data-[density=touch]:font-title";
+const sentence =
+  "text-title font-title text-text in-data-[density=touch]:text-dialog-title in-data-[density=touch]:font-title";
 
 function Moving({ move }: { move: Move }) {
   return (

@@ -48,9 +48,7 @@ function NodeLine({
   const { plain, failures, warnings } = nodeCounts(counted);
   const pace = traffic?.nodes.find(({ id }) => id === counted.nodeId);
   return (
-    <li
-      className={`px-4 py-3 text-muted ${bodyText} not-first:shadow-[inset_0_1px_0_var(--line)]`}
-    >
+    <li className={`px-4 py-3 text-muted ${bodyText} not-first:shadow-[inset_0_1px_0_var(--line)]`}>
       <span className="font-title text-text">{name}</span>
       {pace !== undefined && moving(pace) && (
         <>
@@ -64,12 +62,8 @@ function NodeLine({
           {words}
         </span>
       ))}
-      {failures !== undefined && (
-        <Problems node={counted.nodeId} words={failures} ink="text-bad" />
-      )}
-      {warnings !== undefined && (
-        <Problems node={counted.nodeId} words={warnings} ink="text-run" />
-      )}
+      {failures !== undefined && <Problems node={counted.nodeId} words={failures} ink="text-bad" />}
+      {warnings !== undefined && <Problems node={counted.nodeId} words={warnings} ink="text-run" />}
     </li>
   );
 }

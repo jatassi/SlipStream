@@ -29,10 +29,7 @@ function MatrixTable({ matrix, shown }: { matrix: Matrix; shown: MatrixShown }) 
         </thead>
         <tbody>
           {matrix.rows.map((row) => (
-            <tr
-              key={row.edition}
-              className="align-top shadow-[inset_0_1px_0_var(--line)]"
-            >
+            <tr key={row.edition} className="align-top shadow-[inset_0_1px_0_var(--line)]">
               <th scope="row" className="w-[168px] px-4 py-3 text-left font-body">
                 <RowHead row={row} shown={shown} />
               </th>

@@ -18,8 +18,7 @@ type Look = {
   readonly fade: Fade;
 };
 
-const framed =
-  "relative block shrink-0 overflow-hidden bg-content ring-1 ring-line ring-inset";
+const framed = "relative block shrink-0 overflow-hidden bg-content ring-1 ring-line ring-inset";
 
 const cover = "absolute inset-0 size-full object-cover";
 
@@ -99,8 +98,7 @@ const looks = {
 } as const satisfies Record<string, Look>;
 
 const fades: { readonly [F in Fade]: string } = {
-  artwork:
-    "transition-opacity duration-(--t-state) ease-kit motion-reduce:transition-none",
+  artwork: "transition-opacity duration-(--t-state) ease-kit motion-reduce:transition-none",
   none: "",
 };
 
@@ -127,9 +125,7 @@ const placeholders: {
   title: (label, imaged) =>
     imaged ? null : (
       <span className="absolute inset-0 flex items-center justify-center px-3 text-center">
-        <span className="line-clamp-3 text-small font-title text-balance text-muted">
-          {label}
-        </span>
+        <span className="line-clamp-3 text-small font-title text-balance text-muted">{label}</span>
       </span>
     ),
   initials: (label) => (

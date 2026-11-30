@@ -53,7 +53,7 @@ const looks: { readonly [L in FactsLook]: Look } = {
   failure: {
     list: "grid-cols-[max-content_minmax(0,78ch)_auto] gap-y-2",
     row: "items-baseline",
-    label: "text-label font-strong text-bad uppercase",
+    label: "text-label font-strong text-muted uppercase",
     value: "text-text",
   },
 };

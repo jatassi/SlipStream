@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import { onTestFinished } from "vitest";
 
@@ -6,7 +7,10 @@ import { useTintSource } from "../ui/stage";
 let shown = "neutral";
 
 function Probe() {
-  shown = useTintSource();
+  const source = useTintSource();
+  useEffect(() => {
+    shown = source;
+  }, [source]);
   return null;
 }
 

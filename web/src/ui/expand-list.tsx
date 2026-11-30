@@ -6,10 +6,7 @@ import "./rows.css";
 
 export function ExpandList({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <ul
-      aria-label={label}
-      className="@container rounded-card bg-panel ring-1 ring-line ring-inset"
-    >
+    <ul aria-label={label} className="@container rounded-card bg-panel ring-1 ring-line ring-inset">
       {children}
     </ul>
   );

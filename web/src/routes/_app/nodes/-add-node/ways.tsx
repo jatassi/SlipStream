@@ -29,8 +29,8 @@ export function Ways({ code, left }: { code: string; left: string | undefined })
         </li>
         <li className="flex flex-col gap-1">
           <span>
-            <span className="font-title text-text">Docker.</span> Give the container this
-            variable on its first start:
+            <span className="font-title text-text">Docker.</span> Give the container this variable
+            on its first start:
           </span>
           <code className={command}>SLIPSTREAM_JOIN_CODE={code}</code>
         </li>

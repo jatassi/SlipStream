@@ -97,7 +97,9 @@ export function ListView({
   };
   return (
     <div className="flex flex-col items-start gap-6 @container">
-      <h2 className="text-body font-title text-text">{spanWords(place.from, addDays(place.to, -1))}</h2>
+      <h2 className="text-body font-title text-text">
+        {spanWords(place.from, addDays(place.to, -1))}
+      </h2>
       <Button
         size="small"
         onClick={() => {
