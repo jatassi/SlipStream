@@ -28,22 +28,6 @@ function UpdateNow() {
   );
 }
 
-function RollBack() {
-  const [open, setOpen] = useState(false);
-  return (
-    <>
-      <Button
-        onClick={() => {
-          setOpen(true);
-        }}
-      >
-        Roll back
-      </Button>
-      <RollbackDialog open={open} onOpenChange={setOpen} />
-    </>
-  );
-}
-
 // Only the reasons that follow an update on this Controller show Roll back
 // disabled. A fresh install, a Docker Controller and a development build
 // never had a version here to go back to.
@@ -62,6 +46,36 @@ function unavailable({ rollback, current }: Pick<UpdatesView, "rollback" | "curr
     : undefined;
 }
 
+// The dialog outlives the button, which goes as soon as the rollback starts.
+function RollBack({ offered, why }: { offered: boolean; why: string | undefined }) {
+  const [open, setOpen] = useState(false);
+  const whyId = useId();
+  return (
+    <>
+      {offered && (
+        <Button
+          onClick={() => {
+            setOpen(true);
+          }}
+        >
+          Roll back
+        </Button>
+      )}
+      {why !== undefined && (
+        <>
+          <Button disabled aria-describedby={whyId}>
+            Roll back
+          </Button>
+          <p id={whyId} className="order-last basis-full text-ink-2">
+            {why}
+          </p>
+        </>
+      )}
+      <RollbackDialog open={open} onOpenChange={setOpen} />
+    </>
+  );
+}
+
 /** Check now, Update now, Cancel and Roll back while GET /updates offers each, and Roll back disabled with its reason after an update it can't undo. */
 export function Actions({
   actions,
@@ -74,8 +88,6 @@ export function Actions({
   const check = useAttempt(checkForUpdates);
   const cancel = useAttempt(cancelUpdate);
   const offered = new Set(actions);
-  const why = unavailable({ rollback, current });
-  const whyId = useId();
   return (
     <div className="flex flex-col items-start gap-2">
       {check.failure}
@@ -87,23 +99,13 @@ export function Actions({
             {run?.cause === "rollback" ? "Cancel rollback" : "Cancel update"}
           </Button>
         )}
-        {offered.has("rollBack") && <RollBack />}
-        {why !== undefined && (
-          <Button disabled aria-describedby={whyId}>
-            Roll back
-          </Button>
-        )}
+        <RollBack offered={offered.has("rollBack")} why={unavailable({ rollback, current })} />
         {offered.has("check") && (
           <Button busy={check.busy} onClick={check.run}>
             Check now
           </Button>
         )}
       </div>
-      {why !== undefined && (
-        <p id={whyId} className="text-ink-2">
-          {why}
-        </p>
-      )}
     </div>
   );
 }
