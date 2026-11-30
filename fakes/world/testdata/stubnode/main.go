@@ -30,6 +30,9 @@ var (
 	// process closes its handles before it counts as exited. Its last act
 	// writes its PID to exited in the data dir.
 	linger string
+	// deaf closes the control socket once ready and exits 0 this long
+	// after, as a Node that stops on its own does.
+	deaf string
 	// torrentTaken finds the torrent port taken on the first run in a data
 	// dir, as a Node does when another process bound it first.
 	torrentTaken string
@@ -122,6 +125,13 @@ func run(dir string) {
 	}{"ready", ready})
 	fail(err)
 	fmt.Fprintln(os.Stderr, string(line))
+	if deaf != "" {
+		wait, err := time.ParseDuration(deaf)
+		fail(err)
+		fail(control.Close())
+		time.Sleep(wait)
+		return
+	}
 
 	conn, err := control.Accept()
 	fail(err)
