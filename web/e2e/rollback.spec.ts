@@ -8,22 +8,35 @@ test.describe.configure({ timeout: 300_000 });
 
 const Versions = z.object({ nodes: z.array(z.object({ version: z.string().nullable() })) });
 
+const refused = (error: unknown): boolean =>
+  error instanceof TypeError &&
+  error.cause instanceof Error &&
+  "code" in error.cause &&
+  error.cause.code === "ECONNREFUSED";
+
+// Home restarts into 9.0.1 too, and refuses connections until it is back.
+async function everyNodeOn(world: World, version: string): Promise<boolean> {
+  let answer;
+  try {
+    answer = await world.api("GET", "/api/v1/updates");
+  } catch (error) {
+    if (refused(error)) {
+      return false;
+    }
+    throw error;
+  }
+  return (
+    answer.status === 200 &&
+    Versions.parse(answer.body).nodes.every((node) => node.version === version)
+  );
+}
+
 // The rollback replaces the API key, so the world's key reads nothing after it.
 async function updateEveryNode(world: World): Promise<void> {
   expect((await world.api("POST", "/api/v1/updates/install", { version: "9.0.1" })).status).toBe(
     202,
   );
-  await expect
-    .poll(
-      async () => {
-        const { status, body } = await world.api("GET", "/api/v1/updates");
-        return (
-          status === 200 && Versions.parse(body).nodes.every(({ version }) => version === "9.0.1")
-        );
-      },
-      { timeout: 120_000 },
-    )
-    .toBe(true);
+  await expect.poll(() => everyNodeOn(world, "9.0.1"), { timeout: 120_000 }).toBe(true);
 }
 
 test("Roll back typed to confirm restores home's update Backup, signs everyone out, and both Nodes go back to 9.0.0", async ({
