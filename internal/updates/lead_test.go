@@ -142,14 +142,15 @@ func TestTheLeadFollowsTheFacts(t *testing.T) {
 			actions: installs,
 		},
 		{
-			name: "a Docker Worker to pull by hand",
+			name: "a Docker Worker to pull by hand, Roll back offered",
 			facts: func(f *updates.LeadFacts) {
 				f.Nodes[2].Want = v251
 				f.Rows[2] = updates.Manual{Pull: "ghcr.io/jatassi/slipstream:2.5.1"}
 				f.Candidate = found(v252, longAgo)
+				f.Back = &v250
 			},
 			want:    updates.NeedsAdmin{Node: "den", Version: v251, Pull: "ghcr.io/jatassi/slipstream:2.5.1"},
-			actions: []updates.LeadAction{updates.CheckNow},
+			actions: []updates.LeadAction{updates.RollBackNow, updates.CheckNow},
 		},
 		{
 			name: "a Docker Controller never reads the window",

@@ -298,7 +298,7 @@ func (u *Updates) swap(a *active) error {
 }
 
 // Cancel ends the run before its swap and waits until the gate lifts. It
-// answers ErrNoUpdate with no run, and ErrTooLateToCancel once the swap
+// answers ErrNotUpdating with no run, and ErrTooLateToCancel once the swap
 // was asked for.
 func (u *Updates) Cancel(ctx context.Context) error {
 	u.mu.Lock()
@@ -306,7 +306,7 @@ func (u *Updates) Cancel(ctx context.Context) error {
 	switch {
 	case a == nil:
 		u.mu.Unlock()
-		return ErrNoUpdate
+		return ErrNotUpdating
 	case a.swapping:
 		u.mu.Unlock()
 		return ErrTooLateToCancel
@@ -340,6 +340,7 @@ func (u *Updates) step(a *active, s RunStep) {
 var (
 	ErrNoUpdate        = errors.New("SlipStream is up to date")
 	ErrRunning         = errors.New("an update is already running")
+	ErrNotUpdating     = errors.New("no update is running")
 	ErrTooLateToCancel = errors.New("the files are already replaced")
 	ErrDocker          = errors.New("this Node runs in Docker")
 	ErrTypedMismatch   = errors.New("the typed version differs")

@@ -74,7 +74,7 @@ type runStep struct {
 type details struct {
 	LastCheck   *time.Time `json:"lastCheck" doc:"When the last check that worked ran; null before one has"`
 	CheckResult string     `json:"checkResult" enum:"ok,failing,limited" doc:"ok: the last check worked; failing: GitHub isn't responding; limited: GitHub is limiting requests from this network"`
-	KeyID       *string    `json:"keyId" doc:"The key that verified the candidate's files; null with no candidate"`
+	KeyID       *string    `json:"keyId" doc:"The key that verified this version's files; null when no update installed it"`
 }
 
 type job struct {

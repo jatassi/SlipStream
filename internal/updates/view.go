@@ -19,8 +19,8 @@ type View struct {
 	Lead    LeadState
 	Actions []LeadAction
 	Self    Self
-	// Candidate is the version Update now installs, KeyID the key that
-	// verified it.
+	// Candidate is the version Update now installs. KeyID is the key that
+	// verified this version's files, empty when no update installed it.
 	Candidate *Candidate
 	KeyID     string
 	WhatsNew  []WhatsNew
@@ -47,9 +47,7 @@ func (u *Updates) View(ctx context.Context) (View, error) {
 	}
 	v := View{Self: f.Self, Candidate: f.Candidate, Nodes: f.Nodes, Rows: f.Rows, Run: f.Run, Back: f.Back, Unavailable: g.unavailable, Check: f.Check}
 	v.Lead, v.Actions = Lead(f)
-	if f.Candidate != nil {
-		v.KeyID = string(g.rows[f.Candidate.Version.String()].KeyID)
-	}
+	v.KeyID = string(g.rows[f.Self.Version.String()].KeyID)
 	for _, k := range whatsNew(f, g.known, v.Lead) {
 		v.WhatsNew = append(v.WhatsNew, WhatsNew{Version: k.Version, Published: k.Published, Notes: Notes(g.rows[k.Version.String()].Notes)})
 	}

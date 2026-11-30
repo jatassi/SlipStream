@@ -44,7 +44,7 @@ func Routes(r *api.Router, n Owner) {
 		ID: "cancelUpdate", Method: http.MethodPost, Path: "/updates/cancel",
 		Summary: "Cancel the running update before SlipStream replaces its files",
 		Status:  http.StatusNoContent,
-		Errors:  []*api.Code{tooLateToCancel, noUpdate},
+		Errors:  []*api.Code{tooLateToCancel, notUpdating},
 	}, cancelUpdate(n))
 	api.Register(o, api.Admin, api.Op{
 		ID: "retryNodeUpdate", Method: http.MethodPost, Path: "/updates/nodes/{node}/retry",

@@ -17307,7 +17307,7 @@ export const UpdatesDetails = zod.object({
   keyId: zod
     .string()
     .nullable()
-    .describe("The key that verified the candidate's files; null with no candidate"),
+    .describe("The key that verified this version's files; null when no update installed it"),
   lastCheck: zod.iso
     .datetime({ offset: true })
     .nullable()

@@ -29,6 +29,7 @@ func answer(err error) error {
 	}{
 		{updates.ErrNoUpdate, noUpdate},
 		{updates.ErrRunning, updateRunning},
+		{updates.ErrNotUpdating, notUpdating},
 		{updates.ErrDocker, dockerInstall},
 		{updates.ErrTooLateToCancel, tooLateToCancel},
 		{updates.ErrDevelopment, developmentBuild},
