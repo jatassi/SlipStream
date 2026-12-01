@@ -7,7 +7,7 @@ import {
 } from "../api/gen/query/notifications/notifications";
 import { Button } from "../ui/button";
 import { Dialog } from "../ui/dialog";
-import { Section } from "../ui/section";
+import { Tray } from "../ui/tray";
 import { BellForm } from "./bell-sheet";
 
 function bellWords(bell: Bell, events: readonly Event[]): string {
@@ -23,7 +23,7 @@ export function BellSection() {
   const { events } = useListNotificationEventsSuspense().data;
   const [open, setOpen] = useState(false);
   return (
-    <Section
+    <Tray
       title="Bell"
       action={
         <Button
@@ -46,6 +46,6 @@ export function BellSection() {
           }}
         />
       </Dialog>
-    </Section>
+    </Tray>
   );
 }

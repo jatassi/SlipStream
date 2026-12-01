@@ -9,7 +9,7 @@ import {
 import { ensureQuery } from "../api/query-client";
 import type { SettingsSection } from "../settings/section";
 import { Empty } from "../ui/empty";
-import { Section } from "../ui/section";
+import { Tray } from "../ui/tray";
 import { AddIndexerButton } from "./add/add-button";
 import { SectionTail, loadSectionTail } from "./section-tail";
 import { TrackerGroup, UngroupedIndexers, trackersQuery, useTrackerGroups } from "./tracker-group";
@@ -23,7 +23,7 @@ function IndexersSection() {
   const { nodes } = useListNodesSuspense().data;
   return (
     <>
-      <Section
+      <Tray
         title="Indexers"
         count={indexers.length}
         action={indexers.length === 0 ? undefined : addIndexer}
@@ -49,7 +49,7 @@ function IndexersSection() {
             ))
           )}
         </div>
-      </Section>
+      </Tray>
       <SectionTail />
     </>
   );

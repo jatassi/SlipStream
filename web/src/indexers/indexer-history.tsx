@@ -5,10 +5,10 @@ import { stageWord } from "../grabs/stages";
 import { Data } from "../ui/data";
 import { Empty } from "../ui/empty";
 import { RelativeTime } from "../ui/relative-time";
-import { Section } from "../ui/section";
+import { Tray } from "../ui/tray";
 import { outcomeWords, useWords } from "./words";
 
-const listClass = "rounded-card bg-panel ring-1 ring-line ring-inset";
+const listClass = "rounded-card bg-lift-content";
 
 const rowClass =
   "flex min-h-(--row-height) flex-wrap items-center gap-x-3 px-4 py-2 not-first:shadow-[inset_0_1px_0_var(--line)]";
@@ -16,7 +16,7 @@ const rowClass =
 /** The newest searches, fetches and Tests, newest first. */
 export function RecentQueries({ queries }: { queries: readonly IndexersQuery[] }) {
   return (
-    <Section title="Recent queries" count={queries.length}>
+    <Tray title="Recent queries" count={queries.length}>
       {queries.length === 0 ? (
         <Empty look="sheet">No searches, fetches or Tests yet.</Empty>
       ) : (
@@ -32,14 +32,14 @@ export function RecentQueries({ queries }: { queries: readonly IndexersQuery[] }
           ))}
         </ul>
       )}
-    </Section>
+    </Tray>
   );
 }
 
 /** The newest Grabs taken from the Indexer, newest first, each linking to its Work. */
 export function RecentGrabs({ grabs }: { grabs: readonly GrabsGrab[] }) {
   return (
-    <Section title="Recent grabs" count={grabs.length}>
+    <Tray title="Recent grabs" count={grabs.length}>
       {grabs.length === 0 ? (
         <Empty look="sheet">No Grabs yet.</Empty>
       ) : (
@@ -61,6 +61,6 @@ export function RecentGrabs({ grabs }: { grabs: readonly GrabsGrab[] }) {
           ))}
         </ul>
       )}
-    </Section>
+    </Tray>
   );
 }

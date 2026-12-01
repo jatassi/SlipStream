@@ -77,7 +77,7 @@ export function QualityLists({ draft, onChange }: SectionProps<TargetDraft>) {
   return (
     <div ref={section} className="flex flex-col gap-5">
       {rankedOf(draft.order).length === 0 ? (
-        <p className="rounded-card bg-panel px-4 py-3 text-muted ring-1 ring-line ring-inset">
+        <p className="rounded-card bg-lift-content px-4 py-3 text-muted">
           This Target accepts no quality yet. Tick one below to rank it.
         </p>
       ) : (

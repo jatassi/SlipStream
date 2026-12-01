@@ -30,7 +30,7 @@ export function RefreshNow() {
 /** The catalog before its first download: when SlipStream retries, and Refresh now. */
 export function NotYet({ notice }: { notice: string }) {
   return (
-    <div className="flex flex-col items-start gap-3 rounded-card bg-panel p-5 ring-1 ring-line ring-inset">
+    <div className="flex flex-col items-start gap-3 rounded-card bg-lift-content p-5">
       <p className="text-text">{notice}</p>
       <RefreshNow />
     </div>

@@ -45,7 +45,7 @@ export function Meaning({ draft }: { draft: TargetDraft }) {
       {samples.length > 0 && (
         <ul
           aria-label="Example upgrades"
-          className="divide-y divide-line rounded-card bg-panel ring-1 ring-line ring-inset"
+          className="divide-y divide-line rounded-card bg-lift-content"
         >
           {samples.map((sample) => (
             <SampleRow key={`${sample.from}>${sample.to}`} sample={sample} name={name} />

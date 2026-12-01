@@ -2,7 +2,7 @@ import type { IndexersChallengeSolver, NodesNode } from "../../api/gen/model";
 import { useGetChallengeSolverSuspense } from "../../api/gen/query/indexers/indexers";
 import { type Away, awayWords } from "../../nodes/standing";
 import { ReadOnlyField } from "../../ui/read-only-field";
-import { Section } from "../../ui/section";
+import { Tray } from "../../ui/tray";
 import { SolverForm } from "./solver-form";
 
 function AwaySolver({
@@ -35,7 +35,7 @@ function AwaySolver({
 export function ChallengeSolver({ node }: { node: NodesNode }) {
   const solver = useGetChallengeSolverSuspense(node.id).data;
   return (
-    <Section title="Challenge solver">
+    <Tray title="Challenge solver">
       <p className="mb-4 text-muted">
         Some sites sit behind a browser challenge. A solver clears it for each request {node.name}{" "}
         sends them.
@@ -45,6 +45,6 @@ export function ChallengeSolver({ node }: { node: NodesNode }) {
       ) : (
         <AwaySolver node={node} away={node.standing} solver={solver} />
       )}
-    </Section>
+    </Tray>
   );
 }

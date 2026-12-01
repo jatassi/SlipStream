@@ -1,13 +1,13 @@
 import { TaskCadence } from "../tasks/task-cadence";
 import { Fact, Facts } from "../ui/facts";
-import { Section } from "../ui/section";
+import { Tray } from "../ui/tray";
 import { SettingGroup } from "../ui/setting-field";
 import { IndexerSetting } from "./indexer-setting";
 
 /** indexers.longBackoff, how long an Indexer may fail before Health warns, and how often the health check tests each Indexer. */
 export function LongBackoff() {
   return (
-    <Section title="Warnings">
+    <Tray title="Warnings">
       <div className="flex flex-col gap-3">
         <p className="text-muted">
           SlipStream retries a failing Indexer automatically, waiting longer after each failure.
@@ -25,6 +25,6 @@ export function LongBackoff() {
           </Fact>
         </Facts>
       </div>
-    </Section>
+    </Tray>
   );
 }

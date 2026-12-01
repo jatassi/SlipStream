@@ -14,7 +14,6 @@ import {
   SettingInput,
   labelLook,
   onSubmit,
-  unitLook,
 } from "./setting-kind";
 import { useShell } from "./shell-context";
 
@@ -109,8 +108,6 @@ function TimeInput({
   return (
     <SettingInput
       label={label}
-      labelClassName={unitLook}
-      wrapperClassName="flex items-center gap-2"
       invalid={invalid}
       disabled={disabled}
       type="time"

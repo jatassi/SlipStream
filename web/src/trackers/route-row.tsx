@@ -1,7 +1,7 @@
 import type { TrackersRoute, TrackersTarget } from "../api/gen/model";
 import { type ClientPick, builtInKey } from "../grabs/send-to-sheet";
 import { Button } from "../ui/button";
-import { Section } from "../ui/section";
+import { Tray } from "../ui/tray";
 import { Select } from "../ui/select";
 import { Refusal } from "../ui/setting-parts";
 import { type ClientNames, routeWords } from "./route-words";
@@ -71,7 +71,7 @@ export function RouteRow({
   const save = useRouteSave(tracker.id, route.homeNodeId);
   const from = `${tracker.name}'s Grabs from Indexers on ${home}`;
   return (
-    <Section title={`Indexers on ${home}`}>
+    <Tray title={`Indexers on ${home}`}>
       <div className="flex max-w-120 flex-col gap-2">
         <RoutePicker
           route={route}
@@ -94,6 +94,6 @@ export function RouteRow({
           </div>
         )}
       </div>
-    </Section>
+    </Tray>
   );
 }

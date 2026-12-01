@@ -6,7 +6,7 @@ import type {
   NodesNode,
 } from "../api/gen/model";
 import { countWords } from "../format";
-import { Section } from "../ui/section";
+import { Tray } from "../ui/tray";
 import { kindOf } from "./client-form";
 import { DeleteClientButton } from "./delete-client";
 import { rowLook } from "./external-row";
@@ -47,9 +47,9 @@ export function Unattached({
   nodes: readonly NodesNode[];
 }) {
   return (
-    <Section title="Nodes that no longer download">
+    <Tray title="Nodes that no longer download">
       <p className="mb-3 text-muted">{about}</p>
-      <ul className="rounded-card bg-panel ring-1 ring-line ring-inset">
+      <ul className="rounded-card bg-lift-content">
         {orphans.map((client) => (
           <UnattachedRow
             key={client.id}
@@ -59,6 +59,6 @@ export function Unattached({
           />
         ))}
       </ul>
-    </Section>
+    </Tray>
   );
 }
