@@ -4,7 +4,7 @@ import { withFieldGroup } from "../ui/form";
 import { errorText } from "../ui/form-context";
 import { Icon } from "../ui/icon";
 import { Segmented } from "../ui/segmented";
-import { AmountInput, controlRow, labelLook, unitLook } from "../ui/setting-kind";
+import { AmountInput, labelLook, unitLook } from "../ui/setting-kind";
 import { Switch } from "../ui/switch";
 
 /** A requestable Content Type, its default limit (null for No limit) and an optional line under its name. */
@@ -89,19 +89,18 @@ function OwnLimit({
 }) {
   const weekly = weeklyOf(amount);
   return (
-    <div className={controlRow}>
-      <AmountInput
-        label={`${capital(noun.one)} Request limit`}
-        value={amount}
-        invalid={marked && weekly === undefined}
-        disabled={false}
-        inputMode="numeric"
-        onChange={onAmount}
-      />
+    <AmountInput
+      label={`${capital(noun.one)} Request limit`}
+      value={amount}
+      invalid={marked && weekly === undefined}
+      disabled={false}
+      inputMode="numeric"
+      onChange={onAmount}
+    >
       <span className={unitLook}>
         {weekly === 0 ? "Always ask me" : `${weekly === 1 ? noun.one : noun.many} a week`}
       </span>
-    </div>
+    </AmountInput>
   );
 }
 
