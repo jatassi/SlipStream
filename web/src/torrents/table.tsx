@@ -36,7 +36,7 @@ const columns: readonly Column[] = [
 ];
 
 const rowLook =
-  "absolute inset-x-0 top-0 min-h-(--row-height-two) text-(length:--body-size) leading-(--body-line-height) text-text shadow-[inset_0_1px_0_var(--line)] transition-colors duration-350 ease-kit hover:bg-(--row-wash) has-focus-visible:bg-(--row-wash) has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-solid";
+  "absolute inset-x-0 top-0 min-h-(--row-height-two) text-body text-text shadow-[0_-1px_0_var(--line)] hover:bg-hover has-focus-visible:bg-hover has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-solid";
 
 /** Where the Inspector and the row menu plug in: the selected row and each row's menu. */
 export type RowSeams = {
@@ -101,7 +101,7 @@ function TorrentRow({
 function Head({ menu, picking }: { menu: boolean; picking: Picking | undefined }) {
   return (
     <thead data-torrent-head="" className="block">
-      <tr aria-rowindex={1} data-torrent-row="" className="h-8 text-label text-muted">
+      <tr aria-rowindex={1} data-torrent-row="" className="min-h-[34px] text-small text-muted">
         {columns.map(({ id, header }) => (
           <th key={id} scope="col" data-col={id} className="truncate text-left font-strong">
             {header}
@@ -142,7 +142,7 @@ export function TorrentTable({
       <table
         aria-label="Torrents"
         aria-rowcount={rows.length + 1}
-        className="block rounded-card bg-panel ring-1 ring-line ring-inset"
+        className="block overflow-hidden rounded-surface bg-lift-content ring-1 ring-line ring-inset"
       >
         <Head menu={shared.renderMenu !== undefined} picking={shared.picking} />
         <tbody ref={bodyTarget} className="relative block" style={{ height: size }}>

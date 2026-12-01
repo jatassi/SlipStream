@@ -1,3 +1,4 @@
+import { Table as KitTable, type TableColumn, type TableRowProps } from "@jatassi/kit";
 import { type ReactNode, useId } from "react";
 
 import { moveBetweenRows, rowGroup, rowTarget } from "./row-keys";
@@ -18,22 +19,22 @@ export type Selection<Row> = {
   onSelect: (row: Row) => void;
 };
 
-const lineHeight = {
-  1: "h-(--row-height) min-h-(--row-height)",
-  2: "h-(--row-height-two) min-h-(--row-height-two)",
-} as const;
+/** Each column sizes to its widest cell, and gives up room once the table runs out of it. */
+const tracksOf = (columns: readonly unknown[]) => columns.map(() => "minmax(0, auto)").join(" ");
 
-const rowLook =
-  "relative transition-colors duration-350 ease-kit *:shadow-[inset_0_1px_0_var(--line)] hover:bg-(--row-wash) has-focus-visible:bg-(--row-wash) has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-solid data-[tone=warn]:*:shadow-[inset_0_1px_0_var(--line)]";
-
-const alignLook = { start: "text-left", end: "text-right" } as const;
-
-function reflow(
+function rules(
   table: string,
-  columns: readonly { id: string; header: string; hideBelow?: number }[],
+  columns: readonly { id: string; hideBelow?: number }[],
+  lines: 1 | 2,
   stackBelow: number | undefined,
 ) {
   const scope = `[data-table="${table}"]`;
+  const own = [
+    `${scope} { grid-template-columns: ${tracksOf(columns)}; }`,
+    `[data-shared-columns] ${scope} { grid-template-columns: subgrid; }`,
+    `${scope} tbody tr { position: relative; scroll-margin-top: 5rem; min-height: ${lines === 2 ? "var(--row-height-two)" : "var(--row)"}; }`,
+    `${scope} [data-align="end"] { text-align: end; }`,
+  ];
   const hidden = columns.flatMap(({ id, hideBelow }) =>
     hideBelow === undefined
       ? []
@@ -44,61 +45,15 @@ function reflow(
       ? []
       : [
           `@container (width < ${stackBelow}px) {
+  ${scope}, ${scope} :is(table, tbody, tr, td) { display: block; }
   ${scope} thead { display: none; }
-  ${scope} :is(table, tbody, tr) { display: block; }
-  ${scope} tr { padding: 12px 16px; }
-  ${scope} tr + tr { box-shadow: inset 0 1px 0 var(--line); }
-  ${scope} td { display: block; height: auto; min-height: 0; padding: 2px 0; box-shadow: none; text-align: start; }
-  ${scope} td:empty { display: none; }
-  ${scope} td::before { content: attr(data-label); display: block; font-size: var(--fs-label); color: var(--muted); }
+  ${scope} tbody tr { min-height: 0; padding: 12px 16px; }
+  ${scope} td { padding: 2px 0; text-align: start; }
+  ${scope} td:has(> [data-label]:empty) { display: none; }
+  ${scope} td > [data-label]::before { content: attr(data-label); display: block; font-size: var(--fs-label); color: var(--muted); }
 }`,
         ];
-  return [...hidden, ...stacked].join("\n");
-}
-
-function Cell<Row>({
-  column,
-  row,
-  lines,
-  target,
-}: {
-  column: Column<Row>;
-  row: Row;
-  lines: 1 | 2;
-  target: ReactNode;
-}) {
-  return (
-    <td
-      data-col={column.id}
-      data-label={column.header}
-      className={`px-4 align-middle text-(length:--body-size) leading-(--body-line-height) text-text ${lineHeight[lines]} ${alignLook[column.align ?? "start"]}`}
-    >
-      {target ?? column.cell(row)}
-    </td>
-  );
-}
-
-function Head({
-  columns,
-}: {
-  columns: readonly { id: string; header: string; align?: "start" | "end" }[];
-}) {
-  return (
-    <thead>
-      <tr>
-        {columns.map(({ id: col, header, align }) => (
-          <th
-            key={col}
-            data-col={col}
-            scope="col"
-            className={`h-8 min-h-8 px-4 text-label text-muted ${alignLook[align ?? "start"]}`}
-          >
-            {header}
-          </th>
-        ))}
-      </tr>
-    </thead>
-  );
+  return [...own, ...hidden, ...stacked].join("\n");
 }
 
 function RowTarget<Row>({
@@ -123,58 +78,47 @@ function RowTarget<Row>({
       }}
       className="text-left after:absolute after:inset-0 focus-visible:shadow-none focus-visible:outline-none"
     >
-      {selection.selected && (
-        <span
-          aria-hidden="true"
-          className="absolute inset-y-2 left-0 w-[3px] rounded-pill bg-ink"
-        />
-      )}
       {first.cell(row)}
     </button>
   );
 }
 
-function Row<Row>({
-  row,
-  columns: [first, ...rest],
-  lines,
-  tone,
-  anchor,
-  selection,
-}: {
-  row: Row;
-  columns: readonly [Column<Row>, ...Column<Row>[]];
-  lines: 1 | 2;
-  tone: RowTone | undefined;
-  anchor: string | undefined;
-  selection: { selected: boolean; onSelect: (row: Row) => void } | undefined;
-}) {
-  return (
-    <tr id={anchor} data-tone={tone} className={`${rowLook} scroll-mt-20`}>
-      <Cell
-        column={first}
-        row={row}
-        lines={lines}
-        target={selection && <RowTarget row={row} first={first} selection={selection} />}
-      />
-      {rest.map((column) => (
-        <Cell key={column.id} column={column} row={row} lines={lines} target={undefined} />
-      ))}
-    </tr>
-  );
+function kitColumn<Row>(column: Column<Row>): TableColumn<Row> {
+  return {
+    id: column.id,
+    header: column.header,
+    cell: (row) => (
+      <span data-label={column.header} className="contents">
+        {column.cell(row)}
+      </span>
+    ),
+    align: column.align,
+  };
 }
 
-export function Table<Row>({
-  label,
-  columns,
-  rows,
-  rowKey,
-  lines = 1,
-  stackBelow,
-  tone,
-  anchor,
-  selection,
-}: {
+/** The kit's columns, the first holding the row's selection target when rows select. */
+function kitColumns<Row>(
+  [first, ...rest]: readonly [Column<Row>, ...Column<Row>[]],
+  rowKey: (row: Row) => string,
+  selection: Selection<Row> | undefined,
+): readonly [TableColumn<Row>, ...TableColumn<Row>[]] {
+  const lead: TableColumn<Row> =
+    selection === undefined
+      ? kitColumn(first)
+      : {
+          ...kitColumn(first),
+          cell: (row) => (
+            <RowTarget
+              row={row}
+              first={first}
+              selection={{ ...selection, selected: selection.selected === rowKey(row) }}
+            />
+          ),
+        };
+  return [lead, ...rest.map((column) => kitColumn(column))];
+}
+
+type TableProps<Row> = {
   label: string;
   columns: readonly [Column<Row>, ...Column<Row>[]];
   rows: readonly Row[];
@@ -185,30 +129,46 @@ export function Table<Row>({
   /** The row's id, so a link to the page can land on it. */
   anchor?: (row: Row) => string;
   selection?: Selection<Row>;
-}) {
+};
+
+/**
+ * The kit's table in a hairline frame. Columns size to their content, and a
+ * table inside SharedColumns takes its tracks from there. Narrower than
+ * `stackBelow`, each row becomes a card with every cell under its header.
+ */
+export function Table<Row>({
+  label,
+  columns,
+  rows,
+  rowKey,
+  lines = 1,
+  stackBelow,
+  tone,
+  anchor,
+  selection,
+}: TableProps<Row>) {
   const id = useId();
+  const rowProps = (row: Row): TableRowProps => ({
+    id: anchor?.(row),
+    "data-tone": tone?.(row),
+    "data-selected": selection?.selected === rowKey(row) ? "" : undefined,
+  });
   return (
     <div data-table-frame="" className="@container">
-      <style>{reflow(id, columns, stackBelow)}</style>
-      <div data-table={id} className="rounded-card bg-panel ring-1 ring-line ring-inset">
-        <table aria-label={label} className="w-full border-separate border-spacing-0">
-          <Head columns={columns} />
-          <tbody {...{ [rowGroup]: "" }}>
-            {rows.map((row) => (
-              <Row
-                key={rowKey(row)}
-                row={row}
-                columns={columns}
-                lines={lines}
-                tone={tone?.(row)}
-                anchor={anchor?.(row)}
-                selection={
-                  selection && { ...selection, selected: selection.selected === rowKey(row) }
-                }
-              />
-            ))}
-          </tbody>
-        </table>
+      <style>{rules(id, columns, lines, stackBelow)}</style>
+      <div
+        data-table={id}
+        {...{ [rowGroup]: "" }}
+        className="grid overflow-hidden rounded-surface bg-lift-content ring-1 ring-line ring-inset"
+      >
+        <KitTable
+          label={label}
+          columns={kitColumns(columns, rowKey, selection)}
+          rows={rows}
+          rowKey={rowKey}
+          layout={{ kind: "subgrid" }}
+          rowProps={rowProps}
+        />
       </div>
     </div>
   );

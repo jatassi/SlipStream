@@ -30,7 +30,7 @@ export function ConversionEntry({
   return (
     <li
       aria-label={madeWords(entry)}
-      className="flex flex-col gap-3 rounded-card bg-panel p-4 ring-1 ring-line ring-inset"
+      className="flex flex-col gap-3 rounded-surface bg-lift-content p-4 ring-1 ring-line ring-inset"
     >
       <div className="flex min-w-0 flex-col gap-0.5">
         <span className="font-title text-text wrap-anywhere">

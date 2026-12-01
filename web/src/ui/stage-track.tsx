@@ -1,3 +1,5 @@
+import { type Segment as KitSegment, StageTrack as KitStageTrack } from "@jatassi/kit/features";
+
 import { definedWord } from "./defined";
 import { Popover } from "./popover";
 import { useShell } from "./shell-context";
@@ -29,12 +31,13 @@ export type TrackProgress =
 
 type Segment = "done" | "current" | "ahead" | "not-needed" | "failed";
 
+/** The legend's swatch for a segment, in the kit track's own tones. */
 const segmentLook: { readonly [S in Segment]: string } = {
-  done: "flex-1 bg-muted",
-  current: "flex-1 bg-text",
-  ahead: "flex-1 bg-btn2",
-  "not-needed": "flex-[0.45] ring-1 ring-line-float ring-inset",
-  failed: "flex-1 bg-bad",
+  done: "bg-ink/50",
+  current: "bg-ink/72",
+  ahead: "bg-text/11",
+  "not-needed": "ring-1 ring-line-float ring-inset",
+  failed: "bg-bad",
 };
 
 const segmentWord: { readonly [S in Segment]: string } = {
@@ -45,10 +48,13 @@ const segmentWord: { readonly [S in Segment]: string } = {
   failed: "Failed",
 };
 
-const sizeLook = {
-  default: "h-1.5 *:rounded-[1.5px]",
-  large: "h-2 *:rounded-[2px]",
-} as const;
+const kitState = {
+  done: "done",
+  current: "current",
+  ahead: "ahead",
+  "not-needed": "skip",
+  failed: "failed",
+} as const satisfies { readonly [S in Segment]: KitSegment["state"] };
 
 function segmentOf(stage: Stage, progress: TrackProgress, skipped: readonly Stage[]): Segment {
   if (skipped.includes(stage)) {
@@ -92,44 +98,43 @@ function trackRole(title: string, progress: TrackProgress, skipped: readonly Sta
 const noSkips: readonly Stage[] = [];
 
 /**
- * A job's track, one segment per stage. A phone draws it large with its
- * ends named, so a skipped stage's outline sits inside a journey that reads
- * Searching to Available.
+ * A job's track, one kit segment per stage, each with its stage and word as a
+ * tip. A phone names the track's ends under it, so a skipped stage's outline
+ * sits inside a journey that reads Searching to Available.
  */
 export function StageTrack({
   title,
   progress,
   skipped = noSkips,
-  size = "default",
   labels = "none",
 }: {
   title: string;
   progress: TrackProgress;
   skipped?: readonly Stage[];
-  size?: keyof typeof sizeLook;
   labels?: "none" | "ends";
 }) {
   const phone = useShell() === "phone";
-  const track = (
-    <div
-      {...trackRole(title, progress, skipped)}
-      className={`flex w-full gap-[3px] ${sizeLook[phone ? "large" : size]}`}
-    >
-      {stages.map((stage) => (
-        <span key={stage} className={segmentLook[segmentOf(stage, progress, skipped)]} />
-      ))}
-    </div>
-  );
-  if (!phone && labels === "none") {
-    return track;
-  }
+  const segments = stages.map((stage): KitSegment => {
+    const segment = segmentOf(stage, progress, skipped);
+    return {
+      stop: stageLabel[stage],
+      state: kitState[segment],
+      progress: segment === "ahead" || segment === "not-needed" ? 0 : 1,
+      waiting: false,
+      tip: `${stageLabel[stage]} · ${segmentWord[segment]}`,
+    };
+  });
   return (
-    <div className="flex w-full flex-col gap-1">
-      {track}
-      <span aria-hidden="true" className="flex justify-between text-small text-muted">
-        <span>{stageLabel.searching}</span>
-        <span>{stageLabel.available}</span>
-      </span>
+    <div className="inline-flex flex-col gap-1">
+      <div {...trackRole(title, progress, skipped)} className="flex">
+        <KitStageTrack segments={segments} />
+      </div>
+      {(phone || labels === "ends") && (
+        <span aria-hidden="true" className="flex justify-between gap-3 text-small text-muted">
+          <span>{stageLabel.searching}</span>
+          <span>{stageLabel.available}</span>
+        </span>
+      )}
     </div>
   );
 }
@@ -148,9 +153,7 @@ function StageLegend({
         const segment = segmentOf(stage, progress, skipped);
         return (
           <li key={stage} className="flex items-center gap-3 text-small">
-            <span className="flex h-1.5 w-4 shrink-0 *:rounded-[1.5px]">
-              <span className={segmentLook[segment]} />
-            </span>
+            <span className={`h-1 w-[22px] shrink-0 rounded-pill ${segmentLook[segment]}`} />
             <span className="flex-1 text-text">{stageLabel[stage]}</span>
             <span className="text-muted">{segmentWord[segment]}</span>
           </li>

@@ -180,7 +180,7 @@ function GapRow({ row, acts }: { row: GrabsPlanRow; acts: RowActs }) {
 }
 
 const list =
-  "flex flex-col divide-y divide-line rounded-card bg-panel px-4 ring-1 ring-line ring-inset";
+  "flex flex-col divide-y divide-line rounded-surface bg-lift-content px-4 ring-1 ring-line ring-inset";
 
 /** The plan's Grabs in Want order, each ticked. */
 export function PickRows({ rows, acts }: { rows: readonly ShownRow[]; acts: RowActs }) {

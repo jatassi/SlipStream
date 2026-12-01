@@ -13,7 +13,11 @@
   }
 
   .torrents [data-col] {
-    padding-inline: 16px;
+    padding-inline: 12px;
+  }
+
+  .torrents [data-col="menu"] {
+    padding-inline-end: 16px;
   }
 
   .torrents [data-col="pick"] {
