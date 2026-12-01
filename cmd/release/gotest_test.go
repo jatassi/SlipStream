@@ -161,75 +161,32 @@ func TestPartitionSplitsAPackageLongerThanAShardCanSpread(t *testing.T) {
 	}
 }
 
-func TestPartitionKeepsEachPartUnderTheLimit(t *testing.T) {
-	limit := partLimit.Seconds()
-	evenly := func(n int, each float64) map[string]float64 {
+func TestPartitionSplitsAPackageIntoNoMorePartsThanShards(t *testing.T) {
+	for _, shards := range []int{1, 4, 6} {
 		tests := map[string]float64{}
-		for i := range n {
-			tests[fmt.Sprintf("Test%02d", i)] = each
+		for i := range 40 {
+			tests[fmt.Sprintf("Test%02d", i)] = 250
 		}
-		return tests
-	}
-	for _, c := range []struct {
-		name   string
-		tests  map[string]float64
-		timed  bool
-		shards int
-		parts  int
-	}{
-		{"past the limit over five shards, into more parts than shards", evenly(40, 0.19*limit), true, 5, 8},
-		{"past the limit on one shard", evenly(4, 2*limit/3), true, 1, 4},
-		{"with one test past the limit, which takes a part of its own", map[string]float64{"TestBig": 1.2 * limit, "TestA": 0.1 * limit, "TestB": 0.1 * limit, "TestC": 0.1 * limit}, true, 1, 2},
-		{"weighed by its bytes, whole on one shard", evenly(4, 1), false, 1, 0},
-	} {
-		pkgs := packages("heavy", "x")
-		pkgs[0].testNames = slices.Sorted(maps.Keys(c.tests))
-		pkgs[0].testBytes, pkgs[1].testBytes = 1e9, 1
-		past := timings{Packages: map[string]packageTimings{}}
-		if c.timed {
-			past.Packages["heavy"] = packageTimings{Seconds: sumOf(c.tests), Tests: c.tests}
-			past.Packages["x"] = packageTimings{Seconds: 1}
+		past := timings{CPUs: 4, Packages: map[string]packageTimings{"sim": {Seconds: 10_000, Tests: tests}, "x": {Seconds: 100}}}
+		pkgs := packages("sim", "x")
+		pkgs[0].testNames = slices.Sorted(maps.Keys(tests))
+		got := partition(pkgs, past, shards, true)
+		if shards == 1 {
+			if placed(got)["sim"] != 1 {
+				t.Errorf("sim, 10,000 s on one shard, runs as %v, want it whole", got)
+			}
+			continue
 		}
-		parts := packageParts(partition(pkgs, past, c.shards, true))
-		if len(parts) != c.parts {
-			t.Errorf("heavy %s splits into %d parts %v, want %d", c.name, len(parts), parts, c.parts)
+		parts := splitParts(t, got)
+		if len(parts) != shards {
+			t.Errorf("sim, 10,000 s on %d shards, splits into %v, want a part per shard", shards, parts)
 		}
 		for _, name := range pkgs[0].testNames {
-			if n := timesRun(parts, name); len(parts) > 0 && n != 1 {
-				t.Errorf("heavy %s: its parts run %s %d times, want once", c.name, name, n)
-			}
-		}
-		for _, p := range parts {
-			seconds, runs := partWeight(p, c.tests)
-			if seconds > limit && runs > 1 {
-				t.Errorf("heavy %s: part %v weighs %.0f s over %d tests, want at most %.0f s or one test", c.name, p.args(), seconds, runs, limit)
+			if n := timesRun(parts, name); n != 1 {
+				t.Errorf("on %d shards the parts of sim run %s %d times, want once", shards, name, n)
 			}
 		}
 	}
-}
-
-// packageParts lists the runs across shards that run part of a package.
-func packageParts(shards [][]goRun) []goRun {
-	var parts []goRun
-	for _, runs := range shards {
-		for _, r := range runs {
-			if r.run != "" || r.skip != "" {
-				parts = append(parts, r)
-			}
-		}
-	}
-	return parts
-}
-
-// partWeight sums the seconds of the tests a part runs, and counts them.
-func partWeight(p goRun, tests map[string]float64) (seconds float64, runs int) {
-	for name, s := range tests {
-		if timesRun([]goRun{p}, name) == 1 {
-			seconds += s
-			runs++
-		}
-	}
-	return seconds, runs
 }
 
 // splitParts lists the parts of split packages across shards, and fails
