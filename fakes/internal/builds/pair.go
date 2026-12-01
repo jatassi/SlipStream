@@ -126,7 +126,14 @@ func build(ctx context.Context, dir string, stamp buildinfo.Stamp, b Build) erro
 	if out, err := cmd.CombinedOutput(); err != nil {
 		return fmt.Errorf("build %s: %w\n%s", b.Version, err, out)
 	}
+	// Parallel tests build a missing version at once, and Windows refuses
+	// to replace the first one's build while a test runs it. Builds of one
+	// commit, fingerprint and version are the same program, so the one
+	// already in place stands.
 	if err := os.Rename(part.Name(), b.Path); err != nil {
+		if _, statErr := os.Stat(b.Path); statErr == nil {
+			return nil
+		}
 		return fmt.Errorf("build %s: %w", b.Version, err)
 	}
 	return nil
