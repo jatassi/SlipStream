@@ -1,5 +1,3 @@
-import { ArrowDown01Icon } from "@hugeicons/core-free-icons";
-
 import { useListQualitiesSuspense } from "../api/gen/query/targets/targets";
 import { Button } from "../ui/button";
 import { Menu } from "../ui/menu";
@@ -13,7 +11,7 @@ export function PresetMenu({ draft, onChange }: SectionProps<TargetDraft>) {
     <Menu
       label="Presets"
       trigger={
-        <Button size="small" icon={ArrowDown01Icon}>
+        <Button size="small" icon="chevron-down">
           Fill from a preset
         </Button>
       }

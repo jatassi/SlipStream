@@ -1,4 +1,3 @@
-import type { IconSvgElement } from "@hugeicons/react";
 import {
   Menu as KitMenu,
   MenuCheckboxItem,
@@ -9,7 +8,7 @@ import {
 } from "@jatassi/kit";
 import { Fragment, type ReactElement, type ReactNode } from "react";
 
-import { Icon } from "./icon";
+import { Icon, type IconName } from "./icon";
 import { useNamed } from "./named";
 import type { Tone } from "./sheet";
 
@@ -17,7 +16,7 @@ export type MenuItem =
   | {
       kind?: "action";
       label: string;
-      icon?: IconSvgElement | undefined;
+      icon?: IconName | undefined;
       tone?: Tone;
       disabled?: boolean;
       onSelect: () => void;
@@ -25,7 +24,7 @@ export type MenuItem =
   | {
       kind: "toggle";
       label: string;
-      icon?: IconSvgElement;
+      icon?: IconName;
       checked: boolean;
       onCheckedChange: (checked: boolean) => void;
     };
@@ -52,10 +51,10 @@ function groupsOf(items: readonly MenuEntry[]): MenuItem[][] {
 
 const keyOf = (group: readonly MenuItem[]) => group.map((item) => item.label).join("\n");
 
-function Labelled({ icon, label }: { icon: IconSvgElement | undefined; label: string }): ReactNode {
+function Labelled({ icon, label }: { icon: IconName | undefined; label: string }): ReactNode {
   return (
     <span className="flex items-center gap-2">
-      {icon && <Icon icon={icon} className="size-4 shrink-0" />}
+      {icon && <Icon icon={icon} className="shrink-0" />}
       {label}
     </span>
   );

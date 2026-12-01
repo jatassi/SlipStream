@@ -1,11 +1,3 @@
-import {
-  Clock01Icon,
-  DashedLineCircleIcon,
-  MinusSignCircleIcon,
-  MoreHorizontalIcon,
-  Tick02Icon,
-} from "@hugeicons/core-free-icons";
-import type { IconSvgElement } from "@hugeicons/react";
 import { useState } from "react";
 
 import type { SubtitlesWantView } from "../../api/gen/model";
@@ -22,22 +14,22 @@ import {
 } from "../../subtitles/work-words";
 import { Button } from "../../ui/button";
 import { useClock } from "../../ui/clock";
-// oxlint-disable-next-line import/max-dependencies -- a row reads its want, words its state and offers every subtitle action
-import { Icon } from "../../ui/icon";
+import { Icon, type IconName } from "../../ui/icon";
 import { IconButton } from "../../ui/icon-button";
+// oxlint-disable-next-line import/max-dependencies -- a row reads its want, words its state and offers every subtitle action
 import { type MenuEntry, Menu } from "../../ui/menu";
 import { useShell } from "../../ui/shell-context";
 import { nameOf } from "../paths";
 import { SidecarDetails, type SubtitleFile, stemOf } from "./subtitle-details";
 
 const marks: {
-  readonly [S in RowState]: { readonly icon: IconSvgElement; readonly ink: string };
+  readonly [S in RowState]: { readonly icon: IconName; readonly ink: string };
 } = {
-  met: { icon: Tick02Icon, ink: "text-text" },
-  embedded: { icon: Tick02Icon, ink: "text-text" },
-  not_needed: { icon: MinusSignCircleIcon, ink: "text-muted" },
-  waiting: { icon: Clock01Icon, ink: "text-muted" },
-  missing: { icon: DashedLineCircleIcon, ink: "text-muted" },
+  met: { icon: "check", ink: "text-text" },
+  embedded: { icon: "check", ink: "text-text" },
+  not_needed: { icon: "minus-circle", ink: "text-muted" },
+  waiting: { icon: "clock", ink: "text-muted" },
+  missing: { icon: "pending", ink: "text-muted" },
 };
 
 /** A Wanted Language's state as an icon and its name; the state's word is read aloud and on hover. */
@@ -128,7 +120,7 @@ function RowActions({
     return all.length === 0 ? null : (
       <Menu
         label={label}
-        trigger={<IconButton icon={MoreHorizontalIcon} label={label} />}
+        trigger={<IconButton icon="more" label={label} />}
         items={entriesOf(all)}
       />
     );
@@ -143,7 +135,7 @@ function RowActions({
       {more.length > 0 && (
         <Menu
           label={label}
-          trigger={<IconButton icon={MoreHorizontalIcon} label={label} />}
+          trigger={<IconButton icon="more" label={label} />}
           items={entriesOf(more)}
         />
       )}

@@ -1,4 +1,3 @@
-import { MoreHorizontalIcon } from "@hugeicons/core-free-icons";
 import type { ReactElement, ReactNode } from "react";
 
 import type { WorksWorkView } from "../../api/gen/model";
@@ -77,7 +76,7 @@ function PhoneActions({
 }
 
 export function Actions({ work, actions }: { work: WorksWorkView; actions: HeroControls }) {
-  const more = <IconButton icon={MoreHorizontalIcon} label={`More actions for ${work.label}`} />;
+  const more = <IconButton icon="more" label={`More actions for ${work.label}`} />;
   if (useShell() === "phone") {
     return <PhoneActions work={work} actions={actions} more={more} />;
   }

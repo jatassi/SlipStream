@@ -1,4 +1,3 @@
-import { ArrowRight01Icon } from "@hugeicons/core-free-icons";
 import { Link } from "@tanstack/react-router";
 
 import { ContinueWithout } from "../reconciling/continue";
@@ -48,7 +47,7 @@ function PhoneBanner({ next }: { next: Next | "loading" }) {
           <span className="text-text">{bannerLead}</span>
           {next !== "loading" && <span className="text-muted">{next.sentence}</span>}
         </span>
-        <Icon icon={ArrowRight01Icon} className="size-5 shrink-0 text-muted" />
+        <Icon icon="chevron-right" className="shrink-0 text-muted" />
       </Link>
     </aside>
   );

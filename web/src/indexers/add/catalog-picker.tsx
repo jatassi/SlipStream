@@ -1,4 +1,3 @@
-import { Search01Icon } from "@hugeicons/core-free-icons";
 import { type KeyboardEvent, useId, useState } from "react";
 
 import type { IndexersCatalogEntry, IndexersIndexerCatalog } from "../../api/gen/model";
@@ -101,7 +100,7 @@ function SearchInput({
 }) {
   return (
     <div className="relative flex items-center">
-      <Icon icon={Search01Icon} className="pointer-events-none absolute left-3 size-4 text-muted" />
+      <Icon icon="search" className="pointer-events-none absolute left-3 text-muted" />
       <input
         type="search"
         role="combobox"

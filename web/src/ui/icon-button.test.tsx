@@ -1,4 +1,3 @@
-import { Cancel01Icon } from "@hugeicons/core-free-icons";
 import { expect, test } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
@@ -9,7 +8,7 @@ test("a busy icon button shows a spinner in its icon's place, keeps its focus an
   let pressed = 0;
   renderKit(
     <IconButton
-      icon={Cancel01Icon}
+      icon="close"
       label="Search Volume 3"
       busy
       onClick={() => {

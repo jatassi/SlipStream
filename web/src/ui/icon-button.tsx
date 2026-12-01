@@ -1,7 +1,6 @@
-import type { IconSvgElement } from "@hugeicons/react";
 import { Button as KitButton, type ButtonProps as KitButtonProps } from "@jatassi/kit";
 
-import { Icon } from "./icon";
+import { Icon, type IconName } from "./icon";
 import { Spinner } from "./spinner";
 
 export function IconButton({
@@ -23,7 +22,7 @@ export function IconButton({
   | "aria-label"
   | "focusableWhenDisabled"
 > & {
-  icon: IconSvgElement;
+  icon: IconName;
   label: string;
   /** A spinner takes the icon's place, and the button keeps its focus but can't be pressed. */
   busy?: boolean;
@@ -32,7 +31,7 @@ export function IconButton({
     <KitButton
       {...props}
       variant="ghost"
-      lead={busy ? <Spinner /> : <Icon icon={icon} className="size-4" />}
+      lead={busy ? <Spinner /> : <Icon icon={icon} />}
       disabled={disabled || busy}
       focusableWhenDisabled={busy}
       aria-busy={busy || undefined}

@@ -1,5 +1,3 @@
-import { ArrowRight01Icon } from "@hugeicons/core-free-icons";
-
 import type { RootsSegment } from "../api/gen/model";
 import { Button } from "../ui/button";
 import { Icon } from "../ui/icon";
@@ -25,7 +23,7 @@ export function Crumbs({ browser, nodeName }: { browser: Browser; nodeName: stri
       <ol className="flex min-w-0 items-center gap-0.5 text-body">
         {shown.map((crumb, index) => (
           <li key={crumb?.path ?? "folded"} className="flex min-w-0 items-center gap-0.5">
-            {index > 0 && <Icon icon={ArrowRight01Icon} className="size-3.5 shrink-0 text-faint" />}
+            {index > 0 && <Icon icon="chevron-right" className="size-3.5 shrink-0 text-faint" />}
             {crumb === null ? (
               <Menu
                 label="More folders above"

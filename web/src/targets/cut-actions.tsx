@@ -1,4 +1,3 @@
-import { Delete02Icon, MoreHorizontalIcon, PencilEdit02Icon } from "@hugeicons/core-free-icons";
 import { useState } from "react";
 
 import type { TargetsCut } from "../api/gen/model";
@@ -22,11 +21,11 @@ export function CutMenu({ cut }: { cut: TargetsCut }) {
     <>
       <Menu
         label={cut.name}
-        trigger={<IconButton icon={MoreHorizontalIcon} label={`Actions for ${cut.name}`} />}
+        trigger={<IconButton icon="more" label={`Actions for ${cut.name}`} />}
         items={[
           {
             label: "Edit",
-            icon: PencilEdit02Icon,
+            icon: "pencil",
             onSelect: () => {
               setActing("edit");
             },
@@ -34,7 +33,7 @@ export function CutMenu({ cut }: { cut: TargetsCut }) {
           "separator",
           {
             label: "Delete",
-            icon: Delete02Icon,
+            icon: "trash",
             tone: "danger",
             onSelect: () => {
               setActing("delete");

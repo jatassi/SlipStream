@@ -125,8 +125,8 @@
             "message": "compose @jatassi/kit through SlipStream's wrappers in src/ui, such as Button, Menu and Sheet"
           },
           {
-            "group": ["@hugeicons-pro/*"],
-            "message": "only the Hugeicons free set ships"
+            "group": ["@hugeicons/*", "@hugeicons-pro/*"],
+            "message": "use Icon from src/ui/icon, which draws the kit's icons"
           },
           {
             "group": ["**/api/fetch"],
@@ -404,8 +404,8 @@
                 "message": "compose @jatassi/kit's own exports; Base UI and UI SDK reach src/ui only through the kit"
               },
               {
-                "group": ["@hugeicons-pro/*"],
-                "message": "only the Hugeicons free set ships"
+                "group": ["@hugeicons/*", "@hugeicons-pro/*"],
+                "message": "use Icon from src/ui/icon, which draws the kit's icons"
               },
               {
                 "group": ["**/api/fetch"],
@@ -474,8 +474,8 @@
                 "message": "compose @jatassi/kit through SlipStream's wrappers in src/ui, such as Button, Menu and Sheet"
               },
               {
-                "group": ["@hugeicons-pro/*"],
-                "message": "only the Hugeicons free set ships"
+                "group": ["@hugeicons/*", "@hugeicons-pro/*"],
+                "message": "use Icon from src/ui/icon, which draws the kit's icons"
               },
               {
                 "group": ["**/api/fetch"],
@@ -540,8 +540,8 @@
                 "message": "compose @jatassi/kit through SlipStream's wrappers in src/ui, such as Button, Menu and Sheet"
               },
               {
-                "group": ["@hugeicons-pro/*"],
-                "message": "only the Hugeicons free set ships"
+                "group": ["@hugeicons/*", "@hugeicons-pro/*"],
+                "message": "use Icon from src/ui/icon, which draws the kit's icons"
               },
               {
                 "group": ["**/api/fetch"],
@@ -607,8 +607,8 @@
                 "message": "compose @jatassi/kit through SlipStream's wrappers in src/ui, such as Button, Menu and Sheet"
               },
               {
-                "group": ["@hugeicons-pro/*"],
-                "message": "only the Hugeicons free set ships"
+                "group": ["@hugeicons/*", "@hugeicons-pro/*"],
+                "message": "use Icon from src/ui/icon, which draws the kit's icons"
               },
               {
                 "group": ["**/api/fetch"],
@@ -669,8 +669,8 @@
                 "message": "compose @jatassi/kit through SlipStream's wrappers in src/ui, such as Button, Menu and Sheet"
               },
               {
-                "group": ["@hugeicons-pro/*"],
-                "message": "only the Hugeicons free set ships"
+                "group": ["@hugeicons/*", "@hugeicons-pro/*"],
+                "message": "use Icon from src/ui/icon, which draws the kit's icons"
               },
               {
                 "group": ["**/api/fetch"],

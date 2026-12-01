@@ -1,5 +1,3 @@
-import { Add01Icon, Cancel01Icon, Tick02Icon } from "@hugeicons/core-free-icons";
-
 import type { TargetsWantedLanguage as Want } from "../api/gen/model";
 import {
   audioWords,
@@ -36,7 +34,7 @@ function Token<V extends string | boolean>({
 }) {
   const items: MenuEntry[] = options.map((option) => ({
     label: option.label,
-    icon: option.value === value ? Tick02Icon : undefined,
+    icon: option.value === value ? "check" : undefined,
     onSelect: () => {
       onChange(option.value);
     },
@@ -146,7 +144,7 @@ function WantRow({
           </p>
         )}
       </div>
-      <IconButton icon={Cancel01Icon} label={`Remove ${wantPhrase(want)}`} onClick={onRemove} />
+      <IconButton icon="close" label={`Remove ${wantPhrase(want)}`} onClick={onRemove} />
     </li>
   );
 }
@@ -162,7 +160,7 @@ function AddLanguage({ onAdd }: { onAdd: (want: Want) => void }) {
         },
       }))}
       trigger={
-        <Button size="small" icon={Add01Icon}>
+        <Button size="small" icon="plus">
           Add language
         </Button>
       }

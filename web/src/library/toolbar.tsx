@@ -1,5 +1,3 @@
-import { MoreHorizontalIcon, Sorting01Icon } from "@hugeicons/core-free-icons";
-
 import { Button } from "../ui/button";
 import { IconButton } from "../ui/icon-button";
 import { Menu, type MenuEntry } from "../ui/menu";
@@ -54,7 +52,7 @@ function SortMenu({ scope, view, onView }: ToolbarProps) {
     <Menu
       label="Sort"
       trigger={
-        <Button icon={Sorting01Icon}>
+        <Button icon="sort">
           {`Sort: ${current?.label ?? ""}${view.reverse ? ", reversed" : ""}`}
         </Button>
       }
@@ -109,7 +107,7 @@ function OptionsMenu(props: ToolbarProps) {
   return (
     <Menu
       label="Library options"
-      trigger={<IconButton icon={MoreHorizontalIcon} label="Library options" />}
+      trigger={<IconButton icon="more" label="Library options" />}
       items={[
         ...viewItems(props),
         "separator",

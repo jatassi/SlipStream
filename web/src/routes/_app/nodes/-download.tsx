@@ -1,4 +1,3 @@
-import { Download01Icon } from "@hugeicons/core-free-icons";
 import { useState } from "react";
 
 import { sentenceOf } from "../../../api/errors";
@@ -28,7 +27,7 @@ export function DownloadLogs({ nodeId }: { nodeId: string }) {
   const [busy, setBusy] = useState(false);
   return (
     <Button
-      icon={Download01Icon}
+      icon="download"
       busy={busy}
       onClick={() => {
         setBusy(true);

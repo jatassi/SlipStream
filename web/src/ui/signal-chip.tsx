@@ -1,15 +1,13 @@
-import { Alert02Icon, CancelCircleIcon, CheckmarkCircle02Icon } from "@hugeicons/core-free-icons";
-import type { IconSvgElement } from "@hugeicons/react";
 import type { ReactNode } from "react";
 
-import { Icon } from "./icon";
+import { Icon, type IconName } from "./icon";
 
 export type Signal = "fail" | "warn" | "ok";
 
-export const signals: { readonly [S in Signal]: { icon: IconSvgElement; className: string } } = {
-  fail: { icon: CancelCircleIcon, className: "bg-bad-solid text-on-bad" },
-  warn: { icon: Alert02Icon, className: "bg-run text-on-ink" },
-  ok: { icon: CheckmarkCircle02Icon, className: "bg-ok text-on-ink" },
+export const signals: { readonly [S in Signal]: { icon: IconName; className: string } } = {
+  fail: { icon: "blocked", className: "bg-bad-solid text-on-bad" },
+  warn: { icon: "alert", className: "bg-run text-on-ink" },
+  ok: { icon: "check", className: "bg-ok text-on-ink" },
 };
 
 export function SignalChip({ kind, children }: { kind: Signal; children: ReactNode }) {

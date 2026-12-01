@@ -1,4 +1,3 @@
-import { Sorting01Icon } from "@hugeicons/core-free-icons";
 import { Link } from "@tanstack/react-router";
 
 import type { WorksContentType } from "../api/gen/model";
@@ -93,7 +92,7 @@ export function SortMenu({ sort, onSort }: { sort: Sort; onSort: (sort: Sort) =>
   return (
     <Menu
       label="Sort"
-      trigger={<Button icon={Sorting01Icon}>{`Sort: ${sortLabels[sort]}`}</Button>}
+      trigger={<Button icon="sort">{`Sort: ${sortLabels[sort]}`}</Button>}
       items={sorts.map((each) => ({
         kind: "toggle" as const,
         label: sortLabels[each],

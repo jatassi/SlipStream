@@ -1,4 +1,3 @@
-import { FolderAddIcon } from "@hugeicons/core-free-icons";
 import { type KeyboardEvent, useId } from "react";
 
 import { Button } from "../ui/button";
@@ -30,7 +29,7 @@ export function NewFolderRow({
   return (
     <div className="shadow-[inset_0_-1px_0_var(--line)]">
       <div className={`${row} min-h-(--row-height)`}>
-        <Icon icon={FolderAddIcon} className="size-4.5 shrink-0 text-muted" />
+        <Icon icon="folder-add" className="shrink-0 text-muted" />
         <input
           ref={selectOnMount}
           aria-label="New folder name"

@@ -1,10 +1,3 @@
-import {
-  ArrowDown01Icon,
-  ArrowUp01Icon,
-  DragDropVerticalIcon,
-  Link01Icon,
-  MoreHorizontalIcon,
-} from "@hugeicons/core-free-icons";
 import { type DragControls, Reorder, useDragControls } from "motion/react";
 import type { KeyboardEvent, ReactNode } from "react";
 
@@ -92,7 +85,7 @@ function Lead<T>({ row, list, controls }: RowProps<T> & { readonly controls: Dra
         <span aria-hidden="true" className="w-10 shrink-0" />
       )}
       <IconButton
-        icon={DragDropVerticalIcon}
+        icon="grip"
         label={`Move ${list.nameOf(row)}`}
         aria-describedby={list.hintId}
         data-control="handle"
@@ -122,7 +115,7 @@ function Actions<T>({ row, list }: RowProps<T>) {
     <>
       {list.ties && row.kind === "item" && (
         <IconButton
-          icon={Link01Icon}
+          icon="link"
           label={`Tie ${name} with the one above`}
           aria-pressed={row.tiedAbove}
           disabled={!still || !canTie(list.rows, row.id)}
@@ -136,14 +129,14 @@ function Actions<T>({ row, list }: RowProps<T>) {
         <span aria-hidden="true" className="size-(--icon-button-size) shrink-0" />
       )}
       <IconButton
-        icon={ArrowUp01Icon}
+        icon="chevron-up"
         label={`Move ${name} up`}
         data-control="up"
         disabled={!still || !canStep(list.rows, row.id, -1)}
         onClick={move(-1, "up")}
       />
       <IconButton
-        icon={ArrowDown01Icon}
+        icon="chevron-down"
         label={`Move ${name} down`}
         data-control="down"
         disabled={!still || !canStep(list.rows, row.id, 1)}
@@ -159,8 +152,8 @@ function RowMenu<T>({ row, list }: RowProps<T>) {
   const name = list.nameOf(row);
   const moves: MenuEntry[] = (
     [
-      [-1, "Move up", ArrowUp01Icon],
-      [1, "Move down", ArrowDown01Icon],
+      [-1, "Move up", "chevron-up"],
+      [1, "Move down", "chevron-down"],
     ] as const
   ).flatMap(([by, label, icon]) =>
     canStep(list.rows, row.id, by)
@@ -181,7 +174,7 @@ function RowMenu<T>({ row, list }: RowProps<T>) {
           "separator",
           {
             label: row.tiedAbove ? "Untie from the one above" : "Tie with the one above",
-            icon: Link01Icon,
+            icon: "link",
             onSelect: () => {
               list.tie(row.id, !row.tiedAbove);
             },
@@ -195,7 +188,7 @@ function RowMenu<T>({ row, list }: RowProps<T>) {
       items={items}
       trigger={
         <IconButton
-          icon={MoreHorizontalIcon}
+          icon="more"
           label={`Actions for ${name}`}
           data-control="actions"
           disabled={list.dragging !== undefined || items.length === 0}

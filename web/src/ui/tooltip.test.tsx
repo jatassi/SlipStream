@@ -1,4 +1,3 @@
-import { Activity01Icon } from "@hugeicons/core-free-icons";
 import { expect, test } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
@@ -14,7 +13,7 @@ function RailRow() {
       <button type="button">Collapse</button>
       <Tooltip label="Activity" count={2} side="right">
         <a href="#activity" className="inline-flex">
-          <Icon icon={Activity01Icon} />
+          <Icon icon="activity" />
         </a>
       </Tooltip>
     </nav>

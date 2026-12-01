@@ -1,4 +1,3 @@
-import { Add01Icon, ClipboardPasteIcon } from "@hugeicons/core-free-icons";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 
@@ -29,13 +28,13 @@ function FormatsSection() {
       <div className="flex flex-wrap gap-2">
         <Button
           nativeButton={false}
-          icon={Add01Icon}
+          icon="plus"
           render={<Link to="/settings/custom-formats/new" />}
         >
           New Custom Format
         </Button>
         <Button
-          icon={ClipboardPasteIcon}
+          icon="paste"
           onClick={() => {
             setPasting(true);
           }}

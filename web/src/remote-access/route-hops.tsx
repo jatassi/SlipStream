@@ -1,4 +1,3 @@
-import { CheckmarkCircle02Icon } from "@hugeicons/core-free-icons";
 import { Fragment } from "react";
 
 import type { ReachabilityHopView, ReachabilityHopViewWorst } from "../api/gen/model";
@@ -50,7 +49,7 @@ function Mark({ hop }: { hop: ReachabilityHopView }) {
     return <Icon icon={signals[signal].icon} className="size-3.5 shrink-0" />;
   }
   if (hop.worst === "passes") {
-    return <Icon icon={CheckmarkCircle02Icon} className="size-3.5 shrink-0 text-ok" />;
+    return <Icon icon="check" className="size-3.5 shrink-0 text-ok" />;
   }
   return null;
 }

@@ -1,5 +1,4 @@
 import { Field, Input } from "@jatassi/kit";
-import { Copy01Icon, Tick02Icon } from "@hugeicons/core-free-icons";
 import { useRef, useState } from "react";
 
 import { Button } from "./button";
@@ -57,7 +56,7 @@ export function ReadOnlyField({
         />
         <Button
           aria-label={copied ? `Copied ${label}` : `Copy ${label}`}
-          icon={copied ? Tick02Icon : Copy01Icon}
+          icon={copied ? "check" : "copy"}
           onClick={() => {
             if (input.current) {
               void copy(input.current).then(markCopied);

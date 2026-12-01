@@ -1,4 +1,3 @@
-import { ArrowRight01Icon } from "@hugeicons/core-free-icons";
 import type { ReactNode } from "react";
 
 import { countWords } from "../../format";
@@ -31,8 +30,8 @@ function Fold({ season, open, onToggle }: { season: Season; open: boolean; onTog
         className="-mx-2 flex items-center gap-2 self-start rounded-field px-2 py-1 text-body font-title text-text hover:bg-btn2"
       >
         <Icon
-          icon={ArrowRight01Icon}
-          className={`size-4 shrink-0 transition-[rotate] duration-(--t-state) ease-kit motion-reduce:transition-none ${open ? "rotate-90" : ""}`}
+          icon="chevron-right"
+          className={`shrink-0 transition-[rotate] duration-(--t-state) ease-kit motion-reduce:transition-none ${open ? "rotate-90" : ""}`}
         />
         {name}
         <span className="text-label text-muted tabular-nums">

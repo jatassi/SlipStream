@@ -1,4 +1,3 @@
-import { Copy01Icon, Delete02Icon, MoreHorizontalIcon } from "@hugeicons/core-free-icons";
 import { useState } from "react";
 
 import { sentenceOf } from "../api/errors";
@@ -24,11 +23,11 @@ export function FormatMenu({ format }: { format: FormatsCustomFormat }) {
     <>
       <Menu
         label={format.name}
-        trigger={<IconButton icon={MoreHorizontalIcon} label={`Actions for ${format.name}`} />}
+        trigger={<IconButton icon="more" label={`Actions for ${format.name}`} />}
         items={[
           {
             label: "Duplicate",
-            icon: Copy01Icon,
+            icon: "copy",
             onSelect: () => {
               void duplicating(format);
             },
@@ -36,7 +35,7 @@ export function FormatMenu({ format }: { format: FormatsCustomFormat }) {
           "separator",
           {
             label: "Delete",
-            icon: Delete02Icon,
+            icon: "trash",
             tone: "danger",
             onSelect: () => {
               setDeleting(true);

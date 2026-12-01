@@ -1,4 +1,3 @@
-import { Download04Icon } from "@hugeicons/core-free-icons";
 import { expect, test } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
@@ -10,7 +9,7 @@ test("a busy button keeps its label and focus and ignores presses", async () => 
   renderKit(
     <Button
       busy
-      icon={Download04Icon}
+      icon="download"
       onClick={() => {
         pressed += 1;
       }}

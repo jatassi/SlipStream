@@ -1,4 +1,3 @@
-import { Cancel01Icon, Tick02Icon } from "@hugeicons/core-free-icons";
 import { useSuspenseInfiniteQuery, useSuspenseQuery } from "@tanstack/react-query";
 
 import type { HistoryGroup } from "../api/gen/model";
@@ -37,7 +36,7 @@ function PressChip({
       className={`${chipLook} ${looks[look]}`}
       onClick={onPress}
     >
-      {pressed && <Icon icon={Tick02Icon} className="size-3.5 shrink-0 text-text" />}
+      {pressed && <Icon icon="check" className="size-3.5 shrink-0 text-text" />}
       {children}
     </button>
   );
@@ -105,7 +104,7 @@ export function WorkChip({ filter, onFilter }: { filter: HistoryFilter; onFilter
     <span className="inline-flex h-6 items-center gap-1 rounded-pill bg-btn2h pl-2 text-chip text-text">
       {label}
       <IconButton
-        icon={Cancel01Icon}
+        icon="close"
         label="Show every Work"
         className="size-6"
         onClick={() => {

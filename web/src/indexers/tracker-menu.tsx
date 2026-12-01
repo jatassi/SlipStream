@@ -1,9 +1,3 @@
-import {
-  Delete02Icon,
-  GitMergeIcon,
-  MoreHorizontalIcon,
-  PencilEdit02Icon,
-} from "@hugeicons/core-free-icons";
 import { useState } from "react";
 
 import type { TrackersTracker } from "../api/gen/model";
@@ -31,17 +25,17 @@ export function TrackerMenu({
     setActing(next);
   };
   const items: MenuEntry[] = [
-    { label: "Rename", icon: PencilEdit02Icon, onSelect: act("rename") },
+    { label: "Rename", icon: "pencil", onSelect: act("rename") },
     ...(others.length === 0
       ? []
-      : [{ label: "Merge into…", icon: GitMergeIcon, onSelect: act("merge") }]),
-    { label: "Remove…", icon: Delete02Icon, tone: "danger", onSelect: act("remove") },
+      : [{ label: "Merge into…", icon: "merge", onSelect: act("merge") } satisfies MenuEntry]),
+    { label: "Remove…", icon: "trash", tone: "danger", onSelect: act("remove") },
   ];
   return (
     <>
       <Menu
         label={`${tracker.name} actions`}
-        trigger={<IconButton icon={MoreHorizontalIcon} label={`${tracker.name} actions`} />}
+        trigger={<IconButton icon="more" label={`${tracker.name} actions`} />}
         items={items}
       />
       {acting === "rename" && <RenameTrackerDialog tracker={tracker} onClose={act(undefined)} />}

@@ -1,4 +1,3 @@
-import { SidebarLeftIcon } from "@hugeicons/core-free-icons";
 import { IconButton } from "../../ui/icon-button";
 import { Mark } from "../../ui/mark";
 import { BrandLink } from "../brand-link";
@@ -34,7 +33,7 @@ function Brand({ collapsed }: { collapsed: boolean }) {
   return (
     <div className="flex h-14 shrink-0 items-center gap-7 px-3.5">
       <IconButton
-        icon={SidebarLeftIcon}
+        icon="sidebar"
         label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
         aria-expanded={!collapsed}
         onClick={toggleSidebar}

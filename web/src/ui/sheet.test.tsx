@@ -1,4 +1,3 @@
-import { Settings01Icon } from "@hugeicons/core-free-icons";
 import { expect, test, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
@@ -21,7 +20,7 @@ function MoreSheet({
         {rows.map((row) => (
           <SheetItem
             key={row}
-            icon={Settings01Icon}
+            icon="sliders"
             trailing={row === "Nodes" ? <span>3</span> : undefined}
             onClick={() => {
               onChoose(row);

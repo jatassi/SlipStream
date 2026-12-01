@@ -1,10 +1,3 @@
-import {
-  Eraser01Icon,
-  FilterHorizontalIcon,
-  PauseIcon,
-  PlayIcon,
-} from "@hugeicons/core-free-icons";
-
 import { Button } from "../../../../ui/button";
 import { SearchField } from "../../../../ui/search-field";
 import { Segmented } from "../../../../ui/segmented";
@@ -76,7 +69,7 @@ function Actions({
   return (
     <>
       <Button
-        icon={paused ? PlayIcon : PauseIcon}
+        icon={paused ? "play" : "pause"}
         onClick={() => {
           dispatch({ type: paused ? "resume" : "pause" });
         }}
@@ -84,7 +77,7 @@ function Actions({
         {paused ? "Resume" : "Pause"}
       </Button>
       <Button
-        icon={Eraser01Icon}
+        icon="eraser"
         onClick={() => {
           dispatch({ type: "clear" });
         }}
@@ -111,7 +104,7 @@ export function LogBar({
   if (useShell() === "phone") {
     return (
       <div className="flex flex-wrap gap-2">
-        <Sheet title="Filters" trigger={<Button icon={FilterHorizontalIcon}>Filter</Button>}>
+        <Sheet title="Filters" trigger={<Button icon="filter">Filter</Button>}>
           <div className="flex flex-col gap-4 pb-2">
             <Filters {...filters} />
           </div>

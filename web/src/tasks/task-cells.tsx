@@ -1,4 +1,3 @@
-import { Alert02Icon } from "@hugeicons/core-free-icons";
 import { Link } from "@tanstack/react-router";
 
 import type { TasksRun, TasksTask } from "../api/gen/model";
@@ -86,7 +85,7 @@ export function TaskState({
   if (state.kind === "waiting") {
     return (
       <span className="flex items-center gap-1.5 font-strong text-run-text">
-        <Icon icon={Alert02Icon} className="size-4 shrink-0" />
+        <Icon icon="alert" className="shrink-0" />
         {waitingWords(state, clock)}
       </span>
     );

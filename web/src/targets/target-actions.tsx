@@ -1,5 +1,3 @@
-import { Copy01Icon, Delete02Icon, MoreHorizontalIcon } from "@hugeicons/core-free-icons";
-
 import { isProblem, sentenceOf } from "../api/errors";
 import type { TargetsTarget } from "../api/gen/model";
 import { deleteTarget, duplicateTarget } from "../api/gen/query/targets/targets";
@@ -28,11 +26,11 @@ export function TargetMenu({
   return (
     <Menu
       label={target.name}
-      trigger={<IconButton icon={MoreHorizontalIcon} label={`Actions for ${target.name}`} />}
+      trigger={<IconButton icon="more" label={`Actions for ${target.name}`} />}
       items={[
         {
           label: "Duplicate",
-          icon: Copy01Icon,
+          icon: "copy",
           onSelect: () => {
             void duplicating(target);
           },
@@ -40,7 +38,7 @@ export function TargetMenu({
         "separator",
         {
           label: "Delete",
-          icon: Delete02Icon,
+          icon: "trash",
           tone: "danger",
           onSelect: () => {
             onAct({ kind: "delete", target });

@@ -1,4 +1,3 @@
-import { Add01Icon } from "@hugeicons/core-free-icons";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 
@@ -9,7 +8,6 @@ import { ConfirmDialog } from "../ui/confirm-dialog";
 import { Empty } from "../ui/empty";
 import { type Column, Table } from "../ui/table";
 import { useQualityNames } from "./quality-names";
-// oxlint-disable-next-line import/max-dependencies -- the Targets section lists, names and acts on every Target
 import { type Acting, TargetMenu, deleting } from "./target-actions";
 
 type Name = (key: string) => string;
@@ -84,7 +82,7 @@ export function TargetsSection() {
           A Target is one version of a Work to keep, such as 1080p or 2160p HDR. Profiles choose
           which Targets each Work wants.
         </p>
-        <Button nativeButton={false} icon={Add01Icon} render={<Link to="/settings/targets/new" />}>
+        <Button nativeButton={false} icon="plus" render={<Link to="/settings/targets/new" />}>
           New Target
         </Button>
       </div>

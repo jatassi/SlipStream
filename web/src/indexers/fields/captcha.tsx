@@ -1,4 +1,3 @@
-import { Refresh01Icon } from "@hugeicons/core-free-icons";
 import { type ReactNode, useState } from "react";
 
 import type { IndexersCaptchaImage } from "../../api/gen/model";
@@ -13,7 +12,7 @@ function Reload({ look, onReload }: { look: "default" | "ghost"; onReload: () =>
   return (
     <Button
       look={look}
-      icon={Refresh01Icon}
+      icon="retry"
       busy={busy}
       onClick={() => {
         setBusy(true);

@@ -1,4 +1,3 @@
-import { FileUploadIcon } from "@hugeicons/core-free-icons";
 import { type DragEvent, useId, useRef, useState } from "react";
 
 import { Button } from "./button";
@@ -67,7 +66,7 @@ export function FileField({ label, accept, description, onFile }: Props) {
       </legend>
       <div className="flex min-w-0 items-center gap-3">
         <Button
-          icon={FileUploadIcon}
+          icon="file-upload"
           aria-describedby={description === undefined ? undefined : descriptionId}
           onClick={() => {
             input.current?.click();

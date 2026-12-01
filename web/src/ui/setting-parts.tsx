@@ -1,4 +1,3 @@
-import { Alert02Icon, LockedIcon } from "@hugeicons/core-free-icons";
 import { type ReactNode, useState } from "react";
 
 import { sentenceOf } from "../api/errors";
@@ -12,7 +11,7 @@ export function Refusal({ error }: { error: string }) {
       role="alert"
       className="flex items-center gap-1.5 text-small text-bad-text in-data-[density=touch]:text-body"
     >
-      <Icon icon={Alert02Icon} className="size-3.5 shrink-0" />
+      <Icon icon="alert" className="size-3.5 shrink-0" />
       {error}
     </p>
   );
@@ -21,7 +20,7 @@ export function Refusal({ error }: { error: string }) {
 export function Lock({ variable }: { variable: string }) {
   return (
     <p className="flex items-center gap-1.5 text-small text-muted in-data-[density=touch]:text-body">
-      <Icon icon={LockedIcon} className="size-3.5 shrink-0" />
+      <Icon icon="lock" className="size-3.5 shrink-0" />
       <span>
         Set by <Data>{variable}</Data>
       </span>

@@ -1,4 +1,3 @@
-import { Search01Icon } from "@hugeicons/core-free-icons";
 import { Input } from "@jatassi/kit";
 
 import { Icon } from "./icon";
@@ -25,7 +24,7 @@ export function SearchField({
       onValueChange={(next: string) => {
         onValueChange(next);
       }}
-      end={<Icon icon={Search01Icon} className="pointer-events-none size-4 text-muted" />}
+      end={<Icon icon="search" className="pointer-events-none text-muted" />}
       className={className}
     />
   );

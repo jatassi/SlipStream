@@ -1,5 +1,3 @@
-import { ArrowLeft01Icon, FolderAddIcon, MoreHorizontalIcon } from "@hugeicons/core-free-icons";
-
 import { dataFont } from "../ui/data";
 import { Icon } from "../ui/icon";
 import { IconButton } from "../ui/icon-button";
@@ -13,7 +11,13 @@ function NavBar({ browser, nodeName, allowNewFolder, close }: Parts) {
   const parent = crumbsOf(browser, nodeName).at(-2);
   const more: MenuEntry[] = [
     ...(allowNewFolder && inFolder
-      ? [{ label: "New folder", icon: FolderAddIcon, onSelect: browser.newFolder }]
+      ? [
+          {
+            label: "New folder",
+            icon: "folder-add",
+            onSelect: browser.newFolder,
+          } satisfies MenuEntry,
+        ]
       : []),
     {
       kind: "toggle",
@@ -30,14 +34,14 @@ function NavBar({ browser, nodeName, allowNewFolder, close }: Parts) {
           onClick={browser.up}
           className="-ml-1 flex min-w-0 items-center gap-1 rounded-pill pr-2 text-body text-text"
         >
-          <Icon icon={ArrowLeft01Icon} className="shrink-0" />
+          <Icon icon="chevron-left" className="shrink-0" />
           <span className="truncate">{parent.name}</span>
         </button>
       )}
       <span className="flex-1" />
       <Menu
         label="Folder actions"
-        trigger={<IconButton icon={MoreHorizontalIcon} label="Folder actions" />}
+        trigger={<IconButton icon="more" label="Folder actions" />}
         items={more}
       />
       <button

@@ -1,9 +1,3 @@
-import {
-  Copy01Icon,
-  Delete02Icon,
-  MailSend01Icon,
-  MoreHorizontalIcon,
-} from "@hugeicons/core-free-icons";
 import { useState } from "react";
 
 import type { IdentityPendingLink } from "../api/gen/model";
@@ -35,18 +29,18 @@ function LinkMenu({ link, onAct }: { link: IdentityPendingLink; onAct: (acting: 
   return (
     <Menu
       label={`Signup link for ${link.email}`}
-      trigger={<IconButton icon={MoreHorizontalIcon} label={`Actions for ${link.email}`} />}
+      trigger={<IconButton icon="more" label={`Actions for ${link.email}`} />}
       items={[
         {
           label: "Copy link",
-          icon: Copy01Icon,
+          icon: "copy",
           onSelect: () => {
             onAct({ kind: "copy", link });
           },
         },
         {
           label: "Send again",
-          icon: MailSend01Icon,
+          icon: "send",
           onSelect: () => {
             onAct({ kind: "resend", link });
           },
@@ -54,7 +48,7 @@ function LinkMenu({ link, onAct }: { link: IdentityPendingLink; onAct: (acting: 
         "separator",
         {
           label: "Withdraw",
-          icon: Delete02Icon,
+          icon: "trash",
           tone: "danger",
           onSelect: () => {
             onAct({ kind: "withdraw", link });

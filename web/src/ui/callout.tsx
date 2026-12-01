@@ -1,4 +1,3 @@
-import { ArrowRight01Icon } from "@hugeicons/core-free-icons";
 import { StatusMark } from "@jatassi/kit";
 import { type ReactNode, useState } from "react";
 
@@ -112,7 +111,7 @@ function Row(props: CalloutProps & { readonly subject: string }) {
         >
           <Condition tone={tone} chip={chip} />
           <span className="min-w-0 flex-1 truncate font-title">{subject}</span>
-          <Icon icon={ArrowRight01Icon} className="size-4 shrink-0 text-muted" />
+          <Icon icon="chevron-right" className="shrink-0 text-muted" />
         </button>
       }
     >

@@ -1,9 +1,8 @@
-import type { IconSvgElement } from "@hugeicons/react";
 import { Link, type LinkProps, useLocation } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
 import { AlertDot, type AlertTone, Count, type CountDot, dotOf } from "../../ui/count";
-import { Icon } from "../../ui/icon";
+import { Icon, type IconName } from "../../ui/icon";
 import { RowFill } from "../../ui/row-fill";
 import { Tooltip } from "../../ui/tooltip";
 import { type Fill, alertOf, countDots, fillOf, useCounts } from "../counts";
@@ -58,10 +57,10 @@ export function NavRows({ rows, collapsed }: { rows: readonly ShownRow[]; collap
 type RowCount = { value: number; dot: CountDot | undefined };
 
 // The rail has no room for the count, so the icon carries its dot.
-function RowIcon({ icon, dot }: { icon: IconSvgElement; dot: CountDot | undefined }) {
+function RowIcon({ icon, dot }: { icon: IconName; dot: CountDot | undefined }) {
   return (
     <span className="relative flex shrink-0">
-      <Icon icon={icon} className="size-4" />
+      <Icon icon={icon} />
       {dot !== undefined && <span className="absolute -top-0.5 -right-0.5 flex">{dotOf(dot)}</span>}
     </span>
   );
@@ -79,7 +78,7 @@ function Row({
 }: {
   link: LinkProps;
   label: string;
-  icon: IconSvgElement;
+  icon: IconName;
   alert?: AlertTone | undefined;
   count?: RowCount | undefined;
   fill?: Fill | undefined;

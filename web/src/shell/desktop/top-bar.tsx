@@ -1,4 +1,3 @@
-import { Search01Icon } from "@hugeicons/core-free-icons";
 import { type ComponentType, createContext, use } from "react";
 
 import { Bell } from "../../notifications/bell";
@@ -49,7 +48,7 @@ function PaletteCapsule() {
       onClick={openPalette}
       className="flex h-8 w-full min-w-0 items-center gap-2.5 rounded-pill bg-btn2 px-3.5 text-body text-muted ring-1 ring-line ring-inset transition-colors duration-(--t-state) hover:bg-btn2h hover:text-muted"
     >
-      <Icon icon={Search01Icon} className="size-4 shrink-0" />
+      <Icon icon="search" className="shrink-0" />
       <span className="min-w-0 flex-1 truncate text-left">Search Works or run a command</span>
       <Kbd shortcut={paletteShortcut} />
     </button>

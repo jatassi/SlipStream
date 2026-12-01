@@ -1,4 +1,3 @@
-import { MoreHorizontalIcon } from "@hugeicons/core-free-icons";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useState } from "react";
 
@@ -44,7 +43,7 @@ export function HomeMenu() {
     <>
       <Menu
         label="Home options"
-        trigger={<IconButton icon={MoreHorizontalIcon} label="Home options" />}
+        trigger={<IconButton icon="more" label="Home options" />}
         items={[
           {
             label: "Rows on Home…",

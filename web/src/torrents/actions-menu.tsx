@@ -1,31 +1,19 @@
-import {
-  ArrowDataTransferHorizontalIcon,
-  Delete02Icon,
-  Megaphone01Icon,
-  MoreHorizontalIcon,
-  PauseIcon,
-  PlayIcon,
-  RefreshIcon,
-  RepeatIcon,
-  UnavailableIcon,
-} from "@hugeicons/core-free-icons";
-import type { IconSvgElement } from "@hugeicons/react";
-
+import type { IconName } from "../ui/icon";
 import { IconButton } from "../ui/icon-button";
 import { Menu, type MenuEntry } from "../ui/menu";
 import { type Subject, type TorrentAction, actionLabels } from "./actions";
 import { useActing } from "./acting";
 import type { WorkNames } from "./remove-preview";
 
-export const actionIcons: { readonly [A in TorrentAction]: IconSvgElement } = {
-  pause: PauseIcon,
-  resume: PlayIcon,
-  announce: Megaphone01Icon,
-  recheck: RefreshIcon,
-  retry: RepeatIcon,
-  "mark-failed": UnavailableIcon,
-  move: ArrowDataTransferHorizontalIcon,
-  remove: Delete02Icon,
+export const actionIcons: { readonly [A in TorrentAction]: IconName } = {
+  pause: "pause",
+  resume: "play",
+  announce: "megaphone",
+  recheck: "retry",
+  retry: "retry",
+  "mark-failed": "blocked",
+  move: "swap",
+  remove: "trash",
 };
 
 const parting = new Set<TorrentAction>(["remove", "mark-failed"]);
@@ -79,11 +67,7 @@ export function ActionsMenu({
   const label = `${subject.name} actions`;
   return (
     <>
-      <Menu
-        label={label}
-        trigger={<IconButton icon={MoreHorizontalIcon} label={label} />}
-        items={items}
-      />
+      <Menu label={label} trigger={<IconButton icon="more" label={label} />} items={items} />
       {dialogs}
     </>
   );

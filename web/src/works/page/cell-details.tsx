@@ -1,4 +1,3 @@
-import { InformationCircleIcon } from "@hugeicons/core-free-icons";
 import { useState } from "react";
 
 import type { FilesCell, FilesLibraryFile } from "../../api/gen/model";
@@ -9,7 +8,6 @@ import { Fact, Facts } from "../../ui/facts";
 import { IconButton } from "../../ui/icon-button";
 import { Popover } from "../../ui/popover";
 import { folderOf, nameOf } from "../paths";
-// oxlint-disable-next-line import/max-dependencies -- a cell's Details name its file and what else it fills, and open Manual search
 import { type CellView, type MatrixShown, anyCut, cellScope } from "./matrix-model";
 
 const list = new Intl.ListFormat("en", { type: "conjunction" });
@@ -54,7 +52,7 @@ export function CellDetails({
       label={`Details of ${view.target.name}`}
       open={open}
       onOpenChange={setOpen}
-      trigger={<IconButton icon={InformationCircleIcon} label={`Details of ${view.target.name}`} />}
+      trigger={<IconButton icon="info" label={`Details of ${view.target.name}`} />}
     >
       <FileFacts path={file.path} others={others} />
       <Button

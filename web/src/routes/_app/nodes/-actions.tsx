@@ -1,5 +1,3 @@
-import { RefreshIcon } from "@hugeicons/core-free-icons";
-
 import type { NodesNode } from "../../../api/gen/model";
 import { askRestart } from "../../../shell/restart/restart-state";
 import { Button } from "../../../ui/button";
@@ -8,7 +6,7 @@ import { Spinner } from "../../../ui/spinner";
 export function NodeActions({ node, restarting }: { node: NodesNode; restarting: boolean }) {
   return (
     <Button
-      icon={RefreshIcon}
+      icon="retry"
       disabled={restarting}
       onClick={() => {
         askRestart(node);

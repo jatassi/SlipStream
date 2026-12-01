@@ -1,5 +1,3 @@
-import { Add01Icon } from "@hugeicons/core-free-icons";
-
 import type { NodesNode, RootsNodeVolumes, RootsRoot, WorksContentType } from "../api/gen/model";
 import { Button } from "../ui/button";
 import { Section } from "../ui/section";
@@ -37,7 +35,7 @@ export function RootsGroup({
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-card bg-panel px-4 py-3.5 ring-1 ring-line ring-inset">
           <p className="text-muted">Add a library root to hold {type.work.many}.</p>
           <Button
-            icon={Add01Icon}
+            icon="plus"
             onClick={() => {
               onAct({ kind: "add", contentType: type.id });
             }}

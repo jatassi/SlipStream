@@ -1,4 +1,3 @@
-import { Alert02Icon, CancelCircleIcon } from "@hugeicons/core-free-icons";
 import { useState } from "react";
 
 import type {
@@ -24,8 +23,8 @@ import { Icon } from "../../../../ui/icon";
 import { SwitchControl } from "../../../../ui/switch";
 
 const hintLooks = {
-  block: { icon: CancelCircleIcon, className: "text-bad-text" },
-  warn: { icon: Alert02Icon, className: "text-run-text" },
+  block: { icon: "blocked", className: "text-bad-text" },
+  warn: { icon: "alert", className: "text-run-text" },
 } as const;
 
 function HintLine({ hint }: { hint: Hint }) {

@@ -1,11 +1,4 @@
-import {
-  Delete02Icon,
-  Notification01Icon,
-  NotificationOff01Icon,
-  RefreshIcon,
-  Search01Icon,
-} from "@hugeicons/core-free-icons";
-import type { IconSvgElement } from "@hugeicons/react";
+import type { IconName } from "../ui/icon";
 import { type ReactNode, useState } from "react";
 
 import { sentenceOf } from "../api/errors";
@@ -41,7 +34,7 @@ function useRun(picked: readonly LibraryWork[]) {
 
 export type BulkAction = {
   readonly label: string;
-  readonly icon: IconSvgElement | undefined;
+  readonly icon: IconName | undefined;
   readonly busy: boolean;
   readonly danger: boolean;
   /** Profiles and roots belong to one Content Type, so only picks of one type change them. */
@@ -72,7 +65,7 @@ export function useBulkSearch(picked: readonly LibraryWork[]): {
     action: {
       ...plain,
       label: "Search",
-      icon: Search01Icon,
+      icon: "search",
       busy: several.busy,
       onSelect: () => {
         several.ask({ workIds: picked.map(({ id }) => id) }, picked.length);
@@ -97,14 +90,14 @@ export function useBulkActions(
     {
       ...plain,
       label: "Monitor",
-      icon: Notification01Icon,
+      icon: "bell",
       busy: running === "monitor",
       onSelect: on({ kind: "monitor", on: true }),
     },
     {
       ...plain,
       label: "Unmonitor",
-      icon: NotificationOff01Icon,
+      icon: "bell-off",
       busy: running === "monitor",
       onSelect: on({ kind: "monitor", on: false }),
     },
@@ -117,10 +110,10 @@ export function useBulkActions(
     {
       ...more,
       label: "Refresh metadata",
-      icon: RefreshIcon,
+      icon: "retry",
       busy: running === "refresh",
       onSelect: on({ kind: "refresh" }),
     },
-    { ...more, label: "Delete…", icon: Delete02Icon, danger: true, onSelect: open("delete") },
+    { ...more, label: "Delete…", icon: "trash", danger: true, onSelect: open("delete") },
   ];
 }

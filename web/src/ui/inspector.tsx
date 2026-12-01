@@ -1,4 +1,3 @@
-import { Cancel01Icon } from "@hugeicons/core-free-icons";
 import { type ReactNode, useEffect, useEffectEvent, useId } from "react";
 
 import { IconButton } from "./icon-button";
@@ -52,7 +51,7 @@ export function Inspector({
         <h2 id={titleId} className="min-w-0 flex-1 truncate text-title">
           {title}
         </h2>
-        <IconButton icon={Cancel01Icon} label="Close" onClick={onClose} />
+        <IconButton icon="close" label="Close" onClick={onClose} />
       </header>
       <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-5">
         <InspectorBody>{children}</InspectorBody>

@@ -1,9 +1,7 @@
-import { ArrowRight01Icon, CodeIcon, RssIcon, Search01Icon } from "@hugeicons/core-free-icons";
-import type { IconSvgElement } from "@hugeicons/react";
 import { Link, useNavigate } from "@tanstack/react-router";
 
 import type { IndexersIndexerCatalog } from "../../api/gen/model";
-import { Icon } from "../../ui/icon";
+import { Icon, type IconName } from "../../ui/icon";
 import { List, ListRow } from "../../ui/list";
 import { Section } from "../../ui/section";
 import { CatalogPicker } from "./catalog-picker";
@@ -13,7 +11,7 @@ type Way = {
     | "/settings/indexers/new/torznab"
     | "/settings/indexers/new/rss"
     | "/settings/indexers/new/custom";
-  icon: IconSvgElement;
+  icon: IconName;
   title: string;
   meta: string;
 };
@@ -21,19 +19,19 @@ type Way = {
 const ways: readonly Way[] = [
   {
     to: "/settings/indexers/new/torznab",
-    icon: Search01Icon,
+    icon: "search",
     title: "Torznab feed",
     meta: "Reaches one Prowlarr or Jackett indexer by its feed address and API key.",
   },
   {
     to: "/settings/indexers/new/rss",
-    icon: RssIcon,
+    icon: "rss",
     title: "RSS feed",
     meta: "Reaches one Tracker by its feed address. It lists new items and is never searched.",
   },
   {
     to: "/settings/indexers/new/custom",
-    icon: CodeIcon,
+    icon: "code",
     title: "Custom definition",
     meta: "Runs a Cardigann definition the catalog lacks, pasted or uploaded as YAML.",
   },
@@ -66,8 +64,8 @@ export function SourceStep({ catalog }: { catalog: IndexersIndexerCatalog }) {
               key={way.to}
               title={way.title}
               meta={way.meta}
-              leading={<Icon icon={way.icon} className="size-4.5 shrink-0 text-muted" />}
-              trailing={<Icon icon={ArrowRight01Icon} className="size-4" />}
+              leading={<Icon icon={way.icon} className="shrink-0 text-muted" />}
+              trailing={<Icon icon="chevron-right" />}
               render={<Link to={way.to} />}
             />
           ))}

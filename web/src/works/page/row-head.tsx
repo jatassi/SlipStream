@@ -1,5 +1,3 @@
-import { MoreHorizontalIcon } from "@hugeicons/core-free-icons";
-
 import type { TargetsEditions } from "../../api/gen/model";
 import { IconButton } from "../../ui/icon-button";
 import { Menu, type MenuEntry } from "../../ui/menu";
@@ -50,7 +48,7 @@ export function RowHead({ row, shown }: { row: MatrixRow; shown: MatrixShown }) 
       {entries.length > 0 && (
         <Menu
           label={`Actions for ${row.name}`}
-          trigger={<IconButton icon={MoreHorizontalIcon} label={`Actions for ${row.name}`} />}
+          trigger={<IconButton icon="more" label={`Actions for ${row.name}`} />}
           items={entries}
         />
       )}

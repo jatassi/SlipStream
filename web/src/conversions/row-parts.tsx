@@ -1,4 +1,3 @@
-import { MoreHorizontalIcon } from "@hugeicons/core-free-icons";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
@@ -40,7 +39,7 @@ export function RowMenu({ label, items }: { label: string; items: readonly MenuE
   return (
     <Menu
       label={label}
-      trigger={<IconButton icon={MoreHorizontalIcon} label={`Actions for ${label}`} />}
+      trigger={<IconButton icon="more" label={`Actions for ${label}`} />}
       items={items}
     />
   );

@@ -1,5 +1,3 @@
-import { MoreHorizontalIcon } from "@hugeicons/core-free-icons";
-
 import { useStartSearch } from "../grabs/search";
 import { openManualSearch } from "../manual/sheet-state";
 import { IconButton } from "../ui/icon-button";
@@ -18,11 +16,7 @@ export function WorkMenu({
     <Menu
       label={`Actions for ${work.label}`}
       trigger={
-        <IconButton
-          icon={MoreHorizontalIcon}
-          label={`More actions for ${work.label}`}
-          className={className}
-        />
+        <IconButton icon="more" label={`More actions for ${work.label}`} className={className} />
       }
       items={[
         {

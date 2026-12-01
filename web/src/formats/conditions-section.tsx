@@ -1,5 +1,3 @@
-import { Add01Icon } from "@hugeicons/core-free-icons";
-
 import type { FormatsSchema } from "../api/gen/model";
 import { Button } from "../ui/button";
 import { Callout } from "../ui/callout";
@@ -91,7 +89,7 @@ export function ConditionsSection({
       {first !== undefined && (
         <div>
           <Button
-            icon={Add01Icon}
+            icon="plus"
             onClick={() => {
               onChange({ ...draft, conditions: [...draft.conditions, blankCondition(first)] });
             }}

@@ -1,4 +1,3 @@
-import { DashboardSpeed01Icon, MoreHorizontalIcon } from "@hugeicons/core-free-icons";
 import { useState } from "react";
 
 import type { HealthVolume } from "../api/gen/model";
@@ -12,11 +11,11 @@ export function VolumeMenu({ volume }: { volume: HealthVolume }) {
     <>
       <Menu
         label={volume.name}
-        trigger={<IconButton icon={MoreHorizontalIcon} label={`Actions for ${volume.name}`} />}
+        trigger={<IconButton icon="more" label={`Actions for ${volume.name}`} />}
         items={[
           {
             label: "Set warning levels",
-            icon: DashboardSpeed01Icon,
+            icon: "gauge",
             onSelect: () => {
               setOpen(true);
             },

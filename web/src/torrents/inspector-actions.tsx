@@ -1,5 +1,3 @@
-import { MoreHorizontalIcon } from "@hugeicons/core-free-icons";
-
 import { Button } from "../ui/button";
 import { IconButton } from "../ui/icon-button";
 import { Menu } from "../ui/menu";
@@ -50,9 +48,7 @@ export function Actions({
       {more.length > 0 && (
         <Menu
           label={`More actions for ${subject.name}`}
-          trigger={
-            <IconButton icon={MoreHorizontalIcon} label={`More actions for ${subject.name}`} />
-          }
+          trigger={<IconButton icon="more" label={`More actions for ${subject.name}`} />}
           items={menuItems(more, run)}
         />
       )}

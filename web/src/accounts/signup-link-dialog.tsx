@@ -1,4 +1,3 @@
-import { Link01Icon } from "@hugeicons/core-free-icons";
 import { Suspense, useState } from "react";
 
 import type { IdentityIssuedSignupLink } from "../api/gen/model";
@@ -59,7 +58,7 @@ export function NewSignupLinkDialog({
 
 export function NewSignupLinkButton({ onClick }: { onClick: () => void }) {
   return (
-    <Button look="primary" icon={Link01Icon} onClick={onClick}>
+    <Button look="primary" icon="link" onClick={onClick}>
       New Signup link
     </Button>
   );

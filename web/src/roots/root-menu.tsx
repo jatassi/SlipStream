@@ -1,14 +1,3 @@
-import {
-  Cancel01Icon,
-  Delete02Icon,
-  ArrowDataTransferHorizontalIcon,
-  Edit02Icon,
-  FileRemoveIcon,
-  MoreHorizontalIcon,
-  RefreshIcon,
-  StarIcon,
-} from "@hugeicons/core-free-icons";
-
 import { sentenceOf } from "../api/errors";
 import type { RootsRoot } from "../api/gen/model";
 import { makeDefaultRoot, scanRoot } from "../api/gen/query/roots/roots";
@@ -34,7 +23,7 @@ function scanItems(root: RootsRoot, name: string, onAct: (acting: Acting) => voi
     return [
       {
         label: "Cancel library scan",
-        icon: Cancel01Icon,
+        icon: "close",
         onSelect: () =>
           void calling(
             () => cancelTaskRun(running.runId),
@@ -45,7 +34,7 @@ function scanItems(root: RootsRoot, name: string, onAct: (acting: Acting) => voi
   }
   const scanNow: MenuItem = {
     label: "Scan now",
-    icon: RefreshIcon,
+    icon: "retry",
     onSelect: () => void calling(() => scanRoot(root.id), `Library scan started for the ${name}.`),
   };
   return stopped === null
@@ -53,7 +42,7 @@ function scanItems(root: RootsRoot, name: string, onAct: (acting: Acting) => voi
     : [
         {
           label: "Mark them gone",
-          icon: FileRemoveIcon,
+          icon: "file-remove",
           onSelect: () => {
             onAct({ kind: "gone", rootId: root.id, name });
           },
@@ -69,7 +58,7 @@ const defaultItems = (root: RootsRoot, label: string): MenuItem[] =>
     : [
         {
           label: "Make default",
-          icon: StarIcon,
+          icon: "star",
           onSelect: () =>
             void calling(() => makeDefaultRoot(root.id), defaultWords(label, root.path)),
         },
@@ -81,7 +70,7 @@ const moveItems = (root: RootsRoot, onAct: (acting: Acting) => void): MenuItem[]
     ? [
         {
           label: "Move root…",
-          icon: ArrowDataTransferHorizontalIcon,
+          icon: "swap",
           onSelect: () => {
             onAct({ kind: "move", rootId: root.id });
           },
@@ -107,7 +96,7 @@ export function RootMenu({
   const lost = root.state === "written_off";
   const edit: MenuItem = {
     label: lost ? "Re-home" : "Edit",
-    icon: Edit02Icon,
+    icon: "edit",
     onSelect: () => {
       onAct({ kind: "edit", rootId: root.id });
     },
@@ -116,7 +105,7 @@ export function RootMenu({
   return (
     <Menu
       label={root.path}
-      trigger={<IconButton icon={MoreHorizontalIcon} label={`Actions for ${root.path}`} />}
+      trigger={<IconButton icon="more" label={`Actions for ${root.path}`} />}
       items={[
         ...(lost
           ? [edit, ...makeDefault, "separator" as const, ...scanItems(root, name, onAct)]
@@ -130,7 +119,7 @@ export function RootMenu({
         "separator",
         {
           label: "Delete",
-          icon: Delete02Icon,
+          icon: "trash",
           tone: "danger",
           onSelect: () => {
             onAct({ kind: "delete", rootId: root.id });

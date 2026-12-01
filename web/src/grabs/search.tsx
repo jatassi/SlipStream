@@ -1,5 +1,3 @@
-import { Search01Icon } from "@hugeicons/core-free-icons";
-
 import type { GrabsSearchQueued, GrabsSearchScope } from "../api/gen/model";
 import { useSearchWork } from "../api/gen/query/grabs/grabs";
 import { type Noun, countWords } from "../format";
@@ -55,7 +53,7 @@ export function SearchAction({ workId, searched }: { workId: string; searched: S
   return (
     <Button
       look="primary"
-      icon={Search01Icon}
+      icon="search"
       busy={search.isPending}
       onClick={() => {
         search.start(workId, searched);
