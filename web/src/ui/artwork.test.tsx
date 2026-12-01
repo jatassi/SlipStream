@@ -42,7 +42,7 @@ test("each slot asks the proxy for its size", async () => {
   worker.use(...artworkHandlers);
   const cases: readonly [ArtworkProps, string][] = [
     [{ use: "poster", size: "row", url: red }, "small"],
-    [{ use: "poster", size: "card", url: red, label: "Orchard", quiet: false }, "medium"],
+    [{ use: "still", size: "wide", url: red, label: "Orchard" }, "medium"],
     [{ use: "headshot", size: "tile", url: red, label: "Ada Moss" }, "medium"],
   ];
   for (const [props, size] of cases) {
@@ -57,7 +57,7 @@ test("each slot asks the proxy for its size", async () => {
 
 test("a poster on its way keeps an empty frame, then fades in", async () => {
   const { url, release } = fresh();
-  renderKit(<Artwork use="poster" size="card" url={url} label="The Quiet Orchard" quiet={false} />);
+  renderKit(<Artwork use="poster" size="row" url={url} />);
   await expect.poll(stateOf).toBe("loading");
   expect(slot()?.textContent).toBe("");
   release();
@@ -66,16 +66,8 @@ test("a poster on its way keeps an empty frame, then fades in", async () => {
 
 test("a missing or failed image leaves the slot's placeholder", async () => {
   const cases: readonly [ArtworkProps, string][] = [
-    [
-      { use: "poster", size: "card", url: undefined, label: "The Quiet Orchard", quiet: false },
-      "The Quiet Orchard",
-    ],
-    [
-      { use: "poster", size: "hero", url: missing, label: "The Quiet Orchard" },
-      "The Quiet Orchard",
-    ],
+    [{ use: "still", size: "wide", url: missing, label: "The Quiet Orchard" }, "The Quiet Orchard"],
     [{ use: "headshot", size: "tile", url: missing, label: "Ada Moss" }, "AM"],
-    [{ use: "logo", size: "title", url: missing, label: "The Quiet Orchard" }, "The Quiet Orchard"],
     [{ use: "logo", size: "mark", url: missing }, ""],
     [{ use: "poster", size: "row", url: missing }, ""],
   ];

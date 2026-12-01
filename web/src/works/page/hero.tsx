@@ -1,70 +1,54 @@
 import type { ReactNode } from "react";
 
-import type { FilesSummary, WorksContentType, WorksWorkView } from "../../api/gen/model";
-import { Artwork } from "../../ui/artwork";
-import { Data } from "../../ui/data";
-import { useShell } from "../../ui/shell-context";
+import type { WorksContentType, WorksWorkView } from "../../api/gen/model";
+import { useShellSlots } from "../../shell/page";
+import { useArtworkField } from "../../ui/artwork";
+import { type HeroView, WorkHero } from "../../ui/work";
 import { placed } from "./about";
-import { factsLine } from "./facts";
-import { aboutText, ratingValue } from "./fields-format";
-import { TitleHeading, artOf } from "./hero-art";
+import { aboutText } from "./fields-format";
 import { MoveBand } from "./move-band";
-// oxlint-disable-next-line import/max-dependencies -- the hero lays out its art, facts, summary, search line, Move band and actions
 import { type HeroControls, Actions } from "./hero-actions";
 import { Overview } from "./overview";
-import { Summary } from "./summary";
 
 /**
- * The Work page's header: the poster, the title
- * treatment, the facts line and first rating, what its cells add up to,
- * the line about its searches, the overview, its Move while one runs, then
- * the actions.
+ * The Work page's header, whose poster claims the field while the Work hasn't
+ * failed: the kit's hero with the poster, the title, the
+ * facts line and first rating, what its cells add up to, and the actions;
+ * then the overview, its Move while one runs, a warning, and the line about
+ * its searches.
  */
 export function Hero({
   type,
   work,
-  summary,
+  view,
   warning,
   searchLine,
   actions,
 }: {
   type: WorksContentType;
   work: WorksWorkView;
-  summary: FilesSummary;
+  view: HeroView;
   warning: ReactNode;
-  /** What SlipStream is doing for the Work: under the title row, and on phone under the actions. */
+  /** What SlipStream is doing for the Work. */
   searchLine: ReactNode;
   actions: HeroControls;
 }) {
+  useArtworkField(view.art, view.failed);
   const overview = placed(type, work, "overview").at(0);
-  const [rating] = work.ratings;
-  const phone = useShell() === "phone";
+  // A pushed page's nav bar holds its h1, so the hero's title shows without repeating it.
+  const titled = useShellSlots().heading.kind === "bar" ? null : 1;
   return (
-    <header className="relative isolate">
-      <div className="flex flex-col gap-5 pt-[clamp(24px,14vw,180px)] sm:flex-row sm:items-end">
-        <Artwork use="poster" size="hero" url={artOf(work, type.art.poster)} label={work.label} />
-        <div className="flex min-w-0 flex-col gap-3">
-          <TitleHeading label={work.label} treatment={artOf(work, type.art.title)} />
-          <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-muted">
-            <span>{factsLine(type, work.fields)}</span>
-            {rating !== undefined && (
-              <span>
-                <span className="font-title text-text">{rating.label}</span>{" "}
-                <Data className="text-text">{ratingValue(rating)}</Data>
-              </span>
-            )}
-          </p>
-          <Summary summary={summary} holds={type.items} />
-          {!phone && searchLine}
-        </div>
-      </div>
-      <div className="mt-4 flex flex-col gap-4">
-        {overview !== undefined && <Overview text={aboutText(overview.value)} />}
-        <MoveBand move={work.move} />
-        {warning}
-        <Actions work={work} actions={actions} />
-        {phone && searchLine}
-      </div>
-    </header>
+    <div className="flex flex-col gap-4">
+      <WorkHero
+        view={view}
+        titleLevel={titled}
+        chipsLabel="Download status"
+        actions={<Actions work={work} actions={actions} />}
+      />
+      {overview !== undefined && <Overview text={aboutText(overview.value)} />}
+      <MoveBand move={work.move} />
+      {warning}
+      {searchLine}
+    </div>
   );
 }
