@@ -1,13 +1,11 @@
 import { Link, useLocation } from "@tanstack/react-router";
-import type { ReactNode } from "react";
 
-import { Icon, type IconName } from "../../ui/icon";
+import type { ShellCounts } from "../../api/gen/model";
+import type { IconName } from "../../ui/icon";
 import { RowFill } from "../../ui/row-fill";
+import { TabBar as Bar, TabBarItem } from "../../ui/shell";
 import { fillOf, useCounts } from "../counts";
 import type { ShownRow } from "../nav";
-
-const cell =
-  "relative flex h-[49px] w-full flex-col items-center justify-center gap-0.5 text-label transition-colors duration-(--t-state)";
 
 export type TabAction = {
   readonly label: string;
@@ -27,82 +25,65 @@ export function TabBar({
   onOpen: (row: ShownRow) => void;
 }) {
   const counts = useCounts();
+  const at = tabs.findIndex((row) => row.id === current?.id);
   return (
-    <nav
-      aria-label="Tabs"
-      className="fixed inset-x-0 bottom-0 z-20 bg-ground/64 pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] shadow-[inset_0_1px_0_var(--line)] backdrop-blur-[24px] backdrop-saturate-[1.6] [view-transition-name:tab-bar]"
-    >
-      <ul className="grid auto-cols-fr grid-flow-col">
-        {tabs.map((row) => {
-          const fill = fillOf(counts, row.fill);
-          return (
-            <li key={row.id} className="relative">
-              {fill !== undefined && (
-                <RowFill
-                  label="Downloads"
-                  {...fill}
-                  className="inset-x-1.5 inset-y-1 rounded-field"
-                />
-              )}
-              <Tab
-                row={row}
-                current={row.id === current?.id}
-                badge={row.count === undefined ? 0 : (counts?.[row.count] ?? 0)}
-                onOpen={onOpen}
-              />
-            </li>
-          );
-        })}
-        {actions.map((action) => (
-          <li key={action.label}>
-            <button type="button" onClick={action.onPress} className={`${cell} text-muted`}>
-              <TabFace icon={action.icon} label={action.label} />
-            </button>
-          </li>
-        ))}
-      </ul>
-    </nav>
+    <Bar label="Tabs" {...(at === -1 ? {} : { current: at })}>
+      {tabs.map((row) => (
+        <Tab
+          key={row.id}
+          row={row}
+          counts={counts}
+          current={row.id === current?.id}
+          onOpen={onOpen}
+        />
+      ))}
+      {actions.map((action) => (
+        <TabBarItem
+          key={action.label}
+          icon={action.icon}
+          label={action.label}
+          render={<button type="button" aria-label={action.label} onClick={action.onPress} />}
+        />
+      ))}
+    </Bar>
   );
 }
 
 function Tab({
   row,
+  counts,
   current,
-  badge,
   onOpen,
 }: {
   row: ShownRow;
+  counts: ShellCounts | undefined;
   current: boolean;
-  badge: number;
   onOpen: (row: ShownRow) => void;
 }) {
   const { pathname } = useLocation();
+  const fill = fillOf(counts, row.fill);
+  const badge = row.count === undefined ? 0 : (counts?.[row.count] ?? 0);
   return (
-    <Link
-      to={row.to}
-      activeOptions={{ exact: true }}
-      aria-current={current ? (pathname === row.to ? "page" : "true") : undefined}
-      onClick={(event) => {
-        event.preventDefault();
-        onOpen(row);
-      }}
-      className={`${cell} ${current ? "text-text" : "text-muted"}`}
-    >
-      <TabFace icon={row.icon} label={row.label} />
-      {badge > 0 && (
-        <span className="absolute top-1 left-[calc(50%+6px)] grid h-4.5 min-w-4.5 place-items-center rounded-pill bg-ink px-1 text-chip text-on-ink tabular-nums">
-          {badge}
-        </span>
-      )}
-    </Link>
-  );
-}
-
-function TabFace({ icon, label }: { icon: IconName; label: string }): ReactNode {
-  return (
-    <>
-      <Icon icon={icon} className="size-6" />
-      <span>{label}</span>
-    </>
+    <TabBarItem
+      icon={row.icon}
+      label={row.label}
+      badge={badge > 0 && badge}
+      backdrop={
+        fill !== undefined && (
+          <RowFill label="Downloads" {...fill} className="inset-x-1.5 inset-y-1 rounded-pill" />
+        )
+      }
+      render={
+        <Link
+          to={row.to}
+          activeOptions={{ exact: true }}
+          aria-current={current ? (pathname === row.to ? "page" : "true") : undefined}
+          onClick={(event) => {
+            event.preventDefault();
+            onOpen(row);
+          }}
+        />
+      }
+    />
   );
 }

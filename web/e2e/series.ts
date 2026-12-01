@@ -5,6 +5,7 @@ import { workAction } from "./cells.ts";
 import { type World, expect } from "./fixtures.ts";
 import { isPhone } from "./shell.ts";
 import { clickWhenStill } from "./still.ts";
+import { scrollPageBy, scrollPageTo } from "./scroll.ts";
 
 export const lanternKeepers = "1001";
 export const harborNights = "1002";
@@ -48,18 +49,14 @@ export const levelHeader = (page: Page, name: string) =>
 /** Scrolls the window down until the virtualized list renders the locator, then into view. */
 export async function reveal(page: Page, target: Locator): Promise<Locator> {
   await seasons(page).waitFor();
-  await page.evaluate(() => {
-    window.scrollTo(0, 0);
-  });
+  await scrollPageTo(page, 0);
   await expect
     .poll(
       async () => {
         if ((await target.count()) > 0) {
           return true;
         }
-        await page.evaluate(() => {
-          window.scrollBy(0, 300);
-        });
+        await scrollPageBy(page, 300);
         return false;
       },
       { message: "the list renders it", intervals: [100] },

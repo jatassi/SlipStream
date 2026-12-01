@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 
 import { expect, test } from "./fixtures.ts";
+import { pageScroll } from "./scroll.ts";
 
 // A trace records every frame of the scroll, which would add to the tasks it measures.
 test.use({ scenario: "scale", launchSeconds: 1500, trace: "off" });
@@ -33,15 +34,15 @@ function watch() {
   );
 }
 
-// Scrolls the window as a wheel does, 600 px a frame, on the compositor thread.
+// Scrolls the page as a wheel does, 600 px a frame, on the compositor thread.
 // window.scrollBy in a frame callback sometimes never returns on a CI runner:
 // the renderer's main thread waits on a lock with every other thread idle.
 async function scrollToEnd(page: Page) {
-  const { width, height, distance } = await page.evaluate(() => ({
+  const { width, height } = await page.evaluate(() => ({
     width: window.innerWidth,
     height: window.innerHeight,
-    distance: document.documentElement.scrollHeight,
   }));
+  const distance = (await pageScroll(page)).height;
   const cdp = await page.context().newCDPSession(page);
   await cdp.send("Input.synthesizeScrollGesture", {
     x: width / 2,

@@ -8,7 +8,7 @@ import { settingsGroups } from "./sections";
 /** The desktop column of Settings' sections, under their group labels. */
 export function SettingsNav() {
   return (
-    <nav aria-label="Settings" className="sticky top-20 flex w-50 shrink-0 flex-col gap-5">
+    <nav aria-label="Settings" className="sticky top-0 flex w-50 shrink-0 flex-col gap-5">
       {settingsGroups.map((group) => (
         <NavGroup key={group.id} group={group} />
       ))}

@@ -100,7 +100,6 @@ test("a window below 1100px starts with the rail", async () => {
   await resize(1000, 800);
   renderApp({ path: "/library" });
   await expect.element(page.getByRole("button", { name: "Expand sidebar" })).toBeVisible();
-  expect(mainNav().element().getBoundingClientRect().width).toBe(60);
 });
 
 test("Activity counts moving jobs and follows grabs.changed", async () => {

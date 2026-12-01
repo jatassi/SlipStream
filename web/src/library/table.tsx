@@ -1,4 +1,3 @@
-import { useWindowVirtualizer } from "@tanstack/react-virtual";
 import { useCallback, type ReactNode } from "react";
 
 import { useShell } from "../ui/shell-context";
@@ -8,8 +7,8 @@ import { tableMove } from "./keyboard";
 import { type Picking, useBrowsing } from "./picking";
 import { TableHead } from "./table-head";
 import { LibraryRow } from "./table-row";
-import { useScrollMargin } from "./window-list";
 import "./table.css";
+import { usePageScrollMargin, usePageVirtualizer } from "../shell/page-scroll";
 
 declare module "react" {
   interface CSSProperties {
@@ -72,14 +71,13 @@ function useRowSizing(order: Arranged["order"], columnCount: number) {
  * under their labels.
  */
 export function LibraryTable({ arranged, columns, names, picking, label }: TableProps) {
-  const body = useScrollMargin<HTMLTableSectionElement>();
+  const { target: bodyTarget, margin } = usePageScrollMargin<HTMLTableSectionElement>();
   const { estimateSize, getItemKey } = useRowSizing(arranged.order, columns.length);
-  // oxlint-disable-next-line react/incompatible-library -- this leaf holds the virtualizer so the compiler's bail-out stays here
-  const virtualizer = useWindowVirtualizer({
+  const { virtualizer, items, size } = usePageVirtualizer({
     count: arranged.works.length,
     estimateSize,
     overscan: 8,
-    scrollMargin: body.margin,
+    scrollMargin: margin,
     getItemKey,
   });
   const { tabbable, handlers } = useBrowsing({
@@ -90,12 +88,8 @@ export function LibraryTable({ arranged, columns, names, picking, label }: Table
   });
   return (
     <TableFrame arranged={arranged} columns={columns} picking={picking} label={label}>
-      <tbody
-        ref={body.ref}
-        className="relative block"
-        style={{ height: virtualizer.getTotalSize() }}
-      >
-        {virtualizer.getVirtualItems().map((item) => {
+      <tbody ref={bodyTarget} className="relative block" style={{ height: size }}>
+        {items.map((item) => {
           const work = arranged.works[item.index];
           return (
             work && (

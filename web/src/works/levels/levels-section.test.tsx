@@ -5,6 +5,7 @@ import type { FilesState, WorksItem, WorksWorkView } from "../../api/gen/model";
 import { longShelf } from "../../test/anthology";
 import { frames } from "../../test/frames";
 import { renderApp } from "../../test/render-app";
+import { scrollPageBy } from "../../test/scroll";
 import { shelfCells } from "../../test/shelf-cells";
 import { workServer } from "../../test/work-server";
 
@@ -43,7 +44,7 @@ test("a 1,200-Item Work with every level open draws only the rows near the view,
 
 async function scrollTo(locator: ReturnType<typeof page.getByRole>) {
   for (let step = 0; step < 80 && locator.elements().length === 0; step++) {
-    window.scrollBy(0, 400);
+    scrollPageBy(400);
     // oxlint-disable-next-line no-await-in-loop -- each step scrolls from where the last one drew
     await frames(2);
   }

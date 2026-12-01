@@ -1,12 +1,4 @@
-import { useWindowVirtualizer } from "@tanstack/react-virtual";
-import {
-  type ComponentType,
-  type KeyboardEvent,
-  type ReactNode,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from "react";
+import type { ComponentType, KeyboardEvent, ReactNode } from "react";
 
 import type { Clock } from "../ui/clock";
 import { useLiveRow } from "../live/torrents";
@@ -26,6 +18,7 @@ import {
 } from "./row";
 import "../ui/rows.css";
 import "./table.css";
+import { usePageScrollMargin, usePageVirtualizer } from "../shell/page-scroll";
 
 type Column = {
   readonly id: string;
@@ -125,24 +118,6 @@ function Head({ menu, picking }: { menu: boolean; picking: Picking | undefined }
   );
 }
 
-// Where the body starts on the page, which the window's scroll is measured from.
-function useOffset<E extends HTMLElement>() {
-  const ref = useRef<E>(null);
-  const [offset, setOffset] = useState(0);
-  useLayoutEffect(() => {
-    const measure = () => {
-      setOffset((ref.current?.getBoundingClientRect().top ?? 0) + window.scrollY);
-    };
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(document.body);
-    return () => {
-      observer.disconnect();
-    };
-  }, []);
-  return { ref, offset };
-}
-
 /**
  * Every Torrent the filters leave, drawn only near the window's view, so a
  * seedbox of thousands scrolls smoothly. Columns drop at 980px and rows
@@ -153,13 +128,12 @@ export function TorrentTable({
   estimate,
   ...shared
 }: Shared & { rows: readonly Row[]; estimate: number }) {
-  const body = useOffset<HTMLTableSectionElement>();
-  // oxlint-disable-next-line react/incompatible-library -- this leaf holds the virtualizer so the compiler's bail-out stays here
-  const virtualizer = useWindowVirtualizer({
+  const { target: bodyTarget, margin } = usePageScrollMargin<HTMLTableSectionElement>();
+  const { virtualizer, items, size } = usePageVirtualizer({
     count: rows.length,
     estimateSize: () => estimate,
     overscan: 8,
-    scrollMargin: body.offset,
+    scrollMargin: margin,
     getItemKey: (index) => rows[index]?.id ?? index,
   });
   const onStep = useStepper(rows, shared.selection, virtualizer.scrollToIndex);
@@ -171,12 +145,8 @@ export function TorrentTable({
         className="block rounded-card bg-panel ring-1 ring-line ring-inset"
       >
         <Head menu={shared.renderMenu !== undefined} picking={shared.picking} />
-        <tbody
-          ref={body.ref}
-          className="relative block"
-          style={{ height: virtualizer.getTotalSize() }}
-        >
-          {virtualizer.getVirtualItems().map((item) => {
+        <tbody ref={bodyTarget} className="relative block" style={{ height: size }}>
+          {items.map((item) => {
             const row = rows[item.index];
             return (
               row && (
