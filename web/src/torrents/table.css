@@ -1,13 +1,24 @@
 @layer app {
+  /* Every row lays out its own grid, so the pick and menu tracks are fixed to line up with the head. */
   .torrents {
     container: torrents / inline-size;
+    --pick-track: 0px;
+    --menu-track: 0px;
+  }
+
+  .torrents:has([data-col="pick"]) {
+    --pick-track: 44px;
+  }
+
+  .torrents:has([data-col="menu"]) {
+    --menu-track: 64px;
   }
 
   .torrents tr {
     display: grid;
     grid-template-columns:
-      auto minmax(0, 2.2fr) minmax(0, 1.6fr) minmax(0, 1.8fr) minmax(0, 1fr) minmax(0, 1.3fr)
-      minmax(0, 1fr) auto;
+      var(--pick-track) minmax(0, 2.2fr) minmax(0, 1.6fr) minmax(0, 1.8fr) minmax(0, 1fr)
+      minmax(0, 1.3fr) minmax(0, 1fr) var(--menu-track);
     grid-template-areas: "pick work state progress speed tracker node menu";
     align-items: center;
   }
@@ -60,7 +71,7 @@
     }
 
     .torrents tr {
-      grid-template-columns: auto minmax(0, 2fr) minmax(0, 1.5fr) minmax(0, 1.5fr) auto;
+      grid-template-columns: var(--pick-track) minmax(0, 2fr) minmax(0, 1.5fr) minmax(0, 1.5fr) var(--menu-track);
       grid-template-areas: "pick work state progress menu";
     }
 
@@ -79,7 +90,7 @@
     }
 
     .torrents tr {
-      grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr) auto;
+      grid-template-columns: var(--pick-track) minmax(0, 1fr) minmax(0, 1fr) var(--menu-track);
       grid-template-areas:
         "pick work work menu"
         ". state state state"
