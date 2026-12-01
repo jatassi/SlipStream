@@ -245,7 +245,7 @@ test("Accounts lists every Account, the Members' access waiting on an Admin, and
   await expect.element(resent.getByText("Emailed it to lin@example.test.")).toBeVisible();
   await expect.element(resent.getByText(livingRoomPlex.name, { exact: false })).toBeVisible();
   await userEvent.click(resent.getByRole("button", { name: "Done" }));
-  await expect.element(resent).not.toBeInTheDocument();
+  await dialogGone(resent);
 
   await pickPendingAction("Withdraw");
   const withdraw = page.getByRole("dialog", { name: "Withdraw the Signup link?" });

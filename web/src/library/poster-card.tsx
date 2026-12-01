@@ -42,6 +42,7 @@ function PickBox({
       <Checkbox
         label={`Select ${work.label}`}
         hideLabel
+        size="lg"
         checked={picked}
         onCheckedChange={(_, by) => {
           onPick(work.id, by.shiftKey);

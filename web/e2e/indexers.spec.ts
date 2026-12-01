@@ -108,7 +108,12 @@ test("an Admin sets home's Challenge solver, which saves only once home reaches 
 
   await address.fill(solver);
   await page.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByText("Saved home's Challenge solver")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("region", { name: "Messages" })).toContainText(
+    "Saved home's Challenge solver",
+    {
+      timeout: 30_000,
+    },
+  );
   await expect(page.getByRole("button", { name: "Remove" })).toBeVisible();
   await expectAccessible(page);
   await page.screenshot({ path: testInfo.outputPath("solver-saved.png") });

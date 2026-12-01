@@ -180,7 +180,7 @@ test("a Target's scores and propers setting show in its sentence, and save", asy
   await screenshotWholePage(page, testInfo.outputPath("scores.png"));
 
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByText("Saved 1080p.")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Messages" })).toContainText("Saved 1080p.");
   expect(await saved1080p(world)).toMatchObject({
     scores: {
       formats: [{ formatId: hdr, score: 40 }],
