@@ -151,14 +151,16 @@ func rollBackStoppedAt(t *testing.T, base Env, apiKey string, n int) bool {
 	return stopped
 }
 
-// readyAtThePath starts the version at p's path until one start is
+// readyAtThePath starts the version p.started finds until one start is
 // ready, each exec starting the next.
 func readyAtThePath(t *testing.T, base Env, p program) (*Node, Env, *fault.Host) {
 	t.Helper()
 	var restarts atomic.Int32
 	for range 4 {
-		v, _ := p.at(t)
-		start, host := inMemory(onVersion(base, v, p, &restarts))
+		v, exe := p.started(t)
+		env := onVersion(base, v, p, &restarts)
+		env.Layout = layoutAt(exe, nil)
+		start, host := inMemory(env)
 		node, err := Start(t.Context(), start)
 		switch {
 		case err == nil:

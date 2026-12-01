@@ -22,6 +22,7 @@ import (
 	"github.com/jatassi/slipstream/fakes/scenario"
 	"github.com/jatassi/slipstream/fakes/world"
 	"github.com/jatassi/slipstream/fakes/world/worldtest"
+	"github.com/jatassi/slipstream/internal/backups"
 	"github.com/jatassi/slipstream/internal/install"
 	"github.com/jatassi/slipstream/internal/lifecycle"
 )
@@ -180,7 +181,7 @@ func (u *updating) beside(t *testing.T, name string) []string {
 // record is the Node name's lifecycle record, nil when none stands.
 func (u *updating) record(t *testing.T, name string) lifecycle.Op {
 	t.Helper()
-	op, ok, err := lifecycle.Dir{Path: u.a.Node(name).DataDir}.Read()
+	op, ok, err := lifecycle.Dir{Path: u.a.Node(name).DataDir, Retry: backups.DefaultTimings().WindowsRetry}.Read()
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -40,7 +40,7 @@ func TestTheSignatureChangesWithADriverAndNotWithDeviceOrder(t *testing.T) {
 }
 
 func TestTheBinaryDigestFollowsTheFileAnUpdateReplaces(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "ffmpeg")
+	path := filepath.Join(t.TempDir(), "ffmpeg.exe")
 	write := func(body string, mod time.Time) {
 		t.Helper()
 		if err := os.WriteFile(path, []byte(body), 0o755); err != nil {
