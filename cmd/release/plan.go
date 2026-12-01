@@ -73,7 +73,7 @@ type touched struct {
 // ci/quarantine.tsv quarantines a test. Everything else runs once.
 // The go lane's shard time keeps a wave's critical path short. An e2e
 // shard runs its heaviest packages for most of its test step, so its shard
-// time stays clear of go test's 25 minute -timeout. A browser shard ends
+// time stays clear of e2eTestTimeout. A browser shard ends
 // its runs 2 minutes before the job's 45 minute limit.
 var lanes = []lane{
 	{kind: "build", limit: 45},
@@ -82,7 +82,7 @@ var lanes = []lane{
 	// An e2e shard aims for 16 minutes, and a budget trims none past that:
 	// fewer shards put more of the heavy packages on each shard's 4 CPUs,
 	// and 4 shards planned at 19 minutes from a 5-shard run's 76 minutes
-	// ran a sim part past go test's 25 minute -timeout.
+	// ran a sim part for 25 minutes.
 	{kind: "e2e", tier: "e2e", shardTime: 16 * time.Minute, maxShardTime: 16 * time.Minute, defaultShards: 4, limit: 45},
 	{kind: "browser", tier: "browser", targets: []string{"linux-amd64", "darwin-arm64"}, playwright: true, shardTime: 30 * time.Minute, maxShardTime: 30 * time.Minute, defaultShards: 4, limit: 45},
 	{kind: "web", tier: "web", playwright: true, targets: []string{"linux-amd64"}, limit: 20},
