@@ -29,14 +29,12 @@ export const backdropArt = (route: string | null | undefined): ArtworkId | null 
  * the last caller mounted winning. With no artwork, or a failed Work's, the
  * field is neutral.
  */
-export function useArtworkField(
-  art: ArtworkId | null,
-  failed: boolean,
-  options?: AmbientOptions,
-) {
+export function useArtworkField(art: ArtworkId | null, failed: boolean, options?: AmbientOptions) {
   const source = useMemo(
     () =>
-      art === null ? ({ kind: "neutral" } as const) : ({ kind: "artwork", id: art, failed } as const),
+      art === null
+        ? ({ kind: "neutral" } as const)
+        : ({ kind: "artwork", id: art, failed } as const),
     [art, failed],
   );
   useAmbient(source, options);
