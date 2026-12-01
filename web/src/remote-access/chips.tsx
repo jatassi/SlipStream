@@ -6,7 +6,7 @@ import { notTested, verdicts } from "./words";
 
 /**
  * The verdict's chip, in signal colour only when a failing check decides it
- * (DESIGN.md Fixed Signal Rule), and a "Not tested" chip beside it until a
+ * (the kit: colour is status only), and a "Not tested" chip beside it until a
  * Node outside the home tested every family.
  */
 export function VerdictChips({ route }: { route: ReachabilityRoute }) {

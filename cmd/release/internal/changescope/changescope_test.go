@@ -35,10 +35,10 @@ func TestOf(t *testing.T) {
 			want: Docs,
 		},
 		{
-			name:         "design sources are read by checks",
-			changes:      []nativetouch.Change{modified(".impeccable/design.json"), added("brand/logo.svg")},
+			name:         "brand assets are read by checks",
+			changes:      []nativetouch.Change{added("brand/logo.svg")},
 			want:         PR,
-			wantNotInert: []string{".impeccable/design.json", "brand/logo.svg"},
+			wantNotInert: []string{"brand/logo.svg"},
 		},
 		{
 			name:         "parity matrix is read by a lint",
