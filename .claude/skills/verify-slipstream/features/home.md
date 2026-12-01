@@ -1,6 +1,6 @@
 # Home
 
-An Admin's Home reads the moving Grabs nearest Available first, what needs the Admin (failed Grabs and Grabs that wait), and the newest finished Imports in words, with today's totals from the browser's midnight. Each Downloading Node's Torrents are counted for its card. `Rows on Home` sets how many rows each list shows. `/` opens the page: the status sentence, Needs you, Jobs tinting the page, then Recent beside Downloading, Health and Storage, one column on phone. It reads only those bounded lists, never the Grabs, torrents, Library or Transfers.
+An Admin's Home reads the moving Grabs nearest Available first, what needs the Admin (failed Grabs and Grabs that wait), and the newest finished Imports in words, with today's totals from the browser's midnight. Each Downloading Node's Torrents are counted for its card. `Rows on Home` sets how many rows each list shows. `/` opens the page: the status sentence, Needs you, Jobs tinting the colour field, then Recent beside Downloading, Health and Storage, one column on phone. It reads only those bounded lists, never the Grabs, torrents, Library or Transfers.
 
 ## Sub-features
 
@@ -9,8 +9,7 @@ An Admin's Home reads the moving Grabs nearest Available first, what needs the A
 - `home-page` `/` opens Home, titled `Home · SlipStream`, as the sidebar's first row, the phone's first tab and the palette's `Go to Home`. Opening it requests `GET /home`, `GET /torrents/counts` and bounded reads (counts, Health, Health's volumes, nodes, roots, content types, Housekeeping), never `GET /grabs`, `/torrents`, `/works` or `/transfers`, and it opens in about half a second on `scale`'s 20,000 Works (P-018, P-347).
 - `home-status` the status sentence reads `Nothing moving` or `<n> jobs moving` with a live dot, `<n> jobs paused while Reconciling` during a restore, then `<n> failures` (`100+ failures` at the cap) linking to the first failure, `<n> waiting for you` (waiting Grabs, pending imports and Pending Requests) linking to Needs you and Health's worst as `<Category> warning` or `<Category> error` linking to Home's Health; above 1360px `Today: <n> imported · <n> upgraded` sits at its right, leaving out a zero and hidden at both zero.
 - `home-needs-you` Needs you, left out while nothing needs the Admin, shows the first three failed Grabs as full failure cards, the rest as Signal rows, each waiting Grab as its Work page's Callout, the pending imports row, then the `Requests` list's `<n> Requests are waiting for you` linking to `/requests/pending` and `<n> Requests are Delayed` linking to `/requests/in-progress`, singular at 1 and each left out at 0, with `See all <n> in Activity` past `Rows on Home`.
-- `home-jobs` Jobs lists every moving Grab nearest Available first, then within a stop the Grabs of an Item named by an approved Request that isn't Available yet, then the earliest to enter it, with its Work, poster and release, stage track, progress and menu, a Node column only while two Nodes download, `See all <n> jobs` past the rows, and `No jobs are moving. Open a Work and choose Search to find a release for it.` when none moves; a stage change moves its row with no reload.
-- `home-tint` the top Job whose Work hasn't failed tints the page from its backdrop; on desktop a row under the pointer or focus takes the tint after a short pause and gives it back a moment after leaving; a failed Work or one with no backdrop leaves the page neutral.
+- `home-jobs` Jobs lists every moving Grab nearest Available first, then within a stop the Grabs of an Item named by an approved Request that isn't Available yet, then the earliest to enter it, with its Work, poster and release, stage track, progress and menu, a Node column only while two Nodes download, `See all <n> jobs` past the rows, and `No jobs are moving. Open a Work and choose Search to find a release for it.` when none moves; a stage change moves its row with no reload. The top Job whose Work hasn't failed claims the colour field behind the page with its artwork; on desktop a row under the pointer or focus claims it after a short pause and gives it back a moment after leaving; a failed Work or one with no artwork leaves the field neutral.
 - `home-recent` Recent lists the newest Imports as `<Work>` over `<words> · <age>`, each linking to its Work, with `See all in History` to History's imports; empty, it reads `Nothing was imported in the last <Keep history for>. Each download or folder Import shows here once its files are in the library.`
 - `home-downloading` Downloading, left out with no Downloading Node, shows every Node's rates while bytes move, the `Every download` bar, `All downloads are paused.` when paused, and one line per Downloading Node such as `seedbox · 3 downloading · 1 seeding` or `home · no torrents`, its failures and warnings linking to Torrents' problems for that Node; the top bar shows the same rates above 1360px while bytes move.
 - `home-health` Health shows the Health page's verdict and one line per category with a problem, such as `Storage · 1 error`, or Health's words for a check that couldn't run, each linking to `/health#<category>` (P-217).
@@ -29,7 +28,7 @@ An Admin's Home reads the moving Grabs nearest Available first, what needs the A
 Preconditions:
 
 - The `home` Scenario, doctor passing, after one Grab made as in [Search and grab](./search-and-grab.md), for the API steps.
-- For the page: `single-machine` (one Downloading Node, so no Node column), `showcase` (real posters and backdrops, for the tint), `fault-loop` (a failed Grab in Needs you), `low-space` (a Storage error), `low-space-warning` (a Storage warning) and `scale` (20,000 Works, for the open time), each with `{runId}-admin-desktop` and `{runId}-admin-phone` signed in.
+- For the page: `single-machine` (one Downloading Node, so no Node column), `showcase` (real posters and backdrops, for the field's colour), `fault-loop` (a failed Grab in Needs you), `low-space` (a Storage error), `low-space-warning` (a Storage warning) and `scale` (20,000 Works, for the open time), each with `{runId}-admin-desktop` and `{runId}-admin-phone` signed in.
 
 Steps:
 
@@ -53,11 +52,11 @@ Steps:
   $FW exec $RUN --proof home/home-recent -- $PW cli -s={runId}-admin-desktop screenshot --filename={runDir}/proof/home/home-recent/arrived.png
   ```
 
-- **See the tint.** On `showcase`, import Inception, then stall the seeders and search four more movies. Home takes The Dark Knight's backdrop; hovering Mad Max: Fury Road's row tints the page from it after a pause, and moving away gives the tint back.
+- **See the field take a Job's colour.** On `showcase`, import Inception, then stall the seeders and search four more movies. The field takes The Dark Knight's colours; hovering Mad Max: Fury Road's row moves it to Mad Max's after a pause, and moving away gives it back.
 
   ```sh
   $FW exec $RUN -- $PW cli -s={runId}-admin-desktop hover 'getByRole("table", { name: "Jobs" }).getByRole("row", { name: /^Mad Max/ })'
-  $FW exec $RUN --proof home/home-tint -- $PW cli -s={runId}-admin-desktop screenshot --filename={runDir}/proof/home/home-tint/hover.png
+  $FW exec $RUN --proof home/home-jobs -- $PW cli -s={runId}-admin-desktop screenshot --filename={runDir}/proof/home/home-jobs/hover.png
   ```
 
 - **Fail a Grab.** On `fault-loop`, add and search The Quiet Orchard. Once its Releases fail, the sentence reads `1 failure`, Needs you holds its card `Failed at Import` with `Search again`, and Jobs is empty.
