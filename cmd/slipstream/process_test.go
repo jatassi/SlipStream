@@ -20,6 +20,7 @@ import (
 	"time"
 
 	"github.com/jatassi/slipstream/fakes/testbin"
+	"github.com/jatassi/slipstream/internal/atomicfile"
 	"github.com/jatassi/slipstream/internal/node"
 	"github.com/jatassi/slipstream/internal/storage"
 	"github.com/jatassi/slipstream/internal/storage/example/shelf"
@@ -52,7 +53,9 @@ func childEnv(extra ...string) []string {
 }
 
 // dataDir is short, so its control socket path stays under the 103-byte
-// limit inside macOS's long temp dir.
+// limit inside macOS's long temp dir. Its removal waits out, as t.TempDir's
+// does, Windows' hold on a program that just exited: slipstream stop
+// returns once the Node releases the data dir, before its process ends.
 func dataDir(t *testing.T) string {
 	t.Helper()
 	dir, err := os.MkdirTemp("", "ss") //nolint:usetesting // t.TempDir's path is too long for the socket limit on macOS
@@ -60,7 +63,7 @@ func dataDir(t *testing.T) string {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
-		if err := os.RemoveAll(dir); err != nil {
+		if err := atomicfile.Retried(2*time.Second, func() error { return os.RemoveAll(dir) }); err != nil {
 			t.Error(err)
 		}
 	})
