@@ -32,7 +32,7 @@ export function EntryRow({ entry, type }: { entry: RootEntry; type: WorksContent
   return (
     <li
       aria-label={entry.folder}
-      className="flex gap-3 rounded-card bg-panel p-4 ring-1 ring-line ring-inset"
+      className="flex gap-3 rounded-surface bg-lift-content p-4 ring-1 ring-line ring-inset"
     >
       <Artwork use="poster" size="row" url={entry.suggestion?.posterUrl ?? undefined} />
       <div className="flex min-w-0 flex-1 flex-col items-start gap-2">
