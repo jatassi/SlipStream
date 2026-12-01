@@ -37,11 +37,13 @@ export function YourAccount({
 }) {
   return (
     <Page action={action}>
-      <Profile />
-      <Pin />
-      <Passkeys adding={adding} onAddingChange={onAddingChange} />
-      <Devices />
-      {children}
+      <div className="flex max-w-narrow flex-col">
+        <Profile />
+        <Pin />
+        <Passkeys adding={adding} onAddingChange={onAddingChange} />
+        <Devices />
+        {children}
+      </div>
     </Page>
   );
 }

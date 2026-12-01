@@ -94,7 +94,7 @@ function OffBanner() {
           },
         }}
       >
-        Members can&apos;t ask for anything until you turn on Take Requests. SlipStream keeps
+        Members can&apos;t request anything until you turn on Take Requests. SlipStream keeps
         searching for approved Requests.
       </Callout>
     </div>

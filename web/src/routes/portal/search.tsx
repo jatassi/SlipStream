@@ -11,7 +11,7 @@ function Search() {
   return (
     <Page>
       <p className="text-body text-muted">
-        You&apos;ll be able to find something new and ask for it here.
+        You&apos;ll be able to find something new and request it here.
       </p>
     </Page>
   );

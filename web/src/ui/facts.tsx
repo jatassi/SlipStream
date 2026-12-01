@@ -2,6 +2,7 @@ import { type ReactNode, createContext, use } from "react";
 
 import { Button } from "./button";
 import { signalLook } from "./signal-row";
+import { flushInTray, useInTray } from "./tray";
 
 /** Where the list sits, which sets its surface, rhythm and label ink. */
 export type FactsLook = "sheet" | "well" | "inline" | "failure";
@@ -69,6 +70,11 @@ type FactsProps = { readonly children: ReactNode } & (
     }
 );
 
+const sheetInTray: Look = {
+  ...looks.sheet,
+  list: `grid-cols-[minmax(120px,200px)_minmax(0,1fr)_auto] text-body ${flushInTray}`,
+};
+
 function lookOf(props: FactsProps): Look {
   const look = looks[props.look];
   if (props.look !== "well" || props.signal === undefined) {
@@ -79,7 +85,8 @@ function lookOf(props: FactsProps): Look {
 
 /** Label and value rows whose labels line up down the list. In Touch each label sits over its value. */
 export function Facts(props: FactsProps) {
-  const look = lookOf(props);
+  const inTray = useInTray();
+  const look = props.look === "sheet" && inTray ? sheetInTray : lookOf(props);
   return (
     <dl className={`grid gap-x-4 ${look.list} ${phoneColumns}`}>
       <LookContext value={look}>{props.children}</LookContext>

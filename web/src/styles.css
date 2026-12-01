@@ -58,7 +58,6 @@
 @layer app {
   :root {
     --sheen: sheen 2.4s linear infinite;
-    --shake: shake 420ms ease-in-out;
     --skeleton-in: skeleton-in var(--t-menu-in) var(--ease) 300ms both;
     --control-height: 32px;
     --primary-height: 32px;
@@ -76,15 +75,6 @@
       --faint: var(--text);
       --line: var(--text);
       --line-float: var(--text);
-    }
-  }
-
-  @keyframes shake {
-    25% {
-      translate: -9px;
-    }
-    75% {
-      translate: 9px;
     }
   }
 

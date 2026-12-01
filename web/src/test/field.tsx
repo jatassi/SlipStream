@@ -2,12 +2,12 @@ import { useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import { onTestFinished } from "vitest";
 
-import { useTintSource } from "../ui/stage";
+import { useFieldSource } from "../ui/artwork";
 
 let shown = "neutral";
 
 function Probe() {
-  const source = useTintSource();
+  const source = useFieldSource();
   useEffect(() => {
     shown = source;
   }, [source]);

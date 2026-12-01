@@ -5,7 +5,7 @@ At an address that can hold one (a name, over HTTPS or at `localhost` and `*.loc
 ## Sub-features
 
 - `passkey-prompt` after a PIN sign-in at `{nodes.home.browserUrl}` the sheet `Sign in faster here with a passkey` offers `Add a passkey`, `Not now` and `Don't ask again` (P-314).
-- `passkey-add` `Add a passkey` on Your Account runs registration with Chromium's virtual authenticator and lists the new passkey under `Passkeys` with the address `home.localhost` (P-236).
+- `passkey-add` `Add a passkey`, in the header of Your Account's `Passkeys` tray, runs registration with Chromium's virtual authenticator and lists the new passkey under `Passkeys` with the address `home.localhost` (P-236).
 - `passkey-sign-in` the sign-in page offers the passkey from the email field's autofill and signs in with no email or PIN typed; `Sign in with a passkey` is the same for browsers without autofill (P-313).
 - `passkey-deep-link` `/account/passkeys/new` opens Your Account, `/portal/account?add=passkey` for a Member, with the dialog `Add a passkey`, whose `Continue` starts registration; an authenticator that already holds one reads `This device already has a passkey for you here.` (P-315).
 - `passkey-rename-delete` a passkey's `<name> actions` menu has `Rename` and `Delete` (P-236).

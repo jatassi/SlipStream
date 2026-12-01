@@ -11,7 +11,7 @@ function Requests() {
   return (
     <Page>
       <p className="text-body text-muted">
-        Everything you&apos;ve asked for, and how close each one is, will show here.
+        Everything you&apos;ve requested, and how close each one is, will show here.
       </p>
     </Page>
   );

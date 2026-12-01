@@ -8,7 +8,10 @@ export function EntryPage({ title, children }: { title: string; children?: React
       <header className="w-full max-w-[400px] px-1 text-title font-title">
         <Wordmark />
       </header>
-      <main className="flex w-full max-w-[400px] flex-col gap-5 rounded-card bg-panel p-6 text-(length:--body-size) leading-(--body-line-height) text-muted ring-1 ring-line ring-inset">
+      <main
+        data-role="panel"
+        className="flex w-full max-w-[400px] flex-col gap-5 rounded-surface p-6 text-body text-muted"
+      >
         <h1 className="text-title text-text">{title}</h1>
         {children}
       </main>

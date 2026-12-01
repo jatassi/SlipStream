@@ -17,21 +17,22 @@ declare global {
 // The spec's budget, which this test measures and reports.
 const budget = { libraryMs: 500, firstPosterMs: 1500, longestTaskMs: 50 };
 
-// Records when the first poster image loads and every main-thread task over 50 ms.
+// Records when the kit first draws a poster and every main-thread task over 50 ms.
 function watch() {
   window.longTasks = [];
   new PerformanceObserver((list) => {
     window.longTasks.push(...list.getEntries().map((entry) => entry.duration));
   }).observe({ type: "longtask", buffered: true });
-  document.addEventListener(
-    "load",
-    (event) => {
-      if (event.target instanceof HTMLImageElement && event.target.closest("[data-art]")) {
-        window.firstPoster ??= performance.now();
-      }
-    },
-    true,
-  );
+  new MutationObserver((records) => {
+    const drawn = records.some(
+      ({ target }) =>
+        target instanceof Element &&
+        target.matches("[data-work-id] [role='img'][data-state='ready']"),
+    );
+    if (drawn) {
+      window.firstPoster ??= performance.now();
+    }
+  }).observe(document, { subtree: true, attributeFilter: ["data-state"] });
 }
 
 // Scrolls the page as a wheel does, 600 px a frame, on the compositor thread.

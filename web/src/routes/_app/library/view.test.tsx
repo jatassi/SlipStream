@@ -22,6 +22,10 @@ const shownWorks = () =>
     .elements()
     .filter((link) => link.closest("nav") === null)
     .map((link) => {
+      const named = link.getAttribute("aria-label");
+      if (named !== null) {
+        return named;
+      }
       const shown = link.cloneNode(true);
       if (!(shown instanceof Element)) {
         throw new TypeError("a link clones to an element");
