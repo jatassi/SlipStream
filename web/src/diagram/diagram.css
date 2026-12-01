@@ -88,12 +88,12 @@
       opacity 0.35s;
   }
 
-  .diagram [data-role-state="draining"],
-  .diagram [data-role-state="writing-off"],
-  .diagram [data-state="offline"] [data-role],
-  .diagram [data-state="lapsed"] [data-role],
-  .diagram [data-state="reconnecting"] [data-role],
-  .diagram [data-state="mismatched"] [data-role] {
+  .diagram [data-node-role-state="draining"],
+  .diagram [data-node-role-state="writing-off"],
+  .diagram [data-state="offline"] [data-node-role],
+  .diagram [data-state="lapsed"] [data-node-role],
+  .diagram [data-state="reconnecting"] [data-node-role],
+  .diagram [data-state="mismatched"] [data-node-role] {
     opacity: 0.55;
   }
 
