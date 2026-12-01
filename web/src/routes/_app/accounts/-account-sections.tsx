@@ -6,7 +6,7 @@ import { Empty } from "../../../ui/empty";
 import { Fact, Facts } from "../../../ui/facts";
 import { List, ListRow } from "../../../ui/list";
 import { RelativeTime } from "../../../ui/relative-time";
-import { Section } from "../../../ui/section";
+import { Tray } from "../../../ui/tray";
 import type { Asking } from "./-confirmations";
 // oxlint-disable-next-line import/max-dependencies -- the Account page lays out its Profile, PIN, Passkeys, Sessions, Media Servers, Requests and Delete sections
 import { MediaServers } from "./-media-servers";
@@ -46,7 +46,7 @@ function Profile({ detail: { account }, onAsk }: Props) {
     },
   });
   return (
-    <Section title="Profile">
+    <Tray title="Profile">
       <Facts look="sheet">
         <Fact label="Name">{account.displayName}</Fact>
         <Fact label="Email" action={ask("email", "Change email")}>
@@ -66,27 +66,27 @@ function Profile({ detail: { account }, onAsk }: Props) {
           )}
         </Fact>
       </Facts>
-    </Section>
+    </Tray>
   );
 }
 
 function Pin({ detail: { account }, onAsk }: Props) {
   const clock = useClock();
   return (
-    <Section title="PIN">
+    <Tray title="PIN">
       <List label="PIN">
         <ListRow
           title={pinSentence(account.pin, clock)}
           trailing={<AskButton asking="reset" label="Send a Reset link" onAsk={onAsk} />}
         />
       </List>
-    </Section>
+    </Tray>
   );
 }
 
 function Passkeys({ detail: { passkeys } }: Props) {
   return (
-    <Section title="Passkeys" count={passkeys.length}>
+    <Tray title="Passkeys" count={passkeys.length}>
       {passkeys.length === 0 ? (
         <Empty look="sheet">No passkeys. This Account signs in with its PIN.</Empty>
       ) : (
@@ -110,53 +110,57 @@ function Passkeys({ detail: { passkeys } }: Props) {
           ))}
         </List>
       )}
-    </Section>
+    </Tray>
   );
 }
 
 function Sessions({ detail: { sessions }, onAsk }: Props) {
   return (
-    <Section title="Sessions" count={sessions.length}>
+    <Tray
+      title="Sessions"
+      count={sessions.length}
+      action={
+        sessions.length > 0 && (
+          <AskButton asking="sign-out-everywhere" label="Sign out everywhere" onAsk={onAsk} />
+        )
+      }
+    >
       {sessions.length === 0 ? (
         <Empty look="sheet">Not signed in anywhere.</Empty>
       ) : (
-        <div className="flex flex-col items-start gap-3">
-          <div className="w-full">
-            <List label="Sessions">
-              {sessions.map((session) => (
-                <ListRow
-                  key={session.id}
-                  title={session.device}
-                  meta={
-                    <>
-                      {session.address} · Last seen{" "}
-                      <RelativeTime at={session.lastSeenAt} form="age" />
-                    </>
-                  }
-                  trailing={session.current ? "This device" : undefined}
-                />
-              ))}
-            </List>
-          </div>
-          <AskButton asking="sign-out-everywhere" label="Sign out everywhere" onAsk={onAsk} />
-        </div>
+        <List label="Sessions">
+          {sessions.map((session) => (
+            <ListRow
+              key={session.id}
+              title={session.device}
+              meta={
+                <>
+                  {session.address} · Last seen <RelativeTime at={session.lastSeenAt} form="age" />
+                </>
+              }
+              trailing={session.current ? "This device" : undefined}
+            />
+          ))}
+        </List>
       )}
-    </Section>
+    </Tray>
   );
 }
 
 export function AccountSections(props: Props) {
   return (
-    <div className="max-w-[760px]">
+    <div className="flex max-w-narrow flex-col">
       <Profile {...props} />
       <Pin {...props} />
       <Passkeys {...props} />
       <Sessions {...props} />
       <MediaServers account={props.detail.account} />
       <Requests account={props.detail.account} />
-      <Section title="Delete">
-        <AskButton asking="delete" label="Delete Account" look="fail" onAsk={props.onAsk} />
-      </Section>
+      <Tray title="Delete">
+        <div>
+          <AskButton asking="delete" label="Delete Account" look="fail" onAsk={props.onAsk} />
+        </div>
+      </Tray>
     </div>
   );
 }

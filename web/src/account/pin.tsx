@@ -2,13 +2,13 @@ import { useState } from "react";
 
 import { Button } from "../ui/button";
 import { List, ListRow } from "../ui/list";
-import { Section } from "../ui/section";
+import { Tray } from "../ui/tray";
 import { ChangePinDialog } from "./change-pin";
 
 export function Pin() {
   const [open, setOpen] = useState(false);
   return (
-    <Section title="PIN">
+    <Tray title="PIN">
       <List label="PIN">
         <ListRow
           title="PIN"
@@ -26,6 +26,6 @@ export function Pin() {
         />
       </List>
       <ChangePinDialog open={open} onOpenChange={setOpen} />
-    </Section>
+    </Tray>
   );
 }

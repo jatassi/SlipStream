@@ -2,7 +2,7 @@ import { useState } from "react";
 
 import { usePasskeySupport } from "../session/passkey";
 import { Button } from "../ui/button";
-import { Section } from "../ui/section";
+import { Tray } from "../ui/tray";
 import { AddPasskeyDialog } from "./add-passkey";
 import { type Acting, PasskeyDialogs } from "./passkey-dialogs";
 import { PasskeyRows } from "./passkey-rows";
@@ -17,14 +17,12 @@ export function Passkeys({
   const support = usePasskeySupport();
   const [acting, act] = useState<Acting>(null);
   return (
-    <Section title="Passkeys">
-      <div className="flex flex-col items-start gap-3">
-        {!support.available && <p className="text-muted">{support.why}</p>}
-        <div className="self-stretch">
-          <PasskeyRows act={act} />
-        </div>
-        {support.available && (
+    <Tray
+      title="Passkeys"
+      action={
+        support.available && (
           <Button
+            size="small"
             icon="fingerprint-add"
             onClick={() => {
               onAddingChange(true);
@@ -32,10 +30,13 @@ export function Passkeys({
           >
             Add a passkey
           </Button>
-        )}
-      </div>
+        )
+      }
+    >
+      {!support.available && <p className="text-muted">{support.why}</p>}
+      <PasskeyRows act={act} />
       <PasskeyDialogs acting={acting} act={act} />
       <AddPasskeyDialog open={adding} onOpenChange={onAddingChange} />
-    </Section>
+    </Tray>
   );
 }
