@@ -27,7 +27,7 @@ export function Tray({
 }) {
   const titleId = useId();
   return (
-    <section id={id} aria-labelledby={titleId} className="scroll-mt-20">
+    <section id={id} aria-labelledby={titleId} className="scroll-mt-20 [section+&]:mt-6">
       <KitTray
         title={
           <h2 className="text-(length:inherit) font-[inherit] whitespace-normal">
