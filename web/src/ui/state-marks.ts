@@ -58,7 +58,7 @@ export const statusMarks = {
   },
   converting: {
     word: "Converting",
-    icon: "swap",
+    icon: "convert",
     tone: "run",
     square:
       "overflow-hidden ring-1 ring-line-float ring-inset after:absolute after:inset-y-0 after:left-0 after:w-1/2 after:bg-linear-to-r after:from-text after:to-ink",

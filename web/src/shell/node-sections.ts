@@ -48,14 +48,14 @@ export const nodeSections = [
   {
     id: "media-servers",
     label: "Media Servers",
-    icon: "work",
+    icon: "tv",
     to: "/nodes/$nodeId/media-servers",
     shows: standsIn("media-server-link"),
   },
   {
     id: "converting",
     label: "Converting",
-    icon: "swap",
+    icon: "convert",
     to: "/nodes/$nodeId/converting",
     shows: standsIn("converting"),
   },

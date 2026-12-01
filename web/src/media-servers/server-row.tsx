@@ -16,7 +16,7 @@ export function ServerRow({ server, kinds }: { server: Server; kinds: readonly K
     <ListRow
       title={server.name}
       meta={`${kindOf(kinds, server.kind).label} · Connects from ${server.reachingNode.name}`}
-      leading={<Icon icon="work" className="shrink-0 text-muted" />}
+      leading={<Icon icon="tv" className="shrink-0 text-muted" />}
       detail={
         <div className="pt-1 pb-1 pl-8">
           <SignalLine tone={server.state.level}>{server.state.words}</SignalLine>

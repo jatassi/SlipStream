@@ -33,7 +33,7 @@ export const stageTerms = {
     tone: "info",
     definition: "The source file is on the Node, and the Conversion starts when the Node has room.",
   },
-  running: { word: "Converting", icon: "swap", tone: "run" },
+  running: { word: "Converting", icon: "convert", tone: "run" },
   paused: {
     word: "Paused",
     icon: "pause",
