@@ -100,20 +100,10 @@ async function addThroughTheSheet(page: Page, world: World, kind: string, name: 
       document.addEventListener(type, () => say(`${type} sw=${sw()}`), true);
     }
     let frames = 0;
-    let last = "";
-    const target = () =>
-      [...document.querySelectorAll('[data-role="sheet"] fieldset')]
-        .filter((f) => f.textContent?.includes("On home"))[0]
-        ?.querySelector('[role="switch"]');
     const tick = () => {
       frames += 1;
-      const t = target()?.getBoundingClientRect();
-      const sh = document.querySelector('[data-role="sheet"]');
-      const body = document.querySelector(".k-sheet-body");
-      const now = `t=${t ? `${t.top},${t.left},${t.width},${t.height}` : "none"} sheet=${sh?.getBoundingClientRect().top} host=${host?.scrollTop} body=${body?.scrollTop} win=${scrollY} vv=${visualViewport?.offsetTop},${visualViewport?.pageTop},${visualViewport?.scale},${visualViewport?.height}`;
-      if (now !== last) say(`frame ${now}`);
-      last = now;
-      if (frames < 4000) requestAnimationFrame(tick);
+      if (frames % 10 === 0 || frames < 200) say(`frame sheet=${rect(document.querySelector('[data-role="sheet"]'))} sw=${sw()} top=${Math.round(host?.scrollTop ?? -1)} anims=${document.querySelector('[data-role="sheet"]')?.getAnimations().length}`);
+      if (frames < 2000) requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
   });
