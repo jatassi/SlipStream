@@ -16,7 +16,7 @@ export type CalloutAction = {
 };
 
 type Shared = {
-  /** Names the condition, such as Changed or Restart needed. Every Callout has one (Never Alone Rule). */
+  /** Names the condition, such as Changed or Restart needed. Every Callout has one, so its mark never stands alone. */
   readonly chip: string;
   /**
    * A short headline, set strong, for a standing warning on a page. With one,
