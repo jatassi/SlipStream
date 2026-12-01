@@ -12,7 +12,7 @@ export const subjectOf = ({ work, items }: ConversionsConversionRow) =>
   items.length === 0 ? work.title : `${work.title} ${items.map((item) => item.label).join(", ")}`;
 
 export const rowLook =
-  "flex min-h-(--row-height) items-center gap-3 rounded-card bg-panel px-4 py-2 ring-1 ring-line ring-inset";
+  "flex min-h-(--row-height) items-center gap-3 rounded-surface bg-lift-content px-4 py-2 ring-1 ring-line ring-inset";
 
 export function Lines({ first, second }: { first: ReactNode; second: ReactNode }) {
   return (

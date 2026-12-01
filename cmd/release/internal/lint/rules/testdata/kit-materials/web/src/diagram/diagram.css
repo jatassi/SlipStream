@@ -1,0 +1,2 @@
+.diagram [data-node-role-state="draining"] { opacity: 0.55; }
+.diagram [data-role] { opacity: 0.55; }

@@ -191,7 +191,7 @@ test("the Diagram's Storage cabinet and inspector show home's roots and volume",
   await page.goto("/nodes?view=diagram");
   const storage = page
     .getByRole("figure", { name: "Diagram" })
-    .locator(`[data-node="${homeId(world)}"] [data-role="storage"]:not([data-chip])`);
+    .locator(`[data-node="${homeId(world)}"] [data-node-role="storage"]:not([data-chip])`);
   const filled = storage.locator("[data-drawer][data-used]");
   await expect(filled, "one drawer for the one volume").toHaveCount(1);
   await expect(filled).toHaveAttribute("data-used", /^[01]\.\d\d$/u);
