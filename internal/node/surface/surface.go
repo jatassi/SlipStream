@@ -33,6 +33,7 @@ import (
 	"github.com/jatassi/slipstream/internal/importsapi"
 	"github.com/jatassi/slipstream/internal/indexers"
 	"github.com/jatassi/slipstream/internal/indexersapi"
+	"github.com/jatassi/slipstream/internal/jobs"
 	"github.com/jatassi/slipstream/internal/live"
 	"github.com/jatassi/slipstream/internal/liveapi"
 	"github.com/jatassi/slipstream/internal/mailapi"
@@ -74,6 +75,8 @@ import (
 	"github.com/jatassi/slipstream/internal/trackersapi"
 	"github.com/jatassi/slipstream/internal/transfers"
 	"github.com/jatassi/slipstream/internal/transfersapi"
+	"github.com/jatassi/slipstream/internal/updates"
+	"github.com/jatassi/slipstream/internal/updatesapi"
 	"github.com/jatassi/slipstream/internal/works"
 	"github.com/jatassi/slipstream/internal/worksapi"
 )
@@ -139,12 +142,14 @@ var Events = []live.Event{
 	subtitles.ProvidersChangedEvent,
 	subtitles.AttemptEvent,
 	reconciling.ChangedEvent,
+	jobs.ChangedEvent,
 	backups.ChangedEvent,
 	conversions.ChangedEvent,
 	conversions.LiveEvent,
 	requests.ChangedEvent,
 	requests.MyChangedEvent,
 	requests.ListedEvent,
+	updates.ChangedEvent,
 }
 
 // Node is the running Node as the operations reach it: its claim, the
@@ -171,6 +176,7 @@ type Node interface {
 	movesapi.Mover
 	conversionsapi.Owner
 	backupsapi.Keeper
+	updatesapi.Owner
 	shellapi.Shell
 	systemapi.Systems
 	Removal() (pairing.Removal, bool)
@@ -224,6 +230,7 @@ func Mount(r *api.Router, s Services) {
 	movesapi.Routes(r, s.Node)
 	conversionsapi.Routes(r, s.Node)
 	backupsapi.Routes(r, s.Node)
+	updatesapi.Routes(r, s.Node)
 	shellapi.Routes(r, s.Node)
 	tasksapi.Routes(r, s.Node)
 	servingapi.Routes(r, s.Node)

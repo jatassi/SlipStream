@@ -45,7 +45,7 @@ function NewTargetPage() {
   const base = newDraft(qualities, formats);
   return (
     <Page>
-      {from && <p className="mb-4 text-pretty text-ink-1">{suggestedLine(from)}</p>}
+      {from && <p className="mb-4 text-pretty text-text">{suggestedLine(from)}</p>}
       <TargetEditor
         initial={from ? suggestedDraft(base, from.suggestion, qualities.qualities) : base}
         save={{

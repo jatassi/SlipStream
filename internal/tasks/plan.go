@@ -53,6 +53,8 @@ type Passed struct {
 
 func (k knobs) rule(s state) Overdue {
 	switch {
+	case s.task.FixedOverdue:
+		return s.task.Overdue
 	case s.override != nil:
 		return *s.override
 	case s.task.Overdue != FollowGlobal:

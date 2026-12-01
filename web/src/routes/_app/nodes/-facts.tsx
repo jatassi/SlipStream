@@ -31,15 +31,12 @@ function Fallback({ nodeId, system }: { nodeId: string; system: SystemReport }) 
   );
 }
 
-/** What the Node reports about its own process: its build, its folders and what it listens on. */
+/** What the Node reports about its own process: when it started, its folders and what it listens on. */
 export function SystemFacts({ nodeId, data }: { nodeId: string; data: SystemReport }) {
   return (
     <>
       <Section title="System">
         <Facts look="sheet">
-          <Fact label="Version">
-            <Data>{data.build.version ?? "unstamped"}</Data>
-          </Fact>
           <Fact label="Running since">
             <RelativeTime at={data.startedAt} form="clock" data />
           </Fact>

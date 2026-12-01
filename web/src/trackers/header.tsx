@@ -40,8 +40,8 @@ function Stats({ stats }: { stats: TrackersStats }) {
     <dl aria-label="Totals" className="flex flex-wrap gap-x-8 gap-y-3">
       {shown.map(([term, value]) => (
         <div key={term} className="flex flex-col gap-0.5">
-          <dt className="text-meta text-ink-3">{term}</dt>
-          <dd className="text-body text-ink-1 tabular-nums in-data-[density=touch]:text-body-touch">
+          <dt className="text-small text-muted">{term}</dt>
+          <dd className="text-body text-text tabular-nums in-data-[density=touch]:text-body">
             {value}
           </dd>
         </div>
@@ -57,9 +57,9 @@ export const PrivacyChip = ({ tracker }: { tracker: TrackersTrackerItem }) => (
 /** The rule in force and where it came from, or why there is none. */
 export function RuleLine({ tracker: { name, rule, privacy } }: { tracker: TrackersTrackerItem }) {
   return (
-    <p className="text-ink-1">
+    <p className="text-text">
       {rule === null ? noRuleSentence(name, privacy) : ruleSentence(name, rule)}
-      {rule !== null && <span className="text-ink-3"> {ruleSource(name, rule)}.</span>}
+      {rule !== null && <span className="text-muted"> {ruleSource(name, rule)}.</span>}
     </p>
   );
 }
@@ -67,7 +67,7 @@ export function RuleLine({ tracker: { name, rule, privacy } }: { tracker: Tracke
 function Attention({ attention }: { attention: readonly TrackersAttention[] }) {
   return attention.map(({ level, text }) =>
     level === "warn" ? (
-      <span key={text} className="text-warn">
+      <span key={text} className="text-run-text">
         <Icon
           icon={signals.warn.icon}
           className="mr-1.5 inline-block size-[0.9em] align-[-0.1em]"

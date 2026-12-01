@@ -44,7 +44,6 @@ test("each slot asks the proxy for its size", async () => {
     [{ use: "poster", size: "row", url: red }, "small"],
     [{ use: "poster", size: "card", url: red, label: "Orchard", quiet: false }, "medium"],
     [{ use: "headshot", size: "tile", url: red, label: "Ada Moss" }, "medium"],
-    [{ use: "backdrop", size: "backdrop", url: red, brightness: 1 }, "large"],
   ];
   for (const [props, size] of cases) {
     const container = renderKit(<Artwork {...props} />);

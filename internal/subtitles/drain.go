@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/jatassi/slipstream/internal/files"
+	"github.com/jatassi/slipstream/internal/jobs"
 	"github.com/jatassi/slipstream/internal/language"
 	"github.com/jatassi/slipstream/internal/role"
 	"github.com/jatassi/slipstream/internal/storage"
@@ -68,7 +69,7 @@ func (d *searchDrain) run(ctx context.Context) {
 // first queuing fresh imports', the Admin's and a pause's due wants whose
 // files' audio is now scanned. While Subtitle search is off only the
 // searches an Admin or a report asked for run. Nothing runs while the
-// library Reconciles or no Node with the Subtitles Role is in step.
+// gate is shut or no Node with the Subtitles Role is in step.
 func (d *searchDrain) pass(ctx context.Context, wg *sync.WaitGroup) error {
 	s := d.s
 	if !slices.ContainsFunc(s.cfg.Roster.Holding(role.Subtitles), s.cfg.Roster.InStep) {
@@ -78,8 +79,8 @@ func (d *searchDrain) pass(ctx context.Context, wg *sync.WaitGroup) error {
 	var ps []Provider
 	var halt bool
 	err := s.cfg.Library.Write(ctx, func(ctx context.Context, tx *storage.Tx[storage.Library]) error {
-		var err error
-		if halt, err = s.cfg.Reconciling(ctx, tx); err != nil || halt {
+		reason, err := s.cfg.Gate.Start(ctx, tx)
+		if halt = reason != jobs.Open; err != nil || halt {
 			return err
 		}
 		q := db.New(tx)

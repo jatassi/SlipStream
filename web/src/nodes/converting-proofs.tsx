@@ -84,7 +84,7 @@ function ProofLine({ proof }: { proof: ConversionsProof }) {
   const api = proof.api === null ? "the processor" : apiShort[proof.api];
   return (
     <li className="flex flex-col gap-1">
-      <span className="text-ink-1">
+      <span className="text-text">
         {trialWords(proof)}: {api}
         {device}
         {proof.path === "hardware_opencl" && (
@@ -95,7 +95,7 @@ function ProofLine({ proof }: { proof: ConversionsProof }) {
         , {outcomeWords(proof, clock)}
       </span>
       {proof.error !== "" && (
-        <pre className="max-w-full overflow-x-auto text-meta whitespace-pre-wrap text-fail-dim">
+        <pre className="max-w-full overflow-x-auto text-small whitespace-pre-wrap text-muted">
           {proof.error}
         </pre>
       )}

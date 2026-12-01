@@ -91,6 +91,10 @@ const usageText = `usage: fakeworld <command>
       encode every catalog Scenario's release payloads and library files
       into this machine's fixture cache with the tools beside the binary,
       so no launch encodes them inside its deadline
+  update-builds <dir>
+      build the two releases an updates Scenario runs into dir, so a
+      machine with no Go toolchain runs those Scenarios with
+      TEST_FAKEWORLD_UPDATE_BUILDS naming dir
   setup-loopback [--remove]
       on macOS, alias 127.0.0.2 to 127.0.0.32 now and at every boot (needs root)`
 
@@ -143,6 +147,13 @@ var verbs = map[string]func(args []string) int{
 			return usage(err)
 		}
 		return failed("fixtures", world.EncodeFixtures(context.Background(), binary))
+	},
+	"update-builds": func(args []string) int {
+		out, err := parseUpdateBuilds(args)
+		if err != nil {
+			return usage(err)
+		}
+		return failed("update-builds", world.ShipUpdateBuilds(context.Background(), out))
 	},
 	"setup-loopback": func(args []string) int {
 		remove, err := parseSetupLoopback(args)
@@ -299,6 +310,18 @@ func parseFixtures(args []string) (string, error) {
 		return "", err
 	}
 	return *binary, required(fs, "binary")
+}
+
+func parseUpdateBuilds(args []string) (string, error) {
+	fs := newFlagSet("update-builds")
+	positional, err := parse(fs, args)
+	if err != nil {
+		return "", err
+	}
+	if len(positional) != 1 {
+		return "", errors.New("update-builds: takes one dir")
+	}
+	return positional[0], nil
 }
 
 func parseSetupLoopback(args []string) (bool, error) {

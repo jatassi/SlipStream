@@ -105,7 +105,7 @@ type listInput struct {
 	Before      int64     `query:"before" minimum:"1" doc:"Only entries with a smaller id: the next member of the previous page; left out, the newest"`
 	Limit       int       `query:"limit" minimum:"1" maximum:"100" default:"50"`
 	ContentType string    `query:"contentType" pattern:"^[a-z][a-z0-9]{1,15}$" doc:"Only entries about this Content Type's Works; left out, every entry, Health included"`
-	Groups      []string  `query:"groups" enum:"grabs,imports,library,subtitles,health,backups,moves,conversions,requests" doc:"Only these groups; left out, all nine"`
+	Groups      []string  `query:"groups" enum:"grabs,imports,library,subtitles,health,backups,moves,conversions,requests,updates" doc:"Only these groups; left out, all ten"`
 	Kinds       []string  `query:"kinds" doc:"A comma list of the kinds GET /history/kinds lists. Each kind narrows its own group, and groups, when given, must include that group"`
 	Since       time.Time `query:"since" doc:"Only entries captured at or after this instant"`
 	Work        string    `query:"work" format:"uuid" doc:"Only entries about this Work"`
@@ -121,7 +121,7 @@ type listOutput struct{ Body listed }
 type listEntry struct {
 	ID    int64                     `json:"id"`
 	Kind  string                    `json:"kind" doc:"A kind GET /history/kinds lists"`
-	Group string                    `json:"group" enum:"grabs,imports,library,subtitles,health,backups,moves,conversions,requests"`
+	Group string                    `json:"group" enum:"grabs,imports,library,subtitles,health,backups,moves,conversions,requests,updates"`
 	At    time.Time                 `json:"at" doc:"When it was captured"`
 	Words string                    `json:"words" doc:"Such as Imported 10 episodes of Severance"`
 	Tone  string                    `json:"tone" enum:"info,good,warn,fail"`
@@ -303,13 +303,14 @@ func (o owners) workOf(w works.Row) workSummary {
 func toneOf(t entry.Tone) string { return [...]string{"info", "good", "warn", "fail"}[t] }
 
 type oneInput struct {
-	ID   int64  `path:"id" minimum:"1"`
-	Zone string `query:"zone" required:"true" doc:"The IANA time zone the clock times are worded in, such as Europe/London"`
+	ID        int64  `path:"id" minimum:"1"`
+	Zone      string `query:"zone" required:"true" doc:"The IANA time zone the clock times are worded in, such as Europe/London"`
+	HourCycle string `query:"hourCycle" enum:"h12,h23" default:"h23" doc:"The reader's hour cycle: h12 words 2:02 PM, h23 words 14:02"`
 }
 
 type oneEntry struct {
 	Entry  listEntry    `json:"entry"`
-	Lines  []string     `json:"lines" nullable:"false" doc:"Whole sentences, with clock times in zone"`
+	Lines  []string     `json:"lines" nullable:"false" doc:"Whole sentences, with times in zone and hourCycle"`
 	Files  []file       `json:"files" nullable:"false" doc:"Each file an Import placed"`
 	Stages []stageAt    `json:"stages" nullable:"false" doc:"Each stage a failed Grab reached, in order"`
 	Health []healthItem `json:"health" nullable:"false" doc:"A Health entry's items"`
@@ -341,7 +342,7 @@ func one(ctx context.Context, o owners, by identity.Admin, in *oneInput) (*oneOu
 	if err != nil || strings.EqualFold(in.Zone, "local") {
 		return nil, refused("zone", "There's no time zone called "+in.Zone+". Use an IANA name, such as Europe/London.")
 	}
-	e, err := o.history.One(ctx, by, history.EventID(in.ID), zone)
+	e, err := o.history.One(ctx, by, history.EventID(in.ID), entry.Context{Zone: zone, Hour12: in.HourCycle == "h12"})
 	if errors.Is(err, history.ErrGone) {
 		return nil, entryGone.Because("It was cleared, or it was older than Keep history for.")
 	}
@@ -404,7 +405,7 @@ type kindsAnswer struct {
 }
 
 type group struct {
-	Group string `json:"group" enum:"grabs,imports,library,subtitles,health,backups,moves,conversions,requests"`
+	Group string `json:"group" enum:"grabs,imports,library,subtitles,health,backups,moves,conversions,requests,updates"`
 	Label string `json:"label"`
 	Kinds []kind `json:"kinds" nullable:"false"`
 }

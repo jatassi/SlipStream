@@ -8,9 +8,9 @@ import { errorText, useFieldContext } from "./form-context";
 import { FieldMessage } from "./text-field";
 
 const labelLook =
-  "text-body font-semibold text-ink-2 in-data-[density=touch]:text-body-touch in-data-[density=touch]:font-semibold";
+  "text-body font-title text-muted in-data-[density=touch]:text-body in-data-[density=touch]:font-title";
 const wellLook =
-  "h-(--input-height) min-w-0 flex-1 rounded-item bg-well px-3 text-body ring-1 ring-hairline ring-inset in-data-[density=touch]:text-input-touch";
+  "h-(--input-height) min-w-0 flex-1 rounded-field bg-well px-3 text-body ring-1 ring-line ring-inset in-data-[density=touch]:text-[16px]";
 
 type Props = {
   label: string;
@@ -30,7 +30,7 @@ function Removed({ label }: { label: string }) {
   const field = useFieldContext<string | null>();
   return (
     <div className="flex items-center gap-2">
-      <span className={`flex items-center text-ink-2 ${wellLook}`}>Removed. Save to apply.</span>
+      <span className={`flex items-center text-muted ${wellLook}`}>Removed. Save to apply.</span>
       <Button
         aria-label={`Undo removing ${label}`}
         onClick={() => {
@@ -63,9 +63,9 @@ function Saved({
         <Removed label={label} />
       ) : (
         <div className="flex items-center gap-2">
-          <span className={`flex items-center gap-2 text-ink-2 ${wellLook}`}>
+          <span className={`flex items-center gap-2 text-muted ${wellLook}`}>
             <span>Saved</span>
-            {shown === undefined ? null : <Data className="truncate text-ink-3">{shown}</Data>}
+            {shown === undefined ? null : <Data className="truncate text-muted">{shown}</Data>}
           </span>
           <Button aria-label={`Replace ${label}`} onClick={onReplace}>
             Replace
@@ -112,7 +112,7 @@ function SecretInput({
         value={field.state.value ?? ""}
         onValueChange={field.handleChange}
         onBlur={field.handleBlur}
-        className={`text-ink-1 ${wellLook} ${type === "url" ? dataFont : ""}`}
+        className={`text-text ${wellLook} ${type === "url" ? dataFont : ""}`}
       />
     );
   }
@@ -123,7 +123,7 @@ function SecretInput({
       value={field.state.value ?? ""}
       onValueChange={field.handleChange}
       onBlur={field.handleBlur}
-      className={`min-w-0 flex-1 resize-y rounded-item bg-well px-3 py-2 text-body text-ink-1 ring-1 ring-hairline ring-inset in-data-[density=touch]:text-input-touch ${dataFont}`}
+      className={`min-w-0 flex-1 resize-y rounded-field bg-well px-3 py-2 text-body text-text ring-1 ring-line ring-inset in-data-[density=touch]:text-[16px] ${dataFont}`}
     />
   );
 }

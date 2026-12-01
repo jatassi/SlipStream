@@ -159,6 +159,7 @@ func (a *attempt) release(ctx context.Context) {
 		a.s.cfg.Log.WarnContext(ctx, "A subtitle search's lease wasn't released", "file", a.key.File, "want", a.key.Want, "error", err)
 	}
 	a.s.leases.free(a.key)
+	a.s.cfg.Changed.Publish(ctx, changedOf([]works.WorkID{a.sub.Work}, []files.ID{a.key.File}))
 }
 
 // write runs fn in one Write that holds only while the attempt still

@@ -4,6 +4,7 @@ import { type Locator, page, userEvent } from "vitest/browser";
 
 import { getGetSupersededMockHandler } from "../../../api/gen/query/superseded/superseded.msw";
 import { ids, manageServer, threeNodes, vps } from "../../../test/landing";
+import { problem } from "../../../test/handlers";
 import { nodeSystems } from "../../../test/node-system";
 import { homeSystem } from "../../../test/nodes";
 import { renderApp } from "../../../test/render-app";
@@ -45,11 +46,7 @@ test("an offline Worker's Overview says what it found, and still removes it", as
     .element(overview().getByRole("list", { name: "What seedbox found" }))
     .toMatchTextContent(/^Weak.+network share/u);
   await expect
-    .element(
-      page.getByText(
-        "seedbox is offline. Its version and listeners show again when it reconnects.",
-      ),
-    )
+    .element(page.getByText("seedbox is offline. Its listeners show again when it reconnects."))
     .toBeVisible();
 
   await userEvent.click(page.getByRole("button", { name: "Remove seedbox" }));
@@ -57,6 +54,15 @@ test("an offline Worker's Overview says what it found, and still removes it", as
   await userEvent.click(dialog.getByRole("button", { name: "Remove and give up its work" }));
   await expect.poll(() => router.state.location.pathname).toBe("/nodes");
   expect(server.removed).toEqual([{ nodeId: ids.seedbox, writeOff: "true" }]);
+});
+
+test("a Worker on another version shows its System section without its report", async () => {
+  const mismatched = http.get(`*/api/v1/nodes/${ids.vps}/system`, () =>
+    problem(409, "node_mismatched", "The Node runs a different SlipStream version"),
+  );
+  renderApp({ path: `/nodes/${ids.vps}`, handlers: [mismatched, ...threeNodes, ...systems] });
+  await expect.element(page.getByRole("region", { name: "System" })).toBeVisible();
+  await expect.element(page.getByRole("button", { name: "Remove vps" })).toBeVisible();
 });
 
 test("Change under Connection dials the Worker at a pasted Node address, or stops dialing it", async () => {

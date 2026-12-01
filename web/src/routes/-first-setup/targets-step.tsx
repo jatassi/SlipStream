@@ -38,7 +38,7 @@ function TypeRow({
   );
   return (
     <li aria-label={type.name} className="flex flex-col gap-2 px-4 py-3">
-      <span className="font-semibold text-ink-1">{type.name}</span>
+      <span className="font-title text-text">{type.name}</span>
       {held.map((target) => (
         <TargetLine
           key={target.id}
@@ -107,7 +107,7 @@ export function TargetsStep({ nav }: StepBodyProps) {
     <>
       <ul
         aria-label="What SlipStream grabs"
-        className="divide-y divide-hairline rounded-card bg-glass ring-1 ring-hairline ring-inset"
+        className="divide-y divide-line rounded-card bg-panel ring-1 ring-line ring-inset"
       >
         {rows.map(({ type, profile }) => (
           <TypeRow

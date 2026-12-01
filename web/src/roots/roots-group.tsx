@@ -34,8 +34,8 @@ export function RootsGroup({
   return (
     <Section title={type.name} count={roots.length}>
       {roots.length === 0 ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-card bg-glass px-4 py-3.5 ring-1 ring-hairline ring-inset">
-          <p className="text-ink-2">Add a library root to hold {type.work.many}.</p>
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-card bg-panel px-4 py-3.5 ring-1 ring-line ring-inset">
+          <p className="text-muted">Add a library root to hold {type.work.many}.</p>
           <Button
             icon={Add01Icon}
             onClick={() => {

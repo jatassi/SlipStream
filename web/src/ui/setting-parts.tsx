@@ -10,7 +10,7 @@ export function Refusal({ error }: { error: string }) {
   return (
     <p
       role="alert"
-      className="flex items-center gap-1.5 text-meta text-fail-ink in-data-[density=touch]:text-body-touch"
+      className="flex items-center gap-1.5 text-small text-bad-text in-data-[density=touch]:text-body"
     >
       <Icon icon={Alert02Icon} className="size-3.5 shrink-0" />
       {error}
@@ -20,7 +20,7 @@ export function Refusal({ error }: { error: string }) {
 
 export function Lock({ variable }: { variable: string }) {
   return (
-    <p className="flex items-center gap-1.5 text-meta text-ink-2 in-data-[density=touch]:text-body-touch">
+    <p className="flex items-center gap-1.5 text-small text-muted in-data-[density=touch]:text-body">
       <Icon icon={LockedIcon} className="size-3.5 shrink-0" />
       <span>
         Set by <Data>{variable}</Data>
@@ -37,7 +37,7 @@ export const appliesHint: { readonly [A in Setting["applies"]]: readonly string[
 export function Hints({ hints, reset }: { hints: readonly string[]; reset: ReactNode }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-      <div className="flex min-w-0 flex-col gap-0.5 text-meta text-ink-3 in-data-[density=touch]:text-body-touch">
+      <div className="flex min-w-0 flex-col gap-0.5 text-small text-muted in-data-[density=touch]:text-body">
         {hints.map((hint) => (
           <p key={hint}>{hint}</p>
         ))}

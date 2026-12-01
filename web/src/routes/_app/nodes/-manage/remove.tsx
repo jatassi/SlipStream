@@ -28,7 +28,7 @@ export const controllerStays = (name: string): string =>
 function ControllerStays({ seat, onClose }: Pick<Props, "seat" | "onClose">) {
   return (
     <Dialog title={`${seat.name} can't be removed`} open onOpenChange={closing(onClose)}>
-      <p className="text-ink-2">{controllerStays(seat.name)}</p>
+      <p className="text-muted">{controllerStays(seat.name)}</p>
       <div className="mt-6 flex justify-end">
         <Button onClick={onClose}>Close</Button>
       </div>
@@ -49,7 +49,7 @@ function RemoveWords({ name, holds }: { name: string; holds: readonly string[] }
   return (
     <>
       {holds.map((line) => (
-        <p key={line} className="text-ink-1">
+        <p key={line} className="text-text">
           {line}
         </p>
       ))}

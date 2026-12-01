@@ -13,7 +13,7 @@ function SeedingCell({ seeding }: { seeding: NonNullable<Row["seeding"]> }) {
   return (
     <span className="flex min-w-0 flex-col gap-1.5">
       {(seeding.goalMet || risk || line !== "") && (
-        <span className="flex min-w-0 items-center gap-2 text-meta text-ink-3">
+        <span className="flex min-w-0 items-center gap-2 text-small text-muted">
           {seeding.goalMet && <SignalChip kind="ok">Goal met</SignalChip>}
           {risk && <SignalChip kind="warn">At risk</SignalChip>}
           <span className="truncate">{line}</span>
@@ -30,7 +30,7 @@ export function ProgressCell({ row, live }: CellProps) {
   const progress = progressOf(row, live);
   if (progress.done >= progress.wanted) {
     return row.seeding === null ? (
-      <span className="truncate text-meta text-ink-2">
+      <span className="truncate text-small text-muted">
         {seedWords(row)}
         <span data-column-echo="">
           {" · Ratio "}

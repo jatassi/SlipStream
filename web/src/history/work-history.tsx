@@ -25,14 +25,14 @@ export function WorkHistory({ type, workId }: { type: WorksContentType; workId: 
         <Link
           to="/activity/history"
           search={{ work: workId }}
-          className="text-meta font-semibold text-ink-1 underline"
+          className="text-small font-title text-text underline"
         >
           See all in History
         </Link>
       }
     >
       {entries.length === 0 ? (
-        <p className="text-ink-3">This {type.work.one.toLowerCase()} has no History entries yet.</p>
+        <p className="text-muted">This {type.work.one.toLowerCase()} has no History entries yet.</p>
       ) : (
         <DayLists entries={entries} poster={false} />
       )}

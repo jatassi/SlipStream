@@ -5,21 +5,22 @@ import { whenWords } from "../ui/time-words";
 import { foundByWords } from "./search-words";
 import { needsYou, stageWord } from "./stages";
 
-const lead = "text-sentence in-data-[density=touch]:text-sentence-touch";
+const lead =
+  "text-title font-title in-data-[density=touch]:text-dialog-title in-data-[density=touch]:font-title";
 
 export function GrabOutcome({ grab }: { grab: GrabsGrab }) {
   if (grab.failure === undefined) {
-    return <p className={`${lead} text-ink-1`}>{stageWord[grab.stage]}</p>;
+    return <p className={`${lead} text-text`}>{stageWord[grab.stage]}</p>;
   }
   if (!needsYou(grab)) {
-    return <p className={`${lead} text-ink-1`}>{grab.failure.message}</p>;
+    return <p className={`${lead} text-text`}>{grab.failure.message}</p>;
   }
   const { cause, recovery } = grab.failure;
   return (
     <div className="flex flex-col gap-1">
-      <p className={`${lead} text-fail-ink`}>{cause}</p>
+      <p className={`${lead} text-bad-text`}>{cause}</p>
       {recovery !== null && <p>{recovery}</p>}
-      <p className="text-fail-dim">{grab.failure.message}</p>
+      <p className="text-muted">{grab.failure.message}</p>
     </div>
   );
 }
@@ -47,7 +48,7 @@ export function GrabStages({ grab }: { grab: GrabsGrab }) {
       <ol className="flex flex-col gap-1">
         {grab.history.map((entered) => (
           <li key={entered.stage} className="flex justify-between gap-4">
-            <span className="text-ink-1">{stageWord[entered.stage]}</span>
+            <span className="text-text">{stageWord[entered.stage]}</span>
             <RelativeTime at={entered.at} form="clock" />
           </li>
         ))}

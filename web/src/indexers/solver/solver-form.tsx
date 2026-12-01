@@ -92,7 +92,7 @@ export function SolverForm({ node, solver }: { node: NodesNode; solver: Indexers
             )}
           </form.AppField>
         </div>
-        <p className="text-meta text-ink-3 in-data-[density=touch]:text-body-touch">
+        <p className="text-small text-muted in-data-[density=touch]:text-body">
           Saving tests the solver from {node.name} first.
         </p>
         <form.FormAlert />

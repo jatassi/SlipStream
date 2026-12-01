@@ -73,6 +73,34 @@ func (q *Queries) GetWant(ctx context.Context, arg GetWantParams) (SubtitlesWant
 	return i, err
 }
 
+const listLeasedWorks = `-- name: ListLeasedWorks :many
+SELECT work_id FROM subtitles_want WHERE attempt_id IS NOT NULL ORDER BY work_id
+`
+
+// The Works of every want an attempt holds the lease of.
+func (q *Queries) ListLeasedWorks(ctx context.Context) ([]works.WorkID, error) {
+	rows, err := q.db.QueryContext(ctx, listLeasedWorks)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []works.WorkID
+	for rows.Next() {
+		var work_id works.WorkID
+		if err := rows.Scan(&work_id); err != nil {
+			return nil, err
+		}
+		items = append(items, work_id)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listSiblings = `-- name: ListSiblings :many
 SELECT c.id, c.file_id, c.language, c.forced, c.hi, c.tail, c.source, c.provider, c.candidate_key, c."release", c.ai_translated, c.human_made, c.sibling_of, c.final, c.timed, c.offset_ms, c.ratio, c.segments, c."match", c.sha256, c.size, c.cues, c.timing_due, c.stray, c.added_at FROM subtitles_file s CROSS JOIN subtitles_sidecar c ON c.file_id = s.file_id
 WHERE s.work_id = ?1 AND c.file_id <> ?2 AND c.language = ?3 AND c.forced = ?4

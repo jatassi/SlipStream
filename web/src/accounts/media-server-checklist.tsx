@@ -42,7 +42,7 @@ function Row({
           to="/settings/media-servers/$serverId/settings"
           params={{ serverId: server.id }}
           hash="members"
-          className="text-meta text-ink-3 underline"
+          className="text-small text-muted underline"
         >
           Show to Members is off
         </Link>
@@ -76,7 +76,7 @@ export function MediaServerChecklist({
   }
   return (
     <fieldset className="flex flex-col gap-3">
-      <legend className="mb-2 text-body font-semibold text-ink-2">Media Servers</legend>
+      <legend className="mb-2 text-body font-title text-muted">Media Servers</legend>
       {servers.map((server) => (
         <Row
           key={server.id}

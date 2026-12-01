@@ -17,7 +17,7 @@ function Home() {
     <Page>
       <div className="flex flex-col gap-6">
         {!admin && <WatchCard />}
-        <p className="text-body-touch text-ink-2">
+        <p className="text-body text-muted">
           New arrivals and the things you&apos;ve asked for will show here.
         </p>
       </div>

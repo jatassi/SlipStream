@@ -194,6 +194,7 @@ jobs:
         (needs.sign-windows.result == 'success' || needs.sign-windows.result == 'skipped') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    environment: release
     permissions:
       contents: write
     steps:
@@ -216,9 +217,24 @@ jobs:
           path: ${{ runner.temp }}/signed
       - name: Write the release notes
         run: go run ./cmd/release tag -notes "$RUNNER_TEMP/notes.md" "$GITHUB_REF_NAME"
-      - name: Create, upload and publish the release
+      - name: Create the draft release
         run: |
-          assets=()
+          flags=(--draft --verify-tag --title "SlipStream $VERSION" --notes-file "$RUNNER_TEMP/notes.md")
+          if [ "$PRERELEASE" = true ]; then flags+=(--prerelease); fi
+          gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" "${flags[@]}"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.plan.outputs.version }}
+          PRERELEASE: ${{ needs.plan.outputs.prerelease }}
+      # Without the release keys this step fails and the release stays a draft.
+      - name: Write and sign the update manifest
+        run: go run ./cmd/release manifest -packages "$RUNNER_TEMP/packages" -signed "$RUNNER_TEMP/signed" -tag "$GITHUB_REF_NAME" -o "$RUNNER_TEMP/update"
+        env:
+          SLIPSTREAM_RELEASE_KEYS: ${{ secrets.SLIPSTREAM_RELEASE_KEYS }}
+      - name: Upload and publish the release
+        run: |
+          assets=("$RUNNER_TEMP"/update/*)
           for manifest in "$RUNNER_TEMP"/packages/*/packages.json; do
             dir="$(dirname "$manifest")"
             while IFS= read -r asset; do
@@ -226,14 +242,8 @@ jobs:
               if [ -f "$signed" ]; then assets+=("$signed"); else assets+=("$dir/$asset"); fi
             done < <(jq -r '.assets[]' "$manifest")
           done
-          flags=(--draft --verify-tag --title "SlipStream $VERSION" --notes-file "$RUNNER_TEMP/notes.md")
-          if [ "$PRERELEASE" = true ]; then flags+=(--prerelease); fi
-          gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" "${flags[@]}"
           gh release upload "$GITHUB_REF_NAME" --clobber "${assets[@]}"
-          # Updates and rollback (#182) uploads the signed manifest and its signature here, before the release goes public.
           gh release edit "$GITHUB_REF_NAME" --draft=false
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          VERSION: ${{ needs.plan.outputs.version }}
-          PRERELEASE: ${{ needs.plan.outputs.prerelease }}

@@ -6,7 +6,7 @@ import { getGetHistoryEntryQueryKey, getHistoryEntry } from "../api/gen/query/hi
 import { isApiError, sentenceOf } from "../api/errors";
 import { stageWord } from "../grabs/stages";
 import { itemAnchor } from "../health/levels";
-import { ownZone } from "../ui/clock";
+import { ownHourCycle, ownZone } from "../ui/clock";
 import { RelativeTime } from "../ui/relative-time";
 import { Spinner } from "../ui/spinner";
 
@@ -18,7 +18,7 @@ function healthAnchor(key: string): string {
   return itemAnchor(key.slice(0, dot), key.slice(dot + 1));
 }
 
-const heading = "mt-3 mb-1 text-meta font-semibold text-ink-2";
+const heading = "mt-3 mb-1 text-small font-title text-muted";
 
 function Files({ files }: { files: HistoryOneEntry["files"] }) {
   return (
@@ -29,7 +29,7 @@ function Files({ files }: { files: HistoryOneEntry["files"] }) {
           <li key={`${file.items.join()}:${file.quality}`}>
             {[...file.items, file.quality].join(" · ")}
             {file.replaced !== "" && (
-              <span className="block text-ink-3">
+              <span className="block text-muted">
                 {file.replacedLabel === ""
                   ? `It replaced ${file.replaced}.`
                   : `It replaced the ${file.replaced} file for ${file.replacedLabel}.`}
@@ -49,7 +49,7 @@ function Links({ entry }: { entry: HistoryOneEntry["entry"] }) {
         <Link
           to="/works/$workId"
           params={{ workId: entry.work.id }}
-          className="font-semibold text-ink-1 underline"
+          className="font-title text-text underline"
         >
           Open {entry.work.label}
         </Link>
@@ -58,7 +58,7 @@ function Links({ entry }: { entry: HistoryOneEntry["entry"] }) {
         <Link
           to="/health"
           hash={healthAnchor(entry.links.health)}
-          className="font-semibold text-ink-1 underline"
+          className="font-title text-text underline"
         >
           Open on Health
         </Link>
@@ -106,13 +106,13 @@ function Parts({ one }: { one: HistoryOneEntry }) {
 
 /** One entry in full, its times in the browser's zone, with a link to each page that still shows what it names. */
 export function HistoryEntry({ id }: { id: number }) {
-  const params = { zone: ownZone() };
+  const params = { zone: ownZone(), hourCycle: ownHourCycle() };
   const one = useQuery({
     queryKey: getGetHistoryEntryQueryKey(id, params),
     queryFn: ({ signal }) => getHistoryEntry(id, params, { signal }),
   });
   return (
-    <div className="flex flex-col gap-0.5 pt-1 pb-2 text-meta text-ink-2">
+    <div className="flex flex-col gap-0.5 pt-1 pb-2 text-small text-muted">
       {one.isPending ? (
         <Spinner />
       ) : one.isError ? (

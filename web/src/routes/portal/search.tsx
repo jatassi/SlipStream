@@ -10,7 +10,7 @@ export const Route = createFileRoute("/portal/search")({
 function Search() {
   return (
     <Page>
-      <p className="text-body-touch text-ink-2">
+      <p className="text-body text-muted">
         You&apos;ll be able to find something new and ask for it here.
       </p>
     </Page>

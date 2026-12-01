@@ -35,7 +35,7 @@ function WorkPick({
         onValueChange={setQuery}
       />
       {found.length === 0 ? (
-        <p className="text-ink-2">
+        <p className="text-muted">
           No {type.work.many.toLowerCase()} in this library root match &quot;{query}&quot;.
         </p>
       ) : (

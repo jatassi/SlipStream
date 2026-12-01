@@ -39,7 +39,7 @@ function Editor({ server, libraries, onSaved, onLater }: Props) {
             </option>
           ))}
         </datalist>
-        <p className="text-pretty text-ink-1">
+        <p className="text-pretty text-text">
           {`For each library root, enter the path ${server.name} uses for that folder. ${server.name} gets changes only for roots that are in one of its libraries.`}
         </p>
         {libraries.mappings.map((view, index) => (

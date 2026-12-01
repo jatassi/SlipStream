@@ -83,7 +83,7 @@ function WouldAct({
   return (
     <Section title="Next Seeding goals run" count={acts.length + kept.length}>
       {acts.length + kept.length === 0 ? (
-        <p className="text-ink-3">The next Seeding goals run won&apos;t change any torrent.</p>
+        <p className="text-muted">The next Seeding goals run won&apos;t change any torrent.</p>
       ) : (
         <List label="Next Seeding goals run">
           {acts.map((act) => (
@@ -99,7 +99,7 @@ function WouldAct({
               title={nameOf(entry)}
               meta={`${trackerOf(entry)} · ${actionLabels.remove}`}
               detail={
-                <span className="text-meta text-ink-2">
+                <span className="text-small text-muted">
                   {keptWords[entry.why](nameOf(entry), names.node(entry.row.nodeId))}
                 </span>
               }

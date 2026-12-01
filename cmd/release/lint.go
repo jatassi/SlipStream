@@ -16,11 +16,10 @@ import (
 	"github.com/jatassi/slipstream/cmd/release/internal/native"
 	"github.com/jatassi/slipstream/cmd/release/internal/nativetouch"
 	"github.com/jatassi/slipstream/cmd/release/internal/notices"
-	"github.com/jatassi/slipstream/cmd/release/internal/tokens"
 )
 
 func init() {
-	register("lint", "run gofmt, go vet and golangci-lint (-part target), and the architecture lint, the cgo-free openapi.json check, the sqlc drift check, the proto check, the web generated check, the tokens generated check, the contrast proof, the icons generated check, the Diagram depth keys check, the Diagram roots check, the quarantine list check, the web checks and the notices check (-part repo); -part all runs both", runLint)
+	register("lint", "run gofmt, go vet and golangci-lint (-part target), and the architecture lint, the cgo-free openapi.json check, the sqlc drift check, the proto check, the web generated check, the kit tokens check, the icons generated check, the Diagram depth keys check, the Diagram roots check, the quarantine list check, the web checks and the notices check (-part repo); -part all runs both", runLint)
 	register("fmt", "format the Go code with gofmt and the web app with Oxfmt", runFmt)
 }
 
@@ -129,8 +128,7 @@ func repoChecks(ctx context.Context, root string) ([]lintCheck, error) {
 		}},
 		{"proto", func() error { return protoCheck(ctx, root, os.Stdout) }},
 		{"web generated", func() error { return webGenerated(ctx, root, os.Stdout) }},
-		{"tokens generated", func() error { return tokens.Check(root) }},
-		{"contrast", func() error { return tokens.CheckContrast(root) }},
+		{"kit tokens", func() error { return run(ctx, web, nil, "bun", "scripts/kit-tokens.ts", "--check") }},
 		{"icons generated", func() error { return icons.Check(root) }},
 		{"diagram keys", func() error { return run(ctx, web, nil, "bun", "run", "diagram:keys", "--check") }},
 		{"diagram roots", func() error { return diagramRoots(ctx, web) }},

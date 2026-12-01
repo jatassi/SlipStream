@@ -10,14 +10,15 @@ import { RestartDialog } from "./restart-dialog";
 import { WaitForSelf } from "./restart-poll";
 import { type Move, type SelfRestart, restartStore, useRestartState } from "./restart-state";
 
-const sentence = "text-sentence text-ink-1 in-data-[density=touch]:text-sentence-touch";
+const sentence =
+  "text-title font-title text-text in-data-[density=touch]:text-dialog-title in-data-[density=touch]:font-title";
 
 function Moving({ move }: { move: Move }) {
   return (
     <>
       <output className={sentence}>SlipStream is moving to port {move.port}</output>
       {move.href === undefined ? (
-        <p className="text-body text-ink-2 in-data-[density=touch]:text-body-touch">
+        <p className="text-body text-muted in-data-[density=touch]:text-body">
           Open SlipStream at its new address once it has restarted.
         </p>
       ) : (
@@ -38,7 +39,7 @@ function Restarting() {
   return (
     <>
       <output className={sentence}>Restarting SlipStream…</output>
-      <Spinner className="size-5 text-ink-2" />
+      <Spinner className="size-5 text-muted" />
     </>
   );
 }
@@ -93,7 +94,7 @@ function RestartOverlay() {
     return null;
   }
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-page/95 p-4">
+    <div className="fixed inset-0 z-50 grid place-items-center bg-ground/95 p-4">
       {self.phase === "waiting" && self.move === undefined && <WaitForSelf />}
       <Shown self={self} />
     </div>

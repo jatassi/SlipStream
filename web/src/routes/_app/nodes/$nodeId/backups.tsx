@@ -19,13 +19,13 @@ export const Route = createFileRoute("/_app/nodes/$nodeId/backups")({
     const { nodeId } = Route.useParams();
     return (
       <div className="flex max-w-[640px] flex-col gap-4">
-        <p className="text-ink-2">
+        <p className="text-muted">
           SlipStream keeps every Backup in this folder, and copies them from here to each Backup
           destination. The schedule, the Backup destinations and the Backup passphrase are in{" "}
           <Link
             to="/settings/$section"
             params={{ section: "backups" }}
-            className="underline decoration-ink-3 underline-offset-4 hover:decoration-ink-1"
+            className="underline decoration-muted underline-offset-4 hover:decoration-text"
           >
             {"Settings > Backups"}
           </Link>

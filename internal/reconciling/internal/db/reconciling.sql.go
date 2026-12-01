@@ -292,7 +292,7 @@ func (q *Queries) GetRoot(ctx context.Context, rootID roots.ID) (ReconcilingRoot
 }
 
 const getState = `-- name: GetState :one
-SELECT id, restore_id, started_at, cause, backup_name, backup_taken_at, new_machine, rehome_saved_at, announced_at FROM reconciling_state WHERE id = 1
+SELECT id, restore_id, started_at, cause, backup_name, backup_taken_at, new_machine, rehome_saved_at, announced_at, rolled_back_from, rolled_back_to, rolled_back_by FROM reconciling_state WHERE id = 1
 `
 
 func (q *Queries) GetState(ctx context.Context) (ReconcilingState, error) {
@@ -308,6 +308,9 @@ func (q *Queries) GetState(ctx context.Context) (ReconcilingState, error) {
 		&i.NewMachine,
 		&i.RehomeSavedAt,
 		&i.AnnouncedAt,
+		&i.RolledBackFrom,
+		&i.RolledBackTo,
+		&i.RolledBackBy,
 	)
 	return i, err
 }
@@ -367,19 +370,23 @@ func (q *Queries) InsertRoot(ctx context.Context, arg InsertRootParams) error {
 }
 
 const insertState = `-- name: InsertState :exec
-INSERT INTO reconciling_state (id, restore_id, started_at, cause, backup_name, backup_taken_at, new_machine, rehome_saved_at)
+INSERT INTO reconciling_state (id, restore_id, started_at, cause, backup_name, backup_taken_at, new_machine, rehome_saved_at,
+    rolled_back_from, rolled_back_to, rolled_back_by)
 VALUES (1, ?1, ?2, ?3, ?4, ?5,
-    ?6, ?7)
+    ?6, ?7, ?8, ?9, ?10)
 `
 
 type InsertStateParams struct {
-	RestoreID     RestoreID
-	StartedAt     storage.Time
-	Cause         string
-	BackupName    string
-	BackupTakenAt storage.Time
-	NewMachine    int64
-	RehomeSavedAt storage.Time
+	RestoreID      RestoreID
+	StartedAt      storage.Time
+	Cause          string
+	BackupName     string
+	BackupTakenAt  storage.Time
+	NewMachine     int64
+	RehomeSavedAt  storage.Time
+	RolledBackFrom *string
+	RolledBackTo   *string
+	RolledBackBy   *string
 }
 
 func (q *Queries) InsertState(ctx context.Context, arg InsertStateParams) error {
@@ -391,6 +398,9 @@ func (q *Queries) InsertState(ctx context.Context, arg InsertStateParams) error 
 		arg.BackupTakenAt,
 		arg.NewMachine,
 		arg.RehomeSavedAt,
+		arg.RolledBackFrom,
+		arg.RolledBackTo,
+		arg.RolledBackBy,
 	)
 	return err
 }

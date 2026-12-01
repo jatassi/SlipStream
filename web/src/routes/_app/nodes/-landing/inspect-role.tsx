@@ -30,7 +30,7 @@ function StorageFigures({ storage }: { storage: NodesStorageResource | undefined
       <Link
         to="/settings/$section"
         params={{ section: "library-roots" }}
-        className="text-ink-1 underline"
+        className="text-text underline"
       >
         Library roots
       </Link>
@@ -41,13 +41,13 @@ function StorageFigures({ storage }: { storage: NodesStorageResource | undefined
 function DownloadingLinks({ nodeId }: { nodeId: string }) {
   return (
     <p className="mt-2 flex gap-3">
-      <Link to="/nodes/$nodeId/torrent-client" params={{ nodeId }} className="text-ink-1 underline">
+      <Link to="/nodes/$nodeId/torrent-client" params={{ nodeId }} className="text-text underline">
         Torrent client
       </Link>
       <Link
         to="/activity/torrents"
         search={{ node: nodeId, tab: "all" }}
-        className="text-ink-1 underline"
+        className="text-text underline"
       >
         Torrents
       </Link>
@@ -58,13 +58,13 @@ function DownloadingLinks({ nodeId }: { nodeId: string }) {
 function SearchingLinks({ nodeId }: { nodeId: string }) {
   return (
     <p className="mt-2 flex gap-3">
-      <Link to="/nodes/$nodeId/searching" params={{ nodeId }} className="text-ink-1 underline">
+      <Link to="/nodes/$nodeId/searching" params={{ nodeId }} className="text-text underline">
         Searching
       </Link>
       <Link
         to="/settings/$section"
         params={{ section: "indexers" }}
-        className="text-ink-1 underline"
+        className="text-text underline"
       >
         Indexers
       </Link>
@@ -85,11 +85,11 @@ export function RoleWords({ node, chip }: { node: NodeRow; chip: RoleChip }) {
         </p>
         {roleTrust[chip.role] !== undefined && <p className="mt-2">{roleTrust[chip.role]}</p>}
         {!movesWithWork(chip.role) && (
-          <p className="mt-2 text-ink-3">No live figures for this Role</p>
+          <p className="mt-2 text-muted">No live figures for this Role</p>
         )}
         {chip.role === "storage" && <StorageFigures storage={node.storage} />}
         {live && node.torrents.length === 0 && (
-          <p className="mt-2 text-ink-3">No torrents right now.</p>
+          <p className="mt-2 text-muted">No torrents right now.</p>
         )}
         {live && <DownloadingLinks nodeId={node.id} />}
         {chip.role === "searching" && <SearchingLinks nodeId={node.id} />}
@@ -100,7 +100,7 @@ export function RoleWords({ node, chip }: { node: NodeRow; chip: RoleChip }) {
             {node.torrents.map((torrent) => (
               <li key={torrent.torrentId} className="flex justify-between gap-3">
                 <span className="min-w-0 truncate">{torrent.title}</span>
-                <span className="shrink-0 text-ink-3 tabular-nums">
+                <span className="shrink-0 text-muted tabular-nums">
                   {shareDone(torrent)} of {bytes(torrent.wanted)}
                 </span>
               </li>
@@ -112,7 +112,7 @@ export function RoleWords({ node, chip }: { node: NodeRow; chip: RoleChip }) {
         <Link
           to="/nodes/$nodeId/roles"
           params={{ nodeId: node.id }}
-          className="text-ink-1 underline"
+          className="text-text underline"
         >
           Roles on {node.name}
         </Link>

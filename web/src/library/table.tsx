@@ -44,7 +44,7 @@ function TableFrame({
       <table
         aria-label={label}
         aria-rowcount={arranged.works.length + 1}
-        className="block rounded-card bg-glass ring-1 ring-hairline ring-inset"
+        className="block rounded-card bg-panel ring-1 ring-line ring-inset"
       >
         <TableHead columns={columns} picking={picking} shown={arranged.order.length} />
         {children}

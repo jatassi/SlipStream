@@ -25,12 +25,12 @@ export function NamingSection() {
   const cards = namedTypes(contentTypes, useListNamingSuspense().data);
   const drafts = useRef(new Map<string, Draft>());
   return cards.length === 0 ? (
-    <p className="text-ink-2">
+    <p className="text-muted">
       Turn on a Content Type in{" "}
       <Link
         to="/settings/$section"
         params={{ section: "content-types" }}
-        className="rounded-item font-medium text-ink-1 underline-offset-4 hover:underline"
+        className="rounded-field font-strong text-text underline-offset-4 hover:underline"
       >
         Content Types
       </Link>{" "}

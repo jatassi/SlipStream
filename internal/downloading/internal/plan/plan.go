@@ -24,7 +24,7 @@ const (
 	HoldSlot            // no free download slot
 	HoldCheckSlot       // no free check slot
 	HoldDiskGuard       // the Controller holds new downloads
-	HoldDraining        // the Role is draining and the torrent needs a fetch
+	HoldDraining        // the Role drains or the Node updates, and the torrent needs a fetch
 	HoldController      // out of step and the torrent needs a fetch
 )
 
@@ -72,7 +72,7 @@ type Node struct {
 	ActiveChecks    int
 	StalledAfter    time.Duration
 	Live            bool // in step with the Controller
-	Draining        bool
+	Draining        bool // the Role drains or the Node updates: fetch nothing new
 	HoldDownloads   bool // the disk guard
 	DiskRecovered   bool // a volume sample since a disk-full pause shows more free
 }

@@ -136,11 +136,25 @@ message GetManifestRequest {
   string os = 1;
   string arch = 2;
   InstallKind install_kind = 3;
+  // failed_version is the version this Node last failed to update to, with
+  // failure saying why; empty when the last update didn't fail.
+  string failed_version = 4;
+  UpdateFailure failure = 5;
 }
 
 // manifest is opaque here; its format belongs to the Updates spec.
 message GetManifestResponse {
   bytes manifest = 1;
+  repeated bytes signatures = 2;
+}
+
+enum UpdateFailure {
+  UPDATE_FAILURE_UNSPECIFIED = 0;
+  UPDATE_FAILURE_NO_SPACE = 1;
+  UPDATE_FAILURE_DOWNLOAD_FAILED = 2;
+  UPDATE_FAILURE_VERIFY_FAILED = 3;
+  UPDATE_FAILURE_SWAP_FAILED = 4;
+  UPDATE_FAILURE_TRIAL_FAILED = 5;
 }
 
 message FetchArtifactRequest {

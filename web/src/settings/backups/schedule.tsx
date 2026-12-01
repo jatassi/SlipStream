@@ -25,7 +25,7 @@ export function Schedule({
           keys={[backupSettingKeys.every, backupSettingKeys.keepScheduled]}
           settings={settings}
         />
-        <p className="text-meta text-ink-3">
+        <p className="text-small text-muted">
           The Backups on this machine take {bytes(used)}.
           {controller !== undefined && (
             <>
@@ -34,7 +34,7 @@ export function Schedule({
               <Link
                 to="/nodes/$nodeId/backups"
                 params={{ nodeId: controller.id }}
-                className="text-ink-2 underline decoration-ink-3 underline-offset-4 hover:text-ink-1"
+                className="text-muted underline decoration-muted underline-offset-4 hover:text-text"
               >
                 {controller.name}&apos;s Backups settings
               </Link>
@@ -51,7 +51,7 @@ export function RestorePanel() {
   return (
     <Section title="Restore">
       <div className="flex flex-col items-start gap-3">
-        <p className="text-ink-2">
+        <p className="text-muted">
           Restore a listed Backup from its menu, or upload a Backup file from this device.
         </p>
         <RestoreFileButton />

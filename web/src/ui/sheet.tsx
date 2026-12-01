@@ -17,7 +17,7 @@ export type SheetProps = Naming & {
 };
 
 const scrim =
-  "fixed inset-0 bg-[rgb(0_0_0/0.5)] opacity-[calc(1-var(--drawer-swipe-progress))] transition-opacity duration-(--duration-sheet-in) ease-spring data-swiping:duration-0 data-starting-style:opacity-0 data-ending-style:opacity-0 data-ending-style:duration-(--duration-sheet-out)";
+  "fixed inset-0 bg-[rgb(0_0_0/0.5)] opacity-[calc(1-var(--drawer-swipe-progress))] transition-opacity duration-(--t-dialog-in) ease-kit data-swiping:duration-0 data-starting-style:opacity-0 data-ending-style:opacity-0 data-ending-style:duration-(--t-dialog-out)";
 
 const heights = {
   content: "max-h-[calc(100dvh-env(safe-area-inset-top)-12px)]",
@@ -25,12 +25,12 @@ const heights = {
 } as const;
 
 const popup =
-  "flex w-full flex-col overflow-y-auto overscroll-contain rounded-t-sheet bg-sheet px-4 pt-2 pb-[max(44px,calc(env(safe-area-inset-bottom)+16px))] text-ink-1 outline-none backdrop-blur-[30px] backdrop-saturate-[1.7] [transform:translateY(var(--drawer-swipe-movement-y))] transition-[translate,transform,opacity] duration-(--duration-sheet-in) ease-spring data-swiping:duration-0 data-swiping:select-none data-ending-style:duration-(--duration-sheet-out) motion-safe:data-starting-style:translate-y-full motion-safe:data-ending-style:translate-y-full motion-reduce:data-starting-style:opacity-0 motion-reduce:data-ending-style:opacity-0";
+  "flex w-full flex-col overflow-y-auto overscroll-contain rounded-t-dialog bg-overlay px-4 pt-2 pb-[max(44px,calc(env(safe-area-inset-bottom)+16px))] text-text outline-none backdrop-blur-[30px] backdrop-saturate-[1.7] [transform:translateY(var(--drawer-swipe-movement-y))] transition-[translate,transform,opacity] duration-(--t-dialog-in) ease-kit data-swiping:duration-0 data-swiping:select-none data-ending-style:duration-(--t-dialog-out) motion-safe:data-starting-style:translate-y-full motion-safe:data-ending-style:translate-y-full motion-reduce:data-starting-style:opacity-0 motion-reduce:data-ending-style:opacity-0";
 
 const row =
-  "flex h-(--menu-item-height) w-full items-center gap-3 px-4 text-left text-sentence-touch outline-none hover:bg-fill-hover focus-visible:bg-fill-hover focus-visible:shadow-[inset_0_-2px_0_var(--color-glow)]";
+  "flex h-(--menu-item-height) w-full items-center gap-3 px-4 text-left text-dialog-title font-title outline-none hover:bg-btn2h focus-visible:bg-btn2h focus-visible:shadow-[inset_0_-2px_0_var(--text)]";
 
-export const tones = { default: "text-ink-1", danger: "text-fail-ink" } as const;
+export const tones = { default: "text-text", danger: "text-bad-text" } as const;
 
 export type Tone = keyof typeof tones;
 
@@ -49,7 +49,7 @@ export function Sheet({ fill = false, trigger, title, label, children, ...root }
           >
             <span
               aria-hidden="true"
-              className="mx-auto mb-2 block h-[5px] w-[38px] shrink-0 rounded-capsule bg-ink-4/60"
+              className="mx-auto mb-2 block h-[5px] w-[38px] shrink-0 rounded-pill bg-faint/60"
             />
             {title !== undefined && (
               <Drawer.Title className="px-1 pt-1 pb-3 text-title">{title}</Drawer.Title>
@@ -74,7 +74,7 @@ function RowIcon({ icon }: { icon: IconSvgElement | undefined }) {
 
 export function SheetGroup({ children }: { children: ReactNode }) {
   return (
-    <div className="group/rows flex flex-col divide-y divide-hairline overflow-hidden rounded-card bg-fill">
+    <div className="group/rows flex flex-col divide-y divide-line overflow-hidden rounded-card bg-btn2">
       {children}
     </div>
   );
@@ -120,7 +120,7 @@ export function SheetToggle({
   children: ReactNode;
 }) {
   return (
-    <label className={`${row} ${tones.default} has-focus-visible:bg-fill-hover`}>
+    <label className={`${row} ${tones.default} has-focus-visible:bg-btn2h`}>
       <RowIcon icon={icon} />
       <span className="flex-1">{children}</span>
       <SwitchControl checked={checked} onCheckedChange={onCheckedChange} />
@@ -130,7 +130,7 @@ export function SheetToggle({
 
 export function SheetCancel() {
   return (
-    <Drawer.Close className="flex h-(--menu-item-height) w-full shrink-0 items-center justify-center rounded-card bg-fill text-sentence-touch text-ink-1 hover:bg-fill-hover">
+    <Drawer.Close className="flex h-(--menu-item-height) w-full shrink-0 items-center justify-center rounded-card bg-btn2 text-dialog-title font-title text-text hover:bg-btn2h">
       Cancel
     </Drawer.Close>
   );

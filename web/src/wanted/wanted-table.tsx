@@ -19,7 +19,7 @@ function WorkCell({ row }: { row: GrabsWantedRow }) {
   return (
     <span className="flex min-w-0 items-center gap-3 py-1.5">
       <Artwork use="poster" size="row" url={row.work.posterUrl ?? undefined} />
-      <Link {...workLink(row)} className="truncate font-semibold">
+      <Link {...workLink(row)} className="truncate font-title">
         {row.work.label}
       </Link>
     </span>

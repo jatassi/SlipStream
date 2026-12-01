@@ -4,7 +4,7 @@ import { Details } from "../ui/details";
 import { ReadOnlyField } from "../ui/read-only-field";
 import { whenWords } from "../ui/time-words";
 
-const command = "font-mono text-meta wrap-anywhere text-ink-1 select-all";
+const command = "font-mono text-small wrap-anywhere text-text select-all";
 
 /** The fresh code, and under Details the ways the Node takes it. */
 export function Code({ code, node }: { code: NodesJoinCode; node: string }) {

@@ -17,7 +17,7 @@ export function KeepDefaultDialog({
 }) {
   return (
     <Dialog title={`Delete ${root.path}?`} open={open} onOpenChange={onOpenChange}>
-      <p className="text-ink-2">
+      <p className="text-muted">
         New {label.toLowerCase()} go into this root. Make another {label} root the default first,
         then delete this one.
       </p>

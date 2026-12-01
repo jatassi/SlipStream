@@ -433,7 +433,7 @@ func TestAManualSearchStartRefusesWhileReconcilingAndForACellTheItemHasNot(t *te
 		}); !errors.Is(err, grabs.ErrNoCell) {
 			t.Fatalf("a Manual search of a cell the Item hasn't = %v, want ErrNoCell", err)
 		}
-		s.cfg.Reconciling = func(context.Context, storage.Reader[storage.Library]) (bool, error) { return true, nil }
+		s.cfg.Gate.Reconciling = func(context.Context, storage.Reader[storage.Library]) (bool, error) { return true, nil }
 		if _, _, err := s.open().StartManualSearch(t.Context(), identity.Admin{}, s.work, grabs.ManualScope{}); !errors.Is(err, grabs.ErrReconciling) {
 			t.Fatalf("a Manual search while Reconciling = %v, want ErrReconciling", err)
 		}

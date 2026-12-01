@@ -38,7 +38,7 @@ export function AddIndexerForm({ source, nodes }: { source: Source; nodes: reado
     >
       <form.AppForm>
         {leadOf(source, home?.name ?? "its home Node").map((lead) => (
-          <p key={lead} className="text-ink-1">
+          <p key={lead} className="text-text">
             {lead}
           </p>
         ))}

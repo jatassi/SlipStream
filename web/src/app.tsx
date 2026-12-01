@@ -23,6 +23,7 @@ type Parts = {
   queryClient: QueryClient;
   router: ReturnType<typeof createAppRouter>;
   live: LiveStream;
+  held: () => boolean;
 };
 
 // The pages that show a session. A tab whose session read already came back
@@ -30,7 +31,10 @@ type Parts = {
 // put anywhere else.
 const sessionPages = new Set<string>(["/_app", "/portal", "/new-pin", "/setup_/$step"]);
 
-function end({ queryClient, router, live }: Parts, reason: SessionEndReason): boolean {
+function end({ queryClient, router, live, held }: Parts, reason: SessionEndReason): boolean {
+  if (held()) {
+    return false;
+  }
   const session = queryClient.getQueryData(sessionQuery.queryKey);
   const onSessionPage = router
     .matchRoutes(router.state.location.pathname, router.state.location.search)
@@ -86,6 +90,33 @@ function prefetchPages(router: Parts["router"]): () => void {
   return stop;
 }
 
+function sessionHolds() {
+  let holds = 0;
+  return {
+    held: () => holds > 0,
+    hold: () => {
+      holds += 1;
+      let released = false;
+      return () => {
+        if (!released) {
+          released = true;
+          holds -= 1;
+        }
+      };
+    },
+  };
+}
+
+// Another tab's ended session ends this one too.
+function followOtherTabs(channel: BroadcastChannel, parts: Parts) {
+  channel.addEventListener("message", (message: MessageEvent<unknown>) => {
+    const parsed = SessionEnded.safeParse(message.data);
+    if (parsed.success) {
+      end(parts, parsed.data.reason);
+    }
+  });
+}
+
 export function createApp(history: RouterHistory = createBrowserHistory()) {
   const channel = new BroadcastChannel("slipstream-session");
   const transitions = routeTransitions(history);
@@ -104,8 +135,13 @@ export function createApp(history: RouterHistory = createBrowserHistory()) {
       void regate(parts);
     },
   });
-  const router = createAppRouter({ queryClient, live, endSession }, history, transitions.types);
-  const parts: Parts = { queryClient, router, live };
+  const holds = sessionHolds();
+  const router = createAppRouter(
+    { queryClient, live, endSession, holdSession: holds.hold },
+    history,
+    transitions.types,
+  );
+  const parts: Parts = { queryClient, router, live, held: holds.held };
   const stopPrefetch = prefetchPages(router);
 
   function endSession(reason: SessionEndReason) {
@@ -115,12 +151,7 @@ export function createApp(history: RouterHistory = createBrowserHistory()) {
     }
   }
 
-  channel.addEventListener("message", (message: MessageEvent<unknown>) => {
-    const parsed = SessionEnded.safeParse(message.data);
-    if (parsed.success) {
-      end(parts, parsed.data.reason);
-    }
-  });
+  followOtherTabs(channel, parts);
 
   return {
     queryClient,

@@ -14,7 +14,7 @@ export function LastRun({ run }: { run: ReachabilityLastRun | null }) {
   const testers = run?.testers.map((tester) => tester.name) ?? [];
   return (
     <div className="flex flex-col items-start gap-2">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-ink-2">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-muted">
         <p>
           {run === null ? (
             "Not checked yet"
@@ -26,7 +26,7 @@ export function LastRun({ run }: { run: ReachabilityLastRun | null }) {
           {testers.length > 0 && (
             <>
               {" "}
-              <span aria-hidden="true" className="px-1 text-ink-4">
+              <span aria-hidden="true" className="px-1 text-faint">
                 ·
               </span>{" "}
               Tested from {listed(testers)}

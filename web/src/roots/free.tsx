@@ -14,7 +14,7 @@ export function Free({
   sampledAt: string;
 }) {
   return (
-    <span className="text-ink-2 tabular-nums">
+    <span className="text-muted tabular-nums">
       {`${bytes(free)} free of ${bytes(total)}`}
       {!live && (
         <>

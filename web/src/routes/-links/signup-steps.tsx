@@ -18,7 +18,7 @@ export type Flow = {
 export function Welcome({ flow: { link }, next }: StepProps<Flow>) {
   return (
     <>
-      <p className="text-ink-1">
+      <p className="text-text">
         {link.adminName ?? "Your Admin"} invited you to {link.serverName}.
       </p>
       <p>Choose your name and a PIN to make your Account.</p>
@@ -54,7 +54,7 @@ export function Name({ flow, next }: StepProps<Flow>) {
       }}
     >
       <p>
-        You&apos;ll sign in as <span className="text-ink-1">{flow.link.email}</span>.
+        You&apos;ll sign in as <span className="text-text">{flow.link.email}</span>.
       </p>
       <form.AppForm>
         <form.AppField name="displayName">

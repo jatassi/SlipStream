@@ -28,14 +28,14 @@ function TypeRow({
   return (
     <li className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3">
       <div className="flex min-w-0 flex-[1_1_16ch] flex-col">
-        <span className="font-semibold text-ink-1">{type.name}</span>
+        <span className="font-title text-text">{type.name}</span>
         {root === undefined ? (
-          <span className="text-meta text-ink-3 in-data-[density=touch]:text-body-touch">
+          <span className="text-small text-muted in-data-[density=touch]:text-body">
             No folder yet
           </span>
         ) : (
-          <span className="text-meta text-ink-3 in-data-[density=touch]:text-body-touch">
-            <Data className="wrap-anywhere text-ink-2">{root.path}</Data> on{" "}
+          <span className="text-small text-muted in-data-[density=touch]:text-body">
+            <Data className="wrap-anywhere text-muted">{root.path}</Data> on{" "}
             {nodes.find((node) => node.id === root.nodeId)?.name ?? root.nodeId}
           </span>
         )}
@@ -60,7 +60,7 @@ export function RootsStep({ nav }: StepBodyProps) {
     <>
       <ul
         aria-label="Library roots"
-        className="divide-y divide-hairline rounded-card bg-glass ring-1 ring-hairline ring-inset"
+        className="divide-y divide-line rounded-card bg-panel ring-1 ring-line ring-inset"
       >
         {enabled.map((type) => (
           <TypeRow

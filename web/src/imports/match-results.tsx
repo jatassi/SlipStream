@@ -75,7 +75,7 @@ export function MatchResults({
   const candidates = useSearchCatalogSuspense(type.id, { query }).data.candidates.slice(0, shown);
   if (candidates.length === 0) {
     return (
-      <p className="text-ink-2">
+      <p className="text-muted">
         Nothing matches &quot;{query}&quot;. Try another spelling, or the{" "}
         {type.work.one.toLowerCase()}&apos;s original title.
       </p>

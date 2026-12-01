@@ -38,14 +38,14 @@ export function Advice({
     <div key={advice} className="flex flex-col items-start gap-2">
       {advice === "destination" && (
         <>
-          <p className="text-ink-1">{destinationAdvice(nodes.length > 1)}</p>
+          <p className="text-text">{destinationAdvice(nodes.length > 1)}</p>
           <AddDestinationButton nodes={nodes} />
         </>
       )}
-      {advice === "passphrase" && <p className="text-ink-1">{passphraseAdvice}</p>}
+      {advice === "passphrase" && <p className="text-text">{passphraseAdvice}</p>}
       {advice === "sheet" && (
         <>
-          <p className="text-ink-1">{sheetAdvice(list, destinations, names)}</p>
+          <p className="text-text">{sheetAdvice(list, destinations, names)}</p>
           {download.failure}
           <Button busy={download.busy} onClick={download.run}>
             Download recovery sheet
@@ -81,7 +81,7 @@ export function Lead({
     clock,
   });
   return (
-    <p className="text-pretty text-ink-1">
+    <p className="text-pretty text-text">
       {lead.text}
       {lead.failed && (
         <>

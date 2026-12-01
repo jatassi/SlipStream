@@ -13,6 +13,7 @@ export const groups = [
   "moves",
   "conversions",
   "requests",
+  "updates",
 ] as const;
 
 /** What History lists, kept in the address. The Content Type is Activity's own `type`. */

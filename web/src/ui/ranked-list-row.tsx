@@ -37,9 +37,9 @@ const stepKeys: Readonly<Record<string, Step>> = { ArrowUp: -1, ArrowDown: 1 };
 const layout = { duration: 0.28, ease: [0.32, 0.72, 0, 1] } as const;
 
 const rowLook =
-  "relative flex items-center gap-3 px-4 py-2 first:rounded-t-card last:rounded-b-card not-first:before:absolute not-first:before:inset-x-0 not-first:before:top-0 not-first:before:h-px not-first:before:bg-hairline in-data-[density=touch]:not-first:before:left-4";
+  "relative flex items-center gap-3 px-4 py-2 first:rounded-t-card last:rounded-b-card not-first:before:absolute not-first:before:inset-x-0 not-first:before:top-0 not-first:before:h-px not-first:before:bg-line in-data-[density=touch]:not-first:before:left-4";
 
-const draggedLook = "z-10 rounded-card bg-popover shadow-lg backdrop-blur-xl";
+const draggedLook = "z-10 rounded-card bg-overlay shadow-lg backdrop-blur-xl";
 
 export function RankedListRow<T>({ row, list }: RowProps<T>) {
   const controls = useDragControls();
@@ -65,8 +65,8 @@ export function RankedListRow<T>({ row, list }: RowProps<T>) {
         </div>
       ) : (
         <div className="flex min-w-0 flex-1 items-center gap-3">
-          <span className="text-label-caps text-glow uppercase">{row.label}</span>
-          <span aria-hidden="true" className="h-px flex-1 bg-glow" />
+          <span className="text-label font-strong text-text uppercase">{row.label}</span>
+          <span aria-hidden="true" className="h-px flex-1 bg-text" />
         </div>
       )}
       {row.kind === "item" && list.renderTrailing !== undefined && (
@@ -83,7 +83,7 @@ function Lead<T>({ row, list, controls }: RowProps<T> & { readonly controls: Dra
     <>
       {row.kind === "item" ? (
         <span
-          className={`w-10 shrink-0 text-center text-numeral tabular-nums ${rank === 1 ? "text-ink-1" : "text-ink-3"}`}
+          className={`w-10 shrink-0 text-center text-large-title font-title tabular-nums ${rank === 1 ? "text-text" : "text-muted"}`}
         >
           <span className="sr-only">Rank </span>
           {rank}
@@ -126,7 +126,7 @@ function Actions<T>({ row, list }: RowProps<T>) {
           label={`Tie ${name} with the one above`}
           aria-pressed={row.tiedAbove}
           disabled={!still || !canTie(list.rows, row.id)}
-          className="aria-pressed:text-glow"
+          className="aria-pressed:text-text"
           onClick={() => {
             list.tie(row.id, !row.tiedAbove);
           }}

@@ -12,7 +12,7 @@ export function DownloadsStep({ nav }: StepBodyProps) {
     <>
       <ul
         aria-label="Downloading Nodes"
-        className="divide-y divide-hairline rounded-card bg-glass ring-1 ring-hairline ring-inset"
+        className="divide-y divide-line rounded-card bg-panel ring-1 ring-line ring-inset"
       >
         {cards.map((card) => (
           <DownloadsRow key={card.nodeId} card={card} apart={downloadsApart(card, volumes)} />

@@ -44,13 +44,13 @@ export function FolderEntry({ group }: { group: FolderGroup }) {
   return (
     <li
       aria-label={group.folder}
-      className="flex flex-col items-start gap-2 rounded-card bg-glass p-4 ring-1 ring-hairline ring-inset"
+      className="flex flex-col items-start gap-2 rounded-card bg-panel p-4 ring-1 ring-line ring-inset"
     >
       <div className="flex min-w-0 flex-col gap-0.5">
-        <span className="font-semibold text-ink-1 wrap-anywhere">
+        <span className="font-title text-text wrap-anywhere">
           <Data>{group.folder}</Data>
         </span>
-        <span className="text-meta text-ink-3">
+        <span className="text-small text-muted">
           {[
             ...(works.length === 0 ? [] : [list.format(works)]),
             `On ${nodeName(group.nodeId)}`,

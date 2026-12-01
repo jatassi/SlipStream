@@ -58,6 +58,8 @@ func (w Wait) words(names map[role.NodeID]string, source, dest string) string {
 		return fmt.Sprintf("Waiting for the Backup destination on %s.", node)
 	case Reconciling:
 		return "Waiting for SlipStream to finish Reconciling."
+	case Updating:
+		return "Waiting for SlipStream to finish updating."
 	}
 	return ""
 }

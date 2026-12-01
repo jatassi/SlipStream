@@ -65,7 +65,7 @@ function SwitchKind({ form, field }: Drawn) {
             checked={control.state.value === true}
             onCheckedChange={control.handleChange}
           />
-          {field.help !== "" && <p className="text-meta text-ink-3">{field.help}</p>}
+          {field.help !== "" && <p className="text-small text-muted">{field.help}</p>}
         </div>
       )}
     </form.Field>
@@ -100,9 +100,9 @@ function NodeKind({ form, field, nodes }: Drawn) {
             onValueChange={control.handleChange}
           />
           {errorText(control.state.meta.errors) === undefined ? (
-            field.help !== "" && <p className="text-meta text-ink-3">{field.help}</p>
+            field.help !== "" && <p className="text-small text-muted">{field.help}</p>
           ) : (
-            <p role="alert" className="text-meta text-fail-ink">
+            <p role="alert" className="text-small text-bad-text">
               {errorText(control.state.meta.errors)}
             </p>
           )}

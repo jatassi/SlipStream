@@ -115,7 +115,7 @@ func (s *Service) Page(ctx context.Context, _ identity.Admin, f Filter, b Before
 		if len(ids) > limit {
 			ids, out.Next = ids[:limit], Before(ids[limit-1])
 		}
-		out.Entries, err = s.entries(ctx, r, ids, time.UTC)
+		out.Entries, err = s.entries(ctx, r, ids, entry.Context{Zone: time.UTC})
 		return err
 	})
 	return out, err
@@ -189,8 +189,9 @@ func newest(ids []EventID, n int) []EventID {
 	return ids[:min(len(ids), n)]
 }
 
-// entries is ids in words, newest first, rendered in zone.
-func (s *Service) entries(ctx context.Context, r storage.Reader[file], ids []EventID, zone *time.Location) ([]Entry, error) {
+// entries is ids in words, newest first, rendered for the reader c
+// names.
+func (s *Service) entries(ctx context.Context, r storage.Reader[file], ids []EventID, c entry.Context) ([]Entry, error) {
 	if len(ids) == 0 {
 		return nil, nil
 	}
@@ -203,7 +204,7 @@ func (s *Service) entries(ctx context.Context, r storage.Reader[file], ids []Eve
 	if err != nil {
 		return nil, err
 	}
-	c := entry.Context{Now: time.Now(), Zone: zone}
+	c.Now = time.Now()
 	out := make([]Entry, len(rows))
 	for i, row := range rows {
 		if out[i], err = s.entryOf(row, items[row.ID], c); err != nil {
@@ -231,9 +232,9 @@ func (s *Service) entryOf(row db.HistoryEvent, items []Item, c entry.Context) (E
 	return e, err
 }
 
-// One is entry id in full, its clock times in zone. ErrGone: it was
-// cleared, pruned or never recorded.
-func (s *Service) One(ctx context.Context, _ identity.Admin, id EventID, zone *time.Location) (Entry, error) {
+// One is entry id in full, its times in the reader's zone and hour
+// cycle. ErrGone: it was cleared, pruned or never recorded.
+func (s *Service) One(ctx context.Context, _ identity.Admin, id EventID, reader entry.Context) (Entry, error) {
 	var out Entry
 	err := s.cfg.Library.Read(ctx, func(ctx context.Context, r storage.Reader[file]) error {
 		cleared, err := db.New(r).GetCleared(ctx)
@@ -243,7 +244,7 @@ func (s *Service) One(ctx context.Context, _ identity.Admin, id EventID, zone *t
 		if id <= cleared {
 			return ErrGone
 		}
-		es, err := s.entries(ctx, r, []EventID{id}, zone)
+		es, err := s.entries(ctx, r, []EventID{id}, reader)
 		if err != nil {
 			return err
 		}

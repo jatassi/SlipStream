@@ -24,7 +24,7 @@ export function TextArea({
   const error = errorText(field.state.meta.errors);
   return (
     <Field.Root name={field.name} invalid={error !== undefined} className="flex flex-col gap-1.5">
-      <Field.Label className="text-body font-semibold text-ink-2 in-data-[density=touch]:text-body-touch in-data-[density=touch]:font-semibold">
+      <Field.Label className="text-body font-title text-muted in-data-[density=touch]:text-body in-data-[density=touch]:font-title">
         {label}
       </Field.Label>
       <Field.Control
@@ -32,7 +32,7 @@ export function TextArea({
         value={field.state.value}
         onValueChange={field.handleChange}
         onBlur={field.handleBlur}
-        className={`min-h-(--input-height) w-full resize-y rounded-item bg-well px-3 py-2 text-body text-ink-1 ring-1 ring-hairline ring-inset placeholder:text-ink-3 in-data-[density=touch]:text-input-touch ${data ? dataFont : ""}`}
+        className={`min-h-(--input-height) w-full resize-y rounded-field bg-well px-3 py-2 text-body text-text ring-1 ring-line ring-inset placeholder:text-muted in-data-[density=touch]:text-[16px] ${data ? dataFont : ""}`}
       />
       <FieldMessage error={error} description={description} />
     </Field.Root>

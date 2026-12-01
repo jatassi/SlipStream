@@ -38,7 +38,7 @@ export function BellForm({
   };
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-ink-2">A change applies to what the bell shows from now on.</p>
+      <p className="text-muted">A change applies to what the bell shows from now on.</p>
       <EventsChoice
         events={events}
         chosen={chosen}

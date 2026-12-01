@@ -15,6 +15,7 @@ import (
 
 	"github.com/jatassi/slipstream/internal/files"
 	"github.com/jatassi/slipstream/internal/history/entry"
+	"github.com/jatassi/slipstream/internal/jobs"
 	"github.com/jatassi/slipstream/internal/media"
 	"github.com/jatassi/slipstream/internal/mediaservers"
 	"github.com/jatassi/slipstream/internal/role"
@@ -87,7 +88,9 @@ type Config struct {
 	// 0019), read in the caller's snapshot. Nothing writes, carries or
 	// removes a Sidecar while it is.
 	Reconciling func(ctx context.Context, r storage.Reader[storage.Library]) (bool, error)
-	History     entry.Recorder
+	// Gate is the start gate each search start reads in its Write.
+	Gate    jobs.Gate
+	History entry.Recorder
 	// Changed and ProvidersChanged publish subtitles.changed and
 	// subtitles.providers-changed.
 	Changed          Publisher[Changed]

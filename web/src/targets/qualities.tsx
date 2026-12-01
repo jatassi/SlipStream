@@ -13,7 +13,7 @@ export function QualitiesSection({ draft, onChange }: SectionProps<TargetDraft>)
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-ink-2">
+        <p className="text-muted">
           Tick the qualities this Target accepts and rank them. Higher is better.
         </p>
         <PresetMenu draft={draft} onChange={onChange} />

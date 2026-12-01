@@ -37,4 +37,6 @@ export type Scenario =
   | "subtitles"
   | "remote-own-proxy"
   | "conversion"
-  | "requests";
+  | "requests"
+  | "update-everywhere"
+  | "update-rollback";

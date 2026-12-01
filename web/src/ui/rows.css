@@ -1,37 +1,39 @@
-:root {
-  --row-wash: hsl(var(--h) 50% 70% / 0.1);
-  --inspector-well: hsl(var(--h) 40% 92% / 0.045);
-}
+@layer app {
+  :root {
+    --row-wash: var(--hover);
+    --inspector-well: var(--lift-band);
+  }
 
-[data-density="console"] {
-  --row-height-two: 60px;
-}
+  [data-density="console"] {
+    --row-height-two: 60px;
+  }
 
-[data-density="touch"] {
-  --row-height-two: 64px;
-}
+  [data-density="touch"] {
+    --row-height-two: 64px;
+  }
 
-[data-shared-columns] {
-  display: grid;
-}
+  [data-shared-columns] {
+    display: grid;
+  }
 
-[data-shared-columns] section > * {
-  grid-column: 1 / -1;
-}
+  [data-shared-columns] section > * {
+    grid-column: 1 / -1;
+  }
 
-[data-shared-columns] :is(section, [data-table-frame], [data-table], table, thead, tbody, tr) {
-  display: grid;
-  grid-column: 1 / -1;
-  grid-template-columns: subgrid;
-}
+  [data-shared-columns] :is(section, [data-table-frame], [data-table], table, thead, tbody, tr) {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+  }
 
-/* Containment stops a subgrid, so hideBelow answers to the container outside the grid. */
-[data-shared-columns] [data-table-frame] {
-  container-type: normal;
-}
+  /* Containment stops a subgrid, so hideBelow answers to the container outside the grid. */
+  [data-shared-columns] [data-table-frame] {
+    container-type: normal !important;
+  }
 
-[data-shared-columns] :is(th, td) {
-  height: auto;
-  padding-block: 0.5rem;
-  align-content: center;
+  [data-shared-columns] :is(th, td) {
+    height: auto !important;
+    padding-block: 0.5rem !important;
+    align-content: center;
+  }
 }

@@ -11,7 +11,7 @@ const keyOf = ({ nodeId, clientId }: TrackersTarget) => clientId ?? builtInKey(n
 
 const byRootKey = "by-root";
 
-const metaLook = "text-meta text-ink-3 in-data-[density=touch]:text-body-touch";
+const metaLook = "text-small text-muted in-data-[density=touch]:text-body";
 
 /** Every client that can take the Grabs, the home's built-in one marked as the default. */
 function RoutePicker({

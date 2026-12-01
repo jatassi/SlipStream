@@ -44,7 +44,7 @@ function Confirm({ token, link, linkDied }: LiveProps) {
   if (confirmed) {
     return (
       <>
-        <output className="block text-ink-1">Your SlipStream email is now {link.email}.</output>
+        <output className="block text-text">Your SlipStream email is now {link.email}.</output>
         <Button
           look="primary"
           onClick={() => {
@@ -59,7 +59,7 @@ function Confirm({ token, link, linkDied }: LiveProps) {
   return (
     <>
       <p>
-        Change your {link.serverName} email to <span className="text-ink-1">{link.email}</span>?
+        Change your {link.serverName} email to <span className="text-text">{link.email}</span>?
         SlipStream emails your old address about the change.
       </p>
       {failure !== undefined && (

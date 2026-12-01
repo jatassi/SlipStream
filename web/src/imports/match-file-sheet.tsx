@@ -37,7 +37,7 @@ function ItemPicks({
   const { items } = useGetWorkSuspense(workId).data;
   return (
     <fieldset className="flex flex-col">
-      <legend className="mb-1 font-semibold text-ink-2">{type.item.many}</legend>
+      <legend className="mb-1 font-title text-muted">{type.item.many}</legend>
       {items.map((item) => (
         <Checkbox
           key={item.id}

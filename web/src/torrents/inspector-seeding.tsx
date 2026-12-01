@@ -37,7 +37,7 @@ function RiskLine({
       );
     case "unknown":
       return (
-        <p className="text-ink-2">{`${node} is offline, so whether this torrent is seeding is unknown until ${node} reconnects.`}</p>
+        <p className="text-muted">{`${node} is offline, so whether this torrent is seeding is unknown until ${node} reconnects.`}</p>
       );
     case "no":
       return null;
@@ -56,7 +56,7 @@ function TrackerFact({ tracker }: { tracker: DownloadclientsTorrentDetail["track
           <Link
             to="/settings/trackers/$trackerId/seeding"
             params={{ trackerId: tracker.id }}
-            className="rounded-item font-medium underline-offset-4 hover:underline"
+            className="rounded-field font-strong underline-offset-4 hover:underline"
           >
             {tracker.name}
           </Link>
@@ -95,7 +95,7 @@ export function Seeding({
         <LaneMeter lanes={lanesOf(seeding)} risk={seeding.atRisk === "yes"} size="large" />
         <RiskLine tracker={tracker} node={node} risk={seeding.atRisk} />
         {sentences.map((sentence) => (
-          <p key={sentence} className="text-ink-2">
+          <p key={sentence} className="text-muted">
             {sentence}
           </p>
         ))}

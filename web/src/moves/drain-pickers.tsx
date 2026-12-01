@@ -19,7 +19,7 @@ function RootPickers({
     types.find(({ id }) => id === root.contentType)?.work.many.toLowerCase() ?? "Works";
   return pairs.map(({ root, options, to }) =>
     to === undefined ? (
-      <p key={root.id} className="text-ink-2">
+      <p key={root.id} className="text-muted">
         {`No root on another Node takes ${nounOf(root)}, so ${root.path} stays.`}
       </p>
     ) : (
@@ -50,7 +50,7 @@ function ClientPickers({
   return pairs.map(({ side, name, to }) =>
     to === undefined ? null : (
       <fieldset key={clientKey(side)} className="flex flex-col gap-1">
-        <legend className="mb-1 text-ink-1">{`Move ${name}'s torrents to`}</legend>
+        <legend className="mb-1 text-text">{`Move ${name}'s torrents to`}</legend>
         <ClientPicker
           cards={others}
           value={to}

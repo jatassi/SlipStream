@@ -39,7 +39,7 @@ function PickedDay({
 }) {
   return (
     <section aria-label={words} className="mt-4 @min-[640px]:hidden">
-      <h2 className="mb-2 text-heading text-ink-1">{words}</h2>
+      <h2 className="mb-2 text-body font-title text-text">{words}</h2>
       {rows.length === 0 ? (
         <Empty look="inline">Nothing in your library comes out on this day.</Empty>
       ) : (

@@ -21,7 +21,7 @@ export function NodeActions({ node, restarting }: { node: NodesNode; restarting:
 
 export function NodeRestarting({ name }: { name: string }) {
   return (
-    <p className="flex items-center gap-2 text-(length:--body-size) text-ink-1">
+    <p className="flex items-center gap-2 text-(length:--body-size) text-text">
       <Spinner />
       <output>{name} is restarting…</output>
     </p>

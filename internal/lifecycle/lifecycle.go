@@ -1,6 +1,6 @@
 // Package lifecycle owns lifecycle.json, the data dir's one lock on an
-// operation that crosses a restart: a restore, Wipe and join, and later
-// an update or a Handover. An operation starts only while no record
+// operation that crosses a restart: a restore, an update, Wipe and join,
+// and later a Handover. An operation starts only while no record
 // exists, and the Node resumes the named one at its next start, before
 // library.db opens.
 //
@@ -13,7 +13,6 @@
 package lifecycle
 
 import (
-	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -32,8 +31,8 @@ const FileName = "lifecycle.json"
 // stops rather than guessing.
 const Format = 1
 
-// Op is one lifecycle operation, and a record holds exactly one: *Restore
-// or *Wipe. A new operation is a new variant here and one arm in the
+// Op is one lifecycle operation, and a record holds exactly one: *Restore,
+// *Update or *Wipe. A new operation is a new variant here and one arm in the
 // Node's resume.
 type Op interface {
 	name() string
@@ -92,6 +91,9 @@ type Restore struct {
 	// Superseded is the proof for the old Controller key, minted at
 	// staging with the archive's fence secret. Empty in place.
 	Superseded []Proof `json:"superseded"`
+	// RolledBack is the update this restore rolls back, for either
+	// rollback cause.
+	RolledBack *RolledBack `json:"rolledBack,omitempty"`
 }
 
 type Proof struct {
@@ -111,6 +113,33 @@ func (r *Restore) check() error {
 	case ByRestore, ManualRollback, AutomaticRollback:
 	default:
 		return fmt.Errorf("restore cause %q", r.Cause)
+	}
+	rb := r.RolledBack
+	switch {
+	case rb == nil && r.Cause == AutomaticRollback:
+		return errors.New("an automatic rollback names no update it rolls back")
+	case rb == nil:
+		return nil
+	case r.Cause == ByRestore:
+		return errors.New("a restore that isn't a rollback names an update it rolls back")
+	}
+	switch rb.Reason {
+	case TrialFailed, BackupFailed, NotStarted, ByAdmin:
+	default:
+		return fmt.Errorf("rollback reason %q", rb.Reason)
+	}
+	switch rb.Cause {
+	case CauseWindow, CauseNow, CauseRollback:
+	default:
+		return fmt.Errorf("rolled back update cause %q", rb.Cause)
+	}
+	switch {
+	case (r.Cause == ManualRollback) != (rb.Reason == ByAdmin):
+		return fmt.Errorf("a %s with reason %s", r.Cause, rb.Reason)
+	case rb.Space != nil && rb.Reason != BackupFailed:
+		return fmt.Errorf("a rollback with reason %s names a full Backups folder", rb.Reason)
+	case (rb.Reason == NotStarted || rb.Reason == BackupFailed) && r.Backup.Name != "":
+		return fmt.Errorf("a rollback with reason %s names a Backup", rb.Reason)
 	}
 	return nil
 }
@@ -136,6 +165,123 @@ func (w *Wipe) check() error {
 		return fmt.Errorf("wipe stage %q", w.Stage)
 	}
 	return nil
+}
+
+// UpdateStage is how far an update has gone. Only Begin writes Quiescing,
+// and UpdateStep answers every stage after it.
+type UpdateStage string
+
+const (
+	// Quiescing is the Node stopping its work to swap, with nothing
+	// beside the program changed.
+	Quiescing UpdateStage = "quiescing"
+	// Swapping is Moves being applied in order, each Done once its file
+	// is in place.
+	Swapping UpdateStage = "swapping"
+	// UpdateSwapped is every move Done, before To starts its first
+	// attempt. It isn't Swapped, which is a restore's stage.
+	UpdateSwapped UpdateStage = "swapped"
+	// Trial is To starting and running its start-up check, counted by
+	// Attempts.
+	Trial UpdateStage = "trial"
+)
+
+// UpdateCause is why an update runs.
+type UpdateCause string
+
+const (
+	CauseWindow UpdateCause = "window"
+	CauseNow    UpdateCause = "now"
+	// CauseRollback is a manual rollback quiescing before it becomes a
+	// restore.
+	CauseRollback UpdateCause = "rollback"
+)
+
+// Update is one update of the program from one version to another. The
+// record is the run: a start reads its stage and nothing else to decide
+// what to do next.
+type Update struct {
+	ID string `json:"id"`
+	// From and To are versions without the v.
+	From     string      `json:"from"`
+	To       string      `json:"to"`
+	Cause    UpdateCause `json:"cause"`
+	Stage    UpdateStage `json:"stage"`
+	Attempts int         `json:"attempts"`
+	// TimedOut is an attempt running out of time.
+	TimedOut bool `json:"timedOut"`
+	// Backup is the name of the run's update Backup, written before any
+	// migration.
+	Backup string `json:"backup"`
+	Moves  []Move `json:"moves"`
+	// At is when each stage started.
+	At map[UpdateStage]time.Time `json:"at"`
+}
+
+// Move puts the file at From at To, keeping what was there at To.old.
+type Move struct {
+	From string `json:"from"`
+	To   string `json:"to"`
+	Done bool   `json:"done"`
+}
+
+func (*Update) name() string { return "update" }
+
+func (u *Update) check() error {
+	switch u.Stage {
+	case Quiescing, Swapping, UpdateSwapped, Trial:
+	default:
+		return fmt.Errorf("update stage %q", u.Stage)
+	}
+	switch u.Cause {
+	case CauseWindow, CauseNow, CauseRollback:
+	default:
+		return fmt.Errorf("update cause %q", u.Cause)
+	}
+	return nil
+}
+
+// RollbackReason is why an update became a restore.
+type RollbackReason string
+
+const (
+	// TrialFailed is the attempts running out, which skips the version.
+	TrialFailed RollbackReason = "trial_failed"
+	// BackupFailed is the trial's update Backup failing, before anything
+	// migrated.
+	BackupFailed RollbackReason = "backup_failed"
+	// NotStarted is To exiting before its first attempt.
+	NotStarted RollbackReason = "not_started"
+	ByAdmin    RollbackReason = "admin"
+)
+
+// RolledBack is the update a restore rolls back, written by the binary
+// that rolls back and read by the one it restores.
+type RolledBack struct {
+	RunID string `json:"runId"`
+	From  string `json:"from"`
+	// To is the version being restored.
+	To string `json:"to"`
+	// Cause and StartedAt are the update's, which the restored binary
+	// records the run with.
+	Cause     UpdateCause    `json:"cause"`
+	StartedAt time.Time      `json:"startedAt"`
+	Reason    RollbackReason `json:"reason"`
+	TimedOut  bool           `json:"timedOut"`
+	// By is the Admin's name for a manual rollback, as it was then.
+	By string `json:"by"`
+	// Space is a backup_failed whose Backups folder was full.
+	Space *Shortfall `json:"space,omitempty"`
+	// Moves are the put-backs: each From is its To with .old.
+	Moves []Move `json:"moves"`
+}
+
+// Shortfall is what the From binary needs to word Update failed and raise
+// the space item, since only the trial's process saw the error.
+type Shortfall struct {
+	Folder string `json:"folder"`
+	// Short is the bytes to free.
+	Short int64 `json:"short"`
 }
 
 // ErrBusy is Begin while a record exists.
@@ -165,6 +311,7 @@ type record struct {
 	Format  int      `json:"format"`
 	Op      string   `json:"op"`
 	Restore *Restore `json:"restore,omitempty"`
+	Update  *Update  `json:"update,omitempty"`
 	Wipe    *Wipe    `json:"wipe,omitempty"`
 }
 
@@ -173,6 +320,8 @@ func encode(op Op) ([]byte, error) {
 	switch op := op.(type) {
 	case *Restore:
 		r.Restore = op
+	case *Update:
+		r.Update = op
 	case *Wipe:
 		r.Wipe = op
 	}
@@ -233,9 +382,27 @@ func (d Dir) Read() (op Op, ok bool, err error) {
 	return op, true, nil
 }
 
+// ops is each operation this binary resumes, by the name its record's op
+// and body key carry.
+var ops = map[string]func() Op{
+	"restore": func() Op { return new(Restore) },
+	"update":  func() Op { return new(Update) },
+	"wipe":    func() Op { return new(Wipe) },
+}
+
+// decode reads a record in two passes. The first refuses what this
+// binary can't resume: a key it doesn't know, a format outside 1 to
+// Format, an op it doesn't know, or bodies other than the op's one. The
+// second decodes the body without refusing unknown fields, so a later
+// binary of the same format may add one.
 func decode(b []byte) (Op, error) {
+	var keys map[string]json.RawMessage
+	if err := json.Unmarshal(b, &keys); err != nil {
+		return nil, fmt.Errorf("decode: %w", err)
+	}
 	var head struct {
-		Format int `json:"format"`
+		Format int    `json:"format"`
+		Op     string `json:"op"`
 	}
 	if err := json.Unmarshal(b, &head); err != nil {
 		return nil, fmt.Errorf("decode: %w", err)
@@ -246,27 +413,22 @@ func decode(b []byte) (Op, error) {
 	if head.Format < 1 {
 		return nil, fmt.Errorf("format %d", head.Format)
 	}
-	dec := json.NewDecoder(bytes.NewReader(b))
-	dec.DisallowUnknownFields()
-	var r record
-	if err := dec.Decode(&r); err != nil {
-		return nil, fmt.Errorf("decode: %w", err)
+	newOp, known := ops[head.Op]
+	if !known {
+		return nil, fmt.Errorf("operation %q, which this binary doesn't know", head.Op)
 	}
-	if dec.More() {
-		return nil, errors.New("data after the record")
+	for key := range keys {
+		if _, body := ops[key]; key != "format" && key != "op" && !body {
+			return nil, fmt.Errorf("field %q, which this binary doesn't know", key)
+		}
 	}
-	var op Op
-	var alone bool
-	switch r.Op {
-	case "restore":
-		op, alone = r.Restore, r.Restore != nil && r.Wipe == nil
-	case "wipe":
-		op, alone = r.Wipe, r.Wipe != nil && r.Restore == nil
-	default:
-		return nil, fmt.Errorf("operation %q, which this binary doesn't know", r.Op)
+	body, ok := keys[head.Op]
+	if !ok || len(keys) != 3 {
+		return nil, fmt.Errorf("operation %s with its fields missing or beside another operation's", head.Op)
 	}
-	if !alone {
-		return nil, fmt.Errorf("operation %s with its fields missing or beside another operation's", r.Op)
+	op := newOp()
+	if err := json.Unmarshal(body, op); err != nil {
+		return nil, fmt.Errorf("decode the %s: %w", head.Op, err)
 	}
 	if err := op.check(); err != nil {
 		return nil, err

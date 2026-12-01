@@ -17,7 +17,7 @@ export type ListHistoryParams = {
    */
   contentType?: string;
   /**
-   * Only these groups; left out, all nine
+   * Only these groups; left out, all ten
    * @nullable
    */
   groups?: ListHistoryGroupsItem[] | null;

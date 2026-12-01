@@ -19,6 +19,7 @@ import (
 	"github.com/jatassi/slipstream/internal/link"
 	"github.com/jatassi/slipstream/internal/link/linktest"
 	linkv1 "github.com/jatassi/slipstream/internal/pb/slipstream/link/v1"
+	"github.com/jatassi/slipstream/internal/pb/slipstream/link/v1/linkv1connect"
 	nodev1 "github.com/jatassi/slipstream/internal/pb/slipstream/node/v1"
 	"github.com/jatassi/slipstream/internal/pb/slipstream/node/v1/nodev1connect"
 	"github.com/jatassi/slipstream/internal/rpc"
@@ -163,10 +164,24 @@ func TestHelloAndWelcomeCarryTheAdvertisedRecord(t *testing.T) {
 	}
 }
 
+// manifests is an UpdateService that answers GetManifest with the
+// caller's platform as the link reported it.
+type manifests struct {
+	linkv1connect.UnimplementedUpdateServiceHandler
+}
+
+func (manifests) GetManifest(ctx context.Context, _ *linkv1.GetManifestRequest) (*linkv1.GetManifestResponse, error) {
+	peer, _ := link.PeerInfoOf(ctx)
+	return &linkv1.GetManifestResponse{Manifest: []byte(peer.Version + " " + peer.OS + "/" + peer.Arch + " " + peer.InstallKind.String())}, nil
+}
+
 func TestMismatchedPeersServeOnlyTheFrozenPackage(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		calls := make(chan link.Key, 1)
-		p := linktest.New(t, linktest.Side{Version: "0.0.0-a", Lockstep: lockstep(calls)}, linktest.Side{Version: "0.0.0-b"})
+		p := linktest.New(t,
+			linktest.Side{Version: "0.0.0-a", Lockstep: lockstep(calls), Update: manifests{}},
+			linktest.Side{Version: "0.0.0-b", OS: "windows", Arch: "arm64", InstallKind: linkv1.InstallKind_INSTALL_KIND_MSI},
+		)
 		p.Connect(t)
 
 		live, ok := p.Worker.State(p.Controller.Key).(link.Live)
@@ -186,9 +201,13 @@ func TestMismatchedPeersServeOnlyTheFrozenPackage(t *testing.T) {
 		if res := rawHello(t, p.Worker.Link, p.Controller.Key, "0.0.0-b"); res.GetWelcome().GetNode().GetVersion() != "0.0.0-a" {
 			t.Fatalf("Hello between versions = %v, want the Controller's Welcome", res)
 		}
-		_, err = p.Worker.UpdateClient(p.Controller.Key).GetManifest(t.Context(), &linkv1.GetManifestRequest{})
+		res, err := p.Worker.UpdateClient(p.Controller.Key).GetManifest(t.Context(), &linkv1.GetManifestRequest{})
+		if want := "0.0.0-b windows/arm64 INSTALL_KIND_MSI"; err != nil || string(res.GetManifest()) != want {
+			t.Fatalf("GetManifest between versions = %q, %v; want the handler to see the caller as %q", res.GetManifest(), err, want)
+		}
+		_, err = p.Controller.UpdateClient(p.Worker.Key).GetManifest(t.Context(), &linkv1.GetManifestRequest{})
 		if connect.CodeOf(err) != connect.CodeUnimplemented {
-			t.Fatalf("GetManifest between versions = %v, want it sent and unimplemented", err)
+			t.Fatalf("GetManifest to a Node with no UpdateService = %v, want it sent and unimplemented", err)
 		}
 	})
 }

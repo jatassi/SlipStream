@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 export type EmptyLook = "sheet" | "row" | "inline";
 
 const surfaces: { readonly [L in EmptyLook]: string } = {
-  sheet: "min-h-(--row-height) rounded-card bg-glass px-4 py-3 ring-1 ring-hairline ring-inset",
+  sheet: "min-h-(--row-height) rounded-card bg-panel px-4 py-3 ring-1 ring-line ring-inset",
   row: "min-h-(--row-height) px-4 py-3",
   inline: "",
 };
@@ -25,7 +25,7 @@ export function Empty({
     <div
       className={`flex flex-wrap items-center gap-x-4 gap-y-3 in-data-[density=touch]:flex-col in-data-[density=touch]:items-start ${surfaces[look]}`}
     >
-      <p className="max-w-[64ch] text-(length:--body-size) leading-(--body-line-height) text-ink-2">
+      <p className="max-w-[64ch] text-(length:--body-size) leading-(--body-line-height) text-muted">
         {children}
       </p>
       {action}

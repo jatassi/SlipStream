@@ -22,7 +22,7 @@ export function ChoiceSet({
   const error = errorText(errors);
   return (
     <fieldset className="flex flex-col gap-1">
-      <legend className="mb-1 font-semibold text-ink-2">{legend}</legend>
+      <legend className="mb-1 font-title text-muted">{legend}</legend>
       {options.map((option) => (
         <Checkbox
           key={option.value}
@@ -37,12 +37,10 @@ export function ChoiceSet({
       ))}
       {error === undefined ? (
         description !== undefined && (
-          <p className="text-meta text-ink-3 in-data-[density=touch]:text-body-touch">
-            {description}
-          </p>
+          <p className="text-small text-muted in-data-[density=touch]:text-body">{description}</p>
         )
       ) : (
-        <p role="alert" className="text-meta text-fail-ink">
+        <p role="alert" className="text-small text-bad-text">
           {error}
         </p>
       )}

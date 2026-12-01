@@ -64,7 +64,7 @@ export function ChoiceList({
           >
             {choice.label}
           </Button>
-          <p className="text-meta text-ink-3">{choice.about}</p>
+          <p className="text-small text-muted">{choice.about}</p>
         </li>
       ))}
     </ul>

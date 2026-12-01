@@ -17,25 +17,25 @@ function FeedRow({ row, onFollow }: { row: Row; onFollow: () => void }) {
     <>
       <span className="flex items-baseline gap-2">
         {row.unread === true && (
-          <span className="size-1.5 shrink-0 self-center rounded-capsule bg-glow">
+          <span className="size-1.5 shrink-0 self-center rounded-pill bg-text">
             <span className="sr-only">Unread</span>
           </span>
         )}
-        <span className="min-w-0 flex-1 font-medium text-ink-1">{row.title}</span>
-        <span className="shrink-0 text-meta text-ink-3">
+        <span className="min-w-0 flex-1 font-strong text-text">{row.title}</span>
+        <span className="shrink-0 text-small text-muted">
           <PlainTime at={row.at} form="clock" />
         </span>
       </span>
-      {row.line !== "" && <span className="text-meta text-ink-2">{row.line}</span>}
+      {row.line !== "" && <span className="text-small text-muted">{row.line}</span>}
     </>
   );
-  const look = "flex flex-col gap-0.5 rounded-item px-3 py-2";
+  const look = "flex flex-col gap-0.5 rounded-field px-3 py-2";
   return (
     <li>
       {row.link === null ? (
         <div className={look}>{body}</div>
       ) : (
-        <a href={row.link} onClick={onFollow} className={`${look} hover:bg-fill`}>
+        <a href={row.link} onClick={onFollow} className={`${look} hover:bg-btn2`}>
           {body}
         </a>
       )}

@@ -9,6 +9,7 @@ import (
 	"github.com/jatassi/slipstream/internal/converting"
 	"github.com/jatassi/slipstream/internal/files"
 	"github.com/jatassi/slipstream/internal/history/entry"
+	"github.com/jatassi/slipstream/internal/jobs"
 	"github.com/jatassi/slipstream/internal/live"
 	"github.com/jatassi/slipstream/internal/mediaservers"
 	"github.com/jatassi/slipstream/internal/nodes"
@@ -108,8 +109,9 @@ type Config struct {
 	Live live.AdminPublisher[LiveSample]
 	Hub  *live.Hub
 	Poke *Poke
-	// Reconciling is whether a restored Controller is Reconciling.
-	Reconciling func(ctx context.Context, r storage.Reader[storage.Library]) (bool, error)
+	// Gate stops every pass while a restored Controller is Reconciling,
+	// and placement and test runs while this Node updates.
+	Gate jobs.Gate
 	// Zone is the Maintenance window's zone, which a Node's hours are in.
 	Zone    func() *time.Location
 	Timings Timings

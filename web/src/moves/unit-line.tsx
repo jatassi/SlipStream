@@ -43,10 +43,10 @@ export function UnitLine({ unit }: { unit: MovesMoveUnit }) {
   return (
     <li className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
       <span className="min-w-0">
-        <span className="font-medium text-ink-1">{unit.name}</span>{" "}
-        <span className="text-ink-2">{unit.words}</span>
+        <span className="font-strong text-text">{unit.name}</span>{" "}
+        <span className="text-muted">{unit.words}</span>
         {unit.notes.map((note) => (
-          <span key={note} className="block text-meta text-ink-3">
+          <span key={note} className="block text-small text-muted">
             {note}
           </span>
         ))}

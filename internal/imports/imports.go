@@ -19,6 +19,7 @@ import (
 	"github.com/jatassi/slipstream/internal/grabs"
 	"github.com/jatassi/slipstream/internal/history/entry"
 	"github.com/jatassi/slipstream/internal/identity"
+	"github.com/jatassi/slipstream/internal/jobs"
 	"github.com/jatassi/slipstream/internal/library"
 	"github.com/jatassi/slipstream/internal/live"
 	"github.com/jatassi/slipstream/internal/role"
@@ -101,18 +102,20 @@ type Config struct {
 	// Subtitles hears each file that lands, in the landing Write,
 	// NoSubtitles when nil.
 	Subtitles Subtitles
-	// Reconciling holds the pipeline while a restored Controller is
-	// Reconciling, NotReconciling when nil.
+	// Gate holds the pipeline while a restored Controller is Reconciling
+	// and while this Node updates.
+	Gate jobs.Gate
+	// Reconciling is a restored Controller's scans, NotReconciling when
+	// nil.
 	Reconciling Reconciling
 	Log         *slog.Logger
 }
 
 // Reconciling is what a restored Controller's Reconciling asks of the
-// pipeline: Imports wait while it runs, a root left for later in the
-// re-home step isn't scanned, and the Write that finishes a root's scan
-// ends Reconciling's wait on it.
+// pipeline's scans: a root left for later in the re-home step isn't
+// scanned, and the Write that finishes a root's scan ends Reconciling's
+// wait on it.
 type Reconciling interface {
-	Blocked(ctx context.Context, r storage.Reader[file]) (bool, error)
 	Later(ctx context.Context, r storage.Reader[file], root roots.ID) (bool, error)
 	Scanned(ctx context.Context, tx *storage.Tx[file], root roots.ID) error
 	// ScanEnded runs once the Write that called Scanned committed.
@@ -121,8 +124,6 @@ type Reconciling interface {
 
 // NotReconciling is the Reconciling of a library never restored.
 type NotReconciling struct{}
-
-func (NotReconciling) Blocked(context.Context, storage.Reader[file]) (bool, error) { return false, nil }
 
 func (NotReconciling) Later(context.Context, storage.Reader[file], roots.ID) (bool, error) {
 	return false, nil
@@ -169,6 +170,10 @@ type Imports struct {
 	// hooked is what each job's Transfers hooks changed, published once
 	// their Write commits.
 	hooked map[string]after
+
+	runMu sync.Mutex
+	// running is each job the reconciler runs now.
+	running map[job]bool
 }
 
 // New builds the pipeline and registers its Transfers purpose.
@@ -182,7 +187,7 @@ func New(cfg Config) *Imports {
 	if cfg.OtherCopies == nil {
 		cfg.OtherCopies = func(context.Context, storage.Reader[file], role.NodeID, string) (int64, error) { return 0, nil }
 	}
-	im := &Imports{cfg: cfg, probes: newSlots(), wake: make(chan struct{}, 1), hooked: map[string]after{}}
+	im := &Imports{cfg: cfg, probes: newSlots(), wake: make(chan struct{}, 1), hooked: map[string]after{}, running: map[job]bool{}}
 	cfg.Transfers.Register(im.purpose())
 	return im
 }

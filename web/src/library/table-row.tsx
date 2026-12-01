@@ -11,7 +11,7 @@ import { leadFact } from "./values";
 import "../ui/rows.css";
 
 const rowLook =
-  "absolute inset-x-0 top-0 min-h-(--row-height-two) text-(length:--body-size) leading-(--body-line-height) text-ink-1 shadow-[inset_0_1px_0_var(--color-hairline)] transition-colors duration-350 ease-standard hover:bg-(--row-wash) has-focus-visible:bg-(--row-wash) has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-solid";
+  "absolute inset-x-0 top-0 min-h-(--row-height-two) text-(length:--body-size) leading-(--body-line-height) text-text shadow-[inset_0_1px_0_var(--line)] transition-colors duration-350 ease-kit hover:bg-(--row-wash) has-focus-visible:bg-(--row-wash) has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-solid";
 
 type Cell = {
   readonly work: LibraryWork;
@@ -39,11 +39,11 @@ function TitleCell({ work, tabbable, handlers }: Cell) {
           onFocus={() => {
             handlers.onFocus(work.id);
           }}
-          className="truncate font-semibold outline-none"
+          className="truncate font-title outline-none"
         >
           {work.label}
         </Link>
-        {fact !== undefined && <span className="truncate text-meta text-ink-3">{fact}</span>}
+        {fact !== undefined && <span className="truncate text-small text-muted">{fact}</span>}
       </span>
       <WorkMenu work={work} className="ml-auto" />
     </span>
@@ -79,7 +79,7 @@ export const LibraryRow = memo(function LibraryRow({
       data-work-id={work.id}
       data-library-row=""
       aria-rowindex={index + 2}
-      className={`${rowLook} ${work.monitored === "none" ? "text-ink-2" : ""}`}
+      className={`${rowLook} ${work.monitored === "none" ? "text-muted" : ""}`}
       style={{ transform: `translateY(${start}px)` }}
     >
       <td data-col="pick">

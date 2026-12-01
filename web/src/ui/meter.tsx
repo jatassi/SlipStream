@@ -3,9 +3,9 @@ import { Meter as BaseMeter } from "@base-ui/react/meter";
 import type { AlertTone } from "./count";
 
 const indicators: { readonly [T in AlertTone | "plain"]: string } = {
-  plain: "bg-ink-2",
-  warn: "bg-warn",
-  fail: "bg-fail",
+  plain: "bg-muted",
+  warn: "bg-run",
+  fail: "bg-bad",
 };
 
 // Base UI appends a hidden "x" to the meter's children, as it does to a
@@ -22,8 +22,8 @@ export function Meter({
   tone?: AlertTone | undefined;
 }) {
   const track = (
-    <BaseMeter.Track className="h-1 overflow-hidden rounded-capsule bg-fill">
-      <BaseMeter.Indicator className={`rounded-capsule ${indicators[tone ?? "plain"]}`} />
+    <BaseMeter.Track className="h-1 overflow-hidden rounded-pill bg-btn2">
+      <BaseMeter.Indicator className={`rounded-pill ${indicators[tone ?? "plain"]}`} />
     </BaseMeter.Track>
   );
   return (

@@ -18,6 +18,8 @@ import (
 
 	"github.com/jatassi/slipstream/internal/api"
 	"github.com/jatassi/slipstream/internal/identity"
+	"github.com/jatassi/slipstream/internal/jobs"
+	"github.com/jatassi/slipstream/internal/jobs/jobstest"
 	"github.com/jatassi/slipstream/internal/live"
 	"github.com/jatassi/slipstream/internal/mediaserverlink/link"
 	"github.com/jatassi/slipstream/internal/mediaservers"
@@ -168,8 +170,8 @@ func New(t *testing.T, b *judgetest.B, cfg Config) *World {
 	scheduler, err = tasks.Open(t.Context(), tasks.Config{
 		Library: w.Lib, Catalog: []tasks.Task{w.Reach.Task()}, Roster: taskRoster{w}, Zone: time.UTC,
 		Rand: cfg.Rand, Hub: w.Hub, Changed: tasks.ChangedEvent.Bind(w.Hub), Progressed: tasks.ProgressEvent.Bind(w.Hub),
-		Reconciling: func(context.Context, storage.Reader[storage.Library]) (bool, error) { return false, nil },
-		Log:         slog.New(slog.NewTextHandler(t.Output(), nil)),
+		Gate: jobs.Gate{Updating: jobstest.Hold()},
+		Log:  slog.New(slog.NewTextHandler(t.Output(), nil)),
 	})
 	if err != nil {
 		t.Fatal(err)

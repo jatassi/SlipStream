@@ -130,7 +130,7 @@ function MoveFields({
   return (
     <form
       noValidate
-      className="flex flex-col gap-4 text-ink-2"
+      className="flex flex-col gap-4 text-muted"
       onSubmit={(event) => {
         event.preventDefault();
         void form.handleSubmit();

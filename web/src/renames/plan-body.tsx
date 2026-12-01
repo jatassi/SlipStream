@@ -29,9 +29,9 @@ function Lead({ plan, lead }: { plan: FilesRenamePlan; lead: string }) {
   const moving = plan.works.reduce((sum, line) => sum + line.moving, 0);
   return (
     <div className="flex flex-col gap-1">
-      <p className="text-ink-1">{lead}</p>
-      {plan.blocked > 0 && <p className="text-ink-3">{blockedWords(plan.blocked)}</p>}
-      {moving > 0 && <p className="text-ink-3">{movingWords(moving)}</p>}
+      <p className="text-text">{lead}</p>
+      {plan.blocked > 0 && <p className="text-muted">{blockedWords(plan.blocked)}</p>}
+      {moving > 0 && <p className="text-muted">{movingWords(moving)}</p>}
     </div>
   );
 }

@@ -44,7 +44,7 @@ export function RefreshAll({ type }: { type: WorksContentType }) {
   };
   return (
     <div className="flex flex-col items-start gap-2">
-      <p className="text-ink-2">
+      <p className="text-muted">
         Refresh all fetches the details of every {type.work.one.toLowerCase()} from {type.source}{" "}
         again. Use it after changing the metadata language or region. {lastRunWords(run, clock)}
       </p>

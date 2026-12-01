@@ -31,7 +31,7 @@ Every signed-in Admin page sits in one of two shells. In a desktop browser the d
 - `shell-route-error` with the Controller down, a page that fails to load says `SlipStream isn't responding. Check that it's running, then try again.` inside the standing shell, `Details` shows the message, and `Try again` loads the page once the Controller is back (P-015).
 - `shell-not-found` a dead address such as `/nowhere` reads `There's nothing at this address.` with `Go to Home`, inside the shell.
 - `shell-pending` a page whose data takes longer than a second keeps its title and draws the loaded layout's frame while it loads: Health shows its heading `Health` over the status `Loading Health`, a glass sheet of rows.
-- `shell-brand` the sidebar carries the Two Nodes mark and wordmark, and the page links the mark as its favicon with `theme-color` `#0c0d0e` (P-017).
+- `shell-brand` the sidebar carries the Two Nodes mark and wordmark, and the page links the mark as its favicon with `theme-color` `#0b0b0b` (P-017).
 - `shell-portal` `/portal` shows the portal shell: in a desktop browser a top nav `Portal` with Home, Search, Requests and Account and an `Account` menu; on phone a tab bar `Tabs` with the same four. An Admin opens it from `Open the portal` and returns through `Back to Home` in the portal's `Account` menu or on its Account page (story 40).
 - `startup-plays` a new tab plays the startup sequence, an image named `SlipStream`, over the page while it loads.
 - `startup-skip` any key, click or tap ends it at once, and a reload in the same tab doesn't replay it.
@@ -219,7 +219,7 @@ Steps:
   $FW exec $RUN --proof shell/shell-brand -- curl -sS '{nodes.home.url}/library'
   ```
 
-  The output holds `<meta name="theme-color" content="#0c0d0e" />`, `<link rel="icon" type="image/svg+xml" href="/assets/mark-….svg" />`, the apple-touch-icon and the manifest.
+  The output holds `<meta name="theme-color" content="#0b0b0b" />`, `<link rel="icon" type="image/svg+xml" href="/assets/mark-….svg" />`, the apple-touch-icon and the manifest.
 
 - **See the phone shell.** In `{runId}-admin-phone`, the Library opens on its large title with `Search`, `Account` and `Add`, and the tab bar `Tabs` lists `Home`, `Library`, `Activity`, `Search` and `More`. `Add` opens the action sheet `Add a Work`.
 

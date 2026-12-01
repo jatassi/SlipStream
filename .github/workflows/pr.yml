@@ -64,6 +64,8 @@ jobs:
         run: go run ./cmd/release proto-frozen -base "origin/$BASE"
         env:
           BASE: ${{ github.base_ref }}
+      - name: Check that every shipped release key is still trusted
+        run: go run ./cmd/release lint -rule release-keys
 
   tests:
     name: Tests

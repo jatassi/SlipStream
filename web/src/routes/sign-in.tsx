@@ -30,9 +30,9 @@ function SignIn() {
   };
   return (
     <EntryPage title="Sign in to SlipStream">
-      {reason === undefined ? null : <output className="text-ink-1">{reasonText[reason]}</output>}
+      {reason === undefined ? null : <output className="text-text">{reasonText[reason]}</output>}
       <SignInForm signedIn={signedIn} />
-      <p className="text-meta text-ink-3">Forgot your PIN? Ask an Admin for a Reset link.</p>
+      <p className="text-small text-muted">Forgot your PIN? Ask an Admin for a Reset link.</p>
     </EntryPage>
   );
 }

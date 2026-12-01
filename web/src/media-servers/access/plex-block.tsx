@@ -65,7 +65,7 @@ function PlexSignIn({ label, row, mine, pin }: BlockProps & { label: string }) {
   if (pin.pin !== null) {
     return (
       <div className="flex flex-col gap-2">
-        <p className="flex items-center gap-2 text-ink-1">
+        <p className="flex items-center gap-2 text-text">
           <Spinner />
           Waiting for you to sign in to Plex.
         </p>
@@ -73,7 +73,7 @@ function PlexSignIn({ label, row, mine, pin }: BlockProps & { label: string }) {
           href={pin.pin.authUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="self-start font-medium text-ink-2 underline hover:text-ink-1"
+          className="self-start font-strong text-muted underline hover:text-text"
         >
           {pin.opened ? "Open Plex's sign-in again" : "Open Plex's sign-in"}
         </a>
@@ -108,7 +108,7 @@ export function PlexOffered(props: BlockProps) {
         can share {row.server.name} with you.
       </p>
       <PlexSignIn label="Continue with Plex" {...props} />
-      <p className="text-meta text-ink-3 in-data-[density=touch]:text-body-touch">
+      <p className="text-small text-muted in-data-[density=touch]:text-body">
         New to Plex? You can make a free account on Plex&apos;s page.
       </p>
     </>

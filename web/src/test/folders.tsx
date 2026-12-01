@@ -173,7 +173,7 @@ export function serveFolders(nodes: Readonly<Record<string, FakeNode>>, offline?
   return asked;
 }
 
-/** Renders kit UI that reads the server through TanStack Query. */
+/** Renders UI built from SlipStream's wrappers that reads the server through TanStack Query. */
 export function renderQueried(ui: ReactNode, options?: Parameters<typeof renderKit>[1]) {
   const client = createQueryClient(() => {});
   return renderKit(<QueryClientProvider client={client}>{ui}</QueryClientProvider>, options);

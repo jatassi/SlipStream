@@ -30,13 +30,14 @@ const (
 	Moves       Group = "moves"
 	Conversions Group = "conversions"
 	Requests    Group = "requests"
+	Updates     Group = "updates"
 )
 
-var groupLabels = map[Group]string{Grabs: "Grabs", Imports: "Imports", Library: "Library", Subtitles: "Subtitles", Health: "Health", Backups: "Backups", Moves: "Moves", Conversions: "Conversions", Requests: "Requests"}
+var groupLabels = map[Group]string{Grabs: "Grabs", Imports: "Imports", Library: "Library", Subtitles: "Subtitles", Health: "Health", Backups: "Backups", Moves: "Moves", Conversions: "Conversions", Requests: "Requests", Updates: "Updates"}
 
 // Groups is History's groups in filter order.
 func Groups() []Group {
-	return []Group{Grabs, Imports, Library, Subtitles, Health, Backups, Moves, Conversions, Requests}
+	return []Group{Grabs, Imports, Library, Subtitles, Health, Backups, Moves, Conversions, Requests, Updates}
 }
 
 // Label is g's name on History's filter.

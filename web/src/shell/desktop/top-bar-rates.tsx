@@ -10,7 +10,7 @@ export function TopBarRates() {
     return null;
   }
   return (
-    <span className="text-meta text-ink-2">
+    <span className="text-small text-muted">
       <Rates pace={pace} />
     </span>
   );

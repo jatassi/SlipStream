@@ -38,7 +38,7 @@ const viewports = {
 
 const popups = {
   desktop:
-    "flex max-h-[min(600px,80vh)] w-[640px] max-w-full flex-col overflow-hidden rounded-dialog shadow-float-large motion-safe:data-starting-style:scale-[.98] motion-safe:data-ending-style:scale-[.98]",
+    "flex max-h-[min(600px,80vh)] w-[640px] max-w-full flex-col overflow-hidden rounded-dialog shadow-halo motion-safe:data-starting-style:scale-[.98] motion-safe:data-ending-style:scale-[.98]",
   phone:
     "flex h-dvh w-full flex-col pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)]",
 } as const satisfies Record<ShellKind, string>;
@@ -85,14 +85,14 @@ export function CommandPalette({
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
-        <Dialog.Backdrop className="fixed inset-0 bg-[rgb(0_0_0/0.5)] transition-opacity duration-(--duration-palette) ease-standard data-starting-style:opacity-0 data-ending-style:opacity-0" />
+        <Dialog.Backdrop className="fixed inset-0 bg-[rgb(0_0_0/0.5)] transition-opacity duration-(--t-menu-in) ease-kit data-starting-style:opacity-0 data-ending-style:opacity-0" />
         <Dialog.Viewport className={viewports[shell]}>
           <Dialog.Popup
             aria-label={label}
             aria-modal="true"
             initialFocus={input}
             finalFocus={finalFocus}
-            className={`bg-popover text-ink-1 outline-none backdrop-blur-[30px] backdrop-saturate-[1.7] transition-[scale,opacity] duration-(--duration-palette) ease-standard data-starting-style:opacity-0 data-ending-style:opacity-0 ${popups[shell]}`}
+            className={`bg-overlay text-text outline-none backdrop-blur-[30px] backdrop-saturate-[1.7] transition-[scale,opacity] duration-(--t-menu-in) ease-kit data-starting-style:opacity-0 data-ending-style:opacity-0 ${popups[shell]}`}
           >
             <InputRef value={attachInput}>{children}</InputRef>
           </Dialog.Popup>
@@ -103,8 +103,8 @@ export function CommandPalette({
 }
 
 const options = {
-  desktop: "h-11 rounded-item px-3 text-body",
-  phone: "h-14 rounded-card px-4 text-body-touch",
+  desktop: "h-11 rounded-field px-3 text-body",
+  phone: "h-14 rounded-card px-4 text-body",
 } as const satisfies Record<ShellKind, string>;
 
 export function CommandSearch({
@@ -142,7 +142,7 @@ export function CommandSearch({
         <Autocomplete.List className="outline-none">
           {(group: PaletteGroup) => (
             <Autocomplete.Group key={group.label} items={group.items} className="not-first:mt-2">
-              <Autocomplete.GroupLabel className="px-3 pt-2 pb-1.5 text-label text-ink-3">
+              <Autocomplete.GroupLabel className="px-3 pt-2 pb-1.5 text-label text-muted">
                 {group.label}
               </Autocomplete.GroupLabel>
               <Autocomplete.Collection>
@@ -160,16 +160,16 @@ export function CommandSearch({
 function SearchRow({ label }: { label: string }) {
   const shell = useShell();
   return (
-    <div className="flex h-15 shrink-0 items-center gap-3 px-5 text-ink-3 shadow-[inset_0_-1px_0_var(--color-hairline)] transition-[background-color,box-shadow] duration-(--duration-control) focus-within:bg-fill-hover focus-within:shadow-[inset_0_-2px_0_var(--color-glow)]">
+    <div className="flex h-15 shrink-0 items-center gap-3 px-5 text-muted shadow-[inset_0_-1px_0_var(--line)] transition-[background-color,box-shadow] duration-(--t-state) focus-within:bg-btn2h focus-within:shadow-[inset_0_-2px_0_var(--text)]">
       <Icon icon={Search01Icon} className="shrink-0" />
       <Autocomplete.Input
         ref={use(InputRef)}
         aria-label={label}
         placeholder={label}
-        className="h-full min-w-0 flex-1 bg-transparent text-input-touch text-ink-1 placeholder:text-ink-3 focus-visible:shadow-none focus-visible:outline-none"
+        className="h-full min-w-0 flex-1 bg-transparent text-[16px] text-text placeholder:text-muted focus-visible:shadow-none focus-visible:outline-none"
       />
       {shell === "phone" && (
-        <Dialog.Close className="shrink-0 rounded-chip text-body-touch font-semibold text-glow">
+        <Dialog.Close className="shrink-0 rounded-pill text-body font-title text-text">
           Cancel
         </Dialog.Close>
       )}
@@ -182,12 +182,12 @@ function Option({ option }: { option: PaletteOption }) {
     <Autocomplete.Item
       value={option}
       onClick={option.choose}
-      className={`flex cursor-default scroll-my-2 items-center gap-3 text-ink-1 outline-none select-none data-highlighted:bg-fill-hover ${options[useShell()]}`}
+      className={`flex cursor-default scroll-my-2 items-center gap-3 text-text outline-none select-none data-highlighted:bg-btn2h ${options[useShell()]}`}
     >
-      {option.art ?? <Icon icon={option.icon} className="size-4.5 shrink-0 text-ink-2" />}
+      {option.art ?? <Icon icon={option.icon} className="size-4.5 shrink-0 text-muted" />}
       <span className="min-w-0 flex-1 truncate">{option.label}</span>
       {option.meta !== undefined && (
-        <span className="shrink-0 text-meta text-ink-3">{option.meta}</span>
+        <span className="shrink-0 text-small text-muted">{option.meta}</span>
       )}
     </Autocomplete.Item>
   );
@@ -201,7 +201,7 @@ const hints = [
 
 function Hints() {
   return (
-    <div className="flex h-10 shrink-0 items-center gap-5 px-5 text-meta text-ink-3 shadow-[inset_0_1px_0_var(--color-hairline)]">
+    <div className="flex h-10 shrink-0 items-center gap-5 px-5 text-small text-muted shadow-[inset_0_1px_0_var(--line)]">
       {hints.map((hint) => (
         <span key={hint.label} className="flex items-center gap-1.5">
           <span className="flex gap-0.5">

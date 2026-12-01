@@ -45,7 +45,7 @@ export function WatchBlock(props: BlockProps) {
   const titleId = useId();
   return (
     <section aria-labelledby={titleId} className="flex flex-col gap-4">
-      <h2 id={titleId} className="text-heading text-ink-1">
+      <h2 id={titleId} className="text-body font-title text-text">
         {row.server.name}
       </h2>
       <Body {...props} />

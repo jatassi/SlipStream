@@ -37,7 +37,7 @@ function PickBox({
 }: Pick<PosterCardProps, "work" | "picked" | "onPick"> & { shown: boolean }) {
   return (
     <span
-      className={`absolute top-2 left-2 rounded-item bg-popover px-1.5 ${shown ? "" : "opacity-0 group-hover/card:opacity-100 group-focus-within/card:opacity-100"}`}
+      className={`absolute top-2 left-2 rounded-field bg-overlay px-1.5 ${shown ? "" : "opacity-0 group-hover/card:opacity-100 group-focus-within/card:opacity-100"}`}
     >
       <Checkbox
         label={`Select ${work.label}`}
@@ -83,7 +83,7 @@ export const PosterCard = memo(function PosterCard({
         onFocus={() => {
           handlers.onFocus(work.id);
         }}
-        className={`flex flex-col gap-2 rounded-card outline-offset-4 focus-visible:outline-2 focus-visible:outline-solid ${picked ? "[&>[data-art]]:ring-2 [&>[data-art]]:ring-glow" : ""}`}
+        className={`flex flex-col gap-2 rounded-card outline-offset-4 focus-visible:outline-2 focus-visible:outline-solid ${picked ? "[&>[data-art]]:ring-2 [&>[data-art]]:ring-text" : ""}`}
       >
         <Artwork
           use="poster"
@@ -93,12 +93,12 @@ export const PosterCard = memo(function PosterCard({
           quiet={work.monitored === "none"}
           overlay={stripOf(work)}
         />
-        <span className="truncate text-body font-semibold text-ink-1">{work.label}</span>
+        <span className="truncate text-body font-title text-text">{work.label}</span>
       </Link>
-      {fact !== undefined && <span className="truncate text-meta text-ink-3">{fact}</span>}
+      {fact !== undefined && <span className="truncate text-small text-muted">{fact}</span>}
       <WorkStatus work={work} />
       <PickBox work={work} picked={picked} shown={selecting || picked} onPick={onPick} />
-      <span className="absolute top-2 right-2 rounded-capsule bg-popover opacity-0 group-hover/card:opacity-100 group-focus-within/card:opacity-100 has-aria-expanded:opacity-100 pointer-coarse:opacity-100">
+      <span className="absolute top-2 right-2 rounded-pill bg-overlay opacity-0 group-hover/card:opacity-100 group-focus-within/card:opacity-100 has-aria-expanded:opacity-100 pointer-coarse:opacity-100">
         <WorkMenu work={work} />
       </span>
     </li>

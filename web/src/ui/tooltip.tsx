@@ -41,7 +41,7 @@ export function Tooltip({
         <BaseTooltip.Positioner side={side} sideOffset={6} collisionPadding={12}>
           <BaseTooltip.Popup className={popup}>
             <span>{label}</span>
-            {count !== undefined && <span className="text-ink-3 tabular-nums">{count}</span>}
+            {count !== undefined && <span className="text-muted tabular-nums">{count}</span>}
             {alert !== undefined && dotOf(alert)}
             {shortcut !== undefined && <Kbd shortcut={shortcut} />}
           </BaseTooltip.Popup>

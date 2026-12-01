@@ -18,6 +18,11 @@ import { takeProgress } from "./task-progress";
 import { takeTraffic } from "./traffic";
 import type { LiveEffects } from "./types";
 
+// A Node's standing words its row on Settings > Updates and its Overview.
+const updatesQuery = {
+  predicate: ({ queryKey: [path] }: { queryKey: readonly unknown[] }) => path === "/api/v1/updates",
+};
+
 const everyTasksQuery = {
   predicate: ({ queryKey: [path] }: { queryKey: readonly unknown[] }) =>
     typeof path === "string" && /^\/api\/v1\/tasks(?:\/|$)/u.test(path),
@@ -43,6 +48,7 @@ export const systemEffects = {
     refresh({ queryKey: getGetTopologyQueryKey() });
     refresh({ queryKey: getListRootsQueryKey() });
     refresh({ queryKey: getListVolumesQueryKey() });
+    refresh(updatesQuery);
     refresh(everyJoinCodeQuery);
   },
   // Samples feed the Diagram alone, so they go to its ring, not a query.

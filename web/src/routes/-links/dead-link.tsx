@@ -72,7 +72,7 @@ export function DeadLink({
   const { sentence, action } = cardOf(dead, noun, useClock());
   return (
     <>
-      <p className="text-ink-1">{sentence}</p>
+      <p className="text-text">{sentence}</p>
       {action === "sign-in" && (
         <Button look="primary" nativeButton={false} render={<Link to="/sign-in" />}>
           Sign in

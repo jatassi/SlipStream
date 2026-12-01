@@ -8,7 +8,7 @@ const groups = [
   ["Targets and Profiles", ["Targets", "Profiles", "Custom Formats", "Editions"]],
   ["Search and download", ["Indexers", "Automatic search", "Trackers", "Download Clients"]],
   ["Access", ["Address", "Remote access", "Sign-in", "Requests", "API key"]],
-  ["System", ["Nodes", "Backups", "Email", "Media Servers", "Notifications"]],
+  ["System", ["Nodes", "Backups", "Email", "Media Servers", "Notifications", "Updates"]],
 ] as const;
 
 test("Settings lists its sections by group, in a nav on desktop and pushed pages on phone", async ({

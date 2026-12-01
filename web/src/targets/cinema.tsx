@@ -13,7 +13,7 @@ export function CinemaSources({
 }: SectionProps<TargetDraft> & { quality: TargetsQuality }) {
   return (
     <div className="flex flex-col gap-2">
-      <h3 className="text-body font-semibold text-ink-2">Cinema sources</h3>
+      <h3 className="text-body font-title text-muted">Cinema sources</h3>
       <Checkbox
         label={quality.name}
         checked={draft.cinema}
@@ -21,7 +21,7 @@ export function CinemaSources({
           onChange({ ...draft, cinema });
         }}
       />
-      <p className="flex items-center gap-1.5 text-meta text-warn-ink">
+      <p className="flex items-center gap-1.5 text-small text-run-text">
         <Icon icon={Alert02Icon} className="size-3.5 shrink-0" />
         Cinema recordings (CAM, TS, TELESYNC, HDCAM) are filmed in a theatre. They rank below every
         other quality. Accept them only if you want cinema recordings.

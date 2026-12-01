@@ -23,7 +23,7 @@ export function AdminBarActions() {
         type="button"
         aria-label="Account"
         onClick={openMore}
-        className="grid size-11 place-items-center rounded-capsule"
+        className="grid size-11 place-items-center rounded-pill"
       >
         <Avatar name={displayName} />
       </button>

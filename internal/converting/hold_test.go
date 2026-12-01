@@ -382,6 +382,16 @@ func TestExit(t *testing.T) {
 		synctest.Test(t, func(t *testing.T) {
 			w := newWorld(t, map[string]media.Record{"out/c-a-1.mkv": c.output})
 			r := w.started()
+			running := func() int {
+				jobs, err := w.h.Running(t.Context())
+				if err != nil {
+					t.Fatal(err)
+				}
+				return len(jobs)
+			}
+			if n := running(); n != 1 {
+				t.Errorf("%s: %d Conversions running before the exit, want 1", c.name, n)
+			}
 			if err := os.WriteFile(filepath.Join(w.scratch, "out", "c-a-1.mkv.part"), []byte("made"), 0o600); err != nil {
 				t.Fatal(err)
 			}
@@ -389,6 +399,9 @@ func TestExit(t *testing.T) {
 			synctest.Wait()
 			if got := w.rh.take(); !slices.Equal(got, []string{c.want}) {
 				t.Errorf("%s: results = %q, want %q", c.name, got, c.want)
+			}
+			if n := running(); n != 0 {
+				t.Errorf("%s: %d Conversions running after the exit, want none", c.name, n)
 			}
 		})
 	}

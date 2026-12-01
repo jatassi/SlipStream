@@ -41,7 +41,7 @@ export function Thresholds({ thresholds }: { thresholds: DownloadclientsThreshol
   };
   return sections.map(({ title, about, keys }) => (
     <Section key={title} title={title}>
-      <p className="mb-3 text-ink-3">{about}</p>
+      <p className="mb-3 text-muted">{about}</p>
       <SettingGroup>
         {keys.map((key) => (
           <SettingField key={key} field={thresholds[key]} onSave={(value) => save(key, value)} />

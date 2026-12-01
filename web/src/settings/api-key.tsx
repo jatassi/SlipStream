@@ -17,7 +17,7 @@ export function ApiKeySection() {
   const clock = useClock();
   return (
     <div className="flex flex-col items-start gap-4">
-      <p className="text-ink-2">
+      <p className="text-muted">
         Scripts and other apps use the API key to reach SlipStream. This one was made{" "}
         {whenWords(createdAt, "at", clock)}.
       </p>

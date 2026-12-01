@@ -41,7 +41,7 @@ export function Handle({ row }: { row: ConversionsConversionRow }) {
       draggable
       aria-hidden="true"
       title="Drag to move"
-      className="flex cursor-grab text-ink-4"
+      className="flex cursor-grab text-faint"
       onDragStart={(event) => {
         event.dataTransfer.setData(dragType, row.id);
         event.dataTransfer.effectAllowed = "move";

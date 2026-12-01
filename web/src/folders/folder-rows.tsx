@@ -23,8 +23,7 @@ import { type Row, rowKey } from "./rows";
 
 export const row = "flex items-center gap-3 px-4 text-left";
 
-export const ruled =
-  "shadow-[inset_0_1px_0_var(--color-hairline)] in-[[aria-posinset='1']]:shadow-none";
+export const ruled = "shadow-[inset_0_1px_0_var(--line)] in-[[aria-posinset='1']]:shadow-none";
 
 const placeIcons: { readonly [K in RootsPlaceKind]: IconSvgElement } = {
   local: HardDriveIcon,
@@ -51,19 +50,19 @@ function Line({
 }) {
   return (
     <>
-      <Icon icon={icon} className="size-4.5 shrink-0 text-ink-2" />
+      <Icon icon={icon} className="size-4.5 shrink-0 text-muted" />
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="truncate text-body text-ink-1 in-data-[density=touch]:text-card-title">
+        <span className="truncate text-body text-text in-data-[density=touch]:text-dialog-title in-data-[density=touch]:font-title">
           {title}
         </span>
-        {meta !== undefined && <span className="truncate text-meta text-ink-3">{meta}</span>}
+        {meta !== undefined && <span className="truncate text-small text-muted">{meta}</span>}
       </span>
       {trailing}
     </>
   );
 }
 
-const opens = <Icon icon={ArrowRight01Icon} className="size-4 shrink-0 text-ink-3" />;
+const opens = <Icon icon={ArrowRight01Icon} className="size-4 shrink-0 text-muted" />;
 
 function PlaceLine({ place }: { place: RootsPlace }) {
   const free = `${bytes(place.free)} free`;
@@ -106,7 +105,7 @@ function RowLine({ row: shown }: { row: Row }) {
           title={shown.folder.name}
           trailing={
             <>
-              <span className="shrink-0 text-meta text-ink-3">No access</span>
+              <span className="shrink-0 text-small text-muted">No access</span>
               {opens}
             </>
           }
@@ -118,9 +117,9 @@ function RowLine({ row: shown }: { row: Row }) {
       return (
         <Line
           icon={EyeIcon}
-          title={<span className="text-ink-3">{shown.count} hidden</span>}
+          title={<span className="text-muted">{shown.count} hidden</span>}
           trailing={
-            <span aria-hidden="true" className="shrink-0 text-meta text-ink-3">
+            <span aria-hidden="true" className="shrink-0 text-small text-muted">
               Show
             </span>
           }
@@ -155,7 +154,7 @@ export function FolderRows({
       onChoose={onChoose}
       renderRow={(shown, isActive) => (
         <div
-          className={`${row} ${ruled} cursor-default transition-colors duration-350 ease-standard hover:bg-(--row-wash) ${shown.kind === "place" ? "min-h-(--row-height-two) py-2" : "min-h-(--row-height)"} ${isActive ? "bg-(--row-wash)" : ""}`}
+          className={`${row} ${ruled} cursor-default transition-colors duration-350 ease-kit hover:bg-(--row-wash) ${shown.kind === "place" ? "min-h-(--row-height-two) py-2" : "min-h-(--row-height)"} ${isActive ? "bg-(--row-wash)" : ""}`}
         >
           <RowLine row={shown} />
         </div>

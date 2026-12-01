@@ -7,4 +7,5 @@ export type ListHistoryGroupsItem =
   | "backups"
   | "moves"
   | "conversions"
-  | "requests";
+  | "requests"
+  | "updates";

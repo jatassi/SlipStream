@@ -19,7 +19,7 @@ export function RemoteAccessLine() {
   return (
     <Link
       to="/nodes/remote-access"
-      className="rounded-item text-ink-2 underline-offset-4 hover:text-ink-1 hover:underline"
+      className="rounded-field text-muted underline-offset-4 hover:text-text hover:underline"
     >
       Remote access
       <Suspense fallback={null}>

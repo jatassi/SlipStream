@@ -245,6 +245,8 @@ func (h handlers) startManualSearch(ctx context.Context, by identity.Admin, in *
 	switch {
 	case errors.Is(err, grabs.ErrReconciling):
 		return nil, api.Reconciling
+	case errors.Is(err, grabs.ErrUpdating):
+		return nil, api.Updating
 	case errors.Is(err, grabs.ErrNoCell):
 		return nil, api.Invalid.On("cell", "The Item has no file of that Edition and Target.")
 	}
@@ -352,6 +354,8 @@ func (h handlers) grabFromManualSearch(ctx context.Context, by identity.Admin, i
 		return nil, manualSearchReplaced
 	case errors.Is(err, grabs.ErrReconciling):
 		return nil, api.Reconciling
+	case errors.Is(err, grabs.ErrUpdating):
+		return nil, api.Updating
 	case err != nil:
 		return nil, answer(err)
 	}

@@ -12,7 +12,7 @@ import { signals } from "../ui/signal-chip";
 // oxlint-disable-next-line import/max-dependencies -- a row draws its poster, its signal, its words and its long form
 import { HistoryEntry } from "./history-entry";
 
-const toneInk = { fail: "text-fail-ink", warn: "text-warn" } as const;
+const toneInk = { fail: "text-bad", warn: "text-run" } as const;
 
 /** The time of day, led by the fail or warn icon when the entry is one. */
 function Meta({ entry }: { entry: HistoryListEntry }) {
@@ -59,7 +59,7 @@ function Disclosure({
       onClick={() => {
         onOpenChange(!open);
       }}
-      className="group -mr-2 inline-flex h-(--control-height) items-center gap-1 rounded-item px-2 text-body font-medium text-ink-2 hover:text-ink-1"
+      className="group -mr-2 inline-flex h-(--control-height) items-center gap-1 rounded-field px-2 text-body font-strong text-muted hover:text-text"
     >
       <Chevron />
       Details

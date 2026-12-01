@@ -44,13 +44,13 @@ function Cells({
   return (
     <ul
       aria-label="Editions and Targets"
-      className="flex flex-col divide-y divide-hairline rounded-card bg-fill"
+      className="flex flex-col divide-y divide-line rounded-card bg-btn2"
     >
       {lines.map(({ key, label, cell }) => (
         <li key={key} className="flex items-start gap-3 px-4 py-3">
           {cell !== undefined && <StateSquare state={cell.state} quiet={view.quiet} />}
           <span className="flex min-w-0 flex-col gap-1">
-            <span className="text-ink-1">
+            <span className="text-text">
               {cell === undefined ? label : `${label}, ${statusMarks[cell.state].word}`}
             </span>
             {cell !== undefined && (

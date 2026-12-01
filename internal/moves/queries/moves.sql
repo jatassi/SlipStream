@@ -276,3 +276,7 @@ ORDER BY b.created_at;
 -- name: FinishBatchKeeping :exec
 UPDATE moves_batch SET finished_at = sqlc.arg(at), notes = json_set(notes, '$.kept', json(CAST(sqlc.arg(kept) AS TEXT)))
 WHERE id = sqlc.arg(id) AND finished_at IS NULL;
+
+-- name: ListStepping :many
+-- The units whose IO steps run now, which an update waits on.
+SELECT * FROM moves_unit WHERE phase IN ('transfer', 'place', 'switch', 'cleanup') AND waiting IS NULL ORDER BY seq;

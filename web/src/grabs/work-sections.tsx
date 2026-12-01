@@ -57,7 +57,7 @@ export function Grabs({ workId, work }: { workId: string; work: string }) {
   return (
     <Section title="Grabs" count={grabs.length}>
       {grabs.length === 0 ? (
-        <p className="text-ink-3">{emptyGrabsWords(all.length - grabs.length)}</p>
+        <p className="text-muted">{emptyGrabsWords(all.length - grabs.length)}</p>
       ) : (
         <WorkGrabTable grabs={grabs} work={work} />
       )}

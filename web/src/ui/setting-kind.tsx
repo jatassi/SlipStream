@@ -85,15 +85,15 @@ export type Kind<K extends SettingKind> = {
 };
 
 export const labelLook =
-  "text-body font-semibold text-ink-2 in-data-[density=touch]:text-body-touch in-data-[density=touch]:font-semibold";
+  "text-body font-title text-muted in-data-[density=touch]:text-body in-data-[density=touch]:font-title";
 
 export const inputLook =
-  "h-(--input-height) rounded-item bg-well px-3 text-body text-ink-1 tabular-nums ring-1 ring-hairline ring-inset aria-invalid:ring-fail-line disabled:opacity-40 in-data-[density=touch]:text-input-touch";
+  "h-(--input-height) rounded-field bg-well px-3 text-body text-text tabular-nums ring-1 ring-line ring-inset aria-invalid:ring-line disabled:opacity-40 in-data-[density=touch]:text-[16px]";
 
 export const controlRow =
   "grid grid-cols-[auto_auto_minmax(0,1fr)] items-center justify-items-start gap-x-2 gap-y-1.5";
 
-export const unitLook = "text-body text-ink-2 in-data-[density=touch]:text-body-touch";
+export const unitLook = "text-body text-muted in-data-[density=touch]:text-body";
 
 export const defaultHint = (field: Setting, words: string): string => {
   if (field.defaultFrom === undefined) {

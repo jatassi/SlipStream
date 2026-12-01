@@ -29,7 +29,7 @@ export function IconButton({
       focusableWhenDisabled={busy}
       aria-busy={busy || undefined}
       aria-label={label}
-      className={`inline-flex size-(--icon-button-size) shrink-0 items-center justify-center rounded-capsule text-ink-2 transition-[background-color,color,scale] duration-(--duration-control) ease-standard data-disabled:opacity-40 not-data-disabled:hover:bg-fill not-data-disabled:hover:text-ink-1 not-data-disabled:active:scale-[.97] motion-reduce:transition-none motion-reduce:not-data-disabled:active:scale-100 ${busy ? "data-disabled:opacity-100" : ""} ${className}`}
+      className={`inline-flex size-(--icon-button-size) shrink-0 items-center justify-center rounded-pill text-muted transition-[background-color,color,scale] duration-(--t-state) ease-kit data-disabled:opacity-40 not-data-disabled:hover:bg-btn2 not-data-disabled:hover:text-text not-data-disabled:active:scale-[.97] motion-reduce:transition-none motion-reduce:not-data-disabled:active:scale-100 ${busy ? "data-disabled:opacity-100" : ""} ${className}`}
     >
       {busy ? <Spinner /> : <Icon icon={icon} />}
     </BaseButton>

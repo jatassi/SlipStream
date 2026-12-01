@@ -39,7 +39,7 @@ export function LibraryRootsSection() {
         </Section>
       )}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-ink-2">
+        <p className="text-muted">
           A library root is a folder on a Storage Node where SlipStream keeps one kind of media,
           such as movies. New movies or series go into the default root for their kind.
         </p>

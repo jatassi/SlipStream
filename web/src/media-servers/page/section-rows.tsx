@@ -27,7 +27,7 @@ export function SectionRows({ server }: { server: Server }) {
             <ListRow
               key={section.id}
               title={section.label}
-              leading={<Icon icon={section.icon} className="size-5 shrink-0 text-ink-2" />}
+              leading={<Icon icon={section.icon} className="size-5 shrink-0 text-muted" />}
               trailing={
                 <span className="flex items-center gap-2">
                   <SectionCount section={section} server={server} />

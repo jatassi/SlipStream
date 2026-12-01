@@ -17,12 +17,12 @@ function Missing({
   section: { id: string; label: string };
 }) {
   return (
-    <p className="text-ink-2">
+    <p className="text-muted">
       {type.name} has no {what} yet. Add one in{" "}
       <Link
         to="/settings/$section"
         params={{ section: section.id }}
-        className="text-ink-1 underline"
+        className="text-text underline"
       >
         {section.label}
       </Link>

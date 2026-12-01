@@ -75,7 +75,7 @@ export function AddForm({
   return (
     <div className="flex flex-col gap-4">
       <Preview type={type} work={work} />
-      <p className="text-body text-ink-1">
+      <p className="text-body text-text">
         {addSentence(work, choices, { type, profiles, roots, monitor, counts: presets })}
       </p>
       <ChoiceFields

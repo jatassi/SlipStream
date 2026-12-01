@@ -23,10 +23,10 @@ export function TasksCapsule() {
         <button
           type="button"
           aria-label={capsuleLabel(top, runs.length)}
-          className="flex h-8 max-w-72 min-w-0 items-center gap-2.5 rounded-capsule bg-fill pr-3.5 pl-3 text-body text-ink-2 ring-1 ring-hairline ring-inset transition-colors duration-(--duration-control) hover:bg-fill-hover hover:text-ink-1 data-popup-open:bg-fill-hover data-popup-open:text-ink-1"
+          className="flex h-8 max-w-72 min-w-0 items-center gap-2.5 rounded-pill bg-btn2 pr-3.5 pl-3 text-body text-muted ring-1 ring-line ring-inset transition-colors duration-(--t-state) hover:bg-btn2h hover:text-text data-popup-open:bg-btn2h data-popup-open:text-text"
         >
           <LiveDot />
-          <Data className="shrink-0 text-ink-1">{runs.length}</Data>
+          <Data className="shrink-0 text-text">{runs.length}</Data>
           <span className="min-w-0 truncate">{top.name}</span>
           <span className="w-12 shrink-0">
             <ProgressBar

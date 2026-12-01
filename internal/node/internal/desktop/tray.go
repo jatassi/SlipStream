@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"runtime"
 	"sync/atomic"
 	"time"
 
@@ -138,5 +139,5 @@ func trampoline() (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("find the executable: %w", err)
 	}
-	return filepath.Join(filepath.Dir(exe), install.Trampoline+filepath.Ext(exe)), nil
+	return filepath.Join(filepath.Dir(exe), install.Program(runtime.GOOS, install.Trampoline)), nil
 }

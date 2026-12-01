@@ -1,0 +1,136 @@
+# S61 (UI kit migration) token map: each SlipStream token on the left, the @jatassi/kit Tailwind utility or token that replaces it on the right.
+# kind	old	new
+# color: the colour name in any colour utility (bg-, text-, ring-, border-, fill-, from- and the rest). An empty new drops the class.
+# text, weight, radius, shadow, ease: the name after text-, font-, rounded(-side)-, shadow- and ease-. text and weight take whole classes.
+# class: a whole utility. var: a custom property anywhere in web/src and web/e2e.
+color	page	ground
+color	glass	panel
+color	glass-raised	content
+color	chrome	ground/64
+color	popover	overlay
+color	sheet	overlay
+color	well	well
+color	fill	btn2
+color	fill-hover	btn2h
+color	selected	btn2h
+color	live-fill	btn2
+color	hairline	line
+color	hairline-strong	line-float
+color	ink-1	text
+color	ink-2	muted
+color	ink-3	muted
+color	ink-4	faint
+color	glow	text
+color	halo	focus-ring
+color	solid	ink
+color	on-solid	on-ink
+color	fail	bad
+color	fail-ink	bad-text
+color	fail-text	text
+color	fail-dim	muted
+color	fail-deep	on-bad
+color	fail-card	
+color	fail-line	line
+color	warn	run
+color	warn-ink	run-text
+color	warn-text	text
+color	warn-dim	muted
+color	warn-deep	on-ink
+color	warn-card	
+color	warn-line	line
+color	ok	ok
+color	ok-deep	on-ink
+text	display	text-large-title font-title
+text	title-large	text-large-title font-title
+text	numeral	text-large-title font-title
+text	sentence	text-title font-title
+text	title	text-title
+text	sentence-touch	text-dialog-title font-title
+text	card-title	text-dialog-title font-title
+text	heading	text-body font-title
+text	body	text-body
+text	body-touch	text-body
+text	input-touch	text-[16px]
+text	button	text-body font-strong
+text	meta	text-small
+text	chip	text-chip
+text	label	text-label
+text	label-caps	text-label font-strong
+text	data	text-small
+weight	normal	font-body
+weight	medium	font-strong
+weight	semibold	font-title
+weight	bold	font-title
+radius	chip	pill
+radius	item	field
+radius	card	card
+radius	dialog	dialog
+radius	sheet	dialog
+radius	capsule	pill
+shadow	float	shadow-halo
+shadow	float-large	shadow-halo
+shadow	toast	shadow-halo
+shadow	poster	
+shadow	signal-lift	
+shadow	live-glow	
+ease	standard	kit
+ease	spring	kit
+class	animate-spinner	animate-spin
+class	animate-skeleton	animate-pulse
+class	animate-sheen	animate-(--sheen)
+class	animate-shake	animate-(--shake)
+class	animate-skeleton-in	animate-(--skeleton-in)
+class	duration-(--duration-live-tick)	duration-1000
+var	--color-page	--ground
+var	--color-glass	--panel
+var	--color-glass-raised	--content
+var	--color-popover	--overlay
+var	--color-sheet	--overlay
+var	--color-well	--well
+var	--color-fill	--btn2
+var	--color-fill-hover	--btn2h
+var	--color-selected	--btn2h
+var	--color-hairline	--line
+var	--color-hairline-strong	--line-float
+var	--color-ink-1	--text
+var	--color-ink-2	--muted
+var	--color-ink-3	--muted
+var	--color-ink-4	--faint
+var	--color-glow	--text
+var	--color-halo	--focus-ring
+var	--color-solid	--ink
+var	--color-on-solid	--on-ink
+var	--color-fail	--bad
+var	--color-fail-ink	--bad-text
+var	--color-warn	--run
+var	--color-warn-ink	--run-text
+var	--color-warn-line	--line
+var	--color-fail-line	--line
+var	--color-ok	--ok
+var	--text-body	--fs-body
+var	--text-body--line-height	--lh-body
+var	--text-body-touch	--fs-body
+var	--text-body-touch--line-height	--lh-body
+var	--text-label	--fs-label
+var	--text-label--line-height	--lh-body
+var	--text-label--font-weight	--fw-strong
+var	--font-sans	--font
+var	--font-mono	--mono
+var	--ease-standard	--ease
+var	--ease-spring	--ease
+var	--duration-control	--t-state
+var	--duration-chevron	--t-state
+var	--duration-inspector	--t-state
+var	--duration-artwork	--t-state
+var	--duration-menu	--t-menu-in
+var	--duration-palette	--t-menu-in
+var	--duration-sheet-in	--t-dialog-in
+var	--duration-sheet-out	--t-dialog-out
+var	--duration-dialog	--t-dialog-in
+var	--duration-ambient	--t-palette
+var	--duration-backdrop-settle	--t-big
+var	--h	
+var	--s	
+var	--shadow-live-glow	
+var	--duration-live-tick	
+var	--duration-sheen	

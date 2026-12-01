@@ -33,7 +33,7 @@ function Row({
       }
       detail={
         (lanes !== undefined || sentences.length > 0) && (
-          <span className="mt-1 flex flex-col gap-1.5 text-meta text-ink-2">
+          <span className="mt-1 flex flex-col gap-1.5 text-small text-muted">
             {lanes}
             {sentences.map((sentence) => (
               <span key={sentence}>{sentence}</span>

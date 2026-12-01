@@ -163,6 +163,64 @@ func (RefusedReason) EnumDescriptor() ([]byte, []int) {
 	return file_slipstream_link_v1_link_proto_rawDescGZIP(), []int{1}
 }
 
+type UpdateFailure int32
+
+const (
+	UpdateFailure_UPDATE_FAILURE_UNSPECIFIED     UpdateFailure = 0
+	UpdateFailure_UPDATE_FAILURE_NO_SPACE        UpdateFailure = 1
+	UpdateFailure_UPDATE_FAILURE_DOWNLOAD_FAILED UpdateFailure = 2
+	UpdateFailure_UPDATE_FAILURE_VERIFY_FAILED   UpdateFailure = 3
+	UpdateFailure_UPDATE_FAILURE_SWAP_FAILED     UpdateFailure = 4
+	UpdateFailure_UPDATE_FAILURE_TRIAL_FAILED    UpdateFailure = 5
+)
+
+// Enum value maps for UpdateFailure.
+var (
+	UpdateFailure_name = map[int32]string{
+		0: "UPDATE_FAILURE_UNSPECIFIED",
+		1: "UPDATE_FAILURE_NO_SPACE",
+		2: "UPDATE_FAILURE_DOWNLOAD_FAILED",
+		3: "UPDATE_FAILURE_VERIFY_FAILED",
+		4: "UPDATE_FAILURE_SWAP_FAILED",
+		5: "UPDATE_FAILURE_TRIAL_FAILED",
+	}
+	UpdateFailure_value = map[string]int32{
+		"UPDATE_FAILURE_UNSPECIFIED":     0,
+		"UPDATE_FAILURE_NO_SPACE":        1,
+		"UPDATE_FAILURE_DOWNLOAD_FAILED": 2,
+		"UPDATE_FAILURE_VERIFY_FAILED":   3,
+		"UPDATE_FAILURE_SWAP_FAILED":     4,
+		"UPDATE_FAILURE_TRIAL_FAILED":    5,
+	}
+)
+
+func (x UpdateFailure) Enum() *UpdateFailure {
+	p := new(UpdateFailure)
+	*p = x
+	return p
+}
+
+func (x UpdateFailure) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (UpdateFailure) Descriptor() protoreflect.EnumDescriptor {
+	return file_slipstream_link_v1_link_proto_enumTypes[2].Descriptor()
+}
+
+func (UpdateFailure) Type() protoreflect.EnumType {
+	return &file_slipstream_link_v1_link_proto_enumTypes[2]
+}
+
+func (x UpdateFailure) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use UpdateFailure.Descriptor instead.
+func (UpdateFailure) EnumDescriptor() ([]byte, []int) {
+	return file_slipstream_link_v1_link_proto_rawDescGZIP(), []int{2}
+}
+
 // ip is 4 or 16 bytes.
 type Address struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -1024,10 +1082,14 @@ func (x *Refused) GetReason() RefusedReason {
 }
 
 type GetManifestRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Os            string                 `protobuf:"bytes,1,opt,name=os,proto3" json:"os,omitempty"`
-	Arch          string                 `protobuf:"bytes,2,opt,name=arch,proto3" json:"arch,omitempty"`
-	InstallKind   InstallKind            `protobuf:"varint,3,opt,name=install_kind,json=installKind,proto3,enum=slipstream.link.v1.InstallKind" json:"install_kind,omitempty"`
+	state       protoimpl.MessageState `protogen:"open.v1"`
+	Os          string                 `protobuf:"bytes,1,opt,name=os,proto3" json:"os,omitempty"`
+	Arch        string                 `protobuf:"bytes,2,opt,name=arch,proto3" json:"arch,omitempty"`
+	InstallKind InstallKind            `protobuf:"varint,3,opt,name=install_kind,json=installKind,proto3,enum=slipstream.link.v1.InstallKind" json:"install_kind,omitempty"`
+	// failed_version is the version this Node last failed to update to, with
+	// failure saying why; empty when the last update didn't fail.
+	FailedVersion string        `protobuf:"bytes,4,opt,name=failed_version,json=failedVersion,proto3" json:"failed_version,omitempty"`
+	Failure       UpdateFailure `protobuf:"varint,5,opt,name=failure,proto3,enum=slipstream.link.v1.UpdateFailure" json:"failure,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1083,10 +1145,25 @@ func (x *GetManifestRequest) GetInstallKind() InstallKind {
 	return InstallKind_INSTALL_KIND_UNSPECIFIED
 }
 
+func (x *GetManifestRequest) GetFailedVersion() string {
+	if x != nil {
+		return x.FailedVersion
+	}
+	return ""
+}
+
+func (x *GetManifestRequest) GetFailure() UpdateFailure {
+	if x != nil {
+		return x.Failure
+	}
+	return UpdateFailure_UPDATE_FAILURE_UNSPECIFIED
+}
+
 // manifest is opaque here; its format belongs to the Updates spec.
 type GetManifestResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Manifest      []byte                 `protobuf:"bytes,1,opt,name=manifest,proto3" json:"manifest,omitempty"`
+	Signatures    [][]byte               `protobuf:"bytes,2,rep,name=signatures,proto3" json:"signatures,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1124,6 +1201,13 @@ func (*GetManifestResponse) Descriptor() ([]byte, []int) {
 func (x *GetManifestResponse) GetManifest() []byte {
 	if x != nil {
 		return x.Manifest
+	}
+	return nil
+}
+
+func (x *GetManifestResponse) GetSignatures() [][]byte {
+	if x != nil {
+		return x.Signatures
 	}
 	return nil
 }
@@ -1285,13 +1369,18 @@ const file_slipstream_link_v1_link_proto_rawDesc = "" +
 	"\taddresses\x18\x02 \x01(\v2!.slipstream.link.v1.PeerAddressesR\taddresses\x12/\n" +
 	"\x14issued_at_unix_micro\x18\x03 \x01(\x03R\x11issuedAtUnixMicro\"D\n" +
 	"\aRefused\x129\n" +
-	"\x06reason\x18\x01 \x01(\x0e2!.slipstream.link.v1.RefusedReasonR\x06reason\"|\n" +
+	"\x06reason\x18\x01 \x01(\x0e2!.slipstream.link.v1.RefusedReasonR\x06reason\"\xe0\x01\n" +
 	"\x12GetManifestRequest\x12\x0e\n" +
 	"\x02os\x18\x01 \x01(\tR\x02os\x12\x12\n" +
 	"\x04arch\x18\x02 \x01(\tR\x04arch\x12B\n" +
-	"\finstall_kind\x18\x03 \x01(\x0e2\x1f.slipstream.link.v1.InstallKindR\vinstallKind\"1\n" +
+	"\finstall_kind\x18\x03 \x01(\x0e2\x1f.slipstream.link.v1.InstallKindR\vinstallKind\x12%\n" +
+	"\x0efailed_version\x18\x04 \x01(\tR\rfailedVersion\x12;\n" +
+	"\afailure\x18\x05 \x01(\x0e2!.slipstream.link.v1.UpdateFailureR\afailure\"Q\n" +
 	"\x13GetManifestResponse\x12\x1a\n" +
-	"\bmanifest\x18\x01 \x01(\fR\bmanifest\"B\n" +
+	"\bmanifest\x18\x01 \x01(\fR\bmanifest\x12\x1e\n" +
+	"\n" +
+	"signatures\x18\x02 \x03(\fR\n" +
+	"signatures\"B\n" +
 	"\x14FetchArtifactRequest\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x16\n" +
 	"\x06offset\x18\x02 \x01(\x04R\x06offset\"+\n" +
@@ -1316,7 +1405,14 @@ const file_slipstream_link_v1_link_proto_rawDesc = "" +
 	"\x1dREFUSED_REASON_JOIN_CODE_USED\x10\x04\x12#\n" +
 	"\x1fREFUSED_REASON_NOT_A_CONTROLLER\x10\x05\x12\x1a\n" +
 	"\x16REFUSED_REASON_REMOVED\x10\x06\x12\x1d\n" +
-	"\x19REFUSED_REASON_SUPERSEDED\x10\a2\xa6\x01\n" +
+	"\x19REFUSED_REASON_SUPERSEDED\x10\a*\xd3\x01\n" +
+	"\rUpdateFailure\x12\x1e\n" +
+	"\x1aUPDATE_FAILURE_UNSPECIFIED\x10\x00\x12\x1b\n" +
+	"\x17UPDATE_FAILURE_NO_SPACE\x10\x01\x12\"\n" +
+	"\x1eUPDATE_FAILURE_DOWNLOAD_FAILED\x10\x02\x12 \n" +
+	"\x1cUPDATE_FAILURE_VERIFY_FAILED\x10\x03\x12\x1e\n" +
+	"\x1aUPDATE_FAILURE_SWAP_FAILED\x10\x04\x12\x1f\n" +
+	"\x1bUPDATE_FAILURE_TRIAL_FAILED\x10\x052\xa6\x01\n" +
 	"\vLinkService\x12I\n" +
 	"\x04Pair\x12\x1f.slipstream.link.v1.PairRequest\x1a .slipstream.link.v1.PairResponse\x12L\n" +
 	"\x05Hello\x12 .slipstream.link.v1.HelloRequest\x1a!.slipstream.link.v1.HelloResponse2\xd7\x01\n" +
@@ -1337,61 +1433,63 @@ func file_slipstream_link_v1_link_proto_rawDescGZIP() []byte {
 	return file_slipstream_link_v1_link_proto_rawDescData
 }
 
-var file_slipstream_link_v1_link_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
+var file_slipstream_link_v1_link_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
 var file_slipstream_link_v1_link_proto_msgTypes = make([]protoimpl.MessageInfo, 18)
 var file_slipstream_link_v1_link_proto_goTypes = []any{
 	(InstallKind)(0),              // 0: slipstream.link.v1.InstallKind
 	(RefusedReason)(0),            // 1: slipstream.link.v1.RefusedReason
-	(*Address)(nil),               // 2: slipstream.link.v1.Address
-	(*PeerAddresses)(nil),         // 3: slipstream.link.v1.PeerAddresses
-	(*NodeInfo)(nil),              // 4: slipstream.link.v1.NodeInfo
-	(*PairRequest)(nil),           // 5: slipstream.link.v1.PairRequest
-	(*PairResponse)(nil),          // 6: slipstream.link.v1.PairResponse
-	(*Paired)(nil),                // 7: slipstream.link.v1.Paired
-	(*SupersededProof)(nil),       // 8: slipstream.link.v1.SupersededProof
-	(*HelloRequest)(nil),          // 9: slipstream.link.v1.HelloRequest
-	(*HelloResponse)(nil),         // 10: slipstream.link.v1.HelloResponse
-	(*Welcome)(nil),               // 11: slipstream.link.v1.Welcome
-	(*Superseded)(nil),            // 12: slipstream.link.v1.Superseded
-	(*Redirect)(nil),              // 13: slipstream.link.v1.Redirect
-	(*HandoverNotice)(nil),        // 14: slipstream.link.v1.HandoverNotice
-	(*Refused)(nil),               // 15: slipstream.link.v1.Refused
-	(*GetManifestRequest)(nil),    // 16: slipstream.link.v1.GetManifestRequest
-	(*GetManifestResponse)(nil),   // 17: slipstream.link.v1.GetManifestResponse
-	(*FetchArtifactRequest)(nil),  // 18: slipstream.link.v1.FetchArtifactRequest
-	(*FetchArtifactResponse)(nil), // 19: slipstream.link.v1.FetchArtifactResponse
+	(UpdateFailure)(0),            // 2: slipstream.link.v1.UpdateFailure
+	(*Address)(nil),               // 3: slipstream.link.v1.Address
+	(*PeerAddresses)(nil),         // 4: slipstream.link.v1.PeerAddresses
+	(*NodeInfo)(nil),              // 5: slipstream.link.v1.NodeInfo
+	(*PairRequest)(nil),           // 6: slipstream.link.v1.PairRequest
+	(*PairResponse)(nil),          // 7: slipstream.link.v1.PairResponse
+	(*Paired)(nil),                // 8: slipstream.link.v1.Paired
+	(*SupersededProof)(nil),       // 9: slipstream.link.v1.SupersededProof
+	(*HelloRequest)(nil),          // 10: slipstream.link.v1.HelloRequest
+	(*HelloResponse)(nil),         // 11: slipstream.link.v1.HelloResponse
+	(*Welcome)(nil),               // 12: slipstream.link.v1.Welcome
+	(*Superseded)(nil),            // 13: slipstream.link.v1.Superseded
+	(*Redirect)(nil),              // 14: slipstream.link.v1.Redirect
+	(*HandoverNotice)(nil),        // 15: slipstream.link.v1.HandoverNotice
+	(*Refused)(nil),               // 16: slipstream.link.v1.Refused
+	(*GetManifestRequest)(nil),    // 17: slipstream.link.v1.GetManifestRequest
+	(*GetManifestResponse)(nil),   // 18: slipstream.link.v1.GetManifestResponse
+	(*FetchArtifactRequest)(nil),  // 19: slipstream.link.v1.FetchArtifactRequest
+	(*FetchArtifactResponse)(nil), // 20: slipstream.link.v1.FetchArtifactResponse
 }
 var file_slipstream_link_v1_link_proto_depIdxs = []int32{
-	2,  // 0: slipstream.link.v1.PeerAddresses.addresses:type_name -> slipstream.link.v1.Address
+	3,  // 0: slipstream.link.v1.PeerAddresses.addresses:type_name -> slipstream.link.v1.Address
 	0,  // 1: slipstream.link.v1.NodeInfo.install_kind:type_name -> slipstream.link.v1.InstallKind
-	3,  // 2: slipstream.link.v1.NodeInfo.addresses:type_name -> slipstream.link.v1.PeerAddresses
-	7,  // 3: slipstream.link.v1.PairResponse.paired:type_name -> slipstream.link.v1.Paired
-	15, // 4: slipstream.link.v1.PairResponse.refused:type_name -> slipstream.link.v1.Refused
-	8,  // 5: slipstream.link.v1.Paired.superseded:type_name -> slipstream.link.v1.SupersededProof
-	4,  // 6: slipstream.link.v1.HelloRequest.node:type_name -> slipstream.link.v1.NodeInfo
-	12, // 7: slipstream.link.v1.HelloRequest.superseded:type_name -> slipstream.link.v1.Superseded
-	11, // 8: slipstream.link.v1.HelloResponse.welcome:type_name -> slipstream.link.v1.Welcome
-	12, // 9: slipstream.link.v1.HelloResponse.superseded:type_name -> slipstream.link.v1.Superseded
-	13, // 10: slipstream.link.v1.HelloResponse.redirect:type_name -> slipstream.link.v1.Redirect
-	15, // 11: slipstream.link.v1.HelloResponse.refused:type_name -> slipstream.link.v1.Refused
-	4,  // 12: slipstream.link.v1.Welcome.node:type_name -> slipstream.link.v1.NodeInfo
-	3,  // 13: slipstream.link.v1.Superseded.addresses:type_name -> slipstream.link.v1.PeerAddresses
-	3,  // 14: slipstream.link.v1.HandoverNotice.addresses:type_name -> slipstream.link.v1.PeerAddresses
+	4,  // 2: slipstream.link.v1.NodeInfo.addresses:type_name -> slipstream.link.v1.PeerAddresses
+	8,  // 3: slipstream.link.v1.PairResponse.paired:type_name -> slipstream.link.v1.Paired
+	16, // 4: slipstream.link.v1.PairResponse.refused:type_name -> slipstream.link.v1.Refused
+	9,  // 5: slipstream.link.v1.Paired.superseded:type_name -> slipstream.link.v1.SupersededProof
+	5,  // 6: slipstream.link.v1.HelloRequest.node:type_name -> slipstream.link.v1.NodeInfo
+	13, // 7: slipstream.link.v1.HelloRequest.superseded:type_name -> slipstream.link.v1.Superseded
+	12, // 8: slipstream.link.v1.HelloResponse.welcome:type_name -> slipstream.link.v1.Welcome
+	13, // 9: slipstream.link.v1.HelloResponse.superseded:type_name -> slipstream.link.v1.Superseded
+	14, // 10: slipstream.link.v1.HelloResponse.redirect:type_name -> slipstream.link.v1.Redirect
+	16, // 11: slipstream.link.v1.HelloResponse.refused:type_name -> slipstream.link.v1.Refused
+	5,  // 12: slipstream.link.v1.Welcome.node:type_name -> slipstream.link.v1.NodeInfo
+	4,  // 13: slipstream.link.v1.Superseded.addresses:type_name -> slipstream.link.v1.PeerAddresses
+	4,  // 14: slipstream.link.v1.HandoverNotice.addresses:type_name -> slipstream.link.v1.PeerAddresses
 	1,  // 15: slipstream.link.v1.Refused.reason:type_name -> slipstream.link.v1.RefusedReason
 	0,  // 16: slipstream.link.v1.GetManifestRequest.install_kind:type_name -> slipstream.link.v1.InstallKind
-	5,  // 17: slipstream.link.v1.LinkService.Pair:input_type -> slipstream.link.v1.PairRequest
-	9,  // 18: slipstream.link.v1.LinkService.Hello:input_type -> slipstream.link.v1.HelloRequest
-	16, // 19: slipstream.link.v1.UpdateService.GetManifest:input_type -> slipstream.link.v1.GetManifestRequest
-	18, // 20: slipstream.link.v1.UpdateService.FetchArtifact:input_type -> slipstream.link.v1.FetchArtifactRequest
-	6,  // 21: slipstream.link.v1.LinkService.Pair:output_type -> slipstream.link.v1.PairResponse
-	10, // 22: slipstream.link.v1.LinkService.Hello:output_type -> slipstream.link.v1.HelloResponse
-	17, // 23: slipstream.link.v1.UpdateService.GetManifest:output_type -> slipstream.link.v1.GetManifestResponse
-	19, // 24: slipstream.link.v1.UpdateService.FetchArtifact:output_type -> slipstream.link.v1.FetchArtifactResponse
-	21, // [21:25] is the sub-list for method output_type
-	17, // [17:21] is the sub-list for method input_type
-	17, // [17:17] is the sub-list for extension type_name
-	17, // [17:17] is the sub-list for extension extendee
-	0,  // [0:17] is the sub-list for field type_name
+	2,  // 17: slipstream.link.v1.GetManifestRequest.failure:type_name -> slipstream.link.v1.UpdateFailure
+	6,  // 18: slipstream.link.v1.LinkService.Pair:input_type -> slipstream.link.v1.PairRequest
+	10, // 19: slipstream.link.v1.LinkService.Hello:input_type -> slipstream.link.v1.HelloRequest
+	17, // 20: slipstream.link.v1.UpdateService.GetManifest:input_type -> slipstream.link.v1.GetManifestRequest
+	19, // 21: slipstream.link.v1.UpdateService.FetchArtifact:input_type -> slipstream.link.v1.FetchArtifactRequest
+	7,  // 22: slipstream.link.v1.LinkService.Pair:output_type -> slipstream.link.v1.PairResponse
+	11, // 23: slipstream.link.v1.LinkService.Hello:output_type -> slipstream.link.v1.HelloResponse
+	18, // 24: slipstream.link.v1.UpdateService.GetManifest:output_type -> slipstream.link.v1.GetManifestResponse
+	20, // 25: slipstream.link.v1.UpdateService.FetchArtifact:output_type -> slipstream.link.v1.FetchArtifactResponse
+	22, // [22:26] is the sub-list for method output_type
+	18, // [18:22] is the sub-list for method input_type
+	18, // [18:18] is the sub-list for extension type_name
+	18, // [18:18] is the sub-list for extension extendee
+	0,  // [0:18] is the sub-list for field type_name
 }
 
 func init() { file_slipstream_link_v1_link_proto_init() }
@@ -1414,7 +1512,7 @@ func file_slipstream_link_v1_link_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_slipstream_link_v1_link_proto_rawDesc), len(file_slipstream_link_v1_link_proto_rawDesc)),
-			NumEnums:      2,
+			NumEnums:      3,
 			NumMessages:   18,
 			NumExtensions: 0,
 			NumServices:   2,

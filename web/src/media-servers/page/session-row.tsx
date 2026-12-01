@@ -13,10 +13,10 @@ import { decisionTerm, nowPlayingLine } from "./playback-words";
 function SessionDetail({ server, session }: { server: Server; session: Session }) {
   const line = nowPlayingLine(server.name, session);
   return (
-    <div className="flex flex-col gap-1 pt-1 pb-1 text-meta text-ink-2">
+    <div className="flex flex-col gap-1 pt-1 pb-1 text-small text-muted">
       {line !== undefined && <p className="text-pretty">{line}</p>}
       <Details>
-        <div className="flex flex-col gap-1 text-meta">
+        <div className="flex flex-col gap-1 text-small">
           <Data className="[overflow-wrap:anywhere]">{session.path}</Data>
           {session.reasons.length > 0 && (
             <span>{`Reasons from ${server.name}: ${session.reasons.join(", ")}`}</span>

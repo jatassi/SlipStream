@@ -25,9 +25,9 @@ export function BackupsList({ list, ...rows }: Rows & { list: BackupsBackupList 
   return (
     <Section title="Backups" count={list.backups.length} action={<BackUpNow />}>
       {list.backups.length === 0 ? (
-        <p className="text-ink-2">No Backups yet.</p>
+        <p className="text-muted">No Backups yet.</p>
       ) : (
-        <ul aria-label="Backups" className="rounded-card bg-glass ring-1 ring-hairline ring-inset">
+        <ul aria-label="Backups" className="rounded-card bg-panel ring-1 ring-line ring-inset">
           {list.backups.map((backup) => (
             <BackupRow key={backup.id} backup={backup} {...rows} />
           ))}

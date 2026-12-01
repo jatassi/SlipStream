@@ -9,7 +9,7 @@ import { clauseOf } from "./condition-words";
 import { type ConditionDraft, type Kind, type Problems, blankValue, valueWords } from "./draft";
 import { ValueField } from "./value-field";
 
-const metaLook = "text-meta text-ink-3 in-data-[density=touch]:text-body-touch";
+const metaLook = "text-small text-muted in-data-[density=touch]:text-body";
 
 function Flag({
   label,
@@ -102,7 +102,7 @@ function KindField({
           onChange({ ...condition, kind, value: blankValue(kind) });
         }}
       />
-      {problem !== undefined && <p className="mt-1.5 text-meta text-fail-ink">{problem}</p>}
+      {problem !== undefined && <p className="mt-1.5 text-small text-bad-text">{problem}</p>}
     </div>
   );
 }

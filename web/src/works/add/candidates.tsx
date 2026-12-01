@@ -43,10 +43,10 @@ function Meta({ type, candidate }: { type: WorksContentType; candidate: WorksCan
     <>
       <span className="block truncate">{facts.join(" · ")}</span>
       {candidate.unlisted ? (
-        <span className="block whitespace-normal text-ink-2">{unlistedLine(type)}</span>
+        <span className="block whitespace-normal text-muted">{unlistedLine(type)}</span>
       ) : (
         candidate.overview !== "" && (
-          <span className="block truncate text-ink-2">{candidate.overview}</span>
+          <span className="block truncate text-muted">{candidate.overview}</span>
         )
       )}
     </>

@@ -79,7 +79,7 @@ export function KeySteps({
             { label: paste, children: <KeyField form={form} /> },
           ]}
         />
-        <p className="text-meta text-ink-3 in-data-[density=touch]:text-body-touch">
+        <p className="text-small text-muted in-data-[density=touch]:text-body">
           {passwordWords(provider)}
         </p>
         <DialogActions>

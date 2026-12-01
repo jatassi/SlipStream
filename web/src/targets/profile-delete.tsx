@@ -42,7 +42,7 @@ function DeleteForm({
   );
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-ink-2">{movingOf(profile.works)}</p>
+      <p className="text-muted">{movingOf(profile.works)}</p>
       <Select
         label="Move its Works to"
         options={replacements.map((candidate) => ({ value: candidate.id, label: candidate.name }))}

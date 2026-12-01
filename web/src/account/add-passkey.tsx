@@ -46,7 +46,7 @@ function AddPasskeyBody({ onDone }: { onDone: () => void }) {
   const support = usePasskeySupport();
   const { busy, failure, add } = useAddPasskey(onDone);
   return (
-    <div className="flex flex-col gap-4 text-ink-2">
+    <div className="flex flex-col gap-4 text-muted">
       <p>{support.available ? passkeyPitch(location.hostname) : support.why}</p>
       {failure !== undefined && (
         <SignalLine tone="fail" announce>

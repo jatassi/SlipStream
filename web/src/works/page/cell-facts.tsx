@@ -21,7 +21,7 @@ import { GrabNowButton } from "./grab-now";
 
 function FileFacts({ file }: { file: FilesLibraryFile }) {
   return (
-    <span className="text-meta text-ink-3">
+    <span className="text-small text-muted">
       <Data>
         <Quality quality={file.quality} look="word" /> · {file.probe.width}×{file.probe.height} ·{" "}
         {bytes(file.size)}
@@ -32,7 +32,7 @@ function FileFacts({ file }: { file: FilesLibraryFile }) {
 
 function Replaces({ file }: { file: FilesLibraryFile }) {
   return (
-    <span className="text-meta text-ink-3">
+    <span className="text-small text-muted">
       Replaces <Quality quality={file.quality} look="word" />
     </span>
   );
@@ -62,10 +62,10 @@ function HeldFacts({ held, grabs }: { held: Held; grabs: readonly GrabsGrab[] })
   return (
     <>
       {held.step !== null && (
-        <span className="text-meta text-ink-2">{stepWords[held.step](node)}</span>
+        <span className="text-small text-muted">{stepWords[held.step](node)}</span>
       )}
       {held.until !== null && (
-        <span className="text-meta text-ink-3">{delayWords(held.until, clock)}</span>
+        <span className="text-small text-muted">{delayWords(held.until, clock)}</span>
       )}
     </>
   );
@@ -79,10 +79,10 @@ function SearchFacts({ cell, workId }: { cell: Searchable; workId: string }) {
   const clock = useClock();
   return (
     <>
-      {cell.gone && <span className="text-meta text-ink-3">File gone</span>}
+      {cell.gone && <span className="text-small text-muted">File gone</span>}
       {cell.waitUntil !== null && (
         <>
-          <span className="text-meta text-ink-2">
+          <span className="text-small text-muted">
             {waitWords(cell.candidates, cell.waitUntil, clock)}
           </span>
           <GrabNowButton
@@ -136,7 +136,7 @@ function StateFacts({ cell, grabs }: { cell: FilesCell; grabs: readonly GrabsGra
       return (
         <>
           {grab !== undefined && isFailed(grab) && (
-            <span className="line-clamp-2 text-meta text-ink-3">{grab.failure.cause}</span>
+            <span className="line-clamp-2 text-small text-muted">{grab.failure.cause}</span>
           )}
           {cell.file !== null && <FileFacts file={cell.file} />}
         </>

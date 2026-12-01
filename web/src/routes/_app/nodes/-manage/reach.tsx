@@ -87,7 +87,7 @@ function StopDialing({ node, controller, onChanged }: Omit<Props, "onClose">) {
       >
         Stop connecting from {controller}
       </Button>
-      <p className="text-meta text-ink-3">
+      <p className="text-small text-muted">
         After this, {node.name} connects to {controller} itself.
       </p>
       {failure !== undefined && (
@@ -116,7 +116,7 @@ export function ReachDialog({ node, controller, onClose, onChanged }: Props) {
       }}
     >
       <div className="flex flex-col gap-6">
-        <p className="text-ink-2">
+        <p className="text-muted">
           {dials.length === 0
             ? `${node.name} connects to ${controller}. If ${node.name} can't reach ${controller}, ${controller} can connect to it instead.`
             : `${controller} connects to ${node.name} at ${dials.join(", ")}.`}

@@ -547,6 +547,12 @@
               "all",
               "local"
             ]
+          },
+          "install": {
+            "type": "string",
+            "enum": [
+              "docker"
+            ]
           }
         },
         "additionalProperties": false,
@@ -1849,6 +1855,37 @@
         "requests": {
           "properties": {
             "settle": {
+              "type": "string",
+              "pattern": "^[-+]?(0|(([0-9]+(\\.[0-9]*)?|\\.[0-9]+)(ns|us|µs|μs|ms|s|m|h))+)$"
+            }
+          },
+          "additionalProperties": false,
+          "type": "object"
+        },
+        "updates": {
+          "properties": {
+            "quiesce": {
+              "type": "string",
+              "pattern": "^[-+]?(0|(([0-9]+(\\.[0-9]*)?|\\.[0-9]+)(ns|us|µs|μs|ms|s|m|h))+)$"
+            },
+            "trial": {
+              "type": "string",
+              "pattern": "^[-+]?(0|(([0-9]+(\\.[0-9]*)?|\\.[0-9]+)(ns|us|µs|μs|ms|s|m|h))+)$"
+            },
+            "trial_attempts": {
+              "type": "integer"
+            },
+            "windows_retry": {
+              "type": "string",
+              "pattern": "^[-+]?(0|(([0-9]+(\\.[0-9]*)?|\\.[0-9]+)(ns|us|µs|μs|ms|s|m|h))+)$"
+            },
+            "fetch_streams": {
+              "type": "integer"
+            },
+            "check_failures": {
+              "type": "integer"
+            },
+            "ask_again": {
               "type": "string",
               "pattern": "^[-+]?(0|(([0-9]+(\\.[0-9]*)?|\\.[0-9]+)(ns|us|µs|μs|ms|s|m|h))+)$"
             }
@@ -4239,6 +4276,20 @@
         ]
       },
       "type": "array"
+    },
+    "updates": {
+      "properties": {
+        "cues": {
+          "items": {
+            "type": "string",
+            "pattern": "^trial-(exits|hangs)(:[a-z][a-z0-9-]{0,15})?$"
+          },
+          "type": "array",
+          "uniqueItems": true
+        }
+      },
+      "additionalProperties": false,
+      "type": "object"
     }
   },
   "additionalProperties": false,

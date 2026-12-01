@@ -28,10 +28,10 @@ export function Toasts() {
 }
 
 const capsule =
-  "flex max-w-[min(440px,calc(100vw-32px))] items-center gap-3 rounded-capsule bg-solid px-4 py-3 text-body font-medium text-on-solid shadow-toast [transform:translate(var(--toast-swipe-movement-x),var(--toast-swipe-movement-y))] transition-[translate,opacity] duration-[220ms] ease-standard data-limited:hidden data-swiping:duration-0 data-starting-style:opacity-0 data-ending-style:opacity-0 motion-safe:data-starting-style:-translate-y-2 motion-safe:data-ending-style:-translate-y-2";
+  "flex max-w-[min(440px,calc(100vw-32px))] items-center gap-3 rounded-pill bg-ink px-4 py-3 text-body font-strong text-on-ink shadow-halo [transform:translate(var(--toast-swipe-movement-x),var(--toast-swipe-movement-y))] transition-[translate,opacity] duration-[220ms] ease-kit data-limited:hidden data-swiping:duration-0 data-starting-style:opacity-0 data-ending-style:opacity-0 motion-safe:data-starting-style:-translate-y-2 motion-safe:data-ending-style:-translate-y-2";
 
 const onSolidButton =
-  "shrink-0 rounded-capsule text-on-solid hover:bg-on-solid/10 focus-visible:outline-on-solid";
+  "shrink-0 rounded-pill text-on-ink hover:bg-on-ink/10 focus-visible:outline-on-ink";
 
 function ToastList() {
   return Toast.useToastManager().toasts.map((item) => (
@@ -44,7 +44,7 @@ function ToastList() {
             onClick={() => {
               toastManager.close(item.id);
             }}
-            className={`${onSolidButton} h-7 px-3 text-button ring-1 ring-on-solid/20 ring-inset`}
+            className={`${onSolidButton} h-7 px-3 text-body font-strong ring-1 ring-on-ink/20 ring-inset`}
           />
           <Toast.Close
             aria-label="Dismiss"

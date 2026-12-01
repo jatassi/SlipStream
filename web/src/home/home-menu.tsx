@@ -23,7 +23,7 @@ function RowsField() {
   }
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-ink-2">How many entries Needs you, Jobs and Recent each show.</p>
+      <p className="text-muted">How many entries Needs you, Jobs and Recent each show.</p>
       <SettingField
         field={rows}
         onSave={async (value) => {

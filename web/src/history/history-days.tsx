@@ -40,7 +40,7 @@ export function DayLists({
 }) {
   return daysOf(entries, useClock()).map(({ heading, entries: onDay }) => (
     <section key={heading} className="not-first:mt-5">
-      <h3 className="mb-2 text-meta font-semibold text-ink-2">{heading}</h3>
+      <h3 className="mb-2 text-small font-title text-muted">{heading}</h3>
       <List label={heading}>
         {onDay.map((entry) => (
           <HistoryRow key={entry.id} entry={entry} poster={poster} />

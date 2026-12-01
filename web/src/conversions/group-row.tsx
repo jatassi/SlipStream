@@ -33,7 +33,7 @@ export function GroupRow({ group }: { group: ConversionsConversionGroup }) {
             setOpen(!open);
           }}
         >
-          <span className="flex text-ink-4">
+          <span className="flex text-faint">
             <Chevron />
           </span>
           <Lines first={group.label} second={groupWords(group)} />

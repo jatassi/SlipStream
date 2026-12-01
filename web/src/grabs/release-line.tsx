@@ -83,7 +83,7 @@ function scoreWords(release: GrabsListedRelease, names: RunNames): string | unde
 
 function Reasons({ reasons }: { reasons: readonly GrabsWordedReason[] }) {
   return (
-    <ul aria-label="Reasons" className="flex list-disc flex-col gap-0.5 pl-5 text-ink-2">
+    <ul aria-label="Reasons" className="flex list-disc flex-col gap-0.5 pl-5 text-muted">
       {reasons.map((reason, at) => (
         // oxlint-disable-next-line react/no-array-index-key -- a reason has no id, and the list never reorders
         <li key={at}>{reason.words}</li>
@@ -112,12 +112,12 @@ export function ReleaseLine({
       release={release}
       heard={{ indexers: [release.indexerName], seeders: release.seeders }}
     >
-      <p className="text-ink-2">
+      <p className="text-muted">
         {outcomeWords(release, names)}
         {copyWords(release, names)}
       </p>
       {release.reasons.length > 0 && <Reasons reasons={release.reasons} />}
-      {scores !== undefined && <p className="text-meta text-ink-3">{scores}</p>}
+      {scores !== undefined && <p className="text-small text-muted">{scores}</p>}
       <Button
         look="ghost"
         size="small"

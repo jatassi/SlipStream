@@ -12,6 +12,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"slices"
 	"time"
 
 	"github.com/jatassi/slipstream/internal/atomicfile"
@@ -229,13 +230,7 @@ func (st *Staged) Commit(ctx context.Context, s *Stager, c Confirm) error {
 	}
 	dir := s.Engine.cfg.Dir
 	m := st.opened.Manifest()
-	op := &lifecycle.Restore{
-		Stage: lifecycle.Staged, Cause: st.cause, NewMachine: st.Summary.NewMachine, Typed: st.typed,
-		Backup: lifecycle.Backup{Name: archive.NameOf(m).String(), TakenAt: m.TakenAt, Version: m.Version, ControllerKey: m.ControllerKey},
-	}
-	for _, id := range c.Remove {
-		op.Remove = append(op.Remove, id.String())
-	}
+	op := st.restore(c)
 	var id [16]byte
 	if _, err := io.ReadFull(rand.Reader, id[:]); err != nil {
 		return fmt.Errorf("draw a restore id: %w", err)
@@ -272,6 +267,66 @@ func (st *Staged) Commit(ctx context.Context, s *Stager, c Confirm) error {
 		}
 	}
 	return lifecycle.Dir{Path: dir, Retry: s.Engine.cfg.Timings.WindowsRetry}.Begin(op)
+}
+
+func (st *Staged) restore(c Confirm) *lifecycle.Restore {
+	op := &lifecycle.Restore{Stage: lifecycle.Staged, Cause: st.cause, NewMachine: st.Summary.NewMachine, Typed: st.typed, Backup: st.Backup()}
+	for _, id := range c.Remove {
+		op.Remove = append(op.Remove, id.String())
+	}
+	return op
+}
+
+// CommitOver is Commit for a manual rollback, in Commit's order: the
+// before-restore Backup and the vault merge in place, then one Advance
+// from the update record at quiescing to the restore carrying rb, whose
+// id is the run's (R4). It never Begins.
+func (st *Staged) CommitOver(ctx context.Context, s *Stager, c Confirm, rb lifecycle.RolledBack) error {
+	d := lifecycle.Dir{Path: s.Engine.cfg.Dir, Retry: s.Engine.cfg.Timings.WindowsRetry}
+	rec, ok, err := d.Read()
+	if err != nil {
+		return err
+	}
+	u, isUpdate := rec.(*lifecycle.Update)
+	if !ok || !isUpdate {
+		return errors.New("a manual rollback commits over its update record, and none is begun")
+	}
+	if _, end, err := lifecycle.UpdateStep(u.Stage, lifecycle.RollsBack); err != nil || end != lifecycle.Restores {
+		return errors.Join(err, fmt.Errorf("an update at %s doesn't roll back", u.Stage))
+	}
+	op := st.restore(c)
+	op.ID, op.RolledBack = rb.RunID, &rb
+	stagedKey, err := os.ReadFile(restored(s.Engine.cfg.Dir, VaultFile))
+	if err != nil {
+		return fmt.Errorf("read the staged %s: %w", VaultFile, err)
+	}
+	vault, err := st.inPlace(ctx, s, op, stagedKey)
+	if err != nil {
+		return err
+	}
+	if err := atomicfile.Replace(restored(s.Engine.cfg.Dir, VaultFile), vault, s.Engine.cfg.Timings.WindowsRetry); err != nil {
+		return fmt.Errorf("write the staged %s: %w", VaultFile, err)
+	}
+	return d.Advance(op)
+}
+
+// StageListed stages the listed Backup named name with the passphrase it
+// was taken with, which s.Keys's backup.key holds.
+func (s *Stager) StageListed(ctx context.Context, name string, cause lifecycle.Cause) (*Staged, error) {
+	listed := s.Engine.cfg.Index.Read().Backups
+	i := slices.IndexFunc(listed, func(b Entry) bool { return b.Name.String() == name && b.State == Verified && b.Local })
+	if i < 0 {
+		return nil, fmt.Errorf("the Backup %s isn't listed", name)
+	}
+	vault, err := s.Engine.Vault(s.Keys)
+	if err != nil {
+		return nil, err
+	}
+	pass, ok := vault.Passphrase(listed[i].Generation)
+	if !ok {
+		return nil, fmt.Errorf("backup.key holds no passphrase for the Backup %s", name)
+	}
+	return s.Stage(ctx, s.Engine.path(listed[i].Name), pass, false, cause)
 }
 
 // inPlace takes the before-restore Backup into the kept index and answers

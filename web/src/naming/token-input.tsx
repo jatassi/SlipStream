@@ -76,7 +76,7 @@ function SuggestionList({
   onChoose: (index: number) => void;
 }) {
   return (
-    <div className="absolute inset-x-0 top-full z-10 mt-1.5 flex max-h-64 flex-col overflow-hidden rounded-card bg-popover p-1 text-ink-1 shadow-float backdrop-blur-[30px] backdrop-saturate-[1.7]">
+    <div className="absolute inset-x-0 top-full z-10 mt-1.5 flex max-h-64 flex-col overflow-hidden rounded-card bg-overlay p-1 text-text shadow-halo backdrop-blur-[30px] backdrop-saturate-[1.7]">
       <VirtualListbox
         id={id}
         label="Tokens"
@@ -87,10 +87,10 @@ function SuggestionList({
         onChoose={onChoose}
         renderRow={(token, isActive) => (
           <span
-            className={`flex h-9 cursor-default items-center justify-between gap-3 rounded-item px-3 select-none ${isActive ? "bg-fill-hover" : ""}`}
+            className={`flex h-9 cursor-default items-center justify-between gap-3 rounded-field px-3 select-none ${isActive ? "bg-btn2h" : ""}`}
           >
             <span className="shrink-0">{token.name}</span>
-            <span className="truncate text-meta text-ink-3">{token.example}</span>
+            <span className="truncate text-small text-muted">{token.example}</span>
           </span>
         )}
       />

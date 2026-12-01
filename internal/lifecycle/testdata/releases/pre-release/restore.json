@@ -1,0 +1,1 @@
+{"format":1,"op":"restore","restore":{"id":"r-8d3k","stage":"swapped","cause":"restore","backup":{"name":"slipstream-20261114T040012Z-2.1.0-scheduled-7k3m.tar.zst.age","takenAt":"2026-11-14T04:00:12Z","version":"2.1.0","controllerKey":"AQI="},"newMachine":true,"remove":["node-1"],"removedKeys":["Aw=="],"typed":true,"superseded":[{"oldKey":"AQI=","proof":"BA=="}]}}

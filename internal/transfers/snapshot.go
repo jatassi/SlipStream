@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/jatassi/slipstream/internal/health"
+	"github.com/jatassi/slipstream/internal/jobs"
 	"github.com/jatassi/slipstream/internal/nodes"
 	tv1 "github.com/jatassi/slipstream/internal/pb/slipstream/transfer/v1"
 	"github.com/jatassi/slipstream/internal/role"
@@ -35,9 +36,9 @@ type snapshot struct {
 	sources   map[sourceAt]source.Readiness
 	peers     map[role.NodeID]nodes.Peer
 	// lowWait is how long a Low Transfer waits behind Normal ones, and
-	// paused holds every Transfer while the library is Reconciling.
+	// gate is why Transfers wait to start.
 	lowWait time.Duration
-	paused  bool
+	gate    jobs.Reason
 	// purposes: registered before Run.
 	purposes map[PurposeKind]Purpose
 	// ends: the Board's Changed.
@@ -88,7 +89,7 @@ func (t *Transfers) take(ctx context.Context, rd storage.Reader[storage.Library]
 	if s.lowWait, err = t.cfg.LowWait(ctx, rd); err != nil {
 		return snapshot{}, err
 	}
-	if s.paused, err = t.cfg.Paused(ctx, rd); err != nil {
+	if s.gate, err = t.cfg.Gate.Start(ctx, rd); err != nil {
 		return snapshot{}, err
 	}
 	t.remember(&s, board)

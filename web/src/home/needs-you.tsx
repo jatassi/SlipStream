@@ -32,7 +32,7 @@ function FailedRow({ grab, work }: { grab: FailedGrab; work: string }) {
         verdict={recovery === null ? cause : `${cause} ${recovery}`}
         at={grab.history.at(-1)?.at ?? grab.createdAt}
       >
-        <p className="text-fail-dim">{message}</p>
+        <p className="text-muted">{message}</p>
       </SignalRow>
     </div>
   );

@@ -15,7 +15,7 @@ export const terms = {
 export type TermId = keyof typeof terms;
 
 const look =
-  "cursor-help rounded-item underline decoration-ink-3 decoration-dotted underline-offset-4 hover:text-ink-1";
+  "cursor-help rounded-field underline decoration-muted decoration-dotted underline-offset-4 hover:text-text";
 
 /** A term in a sentence that opens its definition on hover, or on press where nothing hovers. */
 export function Term({ id }: { id: TermId }) {
@@ -30,7 +30,7 @@ export function Term({ id }: { id: TermId }) {
         </button>
       }
     >
-      <p className="text-ink-1">{definition}</p>
+      <p className="text-text">{definition}</p>
     </Popover>
   );
 }

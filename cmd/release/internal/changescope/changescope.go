@@ -46,12 +46,11 @@ func Of(changes []nativetouch.Change) Scope {
 
 // inertRoots name paths no CI check reads, and a path belongs here only while
 // that holds. readByChecks are the exceptions, a path or a folder ending in /:
-// the parity-owners lint reads docs/parity-matrix.md, the tokens generated and
-// contrast checks read DESIGN.md, and the vendor-synced lint reads the
-// vendored anatomy skill.
+// the parity-owners lint reads docs/parity-matrix.md, and the vendor-synced
+// lint reads the vendored anatomy skill.
 var (
 	inertRoots   = []string{"docs/", ".agents/", ".claude/", ".grok/"}
-	readByChecks = []string{"docs/parity-matrix.md", "DESIGN.md", ".claude/skills/anatomy/"}
+	readByChecks = []string{"docs/parity-matrix.md", ".claude/skills/anatomy/"}
 )
 
 func inert(p string) bool {
@@ -101,7 +100,7 @@ func Packaging(changes []nativetouch.Change) bool { return touches(changes, pack
 var diagramRoots = []string{
 	"web/src/diagram/", "web/src/routes/_app/nodes/", "web/src/nodes/", "web/src/live/",
 	"web/src/ui/", "web/src/api/", "web/src/shell/",
-	"web/src/format.ts", "web/src/styles.css", "web/src/theme.gen.css",
+	"web/src/format.ts", "web/src/styles.css",
 	"web/scripts/", "web/vendor/anatomy/", ".claude/skills/anatomy/",
 	"web/vite.config.ts", "web/package.json", "web/bun.lock", "web/patches/", "web/tsconfig.json",
 }

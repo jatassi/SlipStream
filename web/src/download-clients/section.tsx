@@ -26,7 +26,7 @@ function DownloadClientsSection() {
         {cards.length === 0 ? (
           <Empty look="sheet">
             No Node downloads yet. Give a Node the Downloading Role on the{" "}
-            <Link to="/nodes" className="text-ink-1 underline">
+            <Link to="/nodes" className="text-text underline">
               Nodes page
             </Link>
             , and its built-in client shows here.

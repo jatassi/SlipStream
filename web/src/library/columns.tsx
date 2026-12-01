@@ -56,7 +56,7 @@ const coreColumns: { readonly [K in CoreColumn]: Omit<ColumnDef, "key"> } = {
     cell: (work, { roots }) => {
       const path = work.rootId === undefined ? undefined : roots.get(work.rootId);
       return path === undefined ? (
-        <span className="text-ink-3">{noRoot}</span>
+        <span className="text-muted">{noRoot}</span>
       ) : (
         <Data>{path}</Data>
       );

@@ -21,7 +21,7 @@ export function HomedIndexers({ node }: { node: NodesNode }) {
             <Link
               to="/settings/$section"
               params={{ section: "indexers" }}
-              className="text-ink-1 underline"
+              className="text-text underline"
             >
               Indexers
             </Link>

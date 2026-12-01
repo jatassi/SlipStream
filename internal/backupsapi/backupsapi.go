@@ -135,6 +135,7 @@ func Routes(r *api.Router, k Keeper) {
 		ID: "backUpNow", Method: http.MethodPost, Path: "/backups",
 		Summary: "Start a Backup now. The Backup task's run shows how it went",
 		Status:  http.StatusAccepted,
+		Errors:  []*api.Code{api.Updating},
 	}, h.backUpNow)
 	api.Register(o, api.Admin, api.Op{
 		ID: "deleteBackup", Method: http.MethodDelete, Path: "/backups/{backupId}",
@@ -169,6 +170,7 @@ func Routes(r *api.Router, k Keeper) {
 		ID: "replaceBackupPassphrase", Method: http.MethodPost, Path: "/backups/passphrase",
 		Summary: "Make a new Backup passphrase and start a Backup with it",
 		Status:  http.StatusAccepted,
+		Errors:  []*api.Code{api.Updating},
 	}, h.replacePassphrase)
 	api.Register(o, api.Admin, api.Op{
 		ID: "saveBackupPassphrase", Method: http.MethodPost, Path: "/backups/passphrase/saved",

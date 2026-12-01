@@ -31,7 +31,7 @@ function ChangeFolder({
         }
       }}
       lead={
-        <p className="text-ink-2">
+        <p className="text-muted">
           Pick the folder that holds the {row.step.label} now, on this Controller or any paired
           Node.
         </p>
@@ -50,16 +50,16 @@ function StandingLine({ standing }: { standing: Standing }) {
   switch (standing.kind) {
     case "checking":
       return (
-        <p className="flex items-center gap-2 text-ink-2">
+        <p className="flex items-center gap-2 text-muted">
           <Spinner />
           Checking the folder…
         </p>
       );
     case "found":
-      return <p className="text-ink-2">The folder is there.</p>;
+      return <p className="text-muted">The folder is there.</p>;
     case "refused":
       return (
-        <p className="text-fail-ink">
+        <p className="text-bad-text">
           {standing.missing === null
             ? standing.sentence
             : `${filesWords(standing.missing)} ${standing.missing === 1 ? "isn't" : "aren't"} in this folder.`}
@@ -135,7 +135,7 @@ export function FolderRow({
       wrap
       detail={
         <div className="flex flex-col gap-2 pb-1">
-          <p className="text-meta text-ink-3">
+          <p className="text-small text-muted">
             <Data>{place.path}</Data> on {node}
           </p>
           <StandingLine standing={standing} />

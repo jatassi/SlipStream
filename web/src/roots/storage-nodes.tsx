@@ -48,12 +48,12 @@ export function NodeSelect({
         />
       )}
       {others.map((node) => (
-        <p key={node.id} className="text-meta text-ink-3 in-data-[density=touch]:text-body-touch">
+        <p key={node.id} className="text-small text-muted in-data-[density=touch]:text-body">
           To put a root on {node.name}, give it Storage in{" "}
           <Link
             to="/nodes/$nodeId/roles"
             params={{ nodeId: node.id }}
-            className="text-ink-2 underline hover:text-ink-1"
+            className="text-muted underline hover:text-text"
           >
             its Roles
           </Link>

@@ -16,11 +16,11 @@ function AwaySolver({
 }) {
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-ink-1">
+      <p className="text-text">
         {`${node.name} is ${awayWords[away]}. You can change its Challenge solver once it's back, because saving tests the solver from ${node.name}.`}
       </p>
       {solver.address === null ? (
-        <p className="text-ink-3">{node.name} has no Challenge solver.</p>
+        <p className="text-muted">{node.name} has no Challenge solver.</p>
       ) : (
         <>
           <ReadOnlyField label="Address" value={solver.address} />
@@ -36,7 +36,7 @@ export function ChallengeSolver({ node }: { node: NodesNode }) {
   const solver = useGetChallengeSolverSuspense(node.id).data;
   return (
     <Section title="Challenge solver">
-      <p className="mb-4 text-ink-2">
+      <p className="mb-4 text-muted">
         Some sites sit behind a browser challenge. A solver clears it for each request {node.name}{" "}
         sends them.
       </p>

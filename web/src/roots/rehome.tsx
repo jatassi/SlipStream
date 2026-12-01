@@ -58,7 +58,7 @@ export function RehomeForm({
   const { editing, saving, missing, moved } = useRehome(root, label, onSaved);
   return (
     <PlaceForm editing={editing} onSubmit={() => void saving.run()}>
-      <p className="text-ink-3">
+      <p className="text-muted">
         Point the root at the folder where its files are now. SlipStream first checks that every
         recorded file is there. It doesn&apos;t move any files.
       </p>

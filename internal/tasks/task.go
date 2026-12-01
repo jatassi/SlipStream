@@ -66,6 +66,9 @@ type Task struct {
 	Cadence Cadence
 	// Overdue is the task's rule when its override is null.
 	Overdue Overdue
+	// FixedOverdue makes Overdue the task's only rule: no override is
+	// shown or honored.
+	FixedOverdue bool
 	// Noun counts units in a run's summary and its progress: "5 of 6 steps".
 	Noun setting.Noun
 	// Units lists what a run acts on, in the order the units run.
@@ -110,6 +113,12 @@ const (
 	// again once Reconciling ends.
 	Pauses
 )
+
+// PausedWhileUpdating is the skip each unit ends with while this Node
+// updates.
+func PausedWhileUpdating(name string) error {
+	return SkipOwned("Skipped because SlipStream is updating. " + name + " starts again once the update finishes.")
+}
 
 // PausedWhileReconciling is the skip a paused task's unit ends with.
 func PausedWhileReconciling(name string) error {
@@ -201,8 +210,9 @@ func (p Place) Node() (role.NodeID, bool) { return p.node, p.kind != onControlle
 
 // Progress reports how far one unit is, and how it ended.
 type Progress struct {
-	step func(Step)
-	note string
+	step    func(Step)
+	note    string
+	trigger Trigger
 }
 
 // Step is how far a unit is in its current phase. Phase is the task's own
@@ -212,6 +222,9 @@ type Step struct {
 	Done  int    `json:"done" minimum:"0"`
 	Total *int   `json:"total" minimum:"0"`
 }
+
+// Trigger is what opened the unit's run.
+func (p *Progress) Trigger() Trigger { return p.trigger }
 
 // Step reports the unit's step. Frames are throttled per unit, so a unit
 // that steps often never hides another's.

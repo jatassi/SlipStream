@@ -33,28 +33,28 @@ const fitted = "grid-cols-[fit-content(200px)_minmax(0,1fr)_auto]";
 
 const looks: { readonly [L in FactsLook]: Look } = {
   sheet: {
-    list: "grid-cols-[minmax(120px,200px)_minmax(0,1fr)_auto] rounded-card bg-glass text-(length:--body-size) leading-(--body-line-height) ring-1 ring-hairline ring-inset",
-    row: "relative min-h-(--row-height) items-center px-4 py-2 not-first:before:absolute not-first:before:inset-x-0 not-first:before:top-0 not-first:before:h-px not-first:before:bg-hairline in-data-[density=touch]:min-h-(--row-height-two) in-data-[density=touch]:not-first:before:left-4",
-    label: "text-ink-3",
-    value: "text-ink-1",
+    list: "grid-cols-[minmax(120px,200px)_minmax(0,1fr)_auto] rounded-card bg-panel text-(length:--body-size) leading-(--body-line-height) ring-1 ring-line ring-inset",
+    row: "relative min-h-(--row-height) items-center px-4 py-2 not-first:before:absolute not-first:before:inset-x-0 not-first:before:top-0 not-first:before:h-px not-first:before:bg-line in-data-[density=touch]:min-h-(--row-height-two) in-data-[density=touch]:not-first:before:left-4",
+    label: "text-muted",
+    value: "text-text",
   },
   well: {
-    list: `${fitted} gap-y-1 rounded-item bg-well px-3 py-2 in-data-[density=touch]:gap-y-2`,
+    list: `${fitted} gap-y-1 rounded-field bg-well px-3 py-2 in-data-[density=touch]:gap-y-2`,
     row: "items-baseline",
-    label: "text-ink-3",
-    value: "text-ink-1",
+    label: "text-muted",
+    value: "text-text",
   },
   inline: {
     list: `${fitted} gap-y-1.5 in-data-[density=touch]:gap-y-2`,
     row: "items-baseline",
-    label: "text-ink-3",
-    value: "text-ink-1",
+    label: "text-muted",
+    value: "text-text",
   },
   failure: {
     list: "grid-cols-[max-content_minmax(0,78ch)_auto] gap-y-2",
     row: "items-baseline",
-    label: "text-label-caps text-fail-ink uppercase",
-    value: "text-fail-text",
+    label: "text-label font-strong text-muted uppercase",
+    value: "text-text",
   },
 };
 

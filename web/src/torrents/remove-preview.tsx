@@ -84,9 +84,9 @@ function HitsAndRuns({
         <ul className="mt-2 flex flex-col gap-1">
           {owing.map((hit) => (
             <li key={hit.torrentId} className="flex min-w-0 flex-col">
-              <span className="text-ink-1">{name(hit.torrentId) ?? "A torrent"}</span>
+              <span className="text-text">{name(hit.torrentId) ?? "A torrent"}</span>
               {owes(hit) !== undefined && (
-                <span className="text-meta text-ink-3">{`Needs ${owes(hit)}`}</span>
+                <span className="text-small text-muted">{`Needs ${owes(hit)}`}</span>
               )}
             </li>
           ))}
@@ -110,8 +110,8 @@ function CanceledList({
     <ul className="mt-2 flex flex-col gap-1">
       {cancels.map((cancel) => (
         <li key={cancel.grabId} className="flex min-w-0 flex-col">
-          <span className="text-ink-1">{work.of(cancel.workId) ?? work.unknown}</span>
-          <Data className="truncate text-meta text-ink-3">{cancel.release}</Data>
+          <span className="text-text">{work.of(cancel.workId) ?? work.unknown}</span>
+          <Data className="truncate text-small text-muted">{cancel.release}</Data>
         </li>
       ))}
     </ul>
@@ -182,13 +182,13 @@ export function SpaceNote({ acted }: { acted: DownloadclientsActed | undefined }
   }
   if (preview.frees === null) {
     return (
-      <p className="text-meta text-ink-3">
+      <p className="text-small text-muted">
         {"The space this frees is unknown because a Node that holds it can't be reached."}
       </p>
     );
   }
   return preview.linked ? (
-    <p className="text-meta text-ink-3">
+    <p className="text-small text-muted">
       {
         "Some of these files are also in your library as hardlinks or clones. Deleting the download copy frees only the space the library doesn't use."
       }

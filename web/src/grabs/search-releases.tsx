@@ -55,10 +55,10 @@ type Opened = { search: GrabsSearch; onTest: (title: string) => void };
 function SearchReleases({ search, onTest }: Opened) {
   const { releases, names } = useRunNames(search);
   if (releases.length === 0) {
-    return <p className="text-ink-3">A later search replaced this list.</p>;
+    return <p className="text-muted">A later search replaced this list.</p>;
   }
   return (
-    <ul aria-label="Releases" className="flex flex-col divide-y divide-hairline">
+    <ul aria-label="Releases" className="flex flex-col divide-y divide-line">
       {releases.map((release) => (
         <ReleaseLine key={release.position} release={release} names={names} onTest={onTest} />
       ))}

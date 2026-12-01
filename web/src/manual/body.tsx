@@ -49,7 +49,7 @@ export function ManualBody({
             {sentenceOf(restart.error)}
           </SignalLine>
         )}
-        <p className="text-sentence text-ink-1 in-data-[density=touch]:text-sentence-touch">
+        <p className="text-title font-title text-text in-data-[density=touch]:text-dialog-title in-data-[density=touch]:font-title">
           {search.plan.headline}
         </p>
         <Plan workId={workId} search={search} onPins={onPins} onReopen={onReopen} />

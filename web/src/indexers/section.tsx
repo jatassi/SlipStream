@@ -34,7 +34,7 @@ function IndexersSection() {
               No Indexers yet. Every search uses each Indexer added here that is on.
             </Empty>
           ) : (
-            <p className="text-ink-1">{summaryOf(indexers)}</p>
+            <p className="text-text">{summaryOf(indexers)}</p>
           )}
           {groups.length === 1 && groups[0]?.tracker === null ? (
             <UngroupedIndexers indexers={indexers} nodes={nodes} />

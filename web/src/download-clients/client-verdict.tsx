@@ -20,8 +20,8 @@ function Said({ words: { signal, chip, sentence, hint } }: { words: VerdictWords
   return (
     <div className="flex flex-col items-start gap-1.5">
       {signal !== undefined && chip !== undefined && <SignalChip kind={signal}>{chip}</SignalChip>}
-      <p className="text-ink-1 text-pretty">{sentence}</p>
-      {hint !== undefined && <p className="text-ink-3 text-pretty">{hint}</p>}
+      <p className="text-text text-pretty">{sentence}</p>
+      {hint !== undefined && <p className="text-muted text-pretty">{hint}</p>}
     </div>
   );
 }

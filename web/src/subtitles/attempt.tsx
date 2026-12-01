@@ -64,7 +64,7 @@ export function AttemptLine({
       ? stepWords.downloading(providerName(providers, attempt.provider ?? ""))
       : stepWords.checking;
   return (
-    <output className="flex items-center gap-2 text-ink-2">
+    <output className="flex items-center gap-2 text-muted">
       <Spinner />
       {words}
     </output>

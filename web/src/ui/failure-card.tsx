@@ -1,3 +1,4 @@
+import { StatusMark } from "@jatassi/kit";
 import { useId } from "react";
 
 import { Button } from "./button";
@@ -5,7 +6,6 @@ import { Fact, type FactRow, Facts } from "./facts";
 import { Menu } from "./menu";
 import { RelativeTime } from "./relative-time";
 import { useShell } from "./shell-context";
-import { SignalChip } from "./signal-chip";
 import { type Stage, StageTrack, stageLabel } from "./stage-track";
 
 export type CardAction = { label: string; onClick: () => void };
@@ -35,7 +35,7 @@ function PhoneActions({ fix, actions }: { fix: CardAction; actions: readonly Car
       {actions.length > 0 && (
         <Menu
           label="More actions"
-          trigger={<Button look="on-fail">More</Button>}
+          trigger={<Button>More</Button>}
           items={actions.map(({ label, onClick }) => ({ label, onSelect: onClick }))}
         />
       )}
@@ -50,7 +50,7 @@ function Actions({ fix, actions }: { fix: CardAction; actions: readonly CardActi
         {fix.label}
       </Button>
       {actions.map(({ label, onClick }) => (
-        <Button key={label} look="on-fail" onClick={onClick}>
+        <Button key={label} onClick={onClick}>
           {label}
         </Button>
       ))}
@@ -71,7 +71,7 @@ function Work({
 }) {
   return (
     <div className="flex flex-col gap-3">
-      <h3 id={id} className="text-card-title text-fail-text">
+      <h3 id={id} className="text-dialog-title font-title text-text">
         {work}
       </h3>
       {track && (
@@ -83,6 +83,15 @@ function Work({
         />
       )}
     </div>
+  );
+}
+
+function FailedAt({ stage }: { stage: Stage }) {
+  return (
+    <span className="inline-flex items-center gap-2 font-strong">
+      <StatusMark status="bad" size={16} />
+      Failed at {stageLabel[stage]}
+    </span>
   );
 }
 
@@ -117,11 +126,11 @@ export function FailureCard({
   return (
     <article
       aria-labelledby={titleId}
-      className={`flex flex-col gap-4 bg-fail-card px-5 pt-4 pb-5 text-(length:--body-size) leading-(--body-line-height) text-fail-text shadow-signal-lift ${shown === "phone" ? "rounded-[16px]" : "rounded-card"}`}
+      className="flex flex-col gap-4 py-4 text-(length:--body-size) leading-(--body-line-height) text-text"
     >
       <header className="flex flex-wrap items-center gap-3">
-        <SignalChip kind="fail">Failed at {stageLabel[stage]}</SignalChip>
-        <span className="text-fail-dim">
+        <FailedAt stage={stage} />
+        <span className="text-muted">
           <RelativeTime at={at} form="clock" data />
         </span>
         {shown === "full" && (

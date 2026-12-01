@@ -27,7 +27,7 @@ function Holders({ holders, kind }: { holders: readonly Holder[]; kind: Kind }) 
           .join(", ")}
       </span>
       {kind.signIn === "api_key_or_admin" && (
-        <span className="text-meta text-ink-3">
+        <span className="text-small text-muted">
           {`To revoke their copies, create a new key in ${kind.label} and paste it under Settings.`}
         </span>
       )}

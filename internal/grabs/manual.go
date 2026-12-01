@@ -93,7 +93,7 @@ func (s ManualScope) items(t works.Tree) ([]works.Item, error) {
 // a Manual search of work with s's scope and query is answered, started
 // false. Otherwise it replaces the Work's Manual search in the same Write
 // and, once committed, stops the runs it replaced. It fails with
-// ErrReconciling, ErrQueryNeedsOneItem, ErrNoCell, ErrNotSearchable,
+// ErrReconciling, ErrUpdating, ErrQueryNeedsOneItem, ErrNoCell, ErrNotSearchable,
 // ErrNoIndexer, ErrNoRoot, ErrNoWork and *works.NotInWorkError. An
 // unreachable root doesn't stop it.
 func (gr *Grabs) StartManualSearch(ctx context.Context, by identity.Admin, work works.WorkID, s ManualScope) (id ManualID, started bool, err error) {
@@ -129,12 +129,8 @@ func (gr *Grabs) StartManualSearch(ctx context.Context, by identity.Admin, work 
 // manualItems reads, in r, work's tree and the Items s searches, or why
 // a Manual search of them can't start.
 func (gr *Grabs) manualItems(ctx context.Context, r storage.Reader[file], work works.WorkID, s ManualScope) (works.Tree, []works.Item, error) {
-	reconciling, err := gr.cfg.Reconciling(ctx, r)
-	if err != nil {
+	if err := gr.gate(ctx, r); err != nil {
 		return works.Tree{}, nil, err
-	}
-	if reconciling {
-		return works.Tree{}, nil, ErrReconciling
 	}
 	tree, err := gr.cfg.Works.TreeIn(ctx, r, work)
 	if err != nil {

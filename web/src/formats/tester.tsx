@@ -26,7 +26,7 @@ export function NamesBox({
     <div className="flex flex-col gap-1.5">
       <label
         htmlFor={id}
-        className="text-body font-semibold text-ink-2 in-data-[density=touch]:text-body-touch in-data-[density=touch]:font-semibold"
+        className="text-body font-title text-muted in-data-[density=touch]:text-body in-data-[density=touch]:font-title"
       >
         {kindLabels[kind]}
       </label>
@@ -40,11 +40,11 @@ export function NamesBox({
         onChange={(event) => {
           onText(event.target.value);
         }}
-        className={`min-h-(--input-height) w-full resize-y rounded-item bg-well px-3 py-2 text-body text-ink-1 ring-1 ring-hairline ring-inset aria-invalid:ring-fail-line in-data-[density=touch]:text-input-touch ${dataFont}`}
+        className={`min-h-(--input-height) w-full resize-y rounded-field bg-well px-3 py-2 text-body text-text ring-1 ring-line ring-inset aria-invalid:ring-line in-data-[density=touch]:text-[16px] ${dataFont}`}
       />
       <p
         id={`${id}-message`}
-        className={`text-meta in-data-[density=touch]:text-body-touch ${problem === undefined ? "text-ink-3" : "text-fail-ink"}`}
+        className={`text-small in-data-[density=touch]:text-body ${problem === undefined ? "text-muted" : "text-bad-text"}`}
       >
         {problem ?? `One per line, up to ${String(nameLimit)}.`}
       </p>
@@ -55,7 +55,7 @@ export function NamesBox({
 function Judging({ work, onClear }: { work: WorkRef; onClear: () => void }) {
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-      <p className="text-ink-2">Each name is judged against {work.label}.</p>
+      <p className="text-muted">Each name is judged against {work.label}.</p>
       <Button look="ghost" size="small" onClick={onClear}>
         Match by title instead
       </Button>
@@ -138,7 +138,7 @@ export function Tester({ testing, draft }: { testing: Testing; draft?: FormatsDr
   return (
     <div className="flex flex-col gap-4">
       {draft !== undefined && (
-        <p className="text-ink-2">
+        <p className="text-muted">
           {draft.name} is matched as it stands in the editor, before it&apos;s saved.
         </p>
       )}
@@ -162,7 +162,7 @@ export function TesterSection() {
   return (
     <Section title="Tester">
       <div className="flex flex-col gap-4">
-        <p className="text-ink-2">
+        <p className="text-muted">
           Paste release names or file paths to see what SlipStream reads in each, the Work it
           matches, the Custom Formats it matches and whether a search would grab it.
         </p>

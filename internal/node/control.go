@@ -143,6 +143,10 @@ func (n *Node) dispatch(name string) (control.Handler, error) {
 		return n.serveBackup, nil
 	case RestoreOp.Name:
 		return n.serveRestore, nil
+	case UpdateNowOp.Name:
+		return n.serveUpdateNow, nil
+	case UpdateRollbackOp.Name:
+		return n.serveUpdateRollback, nil
 	}
 	return nil, &control.Error{Code: control.CodeUnknownOp, Message: fmt.Sprintf("unknown op %q for node version %s", name, n.env.Version)}
 }

@@ -47,7 +47,7 @@ export function BellFeed({ label }: { label: string }) {
       trigger={<IconButton icon={BellIcon} label={label} />}
     >
       <div className="flex max-h-[min(560px,calc(var(--available-height)-32px))] flex-col gap-3">
-        <h2 className="text-heading">Notifications</h2>
+        <h2 className="text-body font-title">Notifications</h2>
         <div className="-mx-4 min-h-0 overflow-y-auto overscroll-contain px-4">
           <Feed onFollow={close} />
         </div>

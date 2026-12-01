@@ -14,7 +14,7 @@ import { bodyText } from "../ui/type";
 import { nodeCounts } from "./words";
 
 const dot = (
-  <span aria-hidden="true" className="px-1.5 text-ink-4">
+  <span aria-hidden="true" className="px-1.5 text-faint">
     ·
   </span>
 );
@@ -28,7 +28,7 @@ function Problems({ node, words, ink }: { node: string; words: string; ink: stri
         to="/activity/torrents"
         search={{ tab: "problems", node }}
         preload={false}
-        className={`rounded-item underline-offset-4 hover:underline ${ink}`}
+        className={`rounded-field underline-offset-4 hover:underline ${ink}`}
       >
         {words}
       </Link>
@@ -48,10 +48,8 @@ function NodeLine({
   const { plain, failures, warnings } = nodeCounts(counted);
   const pace = traffic?.nodes.find(({ id }) => id === counted.nodeId);
   return (
-    <li
-      className={`px-4 py-3 text-ink-2 ${bodyText} not-first:shadow-[inset_0_1px_0_var(--color-hairline)]`}
-    >
-      <span className="font-semibold text-ink-1">{name}</span>
+    <li className={`px-4 py-3 text-muted ${bodyText} not-first:shadow-[inset_0_1px_0_var(--line)]`}>
+      <span className="font-title text-text">{name}</span>
       {pace !== undefined && moving(pace) && (
         <>
           {dot}
@@ -65,10 +63,10 @@ function NodeLine({
         </span>
       ))}
       {failures !== undefined && (
-        <Problems node={counted.nodeId} words={failures} ink="text-fail-ink" />
+        <Problems node={counted.nodeId} words={failures} ink="text-bad-text" />
       )}
       {warnings !== undefined && (
-        <Problems node={counted.nodeId} words={warnings} ink="text-warn" />
+        <Problems node={counted.nodeId} words={warnings} ink="text-run-text" />
       )}
     </li>
   );
@@ -97,7 +95,7 @@ export function Downloading({
         {(pace !== undefined || fill !== undefined) && (
           <div className={`flex flex-col gap-2 ${bodyText}`}>
             {pace !== undefined && (
-              <span className="text-ink-1">
+              <span className="text-text">
                 <Rates pace={pace} />
               </span>
             )}
@@ -108,12 +106,12 @@ export function Downloading({
                 motion={fill.paused ? "settled" : "live"}
               />
             )}
-            {fill?.paused === true && <p className="text-ink-2">All downloads are paused.</p>}
+            {fill?.paused === true && <p className="text-muted">All downloads are paused.</p>}
           </div>
         )}
         <ul
           aria-label="Downloading Nodes"
-          className="rounded-card bg-glass ring-1 ring-hairline ring-inset"
+          className="rounded-card bg-panel ring-1 ring-line ring-inset"
         >
           {counted.map((each) => (
             <NodeLine

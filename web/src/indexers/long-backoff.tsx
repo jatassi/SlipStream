@@ -9,14 +9,14 @@ export function LongBackoff() {
   return (
     <Section title="Warnings">
       <div className="flex flex-col gap-3">
-        <p className="text-ink-2">
+        <p className="text-muted">
           SlipStream retries a failing Indexer automatically, waiting longer after each failure.
           Health warns once every request to it has failed for this long.
         </p>
         <SettingGroup>
           <IndexerSetting settingKey="indexers.longBackoff" />
         </SettingGroup>
-        <p className="text-ink-2">
+        <p className="text-muted">
           The Indexer health check tests each Indexer that is on from the Node it searches from.
         </p>
         <Facts look="sheet">

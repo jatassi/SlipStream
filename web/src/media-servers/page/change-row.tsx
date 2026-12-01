@@ -45,13 +45,13 @@ const kindLabels: { readonly [K in Kind]: string } = {
 
 function ChangeDetail({ change }: { change: Change }) {
   return (
-    <div className="flex flex-col gap-0.5 pt-1 pb-1 text-meta text-ink-2">
+    <div className="flex flex-col gap-0.5 pt-1 pb-1 text-small text-muted">
       <p className="text-pretty">{change.words}</p>
       {change.path !== "" && (
-        <Data className="text-ink-3 [overflow-wrap:anywhere]">{change.path}</Data>
+        <Data className="text-muted [overflow-wrap:anywhere]">{change.path}</Data>
       )}
       {change.fromPath !== undefined && (
-        <span className="text-ink-3">
+        <span className="text-muted">
           {"From "}
           <Data className="[overflow-wrap:anywhere]">{change.fromPath}</Data>
         </span>

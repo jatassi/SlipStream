@@ -187,7 +187,7 @@ export function MadeWorksTable({
         rowKey={(row) => row.workId}
         stackBelow={520}
       />
-      <output className="text-ink-1">{pickedWords(rows, picked)}</output>
+      <output className="text-text">{pickedWords(rows, picked)}</output>
     </div>
   );
 }

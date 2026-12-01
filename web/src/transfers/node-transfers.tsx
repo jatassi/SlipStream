@@ -22,7 +22,7 @@ export function NodeTransfers({ node }: { node: NodesNode }) {
         <Section id={listId} title="Transfers" count={transfers.length}>
           <ul
             aria-label={`Transfers of ${node.name}`}
-            className="rounded-card bg-glass ring-1 ring-hairline ring-inset"
+            className="rounded-card bg-panel ring-1 ring-line ring-inset"
           >
             {transfers.map((transfer) => (
               <TransferRow key={transfer.id} transfer={transfer} nodeId={node.id} />

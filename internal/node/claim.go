@@ -46,6 +46,7 @@ import (
 	"github.com/jatassi/slipstream/internal/tasks"
 	"github.com/jatassi/slipstream/internal/trackers"
 	"github.com/jatassi/slipstream/internal/transfers"
+	"github.com/jatassi/slipstream/internal/updates"
 	"github.com/jatassi/slipstream/internal/works"
 )
 
@@ -107,7 +108,32 @@ func (n *Node) librarySchemas() []storage.Schema[storage.Library] {
 // it at start only if library.db exists, and otherwise when it is claimed
 // as a Controller.
 func (n *Node) openLibrary(ctx context.Context) (*libraryDB, error) {
-	return n.openLibraryWith(ctx, backups.BeforeMigrating(n.backups, n.backingUp))
+	if lib := n.lib.Load(); lib != nil {
+		return lib, nil
+	}
+	if n.trial != nil {
+		return n.openTrialLibrary(ctx)
+	}
+	lib, err := n.openLibraryWith(ctx, backups.BeforeMigrating(n.backups, n.backingUpThenMigrating))
+	n.migrated()
+	return lib, err
+}
+
+// backingUpThenMigrating is the hook's phase: backing up while the
+// Backup runs, then migrating until the open returns (R11).
+func (n *Node) backingUpThenMigrating(on bool) {
+	if on {
+		n.setPhase(PhaseBackingUp)
+		return
+	}
+	n.setPhase(PhaseMigrating)
+}
+
+// migrated ends PhaseMigrating once the open that migrated returns.
+func (n *Node) migrated() {
+	if n.phase() == PhaseMigrating {
+		n.setPhase(PhaseStarting)
+	}
 }
 
 // openLibraryWith is openLibrary with hook before a migration: none for a
@@ -366,6 +392,14 @@ func (s surfaceNode) Backups() (*backups.Backups, bool) {
 		return nil, false
 	}
 	return h.backups, true
+}
+
+func (s surfaceNode) Updates() (*updates.Updates, bool) {
+	h := s.n.half.Load()
+	if h == nil || h.updates == nil {
+		return nil, false
+	}
+	return h.updates, true
 }
 
 func (s surfaceNode) Transfers() (*transfers.Transfers, bool) {

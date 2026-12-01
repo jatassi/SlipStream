@@ -1,0 +1,140 @@
+{
+  "format": 1,
+  "version": "2.0.0-beta.1",
+  "channel": "beta",
+  "published": "2026-11-29T12:00:00Z",
+  "notes": "## Updates\n\n- SlipStream installs new versions and can go back to the last one.\n",
+  "platforms": [
+    {
+      "os": "windows",
+      "arch": "amd64",
+      "files": [
+        {
+          "name": "slipstream.exe",
+          "asset": "slipstream-2.0.0-beta.1-windows-amd64-slipstream.exe",
+          "size": 1014,
+          "sha256": "fb726e150632d46949cf7a434142a518d413c2ba105be572e3bd3c723384f0b5",
+          "exec": true
+        },
+        {
+          "name": "slipstream-app.exe",
+          "asset": "slipstream-2.0.0-beta.1-windows-amd64-slipstream-app.exe",
+          "size": 1018,
+          "sha256": "dc2ca9bed530027b17169fd5c62ebe7178c1339622fda73fb16dd47b27174bbc",
+          "exec": true
+        },
+        {
+          "name": "ffmpeg.exe",
+          "asset": "slipstream-2.0.0-beta.1-windows-amd64-ffmpeg.exe",
+          "size": 1010,
+          "sha256": "bdb829fcc30154f289c74b3a0027b2aac0d8b689cc83e1c5875b705b339bcf3d",
+          "exec": true
+        },
+        {
+          "name": "ffprobe.exe",
+          "asset": "slipstream-2.0.0-beta.1-windows-amd64-ffprobe.exe",
+          "size": 1011,
+          "sha256": "37eb9c49d05b24fda4db329affa00dd3823667449f47955d3137605d2d91f489",
+          "exec": true
+        }
+      ]
+    },
+    {
+      "os": "darwin",
+      "arch": "arm64",
+      "files": [
+        {
+          "name": "slipstream",
+          "asset": "slipstream-2.0.0-beta.1-darwin-arm64-slipstream",
+          "size": 1010,
+          "sha256": "49b61cdb942167e18a4ecc6d24f7de3d0d677821011ad47e5728ac32749294e5",
+          "exec": true
+        },
+        {
+          "name": "ffmpeg",
+          "asset": "slipstream-2.0.0-beta.1-darwin-arm64-ffmpeg",
+          "size": 1006,
+          "sha256": "946c47842b59c85d21d4ca225e9002b020c49b28049852c3a5449e8e3b0db116",
+          "exec": true
+        },
+        {
+          "name": "ffprobe",
+          "asset": "slipstream-2.0.0-beta.1-darwin-arm64-ffprobe",
+          "size": 1007,
+          "sha256": "d6cc6e37a23d4a904e39a4ef2ed219cdcd203653b30365705a1b994967cc6728",
+          "exec": true
+        }
+      ],
+      "wholes": [
+        {
+          "kind": "app",
+          "asset": "slipstream-2.0.0-beta.1-darwin-arm64-slipstream.app.zip",
+          "size": 90000,
+          "sha256": "ca97963f7a171f3ec462c2b9e2edf5963bd4b216bc69d6ef6b29d12d76a837e3"
+        }
+      ]
+    },
+    {
+      "os": "linux",
+      "arch": "amd64",
+      "files": [
+        {
+          "name": "slipstream",
+          "asset": "slipstream-2.0.0-beta.1-linux-amd64-slipstream",
+          "size": 1010,
+          "sha256": "c9a65af44e738f24b95276a0a84616630b20305dcf3a09e87d2512a437f92606",
+          "exec": true
+        },
+        {
+          "name": "ffmpeg",
+          "asset": "slipstream-2.0.0-beta.1-linux-amd64-ffmpeg",
+          "size": 1006,
+          "sha256": "aaedf4916870102fd80f0af23eecae3d760a293d61f6a4911f9db594667fb651",
+          "exec": true
+        },
+        {
+          "name": "ffprobe",
+          "asset": "slipstream-2.0.0-beta.1-linux-amd64-ffprobe",
+          "size": 1007,
+          "sha256": "b81d9c33619b84f0cf6cecfcf70201f5d316650159c5cb4a89ab08191b2dfd2a",
+          "exec": true
+        }
+      ],
+      "wholes": [
+        {
+          "kind": "appimage",
+          "asset": "slipstream-2.0.0-beta.1-linux-amd64-slipstream.appimage",
+          "size": 90000,
+          "sha256": "7a983adb971afcc9dd9bf1f29f7ee62363edae18692a040b67e656c6896ce4b5"
+        }
+      ]
+    },
+    {
+      "os": "linux",
+      "arch": "arm64",
+      "files": [
+        {
+          "name": "slipstream",
+          "asset": "slipstream-2.0.0-beta.1-linux-arm64-slipstream",
+          "size": 1010,
+          "sha256": "deecf5ea7fc782110f5f9b23a1e973bb3ddcd84db13bf37d45218e2e6ee1f3b7",
+          "exec": true
+        },
+        {
+          "name": "ffmpeg",
+          "asset": "slipstream-2.0.0-beta.1-linux-arm64-ffmpeg",
+          "size": 1006,
+          "sha256": "8606052694ff213bc8a9d2553de92902008fdf3753e7667fce31b099ba3f91e6",
+          "exec": true
+        },
+        {
+          "name": "ffprobe",
+          "asset": "slipstream-2.0.0-beta.1-linux-arm64-ffprobe",
+          "size": 1007,
+          "sha256": "7bc6b1431f76780ef0f5375c836c4dc3119c4f18053c410c675cca5de46f69f8",
+          "exec": true
+        }
+      ]
+    }
+  ]
+}

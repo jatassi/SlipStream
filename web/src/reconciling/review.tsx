@@ -17,7 +17,7 @@ export function ReviewList() {
         <Empty look="sheet">Every torrent is matched with a Node.</Empty>
       ) : (
         <div className="flex flex-col">
-          <p className="mb-6 max-w-[64ch] text-ink-1">
+          <p className="mb-6 max-w-[64ch] text-text">
             Re-add checks the files already on disk and downloads only what&apos;s missing.
           </p>
           {groups.map((group) => (

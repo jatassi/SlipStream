@@ -55,7 +55,7 @@ export function Passkeys({ flow, next }: StepProps<Flow>) {
     <>
       <p>These passkeys still sign in as you. Delete any you don&apos;t recognise.</p>
       {kept.length === 0 ? (
-        <p className="text-ink-3">You have no passkeys left.</p>
+        <p className="text-muted">You have no passkeys left.</p>
       ) : (
         <List label="Passkeys">
           {kept.map((passkey) => (

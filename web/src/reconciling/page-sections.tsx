@@ -13,7 +13,7 @@ function RootRow({ row, restoring }: { row: ReconcilingRootRow; restoring: boole
       title={row.label}
       wrap
       detail={
-        <div className="flex flex-col gap-2 pb-1 text-ink-2">
+        <div className="flex flex-col gap-2 pb-1 text-muted">
           <p>{rootLine(row)}</p>
           {restoring && rootWaits(row) && (
             <div className="flex flex-wrap gap-2 pt-1">
@@ -57,7 +57,7 @@ export function ReviewSection({ page }: { page: ReconcilingPage }) {
   }
   return (
     <Section title="Review list" count={total}>
-      <div className="flex flex-col items-start gap-3 text-ink-2">
+      <div className="flex flex-col items-start gap-3 text-muted">
         <ul className="flex max-w-[64ch] flex-col gap-1">
           {page.review.map((group) => (
             <li key={`${group.reason}:${group.found}`}>{groupWords(group).sentence}</li>

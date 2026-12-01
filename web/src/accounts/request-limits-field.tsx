@@ -125,7 +125,7 @@ function LimitRow({
   return (
     <fieldset className="flex flex-col gap-2">
       <legend className={labelLook}>{label}</legend>
-      {type.detail !== undefined && <p className="text-meta text-ink-3">{type.detail}</p>}
+      {type.detail !== undefined && <p className="text-small text-muted">{type.detail}</p>}
       <Segmented
         label={label}
         options={choices}
@@ -135,7 +135,7 @@ function LimitRow({
         }}
       />
       {choice === "default" && (
-        <p className="text-meta text-ink-3">{defaultSentence(type.default, noun)}</p>
+        <p className="text-small text-muted">{defaultSentence(type.default, noun)}</p>
       )}
       {choice === "own" && (
         <OwnLimit
@@ -176,7 +176,7 @@ function RequestLimits({
         />
       ))}
       {error !== undefined && (
-        <p role="alert" className="flex items-center gap-1.5 text-meta text-fail-ink">
+        <p role="alert" className="flex items-center gap-1.5 text-small text-bad-text">
           <Icon icon={Alert02Icon} className="size-3.5 shrink-0" />
           {error}
         </p>
@@ -220,7 +220,7 @@ export const RequestGrantFields = withFieldGroup({
                 checked={field.state.value}
                 onCheckedChange={field.handleChange}
               />
-              <p className="text-meta text-ink-3">
+              <p className="text-small text-muted">
                 Each week, Requests up to the limits below are approved without waiting for an
                 Admin.
               </p>

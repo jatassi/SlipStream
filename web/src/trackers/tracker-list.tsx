@@ -27,7 +27,7 @@ function Standing({ tracker }: { tracker: TrackersTrackerItem }) {
   const { torrents, owing, atRisk } = tracker.counts;
   const warn = atRisk > 0 || wantsRule(tracker);
   return (
-    <span className="flex items-center gap-2 text-meta tabular-nums">
+    <span className="flex items-center gap-2 text-small tabular-nums">
       {plural(torrents, "torrent", "torrents")}
       {owing > 0 && <span>· {owing} need more seeding</span>}
       {warn && (

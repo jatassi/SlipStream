@@ -6,7 +6,7 @@ import { toneOf } from "./words";
 export function StatusLine({ indexer }: { indexer: IndexersIndexer }) {
   const tone = toneOf(indexer);
   if (tone === undefined) {
-    return <p className={indexer.on ? "text-ink-2" : "text-ink-3"}>{indexer.sentence}</p>;
+    return <p className={indexer.on ? "text-muted" : "text-muted"}>{indexer.sentence}</p>;
   }
   return <SignalLine tone={tone}>{indexer.sentence}</SignalLine>;
 }

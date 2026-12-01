@@ -5,7 +5,7 @@ export function TaskLink() {
     <Link
       to="/tasks/$taskId"
       params={{ taskId: "backup" }}
-      className="underline decoration-ink-3 underline-offset-4 hover:decoration-ink-1"
+      className="underline decoration-muted underline-offset-4 hover:decoration-text"
     >
       Open the Backup task
     </Link>

@@ -27,7 +27,7 @@ export function StopRow({ node }: { node: NodesNode }) {
   return (
     <Section title="Another Controller">
       <div className="flex flex-col items-start gap-3">
-        <p className="max-w-[640px] text-ink-2">
+        <p className="max-w-[640px] text-muted">
           {node.name} now connects to a different Controller and sent no proof of a restore. If you
           restored a Backup on another machine, stop this Controller.
         </p>

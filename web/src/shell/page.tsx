@@ -83,7 +83,7 @@ function PageHead({
       <>
         {action !== undefined && actionSlot !== null && createPortal(action, actionSlot)}
         <div className="mb-6 flex flex-wrap items-center gap-x-6 gap-y-3">
-          <h1 className="text-sentence text-ink-1">{title}</h1>
+          <h1 className="text-title font-title text-text">{title}</h1>
           {beside}
         </div>
       </>
@@ -139,15 +139,15 @@ function LargeTitle({
     };
   }, [onScrolledOut]);
   return (
-    <h1 ref={ref} className="min-w-0 text-title-large text-ink-1">
+    <h1 ref={ref} className="min-w-0 text-large-title font-title text-text">
       {title}
     </h1>
   );
 }
 
 const titleBars: { readonly [K in Heading["kind"]]: string | undefined } = {
-  content: "mb-6 text-sentence",
-  large: "mt-1 mb-4 text-title-large",
+  content: "mb-6 text-title font-title",
+  large: "mt-1 mb-4 text-large-title font-title",
   bar: undefined,
 };
 

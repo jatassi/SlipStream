@@ -30,11 +30,11 @@ export type TrackProgress =
 type Segment = "done" | "current" | "ahead" | "not-needed" | "failed";
 
 const segmentLook: { readonly [S in Segment]: string } = {
-  done: "flex-1 bg-ink-2",
-  current: "flex-1 bg-ink-1 shadow-live-glow",
-  ahead: "flex-1 bg-fill",
-  "not-needed": "flex-[0.45] ring-1 ring-hairline-strong ring-inset",
-  failed: "flex-1 bg-fail",
+  done: "flex-1 bg-muted",
+  current: "flex-1 bg-text",
+  ahead: "flex-1 bg-btn2",
+  "not-needed": "flex-[0.45] ring-1 ring-line-float ring-inset",
+  failed: "flex-1 bg-bad",
 };
 
 const segmentWord: { readonly [S in Segment]: string } = {
@@ -126,7 +126,7 @@ export function StageTrack({
   return (
     <div className="flex w-full flex-col gap-1">
       {track}
-      <span aria-hidden="true" className="flex justify-between text-meta text-ink-3">
+      <span aria-hidden="true" className="flex justify-between text-small text-muted">
         <span>{stageLabel.searching}</span>
         <span>{stageLabel.available}</span>
       </span>
@@ -147,12 +147,12 @@ function StageLegend({
       {stages.map((stage) => {
         const segment = segmentOf(stage, progress, skipped);
         return (
-          <li key={stage} className="flex items-center gap-3 text-meta">
+          <li key={stage} className="flex items-center gap-3 text-small">
             <span className="flex h-1.5 w-4 shrink-0 *:rounded-[1.5px]">
               <span className={segmentLook[segment]} />
             </span>
-            <span className="flex-1 text-ink-1">{stageLabel[stage]}</span>
-            <span className="text-ink-3">{segmentWord[segment]}</span>
+            <span className="flex-1 text-text">{stageLabel[stage]}</span>
+            <span className="text-muted">{segmentWord[segment]}</span>
           </li>
         );
       })}
@@ -177,7 +177,7 @@ export function StageWord({
       label={`Stages of ${title}`}
       opensOn="hover"
       trigger={
-        <button type="button" className={`rounded-chip text-left ${definedWord}`}>
+        <button type="button" className={`rounded-pill text-left ${definedWord}`}>
           {word}
         </button>
       }

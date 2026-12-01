@@ -201,7 +201,7 @@ func split(s role.Snapshot[*dlv1.Intent]) (mine role.Snapshot[*dlv1.Intent], sha
 	for id, sh := range byClient {
 		shares[id] = *sh
 	}
-	return role.Snapshot[*dlv1.Intent]{Intent: builtin, Standing: s.Standing, Draining: s.Draining}, shares
+	return role.Snapshot[*dlv1.Intent]{Intent: builtin, Standing: s.Standing, Draining: s.Draining, Held: s.Held}, shares
 }
 
 func shareOf(shares map[storage.UUID]*external.Share, id []byte) *external.Share {

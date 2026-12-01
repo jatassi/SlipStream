@@ -27,7 +27,7 @@ function RunHead({ run, clock }: { run: TasksRun; clock: Clock }) {
         <OutcomeChip outcome={run.result} />
       </span>
       <span className="truncate">{run.summary === "" ? "Running now" : run.summary}</span>
-      <span className="col-span-2 flex flex-wrap gap-x-2 text-meta text-ink-3 @[720px]:contents @[720px]:text-(length:--body-size) @[720px]:text-ink-2">
+      <span className="col-span-2 flex flex-wrap gap-x-2 text-small text-muted @[720px]:contents @[720px]:text-(length:--body-size) @[720px]:text-muted">
         <span>{triggers[run.trigger]}</span>
         <PlainTime at={run.startedAt} form="clock" zone={clock.zone} data />
         <Data>{lengthWords(ended - Date.parse(run.startedAt))}</Data>
@@ -39,15 +39,15 @@ function RunHead({ run, clock }: { run: TasksRun; clock: Clock }) {
 
 function UnitLine({ unit }: { unit: TasksRunUnit }) {
   return (
-    <li className="grid grid-cols-[minmax(0,1fr)_auto] items-center text-(length:--body-size) leading-(--body-line-height) gap-x-3 gap-y-1 px-3 py-2 not-first:shadow-[inset_0_1px_0_var(--color-hairline)] @[720px]:grid-cols-[minmax(0,14rem)_8rem_7rem_minmax(0,1fr)]">
+    <li className="grid grid-cols-[minmax(0,1fr)_auto] items-center text-(length:--body-size) leading-(--body-line-height) gap-x-3 gap-y-1 px-3 py-2 not-first:shadow-[inset_0_1px_0_var(--line)] @[720px]:grid-cols-[minmax(0,14rem)_8rem_7rem_minmax(0,1fr)]">
       <span className="truncate">{unit.label}</span>
-      <span className="order-last col-span-2 text-meta text-ink-3 @[720px]:order-none @[720px]:col-span-1 @[720px]:text-(length:--body-size)">
+      <span className="order-last col-span-2 text-small text-muted @[720px]:order-none @[720px]:col-span-1 @[720px]:text-(length:--body-size)">
         <NodeName name={unit.node} nodeId={unit.nodeId} removed={unit.nodeRemoved} />
       </span>
       <span className="flex justify-end @[720px]:justify-start">
         <OutcomeChip outcome={unit.outcome} />
       </span>
-      <span className="col-span-2 text-meta text-ink-3 @[720px]:col-span-1">
+      <span className="col-span-2 text-small text-muted @[720px]:col-span-1">
         {unit.cause ?? unit.note}
       </span>
     </li>
@@ -56,10 +56,10 @@ function UnitLine({ unit }: { unit: TasksRunUnit }) {
 
 function RunUnits({ run }: { run: TasksRun }) {
   if (run.units.length === 0) {
-    return <p className="text-ink-3">Each unit&apos;s outcome shows here when the run ends.</p>;
+    return <p className="text-muted">Each unit&apos;s outcome shows here when the run ends.</p>;
   }
   return (
-    <ul aria-label="Units in this run" className="rounded-item bg-well">
+    <ul aria-label="Units in this run" className="rounded-field bg-well">
       {run.units.map((unit) => (
         <UnitLine key={unit.key} unit={unit} />
       ))}
@@ -76,7 +76,7 @@ export function TaskRuns({ runs, clock }: { runs: readonly TasksRun[]; clock: Cl
         <ExpandList label="Runs">
           {runs.map((run) => (
             <ExpandRow key={run.id} head={<RunHead run={run} clock={clock} />}>
-              {run.cause !== null && <p className="mb-2 text-fail-ink">{run.cause}</p>}
+              {run.cause !== null && <p className="mb-2 text-bad-text">{run.cause}</p>}
               <RunUnits run={run} />
             </ExpandRow>
           ))}

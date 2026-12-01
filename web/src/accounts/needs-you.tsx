@@ -52,7 +52,7 @@ export function NeedsYou() {
             meta={row.server.name}
             detail={
               <div className="mt-1 flex flex-col gap-2">
-                <p className="text-pretty text-ink-2">{accessLine(row)}</p>
+                <p className="text-pretty text-muted">{accessLine(row)}</p>
                 <AccessActions row={row} />
               </div>
             }

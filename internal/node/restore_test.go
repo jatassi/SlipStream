@@ -426,7 +426,7 @@ func TestAnUploadIsNotCutAtFiveSeconds(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		net, _, _, apiKey, b := homeAndBox(t)
 		spareEnv, spareHost := machine(t, net, "127.0.0.4", "spare")
-		spareEnv.Restart = func() error { return nil }
+		spareEnv.Restart = func(string) error { return nil }
 		spare, sc := startOn(t, spareEnv, spareHost)
 		code := spare.Ready().SetupCode
 		file, err := os.ReadFile(b.file)
@@ -567,38 +567,4 @@ func TestEachStagingErrorHasItsCode(t *testing.T) {
 			}
 		})
 	}
-}
-
-func TestAManualRollbackReplacesTheAPIKey(t *testing.T) {
-	env, _ := testEnv(t)
-	synctest.Test(t, func(t *testing.T) {
-		b, _, apiKey := controllerWithBackup(t, env)
-		if _, err := restoreOffline(t.Context(), env, restoreFlags{file: b.file}, b.words, lifecycle.ManualRollback); err != nil {
-			t.Fatal(err)
-		}
-		_, c := startInMemory(t, env)
-		if r := c.admin(apiKey, http.MethodGet, "/api/v1/nodes", ""); r.status != http.StatusUnauthorized {
-			t.Fatalf("the API key the rolled back library held = %d, want it replaced", r.status)
-		}
-	})
-}
-
-func TestAnAutomaticRollbackOnlySwapsAndOpens(t *testing.T) {
-	env, _ := testEnv(t)
-	synctest.Test(t, func(t *testing.T) {
-		b, session, apiKey := controllerWithBackup(t, env)
-		if _, err := restoreOffline(t.Context(), env, restoreFlags{file: b.file}, b.words, lifecycle.AutomaticRollback); err != nil {
-			t.Fatal(err)
-		}
-		n, c := startInMemory(t, env)
-		if phaseOf(t, n) != reconciling.None {
-			t.Fatal("an automatic rollback began Reconciling")
-		}
-		if r := c.admin(apiKey, http.MethodGet, "/api/v1/nodes", ""); r.status != http.StatusOK {
-			t.Fatalf("the API key = %d %s, want it kept", r.status, r.body)
-		}
-		if r := c.getSession(session); r.status != http.StatusOK {
-			t.Fatalf("the session = %d %s, want it kept", r.status, r.body)
-		}
-	})
 }

@@ -28,7 +28,7 @@ function NavBar({ browser, nodeName, allowNewFolder, close }: Parts) {
         <button
           type="button"
           onClick={browser.up}
-          className="-ml-1 flex min-w-0 items-center gap-1 rounded-capsule pr-2 text-body-touch text-glow"
+          className="-ml-1 flex min-w-0 items-center gap-1 rounded-pill pr-2 text-body text-text"
         >
           <Icon icon={ArrowLeft01Icon} className="shrink-0" />
           <span className="truncate">{parent.name}</span>
@@ -43,7 +43,7 @@ function NavBar({ browser, nodeName, allowNewFolder, close }: Parts) {
       <button
         type="button"
         onClick={close}
-        className="rounded-capsule px-1 text-body-touch font-semibold text-glow"
+        className="rounded-pill px-1 text-body font-title text-text"
       >
         Cancel
       </button>
@@ -64,7 +64,7 @@ function PathLine({ browser, nodeName }: Parts) {
         <button
           type="button"
           aria-label={`${current.path}, folders above`}
-          className={`truncate text-left text-data text-ink-3 ${dataFont}`}
+          className={`truncate text-left text-small text-muted ${dataFont}`}
         >
           {current.path}
         </button>

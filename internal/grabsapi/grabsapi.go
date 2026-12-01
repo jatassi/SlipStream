@@ -572,7 +572,7 @@ func Routes(r *api.Router, p Pipeline) {
 		Summary: "Start a Manual search of a Work, or of some of its levels and Items, or of one Item at one Target. Responds 200 with the existing Manual search when it already has this scope and query",
 		Status:  http.StatusAccepted,
 		Also:    []int{http.StatusOK},
-		Errors:  []*api.Code{workNotFound, api.Reconciling, notSearchable, noIndexer, noRoot, queryNeedsOneItem},
+		Errors:  []*api.Code{workNotFound, api.Reconciling, api.Updating, notSearchable, noIndexer, noRoot, queryNeedsOneItem},
 	}, h.startManualSearch)
 	api.Register(o, api.Admin, api.Op{
 		ID:      "getManualSearch",
@@ -596,7 +596,7 @@ func Routes(r *api.Router, p Pipeline) {
 		Path:    "/works/{workId}/manual-search/grabs",
 		Summary: "Grab the picked Releases of a Work's Manual search in one go, each judged again and refused alone",
 		Status:  http.StatusOK,
-		Errors:  []*api.Code{workNotFound, manualSearchReplaced, api.Reconciling},
+		Errors:  []*api.Code{workNotFound, manualSearchReplaced, api.Reconciling, api.Updating},
 	}, h.grabFromManualSearch)
 	api.Register(o, api.Admin, api.Op{
 		ID:      "listBlocklist",

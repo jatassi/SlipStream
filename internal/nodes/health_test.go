@@ -40,6 +40,8 @@ func with(probes map[ID][]role.ProbeResult, node ID, p role.ProbeResult) map[ID]
 
 func key(parts ...string) health.Key { return health.KeyOf(parts...) }
 
+func notUpdating(ID) UpdateStanding { return NotUpdating{} }
+
 // awayAt is the cluster with seedbox last seen and gone an hour in, at
 // the given time after it left.
 func awayAt(after time.Duration) *Board {
@@ -58,6 +60,8 @@ func TestTheNodesItemsFollowTheBoardAndTheProbes(t *testing.T) {
 		name   string
 		board  *Board
 		probes map[ID][]role.ProbeResult
+		// update is seedbox's update standing, NotUpdating when nil.
+		update UpdateStanding
 		items  map[health.Key]health.Level
 		unsure []health.Key
 	}{
@@ -124,9 +128,35 @@ func TestTheNodesItemsFollowTheBoardAndTheProbes(t *testing.T) {
 			items:  map[health.Key]health.Level{key(box.String()): health.Fail},
 			unsure: []health.Key{key(box.String(), "engine-starts")},
 		},
+		{
+			name:  "a Node on another version while it updates",
+			board: mismatched.at(start), probes: everyFit(), update: Updating{},
+			unsure: []health.Key{key(box.String()), key(box.String(), "engine-starts")},
+		},
+		{
+			name:  "a Node that couldn't update",
+			board: mismatched.at(start), probes: everyFit(), update: UpdateFailed{Version: "2.5.1", Still: "2.5.0"},
+			items:  map[health.Key]health.Level{key(box.String()): health.Fail},
+			unsure: []health.Key{key(box.String(), "engine-starts")},
+		},
+		{
+			name:  "a Docker Node to pull",
+			board: mismatched.at(start), probes: everyFit(), update: ManualUpdate{Version: "2.5.1", Still: "2.5.0", Pull: "ghcr.io/jatassi/slipstream:2.5.1"},
+			items:  map[health.Key]health.Level{key(box.String()): health.Fail},
+			unsure: []health.Key{key(box.String(), "engine-starts")},
+		},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			a := itemsOf(c.board, c.probes, nil)
+			update := c.update
+			if update == nil {
+				update = NotUpdating{}
+			}
+			a := itemsOf(c.board, c.probes, nil, func(node ID) UpdateStanding {
+				if node == box {
+					return update
+				}
+				return NotUpdating{}
+			})
 			if items, unsure := keysOf(a); !maps.Equal(items, c.items) || !slices.Equal(unsure, c.unsure) {
 				t.Errorf("items %v and unsure %v, want %v and %v", items, unsure, c.items, c.unsure)
 			}
@@ -162,7 +192,7 @@ func says(a health.Answer) []health.Says {
 }
 
 func TestTheNodesItemsLinkToWhatToDo(t *testing.T) {
-	lapsed := itemsOf(awayAt(15*time.Minute), everyFit(), nil)
+	lapsed := itemsOf(awayAt(15*time.Minute), everyFit(), nil, notUpdating)
 	want := []health.Item{
 		{Key: key(box.String()), Level: health.Fail, Says: health.Says{
 			Subject: "seedbox",
@@ -178,7 +208,7 @@ func TestTheNodesItemsLinkToWhatToDo(t *testing.T) {
 		t.Errorf("past the grace the items are %+v, want %+v", lapsed.Items, want)
 	}
 	failing := role.ProbeResult{Probe: role.EngineStarts, Fit: role.Fails, Reason: role.DownloadsNotWritable, At: start}
-	probed := itemsOf(cluster().at(start), with(everyFit(), box, failing), nil)
+	probed := itemsOf(cluster().at(start), with(everyFit(), box, failing), nil, notUpdating)
 	if got, want := probed.Items, []health.Item{{Key: key(box.String(), "engine-starts"), Level: health.Fail, Says: health.Says{
 		Subject: "Downloading on seedbox",
 		Detail:  []health.Fact{{Label: "Probed", At: start}},
@@ -186,7 +216,7 @@ func TestTheNodesItemsLinkToWhatToDo(t *testing.T) {
 	}}}; !slices.EqualFunc(got, want, sameItem) {
 		t.Errorf("a failing probe's items are %+v, want %+v", got, want)
 	}
-	skipped := itemsOf(cluster().at(start), everyFit(), map[ID]role.Rejected{box: {Count: 1, Last: start}})
+	skipped := itemsOf(cluster().at(start), everyFit(), map[ID]role.Rejected{box: {Count: 1, Last: start}}, notUpdating)
 	if got, want := skipped.Items, []health.Item{{Key: key(box.String(), "rejected"), Level: health.Warn, Says: health.Says{
 		Subject: "seedbox",
 		Detail:  []health.Fact{{Label: "Last skipped", At: start}},
@@ -218,7 +248,7 @@ func TestAPendingNodesHealthIsOneReconcilingLink(t *testing.T) {
 	in := cluster()
 	b := in.node(box)
 	b.assigned, b.work, b.pending = role.Of(role.Searching), role.Of(role.Downloading), true
-	got := itemsOf(in.at(start), everyFit(), nil)
+	got := itemsOf(in.at(start), everyFit(), nil, notUpdating)
 	want := []health.Item{{Key: key(box.String(), "pending"), Level: health.Warn, Says: health.Says{
 		Subject: "seedbox",
 		Action:  health.LinkAction("/reconciling", "Open Reconciling"),
