@@ -7,7 +7,29 @@ import { useShell } from "./shell-context";
 const digits = ["1", "2", "3", "4", "5", "6", "7", "8", "9"] as const;
 
 const key =
-  "grid size-20 place-items-center rounded-pill bg-btn2 text-large-title font-body text-text ring-1 ring-line ring-inset transition-colors duration-250 ease-kit select-none active:bg-btn2h active:duration-0 disabled:opacity-40 motion-reduce:transition-none";
+  "grid size-20 place-items-center rounded-pill bg-btn2 text-large-title font-body text-text select-none active:bg-btn2h disabled:opacity-40";
+
+function DeleteKey({
+  value,
+  onValueChange,
+}: {
+  value: string;
+  onValueChange: (value: string) => void;
+}) {
+  return (
+    <button
+      type="button"
+      data-press=""
+      disabled={value === ""}
+      className="grid h-20 place-items-center rounded-pill text-body font-title text-text select-none disabled:opacity-40"
+      onClick={() => {
+        onValueChange(value.slice(0, -1));
+      }}
+    >
+      Delete
+    </button>
+  );
+}
 
 function Keypad({
   value,
@@ -32,6 +54,7 @@ function Keypad({
     <button
       key={digit}
       type="button"
+      data-press=""
       className={key}
       onClick={() => {
         press(digit);
@@ -45,28 +68,18 @@ function Keypad({
       {digits.map((digit) => digitKey(digit))}
       <span aria-hidden="true" />
       {digitKey("0")}
-      <button
-        type="button"
-        disabled={value === ""}
-        className="grid h-20 place-items-center rounded-pill text-body font-title text-text select-none disabled:opacity-40"
-        onClick={() => {
-          onValueChange(value.slice(0, -1));
-        }}
-      >
-        Delete
-      </button>
+      <DeleteKey value={value} onValueChange={onValueChange} />
     </fieldset>
   );
 }
 
 type EntryProps = Omit<PinInputProps, "keypad" | "autoSubmit" | "onComplete"> & {
   onComplete: (value: string) => void;
-  shake?: boolean;
 };
 
 // On a phone the keypad takes the PIN and the field above only shows
 // it, so the system keyboard stays down. A hardware keyboard still types there.
-function PinEntry({ value, onValueChange, onComplete, shake = false, ...input }: EntryProps) {
+function PinEntry({ value, onValueChange, onComplete, ...input }: EntryProps) {
   const keypad = useShell() === "phone";
   return (
     <div className="flex flex-col gap-6 phone:items-center">
@@ -76,7 +89,7 @@ function PinEntry({ value, onValueChange, onComplete, shake = false, ...input }:
         onValueChange={onValueChange}
         onComplete={onComplete}
         keypad={keypad}
-        className={`phone:items-center ${shake ? "motion-safe:animate-(--shake)" : ""}`}
+        className="phone:items-center"
       />
       {keypad && <Keypad value={value} onValueChange={onValueChange} onComplete={onComplete} />}
     </div>
@@ -163,7 +176,6 @@ export function NewPinPad({ label = "New PIN" }: { label?: string }) {
         }}
         onComplete={complete}
         autoComplete="new-password"
-        shake={mismatched}
         error={mismatched ? mismatch : errorText(field.state.meta.errors)}
       />
     </div>
