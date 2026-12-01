@@ -8,7 +8,6 @@ import {
   type Draft,
   type Kind,
   SaveButton,
-  controlRow,
   defaultHint,
   onSubmit,
   unitLook,
@@ -46,7 +45,6 @@ function LimitControl({ field, busy, invalid, disabled, submit, onEdit }: Contro
       onSubmit={onSubmit(() => {
         submit(parseLimit(field, amount));
       })}
-      className={controlRow}
     >
       <AmountInput
         label={field.label}
@@ -58,19 +56,20 @@ function LimitControl({ field, busy, invalid, disabled, submit, onEdit }: Contro
           setAmount(value);
           onEdit();
         }}
-      />
-      <span className="flex items-center gap-4">
-        <span className={unitLook}>{zero ? field.zero : nounOf(Number(amount), field.unit)}</span>
-        <Switch
-          label={noLimit}
-          checked={unlimited}
-          disabled={disabled || busy}
-          onCheckedChange={(on) => {
-            submit(on ? { value: { count: 0, noLimit: true } } : parseLimit(field, amount));
-          }}
-        />
-      </span>
-      <SaveButton shown={!unlimited && amount.trim() !== String(field.value.count)} busy={busy} />
+      >
+        <span className="flex items-center gap-4">
+          <span className={unitLook}>{zero ? field.zero : nounOf(Number(amount), field.unit)}</span>
+          <Switch
+            label={noLimit}
+            checked={unlimited}
+            disabled={disabled || busy}
+            onCheckedChange={(on) => {
+              submit(on ? { value: { count: 0, noLimit: true } } : parseLimit(field, amount));
+            }}
+          />
+        </span>
+        <SaveButton shown={!unlimited && amount.trim() !== String(field.value.count)} busy={busy} />
+      </AmountInput>
     </form>
   );
 }

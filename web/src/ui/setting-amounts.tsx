@@ -9,7 +9,6 @@ import {
   type Draft,
   type Kind,
   SaveButton,
-  controlRow,
   defaultHint,
   onSubmit,
   unitLook,
@@ -125,7 +124,6 @@ function DurationControl({
       onSubmit={onSubmit(() => {
         submit(parseDuration(field, amount, unit));
       })}
-      className={controlRow}
     >
       <AmountInput
         label={field.label}
@@ -137,22 +135,23 @@ function DurationControl({
           setAmount(value);
           onEdit();
         }}
-      />
-      <UnitPicker
-        field={field}
-        units={units}
-        unit={unit}
-        amount={amount}
-        disabled={disabled}
-        onPick={(picked) => {
-          setUnit(picked);
-          onEdit();
-        }}
-      />
-      <SaveButton
-        shown={amount.trim() === "" || Number(amount) * unit.seconds !== field.value}
-        busy={busy}
-      />
+      >
+        <UnitPicker
+          field={field}
+          units={units}
+          unit={unit}
+          amount={amount}
+          disabled={disabled}
+          onPick={(picked) => {
+            setUnit(picked);
+            onEdit();
+          }}
+        />
+        <SaveButton
+          shown={amount.trim() === "" || Number(amount) * unit.seconds !== field.value}
+          busy={busy}
+        />
+      </AmountInput>
     </form>
   );
 }
@@ -194,7 +193,6 @@ function CountControl({ field, busy, invalid, disabled, submit, onEdit }: Contro
       onSubmit={onSubmit(() => {
         submit(parseCount(field, amount));
       })}
-      className={controlRow}
     >
       <AmountInput
         label={field.label}
@@ -206,9 +204,10 @@ function CountControl({ field, busy, invalid, disabled, submit, onEdit }: Contro
           setAmount(value);
           onEdit();
         }}
-      />
-      <span className={unitLook}>{zero ? field.zero : nounOf(Number(amount), field.unit)}</span>
-      <SaveButton shown={amount.trim() !== String(field.value)} busy={busy} />
+      >
+        <span className={unitLook}>{zero ? field.zero : nounOf(Number(amount), field.unit)}</span>
+        <SaveButton shown={amount.trim() !== String(field.value)} busy={busy} />
+      </AmountInput>
     </form>
   );
 }

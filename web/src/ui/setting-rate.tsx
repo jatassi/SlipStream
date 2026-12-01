@@ -8,7 +8,6 @@ import {
   type Draft,
   type Kind,
   SaveButton,
-  controlRow,
   defaultHint,
   onSubmit,
   unitLook,
@@ -60,7 +59,6 @@ function RateControl({ field, busy, invalid, disabled, submit, onEdit }: Control
       onSubmit={onSubmit(() => {
         submit(parseRate(field, amount, unit));
       })}
-      className={controlRow}
     >
       <AmountInput
         label={field.label}
@@ -72,25 +70,29 @@ function RateControl({ field, busy, invalid, disabled, submit, onEdit }: Control
           setAmount(value);
           onEdit();
         }}
-      />
-      {zero ? (
-        <span className={unitLook}>{field.zero}</span>
-      ) : (
-        <Segmented
-          label={`${field.label} unit`}
-          options={rateUnits.map((candidate) => ({ value: candidate.word, label: candidate.word }))}
-          value={unit.word}
-          disabled={disabled}
-          onValueChange={(word) => {
-            setUnit(rateUnits.find((candidate) => candidate.word === word) ?? unit);
-            onEdit();
-          }}
+      >
+        {zero ? (
+          <span className={unitLook}>{field.zero}</span>
+        ) : (
+          <Segmented
+            label={`${field.label} unit`}
+            options={rateUnits.map((candidate) => ({
+              value: candidate.word,
+              label: candidate.word,
+            }))}
+            value={unit.word}
+            disabled={disabled}
+            onValueChange={(word) => {
+              setUnit(rateUnits.find((candidate) => candidate.word === word) ?? unit);
+              onEdit();
+            }}
+          />
+        )}
+        <SaveButton
+          shown={amount.trim() === "" || Number(amount) * unit.bytes !== field.value}
+          busy={busy}
         />
-      )}
-      <SaveButton
-        shown={amount.trim() === "" || Number(amount) * unit.bytes !== field.value}
-        busy={busy}
-      />
+      </AmountInput>
     </form>
   );
 }

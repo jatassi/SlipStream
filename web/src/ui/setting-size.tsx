@@ -8,7 +8,6 @@ import {
   type Draft,
   type Kind,
   SaveButton,
-  controlRow,
   defaultHint,
   onSubmit,
 } from "./setting-kind";
@@ -51,7 +50,6 @@ function SizeControl({ field, busy, invalid, disabled, submit, onEdit }: Control
       onSubmit={onSubmit(() => {
         submit(parseSize(field, amount, unit));
       })}
-      className={controlRow}
     >
       <AmountInput
         label={field.label}
@@ -63,24 +61,25 @@ function SizeControl({ field, busy, invalid, disabled, submit, onEdit }: Control
           setAmount(value);
           onEdit();
         }}
-      />
-      <Segmented
-        label={`${field.label} unit`}
-        options={sizeUnits.map((candidate) => ({
-          value: candidate.word,
-          label: candidate.word,
-        }))}
-        value={unit.word}
-        disabled={disabled}
-        onValueChange={(word) => {
-          setUnit(sizeUnits.find((candidate) => candidate.word === word) ?? unit);
-          onEdit();
-        }}
-      />
-      <SaveButton
-        shown={amount.trim() === "" || Number(amount) * unit.bytes !== field.value}
-        busy={busy}
-      />
+      >
+        <Segmented
+          label={`${field.label} unit`}
+          options={sizeUnits.map((candidate) => ({
+            value: candidate.word,
+            label: candidate.word,
+          }))}
+          value={unit.word}
+          disabled={disabled}
+          onValueChange={(word) => {
+            setUnit(sizeUnits.find((candidate) => candidate.word === word) ?? unit);
+            onEdit();
+          }}
+        />
+        <SaveButton
+          shown={amount.trim() === "" || Number(amount) * unit.bytes !== field.value}
+          busy={busy}
+        />
+      </AmountInput>
     </form>
   );
 }
