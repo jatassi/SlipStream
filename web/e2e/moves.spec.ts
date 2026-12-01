@@ -63,7 +63,8 @@ test("a Work moves from seedbox to den with its linked torrent, its file still a
   await page.goto(`/works/${workId}`);
   const dialog = await previewToDen(page);
   await expectAccessible(page);
-  await screenshotWholePage(page, testInfo.outputPath("preview.png"));
+  // Growing a phone's viewport to the page's height closes an open sheet.
+  await dialog.screenshot({ path: testInfo.outputPath("preview.png") });
   await dialog.getByRole("button", { name: /^Move \d/u }).click();
   await expect(toasts(page)).toContainText("Moving 1 movie and 1 torrent to den.");
 

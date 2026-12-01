@@ -21,11 +21,14 @@ export function Checkbox({
   indeterminate = false,
   onCheckedChange,
   disabled = false,
+  size = "md",
 }: Naming & {
   checked: boolean;
   indeterminate?: boolean;
   onCheckedChange: (checked: boolean, by: CheckedBy) => void;
   disabled?: boolean;
+  /** `lg` is a whole pointer target on its own, for a tick with no label beside it laid over a card. */
+  size?: "md" | "lg";
 }) {
   const naming: { "aria-label"?: string; "aria-labelledby"?: string } =
     labelledBy === undefined
@@ -41,6 +44,7 @@ export function Checkbox({
         onCheckedChange(next === true, { shiftKey: event instanceof MouseEvent && event.shiftKey });
       }}
       disabled={disabled}
+      size={size}
     >
       {hideLabel ? undefined : label}
     </KitCheckbox>

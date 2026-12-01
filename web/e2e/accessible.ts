@@ -12,7 +12,20 @@ export async function expectAccessible(page: Page): Promise<void> {
   // A row scrolled under the phone's fixed top bar fails target-size,
   // wherever the last click left the page.
   await scrollPageTo(page, 0);
+  // axe ignores backdrop-filter, so it blends the page through a frosted
+  // surface at full brightness, where the browser dims it to under half first.
+  // It measures each frosted surface as the solid tone the frost stands for.
+  await page.evaluate(() => {
+    const solid = document.createElement("style");
+    solid.id = "axe-solid";
+    solid.textContent =
+      ':is([data-role="float"], [data-role="toast"], [data-role="dialog"], [data-role="sheet"], [data-role="m-topbar"], [data-role="m-tabbar"]) { background: var(--tone) !important; }';
+    document.head.append(solid);
+  });
   const { violations } = await new AxeBuilder({ page }).withTags(wcag).analyze();
+  await page.evaluate(() => {
+    document.querySelector("#axe-solid")?.remove();
+  });
   const found = violations.map(
     (violation) =>
       `${violation.id}: ${violation.nodes.map((node) => node.target.join(" ")).join(", ")}`,

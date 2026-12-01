@@ -57,9 +57,9 @@ test("Works ask the library for its first 8 matches", async () => {
   renderApp({ path: "/library", handlers: server.handlers });
   await openFromCapsule();
   await userEvent.keyboard("orch");
+  await expect.poll(() => server.asked.at(-1)).toBe("orch 8");
   await expect.poll(() => optionTexts("Works")).toHaveLength(8);
   expect(optionTexts("Works").at(-1)).toBe("Orchard 82021 · Film · Missing");
-  expect(server.asked.at(-1)).toBe("orch 8");
 });
 
 test("the catalog is asked once typing pauses, and never for one character", async () => {
