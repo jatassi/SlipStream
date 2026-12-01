@@ -1,9 +1,9 @@
 import { Fragment } from "react";
 
 import type { ReachabilityHopView, ReachabilityHopViewWorst } from "../api/gen/model";
-import { Icon } from "../ui/icon";
-import { type Signal, signals } from "../ui/signal-chip";
+import type { Signal } from "../ui/signal-chip";
 import { signalLook } from "../ui/signal-row";
+import { StatusMark } from "../ui/status-mark";
 import { hopNames, results } from "./words";
 
 /**
@@ -25,7 +25,7 @@ const notes: { readonly [W in ReachabilityHopViewWorst]?: string } = {
 };
 
 const tile =
-  "flex min-h-(--control-height) flex-col items-start justify-center gap-0.5 rounded-field px-3 py-1.5 text-left transition-colors duration-(--t-state) ease-kit focus-visible:outline-2 focus-visible:outline-offset-2";
+  "flex min-h-(--control-height) flex-col items-start justify-center gap-0.5 rounded-field px-3 py-1.5 text-left focus-visible:outline-2 focus-visible:outline-offset-2";
 
 function tileLook(hop: ReachabilityHopView, selected: boolean): string {
   const signal = hopSignal(hop);
@@ -43,13 +43,15 @@ function tileLook(hop: ReachabilityHopView, selected: boolean): string {
   return `bg-btn2 hover:bg-btn2h ${hop.worst === "not-used" ? "text-muted" : "text-text"} ${ring}`;
 }
 
+const marks = { fail: "bad", warn: "warn" } as const;
+
 function Mark({ hop }: { hop: ReachabilityHopView }) {
   const signal = hopSignal(hop);
   if (signal !== undefined) {
-    return <Icon icon={signals[signal].icon} className="size-3.5 shrink-0" />;
+    return <StatusMark status={marks[signal]} size={14} />;
   }
   if (hop.worst === "passes") {
-    return <Icon icon="check" className="size-3.5 shrink-0 text-ok" />;
+    return <StatusMark status="ok" size={14} />;
   }
   return null;
 }
@@ -64,7 +66,7 @@ function Connector({ after, to }: { after: ReachabilityHopView; to: Reachability
       ? "w-0 border-l-2 border-dashed border-line-float @min-[38rem]:h-0 @min-[38rem]:border-t-2 @min-[38rem]:border-l-0"
       : signal === undefined
         ? "w-0.5 bg-line-float @min-[38rem]:h-0.5"
-        : `w-[3px] @min-[38rem]:h-[3px] ${signal === "fail" ? "bg-bad" : "bg-run"}`;
+        : "w-[3px] bg-muted @min-[38rem]:h-[3px]";
   return (
     <span
       aria-hidden="true"

@@ -51,7 +51,7 @@ export function RouteCard({
     <section
       id={routeAnchor(route.exposure.id)}
       aria-label={route.exposure.subject}
-      className="flex scroll-mt-20 flex-col gap-3 rounded-card bg-panel px-4 py-3 ring-1 ring-line ring-inset"
+      className="flex scroll-mt-20 flex-col gap-3 rounded-card bg-lift-content px-4 py-3"
     >
       <Heading route={route} />
       {!route.checked && <p className="text-muted">Not checked yet.</p>}
