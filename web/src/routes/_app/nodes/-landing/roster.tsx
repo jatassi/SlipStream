@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 
-import { NodeRoster, NodeRosterRow } from "../../../../ui/node-roster";
+import { NodeRoster } from "../../../../ui/node-roster";
 import type { Adding } from "../-add-node/add-node";
 import { Findings } from "../-findings";
 import type { Acting } from "../-manage/dialogs";
@@ -29,30 +29,15 @@ export function Roster({
       <NodeRoster
         title="Nodes"
         label="Nodes list"
-        count={landing.nodes.length}
+        roles="Roles"
         footer={landing.nodes.length === 1 ? <AddRow adding={adding} /> : undefined}
-      >
-        {landing.nodes.map((node) => (
-          <NodeRosterRow
-            key={node.id}
-            node={rosterOf(node)}
-            noRoles="No Roles yet"
-            link={
-              <Link
-                to="/nodes/$nodeId"
-                params={{ nodeId: node.id }}
-                {...rowKeys}
-                className="min-w-0 rounded-field py-0.5"
-              />
-            }
-            actions={<RowMenu node={node} act={act} />}
-          >
-            <span className="pl-4">
-              <Findings findings={node.findings} label={`What ${node.name} found`} />
-            </span>
-          </NodeRosterRow>
-        ))}
-      </NodeRoster>
+        entries={landing.nodes.map((node) => ({
+          view: rosterOf(node),
+          link: <Link to="/nodes/$nodeId" params={{ nodeId: node.id }} {...rowKeys} />,
+          actions: <RowMenu node={node} act={act} />,
+          detail: <Findings findings={node.findings} label={`What ${node.name} found`} />,
+        }))}
+      />
     </div>
   );
 }
