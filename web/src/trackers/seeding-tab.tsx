@@ -3,7 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import type { TrackersTracker, TrackersTrackerItem } from "../api/gen/model";
 import { clearTrackerRule, setTrackerRule } from "../api/gen/query/trackers/trackers";
 import { adoptTracker } from "../live/adopt-trackers";
-import { Section } from "../ui/section";
+import { Tray } from "../ui/tray";
 import { toast } from "../ui/toast";
 import { GoalSection } from "./goal-section";
 import { RuleLine } from "./header";
@@ -19,7 +19,7 @@ function RuleSection({
 }) {
   const { id, name, rule } = tracker;
   return (
-    <Section title="Rule">
+    <Tray title="Rule">
       <div className="flex flex-col gap-4">
         <RuleLine tracker={tracker} />
         {tracker.privacy !== "public" && (
@@ -43,7 +43,7 @@ function RuleSection({
           />
         )}
       </div>
-    </Section>
+    </Tray>
   );
 }
 

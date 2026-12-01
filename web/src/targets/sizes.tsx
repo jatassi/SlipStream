@@ -77,7 +77,7 @@ export function SizesSection({ draft, onChange }: SectionProps<TargetDraft>) {
       ) : (
         <ul
           aria-label="Sizes"
-          className="@container divide-y divide-line rounded-card bg-panel ring-1 ring-line ring-inset"
+          className="@container divide-y divide-line rounded-card bg-lift-content"
         >
           {accepted.map((key) => (
             <SizeRow

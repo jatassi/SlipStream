@@ -3,7 +3,7 @@ import { useState } from "react";
 import { fieldErrors, isApiError, isProblem, sentenceOf } from "../api/errors";
 import type { FormatsSchema } from "../api/gen/model";
 import { DraftField } from "../targets/field";
-import { Section } from "../ui/section";
+import { Tray } from "../ui/tray";
 import { Switch } from "../ui/switch";
 import { ConditionsSection, type Slow } from "./conditions-section";
 import { type FormatDraft, type Problems, problemsOf } from "./draft";
@@ -122,10 +122,10 @@ export function FormatEditor({
   };
   return (
     <div className="flex max-w-[880px] flex-col">
-      <Section id="name" title="Name">
+      <Tray id="name" title="Name">
         <NameFields draft={draft} problem={problems["name"]} onChange={edit} />
-      </Section>
-      <Section id="conditions" title="Conditions">
+      </Tray>
+      <Tray id="conditions" title="Conditions">
         <ConditionsSection
           draft={draft}
           schema={schema}
@@ -133,7 +133,7 @@ export function FormatEditor({
           problems={problems}
           onChange={edit}
         />
-      </Section>
+      </Tray>
       <EditorActions
         draft={draft}
         formatId={formatId}

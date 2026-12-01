@@ -4,7 +4,7 @@ import type { NodesNode } from "../../api/gen/model";
 import { useListIndexersSuspense } from "../../api/gen/query/indexers/indexers";
 import { useListNodesSuspense } from "../../api/gen/query/nodes/nodes";
 import { Empty } from "../../ui/empty";
-import { Section } from "../../ui/section";
+import { Tray } from "../../ui/tray";
 import { UngroupedIndexers } from "../tracker-group";
 
 export function HomedIndexers({ node }: { node: NodesNode }) {
@@ -13,7 +13,7 @@ export function HomedIndexers({ node }: { node: NodesNode }) {
   );
   const { nodes } = useListNodesSuspense().data;
   return (
-    <Section title="Indexers" count={homed.length}>
+    <Tray title="Indexers" count={homed.length}>
       {homed.length === 0 ? (
         <Empty
           look="sheet"
@@ -32,6 +32,6 @@ export function HomedIndexers({ node }: { node: NodesNode }) {
       ) : (
         <UngroupedIndexers indexers={homed} nodes={nodes} />
       )}
-    </Section>
+    </Tray>
   );
 }

@@ -1,7 +1,7 @@
 import type { SettingField as Field } from "../api/gen/model";
 import { cadenceKey, useSubtitleWrites } from "../subtitles/settings-api";
 import { Details } from "../ui/details";
-import { Section } from "../ui/section";
+import { Tray } from "../ui/tray";
 import { SettingField, SettingGroup } from "../ui/setting-field";
 
 const shown = ["subtitles.searchOn", "subtitles.searchUpgrades", cadenceKey];
@@ -46,7 +46,7 @@ export function SubtitleSearch({ settings }: { settings: readonly Field[] }) {
       .filter((field) => keys.includes(field.key))
       .map((field) => <Setting key={field.key} field={field} />);
   return (
-    <Section title="Subtitle search">
+    <Tray title="Subtitle search">
       <div className="flex flex-col gap-5">
         <SettingGroup>{fields(shown)}</SettingGroup>
         <Details fields>
@@ -55,6 +55,6 @@ export function SubtitleSearch({ settings }: { settings: readonly Field[] }) {
           </div>
         </Details>
       </div>
-    </Section>
+    </Tray>
   );
 }

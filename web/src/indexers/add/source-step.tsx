@@ -3,7 +3,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import type { IndexersIndexerCatalog } from "../../api/gen/model";
 import { Icon, type IconName } from "../../ui/icon";
 import { List, ListRow } from "../../ui/list";
-import { Section } from "../../ui/section";
+import { Tray } from "../../ui/tray";
 import { CatalogPicker } from "./catalog-picker";
 
 type Way = {
@@ -46,7 +46,7 @@ export function SourceStep({ catalog }: { catalog: IndexersIndexerCatalog }) {
         Search the Indexer catalog for the Tracker you use. For one the catalog lacks, add its
         Torznab or RSS feed, or a custom definition.
       </p>
-      <Section title="Indexer catalog" count={catalog.entries.length}>
+      <Tray title="Indexer catalog" count={catalog.entries.length}>
         <CatalogPicker
           catalog={catalog}
           onPick={(entry) => {
@@ -56,8 +56,8 @@ export function SourceStep({ catalog }: { catalog: IndexersIndexerCatalog }) {
             });
           }}
         />
-      </Section>
-      <Section title="Feeds and custom definitions">
+      </Tray>
+      <Tray title="Feeds and custom definitions">
         <List label="Feeds and custom definitions">
           {ways.map((way) => (
             <ListRow
@@ -70,7 +70,7 @@ export function SourceStep({ catalog }: { catalog: IndexersIndexerCatalog }) {
             />
           ))}
         </List>
-      </Section>
+      </Tray>
     </div>
   );
 }

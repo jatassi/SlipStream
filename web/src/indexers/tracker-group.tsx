@@ -56,11 +56,7 @@ export function IndexerRows({
   nodes: readonly NodesNode[];
 }) {
   return (
-    <ul
-      aria-label={label}
-      {...{ [rowGroup]: "" }}
-      className="rounded-card bg-panel ring-1 ring-line ring-inset"
-    >
+    <ul aria-label={label} {...{ [rowGroup]: "" }} className="rounded-card bg-lift-content">
       {indexers.map((indexer) => (
         <IndexerRow key={indexer.id} indexer={indexer} nodes={nodes} />
       ))}

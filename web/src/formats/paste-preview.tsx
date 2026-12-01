@@ -84,7 +84,7 @@ export function PastePreview({
       </Details>
       <ul
         aria-label="What the paste adds"
-        className="divide-y divide-line rounded-card bg-panel ring-1 ring-line ring-inset"
+        className="divide-y divide-line rounded-card bg-lift-content"
       >
         {shown.pasted.formats.map((format, at) => (
           <Pasted

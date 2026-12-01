@@ -5,7 +5,7 @@ import { useListSubtitleProvidersSuspense } from "../api/gen/query/subtitles/sub
 import { toastRefusal, useSubtitleWrites } from "../subtitles/settings-api";
 import { providersCaption } from "../subtitles/settings-words";
 import { type RankedRow, RankedList } from "../ui/ranked-list";
-import { Section } from "../ui/section";
+import { Tray } from "../ui/tray";
 import { ProviderBody } from "./subtitle-provider-row";
 
 type Order = { readonly from: readonly SubtitlesProvider[]; readonly ids: readonly string[] };
@@ -43,7 +43,7 @@ export function SubtitleProviders({
     tiedAbove: false,
   }));
   return (
-    <Section title="Subtitle Providers">
+    <Tray title="Subtitle Providers">
       <RankedList
         label="Subtitle Providers"
         caption={providersCaption}
@@ -63,6 +63,6 @@ export function SubtitleProviders({
           <ProviderBody provider={provider} types={types} openKey={openKey} />
         )}
       />
-    </Section>
+    </Tray>
   );
 }

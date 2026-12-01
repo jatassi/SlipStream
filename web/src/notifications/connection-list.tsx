@@ -69,10 +69,7 @@ export function ConnectionList({
   ...choices
 }: Choices & { connections: readonly Connection[]; clock: Clock }) {
   return (
-    <ul
-      aria-label="Notification connections"
-      className="rounded-card bg-panel ring-1 ring-line ring-inset"
-    >
+    <ul aria-label="Notification connections" className="rounded-card bg-lift-content">
       {connections.map((connection) => (
         <ConnectionRow key={connection.id} connection={connection} clock={clock} {...choices} />
       ))}

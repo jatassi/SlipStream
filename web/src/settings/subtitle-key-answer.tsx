@@ -10,7 +10,7 @@ import { Icon } from "../ui/icon";
 function Accepted({ provider }: { provider: SubtitlesProvider }) {
   return (
     <div className="flex flex-col gap-4">
-      <output className="flex items-start gap-3 rounded-card bg-panel p-4 ring-1 ring-line ring-inset">
+      <output className="flex items-start gap-3 rounded-card bg-lift-content p-4">
         <span className="flex size-7.5 shrink-0 items-center justify-center rounded-pill bg-ink text-on-ink">
           <Icon icon="check" />
         </span>

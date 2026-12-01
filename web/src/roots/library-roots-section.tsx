@@ -4,7 +4,7 @@ import { useListNodesSuspense } from "../api/gen/query/nodes/nodes";
 import { useListRootsSuspense, useListVolumesSuspense } from "../api/gen/query/roots/roots";
 import { useListContentTypesSuspense } from "../api/gen/query/works/works";
 import { Button } from "../ui/button";
-import { Section } from "../ui/section";
+import { Tray } from "../ui/tray";
 import { ContentTypeSwitches } from "../works/content-type-switches";
 import { type Acting, ActingDialogs } from "./acting-dialogs";
 import { RootsGroup, groupsOf } from "./roots-group";
@@ -33,9 +33,9 @@ export function LibraryRootsSection() {
   return (
     <div className="flex flex-col gap-4">
       {contentTypes.length > 1 && (
-        <Section title="Kinds of media">
+        <Tray title="Kinds of media">
           <ContentTypeSwitches />
-        </Section>
+        </Tray>
       )}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-muted">

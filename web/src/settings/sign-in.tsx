@@ -5,7 +5,7 @@ import {
   updateIdentitySettings,
   useGetIdentitySettingsSuspense,
 } from "../api/gen/query/identity/identity";
-import { Section } from "../ui/section";
+import { Tray } from "../ui/tray";
 import { SettingField, SettingGroup } from "../ui/setting-field";
 
 type Key = keyof IdentitySettings & keyof IdentitySettingsPatch;
@@ -28,12 +28,12 @@ export function SignInSection() {
     await router.invalidate();
   };
   return groups.map(({ title, keys }) => (
-    <Section key={title} title={title}>
+    <Tray key={title} title={title}>
       <SettingGroup>
         {keys.map((key) => (
           <SettingField key={key} field={settings[key]} onSave={(value) => save(key, value)} />
         ))}
       </SettingGroup>
-    </Section>
+    </Tray>
   ));
 }

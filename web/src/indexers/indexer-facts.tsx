@@ -8,7 +8,7 @@ import { useClock } from "../ui/clock";
 import { Data } from "../ui/data";
 import { Fact, Facts } from "../ui/facts";
 import { Meter } from "../ui/meter";
-import { Section } from "../ui/section";
+import { Tray } from "../ui/tray";
 import { SettingGroup } from "../ui/setting-field";
 import { RSSFetch } from "./rss-fetch";
 import { IndexerSwitch, type SwitchName } from "./switches";
@@ -53,7 +53,7 @@ export function IndexerFacts({
     ? ["on", "automaticSearch", "rss", "allowFailover"]
     : ["on", "automaticSearch", "rss"];
   return (
-    <Section title="Searching">
+    <Tray title="Searching">
       <div className="flex flex-col gap-3">
         <Facts look="sheet">
           <Fact label="Tracker">{trackerWords(indexer, trackers)}</Fact>
@@ -85,6 +85,6 @@ export function IndexerFacts({
           </div>
         </SettingGroup>
       </div>
-    </Section>
+    </Tray>
   );
 }

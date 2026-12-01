@@ -28,7 +28,7 @@ export function NodeCard({
   return (
     <section
       aria-labelledby={titleId}
-      className="flex flex-col gap-4 rounded-card bg-panel p-4 ring-1 ring-line ring-inset"
+      className="flex flex-col gap-4 rounded-card bg-lift-content p-4"
     >
       <header className="flex flex-wrap items-start justify-between gap-3">
         <h3 id={titleId} className="flex items-center gap-2 font-title text-text">

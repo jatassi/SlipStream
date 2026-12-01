@@ -24,14 +24,13 @@ export const Route = createFileRoute("/_app/settings/$section")({
 });
 
 // On phone each section is a pushed page under the Settings list, so only
-// the desktop shell draws the nav.
+// the desktop shell draws the nav. Settings reads at the kit's narrow
+// width, except a section that edits across the page.
 function SettingsPage() {
   const { section: id } = Route.useParams();
   const section = sectionOf(id);
   const body = (
-    <div
-      className={`flex min-w-0 flex-1 flex-col gap-6 ${section.wide === true ? "" : "max-w-[560px]"}`}
-    >
+    <div className="flex min-w-0 flex-1 flex-col gap-(--section-gap)">
       <SectionWarning section={section} />
       <section.component key={id} />
     </div>
@@ -40,11 +39,13 @@ function SettingsPage() {
     return <Page>{body}</Page>;
   }
   return (
-    <Page title="Settings">
-      <div className="flex items-start gap-8">
-        <SettingsNav />
-        {body}
-      </div>
-    </Page>
+    <div className={`mx-auto w-full ${section.wide === true ? "" : "max-w-narrow"}`}>
+      <Page title="Settings">
+        <div className="flex items-start gap-8">
+          <SettingsNav />
+          {body}
+        </div>
+      </Page>
+    </div>
   );
 }
