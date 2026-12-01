@@ -15,7 +15,7 @@ import {
 import { Button } from "../ui/button";
 import { type Clock, useClock } from "../ui/clock";
 import { ConfirmDialog } from "../ui/confirm-dialog";
-import { Section } from "../ui/section";
+import { Tray } from "../ui/tray";
 import { whenWords } from "../ui/time-words";
 import { toast } from "../ui/toast";
 // oxlint-disable-next-line import/max-dependencies -- each provider card tests, removes and dates its key
@@ -127,7 +127,7 @@ function ProviderCard({ provider }: { provider: MetadataProvider }) {
   return (
     <article
       aria-label={provider.label}
-      className="flex flex-col gap-3 rounded-card bg-panel p-4 ring-1 ring-line ring-inset"
+      className="flex flex-col gap-3 rounded-card bg-lift-content p-4"
     >
       <header className="flex flex-wrap items-baseline justify-between gap-2">
         <h3 className="font-title text-text">{provider.label}</h3>
@@ -144,12 +144,12 @@ function ProviderCard({ provider }: { provider: MetadataProvider }) {
 export function MetadataProviders() {
   const { providers } = useListMetadataProvidersSuspense().data;
   return (
-    <Section title="Providers">
+    <Tray title="Providers">
       <div className="flex flex-col gap-3">
         {providers.map((provider) => (
           <ProviderCard key={provider.id} provider={provider} />
         ))}
       </div>
-    </Section>
+    </Tray>
   );
 }

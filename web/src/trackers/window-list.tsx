@@ -5,7 +5,7 @@ import type { Clock } from "../ui/clock";
 import { Button } from "../ui/button";
 import { Empty } from "../ui/empty";
 import { List, ListRow } from "../ui/list";
-import { Section } from "../ui/section";
+import { Tray } from "../ui/tray";
 import { SignalChip } from "../ui/signal-chip";
 import { endedLine, owesWords, windowSentences } from "./window-words";
 
@@ -72,7 +72,7 @@ export function WindowList({
   link: (window: TrackersWindow) => ReactElement<HTMLAttributes<HTMLElement>> | undefined;
 }) {
   return (
-    <Section title={title}>
+    <Tray title={title}>
       {windows.length === 0 && more === undefined && <Empty look="sheet">{empty}</Empty>}
       {windows.length > 0 && (
         <List label={title}>
@@ -93,6 +93,6 @@ export function WindowList({
           Show more
         </Button>
       )}
-    </Section>
+    </Tray>
   );
 }

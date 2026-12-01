@@ -10,7 +10,7 @@ import { getListTasksSuspenseQueryOptions } from "../api/gen/query/tasks/tasks";
 import { ensureQuery, freshQuery } from "../api/query-client";
 import { TaskCadence } from "../tasks/task-cadence";
 import { Button } from "../ui/button";
-import { Section } from "../ui/section";
+import { Tray } from "../ui/tray";
 import { SettingField, SettingGroup } from "../ui/setting-field";
 import type { SettingsSection } from "./section";
 
@@ -56,13 +56,13 @@ function RemoteAccessSection() {
         {field(keys.warnAfter)}
         <TaskCadence task="reachability" variant="full" />
       </SettingGroup>
-      <Section title="Network changes">
+      <Tray title="Network changes">
         <SettingGroup>
           {field(keys.watchEvery)}
           {field(keys.changeWait)}
           {field(keys.stunServers)}
         </SettingGroup>
-      </Section>
+      </Tray>
     </div>
   );
 }

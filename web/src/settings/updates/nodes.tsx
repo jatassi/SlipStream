@@ -6,7 +6,7 @@ import { nodeRowWords } from "../../routes/_app/nodes/-overview/update-row";
 import { useAttempt } from "../../targets/attempt";
 import { Button } from "../../ui/button";
 import { ReadOnlyField } from "../../ui/read-only-field";
-import { Section } from "../../ui/section";
+import { Tray } from "../../ui/tray";
 
 function RetryButton({ node }: { node: UpdatesNode }) {
   const retry = useAttempt(() => retryNodeUpdate(node.id));
@@ -47,15 +47,15 @@ export function NodeRows({ nodes }: { nodes: readonly UpdatesNode[] }) {
     return null;
   }
   return (
-    <Section title="Nodes">
+    <Tray title="Nodes">
       <ul
         aria-label="Nodes"
-        className="flex flex-col rounded-card bg-panel ring-1 ring-line ring-inset *:not-first:shadow-[inset_0_1px_0_var(--line)]"
+        className="flex flex-col rounded-card bg-lift-content *:not-first:shadow-[inset_0_1px_0_var(--line)]"
       >
         {nodes.map((node) => (
           <NodeRow key={node.id} node={node} />
         ))}
       </ul>
-    </Section>
+    </Tray>
   );
 }

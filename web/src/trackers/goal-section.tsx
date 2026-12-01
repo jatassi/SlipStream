@@ -4,7 +4,7 @@ import {
   setTrackerGoal,
   useGetDefaultGoalSuspense,
 } from "../api/gen/query/trackers/trackers";
-import { Section } from "../ui/section";
+import { Tray } from "../ui/tray";
 import { toast } from "../ui/toast";
 import { GoalEditor } from "./goal-editor";
 import { UseInstead } from "./use-instead";
@@ -20,7 +20,7 @@ export function GoalSection({
   const defaultGoal = useGetDefaultGoalSuspense().data;
   const { id, name, goal } = tracker;
   return (
-    <Section title="Goal">
+    <Tray title="Goal">
       <div className="flex flex-col gap-4">
         <p className="text-muted">
           {goal === null
@@ -46,6 +46,6 @@ export function GoalSection({
           }
         />
       </div>
-    </Section>
+    </Tray>
   );
 }

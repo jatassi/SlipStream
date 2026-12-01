@@ -42,7 +42,7 @@ export function ContentTypeRow({ type }: { type: WorksContentType }) {
   return (
     <article
       aria-label={type.name}
-      className="flex flex-col gap-4 rounded-card bg-panel p-4 ring-1 ring-line ring-inset"
+      className="flex flex-col gap-4 rounded-card bg-lift-content p-4"
     >
       <ContentTypeSwitch type={type} />
       {type.enabled && (

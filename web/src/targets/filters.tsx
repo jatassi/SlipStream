@@ -111,10 +111,7 @@ export function FiltersSection({ draft, onChange }: SectionProps<TargetDraft>) {
         doesn&apos;t say, the release passes, and SlipStream checks the file again after it reads
         its media info.
       </p>
-      <ul
-        aria-label="Filters"
-        className="divide-y divide-line rounded-card bg-panel ring-1 ring-line ring-inset"
-      >
+      <ul aria-label="Filters" className="divide-y divide-line rounded-card bg-lift-content">
         {attributes.map(({ key, label, values }) => (
           <FilterRow
             key={key}

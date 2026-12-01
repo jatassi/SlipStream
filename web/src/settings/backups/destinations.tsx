@@ -1,7 +1,7 @@
 import type { BackupsDestination, NodesNode } from "../../api/gen/model";
 import type { Clock } from "../../ui/clock";
 import { Data } from "../../ui/data";
-import { Section } from "../../ui/section";
+import { Tray } from "../../ui/tray";
 import { AddDestinationButton } from "./add-destination";
 import { destinationWords } from "./destination-words";
 import { RemoveButton } from "./remove-destination";
@@ -44,7 +44,7 @@ export function DestinationsSection({
   clock: Clock;
 }) {
   return (
-    <Section
+    <Tray
       title="Backup destinations"
       count={destinations.length}
       action={<AddDestinationButton nodes={nodes} />}
@@ -55,10 +55,7 @@ export function DestinationsSection({
           there.
         </p>
       ) : (
-        <ul
-          aria-label="Backup destinations"
-          className="rounded-card bg-panel ring-1 ring-line ring-inset"
-        >
+        <ul aria-label="Backup destinations" className="rounded-card bg-lift-content">
           {destinations.map((destination) => (
             <DestinationRow
               key={destination.id}
@@ -69,6 +66,6 @@ export function DestinationsSection({
           ))}
         </ul>
       )}
-    </Section>
+    </Tray>
   );
 }
