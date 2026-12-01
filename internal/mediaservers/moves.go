@@ -347,14 +347,39 @@ func (m *MediaServers) Snapshotted(ctx context.Context, r storage.Reader[storage
 	})
 }
 
-// Safe is each server that showed from and confirms before it holds, and
-// whether it found an item at the new path of every file of fs. A carry
-// still waiting on its confirm, however long, is not safe.
+// Safe is each server that showed from, confirms before it holds and
+// carries a file of fs, and whether it found an item at the new path of
+// every file of fs it carries. A carry still waiting on its confirm,
+// however long, is not safe. A file the server has no carry of, as when
+// the Move folded into its unsent import, was never there to lose.
 func (m *MediaServers) Safe(ctx context.Context, r storage.Reader[storage.Library], from roots.ID, fs []files.ID) (map[link.ServerID]bool, error) {
-	confirmsFirst := func(k link.Kind) bool { return !snapshotsFirst(k) }
-	return m.everyMoveRow(ctx, db.New(r), fs, from, confirmsFirst, func(c db.MediaserversChange) bool {
+	q := db.New(r)
+	servers, err := m.showingKind(ctx, q, from, func(k link.Kind) bool { return !snapshotsFirst(k) })
+	if err != nil {
+		return nil, err
+	}
+	rows, err := q.ListMoveRows(ctx, db.ListMoveRowsParams{Files: fs, FromRootID: from})
+	if err != nil {
+		return nil, err
+	}
+	confirmed := func(c db.MediaserversChange) bool {
 		return slices.Contains([]link.Step{link.StepConfirmed, link.StepRestored, link.StepSourceScanned, link.StepSettled}, c.Step)
-	})
+	}
+	out := map[link.ServerID]bool{}
+	for _, s := range servers {
+		for _, f := range fs {
+			carried, found := false, false
+			for _, c := range rows {
+				if c.ServerID == s.ID && c.FileID == f {
+					carried, found = true, found || confirmed(c)
+				}
+			}
+			if was, seen := out[s.ID]; carried && (was || !seen) {
+				out[s.ID] = found
+			}
+		}
+	}
+	return out, nil
 }
 
 // everyMoveRow is each server showing from whose kind want answers true
