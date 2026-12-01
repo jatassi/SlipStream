@@ -492,6 +492,15 @@ func TestDensityRetired(t *testing.T) {
 	})
 }
 
+func TestKitMaterials(t *testing.T) {
+	const material = " [kit-materials] data-role is the kit's material attribute; name this attribute after what it holds"
+	assertFindings(t, check(t, "kit-materials", fixtureRepo(t, "kit-materials")), []string{
+		"web/src/diagram/art.tsx:1:" + material,
+		"web/src/diagram/art.tsx:2:" + material,
+		"web/src/diagram/diagram.css:2:" + material,
+	})
+}
+
 func TestRoutesPlacement(t *testing.T) {
 	assertFindings(t, check(t, "routes-placement", fixtureRepo(t, "routes-placement")), []string{
 		"internal/nodes/nodes.go:6: [routes-placement] api.RegisterStream outside <owner>api.Routes",

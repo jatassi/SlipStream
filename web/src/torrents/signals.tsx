@@ -36,7 +36,7 @@ export function Signals({ signals, names }: { signals: readonly Signal[]; names:
               subject={subjectOf(signal, names)}
               verdict={signal.verdict}
             >
-              <ul className="flex flex-col text-(length:--body-size) leading-(--body-line-height)">
+              <ul className="flex flex-col text-body">
                 {signal.rows.map((row) => (
                   <Held key={row.id} row={row} names={names} />
                 ))}

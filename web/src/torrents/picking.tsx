@@ -38,31 +38,27 @@ export function usePicking(shown: readonly Row[]): {
   };
 }
 
-export function PickCell({ row, picking, names }: { row: Row; picking: Picking; names: Names }) {
+export function PickBox({ row, picking, names }: { row: Row; picking: Picking; names: Names }) {
   return (
-    <td data-col="pick" className="relative">
-      <Checkbox
-        label={`Pick ${names.work(row.workId) ?? row.name}`}
-        hideLabel
-        checked={picking.has(row.id)}
-        onCheckedChange={(_, by) => {
-          picking.toggle(row, by.shiftKey);
-        }}
-      />
-    </td>
+    <Checkbox
+      label={`Pick ${names.work(row.workId) ?? row.name}`}
+      hideLabel
+      checked={picking.has(row.id)}
+      onCheckedChange={(_, by) => {
+        picking.toggle(row, by.shiftKey);
+      }}
+    />
   );
 }
 
-export function PickAllCell({ picking }: { picking: Picking }) {
+export function PickAllBox({ picking }: { picking: Picking }) {
   return (
-    <th scope="col" data-col="pick">
-      <Checkbox
-        label="Pick every shown torrent"
-        hideLabel
-        checked={picking.all === "every"}
-        indeterminate={picking.all === "some"}
-        onCheckedChange={picking.toggleAll}
-      />
-    </th>
+    <Checkbox
+      label="Pick every shown torrent"
+      hideLabel
+      checked={picking.all === "every"}
+      indeterminate={picking.all === "some"}
+      onCheckedChange={picking.toggleAll}
+    />
   );
 }

@@ -97,7 +97,7 @@ async function frameBudget(page: Page) {
 const CLOSE_UP_PARTS = [
   ["controller", "[data-controller]"],
   ["chips", "[data-controller] [data-chip]"],
-  ["piece-board", "[data-controller] [data-role='downloading']"],
+  ["piece-board", "[data-controller] [data-node-role='downloading']"],
   ["link", "[data-link]"],
 ] as const;
 

@@ -44,7 +44,7 @@ export function FolderEntry({ group }: { group: FolderGroup }) {
   return (
     <li
       aria-label={group.folder}
-      className="flex flex-col items-start gap-2 rounded-card bg-panel p-4 ring-1 ring-line ring-inset"
+      className="flex flex-col items-start gap-2 rounded-surface bg-lift-content p-4 ring-1 ring-line ring-inset"
     >
       <div className="flex min-w-0 flex-col gap-0.5">
         <span className="font-title text-text wrap-anywhere">

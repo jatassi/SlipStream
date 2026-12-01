@@ -152,11 +152,9 @@ test("the list heads its range, pages six weeks at a time and says so between it
   await userEvent.click(page.getByRole("button", { name: "Show earlier" }));
   await userEvent.click(page.getByRole("button", { name: "Show earlier" }));
   await expect.poll(() => router.state.location.search).toMatchObject({ from: "2026-10-03" });
-  expect(server.asked.map((params) => params.get("from"))).toEqual([
-    "2026-11-14",
-    "2026-12-26",
-    "2026-10-03",
-  ]);
+  await expect
+    .poll(() => server.asked.map((params) => params.get("from")))
+    .toEqual(["2026-11-14", "2026-12-26", "2026-10-03"]);
   expect(Math.max(...spans(server.asked))).toBe(42);
 });
 
