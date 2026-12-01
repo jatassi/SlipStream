@@ -1,126 +1,117 @@
-import { Link, type LinkProps, useLocation } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import { Link, useLocation } from "@tanstack/react-router";
 
 import { AlertDot, type AlertTone, Count, type CountDot, dotOf } from "../../ui/count";
-import { Icon, type IconName } from "../../ui/icon";
 import { RowFill } from "../../ui/row-fill";
-import { Tooltip } from "../../ui/tooltip";
-import { type Fill, alertOf, countDots, fillOf, useCounts } from "../counts";
-import { type ShownRow, keepsCurrent } from "../nav";
+import { SidebarGroup, SidebarItem } from "../../ui/shell";
+import { TipWords, tipName } from "../../ui/tooltip";
+import type { ShellCounts } from "../../api/gen/model";
+import { alertOf, countDots, fillOf, useCounts } from "../counts";
+import { type NavChild, type ShownRow, keepsCurrent } from "../nav";
+import { useSidebarCollapsed } from "../sidebar-state";
 
-export function NavRows({ rows, collapsed }: { rows: readonly ShownRow[]; collapsed: boolean }) {
+export function NavRows({ rows }: { rows: readonly ShownRow[] }) {
   const counts = useCounts();
   const { pathname } = useLocation();
   return (
-    <ul className="flex flex-col gap-0.5">
+    <SidebarGroup>
       {rows.map((row) => (
-        <li key={row.id}>
-          <Row
-            link={{
-              to: row.to,
-              activeOptions: { exact: row.within !== true },
-              ...(Array.isArray(row.within) &&
-                keepsCurrent(row.within, pathname) && { "aria-current": "page" }),
-            }}
-            label={row.label}
-            icon={row.icon}
-            alert={alertOf(counts, row.alert)}
-            fill={fillOf(counts, row.fill)}
-            count={
-              row.count === undefined
-                ? undefined
-                : { value: counts?.[row.count] ?? 0, dot: countDots[row.count] }
-            }
-            collapsed={collapsed}
-          />
-          {row.children.length > 0 && (
-            <ul className="mt-0.5 flex flex-col gap-0.5">
-              {row.children.map((child) => (
-                <li key={child.id}>
-                  <Row
-                    link={{ to: child.to, params: child.params, activeOptions: { exact: true } }}
-                    label={child.label}
-                    icon={child.icon}
-                    collapsed={collapsed}
-                    nested
-                  />
-                </li>
-              ))}
-            </ul>
-          )}
-        </li>
+        <NavRow key={row.id} row={row} counts={counts} pathname={pathname} />
       ))}
-    </ul>
+    </SidebarGroup>
   );
 }
-
-type RowCount = { value: number; dot: CountDot | undefined };
 
 // The rail has no room for the count, so the icon carries its dot.
-function RowIcon({ icon, dot }: { icon: IconName; dot: CountDot | undefined }) {
-  return (
-    <span className="relative flex shrink-0">
-      <Icon icon={icon} />
-      {dot !== undefined && <span className="absolute -top-0.5 -right-0.5 flex">{dotOf(dot)}</span>}
-    </span>
-  );
-}
-
-function Row({
-  link,
-  label,
-  icon,
-  alert,
-  count,
-  fill,
-  collapsed,
-  nested = false,
+function NavRow({
+  row,
+  counts,
+  pathname,
 }: {
-  link: LinkProps;
-  label: string;
-  icon: IconName;
-  alert?: AlertTone | undefined;
-  count?: RowCount | undefined;
-  fill?: Fill | undefined;
-  collapsed: boolean;
-  nested?: boolean;
+  row: ShownRow;
+  counts: ShellCounts | undefined;
+  pathname: string;
 }) {
-  const shown = count !== undefined && count.value > 0 ? count : undefined;
-  const tip = {
-    ...(shown === undefined ? {} : { count: shown.value }),
-    ...(alert === undefined ? {} : { alert }),
-  };
-  const anchor = (
-    <Link
-      {...link}
-      className={`relative flex h-8 items-center gap-2.5 rounded-field text-body text-muted transition-colors duration-(--t-state) hover:bg-btn2 hover:text-text aria-[current=page]:bg-btn2h aria-[current=page]:font-strong aria-[current=page]:text-text ${collapsed ? "justify-center" : nested ? "pr-2.5 pl-8" : "px-2.5"}`}
-    >
-      <RowIcon icon={icon} dot={collapsed ? (alert ?? shown?.dot) : undefined} />
-      {!collapsed && <span className="min-w-0 flex-1 truncate">{label}</span>}
-      {!collapsed && shown !== undefined && <Count value={shown.value} dot={shown.dot} />}
-      {!collapsed && alert !== undefined && <AlertDot tone={alert} />}
-    </Link>
-  );
+  const value = row.count === undefined ? 0 : (counts?.[row.count] ?? 0);
+  const dot = row.count === undefined ? undefined : countDots[row.count];
+  const shown = value > 0 ? value : undefined;
+  const alert = alertOf(counts, row.alert);
+  const fill = fillOf(counts, row.fill);
+  const mark = alert ?? (shown === undefined ? undefined : dot);
+  // The rail hides the count and the alert, so the link's name carries the tooltip's words.
+  const railName = useSidebarCollapsed()
+    ? tipName({ label: row.label, count: shown, alert })
+    : undefined;
   return (
-    <Filled fill={fill}>
-      {collapsed ? (
-        <Tooltip label={label} side="right" {...tip}>
-          {anchor}
-        </Tooltip>
-      ) : (
-        anchor
-      )}
-    </Filled>
+    <SidebarItem
+      icon={row.icon}
+      label={row.label}
+      render={rowLink(row, pathname, railName)}
+      trailing={
+        (shown !== undefined || alert !== undefined) && (
+          <Trailing shown={shown} dot={dot} alert={alert} />
+        )
+      }
+      mark={mark === undefined ? undefined : dotOf(mark)}
+      tooltip={
+        <TipWords
+          label={row.label}
+          {...(shown === undefined ? {} : { count: shown })}
+          {...(alert === undefined ? {} : { alert })}
+        />
+      }
+      backdrop={
+        fill !== undefined && (
+          <RowFill label="Downloads" {...fill} className="inset-x-0 top-0 h-8 rounded-pill" />
+        )
+      }
+    >
+      {row.children.length > 0 && <NavChildren rows={row.children} />}
+    </SidebarItem>
   );
 }
 
-function Filled({ fill, children }: { fill: Fill | undefined; children: ReactNode }) {
-  return fill === undefined ? (
-    children
-  ) : (
-    <div className="relative">
-      <RowFill label="Downloads" {...fill} className="inset-0 rounded-field" />
-      {children}
-    </div>
+// The element the kit's row renders as, which takes the row's own props.
+function rowLink(row: ShownRow, pathname: string, name: string | undefined) {
+  return (
+    <Link
+      to={row.to}
+      activeOptions={{ exact: row.within !== true }}
+      aria-label={name}
+      {...(Array.isArray(row.within) &&
+        keepsCurrent(row.within, pathname) && { "aria-current": "page" })}
+    />
+  );
+}
+
+function Trailing({
+  shown,
+  dot,
+  alert,
+}: {
+  shown: number | undefined;
+  dot: CountDot | undefined;
+  alert: AlertTone | undefined;
+}) {
+  return (
+    <>
+      {shown !== undefined && <Count value={shown} dot={dot} />}
+      {alert !== undefined && <AlertDot tone={alert} />}
+    </>
+  );
+}
+
+function NavChildren({ rows }: { rows: readonly NavChild[] }) {
+  return (
+    <SidebarGroup>
+      {rows.map((child) => (
+        <SidebarItem
+          key={child.id}
+          icon={child.icon}
+          label={child.label}
+          nested
+          render={<Link to={child.to} params={child.params} activeOptions={{ exact: true }} />}
+        />
+      ))}
+    </SidebarGroup>
   );
 }

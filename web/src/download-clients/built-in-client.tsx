@@ -68,7 +68,7 @@ export function BuiltInClient({ card }: { card: Card }) {
           <Machinery card={card} />
         </div>
       </Details>
-      <footer className="flex flex-col gap-1 text-small text-muted in-data-[density=touch]:text-body">
+      <footer className="flex flex-col gap-1 text-small text-muted">
         <Link
           to="/nodes/$nodeId/torrent-client"
           params={{ nodeId: card.nodeId }}

@@ -92,9 +92,7 @@ export function ClientDetails({
               <DaemonField form={form} daemons={daemons} />
             )}
             {saved === undefined ? (
-              <p className="text-small text-muted in-data-[density=touch]:text-body">
-                {timingsLater}
-              </p>
+              <p className="text-small text-muted">{timingsLater}</p>
             ) : (
               <Timings client={saved} />
             )}

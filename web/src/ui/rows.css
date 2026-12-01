@@ -2,14 +2,7 @@
   :root {
     --row-wash: var(--hover);
     --inspector-well: var(--lift-band);
-  }
-
-  [data-density="console"] {
     --row-height-two: 60px;
-  }
-
-  [data-density="touch"] {
-    --row-height-two: 64px;
   }
 
   [data-shared-columns] {

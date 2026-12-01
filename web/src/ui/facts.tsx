@@ -27,25 +27,25 @@ type Look = {
   readonly value: string;
 };
 
-const touchColumns = "in-data-[density=touch]:grid-cols-[minmax(0,1fr)_auto]";
+const phoneColumns = "phone:grid-cols-[minmax(0,1fr)_auto]";
 
 const fitted = "grid-cols-[fit-content(200px)_minmax(0,1fr)_auto]";
 
 const looks: { readonly [L in FactsLook]: Look } = {
   sheet: {
     list: "grid-cols-[minmax(120px,200px)_minmax(0,1fr)_auto] rounded-card bg-panel text-(length:--body-size) leading-(--body-line-height) ring-1 ring-line ring-inset",
-    row: "relative min-h-(--row-height) items-center px-4 py-2 not-first:before:absolute not-first:before:inset-x-0 not-first:before:top-0 not-first:before:h-px not-first:before:bg-line in-data-[density=touch]:min-h-(--row-height-two) in-data-[density=touch]:not-first:before:left-4",
+    row: "relative min-h-(--row-height) items-center px-4 py-2 not-first:before:absolute not-first:before:inset-x-0 not-first:before:top-0 not-first:before:h-px not-first:before:bg-line phone:not-first:before:left-4",
     label: "text-muted",
     value: "text-text",
   },
   well: {
-    list: `${fitted} gap-y-1 rounded-field bg-well px-3 py-2 in-data-[density=touch]:gap-y-2`,
+    list: `${fitted} gap-y-1 rounded-field bg-well px-3 py-2 phone:gap-y-2`,
     row: "items-baseline",
     label: "text-muted",
     value: "text-text",
   },
   inline: {
-    list: `${fitted} gap-y-1.5 in-data-[density=touch]:gap-y-2`,
+    list: `${fitted} gap-y-1.5 phone:gap-y-2`,
     row: "items-baseline",
     label: "text-muted",
     value: "text-text",
@@ -81,13 +81,13 @@ function lookOf(props: FactsProps): Look {
 export function Facts(props: FactsProps) {
   const look = lookOf(props);
   return (
-    <dl className={`grid gap-x-4 ${look.list} ${touchColumns}`}>
+    <dl className={`grid gap-x-4 ${look.list} ${phoneColumns}`}>
       <LookContext value={look}>{props.children}</LookContext>
     </dl>
   );
 }
 
-const valueColumns = "col-[2/-1] in-data-[density=touch]:col-span-full";
+const valueColumns = "col-[2/-1] phone:col-span-full";
 
 export function Fact({
   label,
@@ -105,12 +105,8 @@ export function Fact({
     throw new Error("A Fact sits inside Facts");
   }
   return (
-    <div
-      className={`col-span-full grid grid-cols-subgrid in-data-[density=touch]:gap-y-0.5 ${look.row}`}
-    >
-      <dt className={`wrap-anywhere in-data-[density=touch]:col-span-full ${look.label}`}>
-        {label}
-      </dt>
+    <div className={`col-span-full grid grid-cols-subgrid phone:gap-y-0.5 ${look.row}`}>
+      <dt className={`wrap-anywhere phone:col-span-full ${look.label}`}>{label}</dt>
       {action === undefined ? (
         <dd className={`min-w-0 wrap-anywhere ${valueColumns} ${look.value}`}>{children}</dd>
       ) : (

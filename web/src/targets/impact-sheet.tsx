@@ -38,7 +38,7 @@ function Choice({ value, onChange }: { value: Unwanted; onChange: (next: Unwante
         value={value}
         onValueChange={onChange}
       />
-      <p className="text-small text-muted in-data-[density=touch]:text-body">
+      <p className="text-small text-muted">
         A Kept file stays in the library, flagged, with &quot; (extra 1)&quot; after its name.
       </p>
     </div>

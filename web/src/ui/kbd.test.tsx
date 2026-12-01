@@ -40,7 +40,7 @@ test("a press matches its shortcut by chord on the viewer's platform", () => {
   ]).toEqual([true, true, false, false]);
 });
 
-test("a keycap is hidden from screen readers, and a touch screen shows none", async () => {
+test("a keycap is hidden from screen readers, and a phone shows none", async () => {
   renderKit(
     <p>
       Search <Kbd shortcut={shortcut(["Mod", "K"], false)} />
@@ -52,10 +52,10 @@ test("a keycap is hidden from screen readers, and a touch screen shows none", as
     <p>
       Open <Kbd shortcut={shortcut(["Enter"])} />
     </p>,
-    { shell: "phone" },
+    { device: "phone" },
   );
   await expect.element(page.getByText("Open")).toBeVisible();
-  expect(document.querySelectorAll("kbd")).toHaveLength(1);
+  expect(document.querySelectorAll("kbd")).toHaveLength(0);
 });
 
 test("a tooltip names the key that does the same after its words", async () => {

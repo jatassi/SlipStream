@@ -31,7 +31,7 @@ export function GoField({ browser, field, listId }: Parts) {
         onKeyDown={(event) => {
           browser.onKeyDown(event, "field");
         }}
-        className={`h-(--input-height) w-full min-w-0 rounded-field bg-well pr-3 pl-9 text-body text-text ring-1 ring-line ring-inset placeholder:text-muted in-data-[density=touch]:text-[16px] ${isPath(state.field) ? dataFont : ""}`}
+        className={`h-(--input-height) w-full min-w-0 rounded-field bg-well pr-3 pl-9 text-body text-text ring-1 ring-line ring-inset placeholder:text-muted ${isPath(state.field) ? dataFont : ""}`}
       />
     </div>
   );

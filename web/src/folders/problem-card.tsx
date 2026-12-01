@@ -79,7 +79,7 @@ export function ProblemCard({
   return (
     <div className="m-3 rounded-card bg-content p-4 ring-1 ring-line ring-inset">
       {details === undefined ? (
-        <div className="text-body text-text in-data-[density=touch]:text-body">
+        <div className="text-body text-text">
           <p>{sentence}</p>
           {actions}
         </div>

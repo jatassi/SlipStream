@@ -51,7 +51,7 @@ export function VolumeRow({
         tone={level}
       />
       {held.length > 0 && (
-        <p className="flex flex-wrap gap-x-3 text-small text-muted in-data-[density=touch]:text-body">
+        <p className="flex flex-wrap gap-x-3 text-small text-muted">
           {held.map((root) => (
             <Data key={root.id} className="break-all">
               {root.path}

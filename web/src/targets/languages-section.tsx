@@ -135,11 +135,9 @@ function WantRow({
     <li className="flex items-start gap-2 rounded-card bg-panel px-4 py-3 ring-1 ring-line ring-inset">
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <WantSentence want={want} onChange={onChange} />
-        <p className="text-small text-muted in-data-[density=touch]:text-body">
-          {wantMeanings(want)}
-        </p>
+        <p className="text-small text-muted">{wantMeanings(want)}</p>
         {twice && (
-          <p role="alert" className="text-small text-bad-text in-data-[density=touch]:text-body">
+          <p role="alert" className="text-small text-bad-text">
             {duplicateWords(want)}
           </p>
         )}

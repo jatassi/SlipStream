@@ -40,7 +40,7 @@ export function NodeSelect({
         <Select label="Node" options={nodeOptions} value={nodeId} onValueChange={onNodeChange} />
       )}
       {others.map((node) => (
-        <p key={node.id} className="text-small text-muted in-data-[density=touch]:text-body">
+        <p key={node.id} className="text-small text-muted">
           To put a root on {node.name}, give it Storage in{" "}
           <Link
             to="/nodes/$nodeId/roles"

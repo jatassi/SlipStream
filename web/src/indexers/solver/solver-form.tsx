@@ -92,9 +92,7 @@ export function SolverForm({ node, solver }: { node: NodesNode; solver: Indexers
             )}
           </form.AppField>
         </div>
-        <p className="text-small text-muted in-data-[density=touch]:text-body">
-          Saving tests the solver from {node.name} first.
-        </p>
+        <p className="text-small text-muted">Saving tests the solver from {node.name} first.</p>
         <form.FormAlert />
         <div className="flex flex-wrap justify-end gap-2">
           {solver.address !== null && <RemoveSolver node={node} />}

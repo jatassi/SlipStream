@@ -51,7 +51,7 @@ export function AdminSignIn({ form, kind }: { form: ServerForm; kind: Kind }) {
   return (
     <Details fields label="Sign in as an administrator">
       <div className="mt-2 flex flex-col gap-4">
-        <p className="text-small text-muted in-data-[density=touch]:text-body">
+        <p className="text-small text-muted">
           {`SlipStream creates its own key named SlipStream on ${kind.label} and doesn't keep the password.`}
         </p>
         <signIn.AppForm>

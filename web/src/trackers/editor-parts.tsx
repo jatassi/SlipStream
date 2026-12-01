@@ -43,10 +43,7 @@ export function Choice<V extends string>({
 }) {
   return (
     <div className="flex flex-col items-start gap-1.5">
-      <span
-        aria-hidden="true"
-        className="text-body font-title text-muted in-data-[density=touch]:text-body"
-      >
+      <span aria-hidden="true" className="text-body font-title text-muted">
         {label}
       </span>
       <Segmented label={label} options={options} value={value} onValueChange={onValueChange} />

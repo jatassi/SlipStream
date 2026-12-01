@@ -42,7 +42,7 @@ export function NewFolderRow({
             onName(event.target.value);
           }}
           onKeyDown={onKeyDown}
-          className="h-7 min-w-0 flex-1 rounded-field bg-well px-2 text-body text-text ring-1 ring-line ring-inset in-data-[density=touch]:h-(--control-height) in-data-[density=touch]:text-[16px]"
+          className="h-7 min-w-0 flex-1 rounded-field bg-well px-2 text-body text-text ring-1 ring-line ring-inset"
         />
         <Button size="small" look="ghost" onClick={onCancel}>
           Cancel

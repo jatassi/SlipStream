@@ -5,6 +5,7 @@ import type { LiveStream } from "./live/stream";
 import type { SessionEndReason } from "./live/types";
 import { routeTree } from "./routeTree.gen";
 import { RouteError } from "./shell/errors";
+import { panelScroll } from "./shell/page";
 
 export type RouterContext = {
   queryClient: QueryClient;
@@ -35,6 +36,8 @@ export function createAppRouter(
     defaultStaleReloadMode: "blocking",
     defaultErrorComponent: RouteError,
     scrollRestoration: true,
+    // The desktop shell scrolls its panel, not the window.
+    scrollToTopSelectors: [`[data-scroll-restoration-id="${panelScroll}"]`],
   });
 }
 

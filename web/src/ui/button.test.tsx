@@ -16,7 +16,7 @@ test("a busy button keeps its label and focus and ignores presses", async () => 
     >
       Search
     </Button>,
-    { shell: "phone" },
+    { device: "phone" },
   );
   const button = page.getByRole("button", { name: "Search" });
   await expect.element(button).toHaveAttribute("aria-busy", "true");

@@ -36,9 +36,7 @@ export function ChoiceSet({
         />
       ))}
       {error === undefined ? (
-        description !== undefined && (
-          <p className="text-small text-muted in-data-[density=touch]:text-body">{description}</p>
-        )
+        description !== undefined && <p className="text-small text-muted">{description}</p>
       ) : (
         <p role="alert" className="text-small text-bad-text">
           {error}

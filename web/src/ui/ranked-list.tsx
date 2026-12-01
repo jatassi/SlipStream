@@ -128,7 +128,7 @@ function useRankedList<T>(props: RankedListProps<T>, hintId: string) {
 /**
  * A list whose order is its meaning. Each item has a rank numeral (tied items
  * share one), a drag handle that the arrow keys also move, and Move up and
- * Move down, which the Touch density gathers with the tie into one row
+ * Move down, which a phone gathers with the tie into one row
  * action. A marker, such as the cutoff, moves the same way and sits only
  * between tiers. Each move is announced.
  */

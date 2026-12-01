@@ -26,9 +26,7 @@ function PasteBox({
 }) {
   return (
     <label className="flex flex-col gap-1.5">
-      <span className="text-body font-title text-muted in-data-[density=touch]:text-body in-data-[density=touch]:font-title">
-        JSON
-      </span>
+      <span className="text-body font-title text-muted">JSON</span>
       <textarea
         rows={8}
         spellCheck={false}
@@ -37,7 +35,7 @@ function PasteBox({
         onChange={(event) => {
           onText(event.target.value);
         }}
-        className={`min-h-(--input-height) w-full resize-y rounded-field bg-well px-3 py-2 text-body text-text ring-1 ring-line ring-inset aria-invalid:ring-line in-data-[density=touch]:text-[16px] ${dataFont}`}
+        className={`min-h-(--input-height) w-full resize-y rounded-field bg-well px-3 py-2 text-body text-text ring-1 ring-line ring-inset aria-invalid:ring-line ${dataFont}`}
       />
     </label>
   );

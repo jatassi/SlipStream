@@ -34,9 +34,7 @@ function Setting({ field }: { field: Field }) {
   return (
     <div className="flex flex-col gap-1">
       <SettingField field={field} onSave={(value) => saveSetting(field.key, value)} />
-      {meaning !== undefined && (
-        <p className="text-small text-muted in-data-[density=touch]:text-body">{meaning}</p>
-      )}
+      {meaning !== undefined && <p className="text-small text-muted">{meaning}</p>}
     </div>
   );
 }

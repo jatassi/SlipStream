@@ -19,7 +19,7 @@ export function IndexerRow({
   return (
     <li
       aria-labelledby={nameId}
-      className="@container relative first:rounded-t-card last:rounded-b-card not-first:before:absolute not-first:before:inset-x-0 not-first:before:top-0 not-first:before:h-px not-first:before:bg-line in-data-[density=touch]:not-first:before:left-4"
+      className="@container relative first:rounded-t-card last:rounded-b-card not-first:before:absolute not-first:before:inset-x-0 not-first:before:top-0 not-first:before:h-px not-first:before:bg-line phone:not-first:before:left-4"
     >
       <div className="flex flex-col gap-2 px-4 py-3 @[680px]:flex-row @[680px]:items-center @[680px]:gap-6">
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -27,7 +27,7 @@ export function IndexerRow({
             id={nameId}
             to="/settings/indexers/$indexerId"
             params={{ indexerId: indexer.id }}
-            className="self-start rounded-field font-title text-text underline-offset-4 hover:underline in-data-[density=touch]:text-dialog-title in-data-[density=touch]:font-title"
+            className="self-start rounded-field font-title text-text underline-offset-4 hover:underline"
           >
             {indexer.name}
           </Link>

@@ -32,7 +32,7 @@ export function ReleaseDetails({ release }: { release: GrabsReleaseDetails }) {
           )}
         </p>
       )}
-      <div className="text-small in-data-[density=touch]:text-body">
+      <div className="text-small">
         <Facts look="inline">
           <Fact label="Indexers">{release.indexers.join(", ")}</Fact>
           {release.tracker !== undefined && <Fact label="Tracker">{release.tracker}</Fact>}

@@ -63,7 +63,7 @@ export const PartsFields = withFieldGroup({
           </div>
         )}
         {optional && (
-          <p className="basis-full text-small text-muted in-data-[density=touch]:text-body">
+          <p className="basis-full text-small text-muted">
             A goal counts the ratio, the seeding time or both. Leave one blank to count only the
             other.
           </p>

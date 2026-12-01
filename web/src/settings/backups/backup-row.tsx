@@ -55,7 +55,7 @@ export function BackupRow({
   const copies = copiesLine(backup, destinations, names);
   const from = whenWords(backup.takenAt, "from", clock);
   return (
-    <li className="relative flex items-center gap-3 px-4 py-2.5 not-first:before:absolute not-first:before:inset-x-0 not-first:before:top-0 not-first:before:h-px not-first:before:bg-line in-data-[density=touch]:not-first:before:left-4">
+    <li className="relative flex items-center gap-3 px-4 py-2.5 not-first:before:absolute not-first:before:inset-x-0 not-first:before:top-0 not-first:before:h-px not-first:before:bg-line phone:not-first:before:left-4">
       <BackupFacts backup={backup} copies={copies} />
       <BackupMenu
         backup={backup}

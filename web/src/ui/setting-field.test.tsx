@@ -270,7 +270,7 @@ test("a row shows the value in words and opens the full field, which closes once
 
 test("a row without words says the value, and opens a sheet on phone", async () => {
   renderKit(<SettingField field={runsKept} onSave={saving()} variant="row" />, {
-    shell: "phone",
+    device: "phone",
   });
   await userEvent.click(page.getByRole("button", { name: "Runs kept: 50 runs" }));
   const sheet = page.getByRole("dialog", { name: "Runs kept" });

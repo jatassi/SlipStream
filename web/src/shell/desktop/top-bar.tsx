@@ -2,10 +2,11 @@ import { type ComponentType, createContext, use } from "react";
 
 import { Bell } from "../../notifications/bell";
 import { TasksCapsule } from "../../tasks/capsule";
-import { Icon } from "../../ui/icon";
 import { Kbd } from "../../ui/kbd";
+import { TopBar as Bar, TopBarSearch } from "../../ui/shell";
 import { ConnectionLine } from "../connection-line";
 import { openPalette, paletteShortcut } from "../palette-state";
+import { Brand } from "./brand";
 import { TopBarRates } from "./top-bar-rates";
 
 export const ActionSlotTarget = createContext<(element: HTMLElement | null) => void>(() => {});
@@ -28,29 +29,20 @@ const topBarSlots = [
 
 export function TopBar() {
   return (
-    <header className="sticky top-0 z-20 grid h-14 grid-cols-[1fr_minmax(320px,440px)_1fr] items-center gap-4 bg-ground/64 px-7 shadow-[inset_0_-1px_0_var(--line)] backdrop-blur-[24px] backdrop-saturate-[1.6] [view-transition-name:top-bar]">
-      <div />
-      <PaletteCapsule />
-      <div className="flex min-w-0 items-center justify-end gap-3">
-        {topBarSlots.map(({ id, Slot }) => (
-          <Slot key={id} />
-        ))}
-      </div>
-    </header>
-  );
-}
-
-function PaletteCapsule() {
-  return (
-    <button
-      type="button"
-      aria-keyshortcuts={paletteShortcut.keys}
-      onClick={openPalette}
-      className="flex h-8 w-full min-w-0 items-center gap-2.5 rounded-pill bg-btn2 px-3.5 text-body text-muted ring-1 ring-line ring-inset transition-colors duration-(--t-state) hover:bg-btn2h hover:text-muted"
+    <Bar
+      brand={<Brand />}
+      search={
+        <TopBarSearch
+          label="Search Works or run a command"
+          shortcut={<Kbd shortcut={paletteShortcut} />}
+          aria-keyshortcuts={paletteShortcut.keys}
+          onClick={openPalette}
+        />
+      }
     >
-      <Icon icon="search" className="shrink-0" />
-      <span className="min-w-0 flex-1 truncate text-left">Search Works or run a command</span>
-      <Kbd shortcut={paletteShortcut} />
-    </button>
+      {topBarSlots.map(({ id, Slot }) => (
+        <Slot key={id} />
+      ))}
+    </Bar>
   );
 }

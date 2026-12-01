@@ -1,4 +1,3 @@
-import { useWindowVirtualizer } from "@tanstack/react-virtual";
 import { useCallback, useMemo } from "react";
 
 import type { Arranged } from "./arrange";
@@ -7,7 +6,8 @@ import { gridMove } from "./keyboard";
 import { type CellHandlers, type Picking, useBrowsing } from "./picking";
 import { PosterCard } from "./poster-card";
 import type { PosterSize } from "./view";
-import { useScrollMargin, useWidth } from "./window-list";
+import { useWidth } from "./window-list";
+import { usePageScrollMargin, usePageVirtualizer } from "../shell/page-scroll";
 
 const narrowest: { readonly [S in PosterSize]: number } = { small: 120, medium: 160, large: 240 };
 
@@ -96,16 +96,19 @@ function useLayout(arranged: Arranged, perRow: number, width: number) {
  * their row is drawn.
  */
 export function LibraryGrid({ arranged, size, picking }: GridProps) {
-  const sized = useWidth<HTMLDivElement>();
-  const perRow = Math.max(1, Math.floor((sized.width + gap) / (narrowest[size] + gap)));
-  const { layout, estimateSize, getItemKey } = useLayout(arranged, perRow, sized.width);
-  const body = useScrollMargin<HTMLDivElement>();
-  // oxlint-disable-next-line react/incompatible-library -- this leaf holds the virtualizer so the compiler's bail-out stays here
-  const virtualizer = useWindowVirtualizer({
+  const { target: widthTarget, width } = useWidth<HTMLDivElement>();
+  const perRow = Math.max(1, Math.floor((width + gap) / (narrowest[size] + gap)));
+  const { layout, estimateSize, getItemKey } = useLayout(arranged, perRow, width);
+  const { target: bodyTarget, margin } = usePageScrollMargin<HTMLDivElement>();
+  const {
+    virtualizer,
+    items,
+    size: total,
+  } = usePageVirtualizer({
     count: layout.rows.length,
     estimateSize,
     overscan: 3,
-    scrollMargin: body.margin,
+    scrollMargin: margin,
     getItemKey,
   });
   const { tabbable, handlers } = useBrowsing({
@@ -117,9 +120,9 @@ export function LibraryGrid({ arranged, size, picking }: GridProps) {
     },
   });
   return (
-    <div ref={sized.ref}>
-      <div ref={body.ref} className="relative" style={{ height: virtualizer.getTotalSize() }}>
-        {virtualizer.getVirtualItems().map((item) => {
+    <div ref={widthTarget}>
+      <div ref={bodyTarget} className="relative" style={{ height: total }}>
+        {items.map((item) => {
           const row = layout.rows[item.index];
           return (
             row && (

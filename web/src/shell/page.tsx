@@ -17,19 +17,26 @@ export type Heading =
 
 /**
  * The shell's places a page fills. The Inspector's column exists only in the
- * desktop shell; on phone an Inspector's content is a pushed page.
+ * desktop shell; on phone an Inspector's content is a pushed page. The
+ * scroller is the desktop panel that scrolls the page; on phone, and outside a
+ * shell, the window scrolls and it is null.
  */
 export type ShellSlots = {
   readonly action: HTMLElement | null;
   readonly inspector: HTMLElement | null;
+  readonly scroller: HTMLElement | null;
   readonly heading: Heading;
 };
 
 export const ShellSlotsContext = createContext<ShellSlots>({
   action: null,
   inspector: null,
+  scroller: null,
   heading: { kind: "content" },
 });
+
+/** The desktop panel's scroll-restoration id, which the router restores and resets. */
+export const panelScroll = "panel";
 
 export const useShellSlots = (): ShellSlots => use(ShellSlotsContext);
 

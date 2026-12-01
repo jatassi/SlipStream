@@ -192,9 +192,9 @@ test("a row dragged into a tier joins it, and a marker dragged into one passes i
 
 const actions = (row: string) => page.getByRole("menu", { name: `Actions for ${row}` });
 
-test("at the Touch density one row action holds the moves and the tie", async () => {
+test("on a phone one row action holds the moves and the tie", async () => {
   renderKit(<Qualities initial={[item("Bluray"), item("WEB"), item("HDTV")]} ties />, {
-    shell: "phone",
+    device: "phone",
   });
   await expect.element(page.getByRole("button", { name: "Move WEB up" })).not.toBeInTheDocument();
   await expect.element(page.getByRole("button", { name: "Move WEB", exact: true })).toBeVisible();

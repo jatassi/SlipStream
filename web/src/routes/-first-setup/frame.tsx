@@ -56,7 +56,7 @@ export function Progress({
   ahead: readonly string[];
 }) {
   return (
-    <div className="flex flex-col gap-0.5 text-small text-muted in-data-[density=touch]:text-body">
+    <div className="flex flex-col gap-0.5 text-small text-muted">
       <p>
         Step {number} of {count}
       </p>

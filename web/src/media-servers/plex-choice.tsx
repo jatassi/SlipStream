@@ -62,7 +62,7 @@ function ConnectionRows({ server, nameOf }: { server: PlexServer; nameOf: NameOf
       {server.connections.map((connection) => (
         <li key={connection.uri} className="flex flex-col">
           <Data className="text-text [overflow-wrap:anywhere]">{connection.uri}</Data>
-          <span className="text-small text-muted in-data-[density=touch]:text-body">
+          <span className="text-small text-muted">
             {`${connection.local ? "Local" : "Remote"}. ${reachedWords(reachedBy([connection], nameOf))}`}
           </span>
         </li>

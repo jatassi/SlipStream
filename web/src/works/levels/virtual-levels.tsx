@@ -1,7 +1,5 @@
-import { useWindowVirtualizer } from "@tanstack/react-virtual";
 import { useCallback } from "react";
 
-import { useScrollMargin } from "../../library/window-list";
 import type { CellPopoverControls } from "../../ui/cell-popover";
 import type { PoppedCell } from "./cell-detail";
 import { FoldRow, ItemRow, type RowActions } from "./item-row";
@@ -9,8 +7,8 @@ import { FooterRow, type HeaderActions, LevelHeader } from "./level-header";
 import type { LevelSearch } from "./level-search";
 import type { LevelContext } from "./model";
 import { PhoneItemRow } from "./phone-row";
-// oxlint-disable-next-line import/max-dependencies -- every drawn row reads the rows' shared state, each level's search state included
 import type { Row } from "./rows";
+import { usePageScrollMargin, usePageVirtualizer } from "../../shell/page-scroll";
 
 /** What every drawn row shares, each the same object across a page's renders. */
 export type Drawn = {
@@ -82,24 +80,23 @@ function RowView({ row, first, drawn }: { row: Row; first: boolean; drawn: Drawn
 
 /** The rows near the window's view, so a Work of 1,200 Items draws about a screenful. */
 export function VirtualLevels({ rows, drawn }: { rows: readonly Row[]; drawn: Drawn }) {
-  const body = useScrollMargin<HTMLDivElement>();
+  const { target: bodyTarget, margin } = usePageScrollMargin<HTMLDivElement>();
   const { phone } = drawn;
   const estimateSize = useCallback(
     (index: number) => sizeOf(rows[index], index, phone),
     [rows, phone],
   );
   const getItemKey = useCallback((index: number) => rows[index]?.key ?? index, [rows]);
-  // oxlint-disable-next-line react/incompatible-library -- this leaf holds the virtualizer so the compiler's bail-out stays here
-  const virtualizer = useWindowVirtualizer({
+  const { virtualizer, items, size } = usePageVirtualizer({
     count: rows.length,
     estimateSize,
     overscan: 6,
-    scrollMargin: body.margin,
+    scrollMargin: margin,
     getItemKey,
   });
   return (
-    <div ref={body.ref} className="relative" style={{ height: virtualizer.getTotalSize() }}>
-      {virtualizer.getVirtualItems().map((item) => {
+    <div ref={bodyTarget} className="relative" style={{ height: size }}>
+      {items.map((item) => {
         const row = rows[item.index];
         return (
           row && (

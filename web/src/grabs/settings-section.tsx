@@ -99,7 +99,7 @@ function seconds(field: Field): number {
   return field.value;
 }
 
-const noteLook = "text-small text-muted in-data-[density=touch]:text-body";
+const noteLook = "text-small text-muted";
 
 /** "Stop searching again after [3 failed Grabs] in [7 days]", each value saved on its own. */
 function StopLine({ settings, save }: { settings: readonly Field[]; save: Save }) {

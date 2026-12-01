@@ -54,7 +54,7 @@ function RenameSwitch({
         }}
       />
       {!renaming && (
-        <div className="text-small in-data-[density=touch]:text-body">
+        <div className="text-small">
           <SignalLine tone="warn">
             With renaming off, Jellyfin and Emby may show the files of a{" "}
             {type.work.one.toLowerCase()} as separate items. Imports keep the name of the downloaded

@@ -36,7 +36,7 @@ export const skeletonBar = "block rounded-pill bg-btn2 animate-pulse motion-redu
 const sheet = "rounded-card bg-panel ring-1 ring-line ring-inset";
 
 const ruled =
-  "relative not-first:before:absolute not-first:before:inset-x-0 not-first:before:top-0 not-first:before:h-px not-first:before:bg-line in-data-[density=touch]:not-first:before:left-4";
+  "relative not-first:before:absolute not-first:before:inset-x-0 not-first:before:top-0 not-first:before:h-px not-first:before:bg-line phone:not-first:before:left-4";
 
 const rowHeight: { readonly [L in Lines]: string } = {
   1: "h-(--row-height)",
@@ -136,7 +136,7 @@ function Facts() {
       {titles("facts").map((width) => (
         <div
           key={width}
-          className={`grid h-(--row-height) grid-cols-[minmax(120px,200px)_minmax(0,1fr)] items-center gap-x-4 px-4 in-data-[density=touch]:h-(--row-height-two) in-data-[density=touch]:grid-cols-1 in-data-[density=touch]:content-center in-data-[density=touch]:gap-y-2 ${ruled}`}
+          className={`grid h-(--row-height) grid-cols-[minmax(120px,200px)_minmax(0,1fr)] items-center gap-x-4 px-4 phone:grid-cols-1 phone:content-center phone:gap-y-2 ${ruled}`}
         >
           <span className={`h-3 w-20 ${skeletonBar}`} />
           <span className={`h-3 ${width} ${skeletonBar}`} />

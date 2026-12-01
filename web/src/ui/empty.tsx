@@ -23,7 +23,7 @@ export function Empty({
 }) {
   return (
     <div
-      className={`flex flex-wrap items-center gap-x-4 gap-y-3 in-data-[density=touch]:flex-col in-data-[density=touch]:items-start ${surfaces[look]}`}
+      className={`flex flex-wrap items-center gap-x-4 gap-y-3 phone:flex-col phone:items-start ${surfaces[look]}`}
     >
       <p className="max-w-[64ch] text-(length:--body-size) leading-(--body-line-height) text-muted">
         {children}

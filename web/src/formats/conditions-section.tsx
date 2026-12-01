@@ -74,7 +74,7 @@ export function ConditionsSection({
         {matchSentence(draft.conditions) ?? "Add a condition to say which releases this matches."}
       </p>
       {draft.dialect !== "slipstream" && (
-        <p className="text-small text-muted in-data-[density=touch]:text-body">
+        <p className="text-small text-muted">
           {`This format was written for ${appWords[draft.dialect]}, and its conditions use ${appWords[draft.dialect]}'s values.`}
         </p>
       )}

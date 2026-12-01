@@ -14,7 +14,7 @@ type Props = {
 
 function Description({ id, text }: { id: string; text: string | undefined }) {
   return text === undefined ? null : (
-    <p id={id} className="text-small text-muted in-data-[density=touch]:text-body">
+    <p id={id} className="text-small text-muted">
       {text}
     </p>
   );
@@ -61,9 +61,7 @@ export function FileField({ label, accept, description, onFile }: Props) {
       {...drop.handlers}
       className={`-m-2 flex flex-col gap-1.5 rounded-field p-2 transition-shadow duration-200 ease-kit ${drop.over ? "ring-2 ring-text" : ""}`}
     >
-      <legend className="mb-1.5 text-body font-title text-muted in-data-[density=touch]:text-body in-data-[density=touch]:font-title">
-        {label}
-      </legend>
+      <legend className="mb-1.5 text-body font-title text-muted">{label}</legend>
       <div className="flex min-w-0 items-center gap-3">
         <Button
           icon="file-upload"

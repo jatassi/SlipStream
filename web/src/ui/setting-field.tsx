@@ -43,7 +43,7 @@ function ResetButton({ busy, send }: { busy: boolean; send: (value: null) => Pro
 function Warned({ words, busy, onSave }: { words: string; busy: boolean; onSave: () => void }) {
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <output className="text-small text-muted in-data-[density=touch]:text-body">{words}</output>
+      <output className="text-small text-muted">{words}</output>
       <Button look="ghost" size="small" disabled={busy} onClick={onSave}>
         Save anyway
       </Button>

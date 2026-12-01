@@ -1,6 +1,6 @@
 import { Bell } from "../../notifications/bell";
 import { useAccount } from "../../session/session";
-import { IconButton } from "../../ui/icon-button";
+import { PhoneBarButton } from "../../ui/shell";
 import { Avatar } from "../account";
 import { openPalette } from "../palette-state";
 import { openMore } from "./more-state";
@@ -15,7 +15,7 @@ export function AdminBarActions() {
   const { displayName } = useAccount();
   return (
     <>
-      <IconButton icon="search" label="Search" onClick={openPalette} />
+      <PhoneBarButton icon="search" label="Search" onClick={openPalette} />
       <Bell />
       <button
         type="button"

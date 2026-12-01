@@ -49,7 +49,7 @@ export function UsersOffered({ row }: BlockProps) {
         <form.FormAlert />
         <form.SubmitButton label={`Make my ${app} account`} />
       </form.AppForm>
-      <p className="text-small text-muted in-data-[density=touch]:text-body">
+      <p className="text-small text-muted">
         Already have an account on {row.server.name}? Ask {row.adminName} to link it.
       </p>
     </form>

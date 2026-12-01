@@ -22,7 +22,7 @@ test.each(["desktop", "phone"] as const)(
           <Skeleton key={props.label} {...props} />
         ))}
       </>,
-      { shell },
+      { device: shell },
     );
     for (const { label } of shapes) {
       // oxlint-disable-next-line no-await-in-loop -- one status at a time names the one that fails

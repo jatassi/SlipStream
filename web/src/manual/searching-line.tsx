@@ -113,7 +113,7 @@ export function SearchingLine({
             {search.searching && <Spinner />}
             {search.line}
           </span>
-          <span className="text-small text-muted in-data-[density=touch]:text-body">
+          <span className="text-small text-muted">
             Started <PlainTime at={search.startedAt} form="age" /> by {search.startedBy}
           </span>
         </span>

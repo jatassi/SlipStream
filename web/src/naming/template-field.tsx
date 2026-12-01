@@ -16,7 +16,7 @@ import { TokenInput } from "./token-input";
 function Recommended({ field, onUse }: { field: SettingTemplateField; onUse: () => void }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-      <p className="min-w-0 text-small break-all text-muted in-data-[density=touch]:text-body">
+      <p className="min-w-0 text-small break-all text-muted">
         Recommended &quot;{field.default}&quot;.
       </p>
       <Button look="ghost" size="small" onClick={onUse}>

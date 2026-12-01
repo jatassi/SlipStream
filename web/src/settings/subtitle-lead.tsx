@@ -12,7 +12,7 @@ import { Button } from "../ui/button";
 import { List, ListRow } from "../ui/list";
 
 const primaryLink =
-  "inline-flex h-(--control-height) items-center rounded-pill bg-ink px-3.5 text-body font-title text-on-ink in-data-[density=touch]:text-body";
+  "inline-flex h-(--control-height) items-center rounded-pill bg-ink px-3.5 text-body font-title text-on-ink";
 
 /** What holds first, each Storage Node's scans left once ready, then the Admin's next step. */
 export function Lead({
@@ -66,7 +66,7 @@ export function ProfileRows({ profiles }: { profiles: readonly SubtitlesProfileL
           key={profile.id}
           title={profile.name}
           detail={
-            <span className="flex flex-col text-small text-muted in-data-[density=touch]:text-body">
+            <span className="flex flex-col text-small text-muted">
               {profile.languages.map((want) => (
                 <span key={`${want.language}-${String(want.forced)}`}>{wantPhrase(want)}</span>
               ))}

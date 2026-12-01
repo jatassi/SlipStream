@@ -108,7 +108,7 @@ export function PlexOffered(props: BlockProps) {
         can share {row.server.name} with you.
       </p>
       <PlexSignIn label="Continue with Plex" {...props} />
-      <p className="text-small text-muted in-data-[density=touch]:text-body">
+      <p className="text-small text-muted">
         New to Plex? You can make a free account on Plex&apos;s page.
       </p>
     </>

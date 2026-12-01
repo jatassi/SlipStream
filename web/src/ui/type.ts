@@ -1,2 +1,2 @@
-/** Body copy at the shell's density: 13px in a desktop browser, 15px on phone. */
+/** Body copy, at the body size and line height. */
 export const bodyText = "text-(length:--body-size) leading-(--body-line-height)";

@@ -57,10 +57,7 @@ export function VerdictLine({
   name: string;
 }) {
   return (
-    <output
-      id={id}
-      className="flex min-h-5 items-start gap-1.5 text-small in-data-[density=touch]:text-body"
-    >
+    <output id={id} className="flex min-h-5 items-start gap-1.5 text-small">
       {judging.kind === "checking" && (
         <>
           <Spinner className="mt-0.5 text-muted" />

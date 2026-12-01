@@ -37,7 +37,7 @@ test("hovering a defined mark opens its definition", async () => {
 });
 
 test("a tap opens the definition", async () => {
-  renderKit(<Mark mark={stalled} />, { density: "touch" });
+  renderKit(<Mark mark={stalled} />, { device: "phone" });
   const trigger = page.getByRole("button", { name: "Stalled" });
   await expect.element(trigger).toBeVisible();
   tap(trigger.element());
