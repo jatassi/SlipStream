@@ -1,4 +1,3 @@
-import { FingerPrintAddIcon } from "@hugeicons/core-free-icons";
 import { useState } from "react";
 
 import { usePasskeySupport } from "../session/passkey";
@@ -26,7 +25,7 @@ export function Passkeys({
         </div>
         {support.available && (
           <Button
-            icon={FingerPrintAddIcon}
+            icon="fingerprint-add"
             onClick={() => {
               onAddingChange(true);
             }}

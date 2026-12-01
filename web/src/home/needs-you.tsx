@@ -1,4 +1,3 @@
-import { ArrowRight01Icon } from "@hugeicons/core-free-icons";
 import { Link } from "@tanstack/react-router";
 
 import type { HomeNeed, HomeSummary, WorksContentType } from "../api/gen/model";
@@ -9,8 +8,8 @@ import { useCounts } from "../shell/counts";
 import { Icon } from "../ui/icon";
 import { List, ListRow } from "../ui/list";
 import { Section } from "../ui/section";
-// oxlint-disable-next-line import/max-dependencies -- Needs you draws failure cards, Signal rows, waiting Callouts, pending imports and Requests
 import { SignalRow } from "../ui/signal-row";
+// oxlint-disable-next-line import/max-dependencies -- Needs you draws failure cards, Signal rows, waiting Callouts, pending imports and Requests
 import { stageLabel } from "../ui/stage-track";
 import { typeOf } from "../works/fields";
 import { Waiting } from "../works/page/waiting";
@@ -38,7 +37,7 @@ function FailedRow({ grab, work }: { grab: FailedGrab; work: string }) {
   );
 }
 
-const arrow = <Icon icon={ArrowRight01Icon} className="size-4" />;
+const arrow = <Icon icon="chevron-right" />;
 
 /** The lines to the Pending and In progress views, each left out at zero. */
 function RequestLines() {

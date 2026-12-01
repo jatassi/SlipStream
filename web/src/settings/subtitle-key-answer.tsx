@@ -1,5 +1,3 @@
-import { Tick02Icon } from "@hugeicons/core-free-icons";
-
 import { DialogActions } from "../account/dialog-actions";
 import type { SubtitlesProvider } from "../api/gen/model";
 import type { KeyAnswer } from "../subtitles/settings-api";
@@ -14,7 +12,7 @@ function Accepted({ provider }: { provider: SubtitlesProvider }) {
     <div className="flex flex-col gap-4">
       <output className="flex items-start gap-3 rounded-card bg-panel p-4 ring-1 ring-line ring-inset">
         <span className="flex size-7.5 shrink-0 items-center justify-center rounded-pill bg-ink text-on-ink">
-          <Icon icon={Tick02Icon} className="size-4" />
+          <Icon icon="check" />
         </span>
         <span className="pt-1 text-text">{acceptedWords(provider)}</span>
       </output>

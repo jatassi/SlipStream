@@ -1,5 +1,3 @@
-import { Alert02Icon } from "@hugeicons/core-free-icons";
-
 import type { TargetsQuality } from "../api/gen/model";
 import { Checkbox } from "../ui/checkbox";
 import { Icon } from "../ui/icon";
@@ -22,7 +20,7 @@ export function CinemaSources({
         }}
       />
       <p className="flex items-center gap-1.5 text-small text-run-text">
-        <Icon icon={Alert02Icon} className="size-3.5 shrink-0" />
+        <Icon icon="alert" className="size-3.5 shrink-0" />
         Cinema recordings (CAM, TS, TELESYNC, HDCAM) are filmed in a theatre. They rank below every
         other quality. Accept them only if you want cinema recordings.
       </p>

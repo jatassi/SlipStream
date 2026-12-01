@@ -1,10 +1,3 @@
-import {
-  Delete02Icon,
-  Download04Icon,
-  MoreHorizontalIcon,
-  RefreshIcon,
-} from "@hugeicons/core-free-icons";
-
 import { sentenceOf } from "../../api/errors";
 import type { BackupsBackup } from "../../api/gen/model";
 import { IconButton } from "../../ui/icon-button";
@@ -26,11 +19,11 @@ export function BackupMenu({
   return (
     <Menu
       label={`Backup ${from}`}
-      trigger={<IconButton icon={MoreHorizontalIcon} label={`Actions for the Backup ${from}`} />}
+      trigger={<IconButton icon="more" label={`Actions for the Backup ${from}`} />}
       items={[
         {
           label: "Download",
-          icon: Download04Icon,
+          icon: "download",
           disabled: !backup.local || backup.state !== "verified",
           onSelect: () => {
             downloadBackup(backup.id).catch((error: unknown) => {
@@ -40,14 +33,14 @@ export function BackupMenu({
         },
         {
           label: "Restore…",
-          icon: RefreshIcon,
+          icon: "retry",
           disabled: backup.state !== "verified",
           onSelect: onRestore,
         },
         "separator",
         {
           label: "Delete…",
-          icon: Delete02Icon,
+          icon: "trash",
           tone: "danger",
           disabled: backup.state === "taking" || backup.state === "deleting",
           onSelect: onDelete,

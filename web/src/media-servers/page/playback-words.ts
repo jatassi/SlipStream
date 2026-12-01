@@ -1,10 +1,3 @@
-import {
-  ArrowReloadHorizontalIcon,
-  CpuIcon,
-  PackageMovingIcon,
-  PlayIcon,
-} from "@hugeicons/core-free-icons";
-
 import type {
   PlaybackBlocked as Blocked,
   PlaybackBlockedDimension as Dimension,
@@ -55,27 +48,27 @@ type Shown = Decision | "hardware_transcode";
 const decisionTerms = {
   direct_play: {
     word: "Direct play",
-    icon: PlayIcon,
+    icon: "play",
     tone: "info",
     definition: "The player plays the original file.",
   },
   direct_stream: {
     word: "Direct stream",
-    icon: PackageMovingIcon,
+    icon: "package",
     tone: "info",
     definition:
       "The server copies the file's streams into a new container without transcoding them.",
   },
   transcode: {
     word: "Transcode",
-    icon: ArrowReloadHorizontalIcon,
+    icon: "retry",
     tone: "info",
     definition:
       "The server re-encodes the video or audio into a format the player can play, or burns in the subtitles.",
   },
   hardware_transcode: {
     word: "Hardware transcode",
-    icon: CpuIcon,
+    icon: "cpu",
     tone: "info",
     definition:
       "The server re-encodes the file on its graphics hardware into a format the player can play.",

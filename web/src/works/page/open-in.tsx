@@ -1,5 +1,3 @@
-import { ArrowUpRight01Icon } from "@hugeicons/core-free-icons";
-
 import type { WorksOpenIn } from "../../api/gen/model";
 import { Icon } from "../../ui/icon";
 
@@ -27,7 +25,7 @@ export function OpenIn({ links }: { links: readonly WorksOpenIn[] }) {
               title={link.name}
               className="inline-flex h-(--control-height) items-center gap-2 rounded-pill bg-btn2 px-3.5 text-body font-title text-text ring-1 ring-line-float ring-inset hover:bg-btn2h"
             >
-              <Icon icon={ArrowUpRight01Icon} className="size-4" />
+              <Icon icon="external" />
               {labelOf(link, links)}
             </a>
           </li>

@@ -1,5 +1,3 @@
-import { NotificationOff01Icon } from "@hugeicons/core-free-icons";
-
 import type { FilesState } from "../api/gen/model";
 import { Defined } from "./defined";
 import { Icon } from "./icon";
@@ -8,7 +6,7 @@ import { type StatusMark, type Tone, statusMarks } from "./state-marks";
 
 export const notMonitored: StatusMark = {
   word: "Not monitored",
-  icon: NotificationOff01Icon,
+  icon: "bell-off",
   tone: "wait",
 };
 

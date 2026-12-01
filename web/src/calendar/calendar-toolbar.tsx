@@ -1,5 +1,3 @@
-import { ArrowLeft01Icon, ArrowRight01Icon } from "@hugeicons/core-free-icons";
-
 import type { WorksContentType, WorksDatedKind } from "../api/gen/model";
 import { addMonths, monthKey, monthWords } from "../format/days";
 import { Button } from "../ui/button";
@@ -78,7 +76,7 @@ function MonthControls({
   return (
     <div className="flex items-center gap-1">
       <IconButton
-        icon={ArrowLeft01Icon}
+        icon="chevron-left"
         label="Previous month"
         onClick={() => {
           go(-1);
@@ -88,7 +86,7 @@ function MonthControls({
         {monthWords(place.month)}
       </h2>
       <IconButton
-        icon={ArrowRight01Icon}
+        icon="chevron-right"
         label="Next month"
         onClick={() => {
           go(1);

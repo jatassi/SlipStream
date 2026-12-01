@@ -1,8 +1,7 @@
-import type { IconSvgElement } from "@hugeicons/react";
 import { Sheet as KitSheet, SheetClose, SheetContent, SheetTrigger } from "@jatassi/kit";
 import type { ReactElement, ReactNode } from "react";
 
-import { Icon } from "./icon";
+import { Icon, type IconName } from "./icon";
 import { SwitchControl } from "./switch";
 
 type Naming = { title: string; label?: never } | { label: string; title?: never };
@@ -44,9 +43,9 @@ export function Sheet({ fill = false, trigger, title, label, children, ...root }
   );
 }
 
-function RowIcon({ icon }: { icon: IconSvgElement | undefined }) {
+function RowIcon({ icon }: { icon: IconName | undefined }) {
   return icon ? (
-    <Icon icon={icon} className="row-icon size-4 shrink-0" />
+    <Icon icon={icon} className="row-icon shrink-0" />
   ) : (
     <span aria-hidden="true" className="hidden size-4 shrink-0 group-has-[.row-icon]/rows:block" />
   );
@@ -68,7 +67,7 @@ export function SheetItem({
   onClick,
   children,
 }: {
-  icon?: IconSvgElement | undefined;
+  icon?: IconName | undefined;
   tone?: Tone | undefined;
   disabled?: boolean | undefined;
   trailing?: ReactNode;
@@ -94,7 +93,7 @@ export function SheetToggle({
   onCheckedChange,
   children,
 }: {
-  icon?: IconSvgElement | undefined;
+  icon?: IconName | undefined;
   checked: boolean;
   onCheckedChange: (checked: boolean) => void;
   children: ReactNode;

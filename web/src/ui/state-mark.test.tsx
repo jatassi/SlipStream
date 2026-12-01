@@ -1,4 +1,3 @@
-import { HourglassIcon } from "@hugeicons/core-free-icons";
 import { expect, test } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
@@ -8,7 +7,7 @@ import { type StatusMark, statusMarks } from "./state-marks";
 
 const stalled: StatusMark = {
   word: "Stalled",
-  icon: HourglassIcon,
+  icon: "pending",
   tone: "info",
   definition: "The torrent is incomplete, and no peer is sending it data.",
 };

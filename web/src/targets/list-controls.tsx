@@ -1,5 +1,3 @@
-import { Add01Icon, Cancel01Icon } from "@hugeicons/core-free-icons";
-
 import { Button } from "../ui/button";
 import { IconButton } from "../ui/icon-button";
 import { Menu } from "../ui/menu";
@@ -14,7 +12,7 @@ export function PickMenu({
   onPick: (key: string) => void;
 }) {
   const button = (
-    <Button size="small" icon={Add01Icon} disabled={options.length === 0}>
+    <Button size="small" icon="plus" disabled={options.length === 0}>
       {label}
     </Button>
   );
@@ -45,11 +43,6 @@ export function RemoveButton({
   onRemove: () => void;
 }) {
   return (
-    <IconButton
-      icon={Cancel01Icon}
-      label={`Remove ${name}`}
-      disabled={disabled}
-      onClick={onRemove}
-    />
+    <IconButton icon="close" label={`Remove ${name}`} disabled={disabled} onClick={onRemove} />
   );
 }

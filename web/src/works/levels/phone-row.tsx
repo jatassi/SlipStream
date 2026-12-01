@@ -1,4 +1,3 @@
-import { ArrowRight01Icon } from "@hugeicons/core-free-icons";
 import { memo } from "react";
 
 import { Icon } from "../../ui/icon";
@@ -30,7 +29,7 @@ export const PhoneItemRow = memo(function PhoneItemRow({
         </span>
         <Says view={view} source={source} />
         {view.status !== null && <StateSquare state={view.status} quiet={view.quiet} />}
-        <Icon icon={ArrowRight01Icon} className="size-4 shrink-0 text-muted" />
+        <Icon icon="chevron-right" className="shrink-0 text-muted" />
       </button>
     </div>
   );

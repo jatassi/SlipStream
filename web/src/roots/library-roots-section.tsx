@@ -1,4 +1,3 @@
-import { Add01Icon } from "@hugeicons/core-free-icons";
 import { useState } from "react";
 
 import { useListNodesSuspense } from "../api/gen/query/nodes/nodes";
@@ -9,8 +8,8 @@ import { Section } from "../ui/section";
 import { ContentTypeSwitches } from "../works/content-type-switches";
 import { type Acting, ActingDialogs } from "./acting-dialogs";
 import { RootsGroup, groupsOf } from "./roots-group";
-// oxlint-disable-next-line import/max-dependencies -- the page holds every block of Settings > Library roots
 import { StorageSettings } from "../health/storage-settings";
+// oxlint-disable-next-line import/max-dependencies -- the page holds every block of Settings > Library roots
 import { MovesSettings } from "../moves/settings-section";
 import { StorageBlock } from "./storage-block";
 
@@ -44,7 +43,7 @@ export function LibraryRootsSection() {
           such as movies. New movies or series go into the default root for their kind.
         </p>
         <Button
-          icon={Add01Icon}
+          icon="plus"
           onClick={() => {
             setActing({ kind: "add", contentType: addFor ?? "" });
           }}

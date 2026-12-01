@@ -1,5 +1,3 @@
-import { Delete02Icon } from "@hugeicons/core-free-icons";
-
 import { DraftField } from "../targets/field";
 import { Checkbox } from "../ui/checkbox";
 import { Details } from "../ui/details";
@@ -145,7 +143,7 @@ export function ConditionRow({
           />
         </div>
         <div className="pt-6.5">
-          <IconButton icon={Delete02Icon} label={`Remove ${named}`} onClick={onRemove} />
+          <IconButton icon="trash" label={`Remove ${named}`} onClick={onRemove} />
         </div>
       </div>
       <ConditionDetails condition={condition} onChange={onChange} />

@@ -1,5 +1,3 @@
-import { FilterHorizontalIcon } from "@hugeicons/core-free-icons";
-
 import { Button } from "../ui/button";
 import { SearchField } from "../ui/search-field";
 import { Segmented } from "../ui/segmented";
@@ -123,7 +121,7 @@ export function Toolbar(props: ToolbarProps) {
         <div className="flex gap-2">
           <Search {...props} className="min-w-0 flex-1" />
           {filtering && (
-            <Sheet title="Filters" trigger={<Button icon={FilterHorizontalIcon}>Filter</Button>}>
+            <Sheet title="Filters" trigger={<Button icon="filter">Filter</Button>}>
               <div className="flex flex-col gap-4 pb-2">
                 <Filters {...props} {...choices} />
               </div>

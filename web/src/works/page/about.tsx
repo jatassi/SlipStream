@@ -1,5 +1,3 @@
-import { ArrowUpRight01Icon, PlayIcon } from "@hugeicons/core-free-icons";
-import type { IconSvgElement } from "@hugeicons/react";
 import type { ReactNode } from "react";
 
 import type {
@@ -17,11 +15,11 @@ import { Artwork } from "../../ui/artwork";
 import { Data } from "../../ui/data";
 import { Details } from "../../ui/details";
 import { Fact, Facts } from "../../ui/facts";
-import { Icon } from "../../ui/icon";
+import { Icon, type IconName } from "../../ui/icon";
 import { RelativeTime } from "../../ui/relative-time";
-// oxlint-disable-next-line import/max-dependencies -- About shows every place a type puts a field, with its art and links
 import { Section } from "../../ui/section";
 import { type Placed, codeOf, placedOf } from "../fields-by-tier";
+// oxlint-disable-next-line import/max-dependencies -- About shows every place a type puts a field, with its art and links
 import { dayWords } from "../../format/days";
 import { aboutText, ratingValue } from "./fields-format";
 import { OpenIn } from "./open-in";
@@ -133,9 +131,9 @@ export function Ratings({ ratings }: { ratings: readonly WorksRating[] }) {
   );
 }
 
-const linkIcons: { readonly [K in WorksWebLink["kind"]]: IconSvgElement } = {
-  page: ArrowUpRight01Icon,
-  trailer: PlayIcon,
+const linkIcons: { readonly [K in WorksWebLink["kind"]]: IconName } = {
+  page: "external",
+  trailer: "play",
 };
 
 function Links({ links }: { links: readonly WorksWebLink[] }) {
@@ -149,7 +147,7 @@ function Links({ links }: { links: readonly WorksWebLink[] }) {
             rel="noopener noreferrer"
             className="inline-flex h-(--control-height) items-center gap-2 rounded-pill bg-btn2 px-3.5 text-body font-title text-text ring-1 ring-line-float ring-inset hover:bg-btn2h"
           >
-            <Icon icon={linkIcons[link.kind]} className="size-4" />
+            <Icon icon={linkIcons[link.kind]} />
             {link.label}
           </a>
         </li>

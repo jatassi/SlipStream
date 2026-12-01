@@ -1,4 +1,3 @@
-import { Logout01Icon, UserCircleIcon } from "@hugeicons/core-free-icons";
 import { useNavigate } from "@tanstack/react-router";
 
 import { useAccount } from "../../session/session";
@@ -24,7 +23,7 @@ export function AccountMenu() {
       items={[
         {
           label: "Account",
-          icon: UserCircleIcon,
+          icon: "user",
           onSelect: () => {
             void navigate({ to: "/portal/account" });
           },
@@ -40,7 +39,7 @@ export function AccountMenu() {
               },
             ]
           : []),
-        { label: "Sign out", icon: Logout01Icon, onSelect: askSignOut },
+        { label: "Sign out", icon: "logout", onSelect: askSignOut },
       ]}
     />
   );

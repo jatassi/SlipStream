@@ -1,5 +1,3 @@
-import { Search01Icon } from "@hugeicons/core-free-icons";
-
 import { Data, dataFont } from "../ui/data";
 import { Icon } from "../ui/icon";
 import { optionId } from "../ui/virtual-listbox";
@@ -13,7 +11,7 @@ export function GoField({ browser, field, listId }: Parts) {
   const activeShown = listed && state.active >= 0 && state.active < rows.length;
   return (
     <div className="relative flex items-center">
-      <Icon icon={Search01Icon} className="pointer-events-none absolute left-3 size-4 text-muted" />
+      <Icon icon="search" className="pointer-events-none absolute left-3 text-muted" />
       <input
         ref={field}
         role="combobox"

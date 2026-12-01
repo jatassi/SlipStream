@@ -1,4 +1,3 @@
-import { LinkSquare02Icon, Tick02Icon } from "@hugeicons/core-free-icons";
 import { type ReactNode, useState } from "react";
 
 import { Icon } from "./icon";
@@ -43,7 +42,7 @@ export function GuidedSteps({ label, steps }: { label: string; steps: readonly G
               aria-hidden="true"
               className={`flex size-7.5 shrink-0 items-center justify-center rounded-pill text-small font-title tabular-nums ${discLook[state]}`}
             >
-              {state === "done" ? <Icon icon={Tick02Icon} className="size-4" /> : index + 1}
+              {state === "done" ? <Icon icon="check" /> : index + 1}
             </span>
             <div className="flex min-w-0 flex-1 flex-col gap-2 pt-1">
               <p className={state === "pending" ? "text-muted" : "text-text"}>
@@ -63,7 +62,7 @@ export function GuidedSteps({ label, steps }: { label: string; steps: readonly G
                   }}
                 >
                   {step.link.label}
-                  <Icon icon={LinkSquare02Icon} className="size-4" />
+                  <Icon icon="external" />
                 </a>
               )}
               {step.children}

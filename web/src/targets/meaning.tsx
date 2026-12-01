@@ -1,9 +1,3 @@
-import {
-  ArrowRight02Icon,
-  CancelCircleIcon,
-  CheckmarkCircle02Icon,
-} from "@hugeicons/core-free-icons";
-
 import { useListQualitiesSuspense } from "../api/gen/query/targets/targets";
 import { Icon } from "../ui/icon";
 import { type TargetDraft, rulesOfDraft } from "./draft";
@@ -15,18 +9,18 @@ function SampleRow({ sample, name }: { sample: Sample; name: (key: string) => st
     <li className="flex flex-wrap items-center gap-x-3 gap-y-0.5 px-4 py-2">
       <span className="flex items-center gap-1.5 text-text">
         {name(sample.from)}
-        <Icon icon={ArrowRight02Icon} className="size-3.5 text-muted" />
+        <Icon icon="arrow-right" className="size-3.5 text-muted" />
         <span className="sr-only">to</span>
         {name(sample.to)}
       </span>
       {sample.allowed ? (
         <span className="flex items-center gap-1 font-strong text-text">
-          <Icon icon={CheckmarkCircle02Icon} className="size-4 text-ok" />
+          <Icon icon="check" className="text-ok" />
           Upgrades
         </span>
       ) : (
         <span className="flex items-center gap-1 font-strong text-muted">
-          <Icon icon={CancelCircleIcon} className="size-4 text-muted" />
+          <Icon icon="blocked" className="text-muted" />
           Doesn&apos;t upgrade
         </span>
       )}

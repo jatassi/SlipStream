@@ -1,5 +1,3 @@
-import { Alert02Icon, ArrowDown01Icon } from "@hugeicons/core-free-icons";
-
 import { Button } from "../ui/button";
 import { Icon } from "../ui/icon";
 import { Menu } from "../ui/menu";
@@ -43,7 +41,7 @@ function ValuePicker({
         trigger={
           <Button
             size="small"
-            icon={ArrowDown01Icon}
+            icon="chevron-down"
             className="max-w-full"
             aria-label={`${label}: ${picked(values, rule.values)}`}
           >
@@ -64,7 +62,7 @@ function ValuePicker({
       />
       {problem !== undefined && (
         <p className="flex items-center gap-1.5 text-small text-bad-text">
-          <Icon icon={Alert02Icon} className="size-3.5 shrink-0" />
+          <Icon icon="alert" className="size-3.5 shrink-0" />
           {problem}
         </p>
       )}

@@ -1,5 +1,3 @@
-import { FilterHorizontalIcon } from "@hugeicons/core-free-icons";
-
 import { Button } from "../ui/button";
 import { Checkbox } from "../ui/checkbox";
 import { Popover } from "../ui/popover";
@@ -141,9 +139,7 @@ function FilterEditor(props: EditorProps) {
 /** The Filter button: a popover of every group in the desktop shell, a sheet on phone. */
 export function FilterButton(props: EditorProps) {
   const active = Object.keys(props.filters).length;
-  const trigger = (
-    <Button icon={FilterHorizontalIcon}>{active === 0 ? "Filter" : `Filter (${active})`}</Button>
-  );
+  const trigger = <Button icon="filter">{active === 0 ? "Filter" : `Filter (${active})`}</Button>;
   if (useShell() === "phone") {
     return (
       <Sheet title="Filters" trigger={trigger}>

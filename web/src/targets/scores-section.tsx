@@ -1,4 +1,3 @@
-import { Alert02Icon } from "@hugeicons/core-free-icons";
 import { useState } from "react";
 
 import { Details } from "../ui/details";
@@ -136,7 +135,7 @@ export function ScoresSection({ draft, onChange }: SectionProps<TargetDraft>) {
       summary={<span aria-live="polite">{lead}</span>}
       action={warnings.map((warning) => (
         <p key={warning} className="flex items-start gap-1.5 text-run-text">
-          <Icon icon={Alert02Icon} className="mt-0.5 size-4 shrink-0" />
+          <Icon icon="alert" className="mt-0.5 shrink-0" />
           {warning}
         </p>
       ))}

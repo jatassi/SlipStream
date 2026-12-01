@@ -1,4 +1,3 @@
-import { MoreHorizontalIcon } from "@hugeicons/core-free-icons";
 import { Link, useNavigate } from "@tanstack/react-router";
 
 import type { GrabsWantedRow } from "../api/gen/model";
@@ -9,8 +8,8 @@ import { IconButton } from "../ui/icon-button";
 import { Menu } from "../ui/menu";
 import { Artwork } from "../ui/artwork";
 import { PlainTime } from "../ui/relative-time";
-// oxlint-disable-next-line import/max-dependencies -- each column draws its own part of a row
 import { Spinner } from "../ui/spinner";
+// oxlint-disable-next-line import/max-dependencies -- each column draws its own part of a row
 import { type Column, Table } from "../ui/table";
 import { type RowSearch, useRowSearch, workLink } from "./row-search";
 import { type Headers, lastWords, nextOf, rangesWords, reasonWords } from "./wanted-words";
@@ -53,7 +52,7 @@ function RowActions({ row, search }: { row: GrabsWantedRow; search: RowSearch })
       </Button>
       <Menu
         label={label}
-        trigger={<IconButton icon={MoreHorizontalIcon} label={label} />}
+        trigger={<IconButton icon="more" label={label} />}
         items={[
           {
             label: "Manual search",

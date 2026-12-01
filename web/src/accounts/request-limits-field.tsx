@@ -1,5 +1,3 @@
-import { Alert02Icon } from "@hugeicons/core-free-icons";
-
 import { useGetRequestSettingsSuspense } from "../api/gen/query/requests/requests";
 import { type Noun, countWords } from "../format";
 import { withFieldGroup } from "../ui/form";
@@ -177,7 +175,7 @@ function RequestLimits({
       ))}
       {error !== undefined && (
         <p role="alert" className="flex items-center gap-1.5 text-small text-bad-text">
-          <Icon icon={Alert02Icon} className="size-3.5 shrink-0" />
+          <Icon icon="alert" className="size-3.5 shrink-0" />
           {error}
         </p>
       )}

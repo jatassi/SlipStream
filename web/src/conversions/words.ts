@@ -1,16 +1,3 @@
-import {
-  Alert02Icon,
-  Cancel01Icon,
-  Copy01Icon,
-  Exchange01Icon,
-  FileExportIcon,
-  FileImportIcon,
-  FileSearchIcon,
-  PauseIcon,
-  Queue01Icon,
-  Tick02Icon,
-} from "@hugeicons/core-free-icons";
-
 import type {
   ConversionsConversionRow,
   ConversionsConversionRowLane,
@@ -30,50 +17,50 @@ import { whenWords } from "../ui/time-words";
 export const stageTerms = {
   queued: {
     word: "Waiting",
-    icon: Queue01Icon,
+    icon: "queue",
     tone: "wait",
     definition: "The Conversion is in line and starts once a Node can run it.",
   },
   copying: {
     word: "Copying",
-    icon: Copy01Icon,
+    icon: "copy",
     tone: "info",
     definition: "SlipStream is copying the source file to the Node that converts it.",
   },
   ready: {
     word: "Ready",
-    icon: Queue01Icon,
+    icon: "queue",
     tone: "info",
     definition: "The source file is on the Node, and the Conversion starts when the Node has room.",
   },
-  running: { word: "Converting", icon: Exchange01Icon, tone: "run" },
+  running: { word: "Converting", icon: "convert", tone: "run" },
   paused: {
     word: "Paused",
-    icon: PauseIcon,
+    icon: "pause",
     tone: "wait",
     definition: "The Conversion is paused while a Media Server re-encodes video on the same Node.",
   },
   checking: {
     word: "Checking",
-    icon: FileSearchIcon,
+    icon: "file-search",
     tone: "info",
     definition: "SlipStream is checking that the new file is as long as the source and plays.",
   },
   returning: {
     word: "Copying back",
-    icon: FileExportIcon,
+    icon: "file-export",
     tone: "info",
     definition: "SlipStream is copying the new file to the Node that stores the library.",
   },
   landing: {
     word: "Importing",
-    icon: FileImportIcon,
+    icon: "file-import",
     tone: "info",
     definition: "SlipStream is importing the new file into the library.",
   },
-  done: { word: "Done", icon: Tick02Icon, tone: "ok" },
-  failed: { word: "Failed", icon: Alert02Icon, tone: "bad" },
-  canceled: { word: "Canceled", icon: Cancel01Icon, tone: "wait" },
+  done: { word: "Done", icon: "check", tone: "ok" },
+  failed: { word: "Failed", icon: "alert", tone: "bad" },
+  canceled: { word: "Canceled", icon: "close", tone: "wait" },
 } as const satisfies TermsFor<
   ConversionsConversionRowStage,
   "wait" | "info" | "run" | "bad" | "ok",

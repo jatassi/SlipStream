@@ -1,4 +1,3 @@
-import { FitToScreenIcon } from "@hugeicons/core-free-icons";
 import { expect, test } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
@@ -63,7 +62,7 @@ test("a tooltip names the key that does the same after its words", async () => {
   renderKit(
     <div className="p-10">
       <Tooltip label="Fit" shortcut={shortcut(["0"])}>
-        <IconButton icon={FitToScreenIcon} label="Fit" />
+        <IconButton icon="fit" label="Fit" />
       </Tooltip>
     </div>,
   );

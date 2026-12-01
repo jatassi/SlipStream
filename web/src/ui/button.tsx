@@ -1,8 +1,7 @@
-import type { IconSvgElement } from "@hugeicons/react";
 import { Button as KitButton, type ButtonProps as KitButtonProps, StatusMark } from "@jatassi/kit";
 import type { ReactNode } from "react";
 
-import { Icon } from "./icon";
+import { Icon, type IconName } from "./icon";
 import { Spinner } from "./spinner";
 
 export type ButtonLook = "default" | "primary" | "ghost" | "fail" | "on-fail" | "warn";
@@ -17,12 +16,12 @@ const variants = {
   warn: "secondary",
 } as const satisfies Record<ButtonLook, KitButtonProps["variant"]>;
 
-function leadOf(look: ButtonLook, busy: boolean, icon: IconSvgElement | undefined): ReactNode {
+function leadOf(look: ButtonLook, busy: boolean, icon: IconName | undefined): ReactNode {
   if (busy) {
     return <Spinner />;
   }
   if (icon !== undefined) {
-    return <Icon icon={icon} className="size-4" />;
+    return <Icon icon={icon} />;
   }
   return look === "warn" ? <StatusMark status="warn" size={14} /> : undefined;
 }
@@ -45,7 +44,7 @@ export function Button({
 > & {
   look?: ButtonLook;
   size?: ButtonSize;
-  icon?: IconSvgElement | undefined;
+  icon?: IconName | undefined;
   busy?: boolean;
   /** False when render gives an element other than a button, such as a link. */
   nativeButton?: boolean;

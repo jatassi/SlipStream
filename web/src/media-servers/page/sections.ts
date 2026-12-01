@@ -1,20 +1,11 @@
-import {
-  Analytics01Icon,
-  ArrowDataTransferVerticalIcon,
-  FolderLinksIcon,
-  InformationCircleIcon,
-  PlayCircle02Icon,
-  Settings02Icon,
-} from "@hugeicons/core-free-icons";
-import type { IconSvgElement } from "@hugeicons/react";
-
+import type { IconName } from "../../ui/icon";
 import type { MediaserversServerView as Server } from "../../api/gen/model";
 import type { AlertTone } from "../../ui/count";
 
 export type ServerSection = {
   readonly id: string;
   readonly label: string;
-  readonly icon: IconSvgElement;
+  readonly icon: IconName;
   readonly to: `/settings/media-servers/$serverId${string}`;
   /** The number beside the section's tab or row, shown above zero. */
   readonly count?: (server: Server) => number;
@@ -29,26 +20,26 @@ export const serverSections = [
   {
     id: "playing",
     label: "Now playing",
-    icon: PlayCircle02Icon,
+    icon: "play",
     to: "/settings/media-servers/$serverId",
   },
   {
     id: "playback",
     label: "Playback report",
-    icon: Analytics01Icon,
+    icon: "chart",
     to: "/settings/media-servers/$serverId/playback",
   },
   {
     id: "changes",
     label: "Changes",
-    icon: ArrowDataTransferVerticalIcon,
+    icon: "sort",
     to: "/settings/media-servers/$serverId/changes",
     dot: (server) => (server.sends === "failing" ? "fail" : undefined),
   },
   {
     id: "mappings",
     label: "Path mappings",
-    icon: FolderLinksIcon,
+    icon: "folder-link",
     to: "/settings/media-servers/$serverId/mappings",
     count: (server) => server.mappingsNeeded,
     dot: (server) => (server.mappingsNeeded > 0 ? "warn" : undefined),
@@ -56,13 +47,13 @@ export const serverSections = [
   {
     id: "settings",
     label: "Settings",
-    icon: Settings02Icon,
+    icon: "sliders",
     to: "/settings/media-servers/$serverId/settings",
   },
   {
     id: "details",
     label: "Details",
-    icon: InformationCircleIcon,
+    icon: "info",
     to: "/settings/media-servers/$serverId/details",
   },
 ] as const satisfies readonly ServerSection[];

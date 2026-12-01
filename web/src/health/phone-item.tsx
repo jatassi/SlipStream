@@ -1,4 +1,3 @@
-import { ArrowRight01Icon } from "@hugeicons/core-free-icons";
 import { useState } from "react";
 
 import type { HealthCategoryID, HealthItem } from "../api/gen/model";
@@ -29,7 +28,7 @@ export function PhoneItem({ category, item }: { category: HealthCategoryID; item
             <span className="block truncate font-title">{item.subject}</span>
             <span className={`line-clamp-2 ${look.dim}`}>{item.text}</span>
           </span>
-          <Icon icon={ArrowRight01Icon} className={`size-4 shrink-0 ${look.dim}`} />
+          <Icon icon="chevron-right" className={`shrink-0 ${look.dim}`} />
         </button>
       }
     >

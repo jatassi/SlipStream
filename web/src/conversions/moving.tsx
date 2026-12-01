@@ -1,4 +1,3 @@
-import { ArrowUp02Icon, DragDropVerticalIcon } from "@hugeicons/core-free-icons";
 import { type DragEvent, useState } from "react";
 
 import type { ConversionsConversionRow } from "../api/gen/model";
@@ -47,11 +46,11 @@ export function Handle({ row }: { row: ConversionsConversionRow }) {
         event.dataTransfer.effectAllowed = "move";
       }}
     >
-      <Icon icon={DragDropVerticalIcon} />
+      <Icon icon="grip" />
     </span>
   );
 }
 
 export function MoveUpButton({ subject, onMoveUp }: { subject: string; onMoveUp: () => void }) {
-  return <IconButton icon={ArrowUp02Icon} label={`Move up ${subject}`} onClick={onMoveUp} />;
+  return <IconButton icon="arrow-up" label={`Move up ${subject}`} onClick={onMoveUp} />;
 }

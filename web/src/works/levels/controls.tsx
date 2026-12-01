@@ -1,5 +1,3 @@
-import { MoreHorizontalIcon, Search01Icon } from "@hugeicons/core-free-icons";
-
 import { IconButton } from "../../ui/icon-button";
 import { Menu, type MenuItem } from "../../ui/menu";
 import { RowSwitch } from "../../ui/row-switch";
@@ -12,7 +10,7 @@ function MoreMenu({ name, items }: { name: string; items: readonly MenuItem[] })
   return (
     <Menu
       label={`Actions for ${name}`}
-      trigger={<IconButton icon={MoreHorizontalIcon} label={`More actions for ${name}`} />}
+      trigger={<IconButton icon="more" label={`More actions for ${name}`} />}
       items={items}
     />
   );
@@ -77,7 +75,7 @@ export function LevelControls({
         }}
       />
       <IconButton
-        icon={Search01Icon}
+        icon="search"
         label={`Search ${level.name}`}
         busy={search?.searching ?? false}
         onClick={() => {
@@ -111,7 +109,7 @@ export function RowControls({ view, actions }: { view: ItemView; actions: RowAct
         />
       </span>
       <IconButton
-        icon={Search01Icon}
+        icon="search"
         label={`Search ${view.code}`}
         onClick={() => {
           actions.search(view);

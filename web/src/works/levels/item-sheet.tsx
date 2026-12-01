@@ -1,5 +1,3 @@
-import { InformationCircleIcon, Search01Icon, SearchList01Icon } from "@hugeicons/core-free-icons";
-
 import type { FilesCell } from "../../api/gen/model";
 import { Sheet, SheetCancel, SheetGroup, SheetItem, SheetToggle } from "../../ui/sheet";
 import { statusMarks } from "../../ui/state-marks";
@@ -78,7 +76,7 @@ function Actions({ view, actions }: { view: ItemView; actions: RowActions }) {
       )}
       {!view.withdrawn && (
         <SheetItem
-          icon={Search01Icon}
+          icon="search"
           onClick={() => {
             actions.search(view);
           }}
@@ -88,7 +86,7 @@ function Actions({ view, actions }: { view: ItemView; actions: RowActions }) {
       )}
       {!view.withdrawn && (
         <SheetItem
-          icon={SearchList01Icon}
+          icon="search-list"
           onClick={() => {
             actions.manual(view);
           }}
@@ -97,7 +95,7 @@ function Actions({ view, actions }: { view: ItemView; actions: RowActions }) {
         </SheetItem>
       )}
       <SheetItem
-        icon={InformationCircleIcon}
+        icon="info"
         onClick={() => {
           actions.details(view);
         }}

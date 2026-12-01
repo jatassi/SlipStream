@@ -25,7 +25,9 @@ const surfacePkg = "./internal/node/surface"
 
 // internal/ports/ is exempt as internal/providers/ is: a ported site speaks
 // Prowlarr's movie and tv search modes, not SlipStream's Content Types.
-var coreExempt = []string{"cmd/slipstream/", "cmd/slipstream-e2e/", "cmd/release/", "fakes/", "e2e/", "conformance/", "internal/providers/", "internal/ports/"}
+// web/src/shell/icons.ts names the kit's icons, and the kit's "music" icon
+// is not the music Content Type.
+var coreExempt = []string{"cmd/slipstream/", "cmd/slipstream-e2e/", "cmd/release/", "fakes/", "e2e/", "conformance/", "internal/providers/", "internal/ports/", "web/src/shell/icons.ts"}
 
 var webScripts = []string{".ts", ".tsx", ".mts", ".cts", ".js", ".jsx"}
 

@@ -1,4 +1,3 @@
-import { Cancel01Icon } from "@hugeicons/core-free-icons";
 import { useId, useState } from "react";
 
 import type { SettingListField, SettingListFieldItem } from "../api/gen/model";
@@ -157,7 +156,7 @@ function Entry({
           onClick={onRemove}
           className="-mr-1 inline-flex size-4 items-center justify-center rounded-pill text-muted transition-colors duration-(--t-state) ease-kit hover:text-text disabled:opacity-40 in-data-[density=touch]:size-6"
         >
-          <Icon icon={Cancel01Icon} className="size-3" />
+          <Icon icon="close" className="size-3" />
         </button>
       </Chip>
     </li>

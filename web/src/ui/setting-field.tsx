@@ -1,4 +1,3 @@
-import { ArrowDown01Icon } from "@hugeicons/core-free-icons";
 import { type ReactNode, useState } from "react";
 
 import { Button } from "./button";
@@ -132,7 +131,7 @@ function Row<K extends SettingKind>({
   const trigger = (
     <button type="button" aria-label={`${body.field.label}: ${words}`} className={rowLook}>
       <span>{withUnitsKept(words)}</span>
-      <Icon icon={ArrowDown01Icon} className="size-3.5 shrink-0 text-muted" />
+      <Icon icon="chevron-down" className="size-3.5 shrink-0 text-muted" />
     </button>
   );
   const full = (

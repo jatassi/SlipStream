@@ -1,4 +1,3 @@
-import { Alert02Icon } from "@hugeicons/core-free-icons";
 import { useId } from "react";
 
 import { Icon } from "../ui/icon";
@@ -70,7 +69,7 @@ function Note({
         id={id}
         className="flex items-center gap-1.5 text-small text-bad-text in-data-[density=touch]:text-body"
       >
-        <Icon icon={Alert02Icon} className="size-3.5 shrink-0" />
+        <Icon icon="alert" className="size-3.5 shrink-0" />
         {error}
       </p>
     );

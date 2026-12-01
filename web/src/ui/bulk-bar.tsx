@@ -1,5 +1,4 @@
-import { MoreHorizontalIcon } from "@hugeicons/core-free-icons";
-import type { IconSvgElement } from "@hugeicons/react";
+import type { IconName } from "./icon";
 import type { ReactNode } from "react";
 
 import { Button } from "./button";
@@ -9,7 +8,7 @@ import { useShell } from "./shell-context";
 
 export type BulkBarAction = {
   readonly label: string;
-  readonly icon: IconSvgElement | undefined;
+  readonly icon: IconName | undefined;
   readonly busy: boolean;
   readonly danger: boolean;
   /** A desktop bar keeps it in its More actions menu, so the bar stays one row. */
@@ -49,13 +48,7 @@ function BulkMenu({
       onSelect,
     })),
   ];
-  return (
-    <Menu
-      label={name}
-      trigger={<IconButton icon={MoreHorizontalIcon} label={name} />}
-      items={items}
-    />
-  );
+  return <Menu label={name} trigger={<IconButton icon="more" label={name} />} items={items} />;
 }
 
 function BulkButtons({

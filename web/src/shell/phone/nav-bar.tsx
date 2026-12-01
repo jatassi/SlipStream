@@ -1,4 +1,3 @@
-import { ArrowLeft01Icon } from "@hugeicons/core-free-icons";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
@@ -35,7 +34,7 @@ export function NavBar({
               viewTransition={{ types: ["pop"] }}
               className="flex h-11 min-w-0 items-center gap-0.5 rounded-field pr-2 text-body text-text"
             >
-              <Icon icon={ArrowLeft01Icon} className="shrink-0" />
+              <Icon icon="chevron-left" className="shrink-0" />
               <span className="truncate">{back.title}</span>
             </Link>
           )}

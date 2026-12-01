@@ -1,17 +1,4 @@
-import {
-  Activity01Icon,
-  HeartCheckIcon,
-  Home01Icon,
-  LibraryIcon,
-  Search01Icon,
-  ServerStack01Icon,
-  Settings01Icon,
-  Task01Icon,
-  TimeScheduleIcon,
-  UserCircleIcon,
-  UserGroupIcon,
-} from "@hugeicons/core-free-icons";
-import type { IconSvgElement } from "@hugeicons/react";
+import type { IconName } from "../ui/icon";
 import { useQuery } from "@tanstack/react-query";
 import type { RegisteredRouter } from "@tanstack/react-router";
 
@@ -40,7 +27,7 @@ export type NavId =
 export type NavRow = {
   id: NavId;
   label: string;
-  icon: IconSvgElement;
+  icon: IconName;
   to: AppPath;
   audience: "admin" | "member";
   place: "main" | "system";
@@ -64,7 +51,7 @@ const contentTypeLibrary = "/library/$contentType";
 export type NavChild = {
   id: string;
   label: string;
-  icon: IconSvgElement;
+  icon: IconName;
   to: typeof contentTypeLibrary;
   params: { contentType: string };
 };
@@ -77,7 +64,7 @@ export const adminNav: NavTable = [
   {
     id: "home",
     label: "Home",
-    icon: Home01Icon,
+    icon: "home",
     to: "/",
     audience: "admin",
     place: "main",
@@ -86,7 +73,7 @@ export const adminNav: NavTable = [
   {
     id: "library",
     label: "Library",
-    icon: LibraryIcon,
+    icon: "library",
     to: "/library",
     audience: "admin",
     place: "main",
@@ -98,7 +85,7 @@ export const adminNav: NavTable = [
   {
     id: "activity",
     label: "Activity",
-    icon: Activity01Icon,
+    icon: "activity",
     to: "/activity",
     audience: "admin",
     place: "main",
@@ -111,7 +98,7 @@ export const adminNav: NavTable = [
   {
     id: "requests",
     label: "Requests",
-    icon: Task01Icon,
+    icon: "task",
     to: "/requests/pending",
     audience: "admin",
     place: "main",
@@ -121,7 +108,7 @@ export const adminNav: NavTable = [
   {
     id: "nodes",
     label: "Nodes",
-    icon: ServerStack01Icon,
+    icon: "nodes",
     to: "/nodes",
     within: true,
     alert: "nodes",
@@ -131,7 +118,7 @@ export const adminNav: NavTable = [
   {
     id: "health",
     label: "Health",
-    icon: HeartCheckIcon,
+    icon: "health",
     to: "/health",
     alert: "health",
     audience: "admin",
@@ -140,7 +127,7 @@ export const adminNav: NavTable = [
   {
     id: "accounts",
     label: "Accounts",
-    icon: UserGroupIcon,
+    icon: "users",
     to: "/accounts",
     audience: "admin",
     place: "system",
@@ -148,7 +135,7 @@ export const adminNav: NavTable = [
   {
     id: "settings",
     label: "Settings",
-    icon: Settings01Icon,
+    icon: "sliders",
     to: "/settings",
     audience: "admin",
     place: "system",
@@ -157,7 +144,7 @@ export const adminNav: NavTable = [
   {
     id: "tasks",
     label: "Tasks",
-    icon: TimeScheduleIcon,
+    icon: "clock",
     to: "/tasks",
     alert: "tasks",
     audience: "admin",
@@ -169,7 +156,7 @@ export const portalNav: NavTable = [
   {
     id: "home",
     label: "Home",
-    icon: Home01Icon,
+    icon: "home",
     to: "/portal",
     audience: "member",
     place: "main",
@@ -178,7 +165,7 @@ export const portalNav: NavTable = [
   {
     id: "search",
     label: "Search",
-    icon: Search01Icon,
+    icon: "search",
     to: "/portal/search",
     audience: "member",
     place: "main",
@@ -187,7 +174,7 @@ export const portalNav: NavTable = [
   {
     id: "requests",
     label: "Requests",
-    icon: Task01Icon,
+    icon: "task",
     to: "/portal/requests",
     audience: "member",
     place: "main",
@@ -196,7 +183,7 @@ export const portalNav: NavTable = [
   {
     id: "account",
     label: "Account",
-    icon: UserCircleIcon,
+    icon: "user",
     to: "/portal/account",
     audience: "member",
     place: "main",

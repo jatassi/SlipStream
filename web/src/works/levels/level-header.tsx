@@ -1,4 +1,3 @@
-import { ArrowDown01Icon } from "@hugeicons/core-free-icons";
 import { memo } from "react";
 
 import { type Noun, countWords } from "../../format";
@@ -9,8 +8,8 @@ import { EpisodeStrip, inOrder, segmentsOf } from "../../ui/episode-strip";
 import { lowered } from "../monitoring/labels";
 import { ColumnNames } from "./columns";
 import { LevelControls } from "./controls";
-// oxlint-disable-next-line import/max-dependencies -- the header holds its name, episode strip, tally, search state word and controls
 import type { LevelSearch } from "./level-search";
+// oxlint-disable-next-line import/max-dependencies -- the header holds its name, episode strip, tally, search state word and controls
 import type { LevelTarget, LevelView } from "./model";
 
 export type HeaderActions = {
@@ -77,8 +76,8 @@ function Title({
       >
         <span className="truncate">{level.name}</span>
         <Icon
-          icon={ArrowDown01Icon}
-          className={`size-4 shrink-0 text-muted transition-[rotate] duration-(--t-state) motion-reduce:transition-none ${open ? "" : "-rotate-90"}`}
+          icon="chevron-down"
+          className={`shrink-0 text-muted transition-[rotate] duration-(--t-state) motion-reduce:transition-none ${open ? "" : "-rotate-90"}`}
         />
       </button>
       <span className="flex min-w-0 items-center gap-3 text-small font-body text-muted tabular-nums">

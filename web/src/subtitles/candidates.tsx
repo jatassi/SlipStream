@@ -1,4 +1,3 @@
-import { Tick02Icon } from "@hugeicons/core-free-icons";
 import { useState } from "react";
 
 import { DialogActions } from "../account/dialog-actions";
@@ -15,8 +14,8 @@ import { Button } from "../ui/button";
 import { Chip } from "../ui/chip";
 import { useClock } from "../ui/clock";
 import { Data } from "../ui/data";
-// oxlint-disable-next-line import/max-dependencies -- the sheet reads the search, picks and follows the attempt it starts
 import { Details } from "../ui/details";
+// oxlint-disable-next-line import/max-dependencies -- the sheet reads the search, picks and follows the attempt it starts
 import { Icon } from "../ui/icon";
 import { SignalLine } from "../ui/signal-line";
 import { Skeleton } from "../ui/skeleton";
@@ -59,7 +58,7 @@ function Steps({ reasons }: { reasons: readonly SubtitlesCandidateReasonsItem[] 
             key={step}
             className={`flex items-center gap-1 ${holds ? "text-text" : "text-muted"}`}
           >
-            {holds && <Icon icon={Tick02Icon} className="size-3.5" />}
+            {holds && <Icon icon="check" className="size-3.5" />}
             <span>
               {reasonWords[step]}
               {!holds && <span className="sr-only">, doesn&apos;t apply</span>}

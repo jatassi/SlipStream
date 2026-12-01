@@ -1,4 +1,3 @@
-import { UserCircleIcon } from "@hugeicons/core-free-icons";
 import { useNavigate } from "@tanstack/react-router";
 
 import { useAccount } from "../../session/session";
@@ -27,7 +26,7 @@ export function AccountFoot({ collapsed }: { collapsed: boolean }) {
         items={[
           {
             label: "Your Account",
-            icon: UserCircleIcon,
+            icon: "user",
             onSelect: () => {
               void navigate({ to: "/account" });
             },

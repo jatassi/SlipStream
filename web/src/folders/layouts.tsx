@@ -1,5 +1,3 @@
-import { FolderAddIcon } from "@hugeicons/core-free-icons";
-
 import { Button } from "../ui/button";
 import { Switch } from "../ui/switch";
 import { Footnotes, GoField } from "./browser-field";
@@ -47,7 +45,7 @@ export function DesktopBody(parts: Parts) {
         />
         <span className="flex-1" />
         {allowNewFolder && (
-          <Button icon={FolderAddIcon} disabled={!inFolder} onClick={browser.newFolder}>
+          <Button icon="folder-add" disabled={!inFolder} onClick={browser.newFolder}>
             New folder
           </Button>
         )}

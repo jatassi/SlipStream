@@ -1,4 +1,3 @@
-import { Alert02Icon, Tick02Icon } from "@hugeicons/core-free-icons";
 import { useQuery } from "@tanstack/react-query";
 
 import { sentenceOf } from "../api/errors";
@@ -71,12 +70,12 @@ export function VerdictLine({
       {judging.kind === "judged" &&
         (judging.verdict.usable ? (
           <>
-            <Icon icon={Tick02Icon} className="size-3.5 shrink-0 translate-y-0.5 text-ok" />
+            <Icon icon="check" className="size-3.5 shrink-0 translate-y-0.5 text-ok" />
             <span className="text-muted">{judging.verdict.sentence}</span>
           </>
         ) : (
           <>
-            <Icon icon={Alert02Icon} className="size-3.5 shrink-0 translate-y-0.5 text-bad" />
+            <Icon icon="alert" className="size-3.5 shrink-0 translate-y-0.5 text-bad" />
             <span className="text-bad-text">{judging.verdict.sentence}</span>
           </>
         ))}

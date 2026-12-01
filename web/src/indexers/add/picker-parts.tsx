@@ -1,5 +1,3 @@
-import { ArrowRight01Icon } from "@hugeicons/core-free-icons";
-
 import type { IndexersCatalogEntry } from "../../api/gen/model";
 import { Chip } from "../../ui/chip";
 import { Icon } from "../../ui/icon";
@@ -50,7 +48,7 @@ export function EntryRow({ entry, active }: { entry: IndexersCatalogEntry; activ
         <span className="truncate text-small text-muted">{metaOf(entry)}</span>
       </span>
       <Chip>{privacyWords[entry.privacy]}</Chip>
-      <Icon icon={ArrowRight01Icon} className="size-4 shrink-0 text-muted" />
+      <Icon icon="chevron-right" className="shrink-0 text-muted" />
     </div>
   );
 }

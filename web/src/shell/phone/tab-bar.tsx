@@ -1,8 +1,7 @@
-import type { IconSvgElement } from "@hugeicons/react";
 import { Link, useLocation } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
-import { Icon } from "../../ui/icon";
+import { Icon, type IconName } from "../../ui/icon";
 import { RowFill } from "../../ui/row-fill";
 import { fillOf, useCounts } from "../counts";
 import type { ShownRow } from "../nav";
@@ -12,7 +11,7 @@ const cell =
 
 export type TabAction = {
   readonly label: string;
-  readonly icon: IconSvgElement;
+  readonly icon: IconName;
   readonly onPress: () => void;
 };
 
@@ -99,7 +98,7 @@ function Tab({
   );
 }
 
-function TabFace({ icon, label }: { icon: IconSvgElement; label: string }): ReactNode {
+function TabFace({ icon, label }: { icon: IconName; label: string }): ReactNode {
   return (
     <>
       <Icon icon={icon} className="size-6" />

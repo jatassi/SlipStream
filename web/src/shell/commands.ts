@@ -1,14 +1,4 @@
-import {
-  Add01Icon,
-  Calendar03Icon,
-  FingerPrintAddIcon,
-  Link01Icon,
-  Logout01Icon,
-  Search01Icon,
-  SidebarLeftIcon,
-  UserCircleIcon,
-} from "@hugeicons/core-free-icons";
-import type { IconSvgElement } from "@hugeicons/react";
+import type { IconName } from "../ui/icon";
 import { type UseNavigateResult, useNavigate } from "@tanstack/react-router";
 
 import { type ShellKind, useShell } from "../ui/shell-context";
@@ -28,7 +18,7 @@ export type Command = {
   readonly id: string;
   readonly label: string;
   readonly meta?: string;
-  readonly icon: IconSvgElement;
+  readonly icon: IconName;
   readonly audience: NavRow["audience"];
   readonly shell?: ShellKind;
   readonly run: (context: CommandContext) => void;
@@ -38,7 +28,7 @@ const commands: readonly Command[] = [
   {
     id: "toggle-sidebar",
     label: "Toggle sidebar",
-    icon: SidebarLeftIcon,
+    icon: "sidebar",
     audience: "admin",
     shell: "desktop",
     run: toggleSidebar,
@@ -46,7 +36,7 @@ const commands: readonly Command[] = [
   {
     id: "open-wanted",
     label: "Open Wanted",
-    icon: Search01Icon,
+    icon: "search",
     audience: "admin",
     run: ({ navigate }) => {
       void navigate({ to: "/library/wanted" });
@@ -55,7 +45,7 @@ const commands: readonly Command[] = [
   {
     id: "open-calendar",
     label: "Open Calendar",
-    icon: Calendar03Icon,
+    icon: "calendar",
     audience: "admin",
     run: ({ navigate }) => {
       void navigate({ to: "/library/calendar" });
@@ -64,7 +54,7 @@ const commands: readonly Command[] = [
   {
     id: "new-signup-link",
     label: "New Signup link",
-    icon: Link01Icon,
+    icon: "link",
     audience: "admin",
     run: ({ navigate }) => {
       void navigate({ to: "/accounts", search: { newLink: true } });
@@ -73,7 +63,7 @@ const commands: readonly Command[] = [
   {
     id: "your-account",
     label: "Your Account",
-    icon: UserCircleIcon,
+    icon: "user",
     audience: "admin",
     run: ({ navigate }) => {
       void navigate({ to: "/account" });
@@ -82,7 +72,7 @@ const commands: readonly Command[] = [
   {
     id: "add-passkey",
     label: "Add a passkey",
-    icon: FingerPrintAddIcon,
+    icon: "fingerprint-add",
     audience: "admin",
     run: ({ navigate }) => {
       void navigate({ to: "/account", search: { add: "passkey" } });
@@ -100,7 +90,7 @@ const commands: readonly Command[] = [
   {
     id: "sign-out",
     label: "Sign out",
-    icon: Logout01Icon,
+    icon: "logout",
     audience: "admin",
     run: askSignOut,
   },
@@ -138,7 +128,7 @@ function useAddCommands(): Command[] {
     .map((type) => ({
       id: `add-${type.id}`,
       label: addLabel(type),
-      icon: Add01Icon,
+      icon: "plus",
       audience: "admin",
       run: ({ navigate }) => {
         void navigate({ to: "/add", search: { contentType: type.id } });

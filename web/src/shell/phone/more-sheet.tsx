@@ -1,4 +1,3 @@
-import { UserCircleIcon } from "@hugeicons/core-free-icons";
 import { useNavigate } from "@tanstack/react-router";
 
 import { useAccount } from "../../session/session";
@@ -24,7 +23,7 @@ export function MoreSheet({ rows }: { rows: readonly ShownRow[] }) {
           </span>
         </div>
         <SheetItem
-          icon={UserCircleIcon}
+          icon="user"
           onClick={() => {
             void navigate({ to: "/account" });
           }}

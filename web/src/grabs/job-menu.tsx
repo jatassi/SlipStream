@@ -1,10 +1,3 @@
-import {
-  ArrowUpRight01Icon,
-  Cancel01Icon,
-  FileImportIcon,
-  InformationCircleIcon,
-  MoreHorizontalIcon,
-} from "@hugeicons/core-free-icons";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 
@@ -39,7 +32,7 @@ function TorrentMenu({
       extra={itemsWith([
         {
           label: "Open its torrent",
-          icon: ArrowUpRight01Icon,
+          icon: "external",
           onSelect: () => {
             void navigate({
               to: "/activity/torrents/$torrentId",
@@ -54,13 +47,7 @@ function TorrentMenu({
 
 function GrabMenu({ work, items }: { work: string; items: readonly MenuEntry[] }) {
   const label = `${work} actions`;
-  return (
-    <Menu
-      label={label}
-      trigger={<IconButton icon={MoreHorizontalIcon} label={label} />}
-      items={items}
-    />
-  );
+  return <Menu label={label} trigger={<IconButton icon="more" label={label} />} items={items} />;
 }
 
 /**
@@ -73,7 +60,7 @@ export function JobMenu(job: Job) {
   const itemsWith: GrabItems = (torrentItems) => [
     {
       label: "Details",
-      icon: InformationCircleIcon,
+      icon: "info",
       onSelect: () => {
         setView("details");
       },
@@ -83,11 +70,11 @@ export function JobMenu(job: Job) {
       ? [
           {
             label: "Import by hand",
-            icon: FileImportIcon,
+            icon: "file-import",
             onSelect: () => {
               setView("import");
             },
-          },
+          } satisfies MenuEntry,
         ]
       : []),
     ...(grab.actions.cancel
@@ -95,12 +82,12 @@ export function JobMenu(job: Job) {
           "separator" as const,
           {
             label: "Cancel Grab",
-            icon: Cancel01Icon,
+            icon: "close",
             tone: "danger" as const,
             onSelect: () => {
               setView("cancel");
             },
-          },
+          } satisfies MenuEntry,
         ]
       : []),
   ];

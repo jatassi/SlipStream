@@ -1,13 +1,4 @@
-import {
-  Alert02Icon,
-  Calendar03Icon,
-  CircleArrowUp01Icon,
-  DashedLineCircleIcon,
-  Download04Icon,
-  Exchange01Icon,
-  Tick02Icon,
-} from "@hugeicons/core-free-icons";
-import type { IconSvgElement } from "@hugeicons/react";
+import type { IconName } from "./icon";
 import type { Status } from "@jatassi/kit";
 
 import type { FilesState } from "../api/gen/model";
@@ -19,7 +10,7 @@ export type Tone = Status;
 
 /** A state's word, with its definition when it's a technical state, which opens on hover and tap. */
 export type StatusMark = Term & {
-  readonly icon: IconSvgElement;
+  readonly icon: IconName;
   readonly tone: Tone;
 };
 
@@ -49,17 +40,17 @@ const hairline = "ring-1 ring-line-float ring-inset";
 export const stateOrder: readonly FilesState[] = wireStates.options;
 
 export const statusMarks = {
-  failed: { word: "Failed", icon: Alert02Icon, tone: "bad", square: "bg-bad", bar: "bg-bad" },
+  failed: { word: "Failed", icon: "alert", tone: "bad", square: "bg-bad", bar: "bg-bad" },
   missing: {
     word: "Missing",
-    icon: DashedLineCircleIcon,
+    icon: "pending",
     tone: "info",
     square: hatch,
     bar: hatch,
   },
   downloading: {
     word: "Downloading",
-    icon: Download04Icon,
+    icon: "download",
     tone: "run",
     square:
       "overflow-hidden ring-1 ring-line-float ring-inset after:absolute after:inset-x-0 after:bottom-0 after:h-1/2 after:bg-linear-to-t after:from-text after:to-ink",
@@ -67,7 +58,7 @@ export const statusMarks = {
   },
   converting: {
     word: "Converting",
-    icon: Exchange01Icon,
+    icon: "convert",
     tone: "run",
     square:
       "overflow-hidden ring-1 ring-line-float ring-inset after:absolute after:inset-y-0 after:left-0 after:w-1/2 after:bg-linear-to-r after:from-text after:to-ink",
@@ -75,7 +66,7 @@ export const statusMarks = {
   },
   upgradable: {
     word: "Upgrade available",
-    icon: CircleArrowUp01Icon,
+    icon: "arrow-up-circle",
     tone: "info",
     square:
       "ring-2 ring-ink ring-inset after:absolute after:inset-1.25 after:rounded-pill after:bg-ink",
@@ -83,10 +74,10 @@ export const statusMarks = {
   },
   unreleased: {
     word: "Unreleased",
-    icon: Calendar03Icon,
+    icon: "calendar",
     tone: "wait",
     square: hairline,
     bar: hairline,
   },
-  met: { word: "Met", icon: Tick02Icon, tone: "ok", square: "bg-ink", bar: "bg-ink" },
+  met: { word: "Met", icon: "check", tone: "ok", square: "bg-ink", bar: "bg-ink" },
 } as const satisfies MarksFor<FilesState>;

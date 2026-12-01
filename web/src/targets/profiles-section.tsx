@@ -1,4 +1,3 @@
-import { Add01Icon } from "@hugeicons/core-free-icons";
 import { Link } from "@tanstack/react-router";
 
 import type { TargetsProfile, WorksContentType } from "../api/gen/model";
@@ -79,7 +78,7 @@ export function ProfilesSection() {
           A Profile lists the Targets a Work should have, in order, and the cuts to get them in. New
           Works use their Content Type&apos;s default Profile.
         </p>
-        <Button nativeButton={false} icon={Add01Icon} render={<Link to="/settings/profiles/new" />}>
+        <Button nativeButton={false} icon="plus" render={<Link to="/settings/profiles/new" />}>
           New Profile
         </Button>
       </div>

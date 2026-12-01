@@ -1,4 +1,3 @@
-import { Add01Icon } from "@hugeicons/core-free-icons";
 import { useState } from "react";
 
 import type { TargetsCut } from "../api/gen/model";
@@ -19,7 +18,7 @@ export function AddCut() {
       title="Add a cut"
       open={open}
       onOpenChange={setOpen}
-      trigger={<Button icon={Add01Icon}>Add cut</Button>}
+      trigger={<Button icon="plus">Add cut</Button>}
     >
       <CutForm
         initial={newCutDraft}

@@ -1,4 +1,3 @@
-import { Tick02Icon } from "@hugeicons/core-free-icons";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 
@@ -74,7 +73,7 @@ function NodeChoices({ nodes, current }: { nodes: readonly NodesNode[]; current:
       {nodes.map((node) => (
         <SheetItem
           key={node.id}
-          trailing={node.id === current ? <Icon icon={Tick02Icon} className="size-5" /> : undefined}
+          trailing={node.id === current ? <Icon icon="check" /> : undefined}
           onClick={() => {
             switchTo(node.id);
           }}
