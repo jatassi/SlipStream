@@ -18,6 +18,7 @@ import (
 	"github.com/jatassi/slipstream/fakes/scenario"
 	"github.com/jatassi/slipstream/fakes/world"
 	"github.com/jatassi/slipstream/fakes/world/worldtest"
+	"github.com/jatassi/slipstream/internal/backups"
 	"github.com/jatassi/slipstream/internal/lifecycle"
 )
 
@@ -164,7 +165,7 @@ func awaitRecordsEnd(t *testing.T, updating []world.Node) (last map[string]*life
 			if _, done := ended[n.Name]; done {
 				continue
 			}
-			op, ok, err := lifecycle.Dir{Path: n.DataDir}.Read()
+			op, ok, err := lifecycle.Dir{Path: n.DataDir, Retry: backups.DefaultTimings().WindowsRetry}.Read()
 			if err != nil {
 				return false, err
 			}

@@ -104,9 +104,13 @@ func Origin(t *testing.T) world.Origin {
 }
 
 // RunDir is a run dir that does not exist yet: under TEST_FAKEWORLD_RUNS,
-// removed when the test passes, or else under the test's temp dir. A
-// failed test shows the tail of its world.log, which names the launch
-// steps the run finished, since a launch that times out reports none.
+// removed when the test passes, or else under the test's temp dir. A file
+// still held after removeAll's wait leaves the dir in place without failing
+// the test: the runner image's provjobd.exe opens fresh executables for
+// longer than the wait, and the world's end already fails a test whose Node
+// still runs. A failed test shows the tail of its world.log, which names
+// the launch steps the run finished, since a launch that times out reports
+// none.
 func RunDir(t *testing.T) string {
 	t.Helper()
 	runs, ok := os.LookupEnv("TEST_FAKEWORLD_RUNS")
@@ -125,7 +129,11 @@ func RunDir(t *testing.T) string {
 	}
 	t.Cleanup(func() {
 		if !t.Failed() {
-			if err := removeAll(Context(t), dir); err != nil {
+			err := removeAll(Context(t), dir)
+			switch {
+			case heldBriefly(err):
+				t.Logf("the run dir stays, since another process holds a file in it: %v", err)
+			case err != nil:
 				t.Error(err)
 			}
 		}

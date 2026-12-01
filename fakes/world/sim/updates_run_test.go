@@ -657,10 +657,10 @@ func TestASpaceShortfallKeepsItsItemAcrossARestart(t *testing.T) {
 }
 
 // afterWindow sleeps until half an hour after the next Maintenance window
-// ends, in the zone the Controller runs in.
-func afterWindow() {
+// that ends at hour:00, in the zone the Controller runs in.
+func afterWindow(hour int) {
 	now := time.Now().In(time.Local)
-	end := time.Date(now.Year(), now.Month(), now.Day(), 6, 30, 0, 0, time.Local)
+	end := time.Date(now.Year(), now.Month(), now.Day(), hour, 30, 0, 0, time.Local)
 	if !end.After(now) {
 		end = end.AddDate(0, 0, 1)
 	}
@@ -678,14 +678,14 @@ func TestAnAutomaticInstallWaitsForTheWindowAndTheWait(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		r := launchRun(t)
 		r.publishAt(time.Now(), "2.5.1")
-		afterWindow()
+		afterWindow(6)
 		r.expectOn("the window inside the wait", "2.5.0")
 		r.call(http.MethodPatch, "/api/v1/update-settings", `{"values":{"updates.install":"tell"}}`, http.StatusOK)
 		time.Sleep(24 * time.Hour)
 		synctest.Wait()
 		r.expectOn("the window under Only tell me", "2.5.0")
 		r.call(http.MethodPatch, "/api/v1/update-settings", `{"values":{"updates.install":null}}`, http.StatusOK)
-		afterWindow()
+		afterWindow(6)
 		r.w.Node("home").AwaitRestart()
 		synctest.Wait()
 		r.expectOn("the window after the wait", "2.5.1")
@@ -698,7 +698,9 @@ func TestAnAutomaticInstallWaitsForTheWindowAndTheWait(t *testing.T) {
 // TestAConversionHoldsOneWindow runs a Conversion on den through two
 // windows: the first installs nothing while it runs, the second puts it
 // back at the quiesce limit and installs 2.5.1, and once den restarts on
-// 2.5.1 the Conversion runs there again and lands.
+// 2.5.1 the Conversion runs there again and lands. The world runs a day
+// between the windows, so its window opens at 01:00 instead of 04:00 and
+// its keeper polls at the product's pace, not the subtitles Scenario's.
 func TestAConversionHoldsOneWindow(t *testing.T) {
 	t.Parallel()
 	synctest.Test(t, func(t *testing.T) {
@@ -706,7 +708,10 @@ func TestAConversionHoldsOneWindow(t *testing.T) {
 		conv.Cue(brickSource, simtest.Hold)
 		den := sim.NewProgram(t, "2.5.0")
 		r := newRunWorld(t)
-		r.w = sim.Launch(t, convScenario(t, []string{"den"}), append(r.options(), sim.WithWalk(), conv.Option(), den.Option("den"))...)
+		s := convScenario(t, []string{"den"})
+		s.Timings.Subtitles.KeeperPoll = 0
+		r.w = sim.Launch(t, s, append(r.options(), sim.WithWalk(), conv.Option(), den.Option("den"))...)
+		r.call(http.MethodPatch, "/api/v1/tasks/settings", `{"window":{"start":"01:00","end":"02:00"}}`, http.StatusOK)
 		r.serveFeed()
 		c := convOn(t, r.w, conv, []string{"den"})
 		restartOn := func(v string) {
@@ -723,12 +728,12 @@ func TestAConversionHoldsOneWindow(t *testing.T) {
 		c.derive(720)
 		c.running(1)
 		r.publish("2.5.1")
-		afterWindow()
+		afterWindow(2)
 		r.expectOn("the window with a Conversion running", "2.5.0")
 		if row := c.row(); row.Stage != "running" || len(row.Attempts) != 1 {
 			t.Errorf("after the held window the Conversion is %s after %d attempts, want running after 1", row.Stage, len(row.Attempts))
 		}
-		afterWindow()
+		afterWindow(2)
 		r.w.Node("home").AwaitRestart()
 		synctest.Wait()
 		r.expectOn("the window after the hold", "2.5.1")

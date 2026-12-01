@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"testing"
 
@@ -38,16 +39,24 @@ func TestStoppingARestartedNodeWaitsForTheSuccessorToExit(t *testing.T) {
 // unannounced.
 func TestAWorldsEndReportsAFailedStopOnlyForANodeStillRunning(t *testing.T) {
 	t.Parallel()
-	for _, tc := range []struct {
+	type row struct {
 		name       string
 		ldflags    string
 		stopFailed bool
 		exitCode   int
-	}{
-		{name: "exits on its own", ldflags: "-X=main.deaf=500ms", exitCode: 0},
-		{name: "restarts in place", ldflags: "-X=main.restarts=1s", exitCode: 0},
-		{name: "runs on", ldflags: "-X=main.deaf=10m", stopFailed: true, exitCode: -1},
-	} {
+	}
+	// Windows has no exec in place, and a process Kill ends there exits 1.
+	killed := 1
+	rows := []row{{name: "restarts as a successor", ldflags: "-X=main.restarts=1s -X=main.successor=1"}}
+	if runtime.GOOS != "windows" {
+		killed = -1
+		rows = append(rows, row{name: "restarts in place", ldflags: "-X=main.restarts=1s"})
+	}
+	rows = append(rows,
+		row{name: "exits on its own", ldflags: "-X=main.deaf=500ms"},
+		row{name: "runs on", ldflags: "-X=main.deaf=10m", stopFailed: true, exitCode: killed},
+	)
+	for _, tc := range rows {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 			n, _ := startStub(t, tc.ldflags)

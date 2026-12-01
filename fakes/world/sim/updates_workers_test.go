@@ -269,7 +269,7 @@ func TestAFailedWorkerRetriesInTheNextWindow(t *testing.T) {
 			t.Fatalf("seedbox holds %s before the window, want 2.5.0", got)
 		}
 		w.expectRow("before the window", "seedbox", "failed", "noSpace")
-		afterWindow()
+		afterWindow(6)
 		if got := w.seedbox.Version(); got != "2.5.1" {
 			t.Fatalf("seedbox holds %s after the window, want 2.5.1", got)
 		}
@@ -300,7 +300,7 @@ func TestAWorkerThatFailedItsCheckWaitsForRetry(t *testing.T) {
 			t.Fatalf("seedbox holds %s after its check failed, want 2.5.0", got)
 		}
 		w.expectRow("after the failed check", "seedbox", "failed", "trialFailed")
-		afterWindow()
+		afterWindow(6)
 		if got := w.seedbox.Version(); got != "2.5.0" {
 			t.Fatalf("seedbox holds %s after the window, want 2.5.0 until Retry", got)
 		}

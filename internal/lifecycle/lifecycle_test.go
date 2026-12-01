@@ -395,3 +395,43 @@ func wipeStoppedBefore(t *testing.T, at int) {
 		}
 	}
 }
+
+// A reader in another process, such as the update's supervising parent,
+// reads the record while the Node replaces and deletes it, and sees
+// either a whole record or none, never an error.
+func TestAReadDuringReplacesAndFinishesSeesARecordOrNone(t *testing.T) {
+	d := lifecycle.Dir{Path: t.TempDir(), Retry: 5 * time.Second}
+	done := make(chan error, 1)
+	go func() {
+		for i := range 200 {
+			r := restore()
+			if err := d.Begin(r); err != nil {
+				done <- err
+				return
+			}
+			r.Stage = lifecycle.Swapped
+			if err := d.Advance(r); err != nil {
+				done <- fmt.Errorf("advance %d: %w", i, err)
+				return
+			}
+			if err := d.Finish(); err != nil {
+				done <- fmt.Errorf("finish %d: %w", i, err)
+				return
+			}
+		}
+		done <- nil
+	}()
+	for {
+		select {
+		case err := <-done:
+			if err != nil {
+				t.Fatal(err)
+			}
+			return
+		default:
+		}
+		if _, _, err := d.Read(); err != nil {
+			t.Fatalf("read while the record changes: %v", err)
+		}
+	}
+}

@@ -115,15 +115,31 @@ func startArgs(t *testing.T, bin string, args []string, env ...string) *nodeProc
 		_ = cmd.Wait()
 		close(p.exited)
 	}()
+	// A Node still running is stopped rather than killed: Windows ends a
+	// killed Node's ffmpeg only after the Node has exited, and that ffmpeg
+	// still holds its test run's clip in the data dir that dataDir's
+	// cleanup deletes next.
 	t.Cleanup(func() {
 		select {
 		case <-p.exited:
+			return
 		default:
-			_ = cmd.Process.Kill()
-			<-p.exited
 		}
+		stop := exec.CommandContext(context.Background(), bin, append([]string{"stop"}, dataDirFlag(args)...)...)
+		stop.Env = cmd.Env
+		if stop.Run() != nil {
+			_ = cmd.Process.Kill()
+		}
+		<-p.exited
 	})
 	return p
+}
+
+func dataDirFlag(args []string) []string {
+	if i := slices.Index(args, "--data-dir"); i >= 0 && i+1 < len(args) {
+		return args[i : i+2]
+	}
+	return nil
 }
 
 func (p *nodeProc) ready() node.Ready {
