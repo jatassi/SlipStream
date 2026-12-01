@@ -4,24 +4,27 @@
     --anatomy-card: var(--panel);
     --anatomy-text: var(--muted);
     --anatomy-strong: var(--text);
-    --anatomy-muted: hsl(0 0% 60%);
+    --anatomy-muted: var(--muted);
     --anatomy-paper: var(--panel);
-    --anatomy-face: hsl(0 0% 11%);
-    --anatomy-top: hsl(0 0% 11.5%);
-    --anatomy-shade-0: hsl(0 0% 6.2%);
-    --anatomy-shade-1: hsl(0 0% 7.4%);
-    --anatomy-shade-2: hsl(0 0% 8.6%);
-    --anatomy-shade-3: hsl(0 0% 9.8%);
-    --anatomy-lit-top: hsl(0 0% 17%);
-    --anatomy-lit-shade: hsl(0 0% 12.5%);
-    --anatomy-hi: hsl(0 0% 83%);
-    --anatomy-mid: hsl(0 0% 42%);
-    --anatomy-lo: hsl(0 0% 25%);
-    --anatomy-faint: hsl(0 0% 16%);
+    --anatomy-face: color-mix(in srgb, var(--text) 8%, var(--ground));
+    --anatomy-top: color-mix(in srgb, var(--text) 8%, var(--ground));
+    --anatomy-shade-0: color-mix(in srgb, var(--text) 2%, var(--ground));
+    --anatomy-shade-1: color-mix(in srgb, var(--text) 3.5%, var(--ground));
+    --anatomy-shade-2: color-mix(in srgb, var(--text) 5%, var(--ground));
+    --anatomy-shade-3: color-mix(in srgb, var(--text) 6%, var(--ground));
+    --anatomy-lit-top: color-mix(in srgb, var(--text) 14%, var(--ground));
+    --anatomy-lit-shade: color-mix(in srgb, var(--text) 9%, var(--ground));
+    --anatomy-hi: var(--anatomy-hi-step);
+    --anatomy-mid: var(--anatomy-mid-step);
+    --anatomy-lo: var(--anatomy-lo-step);
+    --anatomy-faint: color-mix(in srgb, var(--text) 13%, var(--ground));
+    --anatomy-hi-step: color-mix(in srgb, var(--text) 89%, var(--ground));
+    --anatomy-mid-step: color-mix(in srgb, var(--text) 43%, var(--ground));
+    --anatomy-lo-step: color-mix(in srgb, var(--text) 23%, var(--ground));
     --anatomy-lit: var(--text);
-    --anatomy-halo: hsl(0 0% 2%);
+    --anatomy-halo: var(--well);
     --anatomy-halo-opacity: 0.9;
-    --anatomy-dot: hsl(0 0% 90%);
+    --anatomy-dot: var(--text);
     --anatomy-mono: var(--mono);
     --diagram-glow: var(--text);
     --diagram-ok: var(--ok);
@@ -49,26 +52,26 @@
   }
 
   .diagram:focus-visible {
-    box-shadow: 0 0 0 1px var(--anatomy-muted);
+    box-shadow: 0 0 0 2px var(--focus);
   }
 
   .diagram [data-part] {
-    transition: opacity 0.4s;
+    transition: opacity var(--t-big) var(--ease-fade);
   }
 
   .diagram[data-focus] [data-node] {
-    --anatomy-hi: hsl(0 0% 42%);
-    --anatomy-mid: hsl(0 0% 25%);
-    --anatomy-lo: hsl(0 0% 17%);
-    --anatomy-faint: hsl(0 0% 12.5%);
+    --anatomy-hi: var(--anatomy-mid-step);
+    --anatomy-mid: var(--anatomy-lo-step);
+    --anatomy-lo: color-mix(in srgb, var(--text) 14%, var(--ground));
+    --anatomy-faint: color-mix(in srgb, var(--text) 9%, var(--ground));
   }
 
   .diagram[data-focus] [data-on],
   .diagram[data-focus] [data-node][data-on] [data-part] {
     --anatomy-hi: var(--anatomy-lit);
-    --anatomy-mid: hsl(0 0% 83%);
-    --anatomy-lo: hsl(0 0% 42%);
-    --anatomy-faint: hsl(0 0% 25%);
+    --anatomy-mid: var(--anatomy-hi-step);
+    --anatomy-lo: var(--anatomy-mid-step);
+    --anatomy-faint: var(--anatomy-lo-step);
   }
 
   .diagram [data-on] .iso-top,
@@ -84,8 +87,8 @@
   .diagram .iso-line,
   .diagram .iso-dots circle {
     transition:
-      stroke 0.35s,
-      opacity 0.35s;
+      stroke var(--t-big) var(--ease-fade),
+      opacity var(--t-big) var(--ease-fade);
   }
 
   .diagram [data-role-state="draining"],
@@ -98,17 +101,17 @@
   }
 
   .diagram .glass .tb-body {
-    fill: hsl(0 0% 60%);
+    fill: var(--muted);
     fill-opacity: 0.07;
   }
 
   .diagram .glass .tb-shine {
-    fill: hsl(0 0% 85%);
+    fill: var(--text);
     fill-opacity: 0.1;
   }
 
   .diagram .glass .tb-shade {
-    fill: hsl(0 0% 3%);
+    fill: var(--well);
     fill-opacity: 0.25;
   }
 
@@ -129,31 +132,31 @@
   }
 
   .diagram .window {
-    fill: hsl(0 0% 4%);
+    fill: var(--ground);
     stroke: var(--anatomy-lo);
     stroke-width: 0.4;
     vector-effect: non-scaling-stroke;
   }
 
   .diagram .screen {
-    fill: hsl(0 0% 3%);
+    fill: var(--well);
     stroke: var(--anatomy-lo);
     stroke-width: 0.4;
     vector-effect: non-scaling-stroke;
-    transition: fill 0.4s;
+    transition: fill var(--t-big) var(--ease-fade);
   }
 
   .diagram [data-state="online"] [data-screen="lit"] {
-    fill: color-mix(in oklab, var(--diagram-glow) 32%, hsl(0 0% 3%));
+    fill: color-mix(in oklab, var(--diagram-glow) 32%, var(--well));
   }
 
   .diagram .open-glow {
-    fill: hsl(0 0% 4%);
-    transition: fill 0.4s;
+    fill: var(--ground);
+    transition: fill var(--t-big) var(--ease-fade);
   }
 
   .diagram [data-state="online"] [data-open-sign="lit"] .open-glow {
-    fill: color-mix(in oklab, var(--diagram-glow) 38%, hsl(0 0% 4%));
+    fill: color-mix(in oklab, var(--diagram-glow) 38%, var(--ground));
   }
 
   .diagram .lamp-dot {
@@ -206,14 +209,14 @@
   }
 
   .diagram .socket {
-    fill: hsl(0 0% 4%);
+    fill: var(--ground);
     stroke: var(--anatomy-lo);
     stroke-width: 0.5;
     vector-effect: non-scaling-stroke;
   }
 
   .diagram .keyhole {
-    fill: hsl(0 0% 4%);
+    fill: var(--ground);
   }
 
   .diagram .cpu-cell {
@@ -226,7 +229,7 @@
 
   .diagram .lamp-glow {
     opacity: 0;
-    transition: opacity 0.4s;
+    transition: opacity var(--t-big) var(--ease-fade);
   }
 
   .diagram .lamp-glow .gh {
@@ -276,12 +279,12 @@
   }
 
   .diagram .capsule-core {
-    stroke: hsl(0 0% 97%);
+    stroke: var(--text);
     stroke-width: 2.2;
   }
 
   .diagram .piece {
-    fill: hsl(0 0% 96%);
+    fill: var(--text);
     stroke: var(--diagram-glow);
     stroke-width: 1.6;
     stroke-opacity: 0.35;
@@ -290,12 +293,12 @@
   }
 
   .diagram [data-link][data-dialer] .conduit .tb-body {
-    fill: hsl(0 0% 70%);
+    fill: var(--muted);
     fill-opacity: 0.1;
   }
 
   .diagram [data-verdict] [data-item="tile.base"] .iso-top {
-    transition: fill 0.2s;
+    transition: fill var(--t-state) var(--ease-fade);
   }
 
   .diagram [data-verdict="allow"] [data-item="tile.base"] .iso-top {
