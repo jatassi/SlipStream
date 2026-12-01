@@ -39,6 +39,7 @@ const (
 	exeVar     = "TEST_SUPERVISE_EXE"
 	trialsVar  = "TEST_SUPERVISE_TRIALS"
 	startsFile = "starts"
+	childFile  = "child"
 )
 
 func init() {
@@ -73,19 +74,12 @@ func supervisedChild() int {
 	if err != nil || !ok {
 		return 1
 	}
-	code := 9
-	if trials := os.Getenv(trialsVar); trials != "" {
+	trials := os.Getenv(trialsVar)
+	if trials != "" {
 		u.Attempts++
 		u.Stage = lifecycle.Trial
 		if err := d.Advance(u); err != nil {
 			return 1
-		}
-		code = node.ExitTrialFailed
-		if strconv.Itoa(u.Attempts) == trials {
-			code = 0
-			if d.Finish() != nil {
-				return 1
-			}
 		}
 	}
 	f, err := os.OpenFile(filepath.Join(d.Path, startsFile), os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600)
@@ -98,7 +92,44 @@ func supervisedChild() int {
 	if f.Close() != nil {
 		return 1
 	}
-	return code
+	if os.WriteFile(filepath.Join(d.Path, childFile), []byte(strconv.Itoa(os.Getpid())), 0o600) != nil {
+		return 1
+	}
+	switch {
+	case trials == "":
+		return 9
+	case strconv.Itoa(u.Attempts) != trials:
+		return node.ExitTrialFailed
+	case d.Finish() != nil:
+		return 1
+	}
+	return 0
+}
+
+// awaitChild waits for the last child to exit. A parent off the foreground
+// exits once the record is gone, while that child may still hold the
+// program file, which Windows then refuses to delete.
+func awaitChild(t *testing.T, dir string) {
+	t.Helper()
+	if runtime.GOOS != "windows" {
+		return
+	}
+	b, err := os.ReadFile(filepath.Join(dir, childFile))
+	if err != nil {
+		t.Fatal(err)
+	}
+	pid, err := strconv.Atoi(string(b))
+	if err != nil {
+		t.Fatal(err)
+	}
+	// FindProcess fails once the process has exited.
+	p, err := os.FindProcess(pid)
+	if err != nil {
+		return
+	}
+	if _, err := p.Wait(); err != nil {
+		t.Fatal(err)
+	}
 }
 
 // TestTheParentRestartsAFailedChildThenPutsBack runs the supervising parent
@@ -126,6 +157,7 @@ func superviseAFailedTrial(t *testing.T, self string, mode node.Mode) {
 	if err := runParent(t, self, dir, path, mode, "2").Wait(); err != nil {
 		t.Fatalf("the parent: %v", err)
 	}
+	awaitChild(t, dir)
 	if got := starts(t, dir); !slices.Equal(got, []string{"1", "2"}) {
 		t.Errorf("the attempts at the path are %q, want 1 then 2", got)
 	}

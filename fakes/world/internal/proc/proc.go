@@ -48,7 +48,8 @@ func Start(ctx context.Context, bin string, args, env []string, log io.Writer, w
 // Exited is closed once the process has exited and all its stderr is read.
 func (p *Process) Exited() <-chan struct{} { return p.exited }
 
-// ExitCode is valid once Exited is closed. It is -1 for a killed process.
+// ExitCode is valid once Exited is closed. It is -1 for a killed process,
+// or 1 on Windows, where Kill ends a process with exit code 1.
 func (p *Process) ExitCode() int { return p.code }
 
 // Kill kills the process. One that has already exited is no error.

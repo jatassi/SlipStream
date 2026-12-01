@@ -55,6 +55,14 @@ const desktopOnly = [
   "work-scale.spec.ts",
 ];
 
+// fake-releasefeed publishes no app bundle, so no update reaches a macOS
+// Node, and update-now's Scenario has a Docker Node, which runs only on
+// Linux.
+const offPlatform: Partial<Record<NodeJS.Platform, string[]>> = {
+  darwin: ["update-now.spec.ts", "rollback.spec.ts"],
+  win32: ["update-now.spec.ts"],
+};
+
 // Linux WebKit paints on the page's main thread in software, because CI's
 // runners have no GPU. At the phone's 3x scale a frame of a closing sheet
 // blocks the page for seconds, and a view transition waits for that frame
@@ -71,7 +79,7 @@ function project(name: ProjectName): Project {
       browserName: engine,
       contextOptions: { viewport: { width, height }, ...device, ...scale },
     },
-    ...(preset === "phone" && { testIgnore: desktopOnly }),
+    testIgnore: [...(preset === "phone" ? desktopOnly : []), ...(offPlatform[platform] ?? [])],
     grepInvert: [
       // A test tagged @cdp drives Chromium's DevTools Protocol, as its virtual
       // authenticator does, which no other engine has.

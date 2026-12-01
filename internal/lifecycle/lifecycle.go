@@ -365,11 +365,22 @@ func (d Dir) Finish() error {
 }
 
 // Read is the record's operation, ok false when no record exists. A
-// record this binary can't resume is a *RefusedError.
+// record this binary can't resume is a *RefusedError. A read that meets
+// another process replacing or deleting the record on Windows is retried
+// for Retry, as the writes are.
 func (d Dir) Read() (op Op, ok bool, err error) {
 	path := d.record()
-	b, err := os.ReadFile(path) //nolint:gosec // the data dir's own record
-	if errors.Is(err, fs.ErrNotExist) {
+	var b []byte
+	missing := false
+	err = atomicfile.Retried(d.Retry, func() (err error) {
+		b, err = os.ReadFile(path) //nolint:gosec // the data dir's own record
+		missing = errors.Is(err, fs.ErrNotExist)
+		if missing {
+			return nil
+		}
+		return err //nolint:wrapcheck // Read wraps it below
+	})
+	if missing {
 		return nil, false, nil
 	}
 	if err != nil {
