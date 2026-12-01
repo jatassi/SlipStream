@@ -297,20 +297,8 @@ func TestAPlexMoveIsSafeOnlyOncePlexHoldsTheCopy(t *testing.T) {
 			t.Fatal(err)
 		}
 		plexID := link.ServerID{UUID: u}
-		safe := func() map[link.ServerID]bool {
-			var out map[link.ServerID]bool
-			err := s.w.Lib.Read(t.Context(), func(ctx context.Context, r storage.Reader[storage.Library]) error {
-				var err error
-				out, err = s.w.Moves().Safe(ctx, r, s.root, []files.ID{f})
-				return err
-			})
-			if err != nil {
-				t.Fatal(err)
-			}
-			return out
-		}
 		settle(3 * mstest.Timings.MovedConfirm)
-		if got := safe(); !reflect.DeepEqual(got, map[link.ServerID]bool{plexID: false}) {
+		if got := s.safe(t, f); !reflect.DeepEqual(got, map[link.ServerID]bool{plexID: false}) {
 			t.Errorf("Safe with no copy = %v, want Plex not safe", got)
 		}
 		if got := refreshed(t, px); slices.ContainsFunc(got, func(r string) bool { return strings.Contains(r, `C:\Media\Shows\Voyage`) }) {
@@ -318,8 +306,47 @@ func TestAPlexMoveIsSafeOnlyOncePlexHoldsTheCopy(t *testing.T) {
 		}
 		place(t, px.Server.Media, "Archive/"+ep)
 		settle(mstest.Timings.MovedConfirm)
-		if got := safe(); !reflect.DeepEqual(got, map[link.ServerID]bool{plexID: true}) {
+		if got := s.safe(t, f); !reflect.DeepEqual(got, map[link.ServerID]bool{plexID: true}) {
 			t.Errorf("Safe once the copy landed = %v, want Plex safe", got)
 		}
 	})
+}
+
+// TestAPlexMoveBeforePlexHeardOfTheFileIsSafeAtOnce moves an episode to
+// Archive while its import still waits to be sent: the Move folds into
+// that change, so Plex learns of the file only at Archive and has no copy
+// to confirm, and doesn't hold the Move's cleanup.
+func TestAPlexMoveBeforePlexHeardOfTheFileIsSafeAtOnce(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		const ep = "Voyage/Season 01/Voyage - S01E01.mkv"
+		s, archive, _ := newPlexMoving(t, "Archive/"+ep)
+		s.wait(t, 600)
+		rel := mustRel(t, ep)
+		f := s.w.Place(s.root, rel)
+		s.w.Tell(t, files.PathChange{Kind: files.PathAdded, File: f, Root: s.root, Path: rel})
+		settle(time.Minute)
+		s.w.Tell(t, files.PathChange{Kind: files.PathMoved, File: f, Root: archive, FromRoot: s.root, Path: rel, From: rel})
+		settle(time.Minute)
+		for id, ok := range s.safe(t, f) {
+			if !ok {
+				t.Errorf("Safe holds the Move for server %s, which never knew the file at Shows", id)
+			}
+		}
+	})
+}
+
+// safe is the servers that hold a Move of f from s's root, and whether
+// each is safe, as the Move's cleanup reads them.
+func (s shelf) safe(t *testing.T, f files.ID) map[link.ServerID]bool {
+	t.Helper()
+	var out map[link.ServerID]bool
+	err := s.w.Lib.Read(t.Context(), func(ctx context.Context, r storage.Reader[storage.Library]) error {
+		var err error
+		out, err = s.w.Moves().Safe(ctx, r, s.root, []files.ID{f})
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return out
 }
