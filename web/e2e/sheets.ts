@@ -4,14 +4,15 @@ import { type BrowserContext, type Page, expect } from "@playwright/test";
 // closed select stays in the page, hidden, and takes no tap.
 const sheets =
   '[data-role="sheet"]:not([data-ending-style], [data-closed]), [data-presentation="sheet"]:not([data-ending-style], [data-closed])';
-const leaving = '[data-role="sheet"][data-ending-style], [data-presentation="sheet"][data-ending-style]';
+// A modal sheet or dialog still sliding or fading away.
+const leaving = '[aria-modal="true"][data-ending-style]';
 
 // A sheet slides up from below the screen as it opens. Under load the page can
 // stall before the slide starts, and Playwright's stable check reads the frames
 // either side of the stall as a sheet at rest, so it presses a row that is
 // still sliding and the release lands beside it. A person waits for the sheet.
-// UI SDK swallows a press anywhere over a sheet that is still sliding away, so
-// a tap on the page it uncovers waits for it to leave too.
+// UI SDK swallows a press anywhere over a modal sheet or dialog that is still
+// leaving, so a press on the page it uncovers waits for it to go too.
 async function arrive(page: Page): Promise<void> {
   await expect(page.locator(leaving)).toHaveCount(0);
   const open = page.locator(sheets);
