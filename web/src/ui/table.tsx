@@ -50,7 +50,7 @@ function rules(
   ${scope} tbody tr { min-height: 0; padding: 12px 16px; }
   ${scope} td { padding: 2px 0; text-align: start; }
   ${scope} td:has(> [data-label]:empty) { display: none; }
-  ${scope} td > [data-label]::before { content: attr(data-label); display: block; font-size: var(--fs-label); color: var(--muted); }
+  ${scope} td > [data-label]:not([data-label=""])::before { content: attr(data-label); display: block; font-size: var(--fs-label); color: var(--muted); }
 }`,
         ];
   return [...own, ...hidden, ...stacked].join("\n");
