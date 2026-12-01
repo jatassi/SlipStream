@@ -21,7 +21,7 @@ export function PhoneItem({ category, item }: { category: HealthCategoryID; item
       trigger={
         <button
           type="button"
-          className={`flex min-h-(--control-height) w-full items-center gap-3 rounded-card px-4 py-3 text-left text-(length:--body-size) leading-(--body-line-height) ${look.row}`}
+          className={`flex min-h-(--control-height) w-full items-center gap-3 rounded-card px-4 py-3 text-left text-body ${look.row}`}
         >
           {chip}
           <span className="min-w-0 flex-1">

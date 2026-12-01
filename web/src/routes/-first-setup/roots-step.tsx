@@ -56,10 +56,7 @@ export function RootsStep({ nav }: StepBodyProps) {
   const waiting = enabled.some((type) => rootOf(roots, type) === undefined);
   return (
     <>
-      <ul
-        aria-label="Library roots"
-        className="divide-y divide-line rounded-card bg-panel ring-1 ring-line ring-inset"
-      >
+      <ul aria-label="Library roots" className="divide-y divide-line rounded-card bg-lift-content">
         {enabled.map((type) => (
           <TypeRow
             key={type.id}
