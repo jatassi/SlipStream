@@ -1,11 +1,11 @@
 import { Chip, StatusMark, type Status, Tray, TrayRow } from "@jatassi/kit";
 import { type ReactElement, type ReactNode, cloneElement } from "react";
 
-/** One Role on a Node's row: held, covering for an away Node, or covered while its Node is away. */
+/** One Role on a Node's row, with what it holds, and whether it covers for an away Node. */
 export type RosterRole = {
   readonly key: string;
   readonly words: string;
-  readonly state: "holding" | "covering" | "covered";
+  readonly covering: boolean;
 };
 
 /** One Node as the roster shows it. `line` follows the state's word, and `activity` says what it is doing now. */
@@ -26,11 +26,9 @@ function Roles({ node, noRoles }: { node: RosterNode; noRoles: string }) {
   return (
     <span className="flex flex-wrap justify-end gap-1.5 phone:justify-start">
       {node.roles.map((role) => (
-        <span key={role.key} className={role.state === "covered" ? "opacity-60" : ""}>
-          <Chip {...(role.state === "covering" && { status: "run" as const, dot: true })}>
-            {role.words}
-          </Chip>
-        </span>
+        <Chip key={role.key} {...(role.covering && { status: "run" as const, dot: true })}>
+          {role.words}
+        </Chip>
       ))}
     </span>
   );

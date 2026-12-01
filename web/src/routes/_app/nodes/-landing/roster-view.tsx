@@ -1,8 +1,8 @@
 import { nodeStates } from "../../../../nodes/state";
-import type { RosterNode, RosterRole } from "../../../../ui/node-roster";
+import type { RosterNode } from "../../../../ui/node-roster";
 import { PlainTime } from "../../../../ui/relative-time";
 import type { Status } from "../../../../ui/status-mark";
-import { type NodeRow, type RoleChip, shareDone } from "./view";
+import { type NodeRow, shareDone } from "./view";
 
 const torrentsLine = ({ torrents }: NodeRow): string =>
   torrents.length === 0
@@ -13,13 +13,6 @@ const lamps = { ok: "ok", warn: "warn", fail: "bad", live: "info" } as const sat
   (typeof nodeStates)[keyof typeof nodeStates]["lamp"],
   Status
 >;
-
-const roleState = ({ state }: RoleChip): RosterRole["state"] =>
-  state === "covering"
-    ? "covering"
-    : state === "holding" || state === "keeping"
-      ? "holding"
-      : "covered";
 
 function lineOf(node: NodeRow) {
   const reach = node.facts.slice(1).join(" · ");
@@ -42,5 +35,9 @@ export const rosterOf = (node: NodeRow): RosterNode => ({
   word: node.facts[0] ?? nodeStates[node.state].word,
   line: lineOf(node),
   activity: torrentsLine(node),
-  roles: node.roles.map((role) => ({ key: role.role, words: role.words, state: roleState(role) })),
+  roles: node.roles.map((role) => ({
+    key: role.role,
+    words: role.words,
+    covering: role.state === "covering",
+  })),
 });
