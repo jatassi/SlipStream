@@ -82,11 +82,11 @@ test("each Roster row says the Node's state, when it was last seen, how it is re
   ).toEqual([`/nodes/${ids.home}`, `/nodes/${ids.seedbox}`, `/nodes/${ids.vps}`]);
 });
 
-test("with one Node the Roster shows it complete and offers Add a Node in its own row", async () => {
+test("with one Node the Roster shows it complete and offers Add a Node below its rows", async () => {
   const codes = joinCodeServer();
   renderApp({ path: "/nodes?view=roster", handlers: codes.handlers });
   await expect.element(rowOf("home")).toBeVisible();
-  await userEvent.click(roster().getByRole("button", { name: /^Add a Node/u }));
+  await userEvent.click(page.getByRole("button", { name: /^Add a Node Pair another machine/u }));
   await expect.element(page.getByRole("dialog", { name: "Add a Node" })).toBeVisible();
 });
 
