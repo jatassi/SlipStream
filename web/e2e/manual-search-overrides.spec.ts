@@ -3,6 +3,7 @@ import type { Page } from "@playwright/test";
 import { expect, expectAccessible, test } from "./fixtures.ts";
 import {
   blocklisted,
+  closeSheet,
   frame,
   grabRows,
   openGrabDetails,
@@ -32,7 +33,7 @@ async function opened(page: Page, world: Parameters<typeof workId>[0]) {
 
 /** The Work page's Grab Details for the Release, once its Grab is in the Grabs section. */
 async function recordOf(page: Page, title: string) {
-  await page.keyboard.press("Escape");
+  await closeSheet(page);
   const section = page.getByRole("main").getByRole("table", { name: "Grabs" });
   return openGrabDetails(page, section, title);
 }
@@ -105,7 +106,7 @@ test("a blocklisted Release says since when and why, and Remove from Blocklist a
   await expect(manual).toContainText(/1 Grab\b.+every file/u);
   await expect(first).toContainText(/removes it from the Blocklist/u);
   await manual.getByRole("button", { name: "Grab 1" }).click();
-  await page.keyboard.press("Escape");
+  await closeSheet(page);
   await expect(
     page
       .getByRole("main")
