@@ -2,14 +2,14 @@ import type { WorksContentType, WorksWorkView } from "../../api/gen/model";
 import { useImpactSheet } from "../../targets/impact-sheet";
 import { GoneUpstream } from "./gone-upstream";
 import { Hero } from "./hero";
-import { useWorkTint } from "./hero-art";
+import { heroView } from "./hero-view";
 import { useWorkReads } from "./reads";
 import { SearchLine } from "./search-line";
 import { searchedOf } from "./searched";
 import { WorkSections } from "./sections";
 import { useWorkActions } from "./work-actions";
 
-/** One Work on one scroll: the hero over its backdrop, then its sections. */
+/** One Work on one scroll: the hero, whose poster claims the field, then its sections. */
 export function WorkPage({
   type,
   work,
@@ -28,13 +28,13 @@ export function WorkPage({
     save: impact.save,
     onDeleting,
   });
-  useWorkTint(type, work, reads.cells.summary.status === "failed");
+  const view = heroView(type, work, reads.cells.summary, reads.cells.summary.status === "failed");
   return (
     <>
       <Hero
         type={type}
         work={work}
-        summary={reads.cells.summary}
+        view={view}
         warning={
           work.goneUpstreamAt !== null && <GoneUpstream type={type} onDelete={actions.openDelete} />
         }

@@ -4,11 +4,11 @@ import { type Noun, countWords } from "../../format";
 import { Artwork } from "../../ui/artwork";
 import { Icon } from "../../ui/icon";
 import { Popover } from "../../ui/popover";
-import { EpisodeStrip, inOrder, segmentsOf } from "../../ui/episode-strip";
 import { lowered } from "../monitoring/labels";
 import { ColumnNames } from "./columns";
 import { LevelControls } from "./controls";
 import type { LevelSearch } from "./level-search";
+import { LevelStrip } from "./strip";
 // oxlint-disable-next-line import/max-dependencies -- the header holds its name, episode strip, tally, search state word and controls
 import type { LevelTarget, LevelView } from "./model";
 
@@ -82,10 +82,17 @@ function Title({
       </button>
       <span className="flex min-w-0 items-center gap-3 text-small font-body text-muted tabular-nums">
         {!phone && (
-          <EpisodeStrip strip={segmentsOf(inOrder(level.slots), "header")} look="header" named />
+          <span className="w-45 shrink-0">
+            <LevelStrip strip={level.strip} item={item} />
+          </span>
         )}
         <span className="truncate">{tallyWords(level, item)}</span>
         <StateWord search={search} />
+        {phone && (
+          <span className="min-w-0 flex-1">
+            <LevelStrip strip={level.strip} item={item} />
+          </span>
+        )}
       </span>
     </h3>
   );
@@ -96,8 +103,8 @@ function Title({
  * episode strip, tally and search state word, the column names while open,
  * then its Monitor switch, Search and a menu with Manual search, and Grab
  * now while a cell of it waits for a better Release. A phone leaves out the
- * poster and runs a thin strip along the header's bottom edge, so the tally
- * and state word fit beside the controls.
+ * poster and draws the strip after the tally and state word, in the room the
+ * controls leave.
  */
 export const LevelHeader = memo(function LevelHeader({
   level,
@@ -123,15 +130,6 @@ export const LevelHeader = memo(function LevelHeader({
       <div
         className={`relative flex h-14 items-center gap-3 bg-panel px-4 ${open ? "rounded-t-card" : "rounded-card"}`}
       >
-        {phone && (
-          <span className="absolute inset-x-4 bottom-1">
-            <EpisodeStrip
-              strip={segmentsOf(inOrder(level.slots), "edge")}
-              look="edge"
-              named={false}
-            />
-          </span>
-        )}
         {!phone && <Artwork use="poster" size="row" url={level.poster} />}
         <Title
           level={level}

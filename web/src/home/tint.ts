@@ -1,9 +1,8 @@
 import { type FocusEvent, type PointerEvent, useEffect, useRef, useState } from "react";
 
 import type { HomeJob } from "../api/gen/model";
-import { sized } from "../ui/artwork";
+import { backdropArt, useArtworkField } from "../ui/artwork";
 import { useShell } from "../ui/shell-context";
-import { useTint } from "../ui/stage";
 
 // Home's tint: a pointed row tints after a short pause so skimming
 // doesn't flash colours, and the tint returns a moment after leaving.
@@ -109,9 +108,7 @@ export function useHomeTint(jobs: readonly HomeJob[]) {
   const chosen =
     jobs.find(({ grab }) => (desktop ? grab.id === pointed : inBand.has(grab.id))) ??
     jobs.find(({ work }) => !work.failed);
-  const backdrop = chosen?.work.backdropUrl ?? null;
-  const failed = chosen?.work.failed ?? true;
-  useTint(failed || backdrop === null ? undefined : sized(backdrop, "large"), {
+  useArtworkField(backdropArt(chosen?.work.backdropUrl), chosen?.work.failed ?? true, {
     returnDelay: desktop ? returnDelay : 0,
   });
   return desktop ? handlers : {};

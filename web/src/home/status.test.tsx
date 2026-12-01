@@ -21,7 +21,7 @@ import {
 } from "../test/home";
 import { actionsServer, torrent } from "../test/torrents";
 import { resize, restoreViewport } from "../test/viewport";
-import { tintSource } from "../ui/stage";
+import { backdropArt } from "../ui/artwork";
 
 afterEach(restoreViewport);
 
@@ -85,8 +85,8 @@ test("while Reconciling, the jobs part says they are paused for it, with its def
     .toBeVisible();
 });
 
-const red = tintSource("/artwork/red.png?size=large");
-const twoTone = tintSource("/artwork/two-tone.png?size=large");
+const red = backdropArt("/artwork/red.png");
+const twoTone = backdropArt("/artwork/two-tone.png");
 
 /** Runs the page's timers ms on, then lets them run on their own again. */
 async function after(ms: number) {
