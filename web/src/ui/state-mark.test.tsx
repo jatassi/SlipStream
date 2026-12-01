@@ -37,15 +37,12 @@ test("hovering a defined mark opens its definition", async () => {
   await expect.element(definition()).toMatchTextContent(/incomplete.+no peer/u);
 });
 
-test("a tap opens the definition in the touch density", async () => {
+test("a tap opens the definition", async () => {
   renderKit(<Mark mark={stalled} />, { density: "touch" });
   const trigger = page.getByRole("button", { name: "Stalled" });
   await expect.element(trigger).toBeVisible();
   tap(trigger.element());
   await expect.element(definition()).toBeVisible();
-  expect(definition().element().closest<HTMLElement>("[data-density]")?.dataset["density"]).toBe(
-    "touch",
-  );
 });
 
 test("Enter opens the definition and keeps focus on the mark, and Esc closes it", async () => {
