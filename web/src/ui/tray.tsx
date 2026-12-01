@@ -6,6 +6,10 @@ const InTray = createContext(false);
 /** True inside a Tray's body, where a group of rows sits flush instead of on its own card. */
 export const useInTray = (): boolean => use(InTray);
 
+/** A group of rows inside a Tray's body reaches its edges, with a hairline above when content comes before it. */
+export const flushInTray =
+  "-mx-4 first:-mt-4 last:-mb-4 not-first:shadow-[inset_0_1px_0_var(--line)]";
+
 /**
  * One collection or one group of settings, on the kit's tray: a header band
  * with the title, its count and its action, and the content below. The kit

@@ -7,6 +7,7 @@ import {
 } from "react";
 
 import { moveBetweenRows, rowGroup, rowTarget } from "./row-keys";
+import { flushInTray, useInTray } from "./tray";
 import "./rows.css";
 
 export function List({ label, children }: { label: string; children: ReactNode }) {
@@ -14,7 +15,7 @@ export function List({ label, children }: { label: string; children: ReactNode }
     <ul
       aria-label={label}
       {...{ [rowGroup]: "" }}
-      className="rounded-card bg-panel ring-1 ring-line ring-inset"
+      className={useInTray() ? flushInTray : "rounded-card bg-panel ring-1 ring-line ring-inset"}
     >
       {children}
     </ul>
