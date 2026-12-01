@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 import type { NodesNode, SettingField as Field } from "../../api/gen/model";
 import { bytes } from "../../format";
 import { Details } from "../../ui/details";
-import { Section } from "../../ui/section";
+import { Tray } from "../../ui/tray";
 import { CheckSavedCopy } from "./passphrase-check";
 import { RestoreFileButton } from "./restore-file";
 import { RetireButton } from "./retire";
@@ -19,7 +19,7 @@ export function Schedule({
   controller: NodesNode | undefined;
 }) {
   return (
-    <Section title="Schedule">
+    <Tray title="Schedule">
       <div className="flex flex-col gap-3">
         <BackupSettings
           keys={[backupSettingKeys.every, backupSettingKeys.keepScheduled]}
@@ -43,20 +43,20 @@ export function Schedule({
           )}
         </p>
       </div>
-    </Section>
+    </Tray>
   );
 }
 
 export function RestorePanel() {
   return (
-    <Section title="Restore">
+    <Tray title="Restore">
       <div className="flex flex-col items-start gap-3">
         <p className="text-muted">
           Restore a listed Backup from its menu, or upload a Backup file from this device.
         </p>
         <RestoreFileButton />
       </div>
-    </Section>
+    </Tray>
   );
 }
 

@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import type { UpdatesNoteBlock, UpdatesNoteSpan, UpdatesRelease } from "../../api/gen/model";
 import { Data } from "../../ui/data";
 import { PlainTime } from "../../ui/relative-time";
-import { Section } from "../../ui/section";
+import { Tray } from "../../ui/tray";
 
 const linkLook = "text-text underline decoration-muted underline-offset-4 hover:decoration-text";
 
@@ -78,7 +78,7 @@ export function WhatsNew({ releases }: { releases: readonly UpdatesRelease[] }) 
     return null;
   }
   return (
-    <Section title="What's new">
+    <Tray title="What's new">
       <div className="flex flex-col gap-6">
         {releases.map((release) => (
           <article
@@ -96,6 +96,6 @@ export function WhatsNew({ releases }: { releases: readonly UpdatesRelease[] }) 
           </article>
         ))}
       </div>
-    </Section>
+    </Tray>
   );
 }

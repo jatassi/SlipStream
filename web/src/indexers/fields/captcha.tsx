@@ -27,8 +27,7 @@ function Reload({ look, onReload }: { look: "default" | "ghost"; onReload: () =>
 }
 
 /** The frame of a sign-in step the Admin answers: the captcha, or the two-factor code. */
-export const panel =
-  "flex flex-col items-start gap-3 rounded-card bg-panel p-4 ring-1 ring-line ring-inset";
+export const panel = "flex flex-col items-start gap-3 rounded-card bg-lift-content p-4";
 
 type Shown = Extract<SignInStep, { kind: "shown" | "expired" }>;
 

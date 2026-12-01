@@ -5,7 +5,7 @@ import { useListProfilesSuspense, useListTargetsSuspense } from "../api/gen/quer
 import { useListContentTypesSuspense } from "../api/gen/query/works/works";
 import { Button } from "../ui/button";
 import { Chip } from "../ui/chip";
-import { Section } from "../ui/section";
+import { Tray } from "../ui/tray";
 import { type Column, Table } from "../ui/table";
 import { ProfileMenu } from "./profile-actions";
 
@@ -83,7 +83,7 @@ export function ProfilesSection() {
         </Button>
       </div>
       {groupsOf(profiles, contentTypes).map((group) => (
-        <Section key={group.id} title={group.label} count={group.profiles.length}>
+        <Tray key={group.id} title={group.label} count={group.profiles.length}>
           <Table
             label={`${group.label} Profiles`}
             columns={columnsOf(group.label, targetName)}
@@ -91,7 +91,7 @@ export function ProfilesSection() {
             rowKey={(profile) => profile.id}
             stackBelow={560}
           />
-        </Section>
+        </Tray>
       ))}
     </div>
   );

@@ -29,10 +29,7 @@ function ConditionList({
   onChange: (next: FormatDraft) => void;
 }) {
   return (
-    <ul
-      aria-label="Conditions"
-      className="divide-y divide-line rounded-card bg-panel ring-1 ring-line ring-inset"
-    >
+    <ul aria-label="Conditions" className="divide-y divide-line rounded-card bg-lift-content">
       {draft.conditions.map((condition, index) => (
         <ConditionRow
           key={condition.key}

@@ -52,10 +52,7 @@ export function NotReporting({ volumes }: { volumes: readonly HealthNotReporting
         These volumes have levels of their own, but no Node reports them now. Remove the ones you no
         longer need.
       </p>
-      <ul
-        aria-label="Volumes not reporting"
-        className="rounded-card bg-panel ring-1 ring-line ring-inset"
-      >
+      <ul aria-label="Volumes not reporting" className="rounded-card bg-lift-content">
         {volumes.map((volume) => (
           <NotReportingRow key={`${volume.nodeId} ${volume.mount}`} volume={volume} />
         ))}

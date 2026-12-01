@@ -9,7 +9,7 @@ import {
   useListContentTypesSuspense,
 } from "../api/gen/query/works/works";
 import { ensureQuery, freshQuery } from "../api/query-client";
-import { Section } from "../ui/section";
+import { Tray } from "../ui/tray";
 import type { SettingsSection } from "./section";
 import { useKeyDialog } from "./subtitle-key-dialog";
 import { Lead, ProfileRows } from "./subtitle-lead";
@@ -25,12 +25,12 @@ function SubtitlesSettings() {
   const { openKey, dialog } = useKeyDialog();
   return (
     <>
-      <Section title="Subtitles">
+      <Tray title="Subtitles">
         <div className="flex flex-col gap-5">
           <Lead settings={settings} providers={providers} types={types} openKey={openKey} />
           {settings.profiles.length > 0 && <ProfileRows profiles={settings.profiles} />}
         </div>
-      </Section>
+      </Tray>
       <SubtitleProviders types={types} openKey={openKey} />
       <SubtitleSearch settings={settings.settings} />
       <NodeCards />

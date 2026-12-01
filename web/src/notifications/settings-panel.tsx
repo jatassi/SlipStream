@@ -6,7 +6,7 @@ import {
   useGetNotificationSettingsSuspense,
 } from "../api/gen/query/notifications/notifications";
 import { adoptNotificationSettings } from "../live/adopt-notifications";
-import { Section } from "../ui/section";
+import { Tray } from "../ui/tray";
 import { SettingField, SettingGroup } from "../ui/setting-field";
 
 export const settingKeys = {
@@ -52,12 +52,12 @@ export function NotificationSettings({ keys }: { keys: readonly string[] }) {
 export function NotificationSettingsPanel() {
   return (
     <>
-      <Section title="Health">
+      <Tray title="Health">
         <NotificationSettings keys={[settingKeys.healthWait]} />
-      </Section>
-      <Section title="Delivery">
+      </Tray>
+      <Tray title="Delivery">
         <NotificationSettings keys={[settingKeys.giveUpAfter, settingKeys.warnAfter]} />
-      </Section>
+      </Tray>
     </>
   );
 }

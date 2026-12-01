@@ -25,10 +25,7 @@ export function CustomDefinitions({ catalog }: { catalog: IndexersIndexerCatalog
   }
   return (
     <div className="flex flex-col items-start gap-2">
-      <ul
-        aria-label="Custom definitions"
-        className="w-full rounded-card bg-panel ring-1 ring-line ring-inset"
-      >
+      <ul aria-label="Custom definitions" className="w-full rounded-card bg-lift-content">
         {custom.map((entry) => (
           <li
             key={entry.id}

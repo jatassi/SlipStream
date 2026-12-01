@@ -8,7 +8,6 @@ import {
   type Draft,
   type Kind,
   SaveButton,
-  controlRow,
   defaultHint,
   onSubmit,
 } from "./setting-kind";
@@ -74,7 +73,6 @@ function SpaceControl({ field, busy, invalid, disabled, submit, onEdit }: Contro
       onSubmit={onSubmit(() => {
         submit(parseSpace(field, text, unit));
       })}
-      className={controlRow}
     >
       <AmountInput
         label={field.label}
@@ -86,18 +84,19 @@ function SpaceControl({ field, busy, invalid, disabled, submit, onEdit }: Contro
           setText(value);
           onEdit();
         }}
-      />
-      <Segmented
-        label={`${field.label} unit`}
-        options={spaceUnits.map(({ label }) => ({ value: label, label }))}
-        value={unit.label}
-        disabled={disabled}
-        onValueChange={(label) => {
-          setUnit(spaceUnits.find((candidate) => candidate.label === label) ?? unit);
-          onEdit();
-        }}
-      />
-      <SaveButton shown={changed} busy={busy} />
+      >
+        <Segmented
+          label={`${field.label} unit`}
+          options={spaceUnits.map(({ label }) => ({ value: label, label }))}
+          value={unit.label}
+          disabled={disabled}
+          onValueChange={(label) => {
+            setUnit(spaceUnits.find((candidate) => candidate.label === label) ?? unit);
+            onEdit();
+          }}
+        />
+        <SaveButton shown={changed} busy={busy} />
+      </AmountInput>
     </form>
   );
 }

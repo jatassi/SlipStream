@@ -6,7 +6,7 @@ import {
   useGetDownloadClientSettingsSuspense,
 } from "../api/gen/query/downloadclients/downloadclients";
 import { adoptClientSettings } from "../live/adopt";
-import { Section } from "../ui/section";
+import { Tray } from "../ui/tray";
 import { SettingField, SettingGroup } from "../ui/setting-field";
 import { toast } from "../ui/toast";
 
@@ -31,12 +31,12 @@ export function ClientLimits({ nodeId }: { nodeId: string }) {
     toast("Torrent client settings saved");
   };
   return groups.map(({ title, keys }) => (
-    <Section key={title} title={title}>
+    <Tray key={title} title={title}>
       <SettingGroup>
         {keys.map((key) => (
           <SettingField key={key} field={settings[key]} onSave={(value) => save(key, value)} />
         ))}
       </SettingGroup>
-    </Section>
+    </Tray>
   ));
 }
