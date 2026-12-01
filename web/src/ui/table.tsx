@@ -33,7 +33,6 @@ function rules(
     `${scope} { grid-template-columns: ${tracksOf(columns)}; }`,
     `[data-shared-columns] ${scope} { grid-template-columns: subgrid; }`,
     `${scope} tbody tr { position: relative; scroll-margin-top: 5rem; min-height: ${lines === 2 ? "var(--row-height-two)" : "var(--row)"}; }`,
-    `${scope} [data-align="end"] { text-align: end; }`,
   ];
   const hidden = columns.flatMap(({ id, hideBelow }) =>
     hideBelow === undefined

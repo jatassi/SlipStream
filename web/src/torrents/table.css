@@ -3,13 +3,17 @@
     container: torrents / inline-size;
   }
 
-  .torrents [data-torrent-row] {
+  .torrents tr {
     display: grid;
     grid-template-columns:
       auto minmax(0, 2.2fr) minmax(0, 1.6fr) minmax(0, 1.8fr) minmax(0, 1fr) minmax(0, 1.3fr)
       minmax(0, 1fr) auto;
     grid-template-areas: "pick work state progress speed tracker node menu";
     align-items: center;
+  }
+
+  .torrents tbody tr {
+    min-height: var(--row-height-two);
   }
 
   .torrents [data-col] {
@@ -55,7 +59,7 @@
       display: inline;
     }
 
-    .torrents [data-torrent-row] {
+    .torrents tr {
       grid-template-columns: auto minmax(0, 2fr) minmax(0, 1.5fr) minmax(0, 1.5fr) auto;
       grid-template-areas: "pick work state progress menu";
     }
@@ -70,11 +74,11 @@
       display: none;
     }
 
-    .torrents [data-torrent-head] {
+    .torrents thead {
       display: none !important;
     }
 
-    .torrents [data-torrent-row] {
+    .torrents tr {
       grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr) auto;
       grid-template-areas:
         "pick work work menu"
@@ -90,7 +94,7 @@
       display: block;
     }
 
-    .torrents :is([data-col="speed"], [data-col="tracker"], [data-col="node"])::before {
+    .torrents :is([data-col="speed"], [data-col="tracker"], [data-col="node"]) > [data-label]::before {
       content: attr(data-label);
       display: block;
       margin-bottom: 2px;
