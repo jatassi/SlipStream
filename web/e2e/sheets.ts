@@ -1,6 +1,9 @@
 import { type BrowserContext, type Page, expect } from "@playwright/test";
 
-const sheets = "[role=dialog][data-swipe-direction]:not([data-ending-style])";
+// The kit's sheets, and a menu or select that UI SDK presents as a sheet. A
+// closed select stays in the page, hidden, and takes no tap.
+const sheets =
+  '[data-role="sheet"]:not([data-ending-style], [data-closed]), [data-presentation="sheet"]:not([data-ending-style], [data-closed])';
 
 // A sheet slides up from below the screen as it opens. Under load the page can
 // stall before the slide starts, and Playwright's stable check reads the frames
@@ -11,11 +14,45 @@ const sheets = "[role=dialog][data-swipe-direction]:not([data-ending-style])";
 async function arrive(page: Page): Promise<void> {
   const open = page.locator(sheets);
   await expect(open.and(page.locator("[data-starting-style]"))).toHaveCount(0);
+  // A sheet that a finger scrolls also runs animations on its scroll, a spinner
+  // in a sheet repeats forever and a paused one waits, so only the motion that
+  // runs to an end is waited out.
   await open.evaluateAll(async (popups) => {
     await Promise.allSettled(
-      popups.flatMap((popup) => popup.getAnimations()).map((animation) => animation.finished),
+      popups
+        .flatMap((popup) => popup.getAnimations({ subtree: true }))
+        .filter(
+          (animation) =>
+            animation.timeline === document.timeline &&
+            animation.playState === "running" &&
+            animation.effect?.getComputedTiming().iterations !== Infinity,
+        )
+        .map((animation) => animation.finished),
     );
   });
+  // A sheet that a finger scrolls takes no tap until it rests, and a click
+  // that lands meanwhile scrolls it away. One taller than the screen is tried
+  // below the screen's top, and one that starts closing meanwhile takes no tap.
+  await open.evaluateAll(
+    (popups, selector) =>
+      new Promise<void>((resolve) => {
+        const sheet = popups.at(-1);
+        const hit = () => {
+          if (sheet === undefined || !sheet.matches(selector) || !sheet.isConnected) {
+            resolve();
+            return;
+          }
+          const { x, y, width } = sheet.getBoundingClientRect();
+          if (sheet.contains(document.elementFromPoint(x + width / 2, Math.max(y, 0) + 24))) {
+            resolve();
+          } else {
+            requestAnimationFrame(hit);
+          }
+        };
+        hit();
+      }),
+    sheets,
+  );
 }
 
 export function waitForSheets(context: BrowserContext): void {

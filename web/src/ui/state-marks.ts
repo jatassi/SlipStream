@@ -8,12 +8,14 @@ import {
   Tick02Icon,
 } from "@hugeicons/core-free-icons";
 import type { IconSvgElement } from "@hugeicons/react";
+import type { Status } from "@jatassi/kit";
 
 import type { FilesState } from "../api/gen/model";
 import { FilesState as wireStates } from "../api/gen/zod/slipStream.schemas.zod";
 import type { Defines, Term } from "./defined";
 
-export type Tone = "quiet" | "neutral" | "live" | "fail" | "warn" | "met";
+/** A state's tone is the kit's status, which picks its mark and ink. */
+export type Tone = Status;
 
 /** A state's word, with its definition when it's a technical state, which opens on hover and tap. */
 export type StatusMark = Term & {
@@ -47,18 +49,18 @@ const hairline = "ring-1 ring-line-float ring-inset";
 export const stateOrder: readonly FilesState[] = wireStates.options;
 
 export const statusMarks = {
-  failed: { word: "Failed", icon: Alert02Icon, tone: "fail", square: "bg-bad", bar: "bg-bad" },
+  failed: { word: "Failed", icon: Alert02Icon, tone: "bad", square: "bg-bad", bar: "bg-bad" },
   missing: {
     word: "Missing",
     icon: DashedLineCircleIcon,
-    tone: "neutral",
+    tone: "info",
     square: hatch,
     bar: hatch,
   },
   downloading: {
     word: "Downloading",
     icon: Download04Icon,
-    tone: "live",
+    tone: "run",
     square:
       "overflow-hidden ring-1 ring-line-float ring-inset after:absolute after:inset-x-0 after:bottom-0 after:h-1/2 after:bg-linear-to-t after:from-text after:to-ink",
     bar: "bg-linear-to-r from-text to-ink",
@@ -66,7 +68,7 @@ export const statusMarks = {
   converting: {
     word: "Converting",
     icon: Exchange01Icon,
-    tone: "live",
+    tone: "run",
     square:
       "overflow-hidden ring-1 ring-line-float ring-inset after:absolute after:inset-y-0 after:left-0 after:w-1/2 after:bg-linear-to-r after:from-text after:to-ink",
     bar: "bg-linear-to-r from-ink to-text",
@@ -74,7 +76,7 @@ export const statusMarks = {
   upgradable: {
     word: "Upgrade available",
     icon: CircleArrowUp01Icon,
-    tone: "neutral",
+    tone: "info",
     square:
       "ring-2 ring-ink ring-inset after:absolute after:inset-1.25 after:rounded-pill after:bg-ink",
     bar: "ring-1 ring-ink ring-inset",
@@ -82,9 +84,9 @@ export const statusMarks = {
   unreleased: {
     word: "Unreleased",
     icon: Calendar03Icon,
-    tone: "quiet",
+    tone: "wait",
     square: hairline,
     bar: hairline,
   },
-  met: { word: "Met", icon: Tick02Icon, tone: "met", square: "bg-ink", bar: "bg-ink" },
+  met: { word: "Met", icon: Tick02Icon, tone: "ok", square: "bg-ink", bar: "bg-ink" },
 } as const satisfies MarksFor<FilesState>;

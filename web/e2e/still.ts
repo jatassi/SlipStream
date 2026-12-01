@@ -1,10 +1,10 @@
 import type { Locator, Page } from "@playwright/test";
 
-// Base UI can hold a popup in data-starting-style for several frames before
+// UI SDK can hold a popup in data-starting-style for several frames before
 // its transition starts, so wait for two frames in a row with nothing
 // entering, leaving or animating. A live progress bar eases for a second to
 // each value its download reports every second, so like an endless animation
-// it never counts.
+// it never counts, and nor does one a sheet runs on its scroll.
 export async function untilStill(page: Page): Promise<void> {
   await page.evaluate(
     () =>
@@ -18,6 +18,7 @@ export async function untilStill(page: Page): Promise<void> {
               .some(
                 (animation) =>
                   animation.playState === "running" &&
+                  animation.timeline === document.timeline &&
                   animation.effect?.getComputedTiming().endTime !== Infinity &&
                   !(
                     animation.effect instanceof KeyframeEffect &&

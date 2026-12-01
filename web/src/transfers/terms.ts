@@ -10,8 +10,8 @@ import type { TransfersTransferState } from "../api/gen/model";
 import type { TermsFor, Tone } from "../ui/state-marks";
 
 export const transferTerms = {
-  queued: { word: "Queued", icon: Queue01Icon, tone: "quiet" },
-  waiting: { word: "Waiting", icon: HourglassIcon, tone: "neutral" },
+  queued: { word: "Queued", icon: Queue01Icon, tone: "wait" },
+  waiting: { word: "Waiting", icon: HourglassIcon, tone: "info" },
   needs_space: {
     word: "Needs space",
     icon: HardDriveIcon,
@@ -19,11 +19,11 @@ export const transferTerms = {
     definition:
       "The files don't fit on the receiving Node, and the Transfer continues once there is space.",
   },
-  copying: { word: "Transferring", icon: ArrowDataTransferHorizontalIcon, tone: "live" },
+  copying: { word: "Transferring", icon: ArrowDataTransferHorizontalIcon, tone: "run" },
   failed: {
     word: "Failed",
     icon: Alert02Icon,
-    tone: "fail",
+    tone: "bad",
     definition: "The Transfer stopped and doesn't resume.",
   },
 } as const satisfies TermsFor<TransfersTransferState, Tone, "queued" | "waiting" | "copying">;

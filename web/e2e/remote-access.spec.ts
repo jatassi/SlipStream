@@ -72,12 +72,6 @@ test("the UI and portal and Plex, set up through the Admin's own proxy, read Rea
 
   await world.fw.fault.clear("the-vps");
   await route(page, "Plex").getByRole("button", { name: "Plex actions" }).click();
-  await (
-    isPhone(page)
-      ? page
-          .getByRole("dialog", { name: "Plex actions" })
-          .getByRole("button", { name: "Run again" })
-      : page.getByRole("menuitem", { name: "Run again" })
-  ).click();
+  await page.getByRole("menuitem", { name: "Run again" }).click();
   await expectVerdict(page, "Plex", "Reachable", true);
 });

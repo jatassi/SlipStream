@@ -73,12 +73,12 @@ const queueBar = (page: Page) => page.getByRole("toolbar", { name: "Selected Req
 
 const barMenu = "Actions for the selected Requests";
 
-// A phone's bar holds its actions in a sheet, and a desktop's shows them as buttons.
+// A phone's bar holds its actions in a menu, and a desktop's shows them as buttons.
 async function queueAction(page: Page, name: string) {
   if (isPhone(page)) {
     await queueBar(page).getByRole("button", { name: barMenu }).click();
     await clickWhenStill(
-      page.getByRole("dialog", { name: barMenu }).getByRole("button", { name, exact: true }),
+      page.getByRole("menu", { name: barMenu }).getByRole("menuitem", { name, exact: true }),
     );
   } else {
     await queueBar(page).getByRole("button", { name, exact: true }).click();

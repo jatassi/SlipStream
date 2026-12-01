@@ -1,13 +1,10 @@
-import type { Page } from "@playwright/test";
+import { type Page, expect } from "@playwright/test";
 
 import { isPhone } from "./shell.ts";
 import { clickWhenStill } from "./still.ts";
 
-// A phone shell's Menu is a sheet of buttons.
 export const menuItem = (page: Page, menu: string, name: string) =>
-  isPhone(page)
-    ? page.getByRole("dialog", { name: menu }).getByRole("button", { name, exact: true })
-    : page.getByRole("menu", { name: menu }).getByRole("menuitem", { name, exact: true });
+  page.getByRole("menu", { name: menu }).getByRole("menuitem", { name, exact: true });
 
 export const browser = (page: Page) =>
   page.getByRole("dialog", { name: "Choose a folder on home" });
@@ -43,3 +40,9 @@ export async function newFolder(page: Page, name: string): Promise<void> {
 
 export const useButton = (page: Page, name: string) =>
   browser(page).getByRole("button", { name: `Use ${name}`, exact: true });
+
+/** Uses a folder and waits for the browser to leave, since a closing dialog keeps the page inert. */
+export async function useFolder(page: Page, name: string): Promise<void> {
+  await useButton(page, name).click();
+  await expect(browser(page)).toHaveCount(0);
+}

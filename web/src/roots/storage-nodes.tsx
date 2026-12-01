@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 
 import type { NodesNode } from "../api/gen/model";
 import { useListNodesSuspense } from "../api/gen/query/nodes/nodes";
-import { NodeDot } from "../nodes/state-mark";
+import { useNodeOptions } from "../nodes/state-mark";
 import { Select } from "../ui/select";
 
 const takesRoots = (node: NodesNode): boolean =>
@@ -33,19 +33,11 @@ export function NodeSelect({
   onNodeChange: (nodeId: string) => void;
 }) {
   const { storage, others } = useStorageNodes();
+  const nodeOptions = useNodeOptions(storage);
   return (
     <div className="flex flex-col gap-1.5">
       {storage.length > 1 && (
-        <Select
-          label="Node"
-          options={storage.map((node) => ({
-            value: node.id,
-            label: node.name,
-            leading: <NodeDot node={node} />,
-          }))}
-          value={nodeId}
-          onValueChange={onNodeChange}
-        />
+        <Select label="Node" options={nodeOptions} value={nodeId} onValueChange={onNodeChange} />
       )}
       {others.map((node) => (
         <p key={node.id} className="text-small text-muted in-data-[density=touch]:text-body">

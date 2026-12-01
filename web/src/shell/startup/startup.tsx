@@ -141,7 +141,11 @@ function Layer({ handOff, onGone }: { handOff: HandOff; onGone: () => void }) {
 
   const stopAt = useEffectEvent((reduced: boolean) => stopTime(handOff, reduced));
   const end = useEffectEvent((stage: HTMLElement, reduced: boolean) => {
-    if (reduced || handOff === "fade") {
+    // The kit's reduce layer sets transitions to 0 ms, which fire no
+    // transitionend, so a reduced layer goes at once.
+    if (reduced) {
+      onGone();
+    } else if (handOff === "fade") {
       setFading(true);
     } else {
       settleMark(stage, onGone);

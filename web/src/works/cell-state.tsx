@@ -10,11 +10,11 @@ import { SignalChip } from "../ui/signal-chip";
 type StateTone = (typeof statusMarks)[FilesState]["tone"];
 
 const chips: { readonly [T in StateTone]: (word: string) => ReactNode } = {
-  quiet: (word) => <Chip look="outline">{word}</Chip>,
-  neutral: (word) => <Chip>{word}</Chip>,
-  live: (word) => <LiveChip>{word}</LiveChip>,
-  fail: (word) => <SignalChip kind="fail">{word}</SignalChip>,
-  met: (word) => <MetPill>{word}</MetPill>,
+  wait: (word) => <Chip look="outline">{word}</Chip>,
+  info: (word) => <Chip>{word}</Chip>,
+  run: (word) => <LiveChip>{word}</LiveChip>,
+  bad: (word) => <SignalChip kind="fail">{word}</SignalChip>,
+  ok: (word) => <MetPill>{word}</MetPill>,
 };
 
 /** A cell state's chip, its word in its tone's look, never colour alone. */

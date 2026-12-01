@@ -68,7 +68,5 @@ test("a tooltip names the key that does the same after its words", async () => {
     </div>,
   );
   await userEvent.hover(page.getByRole("button", { name: "Fit" }));
-  await expect
-    .poll(() => page.getByText("Fit", { exact: true }).query()?.parentElement?.textContent)
-    .toBe("Fit0");
+  await expect.poll(() => page.getByRole("tooltip").query()?.textContent).toContain("Fit0");
 });

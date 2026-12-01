@@ -1,17 +1,11 @@
-import type { HTMLAttributes } from "react";
 import { expect, test } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
 import { renderKit } from "../test/render-kit";
 import { List, ListRow } from "./list";
 
-function link(href: string) {
-  return ({ children, ...props }: HTMLAttributes<HTMLElement>) => (
-    <a {...props} href={href}>
-      {children}
-    </a>
-  );
-}
+// oxlint-disable-next-line jsx-a11y/control-has-associated-label, jsx-a11y/anchor-has-content -- ListRow puts its lines in the link
+const link = (href: string) => <a href={href} />;
 
 test("arrow keys move between the rows of an interactive list", async () => {
   renderKit(

@@ -1,16 +1,13 @@
-import { Field } from "@base-ui/react/field";
-import { Input } from "@base-ui/react/input";
+import { Field, Input, Textarea } from "@jatassi/kit";
 import { type RefObject, useEffect, useRef, useState } from "react";
 
 import { Button } from "./button";
 import { Data, dataFont } from "./data";
 import { errorText, useFieldContext } from "./form-context";
-import { FieldMessage } from "./text-field";
 
-const labelLook =
-  "text-body font-title text-muted in-data-[density=touch]:text-body in-data-[density=touch]:font-title";
+const labelLook = "text-small font-strong text-muted";
 const wellLook =
-  "h-(--input-height) min-w-0 flex-1 rounded-field bg-well px-3 text-body ring-1 ring-line ring-inset in-data-[density=touch]:text-[16px]";
+  "h-8 min-w-0 flex-1 rounded-field bg-well px-3 text-body ring-1 ring-line ring-inset";
 
 type Props = {
   label: string;
@@ -82,9 +79,11 @@ function Saved({
           )}
         </div>
       )}
-      <Field.Root className="contents">
-        <FieldMessage error={error} description={description} />
-      </Field.Root>
+      {error === undefined ? (
+        description !== undefined && <p className="text-small text-faint">{description}</p>
+      ) : (
+        <p className="text-small text-bad-text">{error}</p>
+      )}
     </fieldset>
   );
 }
@@ -109,21 +108,24 @@ function SecretInput({
         aria-required={required}
         autoComplete="new-password"
         spellCheck={false}
+        name={field.name}
         value={field.state.value ?? ""}
         onValueChange={field.handleChange}
         onBlur={field.handleBlur}
-        className={`text-text ${wellLook} ${type === "url" ? dataFont : ""}`}
+        className={`min-w-0 flex-1 ${type === "url" ? dataFont : ""}`}
       />
     );
   }
   return (
-    <Field.Control
-      render={<textarea rows={rows} spellCheck={false} />}
+    <Textarea
+      rows={rows}
+      spellCheck={false}
       aria-required={required}
+      name={field.name}
       value={field.state.value ?? ""}
       onValueChange={field.handleChange}
       onBlur={field.handleBlur}
-      className={`min-w-0 flex-1 resize-y rounded-field bg-well px-3 py-2 text-body text-text ring-1 ring-line ring-inset in-data-[density=touch]:text-[16px] ${dataFont}`}
+      className={`min-w-0 flex-1 resize-y ${dataFont}`}
     />
   );
 }
@@ -153,8 +155,7 @@ export function SecretField(props: Props) {
     return <Saved {...{ label, shown, error, description, removable }} onReplace={replace} />;
   }
   return (
-    <Field.Root name={field.name} invalid={error !== undefined} className="flex flex-col gap-1.5">
-      <Field.Label className={labelLook}>{label}</Field.Label>
+    <Field label={label} help={description} error={error}>
       <div className="flex items-center gap-2">
         <SecretInput input={input} type={type} required={props.required} rows={props.rows} />
         {saved && (
@@ -169,7 +170,6 @@ export function SecretField(props: Props) {
           </Button>
         )}
       </div>
-      <FieldMessage error={error} description={description} />
-    </Field.Root>
+    </Field>
   );
 }

@@ -1,5 +1,6 @@
 import { expect, expectAccessible, test } from "./fixtures.ts";
 import {
+  closeSheet,
   frame,
   grabRows,
   openGrabDetails,
@@ -28,7 +29,7 @@ test("a Manual Grab's Details read who grabbed it, past what, where it went and 
   await searched(manual);
   await useChoice(grabRows(manual).first(), "WEBDL-1080p · LQ · 8.0 GB");
   await manual.getByRole("button", { name: "Grab 1" }).click();
-  await page.keyboard.press("Escape");
+  await closeSheet(page);
 
   await navigate(page, "Activity");
   const fromActivity = await openGrabDetails(page, page.getByRole("table", { name: "Grabs" }), lq);

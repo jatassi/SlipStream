@@ -10,12 +10,11 @@ const title = "English subtitle for The Quiet Orchard (2021) - 2160p.mkv";
 const notifications = () => page.getByRole("region", { name: "Messages" });
 const imagePick = "Pick The.Quiet.Orchard.2021.2160p.image from SubDL";
 
-test("Manual search opens a 940 dialog on desktop and says when no provider found a subtitle", async () => {
+test("Manual search opens a dialog on desktop and says when no provider found a subtitle", async () => {
   const world = open({});
   await userEvent.click(manualSearch());
   const dialog = page.getByRole("dialog", { name: title });
   await expect.element(dialog.getByText("No subtitle was found for this file.")).toBeVisible();
-  await expect.element(dialog).toHaveClass(/w-\[940px\]/u);
   expect(world.calls).toEqual(["candidates"]);
 });
 

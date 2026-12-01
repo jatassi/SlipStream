@@ -19,13 +19,7 @@ const rowLink = (page: Page, name: string) =>
 
 async function choose(page: Page, node: string, item: string): Promise<void> {
   await page.getByRole("button", { name: `${node} actions` }).click();
-  if (isPhone(page)) {
-    await clickWhenStill(
-      page.getByRole("dialog", { name: `${node} actions` }).getByRole("button", { name: item }),
-    );
-    return;
-  }
-  await page.getByRole("menuitem", { name: item }).click();
+  await clickWhenStill(page.getByRole("menuitem", { name: item }));
 }
 
 test("Nodes opens on the Diagram on a desktop browser and on the Roster on a phone, and a Roster row opens its Node @platform", async ({

@@ -1,13 +1,13 @@
-import { Field } from "@base-ui/react/field";
-import { Input } from "@base-ui/react/input";
-import { Alert02Icon } from "@hugeicons/core-free-icons";
+import { Field, Input } from "@jatassi/kit";
 import type { ComponentProps, ReactNode } from "react";
 
 import { dataFont } from "./data";
 import { errorText, useFieldContext } from "./form-context";
-import { Icon } from "./icon";
 
-type InputProps = Omit<ComponentProps<"input">, "value" | "onChange" | "onBlur" | "name">;
+type InputProps = Omit<
+  ComponentProps<"input">,
+  "value" | "defaultValue" | "onChange" | "onBlur" | "name" | "children" | "style"
+>;
 
 export function TextField({
   label,
@@ -26,51 +26,21 @@ export function TextField({
   action?: ReactNode;
 }) {
   const field = useFieldContext<string>();
-  const error = errorText(field.state.meta.errors);
   return (
-    <Field.Root name={field.name} invalid={error !== undefined} className="flex flex-col gap-1.5">
-      <Field.Label className="text-body font-title text-muted in-data-[density=touch]:text-body in-data-[density=touch]:font-title">
-        {label}
-      </Field.Label>
+    <Field label={label} help={description} error={errorText(field.state.meta.errors)}>
       <div className="flex items-center gap-2">
         <Input
           {...input}
+          name={field.name}
           value={field.state.value}
-          onValueChange={(value) => {
+          onValueChange={(value: string) => {
             field.handleChange(format === undefined ? value : format(value));
           }}
           onBlur={field.handleBlur}
-          className={`h-(--input-height) min-w-0 flex-1 rounded-field bg-well px-3 text-body text-text ring-1 ring-line ring-inset placeholder:text-muted in-data-[density=touch]:text-[16px] ${data ? dataFont : ""}`}
+          className={`min-w-0 flex-1 ${data ? dataFont : ""}`}
         />
         {action}
       </div>
-      <FieldMessage error={error} description={description} />
-    </Field.Root>
-  );
-}
-
-/** A field's error, or else its description, under its control. */
-export function FieldMessage({
-  error,
-  description,
-}: {
-  error: string | undefined;
-  description: string | undefined;
-}) {
-  if (error !== undefined) {
-    return (
-      <Field.Error
-        match
-        className="flex items-center gap-1.5 text-small text-bad-text in-data-[density=touch]:text-body"
-      >
-        <Icon icon={Alert02Icon} className="size-3.5 shrink-0" />
-        {error}
-      </Field.Error>
-    );
-  }
-  return description === undefined ? null : (
-    <Field.Description className="text-small text-muted in-data-[density=touch]:text-body">
-      {description}
-    </Field.Description>
+    </Field>
   );
 }

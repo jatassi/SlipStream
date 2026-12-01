@@ -9,15 +9,17 @@ import { type StatusMark, type Tone, statusMarks } from "./state-marks";
 export const notMonitored: StatusMark = {
   word: "Not monitored",
   icon: NotificationOff01Icon,
-  tone: "quiet",
+  tone: "wait",
 };
 
-const inks: { readonly [T in Exclude<Tone, "fail" | "warn">]: string } = {
-  quiet: "text-muted",
-  neutral: "text-muted",
-  live: "text-text [&_svg]:text-text",
-  met: "text-text",
+const inks: { readonly [T in Exclude<Tone, "bad" | "warn">]: string } = {
+  wait: "text-muted",
+  info: "text-muted",
+  run: "text-text [&_svg]:text-text",
+  ok: "text-text",
 };
+
+const signals = { bad: "fail", warn: "warn" } as const;
 
 /**
  * A status's word and icon, with Failed's count and a tally such as "12 of 40 met" after it.
@@ -42,8 +44,8 @@ export function Mark({
             {tally !== undefined && ` · ${tally}`}
           </>
         );
-        return mark.tone === "fail" || mark.tone === "warn" ? (
-          <SignalChip kind={mark.tone}>{words}</SignalChip>
+        return mark.tone === "bad" || mark.tone === "warn" ? (
+          <SignalChip kind={signals[mark.tone]}>{words}</SignalChip>
         ) : (
           <span
             className={`inline-flex items-center gap-1 text-small whitespace-nowrap ${inks[mark.tone]}`}

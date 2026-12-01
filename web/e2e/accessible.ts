@@ -13,12 +13,7 @@ export async function expectAccessible(page: Page): Promise<void> {
   await page.evaluate(() => {
     window.scrollTo(0, 0);
   });
-  // Base UI gives its focus guards role="button" in WebKit, so VoiceOver can
-  // land on them; they are focus traps, not commands, and have no name.
-  const { violations } = await new AxeBuilder({ page })
-    .withTags(wcag)
-    .exclude("[data-base-ui-focus-guard]")
-    .analyze();
+  const { violations } = await new AxeBuilder({ page }).withTags(wcag).analyze();
   const found = violations.map(
     (violation) =>
       `${violation.id}: ${violation.nodes.map((node) => node.target.join(" ")).join(", ")}`,

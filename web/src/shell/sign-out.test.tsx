@@ -4,6 +4,7 @@ import { page, userEvent } from "vitest/browser";
 
 import { ada, problem } from "../test/handlers";
 import { renderApp } from "../test/render-app";
+import { dialogGone } from "../test/dialogs";
 import { paletteShortcut } from "./palette-state";
 
 function sessionServer() {
@@ -46,7 +47,7 @@ test("Sign out in the Account menu and in the palette asks first, and Cancel kee
   await userEvent.keyboard("{Enter}");
   await expect.element(confirm()).toBeVisible();
   await userEvent.keyboard("{Escape}");
-  await expect.element(confirm()).not.toBeInTheDocument();
+  await dialogGone(confirm());
   expect(server.deletes()).toBe(0);
 
   await userEvent.click(page.getByRole("button", { name: /^Account/u }));

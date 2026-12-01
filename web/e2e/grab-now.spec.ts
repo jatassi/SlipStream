@@ -4,7 +4,6 @@ import { z } from "zod";
 import { orchardCells } from "./cells.ts";
 import { type World, expect, test } from "./fixtures.ts";
 import { levelHeader, seasons } from "./series.ts";
-import { isPhone } from "./shell.ts";
 import { clickWhenStill } from "./still.ts";
 
 test.use({ scenario: "hold" });
@@ -58,9 +57,7 @@ test("a waiting season reads Waiting, and its menu's Grab now grabs the pack it 
   await expect(levelHeader(page, "Season 1")).toContainText("Waiting", { timeout: 30_000 });
 
   await seasons(page).getByRole("button", { name: "More actions for Season 1" }).click();
-  await clickWhenStill(
-    page.getByRole(isPhone(page) ? "button" : "menuitem", { name: "Grab now", exact: true }),
-  );
+  await clickWhenStill(page.getByRole("menuitem", { name: "Grab now", exact: true }));
   await expect(notifications(page)).toContainText("Grabbing 1 release");
   await expect(levelHeader(page, "Season 1")).not.toContainText("Waiting");
   await expect(searchLine(page)).toHaveText("Grabbed 1 release");

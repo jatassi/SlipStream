@@ -1,6 +1,5 @@
-import { Field } from "@base-ui/react/field";
-import { Input } from "@base-ui/react/input";
-import type { ReactNode } from "react";
+import { Input, type InputProps } from "@jatassi/kit";
+import { type ReactNode, useId } from "react";
 
 import type {
   SettingAddressField,
@@ -84,16 +83,14 @@ export type Kind<K extends SettingKind> = {
   Control: (props: ControlProps<K>) => ReactNode;
 };
 
-export const labelLook =
-  "text-body font-title text-muted in-data-[density=touch]:text-body in-data-[density=touch]:font-title";
+export const labelLook = "text-small font-strong text-muted";
 
-export const inputLook =
-  "h-(--input-height) rounded-field bg-well px-3 text-body text-text tabular-nums ring-1 ring-line ring-inset aria-invalid:ring-line disabled:opacity-40 in-data-[density=touch]:text-[16px]";
+export const inputLook = "tabular-nums disabled:opacity-40";
 
 export const controlRow =
   "grid grid-cols-[auto_auto_minmax(0,1fr)] items-center justify-items-start gap-x-2 gap-y-1.5";
 
-export const unitLook = "text-body text-muted in-data-[density=touch]:text-body";
+export const unitLook = "text-body text-muted";
 
 export const defaultHint = (field: Setting, words: string): string => {
   if (field.defaultFrom === undefined) {
@@ -119,8 +116,45 @@ export function onSubmit(submit: () => void) {
   };
 }
 
+/**
+ * A setting's label and the kit input it names. The setting's row decides
+ * whether it is invalid or disabled, and shows the reason below the control.
+ */
+export function SettingInput({
+  label,
+  labelClassName,
+  wrapperClassName,
+  invalid,
+  disabled,
+  className,
+  ...input
+}: Omit<InputProps, "id" | "aria-invalid" | "disabled" | "className" | "children"> & {
+  label: string;
+  labelClassName: string;
+  wrapperClassName: string;
+  invalid: boolean;
+  disabled: boolean;
+  className: string;
+}) {
+  const id = useId();
+  return (
+    <div className={wrapperClassName}>
+      <label htmlFor={id} className={labelClassName}>
+        {label}
+      </label>
+      <Input
+        {...input}
+        id={id}
+        aria-invalid={invalid || undefined}
+        disabled={disabled}
+        className={`${className} ${inputLook}`}
+      />
+    </div>
+  );
+}
+
 // The label spans the row above the input, and the controls after the input
-// stay outside the Field so its label names the input alone.
+// stay outside the label so it names the input alone.
 export function AmountInput({
   label,
   value,
@@ -137,14 +171,16 @@ export function AmountInput({
   onChange: (value: string) => void;
 }) {
   return (
-    <Field.Root invalid={invalid} disabled={disabled} className="contents">
-      <Field.Label className={`col-span-full ${labelLook}`}>{label}</Field.Label>
-      <Input
-        inputMode={inputMode}
-        value={value}
-        onValueChange={onChange}
-        className={`w-20 ${inputLook}`}
-      />
-    </Field.Root>
+    <SettingInput
+      label={label}
+      labelClassName={`col-span-full ${labelLook}`}
+      wrapperClassName="contents"
+      invalid={invalid}
+      disabled={disabled}
+      inputMode={inputMode}
+      value={value}
+      onValueChange={onChange}
+      className="w-20"
+    />
   );
 }

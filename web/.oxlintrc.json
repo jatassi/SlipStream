@@ -117,8 +117,12 @@
         ],
         "patterns": [
           {
-            "group": ["@base-ui/react", "@base-ui/react/*"],
-            "message": "compose @jatassi/kit through SlipStream's wrappers in src/ui"
+            "group": ["@base-ui/**", "@ui-sdk/**"],
+            "message": "compose @jatassi/kit through SlipStream's wrappers in src/ui; Base UI and UI SDK reach a screen only through the kit"
+          },
+          {
+            "group": ["@jatassi/kit", "@jatassi/kit/**"],
+            "message": "compose @jatassi/kit through SlipStream's wrappers in src/ui, such as Button, Menu and Sheet"
           },
           {
             "group": ["@hugeicons-pro/*"],
@@ -396,6 +400,10 @@
             ],
             "patterns": [
               {
+                "group": ["@base-ui/**", "@ui-sdk/**"],
+                "message": "compose @jatassi/kit's own exports; Base UI and UI SDK reach src/ui only through the kit"
+              },
+              {
                 "group": ["@hugeicons-pro/*"],
                 "message": "only the Hugeicons free set ships"
               },
@@ -458,8 +466,12 @@
             ],
             "patterns": [
               {
-                "group": ["@base-ui/react", "@base-ui/react/*"],
-                "message": "compose @jatassi/kit through SlipStream's wrappers in src/ui"
+                "group": ["@base-ui/**", "@ui-sdk/**"],
+                "message": "compose @jatassi/kit through SlipStream's wrappers in src/ui; Base UI and UI SDK reach a screen only through the kit"
+              },
+              {
+                "group": ["@jatassi/kit", "@jatassi/kit/**"],
+                "message": "compose @jatassi/kit through SlipStream's wrappers in src/ui, such as Button, Menu and Sheet"
               },
               {
                 "group": ["@hugeicons-pro/*"],
@@ -520,8 +532,12 @@
             ],
             "patterns": [
               {
-                "group": ["@base-ui/react", "@base-ui/react/*"],
-                "message": "compose @jatassi/kit through SlipStream's wrappers in src/ui"
+                "group": ["@base-ui/**", "@ui-sdk/**"],
+                "message": "compose @jatassi/kit through SlipStream's wrappers in src/ui; Base UI and UI SDK reach a screen only through the kit"
+              },
+              {
+                "group": ["@jatassi/kit", "@jatassi/kit/**"],
+                "message": "compose @jatassi/kit through SlipStream's wrappers in src/ui, such as Button, Menu and Sheet"
               },
               {
                 "group": ["@hugeicons-pro/*"],
@@ -583,8 +599,12 @@
             ],
             "patterns": [
               {
-                "group": ["@base-ui/react", "@base-ui/react/*"],
-                "message": "compose @jatassi/kit through SlipStream's wrappers in src/ui"
+                "group": ["@base-ui/**", "@ui-sdk/**"],
+                "message": "compose @jatassi/kit through SlipStream's wrappers in src/ui; Base UI and UI SDK reach a screen only through the kit"
+              },
+              {
+                "group": ["@jatassi/kit", "@jatassi/kit/**"],
+                "message": "compose @jatassi/kit through SlipStream's wrappers in src/ui, such as Button, Menu and Sheet"
               },
               {
                 "group": ["@hugeicons-pro/*"],
@@ -641,8 +661,12 @@
             ],
             "patterns": [
               {
-                "group": ["@base-ui/react", "@base-ui/react/*"],
-                "message": "compose @jatassi/kit through SlipStream's wrappers in src/ui"
+                "group": ["@base-ui/**", "@ui-sdk/**"],
+                "message": "compose @jatassi/kit through SlipStream's wrappers in src/ui; Base UI and UI SDK reach a screen only through the kit"
+              },
+              {
+                "group": ["@jatassi/kit", "@jatassi/kit/**"],
+                "message": "compose @jatassi/kit through SlipStream's wrappers in src/ui, such as Button, Menu and Sheet"
               },
               {
                 "group": ["@hugeicons-pro/*"],

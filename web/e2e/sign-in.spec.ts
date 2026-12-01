@@ -13,7 +13,10 @@ test("sign-in returns to the page asked for and sign-out ends the session @platf
   expect(page.url()).toBe(`${world.baseURL}/sign-in?redirect=%2Fsystem`);
 
   await submitPin(page, email, "1357");
-  await expect(page.getByRole("alert")).toHaveText("The email or PIN is wrong");
+  // UI SDK's assertive live region is an alert too, empty until it announces.
+  await expect(page.getByRole("alert").filter({ hasText: /\S/u })).toHaveText(
+    "The email or PIN is wrong",
+  );
   await expect(page.getByRole("textbox", { name: "PIN", exact: true })).toHaveValue("");
   await expectAccessible(page);
 

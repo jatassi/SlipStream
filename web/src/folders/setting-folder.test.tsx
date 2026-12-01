@@ -6,6 +6,7 @@ import type { SettingFolderField } from "../api/gen/model";
 import { serveFolderSetting as serve } from "../test/folder-setting";
 import { renderQueried } from "../test/folders";
 import { media } from "../test/roots";
+import { dialogGone } from "../test/dialogs";
 import { SettingField } from "../ui/setting-field";
 
 const downloads: SettingFolderField = {
@@ -62,6 +63,7 @@ test("Browse picks a folder on the setting's Node and Save sends its path", asyn
   await userEvent.click(dialog.getByRole("option", { name: "incoming" }));
   await userEvent.click(dialog.getByRole("button", { name: "Use incoming" }));
   await expect.element(folder()).toHaveValue("/srv/media/incoming");
+  await dialogGone(dialog);
   await userEvent.click(page.getByRole("button", { name: "Save" }));
   expect(onSave).toHaveBeenCalledExactlyOnceWith("/srv/media/incoming");
 });

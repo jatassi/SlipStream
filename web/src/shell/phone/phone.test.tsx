@@ -7,6 +7,7 @@ import {
   getListContentTypesMockHandler,
   getListLibraryMockHandler,
 } from "../../api/gen/query/works/works.msw";
+import { dialogGone } from "../../test/dialogs";
 import { cinema, orchardId, orchardRow } from "../../test/library";
 
 import { asPhone } from "../../test/viewport";
@@ -80,7 +81,7 @@ test("the phone shell has a tab bar with the Activity count as a badge, and More
   await expect
     .element(sheet.getByRole("button", { name: /^Nodes/u }))
     .toHaveTextContent("Nodes needs attention");
-  expect(texts(sheet.getByRole("button"))).toEqual(moreButtons);
+  expect(texts(sheet.getByRole("button").filter({ hasText: /./u }))).toEqual(moreButtons);
   const startup = sheet.getByRole("switch", { name: "Startup animation" });
   await expect.element(startup).toBeChecked();
   await userEvent.click(sheet.getByText("Startup animation"));
@@ -93,16 +94,16 @@ test("the phone shell has a tab bar with the Activity count as a badge, and More
     .not.toHaveAttribute("aria-current");
 });
 
-test("on a phone a menu opens as an action sheet, and More reaches each Content Type's library under the Library tab and the portal", async () => {
+test("on a phone Add lists each Content Type, and More reaches each Content Type's library under the Library tab and the portal", async () => {
   await asPhone();
   const { router } = renderApp({
     path: "/library",
     handlers: [getListContentTypesMockHandler({ contentTypes: [cinema] })],
   });
   await userEvent.click(page.getByRole("button", { name: "Add" }));
-  const actions = page.getByRole("dialog", { name: "Add a Work" });
-  await expect.element(actions.getByRole("button", { name: "Add a film" })).toBeVisible();
-  await userEvent.click(actions.getByRole("button", { name: "Cancel" }));
+  const actions = page.getByRole("menu", { name: "Add a Work" });
+  await expect.element(actions.getByRole("menuitem", { name: "Add a film" })).toBeVisible();
+  await userEvent.keyboard("{Escape}");
   await expect.element(actions).not.toBeInTheDocument();
 
   const more = page.getByRole("dialog", { name: "More" });
@@ -113,6 +114,7 @@ test("on a phone a menu opens as an action sheet, and More reaches each Content 
   await expect
     .element(tabs().getByRole("link", { name: "Library" }))
     .toHaveAttribute("aria-current", "true");
+  await dialogGone(more);
 
   await userEvent.click(tabs().getByRole("button", { name: "More" }));
   await userEvent.click(more.getByRole("button", { name: "Open the portal" }));

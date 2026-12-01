@@ -59,10 +59,10 @@ test("on a phone a filled cell's menu holds Manual search alone", async () => {
   await asPhone();
   const { manual } = open(filled);
   await userEvent.click(main().getByRole("button", { name: "Search for 1080p, Any cut" }));
-  const actions = page.getByRole("dialog", { name: "Actions for 1080p, Any cut" });
-  await expect.element(actions.getByRole("button", { name: "Manual search" })).toBeVisible();
-  expect(actions.getByRole("button", { name: "Search", exact: true }).elements()).toHaveLength(0);
-  await userEvent.click(actions.getByRole("button", { name: "Manual search" }));
+  const actions = page.getByRole("menu", { name: "Actions for 1080p, Any cut" });
+  await expect.element(actions.getByRole("menuitem", { name: "Manual search" })).toBeVisible();
+  expect(actions.getByRole("menuitem", { name: "Search", exact: true }).elements()).toHaveLength(0);
+  await userEvent.click(actions.getByRole("menuitem", { name: "Manual search" }));
   await expect.element(sheet()).toBeVisible();
   await expect.poll(() => manual.started).toEqual([cellOf(starter.id)]);
 });

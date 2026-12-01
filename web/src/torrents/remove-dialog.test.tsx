@@ -6,6 +6,7 @@ import { downloading as grab } from "../test/grabs";
 import { liveServer } from "../test/live-server";
 import { renderApp } from "../test/render-app";
 import { actionsServer, harvestId, orchardId, torrent, torrentsServer } from "../test/torrents";
+import { dialogGone } from "../test/dialogs";
 
 const orchard = torrent({
   state: "downloading",
@@ -143,6 +144,7 @@ test("picked rows pause together and a bulk remove names the count", async () =>
   await expect.element(dialog).toMatchTextContent("Files in your library stay.");
   await userEvent.click(dialog.getByRole("button", { name: "Remove" }));
   await expect.element(notices().getByText("Removing 3 torrents.")).toBeVisible();
+  await dialogGone(dialog);
 
   await userEvent.click(bar.getByRole("button", { name: "Clear" }));
   await expect.element(bar).not.toBeInTheDocument();

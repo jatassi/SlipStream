@@ -7,6 +7,7 @@ import { commands } from "vitest/browser";
 import { writePref } from "../shell/prefs";
 import { thisPage } from "../shell/reload";
 import { resetPage } from "../shell/store";
+import { isAnnouncer, mountKitHosts } from "./kit-hosts";
 import { unmountApps } from "./render-app";
 import { restoreViewport } from "./viewport";
 import { worker } from "./worker";
@@ -44,6 +45,7 @@ let shipped: readonly Element[] = [];
 let reloaded = false;
 
 beforeAll(() => {
+  mountKitHosts();
   shipped = [...document.body.children];
 });
 
@@ -56,8 +58,11 @@ function leaveThePageAsLoaded() {
   for (const element of left) {
     element.remove();
   }
+  // The kit's live regions outlast any one app, and come back on the next
+  // announcement.
+  const leaked = left.filter((element) => !isAnnouncer(element));
   const leaks = [
-    left.length > 0 && `${left.length} element(s) left in the body after the apps unmounted`,
+    leaked.length > 0 && `${leaked.length} element(s) left in the body after the apps unmounted`,
     vi.isFakeTimers() && "fake timers still on: end them with vi.useRealTimers()",
     reloaded && "the page reloaded: stand in for thisPage.reload in a test that expects it",
   ].filter((leak) => leak !== false);
@@ -69,8 +74,8 @@ function leaveThePageAsLoaded() {
 }
 
 // onTestFinished hooks run last-registered first: a test's own hooks release
-// held requests, then its apps settle and unmount, then its handlers go, and
-// last the page goes back as it loaded.
+// held requests, then its toasts close, then its apps settle and unmount, then
+// its handlers go, and last the page goes back as it loaded.
 beforeEach(async () => {
   onTestFinished(leaveThePageAsLoaded);
   vi.spyOn(thisPage, "reload").mockImplementation(() => {
@@ -89,7 +94,18 @@ beforeEach(async () => {
     worker.resetHandlers();
   });
   onTestFinished(unmountApps);
+  onTestFinished(dismissToasts);
 });
+
+// The kit's toast queue outlasts the apps, so a test's toasts close before
+// they unmount, or the next app shows them.
+function dismissToasts() {
+  for (const dismiss of document.querySelectorAll<HTMLElement>(
+    '[aria-label="Messages"] button[aria-label="Dismiss"]',
+  )) {
+    dismiss.click();
+  }
+}
 
 afterAll(async () => {
   await worker.stop();

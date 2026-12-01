@@ -2,7 +2,6 @@ import { z } from "zod";
 
 import { type World, expect, test } from "./fixtures.ts";
 import { add } from "./library.ts";
-import { isPhone } from "./shell.ts";
 import { clickWhenStill } from "./still.ts";
 
 test.use({ scenario: "conversion" });
@@ -75,7 +74,7 @@ test("adding a made-from Target to a Profile with files asks what to convert in 
   await page.goto(`/settings/profiles/${films}`);
   await page.getByRole("button", { name: "Add Target" }).click();
   await clickWhenStill(
-    page.getByRole(isPhone(page) ? "button" : "menuitem", {
+    page.getByRole("menuitem", {
       name: "720p mobile",
       exact: true,
     }),

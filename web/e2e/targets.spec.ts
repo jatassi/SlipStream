@@ -13,9 +13,7 @@ async function openTargets(page: Page) {
 
 async function choose(page: Page, popup: string, item: string) {
   await clickWhenStill(
-    page
-      .getByRole(isPhone(page) ? "dialog" : "menu", { name: popup })
-      .getByRole(isPhone(page) ? "button" : "menuitem", { name: item }),
+    page.getByRole("menu", { name: popup }).getByRole("menuitem", { name: item }),
   );
 }
 
@@ -48,9 +46,16 @@ async function tickAcross(page: Page) {
 
   const lines = await ranked.locator("label").evaluateAll((labels) =>
     labels.map((label) => {
-      const range = document.createRange();
-      range.selectNode(label.lastChild ?? label);
-      return new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size;
+      const tops = new Set<number>();
+      const texts = document.createTreeWalker(label, NodeFilter.SHOW_TEXT);
+      for (let text = texts.nextNode(); text !== null; text = texts.nextNode()) {
+        const range = document.createRange();
+        range.selectNodeContents(text);
+        for (const rect of range.getClientRects()) {
+          tops.add(Math.round(rect.top));
+        }
+      }
+      return tops.size;
     }),
   );
   expect(lines, "every ranked quality's name sits on one line").toEqual(lines.map(() => 1));

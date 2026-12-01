@@ -45,7 +45,7 @@ export function GrabRecord({ grab }: { grab: GrabsGrab }) {
 export function GrabStages({ grab }: { grab: GrabsGrab }) {
   return (
     <section aria-label="Stages">
-      <ol className="flex flex-col gap-1">
+      <ol className="flex flex-col gap-2">
         {grab.history.map((entered) => (
           <li key={entered.stage} className="flex justify-between gap-4">
             <span className="text-text">{stageWord[entered.stage]}</span>

@@ -14,7 +14,7 @@ export function MoreSheet({ rows }: { rows: readonly ShownRow[] }) {
   const account = useAccount();
   const [startupOn, setStartupOn] = useStartupOn();
   return (
-    <Sheet label="More" open={useMoreOpen()} onOpenChange={setMoreOpen}>
+    <Sheet label="More" fill open={useMoreOpen()} onOpenChange={setMoreOpen}>
       <MoreNav rows={rows} />
       <SheetGroup>
         <div className="flex h-(--menu-item-height) items-center gap-3 px-4">

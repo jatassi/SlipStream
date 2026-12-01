@@ -56,31 +56,31 @@ const decisionTerms = {
   direct_play: {
     word: "Direct play",
     icon: PlayIcon,
-    tone: "neutral",
+    tone: "info",
     definition: "The player plays the original file.",
   },
   direct_stream: {
     word: "Direct stream",
     icon: PackageMovingIcon,
-    tone: "neutral",
+    tone: "info",
     definition:
       "The server copies the file's streams into a new container without transcoding them.",
   },
   transcode: {
     word: "Transcode",
     icon: ArrowReloadHorizontalIcon,
-    tone: "neutral",
+    tone: "info",
     definition:
       "The server re-encodes the video or audio into a format the player can play, or burns in the subtitles.",
   },
   hardware_transcode: {
     word: "Hardware transcode",
     icon: CpuIcon,
-    tone: "neutral",
+    tone: "info",
     definition:
       "The server re-encodes the file on its graphics hardware into a format the player can play.",
   },
-} as const satisfies TermsFor<Shown, "neutral">;
+} as const satisfies TermsFor<Shown, "info">;
 
 /** The standard name for what the server does with the file, with its definition. */
 export function decisionTerm(play: Pick<Session, "decision" | "hardware">): StatusMark {

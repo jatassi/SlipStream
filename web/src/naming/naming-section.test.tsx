@@ -147,6 +147,7 @@ test("a template previews the draft's paths and the save check's sentence, and a
   const samples = card.getByRole("list", { name: "Film file samples" });
   await expect.element(samples.getByText(`${defaultFile}.mkv`)).toBeVisible();
 
+  await userEvent.click(file);
   await userEvent.fill(file, "{Film Title} {(Year)}");
   await expect.element(samples.getByText("{Film Title} {(Year)}.mkv")).toBeVisible();
   await expect.element(card.getByRole("alert").filter({ hasText: noTarget }).first()).toBeVisible();
@@ -165,6 +166,7 @@ test("typing { suggests the field's tokens, and Enter puts the active one in pla
   openNaming([films()]);
   const card = await openDetails("Films");
   const file = card.getByRole("combobox", { name: "Film file" });
+  await userEvent.click(file);
   await userEvent.fill(file, "{Film Title} - {rel");
   const listbox = page.getByRole("listbox", { name: "Tokens" });
   const options = listbox.getByRole("option");
@@ -180,6 +182,7 @@ test("the token builder builds a token from its controls and inserts it at the c
   openNaming([films()]);
   const card = await openDetails("Films");
   const folder = card.getByRole("combobox", { name: "Film folder" });
+  await userEvent.click(folder);
   await userEvent.fill(folder, "{Film Title} ");
   await userEvent.click(card.getByRole("button", { name: "Tokens for Film folder" }));
 

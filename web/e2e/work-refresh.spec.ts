@@ -53,7 +53,5 @@ test("Refresh metadata reads the source again, and a Work the source drops says 
   await screenshotWholePage(page, testInfo.outputPath("gone-upstream.png"));
 
   await page.getByRole("button", { name: "More actions for The Salt Road" }).click();
-  await expect(
-    page.getByRole(isPhone(page) ? "button" : "menuitem", { name: "Refresh metadata" }),
-  ).toBeDisabled();
+  await expect(page.getByRole("menuitem", { name: "Refresh metadata" })).toBeDisabled();
 });

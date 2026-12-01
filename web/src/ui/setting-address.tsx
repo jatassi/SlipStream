@@ -1,5 +1,3 @@
-import { Field } from "@base-ui/react/field";
-import { Input } from "@base-ui/react/input";
 import { useState } from "react";
 
 import type { SettingListenAt, SettingListenAtHost } from "../api/gen/model";
@@ -12,7 +10,7 @@ import {
   SaveButton,
   controlRow,
   defaultHint,
-  inputLook,
+  SettingInput,
   labelLook,
   onSubmit,
   unitLook,
@@ -65,17 +63,19 @@ function PartInput({
   onChange: (value: string) => void;
 }) {
   return (
-    <Field.Root invalid={invalid} disabled={disabled} className="flex items-center gap-2">
-      <Field.Label className={unitLook}>{label}</Field.Label>
-      <Input
-        inputMode={inputMode}
-        autoComplete="off"
-        spellCheck={false}
-        value={value}
-        onValueChange={onChange}
-        className={`${className} ${inputLook}`}
-      />
-    </Field.Root>
+    <SettingInput
+      label={label}
+      labelClassName={unitLook}
+      wrapperClassName="flex items-center gap-2"
+      invalid={invalid}
+      disabled={disabled}
+      inputMode={inputMode}
+      autoComplete="off"
+      spellCheck={false}
+      value={value}
+      onValueChange={onChange}
+      className={className}
+    />
   );
 }
 
