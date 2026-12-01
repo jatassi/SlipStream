@@ -11,6 +11,7 @@ const { chromium } = createRequire(new URL("../../web/package.json", import.meta
 const FPS = 60;
 const SHARDS = 4;
 const here = fileURLToPath(new URL(".", import.meta.url));
+const kitTokens = fileURLToPath(new URL("../../web/node_modules/@jatassi/kit/dist/tokens.css", import.meta.url));
 const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png" };
 const frames = mkdtempSync(join(tmpdir(), "slipstream-startup-"));
 
@@ -22,7 +23,7 @@ const server = createServer((req, res) => {
     res.writeHead(404).end();
     return;
   }
-  res.writeHead(200, { "Content-Type": type }).end(readFileSync(join(here, name)));
+  res.writeHead(200, { "Content-Type": type }).end(readFileSync(name === "tokens.css" ? kitTokens : join(here, name)));
 });
 await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
 const url = `http://127.0.0.1:${server.address().port}/startup.html?still`;
