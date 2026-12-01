@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"sync/atomic"
@@ -332,8 +333,14 @@ func assertRolledBackFiles(t *testing.T, env Env, p program, restarts int32, spa
 	if !ok || r.RolledBack == nil || r.RolledBack.Reason != lifecycle.BackupFailed || r.Backup.Name != "" || (r.RolledBack.Space != nil) != space {
 		t.Fatalf("record = %+v, want a files-only backup_failed rollback, space %t", record(t, env), space)
 	}
-	if at, beside := p.at(t); at != fromVersion || len(beside) != 0 || restarts != 1 {
-		t.Fatalf("%s at the path with %v beside it, %d restarts; want %s alone, started once", at, beside, restarts, fromVersion)
+	// A Windows put-back renames the running file to slipstream.new, which
+	// the next start deletes.
+	var aside []string
+	if runtime.GOOS == "windows" {
+		aside = []string{"slipstream.new"}
+	}
+	if at, beside := p.at(t); at != fromVersion || !slices.Equal(beside, aside) || restarts != 1 {
+		t.Fatalf("%s at the path with %v beside it, %d restarts; want %s with %v beside it, started once", at, beside, restarts, fromVersion, aside)
 	}
 }
 
