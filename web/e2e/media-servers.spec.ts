@@ -42,11 +42,7 @@ async function saveMappings(page: Page, name: string, elsewhere: string): Promis
       .filter({ hasText: `On ${on}` })
       .getByRole("switch", { name: `In a ${name} library` });
   await expect(shown(elsewhere)).toHaveCount(2);
-  try {
-    await shown(elsewhere).nth(0).click({ timeout: 60_000 });
-  } finally {
-    console.log(`PROBE ${test.info().project.name} ${test.info().repeatEachIndex}\n${(await page.evaluate(() => (window as unknown as { __log?: string[] }).__log ?? []).catch(() => ["page gone"])).join("\n")}\nEND PROBE`);
-  }
+  await shown(elsewhere).nth(0).click();
   await shown(elsewhere).nth(1).click();
   await expect(shown(elsewhere).nth(0)).not.toBeChecked();
   await expect(shown(elsewhere).nth(1)).not.toBeChecked();
@@ -73,40 +69,6 @@ async function addThroughTheSheet(page: Page, world: World, kind: string, name: 
   await fields
     .getByRole("textbox", { name: "Fallback address" })
     .fill(front(world.manifest, id, "home"));
-  await page.evaluate(() => {
-    const log: string[] = [];
-    (window as unknown as { __log: string[] }).__log = log;
-    const say = (m: string) => log.push(`${Math.round(performance.now())} ${m}`);
-    const rect = (el: Element | null | undefined) => {
-      if (!el) return "none";
-      const r = el.getBoundingClientRect();
-      return `${Math.round(r.top)}..${Math.round(r.bottom)}`;
-    };
-    const sw = () => rect([...document.querySelectorAll('[data-role="sheet"] [role="switch"]')].at(-2));
-    const host = document.querySelector('[data-role="sheet"]')?.parentElement;
-    say(`env scrollend=${host ? "onscrollend" in host : "?"} timeline=${typeof (window as unknown as { ScrollTimeline?: unknown }).ScrollTimeline} coarse=${matchMedia("(pointer: coarse)").matches} vv=${visualViewport?.height} ih=${innerHeight} hostH=${host?.clientHeight} top=${host?.scrollTop}`);
-    document.addEventListener("scroll", (e) => {
-      const t = e.target as HTMLElement;
-      say(`scroll ${t === host ? "host" : (t.className?.toString?.() ?? "doc").slice(0, 30)} top=${Math.round(t.scrollTop ?? 0)} sheet=${rect(document.querySelector('[data-role="sheet"]'))} sw=${sw()}`);
-    }, true);
-    document.addEventListener("scrollend", (e) => say(`scrollend ${(e.target as HTMLElement) === host ? "host" : "other"}`), true);
-    new MutationObserver((records) => {
-      for (const r of records) {
-        const el = r.target as HTMLElement;
-        if (el.matches?.('[data-role="sheet"]')) say(`attr ${r.attributeName}=${el.getAttribute(r.attributeName!)} sheet=${rect(el)} sw=${sw()}`);
-      }
-    }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ["data-snap-point", "data-ending-style", "data-closed", "data-expanded", "data-dragging", "aria-label"] });
-    for (const type of ["pointerdown", "pointerup", "click", "touchstart"]) {
-      document.addEventListener(type, () => say(`${type} sw=${sw()}`), true);
-    }
-    let frames = 0;
-    const tick = () => {
-      frames += 1;
-      if (frames % 10 === 0 || frames < 200) say(`frame sheet=${rect(document.querySelector('[data-role="sheet"]'))} sw=${sw()} top=${Math.round(host?.scrollTop ?? -1)} anims=${document.querySelector('[data-role="sheet"]')?.getAnimations().length}`);
-      if (frames < 2000) requestAnimationFrame(tick);
-    };
-    requestAnimationFrame(tick);
-  });
   await fields.getByRole("button", { name: "Save" }).click();
   await saveMappings(page, name, "home");
 }
