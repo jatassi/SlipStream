@@ -13,6 +13,13 @@ export const shellNav = (page: Page) =>
 // A nav row's name carries its count, as in "Activity 2 live".
 const named = (label: string) => new RegExp(`^${label}\\b`, "u");
 
+/** A Nodes list row's link reads its lamp's word, then the Node's name. */
+export const nodeRowName = (name: string) =>
+  new RegExp(
+    `^(?:Online|Reconnecting|Offline(?: too long)?|On another version|Restarting) ${name} `,
+    "u",
+  );
+
 export async function navigate(page: Page, to: Destination): Promise<void> {
   await shellNav(page).waitFor();
   if (!isPhone(page)) {
@@ -50,7 +57,7 @@ export async function openNode(page: Page, name: string): Promise<void> {
   await page.getByRole("navigation", { name: "View" }).getByRole("link", { name: "List" }).click();
   await page
     .getByRole("list", { name: "Nodes list" })
-    .getByRole("link", { name: named(name) })
+    .getByRole("link", { name: nodeRowName(name) })
     .click();
   await page.getByRole("heading", { name, level: 1 }).waitFor();
 }
