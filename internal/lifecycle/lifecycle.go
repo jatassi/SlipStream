@@ -378,7 +378,7 @@ func (d Dir) Read() (op Op, ok bool, err error) {
 		if missing {
 			return nil
 		}
-		return err
+		return err //nolint:wrapcheck // Read wraps it below
 	})
 	if missing {
 		return nil, false, nil
