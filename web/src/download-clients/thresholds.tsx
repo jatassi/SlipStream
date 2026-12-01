@@ -3,7 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import type { DownloadclientsThresholds } from "../api/gen/model";
 import { setDownloadClientThresholds } from "../api/gen/query/downloadclients/downloadclients";
 import { adoptThresholds } from "../live/adopt";
-import { Section } from "../ui/section";
+import { Tray } from "../ui/tray";
 import { SettingField, SettingGroup } from "../ui/setting-field";
 import { toast } from "../ui/toast";
 
@@ -40,13 +40,13 @@ export function Thresholds({ thresholds }: { thresholds: DownloadclientsThreshol
     toast("Download Clients settings saved");
   };
   return sections.map(({ title, about, keys }) => (
-    <Section key={title} title={title}>
+    <Tray key={title} title={title}>
       <p className="mb-3 text-muted">{about}</p>
       <SettingGroup>
         {keys.map((key) => (
           <SettingField key={key} field={thresholds[key]} onSave={(value) => save(key, value)} />
         ))}
       </SettingGroup>
-    </Section>
+    </Tray>
   ));
 }

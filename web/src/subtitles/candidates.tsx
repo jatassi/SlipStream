@@ -151,10 +151,7 @@ function CandidateList({
   firstIsBest: boolean;
 }) {
   return (
-    <ul
-      aria-label={label}
-      className="divide-y divide-line rounded-card bg-panel ring-1 ring-line ring-inset"
-    >
+    <ul aria-label={label} className="divide-y divide-line rounded-card bg-lift-content">
       {candidates.map((candidate, index) => (
         <Card
           key={candidate.key}

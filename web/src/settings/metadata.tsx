@@ -9,7 +9,7 @@ import {
 } from "../api/gen/query/metadata/metadata";
 import { ensureQuery, freshQuery } from "../api/query-client";
 import { Details } from "../ui/details";
-import { Section } from "../ui/section";
+import { Tray } from "../ui/tray";
 import { SettingField, SettingGroup } from "../ui/setting-field";
 import { ClearCache } from "./metadata-cache";
 import { MetadataProviders } from "./metadata-providers";
@@ -40,7 +40,7 @@ function MetadataSettings() {
   return (
     <>
       <MetadataProviders />
-      <Section title="Metadata">
+      <Tray title="Metadata">
         <Details
           summary={`Titles and overviews are in ${optionLabel(language)}, and release dates and certifications come from ${optionLabel(region)}. Pick the language you read and the country you watch in. The other settings suit most libraries.`}
           action={
@@ -62,7 +62,7 @@ function MetadataSettings() {
             <ClearCache />
           </div>
         </Details>
-      </Section>
+      </Tray>
     </>
   );
 }

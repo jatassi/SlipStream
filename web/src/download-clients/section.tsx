@@ -11,7 +11,7 @@ import {
 import { ensureQuery, freshQuery } from "../api/query-client";
 import type { SettingsSection } from "../settings/section";
 import { Empty } from "../ui/empty";
-import { Section } from "../ui/section";
+import { Tray } from "../ui/tray";
 import { NodeCard } from "./node-card";
 import { Thresholds } from "./thresholds";
 import { Unattached } from "./unattached";
@@ -22,7 +22,7 @@ function DownloadClientsSection() {
   const downloading = cards.map((card) => ({ id: card.nodeId, name: card.nodeName }));
   return (
     <>
-      <Section title="Clients">
+      <Tray title="Clients">
         {cards.length === 0 ? (
           <Empty look="sheet">
             No Node downloads yet. Give a Node the Downloading Role on the{" "}
@@ -38,7 +38,7 @@ function DownloadClientsSection() {
             ))}
           </div>
         )}
-      </Section>
+      </Tray>
       {orphans.length > 0 && <Unattached orphans={orphans} kinds={kinds} nodes={nodes} />}
       <Thresholds thresholds={thresholds} />
     </>

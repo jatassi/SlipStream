@@ -8,6 +8,7 @@ import { kinds } from "./setting-kinds";
 import { Hints, Lock, Refusal, appliesHint, useSave } from "./setting-parts";
 import { Sheet, SheetCancel } from "./sheet";
 import { useShell } from "./shell-context";
+import { useInTray } from "./tray";
 
 export type { Setting, SettingKind } from "./setting-kind";
 
@@ -191,9 +192,21 @@ export function SettingField<K extends SettingKind>(props: SettingFieldProps<K>)
   );
 }
 
+const rows = "flex flex-col *:px-4 *:py-3.5 *:not-first:shadow-[inset_0_1px_0_var(--line)]";
+
+/**
+ * Settings one per row. Inside a Tray the rows reach its edges; elsewhere
+ * they sit on their own surface, lifted from the panel like a tray's body.
+ */
 export function SettingGroup({ children }: { children: ReactNode }) {
-  return (
-    <div className="flex flex-col rounded-card bg-panel ring-1 ring-line ring-inset *:px-4 *:py-3.5 *:not-first:shadow-[inset_0_1px_0_var(--line)]">
+  return useInTray() ? (
+    <div
+      className={`-mx-4 ${rows} first:-mt-4 last:-mb-4 not-first:shadow-[inset_0_1px_0_var(--line)]`}
+    >
+      {children}
+    </div>
+  ) : (
+    <div className={`${rows} rounded-surface bg-lift-content ring-1 ring-line ring-inset`}>
       {children}
     </div>
   );

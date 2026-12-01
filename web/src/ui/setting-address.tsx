@@ -8,7 +8,6 @@ import {
   type Draft,
   type Kind,
   SaveButton,
-  controlRow,
   defaultHint,
   SettingInput,
   labelLook,
@@ -65,8 +64,6 @@ function PartInput({
   return (
     <SettingInput
       label={label}
-      labelClassName={unitLook}
-      wrapperClassName="flex items-center gap-2"
       invalid={invalid}
       disabled={disabled}
       inputMode={inputMode}
@@ -233,20 +230,19 @@ function ListenControl({ field, busy, invalid, disabled, submit, onEdit }: Contr
         disabled={disabled || busy}
         onChange={edited(setHost)}
       />
-      <div className={controlRow}>
-        <AmountInput
-          label="Port"
-          value={amount}
-          invalid={invalid}
-          disabled={disabled}
-          inputMode="numeric"
-          onChange={edited(setAmount)}
-        />
+      <AmountInput
+        label="Port"
+        value={amount}
+        invalid={invalid}
+        disabled={disabled}
+        inputMode="numeric"
+        onChange={edited(setAmount)}
+      >
         <SaveButton
           shown={host !== saved.host || amount.trim() !== String(saved.port)}
           busy={busy}
         />
-      </div>
+      </AmountInput>
       {host === "all" && saved.host === "local" && <AllNetworksWarning />}
     </form>
   );

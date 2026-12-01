@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 import { Button } from "../ui/button";
-import { Section } from "../ui/section";
+import { Tray } from "../ui/tray";
 import { SignalLine } from "../ui/signal-line";
 import { refusalOf } from "./attempt";
 import type { EditorSection } from "./editor";
@@ -67,9 +67,9 @@ export function SectionEditor<Draft>({
   return (
     <div className="flex max-w-[880px] flex-col">
       {sections.map((section) => (
-        <Section key={section.id} id={section.id} title={section.label}>
+        <Tray key={section.id} id={section.id} title={section.label}>
           <section.component draft={draft} onChange={setDraft} />
-        </Section>
+        </Tray>
       ))}
       <SaveBar draft={draft} save={save} problemsOf={problemsOf} />
     </div>

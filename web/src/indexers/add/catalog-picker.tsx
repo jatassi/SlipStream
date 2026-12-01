@@ -171,7 +171,7 @@ export function CatalogPicker({
         languages={languagesOf(catalog.entries)}
         onChange={change}
       />
-      <div className="flex h-[min(60vh,560px)] flex-col overflow-hidden rounded-card bg-panel ring-1 ring-line ring-inset">
+      <div className="flex h-[min(60vh,560px)] flex-col overflow-hidden rounded-card bg-lift-content">
         <Rows id={listId} shown={shown} active={active} query={filter.query} onPick={onPick} />
       </div>
     </div>

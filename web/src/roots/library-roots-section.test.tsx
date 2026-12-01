@@ -24,12 +24,12 @@ const rowTexts = (table: string) =>
 test("Library roots lists each Content Type's roots with the default, the Node, free space and what each holds", async () => {
   serveRoots({ roots: [filmsRoot, archiveRoot] });
   openRoots();
-  await expect.element(page.getByRole("heading", { name: "Films 2", level: 2 })).toBeVisible();
+  await expect.element(page.getByRole("heading", { name: "Films", level: 2 })).toBeVisible();
   expect(rowTexts("Films roots")).toEqual([
     "/srv/media/filmsDefaultNot scanned yet.Onlinehome1.2 TB free12 Films, 910 GB",
     "/mnt/archive/filmsThe folder is there but looks unmountedNot scanned yet.OnlinehomeFree space not read yet3 Films, 0 bytes",
   ]);
-  await expect.element(page.getByRole("heading", { name: "Zines 0", level: 2 })).toBeVisible();
+  await expect.element(page.getByRole("heading", { name: "Zines", level: 2 })).toBeVisible();
   await expect.element(page.getByText("Add a library root to hold Zines.")).toBeVisible();
   await expect.element(page.getByRole("button", { name: "Add a root for Zines" })).toBeVisible();
 });
@@ -127,7 +127,7 @@ test("on phone the section is a pushed page with one root per row, and Add opens
   await asPhone();
   serveRoots({ roots: [filmsRoot, archiveRoot] });
   openRoots();
-  await expect.element(page.getByRole("heading", { name: "Films 2", level: 2 })).toBeVisible();
+  await expect.element(page.getByRole("heading", { name: "Films", level: 2 })).toBeVisible();
   await expect
     .element(page.getByRole("banner").getByRole("link", { name: "Settings" }))
     .toBeVisible();

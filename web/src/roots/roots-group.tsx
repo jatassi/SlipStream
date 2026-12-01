@@ -1,6 +1,6 @@
 import type { NodesNode, RootsNodeVolumes, RootsRoot, WorksContentType } from "../api/gen/model";
 import { Button } from "../ui/button";
-import { Section } from "../ui/section";
+import { Tray } from "../ui/tray";
 import { Table } from "../ui/table";
 import { rootColumns } from "./root-columns";
 import type { Acting } from "./acting-dialogs";
@@ -30,9 +30,9 @@ export function RootsGroup({
   onAct: (acting: Acting) => void;
 }) {
   return (
-    <Section title={type.name} count={roots.length}>
+    <Tray title={type.name} count={roots.length}>
       {roots.length === 0 ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-card bg-panel px-4 py-3.5 ring-1 ring-line ring-inset">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-card bg-lift-content px-4 py-3.5">
           <p className="text-muted">Add a library root to hold {type.work.many}.</p>
           <Button
             icon="plus"
@@ -55,6 +55,6 @@ export function RootsGroup({
           stackBelow={640}
         />
       )}
-    </Section>
+    </Tray>
   );
 }

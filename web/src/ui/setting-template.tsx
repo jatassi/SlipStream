@@ -7,7 +7,6 @@ import {
   SaveButton,
   defaultHint,
   SettingInput,
-  labelLook,
   onSubmit,
 } from "./setting-kind";
 
@@ -30,8 +29,7 @@ function TemplateControl({
     >
       <SettingInput
         label={field.label}
-        labelClassName={labelLook}
-        wrapperClassName="flex flex-col gap-1.5 self-stretch"
+        wide
         invalid={invalid}
         disabled={disabled}
         autoComplete="off"
@@ -67,8 +65,6 @@ function IPControl({ field, busy, invalid, disabled, submit, onEdit }: ControlPr
     >
       <SettingInput
         label={field.label}
-        labelClassName={labelLook}
-        wrapperClassName="flex flex-col gap-1.5"
         invalid={invalid}
         disabled={disabled}
         inputMode="text"
@@ -109,8 +105,7 @@ function FileControl({ field, busy, invalid, disabled, submit, onEdit }: Control
     >
       <SettingInput
         label={field.label}
-        labelClassName={labelLook}
-        wrapperClassName="flex flex-col gap-1.5 self-stretch"
+        wide
         invalid={invalid}
         disabled={disabled}
         autoComplete="off"

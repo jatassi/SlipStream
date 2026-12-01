@@ -132,7 +132,7 @@ function WantRow({
   onRemove: () => void;
 }) {
   return (
-    <li className="flex items-start gap-2 rounded-card bg-panel px-4 py-3 ring-1 ring-line ring-inset">
+    <li className="flex items-start gap-2 rounded-card bg-lift-content px-4 py-3">
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <WantSentence want={want} onChange={onChange} />
         <p className="text-small text-muted">{wantMeanings(want)}</p>

@@ -8,7 +8,7 @@ import type {
 import { useListHealthVolumesSuspense } from "../api/gen/query/health/health";
 import { NodeDot } from "../nodes/state-mark";
 import { Empty } from "../ui/empty";
-import { Section } from "../ui/section";
+import { Tray } from "../ui/tray";
 import { NotReporting } from "./not-reporting";
 import { VolumeRow } from "./volume-row";
 
@@ -46,7 +46,7 @@ export function StorageBlock({
 }) {
   const levelled = useListHealthVolumesSuspense().data;
   return (
-    <Section title="Storage">
+    <Tray title="Storage">
       <div className="flex flex-col gap-4">
         {volumes.length === 0 ? (
           <Empty look="sheet">No Storage Node has reported a volume yet.</Empty>
@@ -62,7 +62,7 @@ export function StorageBlock({
                   </h3>
                   <ul
                     aria-label={`Volumes on ${node?.name ?? "a removed Node"}`}
-                    className="rounded-card bg-panel ring-1 ring-line ring-inset"
+                    className="rounded-card bg-lift-content"
                   >
                     {group.volumes.map((volume) => (
                       <VolumeRow
@@ -81,6 +81,6 @@ export function StorageBlock({
         )}
         <NotReporting volumes={levelled.notReporting} />
       </div>
-    </Section>
+    </Tray>
   );
 }

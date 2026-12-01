@@ -1,5 +1,5 @@
-import { Input, type InputProps } from "@jatassi/kit";
-import { type ReactNode, useId } from "react";
+import { Field, Input, type InputProps } from "@jatassi/kit";
+import type { ReactNode } from "react";
 
 import type {
   SettingAddressField,
@@ -87,8 +87,7 @@ export const labelLook = "text-small font-strong text-muted";
 
 export const inputLook = "tabular-nums disabled:opacity-40";
 
-export const controlRow =
-  "grid grid-cols-[auto_auto_minmax(0,1fr)] items-center justify-items-start gap-x-2 gap-y-1.5";
+export const controlRow = "flex flex-wrap items-end gap-x-2 gap-y-1.5";
 
 export const unitLook = "text-body text-muted";
 
@@ -117,44 +116,50 @@ export function onSubmit(submit: () => void) {
 }
 
 /**
- * A setting's label and the kit input it names. The setting's row decides
- * whether it is invalid or disabled, and shows the reason below the control.
+ * A setting's input on the kit's Field, which names it by the label above.
+ * `children` are the controls after the input on its line, such as a unit
+ * and Save; they stay outside the label. The setting's row decides whether
+ * it is invalid or disabled, and shows the reason below the control.
  */
 export function SettingInput({
   label,
-  labelClassName,
-  wrapperClassName,
   invalid,
   disabled,
   className,
+  wide = false,
+  children,
   ...input
 }: Omit<InputProps, "id" | "aria-invalid" | "disabled" | "className" | "children"> & {
   label: string;
-  labelClassName: string;
-  wrapperClassName: string;
   invalid: boolean;
   disabled: boolean;
   className: string;
+  /** The field takes its row's width, for text that can run long. */
+  wide?: boolean;
+  children?: ReactNode;
 }) {
-  const id = useId();
+  const control = (
+    <Input
+      {...input}
+      aria-invalid={invalid || undefined}
+      disabled={disabled}
+      className={`${className} ${inputLook}`}
+    />
+  );
   return (
-    <div className={wrapperClassName}>
-      <label htmlFor={id} className={labelClassName}>
-        {label}
-      </label>
-      <Input
-        {...input}
-        id={id}
-        aria-invalid={invalid || undefined}
-        disabled={disabled}
-        className={`${className} ${inputLook}`}
-      />
-    </div>
+    <Field label={label} className={wide ? "min-w-0 self-stretch" : "min-w-0"}>
+      {children === undefined ? (
+        control
+      ) : (
+        <div className="flex flex-wrap items-center gap-2">
+          {control}
+          {children}
+        </div>
+      )}
+    </Field>
   );
 }
 
-// The label spans the row above the input, and the controls after the input
-// stay outside the label so it names the input alone.
 export function AmountInput({
   label,
   value,
@@ -162,6 +167,7 @@ export function AmountInput({
   disabled,
   inputMode,
   onChange,
+  children,
 }: {
   label: string;
   value: string;
@@ -169,18 +175,19 @@ export function AmountInput({
   disabled: boolean;
   inputMode: "decimal" | "numeric";
   onChange: (value: string) => void;
+  children?: ReactNode;
 }) {
   return (
     <SettingInput
       label={label}
-      labelClassName={`col-span-full ${labelLook}`}
-      wrapperClassName="contents"
       invalid={invalid}
       disabled={disabled}
       inputMode={inputMode}
       value={value}
       onValueChange={onChange}
       className="w-20"
-    />
+    >
+      {children}
+    </SettingInput>
   );
 }
