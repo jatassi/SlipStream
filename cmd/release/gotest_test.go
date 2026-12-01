@@ -232,14 +232,6 @@ func partWeight(p goRun, tests map[string]float64) (seconds float64, runs int) {
 	return seconds, runs
 }
 
-func sumOf(tests map[string]float64) float64 {
-	var sum float64
-	for _, name := range slices.Sorted(maps.Keys(tests)) {
-		sum += tests[name]
-	}
-	return sum
-}
-
 // splitParts lists the parts of split packages across shards, and fails
 // the test when a shard runs two parts of one package.
 func splitParts(t *testing.T, shards [][]goRun) []goRun {
@@ -415,7 +407,17 @@ func TestLoadTimings(t *testing.T) {
 				"darwin-arm64-browser-2.json": `{"target":"darwin-arm64","packages":{"browser":{"seconds":20,"tests":{"[webkit-phone] › a":20}}}}`,
 			},
 			"darwin-arm64",
-			map[string]packageTimings{"browser": {Seconds: 20, Tests: map[string]float64{"[webkit-phone] › a": 20, "[webkit-phone] › slow": 60}}},
+			map[string]packageTimings{"browser": {Seconds: 80, Tests: map[string]float64{"[webkit-phone] › a": 20, "[webkit-phone] › slow": 60}}},
+			0,
+		},
+		{
+			"grows a package by the tests it fills, at the package's own share of its tests' seconds",
+			map[string]string{
+				"linux-amd64-e2e-1.json":  `{"target":"linux-amd64","packages":{"sim":{"seconds":150,"tests":{"TestA":100,"TestB":100,"TestNew":400}}}}`,
+				"darwin-arm64-e2e-1.json": `{"target":"darwin-arm64","packages":{"sim":{"seconds":100,"tests":{"TestA":200,"TestB":200}}}}`,
+			},
+			"darwin-arm64",
+			map[string]packageTimings{"sim": {Seconds: 300, Tests: map[string]float64{"TestA": 200, "TestB": 200, "TestNew": 800}}},
 			0,
 		},
 	} {

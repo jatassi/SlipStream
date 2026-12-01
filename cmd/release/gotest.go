@@ -584,16 +584,32 @@ func loadTimings(dir, target string) (timings, error) {
 }
 
 // fillUnseenTests fills each package the target recorded with the tests
-// it never ran, from every other target in name order.
+// it never ran, from every other target in name order, and grows the
+// package's seconds by their share, so a filled test adds to its package
+// instead of shrinking every other test's weight.
 func fillUnseenTests(byTarget map[string]*timings, target string) {
-	for pkg, own := range byTarget[target].Packages {
+	packages := byTarget[target].Packages
+	for pkg, own := range packages {
 		recorded := maps.Clone(own.Tests)
 		for _, name := range slices.Sorted(maps.Keys(byTarget)) {
 			if name != target {
 				fillTests(recorded, own.Tests, byTarget[name].Packages[pkg].Tests)
 			}
 		}
+		if before := sumOf(recorded); before > 0 {
+			own.Seconds *= sumOf(own.Tests) / before
+			packages[pkg] = own
+		}
 	}
+}
+
+// sumOf sums in name order, so every shard's partition sums alike.
+func sumOf(tests map[string]float64) float64 {
+	var sum float64
+	for _, name := range slices.Sorted(maps.Keys(tests)) {
+		sum += tests[name]
+	}
+	return sum
 }
 
 // fillTests gives each test of theirs that tests lacks theirs's seconds,
