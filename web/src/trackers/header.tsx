@@ -41,9 +41,7 @@ function Stats({ stats }: { stats: TrackersStats }) {
       {shown.map(([term, value]) => (
         <div key={term} className="flex flex-col gap-0.5">
           <dt className="text-small text-muted">{term}</dt>
-          <dd className="text-body text-text tabular-nums in-data-[density=touch]:text-body">
-            {value}
-          </dd>
+          <dd className="text-body text-text tabular-nums">{value}</dd>
         </div>
       ))}
     </dl>

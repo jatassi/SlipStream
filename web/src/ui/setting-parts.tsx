@@ -7,10 +7,7 @@ import type { Setting } from "./setting-kind";
 
 export function Refusal({ error }: { error: string }) {
   return (
-    <p
-      role="alert"
-      className="flex items-center gap-1.5 text-small text-bad-text in-data-[density=touch]:text-body"
-    >
+    <p role="alert" className="flex items-center gap-1.5 text-small text-bad-text">
       <Icon icon="alert" className="size-3.5 shrink-0" />
       {error}
     </p>
@@ -19,7 +16,7 @@ export function Refusal({ error }: { error: string }) {
 
 export function Lock({ variable }: { variable: string }) {
   return (
-    <p className="flex items-center gap-1.5 text-small text-muted in-data-[density=touch]:text-body">
+    <p className="flex items-center gap-1.5 text-small text-muted">
       <Icon icon="lock" className="size-3.5 shrink-0" />
       <span>
         Set by <Data>{variable}</Data>
@@ -36,7 +33,7 @@ export const appliesHint: { readonly [A in Setting["applies"]]: readonly string[
 export function Hints({ hints, reset }: { hints: readonly string[]; reset: ReactNode }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-      <div className="flex min-w-0 flex-col gap-0.5 text-small text-muted in-data-[density=touch]:text-body">
+      <div className="flex min-w-0 flex-col gap-0.5 text-small text-muted">
         {hints.map((hint) => (
           <p key={hint}>{hint}</p>
         ))}

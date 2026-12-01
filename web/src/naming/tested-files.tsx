@@ -12,7 +12,7 @@ export type Shown =
 function Tested({ file }: { file: TestedFile }) {
   const path = pathOf(file.outcome);
   return (
-    <li className="flex flex-col gap-1 border-t border-line py-3 text-body first:border-t-0 first:pt-0 in-data-[density=touch]:text-body">
+    <li className="flex flex-col gap-1 border-t border-line py-3 text-body first:border-t-0 first:pt-0">
       <Data className="wrap-anywhere text-muted">{file.name}</Data>
       <Details
         summary={leadOf(file.outcome)}

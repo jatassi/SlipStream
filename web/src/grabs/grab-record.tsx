@@ -5,8 +5,7 @@ import { whenWords } from "../ui/time-words";
 import { foundByWords } from "./search-words";
 import { needsYou, stageWord } from "./stages";
 
-const lead =
-  "text-title font-title in-data-[density=touch]:text-dialog-title in-data-[density=touch]:font-title";
+const lead = "text-title font-title";
 
 export function GrabOutcome({ grab }: { grab: GrabsGrab }) {
   if (grab.failure === undefined) {

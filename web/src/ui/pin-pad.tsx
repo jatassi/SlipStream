@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 
 import { errorText, useFieldContext } from "./form-context";
 import { PinInput, type PinInputProps, pinLength } from "./pin-field";
-import { useDensity } from "./shell-context";
+import { useShell } from "./shell-context";
 
 const digits = ["1", "2", "3", "4", "5", "6", "7", "8", "9"] as const;
 
@@ -64,19 +64,19 @@ type EntryProps = Omit<PinInputProps, "keypad" | "autoSubmit" | "onComplete"> & 
   shake?: boolean;
 };
 
-// At the Touch density the keypad takes the PIN and the field above only shows
+// On a phone the keypad takes the PIN and the field above only shows
 // it, so the system keyboard stays down. A hardware keyboard still types there.
 function PinEntry({ value, onValueChange, onComplete, shake = false, ...input }: EntryProps) {
-  const keypad = useDensity() === "touch";
+  const keypad = useShell() === "phone";
   return (
-    <div className="flex flex-col gap-6 in-data-[density=touch]:items-center">
+    <div className="flex flex-col gap-6 phone:items-center">
       <PinInput
         {...input}
         value={value}
         onValueChange={onValueChange}
         onComplete={onComplete}
         keypad={keypad}
-        className={`in-data-[density=touch]:items-center ${shake ? "motion-safe:animate-(--shake)" : ""}`}
+        className={`phone:items-center ${shake ? "motion-safe:animate-(--shake)" : ""}`}
       />
       {keypad && <Keypad value={value} onValueChange={onValueChange} onComplete={onComplete} />}
     </div>

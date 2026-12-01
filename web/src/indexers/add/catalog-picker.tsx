@@ -117,7 +117,7 @@ function SearchInput({
           onQuery(event.target.value);
         }}
         onKeyDown={onKeyDown}
-        className="h-(--control-height) w-full min-w-0 rounded-pill bg-btn2 pr-3.5 pl-9 text-body text-text ring-1 ring-line ring-inset placeholder:text-muted in-data-[density=touch]:text-[16px]"
+        className="h-(--control-height) w-full min-w-0 rounded-pill bg-btn2 pr-3.5 pl-9 text-body text-text ring-1 ring-line ring-inset placeholder:text-muted"
       />
     </div>
   );

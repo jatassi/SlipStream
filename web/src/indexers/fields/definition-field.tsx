@@ -22,9 +22,7 @@ function Help({ label, help }: { label: string; help: string | null }) {
   return (
     <div className="flex flex-col gap-1">
       {label !== "" && <p className="font-title text-muted">{label}</p>}
-      <p className="max-w-[64ch] text-small text-muted in-data-[density=touch]:text-body">
-        {helpText(help)}
-      </p>
+      <p className="max-w-[64ch] text-small text-muted">{helpText(help)}</p>
     </div>
   );
 }

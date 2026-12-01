@@ -10,15 +10,14 @@ import { RestartDialog } from "./restart-dialog";
 import { WaitForSelf } from "./restart-poll";
 import { type Move, type SelfRestart, restartStore, useRestartState } from "./restart-state";
 
-const sentence =
-  "text-title font-title text-text in-data-[density=touch]:text-dialog-title in-data-[density=touch]:font-title";
+const sentence = "text-title font-title text-text";
 
 function Moving({ move }: { move: Move }) {
   return (
     <>
       <output className={sentence}>SlipStream is moving to port {move.port}</output>
       {move.href === undefined ? (
-        <p className="text-body text-muted in-data-[density=touch]:text-body">
+        <p className="text-body text-muted">
           Open SlipStream at its new address once it has restarted.
         </p>
       ) : (

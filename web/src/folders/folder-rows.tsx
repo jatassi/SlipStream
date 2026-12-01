@@ -41,9 +41,7 @@ function Line({
     <>
       <Icon icon={icon} className="shrink-0 text-muted" />
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="truncate text-body text-text in-data-[density=touch]:text-dialog-title in-data-[density=touch]:font-title">
-          {title}
-        </span>
+        <span className="truncate text-body text-text">{title}</span>
         {meta !== undefined && <span className="truncate text-small text-muted">{meta}</span>}
       </span>
       {trailing}

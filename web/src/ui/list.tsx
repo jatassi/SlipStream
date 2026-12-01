@@ -39,7 +39,7 @@ function RowLines({ title, meta, detail, leading, trailing, wrap = false }: RowP
         {leading}
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span
-            className={`${wrap ? "line-clamp-2" : "truncate"} text-(length:--body-size) leading-(--body-line-height) text-text in-data-[density=touch]:text-dialog-title in-data-[density=touch]:font-title`}
+            className={`${wrap ? "line-clamp-2" : "truncate"} text-(length:--body-size) leading-(--body-line-height) text-text`}
           >
             {title}
           </span>
@@ -90,7 +90,7 @@ export function ListRow({
       })
     );
   return (
-    <li className="relative first:rounded-t-card last:rounded-b-card not-first:before:absolute not-first:before:inset-x-0 not-first:before:top-0 not-first:before:h-px not-first:before:bg-line in-data-[density=touch]:not-first:before:left-4">
+    <li className="relative first:rounded-t-card last:rounded-b-card not-first:before:absolute not-first:before:inset-x-0 not-first:before:top-0 not-first:before:h-px not-first:before:bg-line phone:not-first:before:left-4">
       {row}
     </li>
   );

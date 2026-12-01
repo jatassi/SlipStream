@@ -37,7 +37,7 @@ test("Enter opens a time's moment from the keyboard", async () => {
 });
 
 test("a tap opens a time's moment on a phone", async () => {
-  renderKit(<RelativeTime at={at} form="clock" zone="UTC" />, { shell: "phone" });
+  renderKit(<RelativeTime at={at} form="clock" zone="UTC" />, { device: "phone" });
   await userEvent.click(page.getByRole("button"));
   await expect.poll(() => page.getByRole("dialog").query()?.textContent).toMatch(startsWithMoment);
 });

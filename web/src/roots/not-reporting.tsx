@@ -29,7 +29,7 @@ function NotReportingRow({ volume }: { volume: HealthNotReporting }) {
         <span>
           <Data className="break-all">{volume.mount}</Data> on {volume.nodeName}
         </span>
-        <span className="text-small text-muted in-data-[density=touch]:text-body">
+        <span className="text-small text-muted">
           Warning below {levelWords(volume.warnBelow)}, error below {levelWords(volume.errorBelow)}
         </span>
       </span>

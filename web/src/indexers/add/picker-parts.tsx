@@ -41,7 +41,7 @@ export function EntryRow({ entry, active }: { entry: IndexersCatalogEntry; activ
     >
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span
-          className={`truncate text-(length:--body-size) in-data-[density=touch]:text-dialog-title in-data-[density=touch]:font-title ${greyed(entry) ? "text-muted" : "text-text"}`}
+          className={`truncate text-(length:--body-size) ${greyed(entry) ? "text-muted" : "text-text"}`}
         >
           {entry.name}
         </span>

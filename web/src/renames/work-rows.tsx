@@ -79,7 +79,7 @@ function FileRow({
   onTick: (on: boolean) => void;
 }) {
   const diff = pathDiff(row.from, row.to);
-  const meta = "text-small text-muted in-data-[density=touch]:text-body";
+  const meta = "text-small text-muted";
   return (
     <li className="flex items-start gap-3">
       <Checkbox
@@ -192,7 +192,7 @@ export function WorkRow({
               onTicks(tickWork(ticks, line.workId, on));
             }}
           />
-          <span className="-mt-1.5 pl-6.5 text-small text-muted tabular-nums in-data-[density=touch]:pl-8.5 in-data-[density=touch]:text-body">
+          <span className="-mt-1.5 pl-6.5 text-small text-muted tabular-nums">
             {workWords(tickedIn(ticks, line, rows), line.rename, line.blocked)}
           </span>
         </div>

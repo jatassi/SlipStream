@@ -42,10 +42,8 @@ export function ClientFoldersField({ form, kind, node }: Pair) {
     <form.Field name="clientFolders" mode="array">
       {(pairs) => (
         <fieldset className="flex flex-col gap-3">
-          <legend className="mb-1.5 text-body font-title text-muted in-data-[density=touch]:text-body">
-            Remote path mappings
-          </legend>
-          <p className="text-small text-muted in-data-[density=touch]:text-body">
+          <legend className="mb-1.5 text-body font-title text-muted">Remote path mappings</legend>
+          <p className="text-small text-muted">
             {`Pair each folder ${kind.name} reports with the same folder on ${node}, such as /downloads with D:\\Torrents. Leave this empty when both see the same paths.`}
           </p>
           {pairs.state.value.map((_, index) => (

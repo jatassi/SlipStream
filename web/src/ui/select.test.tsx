@@ -20,7 +20,7 @@ function Profile() {
 test.each(["desktop", "phone"] satisfies ShellKind[])(
   "in the %s shell a select opens its options and picks one from the keyboard",
   async (shell) => {
-    renderKit(<Profile />, { shell });
+    renderKit(<Profile />, { device: shell });
     const select = page.getByRole("combobox", { name: "Quality" });
     await expect.element(select).toHaveTextContent("Any");
     await userEvent.tab();

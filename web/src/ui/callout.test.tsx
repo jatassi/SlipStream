@@ -42,7 +42,7 @@ test("on a phone a standing warning is a row that opens a sheet, and its action 
     <Callout tone="warn" {...relay(fixed)}>
       Half its probes time out.
     </Callout>,
-    { shell: "phone" },
+    { device: "phone" },
   );
   const row = page.getByRole("button", { name: "Degraded relay-fra" });
   await expect.element(row).toBeVisible();
@@ -62,7 +62,7 @@ test("on a phone a condition with no subject shows its sentence in place", async
     <Callout tone="warn" chip="Slow pattern">
       This pattern took 40ms on 200 releases.
     </Callout>,
-    { shell: "phone" },
+    { device: "phone" },
   );
   await expect.element(page.getByText("This pattern took 40ms on 200 releases.")).toBeVisible();
   await expect.element(page.getByRole("button")).not.toBeInTheDocument();

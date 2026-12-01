@@ -45,7 +45,7 @@ export function GrabsTo({ card }: { card: Card }) {
         onValueChange={(value) => void choose(value)}
       />
       {refusal === undefined ? (
-        <p className="text-small text-muted in-data-[density=touch]:text-body">
+        <p className="text-small text-muted">
           Grabs for Works whose library root is on {card.nodeName} go to this client.
         </p>
       ) : (

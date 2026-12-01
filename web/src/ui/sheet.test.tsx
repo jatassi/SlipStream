@@ -44,7 +44,7 @@ async function openMore() {
 
 test("choosing a row runs it and closes the sheet, and Cancel closes it", async () => {
   const onChoose = vi.fn<(row: string) => void>();
-  renderKit(<MoreSheet onChoose={onChoose} />, { shell: "phone" });
+  renderKit(<MoreSheet onChoose={onChoose} />, { device: "phone" });
   let sheet = await openMore();
   await userEvent.click(sheet.getByRole("button", { name: "System" }));
   expect(onChoose).toHaveBeenCalledWith("System");

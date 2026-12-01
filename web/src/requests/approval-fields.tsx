@@ -80,9 +80,7 @@ function PickBoxes({
   }
   return (
     <fieldset className="flex flex-col">
-      <legend className="mb-1.5 text-body font-title text-muted in-data-[density=touch]:text-body">
-        Picks
-      </legend>
+      <legend className="mb-1.5 text-body font-title text-muted">Picks</legend>
       {levels.map(({ key, label }) => (
         <Checkbox
           key={`level/${key}`}

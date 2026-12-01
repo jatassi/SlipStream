@@ -89,7 +89,7 @@ function Range({ group, works, filters, onFilters }: EditorProps & { group: Rang
                 const value = bound(event.currentTarget.value);
                 set(end === "min" ? value : range.min, end === "max" ? value : range.max);
               }}
-              className="h-(--control-height) w-full min-w-0 rounded-field bg-well px-3 text-body font-body text-text tabular-nums ring-1 ring-line ring-inset in-data-[density=touch]:text-[16px]"
+              className="h-(--control-height) w-full min-w-0 rounded-field bg-well px-3 text-body font-body text-text tabular-nums ring-1 ring-line ring-inset"
             />
           </label>
         ))}

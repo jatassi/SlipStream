@@ -1,7 +1,8 @@
 import { expect, test, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
-import { type Density, renderKit } from "../test/render-kit";
+import { renderKit } from "../test/render-kit";
+import type { ShellKind } from "./shell-context";
 import { useAppForm } from "./form";
 
 function PinForm({
@@ -49,14 +50,14 @@ async function press(keys: string) {
   }
 }
 
-function render(density: Density, twice = false) {
+function render(device: ShellKind, twice = false) {
   const submitted = vi.fn<(pin: string) => void>();
-  renderKit(<PinForm onSubmit={submitted} twice={twice} />, { density });
+  renderKit(<PinForm onSubmit={submitted} twice={twice} />, { device });
   return submitted;
 }
 
-test("at the Touch density four key presses fill the PIN and submit it", async () => {
-  const submitted = render("touch");
+test("on a phone four key presses fill the PIN and submit it", async () => {
+  const submitted = render("phone");
   await press("12");
   await userEvent.click(keypad().getByRole("button", { name: "Delete" }));
   await press("934");
@@ -64,7 +65,7 @@ test("at the Touch density four key presses fill the PIN and submit it", async (
 });
 
 test("with the keypad, the field above keeps the system keyboard down", async () => {
-  render("touch");
+  render("phone");
   await expect.element(keypad()).toBeVisible();
   await expect
 
@@ -72,8 +73,8 @@ test("with the keypad, the field above keeps the system keyboard down", async ()
     .toHaveAttribute("inputmode", "none");
 });
 
-test("at the Console density the PIN is typed and there is no keypad", async () => {
-  const submitted = render("console");
+test("on desktop the PIN is typed and there is no keypad", async () => {
+  const submitted = render("desktop");
   await expect.element(page.getByRole("textbox", { name: "PIN", exact: true })).toBeVisible();
   expect(keypad().query()).toBeNull();
   await userEvent.click(page.getByRole("textbox", { name: "PIN", exact: true }));
@@ -82,7 +83,7 @@ test("at the Console density the PIN is typed and there is no keypad", async () 
 });
 
 test("a new PIN is entered twice, and a mismatch says so and starts over", async () => {
-  const submitted = render("touch", true);
+  const submitted = render("phone", true);
   await expect.element(page.getByText("New PIN", { exact: true })).toBeVisible();
   await press("1234");
   await expect.element(page.getByText("Type it again")).toBeVisible();
@@ -96,8 +97,8 @@ test("a new PIN is entered twice, and a mismatch says so and starts over", async
   await expect.poll(() => submitted.mock.calls).toEqual([["2468"]]);
 });
 
-test("at the Console density the second entry is typed straight after the first", async () => {
-  const submitted = render("console", true);
+test("on desktop the second entry is typed straight after the first", async () => {
+  const submitted = render("desktop", true);
   await userEvent.click(page.getByRole("textbox", { name: "New PIN", exact: true }));
   await userEvent.keyboard("1357");
   await expect.element(page.getByText("Type it again")).toBeVisible();

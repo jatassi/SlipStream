@@ -55,11 +55,7 @@ export function ContentTypeSwitches() {
           <TypeSwitch key={type.id} type={type} last={on === 1} />
         ))}
       </ul>
-      {on === 1 && (
-        <p className="text-small text-muted in-data-[density=touch]:text-body">
-          At least one kind of media stays on.
-        </p>
-      )}
+      {on === 1 && <p className="text-small text-muted">At least one kind of media stays on.</p>}
     </div>
   );
 }

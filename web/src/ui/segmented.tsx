@@ -12,7 +12,7 @@ export const segmentedTracks = {
 } as const;
 
 export const segmentedOption =
-  "inline-flex h-7 cursor-default items-center justify-center gap-1.5 rounded-pill px-3 text-body font-strong whitespace-nowrap text-muted transition-[background-color,color] duration-(--t-state) ease-kit select-none in-data-[density=touch]:h-11 in-data-[density=touch]:text-body in-data-[density=touch]:font-strong motion-reduce:transition-none";
+  "inline-flex h-7 cursor-default items-center justify-center gap-1.5 rounded-pill px-3 text-body font-strong whitespace-nowrap text-muted transition-[background-color,color] duration-(--t-state) ease-kit select-none motion-reduce:transition-none";
 
 export function SegmentCount({ count }: { count: number }) {
   return <span className="text-muted tabular-nums">{count}</span>;

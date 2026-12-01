@@ -52,9 +52,7 @@ function Pasted({
     <li className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3">
       <span className="flex min-w-0 flex-col">
         <span className="font-title text-text">{format.name}</span>
-        <span className="text-small text-muted in-data-[density=touch]:text-body">
-          {outcomeWords(format)}
-        </span>
+        <span className="text-small text-muted">{outcomeWords(format)}</span>
       </span>
       {format.sameName !== undefined && (
         <Segmented

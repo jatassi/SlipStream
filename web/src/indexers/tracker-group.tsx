@@ -102,7 +102,7 @@ function TrackerMachinery({ tracker, reached }: { tracker: TrackersTracker; reac
   );
 }
 
-const headingLook = "text-body font-title text-muted in-data-[density=touch]:text-body";
+const headingLook = "text-body font-title text-muted";
 
 function NoTrackerGroup({
   indexers,
@@ -117,7 +117,7 @@ function NoTrackerGroup({
       <h3 id={titleId} className={headingLook}>
         No Tracker yet
       </h3>
-      <p className="text-small text-muted in-data-[density=touch]:text-body">
+      <p className="text-small text-muted">
         A feed that lists several sites gets a Tracker for each site the first time SlipStream grabs
         a release from that site.
       </p>

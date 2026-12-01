@@ -24,10 +24,7 @@ export function NamesBox({
   const id = useId();
   return (
     <div className="flex flex-col gap-1.5">
-      <label
-        htmlFor={id}
-        className="text-body font-title text-muted in-data-[density=touch]:text-body in-data-[density=touch]:font-title"
-      >
+      <label htmlFor={id} className="text-body font-title text-muted">
         {kindLabels[kind]}
       </label>
       <textarea
@@ -40,11 +37,11 @@ export function NamesBox({
         onChange={(event) => {
           onText(event.target.value);
         }}
-        className={`min-h-(--input-height) w-full resize-y rounded-field bg-well px-3 py-2 text-body text-text ring-1 ring-line ring-inset aria-invalid:ring-line in-data-[density=touch]:text-[16px] ${dataFont}`}
+        className={`min-h-(--input-height) w-full resize-y rounded-field bg-well px-3 py-2 text-body text-text ring-1 ring-line ring-inset aria-invalid:ring-line ${dataFont}`}
       />
       <p
         id={`${id}-message`}
-        className={`text-small in-data-[density=touch]:text-body ${problem === undefined ? "text-muted" : "text-bad-text"}`}
+        className={`text-small ${problem === undefined ? "text-muted" : "text-bad-text"}`}
       >
         {problem ?? `One per line, up to ${String(nameLimit)}.`}
       </p>

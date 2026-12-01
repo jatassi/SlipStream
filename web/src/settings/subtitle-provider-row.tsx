@@ -68,9 +68,7 @@ export function ProviderBody({
         <span className="font-title text-text">{provider.name}</span>
         <OnSwitch provider={provider} />
       </div>
-      <span className="text-small text-muted in-data-[density=touch]:text-body">
-        {providerLine(provider, types, clock)}
-      </span>
+      <span className="text-small text-muted">{providerLine(provider, types, clock)}</span>
       {downloads !== null && provider.state.kind !== "off" && (
         <div className="max-w-60">
           <Meter

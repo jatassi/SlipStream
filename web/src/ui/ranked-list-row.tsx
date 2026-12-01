@@ -4,7 +4,7 @@ import type { KeyboardEvent, ReactNode } from "react";
 import { IconButton } from "./icon-button";
 import { Menu, type MenuEntry } from "./menu";
 import { type RankedRow, type Rows, type Step, canStep, canTie } from "./ranked-rows";
-import { useDensity } from "./shell-context";
+import { useShell } from "./shell-context";
 
 export type Control = "handle" | "up" | "down" | "actions";
 
@@ -30,13 +30,13 @@ const stepKeys: Readonly<Record<string, Step>> = { ArrowUp: -1, ArrowDown: 1 };
 const layout = { duration: 0.28, ease: [0.32, 0.72, 0, 1] } as const;
 
 const rowLook =
-  "relative flex items-center gap-3 px-4 py-2 first:rounded-t-card last:rounded-b-card not-first:before:absolute not-first:before:inset-x-0 not-first:before:top-0 not-first:before:h-px not-first:before:bg-line in-data-[density=touch]:not-first:before:left-4";
+  "relative flex items-center gap-3 px-4 py-2 first:rounded-t-card last:rounded-b-card not-first:before:absolute not-first:before:inset-x-0 not-first:before:top-0 not-first:before:h-px not-first:before:bg-line phone:not-first:before:left-4";
 
 const draggedLook = "z-10 rounded-card bg-overlay shadow-lg backdrop-blur-xl";
 
 export function RankedListRow<T>({ row, list }: RowProps<T>) {
   const controls = useDragControls();
-  const touch = useDensity() === "touch";
+  const touch = useShell() === "phone";
   return (
     <Reorder.Item
       as="li"
@@ -146,7 +146,7 @@ function Actions<T>({ row, list }: RowProps<T>) {
   );
 }
 
-// At the Touch density the tie and the moves share one 44px button, so a
+// On a phone the tie and the moves share one 44px button, so a
 // row keeps its name on one line on a phone.
 function RowMenu<T>({ row, list }: RowProps<T>) {
   const name = list.nameOf(row);

@@ -51,8 +51,7 @@ function failureOf(error: unknown): Failure {
   return { sentence: "This page couldn't load.", facts, action: "retry" };
 }
 
-const sentence =
-  "text-title font-title text-text in-data-[density=touch]:text-dialog-title in-data-[density=touch]:font-title";
+const sentence = "text-title font-title text-text";
 
 const card =
   "flex max-w-[560px] flex-col gap-2 rounded-card bg-panel p-4 ring-1 ring-line ring-inset";

@@ -164,7 +164,7 @@ const listenWords = (at: SettingListenAt): string =>
 /** Shown once All networks is chosen in place of this machine only, before the save. */
 function AllNetworksWarning() {
   return (
-    <p className="text-small text-muted in-data-[density=touch]:text-body">
+    <p className="text-small text-muted">
       Other devices on your network can open SlipStream. Over IPv6, your router may also let devices
       outside your home in.
     </p>

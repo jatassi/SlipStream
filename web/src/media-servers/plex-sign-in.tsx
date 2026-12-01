@@ -154,7 +154,7 @@ export function WaitingPart({
         <Spinner />
         Waiting for you to sign in to Plex in the other tab.
       </p>
-      <p className="text-small text-muted in-data-[density=touch]:text-body">
+      <p className="text-small text-muted">
         {"Closed the tab, or it didn't open? "}
         <a
           href={pin.authUrl}

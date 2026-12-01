@@ -29,7 +29,7 @@ function RosterRow({ node, act }: { node: NodeRow; act: (acting: Acting) => void
             <NodeLamp state={node.state} decorative />
           </span>
           <span className="flex min-w-0 flex-1 flex-col gap-1.5">
-            <span className="text-(length:--body-size) leading-(--body-line-height) font-strong text-text in-data-[density=touch]:text-dialog-title in-data-[density=touch]:font-title">
+            <span className="text-(length:--body-size) leading-(--body-line-height) font-strong text-text">
               {node.name}
             </span>
             <span className="text-small text-muted">

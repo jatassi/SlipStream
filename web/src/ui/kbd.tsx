@@ -1,5 +1,5 @@
 import { appleViewer } from "./platform";
-import { useDensity } from "./shell-context";
+import { useShell } from "./shell-context";
 
 /** A native KeyboardEvent fits; a React one fits through its nativeEvent. */
 export type KeyLike = {
@@ -90,10 +90,10 @@ export function chordOf(key: KeyLike, apple: boolean = appleViewer): string {
 /**
  * The key that triggers a control, as one keycap at its trailing edge. Screen
  * readers skip it, since the control carries the same keys in aria-keyshortcuts,
- * and a touch screen shows none, having no keyboard to press.
+ * and a phone shows none, having no keyboard to press.
  */
 export function Kbd({ shortcut: shown }: { readonly shortcut: Shortcut }) {
-  if (useDensity() === "touch") {
+  if (useShell() === "phone") {
     return null;
   }
   return (

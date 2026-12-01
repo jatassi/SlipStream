@@ -154,7 +154,7 @@ function Entry({
           aria-label={`Remove ${entry}`}
           disabled={disabled}
           onClick={onRemove}
-          className="-mr-1 inline-flex size-4 items-center justify-center rounded-pill text-muted transition-colors duration-(--t-state) ease-kit hover:text-text disabled:opacity-40 in-data-[density=touch]:size-6"
+          className="-mr-1 inline-flex size-4 items-center justify-center rounded-pill text-muted transition-colors duration-(--t-state) ease-kit hover:text-text disabled:opacity-40"
         >
           <Icon icon="close" className="size-3" />
         </button>

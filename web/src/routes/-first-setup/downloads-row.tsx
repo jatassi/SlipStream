@@ -76,7 +76,7 @@ export function DownloadsRow({ card, apart }: { card: Card; apart: boolean }) {
       {apart && <Apart />}
       {card.inStep ? <DownloadsFolder card={card} /> : <p>{offline(card.nodeName)}</p>}
       {card.downloads !== undefined && (
-        <p className="text-small text-muted in-data-[density=touch]:text-body">
+        <p className="text-small text-muted">
           {card.downloads.name} has {bytes(card.downloads.free)} free.
         </p>
       )}

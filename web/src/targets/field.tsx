@@ -2,11 +2,10 @@ import { useId } from "react";
 
 import { Icon } from "../ui/icon";
 
-const labelLook =
-  "text-body font-title text-muted in-data-[density=touch]:text-body in-data-[density=touch]:font-title";
+const labelLook = "text-body font-title text-muted";
 
 const inputLook =
-  "h-(--input-height) w-full min-w-0 rounded-field bg-well px-3 text-body text-text ring-1 ring-line ring-inset placeholder:text-muted aria-invalid:ring-line in-data-[density=touch]:text-[16px]";
+  "h-(--input-height) w-full min-w-0 rounded-field bg-well px-3 text-body text-text ring-1 ring-line ring-inset placeholder:text-muted aria-invalid:ring-line";
 
 export function DraftField({
   label,
@@ -65,17 +64,14 @@ function Note({
 }) {
   if (error !== undefined) {
     return (
-      <p
-        id={id}
-        className="flex items-center gap-1.5 text-small text-bad-text in-data-[density=touch]:text-body"
-      >
+      <p id={id} className="flex items-center gap-1.5 text-small text-bad-text">
         <Icon icon="alert" className="size-3.5 shrink-0" />
         {error}
       </p>
     );
   }
   return description === undefined ? null : (
-    <p id={id} className="text-small text-muted in-data-[density=touch]:text-body">
+    <p id={id} className="text-small text-muted">
       {description}
     </p>
   );

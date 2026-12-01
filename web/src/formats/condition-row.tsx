@@ -7,7 +7,7 @@ import { clauseOf } from "./condition-words";
 import { type ConditionDraft, type Kind, type Problems, blankValue, valueWords } from "./draft";
 import { ValueField } from "./value-field";
 
-const metaLook = "text-small text-muted in-data-[density=touch]:text-body";
+const metaLook = "text-small text-muted";
 
 function Flag({
   label,

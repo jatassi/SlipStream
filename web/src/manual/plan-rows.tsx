@@ -18,7 +18,7 @@ import {
 } from "./picks";
 import { ReleaseDetails } from "./release-details";
 
-const meta = "text-small text-muted in-data-[density=touch]:text-body";
+const meta = "text-small text-muted";
 
 const routedOption = (to: string | undefined) =>
   to === undefined ? "Where Tracker routing sends it" : `Where Tracker routing sends it (${to})`;

@@ -16,7 +16,7 @@ import { StatusLine } from "./status-line";
 const torrents = { one: "torrent", many: "torrents" } as const;
 
 export const rowLook =
-  "relative flex flex-col gap-2 px-4 py-3 not-first:before:absolute not-first:before:inset-x-0 not-first:before:top-0 not-first:before:h-px not-first:before:bg-line in-data-[density=touch]:not-first:before:left-4";
+  "relative flex flex-col gap-2 px-4 py-3 not-first:before:absolute not-first:before:inset-x-0 not-first:before:top-0 not-first:before:h-px not-first:before:bg-line phone:not-first:before:left-4";
 
 const linkLook = "text-muted underline hover:text-text";
 

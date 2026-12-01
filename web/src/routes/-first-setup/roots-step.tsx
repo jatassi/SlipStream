@@ -30,11 +30,9 @@ function TypeRow({
       <div className="flex min-w-0 flex-[1_1_16ch] flex-col">
         <span className="font-title text-text">{type.name}</span>
         {root === undefined ? (
-          <span className="text-small text-muted in-data-[density=touch]:text-body">
-            No folder yet
-          </span>
+          <span className="text-small text-muted">No folder yet</span>
         ) : (
-          <span className="text-small text-muted in-data-[density=touch]:text-body">
+          <span className="text-small text-muted">
             <Data className="wrap-anywhere text-muted">{root.path}</Data> on{" "}
             {nodes.find((node) => node.id === root.nodeId)?.name ?? root.nodeId}
           </span>

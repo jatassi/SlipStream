@@ -18,7 +18,7 @@ const discLook = {
 } as const;
 
 const linkLook =
-  "inline-flex h-(--control-height) items-center justify-center gap-2 self-start rounded-pill bg-btn2 px-3.5 text-body font-title text-text ring-1 ring-line-float ring-inset hover:bg-btn2h in-data-[density=touch]:self-stretch in-data-[density=touch]:text-body";
+  "inline-flex h-(--control-height) items-center justify-center gap-2 self-start rounded-pill bg-btn2 px-3.5 text-body font-title text-text ring-1 ring-line-float ring-inset hover:bg-btn2h phone:self-stretch";
 
 /**
  * A numbered list of steps on a connector. The first step not done is

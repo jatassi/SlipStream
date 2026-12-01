@@ -4,7 +4,8 @@ import { clickWhenStill } from "./still.ts";
 
 export type Destination = "Library" | "Activity" | "Nodes" | "Health" | "Settings" | "Tasks";
 
-export const isPhone = (page: Page): boolean => (page.viewportSize()?.width ?? 0) < 768;
+// The kit lays out the phone shell at 720px and below.
+export const isPhone = (page: Page): boolean => (page.viewportSize()?.width ?? 0) <= 720;
 
 export const shellNav = (page: Page) =>
   page.getByRole("navigation", { name: isPhone(page) ? "Tabs" : "Main" });

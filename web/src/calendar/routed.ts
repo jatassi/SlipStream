@@ -10,7 +10,7 @@ import {
   monthOf,
   monthSpan,
 } from "../format/days";
-import { desktopQuery } from "../shell/media";
+import { phoneQuery } from "../ui/shell-context";
 
 export const calendarViews = ["month", "list"] as const;
 export type CalendarView = (typeof calendarViews)[number];
@@ -36,8 +36,7 @@ export const calendarSearch = z.object({
 export type CalendarSearch = z.infer<typeof calendarSearch>;
 
 /** List on a phone, so its rows aren't squeezed into seven columns, and Month otherwise. */
-export const defaultView = (): CalendarView =>
-  matchMedia(desktopQuery).matches ? "month" : "list";
+export const defaultView = (): CalendarView => (matchMedia(phoneQuery).matches ? "list" : "month");
 
 /** The span a list or month reads: its first day and the day after its last, 42 days at most. */
 export type CalendarPlace = {
