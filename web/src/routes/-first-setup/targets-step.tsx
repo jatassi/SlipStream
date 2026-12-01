@@ -107,7 +107,7 @@ export function TargetsStep({ nav }: StepBodyProps) {
     <>
       <ul
         aria-label="What SlipStream grabs"
-        className="divide-y divide-line rounded-card bg-panel ring-1 ring-line ring-inset"
+        className="divide-y divide-line rounded-card bg-lift-content"
       >
         {rows.map(({ type, profile }) => (
           <TypeRow

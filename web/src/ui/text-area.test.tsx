@@ -39,7 +39,7 @@ test("a text area keeps several lines, and shows its error in place of its descr
   const area = page.getByRole("textbox", { name: "Notes" });
   await expect.element(area).toHaveAccessibleDescription("Kept as typed.");
   await userEvent.click(page.getByRole("button", { name: "Save" }));
-  await expect.element(page.getByText("Write the notes.")).toBeVisible();
+  await expect.element(area).toHaveAccessibleDescription("Write the notes.");
   await userEvent.fill(area, "first\nsecond");
   await userEvent.click(page.getByRole("button", { name: "Save" }));
   await expect.element(page.getByRole("status")).toHaveTextContent("first second");

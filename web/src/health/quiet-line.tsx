@@ -1,9 +1,8 @@
 import type { ReactNode } from "react";
 
 import type { HealthCategory } from "../api/gen/model";
-import { Icon } from "../ui/icon";
 import { useShell } from "../ui/shell-context";
-import { signals } from "../ui/signal-chip";
+import { StatusMark } from "../ui/status-mark";
 import { useCategoryCheck } from "./category-check";
 import { Unread } from "./unread";
 
@@ -23,7 +22,7 @@ export function QuietLine({ category, end }: { category: HealthCategory; end: Re
       className={`scroll-mt-20 ${gaps[useShell()]}`}
     >
       <div className="flex min-h-(--control-height) flex-wrap items-center gap-x-3 gap-y-1">
-        <Icon icon={signals.ok.icon} className="shrink-0 text-ok" />
+        <StatusMark status="ok" size={16} />
         <p className="text-muted">Nothing is wrong with {category.phrase}.</p>
         {check.button}
       </div>

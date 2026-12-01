@@ -1,7 +1,6 @@
 import type { WorksContentType, WorksTree } from "../../api/gen/model";
 import { countWords } from "../../format";
-import { Artwork, sized } from "../../ui/artwork";
-import { useTint } from "../../ui/stage";
+import { PosterArtwork, posterArt, useArtworkField } from "../../ui/artwork";
 import { factTexts } from "../page/facts";
 import { artOf } from "../page/hero-art";
 import { lowered } from "../monitoring/labels";
@@ -23,13 +22,13 @@ function sizeTexts(type: WorksContentType, work: WorksTree): string[] {
 }
 
 export function Preview({ type, work }: { type: WorksContentType; work: WorksTree }) {
-  const poster = artOf(work, type.art.poster);
-  useTint(poster === undefined ? undefined : sized(poster, "medium"));
+  const art = posterArt(artOf(work, type.art.poster));
+  useArtworkField(art, false);
   const overviewKey = type.fields.find((spec) => spec.in.includes("overview"))?.key;
   const overview = work.fields.find((field) => field.key === overviewKey);
   return (
     <div className="flex gap-4">
-      <Artwork use="poster" size="preview" url={poster} label={work.label} />
+      <PosterArtwork art={art} label={work.label} />
       <div className="flex min-w-0 flex-col gap-2">
         <p className="text-small text-muted">
           {[...factTexts(type, work.fields), ...sizeTexts(type, work)].join(" · ")}

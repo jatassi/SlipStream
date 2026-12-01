@@ -12,10 +12,12 @@ import { resize } from "../../../test/viewport";
 const views = () => page.getByRole("navigation", { name: "View" });
 const roster = () => page.getByRole("list", { name: "Nodes list" });
 const diagram = () => page.getByRole("figure", { name: "Diagram" });
+// A row's link reads its lamp's word, then the Node's name.
+const lamp = "(?:Online|Reconnecting|Offline(?: too long)?|On another version|Restarting)";
 const rowOf = (name: string) =>
   roster()
     .getByRole("listitem")
-    .filter({ has: page.getByRole("link", { name: new RegExp(`^${name}`, "u") }) });
+    .filter({ has: page.getByRole("link", { name: new RegExp(`^${lamp} ${name} `, "u") }) });
 
 const textOf = (locator: Locator) => () => locator.element().textContent;
 
@@ -63,17 +65,19 @@ test("Nodes shows its Roster and the Remote access link while Remote access hasn
 test("each Roster row says the Node's state, when it was last seen, how it is reached, its Roles and what its probes found", async () => {
   renderApp({ path: "/nodes?view=roster", handlers: threeNodes });
   const homeRow = rowOf("home");
-  await expect.poll(textOf(homeRow)).toMatch(/^homeOnline · ControllerSearchingDownloading/u);
+  await expect.poll(textOf(homeRow)).toMatch(/Online\s*·\s*Controller.*Searching.*Downloading/u);
   const seedboxRow = rowOf("seedbox");
   await expect
     .poll(textOf(seedboxRow))
-    .toMatch(/Offline · Last seen .+Downloading · Finishing its work, 3 torrents \(41 GB\) stay/u);
+    .toMatch(
+      /Offline\s*·\s*Last seen .+Downloading · Finishing its work, 3 torrents \(41 GB\) stay/u,
+    );
   await expect
     .element(seedboxRow.getByRole("list", { name: "What seedbox found" }))
     .toMatchTextContent(/^Weak.+network share/u);
   await expect
-    .element(rowOf("vps"))
-    .toHaveTextContent("vpsOnline · home connects to vps · 24 ms round tripSearching");
+    .poll(textOf(rowOf("vps")))
+    .toMatch(/Online\s*·\s*home connects to vps · 24 ms round trip.*Searching/u);
   expect(
     roster()
       .getByRole("link")
@@ -82,11 +86,11 @@ test("each Roster row says the Node's state, when it was last seen, how it is re
   ).toEqual([`/nodes/${ids.home}`, `/nodes/${ids.seedbox}`, `/nodes/${ids.vps}`]);
 });
 
-test("with one Node the Roster shows it complete and offers Add a Node in its own row", async () => {
+test("with one Node the Roster shows it complete and offers Add a Node below its rows", async () => {
   const codes = joinCodeServer();
   renderApp({ path: "/nodes?view=roster", handlers: codes.handlers });
   await expect.element(rowOf("home")).toBeVisible();
-  await userEvent.click(roster().getByRole("button", { name: /^Add a Node/u }));
+  await userEvent.click(page.getByRole("button", { name: /^Add a Node Pair another machine/u }));
   await expect.element(page.getByRole("dialog", { name: "Add a Node" })).toBeVisible();
 });
 

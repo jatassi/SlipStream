@@ -85,10 +85,7 @@ function Summary({
   onSettings: (href: string) => void;
 }) {
   return (
-    <ul
-      aria-label="First setup"
-      className="divide-y divide-line rounded-card bg-panel ring-1 ring-line ring-inset"
-    >
+    <ul aria-label="First setup" className="divide-y divide-line rounded-card bg-lift-content">
       {shown.map((step) => (
         <Row key={step.id} step={step} onSettings={onSettings} />
       ))}
