@@ -15,7 +15,9 @@ export function List({ label, children }: { label: string; children: ReactNode }
     <ul
       aria-label={label}
       {...{ [rowGroup]: "" }}
-      className={useInTray() ? flushInTray : "rounded-card bg-panel ring-1 ring-line ring-inset"}
+      className={
+        useInTray() ? flushInTray : "rounded-surface bg-lift-content ring-1 ring-line ring-inset"
+      }
     >
       {children}
     </ul>

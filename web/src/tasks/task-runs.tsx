@@ -27,7 +27,7 @@ function RunHead({ run, clock }: { run: TasksRun; clock: Clock }) {
         <OutcomeChip outcome={run.result} />
       </span>
       <span className="truncate">{run.summary === "" ? "Running now" : run.summary}</span>
-      <span className="col-span-2 flex flex-wrap gap-x-2 text-small text-muted @[720px]:contents @[720px]:text-(length:--body-size) @[720px]:text-muted">
+      <span className="col-span-2 flex flex-wrap gap-x-2 text-small text-muted @[720px]:contents @[720px]:text-body @[720px]:text-muted">
         <span>{triggers[run.trigger]}</span>
         <PlainTime at={run.startedAt} form="clock" zone={clock.zone} data />
         <Data>{lengthWords(ended - Date.parse(run.startedAt))}</Data>
@@ -39,9 +39,9 @@ function RunHead({ run, clock }: { run: TasksRun; clock: Clock }) {
 
 function UnitLine({ unit }: { unit: TasksRunUnit }) {
   return (
-    <li className="grid grid-cols-[minmax(0,1fr)_auto] items-center text-(length:--body-size) leading-(--body-line-height) gap-x-3 gap-y-1 px-3 py-2 not-first:shadow-[inset_0_1px_0_var(--line)] @[720px]:grid-cols-[minmax(0,14rem)_8rem_7rem_minmax(0,1fr)]">
+    <li className="grid grid-cols-[minmax(0,1fr)_auto] items-center text-body gap-x-3 gap-y-1 px-3 py-2 not-first:shadow-[inset_0_1px_0_var(--line)] @[720px]:grid-cols-[minmax(0,14rem)_8rem_7rem_minmax(0,1fr)]">
       <span className="truncate">{unit.label}</span>
-      <span className="order-last col-span-2 text-small text-muted @[720px]:order-none @[720px]:col-span-1 @[720px]:text-(length:--body-size)">
+      <span className="order-last col-span-2 text-small text-muted @[720px]:order-none @[720px]:col-span-1 @[720px]:text-body">
         <NodeName name={unit.node} nodeId={unit.nodeId} removed={unit.nodeRemoved} />
       </span>
       <span className="flex justify-end @[720px]:justify-start">

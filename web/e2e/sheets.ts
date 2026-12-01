@@ -1,4 +1,4 @@
-import { type BrowserContext, type Page, expect } from "@playwright/test";
+import { type BrowserContext, type Locator, type Page, expect } from "@playwright/test";
 
 // The kit's sheets, and a menu or select that UI SDK presents as a sheet. A
 // closed select stays in the page, hidden, and takes no tap.
@@ -6,6 +6,42 @@ const sheets =
   '[data-role="sheet"]:not([data-ending-style], [data-closed]), [data-presentation="sheet"]:not([data-ending-style], [data-closed])';
 // A modal sheet or dialog still sliding or fading away.
 const leaving = '[aria-modal="true"][data-ending-style]';
+
+// A sheet that a finger scrolls takes no tap until it rests, and a click
+// that lands meanwhile scrolls it away. One taller than the screen is tried
+// below the screen's top, and one that starts closing meanwhile takes no tap.
+// A sheet whose content changes moves to its new height only in the frame
+// after, once UI SDK measures it, and script before then reads the old
+// place. Playwright reads that move as an unstable target, and its retry
+// scrolls the sheet's viewport, which closes the sheet. So the sheet rests
+// only where two frames in a row find it.
+async function rests(open: Locator): Promise<void> {
+  await open.evaluateAll(
+    (popups, selector) =>
+      new Promise<void>((resolve) => {
+        const sheet = popups.at(-1);
+        let before: number | undefined;
+        const hit = () => {
+          if (sheet === undefined || !sheet.matches(selector) || !sheet.isConnected) {
+            resolve();
+            return;
+          }
+          const { x, y, width } = sheet.getBoundingClientRect();
+          if (
+            y === before &&
+            sheet.contains(document.elementFromPoint(x + width / 2, Math.max(y, 0) + 24))
+          ) {
+            resolve();
+          } else {
+            before = y;
+            requestAnimationFrame(hit);
+          }
+        };
+        requestAnimationFrame(hit);
+      }),
+    sheets,
+  );
+}
 
 // A sheet slides up from below the screen as it opens. Under load the page can
 // stall before the slide starts, and Playwright's stable check reads the frames
@@ -33,29 +69,7 @@ async function arrive(page: Page): Promise<void> {
         .map((animation) => animation.finished),
     );
   });
-  // A sheet that a finger scrolls takes no tap until it rests, and a click
-  // that lands meanwhile scrolls it away. One taller than the screen is tried
-  // below the screen's top, and one that starts closing meanwhile takes no tap.
-  await open.evaluateAll(
-    (popups, selector) =>
-      new Promise<void>((resolve) => {
-        const sheet = popups.at(-1);
-        const hit = () => {
-          if (sheet === undefined || !sheet.matches(selector) || !sheet.isConnected) {
-            resolve();
-            return;
-          }
-          const { x, y, width } = sheet.getBoundingClientRect();
-          if (sheet.contains(document.elementFromPoint(x + width / 2, Math.max(y, 0) + 24))) {
-            resolve();
-          } else {
-            requestAnimationFrame(hit);
-          }
-        };
-        hit();
-      }),
-    sheets,
-  );
+  await rests(open);
 }
 
 export function waitForSheets(context: BrowserContext): void {
