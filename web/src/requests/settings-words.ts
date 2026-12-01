@@ -45,7 +45,7 @@ export function leadSentence(
           return these.length === 0 ? [] : [approvalWords[kind](these)];
         }),
       ]
-    : ["Members can't ask for anything while Take Requests is off."];
+    : ["Members can't request anything while Take Requests is off."];
   const backlog = backlogOn
     ? []
     : ["Backlog search is off, so SlipStream searches for a Request only when it's approved."];
