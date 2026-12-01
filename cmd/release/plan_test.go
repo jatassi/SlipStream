@@ -222,12 +222,12 @@ func TestPlanKeepsAMergesE2EShardsOffTheTimeout(t *testing.T) {
 				"timings-linux-amd64-e2e-1/linux-amd64-e2e-1.json": `{"target":"linux-amd64","tier":"e2e","seconds":2400,"cpus":4,"packages":{}}`,
 				"timings-linux-amd64-e2e-2/linux-amd64-e2e-2.json": `{"target":"linux-amd64","tier":"e2e","seconds":2358,"cpus":4,"packages":{}}`,
 			},
-			`4/4 timings "7"`,
+			`5/5 timings "7"`,
 		},
 		{
 			"a run whose shards took 2000 s",
 			map[string]string{"timings-linux-amd64-e2e-1/linux-amd64-e2e-1.json": `{"target":"linux-amd64","seconds":2000,"cpus":4,"packages":{}}`},
-			`2/2 timings "7"`,
+			`3/3 timings "7"`,
 		},
 	} {
 		dir := t.TempDir()

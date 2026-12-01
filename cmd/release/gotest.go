@@ -31,11 +31,22 @@ const modulePath = "github.com/jatassi/slipstream"
 // a package whose tests depend on it belongs to the e2e tier.
 const testbinPath = modulePath + "/fakes/testbin"
 
-// goTestTimeout is go test's -timeout for each go test of a shard. A
-// simulation package and worksapi's 20,000-Work and 32,767-Item cases run
-// for most of twenty minutes under -race on a busy runner; the e2e job's
-// own limit is forty-five.
+// goTestTimeout is go test's -timeout for each go test of a go shard,
+// whose job's own limit is thirty minutes.
 const goTestTimeout = 25 * time.Minute
+
+// e2eTestTimeout is go test's -timeout for each go test of an e2e shard. A
+// sim part runs for most of twenty-five minutes under -race beside the
+// shard's other heavy packages, and the e2e job's own limit is forty-five,
+// with setup taking up to five.
+const e2eTestTimeout = 35 * time.Minute
+
+func testTimeout(tier string) time.Duration {
+	if tier == "e2e" {
+		return e2eTestTimeout
+	}
+	return goTestTimeout
+}
 
 // testGoPackages runs the go or e2e tier's packages, or this shard's part
 // of them, through go test -json, printing what go test prints without -v.
@@ -48,7 +59,7 @@ func testGoPackages(ctx context.Context, root string, o testOptions, tier string
 	if err != nil {
 		return results{}, err
 	}
-	base := []string{"-race", "-shuffle=on", "-timeout", goTestTimeout.String()}
+	base := []string{"-race", "-shuffle=on", "-timeout", testTimeout(tier).String()}
 	if len(o.goArgs) > 0 {
 		return results{}, goTest(ctx, root, env, append(base, o.goArgs...), os.Stdout)
 	}

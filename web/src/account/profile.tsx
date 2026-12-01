@@ -2,7 +2,7 @@ import { useState } from "react";
 
 import { useAccount } from "../session/session";
 import { Fact, Facts } from "../ui/facts";
-import { Section } from "../ui/section";
+import { Tray } from "../ui/tray";
 import { EmailDialog } from "./email-dialog";
 import { KeyPromptSwitch } from "./key-prompt";
 import { NameDialog } from "./name-dialog";
@@ -23,20 +23,18 @@ export function Profile() {
     },
   });
   return (
-    <Section title="Profile">
-      <div className="flex flex-col gap-3">
-        <Facts look="sheet">
-          <Fact label="Display name" action={change("name", "Change display name")}>
-            {displayName}
-          </Fact>
-          <Fact label="Email" action={change("email", "Change email")}>
-            {email}
-          </Fact>
-        </Facts>
-        <KeyPromptSwitch />
-      </div>
+    <Tray title="Profile">
+      <Facts look="sheet">
+        <Fact label="Display name" action={change("name", "Change display name")}>
+          {displayName}
+        </Fact>
+        <Fact label="Email" action={change("email", "Change email")}>
+          {email}
+        </Fact>
+      </Facts>
+      <KeyPromptSwitch />
       <NameDialog current={displayName} open={editing === "name"} onOpenChange={openFor("name")} />
       <EmailDialog open={editing === "email"} onOpenChange={openFor("email")} />
-    </Section>
+    </Tray>
   );
 }

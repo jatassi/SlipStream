@@ -265,10 +265,10 @@ func TestAnUpdateReachesEveryNodeThenRollsBack(t *testing.T) {
 	u.settled(t, "home", toVersion, installed)
 	u.settled(t, "seedbox", toVersion, installed)
 	if runtime.GOOS == "linux" {
-		row, at := u.view(t).node(t, "nas-docker"), u.at(t, "nas-docker")
-		if row.Row.State != "manual" || row.Version == nil || *row.Version != fromVersion || at != fromVersion {
-			t.Errorf("nas-docker is %s on %v with %s at its path, want manual on %s", row.Row.State, row.Version, at, fromVersion)
-		}
+		worldtest.Until(t, "home lists nas-docker for a manual update on "+fromVersion, func() (bool, error) {
+			row := u.view(t).node(t, "nas-docker")
+			return row.Row.State == "manual" && row.Version != nil && *row.Version == fromVersion && u.at(t, "nas-docker") == fromVersion, nil
+		})
 	}
 	if v := u.view(t); v.Rollback.State != "offered" || v.Rollback.Version != fromVersion {
 		t.Fatalf("after the update Roll back is %s to %s, want offered to %s", v.Rollback.State, v.Rollback.Version, fromVersion)

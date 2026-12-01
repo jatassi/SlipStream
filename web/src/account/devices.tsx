@@ -12,7 +12,7 @@ import { useClock } from "../ui/clock";
 import { ConfirmDialog } from "../ui/confirm-dialog";
 import { List, ListRow } from "../ui/list";
 import { RelativeTime } from "../ui/relative-time";
-import { Section } from "../ui/section";
+import { Tray } from "../ui/tray";
 // oxlint-disable-next-line import/max-dependencies -- each device row dates its sign-in and signs it out
 import { whenWords } from "../ui/time-words";
 
@@ -112,26 +112,28 @@ export function Devices() {
   const [ending, end] = useState<Ending>(null);
   const ordered = sessions.toSorted((a, b) => Number(b.current) - Number(a.current));
   return (
-    <Section title="Devices" count={sessions.length}>
-      <div className="flex flex-col items-start gap-3">
-        <div className="self-stretch">
-          <List label="Devices">
-            {ordered.map((session) => (
-              <DeviceRow key={session.id} session={session} end={end} />
-            ))}
-          </List>
-        </div>
-        {sessions.some((session) => !session.current) && (
+    <Tray
+      title="Devices"
+      count={sessions.length}
+      action={
+        sessions.some((session) => !session.current) && (
           <Button
+            size="small"
             onClick={() => {
               end({ kind: "others" });
             }}
           >
             Sign out every other device
           </Button>
-        )}
-      </div>
+        )
+      }
+    >
+      <List label="Devices">
+        {ordered.map((session) => (
+          <DeviceRow key={session.id} session={session} end={end} />
+        ))}
+      </List>
       <EndDialogs ending={ending} end={end} />
-    </Section>
+    </Tray>
   );
 }

@@ -7,6 +7,9 @@ import { scrollPageTo } from "./scroll.ts";
 const wcag = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22a", "wcag22aa"];
 
 export async function expectAccessible(page: Page): Promise<void> {
+  // A pointer left over a hover target opens its tooltip while axe runs, and
+  // axe then measures the tooltip mid-fade.
+  await page.mouse.move(0, 0);
   // A dialog still fading out measures its buttons against the page.
   await untilStill(page);
   // A row scrolled under the phone's fixed top bar fails target-size,

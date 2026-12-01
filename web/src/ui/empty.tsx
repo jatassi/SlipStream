@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 
+import { useInTray } from "./tray";
+
 /** Where the empty sits, which sets its surface. */
 export type EmptyLook = "sheet" | "row" | "inline";
 
@@ -21,9 +23,11 @@ export function Empty({
   /** What is missing, then what to do or what SlipStream does next (WRITING.md rule 1). */
   readonly children: ReactNode;
 }) {
+  const inTray = useInTray();
+  const surface = look === "sheet" && inTray ? surfaces.inline : surfaces[look];
   return (
     <div
-      className={`flex flex-wrap items-center gap-x-4 gap-y-3 phone:flex-col phone:items-start ${surfaces[look]}`}
+      className={`flex flex-wrap items-center gap-x-4 gap-y-3 phone:flex-col phone:items-start ${surface}`}
     >
       <p className="max-w-[64ch] text-(length:--body-size) leading-(--body-line-height) text-muted">
         {children}

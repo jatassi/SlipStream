@@ -6,7 +6,7 @@ import { IconButton } from "../ui/icon-button";
 import { List, ListRow } from "../ui/list";
 import { Menu } from "../ui/menu";
 import { RelativeTime } from "../ui/relative-time";
-import { Section } from "../ui/section";
+import { Tray } from "../ui/tray";
 import { type Acting, PendingLinkDialogs } from "./pending-link-dialogs";
 
 const list = new Intl.ListFormat("en", { type: "conjunction" });
@@ -62,7 +62,7 @@ function LinkMenu({ link, onAct }: { link: IdentityPendingLink; onAct: (acting: 
 export function PendingLinks({ links }: { links: readonly IdentityPendingLink[] }) {
   const [acting, setActing] = useState<Acting>();
   return (
-    <Section title="Pending Signup links" count={links.length}>
+    <Tray title="Pending Signup links" count={links.length}>
       {links.length === 0 ? (
         <Empty look="sheet">
           No Signup links are waiting. A link stays here until someone uses it.
@@ -80,6 +80,6 @@ export function PendingLinks({ links }: { links: readonly IdentityPendingLink[] 
         </List>
       )}
       <PendingLinkDialogs acting={acting} setActing={setActing} />
-    </Section>
+    </Tray>
   );
 }
