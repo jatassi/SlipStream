@@ -16,13 +16,16 @@ export async function expectAccessible(page: Page): Promise<void> {
   // axe ignores backdrop-filter, so it blends the page through a frosted
   // surface at full brightness, where the browser dims it to under half first.
   // It measures each frosted surface as the solid tone the frost stands for.
-  const solid = await page.addStyleTag({
-    content:
-      ':is([data-role="float"], [data-role="toast"], [data-role="dialog"], [data-role="sheet"], [data-role="m-topbar"], [data-role="m-tabbar"]) { background: var(--tone) !important; }',
+  await page.evaluate(() => {
+    const solid = document.createElement("style");
+    solid.id = "axe-solid";
+    solid.textContent =
+      ':is([data-role="float"], [data-role="toast"], [data-role="dialog"], [data-role="sheet"], [data-role="m-topbar"], [data-role="m-tabbar"]) { background: var(--tone) !important; }';
+    document.head.append(solid);
   });
   const { violations } = await new AxeBuilder({ page }).withTags(wcag).analyze();
-  await solid.evaluate((style) => {
-    style.remove();
+  await page.evaluate(() => {
+    document.querySelector("#axe-solid")?.remove();
   });
   const found = violations.map(
     (violation) =>
