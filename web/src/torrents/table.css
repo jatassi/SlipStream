@@ -71,7 +71,9 @@
     }
 
     .torrents tr {
-      grid-template-columns: var(--pick-track) minmax(0, 2fr) minmax(0, 1.5fr) minmax(0, 1.5fr) var(--menu-track);
+      grid-template-columns: var(--pick-track) minmax(0, 2fr) minmax(0, 1.5fr) minmax(0, 1.5fr) var(
+          --menu-track
+        );
       grid-template-areas: "pick work state progress menu";
     }
 
@@ -105,7 +107,9 @@
       display: block;
     }
 
-    .torrents :is([data-col="speed"], [data-col="tracker"], [data-col="node"]) > [data-label]::before {
+    .torrents
+      :is([data-col="speed"], [data-col="tracker"], [data-col="node"])
+      > [data-label]::before {
       content: attr(data-label);
       display: block;
       margin-bottom: 2px;
