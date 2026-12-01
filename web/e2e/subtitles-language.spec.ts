@@ -47,7 +47,7 @@ test("adding English to a Profile scans each film's audio, and a search lands it
   await expectAccessible(page);
   await frame(page, testInfo, "impact");
   await impact.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByText("Saved Movies.")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Messages" })).toContainText("Saved Movies.");
 
   await scanned(world, cinder);
   const maps = join(world.node.dataDir, "speechmaps");
