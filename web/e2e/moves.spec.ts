@@ -1,5 +1,5 @@
 import { readdir, stat } from "node:fs/promises";
-import { join } from "node:path";
+import { join, sep } from "node:path";
 
 import type { Locator, Page } from "@playwright/test";
 import { z } from "zod";
@@ -21,9 +21,13 @@ const Moves = z.object({ batches: z.array(z.object({ id: z.string() })) });
 // The video files under folder, by their paths.
 async function films(folder: string): Promise<string[]> {
   const entries = await readdir(folder, { recursive: true, withFileTypes: true });
-  return entries
-    .filter((entry) => entry.isFile() && entry.name.endsWith(".mkv"))
-    .map((entry) => join(entry.parentPath, entry.name));
+  return (
+    entries
+      .filter((entry) => entry.isFile() && entry.name.endsWith(".mkv"))
+      // An import stages its file in the root's holding folder before it lands.
+      .filter((entry) => !entry.parentPath.split(sep).includes(".slipstream-incoming"))
+      .map((entry) => join(entry.parentPath, entry.name))
+  );
 }
 
 // previewToDen opens the Work's Move dialog and previews its Move with its
