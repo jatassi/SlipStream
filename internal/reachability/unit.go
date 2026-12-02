@@ -436,10 +436,12 @@ func (r *Reachability) maxAge(node role.NodeID) time.Duration {
 // store writes the result, each Node's facts with Carry run again on the
 // row as it stands now, and the Media Server's facts, in one Write. A
 // result that moves the forward a router maps re-derives the intents of
-// the origins it moved between.
+// the origins it moved between, and one that changes a relay's addresses
+// sets each relayed Plex server's URLs to them.
 func (r *Reachability) store(ctx context.Context, g *gathered, j judge.Judged) error {
 	now := r.now()
 	var moved []role.NodeID
+	relayMoved := false
 	err := r.cfg.Library.Write(ctx, func(ctx context.Context, tx *storage.Tx[storage.Library]) error {
 		q := db.New(tx)
 		if _, err := q.GetExposure(ctx, j.Exposure); errors.Is(err, storage.ErrNoRows) {
@@ -452,9 +454,11 @@ func (r *Reachability) store(ctx context.Context, g *gathered, j judge.Judged) e
 			return err
 		}
 		for id, fresh := range g.fresh {
-			if err := r.storeNode(ctx, q, id, fresh); err != nil {
+			addrsMoved, err := r.storeNode(ctx, q, id, fresh)
+			if err != nil {
 				return err
 			}
+			relayMoved = relayMoved || addrsMoved
 		}
 		if g.server == nil {
 			return nil
@@ -467,6 +471,9 @@ func (r *Reachability) store(ctx context.Context, g *gathered, j judge.Judged) e
 	})
 	if err == nil && len(moved) > 0 {
 		r.network.Touch(moved...)
+	}
+	if err == nil && relayMoved {
+		r.publishRelayed(ctx)
 	}
 	return err
 }
@@ -508,20 +515,35 @@ func storeResult(ctx context.Context, q *db.Queries, j judge.Judged, now time.Ti
 	return moved, q.UpsertResult(ctx, p)
 }
 
-func (r *Reachability) storeNode(ctx context.Context, q *db.Queries, id role.NodeID, fresh netmodel.NetworkFacts) error {
+// storeNode writes id's facts and answers whether the addresses players
+// reach it at changed, which it reads only for a relay.
+func (r *Reachability) storeNode(ctx context.Context, q *db.Queries, id role.NodeID, fresh netmodel.NetworkFacts) (bool, error) {
+	holder, draining := r.relaySeats()
+	relay := !id.IsZero() && (id == holder || id == draining)
+	var was judge.RelayAddrs
+	if relay {
+		var err error
+		if was, err = r.relayAddrsIn(ctx, q, id); err != nil {
+			return false, err
+		}
+	}
 	var s stored
 	switch row, err := q.GetNode(ctx, id); {
 	case err == nil:
 		if s, err = storedOf(row); err != nil {
-			return err
+			return false, err
 		}
 	case !errors.Is(err, storage.ErrNoRows):
-		return err
+		return false, err
 	}
 	carried, next := r.cfg.Rules.Carry(s.carry, fresh)
 	row, err := nodeRow(id, carried, next)
 	if err != nil {
-		return err
+		return false, err
 	}
-	return q.UpsertNode(ctx, row)
+	if err := q.UpsertNode(ctx, row); err != nil || !relay {
+		return false, err
+	}
+	is, err := r.relayAddrsIn(ctx, q, id)
+	return is != was, err
 }

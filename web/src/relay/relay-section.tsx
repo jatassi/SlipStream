@@ -15,8 +15,9 @@ import { useGetNodeRelaySuspense } from "../api/gen/query/relaying/relaying";
 import { bytes } from "../format";
 import { blocks, refusedOutcome } from "../nodes/roles";
 import { familyNames } from "../remote-access/words";
-import { Button } from "../ui/button";
+import { sectionOf } from "../shell/node-sections";
 // oxlint-disable-next-line import/max-dependencies -- the section reads the relay and the Nodes, draws its move, forwards, traffic and listeners, and stops the old relay
+import { Button } from "../ui/button";
 import { Callout } from "../ui/callout";
 import { ConfirmDialog } from "../ui/confirm-dialog";
 import { Data } from "../ui/data";
@@ -191,17 +192,25 @@ function Move({
   );
 }
 
+const relaySection = sectionOf("relay");
+
 /**
  * A Relay Node's section: the move it is part of, what it forwards with the
  * traffic now, its traffic this UTC month and over the last 30 days, and its
  * public listeners per family under Details, and Replace relay.
  */
 export function RelaySection({ node }: { node: NodesNode }) {
-  const relay = useGetNodeRelaySuspense(node.id, { query: { refetchInterval: figuresEvery } });
   const { nodes } = useListNodesSuspense().data;
+  const relaying = relaySection.shows?.(node, nodes) !== false;
+  const relay = useGetNodeRelaySuspense(node.id, {
+    query: { refetchInterval: relaying ? figuresEvery : false },
+  });
   const names: Names = (nodeId) => nodes.find((each) => each.id === nodeId)?.name ?? nodeId;
   const { forwards, month, last30, listeners, move } = relay.data;
   const setUp = useSetUpRelay();
+  if (!relaying) {
+    return <p className="text-muted">{`${node.name} isn't a Relay Node now.`}</p>;
+  }
   return (
     <div className="flex max-w-[880px] flex-col gap-5">
       {move !== undefined && <Move move={move} names={names} onStopped={() => relay.refetch()} />}

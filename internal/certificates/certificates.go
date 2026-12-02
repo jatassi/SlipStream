@@ -176,6 +176,9 @@ func (c *Certificates) View(ctx context.Context) (View, error) {
 		}
 	}
 	v := View{Settings: s, Stage: StageOf(rec, s, name, c.running.Load(), c.now())}
+	if v.Stage == Ordering && !c.running.Load() {
+		c.orderNow(ctx)
+	}
 	if rec.Served != nil {
 		v.NotAfter = rec.Served.NotAfter
 	}
@@ -191,4 +194,14 @@ func (c *Certificates) View(ctx context.Context) (View, error) {
 		v.Terms, v.TermsAccepted = s.Terms, true
 	}
 	return v, nil
+}
+
+// orderNow starts the task that a read found ready to order. The name gate
+// reads the relay's lookup live, so no event says it passed: the run that
+// waited on it is skipped, and the next starts here or at the cadence.
+func (c *Certificates) orderNow(ctx context.Context) {
+	_, err := c.cfg.Tasks.Start(ctx, tasks.Start{Task: TaskID, Trigger: tasks.ByEvent})
+	if _, running := errors.AsType[*tasks.ErrRunning](err); err != nil && !running && !errors.Is(err, tasks.ErrUnknownTask) {
+		c.cfg.Log.WarnContext(ctx, "start the certificate order", "err", err)
+	}
 }

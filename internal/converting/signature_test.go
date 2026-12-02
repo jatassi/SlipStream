@@ -51,14 +51,14 @@ func TestTheBinaryDigestFollowsTheFileAnUpdateReplaces(t *testing.T) {
 		}
 	}
 	at := time.Date(2026, 11, 28, 12, 0, 0, 0, time.UTC)
-	var d binaryDigest
+	d := newBinaryDigest()
 	write("ffmpeg 8.1.3-2", at)
-	first, err := d.of(path)
+	first, err := d.of(t.Context(), path)
 	if err != nil {
 		t.Fatal(err)
 	}
 	write("ffmpeg 8.1.3-3", at.Add(time.Hour))
-	second, err := d.of(path)
+	second, err := d.of(t.Context(), path)
 	if err != nil {
 		t.Fatal(err)
 	}

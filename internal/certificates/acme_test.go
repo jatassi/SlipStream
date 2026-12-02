@@ -98,6 +98,32 @@ func TestRenewalByARIWindow(t *testing.T) {
 	}
 }
 
+// TestANameThatPassesTheGateStartsTheOrder: a run skipped while the name
+// didn't reach the Relay Node is the last until the cadence, so a read that
+// finds the name ready starts the order.
+func TestANameThatPassesTheGateStartsTheOrder(t *testing.T) {
+	w, _ := acmeWorld(t, certificatestest.PebbleConfig{AlwaysValid: true})
+	w.name.Ready = false
+	w.setName(relayed)
+	if err := w.run(); err == nil {
+		w.t.Fatal("a run before the terms were accepted succeeded")
+	}
+	if err := w.certs.AcceptTerms(t.Context(), identity.Admin{}, *w.view().Terms); err != nil {
+		t.Fatal(err)
+	}
+	if err := w.run(); err == nil {
+		t.Fatal("a run while the name didn't reach the relay succeeded")
+	}
+	w.tasks.started = 0
+	if v := w.view(); v.Stage != certificates.WaitingForName || w.tasks.started != 0 {
+		t.Fatalf("while the name doesn't reach the relay: stage %v, %d runs started, want waiting for the name and none", v.Stage, w.tasks.started)
+	}
+	w.name.Ready = true
+	if v := w.view(); v.Stage != certificates.Ordering || w.tasks.started != 1 {
+		t.Fatalf("once the name reaches the relay: stage %v, %d runs started, want ordering and one", v.Stage, w.tasks.started)
+	}
+}
+
 // loopbackDNS is a DNS server over TCP that answers every A question with
 // 127.0.0.1 and every other with nothing, for Pebble's VA.
 func loopbackDNS(t *testing.T) string {
