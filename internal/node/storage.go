@@ -2,6 +2,7 @@ package node
 
 import (
 	"github.com/jatassi/slipstream/internal/backups"
+	"github.com/jatassi/slipstream/internal/certificates"
 	"github.com/jatassi/slipstream/internal/contenttype"
 	"github.com/jatassi/slipstream/internal/conversions"
 	"github.com/jatassi/slipstream/internal/downloadclients"
@@ -26,6 +27,7 @@ import (
 	"github.com/jatassi/slipstream/internal/notifications"
 	"github.com/jatassi/slipstream/internal/reachability"
 	"github.com/jatassi/slipstream/internal/reconciling"
+	"github.com/jatassi/slipstream/internal/relaying"
 	"github.com/jatassi/slipstream/internal/requests"
 	"github.com/jatassi/slipstream/internal/role"
 	"github.com/jatassi/slipstream/internal/roots"
@@ -62,6 +64,8 @@ func LibrarySchemas(types contenttype.Set) []storage.Schema[storage.Library] {
 		subtitles.Schema(),
 		mediaservers.Schema(),
 		reachability.Schema(),
+		relaying.Schema(),
+		certificates.LibrarySchema(),
 		naming.Schema(),
 		imports.Schema(),
 		moves.Schema(),
@@ -88,6 +92,7 @@ func localSchemas() []storage.Schema[storage.Local] {
 		artwork.Schema(),
 		storing.SidecarSchema(),
 		netfacts.Schema(),
+		certificates.LocalSchema(),
 	}
 }
 

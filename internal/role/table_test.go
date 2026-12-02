@@ -27,7 +27,7 @@ func TestEveryRoleIsListedOnceAndParses(t *testing.T) {
 }
 
 func TestTheRuleColumnsMatchTheSpec(t *testing.T) {
-	var always, controller, reach []role.Name
+	var always, controller, reach, tied []role.Name
 	for _, n := range role.Names() {
 		r := n.Rule()
 		if r.Always {
@@ -38,6 +38,9 @@ func TestTheRuleColumnsMatchTheSpec(t *testing.T) {
 		}
 		if r.Reach {
 			reach = append(reach, n)
+		}
+		if r.Work == role.Tied {
+			tied = append(tied, n)
 		}
 		if want := map[role.Name]int{role.Relaying: 1}[n]; r.Max != want {
 			t.Errorf("%s Max = %d, want %d", n, r.Max, want)
@@ -52,7 +55,10 @@ func TestTheRuleColumnsMatchTheSpec(t *testing.T) {
 	if want := []role.Name{role.Notifying}; !slices.Equal(reach, want) {
 		t.Errorf("Reach = %v, want %v", reach, want)
 	}
-	if got, want := role.Probes(), []role.Probe{role.EngineStarts, role.DataWritable, role.FFmpegRuns, role.ListenerUp}; !slices.Equal(got, want) {
+	if want := []role.Name{role.Downloading, role.Storage, role.Relaying}; !slices.Equal(tied, want) {
+		t.Errorf("Tied = %v, want %v", tied, want)
+	}
+	if got, want := role.Probes(), []role.Probe{role.EngineStarts, role.DataWritable, role.FFmpegRuns, role.PublicPort, role.ListenerUp}; !slices.Equal(got, want) {
 		t.Errorf("Probes() = %v, want %v", got, want)
 	}
 }

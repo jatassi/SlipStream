@@ -80,6 +80,7 @@ import (
 	"github.com/jatassi/slipstream/internal/providers/tvdb"
 	"github.com/jatassi/slipstream/internal/reachability"
 	"github.com/jatassi/slipstream/internal/reconciling"
+	"github.com/jatassi/slipstream/internal/relaying"
 	"github.com/jatassi/slipstream/internal/release"
 	"github.com/jatassi/slipstream/internal/requests"
 	"github.com/jatassi/slipstream/internal/role"
@@ -1575,7 +1576,7 @@ func owners(clients *downloadclients.Clients, servers *mediaservers.MediaServers
 		metadata.Owner,
 		servers.Owner(),
 		notes.Owner(),
-		nodes.Unowned(role.Relaying),
+		relaying.Owner,
 		nodes.Unowned(role.Serving),
 	}
 }
