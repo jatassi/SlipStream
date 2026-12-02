@@ -4,6 +4,7 @@ import { expect, test } from "./fixtures.ts";
 import {
   addSeries,
   episodeRow,
+  expectLevels,
   expectMonitoring,
   lanternKeepers,
   levelHeader,
@@ -17,15 +18,11 @@ import { clickWhenStill } from "./still.ts";
 
 test.use({ scenario: "series" });
 
-// A phone row opens the episode's sheet, so only the desktop rows hold cells to hover.
 async function expectCellPopover(page: Page) {
-  const cell = seasons(page).getByRole("button", { name: "S01E01 1080p, Missing" });
+  const cell = seasons(page).getByRole("button", { name: "S01E01 1080p" });
   const detail = page.getByRole("dialog", { name: "S01E01 1080p" });
   await cell.hover();
   await expect(detail).toContainText("Missing");
-  await cell.click();
-  await page.getByRole("heading", { name: "The Lantern Keepers", level: 1 }).hover();
-  await expect(detail).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(detail).toBeHidden();
 }
@@ -43,20 +40,17 @@ test("a series reads as its seasons, Specials last, with what is wanted open, th
   ).toBeVisible();
   await expectMonitoring(page, world, workId, [3, 11]);
 
-  await expect(seasons(page).getByRole("heading", { level: 3 })).toHaveText([
-    /^Season 1/u,
-    /^Season 2/u,
-    /^Season 3/u,
-    /^Specials/u,
-  ]);
+  await expectLevels(page, [/^Season 1 /u, /^Season 2 /u, /^Season 3 /u, /^Specials /u]);
   await expect(levelHeader(page, "Season 1")).toContainText("0 of 3 met");
-  await expect(
-    seasons(page).getByRole("button", { name: "Season 1", exact: true }),
-  ).toHaveAttribute("aria-expanded", "true");
+  await expect(seasons(page).getByRole("button", { name: /^Season 1 /u })).toHaveAttribute(
+    "aria-expanded",
+    "true",
+  );
   await expect(levelHeader(page, "Season 2")).toContainText("Not monitored");
-  await expect(
-    seasons(page).getByRole("button", { name: "Season 2", exact: true }),
-  ).toHaveAttribute("aria-expanded", "false");
+  await expect(seasons(page).getByRole("button", { name: /^Season 2 /u })).toHaveAttribute(
+    "aria-expanded",
+    "false",
+  );
   await expect(episodeRow(page, "S01E01")).toContainText("First Flame");
   await expect(episodeRow(page, "S01E01")).not.toContainText("Not monitored");
   await expect(episodeRow(page, "S02E01")).toHaveCount(0);
@@ -70,17 +64,17 @@ test("a series reads as its seasons, Specials last, with what is wanted open, th
   }
 });
 
-test("on a phone an episode's row opens a sheet with its cells, Monitor and Details @phone", async ({
+test("on a phone an episode's card holds its cells, Monitor and Details @phone", async ({
   adminPage: page,
   world,
 }) => {
   const workId = await addSeries(world, lanternKeepers, { preset: "first" });
   await page.goto(`/works/${workId}`);
-  await clickWhenStill(episodeRow(page, "S01E01"));
-  const sheet = page.getByRole("dialog", { name: "S01E01 First Flame" });
-  await expect(sheet.getByRole("list", { name: "Editions and Targets" })).toContainText("Missing");
-  await expect(sheet.getByRole("switch", { name: "Monitor" })).toBeChecked();
-  await expect(sheet.getByRole("button", { name: "Details" })).toBeVisible();
+  const card = episodeRow(page, "S01E01");
+  await expect(card).toContainText("Missing");
+  await expect(card.getByRole("switch", { name: "Monitor S01E01" })).toBeChecked();
+  await clickWhenStill(card.getByRole("button", { name: "More actions for S01E01" }));
+  await expect(page.getByRole("menuitem", { name: "Details" })).toBeVisible();
 });
 
 test("announced episodes fold into one line, and an episode TVDB drops leaves its season", async ({

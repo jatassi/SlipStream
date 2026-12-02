@@ -3,6 +3,8 @@ import type { ReactElement, ReactNode } from "react";
 
 import { useNamed } from "./named";
 
+export { PopoverClose } from "@jatassi/kit";
+
 export const hoverOpening = { openOnHover: true, closeDelay: 160 } as const;
 
 const opening = { press: {}, hover: hoverOpening } as const;

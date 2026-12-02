@@ -1,4 +1,4 @@
-import { Popover } from "./popover";
+import { Term as KitTerm } from "@jatassi/kit";
 
 /**
  * Standard terms a screen names with a one-sentence definition on hover,
@@ -14,23 +14,8 @@ export const terms = {
 
 export type TermId = keyof typeof terms;
 
-const look =
-  "cursor-help rounded-field underline decoration-muted decoration-dotted underline-offset-4 hover:text-text";
-
-/** A term in a sentence that opens its definition on hover, or on press where nothing hovers. */
+/** A term in a sentence that opens its definition on hover, focus and tap. */
 export function Term({ id }: { id: TermId }) {
   const { words, definition } = terms[id];
-  return (
-    <Popover
-      label={words}
-      opensOn="hover"
-      trigger={
-        <button type="button" className={look}>
-          {words}
-        </button>
-      }
-    >
-      <p className="text-text">{definition}</p>
-    </Popover>
-  );
+  return <KitTerm definition={definition}>{words}</KitTerm>;
 }

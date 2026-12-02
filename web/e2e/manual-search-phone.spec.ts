@@ -12,9 +12,8 @@ import {
   sheet,
   workId,
 } from "./manual-search.ts";
-import { openFromHero } from "./manual-search-entries.ts";
-import { episodeRow, openLevel, reveal } from "./series.ts";
-import { clickWhenStill } from "./still.ts";
+import { openFromEpisode, openFromHero } from "./manual-search-entries.ts";
+import { openLevel } from "./series.ts";
 
 test.use({ scenario: "manual-search" });
 test.describe.configure({ timeout: 300_000 });
@@ -22,16 +21,12 @@ test.describe.configure({ timeout: 300_000 });
 const webdlTitle = "The.Quiet.Orchard.2021.1080p.WEB-DL.H264-FKW";
 const e06 = "The.Lantern.Keepers.S02E06.1080p.WEB-DL.H264-FKW";
 
-/** The episode sheet's Manual search, its row's Details in place, and a Grab, in one sheet at a time. */
-async function grabFromEpisodeSheet(page: Page, world: World, testInfo: TestInfo): Promise<void> {
+/** The episode menu's Manual search, its row's Details in place, and a Grab, in one sheet at a time. */
+async function grabFromEpisodeMenu(page: Page, world: World, testInfo: TestInfo): Promise<void> {
   const series = await workId(world, lanternKeepers);
   await page.goto(`/works/${series}`);
   await openLevel(page, "Season 2");
-  await clickWhenStill(await reveal(page, episodeRow(page, "S02E06")));
-  await page
-    .getByRole("dialog", { name: "S02E06 Shoal Water" })
-    .getByRole("button", { name: "Manual search" })
-    .click();
+  await openFromEpisode(page, "S02E06");
   const manual = sheet(page, "S02E06 of The Lantern Keepers");
   await expect(page.getByRole("dialog")).toHaveCount(1);
   await searched(manual);
@@ -58,11 +53,11 @@ async function grabFromEpisodeSheet(page: Page, world: World, testInfo: TestInfo
   await page.keyboard.press("Escape");
 }
 
-test("on a phone Manual search opens from an episode's sheet, its Details open in place, it grabs, and the Blocklist lists a canceled Release @phone", async ({
+test("on a phone Manual search opens from an episode's menu, its Details open in place, it grabs, and the Blocklist lists a canceled Release @phone", async ({
   adminPage: page,
   world,
 }, testInfo) => {
-  await grabFromEpisodeSheet(page, world, testInfo);
+  await grabFromEpisodeMenu(page, world, testInfo);
 
   const movie = await workId(world, orchard);
   await blocklisted(world, movie, webdlTitle);

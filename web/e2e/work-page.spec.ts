@@ -45,7 +45,7 @@ async function openEditions(page: Page) {
   if (isPhone(page)) {
     await workAction(page, "Edit Editions");
   } else {
-    await page.getByRole("button", { name: /^Editions /u }).click();
+    await page.getByRole("button", { name: /^Editions (From|Set)/u }).click();
   }
   return page.getByRole("dialog", { name: "Editions of The Quiet Orchard" });
 }

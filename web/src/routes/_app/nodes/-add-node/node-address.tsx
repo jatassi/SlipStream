@@ -55,6 +55,27 @@ function AddressForm({ id, controller }: { id: string; controller: string }) {
   );
 }
 
+/** Where the Controller's dial to a pasted Node address stands, over the form that pastes one. */
+export function AddressContent({
+  id,
+  controller,
+  dial,
+}: {
+  id: string;
+  controller: string;
+  dial: Dial;
+}) {
+  return (
+    <div className="flex flex-col gap-3">
+      <DialLine dial={dial} controller={controller} />
+      <AddressForm id={id} controller={controller} />
+    </div>
+  );
+}
+
+/** What asks for the Node address of a new Node that can't reach the Controller. */
+export const addressAsk = (controller: string) => `The new Node can't reach ${controller}?`;
+
 /**
  * For a new Node that can't reach the Controller: paste the Node address it
  * printed, and the Controller dials it instead.
@@ -78,15 +99,10 @@ export function NodeAddress({
             setAsked(true);
           }}
         >
-          {`The new Node can't reach ${controller}?`}
+          {addressAsk(controller)}
         </Button>
       </div>
     );
   }
-  return (
-    <div className="flex flex-col gap-3">
-      <DialLine dial={dial} controller={controller} />
-      <AddressForm id={id} controller={controller} />
-    </div>
-  );
+  return <AddressContent id={id} controller={controller} dial={dial} />;
 }

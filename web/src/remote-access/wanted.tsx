@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 import type { ReachabilityRemoteAccess } from "../api/gen/model";
-import { Section } from "../ui/section";
+import { Tray, flushInTray } from "../ui/tray";
 import { HopInspector, type SelectedHop } from "./hop-inspector";
 import { Recommendation } from "./recommendation";
 import { RouteCard } from "./route";
@@ -35,8 +35,8 @@ export function Wanted({ page, pair }: { page: ReachabilityRemoteAccess; pair: (
           <Recommendation card={page.card} pair={pair} />
         </div>
       )}
-      <Section id={routesAnchor} title="Routes">
-        <div className="flex flex-col gap-3">
+      <Tray id={routesAnchor} title="Routes">
+        <div className={flushInTray}>
           {page.routes.map((route) => (
             <RouteCard
               key={route.exposure.id}
@@ -48,7 +48,7 @@ export function Wanted({ page, pair }: { page: ReachabilityRemoteAccess; pair: (
             />
           ))}
         </div>
-      </Section>
+      </Tray>
       <HopInspector
         selected={selected}
         onClose={() => {

@@ -24,9 +24,9 @@ const sheet = () => manualSheet(seasonPlan);
 const [volumeOne] = longShelf.levels;
 const [, second] = longShelf.items;
 
-test("a square's popover opens Manual search on its cell and closes", async () => {
+test("a cell's details open Manual search on its cell and close", async () => {
   const { manual } = open();
-  await userEvent.click(levels().getByRole("button", { name: "V01S02 1080p, Missing" }));
+  await userEvent.click(levels().getByRole("button", { name: "V01S02 1080p" }));
   const popover = page.getByRole("dialog", { name: "V01S02 1080p" });
   await userEvent.click(popover.getByRole("button", { name: "Manual search" }));
   await expect.element(sheet()).toBeVisible();

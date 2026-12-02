@@ -1,14 +1,12 @@
-import { useState } from "react";
-
-import type { FilesCell, FilesLibraryFile } from "../../api/gen/model";
+import type { FilesCell } from "../../api/gen/model";
 import { openManualSearch } from "../../manual/sheet-state";
 import { Button } from "../../ui/button";
 import { Data } from "../../ui/data";
 import { Fact, Facts } from "../../ui/facts";
-import { IconButton } from "../../ui/icon-button";
-import { Popover } from "../../ui/popover";
+import { PopoverClose } from "../../ui/popover";
+import type { SeasonDetail } from "../../ui/work";
 import { folderOf, nameOf } from "../paths";
-import { type CellView, type MatrixShown, anyCut, cellScope } from "./matrix-model";
+import { type CellView, type MatrixShown, anyCut, cellScope, fileOf } from "./matrix-model";
 
 const list = new Intl.ListFormat("en", { type: "conjunction" });
 
@@ -28,18 +26,13 @@ function FileFacts({ path, others }: { path: string; others: readonly string[] }
   );
 }
 
-export function CellDetails({
-  view,
-  cell,
-  file,
-  shown,
-}: {
-  view: CellView;
-  cell: FilesCell;
-  file: FilesLibraryFile;
-  shown: MatrixShown;
-}) {
-  const [open, setOpen] = useState(false);
+/** A held file's details in the matrix's cell popover: where it is, what else it fills, and Manual search. */
+export function cellDetails(view: CellView, shown: MatrixShown): SeasonDetail | null {
+  const { cell } = view;
+  const file = cell === undefined ? null : fileOf(cell);
+  if (cell === undefined || file === null) {
+    return null;
+  }
   const others = (shown.files.find(({ id }) => id === file.id)?.fills ?? [])
     .filter((fill) => fill.targetId !== cell.targetId || fill.edition !== cell.edition)
     .map((fill) =>
@@ -47,24 +40,27 @@ export function CellDetails({
         ? shown.targetName(fill.targetId)
         : `${shown.cutName(fill.edition)} ${shown.targetName(fill.targetId)}`,
     );
-  return (
-    <Popover
-      label={`Details of ${view.target.name}`}
-      open={open}
-      onOpenChange={setOpen}
-      trigger={<IconButton icon="info" label={`Details of ${view.target.name}`} />}
-    >
-      <FileFacts path={file.path} others={others} />
-      <Button
-        size="small"
-        className="mt-3"
-        onClick={() => {
-          setOpen(false);
-          openManualSearch({ workId: shown.work.id, scope: cellScope(cell) });
-        }}
-      >
-        Manual search
-      </Button>
-    </Popover>
-  );
+  return {
+    label: `Details of ${view.target.name}`,
+    content: (
+      <div className="flex flex-col items-start gap-3">
+        <FileFacts path={file.path} others={others} />
+        <PopoverClose
+          render={
+            <Button
+              size="small"
+              onClick={() => {
+                openManualSearch({
+                  workId: shown.work.id,
+                  scope: cellScope(cell satisfies FilesCell),
+                });
+              }}
+            >
+              Manual search
+            </Button>
+          }
+        />
+      </div>
+    ),
+  };
 }

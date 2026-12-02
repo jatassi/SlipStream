@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 
 import { workAction } from "./cells.ts";
-import { episodeRow, reveal } from "./series.ts";
+import { reveal } from "./series.ts";
 import { isPhone } from "./shell.ts";
 import { clickWhenStill } from "./still.ts";
 
@@ -42,14 +42,6 @@ export async function openFromCell(page: Page, target: string): Promise<void> {
 
 /** An episode's Manual search: in its row's menu on desktop, in its sheet on phone. */
 export async function openFromEpisode(page: Page, code: string): Promise<void> {
-  if (isPhone(page)) {
-    await clickWhenStill(await reveal(page, episodeRow(page, code)));
-    await page
-      .getByRole("dialog", { name: new RegExp(`^${code} `, "u") })
-      .getByRole("button", { name: "Manual search" })
-      .click();
-    return;
-  }
   await (
     await reveal(page, page.getByRole("button", { name: `More actions for ${code}` }))
   ).click();

@@ -33,9 +33,9 @@ async function claimSeedbox(world: World, code: string) {
 
 async function mint(page: Page): Promise<string> {
   await page.getByRole("button", { name: "Add a Node", exact: true }).click();
-  const code = dialog(page).getByRole("textbox", { name: "Join Code" });
-  await expect(code).toHaveValue(/^SLP1-/u);
-  return code.inputValue();
+  const code = dialog(page).getByText(/^SLP1-/u);
+  await expect(code).toBeVisible();
+  return code.innerText();
 }
 
 async function expectPaired(page: Page, world: World, reached: string) {

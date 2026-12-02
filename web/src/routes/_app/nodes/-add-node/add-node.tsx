@@ -65,7 +65,7 @@ export function useAddNode(): Adding {
       <AddNodeDialog
         id={add}
         minted={minted}
-        mint={{ minting, onMint: () => void mint(true) }}
+        mint={() => mint(true)}
         failure={failure}
         onClose={close}
         onAdded={(node) => {
