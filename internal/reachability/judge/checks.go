@@ -4,6 +4,7 @@ import (
 	"net/netip"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/jatassi/slipstream/internal/netmodel"
 )
@@ -57,34 +58,121 @@ func addrs(as []netip.Addr) Value {
 	return Value{Text: strings.Join(s, ", ")}
 }
 
-var rowDNSA = row{ID: CheckDNSA, Hop: DNSHop, Only: ptr(netmodel.IPv4), Applies: always,
+// named is an Exposure with a public host to look up: not a named port.
+func named(in *familyIn) bool { return in.exposure.Public != nil }
+
+var rowDNSA = row{ID: CheckDNSA, Hop: DNSHop, Only: ptr(netmodel.IPv4), Applies: named,
 	Eval: func(in *familyIn) outcome {
-		d, r := in.dns, in.f.Rules
-		seen := addrs(d.a)
-		nonGlobal := slices.IndexFunc(d.a, func(a netip.Addr) bool { return !r.Global(a) })
-		switch {
-		case in.route.Kind == Unplaced:
-			// Only home resolvers answered, all non-Global. A neutral fact;
-			// outside.connect carries the Not tested step.
-			return asFact(seen, Fact{ID: FactSplitHorizon, Params: Params{Host: in.host, Addr: d.a[0]}})
-		case len(d.a) == 0 && len(d.aaaa) > 0:
-			// IPv6 alone never replaces the relay (ADR 0022).
-			return fails(NeedsRelay, fix(FixNoA, Params{Host: in.host, Program: in.subject()}))
-		case in.exposure.Kind == UIPortal && !slices.ContainsFunc(d.a, r.Global):
-			return fails(Fixable, fix(FixPrivateAddress, Params{URL: in.exposure.Public.String()})).seen(seen)
-		case len(d.a) == 0:
-			return fails(Fixable, fix(FixDNSFailed, Params{Host: in.host, Raw: d.errA.String()}))
-		case in.direct() && in.o.public4.IsValid() && slices.ContainsFunc(d.a, in.o.previous):
-			return fails(Fixable, fix(FixStaleA, Params{Host: in.host, Addr: in.o.facts.Previous4, Want: in.o.public4})).seen(seen)
-		case in.direct() && nonGlobal >= 0:
-			return fails(Fixable, fix(FixPrivateA, Params{Host: in.host, Addr: d.a[nonGlobal]})).seen(seen)
-		case in.direct():
-			if i := slices.IndexFunc(d.a, func(a netip.Addr) bool { return !in.o.holds(a) }); i >= 0 {
-				return fails(Fixable, fix(FixExtraA, Params{Host: in.host, Addr: d.a[i]})).seen(seen)
+		o := dnsA(in)
+		if in.relay != nil && slices.ContainsFunc(in.dns.a, cloudflare) {
+			o = o.with(Fact{ID: FactCloudflare, Params: Params{Host: in.host}})
+		}
+		return o
+	}}
+
+func dnsA(in *familyIn) outcome {
+	d, r := in.dns, in.f.Rules
+	seen := addrs(d.a)
+	nonGlobal := slices.IndexFunc(d.a, func(a netip.Addr) bool { return !r.Global(a) })
+	switch {
+	case in.route.Kind == Unplaced:
+		// Only home resolvers answered, all non-Global. A neutral fact;
+		// outside.connect carries the Not tested step.
+		return asFact(seen, Fact{ID: FactSplitHorizon, Params: Params{Host: in.host, Addr: d.a[0]}})
+	case len(d.a) == 0 && len(d.aaaa) > 0:
+		return noA(in)
+	case in.exposure.Kind == UIPortal && !slices.ContainsFunc(d.a, r.Global):
+		return fails(Fixable, fix(FixPrivateAddress, Params{URL: in.exposure.Public.String()})).seen(seen)
+	case len(d.a) == 0:
+		return fails(Fixable, fix(FixDNSFailed, Params{Host: in.host, Raw: d.errA.String()}))
+	case in.through():
+		// Every A must be the Relay Node's: players given another skip it.
+		if i := slices.IndexFunc(d.a, func(a netip.Addr) bool { return !in.relay.holds(a) }); i >= 0 {
+			return fails(Fixable, fix(FixExtraA, Params{Host: in.host, Addr: d.a[i]})).seen(seen).with(in.ttl(d.a[i])...)
+		}
+	case in.direct() && in.o.public4.IsValid() && slices.ContainsFunc(d.a, in.o.previous):
+		return fails(Fixable, fix(FixStaleA, Params{Host: in.host, Addr: in.o.facts.Previous4, Want: in.o.public4})).seen(seen)
+	case in.direct() && nonGlobal >= 0:
+		return fails(Fixable, fix(FixPrivateA, Params{Host: in.host, Addr: d.a[nonGlobal]})).seen(seen)
+	case in.direct():
+		if i := slices.IndexFunc(d.a, func(a netip.Addr) bool { return !in.o.holds(a) }); i >= 0 {
+			return fails(Fixable, fix(FixExtraA, Params{Host: in.host, Addr: d.a[i]})).seen(seen)
+		}
+	}
+	return passes().seen(seen)
+}
+
+// noA is an AAAA with no A. IPv6 alone never replaces the relay (ADR 0022),
+// and with a Relay Node assigned the step is to use it.
+func noA(in *familyIn) outcome {
+	p := Params{Host: in.host, Program: in.subject()}
+	switch {
+	case in.relay == nil || !in.exposure.Relayed:
+		return in.relayInstead(fix(FixNoA, p))
+	case !in.relay.Public4.IsValid():
+		return fails(Fixable, in.relayIPv4())
+	}
+	return fails(Fixable, fix(FixNoA, p))
+}
+
+// relayInstead is a route only a Relay Node can carry: Needs a relay with
+// fx while none is assigned, else Fixable by turning the route through it.
+func (in *familyIn) relayInstead(fx *Fix) outcome {
+	if in.relay == nil {
+		return fails(NeedsRelay, fx.action(Action{Kind: SetUpRelay}))
+	}
+	if in.exposure.Kind != UIPortal {
+		return fails(Fixable, fix(FixTurnOnRelay, Params{Relay: in.relay.Node, Node: in.o.node, Program: in.subject()}))
+	}
+	if !in.relay.Public4.IsValid() {
+		return fails(Fixable, in.relayIPv4())
+	}
+	return fails(Fixable, fix(FixTurnOnRelayUI, Params{Relay: in.relay.Node, Node: in.o.node, Host: in.host, Want: in.relay.Public4}))
+}
+
+func (in *familyIn) relayIPv4() *Fix {
+	return fix(FixRelayIPv4, Params{Relay: in.relay.Node}).action(Action{Kind: SetUpRelay})
+}
+
+// ttl is the moment the last resolver that answered a may drop it.
+func (in *familyIn) ttl(a netip.Addr) []Fact {
+	var until time.Time
+	for _, d := range in.f.DNS {
+		as, ttls := d.A, d.TTLA
+		if a.Is6() {
+			as, ttls = d.AAAA, d.TTLAAAA
+		}
+		if i := slices.Index(as, a); i >= 0 && i < len(ttls) {
+			if t := d.At.Add(time.Duration(ttls[i]) * time.Second); t.After(until) {
+				until = t
 			}
 		}
-		return passes().seen(seen)
-	}}
+	}
+	if until.IsZero() {
+		return nil
+	}
+	return []Fact{{ID: FactTTL, Params: Params{Addr: a, Date: until}}}
+}
+
+// cloudflareRanges are Cloudflare's published proxy ranges
+// (https://www.cloudflare.com/ips/).
+var cloudflareRanges = func() []netip.Prefix {
+	var out []netip.Prefix
+	for _, s := range []string{
+		"173.245.48.0/20", "103.21.244.0/22", "103.22.200.0/22", "103.31.4.0/22", "141.101.64.0/18",
+		"108.162.192.0/18", "190.93.240.0/20", "188.114.96.0/20", "197.234.240.0/22", "198.41.128.0/17",
+		"162.158.0.0/15", "104.16.0.0/13", "104.24.0.0/14", "172.64.0.0/13", "131.0.72.0/22",
+		"2400:cb00::/32", "2606:4700::/32", "2803:f800::/32", "2405:b500::/32", "2405:8100::/32",
+		"2a06:98c0::/29", "2c0f:f248::/32",
+	} {
+		out = append(out, netip.MustParsePrefix(s))
+	}
+	return out
+}()
+
+func cloudflare(a netip.Addr) bool {
+	return slices.ContainsFunc(cloudflareRanges, func(p netip.Prefix) bool { return p.Contains(a) })
+}
 
 // rowDNSAAAA runs for IPv6 whenever the deciding resolvers saw an AAAA
 // answer or error, offered or not. A failing or non-Global AAAA offers
@@ -102,6 +190,9 @@ var rowDNSAAAA = row{ID: CheckDNSAAAA, Hop: DNSHop, Only: ptr(netmodel.IPv6), Ap
 		if i := slices.IndexFunc(d.aaaa, func(a netip.Addr) bool { return !r.Global(a) }); i >= 0 {
 			return fails(Fixable, fix(FixPrivateAAAA, Params{Host: in.host, Addr: d.aaaa[i]})).seen(seen)
 		}
+		if in.through() {
+			return relayAAAA(in).seen(seen)
+		}
 		if !in.direct() {
 			return passes().seen(seen)
 		}
@@ -117,6 +208,17 @@ var rowDNSAAAA = row{ID: CheckDNSAAAA, Hop: DNSHop, Only: ptr(netmodel.IPv6), Ap
 		}
 		return passes().seen(seen)
 	}}
+
+// relayAAAA is every AAAA the Relay Node's: a home one under a relayed A
+// lets IPv6 players skip it.
+func relayAAAA(in *familyIn) outcome {
+	r := in.relay
+	if i := slices.IndexFunc(in.dns.aaaa, func(a netip.Addr) bool { return !r.holds(a) }); i >= 0 {
+		a := in.dns.aaaa[i]
+		return fails(Fixable, fix(FixRelayAAAA, Params{Host: in.host, Addr: a, Relay: r.Node, Want: r.Global6})).with(in.ttl(a)...)
+	}
+	return passes()
+}
 
 func aaaaSeen(in *familyIn) bool {
 	d := in.dns
@@ -199,7 +301,7 @@ var rowClass = row{ID: CheckOriginClass, Hop: OriginHop, Only: ptr(netmodel.IPv4
 			}
 			return notTested(Fixable, fx)
 		case netmodel.CGNAT:
-			o := fails(NeedsRelay, fix(FixCGNAT, Params{Node: node, Program: in.subject()}))
+			o := in.relayInstead(fix(FixCGNAT, Params{Node: node, Program: in.subject()}))
 			if in.plex() {
 				o.Facts = append(o.Facts, Fact{ID: FactPlexRelayQuality})
 			}
@@ -236,6 +338,12 @@ var rowConnect = row{ID: CheckOutsideConnect, Hop: PlayerHop, Applies: always,
 				o.Facts = append(o.Facts, Fact{ID: FactPlexTested, Params: Params{Tester: d.Tester, Addr: d.Addr.Addr(), Port: d.Addr.Port()}})
 			}
 			return o
+		case d == nil && in.through():
+			fx := fix(FixNotTested, Params{})
+			if !in.udp() {
+				fx.action(Action{Kind: PairNode})
+			}
+			return notTested(in.untestedPoints(), fx)
 		case d == nil && in.fam == netmodel.IPv6:
 			// Untested IPv6 is Fixable until S60 (IPv6 direct reach) reads
 			// the router's IPv6 firewall.
@@ -278,7 +386,9 @@ var rowTLS = row{ID: CheckTLSCertificate, Hop: TLSHop, Applies: (*familyIn).http
 		return passes()
 	}}
 
-var rowIdentity = row{ID: CheckIdentity, Hop: OriginHop, Applies: always,
+// rowIdentity reads what answered. A named port's test stops once it
+// connects, so nothing answers it.
+var rowIdentity = row{ID: CheckIdentity, Hop: OriginHop, Applies: named,
 	Eval: func(in *familyIn) outcome {
 		d := in.player
 		switch {
@@ -309,7 +419,127 @@ var rowIdentity = row{ID: CheckIdentity, Hop: OriginHop, Applies: always,
 		return passes()
 	}}
 
-var familyRows = []row{rowDNSA, rowDNSAAAA, rowBind, rowFirewall, rowClass, rowConnect, rowConnectBack, rowTLS, rowIdentity}
+// forwarding is a relayed route whose Relay Node reports, with a forward
+// for the Exposure.
+func forwarding(in *familyIn) bool {
+	return in.relayed() && in.relay.Standing != RelayAway && in.hasFwd
+}
+
+var rowRelayOnline = row{ID: CheckRelayOnline, Hop: RelayHop, Applies: (*familyIn).relayed,
+	Eval: func(in *familyIn) outcome {
+		p := Params{Relay: in.relay.Node}
+		switch in.relay.Standing {
+		case RelayAway:
+			return fails(Fixable, fix(FixRelayOffline, p).action(Action{Kind: SetUpRelay}))
+		case RelayMismatched:
+			// It keeps forwarding its cached table (ADR 0003).
+			return passes().with(Fact{ID: FactRelayMismatched, Params: p})
+		case RelayInStep:
+		}
+		return passes()
+	}}
+
+var rowRelayForward = row{ID: CheckRelayForward, Hop: RelayHop, Applies: (*familyIn).relayed,
+	Eval: func(in *familyIn) outcome {
+		if !in.exposure.Relayed {
+			return fails(Fixable, fix(FixRelayForward, Params{Relay: in.relay.Node, Host: in.host, Program: in.subject()}))
+		}
+		return passes()
+	}}
+
+var rowRelayIPv4 = row{ID: CheckRelayIPv4, Hop: RelayHop, Applies: (*familyIn).relayed,
+	Eval: func(in *familyIn) outcome {
+		if !in.relay.Public4.IsValid() {
+			return fails(Fixable, in.relayIPv4())
+		}
+		return passes().seen(Value{Text: in.relay.Public4.String()})
+	}}
+
+var rowRelayListen = row{ID: CheckRelayListen, Hop: RelayHop,
+	Applies: func(in *familyIn) bool {
+		if !in.through() || !forwarding(in) {
+			return false
+		}
+		_, ok := in.listen()
+		return ok
+	},
+	Eval: func(in *familyIn) outcome {
+		if l, _ := in.listen(); !l.Bound {
+			return fails(Fixable, fix(FixRelayListen, Params{Relay: in.relay.Node, Port: in.fwd.Public, Family: ptr(in.fam)}))
+		}
+		return passes()
+	}}
+
+// rowRelayClient: on a relayed route the echo must come from the tester's
+// own address, which proves the relay passes each player's address on.
+var rowRelayClient = row{ID: CheckRelayClient, Hop: RelayHop,
+	Applies: func(in *familyIn) bool {
+		return in.through() && in.exposure.Kind == UIPortal && in.player != nil && in.player.Echo != nil
+	},
+	Eval: func(in *familyIn) outcome {
+		if ok, why := AcceptEcho(in.f, in.pl, *in.player); !ok && why.ID == FactEchoSource {
+			return fails(Fixable, fix(FixRelayClient, Params{Relay: in.relay.Node, Tester: in.player.Tester, Addr: why.Params.Addr}))
+		}
+		return passes()
+	}}
+
+var rowConnectionUp = row{ID: CheckConnectionUp, Hop: NodeLinkHop, Applies: forwarding,
+	Eval: func(in *familyIn) outcome {
+		if !in.relay.Links[in.fwd.Target].Live {
+			return fails(Fixable, fix(FixConnectionUp, Params{Relay: in.relay.Node, Node: in.fwd.Target}))
+		}
+		return passes()
+	}}
+
+var rowConnectionLeg = row{ID: CheckConnectionLeg, Hop: NodeLinkHop,
+	Applies: func(in *familyIn) bool {
+		if !forwarding(in) {
+			return false
+		}
+		_, ok := in.relay.Leg[in.exposure.ID]
+		return ok
+	},
+	Eval: func(in *familyIn) outcome {
+		if !legPasses(in.relay.Leg[in.exposure.ID]) {
+			return fails(Fixable, fix(FixConnectionLeg, Params{Relay: in.relay.Node, Node: in.fwd.Target, LocalPort: in.targetPort(), Program: in.subject()}))
+		}
+		return passes()
+	}}
+
+// rowBypass6 reads the Relay Node's connections to the home IPv6 addresses
+// a Media Server publishes: one that connects lets players skip the relay.
+var rowBypass6 = row{ID: CheckDNSBypass6, Hop: DNSHop,
+	Applies: func(in *familyIn) bool { return in.relayed() && slices.ContainsFunc(in.f.Dials, in.bypass) },
+	Eval: func(in *familyIn) outcome {
+		for _, d := range in.f.Dials {
+			if in.bypass(d) && d.Stage >= Connected {
+				return fails(Fixable, fix(FixBypass6, Params{Relay: in.relay.Node, Addr: d.Addr.Addr(), Port: d.Addr.Port()})).
+					seen(Value{Text: d.Addr.String()})
+			}
+		}
+		return passes()
+	}}
+
+func (in *familyIn) bypass(d Dial) bool {
+	return d.Kind == BypassDial && slices.Contains(in.pl.Bypass6, d.Addr.Addr())
+}
+
+// rowPlexAllowed: relayed viewers reach Plex from its reaching Node, so an
+// allowed network that holds that address lets them in without signing in.
+var rowPlexAllowed = row{ID: CheckPlexAllowed, Hop: MediaServerHop,
+	Applies: func(in *familyIn) bool { return in.plex() && in.relayed() && in.hasFwd },
+	Eval: func(in *familyIn) outcome {
+		src := in.viewerSource()
+		if src.IsValid() && slices.ContainsFunc(in.server.AllowedNetworks, func(p netip.Prefix) bool { return p.Contains(src) }) {
+			return fails(Fixable, fix(FixAllowedNetworks, Params{Relay: in.relay.Node, Addr: src}))
+		}
+		return passes()
+	}}
+
+var familyRows = []row{
+	rowDNSA, rowDNSAAAA, rowBind, rowFirewall, rowClass, rowConnect, rowConnectBack, rowTLS, rowIdentity,
+	rowRelayListen, rowRelayClient,
+}
 
 // exposureRows have no family and point for the Exposure directly.
 var exposureRows = []row{
@@ -336,6 +566,7 @@ var exposureRows = []row{
 			m := in.server.Mapping
 			return asFact(Value{Text: m.Public.String()}, Fact{ID: FactPlexMapping, Params: Params{Raw: m.State}})
 		}},
+	rowRelayOnline, rowRelayForward, rowRelayIPv4, rowConnectionUp, rowConnectionLeg, rowBypass6, rowPlexAllowed,
 }
 
 func (in *familyIn) check(r row, o outcome, perFamily bool) Check {

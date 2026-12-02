@@ -9,21 +9,23 @@ import (
 	"github.com/jatassi/slipstream/internal/role"
 )
 
-// Testers orders the eligible testers for one family: the Relaying Node,
-// then the Controller, then by name. It says why each other candidate was
-// skipped, and adds link-unconfirmed for a kept Worker whose link couldn't
-// confirm its claim. A Direct route takes only testers outside the
-// origin's network, because a connection from inside can pass through
-// hairpin NAT and prove nothing; until the origin's STUN answer is read,
-// no IPv4 tester can be shown outside it.
+// Testers orders the eligible testers for one family: the Controller, then
+// by name. It says why each other candidate was skipped, and adds
+// link-unconfirmed for a kept Worker whose link couldn't confirm its
+// claim. A Direct route takes only testers outside the origin's network,
+// because a connection from inside can pass through hairpin NAT and prove
+// nothing; until the origin's STUN answer is read, no IPv4 tester can be
+// shown outside it. A relayed route crosses the internet to the Relay
+// Node, so every other in-step Node may test it, home Nodes included. No
+// Node can test a UDP named port.
 func Testers(f Facts, pl Placement, fam netmodel.Family) ([]role.NodeID, []Fact) {
 	fr, ok := pl.Routes[fam]
-	if !ok || fr.Kind == Unplaced {
+	if !ok || fr.Kind == Unplaced || f.Exposure.Port != nil && f.Exposure.Port.Transport == UDP {
 		return nil, nil
 	}
 	cs := slices.Clone(f.Candidates)
 	slices.SortStableFunc(cs, func(a, b Candidate) int {
-		return cmp.Or(-cmp.Compare(btoi(a.Relaying), btoi(b.Relaying)), -cmp.Compare(btoi(a.Self), btoi(b.Self)), cmp.Compare(a.Name, b.Name))
+		return cmp.Or(-cmp.Compare(btoi(a.Self), btoi(b.Self)), cmp.Compare(a.Name, b.Name))
 	})
 	var keep []role.NodeID
 	var facts []Fact
@@ -48,7 +50,9 @@ func eligible(f Facts, pl Placement, fam netmodel.Family, c Candidate) (Fact, bo
 	public4 := f.Rules.Public4(nf.Observed())
 	origin4, _ := f.Rules.Classify(f.Nodes[pl.Origin].Observed())
 	switch {
-	case c.Serves && !c.Self:
+	case fr.Kind == ThroughRelay && c.Node == fr.ProxyNode:
+		return Fact{ID: FactServesIt, Params: Params{Tester: c.Node}}, false
+	case c.Serves && !c.Self && fr.Kind != ThroughRelay:
 		return Fact{ID: FactServesIt, Params: Params{Tester: c.Node}}, false
 	case !c.InStep:
 		return Fact{ID: FactTesterAway, Params: Params{Tester: c.Node}}, false
@@ -63,8 +67,10 @@ func eligible(f Facts, pl Placement, fam netmodel.Family, c Candidate) (Fact, bo
 	case fr.Kind == Direct && sameNetwork(f, pl.Origin, c.Node):
 		return Fact{ID: FactSameNetwork, Params: Params{Tester: c.Node, Node: pl.Origin}}, false
 	}
-	if a, bad := testerDNS(f, c.Node, fam); bad {
-		return Fact{ID: FactTesterDNS, Params: Params{Tester: c.Node, Host: f.Exposure.Public.Hostname(), Addr: a}}, false
+	if f.Exposure.Public != nil {
+		if a, bad := testerDNS(f, c.Node, fam); bad {
+			return Fact{ID: FactTesterDNS, Params: Params{Tester: c.Node, Host: f.Exposure.Public.Hostname(), Addr: a}}, false
+		}
 	}
 	if fr.Kind == Direct && !c.Self {
 		fact, refused := linkClaim(f, c, fam)
@@ -166,11 +172,12 @@ func Vet(f Facts, pl Placement, tester role.NodeID, target netip.AddrPort, from 
 // AcceptEcho decides whether the echo's arrival proves an outside fetch.
 // It refuses a fetch that came through the tester's own Serve stream
 // (echo-own-stream), or whose source is a non-Global interface address or
-// a loopback of the tester (echo-tester-address). On a Direct route the
-// source must be the tester's Public4 or lie in one of its Global /64s
-// (echo-source), except that a loopback source at an origin whose public
-// port belongs to another program is accepted with echo-through-program:
-// Caddy or IIS forwarded it, and SlipStream can't see the tester.
+// a loopback of the tester (echo-tester-address). On a Direct or relayed
+// route the source must be the tester's Public4 or lie in one of its
+// Global /64s (echo-source), except that a loopback source at a Direct
+// origin whose public port belongs to another program is accepted with
+// echo-through-program: Caddy or IIS forwarded it, and SlipStream can't
+// see the tester.
 func AcceptEcho(f Facts, pl Placement, d Dial) (bool, Fact) {
 	e := d.Echo
 	if e == nil {
@@ -188,12 +195,12 @@ func AcceptEcho(f Facts, pl Placement, d Dial) (bool, Fact) {
 		return refuse(FactEchoOwnStream, Params{})
 	case src.IsLoopback() && e.At == d.Tester, !f.Rules.Global(src) && !src.IsLoopback() && tf.Holds(src):
 		return refuse(FactEchoTesterAddress, Params{Addr: src})
-	case pl.Routes[fam].Kind != Direct:
+	case pl.Routes[fam].Kind == OwnProxy:
 		return true, Fact{}
 	case src.Is4() && src == f.Rules.Public4(tf.Observed()),
 		src.Is6() && slices.Contains(f.Rules.Prefixes6(tf.Interfaces), netmodel.Slash64(src)):
 		return true, Fact{}
-	case src.IsLoopback() && e.At == pl.Origin:
+	case src.IsLoopback() && e.At == pl.Origin && pl.Routes[fam].Kind == Direct:
 		in := newFamilyIn(f, pl, fam)
 		if !in.ours() {
 			return true, Fact{ID: FactEchoThroughProgram, Family: &fam, Params: Params{Node: pl.Origin, Program: in.listener.Program.Name, Port: in.listener.Port}}
