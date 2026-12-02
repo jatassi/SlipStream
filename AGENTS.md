@@ -16,6 +16,12 @@ Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/ag
 
 Every string a person reads follows [WRITING.md](WRITING.md). Its Scope section lists those strings, and its Reviewing section sets how a review checks them. GLOSSARY.md names concepts for code and docs and isn't a UI word list. Before you add or change a string a person reads, read WRITING.md's House words in copy section, which lets a glossary term onto a screen only through its `_In UI_` line.
 
+## UI
+
+Screens compose `@jatassi/kit` through SlipStream's wrappers in `web/src/ui` ([ADR 0034](docs/adr/0034-slipstreams-screens-are-built-from-jatassi-kit-on-ui-sdk.md)). Before you build or change a screen, read the kit's `guide.md`, then `components.md` for the export you use and `recipes.md` for a whole screen, all in `web/node_modules/@jatassi/kit/docs/`. [DESIGN.md](DESIGN.md) holds only what SlipStream adds on top of the kit. The kit's motion rules win over a skill's springs. Copy that a kit component renders comes from SlipStream's props, and follows WRITING.md like any other string.
+
+When a screen needs a component SlipStream doesn't have, decide where it lives before you build it. A part that only SlipStream needs, put together from kit exports and tokens (a PIN field, a Node header), goes in `web/src/ui` in the feature's own PR. A general control, icon or behaviour the kit lacks goes into the kit: open a PR in jatassi/frontend-design, merge it, release a new `kit-v*` tag with its "Release kit" workflow, and move `web/package.json` to it. Any agent may do this whenever its work needs it, without asking. The feature PR waits for that release. Never draw an icon or hand-roll a general primitive in SlipStream.
+
 ## Settings
 
 A feature that adds a Settings section places it in a group by the rules in [docs/settings-groups.md](docs/settings-groups.md), and updates that doc's table in the same PR.
@@ -45,7 +51,7 @@ A test earns its place when a plausible bug fails it and no other test does. Bef
 - Test at the highest seam that sees the behavior: a package's API test world, then a Go e2e test, then a browser spec. Add a lower test only for a case the higher seam can't reach cheaply, such as a parser's edge input or a crash point.
 - Give each behavior one level. A flow a browser spec walks gets no web test that repeats it.
 - Assert what a user or a caller observes: an API answer, a row read back, a file on disk, a request a fake server received, a role and an accessible name. Assert the fact a sentence carries, such as a count, a state or a name, and not the sentence. WRITING.md review and the copy lints check copy.
-- Don't assert pixel sizes, font weights, colors, durations, class names or element nesting. Don't test React, Base UI, TanStack, `encoding/json`, sqlc or SQLite. Don't assert that a fake returns what the test told it to return.
+- Don't assert pixel sizes, font weights, colors, durations, class names or element nesting. Don't test React, the kit (`@jatassi/kit`), UI SDK, TanStack, `encoding/json`, sqlc or SQLite. Don't assert that a fake returns what the test told it to return.
 - Cover the inputs of one function with a table, or with a property over generated inputs such as a `Fuzz` target that seeds the examples. Don't write one test per example.
 - A spec's user stories aren't a test list. Its Testing Decisions name the seam and the invariants, and the build writes the fewest cases that break each invariant.
 - Never add a retry, a longer wait or a skip to make a flaky test pass. Find the race, as PRs #535 and #663 did, or delete the test when another test covers its behavior.

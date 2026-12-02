@@ -10,8 +10,8 @@ export const Route = createFileRoute("/portal/requests")({
 function Requests() {
   return (
     <Page>
-      <p className="text-body-touch text-ink-2">
-        Everything you&apos;ve asked for, and how close each one is, will show here.
+      <p className="text-body text-muted">
+        Everything you&apos;ve requested, and how close each one is, will show here.
       </p>
     </Page>
   );

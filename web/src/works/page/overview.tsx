@@ -21,13 +21,13 @@ export function Overview({ text }: { text: string }) {
   }, []);
   return (
     <div className="flex max-w-[78ch] flex-col items-start gap-1">
-      <p ref={ref} className={`text-ink-2 ${open ? "" : "line-clamp-3"}`}>
+      <p ref={ref} className={`text-muted ${open ? "" : "line-clamp-3"}`}>
         {text}
       </p>
       {(clipped || open) && (
         <button
           type="button"
-          className="font-medium text-ink-1 hover:underline"
+          className="font-strong text-text hover:underline"
           onClick={() => {
             setOpen(!open);
           }}

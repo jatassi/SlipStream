@@ -46,7 +46,7 @@ export function NewPin({ flow, next }: StepProps<Flow>) {
       }}
     >
       <p>
-        Choose a new four-digit PIN for <span className="text-ink-1">{flow.email}</span>. Saving it
+        Choose a new four-digit PIN for <span className="text-text">{flow.email}</span>. Saving it
         signs you out on every device.
       </p>
       <form.AppForm>

@@ -26,7 +26,7 @@ const choices: readonly { value: TargetsTargetPropers; label: string; descriptio
 export function PropersSection({ draft, onChange }: SectionProps<TargetDraft>) {
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-ink-2">
+      <p className="text-muted">
         Most Targets keep Prefer and upgrade. Choose Don&apos;t prefer when Custom Formats score
         propers and repacks, as TRaSH Guides do.
       </p>

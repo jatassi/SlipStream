@@ -13,9 +13,9 @@ const list = () => page.getByRole("list", { name: "Subtitle Providers" });
 
 const names = () =>
   list()
-    .getByRole("listitem")
+    .getByRole("switch")
     .all()
-    .map((row) => row.element().querySelector(".font-semibold")?.textContent);
+    .map((toggle) => toggle.element().ariaLabel?.slice("Search ".length));
 
 const inAnHour = new Date(Date.now() + 3_600_000).toISOString();
 const anHourAgo = new Date(Date.now() - 3_600_000).toISOString();

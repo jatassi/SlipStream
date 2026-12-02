@@ -11,7 +11,7 @@ import { ReviewFooter } from "./review-footer";
 
 function Body({ review }: { review: Review }) {
   if (review.step === "planning") {
-    return <p className="text-ink-2">Checking the change…</p>;
+    return <p className="text-muted">Checking the change…</p>;
   }
   if (review.step === "unplanned") {
     return (

@@ -18,7 +18,7 @@ function LastWord({ task }: { task: TasksTask }) {
     <>
       {signal !== undefined && <Icon icon={signals[signal].icon} className="size-3.5 shrink-0" />}
       <span className="shrink-0">{word}</span>
-      <span aria-hidden="true" className="text-ink-4">
+      <span aria-hidden="true" className="text-faint">
         ·
       </span>
     </>

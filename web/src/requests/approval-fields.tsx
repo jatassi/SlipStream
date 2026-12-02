@@ -80,9 +80,7 @@ function PickBoxes({
   }
   return (
     <fieldset className="flex flex-col">
-      <legend className="mb-1.5 text-body font-semibold text-ink-2 in-data-[density=touch]:text-body-touch">
-        Picks
-      </legend>
+      <legend className="mb-1.5 text-body font-title text-muted">Picks</legend>
       {levels.map(({ key, label }) => (
         <Checkbox
           key={`level/${key}`}
@@ -170,7 +168,7 @@ function PlacedFacts({
       <Link
         to="/works/$workId"
         params={{ workId }}
-        className="text-meta font-semibold text-ink-1 underline underline-offset-4"
+        className="text-small font-title text-text underline underline-offset-4"
       >
         Change them on the {type.work.one.toLowerCase()} page
       </Link>

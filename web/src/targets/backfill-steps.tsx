@@ -19,12 +19,12 @@ export function CostStep({ impact, shown }: StepProps) {
   const { nodes, unconvertible } = impact.made;
   return (
     <div className="flex flex-col gap-3">
-      <ul aria-label="What changes" className="flex flex-col gap-1.5 text-ink-1">
+      <ul aria-label="What changes" className="flex flex-col gap-1.5 text-text">
         {impactLines(impact).map((line) => (
           <li key={line}>{line}</li>
         ))}
       </ul>
-      {nodes.length > 0 && <p className="text-ink-2">{`They should run on ${listed(nodes)}.`}</p>}
+      {nodes.length > 0 && <p className="text-muted">{`They should run on ${listed(nodes)}.`}</p>}
       {unconvertible.length > 0 && (
         <SignalLine tone="warn">
           {`No Node can convert ${String(unconvertible.length)} of these ${shown.noun.many} now. ${unconvertible.length === 1 ? "It waits" : "They wait"} until one can.`}
@@ -120,12 +120,12 @@ export function RestStep(props: StepProps & { readonly rest: number }) {
 
 export function StepList({ steps, at }: { steps: readonly string[]; at: number }) {
   return (
-    <ol aria-label="Steps" className="flex flex-wrap gap-x-4 gap-y-1 text-meta">
+    <ol aria-label="Steps" className="flex flex-wrap gap-x-4 gap-y-1 text-small">
       {steps.map((step, index) => (
         <li
           key={step}
           aria-current={index === at ? "step" : undefined}
-          className={index === at ? "font-semibold text-ink-1" : "text-ink-3"}
+          className={index === at ? "font-title text-text" : "text-muted"}
         >
           {`${String(index + 1)}. ${step}`}
         </li>

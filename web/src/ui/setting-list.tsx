@@ -1,7 +1,4 @@
-import { Field } from "@base-ui/react/field";
-import { Input } from "@base-ui/react/input";
-import { Cancel01Icon } from "@hugeicons/core-free-icons";
-import { useState } from "react";
+import { useId, useState } from "react";
 
 import type { SettingListField, SettingListFieldItem } from "../api/gen/model";
 import { type Noun, countWords } from "../format";
@@ -157,9 +154,9 @@ function Entry({
           aria-label={`Remove ${entry}`}
           disabled={disabled}
           onClick={onRemove}
-          className="-mr-1 inline-flex size-4 items-center justify-center rounded-capsule text-ink-3 transition-colors duration-(--duration-control) ease-standard hover:text-ink-1 disabled:opacity-40 in-data-[density=touch]:size-6"
+          className="-mr-1 inline-flex size-4 items-center justify-center rounded-pill text-muted transition-colors duration-(--t-state) ease-kit hover:text-text disabled:opacity-40"
         >
-          <Icon icon={Cancel01Icon} className="size-3" />
+          <Icon icon="close" className="size-3" />
         </button>
       </Chip>
     </li>
@@ -194,12 +191,18 @@ function Entries({
 }
 
 function EntryInput({
+  id,
+  invalid,
+  disabled,
   placeholder,
   typed,
   onType,
   onAdd,
   onRemoveLast,
 }: {
+  id: string;
+  invalid: boolean;
+  disabled: boolean;
   placeholder: string;
   typed: string;
   onType: (next: string) => void;
@@ -207,12 +210,17 @@ function EntryInput({
   onRemoveLast: () => void;
 }) {
   return (
-    <Input
+    <input
+      id={id}
+      aria-invalid={invalid || undefined}
+      disabled={disabled}
       autoComplete="off"
       spellCheck={false}
       placeholder={placeholder}
       value={typed}
-      onValueChange={onType}
+      onChange={(event) => {
+        onType(event.target.value);
+      }}
       onKeyDown={(event) => {
         if (event.key === "Enter" && typed.trim() !== "") {
           event.preventDefault();
@@ -221,13 +229,14 @@ function EntryInput({
           onRemoveLast();
         }
       }}
-      className="h-7 min-w-32 flex-1 bg-transparent px-1.5 text-body text-ink-1 outline-none placeholder:text-ink-3 focus-visible:shadow-none disabled:opacity-40 in-data-[density=touch]:text-input-touch"
+      className="h-7 min-w-32 flex-1 bg-transparent px-1.5 text-body text-text outline-none placeholder:text-muted focus-visible:shadow-none disabled:opacity-40"
     />
   );
 }
 
 /** Entries as chips in one well, with a text input after them that adds an entry on Enter, a comma or a space. */
 function ListControl({ field, busy, invalid, disabled, submit, onEdit }: ControlProps<"list">) {
+  const id = useId();
   const { item, entries, typed, add, type, remove, removeLast, changed } = useEntries(
     field,
     submit,
@@ -243,15 +252,16 @@ function ListControl({ field, busy, invalid, disabled, submit, onEdit }: Control
       })}
       className="flex flex-col items-start gap-1.5"
     >
-      <Field.Root
-        invalid={invalid}
-        disabled={disabled}
-        className="flex flex-col gap-1.5 self-stretch"
-      >
-        <Field.Label className={labelLook}>{field.label}</Field.Label>
-        <div className="flex min-h-(--input-height) flex-wrap items-center gap-1.5 rounded-item bg-well px-1.5 py-1 ring-1 ring-hairline ring-inset has-aria-invalid:ring-fail-line has-focus-visible:shadow-[0_0_0_6px_var(--color-halo)] has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-white">
+      <div className="flex flex-col gap-1.5 self-stretch">
+        <label htmlFor={id} className={labelLook}>
+          {field.label}
+        </label>
+        <div className="flex min-h-8 flex-wrap items-center gap-1.5 rounded-field bg-well px-1.5 py-1 ring-1 ring-line ring-inset has-focus-visible:shadow-[0_0_0_6px_var(--focus-ring)] has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-white">
           <Entries label={field.label} entries={entries} disabled={disabled} onRemove={remove} />
           <EntryInput
+            id={id}
+            invalid={invalid}
+            disabled={disabled}
             placeholder={item.adding}
             typed={typed}
             onType={type}
@@ -261,7 +271,7 @@ function ListControl({ field, busy, invalid, disabled, submit, onEdit }: Control
             onRemoveLast={removeLast}
           />
         </div>
-      </Field.Root>
+      </div>
       <SaveButton shown={changed} busy={busy} />
     </form>
   );

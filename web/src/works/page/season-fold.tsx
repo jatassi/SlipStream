@@ -1,4 +1,3 @@
-import { ArrowRight01Icon } from "@hugeicons/core-free-icons";
 import type { ReactNode } from "react";
 
 import { countWords } from "../../format";
@@ -28,14 +27,14 @@ function Fold({ season, open, onToggle }: { season: Season; open: boolean; onTog
         type="button"
         aria-expanded={open}
         onClick={onToggle}
-        className="-mx-2 flex items-center gap-2 self-start rounded-item px-2 py-1 text-heading text-ink-1 hover:bg-fill"
+        className="-mx-2 flex items-center gap-2 self-start rounded-field px-2 py-1 text-body font-title text-text hover:bg-btn2"
       >
         <Icon
-          icon={ArrowRight01Icon}
-          className={`size-4 shrink-0 transition-[rotate] duration-(--duration-chevron) ease-standard motion-reduce:transition-none ${open ? "rotate-90" : ""}`}
+          icon="chevron-right"
+          className={`shrink-0 transition-[rotate] duration-(--t-state) ease-kit motion-reduce:transition-none ${open ? "rotate-90" : ""}`}
         />
         {name}
-        <span className="text-label text-ink-3 tabular-nums">
+        <span className="text-label text-muted tabular-nums">
           {countWords(season.files, files)}
           {season.missing > 0 && ` · ${countWords(season.missing, missingNoun)}`}
         </span>

@@ -7,7 +7,7 @@ export function RoleChips({
   roles: readonly { readonly role: string; readonly words: string }[];
 }) {
   return roles.length === 0 ? (
-    <span className="text-meta text-ink-3">No Roles yet</span>
+    <span className="text-small text-muted">No Roles yet</span>
   ) : (
     <span className="flex flex-wrap gap-1.5">
       {roles.map(({ role, words }) => (

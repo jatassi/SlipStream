@@ -126,7 +126,7 @@ function LibraryChecklist({
 }) {
   return (
     <fieldset className="flex flex-col">
-      <legend className="mb-1 text-body font-semibold text-ink-2">Libraries for Members</legend>
+      <legend className="mb-1 text-body font-title text-muted">Libraries for Members</legend>
       {choices.map((library) => (
         <Checkbox
           key={library.key}
@@ -141,7 +141,7 @@ function LibraryChecklist({
       ))}
       {error !== undefined && <Refusal error={error} />}
       {error === undefined && !sameLibraries(picked, saved) && (
-        <p className="text-meta text-ink-3">
+        <p className="text-small text-muted">
           This applies to Members given access from now on. Members who can already watch keep the
           libraries they have.
         </p>
@@ -207,7 +207,7 @@ export function MembersPart({ server }: { server: Server }) {
         }}
       >
         <form.AppForm>
-          <p className="text-ink-2">{countWords(server.memberCount)}</p>
+          <p className="text-muted">{countWords(server.memberCount)}</p>
           <ShowField form={form} live={live} />
           {server.kind === "plex" && server.plexPass === false && (
             <SignalLine tone="warn">

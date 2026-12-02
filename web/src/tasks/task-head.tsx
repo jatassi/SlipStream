@@ -50,7 +50,7 @@ export function TaskHead({
   return (
     <div className="mb-6 flex flex-col gap-2">
       <StatusSentence parts={[lastPart(task, clock), statePart(task, clock)]} />
-      <p className="max-w-[64ch] text-(length:--body-size) text-ink-3">{task.about}</p>
+      <p className="max-w-[64ch] text-body text-muted">{task.about}</p>
       {task.state.kind === "running" && (
         <div className="max-w-[420px]">
           <TaskState task={task} progress={progress} clock={clock} />

@@ -1,19 +1,22 @@
-import { Menu as BaseMenu } from "@base-ui/react/menu";
-import { Tick02Icon } from "@hugeicons/core-free-icons";
-import type { IconSvgElement } from "@hugeicons/react";
-import { Fragment, type ReactElement } from "react";
+import {
+  Menu as KitMenu,
+  MenuCheckboxItem,
+  MenuContent,
+  MenuItem as KitMenuItem,
+  MenuSeparator,
+  MenuTrigger,
+} from "@jatassi/kit";
+import { Fragment, type ReactElement, type ReactNode } from "react";
 
-import { floatingPanel } from "./floating";
-import { Icon } from "./icon";
-import { usePortalDensity } from "./portal-density";
-import { Sheet, SheetCancel, SheetGroup, SheetItem, SheetToggle, tones, type Tone } from "./sheet";
-import { useShell } from "./shell-context";
+import { Icon, type IconName } from "./icon";
+import { useNamed } from "./named";
+import type { Tone } from "./sheet";
 
 export type MenuItem =
   | {
       kind?: "action";
       label: string;
-      icon?: IconSvgElement | undefined;
+      icon?: IconName | undefined;
       tone?: Tone;
       disabled?: boolean;
       onSelect: () => void;
@@ -21,7 +24,7 @@ export type MenuItem =
   | {
       kind: "toggle";
       label: string;
-      icon?: IconSvgElement;
+      icon?: IconName;
       checked: boolean;
       onCheckedChange: (checked: boolean) => void;
     };
@@ -48,104 +51,62 @@ function groupsOf(items: readonly MenuEntry[]): MenuItem[][] {
 
 const keyOf = (group: readonly MenuItem[]) => group.map((item) => item.label).join("\n");
 
-export function Menu(props: MenuProps) {
-  return useShell() === "phone" ? <ActionSheet {...props} /> : <PopupMenu {...props} />;
-}
-
-function ActionSheet({ trigger, label, items }: MenuProps) {
+function Labelled({ icon, label }: { icon: IconName | undefined; label: string }): ReactNode {
   return (
-    <Sheet trigger={trigger} label={label}>
-      {groupsOf(items).map((group) => (
-        <SheetGroup key={keyOf(group)}>
-          {group.map((item) =>
-            item.kind === "toggle" ? (
-              <SheetToggle
-                key={item.label}
-                icon={item.icon}
-                checked={item.checked}
-                onCheckedChange={item.onCheckedChange}
-              >
-                {item.label}
-              </SheetToggle>
-            ) : (
-              <SheetItem
-                key={item.label}
-                icon={item.icon}
-                tone={item.tone}
-                disabled={item.disabled}
-                onClick={item.onSelect}
-              >
-                {item.label}
-              </SheetItem>
-            ),
-          )}
-        </SheetGroup>
-      ))}
-      <SheetCancel />
-    </Sheet>
+    <span className="flex items-center gap-2">
+      {icon && <Icon icon={icon} className="shrink-0" />}
+      {label}
+    </span>
   );
 }
 
-const popup = `group/rows max-h-[min(400px,var(--available-height))] min-w-[220px] overflow-y-auto p-1 ${floatingPanel}`;
-
-const item =
-  "flex h-(--menu-item-height) cursor-default items-center gap-2 rounded-item px-3 text-(length:--body-size) leading-(--body-line-height) outline-none select-none data-disabled:opacity-40 data-highlighted:bg-fill-hover focus-visible:shadow-[inset_0_-2px_0_var(--color-glow)]";
-
-function ItemIcon({ icon }: { icon: IconSvgElement | undefined }) {
-  return icon ? (
-    <Icon icon={icon} className="row-icon size-4 shrink-0" />
-  ) : (
-    <span aria-hidden="true" className="hidden size-4 shrink-0 group-has-[.row-icon]/rows:block" />
+/** The kit's menu: a popover on desktop and a bottom sheet on a small touch screen. */
+export function Menu({ trigger, label, items }: MenuProps) {
+  const groups = groupsOf(items);
+  const { naming, name } = useNamed(label);
+  const actions = new Map(
+    groups.flat().flatMap((item) => (item.kind === "toggle" ? [] : [[item.label, item.onSelect]])),
   );
-}
-
-function PopupMenu({ trigger, label, items }: MenuProps) {
-  const { density, probe } = usePortalDensity();
   return (
-    <>
-      {probe}
-      <BaseMenu.Root>
-        <BaseMenu.Trigger render={trigger} />
-        <BaseMenu.Portal data-density={density}>
-          <BaseMenu.Positioner align="start" sideOffset={6} collisionPadding={12}>
-            <BaseMenu.Popup aria-label={label} className={popup}>
-              {groupsOf(items).map((group, index) => (
-                <Fragment key={keyOf(group)}>
-                  {index > 0 && <BaseMenu.Separator className="mx-2 my-1 h-px bg-hairline" />}
-                  {group.map((entry) =>
-                    entry.kind === "toggle" ? (
-                      <BaseMenu.CheckboxItem
-                        key={entry.label}
-                        checked={entry.checked}
-                        onCheckedChange={(checked) => {
-                          entry.onCheckedChange(checked);
-                        }}
-                        className={`${item} ${tones.default}`}
-                      >
-                        <ItemIcon icon={entry.icon} />
-                        <span className="flex-1">{entry.label}</span>
-                        <BaseMenu.CheckboxItemIndicator className="text-glow">
-                          <Icon icon={Tick02Icon} className="size-4" />
-                        </BaseMenu.CheckboxItemIndicator>
-                      </BaseMenu.CheckboxItem>
-                    ) : (
-                      <BaseMenu.Item
-                        key={entry.label}
-                        disabled={entry.disabled}
-                        onClick={entry.onSelect}
-                        className={`${item} ${tones[entry.tone ?? "default"]}`}
-                      >
-                        <ItemIcon icon={entry.icon} />
-                        {entry.label}
-                      </BaseMenu.Item>
-                    ),
-                  )}
-                </Fragment>
-              ))}
-            </BaseMenu.Popup>
-          </BaseMenu.Positioner>
-        </BaseMenu.Portal>
-      </BaseMenu.Root>
-    </>
+    <KitMenu
+      presentation="auto"
+      onAction={(value: string) => {
+        actions.get(value)?.();
+      }}
+    >
+      <MenuTrigger render={trigger} />
+      {name}
+      <MenuContent align="start" {...naming} className="min-w-[220px]">
+        {groups.map((group, index) => (
+          <Fragment key={keyOf(group)}>
+            {index > 0 && <MenuSeparator />}
+            {group.map((entry) =>
+              entry.kind === "toggle" ? (
+                <MenuCheckboxItem
+                  key={entry.label}
+                  value={entry.label}
+                  checked={entry.checked}
+                  onCheckedChange={(checked: boolean) => {
+                    entry.onCheckedChange(checked);
+                  }}
+                >
+                  <Labelled icon={entry.icon} label={entry.label} />
+                </MenuCheckboxItem>
+              ) : (
+                <KitMenuItem
+                  key={entry.label}
+                  value={entry.label}
+                  label={entry.label}
+                  disabled={entry.disabled ?? false}
+                  destructive={entry.tone === "danger"}
+                >
+                  <Labelled icon={entry.icon} label={entry.label} />
+                </KitMenuItem>
+              ),
+            )}
+          </Fragment>
+        ))}
+      </MenuContent>
+    </KitMenu>
   );
 }

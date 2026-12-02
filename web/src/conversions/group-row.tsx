@@ -27,13 +27,13 @@ export function GroupRow({ group }: { group: ConversionsConversionGroup }) {
         <button
           type="button"
           aria-expanded={open}
-          data-panel-open={open || undefined}
+          data-open={open || undefined}
           className="group flex min-w-0 flex-1 items-center gap-3 text-left"
           onClick={() => {
             setOpen(!open);
           }}
         >
-          <span className="flex text-ink-4">
+          <span className="flex text-faint">
             <Chevron />
           </span>
           <Lines first={group.label} second={groupWords(group)} />

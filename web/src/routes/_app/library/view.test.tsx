@@ -6,6 +6,7 @@ import { readPref, writePref } from "../../../shell/prefs";
 import { orchardRow } from "../../../test/library";
 import { cinemaLibrary, ember, harvest } from "../../../test/library-page";
 import { renderApp } from "../../../test/render-app";
+import { dialogGone } from "../../../test/dialogs";
 
 const headings = () =>
   page
@@ -21,6 +22,10 @@ const shownWorks = () =>
     .elements()
     .filter((link) => link.closest("nav") === null)
     .map((link) => {
+      const named = link.getAttribute("aria-label");
+      if (named !== null) {
+        return named;
+      }
       const shown = link.cloneNode(true);
       if (!(shown instanceof Element)) {
         throw new TypeError("a link clones to an element");
@@ -99,6 +104,7 @@ test("a filter keeps the Works of any status picked, and Clear filters brings ev
   await userEvent.click(page.getByRole("button", { name: "Filter (1)" }));
   await userEvent.click(page.getByRole("checkbox", { name: "Not monitored (1)" }));
   await userEvent.keyboard("{Escape}");
+  await dialogGone(page.getByRole("dialog", { name: "Filters" }));
   await expect.element(page.getByText("1 of 3 Films")).toBeVisible();
   expect(shownWorks()).toEqual([ember.label]);
 

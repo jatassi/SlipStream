@@ -1,5 +1,3 @@
-import { Field } from "@base-ui/react/field";
-import { Input } from "@base-ui/react/input";
 import { useState } from "react";
 
 import {
@@ -8,8 +6,7 @@ import {
   type Kind,
   SaveButton,
   defaultHint,
-  inputLook,
-  labelLook,
+  SettingInput,
   onSubmit,
 } from "./setting-kind";
 
@@ -30,23 +27,20 @@ function TemplateControl({
       })}
       className="flex flex-col items-start gap-1.5"
     >
-      <Field.Root
+      <SettingInput
+        label={field.label}
+        wide
         invalid={invalid}
         disabled={disabled}
-        className="flex flex-col gap-1.5 self-stretch"
-      >
-        <Field.Label className={labelLook}>{field.label}</Field.Label>
-        <Input
-          autoComplete="off"
-          spellCheck={false}
-          value={text}
-          onValueChange={(next) => {
-            setText(next);
-            onEdit();
-          }}
-          className={`w-full ${inputLook}`}
-        />
-      </Field.Root>
+        autoComplete="off"
+        spellCheck={false}
+        value={text}
+        onValueChange={(next) => {
+          setText(next);
+          onEdit();
+        }}
+        className="w-full"
+      />
       <SaveButton shown={text !== field.value} busy={busy} />
     </form>
   );
@@ -69,20 +63,20 @@ function IPControl({ field, busy, invalid, disabled, submit, onEdit }: ControlPr
       })}
       className="flex flex-wrap items-end gap-2"
     >
-      <Field.Root invalid={invalid} disabled={disabled} className="flex flex-col gap-1.5">
-        <Field.Label className={labelLook}>{field.label}</Field.Label>
-        <Input
-          inputMode="text"
-          autoComplete="off"
-          spellCheck={false}
-          value={text}
-          onValueChange={(next) => {
-            setText(next);
-            onEdit();
-          }}
-          className={`w-72 max-w-full ${inputLook}`}
-        />
-      </Field.Root>
+      <SettingInput
+        label={field.label}
+        invalid={invalid}
+        disabled={disabled}
+        inputMode="text"
+        autoComplete="off"
+        spellCheck={false}
+        value={text}
+        onValueChange={(next) => {
+          setText(next);
+          onEdit();
+        }}
+        className="w-72 max-w-full"
+      />
       <SaveButton shown={text.trim() !== saved} busy={busy} />
     </form>
   );
@@ -109,23 +103,20 @@ function FileControl({ field, busy, invalid, disabled, submit, onEdit }: Control
       })}
       className="flex flex-col items-start gap-1.5"
     >
-      <Field.Root
+      <SettingInput
+        label={field.label}
+        wide
         invalid={invalid}
         disabled={disabled}
-        className="flex flex-col gap-1.5 self-stretch"
-      >
-        <Field.Label className={labelLook}>{field.label}</Field.Label>
-        <Input
-          autoComplete="off"
-          spellCheck={false}
-          value={text}
-          onValueChange={(next) => {
-            setText(next);
-            onEdit();
-          }}
-          className={`w-full ${inputLook}`}
-        />
-      </Field.Root>
+        autoComplete="off"
+        spellCheck={false}
+        value={text}
+        onValueChange={(next) => {
+          setText(next);
+          onEdit();
+        }}
+        className="w-full"
+      />
       <SaveButton shown={text.trim() !== field.value} busy={busy} />
     </form>
   );

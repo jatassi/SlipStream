@@ -13,7 +13,7 @@ export function SignedInVisitor({ name, onSignedOut }: { name: string; onSignedO
   const [asking, setAsking] = useState(false);
   return (
     <>
-      <p className="text-ink-1">You&apos;re signed in as {name}. Sign out to use this link.</p>
+      <p className="text-text">You&apos;re signed in as {name}. Sign out to use this link.</p>
       <Button
         look="primary"
         onClick={() => {

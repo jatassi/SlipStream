@@ -44,7 +44,7 @@ test("a track names its ends only where it asks", async () => {
 
 test("on a phone a track names its ends unasked", async () => {
   const container = renderKit(<StageTrack title="Arrival" progress={{ kind: "available" }} />, {
-    shell: "phone",
+    device: "phone",
   });
   await expect.element(page.getByRole("img", { name: "Arrival is Available" })).toBeVisible();
   expect(container.textContent).toBe("SearchingAvailable");

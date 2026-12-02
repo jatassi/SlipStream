@@ -1,5 +1,4 @@
 import { useQuery } from "@tanstack/react-query";
-import { CancelCircleIcon } from "@hugeicons/core-free-icons";
 import { type Dispatch, type SetStateAction, useState } from "react";
 
 import type { GrabsFolded, GrabsHeldCell, GrabsManualSearch, GrabsPinned } from "../api/gen/model";
@@ -12,8 +11,8 @@ import { Details } from "../ui/details";
 import { Icon } from "../ui/icon";
 import { AllReleases } from "./all-releases";
 import { GrabBar } from "./grab-bar";
-// oxlint-disable-next-line import/max-dependencies -- the plan reads the clients, grabs, and draws each part of the sheet below the headline
 import { type Grabbing, useGrabbing } from "./grabbing";
+// oxlint-disable-next-line import/max-dependencies -- the plan reads the clients, grabs, and draws each part of the sheet below the headline
 import { GapRows, PickRows, type RowActs } from "./plan-rows";
 import {
   type Choices,
@@ -39,11 +38,11 @@ function Folded({ folded }: { folded: GrabsFolded }) {
         {folded.groups.map((group) => (
           <li
             key={group.words}
-            className={`flex items-center gap-1.5 ${group.fault ? "text-fail-ink" : ""}`}
+            className={`flex items-center gap-1.5 ${group.fault ? "text-bad-text" : ""}`}
           >
             {group.fault && (
               <>
-                <Icon icon={CancelCircleIcon} className="size-4 shrink-0" />
+                <Icon icon="blocked" className="shrink-0" />
                 <span className="sr-only">{"Fault: "}</span>
               </>
             )}
@@ -69,7 +68,7 @@ function HeldCells({
   const left = held.filter(({ grabId }) => !shown.has(grabId));
   return (
     left.length > 0 && (
-      <ul aria-label="Files already downloading" className="flex flex-col gap-1 text-ink-2">
+      <ul aria-label="Files already downloading" className="flex flex-col gap-1 text-muted">
         {left.map((cell) => (
           <li key={cell.grabId}>{cell.words}</li>
         ))}

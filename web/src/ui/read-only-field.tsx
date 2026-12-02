@@ -1,6 +1,4 @@
-import { Field } from "@base-ui/react/field";
-import { Input } from "@base-ui/react/input";
-import { Copy01Icon, Tick02Icon } from "@hugeicons/core-free-icons";
+import { Field, Input } from "@jatassi/kit";
 import { useRef, useState } from "react";
 
 import { Button } from "./button";
@@ -45,10 +43,7 @@ export function ReadOnlyField({
   const input = useRef<HTMLInputElement>(null);
   const [copied, markCopied] = useCopied();
   return (
-    <Field.Root className="flex flex-col gap-1.5">
-      <Field.Label className="text-body font-semibold text-ink-2 in-data-[density=touch]:text-body-touch in-data-[density=touch]:font-semibold">
-        {label}
-      </Field.Label>
+    <Field label={label} help={description}>
       <div className="flex items-center gap-2">
         <Input
           ref={input}
@@ -57,11 +52,11 @@ export function ReadOnlyField({
           onFocus={(event) => {
             event.currentTarget.select();
           }}
-          className={`h-(--input-height) min-w-0 flex-1 rounded-item bg-well px-3 ${dataFont} text-body text-ink-1 ring-1 ring-hairline ring-inset in-data-[density=touch]:text-input-touch`}
+          className={`min-w-0 flex-1 ${dataFont}`}
         />
         <Button
           aria-label={copied ? `Copied ${label}` : `Copy ${label}`}
-          icon={copied ? Tick02Icon : Copy01Icon}
+          icon={copied ? "check" : "copy"}
           onClick={() => {
             if (input.current) {
               void copy(input.current).then(markCopied);
@@ -71,11 +66,6 @@ export function ReadOnlyField({
           {copied ? "Copied" : "Copy"}
         </Button>
       </div>
-      {description !== undefined && (
-        <Field.Description className="text-meta text-ink-3 in-data-[density=touch]:text-body-touch">
-          {description}
-        </Field.Description>
-      )}
-    </Field.Root>
+    </Field>
   );
 }

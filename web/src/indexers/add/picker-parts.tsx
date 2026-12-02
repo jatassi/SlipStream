@@ -1,5 +1,3 @@
-import { ArrowRight01Icon } from "@hugeicons/core-free-icons";
-
 import type { IndexersCatalogEntry } from "../../api/gen/model";
 import { Chip } from "../../ui/chip";
 import { Icon } from "../../ui/icon";
@@ -39,18 +37,18 @@ const greyed = (entry: IndexersCatalogEntry) => entry.reason !== null || entry.r
 export function EntryRow({ entry, active }: { entry: IndexersCatalogEntry; active: boolean }) {
   return (
     <div
-      className={`flex min-h-(--row-height-two) cursor-default items-center gap-3 px-4 py-2 shadow-[inset_0_1px_0_var(--color-hairline)] transition-colors duration-350 ease-standard in-[[aria-posinset='1']]:shadow-none hover:bg-(--row-wash) ${active ? "bg-(--row-wash)" : ""}`}
+      className={`flex min-h-(--row-height-two) cursor-default items-center gap-3 px-4 py-2 shadow-[inset_0_1px_0_var(--line)] transition-colors duration-350 ease-kit in-[[aria-posinset='1']]:shadow-none hover:bg-(--row-wash) ${active ? "bg-(--row-wash)" : ""}`}
     >
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span
-          className={`truncate text-(length:--body-size) in-data-[density=touch]:text-card-title ${greyed(entry) ? "text-ink-3" : "text-ink-1"}`}
+          className={`truncate text-(length:--body-size) ${greyed(entry) ? "text-muted" : "text-text"}`}
         >
           {entry.name}
         </span>
-        <span className="truncate text-meta text-ink-3">{metaOf(entry)}</span>
+        <span className="truncate text-small text-muted">{metaOf(entry)}</span>
       </span>
       <Chip>{privacyWords[entry.privacy]}</Chip>
-      <Icon icon={ArrowRight01Icon} className="size-4 shrink-0 text-ink-3" />
+      <Icon icon="chevron-right" className="shrink-0 text-muted" />
     </div>
   );
 }

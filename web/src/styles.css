@@ -1,29 +1,80 @@
-@import "tailwindcss";
+@import "@jatassi/kit/tailwind.css";
 @import "@fontsource-variable/geist";
 @import "@fontsource-variable/geist-mono";
-@import "./theme.gen.css";
 
-@theme {
-  --font-sans: "Geist Variable", "Helvetica Neue", sans-serif;
-  --font-mono: "Geist Mono Variable", ui-monospace, monospace;
-  --animate-spinner: spinner 0.8s linear infinite;
-  --animate-sheen: sheen var(--duration-sheen) linear infinite;
-  --animate-shake: shake 420ms ease-in-out;
-  --animate-skeleton: skeleton var(--duration-sheen) var(--ease-standard) infinite alternate;
-  --animate-skeleton-in: skeleton-in var(--duration-menu) var(--ease-standard) 300ms both;
-
-  @keyframes spinner {
-    to {
-      rotate: 360deg;
-    }
+@layer base {
+  input,
+  textarea,
+  select,
+  fieldset {
+    border: 0;
+    background: none;
   }
 
-  @keyframes shake {
-    25% {
-      translate: -9px;
-    }
-    75% {
-      translate: 9px;
+  fieldset {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+  }
+
+  legend {
+    padding: 0;
+  }
+
+  table {
+    border-collapse: collapse;
+    text-indent: 0;
+  }
+
+  textarea {
+    resize: vertical;
+  }
+
+  ::placeholder {
+    opacity: 1;
+    color: var(--muted);
+  }
+
+  img,
+  video {
+    max-width: 100%;
+    height: auto;
+  }
+
+  h5,
+  h6,
+  menu {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: inherit;
+  }
+
+  [hidden]:where(:not([hidden="until-found"])) {
+    display: none !important;
+  }
+}
+
+@layer app {
+  :root {
+    --sheen: sheen 2.4s linear infinite;
+    --skeleton-in: skeleton-in var(--t-menu-in) var(--ease) 300ms both;
+    --control-height: 32px;
+    --primary-height: 32px;
+    --input-height: 32px;
+    --icon-button-size: 32px;
+    --row-height: 44px;
+    --menu-item-height: 36px;
+    --body-size: var(--fs-body);
+    --body-line-height: var(--lh-body);
+  }
+
+  @media (prefers-contrast: more) {
+    :root {
+      --muted: var(--text);
+      --faint: var(--text);
+      --line: var(--text);
+      --line-float: var(--text);
     }
   }
 
@@ -36,64 +87,17 @@
     }
   }
 
-  @keyframes skeleton {
-    from {
-      background-color: var(--color-fill);
-    }
-    to {
-      background-color: var(--color-fill-hover);
-    }
-  }
-
   @keyframes skeleton-in {
     from {
       opacity: 0;
     }
   }
-}
 
-@layer base {
-  :root {
-    color-scheme: dark;
-  }
-
-  [data-density="console"] {
-    --control-height: 32px;
-    --primary-height: 32px;
-    --input-height: 32px;
-    --icon-button-size: 32px;
-    --row-height: 44px;
-    --menu-item-height: 36px;
-    --body-size: var(--text-body);
-    --body-line-height: var(--text-body--line-height);
-  }
-
-  [data-density="touch"] {
-    --control-height: 44px;
-    --primary-height: 50px;
-    --input-height: 48px;
-    --icon-button-size: 44px;
-    --row-height: 54px;
-    --menu-item-height: 52px;
-    --body-size: var(--text-body-touch);
-    --body-line-height: var(--text-body-touch--line-height);
-  }
-
-  body {
-    @apply bg-page font-sans text-ink-1;
-  }
-
-  :focus-visible {
-    outline: 2px solid #fff;
-    outline-offset: 2px;
-    box-shadow: 0 0 0 6px var(--color-halo);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  ::view-transition-group(*),
-  ::view-transition-old(*),
-  ::view-transition-new(*) {
-    animation: none !important;
+  @media (prefers-reduced-motion: reduce) {
+    ::view-transition-group(*),
+    ::view-transition-old(*),
+    ::view-transition-new(*) {
+      animation: none !important;
+    }
   }
 }

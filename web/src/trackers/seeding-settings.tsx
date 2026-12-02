@@ -9,7 +9,7 @@ import {
 import { adoptDefaultGoal, adoptSeedingSettings } from "../live/adopt-trackers";
 import { TaskCadence } from "../tasks/task-cadence";
 import { Fact, Facts } from "../ui/facts";
-import { Section } from "../ui/section";
+import { Tray } from "../ui/tray";
 import { SettingField, SettingGroup } from "../ui/setting-field";
 import { toast } from "../ui/toast";
 import { GoalEditor } from "./goal-editor";
@@ -18,9 +18,9 @@ export function DefaultGoal() {
   const queryClient = useQueryClient();
   const goal = useGetDefaultGoalSuspense().data;
   return (
-    <Section title="Default goal">
+    <Tray title="Default goal">
       <div className="flex flex-col gap-4">
-        <p className="text-ink-2">
+        <p className="text-muted">
           Every Tracker follows this goal until you give it its own on its Seeding tab. A goal never
           ends a torrent&apos;s seeding before its Tracker&apos;s rule is met.
         </p>
@@ -33,7 +33,7 @@ export function DefaultGoal() {
           }}
         />
       </div>
-    </Section>
+    </Tray>
   );
 }
 
@@ -41,9 +41,9 @@ export function RuleSettings() {
   const queryClient = useQueryClient();
   const { settings } = useGetSeedingSettingsSuspense().data;
   return (
-    <Section title="Rules and warnings">
+    <Tray title="Rules and warnings">
       <div className="flex flex-col gap-3">
-        <p className="text-ink-2">
+        <p className="text-muted">
           SlipStream counts a rule&apos;s seeding time as met only once the extra seeding time has
           passed too, in case a Tracker counts time a little differently. Health warns when a
           torrent at hit and run risk hasn&apos;t announced for the warning time.
@@ -62,7 +62,7 @@ export function RuleSettings() {
             />
           ))}
         </SettingGroup>
-        <p className="text-ink-2">
+        <p className="text-muted">
           The Seeding goals task reads each Tracker&apos;s rule and records how much more seeding
           each of its torrents needs. Once a torrent has met its goal and its Tracker&apos;s rule
           with the extra seeding time, the task pauses it, removes it, or removes it and deletes its
@@ -74,6 +74,6 @@ export function RuleSettings() {
           </Fact>
         </Facts>
       </div>
-    </Section>
+    </Tray>
   );
 }

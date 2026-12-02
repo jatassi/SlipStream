@@ -29,7 +29,7 @@ function Summary({ server, changes }: { server: Server; changes: readonly Change
   }
   if (waiting > 0) {
     return (
-      <p className="text-pretty text-ink-1">
+      <p className="text-pretty text-text">
         {`${countWords(waiting, noun)} ${are(waiting)} waiting to be sent to ${server.name}.`}
       </p>
     );

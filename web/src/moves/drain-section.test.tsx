@@ -65,6 +65,6 @@ test("a drain's Review defaults to the root with the most free space above its W
     .poll(() => sent.previews.at(-1))
     .toMatchObject({ roots: [{ rootId: seedboxFilms.id, to: fullerFilms.id }] });
   await userEvent.click(dialog().getByRole("combobox", { name: `Move ${seedboxFilms.path} to` }));
-  await expect.element(option(homeFilms.path).getByText("Warning", { exact: true })).toBeVisible();
-  expect(option(fullerFilms.path).getByText("Warning", { exact: true }).query()).toBeNull();
+  await expect.element(option(homeFilms.path)).toHaveAccessibleName(/^Warning /u);
+  await expect.element(option(fullerFilms.path)).not.toHaveAccessibleName(/^Warning /u);
 });

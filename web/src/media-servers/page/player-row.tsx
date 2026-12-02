@@ -28,7 +28,7 @@ export function PlayerRow({
       }
       trailing={<Chip>{`${player.transcoded} of ${player.plays} transcoded`}</Chip>}
       detail={
-        <div className="flex flex-col gap-1 pt-1 pb-1 text-meta text-ink-2">
+        <div className="flex flex-col gap-1 pt-1 pb-1 text-small text-muted">
           <LeadLine ctx={ctx} parts={playerLead(ctx, player)} />
           <PlayerDetails ctx={ctx} serverId={serverId} report={report} player={player} />
         </div>

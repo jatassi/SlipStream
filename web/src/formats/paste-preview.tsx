@@ -33,7 +33,7 @@ function AppChoice({ app, onApp }: { app: App | undefined; onApp: (app: App) => 
 export function AppQuestion({ onApp }: { onApp: (app: App) => void }) {
   return (
     <div className="flex flex-col gap-1.5">
-      <p className="text-ink-1">
+      <p className="text-text">
         Say whether this was written for Radarr or Sonarr. Their values for a condition differ.
       </p>
       <AppChoice app={undefined} onApp={onApp} />
@@ -51,10 +51,8 @@ function Pasted({
   return (
     <li className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3">
       <span className="flex min-w-0 flex-col">
-        <span className="font-semibold text-ink-1">{format.name}</span>
-        <span className="text-meta text-ink-2 in-data-[density=touch]:text-body-touch">
-          {outcomeWords(format)}
-        </span>
+        <span className="font-title text-text">{format.name}</span>
+        <span className="text-small text-muted">{outcomeWords(format)}</span>
       </span>
       {format.sameName !== undefined && (
         <Segmented
@@ -86,7 +84,7 @@ export function PastePreview({
       </Details>
       <ul
         aria-label="What the paste adds"
-        className="divide-y divide-hairline rounded-card bg-glass ring-1 ring-hairline ring-inset"
+        className="divide-y divide-line rounded-card bg-panel ring-1 ring-line ring-inset"
       >
         {shown.pasted.formats.map((format, at) => (
           <Pasted

@@ -1,4 +1,3 @@
-import { Add01Icon, ClipboardPasteIcon } from "@hugeicons/core-free-icons";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 
@@ -21,7 +20,7 @@ function FormatsSection() {
   const [pasting, setPasting] = useState(false);
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-ink-2">
+      <p className="text-muted">
         A Custom Format describes Releases you care about, such as Dolby Vision or one release
         group. A Target gives each format a score, and a Release with a higher score wins.
       </p>
@@ -29,13 +28,13 @@ function FormatsSection() {
       <div className="flex flex-wrap gap-2">
         <Button
           nativeButton={false}
-          icon={Add01Icon}
+          icon="plus"
           render={<Link to="/settings/custom-formats/new" />}
         >
           New Custom Format
         </Button>
         <Button
-          icon={ClipboardPasteIcon}
+          icon="paste"
           onClick={() => {
             setPasting(true);
           }}
@@ -44,7 +43,7 @@ function FormatsSection() {
         </Button>
       </div>
       {formats.length === 0 ? (
-        <p className="text-ink-3">
+        <p className="text-muted">
           No Custom Formats yet. Paste one from TRaSH Guides, Radarr or Sonarr, or make one.
         </p>
       ) : (

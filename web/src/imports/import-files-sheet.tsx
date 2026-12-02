@@ -140,14 +140,14 @@ function ImportRows({ entry, type }: { entry: ImportsImportEntry; type: WorksCon
   const work = rows.find(({ id }) => id === entry.workId)?.label ?? `No ${type.work.one}`;
   return (
     <section aria-label={work} className="flex flex-col gap-3">
-      <h3 className="font-semibold text-ink-1">{work}</h3>
+      <h3 className="font-title text-text">{work}</h3>
       <ul className="flex flex-col gap-4">
         {entry.files.map((file) =>
           file.outcome === "waiting" ? (
             <Fragment key={file.position}>
               <FileRow entry={entry} file={file} type={type} items={[]} />
               {!file.movable && (
-                <li className="text-meta text-ink-3">
+                <li className="text-small text-muted">
                   {nameOf(file.path)} is still seeding, so Move files can&apos;t move it.
                 </li>
               )}
@@ -217,7 +217,7 @@ function RowsStep({ opened, onDone }: { opened: Opened; onDone: () => void }) {
             disabled={busy}
             onCheckedChange={(on) => void moveFiles(on)}
           />
-          <p className="text-meta text-ink-3">
+          <p className="text-small text-muted">
             When on, each file moves into the library and leaves this folder. When off, the files
             stay here too.
           </p>

@@ -48,11 +48,11 @@ export const Route = createFileRoute("/_app/nodes/$nodeId/torrent-client")({
         <Verdict nodeId={node.id} />
         <TorrentConnection node={node} online={node.standing === "in-step"} />
         <ClientLimits nodeId={node.id} />
-        <p className="mt-6 text-ink-3">
+        <p className="mt-6 text-muted">
           <Link
             to="/activity/torrents"
             search={{ node: node.id, tab: "all" }}
-            className="text-ink-2 underline hover:text-ink-1"
+            className="text-muted underline hover:text-text"
           >
             Torrents
           </Link>{" "}

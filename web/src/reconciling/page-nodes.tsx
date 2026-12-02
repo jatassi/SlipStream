@@ -81,7 +81,7 @@ function NodeRow({
       title={row.name}
       wrap
       detail={
-        <div className="flex flex-col gap-2 pb-1 text-ink-2">
+        <div className="flex flex-col gap-2 pb-1 text-muted">
           <p>{nodeLine(row, state, clock)}</p>
           <NodeMachinery row={row} state={state} />
           <NodeActions row={row} state={state} restoring={restore !== null} />

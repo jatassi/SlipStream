@@ -1,13 +1,11 @@
-import { Download04Icon, Plant01Icon, Route01Icon, Search01Icon } from "@hugeicons/core-free-icons";
-import type { IconSvgElement } from "@hugeicons/react";
-
+import type { IconName } from "../ui/icon";
 import type { TrackersTrackerItem } from "../api/gen/model";
 import type { AlertTone } from "../ui/count";
 
 export type TrackerSection = {
   readonly id: string;
   readonly label: string;
-  readonly icon: IconSvgElement;
+  readonly icon: IconName;
   readonly to: `/settings/trackers/$trackerId${string}`;
   /** The number beside the section's tab or row, shown above zero. */
   readonly count?: (tracker: TrackersTrackerItem) => number;
@@ -29,7 +27,7 @@ export const trackerSections = [
   {
     id: "torrents",
     label: "Torrents",
-    icon: Download04Icon,
+    icon: "download",
     to: "/settings/trackers/$trackerId",
     count: (tracker) => tracker.counts.torrents,
     dot: atRisk,
@@ -37,7 +35,7 @@ export const trackerSections = [
   {
     id: "seeding",
     label: "Seeding",
-    icon: Plant01Icon,
+    icon: "plant",
     to: "/settings/trackers/$trackerId/seeding",
     count: (tracker) => tracker.counts.owing,
     dot: (tracker) => (wantsRule(tracker) ? "warn" : atRisk(tracker)),
@@ -45,13 +43,13 @@ export const trackerSections = [
   {
     id: "routing",
     label: "Routing",
-    icon: Route01Icon,
+    icon: "route",
     to: "/settings/trackers/$trackerId/routing",
   },
   {
     id: "indexers",
     label: "Indexers",
-    icon: Search01Icon,
+    icon: "search",
     to: "/settings/trackers/$trackerId/indexers",
     count: (tracker) => tracker.indexerIds.length,
   },

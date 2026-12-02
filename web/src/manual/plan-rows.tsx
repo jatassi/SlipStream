@@ -18,7 +18,7 @@ import {
 } from "./picks";
 import { ReleaseDetails } from "./release-details";
 
-const meta = "text-meta text-ink-3 in-data-[density=touch]:text-body-touch";
+const meta = "text-small text-muted";
 
 const routedOption = (to: string | undefined) =>
   to === undefined ? "Where Tracker routing sends it" : `Where Tracker routing sends it (${to})`;
@@ -80,7 +80,7 @@ function OtherChoices({ row, onPin }: { row: GrabsPlanRow; onPin: RowActs["onPin
   }
   return (
     <Details label="Other choices">
-      <ul aria-label="Other choices" className="flex flex-col divide-y divide-hairline">
+      <ul aria-label="Other choices" className="flex flex-col divide-y divide-line">
         {row.choices.map((choice) => (
           <Choice
             key={choice.pin}
@@ -171,16 +171,16 @@ function Pick({ row, acts }: { row: PickRow; acts: RowActs }) {
 function GapRow({ row, acts }: { row: GrabsPlanRow; acts: RowActs }) {
   return (
     <li className="flex flex-col items-start gap-1 py-3">
-      <p className="text-ink-1">{row.missing}</p>
-      {row.cause !== undefined && <p className="text-ink-2">{row.cause}</p>}
-      {row.failure !== undefined && <p className="text-ink-2">{row.failure}</p>}
+      <p className="text-text">{row.missing}</p>
+      {row.cause !== undefined && <p className="text-muted">{row.cause}</p>}
+      {row.failure !== undefined && <p className="text-muted">{row.failure}</p>}
       <OtherChoices row={row} onPin={acts.onPin} />
     </li>
   );
 }
 
 const list =
-  "flex flex-col divide-y divide-hairline rounded-card bg-glass px-4 ring-1 ring-hairline ring-inset";
+  "flex flex-col divide-y divide-line rounded-surface bg-panel px-4 ring-1 ring-line ring-inset";
 
 /** The plan's Grabs in Want order, each ticked. */
 export function PickRows({ rows, acts }: { rows: readonly ShownRow[]; acts: RowActs }) {

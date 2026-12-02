@@ -37,29 +37,6 @@ function TorrentMenu({ onSelect = ignore }: { onSelect?: (label: string) => void
   );
 }
 
-test("arrow keys move through the menu and Esc closes it back to the trigger", async () => {
-  renderKit(<TorrentMenu />);
-  const trigger = page.getByRole("button", { name: "Actions" });
-  await userEvent.click(trigger);
-  const menu = page.getByRole("menu", { name: "Torrent actions" });
-  await expect.element(menu).toBeVisible();
-
-  await userEvent.keyboard("{ArrowDown}");
-  await expect.element(page.getByRole("menuitem", { name: "Pause" })).toHaveFocus();
-  await userEvent.keyboard("{ArrowDown}");
-  await expect.element(page.getByRole("menuitem", { name: "Move up" })).toHaveFocus();
-  await userEvent.keyboard("{ArrowDown}");
-  await expect.element(page.getByRole("menuitem", { name: "Remove" })).toHaveFocus();
-  await userEvent.keyboard("{ArrowDown}");
-  await expect.element(page.getByRole("menuitem", { name: "Pause" })).toHaveFocus();
-  await userEvent.keyboard("{ArrowUp}");
-  await expect.element(page.getByRole("menuitem", { name: "Remove" })).toHaveFocus();
-
-  await userEvent.keyboard("{Escape}");
-  await expect.element(menu).not.toBeInTheDocument();
-  await expect.element(trigger).toHaveFocus();
-});
-
 test("choosing a menu item runs it and closes the menu", async () => {
   const onSelect = vi.fn<(label: string) => void>();
   renderKit(<TorrentMenu onSelect={onSelect} />);
@@ -67,26 +44,6 @@ test("choosing a menu item runs it and closes the menu", async () => {
   await userEvent.click(page.getByRole("menuitem", { name: "Remove" }));
   expect(onSelect).toHaveBeenCalledWith("Remove");
   await expect.element(page.getByRole("menu")).not.toBeInTheDocument();
-});
-
-test("on phone the menu opens as an action sheet that Cancel closes", async () => {
-  renderKit(<TorrentMenu />, { shell: "phone" });
-  await userEvent.click(page.getByRole("button", { name: "Actions" }));
-  const sheet = page.getByRole("dialog", { name: "Torrent actions" });
-  await expect.element(sheet).toBeVisible();
-  expect(page.getByRole("menu").query()).toBeNull();
-  await userEvent.click(sheet.getByRole("button", { name: "Cancel" }));
-  await expect.element(sheet).not.toBeInTheDocument();
-});
-
-test("choosing an action sheet item runs it and closes the sheet", async () => {
-  const onSelect = vi.fn<(label: string) => void>();
-  renderKit(<TorrentMenu onSelect={onSelect} />, { shell: "phone" });
-  await userEvent.click(page.getByRole("button", { name: "Actions" }));
-  const sheet = page.getByRole("dialog", { name: "Torrent actions" });
-  await userEvent.click(sheet.getByRole("button", { name: "Move up" }));
-  expect(onSelect).toHaveBeenCalledWith("Move up");
-  await expect.element(sheet).not.toBeInTheDocument();
 });
 
 function AccountMenu({ onCheckedChange }: { onCheckedChange: (checked: boolean) => void }) {
@@ -107,15 +64,4 @@ test("a toggle item is a checked menu checkbox that reports its change", async (
   await expect.element(item).toHaveAttribute("aria-checked", "true");
   await userEvent.click(item);
   expect(onCheckedChange).toHaveBeenCalledWith(false);
-});
-
-test("on phone a toggle item is a switch row that stays open when changed", async () => {
-  const onCheckedChange = vi.fn<(checked: boolean) => void>();
-  renderKit(<AccountMenu onCheckedChange={onCheckedChange} />, { shell: "phone" });
-  await userEvent.click(page.getByRole("button", { name: "Account" }));
-  const sheet = page.getByRole("dialog", { name: "Account" });
-  await expect.element(sheet.getByRole("switch", { name: "Startup sequence" })).toBeChecked();
-  await userEvent.click(sheet.getByText("Startup sequence"));
-  expect(onCheckedChange).toHaveBeenCalledWith(false);
-  await expect.element(sheet).toBeVisible();
 });

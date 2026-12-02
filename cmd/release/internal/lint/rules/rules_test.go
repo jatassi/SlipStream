@@ -482,6 +482,25 @@ func TestWebauthnConfined(t *testing.T) {
 	})
 }
 
+func TestDensityRetired(t *testing.T) {
+	const retired = " [density-retired] density retired with the kit; use the phone: variant or useShell()"
+	assertFindings(t, check(t, "density-retired", fixtureRepo(t, "density-retired")), []string{
+		"web/src/shell/frame.tsx:1:" + retired,
+		"web/src/shell/frame.tsx:3:" + retired,
+		"web/src/styles.css:2:" + retired,
+		"web/src/ui/row.tsx:2:" + retired,
+	})
+}
+
+func TestKitMaterials(t *testing.T) {
+	const material = " [kit-materials] data-role is the kit's material attribute; name this attribute after what it holds"
+	assertFindings(t, check(t, "kit-materials", fixtureRepo(t, "kit-materials")), []string{
+		"web/src/diagram/art.tsx:1:" + material,
+		"web/src/diagram/art.tsx:2:" + material,
+		"web/src/diagram/diagram.css:2:" + material,
+	})
+}
+
 func TestRoutesPlacement(t *testing.T) {
 	assertFindings(t, check(t, "routes-placement", fixtureRepo(t, "routes-placement")), []string{
 		"internal/nodes/nodes.go:6: [routes-placement] api.RegisterStream outside <owner>api.Routes",

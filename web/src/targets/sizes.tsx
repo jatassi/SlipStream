@@ -29,7 +29,7 @@ function SizeRow({
   const problem = sizeProblem(size);
   return (
     <li className="grid grid-cols-2 items-start gap-x-3 gap-y-2 px-4 py-3 @min-[620px]:grid-cols-[minmax(9rem,1fr)_10rem_10rem_minmax(14rem,1.5fr)]">
-      <span className="col-span-2 font-semibold text-ink-1 @min-[620px]:col-span-1 @min-[620px]:pt-7">
+      <span className="col-span-2 font-title text-text @min-[620px]:col-span-1 @min-[620px]:pt-7">
         {name}
       </span>
       <div className="contents">
@@ -55,7 +55,7 @@ function SizeRow({
           }}
         />
       </div>
-      <p className="text-meta text-ink-3">
+      <p className="text-small text-muted">
         {filmSize(size) ?? "Fix the size to see what it means."}
       </p>
     </li>
@@ -67,17 +67,17 @@ export function SizesSection({ draft, onChange }: SectionProps<TargetDraft>) {
   const accepted = acceptedInOrder(draft);
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-ink-2">
+      <p className="text-muted">
         In MiB per minute of runtime. A release outside its range isn&apos;t grabbed automatically.
         When a Work&apos;s runtime is unknown, SlipStream skips the check and notes that on the
         release.
       </p>
       {accepted.length === 0 ? (
-        <p className="text-ink-3">Accept a quality to set its size.</p>
+        <p className="text-muted">Accept a quality to set its size.</p>
       ) : (
         <ul
           aria-label="Sizes"
-          className="@container divide-y divide-hairline rounded-card bg-glass ring-1 ring-hairline ring-inset"
+          className="@container divide-y divide-line rounded-card bg-lift-content"
         >
           {accepted.map((key) => (
             <SizeRow

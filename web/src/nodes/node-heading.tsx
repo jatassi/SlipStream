@@ -20,10 +20,10 @@ export function NodeHeading({
         <NodeStateMark state={state} />
         {seenAt !== undefined && (
           <>
-            <span aria-hidden="true" className="text-ink-4">
+            <span aria-hidden="true" className="text-faint">
               ·
             </span>
-            <span className="text-meta text-ink-3">
+            <span className="text-small text-muted">
               Last seen <RelativeTime at={seenAt} form="age" />
             </span>
           </>

@@ -1,5 +1,3 @@
-import { Field } from "@base-ui/react/field";
-import { Input } from "@base-ui/react/input";
 import { useState } from "react";
 
 import type { SettingListenAt, SettingListenAtHost } from "../api/gen/model";
@@ -10,9 +8,8 @@ import {
   type Draft,
   type Kind,
   SaveButton,
-  controlRow,
   defaultHint,
-  inputLook,
+  SettingInput,
   labelLook,
   onSubmit,
   unitLook,
@@ -65,17 +62,17 @@ function PartInput({
   onChange: (value: string) => void;
 }) {
   return (
-    <Field.Root invalid={invalid} disabled={disabled} className="flex items-center gap-2">
-      <Field.Label className={unitLook}>{label}</Field.Label>
-      <Input
-        inputMode={inputMode}
-        autoComplete="off"
-        spellCheck={false}
-        value={value}
-        onValueChange={onChange}
-        className={`${className} ${inputLook}`}
-      />
-    </Field.Root>
+    <SettingInput
+      label={label}
+      invalid={invalid}
+      disabled={disabled}
+      inputMode={inputMode}
+      autoComplete="off"
+      spellCheck={false}
+      value={value}
+      onValueChange={onChange}
+      className={className}
+    />
   );
 }
 
@@ -164,7 +161,7 @@ const listenWords = (at: SettingListenAt): string =>
 /** Shown once All networks is chosen in place of this machine only, before the save. */
 function AllNetworksWarning() {
   return (
-    <p className="text-meta text-ink-2 in-data-[density=touch]:text-body-touch">
+    <p className="text-small text-muted">
       Other devices on your network can open SlipStream. Over IPv6, your router may also let devices
       outside your home in.
     </p>
@@ -233,20 +230,19 @@ function ListenControl({ field, busy, invalid, disabled, submit, onEdit }: Contr
         disabled={disabled || busy}
         onChange={edited(setHost)}
       />
-      <div className={controlRow}>
-        <AmountInput
-          label="Port"
-          value={amount}
-          invalid={invalid}
-          disabled={disabled}
-          inputMode="numeric"
-          onChange={edited(setAmount)}
-        />
+      <AmountInput
+        label="Port"
+        value={amount}
+        invalid={invalid}
+        disabled={disabled}
+        inputMode="numeric"
+        onChange={edited(setAmount)}
+      >
         <SaveButton
           shown={host !== saved.host || amount.trim() !== String(saved.port)}
           busy={busy}
         />
-      </div>
+      </AmountInput>
       {host === "all" && saved.host === "local" && <AllNetworksWarning />}
     </form>
   );

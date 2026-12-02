@@ -26,7 +26,7 @@ export function GroupSection({ group }: { group: ReconcilingGroup }) {
   return (
     <Section title={title} count={group.count} action={<GroupAction group={group} />}>
       <div className="flex flex-col gap-3">
-        <p className="max-w-[64ch] text-ink-2">{groupWords(group).sentence}</p>
+        <p className="max-w-[64ch] text-muted">{groupWords(group).sentence}</p>
         <List label={title}>
           {rows.map((torrent) => (
             <TorrentRow key={torrent.id} torrent={torrent} node={name(torrent.nodeId)} />

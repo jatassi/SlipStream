@@ -1,4 +1,3 @@
-import { Tv01Icon } from "@hugeicons/core-free-icons";
 import { Link } from "@tanstack/react-router";
 
 import type {
@@ -17,7 +16,7 @@ export function ServerRow({ server, kinds }: { server: Server; kinds: readonly K
     <ListRow
       title={server.name}
       meta={`${kindOf(kinds, server.kind).label} · Connects from ${server.reachingNode.name}`}
-      leading={<Icon icon={Tv01Icon} className="size-5 shrink-0 text-ink-2" />}
+      leading={<Icon icon="tv" className="shrink-0 text-muted" />}
       detail={
         <div className="pt-1 pb-1 pl-8">
           <SignalLine tone={server.state.level}>{server.state.words}</SignalLine>

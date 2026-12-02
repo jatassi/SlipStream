@@ -4,7 +4,7 @@ export function Spinner({ label, className = "" }: { label?: string; className?:
       viewBox="0 0 14 14"
       fill="none"
       strokeWidth="2"
-      className={`size-3.5 shrink-0 animate-spinner stroke-current motion-reduce:animate-none ${className}`}
+      className={`size-3.5 shrink-0 animate-spin stroke-current motion-reduce:animate-none ${className}`}
       {...(label === undefined ? { "aria-hidden": true } : { role: "status", "aria-label": label })}
     >
       <circle cx="7" cy="7" r="6" className="opacity-20" />

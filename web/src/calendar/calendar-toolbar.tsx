@@ -1,5 +1,3 @@
-import { ArrowLeft01Icon, ArrowRight01Icon } from "@hugeicons/core-free-icons";
-
 import type { WorksContentType, WorksDatedKind } from "../api/gen/model";
 import { addMonths, monthKey, monthWords } from "../format/days";
 import { Button } from "../ui/button";
@@ -9,7 +7,7 @@ import { ViewLinks } from "./calendar-links";
 import type { CalendarPlace, CalendarSearch } from "./routed";
 
 const chipLook =
-  "inline-flex h-6 shrink-0 items-center rounded-chip px-2 text-chip whitespace-nowrap transition-colors duration-(--duration-control) hover:text-ink-1 aria-pressed:bg-selected aria-pressed:text-ink-1 not-aria-pressed:bg-fill not-aria-pressed:text-ink-2";
+  "inline-flex h-6 shrink-0 items-center rounded-pill px-2 text-chip whitespace-nowrap transition-colors duration-(--t-state) hover:text-text aria-pressed:bg-btn2h aria-pressed:text-text not-aria-pressed:bg-btn2 not-aria-pressed:text-muted";
 
 /** The dated kinds of the Content Types in view, each once, in the types' order. */
 export function kindsIn(types: readonly WorksContentType[]): WorksDatedKind[] {
@@ -78,15 +76,17 @@ function MonthControls({
   return (
     <div className="flex items-center gap-1">
       <IconButton
-        icon={ArrowLeft01Icon}
+        icon="chevron-left"
         label="Previous month"
         onClick={() => {
           go(-1);
         }}
       />
-      <h2 className="min-w-36 text-center text-heading text-ink-1">{monthWords(place.month)}</h2>
+      <h2 className="min-w-36 text-center text-body font-title text-text">
+        {monthWords(place.month)}
+      </h2>
       <IconButton
-        icon={ArrowRight01Icon}
+        icon="chevron-right"
         label="Next month"
         onClick={() => {
           go(1);

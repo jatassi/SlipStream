@@ -41,7 +41,7 @@ function TokenGroups({
     const grouped = tokens.filter((token) => token.group === group);
     return grouped.length === 0 ? null : (
       <fieldset key={group} className="flex flex-col gap-1.5">
-        <legend className="mb-1.5 text-label text-ink-3">{labels[group]}</legend>
+        <legend className="mb-1.5 text-label text-muted">{labels[group]}</legend>
         <div className="flex flex-wrap gap-1.5">
           {grouped.map((token) => (
             <button
@@ -51,7 +51,7 @@ function TokenGroups({
               onClick={() => {
                 onPick(token);
               }}
-              className="h-7 rounded-capsule bg-fill px-3 text-chip text-ink-2 ring-1 ring-hairline ring-inset hover:bg-fill-hover hover:text-ink-1 aria-pressed:bg-selected aria-pressed:text-ink-1"
+              className="h-7 rounded-pill bg-btn2 px-3 text-chip text-muted ring-1 ring-line ring-inset hover:bg-btn2h hover:text-text aria-pressed:bg-btn2h aria-pressed:text-text"
             >
               {token.name}
             </button>
@@ -72,8 +72,8 @@ function Picked({
   onChange: (choice: TokenChoice) => void;
 }) {
   return (
-    <div className="flex flex-col gap-3 rounded-card bg-well p-4 ring-1 ring-hairline ring-inset">
-      <p className="text-body text-ink-2">
+    <div className="flex flex-col gap-3 rounded-card bg-well p-4 ring-1 ring-line ring-inset">
+      <p className="text-body text-muted">
         {token.about} For example, &quot;{token.example}&quot;.
       </p>
       <TokenControls token={token} choice={choice} onChange={onChange} />
@@ -90,9 +90,9 @@ function InsertRow({
 }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <output aria-label="Token text" className="min-w-0 break-all text-ink-1">
+      <output aria-label="Token text" className="min-w-0 break-all text-text">
         {text === undefined ? (
-          <span className="text-ink-3">Pick a token.</span>
+          <span className="text-muted">Pick a token.</span>
         ) : (
           <Data>{text}</Data>
         )}

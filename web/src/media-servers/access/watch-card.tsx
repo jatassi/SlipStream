@@ -13,8 +13,8 @@ export function WatchCard() {
   }
   return (
     <Section title="Watch">
-      <div className="flex flex-col items-start gap-4 rounded-card bg-glass p-4 ring-1 ring-hairline ring-inset">
-        <p className="text-ink-1">
+      <div className="flex flex-col items-start gap-4 rounded-card bg-lift-content p-4">
+        <p className="text-text">
           Your access to {listed(pending.map((row) => row.server.name))} isn&apos;t ready yet.
         </p>
         <Button

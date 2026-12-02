@@ -18,7 +18,7 @@ export type Step<F> = {
 
 export function StepCount({ number, of }: { number: number; of: number }) {
   return (
-    <p className="text-meta text-ink-3">
+    <p className="text-small text-muted">
       Step {number} of {of}
     </p>
   );

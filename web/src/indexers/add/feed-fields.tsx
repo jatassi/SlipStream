@@ -52,7 +52,7 @@ export function TestReport({ form, tried }: { form: AddForm; tried: Tested }) {
   const { report } = tried;
   return (
     <div className="flex flex-col gap-3">
-      <output className="text-ink-2">
+      <output className="text-muted">
         The feed passed the Test and listed {countWords(report.items, items)}.
       </output>
       {report.sources.length > 1 && (

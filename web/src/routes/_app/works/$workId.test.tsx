@@ -164,9 +164,7 @@ test("a refused Search says the server's reason in a toast", async () => {
     ],
   });
   await userEvent.click(searchButton());
-  await expect
-    .element(notifications().getByRole("dialog"))
-    .toHaveTextContent("FailedAdd an Indexer before searching");
+  await expect.element(notifications()).toHaveTextContent("FailedAdd an Indexer before searching");
   await expect.element(searchButton()).not.toHaveAttribute("aria-busy");
 });
 

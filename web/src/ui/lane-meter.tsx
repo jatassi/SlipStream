@@ -1,5 +1,3 @@
-import { Meter as BaseMeter } from "@base-ui/react/meter";
-
 import { Data } from "./data";
 
 /**
@@ -27,7 +25,7 @@ const endOf = (lane: Lane) => Math.max(lane.rule ?? 0, lane.goal ?? 0);
 
 const percent = (part: number, whole: number) => `${(Math.min(part, whole) / whole) * 100}%`;
 
-const markLooks = { rule: "bg-ink-1", risk: "bg-warn", goal: "bg-ink-3" } as const;
+const markLooks = { rule: "bg-text", risk: "bg-run", goal: "bg-muted" } as const;
 
 function Mark({
   kind,
@@ -60,35 +58,33 @@ function valueText(lane: Lane, risk: boolean) {
 
 function LaneBar({ lane, risk, size }: { lane: Lane; risk: boolean; size: LaneSize }) {
   const end = endOf(lane);
-  const track =
-    end === 0 ? (
-      <BaseMeter.Track
-        className={`${sizes[size].lane} rounded-capsule ring-1 ring-hairline-strong ring-inset`}
-      />
-    ) : (
-      <BaseMeter.Track className={`${sizes[size].lane} overflow-hidden rounded-capsule bg-fill`}>
-        <BaseMeter.Indicator className="rounded-capsule bg-ink-2" />
-      </BaseMeter.Track>
-    );
+  const max = Math.max(end, 1);
+  const value = Math.min(lane.value, end);
   return (
-    <BaseMeter.Root
-      value={Math.min(lane.value, end)}
-      max={Math.max(end, 1)}
+    <div
+      // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a native meter can't hold the rule and goal marks laid over its lane
+      role="meter"
       aria-label={lane.label}
-      getAriaValueText={() => valueText(lane, risk)}
+      aria-valuemin={0}
+      aria-valuemax={max}
+      aria-valuenow={value}
+      aria-valuetext={valueText(lane, risk)}
       className="relative w-full"
-      render={(props) => (
-        <div {...props}>
-          {track}
-          {lane.goal !== undefined && lane.goal < end && (
-            <Mark kind="goal" at={lane.goal} end={end} size={size} />
-          )}
-          {lane.rule !== undefined && (
-            <Mark kind={risk ? "risk" : "rule"} at={lane.rule} end={end} size={size} />
-          )}
+    >
+      {end === 0 ? (
+        <div className={`${sizes[size].lane} rounded-pill ring-1 ring-line-float ring-inset`} />
+      ) : (
+        <div className={`${sizes[size].lane} overflow-hidden rounded-pill bg-btn2`}>
+          <div className="h-full rounded-pill bg-muted" style={{ width: percent(value, max) }} />
         </div>
       )}
-    />
+      {lane.goal !== undefined && lane.goal < end && (
+        <Mark kind="goal" at={lane.goal} end={end} size={size} />
+      )}
+      {lane.rule !== undefined && (
+        <Mark kind={risk ? "risk" : "rule"} at={lane.rule} end={end} size={size} />
+      )}
+    </div>
   );
 }
 
@@ -113,9 +109,9 @@ export function LaneMeter({
           <LaneBar key={lane.label} lane={lane} risk={risk} size={size} />
         ) : (
           <div key={lane.label} className="flex flex-col gap-1.5">
-            <span className="flex items-baseline justify-between gap-3 text-meta">
-              <span className="text-ink-2">{lane.label}</span>
-              <Data className="text-ink-1">{laneWords(lane)}</Data>
+            <span className="flex items-baseline justify-between gap-3 text-small">
+              <span className="text-muted">{lane.label}</span>
+              <Data className="text-text">{laneWords(lane)}</Data>
             </span>
             <LaneBar lane={lane} risk={risk} size={size} />
           </div>

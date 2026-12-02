@@ -64,9 +64,9 @@ async function claimHome(page: Page, world: World): Promise<void> {
 
 async function mintJoinCode(page: Page): Promise<string> {
   await page.getByRole("button", { name: "Add a Node", exact: true }).click();
-  const code = addANode(page).getByRole("textbox", { name: "Join Code" });
-  await expect(code).toHaveValue(/^SLP1-/u);
-  return code.inputValue();
+  const code = addANode(page).getByText(/^SLP1-/u);
+  await expect(code).toBeVisible();
+  return code.innerText();
 }
 
 async function openDen(

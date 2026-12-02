@@ -1,5 +1,3 @@
-import { Tick02Icon } from "@hugeicons/core-free-icons";
-
 import type { GrabsFailure, GrabsFailureStage, GrabsGrab, GrabsGrabStage } from "../api/gen/model";
 import type { StatusMark } from "../ui/state-marks";
 import type { Stage, TrackProgress } from "../ui/stage-track";
@@ -15,8 +13,8 @@ export const stageWord = {
 /** A finished Grab's quiet mark, in place of a track whose work is done. */
 export const importedMark: StatusMark = {
   word: stageWord.imported,
-  icon: Tick02Icon,
-  tone: "quiet",
+  icon: "check",
+  tone: "wait",
 };
 
 const stopOf = {

@@ -1,5 +1,3 @@
-import { InformationCircleIcon } from "@hugeicons/core-free-icons";
-
 import type { TargetsEstimate, TargetsTarget } from "../api/gen/model";
 import { bytes } from "../format";
 import { Icon } from "../ui/icon";
@@ -48,11 +46,11 @@ export function TargetRow({
   const causes = target?.conversion?.causes ?? [];
   return (
     <div className="flex min-w-0 flex-col gap-0.5 py-1">
-      <span className="font-medium text-ink-1">{name}</span>
-      <span className="text-meta text-ink-3">{estimateText(estimate)}</span>
+      <span className="font-strong text-text">{name}</span>
+      <span className="text-small text-muted">{estimateText(estimate)}</span>
       {containers.length > 0 && (
-        <span className="flex items-start gap-1.5 text-meta text-ink-2">
-          <Icon icon={InformationCircleIcon} className="mt-px size-3.5 shrink-0" />
+        <span className="flex items-start gap-1.5 text-small text-muted">
+          <Icon icon="info" className="mt-px size-3.5 shrink-0" />
           Every file that meets {name} also meets {listed(containers.map((c) => c.name))}.
         </span>
       )}

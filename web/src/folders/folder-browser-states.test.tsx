@@ -130,7 +130,7 @@ test("the New folder button opens the same row, and Esc puts it away", async () 
 test("on a phone it is a full sheet with a back link named after the parent, and the field waits for a tap", async () => {
   await asPhone();
   serveFolders(fakeNodes(), "away");
-  renderQueried(<Picker startPath="/srv/media" />, { shell: "phone" });
+  renderQueried(<Picker startPath="/srv/media" />, { device: "phone" });
   await userEvent.click(page.getByRole("button", { name: "Browse" }));
   await expect.element(page.getByRole("heading", { name: "media" })).toBeVisible();
   await expect.element(page.getByRole("button", { name: "srv" })).toBeVisible();

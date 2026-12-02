@@ -130,7 +130,7 @@ export function LevelFolders({
 export function RenameLine({ onRename }: { onRename: () => void }) {
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-      <p className="min-w-0 flex-[1_1_24ch] text-ink-2">
+      <p className="min-w-0 flex-[1_1_24ch] text-muted">
         Files keep their names and folders until you rename them.
       </p>
       <Button size="small" onClick={onRename}>

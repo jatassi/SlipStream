@@ -12,7 +12,7 @@ const counted = new Intl.NumberFormat("en");
 export function RehomeProgress({ progress }: { progress: RootsProgress | undefined }) {
   if (progress === undefined || progress.total === 0) {
     return (
-      <p className="flex items-center gap-2 text-ink-2">
+      <p className="flex items-center gap-2 text-muted">
         <Spinner />
         Checking files at the new place…
       </p>
@@ -20,7 +20,7 @@ export function RehomeProgress({ progress }: { progress: RootsProgress | undefin
   }
   const words = `Checked ${counted.format(progress.checked)} of ${filesWords(progress.total)} at the new place`;
   return (
-    <div className="flex flex-col gap-2 text-ink-2">
+    <div className="flex flex-col gap-2 text-muted">
       <p>{words}</p>
       <ProgressBar
         label={words}
@@ -36,19 +36,19 @@ export function MissingFiles({ missing, label }: { missing: RootsMissingFiles; l
   return (
     <Callout tone="warn" chip="Files missing">
       <div className="flex flex-col gap-2">
-        <p className="font-semibold">
+        <p className="font-title">
           {filesWords(missing.count)} {missing.count === 1 ? "isn't" : "aren't"} at the new place.
         </p>
         <ul aria-label="Missing files" className="flex flex-col gap-1">
           {missing.first.map((file) => (
             <li key={file.path} className="flex flex-wrap gap-x-2">
               <Data className="break-all">{file.path}</Data>
-              <span className="text-warn-dim">{missingWords[file.reason]}</span>
+              <span className="text-muted">{missingWords[file.reason]}</span>
             </li>
           ))}
         </ul>
-        {more > 0 && <p className="text-warn-dim">And {counted.format(more)} more.</p>}
-        <p className="text-warn-dim">
+        {more > 0 && <p className="text-muted">And {counted.format(more)} more.</p>}
+        <p className="text-muted">
           Check the folder, or save anyway. If you save, SlipStream forgets those files, marks their{" "}
           {label} missing and searches for them again.
         </p>

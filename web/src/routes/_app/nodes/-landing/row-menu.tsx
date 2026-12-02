@@ -1,10 +1,3 @@
-import {
-  Delete02Icon,
-  MoreHorizontalIcon,
-  PencilEdit02Icon,
-  UnavailableIcon,
-} from "@hugeicons/core-free-icons";
-
 import { IconButton } from "../../../../ui/icon-button";
 import { Menu, type MenuEntry } from "../../../../ui/menu";
 import type { Acting } from "../-manage/dialogs";
@@ -15,12 +8,12 @@ function itemsOf(node: NodeRow, act: (acting: Acting) => void): MenuEntry[] {
     act({ kind, nodeId: node.id });
   };
   return [
-    { label: "Rename", icon: PencilEdit02Icon, onSelect: on("rename") },
+    { label: "Rename", icon: "pencil", onSelect: on("rename") },
     ...(node.holds
-      ? [{ label: "Write off", icon: UnavailableIcon, onSelect: on("write-off") }]
+      ? [{ label: "Write off", icon: "blocked", onSelect: on("write-off") } satisfies MenuEntry]
       : []),
     "separator",
-    { label: "Remove", icon: Delete02Icon, tone: "danger", onSelect: on("remove") },
+    { label: "Remove", icon: "trash", tone: "danger", onSelect: on("remove") },
   ];
 }
 
@@ -29,7 +22,7 @@ export function RowMenu({ node, act }: { node: NodeRow; act: (acting: Acting) =>
   return (
     <Menu
       label={`${node.name} actions`}
-      trigger={<IconButton icon={MoreHorizontalIcon} label={`${node.name} actions`} />}
+      trigger={<IconButton icon="more" label={`${node.name} actions`} />}
       items={itemsOf(node, act)}
     />
   );

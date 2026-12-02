@@ -23,7 +23,7 @@ export function AdminView() {
   }
   return (
     <>
-      <p className="text-ink-1">{leadOf(data, clock)}</p>
+      <p className="text-text">{leadOf(data, clock)}</p>
       <WipeForm
         onWiping={() => {
           setWiping(true);

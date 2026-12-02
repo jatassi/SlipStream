@@ -61,8 +61,8 @@ function ConnectionRows({ server, nameOf }: { server: PlexServer; nameOf: NameOf
     <ul aria-label={`${server.name}'s addresses`} className="flex flex-col gap-2">
       {server.connections.map((connection) => (
         <li key={connection.uri} className="flex flex-col">
-          <Data className="text-ink-1 [overflow-wrap:anywhere]">{connection.uri}</Data>
-          <span className="text-meta text-ink-3 in-data-[density=touch]:text-body-touch">
+          <Data className="text-text [overflow-wrap:anywhere]">{connection.uri}</Data>
+          <span className="text-small text-muted">
             {`${connection.local ? "Local" : "Remote"}. ${reachedWords(reachedBy([connection], nameOf))}`}
           </span>
         </li>

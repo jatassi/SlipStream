@@ -45,7 +45,7 @@ export function SignInPart({
   return (
     <div className="flex flex-col gap-4">
       {lapse !== undefined && <SignalLine tone="warn">{lapseWords[lapse]}</SignalLine>}
-      <p className="text-pretty text-ink-1">
+      <p className="text-pretty text-text">
         Plex opens in a new tab, where you sign in to your Plex account. Your password stays with
         Plex, and SlipStream lists your Plex servers here once you approve the sign-in.
       </p>
@@ -105,7 +105,7 @@ function OtherAccountPart({
   };
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-pretty text-ink-1">
+      <p className="text-pretty text-text">
         {
           "This is a different Plex account. SlipStream removes your Plex servers and stops tracking Members' access to them. Members keep their access in Plex."
         }
@@ -150,17 +150,17 @@ export function WaitingPart({
   }
   return (
     <div className="flex flex-col gap-4">
-      <p className="flex items-center gap-2 text-pretty text-ink-1">
+      <p className="flex items-center gap-2 text-pretty text-text">
         <Spinner />
         Waiting for you to sign in to Plex in the other tab.
       </p>
-      <p className="text-meta text-ink-3 in-data-[density=touch]:text-body-touch">
+      <p className="text-small text-muted">
         {"Closed the tab, or it didn't open? "}
         <a
           href={pin.authUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="font-medium text-ink-2 underline hover:text-ink-1"
+          className="font-strong text-muted underline hover:text-text"
         >
           Open the Plex sign-in again
         </a>

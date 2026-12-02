@@ -5,7 +5,6 @@ import type { Page } from "@playwright/test";
 
 import { expect, expectAccessible, test } from "./fixtures.ts";
 import { frame, workId } from "./manual-search.ts";
-import { isPhone } from "./shell.ts";
 import {
   cinder,
   cinderSidecar,
@@ -25,11 +24,7 @@ test.describe.configure({ timeout: 300_000 });
 async function addEnglish(page: Page): Promise<void> {
   const section = page.getByRole("region", { name: "Subtitles" });
   await section.getByRole("button", { name: "Add language" }).click();
-  await (
-    isPhone(page)
-      ? page.getByRole("dialog").getByRole("button", { name: "English", exact: true })
-      : page.getByRole("menuitem", { name: "English", exact: true })
-  ).click();
+  await page.getByRole("menuitem", { name: "English", exact: true }).click();
   await expect(
     page
       .getByRole("list", { name: "Subtitle languages" })
@@ -52,7 +47,7 @@ test("adding English to a Profile scans each film's audio, and a search lands it
   await expectAccessible(page);
   await frame(page, testInfo, "impact");
   await impact.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByText("Saved Movies.")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Messages" })).toContainText("Saved Movies.");
 
   await scanned(world, cinder);
   const maps = join(world.node.dataDir, "speechmaps");

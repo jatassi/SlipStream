@@ -13,6 +13,7 @@ import {
   saltRoad,
   toasts,
 } from "./library.ts";
+import { pageScroll, scrollPageTo } from "./scroll.ts";
 
 test.use({ scenario: "movies" });
 test.describe.configure({ timeout: 120_000 });
@@ -93,16 +94,14 @@ test("an Admin moves two Works without files to another library root, then delet
   expect(await libraryRows(world)).toEqual([]);
 });
 
-const documentTop = (page: Page, label: string) =>
-  page
+const documentTop = async (page: Page, label: string) =>
+  (await page
     .getByRole("link", { name: label })
     .first()
-    .evaluate((link) => link.getBoundingClientRect().top + window.scrollY);
+    .evaluate((link) => link.getBoundingClientRect().top)) + (await pageScroll(page)).top;
 
 async function expectInView(page: Page, at: "top" | "bottom") {
-  await page.evaluate((to) => {
-    window.scrollTo(0, to === "top" ? 0 : document.documentElement.scrollHeight);
-  }, at);
+  await scrollPageTo(page, at === "top" ? 0 : "end");
   const box = await bar(page).boundingBox();
   const height = page.viewportSize()?.height ?? 0;
   const tabs = page.getByRole("navigation", { name: "Tabs" });

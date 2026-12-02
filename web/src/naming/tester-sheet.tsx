@@ -40,7 +40,7 @@ export function TesterSheet({
   return (
     <Dialog title="Test file names" size={940} trigger={<Button>Test file names</Button>}>
       <div className="flex flex-col gap-4">
-        <p className="text-ink-2">
+        <p className="text-muted">
           Paste file names to see the movie or series each one matches, what SlipStream finds in its
           name and where it would be imported. Each path uses the naming settings on its card,
           including unsaved changes.

@@ -1,4 +1,3 @@
-import { Sorting01Icon } from "@hugeicons/core-free-icons";
 import { Link } from "@tanstack/react-router";
 
 import type { WorksContentType } from "../api/gen/model";
@@ -49,7 +48,7 @@ export function WantedSwitches({
 }
 
 const chipLook =
-  "inline-flex h-6 shrink-0 items-center rounded-chip px-2 text-chip whitespace-nowrap transition-colors duration-(--duration-control) hover:text-ink-1 aria-pressed:bg-selected aria-pressed:text-ink-1 not-aria-pressed:bg-fill not-aria-pressed:text-ink-2";
+  "inline-flex h-6 shrink-0 items-center rounded-pill px-2 text-chip whitespace-nowrap transition-colors duration-(--t-state) hover:text-text aria-pressed:bg-btn2h aria-pressed:text-text not-aria-pressed:bg-btn2 not-aria-pressed:text-muted";
 
 /** A toggle chip per reason, in the order a row picks its first; one stays pressed. */
 export function ReasonChips({
@@ -93,7 +92,7 @@ export function SortMenu({ sort, onSort }: { sort: Sort; onSort: (sort: Sort) =>
   return (
     <Menu
       label="Sort"
-      trigger={<Button icon={Sorting01Icon}>{`Sort: ${sortLabels[sort]}`}</Button>}
+      trigger={<Button icon="sort">{`Sort: ${sortLabels[sort]}`}</Button>}
       items={sorts.map((each) => ({
         kind: "toggle" as const,
         label: sortLabels[each],

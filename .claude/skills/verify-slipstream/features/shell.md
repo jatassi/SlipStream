@@ -1,12 +1,12 @@
 # Shell
 
-Every signed-in Admin page sits in one of two shells. In a desktop browser the desktop shell has a sidebar of every destination and a top bar with the ⌘K capsule and the page's main action. Below 768px the phone shell has a large title, a bottom tab bar and a More sheet. Both carry the command palette, toasts, route titles, errors that keep the shell standing, and the startup sequence that plays once per new tab. A Member, or an Admin who opens `/portal`, sees the portal shell instead.
+Every signed-in Admin page sits in one of two shells. In a desktop browser the desktop shell has a sidebar of every destination and a top bar with the ⌘K capsule and the page's main action. At 720px and below the phone shell has a large title, a bottom tab bar and a More sheet. Both carry the command palette, toasts, route titles, errors that keep the shell standing, and the startup sequence that plays once per new tab. A Member, or an Admin who opens `/portal`, sees the portal shell instead.
 
 ## Sub-features
 
 - `shell-sidebar` the desktop sidebar lists Home, then Library with one child per enabled Content Type (`Movies` and `TV` in `home`), Activity, Requests, a separator, Nodes, Health, Accounts, Settings and Tasks, with the brand link `SlipStream` above and the `Account` button below (P-001, P-002).
 - `shell-current-page` the current row is the only link with `aria-current="page"` (the brand link `SlipStream` never is), and the page's title names it; on phone a Work and Add go back to `Movies` (P-001).
-- `shell-collapse` `Collapse sidebar` shrinks the sidebar to a 60px rail whose icons name themselves in a tooltip on hover; the choice survives a reload, and a window below 1100px starts collapsed (P-001). The toggle and the brand mark share the top row and keep their places in both widths, the toggle at x 14 to 46 inside the rail and the mark at x 74 to 98 just past its edge, while the wordmark wipes in and out with the sidebar.
+- `shell-collapse` `Collapse sidebar`, at the sidebar's foot above `Account`, shrinks the sidebar to a 56px rail whose icons name themselves in a tooltip on hover; the choice survives a reload, and a window below 1100px starts collapsed (P-001). The brand link `SlipStream` sits in the top bar and keeps its place in both widths.
 - `shell-activity-count` a moving Grab shows `Activity 1 live` in the sidebar and `Activity 1` on the phone's tab, and the count leaves when the Grab is imported.
 - `shell-requests-count` the `Requests` row after Activity leads to `/requests/pending`, stays current on every Requests view, and counts the Pending Requests (`Requests 3`), with no count at 0; on phone it sits in the More sheet.
 - `shell-activity-fill` while a download runs, the sidebar's `Activity` row and the phone's `Activity` tab fill behind with the downloads' combined progress, a progressbar named `Downloads` that `torrents.live` moves each second; pausing every download dims the fill and its value reads `<n>%, paused`, and the fill leaves when nothing is downloading (P-003).
@@ -31,8 +31,8 @@ Every signed-in Admin page sits in one of two shells. In a desktop browser the d
 - `shell-route-error` with the Controller down, a page that fails to load says `SlipStream isn't responding. Check that it's running, then try again.` inside the standing shell, `Details` shows the message, and `Try again` loads the page once the Controller is back (P-015).
 - `shell-not-found` a dead address such as `/nowhere` reads `There's nothing at this address.` with `Go to Home`, inside the shell.
 - `shell-pending` a page whose data takes longer than a second keeps its title and draws the loaded layout's frame while it loads: Health shows its heading `Health` over the status `Loading Health`, a glass sheet of rows.
-- `shell-brand` the sidebar carries the Two Nodes mark and wordmark, and the page links the mark as its favicon with `theme-color` `#0c0d0e` (P-017).
-- `shell-portal` `/portal` shows the portal shell: in a desktop browser a top nav `Portal` with Home, Search, Requests and Account and an `Account` menu; on phone a tab bar `Tabs` with the same four. An Admin opens it from `Open the portal` and returns through `Back to Home` in the portal's `Account` menu or on its Account page (story 40).
+- `shell-brand` the sidebar carries the Two Nodes mark and wordmark, and the page links the mark as its favicon with `theme-color` `#0b0b0b` (P-017).
+- `shell-portal` `/portal` shows the portal shell: in a desktop browser a sidebar `Portal` with Home, Search, Requests and Account, `Collapse sidebar` at its foot, and an `Account` menu in the top bar; on phone a tab bar `Tabs` with the same four. An Admin opens it from `Open the portal` and returns through `Back to Home` in the portal's `Account` menu or on its Account page (story 40).
 - `startup-plays` a new tab plays the startup sequence, an image named `SlipStream`, over the page while it loads.
 - `startup-skip` any key, click or tap ends it at once, and a reload in the same tab doesn't replay it.
 - `startup-off` unchecking `Startup sequence` stores `slipstream.startupOff` in this browser, and the next new tab opens with no sequence.
@@ -81,7 +81,7 @@ Steps:
 
   ```sh
   $FW exec $RUN -- $PW cli -s={runId}-admin-desktop click 'getByRole("button", { name: "Collapse sidebar" })'
-  $FW exec $RUN -- $PW cli -s={runId}-admin-desktop run-code 'async page => { await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Activity" }).hover(); await page.locator("[data-side=right]").getByText("Activity").waitFor({ timeout: 5000 }); }'
+  $FW exec $RUN -- $PW cli -s={runId}-admin-desktop run-code 'async page => { await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Activity" }).hover(); await page.getByRole("tooltip", { name: "Activity" }).waitFor({ timeout: 5000 }); }'
   $FW exec $RUN --proof shell/shell-collapse -- $PW cli -s={runId}-admin-desktop screenshot --filename={runDir}/proof/shell/shell-collapse/rail.png
   $FW exec $RUN -- $PW cli -s={runId}-admin-desktop reload
   $FW exec $RUN --proof shell/shell-collapse -- $PW cli -s={runId}-admin-desktop snapshot 'getByRole("button", { name: "Expand sidebar" })' --filename={runDir}/proof/shell/shell-collapse/after-reload.aria.yml
@@ -219,7 +219,7 @@ Steps:
   $FW exec $RUN --proof shell/shell-brand -- curl -sS '{nodes.home.url}/library'
   ```
 
-  The output holds `<meta name="theme-color" content="#0c0d0e" />`, `<link rel="icon" type="image/svg+xml" href="/assets/mark-….svg" />`, the apple-touch-icon and the manifest.
+  The output holds `<meta name="theme-color" content="#0b0b0b" />`, `<link rel="icon" type="image/svg+xml" href="/assets/mark-….svg" />`, the apple-touch-icon and the manifest.
 
 - **See the phone shell.** In `{runId}-admin-phone`, the Library opens on its large title with `Search`, `Account` and `Add`, and the tab bar `Tabs` lists `Home`, `Library`, `Activity`, `Search` and `More`. `Add` opens the action sheet `Add a Work`.
 
@@ -288,7 +288,7 @@ Steps:
   $FW exec $RUN --proof shell/shell-activity-fill -- $PW cli -s={runId}-admin-desktop run-code 'async page => { await page.getByRole("navigation", { name: "Main" }).getByRole("progressbar", { name: "Downloads" }).waitFor({ state: "detached", timeout: 30000 }); }'
   ```
 
-- **Open the portal.** On the desktop, `Account` › `Open the portal`; on the phone, `More` › `Open the portal`. The desktop shows the top nav `Portal` and the heading `Home`; the phone shows the tab bar `Tabs` with `Home`, `Search`, `Requests` and `Account`. `Back to Home` in the desktop's `Account` menu, and on the phone's `Account` tab, returns to `/`.
+- **Open the portal.** On the desktop, `Account` › `Open the portal`; on the phone, `More` › `Open the portal`. The desktop shows the sidebar `Portal` and the heading `Home`; the phone shows the tab bar `Tabs` with `Home`, `Search`, `Requests` and `Account`. `Back to Home` in the desktop's `Account` menu, and on the phone's `Account` tab, returns to `/`.
 
   ```sh
   $FW exec $RUN -- $PW cli -s={runId}-admin-desktop click 'getByRole("button", { name: "Account" })'
@@ -349,7 +349,7 @@ Steps:
 - `getByRole("button", { name: "Search" })` also matches the capsule `Search Works or run a command` on desktop and the large title's and tab bar's `Search` on phone. A page's own Search, such as the Work page's, is its main action: scope it to `getByRole("banner")` with `exact: true` on desktop, where the top bar holds it, and to `getByRole("main")` on phone. The Add page's catalog Search sits in `getByRole("main")` in both shells.
 - On phone, the back link and a tab can share a name (`Library` above `/add` with no Content Type). Scope them to `getByRole("banner")` or `getByRole("navigation", { name: "Tabs" })`.
 - A nav row's accessible name carries its count, as in `Activity 1 live`. `name: "Activity"` matches either; `exact: true` matches only the row with no count.
-- The rail's tooltips have no `tooltip` role; wait for the label's text in the `[data-side=right]` popup.
+- A rail tooltip is a `tooltip` named by its label, such as `getByRole("tooltip", { name: "Activity" })`.
 - The palette's `Add a Movie` group arrives 400ms after typing stops. Wait for its `See all results` option before a snapshot, or the snapshot shows Works alone.
 - Ctrl+K opens the palette on Linux and Windows; on macOS it's `Meta+k`, and the capsule shows `⌘K`.
 - Verify sessions start past the startup sequence through the config's init script, so `startup-*` needs the separate config above. The init script runs on every navigation and every new tab of its session, so neither a reload nor `sessionstorage-delete` brings the sequence back there.

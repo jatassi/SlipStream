@@ -1,4 +1,3 @@
-import { RefreshIcon } from "@hugeicons/core-free-icons";
 import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 
 import { getListNodesSuspenseQueryOptions } from "../../api/gen/query/nodes/nodes";
@@ -6,7 +5,7 @@ import { ensureQuery } from "../../api/query-client";
 import { askRestart } from "./restart-state";
 
 /** The account menu's, More's and the palette's way to restart the browser's own Node. */
-export const restartSelf = { label: "Restart SlipStream…", icon: RefreshIcon } as const;
+export const restartSelf = { label: "Restart SlipStream…", icon: "retry" } as const;
 
 async function askRestartSelf(queryClient: QueryClient) {
   const { nodes } = await ensureQuery(queryClient, getListNodesSuspenseQueryOptions());

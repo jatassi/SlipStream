@@ -1,4 +1,3 @@
-import { Search01Icon } from "@hugeicons/core-free-icons";
 import { type KeyboardEvent, useId, useState } from "react";
 
 import type { IndexersCatalogEntry, IndexersIndexerCatalog } from "../../api/gen/model";
@@ -101,7 +100,7 @@ function SearchInput({
 }) {
   return (
     <div className="relative flex items-center">
-      <Icon icon={Search01Icon} className="pointer-events-none absolute left-3 size-4 text-ink-3" />
+      <Icon icon="search" className="pointer-events-none absolute left-3 text-muted" />
       <input
         type="search"
         role="combobox"
@@ -118,7 +117,7 @@ function SearchInput({
           onQuery(event.target.value);
         }}
         onKeyDown={onKeyDown}
-        className="h-(--control-height) w-full min-w-0 rounded-capsule bg-fill pr-3.5 pl-9 text-body text-ink-1 ring-1 ring-hairline ring-inset placeholder:text-ink-3 in-data-[density=touch]:text-input-touch"
+        className="h-(--control-height) w-full min-w-0 rounded-pill bg-btn2 pr-3.5 pl-9 text-body text-text ring-1 ring-line ring-inset placeholder:text-muted"
       />
     </div>
   );
@@ -172,7 +171,7 @@ export function CatalogPicker({
         languages={languagesOf(catalog.entries)}
         onChange={change}
       />
-      <div className="flex h-[min(60vh,560px)] flex-col overflow-hidden rounded-card bg-glass ring-1 ring-hairline ring-inset">
+      <div className="flex h-[min(60vh,560px)] flex-col overflow-hidden rounded-card bg-lift-content">
         <Rows id={listId} shown={shown} active={active} query={filter.query} onPick={onPick} />
       </div>
     </div>

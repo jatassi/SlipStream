@@ -1,7 +1,9 @@
 import { type ReactNode, useState } from "react";
 
+import { DesktopShell as Shell, InsetPanel } from "../../ui/shell";
 import { ReconcilingBanner } from "../banner";
-import { ShellSlotsContext } from "../page";
+import { ShellSlotsContext, panelScroll } from "../page";
+import { useSidebarCollapsed } from "../sidebar-state";
 import { Sidebar } from "./sidebar";
 import { ActionSlotTarget, TopBar } from "./top-bar";
 
@@ -10,26 +12,27 @@ const contentHeading = { kind: "content" } as const;
 export function DesktopShell({ children }: { children: ReactNode }) {
   const [action, setAction] = useState<HTMLElement | null>(null);
   const [inspector, setInspector] = useState<HTMLElement | null>(null);
+  const [scroller, setScroller] = useState<HTMLElement | null>(null);
   return (
-    <ShellSlotsContext value={{ action, inspector, heading: contentHeading }}>
-      <div className="grid min-h-dvh grid-cols-[auto_minmax(0,1fr)]">
-        <Sidebar />
-        <div className="flex min-w-0 flex-col">
+    <ShellSlotsContext value={{ action, inspector, scroller, heading: contentHeading }}>
+      <Shell
+        collapsed={useSidebarCollapsed()}
+        topBar={
           <ActionSlotTarget value={setAction}>
             <TopBar />
           </ActionSlotTarget>
-          <ReconcilingBanner />
-          <div className="grid flex-1 grid-cols-[minmax(0,1fr)_auto]">
-            <main className="mx-auto w-full max-w-[1480px] px-7 pt-6 pb-30 [view-transition-name:content]">
-              {children}
-            </main>
-            <div
-              ref={setInspector}
-              className="sticky top-14 h-[calc(100dvh-3.5rem)] py-3 pr-3 empty:hidden"
-            />
-          </div>
-        </div>
-      </div>
+        }
+        sidebar={<Sidebar />}
+      >
+        <InsetPanel
+          ref={setScroller}
+          data-scroll-restoration-id={panelScroll}
+          banner={<ReconcilingBanner />}
+          aside={<div ref={setInspector} className="py-3 pr-3 empty:hidden" />}
+        >
+          <div className="[view-transition-name:content]">{children}</div>
+        </InsetPanel>
+      </Shell>
     </ShellSlotsContext>
   );
 }

@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
  * A link may end in a SegmentCount, such as each Requests view's count.
  */
 export const pageTab =
-  "flex h-9 items-center gap-1.5 rounded-t-item text-body font-medium whitespace-nowrap text-ink-3 transition-colors duration-(--duration-control) ease-standard hover:text-ink-1 aria-[current=page]:text-ink-1 aria-[current=page]:shadow-[inset_0_-2px_0_var(--color-glow)] motion-reduce:transition-none";
+  "flex h-9 items-center gap-1.5 rounded-t-field text-body font-strong whitespace-nowrap text-muted transition-colors duration-(--t-state) ease-kit hover:text-text aria-[current=page]:text-text aria-[current=page]:shadow-[inset_0_-2px_0_var(--text)] motion-reduce:transition-none";
 
 /**
  * The row of links under a page's title that moves between the page's
@@ -16,7 +16,7 @@ export function PageTabs({ label, children }: { label: string; children: ReactNo
   return (
     <nav
       aria-label={label}
-      className="mb-6 flex gap-6 overflow-x-auto shadow-[inset_0_-1px_0_var(--color-hairline)]"
+      className="mb-6 flex gap-6 overflow-x-auto shadow-[inset_0_-1px_0_var(--line)]"
     >
       {children}
     </nav>

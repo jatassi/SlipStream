@@ -31,7 +31,7 @@ function Progress({ row }: { row: ConversionsConversionRow }) {
   return (
     <>
       {paused && row.pausedBy !== null && (
-        <span className="text-meta text-ink-2">{pausedWords(row.pausedBy, node)}</span>
+        <span className="text-small text-muted">{pausedWords(row.pausedBy, node)}</span>
       )}
       {progress !== null && (
         <ProgressCell
@@ -66,12 +66,12 @@ export function ConvertingFacts({ cell, workId }: { cell: FilesConvertingCell; w
   const on = cell.node === null ? "" : ` on ${cell.node.name}`;
   return (
     <>
-      <span className="text-meta text-ink-2">
+      <span className="text-small text-muted">
         {stageTerms[cell.stage].word}
         {on}
       </span>
       {row !== undefined && row.wait !== null && (
-        <span className="text-meta text-ink-3">
+        <span className="text-small text-muted">
           {waitWords[row.wait.code](row.wait, row, clock)}
         </span>
       )}

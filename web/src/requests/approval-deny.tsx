@@ -42,10 +42,10 @@ export function DenyForm({
       }}
     >
       <form.AppForm>
-        <p className="text-body text-ink-1">
+        <p className="text-body text-text">
           {detail.requester === null
             ? "Denying adds nothing to the library."
-            : `Denying adds nothing to the library, and ${detail.requester.name} can ask again.`}
+            : `Denying adds nothing to the library, and ${detail.requester.name} can request it again.`}
         </p>
         <form.AppField name="reason">
           {(field) => <field.TextArea label="Reason" rows={2} />}

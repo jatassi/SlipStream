@@ -1,4 +1,3 @@
-import { Add01Icon } from "@hugeicons/core-free-icons";
 import { Link } from "@tanstack/react-router";
 
 import type { TargetsProfile, WorksContentType } from "../api/gen/model";
@@ -6,7 +5,7 @@ import { useListProfilesSuspense, useListTargetsSuspense } from "../api/gen/quer
 import { useListContentTypesSuspense } from "../api/gen/query/works/works";
 import { Button } from "../ui/button";
 import { Chip } from "../ui/chip";
-import { Section } from "../ui/section";
+import { Tray } from "../ui/tray";
 import { type Column, Table } from "../ui/table";
 import { ProfileMenu } from "./profile-actions";
 
@@ -41,7 +40,7 @@ function columnsOf(
           <Link
             to="/settings/profiles/$profileId"
             params={{ profileId: profile.id }}
-            className="font-medium hover:underline"
+            className="font-strong hover:underline"
           >
             {profile.name}
           </Link>
@@ -75,16 +74,16 @@ export function ProfilesSection() {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-ink-2">
+        <p className="text-muted">
           A Profile lists the Targets a Work should have, in order, and the cuts to get them in. New
           Works use their Content Type&apos;s default Profile.
         </p>
-        <Button nativeButton={false} icon={Add01Icon} render={<Link to="/settings/profiles/new" />}>
+        <Button nativeButton={false} icon="plus" render={<Link to="/settings/profiles/new" />}>
           New Profile
         </Button>
       </div>
       {groupsOf(profiles, contentTypes).map((group) => (
-        <Section key={group.id} title={group.label} count={group.profiles.length}>
+        <Tray key={group.id} title={group.label} count={group.profiles.length}>
           <Table
             label={`${group.label} Profiles`}
             columns={columnsOf(group.label, targetName)}
@@ -92,7 +91,7 @@ export function ProfilesSection() {
             rowKey={(profile) => profile.id}
             stackBelow={560}
           />
-        </Section>
+        </Tray>
       ))}
     </div>
   );

@@ -6,7 +6,7 @@ import type {
   NodesNode,
 } from "../api/gen/model";
 import { countWords } from "../format";
-import { Section } from "../ui/section";
+import { Tray } from "../ui/tray";
 import { kindOf } from "./client-form";
 import { DeleteClientButton } from "./delete-client";
 import { rowLook } from "./external-row";
@@ -24,10 +24,10 @@ function UnattachedRow({ client, kind, node }: { client: External; kind: Kind; n
   return (
     <li aria-labelledby={nameId} className={`${rowLook} sm:flex-row sm:items-center`}>
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <h4 id={nameId} className="font-semibold text-ink-1">
+        <h4 id={nameId} className="font-title text-text">
           {client.name}
         </h4>
-        <p className="text-meta text-ink-3">
+        <p className="text-small text-muted">
           {kind.name} on {node}, {countWords(client.torrents, torrents)}
         </p>
       </div>
@@ -47,9 +47,9 @@ export function Unattached({
   nodes: readonly NodesNode[];
 }) {
   return (
-    <Section title="Nodes that no longer download">
-      <p className="mb-3 text-ink-3">{about}</p>
-      <ul className="rounded-card bg-glass ring-1 ring-hairline ring-inset">
+    <Tray title="Nodes that no longer download">
+      <p className="mb-3 text-muted">{about}</p>
+      <ul className="rounded-card bg-lift-content">
         {orphans.map((client) => (
           <UnattachedRow
             key={client.id}
@@ -59,6 +59,6 @@ export function Unattached({
           />
         ))}
       </ul>
-    </Section>
+    </Tray>
   );
 }

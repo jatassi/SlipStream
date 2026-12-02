@@ -1,9 +1,8 @@
-import { Tick02Icon } from "@hugeicons/core-free-icons";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 
 import type { NodesNode } from "../../../api/gen/model";
-import { NodeDot } from "../../../nodes/state-mark";
+import { NodeDot, useNodeOptions } from "../../../nodes/state-mark";
 import { Chevron } from "../../../ui/chevron";
 import { Icon } from "../../../ui/icon";
 import { List, ListRow } from "../../../ui/list";
@@ -24,11 +23,7 @@ export function NodePicker({ nodes, current }: { nodes: readonly NodesNode[]; cu
     <div className="mb-6 w-72 max-w-full">
       <Select
         label="Node"
-        options={nodes.map((node) => ({
-          value: node.id,
-          label: node.name,
-          leading: <NodeDot node={node} />,
-        }))}
+        options={useNodeOptions(nodes)}
         value={current}
         onValueChange={switchTo}
       />
@@ -78,7 +73,7 @@ function NodeChoices({ nodes, current }: { nodes: readonly NodesNode[]; current:
       {nodes.map((node) => (
         <SheetItem
           key={node.id}
-          trailing={node.id === current ? <Icon icon={Tick02Icon} className="size-5" /> : undefined}
+          trailing={node.id === current ? <Icon icon="check" /> : undefined}
           onClick={() => {
             switchTo(node.id);
           }}

@@ -41,7 +41,7 @@ function Machinery({ plan }: { plan: MovesMovePreview }) {
 export function Plan({ plan, homed }: { plan: MovesMovePreview; homed: string | undefined }) {
   return (
     <>
-      <p className="text-ink-1">{plan.recommendation}</p>
+      <p className="text-text">{plan.recommendation}</p>
       {homed !== undefined && <p>{homed}</p>}
       <PreviewGroups units={plan.units} />
       <Machinery plan={plan} />

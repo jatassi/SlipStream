@@ -2,7 +2,7 @@ import type { BackupsBackupList } from "../../api/gen/model";
 import { backUpNow } from "../../api/gen/query/backups/backups";
 import { useAttempt } from "../../targets/attempt";
 import { Button } from "../../ui/button";
-import { Section } from "../../ui/section";
+import { Tray } from "../../ui/tray";
 import { toast } from "../../ui/toast";
 import { BackupRow, type Rows } from "./backup-row";
 
@@ -23,16 +23,16 @@ function BackUpNow() {
 
 export function BackupsList({ list, ...rows }: Rows & { list: BackupsBackupList }) {
   return (
-    <Section title="Backups" count={list.backups.length} action={<BackUpNow />}>
+    <Tray title="Backups" count={list.backups.length} action={<BackUpNow />}>
       {list.backups.length === 0 ? (
-        <p className="text-ink-2">No Backups yet.</p>
+        <p className="text-muted">No Backups yet.</p>
       ) : (
-        <ul aria-label="Backups" className="rounded-card bg-glass ring-1 ring-hairline ring-inset">
+        <ul aria-label="Backups" className="rounded-card bg-lift-content">
           {list.backups.map((backup) => (
             <BackupRow key={backup.id} backup={backup} {...rows} />
           ))}
         </ul>
       )}
-    </Section>
+    </Tray>
   );
 }

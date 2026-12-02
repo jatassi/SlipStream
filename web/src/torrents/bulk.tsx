@@ -26,9 +26,9 @@ export function BulkBar({
     <div
       role="toolbar"
       aria-label="Picked torrents"
-      className="mb-4 flex flex-wrap items-center gap-2 rounded-card bg-glass px-4 py-2 ring-1 ring-hairline ring-inset"
+      className="mb-4 flex flex-wrap items-center gap-2 rounded-surface bg-lift-content px-4 py-2 ring-1 ring-line ring-inset"
     >
-      <span className="mr-auto text-ink-1">
+      <span className="mr-auto text-text">
         {picked.length} {picked.length === 1 ? "torrent" : "torrents"} picked
       </span>
       {bulkActions.map((action) => {

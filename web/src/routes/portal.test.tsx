@@ -8,7 +8,7 @@ import { renderApp } from "../test/render-app";
 
 const mainNav = () => page.getByRole("navigation", { name: "Main" });
 
-test("a Member lands in the portal, under its top nav, at the Touch density", async () => {
+test("a Member lands in the portal, beside its nav", async () => {
   const { router } = renderApp({ path: "/", handlers: [signedInAsGrace] });
   const portal = page.getByRole("navigation", { name: "Portal" });
   await expect
@@ -30,7 +30,6 @@ test("a Member lands in the portal, under its top nav, at the Touch density", as
       .filter((link) => link.element().getAttribute("aria-current") === "page")
       .map((link) => link.element().textContent),
   ).toEqual(["Home"]);
-  expect(document.documentElement.dataset["density"]).toBe("touch");
   expect(document.title).toBe("Home · SlipStream");
 });
 

@@ -73,7 +73,7 @@ function ReconfirmForm({ passkey }: ReconfirmDialogProps) {
         void form.handleSubmit();
       }}
     >
-      <p className="text-ink-2">Enter your PIN to continue.</p>
+      <p className="text-muted">Enter your PIN to continue.</p>
       <form.AppForm>
         <form.AppField name="pin">
           {(field) => <field.PinPad label="PIN" autoComplete="current-password" autoSubmit />}

@@ -1,18 +1,23 @@
-import { MoreHorizontalIcon, Search01Icon } from "@hugeicons/core-free-icons";
-
 import { IconButton } from "../../ui/icon-button";
 import { Menu, type MenuItem } from "../../ui/menu";
 import { RowSwitch } from "../../ui/row-switch";
-import type { RowActions } from "./item-row";
 import type { HeaderActions } from "./level-header";
 import type { LevelSearch } from "./level-search";
 import type { ItemView, LevelView } from "./model";
+
+/** What a row can do, the same object for every row. */
+export type RowActions = {
+  readonly monitor: (view: ItemView, on: boolean) => void;
+  readonly search: (view: ItemView) => void;
+  readonly details: (view: ItemView) => void;
+  readonly manual: (view: ItemView) => void;
+};
 
 function MoreMenu({ name, items }: { name: string; items: readonly MenuItem[] }) {
   return (
     <Menu
       label={`Actions for ${name}`}
-      trigger={<IconButton icon={MoreHorizontalIcon} label={`More actions for ${name}`} />}
+      trigger={<IconButton icon="more" label={`More actions for ${name}`} />}
       items={items}
     />
   );
@@ -46,7 +51,20 @@ function levelMenu(
   ];
 }
 
-/** The withdrawn section has no switch, Search or menu, only their places. */
+/** A level's Monitor switch, mixed while only some of its Items are monitored; the withdrawn section has none. */
+export function LevelMonitor({ level, actions }: { level: LevelView; actions: HeaderActions }) {
+  return level.withdrawn ? null : (
+    <RowSwitch
+      label={`Monitor ${level.name}`}
+      checked={level.monitor}
+      onCheckedChange={(on) => {
+        actions.monitor(level, on);
+      }}
+    />
+  );
+}
+
+/** The withdrawn section has no Search or menu, only their places. */
 export function LevelControls({
   level,
   phone,
@@ -61,7 +79,6 @@ export function LevelControls({
   if (level.withdrawn) {
     return (
       <>
-        <span className="w-8.5 shrink-0" />
         {iconPlace}
         {!phone && iconPlace}
       </>
@@ -69,15 +86,8 @@ export function LevelControls({
   }
   return (
     <>
-      <RowSwitch
-        label={`Monitor ${level.name}`}
-        checked={level.monitor}
-        onCheckedChange={(on) => {
-          actions.monitor(level, on);
-        }}
-      />
       <IconButton
-        icon={Search01Icon}
+        icon="search"
         label={`Search ${level.name}`}
         busy={search?.searching ?? false}
         onClick={() => {
@@ -111,7 +121,7 @@ export function RowControls({ view, actions }: { view: ItemView; actions: RowAct
         />
       </span>
       <IconButton
-        icon={Search01Icon}
+        icon="search"
         label={`Search ${view.code}`}
         onClick={() => {
           actions.search(view);

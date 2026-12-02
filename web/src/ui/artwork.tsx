@@ -1,13 +1,51 @@
-import { type ReactNode, useState } from "react";
+import {
+  type AmbientOptions,
+  Artwork as KitArtwork,
+  ArtworkSkeleton,
+  type ArtworkId,
+  imageArtwork,
+  useAmbient,
+  useAmbientPalette,
+} from "@jatassi/kit";
+import { type ReactNode, useMemo, useState } from "react";
+
+export type { ArtworkId } from "@jatassi/kit";
 
 export type ArtSize = "small" | "medium" | "large";
 
 /** An artwork route at a size, the one place a `?size=` is written. */
 export const sized = (route: string, size: ArtSize): string => `${route}?size=${size}`;
 
-type Placeholder = "nothing" | "title" | "initials" | "label";
+/** A poster route as the kit's artwork, at the size a Library poster and a Work's hero draw it; null without one. */
+export const posterArt = (route: string | undefined): ArtworkId | null =>
+  route === undefined ? null : imageArtwork(sized(route, "medium"));
 
-type Fade = "artwork" | "ambient" | "none";
+/** A backdrop route as the kit's artwork, at the size the field samples it from; null without one. */
+export const backdropArt = (route: string | null | undefined): ArtworkId | null =>
+  route === undefined || route === null ? null : imageArtwork(sized(route, "large"));
+
+/**
+ * The artwork claims the kit's field for as long as the caller is mounted,
+ * the last caller mounted winning. With no artwork, or a failed Work's, the
+ * field is neutral.
+ */
+export function useArtworkField(art: ArtworkId | null, failed: boolean, options?: AmbientOptions) {
+  const source = useMemo(
+    () =>
+      art === null
+        ? ({ kind: "neutral" } as const)
+        : ({ kind: "artwork", id: art, failed } as const),
+    [art, failed],
+  );
+  useAmbient(source, options);
+}
+
+/** The artwork the field shows now, or "neutral". */
+export const useFieldSource = (): string => useAmbientPalette().source;
+
+type Placeholder = "nothing" | "title" | "initials";
+
+type Fade = "artwork" | "none";
 
 type Look = {
   readonly box: string;
@@ -18,8 +56,7 @@ type Look = {
   readonly fade: Fade;
 };
 
-const framed =
-  "relative block shrink-0 overflow-hidden bg-glass-raised ring-1 ring-hairline ring-inset";
+const framed = "relative block shrink-0 overflow-hidden bg-content ring-1 ring-line ring-inset";
 
 const cover = "absolute inset-0 size-full object-cover";
 
@@ -33,39 +70,15 @@ const looks = {
     fade: "artwork",
   },
   row: {
-    box: `${framed} h-12 w-8 rounded-item`,
+    box: `${framed} h-12 w-8 rounded-field`,
     image: cover,
     art: "small",
     loading: "lazy",
     placeholder: "nothing",
     fade: "artwork",
   },
-  preview: {
-    box: `${framed} h-45 w-30 rounded-card`,
-    image: cover,
-    art: "medium",
-    loading: "eager",
-    placeholder: "title",
-    fade: "artwork",
-  },
-  hero: {
-    box: `${framed} aspect-2/3 w-28 rounded-card sm:w-40`,
-    image: cover,
-    art: "medium",
-    loading: "eager",
-    placeholder: "title",
-    fade: "artwork",
-  },
-  card: {
-    box: `${framed} aspect-2/3 w-full rounded-card shadow-poster transition-opacity duration-(--duration-control)`,
-    image: cover,
-    art: "medium",
-    loading: "lazy",
-    placeholder: "title",
-    fade: "artwork",
-  },
   wide: {
-    box: `${framed} aspect-video w-full rounded-item`,
+    box: `${framed} aspect-video w-full rounded-field`,
     image: cover,
     art: "medium",
     loading: "eager",
@@ -73,19 +86,11 @@ const looks = {
     fade: "artwork",
   },
   tile: {
-    box: `${framed} aspect-2/3 w-24 rounded-item`,
+    box: `${framed} aspect-2/3 w-24 rounded-field`,
     image: cover,
     art: "medium",
     loading: "lazy",
     placeholder: "initials",
-    fade: "artwork",
-  },
-  title: {
-    box: "block",
-    image: "block h-28 w-auto max-w-[min(420px,100%)] object-contain object-left-bottom",
-    art: "medium",
-    loading: "eager",
-    placeholder: "label",
     fade: "artwork",
   },
   mark: {
@@ -96,21 +101,10 @@ const looks = {
     placeholder: "nothing",
     fade: "none",
   },
-  backdrop: {
-    box: "block size-full",
-    image: "size-full object-cover",
-    art: "large",
-    loading: "eager",
-    placeholder: "nothing",
-    fade: "ambient",
-  },
 } as const satisfies Record<string, Look>;
 
 const fades: { readonly [F in Fade]: string } = {
-  artwork:
-    "transition-opacity duration-(--duration-artwork) ease-standard motion-reduce:transition-none",
-  ambient:
-    "transition-opacity duration-(--duration-ambient) ease-standard motion-reduce:transition-none",
+  artwork: "transition-opacity duration-(--t-state) ease-kit motion-reduce:transition-none",
   none: "",
 };
 
@@ -129,7 +123,7 @@ export function initialsOf(name: string): string {
 
 // Each draws with or without an image in the slot. Initials sit behind a
 // headshot so the photo fades in over them, and the title only fills a slot
-// known to have no image, so a fast scroll doesn't flash a title on each card.
+// known to have no image.
 const placeholders: {
   readonly [P in Placeholder]: (label: string, imaged: boolean) => ReactNode;
 } = {
@@ -137,17 +131,14 @@ const placeholders: {
   title: (label, imaged) =>
     imaged ? null : (
       <span className="absolute inset-0 flex items-center justify-center px-3 text-center">
-        <span className="line-clamp-3 text-meta font-semibold text-balance text-ink-3">
-          {label}
-        </span>
+        <span className="line-clamp-3 text-small font-title text-balance text-muted">{label}</span>
       </span>
     ),
   initials: (label) => (
-    <span className="absolute inset-0 flex items-center justify-center text-label text-ink-3">
+    <span className="absolute inset-0 flex items-center justify-center text-label text-muted">
       {initialsOf(label)}
     </span>
   ),
-  label: (label, imaged) => (imaged ? <span className="sr-only">{label}</span> : label),
 };
 
 type Seen = { readonly url: string; readonly as: "faded" | "at-once" | "failed" };
@@ -164,24 +155,14 @@ const phaseOf = (url: string | undefined, seen: Seen | undefined): ArtPhase => {
 
 export type ArtworkProps =
   | { use: "poster"; size: "option" | "row"; url: string | undefined }
-  | { use: "poster"; size: "preview" | "hero"; url: string | undefined; label: string }
-  | {
-      use: "poster";
-      size: "card";
-      url: string | undefined;
-      label: string;
-      quiet: boolean;
-      overlay?: ReactNode;
-    }
   | { use: "still"; size: "wide"; url: string; label: string }
   | { use: "headshot"; size: "tile"; url: string | undefined; label: string }
-  | { use: "logo"; size: "title"; url: string | undefined; label: string }
-  | { use: "logo"; size: "mark"; url: string | undefined }
-  | { use: "backdrop"; size: "backdrop"; url: string; brightness: number };
+  | { use: "logo"; size: "mark"; url: string | undefined };
 
 /**
- * An image from an artwork route without a size, in the slot its use and
- * size name. The slot holds its shape while the image loads, fades the image
+ * A small image from an artwork route without a size, in the slot its use and
+ * size name. A Library poster and a Work's hero are the kit's, drawn from
+ * posterArt. The slot holds its shape while the image loads, fades the image
  * in, shows an image the browser has already decoded at once, and keeps the
  * slot's placeholder when there is no image or it fails.
  */
@@ -194,12 +175,7 @@ export function Artwork(props: ArtworkProps) {
   const label = "label" in props ? props.label : "";
   const fade = phase === "at-once" ? "" : fades[look.fade];
   return (
-    <span
-      aria-hidden={look.placeholder === "label" ? undefined : true}
-      data-art={use}
-      data-art-state={phase}
-      className={`${look.box} ${"quiet" in props && props.quiet ? "opacity-55" : ""}`}
-    >
+    <span aria-hidden data-art={use} data-art-state={phase} className={look.box}>
       {placeholders[look.placeholder](label, imaged)}
       {imaged && (
         <img
@@ -214,7 +190,6 @@ export function Artwork(props: ArtworkProps) {
           loading={look.loading}
           decoding="async"
           className={`${look.image} ${phase === "loading" ? "opacity-0" : ""} ${fade}`}
-          style={"brightness" in props ? { filter: `brightness(${props.brightness})` } : undefined}
           onLoad={() => {
             setSeen((prior) => (prior?.url === url ? prior : { url, as: "faded" }));
           }}
@@ -223,14 +198,30 @@ export function Artwork(props: ArtworkProps) {
           }}
         />
       )}
-      {"overlay" in props && props.overlay !== undefined && (
-        <span className="absolute inset-x-2 bottom-2">{props.overlay}</span>
-      )}
+    </span>
+  );
+}
+
+const frames = {
+  card: "block w-full",
+  hero: "block w-30 shrink-0 phone:w-23",
+  preview: "block w-30 shrink-0",
+} as const;
+
+/** A poster the kit draws from posterArt, its label the image's name; a title card without art. */
+export function PosterArtwork({ art, label }: { art: ArtworkId | null; label: string }) {
+  return (
+    <span className={frames.preview}>
+      <KitArtwork id={art} title={label} />
     </span>
   );
 }
 
 /** A poster's empty frame, for a skeleton standing in for a card or the hero. */
 export function ArtworkFrame({ size }: { size: "card" | "hero" }) {
-  return <span className={looks[size].box} />;
+  return (
+    <span className={frames[size]}>
+      <ArtworkSkeleton />
+    </span>
+  );
 }

@@ -1,19 +1,12 @@
-import { useWindowVirtualizer } from "@tanstack/react-virtual";
-import {
-  type ComponentType,
-  type KeyboardEvent,
-  type ReactNode,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from "react";
+import { type ComponentType, type KeyboardEvent, type ReactNode, useCallback } from "react";
 
 import type { Clock } from "../ui/clock";
 import { useLiveRow } from "../live/torrents";
 import type { Selection } from "../ui/table";
+import { type VirtualColumn, type VirtualRowProps, VirtualTable } from "../ui/virtual-table";
 import type { Row } from "./model";
 import type { Names } from "./names";
-import { PickAllCell, PickCell, type Picking } from "./picking";
+import { PickAllBox, PickBox, type Picking } from "./picking";
 import { WorkTarget, useStepper } from "./row-target";
 import {
   type CellProps,
@@ -24,8 +17,9 @@ import {
   TrackerCell,
   WorkCell,
 } from "./row";
-import "../ui/rows.css";
 import "./table.css";
+// oxlint-disable-next-line import/max-dependencies -- the table draws each column's cell, the pick boxes and the page virtualiser
+import { usePageScrollMargin, usePageVirtualizer } from "../shell/page-scroll";
 
 type Column = {
   readonly id: string;
@@ -33,7 +27,7 @@ type Column = {
   readonly cell: ComponentType<CellProps>;
 };
 
-const columns: readonly Column[] = [
+const columns: readonly [Column, ...Column[]] = [
   { id: "work", header: "Work", cell: WorkCell },
   { id: "state", header: "State", cell: StateCell },
   { id: "progress", header: "Progress", cell: ProgressCell },
@@ -41,9 +35,6 @@ const columns: readonly Column[] = [
   { id: "tracker", header: "Announce", cell: TrackerCell },
   { id: "node", header: "Node · client", cell: NodeCell },
 ];
-
-const rowLook =
-  "absolute inset-x-0 top-0 min-h-(--row-height-two) text-(length:--body-size) leading-(--body-line-height) text-ink-1 shadow-[inset_0_1px_0_var(--color-hairline)] transition-colors duration-350 ease-standard hover:bg-(--row-wash) has-focus-visible:bg-(--row-wash) has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-solid";
 
 /** Where the Inspector and the row menu plug in: the selected row and each row's menu. */
 export type RowSeams = {
@@ -55,96 +46,97 @@ type Shared = RowSeams & {
   readonly names: Names;
   readonly clock: Clock;
   readonly picking?: Picking | undefined;
-  readonly onStep?: ((event: KeyboardEvent<HTMLElement>) => void) | undefined;
 };
 
-function TorrentRow({
-  row,
-  index,
-  start,
-  measure,
-  names,
-  clock,
-  selection,
-  renderMenu,
-  picking,
-  onStep,
-}: Shared & {
-  row: Row;
-  index: number;
-  start: number;
-  measure: (element: HTMLElement | null) => void;
-}) {
-  const props: CellProps = { row, live: useLiveRow(row.id), names, clock };
+type Seen = Shared & { readonly onStep: (event: KeyboardEvent<HTMLElement>) => void };
+
+/** One cell with the Torrent's latest live sample, labelled for the narrow card layout. */
+function LiveCell({ column, row, seen }: { column: Column; row: Row; seen: Seen }) {
+  const props: CellProps = { row, live: useLiveRow(row.id), names: seen.names, clock: seen.clock };
+  const { cell: Cell } = column;
   return (
-    <tr
-      ref={measure}
-      data-index={index}
-      aria-rowindex={index + 2}
-      data-torrent-row=""
-      data-torrent-id={row.id}
-      className={rowLook}
-      style={{ transform: `translateY(${start}px)` }}
-    >
-      {columns.map(({ id, header, cell: Cell }) => (
-        <td key={id} data-col={id} data-label={header} className="min-w-0">
-          {id === "work" && selection !== undefined ? (
-            <WorkTarget props={props} selection={selection} onStep={onStep} />
-          ) : (
-            <Cell {...props} />
-          )}
-        </td>
-      ))}
-      {picking && <PickCell row={row} picking={picking} names={names} />}
-      {renderMenu && (
-        <td data-col="menu" className="relative">
-          {renderMenu(row)}
-        </td>
+    <span data-label={column.header} className="contents">
+      {column.id === "work" && seen.selection !== undefined ? (
+        <WorkTarget props={props} selection={seen.selection} onStep={seen.onStep} />
+      ) : (
+        <Cell {...props} />
       )}
-    </tr>
+    </span>
   );
 }
 
-function Head({ menu, picking }: { menu: boolean; picking: Picking | undefined }) {
-  return (
-    <thead data-torrent-head="" className="block">
-      <tr aria-rowindex={1} data-torrent-row="" className="h-8 text-label text-ink-3">
-        {columns.map(({ id, header }) => (
-          <th key={id} scope="col" data-col={id} className="truncate text-left font-medium">
-            {header}
-          </th>
-        ))}
-        {picking && <PickAllCell picking={picking} />}
-        {menu && (
-          <th scope="col" data-col="menu">
-            <span className="sr-only">Actions</span>
-          </th>
-        )}
-      </tr>
-    </thead>
-  );
+const kitColumn =
+  (seen: Seen) =>
+  (column: Column): VirtualColumn<Row> => ({
+    id: column.id,
+    header: column.header,
+    cell: (row) => <LiveCell column={column} row={row} seen={seen} />,
+  });
+
+function kitColumns(seen: Seen): readonly [VirtualColumn<Row>, ...VirtualColumn<Row>[]] {
+  const [first, ...rest] = columns;
+  const { picking, renderMenu, names } = seen;
+  const pick: VirtualColumn<Row>[] =
+    picking === undefined
+      ? []
+      : [
+          {
+            id: "pick",
+            header: <PickAllBox picking={picking} />,
+            cell: (row) => <PickBox row={row} picking={picking} names={names} />,
+          },
+        ];
+  const menu: VirtualColumn<Row>[] =
+    renderMenu === undefined
+      ? []
+      : [{ id: "menu", header: <span className="sr-only">Actions</span>, cell: renderMenu }];
+  return [
+    kitColumn(seen)(first),
+    ...rest.map((column) => kitColumn(seen)(column)),
+    ...pick,
+    ...menu,
+  ];
 }
 
-// Where the body starts on the page, which the window's scroll is measured from.
-function useOffset<E extends HTMLElement>() {
-  const ref = useRef<E>(null);
-  const [offset, setOffset] = useState(0);
-  useLayoutEffect(() => {
-    const measure = () => {
-      setOffset((ref.current?.getBoundingClientRect().top ?? 0) + window.scrollY);
-    };
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(document.body);
-    return () => {
-      observer.disconnect();
-    };
-  }, []);
-  return { ref, offset };
+/** The page virtualiser's window of rows, placed and measured inside the table's body. */
+function useWindow(rows: readonly Row[], estimate: number, selection: Selection<Row> | undefined) {
+  const { target: bodyTarget, margin } = usePageScrollMargin<HTMLTableSectionElement>();
+  // The rows start below the head, so the virtualiser measures from the table's body.
+  const frame = useCallback(
+    (element: HTMLDivElement | null) => {
+      bodyTarget(element?.querySelector("tbody") ?? null);
+    },
+    [bodyTarget],
+  );
+  const { virtualizer, items, size } = usePageVirtualizer({
+    count: rows.length,
+    estimateSize: () => estimate,
+    overscan: 8,
+    scrollMargin: margin,
+    getItemKey: (index) => rows[index]?.id ?? index,
+  });
+  const onStep = useStepper(rows, selection, virtualizer.scrollToIndex);
+  const shown = items.flatMap((item) => {
+    const row = rows[item.index];
+    return row === undefined ? [] : [{ row, item }];
+  });
+  const rowProps = (row: Row, at: number): VirtualRowProps => {
+    const item = shown[at]?.item;
+    return item === undefined
+      ? {}
+      : {
+          ref: virtualizer.measureElement,
+          "data-index": String(item.index),
+          "aria-rowindex": item.index + 2,
+          "data-torrent-id": row.id,
+          style: { transform: `translateY(${item.start - virtualizer.options.scrollMargin}px)` },
+        };
+  };
+  return { frame, shown: shown.map(({ row }) => row), rowProps, size, onStep };
 }
 
 /**
- * Every Torrent the filters leave, drawn only near the window's view, so a
+ * Every Torrent the filters leave, drawn only near the page's view, so a
  * seedbox of thousands scrolls smoothly. Columns drop at 980px and rows
  * become cards at 620px of its own width.
  */
@@ -153,47 +145,21 @@ export function TorrentTable({
   estimate,
   ...shared
 }: Shared & { rows: readonly Row[]; estimate: number }) {
-  const body = useOffset<HTMLTableSectionElement>();
-  // oxlint-disable-next-line react/incompatible-library -- this leaf holds the virtualizer so the compiler's bail-out stays here
-  const virtualizer = useWindowVirtualizer({
-    count: rows.length,
-    estimateSize: () => estimate,
-    overscan: 8,
-    scrollMargin: body.offset,
-    getItemKey: (index) => rows[index]?.id ?? index,
-  });
-  const onStep = useStepper(rows, shared.selection, virtualizer.scrollToIndex);
+  const { frame, shown, rowProps, size, onStep } = useWindow(rows, estimate, shared.selection);
   return (
-    <div className="torrents">
-      <table
-        aria-label="Torrents"
-        aria-rowcount={rows.length + 1}
-        className="block rounded-card bg-glass ring-1 ring-hairline ring-inset"
-      >
-        <Head menu={shared.renderMenu !== undefined} picking={shared.picking} />
-        <tbody
-          ref={body.ref}
-          className="relative block"
-          style={{ height: virtualizer.getTotalSize() }}
-        >
-          {virtualizer.getVirtualItems().map((item) => {
-            const row = rows[item.index];
-            return (
-              row && (
-                <TorrentRow
-                  key={item.key}
-                  row={row}
-                  index={item.index}
-                  start={item.start - virtualizer.options.scrollMargin}
-                  measure={virtualizer.measureElement}
-                  onStep={onStep}
-                  {...shared}
-                />
-              )
-            );
-          })}
-        </tbody>
-      </table>
+    <div
+      ref={frame}
+      className="torrents overflow-hidden rounded-surface bg-lift-content ring-1 ring-line ring-inset"
+    >
+      <VirtualTable
+        label="Torrents"
+        columns={kitColumns({ ...shared, onStep })}
+        rows={shown}
+        rowKey={(row) => row.id}
+        count={rows.length}
+        height={size}
+        rowProps={rowProps}
+      />
     </div>
   );
 }

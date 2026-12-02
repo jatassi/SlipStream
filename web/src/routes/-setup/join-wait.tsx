@@ -24,7 +24,7 @@ export function JoinWait({ claim }: { claim: PairingWorkerClaim }) {
         {...(claim.until === undefined ? {} : { description: validity(claim.until, now) })}
       />
       <p>Paste this Node address into Add a Node on your SlipStream.</p>
-      <p className="flex items-center gap-2 text-ink-3">
+      <p className="flex items-center gap-2 text-muted">
         <Spinner />
         Waiting for your SlipStream to connect to this Node…
       </p>
@@ -46,7 +46,7 @@ export function JoinFailed({
         {joinSentences[problem?.code ?? "internal"].text}
       </SignalLine>
       {problem?.code === "internal" ? (
-        <p className="text-meta text-ink-3">{problem.detail}</p>
+        <p className="text-small text-muted">{problem.detail}</p>
       ) : null}
       <Button look="primary" onClick={onAnother}>
         Try another Join Code

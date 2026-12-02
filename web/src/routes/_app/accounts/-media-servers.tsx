@@ -13,7 +13,7 @@ import { Button } from "../../../ui/button";
 import { ConfirmDialog } from "../../../ui/confirm-dialog";
 import { Empty } from "../../../ui/empty";
 import { List, ListRow } from "../../../ui/list";
-import { Section } from "../../../ui/section";
+import { Tray } from "../../../ui/tray";
 import { Select } from "../../../ui/select";
 // oxlint-disable-next-line import/max-dependencies -- each row draws its access actions, and each offerable server its Offer and Plex Home choice
 import { toast } from "../../../ui/toast";
@@ -77,7 +77,7 @@ export function MediaServers({ account }: { account: IdentityAccountRow }) {
     return null;
   }
   return (
-    <Section title="Media Servers">
+    <Tray title="Media Servers">
       {rows.length === 0 && offers.length === 0 ? (
         <Empty look="sheet">
           {"No Media Server is shown to Members. Turn on Show to Members in a server's Settings."}
@@ -90,7 +90,7 @@ export function MediaServers({ account }: { account: IdentityAccountRow }) {
               title={row.server.name}
               detail={
                 <div className="mt-1 flex flex-col gap-2">
-                  <p className="text-pretty text-ink-2">{accessLine(row)}</p>
+                  <p className="text-pretty text-muted">{accessLine(row)}</p>
                   <AccessActions row={row} />
                 </div>
               }
@@ -106,6 +106,6 @@ export function MediaServers({ account }: { account: IdentityAccountRow }) {
           ))}
         </List>
       )}
-    </Section>
+    </Tray>
   );
 }

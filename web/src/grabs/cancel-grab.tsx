@@ -37,8 +37,8 @@ export function CancelGrab({
       }}
     >
       <div className="flex min-w-0 flex-col gap-0.5">
-        <span className="text-ink-1">{work}</span>
-        <Data className="wrap-anywhere text-meta text-ink-3">{grab.releaseTitle}</Data>
+        <span className="text-text">{work}</span>
+        <Data className="wrap-anywhere text-small text-muted">{grab.releaseTitle}</Data>
       </div>
       <Stops {...job} />
       {grab.actions.blocklistable && (

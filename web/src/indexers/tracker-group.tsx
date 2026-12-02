@@ -56,11 +56,7 @@ export function IndexerRows({
   nodes: readonly NodesNode[];
 }) {
   return (
-    <ul
-      aria-label={label}
-      {...{ [rowGroup]: "" }}
-      className="rounded-card bg-glass ring-1 ring-hairline ring-inset"
-    >
+    <ul aria-label={label} {...{ [rowGroup]: "" }} className="rounded-card bg-lift-content">
       {indexers.map((indexer) => (
         <IndexerRow key={indexer.id} indexer={indexer} nodes={nodes} />
       ))}
@@ -90,7 +86,7 @@ const lines = (values: readonly string[]): ReactNode =>
 function TrackerMachinery({ tracker, reached }: { tracker: TrackersTracker; reached: boolean }) {
   return (
     <Details
-      summary={<span className="text-ink-2">{reached ? privacyWords(tracker) : unreached}</span>}
+      summary={<span className="text-muted">{reached ? privacyWords(tracker) : unreached}</span>}
     >
       <div className="mt-2 w-full">
         <Facts look="well">
@@ -102,7 +98,7 @@ function TrackerMachinery({ tracker, reached }: { tracker: TrackersTracker; reac
   );
 }
 
-const headingLook = "text-body font-semibold text-ink-2 in-data-[density=touch]:text-body-touch";
+const headingLook = "text-body font-title text-muted";
 
 function NoTrackerGroup({
   indexers,
@@ -117,7 +113,7 @@ function NoTrackerGroup({
       <h3 id={titleId} className={headingLook}>
         No Tracker yet
       </h3>
-      <p className="text-meta text-ink-3 in-data-[density=touch]:text-body-touch">
+      <p className="text-small text-muted">
         A feed that lists several sites gets a Tracker for each site the first time SlipStream grabs
         a release from that site.
       </p>
@@ -148,7 +144,7 @@ export function TrackerGroup({
           <Link
             to="/settings/trackers/$trackerId"
             params={{ trackerId: tracker.id }}
-            className="rounded-item underline-offset-4 hover:text-ink-1 hover:underline"
+            className="rounded-field underline-offset-4 hover:text-text hover:underline"
           >
             {tracker.name}
           </Link>

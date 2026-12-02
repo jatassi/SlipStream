@@ -19,8 +19,8 @@ const Tile = memo(function Tile({ tile }: { tile: DrawnTile }) {
           <g
             key={item.name}
             data-part={`role:${node.id}:${item.role}`}
-            data-role={item.role}
-            data-role-state={node.roles.find(({ role }) => role === item.role)?.state}
+            data-node-role={item.role}
+            data-node-role-state={node.roles.find(({ role }) => role === item.role)?.state}
             data-chip={item.name.startsWith("chip.") ? item.role : undefined}
           >
             {item.el}

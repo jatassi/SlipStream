@@ -203,16 +203,16 @@ test("Search starts a search for the subtitle and says so in a toast", async () 
   expect(world.calls).toEqual(["search"]);
 });
 
-test("on phone a subtitle row's actions open as an action sheet", async () => {
+test("on phone a subtitle row's actions are all in its More menu", async () => {
   await asPhone();
   open({ work: { files: [uhdSubtitles([met("en")])] } });
   await userEvent.click(
     subtitleRow("English").getByRole("button", { name: "More for English subtitles" }),
   );
-  const sheet = page.getByRole("dialog", { name: "More for English subtitles" });
+  const menu = page.getByRole("menu", { name: "More for English subtitles" });
   for (const action of ["Manual search", "Upload", "Mark bad…"]) {
-    // oxlint-disable-next-line no-await-in-loop -- each action is checked on the same open sheet
-    await expect.element(sheet.getByRole("button", { name: action })).toBeVisible();
+    // oxlint-disable-next-line no-await-in-loop -- each action is checked on the same open menu
+    await expect.element(menu.getByRole("menuitem", { name: action })).toBeVisible();
   }
 });
 

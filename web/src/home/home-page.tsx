@@ -39,12 +39,12 @@ export function HomePage() {
         nodes={nodes}
         manyNodes={counted.length > 1}
       />
-      <div className="@container mt-6 in-data-[density=touch]:mt-7">
+      <div className="@container mt-6">
         <div className="grid gap-x-6 @[900px]:grid-cols-2">
           <div>
             <Recent recent={summary.recent} />
           </div>
-          <div className="mt-6 @[900px]:mt-0 in-data-[density=touch]:mt-7">
+          <div className="mt-6 @[900px]:mt-0">
             {counted.length > 0 && <Downloading counted={counted} counts={counts} nodes={nodes} />}
             <Health report={report} />
             <Storage volumes={volumes} nodes={nodes} />

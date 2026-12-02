@@ -1,5 +1,5 @@
 import { readdir, stat } from "node:fs/promises";
-import { join } from "node:path";
+import { join, sep } from "node:path";
 
 import type { Locator, Page } from "@playwright/test";
 import { z } from "zod";
@@ -21,9 +21,13 @@ const Moves = z.object({ batches: z.array(z.object({ id: z.string() })) });
 // The video files under folder, by their paths.
 async function films(folder: string): Promise<string[]> {
   const entries = await readdir(folder, { recursive: true, withFileTypes: true });
-  return entries
-    .filter((entry) => entry.isFile() && entry.name.endsWith(".mkv"))
-    .map((entry) => join(entry.parentPath, entry.name));
+  return (
+    entries
+      .filter((entry) => entry.isFile() && entry.name.endsWith(".mkv"))
+      // An import stages its file in the root's holding folder before it lands.
+      .filter((entry) => !entry.parentPath.split(sep).includes(".slipstream-incoming"))
+      .map((entry) => join(entry.parentPath, entry.name))
+  );
 }
 
 // previewToDen opens the Work's Move dialog and previews its Move with its
@@ -63,7 +67,8 @@ test("a Work moves from seedbox to den with its linked torrent, its file still a
   await page.goto(`/works/${workId}`);
   const dialog = await previewToDen(page);
   await expectAccessible(page);
-  await screenshotWholePage(page, testInfo.outputPath("preview.png"));
+  // Growing a phone's viewport to the page's height closes an open sheet.
+  await dialog.screenshot({ path: testInfo.outputPath("preview.png") });
   await dialog.getByRole("button", { name: /^Move \d/u }).click();
   await expect(toasts(page)).toContainText("Moving 1 movie and 1 torrent to den.");
 

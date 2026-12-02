@@ -24,7 +24,7 @@ const approvalWords: Readonly<Record<Kind, (limits: readonly TypeLimit[]) => str
     return `Up to ${amounts} a week from each Member with auto-approve ${verb} approved automatically.`;
   },
   unlimited: (limits) =>
-    `Every ${ones(limits)} a Member with auto-approve asks for is approved automatically.`,
+    `Every ${ones(limits)} a Member with auto-approve requests is approved automatically.`,
   asked: (limits) =>
     `You approve each ${ones(limits)} Request yourself, even from a Member with auto-approve.`,
 };
@@ -39,13 +39,13 @@ export function leadSentence(
 ): string {
   const asking = open
     ? [
-        `Members can ask for ${list.format(limits.map((each) => lower(each.unit).many))}.`,
+        `Members can request ${list.format(limits.map((each) => lower(each.unit).many))}.`,
         ...kinds.flatMap((kind) => {
           const these = limits.filter((each) => kindOf(each) === kind);
           return these.length === 0 ? [] : [approvalWords[kind](these)];
         }),
       ]
-    : ["Members can't ask for anything while Take Requests is off."];
+    : ["Members can't request anything while Take Requests is off."];
   const backlog = backlogOn
     ? []
     : ["Backlog search is off, so SlipStream searches for a Request only when it's approved."];

@@ -27,8 +27,8 @@ export function RestartingStep({ before, onBack }: { before: string; onBack: () 
     );
   }
   return (
-    <output className="flex items-center gap-2 text-ink-1">
-      <Spinner className="size-4 text-ink-2" />
+    <output className="flex items-center gap-2 text-text">
+      <Spinner className="size-4 text-muted" />
       {restartingSentence}
     </output>
   );

@@ -44,12 +44,12 @@ const textsOf = (table: string) =>
 
 test("Profiles lists each Content Type's Profiles with the default marked, their Targets and Works", async () => {
   renderApp({ path: "/settings/profiles", handlers: handlers() });
-  await expect.element(page.getByRole("heading", { name: "Films 2", level: 2 })).toBeVisible();
+  await expect.element(page.getByRole("heading", { name: "Films", level: 2 })).toBeVisible();
   expect(textsOf("Films Profiles")).toEqual([
     "FilmsDefault1080p12 Works",
     "Ultra2160p HDR, 1080p1 Work",
   ]);
-  await expect.element(page.getByRole("heading", { name: "Zines 1", level: 2 })).toBeVisible();
+  await expect.element(page.getByRole("heading", { name: "Zines", level: 2 })).toBeVisible();
   expect(textsOf("Zines Profiles")).toEqual(["ZinesDefaultNone0 Works"]);
   await expect
     .element(page.getByRole("button", { name: "Actions for Films" }))

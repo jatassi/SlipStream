@@ -1,7 +1,5 @@
-import { Collapsible } from "@base-ui/react/collapsible";
+import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@jatassi/kit";
 import type { ReactNode } from "react";
-
-import { Chevron } from "./chevron";
 
 export function Details({
   label = "Details",
@@ -24,23 +22,22 @@ export function Details({
   children: ReactNode;
 }) {
   return (
-    <Collapsible.Root
+    <Collapsible
       {...(open !== undefined && { open })}
       {...(onOpenChange && { onOpenChange })}
-      className="flex flex-col items-start gap-1 text-body text-ink-1 in-data-[density=touch]:text-body-touch"
+      className="flex flex-col items-start gap-1 text-body text-text"
     >
       {summary !== undefined && <p>{summary}</p>}
       {action}
-      <Collapsible.Trigger className="group -mx-2 inline-flex h-(--control-height) items-center gap-1 rounded-item px-2 font-medium text-ink-2 hover:text-ink-1">
-        <Chevron />
+      <CollapsibleTrigger className="-mx-3 w-auto text-muted hover:text-text">
         {label}
-      </Collapsible.Trigger>
-      <Collapsible.Panel
+      </CollapsibleTrigger>
+      <CollapsiblePanel
         keepMounted={fields}
-        className={`max-w-full text-ink-2 ${fields ? "self-stretch" : ""}`}
+        className={`max-w-full text-muted ${fields ? "self-stretch" : ""}`}
       >
         {children}
-      </Collapsible.Panel>
-    </Collapsible.Root>
+      </CollapsiblePanel>
+    </Collapsible>
   );
 }

@@ -18,7 +18,7 @@ export function ConfigFields({ node, free }: { node: NodesNode; free: string | u
             field={settingOf(config, "converting.scratch", "folder")}
             saved={saved}
           />
-          {free !== undefined && <p className="text-meta text-ink-3">{free}</p>}
+          {free !== undefined && <p className="text-small text-muted">{free}</p>}
         </div>
       </SettingGroup>
       <Details>

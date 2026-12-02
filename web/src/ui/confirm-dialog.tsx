@@ -1,5 +1,4 @@
-import { Field } from "@base-ui/react/field";
-import { Input } from "@base-ui/react/input";
+import { Field, Input } from "@jatassi/kit";
 import { type ReactNode, useState } from "react";
 
 import { Button } from "./button";
@@ -63,22 +62,19 @@ function TypedField({
   onEntry: (entry: string) => void;
 }) {
   return (
-    <Field.Root className="flex flex-col gap-1.5">
-      <Field.Label className="text-body font-semibold text-ink-2 in-data-[density=touch]:text-body-touch in-data-[density=touch]:font-semibold">
-        {label}
-      </Field.Label>
+    <Field label={label}>
       <Input
         value={entry}
         onValueChange={onEntry}
         autoComplete="off"
         spellCheck={false}
-        className={`h-(--input-height) min-w-0 rounded-item bg-well px-3 text-body text-ink-1 ring-1 ring-hairline ring-inset in-data-[density=touch]:text-input-touch ${dataFont}`}
+        className={dataFont}
       />
-    </Field.Root>
+    </Field>
   );
 }
 
-/** A yes-or-no question on the kit's Dialog, a bottom sheet on phone. It closes once onConfirm settles. */
+/** A yes-or-no question on SlipStream's Dialog wrapper, a bottom sheet on phone. It closes once onConfirm settles. */
 export function ConfirmDialog({
   title,
   confirmLabel,
@@ -95,7 +91,7 @@ export function ConfirmDialog({
   const stacked = useShell() === "phone";
   return (
     <Dialog title={title} {...(size && { size })} open={open} onOpenChange={close}>
-      <div className="flex flex-col gap-4 text-ink-2">
+      <div className="flex flex-col gap-4 text-muted">
         {children}
         {typed && <TypedField label={typed.label} entry={entry} onEntry={setEntry} />}
         {failure === undefined ? null : (
@@ -114,7 +110,7 @@ export function ConfirmDialog({
           {dismissLabel}
         </Button>
         <Button
-          look={look}
+          look={look === "fail" ? "on-fail" : look}
           busy={busy}
           disabled={confirmDisabled || (typed !== undefined && entry !== typed.value)}
           onClick={() => void confirm()}

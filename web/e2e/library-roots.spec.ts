@@ -14,6 +14,7 @@ import {
   newFolder,
   upTo,
   useButton,
+  useFolder,
 } from "./folder-browser.ts";
 
 test.use({ scenario: "home" });
@@ -84,9 +85,8 @@ async function browseToFilms(page: Page, movies: Movies): Promise<void> {
   );
   await expect(useButton(page, "media")).toBeDisabled();
   await newFolder(page, "films");
-  await expect(useButton(page, "films")).toBeEnabled();
   await expect(browser(page)).toContainText(/This folder is on .+, .+ free\./u);
-  await useButton(page, "films").click();
+  await useFolder(page, "films");
 }
 
 async function expectOneVolume(page: Page, world: World, paths: readonly string[]): Promise<void> {
@@ -191,7 +191,7 @@ test("the Diagram's Storage cabinet and inspector show home's roots and volume",
   await page.goto("/nodes?view=diagram");
   const storage = page
     .getByRole("figure", { name: "Diagram" })
-    .locator(`[data-node="${homeId(world)}"] [data-role="storage"]:not([data-chip])`);
+    .locator(`[data-node="${homeId(world)}"] [data-node-role="storage"]:not([data-chip])`);
   const filled = storage.locator("[data-drawer][data-used]");
   await expect(filled, "one drawer for the one volume").toHaveCount(1);
   await expect(filled).toHaveAttribute("data-used", /^[01]\.\d\d$/u);
@@ -231,7 +231,7 @@ async function rehomeForgetting(page: Page, movies: Movies): Promise<string> {
   await editing.getByRole("button", { name: "Browse" }).click();
   await upTo(page, "media");
   await newFolder(page, "moved");
-  await useButton(page, "moved").click();
+  await useFolder(page, "moved");
   const moved = `${movies.media}${movies.sep}moved`;
   await expect(editing.getByRole("textbox", { name: "Folder" })).toHaveValue(moved);
   await editing.getByRole("button", { name: "Save", exact: true }).click();

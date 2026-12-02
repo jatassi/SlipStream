@@ -1,6 +1,7 @@
 import { afterEach, expect, onTestFinished, test, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
+import { watchTint } from "../test/field";
 import { downloading, waitingForSeedbox } from "../test/grabs";
 import { fillingVolume, healthServer, reportOf } from "../test/health";
 import {
@@ -20,6 +21,7 @@ import {
 } from "../test/home";
 import { actionsServer, torrent } from "../test/torrents";
 import { resize, restoreViewport } from "../test/viewport";
+import { backdropArt } from "../ui/artwork";
 
 afterEach(restoreViewport);
 
@@ -83,9 +85,8 @@ test("while Reconciling, the jobs part says they are paused for it, with its def
     .toBeVisible();
 });
 
-const backdropNow = () =>
-  document.querySelector<HTMLElement>('[data-ambient-backdrop="current"]')?.style.backgroundImage ??
-  "none";
+const red = backdropArt("/artwork/red.png");
+const twoTone = backdropArt("/artwork/two-tone.png");
 
 /** Runs the page's timers ms on, then lets them run on their own again. */
 async function after(ms: number) {
@@ -95,6 +96,7 @@ async function after(ms: number) {
 
 test("the top Job whose Work hasn't failed tints Home, and a hovered row tints after a pause", async () => {
   const fallen = homeWork("Fallen Orchard", { backdrop: "white", failed: true });
+  const tintNow = watchTint();
   renderHome(
     summaryOf({
       jobs: [
@@ -105,34 +107,35 @@ test("the top Job whose Work hasn't failed tints Home, and a hovered row tints a
     }),
   );
   await expect.element(jobRow("Orchard Harvest")).toBeVisible();
-  await expect.poll(backdropNow).toContain("/artwork/red.png?size=large");
+  await expect.poll(tintNow).toBe(red);
   onTestFinished(() => {
     vi.useRealTimers();
   });
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
   await userEvent.hover(jobRow("Orchard Harvest"));
   await vi.advanceTimersByTimeAsync(89);
-  expect(backdropNow()).toContain("/artwork/red.png");
+  expect(tintNow()).toBe(red);
   await after(1);
-  await expect.poll(backdropNow).toContain("/artwork/two-tone.png?size=large");
+  await expect.poll(tintNow).toBe(twoTone);
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
   await userEvent.hover(page.getByRole("heading", { name: "Home", level: 1 }));
   await vi.advanceTimersByTimeAsync(449);
-  expect(backdropNow()).toContain("/artwork/two-tone.png");
+  expect(tintNow()).toBe(twoTone);
   await after(1);
-  await expect.poll(backdropNow).toContain("/artwork/red.png?size=large");
+  await expect.poll(tintNow).toBe(red);
 });
 
 test("Home stays neutral while the top Work has no backdrop, and with no Jobs", async () => {
+  const tintNow = watchTint();
   const { server } = renderHome(
     summaryOf({ jobs: [job(downloading, bareWork), job(downloading, orchardWork)] }),
   );
   await expect.element(jobRow("Bare Branches")).toBeVisible();
-  expect(backdropNow()).toBe("none");
+  await expect.poll(tintNow).toBe("neutral");
   server.become(summaryOf());
   server.clients[0]?.send({ event: "imports.changed", data: { rootIds: [] } });
   await expect.element(page.getByText(/^No jobs are moving/u)).toBeVisible();
-  expect(backdropNow()).toBe("none");
+  expect(tintNow()).toBe("neutral");
 });
 
 const unknownA = "3b000000-0000-4000-8000-000000000001";

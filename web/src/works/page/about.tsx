@@ -1,5 +1,3 @@
-import { ArrowUpRight01Icon, PlayIcon } from "@hugeicons/core-free-icons";
-import type { IconSvgElement } from "@hugeicons/react";
 import type { ReactNode } from "react";
 
 import type {
@@ -17,11 +15,11 @@ import { Artwork } from "../../ui/artwork";
 import { Data } from "../../ui/data";
 import { Details } from "../../ui/details";
 import { Fact, Facts } from "../../ui/facts";
-import { Icon } from "../../ui/icon";
+import { Icon, type IconName } from "../../ui/icon";
 import { RelativeTime } from "../../ui/relative-time";
-// oxlint-disable-next-line import/max-dependencies -- About shows every place a type puts a field, with its art and links
 import { Section } from "../../ui/section";
 import { type Placed, codeOf, placedOf } from "../fields-by-tier";
+// oxlint-disable-next-line import/max-dependencies -- About shows every place a type puts a field, with its art and links
 import { dayWords } from "../../format/days";
 import { aboutText, ratingValue } from "./fields-format";
 import { OpenIn } from "./open-in";
@@ -79,8 +77,8 @@ function Person({ person }: { person: WorksPerson }) {
   return (
     <li className="flex w-24 shrink-0 flex-col gap-1.5">
       <Artwork use="headshot" size="tile" url={person.photoUrl ?? undefined} label={person.name} />
-      <span className="text-meta font-semibold text-ink-1">{person.name}</span>
-      {person.role !== "" && <span className="text-meta text-ink-3">{person.role}</span>}
+      <span className="text-small font-title text-text">{person.name}</span>
+      {person.role !== "" && <span className="text-small text-muted">{person.role}</span>}
     </li>
   );
 }
@@ -99,7 +97,7 @@ function Credits({ items }: { items: readonly Placed[] }) {
     value.kind === "people"
       ? departments(value.people).map(([department, people]) => (
           <div key={`${spec.key} ${department}`} className="flex flex-col gap-2">
-            <h3 className="text-label text-ink-3">{department === "" ? spec.label : department}</h3>
+            <h3 className="text-label text-muted">{department === "" ? spec.label : department}</h3>
             <ul
               aria-label={department === "" ? spec.label : department}
               className="flex gap-3 overflow-x-auto pb-1"
@@ -121,9 +119,9 @@ export function Ratings({ ratings }: { ratings: readonly WorksRating[] }) {
     <ul aria-label="Ratings" className="flex flex-col gap-1.5">
       {ratings.map((rating) => (
         <li key={rating.source} className="flex flex-wrap items-baseline gap-x-2">
-          <span className="font-semibold text-ink-1">{rating.label}</span>
-          <Data className="text-ink-1">{ratingValue(rating)}</Data>
-          <span className="text-meta text-ink-3">
+          <span className="font-title text-text">{rating.label}</span>
+          <Data className="text-text">{ratingValue(rating)}</Data>
+          <span className="text-small text-muted">
             {rating.votes !== null && `${votesOf(rating.votes)} · `}fetched{" "}
             <RelativeTime at={rating.fetchedAt} form="clock" data />
           </span>
@@ -133,9 +131,9 @@ export function Ratings({ ratings }: { ratings: readonly WorksRating[] }) {
   );
 }
 
-const linkIcons: { readonly [K in WorksWebLink["kind"]]: IconSvgElement } = {
-  page: ArrowUpRight01Icon,
-  trailer: PlayIcon,
+const linkIcons: { readonly [K in WorksWebLink["kind"]]: IconName } = {
+  page: "external",
+  trailer: "play",
 };
 
 function Links({ links }: { links: readonly WorksWebLink[] }) {
@@ -147,9 +145,9 @@ function Links({ links }: { links: readonly WorksWebLink[] }) {
             href={link.url}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex h-(--control-height) items-center gap-2 rounded-capsule bg-fill px-3.5 text-button font-semibold text-ink-1 ring-1 ring-hairline-strong ring-inset hover:bg-fill-hover"
+            className="inline-flex h-(--control-height) items-center gap-2 rounded-pill bg-btn2 px-3.5 text-body font-title text-text ring-1 ring-line-float ring-inset hover:bg-btn2h"
           >
-            <Icon icon={linkIcons[link.kind]} className="size-4" />
+            <Icon icon={linkIcons[link.kind]} />
             {link.label}
           </a>
         </li>
@@ -161,7 +159,7 @@ function Links({ links }: { links: readonly WorksWebLink[] }) {
 function Part({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-2">
-      <h3 className="text-label text-ink-3">{title}</h3>
+      <h3 className="text-label text-muted">{title}</h3>
       {children}
     </div>
   );
@@ -251,11 +249,11 @@ export function About({
     <Section title="About">
       <div className="flex flex-col gap-5">
         {tagline !== undefined && (
-          <p className="text-card-title text-ink-1">{aboutText(tagline.value)}</p>
+          <p className="text-dialog-title font-title text-text">{aboutText(tagline.value)}</p>
         )}
         <AboutFacts type={type} work={work} />
         {availability.map((line) => (
-          <p key={line} className="text-ink-2">
+          <p key={line} className="text-muted">
             {line}
           </p>
         ))}
@@ -272,7 +270,7 @@ export function About({
         )}
         <OpenIn links={work.openIn} />
         {details.length === 0 ? (
-          <p className="text-ink-2">{record}</p>
+          <p className="text-muted">{record}</p>
         ) : (
           <Details summary={record}>
             <FieldFacts holder={work} items={details} look="well" />

@@ -79,7 +79,7 @@ export function WorkTarget({
       {selected && (
         <span
           aria-hidden="true"
-          className="absolute inset-y-2 left-0 w-[3px] rounded-capsule bg-solid shadow-live-glow"
+          className="absolute inset-y-2 left-0 w-[3px] rounded-pill bg-ink"
         />
       )}
       <WorkCell {...props} />

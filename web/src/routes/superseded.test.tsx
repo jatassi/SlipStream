@@ -111,8 +111,8 @@ test("a damaged Join Code shows on the field and nothing is wiped", async () => 
   );
   await expect.element(page.getByRole("dialog")).not.toBeInTheDocument();
   await expect
-    .element(page.getByText("The Join Code is mistyped, cut short or not a SlipStream code"))
-    .toBeVisible();
+    .element(page.getByLabelText("Join Code"))
+    .toHaveAccessibleDescription("The Join Code is mistyped, cut short or not a SlipStream code");
   await expect
     .element(page.getByRole("button", { name: "Wipe and join as a Worker" }))
     .toBeVisible();

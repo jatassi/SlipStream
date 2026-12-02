@@ -14,7 +14,7 @@ export function MetadataCell({ search }: { search: GrabsMetadataSearch }) {
           ? "Looking for peers"
           : `Getting metadata from ${countWords(search.peers, peer)}`}
       </span>
-      <span className="text-meta text-ink-3">
+      <span className="text-small text-muted">
         Fails {whenWords(search.endsAt, "at", clock)} if no peer sends the metadata
       </span>
     </span>

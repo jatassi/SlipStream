@@ -14,7 +14,7 @@ export function TableHead({
   const picked = picking.picked.length - picking.hidden;
   return (
     <thead data-library-head="" className="block">
-      <tr aria-rowindex={1} data-library-row="" className="h-8 text-label text-ink-3">
+      <tr aria-rowindex={1} data-library-row="" className="h-8 text-label text-muted">
         <th scope="col" data-col="pick">
           <Checkbox
             label="Select all shown Works"
@@ -24,7 +24,7 @@ export function TableHead({
             onCheckedChange={picking.toggleAll}
           />
         </th>
-        <th scope="col" data-col="work" className="text-left font-medium">
+        <th scope="col" data-col="work" className="text-left font-strong">
           Title
         </th>
         {columns.map((column) => (
@@ -33,7 +33,7 @@ export function TableHead({
             scope="col"
             data-col={column.key}
             data-align={column.align}
-            className="truncate text-left font-medium"
+            className="truncate text-left font-strong"
           >
             {column.header}
           </th>

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-import { CommandPalette, CommandSearch, type PaletteGroup } from "../../ui/command-palette";
+import { CommandPalette, type PaletteGroup } from "../../ui/command-palette";
 import { chordOf } from "../../ui/kbd";
 import { addLabel, enabledTypes } from "../../works/fields";
 import { useAdminCommands, useCommandContext } from "../commands";
@@ -39,6 +39,14 @@ export function Palette() {
       document.removeEventListener("keydown", onKeyDown);
     };
   }, [open]);
+  const [query, setQuery] = useState("");
+  const [shown, setShown] = useState(open);
+  if (open !== shown) {
+    setShown(open);
+    if (open) {
+      setQuery("");
+    }
+  }
   return (
     <CommandPalette
       label={label}
@@ -46,18 +54,19 @@ export function Palette() {
       onOpenChange={(next) => {
         (next ? openPalette : closePalette)();
       }}
-    >
-      <Results />
-    </CommandPalette>
+      query={query}
+      onQueryChange={setQuery}
+      groups={useGroups(query)}
+      empty={useEmpty()}
+    />
   );
 }
 
-function Results() {
-  const [query, setQuery] = useState("");
+function useGroups(query: string): PaletteGroup[] {
   const context = useCommandContext();
   const contentTypes = useContentTypes();
   const catalogs = useCatalogResults(query, enabledTypes(contentTypes));
-  const groups: PaletteGroup[] = [
+  return [
     { label: "Works", items: workOptions(useFoundWorks(query), contentTypes, context) },
     ...catalogs
       .filter((results) => results.candidates.length > 0)
@@ -70,23 +79,17 @@ function Results() {
           id: command.id,
           label: command.label,
           meta: command.meta,
-          icon: command.icon,
           choose: closingThen(() => {
             command.run(context);
           }),
         })),
     },
   ].filter((group) => group.items.length > 0);
+}
 
-  const firstType = contentTypes.find((type) => type.enabled);
+function useEmpty(): (query: string) => string {
+  const firstType = useContentTypes().find((type) => type.enabled);
   const example = firstType === undefined ? "Go to Library" : addLabel(firstType);
-  return (
-    <CommandSearch
-      label={label}
-      query={query}
-      onQueryChange={setQuery}
-      groups={groups}
-      empty={`Nothing matches "${query.trim()}". Try a Work's name, or a command such as ${example}.`}
-    />
-  );
+  return (query) =>
+    `Nothing matches "${query}". Try a Work's name, or a command such as ${example}.`;
 }

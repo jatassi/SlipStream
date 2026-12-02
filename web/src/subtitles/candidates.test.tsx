@@ -72,7 +72,7 @@ test("on phone a long release tried before fits the sheet with its Pick in view"
       .getByRole("list", { name: "Subtitles" })
       .getByRole("button", { name: "More for English subtitles" }),
   );
-  await userEvent.click(page.getByRole("button", { name: "Manual search" }));
+  await userEvent.click(page.getByRole("menuitem", { name: "Manual search" }));
   const sheet = page.getByRole("dialog", { name: title });
   await userEvent.click(sheet.getByRole("button", { name: "Tried before" }));
   const pick = sheet.getByRole("button", { name: `Pick ${release} from SubDL` });

@@ -1,4 +1,3 @@
-import { Add01Icon } from "@hugeicons/core-free-icons";
 import { Link, useNavigate } from "@tanstack/react-router";
 
 import type { WorksContentType } from "../../../api/gen/model";
@@ -12,7 +11,7 @@ export function AddMenu({ types }: { types: readonly WorksContentType[] }) {
     <Menu
       label="Add a Work"
       trigger={
-        <Button look="primary" icon={Add01Icon}>
+        <Button look="primary" icon="plus">
           Add
         </Button>
       }
@@ -30,7 +29,7 @@ export function AddButton({ type, look }: { type: WorksContentType; look: Button
   return (
     <Button
       look={look}
-      icon={Add01Icon}
+      icon="plus"
       nativeButton={false}
       render={<Link to="/add" search={{ contentType: type.id }} />}
     >

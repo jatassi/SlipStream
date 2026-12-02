@@ -57,12 +57,12 @@ export function ImportingSection() {
           </div>
         </Details>
       </Section>
-      <p className="text-ink-2">
+      <p className="text-muted">
         Set how often Library scan runs in Settings &gt;{" "}
         <Link
           to="/settings/$section"
           params={{ section: "library-scan" }}
-          className="rounded-item font-medium text-ink-1 underline-offset-4 hover:underline"
+          className="rounded-field font-strong text-text underline-offset-4 hover:underline"
         >
           Library scan
         </Link>

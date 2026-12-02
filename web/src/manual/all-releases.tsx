@@ -66,7 +66,7 @@ function Offers({ workId, grab }: { workId: string; grab: Grabbing }) {
   return (
     <>
       <Select label="Sort by" options={keys} value={key} onValueChange={setKey} />
-      <ul aria-label="All Releases" className="flex flex-col divide-y divide-hairline">
+      <ul aria-label="All Releases" className="flex flex-col divide-y divide-line">
         {sorted(listed.data.releases, key).map((offer) => (
           <Offer key={offer.release.id} offer={offer} grab={grab} />
         ))}

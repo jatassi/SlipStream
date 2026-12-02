@@ -5,7 +5,7 @@ import { Data } from "../../ui/data";
 import { DeleteDefinition } from "./delete-definition";
 
 const addCustom = (
-  <Link to="/settings/indexers/new/custom" className="text-ink-1 underline">
+  <Link to="/settings/indexers/new/custom" className="text-text underline">
     Add a custom definition
   </Link>
 );
@@ -18,26 +18,23 @@ export function CustomDefinitions({ catalog }: { catalog: IndexersIndexerCatalog
   );
   if (custom.length === 0) {
     return (
-      <p className="text-ink-2">
+      <p className="text-muted">
         No custom definitions yet. A custom definition runs a site the catalog lacks. {addCustom}
       </p>
     );
   }
   return (
     <div className="flex flex-col items-start gap-2">
-      <ul
-        aria-label="Custom definitions"
-        className="w-full rounded-card bg-glass ring-1 ring-hairline ring-inset"
-      >
+      <ul aria-label="Custom definitions" className="w-full rounded-card bg-lift-content">
         {custom.map((entry) => (
           <li
             key={entry.id}
-            className="flex min-h-(--row-height) flex-wrap items-center gap-x-3 px-4 py-2 not-first:shadow-[inset_0_1px_0_var(--color-hairline)]"
+            className="flex min-h-(--row-height) flex-wrap items-center gap-x-3 px-4 py-2 not-first:shadow-[inset_0_1px_0_var(--line)]"
           >
-            <span className="font-semibold text-ink-1">{entry.name}</span>
-            <Data className="min-w-0 flex-1 truncate text-ink-3">{entry.id}</Data>
+            <span className="font-title text-text">{entry.name}</span>
+            <Data className="min-w-0 flex-1 truncate text-muted">{entry.id}</Data>
             {replaced.has(entry.id) && (
-              <span className="text-ink-3">Runs in place of the catalog&apos;s {entry.name}</span>
+              <span className="text-muted">Runs in place of the catalog&apos;s {entry.name}</span>
             )}
             <DeleteDefinition entry={entry} replaces={replaced.has(entry.id)} />
           </li>

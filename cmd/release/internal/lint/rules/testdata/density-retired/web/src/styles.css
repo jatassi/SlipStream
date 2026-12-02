@@ -1,0 +1,2 @@
+:root { --row: 44px; }
+[data-density="touch"] { --row: 52px; }

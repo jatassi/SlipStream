@@ -45,7 +45,7 @@ async function openEditions(page: Page) {
   if (isPhone(page)) {
     await workAction(page, "Edit Editions");
   } else {
-    await page.getByRole("button", { name: /^Editions /u }).click();
+    await page.getByRole("button", { name: /^Editions (From|Set)/u }).click();
   }
   return page.getByRole("dialog", { name: "Editions of The Quiet Orchard" });
 }
@@ -109,9 +109,7 @@ test("an Admin sets the Work's own Editions through the Impact, and an unseen cu
   ).toBeVisible();
   await editions.getByRole("radio", { name: "Choose cuts" }).click();
   await editions.getByRole("button", { name: "Add cut" }).click();
-  await clickWhenStill(
-    page.getByRole(isPhone(page) ? "button" : "menuitem", { name: "Extended", exact: true }),
-  );
+  await clickWhenStill(page.getByRole("menuitem", { name: "Extended", exact: true }));
   await expect(
     editions.getByRole("heading", { name: /^Editions set for The Quiet Orchard/u }),
   ).toBeVisible();

@@ -24,7 +24,6 @@ export function AttentionRow({ row }: { row: ConversionsConversionRow }) {
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap gap-2">
           <Button
-            look="on-fail"
             onClick={() => {
               void retry(row, subject);
             }}
@@ -32,7 +31,6 @@ export function AttentionRow({ row }: { row: ConversionsConversionRow }) {
             Retry
           </Button>
           <Button
-            look="on-fail"
             onClick={() => {
               openManualSearch({
                 workId: row.work.id,
@@ -43,7 +41,6 @@ export function AttentionRow({ row }: { row: ConversionsConversionRow }) {
             Search for a new {row.source.target} file
           </Button>
           <Button
-            look="on-fail"
             onClick={() => {
               setCanceling(true);
             }}

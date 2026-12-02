@@ -1,4 +1,3 @@
-import { Tick02Icon } from "@hugeicons/core-free-icons";
 import { useState } from "react";
 
 import { DialogActions } from "../account/dialog-actions";
@@ -15,8 +14,8 @@ import { Button } from "../ui/button";
 import { Chip } from "../ui/chip";
 import { useClock } from "../ui/clock";
 import { Data } from "../ui/data";
-// oxlint-disable-next-line import/max-dependencies -- the sheet reads the search, picks and follows the attempt it starts
 import { Details } from "../ui/details";
+// oxlint-disable-next-line import/max-dependencies -- the sheet reads the search, picks and follows the attempt it starts
 import { Icon } from "../ui/icon";
 import { SignalLine } from "../ui/signal-line";
 import { Skeleton } from "../ui/skeleton";
@@ -43,7 +42,7 @@ function Notes({
   return outcomes
     .filter(({ kind }) => kind !== "ok")
     .map((outcome) => (
-      <p key={outcome.provider} className="text-meta text-ink-3">
+      <p key={outcome.provider} className="text-small text-muted">
         {outcomeWords(outcome, providers, clock)}
       </p>
     ));
@@ -51,15 +50,15 @@ function Notes({
 
 function Steps({ reasons }: { reasons: readonly SubtitlesCandidateReasonsItem[] }) {
   return (
-    <ul aria-label="Ranking steps" className="flex flex-wrap gap-x-4 gap-y-1 text-meta">
+    <ul aria-label="Ranking steps" className="flex flex-wrap gap-x-4 gap-y-1 text-small">
       {steps.map((step) => {
         const holds = reasons.includes(step);
         return (
           <li
             key={step}
-            className={`flex items-center gap-1 ${holds ? "text-ink-1" : "text-ink-3"}`}
+            className={`flex items-center gap-1 ${holds ? "text-text" : "text-muted"}`}
           >
-            {holds && <Icon icon={Tick02Icon} className="size-3.5" />}
+            {holds && <Icon icon="check" className="size-3.5" />}
             <span>
               {reasonWords[step]}
               {!holds && <span className="sr-only">, doesn&apos;t apply</span>}
@@ -89,9 +88,9 @@ function Card({ candidate, best, providers, busy, locked, onPick }: CardProps) {
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <span className="flex min-w-0 items-center gap-2">
             {best && <Chip look="outline">Best</Chip>}
-            <Data className="truncate text-ink-1">{candidate.release}</Data>
+            <Data className="truncate text-text">{candidate.release}</Data>
           </span>
-          <span className="text-meta text-ink-3">
+          <span className="text-small text-muted">
             {providerName(providers, candidate.provider)}
             {tried !== null && ` · ${triedWords(tried, clock)}`}
             {tried !== null && tried.match !== null && ` · ${matchWords(tried.match)}`}
@@ -152,10 +151,7 @@ function CandidateList({
   firstIsBest: boolean;
 }) {
   return (
-    <ul
-      aria-label={label}
-      className="divide-y divide-hairline rounded-card bg-glass ring-1 ring-hairline ring-inset"
-    >
+    <ul aria-label={label} className="divide-y divide-line rounded-card bg-lift-content">
       {candidates.map((candidate, index) => (
         <Card
           key={candidate.key}
@@ -220,14 +216,14 @@ function SearchLines({
   return (
     <>
       {state === "searching" && (
-        <output className="flex items-center gap-2 text-ink-2">
+        <output className="flex items-center gap-2 text-muted">
           <Spinner />
           Searching the Subtitle Providers…
         </output>
       )}
       <Notes outcomes={outcomes} providers={providers} />
       {state === "done" && candidates.length === 0 && (
-        <p className="text-ink-2">No subtitle was found for this file.</p>
+        <p className="text-muted">No subtitle was found for this file.</p>
       )}
     </>
   );

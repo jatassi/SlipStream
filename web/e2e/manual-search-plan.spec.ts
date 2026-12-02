@@ -1,7 +1,16 @@
 import type { Locator, Page } from "@playwright/test";
 
 import { expect, expectAccessible, test } from "./fixtures.ts";
-import { frame, grabRows, orchard, searched, sheet, useChoice, workId } from "./manual-search.ts";
+import {
+  closeSheet,
+  frame,
+  grabRows,
+  orchard,
+  searched,
+  sheet,
+  useChoice,
+  workId,
+} from "./manual-search.ts";
 import { openFromHero } from "./manual-search-entries.ts";
 
 test.use({ scenario: "manual-search" });
@@ -35,7 +44,7 @@ async function keepsGrabbed(opened: Locator, words: readonly string[]): Promise<
 
 /** Opened again, the sheet keeps no row it grabbed, and each cell its Grabs hold names their Release. */
 async function reopensHeld(page: Page, opened: Locator, lines: readonly string[]): Promise<void> {
-  await page.keyboard.press("Escape");
+  await closeSheet(page);
   await openFromHero(page, orchard);
   const held = opened.getByRole("list", { name: "Files already downloading" });
   await expect(held.getByRole("listitem")).toHaveText([...lines]);

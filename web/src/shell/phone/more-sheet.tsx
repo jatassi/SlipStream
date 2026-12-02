@@ -1,4 +1,3 @@
-import { UserCircleIcon } from "@hugeicons/core-free-icons";
 import { useNavigate } from "@tanstack/react-router";
 
 import { useAccount } from "../../session/session";
@@ -14,17 +13,17 @@ export function MoreSheet({ rows }: { rows: readonly ShownRow[] }) {
   const account = useAccount();
   const [startupOn, setStartupOn] = useStartupOn();
   return (
-    <Sheet label="More" open={useMoreOpen()} onOpenChange={setMoreOpen}>
+    <Sheet label="More" fill open={useMoreOpen()} onOpenChange={setMoreOpen}>
       <MoreNav rows={rows} />
       <SheetGroup>
         <div className="flex h-(--menu-item-height) items-center gap-3 px-4">
           <Avatar name={account.displayName} />
-          <span className="min-w-0 flex-1 truncate text-sentence-touch text-ink-1">
+          <span className="min-w-0 flex-1 truncate text-dialog-title font-title text-text">
             {account.displayName}
           </span>
         </div>
         <SheetItem
-          icon={UserCircleIcon}
+          icon="user"
           onClick={() => {
             void navigate({ to: "/account" });
           }}

@@ -47,7 +47,7 @@ export function VolumeLevelsDialog({
   return (
     <Dialog title={`Warning levels for ${volume.name}`} open={open} onOpenChange={onOpenChange}>
       <div className="flex flex-col gap-4">
-        <p className="text-ink-2">
+        <p className="text-muted">
           {own
             ? `${where} has its own levels.`
             : `${where} follows the global levels until you change one here.`}

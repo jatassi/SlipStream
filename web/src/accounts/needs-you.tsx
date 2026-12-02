@@ -4,8 +4,8 @@ import type { MediaserversAccessView as Access } from "../api/gen/model";
 import { useListMediaServerAccessSuspense } from "../api/gen/query/mediaservers/mediaservers";
 import { Chip } from "../ui/chip";
 import { List, ListRow } from "../ui/list";
-import { Section } from "../ui/section";
 import { SignalLine } from "../ui/signal-line";
+import { Tray } from "../ui/tray";
 import { AccessActions, accessLine } from "./access-actions";
 
 function Member({ member }: { member: Access["member"] }) {
@@ -35,14 +35,12 @@ export function NeedsYou() {
     return null;
   }
   return (
-    <Section title="Needs you" count={rows.length}>
+    <Tray title="Needs you" count={rows.length}>
       {!plexPass && rows.some((row) => row.server.access === "plex_tv") && (
-        <div className="mb-3">
-          <SignalLine tone="warn">
-            Your Plex account has no Plex Pass. Away from home, Members need their own Plex Pass or
-            Remote Watch Pass to play videos in Plex.
-          </SignalLine>
-        </div>
+        <SignalLine tone="warn">
+          Your Plex account has no Plex Pass. Away from home, Members need their own Plex Pass or
+          Remote Watch Pass to play videos in Plex.
+        </SignalLine>
       )}
       <List label="Needs you">
         {rows.map((row) => (
@@ -52,13 +50,13 @@ export function NeedsYou() {
             meta={row.server.name}
             detail={
               <div className="mt-1 flex flex-col gap-2">
-                <p className="text-pretty text-ink-2">{accessLine(row)}</p>
+                <p className="text-pretty text-muted">{accessLine(row)}</p>
                 <AccessActions row={row} />
               </div>
             }
           />
         ))}
       </List>
-    </Section>
+    </Tray>
   );
 }

@@ -13,7 +13,7 @@ import {
 import { freshQuery } from "../api/query-client";
 import type { SettingsSection } from "../settings/section";
 import { Details } from "../ui/details";
-import { Section } from "../ui/section";
+import { Tray } from "../ui/tray";
 import { SettingField, SettingGroup } from "../ui/setting-field";
 import { leadSentence } from "./settings-words";
 
@@ -53,9 +53,9 @@ function RequestsSection() {
   const rows = (wanted: readonly string[]) =>
     settings.filter((field) => wanted.includes(field.key)).map((field) => row(field));
   return (
-    <Section title="Requests">
+    <Tray title="Requests">
       <div className="flex flex-col gap-5">
-        <p className="text-ink-2">
+        <p className="text-muted">
           {leadSentence(
             switchOn(settings, keys.open),
             limits,
@@ -72,7 +72,7 @@ function RequestsSection() {
           </div>
         </Details>
       </div>
-    </Section>
+    </Tray>
   );
 }
 

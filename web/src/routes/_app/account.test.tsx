@@ -16,6 +16,7 @@ import {
 } from "../../test/account";
 import { ada, problem } from "../../test/handlers";
 import { renderApp } from "../../test/render-app";
+import { dialogGone } from "../../test/dialogs";
 import { type ValueForm, placeOf, timeForms } from "../../ui/time-words";
 
 const own = () => ({ now: new Date(), zone: undefined });
@@ -69,6 +70,7 @@ test("Your Account shows the profile, passkeys and devices, a display name chang
   await userEvent.fill(dialog("Change display name").getByLabelText("Display name"), "  Ada O. ");
   await userEvent.click(dialog("Change display name").getByRole("button", { name: "Save" }));
   await expect.element(profile.getByText("Ada O.")).toBeVisible();
+  await dialogGone(dialog("Change display name"));
 
   await userEvent.click(page.getByRole("button", { name: "Change email" }));
   await userEvent.fill(dialog("Change email").getByLabelText("New email"), "ada@okafor.example");

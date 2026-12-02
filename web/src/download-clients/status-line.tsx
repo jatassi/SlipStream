@@ -12,7 +12,7 @@ export function StatusLine({ client, kind, node }: { client: External; kind: Kin
   return (
     <div className="flex flex-col items-start gap-1.5">
       {signal === undefined ? <Chip>{chip}</Chip> : <SignalChip kind={signal}>{chip}</SignalChip>}
-      {sentence !== undefined && <p className="text-pretty text-ink-1">{sentence}</p>}
+      {sentence !== undefined && <p className="text-pretty text-text">{sentence}</p>}
     </div>
   );
 }

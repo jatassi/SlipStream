@@ -1,11 +1,15 @@
-import type { RootsRoot, WorksContentType } from "../api/gen/model";
+import type { HealthVolumeLevel, RootsRoot, WorksContentType } from "../api/gen/model";
 import { useListHealthVolumesSuspense } from "../api/gen/query/health/health";
 import { useListNodesSuspense } from "../api/gen/query/nodes/nodes";
 import { useListRootsSuspense, useListVolumesSuspense } from "../api/gen/query/roots/roots";
 import { freeOf } from "../roots/root-columns";
 import { healthOfRoot } from "../roots/storage-block";
-import { LevelChip } from "../roots/volume-row";
+import { levels } from "../health/levels";
+import { dotOf } from "../ui/count";
 import { Select } from "../ui/select";
+
+const levelWord = (level: HealthVolumeLevel | undefined) =>
+  level === null || level === undefined ? "" : `${levels[level].chip} `;
 
 /** Roots of the Work's Content Type to move to, each with its Node, free space and Storage level. */
 export function DestinationPicker({
@@ -38,11 +42,14 @@ export function RootPicker({
   return (
     <Select
       label={label}
-      options={roots.map((root) => ({
-        value: root.id,
-        label: `${root.path} on ${names.get(root.nodeId) ?? root.nodeId} · ${freeOf(root, nodes)}`,
-        leading: <LevelChip level={healthOfRoot(root, nodes, levelled)?.level} />,
-      }))}
+      options={roots.map((root) => {
+        const level = healthOfRoot(root, nodes, levelled)?.level;
+        return {
+          value: root.id,
+          label: `${levelWord(level)}${root.path} on ${names.get(root.nodeId) ?? root.nodeId} · ${freeOf(root, nodes)}`,
+          leading: level === null || level === undefined ? undefined : dotOf(level),
+        };
+      })}
       value={value}
       onValueChange={onValueChange}
     />

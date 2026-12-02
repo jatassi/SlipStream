@@ -1,7 +1,5 @@
-import { Collapsible } from "@base-ui/react/collapsible";
+import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@jatassi/kit";
 import { type ReactNode, useId } from "react";
-
-import { Chevron } from "./chevron";
 
 /**
  * A card whose title opens and closes its body. The header keeps aside, such
@@ -22,22 +20,19 @@ export function DisclosureCard({
 }) {
   const titleId = useId();
   return (
-    <Collapsible.Root
-      open={open}
-      onOpenChange={onOpenChange}
-      render={<section aria-labelledby={titleId} />}
-      className="overflow-hidden rounded-card bg-fill ring-1 ring-hairline ring-inset"
+    <section
+      aria-labelledby={titleId}
+      className="overflow-hidden rounded-card bg-lift-content ring-1 ring-line ring-inset"
     >
-      <div className="flex min-h-11 items-center gap-3 px-4">
-        <h3 id={titleId} className="flex-1 font-semibold text-ink-1">
-          <Collapsible.Trigger className="group -mx-2 inline-flex h-(--control-height) items-center gap-1.5 rounded-item px-2">
-            <Chevron />
-            {title}
-          </Collapsible.Trigger>
-        </h3>
-        {aside}
-      </div>
-      <Collapsible.Panel className="border-t border-hairline">{children}</Collapsible.Panel>
-    </Collapsible.Root>
+      <Collapsible open={open} onOpenChange={onOpenChange}>
+        <div className="flex min-h-11 items-center gap-3 px-2">
+          <h3 id={titleId} className="min-w-0 flex-1 font-title text-text">
+            <CollapsibleTrigger>{title}</CollapsibleTrigger>
+          </h3>
+          {aside}
+        </div>
+        <CollapsiblePanel className="border-t border-line">{children}</CollapsiblePanel>
+      </Collapsible>
+    </section>
   );
 }

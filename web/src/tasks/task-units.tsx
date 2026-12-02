@@ -25,7 +25,7 @@ function columnsOf(clock: Clock): readonly [Column<TasksUnit>, ...Column<TasksUn
       header: "Last outcome",
       cell: (unit) =>
         unit.outcome === null ? (
-          <span className="text-ink-3">Not run yet</span>
+          <span className="text-muted">Not run yet</span>
         ) : (
           <OutcomeChip outcome={unit.outcome} />
         ),
@@ -35,7 +35,7 @@ function columnsOf(clock: Clock): readonly [Column<TasksUnit>, ...Column<TasksUn
       header: "Last success",
       cell: (unit) =>
         unit.lastSuccessAt === null ? (
-          <span className="text-ink-3">Never</span>
+          <span className="text-muted">Never</span>
         ) : (
           <PlainTime at={unit.lastSuccessAt} form="clock" zone={clock.zone} data />
         ),
@@ -44,7 +44,7 @@ function columnsOf(clock: Clock): readonly [Column<TasksUnit>, ...Column<TasksUn
       id: "cause",
       header: "Cause",
       hideBelow: 760,
-      cell: (unit) => <span className="text-ink-2">{causeOf(unit)}</span>,
+      cell: (unit) => <span className="text-muted">{causeOf(unit)}</span>,
     },
   ];
 }

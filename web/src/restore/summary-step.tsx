@@ -59,7 +59,7 @@ export function SummaryStep({
   const { busy, restore } = useConfirm(flow, step);
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-ink-1">{summarySentence(summary, clock)}</p>
+      <p className="text-text">{summarySentence(summary, clock)}</p>
       {summary.newMachine ? (
         <>
           <NewMachine summary={summary} off={off} setOff={setOff} {...ticks} />

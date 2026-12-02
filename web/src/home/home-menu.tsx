@@ -1,4 +1,3 @@
-import { MoreHorizontalIcon } from "@hugeicons/core-free-icons";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useState } from "react";
 
@@ -23,7 +22,7 @@ function RowsField() {
   }
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-ink-2">How many entries Needs you, Jobs and Recent each show.</p>
+      <p className="text-muted">How many entries Needs you, Jobs and Recent each show.</p>
       <SettingField
         field={rows}
         onSave={async (value) => {
@@ -44,7 +43,7 @@ export function HomeMenu() {
     <>
       <Menu
         label="Home options"
-        trigger={<IconButton icon={MoreHorizontalIcon} label="Home options" />}
+        trigger={<IconButton icon="more" label="Home options" />}
         items={[
           {
             label: "Rows on Home…",

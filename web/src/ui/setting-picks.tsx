@@ -1,5 +1,3 @@
-import { Field } from "@base-ui/react/field";
-import { Input } from "@base-ui/react/input";
 import { useState } from "react";
 
 import type { SettingChoiceField, SettingTimes } from "../api/gen/model";
@@ -13,10 +11,9 @@ import {
   type Kind,
   SaveButton,
   defaultHint,
-  inputLook,
+  SettingInput,
   labelLook,
   onSubmit,
-  unitLook,
 } from "./setting-kind";
 import { useShell } from "./shell-context";
 
@@ -109,15 +106,15 @@ function TimeInput({
   onChange: (value: string) => void;
 }) {
   return (
-    <Field.Root invalid={invalid} disabled={disabled} className="flex items-center gap-2">
-      <Field.Label className={unitLook}>{label}</Field.Label>
-      <Input
-        type="time"
-        value={value}
-        onValueChange={onChange}
-        className={`[color-scheme:dark] ${inputLook}`}
-      />
-    </Field.Root>
+    <SettingInput
+      label={label}
+      invalid={invalid}
+      disabled={disabled}
+      type="time"
+      value={value}
+      onValueChange={onChange}
+      className="w-auto [color-scheme:dark]"
+    />
   );
 }
 
@@ -154,9 +151,7 @@ function WindowControl({ field, busy, invalid, disabled, submit, onEdit }: Contr
               edit({ ...times, end });
             }}
           />
-          <span className="text-body text-ink-3 in-data-[density=touch]:text-body-touch">
-            {field.zone}
-          </span>
+          <span className="text-body text-muted">{field.zone}</span>
           <SaveButton
             shown={times.start !== field.value.start || times.end !== field.value.end}
             busy={busy}

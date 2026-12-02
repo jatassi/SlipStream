@@ -1,4 +1,3 @@
-import { ArrowRight01Icon } from "@hugeicons/core-free-icons";
 import { Link } from "@tanstack/react-router";
 
 import type { HealthReport } from "../api/gen/model";
@@ -30,7 +29,7 @@ export function Health({ report }: { report: HealthReport }) {
                 {...(category.unread !== undefined && {
                   meta: `SlipStream couldn't check ${category.phrase}. It shows what the last successful check found.`,
                 })}
-                trailing={<Icon icon={ArrowRight01Icon} className="size-4" />}
+                trailing={<Icon icon="chevron-right" />}
                 render={<Link to="/health" hash={category.id} preload={false} />}
               />
             ))}

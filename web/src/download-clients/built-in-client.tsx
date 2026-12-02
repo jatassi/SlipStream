@@ -60,7 +60,7 @@ const totalsWords = ({ torrents: held, totals }: Card): string =>
 export function BuiltInClient({ card }: { card: Card }) {
   return (
     <article aria-label={`Built-in client on ${card.nodeName}`} className="flex flex-col gap-3">
-      <h4 className="font-semibold text-ink-1">Built-in client</h4>
+      <h4 className="font-title text-text">Built-in client</h4>
       <ClientVerdict card={card} />
       <RoutedHere trackers={card.trackers} />
       <Details summary={totalsWords(card)}>
@@ -68,11 +68,11 @@ export function BuiltInClient({ card }: { card: Card }) {
           <Machinery card={card} />
         </div>
       </Details>
-      <footer className="flex flex-col gap-1 text-meta text-ink-3 in-data-[density=touch]:text-body-touch">
+      <footer className="flex flex-col gap-1 text-small text-muted">
         <Link
           to="/nodes/$nodeId/torrent-client"
           params={{ nodeId: card.nodeId }}
-          className="text-ink-2 underline hover:text-ink-1"
+          className="text-muted underline hover:text-text"
         >
           Torrent client settings on {card.nodeName}
         </Link>

@@ -3,9 +3,9 @@ import type { ReactNode } from "react";
 import type { UpdatesNoteBlock, UpdatesNoteSpan, UpdatesRelease } from "../../api/gen/model";
 import { Data } from "../../ui/data";
 import { PlainTime } from "../../ui/relative-time";
-import { Section } from "../../ui/section";
+import { Tray } from "../../ui/tray";
 
-const linkLook = "text-ink-1 underline decoration-ink-3 underline-offset-4 hover:decoration-ink-1";
+const linkLook = "text-text underline decoration-muted underline-offset-4 hover:decoration-text";
 
 function Span({ span }: { span: UpdatesNoteSpan }) {
   switch (span.kind) {
@@ -60,7 +60,7 @@ function blocksOf(notes: readonly UpdatesNoteBlock[]): ReactNode[] {
     if (block.kind === "heading") {
       const Heading = headingOf(block.level);
       out.push(
-        <Heading key={index} className="font-semibold text-ink-1">
+        <Heading key={index} className="font-title text-text">
           {spansOf(block)}
         </Heading>,
       );
@@ -78,17 +78,17 @@ export function WhatsNew({ releases }: { releases: readonly UpdatesRelease[] }) 
     return null;
   }
   return (
-    <Section title="What's new">
+    <Tray title="What's new">
       <div className="flex flex-col gap-6">
         {releases.map((release) => (
           <article
             key={release.version}
             aria-labelledby={`release-${release.version}`}
-            className="flex flex-col gap-2 text-ink-2"
+            className="flex flex-col gap-2 text-muted"
           >
-            <h3 className="flex flex-wrap items-baseline gap-x-3 font-semibold text-ink-1">
+            <h3 className="flex flex-wrap items-baseline gap-x-3 font-title text-text">
               <span id={`release-${release.version}`}>{release.version}</span>
-              <span className="font-normal text-ink-3">
+              <span className="font-body text-muted">
                 <PlainTime at={release.published} form="clock" />
               </span>
             </h3>
@@ -96,6 +96,6 @@ export function WhatsNew({ releases }: { releases: readonly UpdatesRelease[] }) 
           </article>
         ))}
       </div>
-    </Section>
+    </Tray>
   );
 }

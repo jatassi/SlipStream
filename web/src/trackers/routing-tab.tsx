@@ -39,6 +39,6 @@ export function RoutingTab({ tracker }: { tracker: TrackersTrackerItem }) {
   return privacy === "private" ? (
     <Routes tracker={tracker} />
   ) : (
-    <p className={`${contentLook} text-ink-2`}>{unroutedWords(tracker.name, privacy)}</p>
+    <p className={`${contentLook} text-muted`}>{unroutedWords(tracker.name, privacy)}</p>
   );
 }

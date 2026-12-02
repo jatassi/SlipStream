@@ -45,7 +45,7 @@ function Unaccepted({
   }
   return (
     <div className="flex flex-col gap-2">
-      <h3 className="text-body font-semibold text-ink-2">Not accepted</h3>
+      <h3 className="text-body font-title text-muted">Not accepted</h3>
       <List label="Not accepted">
         {keys.map((key) => (
           <ListRow
@@ -77,7 +77,7 @@ export function QualityLists({ draft, onChange }: SectionProps<TargetDraft>) {
   return (
     <div ref={section} className="flex flex-col gap-5">
       {rankedOf(draft.order).length === 0 ? (
-        <p className="rounded-card bg-glass px-4 py-3 text-ink-2 ring-1 ring-hairline ring-inset">
+        <p className="rounded-card bg-lift-content px-4 py-3 text-muted">
           This Target accepts no quality yet. Tick one below to rank it.
         </p>
       ) : (

@@ -25,7 +25,7 @@ function useTime({ at, zone, form, data = false }: TimeProps) {
   return {
     words: timeForms[form satisfies ValueForm](placeOf(at, clock)),
     moment: momentWords(at, clock).join("\n"),
-    className: data ? `${dataFont} text-data` : "tabular-nums",
+    className: data ? `${dataFont} text-small` : "tabular-nums",
   };
 }
 

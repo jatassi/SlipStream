@@ -35,7 +35,7 @@ export function ListArea(parts: Parts & { className: string }) {
     <div
       ref={list}
       aria-busy={listing.loading}
-      className={`flex flex-col overflow-hidden rounded-card bg-glass ring-1 ring-hairline ring-inset ${className}`}
+      className={`flex flex-col overflow-hidden rounded-card bg-lift-content ${className}`}
     >
       {state.creating !== null && (
         <NewFolderRow

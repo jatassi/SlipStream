@@ -138,9 +138,7 @@ test("a failed Add says the server's reason in a toast", async () => {
   });
   await openSheet();
   await userEvent.click(sheet().getByRole("button", { name: "Add Film" }));
-  await expect
-    .element(notifications().getByRole("dialog"))
-    .toMatchTextContent(/^Failed.+didn't respond/u);
+  await expect.element(notifications()).toMatchTextContent(/^Failed.+didn't respond/u);
   await expect.element(sheet().getByRole("button", { name: "Add Film" })).toBeEnabled();
 });
 

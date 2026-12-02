@@ -1,4 +1,3 @@
-import { MoreHorizontalIcon } from "@hugeicons/core-free-icons";
 import { useState } from "react";
 
 import type { ReachabilityExposureView } from "../api/gen/model";
@@ -34,7 +33,7 @@ export function RouteMenu({ exposure }: { exposure: ReachabilityExposureView }) 
     <>
       <Menu
         label={label}
-        trigger={<IconButton icon={MoreHorizontalIcon} label={label} />}
+        trigger={<IconButton icon="more" label={label} />}
         items={itemsOf(
           exposure,
           () => {

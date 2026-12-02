@@ -55,7 +55,7 @@ export function ProfileDialog({
       <Dialog title={`Change the Profile of ${named}`} open={open} onOpenChange={onOpenChange}>
         <div className="flex flex-col gap-4">
           <ProfilePicker profiles={profiles} value={picked} onValueChange={setPicked} />
-          <p className="text-ink-2">
+          <p className="text-muted">
             {`A ${type.work.one.toLowerCase()} with its own Edition list keeps it. Select Next to see what changes before anything is saved.`}
           </p>
           <AttemptActions

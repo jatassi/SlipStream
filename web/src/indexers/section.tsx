@@ -9,7 +9,7 @@ import {
 import { ensureQuery } from "../api/query-client";
 import type { SettingsSection } from "../settings/section";
 import { Empty } from "../ui/empty";
-import { Section } from "../ui/section";
+import { Tray } from "../ui/tray";
 import { AddIndexerButton } from "./add/add-button";
 import { SectionTail, loadSectionTail } from "./section-tail";
 import { TrackerGroup, UngroupedIndexers, trackersQuery, useTrackerGroups } from "./tracker-group";
@@ -23,7 +23,7 @@ function IndexersSection() {
   const { nodes } = useListNodesSuspense().data;
   return (
     <>
-      <Section
+      <Tray
         title="Indexers"
         count={indexers.length}
         action={indexers.length === 0 ? undefined : addIndexer}
@@ -34,7 +34,7 @@ function IndexersSection() {
               No Indexers yet. Every search uses each Indexer added here that is on.
             </Empty>
           ) : (
-            <p className="text-ink-1">{summaryOf(indexers)}</p>
+            <p className="text-text">{summaryOf(indexers)}</p>
           )}
           {groups.length === 1 && groups[0]?.tracker === null ? (
             <UngroupedIndexers indexers={indexers} nodes={nodes} />
@@ -49,7 +49,7 @@ function IndexersSection() {
             ))
           )}
         </div>
-      </Section>
+      </Tray>
       <SectionTail />
     </>
   );

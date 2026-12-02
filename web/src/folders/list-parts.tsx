@@ -1,4 +1,3 @@
-import { FolderAddIcon } from "@hugeicons/core-free-icons";
 import { type KeyboardEvent, useId } from "react";
 
 import { Button } from "../ui/button";
@@ -28,9 +27,9 @@ export function NewFolderRow({
 }) {
   const errorId = useId();
   return (
-    <div className="shadow-[inset_0_-1px_0_var(--color-hairline)]">
+    <div className="shadow-[inset_0_-1px_0_var(--line)]">
       <div className={`${row} min-h-(--row-height)`}>
-        <Icon icon={FolderAddIcon} className="size-4.5 shrink-0 text-ink-2" />
+        <Icon icon="folder-add" className="shrink-0 text-muted" />
         <input
           ref={selectOnMount}
           aria-label="New folder name"
@@ -43,7 +42,7 @@ export function NewFolderRow({
             onName(event.target.value);
           }}
           onKeyDown={onKeyDown}
-          className="h-7 min-w-0 flex-1 rounded-item bg-well px-2 text-body text-ink-1 ring-1 ring-hairline ring-inset in-data-[density=touch]:h-(--control-height) in-data-[density=touch]:text-input-touch"
+          className="h-7 min-w-0 flex-1 rounded-field bg-well px-2 text-body text-text ring-1 ring-line ring-inset"
         />
         <Button size="small" look="ghost" onClick={onCancel}>
           Cancel
@@ -53,7 +52,7 @@ export function NewFolderRow({
         </Button>
       </div>
       {folder.error !== null && (
-        <p id={errorId} className="px-4 pb-2 text-meta text-fail-ink">
+        <p id={errorId} className="px-4 pb-2 text-small text-bad-text">
           {folder.error}
         </p>
       )}

@@ -1,7 +1,5 @@
 # Product
 
-<!-- impeccable:product-schema 1 -->
-
 ## Platform
 
 web
@@ -45,13 +43,13 @@ Success for an Admin: Works arrive at every wanted Edition and Target without ba
 - Identity: one Account system. Admin is a permission on an Account. Sign-in is an email plus a 4-digit PIN or a passkey; only Admins issue Signup and Reset links; a fresh install prints a Setup code. Scripts use an API key. Email goes over generic SMTP.
 - v1 data comes forward through a one-shot importer.
 - Architecture is locked in [docs/adr/](docs/adr/).
-- The visual direction is settled by [UI redesign direction](https://github.com/jatassi/SlipStream/issues/25), and [DESIGN.md](DESIGN.md) records the design system distilled from it and the per-surface prototypes ([Design system and DESIGN.md](https://github.com/jatassi/SlipStream/issues/94)). [Design system and app shell](https://github.com/jatassi/SlipStream/issues/136) re-extracted it from the shipped kit and shells.
+- The design source is `@jatassi/kit` in jatassi/frontend-design, which follows the maintainer's taste profile, `taste/profile.md` in that repo ([ADR 0034](docs/adr/0034-slipstreams-screens-are-built-from-jatassi-kit-on-ui-sdk.md)). Its docs ship at `web/node_modules/@jatassi/kit/docs/`. [DESIGN.md](DESIGN.md) holds only what SlipStream adds on top of the kit, and where the two disagree the kit wins.
 
 ## Brand Commitments
 
 - The name is SlipStream, written with a capital second S.
 - UI copy names each glossary concept by its `_In UI_` line in [GLOSSARY.md](GLOSSARY.md) and follows [WRITING.md](WRITING.md). A movie or series, not a title or show. A Target, not a quality version. A Node, not an instance. A Member, not a user.
-- The colour palette and the logo (P-017) are settled in [DESIGN.md](DESIGN.md). The logo masters live in `brand/`.
+- The colour palette comes from the kit's tokens. The logo (P-017) is settled in DESIGN.md's Logo section, and its masters live in `brand/`.
 
 ## Evidence on Hand
 

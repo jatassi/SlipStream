@@ -10,7 +10,7 @@ export function TaskTuning({ task, tuning }: { task: TasksTask; tuning: readonly
     <Section title="When it runs">
       <SettingGroup>
         <div className="flex flex-col gap-3">
-          <p className="text-(length:--body-size) text-ink-1">{task.cadence.words}</p>
+          <p className="text-body text-text">{task.cadence.words}</p>
           <TaskCadence task={task.id} variant="full" />
         </div>
         {task.overdue && (

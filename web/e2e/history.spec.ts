@@ -10,7 +10,7 @@ test.describe.configure({ timeout: 120_000 });
 async function clearHistory(page: Page): Promise<void> {
   await page.getByRole("button", { name: "History options" }).click();
   await page
-    .getByRole(isPhone(page) ? "button" : "menuitem", {
+    .getByRole("menuitem", {
       name: "Clear History…",
     })
     .click();

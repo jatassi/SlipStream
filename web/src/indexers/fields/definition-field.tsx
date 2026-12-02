@@ -21,10 +21,8 @@ function Help({ label, help }: { label: string; help: string | null }) {
   }
   return (
     <div className="flex flex-col gap-1">
-      {label !== "" && <p className="font-semibold text-ink-2">{label}</p>}
-      <p className="max-w-[64ch] text-meta text-ink-3 in-data-[density=touch]:text-body-touch">
-        {helpText(help)}
-      </p>
+      {label !== "" && <p className="font-title text-muted">{label}</p>}
+      <p className="max-w-[64ch] text-small text-muted">{helpText(help)}</p>
     </div>
   );
 }
@@ -44,13 +42,13 @@ export function SolverHint({
     return null;
   }
   return (
-    <p className="max-w-[64ch] text-ink-2">
+    <p className="max-w-[64ch] text-muted">
       {name} is behind a browser challenge. {home.name} needs a Challenge solver to get past it, or
       a cookie pasted from a browser on the same network.{" "}
       <Link
         to="/nodes/$nodeId/searching"
         params={{ nodeId: home.id }}
-        className="rounded-item font-medium text-ink-1 underline-offset-4 hover:underline"
+        className="rounded-field font-strong text-text underline-offset-4 hover:underline"
       >
         Set a Challenge solver on {home.name}
       </Link>

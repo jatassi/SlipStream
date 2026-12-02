@@ -14,7 +14,7 @@ import { ensureQuery, freshQuery } from "../api/query-client";
 import { scansLeft } from "../subtitles/scan-words";
 import { useSubtitleWrites } from "../subtitles/settings-api";
 import { Chip } from "../ui/chip";
-import { Section } from "../ui/section";
+import { Tray } from "../ui/tray";
 import { SettingField } from "../ui/setting-field";
 
 const mapSlots = "subtitles.mapSlots";
@@ -47,12 +47,12 @@ function NodeCard({ node, scans }: { node: NodesNode; scans: SubtitlesScans | un
   return (
     <section
       aria-label={node.name}
-      className="flex flex-col gap-3 rounded-card bg-glass p-4 ring-1 ring-hairline ring-inset"
+      className="flex flex-col gap-3 rounded-card bg-lift-content p-4"
     >
-      <h3 className="flex flex-wrap items-center gap-2 font-semibold text-ink-1">
+      <h3 className="flex flex-wrap items-center gap-2 font-title text-text">
         <Chip look="outline">{node.name}</Chip>
       </h3>
-      {scans !== undefined && <p className="text-ink-2">{scansLeft(node.name, scans.left)}</p>}
+      {scans !== undefined && <p className="text-muted">{scansLeft(node.name, scans.left)}</p>}
       <SettingField
         field={slotsField(settings)}
         onSave={(value) => saveNodeSetting(node.id, mapSlots, value)}
@@ -66,7 +66,7 @@ export function NodeCards() {
   const { lead } = useGetSubtitleSettingsSuspense().data;
   const nodes = useListNodesSuspense().data.nodes.filter((node) => isStorage(node));
   return (
-    <Section title="Storage Nodes">
+    <Tray title="Storage Nodes">
       <div className="flex flex-col gap-3">
         {nodes.map((node) => (
           <NodeCard
@@ -76,6 +76,6 @@ export function NodeCards() {
           />
         ))}
       </div>
-    </Section>
+    </Tray>
   );
 }

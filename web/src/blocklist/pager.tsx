@@ -20,7 +20,7 @@ export function Pager({
   }
   return (
     <nav aria-label="Pages" className="mt-4 flex items-center gap-2">
-      <span className="mr-auto text-meta text-ink-3">
+      <span className="mr-auto text-small text-muted">
         {shown === 0 ? `${total} in all` : `${offset + 1} to ${offset + shown} of ${total}`}
       </span>
       <Button

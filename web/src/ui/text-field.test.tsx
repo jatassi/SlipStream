@@ -36,3 +36,10 @@ test("the PIN moves to its next digit as it is typed", async () => {
   await userEvent.keyboard("12");
   await expect.element(page.getByRole("textbox", { name: "PIN digit 3 of 4" })).toHaveFocus();
 });
+
+test("a whole PIN filled into its first box fills every box", async () => {
+  renderKit(<NameForm />);
+  await userEvent.fill(page.getByRole("textbox", { name: "PIN", exact: true }), "4821");
+  await expect.element(page.getByRole("textbox", { name: "PIN", exact: true })).toHaveValue("4");
+  await expect.element(page.getByRole("textbox", { name: "PIN digit 4 of 4" })).toHaveValue("1");
+});

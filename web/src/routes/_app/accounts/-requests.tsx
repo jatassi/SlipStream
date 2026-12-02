@@ -11,7 +11,7 @@ import {
 } from "../../../api/gen/query/requests/requests";
 import { countWords, nounOf } from "../../../format";
 import { submitErrors, useAppForm } from "../../../ui/form";
-import { Section } from "../../../ui/section";
+import { Tray } from "../../../ui/tray";
 
 /** This week's use of one type's limit: "2 of 5 movies this week". */
 function weekWords({ used, limit, noun }: RequestsMemberLimit): string {
@@ -84,8 +84,8 @@ export function Requests({ account }: { account: IdentityAccountRow }) {
     return null;
   }
   return (
-    <Section title="Requests">
+    <Tray title="Requests">
       <RequestsForm account={account} />
-    </Section>
+    </Tray>
   );
 }

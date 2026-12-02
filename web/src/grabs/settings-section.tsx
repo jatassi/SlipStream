@@ -99,13 +99,13 @@ function seconds(field: Field): number {
   return field.value;
 }
 
-const noteLook = "text-meta text-ink-3 in-data-[density=touch]:text-body-touch";
+const noteLook = "text-small text-muted";
 
 /** "Stop searching again after [3 failed Grabs] in [7 days]", each value saved on its own. */
 function StopLine({ settings, save }: { settings: readonly Field[]; save: Save }) {
   return (
     <div className="flex flex-col gap-1">
-      <p className="flex flex-wrap items-center gap-x-1.5 text-ink-1">
+      <p className="flex flex-wrap items-center gap-x-1.5 text-text">
         Stop searching again after
         <SettingField
           field={fieldOf(settings, keys.stopCount)}
@@ -160,7 +160,7 @@ function AutomaticSearchSection() {
   return (
     <Section title="Automatic search">
       <div className="flex flex-col gap-5">
-        <p className="text-ink-2">
+        <p className="text-muted">
           {leadSentence(
             {
               on: on(keys.backlogOn),

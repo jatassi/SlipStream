@@ -2,7 +2,7 @@ import type { IndexersIndexerCatalog } from "../../api/gen/model";
 import { useGetIndexerCatalogSuspense } from "../../api/gen/query/indexers/indexers";
 import { type Clock, useClock } from "../../ui/clock";
 import { Details } from "../../ui/details";
-import { Section } from "../../ui/section";
+import { Tray } from "../../ui/tray";
 import { whenWords } from "../../ui/time-words";
 import { RefreshNow } from "../add/not-yet";
 import { Cadences } from "./cadences";
@@ -25,7 +25,7 @@ export function CatalogSection() {
   const catalog = useGetIndexerCatalogSuspense().data;
   const clock = useClock();
   return (
-    <Section title="Indexer catalog">
+    <Tray title="Indexer catalog">
       <div className="flex flex-col gap-5">
         <Details summary={refreshWords(catalog, clock)} action={<RefreshNow />}>
           <div className="mt-2 flex w-full flex-col gap-4">
@@ -35,6 +35,6 @@ export function CatalogSection() {
         </Details>
         <CustomDefinitions catalog={catalog} />
       </div>
-    </Section>
+    </Tray>
   );
 }

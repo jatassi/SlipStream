@@ -1,4 +1,3 @@
-import { ArrowRight01Icon } from "@hugeicons/core-free-icons";
 import { useState } from "react";
 
 import type { HealthCategoryID, HealthItem } from "../api/gen/model";
@@ -22,14 +21,14 @@ export function PhoneItem({ category, item }: { category: HealthCategoryID; item
       trigger={
         <button
           type="button"
-          className={`flex min-h-(--control-height) w-full items-center gap-3 rounded-card px-4 py-3 text-left text-(length:--body-size) leading-(--body-line-height) ${look.row}`}
+          className={`flex min-h-(--control-height) w-full items-center gap-3 rounded-card px-4 py-3 text-left text-body ${look.row}`}
         >
           {chip}
           <span className="min-w-0 flex-1">
-            <span className="block truncate font-semibold">{item.subject}</span>
+            <span className="block truncate font-title">{item.subject}</span>
             <span className={`line-clamp-2 ${look.dim}`}>{item.text}</span>
           </span>
-          <Icon icon={ArrowRight01Icon} className={`size-4 shrink-0 ${look.dim}`} />
+          <Icon icon="chevron-right" className={`shrink-0 ${look.dim}`} />
         </button>
       }
     >

@@ -1,12 +1,10 @@
-import { Alert02Icon } from "@hugeicons/core-free-icons";
-
 import { useGetRequestSettingsSuspense } from "../api/gen/query/requests/requests";
 import { type Noun, countWords } from "../format";
 import { withFieldGroup } from "../ui/form";
 import { errorText } from "../ui/form-context";
 import { Icon } from "../ui/icon";
 import { Segmented } from "../ui/segmented";
-import { AmountInput, controlRow, labelLook, unitLook } from "../ui/setting-kind";
+import { AmountInput, labelLook, unitLook } from "../ui/setting-kind";
 import { Switch } from "../ui/switch";
 
 /** A requestable Content Type, its default limit (null for No limit) and an optional line under its name. */
@@ -91,19 +89,18 @@ function OwnLimit({
 }) {
   const weekly = weeklyOf(amount);
   return (
-    <div className={controlRow}>
-      <AmountInput
-        label={`${capital(noun.one)} Request limit`}
-        value={amount}
-        invalid={marked && weekly === undefined}
-        disabled={false}
-        inputMode="numeric"
-        onChange={onAmount}
-      />
+    <AmountInput
+      label={`${capital(noun.one)} Request limit`}
+      value={amount}
+      invalid={marked && weekly === undefined}
+      disabled={false}
+      inputMode="numeric"
+      onChange={onAmount}
+    >
       <span className={unitLook}>
         {weekly === 0 ? "Always ask me" : `${weekly === 1 ? noun.one : noun.many} a week`}
       </span>
-    </div>
+    </AmountInput>
   );
 }
 
@@ -125,7 +122,7 @@ function LimitRow({
   return (
     <fieldset className="flex flex-col gap-2">
       <legend className={labelLook}>{label}</legend>
-      {type.detail !== undefined && <p className="text-meta text-ink-3">{type.detail}</p>}
+      {type.detail !== undefined && <p className="text-small text-muted">{type.detail}</p>}
       <Segmented
         label={label}
         options={choices}
@@ -135,7 +132,7 @@ function LimitRow({
         }}
       />
       {choice === "default" && (
-        <p className="text-meta text-ink-3">{defaultSentence(type.default, noun)}</p>
+        <p className="text-small text-muted">{defaultSentence(type.default, noun)}</p>
       )}
       {choice === "own" && (
         <OwnLimit
@@ -176,8 +173,8 @@ function RequestLimits({
         />
       ))}
       {error !== undefined && (
-        <p role="alert" className="flex items-center gap-1.5 text-meta text-fail-ink">
-          <Icon icon={Alert02Icon} className="size-3.5 shrink-0" />
+        <p role="alert" className="flex items-center gap-1.5 text-small text-bad-text">
+          <Icon icon="alert" className="size-3.5 shrink-0" />
           {error}
         </p>
       )}
@@ -220,7 +217,7 @@ export const RequestGrantFields = withFieldGroup({
                 checked={field.state.value}
                 onCheckedChange={field.handleChange}
               />
-              <p className="text-meta text-ink-3">
+              <p className="text-small text-muted">
                 Each week, Requests up to the limits below are approved without waiting for an
                 Admin.
               </p>

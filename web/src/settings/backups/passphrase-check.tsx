@@ -1,4 +1,3 @@
-import { Tick02Icon } from "@hugeicons/core-free-icons";
 import { useState } from "react";
 
 import { sentenceOf } from "../../api/errors";
@@ -17,8 +16,8 @@ function Answered({ answer }: { answer: Answer }) {
   return (
     <>
       {answer.checked === "matches" && (
-        <output className="flex items-center gap-1.5 text-ink-1">
-          <Icon icon={Tick02Icon} className="size-4 shrink-0 text-ok" />
+        <output className="flex items-center gap-1.5 text-text">
+          <Icon icon="check" className="shrink-0 text-ok" />
           That&apos;s your current passphrase.
         </output>
       )}

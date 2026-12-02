@@ -1,4 +1,3 @@
-import { MoreHorizontalIcon } from "@hugeicons/core-free-icons";
 import { useState } from "react";
 
 import { IconButton } from "../ui/icon-button";
@@ -16,7 +15,7 @@ export function HistoryMenu() {
     <>
       <Menu
         label="History options"
-        trigger={<IconButton icon={MoreHorizontalIcon} label="History options" />}
+        trigger={<IconButton icon="more" label="History options" />}
         items={[
           {
             label: "Keep history for…",

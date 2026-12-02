@@ -4,7 +4,6 @@ import type { Page } from "@playwright/test";
 
 import { type World, expect, test } from "./fixtures.ts";
 import { add } from "./library.ts";
-import { isPhone } from "./shell.ts";
 import { clickWhenStill } from "./still.ts";
 
 test.use({ scenario: "conversion" });
@@ -58,8 +57,7 @@ async function waiting(world: World) {
 }
 
 /** A row's "…" menu item, an action sheet's button on phone. */
-const rowAction = (page: Page, name: string) =>
-  page.getByRole(isPhone(page) ? "button" : "menuitem", { name, exact: true });
+const rowAction = (page: Page, name: string) => page.getByRole("menuitem", { name, exact: true });
 
 /** Whether a waiting row's menu offers Move up, read with the menu open. */
 async function offersMoveUp(page: Page, title: string): Promise<boolean> {

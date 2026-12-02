@@ -88,7 +88,7 @@ function Picked({
 }) {
   return (
     <div className="flex flex-wrap items-center gap-3">
-      <p className="flex-1 font-semibold">{row.label}</p>
+      <p className="flex-1 font-title">{row.label}</p>
       <Button look="ghost" size="small" onClick={onBack}>
         Pick another {type.work.one.toLowerCase()}
       </Button>

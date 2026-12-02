@@ -15,7 +15,7 @@ const subjectOf = (signal: Signal, names: Names) => {
 function Held({ row, names }: { row: Row; names: Names }) {
   return (
     <li className="flex min-w-0 flex-col gap-0.5 py-1.5">
-      <span className="truncate font-semibold">{names.work(row.workId) ?? row.name}</span>
+      <span className="truncate font-title">{names.work(row.workId) ?? row.name}</span>
       <span className="truncate opacity-80">
         <Data>{row.name}</Data> · {names.node(row.nodeId)}
       </span>
@@ -36,7 +36,7 @@ export function Signals({ signals, names }: { signals: readonly Signal[]; names:
               subject={subjectOf(signal, names)}
               verdict={signal.verdict}
             >
-              <ul className="flex flex-col text-(length:--body-size) leading-(--body-line-height)">
+              <ul className="flex flex-col text-body">
                 {signal.rows.map((row) => (
                   <Held key={row.id} row={row} names={names} />
                 ))}

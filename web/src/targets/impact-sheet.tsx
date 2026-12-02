@@ -38,7 +38,7 @@ function Choice({ value, onChange }: { value: Unwanted; onChange: (next: Unwante
         value={value}
         onValueChange={onChange}
       />
-      <p className="text-meta text-ink-3 in-data-[density=touch]:text-body-touch">
+      <p className="text-small text-muted">
         A Kept file stays in the library, flagged, with &quot; (extra 1)&quot; after its name.
       </p>
     </div>
@@ -53,12 +53,12 @@ function Renames({ impact }: { impact: TargetsImpact }) {
         <ul aria-label="Renamed files" className="flex flex-col gap-3">
           {impact.renames.map((work) => (
             <li key={work.workId} className="flex flex-col gap-1">
-              <span className="font-medium text-ink-1">{work.title}</span>
+              <span className="font-strong text-text">{work.title}</span>
               <ul aria-label={work.title} className="flex flex-col gap-2">
                 {work.files.map((file) => (
                   <li key={file.fileId} className="flex flex-col [overflow-wrap:anywhere]">
-                    <del className={`${dataFont} text-ink-3 decoration-ink-4`}>{file.from}</del>
-                    <ins className={`${dataFont} text-ink-1 no-underline`}>{file.to}</ins>
+                    <del className={`${dataFont} text-muted decoration-faint`}>{file.from}</del>
+                    <ins className={`${dataFont} text-text no-underline`}>{file.to}</ins>
                   </li>
                 ))}
               </ul>
@@ -86,7 +86,7 @@ function ImpactBody({
   return (
     <div className="flex flex-col gap-4">
       {changed && <Changed />}
-      <ul aria-label="What changes" className="flex flex-col gap-1.5 text-ink-1">
+      <ul aria-label="What changes" className="flex flex-col gap-1.5 text-text">
         {lines.length === 0 ? (
           <li>This change doesn&apos;t affect any files.</li>
         ) : (

@@ -1,4 +1,3 @@
-import { FileUploadIcon } from "@hugeicons/core-free-icons";
 import { type DragEvent, useId, useRef, useState } from "react";
 
 import { Button } from "./button";
@@ -15,7 +14,7 @@ type Props = {
 
 function Description({ id, text }: { id: string; text: string | undefined }) {
   return text === undefined ? null : (
-    <p id={id} className="text-meta text-ink-3 in-data-[density=touch]:text-body-touch">
+    <p id={id} className="text-small text-muted">
       {text}
     </p>
   );
@@ -60,14 +59,12 @@ export function FileField({ label, accept, description, onFile }: Props) {
   return (
     <fieldset
       {...drop.handlers}
-      className={`-m-2 flex flex-col gap-1.5 rounded-item p-2 transition-shadow duration-200 ease-standard ${drop.over ? "ring-2 ring-glow" : ""}`}
+      className={`-m-2 flex flex-col gap-1.5 rounded-field p-2 transition-shadow duration-200 ease-kit ${drop.over ? "ring-2 ring-text" : ""}`}
     >
-      <legend className="mb-1.5 text-body font-semibold text-ink-2 in-data-[density=touch]:text-body-touch in-data-[density=touch]:font-semibold">
-        {label}
-      </legend>
+      <legend className="mb-1.5 text-body font-title text-muted">{label}</legend>
       <div className="flex min-w-0 items-center gap-3">
         <Button
-          icon={FileUploadIcon}
+          icon="file-upload"
           aria-describedby={description === undefined ? undefined : descriptionId}
           onClick={() => {
             input.current?.click();
@@ -75,7 +72,7 @@ export function FileField({ label, accept, description, onFile }: Props) {
         >
           Choose a file
         </Button>
-        {chosen !== undefined && <Data className="truncate text-ink-2">{chosen}</Data>}
+        {chosen !== undefined && <Data className="truncate text-muted">{chosen}</Data>}
       </div>
       <input
         ref={input}

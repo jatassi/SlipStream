@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 import { z } from "zod";
 
 import { type World, expect, test } from "./fixtures.ts";
-import { isPhone } from "./shell.ts";
+import { isPhone, nodeRowName } from "./shell.ts";
 import { clickWhenStill } from "./still.ts";
 
 test.use({ scenario: "home" });
@@ -15,17 +15,11 @@ const namesOf = async (world: World): Promise<string[]> =>
 
 const roster = (page: Page) => page.getByRole("list", { name: "Nodes list" });
 const rowLink = (page: Page, name: string) =>
-  roster(page).getByRole("link", { name: new RegExp(`^${name} Online`, "u") });
+  roster(page).getByRole("link", { name: nodeRowName(name) });
 
 async function choose(page: Page, node: string, item: string): Promise<void> {
   await page.getByRole("button", { name: `${node} actions` }).click();
-  if (isPhone(page)) {
-    await clickWhenStill(
-      page.getByRole("dialog", { name: `${node} actions` }).getByRole("button", { name: item }),
-    );
-    return;
-  }
-  await page.getByRole("menuitem", { name: item }).click();
+  await clickWhenStill(page.getByRole("menuitem", { name: item }));
 }
 
 test("Nodes opens on the Diagram on a desktop browser and on the Roster on a phone, and a Roster row opens its Node @platform", async ({
@@ -45,8 +39,8 @@ test("Nodes opens on the Diagram on a desktop browser and on the Roster on a pho
     await views.getByRole("link", { name: "List" }).click();
   }
 
-  await expect(rowLink(page, "home")).toContainText("Online · Controller");
-  await expect(rowLink(page, "seedbox")).toContainText(/Online · seedbox connects to home/u);
+  await expect(rowLink(page, "home")).toContainText(/Online\s*·\s*Controller/u);
+  await expect(rowLink(page, "seedbox")).toContainText(/Online\s*·\s*seedbox connects to home/u);
   await rowLink(page, "seedbox").click();
   await expect(page).toHaveURL(/\/nodes\/[0-9a-f-]{36}$/u);
   await expect(page.getByRole("region", { name: "Overview" })).toContainText(
@@ -95,6 +89,6 @@ test("Remove past the re-confirm window asks for the PIN, then the Worker leaves
   await confirm.getByRole("textbox", { name: "PIN", exact: true }).fill(world.admin().pin);
   await expect(confirm).toHaveCount(0);
   await expect(dialog).toHaveCount(0);
-  await expect(roster(page).getByRole("link", { name: /^seedbox/u })).toHaveCount(0);
+  await expect(roster(page).getByRole("link", { name: nodeRowName("seedbox") })).toHaveCount(0);
   expect(await namesOf(world)).toEqual(["home"]);
 });

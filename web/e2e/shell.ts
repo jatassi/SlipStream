@@ -4,13 +4,21 @@ import { clickWhenStill } from "./still.ts";
 
 export type Destination = "Library" | "Activity" | "Nodes" | "Health" | "Settings" | "Tasks";
 
-export const isPhone = (page: Page): boolean => (page.viewportSize()?.width ?? 0) < 768;
+// The kit lays out the phone shell at 720px and below.
+export const isPhone = (page: Page): boolean => (page.viewportSize()?.width ?? 0) <= 720;
 
 export const shellNav = (page: Page) =>
   page.getByRole("navigation", { name: isPhone(page) ? "Tabs" : "Main" });
 
 // A nav row's name carries its count, as in "Activity 2 live".
 const named = (label: string) => new RegExp(`^${label}\\b`, "u");
+
+/** A Nodes list row's link reads its lamp's word, then the Node's name. */
+export const nodeRowName = (name: string) =>
+  new RegExp(
+    `^(?:Online|Reconnecting|Offline(?: too long)?|On another version|Restarting) ${name} `,
+    "u",
+  );
 
 export async function navigate(page: Page, to: Destination): Promise<void> {
   await shellNav(page).waitFor();
@@ -49,7 +57,7 @@ export async function openNode(page: Page, name: string): Promise<void> {
   await page.getByRole("navigation", { name: "View" }).getByRole("link", { name: "List" }).click();
   await page
     .getByRole("list", { name: "Nodes list" })
-    .getByRole("link", { name: named(name) })
+    .getByRole("link", { name: nodeRowName(name) })
     .click();
   await page.getByRole("heading", { name, level: 1 }).waitFor();
 }

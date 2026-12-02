@@ -15,7 +15,7 @@ function NameCell({ format }: { format: FormatsCustomFormat }) {
       <Link
         to="/settings/custom-formats/$formatId"
         params={{ formatId: format.id }}
-        className="font-medium hover:underline"
+        className="font-strong hover:underline"
       >
         {format.name}
       </Link>
@@ -37,7 +37,7 @@ function columnsOf(
       id: "matches",
       header: "Matches",
       cell: (format) => (
-        <span className="line-clamp-2 text-ink-2">
+        <span className="line-clamp-2 text-muted">
           {matchSentence(conditionsOf(format, kindsIn(schema, format.dialect)))}
         </span>
       ),

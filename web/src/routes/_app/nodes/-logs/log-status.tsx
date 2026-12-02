@@ -1,5 +1,3 @@
-import { ArrowDown01Icon } from "@hugeicons/core-free-icons";
-
 import { nounOf } from "../../../../format";
 import { Button } from "../../../../ui/button";
 import type { LogRow, LogView } from "./buffer";
@@ -32,10 +30,10 @@ export function LogStatus({
 }) {
   const away = !follow && !view.paused;
   return (
-    <div className="flex min-h-7 items-center gap-2 text-meta text-ink-3">
+    <div className="flex min-h-7 items-center gap-2 text-small text-muted">
       <output>{away ? "Not following," : words(view)}</output>
       {away && (
-        <Button look="ghost" size="small" icon={ArrowDown01Icon} onClick={onJump}>
+        <Button look="ghost" size="small" icon="chevron-down" onClick={onJump}>
           Jump to latest
         </Button>
       )}

@@ -40,7 +40,7 @@ export function DrainSection({ draining, ref }: { draining: Draining; ref: Ref<D
     [ask, previewed, draining.node.name],
   );
   return (
-    <section aria-label="Move" className="flex flex-col gap-4 border-t border-hairline pt-4">
+    <section aria-label="Move" className="flex flex-col gap-4 border-t border-line pt-4">
       <Checkbox
         label={`Also move ${draining.node.name}'s ${whatWords(draining)}`}
         checked={on}

@@ -4,7 +4,7 @@ import {
   setTrackerGoal,
   useGetDefaultGoalSuspense,
 } from "../api/gen/query/trackers/trackers";
-import { Section } from "../ui/section";
+import { Tray } from "../ui/tray";
 import { toast } from "../ui/toast";
 import { GoalEditor } from "./goal-editor";
 import { UseInstead } from "./use-instead";
@@ -20,9 +20,9 @@ export function GoalSection({
   const defaultGoal = useGetDefaultGoalSuspense().data;
   const { id, name, goal } = tracker;
   return (
-    <Section title="Goal">
+    <Tray title="Goal">
       <div className="flex flex-col gap-4">
-        <p className="text-ink-2">
+        <p className="text-muted">
           {goal === null
             ? `${name} follows the default goal from Settings > Trackers. Saving a different goal here gives ${name} its own.`
             : `${name} has its own goal. A goal never ends a torrent's seeding before ${name}'s rule is met.`}
@@ -46,6 +46,6 @@ export function GoalSection({
           }
         />
       </div>
-    </Section>
+    </Tray>
   );
 }

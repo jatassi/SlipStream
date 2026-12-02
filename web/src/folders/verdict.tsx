@@ -1,4 +1,3 @@
-import { Alert02Icon, Tick02Icon } from "@hugeicons/core-free-icons";
 import { useQuery } from "@tanstack/react-query";
 
 import { sentenceOf } from "../api/errors";
@@ -58,26 +57,23 @@ export function VerdictLine({
   name: string;
 }) {
   return (
-    <output
-      id={id}
-      className="flex min-h-5 items-start gap-1.5 text-meta in-data-[density=touch]:text-body-touch"
-    >
+    <output id={id} className="flex min-h-5 items-start gap-1.5 text-small">
       {judging.kind === "checking" && (
         <>
-          <Spinner className="mt-0.5 text-ink-3" />
-          <span className="text-ink-3">Checking {name}…</span>
+          <Spinner className="mt-0.5 text-muted" />
+          <span className="text-muted">Checking {name}…</span>
         </>
       )}
       {judging.kind === "judged" &&
         (judging.verdict.usable ? (
           <>
-            <Icon icon={Tick02Icon} className="size-3.5 shrink-0 translate-y-0.5 text-ok" />
-            <span className="text-ink-2">{judging.verdict.sentence}</span>
+            <Icon icon="check" className="size-3.5 shrink-0 translate-y-0.5 text-ok" />
+            <span className="text-muted">{judging.verdict.sentence}</span>
           </>
         ) : (
           <>
-            <Icon icon={Alert02Icon} className="size-3.5 shrink-0 translate-y-0.5 text-fail-ink" />
-            <span className="text-fail-ink">{judging.verdict.sentence}</span>
+            <Icon icon="alert" className="size-3.5 shrink-0 translate-y-0.5 text-bad" />
+            <span className="text-bad-text">{judging.verdict.sentence}</span>
           </>
         ))}
     </output>

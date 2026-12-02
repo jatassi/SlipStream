@@ -49,7 +49,7 @@ export function Pick({ board, seat, node, onClose, onApplied }: PickProps) {
   const clock = useClock();
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-ink-2">
+      <p className="text-muted">
         Choose {node.name}&apos;s Roles. The Roles {node.name} can run are ticked to start.
       </p>
       <RoleGroups

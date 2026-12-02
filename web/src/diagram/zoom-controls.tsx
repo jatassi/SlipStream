@@ -1,5 +1,3 @@
-import { FitToScreenIcon, ZoomInIcon, ZoomOutIcon } from "@hugeicons/core-free-icons";
-
 import { IconButton } from "../ui/icon-button";
 import { shortcut } from "../ui/kbd";
 import { Tooltip } from "../ui/tooltip";
@@ -13,11 +11,12 @@ export function ZoomControls({ zoom }: { zoom: Zoom }) {
   return (
     <fieldset
       aria-label="Zoom"
-      className="absolute top-3 right-3 flex items-center gap-2 rounded-capsule bg-popover px-2 py-1.5 shadow-float ring-1 ring-hairline backdrop-blur-[30px] backdrop-saturate-[1.7]"
+      data-role="float"
+      className="absolute top-3 right-3 flex items-center gap-2 rounded-pill px-2 py-1.5"
     >
       <Tooltip label="Zoom out" shortcut={keys.out}>
         <IconButton
-          icon={ZoomOutIcon}
+          icon="zoom-out"
           label="Zoom out"
           disabled={zoom.fitted}
           onClick={() => {
@@ -27,7 +26,7 @@ export function ZoomControls({ zoom }: { zoom: Zoom }) {
       </Tooltip>
       <Tooltip label="Zoom in" shortcut={keys.in}>
         <IconButton
-          icon={ZoomInIcon}
+          icon="zoom-in"
           label="Zoom in"
           disabled={zoom.most}
           onClick={() => {
@@ -35,9 +34,9 @@ export function ZoomControls({ zoom }: { zoom: Zoom }) {
           }}
         />
       </Tooltip>
-      <span aria-hidden="true" className="h-5 w-px bg-hairline" />
+      <span aria-hidden="true" className="h-5 w-px bg-line" />
       <Tooltip label="Fit" shortcut={keys.fit}>
-        <IconButton icon={FitToScreenIcon} label="Fit" disabled={zoom.fitted} onClick={zoom.fit} />
+        <IconButton icon="fit" label="Fit" disabled={zoom.fitted} onClick={zoom.fit} />
       </Tooltip>
     </fieldset>
   );

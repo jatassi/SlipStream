@@ -42,7 +42,7 @@ function RenameForm({ tracker, onClose }: Props) {
       }}
     >
       <form.AppForm>
-        <p className="text-ink-2">
+        <p className="text-muted">
           Renaming keeps its Indexers, Grabs and torrents, and new releases from this site still go
           to it.
         </p>

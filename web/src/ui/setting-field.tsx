@@ -1,4 +1,3 @@
-import { ArrowDown01Icon } from "@hugeicons/core-free-icons";
 import { type ReactNode, useState } from "react";
 
 import { Button } from "./button";
@@ -9,6 +8,7 @@ import { kinds } from "./setting-kinds";
 import { Hints, Lock, Refusal, appliesHint, useSave } from "./setting-parts";
 import { Sheet, SheetCancel } from "./sheet";
 import { useShell } from "./shell-context";
+import { useInTray } from "./tray";
 
 export type { Setting, SettingKind } from "./setting-kind";
 
@@ -44,9 +44,7 @@ function ResetButton({ busy, send }: { busy: boolean; send: (value: null) => Pro
 function Warned({ words, busy, onSave }: { words: string; busy: boolean; onSave: () => void }) {
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <output className="text-meta text-ink-2 in-data-[density=touch]:text-body-touch">
-        {words}
-      </output>
+      <output className="text-small text-muted">{words}</output>
       <Button look="ghost" size="small" disabled={busy} onClick={onSave}>
         Save anyway
       </Button>
@@ -122,7 +120,7 @@ function Body<K extends SettingKind>({ kind, field, onSave, onWarn, onSaved }: B
 }
 
 const rowLook =
-  "-mx-2 inline-flex min-h-(--control-height) max-w-[calc(100%+1rem)] items-center gap-1.5 rounded-item px-2 py-1 text-left text-pretty text-ink-1 transition-colors duration-(--duration-control) ease-standard hover:bg-fill data-popup-open:bg-fill";
+  "-mx-2 inline-flex min-h-(--control-height) max-w-[calc(100%+1rem)] items-center gap-1.5 rounded-field px-2 py-1 text-left text-pretty text-text transition-colors duration-(--t-state) ease-kit hover:bg-btn2 data-open:bg-btn2";
 
 const withUnitsKept = (words: string): string => words.replaceAll(/(?<=\d) (?=\S)/gu, "\u00A0");
 
@@ -134,7 +132,7 @@ function Row<K extends SettingKind>({
   const trigger = (
     <button type="button" aria-label={`${body.field.label}: ${words}`} className={rowLook}>
       <span>{withUnitsKept(words)}</span>
-      <Icon icon={ArrowDown01Icon} className="size-3.5 shrink-0 text-ink-3" />
+      <Icon icon="chevron-down" className="size-3.5 shrink-0 text-muted" />
     </button>
   );
   const full = (
@@ -147,7 +145,7 @@ function Row<K extends SettingKind>({
   );
   return useShell() === "phone" ? (
     <Sheet trigger={trigger} title={body.field.label} open={open} onOpenChange={setOpen}>
-      <div className="rounded-card bg-fill p-4">{full}</div>
+      <div className="rounded-card bg-btn2 p-4">{full}</div>
       <SheetCancel />
     </Sheet>
   ) : (
@@ -194,9 +192,21 @@ export function SettingField<K extends SettingKind>(props: SettingFieldProps<K>)
   );
 }
 
+const rows = "flex flex-col *:px-4 *:py-3.5 *:not-first:shadow-[inset_0_1px_0_var(--line)]";
+
+/**
+ * Settings one per row. Inside a Tray the rows reach its edges; elsewhere
+ * they sit on their own surface, lifted from the panel like a tray's body.
+ */
 export function SettingGroup({ children }: { children: ReactNode }) {
-  return (
-    <div className="flex flex-col rounded-card bg-glass ring-1 ring-hairline ring-inset *:px-4 *:py-3.5 *:not-first:shadow-[inset_0_1px_0_var(--color-hairline)]">
+  return useInTray() ? (
+    <div
+      className={`-mx-4 ${rows} first:-mt-4 last:-mb-4 not-first:shadow-[inset_0_1px_0_var(--line)]`}
+    >
+      {children}
+    </div>
+  ) : (
+    <div className={`${rows} rounded-surface bg-lift-content ring-1 ring-line ring-inset`}>
       {children}
     </div>
   );

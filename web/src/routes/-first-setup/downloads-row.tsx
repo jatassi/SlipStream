@@ -72,11 +72,11 @@ function DownloadsFolder({ card }: { card: Card }) {
 export function DownloadsRow({ card, apart }: { card: Card; apart: boolean }) {
   return (
     <li aria-label={card.nodeName} className="flex flex-col gap-3 px-4 py-3">
-      <span className="font-semibold text-ink-1">{card.nodeName}</span>
+      <span className="font-title text-text">{card.nodeName}</span>
       {apart && <Apart />}
       {card.inStep ? <DownloadsFolder card={card} /> : <p>{offline(card.nodeName)}</p>}
       {card.downloads !== undefined && (
-        <p className="text-meta text-ink-3 in-data-[density=touch]:text-body-touch">
+        <p className="text-small text-muted">
           {card.downloads.name} has {bytes(card.downloads.free)} free.
         </p>
       )}

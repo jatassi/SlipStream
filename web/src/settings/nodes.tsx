@@ -7,7 +7,7 @@ import {
   useGetNodeSettingsSuspense,
 } from "../api/gen/query/nodes/nodes";
 import { freshQuery } from "../api/query-client";
-import { Section } from "../ui/section";
+import { Tray } from "../ui/tray";
 import { SettingField, SettingGroup } from "../ui/setting-field";
 import type { SettingsSection } from "./section";
 
@@ -35,12 +35,12 @@ function NodesSection() {
     await router.invalidate();
   };
   return groups.map(({ title, about, key }) => (
-    <Section key={key} title={title}>
-      <p className="mb-3 text-ink-3">{about}</p>
+    <Tray key={key} title={title}>
+      <p className="mb-3 text-muted">{about}</p>
       <SettingGroup>
         <SettingField field={settings[key]} onSave={(value) => save(key, value)} />
       </SettingGroup>
-    </Section>
+    </Tray>
   ));
 }
 

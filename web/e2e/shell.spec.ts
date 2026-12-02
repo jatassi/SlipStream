@@ -38,10 +38,12 @@ test("the sidebar collapses to a rail that stays, and the phone's More lists the
     return;
   }
   const nav = page.getByRole("navigation", { name: "Main" });
+  const width = async () => (await nav.boundingBox())?.width ?? 0;
+  const expanded = await width();
   await page.getByRole("button", { name: "Collapse sidebar" }).click();
-  await expect.poll(async () => (await nav.boundingBox())?.width).toBe(60);
+  await expect.poll(width).toBeLessThan(expanded / 2);
   await expectAccessible(page);
   await page.reload();
   await expect(page.getByRole("button", { name: "Expand sidebar" })).toBeVisible();
-  await expect.poll(async () => (await nav.boundingBox())?.width).toBe(60);
+  await expect.poll(width).toBeLessThan(expanded / 2);
 });

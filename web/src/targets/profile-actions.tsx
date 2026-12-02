@@ -1,4 +1,3 @@
-import { Delete02Icon, MoreHorizontalIcon, StarIcon } from "@hugeicons/core-free-icons";
 import { useState } from "react";
 
 import { sentenceOf } from "../api/errors";
@@ -27,11 +26,11 @@ export function ProfileMenu({ profile, works }: { profile: TargetsProfile; works
     <>
       <Menu
         label={profile.name}
-        trigger={<IconButton icon={MoreHorizontalIcon} label={`Actions for ${profile.name}`} />}
+        trigger={<IconButton icon="more" label={`Actions for ${profile.name}`} />}
         items={[
           {
             label: "Make default",
-            icon: StarIcon,
+            icon: "star",
             onSelect: () => {
               void makingDefault(profile, works);
             },
@@ -39,7 +38,7 @@ export function ProfileMenu({ profile, works }: { profile: TargetsProfile; works
           "separator",
           {
             label: "Delete",
-            icon: Delete02Icon,
+            icon: "trash",
             tone: "danger",
             onSelect: () => {
               setDeleting(true);

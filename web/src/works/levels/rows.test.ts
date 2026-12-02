@@ -42,30 +42,11 @@ const levels = levelsOf(
   }),
 );
 
-test("a closed level is its header alone", () => {
-  const rows = levelRows(levels, () => false);
-  expect(rows.map((row) => row.kind)).toEqual(levels.map(() => "header"));
-});
-
-test("an open level is its header, Items, folds, withdrawn Items, then its footer", () => {
-  const rows = levelRows(levels, (level) => level === levels[0]);
+test("a level's rows are its Items and folds in order, then its withdrawn Items, each with its own key", () => {
   const [first] = levels;
-  const kinds = rows.filter((row) => row.level === first).map((row) => row.kind);
-  expect(kinds).toEqual([
-    "header",
-    ...Array.from({ length: 38 }, () => "item"),
-    "fold",
-    "withdrawn",
-    "footer",
-  ]);
-  expect(rows.slice(kinds.length).every((row) => row.kind === "header")).toBe(true);
-});
-
-test("rows keep their keys when another level opens, and no two share one", () => {
-  const one = levelRows(levels, (level) => level === levels[0]);
-  const both = levelRows(levels, (level) => level === levels[0] || level === levels[1]);
-  expect(both.slice(0, one.length - 23).map((row) => row.key)).toEqual(
-    one.slice(0, one.length - 23).map((row) => row.key),
-  );
-  expect(new Set(both.map((row) => row.key)).size).toBe(both.length);
+  const rows = first === undefined ? [] : levelRows(first, anthologies.source);
+  expect(
+    rows.map((row) => (row.kind === "item" && row.view.withdrawn ? "withdrawn" : row.kind)),
+  ).toEqual([...Array.from({ length: 38 }, () => "item"), "fold", "withdrawn"]);
+  expect(new Set(rows.map((row) => row.key)).size).toBe(rows.length);
 });

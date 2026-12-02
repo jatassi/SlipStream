@@ -64,7 +64,9 @@ test("the UI and portal and Plex, set up through the Admin's own proxy, read Rea
   await world.fw.fault.set({ id: "the-vps", target: "proxy", node: "atlas", fault: "tls=expired" });
   await page.getByRole("button", { name: "Run again", exact: true }).click();
   await expectVerdict(page, "Plex", "Fixable", true);
-  await route(page, "Plex").getByRole("button", { name: "TLS: Fails" }).click();
+  await route(page, "Plex")
+    .getByRole("button", { name: /^TLS\W+Fails$/u })
+    .click();
   const tls = hopChecks(page, "TLS · Plex");
   await expect(tls.getByRole("heading", { name: /^Fails/u })).toBeVisible();
   await expectAccessible(page);
@@ -72,12 +74,6 @@ test("the UI and portal and Plex, set up through the Admin's own proxy, read Rea
 
   await world.fw.fault.clear("the-vps");
   await route(page, "Plex").getByRole("button", { name: "Plex actions" }).click();
-  await (
-    isPhone(page)
-      ? page
-          .getByRole("dialog", { name: "Plex actions" })
-          .getByRole("button", { name: "Run again" })
-      : page.getByRole("menuitem", { name: "Run again" })
-  ).click();
+  await page.getByRole("menuitem", { name: "Run again" }).click();
   await expectVerdict(page, "Plex", "Reachable", true);
 });

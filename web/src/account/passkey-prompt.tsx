@@ -22,7 +22,7 @@ function PromptBody({ close }: { close: () => void }) {
   const failure = adding.failure ?? never.failure;
   const busy = adding.busy || never.busy;
   return (
-    <div className="flex flex-col gap-4 text-ink-2">
+    <div className="flex flex-col gap-4 text-muted">
       <p>{passkeyPitch(location.hostname)}</p>
       {failure !== undefined && (
         <SignalLine tone="fail" announce>

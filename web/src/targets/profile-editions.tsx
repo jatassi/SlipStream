@@ -5,7 +5,7 @@ import type { ProfileDraft } from "./profile-draft";
 export function ProfileEditionsSection({ draft, onChange }: SectionProps<ProfileDraft>) {
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-ink-2">
+      <p className="text-muted">
         The cuts this Profile&apos;s Works want. A Work can set its own list in place of this one.
       </p>
       <EditionsControl

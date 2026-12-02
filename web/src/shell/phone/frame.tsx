@@ -1,5 +1,6 @@
 import { type ReactNode, useState } from "react";
 
+import { PhoneShell } from "../../ui/shell";
 import { ConnectionLine } from "../connection-line";
 import { type ShownRow, tabRows } from "../nav";
 import { type Heading, ShellSlotsContext } from "../page";
@@ -28,33 +29,48 @@ export function PhoneFrame({
   const back = useBack(current);
   const [titleOut, setTitleOut] = useState(false);
   useEdgeSwipeBack();
-
   const heading: Heading =
     place === "top" ? { kind: "large", onScrolledOut: setTitleOut } : barHeading;
-
   return (
-    <ShellSlotsContext value={{ action: null, inspector: null, heading }}>
-      <NavBar
-        place={place}
-        title={useRouteTitle()}
-        back={back}
-        titleShown={titleOut}
-        actions={barActions}
-      />
-      <main className="px-[max(16px,env(safe-area-inset-left))] pt-2 pb-[calc(env(safe-area-inset-bottom)+49px+48px)] [view-transition-name:content]">
+    <ShellSlotsContext value={{ action: null, inspector: null, scroller: null, heading }}>
+      <PhoneShell
+        topBar={
+          <NavBar
+            place={place}
+            title={useRouteTitle()}
+            back={back}
+            titleShown={titleOut}
+            actions={barActions}
+          />
+        }
+        tabBar={
+          <TabBar
+            tabs={tabs}
+            actions={tabActions}
+            current={current}
+            onOpen={(row: ShownRow) => {
+              void open(row);
+            }}
+          />
+        }
+      >
+        <Content>{children}</Content>
+      </PhoneShell>
+    </ShellSlotsContext>
+  );
+}
+
+// The page clears the fixed bars and keeps the gutters, and the connection
+// line floats above the tab bar.
+function Content({ children }: { children: ReactNode }) {
+  return (
+    <>
+      <div className="pt-[calc(var(--safe-top)+var(--m-bar-h)+8px)] pr-[calc(var(--m-gutter)+var(--safe-right))] pb-[calc(var(--m-tabbar-h)+var(--safe-bottom)+48px)] pl-[calc(var(--m-gutter)+var(--safe-left))] [view-transition-name:content]">
         {children}
-      </main>
-      <div className="pointer-events-none fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+57px)] z-20 flex justify-center">
+      </div>
+      <div className="pointer-events-none fixed inset-x-0 bottom-[calc(var(--m-tabbar-h)+var(--safe-bottom)+8px)] z-20 flex justify-center">
         <ConnectionLine />
       </div>
-      <TabBar
-        tabs={tabs}
-        actions={tabActions}
-        current={current}
-        onOpen={(row: ShownRow) => {
-          void open(row);
-        }}
-      />
-    </ShellSlotsContext>
+    </>
   );
 }

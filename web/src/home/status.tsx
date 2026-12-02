@@ -43,7 +43,7 @@ export function HomeStatus({
         parts={[jobsStatus(summary.jobs.moving, counts), ...signalParts(summary, counts, report)]}
       />
       {wide && today !== undefined && (
-        <p className={`text-ink-2 tabular-nums ${bodyText}`}>{today}</p>
+        <p className={`text-muted tabular-nums ${bodyText}`}>{today}</p>
       )}
     </div>
   );

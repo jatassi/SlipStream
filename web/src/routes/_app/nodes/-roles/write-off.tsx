@@ -50,14 +50,14 @@ function HeldList({
   const [only] = held;
   if (held.length === 1 && only !== undefined) {
     return (
-      <p className="text-ink-1">
+      <p className="text-text">
         {seat.name} has {heldWords(only.work)} for {labelOf(board, only.role)}.
       </p>
     );
   }
   return (
     <fieldset className="flex flex-col">
-      <legend className="mb-1 text-ink-1">{seat.name} has:</legend>
+      <legend className="mb-1 text-text">{seat.name} has:</legend>
       {held.map(({ role, work }) => (
         <Checkbox
           key={role}
@@ -82,7 +82,7 @@ function RootPaths({ seat }: { seat: NodesBoardNode }) {
     return null;
   }
   return (
-    <ul aria-label={`Library roots on ${seat.name}`} className={`${dataFont} text-ink-1`}>
+    <ul aria-label={`Library roots on ${seat.name}`} className={`${dataFont} text-text`}>
       {roots.map(({ id, path }) => (
         <li key={id} className="wrap-anywhere">
           {path}

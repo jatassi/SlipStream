@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 
 import { expect, test } from "./fixtures.ts";
+import { pageScroll } from "./scroll.ts";
 
 // A trace records every frame of the scroll, which would add to the tasks it measures.
 test.use({ scenario: "scale", launchSeconds: 1500, trace: "off" });
@@ -16,32 +17,33 @@ declare global {
 // The spec's budget, which this test measures and reports.
 const budget = { libraryMs: 500, firstPosterMs: 1500, longestTaskMs: 50 };
 
-// Records when the first poster image loads and every main-thread task over 50 ms.
+// Records when the kit first draws a poster and every main-thread task over 50 ms.
 function watch() {
   window.longTasks = [];
   new PerformanceObserver((list) => {
     window.longTasks.push(...list.getEntries().map((entry) => entry.duration));
   }).observe({ type: "longtask", buffered: true });
-  document.addEventListener(
-    "load",
-    (event) => {
-      if (event.target instanceof HTMLImageElement && event.target.closest("[data-art]")) {
-        window.firstPoster ??= performance.now();
-      }
-    },
-    true,
-  );
+  new MutationObserver((records) => {
+    const drawn = records.some(
+      ({ target }) =>
+        target instanceof Element &&
+        target.matches("[data-work-id] [role='img'][data-state='ready']"),
+    );
+    if (drawn) {
+      window.firstPoster ??= performance.now();
+    }
+  }).observe(document, { subtree: true, attributeFilter: ["data-state"] });
 }
 
-// Scrolls the window as a wheel does, 600 px a frame, on the compositor thread.
+// Scrolls the page as a wheel does, 600 px a frame, on the compositor thread.
 // window.scrollBy in a frame callback sometimes never returns on a CI runner:
 // the renderer's main thread waits on a lock with every other thread idle.
 async function scrollToEnd(page: Page) {
-  const { width, height, distance } = await page.evaluate(() => ({
+  const { width, height } = await page.evaluate(() => ({
     width: window.innerWidth,
     height: window.innerHeight,
-    distance: document.documentElement.scrollHeight,
   }));
+  const distance = (await pageScroll(page)).height;
   const cdp = await page.context().newCDPSession(page);
   await cdp.send("Input.synthesizeScrollGesture", {
     x: width / 2,

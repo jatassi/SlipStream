@@ -1,5 +1,3 @@
-import { NotificationOff01Icon } from "@hugeicons/core-free-icons";
-
 import type { FilesState } from "../api/gen/model";
 import { Defined } from "./defined";
 import { Icon } from "./icon";
@@ -8,16 +6,18 @@ import { type StatusMark, type Tone, statusMarks } from "./state-marks";
 
 export const notMonitored: StatusMark = {
   word: "Not monitored",
-  icon: NotificationOff01Icon,
-  tone: "quiet",
+  icon: "bell-off",
+  tone: "wait",
 };
 
-const inks: { readonly [T in Exclude<Tone, "fail" | "warn">]: string } = {
-  quiet: "text-ink-3",
-  neutral: "text-ink-2",
-  live: "text-ink-1 [&_svg]:text-glow",
-  met: "text-ink-1",
+const inks: { readonly [T in Exclude<Tone, "bad" | "warn">]: string } = {
+  wait: "text-muted",
+  info: "text-muted",
+  run: "text-text [&_svg]:text-text",
+  ok: "text-text",
 };
+
+const signals = { bad: "fail", warn: "warn" } as const;
 
 /**
  * A status's word and icon, with Failed's count and a tally such as "12 of 40 met" after it.
@@ -42,11 +42,11 @@ export function Mark({
             {tally !== undefined && ` · ${tally}`}
           </>
         );
-        return mark.tone === "fail" || mark.tone === "warn" ? (
-          <SignalChip kind={mark.tone}>{words}</SignalChip>
+        return mark.tone === "bad" || mark.tone === "warn" ? (
+          <SignalChip kind={signals[mark.tone]}>{words}</SignalChip>
         ) : (
           <span
-            className={`inline-flex items-center gap-1 text-meta whitespace-nowrap ${inks[mark.tone]}`}
+            className={`inline-flex items-center gap-1 text-small whitespace-nowrap ${inks[mark.tone]}`}
           >
             <Icon icon={mark.icon} className="size-3.5 shrink-0" />
             {words}

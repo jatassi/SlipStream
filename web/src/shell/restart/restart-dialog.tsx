@@ -43,7 +43,7 @@ function Confirm({ target }: { target: RestartTarget }) {
   const [error, setError] = useState<string>();
   return (
     <div className="flex flex-col gap-5">
-      <p className="text-(length:--body-size) leading-(--body-line-height) text-ink-2">
+      <p className="text-(length:--body-size) leading-(--body-line-height) text-muted">
         The web app reconnects automatically. Downloads and imports pause, then resume where they
         stopped.
       </p>

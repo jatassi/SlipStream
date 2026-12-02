@@ -1,5 +1,3 @@
-import { Delete02Icon } from "@hugeicons/core-free-icons";
-
 import { DraftField } from "../targets/field";
 import { Checkbox } from "../ui/checkbox";
 import { Details } from "../ui/details";
@@ -9,7 +7,7 @@ import { clauseOf } from "./condition-words";
 import { type ConditionDraft, type Kind, type Problems, blankValue, valueWords } from "./draft";
 import { ValueField } from "./value-field";
 
-const metaLook = "text-meta text-ink-3 in-data-[density=touch]:text-body-touch";
+const metaLook = "text-small text-muted";
 
 function Flag({
   label,
@@ -102,7 +100,7 @@ function KindField({
           onChange({ ...condition, kind, value: blankValue(kind) });
         }}
       />
-      {problem !== undefined && <p className="mt-1.5 text-meta text-fail-ink">{problem}</p>}
+      {problem !== undefined && <p className="mt-1.5 text-small text-bad-text">{problem}</p>}
     </div>
   );
 }
@@ -145,7 +143,7 @@ export function ConditionRow({
           />
         </div>
         <div className="pt-6.5">
-          <IconButton icon={Delete02Icon} label={`Remove ${named}`} onClick={onRemove} />
+          <IconButton icon="trash" label={`Remove ${named}`} onClick={onRemove} />
         </div>
       </div>
       <ConditionDetails condition={condition} onChange={onChange} />

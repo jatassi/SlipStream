@@ -1,4 +1,3 @@
-import { Cancel01Icon, CheckmarkCircle02Icon, Delete02Icon } from "@hugeicons/core-free-icons";
 import { useState } from "react";
 
 import type { RequestsAdminRequest, RequestsOutcomes } from "../api/gen/model";
@@ -50,7 +49,7 @@ function useActions(
     },
   });
   const remove = {
-    ...action("Delete", Delete02Icon, "delete", (all) => deleteRequests({ ids: all })),
+    ...action("Delete", "trash", "delete", (all) => deleteRequests({ ids: all })),
     danger: true,
   };
   if (picked.length === 0) {
@@ -58,11 +57,11 @@ function useActions(
   }
   return pending
     ? [
-        action("Approve", CheckmarkCircle02Icon, "approve", (all) => approveRequests({ ids: all })),
+        action("Approve", "check", "approve", (all) => approveRequests({ ids: all })),
         {
           ...plain,
           label: "Deny…",
-          icon: Cancel01Icon,
+          icon: "close",
           onSelect: () => {
             onDeny(ids);
           },

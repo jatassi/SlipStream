@@ -4,7 +4,7 @@ import { z } from "zod";
 import { workAction } from "./cells.ts";
 import { type World, expect } from "./fixtures.ts";
 import { isPhone } from "./shell.ts";
-import { clickWhenStill } from "./still.ts";
+import { scrollPageBy, scrollPageTo } from "./scroll.ts";
 
 export const lanternKeepers = "1001";
 export const harborNights = "1002";
@@ -42,24 +42,28 @@ export async function refreshed(world: World, workId: string): Promise<void> {
 
 export const seasons = (page: Page) => page.getByRole("region", { name: "Seasons" });
 
+/** A level's season, named by its name and tally, which holds its header and rows. */
 export const levelHeader = (page: Page, name: string) =>
-  seasons(page).getByRole("heading", { level: 3, name: new RegExp(`^${name} `, "u") });
+  seasons(page).getByRole("region", { name: new RegExp(`^${name} `, "u") });
+
+/** The levels in order, each named by its name and tally. */
+export async function expectLevels(page: Page, names: readonly RegExp[]): Promise<void> {
+  const levels = seasons(page).getByRole("region");
+  await expect(levels).toHaveCount(names.length);
+  await Promise.all(names.map((name, at) => expect(levels.nth(at)).toHaveAccessibleName(name)));
+}
 
 /** Scrolls the window down until the virtualized list renders the locator, then into view. */
 export async function reveal(page: Page, target: Locator): Promise<Locator> {
   await seasons(page).waitFor();
-  await page.evaluate(() => {
-    window.scrollTo(0, 0);
-  });
+  await scrollPageTo(page, 0);
   await expect
     .poll(
       async () => {
         if ((await target.count()) > 0) {
           return true;
         }
-        await page.evaluate(() => {
-          window.scrollBy(0, 300);
-        });
+        await scrollPageBy(page, 300);
         return false;
       },
       { message: "the list renders it", intervals: [100] },
@@ -70,7 +74,10 @@ export async function reveal(page: Page, target: Locator): Promise<Locator> {
 }
 
 export async function openLevel(page: Page, name: string): Promise<void> {
-  const toggle = await reveal(page, seasons(page).getByRole("button", { name, exact: true }));
+  const toggle = await reveal(
+    page,
+    seasons(page).getByRole("button", { name: new RegExp(`^${name} `, "u") }),
+  );
   if ((await toggle.getAttribute("aria-expanded")) !== "true") {
     await toggle.click();
   }
@@ -112,28 +119,17 @@ export async function openMonitoring(page: Page, label: string): Promise<Locator
   return dialog;
 }
 
-/** The row of the episode with this code: its line on desktop, its sheet's button on phone. */
+/** The row of the episode with this code: its table row on desktop, its card on phone. */
 export const episodeRow = (page: Page, code: string): Locator =>
-  isPhone(page)
-    ? seasons(page).getByRole("button", { name: new RegExp(`^${code} `, "u") })
-    : seasons(page).getByText(code, { exact: true }).locator("..");
+  seasons(page)
+    .getByRole(isPhone(page) ? "listitem" : "row")
+    .filter({ has: page.getByText(code, { exact: true }) });
 
 export const workIdOf = (page: Page): string =>
   new URL(page.url()).pathname.split("/").at(-1) ?? "";
 
-// A phone row opens the episode's sheet, which holds its Monitor switch.
 export async function setEpisodeMonitored(page: Page, code: string, on: boolean): Promise<void> {
-  if (!isPhone(page)) {
-    const toggle = seasons(page).getByRole("switch", { name: `Monitor ${code}` });
-    await toggle.click();
-    await expect(toggle).toHaveAttribute("aria-checked", String(on));
-    return;
-  }
-  await clickWhenStill(episodeRow(page, code));
-  const sheet = page.getByRole("dialog", { name: new RegExp(`^${code} `, "u") });
-  const toggle = sheet.getByRole("switch", { name: "Monitor" });
+  const toggle = seasons(page).getByRole("switch", { name: `Monitor ${code}` });
   await toggle.click();
   await expect(toggle).toHaveAttribute("aria-checked", String(on));
-  await sheet.getByRole("button", { name: "Cancel" }).click();
-  await expect(sheet).toBeHidden();
 }

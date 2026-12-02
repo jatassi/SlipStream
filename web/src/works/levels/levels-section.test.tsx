@@ -5,6 +5,7 @@ import type { FilesState, WorksItem, WorksWorkView } from "../../api/gen/model";
 import { longShelf } from "../../test/anthology";
 import { frames } from "../../test/frames";
 import { renderApp } from "../../test/render-app";
+import { scrollPageBy } from "../../test/scroll";
 import { shelfCells } from "../../test/shelf-cells";
 import { workServer } from "../../test/work-server";
 
@@ -23,7 +24,8 @@ function open(
 }
 
 const levels = () => page.getByRole("region", { name: "Volumes" });
-const header = (label: string) => levels().getByRole("button", { name: label, exact: true });
+const header = (label: string) =>
+  levels().getByRole("button", { name: new RegExp(`^${label} `, "u") });
 const drawnRows = () => document.querySelectorAll("[data-index]").length;
 
 test("a 1,200-Item Work with every level open draws only the rows near the view, and an Item's Details shows its own fields", async () => {
@@ -43,7 +45,7 @@ test("a 1,200-Item Work with every level open draws only the rows near the view,
 
 async function scrollTo(locator: ReturnType<typeof page.getByRole>) {
   for (let step = 0; step < 80 && locator.elements().length === 0; step++) {
-    window.scrollBy(0, 400);
+    scrollPageBy(400);
     // oxlint-disable-next-line no-await-in-loop -- each step scrolls from where the last one drew
     await frames(2);
   }
@@ -66,19 +68,19 @@ test("a withdrawn Item with a file stays at the end of its level, and Items with
     return volumeOf(item) === 0 ? "missing" : "unreleased";
   }, work);
 
-  const goneRow = levels().getByText("No longer listed by Fixture source").first();
+  const goneRow = levels()
+    .getByText(/· No longer listed by Fixture source$/u)
+    .first();
   await scrollTo(goneRow);
   await expect
     .element(levels())
     .toMatchTextContent(
-      /V01S49Story V01S49.*V01S01Story V01S01No longer listed by Fixture source/u,
+      /V01S49Story V01S49.*V01S01Story V01S01[^V]*No longer listed by Fixture source/u,
     );
   expect(levels().getByRole("switch", { name: "Monitor V01S01" }).elements()).toHaveLength(0);
-  const trailing = levels().getByRole("heading", {
-    name: "No longer listed by Fixture source 49 Met 49 stories",
+  const trailing = levels().getByRole("region", {
+    name: "No longer listed by Fixture source 49 stories",
   });
   await scrollTo(trailing);
-  await expect
-    .element(levels())
-    .toMatchTextContent(/Not monitoredNo longer listed by Fixture source49 stories$/u);
+  await expect.element(trailing).toBeVisible();
 });

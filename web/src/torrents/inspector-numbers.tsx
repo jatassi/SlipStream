@@ -28,7 +28,7 @@ export function Numbers({
   return (
     <InspectorSection title="Numbers">
       {row.clientName !== undefined && (
-        <p className="mb-3 text-ink-2">
+        <p className="mb-3 text-muted">
           {`${row.clientName}'s own seeding rules apply to this torrent.`}
         </p>
       )}
@@ -98,13 +98,13 @@ function TrackerLine({
       : [`next announce ${whenWords(tracker.nextAnnounce, "at", clock)}`]),
   ].join(", ");
   return (
-    <li className="flex flex-col gap-0.5 py-2 not-first:shadow-[inset_0_1px_0_var(--color-hairline)]">
+    <li className="flex flex-col gap-0.5 py-2 not-first:shadow-[inset_0_1px_0_var(--line)]">
       <span className="flex items-baseline justify-between gap-3">
-        <span className="truncate font-semibold">{host}</span>
-        <span className="shrink-0 text-ink-2">{status}</span>
+        <span className="truncate font-title">{host}</span>
+        <span className="shrink-0 text-muted">{status}</span>
       </span>
-      {swarm !== undefined && <span className="text-ink-2 tabular-nums">{swarm}</span>}
-      <Details summary={<span className="text-meta text-ink-3">{timing}</span>}>
+      {swarm !== undefined && <span className="text-muted tabular-nums">{swarm}</span>}
+      <Details summary={<span className="text-small text-muted">{timing}</span>}>
         <Facts look="well">
           <Fact label="Address">
             <Data>{tracker.url}</Data>
@@ -138,10 +138,10 @@ export function AnnounceUrls({
   return (
     <InspectorSection title="Trackers">
       {!detail.live && (
-        <p className="mb-2 text-ink-3">{`${node} isn't responding, so these are from its last report.`}</p>
+        <p className="mb-2 text-muted">{`${node} isn't responding, so these are from its last report.`}</p>
       )}
       {detail.trackers.length === 0 ? (
-        <p className="text-ink-3">This torrent lists no trackers.</p>
+        <p className="text-muted">This torrent lists no trackers.</p>
       ) : (
         <ul>
           {detail.trackers.map((tracker) => (
@@ -155,7 +155,7 @@ export function AnnounceUrls({
         </ul>
       )}
       {waits && detail.announceAt !== undefined && (
-        <p className="mt-2 text-ink-3">
+        <p className="mt-2 text-muted">
           Announce now is offered {whenWords(detail.announceAt, "from", clock)}, when every tracker
           allows another announce.
         </p>

@@ -23,7 +23,7 @@ export function Bell() {
       {unread > 0 && (
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute -top-0.5 -right-0.5 grid h-4 min-w-4 place-items-center rounded-capsule bg-solid px-1 text-[10px] font-semibold text-on-solid tabular-nums"
+          className="pointer-events-none absolute -top-0.5 -right-0.5 grid h-4 min-w-4 place-items-center rounded-pill bg-ink px-1 text-[10px] font-title text-on-ink tabular-nums"
         >
           {countWords(unread)}
         </span>

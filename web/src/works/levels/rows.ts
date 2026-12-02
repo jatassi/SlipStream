@@ -1,60 +1,52 @@
+import { dayWords } from "../../format/days";
+import type { EpisodeRow } from "../../ui/work";
 import type { Fold } from "./fold";
 import type { ItemView, LevelView } from "./model";
 
-/** One line of the levels' flat list. An open level paints its card across its header, body and footer rows. */
-export type Row =
-  | {
-      readonly kind: "header";
-      readonly key: string;
-      readonly level: LevelView;
-      readonly open: boolean;
-    }
-  | {
-      readonly kind: "item";
-      readonly key: string;
-      readonly level: LevelView;
-      readonly item: ItemView;
-    }
-  | {
-      readonly kind: "fold";
-      readonly key: string;
-      readonly level: LevelView;
-      readonly fold: Fold<ItemView>;
-    }
-  | {
-      readonly kind: "withdrawn";
-      readonly key: string;
-      readonly level: LevelView;
-      readonly item: ItemView;
-    }
-  | { readonly kind: "footer"; readonly key: string; readonly level: LevelView };
+/** One row of a level's season: an Item, or a run of unreleased Items folded into one sentence. */
+export type LevelRow = EpisodeRow &
+  (
+    | { readonly kind: "item"; readonly view: ItemView }
+    | { readonly kind: "fold"; readonly fold: Fold<ItemView> }
+  );
 
-/** The levels as rows: a closed level is its header alone, an open one its header, Items, folds, withdrawn Items and footer. */
-export function levelRows(levels: readonly LevelView[], isOpen: (level: LevelView) => boolean) {
-  const rows: Row[] = [];
-  for (const level of levels) {
-    const { id } = level;
-    const open = isOpen(level);
-    rows.push({ kind: "header", key: `${id} header`, level, open });
-    if (!open) {
-      continue;
-    }
-    for (const entry of level.entries) {
-      rows.push(
-        entry.kind === "item"
-          ? { kind: "item", key: entry.item.item.id, level, item: entry.item }
-          : {
-              kind: "fold",
-              key: `${entry.fold.items[0]?.item.id ?? id} fold`,
-              level,
-              fold: entry.fold,
-            },
-      );
-    }
-    for (const item of level.gone) {
-      rows.push({ kind: "withdrawn", key: item.item.id, level, item });
-    }
-    rows.push({ kind: "footer", key: `${id} footer`, level });
-  }
-  return rows;
+/** "Not monitored", "No longer listed by TVDB", or nothing for a monitored live Item. */
+export const quietWords = (view: ItemView, source: string) =>
+  view.withdrawn ? `No longer listed by ${source}` : view.quiet ? "Not monitored" : undefined;
+
+function itemRow(view: ItemView, source: string): LevelRow {
+  const airs = [view.date === null ? undefined : dayWords(view.date), quietWords(view, source)];
+  return {
+    kind: "item",
+    view,
+    key: view.item.id,
+    code: view.code,
+    title: view.item.label,
+    airs: airs.filter((words) => words !== undefined).join(" · "),
+    status: view.status ?? "missing",
+    word: "",
+    monitored: !view.quiet && !view.withdrawn,
+  };
+}
+
+/** A level's rows: its Items and folds in order, then its withdrawn Items. */
+export function levelRows(level: LevelView, source: string): LevelRow[] {
+  return [
+    ...level.entries.map((entry): LevelRow =>
+      entry.kind === "item"
+        ? itemRow(entry.item, source)
+        : {
+            kind: "fold",
+            fold: entry.fold,
+            key: `${entry.fold.items[0]?.item.id ?? level.id} fold`,
+            code: "",
+            title: "",
+            airs: "",
+            status: "unreleased",
+            word: entry.fold.words,
+            monitored: true,
+          },
+    ),
+    ...level.gone.map((view) => itemRow(view, source)),
+  ];
 }

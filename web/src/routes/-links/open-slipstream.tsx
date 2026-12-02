@@ -6,7 +6,7 @@ export function OpenSlipStream({ sentence, to }: { sentence: string; to: "/" | "
   const navigate = useNavigate();
   return (
     <>
-      <p className="text-ink-1">{sentence}</p>
+      <p className="text-text">{sentence}</p>
       <Button
         look="primary"
         onClick={() => {

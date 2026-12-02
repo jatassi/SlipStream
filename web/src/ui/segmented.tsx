@@ -1,5 +1,4 @@
-import { Radio } from "@base-ui/react/radio";
-import { RadioGroup } from "@base-ui/react/radio-group";
+import { Segmented as KitSegmented } from "@jatassi/kit";
 
 import { scrollFadeLook, useScrollFade } from "./scroll-fade";
 import { useShell } from "./shell-context";
@@ -7,16 +6,16 @@ import { useShell } from "./shell-context";
 export type SegmentedOption<V extends string> = { value: V; label: string; count?: number };
 
 export const segmentedTracks = {
-  desktop: "inline-flex gap-0.5 rounded-capsule bg-fill p-0.5 ring-1 ring-hairline ring-inset",
+  desktop: "inline-flex gap-0.5 rounded-pill bg-btn2 p-0.5 ring-1 ring-line ring-inset",
   phone:
-    "grid w-full auto-cols-[minmax(max-content,1fr)] grid-flow-col gap-0.5 overflow-x-auto rounded-capsule bg-fill p-0.5 ring-1 ring-hairline ring-inset",
+    "grid w-full auto-cols-[minmax(max-content,1fr)] grid-flow-col gap-0.5 overflow-x-auto rounded-pill bg-btn2 p-0.5 ring-1 ring-line ring-inset",
 } as const;
 
 export const segmentedOption =
-  "inline-flex h-7 cursor-default items-center justify-center gap-1.5 rounded-capsule px-3 text-body font-medium whitespace-nowrap text-ink-2 transition-[background-color,color] duration-(--duration-control) ease-standard select-none in-data-[density=touch]:h-11 in-data-[density=touch]:text-body-touch in-data-[density=touch]:font-medium motion-reduce:transition-none";
+  "inline-flex h-7 cursor-default items-center justify-center gap-1.5 rounded-pill px-3 text-body font-strong whitespace-nowrap text-muted transition-[background-color,color] duration-(--t-state) ease-kit select-none motion-reduce:transition-none";
 
 export function SegmentCount({ count }: { count: number }) {
-  return <span className="text-ink-3 tabular-nums">{count}</span>;
+  return <span className="text-muted tabular-nums">{count}</span>;
 }
 
 export function Segmented<V extends string>({
@@ -33,28 +32,31 @@ export function Segmented<V extends string>({
   onValueChange: (value: V) => void;
 }) {
   const { ref, fade } = useScrollFade();
+  const phone = useShell() === "phone";
   return (
-    <RadioGroup
+    <div
       ref={ref}
       data-fade={fade}
-      aria-label={label}
-      value={value}
-      disabled={disabled}
-      onValueChange={(next) => {
-        onValueChange(next);
-      }}
-      className={`${segmentedTracks[useShell()]} ${scrollFadeLook} data-disabled:opacity-40`}
+      className={phone ? `w-full overflow-x-auto ${scrollFadeLook}` : "inline-flex"}
     >
-      {options.map((option) => (
-        <Radio.Root
-          key={option.value}
-          value={option.value}
-          className={`${segmentedOption} data-checked:bg-selected data-checked:text-ink-1 data-checked:shadow-[0_1px_3px_rgba(0,0,0,.28)]`}
-        >
-          {option.label}
-          {option.count === undefined ? null : <SegmentCount count={option.count} />}
-        </Radio.Root>
-      ))}
-    </RadioGroup>
+      <KitSegmented<V>
+        aria-label={label}
+        value={value}
+        disabled={disabled}
+        onValueChange={onValueChange}
+        options={options.map((option) => ({
+          value: option.value,
+          label:
+            option.count === undefined ? (
+              option.label
+            ) : (
+              <span className="inline-flex items-center gap-1.5">
+                {option.label}
+                <SegmentCount count={option.count} />
+              </span>
+            ),
+        }))}
+      />
+    </div>
   );
 }

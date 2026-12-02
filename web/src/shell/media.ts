@@ -1,8 +1,5 @@
 import { useSyncExternalStore } from "react";
 
-import type { ShellKind } from "../ui/shell-context";
-
-export const desktopQuery = "(min-width: 768px)";
 export const narrowDesktopQuery = "(max-width: 1099px)";
 
 export function useMedia(query: string): boolean {
@@ -17,13 +14,6 @@ export function useMedia(query: string): boolean {
     () => matchMedia(query).matches,
   );
 }
-
-export const useShellKind = (): ShellKind => (useMedia(desktopQuery) ? "desktop" : "phone");
-
-export const densityOf = { desktop: "console", phone: "touch" } as const satisfies Record<
-  ShellKind,
-  string
->;
 
 /** Wide enough for the Nodes Diagram to be the default view and to take drags. */
 export const diagramQuery = "(min-width: 1000px)";

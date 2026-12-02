@@ -139,7 +139,7 @@ Steps:
   ```sh
   $FW exec $RUN -- $PW cli $S goto '{nodes.home.browserUrl}/nodes?view=diagram'
   $FW exec $RUN --proof library-roots/roots-storage -- $PW cli $S eval 'Array.from(document.querySelectorAll("[data-node=\"{nodes.seedbox.nodeId}\"] [data-drawer]")).map((drawer) => drawer.dataset.drawer + ":" + (drawer.dataset.used ?? "-")).join(" ")'
-  $FW exec $RUN -- $PW cli $S click 'locator("[data-node=\"{nodes.seedbox.nodeId}\"] [data-role=storage]:not([data-chip])").first()'
+  $FW exec $RUN -- $PW cli $S click 'locator("[data-node=\"{nodes.seedbox.nodeId}\"] [data-node-role=storage]:not([data-chip])").first()'
   $FW exec $RUN -- $PW cli $S run-code 'async page => { await page.getByRole("complementary", { name: "Storage on seedbox" }).getByText(/1 root on 1 volume/).waitFor(); }'
   $FW exec $RUN --proof library-roots/roots-storage -- $PW cli $S snapshot --filename={runDir}/proof/library-roots/roots-storage/inspector.aria.yml
   $FW exec $RUN --proof library-roots/roots-storage -- $PW cli $S screenshot --filename={runDir}/proof/library-roots/roots-storage/inspector.png

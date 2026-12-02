@@ -1,4 +1,3 @@
-import { Alert02Icon } from "@hugeicons/core-free-icons";
 import { useState } from "react";
 
 import { Details } from "../ui/details";
@@ -67,7 +66,7 @@ function FormatRow({
 }) {
   return (
     <li className="grid grid-cols-[minmax(0,1fr)_8rem] items-start gap-x-3 px-4 py-3">
-      <span className="min-w-0 pt-7 font-semibold break-words text-ink-1">{name}</span>
+      <span className="min-w-0 pt-7 font-title break-words text-text">{name}</span>
       <DraftField
         label="Score"
         name={`${name} score`}
@@ -101,13 +100,13 @@ function FormatScores({
         className="max-w-[320px]"
       />
       {shown.length === 0 ? (
-        <p className="text-ink-3">
+        <p className="text-muted">
           No Custom Format&apos;s name contains &quot;{filter.trim()}&quot;.
         </p>
       ) : (
         <ul
           aria-label="Custom Format scores"
-          className="divide-y divide-hairline rounded-card bg-glass ring-1 ring-hairline ring-inset"
+          className="divide-y divide-line rounded-card bg-lift-content"
         >
           {shown.map(({ id, name, score }) => (
             <FormatRow
@@ -135,8 +134,8 @@ export function ScoresSection({ draft, onChange }: SectionProps<TargetDraft>) {
       fields
       summary={<span aria-live="polite">{lead}</span>}
       action={warnings.map((warning) => (
-        <p key={warning} className="flex items-start gap-1.5 text-warn-ink">
-          <Icon icon={Alert02Icon} className="mt-0.5 size-4 shrink-0" />
+        <p key={warning} className="flex items-start gap-1.5 text-run-text">
+          <Icon icon="alert" className="mt-0.5 shrink-0" />
           {warning}
         </p>
       ))}

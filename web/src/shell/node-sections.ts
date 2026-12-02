@@ -1,18 +1,4 @@
-import {
-  ArrowDataTransferHorizontalIcon,
-  DatabaseRestoreIcon,
-  Download04Icon,
-  Exchange01Icon,
-  Globe02Icon,
-  InformationCircleIcon,
-  Search01Icon,
-  Layers01Icon,
-  Settings02Icon,
-  TextAlignLeftIcon,
-  Tv01Icon,
-  Wifi01Icon,
-} from "@hugeicons/core-free-icons";
-import type { IconSvgElement } from "@hugeicons/react";
+import type { IconName } from "../ui/icon";
 import { useQuery } from "@tanstack/react-query";
 
 import type { NodesNode, NodesRoleViewRole } from "../api/gen/model";
@@ -23,7 +9,7 @@ import type { RoutePath } from "./nav";
 export type NodeSection = {
   readonly id: string;
   readonly label: string;
-  readonly icon: IconSvgElement;
+  readonly icon: IconName;
   readonly to: Extract<RoutePath, `/nodes/$nodeId${string}`>;
   /** Whether a Node, among every paired Node, has the section; absent, every Node has it. */
   readonly shows?: (node: NodesNode, nodes: readonly NodesNode[]) => boolean;
@@ -41,57 +27,57 @@ const standsIn =
  * joins as a row here.
  */
 export const nodeSections = [
-  { id: "overview", label: "Overview", icon: InformationCircleIcon, to: "/nodes/$nodeId" },
-  { id: "roles", label: "Roles", icon: Layers01Icon, to: "/nodes/$nodeId/roles" },
-  { id: "web", label: "Web and API", icon: Globe02Icon, to: "/nodes/$nodeId/web" },
-  { id: "network", label: "Network", icon: Wifi01Icon, to: "/nodes/$nodeId/network" },
+  { id: "overview", label: "Overview", icon: "info", to: "/nodes/$nodeId" },
+  { id: "roles", label: "Roles", icon: "layers", to: "/nodes/$nodeId/roles" },
+  { id: "web", label: "Web and API", icon: "globe", to: "/nodes/$nodeId/web" },
+  { id: "network", label: "Network", icon: "signal", to: "/nodes/$nodeId/network" },
   {
     id: "torrent-client",
     label: "Torrent client",
-    icon: Download04Icon,
+    icon: "download",
     to: "/nodes/$nodeId/torrent-client",
     shows: standsIn("downloading"),
   },
   {
     id: "searching",
     label: "Searching",
-    icon: Search01Icon,
+    icon: "search",
     to: "/nodes/$nodeId/searching",
     shows: standsIn("searching"),
   },
   {
     id: "media-servers",
     label: "Media Servers",
-    icon: Tv01Icon,
+    icon: "tv",
     to: "/nodes/$nodeId/media-servers",
     shows: standsIn("media-server-link"),
   },
   {
     id: "converting",
     label: "Converting",
-    icon: Exchange01Icon,
+    icon: "convert",
     to: "/nodes/$nodeId/converting",
     shows: standsIn("converting"),
   },
   {
     id: "transfers",
     label: "Transfers",
-    icon: ArrowDataTransferHorizontalIcon,
+    icon: "swap",
     to: "/nodes/$nodeId/transfers",
     shows: (_node, nodes) => nodes.length > 1,
   },
   {
     id: "backups",
     label: "Backups",
-    icon: DatabaseRestoreIcon,
+    icon: "restore",
     to: "/nodes/$nodeId/backups",
     shows: (node) => node.self,
   },
-  { id: "logs", label: "Logs", icon: TextAlignLeftIcon, to: "/nodes/$nodeId/logs" },
+  { id: "logs", label: "Logs", icon: "text", to: "/nodes/$nodeId/logs" },
   {
     id: "log-settings",
     label: "Log settings",
-    icon: Settings02Icon,
+    icon: "sliders",
     to: "/nodes/$nodeId/log-settings",
   },
 ] as const satisfies readonly NodeSection[];

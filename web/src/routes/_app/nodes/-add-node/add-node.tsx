@@ -1,4 +1,3 @@
-import { Add01Icon } from "@hugeicons/core-free-icons";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
 
@@ -66,7 +65,7 @@ export function useAddNode(): Adding {
       <AddNodeDialog
         id={add}
         minted={minted}
-        mint={{ minting, onMint: () => void mint(true) }}
+        mint={() => mint(true)}
         failure={failure}
         onClose={close}
         onAdded={(node) => {
@@ -79,7 +78,7 @@ export function useAddNode(): Adding {
 
 export function AddNodeButton({ adding }: { adding: Adding }) {
   return (
-    <Button icon={Add01Icon} busy={adding.minting} onClick={adding.start}>
+    <Button icon="plus" busy={adding.minting} onClick={adding.start}>
       Add a Node
     </Button>
   );

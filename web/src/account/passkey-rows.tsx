@@ -1,5 +1,3 @@
-import { Delete02Icon, MoreHorizontalIcon, PencilEdit02Icon } from "@hugeicons/core-free-icons";
-
 import type { IdentityPasskey } from "../api/gen/model";
 import { useListPasskeysSuspense } from "../api/gen/query/identity/identity";
 import { IconButton } from "../ui/icon-button";
@@ -26,7 +24,7 @@ function Meta({ passkey: { host, createdAt, lastUsedAt } }: { passkey: IdentityP
 export function PasskeyRows({ act }: { act: (acting: Acting) => void }) {
   const { passkeys } = useListPasskeysSuspense().data;
   if (passkeys.length === 0) {
-    return <p className="text-ink-3">You have no passkeys yet.</p>;
+    return <p className="text-muted">You have no passkeys yet.</p>;
   }
   return (
     <List label="Passkeys">
@@ -38,18 +36,18 @@ export function PasskeyRows({ act }: { act: (acting: Acting) => void }) {
           trailing={
             <Menu
               label={`${passkey.name} actions`}
-              trigger={<IconButton icon={MoreHorizontalIcon} label={`${passkey.name} actions`} />}
+              trigger={<IconButton icon="more" label={`${passkey.name} actions`} />}
               items={[
                 {
                   label: "Rename",
-                  icon: PencilEdit02Icon,
+                  icon: "pencil",
                   onSelect: () => {
                     act({ kind: "rename", passkey });
                   },
                 },
                 {
                   label: "Delete",
-                  icon: Delete02Icon,
+                  icon: "trash",
                   tone: "danger",
                   onSelect: () => {
                     act({ kind: "delete", passkey });

@@ -1,4 +1,3 @@
-import { HourglassIcon } from "@hugeicons/core-free-icons";
 import { expect, test } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
@@ -8,8 +7,8 @@ import { type StatusMark, statusMarks } from "./state-marks";
 
 const stalled: StatusMark = {
   word: "Stalled",
-  icon: HourglassIcon,
-  tone: "neutral",
+  icon: "pending",
+  tone: "info",
   definition: "The torrent is incomplete, and no peer is sending it data.",
 };
 
@@ -37,23 +36,18 @@ test("hovering a defined mark opens its definition", async () => {
   await expect.element(definition()).toMatchTextContent(/incomplete.+no peer/u);
 });
 
-test("a tap opens the definition in the touch density", async () => {
-  renderKit(<Mark mark={stalled} />, { density: "touch" });
+test("a tap opens the definition", async () => {
+  renderKit(<Mark mark={stalled} />, { device: "phone" });
   const trigger = page.getByRole("button", { name: "Stalled" });
   await expect.element(trigger).toBeVisible();
   tap(trigger.element());
   await expect.element(definition()).toBeVisible();
-  expect(definition().element().closest<HTMLElement>("[data-density]")?.dataset["density"]).toBe(
-    "touch",
-  );
 });
 
-test("Enter opens the definition and keeps focus on the mark, and Esc closes it", async () => {
+test("keyboard focus opens the definition and keeps focus on the mark, and Esc closes it", async () => {
   renderKit(<Mark mark={stalled} />);
   const trigger = page.getByRole("button", { name: "Stalled" });
   await userEvent.keyboard("{Tab}");
-  await expect.element(trigger).toHaveFocus();
-  await userEvent.keyboard("{Enter}");
   await expect.element(definition()).toBeVisible();
   await expect.element(trigger).toHaveFocus();
 

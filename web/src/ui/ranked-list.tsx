@@ -128,7 +128,7 @@ function useRankedList<T>(props: RankedListProps<T>, hintId: string) {
 /**
  * A list whose order is its meaning. Each item has a rank numeral (tied items
  * share one), a drag handle that the arrow keys also move, and Move up and
- * Move down, which the Touch density gathers with the tie into one row
+ * Move down, which a phone gathers with the tie into one row
  * action. A marker, such as the cutoff, moves the same way and sits only
  * between tiers. Each move is announced.
  */
@@ -139,7 +139,7 @@ export function RankedList<T>(props: RankedListProps<T>) {
   return (
     <MotionConfig reducedMotion="user">
       <div className="flex flex-col gap-3">
-        <p id={captionId} className="text-meta text-ink-3">
+        <p id={captionId} className="text-small text-muted">
           {props.caption}
         </p>
         <span id={hintId} hidden>
@@ -153,7 +153,7 @@ export function RankedList<T>(props: RankedListProps<T>) {
           onReorder={reorder}
           aria-label={props.label}
           aria-describedby={captionId}
-          className="rounded-card bg-glass ring-1 ring-hairline ring-inset"
+          className="rounded-card bg-panel ring-1 ring-line ring-inset"
         >
           {shown.map((row) => (
             <RankedListRow key={row.id} row={row} list={state} />

@@ -1,11 +1,3 @@
-import {
-  Clock01Icon,
-  DashedLineCircleIcon,
-  MinusSignCircleIcon,
-  MoreHorizontalIcon,
-  Tick02Icon,
-} from "@hugeicons/core-free-icons";
-import type { IconSvgElement } from "@hugeicons/react";
 import { useState } from "react";
 
 import type { SubtitlesWantView } from "../../api/gen/model";
@@ -22,22 +14,22 @@ import {
 } from "../../subtitles/work-words";
 import { Button } from "../../ui/button";
 import { useClock } from "../../ui/clock";
-// oxlint-disable-next-line import/max-dependencies -- a row reads its want, words its state and offers every subtitle action
-import { Icon } from "../../ui/icon";
+import { Icon, type IconName } from "../../ui/icon";
 import { IconButton } from "../../ui/icon-button";
+// oxlint-disable-next-line import/max-dependencies -- a row reads its want, words its state and offers every subtitle action
 import { type MenuEntry, Menu } from "../../ui/menu";
 import { useShell } from "../../ui/shell-context";
 import { nameOf } from "../paths";
 import { SidecarDetails, type SubtitleFile, stemOf } from "./subtitle-details";
 
 const marks: {
-  readonly [S in RowState]: { readonly icon: IconSvgElement; readonly ink: string };
+  readonly [S in RowState]: { readonly icon: IconName; readonly ink: string };
 } = {
-  met: { icon: Tick02Icon, ink: "text-ink-1" },
-  embedded: { icon: Tick02Icon, ink: "text-ink-1" },
-  not_needed: { icon: MinusSignCircleIcon, ink: "text-ink-3" },
-  waiting: { icon: Clock01Icon, ink: "text-ink-2" },
-  missing: { icon: DashedLineCircleIcon, ink: "text-ink-2" },
+  met: { icon: "check", ink: "text-text" },
+  embedded: { icon: "check", ink: "text-text" },
+  not_needed: { icon: "minus-circle", ink: "text-muted" },
+  waiting: { icon: "clock", ink: "text-muted" },
+  missing: { icon: "pending", ink: "text-muted" },
 };
 
 /** A Wanted Language's state as an icon and its name; the state's word is read aloud and on hover. */
@@ -47,7 +39,7 @@ function LanguageMark({ view }: { view: SubtitlesWantView }) {
   return (
     <span
       title={rowWords[state]}
-      className={`inline-flex h-6 items-center gap-1 rounded-chip bg-fill px-2 text-chip whitespace-nowrap ${ink}`}
+      className={`inline-flex h-6 items-center gap-1 rounded-pill bg-btn2 px-2 text-chip whitespace-nowrap ${ink}`}
     >
       <Icon icon={icon} className="size-3.5 shrink-0" />
       {wantLabel(view.wanted)}
@@ -128,7 +120,7 @@ function RowActions({
     return all.length === 0 ? null : (
       <Menu
         label={label}
-        trigger={<IconButton icon={MoreHorizontalIcon} label={label} />}
+        trigger={<IconButton icon="more" label={label} />}
         items={entriesOf(all)}
       />
     );
@@ -143,7 +135,7 @@ function RowActions({
       {more.length > 0 && (
         <Menu
           label={label}
-          trigger={<IconButton icon={MoreHorizontalIcon} label={label} />}
+          trigger={<IconButton icon="more" label={label} />}
           items={entriesOf(more)}
         />
       )}
@@ -168,7 +160,7 @@ function WantRow({
         <div className="basis-full sm:basis-auto">
           <LanguageMark view={view} />
         </div>
-        <p className="min-w-0 flex-1 basis-60 text-ink-2">{stateLine(view, reading)}</p>
+        <p className="min-w-0 flex-1 basis-60 text-muted">{stateLine(view, reading)}</p>
         <RowActions
           view={view}
           file={file}
@@ -206,7 +198,7 @@ function useReading(file: SubtitleFile): Reading {
 function WantRows({ file }: { file: SubtitleFile }) {
   const reading = useReading(file);
   return (
-    <ul aria-label="Subtitles" className="flex flex-col divide-y divide-hairline">
+    <ul aria-label="Subtitles" className="flex flex-col divide-y divide-line">
       {file.subtitles.wants.map((view) => (
         <WantRow key={view.want} view={view} file={file} reading={reading} />
       ))}
@@ -237,7 +229,7 @@ export function SubtitlesBlock({ file, compact }: { file: SubtitleFile; compact:
         onClick={() => {
           setOpen(!open);
         }}
-        className="-mx-1 flex flex-wrap items-center gap-1 self-start rounded-item px-1 py-0.5 hover:bg-fill"
+        className="-mx-1 flex flex-wrap items-center gap-1 self-start rounded-field px-1 py-0.5 hover:bg-btn2"
       >
         {wants.map((view) => (
           <LanguageMark key={view.want} view={view} />

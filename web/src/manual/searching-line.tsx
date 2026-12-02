@@ -26,10 +26,10 @@ function IndexerLine({
   return (
     <li className="col-span-3 grid grid-cols-subgrid items-center gap-y-1 py-2">
       <span className="flex items-center gap-2">
-        <span className="font-semibold text-ink-1">{line.name}</span>
+        <span className="font-title text-text">{line.name}</span>
         {line.failed && <SignalChip kind="fail">Failed</SignalChip>}
       </span>
-      <span className={`min-w-0 ${line.failed ? "text-fail-ink" : ""}`}>{line.sentence}</span>
+      <span className={`min-w-0 ${line.failed ? "text-bad-text" : ""}`}>{line.sentence}</span>
       <span className="flex items-center justify-end gap-2">
         {line.indexerId !== null && (
           <Button
@@ -71,7 +71,7 @@ function IndexerLines({
   return (
     <ul
       aria-label="Indexers"
-      className="grid grid-cols-[auto_minmax(0,1fr)_auto] gap-x-4 divide-y divide-hairline"
+      className="grid grid-cols-[auto_minmax(0,1fr)_auto] gap-x-4 divide-y divide-line"
     >
       {search.indexers.map((line) => (
         <IndexerLine
@@ -113,7 +113,7 @@ export function SearchingLine({
             {search.searching && <Spinner />}
             {search.line}
           </span>
-          <span className="text-meta text-ink-3 in-data-[density=touch]:text-body-touch">
+          <span className="text-small text-muted">
             Started <PlainTime at={search.startedAt} form="age" /> by {search.startedBy}
           </span>
         </span>

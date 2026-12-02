@@ -1,6 +1,4 @@
-import { Home01Icon, Logout01Icon, UserGroupIcon } from "@hugeicons/core-free-icons";
-import type { IconSvgElement } from "@hugeicons/react";
-
+import type { IconName } from "../ui/icon";
 import { usePref, writePref } from "./prefs";
 import { restartSelf, useRestartSelf } from "./restart/use-restart-self";
 import { askSignOut } from "./sign-out";
@@ -8,19 +6,19 @@ import { askSignOut } from "./sign-out";
 export const startupLabel = "Startup animation";
 
 /** An Admin's way into the portal, to see what Members see, and back. */
-export const toPortal = { label: "Open the portal", icon: UserGroupIcon, to: "/portal" } as const;
-export const fromPortal = { label: "Back to Home", icon: Home01Icon, to: "/" } as const;
+export const toPortal = { label: "Open the portal", icon: "users", to: "/portal" } as const;
+export const fromPortal = { label: "Back to Home", icon: "home", to: "/" } as const;
 
 /** The account menu's closing items, the same on desktop and phone. */
 export function useLeaveActions(): readonly {
   label: string;
-  icon: IconSvgElement;
+  icon: IconName;
   onSelect: () => void;
 }[] {
   const restart = useRestartSelf();
   return [
     { label: restartSelf.label, icon: restartSelf.icon, onSelect: restart },
-    { label: "Sign out", icon: Logout01Icon, onSelect: askSignOut },
+    { label: "Sign out", icon: "logout", onSelect: askSignOut },
   ];
 }
 
@@ -37,7 +35,7 @@ export function Avatar({ name }: { name: string }) {
   return (
     <span
       aria-hidden="true"
-      className="grid size-7 shrink-0 place-items-center rounded-capsule bg-fill-hover text-chip text-ink-1 ring-1 ring-hairline-strong ring-inset"
+      className="grid size-7 shrink-0 place-items-center rounded-pill bg-btn2h text-chip text-text ring-1 ring-line-float ring-inset"
     >
       {name.trim().charAt(0).toUpperCase()}
     </span>

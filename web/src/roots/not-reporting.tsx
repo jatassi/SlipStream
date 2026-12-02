@@ -24,12 +24,12 @@ function NotReportingRow({ volume }: { volume: HealthNotReporting }) {
     }
   };
   return (
-    <li className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 not-first:shadow-[inset_0_1px_0_var(--color-hairline)]">
+    <li className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 not-first:shadow-[inset_0_1px_0_var(--line)]">
       <span className="flex min-w-0 flex-col gap-0.5">
         <span>
           <Data className="break-all">{volume.mount}</Data> on {volume.nodeName}
         </span>
-        <span className="text-meta text-ink-3 in-data-[density=touch]:text-body-touch">
+        <span className="text-small text-muted">
           Warning below {levelWords(volume.warnBelow)}, error below {levelWords(volume.errorBelow)}
         </span>
       </span>
@@ -47,15 +47,12 @@ export function NotReporting({ volumes }: { volumes: readonly HealthNotReporting
   }
   return (
     <div className="flex flex-col gap-2">
-      <h3 className="font-semibold text-ink-2">Not reporting</h3>
-      <p className="text-ink-3">
+      <h3 className="font-title text-muted">Not reporting</h3>
+      <p className="text-muted">
         These volumes have levels of their own, but no Node reports them now. Remove the ones you no
         longer need.
       </p>
-      <ul
-        aria-label="Volumes not reporting"
-        className="rounded-card bg-glass ring-1 ring-hairline ring-inset"
-      >
+      <ul aria-label="Volumes not reporting" className="rounded-card bg-lift-content">
         {volumes.map((volume) => (
           <NotReportingRow key={`${volume.nodeId} ${volume.mount}`} volume={volume} />
         ))}

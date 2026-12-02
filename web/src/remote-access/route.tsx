@@ -1,42 +1,103 @@
-import type { ReachabilityRoute } from "../api/gen/model";
+import type {
+  ReachabilityHopView,
+  ReachabilityHopViewWorst,
+  ReachabilityRoute,
+} from "../api/gen/model";
 import { Chip } from "../ui/chip";
 import { Data } from "../ui/data";
-import { Defined } from "../ui/defined";
-import { VerdictChips } from "./chips";
-import { RouteHops } from "./route-hops";
+import type { Term } from "../ui/defined";
+import {
+  ExposureRoute,
+  type ExposureHop,
+  type ExposureTerm,
+  type ExposureView,
+} from "../ui/exposure";
+import type { Status } from "../ui/status-mark";
 import { RouteMenu } from "./route-menu";
-import { routeKinds } from "./words";
+import { hopNames, notTested, results, routeKinds, verdicts } from "./words";
 
 export const routeAnchor = (exposureId: string) => `route-${exposureId}`;
 
-function Heading({ route }: { route: ReachabilityRoute }) {
+const notes: { readonly [W in ReachabilityHopViewWorst]?: string } = {
+  "not-reached": "not reached",
+  "not-tested": "not tested",
+  "not-used": "not used",
+};
+
+/**
+ * A hop's mark: red when a failing check points to a relay, amber when it
+ * points to a fix, green when it passes. Signal colour comes only from a
+ * failing check.
+ */
+function hopStatus(hop: ReachabilityHopView): Status | undefined {
+  if (hop.worst === "passes") {
+    return "ok";
+  }
+  if (hop.worst !== "fails") {
+    return undefined;
+  }
+  const failing = hop.checks.filter((check) => !check.fact && check.result === "fails");
+  return failing.some((check) => check.points === "needs-relay") ? "bad" : "warn";
+}
+
+/** A hop's label and mark, with its result in words unless its note already says it. */
+function hopOf(hop: ReachabilityHopView): ExposureHop {
+  const note = notes[hop.worst];
+  return {
+    label: hopNames[hop.kind],
+    result: note === undefined ? results[hop.worst] : undefined,
+    status: hopStatus(hop),
+    note,
+  };
+}
+
+const termOf = ({ word, definition }: Term): ExposureTerm => ({ label: word, definition });
+
+function viewOf(route: ReachabilityRoute): ExposureView {
+  const { exposure, card } = route;
+  const verdict = route.verdict === undefined ? undefined : verdicts[route.verdict];
   const kind =
     route.route === undefined || route.route === "unplaced" ? undefined : routeKinds[route.route];
+  const problem = card === "fail" || card === "warn";
+  const reached = problem ? "unreachable" : "reachable";
+  return {
+    id: exposure.id,
+    title: exposure.subject,
+    kind: kind && termOf(kind),
+    hops: route.hops.map((hop) => hopOf(hop)),
+    path: `Hops of ${exposure.subject}`,
+    state: verdict === undefined ? "unchecked" : reached,
+    severity: card === "warn" ? "warn" : "bad",
+    verdict: verdict?.word,
+    definition: verdict?.definition,
+    untested: verdict === undefined || route.tested ? undefined : termOf(notTested),
+    folded: route.folded || !route.checked,
+  };
+}
+
+/** The route's lines under its hops: the public address and families, then each line about the check. */
+function RouteLines({ route }: { route: ReachabilityRoute }) {
+  const facts = route.checked && !route.folded ? route.facts : [];
   return (
-    <div className="flex flex-wrap items-start gap-x-3 gap-y-1.5">
-      <div className="flex min-w-0 flex-[1_1_20rem] flex-wrap items-center gap-x-3 gap-y-1.5">
-        <h3 className="font-semibold text-ink-1">{route.exposure.subject}</h3>
-        <Data className="min-w-0 truncate text-ink-2">{route.exposure.public}</Data>
-        <span className="flex items-center gap-x-3 whitespace-nowrap">
-          {route.families !== undefined && <Chip look="outline">{route.families}</Chip>}
-          {kind !== undefined && (
-            <Defined term={kind}>
-              {(word) => <span className="text-meta text-ink-3">{word}</span>}
-            </Defined>
-          )}
-        </span>
-      </div>
-      <div className="flex shrink-0 items-center gap-3">
-        <VerdictChips route={route} />
-        <RouteMenu exposure={route.exposure} />
-      </div>
+    <div className="flex flex-col gap-1.5 text-muted">
+      <span className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5">
+        <Data className="min-w-0 truncate">{route.exposure.public}</Data>
+        {route.families !== undefined && <Chip look="outline">{route.families}</Chip>}
+      </span>
+      {!route.checked && <p>Not checked yet.</p>}
+      {route.skipped !== null && <p>{route.skipped}</p>}
+      {facts.map((fact) => (
+        <p key={fact.id}>{fact.text}</p>
+      ))}
+      {route.testedBy !== undefined && <p className="text-small">{route.testedBy}</p>}
     </div>
   );
 }
 
 /**
- * One wanted thing's route: one line once it works and was tested, and
- * otherwise drawn hop by hop so the hop where it stops shows.
+ * One wanted thing's route on the kit's exposure route: one line once it
+ * works and was tested, and otherwise drawn hop by hop, each hop a button
+ * that opens it in the Inspector, so the hop where it stops shows.
  */
 export function RouteCard({
   route,
@@ -48,30 +109,17 @@ export function RouteCard({
   onSelectHop: (index: number) => void;
 }) {
   return (
-    <section
+    <ExposureRoute
       id={routeAnchor(route.exposure.id)}
+      // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- the kit's row is the route's element, named as a region like the section it replaced
+      role="region"
       aria-label={route.exposure.subject}
-      className="flex scroll-mt-20 flex-col gap-3 rounded-card bg-glass px-4 py-3 ring-1 ring-hairline ring-inset"
-    >
-      <Heading route={route} />
-      {!route.checked && <p className="text-ink-2">Not checked yet.</p>}
-      {route.skipped !== null && <p className="text-ink-2">{route.skipped}</p>}
-      {route.checked && !route.folded && (
-        <>
-          <RouteHops
-            subject={route.exposure.subject}
-            hops={route.hops}
-            selected={selectedHop}
-            onSelect={onSelectHop}
-          />
-          {route.facts.map((fact) => (
-            <p key={fact.id} className="text-ink-2">
-              {fact.text}
-            </p>
-          ))}
-        </>
-      )}
-      {route.testedBy !== undefined && <p className="text-meta text-ink-3">{route.testedBy}</p>}
-    </section>
+      className="scroll-mt-20"
+      route={viewOf(route)}
+      selectedHop={selectedHop}
+      onSelectHop={onSelectHop}
+      actions={<RouteMenu exposure={route.exposure} />}
+      detail={<RouteLines route={route} />}
+    />
   );
 }

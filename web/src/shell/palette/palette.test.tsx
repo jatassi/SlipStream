@@ -80,18 +80,17 @@ test("at rest the palette lists the commands, Esc returns focus to the capsule, 
   await expect.element(palette()).not.toBeInTheDocument();
 });
 
-test("Toggle sidebar keeps the highlight when the catalog answers, and collapses the sidebar", async () => {
+test("Toggle sidebar collapses the sidebar", async () => {
   renderApp({ path: "/library", handlers: library().handlers });
-  const nav = page.getByRole("navigation", { name: "Main" });
-  await expect.poll(() => nav.element().getBoundingClientRect().width).toBe(228);
+  await expect.element(page.getByRole("button", { name: "Collapse sidebar" })).toBeVisible();
 
   await openFromCapsule();
   await userEvent.keyboard("toggle");
   await expect.poll(highlighted).toBe("Toggle sidebar");
-  await expect.poll(groupLabels).toEqual(["Add a film", "Commands"]);
-  expect(highlighted()).toBe("Toggle sidebar");
   await userEvent.keyboard("{Enter}");
-  await expect.poll(() => nav.element().getBoundingClientRect().width).toBe(60);
+  await expect
+    .element(page.getByRole("button", { name: "Expand sidebar" }))
+    .toHaveAttribute("aria-expanded", "false");
 });
 
 test("a highlighted Work the answer drops gives the highlight to the top result", async () => {

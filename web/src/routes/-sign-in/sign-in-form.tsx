@@ -1,4 +1,3 @@
-import { FingerPrintIcon } from "@hugeicons/core-free-icons";
 import { z } from "zod";
 
 import type { IdentitySignedIn } from "../../api/gen/model";
@@ -68,11 +67,7 @@ export function SignInForm({ signedIn }: { signedIn: SignedIn }) {
         </form.AppForm>
       </form>
       {passkey.shown && (
-        <Button
-          icon={FingerPrintIcon}
-          busy={passkey.busy}
-          onClick={() => void passkey.withButton()}
-        >
+        <Button icon="fingerprint" busy={passkey.busy} onClick={() => void passkey.withButton()}>
           Sign in with a passkey
         </Button>
       )}

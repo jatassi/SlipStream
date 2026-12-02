@@ -1,5 +1,3 @@
-import { Add01Icon, Search01Icon } from "@hugeicons/core-free-icons";
-
 import type {
   Bare,
   WorksCandidate,
@@ -9,14 +7,11 @@ import type {
 } from "../../api/gen/model";
 import { statusMarks } from "../../ui/state-marks";
 import type { PaletteGroup, PaletteOption } from "../../ui/command-palette";
-import { Artwork } from "../../ui/artwork";
 import { factTexts } from "../../works/page/facts";
 import { unlistedLine } from "../../works/add/candidates";
 import { openAddSheet } from "../../works/add/sheet-state";
 import { addLabel, fieldText } from "../../works/fields";
 import type { CommandContext } from "../commands";
-// oxlint-disable-next-line import/max-dependencies -- an option leads with a poster and opens a Work, the add sheet or the add page
-import { contentTypeIcons } from "../icons";
 import { closePalette } from "../palette-state";
 import type { CatalogResults } from "./provider";
 
@@ -61,8 +56,7 @@ export function workOptions(
         id: work.id,
         label: work.label,
         meta: meta.join(" · "),
-        icon: contentTypeIcons[type.icon],
-        art: <Artwork use="poster" size="option" url={work.posterUrl ?? undefined} />,
+        poster: work.posterUrl,
         choose: closingThen(() => {
           void navigate({ to: "/works/$workId", params: { workId: work.id } });
         }),
@@ -82,13 +76,12 @@ function candidateOption(
   const shown = {
     id: `${type.id}/${candidate.key}`,
     label: candidate.label,
-    art: <Artwork use="poster" size="option" url={candidate.posterUrl ?? undefined} />,
+    poster: candidate.posterUrl,
   };
   if (workId !== null) {
     return {
       ...shown,
       meta: [...facts, "In the library"].join(" · "),
-      icon: Add01Icon,
       choose: closingThen(() => {
         void navigate({ to: "/works/$workId", params: { workId } });
       }),
@@ -98,14 +91,12 @@ function candidateOption(
     return {
       ...shown,
       meta: [...facts, unlistedLine(type)].join(" · "),
-      icon: Search01Icon,
       choose: seeAll,
     };
   }
   return {
     ...shown,
     meta: facts.join(" · "),
-    icon: Add01Icon,
     choose: closingThen(() => {
       openAddSheet({ type, candidate });
     }),
@@ -127,7 +118,6 @@ export function addGroup(
         id: `${type.id}/all`,
         label: "See all results",
         meta: type.work.many,
-        icon: Search01Icon,
         choose: seeAll,
       },
     ],

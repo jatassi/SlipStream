@@ -4,6 +4,7 @@ import { z } from "zod";
 
 import { type World, expect, test } from "./fixtures.ts";
 import { addSeries, expectMonitoring, seasons } from "./series.ts";
+import { scrollPageTo } from "./scroll.ts";
 
 // A trace records every frame of the scroll, which would add to the tasks it measures.
 test.use({ scenario: "series-scale", launchSeconds: 600, trace: "off" });
@@ -37,12 +38,13 @@ const takeLongTasks = (page: Page) =>
 
 async function scrollToEnd(page: Page) {
   await page.evaluate(
-    () =>
+    (selector) =>
       new Promise<void>((resolve) => {
+        const root = document.querySelector(selector) ?? document.documentElement;
         const step = () => {
-          const before = window.scrollY;
-          window.scrollBy(0, 600);
-          if (window.scrollY === before) {
+          const before = root.scrollTop;
+          root.scrollBy(0, 600);
+          if (root.scrollTop === before) {
             resolve();
             return;
           }
@@ -50,6 +52,7 @@ async function scrollToEnd(page: Page) {
         };
         requestAnimationFrame(step);
       }),
+    '[data-scroll-restoration-id="panel"]',
   );
 }
 
@@ -76,9 +79,7 @@ test("a series of 1,200 episodes opens, scrolls and takes a Monitor toggle, repo
   await expect(seasons(page).getByRole("switch", { name: "Monitor S12E100" })).toBeVisible();
   const scroll = await takeLongTasks(page);
 
-  await page.evaluate(() => {
-    window.scrollTo(0, 0);
-  });
+  await scrollPageTo(page, 0);
   await expect(first).toBeVisible();
   await takeLongTasks(page);
   await first.click();
@@ -172,7 +173,7 @@ test.describe("a series of 240 episode files", () => {
     await page.addInitScript(watch);
 
     await page.goto(`/works/${workId}`);
-    const first = page.getByRole("region", { name: "Season 1" });
+    const first = page.getByRole("region", { name: "Season 1", exact: true });
     await expect(first.getByRole("button", { name: /^Season 1/u })).toHaveAttribute(
       "aria-expanded",
       "true",
@@ -182,12 +183,12 @@ test.describe("a series of 240 episode files", () => {
     const open = await takeLongTasks(page);
 
     await page
-      .getByRole("region", { name: "Season 8" })
+      .getByRole("region", { name: "Season 8", exact: true })
       .getByRole("button", { name: /^Season 8/u })
       .click();
     await expect(
       page
-        .getByRole("region", { name: "Season 8" })
+        .getByRole("region", { name: "Season 8", exact: true })
         .getByRole("button", { name: /^Subtitles: English/u }),
     ).toHaveCount(30);
     const fold = await takeLongTasks(page);

@@ -70,7 +70,7 @@ export function StorageSettings({ toLibraryRoots }: { toLibraryRoots: boolean })
           <Link
             to="/settings/$section"
             params={{ section: "library-roots" }}
-            className="rounded-item font-medium text-ink-1 underline-offset-4 hover:underline"
+            className="rounded-field font-strong text-text underline-offset-4 hover:underline"
           >
             Set a volume&apos;s own levels in Library roots
           </Link>

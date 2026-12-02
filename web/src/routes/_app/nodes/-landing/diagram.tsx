@@ -41,7 +41,7 @@ export function Diagram({
         {landing.nodes.length === 1 && <AddOnDiagram adding={adding} />}
       </DiagramFigure>
       {landing.nodes.length > MOST_NODES && (
-        <p className="mt-3 text-meta text-ink-3">
+        <p className="mt-3 text-small text-muted">
           The diagram shows {MOST_NODES} of the {landing.nodes.length} Nodes. The List tab shows all
           of them.
         </p>

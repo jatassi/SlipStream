@@ -54,7 +54,7 @@ function KeyForm({ provider, onDone }: { provider: MetadataProvider; onDone: () 
       }}
     >
       <form.AppForm>
-        <p className="text-ink-2">{intro(provider)}</p>
+        <p className="text-muted">{intro(provider)}</p>
         <form.AppField name="key">
           {(field) => <field.TextField label="Key" data autoComplete="off" spellCheck={false} />}
         </form.AppField>

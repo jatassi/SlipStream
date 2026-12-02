@@ -23,7 +23,7 @@
     "denyWarnings": true,
     "reportUnusedDisableDirectives": "error"
   },
-  "ignorePatterns": ["src/api/gen/**", "src/routeTree.gen.ts", "src/theme.gen.ts", "vendor/**"],
+  "ignorePatterns": ["src/api/gen/**", "src/routeTree.gen.ts", "vendor/**"],
   "rules": {
     "eqeqeq": "error",
     "no-console": "error",
@@ -117,12 +117,16 @@
         ],
         "patterns": [
           {
-            "group": ["@base-ui/react", "@base-ui/react/*"],
-            "message": "compose the kit in src/ui; it carries DESIGN.md"
+            "group": ["@base-ui/**", "@ui-sdk/**"],
+            "message": "compose @jatassi/kit through SlipStream's wrappers in src/ui; Base UI and UI SDK reach a screen only through the kit"
           },
           {
-            "group": ["@hugeicons-pro/*"],
-            "message": "only the Hugeicons free set ships"
+            "group": ["@jatassi/kit", "@jatassi/kit/**"],
+            "message": "compose @jatassi/kit through SlipStream's wrappers in src/ui, such as Button, Menu and Sheet"
+          },
+          {
+            "group": ["@hugeicons/*", "@hugeicons-pro/*"],
+            "message": "use Icon from src/ui/icon, which draws the kit's icons"
           },
           {
             "group": ["**/api/fetch"],
@@ -185,27 +189,27 @@
       "error",
       {
         "selector": "JSXAttribute[name.name='className'] Literal[value=/#[0-9a-fA-F]{3}|rgba?\\(|hsla?\\(/]",
-        "message": "use a DESIGN.md token class"
+        "message": "use a @jatassi/kit token class, such as text-muted or bg-panel"
       },
       {
         "selector": "JSXAttribute[name.name='className'] TemplateElement[value.raw=/#[0-9a-fA-F]{3}|rgba?\\(|hsla?\\(/]",
-        "message": "use a DESIGN.md token class"
+        "message": "use a @jatassi/kit token class, such as text-muted or bg-panel"
       },
       {
         "selector": "JSXAttribute[name.name='style'] Literal[value=/#[0-9a-fA-F]{3}|rgba?\\(|hsla?\\(/]",
-        "message": "use a DESIGN.md token class"
+        "message": "use a @jatassi/kit token class, such as text-muted or bg-panel"
       },
       {
         "selector": "JSXAttribute[name.name='style'] TemplateElement[value.raw=/#[0-9a-fA-F]{3}|rgba?\\(|hsla?\\(/]",
-        "message": "use a DESIGN.md token class"
+        "message": "use a @jatassi/kit token class, such as text-muted or bg-panel"
       },
       {
         "selector": "Literal[value=/\\[(#|rgba?\\(|hsla?\\()/]",
-        "message": "use a DESIGN.md token class"
+        "message": "use a @jatassi/kit token class, such as text-muted or bg-panel"
       },
       {
         "selector": "TemplateElement[value.raw=/\\[(#|rgba?\\(|hsla?\\()/]",
-        "message": "use a DESIGN.md token class"
+        "message": "use a @jatassi/kit token class, such as text-muted or bg-panel"
       },
       {
         "selector": "JSXAttribute[name.name='className'] Literal[value=/\\bfont-mono\\b/]",
@@ -220,12 +224,12 @@
         "message": "label and value rows are Facts from src/ui/facts.tsx"
       },
       {
-        "selector": "JSXAttribute[name.name='className'] Literal[value=/\\bbg-(warn|fail)-card\\b/]",
-        "message": "amber and red cards are Callout from src/ui/callout.tsx"
+        "selector": "JSXAttribute[name.name='className'] Literal[value=/\\bbg-(ok|bad|run|info)(-t)?\\b/]",
+        "message": "a status colour appears only on a mark, a chip or a progress tone, from SlipStream's wrappers in src/ui"
       },
       {
-        "selector": "JSXAttribute[name.name='className'] TemplateElement[value.raw=/\\bbg-(warn|fail)-card\\b/]",
-        "message": "amber and red cards are Callout from src/ui/callout.tsx"
+        "selector": "JSXAttribute[name.name='className'] TemplateElement[value.raw=/\\bbg-(ok|bad|run|info)(-t)?\\b/]",
+        "message": "a status colour appears only on a mark, a chip or a progress tone, from SlipStream's wrappers in src/ui"
       },
       {
         "selector": "JSXOpeningElement[name.name='kbd']",
@@ -396,8 +400,12 @@
             ],
             "patterns": [
               {
-                "group": ["@hugeicons-pro/*"],
-                "message": "only the Hugeicons free set ships"
+                "group": ["@base-ui/**", "@ui-sdk/**"],
+                "message": "compose @jatassi/kit's own exports; Base UI and UI SDK reach src/ui only through the kit"
+              },
+              {
+                "group": ["@hugeicons/*", "@hugeicons-pro/*"],
+                "message": "use Icon from src/ui/icon, which draws the kit's icons"
               },
               {
                 "group": ["**/api/fetch"],
@@ -458,12 +466,16 @@
             ],
             "patterns": [
               {
-                "group": ["@base-ui/react", "@base-ui/react/*"],
-                "message": "compose the kit in src/ui; it carries DESIGN.md"
+                "group": ["@base-ui/**", "@ui-sdk/**"],
+                "message": "compose @jatassi/kit through SlipStream's wrappers in src/ui; Base UI and UI SDK reach a screen only through the kit"
               },
               {
-                "group": ["@hugeicons-pro/*"],
-                "message": "only the Hugeicons free set ships"
+                "group": ["@jatassi/kit", "@jatassi/kit/**"],
+                "message": "compose @jatassi/kit through SlipStream's wrappers in src/ui, such as Button, Menu and Sheet"
+              },
+              {
+                "group": ["@hugeicons/*", "@hugeicons-pro/*"],
+                "message": "use Icon from src/ui/icon, which draws the kit's icons"
               },
               {
                 "group": ["**/api/fetch"],
@@ -520,12 +532,16 @@
             ],
             "patterns": [
               {
-                "group": ["@base-ui/react", "@base-ui/react/*"],
-                "message": "compose the kit in src/ui; it carries DESIGN.md"
+                "group": ["@base-ui/**", "@ui-sdk/**"],
+                "message": "compose @jatassi/kit through SlipStream's wrappers in src/ui; Base UI and UI SDK reach a screen only through the kit"
               },
               {
-                "group": ["@hugeicons-pro/*"],
-                "message": "only the Hugeicons free set ships"
+                "group": ["@jatassi/kit", "@jatassi/kit/**"],
+                "message": "compose @jatassi/kit through SlipStream's wrappers in src/ui, such as Button, Menu and Sheet"
+              },
+              {
+                "group": ["@hugeicons/*", "@hugeicons-pro/*"],
+                "message": "use Icon from src/ui/icon, which draws the kit's icons"
               },
               {
                 "group": ["**/api/fetch"],
@@ -583,12 +599,16 @@
             ],
             "patterns": [
               {
-                "group": ["@base-ui/react", "@base-ui/react/*"],
-                "message": "compose the kit in src/ui; it carries DESIGN.md"
+                "group": ["@base-ui/**", "@ui-sdk/**"],
+                "message": "compose @jatassi/kit through SlipStream's wrappers in src/ui; Base UI and UI SDK reach a screen only through the kit"
               },
               {
-                "group": ["@hugeicons-pro/*"],
-                "message": "only the Hugeicons free set ships"
+                "group": ["@jatassi/kit", "@jatassi/kit/**"],
+                "message": "compose @jatassi/kit through SlipStream's wrappers in src/ui, such as Button, Menu and Sheet"
+              },
+              {
+                "group": ["@hugeicons/*", "@hugeicons-pro/*"],
+                "message": "use Icon from src/ui/icon, which draws the kit's icons"
               },
               {
                 "group": ["**/api/fetch"],
@@ -641,12 +661,16 @@
             ],
             "patterns": [
               {
-                "group": ["@base-ui/react", "@base-ui/react/*"],
-                "message": "compose the kit in src/ui; it carries DESIGN.md"
+                "group": ["@base-ui/**", "@ui-sdk/**"],
+                "message": "compose @jatassi/kit through SlipStream's wrappers in src/ui; Base UI and UI SDK reach a screen only through the kit"
               },
               {
-                "group": ["@hugeicons-pro/*"],
-                "message": "only the Hugeicons free set ships"
+                "group": ["@jatassi/kit", "@jatassi/kit/**"],
+                "message": "compose @jatassi/kit through SlipStream's wrappers in src/ui, such as Button, Menu and Sheet"
+              },
+              {
+                "group": ["@hugeicons/*", "@hugeicons-pro/*"],
+                "message": "use Icon from src/ui/icon, which draws the kit's icons"
               },
               {
                 "group": ["**/api/fetch"],
@@ -708,11 +732,11 @@
           "error",
           {
             "selector": "Literal[value=/\\[(#|rgba?\\(|hsla?\\()/]",
-            "message": "use a DESIGN.md token class"
+            "message": "use a @jatassi/kit token class, such as text-muted or bg-panel"
           },
           {
             "selector": "TemplateElement[value.raw=/\\[(#|rgba?\\(|hsla?\\()/]",
-            "message": "use a DESIGN.md token class"
+            "message": "use a @jatassi/kit token class, such as text-muted or bg-panel"
           },
           {
             "selector": "Property[key.name='fullPage']",
@@ -734,27 +758,27 @@
           "error",
           {
             "selector": "JSXAttribute[name.name='className'] Literal[value=/#[0-9a-fA-F]{3}|rgba?\\(|hsla?\\(/]",
-            "message": "use a DESIGN.md token class"
+            "message": "use a @jatassi/kit token class, such as text-muted or bg-panel"
           },
           {
             "selector": "JSXAttribute[name.name='className'] TemplateElement[value.raw=/#[0-9a-fA-F]{3}|rgba?\\(|hsla?\\(/]",
-            "message": "use a DESIGN.md token class"
+            "message": "use a @jatassi/kit token class, such as text-muted or bg-panel"
           },
           {
             "selector": "JSXAttribute[name.name='style'] Literal[value=/#[0-9a-fA-F]{3}|rgba?\\(|hsla?\\(/]",
-            "message": "use a DESIGN.md token class"
+            "message": "use a @jatassi/kit token class, such as text-muted or bg-panel"
           },
           {
             "selector": "JSXAttribute[name.name='style'] TemplateElement[value.raw=/#[0-9a-fA-F]{3}|rgba?\\(|hsla?\\(/]",
-            "message": "use a DESIGN.md token class"
+            "message": "use a @jatassi/kit token class, such as text-muted or bg-panel"
           },
           {
             "selector": "Literal[value=/\\[(#|rgba?\\(|hsla?\\()/]",
-            "message": "use a DESIGN.md token class"
+            "message": "use a @jatassi/kit token class, such as text-muted or bg-panel"
           },
           {
             "selector": "TemplateElement[value.raw=/\\[(#|rgba?\\(|hsla?\\()/]",
-            "message": "use a DESIGN.md token class"
+            "message": "use a @jatassi/kit token class, such as text-muted or bg-panel"
           },
           {
             "selector": "JSXAttribute[name.name='className'] Literal[value=/\\bfont-mono\\b/]",
@@ -765,12 +789,12 @@
             "message": "Geist Mono sets only copied or compared values; use Data from src/ui/data.tsx"
           },
           {
-            "selector": "JSXAttribute[name.name='className'] Literal[value=/\\bbg-(warn|fail)-card\\b/]",
-            "message": "amber and red cards are Callout from src/ui/callout.tsx"
+            "selector": "JSXAttribute[name.name='className'] Literal[value=/\\bbg-(ok|bad|run|info)(-t)?\\b/]",
+            "message": "a status colour appears only on a mark, a chip or a progress tone, from SlipStream's wrappers in src/ui"
           },
           {
-            "selector": "JSXAttribute[name.name='className'] TemplateElement[value.raw=/\\bbg-(warn|fail)-card\\b/]",
-            "message": "amber and red cards are Callout from src/ui/callout.tsx"
+            "selector": "JSXAttribute[name.name='className'] TemplateElement[value.raw=/\\bbg-(ok|bad|run|info)(-t)?\\b/]",
+            "message": "a status colour appears only on a mark, a chip or a progress tone, from SlipStream's wrappers in src/ui"
           },
           {
             "selector": "JSXOpeningElement[name.name='kbd']",
@@ -814,27 +838,27 @@
           "error",
           {
             "selector": "JSXAttribute[name.name='className'] Literal[value=/#[0-9a-fA-F]{3}|rgba?\\(|hsla?\\(/]",
-            "message": "use a DESIGN.md token class"
+            "message": "use a @jatassi/kit token class, such as text-muted or bg-panel"
           },
           {
             "selector": "JSXAttribute[name.name='className'] TemplateElement[value.raw=/#[0-9a-fA-F]{3}|rgba?\\(|hsla?\\(/]",
-            "message": "use a DESIGN.md token class"
+            "message": "use a @jatassi/kit token class, such as text-muted or bg-panel"
           },
           {
             "selector": "JSXAttribute[name.name='style'] Literal[value=/#[0-9a-fA-F]{3}|rgba?\\(|hsla?\\(/]",
-            "message": "use a DESIGN.md token class"
+            "message": "use a @jatassi/kit token class, such as text-muted or bg-panel"
           },
           {
             "selector": "JSXAttribute[name.name='style'] TemplateElement[value.raw=/#[0-9a-fA-F]{3}|rgba?\\(|hsla?\\(/]",
-            "message": "use a DESIGN.md token class"
+            "message": "use a @jatassi/kit token class, such as text-muted or bg-panel"
           },
           {
             "selector": "Literal[value=/\\[(#|rgba?\\(|hsla?\\()/]",
-            "message": "use a DESIGN.md token class"
+            "message": "use a @jatassi/kit token class, such as text-muted or bg-panel"
           },
           {
             "selector": "TemplateElement[value.raw=/\\[(#|rgba?\\(|hsla?\\()/]",
-            "message": "use a DESIGN.md token class"
+            "message": "use a @jatassi/kit token class, such as text-muted or bg-panel"
           },
           {
             "selector": "JSXAttribute[name.name='className'] Literal[value=/\\bfont-mono\\b/]",
@@ -849,12 +873,12 @@
             "message": "label and value rows are Facts from src/ui/facts.tsx"
           },
           {
-            "selector": "JSXAttribute[name.name='className'] Literal[value=/\\bbg-(warn|fail)-card\\b/]",
-            "message": "amber and red cards are Callout from src/ui/callout.tsx"
+            "selector": "JSXAttribute[name.name='className'] Literal[value=/\\bbg-(ok|bad|run|info)(-t)?\\b/]",
+            "message": "a status colour appears only on a mark, a chip or a progress tone, from SlipStream's wrappers in src/ui"
           },
           {
-            "selector": "JSXAttribute[name.name='className'] TemplateElement[value.raw=/\\bbg-(warn|fail)-card\\b/]",
-            "message": "amber and red cards are Callout from src/ui/callout.tsx"
+            "selector": "JSXAttribute[name.name='className'] TemplateElement[value.raw=/\\bbg-(ok|bad|run|info)(-t)?\\b/]",
+            "message": "a status colour appears only on a mark, a chip or a progress tone, from SlipStream's wrappers in src/ui"
           },
           {
             "selector": "JSXOpeningElement[name.name='kbd']",

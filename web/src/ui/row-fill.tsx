@@ -1,7 +1,4 @@
-import { Progress } from "@base-ui/react/progress";
-
-// Base UI appends a hidden "x" to the bar's children, so the fill renders its
-// indicator through render, as ProgressBar does.
+/** A fill behind a row that tracks its work's percent, dimmed while paused. */
 export function RowFill({
   label,
   percent,
@@ -13,24 +10,21 @@ export function RowFill({
   paused: boolean;
   className: string;
 }) {
-  const indicator = (
-    <Progress.Indicator
-      className={`h-full bg-live-fill transition-[width,opacity] duration-(--duration-live-tick) ease-linear motion-reduce:transition-none ${paused ? "opacity-40" : ""}`}
-    />
-  );
   return (
-    <Progress.Root
-      value={percent}
+    <div
+      // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a native progress can't ease its fill behind a row
+      role="progressbar"
       aria-label={label}
-      getAriaValueText={(formatted) => (paused ? `${formatted}, paused` : formatted)}
-      render={(props) => (
-        <div
-          {...props}
-          className={`pointer-events-none absolute flex overflow-hidden ${className}`}
-        >
-          {indicator}
-        </div>
-      )}
-    />
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={percent}
+      aria-valuetext={paused ? `${percent}%, paused` : `${percent}%`}
+      className={`pointer-events-none absolute flex overflow-hidden ${className}`}
+    >
+      <div
+        className={`h-full bg-btn2 transition-[width,opacity] duration-1000 ease-linear motion-reduce:transition-none ${paused ? "opacity-40" : ""}`}
+        style={{ width: `${percent}%` }}
+      />
+    </div>
   );
 }

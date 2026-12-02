@@ -4,7 +4,7 @@ import { useAttempt } from "../../targets/attempt";
 import { Button } from "../../ui/button";
 import type { Clock } from "../../ui/clock";
 import { ReadOnlyField } from "../../ui/read-only-field";
-import { Section } from "../../ui/section";
+import { Tray } from "../../ui/tray";
 import { whenWords } from "../../ui/time-words";
 import { downloadSheet } from "./downloads";
 import { ReplaceButton } from "./passphrase-replace";
@@ -18,7 +18,7 @@ export function ShownPassphrase({ passphrase }: { passphrase: string }) {
   return (
     <div className="flex flex-col gap-2">
       <ReadOnlyField label="Backup passphrase" value={passphrase} />
-      <p className="text-ink-2">{passphraseAbout}</p>
+      <p className="text-muted">{passphraseAbout}</p>
     </div>
   );
 }
@@ -40,9 +40,9 @@ export function PassphraseSection({
   const download = useAttempt(downloadSheet);
   const saved = useAttempt(saveBackupPassphrase);
   return (
-    <Section title="Backup passphrase">
+    <Tray title="Backup passphrase">
       <div className="flex flex-col items-start gap-3">
-        <p className="text-ink-2">{savedWords(state, clock)}</p>
+        <p className="text-muted">{savedWords(state, clock)}</p>
         {shown !== undefined && (
           <div className="self-stretch">
             <ShownPassphrase passphrase={shown} />
@@ -63,6 +63,6 @@ export function PassphraseSection({
           <ReplaceButton replaced={passphrase.hide} />
         </div>
       </div>
-    </Section>
+    </Tray>
   );
 }

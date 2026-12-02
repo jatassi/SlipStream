@@ -31,19 +31,19 @@ export function Grabs({ detail, names }: { detail: DownloadclientsTorrentDetail;
           {detail.grabs.map((grab) => (
             <li
               key={grab.id}
-              className="flex flex-col gap-0.5 py-2 not-first:shadow-[inset_0_1px_0_var(--color-hairline)]"
+              className="flex flex-col gap-0.5 py-2 not-first:shadow-[inset_0_1px_0_var(--line)]"
             >
               <span className="flex items-baseline justify-between gap-3">
                 <Link
                   to="/works/$workId"
                   params={{ workId: grab.workId }}
-                  className="truncate rounded-item font-semibold hover:underline"
+                  className="truncate rounded-field font-title hover:underline"
                 >
                   {names.work(grab.workId) ?? "A deleted Work"}
                 </Link>
-                <span className="shrink-0 text-ink-2">{grabStageWords[grab.stage]}</span>
+                <span className="shrink-0 text-muted">{grabStageWords[grab.stage]}</span>
               </span>
-              <Data className="truncate text-meta text-ink-3">{grab.release}</Data>
+              <Data className="truncate text-small text-muted">{grab.release}</Data>
             </li>
           ))}
         </ul>

@@ -28,7 +28,7 @@ export function Rates({ pace: { downBps, upBps } }: { pace: Pace }) {
       <Data>
         <span aria-label="Down">↓</span> {rateWords(downBps)}
       </Data>
-      <span aria-hidden="true" className="px-1.5 text-ink-4">
+      <span aria-hidden="true" className="px-1.5 text-faint">
         ·
       </span>
       <Data>

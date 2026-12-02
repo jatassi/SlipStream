@@ -8,7 +8,7 @@ export function RoutedHere({ trackers }: { trackers: readonly DownloadclientsRou
     return null;
   }
   return (
-    <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-meta text-ink-3 in-data-[density=touch]:text-body-touch">
+    <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-small text-muted">
       <span>Trackers routed here</span>
       <ul aria-label="Trackers routed here" className="flex flex-wrap gap-x-3 gap-y-1">
         {trackers.map((tracker) => (
@@ -16,7 +16,7 @@ export function RoutedHere({ trackers }: { trackers: readonly DownloadclientsRou
             <Link
               to="/settings/trackers/$trackerId/routing"
               params={{ trackerId: tracker.id }}
-              className="text-ink-2 underline hover:text-ink-1"
+              className="text-muted underline hover:text-text"
             >
               {tracker.name}
             </Link>

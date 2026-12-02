@@ -53,14 +53,14 @@ function searches(facts: ApprovalFacts, search: ApprovalSearch): string[] {
 }
 
 /**
- * The approval sheet's lead: who asked for what, then what approving does,
- * as "Sam asked for 2 seasons of Severance. Approving adds the series with
+ * The approval sheet's lead: who requested what, then what approving does,
+ * as "Sam requested 2 seasons of Severance. Approving adds the series with
  * the HD Profile and searches for 19 episodes now."
  */
 export function leadSentence(facts: ApprovalFacts, search: ApprovalSearch): string {
-  const asked = `${facts.requester ?? "A Former Member"} asked for ${askedFor(facts)}.`;
+  const asked = `${facts.requester ?? "A Former Member"} requested ${askedFor(facts)}.`;
   const does = [...adds(facts), ...searches(facts, search)];
   return does.length === 0
-    ? `${asked} Nothing it asks for needs a search now.`
+    ? `${asked} Nothing in this Request needs a search now.`
     : `${asked} Approving ${does.join(" and ")}.`;
 }

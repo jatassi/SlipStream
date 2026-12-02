@@ -38,7 +38,7 @@ export function SectionList({ node, nodes }: { node: NodesNode; nodes: readonly 
             <ListRow
               key={section.id}
               title={section.label}
-              leading={<Icon icon={section.icon} className="size-5 shrink-0 text-ink-2" />}
+              leading={<Icon icon={section.icon} className="shrink-0 text-muted" size={20} />}
               trailing={<Chevron />}
               render={<Link to={section.to} params={{ nodeId: node.id }} />}
             />

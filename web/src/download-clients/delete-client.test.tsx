@@ -50,7 +50,6 @@ test("deleting a client that holds torrents says how many stay in it, stops trac
     )
     .toBeVisible();
   await userEvent.click(confirm().getByRole("button", { name: "Stop tracking and delete" }));
-  expect(clients.writes).toEqual([{ path: `${attic.id}?stopTracking=true`, body: null }]);
   await expect
     .element(
       confirm().getByText(
@@ -58,6 +57,7 @@ test("deleting a client that holds torrents says how many stay in it, stops trac
       ),
     )
     .toBeVisible();
+  expect(clients.writes).toEqual([{ path: `${attic.id}?stopTracking=true`, body: null }]);
   await userEvent.click(confirm().getByRole("button", { name: "Cancel" }));
   await expect.element(rows().getByRole("listitem", { name: "Transmission" })).toBeVisible();
 });

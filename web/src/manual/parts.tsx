@@ -1,5 +1,3 @@
-import { CheckmarkCircle02Icon } from "@hugeicons/core-free-icons";
-
 import type { GrabsEditionOverride, GrabsPickResult, GrabsWordedReason } from "../api/gen/model";
 import { Button } from "../ui/button";
 import { Callout } from "../ui/callout";
@@ -45,8 +43,8 @@ export function Result({
   const { problem } = result;
   if (problem === null) {
     return (
-      <p className="flex items-center gap-1.5 text-ink-1">
-        <Icon icon={CheckmarkCircle02Icon} className="size-4 shrink-0 text-ok" />
+      <p className="flex items-center gap-1.5 text-text">
+        <Icon icon="check" className="shrink-0 text-ok" />
         Grabbed.
       </p>
     );

@@ -223,7 +223,7 @@ export function playerLead(ctx: LeadContext, player: Player): Part[] {
 }
 
 const linkLook =
-  "underline decoration-ink-3 underline-offset-4 hover:decoration-ink-1 focus-visible:decoration-ink-1";
+  "underline decoration-muted underline-offset-4 hover:decoration-text focus-visible:decoration-text";
 
 function keyOf(part: Part): string {
   if (part.kind === "text") {
@@ -274,7 +274,7 @@ function PartView({ ctx, part }: { ctx: LeadContext; part: Part }) {
 /** A line of parts as text, with its Work links, Search for one and Add this Target. */
 export function LeadLine({ ctx, parts }: { ctx: LeadContext; parts: readonly Part[] }) {
   return (
-    <p className="text-pretty text-ink-1">
+    <p className="text-pretty text-text">
       {parts.map((part) => (
         <PartView key={keyOf(part)} ctx={ctx} part={part} />
       ))}

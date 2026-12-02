@@ -30,10 +30,10 @@ export function ConversionEntry({
   return (
     <li
       aria-label={madeWords(entry)}
-      className="flex flex-col gap-3 rounded-card bg-glass p-4 ring-1 ring-hairline ring-inset"
+      className="flex flex-col gap-3 rounded-surface bg-lift-content p-4 ring-1 ring-line ring-inset"
     >
       <div className="flex min-w-0 flex-col gap-0.5">
-        <span className="font-semibold text-ink-1 wrap-anywhere">
+        <span className="font-title text-text wrap-anywhere">
           {entry.conversion === null ? (
             madeWords(entry)
           ) : (
@@ -42,7 +42,7 @@ export function ConversionEntry({
             </>
           )}
         </span>
-        <span className="text-meta text-ink-3">{work.label}</span>
+        <span className="text-small text-muted">{work.label}</span>
       </div>
       <ul aria-label="Files that wait" className="flex flex-col gap-4">
         {waitingFiles(entry).map((file) => (

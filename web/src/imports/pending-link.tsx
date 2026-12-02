@@ -1,4 +1,3 @@
-import { ArrowRight01Icon } from "@hugeicons/core-free-icons";
 import { Link } from "@tanstack/react-router";
 
 import { useCounts } from "../shell/counts";
@@ -22,7 +21,7 @@ export function PendingLink(link: { preload?: false }) {
         <ListRow
           title={pendingWords(count)}
           meta="Each has a file SlipStream can't import without you."
-          trailing={<Icon icon={ArrowRight01Icon} className="size-4" />}
+          trailing={<Icon icon="chevron-right" />}
           render={<Link to="/library/pending" {...link} />}
         />
       </List>

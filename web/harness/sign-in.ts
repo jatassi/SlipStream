@@ -32,7 +32,24 @@ export async function declinePasskeyPrompt(page: Page, answer: Response): Promis
     return;
   }
   const prompt = page.getByRole("dialog", { name: "Sign in faster here with a passkey" });
-  await prompt.getByRole("button", { name: "Not now" }).click();
+  // A phone shows the prompt as a sheet, which takes no tap until it rests,
+  // and a click that lands meanwhile scrolls it away instead.
+  const notNow = prompt.getByRole("button", { name: "Not now" });
+  await notNow.evaluate(
+    (button) =>
+      new Promise<void>((resolve) => {
+        const hit = () => {
+          const { x, y, width, height } = button.getBoundingClientRect();
+          if (button.contains(document.elementFromPoint(x + width / 2, y + height / 2))) {
+            resolve();
+          } else {
+            requestAnimationFrame(hit);
+          }
+        };
+        hit();
+      }),
+  );
+  await notNow.click();
   await prompt.waitFor({ state: "hidden" });
 }
 

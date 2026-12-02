@@ -44,7 +44,7 @@ function StorageRow({ volume }: { volume: HealthVolume }) {
   const level = volume.level ?? undefined;
   return (
     <li
-      className={`flex flex-col gap-2 px-4 py-3 ${bodyText} not-first:shadow-[inset_0_1px_0_var(--color-hairline)]`}
+      className={`flex flex-col gap-2 px-4 py-3 ${bodyText} not-first:shadow-[inset_0_1px_0_var(--line)]`}
     >
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
         <span className="flex min-w-0 items-center gap-2">
@@ -84,13 +84,13 @@ export function Storage({
             const node = nodes.find(({ id }) => id === group.nodeId);
             return (
               <div key={group.nodeId} className="flex flex-col gap-2">
-                <h3 className={`flex items-center gap-2 font-semibold text-ink-2 ${bodyText}`}>
+                <h3 className={`flex items-center gap-2 font-title text-muted ${bodyText}`}>
                   {node !== undefined && <NodeDot node={node} />}
                   {group.name}
                 </h3>
                 <ul
                   aria-label={`Volumes on ${group.name}`}
-                  className="rounded-card bg-glass ring-1 ring-hairline ring-inset"
+                  className="rounded-card bg-panel ring-1 ring-line ring-inset"
                 >
                   {group.volumes.map((volume) => (
                     <StorageRow key={volume.mount} volume={volume} />

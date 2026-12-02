@@ -12,8 +12,8 @@ export type Shown =
 function Tested({ file }: { file: TestedFile }) {
   const path = pathOf(file.outcome);
   return (
-    <li className="flex flex-col gap-1 border-t border-hairline py-3 text-body first:border-t-0 first:pt-0 in-data-[density=touch]:text-body-touch">
-      <Data className="wrap-anywhere text-ink-3">{file.name}</Data>
+    <li className="flex flex-col gap-1 border-t border-line py-3 text-body first:border-t-0 first:pt-0">
+      <Data className="wrap-anywhere text-muted">{file.name}</Data>
       <Details
         summary={leadOf(file.outcome)}
         action={path === undefined ? undefined : <Data className="wrap-anywhere">{path}</Data>}

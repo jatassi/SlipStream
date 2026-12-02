@@ -1,5 +1,3 @@
-import { MoreHorizontalIcon } from "@hugeicons/core-free-icons";
-
 import type {
   ImportsImportEntry,
   ImportsImportFile,
@@ -14,8 +12,8 @@ import { Menu } from "../ui/menu";
 import { nameOf } from "../works/paths";
 import { type Choice, choicesOf } from "./action-handlers";
 import { FileDetails } from "./file-details";
-// oxlint-disable-next-line import/max-dependencies -- a file row words its file, runs its actions and opens the Force confirm and the match sheet
 import { useChoosing } from "./file-choosing";
+// oxlint-disable-next-line import/max-dependencies -- a file row words its file, runs its actions and opens the Force confirm and the match sheet
 import { ForceConfirm } from "./force-confirm";
 import { MatchFileSheet } from "./match-file-sheet";
 import { fileSentence } from "./words";
@@ -50,7 +48,7 @@ function Actions({
       {others.length > 0 && (
         <Menu
           label={`Other actions for ${name}`}
-          trigger={<IconButton icon={MoreHorizontalIcon} label={`Other actions for ${name}`} />}
+          trigger={<IconButton icon="more" label={`Other actions for ${name}`} />}
           items={others.map((choice) => ({
             label: choice.label,
             onSelect: () => {
@@ -87,7 +85,7 @@ export function FileRow({
   const name = nameOf(file.path);
   return (
     <li aria-label={name} className="flex min-w-0 flex-col items-start gap-2">
-      <span className="font-semibold text-ink-1 wrap-anywhere">
+      <span className="font-title text-text wrap-anywhere">
         <Data>{name}</Data>
       </span>
       <p>{fileSentence(file, type)}</p>

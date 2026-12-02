@@ -54,7 +54,7 @@ export function CustomDefinition() {
       }}
     >
       <form.AppForm>
-        <p className="text-ink-1">
+        <p className="text-text">
           Add a custom definition for a site the Indexer catalog doesn&apos;t have, or to use a
           fixed definition before the catalog has it. SlipStream must be able to load it as it loads
           a catalog definition, and its id can&apos;t match an id in the catalog.

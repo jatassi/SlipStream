@@ -1,5 +1,3 @@
-import { Add01Icon } from "@hugeicons/core-free-icons";
-
 import type { FormatsSchema } from "../api/gen/model";
 import { Button } from "../ui/button";
 import { Callout } from "../ui/callout";
@@ -31,10 +29,7 @@ function ConditionList({
   onChange: (next: FormatDraft) => void;
 }) {
   return (
-    <ul
-      aria-label="Conditions"
-      className="divide-y divide-hairline rounded-card bg-glass ring-1 ring-hairline ring-inset"
-    >
+    <ul aria-label="Conditions" className="divide-y divide-line rounded-card bg-lift-content">
       {draft.conditions.map((condition, index) => (
         <ConditionRow
           key={condition.key}
@@ -72,11 +67,11 @@ export function ConditionsSection({
   return (
     <div className="flex flex-col gap-3">
       {slow !== undefined && slow.releases > 0 && <SlowWarning slow={slow} />}
-      <p className="text-ink-1">
+      <p className="text-text">
         {matchSentence(draft.conditions) ?? "Add a condition to say which releases this matches."}
       </p>
       {draft.dialect !== "slipstream" && (
-        <p className="text-meta text-ink-3 in-data-[density=touch]:text-body-touch">
+        <p className="text-small text-muted">
           {`This format was written for ${appWords[draft.dialect]}, and its conditions use ${appWords[draft.dialect]}'s values.`}
         </p>
       )}
@@ -91,7 +86,7 @@ export function ConditionsSection({
       {first !== undefined && (
         <div>
           <Button
-            icon={Add01Icon}
+            icon="plus"
             onClick={() => {
               onChange({ ...draft, conditions: [...draft.conditions, blankCondition(first)] });
             }}

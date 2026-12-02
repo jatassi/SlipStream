@@ -19,6 +19,8 @@ import { ada, grace, problem } from "../../../test/handlers";
 import { accessList } from "../../../test/media-server-access";
 import { denJellyfin, livingRoomPlex, mediaServerHandlers } from "../../../test/media-servers";
 import { renderApp } from "../../../test/render-app";
+import { dialogGone } from "../../../test/dialogs";
+// oxlint-disable-next-line import/max-dependencies -- Accounts reads Identity, the Media Servers' access and the Signup links
 import { type ValueForm, placeOf, timeForms } from "../../../ui/time-words";
 
 const own = () => ({ now: new Date(), zone: undefined });
@@ -229,7 +231,7 @@ test("Accounts lists every Account, the Members' access waiting on an Admin, and
     .element(copy.getByRole("textbox", { name: "Signup link" }))
     .toHaveValue("https://media.example.test/signup#token=first");
   await userEvent.click(copy.getByRole("button", { name: "Done" }));
-  await expect.element(copy).not.toBeInTheDocument();
+  await dialogGone(copy);
 
   await pickPendingAction("Send again");
   const resend = page.getByRole("dialog", { name: "Send a new Signup link?" });
@@ -243,7 +245,7 @@ test("Accounts lists every Account, the Members' access waiting on an Admin, and
   await expect.element(resent.getByText("Emailed it to lin@example.test.")).toBeVisible();
   await expect.element(resent.getByText(livingRoomPlex.name, { exact: false })).toBeVisible();
   await userEvent.click(resent.getByRole("button", { name: "Done" }));
-  await expect.element(resent).not.toBeInTheDocument();
+  await dialogGone(resent);
 
   await pickPendingAction("Withdraw");
   const withdraw = page.getByRole("dialog", { name: "Withdraw the Signup link?" });

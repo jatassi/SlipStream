@@ -129,7 +129,7 @@ function Read({ network }: { network: ReachabilityNodeNetwork }) {
     return null;
   }
   return (
-    <p className="text-ink-2">
+    <p className="text-muted">
       {network.observedAt === null
         ? `SlipStream hasn't read ${network.name}'s network yet.`
         : `${network.name} is offline. This is its network ${whenWords(network.observedAt, "at", clock)}.`}
@@ -156,7 +156,7 @@ export function NetworkSection({ nodeId }: { nodeId: string }) {
   const save = useSave(nodeId);
   return (
     <div className="flex max-w-[640px] flex-col gap-4">
-      <p className="text-ink-1">{network.line}</p>
+      <p className="text-text">{network.line}</p>
       <Read network={network} />
       <SettingGroup>
         {settings.map((field: Field) => (

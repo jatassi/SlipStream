@@ -1,15 +1,10 @@
-import { Meter as BaseMeter } from "@base-ui/react/meter";
+import { Meter as KitMeter } from "@jatassi/kit";
 
 import type { AlertTone } from "./count";
 
-const indicators: { readonly [T in AlertTone | "plain"]: string } = {
-  plain: "bg-ink-2",
-  warn: "bg-warn",
-  fail: "bg-fail",
-};
+const tones = { warn: "warn", fail: "bad" } as const;
 
-// Base UI appends a hidden "x" to the meter's children, as it does to a
-// progress bar's (see progress.tsx).
+/** The kit's meter. Its label names it for assistive tech only, and an alert tone colours the fill. */
 export function Meter({
   label,
   value,
@@ -21,18 +16,14 @@ export function Meter({
   max?: number;
   tone?: AlertTone | undefined;
 }) {
-  const track = (
-    <BaseMeter.Track className="h-1 overflow-hidden rounded-capsule bg-fill">
-      <BaseMeter.Indicator className={`rounded-capsule ${indicators[tone ?? "plain"]}`} />
-    </BaseMeter.Track>
-  );
   return (
-    <BaseMeter.Root
-      value={value}
-      max={max}
-      aria-label={label}
-      className="w-full"
-      render={(props) => <div {...props}>{track}</div>}
-    />
+    <span className="block w-full">
+      <KitMeter
+        value={value}
+        max={max}
+        label={<span className="sr-only">{label}</span>}
+        tone={tone === undefined ? "ink" : tones[tone]}
+      />
+    </span>
   );
 }

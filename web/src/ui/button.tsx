@@ -1,33 +1,33 @@
-import { Button as BaseButton } from "@base-ui/react/button";
-import type { IconSvgElement } from "@hugeicons/react";
-import type { ComponentProps, ReactNode } from "react";
+import { Button as KitButton, type ButtonProps as KitButtonProps, StatusMark } from "@jatassi/kit";
+import type { ReactNode } from "react";
 
-import { Icon } from "./icon";
+import { Icon, type IconName } from "./icon";
 import { Spinner } from "./spinner";
 
-export type ButtonLook = "default" | "primary" | "ghost" | "fail" | "warn" | "on-fail";
+export type ButtonLook = "default" | "primary" | "ghost" | "fail" | "on-fail" | "warn";
 export type ButtonSize = "default" | "small";
 
-const looks: { readonly [L in ButtonLook]: string } = {
-  default:
-    "bg-fill text-ink-1 ring-1 ring-hairline-strong ring-inset not-data-disabled:hover:bg-fill-hover",
-  primary: "bg-solid text-on-solid",
-  ghost:
-    "bg-transparent text-ink-2 not-data-disabled:hover:bg-fill not-data-disabled:hover:text-ink-1",
-  fail: "bg-fail text-fail-deep",
-  warn: "bg-warn text-warn-deep",
-  "on-fail":
-    "bg-[rgba(255,220,216,.1)] text-fail-text ring-1 ring-[rgba(255,220,216,.16)] ring-inset",
-};
+const variants = {
+  default: "secondary",
+  primary: "ink",
+  ghost: "ghost",
+  fail: "danger",
+  "on-fail": "danger-solid",
+  warn: "secondary",
+} as const satisfies Record<ButtonLook, KitButtonProps["variant"]>;
 
-const smallHeight = "h-7 px-3 in-data-[density=touch]:h-(--control-height)";
-
-function height(look: ButtonLook, size: ButtonSize): string {
-  if (size === "small") {
-    return smallHeight;
+function leadOf(look: ButtonLook, busy: boolean, icon: IconName | undefined): ReactNode {
+  if (busy) {
+    return <Spinner />;
   }
-  return look === "primary" ? "h-(--primary-height) px-3.5" : "h-(--control-height) px-3.5";
+  if (icon !== undefined) {
+    return <Icon icon={icon} />;
+  }
+  return look === "warn" ? <StatusMark status="warn" size={14} /> : undefined;
 }
+
+/** A button rendered as a link keeps the button role, which UI SDK's Button leaves off. */
+const buttonRole = (nativeButton: boolean) => (nativeButton ? {} : ({ role: "button" } as const));
 
 export function Button({
   look = "default",
@@ -35,27 +35,34 @@ export function Button({
   icon,
   busy = false,
   disabled = false,
-  className = "",
+  nativeButton = true,
   children,
   ...props
-}: Omit<ComponentProps<typeof BaseButton>, "className" | "children" | "focusableWhenDisabled"> & {
+}: Omit<
+  KitButtonProps,
+  "variant" | "size" | "icon" | "lead" | "pendingLabel" | "morphKey" | "focusableWhenDisabled"
+> & {
   look?: ButtonLook;
   size?: ButtonSize;
-  icon?: IconSvgElement | undefined;
+  icon?: IconName | undefined;
   busy?: boolean;
-  className?: string;
+  /** False when render gives an element other than a button, such as a link. */
+  nativeButton?: boolean;
   children: ReactNode;
 }) {
+  const lead = leadOf(look, busy, icon);
   return (
-    <BaseButton
+    <KitButton
       {...props}
+      {...buttonRole(nativeButton)}
+      variant={variants[look]}
+      size={size === "small" ? "sm" : "md"}
+      {...(lead !== undefined && { lead })}
       disabled={disabled || busy}
       focusableWhenDisabled={busy}
       aria-busy={busy || undefined}
-      className={`inline-flex shrink-0 items-center justify-center gap-2 rounded-capsule text-button font-semibold whitespace-nowrap transition-[background-color,color,scale] duration-(--duration-control) ease-standard select-none in-data-[density=touch]:px-4.5 in-data-[density=touch]:text-body-touch in-data-[density=touch]:font-semibold not-data-disabled:active:scale-[.97] motion-reduce:transition-none motion-reduce:not-data-disabled:active:scale-100 ${looks[look]} ${height(look, size)} ${disabled ? "opacity-40" : ""} ${className}`}
     >
-      {busy ? <Spinner /> : icon === undefined ? null : <Icon icon={icon} className="size-4" />}
       {children}
-    </BaseButton>
+    </KitButton>
   );
 }

@@ -7,7 +7,6 @@ import { cinema } from "../test/library";
 import { profileHandlers, ultra } from "../test/profiles";
 import { renderApp } from "../test/render-app";
 import { targetHandlers } from "../test/targets";
-import { asPhone } from "../test/viewport";
 
 function openEditor() {
   const op = changeOp("put", `*/api/v1/profiles/${ultra.id}`, () => noImpact, { profile: ultra });
@@ -93,13 +92,4 @@ test("a language and kind listed twice is refused on the second, and Save sends 
     languages().getByRole("button", { name: "Remove English, full, hearing impaired allowed" }),
   );
   await expect.poll(() => languages().getByRole("listitem").all().length).toBe(1);
-});
-
-test("on a phone each part of the sentence opens an action sheet", async () => {
-  await asPhone();
-  openEditor();
-  await userEvent.click(page.getByRole("button", { name: "Add language" }));
-  await userEvent.click(page.getByRole("button", { name: "French", exact: true }));
-  await userEvent.click(languages().getByRole("button", { name: "Kind: full" }));
-  await expect.element(page.getByRole("dialog", { name: "Kind" })).toBeVisible();
 });

@@ -10,7 +10,7 @@ import { getListTasksSuspenseQueryOptions } from "../api/gen/query/tasks/tasks";
 import { ensureQuery, freshQuery } from "../api/query-client";
 import { TaskCadence } from "../tasks/task-cadence";
 import { Button } from "../ui/button";
-import { Section } from "../ui/section";
+import { Tray } from "../ui/tray";
 import { SettingField, SettingGroup } from "../ui/setting-field";
 import type { SettingsSection } from "./section";
 
@@ -44,7 +44,7 @@ function RemoteAccessSection() {
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-col items-start gap-3">
-        <p className="text-ink-2">
+        <p className="text-muted">
           SlipStream checks whether players outside your home can connect to what you set up for use
           away from home, and warns in Health when a route keeps failing.
         </p>
@@ -56,13 +56,13 @@ function RemoteAccessSection() {
         {field(keys.warnAfter)}
         <TaskCadence task="reachability" variant="full" />
       </SettingGroup>
-      <Section title="Network changes">
+      <Tray title="Network changes">
         <SettingGroup>
           {field(keys.watchEvery)}
           {field(keys.changeWait)}
           {field(keys.stunServers)}
         </SettingGroup>
-      </Section>
+      </Tray>
     </div>
   );
 }

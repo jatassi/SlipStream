@@ -13,11 +13,12 @@ import type {
   WorksLevel,
   WorksWorkView,
 } from "../../api/gen/model";
-import type { SwitchChecked } from "../../ui/switch";
-import type { Slot } from "../../ui/episode-strip";
+import type { SwitchChecked } from "../../ui/row-switch";
+import type { StripCell } from "../../ui/work";
 import { codeOf } from "../fields-by-tier";
 import { anyCut, cutNameOf, fileOf } from "../page/matrix-model";
 import { type Entry, foldsOf } from "./fold";
+import { stripCellOf } from "./strip";
 
 export type LevelTarget = { readonly id: string; readonly name: string };
 
@@ -64,8 +65,8 @@ export type LevelView = {
   readonly withdrawn: boolean;
   readonly poster: string | undefined;
   readonly columns: readonly Column[];
-  /** Each Item's slot in its episode strip, in the order the section lists them. */
-  readonly slots: readonly Slot[];
+  /** Each Item's cell in its episode strip, in the order the section lists them. */
+  readonly strip: readonly StripCell[];
   /** Items that count and are met, of those that count; null while none counts. */
   readonly tally: Tally | null;
   readonly monitor: SwitchChecked;
@@ -179,9 +180,6 @@ function itemView(
   return view;
 }
 
-const slotOf = (view: ItemView): Slot =>
-  view.quiet || view.status === null ? "quiet" : view.status;
-
 const entryItems = (entries: readonly Entry<ItemView>[]): ItemView[] =>
   entries.flatMap((entry) => (entry.kind === "item" ? [entry.item] : entry.fold.items));
 
@@ -240,7 +238,7 @@ function sectionView(
   const view: LevelView = {
     ...section,
     columns,
-    slots: [...entryItems(entries), ...goneViews].map((each) => slotOf(each)),
+    strip: [...entryItems(entries), ...goneViews].map((each) => stripCellOf(each)),
     tally: section.withdrawn ? null : tallyOf(rollup),
     monitor: monitorOf(live),
     opens: live.some((item) => item.monitored && cellsOf(item).some((cell) => opening(cell))),

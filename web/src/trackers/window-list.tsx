@@ -1,11 +1,11 @@
-import type { ReactElement, ReactNode } from "react";
+import type { HTMLAttributes, ReactElement, ReactNode } from "react";
 
 import type { TrackersWindow } from "../api/gen/model";
 import type { Clock } from "../ui/clock";
 import { Button } from "../ui/button";
 import { Empty } from "../ui/empty";
 import { List, ListRow } from "../ui/list";
-import { Section } from "../ui/section";
+import { Tray } from "../ui/tray";
 import { SignalChip } from "../ui/signal-chip";
 import { endedLine, owesWords, windowSentences } from "./window-words";
 
@@ -20,7 +20,7 @@ function Row({
   tracker: string;
   clock: Clock;
   lanes: ReactNode;
-  link: ReactElement | undefined;
+  link: ReactElement<HTMLAttributes<HTMLElement>> | undefined;
 }) {
   const sentences = windowSentences(window, tracker, clock);
   return (
@@ -33,7 +33,7 @@ function Row({
       }
       detail={
         (lanes !== undefined || sentences.length > 0) && (
-          <span className="mt-1 flex flex-col gap-1.5 text-meta text-ink-2">
+          <span className="mt-1 flex flex-col gap-1.5 text-small text-muted">
             {lanes}
             {sentences.map((sentence) => (
               <span key={sentence}>{sentence}</span>
@@ -69,10 +69,10 @@ export function WindowList({
   tracker: string;
   clock: Clock;
   lanes?: (window: TrackersWindow) => ReactNode;
-  link: (window: TrackersWindow) => ReactElement | undefined;
+  link: (window: TrackersWindow) => ReactElement<HTMLAttributes<HTMLElement>> | undefined;
 }) {
   return (
-    <Section title={title}>
+    <Tray title={title}>
       {windows.length === 0 && more === undefined && <Empty look="sheet">{empty}</Empty>}
       {windows.length > 0 && (
         <List label={title}>
@@ -93,6 +93,6 @@ export function WindowList({
           Show more
         </Button>
       )}
-    </Section>
+    </Tray>
   );
 }

@@ -1,4 +1,3 @@
-import { Tick02Icon } from "@hugeicons/core-free-icons";
 import type { ReactNode } from "react";
 
 import type { BackupsBackup, BackupsDestination } from "../../api/gen/model";
@@ -9,19 +8,19 @@ import { type Names, copyWords } from "./words";
 
 const marks: { readonly [S in BackupsBackup["state"]]: ReactNode } = {
   verified: (
-    <span className="inline-flex items-center gap-1 text-meta text-ink-2">
-      <Icon icon={Tick02Icon} className="size-4 text-ok" />
+    <span className="inline-flex items-center gap-1 text-small text-muted">
+      <Icon icon="check" className="text-ok" />
       Checked
     </span>
   ),
   failed: <SignalChip kind="fail">Failed</SignalChip>,
   taking: (
-    <span className="inline-flex items-center gap-1.5 text-meta text-ink-2">
+    <span className="inline-flex items-center gap-1.5 text-small text-muted">
       <Spinner className="size-3.5" />
       Backing up…
     </span>
   ),
-  deleting: <span className="text-meta text-ink-3">Deleting…</span>,
+  deleting: <span className="text-small text-muted">Deleting…</span>,
 };
 
 export const StateMark = ({ backup }: { backup: BackupsBackup }) => marks[backup.state];

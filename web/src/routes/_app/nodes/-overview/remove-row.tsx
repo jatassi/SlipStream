@@ -9,14 +9,14 @@ export function RemoveRow({ node, act }: { node: NodesNode; act: (acting: Acting
   if (node.self) {
     return (
       <Section title="Remove">
-        <p className="max-w-[640px] text-ink-2">{controllerStays(node.name)}</p>
+        <p className="max-w-[640px] text-muted">{controllerStays(node.name)}</p>
       </Section>
     );
   }
   return (
     <Section title="Remove">
       <div className="flex flex-col items-start gap-3">
-        <p className="max-w-[640px] text-ink-2">
+        <p className="max-w-[640px] text-muted">
           {node.name} comes off the Nodes list and stops working with this Controller. Its files
           stay on it.
         </p>

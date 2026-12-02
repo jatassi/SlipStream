@@ -172,10 +172,9 @@ test("a save that renames files shows the draft's plan, and Save and rename save
   const server = openNaming({ plan: [heat, orchard] });
   const card = page.getByRole("article", { name: "Films" });
   await userEvent.click(card.getByRole("button", { name: "Details" }));
-  await userEvent.fill(
-    card.getByRole("combobox", { name: "Film file" }),
-    "{Film Title} - {Target}",
-  );
+  const template = card.getByRole("combobox", { name: "Film file" });
+  await userEvent.click(template);
+  await userEvent.fill(template, "{Film Title} - {Target}");
   await userEvent.click(card.getByRole("button", { name: "Save", exact: true }));
 
   const saving = page.getByRole("dialog", { name: "Save film naming" });
@@ -205,10 +204,9 @@ test("Save only stores the settings, renames nothing, and the card still counts 
   const card = page.getByRole("article", { name: "Films" });
   await expect.element(card.getByText("2 film files don't match the templates.")).toBeVisible();
   await userEvent.click(card.getByRole("button", { name: "Details" }));
-  await userEvent.fill(
-    card.getByRole("combobox", { name: "Film file" }),
-    "{Film Title} - {Target}",
-  );
+  const template = card.getByRole("combobox", { name: "Film file" });
+  await userEvent.click(template);
+  await userEvent.fill(template, "{Film Title} - {Target}");
   await userEvent.click(card.getByRole("button", { name: "Save", exact: true }));
 
   const saving = page.getByRole("dialog", { name: "Save film naming" });

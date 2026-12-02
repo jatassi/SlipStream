@@ -1,17 +1,10 @@
-import {
-  ArrowDown01Icon,
-  ArrowUp01Icon,
-  DragDropVerticalIcon,
-  Link01Icon,
-  MoreHorizontalIcon,
-} from "@hugeicons/core-free-icons";
 import { type DragControls, Reorder, useDragControls } from "motion/react";
 import type { KeyboardEvent, ReactNode } from "react";
 
 import { IconButton } from "./icon-button";
 import { Menu, type MenuEntry } from "./menu";
 import { type RankedRow, type Rows, type Step, canStep, canTie } from "./ranked-rows";
-import { useDensity } from "./shell-context";
+import { useShell } from "./shell-context";
 
 export type Control = "handle" | "up" | "down" | "actions";
 
@@ -37,13 +30,13 @@ const stepKeys: Readonly<Record<string, Step>> = { ArrowUp: -1, ArrowDown: 1 };
 const layout = { duration: 0.28, ease: [0.32, 0.72, 0, 1] } as const;
 
 const rowLook =
-  "relative flex items-center gap-3 px-4 py-2 first:rounded-t-card last:rounded-b-card not-first:before:absolute not-first:before:inset-x-0 not-first:before:top-0 not-first:before:h-px not-first:before:bg-hairline in-data-[density=touch]:not-first:before:left-4";
+  "relative flex items-center gap-3 px-4 py-2 first:rounded-t-card last:rounded-b-card not-first:before:absolute not-first:before:inset-x-0 not-first:before:top-0 not-first:before:h-px not-first:before:bg-line phone:not-first:before:left-4";
 
-const draggedLook = "z-10 rounded-card bg-popover shadow-lg backdrop-blur-xl";
+const draggedLook = "z-10 rounded-card bg-overlay shadow-lg backdrop-blur-xl";
 
 export function RankedListRow<T>({ row, list }: RowProps<T>) {
   const controls = useDragControls();
-  const touch = useDensity() === "touch";
+  const touch = useShell() === "phone";
   return (
     <Reorder.Item
       as="li"
@@ -65,8 +58,8 @@ export function RankedListRow<T>({ row, list }: RowProps<T>) {
         </div>
       ) : (
         <div className="flex min-w-0 flex-1 items-center gap-3">
-          <span className="text-label-caps text-glow uppercase">{row.label}</span>
-          <span aria-hidden="true" className="h-px flex-1 bg-glow" />
+          <span className="text-label font-strong text-text uppercase">{row.label}</span>
+          <span aria-hidden="true" className="h-px flex-1 bg-text" />
         </div>
       )}
       {row.kind === "item" && list.renderTrailing !== undefined && (
@@ -83,7 +76,7 @@ function Lead<T>({ row, list, controls }: RowProps<T> & { readonly controls: Dra
     <>
       {row.kind === "item" ? (
         <span
-          className={`w-10 shrink-0 text-center text-numeral tabular-nums ${rank === 1 ? "text-ink-1" : "text-ink-3"}`}
+          className={`w-10 shrink-0 text-center text-large-title font-title tabular-nums ${rank === 1 ? "text-text" : "text-muted"}`}
         >
           <span className="sr-only">Rank </span>
           {rank}
@@ -92,7 +85,7 @@ function Lead<T>({ row, list, controls }: RowProps<T> & { readonly controls: Dra
         <span aria-hidden="true" className="w-10 shrink-0" />
       )}
       <IconButton
-        icon={DragDropVerticalIcon}
+        icon="grip"
         label={`Move ${list.nameOf(row)}`}
         aria-describedby={list.hintId}
         data-control="handle"
@@ -122,11 +115,11 @@ function Actions<T>({ row, list }: RowProps<T>) {
     <>
       {list.ties && row.kind === "item" && (
         <IconButton
-          icon={Link01Icon}
+          icon="link"
           label={`Tie ${name} with the one above`}
           aria-pressed={row.tiedAbove}
           disabled={!still || !canTie(list.rows, row.id)}
-          className="aria-pressed:text-glow"
+          className="aria-pressed:text-text"
           onClick={() => {
             list.tie(row.id, !row.tiedAbove);
           }}
@@ -136,14 +129,14 @@ function Actions<T>({ row, list }: RowProps<T>) {
         <span aria-hidden="true" className="size-(--icon-button-size) shrink-0" />
       )}
       <IconButton
-        icon={ArrowUp01Icon}
+        icon="chevron-up"
         label={`Move ${name} up`}
         data-control="up"
         disabled={!still || !canStep(list.rows, row.id, -1)}
         onClick={move(-1, "up")}
       />
       <IconButton
-        icon={ArrowDown01Icon}
+        icon="chevron-down"
         label={`Move ${name} down`}
         data-control="down"
         disabled={!still || !canStep(list.rows, row.id, 1)}
@@ -153,14 +146,14 @@ function Actions<T>({ row, list }: RowProps<T>) {
   );
 }
 
-// At the Touch density the tie and the moves share one 44px button, so a
+// On a phone the tie and the moves share one 44px button, so a
 // row keeps its name on one line on a phone.
 function RowMenu<T>({ row, list }: RowProps<T>) {
   const name = list.nameOf(row);
   const moves: MenuEntry[] = (
     [
-      [-1, "Move up", ArrowUp01Icon],
-      [1, "Move down", ArrowDown01Icon],
+      [-1, "Move up", "chevron-up"],
+      [1, "Move down", "chevron-down"],
     ] as const
   ).flatMap(([by, label, icon]) =>
     canStep(list.rows, row.id, by)
@@ -181,7 +174,7 @@ function RowMenu<T>({ row, list }: RowProps<T>) {
           "separator",
           {
             label: row.tiedAbove ? "Untie from the one above" : "Tie with the one above",
-            icon: Link01Icon,
+            icon: "link",
             onSelect: () => {
               list.tie(row.id, !row.tiedAbove);
             },
@@ -195,7 +188,7 @@ function RowMenu<T>({ row, list }: RowProps<T>) {
       items={items}
       trigger={
         <IconButton
-          icon={MoreHorizontalIcon}
+          icon="more"
           label={`Actions for ${name}`}
           data-control="actions"
           disabled={list.dragging !== undefined || items.length === 0}

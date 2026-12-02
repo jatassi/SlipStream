@@ -29,8 +29,7 @@ export async function loadPlace(queryClient: QueryClient, at: FirstrunStepID | "
     : screens[at].load(queryClient));
 }
 
-const link =
-  "text-meta text-ink-2 underline hover:text-ink-1 in-data-[density=touch]:text-body-touch";
+const link = "text-small text-muted underline hover:text-text";
 
 function SettingsLink({ href, onSettings }: { href: string; onSettings: (href: string) => void }) {
   return (
@@ -57,7 +56,7 @@ function Row({
   const screen = screens[step.id];
   return (
     <li aria-label={screen.name} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3">
-      <span className="min-w-0 flex-[1_1_12ch] text-ink-1">{screen.name}</span>
+      <span className="min-w-0 flex-[1_1_12ch] text-text">{screen.name}</span>
       {step.state === "skipped" && <SettingsLink href={screen.settings} onSettings={onSettings} />}
       <Chip look={step.state === "skipped" ? "outline" : "fill"}>
         {step.state === "skipped" ? "Skipped" : "Set"}
@@ -86,10 +85,7 @@ function Summary({
   onSettings: (href: string) => void;
 }) {
   return (
-    <ul
-      aria-label="First setup"
-      className="divide-y divide-hairline rounded-card bg-glass ring-1 ring-hairline ring-inset"
-    >
+    <ul aria-label="First setup" className="divide-y divide-line rounded-card bg-lift-content">
       {shown.map((step) => (
         <Row key={step.id} step={step} onSettings={onSettings} />
       ))}

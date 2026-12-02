@@ -1,5 +1,3 @@
-import { CloudOffIcon } from "@hugeicons/core-free-icons";
-
 import { notMonitored } from "../ui/state-mark";
 import { type StatusMark, statusMarks } from "../ui/state-marks";
 import type { LibraryWork } from "./rows";
@@ -7,7 +5,7 @@ import type { LibraryWork } from "./rows";
 /** Its metadata source no longer lists the Work, such as "Gone from TMDB". */
 export const goneFrom = (source: string): StatusMark => ({
   word: `Gone from ${source}`,
-  icon: CloudOffIcon,
+  icon: "cloud-off",
   tone: "warn",
 });
 

@@ -14,6 +14,6 @@ export function Removed() {
   const { removed } = useSuspenseQuery(statusQuery).data;
   const clock = useClock();
   return removed === undefined ? null : (
-    <p className="text-ink-1">{removedSentence(removed, clock)}</p>
+    <p className="text-text">{removedSentence(removed, clock)}</p>
   );
 }

@@ -6,7 +6,7 @@ import {
 } from "../api/gen/query/notifications/notifications";
 import { useClock } from "../ui/clock";
 import { Empty } from "../ui/empty";
-import { Section } from "../ui/section";
+import { Tray } from "../ui/tray";
 import { ConnectionList } from "./connection-list";
 import { AddConnectionButton } from "./connection-sheet";
 import { sectionSentence } from "./words";
@@ -29,7 +29,7 @@ export function ConnectionsSection() {
   const choices = { providers, events, nodes };
   const sentence = sectionSentence(connections, providers, clock);
   return (
-    <Section
+    <Tray
       title="Connections"
       count={connections.length}
       action={<AddConnectionButton {...choices} />}
@@ -38,10 +38,10 @@ export function ConnectionsSection() {
         <Empty look="sheet">{sentence}</Empty>
       ) : (
         <div className="flex flex-col gap-3">
-          <p className="text-ink-1 text-pretty">{sentence}</p>
+          <p className="text-text text-pretty">{sentence}</p>
           <ConnectionList connections={connections} clock={clock} {...choices} />
         </div>
       )}
-    </Section>
+    </Tray>
   );
 }

@@ -46,11 +46,11 @@ function ItemFacts({ type, view }: { type: WorksContentType; view: ItemView }) {
       {still !== undefined && (
         <Artwork use="still" size="wide" url={still.url} label={`${view.code} ${item.label}`} />
       )}
-      {overview !== undefined && <p className="text-ink-2">{aboutText(overview.value)}</p>}
+      {overview !== undefined && <p className="text-muted">{aboutText(overview.value)}</p>}
       <FieldFacts holder={item} items={at("about")} look="inline" />
       {item.ratings.length > 0 && <Ratings ratings={item.ratings} />}
       {details.length === 0 ? (
-        <p className="text-ink-2">{record}</p>
+        <p className="text-muted">{record}</p>
       ) : (
         <Details summary={record}>
           <FieldFacts holder={item} items={details} look="well" />

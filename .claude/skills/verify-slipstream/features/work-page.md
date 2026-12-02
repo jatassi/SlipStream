@@ -1,11 +1,10 @@
 # Work page
 
-One Work on one scroll. The hero sets the Work's backdrop behind its poster, its title treatment as the heading, the facts line with its first rating, pills for what its cells add up to, its overview, and its actions: Search, Editions, Monitored and the `More actions` menu with Edit, Refresh metadata, Rename files and Delete. Needs you lists what only an Admin can resolve. The Edition by Target matrix shows each wanted Edition's cells with their files, progress or failure, then Files and Kept files, About with the fields its type places there, and its Grabs and searches.
+One Work on one scroll. The hero is the kit's WorkHero: its poster, which tints the colour field behind the app, its title as the heading, the facts line ending in its first rating, chips for what its cells add up to in the `Download status` list, and its actions; the overview follows it. The actions are Search, Editions, Monitored and the `More actions` menu with Edit, Refresh metadata, Rename files and Delete. Needs you lists what only an Admin can resolve. The Edition by Target matrix shows each wanted Edition's cells with their files, progress or failure, then Files and Kept files, About with the fields its type places there, and its Grabs and searches.
 
 ## Sub-features
 
-- `work-hero` The Salt Road's page on `movies` shows the backdrop, the poster and the title treatment as an image inside the `h1` named `The Salt Road`, the facts line `2022 · Movie · 1h 52m · PG-13 · Drama, Adventure` with its first rating, `IMDb 7.1`, the `Cells` pills, and the overview clamped to three lines with `More` (P-045).
-- `work-hero-steady` while the title treatment is still loading, its place in the hero already has its full height, so `More actions for <title>` is at the same spot before and after the image arrives.
+- `work-hero` The Salt Road's page on `movies` shows the poster, tinting the field from it, the `h1` named `The Salt Road` in text, the facts line `2022 · Movie · 1h 52m · PG-13 · Drama, Adventure · IMDb 7.1`, the `Download status` chips, and the overview clamped to three lines with `More` (P-045).
 - `work-needs-you` a Work with no library root reads `No library root for this Work` with `Open Library roots` under `Needs you`; a failed download reads one compact failure card named for the cell that failed, with `Search again`, and the pills read `failed`.
 - `work-needs-you-client-away` while a Grab's Torrent is in an external client that isn't responding, refused the sign-in or needs attention, and its Node is in step, `needs` holds `{kind: "waiting", grabId, code: "client_away"}`; an out-of-step Node reads `node_away` instead. Needs you shows it as `Waiting for Transmission on seedbox` with `Its download carries on once Transmission responds again.` and `Send to another client`, which opens `Send to another client`: every other client that can take it (`Built-in client on home`, each on, responding external as `qBittorrent on home`), and `Send` posts `{builtInOn}` or `{clientId}` to `POST /api/v1/grabs/{grabId}/send-to`, toasting `Sent <release> to the built-in client on home`. A client on the same Node that already has the torrent shows `grab_torrent_in_client`'s detail in the sheet.
 - `work-needs-you-routed` on a `seeding-routing` run, a private Tracker's Grab whose route names a client on a Node out of step waits at fetching, whether or not the Indexer's own Node is in step: `needs` holds `{kind: "waiting", grabId, code: "node_away"}` and the Grab carries `waitsFor` `{nodeId, client}`. Needs you shows `Waiting to send to the built-in client on <node>` (or `<client> on <node>`) with `<node> is offline. This download goes there once <node> is back online.` and `Send to another client`, whose sheet leaves out the client the Grab waits for. A send fetches and downloads it on the picked client, and the row leaves.
@@ -39,17 +38,10 @@ Preconditions:
 
 Steps:
 
-- **Add The Salt Road and open it.** Set `W` to the reply's `work.id`. The page is first opened on phone with image-cdn slowed, because the title treatment is fetched on the first view and not when the Work is added. The first `run-code` reads `loading: true` and the box of `More actions` while the treatment is held. The second reads its box once the treatment has loaded, and the two boxes are equal.
+- **Add The Salt Road and open it.** Set `W` to the reply's `work.id`.
 
   ```sh
-  $FW fault set $RUN cdn-slow image-cdn latency=3s
   $FW exec $RUN -- curl -sS -X POST -H 'X-Api-Key: {apiKey}' -H 'Content-Type: application/json' -d '{"contentType":"movie","key":"9000005","preset":"all"}' '{nodes.home.url}/api/v1/works'
-  $FW exec $RUN -- $PW cli -s={runId}-admin-phone goto "{nodes.home.browserUrl}/works/$W"
-  $FW exec $RUN --proof work-page/work-hero-steady -- $PW cli -s={runId}-admin-phone run-code 'async page => { const more = page.getByRole("button", { name: "More actions for The Salt Road" }); await more.waitFor({ timeout: 10000 }); const loading = await page.locator("header :is(h1, p) > img").evaluate((img) => !img.complete || img.naturalWidth === 0); return { loading, box: await more.boundingBox() }; }'
-  $FW exec $RUN --proof work-page/work-hero-steady -- $PW cli -s={runId}-admin-phone screenshot --filename={runDir}/proof/work-page/work-hero-steady/loading.png
-  $FW fault clear $RUN cdn-slow
-  $FW exec $RUN --proof work-page/work-hero-steady -- $PW cli -s={runId}-admin-phone run-code 'async page => { await page.waitForFunction(() => { const img = document.querySelector("header :is(h1, p) > img"); return img !== null && img.complete && img.naturalWidth > 0; }, undefined, { timeout: 30000 }); return { loading: false, box: await page.getByRole("button", { name: "More actions for The Salt Road" }).boundingBox() }; }'
-  $FW exec $RUN --proof work-page/work-hero-steady -- $PW cli -s={runId}-admin-phone screenshot --filename={runDir}/proof/work-page/work-hero-steady/loaded.png
   $FW exec $RUN -- $PW cli -s={runId}-admin-desktop goto "{nodes.home.browserUrl}/works/$W"
   $FW exec $RUN --proof work-page/work-hero -- $PW cli -s={runId}-admin-desktop snapshot --filename={runDir}/proof/work-page/work-hero/desktop.aria.yml
   $FW exec $RUN --proof work-page/work-hero -- $PW cli -s={runId}-admin-desktop screenshot --full-page --filename={runDir}/proof/work-page/work-hero/desktop.png
@@ -120,7 +112,7 @@ Steps:
 ## Gotchas
 
 - On phone the nav bar holds the page's `h1`, so the hero's title is not a heading there: find the Work by `getByRole("heading", { name: "<title>", exact: true })`, which matches one element in either shell.
-- The hero's backdrop shows only once the ambient has sampled it, so a screenshot taken at once can lack it. Wait for the `img` inside the backdrop before capturing.
+- The field takes the poster's tint only once the kit has drawn the poster, so a screenshot taken at once can show it neutral. Wait a few seconds after the hero's poster image (`role=img` named for the Work) reads `data-state="ready"` before capturing.
 - `Search` is exact: each cell's own button is named `Search for <Target>, <Edition>`, and the upgrades list has its own `Search` per row inside `Needs you`.
 - `Refresh metadata` while gone upstream is disabled, not hidden; the warning beside the actions says why.
 - `Files`' `Folder` reads the first listed file's folder, so a series with season folders reads one season's folder, such as `The Tin Signal [tvdbid-9100201]/Season 02`.

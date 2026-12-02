@@ -1,5 +1,3 @@
-import { FilterHorizontalIcon } from "@hugeicons/core-free-icons";
-
 import { Button } from "../ui/button";
 import { Checkbox } from "../ui/checkbox";
 import { Popover } from "../ui/popover";
@@ -32,7 +30,7 @@ function Values({ group, works, ctx, filters, onFilters }: EditorProps & { group
   }
   return (
     <fieldset className="flex flex-col">
-      <legend className="mb-1 text-heading text-ink-1">{group.label}</legend>
+      <legend className="mb-1 text-body font-title text-text">{group.label}</legend>
       {options.map(({ value, label, count }) => (
         <Checkbox
           key={value}
@@ -75,12 +73,12 @@ function Range({ group, works, filters, onFilters }: EditorProps & { group: Rang
   const unit = group.unit === "" ? "" : `, in ${group.unit}`;
   return (
     <fieldset className="flex flex-col gap-2">
-      <legend className="mb-1 text-heading text-ink-1">{group.label}</legend>
+      <legend className="mb-1 text-body font-title text-text">{group.label}</legend>
       <div className="flex gap-3">
         {(["min", "max"] as const).map((end) => (
           <label
             key={end}
-            className="flex min-w-0 flex-1 flex-col gap-1.5 text-body font-semibold text-ink-2"
+            className="flex min-w-0 flex-1 flex-col gap-1.5 text-body font-title text-muted"
           >
             {`${end === "min" ? "From" : "To"}${unit}`}
             <input
@@ -91,7 +89,7 @@ function Range({ group, works, filters, onFilters }: EditorProps & { group: Rang
                 const value = bound(event.currentTarget.value);
                 set(end === "min" ? value : range.min, end === "max" ? value : range.max);
               }}
-              className="h-(--control-height) w-full min-w-0 rounded-item bg-well px-3 text-body font-normal text-ink-1 tabular-nums ring-1 ring-hairline ring-inset in-data-[density=touch]:text-input-touch"
+              className="h-(--control-height) w-full min-w-0 rounded-field bg-well px-3 text-body font-body text-text tabular-nums ring-1 ring-line ring-inset"
             />
           </label>
         ))}
@@ -141,9 +139,7 @@ function FilterEditor(props: EditorProps) {
 /** The Filter button: a popover of every group in the desktop shell, a sheet on phone. */
 export function FilterButton(props: EditorProps) {
   const active = Object.keys(props.filters).length;
-  const trigger = (
-    <Button icon={FilterHorizontalIcon}>{active === 0 ? "Filter" : `Filter (${active})`}</Button>
-  );
+  const trigger = <Button icon="filter">{active === 0 ? "Filter" : `Filter (${active})`}</Button>;
   if (useShell() === "phone") {
     return (
       <Sheet title="Filters" trigger={trigger}>

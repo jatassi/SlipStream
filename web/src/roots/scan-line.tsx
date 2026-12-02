@@ -17,7 +17,7 @@ function runningWords({ phase, done, total }: RootsRunning): string {
 function Running({ running }: { running: RootsRunning }) {
   const words = runningWords(running);
   if (running.phase !== "probing" || running.total === null) {
-    return <span className="text-meta text-ink-2">{words}</span>;
+    return <span className="text-small text-muted">{words}</span>;
   }
   return (
     <ProgressCell
@@ -32,7 +32,7 @@ function Running({ running }: { running: RootsRunning }) {
 
 function Scanned({ at, summary }: { at: string; summary: string }) {
   return (
-    <span className="text-meta text-ink-3">
+    <span className="text-small text-muted">
       Scanned <RelativeTime at={at} form="age" />. {summary}
     </span>
   );
@@ -44,10 +44,10 @@ export function ScanLine({ scan }: { scan: RootsScan }) {
     return <Running running={scan.running} />;
   }
   if (scan.stopped !== null) {
-    return <span className="text-meta text-warn-ink">{scan.summary}</span>;
+    return <span className="text-small text-run-text">{scan.summary}</span>;
   }
   return scan.lastAt === null ? (
-    <span className="text-meta text-ink-3">Not scanned yet.</span>
+    <span className="text-small text-muted">Not scanned yet.</span>
   ) : (
     <Scanned at={scan.lastAt} summary={scan.summary} />
   );

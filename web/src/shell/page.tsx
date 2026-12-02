@@ -17,19 +17,26 @@ export type Heading =
 
 /**
  * The shell's places a page fills. The Inspector's column exists only in the
- * desktop shell; on phone an Inspector's content is a pushed page.
+ * desktop shell; on phone an Inspector's content is a pushed page. The
+ * scroller is the desktop panel that scrolls the page; on phone, and outside a
+ * shell, the window scrolls and it is null.
  */
 export type ShellSlots = {
   readonly action: HTMLElement | null;
   readonly inspector: HTMLElement | null;
+  readonly scroller: HTMLElement | null;
   readonly heading: Heading;
 };
 
 export const ShellSlotsContext = createContext<ShellSlots>({
   action: null,
   inspector: null,
+  scroller: null,
   heading: { kind: "content" },
 });
+
+/** The desktop panel's scroll-restoration id, which the router restores and resets. */
+export const panelScroll = "panel";
 
 export const useShellSlots = (): ShellSlots => use(ShellSlotsContext);
 
@@ -83,7 +90,7 @@ function PageHead({
       <>
         {action !== undefined && actionSlot !== null && createPortal(action, actionSlot)}
         <div className="mb-6 flex flex-wrap items-center gap-x-6 gap-y-3">
-          <h1 className="text-sentence text-ink-1">{title}</h1>
+          <h1 className="text-title font-title text-text">{title}</h1>
           {beside}
         </div>
       </>
@@ -139,15 +146,15 @@ function LargeTitle({
     };
   }, [onScrolledOut]);
   return (
-    <h1 ref={ref} className="min-w-0 text-title-large text-ink-1">
+    <h1 ref={ref} className="min-w-0 text-large-title font-title text-text">
       {title}
     </h1>
   );
 }
 
 const titleBars: { readonly [K in Heading["kind"]]: string | undefined } = {
-  content: "mb-6 text-sentence",
-  large: "mt-1 mb-4 text-title-large",
+  content: "mb-6 text-title font-title",
+  large: "mt-1 mb-4 text-large-title font-title",
   bar: undefined,
 };
 

@@ -68,7 +68,7 @@ function FileRow({
         </>
       }
       trailing={
-        <span className="flex items-center gap-2 text-meta">
+        <span className="flex items-center gap-2 text-small">
           {file.kept && <Chip look="outline">Kept file</Chip>}
           <Data>
             <Quality quality={file.quality} look="word" /> ·{" "}
@@ -238,7 +238,7 @@ export function FilesSection({
         </Facts>
       </div>
       {files.length === 0 ? (
-        <p className="text-ink-3">
+        <p className="text-muted">
           No files yet. Downloaded files show here once they&apos;re imported.
         </p>
       ) : (

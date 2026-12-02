@@ -19,7 +19,7 @@ const rowsOf = (entries: readonly EntryDraft[]): RankedRow<EntryDraft>[] =>
 
 function WantsNothing() {
   return (
-    <p className="rounded-card bg-glass px-4 py-3 text-ink-2 ring-1 ring-hairline ring-inset">
+    <p className="rounded-card bg-lift-content px-4 py-3 text-muted">
       This Profile has no Targets. Add one to choose which versions its Works keep.
     </p>
   );

@@ -15,7 +15,7 @@ import {
 import { Button } from "../ui/button";
 import { type Clock, useClock } from "../ui/clock";
 import { ConfirmDialog } from "../ui/confirm-dialog";
-import { Section } from "../ui/section";
+import { Tray } from "../ui/tray";
 import { whenWords } from "../ui/time-words";
 import { toast } from "../ui/toast";
 // oxlint-disable-next-line import/max-dependencies -- each provider card tests, removes and dates its key
@@ -37,7 +37,7 @@ const keyWords: Record<MetadataProviderKey, (provider: MetadataProvider, clock: 
 function Attribution({ attribution }: { attribution: MetadataAttribution }) {
   const logo = attribution.logo === null ? undefined : logos[attribution.logo];
   return (
-    <p className="flex flex-wrap items-center gap-3 text-meta text-ink-3">
+    <p className="flex flex-wrap items-center gap-3 text-small text-muted">
       {logo !== undefined && (
         // oxlint-disable-next-line slipstream/no-restricted-syntax -- a bundled provider logo, not artwork
         <img src={logo.src} alt={logo.name} className="h-3" />
@@ -113,7 +113,7 @@ function ProviderActions({ provider }: { provider: MetadataProvider }) {
         href={provider.keyPage}
         target="_blank"
         rel="noreferrer"
-        className="ml-1 text-meta text-ink-2 underline hover:text-ink-1"
+        className="ml-1 text-small text-muted underline hover:text-text"
       >
         Get a key from {provider.label}
       </a>
@@ -127,13 +127,13 @@ function ProviderCard({ provider }: { provider: MetadataProvider }) {
   return (
     <article
       aria-label={provider.label}
-      className="flex flex-col gap-3 rounded-card bg-glass p-4 ring-1 ring-hairline ring-inset"
+      className="flex flex-col gap-3 rounded-card bg-lift-content p-4"
     >
       <header className="flex flex-wrap items-baseline justify-between gap-2">
-        <h3 className="font-semibold text-ink-1">{provider.label}</h3>
-        <span className="text-meta text-ink-3">{keyWords[provider.key](provider, clock)}</span>
+        <h3 className="font-title text-text">{provider.label}</h3>
+        <span className="text-small text-muted">{keyWords[provider.key](provider, clock)}</span>
       </header>
-      <p className="text-ink-2">{provider.summary}</p>
+      <p className="text-muted">{provider.summary}</p>
       <ProviderActions provider={provider} />
       {provider.attribution !== null && <Attribution attribution={provider.attribution} />}
     </article>
@@ -144,12 +144,12 @@ function ProviderCard({ provider }: { provider: MetadataProvider }) {
 export function MetadataProviders() {
   const { providers } = useListMetadataProvidersSuspense().data;
   return (
-    <Section title="Providers">
+    <Tray title="Providers">
       <div className="flex flex-col gap-3">
         {providers.map((provider) => (
           <ProviderCard key={provider.id} provider={provider} />
         ))}
       </div>
-    </Section>
+    </Tray>
   );
 }

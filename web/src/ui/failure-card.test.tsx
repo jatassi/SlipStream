@@ -35,7 +35,7 @@ describe.each(shells)("in the %s shell", (shell) => {
         ]}
         track={{ skipped: [] }}
       />,
-      { shell },
+      { device: shell },
     );
     const card = page.getByRole("article", { name: "Dune: Part Two" });
     await expect.element(card.getByText("Failed at Import")).toBeVisible();
@@ -58,11 +58,11 @@ test("a phone failure card holds its other actions behind More", async () => {
       fix={{ label: "Try again", onClick: () => {} }}
       actions={[{ label: "Remove", onClick: () => {} }]}
     />,
-    { shell: "phone" },
+    { device: "phone" },
   );
-  await expect.element(page.getByRole("button", { name: "Remove" })).not.toBeInTheDocument();
+  await expect.element(page.getByRole("menuitem", { name: "Remove" })).not.toBeInTheDocument();
   await page.getByRole("button", { name: "More" }).click();
-  await expect.element(page.getByRole("button", { name: "Remove" })).toBeVisible();
+  await expect.element(page.getByRole("menuitem", { name: "Remove" })).toBeVisible();
 });
 
 test("a compact failure card drops its stage track", async () => {
