@@ -21,7 +21,7 @@ test.use({ scenario: "series" });
 async function expectCellPopover(page: Page) {
   const cell = seasons(page).getByRole("button", { name: "S01E01 1080p" });
   const detail = page.getByRole("dialog", { name: "S01E01 1080p" });
-  await clickWhenStill(cell);
+  await cell.hover();
   await expect(detail).toContainText("Missing");
   await page.keyboard.press("Escape");
   await expect(detail).toBeHidden();

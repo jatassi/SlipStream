@@ -51,7 +51,20 @@ function levelMenu(
   ];
 }
 
-/** The withdrawn section has no switch, Search or menu, only their places. */
+/** A level's Monitor switch, mixed while only some of its Items are monitored; the withdrawn section has none. */
+export function LevelMonitor({ level, actions }: { level: LevelView; actions: HeaderActions }) {
+  return level.withdrawn ? null : (
+    <RowSwitch
+      label={`Monitor ${level.name}`}
+      checked={level.monitor}
+      onCheckedChange={(on) => {
+        actions.monitor(level, on);
+      }}
+    />
+  );
+}
+
+/** The withdrawn section has no Search or menu, only their places. */
 export function LevelControls({
   level,
   phone,
@@ -66,7 +79,6 @@ export function LevelControls({
   if (level.withdrawn) {
     return (
       <>
-        <span className="w-8.5 shrink-0" />
         {iconPlace}
         {!phone && iconPlace}
       </>
@@ -74,13 +86,6 @@ export function LevelControls({
   }
   return (
     <>
-      <RowSwitch
-        label={`Monitor ${level.name}`}
-        checked={level.monitor}
-        onCheckedChange={(on) => {
-          actions.monitor(level, on);
-        }}
-      />
       <IconButton
         icon="search"
         label={`Search ${level.name}`}

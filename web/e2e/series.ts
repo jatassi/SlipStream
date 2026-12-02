@@ -42,11 +42,11 @@ export async function refreshed(world: World, workId: string): Promise<void> {
 
 export const seasons = (page: Page) => page.getByRole("region", { name: "Seasons" });
 
-/** A level's season, named by its name, tally and count, which holds its header and rows. */
+/** A level's season, named by its name and tally, which holds its header and rows. */
 export const levelHeader = (page: Page, name: string) =>
   seasons(page).getByRole("region", { name: new RegExp(`^${name} `, "u") });
 
-/** The levels in order, each named by its name, tally and count. */
+/** The levels in order, each named by its name and tally. */
 export async function expectLevels(page: Page, names: readonly RegExp[]): Promise<void> {
   const levels = seasons(page).getByRole("region");
   await expect(levels).toHaveCount(names.length);

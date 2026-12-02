@@ -1,6 +1,7 @@
-import { memo, useMemo } from "react";
+import { memo, useMemo, useState } from "react";
 
 import { type Noun, countWords } from "../../format";
+import { Artwork } from "../../ui/artwork";
 import {
   type SeasonColumn,
   type SeasonCopy,
@@ -11,11 +12,11 @@ import {
 import { lowered } from "../monitoring/labels";
 import type { MatrixShown } from "../page/matrix-model";
 import { levelColumns } from "./columns";
-import { RowControls, RowMenu, type RowActions } from "./controls";
-import { type HeaderActions, LevelActions, countOf, tallyWords } from "./level-header";
+import { LevelMonitor, RowControls, RowMenu, type RowActions } from "./controls";
+import { type HeaderActions, LevelActions, tallyWords } from "./level-header";
 import type { LevelSearch } from "./level-search";
+// oxlint-disable-next-line import/max-dependencies -- a season composes the kit's section, its poster, window, columns, rows and controls
 import type { LevelContext, LevelView } from "./model";
-// oxlint-disable-next-line import/max-dependencies -- a season composes the kit's section, its window, columns, rows and controls
 import { type LevelRow, levelRows } from "./rows";
 import { useWindow } from "./season-window";
 
@@ -52,6 +53,7 @@ function matrixOf(
         episode: item.one,
         columns: [first, ...rest],
         span: (row) => (row.kind === "fold" ? row.fold.words : null),
+        name: (row) => (row.kind === "fold" ? row.fold.words : `${row.code} ${row.title}`),
       };
 }
 
@@ -76,8 +78,7 @@ const seasonOf = (
 ): SeasonView<LevelRow> => ({
   number,
   label: level.name,
-  count: countOf(level, lowered(item)),
-  tally: tallyWords(level),
+  tally: tallyWords(level, lowered(item)),
   monitored: level.monitor === true,
   cells: level.strip,
   rows,
@@ -105,18 +106,19 @@ export const LevelSeason = memo(function LevelSeason({
     () => levelColumns(level.columns, context.targets, shown),
     [level.columns, context.targets, shown],
   );
-  const {
-    shown: windowRows,
-    window,
-    rowProps,
-  } = useWindow(rows, phone, columns.length, (open) => {
-    opened(level, open);
-  });
+  const [open, setOpen] = useState(() => opens(level));
+  const { shown: windowRows, window, rowProps } = useWindow(rows, phone, columns.length);
   return (
     <SeasonSection
       view={seasonOf(level, number, item, windowRows)}
       copy={copyOf(item)}
-      defaultOpen={opens(level)}
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next);
+        opened(level, next);
+      }}
+      monitor={<LevelMonitor level={level} actions={headerActions} />}
+      art={phone ? undefined : <Artwork use="poster" size="row" url={level.poster} />}
       actions={
         <LevelActions
           level={level}

@@ -36,8 +36,8 @@ function useLevels(type: WorksContentType, work: WorksWorkView, reads: WorkReads
 
 /**
  * A level opens as the Admin last left it this session, or while anything
- * in it is wanted and not met. The kit's season keeps its own open state
- * once shown, so unmonitoring a level doesn't fold it away.
+ * in it is wanted and not met. Each season holds its open state once
+ * shown, so unmonitoring a level doesn't fold it away.
  */
 function useOpening(workId: string) {
   return useMemo(() => {

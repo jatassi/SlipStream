@@ -94,7 +94,11 @@ export function levelColumns(
           const cell = popped(row);
           return cell === undefined || cell === "unseen"
             ? null
-            : { label: cellLabel(cell), content: <CellDetail popped={cell} shown={shown} /> };
+            : {
+                label: cellLabel(cell),
+                content: <CellDetail popped={cell} shown={shown} />,
+                hover: true,
+              };
         },
       };
     });

@@ -82,8 +82,8 @@ test("turning an episode on grabs its release, and the episode keeps its file on
   await expectLevels(page, [
     /^Season 1 /u,
     /^Season 2 /u,
-    /^Specials Not monitored · /u,
-    /^No longer listed by TVDB Not monitored · 1 episode$/u,
+    /^Specials Not monitored$/u,
+    /^No longer listed by TVDB 1 episode$/u,
   ]);
   const gone = seasons(page).getByRole("button", { name: /^No longer listed by TVDB /u });
   await gone.click();

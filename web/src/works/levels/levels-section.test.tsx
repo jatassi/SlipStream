@@ -79,7 +79,7 @@ test("a withdrawn Item with a file stays at the end of its level, and Items with
     );
   expect(levels().getByRole("switch", { name: "Monitor V01S01" }).elements()).toHaveLength(0);
   const trailing = levels().getByRole("region", {
-    name: "No longer listed by Fixture source Not monitored · 49 stories",
+    name: "No longer listed by Fixture source 49 stories",
   });
   await scrollTo(trailing);
   await expect.element(trailing).toBeVisible();

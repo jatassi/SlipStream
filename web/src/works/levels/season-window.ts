@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { useShellSlots } from "../../shell/page";
 import { usePageScrollMargin, usePageVirtualizer } from "../../shell/page-scroll";
@@ -29,33 +29,6 @@ function useNear(element: HTMLElement | null): boolean {
   return near && element !== null;
 }
 
-/**
- * The open season's body as the kit hands it over, null while the season is
- * closed. The kit's panel leaves the page when it closes, so the body going
- * while the season stays is the Admin closing it.
- */
-function useBody(onOpened: (open: boolean) => void) {
-  const [body, setBody] = useState<HTMLElement | null>(null);
-  const mounted = useRef(false);
-  const noted = useRef(onOpened);
-  useLayoutEffect(() => {
-    noted.current = onOpened;
-  });
-  useLayoutEffect(() => {
-    mounted.current = true;
-    return () => {
-      mounted.current = false;
-    };
-  }, []);
-  const ref = useCallback((node: HTMLElement | null) => {
-    setBody(node);
-    if (mounted.current) {
-      noted.current(node !== null);
-    }
-  }, []);
-  return { body, ref };
-}
-
 function rowHeight(phone: boolean, row: LevelRow | undefined, targets: number): number {
   if (!phone) {
     return 52;
@@ -63,14 +36,10 @@ function rowHeight(phone: boolean, row: LevelRow | undefined, targets: number): 
   return row?.kind === "item" ? 72 + targets * 44 : 72;
 }
 
-export function useWindow(
-  rows: readonly LevelRow[],
-  phone: boolean,
-  cells: number,
-  opened: (open: boolean) => void,
-) {
+export function useWindow(rows: readonly LevelRow[], phone: boolean, cells: number) {
   const { target, margin } = usePageScrollMargin<HTMLElement>();
-  const { body, ref } = useBody(opened);
+  // The open season's body as the kit hands it over, null while the season is closed.
+  const [body, setBody] = useState<HTMLElement | null>(null);
   const near = useNear(body);
   const estimateSize = useCallback(
     (index: number) => rowHeight(phone, rows[index], cells),
@@ -88,9 +57,9 @@ export function useWindow(
   const bodyRef = useCallback(
     (node: HTMLElement | null) => {
       target(node);
-      ref(node);
+      setBody(node);
     },
-    [target, ref],
+    [target],
   );
   const first = items[0]?.index ?? 0;
   const rowProps = (_: LevelRow, at: number): SeasonRowProps => {

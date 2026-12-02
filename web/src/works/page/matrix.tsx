@@ -1,22 +1,18 @@
 import type { ReactElement, ReactNode } from "react";
 
 import type { WorksContentType } from "../../api/gen/model";
-import { countWords } from "../../format";
 import { Button } from "../../ui/button";
 import { Section } from "../../ui/section";
-import { statusMarks } from "../../ui/state-marks";
 import {
   type EpisodeRow,
   type SeasonColumn,
   type SeasonCopy,
   type SeasonMatrix,
   SeasonSection,
-  type StripCell,
 } from "../../ui/work";
 import { CellBlock } from "./cell";
 import { cellDetails } from "./cell-details";
 import { EditionMenu } from "./edition-menu";
-// oxlint-disable-next-line import/max-dependencies -- the matrix lays out its Editions, Targets, cells, their details and each Edition's menu
 import { editionsSource } from "./editions";
 import type { Matrix, MatrixRow, MatrixShown, MatrixTarget } from "./matrix-model";
 
@@ -28,37 +24,14 @@ const unseenWords =
 /** An Edition as the kit's season row, which reads only its key and whether it counts. */
 type EditionRow = EpisodeRow & { readonly row: MatrixRow };
 
-const editionNoun = { one: "Edition", many: "Editions" };
-const targetNoun = { one: "Target", many: "Targets" };
-
+/** The matrix has no strip and no switch, so the kit never reads these. */
 const copy: SeasonCopy = {
   monitor: (season) => `Monitor ${season.label}`,
   strip: {
     range: (first, last) => `${first.code} to ${last.code}`,
-    count: (cells, word) => `${countWords(cells, targetNoun)} · ${word}`,
+    count: (cells, word) => `${cells} · ${word}`,
   },
 };
-
-/** Each cell of the Editions a release has shown, Edition by Target. */
-function stripOf(matrix: Matrix): StripCell[] {
-  return matrix.rows.flatMap((row) =>
-    row.kind === "unseen"
-      ? []
-      : row.cells.flatMap(({ target, cell }) =>
-          cell === undefined
-            ? []
-            : [
-                {
-                  key: `${row.edition} ${target.id}`,
-                  code: `${row.name} ${target.name}`,
-                  status: cell.state,
-                  word: statusMarks[cell.state].word,
-                  monitored: true,
-                },
-              ],
-        ),
-  );
-}
 
 const rowOf = (row: MatrixRow): EditionRow => ({
   key: row.edition,
@@ -106,6 +79,7 @@ function matrixOf(
   return {
     episode: "Edition",
     columns: [column(first, 0, shown), ...rest.map((target, at) => column(target, at + 1, shown))],
+    name: ({ row }) => row.name,
     span: ({ row }) => (row.kind === "unseen" ? unseenWords : null),
     lead: ({ row }) => (
       <span className="flex min-w-0 flex-col">
@@ -148,18 +122,13 @@ export function MatrixSection({
       </Section>
     );
   }
-  const cells = stripOf(matrix);
-  const met = cells.filter(({ status }) => status === "met").length;
   return (
     <div className="mb-7">
       <SeasonSection
         view={{
           number: 0,
           label,
-          count: countWords(matrix.rows.length, editionNoun),
-          tally: `${met} of ${cells.length} met`,
           monitored: true,
-          cells,
           rows: matrix.rows.map((row) => rowOf(row)),
         }}
         copy={copy}

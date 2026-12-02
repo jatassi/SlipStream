@@ -15,7 +15,7 @@ const matrix = (page: Page) =>
 // Every scenario Profile wants Any cut, so the Work's cells sit in that one Edition's row.
 export const orchardCells = (page: Page) =>
   isPhone(page)
-    ? matrix(page).getByRole("listitem").filter({ hasText: "Any cut" })
+    ? matrix(page).getByRole("listitem", { name: "Any cut" })
     : matrix(page).getByRole("row", { name: /^Any cut/u });
 
 // The phone cards have no column headers, only each cell's Target label.

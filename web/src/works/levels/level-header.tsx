@@ -11,19 +11,13 @@ export type HeaderActions = {
   readonly grabNow: (level: LevelView, search: LevelSearch) => void;
 };
 
-/** "6 of 10 met", or "Not monitored" while nothing in it counts, as the withdrawn section never does. */
-export const tallyWords = (level: LevelView): string =>
-  level.tally === null ? "Not monitored" : `${level.tally.met} of ${level.tally.of} met`;
-
-/** "10 episodes": every Item the level shows, withdrawn ones included. */
-export const countOf = (level: LevelView, item: Noun): string =>
-  countWords(
-    level.entries.reduce(
-      (sum, entry) => sum + (entry.kind === "item" ? 1 : entry.fold.items.length),
-      0,
-    ) + level.gone.length,
-    item,
-  );
+/** "6 of 10 met", "Not monitored", or what the withdrawn section holds, "2 episodes". */
+export function tallyWords(level: LevelView, item: Noun): string {
+  if (level.withdrawn) {
+    return countWords(level.gone.length, item);
+  }
+  return level.tally === null ? "Not monitored" : `${level.tally.met} of ${level.tally.of} met`;
+}
 
 const isSentence = (words: string | undefined): words is Definition =>
   words?.endsWith(".") ?? false;
@@ -45,8 +39,8 @@ function StateWord({ search }: { search: LevelSearch | undefined }) {
 
 /**
  * A level's header actions after the kit's name and tally: its search state
- * word, then its Monitor switch, Search and a menu with Manual search, and
- * Grab now while a cell of it waits for a better Release.
+ * word, then Search and a menu with Manual search, and Grab now while a
+ * cell of it waits for a better Release.
  */
 export function LevelActions({
   level,
