@@ -5,6 +5,7 @@ import (
 	"net/netip"
 	"sync"
 	"sync/atomic"
+	"time"
 
 	"google.golang.org/protobuf/types/known/emptypb"
 
@@ -21,12 +22,20 @@ type Client struct {
 	fromRelay func(peer link.Key) (role.NodeID, bool)
 	intent    atomic.Pointer[clientIntent]
 
+	// drain is how long a relay the intent drops stays listed, so the
+	// connections it holds while it drains keep their session.
+	drain time.Duration
+
 	mu      sync.Mutex
 	release func()
+	// listed is what the link has now. leaving is a relay the intent
+	// dropped, listed as draining until its timer ends.
+	listed, wanted link.Relays
+	leaving        *link.Target
+	leave          *time.Timer
 }
 
 type clientIntent struct {
-	relays  map[link.Key]bool
 	targets map[[16]byte]Target
 }
 
@@ -37,11 +46,12 @@ type ClientLink interface {
 	SetDialing(link.Dialing)
 }
 
-// NewClient takes the peer check. On the Controller it is the roster,
-// whose Relaying Nodes include the one draining it. On a Worker it is nil,
-// and the Client checks its own intent's relay keys.
-func NewClient(l ClientLink, fromRelay func(peer link.Key) (role.NodeID, bool)) *Client {
-	return &Client{link: l, fromRelay: fromRelay}
+// NewClient takes the peer check and the relay's drain. On the Controller
+// the check is the roster, whose Relaying Nodes include the one draining
+// it. On a Worker it is nil, and the Client checks its own intent's relay
+// keys.
+func NewClient(l ClientLink, fromRelay func(peer link.Key) (role.NodeID, bool), drain time.Duration) *Client {
+	return &Client{link: l, fromRelay: fromRelay, drain: drain}
 }
 
 var linkTransportsOf = map[netv1.Transport]link.Transport{netv1.Transport_TRANSPORT_TCP: link.TCP, netv1.Transport_TRANSPORT_UDP: link.UDP}
@@ -56,15 +66,10 @@ var linkFamilies = map[netv1.LinkFamily]link.Family{
 func (c *Client) Watch(ctx context.Context, h role.Holder[*netv1.Intent, *netv1.Facts, *emptypb.Empty]) error {
 	for snap := range h.Intent(ctx) {
 		in := snap.Intent
-		c.link.SetRelays(link.Relays{Current: relayOf(in.GetRelay()), Draining: relayOf(in.GetDrainingRelay())})
+		c.setRelays(link.Relays{Current: relayOf(in.GetRelay()), Draining: relayOf(in.GetDrainingRelay())})
 		source6, _ := netip.AddrFromSlice(in.GetStableIpv6())
 		c.link.SetDialing(link.Dialing{Family: linkFamilies[in.GetLinkFamily()], Source6: source6})
-		ci := &clientIntent{relays: map[link.Key]bool{}, targets: map[[16]byte]Target{}}
-		for _, r := range []*netv1.Relay{in.GetRelay(), in.GetDrainingRelay()} {
-			if key, err := link.KeyFromBytes(r.GetKey()); err == nil {
-				ci.relays[key] = true
-			}
-		}
+		ci := &clientIntent{targets: map[[16]byte]Target{}}
 		for _, t := range in.GetTargets() {
 			if id := t.GetForwardId(); len(id) == len([16]byte{}) {
 				ci.targets[[16]byte(id)] = Target{Local: t.GetLocal(), Transport: linkTransportsOf[t.GetTransport()], Relayed: t.GetLocal() == ""}
@@ -88,10 +93,72 @@ func (c *Client) use(on bool) {
 	}
 }
 
+// setRelays sets the link's relays to want, keeping a relay that want
+// drops listed as draining for the drain.
+func (c *Client) setRelays(want link.Relays) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.wanted = want
+	for _, r := range []*link.Target{c.listed.Current, c.listed.Draining} {
+		if r != nil && !lists(want, r.Key) && want.Draining == nil {
+			c.leaving = r
+			if c.leave != nil {
+				c.leave.Stop()
+			}
+			c.leave = time.AfterFunc(c.drain, c.left)
+		}
+	}
+	if c.leaving != nil && (lists(want, c.leaving.Key) || want.Draining != nil) {
+		c.forget()
+	}
+	set := want
+	if c.leaving != nil {
+		set.Draining = c.leaving
+	}
+	c.listed = set
+	c.link.SetRelays(set)
+}
+
+// left ends a dropped relay's drain.
+func (c *Client) left() {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.leaving == nil {
+		return
+	}
+	c.forget()
+	c.listed = c.wanted
+	c.link.SetRelays(c.wanted)
+}
+
+// isRelay reports whether the link lists peer as a relay.
+func (c *Client) isRelay(peer link.Key) bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return lists(c.listed, peer)
+}
+
+// forget drops the leaving relay. Callers hold c.mu.
+func (c *Client) forget() {
+	c.leaving = nil
+	if c.leave != nil {
+		c.leave.Stop()
+		c.leave = nil
+	}
+}
+
+func lists(r link.Relays, key link.Key) bool {
+	return (r.Current != nil && r.Current.Key == key) || (r.Draining != nil && r.Draining.Key == key)
+}
+
 // Release forgets the intent: no relay, no target and no relay session.
 func (c *Client) Release(context.Context) error {
 	c.intent.Store(nil)
 	c.use(false)
+	c.mu.Lock()
+	c.forget()
+	c.listed, c.wanted = link.Relays{}, link.Relays{}
+	c.mu.Unlock()
 	c.link.SetRelays(link.Relays{})
 	return nil
 }
@@ -127,7 +194,7 @@ func (c *Client) Admit(peer link.Key, h link.Forward) (Target, error) {
 			return Target{}, ErrNotRelay
 		}
 		via = id
-	case ci == nil || !ci.relays[peer]:
+	case !c.isRelay(peer):
 		return Target{}, ErrNotRelay
 	}
 	if ci == nil {
