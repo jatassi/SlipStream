@@ -89,20 +89,9 @@ func (n *Node) publicPort() (role.Fit, role.ProbeReason) {
 // addresses is what STUN last reported of this Node and every address
 // its interfaces hold, read without leaving the machine.
 func (n *Node) addresses() (public, ifaces []netip.Addr) {
-	f, err := n.network.Facts(context.Background(), nil, 0, true)
+	public, ifaces, err := n.network.Addresses(context.Background())
 	if err != nil {
 		n.log.Warn("couldn't read this Node's addresses for the public-port probe", "err", err.Error())
-		return nil, nil
-	}
-	for _, a := range f.STUN {
-		if a.Mapped.IsValid() {
-			public = append(public, a.Mapped.Addr().Unmap())
-		}
-	}
-	for _, i := range f.Interfaces {
-		for _, a := range i.Addrs {
-			ifaces = append(ifaces, a.Prefix.Addr().Unmap())
-		}
 	}
 	return public, ifaces
 }

@@ -34,6 +34,8 @@ import (
 	"github.com/jatassi/slipstream/internal/joincode"
 	"github.com/jatassi/slipstream/internal/media/mediatest"
 	"github.com/jatassi/slipstream/internal/media/speech/speechtest"
+	"github.com/jatassi/slipstream/internal/netfacts"
+	"github.com/jatassi/slipstream/internal/netmodel"
 	"github.com/jatassi/slipstream/internal/node"
 	"github.com/jatassi/slipstream/internal/notifying"
 	"github.com/jatassi/slipstream/internal/pairing"
@@ -386,7 +388,8 @@ func (n *Node) env() node.Env {
 			n.restartAsked.Store(true)
 			return nil
 		},
-		Test: n.test(),
+		Test:    n.test(),
+		Network: netfacts.Env{Interfaces: func(context.Context) ([]netmodel.Iface, error) { return nil, nil }},
 	}
 	if n.w.walk != nil {
 		n.w.walk.env(n, &env)

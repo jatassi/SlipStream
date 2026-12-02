@@ -113,6 +113,26 @@ func (n *Netfacts) Facts(ctx context.Context, ports []uint16, maxAge time.Durati
 	return f, err
 }
 
+// Addresses is every address this Node's interfaces hold, read fresh, and
+// what STUN mapped them to in the last pass. Nothing leaves the machine.
+func (n *Netfacts) Addresses(ctx context.Context) (public, ifaces []netip.Addr, err error) {
+	n.mu.Lock()
+	stun := n.last.stun
+	n.mu.Unlock()
+	for _, a := range stun {
+		if a.Mapped.IsValid() {
+			public = append(public, a.Mapped.Addr().Unmap())
+		}
+	}
+	read, err := n.interfaces(ctx)
+	for _, i := range read {
+		for _, a := range i.Addrs {
+			ifaces = append(ifaces, a.Prefix.Addr().Unmap())
+		}
+	}
+	return public, ifaces, err
+}
+
 func (p pass) facts() netmodel.NetworkFacts {
 	return netmodel.NetworkFacts{At: p.at, Watched: true, Interfaces: p.interfaces, Egress: p.egress, Gateway: p.gateway, STUN: p.stun}
 }
