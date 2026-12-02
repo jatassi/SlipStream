@@ -54,7 +54,7 @@ export function SystemFacts({ nodeId, data }: { nodeId: string; data: SystemRepo
           <Fact label="Torrents">
             <Data>{data.listeners.torrent}</Data>
           </Fact>
-          <Fact label="Node link">
+          <Fact label="Connection port">
             <Data>{data.listeners.link}</Data>
           </Fact>
           <Fact label="Control socket">

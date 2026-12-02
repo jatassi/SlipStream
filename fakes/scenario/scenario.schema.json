@@ -1852,6 +1852,40 @@
           "additionalProperties": false,
           "type": "object"
         },
+        "relaying": {
+          "properties": {
+            "drain": {
+              "type": "string",
+              "pattern": "^[-+]?(0|(([0-9]+(\\.[0-9]*)?|\\.[0-9]+)(ns|us|µs|μs|ms|s|m|h))+)$"
+            },
+            "udp_idle": {
+              "type": "string",
+              "pattern": "^[-+]?(0|(([0-9]+(\\.[0-9]*)?|\\.[0-9]+)(ns|us|µs|μs|ms|s|m|h))+)$"
+            },
+            "hello_wait": {
+              "type": "string",
+              "pattern": "^[-+]?(0|(([0-9]+(\\.[0-9]*)?|\\.[0-9]+)(ns|us|µs|μs|ms|s|m|h))+)$"
+            },
+            "direct_after": {
+              "type": "string",
+              "pattern": "^[-+]?(0|(([0-9]+(\\.[0-9]*)?|\\.[0-9]+)(ns|us|µs|μs|ms|s|m|h))+)$"
+            },
+            "dns_recheck": {
+              "type": "string",
+              "pattern": "^[-+]?(0|(([0-9]+(\\.[0-9]*)?|\\.[0-9]+)(ns|us|µs|μs|ms|s|m|h))+)$"
+            },
+            "plex_recheck": {
+              "type": "string",
+              "pattern": "^[-+]?(0|(([0-9]+(\\.[0-9]*)?|\\.[0-9]+)(ns|us|µs|μs|ms|s|m|h))+)$"
+            },
+            "figures": {
+              "type": "string",
+              "pattern": "^[-+]?(0|(([0-9]+(\\.[0-9]*)?|\\.[0-9]+)(ns|us|µs|μs|ms|s|m|h))+)$"
+            }
+          },
+          "additionalProperties": false,
+          "type": "object"
+        },
         "requests": {
           "properties": {
             "settle": {
@@ -4196,6 +4230,33 @@
                   "servfail",
                   "aaaa-servfail"
                 ]
+              },
+              "ttl": {
+                "type": "integer"
+              },
+              "caa": {
+                "items": {
+                  "properties": {
+                    "tag": {
+                      "type": "string",
+                      "enum": [
+                        "issue",
+                        "issuewild",
+                        "iodef"
+                      ]
+                    },
+                    "value": {
+                      "type": "string"
+                    }
+                  },
+                  "additionalProperties": false,
+                  "type": "object",
+                  "required": [
+                    "tag",
+                    "value"
+                  ]
+                },
+                "type": "array"
               }
             },
             "additionalProperties": false,
@@ -4212,6 +4273,26 @@
       "required": [
         "sites"
       ]
+    },
+    "players": {
+      "items": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,15}$"
+          },
+          "address": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "address"
+        ]
+      },
+      "type": "array"
     },
     "faults": {
       "items": {

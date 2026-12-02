@@ -157,7 +157,7 @@ const unticking = outcome({
       role: "relaying",
       verdict: "block",
       reason: "role_taken",
-      words: "relay-fra already relays. Drag Relaying to move it.",
+      words: "relay-fra already has the Relaying Role. Drag Relaying onto this Node to move it.",
     },
     {
       node: seedboxNamed,
@@ -181,7 +181,7 @@ test("the Review says what unticking does, and a check that blocks keeps Apply o
   await expect.element(changes.getByText(/^home keeps Serving/u)).toBeVisible();
   const checks = dialog().getByRole("list", { name: "Checks" });
   await expect.element(checks.getByText("Blocked")).toBeVisible();
-  await expect.element(checks.getByText(/^relay-fra already relays/u)).toBeVisible();
+  await expect.element(checks.getByText(/^relay-fra already has the Relaying Role/u)).toBeVisible();
   await expect.element(checks.getByText("Warning")).toBeVisible();
   await expect.element(dialog().getByRole("button", { name: "Apply" })).toBeDisabled();
 });

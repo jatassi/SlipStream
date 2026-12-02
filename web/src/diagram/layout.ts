@@ -40,12 +40,20 @@ export type Placement = {
   readonly scale: number;
 };
 
+/** A riser a conduit stands on: its centre on the floor, the way it runs, and its tile's scale. */
+export type Riser = {
+  readonly at: Plane;
+  readonly degrees: number;
+  readonly scale: number;
+};
+
 export type Route = {
   readonly worker: string;
+  /** The Relay Node the link runs through, whose tile it starts from; undefined while it runs straight to the Controller. */
+  readonly via: string | undefined;
   readonly points: readonly [Point3, Point3];
-  /** The riser each end stands on, by its centre on the floor. */
-  readonly risers: readonly [Plane, Plane];
-  readonly degrees: number;
+  /** The riser each end stands on. */
+  readonly risers: readonly [Riser, Riser];
 };
 
 export type Layout = {
@@ -58,51 +66,77 @@ export type Layout = {
 
 const depth = ([x, y]: Plane): number => x + y;
 
-function routeTo(worker: string, at: Plane, degrees: number): Route {
+const degreesFrom = ([x0, y0]: Plane, [x1, y1]: Plane): number =>
+  (Math.atan2(y1 - y0, x1 - x0) * 180) / Math.PI;
+
+const step = ([x, y]: Plane, degrees: number, distance: number): Plane => {
   const radians = (degrees * Math.PI) / 180;
-  const along = (distance: number): Plane => [
-    Math.cos(radians) * distance,
-    Math.sin(radians) * distance,
-  ];
-  const [x, y] = at;
-  const fromController = RISER_AT.controller + RISER / 2;
-  const fromWorker = (RISER_AT.worker + RISER / 2) * WORKER_SCALE;
-  const length = Math.hypot(x, y);
-  const [ax, ay] = along(fromController);
-  const [bx, by] = along(length - fromWorker);
-  const [cx, cy] = along(RISER_AT.controller);
-  const [wx, wy] = along(length - RISER_AT.worker * WORKER_SCALE);
+  return [x + Math.cos(radians) * distance, y + Math.sin(radians) * distance];
+};
+
+/** A tile a conduit ends under: its centre, how far from it the riser stands, and its scale. */
+type End = { readonly at: Plane; readonly riser: number; readonly scale: number };
+
+function routeOf(worker: string, via: string | undefined, from: End, to: End): Route {
+  const out = degreesFrom(from.at, to.at);
+  const back = degreesFrom(to.at, from.at);
+  const [ax, ay] = step(from.at, out, from.riser + (RISER * from.scale) / 2);
+  const [bx, by] = step(to.at, back, to.riser + (RISER * to.scale) / 2);
   return {
     worker,
-    degrees,
+    via,
     points: [
       [ax, ay, CONDUIT],
       [bx, by, CONDUIT],
     ],
     risers: [
-      [cx, cy],
-      [wx, wy],
+      { at: step(from.at, out, from.riser), degrees: out, scale: from.scale },
+      { at: step(to.at, back, to.riser), degrees: out, scale: to.scale },
     ],
   };
 }
 
+const workerEnd = (at: Plane): End => ({
+  at,
+  riser: RISER_AT.worker * WORKER_SCALE,
+  scale: WORKER_SCALE,
+});
+
 /**
  * Where each Node stands: the Controller at the centre, then each Worker in
- * pairing order on the slots around it, each linked to the Controller by a
- * straight conduit on the floor.
+ * pairing order on the slots around it. A straight conduit on the floor
+ * links each Worker to the Controller, or to the Relay Node's tile while its
+ * link runs through the Relay Node, whose own conduit carries it on.
  */
-export function layoutOf(controller: string, workers: readonly string[]): Layout {
+export function layoutOf(
+  controller: string,
+  workers: readonly string[],
+  vias: ReadonlyMap<string, string>,
+): Layout {
   const placed = workers.slice(0, SLOTS.length);
-  const tiles: Placement[] = [{ id: controller, at: [0, 0], scale: 1 }];
-  const links = placed.map((worker, index) => {
-    const slot = SLOTS[index];
-    if (slot === undefined) {
-      throw new Error(`no slot ${String(index)}`);
-    }
-    const radians = (slot.degrees * Math.PI) / 180;
-    const at: Plane = [Math.cos(radians) * slot.radius, Math.sin(radians) * slot.radius];
-    tiles.push({ id: worker, at, scale: WORKER_SCALE });
-    return routeTo(worker, at, slot.degrees);
+  const tiles: Placement[] = [
+    { id: controller, at: [0, 0], scale: 1 },
+    ...placed.map((worker, index): Placement => {
+      const slot = SLOTS[index];
+      if (slot === undefined) {
+        throw new Error(`no slot ${String(index)}`);
+      }
+      const radians = (slot.degrees * Math.PI) / 180;
+      return {
+        id: worker,
+        at: [Math.cos(radians) * slot.radius, Math.sin(radians) * slot.radius],
+        scale: WORKER_SCALE,
+      };
+    }),
+  ];
+  const byId = new Map(tiles.map((tile) => [tile.id, tile]));
+  const centre: End = { at: [0, 0], riser: RISER_AT.controller, scale: 1 };
+  const links = tiles.slice(1).map(({ id, at }) => {
+    const relay = vias.get(id);
+    const via = relay === undefined ? undefined : byId.get(relay);
+    return via === undefined || via.id === controller
+      ? routeOf(id, undefined, centre, workerEnd(at))
+      : routeOf(id, via.id, workerEnd(via.at), workerEnd(at));
   });
   return {
     tiles: tiles.toSorted((a, b) => depth(a.at) - depth(b.at)),

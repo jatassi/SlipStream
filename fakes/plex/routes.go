@@ -3,6 +3,7 @@ package plex
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/netip"
 	"path"
@@ -31,6 +32,7 @@ func (s *server) routes(refreshes *fake.Capture) fake.Routes {
 		"root":           {Pattern: "GET /{$}", Handler: s.authed(s.root)},
 		"myplex-account": {Pattern: "GET /myplex/account", Handler: s.authed(s.myPlexAccount)},
 		"prefs":          {Pattern: "GET /:/prefs", Handler: s.authed(s.prefs)},
+		"prefs-write":    {Pattern: "PUT /:/prefs", Handler: s.authed(s.putPrefs)},
 		"sections":       {Pattern: "GET /library/sections", Handler: s.authed(s.sections)},
 		"refresh":        {Pattern: "/library/sections/{section}/refresh", Handler: s.authed(s.refresh(refreshes))},
 		"section-all":    {Pattern: "GET /library/sections/{section}/all", Handler: s.authed(s.sectionAll)},
@@ -130,10 +132,13 @@ func (s *server) myPlexAccount(w http.ResponseWriter, r *http.Request) {
 }
 
 // prefs answers the network settings of the recorded run of 2026-11-24,
-// with Remote Access and the custom URLs the server publishes. It only
-// reads.
+// with Remote Access, the custom URLs the server publishes and its
+// allowedNetworks.
 func (s *server) prefs(w http.ResponseWriter, _ *http.Request) {
 	rm := s.remote()
+	s.mu.Lock()
+	allowed := s.allowed
+	s.mu.Unlock()
 	setting := func(id, typ string, def, value any, hidden bool) map[string]any {
 		return map[string]any{"id": id, "label": "", "summary": "", "type": typ, "default": def, "value": value, "hidden": hidden, "advanced": true, "group": "network"}
 	}
@@ -144,8 +149,52 @@ func (s *server) prefs(w http.ResponseWriter, _ *http.Request) {
 		setting("ManualPortMappingPort", "int", 32400, 32400, true),
 		setting("EnableIPv6", "bool", true, true, true),
 		setting("RelayEnabled", "bool", true, true, false),
+		setting("allowedNetworks", "text", "", allowed, false),
 	}
 	writeJSON(w, container{map[string]any{"size": len(settings), "Setting": settings}})
+}
+
+// putPrefs sets the settings its query names, as SlipStream's custom URL
+// write does. No recorded run has measured Plex's write yet (R12), so it
+// copies only what the read shows: customConnections, which plex.tv then
+// lists, and allowedNetworks. It answers 400 to any other setting.
+func (s *server) putPrefs(w http.ResponseWriter, r *http.Request) {
+	set := map[string]string{}
+	for id, v := range r.URL.Query() {
+		if id != "X-Plex-Token" && len(v) > 0 {
+			set[id] = v[0]
+		}
+	}
+	if err := s.setPrefs(set); err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		return
+	}
+	s.writes.Record(r.Context(), set)
+}
+
+var errUnknownPref = errors.New("plex: no such setting")
+
+func (s *server) setPrefs(set map[string]string) error {
+	for id := range set {
+		if id != "customConnections" && id != "allowedNetworks" {
+			return fmt.Errorf("%w: %s", errUnknownPref, id)
+		}
+	}
+	if v, ok := set["allowedNetworks"]; ok {
+		s.mu.Lock()
+		s.allowed = v
+		s.mu.Unlock()
+	}
+	if v, ok := set["customConnections"]; ok {
+		urls := []string{}
+		for u := range strings.SplitSeq(v, ",") {
+			if u = strings.TrimSpace(u); u != "" {
+				urls = append(urls, u)
+			}
+		}
+		s.account.SetCustom(s.srv.Identifier, urls)
+	}
+	return nil
 }
 
 type location struct {

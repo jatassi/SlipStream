@@ -23,10 +23,12 @@ type growth struct {
 // startGrowth is a run's growth on route. Route 3's streams share one TCP
 // connection and the no-route wait only probes, so both keep one lane.
 func startGrowth(route tv1.Route, t Timings) growth {
-	if route != tv1.Route_ROUTE_RECEIVER_DIALS && route != tv1.Route_ROUTE_SENDER_DIALS {
-		return growth{lanes: 1, settled: true}
+	switch route {
+	case tv1.Route_ROUTE_RECEIVER_DIALS, tv1.Route_ROUTE_SENDER_DIALS, tv1.Route_ROUTE_RELAY:
+		return growth{lanes: t.LanesStart}
+	case tv1.Route_ROUTE_UNSPECIFIED, tv1.Route_ROUTE_NODE_LINK, tv1.Route_ROUTE_BOTH_DIAL:
 	}
-	return growth{lanes: t.LanesStart}
+	return growth{lanes: 1, settled: true}
 }
 
 // next judges one window of LanesGrow at g.lanes lanes, in which they

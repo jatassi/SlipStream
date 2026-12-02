@@ -52,7 +52,7 @@ var Tests = []Test{
 	{Package: "internal/converting/clip", Run: "^TestEveryClassMakesAClipThatProbesAsItsClass$"},
 	{Package: "internal/converting/internal/drivers", Run: "^(TestTheReaderAnswers|TestTheVAAPIDriverLine)$"},
 	{Package: "internal/downloading", Run: "^(TestFreesCountsOnlyFilesWithNoOtherLink|TestPlacePayloadLinksOnOneVolumeAndCopiesAcrossVolumes)$"},
-	{Package: "internal/link", Run: "^TestKeyFileIsOwnerOnly$"},
+	{Package: "internal/link", Run: "^(TestKeyFileIsOwnerOnly|TestDialFromLeavesFromTheStableAddress)$"},
 	{Package: "internal/link/internal/mux", Run: "^TestMeasureStream$"},
 	{Package: "internal/netfacts", Run: "^TestDialReportsHowFarEachConnectionGot$"},
 	{
@@ -70,6 +70,7 @@ var Tests = []Test{
 	{Package: "internal/node/internal/host", Run: "^(TestBelowFloor|TestOnNetworkShareChecksTheNearestExistingAncestor)$"},
 	{Package: "internal/notifying", Run: "^(TestAScriptGetsItsArgumentsTheEventAndACleanEnvironment|TestAScriptPastStopIsKilledWithEverythingItStarted)$"},
 	{Package: "internal/proctree", Run: "^TestAKilledTreeLeavesNoChild$"},
+	{Package: "internal/relaying", Run: "^TestListenersBindEachFamily$"},
 	{Package: "internal/secret", Run: "^(TestNoRowNoFileCreatesTheKey|TestCreatingTheKeySyncsItsDirectory)$"},
 	{Package: "internal/storage", Run: "^(TestSynctestWaitsForSQLiteWaitingOutALock|TestConcurrentWritesAllCommit)$"},
 	{

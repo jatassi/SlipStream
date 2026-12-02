@@ -50,6 +50,9 @@ const (
 	// MediaServerLinkServiceExposedProcedure is the procedure name of the MediaServerLinkService's
 	// Exposed RPC.
 	MediaServerLinkServiceExposedProcedure = "/slipstream.mediaserver.v1.MediaServerLinkService/Exposed"
+	// MediaServerLinkServiceSetCustomProcedure is the procedure name of the MediaServerLinkService's
+	// SetCustom RPC.
+	MediaServerLinkServiceSetCustomProcedure = "/slipstream.mediaserver.v1.MediaServerLinkService/SetCustom"
 	// MediaServerLinkServiceMembersProcedure is the procedure name of the MediaServerLinkService's
 	// Members RPC.
 	MediaServerLinkServiceMembersProcedure = "/slipstream.mediaserver.v1.MediaServerLinkService/Members"
@@ -94,6 +97,13 @@ var (
 			Procedure:  MediaServerLinkServiceExposedProcedure,
 		}
 	})
+	mediaServerLinkServiceSetCustomSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_slipstream_mediaserver_v1_mediaserver_proto.Services().ByName("MediaServerLinkService").Methods().ByName("SetCustom"),
+			Procedure:  MediaServerLinkServiceSetCustomProcedure,
+		}
+	})
 	mediaServerLinkServiceMembersSpec = sync.OnceValue(func() connect.Spec {
 		return connect.Spec{
 			StreamType: connect.StreamTypeUnary,
@@ -122,6 +132,9 @@ type MediaServerLinkServiceClient interface {
 	// Exposed reads what a server in this Node's intent reports about its
 	// use away from home. It writes nothing to the server.
 	Exposed(context.Context, *v1.ExposedRequest) (*v1.ExposedResponse, error)
+	// SetCustom sets a Plex server's custom server access URLs to urls, the
+	// whole list, through PUT /:/prefs.
+	SetCustom(context.Context, *v1.SetCustomRequest) (*v1.SetCustomResponse, error)
 	// Members makes, changes and lists the users of a Jellyfin or Emby
 	// server in this Node's intent for Media Server access, with the API key
 	// this Node holds. The rpc layer logs no request body.
@@ -154,6 +167,9 @@ type MediaServerLinkServiceHandler interface {
 	// Exposed reads what a server in this Node's intent reports about its
 	// use away from home. It writes nothing to the server.
 	Exposed(context.Context, *v1.ExposedRequest) (*v1.ExposedResponse, error)
+	// SetCustom sets a Plex server's custom server access URLs to urls, the
+	// whole list, through PUT /:/prefs.
+	SetCustom(context.Context, *v1.SetCustomRequest) (*v1.SetCustomResponse, error)
 	// Members makes, changes and lists the users of a Jellyfin or Emby
 	// server in this Node's intent for Media Server access, with the API key
 	// this Node holds. The rpc layer logs no request body.
@@ -170,6 +186,7 @@ func RegisterMediaServerLinkServiceHandler(server *connect.Server, svc MediaServ
 		connect.Method{Spec: mediaServerLinkServiceSignInSpec(), Handler: adapter.signIn},
 		connect.Method{Spec: mediaServerLinkServiceAdvanceSpec(), Handler: adapter.advance},
 		connect.Method{Spec: mediaServerLinkServiceExposedSpec(), Handler: adapter.exposed},
+		connect.Method{Spec: mediaServerLinkServiceSetCustomSpec(), Handler: adapter.setCustom},
 		connect.Method{Spec: mediaServerLinkServiceMembersSpec(), Handler: adapter.members},
 	)
 }
@@ -195,6 +212,10 @@ func (UnimplementedMediaServerLinkServiceHandler) Advance(context.Context, *v1.A
 
 func (UnimplementedMediaServerLinkServiceHandler) Exposed(context.Context, *v1.ExposedRequest) (*v1.ExposedResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "slipstream.mediaserver.v1.MediaServerLinkService.Exposed is not implemented")
+}
+
+func (UnimplementedMediaServerLinkServiceHandler) SetCustom(context.Context, *v1.SetCustomRequest) (*v1.SetCustomResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "slipstream.mediaserver.v1.MediaServerLinkService.SetCustom is not implemented")
 }
 
 func (UnimplementedMediaServerLinkServiceHandler) Members(context.Context, *v1.MembersRequest) (*v1.MembersResponse, error) {
@@ -240,6 +261,14 @@ func (c *mediaServerLinkServiceClient) Advance(ctx context.Context, req *v1.Adva
 func (c *mediaServerLinkServiceClient) Exposed(ctx context.Context, req *v1.ExposedRequest) (*v1.ExposedResponse, error) {
 	var res v1.ExposedResponse
 	if err := c.client.CallUnary(ctx, mediaServerLinkServiceExposedSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *mediaServerLinkServiceClient) SetCustom(ctx context.Context, req *v1.SetCustomRequest) (*v1.SetCustomResponse, error) {
+	var res v1.SetCustomResponse
+	if err := c.client.CallUnary(ctx, mediaServerLinkServiceSetCustomSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -309,6 +338,18 @@ func (h mediaServerLinkServiceHandler) exposed(ctx context.Context, _ connect.Sp
 		return err
 	}
 	res, err := h.svc.Exposed(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h mediaServerLinkServiceHandler) setCustom(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.SetCustomRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.SetCustom(ctx, &req)
 	if err != nil {
 		return err
 	}

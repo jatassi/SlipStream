@@ -1,5 +1,6 @@
 export * from "./backups/backups.ts";
 export * from "./calendar/calendar.ts";
+export * from "./certificates/certificates.ts";
 export * from "./conversions/conversions.ts";
 export * from "./downloadclients/downloadclients.ts";
 export * from "./files/files.ts";
@@ -22,6 +23,7 @@ export * from "./notifications/notifications.ts";
 export * from "./pairing/pairing.ts";
 export * from "./reachability/reachability.ts";
 export * from "./reconciling/reconciling.ts";
+export * from "./relaying/relaying.ts";
 export * from "./requests/requests.ts";
 export * from "./restore/restore.ts";
 export * from "./roots/roots.ts";

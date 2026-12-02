@@ -14,10 +14,12 @@ import (
 	"github.com/jatassi/slipstream/internal/files"
 	"github.com/jatassi/slipstream/internal/mediaservers"
 	"github.com/jatassi/slipstream/internal/moves/internal/db"
+	"github.com/jatassi/slipstream/internal/nodes"
 	"github.com/jatassi/slipstream/internal/role"
 	"github.com/jatassi/slipstream/internal/roots"
 	"github.com/jatassi/slipstream/internal/storage"
 	"github.com/jatassi/slipstream/internal/storing"
+	"github.com/jatassi/slipstream/internal/transfers"
 	"github.com/jatassi/slipstream/internal/works"
 )
 
@@ -151,6 +153,9 @@ func (m *Moves) Preview(ctx context.Context, ask Ask) (Plan, error) {
 		units, facts = append(units, us...), append(facts, fs...)
 	}
 	if err := m.rooms(ctx, units, facts); err != nil {
+		return Plan{}, err
+	}
+	if err := m.routes(ctx, facts); err != nil {
 		return Plan{}, err
 	}
 	for i := range units {
@@ -544,7 +549,51 @@ func (m *Moves) planUnit(s WorkTo, rd pageRead, ids []files.ID, p probed) (PlanU
 			u.Bytes += file.Size
 		}
 	}
+	if from.Node != to.Node {
+		f.route = &pairRoute{ends: [2]role.NodeID{from.Node, to.Node}}
+	}
 	return u, f
+}
+
+// routes fills in how each copy between two Nodes connects, read once for
+// the whole preview.
+func (m *Moves) routes(ctx context.Context, facts []planFacts) error {
+	var last map[[2]role.NodeID]transfers.Pair
+	var peers map[role.NodeID]nodes.Peer
+	var open map[role.NodeID]bool
+	err := m.cfg.Library.Read(ctx, func(ctx context.Context, r storage.Reader[file]) error {
+		var err error
+		if last, err = transfers.Routes(ctx, r); err != nil {
+			return err
+		}
+		if peers, err = nodes.PeersIn(ctx, r); err != nil {
+			return err
+		}
+		open, err = m.cfg.Open(ctx, r)
+		return err
+	})
+	if err != nil {
+		return err
+	}
+	board := m.cfg.Transfers.Board()
+	relay, relayed := board.Relay()
+	for i := range facts {
+		p := facts[i].route
+		if p == nil {
+			continue
+		}
+		from, to := p.ends[0], p.ends[1]
+		p.from, p.to = peers[from].Name, peers[to].Name
+		p.Last, p.Port = last[p.ends].Route, transfers.LinkPort(peers[to])
+		for _, n := range p.ends {
+			e, _ := board.End(n)
+			p.Direct = p.Direct || e.Controller || open[n]
+		}
+		if relayed {
+			p.Relay = &relay
+		}
+	}
+	return nil
 }
 
 // rooms gives each unit that copies the room left on its destination

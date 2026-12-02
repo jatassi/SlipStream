@@ -6,16 +6,17 @@ import { Page } from "../shell/page";
 import { Section } from "../ui/section";
 import { ClassLines } from "./class-lines";
 import { NothingWanted } from "./empty";
+import { RemoteAccessMenu } from "./menu";
 import { Suggestions } from "./suggestions";
 import { Wanted } from "./wanted";
 
 /**
  * Remote access: what is set up for use away from home and whether players
  * outside can connect to it, one recommendation first and each route under
- * it, then the suggestions and each Node's line. A pushed page of Nodes,
- * with no nav row of its own. The suggestions keep one place in the tree
- * whether or not anything is set up, so adding one keeps what the Admin
- * typed into another.
+ * it, then the suggestions and each Node's line. Its menu sets up a Relay
+ * Node. A pushed page of Nodes, with no nav row of its own. The suggestions
+ * keep one place in the tree whether or not anything is set up, so adding
+ * one keeps what the Admin typed into another.
  */
 export function RemoteAccessPage() {
   const page = useGetRemoteAccessSuspense().data;
@@ -23,7 +24,7 @@ export function RemoteAccessPage() {
   const [choosing, setChoosing] = useState(false);
   const nothing = page.nothingWanted;
   return (
-    <Page>
+    <Page action={<RemoteAccessMenu />}>
       {nothing ? (
         <NothingWanted
           suggested={page.suggestions.length > 0}

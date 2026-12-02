@@ -49,7 +49,7 @@ export const groups: NodesRoleGroup[] = [
     group: "reach",
     label: "Reach",
     roles: [
-      { role: "relaying", label: "Relaying", pinned: false },
+      { role: "relaying", label: "Relaying", probe: "public-port", pinned: false },
       { role: "serving", label: "Serving", probe: "listener-up", pinned: true },
     ],
   },

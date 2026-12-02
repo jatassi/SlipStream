@@ -34,11 +34,16 @@ type bannedCopy struct {
 	Pattern       string `json:"pattern"`
 	Alone         bool   `json:"alone"`
 	CaseSensitive bool   `json:"caseSensitive"`
-	re            *regexp.Regexp
-	whole         *regexp.Regexp
+	// Except are names, such as Let's Encrypt, that hold the banned words.
+	Except []string `json:"except"`
+	re     *regexp.Regexp
+	whole  *regexp.Regexp
 }
 
 func (b bannedCopy) in(s string) bool {
+	for _, name := range b.Except {
+		s = strings.ReplaceAll(s, name, "")
+	}
 	return b.re.MatchString(s) && (!b.Alone || !b.whole.MatchString(strings.TrimSpace(s)))
 }
 

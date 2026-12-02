@@ -17,6 +17,7 @@ import (
 	"io"
 	"log/slog"
 	"maps"
+	mathrand "math/rand/v2"
 	"net"
 	"net/http"
 	"net/netip"
@@ -24,6 +25,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -39,6 +41,7 @@ import (
 	"github.com/jatassi/slipstream/fakes/internal/clientfake"
 	"github.com/jatassi/slipstream/fakes/internal/front"
 	"github.com/jatassi/slipstream/fakes/internal/mediafix"
+	"github.com/jatassi/slipstream/fakes/internal/netsite"
 	"github.com/jatassi/slipstream/fakes/internal/nodeenv"
 	"github.com/jatassi/slipstream/fakes/internal/releases"
 	"github.com/jatassi/slipstream/fakes/internal/seeders"
@@ -93,12 +96,15 @@ type Run struct {
 	feed      []releasefeed.Release
 	seeders   *seeders.Seeders
 	nodes     []*nodeRun
-	used      map[string]bool
-	claims    setup.Claims
-	accounts  []setup.Account
-	control   *control.Server
-	captures  *captures
-	leecher   atomic.Pointer[leeching]
+	// relayOffsets is each Node's relaying.port_offset in a Scenario with
+	// a network.
+	relayOffsets map[string]uint16
+	used         map[string]bool
+	claims       setup.Claims
+	accounts     []setup.Account
+	control      *control.Server
+	captures     *captures
+	leecher      atomic.Pointer[leeching]
 
 	// manifestMu guards the manifest and whether manifest.json holds it.
 	manifestMu sync.Mutex
@@ -238,6 +244,7 @@ func launch(ctx context.Context, opts Options, fakes []fake.Spec) (_ *Run, err e
 		r.bindSink,
 		r.buildReleases,
 		r.writeFolders,
+		r.drawRelayOffsets,
 		r.serveFakes,
 		r.setFaults,
 		r.startSeeders,
@@ -451,6 +458,9 @@ func (r *Run) writeFolders(ctx context.Context, _ *unwind) error {
 func (r *Run) serveFakes(_ context.Context, undo *unwind) error {
 	shared := fake.NewShared()
 	releasefeed.Publish(shared, r.feed)
+	if r.relayOffsets != nil {
+		shared.Put(netsite.RelayOffsets, r.relayOffsets)
+	}
 	for _, f := range r.fakes {
 		f.env = fake.NewEnv(r.scenario, f.spec, r.log, r.faults, r.events)
 		f.env.Releases, f.env.Fronts, f.env.Files, f.env.Dir, f.env.Media, f.env.Shared = r.releases, r.table, r.runDir, r.fakeDir(f.spec.Name), r.mediaDir(), shared
@@ -533,10 +543,13 @@ func (f *fakeRun) stop() error {
 }
 
 func (r *Run) prepareNodes(ctx context.Context, _ *unwind) error {
-	env := nodeenv.Environ(r.caFile)
 	listen := setup.ListenKeys(r.probe)
 	for i, n := range r.nodes {
 		name := n.spec.Name
+		env := nodeenv.Environ(r.caFile)
+		if offset, ok := r.relayOffsets[name]; ok {
+			env = append(env, relayEnv(offset)...)
+		}
 		var err error
 		n.dataDir, err = node.ParseDataDir(filepath.Join(r.scratchDir, name))
 		if err != nil {
@@ -568,6 +581,77 @@ func (r *Run) prepareNodes(ctx context.Context, _ *unwind) error {
 		}
 	}
 	return nil
+}
+
+// The bounds of a drawn relaying.port_offset: 443 plus it stays below the
+// torrent ports' range, and 32400 plus it stays a port.
+const (
+	relayOffsetLow   = 1024
+	relayOffsetHigh  = 19000
+	relayOffsetTries = 32
+)
+
+// drawRelayOffsets draws, in a Scenario with a network, each Node's
+// relaying.port_offset, one at which 443 and 32400 are free on every
+// IPv4 address. A Scenario with an IPv6 player needs the relays' IPv6
+// listeners, so it refuses to start on a host without ::1.
+func (r *Run) drawRelayOffsets(ctx context.Context, _ *unwind) error {
+	if r.scenario.Network == nil {
+		return nil
+	}
+	if slices.ContainsFunc(r.scenario.Players, func(p scenario.Player) bool { return netip.MustParseAddr(p.Address).Is6() }) {
+		var lc net.ListenConfig
+		l, err := lc.Listen(ctx, "tcp6", "[::1]:0")
+		if err != nil {
+			return fmt.Errorf("scenario %s has a player on IPv6, and this host has no ::1: %w", r.scenario.Name, err)
+		}
+		_ = l.Close()
+	}
+	r.relayOffsets = map[string]uint16{}
+	for _, n := range r.nodes {
+		offset, err := freeOffset(ctx, slices.Collect(maps.Values(r.relayOffsets)))
+		if err != nil {
+			return fmt.Errorf("node %s: %w", n.spec.Name, err)
+		}
+		r.relayOffsets[n.spec.Name] = offset
+	}
+	return nil
+}
+
+func freeOffset(ctx context.Context, taken []uint16) (uint16, error) {
+	var lc net.ListenConfig
+	var err error
+	for range relayOffsetTries {
+		offset := uint16(relayOffsetLow + mathrand.IntN(relayOffsetHigh-relayOffsetLow)) //nolint:gosec // a port to try, not a secret
+		if slices.Contains(taken, offset) {
+			err = fmt.Errorf("offset %d is another Node's", offset)
+			continue
+		}
+		var held []net.Listener
+		for _, public := range []uint16{443, 32400} {
+			var l net.Listener
+			if l, err = lc.Listen(ctx, "tcp4", netip.AddrPortFrom(netip.IPv4Unspecified(), offset+public).String()); err != nil {
+				break
+			}
+			held = append(held, l)
+		}
+		for _, l := range held {
+			_ = l.Close()
+		}
+		if err == nil {
+			return offset, nil
+		}
+	}
+	return 0, fmt.Errorf("relay port offset: %w", err)
+}
+
+// relayEnv sets the relay-ports and relay-source divergences' keys on a
+// Node whose relay binds at offset.
+func relayEnv(offset uint16) []string {
+	return []string{
+		"SLIPSTREAM_RELAYING_PORT_OFFSET=" + strconv.Itoa(int(offset)),
+		"SLIPSTREAM_RELAYING_PROXY_FROM=" + netip.MustParseAddrPort(netsite.Dialer.LocalAddr.String()).Addr().String(),
+	}
 }
 
 func (r *Run) resolve(ctx context.Context, exe, name, dir string, env []string) (node.Resolved, error) {

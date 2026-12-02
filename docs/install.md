@@ -154,6 +154,41 @@ Tags:
 
 The image never updates itself. Pull a newer tag and recreate the container.
 
+## Relay Node on a VPS
+
+When your home can't accept connections from the internet, a Relay Node on a rented VPS accepts them and forwards each one home ([ADR 0035](adr/0035-the-controller-ends-relayed-tls-with-its-own-certificate-and-a-relay-move-keeps-both-relays-forwarding.md)). **Set up a Relay Node** in Remote access walks through it and fills in your Controller's version and a fresh Join Code. The VPS needs:
+
+- Linux on x86-64 or arm64.
+- A public IPv4 address. An IPv6 address is optional.
+- Inbound TCP on port 443, port 8485 and each public port you relay, open in the provider's firewall. Port 8484 can stay closed, because players reach SlipStream on 443.
+
+Check how much traffic your plan includes. Each relayed stream crosses the VPS in both directions, so a 20 Mbit/s stream is about 9 GB an hour each way.
+
+Install the deb or the rpm and join, as in [Linux](#linux):
+
+```sh
+sudo apt install ./slipstream_<v>_amd64.deb
+sudo -u slipstream slipstream join <code>
+```
+
+The deb and rpm service may bind port 443. The tarball and the AppImage run as a user service, which can't use ports below 1024, so Relaying refuses them.
+
+Or run the Docker image with host networking:
+
+```sh
+docker run -d --name slipstream \
+  --network host \
+  -v /srv/slipstream/config:/config \
+  -e SLIPSTREAM_JOIN_CODE=<code> \
+  ghcr.io/jatassi/slipstream:<v>
+```
+
+- `--network host` puts the container on the VPS's own network. Each viewer's address arrives unchanged over IPv4 and IPv6, and a new public port needs no new container or `-p` line.
+- The entrypoint gives the `PUID` user the capability to bind port 443. Don't pass `--user`. It skips the entrypoint's setup, and the Node then can't bind 443.
+- Relaying refuses a container on Docker's default bridge network, because Docker's port publishing hides each viewer's address. Start the container with `--network host` and choose **Check now**.
+- Docker Desktop on macOS and Windows can't run a Relay Node, since its host networking doesn't reach the machine's own network.
+- After the Controller updates, pull the same version and recreate the container. Until then the Relay Node keeps forwarding what it forwarded before, and a port you add waits for the update.
+
 ## Updates
 
 The Controller checks GitHub for new versions every 24 hours and installs each one in the Maintenance window once it has been public for 24 hours. **Settings > System > Updates** sets how, with **Install updates**, **Versions to install**, **Wait before installing a new version** and **Check for updates every**. **Update now** there installs the newest version at once.

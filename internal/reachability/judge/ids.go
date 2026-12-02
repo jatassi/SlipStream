@@ -24,11 +24,22 @@ const (
 	CheckHTTPPlain      CheckID = "http.plain"
 	CheckPlexCustomURL  CheckID = "plex.custom-url"
 	CheckPlexMapping    CheckID = "plex.mapping"
+	CheckRelayOnline    CheckID = "relay.online"
+	CheckRelayForward   CheckID = "relay.forward"
+	CheckRelayListen    CheckID = "relay.listen"
+	CheckRelayIPv4      CheckID = "relay.ipv4"
+	CheckRelayClient    CheckID = "relay.client-address"
+	CheckConnectionUp   CheckID = "connection.up"
+	CheckConnectionLeg  CheckID = "connection.leg"
+	CheckDNSBypass6     CheckID = "dns.bypass6" //nolint:gosec // G101: a check id, not a credential
+	CheckPlexAllowed    CheckID = "plex.allowed-networks"
 )
 
 var CheckIDs = []CheckID{
 	CheckDNSA, CheckDNSAAAA, CheckOriginBind, CheckOriginFirewall, CheckOriginClass, CheckOutsideConnect,
 	CheckConnectBack, CheckTLSCertificate, CheckIdentity, CheckHTTPPlain, CheckPlexCustomURL, CheckPlexMapping,
+	CheckRelayOnline, CheckRelayForward, CheckRelayListen, CheckRelayIPv4, CheckRelayClient, CheckConnectionUp,
+	CheckConnectionLeg, CheckDNSBypass6, CheckPlexAllowed,
 }
 
 const (
@@ -69,6 +80,18 @@ const (
 	FixSignInUI        FixID = "sign-in-ui"
 	FixEchoUnconfirmed FixID = "echo-unconfirmed"
 	FixNotTested       FixID = "not-tested"
+	FixRelayOffline    FixID = "relay-offline"
+	FixRelayForward    FixID = "relay-forward"
+	FixRelayListen     FixID = "relay-listen"
+	FixRelayIPv4       FixID = "relay-ipv4"
+	FixRelayClient     FixID = "relay-client-address"
+	FixConnectionUp    FixID = "connection-up"
+	FixConnectionLeg   FixID = "connection-leg"
+	FixRelayAAAA       FixID = "relay-aaaa"
+	FixBypass6         FixID = "bypass6"
+	FixAllowedNetworks FixID = "allowed-networks"
+	FixTurnOnRelay     FixID = "turn-on-relay"
+	FixTurnOnRelayUI   FixID = "turn-on-relay-ui"
 )
 
 var FixIDs = []FixID{
@@ -77,7 +100,9 @@ var FixIDs = []FixID{
 	FixBindUnknown, FixPlainHTTP, FixPrivateAddress, FixStaleA, FixExtraA, FixPrivateA, FixDNSFailed, FixNoA,
 	FixAAAAOffOrigin, FixPrefixChange, FixAAAAFailed, FixPrivateAAAA, FixBrokenAAAA, FixUntestedIPv6,
 	FixProxyPort, FixProxyForward, FixCustomURL, FixCertificate, FixIdentity, FixSignInServer,
-	FixSignInUI, FixEchoUnconfirmed, FixNotTested,
+	FixSignInUI, FixEchoUnconfirmed, FixNotTested, FixRelayOffline, FixRelayForward, FixRelayListen, FixRelayIPv4,
+	FixRelayClient, FixConnectionUp, FixConnectionLeg, FixRelayAAAA, FixBypass6, FixAllowedNetworks,
+	FixTurnOnRelay, FixTurnOnRelayUI,
 }
 
 const (
@@ -111,6 +136,9 @@ const (
 	FactSTUNVariesAddress  FactID = "stun-varies-address"
 	FactFirewalldPartial   FactID = "firewalld-partial"
 	FactConnectBack        FactID = "connect-back"
+	FactCloudflare         FactID = "cloudflare"
+	FactTTL                FactID = "ttl"
+	FactRelayMismatched    FactID = "relay-mismatched"
 )
 
 var FactIDs = []FactID{
@@ -119,7 +147,8 @@ var FactIDs = []FactID{
 	FactTesterDNS, FactClaimContradicted, FactLinkUnconfirmed, FactPlexRelayQuality, FactPlexMapping,
 	FactPlexTested, FactOtherProgram, FactOwnBind, FactEchoThroughProgram, FactEchoOwnStream,
 	FactEchoTesterAddress, FactEchoSource, FactClass, FactClassFromReaching, FactMappingPermanent,
-	FactSTUNVariesPort, FactSTUNVariesAddress, FactFirewalldPartial, FactConnectBack,
+	FactSTUNVariesPort, FactSTUNVariesAddress, FactFirewalldPartial, FactConnectBack, FactCloudflare, FactTTL,
+	FactRelayMismatched,
 }
 
 // Link-unconfirmed reasons, Params.Reason.

@@ -330,6 +330,11 @@ func (s *server) cues() error {
 	}); err != nil {
 		return err
 	}
+	if err := fake.OnCue(s.env, SetPrefs.Name, func(_ context.Context, a map[string]string) (any, error) {
+		return a, s.setPrefs(a)
+	}); err != nil {
+		return err
+	}
 	if err := fake.OnCue(s.env, "plex-restart", func(context.Context, struct{}) (any, error) {
 		s.core.Restart()
 		return map[string]bool{"restarted": true}, nil

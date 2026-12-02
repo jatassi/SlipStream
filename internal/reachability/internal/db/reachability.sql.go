@@ -109,7 +109,7 @@ func (q *Queries) DismissUI(ctx context.Context, at storage.Time) error {
 }
 
 const getExposure = `-- name: GetExposure :one
-SELECT id, kind, server_id, public, wanted_at, server_facts, server_observed_at, server_digest FROM reachability_exposure WHERE id = ?1
+SELECT id, kind, server_id, public, wanted_at, server_facts, server_observed_at, server_digest, relayed, transport, public_port, target_node_id, local_addr FROM reachability_exposure WHERE id = ?1
 `
 
 func (q *Queries) GetExposure(ctx context.Context, id judge.ExposureID) (ReachabilityExposure, error) {
@@ -124,6 +124,11 @@ func (q *Queries) GetExposure(ctx context.Context, id judge.ExposureID) (Reachab
 		&i.ServerFacts,
 		&i.ServerObservedAt,
 		&i.ServerDigest,
+		&i.Relayed,
+		&i.Transport,
+		&i.PublicPort,
+		&i.TargetNodeID,
+		&i.LocalAddr,
 	)
 	return i, err
 }
@@ -148,13 +153,18 @@ func (q *Queries) GetNode(ctx context.Context, nodeID role.NodeID) (Reachability
 }
 
 const getNodeSetting = `-- name: GetNodeSetting :one
-SELECT node_id, map_ports, stable_ipv6 FROM reachability_node_setting WHERE node_id = ?1
+SELECT node_id, map_ports, stable_ipv6, link_family FROM reachability_node_setting WHERE node_id = ?1
 `
 
 func (q *Queries) GetNodeSetting(ctx context.Context, nodeID role.NodeID) (ReachabilityNodeSetting, error) {
 	row := q.db.QueryRowContext(ctx, getNodeSetting, nodeID)
 	var i ReachabilityNodeSetting
-	err := row.Scan(&i.NodeID, &i.MapPorts, &i.StableIpv6)
+	err := row.Scan(
+		&i.NodeID,
+		&i.MapPorts,
+		&i.StableIpv6,
+		&i.LinkFamily,
+	)
 	return i, err
 }
 
@@ -247,7 +257,7 @@ func (q *Queries) ListDismissals(ctx context.Context) ([]ReachabilityDismissed, 
 }
 
 const listExposures = `-- name: ListExposures :many
-SELECT id, kind, server_id, public, wanted_at, server_facts, server_observed_at, server_digest FROM reachability_exposure ORDER BY id
+SELECT id, kind, server_id, public, wanted_at, server_facts, server_observed_at, server_digest, relayed, transport, public_port, target_node_id, local_addr FROM reachability_exposure ORDER BY id
 `
 
 func (q *Queries) ListExposures(ctx context.Context) ([]ReachabilityExposure, error) {
@@ -268,6 +278,11 @@ func (q *Queries) ListExposures(ctx context.Context) ([]ReachabilityExposure, er
 			&i.ServerFacts,
 			&i.ServerObservedAt,
 			&i.ServerDigest,
+			&i.Relayed,
+			&i.Transport,
+			&i.PublicPort,
+			&i.TargetNodeID,
+			&i.LocalAddr,
 		); err != nil {
 			return nil, err
 		}
@@ -283,7 +298,7 @@ func (q *Queries) ListExposures(ctx context.Context) ([]ReachabilityExposure, er
 }
 
 const listNodeSettings = `-- name: ListNodeSettings :many
-SELECT node_id, map_ports, stable_ipv6 FROM reachability_node_setting ORDER BY node_id
+SELECT node_id, map_ports, stable_ipv6, link_family FROM reachability_node_setting ORDER BY node_id
 `
 
 func (q *Queries) ListNodeSettings(ctx context.Context) ([]ReachabilityNodeSetting, error) {
@@ -295,7 +310,12 @@ func (q *Queries) ListNodeSettings(ctx context.Context) ([]ReachabilityNodeSetti
 	var items []ReachabilityNodeSetting
 	for rows.Next() {
 		var i ReachabilityNodeSetting
-		if err := rows.Scan(&i.NodeID, &i.MapPorts, &i.StableIpv6); err != nil {
+		if err := rows.Scan(
+			&i.NodeID,
+			&i.MapPorts,
+			&i.StableIpv6,
+			&i.LinkFamily,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -330,6 +350,47 @@ func (q *Queries) ListNodes(ctx context.Context) ([]ReachabilityNode, error) {
 			&i.Prefixes6,
 			&i.Previous4,
 			&i.Previous6,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listRelayed = `-- name: ListRelayed :many
+SELECT id, kind, server_id, public, wanted_at, server_facts, server_observed_at, server_digest, relayed, transport, public_port, target_node_id, local_addr FROM reachability_exposure WHERE relayed = 1 ORDER BY id
+`
+
+func (q *Queries) ListRelayed(ctx context.Context) ([]ReachabilityExposure, error) {
+	rows, err := q.db.QueryContext(ctx, listRelayed)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ReachabilityExposure
+	for rows.Next() {
+		var i ReachabilityExposure
+		if err := rows.Scan(
+			&i.ID,
+			&i.Kind,
+			&i.ServerID,
+			&i.Public,
+			&i.WantedAt,
+			&i.ServerFacts,
+			&i.ServerObservedAt,
+			&i.ServerDigest,
+			&i.Relayed,
+			&i.Transport,
+			&i.PublicPort,
+			&i.TargetNodeID,
+			&i.LocalAddr,
 		); err != nil {
 			return nil, err
 		}

@@ -12,6 +12,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"net/netip"
 	"regexp"
 	"slices"
 	"strings"
@@ -76,6 +77,9 @@ type Scenario struct {
 	Requests []Request `yaml:"requests,omitempty"`
 	// Network is the world outside the Nodes; nil runs no network fake.
 	Network *Network `yaml:"network,omitempty"`
+	// Players are people on the internet who reach a Node through its
+	// relay, each by its name as the outside dialer's SOCKS5 username.
+	Players []Player `yaml:"players,omitempty"`
 	// Faults are the fault rules the world sets at launch, before any Node
 	// starts, as fakeworld fault set would.
 	Faults []fault.Rule `yaml:"faults,omitempty"`
@@ -90,6 +94,14 @@ type Updates struct {
 	// Cues are the manifest's cues: trial-exits or trial-hangs, each for
 	// every Node or, as trial-exits:seedbox, for one.
 	Cues []string `jsonschema:"uniqueItems=true,pattern=^trial-(exits|hangs)(:[a-z][a-z0-9-]{0\\,15})?$" yaml:"cues,omitempty"`
+}
+
+// Player is a person away from home, such as a phone on a cell network,
+// whose connections through the outside dialer come from Address, an IPv4
+// or IPv6 documentation address.
+type Player struct {
+	Name    string `jsonschema:"required,pattern=^[a-z][a-z0-9-]{0\\,15}$" yaml:"name"`
+	Address string `jsonschema:"required" yaml:"address"`
 }
 
 // Admin is the first Admin a controller Node is set up with.
@@ -261,6 +273,7 @@ func (s Scenario) Validate() error {
 	s.checkRequests(add)
 	s.checkMediaServers(add)
 	s.checkNetwork(add)
+	s.checkPlayers(add)
 	checkFaults(add, s.Faults)
 	s.checkUpdates(add)
 	if problems != nil {
@@ -323,6 +336,23 @@ func (s Scenario) checkNotify(add func(format string, args ...any)) {
 			add("notify lists %s twice", id)
 		case id == providers.ID("email") && !s.Mail:
 			add("notify lists email, so mail is required")
+		}
+	}
+}
+
+func (s Scenario) checkPlayers(add func(format string, args ...any)) {
+	if len(s.Players) > 0 && s.Network == nil {
+		add("players are set, and no network routes their connections")
+	}
+	for i, p := range s.Players {
+		if !nodeName.MatchString(p.Name) {
+			add("player name %q does not match %s", p.Name, nodeName)
+		}
+		if slices.ContainsFunc(s.Players[:i], func(o Player) bool { return o.Name == p.Name }) {
+			add("player name %s is used twice", p.Name)
+		}
+		if a, err := netip.ParseAddr(p.Address); err != nil || !a.IsGlobalUnicast() || a.IsPrivate() {
+			add("player %s's address %q is not a public IP address", p.Name, p.Address)
 		}
 	}
 }

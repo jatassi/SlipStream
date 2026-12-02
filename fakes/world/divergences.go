@@ -45,6 +45,18 @@ var divergences = []divergence{
 		spec:        "#132",
 	},
 	{
+		id:          "relay-ports",
+		keyPatterns: []string{"relaying.port_offset"},
+		reason:      "In a Scenario with a network, each Node's relay binds every public port at an offset the world draws for that Node, so a relay runs without root and several share one host.",
+		spec:        "#177",
+	},
+	{
+		id:          "relay-source",
+		keyPatterns: []string{"relaying.proxy_from"},
+		reason:      "In a Scenario with a network, each Node's relay reads a PROXY v2 header on every connection from 127.0.0.1, where the outside dialer and the CA's validation front name the player or validator they carry.",
+		spec:        "#177",
+	},
+	{
 		id:          "timings",
 		keyPatterns: []string{"timings.*"},
 		reason:      "Protocol durations are shortened for the wall-clock tier (boundary 42).",

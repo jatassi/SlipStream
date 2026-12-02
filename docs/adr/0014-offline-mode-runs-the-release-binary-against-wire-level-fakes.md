@@ -1,5 +1,7 @@
 # Offline mode runs the release binary against wire-level fakes
 
+> Amended by [ADR 0035](0035-the-controller-ends-relayed-tls-with-its-own-certificate-and-a-relay-move-keeps-both-relays-forwarding.md).
+
 The shipped binary has no offline mode. Offline mode is a harness, the Fake world, that starts the release binary as a Controller and Workers and points them at fakes through ordinary configuration. Every fixed external host lives in one typed `Endpoints` config block that defaults to the real host, and URLs that arrive inside data, such as announce URLs and indexer download links, come from the fakes. Each external boundary gets exactly one fake, a wire-level server speaking the real protocol. It runs over `net.Pipe` inside `testing/synctest` simulation tests and over loopback in the end-to-end suite, so the shipped client code runs in both. A Scenario seeds and scripts every fake from one file. Nothing blocks network egress. This principle, a Fake world that is the easiest way to run anything, and fakes for every boundary keep work offline. Decided in [Offline mode boundary](https://github.com/jatassi/SlipStream/issues/26).
 
 ## Considered Options

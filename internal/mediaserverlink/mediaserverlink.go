@@ -11,6 +11,7 @@ import (
 	"github.com/jatassi/slipstream/internal/mediaserverlink/internal/plexkind"
 	"github.com/jatassi/slipstream/internal/mediaserverlink/link"
 	msv1 "github.com/jatassi/slipstream/internal/pb/slipstream/mediaserver/v1"
+	"github.com/jatassi/slipstream/internal/pb/slipstream/mediaserver/v1/mediaserverv1connect"
 )
 
 // Kinds is the one list of kinds. Adding a kind is a line here.
@@ -28,6 +29,10 @@ func PlexMoveMeasured() bool { return plexkind.MoveMeasured() }
 // the item's section as a second Part of the item, as the recorded run
 // measures it.
 func PlexSameSectionPart() bool { return plexkind.SameSectionPart() }
+
+// PlexPrefsWriteMeasured is whether a recorded run confirmed Plex takes
+// SetCustom's write. Until then SlipStream writes nothing to Plex.
+func PlexPrefsWriteMeasured() bool { return plexkind.PrefsWriteMeasured() }
 
 // ExposedMeasured is whether a recorded run confirmed the names Exposed
 // reads on kind n. Its conformance case skips until then.
@@ -73,6 +78,24 @@ func Direct(k link.Kind, d link.Dialed) Port { return k.Dial(d) }
 func UsersOf(c link.Conn) (link.Users, bool) {
 	u, ok := c.(link.Users)
 	return u, ok
+}
+
+// PrefsOf is c's settings SlipStream writes, false for a kind without
+// them.
+func PrefsOf(c link.Conn) (link.Prefs, bool) {
+	p, ok := c.(link.Prefs)
+	return p, ok
+}
+
+// RemoteSetCustom sets the custom URLs of the server ref names through its
+// reaching Node's SetCustom. An rpc error comes back as it is, the link's.
+// A server's failure comes back as a *link.ServerError.
+func RemoteSetCustom(ctx context.Context, h mediaserverv1connect.MediaServerLinkServiceHandler, ref link.ServerRef, urls []string) error {
+	resp, err := h.SetCustom(ctx, &msv1.SetCustomRequest{ServerId: idOnWire(ref.ID.UUID), SettingsVersion: ref.SettingsVersion, Urls: urls})
+	if err != nil {
+		return err
+	}
+	return ServerErrorOf(resp.GetProblem())
 }
 
 // MembersLinked is the part of MediaServerLinkService RemoteUsers calls.

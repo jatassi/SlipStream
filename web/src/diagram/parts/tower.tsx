@@ -12,6 +12,8 @@ import {
 import { disc as discOf, fillet, frameAlong, ribsOf } from "@anatomy/lathe";
 import { Solid } from "@anatomy/react/draw";
 
+import type { NodesRelaying } from "../../api/gen/model";
+
 import {
   type Drawn,
   type Item,
@@ -28,8 +30,9 @@ import {
 import { faceX, faceY, roundRect } from "./face";
 import { tube } from "./tube";
 
-// Relaying's machine: a switchboard tower with two sockets plugged in. It
-// stands still until S52 (Relay Node) gives it live figures.
+// Relaying's machine: a switchboard tower with two sockets plugged in. Its
+// port lamps count the open connections and its meter the bytes a second
+// through it, as the Relay Node last reported.
 
 const TOWER: Plan = { x: 0, y: 0, w: 58, d: 44, r: 3 };
 const FRONT = TOWER.y + TOWER.d;
@@ -100,7 +103,18 @@ function vents(P: Projection): Drawn {
   return line(paths.join(""), "lo");
 }
 
-function Meter() {
+const SEGMENTS = 8;
+const PORTS = 4;
+
+/** Lit meter segments: two a decade of bytes a second from 1 kB/s, at least one while bytes move. */
+function meterSegments(bps: number): number {
+  if (bps <= 0) {
+    return 0;
+  }
+  return Math.min(SEGMENTS, Math.max(1, Math.round(Math.log10(bps / 1000) * 2)));
+}
+
+function Meter({ lit }: { lit: number }) {
   return (
     <>
       <path
@@ -108,10 +122,11 @@ function Meter() {
         data-tone="lo"
         d={roundRect(TOWER.x + 6, 62, TOWER.x + 30, 88, 1.2)}
       />
-      {Array.from({ length: 8 }, (_, index) => (
+      {Array.from({ length: SEGMENTS }, (_, index) => (
         <rect
           key={index}
-          className="cpu-cell"
+          className="lamp-dot"
+          data-lit={index < lit ? "" : undefined}
           x={TOWER.x + 8 + index * 2.7}
           y={-86}
           width={1.9}
@@ -128,7 +143,7 @@ function Meter() {
   );
 }
 
-function Ports() {
+function Ports({ open }: { open: number }) {
   return (
     <>
       <path
@@ -136,9 +151,15 @@ function Ports() {
         data-tone="lo"
         d={roundRect(TOWER.x + 6, 14, TOWER.x + TOWER.w - 6, 28, 1)}
       />
-      {Array.from({ length: 4 }, (_, index) => (
+      {Array.from({ length: PORTS }, (_, index) => (
         <g key={index}>
-          <circle className="port-led" cx={TOWER.x + 12 + index * 11} cy={-24} r={0.9} />
+          <circle
+            className="port-led lamp-dot"
+            data-lit={index < open ? "" : undefined}
+            cx={TOWER.x + 12 + index * 11}
+            cy={-24}
+            r={0.9}
+          />
           <path
             className="iso-line"
             data-tone="mid"
@@ -150,7 +171,7 @@ function Ports() {
   );
 }
 
-function panel(P: Projection): Drawn {
+function panel(P: Projection, relaying: NodesRelaying | undefined): Drawn {
   return mark(
     <g transform={faceY(P, FRONT)}>
       <path
@@ -158,7 +179,7 @@ function panel(P: Projection): Drawn {
         data-tone="faint"
         d={roundRect(TOWER.x + 3, 8, TOWER.x + TOWER.w - 3, TOP - 3, 1.5)}
       />
-      <Meter />
+      <Meter lit={meterSegments((relaying?.inBps ?? 0) + (relaying?.outBps ?? 0))} />
       {SOCKETS.map((socket) => (
         <g key={socket.x}>
           <path
@@ -169,7 +190,7 @@ function panel(P: Projection): Drawn {
           <circle className="socket" cx={socket.x} cy={-socket.z} r={6} />
         </g>
       ))}
-      <Ports />
+      <Ports open={relaying?.open ?? 0} />
     </g>,
   );
 }
@@ -186,7 +207,7 @@ function lamps(P: Projection): Drawn[] {
   ]);
 }
 
-export function tower(P: Projection): Item {
+export function tower(P: Projection, relaying: NodesRelaying | undefined): Item {
   const latch = lock(P);
   return item(
     "relaying",
@@ -201,7 +222,7 @@ export function tower(P: Projection): Item {
       box(P, "relaying.lid", insetPlan(TOWER, -1), TOP, 3, { bevel: 0.8 }),
       ...screws(P, corners(TOWER, 3), TOP + 3),
       vents(P),
-      panel(P),
+      panel(P, relaying),
       dots(
         SOCKETS.flatMap((socket) => [
           iso([socket.x - 7, FRONT, socket.z - 7], P),

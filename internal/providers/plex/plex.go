@@ -214,6 +214,11 @@ func (c *Client) Prefs(ctx context.Context) ([]Setting, error) {
 	return out.MediaContainer.Setting, err
 }
 
+// SetPref is PUT /:/prefs, which sets the setting id to value.
+func (c *Client) SetPref(ctx context.Context, id, value string) error {
+	return c.do(ctx, http.MethodPut, "/:/prefs", url.Values{id: {value}}, true, nil)
+}
+
 // Section is one library section and its folders.
 type Section struct {
 	Key        ID         `json:"key"`

@@ -4,6 +4,7 @@ import (
 	"net/netip"
 	"net/url"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/jatassi/slipstream/internal/netmodel"
@@ -32,14 +33,21 @@ type familyIn struct {
 	firewall                      netmodel.Rule
 	player, connectBack, proxyLeg *Dial
 	server                        *ServerFacts
+	// relay is the Relay Node, nil while no Node has Relaying, and fwd its
+	// forward for this Exposure when hasFwd.
+	relay  *Relay
+	fwd    Forward
+	hasFwd bool
 }
 
 func newFamilyIn(f Facts, pl Placement, fam netmodel.Family) *familyIn {
 	o := originOf(f, pl.Origin)
 	in := &familyIn{
 		f: f, pl: pl, fam: fam, route: pl.Routes[fam], exposure: f.Exposure,
-		host: f.Exposure.Public.Hostname(), publicPort: f.Exposure.PublicPort(),
-		dns: answers(f, f.Origin.Node), o: o, server: f.Server,
+		publicPort: f.Exposure.PublicPort(), dns: answers(f, f.Origin.Node), o: o, server: f.Server,
+	}
+	if f.Exposure.Public != nil {
+		in.host = f.Exposure.Public.Hostname()
 	}
 	in.class, in.notes = f.Rules.Classify(o.facts.Observed())
 	in.port = f.Exposure.Local
@@ -61,7 +69,12 @@ func newFamilyIn(f Facts, pl Placement, fam netmodel.Family) *familyIn {
 			in.connectBack = first(in.connectBack, d)
 		case ProxyLegDial:
 			in.proxyLeg = first(in.proxyLeg, d)
+		case RelayLegDial, BypassDial:
 		}
+	}
+	if f.Relay != nil {
+		in.relay = f.Relay
+		in.fwd, in.hasFwd = f.Relay.Forwards[f.Exposure.ID]
 	}
 	return in
 }
@@ -81,16 +94,31 @@ func (in *familyIn) direct() bool { return in.route.Kind == Direct }
 
 func (in *familyIn) plex() bool { return in.server != nil && in.server.Kind == Plex }
 
-// subject is the service's name for a fix: the Media Server's name, empty
-// for SlipStream itself.
+// through is whether this family goes through the Relay Node.
+func (in *familyIn) through() bool { return in.route.Kind == ThroughRelay && in.relay != nil }
+
+// relayed is whether any offered family goes through the Relay Node.
+func (in *familyIn) relayed() bool {
+	return in.relay != nil && slices.ContainsFunc(in.pl.Offered, func(f netmodel.Family) bool { return in.pl.Routes[f].Kind == ThroughRelay })
+}
+
+// subject is the service's name for a fix: the Media Server's name, a named
+// port's transport and number, empty for SlipStream itself.
 func (in *familyIn) subject() string {
-	if in.exposure.Kind == MediaServer && in.server != nil {
+	switch {
+	case in.exposure.Kind == MediaServer && in.server != nil:
 		return in.server.Name
+	case in.exposure.Kind == NamedPort:
+		return [...]string{TCP: "TCP", UDP: "UDP"}[in.exposure.Port.Transport] + " port " + strconv.Itoa(int(in.exposure.Port.Public))
 	}
 	return ""
 }
 
-func (in *familyIn) https() bool { return in.exposure.Public.Scheme == "https" }
+func (in *familyIn) https() bool {
+	return in.exposure.Public != nil && in.exposure.Public.Scheme == "https"
+}
+
+func (in *familyIn) udp() bool { return in.exposure.Port != nil && in.exposure.Port.Transport == UDP }
 
 // localAddr is the origin's address inside the home, where a forward
 // points.
@@ -150,13 +178,84 @@ func (in *familyIn) forward() *PortForward {
 
 // untestedPoints is what an untested family points to: Reachable on a
 // Direct IPv4 route, where origin.class, origin.bind and origin.firewall
-// point on their own, and Fixable everywhere else, which nothing local can
-// prove.
+// point on their own, Reachable on a relayed route no Node can test whose
+// local facts all pass, and Fixable everywhere else, which nothing local
+// can prove.
 func (in *familyIn) untestedPoints() Verdict {
-	if in.direct() && in.fam == netmodel.IPv4 {
+	switch {
+	case in.direct() && in.fam == netmodel.IPv4:
+		return Reachable
+	case in.through() && in.relayStands():
 		return Reachable
 	}
 	return Fixable
+}
+
+// relayStands is the local-fact rule: no Node can test the family, the
+// Relay Node is in step, its listener is bound for the family, the forward
+// exists, the target's session is live, the leg passes, and for the UI and
+// portal the certificate is valid.
+func (in *familyIn) relayStands() bool {
+	r := in.relay
+	if r.Standing != RelayInStep || !in.hasFwd || !r.Links[in.fwd.Target].Live {
+		return false
+	}
+	if ts, _ := Testers(in.f, in.pl, in.fam); len(ts) > 0 {
+		return false
+	}
+	if l, ok := in.listen(); !ok || !l.Bound {
+		return false
+	}
+	if leg, ok := r.Leg[in.exposure.ID]; !in.udp() && (!ok || !legPasses(leg)) {
+		return false
+	}
+	return in.exposure.Kind != UIPortal || r.Cert != nil && r.Cert.Valid
+}
+
+// listen is the relay's listener of the forward for the family.
+func (in *familyIn) listen() (RelayListener, bool) {
+	i := slices.IndexFunc(in.relay.Listeners, func(l RelayListener) bool {
+		return l.Forward == in.exposure.ID && l.Family == in.fam
+	})
+	if i < 0 {
+		return RelayListener{}, false
+	}
+	return in.relay.Listeners[i], true
+}
+
+// targetPort is the port the forward reaches on its target: the UI's own
+// listen port when the Controller serves it.
+func (in *familyIn) targetPort() uint16 {
+	if ap, err := netip.ParseAddrPort(in.fwd.Local); err == nil {
+		return ap.Port()
+	}
+	return in.exposure.Local
+}
+
+// viewerSource is the address relayed viewers reach the forward's local
+// address from: loopback when it is loopback, else the target's own
+// address on that network.
+func (in *familyIn) viewerSource() netip.Addr {
+	ap, err := netip.ParseAddrPort(in.fwd.Local)
+	if err != nil {
+		return netip.Addr{}
+	}
+	host := ap.Addr().Unmap()
+	if host.IsLoopback() {
+		return host
+	}
+	for _, i := range in.f.Nodes[in.fwd.Target].Interfaces {
+		for _, a := range i.Addrs {
+			if a.Prefix.Contains(host) {
+				return a.Prefix.Addr()
+			}
+		}
+	}
+	return netip.Addr{}
+}
+
+func legPasses(l LegResult) bool {
+	return l.Stage >= Connected && (l.TLS == nil || l.TLS.Problem == TLSNone)
 }
 
 func (in *familyIn) forwardParams() Params {
@@ -167,6 +266,9 @@ func (in *familyIn) forwardParams() Params {
 // the row naming it returns, so two rows that name one cause give one
 // step.
 func (in *familyIn) cause() (Verdict, *Fix) {
+	if in.through() {
+		return in.relayCause()
+	}
 	if !in.direct() {
 		switch {
 		case in.proxyLeg != nil && in.proxyLeg.Stage >= Connected:
@@ -194,6 +296,24 @@ func (in *familyIn) cause() (Verdict, *Fix) {
 		return Fixable, fix(FixManualForward, in.forwardParams())
 	}
 	return Fixable, fix(FixNoGateway, Params{Node: in.o.node, Port: in.publicPort})
+}
+
+// relayCause is cause on a relayed route: the family's DNS check, then the
+// Relay Node's own checks in route order, never the origin's bind or a
+// proxy. With nothing local to blame, the relay's listener stands accused.
+func (in *familyIn) relayCause() (Verdict, *Fix) {
+	dns := rowDNSA
+	if in.fam == netmodel.IPv6 {
+		dns = rowDNSAAAA
+	}
+	for _, r := range []row{dns, rowRelayOnline, rowRelayForward, rowRelayListen, rowConnectionUp, rowConnectionLeg} {
+		if r.Applies(in) {
+			if o := r.Eval(in); o.Result == Fails {
+				return o.Points, o.Fix
+			}
+		}
+	}
+	return Fixable, fix(FixRelayListen, Params{Relay: in.relay.Node, Port: in.publicPort, Family: ptr(in.fam)})
 }
 
 func (in *familyIn) bindFix() *Fix {

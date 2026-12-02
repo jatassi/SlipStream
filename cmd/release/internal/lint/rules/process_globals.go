@@ -45,6 +45,7 @@ var processGlobals = []processGlobal{
 		"Log", "LogAttrs", "With", "Default", "SetDefault", "SetLogLoggerLevel",
 	}},
 	{pkg: "log", replacement: useLogger},
+	{pkg: "github.com/go-acme/lego/v5/log", replacement: useLogger},
 	{pkg: "net", replacement: useListen, names: []string{
 		"Listen", "ListenConfig", "ListenIP", "ListenMulticastUDP", "ListenPacket", "ListenTCP",
 		"ListenUDP", "ListenUnix", "ListenUnixgram",

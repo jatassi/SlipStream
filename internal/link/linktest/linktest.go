@@ -39,6 +39,9 @@ var Timings = link.Timings{
 
 const StreamWindow = 16 << 20
 
+// DirectAfter is timings.relaying.direct_after's shipped default.
+const DirectAfter = 2 * time.Minute
+
 // Side configures one Node. The zero Side runs version "0.0.0-test" as a
 // development build on linux/amd64, answers lockstep and UpdateService
 // calls 404, and answers Pair NOT_A_CONTROLLER.
@@ -116,19 +119,20 @@ func Start(t testing.TB, nw *fault.Network, name string, addrs []netip.Addr, sid
 		dialer = side.Net(n.Host)
 	}
 	l, err := link.New(link.Config{
-		Key:      key,
-		Node:     link.NodeInfo{Version: side.Version, OS: cmp.Or(side.OS, "linux"), Arch: cmp.Or(side.Arch, "amd64"), InstallKind: cmp.Or(side.InstallKind, linkv1.InstallKind_INSTALL_KIND_DEV)},
-		Timings:  side.Timings,
-		Settings: link.Settings{Advertise: side.Advertise, StreamWindow: StreamWindow},
-		Net:      dialer,
-		Rand:     rand.New(&splitmix{x: binary.BigEndian.Uint64(seed[:])}), //nolint:gosec // seeded on purpose so tests replay
-		Trust:    trust,
-		Lockstep: side.Lockstep,
-		Update:   side.Update,
-		Pair:     side.Pair,
-		Told:     side.Told,
-		Unknown:  func(link.Key, link.NodeInfo, netip.AddrPort) {},
-		Log:      side.Log,
+		Key:         key,
+		Node:        link.NodeInfo{Version: side.Version, OS: cmp.Or(side.OS, "linux"), Arch: cmp.Or(side.Arch, "amd64"), InstallKind: cmp.Or(side.InstallKind, linkv1.InstallKind_INSTALL_KIND_DEV)},
+		Timings:     side.Timings,
+		DirectAfter: DirectAfter,
+		Settings:    link.Settings{Advertise: side.Advertise, StreamWindow: StreamWindow},
+		Net:         dialer,
+		Rand:        rand.New(&splitmix{x: binary.BigEndian.Uint64(seed[:])}), //nolint:gosec // seeded on purpose so tests replay
+		Trust:       trust,
+		Lockstep:    side.Lockstep,
+		Update:      side.Update,
+		Pair:        side.Pair,
+		Told:        side.Told,
+		Unknown:     func(link.Key, link.NodeInfo, netip.AddrPort) {},
+		Log:         side.Log,
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -238,6 +242,37 @@ func (p *Trio) Connect(t testing.TB) {
 	for _, w := range p.Workers {
 		connect(t, p.Controller, w)
 	}
+}
+
+// Quad is a Trio with a Relay Node on 127.0.0.5 that relays every splice.
+// Every Node pins the relay and the relay pins every Node, and the
+// Controller and both Workers list it as their current relay.
+type Quad struct {
+	Trio
+	Relay *Node
+}
+
+var RelayAddr = netip.MustParseAddr("127.0.0.5")
+
+func NewQuad(t testing.TB, controller Side, workers [2]Side, relay Side) *Quad {
+	t.Helper()
+	q := &Quad{Trio: *NewTrio(t, controller, workers)}
+	q.Relay = Start(t, q.Net, "relay", []netip.Addr{RelayAddr}, relay)
+	q.Relay.RelaySplices(func(link.Key, link.Key) bool { return true })
+	target := q.Relay.Target()
+	for _, n := range []*Node{q.Controller, q.Workers[0], q.Workers[1]} {
+		pin(n, q.Relay)
+		n.SetRelays(link.Relays{Current: &target})
+	}
+	return q
+}
+
+// Connect has the relay and each Worker keep the Controller and returns
+// once every session is live on both sides.
+func (p *Quad) Connect(t testing.TB) {
+	t.Helper()
+	p.Trio.Connect(t)
+	connect(t, p.Controller, p.Relay)
 }
 
 func pin(controller, worker *Node) {

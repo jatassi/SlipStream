@@ -2,6 +2,7 @@ import type {
   DownloadclientsNodeTorrents,
   HealthCategory,
   HealthReport,
+  HomeRelayOutage,
   HomeSummary,
   ShellCounts,
 } from "../api/gen/model";
@@ -19,9 +20,15 @@ export const failedCap = 100;
 export const needsAnchor = "needs-you";
 export const healthAnchor = "health";
 
-/** The status sentence's parts after the jobs: failures, what waits for the Admin, and Health's worst. */
+const listed = new Intl.ListFormat("en", { type: "conjunction" });
+
+/** "Plex and the UI and portal don't work while relay-fra is offline. Start SlipStream on relay-fra, or replace it." */
+export const relayOutageWords = ({ name, routes }: HomeRelayOutage): string =>
+  `${listed.format(routes)} ${routes.length === 1 ? "doesn't" : "don't"} work while ${name} is offline. Start SlipStream on ${name}, or replace it.`;
+
+/** The status sentence's parts after the jobs: failures, what waits for the Admin, a Relay Node outage, and Health's worst. */
 export function signalParts(
-  { needsYou }: HomeSummary,
+  { needsYou, relay }: HomeSummary,
   counts: ShellCounts,
   report: HealthReport,
 ): StatusPart[] {
@@ -40,6 +47,9 @@ export function signalParts(
   const waiting = needsYou.waiting + counts.pendingImports + counts.pendingRequests;
   if (waiting > 0) {
     parts.push({ kind: "warning", text: `${waiting} waiting for you`, href: `#${needsAnchor}` });
+  }
+  if (relay !== null) {
+    parts.push({ kind: "failure", text: "Relay Node offline", href: "/nodes/remote-access" });
   }
   const { first, level } = report;
   const category = report.categories.find(({ id }) => id === first?.category);

@@ -249,41 +249,54 @@ func forward(r *httputil.ProxyRequest) {
 
 // Listener is the Controller's end of Serve streams: each one is a
 // connection its HTTP server accepts.
-type Listener struct {
-	conns  chan net.Conn
-	done   chan struct{}
-	closed sync.Once
-}
+type Listener struct{ queue }
 
-func NewListener() *Listener {
-	return &Listener{conns: make(chan net.Conn), done: make(chan struct{})}
-}
+func NewListener() *Listener { return &Listener{newQueue()} }
 
 // Offer hands s, a Serve stream from the Node from, to the server, or
 // resets it once the listener closed.
 func (l *Listener) Offer(from role.NodeID, s link.Stream) {
-	select {
-	case l.conns <- servedConn{Stream: s, from: from}:
-	case <-l.done:
+	if !l.offer(servedConn{Stream: s, from: from}) {
 		_ = s.Reset()
 	}
 }
 
-func (l *Listener) Accept() (net.Conn, error) {
+func (l *Listener) Addr() net.Addr { return linkAddr{} }
+
+// queue hands offered connections to Accept until Close.
+type queue struct {
+	conns  chan net.Conn
+	done   chan struct{}
+	closed *sync.Once
+}
+
+func newQueue() queue {
+	return queue{conns: make(chan net.Conn), done: make(chan struct{}), closed: &sync.Once{}}
+}
+
+// offer is false once the queue closed.
+func (q queue) offer(c net.Conn) bool {
 	select {
-	case c := <-l.conns:
+	case q.conns <- c:
+		return true
+	case <-q.done:
+		return false
+	}
+}
+
+func (q queue) Accept() (net.Conn, error) {
+	select {
+	case c := <-q.conns:
 		return c, nil
-	case <-l.done:
+	case <-q.done:
 		return nil, net.ErrClosed
 	}
 }
 
-func (l *Listener) Close() error {
-	l.closed.Do(func() { close(l.done) })
+func (q queue) Close() error {
+	q.closed.Do(func() { close(q.done) })
 	return nil
 }
-
-func (l *Listener) Addr() net.Addr { return linkAddr{} }
 
 // servedConn is a Serve stream that names the Node whose stream it is,
 // which api.OverLink reads.

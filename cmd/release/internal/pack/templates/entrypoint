@@ -18,4 +18,4 @@ done
 if [ "$(stat -c %u /config)" = 0 ] && [ -z "$(ls -A /config)" ]; then
 	chown {{.User}}:{{.User}} /config
 fi
-exec setpriv --reuid={{.User}} --regid={{.User}} --init-groups {{.Dir}}/{{.Executable}} "$@"
+exec setpriv --reuid={{.User}} --regid={{.User}} --init-groups --inh-caps=+net_bind_service --ambient-caps=+net_bind_service {{.Dir}}/{{.Executable}} "$@"

@@ -221,6 +221,105 @@ func (UpdateFailure) EnumDescriptor() ([]byte, []int) {
 	return file_slipstream_link_v1_link_proto_rawDescGZIP(), []int{2}
 }
 
+type Transport int32
+
+const (
+	Transport_TRANSPORT_UNSPECIFIED Transport = 0
+	Transport_TRANSPORT_TCP         Transport = 1
+	// UDP is framed on the stream as a big-endian uint16 length and the datagram.
+	Transport_TRANSPORT_UDP Transport = 2
+)
+
+// Enum value maps for Transport.
+var (
+	Transport_name = map[int32]string{
+		0: "TRANSPORT_UNSPECIFIED",
+		1: "TRANSPORT_TCP",
+		2: "TRANSPORT_UDP",
+	}
+	Transport_value = map[string]int32{
+		"TRANSPORT_UNSPECIFIED": 0,
+		"TRANSPORT_TCP":         1,
+		"TRANSPORT_UDP":         2,
+	}
+)
+
+func (x Transport) Enum() *Transport {
+	p := new(Transport)
+	*p = x
+	return p
+}
+
+func (x Transport) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (Transport) Descriptor() protoreflect.EnumDescriptor {
+	return file_slipstream_link_v1_link_proto_enumTypes[3].Descriptor()
+}
+
+func (Transport) Type() protoreflect.EnumType {
+	return &file_slipstream_link_v1_link_proto_enumTypes[3]
+}
+
+func (x Transport) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use Transport.Descriptor instead.
+func (Transport) EnumDescriptor() ([]byte, []int) {
+	return file_slipstream_link_v1_link_proto_rawDescGZIP(), []int{3}
+}
+
+type SpliceUse int32
+
+const (
+	SpliceUse_SPLICE_USE_UNSPECIFIED SpliceUse = 0
+	SpliceUse_SPLICE_USE_SESSION     SpliceUse = 1
+	SpliceUse_SPLICE_USE_LANE        SpliceUse = 2
+)
+
+// Enum value maps for SpliceUse.
+var (
+	SpliceUse_name = map[int32]string{
+		0: "SPLICE_USE_UNSPECIFIED",
+		1: "SPLICE_USE_SESSION",
+		2: "SPLICE_USE_LANE",
+	}
+	SpliceUse_value = map[string]int32{
+		"SPLICE_USE_UNSPECIFIED": 0,
+		"SPLICE_USE_SESSION":     1,
+		"SPLICE_USE_LANE":        2,
+	}
+)
+
+func (x SpliceUse) Enum() *SpliceUse {
+	p := new(SpliceUse)
+	*p = x
+	return p
+}
+
+func (x SpliceUse) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (SpliceUse) Descriptor() protoreflect.EnumDescriptor {
+	return file_slipstream_link_v1_link_proto_enumTypes[4].Descriptor()
+}
+
+func (SpliceUse) Type() protoreflect.EnumType {
+	return &file_slipstream_link_v1_link_proto_enumTypes[4]
+}
+
+func (x SpliceUse) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use SpliceUse.Descriptor instead.
+func (SpliceUse) EnumDescriptor() ([]byte, []int) {
+	return file_slipstream_link_v1_link_proto_rawDescGZIP(), []int{4}
+}
+
 // ip is 4 or 16 bytes.
 type Address struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -1308,6 +1407,144 @@ func (x *FetchArtifactResponse) GetData() []byte {
 	return nil
 }
 
+// Forward is the header of stream kind 4. The Relay Node opens it on its
+// session to the Node a forward names. After the kind byte: a big-endian
+// uint16 length, then this message. Frozen.
+type Forward struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// the Exposure's 16-byte id
+	ForwardId []byte `protobuf:"bytes,1,opt,name=forward_id,json=forwardId,proto3" json:"forward_id,omitempty"`
+	// plain, never ::ffff:-mapped
+	Client *Address `protobuf:"bytes,2,opt,name=client,proto3" json:"client,omitempty"`
+	// the relay's listener the client reached
+	Public        *Address  `protobuf:"bytes,3,opt,name=public,proto3" json:"public,omitempty"`
+	Transport     Transport `protobuf:"varint,4,opt,name=transport,proto3,enum=slipstream.link.v1.Transport" json:"transport,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Forward) Reset() {
+	*x = Forward{}
+	mi := &file_slipstream_link_v1_link_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Forward) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Forward) ProtoMessage() {}
+
+func (x *Forward) ProtoReflect() protoreflect.Message {
+	mi := &file_slipstream_link_v1_link_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Forward.ProtoReflect.Descriptor instead.
+func (*Forward) Descriptor() ([]byte, []int) {
+	return file_slipstream_link_v1_link_proto_rawDescGZIP(), []int{18}
+}
+
+func (x *Forward) GetForwardId() []byte {
+	if x != nil {
+		return x.ForwardId
+	}
+	return nil
+}
+
+func (x *Forward) GetClient() *Address {
+	if x != nil {
+		return x.Client
+	}
+	return nil
+}
+
+func (x *Forward) GetPublic() *Address {
+	if x != nil {
+		return x.Public
+	}
+	return nil
+}
+
+func (x *Forward) GetTransport() Transport {
+	if x != nil {
+		return x.Transport
+	}
+	return Transport_TRANSPORT_UNSPECIFIED
+}
+
+// Splice is the header of stream kind 5, framed as Forward is. A Node opens
+// it on its session to the relay; the relay opens the same kind on its
+// session to `to` with `from` set and copies bytes both ways. Frozen.
+type Splice struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	To    []byte                 `protobuf:"bytes,1,opt,name=to,proto3" json:"to,omitempty"`
+	Use   SpliceUse              `protobuf:"varint,2,opt,name=use,proto3,enum=slipstream.link.v1.SpliceUse" json:"use,omitempty"`
+	// set by the relay on the second leg, never read from the opener
+	From          []byte `protobuf:"bytes,3,opt,name=from,proto3" json:"from,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Splice) Reset() {
+	*x = Splice{}
+	mi := &file_slipstream_link_v1_link_proto_msgTypes[19]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Splice) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Splice) ProtoMessage() {}
+
+func (x *Splice) ProtoReflect() protoreflect.Message {
+	mi := &file_slipstream_link_v1_link_proto_msgTypes[19]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Splice.ProtoReflect.Descriptor instead.
+func (*Splice) Descriptor() ([]byte, []int) {
+	return file_slipstream_link_v1_link_proto_rawDescGZIP(), []int{19}
+}
+
+func (x *Splice) GetTo() []byte {
+	if x != nil {
+		return x.To
+	}
+	return nil
+}
+
+func (x *Splice) GetUse() SpliceUse {
+	if x != nil {
+		return x.Use
+	}
+	return SpliceUse_SPLICE_USE_UNSPECIFIED
+}
+
+func (x *Splice) GetFrom() []byte {
+	if x != nil {
+		return x.From
+	}
+	return nil
+}
+
 var File_slipstream_link_v1_link_proto protoreflect.FileDescriptor
 
 const file_slipstream_link_v1_link_proto_rawDesc = "" +
@@ -1385,7 +1622,17 @@ const file_slipstream_link_v1_link_proto_rawDesc = "" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x16\n" +
 	"\x06offset\x18\x02 \x01(\x04R\x06offset\"+\n" +
 	"\x15FetchArtifactResponse\x12\x12\n" +
-	"\x04data\x18\x01 \x01(\fR\x04data*\x8b\x02\n" +
+	"\x04data\x18\x01 \x01(\fR\x04data\"\xcf\x01\n" +
+	"\aForward\x12\x1d\n" +
+	"\n" +
+	"forward_id\x18\x01 \x01(\fR\tforwardId\x123\n" +
+	"\x06client\x18\x02 \x01(\v2\x1b.slipstream.link.v1.AddressR\x06client\x123\n" +
+	"\x06public\x18\x03 \x01(\v2\x1b.slipstream.link.v1.AddressR\x06public\x12;\n" +
+	"\ttransport\x18\x04 \x01(\x0e2\x1d.slipstream.link.v1.TransportR\ttransport\"]\n" +
+	"\x06Splice\x12\x0e\n" +
+	"\x02to\x18\x01 \x01(\fR\x02to\x12/\n" +
+	"\x03use\x18\x02 \x01(\x0e2\x1d.slipstream.link.v1.SpliceUseR\x03use\x12\x12\n" +
+	"\x04from\x18\x03 \x01(\fR\x04from*\x8b\x02\n" +
 	"\vInstallKind\x12\x1c\n" +
 	"\x18INSTALL_KIND_UNSPECIFIED\x10\x00\x12\x14\n" +
 	"\x10INSTALL_KIND_DEV\x10\x01\x12\x18\n" +
@@ -1412,7 +1659,15 @@ const file_slipstream_link_v1_link_proto_rawDesc = "" +
 	"\x1eUPDATE_FAILURE_DOWNLOAD_FAILED\x10\x02\x12 \n" +
 	"\x1cUPDATE_FAILURE_VERIFY_FAILED\x10\x03\x12\x1e\n" +
 	"\x1aUPDATE_FAILURE_SWAP_FAILED\x10\x04\x12\x1f\n" +
-	"\x1bUPDATE_FAILURE_TRIAL_FAILED\x10\x052\xa6\x01\n" +
+	"\x1bUPDATE_FAILURE_TRIAL_FAILED\x10\x05*L\n" +
+	"\tTransport\x12\x19\n" +
+	"\x15TRANSPORT_UNSPECIFIED\x10\x00\x12\x11\n" +
+	"\rTRANSPORT_TCP\x10\x01\x12\x11\n" +
+	"\rTRANSPORT_UDP\x10\x02*T\n" +
+	"\tSpliceUse\x12\x1a\n" +
+	"\x16SPLICE_USE_UNSPECIFIED\x10\x00\x12\x16\n" +
+	"\x12SPLICE_USE_SESSION\x10\x01\x12\x13\n" +
+	"\x0fSPLICE_USE_LANE\x10\x022\xa6\x01\n" +
 	"\vLinkService\x12I\n" +
 	"\x04Pair\x12\x1f.slipstream.link.v1.PairRequest\x1a .slipstream.link.v1.PairResponse\x12L\n" +
 	"\x05Hello\x12 .slipstream.link.v1.HelloRequest\x1a!.slipstream.link.v1.HelloResponse2\xd7\x01\n" +
@@ -1433,63 +1688,71 @@ func file_slipstream_link_v1_link_proto_rawDescGZIP() []byte {
 	return file_slipstream_link_v1_link_proto_rawDescData
 }
 
-var file_slipstream_link_v1_link_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
-var file_slipstream_link_v1_link_proto_msgTypes = make([]protoimpl.MessageInfo, 18)
+var file_slipstream_link_v1_link_proto_enumTypes = make([]protoimpl.EnumInfo, 5)
+var file_slipstream_link_v1_link_proto_msgTypes = make([]protoimpl.MessageInfo, 20)
 var file_slipstream_link_v1_link_proto_goTypes = []any{
 	(InstallKind)(0),              // 0: slipstream.link.v1.InstallKind
 	(RefusedReason)(0),            // 1: slipstream.link.v1.RefusedReason
 	(UpdateFailure)(0),            // 2: slipstream.link.v1.UpdateFailure
-	(*Address)(nil),               // 3: slipstream.link.v1.Address
-	(*PeerAddresses)(nil),         // 4: slipstream.link.v1.PeerAddresses
-	(*NodeInfo)(nil),              // 5: slipstream.link.v1.NodeInfo
-	(*PairRequest)(nil),           // 6: slipstream.link.v1.PairRequest
-	(*PairResponse)(nil),          // 7: slipstream.link.v1.PairResponse
-	(*Paired)(nil),                // 8: slipstream.link.v1.Paired
-	(*SupersededProof)(nil),       // 9: slipstream.link.v1.SupersededProof
-	(*HelloRequest)(nil),          // 10: slipstream.link.v1.HelloRequest
-	(*HelloResponse)(nil),         // 11: slipstream.link.v1.HelloResponse
-	(*Welcome)(nil),               // 12: slipstream.link.v1.Welcome
-	(*Superseded)(nil),            // 13: slipstream.link.v1.Superseded
-	(*Redirect)(nil),              // 14: slipstream.link.v1.Redirect
-	(*HandoverNotice)(nil),        // 15: slipstream.link.v1.HandoverNotice
-	(*Refused)(nil),               // 16: slipstream.link.v1.Refused
-	(*GetManifestRequest)(nil),    // 17: slipstream.link.v1.GetManifestRequest
-	(*GetManifestResponse)(nil),   // 18: slipstream.link.v1.GetManifestResponse
-	(*FetchArtifactRequest)(nil),  // 19: slipstream.link.v1.FetchArtifactRequest
-	(*FetchArtifactResponse)(nil), // 20: slipstream.link.v1.FetchArtifactResponse
+	(Transport)(0),                // 3: slipstream.link.v1.Transport
+	(SpliceUse)(0),                // 4: slipstream.link.v1.SpliceUse
+	(*Address)(nil),               // 5: slipstream.link.v1.Address
+	(*PeerAddresses)(nil),         // 6: slipstream.link.v1.PeerAddresses
+	(*NodeInfo)(nil),              // 7: slipstream.link.v1.NodeInfo
+	(*PairRequest)(nil),           // 8: slipstream.link.v1.PairRequest
+	(*PairResponse)(nil),          // 9: slipstream.link.v1.PairResponse
+	(*Paired)(nil),                // 10: slipstream.link.v1.Paired
+	(*SupersededProof)(nil),       // 11: slipstream.link.v1.SupersededProof
+	(*HelloRequest)(nil),          // 12: slipstream.link.v1.HelloRequest
+	(*HelloResponse)(nil),         // 13: slipstream.link.v1.HelloResponse
+	(*Welcome)(nil),               // 14: slipstream.link.v1.Welcome
+	(*Superseded)(nil),            // 15: slipstream.link.v1.Superseded
+	(*Redirect)(nil),              // 16: slipstream.link.v1.Redirect
+	(*HandoverNotice)(nil),        // 17: slipstream.link.v1.HandoverNotice
+	(*Refused)(nil),               // 18: slipstream.link.v1.Refused
+	(*GetManifestRequest)(nil),    // 19: slipstream.link.v1.GetManifestRequest
+	(*GetManifestResponse)(nil),   // 20: slipstream.link.v1.GetManifestResponse
+	(*FetchArtifactRequest)(nil),  // 21: slipstream.link.v1.FetchArtifactRequest
+	(*FetchArtifactResponse)(nil), // 22: slipstream.link.v1.FetchArtifactResponse
+	(*Forward)(nil),               // 23: slipstream.link.v1.Forward
+	(*Splice)(nil),                // 24: slipstream.link.v1.Splice
 }
 var file_slipstream_link_v1_link_proto_depIdxs = []int32{
-	3,  // 0: slipstream.link.v1.PeerAddresses.addresses:type_name -> slipstream.link.v1.Address
+	5,  // 0: slipstream.link.v1.PeerAddresses.addresses:type_name -> slipstream.link.v1.Address
 	0,  // 1: slipstream.link.v1.NodeInfo.install_kind:type_name -> slipstream.link.v1.InstallKind
-	4,  // 2: slipstream.link.v1.NodeInfo.addresses:type_name -> slipstream.link.v1.PeerAddresses
-	8,  // 3: slipstream.link.v1.PairResponse.paired:type_name -> slipstream.link.v1.Paired
-	16, // 4: slipstream.link.v1.PairResponse.refused:type_name -> slipstream.link.v1.Refused
-	9,  // 5: slipstream.link.v1.Paired.superseded:type_name -> slipstream.link.v1.SupersededProof
-	5,  // 6: slipstream.link.v1.HelloRequest.node:type_name -> slipstream.link.v1.NodeInfo
-	13, // 7: slipstream.link.v1.HelloRequest.superseded:type_name -> slipstream.link.v1.Superseded
-	12, // 8: slipstream.link.v1.HelloResponse.welcome:type_name -> slipstream.link.v1.Welcome
-	13, // 9: slipstream.link.v1.HelloResponse.superseded:type_name -> slipstream.link.v1.Superseded
-	14, // 10: slipstream.link.v1.HelloResponse.redirect:type_name -> slipstream.link.v1.Redirect
-	16, // 11: slipstream.link.v1.HelloResponse.refused:type_name -> slipstream.link.v1.Refused
-	5,  // 12: slipstream.link.v1.Welcome.node:type_name -> slipstream.link.v1.NodeInfo
-	4,  // 13: slipstream.link.v1.Superseded.addresses:type_name -> slipstream.link.v1.PeerAddresses
-	4,  // 14: slipstream.link.v1.HandoverNotice.addresses:type_name -> slipstream.link.v1.PeerAddresses
+	6,  // 2: slipstream.link.v1.NodeInfo.addresses:type_name -> slipstream.link.v1.PeerAddresses
+	10, // 3: slipstream.link.v1.PairResponse.paired:type_name -> slipstream.link.v1.Paired
+	18, // 4: slipstream.link.v1.PairResponse.refused:type_name -> slipstream.link.v1.Refused
+	11, // 5: slipstream.link.v1.Paired.superseded:type_name -> slipstream.link.v1.SupersededProof
+	7,  // 6: slipstream.link.v1.HelloRequest.node:type_name -> slipstream.link.v1.NodeInfo
+	15, // 7: slipstream.link.v1.HelloRequest.superseded:type_name -> slipstream.link.v1.Superseded
+	14, // 8: slipstream.link.v1.HelloResponse.welcome:type_name -> slipstream.link.v1.Welcome
+	15, // 9: slipstream.link.v1.HelloResponse.superseded:type_name -> slipstream.link.v1.Superseded
+	16, // 10: slipstream.link.v1.HelloResponse.redirect:type_name -> slipstream.link.v1.Redirect
+	18, // 11: slipstream.link.v1.HelloResponse.refused:type_name -> slipstream.link.v1.Refused
+	7,  // 12: slipstream.link.v1.Welcome.node:type_name -> slipstream.link.v1.NodeInfo
+	6,  // 13: slipstream.link.v1.Superseded.addresses:type_name -> slipstream.link.v1.PeerAddresses
+	6,  // 14: slipstream.link.v1.HandoverNotice.addresses:type_name -> slipstream.link.v1.PeerAddresses
 	1,  // 15: slipstream.link.v1.Refused.reason:type_name -> slipstream.link.v1.RefusedReason
 	0,  // 16: slipstream.link.v1.GetManifestRequest.install_kind:type_name -> slipstream.link.v1.InstallKind
 	2,  // 17: slipstream.link.v1.GetManifestRequest.failure:type_name -> slipstream.link.v1.UpdateFailure
-	6,  // 18: slipstream.link.v1.LinkService.Pair:input_type -> slipstream.link.v1.PairRequest
-	10, // 19: slipstream.link.v1.LinkService.Hello:input_type -> slipstream.link.v1.HelloRequest
-	17, // 20: slipstream.link.v1.UpdateService.GetManifest:input_type -> slipstream.link.v1.GetManifestRequest
-	19, // 21: slipstream.link.v1.UpdateService.FetchArtifact:input_type -> slipstream.link.v1.FetchArtifactRequest
-	7,  // 22: slipstream.link.v1.LinkService.Pair:output_type -> slipstream.link.v1.PairResponse
-	11, // 23: slipstream.link.v1.LinkService.Hello:output_type -> slipstream.link.v1.HelloResponse
-	18, // 24: slipstream.link.v1.UpdateService.GetManifest:output_type -> slipstream.link.v1.GetManifestResponse
-	20, // 25: slipstream.link.v1.UpdateService.FetchArtifact:output_type -> slipstream.link.v1.FetchArtifactResponse
-	22, // [22:26] is the sub-list for method output_type
-	18, // [18:22] is the sub-list for method input_type
-	18, // [18:18] is the sub-list for extension type_name
-	18, // [18:18] is the sub-list for extension extendee
-	0,  // [0:18] is the sub-list for field type_name
+	5,  // 18: slipstream.link.v1.Forward.client:type_name -> slipstream.link.v1.Address
+	5,  // 19: slipstream.link.v1.Forward.public:type_name -> slipstream.link.v1.Address
+	3,  // 20: slipstream.link.v1.Forward.transport:type_name -> slipstream.link.v1.Transport
+	4,  // 21: slipstream.link.v1.Splice.use:type_name -> slipstream.link.v1.SpliceUse
+	8,  // 22: slipstream.link.v1.LinkService.Pair:input_type -> slipstream.link.v1.PairRequest
+	12, // 23: slipstream.link.v1.LinkService.Hello:input_type -> slipstream.link.v1.HelloRequest
+	19, // 24: slipstream.link.v1.UpdateService.GetManifest:input_type -> slipstream.link.v1.GetManifestRequest
+	21, // 25: slipstream.link.v1.UpdateService.FetchArtifact:input_type -> slipstream.link.v1.FetchArtifactRequest
+	9,  // 26: slipstream.link.v1.LinkService.Pair:output_type -> slipstream.link.v1.PairResponse
+	13, // 27: slipstream.link.v1.LinkService.Hello:output_type -> slipstream.link.v1.HelloResponse
+	20, // 28: slipstream.link.v1.UpdateService.GetManifest:output_type -> slipstream.link.v1.GetManifestResponse
+	22, // 29: slipstream.link.v1.UpdateService.FetchArtifact:output_type -> slipstream.link.v1.FetchArtifactResponse
+	26, // [26:30] is the sub-list for method output_type
+	22, // [22:26] is the sub-list for method input_type
+	22, // [22:22] is the sub-list for extension type_name
+	22, // [22:22] is the sub-list for extension extendee
+	0,  // [0:22] is the sub-list for field type_name
 }
 
 func init() { file_slipstream_link_v1_link_proto_init() }
@@ -1512,8 +1775,8 @@ func file_slipstream_link_v1_link_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_slipstream_link_v1_link_proto_rawDesc), len(file_slipstream_link_v1_link_proto_rawDesc)),
-			NumEnums:      3,
-			NumMessages:   18,
+			NumEnums:      5,
+			NumMessages:   20,
 			NumExtensions: 0,
 			NumServices:   2,
 		},

@@ -67,7 +67,8 @@ func (l *Link) DialLane(ctx context.Context, key Key, addrs Addresses) (net.Conn
 }
 
 // LaneBytes is every byte sent and received on lanes with key since the
-// link started, closed lanes included, so it never goes backwards.
+// link started, spliced and closed lanes included, so it never goes
+// backwards. A spliced lane counts its inner TLS bytes.
 func (l *Link) LaneBytes(key Key) Stats {
 	l.mu.Lock()
 	t := l.laneTraffic[key]

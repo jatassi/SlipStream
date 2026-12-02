@@ -162,41 +162,84 @@ func TestParallelWrongPINsAreCountedBeforeTheyAreHashed(t *testing.T) {
 }
 
 // TestEachAddressCountsItsFailures fails for another email each time, so
-// no Account waits.
+// no Account waits. An IPv4 address is one client, and IPv6 addresses that
+// share the IPv6Prefix setting's prefix are one client.
 func TestEachAddressCountsItsFailures(t *testing.T) {
+	for _, c := range []addressCase{
+		{"an IPv4 address", "", "192.0.2.10:1", []string{"192.0.2.10:2"}, []string{"192.0.2.11:1"}},
+		{"an IPv4 address under /32", `{"ipv6Prefix":32}`, "192.0.2.10:1", nil, []string{"192.0.2.11:1"}},
+		{"the default /64", "", "[2001:db8:1:1::1]:1", []string{"[2001:db8:1:1:ffff:ffff:ffff:ffff]:1"}, []string{"[2001:db8:1:2::1]:1"}},
+		{"/48", `{"ipv6Prefix":48}`, "[2001:db8:1:1::1]:1", []string{"[2001:db8:1:ffff::1]:1"}, []string{"[2001:db8:2::1]:1"}},
+		{"/128", `{"ipv6Prefix":128}`, "[2001:db8:1:1::1]:1", []string{"[2001:db8:1:1::1]:2"}, []string{"[2001:db8:1:1::2]:1"}},
+	} {
+		t.Run(c.name, func(t *testing.T) { synctest.Test(t, c.run) })
+	}
+}
+
+// addressCase fails the address limit from from under settings: the right
+// PIN from from and same then waits, and from other signs in.
+type addressCase struct {
+	name, settings, from string
+	same, other          []string
+}
+
+func (c addressCase) run(t *testing.T) {
+	n := newNode(t)
+	res, _ := n.claimed()
+	if c.settings != "" {
+		if w := n.patchSettings(res.APIKey, c.settings); w.Code != http.StatusOK {
+			t.Fatalf("updateIdentitySettings = %d %s", w.Code, w.Body)
+		}
+	}
+	for range 40 {
+		n.signedInFrom(t, "a success never counts", c.from)
+	}
+	n.failFrom(t, c.from)
+	blocked := tooManyAnswer(time.Now().Add(15 * time.Minute))
+	for _, from := range append([]string{c.from}, c.same...) {
+		want(t, "the right PIN from "+from, n.signInFrom(from, "admin@example.com", "1234", nil), blocked)
+	}
+	for _, from := range c.other {
+		n.signedInFrom(t, "another client", from)
+	}
+	time.Sleep(15 * time.Minute)
+	n.signedInFrom(t, "once the window passed", c.from)
+}
+
+func TestANewIPv6PrefixForgetsEveryFailedSignIn(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		n := newNode(t)
-		n.claimed()
-		signedIn := func(step, from string) {
-			t.Helper()
-			if got := n.signInFrom(from, "admin@example.com", "1234", nil); got.status != http.StatusOK {
-				t.Fatalf("%s: %d %s, want 200", step, got.status, got.body)
+		res, _ := n.claimed()
+		n.failFrom(t, "[2001:db8:1:1::1]:1")
+		blocked := tooManyAnswer(time.Now().Add(15 * time.Minute))
+		for _, change := range []string{`{"sessionLifetime":3600}`, `{"ipv6Prefix":64}`} {
+			if w := n.patchSettings(res.APIKey, change); w.Code != http.StatusOK {
+				t.Fatalf("updateIdentitySettings %s = %d %s", change, w.Code, w.Body)
+			}
+			want(t, "after "+change, n.signInFrom("[2001:db8:1:1::1]:1", "admin@example.com", "1234", nil), blocked)
+		}
+		for _, change := range []string{`{"ipv6Prefix":56}`, `{"ipv6Prefix":null}`} {
+			if w := n.patchSettings(res.APIKey, change); w.Code != http.StatusOK {
+				t.Fatalf("updateIdentitySettings %s = %d %s", change, w.Code, w.Body)
 			}
 		}
-		fail := func(from string) {
-			t.Helper()
-			for i := range 30 {
-				want(t, "a failure", n.signInFrom(from, fmt.Sprintf("guess%d@example.com", i), "9999", nil), wrongAnswer)
-			}
-		}
-		for range 40 {
-			signedIn("a success never counts", "[2001:db8:1:1::1]:1")
-		}
-		fail("[2001:db8:1:1::1]:1")
-		until := time.Now().Add(15 * time.Minute)
-		blocked := tooManyAnswer(until)
-		want(t, "the right PIN past the limit", n.signInFrom("[2001:db8:1:1::1]:1", "admin@example.com", "1234", nil), blocked)
-		want(t, "another address in the /64", n.signInFrom("[2001:db8:1:1:ffff:ffff:ffff:ffff]:1", "admin@example.com", "1234", nil), blocked)
-		signedIn("the next /64", "[2001:db8:1:2::1]:1")
-
-		fail("192.0.2.10:1")
-		want(t, "the IPv4 address past the limit", n.signInFrom("192.0.2.10:2", "admin@example.com", "1234", nil), blocked)
-		signedIn("its neighbor", "192.0.2.11:1")
-
-		time.Sleep(15 * time.Minute)
-		signedIn("once the window passed", "[2001:db8:1:1::1]:1")
-		signedIn("once the window passed", "192.0.2.10:1")
+		n.signedInFrom(t, "back at /64 after a change", "[2001:db8:1:1::1]:1")
 	})
+}
+
+func (n *node) signedInFrom(t *testing.T, step, from string) {
+	t.Helper()
+	if got := n.signInFrom(from, "admin@example.com", "1234", nil); got.status != http.StatusOK {
+		t.Fatalf("%s: %s: %d %s, want 200", step, from, got.status, got.body)
+	}
+}
+
+// failFrom fails the address limit's 30 sign-ins from from.
+func (n *node) failFrom(t *testing.T, from string) {
+	t.Helper()
+	for i := range 30 {
+		want(t, "a failure", n.signInFrom(from, fmt.Sprintf("guess%d@example.com", i), "9999", nil), wrongAnswer)
+	}
 }
 
 func TestOnlyATrustedProxyNamesTheClient(t *testing.T) {
@@ -322,6 +365,7 @@ func TestEverySettingHasAFloorAndACeiling(t *testing.T) {
 		{"signupLinkLifetime", 604800, 60, 2592000, "", "Between 1 min and 30 days."},
 		{"resetLinkLifetime", 86400, 60, 604800, "", "Between 1 min and 7 days."},
 		{"emailLinkLifetime", 86400, 60, 604800, "", "Between 1 min and 7 days."},
+		{"ipv6Prefix", 64, 32, 128, "", "Between 32 and 128 bits."},
 	} {
 		if got := fields[s.field]; got.Value != s.value || !got.IsDefault {
 			t.Errorf("%s = %+v, want the default %d", s.field, got, s.value)

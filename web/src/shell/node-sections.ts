@@ -60,6 +60,13 @@ export const nodeSections = [
     shows: standsIn("converting"),
   },
   {
+    id: "relay",
+    label: "Relay",
+    icon: "route",
+    to: "/nodes/$nodeId/relay",
+    shows: standsIn("relaying"),
+  },
+  {
     id: "transfers",
     label: "Transfers",
     icon: "swap",

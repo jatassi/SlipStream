@@ -69,6 +69,79 @@ func OpenUI() *B {
 	return Open().UI("https://slipstream.open.localhost")
 }
 
+// RelayedPlex is remote-relay: atlas behind CGNAT, Plex published at
+// relay-fra's address through it.
+func RelayedPlex() *B {
+	return base(RelayPlexURL).Class(netmodel.CGNAT).Outside().Relay(Relay())
+}
+
+// RelayedUI is remote-relay for the UI and portal, whose A names relay-fra.
+func RelayedUI() *B {
+	return base(RelayPlexURL).Class(netmodel.CGNAT).Outside().UI("https://slipstream.example.com").
+		Relay(Relay()).Resolves("198.51.100.8")
+}
+
+// GamePort is a TCP named port relay-fra forwards to atlas.
+func GamePort() *B {
+	return base(RelayPlexURL).Class(netmodel.CGNAT).Outside().Port(judge.TCP, 2456).Relay(Relay())
+}
+
+// VoicePort is a UDP named port relay-fra forwards to atlas.
+func VoicePort() *B {
+	return base(RelayPlexURL).Class(netmodel.CGNAT).Outside().Port(judge.UDP, 9987).Relay(Relay())
+}
+
+// Port makes the Exposure a named port to atlas. Call Relay after it.
+func (b *B) Port(t judge.Transport, public uint16) *B {
+	b.f.Exposure = judge.Exposure{ID: judge.ExposureID{UUID: id(6).UUID}, Kind: judge.NamedPort, Relayed: true,
+		Port: &judge.PortSpec{Transport: t, Public: public, Target: Atlas, Local: netip.AddrPortFrom(ip("127.0.0.1"), public).String()}}
+	b.f.Origin = judge.Origin{Node: Atlas, Label: judge.RunsOn}
+	b.f.Server = nil
+	return b
+}
+
+// TestedPort has the first tester connect to a named port over fam, or
+// fail to: its test stops once it connects.
+func (b *B) TestedPort(fam netmodel.Family, connects bool) *B {
+	pl := judge.Place(b.f)
+	ts, _ := judge.Testers(b.f, pl, fam)
+	if len(ts) == 0 || len(pl.Routes[fam].Dialed) == 0 {
+		return b
+	}
+	d := judge.Dial{Kind: judge.PlayerDial, Tester: ts[0], Family: fam, Stage: judge.Connected,
+		Addr: netip.AddrPortFrom(pl.Routes[fam].Dialed[0], b.f.Exposure.PublicPort())}
+	if !connects {
+		d.Stage = judge.Resolved
+	}
+	b.f.Dials = append(b.f.Dials, d)
+	return b
+}
+
+// TTL gives every answer of every resolver a TTL of secs, read at Now.
+func (b *B) TTL(secs uint32) *B {
+	for i := range b.f.DNS {
+		d := &b.f.DNS[i]
+		d.At, d.TTLA, d.TTLAAAA = Now, slices.Repeat([]uint32{secs}, len(d.A)), slices.Repeat([]uint32{secs}, len(d.AAAA))
+	}
+	return b
+}
+
+// Published6 has plex.tv list a connection to Plex at the IPv6 address a.
+func (b *B) Published6(a string) *B {
+	u := "http://[" + a + "]:32400"
+	b.f.Server.Published = append(slices.Clone(b.f.Server.Published), judge.Connection{URL: u, Addr: ip(a), Port: 32400, Family: netmodel.IPv6})
+	return b
+}
+
+// Allowed sets Plex's networks allowed without signing in.
+func (b *B) Allowed(prefixes ...string) *B {
+	b.f.Server.AllowedNetworks = nil
+	for _, p := range prefixes {
+		b.f.Server.AllowedNetworks = append(b.f.Server.AllowedNetworks, pfx(p))
+	}
+	return b
+}
+
 // Want is what a row asserts: ids and params, never words.
 type Want struct {
 	Verdict  judge.Verdict
@@ -107,6 +180,7 @@ func Rows() []Row {
 	reachable := Want{Verdict: judge.Reachable, Tested: true, Card: judge.NoCard}
 	with := func(w Want, facts ...judge.FactID) Want { w.Facts = facts; return w }
 	button := func(w Want, k judge.ActionKind) Want { w.Action = &judge.Action{Kind: k, Node: Atlas}; return w }
+	setUp := func(w Want) Want { w.Action = &judge.Action{Kind: judge.SetUpRelay}; return w }
 	hops := func(w Want, worst ...judge.Result) Want { w.Hops = worst; return w }
 	pass, fail, unreached := judge.Passes, judge.Fails, judge.NotReached
 	untested := func(v judge.Verdict, check judge.CheckID, fam netmodel.Family, fx judge.FixID, p judge.Params, facts ...judge.FactID) Want {
@@ -181,7 +255,7 @@ func Rows() []Row {
 			button(failing(judge.Fixable, true, judge.CheckOutsideConnect, v4, judge.FixMappablePlex, judge.Params{Node: Atlas}), judge.MapPorts)),
 		row("a permanent mapping", Mappable().Mapped(0).Tested(v4, Passed), with(reachable, judge.FactMappingPermanent)),
 		row("CGNAT", CGNAT().Tested(v4, Closed),
-			failing(judge.NeedsRelay, true, judge.CheckOutsideConnect, v4, judge.FixCGNAT, judge.Params{Node: Atlas, Program: "Plex"}, judge.FactPlexRelayQuality)),
+			setUp(failing(judge.NeedsRelay, true, judge.CheckOutsideConnect, v4, judge.FixCGNAT, judge.Params{Node: Atlas, Program: "Plex"}, judge.FactPlexRelayQuality))),
 		row("CGNAT with IPv6 that works", CGNAT().V6("2001:db8:1::20/64").Resolves("203.0.113.50", "2001:db8:1::20").Tested(v6, Passed),
 			failing(judge.NeedsRelay, false, judge.CheckOriginClass, v4, judge.FixCGNAT, judge.Params{Node: Atlas, Program: "Plex"}, judge.FactIPv6ViewersDirect)),
 		row("double NAT", DoubleNAT(),
@@ -245,7 +319,7 @@ func Rows() []Row {
 		// IPv6 (U12, ADR 0022).
 		row("IPv6 tested both ways", IPv6().Tested(v4, Passed).Tested(v6, Passed), reachable),
 		row("an AAAA with no A", IPv6().Resolves("2001:db8:1::20").Tested(v6, Passed),
-			failing(judge.NeedsRelay, false, judge.CheckDNSA, v4, judge.FixNoA, judge.Params{Host: "plex.v6.localhost", Program: "Plex"}, judge.FactIPv6ViewersDirect)),
+			setUp(failing(judge.NeedsRelay, false, judge.CheckDNSA, v4, judge.FixNoA, judge.Params{Host: "plex.v6.localhost", Program: "Plex"}, judge.FactIPv6ViewersDirect))),
 		row("untested IPv6", IPv6().Tested(v4, Passed),
 			untested(judge.Fixable, judge.CheckOutsideConnect, v6, judge.FixUntestedIPv6, judge.Params{Node: Atlas, Port: 32400})),
 		row("a broken AAAA", IPv6().Tested(v4, Passed).Tested(v6, Closed),
@@ -296,8 +370,76 @@ func Rows() []Row {
 			untested(judge.Reachable, judge.CheckIdentity, v4, judge.FixEchoUnconfirmed, judge.Params{Tester: Seedbox})),
 		row("a sign-in page before the UI", OpenUI().Tested(v4, SignInPage),
 			untested(judge.Reachable, judge.CheckIdentity, v4, judge.FixSignInUI, judge.Params{Host: ui}, judge.FactSignInPage)),
+
+		// A Relay Node assigned (S52 (Relay Node)).
+		row("CGNAT with a Relay Node Plex doesn't go through", CGNAT().Relay(Relay().FlagOff()).Tested(v4, Closed),
+			failing(judge.Fixable, true, judge.CheckOutsideConnect, v4, judge.FixTurnOnRelay, relayed(judge.Params{Node: Atlas, Program: "Plex"}), judge.FactPlexRelayQuality)),
+		row("CGNAT with a Relay Node the UI doesn't go through", CGNAT().UI("https://slipstream.cgnat.localhost").Relay(Relay().FlagOff()),
+			failing(judge.Fixable, false, judge.CheckOriginClass, v4, judge.FixTurnOnRelayUI,
+				relayed(judge.Params{Node: Atlas, Host: "slipstream.cgnat.localhost", Want: RelayIP}))),
+		row("an AAAA with no A and a Relay Node", IPv6().Resolves("2001:db8:1::20").Relay(Relay().FlagOff()).Tested(v6, Passed),
+			failing(judge.Fixable, false, judge.CheckDNSA, v4, judge.FixTurnOnRelay, relayed(judge.Params{Node: Atlas, Program: "Plex"}), judge.FactIPv6ViewersDirect)),
+		row("relayed Plex tested from atlas", RelayedPlex().Tested(v4, Passed),
+			hops(reachable, pass, pass, pass, judge.NotUsed, pass, pass, pass)),
+		row("relayed UI tested from atlas", RelayedUI().Tested(v4, Passed), reachable),
+		row("relayed Plex Nodes could test reads untested", RelayedPlex(),
+			untested(judge.Fixable, judge.CheckOutsideConnect, v4, judge.FixNotTested, judge.Params{})),
+		row("relayed Plex no Node can test reads on its local facts", base(RelayPlexURL).Class(netmodel.Class4Unknown).Relay(Relay()), confirm),
+		row("relayed UI no Node can test with an invalid certificate",
+			base(RelayPlexURL).Class(netmodel.Class4Unknown).UI("https://slipstream.example.com").Relay(Relay().Cert(false)).Resolves("198.51.100.8"),
+			untested(judge.Fixable, judge.CheckOutsideConnect, v4, judge.FixNotTested, judge.Params{})),
+		row("the Relay Node offline", base(RelayPlexURL).Class(netmodel.CGNAT).Outside().Relay(Relay().Away()),
+			setUp(failing(judge.Fixable, false, judge.CheckRelayOnline, 0, judge.FixRelayOffline, relayed(judge.Params{})))),
+		row("the Relay Node offline when a test fails", base(RelayPlexURL).Class(netmodel.CGNAT).Outside().Relay(Relay().Away()).Tested(v4, Closed),
+			hops(failing(judge.Fixable, true, judge.CheckOutsideConnect, v4, judge.FixRelayOffline, relayed(judge.Params{})),
+				fail, pass, fail, unreached, unreached, unreached, unreached)),
+		row("a Relay Node on another version forwards on", base(RelayPlexURL).Class(netmodel.CGNAT).Outside().Relay(Relay().Mismatched()).Tested(v4, Passed),
+			with(reachable, judge.FactRelayMismatched)),
+		row("the A names the Relay Node and the UI doesn't go through it",
+			base(RelayPlexURL).Class(netmodel.CGNAT).Outside().UI("https://slipstream.example.com").Relay(Relay().FlagOff()).Resolves("198.51.100.8"),
+			failing(judge.Fixable, false, judge.CheckRelayForward, 0, judge.FixRelayForward, relayed(judge.Params{Host: "slipstream.example.com"}))),
+		row("the Relay Node's IPv4 listener isn't bound", base(RelayPlexURL).Class(netmodel.CGNAT).Outside().Relay(Relay().Unbound(v4)).Tested(v4, Closed),
+			failing(judge.Fixable, true, judge.CheckOutsideConnect, v4, judge.FixRelayListen, relayed(judge.Params{Port: 32400, Family: &v4}))),
+		row("a Relay Node with no public IPv4", base(RelayPlexURL6).Class(netmodel.CGNAT).Outside().Relay(Relay().NoIPv4()),
+			setUp(failing(judge.Fixable, false, judge.CheckDNSA, v4, judge.FixRelayIPv4, relayed(judge.Params{})))),
+		row("the Relay Node passes on another address", RelayedUI().Tested(v4, Passed).Echo(OtherSource),
+			failing(judge.Fixable, false, judge.CheckRelayClient, v4, judge.FixRelayClient,
+				relayed(judge.Params{Tester: Atlas, Addr: ip("198.51.100.20")}), judge.FactEchoSource)),
+		row("the Relay Node has no connection to atlas", base(RelayPlexURL).Class(netmodel.CGNAT).Outside().Relay(Relay().NoSession(Atlas)).Tested(v4, Closed),
+			failing(judge.Fixable, true, judge.CheckOutsideConnect, v4, judge.FixConnectionUp, relayed(judge.Params{Node: Atlas}))),
+		row("the Relay Node can't reach Plex through its forward", base(RelayPlexURL).Class(netmodel.CGNAT).Outside().Relay(Relay().LegFails()),
+			failing(judge.Fixable, false, judge.CheckConnectionLeg, 0, judge.FixConnectionLeg,
+				relayed(judge.Params{Node: Atlas, LocalPort: 32400, Program: "Plex"}))),
+		row("a home AAAA under the Relay Node's A",
+			RelayedUI().V6("2001:db8:1::20/64").Resolves("198.51.100.8", "2001:db8:1::20").TTL(300).Tested(v4, Passed),
+			failing(judge.Fixable, false, judge.CheckDNSAAAA, v6, judge.FixRelayAAAA,
+				relayed(judge.Params{Host: "slipstream.example.com", Addr: AtlasV6, Want: RelayV6}), judge.FactTTL)),
+		row("a home A beside the Relay Node's", RelayedUI().Resolves("198.51.100.8", "203.0.113.50").TTL(300),
+			failing(judge.Fixable, false, judge.CheckDNSA, v4, judge.FixExtraA,
+				relayed(judge.Params{Host: "slipstream.example.com", Addr: ip("203.0.113.50")}), judge.FactTTL)),
+		row("an A behind Cloudflare's proxy with a Relay Node", RelayedUI().Resolves("104.16.1.1"),
+			untested(judge.Fixable, judge.CheckOutsideConnect, v4, judge.FixNotTested, judge.Params{}, judge.FactCloudflare)),
+		row("Plex publishes a home IPv6 that skips the Relay Node",
+			RelayedPlex().V6("2001:db8:1::20/64").Published6("2001:db8:1::20").Tested(v4, Passed).Bypass6("2001:db8:1::20", true),
+			failing(judge.Fixable, true, judge.CheckDNSBypass6, 0, judge.FixBypass6, relayed(judge.Params{Addr: AtlasV6, Port: 32400}))),
+		row("a published home IPv6 closed to the Relay Node",
+			RelayedPlex().V6("2001:db8:1::20/64").Published6("2001:db8:1::20").Tested(v4, Passed).Bypass6("2001:db8:1::20", false), reachable),
+		row("Plex publishes the Relay Node's own IPv6 URL",
+			RelayedPlex().Published6("2001:db8:8::8").Tested(v4, Passed).Bypass6("2001:db8:8::8", true), reachable),
+		row("Plex lets relayed viewers in without signing in", RelayedPlex().Allowed("192.168.1.0/24").Tested(v4, Passed),
+			failing(judge.Fixable, true, judge.CheckPlexAllowed, 0, judge.FixAllowedNetworks, relayed(judge.Params{Addr: AtlasLAN}))),
+		row("a TCP port that connects", GamePort().TestedPort(v4, true).TestedPort(v6, true), reachable),
+		row("a TCP port the relay can't reach", GamePort().Relay(Relay().LegFails()).TestedPort(v4, false),
+			failing(judge.Fixable, false, judge.CheckOutsideConnect, v4, judge.FixConnectionLeg,
+				relayed(judge.Params{Node: Atlas, LocalPort: 2456, Program: "TCP port 2456"}))),
+		row("a UDP port reads on its local facts", VoicePort(), untested(judge.Reachable, judge.CheckOutsideConnect, v4, judge.FixNotTested, judge.Params{})),
+		row("a UDP port whose IPv4 listener isn't bound", VoicePort().Relay(Relay().Unbound(v4)),
+			failing(judge.Fixable, false, judge.CheckRelayListen, v4, judge.FixRelayListen, relayed(judge.Params{Port: 9987, Family: &v4}))),
 	}
 }
+
+// relayed is p naming relay-fra.
+func relayed(p judge.Params) judge.Params { p.Relay = RelayFra; return p }
 
 // Check judges r and reports every way the result misses r.Want, printing
 // the deciding check, fix id and params.

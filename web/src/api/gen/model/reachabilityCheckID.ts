@@ -10,4 +10,13 @@ export type ReachabilityCheckID =
   | "identity"
   | "http.plain"
   | "plex.custom-url"
-  | "plex.mapping";
+  | "plex.mapping"
+  | "relay.online"
+  | "relay.forward"
+  | "relay.listen"
+  | "relay.ipv4"
+  | "relay.client-address"
+  | "connection.up"
+  | "connection.leg"
+  | "dns.bypass6"
+  | "plex.allowed-networks";

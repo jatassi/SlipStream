@@ -111,7 +111,7 @@ func TestDialReportsHowFarEachConnectionGot(t *testing.T) {
 	tm := netfacts.DefaultTimings()
 	tm.ReadBytes = 16
 	svc := netfacts.NewService(netfacts.New(netfacts.Config{Local: storagetest.Local(t, netfacts.Schema()), Env: env(), Timings: tm, Roots: ca.pool, Log: slog.New(slog.DiscardHandler)}))
-	https, plain := netv1.Scheme_SCHEME_HTTPS, netv1.Scheme_SCHEME_HTTP
+	https, plain, tcp := netv1.Scheme_SCHEME_HTTPS, netv1.Scheme_SCHEME_HTTP, netv1.Scheme_SCHEME_TCP
 	for _, c := range []struct {
 		name, server, sni, path string
 		scheme                  netv1.Scheme
@@ -125,6 +125,8 @@ func TestDialReportsHowFarEachConnectionGot(t *testing.T) {
 		{"a redirect, not followed", "valid", "plex.example.org", "/moved", https, "http none 302 16 elsewhere.example"},
 		{"TLS to a plain listener", "plain", "plex.example.org", "/identity", https, "connected handshake 0 0 "},
 		{"a refused connection", "closed", "plex.example.org", "/identity", https, "resolved refused"},
+		{"a named port stops once connected", "valid", "", "", tcp, "connected - 0 0 "},
+		{"a closed named port", "closed", "", "", tcp, "resolved refused"},
 	} {
 		res, err := svc.Dial(t.Context(), &netv1.DialRequest{
 			Target: &netv1.DialRequest_Addr{Addr: at[c.server].Addr().AsSlice()}, Port: uint32(at[c.server].Port()),

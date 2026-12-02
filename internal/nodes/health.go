@@ -61,7 +61,7 @@ func (s *Service) HealthSource() health.Source {
 			s.mu.Lock()
 			probes := maps.Clone(s.probes)
 			s.mu.Unlock()
-			a := itemsOf(s.Board(), probes, rejected, s.cfg.Updating)
+			a := itemsOf(s.Board(), probes, rejected, s.cfg.Updating, s.cfg.RelayRoutes)
 			if fenced && fence.State == Unproven {
 				a.Items = append(a.Items, unprovenItem(s.Board(), fence))
 			}
@@ -81,6 +81,9 @@ var probeFixes = map[role.ProbeReason]string{
 	role.FFmpegFails:             "Check that its ffmpeg path, if one is set, is a working ffmpeg, then Check now.",
 	role.NoGPU:                   "Update its graphics driver, then Check now.",
 	role.FFmpegTesting:           "Wait a minute, then Check now.",
+	role.PortTaken:               "Stop that program or move it to another port, then Check now.",
+	role.UserService:             "Install SlipStream from the deb or rpm package, then Check now.",
+	role.DockerBridge:            "Start the container with --network host, then Check now.",
 }
 
 // itemsOf is the Nodes category's answer on b: a Node lapsed or on another
@@ -90,7 +93,7 @@ var probeFixes = map[role.ProbeReason]string{
 // Role warn. A Node away inside its grace, and a probe whose verdict isn't
 // in since the Controller started, is unsure, so a blip or a restart
 // neither raises nor clears.
-func itemsOf(b *Board, probes map[ID][]role.ProbeResult, rejected map[ID]role.Rejected, updating func(ID) UpdateStanding) health.Answer {
+func itemsOf(b *Board, probes map[ID][]role.ProbeResult, rejected map[ID]role.Rejected, updating func(ID) UpdateStanding, relayRoutes func(ID) int) health.Answer {
 	var a health.Answer
 	for i, v := range b.nodes {
 		key := health.KeyOf(v.ID.String())
@@ -99,7 +102,7 @@ func itemsOf(b *Board, probes map[ID][]role.ProbeResult, rejected map[ID]role.Re
 		case Reconnecting, Offline:
 			a.Unsure = append(a.Unsure, health.Unsure{Key: key, Says: health.Says{Subject: v.Name, Text: awayWords(v)}})
 		case LapsedNode:
-			a.Items = append(a.Items, nodeItem(v, v.Name+" has been offline for longer than the Offline grace. Start SlipStream on it, or remove it if you no longer use it.", "Offline since"))
+			a.Items = append(a.Items, lapsedItem(b, v, relayRoutes))
 		case MismatchedNode:
 			switch u := updating(v.ID).(type) {
 			case NotUpdating:
@@ -155,6 +158,25 @@ func nodeItem(v NodeView, text, since string) health.Item {
 		Detail:  []health.Fact{{Label: since, At: v.Since}},
 		Action:  health.LinkAction("/nodes/"+v.ID.String(), "Open "+v.Name),
 	}}
+}
+
+// lapsedItem is a lapsed Node's item. A Relay Node's names the routes
+// that don't work without it and offers to replace it.
+func lapsedItem(b *Board, v NodeView, relayRoutes func(ID) int) health.Item {
+	text := v.Name + " has been offline for longer than the Offline grace"
+	if !b.Who(role.Relaying).Holds(v.ID) {
+		return nodeItem(v, text+". Start SlipStream on it, or remove it if you no longer use it.", "Offline since")
+	}
+	switch routes := relayRoutes(v.ID); routes {
+	case 0:
+	case 1:
+		text += ", so 1 route through it doesn't work"
+	default:
+		text += fmt.Sprintf(", so %d routes through it don't work", routes)
+	}
+	it := nodeItem(v, text+". Start SlipStream on "+v.Name+", or replace it.", "Offline since")
+	it.Action = health.LinkAction("/nodes/"+v.ID.String()+"/relay", "Replace relay")
+	return it
 }
 
 func rejectedItem(v NodeView, r role.Rejected) health.Item {

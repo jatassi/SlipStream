@@ -101,7 +101,9 @@ export function routeWords(route: TransfersTransferRoute, transfer: TransfersTra
     case "sender_dials":
       return `${source} connects to ${destination}`;
     case "node_link":
-      return "The Node link";
+      return `Over the connection between ${source} and ${destination}`;
+    case "relay":
+      return "Through the Relay Node";
     default:
       return route satisfies never;
   }

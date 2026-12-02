@@ -83,7 +83,7 @@ test("a probe that fails or is weak, or a guardrail on adding the Role, hints wh
   };
   const gestures: NodesGesture[] = [
     { role: "downloading", to: failing.id, verdict: "block", word: "Can't run here" },
-    { role: "relaying", to: failing.id, verdict: "block", word: "relay-fra already relays" },
+    { role: "relaying", to: failing.id, verdict: "block", word: "relay-fra already has it" },
     { role: "searching", to: failing.id, verdict: "allow", word: "Adds Searching" },
   ];
   const gestured = { ...board(homeSeat, failing), gestures };
@@ -93,7 +93,7 @@ test("a probe that fails or is weak, or a guardrail on adding the Role, hints wh
   });
   expect(hintOf(gestured, failing, entry("relaying"))).toEqual({
     tone: "block",
-    text: "relay-fra already relays",
+    text: "relay-fra already has it",
   });
   expect(hintOf(gestured, failing, entry("searching"))).toBeUndefined();
 

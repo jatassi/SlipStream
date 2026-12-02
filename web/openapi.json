@@ -923,6 +923,123 @@
         ],
         "type": "object"
       },
+      "CertificatesCertificate": {
+        "additionalProperties": false,
+        "properties": {
+          "cause": {
+            "description": "Why the last try failed and what to do; absent unless the stage is failed",
+            "type": "string"
+          },
+          "certFile": {
+            "description": "Absent unless the source is files",
+            "type": "string"
+          },
+          "daysLeft": {
+            "description": "Whole days until notAfter; absent before a certificate is served",
+            "format": "int64",
+            "type": "integer"
+          },
+          "directory": {
+            "description": "The CA's ACME directory; absent unless the source is other-ca",
+            "type": "string"
+          },
+          "eabKeyId": {
+            "description": "The External Account Binding key ID; absent unless the CA needs one",
+            "type": "string"
+          },
+          "keyFile": {
+            "description": "Absent unless the source is files",
+            "type": "string"
+          },
+          "name": {
+            "description": "The domain name the certificate covers; empty until it is set",
+            "type": "string"
+          },
+          "notAfter": {
+            "description": "When the served certificate expires; absent before one is served",
+            "format": "date-time",
+            "type": "string"
+          },
+          "retryAt": {
+            "description": "When SlipStream tries again; absent unless a failed try waits",
+            "format": "date-time",
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "lets-encrypt",
+              "other-ca",
+              "files"
+            ],
+            "type": "string"
+          },
+          "stage": {
+            "enum": [
+              "none",
+              "pending-terms",
+              "waiting-for-name",
+              "ordering",
+              "valid",
+              "renewing",
+              "failed",
+              "expired"
+            ],
+            "type": "string"
+          },
+          "terms": {
+            "$ref": "#/components/schemas/CertificatesTerms",
+            "description": "The CA's terms of service; absent for files"
+          }
+        },
+        "required": [
+          "name",
+          "source",
+          "stage"
+        ],
+        "type": "object"
+      },
+      "CertificatesChanged": {
+        "additionalProperties": false,
+        "type": "object"
+      },
+      "CertificatesSettings": {
+        "additionalProperties": false,
+        "properties": {
+          "settings": {
+            "description": "Renew share, and for files how early Health warns before they expire",
+            "items": {
+              "$ref": "#/components/schemas/SettingField"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "settings"
+        ],
+        "type": "object"
+      },
+      "CertificatesTerms": {
+        "additionalProperties": false,
+        "properties": {
+          "accepted": {
+            "description": "The Admin accepted these terms",
+            "type": "boolean"
+          },
+          "directory": {
+            "description": "The ACME directory whose terms these are",
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "directory",
+          "url",
+          "accepted"
+        ],
+        "type": "object"
+      },
       "CheckFolderInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -5883,6 +6000,24 @@
         "required": [
           "rootId",
           "space"
+        ],
+        "type": "object"
+      },
+      "FilesInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "certFile": {
+            "description": "The absolute path of the certificate chain, PEM",
+            "type": "string"
+          },
+          "keyFile": {
+            "description": "The absolute path of its private key, PEM",
+            "type": "string"
+          }
+        },
+        "required": [
+          "certFile",
+          "keyFile"
         ],
         "type": "object"
       },
@@ -12564,6 +12699,31 @@
         ],
         "type": "object"
       },
+      "HomeRelayOutage": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "nodeId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "routes": {
+            "description": "The names of the routes through it, which don't work while it is offline",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "nodeId",
+          "name",
+          "routes"
+        ],
+        "type": "object"
+      },
       "HomeSettings": {
         "additionalProperties": false,
         "properties": {
@@ -12595,12 +12755,24 @@
           },
           "recent": {
             "$ref": "#/components/schemas/HomeRecent"
+          },
+          "relay": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HomeRelayOutage"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The Relay Node while it has been offline past the Offline grace; null while it is online or no Node has the Relaying Role"
           }
         },
         "required": [
           "jobs",
           "needsYou",
-          "recent"
+          "recent",
+          "relay"
         ],
         "type": "object"
       },
@@ -13521,6 +13693,9 @@
           "emailLinkLifetime": {
             "$ref": "#/components/schemas/SettingDurationField"
           },
+          "ipv6Prefix": {
+            "$ref": "#/components/schemas/SettingCountField"
+          },
           "pinOffAfter": {
             "$ref": "#/components/schemas/SettingCountField"
           },
@@ -13553,7 +13728,8 @@
           "sessionLifetime",
           "signupLinkLifetime",
           "resetLinkLifetime",
-          "emailLinkLifetime"
+          "emailLinkLifetime",
+          "ipv6Prefix"
         ],
         "type": "object"
       },
@@ -13578,6 +13754,14 @@
           },
           "emailLinkLifetime": {
             "description": "Seconds; null resets it to its default",
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "ipv6Prefix": {
+            "description": "Bits; null resets it to its default",
             "format": "int64",
             "type": [
               "integer",
@@ -20006,7 +20190,8 @@
               "moving",
               "probe",
               "torrent",
-              "hit_and_run"
+              "hit_and_run",
+              "route"
             ],
             "type": "string"
           },
@@ -20166,6 +20351,20 @@
         },
         "required": [
           "files"
+        ],
+        "type": "object"
+      },
+      "NameInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "description": "A domain name, such as slipstream.example.com",
+            "maxLength": 253,
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
         ],
         "type": "object"
       },
@@ -21756,7 +21955,8 @@
               "engine-starts",
               "data-writable",
               "listener-up",
-              "ffmpeg-runs"
+              "ffmpeg-runs",
+              "public-port"
             ],
             "type": "string"
           },
@@ -21770,7 +21970,10 @@
               "http_not_listening",
               "ffmpeg_fails",
               "no_gpu",
-              "ffmpeg_testing"
+              "ffmpeg_testing",
+              "port_taken",
+              "user_service",
+              "docker_bridge"
             ],
             "type": "string"
           },
@@ -21783,6 +21986,32 @@
           "probe",
           "fit",
           "at"
+        ],
+        "type": "object"
+      },
+      "NodesRelaying": {
+        "additionalProperties": false,
+        "properties": {
+          "inBps": {
+            "description": "Bytes per second from players, now",
+            "format": "int64",
+            "type": "integer"
+          },
+          "open": {
+            "description": "Connections open through it now",
+            "format": "int64",
+            "type": "integer"
+          },
+          "outBps": {
+            "description": "Bytes per second to players, now",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "open",
+          "inBps",
+          "outBps"
         ],
         "type": "object"
       },
@@ -21908,7 +22137,8 @@
               "engine-starts",
               "data-writable",
               "listener-up",
-              "ffmpeg-runs"
+              "ffmpeg-runs",
+              "public-port"
             ],
             "type": "string"
           },
@@ -22257,6 +22487,11 @@
               "mismatched"
             ],
             "type": "string"
+          },
+          "via": {
+            "description": "The Relay Node the live connection runs through; absent while it runs direct or is down",
+            "format": "uuid",
+            "type": "string"
           }
         },
         "required": [
@@ -22290,6 +22525,10 @@
               "$ref": "#/components/schemas/NodesProbe"
             },
             "type": "array"
+          },
+          "relaying": {
+            "$ref": "#/components/schemas/NodesRelaying",
+            "description": "What it forwards now; absent unless it has the Relaying Role and is connected"
           },
           "resources": {
             "$ref": "#/components/schemas/NodesResources"
@@ -23853,7 +24092,8 @@
           "kind": {
             "enum": [
               "pair-node",
-              "map-ports"
+              "map-ports",
+              "set-up-relay"
             ],
             "type": "string"
           },
@@ -23868,6 +24108,23 @@
         "required": [
           "kind",
           "label"
+        ],
+        "type": "object"
+      },
+      "ReachabilityAddressStep": {
+        "additionalProperties": false,
+        "properties": {
+          "current": {
+            "description": "The Address today; empty while none is set",
+            "type": "string"
+          },
+          "offer": {
+            "description": "The https:// Address to offer once the certificate for the name is valid; absent before",
+            "type": "string"
+          }
+        },
+        "required": [
+          "current"
         ],
         "type": "object"
       },
@@ -23939,7 +24196,16 @@
           "identity",
           "http.plain",
           "plex.custom-url",
-          "plex.mapping"
+          "plex.mapping",
+          "relay.online",
+          "relay.forward",
+          "relay.listen",
+          "relay.ipv4",
+          "relay.client-address",
+          "connection.up",
+          "connection.leg",
+          "dns.bypass6",
+          "plex.allowed-networks"
         ],
         "type": "string"
       },
@@ -24072,17 +24338,22 @@
         ],
         "type": "object"
       },
-      "ReachabilityExposurePublic": {
+      "ReachabilityExposureChange": {
         "additionalProperties": false,
         "properties": {
+          "port": {
+            "$ref": "#/components/schemas/ReachabilityPortChange",
+            "description": "A named port's new ports and target"
+          },
           "public": {
-            "description": "The address players outside the home use",
+            "description": "A Media Server's address players outside the home use",
             "type": "string"
+          },
+          "relayed": {
+            "description": "Whether the route goes through the Relay Node",
+            "type": "boolean"
           }
         },
-        "required": [
-          "public"
-        ],
         "type": "object"
       },
       "ReachabilityExposureView": {
@@ -24095,16 +24366,32 @@
           "kind": {
             "enum": [
               "ui-portal",
-              "media-server"
+              "media-server",
+              "named-port"
             ],
             "type": "string"
           },
+          "port": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReachabilityPortView"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null unless the kind is named-port"
+          },
           "public": {
-            "description": "The address players outside the home use; the UI and portal's is Address",
+            "description": "The address players outside the home use; the UI and portal's is Address, and a named port has none",
             "type": "string"
           },
+          "relayed": {
+            "description": "The route goes through the Relay Node, always for a named port",
+            "type": "boolean"
+          },
           "subject": {
-            "description": "SlipStream UI and portal, or the Media Server's name",
+            "description": "SlipStream UI and portal, the Media Server's name, or the named port",
             "type": "string"
           }
         },
@@ -24112,7 +24399,9 @@
           "id",
           "kind",
           "subject",
-          "public"
+          "public",
+          "relayed",
+          "port"
         ],
         "type": "object"
       },
@@ -24147,7 +24436,10 @@
           "stun-varies-port",
           "stun-varies-address",
           "firewalld-partial",
-          "connect-back"
+          "connect-back",
+          "cloudflare",
+          "ttl",
+          "relay-mismatched"
         ],
         "type": "string"
       },
@@ -24205,7 +24497,19 @@
           "sign-in-server",
           "sign-in-ui",
           "echo-unconfirmed",
-          "not-tested"
+          "not-tested",
+          "relay-offline",
+          "relay-forward",
+          "relay-listen",
+          "relay-ipv4",
+          "relay-client-address",
+          "connection-up",
+          "connection-leg",
+          "relay-aaaa",
+          "bypass6",
+          "allowed-networks",
+          "turn-on-relay",
+          "turn-on-relay-ui"
         ],
         "type": "string"
       },
@@ -24425,23 +24729,94 @@
         ],
         "type": "object"
       },
+      "ReachabilityNameCheck": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "problem": {
+            "description": "Why the Relay Node's lookup of the name failed and when it looks again; absent when the lookup worked, and verdict then says what the records lack",
+            "type": "string"
+          },
+          "seen": {
+            "description": "What the Relay Node's lookup found",
+            "items": {
+              "$ref": "#/components/schemas/ReachabilitySeenRecord"
+            },
+            "type": "array"
+          },
+          "until": {
+            "description": "When the last address that isn't the Relay Node's expires from caches; absent with none",
+            "format": "date-time",
+            "type": "string"
+          },
+          "verdict": {
+            "enum": [
+              "only",
+              "missing",
+              "mixed",
+              "aaaa-elsewhere",
+              "cloudflare",
+              "caa"
+            ],
+            "type": "string"
+          },
+          "want": {
+            "$ref": "#/components/schemas/ReachabilityRelayAddrs",
+            "description": "The records the name needs"
+          }
+        },
+        "required": [
+          "name",
+          "verdict",
+          "want",
+          "seen"
+        ],
+        "type": "object"
+      },
       "ReachabilityNewExposure": {
         "additionalProperties": false,
         "properties": {
           "kind": {
             "enum": [
               "ui-portal",
-              "media-server"
+              "media-server",
+              "named-port"
             ],
+            "type": "string"
+          },
+          "local": {
+            "description": "Where the target Node delivers the port, as host:port, for kind named-port; left out, 127.0.0.1 and the public port",
             "type": "string"
           },
           "public": {
             "description": "The address players outside the home use, for kind media-server",
             "type": "string"
           },
+          "publicPort": {
+            "description": "The port the Relay Node listens on, for kind named-port",
+            "format": "int64",
+            "maximum": 65535,
+            "minimum": 1,
+            "type": "integer"
+          },
           "serverId": {
             "description": "The Media Server, for kind media-server",
             "format": "uuid",
+            "type": "string"
+          },
+          "target": {
+            "description": "The Node the Relay Node forwards the port to, for kind named-port",
+            "format": "uuid",
+            "type": "string"
+          },
+          "transport": {
+            "description": "For kind named-port",
+            "enum": [
+              "tcp",
+              "udp"
+            ],
             "type": "string"
           }
         },
@@ -24539,6 +24914,393 @@
           "firewall",
           "gateway",
           "mappings"
+        ],
+        "type": "object"
+      },
+      "ReachabilityPlexStep": {
+        "additionalProperties": false,
+        "properties": {
+          "exposure": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "listed": {
+            "description": "Plex lists every one of them",
+            "type": "boolean"
+          },
+          "server": {
+            "description": "The Plex server's name",
+            "type": "string"
+          },
+          "urls": {
+            "description": "The Relay Node's URLs for Plex's custom server access URLs, IPv4 first",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "writes": {
+            "description": "SlipStream can add them itself; false shows the value to add by hand",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "exposure",
+          "server",
+          "urls",
+          "listed",
+          "writes"
+        ],
+        "type": "object"
+      },
+      "ReachabilityPlexURLs": {
+        "additionalProperties": false,
+        "properties": {
+          "manual": {
+            "description": "What to add in Plex by hand while SlipStream can't write it; empty once it wrote",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "wrote": {
+            "description": "SlipStream added the URLs to Plex",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "wrote",
+          "manual"
+        ],
+        "type": "object"
+      },
+      "ReachabilityPortChange": {
+        "additionalProperties": false,
+        "properties": {
+          "local": {
+            "description": "Where the target Node delivers the port, as host:port; left out, 127.0.0.1 and the public port",
+            "type": "string"
+          },
+          "publicPort": {
+            "description": "The port the Relay Node listens on",
+            "format": "int64",
+            "maximum": 65535,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "target": {
+            "description": "The Node the Relay Node forwards the port to",
+            "format": "uuid",
+            "type": "string"
+          },
+          "transport": {
+            "enum": [
+              "tcp",
+              "udp"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "transport",
+          "publicPort",
+          "target"
+        ],
+        "type": "object"
+      },
+      "ReachabilityPortView": {
+        "additionalProperties": false,
+        "properties": {
+          "local": {
+            "description": "Where the target Node delivers the port, as host:port",
+            "type": "string"
+          },
+          "publicPort": {
+            "description": "The port the Relay Node listens on",
+            "format": "int64",
+            "type": "integer"
+          },
+          "target": {
+            "description": "The Node the Relay Node forwards the port to",
+            "format": "uuid",
+            "type": "string"
+          },
+          "transport": {
+            "enum": [
+              "tcp",
+              "udp"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "transport",
+          "publicPort",
+          "target",
+          "local"
+        ],
+        "type": "object"
+      },
+      "ReachabilityRelayAddrs": {
+        "additionalProperties": false,
+        "properties": {
+          "a": {
+            "description": "The Relay Node's public IPv4 address",
+            "type": "string"
+          },
+          "aaaa": {
+            "description": "Its global IPv6 address; empty when it has none, and the name then needs no AAAA record",
+            "type": "string"
+          }
+        },
+        "required": [
+          "a",
+          "aaaa"
+        ],
+        "type": "object"
+      },
+      "ReachabilityRelayCandidate": {
+        "additionalProperties": false,
+        "properties": {
+          "caveats": {
+            "description": "Sentences on what limits it as a Relay Node, such as needing someone signed in",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "name": {
+            "type": "string"
+          },
+          "nodeId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "public4": {
+            "description": "Its public IPv4 address",
+            "type": "string"
+          }
+        },
+        "required": [
+          "nodeId",
+          "name",
+          "public4",
+          "caveats"
+        ],
+        "type": "object"
+      },
+      "ReachabilityRelayExposure": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "ui-portal",
+              "media-server",
+              "named-port"
+            ],
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "needsRelay": {
+            "description": "Its last verdict is Needs a relay, so the step ticks it",
+            "type": "boolean"
+          },
+          "port": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReachabilityPortView"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null unless the kind is named-port"
+          },
+          "relayed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "kind",
+          "relayed",
+          "needsRelay",
+          "port"
+        ],
+        "type": "object"
+      },
+      "ReachabilityRelayListener": {
+        "additionalProperties": false,
+        "properties": {
+          "bound": {
+            "type": "boolean"
+          },
+          "family": {
+            "enum": [
+              "ipv4",
+              "ipv6"
+            ],
+            "type": "string"
+          },
+          "forward": {
+            "description": "The route the port is for",
+            "format": "uuid",
+            "type": "string"
+          },
+          "problem": {
+            "description": "Why the Relay Node couldn't listen and what to do; absent while it listens",
+            "type": "string"
+          }
+        },
+        "required": [
+          "forward",
+          "family",
+          "bound"
+        ],
+        "type": "object"
+      },
+      "ReachabilityRelaySeat": {
+        "additionalProperties": false,
+        "properties": {
+          "global6": {
+            "description": "Its global IPv6 address; empty when it has none",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "nodeId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "public4": {
+            "description": "Its public IPv4 address; empty when it has none",
+            "type": "string"
+          },
+          "standing": {
+            "enum": [
+              "online",
+              "reconnecting",
+              "offline",
+              "lapsed",
+              "mismatched"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "nodeId",
+          "name",
+          "standing",
+          "public4",
+          "global6"
+        ],
+        "type": "object"
+      },
+      "ReachabilityRelaySetup": {
+        "additionalProperties": false,
+        "properties": {
+          "address": {
+            "$ref": "#/components/schemas/ReachabilityAddressStep"
+          },
+          "candidates": {
+            "description": "Paired Nodes with a public IPv4 address",
+            "items": {
+              "$ref": "#/components/schemas/ReachabilityRelayCandidate"
+            },
+            "type": "array"
+          },
+          "dns": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReachabilityNameCheck"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The certificate name looked up from the Relay Node; null while no name is set"
+          },
+          "draining": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReachabilityRelaySeat"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The old Relay Node while a move is pending; null without one"
+          },
+          "exposures": {
+            "description": "Everything set up for use away from home",
+            "items": {
+              "$ref": "#/components/schemas/ReachabilityRelayExposure"
+            },
+            "type": "array"
+          },
+          "holder": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReachabilityRelaySeat"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The Node with the Relaying Role; null while no Node has it"
+          },
+          "lead": {
+            "description": "How the server step offers to pair a new server: join-code when the Controller's network is open, node-address otherwise",
+            "enum": [
+              "join-code",
+              "node-address"
+            ],
+            "type": "string"
+          },
+          "listeners": {
+            "description": "Each public port of the Relay Node per address family",
+            "items": {
+              "$ref": "#/components/schemas/ReachabilityRelayListener"
+            },
+            "type": "array"
+          },
+          "plex": {
+            "description": "One entry per relayed Plex server",
+            "items": {
+              "$ref": "#/components/schemas/ReachabilityPlexStep"
+            },
+            "type": "array"
+          },
+          "recheckMs": {
+            "description": "How often to read this again while the DNS step is open",
+            "format": "int64",
+            "type": "integer"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ReachabilityStatus",
+            "description": "Remote access's status sentence"
+          }
+        },
+        "required": [
+          "lead",
+          "candidates",
+          "holder",
+          "draining",
+          "listeners",
+          "exposures",
+          "dns",
+          "plex",
+          "address",
+          "status",
+          "recheckMs"
         ],
         "type": "object"
       },
@@ -24749,6 +25511,38 @@
         },
         "required": [
           "runId"
+        ],
+        "type": "object"
+      },
+      "ReachabilitySeenRecord": {
+        "additionalProperties": false,
+        "properties": {
+          "relay": {
+            "description": "The address is the Relay Node's",
+            "type": "boolean"
+          },
+          "ttlSeconds": {
+            "description": "0 when the lookup didn't report one",
+            "format": "int64",
+            "type": "integer"
+          },
+          "type": {
+            "enum": [
+              "a",
+              "aaaa",
+              "caa"
+            ],
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "value",
+          "ttlSeconds",
+          "relay"
         ],
         "type": "object"
       },
@@ -25398,6 +26192,192 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "RelayingForward": {
+        "additionalProperties": false,
+        "properties": {
+          "exposure": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "inBps": {
+            "description": "Bytes per second from players, now",
+            "format": "int64",
+            "type": "integer"
+          },
+          "label": {
+            "description": "The route's name, as Remote access shows it",
+            "type": "string"
+          },
+          "open": {
+            "description": "Connections open now",
+            "format": "int64",
+            "type": "integer"
+          },
+          "outBps": {
+            "description": "Bytes per second to players, now",
+            "format": "int64",
+            "type": "integer"
+          },
+          "publicPort": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "target": {
+            "description": "The Node it forwards to",
+            "format": "uuid",
+            "type": "string"
+          },
+          "transport": {
+            "enum": [
+              "tcp",
+              "udp"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "exposure",
+          "label",
+          "transport",
+          "publicPort",
+          "target",
+          "open",
+          "inBps",
+          "outBps"
+        ],
+        "type": "object"
+      },
+      "RelayingListener": {
+        "additionalProperties": false,
+        "properties": {
+          "bound": {
+            "type": "boolean"
+          },
+          "family": {
+            "enum": [
+              "ipv4",
+              "ipv6"
+            ],
+            "type": "string"
+          },
+          "problem": {
+            "description": "Why it couldn't listen and what to do; absent while it listens",
+            "type": "string"
+          },
+          "publicPort": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "transport": {
+            "enum": [
+              "tcp",
+              "udp"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "transport",
+          "publicPort",
+          "family",
+          "bound"
+        ],
+        "type": "object"
+      },
+      "RelayingMove": {
+        "additionalProperties": false,
+        "properties": {
+          "from": {
+            "description": "The old Relay Node, which keeps forwarding until the move ends",
+            "format": "uuid",
+            "type": "string"
+          },
+          "since": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "to": {
+            "description": "The new Relay Node; absent when the Relaying Role was taken off with no other Node given it",
+            "format": "uuid",
+            "type": "string"
+          },
+          "waitingOn": {
+            "description": "What the move still waits on: dns until DNS names only the new Relay Node, plex until plex.tv lists its URL",
+            "items": {
+              "enum": [
+                "dns",
+                "plex"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "from",
+          "since",
+          "waitingOn"
+        ],
+        "type": "object"
+      },
+      "RelayingRelay": {
+        "additionalProperties": false,
+        "properties": {
+          "forwards": {
+            "description": "Each route the Relay Node forwards",
+            "items": {
+              "$ref": "#/components/schemas/RelayingForward"
+            },
+            "type": "array"
+          },
+          "last30": {
+            "$ref": "#/components/schemas/RelayingTraffic",
+            "description": "Bytes through it in the last 30 UTC days"
+          },
+          "listeners": {
+            "description": "Each public port per address family",
+            "items": {
+              "$ref": "#/components/schemas/RelayingListener"
+            },
+            "type": "array"
+          },
+          "month": {
+            "$ref": "#/components/schemas/RelayingTraffic",
+            "description": "Bytes through it this UTC calendar month"
+          },
+          "move": {
+            "$ref": "#/components/schemas/RelayingMove",
+            "description": "The pending move off this Relay Node or onto it; absent without one"
+          }
+        },
+        "required": [
+          "forwards",
+          "month",
+          "last30",
+          "listeners"
+        ],
+        "type": "object"
+      },
+      "RelayingTraffic": {
+        "additionalProperties": false,
+        "properties": {
+          "in": {
+            "description": "Bytes from players",
+            "format": "int64",
+            "type": "integer"
+          },
+          "out": {
+            "description": "Bytes to players",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "in",
+          "out"
+        ],
         "type": "object"
       },
       "RenameInputBody": {
@@ -29831,6 +30811,35 @@
         ],
         "type": "object"
       },
+      "SourceInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "directory": {
+            "description": "The CA's ACME directory, for other-ca",
+            "type": "string"
+          },
+          "eabKey": {
+            "description": "The External Account Binding HMAC key, base64url, sent with eabKeyId",
+            "type": "string"
+          },
+          "eabKeyId": {
+            "description": "The External Account Binding key ID, for a CA that needs one",
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "lets-encrypt",
+              "other-ca",
+              "files"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "source"
+        ],
+        "type": "object"
+      },
       "SubtitlesAllowance": {
         "additionalProperties": false,
         "properties": {
@@ -34168,6 +35177,24 @@
         ],
         "type": "object"
       },
+      "TermsInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "directory": {
+            "description": "The ACME directory whose terms these are",
+            "type": "string"
+          },
+          "url": {
+            "description": "The terms' URL as the directory lists it",
+            "type": "string"
+          }
+        },
+        "required": [
+          "directory",
+          "url"
+        ],
+        "type": "object"
+      },
       "TrackersAct": {
         "additionalProperties": false,
         "properties": {
@@ -35379,7 +36406,8 @@
             "enum": [
               "receiver_dials",
               "sender_dials",
-              "node_link"
+              "node_link",
+              "relay"
             ],
             "type": "string"
           },
@@ -35471,11 +36499,12 @@
             "type": "string"
           },
           "route": {
-            "description": "Which Node opens its lanes, or node_link when they run over the Node link; absent unless it's first in line",
+            "description": "Which Node opens its lanes, node_link when they run over the Node link, or relay when they run through the Relay Node; absent unless it's first in line",
             "enum": [
               "receiver_dials",
               "sender_dials",
-              "node_link"
+              "node_link",
+              "relay"
             ],
             "type": "string"
           },
@@ -49913,6 +50942,1152 @@
         "x-slipstream-access": "admin"
       }
     },
+    "/certificates": {
+      "get": {
+        "operationId": "getCertificate",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CertificatesCertificate"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "api_key_wrong",
+                            "signed_out"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "needs_admin",
+                            "pin_required"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "superseded",
+                            "worker_node"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "internal"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "session": [
+              "admin"
+            ]
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Get the certificate for the UI and portal through the Relay Node: its name, source and stage",
+        "tags": [
+          "certificates"
+        ],
+        "x-slipstream-access": "admin"
+      }
+    },
+    "/certificates/files": {
+      "put": {
+        "operationId": "setCertificateFiles",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FilesInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CertificatesCertificate"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "api_key_wrong",
+                            "signed_out"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "needs_admin",
+                            "pin_required"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "superseded",
+                            "worker_node"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "certificate_files",
+                            "invalid"
+                          ],
+                          "type": "string"
+                        },
+                        "covers": {
+                          "description": "The names the certificate covers, for wrong-name",
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "fact": {
+                          "enum": [
+                            "unreadable",
+                            "not-pem",
+                            "key-mismatch",
+                            "wrong-name",
+                            "expired",
+                            "encrypted-key"
+                          ],
+                          "type": "string"
+                        },
+                        "path": {
+                          "description": "The file the check failed on",
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "internal"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "session": [
+              "admin"
+            ]
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Use a certificate and key from files on the Controller, checked as they are saved",
+        "tags": [
+          "certificates"
+        ],
+        "x-slipstream-access": "admin"
+      }
+    },
+    "/certificates/name": {
+      "put": {
+        "operationId": "setCertificateName",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NameInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CertificatesCertificate"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "api_key_wrong",
+                            "signed_out"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "needs_admin",
+                            "pin_required"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "superseded",
+                            "worker_node"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "certificate_name",
+                            "invalid"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "internal"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "session": [
+              "admin"
+            ]
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Set the domain name the certificate covers",
+        "tags": [
+          "certificates"
+        ],
+        "x-slipstream-access": "admin"
+      }
+    },
+    "/certificates/settings": {
+      "get": {
+        "operationId": "getCertificateSettings",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CertificatesSettings"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "api_key_wrong",
+                            "signed_out"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "needs_admin",
+                            "pin_required"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "superseded",
+                            "worker_node"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "internal"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "session": [
+              "admin"
+            ]
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Get the certificate's settings",
+        "tags": [
+          "certificates"
+        ],
+        "x-slipstream-access": "admin"
+      },
+      "patch": {
+        "operationId": "patchCertificateSettings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SettingsInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CertificatesSettings"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "api_key_wrong",
+                            "signed_out"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "needs_admin",
+                            "pin_required"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "superseded",
+                            "worker_node"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "invalid",
+                            "setting_out_of_range",
+                            "unknown_setting"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "internal"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "session": [
+              "admin"
+            ]
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Change the certificate's settings by key, all or none",
+        "tags": [
+          "certificates"
+        ],
+        "x-slipstream-access": "admin"
+      }
+    },
+    "/certificates/source": {
+      "put": {
+        "operationId": "setCertificateSource",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SourceInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CertificatesCertificate"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "api_key_wrong",
+                            "signed_out"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "needs_admin",
+                            "pin_required"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "superseded",
+                            "worker_node"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "directory_not_https",
+                            "eab_incomplete",
+                            "invalid"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "internal"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "session": [
+              "admin"
+            ]
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Choose where the certificate comes from: lets-encrypt, other-ca or files",
+        "tags": [
+          "certificates"
+        ],
+        "x-slipstream-access": "admin"
+      }
+    },
+    "/certificates/terms": {
+      "post": {
+        "operationId": "acceptCertificateTerms",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TermsInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CertificatesCertificate"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "api_key_wrong",
+                            "signed_out"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "needs_admin",
+                            "pin_required"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "superseded",
+                            "worker_node"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "invalid"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "internal"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "session": [
+              "admin"
+            ]
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Accept the CA's terms of service and get the certificate",
+        "tags": [
+          "certificates"
+        ],
+        "x-slipstream-access": "admin"
+      }
+    },
     "/content-types": {
       "get": {
         "operationId": "listContentTypes",
@@ -56468,6 +58643,32 @@
                           "event"
                         ],
                         "title": "Event backups.changed",
+                        "type": "object"
+                      },
+                      {
+                        "properties": {
+                          "data": {
+                            "$ref": "#/components/schemas/CertificatesChanged"
+                          },
+                          "event": {
+                            "const": "certificates.changed",
+                            "description": "The event name.",
+                            "type": "string"
+                          },
+                          "id": {
+                            "description": "The event ID.",
+                            "type": "integer"
+                          },
+                          "retry": {
+                            "description": "The retry time in milliseconds.",
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "data",
+                          "event"
+                        ],
+                        "title": "Event certificates.changed",
                         "type": "object"
                       },
                       {
@@ -88615,6 +90816,203 @@
         "x-slipstream-access": "admin"
       }
     },
+    "/nodes/{id}/relay": {
+      "get": {
+        "operationId": "getNodeRelay",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RelayingRelay"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "api_key_wrong",
+                            "signed_out"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "needs_admin",
+                            "pin_required"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "node_not_found",
+                            "not_relaying"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "superseded",
+                            "worker_node"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "invalid"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "internal"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "session": [
+              "admin"
+            ]
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Get a Relay Node's Relay section: what it forwards, its traffic, its listeners and a pending move",
+        "tags": [
+          "relaying"
+        ],
+        "x-slipstream-access": "admin"
+      }
+    },
     "/nodes/{id}/restart": {
       "post": {
         "operationId": "restartNode",
@@ -96309,6 +98707,7 @@
                       "properties": {
                         "code": {
                           "enum": [
+                            "node_not_found",
                             "server_not_found"
                           ],
                           "type": "string"
@@ -96335,6 +98734,8 @@
                         "code": {
                           "enum": [
                             "exposure_exists",
+                            "port_taken",
+                            "relay_not_assigned",
                             "superseded",
                             "worker_node"
                           ],
@@ -96412,7 +98813,7 @@
             "apiKey": []
           }
         ],
-        "summary": "Set the UI and portal, or a Media Server, up for use away from home, and check it",
+        "summary": "Set the UI and portal, a Media Server or a named port up for use away from home, and check it",
         "tags": [
           "reachability"
         ],
@@ -96624,7 +99025,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ReachabilityExposurePublic"
+                "$ref": "#/components/schemas/ReachabilityExposureChange"
               }
             }
           },
@@ -96636,6 +99037,207 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ReachabilityExposureView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "api_key_wrong",
+                            "signed_out"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "needs_admin",
+                            "pin_required"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "exposure_not_found",
+                            "node_not_found"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "port_taken",
+                            "relay_not_assigned",
+                            "superseded",
+                            "worker_node"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "invalid",
+                            "public_not_url",
+                            "public_required"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "internal"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "session": [
+              "admin"
+            ]
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Change a Media Server's public address, whether a route goes through the Relay Node, or a named port, and check it again",
+        "tags": [
+          "reachability"
+        ],
+        "x-slipstream-access": "admin"
+      }
+    },
+    "/remote-access/exposures/{id}/plex-urls": {
+      "post": {
+        "operationId": "addPlexRelayUrls",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReachabilityPlexURLs"
                 }
               }
             },
@@ -96730,6 +99332,7 @@
                       "properties": {
                         "code": {
                           "enum": [
+                            "relay_not_assigned",
                             "superseded",
                             "worker_node"
                           ],
@@ -96756,9 +99359,7 @@
                       "properties": {
                         "code": {
                           "enum": [
-                            "invalid",
-                            "public_not_url",
-                            "public_required"
+                            "invalid"
                           ],
                           "type": "string"
                         }
@@ -96807,7 +99408,7 @@
             "apiKey": []
           }
         ],
-        "summary": "Change a Media Server's public address, and check it again",
+        "summary": "Add the Relay Node's addresses to a relayed Plex server's custom server access URLs",
         "tags": [
           "reachability"
         ],
@@ -97406,6 +100007,141 @@
           }
         ],
         "summary": "Change a Node's Remote access settings by key, all or none",
+        "tags": [
+          "reachability"
+        ],
+        "x-slipstream-access": "admin"
+      }
+    },
+    "/remote-access/relay-setup": {
+      "get": {
+        "operationId": "getRelaySetup",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReachabilityRelaySetup"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "api_key_wrong",
+                            "signed_out"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "needs_admin",
+                            "pin_required"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "superseded",
+                            "worker_node"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "internal"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "session": [
+              "admin"
+            ]
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Get what each step of setting up a Relay Node shows, and whether it is done",
         "tags": [
           "reachability"
         ],

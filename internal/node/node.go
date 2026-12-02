@@ -23,6 +23,8 @@ import (
 	// database: Windows and a container with TZ set.
 	_ "time/tzdata"
 
+	legolog "github.com/go-acme/lego/v5/log"
+
 	"github.com/jatassi/slipstream/internal/backups"
 	"github.com/jatassi/slipstream/internal/buildinfo"
 	"github.com/jatassi/slipstream/internal/contenttype"
@@ -54,6 +56,7 @@ import (
 	"github.com/jatassi/slipstream/internal/pairing"
 	"github.com/jatassi/slipstream/internal/ports/all"
 	"github.com/jatassi/slipstream/internal/ports/port"
+	"github.com/jatassi/slipstream/internal/relaying"
 	"github.com/jatassi/slipstream/internal/serving"
 	"github.com/jatassi/slipstream/internal/storing"
 	"github.com/jatassi/slipstream/internal/system"
@@ -279,6 +282,7 @@ type Node struct {
 	// served is the Controller's end of the Serve streams Serving Workers
 	// open.
 	served      *serving.Listener
+	relayed     *serving.RelayedListener
 	pairing     *pairing.Pairing
 	lockstep    *http.ServeMux
 	roleRand    *rand.Rand
@@ -313,6 +317,12 @@ type Node struct {
 	downloading *downloading.Node
 	// mediaLink is the running half's Media Server link holder.
 	mediaLink *mediaserverlink.Link
+	// relay is the running half's Relaying holder.
+	relay *relaying.Relay
+	// relayClient is the running half's side of the relay, and forwards
+	// the sink its Forward streams go to.
+	relayClient *relaying.Client
+	forwards    atomic.Pointer[relaying.Sink]
 	// converter runs this Node's ffmpeg, proofs are its test runs, and
 	// convert is the running half's Converting holder.
 	converter converting.Converter
@@ -438,6 +448,7 @@ func (n *Node) start(ctx context.Context) error {
 	}
 	n.logs = log
 	n.rootLog = log.Logger
+	legolog.SetDefault(n.rootLog.With("subsystem", "certificates"))
 	n.log = n.rootLog.With("subsystem", "node")
 	n.stack = newStack(n.log)
 	n.stack.OnStop("lock", func(context.Context) error {

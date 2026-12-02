@@ -129,6 +129,7 @@ export const getListNodesResponseMock = (
           "data-writable",
           "listener-up",
           "ffmpeg-runs",
+          "public-port",
         ] as const),
         ...(faker.datatype.boolean()
           ? {
@@ -141,6 +142,9 @@ export const getListNodesResponseMock = (
                 "ffmpeg_fails",
                 "no_gpu",
                 "ffmpeg_testing",
+                "port_taken",
+                "user_service",
+                "docker_bridge",
               ] as const),
             }
           : {}),
@@ -244,6 +248,7 @@ export const getGetRoleBoardResponseMock = (
                   "data-writable",
                   "listener-up",
                   "ffmpeg-runs",
+                  "public-port",
                 ] as const),
               }
             : {}),
@@ -289,6 +294,7 @@ export const getGetRoleBoardResponseMock = (
           "data-writable",
           "listener-up",
           "ffmpeg-runs",
+          "public-port",
         ] as const),
         ...(faker.datatype.boolean()
           ? {
@@ -301,6 +307,9 @@ export const getGetRoleBoardResponseMock = (
                 "ffmpeg_fails",
                 "no_gpu",
                 "ffmpeg_testing",
+                "port_taken",
+                "user_service",
+                "docker_bridge",
               ] as const),
             }
           : {}),
@@ -1152,6 +1161,7 @@ export const getGetTopologyResponseMock = (
     ...(faker.datatype.boolean() ? { dialer: faker.string.uuid() } : {}),
     ...(faker.datatype.boolean() ? { rttMs: faker.number.int() } : {}),
     state: faker.helpers.arrayElement(["up", "down", "mismatched"] as const),
+    ...(faker.datatype.boolean() ? { via: faker.string.uuid() } : {}),
   })),
   nodes: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
     controller: faker.datatype.boolean(),
@@ -1169,6 +1179,7 @@ export const getGetTopologyResponseMock = (
           "data-writable",
           "listener-up",
           "ffmpeg-runs",
+          "public-port",
         ] as const),
         ...(faker.datatype.boolean()
           ? {
@@ -1181,6 +1192,9 @@ export const getGetTopologyResponseMock = (
                 "ffmpeg_fails",
                 "no_gpu",
                 "ffmpeg_testing",
+                "port_taken",
+                "user_service",
+                "docker_bridge",
               ] as const),
             }
           : {}),
@@ -1189,6 +1203,15 @@ export const getGetTopologyResponseMock = (
           : {}),
       }),
     ),
+    ...(faker.datatype.boolean()
+      ? {
+          relaying: {
+            inBps: faker.number.int(),
+            open: faker.number.int(),
+            outBps: faker.number.int(),
+          },
+        }
+      : {}),
     resources: {
       ...(faker.datatype.boolean()
         ? {
@@ -1360,6 +1383,7 @@ export const getGetNodeResponseMock = (
         "data-writable",
         "listener-up",
         "ffmpeg-runs",
+        "public-port",
       ] as const),
       ...(faker.datatype.boolean()
         ? {
@@ -1372,6 +1396,9 @@ export const getGetNodeResponseMock = (
               "ffmpeg_fails",
               "no_gpu",
               "ffmpeg_testing",
+              "port_taken",
+              "user_service",
+              "docker_bridge",
             ] as const),
           }
         : {}),
@@ -1487,6 +1514,7 @@ export const getRenameNodeResponseMock = (
         "data-writable",
         "listener-up",
         "ffmpeg-runs",
+        "public-port",
       ] as const),
       ...(faker.datatype.boolean()
         ? {
@@ -1499,6 +1527,9 @@ export const getRenameNodeResponseMock = (
               "ffmpeg_fails",
               "no_gpu",
               "ffmpeg_testing",
+              "port_taken",
+              "user_service",
+              "docker_bridge",
             ] as const),
           }
         : {}),
@@ -1614,6 +1645,7 @@ export const getSetNodeDialResponseMock = (
         "data-writable",
         "listener-up",
         "ffmpeg-runs",
+        "public-port",
       ] as const),
       ...(faker.datatype.boolean()
         ? {
@@ -1626,6 +1658,9 @@ export const getSetNodeDialResponseMock = (
               "ffmpeg_fails",
               "no_gpu",
               "ffmpeg_testing",
+              "port_taken",
+              "user_service",
+              "docker_bridge",
             ] as const),
           }
         : {}),

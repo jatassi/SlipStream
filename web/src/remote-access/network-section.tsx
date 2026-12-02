@@ -112,10 +112,28 @@ function Ports({ network }: { network: ReachabilityNodeNetwork }) {
   );
 }
 
-function Machinery({ network }: { network: ReachabilityNodeNetwork }) {
+function Machinery({
+  network,
+  family,
+  onSave,
+}: {
+  network: ReachabilityNodeNetwork;
+  family: Field | undefined;
+  onSave: (value: unknown) => Promise<void>;
+}) {
   return (
-    <Details>
+    <Details fields>
       <div className="mt-2 flex flex-col gap-3">
+        {family !== undefined && (
+          <div className="flex flex-col gap-1">
+            <SettingGroup>
+              <SettingField field={family} onSave={onSave} />
+            </SettingGroup>
+            <p className="text-small text-muted">
+              The addresses {network.name} uses for its connections to your other Nodes.
+            </p>
+          </div>
+        )}
         <Addresses network={network} />
         <Ports network={network} />
       </div>
@@ -145,25 +163,30 @@ function useSave(nodeId: string) {
   };
 }
 
+const linkFamily = "reachability.linkFamily";
+
 /**
  * A Node's Network section: how it connects to the internet in no signal
- * colour, its two Remote access settings, and the addresses, listeners,
- * firewall answers, router and mappings under Details.
+ * colour, its Remote access settings, and under Details the address family
+ * of its connections to other Nodes and the machinery SlipStream read.
  */
 export function NetworkSection({ nodeId }: { nodeId: string }) {
   const network = useGetNodeNetworkSuspense(nodeId).data;
   const { settings } = useGetNodeNetworkSettingsSuspense(nodeId).data;
   const save = useSave(nodeId);
+  const family = settings.find((each) => each.key === linkFamily);
   return (
     <div className="flex max-w-[640px] flex-col gap-4">
       <p className="text-text">{network.line}</p>
       <Read network={network} />
       <SettingGroup>
-        {settings.map((field: Field) => (
-          <SettingField key={field.key} field={field} onSave={save(field.key)} />
-        ))}
+        {settings
+          .filter((each) => each.key !== linkFamily)
+          .map((each) => (
+            <SettingField key={each.key} field={each} onSave={save(each.key)} />
+          ))}
       </SettingGroup>
-      <Machinery network={network} />
+      <Machinery network={network} family={family} onSave={save(linkFamily)} />
     </div>
   );
 }

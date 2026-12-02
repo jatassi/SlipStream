@@ -398,7 +398,7 @@ func (j *judgment) run(s snapshot, l *line) {
 	v.Route = route
 	switch {
 	case route == tv1.Route_ROUTE_BOTH_DIAL:
-		v.State, v.Wait = Waiting, &Wait{Kind: NoRoute, Node: c.d.node}
+		v.State, v.Wait = Waiting, s.noRoute(c.d.node)
 	case c.aside != nil:
 		v.State, v.Wait = Waiting, c.aside
 	case c.recv.GetActive() && c.recv.GetRoute() == route && c.recv.GetMoving():
@@ -459,40 +459,75 @@ func (s snapshot) pairWait(ends ...role.NodeID) *Wait {
 	return nil
 }
 
+// noRoute is the wait of two Workers with no route left, naming dest,
+// the port to open on it and the Relay Node.
+func (s snapshot) noRoute(dest role.NodeID) *Wait {
+	w := &Wait{Kind: NoRoute, Node: dest, Port: LinkPort(s.peers[dest])}
+	if s.relay != nil {
+		w.Relay = &RelayWait{Name: s.relay.Name, Away: s.relay.Away()}
+	}
+	return w
+}
+
+// ladder is the routes key tries in order: either end dials, then the
+// Node link when an end is the Controller, else the Relay Node while one
+// is assigned.
+func (s snapshot) ladder(key pairKey) []tv1.Route {
+	l := []tv1.Route{tv1.Route_ROUTE_RECEIVER_DIALS, tv1.Route_ROUTE_SENDER_DIALS}
+	switch {
+	case s.ends[key.source].Controller || s.ends[key.dest].Controller:
+		l = append(l, tv1.Route_ROUTE_NODE_LINK)
+	case s.relay != nil:
+		l = append(l, tv1.Route_ROUTE_RELAY)
+	}
+	return l
+}
+
 // route is the active Transfer's route: the first on the ladder whose
 // dialer hasn't given it up, starting from the pair's last route while
 // that moved bytes within RouteRetry. It also returns when that start
 // expires, zero for never. No route left between two Workers is
-// BOTH_DIAL. A dialer's gave_up counts only from facts on that route or a
-// later one, so facts from before a flip can't skip a route.
+// BOTH_DIAL, and so is the Relay Node's rung while it is away, so a
+// receiver never gives it up for an outage. A dialer's gave_up counts only
+// from facts on that route or a later one, so facts from before a flip
+// can't skip a route.
 func (s snapshot) route(c candidate, key pairKey) (tv1.Route, time.Time) {
-	ladder := []tv1.Route{tv1.Route_ROUTE_RECEIVER_DIALS, tv1.Route_ROUTE_SENDER_DIALS}
-	if s.ends[key.source].Controller || s.ends[key.dest].Controller {
-		ladder = append(ladder, tv1.Route_ROUTE_NODE_LINK)
-	}
+	ladder := s.ladder(key)
 	var next time.Time
 	start := 0
-	if row, ok := s.pairs[key]; ok && row.Route != nil && *row.Route > 1 {
+	if row, ok := s.pairs[key]; ok && row.Route != nil {
 		if expiry := row.RouteAt.Time().Add(s.routeRetry); s.now.Before(expiry) {
-			if i := slices.Index(ladder, tv1.Route(*row.Route)); i >= 0 { //nolint:gosec // G115: the column checks it is 1, 2 or 3
+			if i := slices.Index(ladder, tv1.Route(*row.Route)); i > 0 { //nolint:gosec // G115: the column checks it is 1, 2, 3 or 5
 				start, next = i, expiry
 			}
 		}
 	}
 	send := s.sending(c.t)
 	for _, r := range ladder[start:] {
-		if !gaveUp(r, c.recv, send) {
+		if r == tv1.Route_ROUTE_RELAY && s.relay.Away() {
+			break
+		}
+		if !gaveUp(ladder, r, c.recv, send) {
 			return r, next
 		}
 	}
 	return tv1.Route_ROUTE_BOTH_DIAL, next
 }
 
-func gaveUp(r tv1.Route, recv *tv1.Receiving, send *tv1.Sending) bool {
-	if r == tv1.Route_ROUTE_SENDER_DIALS {
-		return send.GetRoute() >= r && slices.Contains(send.GetGaveUp(), r)
+// gaveUp is whether r's dialer gave it up, from facts on r or a route
+// past it on ladder. BOTH_DIAL is past every rung, and a route off the
+// ladder before every one.
+func gaveUp(ladder []tv1.Route, r tv1.Route, recv *tv1.Receiving, send *tv1.Sending) bool {
+	rank := func(at tv1.Route) int {
+		if at == tv1.Route_ROUTE_BOTH_DIAL {
+			return len(ladder)
+		}
+		return slices.Index(ladder, at)
 	}
-	return recv.GetActive() && recv.GetRoute() >= r && slices.Contains(recv.GetGaveUp(), r)
+	if r == tv1.Route_ROUTE_SENDER_DIALS {
+		return rank(send.GetRoute()) >= rank(r) && slices.Contains(send.GetGaveUp(), r)
+	}
+	return recv.GetActive() && rank(recv.GetRoute()) >= rank(r) && slices.Contains(recv.GetGaveUp(), r)
 }
 
 // activate puts the active Transfer in both ends' intents.

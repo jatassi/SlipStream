@@ -20,6 +20,7 @@ type settings struct {
 	SignupLinkLifetime setting.DurationField `json:"signupLinkLifetime"`
 	ResetLinkLifetime  setting.DurationField `json:"resetLinkLifetime"`
 	EmailLinkLifetime  setting.DurationField `json:"emailLinkLifetime"`
+	IPv6Prefix         setting.CountField    `json:"ipv6Prefix"`
 }
 
 type settingsPatch struct {
@@ -33,6 +34,7 @@ type settingsPatch struct {
 	SignupLinkLifetime api.Patch[int64] `json:"signupLinkLifetime,omitempty" doc:"Seconds; null resets it to its default"`
 	ResetLinkLifetime  api.Patch[int64] `json:"resetLinkLifetime,omitempty" doc:"Seconds; null resets it to its default"`
 	EmailLinkLifetime  api.Patch[int64] `json:"emailLinkLifetime,omitempty" doc:"Seconds; null resets it to its default"`
+	IPv6Prefix         api.Patch[int64] `json:"ipv6Prefix,omitempty" doc:"Bits; null resets it to its default"`
 }
 
 type settingsInput struct{ Body settingsPatch }
@@ -52,6 +54,7 @@ func settingsOf(o identity.SignInOverrides) *settingsOutput {
 		SignupLinkLifetime: identity.SignupLinkLifetime.Field(o.SignupLinkLifetime),
 		ResetLinkLifetime:  identity.ResetLinkLifetime.Field(o.ResetLinkLifetime),
 		EmailLinkLifetime:  identity.EmailLinkLifetime.Field(o.EmailLinkLifetime),
+		IPv6Prefix:         identity.IPv6Prefix.Field(o.IPv6Prefix),
 	}}
 }
 
@@ -83,6 +86,7 @@ func signInChange(b settingsPatch, stored identity.SignInOverrides) (identity.Si
 		{b.SignupLinkLifetime, identity.SignupLinkLifetime.Parse, nil, &c.SignupLinkLifetime},
 		{b.ResetLinkLifetime, identity.ResetLinkLifetime.Parse, nil, &c.ResetLinkLifetime},
 		{b.EmailLinkLifetime, identity.EmailLinkLifetime.Parse, nil, &c.EmailLinkLifetime},
+		{b.IPv6Prefix, identity.IPv6Prefix.Parse, nil, &c.IPv6Prefix},
 	} {
 		if !f.patch.Sent() {
 			continue

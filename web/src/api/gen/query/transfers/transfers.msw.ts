@@ -62,6 +62,7 @@ export const getListTransfersResponseMock = (
               "receiver_dials",
               "sender_dials",
               "node_link",
+              "relay",
             ] as const),
           }
         : {}),
@@ -185,6 +186,7 @@ export const getListTransferSpeedsResponseMock = (
               "receiver_dials",
               "sender_dials",
               "node_link",
+              "relay",
             ] as const),
           }
         : {}),
@@ -241,7 +243,12 @@ export const getGetTransferResponseMock = (
     : {}),
   ...(faker.datatype.boolean()
     ? {
-        route: faker.helpers.arrayElement(["receiver_dials", "sender_dials", "node_link"] as const),
+        route: faker.helpers.arrayElement([
+          "receiver_dials",
+          "sender_dials",
+          "node_link",
+          "relay",
+        ] as const),
       }
     : {}),
   source: {

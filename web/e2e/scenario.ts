@@ -36,6 +36,8 @@ export type Scenario =
   | "limited-tracker"
   | "subtitles"
   | "remote-own-proxy"
+  | "remote-relay"
+  | "remote-relay-move"
   | "conversion"
   | "requests"
   | "update-everywhere"

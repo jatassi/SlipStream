@@ -24,7 +24,8 @@ import (
 
 // dial connects from this Node as a player would: to each address of the
 // asked family that the host resolves to here, or to the vetted address,
-// through the outside dialer entry when it is set. It finishes TLS with
+// through the outside dialer entry when it is set. SCHEME_TCP stops once
+// connected, for a named port. Otherwise it finishes TLS with
 // the public host as SNI, records the chain whatever its validity, sends
 // one GET of the path without following a redirect, and keeps at most
 // timings.netfacts.read_bytes of the body.
@@ -37,7 +38,7 @@ func (n *Netfacts) dial(ctx context.Context, req *netv1.DialRequest) (*netv1.Dia
 	if port == 0 || uint32(port) != req.GetPort() {
 		return nil, fmt.Errorf("port %d", req.GetPort())
 	}
-	if req.GetScheme() != netv1.Scheme_SCHEME_HTTP && req.GetScheme() != netv1.Scheme_SCHEME_HTTPS {
+	if req.GetScheme() != netv1.Scheme_SCHEME_HTTP && req.GetScheme() != netv1.Scheme_SCHEME_HTTPS && req.GetScheme() != netv1.Scheme_SCHEME_TCP {
 		return nil, fmt.Errorf("scheme %v", req.GetScheme())
 	}
 	sni := req.GetSni()
@@ -45,7 +46,7 @@ func (n *Netfacts) dial(ctx context.Context, req *netv1.DialRequest) (*netv1.Dia
 	switch t := req.GetTarget().(type) {
 	case *netv1.DialRequest_Host:
 		sni = t.Host
-		r := n.resolve(ctx, t.Host)
+		r := n.resolve(ctx, &netv1.ResolveRequest{Host: t.Host})
 		raw, e := r.GetA(), r.GetErrorA()
 		if fam == netmodel.IPv6 {
 			raw, e = r.GetAaaa(), r.GetErrorAaaa()
@@ -85,6 +86,9 @@ func (n *Netfacts) attempt(ctx context.Context, at netip.AddrPort, fam netmodel.
 	}
 	defer func() { _ = conn.Close() }()
 	a.Stage = netv1.Stage_STAGE_CONNECTED
+	if scheme == netv1.Scheme_SCHEME_TCP {
+		return a
+	}
 	if scheme == netv1.Scheme_SCHEME_HTTPS {
 		tc := tls.Client(conn, &tls.Config{ServerName: sni, InsecureSkipVerify: true, MinVersion: tls.VersionTLS12}) //nolint:gosec // G402: the chain is verified below, so a bad one is recorded rather than refused
 		hctx, cancel := context.WithTimeout(ctx, n.cfg.Timings.TLS)

@@ -1,10 +1,12 @@
 import * as zod from "zod";
 
 import {
-  ReachabilityExposurePublic,
+  ReachabilityExposureChange,
   ReachabilityExposureView,
   ReachabilityNewExposure,
   ReachabilityNodeNetwork,
+  ReachabilityPlexURLs,
+  ReachabilityRelaySetup,
   ReachabilityRemoteAccess,
   ReachabilityRunStarted,
   ReachabilitySettingsBody,
@@ -17,7 +19,7 @@ import {
 export const GetRemoteAccessResponse = ReachabilityRemoteAccess;
 
 /**
- * @summary Set the UI and portal, or a Media Server, up for use away from home, and check it
+ * @summary Set the UI and portal, a Media Server or a named port up for use away from home, and check it
  */
 export const AddExposureBody = ReachabilityNewExposure;
 
@@ -33,15 +35,24 @@ export const RemoveExposureParams = zod.object({
 export const RemoveExposureResponse = zod.void();
 
 /**
- * @summary Change a Media Server's public address, and check it again
+ * @summary Change a Media Server's public address, whether a route goes through the Relay Node, or a named port, and check it again
  */
 export const EditExposureParams = zod.object({
   id: zod.uuid(),
 });
 
-export const EditExposureBody = ReachabilityExposurePublic;
+export const EditExposureBody = ReachabilityExposureChange;
 
 export const EditExposureResponse = ReachabilityExposureView;
+
+/**
+ * @summary Add the Relay Node's addresses to a relayed Plex server's custom server access URLs
+ */
+export const AddPlexRelayUrlsParams = zod.object({
+  id: zod.uuid(),
+});
+
+export const AddPlexRelayUrlsResponse = ReachabilityPlexURLs;
 
 /**
  * @summary Get a Node's Network section, read now with nothing sent outside the machine
@@ -71,6 +82,11 @@ export const PatchNodeNetworkSettingsParams = zod.object({
 export const PatchNodeNetworkSettingsBody = ReachabilitySettingsValues;
 
 export const PatchNodeNetworkSettingsResponse = ReachabilitySettingsBody;
+
+/**
+ * @summary Get what each step of setting up a Relay Node shows, and whether it is done
+ */
+export const GetRelaySetupResponse = ReachabilityRelaySetup;
 
 /**
  * @summary Check every route again, or one, with a fresh look at each Node's network

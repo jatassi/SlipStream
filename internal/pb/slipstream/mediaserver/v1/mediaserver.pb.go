@@ -1898,9 +1898,12 @@ type ExposedResponse struct {
 	Ipv6        *bool        `protobuf:"varint,6,opt,name=ipv6,proto3,oneof" json:"ipv6,omitempty"`
 	// problem is set when the server failed the call, and the rest is then
 	// empty.
-	Problem       *Problem `protobuf:"bytes,7,opt,name=problem,proto3" json:"problem,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Problem *Problem `protobuf:"bytes,7,opt,name=problem,proto3" json:"problem,omitempty"`
+	// allowed_networks is Plex's allowedNetworks, one entry per address or
+	// network.
+	AllowedNetworks []string `protobuf:"bytes,8,rep,name=allowed_networks,json=allowedNetworks,proto3" json:"allowed_networks,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *ExposedResponse) Reset() {
@@ -1982,6 +1985,119 @@ func (x *ExposedResponse) GetProblem() *Problem {
 	return nil
 }
 
+func (x *ExposedResponse) GetAllowedNetworks() []string {
+	if x != nil {
+		return x.AllowedNetworks
+	}
+	return nil
+}
+
+type SetCustomRequest struct {
+	state    protoimpl.MessageState `protogen:"open.v1"`
+	ServerId []byte                 `protobuf:"bytes,1,opt,name=server_id,json=serverId,proto3" json:"server_id,omitempty"`
+	// settings_version is as on AdvanceRequest.
+	SettingsVersion int64    `protobuf:"varint,2,opt,name=settings_version,json=settingsVersion,proto3" json:"settings_version,omitempty"`
+	Urls            []string `protobuf:"bytes,3,rep,name=urls,proto3" json:"urls,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *SetCustomRequest) Reset() {
+	*x = SetCustomRequest{}
+	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[26]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetCustomRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetCustomRequest) ProtoMessage() {}
+
+func (x *SetCustomRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[26]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SetCustomRequest.ProtoReflect.Descriptor instead.
+func (*SetCustomRequest) Descriptor() ([]byte, []int) {
+	return file_slipstream_mediaserver_v1_mediaserver_proto_rawDescGZIP(), []int{26}
+}
+
+func (x *SetCustomRequest) GetServerId() []byte {
+	if x != nil {
+		return x.ServerId
+	}
+	return nil
+}
+
+func (x *SetCustomRequest) GetSettingsVersion() int64 {
+	if x != nil {
+		return x.SettingsVersion
+	}
+	return 0
+}
+
+func (x *SetCustomRequest) GetUrls() []string {
+	if x != nil {
+		return x.Urls
+	}
+	return nil
+}
+
+type SetCustomResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// problem is set when the server failed the call.
+	Problem       *Problem `protobuf:"bytes,1,opt,name=problem,proto3" json:"problem,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SetCustomResponse) Reset() {
+	*x = SetCustomResponse{}
+	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[27]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetCustomResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetCustomResponse) ProtoMessage() {}
+
+func (x *SetCustomResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[27]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SetCustomResponse.ProtoReflect.Descriptor instead.
+func (*SetCustomResponse) Descriptor() ([]byte, []int) {
+	return file_slipstream_mediaserver_v1_mediaserver_proto_rawDescGZIP(), []int{27}
+}
+
+func (x *SetCustomResponse) GetProblem() *Problem {
+	if x != nil {
+		return x.Problem
+	}
+	return nil
+}
+
 // PlexMapping is Plex's /myplex/account mapping state.
 type PlexMapping struct {
 	state   protoimpl.MessageState `protogen:"open.v1"`
@@ -1996,7 +2112,7 @@ type PlexMapping struct {
 
 func (x *PlexMapping) Reset() {
 	*x = PlexMapping{}
-	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[26]
+	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2008,7 +2124,7 @@ func (x *PlexMapping) String() string {
 func (*PlexMapping) ProtoMessage() {}
 
 func (x *PlexMapping) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[26]
+	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2021,7 +2137,7 @@ func (x *PlexMapping) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PlexMapping.ProtoReflect.Descriptor instead.
 func (*PlexMapping) Descriptor() ([]byte, []int) {
-	return file_slipstream_mediaserver_v1_mediaserver_proto_rawDescGZIP(), []int{26}
+	return file_slipstream_mediaserver_v1_mediaserver_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *PlexMapping) GetState() string {
@@ -2061,7 +2177,7 @@ type MediaServerSecretsRequest struct {
 
 func (x *MediaServerSecretsRequest) Reset() {
 	*x = MediaServerSecretsRequest{}
-	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[27]
+	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2073,7 +2189,7 @@ func (x *MediaServerSecretsRequest) String() string {
 func (*MediaServerSecretsRequest) ProtoMessage() {}
 
 func (x *MediaServerSecretsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[27]
+	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2086,7 +2202,7 @@ func (x *MediaServerSecretsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MediaServerSecretsRequest.ProtoReflect.Descriptor instead.
 func (*MediaServerSecretsRequest) Descriptor() ([]byte, []int) {
-	return file_slipstream_mediaserver_v1_mediaserver_proto_rawDescGZIP(), []int{27}
+	return file_slipstream_mediaserver_v1_mediaserver_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *MediaServerSecretsRequest) GetServerId() []byte {
@@ -2107,7 +2223,7 @@ type MediaServerSecretsResponse struct {
 
 func (x *MediaServerSecretsResponse) Reset() {
 	*x = MediaServerSecretsResponse{}
-	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[28]
+	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2119,7 +2235,7 @@ func (x *MediaServerSecretsResponse) String() string {
 func (*MediaServerSecretsResponse) ProtoMessage() {}
 
 func (x *MediaServerSecretsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[28]
+	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2132,7 +2248,7 @@ func (x *MediaServerSecretsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MediaServerSecretsResponse.ProtoReflect.Descriptor instead.
 func (*MediaServerSecretsResponse) Descriptor() ([]byte, []int) {
-	return file_slipstream_mediaserver_v1_mediaserver_proto_rawDescGZIP(), []int{28}
+	return file_slipstream_mediaserver_v1_mediaserver_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *MediaServerSecretsResponse) GetCredential() *Credential {
@@ -2160,7 +2276,7 @@ type Identity struct {
 
 func (x *Identity) Reset() {
 	*x = Identity{}
-	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[29]
+	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2172,7 +2288,7 @@ func (x *Identity) String() string {
 func (*Identity) ProtoMessage() {}
 
 func (x *Identity) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[29]
+	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2185,7 +2301,7 @@ func (x *Identity) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Identity.ProtoReflect.Descriptor instead.
 func (*Identity) Descriptor() ([]byte, []int) {
-	return file_slipstream_mediaserver_v1_mediaserver_proto_rawDescGZIP(), []int{29}
+	return file_slipstream_mediaserver_v1_mediaserver_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *Identity) GetId() string {
@@ -2219,7 +2335,7 @@ type Credential struct {
 
 func (x *Credential) Reset() {
 	*x = Credential{}
-	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[30]
+	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2231,7 +2347,7 @@ func (x *Credential) String() string {
 func (*Credential) ProtoMessage() {}
 
 func (x *Credential) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[30]
+	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2244,7 +2360,7 @@ func (x *Credential) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Credential.ProtoReflect.Descriptor instead.
 func (*Credential) Descriptor() ([]byte, []int) {
-	return file_slipstream_mediaserver_v1_mediaserver_proto_rawDescGZIP(), []int{30}
+	return file_slipstream_mediaserver_v1_mediaserver_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *Credential) GetToken() string {
@@ -2274,7 +2390,7 @@ type Problem struct {
 
 func (x *Problem) Reset() {
 	*x = Problem{}
-	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[31]
+	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2286,7 +2402,7 @@ func (x *Problem) String() string {
 func (*Problem) ProtoMessage() {}
 
 func (x *Problem) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[31]
+	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2299,7 +2415,7 @@ func (x *Problem) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Problem.ProtoReflect.Descriptor instead.
 func (*Problem) Descriptor() ([]byte, []int) {
-	return file_slipstream_mediaserver_v1_mediaserver_proto_rawDescGZIP(), []int{31}
+	return file_slipstream_mediaserver_v1_mediaserver_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *Problem) GetReason() string {
@@ -2341,7 +2457,7 @@ type Library struct {
 
 func (x *Library) Reset() {
 	*x = Library{}
-	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[32]
+	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2353,7 +2469,7 @@ func (x *Library) String() string {
 func (*Library) ProtoMessage() {}
 
 func (x *Library) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[32]
+	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2366,7 +2482,7 @@ func (x *Library) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Library.ProtoReflect.Descriptor instead.
 func (*Library) Descriptor() ([]byte, []int) {
-	return file_slipstream_mediaserver_v1_mediaserver_proto_rawDescGZIP(), []int{32}
+	return file_slipstream_mediaserver_v1_mediaserver_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *Library) GetKey() string {
@@ -2410,7 +2526,7 @@ type Job struct {
 
 func (x *Job) Reset() {
 	*x = Job{}
-	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[33]
+	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2422,7 +2538,7 @@ func (x *Job) String() string {
 func (*Job) ProtoMessage() {}
 
 func (x *Job) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[33]
+	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2435,7 +2551,7 @@ func (x *Job) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Job.ProtoReflect.Descriptor instead.
 func (*Job) Descriptor() ([]byte, []int) {
-	return file_slipstream_mediaserver_v1_mediaserver_proto_rawDescGZIP(), []int{33}
+	return file_slipstream_mediaserver_v1_mediaserver_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *Job) GetWork() isJob_Work {
@@ -2586,7 +2702,7 @@ type JobChange struct {
 
 func (x *JobChange) Reset() {
 	*x = JobChange{}
-	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[34]
+	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2598,7 +2714,7 @@ func (x *JobChange) String() string {
 func (*JobChange) ProtoMessage() {}
 
 func (x *JobChange) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[34]
+	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2611,7 +2727,7 @@ func (x *JobChange) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use JobChange.ProtoReflect.Descriptor instead.
 func (*JobChange) Descriptor() ([]byte, []int) {
-	return file_slipstream_mediaserver_v1_mediaserver_proto_rawDescGZIP(), []int{34}
+	return file_slipstream_mediaserver_v1_mediaserver_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *JobChange) GetId() []byte {
@@ -2672,7 +2788,7 @@ type Refresh struct {
 
 func (x *Refresh) Reset() {
 	*x = Refresh{}
-	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[35]
+	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2684,7 +2800,7 @@ func (x *Refresh) String() string {
 func (*Refresh) ProtoMessage() {}
 
 func (x *Refresh) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[35]
+	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2697,7 +2813,7 @@ func (x *Refresh) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Refresh.ProtoReflect.Descriptor instead.
 func (*Refresh) Descriptor() ([]byte, []int) {
-	return file_slipstream_mediaserver_v1_mediaserver_proto_rawDescGZIP(), []int{35}
+	return file_slipstream_mediaserver_v1_mediaserver_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *Refresh) GetChanges() []*JobChange {
@@ -2716,7 +2832,7 @@ type Carry struct {
 
 func (x *Carry) Reset() {
 	*x = Carry{}
-	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[36]
+	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2728,7 +2844,7 @@ func (x *Carry) String() string {
 func (*Carry) ProtoMessage() {}
 
 func (x *Carry) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[36]
+	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2741,7 +2857,7 @@ func (x *Carry) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Carry.ProtoReflect.Descriptor instead.
 func (*Carry) Descriptor() ([]byte, []int) {
-	return file_slipstream_mediaserver_v1_mediaserver_proto_rawDescGZIP(), []int{36}
+	return file_slipstream_mediaserver_v1_mediaserver_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *Carry) GetChanges() []*JobChange {
@@ -2764,7 +2880,7 @@ type Fresh struct {
 
 func (x *Fresh) Reset() {
 	*x = Fresh{}
-	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[37]
+	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2776,7 +2892,7 @@ func (x *Fresh) String() string {
 func (*Fresh) ProtoMessage() {}
 
 func (x *Fresh) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[37]
+	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2789,7 +2905,7 @@ func (x *Fresh) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Fresh.ProtoReflect.Descriptor instead.
 func (*Fresh) Descriptor() ([]byte, []int) {
-	return file_slipstream_mediaserver_v1_mediaserver_proto_rawDescGZIP(), []int{37}
+	return file_slipstream_mediaserver_v1_mediaserver_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *Fresh) GetLibrary() string {
@@ -2837,7 +2953,7 @@ type Rescan struct {
 
 func (x *Rescan) Reset() {
 	*x = Rescan{}
-	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[38]
+	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2849,7 +2965,7 @@ func (x *Rescan) String() string {
 func (*Rescan) ProtoMessage() {}
 
 func (x *Rescan) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[38]
+	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2862,7 +2978,7 @@ func (x *Rescan) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Rescan.ProtoReflect.Descriptor instead.
 func (*Rescan) Descriptor() ([]byte, []int) {
-	return file_slipstream_mediaserver_v1_mediaserver_proto_rawDescGZIP(), []int{38}
+	return file_slipstream_mediaserver_v1_mediaserver_proto_rawDescGZIP(), []int{40}
 }
 
 func (x *Rescan) GetLibraries() []string {
@@ -2888,7 +3004,7 @@ type Lookup struct {
 
 func (x *Lookup) Reset() {
 	*x = Lookup{}
-	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[39]
+	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2900,7 +3016,7 @@ func (x *Lookup) String() string {
 func (*Lookup) ProtoMessage() {}
 
 func (x *Lookup) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[39]
+	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2913,7 +3029,7 @@ func (x *Lookup) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Lookup.ProtoReflect.Descriptor instead.
 func (*Lookup) Descriptor() ([]byte, []int) {
-	return file_slipstream_mediaserver_v1_mediaserver_proto_rawDescGZIP(), []int{39}
+	return file_slipstream_mediaserver_v1_mediaserver_proto_rawDescGZIP(), []int{41}
 }
 
 func (x *Lookup) GetPaths() []string {
@@ -2933,7 +3049,7 @@ type Index struct {
 
 func (x *Index) Reset() {
 	*x = Index{}
-	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[40]
+	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2945,7 +3061,7 @@ func (x *Index) String() string {
 func (*Index) ProtoMessage() {}
 
 func (x *Index) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[40]
+	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2958,7 +3074,7 @@ func (x *Index) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Index.ProtoReflect.Descriptor instead.
 func (*Index) Descriptor() ([]byte, []int) {
-	return file_slipstream_mediaserver_v1_mediaserver_proto_rawDescGZIP(), []int{40}
+	return file_slipstream_mediaserver_v1_mediaserver_proto_rawDescGZIP(), []int{42}
 }
 
 func (x *Index) GetLibrary() string {
@@ -2983,7 +3099,7 @@ type Libraries struct {
 
 func (x *Libraries) Reset() {
 	*x = Libraries{}
-	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[41]
+	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[43]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2995,7 +3111,7 @@ func (x *Libraries) String() string {
 func (*Libraries) ProtoMessage() {}
 
 func (x *Libraries) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[41]
+	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[43]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3008,7 +3124,7 @@ func (x *Libraries) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Libraries.ProtoReflect.Descriptor instead.
 func (*Libraries) Descriptor() ([]byte, []int) {
-	return file_slipstream_mediaserver_v1_mediaserver_proto_rawDescGZIP(), []int{41}
+	return file_slipstream_mediaserver_v1_mediaserver_proto_rawDescGZIP(), []int{43}
 }
 
 type Snapshot struct {
@@ -3022,7 +3138,7 @@ type Snapshot struct {
 
 func (x *Snapshot) Reset() {
 	*x = Snapshot{}
-	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[42]
+	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[44]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3034,7 +3150,7 @@ func (x *Snapshot) String() string {
 func (*Snapshot) ProtoMessage() {}
 
 func (x *Snapshot) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[42]
+	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[44]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3047,7 +3163,7 @@ func (x *Snapshot) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Snapshot.ProtoReflect.Descriptor instead.
 func (*Snapshot) Descriptor() ([]byte, []int) {
-	return file_slipstream_mediaserver_v1_mediaserver_proto_rawDescGZIP(), []int{42}
+	return file_slipstream_mediaserver_v1_mediaserver_proto_rawDescGZIP(), []int{44}
 }
 
 func (x *Snapshot) GetItem() *ItemKey {
@@ -3081,7 +3197,7 @@ type ItemKey struct {
 
 func (x *ItemKey) Reset() {
 	*x = ItemKey{}
-	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[43]
+	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[45]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3093,7 +3209,7 @@ func (x *ItemKey) String() string {
 func (*ItemKey) ProtoMessage() {}
 
 func (x *ItemKey) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[43]
+	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[45]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3106,7 +3222,7 @@ func (x *ItemKey) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ItemKey.ProtoReflect.Descriptor instead.
 func (*ItemKey) Descriptor() ([]byte, []int) {
-	return file_slipstream_mediaserver_v1_mediaserver_proto_rawDescGZIP(), []int{43}
+	return file_slipstream_mediaserver_v1_mediaserver_proto_rawDescGZIP(), []int{45}
 }
 
 func (x *ItemKey) GetItem() string {
@@ -3138,7 +3254,7 @@ type UserData struct {
 
 func (x *UserData) Reset() {
 	*x = UserData{}
-	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[44]
+	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[46]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3150,7 +3266,7 @@ func (x *UserData) String() string {
 func (*UserData) ProtoMessage() {}
 
 func (x *UserData) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[44]
+	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[46]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3163,7 +3279,7 @@ func (x *UserData) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UserData.ProtoReflect.Descriptor instead.
 func (*UserData) Descriptor() ([]byte, []int) {
-	return file_slipstream_mediaserver_v1_mediaserver_proto_rawDescGZIP(), []int{44}
+	return file_slipstream_mediaserver_v1_mediaserver_proto_rawDescGZIP(), []int{46}
 }
 
 func (x *UserData) GetUser() string {
@@ -3226,7 +3342,7 @@ type Outcome struct {
 
 func (x *Outcome) Reset() {
 	*x = Outcome{}
-	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[45]
+	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[47]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3238,7 +3354,7 @@ func (x *Outcome) String() string {
 func (*Outcome) ProtoMessage() {}
 
 func (x *Outcome) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[45]
+	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[47]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3251,7 +3367,7 @@ func (x *Outcome) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Outcome.ProtoReflect.Descriptor instead.
 func (*Outcome) Descriptor() ([]byte, []int) {
-	return file_slipstream_mediaserver_v1_mediaserver_proto_rawDescGZIP(), []int{45}
+	return file_slipstream_mediaserver_v1_mediaserver_proto_rawDescGZIP(), []int{47}
 }
 
 func (x *Outcome) GetChangeId() []byte {
@@ -3287,7 +3403,7 @@ type IndexEntry struct {
 
 func (x *IndexEntry) Reset() {
 	*x = IndexEntry{}
-	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[46]
+	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[48]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3299,7 +3415,7 @@ func (x *IndexEntry) String() string {
 func (*IndexEntry) ProtoMessage() {}
 
 func (x *IndexEntry) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[46]
+	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[48]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3312,7 +3428,7 @@ func (x *IndexEntry) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use IndexEntry.ProtoReflect.Descriptor instead.
 func (*IndexEntry) Descriptor() ([]byte, []int) {
-	return file_slipstream_mediaserver_v1_mediaserver_proto_rawDescGZIP(), []int{46}
+	return file_slipstream_mediaserver_v1_mediaserver_proto_rawDescGZIP(), []int{48}
 }
 
 func (x *IndexEntry) GetPath() string {
@@ -3366,7 +3482,7 @@ type MembersRequest struct {
 
 func (x *MembersRequest) Reset() {
 	*x = MembersRequest{}
-	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[47]
+	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[49]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3378,7 +3494,7 @@ func (x *MembersRequest) String() string {
 func (*MembersRequest) ProtoMessage() {}
 
 func (x *MembersRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[47]
+	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[49]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3391,7 +3507,7 @@ func (x *MembersRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MembersRequest.ProtoReflect.Descriptor instead.
 func (*MembersRequest) Descriptor() ([]byte, []int) {
-	return file_slipstream_mediaserver_v1_mediaserver_proto_rawDescGZIP(), []int{47}
+	return file_slipstream_mediaserver_v1_mediaserver_proto_rawDescGZIP(), []int{49}
 }
 
 func (x *MembersRequest) GetServerId() []byte {
@@ -3537,7 +3653,7 @@ type CreateUser struct {
 
 func (x *CreateUser) Reset() {
 	*x = CreateUser{}
-	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[48]
+	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[50]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3549,7 +3665,7 @@ func (x *CreateUser) String() string {
 func (*CreateUser) ProtoMessage() {}
 
 func (x *CreateUser) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[48]
+	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[50]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3562,7 +3678,7 @@ func (x *CreateUser) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateUser.ProtoReflect.Descriptor instead.
 func (*CreateUser) Descriptor() ([]byte, []int) {
-	return file_slipstream_mediaserver_v1_mediaserver_proto_rawDescGZIP(), []int{48}
+	return file_slipstream_mediaserver_v1_mediaserver_proto_rawDescGZIP(), []int{50}
 }
 
 func (x *CreateUser) GetName() string {
@@ -3582,7 +3698,7 @@ type RestrictUser struct {
 
 func (x *RestrictUser) Reset() {
 	*x = RestrictUser{}
-	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[49]
+	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[51]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3594,7 +3710,7 @@ func (x *RestrictUser) String() string {
 func (*RestrictUser) ProtoMessage() {}
 
 func (x *RestrictUser) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[49]
+	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[51]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3607,7 +3723,7 @@ func (x *RestrictUser) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RestrictUser.ProtoReflect.Descriptor instead.
 func (*RestrictUser) Descriptor() ([]byte, []int) {
-	return file_slipstream_mediaserver_v1_mediaserver_proto_rawDescGZIP(), []int{49}
+	return file_slipstream_mediaserver_v1_mediaserver_proto_rawDescGZIP(), []int{51}
 }
 
 func (x *RestrictUser) GetUserId() string {
@@ -3634,7 +3750,7 @@ type MemberPassword struct {
 
 func (x *MemberPassword) Reset() {
 	*x = MemberPassword{}
-	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[50]
+	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[52]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3646,7 +3762,7 @@ func (x *MemberPassword) String() string {
 func (*MemberPassword) ProtoMessage() {}
 
 func (x *MemberPassword) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[50]
+	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[52]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3659,7 +3775,7 @@ func (x *MemberPassword) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MemberPassword.ProtoReflect.Descriptor instead.
 func (*MemberPassword) Descriptor() ([]byte, []int) {
-	return file_slipstream_mediaserver_v1_mediaserver_proto_rawDescGZIP(), []int{50}
+	return file_slipstream_mediaserver_v1_mediaserver_proto_rawDescGZIP(), []int{52}
 }
 
 func (x *MemberPassword) GetUserId() string {
@@ -3686,7 +3802,7 @@ type RenameUser struct {
 
 func (x *RenameUser) Reset() {
 	*x = RenameUser{}
-	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[51]
+	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[53]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3698,7 +3814,7 @@ func (x *RenameUser) String() string {
 func (*RenameUser) ProtoMessage() {}
 
 func (x *RenameUser) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[51]
+	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[53]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3711,7 +3827,7 @@ func (x *RenameUser) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RenameUser.ProtoReflect.Descriptor instead.
 func (*RenameUser) Descriptor() ([]byte, []int) {
-	return file_slipstream_mediaserver_v1_mediaserver_proto_rawDescGZIP(), []int{51}
+	return file_slipstream_mediaserver_v1_mediaserver_proto_rawDescGZIP(), []int{53}
 }
 
 func (x *RenameUser) GetUserId() string {
@@ -3736,7 +3852,7 @@ type ListUsers struct {
 
 func (x *ListUsers) Reset() {
 	*x = ListUsers{}
-	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[52]
+	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[54]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3748,7 +3864,7 @@ func (x *ListUsers) String() string {
 func (*ListUsers) ProtoMessage() {}
 
 func (x *ListUsers) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[52]
+	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[54]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3761,7 +3877,7 @@ func (x *ListUsers) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListUsers.ProtoReflect.Descriptor instead.
 func (*ListUsers) Descriptor() ([]byte, []int) {
-	return file_slipstream_mediaserver_v1_mediaserver_proto_rawDescGZIP(), []int{52}
+	return file_slipstream_mediaserver_v1_mediaserver_proto_rawDescGZIP(), []int{54}
 }
 
 type ServerUser struct {
@@ -3776,7 +3892,7 @@ type ServerUser struct {
 
 func (x *ServerUser) Reset() {
 	*x = ServerUser{}
-	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[53]
+	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[55]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3788,7 +3904,7 @@ func (x *ServerUser) String() string {
 func (*ServerUser) ProtoMessage() {}
 
 func (x *ServerUser) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[53]
+	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[55]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3801,7 +3917,7 @@ func (x *ServerUser) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ServerUser.ProtoReflect.Descriptor instead.
 func (*ServerUser) Descriptor() ([]byte, []int) {
-	return file_slipstream_mediaserver_v1_mediaserver_proto_rawDescGZIP(), []int{53}
+	return file_slipstream_mediaserver_v1_mediaserver_proto_rawDescGZIP(), []int{55}
 }
 
 func (x *ServerUser) GetId() string {
@@ -3849,7 +3965,7 @@ type MembersResponse struct {
 
 func (x *MembersResponse) Reset() {
 	*x = MembersResponse{}
-	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[54]
+	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[56]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3861,7 +3977,7 @@ func (x *MembersResponse) String() string {
 func (*MembersResponse) ProtoMessage() {}
 
 func (x *MembersResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[54]
+	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[56]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3874,7 +3990,7 @@ func (x *MembersResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MembersResponse.ProtoReflect.Descriptor instead.
 func (*MembersResponse) Descriptor() ([]byte, []int) {
-	return file_slipstream_mediaserver_v1_mediaserver_proto_rawDescGZIP(), []int{54}
+	return file_slipstream_mediaserver_v1_mediaserver_proto_rawDescGZIP(), []int{56}
 }
 
 func (x *MembersResponse) GetUserId() string {
@@ -3915,7 +4031,7 @@ type NameRefused struct {
 
 func (x *NameRefused) Reset() {
 	*x = NameRefused{}
-	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[55]
+	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[57]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3927,7 +4043,7 @@ func (x *NameRefused) String() string {
 func (*NameRefused) ProtoMessage() {}
 
 func (x *NameRefused) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[55]
+	mi := &file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[57]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3940,7 +4056,7 @@ func (x *NameRefused) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use NameRefused.ProtoReflect.Descriptor instead.
 func (*NameRefused) Descriptor() ([]byte, []int) {
-	return file_slipstream_mediaserver_v1_mediaserver_proto_rawDescGZIP(), []int{55}
+	return file_slipstream_mediaserver_v1_mediaserver_proto_rawDescGZIP(), []int{57}
 }
 
 func (x *NameRefused) GetTaken() bool {
@@ -4111,7 +4227,7 @@ const file_slipstream_mediaserver_v1_mediaserver_proto_rawDesc = "" +
 	"\aproblem\x18\b \x01(\v2\".slipstream.mediaserver.v1.ProblemR\aproblemJ\x04\b\x06\x10\a\"X\n" +
 	"\x0eExposedRequest\x12\x1b\n" +
 	"\tserver_id\x18\x01 \x01(\fR\bserverId\x12)\n" +
-	"\x10settings_version\x18\x02 \x01(\x03R\x0fsettingsVersion\"\xac\x02\n" +
+	"\x10settings_version\x18\x02 \x01(\x03R\x0fsettingsVersion\"\xd7\x02\n" +
 	"\x0fExposedResponse\x12\x14\n" +
 	"\x05local\x18\x01 \x01(\tR\x05local\x12\x1b\n" +
 	"\x06remote\x18\x02 \x01(\bH\x00R\x06remote\x88\x01\x01\x12@\n" +
@@ -4119,9 +4235,16 @@ const file_slipstream_mediaserver_v1_mediaserver_proto_rawDesc = "" +
 	"\fmapping_root\x18\x04 \x01(\tR\vmappingRoot\x12\x16\n" +
 	"\x06custom\x18\x05 \x03(\tR\x06custom\x12\x17\n" +
 	"\x04ipv6\x18\x06 \x01(\bH\x01R\x04ipv6\x88\x01\x01\x12<\n" +
-	"\aproblem\x18\a \x01(\v2\".slipstream.mediaserver.v1.ProblemR\aproblemB\t\n" +
+	"\aproblem\x18\a \x01(\v2\".slipstream.mediaserver.v1.ProblemR\aproblem\x12)\n" +
+	"\x10allowed_networks\x18\b \x03(\tR\x0fallowedNetworksB\t\n" +
 	"\a_remoteB\a\n" +
-	"\x05_ipv6\"k\n" +
+	"\x05_ipv6\"n\n" +
+	"\x10SetCustomRequest\x12\x1b\n" +
+	"\tserver_id\x18\x01 \x01(\fR\bserverId\x12)\n" +
+	"\x10settings_version\x18\x02 \x01(\x03R\x0fsettingsVersion\x12\x12\n" +
+	"\x04urls\x18\x03 \x03(\tR\x04urls\"Q\n" +
+	"\x11SetCustomResponse\x12<\n" +
+	"\aproblem\x18\x01 \x01(\v2\".slipstream.mediaserver.v1.ProblemR\aproblem\"k\n" +
 	"\vPlexMapping\x12\x14\n" +
 	"\x05state\x18\x01 \x01(\tR\x05state\x12\x14\n" +
 	"\x05error\x18\x02 \x01(\tR\x05error\x12\x18\n" +
@@ -4259,13 +4382,14 @@ const file_slipstream_mediaserver_v1_mediaserver_proto_rawDesc = "" +
 	"\aproblem\x18\x04 \x01(\v2\".slipstream.mediaserver.v1.ProblemR\aproblem\"9\n" +
 	"\vNameRefused\x12\x14\n" +
 	"\x05taken\x18\x01 \x01(\bR\x05taken\x12\x14\n" +
-	"\x05reply\x18\x02 \x01(\tR\x05reply2\xee\x04\n" +
+	"\x05reply\x18\x02 \x01(\tR\x05reply2\xd6\x05\n" +
 	"\x16MediaServerLinkService\x12Z\n" +
 	"\x05Reach\x12'.slipstream.mediaserver.v1.ReachRequest\x1a(.slipstream.mediaserver.v1.ReachResponse\x12Z\n" +
 	"\x05Check\x12'.slipstream.mediaserver.v1.CheckRequest\x1a(.slipstream.mediaserver.v1.CheckResponse\x12]\n" +
 	"\x06SignIn\x12(.slipstream.mediaserver.v1.SignInRequest\x1a).slipstream.mediaserver.v1.SignInResponse\x12`\n" +
 	"\aAdvance\x12).slipstream.mediaserver.v1.AdvanceRequest\x1a*.slipstream.mediaserver.v1.AdvanceResponse\x12`\n" +
-	"\aExposed\x12).slipstream.mediaserver.v1.ExposedRequest\x1a*.slipstream.mediaserver.v1.ExposedResponse\x12`\n" +
+	"\aExposed\x12).slipstream.mediaserver.v1.ExposedRequest\x1a*.slipstream.mediaserver.v1.ExposedResponse\x12f\n" +
+	"\tSetCustom\x12+.slipstream.mediaserver.v1.SetCustomRequest\x1a,.slipstream.mediaserver.v1.SetCustomResponse\x12`\n" +
 	"\aMembers\x12).slipstream.mediaserver.v1.MembersRequest\x1a*.slipstream.mediaserver.v1.MembersResponse\x1a\x17\xc2\xf3\x18\x13\x1a\x11media-server-link2\xa7\x01\n" +
 	"\x19MediaServerControlService\x12\x81\x01\n" +
 	"\x12MediaServerSecrets\x124.slipstream.mediaserver.v1.MediaServerSecretsRequest\x1a5.slipstream.mediaserver.v1.MediaServerSecretsResponse\x1a\x06\xc2\xf3\x18\x02\b\x01B\x8a\x02\n" +
@@ -4283,7 +4407,7 @@ func file_slipstream_mediaserver_v1_mediaserver_proto_rawDescGZIP() []byte {
 	return file_slipstream_mediaserver_v1_mediaserver_proto_rawDescData
 }
 
-var file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes = make([]protoimpl.MessageInfo, 56)
+var file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes = make([]protoimpl.MessageInfo, 58)
 var file_slipstream_mediaserver_v1_mediaserver_proto_goTypes = []any{
 	(*Intent)(nil),                     // 0: slipstream.mediaserver.v1.Intent
 	(*Server)(nil),                     // 1: slipstream.mediaserver.v1.Server
@@ -4311,36 +4435,38 @@ var file_slipstream_mediaserver_v1_mediaserver_proto_goTypes = []any{
 	(*AdvanceResponse)(nil),            // 23: slipstream.mediaserver.v1.AdvanceResponse
 	(*ExposedRequest)(nil),             // 24: slipstream.mediaserver.v1.ExposedRequest
 	(*ExposedResponse)(nil),            // 25: slipstream.mediaserver.v1.ExposedResponse
-	(*PlexMapping)(nil),                // 26: slipstream.mediaserver.v1.PlexMapping
-	(*MediaServerSecretsRequest)(nil),  // 27: slipstream.mediaserver.v1.MediaServerSecretsRequest
-	(*MediaServerSecretsResponse)(nil), // 28: slipstream.mediaserver.v1.MediaServerSecretsResponse
-	(*Identity)(nil),                   // 29: slipstream.mediaserver.v1.Identity
-	(*Credential)(nil),                 // 30: slipstream.mediaserver.v1.Credential
-	(*Problem)(nil),                    // 31: slipstream.mediaserver.v1.Problem
-	(*Library)(nil),                    // 32: slipstream.mediaserver.v1.Library
-	(*Job)(nil),                        // 33: slipstream.mediaserver.v1.Job
-	(*JobChange)(nil),                  // 34: slipstream.mediaserver.v1.JobChange
-	(*Refresh)(nil),                    // 35: slipstream.mediaserver.v1.Refresh
-	(*Carry)(nil),                      // 36: slipstream.mediaserver.v1.Carry
-	(*Fresh)(nil),                      // 37: slipstream.mediaserver.v1.Fresh
-	(*Rescan)(nil),                     // 38: slipstream.mediaserver.v1.Rescan
-	(*Lookup)(nil),                     // 39: slipstream.mediaserver.v1.Lookup
-	(*Index)(nil),                      // 40: slipstream.mediaserver.v1.Index
-	(*Libraries)(nil),                  // 41: slipstream.mediaserver.v1.Libraries
-	(*Snapshot)(nil),                   // 42: slipstream.mediaserver.v1.Snapshot
-	(*ItemKey)(nil),                    // 43: slipstream.mediaserver.v1.ItemKey
-	(*UserData)(nil),                   // 44: slipstream.mediaserver.v1.UserData
-	(*Outcome)(nil),                    // 45: slipstream.mediaserver.v1.Outcome
-	(*IndexEntry)(nil),                 // 46: slipstream.mediaserver.v1.IndexEntry
-	(*MembersRequest)(nil),             // 47: slipstream.mediaserver.v1.MembersRequest
-	(*CreateUser)(nil),                 // 48: slipstream.mediaserver.v1.CreateUser
-	(*RestrictUser)(nil),               // 49: slipstream.mediaserver.v1.RestrictUser
-	(*MemberPassword)(nil),             // 50: slipstream.mediaserver.v1.MemberPassword
-	(*RenameUser)(nil),                 // 51: slipstream.mediaserver.v1.RenameUser
-	(*ListUsers)(nil),                  // 52: slipstream.mediaserver.v1.ListUsers
-	(*ServerUser)(nil),                 // 53: slipstream.mediaserver.v1.ServerUser
-	(*MembersResponse)(nil),            // 54: slipstream.mediaserver.v1.MembersResponse
-	(*NameRefused)(nil),                // 55: slipstream.mediaserver.v1.NameRefused
+	(*SetCustomRequest)(nil),           // 26: slipstream.mediaserver.v1.SetCustomRequest
+	(*SetCustomResponse)(nil),          // 27: slipstream.mediaserver.v1.SetCustomResponse
+	(*PlexMapping)(nil),                // 28: slipstream.mediaserver.v1.PlexMapping
+	(*MediaServerSecretsRequest)(nil),  // 29: slipstream.mediaserver.v1.MediaServerSecretsRequest
+	(*MediaServerSecretsResponse)(nil), // 30: slipstream.mediaserver.v1.MediaServerSecretsResponse
+	(*Identity)(nil),                   // 31: slipstream.mediaserver.v1.Identity
+	(*Credential)(nil),                 // 32: slipstream.mediaserver.v1.Credential
+	(*Problem)(nil),                    // 33: slipstream.mediaserver.v1.Problem
+	(*Library)(nil),                    // 34: slipstream.mediaserver.v1.Library
+	(*Job)(nil),                        // 35: slipstream.mediaserver.v1.Job
+	(*JobChange)(nil),                  // 36: slipstream.mediaserver.v1.JobChange
+	(*Refresh)(nil),                    // 37: slipstream.mediaserver.v1.Refresh
+	(*Carry)(nil),                      // 38: slipstream.mediaserver.v1.Carry
+	(*Fresh)(nil),                      // 39: slipstream.mediaserver.v1.Fresh
+	(*Rescan)(nil),                     // 40: slipstream.mediaserver.v1.Rescan
+	(*Lookup)(nil),                     // 41: slipstream.mediaserver.v1.Lookup
+	(*Index)(nil),                      // 42: slipstream.mediaserver.v1.Index
+	(*Libraries)(nil),                  // 43: slipstream.mediaserver.v1.Libraries
+	(*Snapshot)(nil),                   // 44: slipstream.mediaserver.v1.Snapshot
+	(*ItemKey)(nil),                    // 45: slipstream.mediaserver.v1.ItemKey
+	(*UserData)(nil),                   // 46: slipstream.mediaserver.v1.UserData
+	(*Outcome)(nil),                    // 47: slipstream.mediaserver.v1.Outcome
+	(*IndexEntry)(nil),                 // 48: slipstream.mediaserver.v1.IndexEntry
+	(*MembersRequest)(nil),             // 49: slipstream.mediaserver.v1.MembersRequest
+	(*CreateUser)(nil),                 // 50: slipstream.mediaserver.v1.CreateUser
+	(*RestrictUser)(nil),               // 51: slipstream.mediaserver.v1.RestrictUser
+	(*MemberPassword)(nil),             // 52: slipstream.mediaserver.v1.MemberPassword
+	(*RenameUser)(nil),                 // 53: slipstream.mediaserver.v1.RenameUser
+	(*ListUsers)(nil),                  // 54: slipstream.mediaserver.v1.ListUsers
+	(*ServerUser)(nil),                 // 55: slipstream.mediaserver.v1.ServerUser
+	(*MembersResponse)(nil),            // 56: slipstream.mediaserver.v1.MembersResponse
+	(*NameRefused)(nil),                // 57: slipstream.mediaserver.v1.NameRefused
 }
 var file_slipstream_mediaserver_v1_mediaserver_proto_depIdxs = []int32{
 	1,  // 0: slipstream.mediaserver.v1.Intent.servers:type_name -> slipstream.mediaserver.v1.Server
@@ -4362,63 +4488,66 @@ var file_slipstream_mediaserver_v1_mediaserver_proto_depIdxs = []int32{
 	6,  // 16: slipstream.mediaserver.v1.PlayChanged.received:type_name -> slipstream.mediaserver.v1.Received
 	7,  // 17: slipstream.mediaserver.v1.PlayChanged.audio_track:type_name -> slipstream.mediaserver.v1.Track
 	7,  // 18: slipstream.mediaserver.v1.PlayChanged.subtitle_track:type_name -> slipstream.mediaserver.v1.Track
-	29, // 19: slipstream.mediaserver.v1.ReachResponse.identity:type_name -> slipstream.mediaserver.v1.Identity
-	31, // 20: slipstream.mediaserver.v1.ReachResponse.problem:type_name -> slipstream.mediaserver.v1.Problem
-	30, // 21: slipstream.mediaserver.v1.CheckRequest.credential:type_name -> slipstream.mediaserver.v1.Credential
-	29, // 22: slipstream.mediaserver.v1.CheckResponse.identity:type_name -> slipstream.mediaserver.v1.Identity
-	32, // 23: slipstream.mediaserver.v1.CheckResponse.libraries:type_name -> slipstream.mediaserver.v1.Library
-	31, // 24: slipstream.mediaserver.v1.CheckResponse.problem:type_name -> slipstream.mediaserver.v1.Problem
-	30, // 25: slipstream.mediaserver.v1.SignInResponse.credential:type_name -> slipstream.mediaserver.v1.Credential
-	31, // 26: slipstream.mediaserver.v1.SignInResponse.problem:type_name -> slipstream.mediaserver.v1.Problem
-	33, // 27: slipstream.mediaserver.v1.AdvanceRequest.job:type_name -> slipstream.mediaserver.v1.Job
-	33, // 28: slipstream.mediaserver.v1.AdvanceResponse.job:type_name -> slipstream.mediaserver.v1.Job
-	45, // 29: slipstream.mediaserver.v1.AdvanceResponse.outcomes:type_name -> slipstream.mediaserver.v1.Outcome
-	46, // 30: slipstream.mediaserver.v1.AdvanceResponse.learned:type_name -> slipstream.mediaserver.v1.IndexEntry
-	32, // 31: slipstream.mediaserver.v1.AdvanceResponse.libraries:type_name -> slipstream.mediaserver.v1.Library
-	31, // 32: slipstream.mediaserver.v1.AdvanceResponse.problem:type_name -> slipstream.mediaserver.v1.Problem
-	26, // 33: slipstream.mediaserver.v1.ExposedResponse.mapping:type_name -> slipstream.mediaserver.v1.PlexMapping
-	31, // 34: slipstream.mediaserver.v1.ExposedResponse.problem:type_name -> slipstream.mediaserver.v1.Problem
-	30, // 35: slipstream.mediaserver.v1.MediaServerSecretsResponse.credential:type_name -> slipstream.mediaserver.v1.Credential
-	35, // 36: slipstream.mediaserver.v1.Job.refresh:type_name -> slipstream.mediaserver.v1.Refresh
-	36, // 37: slipstream.mediaserver.v1.Job.carry:type_name -> slipstream.mediaserver.v1.Carry
-	37, // 38: slipstream.mediaserver.v1.Job.fresh:type_name -> slipstream.mediaserver.v1.Fresh
-	38, // 39: slipstream.mediaserver.v1.Job.rescan:type_name -> slipstream.mediaserver.v1.Rescan
-	39, // 40: slipstream.mediaserver.v1.Job.lookup:type_name -> slipstream.mediaserver.v1.Lookup
-	40, // 41: slipstream.mediaserver.v1.Job.index:type_name -> slipstream.mediaserver.v1.Index
-	41, // 42: slipstream.mediaserver.v1.Job.libraries:type_name -> slipstream.mediaserver.v1.Libraries
-	42, // 43: slipstream.mediaserver.v1.JobChange.snapshot:type_name -> slipstream.mediaserver.v1.Snapshot
-	34, // 44: slipstream.mediaserver.v1.Refresh.changes:type_name -> slipstream.mediaserver.v1.JobChange
-	34, // 45: slipstream.mediaserver.v1.Carry.changes:type_name -> slipstream.mediaserver.v1.JobChange
-	43, // 46: slipstream.mediaserver.v1.Snapshot.item:type_name -> slipstream.mediaserver.v1.ItemKey
-	44, // 47: slipstream.mediaserver.v1.Snapshot.users:type_name -> slipstream.mediaserver.v1.UserData
-	43, // 48: slipstream.mediaserver.v1.IndexEntry.item:type_name -> slipstream.mediaserver.v1.ItemKey
-	48, // 49: slipstream.mediaserver.v1.MembersRequest.create_user:type_name -> slipstream.mediaserver.v1.CreateUser
-	49, // 50: slipstream.mediaserver.v1.MembersRequest.restrict_user:type_name -> slipstream.mediaserver.v1.RestrictUser
-	50, // 51: slipstream.mediaserver.v1.MembersRequest.member_password:type_name -> slipstream.mediaserver.v1.MemberPassword
-	51, // 52: slipstream.mediaserver.v1.MembersRequest.rename_user:type_name -> slipstream.mediaserver.v1.RenameUser
-	52, // 53: slipstream.mediaserver.v1.MembersRequest.list_users:type_name -> slipstream.mediaserver.v1.ListUsers
-	53, // 54: slipstream.mediaserver.v1.MembersResponse.users:type_name -> slipstream.mediaserver.v1.ServerUser
-	55, // 55: slipstream.mediaserver.v1.MembersResponse.name_refused:type_name -> slipstream.mediaserver.v1.NameRefused
-	31, // 56: slipstream.mediaserver.v1.MembersResponse.problem:type_name -> slipstream.mediaserver.v1.Problem
-	16, // 57: slipstream.mediaserver.v1.MediaServerLinkService.Reach:input_type -> slipstream.mediaserver.v1.ReachRequest
-	18, // 58: slipstream.mediaserver.v1.MediaServerLinkService.Check:input_type -> slipstream.mediaserver.v1.CheckRequest
-	20, // 59: slipstream.mediaserver.v1.MediaServerLinkService.SignIn:input_type -> slipstream.mediaserver.v1.SignInRequest
-	22, // 60: slipstream.mediaserver.v1.MediaServerLinkService.Advance:input_type -> slipstream.mediaserver.v1.AdvanceRequest
-	24, // 61: slipstream.mediaserver.v1.MediaServerLinkService.Exposed:input_type -> slipstream.mediaserver.v1.ExposedRequest
-	47, // 62: slipstream.mediaserver.v1.MediaServerLinkService.Members:input_type -> slipstream.mediaserver.v1.MembersRequest
-	27, // 63: slipstream.mediaserver.v1.MediaServerControlService.MediaServerSecrets:input_type -> slipstream.mediaserver.v1.MediaServerSecretsRequest
-	17, // 64: slipstream.mediaserver.v1.MediaServerLinkService.Reach:output_type -> slipstream.mediaserver.v1.ReachResponse
-	19, // 65: slipstream.mediaserver.v1.MediaServerLinkService.Check:output_type -> slipstream.mediaserver.v1.CheckResponse
-	21, // 66: slipstream.mediaserver.v1.MediaServerLinkService.SignIn:output_type -> slipstream.mediaserver.v1.SignInResponse
-	23, // 67: slipstream.mediaserver.v1.MediaServerLinkService.Advance:output_type -> slipstream.mediaserver.v1.AdvanceResponse
-	25, // 68: slipstream.mediaserver.v1.MediaServerLinkService.Exposed:output_type -> slipstream.mediaserver.v1.ExposedResponse
-	54, // 69: slipstream.mediaserver.v1.MediaServerLinkService.Members:output_type -> slipstream.mediaserver.v1.MembersResponse
-	28, // 70: slipstream.mediaserver.v1.MediaServerControlService.MediaServerSecrets:output_type -> slipstream.mediaserver.v1.MediaServerSecretsResponse
-	64, // [64:71] is the sub-list for method output_type
-	57, // [57:64] is the sub-list for method input_type
-	57, // [57:57] is the sub-list for extension type_name
-	57, // [57:57] is the sub-list for extension extendee
-	0,  // [0:57] is the sub-list for field type_name
+	31, // 19: slipstream.mediaserver.v1.ReachResponse.identity:type_name -> slipstream.mediaserver.v1.Identity
+	33, // 20: slipstream.mediaserver.v1.ReachResponse.problem:type_name -> slipstream.mediaserver.v1.Problem
+	32, // 21: slipstream.mediaserver.v1.CheckRequest.credential:type_name -> slipstream.mediaserver.v1.Credential
+	31, // 22: slipstream.mediaserver.v1.CheckResponse.identity:type_name -> slipstream.mediaserver.v1.Identity
+	34, // 23: slipstream.mediaserver.v1.CheckResponse.libraries:type_name -> slipstream.mediaserver.v1.Library
+	33, // 24: slipstream.mediaserver.v1.CheckResponse.problem:type_name -> slipstream.mediaserver.v1.Problem
+	32, // 25: slipstream.mediaserver.v1.SignInResponse.credential:type_name -> slipstream.mediaserver.v1.Credential
+	33, // 26: slipstream.mediaserver.v1.SignInResponse.problem:type_name -> slipstream.mediaserver.v1.Problem
+	35, // 27: slipstream.mediaserver.v1.AdvanceRequest.job:type_name -> slipstream.mediaserver.v1.Job
+	35, // 28: slipstream.mediaserver.v1.AdvanceResponse.job:type_name -> slipstream.mediaserver.v1.Job
+	47, // 29: slipstream.mediaserver.v1.AdvanceResponse.outcomes:type_name -> slipstream.mediaserver.v1.Outcome
+	48, // 30: slipstream.mediaserver.v1.AdvanceResponse.learned:type_name -> slipstream.mediaserver.v1.IndexEntry
+	34, // 31: slipstream.mediaserver.v1.AdvanceResponse.libraries:type_name -> slipstream.mediaserver.v1.Library
+	33, // 32: slipstream.mediaserver.v1.AdvanceResponse.problem:type_name -> slipstream.mediaserver.v1.Problem
+	28, // 33: slipstream.mediaserver.v1.ExposedResponse.mapping:type_name -> slipstream.mediaserver.v1.PlexMapping
+	33, // 34: slipstream.mediaserver.v1.ExposedResponse.problem:type_name -> slipstream.mediaserver.v1.Problem
+	33, // 35: slipstream.mediaserver.v1.SetCustomResponse.problem:type_name -> slipstream.mediaserver.v1.Problem
+	32, // 36: slipstream.mediaserver.v1.MediaServerSecretsResponse.credential:type_name -> slipstream.mediaserver.v1.Credential
+	37, // 37: slipstream.mediaserver.v1.Job.refresh:type_name -> slipstream.mediaserver.v1.Refresh
+	38, // 38: slipstream.mediaserver.v1.Job.carry:type_name -> slipstream.mediaserver.v1.Carry
+	39, // 39: slipstream.mediaserver.v1.Job.fresh:type_name -> slipstream.mediaserver.v1.Fresh
+	40, // 40: slipstream.mediaserver.v1.Job.rescan:type_name -> slipstream.mediaserver.v1.Rescan
+	41, // 41: slipstream.mediaserver.v1.Job.lookup:type_name -> slipstream.mediaserver.v1.Lookup
+	42, // 42: slipstream.mediaserver.v1.Job.index:type_name -> slipstream.mediaserver.v1.Index
+	43, // 43: slipstream.mediaserver.v1.Job.libraries:type_name -> slipstream.mediaserver.v1.Libraries
+	44, // 44: slipstream.mediaserver.v1.JobChange.snapshot:type_name -> slipstream.mediaserver.v1.Snapshot
+	36, // 45: slipstream.mediaserver.v1.Refresh.changes:type_name -> slipstream.mediaserver.v1.JobChange
+	36, // 46: slipstream.mediaserver.v1.Carry.changes:type_name -> slipstream.mediaserver.v1.JobChange
+	45, // 47: slipstream.mediaserver.v1.Snapshot.item:type_name -> slipstream.mediaserver.v1.ItemKey
+	46, // 48: slipstream.mediaserver.v1.Snapshot.users:type_name -> slipstream.mediaserver.v1.UserData
+	45, // 49: slipstream.mediaserver.v1.IndexEntry.item:type_name -> slipstream.mediaserver.v1.ItemKey
+	50, // 50: slipstream.mediaserver.v1.MembersRequest.create_user:type_name -> slipstream.mediaserver.v1.CreateUser
+	51, // 51: slipstream.mediaserver.v1.MembersRequest.restrict_user:type_name -> slipstream.mediaserver.v1.RestrictUser
+	52, // 52: slipstream.mediaserver.v1.MembersRequest.member_password:type_name -> slipstream.mediaserver.v1.MemberPassword
+	53, // 53: slipstream.mediaserver.v1.MembersRequest.rename_user:type_name -> slipstream.mediaserver.v1.RenameUser
+	54, // 54: slipstream.mediaserver.v1.MembersRequest.list_users:type_name -> slipstream.mediaserver.v1.ListUsers
+	55, // 55: slipstream.mediaserver.v1.MembersResponse.users:type_name -> slipstream.mediaserver.v1.ServerUser
+	57, // 56: slipstream.mediaserver.v1.MembersResponse.name_refused:type_name -> slipstream.mediaserver.v1.NameRefused
+	33, // 57: slipstream.mediaserver.v1.MembersResponse.problem:type_name -> slipstream.mediaserver.v1.Problem
+	16, // 58: slipstream.mediaserver.v1.MediaServerLinkService.Reach:input_type -> slipstream.mediaserver.v1.ReachRequest
+	18, // 59: slipstream.mediaserver.v1.MediaServerLinkService.Check:input_type -> slipstream.mediaserver.v1.CheckRequest
+	20, // 60: slipstream.mediaserver.v1.MediaServerLinkService.SignIn:input_type -> slipstream.mediaserver.v1.SignInRequest
+	22, // 61: slipstream.mediaserver.v1.MediaServerLinkService.Advance:input_type -> slipstream.mediaserver.v1.AdvanceRequest
+	24, // 62: slipstream.mediaserver.v1.MediaServerLinkService.Exposed:input_type -> slipstream.mediaserver.v1.ExposedRequest
+	26, // 63: slipstream.mediaserver.v1.MediaServerLinkService.SetCustom:input_type -> slipstream.mediaserver.v1.SetCustomRequest
+	49, // 64: slipstream.mediaserver.v1.MediaServerLinkService.Members:input_type -> slipstream.mediaserver.v1.MembersRequest
+	29, // 65: slipstream.mediaserver.v1.MediaServerControlService.MediaServerSecrets:input_type -> slipstream.mediaserver.v1.MediaServerSecretsRequest
+	17, // 66: slipstream.mediaserver.v1.MediaServerLinkService.Reach:output_type -> slipstream.mediaserver.v1.ReachResponse
+	19, // 67: slipstream.mediaserver.v1.MediaServerLinkService.Check:output_type -> slipstream.mediaserver.v1.CheckResponse
+	21, // 68: slipstream.mediaserver.v1.MediaServerLinkService.SignIn:output_type -> slipstream.mediaserver.v1.SignInResponse
+	23, // 69: slipstream.mediaserver.v1.MediaServerLinkService.Advance:output_type -> slipstream.mediaserver.v1.AdvanceResponse
+	25, // 70: slipstream.mediaserver.v1.MediaServerLinkService.Exposed:output_type -> slipstream.mediaserver.v1.ExposedResponse
+	27, // 71: slipstream.mediaserver.v1.MediaServerLinkService.SetCustom:output_type -> slipstream.mediaserver.v1.SetCustomResponse
+	56, // 72: slipstream.mediaserver.v1.MediaServerLinkService.Members:output_type -> slipstream.mediaserver.v1.MembersResponse
+	30, // 73: slipstream.mediaserver.v1.MediaServerControlService.MediaServerSecrets:output_type -> slipstream.mediaserver.v1.MediaServerSecretsResponse
+	66, // [66:74] is the sub-list for method output_type
+	58, // [58:66] is the sub-list for method input_type
+	58, // [58:58] is the sub-list for extension type_name
+	58, // [58:58] is the sub-list for extension extendee
+	0,  // [0:58] is the sub-list for field type_name
 }
 
 func init() { file_slipstream_mediaserver_v1_mediaserver_proto_init() }
@@ -4439,7 +4568,7 @@ func file_slipstream_mediaserver_v1_mediaserver_proto_init() {
 		(*Report_IndexHint)(nil),
 	}
 	file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[25].OneofWrappers = []any{}
-	file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[33].OneofWrappers = []any{
+	file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[35].OneofWrappers = []any{
 		(*Job_Refresh)(nil),
 		(*Job_Carry)(nil),
 		(*Job_Fresh)(nil),
@@ -4448,7 +4577,7 @@ func file_slipstream_mediaserver_v1_mediaserver_proto_init() {
 		(*Job_Index)(nil),
 		(*Job_Libraries)(nil),
 	}
-	file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[47].OneofWrappers = []any{
+	file_slipstream_mediaserver_v1_mediaserver_proto_msgTypes[49].OneofWrappers = []any{
 		(*MembersRequest_CreateUser)(nil),
 		(*MembersRequest_RestrictUser)(nil),
 		(*MembersRequest_MemberPassword)(nil),
@@ -4463,7 +4592,7 @@ func file_slipstream_mediaserver_v1_mediaserver_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_slipstream_mediaserver_v1_mediaserver_proto_rawDesc), len(file_slipstream_mediaserver_v1_mediaserver_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   56,
+			NumMessages:   58,
 			NumExtensions: 0,
 			NumServices:   2,
 		},

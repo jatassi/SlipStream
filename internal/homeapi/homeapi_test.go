@@ -122,6 +122,8 @@ type world struct {
 	grabsAdded int
 	// requested is the Items a Member asked for.
 	requested map[works.ItemID]bool
+	// relay is the Relay Node offline past the grace, nil while none is.
+	relay *home.RelayOutage
 }
 
 func newWorld(t *testing.T) *world {
@@ -191,6 +193,12 @@ func newWorld(t *testing.T) *world {
 	found := imports.New(imports.Config{Library: lib, Works: w.works, Files: shelf, Transfers: transfers.New(transfers.ControllerConfig{Library: lib})})
 	h := home.New(home.Config{
 		Library: lib, Moves: noMoves{}, Grabs: g, Imports: found, Works: w.works, Files: shelf, Clients: clients, Changed: heard[home.SettingsChanged]{&w.saved},
+		Relay: func() (home.RelayOutage, bool) {
+			if w.relay == nil {
+				return home.RelayOutage{}, false
+			}
+			return *w.relay, true
+		},
 	})
 	w.h, w.clients, w.found = h, clients, found
 	w.s = ownertest.Serve(t, lib, func(r *api.Router) {
@@ -356,6 +364,11 @@ func (w *world) importing(t *testing.T, grab grabs.GrabID, outcome, reason, hold
 }
 
 type reply struct {
+	Relay *struct {
+		NodeID string   `json:"nodeId"`
+		Name   string   `json:"name"`
+		Routes []string `json:"routes"`
+	} `json:"relay"`
 	Jobs struct {
 		Rows []struct {
 			Grab struct {
@@ -464,6 +477,20 @@ func TestJobsRunNearestAvailableFirstThenAskedForThenEarliestWithinAStop(t *test
 	}
 	if again := w.home(t, epoch); !slices.Equal(again.jobs(), want) {
 		t.Fatalf("a second read = %v, want the same order %v", again.jobs(), want)
+	}
+}
+
+// Home names the Relay Node and its routes while it is offline past the
+// grace, and no relay while none is.
+func TestHomeNamesAnOfflineRelayNodeAndItsRoutes(t *testing.T) {
+	w := newWorld(t)
+	if got := w.home(t, epoch).Relay; got != nil {
+		t.Fatalf("with no relay outage Home's relay is %+v, want null", got)
+	}
+	w.relay = &home.RelayOutage{Node: w.r.away, Name: "relay-fra", Routes: []string{"SlipStream", "Plex"}}
+	got := w.home(t, epoch).Relay
+	if got == nil || got.NodeID != w.r.away.String() || got.Name != "relay-fra" || !slices.Equal(got.Routes, []string{"SlipStream", "Plex"}) {
+		t.Fatalf("with relay-fra offline Home's relay is %+v, want relay-fra and its routes SlipStream and Plex", got)
 	}
 }
 

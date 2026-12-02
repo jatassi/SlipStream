@@ -7,8 +7,9 @@ import (
 )
 
 // limiter counts failed sign-in attempts per client in memory: an IPv4
-// address, or an IPv6 /64. Successes never count. The stored per-Account
-// hard stop is the durable bound; this only slows a sweep across Accounts.
+// address, or an IPv6 prefix of the IPv6Prefix setting's length. Successes
+// never count. The stored per-Account hard stop is the durable bound; this
+// only slows a sweep across Accounts.
 type limiter struct {
 	mu   sync.Mutex
 	keys map[netip.Prefix][]time.Time
@@ -18,12 +19,12 @@ const limiterCap = 65536
 
 func newLimiter() *limiter { return &limiter{keys: map[netip.Prefix][]time.Time{}} }
 
-func keyOf(a netip.Addr) netip.Prefix {
+func keyOf(a netip.Addr, v6 int) netip.Prefix {
 	a = a.Unmap()
 	if a.Is4() {
 		return netip.PrefixFrom(a, 32)
 	}
-	p, _ := a.Prefix(64)
+	p, _ := a.Prefix(v6)
 	return p
 }
 
@@ -36,20 +37,20 @@ func (l *limiter) recent(key netip.Prefix, window time.Duration, now time.Time) 
 	return times
 }
 
-func (l *limiter) blocked(a netip.Addr, limit int, window time.Duration, now time.Time) (time.Time, bool) {
+func (l *limiter) blocked(a netip.Addr, v6, limit int, window time.Duration, now time.Time) (time.Time, bool) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	times := l.recent(keyOf(a), window, now)
+	times := l.recent(keyOf(a, v6), window, now)
 	if len(times) < limit {
 		return time.Time{}, false
 	}
 	return times[len(times)-limit].Add(window), true
 }
 
-func (l *limiter) fail(a netip.Addr, limit int, window time.Duration, now time.Time) {
+func (l *limiter) fail(a netip.Addr, v6, limit int, window time.Duration, now time.Time) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	key := keyOf(a)
+	key := keyOf(a, v6)
 	times := l.recent(key, window, now)
 	if len(times) >= limit {
 		times = times[len(times)-limit+1:]
@@ -69,4 +70,10 @@ func (l *limiter) forgetStalest() {
 		}
 	}
 	delete(l.keys, stalest)
+}
+
+func (l *limiter) clear() {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	clear(l.keys)
 }

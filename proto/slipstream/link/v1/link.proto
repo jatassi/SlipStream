@@ -165,3 +165,39 @@ message FetchArtifactRequest {
 message FetchArtifactResponse {
   bytes data = 1;
 }
+
+enum Transport {
+  TRANSPORT_UNSPECIFIED = 0;
+  TRANSPORT_TCP = 1;
+  // UDP is framed on the stream as a big-endian uint16 length and the datagram.
+  TRANSPORT_UDP = 2;
+}
+
+// Forward is the header of stream kind 4. The Relay Node opens it on its
+// session to the Node a forward names. After the kind byte: a big-endian
+// uint16 length, then this message. Frozen.
+message Forward {
+  // the Exposure's 16-byte id
+  bytes forward_id = 1;
+  // plain, never ::ffff:-mapped
+  Address client = 2;
+  // the relay's listener the client reached
+  Address public = 3;
+  Transport transport = 4;
+}
+
+enum SpliceUse {
+  SPLICE_USE_UNSPECIFIED = 0;
+  SPLICE_USE_SESSION = 1;
+  SPLICE_USE_LANE = 2;
+}
+
+// Splice is the header of stream kind 5, framed as Forward is. A Node opens
+// it on its session to the relay; the relay opens the same kind on its
+// session to `to` with `from` set and copies bytes both ways. Frozen.
+message Splice {
+  bytes to = 1;
+  SpliceUse use = 2;
+  // set by the relay on the second leg, never read from the opener
+  bytes from = 3;
+}

@@ -8,6 +8,7 @@ import (
 
 	"github.com/jatassi/slipstream/internal/backups"
 	"github.com/jatassi/slipstream/internal/calendar"
+	"github.com/jatassi/slipstream/internal/certificates"
 	"github.com/jatassi/slipstream/internal/conversions"
 	"github.com/jatassi/slipstream/internal/downloadclients"
 	"github.com/jatassi/slipstream/internal/files"
@@ -34,6 +35,7 @@ import (
 	"github.com/jatassi/slipstream/internal/pairing"
 	"github.com/jatassi/slipstream/internal/reachability"
 	"github.com/jatassi/slipstream/internal/reconciling"
+	"github.com/jatassi/slipstream/internal/relaying"
 	"github.com/jatassi/slipstream/internal/requests"
 	"github.com/jatassi/slipstream/internal/role"
 	"github.com/jatassi/slipstream/internal/roots"
@@ -462,6 +464,22 @@ func (s surfaceNode) Reachability() (*reachability.Reachability, bool) {
 		return nil, false
 	}
 	return h.reachability, true
+}
+
+func (s surfaceNode) Certificates() (*certificates.Certificates, bool) {
+	h := s.n.half.Load()
+	if h == nil || h.certs == nil {
+		return nil, false
+	}
+	return h.certs, true
+}
+
+func (s surfaceNode) Relaying() (*relaying.Control, bool) {
+	h := s.n.half.Load()
+	if h == nil || h.relays == nil {
+		return nil, false
+	}
+	return h.relays, true
 }
 
 func (s surfaceNode) Notifications() (*notifications.Service, bool) {

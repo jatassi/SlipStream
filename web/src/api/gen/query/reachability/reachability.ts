@@ -22,6 +22,12 @@ import type {
   AddExposure409,
   AddExposure422,
   AddExposure500,
+  AddPlexRelayUrls401,
+  AddPlexRelayUrls403,
+  AddPlexRelayUrls404,
+  AddPlexRelayUrls409,
+  AddPlexRelayUrls422,
+  AddPlexRelayUrls500,
   DismissSuggestion401,
   DismissSuggestion403,
   DismissSuggestion404,
@@ -46,6 +52,10 @@ import type {
   GetNodeNetworkSettings409,
   GetNodeNetworkSettings422,
   GetNodeNetworkSettings500,
+  GetRelaySetup401,
+  GetRelaySetup403,
+  GetRelaySetup409,
+  GetRelaySetup500,
   GetRemoteAccess401,
   GetRemoteAccess403,
   GetRemoteAccess409,
@@ -65,10 +75,12 @@ import type {
   PatchRemoteAccessSettings409,
   PatchRemoteAccessSettings422,
   PatchRemoteAccessSettings500,
-  ReachabilityExposurePublic,
+  ReachabilityExposureChange,
   ReachabilityExposureView,
   ReachabilityNewExposure,
   ReachabilityNodeNetwork,
+  ReachabilityPlexURLs,
+  ReachabilityRelaySetup,
   ReachabilityRemoteAccess,
   ReachabilityRunStarted,
   ReachabilitySettingsBody,
@@ -239,7 +251,7 @@ export const getAddExposureUrl = () => {
 };
 
 /**
- * @summary Set the UI and portal, or a Media Server, up for use away from home, and check it
+ * @summary Set the UI and portal, a Media Server or a named port up for use away from home, and check it
  */
 export const addExposure = async (
   reachabilityNewExposure: ReachabilityNewExposure,
@@ -330,7 +342,7 @@ export type AddExposureMutationError = ErrorType<
 export type AddExposureMutationVariables = { data: ReachabilityNewExposure };
 
 /**
- * @summary Set the UI and portal, or a Media Server, up for use away from home, and check it
+ * @summary Set the UI and portal, a Media Server or a named port up for use away from home, and check it
  */
 export const useAddExposure = <
   TError = ErrorType<
@@ -472,11 +484,11 @@ export const getEditExposureUrl = (id: string) => {
 };
 
 /**
- * @summary Change a Media Server's public address, and check it again
+ * @summary Change a Media Server's public address, whether a route goes through the Relay Node, or a named port, and check it again
  */
 export const editExposure = async (
   id: string,
-  reachabilityExposurePublic: ReachabilityExposurePublic,
+  reachabilityExposureChange: ReachabilityExposureChange,
   options?: Parameters<typeof apiFetch>[1],
 ): Promise<ReachabilityExposureView> => {
   const getHeaders = (
@@ -502,7 +514,7 @@ export const editExposure = async (
     ...options,
     method: "PATCH",
     headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
-    body: JSON.stringify(reachabilityExposurePublic),
+    body: JSON.stringify(reachabilityExposureChange),
   });
 };
 
@@ -552,7 +564,7 @@ export const getEditExposureMutationOptions = <
 };
 
 export type EditExposureMutationResult = NonNullable<Awaited<ReturnType<typeof editExposure>>>;
-export type EditExposureMutationBody = ReachabilityExposurePublic;
+export type EditExposureMutationBody = ReachabilityExposureChange;
 export type EditExposureMutationError = ErrorType<
   | EditExposure401
   | EditExposure403
@@ -561,10 +573,10 @@ export type EditExposureMutationError = ErrorType<
   | EditExposure422
   | EditExposure500
 >;
-export type EditExposureMutationVariables = { id: string; data: ReachabilityExposurePublic };
+export type EditExposureMutationVariables = { id: string; data: ReachabilityExposureChange };
 
 /**
- * @summary Change a Media Server's public address, and check it again
+ * @summary Change a Media Server's public address, whether a route goes through the Relay Node, or a named port, and check it again
  */
 export const useEditExposure = <
   TError = ErrorType<
@@ -594,6 +606,114 @@ export const useEditExposure = <
   TContext
 > => {
   return useMutation(getEditExposureMutationOptions(options), queryClient);
+};
+export const getAddPlexRelayUrlsUrl = (id: string) => {
+  return `/api/v1/remote-access/exposures/${id}/plex-urls`;
+};
+
+/**
+ * @summary Add the Relay Node's addresses to a relayed Plex server's custom server access URLs
+ */
+export const addPlexRelayUrls = async (
+  id: string,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<ReachabilityPlexURLs> => {
+  return apiFetch<ReachabilityPlexURLs>(getAddPlexRelayUrlsUrl(id), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getAddPlexRelayUrlsMutationKey = () => ["addPlexRelayUrls"] as const;
+
+export const getAddPlexRelayUrlsMutationOptions = <
+  TError = ErrorType<
+    | AddPlexRelayUrls401
+    | AddPlexRelayUrls403
+    | AddPlexRelayUrls404
+    | AddPlexRelayUrls409
+    | AddPlexRelayUrls422
+    | AddPlexRelayUrls500
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof addPlexRelayUrls>>,
+    TError,
+    AddPlexRelayUrlsMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof addPlexRelayUrls>>,
+  TError,
+  AddPlexRelayUrlsMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAddPlexRelayUrlsMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof addPlexRelayUrls>>,
+    AddPlexRelayUrlsMutationVariables
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return addPlexRelayUrls(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AddPlexRelayUrlsMutationResult = NonNullable<
+  Awaited<ReturnType<typeof addPlexRelayUrls>>
+>;
+
+export type AddPlexRelayUrlsMutationError = ErrorType<
+  | AddPlexRelayUrls401
+  | AddPlexRelayUrls403
+  | AddPlexRelayUrls404
+  | AddPlexRelayUrls409
+  | AddPlexRelayUrls422
+  | AddPlexRelayUrls500
+>;
+export type AddPlexRelayUrlsMutationVariables = { id: string };
+
+/**
+ * @summary Add the Relay Node's addresses to a relayed Plex server's custom server access URLs
+ */
+export const useAddPlexRelayUrls = <
+  TError = ErrorType<
+    | AddPlexRelayUrls401
+    | AddPlexRelayUrls403
+    | AddPlexRelayUrls404
+    | AddPlexRelayUrls409
+    | AddPlexRelayUrls422
+    | AddPlexRelayUrls500
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof addPlexRelayUrls>>,
+      TError,
+      AddPlexRelayUrlsMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof addPlexRelayUrls>>,
+  TError,
+  AddPlexRelayUrlsMutationVariables,
+  TContext
+> => {
+  return useMutation(getAddPlexRelayUrlsMutationOptions(options), queryClient);
 };
 export const getGetNodeNetworkUrl = (id: string) => {
   return `/api/v1/remote-access/nodes/${id}`;
@@ -1058,6 +1178,122 @@ export const usePatchNodeNetworkSettings = <
 > => {
   return useMutation(getPatchNodeNetworkSettingsMutationOptions(options), queryClient);
 };
+export const getGetRelaySetupUrl = () => {
+  return `/api/v1/remote-access/relay-setup`;
+};
+
+/**
+ * @summary Get what each step of setting up a Relay Node shows, and whether it is done
+ */
+export const getRelaySetup = async (
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<ReachabilityRelaySetup> => {
+  return apiFetch<ReachabilityRelaySetup>(getGetRelaySetupUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetRelaySetupQueryKey = () => {
+  return [`/api/v1/remote-access/relay-setup`] as const;
+};
+
+export const getGetRelaySetupSuspenseQueryOptions = <
+  TData = Awaited<ReturnType<typeof getRelaySetup>>,
+  TError = ErrorType<GetRelaySetup401 | GetRelaySetup403 | GetRelaySetup409 | GetRelaySetup500>,
+>(options?: {
+  query?: Partial<
+    UseSuspenseQueryOptions<Awaited<ReturnType<typeof getRelaySetup>>, TError, TData>
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetRelaySetupQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getRelaySetup>>> = ({ signal }) =>
+    getRelaySetup({ signal, ...requestOptions });
+
+  return queryOptionsBuilder({
+    queryKey,
+    ...queryOptions,
+    queryFn: queryOptions?.queryFn ?? queryFn,
+  }) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof getRelaySetup>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  } & {
+    throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never };
+  };
+};
+
+export type GetRelaySetupSuspenseQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getRelaySetup>>
+>;
+export type GetRelaySetupSuspenseQueryError = ErrorType<
+  GetRelaySetup401 | GetRelaySetup403 | GetRelaySetup409 | GetRelaySetup500
+>;
+
+export function useGetRelaySetupSuspense<
+  TData = Awaited<ReturnType<typeof getRelaySetup>>,
+  TError = ErrorType<GetRelaySetup401 | GetRelaySetup403 | GetRelaySetup409 | GetRelaySetup500>,
+>(
+  options: {
+    query: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getRelaySetup>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetRelaySetupSuspense<
+  TData = Awaited<ReturnType<typeof getRelaySetup>>,
+  TError = ErrorType<GetRelaySetup401 | GetRelaySetup403 | GetRelaySetup409 | GetRelaySetup500>,
+>(
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getRelaySetup>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetRelaySetupSuspense<
+  TData = Awaited<ReturnType<typeof getRelaySetup>>,
+  TError = ErrorType<GetRelaySetup401 | GetRelaySetup403 | GetRelaySetup409 | GetRelaySetup500>,
+>(
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getRelaySetup>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary Get what each step of setting up a Relay Node shows, and whether it is done
+ */
+
+export function useGetRelaySetupSuspense<
+  TData = Awaited<ReturnType<typeof getRelaySetup>>,
+  TError = ErrorType<GetRelaySetup401 | GetRelaySetup403 | GetRelaySetup409 | GetRelaySetup500>,
+>(
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getRelaySetup>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetRelaySetupSuspenseQueryOptions(options);
+
+  const query = useSuspenseQuery(queryOptions, queryClient) as UseSuspenseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
 export const getRunRemoteAccessUrl = (params?: RunRemoteAccessParams) => {
   const normalizedParams = new URLSearchParams();
 

@@ -6,6 +6,7 @@ import (
 	"crypto/tls"
 	"errors"
 	"fmt"
+	"net"
 	"net/netip"
 	"sync"
 	"time"
@@ -21,9 +22,11 @@ const atCeiling = 64
 
 type keeper struct {
 	cancel context.CancelFunc
-	// target and refused are guarded by the link's lock.
-	target  Target
-	refused linkv1.RefusedReason
+	// The rest is guarded by the link's lock. held is set by Keep, and
+	// relay while a relay use is open and the key is a listed relay.
+	target      Target
+	refused     linkv1.RefusedReason
+	held, relay bool
 }
 
 // Keep holds a session to t, re-dialing after every end until Drop or
@@ -31,31 +34,58 @@ type keeper struct {
 func (l *Link) Keep(t Target) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
+	if k := l.keeperOf(t); k != nil {
+		k.target, k.held = t, true
+	}
+}
+
+// keeperOf is t's keeper, started if t has none, or nil once the link is
+// closed. Callers hold l.mu.
+func (l *Link) keeperOf(t Target) *keeper {
 	if l.closed {
-		return
+		return nil
 	}
 	if k := l.kept[t.Key]; k != nil {
-		k.target = t
-		return
+		return k
 	}
 	ctx, cancel := context.WithCancel(l.ctx)
 	k := &keeper{cancel: cancel, target: t}
 	l.kept[t.Key] = k
 	l.wg.Go(func() { l.keep(ctx, k) })
+	return k
 }
 
-// Drop stops keeping key and closes its session.
+// Drop stops keeping key and closes its session, unless a relay use still
+// keeps it.
 func (l *Link) Drop(key Key) {
 	l.mu.Lock()
-	if k := l.kept[key]; k != nil {
-		k.cancel()
-		delete(l.kept, key)
-		if k.refused != 0 && l.live[key] == nil {
-			l.publish(Change{Key: key, State: Down{}})
-		}
+	k := l.kept[key]
+	if k == nil {
+		l.mu.Unlock()
+		l.Reset(key)
+		return
 	}
+	k.held = false
+	stopped := l.release(k)
 	l.mu.Unlock()
-	l.Reset(key)
+	if stopped {
+		l.Reset(key)
+	}
+}
+
+// release stops k once neither Keep nor a relay use holds it, and reports
+// whether it did. Callers hold l.mu and close the key's session.
+func (l *Link) release(k *keeper) bool {
+	if k.held || k.relay {
+		return false
+	}
+	key := k.target.Key
+	k.cancel()
+	delete(l.kept, key)
+	if k.refused != 0 && l.live[key] == nil {
+		l.publish(Change{Key: key, State: Down{}})
+	}
+	return true
 }
 
 // Reset closes key's live session and leaves its keeper, which dials
@@ -96,36 +126,89 @@ func (l *Link) down(key Key) Down {
 // Welcome resets the attempt count, and a refused Hello waits at
 // redial_max, logged once per change.
 func (l *Link) keep(ctx context.Context, k *keeper) {
-	var n int
-	var refusal string
+	var st keeping
+	defer st.holdRelay(l, false)
 	for {
-		l.mu.Lock()
-		t := k.target
-		s := l.live[t.Key]
-		l.mu.Unlock()
-		if s == nil {
-			var err error
-			s, err = l.attempt(ctx, t)
-			if l.turnedAway(k, err, &refusal) {
-				n = atCeiling
-			}
-		}
-		if s != nil {
-			n = 0
+		if s := l.reach(ctx, k, &st); s != nil && !s.spliced() {
+			st.n = 0
 			select {
 			case <-s.mux.Done():
 			case <-ctx.Done():
 				return
 			}
 		}
-		wait := time.NewTimer(backoff.Delay(l.cfg.Timings.RedialMin, l.cfg.Timings.RedialMax, n, l.cfg.Rand))
-		n++
+		wait := time.NewTimer(backoff.Delay(l.cfg.Timings.RedialMin, l.cfg.Timings.RedialMax, st.n, l.cfg.Rand))
+		st.n++
 		select {
 		case <-wait.C:
 		case <-ctx.Done():
 			wait.Stop()
 			return
 		}
+	}
+}
+
+// keeping is one keeper's loop state.
+type keeping struct {
+	// n counts attempts since the last direct session.
+	n       int
+	refusal string
+	// failingSince is the first failed direct attempt since the last
+	// direct session, zero while one is live.
+	failingSince time.Time
+	// releaseRelay is set while the keeper holds a relay use.
+	releaseRelay func()
+}
+
+// reach returns k's live session, attempting direct when it has none or a
+// spliced one. Once direct attempts to a Spliceable target have failed for
+// DirectAfter it holds a relay use and, with no session, splices one
+// through the relay.
+func (l *Link) reach(ctx context.Context, k *keeper, st *keeping) *session {
+	l.mu.Lock()
+	t := k.target
+	s := l.live[t.Key]
+	l.mu.Unlock()
+	if s == nil || s.spliced() {
+		direct, err := l.attempt(ctx, t)
+		l.noteAttempt(k, st, err)
+		if direct != nil {
+			s = direct
+		}
+	}
+	switch {
+	case s != nil && !s.spliced():
+		st.failingSince = time.Time{}
+	case st.failingSince.IsZero():
+		st.failingSince = time.Now()
+	}
+	splicing := t.Spliceable && !st.failingSince.IsZero() && time.Since(st.failingSince) >= l.cfg.DirectAfter
+	st.holdRelay(l, splicing)
+	if splicing && s == nil {
+		var err error
+		s, err = l.spliceSession(ctx, t.Key)
+		l.noteAttempt(k, st, err)
+	}
+	return s
+}
+
+// noteAttempt records how k's peer answered an attempt, waiting at
+// redial_max after a refusal.
+func (l *Link) noteAttempt(k *keeper, st *keeping, err error) {
+	if l.turnedAway(k, err, &st.refusal) {
+		st.n = atCeiling
+	}
+}
+
+// holdRelay takes a relay use when hold and none is held, and releases
+// the one held when not.
+func (st *keeping) holdRelay(l *Link, hold bool) {
+	switch {
+	case hold && st.releaseRelay == nil:
+		st.releaseRelay = l.UseRelay()
+	case !hold && st.releaseRelay != nil:
+		st.releaseRelay()
+		st.releaseRelay = nil
 	}
 }
 
@@ -311,18 +394,26 @@ func (l *Link) dialSession(ctx context.Context, addrs Addresses, pin func(Key) e
 	if err != nil {
 		return nil, err
 	}
-	return l.start(c, tc, true)
+	return l.start(c, tc, true, Key{})
 }
 
-// race dials every address, IPv6 at once and IPv4 after fallback_delay
-// unless an IPv6 dial connected first, or at once when every IPv6 dial
-// failed, and runs TLS with cfg on each. The first connection through TLS
-// wins and the rest are closed.
+// race dials every address of the families SetDialing allows, IPv6 at
+// once and IPv4 after fallback_delay unless an IPv6 dial connected first,
+// or at once when every IPv6 dial failed, and runs TLS with cfg on each.
+// IPv6 dials leave from Dialing.Source6 when it is set, and one that
+// can't fails its leg. The first connection through TLS wins and the rest
+// are closed.
 func (l *Link) race(ctx context.Context, addrs Addresses, cfg *tls.Config) (*counted, *tls.Conn, error) {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
-	v6, v4 := addrs.families()
-	r := &racer{l: l, ctx: ctx, cfg: cfg, results: make(chan dialed, len(v6)+len(v4)), connected6: make(chan struct{}, len(v6))}
+	l.mu.Lock()
+	d := l.dialing
+	l.mu.Unlock()
+	v6, v4 := d.families(addrs)
+	if len(v6)+len(v4) == 0 {
+		return nil, nil, errNoFamily
+	}
+	r := &racer{l: l, ctx: ctx, cfg: cfg, source6: d.Source6, results: make(chan dialed, len(v6)+len(v4)), connected6: make(chan struct{}, len(v6))}
 	r.dial(v6, true)
 	pending, failed6, connected := len(v6), 0, false
 	startV4 := func() {
@@ -367,6 +458,7 @@ type racer struct {
 	l          *Link
 	ctx        context.Context
 	cfg        *tls.Config
+	source6    netip.Addr
 	results    chan dialed
 	connected6 chan struct{}
 
@@ -390,7 +482,13 @@ func (r *racer) dial(addrs []netip.AddrPort, ipv6 bool) {
 }
 
 func (r *racer) connect(a netip.AddrPort, ipv6 bool) dialed {
-	raw, err := r.l.cfg.Net.DialContext(r.ctx, "tcp", a.String())
+	var raw net.Conn
+	var err error
+	if ipv6 && r.source6.IsValid() {
+		raw, err = r.l.cfg.Net.DialFrom(r.ctx, "tcp6", r.source6, a.String())
+	} else {
+		raw, err = r.l.cfg.Net.DialContext(r.ctx, "tcp", a.String())
+	}
 	if err != nil {
 		return dialed{err: fmt.Errorf("dial %s: %w", a, err), ipv6: ipv6}
 	}
@@ -417,4 +515,5 @@ func (r *racer) connect(a netip.AddrPort, ipv6 bool) dialed {
 var (
 	errLostRace = errors.New("another address connected first")
 	errClosed   = errors.New("the link is closed")
+	errNoFamily = errors.New("the peer has no address in the family this Node connects over")
 )

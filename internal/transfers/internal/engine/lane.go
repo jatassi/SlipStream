@@ -21,7 +21,7 @@ const maxFrame = ChunkSize + 64<<10
 
 // lane is one connection carrying one Transfer's frames, each a uvarint
 // length and then a Frame: a TLS lane on route 1 or 2, a kind-2 stream on
-// the Node link on route 3.
+// the Node link on route 3, a TLS lane in a splice on route 5.
 type lane struct {
 	c     net.Conn
 	r     *bufio.Reader
@@ -153,7 +153,7 @@ func holds(route, lane tv1.Route) bool {
 func dials(side tv1.Side, route tv1.Route) tv1.Route {
 	receiver := side == tv1.Side_SIDE_RECEIVE
 	switch route {
-	case tv1.Route_ROUTE_RECEIVER_DIALS, tv1.Route_ROUTE_NODE_LINK:
+	case tv1.Route_ROUTE_RECEIVER_DIALS, tv1.Route_ROUTE_NODE_LINK, tv1.Route_ROUTE_RELAY:
 		if receiver {
 			return route
 		}

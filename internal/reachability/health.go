@@ -22,8 +22,8 @@ const pageHref = "/nodes/remote-access"
 
 // HealthSource raises one warning per route whose verdict has rested on a
 // failing check for Warn in Health after, and holds it unsure while the
-// route's origin is away. A Not tested verdict never fails, so it never
-// raises one.
+// route's origin, or the relay its route goes through, is away. A Not
+// tested verdict never fails, so it never raises one.
 func (r *Reachability) HealthSource() health.Source {
 	return health.Source{Answer: r.healthAnswer}
 }
@@ -54,11 +54,14 @@ func (r *Reachability) healthAnswer(ctx context.Context) (health.Answer, error) 
 				continue
 			}
 			says := health.Says{Subject: subject[id], Text: words.Title(*res.judged.Fix()), Action: health.LinkAction(pageHref, "Open Remote access")}
-			key := health.Key(id.String())
+			key, relay := health.Key(id.String()), relayNodeOf(res.judged)
 			due := res.failingAt.Add(s.warnAfter)
 			switch {
 			case !r.cfg.Roster.InStep(res.origin):
 				says.Text = words.Skipped(res.origin, res.judgedAt.In(r.cfg.Zone).Format("15:04"))
+				a.Unsure = append(a.Unsure, health.Unsure{Key: key, Says: says})
+			case !relay.IsZero() && !r.cfg.Roster.InStep(relay):
+				says.Text = words.RelayAway(relay)
 				a.Unsure = append(a.Unsure, health.Unsure{Key: key, Says: says})
 			case !now.Before(due):
 				a.Items = append(a.Items, health.Item{Key: key, Level: health.Warn, Says: says})

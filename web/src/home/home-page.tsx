@@ -32,7 +32,7 @@ export function HomePage() {
   return (
     <Page title="Home" action={<HomeMenu />}>
       <HomeStatus summary={summary} counts={counts} report={report} />
-      <NeedsYou needsYou={summary.needsYou} types={contentTypes} />
+      <NeedsYou needsYou={summary.needsYou} relay={summary.relay} types={contentTypes} />
       <Jobs
         jobs={summary.jobs}
         names={namesOf(labels)}

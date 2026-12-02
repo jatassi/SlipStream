@@ -1,4 +1,5 @@
 import type {
+  NodesRelaying,
   NodesRoleBoard,
   NodesRoleView,
   NodesRoleViewState,
@@ -64,6 +65,8 @@ export type NodeRow = {
   readonly television: boolean;
   /** How many Conversions it runs, as the latest conversions.live sample said. */
   readonly converting: number;
+  /** What it forwards now, while it has the Relaying Role and is connected. */
+  readonly relaying: NodesRelaying | undefined;
 };
 
 /** How much of a torrent is down, as a whole percent. */
@@ -77,6 +80,8 @@ export type LinkRow = {
   /** Which end dialed the live session; absent while the link is down. */
   readonly dialer?: "controller" | "worker";
   readonly rttMs?: number;
+  /** The Relay Node the live session runs through; absent while it runs direct or is down. */
+  readonly via?: string;
 };
 
 export type Landing = {
@@ -162,6 +167,7 @@ function rowOf(
     listening: !node.probes.some(({ probe, fit }) => probe === "listener-up" && fit === "fails"),
     television: node.television,
     converting,
+    relaying: node.relaying,
   };
 }
 
@@ -199,6 +205,7 @@ export function landingOf(
         ? {}
         : { dialer: link.dialer === link.a ? "controller" : "worker" }),
       ...(link.rttMs === undefined ? {} : { rttMs: link.rttMs }),
+      ...(link.via === undefined ? {} : { via: link.via }),
     })),
   };
 }

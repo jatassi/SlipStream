@@ -219,10 +219,6 @@
     fill: var(--ground);
   }
 
-  .diagram .cpu-cell {
-    fill: var(--anatomy-faint);
-  }
-
   .diagram .port-led {
     fill: var(--anatomy-lo);
   }

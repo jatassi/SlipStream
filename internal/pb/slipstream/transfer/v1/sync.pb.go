@@ -77,7 +77,8 @@ func (Side) EnumDescriptor() ([]byte, []int) {
 
 // Route is who opens a Transfer's lanes. BOTH_DIAL is the no-route wait
 // between two Workers: each end keeps trying its own direction at its
-// retry pace.
+// retry pace. RELAY runs the lanes as splices through the Relay Node, which
+// the receiver opens.
 type Route int32
 
 const (
@@ -86,6 +87,7 @@ const (
 	Route_ROUTE_SENDER_DIALS   Route = 2
 	Route_ROUTE_NODE_LINK      Route = 3
 	Route_ROUTE_BOTH_DIAL      Route = 4
+	Route_ROUTE_RELAY          Route = 5
 )
 
 // Enum value maps for Route.
@@ -96,6 +98,7 @@ var (
 		2: "ROUTE_SENDER_DIALS",
 		3: "ROUTE_NODE_LINK",
 		4: "ROUTE_BOTH_DIAL",
+		5: "ROUTE_RELAY",
 	}
 	Route_value = map[string]int32{
 		"ROUTE_UNSPECIFIED":    0,
@@ -103,6 +106,7 @@ var (
 		"ROUTE_SENDER_DIALS":   2,
 		"ROUTE_NODE_LINK":      3,
 		"ROUTE_BOTH_DIAL":      4,
+		"ROUTE_RELAY":          5,
 	}
 )
 
@@ -2080,13 +2084,14 @@ const file_slipstream_transfer_v1_sync_proto_rawDesc = "" +
 	"\x04Side\x12\x14\n" +
 	"\x10SIDE_UNSPECIFIED\x10\x00\x12\r\n" +
 	"\tSIDE_SEND\x10\x01\x12\x10\n" +
-	"\fSIDE_RECEIVE\x10\x02*z\n" +
+	"\fSIDE_RECEIVE\x10\x02*\x8b\x01\n" +
 	"\x05Route\x12\x15\n" +
 	"\x11ROUTE_UNSPECIFIED\x10\x00\x12\x18\n" +
 	"\x14ROUTE_RECEIVER_DIALS\x10\x01\x12\x16\n" +
 	"\x12ROUTE_SENDER_DIALS\x10\x02\x12\x13\n" +
 	"\x0fROUTE_NODE_LINK\x10\x03\x12\x13\n" +
-	"\x0fROUTE_BOTH_DIAL\x10\x04B\xee\x01\n" +
+	"\x0fROUTE_BOTH_DIAL\x10\x04\x12\x0f\n" +
+	"\vROUTE_RELAY\x10\x05B\xee\x01\n" +
 	"\x1acom.slipstream.transfer.v1B\tSyncProtoP\x01ZKgithub.com/jatassi/slipstream/internal/pb/slipstream/transfer/v1;transferv1\xa2\x02\x03STX\xaa\x02\x16Slipstream.Transfer.V1\xca\x02\x16Slipstream\\Transfer\\V1\xe2\x02\"Slipstream\\Transfer\\V1\\GPBMetadata\xea\x02\x18Slipstream::Transfer::V1b\x06proto3"
 
 var (

@@ -35,4 +35,16 @@ export type ReachabilityFixID =
   | "sign-in-server"
   | "sign-in-ui"
   | "echo-unconfirmed"
-  | "not-tested";
+  | "not-tested"
+  | "relay-offline"
+  | "relay-forward"
+  | "relay-listen"
+  | "relay-ipv4"
+  | "relay-client-address"
+  | "connection-up"
+  | "connection-leg"
+  | "relay-aaaa"
+  | "bypass6"
+  | "allowed-networks"
+  | "turn-on-relay"
+  | "turn-on-relay-ui";

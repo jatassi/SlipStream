@@ -105,7 +105,7 @@ var full = judge.Params{
 	Addr: netip.MustParseAddr("203.0.113.9"), LocalAddr: jt.AtlasLAN, Want: netip.MustParseAddr("203.0.113.10"),
 	Prefix: netip.MustParsePrefix("2001:db8:2::/64"), Date: time.Date(2026, 10, 7, 0, 0, 0, 0, time.UTC),
 	Tool: netmodel.UFW, Class: netmodel.Mappable, Program: "caddy", Family: &fam6, URL: "https://plex.example.org",
-	Raw: "expired", Reason: judge.ReasonPrivate,
+	Raw: "expired", Reason: judge.ReasonPrivate, Relay: jt.RelayFra,
 }
 
 func emitted(j judge.Judged) ([]judge.Fix, []judge.Fact) {
@@ -190,6 +190,8 @@ func only(p judge.Params, fs []param) judge.Params {
 			o.Raw = p.Raw
 		case pReason:
 			o.Reason = p.Reason
+		case pRelay:
+			o.Relay = p.Relay
 		}
 	}
 	return o

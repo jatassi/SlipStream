@@ -193,3 +193,54 @@ Derived, never stored. `stage.Of` in `internal/requests/internal/stage` reads it
 | Searching, Downloading, Processing | The least advanced reading among the released, unplayable Items, in that order. |
 
 A series Request also reads one stage per top level a pick touches, by the same rules over that level's Items. Delayed is a flag beside the stage, on an approved Request that isn't Available, while some released, unplayable Item has passed "Mark a Request Delayed after" since approval or its release, holds a failed cell, or isn't monitored. The loop stamps `delayed_at` the first time it holds, outside Reconciling, and records Request Delayed once.
+
+## Certificate
+
+One row in the Controller's local.db, `certificates_state`, owned by `internal/certificates` ([ADR 0035](adr/0035-the-controller-ends-relayed-tls-with-its-own-certificate-and-a-relay-move-keeps-both-relays-forwarding.md)). It holds the served certificate, or none, and the last attempt. The Certificate renewal task's unit is its only writer. Each run reads the record, the settings in library.db and the facts (the CA's directory, a fresh ARI window, the files, and whether the name reaches the Relay Node), `Plan` picks one step, the step runs, and `Apply` writes its outcome in one Write. Applying an outcome twice gives the same record as applying it once, so a crash after the step repeats nothing. After each commit the TLS end serves the record's certificate.
+
+`Plan` is this table, and the first row that holds wins.
+
+| Record and facts | Step |
+|---|---|
+| No certificate name is set. | Nothing. |
+| The attempt is `Failed` and its retry time hasn't come. | Wait until then. |
+| The attempt is `Failed` with no retry time. | Wait until the name or the source changes. |
+| The source is the Admin's own files. | Read the files. |
+| An ACME source whose directory lists terms the Admin hasn't accepted. | Wait for the terms. |
+| The name doesn't reach the Relay Node, its 443 listener or its forward, another address answers for it, or a CAA record leaves the CA out. | Wait for the name. |
+| No certificate is served for the name, it expired, or another source made it. | Order. |
+| The ARI window has started, or less than "Renew when less than this much of its lifetime is left" remains. | Order, replacing the served certificate. |
+| Anything else. | Nothing. |
+
+The attempt moves by `Apply`. An issued certificate replaces the served one, which is `Apply`'s only write of it. A failure keeps the served certificate.
+
+| Attempt | Enters when | Leaves when |
+|---|---|---|
+| `Idle` | A certificate is issued, or the name or source changes while `Failed`. Reading an ARI window keeps the attempt and stores the window. | The CA requires new terms: `AwaitingTerms`. An order, a validation or a file read fails: `Failed`. |
+| `AwaitingTerms` | The CA refuses with a `userActionRequired` problem, which names the terms' URL. Accepting them in Remote access stores the acceptance in library.db and runs the unit. | A certificate is issued: `Idle`. A failure: `Failed`. |
+| `Failed` | A step fails. The attempt keeps the cause and a retry time a quarter hour on, or the CA's Retry-After when that is later, so a name spends at most four failed validations an hour. A CA that offers no tls-alpn-01 gets no retry time. | A certificate is issued: `Idle`. The name or source changes: `Idle`. The CA requires new terms: `AwaitingTerms`. |
+
+`StageOf` is the one reading of the record that Health, the API, the dialog and the Tasks page share. It is derived, never stored, and the first row that holds wins.
+
+| Stage | Reads when |
+|---|---|
+| `None` | No certificate name is set. |
+| `Expired` | The served certificate is for the name and has expired. |
+| `FailedStage` | The attempt is `Failed`. |
+| `PendingTerms` | The attempt is `AwaitingTerms` and the Admin hasn't accepted those terms. |
+| `Renewing` | A certificate for the name is valid, and a run is in progress or another source made it. |
+| `Valid` | A certificate for the name is valid. |
+| `WaitingForName` | An ACME source, and the name doesn't reach the Relay Node yet. |
+| `Ordering` | Anything else. |
+
+## Relay move
+
+One library row, `relaying_served`, owned by the mover in `internal/relaying` (ADR 0035). It names the Node that DNS points at for the relayed names, and only the mover writes it. `relaying.AssignmentOf` reads it with the nodes board in one read: the holder is the Node that has Relaying, and a move is pending exactly while the row names another Node. The row is in library.db, so a restart or a restore keeps it.
+
+| State | Enters when | Leaves when |
+|---|---|---|
+| empty | No Node has held Relaying yet, or a pending move ended with no holder. No relay forwards anything. | A Node has Relaying. The mover writes it: served by the holder. |
+| served by the holder | The mover wrote the holder into an empty row, or a pending move ended. The holder forwards the table its Relaying intent lists. | One SetRoles moves Relaying to another Node: pending. Relaying is unticked with no other holder: pending with no holder. |
+| pending | Relaying moved. The Node the row names counts one unit of Relaying work, so it is Draining from the SetRoles commit. Both relays get the same table, every target accepts Forwards from both, and Plex lists both relays' URLs. | `relaying.Settle`, run on each nodes change and every `timings.relaying.dns_recheck`, ends it with the first reason that holds: no Node has Relaying (the row empties), the old relay left the board, the Admin chose Stop the old relay (Write off for Relaying), the old relay is Offline or Lapsed, or every relayed name looked up from the new relay names only the new relay and plex.tv lists the new relay's URL for every relayed Plex server. Reconnecting never ends it. The row then names the holder, or empties. |
+
+When a move ends, the old relay's Relaying work reads none, and its `Release` closes its listeners, waits up to `timings.relaying.drain` for open connections and closes the rest. SlipStream then removes from Plex only the old relay's URLs that it added. While a move waits on plex.tv, the mover reruns the relayed Plex units every `timings.relaying.plex_recheck`.

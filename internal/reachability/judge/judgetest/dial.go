@@ -108,6 +108,9 @@ func (b *B) arrival(pl judge.Placement, t role.NodeID, fam netmodel.Family, a Ar
 		src = SeedboxV6
 	}
 	e := &judge.Arrival{At: pl.Origin, Source: src}
+	if b.f.Relay != nil && pl.Routes[fam].Kind == judge.ThroughRelay {
+		e.Via, e.Relayed = b.f.Relay.Node, true
+	}
 	switch a {
 	case Outside:
 	case ThroughCaddy:
@@ -147,6 +150,18 @@ func (b *B) ProxyLeg(ok bool) *B {
 	d := judge.Dial{Kind: judge.ProxyLegDial, Tester: VPS, Family: netmodel.IPv4,
 		Addr: netip.AddrPortFrom(HomeWAN, b.f.Exposure.Local), Stage: judge.Connected}
 	if !ok {
+		d.Stage = judge.Resolved
+	}
+	b.f.Dials = append(b.f.Dials, d)
+	return b
+}
+
+// Bypass6 has relay-fra connect to a, a home IPv6 address offered to
+// players, on the public port.
+func (b *B) Bypass6(a string, connects bool) *B {
+	d := judge.Dial{Kind: judge.BypassDial, Tester: RelayFra, Family: netmodel.IPv6,
+		Addr: netip.AddrPortFrom(ip(a), b.f.Exposure.PublicPort()), Stage: judge.Connected}
+	if !connects {
 		d.Stage = judge.Resolved
 	}
 	b.f.Dials = append(b.f.Dials, d)

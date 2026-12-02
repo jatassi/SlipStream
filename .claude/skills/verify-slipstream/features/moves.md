@@ -13,6 +13,7 @@ An Admin moves a Work with files to another library root of its Content Type, or
 - `move-drain` the drain Review offers `Also move <Node>'s library files and torrents`, then starts the Move after Apply. (P-370)
 - `move-activity` Activity's `Moves` section lists each batch, open ones first, with each unit's sentence, `Switch now` on a playing or Media Server wait, `Cancel` before a unit switches, `Cancel the remaining <n>` and `Move back…` once a batch finished. (P-370)
 - `move-waits` a unit waiting at its switch past the threshold under Settings > Library roots' `Moves` heading reaches Home's Needs you with why, such as `An Import into it hasn't finished.` for a Work or `An Import from it hasn't finished.` for a torrent. (P-370)
+- `move-relay` on `remote-relay`, the preview of a Move between nas and seedbox reads `The copy goes through relay-fra.`; between Nodes that may connect directly it reads `The copy goes through relay-fra if they can't connect directly.`
 
 ## How to get to it (user POV)
 

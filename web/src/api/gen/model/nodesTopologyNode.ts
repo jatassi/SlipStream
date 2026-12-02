@@ -1,4 +1,5 @@
 import type { NodesProbe } from "./nodesProbe.ts";
+import type { NodesRelaying } from "./nodesRelaying.ts";
 import type { NodesResources } from "./nodesResources.ts";
 import type { NodesRoleView } from "./nodesRoleView.ts";
 import type { NodesTopologyNodeState } from "./nodesTopologyNodeState.ts";
@@ -11,6 +12,8 @@ export interface NodesTopologyNode {
   name: string;
   /** The last verdict of each probe the Node ran, kept while it is away */
   probes: NodesProbe[];
+  /** What it forwards now; absent unless it has the Relaying Role and is connected */
+  relaying?: NodesRelaying;
   resources: NodesResources;
   /** Every Role the Node has, in the order of the Roles table */
   roles: NodesRoleView[];

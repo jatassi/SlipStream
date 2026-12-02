@@ -38,6 +38,15 @@ type TopologyNode struct {
 	// Television is whether any Media Server it reaches responds, false
 	// unless it stands in Media Server link.
 	Television bool
+	// Relaying is what it forwards now, nil unless it is in step and
+	// stands in Relaying.
+	Relaying *RelayFigures
+}
+
+// RelayFigures is what a Relay Node forwards now.
+type RelayFigures struct {
+	Open          int
+	InBps, OutBps int64
 }
 
 type StorageFigures struct {
@@ -77,6 +86,9 @@ type TopologyLink struct {
 	State LinkState
 	// RTT is zero until the live session's first ping is answered.
 	RTT time.Duration
+	// Via is the Relay Node a spliced session runs through, zero while
+	// it runs direct or is down.
+	Via ID
 }
 
 func (s *Service) Topology(ctx context.Context) (Topology, error) {
@@ -125,6 +137,11 @@ func (s *Service) topologyNode(ctx context.Context, r storage.Reader[file], boar
 	if board.Who(role.MediaServerLink).Serves(v.ID) {
 		n.Television = s.cfg.Television(v.ID)
 	}
+	if v.Standing == InStep && board.Who(role.Relaying).Serves(v.ID) {
+		if f, ok := s.cfg.Relaying(v.ID); ok {
+			n.Relaying = &f
+		}
+	}
 	return n, nil
 }
 
@@ -161,6 +178,7 @@ func (s *Service) linkTo(worker ID) TopologyLink {
 	if st, ok := s.cfg.Link.Stats(key); ok {
 		l.RTT = st.RTT
 	}
+	l.Via, _ = s.NodeOf(up.Via)
 	return l
 }
 

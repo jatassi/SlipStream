@@ -252,7 +252,7 @@ func (p *Pairing) record(prev *Record, code joincode.Code, paired link.Paired) (
 	now := time.Now().UTC().Truncate(time.Microsecond)
 	next := Record{
 		NodeID:         role.NodeID{UUID: id},
-		Controller:     link.Target{Key: paired.Controller, Addresses: addrs},
+		Controller:     link.Target{Key: paired.Controller, Addresses: addrs, Spliceable: true},
 		ControllerName: paired.ControllerName,
 		PairedAt:       now,
 	}

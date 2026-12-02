@@ -3,12 +3,14 @@ package mstest
 import (
 	"context"
 	"iter"
+	"slices"
 	"sync"
 	"testing"
 	"testing/synctest"
 	"time"
 
 	"github.com/jatassi/slipstream/internal/mediaserverlink"
+	"github.com/jatassi/slipstream/internal/mediaserverlink/link"
 	"github.com/jatassi/slipstream/internal/mediaservers"
 	"github.com/jatassi/slipstream/internal/nodes"
 	msv1 "github.com/jatassi/slipstream/internal/pb/slipstream/mediaserver/v1"
@@ -23,17 +25,22 @@ import (
 // on the intent the Controller derives for it as the Role runs it, and the
 // state of each Node's link as the Controller sees it.
 type links struct {
-	t       *testing.T
-	w       *World
-	cfg     mediaserverlink.Config
-	mu      sync.Mutex
-	held    map[role.NodeID]*holder
-	link    map[role.NodeID]*mediaserverlink.Link
-	local   map[role.NodeID]*storage.DB[storage.Local]
-	facts   map[role.NodeID]*msv1.Facts
-	away    map[role.NodeID]time.Time
-	cut     map[role.NodeID]bool
-	lose    map[role.NodeID]func(*msv1.Job) bool
+	t      *testing.T
+	w      *World
+	cfg    mediaserverlink.Config
+	mu     sync.Mutex
+	held   map[role.NodeID]*holder
+	link   map[role.NodeID]*mediaserverlink.Link
+	local  map[role.NodeID]*storage.DB[storage.Local]
+	facts  map[role.NodeID]*msv1.Facts
+	away   map[role.NodeID]time.Time
+	cut    map[role.NodeID]bool
+	lose   map[role.NodeID]func(*msv1.Job) bool
+	refuse map[role.NodeID]bool
+	// custom is each Plex's customConnections as SetCustom last set it,
+	// standing in for PUT /:/prefs, which fake-plex doesn't serve.
+	custom  map[link.ServerID][]string
+	puts    map[link.ServerID]int
 	changed chan struct{}
 }
 
@@ -42,6 +49,7 @@ func newLinks(t *testing.T, w *World, cfg mediaserverlink.Config) *links {
 		t: t, w: w, cfg: cfg, held: map[role.NodeID]*holder{}, link: map[role.NodeID]*mediaserverlink.Link{},
 		local: map[role.NodeID]*storage.DB[storage.Local]{}, facts: map[role.NodeID]*msv1.Facts{},
 		away: map[role.NodeID]time.Time{}, cut: map[role.NodeID]bool{}, lose: map[role.NodeID]func(*msv1.Job) bool{},
+		refuse: map[role.NodeID]bool{}, custom: map[link.ServerID][]string{}, puts: map[link.ServerID]int{},
 		changed: make(chan struct{}),
 	}
 }
@@ -149,6 +157,61 @@ func (s losing) Advance(ctx context.Context, req *msv1.AdvanceRequest) (*msv1.Ad
 		return nil, errUnlinked()
 	}
 	return res, err
+}
+
+// SetCustom keeps urls as the server's customConnections, which
+// Exposed answers from then on, unless RefuseSetCustom named node.
+func (s losing) SetCustom(_ context.Context, req *msv1.SetCustomRequest) (*msv1.SetCustomResponse, error) {
+	s.l.mu.Lock()
+	defer s.l.mu.Unlock()
+	if s.l.refuse[s.node] {
+		delete(s.l.refuse, s.node)
+		return nil, errUnlinked()
+	}
+	id, err := serverOf(req.GetServerId())
+	if err != nil {
+		return nil, err
+	}
+	s.l.custom[id] = slices.Clone(req.GetUrls())
+	s.l.puts[id]++
+	return &msv1.SetCustomResponse{}, nil
+}
+
+func (s losing) Exposed(ctx context.Context, req *msv1.ExposedRequest) (*msv1.ExposedResponse, error) {
+	res, err := s.MediaServerLinkServiceHandler.Exposed(ctx, req)
+	if err != nil || res.GetProblem() != nil {
+		return res, err
+	}
+	id, err := serverOf(req.GetServerId())
+	if err != nil {
+		return nil, err
+	}
+	s.l.mu.Lock()
+	defer s.l.mu.Unlock()
+	if custom, ok := s.l.custom[id]; ok {
+		res.Custom = custom
+	}
+	return res, nil
+}
+
+func serverOf(b []byte) (link.ServerID, error) {
+	u, err := storage.UUIDFromBytes(b)
+	return link.ServerID{UUID: u}, err
+}
+
+// RefuseSetCustom fails node's next SetCustom before it reaches the
+// server: a link that broke before the write.
+func (w *World) RefuseSetCustom(node role.NodeID) {
+	w.links.mu.Lock()
+	defer w.links.mu.Unlock()
+	w.links.refuse[node] = true
+}
+
+// SetCustomCalls is how many times SetCustom set server's custom URLs.
+func (w *World) SetCustomCalls(server link.ServerID) int {
+	w.links.mu.Lock()
+	defer w.links.mu.Unlock()
+	return w.links.puts[server]
 }
 
 func (l *links) set(node role.NodeID, away, cut bool) {
@@ -287,6 +350,10 @@ func (unlinked) Advance(context.Context, *msv1.AdvanceRequest) (*msv1.AdvanceRes
 func (w *World) Television(node role.NodeID) bool { return w.ms.Load().Television(node) }
 
 func (unlinked) Exposed(context.Context, *msv1.ExposedRequest) (*msv1.ExposedResponse, error) {
+	return nil, errUnlinked()
+}
+
+func (unlinked) SetCustom(context.Context, *msv1.SetCustomRequest) (*msv1.SetCustomResponse, error) {
 	return nil, errUnlinked()
 }
 

@@ -481,6 +481,9 @@ func (d *doctor) answers(name, rawURL string) error {
 	if addr, ok := strings.CutPrefix(rawURL, "socks5://"); ok {
 		return d.connectSOCKS5(addr)
 	}
+	if addr, ok := strings.CutPrefix(rawURL, "tcp://"); ok {
+		return d.resolveTCP(addr)
+	}
 	addr, ok := strings.CutPrefix(rawURL, "smtp://")
 	if !ok {
 		_, _, err := d.get(rawURL+"/", "")
@@ -579,6 +582,22 @@ func (d *doctor) resolve(addr string) error {
 	var m dns.Msg
 	if m.Unpack(res) != nil || !m.Response || m.Id != binary.BigEndian.Uint16(query) {
 		return fmt.Errorf("%s responds to a query with %x", addr, res)
+	}
+	return nil
+}
+
+// resolveTCP asks the resolver at addr for an A record over TCP and reads
+// any answer to it, NXDOMAIN included.
+func (d *doctor) resolveTCP(addr string) error {
+	ctx, cancel := context.WithTimeout(d.ctx, probeTimeout)
+	defer cancel()
+	q := new(dns.Msg).SetQuestion("doctor.localhost.", dns.TypeA)
+	m, _, err := (&dns.Client{Net: "tcp"}).ExchangeContext(ctx, q, addr)
+	if err != nil {
+		return fmt.Errorf("query %s over TCP: %w", addr, err)
+	}
+	if !m.Response || m.Id != q.Id {
+		return fmt.Errorf("%s responds to a query over TCP with %v", addr, m)
 	}
 	return nil
 }

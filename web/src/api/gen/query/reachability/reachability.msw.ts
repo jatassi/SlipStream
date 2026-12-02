@@ -6,6 +6,8 @@ import type { RequestHandlerOptions } from "msw";
 import type {
   ReachabilityExposureView,
   ReachabilityNodeNetwork,
+  ReachabilityPlexURLs,
+  ReachabilityRelaySetup,
   ReachabilityRemoteAccess,
   ReachabilityRunStarted,
   ReachabilitySettingsBody,
@@ -36,7 +38,7 @@ export const getGetRemoteAccessResponseMock = (
       fix: {
         action: faker.helpers.arrayElement([
           {
-            kind: faker.helpers.arrayElement(["pair-node", "map-ports"] as const),
+            kind: faker.helpers.arrayElement(["pair-node", "map-ports", "set-up-relay"] as const),
             label: faker.string.alpha({ length: { min: 10, max: 20 } }),
             ...(faker.datatype.boolean() ? { nodeId: faker.string.uuid() } : {}),
           },
@@ -86,6 +88,18 @@ export const getGetRemoteAccessResponseMock = (
           "sign-in-ui",
           "echo-unconfirmed",
           "not-tested",
+          "relay-offline",
+          "relay-forward",
+          "relay-listen",
+          "relay-ipv4",
+          "relay-client-address",
+          "connection-up",
+          "connection-leg",
+          "relay-aaaa",
+          "bypass6",
+          "allowed-networks",
+          "turn-on-relay",
+          "turn-on-relay-ui",
         ] as const),
         step: faker.string.alpha({ length: { min: 10, max: 20 } }),
         title: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -120,8 +134,18 @@ export const getGetRemoteAccessResponseMock = (
       checked: faker.datatype.boolean(),
       exposure: {
         id: faker.string.uuid(),
-        kind: faker.helpers.arrayElement(["ui-portal", "media-server"] as const),
+        kind: faker.helpers.arrayElement(["ui-portal", "media-server", "named-port"] as const),
+        port: faker.helpers.arrayElement([
+          {
+            local: faker.string.alpha({ length: { min: 10, max: 20 } }),
+            publicPort: faker.number.int(),
+            target: faker.string.uuid(),
+            transport: faker.helpers.arrayElement(["tcp", "udp"] as const),
+          },
+          null,
+        ]),
         public: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        relayed: faker.datatype.boolean(),
         subject: faker.string.alpha({ length: { min: 10, max: 20 } }),
       },
       facts: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
@@ -157,6 +181,9 @@ export const getGetRemoteAccessResponseMock = (
             "stun-varies-address",
             "firewalld-partial",
             "connect-back",
+            "cloudflare",
+            "ttl",
+            "relay-mismatched",
           ] as const),
           text: faker.string.alpha({ length: { min: 10, max: 20 } }),
         }),
@@ -168,7 +195,7 @@ export const getGetRemoteAccessResponseMock = (
         {
           action: faker.helpers.arrayElement([
             {
-              kind: faker.helpers.arrayElement(["pair-node", "map-ports"] as const),
+              kind: faker.helpers.arrayElement(["pair-node", "map-ports", "set-up-relay"] as const),
               label: faker.string.alpha({ length: { min: 10, max: 20 } }),
               ...(faker.datatype.boolean() ? { nodeId: faker.string.uuid() } : {}),
             },
@@ -218,6 +245,18 @@ export const getGetRemoteAccessResponseMock = (
             "sign-in-ui",
             "echo-unconfirmed",
             "not-tested",
+            "relay-offline",
+            "relay-forward",
+            "relay-listen",
+            "relay-ipv4",
+            "relay-client-address",
+            "connection-up",
+            "connection-leg",
+            "relay-aaaa",
+            "bypass6",
+            "allowed-networks",
+            "turn-on-relay",
+            "turn-on-relay-ui",
           ] as const),
           step: faker.string.alpha({ length: { min: 10, max: 20 } }),
           title: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -242,7 +281,11 @@ export const getGetRemoteAccessResponseMock = (
               {
                 action: faker.helpers.arrayElement([
                   {
-                    kind: faker.helpers.arrayElement(["pair-node", "map-ports"] as const),
+                    kind: faker.helpers.arrayElement([
+                      "pair-node",
+                      "map-ports",
+                      "set-up-relay",
+                    ] as const),
                     label: faker.string.alpha({ length: { min: 10, max: 20 } }),
                     ...(faker.datatype.boolean() ? { nodeId: faker.string.uuid() } : {}),
                   },
@@ -292,6 +335,18 @@ export const getGetRemoteAccessResponseMock = (
                   "sign-in-ui",
                   "echo-unconfirmed",
                   "not-tested",
+                  "relay-offline",
+                  "relay-forward",
+                  "relay-listen",
+                  "relay-ipv4",
+                  "relay-client-address",
+                  "connection-up",
+                  "connection-leg",
+                  "relay-aaaa",
+                  "bypass6",
+                  "allowed-networks",
+                  "turn-on-relay",
+                  "turn-on-relay-ui",
                 ] as const),
                 step: faker.string.alpha({ length: { min: 10, max: 20 } }),
                 title: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -314,6 +369,15 @@ export const getGetRemoteAccessResponseMock = (
               "http.plain",
               "plex.custom-url",
               "plex.mapping",
+              "relay.online",
+              "relay.forward",
+              "relay.listen",
+              "relay.ipv4",
+              "relay.client-address",
+              "connection.up",
+              "connection.leg",
+              "dns.bypass6",
+              "plex.allowed-networks",
             ] as const),
             meaning: faker.string.alpha({ length: { min: 10, max: 20 } }),
             ...(faker.datatype.boolean()
@@ -369,6 +433,9 @@ export const getGetRemoteAccessResponseMock = (
                 "stun-varies-address",
                 "firewalld-partial",
                 "connect-back",
+                "cloudflare",
+                "ttl",
+                "relay-mismatched",
               ] as const),
               text: faker.string.alpha({ length: { min: 10, max: 20 } }),
             }),
@@ -451,8 +518,18 @@ export const getAddExposureResponseMock = (
   overrideResponse: Partial<Extract<ReachabilityExposureView, object>> = {},
 ): ReachabilityExposureView => ({
   id: faker.string.uuid(),
-  kind: faker.helpers.arrayElement(["ui-portal", "media-server"] as const),
+  kind: faker.helpers.arrayElement(["ui-portal", "media-server", "named-port"] as const),
+  port: faker.helpers.arrayElement([
+    {
+      local: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      publicPort: faker.number.int(),
+      target: faker.string.uuid(),
+      transport: faker.helpers.arrayElement(["tcp", "udp"] as const),
+    },
+    null,
+  ]),
   public: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  relayed: faker.datatype.boolean(),
   subject: faker.string.alpha({ length: { min: 10, max: 20 } }),
   ...overrideResponse,
 });
@@ -461,9 +538,29 @@ export const getEditExposureResponseMock = (
   overrideResponse: Partial<Extract<ReachabilityExposureView, object>> = {},
 ): ReachabilityExposureView => ({
   id: faker.string.uuid(),
-  kind: faker.helpers.arrayElement(["ui-portal", "media-server"] as const),
+  kind: faker.helpers.arrayElement(["ui-portal", "media-server", "named-port"] as const),
+  port: faker.helpers.arrayElement([
+    {
+      local: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      publicPort: faker.number.int(),
+      target: faker.string.uuid(),
+      transport: faker.helpers.arrayElement(["tcp", "udp"] as const),
+    },
+    null,
+  ]),
   public: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  relayed: faker.datatype.boolean(),
   subject: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  ...overrideResponse,
+});
+
+export const getAddPlexRelayUrlsResponseMock = (
+  overrideResponse: Partial<Extract<ReachabilityPlexURLs, object>> = {},
+): ReachabilityPlexURLs => ({
+  manual: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+  ),
+  wrote: faker.datatype.boolean(),
   ...overrideResponse,
 });
 
@@ -1737,6 +1834,147 @@ export const getPatchNodeNetworkSettingsResponseMock = (
       { ...getPatchNodeNetworkSettingsResponseSettingLimitFieldMock() },
     ]),
   ),
+  ...overrideResponse,
+});
+
+export const getGetRelaySetupResponseMock = (
+  overrideResponse: Partial<Extract<ReachabilityRelaySetup, object>> = {},
+): ReachabilityRelaySetup => ({
+  address: {
+    current: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    ...(faker.datatype.boolean()
+      ? { offer: faker.string.alpha({ length: { min: 10, max: 20 } }) }
+      : {}),
+  },
+  candidates: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+    () => ({
+      caveats: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+        () => faker.string.alpha({ length: { min: 10, max: 20 } }),
+      ),
+      name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      nodeId: faker.string.uuid(),
+      public4: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    }),
+  ),
+  dns: faker.helpers.arrayElement([
+    {
+      name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      ...(faker.datatype.boolean()
+        ? { problem: faker.string.alpha({ length: { min: 10, max: 20 } }) }
+        : {}),
+      seen: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+        () => ({
+          relay: faker.datatype.boolean(),
+          ttlSeconds: faker.number.int(),
+          type: faker.helpers.arrayElement(["a", "aaaa", "caa"] as const),
+          value: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        }),
+      ),
+      ...(faker.datatype.boolean()
+        ? { until: faker.date.past().toISOString().slice(0, 19) + "Z" }
+        : {}),
+      verdict: faker.helpers.arrayElement([
+        "only",
+        "missing",
+        "mixed",
+        "aaaa-elsewhere",
+        "cloudflare",
+        "caa",
+      ] as const),
+      want: {
+        a: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        aaaa: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      },
+    },
+    null,
+  ]),
+  draining: faker.helpers.arrayElement([
+    {
+      global6: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      nodeId: faker.string.uuid(),
+      public4: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      standing: faker.helpers.arrayElement([
+        "online",
+        "reconnecting",
+        "offline",
+        "lapsed",
+        "mismatched",
+      ] as const),
+    },
+    null,
+  ]),
+  exposures: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+    () => ({
+      id: faker.string.uuid(),
+      kind: faker.helpers.arrayElement(["ui-portal", "media-server", "named-port"] as const),
+      label: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      needsRelay: faker.datatype.boolean(),
+      port: faker.helpers.arrayElement([
+        {
+          local: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          publicPort: faker.number.int(),
+          target: faker.string.uuid(),
+          transport: faker.helpers.arrayElement(["tcp", "udp"] as const),
+        },
+        null,
+      ]),
+      relayed: faker.datatype.boolean(),
+    }),
+  ),
+  holder: faker.helpers.arrayElement([
+    {
+      global6: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      nodeId: faker.string.uuid(),
+      public4: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      standing: faker.helpers.arrayElement([
+        "online",
+        "reconnecting",
+        "offline",
+        "lapsed",
+        "mismatched",
+      ] as const),
+    },
+    null,
+  ]),
+  lead: faker.helpers.arrayElement(["join-code", "node-address"] as const),
+  listeners: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+    () => ({
+      bound: faker.datatype.boolean(),
+      family: faker.helpers.arrayElement(["ipv4", "ipv6"] as const),
+      forward: faker.string.uuid(),
+      ...(faker.datatype.boolean()
+        ? { problem: faker.string.alpha({ length: { min: 10, max: 20 } }) }
+        : {}),
+    }),
+  ),
+  plex: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+    exposure: faker.string.uuid(),
+    listed: faker.datatype.boolean(),
+    server: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    urls: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+    ),
+    writes: faker.datatype.boolean(),
+  })),
+  recheckMs: faker.number.int(),
+  status: {
+    counts: {
+      fix: faker.number.int(),
+      lookRight: faker.number.int(),
+      relay: faker.number.int(),
+      untested: faker.number.int(),
+      work: faker.number.int(),
+    },
+    parts: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        ...(faker.datatype.boolean() ? { exposureId: faker.string.uuid() } : {}),
+        text: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        tone: faker.helpers.arrayElement(["ok", "neutral", "warn", "fail"] as const),
+      }),
+    ),
+  },
   ...overrideResponse,
 });
 
@@ -3049,6 +3287,30 @@ export const getEditExposureMockHandler = (
   );
 };
 
+export const getAddPlexRelayUrlsMockHandler = (
+  overrideResponse?:
+    | ReachabilityPlexURLs
+    | ((
+        info: Parameters<Parameters<typeof http.post>[1]>[0],
+      ) => Promise<ReachabilityPlexURLs> | ReachabilityPlexURLs),
+  options?: RequestHandlerOptions,
+) => {
+  return http.post(
+    "*/api/v1/remote-access/exposures/:id/plex-urls",
+    async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getAddPlexRelayUrlsResponseMock(),
+        { status: 200 },
+      );
+    },
+    options,
+  );
+};
+
 export const getGetNodeNetworkMockHandler = (
   overrideResponse?:
     | ReachabilityNodeNetwork
@@ -3114,6 +3376,30 @@ export const getPatchNodeNetworkSettingsMockHandler = (
             ? await overrideResponse(info)
             : overrideResponse
           : getPatchNodeNetworkSettingsResponseMock(),
+        { status: 200 },
+      );
+    },
+    options,
+  );
+};
+
+export const getGetRelaySetupMockHandler = (
+  overrideResponse?:
+    | ReachabilityRelaySetup
+    | ((
+        info: Parameters<Parameters<typeof http.get>[1]>[0],
+      ) => Promise<ReachabilityRelaySetup> | ReachabilityRelaySetup),
+  options?: RequestHandlerOptions,
+) => {
+  return http.get(
+    "*/api/v1/remote-access/relay-setup",
+    async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getGetRelaySetupResponseMock(),
         { status: 200 },
       );
     },
@@ -3216,9 +3502,11 @@ export const getReachabilityMock = () => [
   getAddExposureMockHandler(),
   getRemoveExposureMockHandler(),
   getEditExposureMockHandler(),
+  getAddPlexRelayUrlsMockHandler(),
   getGetNodeNetworkMockHandler(),
   getGetNodeNetworkSettingsMockHandler(),
   getPatchNodeNetworkSettingsMockHandler(),
+  getGetRelaySetupMockHandler(),
   getRunRemoteAccessMockHandler(),
   getGetRemoteAccessSettingsMockHandler(),
   getPatchRemoteAccessSettingsMockHandler(),

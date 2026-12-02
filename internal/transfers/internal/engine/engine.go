@@ -56,11 +56,14 @@ type DownloadStager interface {
 	StageDownload(ctx context.Context, client *[16]byte, contentType string, hash bencode.InfoHash, transfer storage.UUID) (string, error)
 }
 
-// Link opens lanes: TLS lanes for routes 1 and 2, and kind-2 streams on
-// the Node link for route 3.
+// Link opens lanes: TLS lanes for routes 1 and 2, kind-2 streams on the
+// Node link for route 3, and TLS lanes spliced through the Relay Node for
+// route 5, while UseRelay keeps a session to it.
 type Link interface {
 	DialLane(ctx context.Context, key link.Key, addrs link.Addresses) (net.Conn, error)
 	OpenStream(ctx context.Context, key link.Key, kind link.Kind) (link.Stream, error)
+	SpliceLane(ctx context.Context, peer link.Key) (net.Conn, error)
+	UseRelay() (release func())
 }
 
 type Timings struct {
@@ -119,6 +122,9 @@ type Engine struct {
 	mu   sync.Mutex
 	live bool
 	runs map[ID]*run
+	// relay releases the Relay Node session held while a run is on route
+	// 5, nil while none is.
+	relay func()
 	// kept is the verified bytes and last wait of each kept Transfer this
 	// Node received and no longer runs.
 	kept map[ID]*tv1.Receiving
@@ -206,8 +212,25 @@ func (e *Engine) follow(ctx context.Context, h Holder, snap role.Snapshot[*tv1.I
 			delete(e.kept, id)
 		}
 	}
+	e.useRelay()
 	e.mu.Unlock()
 	e.collect(ctx, want, keep)
+}
+
+// useRelay holds a Relay Node session while a run is on route 5, and
+// lets it go once none is. Callers hold e.mu.
+func (e *Engine) useRelay() {
+	on := false
+	for _, r := range e.runs {
+		on = on || r.route() == tv1.Route_ROUTE_RELAY
+	}
+	switch {
+	case on && e.relay == nil:
+		e.relay = e.cfg.Link.UseRelay()
+	case !on && e.relay != nil:
+		e.relay()
+		e.relay = nil
+	}
 }
 
 func (e *Engine) stopAll() {
@@ -215,6 +238,7 @@ func (e *Engine) stopAll() {
 	e.live = false
 	stopping := slices.Collect(maps.Values(e.runs))
 	clear(e.runs)
+	e.useRelay()
 	e.mu.Unlock()
 	e.stop(stopping)
 }

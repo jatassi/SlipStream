@@ -12,6 +12,7 @@ import (
 	"github.com/jatassi/slipstream/internal/mediaserverlink/link"
 	"github.com/jatassi/slipstream/internal/mediaservers"
 	"github.com/jatassi/slipstream/internal/moves/internal/db"
+	tv1 "github.com/jatassi/slipstream/internal/pb/slipstream/transfer/v1"
 	"github.com/jatassi/slipstream/internal/role"
 	"github.com/jatassi/slipstream/internal/roots"
 	"github.com/jatassi/slipstream/internal/storage"
@@ -209,6 +210,7 @@ func TestVerdictOf(t *testing.T) {
 		return roots.Destination{Root: roots.Root{ID: root, ContentType: kind, Node: node}, State: roots.Ready, Volume: vol}
 	}
 	green := planFacts{from: ready(from), to: ready(to), budget: 200, longest: 40}
+	relay := &transfers.RelayEnd{Name: "relay-fra"}
 	for _, c := range []struct {
 		name  string
 		u     PlanUnit
@@ -232,6 +234,22 @@ func TestVerdictOf(t *testing.T) {
 			return f
 		}, CheckMediaServers, Amber},
 		{"playing now", unit, func(f planFacts) planFacts { f.playing = true; return f }, CheckWaits, Amber},
+		{"a copy that last went through the Relay Node", unit, func(f planFacts) planFacts {
+			f.route = &pairRoute{RouteFacts: RouteFacts{Last: tv1.Route_ROUTE_RELAY, Relay: relay}}
+			return f
+		}, CheckRoute, Amber},
+		{"a first copy between two Workers with a Relay Node", unit, func(f planFacts) planFacts {
+			f.route = &pairRoute{RouteFacts: RouteFacts{Relay: relay}}
+			return f
+		}, CheckRoute, Amber},
+		{"a first copy between two Workers with no Relay Node", unit, func(f planFacts) planFacts {
+			f.route = &pairRoute{RouteFacts: RouteFacts{Port: 8485}}
+			return f
+		}, CheckRoute, Amber},
+		{"a relayed route with the Relay Node gone", unit, func(f planFacts) planFacts {
+			f.route = &pairRoute{RouteFacts: RouteFacts{Last: tv1.Route_ROUTE_RELAY, Port: 8485}}
+			return f
+		}, CheckRoute, Amber},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			v := verdictOf(c.u, c.f(green))
@@ -242,6 +260,13 @@ func TestVerdictOf(t *testing.T) {
 	}
 	if v := verdictOf(unit, green); v.Color != Green || len(v.Reasons) != 0 {
 		t.Errorf("a unit with nothing in its way is %+v, want green", v)
+	}
+	for _, r := range []RouteFacts{{Last: tv1.Route_ROUTE_SENDER_DIALS, Relay: relay}, {Direct: true, Relay: relay}, {Last: tv1.Route_ROUTE_NODE_LINK}} {
+		f := green
+		f.route = &pairRoute{RouteFacts: r}
+		if v := verdictOf(unit, f); v.Color != Green {
+			t.Errorf("a copy whose route reads %+v is %+v, want green", r, v)
+		}
 	}
 	across := unit
 	across.Subject.To.Node = id[role.NodeID]()

@@ -14,6 +14,10 @@ type Placement struct {
 	Offered     []netmodel.Family // IPv4 always first
 	Routes      map[netmodel.Family]FamilyRoute
 	Notes       []Fact // split-horizon, ipv6-skips-proxy
+	// Bypass6 is the home IPv6 addresses a Media Server publishes beside
+	// a relayed route, which players could reach without the Relay Node:
+	// the targets of the Relay Node's dns.bypass6 connections.
+	Bypass6 []netip.Addr
 }
 
 type FamilyRoute struct {
@@ -34,10 +38,16 @@ var hopsOf = map[RouteKind][]HopKind{
 	ThroughRelay: {PlayerHop, DNSHop, RelayHop, TLSHop, NodeLinkHop, OriginHop, MediaServerHop},
 }
 
+// portHops is a named port's route: no name to look up and no TLS.
+var portHops = []HopKind{PlayerHop, RelayHop, NodeLinkHop, OriginHop}
+
 // Place decides each family's route and hops from the DNS answers, the
 // origin and the paired Nodes. The run calls it before testing to pick
 // testers, and Judge calls it again on the full facts.
 func Place(f Facts) Placement {
+	if f.Exposure.Kind == NamedPort {
+		return placePort(f)
+	}
 	v := answers(f, f.Origin.Node)
 	pl := Placement{Origin: f.Origin.Node, OriginLabel: f.Origin.Label, Routes: map[netmodel.Family]FamilyRoute{}}
 	if f.Exposure.Kind == UIPortal {
@@ -52,7 +62,11 @@ func Place(f Facts) Placement {
 	r4 := o.place(v.a, v.outside)
 	pl.Routes[netmodel.IPv4] = r4
 	pl.Offered = []netmodel.Family{netmodel.IPv4}
-	if r6, ok := o.place6(v.aaaa, published6(f)); ok {
+	published := published6(f)
+	if r4.Kind == ThroughRelay {
+		pl.Bypass6, published = published, nil
+	}
+	if r6, ok := o.place6(v.aaaa, published, r4.Kind == ThroughRelay); ok {
 		pl.Routes[netmodel.IPv6] = r6
 		pl.Offered = append(pl.Offered, netmodel.IPv6)
 		if r4.Kind == OwnProxy && r6.Kind == Direct {
@@ -117,8 +131,42 @@ func (o origin) previous(a netip.Addr) bool {
 	return o.facts.Previous4.IsValid() && a == o.facts.Previous4
 }
 
+// placePort is a named port's route: the Relay Node's address for each
+// family it has, IPv4 always offered.
+func placePort(f Facts) Placement {
+	pl := Placement{Origin: f.Origin.Node, OriginLabel: f.Origin.Label, Routes: map[netmodel.Family]FamilyRoute{},
+		Offered: []netmodel.Family{netmodel.IPv4}}
+	r := FamilyRoute{Kind: ThroughRelay, Hops: portHops}
+	rel := f.Relay
+	if rel == nil {
+		pl.Routes[netmodel.IPv4] = r
+		return pl
+	}
+	r.ProxyNode = rel.Node
+	if rel.Public4.IsValid() {
+		r.Proxy, r.Dialed = rel.Public4, []netip.Addr{rel.Public4}
+	}
+	pl.Routes[netmodel.IPv4] = r
+	if rel.Global6.IsValid() {
+		r.Proxy, r.Dialed = rel.Global6, []netip.Addr{rel.Global6}
+		pl.Routes[netmodel.IPv6] = r
+		pl.Offered = append(pl.Offered, netmodel.IPv6)
+	}
+	return pl
+}
+
+// place routes a family's answers: through the Relay Node when any of
+// them is its address, so the others fail the DNS check, then Direct when
+// the origin holds or held one, else the own proxy the first one names.
 func (o origin) place(as []netip.Addr, outside bool) FamilyRoute {
 	r := o.f.Rules
+	if rel := o.f.Relay; rel != nil {
+		if i := slices.IndexFunc(as, rel.holds); i >= 0 {
+			fr := route(ThroughRelay, as)
+			fr.Proxy, fr.ProxyNode = as[i], rel.Node
+			return fr
+		}
+	}
 	switch {
 	case len(as) == 0:
 		return route(Direct, nil)
@@ -130,20 +178,20 @@ func (o origin) place(as []netip.Addr, outside bool) FamilyRoute {
 	}
 	fr := route(OwnProxy, as)
 	fr.Proxy = as[0]
-	if n, ok := o.f.Paired[as[0]]; ok {
-		fr.ProxyNode = n
-		if o.f.relaying(n) {
-			fr.Kind, fr.Hops = ThroughRelay, hopsOf[ThroughRelay]
-		}
-	}
+	fr.ProxyNode = o.f.Paired[as[0]]
 	return fr
 }
 
 // place6 offers IPv6 for a Global AAAA or a Global published IPv6
-// connection, never for any other class.
-func (o origin) place6(aaaa, published []netip.Addr) (FamilyRoute, bool) {
+// connection, never for any other class. Under a relayed A it offers IPv6
+// through the Relay Node only, so a home AAAA fails dns.aaaa there.
+func (o origin) place6(aaaa, published []netip.Addr, relayed bool) (FamilyRoute, bool) {
 	global := slices.DeleteFunc(slices.Clone(aaaa), func(a netip.Addr) bool { return !o.f.Rules.Global(a) })
 	switch {
+	case len(global) > 0 && relayed:
+		fr := route(ThroughRelay, global)
+		fr.Proxy, fr.ProxyNode = o.f.Relay.Global6, o.f.Relay.Node
+		return fr, true
 	case len(global) > 0:
 		return o.place(global, true), true
 	case len(published) > 0:
@@ -162,15 +210,15 @@ func published6(f Facts) []netip.Addr {
 	}
 	var out []netip.Addr
 	for _, c := range f.Server.Published {
-		if c.Family == netmodel.IPv6 && !c.Relay && f.Rules.Global(c.Addr) {
+		if c.Family == netmodel.IPv6 && !c.Relay && f.Rules.Global(c.Addr) && (f.Relay == nil || !f.Relay.holds(c.Addr)) {
 			out = append(out, c.Addr)
 		}
 	}
 	return out
 }
 
-func (f *Facts) relaying(n role.NodeID) bool {
-	return slices.ContainsFunc(f.Candidates, func(c Candidate) bool { return c.Node == n && c.Relaying })
+func (r *Relay) holds(a netip.Addr) bool {
+	return a.IsValid() && (a == r.Public4 || a == r.Global6)
 }
 
 // dnsView is the answers that decide the route: outside resolvers' when any
@@ -183,6 +231,9 @@ type dnsView struct {
 }
 
 func answers(f Facts, originNode role.NodeID) dnsView {
+	if f.Exposure.Public == nil {
+		return dnsView{}
+	}
 	if a, err := netip.ParseAddr(f.Exposure.Public.Hostname()); err == nil {
 		if a.Is4() {
 			return dnsView{a: []netip.Addr{a}, outside: true}

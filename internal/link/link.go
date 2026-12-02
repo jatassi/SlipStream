@@ -20,6 +20,8 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
+	"time"
 
 	"connectrpc.com/connect/v2"
 	"connectrpc.com/connect/v2/connecthttp"
@@ -33,8 +35,12 @@ import (
 // Network is where the link dials. Production passes the OS network and
 // the simulation tier a fault.Host.
 type Network interface {
+	// Listen takes "tcp", "tcp4", "tcp6" and "unix".
 	Listen(network, address string) (net.Listener, error)
 	DialContext(ctx context.Context, network, address string) (net.Conn, error)
+	// DialFrom dials from local. A local address the host no longer holds
+	// fails the dial.
+	DialFrom(ctx context.Context, network string, local netip.Addr, address string) (net.Conn, error)
 }
 
 // PairFunc answers a peer's Pair. The link calls it for a peer admitted as
@@ -44,10 +50,13 @@ type PairFunc func(ctx context.Context, peer Key, req *linkv1.PairRequest) (*lin
 type Config struct {
 	Key PrivateKey
 	// Node is this Node's build. Hello sends Advertised as its addresses.
-	Node     NodeInfo
-	Timings  Timings
-	Settings Settings
-	Net      Network
+	Node    NodeInfo
+	Timings Timings
+	// DirectAfter is how long direct attempts to a Spliceable target fail
+	// before its keeper splices, timings.relaying.direct_after.
+	DirectAfter time.Duration
+	Settings    Settings
+	Net         Network
 	// Rand is the Node's seeded link stream, safe for concurrent draws.
 	Rand  *rand.Rand
 	Trust Trust
@@ -99,6 +108,11 @@ type Link struct {
 	// laneTraffic is every lane's bytes by peer key since the link
 	// started. An entry is never removed.
 	laneTraffic map[Key]*traffic
+	relays      Relays
+	relayUses   int
+	dialing     Dialing
+
+	spliceAdmit atomic.Pointer[SpliceAdmit]
 }
 
 func New(cfg Config) (*Link, error) {
@@ -137,6 +151,7 @@ func New(cfg Config) (*Link, error) {
 	l.kinds = map[wire.Kind]func(*session, Stream){
 		wire.RPC: func(s *session, c Stream) { l.rpc.Push(rpcConn{c, s}) },
 	}
+	l.HandleStream(KindSplice, l.splice)
 	l.http = wire.Server(cfg.Settings.StreamWindow, l.routes(), withSession, cfg.Log)
 	l.wg.Go(func() { _ = l.http.Serve(l.rpc) })
 	return l, nil
@@ -198,22 +213,23 @@ func (l *Link) accepting(ctx context.Context, ln net.Listener) error {
 			}
 			return fmt.Errorf("link: accept: %w", err)
 		}
-		if !l.spawn(func() { l.accept(c) }) {
+		if !l.spawn(func() { l.acceptVia(c, Key{}, l.admit) }) {
 			_ = c.Close()
 			return nil
 		}
 	}
 }
 
-// accept runs TLS on c. A lane goes to the lane handler. A session runs
-// the mux, then gives the peer handshake to say Hello before closing the
-// session. A session from an awaited Controller pairs and says Hello
-// itself within that handshake.
-func (l *Link) accept(raw net.Conn) {
+// acceptVia runs TLS on c with admit as the pin check. A lane goes to the
+// lane handler. A session runs the mux, then gives the peer handshake to
+// say Hello before closing the session. A session from an awaited
+// Controller pairs and says Hello itself within that handshake. via is the
+// relay c is spliced through, zero for a connection on the listener.
+func (l *Link) acceptVia(raw net.Conn, via Key, admit wire.Accept) {
 	ctx, cancel := context.WithTimeout(l.ctx, l.cfg.Timings.Handshake)
 	defer cancel()
 	c := newCounted(raw)
-	tc := tls.Server(c, wire.ServerConfig(l.cert, l.lane, l.admit))
+	tc := tls.Server(c, wire.ServerConfig(l.cert, l.lane, admit))
 	if err := tc.HandshakeContext(ctx); err != nil {
 		l.cfg.Log.Debug("link handshake failed", "remote", c.RemoteAddr().String(), "err", err)
 		_ = c.Close()
@@ -223,7 +239,7 @@ func (l *Link) accept(raw net.Conn) {
 		l.serveLane(c, tc)
 		return
 	}
-	s, err := l.start(c, tc, false)
+	s, err := l.start(c, tc, false, via)
 	if err != nil {
 		return
 	}

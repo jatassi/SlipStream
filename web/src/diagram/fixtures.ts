@@ -52,7 +52,7 @@ const groups: NodesRoleGroup[] = [
     group: "reach",
     label: "Reach",
     roles: [
-      { role: "relaying", label: "Relaying", pinned: false },
+      { role: "relaying", label: "Relaying", probe: "public-port", pinned: false },
       { role: "serving", label: "Serving", probe: "listener-up", pinned: true },
     ],
   },
@@ -180,6 +180,7 @@ function nodeOf(seat: Seat, index: number): NodesTopologyNode {
       ...(storage ? { storage: storageOf(index) } : {}),
     },
     television: roles.includes("media-server-link") && seat.unreached !== true,
+    ...(seat.name === "vps" ? { relaying: { open: 3, inBps: 240_000, outBps: 6_400_000 } } : {}),
   };
 }
 
@@ -224,6 +225,8 @@ function topologyOf(
   workers: readonly NodesTopologyNode[],
 ): NodesTopology {
   const away = workers.filter((node) => node.state !== "online");
+  // cabin reaches the Controller only through vps, the Relay Node.
+  const vps = workers.find(({ name }) => name === "vps");
   return {
     at: AT,
     sentence:
@@ -239,6 +242,7 @@ function topologyOf(
             state: "up",
             dialer: index % 3 === 2 ? controller.id : node.id,
             rttMs: 18 + index * 11,
+            ...(node.name === "cabin" && vps !== undefined ? { via: vps.id } : {}),
           }
         : { a: controller.id, b: node.id, state: "down" },
     ),

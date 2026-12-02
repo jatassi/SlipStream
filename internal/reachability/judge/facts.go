@@ -20,28 +20,51 @@ import (
 
 type ExposureID struct{ storage.UUID }
 
-// Kind is what an Exposure makes reachable. NamedPort waits for S52
-// (Relay Node).
+// Kind is what an Exposure makes reachable.
 type Kind uint8
 
 const (
 	UIPortal Kind = iota
 	MediaServer
+	// NamedPort is a port the Relay Node forwards to a Node, and nothing
+	// else: S52 (Relay Node).
+	NamedPort
+)
+
+type Transport uint8
+
+const (
+	TCP Transport = iota + 1
+	UDP
 )
 
 type Exposure struct {
 	ID     ExposureID
 	Kind   Kind
 	Server link.ServerID // MediaServer only
-	Public *url.URL      // the UI's from Address, a Media Server's from its row
+	Public *url.URL      // the UI's from Address, a Media Server's from its row; nil for a named port
 	// Local is the port the service listens on: http.listen's port, or the
 	// Media Server's own.
 	Local uint16
+	// Relayed is Through the Relay Node, always on for a named port.
+	Relayed bool
+	Port    *PortSpec // NamedPort only
 }
 
-// PublicPort is the public URL's port, the scheme's default when it names
-// none.
+// PortSpec is a named port: what the relay listens on and where it goes.
+type PortSpec struct {
+	Transport Transport
+	Public    uint16
+	Target    role.NodeID
+	Local     string // host:port, 127.0.0.1:<Public> unless the Admin chose another
+}
+
+// PublicPort is a named port's Public, else the public URL's port, the
+// scheme's default when it names none.
 func (e Exposure) PublicPort() uint16 {
+	if e.Port != nil {
+		return e.Port.Public
+	}
 	if p, err := strconv.ParseUint(e.Public.Port(), 10, 16); err == nil {
 		return uint16(p)
 	}
@@ -91,19 +114,26 @@ func (e DNSError) String() string {
 
 // DNSAnswer is one Node's resolution of the public host.
 type DNSAnswer struct {
-	By            role.NodeID
-	A, AAAA       []netip.Addr
+	By      role.NodeID
+	A, AAAA []netip.Addr
+	// TTLA and TTLAAAA are parallel to A and AAAA, in seconds; empty from
+	// the OS resolver.
+	TTLA, TTLAAAA []uint32
 	ErrA, ErrAAAA DNSError
+	CAA           []CAA
+	At            time.Time
 }
+
+// CAA is one CAA record of the name or its closest parent that has any.
+type CAA struct{ Tag, Value string }
 
 // Candidate is a Node the unit may ask to test, with what the Controller
 // knows of it.
 type Candidate struct {
-	Node     role.NodeID
-	Name     string
-	InStep   bool
-	Relaying bool
-	Self     bool // the Controller
+	Node   role.NodeID
+	Name   string
+	InStep bool
+	Self   bool // the Controller
 	// Serves is a Worker that serves this Exposure: its origin, runs-on,
 	// reaching or Serving Node.
 	Serves bool
@@ -124,6 +154,9 @@ type ServerFacts struct {
 	Mapping   *PlexMapping // Plex only
 	Custom    []string     // customConnections, Jellyfin's published URL, Emby's WAN and remote addresses
 	Published []Connection // plex.tv connections, relays included and marked
+	// AllowedNetworks is Plex's "List of IP addresses and networks that
+	// are allowed without auth".
+	AllowedNetworks []netip.Prefix
 }
 
 const Plex link.KindName = "plex"
@@ -154,6 +187,12 @@ const (
 	PlayerDial DialKind = iota
 	ConnectBackDial
 	ProxyLegDial
+	// RelayLegDial is the Relay Node's own connection through its forward:
+	// connection.leg.
+	RelayLegDial
+	// BypassDial is the Relay Node's connection to a home IPv6 address
+	// that is offered to players: dns.bypass6.
+	BypassDial
 )
 
 // Stage is how far a connection got.
@@ -210,9 +249,12 @@ type Dial struct {
 
 // Arrival is the echo's record of one fetch.
 type Arrival struct {
-	At     role.NodeID // the Node whose listener took it
-	Via    role.NodeID // the Serving Node whose Serve stream carried it, zero for a bound listener
-	Source netip.Addr  // the client after http.trusted_proxies
+	At  role.NodeID // the Node whose listener took it
+	Via role.NodeID // the Serving Node or Relay Node that carried it, zero for a bound listener
+	// Relayed is the Controller's relayed listener taking it, with Via the
+	// Relay Node.
+	Relayed bool
+	Source  netip.Addr // the client after http.trusted_proxies, or as the relay wrote it
 }
 
 type Facts struct {
@@ -230,4 +272,64 @@ type Facts struct {
 	Skipped []Fact
 	Pins    map[role.NodeID]netip.Addr // Stable IPv6 address
 	Churn   map[role.NodeID]bool
+	Relay   *Relay // nil while no Node has Relaying
+}
+
+// Relay is the Relay Node as this Exposure's unit sees it: the Node that
+// holds Relaying, else the one draining it.
+type Relay struct {
+	Node     role.NodeID
+	Name     string
+	Standing RelayStanding
+	Public4  netip.Addr // zero: no public IPv4, relay.ipv4
+	Global6  netip.Addr // zero: no IPv6
+	Ports    RelayPorts
+	// Listeners is per forward and family.
+	Listeners []RelayListener
+	// Forwards is the Controller's table.
+	Forwards map[ExposureID]Forward
+	// Links is the relay's session to each target.
+	Links map[role.NodeID]Session
+	// Leg is the relay's own connection through each forward.
+	Leg  map[ExposureID]LegResult
+	Cert *CertState // the UI and portal's certificate; nil when there is none
+}
+
+type RelayStanding uint8
+
+const (
+	RelayInStep RelayStanding = iota
+	// RelayMismatched runs another version and keeps forwarding its cached
+	// table.
+	RelayMismatched
+	RelayAway
+)
+
+type RelayListener struct {
+	Forward ExposureID
+	Family  netmodel.Family
+	Bound   bool
+	Err     string // why it didn't bind, as the OS put it
+}
+
+// RelayPorts are the relay's own link and web ports, which no forward may
+// take.
+type RelayPorts struct{ Link, Web uint16 }
+
+type Session struct {
+	Live   bool
+	Family netmodel.Family
+	Via    role.NodeID // the relay a spliced session goes through, zero when direct
+}
+
+type LegResult struct {
+	Family netmodel.Family
+	Stage  Stage
+	TLS    *TLSFacts
+}
+
+type CertState struct {
+	Name     string
+	Valid    bool
+	NotAfter time.Time
 }

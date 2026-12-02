@@ -95,6 +95,17 @@ type Record struct {
 	// NXDOMAIN, SERVFAIL, or SERVFAIL for AAAA only. UDP has no front, so
 	// this is no fault rule.
 	Answer string `jsonschema:"enum=nxdomain,enum=servfail,enum=aaaa-servfail" yaml:"answer,omitempty"`
+	// TTL is the seconds a resolver may keep each answer, 1 when unset, so
+	// a Node holds no answer past the network cue.
+	TTL uint32 `yaml:"ttl,omitempty"`
+	// CAA is the name's CAA set: which CAs may issue for it.
+	CAA []CAA `yaml:"caa,omitempty"`
+}
+
+// CAA is one CAA record (RFC 8659), with flags 0.
+type CAA struct {
+	Tag   string `jsonschema:"required,enum=issue,enum=issuewild,enum=iodef" yaml:"tag"`
+	Value string `jsonschema:"required" yaml:"value"`
 }
 
 // NodeAddress is a scripted interface address with its flags.
@@ -184,6 +195,9 @@ func (r Record) check(add func(format string, args ...any)) {
 		add("network dns name %s is not under .localhost", r.Name)
 	}
 	oneOf(add, "network dns name "+r.Name+" answer", r.Answer, "", "nxdomain", "servfail", "aaaa-servfail")
+	for _, c := range r.CAA {
+		oneOf(add, "network dns name "+r.Name+" caa tag", c.Tag, "issue", "issuewild", "iodef")
+	}
 	for _, a := range slices.Concat(r.A, r.AAAA, r.Home) {
 		if _, err := netip.ParseAddr(a); err != nil {
 			add("network dns name %s's address %q is not an IP address", r.Name, a)

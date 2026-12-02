@@ -69,10 +69,19 @@ type card struct {
 }
 
 type exposureView struct {
-	ID      string `json:"id" format:"uuid"`
-	Kind    string `json:"kind" enum:"ui-portal,media-server"`
-	Subject string `json:"subject" doc:"SlipStream UI and portal, or the Media Server's name"`
-	Public  string `json:"public" doc:"The address players outside the home use; the UI and portal's is Address"`
+	ID      string                 `json:"id" format:"uuid"`
+	Kind    string                 `json:"kind" enum:"ui-portal,media-server,named-port"`
+	Subject string                 `json:"subject" doc:"SlipStream UI and portal, the Media Server's name, or the named port"`
+	Public  string                 `json:"public" doc:"The address players outside the home use; the UI and portal's is Address, and a named port has none"`
+	Relayed bool                   `json:"relayed" doc:"The route goes through the Relay Node, always for a named port"`
+	Port    api.Nullable[portView] `json:"port" doc:"Null unless the kind is named-port"`
+}
+
+type portView struct {
+	Transport  string `json:"transport" enum:"tcp,udp"`
+	PublicPort int    `json:"publicPort" doc:"The port the Relay Node listens on"`
+	Target     string `json:"target" format:"uuid" doc:"The Node the Relay Node forwards the port to"`
+	Local      string `json:"local" doc:"Where the target Node delivers the port, as host:port"`
 }
 
 type route struct {
@@ -102,7 +111,7 @@ type fixView struct {
 }
 
 type actionView struct {
-	Kind   string `json:"kind" enum:"pair-node,map-ports"`
+	Kind   string `json:"kind" enum:"pair-node,map-ports,set-up-relay"`
 	NodeID string `json:"nodeId,omitempty" format:"uuid"`
 	Label  string `json:"label"`
 }
@@ -157,9 +166,12 @@ type classLine struct {
 }
 
 func exposureViewOf(e reachability.Exposure, subject string) exposureView {
-	v := exposureView{ID: e.ID.String(), Kind: reachability.KindName(e.Kind), Subject: subject}
+	v := exposureView{ID: e.ID.String(), Kind: reachability.KindName(e.Kind), Subject: subject, Relayed: e.Relayed}
 	if e.Public != nil {
 		v.Public = e.Public.String()
+	}
+	if p := e.Port; p != nil {
+		v.Port = api.Some(portView{Transport: map[judge.Transport]string{judge.TCP: "tcp", judge.UDP: "udp"}[p.Transport], PublicPort: int(p.Public), Target: p.Target.String(), Local: p.Local})
 	}
 	return v
 }
@@ -174,7 +186,7 @@ func family(f *netmodel.Family) string {
 func fixViewOf(w reachability.Words, f judge.Fix) fixView {
 	v := fixView{ID: api.NewEnum[fixID](string(f.ID)), Title: w.Title(f), Step: w.Step(f), Command: reachability.Command(f), Details: w.Details(f)}
 	if a := f.Action; a != nil {
-		action := actionView{Kind: map[judge.ActionKind]string{judge.PairNode: "pair-node", judge.MapPorts: "map-ports"}[a.Kind], Label: reachability.ActionLabel(a.Kind)}
+		action := actionView{Kind: map[judge.ActionKind]string{judge.PairNode: "pair-node", judge.MapPorts: "map-ports", judge.SetUpRelay: "set-up-relay"}[a.Kind], Label: reachability.ActionLabel(a.Kind)}
 		if !a.Node.IsZero() {
 			action.NodeID = a.Node.String()
 		}
@@ -233,24 +245,32 @@ func routeOf(p reachability.Page, rt reachability.Route) route {
 	return v
 }
 
-func pageOf(p reachability.Page) remoteAccess {
-	w := p.Words
-	out := remoteAccess{NothingWanted: p.NothingWanted(), Routes: []route{}, Suggestions: []suggestionView{}, Nodes: []classLine{}}
+// statusOf is p's status sentence.
+func statusOf(p reachability.Page) status {
 	s := p.Status
-	out.Status.Counts = counts{Work: len(s.Work), LookRight: len(s.LookRight), Untested: len(s.Untested), Fix: len(s.Fix), Relay: len(s.Relay)}
+	out := status{Parts: []statusPart{}}
+	out.Counts = counts{Work: len(s.Work), LookRight: len(s.LookRight), Untested: len(s.Untested), Fix: len(s.Fix), Relay: len(s.Relay)}
 	subjects := map[judge.ExposureID]string{}
 	for _, rt := range p.Routes {
 		subjects[rt.Exposure.ID] = rt.Subject
-		out.Routes = append(out.Routes, routeOf(p, rt))
 	}
-	out.Status.Parts = []statusPart{}
 	for _, part := range reachability.StatusParts(s, func(id judge.ExposureID) string { return subjects[id] }) {
 		sp := statusPart{Tone: string(part.Tone), Text: part.Text}
 		if part.Exposure != nil {
 			sp.ExposureID = part.Exposure.String()
 		}
-		out.Status.Parts = append(out.Status.Parts, sp)
+		out.Parts = append(out.Parts, sp)
 	}
+	return out
+}
+
+func pageOf(p reachability.Page) remoteAccess {
+	w := p.Words
+	out := remoteAccess{NothingWanted: p.NothingWanted(), Routes: []route{}, Suggestions: []suggestionView{}, Nodes: []classLine{}}
+	for _, rt := range p.Routes {
+		out.Routes = append(out.Routes, routeOf(p, rt))
+	}
+	out.Status = statusOf(p)
 	out.Card = cardOf(p)
 	if !p.LastRun.IsZero() {
 		run := lastRun{At: p.LastRun, Testers: []nodeName{}}
@@ -387,4 +407,94 @@ func nodeNetworkOf(n reachability.NodeNetwork) nodeNetwork {
 		out.Mappings = append(out.Mappings, mv)
 	}
 	return out
+}
+
+type relaySetupOutput struct{ Body relaySetup }
+
+// relaySetup is everything the Set up a Relay Node dialog shows. Each
+// step's done is read from it, so closing and reopening the dialog resumes.
+type relaySetup struct {
+	Lead       string                  `json:"lead" enum:"join-code,node-address" doc:"How the server step offers to pair a new server: join-code when the Controller's network is open, node-address otherwise"`
+	Candidates []relayCandidate        `json:"candidates" nullable:"false" doc:"Paired Nodes with a public IPv4 address"`
+	Holder     api.Nullable[relaySeat] `json:"holder" doc:"The Node with the Relaying Role; null while no Node has it"`
+	Draining   api.Nullable[relaySeat] `json:"draining" doc:"The old Relay Node while a move is pending; null without one"`
+	Listeners  []relayListener         `json:"listeners" nullable:"false" doc:"Each public port of the Relay Node per address family"`
+	Exposures  []relayExposure         `json:"exposures" nullable:"false" doc:"Everything set up for use away from home"`
+	DNS        api.Nullable[nameCheck] `json:"dns" doc:"The certificate name looked up from the Relay Node; null while no name is set"`
+	Plex       []plexStep              `json:"plex" nullable:"false" doc:"One entry per relayed Plex server"`
+	Address    addressStep             `json:"address"`
+	Status     status                  `json:"status" doc:"Remote access's status sentence"`
+	RecheckMs  int64                   `json:"recheckMs" doc:"How often to read this again while the DNS step is open"`
+}
+
+type relayCandidate struct {
+	NodeID  string   `json:"nodeId" format:"uuid"`
+	Name    string   `json:"name"`
+	Public4 string   `json:"public4" doc:"Its public IPv4 address"`
+	Caveats []string `json:"caveats" nullable:"false" doc:"Sentences on what limits it as a Relay Node, such as needing someone signed in"`
+}
+
+type relaySeat struct {
+	NodeID   string `json:"nodeId" format:"uuid"`
+	Name     string `json:"name"`
+	Standing string `json:"standing" enum:"online,reconnecting,offline,lapsed,mismatched"`
+	Public4  string `json:"public4" doc:"Its public IPv4 address; empty when it has none"`
+	Global6  string `json:"global6" doc:"Its global IPv6 address; empty when it has none"`
+}
+
+type relayListener struct {
+	Forward string `json:"forward" format:"uuid" doc:"The route the port is for"`
+	Family  string `json:"family" enum:"ipv4,ipv6"`
+	Bound   bool   `json:"bound"`
+	Problem string `json:"problem,omitempty" doc:"Why the Relay Node couldn't listen and what to do; absent while it listens"`
+}
+
+type relayExposure struct {
+	ID         string                 `json:"id" format:"uuid"`
+	Label      string                 `json:"label"`
+	Kind       string                 `json:"kind" enum:"ui-portal,media-server,named-port"`
+	Relayed    bool                   `json:"relayed"`
+	NeedsRelay bool                   `json:"needsRelay" doc:"Its last verdict is Needs a relay, so the step ticks it"`
+	Port       api.Nullable[portView] `json:"port" doc:"Null unless the kind is named-port"`
+}
+
+type nameCheck struct {
+	Name    string       `json:"name"`
+	Verdict string       `json:"verdict" enum:"only,missing,mixed,aaaa-elsewhere,cloudflare,caa"`
+	Want    relayAddrs   `json:"want" doc:"The records the name needs"`
+	Seen    []seenRecord `json:"seen" nullable:"false" doc:"What the Relay Node's lookup found"`
+	Until   *time.Time   `json:"until,omitempty" doc:"When the last address that isn't the Relay Node's expires from caches; absent with none"`
+	Problem string       `json:"problem,omitempty" doc:"Why the Relay Node's lookup of the name failed and when it looks again; absent when the lookup worked, and verdict then says what the records lack"`
+}
+
+type relayAddrs struct {
+	A    string `json:"a" doc:"The Relay Node's public IPv4 address"`
+	AAAA string `json:"aaaa" doc:"Its global IPv6 address; empty when it has none, and the name then needs no AAAA record"`
+}
+
+type seenRecord struct {
+	Type       string `json:"type" enum:"a,aaaa,caa"`
+	Value      string `json:"value"`
+	TTLSeconds int64  `json:"ttlSeconds" doc:"0 when the lookup didn't report one"`
+	Relay      bool   `json:"relay" doc:"The address is the Relay Node's"`
+}
+
+type plexStep struct {
+	Exposure string   `json:"exposure" format:"uuid"`
+	Server   string   `json:"server" doc:"The Plex server's name"`
+	URLs     []string `json:"urls" nullable:"false" doc:"The Relay Node's URLs for Plex's custom server access URLs, IPv4 first"`
+	Listed   bool     `json:"listed" doc:"Plex lists every one of them"`
+	Writes   bool     `json:"writes" doc:"SlipStream can add them itself; false shows the value to add by hand"`
+}
+
+type addressStep struct {
+	Offer   string `json:"offer,omitempty" doc:"The https:// Address to offer once the certificate for the name is valid; absent before"`
+	Current string `json:"current" doc:"The Address today; empty while none is set"`
+}
+
+type plexURLsOutput struct{ Body plexURLs }
+
+type plexURLs struct {
+	Wrote  bool     `json:"wrote" doc:"SlipStream added the URLs to Plex"`
+	Manual []string `json:"manual" nullable:"false" doc:"What to add in Plex by hand while SlipStream can't write it; empty once it wrote"`
 }

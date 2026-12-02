@@ -28,7 +28,9 @@ import (
 	"github.com/jatassi/slipstream/internal/nodes/nodestest"
 	netv1 "github.com/jatassi/slipstream/internal/pb/slipstream/network/v1"
 	"github.com/jatassi/slipstream/internal/pb/slipstream/network/v1/networkv1connect"
+	"github.com/jatassi/slipstream/internal/providers/plextv"
 	"github.com/jatassi/slipstream/internal/reachability"
+	"github.com/jatassi/slipstream/internal/reachability/judge"
 	"github.com/jatassi/slipstream/internal/reachability/judge/judgetest"
 	"github.com/jatassi/slipstream/internal/role"
 	"github.com/jatassi/slipstream/internal/roots"
@@ -57,6 +59,11 @@ type Site struct {
 	Resolving <-chan struct{}
 }
 
+type PlexCall struct {
+	Server link.ServerID
+	Want   []string
+}
+
 // Call is one request the Controller sent a Node.
 type Call struct {
 	Node   role.NodeID
@@ -79,10 +86,19 @@ type World struct {
 	away    map[role.NodeID]bool
 	removed map[role.NodeID]bool
 	serving []role.NodeID
+	relays  []role.NodeID
+	plex    []PlexCall
 	custom  []string
 	calls   []Call
 	wake    chan struct{}
-	fetch   func(ctx context.Context, path string, from netip.Addr) string
+	fetch   func(ctx context.Context, path string, a api.Arrival) string
+	// live is each relay's listeners and sessions, cert the certificate's
+	// name and state, and published plex.tv's listing of each Plex.
+	live      map[role.NodeID]reachability.RelayLive
+	cert      *judge.CertState
+	published []plextv.Connection
+	// certChanged wakes Run when Cert names the certificate.
+	certChanged chan struct{}
 }
 
 var events = []live.Event{
@@ -97,7 +113,7 @@ type Config struct {
 	Rand    *rand.Rand
 	// Fetch is how a tester's GET of an echo path from its public address
 	// reaches the Controller. Nil hands it to Echo as a request on the
-	// bound listener.
+	// bound listener, through the Relay Node when its address was dialed.
 	Fetch func(ctx context.Context, path string, from netip.Addr) string
 }
 
@@ -107,20 +123,19 @@ func New(t *testing.T, b *judgetest.B, cfg Config) *World {
 	t.Helper()
 	f := b.Facts()
 	w := &World{
-		Lib:     storagetest.Library(t, secret.Schema(), identity.Schema(), nodes.Schema(), works.Schema(), roots.Schema(), mediaservers.Schema(), tasks.Schema(), reachability.Schema()),
-		Rules:   f.Rules,
-		Hub:     live.NewHub(events),
-		sites:   map[role.NodeID]Site{},
-		away:    map[role.NodeID]bool{},
-		removed: map[role.NodeID]bool{},
-		wake:    make(chan struct{}),
-		fetch:   cfg.Fetch,
+		Lib:         storagetest.Library(t, secret.Schema(), identity.Schema(), nodes.Schema(), works.Schema(), roots.Schema(), mediaservers.Schema(), tasks.Schema(), reachability.Schema()),
+		Rules:       f.Rules,
+		Hub:         live.NewHub(events),
+		sites:       map[role.NodeID]Site{},
+		away:        map[role.NodeID]bool{},
+		removed:     map[role.NodeID]bool{},
+		wake:        make(chan struct{}),
+		certChanged: make(chan struct{}, 1),
+		live:        map[role.NodeID]reachability.RelayLive{},
 	}
-	if w.fetch == nil {
-		w.fetch = func(ctx context.Context, path string, from netip.Addr) string {
-			answer, _ := w.Reach.Echo(ctx, strings.TrimPrefix(path, reachability.EchoPath), api.Arrival{Listener: api.Bound, Source: from})
-			return answer
-		}
+	w.fetch = w.echo
+	if cfg.Fetch != nil {
+		w.fetch = func(ctx context.Context, path string, a api.Arrival) string { return cfg.Fetch(ctx, path, a.Source) }
 	}
 	t.Cleanup(w.Hub.Close)
 	if f.Server != nil {
@@ -136,7 +151,7 @@ func New(t *testing.T, b *judgetest.B, cfg Config) *World {
 		w.sites[id] = s
 	}
 	err := w.Lib.Write(t.Context(), func(ctx context.Context, tx *storage.Tx[storage.Library]) error {
-		for _, id := range []role.NodeID{judgetest.Atlas, judgetest.Den, judgetest.Seedbox, judgetest.VPS} {
+		for _, id := range []role.NodeID{judgetest.Atlas, judgetest.Den, judgetest.Seedbox, judgetest.VPS, judgetest.RelayFra} {
 			if _, ok := w.sites[id]; ok || id == judgetest.Atlas {
 				if err := nodestest.Insert(ctx, tx, id, judgetest.Names[id]); err != nil {
 					return err
@@ -163,6 +178,9 @@ func New(t *testing.T, b *judgetest.B, cfg Config) *World {
 		Zone:         time.UTC,
 		Changed:      reachability.ChangedEvent.Bind(w.Hub),
 		Now:          time.Now,
+		Relay:        relays{w},
+		Certs:        certs{w},
+		PlexURLs:     w.plexURLs,
 	})
 	network := netmodel.Def.Serve(w.Reach.Intent, w.Reach.Apply)
 	role.NewControls(role.ControlsConfig{Library: w.Lib}, network)
@@ -195,6 +213,11 @@ func run(t *testing.T, fn func(context.Context) error) {
 	})
 }
 
+func (w *World) echo(ctx context.Context, path string, a api.Arrival) string {
+	answer, _ := w.Reach.Echo(ctx, strings.TrimPrefix(path, reachability.EchoPath), a)
+	return answer
+}
+
 // Removed marks node removed, as the roster does once its row is a
 // tombstone.
 func (w *World) Removed(t *testing.T, id role.NodeID) {
@@ -219,6 +242,74 @@ func (w *World) Serves(ids ...role.NodeID) {
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	w.serving = ids
+}
+
+// Relays marks the Nodes that serve Relaying: the holder, then any
+// draining relay.
+func (w *World) Relays(ids ...role.NodeID) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	w.relays = ids
+}
+
+// RelayUp has relay bind each forward of ids for both families and hold a
+// live session to every other paired Node.
+func (w *World) RelayUp(relay role.NodeID, ids ...judge.ExposureID) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	up := reachability.RelayLive{Links: map[role.NodeID]judge.Session{judgetest.Atlas: {Live: true, Family: netmodel.IPv4}}}
+	for id := range w.sites {
+		if id != relay {
+			up.Links[id] = judge.Session{Live: true, Family: netmodel.IPv4}
+		}
+	}
+	for _, id := range ids {
+		for _, fam := range []netmodel.Family{netmodel.IPv4, netmodel.IPv6} {
+			up.Listeners = append(up.Listeners, judge.RelayListener{Forward: id, Family: fam, Bound: true})
+		}
+	}
+	w.live[relay] = up
+}
+
+// Cert names the certificate and whether it is valid.
+func (w *World) Cert(name string, valid bool) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	w.cert = &judge.CertState{Name: name, Valid: valid, NotAfter: judgetest.Expires.AddDate(1, 0, 0)}
+	select {
+	case w.certChanged <- struct{}{}:
+	default:
+	}
+}
+
+// Published is plex.tv's listing of every Plex from now on.
+func (w *World) Published(conns ...plextv.Connection) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	w.published = conns
+}
+
+// PlexCalls is every PlexURLs call so far, then forgets them.
+func (w *World) PlexCalls() []PlexCall {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	out := w.plex
+	w.plex = nil
+	return out
+}
+
+// plexURLs records the call and runs also, as an unmeasured Plex write
+// does: nothing reaches Plex, and want is the manual list.
+func (w *World) plexURLs(ctx context.Context, server link.ServerID, want []string,
+	also func(ctx context.Context, tx *storage.Tx[storage.Library]) error,
+) (reachability.PlexApplied, error) {
+	w.mu.Lock()
+	w.plex = append(w.plex, PlexCall{Server: server, Want: want})
+	w.mu.Unlock()
+	if err := w.Lib.Write(ctx, also); err != nil {
+		return reachability.PlexApplied{}, err
+	}
+	return reachability.PlexApplied{Manual: want}, nil
 }
 
 // Site changes how node answers from now on.
@@ -343,7 +434,8 @@ func (n node) Resolve(ctx context.Context, _ *netv1.ResolveRequest) (*netv1.Reso
 	return resp, nil
 }
 
-// Dial answers as the Site's Player outcome. A connection to the UI and
+// Dial answers as the Site's Player outcome. An IP literal host is its own
+// address, as netfacts answers it. A connection to the UI and
 // portal fetches the echo from the tester's public address.
 func (n node) Dial(ctx context.Context, req *netv1.DialRequest) (*netv1.DialResponse, error) {
 	s, err := n.w.site(n.id, "Dial")
@@ -356,6 +448,9 @@ func (n node) Dial(ctx context.Context, req *netv1.DialRequest) (*netv1.DialResp
 	}
 	if a := req.GetAddr(); a != nil {
 		x, _ := netip.AddrFromSlice(a)
+		addrs = []netip.Addr{x}
+	}
+	if x, err := netip.ParseAddr(req.GetHost()); err == nil {
 		addrs = []netip.Addr{x}
 	}
 	resp := &netv1.DialResponse{}
@@ -398,19 +493,70 @@ func (n node) attempt(ctx context.Context, s Site, req *netv1.DialRequest, a net
 	case judgetest.Something:
 		at.Body = []byte("<html>")
 	}
+	if req.GetScheme() == netv1.Scheme_SCHEME_TCP {
+		at.Tls = nil
+		return unread(netv1.Stage_STAGE_CONNECTED)
+	}
 	if strings.HasPrefix(req.GetPath(), reachability.EchoPath) && s.Player == judgetest.Passed {
-		at.Body = []byte(n.w.fetch(ctx, req.GetPath(), n.w.Rules.Public4(s.Facts.Observed())))
+		at.Body = []byte(n.w.fetch(ctx, req.GetPath(), api.Arrival{Listener: api.Bound, Via: n.w.holder(a), Source: n.w.Rules.Public4(s.Facts.Observed())}))
 	}
 	return at
+}
+
+// holder is the relay whose network holds a, zero when none does.
+func (w *World) holder(a netip.Addr) role.NodeID {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	for _, id := range w.relays {
+		if w.sites[id].Facts.Holds(a) {
+			return id
+		}
+	}
+	return role.NodeID{}
+}
+
+type relays struct{ w *World }
+
+func (r relays) Live(node role.NodeID) (reachability.RelayLive, bool) {
+	r.w.mu.Lock()
+	defer r.w.mu.Unlock()
+	got, ok := r.w.live[node]
+	return got, ok
+}
+
+type certs struct{ w *World }
+
+func (c certs) Name(context.Context, storage.Reader[storage.Library]) (string, error) {
+	c.w.mu.Lock()
+	defer c.w.mu.Unlock()
+	if c.w.cert == nil {
+		return "", nil
+	}
+	return c.w.cert.Name, nil
+}
+
+func (c certs) Changed(context.Context) <-chan struct{} { return c.w.certChanged }
+
+func (c certs) State(name string) *judge.CertState {
+	c.w.mu.Lock()
+	defer c.w.mu.Unlock()
+	if c.w.cert == nil || c.w.cert.Name != name {
+		return nil
+	}
+	st := *c.w.cert
+	return &st
 }
 
 type roster struct{ w *World }
 
 func (r roster) Self() role.NodeID          { return judgetest.Atlas }
 func (r roster) InStep(id role.NodeID) bool { return r.w.inStep(id) }
-func (r roster) Serving(role.Name) []role.NodeID {
+func (r roster) Serving(name role.Name) []role.NodeID {
 	r.w.mu.Lock()
 	defer r.w.mu.Unlock()
+	if name == role.Relaying {
+		return r.w.relays
+	}
 	return r.w.serving
 }
 
@@ -484,6 +630,11 @@ func (s servers) Exposure(ctx context.Context, id link.ServerID) (mediaservers.E
 	}
 	if s.w.inStep(x.Reaching) {
 		x.Exposed = &link.Exposed{Local: netip.AddrPortFrom(judgetest.AtlasLAN, 32400), Remote: link.Yes, Custom: s.w.custom}
+	}
+	s.w.mu.Lock()
+	defer s.w.mu.Unlock()
+	if s.w.published != nil {
+		x.Resource = &plextv.Server{Name: x.Name, Identifier: Identity, Connections: s.w.published}
 	}
 	return x, nil
 }

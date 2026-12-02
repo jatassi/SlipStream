@@ -15,6 +15,7 @@ var (
 	errUnreachable = errors.New("network is unreachable")
 	errNotLocal    = errors.New("cannot assign requested address")
 	errInUse       = errors.New("address already in use")
+	errFamily      = errors.New("address family not supported by protocol")
 )
 
 // Network is an in-memory network of Hosts. Each dial is a pipe pair whose
@@ -63,7 +64,8 @@ func (n *Network) Path(a, b netip.Addr) *Plan {
 }
 
 // Host is one machine on the Network, holding addrs. A dial leaves from
-// the Host's first address of the target's family.
+// the Host's first address of the target's family, unless DialFrom names
+// another.
 type Host struct {
 	net   *Network
 	addrs []netip.Addr
@@ -73,16 +75,21 @@ func (n *Network) Host(addrs ...netip.Addr) *Host {
 	return &Host{net: n, addrs: addrs}
 }
 
-// Listen takes "tcp" with an address of either family, the Host's own or
-// unspecified, and "unix" with a path. Port 0 picks a free port.
+// Listen takes "tcp" with an address of either family, "tcp4" or "tcp6"
+// with an address of that family, each the Host's own or unspecified, and
+// "unix" with a path. "tcp6" binds IPv6 only, as with IPV6_V6ONLY. Port 0
+// picks a free port.
 func (h *Host) Listen(network, address string) (net.Listener, error) {
 	switch network {
-	case "tcp":
+	case "tcp", "tcp4", "tcp6":
 		ap, err := netip.ParseAddrPort(address)
 		if err != nil {
 			return nil, &net.OpError{Op: "listen", Net: network, Err: err}
 		}
-		return h.listenTCP(ap)
+		if !ofFamily(network, ap.Addr()) {
+			return nil, &net.OpError{Op: "listen", Net: network, Addr: net.TCPAddrFromAddrPort(ap), Err: errFamily}
+		}
+		return h.listenTCP(network, ap)
 	case "unix":
 		addr := &net.UnixAddr{Name: address, Net: network}
 		return h.net.bind(addr, []endpoint{{host: h, path: address}})
@@ -91,10 +98,21 @@ func (h *Host) Listen(network, address string) (net.Listener, error) {
 	}
 }
 
-func (h *Host) listenTCP(ap netip.AddrPort) (net.Listener, error) {
-	addrs := h.bound(ap.Addr())
+// ofFamily reports whether a fits network's family.
+func ofFamily(network string, a netip.Addr) bool {
+	switch network {
+	case "tcp4":
+		return a.Is4()
+	case "tcp6":
+		return a.Is6()
+	}
+	return true
+}
+
+func (h *Host) listenTCP(network string, ap netip.AddrPort) (net.Listener, error) {
+	addrs := h.bound(ap.Addr(), network == "tcp6")
 	if len(addrs) == 0 {
-		return nil, &net.OpError{Op: "listen", Net: "tcp", Addr: net.TCPAddrFromAddrPort(ap), Err: errNotLocal}
+		return nil, &net.OpError{Op: "listen", Net: network, Addr: net.TCPAddrFromAddrPort(ap), Err: errNotLocal}
 	}
 	n := h.net
 	n.mu.Lock()
@@ -106,7 +124,7 @@ func (h *Host) listenTCP(ap netip.AddrPort) (net.Listener, error) {
 		}
 	}
 	if n.taken(addrs, port) {
-		return nil, &net.OpError{Op: "listen", Net: "tcp", Addr: net.TCPAddrFromAddrPort(ap), Err: errInUse}
+		return nil, &net.OpError{Op: "listen", Net: network, Addr: net.TCPAddrFromAddrPort(ap), Err: errInUse}
 	}
 	keys := make([]endpoint, len(addrs))
 	for i, a := range addrs {
@@ -116,18 +134,24 @@ func (h *Host) listenTCP(ap netip.AddrPort) (net.Listener, error) {
 }
 
 // bound is the Host addresses a listener on a takes: a itself, or for an
-// unspecified address every address it covers, both families for "::".
-func (h *Host) bound(a netip.Addr) []netip.Addr {
+// unspecified address every address it covers, both families for "::"
+// unless v6only.
+func (h *Host) bound(a netip.Addr, v6only bool) []netip.Addr {
 	if !a.IsUnspecified() {
 		if slices.Contains(h.addrs, a) {
 			return []netip.Addr{a}
 		}
 		return nil
 	}
-	if a.Is6() {
+	if a.Is6() && !v6only {
 		return h.addrs
 	}
-	return slices.DeleteFunc(slices.Clone(h.addrs), func(b netip.Addr) bool { return !b.Is4() })
+	return slices.DeleteFunc(slices.Clone(h.addrs), func(b netip.Addr) bool { return b.Is4() != a.Is4() })
+}
+
+// ListenPacket is unsupported: the simulation carries TCP only.
+func (h *Host) ListenPacket(network, _ string) (net.PacketConn, error) {
+	return nil, &net.OpError{Op: "listen", Net: network, Err: errors.ErrUnsupported}
 }
 
 func (h *Host) DialContext(ctx context.Context, network, address string) (net.Conn, error) {
@@ -137,7 +161,11 @@ func (h *Host) DialContext(ctx context.Context, network, address string) (net.Co
 		if err != nil {
 			return nil, &net.OpError{Op: "dial", Net: network, Err: err}
 		}
-		return h.dialTCP(ctx, ap)
+		i := slices.IndexFunc(h.addrs, func(a netip.Addr) bool { return a.Is4() == ap.Addr().Is4() })
+		if i < 0 {
+			return nil, &net.OpError{Op: "dial", Net: network, Addr: net.TCPAddrFromAddrPort(ap), Err: errUnreachable}
+		}
+		return h.dialTCP(ctx, h.addrs[i], ap)
 	case "unix":
 		addr := &net.UnixAddr{Name: address, Net: network}
 		c, s := Pipe(&net.UnixAddr{Net: network}, addr)
@@ -147,13 +175,26 @@ func (h *Host) DialContext(ctx context.Context, network, address string) (net.Co
 	}
 }
 
-func (h *Host) dialTCP(ctx context.Context, ap netip.AddrPort) (net.Conn, error) {
-	remote := net.TCPAddrFromAddrPort(ap)
-	i := slices.IndexFunc(h.addrs, func(a netip.Addr) bool { return a.Is4() == ap.Addr().Is4() })
-	if i < 0 {
-		return nil, &net.OpError{Op: "dial", Net: "tcp", Addr: remote, Err: errUnreachable}
+// DialFrom dials "tcp", "tcp4" or "tcp6" from local, which must be one of
+// the Host's addresses, of the target's family.
+func (h *Host) DialFrom(ctx context.Context, network string, local netip.Addr, address string) (net.Conn, error) {
+	ap, err := netip.ParseAddrPort(address)
+	switch {
+	case network != "tcp" && network != "tcp4" && network != "tcp6":
+		return nil, &net.OpError{Op: "dial", Net: network, Err: net.UnknownNetworkError(network)}
+	case err != nil:
+		return nil, &net.OpError{Op: "dial", Net: network, Err: err}
+	case !ofFamily(network, ap.Addr()) || local.Is4() != ap.Addr().Is4():
+		return nil, &net.OpError{Op: "dial", Net: network, Addr: net.TCPAddrFromAddrPort(ap), Err: errFamily}
+	case !slices.Contains(h.addrs, local):
+		return nil, &net.OpError{Op: "dial", Net: network, Addr: net.TCPAddrFromAddrPort(ap), Err: errNotLocal}
 	}
-	plan, front := h.net.Path(h.addrs[i], ap.Addr()), dialedFrom(h.addrs[i])
+	return h.dialTCP(ctx, local, ap)
+}
+
+func (h *Host) dialTCP(ctx context.Context, from netip.Addr, ap netip.AddrPort) (net.Conn, error) {
+	remote := net.TCPAddrFromAddrPort(ap)
+	plan, front := h.net.Path(from, ap.Addr()), dialedFrom(from)
 	switch plan.dialing(front) {
 	case Refuse{}:
 		return nil, &net.OpError{Op: "dial", Net: "tcp", Addr: remote, Err: ErrRefused}
@@ -162,7 +203,7 @@ func (h *Host) dialTCP(ctx context.Context, ap netip.AddrPort) (net.Conn, error)
 		return nil, &net.OpError{Op: "dial", Net: "tcp", Addr: remote, Err: ctx.Err()}
 	}
 	h.net.mu.Lock()
-	local := net.TCPAddrFromAddrPort(netip.AddrPortFrom(h.addrs[i], h.net.ephemeral()))
+	local := net.TCPAddrFromAddrPort(netip.AddrPortFrom(from, h.net.ephemeral()))
 	h.net.mu.Unlock()
 	client, server := Pipe(local, remote)
 	return h.net.connect(endpoint{tcp: ap}, remote, client, plan.Conn(server, front))

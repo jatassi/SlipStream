@@ -26,25 +26,30 @@ func id(b byte) role.NodeID {
 
 // The Nodes of every shape: atlas is the Controller at home, den a Worker
 // at home, seedbox a Worker in another site, the-vps the Admin's proxy
-// paired as a Worker.
+// paired as a Worker, relay-fra the Relay Node on a VPS.
 var (
-	Atlas   = id(1)
-	Den     = id(2)
-	Seedbox = id(3)
-	VPS     = id(4)
-	Names   = map[role.NodeID]string{Atlas: "atlas", Den: "den", Seedbox: "seedbox", VPS: "the-vps"}
+	Atlas    = id(1)
+	Den      = id(2)
+	Seedbox  = id(3)
+	VPS      = id(4)
+	RelayFra = id(5)
+	Names    = map[role.NodeID]string{Atlas: "atlas", Den: "den", Seedbox: "seedbox", VPS: "the-vps", RelayFra: "relay-fra"}
 )
 
 var (
-	Now        = time.Date(2026, 11, 24, 21, 38, 0, 0, time.UTC)
-	HomeWAN    = ip("203.0.113.9")
-	AtlasLAN   = ip("192.168.1.20")
-	SeedboxIP  = ip("192.0.2.44")
-	ProxyIP    = ip("198.51.100.8")
-	AtlasV6    = ip("2001:db8:1::20")
-	SeedboxV6  = ip("2001:db8:9::44")
-	Expires    = time.Date(2026, 10, 7, 0, 0, 0, 0, time.UTC)
-	PlexServer = link.ServerID{UUID: id(9).UUID}
+	Now           = time.Date(2026, 11, 24, 21, 38, 0, 0, time.UTC)
+	HomeWAN       = ip("203.0.113.9")
+	AtlasLAN      = ip("192.168.1.20")
+	SeedboxIP     = ip("192.0.2.44")
+	ProxyIP       = ip("198.51.100.8")
+	AtlasV6       = ip("2001:db8:1::20")
+	SeedboxV6     = ip("2001:db8:9::44")
+	RelayIP       = ip("198.51.100.8")
+	RelayV6       = ip("2001:db8:8::8")
+	RelayPlexURL  = "http://" + netip.AddrPortFrom(RelayIP, 32400).String()
+	RelayPlexURL6 = "http://" + netip.AddrPortFrom(RelayV6, 32400).String()
+	Expires       = time.Date(2026, 10, 7, 0, 0, 0, 0, time.UTC)
+	PlexServer    = link.ServerID{UUID: id(9).UUID}
 )
 
 func ip(s string) netip.Addr { return netip.MustParseAddr(s) }
@@ -443,3 +448,111 @@ func (b *B) Reaching() *B {
 }
 
 func pfx(s string) netip.Prefix { return netip.MustParsePrefix(s) }
+
+// R builds the Relay Node's facts. Relay() is relay-fra in step, with both
+// families, every listener bound, a live session to the target, a passing
+// leg and a valid certificate; each method changes one thing.
+type R struct {
+	r         judge.Relay
+	flagOff   bool
+	unbound   []netmodel.Family
+	noSession []role.NodeID
+	legFails  bool
+	certValid bool
+}
+
+func Relay() *R {
+	return &R{r: judge.Relay{
+		Node: RelayFra, Name: Names[RelayFra], Standing: judge.RelayInStep,
+		Public4: RelayIP, Global6: RelayV6, Ports: judge.RelayPorts{Link: 8485, Web: 8484},
+	}, certValid: true}
+}
+
+func (r *R) Away() *R       { r.r.Standing = judge.RelayAway; return r }
+func (r *R) Mismatched() *R { r.r.Standing = judge.RelayMismatched; return r }
+func (r *R) NoIPv6() *R     { r.r.Global6 = netip.Addr{}; return r }
+func (r *R) NoIPv4() *R     { r.r.Public4 = netip.Addr{}; return r }
+
+// FlagOff leaves Through the Relay Node off for the Exposure.
+func (r *R) FlagOff() *R { r.flagOff = true; return r }
+
+// Unbound fails the forward's listener for fam.
+func (r *R) Unbound(fam netmodel.Family) *R { r.unbound = append(r.unbound, fam); return r }
+
+// NoSession drops the relay's session to target.
+func (r *R) NoSession(target role.NodeID) *R { r.noSession = append(r.noSession, target); return r }
+
+// LegFails has the relay's own connection through the forward stop short.
+func (r *R) LegFails() *R { r.legFails = true; return r }
+
+// Cert sets whether the UI and portal's certificate is valid.
+func (r *R) Cert(valid bool) *R { r.certValid = valid; return r }
+
+// Relay pairs relay-fra with Relaying and sets the Exposure's relay facts
+// from r. Call it after the Exposure is set.
+func (b *B) Relay(r *R) *B {
+	families := []netmodel.Family{netmodel.IPv4}
+	addrs := []string{"198.51.100.8/24"}
+	if r.r.Global6.IsValid() {
+		families = append(families, netmodel.IPv6)
+		addrs = append(addrs, r.r.Global6.String()+"/64")
+	}
+	b.node(RelayFra, false, netmodel.NetworkFacts{
+		Watched:    true,
+		Interfaces: []netmodel.Iface{iface("eth0", false, addrs...)},
+		Egress:     netmodel.Egress{Iface: "eth0", Local: RelayIP},
+		Gateway:    netmodel.Gateway{Addr: ip("198.51.100.1")},
+		STUN:       stun(RelayIP),
+	})
+	for i := range b.f.Candidates {
+		if c := &b.f.Candidates[i]; c.Node == RelayFra {
+			c.InStep = r.r.Standing != judge.RelayAway
+		}
+	}
+	b.f.Exposure.Relayed = !r.flagOff
+	rel := r.r
+	e := b.f.Exposure
+	t := judge.Forwards(judge.ForwardInputs{
+		Exposures: []judge.Exposure{e}, Holder: RelayFra, Controller: Atlas,
+		CertName: certName(e),
+		Servers:  map[link.ServerID]judge.ServerAddr{PlexServer: {Reaching: Atlas, Local: netip.AddrPortFrom(AtlasLAN, e.Local).String()}},
+	})
+	rel.Forwards = map[judge.ExposureID]judge.Forward{}
+	rel.Links = map[role.NodeID]judge.Session{}
+	rel.Leg = map[judge.ExposureID]judge.LegResult{}
+	for _, f := range t.Forwards {
+		rel.Forwards[f.Exposure] = f
+		for _, fam := range families {
+			bound := !slices.Contains(r.unbound, fam)
+			l := judge.RelayListener{Forward: f.Exposure, Family: fam, Bound: bound}
+			if !bound {
+				l.Err = "address already in use"
+			}
+			rel.Listeners = append(rel.Listeners, l)
+		}
+		rel.Links[f.Target] = judge.Session{Live: !slices.Contains(r.noSession, f.Target), Family: netmodel.IPv4}
+		leg := judge.LegResult{Family: netmodel.IPv4, Stage: judge.HTTPDone}
+		if f.SNI != "" {
+			leg.TLS = &judge.TLSFacts{Names: []string{f.SNI}, NotAfter: Expires.AddDate(1, 0, 0)}
+		}
+		if r.legFails {
+			leg.Stage, leg.TLS = judge.Resolved, nil
+		}
+		rel.Leg[f.Exposure] = leg
+	}
+	if name := certName(e); name != "" {
+		rel.Cert = &judge.CertState{Name: name, Valid: r.certValid, NotAfter: Expires.AddDate(1, 0, 0)}
+		if !r.certValid {
+			rel.Cert.NotAfter = Expires
+		}
+	}
+	b.f.Relay = &rel
+	return b
+}
+
+func certName(e judge.Exposure) string {
+	if e.Kind != judge.UIPortal || e.Public.Scheme != "https" {
+		return ""
+	}
+	return e.Public.Hostname()
+}

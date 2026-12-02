@@ -74,7 +74,7 @@ func parseActive(a *tv1.Active) (spec, error) {
 	if s.side != tv1.Side_SIDE_SEND && s.side != tv1.Side_SIDE_RECEIVE {
 		return spec{}, fmt.Errorf("transfer %s: side %s", s.id, s.side)
 	}
-	if s.route < tv1.Route_ROUTE_RECEIVER_DIALS || s.route > tv1.Route_ROUTE_BOTH_DIAL {
+	if s.route < tv1.Route_ROUTE_RECEIVER_DIALS || s.route > tv1.Route_ROUTE_RELAY {
 		return spec{}, fmt.Errorf("transfer %s: route %s", s.id, s.route)
 	}
 	if len(a.GetPeer().GetKey()) != len(link.Key{}) {

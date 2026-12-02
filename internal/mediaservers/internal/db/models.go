@@ -167,6 +167,12 @@ type MediaserversPlexAccount struct {
 	PlexID           *plextv.AccountID
 }
 
+type MediaserversRelayUrl struct {
+	ServerID link.ServerID
+	Url      string
+	AddedAt  storage.Time
+}
+
 type MediaserversServer struct {
 	ID                link.ServerID
 	Kind              link.KindName

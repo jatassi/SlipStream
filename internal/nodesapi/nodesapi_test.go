@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"log/slog"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"net/netip"
@@ -291,7 +292,7 @@ func TestTheRoleOperations(t *testing.T) {
 		b.Groups[4].Roles[1] != (roleEntry{Role: "serving", Label: "Serving", Probe: "listener-up", Pinned: true}) {
 		t.Fatalf("the board's groups are %+v, want the Role table from Acquire to Reach", b.Groups)
 	}
-	if !slices.Contains(b.Gestures, gesture{Role: "relaying", Verdict: "block", Word: "box already relays"}) {
+	if !slices.Contains(b.Gestures, gesture{Role: "relaying", Verdict: "block", Word: "box already has it"}) {
 		t.Fatalf("the gestures %+v have no blocked add of Relaying onto home", b.Gestures)
 	}
 
@@ -581,5 +582,69 @@ func TestTheRenameAndRemoveOperations(t *testing.T) {
 	call(t, s, http.MethodPatch, node(seedID), `{"name":"box"}`, http.StatusOK, &renamed)
 	if !ns.WrittenOff(role.Downloading, nodes.ID{UUID: boxID}) {
 		t.Fatal("box's Downloading reads as kept, want written off once removed")
+	}
+}
+
+// spliced has a live session to box running through relay, and none to
+// any other Node.
+type spliced struct {
+	unadvertised
+	box, relay link.Key
+}
+
+func (s spliced) State(key link.Key) link.State {
+	if key == s.box {
+		return link.Live{Matched: true, Via: s.relay}
+	}
+	return link.Down{}
+}
+
+type noTorrents struct{}
+
+func (noTorrents) Live(nodes.ID) (nodes.LiveClient, bool) { return nodes.LiveClient{}, false }
+
+// The topology's link to box names relay-fra, the Relay Node its session
+// runs through, and the link to relay-fra itself, which is down, names
+// none.
+func TestTheTopologyNamesTheRelayASplicedLinkRunsThrough(t *testing.T) {
+	lib := storagetest.Library(t, secret.Schema(), identity.Schema(), nodes.Schema(), role.LibrarySchema())
+	boxID, relayID := storage.NewUUID(), storage.NewUUID()
+	keys := spliced{box: link.Key(bytes.Repeat([]byte{2}, 32)), relay: link.Key(bytes.Repeat([]byte{3}, 32))}
+	err := lib.Write(t.Context(), func(ctx context.Context, tx *storage.Tx[storage.Library]) error {
+		_, err := tx.ExecContext(ctx, "INSERT INTO nodes_node (id, public_key, name, paired_at) VALUES (?, ?, 'box', 0), (?, ?, 'relay-fra', 0)",
+			boxID, keys.box[:], relayID, keys.relay[:])
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ns, err := nodes.Open(t.Context(), nodes.Config{
+		Library: lib, Name: "home", Link: keys, Changed: changes{}, Owners: nodestest.Unowned(), Log: slog.New(slog.DiscardHandler),
+		Kept: func(context.Context, storage.Reader[storage.Library], nodes.ID) ([]nodes.Kept, error) {
+			return nil, nil
+		},
+		Torrents: noTorrents{},
+		Storage: func(context.Context, storage.Reader[storage.Library], nodes.ID) (nodes.StorageFigures, error) {
+			return nodes.StorageFigures{}, nil
+		},
+		Television: func(nodes.ID) bool { return false },
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := ownertest.Serve(t, lib, func(r *api.Router) { nodesapi.Routes(r, roster{ns}) })
+	var topo struct {
+		Links []struct {
+			B   string `json:"b"`
+			Via string `json:"via"`
+		} `json:"links"`
+	}
+	call(t, s, http.MethodGet, "/api/v1/nodes/topology", "", http.StatusOK, &topo)
+	via := map[string]string{}
+	for _, l := range topo.Links {
+		via[l.B] = l.Via
+	}
+	if want := map[string]string{boxID.String(): relayID.String(), relayID.String(): ""}; !maps.Equal(via, want) {
+		t.Fatalf("the links run through %v, want box's through relay-fra and relay-fra's through none", via)
 	}
 }

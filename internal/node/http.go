@@ -2,6 +2,7 @@ package node
 
 import (
 	"context"
+	"crypto/tls"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -79,6 +80,9 @@ func (n *Node) startHTTP(ctx context.Context, cfg Config, l *Listeners, s surfac
 	srv.ConnContext = api.OnListener
 	served := api.NewServer(handler, cfg.Timings.HTTP, log)
 	served.ConnContext = api.OverLink
+	relayed := api.NewServer(handler, cfg.Timings.HTTP, log)
+	relayed.ConnContext = api.OverRelay
+	relayed.ErrorLog = slog.NewLogLogger(log.Handler(), slog.LevelDebug)
 	for _, ln := range lns {
 		n.stack.Go("http "+ln.Addr().String(), func(context.Context) error {
 			if err := srv.Serve(ln); !errors.Is(err, http.ErrServerClosed) {
@@ -93,6 +97,12 @@ func (n *Node) startHTTP(ctx context.Context, cfg Config, l *Listeners, s surfac
 		}
 		return nil
 	})
+	n.stack.Go("http-relayed", func(context.Context) error {
+		if err := relayed.Serve(tls.NewListener(n.relayed, &tls.Config{GetConfigForClient: n.relayedTLS})); !errors.Is(err, http.ErrServerClosed) {
+			return fmt.Errorf("serve the Relay Node's forwards: %w", err)
+		}
+		return nil
+	})
 	n.stack.OnStop("http-shutdown", func(ctx context.Context) error {
 		s.Hub.Close()
 		r.EndStreams()
@@ -100,9 +110,21 @@ func (n *Node) startHTTP(ctx context.Context, cfg Config, l *Listeners, s surfac
 		if w := n.servingWorker(); w != nil {
 			w.Close()
 		}
-		return errors.Join(srv.Shutdown(ctx), served.Shutdown(ctx))
+		return errors.Join(srv.Shutdown(ctx), served.Shutdown(ctx), relayed.Shutdown(ctx))
 	})
 	return nil
+}
+
+var errNoCertificates = errors.New("this Node isn't a Controller, so it has no certificate for the Relay Node's forwards")
+
+// relayedTLS is the certificate config of the Controller half, which opens
+// after the web server on a Node set up later.
+func (n *Node) relayedTLS(*tls.ClientHelloInfo) (*tls.Config, error) {
+	h := n.half.Load()
+	if h == nil || h.certs == nil {
+		return nil, errNoCertificates
+	}
+	return h.certs.TLSConfig(), nil
 }
 
 // logFamilies logs the IP families ln accepts, which its address doesn't
