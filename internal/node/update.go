@@ -392,6 +392,21 @@ var workerFailure = map[lifecycle.RollbackReason]updates.Failure{
 	lifecycle.NotStarted:  updates.SwapFailed,
 }
 
+// endTrial stops a trial's clock before the Node says it is ready, so a
+// trial whose clock ran out exits without a ready line.
+func (n *Node) endTrial() error {
+	h, t := n.half.Load(), n.trial
+	if h == nil || (h.updates == nil && h.follower == nil) || n.passing == nil || t == nil {
+		return nil
+	}
+	close(t.passed)
+	<-t.clock
+	if t.timedOut.Load() {
+		return n.checkpoint()
+	}
+	return nil
+}
+
 // afterReady ends a trial that reached ready, or a pass a crash stopped:
 // its Pass, then on the Controller Update failed for each rollback not
 // yet announced.
@@ -401,13 +416,6 @@ func (n *Node) afterReady(ctx context.Context) error {
 		return nil
 	}
 	if run := n.passing; run != nil {
-		if t := n.trial; t != nil {
-			close(t.passed)
-			<-t.clock
-			if t.timedOut.Load() {
-				return n.checkpoint()
-			}
-		}
 		pass := h.updates.Pass
 		if h.updates == nil {
 			pass = h.follower.Pass
