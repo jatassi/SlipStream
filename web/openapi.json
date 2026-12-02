@@ -1025,11 +1025,16 @@
             "description": "The Admin accepted these terms",
             "type": "boolean"
           },
+          "directory": {
+            "description": "The ACME directory whose terms these are",
+            "type": "string"
+          },
           "url": {
             "type": "string"
           }
         },
         "required": [
+          "directory",
           "url",
           "accepted"
         ],

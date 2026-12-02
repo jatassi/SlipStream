@@ -1,16 +1,10 @@
 import { type Plane, type Projection } from "@anatomy/iso-kit";
 
-import { CONDUIT, FEET, RISER, type Route, WORKER_SCALE } from "../layout";
+import { CONDUIT, FEET, RISER, type Riser, type Route } from "../layout";
 import { type Drawn, type Item, block, item, mark } from "./part";
 import { tube } from "./tube";
 
-function riser(
-  P: Projection,
-  name: string,
-  [cx, cy]: Plane,
-  degrees: number,
-  scale: number,
-): Drawn {
+function riser(P: Projection, name: string, { at: [cx, cy], degrees, scale }: Riser): Drawn {
   const half = (RISER * scale) / 2;
   const radians = (degrees * Math.PI) / 180;
   const along: Plane = [Math.cos(radians) * half, Math.sin(radians) * half];
@@ -27,7 +21,7 @@ function riser(
 /**
  * The Node link between the Controller and a Worker: a glass conduit on the
  * floor, standing on a riser under each tile, with the capsules that carry
- * its traffic.
+ * its traffic. A link through the Relay Node runs from the relay's tile.
  */
 export function link(P: Projection, route: Route): Item {
   const name = `link.${route.worker}`;
@@ -37,8 +31,12 @@ export function link(P: Projection, route: Route): Item {
     name,
     [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 0],
     [
-      riser(P, `stand.${name}.controller`, route.risers[0], route.degrees, 1),
-      riser(P, `stand.${name}.worker`, route.risers[1], route.degrees, WORKER_SCALE),
+      riser(
+        P,
+        `stand.${name}.${route.via === undefined ? "controller" : "relay"}`,
+        route.risers[0],
+      ),
+      riser(P, `stand.${name}.worker`, route.risers[1]),
       conduit,
       mark(<g data-capsules="" />),
     ],

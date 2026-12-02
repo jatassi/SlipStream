@@ -13,5 +13,5 @@ export const TALL = {
   downloading: board,
   storage: (P: Projection, node: NodeRow): Item[] => [cabinet(P, drawersOf(node.storage))],
   converting: (P: Projection, node: NodeRow): Item[] => [press(P, node.converting)],
-  relaying: (P: Projection): Item[] => [tower(P)],
+  relaying: (P: Projection, node: NodeRow): Item[] => [tower(P, node.relaying)],
 };

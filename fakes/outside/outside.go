@@ -113,7 +113,7 @@ func (s *server) serve(ctx context.Context, c net.Conn) {
 		return
 	}
 	rec := Connect{To: to.String()}
-	arrival, err := s.site.Route(fake.OriginOf(ctx), to)
+	arrival, err := s.site.Route(fake.OriginOf(ctx), to, netsite.TCP)
 	if err != nil {
 		rec.Refused = err.Error()
 		s.connections.Record(ctx, rec)

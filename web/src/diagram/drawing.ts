@@ -74,6 +74,7 @@ export function drawingOf(landing: Landing): Drawing {
   const layout = layoutOf(
     controller.id,
     workers.map(({ id }) => id),
+    new Map(landing.links.flatMap(({ worker, via }) => (via === undefined ? [] : [[worker, via]]))),
   );
   const stage = stageOf(layout);
   const byId = new Map(landing.nodes.map((node) => [node.id, node]));

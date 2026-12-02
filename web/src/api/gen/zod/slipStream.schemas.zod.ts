@@ -1051,6 +1051,7 @@ export type CanceledOutputBodyOutput = zod.output<typeof CanceledOutputBody>;
 
 export const CertificatesTerms = zod.object({
   accepted: zod.boolean().describe("The Admin accepted these terms"),
+  directory: zod.string().describe("The ACME directory whose terms these are"),
   url: zod.string(),
 });
 

@@ -1,4 +1,4 @@
-import { type RequestHandler, http } from "msw";
+import { HttpResponse, type RequestHandler, http } from "msw";
 import { expect, test } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
@@ -6,7 +6,7 @@ import type { NodesBoardNode, NodesNode } from "../../../api/gen/model";
 import { problem } from "../../../test/handlers";
 import { codeText, joinCodeServer, nodesFrom } from "../../../test/join-codes";
 import { liveServer, synced } from "../../../test/live-server";
-import { home } from "../../../test/nodes";
+import { home, homeSystem } from "../../../test/nodes";
 import { renderApp } from "../../../test/render-app";
 import { board, boardBecomes, boardIs, homeSeat } from "../../../test/roles";
 
@@ -78,10 +78,15 @@ test("Add a Node shows a fresh Join Code with its countdown, Copy and the three 
   expect(app.router.state.location.search).toEqual({ add: "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d" });
 });
 
-test("a pasted Node address has home dial the new Node, then says when it can't reach it", async () => {
+test("a pasted Node address has home dial the new Node, then names the port to open when neither connects", async () => {
   const codes = joinCodeServer();
   const { id } = codes.mint();
-  addNode({ path: `/nodes?add=${id}`, codes });
+  const system = { ...homeSystem, listeners: { ...homeSystem.listeners, link: "[::]:8486" } };
+  addNode({
+    path: `/nodes?add=${id}`,
+    codes,
+    handlers: [http.get("*/api/v1/system", () => HttpResponse.json(system))],
+  });
   await userEvent.click(button("The new Node can't reach home?"));
   const address = dialog().getByRole("textbox", { name: "Node address" });
   await userEvent.fill(address, "not an address");
@@ -99,8 +104,8 @@ test("a pasted Node address has home dial the new Node, then says when it can't 
 
   codes.unreachable(id);
   await expect
-    .element(dialog().getByRole("status").filter({ hasText: "home can't reach the new Node" }))
-    .toMatchTextContent(/^home can't reach the new Node at 203\.0\.113\.9:8485/u);
+    .element(dialog().getByRole("status").filter({ hasText: "can't connect" }))
+    .toMatchTextContent(/ port 8486 /u);
 });
 
 test("the new Node's Roles tick as its suggestions arrive", async () => {

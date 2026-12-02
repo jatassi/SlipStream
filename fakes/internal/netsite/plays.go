@@ -159,35 +159,89 @@ const (
 	ServFail
 )
 
-// Lookup is fake-dns's answer to origin's query for name's A records, or
-// AAAA with six: the record's own addresses, or under a split resolver
-// its home answers.
-func (m *Model) Lookup(origin, name string, six bool) ([]netip.Addr, Answer) {
+// Query is the record type a question asks for.
+type Query uint8
+
+const (
+	QueryA Query = iota
+	QueryAAAA
+	QueryCAA
+)
+
+// Answered is fake-dns's answer to one question: the addresses or CAA
+// records, each kept for TTL seconds, or an Answer in their place.
+type Answered struct {
+	Addrs  []netip.Addr
+	CAA    []scenario.CAA
+	TTL    uint32
+	Answer Answer
+}
+
+// defaultTTL keeps a Node from holding an answer past the network cue.
+const defaultTTL = 1
+
+// Lookup is fake-dns's answer to origin's query for name: the record's
+// own addresses or CAA set, or under a split resolver its home addresses.
+func (m *Model) Lookup(origin, name string, q Query) Answered {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	i := slices.IndexFunc(m.dns, func(r scenario.Record) bool { return lower(r.Name) == lower(name) })
-	if i < 0 {
-		return nil, NXDomain
+	r, ok := m.record(name)
+	if !ok {
+		return Answered{Answer: NXDomain}
 	}
-	r := m.dns[i]
 	switch {
 	case r.Answer == "nxdomain":
-		return nil, NXDomain
-	case r.Answer == "servfail", r.Answer == "aaaa-servfail" && six:
-		return nil, ServFail
+		return Answered{Answer: NXDomain}
+	case r.Answer == "servfail", r.Answer == "aaaa-servfail" && q == QueryAAAA:
+		return Answered{Answer: ServFail}
+	}
+	out := Answered{TTL: defaultTTL}
+	if r.TTL > 0 {
+		out.TTL = r.TTL
+	}
+	if q == QueryCAA {
+		out.CAA = r.CAA
+		return out
 	}
 	addrs := r.A
-	if six {
+	if q == QueryAAAA {
 		addrs = r.AAAA
 	}
 	if st := m.siteOf(origin); st != nil && st.Resolver == "split" && len(r.Home) > 0 {
 		addrs = r.Home
 	}
-	var out []netip.Addr
 	for _, s := range addrs {
-		if a := netip.MustParseAddr(s); a.Is6() == six {
-			out = append(out, a)
+		if a := netip.MustParseAddr(s); a.Is6() == (q == QueryAAAA) {
+			out.Addrs = append(out.Addrs, a)
 		}
 	}
-	return out, NoError
+	return out
+}
+
+// Validation is the A answer for name that an ACME CA's validation
+// resolver gets: the public one, with each address a Node holds turned
+// into 127.0.0.1, where the CA's validation front reaches that Node's
+// relay.
+func (m *Model) Validation(name string) Answered {
+	out := m.Lookup(World, name, QueryA)
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	for i, a := range out.Addrs {
+		if slices.ContainsFunc(m.nodes, func(n *nodeState) bool { return global(a) && n.holds(a) }) {
+			out.Addrs[i] = loopback
+		}
+	}
+	slices.SortFunc(out.Addrs, netip.Addr.Compare)
+	out.Addrs = slices.Compact(out.Addrs)
+	return out
+}
+
+var loopback = netip.MustParseAddr("127.0.0.1")
+
+func (m *Model) record(name string) (scenario.Record, bool) {
+	i := slices.IndexFunc(m.dns, func(r scenario.Record) bool { return lower(r.Name) == lower(name) })
+	if i < 0 {
+		return scenario.Record{}, false
+	}
+	return m.dns[i], true
 }

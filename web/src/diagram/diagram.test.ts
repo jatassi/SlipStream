@@ -60,7 +60,7 @@ describe("layout", () => {
 
   test("past the most Nodes the Diagram draws, the rest are left to the Roster", () => {
     const workers = Array.from({ length: MOST_NODES + 4 }, (_, index) => `w${String(index)}`);
-    const layout = layoutOf("c", workers);
+    const layout = layoutOf("c", workers, new Map());
     expect(layout.tiles).toHaveLength(MOST_NODES);
     expect(layout.links).toHaveLength(MOST_NODES - 1);
     expect(layout.unplaced).toBe(5);

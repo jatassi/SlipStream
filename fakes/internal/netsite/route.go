@@ -19,11 +19,13 @@ type Arrival struct {
 	Hairpin bool
 }
 
-// Route is the outside dialer's decision for a connection from origin to
-// to: through the site's NAT and forwards, its IPv6 firewall, the Node's
-// own firewall and bind, or to a proxy. A cgnat site, and a double NAT
-// whose outer router forwards nothing, let no connection in.
-func (m *Model) Route(origin string, to netip.AddrPort) (Arrival, error) {
+// Route is the outside dialer's decision for a connection or, with UDP,
+// a datagram flow from origin to to: through the site's NAT and forwards,
+// its IPv6 firewall, the Node's own firewall and bind, or to a proxy. A
+// cgnat site, and a double NAT whose outer router forwards nothing, let
+// no connection in. A port no service of the Node listens on lands on its
+// relay listener, the only one that takes UDP.
+func (m *Model) Route(origin string, to netip.AddrPort, transport string) (Arrival, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	addr, six := to.Addr().Unmap(), to.Addr().Unmap().Is6()
@@ -32,6 +34,9 @@ func (m *Model) Route(origin string, to netip.AddrPort) (Arrival, error) {
 		return Arrival{}, ErrUnreachable
 	}
 	if i := slices.IndexFunc(m.proxies, func(p scenario.Proxy) bool { return netip.MustParseAddr(p.Address) == addr }); i >= 0 {
+		if transport != TCP {
+			return Arrival{}, ErrRefused
+		}
 		return Arrival{Proxy: m.proxies[i].Name, Source: src}, nil
 	}
 	from := m.siteOf(origin)
@@ -40,7 +45,7 @@ func (m *Model) Route(origin string, to netip.AddrPort) (Arrival, error) {
 		if six && n.site.Firewall6 != "open" && n.site != from {
 			return Arrival{}, ErrRefused
 		}
-		return m.arrive(n, to.Port(), six, src, false)
+		return m.arrive(n, to.Port(), transport, six, src, false)
 	}
 	if six {
 		return Arrival{}, ErrUnreachable
@@ -53,19 +58,23 @@ func (m *Model) Route(origin string, to netip.AddrPort) (Arrival, error) {
 	if st.WAN == "cgnat" || st.WAN == "none" || (st.WAN == "private" && st.Upstream != "forwarded") {
 		return Arrival{}, ErrUnreachable
 	}
-	node, port, ok := m.forward(st, to.Port())
+	node, port, ok := m.forward(st, to.Port(), transport)
 	if !ok {
 		return Arrival{}, ErrRefused
 	}
-	return m.arrive(node, port, false, src, st == from)
+	return m.arrive(node, port, transport, false, src, st == from)
 }
 
-// forward is the Node and port a forward on st sends port to.
-func (m *Model) forward(st *site, port uint16) (*nodeState, uint16, bool) {
+// forward is the Node and port a forward of transport on st sends port
+// to. A manual forward carries TCP.
+func (m *Model) forward(st *site, port uint16, transport string) (*nodeState, uint16, bool) {
 	for _, g := range st.granted {
-		if g.Transport == "TCP" && g.External == port {
+		if g.Transport == transport && g.External == port {
 			return m.node(g.Node), g.Internal, true
 		}
+	}
+	if transport != TCP {
+		return nil, 0, false
 	}
 	for _, f := range st.Forwards {
 		if at, err := m.locate(Service{Node: f.Node, Kind: f.Service}); err == nil && at.Port() == port {
@@ -76,14 +85,18 @@ func (m *Model) forward(st *site, port uint16) (*nodeState, uint16, bool) {
 }
 
 // arrive lands a connection on n's service on port, through its firewall
-// and bind.
-func (m *Model) arrive(n *nodeState, port uint16, six bool, src netip.Addr, hairpin bool) (Arrival, error) {
+// and bind, or on n's relay listener for port.
+func (m *Model) arrive(n *nodeState, port uint16, transport string, six bool, src netip.Addr, hairpin bool) (Arrival, error) {
 	i := slices.IndexFunc(scenario.Services, func(kind string) bool {
 		at, err := m.locate(Service{Node: n.name, Kind: kind})
-		return err == nil && at.Port() == port
+		return transport == TCP && err == nil && at.Port() == port
 	})
 	if i < 0 {
-		return Arrival{}, ErrRefused
+		relay := Service{Node: n.name, Kind: Relay, Port: port}
+		if _, err := m.locate(relay); err != nil {
+			return Arrival{}, ErrRefused
+		}
+		return Arrival{Service: relay, Source: src, Hairpin: hairpin}, nil
 	}
 	kind := scenario.Services[i]
 	family := "ipv4"

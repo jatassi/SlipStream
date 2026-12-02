@@ -25,14 +25,19 @@ import { backdropArt } from "../ui/artwork";
 
 afterEach(restoreViewport);
 
-test("the status sentence counts what moves, fails and waits, Pending Requests among it, with Health's worst, each linked", async () => {
+const relayFra = "5e000000-0000-4000-8000-000000000001";
+
+test("the status sentence counts what moves, fails and waits, Pending Requests among it, a Relay Node outage and Health's worst, each linked", async () => {
   const failed = need(failedGrab("2026-10-12T09:02:00Z"), harvestWork, null);
   renderHome(
-    summaryOf({
-      jobs: [job(downloading, orchardWork)],
-      needs: [failed, need(waitingForSeedbox, bareWork, waitOf("node_away"))],
-      today: { imported: 5, upgraded: 1 },
-    }),
+    {
+      ...summaryOf({
+        jobs: [job(downloading, orchardWork)],
+        needs: [failed, need(waitingForSeedbox, bareWork, waitOf("node_away"))],
+        today: { imported: 5, upgraded: 1 },
+      }),
+      relay: { nodeId: relayFra, name: "relay-fra", routes: ["The UI and portal", "Living room"] },
+    },
     [
       countsAre({ pendingImports: 1, pendingRequests: 2 }),
       ...healthServer(reportOf({ storage: [fillingVolume] })).handlers,
@@ -40,13 +45,21 @@ test("the status sentence counts what moves, fails and waits, Pending Requests a
   );
   await expect
     .element(homeSentence())
-    .toHaveTextContent("1 job running · 1 failure · 4 waiting for you · Storage warning");
+    .toHaveTextContent(
+      "1 job running · 1 failure · 4 waiting for you · Relay Node offline · Storage warning",
+    );
   await expect
     .element(homeSentence().getByRole("link", { name: "1 failure" }))
     .toHaveAttribute("href", `#failed-${failed.grab.id}`);
   await expect
     .element(page.getByRole("link", { name: "4 waiting for you" }))
     .toHaveAttribute("href", "#needs-you");
+  await expect
+    .element(page.getByRole("link", { name: "Relay Node offline" }))
+    .toHaveAttribute("href", "/nodes/remote-access");
+  await expect
+    .element(page.getByRole("region", { name: "Needs you" }).getByText(/Living room/u))
+    .toBeVisible();
   await expect
     .element(page.getByRole("link", { name: "Storage warning" }))
     .toHaveAttribute("href", "#health");

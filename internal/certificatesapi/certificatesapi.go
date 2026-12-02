@@ -98,8 +98,9 @@ type certificate struct {
 }
 
 type terms struct {
-	URL      string `json:"url"`
-	Accepted bool   `json:"accepted" doc:"The Admin accepted these terms"`
+	Directory string `json:"directory" doc:"The ACME directory whose terms these are"`
+	URL       string `json:"url"`
+	Accepted  bool   `json:"accepted" doc:"The Admin accepted these terms"`
 }
 
 type nameInput struct {
@@ -266,7 +267,7 @@ func (h handlers) view(ctx context.Context) (*certificateOutput, error) {
 		out.RetryAt = &v.RetryAt
 	}
 	if v.Terms != nil {
-		out.Terms = &terms{URL: v.Terms.URL, Accepted: v.TermsAccepted}
+		out.Terms = &terms{Directory: v.Terms.Directory, URL: v.Terms.URL, Accepted: v.TermsAccepted}
 	}
 	return &certificateOutput{Body: out}, nil
 }
