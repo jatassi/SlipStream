@@ -501,3 +501,21 @@ func (r *Reachability) NodeNetwork(ctx context.Context, _ identity.Admin, node r
 	out.Facts, out.Now = f, true
 	return out, nil
 }
+
+// OpenIn is every Node whose last stored network class in rd reads Open,
+// so other Nodes can connect to it directly.
+func (r *Reachability) OpenIn(ctx context.Context, rd storage.Reader[storage.Library]) (map[role.NodeID]bool, error) {
+	stored, err := storedIn(ctx, db.New(rd))
+	if err != nil {
+		return nil, err
+	}
+	out := map[role.NodeID]bool{}
+	for id, s := range stored {
+		if s.read && s.facts.Watched {
+			if c, _ := r.cfg.Rules.Classify(s.facts.Observed()); c == netmodel.Open {
+				out[id] = true
+			}
+		}
+	}
+	return out, nil
+}

@@ -9,7 +9,6 @@ import (
 	"github.com/jatassi/slipstream/internal/api"
 	"github.com/jatassi/slipstream/internal/api/ownertest"
 	"github.com/jatassi/slipstream/internal/identity"
-	"github.com/jatassi/slipstream/internal/reachability/judge/judgetest"
 	"github.com/jatassi/slipstream/internal/reachabilityapi"
 	"github.com/jatassi/slipstream/internal/secret"
 	"github.com/jatassi/slipstream/internal/storage/storagetest"
@@ -19,13 +18,8 @@ import (
 // declared before building it. The lane that builds one deletes its row and
 // its notyet_<op>.go.
 func TestNotYetLedger(t *testing.T) {
-	den, id := judgetest.Den.String(), "0192e3a4-5b6c-7d8e-9f0a-1b2c3d4e5f60"
 	ledger := []struct{ op, method, path, body string }{
-		{"addExposure", http.MethodPost, "/api/v1/remote-access/exposures", `{"kind":"named-port","transport":"tcp","publicPort":25565,"target":"` + den + `"}`},
-		{"editExposure", http.MethodPatch, "/api/v1/remote-access/exposures/" + id, `{"relayed":true}`},
-		{"editExposure", http.MethodPatch, "/api/v1/remote-access/exposures/" + id, `{"port":{"transport":"udp","publicPort":25565,"target":"` + den + `","local":"127.0.0.1:25566"}}`},
 		{"getRelaySetup", http.MethodGet, "/api/v1/remote-access/relay-setup", ""},
-		{"addPlexRelayUrls", http.MethodPost, "/api/v1/remote-access/exposures/" + id + "/plex-urls", ""},
 	}
 	r := api.NewRouter(api.Services{})
 	reachabilityapi.Routes(r, controller{})

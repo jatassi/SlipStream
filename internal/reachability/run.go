@@ -16,8 +16,9 @@ import (
 )
 
 // Run follows what moves a route besides the network: Address, the Media
-// Server records and the Nodes, and looks up what a suggestion needs. On
-// start it checks again every route a release judged with another version.
+// Server records, the Nodes and the Relay Node, and looks up what a
+// suggestion needs. On start it checks again every route a release judged
+// with another version.
 func (r *Reachability) Run(ctx context.Context) error {
 	address := r.cfg.Hub.Watch(ctx, identity.AddressChangedEvent)
 	servers := r.cfg.Hub.Watch(ctx, mediaservers.ChangedEvent)
@@ -27,6 +28,7 @@ func (r *Reachability) Run(ctx context.Context) error {
 	r.rejudge(ctx)
 	r.serversChanged(ctx)
 	r.nodesChanged(ctx)
+	relay := r.relayViewNow()
 	for {
 		select {
 		case <-ctx.Done():
@@ -40,6 +42,7 @@ func (r *Reachability) Run(ctx context.Context) error {
 			r.lookups.ask()
 		case <-roster:
 			r.nodesChanged(ctx)
+			relay = r.relayChanged(ctx, relay)
 			r.exposed.expire()
 			r.lookups.ask()
 		}
@@ -155,8 +158,9 @@ func movedIn(ctx context.Context, tx *storage.Tx[storage.Library]) (units []task
 	return units, present, nil
 }
 
-// nodesChanged deletes the rows of every removed Node. Readers filter
-// removed Nodes anyway, so a row read before this Write is never shown.
+// nodesChanged deletes the rows of every removed Node and the named ports
+// to it. Readers filter removed Nodes anyway, so a row read before this
+// Write is never shown.
 func (r *Reachability) nodesChanged(ctx context.Context) {
 	named, err := r.cfg.Roster.Names(ctx)
 	if err != nil {
@@ -175,6 +179,9 @@ func (r *Reachability) nodesChanged(ctx context.Context) {
 	err = r.cfg.Library.Write(ctx, func(ctx context.Context, tx *storage.Tx[storage.Library]) error {
 		q := db.New(tx)
 		if err := q.DeleteNodes(ctx, removed); err != nil {
+			return err
+		}
+		if err := q.DeletePortsTo(ctx, removed); err != nil {
 			return err
 		}
 		return q.DeleteNodeSettings(ctx, removed)

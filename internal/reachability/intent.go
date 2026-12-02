@@ -3,6 +3,8 @@ package reachability
 import (
 	"context"
 	"errors"
+	"fmt"
+	"net/netip"
 	"slices"
 	"time"
 
@@ -16,33 +18,95 @@ import (
 	"github.com/jatassi/slipstream/internal/tasks"
 )
 
-// Intent is one Node's network intent: whether it watches, how often, how
-// long a change must hold, the STUN servers it asks (absent: its own), and
-// with "Open router ports automatically" on, the forwards it maps. A Node
-// watches while it is the origin of a wanted Exposure or may test one, so
-// with nothing wanted no Node sends anything.
+// Intent is one Node's network intent: the relays, the forwards it is the
+// target of, its Stable IPv6 address and its connection address family;
+// then whether it watches, how often, how long a change must hold, the
+// STUN servers it asks (absent: its own), and with "Open router ports
+// automatically" on, the forwards it maps. A Node watches while it is the
+// origin of a wanted Exposure or may test one, so with nothing wanted no
+// Node sends anything.
 func (r *Reachability) Intent(ctx context.Context, rd storage.Reader[storage.Library], node role.NodeID) (*netv1.Intent, error) {
+	in, err := r.relayIntent(ctx, rd, node)
+	if err != nil {
+		return nil, err
+	}
 	wanted, err := wantedIn(ctx, rd)
 	if err != nil || len(wanted) == 0 {
-		return &netv1.Intent{}, err
+		return in, err
 	}
 	o, err := originsIn(ctx, rd, r.cfg.Roster.Self())
 	if err != nil {
 		return nil, err
 	}
 	if !r.watches(o, wanted, node) {
-		return &netv1.Intent{}, nil
+		return in, nil
 	}
 	s, _, err := settingsIn(ctx, rd)
 	if err != nil {
 		return nil, err
 	}
-	in := &netv1.Intent{Watch: true, IntervalMs: s.watchEvery.Milliseconds(), WaitMs: s.changeWait.Milliseconds()}
+	in.Watch, in.IntervalMs, in.WaitMs = true, s.watchEvery.Milliseconds(), s.changeWait.Milliseconds()
 	if s.stun != nil {
 		in.Stun = &netv1.StunList{Servers: *s.stun}
 	}
 	in.Map, err = mapsIn(ctx, rd, node)
 	return in, err
+}
+
+var linkFamilies = map[string]netv1.LinkFamily{
+	"auto": netv1.LinkFamily_LINK_FAMILY_AUTO, "ipv6": netv1.LinkFamily_LINK_FAMILY_IPV6, "ipv4": netv1.LinkFamily_LINK_FAMILY_IPV4,
+}
+
+var transportsOnWire = map[judge.Transport]netv1.Transport{judge.TCP: netv1.Transport_TRANSPORT_TCP, judge.UDP: netv1.Transport_TRANSPORT_UDP}
+
+// relayIntent is the part of node's intent every Node gets whether or not
+// it watches: the relays, the forwards whose target it is (the UI and
+// portal's, on the Controller, with no local address), its Stable IPv6
+// address and its connection address family.
+func (r *Reachability) relayIntent(ctx context.Context, rd storage.Reader[storage.Library], node role.NodeID) (*netv1.Intent, error) {
+	in := &netv1.Intent{LinkFamily: netv1.LinkFamily_LINK_FAMILY_AUTO}
+	set, err := db.New(rd).GetNodeSetting(ctx, node)
+	switch {
+	case errors.Is(err, storage.ErrNoRows):
+	case err != nil:
+		return nil, err
+	default:
+		in.LinkFamily = linkFamilies[set.LinkFamily]
+		if set.StableIpv6 != nil {
+			a, err := netip.ParseAddr(*set.StableIpv6)
+			if err != nil {
+				return nil, fmt.Errorf("read the stable IPv6 address: %w", err)
+			}
+			in.StableIpv6 = a.AsSlice()
+		}
+	}
+	holder, draining := r.relaySeats()
+	if holder.IsZero() {
+		return in, nil
+	}
+	for _, seat := range []struct {
+		node role.NodeID
+		into **netv1.Relay
+	}{{holder, &in.Relay}, {draining, &in.DrainingRelay}} {
+		if seat.node.IsZero() {
+			continue
+		}
+		end, err := r.relayEndIn(ctx, rd, seat.node)
+		if err != nil {
+			return nil, err
+		}
+		*seat.into = end.wire()
+	}
+	t, err := r.Table(ctx, rd)
+	if err != nil {
+		return nil, err
+	}
+	for _, f := range t.Forwards {
+		if f.Target == node {
+			in.Targets = append(in.Targets, &netv1.Target{ForwardId: f.Exposure.Bytes(), Transport: transportsOnWire[f.Transport], Local: f.Local})
+		}
+	}
+	return in, nil
 }
 
 // mapsIn is the forwards node maps: with its "Open router ports

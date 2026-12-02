@@ -166,9 +166,12 @@ type classLine struct {
 }
 
 func exposureViewOf(e reachability.Exposure, subject string) exposureView {
-	v := exposureView{ID: e.ID.String(), Kind: reachability.KindName(e.Kind), Subject: subject}
+	v := exposureView{ID: e.ID.String(), Kind: reachability.KindName(e.Kind), Subject: subject, Relayed: e.Relayed}
 	if e.Public != nil {
 		v.Public = e.Public.String()
+	}
+	if p := e.Port; p != nil {
+		v.Port = api.Some(portView{Transport: map[judge.Transport]string{judge.TCP: "tcp", judge.UDP: "udp"}[p.Transport], PublicPort: int(p.Public), Target: p.Target.String(), Local: p.Local})
 	}
 	return v
 }
