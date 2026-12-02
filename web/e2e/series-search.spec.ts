@@ -6,13 +6,12 @@ import { type World, expect, test } from "./fixtures.ts";
 import {
   addSeries,
   episodeRow,
+  expectLevels,
   lanternKeepers,
   openLevel,
   seasons,
   setEpisodeMonitored,
 } from "./series.ts";
-import { isPhone } from "./shell.ts";
-import { clickWhenStill } from "./still.ts";
 
 test.use({ scenario: "series" });
 test.describe.configure({ timeout: 180_000 });
@@ -34,18 +33,9 @@ async function filed(world: World, workId: string): Promise<string[]> {
   return items.filter(({ id }) => held.has(id)).map(({ label }) => label);
 }
 
-// A phone row opens the episode's sheet, which holds its Search.
 async function searchEpisode(page: Page, code: string): Promise<void> {
-  if (!isPhone(page)) {
-    await seasons(page)
-      .getByRole("button", { name: `Search ${code}` })
-      .click();
-    return;
-  }
-  await clickWhenStill(episodeRow(page, code));
-  await page
-    .getByRole("dialog", { name: new RegExp(`^${code} `, "u") })
-    .getByRole("button", { name: "Search", exact: true })
+  await seasons(page)
+    .getByRole("button", { name: `Search ${code}` })
     .click();
 }
 
@@ -89,13 +79,13 @@ test("turning an episode on grabs its release, and the episode keeps its file on
   });
   expect(dvd.status, "the order changes to DVD").toBe(200);
   await page.reload();
-  await expect(seasons(page).getByRole("heading", { level: 3 })).toHaveText([
-    /^Season 1/u,
-    /^Season 2/u,
-    /^Specials.*Not monitored$/u,
-    /^No longer listed by TVDB.*1 episode$/u,
+  await expectLevels(page, [
+    /^Season 1 /u,
+    /^Season 2 /u,
+    /^Specials Not monitored · /u,
+    /^No longer listed by TVDB Not monitored · 1 episode$/u,
   ]);
-  const gone = seasons(page).getByRole("button", { name: "No longer listed by TVDB", exact: true });
+  const gone = seasons(page).getByRole("button", { name: /^No longer listed by TVDB /u });
   await gone.click();
   await expect(gone).toHaveAttribute("aria-expanded", "true");
   await expect(episodeRow(page, "S00E02")).toContainText("No longer listed by TVDB");

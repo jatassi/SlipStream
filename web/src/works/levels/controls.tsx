@@ -1,10 +1,17 @@
 import { IconButton } from "../../ui/icon-button";
 import { Menu, type MenuItem } from "../../ui/menu";
 import { RowSwitch } from "../../ui/row-switch";
-import type { RowActions } from "./item-row";
 import type { HeaderActions } from "./level-header";
 import type { LevelSearch } from "./level-search";
 import type { ItemView, LevelView } from "./model";
+
+/** What a row can do, the same object for every row. */
+export type RowActions = {
+  readonly monitor: (view: ItemView, on: boolean) => void;
+  readonly search: (view: ItemView) => void;
+  readonly details: (view: ItemView) => void;
+  readonly manual: (view: ItemView) => void;
+};
 
 function MoreMenu({ name, items }: { name: string; items: readonly MenuItem[] }) {
   return (
