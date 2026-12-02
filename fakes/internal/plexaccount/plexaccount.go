@@ -125,6 +125,16 @@ func (a *Account) SetMapping(identifier string, m Mapping) {
 	}
 }
 
+// SetCustom records urls as the server named identifier's
+// customConnections, which plex.tv then lists.
+func (a *Account) SetCustom(identifier string, urls []string) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if i := slices.IndexFunc(a.servers, func(s Server) bool { return s.Identifier == identifier }); i >= 0 {
+		a.servers[i].Remote.Custom = slices.Clone(urls)
+	}
+}
+
 // Grant makes token one the server named identifier takes.
 func (a *Account) Grant(identifier, token string) {
 	a.mu.Lock()

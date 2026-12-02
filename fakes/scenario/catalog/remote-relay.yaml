@@ -1,0 +1,77 @@
+# yaml-language-server: $schema=../scenario.schema.json
+description: >-
+  S52 (Relay Node). The Controller atlas sits behind carrier-grade NAT, as
+  in remote-cgnat, and runs Plex with Remote Access on. relay-fra, a VPS
+  at 198.51.100.8 with the IPv6 prefix 2001:db8:8::/64, joins holding
+  Relaying, and slipstream.relay.localhost and plex.relay.localhost name
+  it. The Workers nas and seedbox sit behind NATs of their own and their
+  link fronts refuse every dial, so a Transfer between them takes the
+  relay. The players phone and cafe reach the relay from addresses of
+  their own.
+seed: remote-relay
+admin:
+  email: ada@example.test
+  display_name: Ada Okafor
+  pin: "2468"
+nodes:
+  - name: atlas
+    setup: controller
+    site: home
+    roles: [converting, subtitles, metadata, media-server-link, notifying, serving]
+    firewall: [{service: plex, family: ipv4, policy: allows}]
+    media_servers:
+      - kind: plex
+        name: Plex
+        runs_on: atlas
+        remote: true
+        roots: [{folder: movies}]
+  - name: relay-fra
+    setup: join
+    site: vps
+    roles: [relaying]
+  - name: seedbox
+    setup: join
+    site: seed
+    roles: [searching, downloading]
+  - name: nas
+    setup: join
+    site: nas-home
+    roles: [storage]
+network:
+  sites:
+    - {name: home, wan: cgnat, address: 203.0.113.50, gateway: 100.64.12.7}
+    - {name: vps, wan: none, address: 198.51.100.8, prefix6: "2001:db8:8::/64", firewall6: open}
+    - {name: seed, wan: cgnat, address: 203.0.113.60, gateway: 100.64.20.9}
+    - {name: nas-home, wan: cgnat, address: 203.0.113.70, gateway: 100.64.30.4}
+  dns:
+    - {name: slipstream.relay.localhost, a: [198.51.100.8], aaaa: ["2001:db8:8::21"]}
+    - {name: plex.relay.localhost, a: [198.51.100.8], aaaa: ["2001:db8:8::21"]}
+players:
+  - {name: phone, address: 203.0.113.77}
+  - {name: cafe, address: 192.0.2.99}
+faults:
+  - {id: nas-behind-nat, target: link/nas, fault: refuse}
+  - {id: seedbox-behind-nat, target: link/seedbox, fault: refuse}
+timings:
+  node:
+    stop_deadline: 15s
+tmdb:
+  movies:
+    - id: 9000001
+      imdb_id: tt9000001
+      title: The Quiet Orchard
+      released: 2021-04-16
+      runtime: 104m
+releases:
+  - name: The.Quiet.Orchard.2021.1080p.WEB-DL.H264-FKW
+    tmdb_id: 9000001
+    video: {width: 1920, height: 1080, seconds: 60}
+    seeders: 12
+    seeded: true
+    advertised_size: 8.2GiB
+tracker:
+  interval: 5s
+library:
+  storage_levels: {warn_below: 0B, error_below: 0B}
+  roots: [{content_type: movie, folder: movies, node: nas}]
+  indexers: [{name: Fixture Site, kind: torznab, site: torznab}]

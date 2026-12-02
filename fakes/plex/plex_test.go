@@ -1,7 +1,9 @@
 package plex_test
 
 import (
+	"encoding/json"
 	"log/slog"
+	"net/http"
 	"os"
 	"path/filepath"
 	"testing"
@@ -123,4 +125,82 @@ func audioTracks(position int) []mediaserver.Stream {
 		out = append(out, mediaserver.Stream{Type: "audio", Codec: "aac", Channels: 2, Language: "eng"})
 	}
 	return out
+}
+
+// readPrefs is /:/prefs as each setting's value by its id.
+func readPrefs(t *testing.T, f faketest.Served) map[string]any {
+	t.Helper()
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, f.Address.URL("/:/prefs?X-Plex-Token=server-token"), http.NoBody)
+	if err != nil {
+		t.Fatal(err)
+	}
+	res, err := f.Client.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = res.Body.Close() }()
+	var prefs struct {
+		MediaContainer struct {
+			Setting []struct {
+				ID    string `json:"id"`
+				Value any    `json:"value"`
+			}
+		}
+	}
+	if err := json.NewDecoder(res.Body).Decode(&prefs); err != nil {
+		t.Fatal(err)
+	}
+	got := map[string]any{}
+	for _, s := range prefs.MediaContainer.Setting {
+		got[s.ID] = s.Value
+	}
+	return got
+}
+
+// TestPrefsTakeTheWriteAndTheAdminsHand puts customConnections as
+// SlipStream does, then allowedNetworks by the Admin's cue, and reads
+// both back from /:/prefs. Only the PUT is captured, and an unknown
+// setting is refused.
+func TestPrefsTakeTheWriteAndTheAdminsHand(t *testing.T) {
+	srv := plex.Server{Name: "Den", Version: plex.Versions[0], Identifier: "fake-plex-den", Tokens: []string{"server-token"}, Owner: "jackson", Root: "/media"}
+	f := faketest.InMemory(t, plex.Playing(srv), scenario.Scenario{Seed: "plex"}, faketest.As("Den"))
+	put := func(query string) int {
+		req, err := http.NewRequestWithContext(t.Context(), http.MethodPut, f.Address.URL("/:/prefs?X-Plex-Token=server-token&"+query), http.NoBody)
+		if err != nil {
+			t.Fatal(err)
+		}
+		res, err := f.Client.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_ = res.Body.Close()
+		return res.StatusCode
+	}
+	if got := put("customConnections=http://198.51.100.8:32400,http://[2001:db8:8::8]:32400"); got != http.StatusOK {
+		t.Fatalf("PUT customConnections = %d, want 200", got)
+	}
+	if got := put("FriendlyName=Attic"); got != http.StatusBadRequest {
+		t.Errorf("PUT FriendlyName = %d, want 400", got)
+	}
+	f.Cue(t, plex.SetPrefs.Name, map[string]string{"allowedNetworks": "192.168.1.0/255.255.255.0"})
+	got := readPrefs(t, f)
+	want := map[string]any{"customConnections": "http://198.51.100.8:32400,http://[2001:db8:8::8]:32400", "allowedNetworks": "192.168.1.0/255.255.255.0"}
+	for id, v := range want {
+		if got[id] != v {
+			t.Errorf("%s reads %v, want %v", id, got[id], v)
+		}
+	}
+	var puts []map[string]string
+	for _, r := range f.Records(t) {
+		if r.Kind == plex.Prefs.Kind {
+			var set map[string]string
+			if err := json.Unmarshal(r.Data, &set); err != nil {
+				t.Fatal(err)
+			}
+			puts = append(puts, set)
+		}
+	}
+	if len(puts) != 1 || puts[0]["customConnections"] != want["customConnections"] {
+		t.Errorf("plex-prefs records %v, want the one customConnections PUT", puts)
+	}
 }

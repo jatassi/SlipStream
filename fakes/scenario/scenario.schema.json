@@ -4274,6 +4274,26 @@
         "sites"
       ]
     },
+    "players": {
+      "items": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,15}$"
+          },
+          "address": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "address"
+        ]
+      },
+      "type": "array"
+    },
     "faults": {
       "items": {
         "properties": {

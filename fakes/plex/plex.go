@@ -59,8 +59,8 @@ var Fake = fake.Spec{
 	New:       newServer,
 	Endpoints: func(*node.EndpointsBlock, fake.Address) {},
 	Online:    fake.OnlineSuite("plex"),
-	Cues:      []fake.CueSpec{{Name: "plex-play"}, {Name: "plex-select"}, {Name: "plex-stop"}, {Name: "plex-restart"}, {Name: "plex-scan"}, {Name: "plex-streams"}, {Name: "plex-skip"}, {Name: "plex-looked"}},
-	Captures:  []fake.CaptureSpec{Refreshes, Items},
+	Cues:      []fake.CueSpec{{Name: "plex-play"}, {Name: "plex-select"}, {Name: "plex-stop"}, {Name: "plex-restart"}, {Name: "plex-scan"}, {Name: "plex-streams"}, {Name: "plex-skip"}, {Name: "plex-looked"}, SetPrefs},
+	Captures:  []fake.CaptureSpec{Refreshes, Items, Prefs},
 	Entered:   serverfake.Entered(name),
 }
 
@@ -70,6 +70,13 @@ var (
 	Refreshes = fake.CaptureSpec{Name: "plex-refreshes", Kind: "plex.refresh"}
 	// Items records each item the server added, changed or removed.
 	Items = fake.CaptureSpec{Name: "plex-items", Kind: "plex.item"}
+	// Prefs records each PUT /:/prefs, with the settings it set.
+	Prefs = fake.CaptureSpec{Name: "plex-prefs", Kind: "plex.prefs"}
+	// SetPrefs is the Admin changing the server's settings by hand, such as
+	// adding a relay's URL to customConnections while SlipStream's write is
+	// unmeasured. Its arguments are the settings, as PUT /:/prefs takes
+	// them.
+	SetPrefs = fake.CueSpec{Name: "plex-set-prefs"}
 )
 
 // Refresh is a Refreshes record's data. Path is the folder as the server
@@ -192,8 +199,10 @@ type server struct {
 	core    *mediaserver.Server
 	http    fake.Server
 	items   *fake.Capture
+	writes  *fake.Capture
 
-	mu sync.Mutex
+	mu      sync.Mutex
+	allowed string
 	// stale is each player's last transcode, unselected the sessions whose
 	// Media none is selected.
 	stale      map[string]*transcode
@@ -229,6 +238,9 @@ func serve(env fake.Env, srv *Server) (fake.Server, error) {
 			return nil, err
 		}
 		if s.items, err = env.Capture(Items.Name); err != nil {
+			return nil, err
+		}
+		if s.writes, err = env.Capture(Prefs.Name); err != nil {
 			return nil, err
 		}
 		if err := s.cues(); err != nil {
