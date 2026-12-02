@@ -7,7 +7,9 @@ description: >-
   it. The Workers nas and seedbox sit behind NATs of their own and their
   link fronts refuse every dial, so a Transfer between them takes the
   relay. The players phone and cafe reach the relay from addresses of
-  their own.
+  their own. fake-acme stands in for Let's Encrypt, and acme-eab is
+  another ACME CA, which requires the key id fake-acme-eab and the HMAC
+  key in fakes/acme.
 seed: remote-relay
 admin:
   email: ada@example.test

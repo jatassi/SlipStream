@@ -7,7 +7,9 @@ description: >-
   it. The Workers nas and seedbox sit behind NATs of their own and their
   link fronts refuse every dial, so a Transfer between them takes the
   relay. The players phone and cafe reach the relay from addresses of
-  their own. relay-ams, a second VPS at 192.0.2.80 with no Role, is the
+  their own. fake-acme stands in for Let's Encrypt, and acme-eab is
+  another ACME CA, which requires the key id fake-acme-eab and the HMAC
+  key in fakes/acme. relay-ams, a second VPS at 192.0.2.80 with no Role, is the
   Relay Node a move drags Relaying onto.
 seed: remote-relay-move
 admin:
