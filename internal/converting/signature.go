@@ -4,12 +4,12 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"io"
 	"os"
 	"os/exec"
 	"slices"
-	"sync"
 	"time"
 
 	"github.com/jatassi/slipstream/internal/converting/internal/drivers"
@@ -19,7 +19,7 @@ import (
 // adapters, and signs the two, so an ffmpeg an update replaced proves
 // again even when it reports the same version (ADR 0007).
 func readSignature(ctx context.Context, ffmpeg *binaryDigest, path string, read drivers.Reader) (Signature, []Device, error) {
-	digest, err := ffmpeg.of(path)
+	digest, err := ffmpeg.of(ctx, path)
 	if err != nil {
 		return "", nil, err
 	}
@@ -48,16 +48,21 @@ func sign(ffmpeg string, devices []Device) Signature {
 }
 
 // binaryDigest is a binary's SHA-256, read again only once its path, size
-// or modification time changes.
+// or modification time changes. lock lets one caller read it at a time,
+// and lets a waiting caller leave when its context ends.
 type binaryDigest struct {
-	mu   sync.Mutex
+	lock chan struct{}
 	path string
 	size int64
 	mod  time.Time
 	sum  string
 }
 
-func (d *binaryDigest) of(name string) (string, error) {
+func newBinaryDigest() *binaryDigest {
+	return &binaryDigest{lock: make(chan struct{}, 1)}
+}
+
+func (d *binaryDigest) of(ctx context.Context, name string) (string, error) {
 	path, err := exec.LookPath(name)
 	if err != nil {
 		return "", fmt.Errorf("find ffmpeg: %w", err)
@@ -66,8 +71,12 @@ func (d *binaryDigest) of(name string) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("read ffmpeg: %w", err)
 	}
-	d.mu.Lock()
-	defer d.mu.Unlock()
+	select {
+	case d.lock <- struct{}{}:
+	case <-ctx.Done():
+		return "", fmt.Errorf("read ffmpeg: %w", ctx.Err())
+	}
+	defer func() { <-d.lock }()
 	if d.sum != "" && d.path == path && d.size == info.Size() && d.mod.Equal(info.ModTime()) {
 		return d.sum, nil
 	}
@@ -77,8 +86,19 @@ func (d *binaryDigest) of(name string) (string, error) {
 	}
 	defer func() { _ = f.Close() }()
 	h := sha256.New()
-	if _, err := io.Copy(h, f); err != nil {
-		return "", fmt.Errorf("read ffmpeg: %w", err)
+	buf := make([]byte, 1<<20)
+	for {
+		if err := ctx.Err(); err != nil {
+			return "", fmt.Errorf("read ffmpeg: %w", err)
+		}
+		n, err := f.Read(buf)
+		h.Write(buf[:n])
+		if errors.Is(err, io.EOF) {
+			break
+		}
+		if err != nil {
+			return "", fmt.Errorf("read ffmpeg: %w", err)
+		}
 	}
 	d.path, d.size, d.mod, d.sum = path, info.Size(), info.ModTime(), hex.EncodeToString(h.Sum(nil))
 	return d.sum, nil
