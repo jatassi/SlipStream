@@ -192,6 +192,7 @@ type Node interface {
 	firstrunapi.Guide
 	mediaserversapi.Servers
 	reachabilityapi.Owner
+	certificatesapi.Owner
 	notificationsapi.Notes
 	calendarapi.Calendar
 	historyapi.History
@@ -242,7 +243,7 @@ func Mount(r *api.Router, s Services) {
 	firstrunapi.Routes(r, s.Node)
 	mediaserversapi.Routes(r, s.Node)
 	reachabilityapi.Routes(r, s.Node)
-	certificatesapi.Routes(r)
+	certificatesapi.Routes(r, s.Node)
 	relayingapi.Routes(r)
 	notificationsapi.Routes(r, s.Node)
 	calendarapi.Routes(r, s.Node)

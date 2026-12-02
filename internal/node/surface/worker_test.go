@@ -12,6 +12,7 @@ import (
 	"github.com/jatassi/slipstream/internal/api/apitest"
 	"github.com/jatassi/slipstream/internal/backups"
 	"github.com/jatassi/slipstream/internal/calendar"
+	"github.com/jatassi/slipstream/internal/certificates"
 	"github.com/jatassi/slipstream/internal/conversions"
 	"github.com/jatassi/slipstream/internal/downloadclients"
 	"github.com/jatassi/slipstream/internal/files"
@@ -73,6 +74,8 @@ func (worker) Works() (*works.Works, bool) { return nil, false }
 func (worker) MediaServers() (mediaservers.Service, bool) { return nil, false }
 
 func (worker) Reachability() (*reachability.Reachability, bool) { return nil, false }
+
+func (worker) Certificates() (*certificates.Certificates, bool) { return nil, false }
 
 func (worker) Notifications() (*notifications.Service, bool) { return nil, false }
 
