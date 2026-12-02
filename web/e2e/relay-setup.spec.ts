@@ -97,7 +97,16 @@ async function finish(page: Page, world: World, dialog: Locator) {
     }
     const first = (world.manifest.nodes as unknown as { log: string }[])[0]?.log ?? "";
     const world_ = await readFile(first.replace(/nodes\/[^/]+$/u, "world.log"), "utf8").catch(() => "");
-    console.log("DEBUG world", world_.split("\n").filter((l) => /acme|pebble|relay-fra|outside/iu.test(l)).slice(-80).join("\n"));
+    console.log("DEBUG world", world_.split("\n").filter((l) => /validation|acme|pebble|WARN|ERROR/iu.test(l)).slice(-80).join("\n"));
+    const { readdir } = await import("node:fs/promises");
+    const runDir = first.replace(/\/nodes\/[^/]+$/u, "");
+    console.log("DEBUG files", (await readdir(runDir, { recursive: true }).catch(() => [])).filter((f) => !String(f).includes("proof")).slice(0, 200).join(" "));
+    for (const f of await readdir(runDir, { recursive: true }).catch(() => [] as string[])) {
+      if (/acme|fakes?\/.*\.log$/u.test(String(f))) {
+        const t = await readFile(`${runDir}/${String(f)}`, "utf8").catch(() => "");
+        console.log(`DEBUG file ${String(f)}`, t.split("\n").slice(-40).join("\n"));
+      }
+    }
     throw error;
   }
   await resumed
