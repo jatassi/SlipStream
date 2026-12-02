@@ -55,4 +55,5 @@ test("Replace relay moves Relaying to the new server, and Stop the old relay end
   await expect
     .poll(() => seats(world), settled)
     .toEqual({ holder: "relay-ams", draining: undefined });
+  await expect(page.getByText("relay-fra isn't a Relay Node now.")).toBeVisible(settled);
 });
