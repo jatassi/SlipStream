@@ -147,6 +147,9 @@ func configKeys(t *testing.T, s scenario.Scenario, i int, listen []string, endpo
 	for _, key := range flatten(config.Content[0], "") {
 		keys = append(keys, node.Key{Key: key})
 	}
+	if s.Network != nil {
+		keys = append(keys, node.Key{Key: "relaying.port_offset"}, node.Key{Key: "relaying.proxy_from"})
+	}
 	return keys
 }
 

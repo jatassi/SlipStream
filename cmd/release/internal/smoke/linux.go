@@ -534,6 +534,9 @@ const (
 	dockerContainer = "slipstream-smoke"
 	dockerVolume    = "slipstream-smoke-config"
 	dockerUID       = "1001"
+	relayContainer  = "slipstream-smoke-relay"
+	relayVolume     = "slipstream-smoke-relay-config"
+	relayUID        = "1000"
 )
 
 func smokeDocker(ctx context.Context, r *Run, files []string) error {
@@ -541,27 +544,45 @@ func smokeDocker(ctx context.Context, r *Run, files []string) error {
 	if err != nil {
 		return err
 	}
-	r.tidy(ctx, "docker", "rm", "-f", dockerContainer)
-	r.tidy(ctx, "docker", "volume", "rm", dockerVolume)
 	image := "slipstream-smoke:" + r.Manifest.Version
 	if _, err := r.must(ctx, nil, "docker", "build", "-t", image, dir); err != nil {
 		return err
 	}
-	if _, err := r.must(ctx, nil, "docker", "run", "-d", "--name", dockerContainer, "-e", "PUID="+dockerUID, "-e", "PGID="+dockerUID,
-		"-v", dockerVolume+":/config", image); err != nil {
+	if err := smokeDockerBridge(ctx, r, image); err != nil {
 		return err
 	}
-	defer func() {
-		cleanup := context.WithoutCancel(ctx)
-		r.tidy(cleanup, "docker", "rm", "-f", dockerContainer)
-		r.tidy(cleanup, "docker", "volume", "rm", dockerVolume)
-	}()
-	if _, err := awaitReady(ctx, "docker logs", func() (string, error) {
-		res, err := r.exec(ctx, nil, "docker", "logs", dockerContainer)
+	return smokeDockerHost(ctx, r, image)
+}
+
+// startContainer's func removes the container and its volume.
+func startContainer(ctx context.Context, r *Run, image, name, volume, uid string, flags ...string) (logged, func(), error) {
+	remove := func(ctx context.Context) {
+		r.tidy(ctx, "docker", "rm", "-f", name)
+		r.tidy(ctx, "docker", "volume", "rm", volume)
+	}
+	remove(ctx)
+	argv := append([]string{"docker", "run", "-d", "--name", name, "-e", "PUID=" + uid, "-e", "PGID=" + uid, "-v", volume + ":/config"}, flags...)
+	if _, err := r.must(ctx, nil, append(argv, image)...); err != nil {
+		return logged{}, nil, err
+	}
+	cleanup := func() { remove(context.WithoutCancel(ctx)) }
+	ready, err := awaitReady(ctx, "docker logs", func() (string, error) {
+		res, err := r.exec(ctx, nil, "docker", "logs", name)
 		return res.stdout + res.stderr, err
-	}); err != nil {
+	})
+	if err != nil {
+		cleanup()
+		return logged{}, nil, err
+	}
+	return ready, cleanup, nil
+}
+
+func smokeDockerBridge(ctx context.Context, r *Run, image string) error {
+	_, cleanup, err := startContainer(ctx, r, image, dockerContainer, dockerVolume, dockerUID)
+	if err != nil {
 		return err
 	}
+	defer cleanup()
 	owner, err := r.must(ctx, nil, "docker", "exec", dockerContainer, "stat", "-c", "%u", "/config/node.key")
 	if err != nil {
 		return err
@@ -589,6 +610,51 @@ func smokeDocker(ctx context.Context, r *Run, files []string) error {
 	}
 	if strings.TrimSpace(code) != "0" {
 		return fmt.Errorf("docker stop left exit code %s, want 0", strings.TrimSpace(code))
+	}
+	return nil
+}
+
+// smokeDockerHost starts the image as a Relay Node would run on a VPS, with
+// host networking and the default PUID, and checks that the Node runs as
+// that user with the capability to bind port 443.
+func smokeDockerHost(ctx context.Context, r *Run, image string) error {
+	ready, cleanup, err := startContainer(ctx, r, image, relayContainer, relayVolume, relayUID, "--network", "host")
+	if err != nil {
+		return err
+	}
+	defer cleanup()
+	proc, err := r.must(ctx, nil, "docker", "exec", relayContainer, "cat", "/proc/"+strconv.Itoa(ready.pid)+"/status")
+	if err != nil {
+		return err
+	}
+	return bindsPrivilegedPorts(proc, relayUID)
+}
+
+const capNetBindService = 10
+
+func bindsPrivilegedPorts(procStatus, uid string) error {
+	fields := map[string][]string{}
+	for line := range strings.SplitSeq(procStatus, "\n") {
+		name, value, ok := strings.Cut(line, ":")
+		if ok {
+			fields[name] = strings.Fields(value)
+		}
+	}
+	if ids := fields["Uid"]; len(ids) == 0 || ids[0] != uid {
+		return fmt.Errorf("the Node runs as uid %v, want PUID %s", ids, uid)
+	}
+	for _, set := range []string{"CapEff", "CapAmb"} {
+		v := fields[set]
+		if len(v) != 1 {
+			return fmt.Errorf("/proc status has no %s line", set)
+		}
+		caps, err := strconv.ParseUint(v[0], 16, 64)
+		if err != nil {
+			return fmt.Errorf("read %s %q: %w", set, v[0], err)
+		}
+		if caps&(1<<capNetBindService) == 0 {
+			return fmt.Errorf("the Node's %s is %s, which lacks cap_net_bind_service, so it can't bind port 443", set, v[0])
+		}
 	}
 	return nil
 }

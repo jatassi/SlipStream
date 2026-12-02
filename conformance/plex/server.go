@@ -332,3 +332,10 @@ func (s *server) send(ctx context.Context, method, path string, q url.Values) er
 	}
 	return nil
 }
+
+// SetCustom is the Plex kind's own write, with the server's token.
+func (s *server) SetCustom(ctx context.Context, urls []string) error {
+	k, d := s.kind()
+	prefs, _ := mediaserverlink.PrefsOf(k.Dial(d))
+	return prefs.SetCustom(ctx, urls)
+}

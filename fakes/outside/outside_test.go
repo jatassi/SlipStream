@@ -2,6 +2,7 @@ package outside_test
 
 import (
 	"bufio"
+	"bytes"
 	"context"
 	"encoding/binary"
 	"encoding/json"
@@ -14,12 +15,14 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/pires/go-proxyproto"
 	"golang.org/x/net/proxy"
 
 	"github.com/jatassi/slipstream/fakes/events"
 	"github.com/jatassi/slipstream/fakes/fake"
 	"github.com/jatassi/slipstream/fakes/fake/faketest"
 	"github.com/jatassi/slipstream/fakes/gateway"
+	"github.com/jatassi/slipstream/fakes/internal/netsite"
 	"github.com/jatassi/slipstream/fakes/outside"
 	"github.com/jatassi/slipstream/fakes/scenario"
 	"github.com/jatassi/slipstream/internal/node"
@@ -32,12 +35,13 @@ func world() scenario.Scenario {
 	s := scenario.Scenario{Name: "outside", Network: &scenario.Network{
 		Sites: []scenario.Site{
 			{Name: "home", WAN: "public", Address: "203.0.113.9", Mapping: []string{"nat-pmp"}, Prefix6: "2001:db8:1::/64", Forwards: []scenario.Forward{{Node: "atlas", Service: "http"}}},
-			{Name: "ams", WAN: "none", Address: "192.0.2.44", Prefix6: "2001:db8:2::/64"},
+			{Name: "ams", WAN: "none", Address: "192.0.2.44", Prefix6: "2001:db8:2::/64", Firewall6: "open"},
 			{Name: "cell", WAN: "cgnat", Address: "203.0.113.50", Gateway: "100.64.12.7", Forwards: []scenario.Forward{{Node: "pi", Service: "http"}}},
 			{Name: "open6", WAN: "public", Address: "203.0.113.70", Prefix6: "2001:db8:7::/64", Firewall6: "open"},
 		},
 		Proxies: []scenario.Proxy{{Name: "the-vps", Address: "198.51.100.8", Routes: []scenario.ProxyRoute{{Host: "plex.proxy.fake.localhost", Node: "atlas", Service: "plex"}}}},
-	}}
+		DNS:     []scenario.Record{{Name: "relay.fake.localhost", A: []string{"192.0.2.44"}, AAAA: []string{"2001:db8:2::22"}}},
+	}, Players: []scenario.Player{{Name: "phone", Address: "203.0.113.77"}, {Name: "laptop", Address: "2001:db8:77::7"}}}
 	for _, n := range nodes {
 		s.Nodes = append(s.Nodes, scenario.Node{Name: n, Setup: scenario.SetupJoin, Site: site[n]})
 	}
@@ -60,12 +64,27 @@ func echo(t *testing.T, what string) netip.AddrPort {
 type served struct {
 	dialer, gateway faketest.Served
 	http, plex      map[string]netip.AddrPort
+	// relay is seedbox's relay listener for public port 443, over TCP and
+	// UDP on the same port.
+	relay    net.Listener
+	relayUDP *net.UDPConn
 }
 
 func serve(t *testing.T) served {
 	t.Helper()
 	s := world()
 	srv := served{http: map[string]netip.AddrPort{}, plex: map[string]netip.AddrPort{}}
+	var err error
+	var lc net.ListenConfig
+	if srv.relay, err = lc.Listen(t.Context(), "tcp4", "127.0.0.1:0"); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = srv.relay.Close() })
+	at := netip.MustParseAddrPort(srv.relay.Addr().String())
+	if srv.relayUDP, err = net.ListenUDP("udp4", net.UDPAddrFromAddrPort(at)); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = srv.relayUDP.Close() })
 	var fronts fake.Fronts
 	for _, n := range nodes {
 		srv.http[n], srv.plex[n] = echo(t, "http@"+n), echo(t, "plex@"+n)
@@ -75,7 +94,9 @@ func serve(t *testing.T) served {
 		fronts = append(fronts, fake.Front{Target: outside.ProxyTarget, Node: n, Address: fake.Address{AddrPort: echo(t, "proxy@"+n)}})
 	}
 	listeners := faketest.WithListeners(func(name string) (node.Listeners, error) { return node.Listeners{HTTP: srv.http[name]}, nil })
-	shared, origins := faketest.WithShared(fake.NewShared()), faketest.WithOrigins(append(slices.Clone(nodes), events.World)...)
+	world := fake.NewShared()
+	world.Put(netsite.RelayOffsets, map[string]uint16{"seedbox": at.Port() - 443})
+	shared, origins := faketest.WithShared(world), faketest.WithOrigins(append(slices.Clone(nodes), events.World)...)
 	srv.gateway = faketest.UDP(t, gateway.Fake, s, origins, shared, listeners, faketest.WithFronts(fronts))
 	srv.dialer = faketest.InMemory(t, outside.Fake, s, origins, shared, listeners, faketest.WithFronts(fronts))
 	return srv
@@ -187,5 +208,134 @@ func TestAGrantedMappingLetsATesterIn(t *testing.T) {
 	}
 	if got := srv.get(t, "seedbox", to); got != "plex@atlas xff=10.9.9.9" {
 		t.Errorf("after the mapping, seedbox connecting to %s = %q, want plex@atlas", to, got)
+	}
+}
+
+func (srv served) records(t *testing.T) []outside.Connect {
+	t.Helper()
+	var out []outside.Connect
+	for _, rec := range srv.dialer.Records(t) {
+		var c outside.Connect
+		if err := json.Unmarshal(rec.Data, &c); err != nil {
+			t.Fatal(err)
+		}
+		out = append(out, c)
+	}
+	return out
+}
+
+// socks is a SOCKS5 client of the outside dialer as origin, signed in as
+// player when it names one.
+func (srv served) socks(t *testing.T, origin, player string) proxy.Dialer {
+	t.Helper()
+	var auth *proxy.Auth
+	if player != "" {
+		auth = &proxy.Auth{User: player}
+	}
+	d, err := proxy.SOCKS5("tcp", "outside", auth, via{ctx: t.Context(), srv: srv.dialer, origin: origin})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return d
+}
+
+func TestARelayListenerReadsTheSourceInAPROXYHeader(t *testing.T) {
+	srv := serve(t)
+	for _, c := range []struct {
+		name, origin, player, to string
+		source, dest             string
+	}{
+		{"a tester's own address", "atlas", "", "192.0.2.44:443", "203.0.113.9", "192.0.2.44:443"},
+		{"a player's scripted address, by the name it resolves", "world", "phone", "relay.fake.localhost:443", "203.0.113.77", "192.0.2.44:443"},
+		{"a player over IPv6", "world", "laptop", "relay.fake.localhost:443", "2001:db8:77::7", "[2001:db8:2::22]:443"},
+	} {
+		conn, err := srv.socks(t, c.origin, c.player).Dial("tcp", c.to)
+		if err != nil {
+			t.Fatalf("%s: %v", c.name, err)
+		}
+		if _, err := io.WriteString(conn, "hello"); err != nil {
+			t.Fatal(err)
+		}
+		in, err := srv.relay.Accept()
+		if err != nil {
+			t.Fatal(err)
+		}
+		r := bufio.NewReader(in)
+		h, err := proxyproto.Read(r)
+		if err != nil {
+			t.Fatalf("%s: %v", c.name, err)
+		}
+		src, _ := netip.ParseAddrPort(h.SourceAddr.String())
+		if h.Version != 2 || src.Addr().String() != c.source || h.DestinationAddr.String() != c.dest {
+			t.Errorf("%s: the header is version %d from %s to %s, want 2 from %s to %s", c.name, h.Version, h.SourceAddr, h.DestinationAddr, c.source, c.dest)
+		}
+		if rest, _ := r.Peek(5); string(rest) != "hello" {
+			t.Errorf("%s: the stream after the header reads %q, want hello", c.name, rest)
+		}
+		_ = conn.Close()
+		_ = in.Close()
+	}
+	if _, err := srv.socks(t, "world", "stranger").Dial("tcp", "192.0.2.44:443"); err == nil {
+		t.Error("a username naming no player signed in")
+	}
+}
+
+func TestAUDPAssociationReachesARelayListenerAndBack(t *testing.T) {
+	srv := serve(t)
+	ctrl, err := srv.dialer.Dial(t.Context(), "world")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = ctrl.Close() }()
+	r := bufio.NewReader(ctrl)
+	exchange := func(send []byte, n int) []byte {
+		t.Helper()
+		if _, err := ctrl.Write(send); err != nil {
+			t.Fatal(err)
+		}
+		got := make([]byte, n)
+		if _, err := io.ReadFull(r, got); err != nil {
+			t.Fatal(err)
+		}
+		return got
+	}
+	exchange([]byte{5, 1, 2}, 2)
+	if got := exchange(append([]byte{1, 5}, "phone\x00"...), 2); got[1] != 0 {
+		t.Fatalf("signing in as phone answered %v", got)
+	}
+	got := exchange([]byte{5, 3, 0, 1, 0, 0, 0, 0, 0, 0}, 10)
+	if got[1] != 0 {
+		t.Fatalf("UDP ASSOCIATE answered %v", got)
+	}
+	bound := netip.AddrPortFrom(netip.AddrFrom4([4]byte(got[4:8])), binary.BigEndian.Uint16(got[8:]))
+	client, err := net.DialUDP("udp4", nil, net.UDPAddrFromAddrPort(bound))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = client.Close() }()
+	header := []byte{0, 0, 0, 3, byte(len("relay.fake.localhost"))}
+	header = binary.BigEndian.AppendUint16(append(header, "relay.fake.localhost"...), 443)
+	if _, err := client.Write(append(header, "ping"...)); err != nil {
+		t.Fatal(err)
+	}
+	buf := make([]byte, 512)
+	n, from, err := srv.relayUDP.ReadFromUDPAddrPort(buf)
+	if err != nil || string(buf[:n]) != "ping" {
+		t.Fatalf("the relay listener read %q, %v, want ping", buf[:n], err)
+	}
+	if _, err := srv.relayUDP.WriteToUDPAddrPort([]byte("pong"), from); err != nil {
+		t.Fatal(err)
+	}
+	n, err = client.Read(buf)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := binary.BigEndian.AppendUint16([]byte{0, 0, 0, 1, 192, 0, 2, 44}, 443)
+	if !bytes.Equal(buf[:n], append(want, "pong"...)) {
+		t.Errorf("the client read %v, want the answer headed from 192.0.2.44:443", buf[:n])
+	}
+	udp := slices.DeleteFunc(srv.records(t), func(c outside.Connect) bool { return !c.UDP })
+	if len(udp) != 1 || udp[0].Player != "phone" || udp[0].Source != "203.0.113.77" || udp[0].Service != netsite.Relay {
+		t.Errorf("UDP records = %+v, want phone's one datagram flow to seedbox's relay", udp)
 	}
 }

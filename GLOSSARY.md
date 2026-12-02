@@ -298,6 +298,16 @@ The Role that accepts connections from the internet on a Node, usually a rented 
 _In UI_: "Relaying", and "Relay Node" for the Node.
 _Avoid_: Tunnel, proxy, gateway
 
+**Relay Node**:
+The one Node that has Relaying, usually a rented VPS, which listens on public ports and forwards each connection to the Node that serves it. It holds no keys or certificates for what it forwards.
+_In UI_: "Relay Node".
+_Avoid_: Relay server, VPS (for the Node), edge
+
+**Certificate**:
+The TLS certificate for the name that the UI and portal use through the Relay Node, which the Controller gets from Let's Encrypt, another ACME CA or the Admin's own files and renews with the Certificate renewal task. It lives only in the Controller's local.db and is never in a Backup.
+_In UI_: "certificate".
+_Avoid_: TLS cert, SSL certificate, cert
+
 **Exposure**:
 One thing that the admin chooses to make reachable from the internet, each at one public address: the UI and portal, one Media Server, or one named port. The Reachability diagnostic gives each Exposure one verdict, and Remote access draws it as one Route.
 _In UI_: none. Name the thing made reachable, such as the UI or Living room Plex.

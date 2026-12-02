@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"log/slog"
 	"math/big"
+	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
@@ -38,9 +39,10 @@ type PebbleConfig struct {
 }
 
 type Pebble struct {
-	server *httptest.Server
-	db     *db.MemoryStore
-	ca     *ca.CAImpl
+	server  *httptest.Server
+	handler http.Handler
+	db      *db.MemoryStore
+	ca      *ca.CAImpl
 }
 
 // NewPebble builds Pebble's db, CA, VA and WFE in this process and serves
@@ -64,7 +66,10 @@ func NewPebble(cfg PebbleConfig) (*Pebble, error) {
 		}
 	}
 	front := wfe.New(logger, store, validator, authority, []string{"pebble.letsencrypt.org"}, false, cfg.EAB != nil, 0, 0)
-	return &Pebble{server: httptest.NewTLSServer(front.Handler()), db: store, ca: authority}, nil
+	handler := http.NewServeMux()
+	handler.Handle("/", front.Handler())
+	handler.Handle(wfe.RootCertPath, front.ManagementHandler())
+	return &Pebble{server: httptest.NewTLSServer(front.Handler()), handler: handler, db: store, ca: authority}, nil
 }
 
 // Start runs one Pebble for t with its env set, and closes it when t ends.
@@ -88,6 +93,10 @@ func Start(t testing.TB, cfg PebbleConfig) *Pebble {
 
 // Directory is the ACME directory's URL.
 func (p *Pebble) Directory() string { return p.server.URL + wfe.DirectoryPath }
+
+// Handler is the WFE with GET /roots/0, the root that issues, for a
+// caller that serves Pebble on a listener of its own.
+func (p *Pebble) Handler() http.Handler { return p.handler }
 
 // Roots trusts the WFE's own certificate and the root that issues.
 func (p *Pebble) Roots() *x509.CertPool {
