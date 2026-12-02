@@ -44,12 +44,10 @@ test("a tap opens the definition", async () => {
   await expect.element(definition()).toBeVisible();
 });
 
-test("Enter opens the definition and keeps focus on the mark, and Esc closes it", async () => {
+test("keyboard focus opens the definition and keeps focus on the mark, and Esc closes it", async () => {
   renderKit(<Mark mark={stalled} />);
   const trigger = page.getByRole("button", { name: "Stalled" });
   await userEvent.keyboard("{Tab}");
-  await expect.element(trigger).toHaveFocus();
-  await userEvent.keyboard("{Enter}");
   await expect.element(definition()).toBeVisible();
   await expect.element(trigger).toHaveFocus();
 

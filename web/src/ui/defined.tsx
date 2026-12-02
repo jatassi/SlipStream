@@ -1,4 +1,4 @@
-import { Popover as KitPopover, PopoverContent, PopoverTrigger } from "@jatassi/kit";
+import { Popover as KitPopover, PopoverContent, PopoverTrigger, Term as KitTerm } from "@jatassi/kit";
 import type { ReactNode } from "react";
 
 import { useNamed } from "./named";
@@ -29,9 +29,9 @@ const notePopup =
   "max-w-[min(280px,var(--available-width))] text-small text-pretty whitespace-pre-line";
 
 /**
- * Draws a look around a term's word. A term with a definition underlines the
- * word with a dotted line and makes the whole look one button, which opens the
- * definition on hover, tap and Enter in a float.
+ * Draws a look around a term's word. A term with a definition is the kit's
+ * Term: the word underlines with a dotted line and the whole look is one
+ * button, which opens the definition on hover, focus, tap and Enter.
  */
 export function Defined({
   term,
@@ -43,9 +43,7 @@ export function Defined({
   return term.definition === undefined ? (
     look(term.word)
   ) : (
-    <HoverNote name={term.word} note={term.definition}>
-      {look(<span className={definedWord}>{term.word}</span>)}
-    </HoverNote>
+    <KitTerm definition={term.definition}>{look(term.word)}</KitTerm>
   );
 }
 
