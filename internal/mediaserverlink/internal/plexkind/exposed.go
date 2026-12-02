@@ -22,17 +22,22 @@ type exposedFacts struct {
 	// Remote is Remote Access.
 	Remote string
 	IPv6   string
+	// AllowedNetworks is the comma-separated addresses and networks Plex
+	// lets in without signing in.
+	AllowedNetworks string
 }
 
 // plexExposed is what Plex 1.43.5.11079 answered in the recorded run of
 // 2026-11-24 (conformance/plex/recorded/2026-11-24-plex-reachability.md).
-var plexExposed = exposedFacts{Measured: true, Custom: "customConnections", Remote: "PublishServerOnPlexOnlineKey", IPv6: "EnableIPv6"}
+var plexExposed = exposedFacts{
+	Measured: true, Custom: "customConnections", Remote: "PublishServerOnPlexOnlineKey", IPv6: "EnableIPv6", AllowedNetworks: "allowedNetworks",
+}
 
 func ExposedMeasured() bool { return plexExposed.Measured }
 
 // Exposed reads GET / for the server's identity and mapping state,
 // /myplex/account for Plex's own check, and /:/prefs for Remote Access,
-// the custom URLs and IPv6.
+// the custom URLs, IPv6 and the allowed networks.
 func (c *conn) Exposed(ctx context.Context) (link.Exposed, error) {
 	if c.base != nil {
 		return link.Exposed{}, unreachable(c.base)
@@ -59,21 +64,28 @@ func (c *conn) Exposed(ctx context.Context) (link.Exposed, error) {
 			State: a.MappingState, Error: a.MappingError, Pending: a.ReachabilityPending, Public: addrPort(a.PublicAddress, a.PublicPort),
 		},
 	}
-	var custom string
+	var custom, allowed string
 	for _, read := range []struct {
 		id string
 		to any
-	}{{plexExposed.Remote, &x.Remote}, {plexExposed.IPv6, &x.IPv6}, {plexExposed.Custom, &custom}} {
+	}{{plexExposed.Remote, &x.Remote}, {plexExposed.IPv6, &x.IPv6}, {plexExposed.Custom, &custom}, {plexExposed.AllowedNetworks, &allowed}} {
 		if err := pref(prefs, read.id, read.to); err != nil {
 			return link.Exposed{}, &link.ServerError{Problem: link.Problem{Reason: link.ReasonFailed, Detail: err.Error()}}
 		}
 	}
-	for u := range strings.SplitSeq(custom, ",") {
-		if u = strings.TrimSpace(u); u != "" {
-			x.Custom = append(x.Custom, u)
+	x.Custom, x.AllowedNetworks = list(custom), list(allowed)
+	return x, nil
+}
+
+// list is a comma-separated pref's entries, nil when it holds none.
+func list(pref string) []string {
+	var out []string
+	for e := range strings.SplitSeq(pref, ",") {
+		if e = strings.TrimSpace(e); e != "" {
+			out = append(out, e)
 		}
 	}
-	return x, nil
+	return out
 }
 
 // pref decodes the setting id into to, a *link.Tri or a *string. A setting

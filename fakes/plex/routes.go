@@ -144,6 +144,7 @@ func (s *server) prefs(w http.ResponseWriter, _ *http.Request) {
 		setting("ManualPortMappingPort", "int", 32400, 32400, true),
 		setting("EnableIPv6", "bool", true, true, true),
 		setting("RelayEnabled", "bool", true, true, false),
+		setting("allowedNetworks", "text", "", "", false),
 	}
 	writeJSON(w, container{map[string]any{"size": len(settings), "Setting": settings}})
 }

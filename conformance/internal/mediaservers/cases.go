@@ -1,6 +1,7 @@
 package mediaservers
 
 import (
+	"context"
 	"fmt"
 	"slices"
 	"strings"
@@ -218,7 +219,7 @@ func Shared(t *testing.T, tg Target) {
 		{"Identity", Identity}, {"LibrariesAndFolders", LibrariesAndFolders}, {"AddedShowsUp", AddedShowsUp},
 		{"ReplacedKeepsItem", ReplacedKeepsItem}, {"RemovedLeaves", RemovedLeaves}, {"FreshFolderNeedsScan", FreshFolderNeedsScan},
 		{"ScanEndSignal", ScanEndSignal}, {"CarryKeepsWatchData", CarryKeepsWatchData}, {"SidecarRemoved", SidecarRemoved},
-		{"Sessions", ReadsSessions}, {"CopyMovedLands", CopyMovedLands}, {"Exposed", Exposed},
+		{"Sessions", ReadsSessions}, {"CopyMovedLands", CopyMovedLands}, {"Exposed", Exposed}, {"SetCustom", SetCustom},
 	} {
 		cases = append(cases, Case{Name: c.name, Run: func(t *testing.T) { c.run(t, tg) }})
 	}
@@ -414,5 +415,37 @@ func Exposed(t *testing.T, tg Target) {
 	}
 	if tg.Kind == "plex" && (x.Mapping == nil || x.Mapping.State == "" || x.MappingRoot == "") {
 		t.Errorf("Plex's mapping state reads %+v and %q", x.Mapping, x.MappingRoot)
+	}
+}
+
+// SetCustom adds a URL to the server's custom URLs, reads it back through
+// Exposed, and puts the list back as it was.
+func SetCustom(t *testing.T, tg Target) {
+	prefs, ok := tg.Server.(link.Prefs)
+	if !ok {
+		Skip(t, "the kind has no custom URLs SlipStream sets")
+	}
+	if !mediaserverlink.PlexPrefsWriteMeasured() {
+		Skip(t, "waits for a recorded run of Plex's write")
+	}
+	before, err := tg.Server.Exposed(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := prefs.SetCustom(context.Background(), before.Custom); err != nil {
+			t.Errorf("put the custom URLs back: %v", err)
+		}
+	})
+	want := append(slices.Clone(before.Custom), "http://198.51.100.8:32400")
+	if err := prefs.SetCustom(t.Context(), want); err != nil {
+		t.Fatal(err)
+	}
+	after, err := tg.Server.Exposed(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Equal(after.Custom, want) {
+		t.Errorf("the custom URLs read %v after the write, want %v", after.Custom, want)
 	}
 }
