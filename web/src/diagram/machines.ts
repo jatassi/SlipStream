@@ -67,7 +67,7 @@ const MACHINES: Readonly<Record<RoleName, Machine>> = {
   },
   relaying: {
     at: [100, -110, TOP],
-    live: false,
+    live: true,
     lead: { from: [52, 44, 9], toward: [0, 1], reach: 8 },
   },
   serving: {
