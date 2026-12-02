@@ -5,9 +5,8 @@ import { Button } from "../../ui/button";
 import { Menu } from "../../ui/menu";
 import { useShell } from "../../ui/shell-context";
 import { StateChip } from "../cell-state";
-import { CellDetails } from "./cell-details";
 import { CellFacts } from "./cell-facts";
-import { type CellView, type MatrixShown, cellScope, fileOf } from "./matrix-model";
+import { type CellView, type MatrixShown, cellScope } from "./matrix-model";
 
 /** Search while the cell is wanted, and Manual search; on phone, one menu with both. */
 type WorkRef = { readonly id: string; readonly label: string };
@@ -67,7 +66,7 @@ function CellActions({ cell, name, work }: { cell: FilesCell; name: string; work
   );
 }
 
-/** One cell: its state, its file's details, what it adds, and its actions. */
+/** One cell: its state, what it adds, and its actions. Its file's details open from the matrix. */
 export function CellBlock({
   view,
   row,
@@ -81,13 +80,9 @@ export function CellBlock({
   if (cell === undefined) {
     return null;
   }
-  const file = fileOf(cell);
   return (
     <div className="flex min-w-0 flex-col items-start gap-1.5">
-      <span className="flex items-center gap-1">
-        <StateChip state={cell.state} />
-        {file !== null && <CellDetails view={view} cell={cell} file={file} shown={shown} />}
-      </span>
+      <StateChip state={cell.state} />
       <CellFacts cell={cell} grabs={shown.grabs} workId={shown.work.id} />
       <CellActions cell={cell} name={`${view.target.name}, ${row}`} work={shown.work} />
     </div>

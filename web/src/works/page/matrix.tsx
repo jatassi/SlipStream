@@ -1,84 +1,127 @@
 import type { ReactElement, ReactNode } from "react";
 
 import type { WorksContentType } from "../../api/gen/model";
+import { countWords } from "../../format";
 import { Button } from "../../ui/button";
 import { Section } from "../../ui/section";
-import { useShell } from "../../ui/shell-context";
+import { statusMarks } from "../../ui/state-marks";
+import {
+  type EpisodeRow,
+  type SeasonColumn,
+  type SeasonCopy,
+  type SeasonMatrix,
+  SeasonSection,
+  type StripCell,
+} from "../../ui/work";
 import { CellBlock } from "./cell";
-import type { Matrix, MatrixShown } from "./matrix-model";
-import { RowHead } from "./row-head";
+import { cellDetails } from "./cell-details";
+import { EditionMenu } from "./edition-menu";
+// oxlint-disable-next-line import/max-dependencies -- the matrix lays out its Editions, Targets, cells, their details and each Edition's menu
+import { editionsSource } from "./editions";
+import type { Matrix, MatrixRow, MatrixShown, MatrixTarget } from "./matrix-model";
+
+const label = "Editions and Targets";
 
 const unseenWords =
   "No release of this Edition has turned up yet. SlipStream downloads it once one does.";
 
-function MatrixTable({ matrix, shown }: { matrix: Matrix; shown: MatrixShown }) {
-  return (
-    <div className="overflow-x-auto rounded-card bg-panel ring-1 ring-line ring-inset">
-      <table aria-label="Editions and Targets" className="w-full border-collapse text-left">
-        <thead>
-          <tr className="h-8 text-label text-muted">
-            <th scope="col" className="w-[168px] px-4 font-strong">
-              Edition
-            </th>
-            {matrix.targets.map((target) => (
-              <th key={target.id} scope="col" className="px-4 font-strong">
-                <span className="text-text">{target.name}</span> {target.sourcing}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {matrix.rows.map((row) => (
-            <tr key={row.edition} className="align-top shadow-[inset_0_1px_0_var(--line)]">
-              <th scope="row" className="w-[168px] px-4 py-3 text-left font-body">
-                <RowHead row={row} shown={shown} />
-              </th>
-              {row.kind === "unseen" ? (
-                <td colSpan={matrix.targets.length} className="px-4 py-3 text-muted">
-                  {unseenWords}
-                </td>
-              ) : (
-                row.cells.map((view) => (
-                  <td key={view.target.id} className="px-4 py-3">
-                    <CellBlock view={view} row={row.name} shown={shown} />
-                  </td>
-                ))
-              )}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+/** An Edition as the kit's season row, which reads only its key and whether it counts. */
+type EditionRow = EpisodeRow & { readonly row: MatrixRow };
+
+const editionNoun = { one: "Edition", many: "Editions" };
+const targetNoun = { one: "Target", many: "Targets" };
+
+const copy: SeasonCopy = {
+  monitor: (season) => `Monitor ${season.label}`,
+  strip: {
+    range: (first, last) => `${first.code} to ${last.code}`,
+    count: (cells, word) => `${countWords(cells, targetNoun)} · ${word}`,
+  },
+};
+
+/** Each cell of the Editions a release has shown, Edition by Target. */
+function stripOf(matrix: Matrix): StripCell[] {
+  return matrix.rows.flatMap((row) =>
+    row.kind === "unseen"
+      ? []
+      : row.cells.flatMap(({ target, cell }) =>
+          cell === undefined
+            ? []
+            : [
+                {
+                  key: `${row.edition} ${target.id}`,
+                  code: `${row.name} ${target.name}`,
+                  status: cell.state,
+                  word: statusMarks[cell.state].word,
+                  monitored: true,
+                },
+              ],
+        ),
   );
 }
 
-function MatrixCards({ matrix, shown }: { matrix: Matrix; shown: MatrixShown }) {
-  return (
-    <ul aria-label="Editions and Targets" className="flex flex-col gap-3">
-      {matrix.rows.map((row) => (
-        <li
-          key={row.edition}
-          aria-label={row.name}
-          className="flex flex-col gap-3 rounded-card bg-panel p-4 ring-1 ring-line ring-inset"
-        >
-          <RowHead row={row} shown={shown} />
-          {row.kind === "unseen" && <p className="text-muted">{unseenWords}</p>}
-          {row.kind === "edition" &&
-            row.cells.map((view) => (
-              <div key={view.target.id} className="flex flex-col gap-1">
-                <span className="text-label text-muted">
-                  <span className="text-text">{view.target.name}</span> {view.target.sourcing}
-                </span>
-                <CellBlock view={view} row={row.name} shown={shown} />
-              </div>
-            ))}
-        </li>
-      ))}
-    </ul>
-  );
+const rowOf = (row: MatrixRow): EditionRow => ({
+  key: row.edition,
+  code: row.name,
+  title: row.name,
+  airs: "",
+  status: "met",
+  word: "",
+  monitored: true,
+  row,
+});
+
+function column(target: MatrixTarget, at: number, shown: MatrixShown): SeasonColumn<EditionRow> {
+  const viewOf = ({ row }: EditionRow) => (row.kind === "edition" ? row.cells[at] : undefined);
+  return {
+    id: target.id,
+    header: (
+      <>
+        <span className="text-text">{target.name}</span> {target.sourcing}
+      </>
+    ),
+    cell: (edition) => {
+      const view = viewOf(edition);
+      return view === undefined ? null : (
+        <CellBlock view={view} row={edition.row.name} shown={shown} />
+      );
+    },
+    detail: (edition) => {
+      const view = viewOf(edition);
+      return view === undefined ? null : cellDetails(view, shown);
+    },
+  };
 }
 
-/** A one-Item Work's Edition by Target matrix: a table in the desktop shell, one card per Edition on phone. */
+function editionActions(shown: MatrixShown) {
+  return function EditionActions(edition: EditionRow) {
+    return <EditionMenu row={edition.row} shown={shown} />;
+  };
+}
+
+function matrixOf(
+  [first, ...rest]: readonly [MatrixTarget, ...MatrixTarget[]],
+  shown: MatrixShown,
+): SeasonMatrix<EditionRow> {
+  return {
+    episode: "Edition",
+    columns: [column(first, 0, shown), ...rest.map((target, at) => column(target, at + 1, shown))],
+    span: ({ row }) => (row.kind === "unseen" ? unseenWords : null),
+    lead: ({ row }) => (
+      <span className="flex min-w-0 flex-col">
+        <span className="font-title text-text">{row.name}</span>
+        <span className="text-small text-muted">{editionsSource(shown.wants)}</span>
+      </span>
+    ),
+  };
+}
+
+/**
+ * A one-Item Work's Edition by Target matrix, as the kit's season of rows: a
+ * table in the desktop shell and one card per Edition on phone, a row per
+ * wanted Edition with its source and menu, and a sentence across a listed
+ * Edition no release has shown yet.
+ */
 export function MatrixSection({
   type,
   matrix,
@@ -90,20 +133,41 @@ export function MatrixSection({
   shown: MatrixShown;
   wantAnother: (trigger: ReactElement) => ReactNode;
 }) {
-  const phone = useShell() === "phone";
-  return (
-    <Section title="Editions and Targets">
-      {matrix.targets.length === 0 ? (
+  const [first, ...rest] = matrix.targets;
+  const add = (
+    <div className="mt-3">{wantAnother(<Button size="small">Add an Edition</Button>)}</div>
+  );
+  if (first === undefined) {
+    return (
+      <Section title={label}>
         <p className="text-muted">
           This {type.work.one.toLowerCase()}&apos;s Profile has no Targets, so SlipStream won&apos;t
           download anything for it.
         </p>
-      ) : phone ? (
-        <MatrixCards matrix={matrix} shown={shown} />
-      ) : (
-        <MatrixTable matrix={matrix} shown={shown} />
-      )}
-      <div className="mt-3">{wantAnother(<Button size="small">Add an Edition</Button>)}</div>
-    </Section>
+        {add}
+      </Section>
+    );
+  }
+  const cells = stripOf(matrix);
+  const met = cells.filter(({ status }) => status === "met").length;
+  return (
+    <div className="mb-7">
+      <SeasonSection
+        view={{
+          number: 0,
+          label,
+          count: countWords(matrix.rows.length, editionNoun),
+          tally: `${met} of ${cells.length} met`,
+          monitored: true,
+          cells,
+          rows: matrix.rows.map((row) => rowOf(row)),
+        }}
+        copy={copy}
+        defaultOpen
+        matrix={matrixOf([first, ...rest], shown)}
+        rowActions={editionActions(shown)}
+      />
+      {add}
+    </div>
   );
 }
