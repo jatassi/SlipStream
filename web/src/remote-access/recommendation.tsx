@@ -1,5 +1,6 @@
 import type { ReachabilityActionView, ReachabilityCard } from "../api/gen/model";
 import { patchNodeNetworkSettings } from "../api/gen/query/reachability/reachability";
+import { useSetUpRelay } from "../relay/setup/use-set-up-relay";
 import { useAttempt } from "../targets/attempt";
 import { Button } from "../ui/button";
 import { Callout } from "../ui/callout";
@@ -11,7 +12,11 @@ export const recommendationAnchor = "recommendation";
 
 const mapPortsKey = "reachability.mapPorts";
 
-function useAction(action: ReachabilityActionView | null, pair: () => void) {
+function useAction(
+  action: ReachabilityActionView | null,
+  pair: () => void,
+  setUpRelay: () => void,
+) {
   const refresh = useRefresh();
   const mapPorts = useAttempt(async () => {
     if (action?.nodeId === undefined) {
@@ -23,7 +28,9 @@ function useAction(action: ReachabilityActionView | null, pair: () => void) {
   if (action === null) {
     return { button: undefined, failure: null };
   }
-  const run = action.kind === "map-ports" ? mapPorts.run : pair;
+  const run = { "map-ports": mapPorts.run, "pair-node": pair, "set-up-relay": setUpRelay }[
+    action.kind
+  ];
   return {
     button: { label: action.label, onClick: run, busy: mapPorts.busy },
     failure: mapPorts.failure,
@@ -32,12 +39,15 @@ function useAction(action: ReachabilityActionView | null, pair: () => void) {
 
 /**
  * The page's one recommendation. A route that needs a relay is a red card
- * with no button until a Relay Node can be set up here, a route a failing
- * check makes Fixable an amber card with its fix's button, and a route
- * nothing outside the home tested a neutral line offering to add a Node.
+ * whose button sets up a Relay Node, a route a failing check makes Fixable
+ * an amber card with its fix's button, and a route nothing outside the home
+ * tested a neutral line offering to add a Node.
  */
 export function Recommendation({ card, pair }: { card: ReachabilityCard; pair: () => void }) {
-  const action = useAction(card.fix.action, pair);
+  const relay = useSetUpRelay();
+  const action = useAction(card.fix.action, pair, () => {
+    relay.start("set-up");
+  });
   const word = verdicts[card.verdict].word;
   if (card.kind === "untested") {
     return (
@@ -57,26 +67,22 @@ export function Recommendation({ card, pair }: { card: ReachabilityCard; pair: (
           </Button>
         )}
         {action.failure}
+        {relay.dialog}
       </div>
     );
   }
   return (
     <div id={recommendationAnchor} className="flex scroll-mt-20 flex-col gap-2">
-      {card.kind === "fail" ? (
-        <Callout tone="fail" chip={word} subject={card.subject}>
-          <FixText fix={card.fix} />
-        </Callout>
-      ) : (
-        <Callout
-          tone="warn"
-          chip={word}
-          subject={card.subject}
-          {...(action.button && { action: action.button })}
-        >
-          <FixText fix={card.fix} />
-        </Callout>
-      )}
+      <Callout
+        tone={card.kind === "fail" ? "fail" : "warn"}
+        chip={word}
+        subject={card.subject}
+        {...(action.button && { action: action.button })}
+      >
+        <FixText fix={card.fix} />
+      </Callout>
       {action.failure}
+      {relay.dialog}
     </div>
   );
 }
