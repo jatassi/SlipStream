@@ -1,4 +1,9 @@
-import { Popover as KitPopover, PopoverContent, PopoverTrigger, Term as KitTerm } from "@jatassi/kit";
+import {
+  Popover as KitPopover,
+  PopoverContent,
+  PopoverTrigger,
+  Term as KitTerm,
+} from "@jatassi/kit";
 import type { ReactNode } from "react";
 
 import { useNamed } from "./named";

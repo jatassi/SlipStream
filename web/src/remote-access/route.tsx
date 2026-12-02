@@ -6,7 +6,12 @@ import type {
 import { Chip } from "../ui/chip";
 import { Data } from "../ui/data";
 import type { Term } from "../ui/defined";
-import { ExposureRoute, type ExposureHop, type ExposureTerm, type ExposureView } from "../ui/exposure";
+import {
+  ExposureRoute,
+  type ExposureHop,
+  type ExposureTerm,
+  type ExposureView,
+} from "../ui/exposure";
 import type { Status } from "../ui/status-mark";
 import { RouteMenu } from "./route-menu";
 import { hopNames, notTested, results, routeKinds, verdicts } from "./words";
