@@ -162,9 +162,29 @@ func (r *Reachability) SetRelayed(ctx context.Context, _ identity.Admin, id judg
 		return Named{}, err
 	}
 	r.touch(ctx)
+	if on && e.Kind == judge.MediaServer {
+		_, err := r.SyncPlexURLs(ctx, id)
+		if err == nil {
+			return r.namedNow(ctx, id, subject)
+		}
+		if !errors.Is(err, ErrNotFound) {
+			r.cfg.Log.WarnContext(ctx, "publish a relayed Plex server at the Relay Node", "server", e.Server, "err", err)
+		}
+	}
 	r.changed(ctx, id.UUID)
 	r.start(ctx, e.Unit())
 	return Named{Exposure: e, Subject: subject}, nil
+}
+
+// namedNow reads id back after a write that changed its public address.
+func (r *Reachability) namedNow(ctx context.Context, id judge.ExposureID, subject string) (Named, error) {
+	var e Exposure
+	err := r.cfg.Library.Read(ctx, func(ctx context.Context, rd storage.Reader[storage.Library]) error {
+		row, err := db.New(rd).GetExposure(ctx, id)
+		e = exposureOf(row)
+		return err
+	})
+	return Named{Exposure: e, Subject: subject}, err
 }
 
 // WantPort sets a named port up through the Relay Node and starts its

@@ -233,3 +233,28 @@ func TestTheRelaySetupReadsEachStep(t *testing.T) {
 		}
 	})
 }
+
+func TestRelayingPlexPublishesItAtTheRelay(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		b := judgetest.RelayedPlex()
+		w := world(t, b)
+		synctest.Wait()
+		pairRelay(t, w)
+		id := plex(t, w, "Plex", judgetest.Atlas)
+		synctest.Wait()
+		e, err := w.Reach.Want(t.Context(), w.Admin, reachability.Wanted{Kind: judge.MediaServer, Server: id, Public: "http://203.0.113.50:32400"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		synctest.Wait()
+		w.RelayUp(judgetest.RelayFra, e.Exposure.ID)
+		got, err := w.Reach.SetRelayed(t.Context(), w.Admin, e.Exposure.ID, true)
+		synctest.Wait()
+		if err != nil || got.Exposure.Public.String() != judgetest.RelayPlexURL {
+			t.Fatalf("relaying Plex answers %+v, %v; want it published at %s", got.Exposure, err, judgetest.RelayPlexURL)
+		}
+		if rt := w.Route(t, "Plex"); rt.Public != judgetest.RelayPlexURL {
+			t.Fatalf("Plex is published at %s, want %s", rt.Public, judgetest.RelayPlexURL)
+		}
+	})
+}
