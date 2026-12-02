@@ -240,7 +240,7 @@ func (l *Link) acceptSplice(relay Key, st Stream, rawFrom []byte) {
 	}
 	l.acceptVia(st, relay, func(pub ed25519.PublicKey, alpn string) error {
 		if k := Key(pub); k != from {
-			return fmt.Errorf("peer key %s is not the key %s the relay spliced from", k.Fingerprint(), from.Fingerprint())
+			return fmt.Errorf("peer key %s isn't the key %s the relay spliced from", k.Fingerprint(), from.Fingerprint())
 		}
 		return l.admit(pub, alpn)
 	})
