@@ -82,24 +82,12 @@ async function finish(page: Page, world: World, dialog: Locator) {
     settled,
   );
   await resumed.getByRole("button", { name: "Accept and get the certificate" }).click();
-  try {
   await expect
     .poll(async () => {
       const { stage, cause } = certificate.parse(await ok(world, "GET", "/api/v1/certificates"));
       return cause === undefined ? stage : `${stage}: ${cause}`;
     }, settled)
     .toBe("valid");
-  } catch (error) {
-    const { readFile } = await import("node:fs/promises");
-    for (const n of world.manifest.nodes as unknown as { name: string; log: string }[]) {
-      const text = await readFile(n.log, "utf8").catch(() => "");
-      console.log(`DEBUG ${n.name}`, text.split("\n").filter((l) => /certif|acme|challenge|tls|relay|WARN|ERROR/iu.test(l) && !/"level":"DEBUG"/u.test(l)).slice(-60).join("\n"));
-    }
-    const first = (world.manifest.nodes as unknown as { log: string }[])[0]?.log ?? "";
-    const world_ = await readFile(first.replace(/nodes\/[^/]+$/u, "world.log"), "utf8").catch(() => "");
-    console.log("DEBUG world", world_.split("\n").filter((l) => /acme|pebble|relay-fra|outside/iu.test(l)).slice(-80).join("\n"));
-    throw error;
-  }
   await resumed
     .getByRole("button", { name: `Use https://${portalName} as your Address` })
     .click(settled);
