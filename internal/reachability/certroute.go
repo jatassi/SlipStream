@@ -32,6 +32,7 @@ func (r *Reachability) CertificateRoute(ctx context.Context, name, ca string) (j
 	rc := judge.RouteCheck{Assigned: true, Standing: judge.RelayAway}
 	i := slices.IndexFunc(t.Forwards, func(f judge.Forward) bool { return f.Public == judge.HTTPSPort && f.SNI == name })
 	if rc.Forward = i >= 0; rc.Forward {
+		rc.Exposure = t.Forwards[i].Exposure
 		rc.Listening = listening(r.cfg.Relay, t, t.Forwards[i].Exposure, want)
 	}
 	if !r.cfg.Roster.InStep(t.Holder) {

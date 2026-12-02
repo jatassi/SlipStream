@@ -573,7 +573,7 @@ func (n *Node) startController(ctx context.Context) error {
 		Endpoints: n.cfg.Endpoints.Certificates,
 		NameReady: func(ctx context.Context, name string) (certificates.NameCheck, error) {
 			rc, err := reach.CertificateRoute(ctx, name, "")
-			return nameCheckOf(rc, relayName(side)), err
+			return nameCheckOf(rc, relayName(side), n.relayClient.Targets), err
 		},
 		Shown: func(ctx context.Context, rd storage.Reader[storage.Library]) (bool, error) {
 			t, err := reach.Table(ctx, rd)
@@ -1283,13 +1283,14 @@ func relayName(side *nodes.Service) string {
 }
 
 // nameCheckOf is reachability's route check of the certificate's name as
-// certificates reads it.
-func nameCheckOf(rc judge.RouteCheck, relay string) certificates.NameCheck {
+// certificates reads it. The forward counts once the Controller's own
+// intent targets it, so the relay's connections for it are let in.
+func nameCheckOf(rc judge.RouteCheck, relay string, delivers func([16]byte) bool) certificates.NameCheck {
 	c := certificates.NameCheck{Relay: relay}
 	switch {
 	case !rc.Assigned || rc.Standing != judge.RelayInStep:
 		c.Reason = certificates.RelayAway
-	case !rc.Forward:
+	case !rc.Forward || !delivers([16]byte(rc.Exposure.Bytes())):
 		c.Reason = certificates.NoForward
 	case !rc.Listening:
 		c.Reason = certificates.NoListener
