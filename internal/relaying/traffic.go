@@ -73,7 +73,7 @@ func daysBefore(now time.Time, n int) string {
 
 var (
 	ErrNodeNotFound = errors.New("relaying: no Node has this id")
-	ErrNotRelaying  = errors.New("relaying: the Node neither holds Relaying nor drains it")
+	ErrNotRelaying  = errors.New("relaying: the Node isn't the Relay Node or a draining one")
 )
 
 // Figures is node's Relay section while it holds Relaying or is the served

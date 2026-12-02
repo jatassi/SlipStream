@@ -12,6 +12,7 @@ import (
 
 	"github.com/jatassi/slipstream/internal/link"
 	"github.com/jatassi/slipstream/internal/netmodel"
+	"github.com/jatassi/slipstream/internal/reachability/judge"
 )
 
 type Listener struct {
@@ -22,6 +23,9 @@ type Listener struct {
 	Err   string
 	cause error
 }
+
+// Kind is l's transport as the judge names it; both number TCP 1 and UDP 2.
+func (l Listener) Kind() judge.Transport { return judge.Transport(l.Transport) }
 
 var families = []netmodel.Family{netmodel.IPv4, netmodel.IPv6}
 

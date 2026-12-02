@@ -11,7 +11,6 @@ import (
 
 	"github.com/jatassi/slipstream/internal/api"
 	"github.com/jatassi/slipstream/internal/identity"
-	"github.com/jatassi/slipstream/internal/link"
 	"github.com/jatassi/slipstream/internal/netmodel"
 	"github.com/jatassi/slipstream/internal/reachability/judge"
 	"github.com/jatassi/slipstream/internal/relaying"
@@ -65,7 +64,6 @@ func (h handlers) getNodeRelay(ctx context.Context, _ identity.Admin, in *idInpu
 
 var (
 	transports = map[judge.Transport]string{judge.TCP: "tcp", judge.UDP: "udp"}
-	linkNames  = map[link.Transport]string{link.TCP: "tcp", link.UDP: "udp"}
 	familyName = map[netmodel.Family]string{netmodel.IPv4: "ipv4", netmodel.IPv6: "ipv6"}
 	waitingOn  = map[relaying.Waiting]string{relaying.WaitingForDNS: "dns", relaying.WaitingForPlex: "plex"}
 )
@@ -85,7 +83,7 @@ func relayOf(f relaying.Figures) relay {
 	}
 	for _, l := range f.Listeners {
 		out.Listeners = append(out.Listeners, listener{
-			Transport: linkNames[l.Transport], PublicPort: int(l.Public), Family: familyName[l.Family], Bound: l.Err == "", Problem: l.Err,
+			Transport: transports[l.Kind()], PublicPort: int(l.Public), Family: familyName[l.Family], Bound: l.Err == "", Problem: l.Err,
 		})
 	}
 	if m := f.Move; m != nil {
