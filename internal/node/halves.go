@@ -414,7 +414,7 @@ func (n *Node) startController(ctx context.Context) error {
 		Changed:      reachability.ChangedEvent.Bind(n.hub),
 		Now:          time.Now,
 		Relay:        lateRelays{&relays},
-		Certs:        certSource{&certs},
+		Certs:        certSource{&certs, n.hub},
 		PlexURLs:     publishRelay(servers),
 		DNSRecheck:   n.cfg.Timings.Relaying.DNSRecheck,
 	})
@@ -1252,10 +1252,17 @@ func transferReadiness(clients *downloadclients.Clients) func(context.Context, s
 
 // certSource is the certificate reachability's table and Set up a Relay
 // Node dialog read, through certs once the Controller opened it.
-type certSource struct{ certs **certificates.Certificates }
+type certSource struct {
+	certs **certificates.Certificates
+	hub   *live.Hub
+}
 
 func (c certSource) Name(ctx context.Context, rd storage.Reader[storage.Library]) (string, error) {
 	return certificates.NameIn(ctx, rd)
+}
+
+func (c certSource) Changed(ctx context.Context) <-chan struct{} {
+	return c.hub.Watch(ctx, certificates.ChangedEvent)
 }
 
 func (c certSource) State(name string) *judge.CertState {

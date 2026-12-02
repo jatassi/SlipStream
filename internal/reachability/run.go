@@ -23,12 +23,14 @@ func (r *Reachability) Run(ctx context.Context) error {
 	address := r.cfg.Hub.Watch(ctx, identity.AddressChangedEvent)
 	servers := r.cfg.Hub.Watch(ctx, mediaservers.ChangedEvent)
 	roster := r.cfg.Hub.Watch(ctx, nodes.ChangedEvent)
+	certs := r.cfg.Certs.Changed(ctx)
 	go r.lookUps(ctx)
 	r.lookups.ask()
 	r.rejudge(ctx)
 	r.serversChanged(ctx)
 	r.nodesChanged(ctx)
 	relay := r.relayViewNow()
+	cert := r.certName(ctx)
 	for {
 		select {
 		case <-ctx.Done():
@@ -45,8 +47,29 @@ func (r *Reachability) Run(ctx context.Context) error {
 			relay = r.relayChanged(ctx, relay)
 			r.exposed.expire()
 			r.lookups.ask()
+		case <-certs:
+			if now := r.certName(ctx); now != cert {
+				cert = now
+				r.touch(ctx)
+				r.addressChanged(ctx)
+			}
 		}
 	}
+}
+
+// certName is the certificate's name, which sets the UI and portal's
+// forward through the Relay Node.
+func (r *Reachability) certName(ctx context.Context) string {
+	var name string
+	err := r.cfg.Library.Read(ctx, func(ctx context.Context, rd storage.Reader[storage.Library]) error {
+		var err error
+		name, err = r.cfg.Certs.Name(ctx, rd)
+		return err
+	})
+	if err != nil {
+		r.cfg.Log.WarnContext(ctx, "read the certificate's name", "err", err)
+	}
+	return name
 }
 
 // rejudge starts every unit whose stored result another codec version

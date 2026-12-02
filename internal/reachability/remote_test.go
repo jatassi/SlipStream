@@ -586,7 +586,10 @@ func TestTheCertificateRouteReadsTheRelay(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
 				b := judgetest.RelayedUI()
 				w := world(t, b)
-				relayed(t, w, b)
+				e := relayed(t, w, b)
+				if c.want.Forward {
+					c.want.Exposure = e
+				}
 				w.Site(judgetest.RelayFra, func(s *reachabilitytest.Site) { s.A, s.AAAA = []netip.Addr{judgetest.RelayIP}, nil })
 				if c.play != nil {
 					c.play(w)

@@ -77,6 +77,9 @@ type CertSource interface {
 	// Name is the certificate's name, empty while none is set.
 	Name(ctx context.Context, rd storage.Reader[storage.Library]) (string, error)
 	State(name string) *judge.CertState
+	// Changed wakes when the certificate's settings change, its name
+	// among them.
+	Changed(ctx context.Context) <-chan struct{}
 }
 
 // Roster is what reachability reads of the Nodes: *nodes.Service.
