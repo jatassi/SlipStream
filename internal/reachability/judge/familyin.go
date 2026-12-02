@@ -61,6 +61,7 @@ func newFamilyIn(f Facts, pl Placement, fam netmodel.Family) *familyIn {
 			in.connectBack = first(in.connectBack, d)
 		case ProxyLegDial:
 			in.proxyLeg = first(in.proxyLeg, d)
+		case RelayLegDial, BypassDial:
 		}
 	}
 	return in

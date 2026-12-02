@@ -99,3 +99,6 @@ ON CONFLICT (node_id) DO UPDATE SET stable_ipv6 = excluded.stable_ipv6;
 
 -- name: DeleteNodeSettings :exec
 DELETE FROM reachability_node_setting WHERE node_id IN (sqlc.slice(ids));
+
+-- name: ListRelayed :many
+SELECT * FROM reachability_exposure WHERE relayed = 1 ORDER BY id;

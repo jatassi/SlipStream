@@ -13,7 +13,7 @@ export const hopNames: { readonly [K in ReachabilityHopViewKind]: string } = {
   proxy: "Proxy",
   relay: "Relay",
   tls: "TLS",
-  "node-link": "Node link",
+  "node-link": "Connection",
   origin: "Origin",
   "media-server": "Media Server",
 };
@@ -73,4 +73,13 @@ export const observedLabels: { readonly [C in ReachabilityCheckID]: string } = {
   "http.plain": "Address",
   "plex.custom-url": "Custom URLs in Plex",
   "plex.mapping": "Public address in Plex",
+  "relay.online": "Relay Node",
+  "relay.forward": "Forward",
+  "relay.listen": "Listener",
+  "relay.ipv4": "Public IPv4 address",
+  "relay.client-address": "Address the test came from",
+  "connection.up": "Connection",
+  "connection.leg": "Address tried",
+  "dns.bypass6": "Address tried",
+  "plex.allowed-networks": "Allowed without auth",
 };

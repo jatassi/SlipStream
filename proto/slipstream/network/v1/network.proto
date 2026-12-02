@@ -20,6 +20,50 @@ message Intent {
   StunList stun = 4;
   // map is the ports the Node maps on its gateway.
   repeated MapWant map = 5;
+  // relay is the Relay Node, absent while no Node has Relaying, and
+  // draining_relay the one draining it during a move. Set before watch's
+  // early returns, so a Node that watches nothing still knows them.
+  Relay relay = 6;
+  Relay draining_relay = 7;
+  // targets is every forward whose target is this Node: S52 (Relay Node).
+  repeated Target targets = 8;
+  // stable_ipv6 is the Node's Stable IPv6 address, 16 bytes, which its
+  // IPv6 connections leave from.
+  bytes stable_ipv6 = 9;
+  LinkFamily link_family = 10;
+}
+
+message Relay {
+  bytes key = 1;
+  repeated Endpoint addresses = 2;
+}
+
+message Endpoint {
+  bytes ip = 1;
+  uint32 port = 2;
+}
+
+// Target is one forward this Node admits from the relay. local is the
+// host:port it connects to, empty for the Controller's UI and portal.
+message Target {
+  bytes forward_id = 1;
+  Transport transport = 2;
+  string local = 3;
+}
+
+enum Transport {
+  TRANSPORT_UNSPECIFIED = 0;
+  TRANSPORT_TCP = 1;
+  TRANSPORT_UDP = 2;
+}
+
+// LinkFamily is Connection address family: which of a peer's addresses
+// the Node's connections race.
+enum LinkFamily {
+  LINK_FAMILY_UNSPECIFIED = 0;
+  LINK_FAMILY_AUTO = 1;
+  LINK_FAMILY_IPV6 = 2;
+  LINK_FAMILY_IPV4 = 3;
 }
 
 // StunList is the STUN servers to ask, as host:port. Empty asks none.
@@ -84,6 +128,9 @@ message ReadResponse {
 
 message ResolveRequest {
   string host = 1;
+  // want_caa also looks up the CAA set of host or its closest parent that
+  // has one.
+  bool want_caa = 2;
 }
 
 message ResolveResponse {
@@ -94,6 +141,16 @@ message ResolveResponse {
   // os_resolver is set when the Node asked its OS resolver, which tells no
   // SERVFAIL from a timeout.
   bool os_resolver = 5;
+  // ttl_a and ttl_aaaa are parallel to a and aaaa, in seconds; empty from
+  // the OS resolver.
+  repeated uint32 ttl_a = 6;
+  repeated uint32 ttl_aaaa = 7;
+  repeated Caa caa = 8;
+}
+
+message Caa {
+  string tag = 1;
+  string value = 2;
 }
 
 enum DNSError {
@@ -128,6 +185,8 @@ enum Scheme {
   SCHEME_UNSPECIFIED = 0;
   SCHEME_HTTP = 1;
   SCHEME_HTTPS = 2;
+  // SCHEME_TCP stops at STAGE_CONNECTED, for a named port.
+  SCHEME_TCP = 3;
 }
 
 message DialResponse {

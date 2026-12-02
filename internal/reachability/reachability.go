@@ -15,6 +15,7 @@ import (
 	"github.com/jatassi/slipstream/internal/nodes"
 	netv1 "github.com/jatassi/slipstream/internal/pb/slipstream/network/v1"
 	"github.com/jatassi/slipstream/internal/pb/slipstream/network/v1/networkv1connect"
+	"github.com/jatassi/slipstream/internal/reachability/judge"
 	"github.com/jatassi/slipstream/internal/role"
 	"github.com/jatassi/slipstream/internal/storage"
 	"github.com/jatassi/slipstream/internal/tasks"
@@ -42,7 +43,60 @@ type Config struct {
 	Zone    *time.Location
 	Changed live.AdminPublisher[Changed]
 	Now     func() time.Time
+	Relay   RelaySource
+	Certs   CertSource
+	// PlexURLs is mediaservers.PublishRelay: it sets SlipStream's custom
+	// URLs on server to want and runs also in the same Write.
+	PlexURLs func(ctx context.Context, server link.ServerID, want []string,
+		also func(ctx context.Context, tx *storage.Tx[storage.Library]) error) (PlexApplied, error)
 }
+
+// PlexApplied is what PlexURLs did.
+type PlexApplied struct {
+	Wrote bool
+	// Manual is what the Admin adds by hand while Plex's write isn't
+	// measured.
+	Manual []string
+}
+
+type RelaySource interface {
+	// Live is the latest Role facts of node, the Relay Node or the one
+	// draining Relaying.
+	Live(node role.NodeID) (RelayLive, bool)
+}
+
+type RelayLive struct {
+	Listeners []judge.RelayListener
+	Links     map[role.NodeID]judge.Session
+}
+
+type CertSource interface {
+	// Name is the certificate's name, empty while none is set.
+	Name(ctx context.Context, rd storage.Reader[storage.Library]) (string, error)
+	State(name string) *judge.CertState
+}
+
+// UnwiredRelay, UnwiredCerts and UnwiredPlexURLs answer zero values until
+// the root lane of the wave that builds each one wires it and deletes them.
+var (
+	UnwiredRelay    RelaySource = unwiredRelay{}
+	UnwiredCerts    CertSource  = unwiredCerts{}
+	UnwiredPlexURLs             = func(context.Context, link.ServerID, []string, func(context.Context, *storage.Tx[storage.Library]) error) (PlexApplied, error) {
+		return PlexApplied{}, nil
+	}
+)
+
+type unwiredRelay struct{}
+
+func (unwiredRelay) Live(role.NodeID) (RelayLive, bool) { return RelayLive{}, false }
+
+type unwiredCerts struct{}
+
+func (unwiredCerts) Name(context.Context, storage.Reader[storage.Library]) (string, error) {
+	return "", nil
+}
+
+func (unwiredCerts) State(string) *judge.CertState { return nil }
 
 // Roster is what reachability reads of the Nodes: *nodes.Service.
 type Roster interface {
@@ -100,6 +154,8 @@ type Reachability struct {
 	// known is the wanted Media Server Exposures Run last saw, so it can
 	// tell when a server's removal took one with it.
 	known map[storage.UUID]bool
+	// through is the routes' names in the last derived table.
+	through []string
 }
 
 func New(cfg Config) *Reachability {

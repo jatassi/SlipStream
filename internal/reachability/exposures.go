@@ -39,7 +39,7 @@ func exposureOfUnit(k tasks.UnitKey) (judge.ExposureID, error) {
 	return judge.ExposureID{UUID: u}, err
 }
 
-var kindNames = [...]string{judge.UIPortal: "ui-portal", judge.MediaServer: "media-server"}
+var kindNames = [...]string{judge.UIPortal: "ui-portal", judge.MediaServer: "media-server", judge.NamedPort: "named-port"}
 
 func KindName(k judge.Kind) string { return kindNames[k] }
 
