@@ -18,4 +18,4 @@ done
 if [ "$(stat -c %u /config)" = 0 ] && [ -z "$(ls -A /config)" ]; then
 	chown slipstream:slipstream /config
 fi
-exec setpriv --reuid=slipstream --regid=slipstream --init-groups /usr/local/lib/slipstream/slipstream "$@"
+exec setpriv --reuid=slipstream --regid=slipstream --init-groups --inh-caps=+net_bind_service --ambient-caps=+net_bind_service /usr/local/lib/slipstream/slipstream "$@"
