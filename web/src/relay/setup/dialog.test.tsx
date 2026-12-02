@@ -37,8 +37,9 @@ test("the DNS step reads the name again every recheckMs and moves on once it nam
   ]);
   await userEvent.click(page.getByRole("button", { name: "Set up a Relay Node", exact: true }));
   await expect.element(step("Set the name's DNS records")).toHaveAttribute("aria-current", "step");
+  const before = server.advance();
   await expect.element(step("Get the certificate")).toHaveAttribute("aria-current", "step");
-  expect(server.reads()).toBeGreaterThanOrEqual(2);
+  expect(server.reads()).toBeGreaterThan(before);
 });
 
 const plex = (writes: boolean) => ({

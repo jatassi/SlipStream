@@ -74,15 +74,20 @@ export function relaySetupServer(
   cert: CertificatesCertificate = certificate(),
 ) {
   let reads = 0;
+  let shown = 0;
   const plexWrites: string[] = [];
   return {
     plexWrites,
     reads: () => reads,
+    /** Moves every later read on to the next answer. */
+    advance: () => {
+      shown += 1;
+      return reads;
+    },
     handlers: [
       http.get("*/api/v1/remote-access/relay-setup", () => {
-        const answer = answers[Math.min(reads, answers.length - 1)];
         reads += 1;
-        return HttpResponse.json(answer);
+        return HttpResponse.json(answers[Math.min(shown, answers.length - 1)]);
       }),
       http.get("*/api/v1/certificates", () => HttpResponse.json(cert)),
       http.post("*/api/v1/remote-access/exposures/:id/plex-urls", ({ params }) => {
