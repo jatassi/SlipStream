@@ -76,7 +76,7 @@ test.each([
     await userEvent.click(
       page
         .getByRole("list", { name: "Hops of Living room Plex" })
-        .getByRole("button", { name: new RegExp(`^${hop}:`, "u") }),
+        .getByRole("button", { name: new RegExp(`^${hop} `, "u") }),
     );
     await expect.element(page.getByText(leads, { exact: false })).toBeVisible();
     expect(page.getByText(check.meaning).elements()).toHaveLength(meaningShown);
@@ -113,7 +113,7 @@ test("a route that folds after its fix closes the Inspector on its hop", async (
   await userEvent.click(
     page
       .getByRole("list", { name: "Hops of Living room Plex" })
-      .getByRole("button", { name: /^Origin:/u }),
+      .getByRole("button", { name: /^Origin /u }),
   );
   await expect.element(page.getByRole("complementary")).toBeVisible();
   shown = {

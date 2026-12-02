@@ -40,49 +40,51 @@ function hopStatus(hop: ReachabilityHopView): Status | undefined {
   return failing.some((check) => check.points === "needs-relay") ? "bad" : "warn";
 }
 
-const hopOf = (hop: ReachabilityHopView): ExposureHop => ({
-  label: hopNames[hop.kind],
-  name: `${hopNames[hop.kind]}: ${results[hop.worst]}`,
-  status: hopStatus(hop),
-  note: notes[hop.worst],
-});
+/** A hop's label and mark, with its result in words unless its note already says it. */
+function hopOf(hop: ReachabilityHopView): ExposureHop {
+  const note = notes[hop.worst];
+  return {
+    label: hopNames[hop.kind],
+    result: note === undefined ? results[hop.worst] : undefined,
+    status: hopStatus(hop),
+    note,
+  };
+}
 
 const termOf = ({ word, definition }: Term): ExposureTerm => ({ label: word, definition });
 
-/** A route the first check hasn't reached yet reads neutral, as one nothing outside tested. */
-const notChecked: Term = { word: "Not checked yet" };
-
 function viewOf(route: ReachabilityRoute): ExposureView {
   const { exposure, card } = route;
-  const verdict = route.verdict === undefined ? notChecked : verdicts[route.verdict];
+  const verdict = route.verdict === undefined ? undefined : verdicts[route.verdict];
   const kind =
     route.route === undefined || route.route === "unplaced" ? undefined : routeKinds[route.route];
   const problem = card === "fail" || card === "warn";
+  const reached = problem ? "unreachable" : "reachable";
   return {
     id: exposure.id,
     title: exposure.subject,
     kind: kind && termOf(kind),
     hops: route.hops.map((hop) => hopOf(hop)),
     path: `Hops of ${exposure.subject}`,
-    state: problem ? "unreachable" : "reachable",
+    state: verdict === undefined ? "unchecked" : reached,
     severity: card === "warn" ? "warn" : "bad",
-    verdict: verdict.word,
-    definition: verdict.definition,
-    untested: route.tested && route.checked ? undefined : termOf(notTested),
+    verdict: verdict?.word,
+    definition: verdict?.definition,
+    untested: verdict === undefined || route.tested ? undefined : termOf(notTested),
     folded: route.folded || !route.checked,
-    risk: route.fix?.title ?? route.facts.map(({ text }) => text).join(" "),
   };
 }
 
-/** What the kit's route has no place for: the public address and families, then each line about the check. */
-function RouteNotes({ route }: { route: ReachabilityRoute }) {
+/** The route's lines under its hops: the public address and families, then each line about the check. */
+function RouteLines({ route }: { route: ReachabilityRoute }) {
   const facts = route.checked && !route.folded ? route.facts : [];
   return (
-    <div className="flex flex-col gap-1.5 px-4 pb-3 text-muted">
+    <div className="flex flex-col gap-1.5 text-muted">
       <span className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5">
         <Data className="min-w-0 truncate">{route.exposure.public}</Data>
         {route.families !== undefined && <Chip look="outline">{route.families}</Chip>}
       </span>
+      {!route.checked && <p>Not checked yet.</p>}
       {route.skipped !== null && <p>{route.skipped}</p>}
       {facts.map((fact) => (
         <p key={fact.id}>{fact.text}</p>
@@ -107,18 +109,17 @@ export function RouteCard({
   onSelectHop: (index: number) => void;
 }) {
   return (
-    <section
+    <ExposureRoute
       id={routeAnchor(route.exposure.id)}
+      // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- the kit's row is the route's element, named as a region like the section it replaced
+      role="region"
       aria-label={route.exposure.subject}
-      className="scroll-mt-20 not-first:shadow-[inset_0_1px_0_var(--line)]"
-    >
-      <ExposureRoute
-        route={viewOf(route)}
-        selectedHop={selectedHop}
-        onSelectHop={onSelectHop}
-        actions={<RouteMenu exposure={route.exposure} />}
-      />
-      <RouteNotes route={route} />
-    </section>
+      className="scroll-mt-20"
+      route={viewOf(route)}
+      selectedHop={selectedHop}
+      onSelectHop={onSelectHop}
+      actions={<RouteMenu exposure={route.exposure} />}
+      detail={<RouteLines route={route} />}
+    />
   );
 }
