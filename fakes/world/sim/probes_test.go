@@ -21,7 +21,7 @@ import (
 // processor alone.
 var probed = []worldtest.Probe{
 	{Probe: "engine-starts", Fit: "fits"}, {Probe: "data-writable", Fit: "fits"},
-	{Probe: "ffmpeg-runs", Fit: "weak", Reason: "no_gpu"}, {Probe: "listener-up", Fit: "fits"},
+	{Probe: "ffmpeg-runs", Fit: "weak", Reason: "no_gpu"}, {Probe: "public-port"}, {Probe: "listener-up", Fit: "fits"},
 }
 
 // suggested is what home's role board ticks first for the Node named name.
