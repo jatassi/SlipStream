@@ -63,6 +63,7 @@ func (n *Node) startLink(cfg Config, streams *Streams, l *Listeners) error {
 	n.link.HandleLanes(claimLanes{n})
 	n.link.HandleStream(link.KindTransfer, claimLanes{n}.stream)
 	n.served = serving.NewListener()
+	n.relayed = serving.NewRelayed()
 	n.link.HandleStream(link.KindServe, claimStreams{n}.serve)
 	n.stack.OnStop("link", func(context.Context) error { return n.link.Close() })
 	n.stack.Go("link-serve", n.link.Serve(ln))

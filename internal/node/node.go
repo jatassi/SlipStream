@@ -282,6 +282,7 @@ type Node struct {
 	// served is the Controller's end of the Serve streams Serving Workers
 	// open.
 	served      *serving.Listener
+	relayed     *serving.RelayedListener
 	pairing     *pairing.Pairing
 	lockstep    *http.ServeMux
 	roleRand    *rand.Rand
