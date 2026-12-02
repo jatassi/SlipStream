@@ -14,10 +14,12 @@ import (
 	"github.com/jatassi/slipstream/internal/files"
 	"github.com/jatassi/slipstream/internal/mediaservers"
 	"github.com/jatassi/slipstream/internal/moves/internal/db"
+	"github.com/jatassi/slipstream/internal/nodes"
 	"github.com/jatassi/slipstream/internal/role"
 	"github.com/jatassi/slipstream/internal/roots"
 	"github.com/jatassi/slipstream/internal/storage"
 	"github.com/jatassi/slipstream/internal/storing"
+	"github.com/jatassi/slipstream/internal/transfers"
 	"github.com/jatassi/slipstream/internal/works"
 )
 
@@ -273,6 +275,11 @@ type pageRead struct {
 	plays map[files.ID]bool
 	// budgets is each root's path budget.
 	budgets map[roots.ID]int
+	// routes is each Node pair's last route, peers each Node's name and
+	// addresses, and board the roster when the page was read.
+	routes map[[2]role.NodeID]transfers.Pair
+	peers  map[role.NodeID]nodes.Peer
+	board  transfers.Board
 }
 
 func (m *Moves) planPage(ctx context.Context, page []WorkTo) ([]PlanUnit, []planFacts, error) {
@@ -289,6 +296,7 @@ func (m *Moves) planPage(ctx context.Context, page []WorkTo) ([]PlanUnit, []plan
 	if err != nil {
 		return nil, nil, err
 	}
+	rd.board = m.cfg.Transfers.Board()
 	for _, s := range page {
 		if _, ok := rd.summaries[s.Work]; !ok {
 			return nil, nil, works.ErrNoWork
@@ -331,6 +339,12 @@ func (m *Moves) readPage(ctx context.Context, r storage.Reader[file], page []Wor
 		return rd, err
 	}
 	if rd.budgets, err = roots.BudgetsIn(ctx, r); err != nil {
+		return rd, err
+	}
+	if rd.routes, err = transfers.Routes(ctx, r); err != nil {
+		return rd, err
+	}
+	if rd.peers, err = nodes.PeersIn(ctx, r); err != nil {
 		return rd, err
 	}
 	var ids []roots.ID
@@ -544,7 +558,24 @@ func (m *Moves) planUnit(s WorkTo, rd pageRead, ids []files.ID, p probed) (PlanU
 			u.Bytes += file.Size
 		}
 	}
+	if from.Node != to.Node {
+		f.route = rd.route(from.Node, to.Node)
+	}
 	return u, f
+}
+
+// route is how a copy from one Node to another connects, as rd read it.
+func (rd pageRead) route(from, to role.NodeID) *pairRoute {
+	p := &pairRoute{from: rd.peers[from].Name, to: rd.peers[to].Name}
+	p.Last, p.Port = rd.routes[[2]role.NodeID{from, to}].Route, transfers.LinkPort(rd.peers[to])
+	for _, n := range []role.NodeID{from, to} {
+		e, _ := rd.board.End(n)
+		p.Direct = p.Direct || e.Controller
+	}
+	if r, ok := rd.board.Relay(); ok {
+		p.Relay = &r
+	}
+	return p
 }
 
 // rooms gives each unit that copies the room left on its destination
