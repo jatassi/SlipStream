@@ -4,11 +4,10 @@ import type { NodesJoinCode, NodesNode } from "../../../../api/gen/model";
 import { Button } from "../../../../ui/button";
 import { Dialog } from "../../../../ui/dialog";
 import { SignalLine } from "../../../../ui/signal-line";
-import { Body } from "./body";
 import { useOpenCodes } from "./open-codes";
 import { RolesStep } from "./roles-step";
 import { useCode } from "./use-code";
-import type { Mint } from "./ways";
+import { Body, type Mint } from "./body";
 
 type Props = {
   readonly id: string;
