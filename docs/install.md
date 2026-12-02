@@ -184,7 +184,7 @@ docker run -d --name slipstream \
 ```
 
 - `--network host` puts the container on the VPS's own network. Each viewer's address arrives unchanged over IPv4 and IPv6, and a new public port needs no new container or `-p` line.
-- The entrypoint gives the `PUID` user the capability to bind port 443. Leave out `--user`, which skips the entrypoint's setup, so the Node can't bind 443.
+- The entrypoint gives the `PUID` user the capability to bind port 443. Don't pass `--user`. It skips the entrypoint's setup, and the Node then can't bind 443.
 - Relaying refuses a container on Docker's default bridge network, because Docker's port publishing hides each viewer's address. Start the container with `--network host` and choose **Check now**.
 - Docker Desktop on macOS and Windows can't run a Relay Node, since its host networking doesn't reach the machine's own network.
 - After the Controller updates, pull the same version and recreate the container. Until then the Relay Node keeps forwarding what it forwarded before, and a port you add waits for the update.

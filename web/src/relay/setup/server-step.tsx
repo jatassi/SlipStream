@@ -23,7 +23,7 @@ export function caveatsOf(
   return [
     ...candidate.caveats,
     ...(node?.link.build?.installKind === "msi"
-      ? ["Relays only while someone is signed in on it."]
+      ? ["It forwards connections only while someone is signed in on it."]
       : []),
     ...(home === candidate.public4
       ? [

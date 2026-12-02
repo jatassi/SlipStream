@@ -61,7 +61,7 @@ function Forwards({
   names: Names;
 }) {
   return (
-    <Tray title="Forwards" count={forwards.length}>
+    <Tray title="Routes" count={forwards.length}>
       {forwards.length === 0 ? (
         <Empty
           look="sheet"
@@ -76,7 +76,7 @@ function Forwards({
         </Empty>
       ) : (
         <Table
-          label={`Forwards of ${node.name}`}
+          label={`Routes through ${node.name}`}
           columns={columnsOf(names)}
           rows={forwards}
           rowKey={(forward) => forward.exposure}
@@ -184,7 +184,7 @@ function Move({
         }}
       >
         <p>
-          {`${from} stops accepting new connections now and closes the open ones shortly after. Players whose DNS records or Plex still name ${from} can't connect until they update.`}
+          {`${from} stops accepting new connections now and closes the open ones shortly after. Players whose DNS cache or Plex app still has ${from}'s address can't connect until it updates.`}
         </p>
       </ConfirmDialog>
     </>
