@@ -31,6 +31,7 @@ type session struct {
 	conn          *counted
 	local, remote netip.AddrPort
 	dialed        bool
+	via           Key
 	http          *http.Transport
 	rpc           connect.Transport
 	// welcomed is closed once the session is live. peer and matched are
@@ -41,7 +42,7 @@ type session struct {
 }
 
 func (s *session) state() Live {
-	return Live{Peer: s.peer, Matched: s.matched, Local: s.local, Remote: s.remote, Dialed: s.dialed}
+	return Live{Peer: s.peer, Matched: s.matched, Local: s.local, Remote: s.remote, Dialed: s.dialed, Via: s.via}
 }
 
 func (s *session) linkService() linkv1connect.LinkServiceClient {
@@ -49,8 +50,9 @@ func (s *session) linkService() linkv1connect.LinkServiceClient {
 }
 
 // start runs a mux session over tc, the authenticated TLS connection over
-// c, and serves its streams until it ends.
-func (l *Link) start(c *counted, tc *tls.Conn, dialed bool) (*session, error) {
+// c, and serves its streams until it ends. via is the relay c is spliced
+// through, zero when c is direct.
+func (l *Link) start(c *counted, tc *tls.Conn, dialed bool, via Key) (*session, error) {
 	pub, err := wire.PeerKey(tc.ConnectionState())
 	if err != nil {
 		_ = tc.Close()
@@ -72,6 +74,7 @@ func (l *Link) start(c *counted, tc *tls.Conn, dialed bool) (*session, error) {
 		local:    addrPort(tc.LocalAddr()),
 		remote:   addrPort(tc.RemoteAddr()),
 		dialed:   dialed,
+		via:      via,
 		welcomed: make(chan struct{}),
 	}
 	s.http = wire.Transport(l.cfg.Settings.StreamWindow, func(ctx context.Context) (net.Conn, error) {

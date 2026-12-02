@@ -62,6 +62,10 @@ const identitySettings: IdentitySettings = {
   signupLinkLifetime: duration("signupLinkLifetime", "Signup link lifetime", 604_800),
   resetLinkLifetime: duration("resetLinkLifetime", "Reset link lifetime", 86_400),
   emailLinkLifetime: duration("emailLinkLifetime", "Email confirmation link lifetime", 86_400),
+  ipv6Prefix: {
+    ...count("ipv6Prefix", "Group IPv6 sign-in attempts by", 64, 32, 128),
+    unit: { one: "bit", many: "bits" },
+  },
 };
 
 const mail: MailSettings = {

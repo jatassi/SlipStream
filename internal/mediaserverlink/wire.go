@@ -390,7 +390,7 @@ func ExposedOnWire(x link.Exposed, err error) (*msv1.ExposedResponse, error) {
 		p, err := ProblemOnWire(err)
 		return &msv1.ExposedResponse{Problem: p}, err
 	}
-	m := &msv1.ExposedResponse{Remote: triOnWire(x.Remote), MappingRoot: x.MappingRoot, Custom: x.Custom, Ipv6: triOnWire(x.IPv6)}
+	m := &msv1.ExposedResponse{Remote: triOnWire(x.Remote), MappingRoot: x.MappingRoot, Custom: x.Custom, Ipv6: triOnWire(x.IPv6), AllowedNetworks: x.AllowedNetworks}
 	if x.Local.IsValid() {
 		m.Local = x.Local.String()
 	}
@@ -411,7 +411,7 @@ func ExposedOf(m *msv1.ExposedResponse) (link.Exposed, error) {
 	if err != nil {
 		return link.Exposed{}, err
 	}
-	x := link.Exposed{Local: local, Remote: triOf(m.Remote), MappingRoot: m.GetMappingRoot(), Custom: m.GetCustom(), IPv6: triOf(m.Ipv6)}
+	x := link.Exposed{Local: local, Remote: triOf(m.Remote), MappingRoot: m.GetMappingRoot(), Custom: m.GetCustom(), IPv6: triOf(m.Ipv6), AllowedNetworks: m.GetAllowedNetworks()}
 	if p := m.GetMapping(); p != nil {
 		public, err := addrPortOf(p.GetPublic())
 		if err != nil {

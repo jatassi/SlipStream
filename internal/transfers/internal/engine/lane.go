@@ -153,7 +153,7 @@ func holds(route, lane tv1.Route) bool {
 func dials(side tv1.Side, route tv1.Route) tv1.Route {
 	receiver := side == tv1.Side_SIDE_RECEIVE
 	switch route {
-	case tv1.Route_ROUTE_RECEIVER_DIALS, tv1.Route_ROUTE_NODE_LINK:
+	case tv1.Route_ROUTE_RECEIVER_DIALS, tv1.Route_ROUTE_NODE_LINK, tv1.Route_ROUTE_RELAY:
 		if receiver {
 			return route
 		}

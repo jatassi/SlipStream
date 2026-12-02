@@ -13,6 +13,7 @@ import (
 
 	"github.com/jatassi/slipstream/internal/api"
 	"github.com/jatassi/slipstream/internal/backups"
+	"github.com/jatassi/slipstream/internal/certificates"
 	"github.com/jatassi/slipstream/internal/contenttype"
 	"github.com/jatassi/slipstream/internal/conversions"
 	"github.com/jatassi/slipstream/internal/converting"
@@ -47,6 +48,7 @@ import (
 	"github.com/jatassi/slipstream/internal/providers/tmdb"
 	"github.com/jatassi/slipstream/internal/providers/tvdb"
 	"github.com/jatassi/slipstream/internal/reachability"
+	"github.com/jatassi/slipstream/internal/relaying"
 	"github.com/jatassi/slipstream/internal/requests"
 	"github.com/jatassi/slipstream/internal/role"
 	"github.com/jatassi/slipstream/internal/searching"
@@ -78,25 +80,27 @@ type Config struct {
 	Converting converting.Settings `yaml:"converting"`
 	Network    netmodel.Settings   `yaml:"network"`
 	Updates    updates.Local       `yaml:"updates"`
+	Relaying   relaying.Section    `yaml:"relaying"`
 	Endpoints  EndpointsBlock      `yaml:"endpoints"`
 	Timings    TimingsBlock        `yaml:"timings"`
 }
 
 type EndpointsBlock struct {
-	TMDB         tmdb.Endpoints       `yaml:"tmdb"`
-	TVDB         tvdb.Endpoints       `yaml:"tvdb"`
-	OMDb         omdb.Endpoints       `yaml:"omdb"`
-	SubDL        subdl.Endpoints      `yaml:"subdl"`
-	SubSource    subsource.Endpoints  `yaml:"subsource"`
-	Gestdown     gestdown.Endpoints   `yaml:"gestdown"`
-	PlexTV       plextv.Endpoints     `yaml:"plex_tv"`
-	Torrent      engine.Endpoints     `yaml:"torrent"`
-	Network      netfacts.Endpoints   `yaml:"network"`
-	Indexers     indexers.Endpoints   `yaml:"indexers"`
-	Notify       providers.Endpoints  `yaml:"notify"`
-	Searching    searching.Endpoints  `yaml:"searching"`
-	Updates      updates.Endpoints    `yaml:"updates"`
-	ContentTypes ContentTypeEndpoints `yaml:"content_types"`
+	TMDB         tmdb.Endpoints         `yaml:"tmdb"`
+	TVDB         tvdb.Endpoints         `yaml:"tvdb"`
+	OMDb         omdb.Endpoints         `yaml:"omdb"`
+	SubDL        subdl.Endpoints        `yaml:"subdl"`
+	SubSource    subsource.Endpoints    `yaml:"subsource"`
+	Gestdown     gestdown.Endpoints     `yaml:"gestdown"`
+	PlexTV       plextv.Endpoints       `yaml:"plex_tv"`
+	Torrent      engine.Endpoints       `yaml:"torrent"`
+	Network      netfacts.Endpoints     `yaml:"network"`
+	Indexers     indexers.Endpoints     `yaml:"indexers"`
+	Notify       providers.Endpoints    `yaml:"notify"`
+	Searching    searching.Endpoints    `yaml:"searching"`
+	Updates      updates.Endpoints      `yaml:"updates"`
+	Certificates certificates.Endpoints `yaml:"certificates"`
+	ContentTypes ContentTypeEndpoints   `yaml:"content_types"`
 }
 
 type ContentTypeEndpoints struct { //nolint:recvcheck // the walker and yaml hold the value; only Set changes it
@@ -205,6 +209,7 @@ type TimingsBlock struct {
 	Housekeeping  housekeeping.Timings   `yaml:"housekeeping"`
 	Netfacts      netfacts.Timings       `yaml:"netfacts"`
 	Reachability  reachability.Timings   `yaml:"reachability"`
+	Relaying      relaying.Timings       `yaml:"relaying"`
 	Requests      requests.Timings       `yaml:"requests"`
 	Updates       updates.Timings        `yaml:"updates"`
 }
@@ -235,6 +240,7 @@ func Defaults(types contenttype.Set, kind install.Kind) Config {
 		Storage:    storing.DefaultSettings(),
 		Backups:    backups.DefaultSettings(),
 		Converting: converting.DefaultSettings(),
+		Relaying:   relaying.DefaultSection(),
 		Endpoints: EndpointsBlock{
 			TMDB:         tmdb.DefaultEndpoints(),
 			TVDB:         tvdb.DefaultEndpoints(),
@@ -248,6 +254,7 @@ func Defaults(types contenttype.Set, kind install.Kind) Config {
 			Indexers:     indexers.DefaultEndpoints(),
 			Notify:       providers.DefaultEndpoints(),
 			Updates:      updates.DefaultEndpoints(),
+			Certificates: certificates.DefaultEndpoints(),
 			ContentTypes: contentTypeEndpoints(types),
 		},
 		Link: link.Settings{
@@ -306,6 +313,7 @@ func Defaults(types contenttype.Set, kind install.Kind) Config {
 			Housekeeping:  housekeeping.DefaultTimings(),
 			Netfacts:      netfacts.DefaultTimings(),
 			Reachability:  reachability.DefaultTimings(),
+			Relaying:      relaying.DefaultTimings(),
 			Requests:      requests.DefaultTimings(),
 			Updates:       updates.DefaultTimings(),
 		},

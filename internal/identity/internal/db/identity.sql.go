@@ -204,7 +204,7 @@ func (q *Queries) GetSessionUse(ctx context.Context, id SessionID) (GetSessionUs
 }
 
 const getSettings = `-- name: GetSettings :one
-SELECT id, pin_wait_after, pin_wait_seconds, pin_off_after, address_failures, address_window_seconds, reconfirm_window_seconds, session_lifetime_seconds, signup_link_lifetime_seconds, reset_link_lifetime_seconds, email_link_lifetime_seconds, address FROM identity_settings WHERE id = 1
+SELECT id, pin_wait_after, pin_wait_seconds, pin_off_after, address_failures, address_window_seconds, reconfirm_window_seconds, session_lifetime_seconds, signup_link_lifetime_seconds, reset_link_lifetime_seconds, email_link_lifetime_seconds, address, ipv6_prefix FROM identity_settings WHERE id = 1
 `
 
 func (q *Queries) GetSettings(ctx context.Context) (IdentitySetting, error) {
@@ -223,6 +223,7 @@ func (q *Queries) GetSettings(ctx context.Context) (IdentitySetting, error) {
 		&i.ResetLinkLifetimeSeconds,
 		&i.EmailLinkLifetimeSeconds,
 		&i.Address,
+		&i.Ipv6Prefix,
 	)
 	return i, err
 }
@@ -423,7 +424,8 @@ SET
     session_lifetime_seconds = ?7,
     signup_link_lifetime_seconds = ?8,
     reset_link_lifetime_seconds = ?9,
-    email_link_lifetime_seconds = ?10
+    email_link_lifetime_seconds = ?10,
+    ipv6_prefix = ?11
 WHERE id = 1
 `
 
@@ -438,6 +440,7 @@ type SetSignInSettingsParams struct {
 	SignupLinkLifetimeSeconds *int64
 	ResetLinkLifetimeSeconds  *int64
 	EmailLinkLifetimeSeconds  *int64
+	Ipv6Prefix                *int64
 }
 
 func (q *Queries) SetSignInSettings(ctx context.Context, arg SetSignInSettingsParams) error {
@@ -452,6 +455,7 @@ func (q *Queries) SetSignInSettings(ctx context.Context, arg SetSignInSettingsPa
 		arg.SignupLinkLifetimeSeconds,
 		arg.ResetLinkLifetimeSeconds,
 		arg.EmailLinkLifetimeSeconds,
+		arg.Ipv6Prefix,
 	)
 	return err
 }

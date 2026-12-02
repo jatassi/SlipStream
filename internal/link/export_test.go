@@ -2,6 +2,7 @@ package link
 
 import (
 	"context"
+	"crypto/tls"
 	"net/http"
 
 	"connectrpc.com/connect/v2"
@@ -16,6 +17,17 @@ func (l *Link) RawStream(ctx context.Context, key Key, kind Kind) (Stream, error
 	s := l.live[key]
 	l.mu.Unlock()
 	return wire.Open(ctx, s.mux, wire.Kind(kind))
+}
+
+// Certificate is the link's TLS certificate, for a test that runs the
+// inner TLS of a splice itself.
+func (l *Link) Certificate() tls.Certificate { return l.cert }
+
+// SpliceSession opens a session to key through the relay and makes it
+// live, as the keeper falls back to.
+func (l *Link) SpliceSession(ctx context.Context, key Key) error {
+	_, err := l.spliceSession(ctx, key)
+	return err
 }
 
 // UnwelcomedStream dials t and opens a stream of kind over that session

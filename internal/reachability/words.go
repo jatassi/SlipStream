@@ -39,6 +39,7 @@ const (
 	pURL
 	pRaw
 	pReason
+	pRelay
 )
 
 // sentence is one id's words. needs are the Params fields the judge always
@@ -83,13 +84,11 @@ var fixes = map[judge.FixID]sentence{
 		step: func(w Words, p judge.Params) string {
 			return fmt.Sprintf("Turn on Remote access in Plex, or turn on Open router ports automatically for %s.", w.Node(p.Node))
 		}},
-	judge.FixCGNAT: {needs: needs(pNode), may: needs(pProgram),
+	judge.FixCGNAT: {needs: needs(pNode),
 		title: func(w Words, p judge.Params) string {
 			return fmt.Sprintf("Your provider shares one public IPv4 address between many homes (CGNAT), so players outside can't connect to %s directly.", w.Node(p.Node))
 		},
-		step: func(_ Words, p judge.Params) string {
-			return fmt.Sprintf("Ask your provider for a public IPv4 address, or put %s behind your own proxy on a VPS.", subject(p))
-		}},
+		step: fixed("Ask your provider for a public IPv4 address, or set up a Relay Node outside your home.")},
 	judge.FixDoubleNAT: {needs: needs(pNode, pPort, pAddr),
 		title: func(w Words, p judge.Params) string { return w.Node(p.Node) + " is behind two routers." },
 		step: func(_ Words, p judge.Params) string {
@@ -185,13 +184,11 @@ var fixes = map[judge.FixID]sentence{
 			return fmt.Sprintf("Lookups of the A record for %s fail.", p.Host)
 		},
 		step: fixed("Add the A record at your DNS provider, or fix it there.")},
-	judge.FixNoA: {needs: needs(pHost), may: needs(pProgram),
+	judge.FixNoA: {needs: needs(pHost),
 		title: func(_ Words, p judge.Params) string {
 			return p.Host + " has no A record, so players without IPv6 can't connect."
 		},
-		step: func(_ Words, p judge.Params) string {
-			return fmt.Sprintf("Add an A record, or put %s behind your own proxy on a VPS.", subject(p))
-		}},
+		step: fixed("Add an A record, or set up a Relay Node outside your home.")},
 	judge.FixAAAAOffOrigin: {needs: needs(pHost, pAddr, pNode),
 		title: func(w Words, p judge.Params) string {
 			return fmt.Sprintf("The AAAA record for %s is %s, which %s doesn't have.", p.Host, p.Addr, w.Node(p.Node))
@@ -296,6 +293,91 @@ var fixes = map[judge.FixID]sentence{
 	judge.FixNotTested: {
 		title: fixed("Nothing outside your home has tested this route."),
 		step:  fixed("Add a Node on another network, such as a VPS that isn't your proxy, to test it.")},
+	judge.FixRelayOffline: {needs: needs(pRelay),
+		title: func(w Words, p judge.Params) string { return w.Node(p.Relay) + " is offline." },
+		step: func(w Words, p judge.Params) string {
+			return fmt.Sprintf("Start SlipStream on %s, or replace it in Remote access.", w.Node(p.Relay))
+		}},
+	judge.FixRelayForward: {needs: needs(pRelay, pHost), may: needs(pProgram),
+		title: func(w Words, p judge.Params) string {
+			return fmt.Sprintf("%s names %s, but %s doesn't go through it.", p.Host, w.Node(p.Relay), subject(p))
+		},
+		step: func(_ Words, p judge.Params) string {
+			return fmt.Sprintf("Turn on Through the Relay Node for %s.", subject(p))
+		}},
+	judge.FixRelayListen: {needs: needs(pRelay, pPort, pFamily),
+		title: func(w Words, p judge.Params) string {
+			return fmt.Sprintf("%s can't accept %s connections on port %d.", w.Node(p.Relay), p.Family, p.Port)
+		},
+		step: func(w Words, p judge.Params) string {
+			return fmt.Sprintf("Free port %d on %s. Another program is using it.", p.Port, w.Node(p.Relay))
+		}},
+	judge.FixRelayIPv4: {needs: needs(pRelay),
+		title: func(w Words, p judge.Params) string {
+			return w.Node(p.Relay) + " has no public IPv4 address, so players without IPv6 can't connect through it."
+		},
+		step: func(w Words, p judge.Params) string {
+			return fmt.Sprintf("Replace %s with a server that has a public IPv4 address.", w.Node(p.Relay))
+		}},
+	judge.FixRelayClient: {needs: needs(pRelay, pTester, pAddr),
+		title: func(w Words, p judge.Params) string {
+			return fmt.Sprintf("The test through %s came from %s, which isn't %s's address.", w.Node(p.Relay), p.Addr, w.Node(p.Tester))
+		},
+		step: func(w Words, p judge.Params) string {
+			return fmt.Sprintf("Check that players connect to %s directly, without another proxy in front of it.", w.Node(p.Relay))
+		}},
+	judge.FixConnectionUp: {needs: needs(pRelay, pNode),
+		title: func(w Words, p judge.Params) string {
+			return fmt.Sprintf("%s has no connection to %s, so it can't forward players to it.", w.Node(p.Relay), w.Node(p.Node))
+		},
+		step: func(w Words, p judge.Params) string {
+			return fmt.Sprintf("Check that SlipStream is running on %s.", w.Node(p.Node))
+		}},
+	judge.FixConnectionLeg: {needs: needs(pRelay, pNode, pLocalPort), may: needs(pProgram),
+		title: func(w Words, p judge.Params) string {
+			return fmt.Sprintf("%s can't reach %s on %s through its forward.", w.Node(p.Relay), subject(p), w.Node(p.Node))
+		},
+		step: func(w Words, p judge.Params) string {
+			return fmt.Sprintf("Check that %s is running on %s and accepts connections on port %d.", subject(p), w.Node(p.Node), p.LocalPort)
+		}},
+	judge.FixRelayAAAA: {needs: needs(pHost, pAddr, pRelay), may: needs(pWant),
+		title: func(w Words, p judge.Params) string {
+			return fmt.Sprintf("The AAAA record for %s is %s, which isn't %s's address.", p.Host, p.Addr, w.Node(p.Relay))
+		},
+		step: func(_ Words, p judge.Params) string {
+			if p.Want.IsValid() {
+				return fmt.Sprintf("Change it to %s, or remove it.", p.Want)
+			}
+			return "Remove it."
+		}},
+	judge.FixBypass6: {needs: needs(pRelay, pAddr, pPort),
+		title: func(w Words, p judge.Params) string {
+			return fmt.Sprintf("Players can connect to %s directly over IPv6 and skip %s.", p.Addr, w.Node(p.Relay))
+		},
+		step: func(_ Words, p judge.Params) string {
+			return fmt.Sprintf("Stop publishing %s, or close port %d to it.", p.Addr, p.Port)
+		}},
+	judge.FixAllowedNetworks: {needs: needs(pRelay, pAddr),
+		title: func(w Words, p judge.Params) string {
+			return fmt.Sprintf("Anyone who connects through %s can use Plex without signing in.", w.Node(p.Relay))
+		},
+		step: func(_ Words, p judge.Params) string {
+			return fmt.Sprintf("Plex's \"List of IP addresses and networks that are allowed without auth\" includes %s, the address relayed viewers come from. Remove it from that list in Plex's Network settings.", p.Addr)
+		}},
+	judge.FixTurnOnRelay: {needs: needs(pRelay, pNode), may: needs(pProgram),
+		title: func(w Words, p judge.Params) string {
+			return fmt.Sprintf("Players outside can't connect to %s directly, and %s doesn't go through %s.", w.Node(p.Node), subject(p), w.Node(p.Relay))
+		},
+		step: func(w Words, p judge.Params) string {
+			return fmt.Sprintf("Turn on Through the Relay Node for %s. SlipStream then adds %s's address to it.", subject(p), w.Node(p.Relay))
+		}},
+	judge.FixTurnOnRelayUI: {needs: needs(pRelay, pNode, pHost, pWant),
+		title: func(w Words, p judge.Params) string {
+			return fmt.Sprintf("Players outside can't connect to %s directly, and SlipStream doesn't go through %s.", w.Node(p.Node), w.Node(p.Relay))
+		},
+		step: func(_ Words, p judge.Params) string {
+			return fmt.Sprintf("Turn on Through the Relay Node for SlipStream and set the A record for %s to %s.", p.Host, p.Want)
+		}},
 }
 
 var facts = map[judge.FactID]sentence{
@@ -397,6 +479,15 @@ var facts = map[judge.FactID]sentence{
 	judge.FactConnectBack: {needs: needs(pTester, pAddr, pPort), title: func(w Words, p judge.Params) string {
 		return fmt.Sprintf("%s couldn't connect to your home's public address, %s.", w.Node(p.Tester), netip.AddrPortFrom(p.Addr, p.Port))
 	}},
+	judge.FactCloudflare: {needs: needs(pHost), title: func(_ Words, p judge.Params) string {
+		return p.Host + " goes through Cloudflare's proxy. Set the record to DNS only in Cloudflare."
+	}},
+	judge.FactTTL: {needs: needs(pAddr, pDate), title: func(_ Words, p judge.Params) string {
+		return fmt.Sprintf("Some networks may still use %s until %s, when its TTL runs out.", p.Addr, p.Date.Format("3:04 PM"))
+	}},
+	judge.FactRelayMismatched: {needs: needs(pRelay), title: func(w Words, p judge.Params) string {
+		return w.Node(p.Relay) + " runs another version, so changes to what it forwards wait until it updates."
+	}},
 }
 
 var meanings = map[judge.CheckID]string{
@@ -412,6 +503,15 @@ var meanings = map[judge.CheckID]string{
 	judge.CheckHTTPPlain:      "The UI and portal use HTTPS.",
 	judge.CheckPlexCustomURL:  "Plex lists the public address.",
 	judge.CheckPlexMapping:    "Plex's own check from outside passes.",
+	judge.CheckRelayOnline:    "The Relay Node is online.",
+	judge.CheckRelayForward:   "The Relay Node forwards this route.",
+	judge.CheckRelayListen:    "The Relay Node accepts connections on the public port.",
+	judge.CheckRelayIPv4:      "The Relay Node has a public IPv4 address.",
+	judge.CheckRelayClient:    "The Relay Node passes on each player's address.",
+	judge.CheckConnectionUp:   "The Relay Node is connected to the Node it forwards to.",
+	judge.CheckConnectionLeg:  "The Relay Node can connect through its forward.",
+	judge.CheckDNSBypass6:     "Players can't skip the Relay Node over IPv6.",
+	judge.CheckPlexAllowed:    "Plex asks players through the Relay Node to sign in.",
 }
 
 func fixed(s string) func(Words, judge.Params) string {
@@ -620,5 +720,7 @@ func Families(offered []netmodel.Family) string {
 
 // ActionLabel is a fix's button.
 func ActionLabel(k judge.ActionKind) string {
-	return map[judge.ActionKind]string{judge.PairNode: "Add a Node", judge.MapPorts: "Turn on Open router ports automatically"}[k]
+	return map[judge.ActionKind]string{
+		judge.PairNode: "Add a Node", judge.MapPorts: "Turn on Open router ports automatically", judge.SetUpRelay: "Set up a Relay Node",
+	}[k]
 }

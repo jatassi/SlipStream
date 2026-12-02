@@ -57,6 +57,11 @@ type Site struct {
 	Resolving <-chan struct{}
 }
 
+type PlexCall struct {
+	Server link.ServerID
+	Want   []string
+}
+
 // Call is one request the Controller sent a Node.
 type Call struct {
 	Node   role.NodeID
@@ -79,6 +84,8 @@ type World struct {
 	away    map[role.NodeID]bool
 	removed map[role.NodeID]bool
 	serving []role.NodeID
+	relays  []role.NodeID
+	plex    []PlexCall
 	custom  []string
 	calls   []Call
 	wake    chan struct{}
@@ -163,6 +170,9 @@ func New(t *testing.T, b *judgetest.B, cfg Config) *World {
 		Zone:         time.UTC,
 		Changed:      reachability.ChangedEvent.Bind(w.Hub),
 		Now:          time.Now,
+		Relay:        reachability.UnwiredRelay,
+		Certs:        reachability.UnwiredCerts,
+		PlexURLs:     w.plexURLs,
 	})
 	network := netmodel.Def.Serve(w.Reach.Intent, w.Reach.Apply)
 	role.NewControls(role.ControlsConfig{Library: w.Lib}, network)
@@ -219,6 +229,37 @@ func (w *World) Serves(ids ...role.NodeID) {
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	w.serving = ids
+}
+
+// Relays marks the Nodes that serve Relaying: the holder, then any
+// draining relay.
+func (w *World) Relays(ids ...role.NodeID) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	w.relays = ids
+}
+
+// PlexCalls is every PlexURLs call so far, then forgets them.
+func (w *World) PlexCalls() []PlexCall {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	out := w.plex
+	w.plex = nil
+	return out
+}
+
+// plexURLs records the call and runs also, as an unmeasured Plex write
+// does: nothing reaches Plex, and want is the manual list.
+func (w *World) plexURLs(ctx context.Context, server link.ServerID, want []string,
+	also func(ctx context.Context, tx *storage.Tx[storage.Library]) error,
+) (reachability.PlexApplied, error) {
+	w.mu.Lock()
+	w.plex = append(w.plex, PlexCall{Server: server, Want: want})
+	w.mu.Unlock()
+	if err := w.Lib.Write(ctx, also); err != nil {
+		return reachability.PlexApplied{}, err
+	}
+	return reachability.PlexApplied{Manual: want}, nil
 }
 
 // Site changes how node answers from now on.
@@ -408,9 +449,12 @@ type roster struct{ w *World }
 
 func (r roster) Self() role.NodeID          { return judgetest.Atlas }
 func (r roster) InStep(id role.NodeID) bool { return r.w.inStep(id) }
-func (r roster) Serving(role.Name) []role.NodeID {
+func (r roster) Serving(name role.Name) []role.NodeID {
 	r.w.mu.Lock()
 	defer r.w.mu.Unlock()
+	if name == role.Relaying {
+		return r.w.relays
+	}
 	return r.w.serving
 }
 

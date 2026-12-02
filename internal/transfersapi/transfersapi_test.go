@@ -294,9 +294,14 @@ func TestAFinishedOrUnknownTransferIsNotFound(t *testing.T) {
 func TestSpeedsListEachPairsLastSpeedAndRoute(t *testing.T) {
 	w := serve(t)
 	w.o.Expect(t, http.MethodGet, "/api/v1/transfers/speeds", "", http.StatusOK, `{"speeds":[]}`)
-	w.exec(t, "INSERT INTO transfers_pair (source_node, destination_node, rate, rate_at, route, route_at) VALUES (?, ?, 48000000, ?, 2, ?)", w.seedbox, w.home, storage.Now(), storage.Now())
-	w.o.Expect(t, http.MethodGet, "/api/v1/transfers/speeds", "", http.StatusOK,
-		`{"speeds":[{"sourceNodeId":"id1","destinationNodeId":"id2","rate":48000000,"rateAt":"T","route":"sender_dials","routeAt":"T"}]}`)
+	for _, r := range []struct {
+		route int
+		word  string
+	}{{2, "sender_dials"}, {5, "relay"}} {
+		w.exec(t, "INSERT OR REPLACE INTO transfers_pair (source_node, destination_node, rate, rate_at, route, route_at) VALUES (?, ?, 48000000, ?, ?, ?)", w.seedbox, w.home, storage.Now(), r.route, storage.Now())
+		w.o.Expect(t, http.MethodGet, "/api/v1/transfers/speeds", "", http.StatusOK,
+			`{"speeds":[{"sourceNodeId":"id1","destinationNodeId":"id2","rate":48000000,"rateAt":"T","route":"`+r.word+`","routeAt":"T"}]}`)
+	}
 }
 
 type sendLimit struct {

@@ -20,6 +20,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 
 	"connectrpc.com/connect/v2"
 	"connectrpc.com/connect/v2/connecthttp"
@@ -99,6 +100,10 @@ type Link struct {
 	// laneTraffic is every lane's bytes by peer key since the link
 	// started. An entry is never removed.
 	laneTraffic map[Key]*traffic
+	relays      Relays
+	relayUses   int
+
+	spliceAdmit atomic.Pointer[SpliceAdmit]
 }
 
 func New(cfg Config) (*Link, error) {
@@ -137,6 +142,7 @@ func New(cfg Config) (*Link, error) {
 	l.kinds = map[wire.Kind]func(*session, Stream){
 		wire.RPC: func(s *session, c Stream) { l.rpc.Push(rpcConn{c, s}) },
 	}
+	l.HandleStream(KindSplice, l.splice)
 	l.http = wire.Server(cfg.Settings.StreamWindow, l.routes(), withSession, cfg.Log)
 	l.wg.Go(func() { _ = l.http.Serve(l.rpc) })
 	return l, nil
@@ -198,22 +204,23 @@ func (l *Link) accepting(ctx context.Context, ln net.Listener) error {
 			}
 			return fmt.Errorf("link: accept: %w", err)
 		}
-		if !l.spawn(func() { l.accept(c) }) {
+		if !l.spawn(func() { l.acceptVia(c, Key{}, l.admit) }) {
 			_ = c.Close()
 			return nil
 		}
 	}
 }
 
-// accept runs TLS on c. A lane goes to the lane handler. A session runs
-// the mux, then gives the peer handshake to say Hello before closing the
-// session. A session from an awaited Controller pairs and says Hello
-// itself within that handshake.
-func (l *Link) accept(raw net.Conn) {
+// acceptVia runs TLS on c with admit as the pin check. A lane goes to the
+// lane handler. A session runs the mux, then gives the peer handshake to
+// say Hello before closing the session. A session from an awaited
+// Controller pairs and says Hello itself within that handshake. via is the
+// relay c is spliced through, zero for a connection on the listener.
+func (l *Link) acceptVia(raw net.Conn, via Key, admit wire.Accept) {
 	ctx, cancel := context.WithTimeout(l.ctx, l.cfg.Timings.Handshake)
 	defer cancel()
 	c := newCounted(raw)
-	tc := tls.Server(c, wire.ServerConfig(l.cert, l.lane, l.admit))
+	tc := tls.Server(c, wire.ServerConfig(l.cert, l.lane, admit))
 	if err := tc.HandshakeContext(ctx); err != nil {
 		l.cfg.Log.Debug("link handshake failed", "remote", c.RemoteAddr().String(), "err", err)
 		_ = c.Close()
@@ -223,7 +230,7 @@ func (l *Link) accept(raw net.Conn) {
 		l.serveLane(c, tc)
 		return
 	}
-	s, err := l.start(c, tc, false)
+	s, err := l.start(c, tc, false, via)
 	if err != nil {
 		return
 	}

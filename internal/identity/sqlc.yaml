@@ -84,6 +84,10 @@ sql:
             go_type:
               type: int64
               pointer: true
+          - column: identity_settings.ipv6_prefix
+            go_type:
+              type: int64
+              pointer: true
           - column: identity_link.grants
             go_type:
               type: string

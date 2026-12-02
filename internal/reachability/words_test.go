@@ -23,18 +23,28 @@ func TestWordsRegistry(t *testing.T) {
 	everyIDHasWords(t)
 	seenFix, seenFact := judgedWords(t)
 	for _, id := range judge.FixIDs {
-		if !seenFix[id] {
+		if !seenFix[id] && !awaitingRows[string(id)] {
 			t.Errorf("no row emits fix %s, so its Params go unchecked", id)
 		}
 		x := judge.Fix{ID: id, Params: full, Command: true}
 		checkText(t, string(id), words.Title(x)+" "+words.Step(x))
 	}
 	for _, id := range judge.FactIDs {
-		if !seenFact[id] {
+		if !seenFact[id] && !awaitingRows[string(id)] {
 			t.Errorf("no row emits fact %s, so its Params go unchecked", id)
 		}
 		checkText(t, string(id), words.FactText(judge.Fact{ID: id, Params: full}))
 	}
+}
+
+// awaitingRows is the S52 (Relay Node) fixes and facts whose judge rows
+// land in wave 1, which deletes this set.
+var awaitingRows = map[string]bool{
+	string(judge.FixRelayOffline): true, string(judge.FixRelayForward): true, string(judge.FixRelayListen): true,
+	string(judge.FixRelayIPv4): true, string(judge.FixRelayClient): true, string(judge.FixConnectionUp): true,
+	string(judge.FixConnectionLeg): true, string(judge.FixRelayAAAA): true, string(judge.FixBypass6): true,
+	string(judge.FixAllowedNetworks): true, string(judge.FixTurnOnRelay): true, string(judge.FixTurnOnRelayUI): true,
+	string(judge.FactCloudflare): true, string(judge.FactTTL): true, string(judge.FactRelayMismatched): true,
 }
 
 func everyIDHasWords(t *testing.T) {
@@ -105,7 +115,7 @@ var full = judge.Params{
 	Addr: netip.MustParseAddr("203.0.113.9"), LocalAddr: jt.AtlasLAN, Want: netip.MustParseAddr("203.0.113.10"),
 	Prefix: netip.MustParsePrefix("2001:db8:2::/64"), Date: time.Date(2026, 10, 7, 0, 0, 0, 0, time.UTC),
 	Tool: netmodel.UFW, Class: netmodel.Mappable, Program: "caddy", Family: &fam6, URL: "https://plex.example.org",
-	Raw: "expired", Reason: judge.ReasonPrivate,
+	Raw: "expired", Reason: judge.ReasonPrivate, Relay: jt.RelayFra,
 }
 
 func emitted(j judge.Judged) ([]judge.Fix, []judge.Fact) {
@@ -190,6 +200,8 @@ func only(p judge.Params, fs []param) judge.Params {
 			o.Raw = p.Raw
 		case pReason:
 			o.Reason = p.Reason
+		case pRelay:
+			o.Relay = p.Relay
 		}
 	}
 	return o

@@ -1,4 +1,4 @@
 /**
- * Which Node opens its lanes, or node_link when they run over the Node link; absent unless it's first in line
+ * Which Node opens its lanes, node_link when they run over the Node link, or relay when they run through the Relay Node; absent unless it's first in line
  */
-export type TransfersTransferRoute = "receiver_dials" | "sender_dials" | "node_link";
+export type TransfersTransferRoute = "receiver_dials" | "sender_dials" | "node_link" | "relay";

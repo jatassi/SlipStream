@@ -240,6 +240,37 @@ func (p *Trio) Connect(t testing.TB) {
 	}
 }
 
+// Quad is a Trio with a Relay Node on 127.0.0.5 that relays every splice.
+// Every Node pins the relay and the relay pins every Node, and the
+// Controller and both Workers list it as their current relay.
+type Quad struct {
+	Trio
+	Relay *Node
+}
+
+var RelayAddr = netip.MustParseAddr("127.0.0.5")
+
+func NewQuad(t testing.TB, controller Side, workers [2]Side, relay Side) *Quad {
+	t.Helper()
+	q := &Quad{Trio: *NewTrio(t, controller, workers)}
+	q.Relay = Start(t, q.Net, "relay", []netip.Addr{RelayAddr}, relay)
+	q.Relay.RelaySplices(func(link.Key, link.Key) bool { return true })
+	target := q.Relay.Target()
+	for _, n := range []*Node{q.Controller, q.Workers[0], q.Workers[1]} {
+		pin(n, q.Relay)
+		n.SetRelays(link.Relays{Current: &target})
+	}
+	return q
+}
+
+// Connect has the relay and each Worker keep the Controller and returns
+// once every session is live on both sides.
+func (p *Quad) Connect(t testing.TB) {
+	t.Helper()
+	p.Trio.Connect(t)
+	connect(t, p.Controller, p.Relay)
+}
+
 func pin(controller, worker *Node) {
 	controller.Trust.Set(worker.Key, link.Pinned{})
 	worker.Trust.Set(controller.Key, link.Pinned{})

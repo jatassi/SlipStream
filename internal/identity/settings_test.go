@@ -14,7 +14,7 @@ func TestEverySignInSettingIsDeclaredSoundly(t *testing.T) {
 	for _, d := range []interface{ Check() error }{
 		identity.PINWaitAfter, identity.PINWaitLength, identity.PINOffAfter, identity.AddressFailures,
 		identity.AddressWindow, identity.ReconfirmWindow, identity.SessionLifetime,
-		identity.SignupLinkLifetime, identity.ResetLinkLifetime, identity.EmailLinkLifetime,
+		identity.SignupLinkLifetime, identity.ResetLinkLifetime, identity.EmailLinkLifetime, identity.IPv6Prefix,
 	} {
 		if err := d.Check(); err != nil {
 			t.Error(err)

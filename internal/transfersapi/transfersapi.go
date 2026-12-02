@@ -60,7 +60,7 @@ type transfer struct {
 	Total           int64       `json:"total" minimum:"0" doc:"Bytes"`
 	Rate            int64       `json:"rate" minimum:"0" doc:"Bytes a second it copies at, else the last speed between its two Nodes; 0 while unknown"`
 	EstimateSeconds int64       `json:"estimateSeconds" minimum:"0" doc:"Seconds until its files are verified; 0 while unknown"`
-	Route           string      `json:"route,omitempty" enum:"receiver_dials,sender_dials,node_link" doc:"Which Node opens its lanes, or node_link when they run over the Node link; absent unless it's first in line"`
+	Route           string      `json:"route,omitempty" enum:"receiver_dials,sender_dials,node_link,relay" doc:"Which Node opens its lanes, node_link when they run over the Node link, or relay when they run through the Relay Node; absent unless it's first in line"`
 	Files           []file      `json:"files" nullable:"false" doc:"In the order they copy"`
 	Details         details     `json:"details"`
 }
@@ -102,6 +102,7 @@ var routeWords = map[tv1.Route]string{
 	tv1.Route_ROUTE_RECEIVER_DIALS: "receiver_dials",
 	tv1.Route_ROUTE_SENDER_DIALS:   "sender_dials",
 	tv1.Route_ROUTE_NODE_LINK:      "node_link",
+	tv1.Route_ROUTE_RELAY:          "relay",
 }
 
 func transferOf(v transfers.View, jobName string, names map[role.NodeID]string) transfer {
@@ -169,7 +170,7 @@ type speed struct {
 	DestinationNodeID string     `json:"destinationNodeId" format:"uuid"`
 	Rate              int64      `json:"rate" minimum:"0" doc:"Bytes a second, the speed of the last Transfer from the source to the destination"`
 	RateAt            time.Time  `json:"rateAt"`
-	Route             string     `json:"route,omitempty" enum:"receiver_dials,sender_dials,node_link" doc:"The last route that moved bytes; absent while none has"`
+	Route             string     `json:"route,omitempty" enum:"receiver_dials,sender_dials,node_link,relay" doc:"The last route that moved bytes; absent while none has"`
 	RouteAt           *time.Time `json:"routeAt,omitempty"`
 }
 

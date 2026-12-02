@@ -15,6 +15,11 @@ export interface IdentitySettingsPatch {
    */
   emailLinkLifetime?: number | null;
   /**
+   * Bits; null resets it to its default
+   * @nullable
+   */
+  ipv6Prefix?: number | null;
+  /**
    * null resets it to its default
    * @nullable
    */

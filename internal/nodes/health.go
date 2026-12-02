@@ -81,6 +81,9 @@ var probeFixes = map[role.ProbeReason]string{
 	role.FFmpegFails:             "Check that its ffmpeg path, if one is set, is a working ffmpeg, then Check now.",
 	role.NoGPU:                   "Update its graphics driver, then Check now.",
 	role.FFmpegTesting:           "Wait a minute, then Check now.",
+	role.PortTaken:               "Stop that program or move it to another port, then Check now.",
+	role.UserService:             "Install SlipStream from the deb or rpm package, then Check now.",
+	role.DockerBridge:            "Start the container with --network host, then Check now.",
 }
 
 // itemsOf is the Nodes category's answer on b: a Node lapsed or on another

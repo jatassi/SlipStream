@@ -86,7 +86,7 @@ func (t *Transfers) Speeds(ctx context.Context) ([]Pair, error) {
 	for i, row := range rows {
 		out[i] = Pair{Source: row.SourceNode, Destination: row.DestinationNode, Rate: row.Rate, RateAt: row.RateAt.Time()}
 		if row.Route != nil {
-			out[i].Route, out[i].RouteAt = tv1.Route(*row.Route), row.RouteAt.Time() //nolint:gosec // G115: the column checks it is 1, 2 or 3
+			out[i].Route, out[i].RouteAt = tv1.Route(*row.Route), row.RouteAt.Time() //nolint:gosec // G115: the column checks it is 1, 2, 3 or 5
 		}
 	}
 	return out, nil

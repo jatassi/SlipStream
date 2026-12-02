@@ -70,6 +70,7 @@ func (v Verdict) String() string { return [...]string{"reachable", "fixable", "n
 // are set; words_test.go names them per id.
 type Params struct {
 	Node, Tester          role.NodeID
+	Relay                 role.NodeID // the Relay Node a relay fix or fact names
 	Host                  string
 	Port, LocalPort       uint16
 	Addr, LocalAddr, Want netip.Addr
@@ -89,6 +90,7 @@ type ActionKind uint8
 const (
 	PairNode ActionKind = iota + 1
 	MapPorts
+	SetUpRelay
 )
 
 type Action struct {
@@ -161,7 +163,7 @@ type FamilyVerdict struct {
 
 // Version is the Judged codec's version. A change to Judged's shape or
 // meaning raises it, and a row of another version reads as not judged yet.
-const Version = 2
+const Version = 3
 
 type Judged struct {
 	V        int

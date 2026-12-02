@@ -5,6 +5,7 @@ export interface IdentitySettings {
   addressFailures: SettingCountField;
   addressWindow: SettingDurationField;
   emailLinkLifetime: SettingDurationField;
+  ipv6Prefix: SettingCountField;
   pinOffAfter: SettingCountField;
   pinWait: SettingDurationField;
   pinWaitAfter: SettingCountField;

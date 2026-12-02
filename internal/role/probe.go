@@ -22,6 +22,9 @@ const (
 	FFmpegFails             ProbeReason = "ffmpeg_fails"
 	NoGPU                   ProbeReason = "no_gpu"
 	FFmpegTesting           ProbeReason = "ffmpeg_testing"
+	PortTaken               ProbeReason = "port_taken"
+	UserService             ProbeReason = "user_service"
+	DockerBridge            ProbeReason = "docker_bridge"
 )
 
 // probeReasons is the Probe that finds each ProbeReason.
@@ -34,6 +37,9 @@ var probeReasons = map[ProbeReason]Probe{
 	FFmpegFails:             FFmpegRuns,
 	NoGPU:                   FFmpegRuns,
 	FFmpegTesting:           FFmpegRuns,
+	PortTaken:               PublicPort,
+	UserService:             PublicPort,
+	DockerBridge:            PublicPort,
 }
 
 // ProbeReasons is every ProbeReason, sorted.
@@ -48,6 +54,9 @@ var probeWords = map[ProbeReason]string{
 	FFmpegFails:             "Its ffmpeg can't convert a test clip on the processor.",
 	NoGPU:                   "Its test run found no graphics card that ffmpeg can use, so it converts on the processor.",
 	FFmpegTesting:           "Its first ffmpeg test run hasn't finished.",
+	PortTaken:               "Another program is using port 443 on it.",
+	UserService:             "It runs as a user service, which can't use ports below 1024.",
+	DockerBridge:            "It runs in Docker without host networking, which hides each viewer's address.",
 }
 
 // Words is what r found, as a sentence.

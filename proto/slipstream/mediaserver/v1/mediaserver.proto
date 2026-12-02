@@ -293,6 +293,9 @@ message ExposedResponse {
   // problem is set when the server failed the call, and the rest is then
   // empty.
   Problem problem = 7;
+  // allowed_networks is Plex's allowedNetworks, one entry per address or
+  // network.
+  repeated string allowed_networks = 8;
 }
 
 // PlexMapping is Plex's /myplex/account mapping state.

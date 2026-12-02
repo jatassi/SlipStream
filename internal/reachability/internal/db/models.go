@@ -26,6 +26,11 @@ type ReachabilityExposure struct {
 	ServerFacts      *string
 	ServerObservedAt storage.Time
 	ServerDigest     []byte
+	Relayed          int64
+	Transport        *string
+	PublicPort       *int64
+	TargetNodeID     role.NodeID
+	LocalAddr        *string
 }
 
 type ReachabilityNode struct {
@@ -42,6 +47,7 @@ type ReachabilityNodeSetting struct {
 	NodeID     role.NodeID
 	MapPorts   *int64
 	StableIpv6 *string
+	LinkFamily string
 }
 
 type ReachabilityResult struct {

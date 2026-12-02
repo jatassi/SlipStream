@@ -474,7 +474,7 @@ func (s snapshot) route(c candidate, key pairKey) (tv1.Route, time.Time) {
 	start := 0
 	if row, ok := s.pairs[key]; ok && row.Route != nil && *row.Route > 1 {
 		if expiry := row.RouteAt.Time().Add(s.routeRetry); s.now.Before(expiry) {
-			if i := slices.Index(ladder, tv1.Route(*row.Route)); i >= 0 { //nolint:gosec // G115: the column checks it is 1, 2 or 3
+			if i := slices.Index(ladder, tv1.Route(*row.Route)); i >= 0 { //nolint:gosec // G115: the column checks it is 1, 2, 3 or 5
 				start, next = i, expiry
 			}
 		}
