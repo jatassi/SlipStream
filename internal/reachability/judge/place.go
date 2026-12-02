@@ -210,7 +210,7 @@ func published6(f Facts) []netip.Addr {
 	}
 	var out []netip.Addr
 	for _, c := range f.Server.Published {
-		if c.Family == netmodel.IPv6 && !c.Relay && f.Rules.Global(c.Addr) {
+		if c.Family == netmodel.IPv6 && !c.Relay && f.Rules.Global(c.Addr) && (f.Relay == nil || !f.Relay.holds(c.Addr)) {
 			out = append(out, c.Addr)
 		}
 	}

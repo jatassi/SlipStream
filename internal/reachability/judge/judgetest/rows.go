@@ -424,6 +424,8 @@ func Rows() []Row {
 			failing(judge.Fixable, true, judge.CheckDNSBypass6, 0, judge.FixBypass6, relayed(judge.Params{Addr: AtlasV6, Port: 32400}))),
 		row("a published home IPv6 closed to the Relay Node",
 			RelayedPlex().V6("2001:db8:1::20/64").Published6("2001:db8:1::20").Tested(v4, Passed).Bypass6("2001:db8:1::20", false), reachable),
+		row("Plex publishes the Relay Node's own IPv6 URL",
+			RelayedPlex().Published6("2001:db8:8::8").Tested(v4, Passed).Bypass6("2001:db8:8::8", true), reachable),
 		row("Plex lets relayed viewers in without signing in", RelayedPlex().Allowed("192.168.1.0/24").Tested(v4, Passed),
 			failing(judge.Fixable, true, judge.CheckPlexAllowed, 0, judge.FixAllowedNetworks, relayed(judge.Params{Addr: AtlasLAN}))),
 		row("a TCP port that connects", GamePort().TestedPort(v4, true).TestedPort(v6, true), reachable),
