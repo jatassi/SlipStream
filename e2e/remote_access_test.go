@@ -107,6 +107,16 @@ func TestRemoteAccess(t *testing.T) {
 			},
 		},
 		{
+			name: "remote-relay", scenario: "remote-relay", plex: "http://198.51.100.8:32400",
+			edit: ipv4Only,
+			rows: []matrixRow{
+				{subject: plexName, want: verdict{"fixable", "outside.connect", "relay-forward", "warn", true}},
+				{play: relayPlexRoute, subject: plexName, want: verdict{"fixable", "plex.custom-url", "custom-url", "warn", true}},
+				{play: listRelayURLByHand, subject: plexName, want: verdict{"reachable", "", "", "none", true}},
+				{play: stopRelay, subject: plexName, want: verdict{"fixable", "outside.connect", "relay-offline", "warn", true}},
+			},
+		},
+		{
 			name: "remote-ipv6", scenario: "remote-ipv6", plex: "http://plex.v6.localhost:{port}",
 			rows: []matrixRow{
 				{subject: plexName, want: verdict{"fixable", "outside.connect/ipv6", "firewall", "warn", true}},
@@ -543,4 +553,38 @@ func removeNode(node string) func(*testing.T, *remoteWorld) time.Time {
 func plexOnDen(s *scenario.Scenario) {
 	s.Nodes[0].MediaServers[0].RunsOn = "den"
 	s.Nodes = append(s.Nodes, scenario.Node{Name: "den", Setup: scenario.SetupJoin, Site: "home", Firewall: s.Nodes[0].Firewall})
+}
+
+// relayPlexRoute turns on Through the Relay Node for Plex.
+func relayPlexRoute(t *testing.T, w *remoteWorld) time.Time {
+	t.Helper()
+	at := time.Now()
+	if r := w.a.Admin("atlas", http.MethodPatch, "/api/v1/remote-access/exposures/"+w.plex, `{"relayed":true}`); r.Status != http.StatusOK {
+		t.Fatalf("editExposure relayed = %d %s, want 200", r.Status, r.Body)
+	}
+	return at
+}
+
+// listRelayURLByHand is the Admin adding relay-fra's URL to Plex's custom
+// connections, as the dialog requests while Plex's write is unmeasured.
+func listRelayURLByHand(t *testing.T, w *remoteWorld) time.Time {
+	t.Helper()
+	var setup struct {
+		Plex []struct {
+			URLs []string `json:"urls"`
+		} `json:"plex"`
+	}
+	decode(t, "getRelaySetup", w.a.Admin("atlas", http.MethodGet, "/api/v1/remote-access/relay-setup", ""), &setup)
+	if len(setup.Plex) != 1 {
+		t.Fatalf("getRelaySetup lists Plex rows %+v, want one", setup.Plex)
+	}
+	w.cue(t, plex.SetPrefs.Name, `{"customConnections":"`+strings.Join(setup.Plex[0].URLs, ",")+`"}`)
+	return w.runAgain(t)
+}
+
+func stopRelay(t *testing.T, w *remoteWorld) time.Time {
+	t.Helper()
+	at := time.Now()
+	act(t, w.run, "relay-fra", world.StopNode)
+	return at
 }
