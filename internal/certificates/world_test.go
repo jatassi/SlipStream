@@ -32,11 +32,12 @@ type world struct {
 	t     *testing.T
 	certs *certificates.Certificates
 	name  certificates.NameCheck
+	tasks *noTasks
 }
 
 func newWorld(t *testing.T, client *http.Client, directory string) *world {
 	t.Helper()
-	w := &world{t: t, name: certificates.NameCheck{Ready: true, Relay: "relay-fra"}}
+	w := &world{t: t, name: certificates.NameCheck{Ready: true, Relay: "relay-fra"}, tasks: &noTasks{}}
 	certs, err := certificates.Open(t.Context(), certificates.Config{
 		Local:     storagetest.Local(t, certificates.LocalSchema()),
 		Library:   storagetest.Library(t, certificates.LibrarySchema()),
@@ -45,7 +46,7 @@ func newWorld(t *testing.T, client *http.Client, directory string) *world {
 		Endpoints: certificates.Endpoints{LetsEncrypt: endpoint.MustParseURL(directory)},
 		NameReady: func(context.Context, string) (certificates.NameCheck, error) { return w.name, nil },
 		Shown:     func(context.Context, storage.Reader[storage.Library]) (bool, error) { return true, nil },
-		Tasks:     noTasks{},
+		Tasks:     w.tasks,
 		Changed:   certificates.ChangedEvent.Bind(live.NewHub([]live.Event{certificates.ChangedEvent})),
 		Log:       slog.New(slog.DiscardHandler),
 		Now:       time.Now,
@@ -85,16 +86,18 @@ func (w *world) setName(name string) {
 	}
 }
 
-// noTasks keeps the default cadence and leaves each run to the test.
-type noTasks struct{}
+// noTasks keeps the default cadence, counts the runs started and leaves
+// each run to the test.
+type noTasks struct{ started int }
 
-func (noTasks) EveryIn(context.Context, storage.Reader[storage.Library], tasks.TaskID) (*int64, error) {
+func (*noTasks) EveryIn(context.Context, storage.Reader[storage.Library], tasks.TaskID) (*int64, error) {
 	return nil, nil
 }
 
-func (noTasks) SetCadence(context.Context, tasks.TaskID, setting.Stored[int64]) error { return nil }
+func (*noTasks) SetCadence(context.Context, tasks.TaskID, setting.Stored[int64]) error { return nil }
 
-func (noTasks) Start(context.Context, tasks.Start) (tasks.Started, error) {
+func (n *noTasks) Start(context.Context, tasks.Start) (tasks.Started, error) {
+	n.started++
 	return tasks.Started{}, nil
 }
 

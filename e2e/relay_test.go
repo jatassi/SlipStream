@@ -467,17 +467,24 @@ func (w *relayWorld) relaySection(t *testing.T, plexID string) {
 		s = w.section(t, w.fra)
 		return s.Month.In > 0 && s.Month.Out > 0, nil
 	})
-	var forwards, listeners []string
+	var forwards, listeners, v4 []string
 	for _, f := range s.Forwards {
 		forwards = append(forwards, fmt.Sprintf("%s %s %d %s", f.Exposure, f.Transport, f.PublicPort, f.Target))
 	}
+	unbound := false
 	for _, l := range s.Listeners {
 		listeners = append(listeners, fmt.Sprintf("%s %d %s %t", l.Transport, l.PublicPort, l.Family, l.Bound))
+		unbound = unbound || !l.Bound
+		if l.Family == "ipv4" {
+			v4 = append(v4, fmt.Sprintf("%s %d", l.Transport, l.PublicPort))
+		}
 	}
 	slices.Sort(forwards)
 	slices.Sort(want)
-	if !slices.Equal(forwards, want) || !slices.Equal(listeners, []string{"tcp 443 ipv4 true", "tcp 32400 ipv4 true"}) || s.Move != nil {
-		t.Fatalf("getNodeRelay relay-fra forwards %q and listens %q with move %+v, want %q, tcp 443 and 32400 bound on IPv4, and no move", forwards, listeners, s.Move, want)
+	slices.Sort(v4)
+	// relay-fra listens in IPv6 too where the host's kernel has it.
+	if !slices.Equal(forwards, want) || unbound || !slices.Equal(v4, []string{"tcp 32400", "tcp 443"}) || s.Move != nil {
+		t.Fatalf("getNodeRelay relay-fra forwards %q and listens %q with move %+v, want %q, every listener bound with tcp 443 and 32400 on IPv4, and no move", forwards, listeners, s.Move, want)
 	}
 	worldtest.Expect(t, "getNodeRelay atlas", w.admin(http.MethodGet, "/api/v1/nodes/"+w.atlas+"/relay", ""), problem(http.StatusNotFound, "not_relaying", "This Node isn't a Relay Node"))
 	worldtest.Expect(t, "getNodeRelay of no Node", w.admin(http.MethodGet, "/api/v1/nodes/01a23764-0000-7000-8000-000000000000/relay", ""), problem(http.StatusNotFound, "node_not_found", "No Node has this id"))
