@@ -31,6 +31,13 @@ type topologyNode struct {
 	Probes     []probe    `json:"probes" nullable:"false" doc:"The last verdict of each probe the Node ran, kept while it is away"`
 	Resources  resources  `json:"resources"`
 	Television bool       `json:"television" doc:"Whether any Media Server the Node reaches responds; false unless it has the Media Server link Role"`
+	Relaying   *relaying  `json:"relaying,omitempty" doc:"What it forwards now; absent unless it has the Relaying Role and is connected"`
+}
+
+type relaying struct {
+	Open   int   `json:"open" doc:"Connections open through it now"`
+	InBps  int64 `json:"inBps" doc:"Bytes per second from players, now"`
+	OutBps int64 `json:"outBps" doc:"Bytes per second to players, now"`
 }
 
 type resources struct {
@@ -79,6 +86,7 @@ type topologyLink struct {
 	Dialer string `json:"dialer,omitempty" format:"uuid" doc:"The Node that opened the live connection; absent while it is down"`
 	State  string `json:"state" enum:"up,down,mismatched"`
 	RTTMs  int64  `json:"rttMs,omitempty" doc:"The live session's round trip; absent until its first ping is answered"`
+	Via    string `json:"via,omitempty" format:"uuid" doc:"The Relay Node the live connection runs through; absent while it runs direct or is down"`
 }
 
 var nodeStates = map[nodes.Standing]string{

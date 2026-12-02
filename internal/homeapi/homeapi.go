@@ -38,9 +38,16 @@ func open(n Home) (*home.Service, artwork.Minter) {
 }
 
 type summary struct {
-	Jobs     jobs     `json:"jobs"`
-	NeedsYou needsYou `json:"needsYou"`
-	Recent   recent   `json:"recent"`
+	Jobs     jobs                      `json:"jobs"`
+	NeedsYou needsYou                  `json:"needsYou"`
+	Recent   recent                    `json:"recent"`
+	Relay    api.Nullable[relayOutage] `json:"relay" doc:"The Relay Node while it has been offline past the Offline grace; null while it is online or no Node has the Relaying Role"`
+}
+
+type relayOutage struct {
+	NodeID string   `json:"nodeId" format:"uuid"`
+	Name   string   `json:"name"`
+	Routes []string `json:"routes" nullable:"false" doc:"The names of the routes through it, which don't work while it is offline"`
 }
 
 type jobs struct {

@@ -10,7 +10,10 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"net"
 	"net/http"
+	"slices"
+	"strconv"
 
 	"github.com/jatassi/slipstream/internal/api"
 	"github.com/jatassi/slipstream/internal/identity"
@@ -48,6 +51,8 @@ var (
 	nothingWanted    = api.NewCode(http.StatusConflict, "nothing_wanted", "Nothing is set up for use away from home, so there is nothing to check")
 	nodeNotFound     = api.NewCode(http.StatusNotFound, "node_not_found", "No Node has this id")
 	echoNotFound     = api.NewCode(http.StatusNotFound, "echo_not_found", "This check has ended")
+	portTaken        = api.NewCode(http.StatusConflict, "port_taken", "Another route or the Relay Node already uses this public port")
+	relayNotAssigned = api.NewCode(http.StatusConflict, "relay_not_assigned", "No Node has the Relaying Role")
 )
 
 func answer(err error) error {
@@ -81,14 +86,24 @@ func Routes(r *api.Router, n Owner) {
 	}, h.get)
 	api.Register(o, api.Admin, api.Op{
 		ID: "addExposure", Method: http.MethodPost, Path: "/remote-access/exposures",
-		Summary: "Set the UI and portal, or a Media Server, up for use away from home, and check it",
-		Status:  http.StatusCreated, Errors: []*api.Code{exposureExists, publicRequired, publicNotURL, serverNotFound},
+		Summary: "Set the UI and portal, a Media Server or a named port up for use away from home, and check it",
+		Status:  http.StatusCreated, Errors: []*api.Code{exposureExists, publicRequired, publicNotURL, serverNotFound, nodeNotFound, portTaken, relayNotAssigned, notBuiltYet},
 	}, h.add)
 	api.Register(o, api.Admin, api.Op{
 		ID: "editExposure", Method: http.MethodPatch, Path: "/remote-access/exposures/{id}",
-		Summary: "Change a Media Server's public address, and check it again",
-		Status:  http.StatusOK, Errors: []*api.Code{exposureNotFound, publicRequired, publicNotURL},
+		Summary: "Change a Media Server's public address, whether a route goes through the Relay Node, or a named port, and check it again",
+		Status:  http.StatusOK, Errors: []*api.Code{exposureNotFound, publicRequired, publicNotURL, nodeNotFound, portTaken, relayNotAssigned, notBuiltYet},
 	}, h.edit)
+	api.Register(o, api.Admin, api.Op{
+		ID: "getRelaySetup", Method: http.MethodGet, Path: "/remote-access/relay-setup",
+		Summary: "Get what each step of setting up a Relay Node shows, and whether it is done",
+		Status:  http.StatusOK, Errors: []*api.Code{notBuiltYet},
+	}, h.relaySetup)
+	api.Register(o, api.Admin, api.Op{
+		ID: "addPlexRelayUrls", Method: http.MethodPost, Path: "/remote-access/exposures/{id}/plex-urls",
+		Summary: "Add the Relay Node's addresses to a relayed Plex server's custom server access URLs",
+		Status:  http.StatusOK, Errors: []*api.Code{exposureNotFound, relayNotAssigned, notBuiltYet},
+	}, h.addPlexRelayURLs)
 	api.Register(o, api.Admin, api.Op{
 		ID: "removeExposure", Method: http.MethodDelete, Path: "/remote-access/exposures/{id}",
 		Summary: "Stop checking a route, and forget its result",
@@ -147,9 +162,13 @@ func (h handlers) get(ctx context.Context, admin identity.Admin, _ *struct{}) (*
 }
 
 type newExposure struct {
-	Kind     string `json:"kind" enum:"ui-portal,media-server"`
-	ServerID string `json:"serverId,omitempty" format:"uuid" doc:"The Media Server, for kind media-server"`
-	Public   string `json:"public,omitempty" doc:"The address players outside the home use, for kind media-server"`
+	Kind       string `json:"kind" enum:"ui-portal,media-server,named-port"`
+	ServerID   string `json:"serverId,omitempty" format:"uuid" doc:"The Media Server, for kind media-server"`
+	Public     string `json:"public,omitempty" doc:"The address players outside the home use, for kind media-server"`
+	Transport  string `json:"transport,omitempty" enum:"tcp,udp" doc:"For kind named-port"`
+	PublicPort int    `json:"publicPort,omitempty" minimum:"1" maximum:"65535" doc:"The port the Relay Node listens on, for kind named-port"`
+	Target     string `json:"target,omitempty" format:"uuid" doc:"The Node the Relay Node forwards the port to, for kind named-port"`
+	Local      string `json:"local,omitempty" doc:"Where the target Node delivers the port, as host:port, for kind named-port; left out, 127.0.0.1 and the public port"`
 }
 
 type addInput struct{ Body newExposure }
@@ -158,6 +177,18 @@ type exposureOutput struct{ Body exposureView }
 
 func (h handlers) add(ctx context.Context, admin identity.Admin, in *addInput) (*exposureOutput, error) {
 	kind, _ := reachability.ParseKind(in.Body.Kind)
+	if kind == judge.NamedPort {
+		b := in.Body
+		p, err := portSpecOf(portChange{Transport: b.Transport, PublicPort: b.PublicPort, Target: b.Target, Local: b.Local}, "")
+		if err != nil {
+			return nil, err
+		}
+		e, err := h.wantPort(ctx, admin, p)
+		if err != nil {
+			return nil, answer(err)
+		}
+		return &exposureOutput{Body: exposureViewOf(e.Exposure, e.Subject)}, nil
+	}
 	w := reachability.Wanted{Kind: kind, Public: in.Body.Public}
 	if kind == judge.MediaServer {
 		id, err := storage.ParseUUID(in.Body.ServerID)
@@ -185,13 +216,22 @@ func exposureID(s string) (judge.ExposureID, error) {
 	return judge.ExposureID{UUID: id}, nil
 }
 
-type exposurePublic struct {
-	Public string `json:"public" doc:"The address players outside the home use"`
+type exposureChange struct {
+	Public  *string     `json:"public,omitempty" doc:"A Media Server's address players outside the home use"`
+	Relayed *bool       `json:"relayed,omitempty" doc:"Whether the route goes through the Relay Node"`
+	Port    *portChange `json:"port,omitempty" doc:"A named port's new ports and target"`
+}
+
+type portChange struct {
+	Transport  string `json:"transport" enum:"tcp,udp"`
+	PublicPort int    `json:"publicPort" minimum:"1" maximum:"65535" doc:"The port the Relay Node listens on"`
+	Target     string `json:"target" format:"uuid" doc:"The Node the Relay Node forwards the port to"`
+	Local      string `json:"local,omitempty" doc:"Where the target Node delivers the port, as host:port; left out, 127.0.0.1 and the public port"`
 }
 
 type editInput struct {
 	ID   string `path:"id" format:"uuid"`
-	Body exposurePublic
+	Body exposureChange
 }
 
 func (h handlers) edit(ctx context.Context, admin identity.Admin, in *editInput) (*exposureOutput, error) {
@@ -199,11 +239,59 @@ func (h handlers) edit(ctx context.Context, admin identity.Admin, in *editInput)
 	if err != nil {
 		return nil, err
 	}
-	e, err := h.open().SetPublic(ctx, admin, id, in.Body.Public)
+	b := in.Body
+	if sent := len(slices.DeleteFunc([]bool{b.Public != nil, b.Relayed != nil, b.Port != nil}, func(s bool) bool { return !s })); sent != 1 {
+		return nil, api.Invalid.Fields(api.FieldError{Location: "body", Message: "Send one of public, relayed or port."})
+	}
+	var e reachability.Named
+	switch {
+	case b.Public != nil:
+		e, err = h.open().SetPublic(ctx, admin, id, *b.Public)
+	case b.Relayed != nil:
+		e, err = h.setRelayed(ctx, admin, id, *b.Relayed)
+	default:
+		var p judge.PortSpec
+		if p, err = portSpecOf(*b.Port, "port."); err != nil {
+			return nil, err
+		}
+		e, err = h.editPort(ctx, admin, id, p)
+	}
 	if err != nil {
 		return nil, answer(err)
 	}
 	return &exposureOutput{Body: exposureViewOf(e.Exposure, e.Subject)}, nil
+}
+
+var transports = map[string]judge.Transport{"tcp": judge.TCP, "udp": judge.UDP}
+
+// portSpecOf parses a named port sent at the body's member at. A Local left
+// out is 127.0.0.1 and the public port.
+func portSpecOf(v portChange, at string) (judge.PortSpec, error) {
+	var missing []api.FieldError
+	for _, f := range []struct {
+		field, words string
+		absent       bool
+	}{{"publicPort", "public port", v.PublicPort == 0}, {"target", "Node", v.Target == ""}, {"transport", "transport", v.Transport == ""}} {
+		if f.absent {
+			missing = append(missing, api.FieldError{Location: "body." + at + f.field, Message: "Enter the " + f.words + " for a named port."})
+		}
+	}
+	if len(missing) > 0 {
+		return judge.PortSpec{}, api.Invalid.Fields(missing...)
+	}
+	target, err := nodeID(v.Target)
+	if err != nil {
+		return judge.PortSpec{}, err
+	}
+	p := judge.PortSpec{Transport: transports[v.Transport], Public: uint16(v.PublicPort), Target: target, Local: v.Local} //nolint:gosec // G115: the schema bounds publicPort to 1..65535
+	if p.Local == "" {
+		p.Local = net.JoinHostPort("127.0.0.1", strconv.Itoa(v.PublicPort))
+	}
+	host, port, err := net.SplitHostPort(p.Local)
+	if n, perr := strconv.ParseUint(port, 10, 16); err != nil || host == "" || perr != nil || n == 0 {
+		return judge.PortSpec{}, api.Invalid.On(at+"local", "Enter where the Node delivers the port as host:port, such as 127.0.0.1:25565.")
+	}
+	return p, nil
 }
 
 func (h handlers) remove(ctx context.Context, admin identity.Admin, in *idInput) (*struct{}, error) {
