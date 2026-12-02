@@ -247,10 +247,10 @@ func TestRelayingPlexPublishesItAtTheRelay(t *testing.T) {
 			t.Fatal(err)
 		}
 		synctest.Wait()
-		w.RelayUp(judgetest.RelayFra, e.Exposure.ID)
-		got, err := w.Reach.SetRelayed(t.Context(), w.Admin, e.Exposure.ID, true)
+		w.RelayUp(judgetest.RelayFra, e.ID)
+		got, err := w.Reach.SetRelayed(t.Context(), w.Admin, e.ID, true)
 		synctest.Wait()
-		if err != nil || got.Exposure.Public.String() != judgetest.RelayPlexURL {
+		if err != nil || got.Public.String() != judgetest.RelayPlexURL {
 			t.Fatalf("relaying Plex answers %+v, %v; want it published at %s", got.Exposure, err, judgetest.RelayPlexURL)
 		}
 		if rt := w.Route(t, "Plex"); rt.Public != judgetest.RelayPlexURL {
