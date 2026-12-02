@@ -34,6 +34,7 @@ var (
 	SignupLinkLifetime = setting.Duration{Key: "identity.signupLinkLifetime", Label: "Signup link lifetime", Default: 7 * day, Min: time.Minute, Max: 30 * day, Step: time.Minute}
 	ResetLinkLifetime  = setting.Duration{Key: "identity.resetLinkLifetime", Label: "Reset link lifetime", Default: day, Min: time.Minute, Max: 7 * day, Step: time.Minute}
 	EmailLinkLifetime  = setting.Duration{Key: "identity.emailLinkLifetime", Label: "Email confirmation link lifetime", Default: day, Min: time.Minute, Max: 7 * day, Step: time.Minute}
+	IPv6Prefix         = setting.Count{Key: "identity.ipv6Prefix", Label: "Group IPv6 sign-in attempts by", Default: 64, Min: 32, Max: 128, Unit: setting.Noun{One: "bit", Many: "bits"}}
 )
 
 // PINLimits is PINWaitAfter and PINOffAfter narrowed by each other's value
@@ -50,12 +51,14 @@ func PINLimits(o SignInOverrides) (wait, off setting.Count) {
 type SignInOverrides struct {
 	PINWaitAfter, PINWait, PINOffAfter, AddressFailures, AddressWindow, ReconfirmWindow *int64
 	SessionLifetime, SignupLinkLifetime, ResetLinkLifetime, EmailLinkLifetime           *int64
+	IPv6Prefix                                                                          *int64
 }
 
 // SignInChange is the sign-in settings to store, each nil to leave.
 type SignInChange struct {
 	PINWaitAfter, PINWait, PINOffAfter, AddressFailures, AddressWindow, ReconfirmWindow *setting.Stored[int64]
 	SessionLifetime, SignupLinkLifetime, ResetLinkLifetime, EmailLinkLifetime           *setting.Stored[int64]
+	IPv6Prefix                                                                          *setting.Stored[int64]
 }
 
 // Settings is every limit and lifetime's value, and the address links are
@@ -71,6 +74,7 @@ type Settings struct {
 	SignupLinkLifetime time.Duration
 	ResetLinkLifetime  time.Duration
 	EmailLinkLifetime  time.Duration
+	IPv6Prefix         int
 	Address            Address
 }
 
@@ -80,6 +84,7 @@ func overridesOf(row db.IdentitySetting) SignInOverrides {
 		AddressFailures: row.AddressFailures, AddressWindow: row.AddressWindowSeconds, ReconfirmWindow: row.ReconfirmWindowSeconds,
 		SessionLifetime: row.SessionLifetimeSeconds, SignupLinkLifetime: row.SignupLinkLifetimeSeconds,
 		ResetLinkLifetime: row.ResetLinkLifetimeSeconds, EmailLinkLifetime: row.EmailLinkLifetimeSeconds,
+		IPv6Prefix: row.Ipv6Prefix,
 	}
 }
 
@@ -95,6 +100,7 @@ func settingsOf(row db.IdentitySetting) Settings {
 		SignupLinkLifetime: SignupLinkLifetime.Value(row.SignupLinkLifetimeSeconds),
 		ResetLinkLifetime:  ResetLinkLifetime.Value(row.ResetLinkLifetimeSeconds),
 		EmailLinkLifetime:  EmailLinkLifetime.Value(row.EmailLinkLifetimeSeconds),
+		IPv6Prefix:         int(IPv6Prefix.Value(row.Ipv6Prefix)),
 		Address:            Address{origin: row.Address},
 	}
 }
@@ -113,10 +119,11 @@ func (s *Service) SignInSettings(ctx context.Context, _ Admin) (SignInOverrides,
 }
 
 // SetSignInSettings stores c in one Write, refusing with
-// *setting.RangeError a change that breaks PINLimits.
+// *setting.RangeError a change that breaks PINLimits. A changed IPv6 prefix
+// clears the failed sign-ins counted so far.
 func (s *Service) SetSignInSettings(ctx context.Context, _ Admin, c SignInChange) (SignInOverrides, error) {
 	var o SignInOverrides
-	err := s.write(ctx, func(ctx context.Context, q *db.Queries, _ *effects) error {
+	err := s.write(ctx, func(ctx context.Context, q *db.Queries, fx *effects) error {
 		row, err := q.GetSettings(ctx)
 		if err != nil {
 			return err
@@ -136,6 +143,7 @@ func (s *Service) SetSignInSettings(ctx context.Context, _ Admin, c SignInChange
 			{c.SignupLinkLifetime, &o.SignupLinkLifetime},
 			{c.ResetLinkLifetime, &o.ResetLinkLifetime},
 			{c.EmailLinkLifetime, &o.EmailLinkLifetime},
+			{c.IPv6Prefix, &o.IPv6Prefix},
 		} {
 			if f.change != nil {
 				*f.override = f.change.Override()
@@ -144,11 +152,15 @@ func (s *Service) SetSignInSettings(ctx context.Context, _ Admin, c SignInChange
 		if err := pinLimitsHold(o, c.PINOffAfter != nil); err != nil {
 			return err
 		}
+		if IPv6Prefix.Value(o.IPv6Prefix) != IPv6Prefix.Value(row.Ipv6Prefix) {
+			fx.afterCommit(func(context.Context) { s.limiter.clear() })
+		}
 		return q.SetSignInSettings(ctx, db.SetSignInSettingsParams{
 			PinWaitAfter: o.PINWaitAfter, PinWaitSeconds: o.PINWait, PinOffAfter: o.PINOffAfter,
 			AddressFailures: o.AddressFailures, AddressWindowSeconds: o.AddressWindow, ReconfirmWindowSeconds: o.ReconfirmWindow,
 			SessionLifetimeSeconds: o.SessionLifetime, SignupLinkLifetimeSeconds: o.SignupLinkLifetime,
 			ResetLinkLifetimeSeconds: o.ResetLinkLifetime, EmailLinkLifetimeSeconds: o.EmailLinkLifetime,
+			Ipv6Prefix: o.IPv6Prefix,
 		})
 	})
 	return o, err

@@ -1898,9 +1898,12 @@ type ExposedResponse struct {
 	Ipv6        *bool        `protobuf:"varint,6,opt,name=ipv6,proto3,oneof" json:"ipv6,omitempty"`
 	// problem is set when the server failed the call, and the rest is then
 	// empty.
-	Problem       *Problem `protobuf:"bytes,7,opt,name=problem,proto3" json:"problem,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Problem *Problem `protobuf:"bytes,7,opt,name=problem,proto3" json:"problem,omitempty"`
+	// allowed_networks is Plex's allowedNetworks, one entry per address or
+	// network.
+	AllowedNetworks []string `protobuf:"bytes,8,rep,name=allowed_networks,json=allowedNetworks,proto3" json:"allowed_networks,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *ExposedResponse) Reset() {
@@ -1978,6 +1981,13 @@ func (x *ExposedResponse) GetIpv6() bool {
 func (x *ExposedResponse) GetProblem() *Problem {
 	if x != nil {
 		return x.Problem
+	}
+	return nil
+}
+
+func (x *ExposedResponse) GetAllowedNetworks() []string {
+	if x != nil {
+		return x.AllowedNetworks
 	}
 	return nil
 }
@@ -4111,7 +4121,7 @@ const file_slipstream_mediaserver_v1_mediaserver_proto_rawDesc = "" +
 	"\aproblem\x18\b \x01(\v2\".slipstream.mediaserver.v1.ProblemR\aproblemJ\x04\b\x06\x10\a\"X\n" +
 	"\x0eExposedRequest\x12\x1b\n" +
 	"\tserver_id\x18\x01 \x01(\fR\bserverId\x12)\n" +
-	"\x10settings_version\x18\x02 \x01(\x03R\x0fsettingsVersion\"\xac\x02\n" +
+	"\x10settings_version\x18\x02 \x01(\x03R\x0fsettingsVersion\"\xd7\x02\n" +
 	"\x0fExposedResponse\x12\x14\n" +
 	"\x05local\x18\x01 \x01(\tR\x05local\x12\x1b\n" +
 	"\x06remote\x18\x02 \x01(\bH\x00R\x06remote\x88\x01\x01\x12@\n" +
@@ -4119,7 +4129,8 @@ const file_slipstream_mediaserver_v1_mediaserver_proto_rawDesc = "" +
 	"\fmapping_root\x18\x04 \x01(\tR\vmappingRoot\x12\x16\n" +
 	"\x06custom\x18\x05 \x03(\tR\x06custom\x12\x17\n" +
 	"\x04ipv6\x18\x06 \x01(\bH\x01R\x04ipv6\x88\x01\x01\x12<\n" +
-	"\aproblem\x18\a \x01(\v2\".slipstream.mediaserver.v1.ProblemR\aproblemB\t\n" +
+	"\aproblem\x18\a \x01(\v2\".slipstream.mediaserver.v1.ProblemR\aproblem\x12)\n" +
+	"\x10allowed_networks\x18\b \x03(\tR\x0fallowedNetworksB\t\n" +
 	"\a_remoteB\a\n" +
 	"\x05_ipv6\"k\n" +
 	"\vPlexMapping\x12\x14\n" +

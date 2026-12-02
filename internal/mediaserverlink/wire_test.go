@@ -136,6 +136,7 @@ func TestExposedCrossesTheWireUnchanged(t *testing.T) {
 			Local: netip.MustParseAddrPort("10.0.0.5:32400"), Remote: link.Yes, MappingRoot: "mapped",
 			Mapping: &link.PlexMapping{State: "mapped", Pending: true, Public: netip.MustParseAddrPort("203.0.113.9:32400")},
 			Custom:  []string{"http://5.161.67.8:32400", "https://plex.atassi.org:443"}, IPv6: link.Yes,
+			AllowedNetworks: []string{"192.168.1.0/24", "127.0.0.1"},
 		},
 		"remote off, nothing mapped": {Remote: link.No, Mapping: &link.PlexMapping{State: "unknown"}, IPv6: link.No},
 		"unmeasured Jellyfin":        {Local: netip.MustParseAddrPort("[fd72::5]:8096")},

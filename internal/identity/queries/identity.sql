@@ -102,7 +102,8 @@ SET
     session_lifetime_seconds = sqlc.narg(session_lifetime_seconds),
     signup_link_lifetime_seconds = sqlc.narg(signup_link_lifetime_seconds),
     reset_link_lifetime_seconds = sqlc.narg(reset_link_lifetime_seconds),
-    email_link_lifetime_seconds = sqlc.narg(email_link_lifetime_seconds)
+    email_link_lifetime_seconds = sqlc.narg(email_link_lifetime_seconds),
+    ipv6_prefix = sqlc.narg(ipv6_prefix)
 WHERE id = 1;
 
 -- name: SetAddress :exec

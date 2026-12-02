@@ -62,14 +62,14 @@ func (s *Service) checkPIN(ctx context.Context, c client, sub subject, pin PIN, 
 }
 
 func (s *Service) admit(c client, set Settings) error {
-	if until, blocked := s.limiter.blocked(c.address, set.AddressFailures, set.AddressWindow, time.Now()); blocked {
+	if until, blocked := s.limiter.blocked(c.address, set.IPv6Prefix, set.AddressFailures, set.AddressWindow, time.Now()); blocked {
 		return &WaitError{Kind: TooManyAttempts, Until: until}
 	}
 	return nil
 }
 
 func (s *Service) fail(c client, set Settings) {
-	s.limiter.fail(c.address, set.AddressFailures, set.AddressWindow, time.Now())
+	s.limiter.fail(c.address, set.IPv6Prefix, set.AddressFailures, set.AddressWindow, time.Now())
 }
 
 func (s *Service) reserve(ctx context.Context, sub subject, lim limits, now time.Time) (reservation, error) {

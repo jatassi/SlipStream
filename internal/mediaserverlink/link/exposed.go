@@ -38,6 +38,9 @@ type Exposed struct {
 	// and remote addresses.
 	Custom []string
 	IPv6   Tri
+	// AllowedNetworks is Plex's allowedNetworks, split on commas: the
+	// addresses and networks Plex lets in without signing in.
+	AllowedNetworks []string
 }
 
 // PlexMapping is /myplex/account's mapping state.

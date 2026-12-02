@@ -90,4 +90,5 @@ type IdentitySetting struct {
 	ResetLinkLifetimeSeconds  *int64
 	EmailLinkLifetimeSeconds  *int64
 	Address                   string
+	Ipv6Prefix                *int64
 }

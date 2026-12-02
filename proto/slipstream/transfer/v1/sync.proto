@@ -76,13 +76,15 @@ message Peer {
 
 // Route is who opens a Transfer's lanes. BOTH_DIAL is the no-route wait
 // between two Workers: each end keeps trying its own direction at its
-// retry pace.
+// retry pace. RELAY runs the lanes as splices through the Relay Node, which
+// the receiver opens.
 enum Route {
   ROUTE_UNSPECIFIED = 0;
   ROUTE_RECEIVER_DIALS = 1;
   ROUTE_SENDER_DIALS = 2;
   ROUTE_NODE_LINK = 3;
   ROUTE_BOTH_DIAL = 4;
+  ROUTE_RELAY = 5;
 }
 
 message Destination {
