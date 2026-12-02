@@ -1,5 +1,7 @@
 # SlipStream is Go with an embedded React app and libtorrent through cgo
 
+> Amended by [ADR 0035](0035-the-controller-ends-relayed-tls-with-its-own-certificate-and-a-relay-move-keeps-both-relays-forwarding.md).
+
 SlipStream v2 is one Go binary for the Controller and every Worker. It links libtorrent-rasterbar through a small C shim with cgo, keeps its durable state in one SQLite database on the Controller, and serves a React single-page app embedded in the binary. Go was the only candidate with a maintained in-process library for every built-in. It runs TRaSH's .NET-syntax regexes through `regexp2` with a per-match timeout (ADR 0006), and serves ACME TLS-ALPN-01 certificates through CertMagic (ADR 0012). v1 is Go, so the maintainer already reads it. Decided in [Choose the stack](https://github.com/jatassi/SlipStream/issues/11). Research in [Stack candidates against the built-ins' needs](https://github.com/jatassi/SlipStream/issues/8) and [Torrent engine bakeoff](https://github.com/jatassi/SlipStream/issues/33).
 
 The stack:
