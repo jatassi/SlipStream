@@ -3,6 +3,7 @@ package engine
 import (
 	"context"
 	"fmt"
+	"net"
 	"slices"
 	"sync"
 	"sync/atomic"
@@ -116,20 +117,22 @@ func (r *run) drop(l *lane) {
 // open opens a lane on route, the end's own direction, and sends its Lane
 // frame.
 func (r *run) open(route tv1.Route) (*lane, error) {
-	var l *lane
-	if route == tv1.Route_ROUTE_NODE_LINK {
-		s, err := r.e.cfg.Link.OpenStream(r.ctx, r.spec.peer, link.KindTransfer)
-		if err != nil {
-			return nil, fmt.Errorf("open a stream: %w", err)
-		}
-		l = newLane(s, route, r.e.cfg.Timings.Chunk)
-	} else {
-		c, err := r.e.cfg.Link.DialLane(r.ctx, r.spec.peer, r.spec.addrs)
-		if err != nil {
-			return nil, fmt.Errorf("dial a lane: %w", err)
-		}
-		l = newLane(c, route, r.e.cfg.Timings.Chunk)
+	var (
+		c   net.Conn
+		err error
+	)
+	switch route {
+	case tv1.Route_ROUTE_NODE_LINK:
+		c, err = r.e.cfg.Link.OpenStream(r.ctx, r.spec.peer, link.KindTransfer)
+	case tv1.Route_ROUTE_RELAY:
+		c, err = r.e.cfg.Link.SpliceLane(r.ctx, r.spec.peer)
+	case tv1.Route_ROUTE_UNSPECIFIED, tv1.Route_ROUTE_RECEIVER_DIALS, tv1.Route_ROUTE_SENDER_DIALS, tv1.Route_ROUTE_BOTH_DIAL:
+		c, err = r.e.cfg.Link.DialLane(r.ctx, r.spec.peer, r.spec.addrs)
 	}
+	if err != nil {
+		return nil, fmt.Errorf("open a lane on %s: %w", route, err)
+	}
+	l := newLane(c, route, r.e.cfg.Timings.Chunk)
 	l.dialed = true
 	if !r.hold(l) {
 		return nil, fmt.Errorf("the lane's route %s isn't the Transfer's route now", route)

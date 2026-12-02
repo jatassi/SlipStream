@@ -41,8 +41,10 @@ type snapshot struct {
 	gate    jobs.Reason
 	// purposes: registered before Run.
 	purposes map[PurposeKind]Purpose
-	// ends: the Board's Changed.
-	ends map[role.NodeID]End
+	// ends and relay: the Board's Changed. relay is nil while no Node is
+	// assigned Relaying.
+	ends  map[role.NodeID]End
+	relay *RelayEnd
 	// facts and fullAt: the Facts hook, Noted.
 	facts  map[role.NodeID]*tv1.Facts
 	fullAt map[ID]time.Time
@@ -161,6 +163,9 @@ func (t *Transfers) readiness(ctx context.Context, rd storage.Reader[storage.Lib
 // its standing from board, its facts and its full disks.
 func (t *Transfers) remember(s *snapshot, board Board) {
 	s.ends = map[role.NodeID]End{}
+	if r, ok := board.Relay(); ok {
+		s.relay = &r
+	}
 	s.facts = map[role.NodeID]*tv1.Facts{}
 	for _, tr := range s.transfers {
 		for _, node := range []role.NodeID{tr.Source, s.dest(tr).node} {

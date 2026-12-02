@@ -245,21 +245,42 @@ func trio(t *testing.T) (controller *end, workers [2]*end, nw *fault.Network) {
 	return c, [2]*end{a, b}, p.Net
 }
 
+// quad is trio with a Relay Node that each end lists as its relay, and
+// the Workers refusing each other's dials, so only a splice joins them.
+func quad(t *testing.T) (controller *end, workers [2]*end, nw *fault.Network) {
+	t.Helper()
+	c, cs := newEnd(t, "home")
+	a, as := newEnd(t, "seedbox")
+	b, bs := newEnd(t, "nas")
+	q := linktest.NewQuad(t, cs, [2]linktest.Side{as, bs}, linktest.Side{})
+	c.ln, a.ln, b.ln = q.Controller, q.Workers[0], q.Workers[1]
+	q.Connect(t)
+	if _, err := q.Net.Path(linktest.WorkerAddr, linktest.OtherWorkerAddr).Set(fault.Rule{ID: "refuse", Fault: fault.Refuse{}}); err != nil {
+		t.Fatal(err)
+	}
+	return c, [2]*end{a, b}, q.Net
+}
+
 func TestATransferArrivesWholeOnEachRoute(t *testing.T) {
 	for _, c := range []struct {
 		name  string
 		route tv1.Route
 		ends  func(controller *end, workers [2]*end) (sender, receiver *end)
+		world func(t *testing.T) (*end, [2]*end, *fault.Network)
 	}{
-		{"the receiver dials", tv1.Route_ROUTE_RECEIVER_DIALS, func(_ *end, w [2]*end) (*end, *end) { return w[0], w[1] }},
-		{"the sender dials", tv1.Route_ROUTE_SENDER_DIALS, func(_ *end, w [2]*end) (*end, *end) { return w[0], w[1] }},
-		{"either dials", tv1.Route_ROUTE_BOTH_DIAL, func(_ *end, w [2]*end) (*end, *end) { return w[0], w[1] }},
-		{"the Node link to the Controller", tv1.Route_ROUTE_NODE_LINK, func(c *end, w [2]*end) (*end, *end) { return w[0], c }},
-		{"the Node link from the Controller", tv1.Route_ROUTE_NODE_LINK, func(c *end, w [2]*end) (*end, *end) { return c, w[1] }},
+		{"the receiver dials", tv1.Route_ROUTE_RECEIVER_DIALS, func(_ *end, w [2]*end) (*end, *end) { return w[0], w[1] }, nil},
+		{"the sender dials", tv1.Route_ROUTE_SENDER_DIALS, func(_ *end, w [2]*end) (*end, *end) { return w[0], w[1] }, nil},
+		{"either dials", tv1.Route_ROUTE_BOTH_DIAL, func(_ *end, w [2]*end) (*end, *end) { return w[0], w[1] }, nil},
+		{"the Node link to the Controller", tv1.Route_ROUTE_NODE_LINK, func(c *end, w [2]*end) (*end, *end) { return w[0], c }, nil},
+		{"the Node link from the Controller", tv1.Route_ROUTE_NODE_LINK, func(c *end, w [2]*end) (*end, *end) { return c, w[1] }, nil},
+		{"the Relay Node", tv1.Route_ROUTE_RELAY, func(_ *end, w [2]*end) (*end, *end) { return w[0], w[1] }, quad},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
-				controller, workers, _ := trio(t)
+				if c.world == nil {
+					c.world = trio
+				}
+				controller, workers, _ := c.world(t)
 				sender, receiver := c.ends(controller, workers)
 				tr := newTransfer(t, sender, receiver)
 				sender.start()
