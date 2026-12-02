@@ -71,8 +71,31 @@ func answer(err error) error {
 		return nothingWanted
 	case errors.Is(err, reachability.ErrNodeNotFound):
 		return nodeNotFound
+	case errors.Is(err, reachability.ErrRelayNotAssigned):
+		return relayNotAssigned
+	case errors.Is(err, reachability.ErrAlwaysRelayed):
+		return api.Invalid.On("body.relayed", "A named port always goes through the Relay Node. Remove it instead.")
+	}
+	var taken *reachability.CollisionError
+	if errors.As(err, &taken) {
+		return portTaken.Because(takenWords(taken))
 	}
 	return err
+}
+
+// takenWords says what has a refused forward's port on the Relay Node.
+func takenWords(c *reachability.CollisionError) string {
+	port := strconv.Itoa(int(c.Port))
+	switch c.Kind {
+	case judge.CollidesHTTPS:
+		return c.Relay + " uses port 443 for the UI and portal. Choose another public port."
+	case judge.CollidesLinkPort:
+		return c.Relay + " uses port " + port + " for its connections to other Nodes. Choose another public port."
+	case judge.CollidesWebPort:
+		return c.Relay + " uses port " + port + " for SlipStream's own web pages. Choose another public port."
+	case judge.CollidesForward:
+	}
+	return c.With + " already uses port " + port + " on " + c.Relay + ". Choose another public port."
 }
 
 func Routes(r *api.Router, n Owner) {
@@ -87,22 +110,22 @@ func Routes(r *api.Router, n Owner) {
 	api.Register(o, api.Admin, api.Op{
 		ID: "addExposure", Method: http.MethodPost, Path: "/remote-access/exposures",
 		Summary: "Set the UI and portal, a Media Server or a named port up for use away from home, and check it",
-		Status:  http.StatusCreated, Errors: []*api.Code{exposureExists, publicRequired, publicNotURL, serverNotFound, nodeNotFound, portTaken, relayNotAssigned, notBuiltYet},
+		Status:  http.StatusCreated, Errors: []*api.Code{exposureExists, publicRequired, publicNotURL, serverNotFound, nodeNotFound, portTaken, relayNotAssigned},
 	}, h.add)
 	api.Register(o, api.Admin, api.Op{
 		ID: "editExposure", Method: http.MethodPatch, Path: "/remote-access/exposures/{id}",
 		Summary: "Change a Media Server's public address, whether a route goes through the Relay Node, or a named port, and check it again",
-		Status:  http.StatusOK, Errors: []*api.Code{exposureNotFound, publicRequired, publicNotURL, nodeNotFound, portTaken, relayNotAssigned, notBuiltYet},
+		Status:  http.StatusOK, Errors: []*api.Code{exposureNotFound, publicRequired, publicNotURL, nodeNotFound, portTaken, relayNotAssigned},
 	}, h.edit)
 	api.Register(o, api.Admin, api.Op{
 		ID: "getRelaySetup", Method: http.MethodGet, Path: "/remote-access/relay-setup",
 		Summary: "Get what each step of setting up a Relay Node shows, and whether it is done",
-		Status:  http.StatusOK, Errors: []*api.Code{notBuiltYet},
+		Status:  http.StatusOK,
 	}, h.relaySetup)
 	api.Register(o, api.Admin, api.Op{
 		ID: "addPlexRelayUrls", Method: http.MethodPost, Path: "/remote-access/exposures/{id}/plex-urls",
 		Summary: "Add the Relay Node's addresses to a relayed Plex server's custom server access URLs",
-		Status:  http.StatusOK, Errors: []*api.Code{exposureNotFound, relayNotAssigned, notBuiltYet},
+		Status:  http.StatusOK, Errors: []*api.Code{exposureNotFound, relayNotAssigned},
 	}, h.addPlexRelayURLs)
 	api.Register(o, api.Admin, api.Op{
 		ID: "removeExposure", Method: http.MethodDelete, Path: "/remote-access/exposures/{id}",
@@ -183,7 +206,7 @@ func (h handlers) add(ctx context.Context, admin identity.Admin, in *addInput) (
 		if err != nil {
 			return nil, err
 		}
-		e, err := h.wantPort(ctx, admin, p)
+		e, err := h.open().WantPort(ctx, admin, p)
 		if err != nil {
 			return nil, answer(err)
 		}
@@ -248,13 +271,13 @@ func (h handlers) edit(ctx context.Context, admin identity.Admin, in *editInput)
 	case b.Public != nil:
 		e, err = h.open().SetPublic(ctx, admin, id, *b.Public)
 	case b.Relayed != nil:
-		e, err = h.setRelayed(ctx, admin, id, *b.Relayed)
+		e, err = h.open().SetRelayed(ctx, admin, id, *b.Relayed)
 	default:
 		var p judge.PortSpec
 		if p, err = portSpecOf(*b.Port, "port."); err != nil {
 			return nil, err
 		}
-		e, err = h.editPort(ctx, admin, id, p)
+		e, err = h.open().EditPort(ctx, admin, id, p)
 	}
 	if err != nil {
 		return nil, answer(err)
@@ -292,6 +315,18 @@ func portSpecOf(v portChange, at string) (judge.PortSpec, error) {
 		return judge.PortSpec{}, api.Invalid.On(at+"local", "Enter where the Node delivers the port as host:port, such as 127.0.0.1:25565.")
 	}
 	return p, nil
+}
+
+func (h handlers) addPlexRelayURLs(ctx context.Context, _ identity.Admin, in *idInput) (*plexURLsOutput, error) {
+	id, err := exposureID(in.ID)
+	if err != nil {
+		return nil, err
+	}
+	applied, err := h.open().SyncPlexURLs(ctx, id)
+	if err != nil {
+		return nil, answer(err)
+	}
+	return &plexURLsOutput{Body: plexURLs{Wrote: applied.Wrote, Manual: append([]string{}, applied.Manual...)}}, nil
 }
 
 func (h handlers) remove(ctx context.Context, admin identity.Admin, in *idInput) (*struct{}, error) {

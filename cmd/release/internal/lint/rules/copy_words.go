@@ -29,6 +29,9 @@ var quotesThirdParty = map[string]string{
 	"internal/torrent/unit3d/unit3d.go": "rejected",
 }
 
+// properNouns are names whose words a banned pattern would otherwise catch.
+var properNouns = strings.NewReplacer("Let's Encrypt", "", "Let’s Encrypt", "")
+
 type bannedCopy struct {
 	Name          string `json:"name"`
 	Pattern       string `json:"pattern"`
@@ -77,7 +80,7 @@ func checkCopyWords(repo *lint.Repo) ([]lint.Finding, error) {
 	for _, f := range files {
 		for _, lit := range copyLiterals(f.Syntax, quotesThirdParty[f.Path]) {
 			for _, w := range words {
-				if w.in(lit.text) {
+				if w.in(properNouns.Replace(lit.text)) {
 					findings = append(findings, lint.Finding{
 						Path:    f.Path,
 						Line:    repo.Fset.Position(lit.pos).Line,

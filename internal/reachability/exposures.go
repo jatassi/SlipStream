@@ -19,15 +19,18 @@ import (
 )
 
 // Exposure is something the Admin wants usable away from home: the UI and
-// portal, or one Media Server.
+// portal, one Media Server, or a named port.
 type Exposure struct {
 	ID     judge.ExposureID
 	Kind   judge.Kind
 	Server link.ServerID
 	// Public is a Media Server's public address. The UI and portal's is
-	// Address, read on every run.
+	// Address, read on every run, and a named port has none.
 	Public   *url.URL
 	WantedAt time.Time
+	// Relayed is Through the Relay Node, always on for a named port.
+	Relayed bool
+	Port    *judge.PortSpec
 }
 
 const unitPrefix = "exposure:"
@@ -70,12 +73,8 @@ func parsePublic(s string) (*url.URL, error) {
 }
 
 func exposureOf(row db.ReachabilityExposure) Exposure {
-	k, _ := ParseKind(row.Kind)
-	e := Exposure{ID: row.ID, Kind: k, Server: row.ServerID, WantedAt: row.WantedAt.Time()}
-	if row.Public != nil {
-		e.Public, _ = url.Parse(*row.Public)
-	}
-	return e
+	j := relayedOf(row)
+	return Exposure{ID: j.ID, Kind: j.Kind, Server: j.Server, Public: j.Public, WantedAt: row.WantedAt.Time(), Relayed: j.Relayed, Port: j.Port}
 }
 
 // wantedIn is every wanted Exposure, by id.
@@ -170,8 +169,12 @@ func insertServer(ctx context.Context, tx *storage.Tx[storage.Library], e Exposu
 }
 
 func subjectIn(ctx context.Context, rd storage.Reader[storage.Library], e Exposure) (string, error) {
-	if e.Kind == judge.UIPortal {
+	switch e.Kind {
+	case judge.UIPortal:
 		return uiSubject, nil
+	case judge.NamedPort:
+		return forwardSubject(judge.Exposure{Kind: e.Kind, Port: e.Port}, nil), nil
+	case judge.MediaServer:
 	}
 	servers, err := mediaservers.ServersIn(ctx, rd)
 	if err != nil {

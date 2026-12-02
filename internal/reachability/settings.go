@@ -39,6 +39,11 @@ var (
 var (
 	MapPorts   = setting.Switch{Key: "reachability.mapPorts", Label: "Open router ports automatically"}
 	StableIPv6 = setting.IP{Key: "reachability.stableIPv6", Label: "Stable IPv6 address", Family: setting.IPv6Only}
+	// LinkFamily is the family a Node's connections to other Nodes use.
+	LinkFamily = setting.Choice[string]{
+		Key: "reachability.linkFamily", Label: "Connection address family", Default: "auto",
+		Options: []setting.Option[string]{{Value: "auto", Label: "Automatic"}, {Value: "ipv6", Label: "IPv6 only"}, {Value: "ipv4", Label: "IPv4 only"}},
+	}
 )
 
 // settings is the section as one run reads it.
@@ -156,7 +161,7 @@ func (r *Reachability) writeAll(ctx context.Context, writes []write) error {
 	})
 }
 
-// NodePanel is a Node's two settings in its Network section.
+// NodePanel is a Node's settings in its Network section.
 func (r *Reachability) NodePanel(node role.NodeID) setting.Panel { return nodePanel{r, node} }
 
 type nodePanel struct {
@@ -170,7 +175,7 @@ func (p nodePanel) read(ctx context.Context) (db.ReachabilityNodeSetting, error)
 		var err error
 		row, err = db.New(rd).GetNodeSetting(ctx, p.node)
 		if errors.Is(err, storage.ErrNoRows) {
-			row, err = db.ReachabilityNodeSetting{NodeID: p.node}, nil
+			row, err = db.ReachabilityNodeSetting{NodeID: p.node, LinkFamily: LinkFamily.Default}, nil
 		}
 		return err
 	})
@@ -197,7 +202,11 @@ func (p nodePanel) Fields(ctx context.Context) ([]setting.Field, error) {
 		}
 		pin = &a
 	}
-	return []setting.Field{MapPorts.Field(mapPorts), StableIPv6.Field(pin)}, nil
+	var family *string
+	if row.LinkFamily != LinkFamily.Default {
+		family = &row.LinkFamily
+	}
+	return []setting.Field{MapPorts.Field(mapPorts), StableIPv6.Field(pin), LinkFamily.Field(family)}, nil
 }
 
 func (p nodePanel) Apply(ctx context.Context, patch setting.Patch) error {
@@ -265,6 +274,15 @@ func (p nodePanel) write(key string, raw json.RawMessage) (write, error) {
 		}
 		return func(ctx context.Context, q *db.Queries) error {
 			return q.SetStableIPv6(ctx, db.SetStableIPv6Params{NodeID: p.node, StableIpv6: text})
+		}, nil
+	case LinkFamily.Key:
+		v, err := LinkFamily.ParseJSON(raw)
+		if err != nil {
+			return nil, err
+		}
+		family := LinkFamily.Value(v.Override())
+		return func(ctx context.Context, q *db.Queries) error {
+			return q.SetLinkFamily(ctx, db.SetLinkFamilyParams{NodeID: p.node, LinkFamily: family})
 		}, nil
 	}
 	return nil, &setting.UnknownKeyError{Key: key}

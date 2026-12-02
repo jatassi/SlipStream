@@ -109,6 +109,23 @@ func (s linkService) Exposed(ctx context.Context, req *msv1.ExposedRequest) (*ms
 	return ExposedOnWire(conn.Exposed(ctx))
 }
 
+// SetCustom sets the custom URLs of a server of this Node's intent.
+func (s linkService) SetCustom(ctx context.Context, req *msv1.SetCustomRequest) (*msv1.SetCustomResponse, error) {
+	_, conn, err := s.saved(ctx, req.GetServerId(), req.GetSettingsVersion())
+	if err != nil {
+		return nil, err
+	}
+	prefs, ok := PrefsOf(conn)
+	if !ok {
+		return nil, rpc.Errorf(rpc.CodeFailedPrecondition, "this kind of Media Server has no custom URLs SlipStream can set")
+	}
+	if err := prefs.SetCustom(ctx, req.GetUrls()); err != nil {
+		p, err := ProblemOnWire(err)
+		return &msv1.SetCustomResponse{Problem: p}, err
+	}
+	return &msv1.SetCustomResponse{}, nil
+}
+
 // Members runs one users call on a server of this Node's intent.
 func (s linkService) Members(ctx context.Context, req *msv1.MembersRequest) (*msv1.MembersResponse, error) {
 	_, conn, err := s.saved(ctx, req.GetServerId(), req.GetSettingsVersion())

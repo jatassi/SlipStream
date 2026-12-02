@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"net/netip"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"testing/synctest"
@@ -139,6 +140,53 @@ func TestEveryOperationAndProblem(t *testing.T) {
 			}
 			if c.name == "a Media Server" {
 				exposure = idOf(reply)
+			}
+		}
+	})
+}
+
+// The writes through the Relay Node in order, each problem included: first
+// with no Node having Relaying, then with den having it.
+func TestTheRelayWritesAndTheirProblems(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		w := world(t, judgetest.Open().Inside())
+		o := ownertest.Serve(t, w.Lib, func(r *api.Router) { reachabilityapi.Routes(r, controller{w.Reach}) })
+		server := plex(t, w)
+		_, reply := o.Call(t, http.MethodPost, "/api/v1/remote-access/exposures", `{"kind":"media-server","serverId":"`+server+`","public":"http://203.0.113.9:32400"}`)
+		exposure, other, den := "/api/v1/remote-access/exposures/"+idOf(reply), "/api/v1/remote-access/exposures/"+storage.NewUUID().String(), judgetest.Den.String()
+		port := func(transport string, public int) string {
+			return `{"kind":"named-port","transport":"` + transport + `","publicPort":` + strconv.Itoa(public) + `,"target":"` + den + `"}`
+		}
+		for _, c := range []struct {
+			name, method, path, body string
+			relay                    bool
+			status                   int
+			code                     string
+			relayed                  bool
+		}{
+			{"Plex through no relay", http.MethodPatch, exposure, `{"relayed":true}`, false, 409, "relay_not_assigned", false},
+			{"a named port through no relay", http.MethodPost, "/api/v1/remote-access/exposures", port("tcp", 2456), false, 409, "relay_not_assigned", false},
+			{"Plex's URLs with no relay", http.MethodPost, exposure + "/plex-urls", "", false, 409, "relay_not_assigned", false},
+			{"an unknown route through the relay", http.MethodPatch, other, `{"relayed":true}`, true, 404, "exposure_not_found", false},
+			{"Plex through the relay", http.MethodPatch, exposure, `{"relayed":true}`, true, 200, "", true},
+			{"a named port on Plex's port", http.MethodPost, "/api/v1/remote-access/exposures", port("tcp", 32400), true, 409, "port_taken", false},
+			{"a named port on the relay's web port", http.MethodPost, "/api/v1/remote-access/exposures", port("tcp", 8484), true, 409, "port_taken", false},
+			{"an unknown route's Plex URLs", http.MethodPost, other + "/plex-urls", "", true, 404, "exposure_not_found", false},
+			{"Plex's URLs", http.MethodPost, exposure + "/plex-urls", "", true, 200, "", false},
+			{"Plex direct again", http.MethodPatch, exposure, `{"relayed":false}`, true, 200, "", false},
+			{"the relay setup", http.MethodGet, "/api/v1/remote-access/relay-setup", "", true, 200, "", false},
+		} {
+			if c.relay {
+				w.Relays(judgetest.Den)
+			}
+			status, reply := o.Call(t, c.method, c.path, c.body)
+			synctest.Wait()
+			var e struct {
+				Relayed bool `json:"relayed"`
+			}
+			_ = json.Unmarshal([]byte(reply), &e)
+			if status != c.status || codeOf(reply) != c.code || e.Relayed != c.relayed {
+				t.Fatalf("%s: %d %s, want %d %q relayed %v", c.name, status, reply, c.status, c.code, c.relayed)
 			}
 		}
 	})

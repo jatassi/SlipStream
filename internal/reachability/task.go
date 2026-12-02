@@ -92,6 +92,9 @@ func (o origins) of(e Exposure) (role.NodeID, judge.OriginLabel) {
 		}
 		return o.self, judge.Controller
 	}
+	if e.Kind == judge.NamedPort {
+		return e.Port.Target, judge.RunsOn
+	}
 	rec := o.servers[e.Server]
 	if _, ok := o.live[rec.RunsOn]; ok {
 		return rec.RunsOn, judge.RunsOn
@@ -100,8 +103,12 @@ func (o origins) of(e Exposure) (role.NodeID, judge.OriginLabel) {
 }
 
 func (o origins) subject(e Exposure) string {
-	if e.Kind == judge.UIPortal {
+	switch e.Kind {
+	case judge.UIPortal:
 		return uiSubject
+	case judge.NamedPort:
+		return forwardSubject(judge.Exposure{Kind: e.Kind, Port: e.Port}, nil)
+	case judge.MediaServer:
 	}
 	return o.servers[e.Server].Name
 }

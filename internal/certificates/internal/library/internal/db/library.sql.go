@@ -7,6 +7,8 @@ package db
 
 import (
 	"context"
+
+	"github.com/jatassi/slipstream/internal/secret"
 )
 
 const getSettings = `-- name: GetSettings :one
@@ -31,4 +33,69 @@ func (q *Queries) GetSettings(ctx context.Context) (CertificatesSetting, error) 
 		&i.TermsUrl,
 	)
 	return i, err
+}
+
+const setName = `-- name: SetName :exec
+UPDATE certificates_settings SET name = ?1 WHERE id = 1
+`
+
+func (q *Queries) SetName(ctx context.Context, name *string) error {
+	_, err := q.db.ExecContext(ctx, setName, name)
+	return err
+}
+
+const setSource = `-- name: SetSource :exec
+UPDATE certificates_settings
+SET source = ?1, directory = ?2, eab_key_id = ?3, eab_key_sealed = ?4,
+    cert_file = ?5, key_file = ?6
+WHERE id = 1
+`
+
+type SetSourceParams struct {
+	Source       string
+	Directory    *string
+	EabKeyID     *string
+	EabKeySealed *secret.Sealed
+	CertFile     *string
+	KeyFile      *string
+}
+
+func (q *Queries) SetSource(ctx context.Context, arg SetSourceParams) error {
+	_, err := q.db.ExecContext(ctx, setSource,
+		arg.Source,
+		arg.Directory,
+		arg.EabKeyID,
+		arg.EabKeySealed,
+		arg.CertFile,
+		arg.KeyFile,
+	)
+	return err
+}
+
+const setTerms = `-- name: SetTerms :exec
+UPDATE certificates_settings SET terms_directory = ?1, terms_url = ?2 WHERE id = 1
+`
+
+type SetTermsParams struct {
+	TermsDirectory *string
+	TermsUrl       *string
+}
+
+func (q *Queries) SetTerms(ctx context.Context, arg SetTermsParams) error {
+	_, err := q.db.ExecContext(ctx, setTerms, arg.TermsDirectory, arg.TermsUrl)
+	return err
+}
+
+const setTuning = `-- name: SetTuning :exec
+UPDATE certificates_settings SET renew_share = ?1, warn_within_seconds = ?2 WHERE id = 1
+`
+
+type SetTuningParams struct {
+	RenewShare        *int64
+	WarnWithinSeconds *int64
+}
+
+func (q *Queries) SetTuning(ctx context.Context, arg SetTuningParams) error {
+	_, err := q.db.ExecContext(ctx, setTuning, arg.RenewShare, arg.WarnWithinSeconds)
+	return err
 }

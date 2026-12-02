@@ -166,9 +166,12 @@ type classLine struct {
 }
 
 func exposureViewOf(e reachability.Exposure, subject string) exposureView {
-	v := exposureView{ID: e.ID.String(), Kind: reachability.KindName(e.Kind), Subject: subject}
+	v := exposureView{ID: e.ID.String(), Kind: reachability.KindName(e.Kind), Subject: subject, Relayed: e.Relayed}
 	if e.Public != nil {
 		v.Public = e.Public.String()
+	}
+	if p := e.Port; p != nil {
+		v.Port = api.Some(portView{Transport: map[judge.Transport]string{judge.TCP: "tcp", judge.UDP: "udp"}[p.Transport], PublicPort: int(p.Public), Target: p.Target.String(), Local: p.Local})
 	}
 	return v
 }
@@ -242,24 +245,32 @@ func routeOf(p reachability.Page, rt reachability.Route) route {
 	return v
 }
 
-func pageOf(p reachability.Page) remoteAccess {
-	w := p.Words
-	out := remoteAccess{NothingWanted: p.NothingWanted(), Routes: []route{}, Suggestions: []suggestionView{}, Nodes: []classLine{}}
+// statusOf is p's status sentence.
+func statusOf(p reachability.Page) status {
 	s := p.Status
-	out.Status.Counts = counts{Work: len(s.Work), LookRight: len(s.LookRight), Untested: len(s.Untested), Fix: len(s.Fix), Relay: len(s.Relay)}
+	out := status{Parts: []statusPart{}}
+	out.Counts = counts{Work: len(s.Work), LookRight: len(s.LookRight), Untested: len(s.Untested), Fix: len(s.Fix), Relay: len(s.Relay)}
 	subjects := map[judge.ExposureID]string{}
 	for _, rt := range p.Routes {
 		subjects[rt.Exposure.ID] = rt.Subject
-		out.Routes = append(out.Routes, routeOf(p, rt))
 	}
-	out.Status.Parts = []statusPart{}
 	for _, part := range reachability.StatusParts(s, func(id judge.ExposureID) string { return subjects[id] }) {
 		sp := statusPart{Tone: string(part.Tone), Text: part.Text}
 		if part.Exposure != nil {
 			sp.ExposureID = part.Exposure.String()
 		}
-		out.Status.Parts = append(out.Status.Parts, sp)
+		out.Parts = append(out.Parts, sp)
 	}
+	return out
+}
+
+func pageOf(p reachability.Page) remoteAccess {
+	w := p.Words
+	out := remoteAccess{NothingWanted: p.NothingWanted(), Routes: []route{}, Suggestions: []suggestionView{}, Nodes: []classLine{}}
+	for _, rt := range p.Routes {
+		out.Routes = append(out.Routes, routeOf(p, rt))
+	}
+	out.Status = statusOf(p)
 	out.Card = cardOf(p)
 	if !p.LastRun.IsZero() {
 		run := lastRun{At: p.LastRun, Testers: []nodeName{}}

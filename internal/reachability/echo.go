@@ -70,11 +70,15 @@ func (e *echoes) take(id string) *judge.Arrival {
 }
 
 // Echo answers GET /remote-access/echo/{id}: the answer once, then
-// nothing. It records the arrival, which judge.AcceptEcho weighs.
+// nothing. It records the arrival, which judge.AcceptEcho weighs. A Serve
+// stream arrives at the Serving Node that carried it; anything else at the
+// Controller, through the Relay Node when Via names one.
 func (r *Reachability) Echo(_ context.Context, id string, a api.Arrival) (string, bool) {
-	at := a.Via
-	if at.IsZero() {
-		at = r.cfg.Roster.Self()
+	arrival := judge.Arrival{At: r.cfg.Roster.Self(), Via: a.Via, Source: a.Source}
+	if a.Listener == api.Served {
+		arrival.At = a.Via
+	} else {
+		arrival.Relayed = !a.Via.IsZero()
 	}
-	return r.echoes.fetch(id, judge.Arrival{At: at, Via: a.Via, Source: a.Source}, r.now())
+	return r.echoes.fetch(id, arrival, r.now())
 }

@@ -95,6 +95,9 @@ type Config struct {
 	// written beside now: subtitles.Writing.
 	Writing func(ctx context.Context, r storage.Reader[file], fs []files.ID) (map[files.ID]bool, error)
 	Roster  Roster
+	// Open is each Node whose network class reads Open in r, which
+	// another Node dials directly: reachability's OpenIn.
+	Open func(ctx context.Context, r storage.Reader[file]) (map[role.NodeID]bool, error)
 	// Videos is the Admin's video extensions, which say a file's
 	// companions.
 	Videos func(ctx context.Context, r storage.Reader[file]) (media.Videos, error)

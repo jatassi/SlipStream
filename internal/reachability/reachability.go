@@ -49,6 +49,9 @@ type Config struct {
 	// URLs on server to want and runs also in the same Write.
 	PlexURLs func(ctx context.Context, server link.ServerID, want []string,
 		also func(ctx context.Context, tx *storage.Tx[storage.Library]) error) (PlexApplied, error)
+	// DNSRecheck is timings.relaying.dns_recheck: how often the Set up a
+	// Relay Node dialog reads its DNS step again.
+	DNSRecheck time.Duration
 }
 
 // PlexApplied is what PlexURLs did.
@@ -76,27 +79,13 @@ type CertSource interface {
 	State(name string) *judge.CertState
 }
 
-// UnwiredRelay, UnwiredCerts and UnwiredPlexURLs answer zero values until
-// the root lane of the wave that builds each one wires it and deletes them.
-var (
-	UnwiredRelay    RelaySource = unwiredRelay{}
-	UnwiredCerts    CertSource  = unwiredCerts{}
-	UnwiredPlexURLs             = func(context.Context, link.ServerID, []string, func(context.Context, *storage.Tx[storage.Library]) error) (PlexApplied, error) {
-		return PlexApplied{}, nil
-	}
-)
+// UnwiredRelay answers no Relay Node until the root lane of the wave that
+// builds it wires it and deletes it.
+var UnwiredRelay RelaySource = unwiredRelay{}
 
 type unwiredRelay struct{}
 
 func (unwiredRelay) Live(role.NodeID) (RelayLive, bool) { return RelayLive{}, false }
-
-type unwiredCerts struct{}
-
-func (unwiredCerts) Name(context.Context, storage.Reader[storage.Library]) (string, error) {
-	return "", nil
-}
-
-func (unwiredCerts) State(string) *judge.CertState { return nil }
 
 // Roster is what reachability reads of the Nodes: *nodes.Service.
 type Roster interface {

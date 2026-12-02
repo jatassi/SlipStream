@@ -33,7 +33,7 @@ func (s service) Read(ctx context.Context, req *netv1.ReadRequest) (*netv1.ReadR
 }
 
 func (s service) Resolve(ctx context.Context, req *netv1.ResolveRequest) (*netv1.ResolveResponse, error) {
-	return s.n.resolve(ctx, req.GetHost()), nil
+	return s.n.resolve(ctx, req), nil
 }
 
 func (s service) Dial(ctx context.Context, req *netv1.DialRequest) (*netv1.DialResponse, error) {

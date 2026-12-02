@@ -6,6 +6,7 @@ import (
 
 	"github.com/jatassi/slipstream/internal/mediaservers"
 	tv1 "github.com/jatassi/slipstream/internal/pb/slipstream/transfer/v1"
+	"github.com/jatassi/slipstream/internal/role"
 	"github.com/jatassi/slipstream/internal/roots"
 	"github.com/jatassi/slipstream/internal/storing"
 	"github.com/jatassi/slipstream/internal/transfers"
@@ -84,7 +85,7 @@ type RouteFacts struct {
 	// for none.
 	Last tv1.Route
 	// Direct: either end is the Controller, so the Node link carries the
-	// copy when no dial does.
+	// copy when no dial does, or reads Open, so the other end dials it.
 	Direct bool
 	// Relay is the Relay Node, nil while none is assigned.
 	Relay *transfers.RelayEnd
@@ -94,6 +95,7 @@ type RouteFacts struct {
 
 type pairRoute struct {
 	RouteFacts
+	ends     [2]role.NodeID
 	from, to string
 }
 

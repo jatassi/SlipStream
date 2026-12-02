@@ -199,6 +199,9 @@ service MediaServerLinkService {
   // Exposed reads what a server in this Node's intent reports about its
   // use away from home. It writes nothing to the server.
   rpc Exposed(ExposedRequest) returns (ExposedResponse);
+  // SetCustom sets a Plex server's custom server access URLs to urls, the
+  // whole list, through PUT /:/prefs.
+  rpc SetCustom(SetCustomRequest) returns (SetCustomResponse);
   // Members makes, changes and lists the users of a Jellyfin or Emby
   // server in this Node's intent for Media Server access, with the API key
   // this Node holds. The rpc layer logs no request body.
@@ -296,6 +299,18 @@ message ExposedResponse {
   // allowed_networks is Plex's allowedNetworks, one entry per address or
   // network.
   repeated string allowed_networks = 8;
+}
+
+message SetCustomRequest {
+  bytes server_id = 1;
+  // settings_version is as on AdvanceRequest.
+  int64 settings_version = 2;
+  repeated string urls = 3;
+}
+
+message SetCustomResponse {
+  // problem is set when the server failed the call.
+  Problem problem = 1;
 }
 
 // PlexMapping is Plex's /myplex/account mapping state.

@@ -28,6 +28,10 @@ type Served struct {
 	Files *[32]byte
 }
 
+func (s *Served) validFor(name string, now time.Time) bool {
+	return s != nil && s.Name == name && now.Before(s.NotAfter)
+}
+
 // Window is the renewal window ARI suggested, and when it was read.
 type Window struct{ Start, End, ReadAt time.Time }
 
@@ -54,10 +58,16 @@ type Attempt struct {
 // Cause is typed, so Health and the dialog each choose their sentence.
 type Cause struct {
 	Kind CauseKind
+	// Host and Port are what the CA couldn't connect to: the Relay Node by
+	// name and 443.
 	Host string
 	Port uint16
 	// Record is the CAA record that refused the CA.
 	Record string
+	// Files and Path are the check the certificate files failed and the
+	// file it failed on.
+	Files FilesErrorKind
+	Path  string
 	// Detail is the CA's problem detail, for the log only.
 	Detail string
 }
@@ -72,7 +82,6 @@ const (
 	CauseNoTLSALPN
 	CauseDirectory
 	CauseFiles
-	CauseExpired
 )
 
 // Stage is what Health, the API, the dialog and the Tasks page read of
@@ -95,6 +104,8 @@ const (
 type NameCheck struct {
 	Ready  bool
 	Reason NameReason
+	// Relay is the Relay Node's name, which a failed validation names.
+	Relay string
 	// Record is the CAA record behind a CAA reason.
 	Record string
 }
