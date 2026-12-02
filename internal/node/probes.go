@@ -2,10 +2,13 @@ package node
 
 import (
 	"context"
+	"net/netip"
 	"os"
 	"time"
 
+	"github.com/jatassi/slipstream/internal/install"
 	"github.com/jatassi/slipstream/internal/node/internal/host"
+	"github.com/jatassi/slipstream/internal/relaying"
 	"github.com/jatassi/slipstream/internal/role"
 )
 
@@ -75,8 +78,34 @@ func (n *Node) listenerUp() (role.Fit, role.ProbeReason) {
 
 func (n *Node) ffmpegRuns() (role.Fit, role.ProbeReason) { return n.proofs.Runs() }
 
-// publicPort has no verdict until the relay binds its listeners.
-func (*Node) publicPort() (role.Fit, role.ProbeReason) { return 0, "" }
+func (n *Node) publicPort() (role.Fit, role.ProbeReason) {
+	var public, ifaces []netip.Addr
+	if n.env.Install == install.Docker {
+		public, ifaces = n.addresses()
+	}
+	return relaying.ProbePublicPort(n.env.Net, n.cfg.Relaying, n.relay.Bound(), n.env.Install, public, ifaces)
+}
+
+// addresses is what STUN last reported of this Node and every address
+// its interfaces hold, read without leaving the machine.
+func (n *Node) addresses() (public, ifaces []netip.Addr) {
+	f, err := n.network.Facts(context.Background(), nil, 0, true)
+	if err != nil {
+		n.log.Warn("couldn't read this Node's addresses for the public-port probe", "err", err.Error())
+		return nil, nil
+	}
+	for _, a := range f.STUN {
+		if a.Mapped.IsValid() {
+			public = append(public, a.Mapped.Addr().Unmap())
+		}
+	}
+	for _, i := range f.Interfaces {
+		for _, a := range i.Addrs {
+			ifaces = append(ifaces, a.Prefix.Addr().Unmap())
+		}
+	}
+	return public, ifaces
+}
 
 // writable creates dir when it is missing, then writes a file in it and
 // removes it.
