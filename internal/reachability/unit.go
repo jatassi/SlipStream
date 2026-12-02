@@ -4,10 +4,12 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net"
 	"net/netip"
 	"net/url"
 	"slices"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -30,6 +32,9 @@ type loaded struct {
 	origins  origins
 	stored   map[role.NodeID]stored
 	pins     map[role.NodeID]netip.Addr
+	// table is the Relay Node's, and cert the certificate's name.
+	table judge.Table
+	cert  string
 }
 
 var errNoAddress = tasks.SkipOwned("Skipped because SlipStream has no Address. Set Address to the https:// name outsiders use.")
@@ -54,7 +59,13 @@ func (r *Reachability) load(ctx context.Context, id judge.ExposureID) (loaded, b
 		if l.stored, err = storedIn(ctx, q); err != nil {
 			return err
 		}
-		l.pins, err = pinsIn(ctx, q)
+		if l.pins, err = pinsIn(ctx, q); err != nil {
+			return err
+		}
+		if l.table, err = r.Table(ctx, rd); err != nil {
+			return err
+		}
+		l.cert, err = r.cfg.Certs.Name(ctx, rd)
 		return err
 	})
 	if errors.Is(err, storage.ErrNoRows) {
@@ -114,6 +125,9 @@ func (r *Reachability) runUnit(ctx context.Context, u tasks.Unit, _ *tasks.Progr
 	if !ok {
 		return err
 	}
+	if l.exposure.Kind == judge.NamedPort && l.table.Holder.IsZero() {
+		return nil
+	}
 	ctx, cancel := context.WithTimeout(ctx, r.cfg.Timings.Unit)
 	defer cancel()
 	g, err := r.gather(ctx, l)
@@ -143,19 +157,23 @@ type gathered struct {
 
 func (r *Reachability) gather(ctx context.Context, l loaded) (*gathered, error) {
 	origin, label := l.origins.of(l.exposure)
-	e := judge.Exposure{ID: l.exposure.ID, Kind: l.exposure.Kind, Server: l.exposure.Server, Public: l.public}
+	e := relayedOf(l.row)
+	e.Public = l.public
 	g := &gathered{
-		host: l.public.Hostname(), scheme: l.public.Scheme, fresh: map[role.NodeID]netmodel.NetworkFacts{}, r: r,
+		fresh: map[role.NodeID]netmodel.NetworkFacts{}, r: r,
 		f: judge.Facts{
-			Rules: r.cfg.Rules, Origin: judge.Origin{Node: origin, Label: label},
-			Nodes: map[role.NodeID]netmodel.NetworkFacts{}, Paired: map[netip.Addr]role.NodeID{},
+			Rules: r.cfg.Rules, Nodes: map[role.NodeID]netmodel.NetworkFacts{}, Paired: map[netip.Addr]role.NodeID{},
 			Pins: l.pins, Churn: map[role.NodeID]bool{},
 		},
 	}
-	if e.Kind == judge.UIPortal {
+	if l.public != nil {
+		g.host, g.scheme = l.public.Hostname(), l.public.Scheme
+	}
+	switch e.Kind {
+	case judge.UIPortal:
 		e.Local = r.cfg.WebPort()
 		g.f.Origin.Serving = r.cfg.Roster.Serving(role.Serving)
-	} else {
+	case judge.MediaServer:
 		rec := l.origins.servers[e.Server]
 		g.kind, g.ident = string(rec.Kind), rec.Identity
 		doc, err := r.serverFacts(ctx, l.row, rec)
@@ -164,7 +182,13 @@ func (r *Reachability) gather(ctx context.Context, l loaded) (*gathered, error) 
 		}
 		g.server, g.f.Server = &doc, &doc.Facts
 		e.Local = doc.Local
+	case judge.NamedPort:
+		origin, label, g.scheme = e.Port.Target, judge.RunsOn, "tcp"
+		if ap, err := netip.ParseAddrPort(e.Port.Local); err == nil {
+			e.Local = ap.Port()
+		}
 	}
+	g.f.Origin.Node, g.f.Origin.Label = origin, label
 	g.f.Exposure = e
 	r.mu.Lock()
 	for n, c := range r.churn {
@@ -174,7 +198,36 @@ func (r *Reachability) gather(ctx context.Context, l loaded) (*gathered, error) 
 	if err := g.readNodes(ctx, l, origin); err != nil {
 		return nil, err
 	}
+	g.f.Relay = g.relay(l)
 	return g, nil
+}
+
+// relay is the Relay Node as this unit sees it, nil while no Node has
+// Relaying: its standing, its addresses from its facts, its live listeners
+// and sessions, the table, and for the UI and portal the certificate.
+func (g *gathered) relay(l loaded) *judge.Relay {
+	r, t := g.r, l.table
+	if t.Holder.IsZero() {
+		return nil
+	}
+	addrs := addrsOf(r.cfg.Rules, g.f.Nodes[t.Holder], l.pins[t.Holder])
+	rel := &judge.Relay{
+		Node: t.Holder, Name: l.origins.live[t.Holder], Standing: judge.RelayAway, Public4: addrs.Public4, Global6: addrs.Global6,
+		Forwards: map[judge.ExposureID]judge.Forward{}, Leg: map[judge.ExposureID]judge.LegResult{},
+	}
+	if r.cfg.Roster.InStep(t.Holder) {
+		rel.Standing = judge.RelayInStep
+	}
+	for _, f := range t.Forwards {
+		rel.Forwards[f.Exposure] = f
+	}
+	if live, ok := r.cfg.Relay.Live(t.Holder); ok {
+		rel.Listeners, rel.Links = live.Listeners, live.Links
+	}
+	if g.f.Exposure.Kind == judge.UIPortal && l.cert != "" {
+		rel.Cert = r.cfg.Certs.State(l.cert)
+	}
+	return rel
 }
 
 // serverFacts is what the Media Server publishes now, or what it last did
@@ -204,6 +257,7 @@ func serverDocFrom(x mediaservers.Exposure, rec mediaservers.Record) serverDoc {
 			doc.Local = x.Exposed.Local.Port()
 		}
 		doc.Facts.Custom = x.Exposed.Custom
+		doc.Facts.AllowedNetworks = allowedNetworks(x.Exposed.AllowedNetworks)
 		if m := x.Exposed.Mapping; m != nil {
 			doc.Facts.Mapping = &judge.PlexMapping{State: m.State, Error: m.Error, Pending: m.Pending, Public: m.Public}
 		}
@@ -223,6 +277,37 @@ func serverDocFrom(x mediaservers.Exposure, rec mediaservers.Record) serverDoc {
 	return doc
 }
 
+// allowedNetworks parses Plex's list, each entry an address, a CIDR prefix
+// or an address and netmask, and drops the ones that are none of these.
+func allowedNetworks(raw []string) []netip.Prefix {
+	var out []netip.Prefix
+	for _, s := range raw {
+		s = strings.TrimSpace(s)
+		addr, mask, masked := strings.Cut(s, "/")
+		a, err := netip.ParseAddr(addr)
+		if err != nil {
+			continue
+		}
+		a = a.Unmap()
+		bits := a.BitLen()
+		if masked {
+			if m, err := netip.ParseAddr(mask); err == nil {
+				ones, size := net.IPMask(m.AsSlice()).Size()
+				if size == 0 {
+					continue
+				}
+				bits = ones
+			} else if bits, err = strconv.Atoi(mask); err != nil {
+				continue
+			}
+		}
+		if p, err := a.Prefix(bits); err == nil {
+			out = append(out, p)
+		}
+	}
+	return out
+}
+
 // readNodes reads the origin's and every in-step Node's facts and its
 // lookup of the public host, all at once.
 func (g *gathered) readNodes(ctx context.Context, l loaded, origin role.NodeID) error {
@@ -237,7 +322,9 @@ func (g *gathered) readNodes(ctx context.Context, l loaded, origin role.NodeID) 
 		g.f.Candidates = append(g.f.Candidates, c)
 		if !c.InStep {
 			if s, ok := l.stored[c.Node]; ok && s.read && c.Node != origin {
+				mu.Lock()
 				g.f.Nodes[c.Node] = s.facts
+				mu.Unlock()
 			}
 			continue
 		}
@@ -298,6 +385,9 @@ func (g *gathered) readNode(ctx context.Context, c judge.Candidate, ports []uint
 	fresh, err := netmodel.ParseFacts(c.Node, resp.GetFacts(), r.cfg.Rules, r.now())
 	if err != nil {
 		return netmodel.NetworkFacts{}, nil, err
+	}
+	if g.host == "" {
+		return fresh, nil, nil
 	}
 	dns, err := r.resolve(ctx, c.Node, g.host)
 	if err != nil {

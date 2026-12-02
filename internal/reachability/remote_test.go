@@ -1,15 +1,20 @@
 package reachability_test
 
 import (
+	"database/sql"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/netip"
+	"net/url"
+	"reflect"
 	"slices"
 	"testing"
 	"testing/synctest"
 	"time"
 
 	"github.com/jatassi/slipstream/internal/health"
+	"github.com/jatassi/slipstream/internal/providers/plextv"
 	"github.com/jatassi/slipstream/internal/reachability"
 	"github.com/jatassi/slipstream/internal/reachability/judge"
 	"github.com/jatassi/slipstream/internal/reachability/judge/judgetest"
@@ -402,6 +407,195 @@ func TestTheIntentMapsWhatADirectRouteNeeds(t *testing.T) {
 				}
 				if sent(w.Calls(), judgetest.Atlas, "Read") == 0 {
 					t.Error("the setting's change didn't check atlas's routes again")
+				}
+			})
+		})
+	}
+}
+
+// conn is plex.tv's listing of a custom URL at a on Plex's port.
+func conn(a netip.Addr) plextv.Connection {
+	ap := netip.AddrPortFrom(a, 32400)
+	return plextv.Connection{URI: &url.URL{Scheme: "https", Host: ap.String()}, Protocol: "https", Address: a.String(), Port: 32400, IPv6: a.Is6()}
+}
+
+// relayed wants b's Exposure through relay-fra, with the certificate valid
+// for the UI and portal, and checks it again once relay-fra forwards it.
+func relayed(t *testing.T, w *reachabilitytest.World, b *judgetest.B) judge.ExposureID {
+	t.Helper()
+	f := b.Facts()
+	w.Relays(judgetest.RelayFra)
+	var e reachability.Exposure
+	switch f.Exposure.Kind {
+	case judge.NamedPort:
+		e.ID = f.Exposure.ID
+		p := f.Exposure.Port
+		exec(t, w, `INSERT INTO reachability_exposure (id, kind, wanted_at, relayed, transport, public_port, target_node_id, local_addr)
+			VALUES (?, 'named-port', 1, 1, ?, ?, ?, ?)`, e.ID, map[judge.Transport]string{judge.TCP: "tcp", judge.UDP: "udp"}[p.Transport], p.Public, p.Target, p.Local)
+	case judge.UIPortal:
+		w.Cert(f.Exposure.Public.Hostname(), true)
+		address(t, w, f.Exposure.Public.String())
+		named, err := w.Reach.Want(t.Context(), w.Admin, reachability.Wanted{Kind: judge.UIPortal})
+		if err != nil {
+			t.Fatal(err)
+		}
+		e = named.Exposure
+	case judge.MediaServer:
+		e = wantPlex(t, w, b, judgetest.Atlas)
+	}
+	exec(t, w, "UPDATE reachability_exposure SET relayed = 1 WHERE id = ?", e.ID)
+	w.RelayUp(judgetest.RelayFra, e.ID)
+	runNow(t, w)
+	return e.ID
+}
+
+// stored is id's stored result, a named port's included, which the page
+// doesn't list yet.
+func stored(t *testing.T, w *reachabilitytest.World, id judge.ExposureID) (judge.Judged, bool) {
+	t.Helper()
+	var raw string
+	err := w.Lib.QueryRowContext(t.Context(), "SELECT judged FROM reachability_result WHERE exposure_id = ?", id).Scan(&raw)
+	if errors.Is(err, sql.ErrNoRows) {
+		return judge.Judged{}, false
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	j, err := judge.Decode([]byte(raw))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return j, true
+}
+
+func TestARelayedRouteIsJudgedThroughTheRelay(t *testing.T) {
+	home6 := netip.MustParseAddr("2001:db8:1::20")
+	for _, c := range []struct {
+		name  string
+		shape func() *judgetest.B
+		play  func(*reachabilitytest.World)
+		// away is a Node that goes away after the first check.
+		away role.NodeID
+		// fix is the deciding fix, empty for a folded route.
+		fix judge.FixID
+	}{
+		{
+			name: "a relayed route stays judged with a Node away", shape: func() *judgetest.B { return judgetest.RelayedUI().Inside() },
+			away: judgetest.Den,
+		},
+		{
+			name: "a relayed UI and portal reads Reachable through a tester", shape: judgetest.RelayedUI,
+		},
+		{
+			name: "the relay's own connection failing reads connection.leg", shape: judgetest.RelayedUI,
+			play: func(w *reachabilitytest.World) {
+				w.Site(judgetest.RelayFra, func(s *reachabilitytest.Site) { s.Player = judgetest.Closed })
+			},
+			fix: judge.FixConnectionLeg,
+		},
+		{
+			name: "a published home IPv6 that connects reads dns.bypass6", shape: judgetest.RelayedPlex,
+			play: func(w *reachabilitytest.World) {
+				w.Published(conn(judgetest.RelayIP), conn(home6))
+			},
+			fix: judge.FixBypass6,
+		},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				b := c.shape()
+				w := world(t, b)
+				if c.play != nil {
+					c.play(w)
+				}
+				id := relayed(t, w, b)
+				if !c.away.IsZero() {
+					w.Away(c.away, true)
+					runNow(t, w)
+				}
+				j, judged := stored(t, w, id)
+				var fix judge.FixID
+				if f := j.Fix(); f != nil {
+					fix = f.ID
+				}
+				if !judged || fix != c.fix || j.Folded() != (c.fix == "") {
+					t.Fatalf("judged %v, folded %v, fix %q; want fix %q", judged, j.Folded(), fix, c.fix)
+				}
+			})
+		})
+	}
+}
+
+// A move reads the new relay's names and plex.tv's listing as they stand.
+func TestAMoveReadsWhatNamesTheNewRelay(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		ui, pl := judgetest.RelayedUI(), judgetest.RelayedPlex()
+		w := world(t, ui)
+		relayed(t, w, ui)
+		relayed(t, w, pl)
+		names, err := w.Reach.RelayedNames(t.Context())
+		if err != nil || !slices.Equal(names, []string{"slipstream.example.com"}) {
+			t.Fatalf("relayed names %v, %v; want only the certificate's", names, err)
+		}
+		for _, c := range []struct {
+			name    string
+			answers []netip.Addr
+			want    bool
+		}{
+			{"the relay's address alone", []netip.Addr{judgetest.RelayIP}, true},
+			{"an old address beside it", []netip.Addr{judgetest.RelayIP, judgetest.HomeWAN}, false},
+		} {
+			w.Site(judgetest.RelayFra, func(s *reachabilitytest.Site) { s.A, s.AAAA = c.answers, nil })
+			if only, err := w.Reach.NamesOnly(t.Context(), judgetest.RelayFra, names); err != nil || only != c.want {
+				t.Errorf("%s: names only the relay %v, %v; want %v", c.name, only, err, c.want)
+			}
+		}
+		for _, c := range []struct {
+			name   string
+			listed []plextv.Connection
+			want   bool
+		}{
+			{"plex.tv lists no relay URL", nil, false},
+			{"plex.tv lists the relay's URL", []plextv.Connection{conn(judgetest.RelayIP)}, true},
+		} {
+			w.Published(c.listed...)
+			runNow(t, w)
+			if listed, err := w.Reach.PlexListsNew(t.Context(), judgetest.RelayFra); err != nil || listed != c.want {
+				t.Errorf("%s: plex.tv lists relay-fra %v, %v; want %v", c.name, listed, err, c.want)
+			}
+		}
+	})
+}
+
+// The certificate's name gate reads the relay's standing, its 443
+// listener, the forward and its own lookup of the name.
+func TestTheCertificateRouteReadsTheRelay(t *testing.T) {
+	for _, c := range []struct {
+		name string
+		play func(*reachabilitytest.World)
+		want judge.RouteCheck
+	}{
+		{name: "a relay that forwards the name", want: judge.RouteCheck{Assigned: true, Standing: judge.RelayInStep, Listening: true, Forward: true,
+			Name: judge.NameCheck{Verdict: judge.NamesOnlyRelay}}},
+		{name: "a relay offline", play: func(w *reachabilitytest.World) { w.Away(judgetest.RelayFra, true) },
+			want: judge.RouteCheck{Assigned: true, Standing: judge.RelayAway, Listening: true, Forward: true}},
+		{name: "a relay that binds nothing", play: func(w *reachabilitytest.World) { w.RelayUp(judgetest.RelayFra) },
+			want: judge.RouteCheck{Assigned: true, Standing: judge.RelayInStep, Forward: true, Name: judge.NameCheck{Verdict: judge.NamesOnlyRelay}}},
+		{name: "no relay", play: func(w *reachabilitytest.World) { w.Relays() }},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				b := judgetest.RelayedUI()
+				w := world(t, b)
+				relayed(t, w, b)
+				w.Site(judgetest.RelayFra, func(s *reachabilitytest.Site) { s.A, s.AAAA = []netip.Addr{judgetest.RelayIP}, nil })
+				if c.play != nil {
+					c.play(w)
+				}
+				got, err := w.Reach.CertificateRoute(t.Context(), "slipstream.example.com", "letsencrypt.org")
+				got.Name.Want = judge.RelayAddrs{}
+				if err != nil || !reflect.DeepEqual(got, c.want) {
+					t.Fatalf("got %+v, %v; want %+v", got, err, c.want)
 				}
 			})
 		})
