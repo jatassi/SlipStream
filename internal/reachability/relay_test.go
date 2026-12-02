@@ -235,26 +235,44 @@ func TestTheRelaySetupReadsEachStep(t *testing.T) {
 }
 
 func TestRelayingPlexPublishesItAtTheRelay(t *testing.T) {
-	synctest.Test(t, func(t *testing.T) {
-		b := judgetest.RelayedPlex()
-		w := world(t, b)
-		synctest.Wait()
-		pairRelay(t, w)
-		id := plex(t, w, "Plex", judgetest.Atlas)
-		synctest.Wait()
-		e, err := w.Reach.Want(t.Context(), w.Admin, reachability.Wanted{Kind: judge.MediaServer, Server: id, Public: "http://203.0.113.50:32400"})
-		if err != nil {
-			t.Fatal(err)
-		}
-		synctest.Wait()
-		w.RelayUp(judgetest.RelayFra, e.ID)
-		got, err := w.Reach.SetRelayed(t.Context(), w.Admin, e.ID, true)
-		synctest.Wait()
-		if err != nil || got.Public.String() != judgetest.RelayPlexURL {
-			t.Fatalf("relaying Plex answers %+v, %v; want it published at %s", got.Exposure, err, judgetest.RelayPlexURL)
-		}
-		if rt := w.Route(t, "Plex"); rt.Public != judgetest.RelayPlexURL {
-			t.Fatalf("Plex is published at %s, want %s", rt.Public, judgetest.RelayPlexURL)
-		}
-	})
+	for _, tc := range []struct {
+		name string
+		// unread is whether relay-fra is out of step until Plex is
+		// relayed, so SlipStream relays Plex before it has read the
+		// relay's address.
+		unread bool
+	}{
+		{"relay's address read first", false},
+		{"relay's address read after relaying", true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				b := judgetest.RelayedPlex()
+				w := world(t, b)
+				synctest.Wait()
+				w.Away(judgetest.RelayFra, tc.unread)
+				pairRelay(t, w)
+				id := plex(t, w, "Plex", judgetest.Atlas)
+				synctest.Wait()
+				e, err := w.Reach.Want(t.Context(), w.Admin, reachability.Wanted{Kind: judge.MediaServer, Server: id, Public: "http://203.0.113.50:32400"})
+				if err != nil {
+					t.Fatal(err)
+				}
+				synctest.Wait()
+				w.RelayUp(judgetest.RelayFra, e.ID)
+				if _, err := w.Reach.SetRelayed(t.Context(), w.Admin, e.ID, true); err != nil {
+					t.Fatal(err)
+				}
+				synctest.Wait()
+				w.Away(judgetest.RelayFra, false)
+				if _, err := w.Reach.RunNow(t.Context(), storage.NewUUID(), nil); err != nil {
+					t.Fatal(err)
+				}
+				synctest.Wait()
+				if rt := w.Route(t, "Plex"); rt.Public != judgetest.RelayPlexURL {
+					t.Fatalf("Plex is published at %s, want %s", rt.Public, judgetest.RelayPlexURL)
+				}
+			})
+		})
+	}
 }
