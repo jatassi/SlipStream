@@ -11,6 +11,7 @@ import (
 	"io"
 	"net"
 	"net/netip"
+	"slices"
 	"sync"
 	"testing"
 	"testing/synctest"
@@ -18,6 +19,7 @@ import (
 
 	"google.golang.org/protobuf/proto"
 
+	"github.com/jatassi/slipstream/fakes/fault"
 	"github.com/jatassi/slipstream/internal/link"
 	"github.com/jatassi/slipstream/internal/link/internal/wire"
 	"github.com/jatassi/slipstream/internal/link/linktest"
@@ -333,6 +335,131 @@ func TestASplicedLaneCarriesOnlyCiphertext(t *testing.T) {
 			t.Fatal("the relay copied the marker in plaintext")
 		}
 	})
+}
+
+// spliceable connects q and has its Workers pin each other.
+func spliceable(t *testing.T, q *linktest.Quad) (w, peer *linktest.Node) {
+	t.Helper()
+	q.Connect(t)
+	w, peer = q.Workers[0], q.Workers[1]
+	w.Trust.Set(peer.Key, link.Pinned{})
+	peer.Trust.Set(w.Key, link.Pinned{})
+	return w, peer
+}
+
+// useRelays opens a relay use on n and waits until each of relays is live.
+func useRelays(t *testing.T, n *linktest.Node, relays ...link.Key) {
+	t.Helper()
+	changes := n.Subscribe(t.Context())
+	t.Cleanup(n.UseRelay())
+	for c := range changes {
+		if _, live := c.State.(link.Live); live {
+			relays = slices.DeleteFunc(relays, func(k link.Key) bool { return k == c.Key })
+		}
+		if len(relays) == 0 {
+			return
+		}
+	}
+}
+
+// The Worker keeps its peer as Spliceable while the direct path refuses.
+// Once direct attempts have failed for DirectAfter its keeper splices
+// through the relay, and once the path opens a direct attempt replaces
+// the spliced session and the keeper lets go of the relay.
+func TestADirectSessionReplacesASplicedOne(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		q := linktest.NewQuad(t, linktest.Side{}, [2]linktest.Side{{}, {}}, linktest.Side{})
+		w, peer := spliceable(t, q)
+		useRelays(t, peer, q.Relay.Key)
+		path := q.Net.Path(linktest.WorkerAddr, linktest.OtherWorkerAddr)
+		if _, err := path.Set(fault.Rule{Fault: fault.Refuse{}}); err != nil {
+			t.Fatal(err)
+		}
+		changes := w.Subscribe(t.Context())
+		start := time.Now()
+		w.Keep(link.Target{Key: peer.Key, Addresses: peer.Target().Addresses, Spliceable: true})
+		live := linktest.AwaitLive(t, changes, peer.Key)
+		if live.Via != q.Relay.Key || time.Since(start) < linktest.DirectAfter {
+			t.Fatalf("%v after the first attempt the session is %+v, want it spliced through the relay no sooner than %v", time.Since(start), live, linktest.DirectAfter)
+		}
+		path.Clear("")
+		if live := linktest.AwaitLive(t, changes, peer.Key); live.Via != (link.Key{}) {
+			t.Fatalf("after the path opened the session is %+v, want it direct", live)
+		}
+		for c := range changes {
+			if c.Key == q.Relay.Key && c.State == (link.Down{}) {
+				break
+			}
+		}
+		if live, ok := peer.State(w.Key).(link.Live); !ok || live.Via != (link.Key{}) {
+			t.Fatalf("the peer's session is %+v, want it direct", peer.State(w.Key))
+		}
+	})
+}
+
+// Each row opens sessions between the Workers in order, through the
+// current relay, the draining one or direct, and reads which one both
+// sides keep: a higher rank wins whichever came first, and between equal
+// ranks the session the lower key dialed.
+func TestBothSidesKeepTheBestRankedSession(t *testing.T) {
+	type open int
+	const (
+		direct open = iota
+		current
+		draining
+		currentFromPeer
+	)
+	for _, tc := range []struct {
+		name  string
+		opens []open
+		via   func(current, draining link.Key) link.Key
+		// byLower: the kept session is the one the lower key dialed, else
+		// the one the first Worker dialed.
+		byLower bool
+	}{
+		{name: "a splice doesn't replace a direct session", opens: []open{direct, current}, via: func(_, _ link.Key) link.Key { return link.Key{} }},
+		{name: "the current relay replaces the draining one", opens: []open{draining, current}, via: func(c, _ link.Key) link.Key { return c }},
+		{name: "the draining relay doesn't replace the current one", opens: []open{current, draining}, via: func(c, _ link.Key) link.Key { return c }},
+		{name: "two splices through one relay keep the lower key's", opens: []open{current, currentFromPeer}, via: func(c, _ link.Key) link.Key { return c }, byLower: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				q := linktest.NewQuad(t, linktest.Side{}, [2]linktest.Side{{}, {}}, linktest.Side{})
+				drainer := linktest.Start(t, q.Net, "draining relay", []netip.Addr{netip.MustParseAddr("127.0.0.6")}, linktest.Side{})
+				drainer.RelaySplices(func(link.Key, link.Key) bool { return true })
+				cur, drain := q.Relay.Target(), drainer.Target()
+				w, peer := spliceable(t, q)
+				for _, n := range []*linktest.Node{w, peer} {
+					n.Trust.Set(drainer.Key, link.Pinned{})
+					drainer.Trust.Set(n.Key, link.Pinned{})
+					n.SetRelays(link.Relays{Current: &cur, Draining: &drain})
+					useRelays(t, n, cur.Key, drain.Key)
+				}
+				for _, o := range tc.opens {
+					switch o {
+					case direct:
+						changes := w.Subscribe(t.Context())
+						w.Keep(peer.Target())
+						linktest.AwaitLive(t, changes, peer.Key)
+					case current:
+						_ = w.SpliceSessionVia(t.Context(), peer.Key, cur.Key)
+					case draining:
+						_ = w.SpliceSessionVia(t.Context(), peer.Key, drain.Key)
+					case currentFromPeer:
+						_ = peer.SpliceSessionVia(t.Context(), w.Key, cur.Key)
+					}
+				}
+				synctest.Wait()
+				wantVia := tc.via(cur.Key, drain.Key)
+				wDialed := !tc.byLower || bytes.Compare(w.Key[:], peer.Key[:]) < 0
+				atW, okW := w.State(peer.Key).(link.Live)
+				atPeer, okPeer := peer.State(w.Key).(link.Live)
+				if !okW || !okPeer || atW.Via != wantVia || atPeer.Via != wantVia || atW.Dialed != wDialed || atPeer.Dialed == wDialed {
+					t.Fatalf("the Worker keeps %+v and its peer %+v, want both via %s with the Worker dialing %v", atW, atPeer, wantVia.Fingerprint(), wDialed)
+				}
+			})
+		})
+	}
 }
 
 // header is a stream that reads b and nothing else.

@@ -21,6 +21,7 @@ import (
 	"strings"
 	"sync"
 	"sync/atomic"
+	"time"
 
 	"connectrpc.com/connect/v2"
 	"connectrpc.com/connect/v2/connecthttp"
@@ -34,8 +35,12 @@ import (
 // Network is where the link dials. Production passes the OS network and
 // the simulation tier a fault.Host.
 type Network interface {
+	// Listen takes "tcp", "tcp4", "tcp6" and "unix".
 	Listen(network, address string) (net.Listener, error)
 	DialContext(ctx context.Context, network, address string) (net.Conn, error)
+	// DialFrom dials from local. A local address the host no longer holds
+	// fails the dial.
+	DialFrom(ctx context.Context, network string, local netip.Addr, address string) (net.Conn, error)
 }
 
 // PairFunc answers a peer's Pair. The link calls it for a peer admitted as
@@ -45,10 +50,13 @@ type PairFunc func(ctx context.Context, peer Key, req *linkv1.PairRequest) (*lin
 type Config struct {
 	Key PrivateKey
 	// Node is this Node's build. Hello sends Advertised as its addresses.
-	Node     NodeInfo
-	Timings  Timings
-	Settings Settings
-	Net      Network
+	Node    NodeInfo
+	Timings Timings
+	// DirectAfter is how long direct attempts to a Spliceable target fail
+	// before its keeper splices, timings.relaying.direct_after.
+	DirectAfter time.Duration
+	Settings    Settings
+	Net         Network
 	// Rand is the Node's seeded link stream, safe for concurrent draws.
 	Rand  *rand.Rand
 	Trust Trust
@@ -102,6 +110,7 @@ type Link struct {
 	laneTraffic map[Key]*traffic
 	relays      Relays
 	relayUses   int
+	dialing     Dialing
 
 	spliceAdmit atomic.Pointer[SpliceAdmit]
 }

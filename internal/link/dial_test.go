@@ -21,6 +21,8 @@ import (
 type dial struct {
 	at   time.Duration
 	addr string
+	// from is the source a dial named, empty for an unbound one.
+	from string
 }
 
 // recorder notes when each dial starts, counted from its creation.
@@ -31,11 +33,21 @@ type recorder struct {
 	dials []dial
 }
 
-func (r *recorder) DialContext(ctx context.Context, network, address string) (net.Conn, error) {
+func (r *recorder) note(d dial) {
 	r.mu.Lock()
-	r.dials = append(r.dials, dial{time.Since(r.start), address})
-	r.mu.Unlock()
+	defer r.mu.Unlock()
+	d.at = time.Since(r.start)
+	r.dials = append(r.dials, d)
+}
+
+func (r *recorder) DialContext(ctx context.Context, network, address string) (net.Conn, error) {
+	r.note(dial{addr: address})
 	return r.Network.DialContext(ctx, network, address)
+}
+
+func (r *recorder) DialFrom(ctx context.Context, network string, local netip.Addr, address string) (net.Conn, error) {
+	r.note(dial{addr: address, from: local.String()})
+	return r.Network.DialFrom(ctx, network, local, address)
 }
 
 func (r *recorder) seen() []dial {
@@ -47,6 +59,9 @@ func (r *recorder) seen() []dial {
 var (
 	controller6 = netip.MustParseAddr("fd00::2")
 	worker6     = netip.MustParseAddr("fd00::3")
+	// stable6 is the Worker's second IPv6 address, which its IPv6 dials
+	// leave from only when Dialing names it.
+	stable6 = netip.MustParseAddr("fd00::13")
 )
 
 // dualStack is a Controller and a Worker with both families, the Worker
@@ -55,7 +70,7 @@ func dualStack(t *testing.T) (n *fault.Network, controller, worker *linktest.Nod
 	n = fault.NewNetwork()
 	dials = &recorder{start: time.Now()}
 	controller = linktest.Start(t, n, "controller", []netip.Addr{controller6, linktest.ControllerAddr}, linktest.Side{})
-	worker = linktest.Start(t, n, "worker", []netip.Addr{worker6, linktest.WorkerAddr}, linktest.Side{
+	worker = linktest.Start(t, n, "worker", []netip.Addr{worker6, stable6, linktest.WorkerAddr}, linktest.Side{
 		Net: func(h *fault.Host) link.Network { dials.Network = h; return dials },
 	})
 	controller.Trust.Set(worker.Key, link.Pinned{})
@@ -63,39 +78,68 @@ func dualStack(t *testing.T) (n *fault.Network, controller, worker *linktest.Nod
 	return n, controller, worker, dials
 }
 
-func TestStalledIPv6FallsBackToIPv4AfterFallbackDelay(t *testing.T) {
-	synctest.Test(t, func(t *testing.T) {
-		n, controller, worker, dials := dualStack(t)
-		if _, err := n.Path(worker6, controller6).Set(fault.Rule{Fault: fault.Stall{}}); err != nil {
-			t.Fatal(err)
-		}
-		changes := worker.Subscribe(t.Context())
-		worker.Keep(controller.Target())
-		live := linktest.AwaitLive(t, changes, controller.Key)
-		want := []dial{{0, "[fd00::2]:8485"}, {300 * time.Millisecond, "127.0.0.2:8485"}}
-		if got := dials.seen(); !slices.Equal(got, want) {
-			t.Fatalf("dials %v, want %v", got, want)
-		}
-		if live.Remote != netip.MustParseAddrPort("127.0.0.2:8485") {
-			t.Fatalf("the session's remote is %v", live.Remote)
-		}
-	})
+// Each row has the Worker keep the Controller, which listens on both
+// families, and reads the dials of the first 5 s and the session they
+// made, if any.
+func TestTheRaceDialsTheFamiliesAndSourceItIsSet(t *testing.T) {
+	v6, v4 := "[fd00::2]:8485", "127.0.0.2:8485"
+	for _, tc := range []struct {
+		name    string
+		dialing link.Dialing
+		stall6  bool
+		dials   []dial
+		local   netip.Addr
+		remote  string
+	}{
+		{name: "IPv6 stalls and IPv4 joins after fallback_delay", stall6: true, dials: []dial{{0, v6, ""}, {300 * time.Millisecond, v4, ""}}, local: linktest.WorkerAddr, remote: v4},
+		{name: "IPv6 connects and IPv4 is never dialed", dials: []dial{{0, v6, ""}}, local: worker6, remote: v6},
+		{name: "IPv4 only", dialing: link.Dialing{Family: link.FamilyIPv4}, dials: []dial{{0, v4, ""}}, local: linktest.WorkerAddr, remote: v4},
+		{name: "IPv6 only, stalled", dialing: link.Dialing{Family: link.FamilyIPv6}, stall6: true, dials: []dial{{0, v6, ""}}},
+		{name: "IPv6 leaves from the stable address", dialing: link.Dialing{Source6: stable6}, dials: []dial{{0, v6, "fd00::13"}}, local: stable6, remote: v6},
+		{
+			name:    "a stable address the host doesn't hold fails IPv6 and IPv4 joins at once",
+			dialing: link.Dialing{Source6: netip.MustParseAddr("fd00::99")},
+			dials:   []dial{{0, v6, "fd00::99"}, {0, v4, ""}},
+			local:   linktest.WorkerAddr,
+			remote:  v4,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				n, controller, worker, dials := dualStack(t)
+				if tc.stall6 {
+					for _, from := range []netip.Addr{worker6, stable6} {
+						if _, err := n.Path(from, controller6).Set(fault.Rule{Fault: fault.Stall{}}); err != nil {
+							t.Fatal(err)
+						}
+					}
+				}
+				worker.SetDialing(tc.dialing)
+				worker.Keep(controller.Target())
+				time.Sleep(5 * time.Second)
+				if got := dials.seen(); !slices.Equal(got, tc.dials) {
+					t.Fatalf("dials %v, want %v", got, tc.dials)
+				}
+				expectRunning(t, worker.State(controller.Key), tc.local, tc.remote)
+			})
+		})
+	}
 }
 
-func TestAnsweringIPv6MakesNoIPv4Dial(t *testing.T) {
-	synctest.Test(t, func(t *testing.T) {
-		_, controller, worker, dials := dualStack(t)
-		changes := worker.Subscribe(t.Context())
-		worker.Keep(controller.Target())
-		live := linktest.AwaitLive(t, changes, controller.Key)
-		time.Sleep(time.Second)
-		if got, want := dials.seen(), []dial{{0, "[fd00::2]:8485"}}; !slices.Equal(got, want) {
-			t.Fatalf("dials %v, want %v", got, want)
-		}
-		if live.Remote != netip.MustParseAddrPort("[fd00::2]:8485") {
-			t.Fatalf("the session's remote is %v", live.Remote)
-		}
-	})
+// expectRunning checks st is Live from local to remote, or with remote
+// empty, that it isn't Live.
+func expectRunning(t *testing.T, st link.State, local netip.Addr, remote string) {
+	t.Helper()
+	live, ok := st.(link.Live)
+	switch {
+	case remote == "" && ok:
+		t.Fatalf("a session went live from %v", live.Local)
+	case remote == "":
+	case !ok:
+		t.Fatal("no session went live")
+	case live.Local.Addr() != local || live.Remote.String() != remote:
+		t.Fatalf("the session runs %v to %v, want from %v to %s", live.Local, live.Remote, local, remote)
+	}
 }
 
 // After a drop the Worker re-dials once the first draw from its link
@@ -125,7 +169,7 @@ func TestRedialAfterADrop(t *testing.T) {
 		path.Clear("")
 		linktest.AwaitLive(t, changes, controller.Key)
 		got := dials.seen()
-		if want := []dial{{0, "127.0.0.2:8485"}, {35*time.Second + 580305161, "127.0.0.2:8485"}}; down != 35*time.Second || !slices.Equal(got, want) {
+		if want := []dial{{0, "127.0.0.2:8485", ""}, {35*time.Second + 580305161, "127.0.0.2:8485", ""}}; down != 35*time.Second || !slices.Equal(got, want) {
 			t.Fatalf("down at %v, dials %v", down, got)
 		}
 	})
@@ -189,10 +233,10 @@ func TestSupersededHelloBacksOffAtRedialMaxAndLogsOnce(t *testing.T) {
 			t.Fatalf("warnings %q, want %q", got, want)
 		}
 		if got := dials.seen(); !slices.Equal(got, []dial{
-			{0, "127.0.0.3:8485"},
-			{52304516711, "127.0.0.3:8485"},
-			{101256348671, "127.0.0.3:8485"},
-			{153521574840, "127.0.0.3:8485"},
+			{0, "127.0.0.3:8485", ""},
+			{52304516711, "127.0.0.3:8485", ""},
+			{101256348671, "127.0.0.3:8485", ""},
+			{153521574840, "127.0.0.3:8485", ""},
 		}) {
 			t.Fatalf("dials %v", got)
 		}
@@ -389,4 +433,81 @@ func TestRefusedHelloIsDownWithTheReason(t *testing.T) {
 			t.Fatalf("after Drop the Worker saw %+v, want one Change to Down", got)
 		}
 	})
+}
+
+// osNet is the OS network, as the Node's composition root passes it.
+type osNet struct{}
+
+func (osNet) Listen(network, address string) (net.Listener, error) {
+	return new(net.ListenConfig).Listen(context.Background(), network, address) //nolint:wrapcheck // the OS's own error
+}
+
+func (osNet) DialContext(ctx context.Context, network, address string) (net.Conn, error) {
+	return new(net.Dialer).DialContext(ctx, network, address) //nolint:wrapcheck // the OS's own error
+}
+
+func (osNet) DialFrom(ctx context.Context, network string, local netip.Addr, address string) (net.Conn, error) {
+	d := net.Dialer{LocalAddr: net.TCPAddrFromAddrPort(netip.AddrPortFrom(local, 0))}
+	return d.DialContext(ctx, network, address) //nolint:wrapcheck // the OS's own error
+}
+
+// serveOS serves n's link on an OS listener at address and returns its
+// address.
+func serveOS(t *testing.T, n *linktest.Node, network, address string) (netip.AddrPort, error) {
+	ln, err := osNet{}.Listen(network, address)
+	if err != nil {
+		return netip.AddrPort{}, err
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan error, 1)
+	serve := n.Serve(ln)
+	go func() { done <- serve(ctx) }()
+	t.Cleanup(func() {
+		cancel()
+		if err := <-done; err != nil {
+			t.Errorf("serve: %v", err)
+		}
+	})
+	return netip.MustParseAddrPort(ln.Addr().String()), nil
+}
+
+// The Worker dials over the OS network to a Controller on 127.0.0.1 and,
+// where the host has IPv6, on ::1. A Worker whose stable address is ::1
+// connects from it over IPv6. A stable address the host doesn't hold
+// fails the IPv6 leg, and IPv4 connects in its place, never IPv6 unbound.
+// On a host with no IPv6 both connect over IPv4.
+func TestDialFromLeavesFromTheStableAddress(t *testing.T) {
+	loopback6 := netip.IPv6Loopback()
+	for _, tc := range []struct {
+		name   string
+		source netip.Addr
+		ipv6   bool
+	}{
+		{name: "the stable address", source: loopback6, ipv6: true},
+		{name: "an address the host doesn't hold", source: netip.MustParseAddr("2001:db8::5")},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			p := linktest.New(t, linktest.Side{}, linktest.Side{Net: func(*fault.Host) link.Network { return osNet{} }})
+			v4, err := serveOS(t, p.Controller, "tcp4", "127.0.0.1:0")
+			if err != nil {
+				t.Fatal(err)
+			}
+			v6, err := serveOS(t, p.Controller, "tcp6", "[::1]:0")
+			has6 := err == nil
+			if !has6 {
+				v6 = netip.AddrPortFrom(loopback6, v4.Port())
+			}
+			changes := p.Worker.Subscribe(t.Context())
+			p.Worker.SetDialing(link.Dialing{Source6: tc.source})
+			p.Worker.Keep(link.Target{Key: p.Controller.Key, Addresses: addresses(t, v6.String(), v4.String())})
+			live := linktest.AwaitLive(t, changes, p.Controller.Key)
+			want := v4.Addr()
+			if tc.ipv6 && has6 {
+				want = loopback6
+			}
+			if live.Local.Addr() != want {
+				t.Fatalf("the session runs from %v to %v, want from %v", live.Local, live.Remote, want)
+			}
+		})
+	}
 }
