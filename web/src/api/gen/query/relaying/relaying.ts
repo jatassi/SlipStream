@@ -15,7 +15,6 @@ import type {
   GetNodeRelay409,
   GetNodeRelay422,
   GetNodeRelay500,
-  GetNodeRelay501,
   RelayingRelay,
 } from "../../model";
 
@@ -69,7 +68,6 @@ export const getGetNodeRelaySuspenseQueryOptions = <
     | GetNodeRelay409
     | GetNodeRelay422
     | GetNodeRelay500
-    | GetNodeRelay501
   >,
 >(
   id: string,
@@ -106,7 +104,6 @@ export type GetNodeRelaySuspenseQueryError = ErrorType<
   | GetNodeRelay409
   | GetNodeRelay422
   | GetNodeRelay500
-  | GetNodeRelay501
 >;
 
 export function useGetNodeRelaySuspense<
@@ -118,7 +115,6 @@ export function useGetNodeRelaySuspense<
     | GetNodeRelay409
     | GetNodeRelay422
     | GetNodeRelay500
-    | GetNodeRelay501
   >,
 >(
   id: string,
@@ -139,7 +135,6 @@ export function useGetNodeRelaySuspense<
     | GetNodeRelay409
     | GetNodeRelay422
     | GetNodeRelay500
-    | GetNodeRelay501
   >,
 >(
   id: string,
@@ -160,7 +155,6 @@ export function useGetNodeRelaySuspense<
     | GetNodeRelay409
     | GetNodeRelay422
     | GetNodeRelay500
-    | GetNodeRelay501
   >,
 >(
   id: string,
@@ -185,7 +179,6 @@ export function useGetNodeRelaySuspense<
     | GetNodeRelay409
     | GetNodeRelay422
     | GetNodeRelay500
-    | GetNodeRelay501
   >,
 >(
   id: string,
