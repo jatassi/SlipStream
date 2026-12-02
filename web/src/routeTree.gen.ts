@@ -78,6 +78,7 @@ import { Route as AppNodesNodeIdLogSettingsRouteImport } from "./routes/_app/nod
 import { Route as AppNodesNodeIdLogsRouteImport } from "./routes/_app/nodes/$nodeId/logs";
 import { Route as AppNodesNodeIdMediaServersRouteImport } from "./routes/_app/nodes/$nodeId/media-servers";
 import { Route as AppNodesNodeIdNetworkRouteImport } from "./routes/_app/nodes/$nodeId/network";
+import { Route as AppNodesNodeIdRelayRouteImport } from "./routes/_app/nodes/$nodeId/relay";
 import { Route as AppNodesNodeIdRolesRouteImport } from "./routes/_app/nodes/$nodeId/roles";
 import { Route as AppNodesNodeIdSearchingRouteImport } from "./routes/_app/nodes/$nodeId/searching";
 import { Route as AppNodesNodeIdTorrentClientRouteImport } from "./routes/_app/nodes/$nodeId/torrent-client";
@@ -461,6 +462,11 @@ const AppNodesNodeIdNetworkRoute = AppNodesNodeIdNetworkRouteImport.update({
   path: "/network",
   getParentRoute: () => AppNodesNodeIdRouteRoute,
 } as any);
+const AppNodesNodeIdRelayRoute = AppNodesNodeIdRelayRouteImport.update({
+  id: "/relay",
+  path: "/relay",
+  getParentRoute: () => AppNodesNodeIdRouteRoute,
+} as any);
 const AppNodesNodeIdRolesRoute = AppNodesNodeIdRolesRouteImport.update({
   id: "/roles",
   path: "/roles",
@@ -711,6 +717,7 @@ export interface FileRoutesByFullPath {
   "/nodes/$nodeId/logs": typeof AppNodesNodeIdLogsRoute;
   "/nodes/$nodeId/media-servers": typeof AppNodesNodeIdMediaServersRoute;
   "/nodes/$nodeId/network": typeof AppNodesNodeIdNetworkRoute;
+  "/nodes/$nodeId/relay": typeof AppNodesNodeIdRelayRoute;
   "/nodes/$nodeId/roles": typeof AppNodesNodeIdRolesRoute;
   "/nodes/$nodeId/searching": typeof AppNodesNodeIdSearchingRoute;
   "/nodes/$nodeId/torrent-client": typeof AppNodesNodeIdTorrentClientRoute;
@@ -803,6 +810,7 @@ export interface FileRoutesByTo {
   "/nodes/$nodeId/logs": typeof AppNodesNodeIdLogsRoute;
   "/nodes/$nodeId/media-servers": typeof AppNodesNodeIdMediaServersRoute;
   "/nodes/$nodeId/network": typeof AppNodesNodeIdNetworkRoute;
+  "/nodes/$nodeId/relay": typeof AppNodesNodeIdRelayRoute;
   "/nodes/$nodeId/roles": typeof AppNodesNodeIdRolesRoute;
   "/nodes/$nodeId/searching": typeof AppNodesNodeIdSearchingRoute;
   "/nodes/$nodeId/torrent-client": typeof AppNodesNodeIdTorrentClientRoute;
@@ -904,6 +912,7 @@ export interface FileRoutesById {
   "/_app/nodes/$nodeId/logs": typeof AppNodesNodeIdLogsRoute;
   "/_app/nodes/$nodeId/media-servers": typeof AppNodesNodeIdMediaServersRoute;
   "/_app/nodes/$nodeId/network": typeof AppNodesNodeIdNetworkRoute;
+  "/_app/nodes/$nodeId/relay": typeof AppNodesNodeIdRelayRoute;
   "/_app/nodes/$nodeId/roles": typeof AppNodesNodeIdRolesRoute;
   "/_app/nodes/$nodeId/searching": typeof AppNodesNodeIdSearchingRoute;
   "/_app/nodes/$nodeId/torrent-client": typeof AppNodesNodeIdTorrentClientRoute;
@@ -1007,6 +1016,7 @@ export interface FileRouteTypes {
     | "/nodes/$nodeId/logs"
     | "/nodes/$nodeId/media-servers"
     | "/nodes/$nodeId/network"
+    | "/nodes/$nodeId/relay"
     | "/nodes/$nodeId/roles"
     | "/nodes/$nodeId/searching"
     | "/nodes/$nodeId/torrent-client"
@@ -1099,6 +1109,7 @@ export interface FileRouteTypes {
     | "/nodes/$nodeId/logs"
     | "/nodes/$nodeId/media-servers"
     | "/nodes/$nodeId/network"
+    | "/nodes/$nodeId/relay"
     | "/nodes/$nodeId/roles"
     | "/nodes/$nodeId/searching"
     | "/nodes/$nodeId/torrent-client"
@@ -1199,6 +1210,7 @@ export interface FileRouteTypes {
     | "/_app/nodes/$nodeId/logs"
     | "/_app/nodes/$nodeId/media-servers"
     | "/_app/nodes/$nodeId/network"
+    | "/_app/nodes/$nodeId/relay"
     | "/_app/nodes/$nodeId/roles"
     | "/_app/nodes/$nodeId/searching"
     | "/_app/nodes/$nodeId/torrent-client"
@@ -1733,6 +1745,13 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof AppNodesNodeIdNetworkRouteImport;
       parentRoute: typeof AppNodesNodeIdRouteRoute;
     };
+    "/_app/nodes/$nodeId/relay": {
+      id: "/_app/nodes/$nodeId/relay";
+      path: "/relay";
+      fullPath: "/nodes/$nodeId/relay";
+      preLoaderRoute: typeof AppNodesNodeIdRelayRouteImport;
+      parentRoute: typeof AppNodesNodeIdRouteRoute;
+    };
     "/_app/nodes/$nodeId/roles": {
       id: "/_app/nodes/$nodeId/roles";
       path: "/roles";
@@ -2016,6 +2035,7 @@ interface AppNodesNodeIdRouteRouteChildren {
   AppNodesNodeIdLogsRoute: typeof AppNodesNodeIdLogsRoute;
   AppNodesNodeIdMediaServersRoute: typeof AppNodesNodeIdMediaServersRoute;
   AppNodesNodeIdNetworkRoute: typeof AppNodesNodeIdNetworkRoute;
+  AppNodesNodeIdRelayRoute: typeof AppNodesNodeIdRelayRoute;
   AppNodesNodeIdRolesRoute: typeof AppNodesNodeIdRolesRoute;
   AppNodesNodeIdSearchingRoute: typeof AppNodesNodeIdSearchingRoute;
   AppNodesNodeIdTorrentClientRoute: typeof AppNodesNodeIdTorrentClientRoute;
@@ -2031,6 +2051,7 @@ const AppNodesNodeIdRouteRouteChildren: AppNodesNodeIdRouteRouteChildren = {
   AppNodesNodeIdLogsRoute: AppNodesNodeIdLogsRoute,
   AppNodesNodeIdMediaServersRoute: AppNodesNodeIdMediaServersRoute,
   AppNodesNodeIdNetworkRoute: AppNodesNodeIdNetworkRoute,
+  AppNodesNodeIdRelayRoute: AppNodesNodeIdRelayRoute,
   AppNodesNodeIdRolesRoute: AppNodesNodeIdRolesRoute,
   AppNodesNodeIdSearchingRoute: AppNodesNodeIdSearchingRoute,
   AppNodesNodeIdTorrentClientRoute: AppNodesNodeIdTorrentClientRoute,

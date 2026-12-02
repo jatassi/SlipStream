@@ -12,6 +12,8 @@ import { TaskCadence } from "../tasks/task-cadence";
 import { Button } from "../ui/button";
 import { Tray } from "../ui/tray";
 import { SettingField, SettingGroup } from "../ui/setting-field";
+import { CertificateTray, loadCertificate } from "./certificate";
+// oxlint-disable-next-line import/max-dependencies -- the section lays out its settings, the task cadence and the Certificate heading
 import type { SettingsSection } from "./section";
 
 const keys = {
@@ -63,6 +65,9 @@ function RemoteAccessSection() {
           {field(keys.stunServers)}
         </SettingGroup>
       </Tray>
+      <Tray title="Certificate">
+        <CertificateTray />
+      </Tray>
     </div>
   );
 }
@@ -73,6 +78,7 @@ export const remoteAccessSection: SettingsSection = {
   load: async (queryClient) => {
     await Promise.all([
       freshQuery(queryClient, getGetRemoteAccessSettingsSuspenseQueryOptions()),
+      loadCertificate(queryClient),
       ensureQuery(queryClient, getListTasksSuspenseQueryOptions()),
     ]);
   },
