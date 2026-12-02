@@ -42,7 +42,7 @@ func Routes(r *api.Router) {
 	}, setCertificateName)
 	api.Register(o, api.Admin, api.Op{
 		ID: "setCertificateSource", Method: http.MethodPut, Path: "/certificates/source",
-		Summary: "Choose where the certificate comes from: Let's Encrypt, another CA or files",
+		Summary: "Choose where the certificate comes from: lets-encrypt, other-ca or files",
 		Status:  http.StatusOK, Errors: []*api.Code{directoryNotHTTPS, eabIncomplete, notBuiltYet},
 	}, setCertificateSource)
 	api.Register(o, api.Admin, api.Op{

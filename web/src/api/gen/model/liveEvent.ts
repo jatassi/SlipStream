@@ -1,4 +1,5 @@
 import type { LiveEventBackupsChanged } from "./liveEventBackupsChanged.ts";
+import type { LiveEventCertificatesChanged } from "./liveEventCertificatesChanged.ts";
 import type { LiveEventConversionsChanged } from "./liveEventConversionsChanged.ts";
 import type { LiveEventConversionsLive } from "./liveEventConversionsLive.ts";
 import type { LiveEventDownloadClientsChanged } from "./liveEventDownloadClientsChanged.ts";
@@ -70,6 +71,7 @@ import type { LiveEventWorksTypeChanged } from "./liveEventWorksTypeChanged.ts";
 
 export type LiveEvent =
   | LiveEventBackupsChanged
+  | LiveEventCertificatesChanged
   | LiveEventConversionsChanged
   | LiveEventConversionsLive
   | LiveEventDownloadClientsChanged

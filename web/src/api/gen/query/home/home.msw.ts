@@ -928,6 +928,16 @@ export const getGetHomeResponseMock = (
     ),
     today: { imported: faker.number.int({ min: 0 }), upgraded: faker.number.int({ min: 0 }) },
   },
+  relay: faker.helpers.arrayElement([
+    {
+      name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      nodeId: faker.string.uuid(),
+      routes: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+        () => faker.string.alpha({ length: { min: 10, max: 20 } }),
+      ),
+    },
+    null,
+  ]),
   ...overrideResponse,
 });
 
