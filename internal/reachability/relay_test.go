@@ -276,3 +276,29 @@ func TestRelayingPlexPublishesItAtTheRelay(t *testing.T) {
 		})
 	}
 }
+
+func TestNamingTheCertificateChecksTheRelayedUIAgain(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		w, _ := relayedPlex(t)
+		address(t, w, "https://slipstream.example.com")
+		named, err := w.Reach.Want(t.Context(), w.Admin, reachability.Wanted{Kind: judge.UIPortal})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := w.Reach.SetRelayed(t.Context(), w.Admin, named.ID, true); err != nil {
+			t.Fatal(err)
+		}
+		synctest.Wait()
+		w.Calls()
+		w.Cert("slipstream.example.com", false)
+		synctest.Wait()
+		if calls := w.Calls(); sent(calls, judgetest.Atlas, "Read") == 0 {
+			t.Fatalf("the UI wasn't checked again once the certificate was named: %v", calls)
+		}
+		w.Cert("slipstream.example.com", true)
+		synctest.Wait()
+		if calls := w.Calls(); sent(calls, judgetest.Atlas, "Read") != 0 {
+			t.Fatalf("checked again with the certificate's name unchanged: %v", calls)
+		}
+	})
+}

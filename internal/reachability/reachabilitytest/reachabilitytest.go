@@ -97,6 +97,8 @@ type World struct {
 	live      map[role.NodeID]reachability.RelayLive
 	cert      *judge.CertState
 	published []plextv.Connection
+	// certChanged wakes Run when Cert names the certificate.
+	certChanged chan struct{}
 }
 
 var events = []live.Event{
@@ -121,14 +123,15 @@ func New(t *testing.T, b *judgetest.B, cfg Config) *World {
 	t.Helper()
 	f := b.Facts()
 	w := &World{
-		Lib:     storagetest.Library(t, secret.Schema(), identity.Schema(), nodes.Schema(), works.Schema(), roots.Schema(), mediaservers.Schema(), tasks.Schema(), reachability.Schema()),
-		Rules:   f.Rules,
-		Hub:     live.NewHub(events),
-		sites:   map[role.NodeID]Site{},
-		away:    map[role.NodeID]bool{},
-		removed: map[role.NodeID]bool{},
-		wake:    make(chan struct{}),
-		live:    map[role.NodeID]reachability.RelayLive{},
+		Lib:         storagetest.Library(t, secret.Schema(), identity.Schema(), nodes.Schema(), works.Schema(), roots.Schema(), mediaservers.Schema(), tasks.Schema(), reachability.Schema()),
+		Rules:       f.Rules,
+		Hub:         live.NewHub(events),
+		sites:       map[role.NodeID]Site{},
+		away:        map[role.NodeID]bool{},
+		removed:     map[role.NodeID]bool{},
+		wake:        make(chan struct{}),
+		certChanged: make(chan struct{}, 1),
+		live:        map[role.NodeID]reachability.RelayLive{},
 	}
 	w.fetch = w.echo
 	if cfg.Fetch != nil {
@@ -273,6 +276,10 @@ func (w *World) Cert(name string, valid bool) {
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	w.cert = &judge.CertState{Name: name, Valid: valid, NotAfter: judgetest.Expires.AddDate(1, 0, 0)}
+	select {
+	case w.certChanged <- struct{}{}:
+	default:
+	}
 }
 
 // Published is plex.tv's listing of every Plex from now on.
@@ -527,6 +534,8 @@ func (c certs) Name(context.Context, storage.Reader[storage.Library]) (string, e
 	}
 	return c.w.cert.Name, nil
 }
+
+func (c certs) Changed(context.Context) <-chan struct{} { return c.w.certChanged }
 
 func (c certs) State(name string) *judge.CertState {
 	c.w.mu.Lock()

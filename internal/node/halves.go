@@ -414,7 +414,7 @@ func (n *Node) startController(ctx context.Context) error {
 		Changed:      reachability.ChangedEvent.Bind(n.hub),
 		Now:          time.Now,
 		Relay:        lateRelays{&relays},
-		Certs:        certSource{&certs},
+		Certs:        certSource{&certs, n.hub},
 		PlexURLs:     publishRelay(servers),
 		DNSRecheck:   n.cfg.Timings.Relaying.DNSRecheck,
 	})
@@ -573,7 +573,7 @@ func (n *Node) startController(ctx context.Context) error {
 		Endpoints: n.cfg.Endpoints.Certificates,
 		NameReady: func(ctx context.Context, name string) (certificates.NameCheck, error) {
 			rc, err := reach.CertificateRoute(ctx, name, "")
-			return nameCheckOf(rc, relayName(side)), err
+			return nameCheckOf(rc, relayName(side), n.relayClient.Targets), err
 		},
 		Shown: func(ctx context.Context, rd storage.Reader[storage.Library]) (bool, error) {
 			t, err := reach.Table(ctx, rd)
@@ -1252,10 +1252,17 @@ func transferReadiness(clients *downloadclients.Clients) func(context.Context, s
 
 // certSource is the certificate reachability's table and Set up a Relay
 // Node dialog read, through certs once the Controller opened it.
-type certSource struct{ certs **certificates.Certificates }
+type certSource struct {
+	certs **certificates.Certificates
+	hub   *live.Hub
+}
 
 func (c certSource) Name(ctx context.Context, rd storage.Reader[storage.Library]) (string, error) {
 	return certificates.NameIn(ctx, rd)
+}
+
+func (c certSource) Changed(ctx context.Context) <-chan struct{} {
+	return c.hub.Watch(ctx, certificates.ChangedEvent)
 }
 
 func (c certSource) State(name string) *judge.CertState {
@@ -1283,13 +1290,14 @@ func relayName(side *nodes.Service) string {
 }
 
 // nameCheckOf is reachability's route check of the certificate's name as
-// certificates reads it.
-func nameCheckOf(rc judge.RouteCheck, relay string) certificates.NameCheck {
+// certificates reads it. The forward counts once the Controller's own
+// intent targets it, so the relay's connections for it are let in.
+func nameCheckOf(rc judge.RouteCheck, relay string, delivers func([16]byte) bool) certificates.NameCheck {
 	c := certificates.NameCheck{Relay: relay}
 	switch {
 	case !rc.Assigned || rc.Standing != judge.RelayInStep:
 		c.Reason = certificates.RelayAway
-	case !rc.Forward:
+	case !rc.Forward || !delivers([16]byte(rc.Exposure.Bytes())):
 		c.Reason = certificates.NoForward
 	case !rc.Listening:
 		c.Reason = certificates.NoListener

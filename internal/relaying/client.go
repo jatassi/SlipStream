@@ -181,6 +181,17 @@ func relayOf(r *netv1.Relay) *link.Target {
 	return t
 }
 
+// Targets is whether this Node's own intent lists id, so Admit lets in a
+// relay's Forward for it.
+func (c *Client) Targets(id [16]byte) bool {
+	ci := c.intent.Load()
+	if ci == nil {
+		return false
+	}
+	_, ok := ci.targets[id]
+	return ok
+}
+
 // Admit admits a Forward from a relay whose id is one of this Node's own
 // Network intent targets with that transport. Local comes from the intent,
 // never the header.

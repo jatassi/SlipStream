@@ -14,6 +14,7 @@ test.describe.configure({ timeout: 600_000 });
 const settled = { timeout: 180_000 };
 
 const roleBoard = z.object({ basis: z.string() });
+const certificate = z.object({ stage: z.string(), cause: z.string().optional() });
 
 /** atlas's Plex and its UI and portal wanted, and Relaying on no Node, so the dialog gives it. */
 async function nothingRelayed(world: World) {
@@ -81,6 +82,12 @@ async function finish(page: Page, world: World, dialog: Locator) {
     settled,
   );
   await resumed.getByRole("button", { name: "Accept and get the certificate" }).click();
+  await expect
+    .poll(async () => {
+      const { stage, cause } = certificate.parse(await ok(world, "GET", "/api/v1/certificates"));
+      return cause === undefined ? stage : `${stage}: ${cause}`;
+    }, settled)
+    .toBe("valid");
   await resumed
     .getByRole("button", { name: `Use https://${portalName} as your Address` })
     .click(settled);

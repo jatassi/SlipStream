@@ -126,7 +126,10 @@ type RouteCheck struct {
 	// Listening is the 443 listener bound for every family the Relay Node
 	// has.
 	Listening bool
-	// Forward is the table's 443 forward for the name.
-	Forward bool
-	Name    NameCheck
+	// Forward is the table's 443 forward for the name, and Exposure its
+	// id, which the Controller's own intent must list as a target before
+	// the relay's connections for it are let in.
+	Forward  bool
+	Exposure ExposureID
+	Name     NameCheck
 }
