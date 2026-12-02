@@ -23,6 +23,8 @@ import (
 	// database: Windows and a container with TZ set.
 	_ "time/tzdata"
 
+	legolog "github.com/go-acme/lego/v5/log"
+
 	"github.com/jatassi/slipstream/internal/backups"
 	"github.com/jatassi/slipstream/internal/buildinfo"
 	"github.com/jatassi/slipstream/internal/contenttype"
@@ -441,6 +443,7 @@ func (n *Node) start(ctx context.Context) error {
 	}
 	n.logs = log
 	n.rootLog = log.Logger
+	legolog.SetDefault(n.rootLog.With("subsystem", "certificates"))
 	n.log = n.rootLog.With("subsystem", "node")
 	n.stack = newStack(n.log)
 	n.stack.OnStop("lock", func(context.Context) error {

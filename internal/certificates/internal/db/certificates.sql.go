@@ -7,7 +7,35 @@ package db
 
 import (
 	"context"
+
+	"github.com/jatassi/slipstream/internal/storage"
 )
+
+const addAccount = `-- name: AddAccount :exec
+INSERT INTO certificates_account (directory, key_pem) VALUES (?1, ?2)
+ON CONFLICT (directory) DO NOTHING
+`
+
+type AddAccountParams struct {
+	Directory string
+	KeyPem    []byte
+}
+
+func (q *Queries) AddAccount(ctx context.Context, arg AddAccountParams) error {
+	_, err := q.db.ExecContext(ctx, addAccount, arg.Directory, arg.KeyPem)
+	return err
+}
+
+const getAccount = `-- name: GetAccount :one
+SELECT directory, key_pem, uri FROM certificates_account WHERE directory = ?1
+`
+
+func (q *Queries) GetAccount(ctx context.Context, directory string) (CertificatesAccount, error) {
+	row := q.db.QueryRowContext(ctx, getAccount, directory)
+	var i CertificatesAccount
+	err := row.Scan(&i.Directory, &i.KeyPem, &i.Uri)
+	return i, err
+}
 
 const getState = `-- name: GetState :one
 SELECT id, name, source_id, chain_pem, key_pem, not_before, not_after, cert_id, window_start, window_end, window_read_at, files_digest, attempt, cause, cause_host, cause_port, cause_record, retry_at, terms_url, failed_at FROM certificates_state WHERE id = 1
@@ -39,4 +67,85 @@ func (q *Queries) GetState(ctx context.Context) (CertificatesState, error) {
 		&i.FailedAt,
 	)
 	return i, err
+}
+
+const putState = `-- name: PutState :exec
+INSERT INTO certificates_state (
+    id, name, source_id, chain_pem, key_pem, not_before, not_after, cert_id,
+    window_start, window_end, window_read_at, files_digest,
+    attempt, cause, cause_host, cause_port, cause_record, retry_at, terms_url, failed_at
+) VALUES (
+    1, ?1, ?2, ?3, ?4, ?5, ?6, ?7,
+    ?8, ?9, ?10, ?11,
+    ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19
+)
+ON CONFLICT (id) DO UPDATE SET
+    name = excluded.name, source_id = excluded.source_id, chain_pem = excluded.chain_pem,
+    key_pem = excluded.key_pem, not_before = excluded.not_before, not_after = excluded.not_after,
+    cert_id = excluded.cert_id, window_start = excluded.window_start, window_end = excluded.window_end,
+    window_read_at = excluded.window_read_at, files_digest = excluded.files_digest,
+    attempt = excluded.attempt, cause = excluded.cause, cause_host = excluded.cause_host,
+    cause_port = excluded.cause_port, cause_record = excluded.cause_record,
+    retry_at = excluded.retry_at, terms_url = excluded.terms_url, failed_at = excluded.failed_at
+`
+
+type PutStateParams struct {
+	Name         *string
+	SourceID     SourceID
+	ChainPem     []byte
+	KeyPem       []byte
+	NotBefore    storage.Time
+	NotAfter     storage.Time
+	CertID       *string
+	WindowStart  storage.Time
+	WindowEnd    storage.Time
+	WindowReadAt storage.Time
+	FilesDigest  []byte
+	Attempt      string
+	Cause        *string
+	CauseHost    *string
+	CausePort    *int64
+	CauseRecord  *string
+	RetryAt      storage.Time
+	TermsUrl     *string
+	FailedAt     storage.Time
+}
+
+func (q *Queries) PutState(ctx context.Context, arg PutStateParams) error {
+	_, err := q.db.ExecContext(ctx, putState,
+		arg.Name,
+		arg.SourceID,
+		arg.ChainPem,
+		arg.KeyPem,
+		arg.NotBefore,
+		arg.NotAfter,
+		arg.CertID,
+		arg.WindowStart,
+		arg.WindowEnd,
+		arg.WindowReadAt,
+		arg.FilesDigest,
+		arg.Attempt,
+		arg.Cause,
+		arg.CauseHost,
+		arg.CausePort,
+		arg.CauseRecord,
+		arg.RetryAt,
+		arg.TermsUrl,
+		arg.FailedAt,
+	)
+	return err
+}
+
+const setAccountURI = `-- name: SetAccountURI :exec
+UPDATE certificates_account SET uri = ?1 WHERE directory = ?2
+`
+
+type SetAccountURIParams struct {
+	Uri       *string
+	Directory string
+}
+
+func (q *Queries) SetAccountURI(ctx context.Context, arg SetAccountURIParams) error {
+	_, err := q.db.ExecContext(ctx, setAccountURI, arg.Uri, arg.Directory)
+	return err
 }

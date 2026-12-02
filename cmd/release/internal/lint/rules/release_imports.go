@@ -22,10 +22,13 @@ var releaseTargets = []lint.Target{
 
 var forbiddenTrees = []string{"fakes", "cmd/release", "internal/storage/example"}
 
+// forbiddenModules are test servers that only fakes and tests run.
+var forbiddenModules = []string{"github.com/letsencrypt/pebble"}
+
 func init() {
 	lint.Register(lint.Rule{
 		Name:  "release-imports",
-		Doc:   "cmd/slipstream depends on nothing under fakes/, cmd/release or internal/storage/example for any target (ADR 0014)",
+		Doc:   "cmd/slipstream depends on nothing under fakes/, cmd/release or internal/storage/example, nor on Pebble, for any target (ADR 0014)",
 		Check: checkReleaseImports,
 	})
 }
@@ -77,6 +80,11 @@ func checkReleaseImports(repo *lint.Repo) ([]lint.Finding, error) {
 }
 
 func forbidden(module, importPath string) bool {
+	for _, m := range forbiddenModules {
+		if importPath == m || strings.HasPrefix(importPath, m+"/") {
+			return true
+		}
+	}
 	for _, tree := range forbiddenTrees {
 		prefix := module + "/" + tree
 		if importPath == prefix || strings.HasPrefix(importPath, prefix+"/") {

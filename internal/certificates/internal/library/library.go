@@ -5,6 +5,7 @@ package library
 import (
 	"embed"
 
+	"github.com/jatassi/slipstream/internal/certificates/internal/library/internal/db"
 	"github.com/jatassi/slipstream/internal/storage"
 )
 
@@ -16,3 +17,13 @@ var schemaFiles embed.FS
 func Schema() storage.Schema[storage.Library] {
 	return storage.NewSchema[storage.Library]("certificates", schemaFiles)
 }
+
+type (
+	Queries      = db.Queries
+	Row          = db.CertificatesSetting
+	SourceParams = db.SetSourceParams
+	TermsParams  = db.SetTermsParams
+	TuningParams = db.SetTuningParams
+)
+
+func New(r storage.Reader[storage.Library]) *Queries { return db.New(r) }

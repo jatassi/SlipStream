@@ -17,6 +17,7 @@ import (
 	"github.com/jatassi/slipstream/internal/bencode"
 	"github.com/jatassi/slipstream/internal/calendar"
 	"github.com/jatassi/slipstream/internal/calls"
+	"github.com/jatassi/slipstream/internal/certificates"
 	"github.com/jatassi/slipstream/internal/contenttype"
 	"github.com/jatassi/slipstream/internal/conversions"
 	"github.com/jatassi/slipstream/internal/converting"
@@ -149,6 +150,9 @@ type half struct {
 
 	// reachability is Remote access, on a Controller.
 	reachability *reachability.Reachability
+	// certs is the certificate the relayed UI and portal serve, on a
+	// Controller.
+	certs *certificates.Certificates
 
 	// notifications is the Admin's notification connections and the bell,
 	// on a Controller.
@@ -316,16 +320,8 @@ func (n *Node) startController(ctx context.Context) error {
 		Destinations: func(ctx context.Context, r storage.Reader[storage.Library], ids []roots.ID) (map[roots.ID]roots.Destination, error) {
 			return roots.DestinationsIn(ctx, r, ids, stored, side)
 		},
-		RootsMoved: func() <-chan struct{} { return homes.Watch() },
-		Readiness: func(ctx context.Context, rd storage.Reader[storage.Library], node role.NodeID, refs []source.Ref) (map[source.Ref]source.Readiness, error) {
-			out, err := clients.ReadinessIn(ctx, rd, node, refs)
-			if err != nil {
-				return nil, err
-			}
-			library, err := roots.LibraryReadiness(ctx, rd, refs)
-			maps.Copy(out, library)
-			return out, err
-		},
+		RootsMoved:   func() <-chan struct{} { return homes.Watch() },
+		Readiness:    transferReadiness(clients),
 		Moved:        clients.Moved,
 		LowWait:      backups.CopyWaitLimitIn,
 		Gate:         n.narrow(),
@@ -539,6 +535,22 @@ func (n *Node) startController(ctx context.Context) error {
 	n.mediaLink = n.newMediaLink()
 	n.relay = n.newRelay()
 	holding, local, copier, err := n.startHolding(ctx, side.Self(), role.InProcess(controls), dispatch, nil, nil)
+	if err != nil {
+		return err
+	}
+	certs, err := certificates.Open(ctx, certificates.Config{
+		Local:     local,
+		Library:   lib.db,
+		Sealer:    lib.sealer,
+		HTTP:      client,
+		Endpoints: n.cfg.Endpoints.Certificates,
+		NameReady: unwiredNameReady,
+		Shown:     unwiredShown,
+		Tasks:     lateTasks{&scheduler},
+		Changed:   certificates.ChangedEvent.Bind(n.hub),
+		Log:       n.rootLog.With("subsystem", "certificates"),
+		Now:       time.Now,
+	})
 	if err != nil {
 		return err
 	}
@@ -976,7 +988,7 @@ func (n *Node) startController(ctx context.Context) error {
 			Types:    contenttype.Project(opened, func(t contenttype.Library) metadata.Refreshing { return t }),
 			Today:    n.today,
 			Log:      n.rootLog.With("subsystem", "metadata-refresh"),
-		}, found, kept, upgrader), append(append(append(registry.Tasks(), seeding.Task(), servers.RenewalTask(), subtitler.Task(), reach.Task()), pipeline.Tasks()...), n.env.Test.tasks(started)...)...),
+		}, found, kept, upgrader), append(append(append(registry.Tasks(), seeding.Task(), servers.RenewalTask(), subtitler.Task(), reach.Task(), certs.Task()), pipeline.Tasks()...), n.env.Test.tasks(started)...)...),
 		Roster:     side,
 		Zone:       n.zone(),
 		Rand:       n.tasksRand,
@@ -1009,6 +1021,7 @@ func (n *Node) startController(ctx context.Context) error {
 		mediaServersHealth: servers.HealthSource(),
 
 		reachability: reach,
+		certs:        certs,
 
 		notifications: n.notifications,
 
@@ -1182,6 +1195,29 @@ func (c lateConversions) Followed(ctx context.Context, fs ...conversions.Followe
 // lateTasks is the Scheduled tasks once they open: the Media Servers and
 // grabs are made before them, since the tasks' catalog lists their tasks.
 type lateTasks struct{ tasks **tasks.Scheduler }
+
+// transferReadiness is each ref's readiness from its download client,
+// and from the library for refs the library already holds.
+func transferReadiness(clients *downloadclients.Clients) func(context.Context, storage.Reader[storage.Library], role.NodeID, []source.Ref) (map[source.Ref]source.Readiness, error) {
+	return func(ctx context.Context, rd storage.Reader[storage.Library], node role.NodeID, refs []source.Ref) (map[source.Ref]source.Readiness, error) {
+		out, err := clients.ReadinessIn(ctx, rd, node, refs)
+		if err != nil {
+			return nil, err
+		}
+		held, err := roots.LibraryReadiness(ctx, rd, refs)
+		maps.Copy(out, held)
+		return out, err
+	}
+}
+
+// unwiredNameReady and unwiredShown stand in for reachability's
+// certificate route and relayed UI and portal until wave 2's late step
+// wires them and deletes these.
+func unwiredNameReady(context.Context, string) (certificates.NameCheck, error) {
+	return certificates.NameCheck{Reason: certificates.RelayAway}, nil
+}
+
+func unwiredShown(context.Context, storage.Reader[storage.Library]) (bool, error) { return false, nil }
 
 func (t lateTasks) Every(ctx context.Context, id tasks.TaskID) (*int64, error) {
 	return (*t.tasks).Every(ctx, id)

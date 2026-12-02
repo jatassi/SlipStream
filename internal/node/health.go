@@ -3,9 +3,11 @@ package node
 import (
 	"context"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/jatassi/slipstream/internal/backups"
+	"github.com/jatassi/slipstream/internal/certificates"
 	"github.com/jatassi/slipstream/internal/downloadclients"
 	"github.com/jatassi/slipstream/internal/health"
 	"github.com/jatassi/slipstream/internal/imports"
@@ -29,12 +31,14 @@ import (
 // healthCategories is every Health category after Storage, one line each,
 // in the order health.IDs lists them.
 func healthCategories(h *half) []health.Category {
+	remoteAccess := reachability.HealthAbout
+	remoteAccess.Events = append(slices.Clip(remoteAccess.Events), certificates.ChangedEvent)
 	return []health.Category{
 		{About: imports.HealthAbout, Source: h.imports.HealthSource()},
 		{About: nodes.HealthAbout, Source: h.nodes.HealthSource()},
 		{About: downloadclients.HealthAbout, Source: h.clients.HealthSource()},
 		{About: mediaservers.HealthAbout, Source: h.mediaServersHealth},
-		{About: reachability.HealthAbout, Source: health.Join(h.reachability.HealthSource(), h.tasks.HealthSource(health.RemoteAccessID))},
+		{About: remoteAccess, Source: health.Join(h.reachability.HealthSource(), h.tasks.HealthSource(health.RemoteAccessID), h.certs.HealthSource())},
 		{About: trackers.HealthAbout, Source: health.Join(h.trackers.HealthSource(), h.tasks.HealthSource(health.SeedingID))},
 		{About: indexers.HealthAbout, Source: health.Join(h.indexers.HealthSource(), h.tasks.HealthSource(health.IndexersID))},
 		{About: subtitles.HealthAbout, Source: health.Join(h.subtitles.HealthSource(), h.tasks.HealthSource(health.SubtitlesID))},
