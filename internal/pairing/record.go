@@ -203,7 +203,7 @@ func decode(data []byte) (Record, error) {
 	}
 	rec := Record{
 		NodeID:         role.NodeID{UUID: id},
-		Controller:     link.Target{Key: j.Controller.Key, Addresses: addrs},
+		Controller:     link.Target{Key: j.Controller.Key, Addresses: addrs, Spliceable: true},
 		ControllerName: j.Controller.Name,
 		PairedAt:       j.PairedAt,
 	}
