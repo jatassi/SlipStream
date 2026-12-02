@@ -10,6 +10,7 @@ import { IndexerActions } from "./indexer-actions";
 import { IndexerFacts } from "./indexer-facts";
 import { RecentGrabs, RecentQueries } from "./indexer-history";
 import { IndexerMachinery } from "./indexer-machinery";
+import { RelayLine } from "./relay-line";
 import { StatusLine } from "./status-line";
 import { IndexerSwitch } from "./switches";
 
@@ -25,6 +26,7 @@ function Lead({ indexer }: { indexer: IndexersIndexer }) {
         <StatusLine indexer={indexer} />
       </div>
       {indexer.fix !== null && <p className="text-text">{indexer.fix}</p>}
+      <RelayLine indexer={indexer} />
       {indexer.notes.map((note) => (
         <p key={note} className="text-muted">
           {note}

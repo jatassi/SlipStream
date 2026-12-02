@@ -1,21 +1,28 @@
 import { Link } from "@tanstack/react-router";
 
-import type { HomeNeed, HomeSummary, WorksContentType } from "../api/gen/model";
+import type { HomeNeed, HomeRelayOutage, HomeSummary, WorksContentType } from "../api/gen/model";
 import { GrabFailure, failureAnchor } from "../grabs/failure-cards";
 import { type FailedGrab, isFailed, trackStage } from "../grabs/stages";
 import { PendingLink } from "../imports/pending-link";
 import { useCounts } from "../shell/counts";
 import { Icon } from "../ui/icon";
+import { Callout } from "../ui/callout";
 import { List, ListRow } from "../ui/list";
 import { Section } from "../ui/section";
+// oxlint-disable-next-line import/max-dependencies -- Needs you draws failure cards, Signal rows, waiting Callouts, a Relay Node outage, pending imports and Requests
 import { SignalRow } from "../ui/signal-row";
-// oxlint-disable-next-line import/max-dependencies -- Needs you draws failure cards, Signal rows, waiting Callouts, pending imports and Requests
 import { stageLabel } from "../ui/stage-track";
 import { typeOf } from "../works/fields";
 import { Waiting } from "../works/page/waiting";
 import { seeAllLink } from "./jobs";
 import { MoveNeeds } from "./move-need";
-import { delayedRequestsWords, failedCap, needsAnchor, pendingRequestsWords } from "./words";
+import {
+  delayedRequestsWords,
+  failedCap,
+  needsAnchor,
+  pendingRequestsWords,
+  relayOutageWords,
+} from "./words";
 
 // As the Work page does: the first failures as cards, the rest as Signal rows.
 const cardsShown = 3;
@@ -90,30 +97,42 @@ function Failures({ needs }: { needs: readonly HomeNeed[] }) {
   );
 }
 
+function RelayOutage({ relay }: { relay: HomeRelayOutage }) {
+  return (
+    <Callout tone="fail" chip="Relay Node offline" subject={relay.name}>
+      {relayOutageWords(relay)}
+    </Callout>
+  );
+}
+
 /**
- * What only the Admin can resolve: failed Grabs, Grabs that wait on the
+ * What only the Admin can resolve: a Relay Node outage, failed Grabs, Grabs that wait on the
  * Admin in their Work page's words, Moves that failed or wait long to
  * switch, then the pending imports row and the Pending and Delayed Requests
  * lines. It is left out while nothing needs the Admin.
  */
 export function NeedsYou({
   needsYou,
+  relay,
   types,
 }: {
   needsYou: HomeSummary["needsYou"];
+  relay: HomeSummary["relay"];
   types: WorksContentType[];
 }) {
   const counts = useCounts();
   const asides =
     (counts?.pendingImports ?? 0) + (counts?.pendingRequests ?? 0) + (counts?.delayedRequests ?? 0);
   const { rows, moves, failed, waiting } = needsYou;
-  if (rows.length + moves.length + asides === 0) {
+  const outages = relay === null ? 0 : 1;
+  if (rows.length + moves.length + outages + asides === 0) {
     return null;
   }
-  const total = failed + waiting + moves.length;
+  const total = failed + waiting + moves.length + outages;
   return (
     <Section id={needsAnchor} title="Needs you" {...(failed < failedCap && { count: total })}>
       <div className="flex flex-col gap-3">
+        {relay !== null && <RelayOutage relay={relay} />}
         <Failures needs={rows} />
         {rows.map(
           ({ grab, work, wait }) =>
@@ -129,7 +148,7 @@ export function NeedsYou({
         <MoveNeeds needs={moves} />
         <PendingLink preload={false} />
         <RequestLines />
-        {total > rows.length + moves.length && (
+        {total > rows.length + moves.length + outages && (
           <Link to="/activity" preload={false} className={seeAllLink}>
             See all {failed >= failedCap ? `${failedCap}+` : total} in Activity
           </Link>

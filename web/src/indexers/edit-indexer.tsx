@@ -8,6 +8,8 @@ import { EditSettings } from "./edit-settings";
 import { CodeField } from "./fields/captcha";
 import { LimitField, QueryTimeoutField } from "./fields/limit-field";
 import { SearchesAtOnceField } from "./fields/searches-at-once";
+// oxlint-disable-next-line import/max-dependencies -- the form adds the Relay Node line to its fields
+import { RelayLine } from "./relay-line";
 
 function Secrets({ form, indexer }: { form: EditForm; indexer: IndexersIndexer }) {
   if (indexer.kind === "catalog" || indexer.kind === "native") {
@@ -109,6 +111,7 @@ export function EditIndexerDialog({
 }) {
   return (
     <Dialog title={`Edit ${indexer.name}`} open={open} onOpenChange={onOpenChange}>
+      <RelayLine indexer={indexer} />
       <Loaded
         indexer={indexer}
         onDone={() => {
