@@ -62,33 +62,24 @@ async function relayBothRoutes(page: Page) {
 }
 
 /**
- * Plex's write ships unmeasured, so the Admin adds the URLs in Plex by
- * hand, closes the dialog to run the check again, and reopens it where it
- * stood to get the certificate and use the name as the Address.
+ * SlipStream adds the relay's URL to Plex's custom server access URLs, then
+ * the Admin gets the certificate and uses the name as the Address.
  */
-async function finish(page: Page, world: World, dialog: Locator) {
-  const urls = await dialog
-    .getByRole("textbox", { name: "Custom server access URLs" })
-    .inputValue();
-  expect(urls).toContain("http://198.51.100.8:");
-  await world.fw.cue("plex-set-prefs", { customConnections: urls });
-  await dialog.getByRole("button", { name: "Close", exact: true }).click();
-  await expect(dialog).toHaveCount(0);
-  await page.getByRole("button", { name: "Run again", exact: true }).click();
-
-  const { dialog: resumed, steps } = await openSetup(page);
+async function finish(world: World, dialog: Locator) {
+  const steps = dialog.getByRole("list", { name: "Set up a Relay Node" });
+  await dialog.getByRole("button", { name: "Add it", exact: true }).click();
   await expect(steps.getByRole("listitem").filter({ hasText: "Add it to Plex" })).toContainText(
     ", done:",
     settled,
   );
-  await resumed.getByRole("button", { name: "Accept and get the certificate" }).click();
+  await dialog.getByRole("button", { name: "Accept and get the certificate" }).click();
   await expect
     .poll(async () => {
       const { stage, cause } = certificate.parse(await ok(world, "GET", "/api/v1/certificates"));
       return cause === undefined ? stage : `${stage}: ${cause}`;
     }, settled)
     .toBe("valid");
-  await resumed
+  await dialog
     .getByRole("button", { name: `Use https://${portalName} as your Address` })
     .click(settled);
   await expect(steps.getByRole("listitem").last()).toContainText(", done: Done", settled);
@@ -106,7 +97,7 @@ test(
   async ({ adminPage: page, world, playwright }) => {
     await nothingRelayed(world);
     await page.goto("/nodes/remote-access");
-    await finish(page, world, await relayBothRoutes(page));
+    await finish(world, await relayBothRoutes(page));
 
     await passkeyAsPlayer(playwright.chromium, world.manifest, "phone", portalName, world.admin());
     const arrivals = await world.fw
