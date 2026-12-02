@@ -73,19 +73,23 @@ func forwardedFor(header string) netip.Addr {
 	return netip.Addr{}
 }
 
-// clientOf is req's client address and whether it used HTTPS. Over the
-// link they are the Serving Worker's Forwarded address and plain HTTP.
-// Otherwise they are the TCP peer's and this connection's, unless the peer
-// is a trusted proxy: then the address is the rightmost X-Forwarded-For
-// entry that isn't one, and HTTPS is the last X-Forwarded-Proto value. A
-// malformed entry ends the walk at the last proxy seen, never a guess past
-// it.
+// clientOf is req's client address and whether it used HTTPS. Through
+// the Relay Node they are the forwarded connection's, whatever its headers
+// say. Over the link they are the Serving Worker's Forwarded address and
+// plain HTTP. Otherwise they are the TCP peer's and this connection's,
+// unless the peer is a trusted proxy: then the address is the rightmost
+// X-Forwarded-For entry that isn't one, and HTTPS is the last
+// X-Forwarded-Proto value. A malformed entry ends the walk at the last
+// proxy seen, never a guess past it.
 func (ps proxies) clientOf(req *http.Request) (netip.Addr, bool) {
+	peer, _ := netip.ParseAddrPort(req.RemoteAddr)
+	addr, https := peer.Addr().Unmap(), req.TLS != nil
+	if req.Context().Value(relayedKey{}) != nil {
+		return addr, https
+	}
 	if req.Context().Value(servedKey{}) != nil {
 		return forwardedFor(req.Header.Get("Forwarded")), false
 	}
-	peer, _ := netip.ParseAddrPort(req.RemoteAddr)
-	addr, https := peer.Addr().Unmap(), req.TLS != nil
 	if !ps.trust(addr) {
 		return addr, https
 	}

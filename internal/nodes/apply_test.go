@@ -83,7 +83,7 @@ func TestABlockedSetStoresNothing(t *testing.T) {
 		if !ok || len(blocked.Outcome.Checks) != 1 || blocked.Outcome.Checks[0].Reason != nodes.RoleTaken {
 			t.Fatalf("a second relay = %v, want blocked because box relays", err)
 		}
-		if want := "box already relays. Drag Relaying to move it."; blocked.Error() != want {
+		if want := "box already has the Relaying Role. Drag Relaying onto this Node to move it."; blocked.Error() != want {
 			t.Fatalf("the refusal reads %q, want %q", blocked.Error(), want)
 		}
 		if got := c.rolesOf(t, c.svc.Self()); slices.Contains(got, role.Relaying) {

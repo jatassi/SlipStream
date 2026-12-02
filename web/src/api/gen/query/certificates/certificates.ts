@@ -21,7 +21,6 @@ import type {
   AcceptCertificateTerms409,
   AcceptCertificateTerms422,
   AcceptCertificateTerms500,
-  AcceptCertificateTerms501,
   CertificatesCertificate,
   CertificatesSettings,
   FilesInputBody,
@@ -29,37 +28,31 @@ import type {
   GetCertificate403,
   GetCertificate409,
   GetCertificate500,
-  GetCertificate501,
   GetCertificateSettings401,
   GetCertificateSettings403,
   GetCertificateSettings409,
   GetCertificateSettings500,
-  GetCertificateSettings501,
   NameInputBody,
   PatchCertificateSettings401,
   PatchCertificateSettings403,
   PatchCertificateSettings409,
   PatchCertificateSettings422,
   PatchCertificateSettings500,
-  PatchCertificateSettings501,
   SetCertificateFiles401,
   SetCertificateFiles403,
   SetCertificateFiles409,
   SetCertificateFiles422,
   SetCertificateFiles500,
-  SetCertificateFiles501,
   SetCertificateName401,
   SetCertificateName403,
   SetCertificateName409,
   SetCertificateName422,
   SetCertificateName500,
-  SetCertificateName501,
   SetCertificateSource401,
   SetCertificateSource403,
   SetCertificateSource409,
   SetCertificateSource422,
   SetCertificateSource500,
-  SetCertificateSource501,
   SettingsInputBody,
   SourceInputBody,
   TermsInputBody,
@@ -107,13 +100,7 @@ export const getGetCertificateQueryKey = () => {
 
 export const getGetCertificateSuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof getCertificate>>,
-  TError = ErrorType<
-    | GetCertificate401
-    | GetCertificate403
-    | GetCertificate409
-    | GetCertificate500
-    | GetCertificate501
-  >,
+  TError = ErrorType<GetCertificate401 | GetCertificate403 | GetCertificate409 | GetCertificate500>,
 >(options?: {
   query?: Partial<
     UseSuspenseQueryOptions<Awaited<ReturnType<typeof getCertificate>>, TError, TData>
@@ -142,18 +129,12 @@ export type GetCertificateSuspenseQueryResult = NonNullable<
   Awaited<ReturnType<typeof getCertificate>>
 >;
 export type GetCertificateSuspenseQueryError = ErrorType<
-  GetCertificate401 | GetCertificate403 | GetCertificate409 | GetCertificate500 | GetCertificate501
+  GetCertificate401 | GetCertificate403 | GetCertificate409 | GetCertificate500
 >;
 
 export function useGetCertificateSuspense<
   TData = Awaited<ReturnType<typeof getCertificate>>,
-  TError = ErrorType<
-    | GetCertificate401
-    | GetCertificate403
-    | GetCertificate409
-    | GetCertificate500
-    | GetCertificate501
-  >,
+  TError = ErrorType<GetCertificate401 | GetCertificate403 | GetCertificate409 | GetCertificate500>,
 >(
   options: {
     query: Partial<
@@ -165,13 +146,7 @@ export function useGetCertificateSuspense<
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useGetCertificateSuspense<
   TData = Awaited<ReturnType<typeof getCertificate>>,
-  TError = ErrorType<
-    | GetCertificate401
-    | GetCertificate403
-    | GetCertificate409
-    | GetCertificate500
-    | GetCertificate501
-  >,
+  TError = ErrorType<GetCertificate401 | GetCertificate403 | GetCertificate409 | GetCertificate500>,
 >(
   options?: {
     query?: Partial<
@@ -183,13 +158,7 @@ export function useGetCertificateSuspense<
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useGetCertificateSuspense<
   TData = Awaited<ReturnType<typeof getCertificate>>,
-  TError = ErrorType<
-    | GetCertificate401
-    | GetCertificate403
-    | GetCertificate409
-    | GetCertificate500
-    | GetCertificate501
-  >,
+  TError = ErrorType<GetCertificate401 | GetCertificate403 | GetCertificate409 | GetCertificate500>,
 >(
   options?: {
     query?: Partial<
@@ -205,13 +174,7 @@ export function useGetCertificateSuspense<
 
 export function useGetCertificateSuspense<
   TData = Awaited<ReturnType<typeof getCertificate>>,
-  TError = ErrorType<
-    | GetCertificate401
-    | GetCertificate403
-    | GetCertificate409
-    | GetCertificate500
-    | GetCertificate501
-  >,
+  TError = ErrorType<GetCertificate401 | GetCertificate403 | GetCertificate409 | GetCertificate500>,
 >(
   options?: {
     query?: Partial<
@@ -278,7 +241,6 @@ export const getSetCertificateFilesMutationOptions = <
     | SetCertificateFiles409
     | SetCertificateFiles422
     | SetCertificateFiles500
-    | SetCertificateFiles501
   >,
   TContext = unknown,
 >(options?: {
@@ -324,7 +286,6 @@ export type SetCertificateFilesMutationError = ErrorType<
   | SetCertificateFiles409
   | SetCertificateFiles422
   | SetCertificateFiles500
-  | SetCertificateFiles501
 >;
 export type SetCertificateFilesMutationVariables = { data: FilesInputBody };
 
@@ -338,7 +299,6 @@ export const useSetCertificateFiles = <
     | SetCertificateFiles409
     | SetCertificateFiles422
     | SetCertificateFiles500
-    | SetCertificateFiles501
   >,
   TContext = unknown,
 >(
@@ -407,7 +367,6 @@ export const getSetCertificateNameMutationOptions = <
     | SetCertificateName409
     | SetCertificateName422
     | SetCertificateName500
-    | SetCertificateName501
   >,
   TContext = unknown,
 >(options?: {
@@ -453,7 +412,6 @@ export type SetCertificateNameMutationError = ErrorType<
   | SetCertificateName409
   | SetCertificateName422
   | SetCertificateName500
-  | SetCertificateName501
 >;
 export type SetCertificateNameMutationVariables = { data: NameInputBody };
 
@@ -467,7 +425,6 @@ export const useSetCertificateName = <
     | SetCertificateName409
     | SetCertificateName422
     | SetCertificateName500
-    | SetCertificateName501
   >,
   TContext = unknown,
 >(
@@ -516,7 +473,6 @@ export const getGetCertificateSettingsSuspenseQueryOptions = <
     | GetCertificateSettings403
     | GetCertificateSettings409
     | GetCertificateSettings500
-    | GetCertificateSettings501
   >,
 >(options?: {
   query?: Partial<
@@ -552,7 +508,6 @@ export type GetCertificateSettingsSuspenseQueryError = ErrorType<
   | GetCertificateSettings403
   | GetCertificateSettings409
   | GetCertificateSettings500
-  | GetCertificateSettings501
 >;
 
 export function useGetCertificateSettingsSuspense<
@@ -562,7 +517,6 @@ export function useGetCertificateSettingsSuspense<
     | GetCertificateSettings403
     | GetCertificateSettings409
     | GetCertificateSettings500
-    | GetCertificateSettings501
   >,
 >(
   options: {
@@ -580,7 +534,6 @@ export function useGetCertificateSettingsSuspense<
     | GetCertificateSettings403
     | GetCertificateSettings409
     | GetCertificateSettings500
-    | GetCertificateSettings501
   >,
 >(
   options?: {
@@ -598,7 +551,6 @@ export function useGetCertificateSettingsSuspense<
     | GetCertificateSettings403
     | GetCertificateSettings409
     | GetCertificateSettings500
-    | GetCertificateSettings501
   >,
 >(
   options?: {
@@ -620,7 +572,6 @@ export function useGetCertificateSettingsSuspense<
     | GetCertificateSettings403
     | GetCertificateSettings409
     | GetCertificateSettings500
-    | GetCertificateSettings501
   >,
 >(
   options?: {
@@ -688,7 +639,6 @@ export const getPatchCertificateSettingsMutationOptions = <
     | PatchCertificateSettings409
     | PatchCertificateSettings422
     | PatchCertificateSettings500
-    | PatchCertificateSettings501
   >,
   TContext = unknown,
 >(options?: {
@@ -734,7 +684,6 @@ export type PatchCertificateSettingsMutationError = ErrorType<
   | PatchCertificateSettings409
   | PatchCertificateSettings422
   | PatchCertificateSettings500
-  | PatchCertificateSettings501
 >;
 export type PatchCertificateSettingsMutationVariables = { data: SettingsInputBody };
 
@@ -748,7 +697,6 @@ export const usePatchCertificateSettings = <
     | PatchCertificateSettings409
     | PatchCertificateSettings422
     | PatchCertificateSettings500
-    | PatchCertificateSettings501
   >,
   TContext = unknown,
 >(
@@ -817,7 +765,6 @@ export const getSetCertificateSourceMutationOptions = <
     | SetCertificateSource409
     | SetCertificateSource422
     | SetCertificateSource500
-    | SetCertificateSource501
   >,
   TContext = unknown,
 >(options?: {
@@ -863,7 +810,6 @@ export type SetCertificateSourceMutationError = ErrorType<
   | SetCertificateSource409
   | SetCertificateSource422
   | SetCertificateSource500
-  | SetCertificateSource501
 >;
 export type SetCertificateSourceMutationVariables = { data: SourceInputBody };
 
@@ -877,7 +823,6 @@ export const useSetCertificateSource = <
     | SetCertificateSource409
     | SetCertificateSource422
     | SetCertificateSource500
-    | SetCertificateSource501
   >,
   TContext = unknown,
 >(
@@ -946,7 +891,6 @@ export const getAcceptCertificateTermsMutationOptions = <
     | AcceptCertificateTerms409
     | AcceptCertificateTerms422
     | AcceptCertificateTerms500
-    | AcceptCertificateTerms501
   >,
   TContext = unknown,
 >(options?: {
@@ -992,7 +936,6 @@ export type AcceptCertificateTermsMutationError = ErrorType<
   | AcceptCertificateTerms409
   | AcceptCertificateTerms422
   | AcceptCertificateTerms500
-  | AcceptCertificateTerms501
 >;
 export type AcceptCertificateTermsMutationVariables = { data: TermsInputBody };
 
@@ -1006,7 +949,6 @@ export const useAcceptCertificateTerms = <
     | AcceptCertificateTerms409
     | AcceptCertificateTerms422
     | AcceptCertificateTerms500
-    | AcceptCertificateTerms501
   >,
   TContext = unknown,
 >(

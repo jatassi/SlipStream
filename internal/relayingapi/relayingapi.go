@@ -4,10 +4,18 @@
 package relayingapi
 
 import (
+	"context"
+	"errors"
 	"net/http"
 	"time"
 
 	"github.com/jatassi/slipstream/internal/api"
+	"github.com/jatassi/slipstream/internal/identity"
+	"github.com/jatassi/slipstream/internal/netmodel"
+	"github.com/jatassi/slipstream/internal/reachability/judge"
+	"github.com/jatassi/slipstream/internal/relaying"
+	"github.com/jatassi/slipstream/internal/role"
+	"github.com/jatassi/slipstream/internal/storage"
 )
 
 var (
@@ -15,14 +23,79 @@ var (
 	notRelaying  = api.NewCode(http.StatusNotFound, "not_relaying", "This Node isn't a Relay Node")
 )
 
-func Routes(r *api.Router) {
+type Owner interface {
+	// Relaying is false unless the Node is a Controller.
+	Relaying() (*relaying.Control, bool)
+}
+
+func Routes(r *api.Router, n Owner) {
 	o := r.Owner("relaying", api.Admin)
+	h := handlers{n}
 
 	api.Register(o, api.Admin, api.Op{
 		ID: "getNodeRelay", Method: http.MethodGet, Path: "/nodes/{id}/relay",
 		Summary: "Get a Relay Node's Relay section: what it forwards, its traffic, its listeners and a pending move",
-		Status:  http.StatusOK, Errors: []*api.Code{nodeNotFound, notRelaying, notBuiltYet},
-	}, getNodeRelay)
+		Status:  http.StatusOK, Errors: []*api.Code{nodeNotFound, notRelaying},
+	}, h.getNodeRelay)
+}
+
+type handlers struct{ n Owner }
+
+func (h handlers) getNodeRelay(ctx context.Context, _ identity.Admin, in *idInput) (*relayOutput, error) {
+	c, ok := h.n.Relaying()
+	if !ok {
+		panic("relayingapi: an Admin operation ran on a Node that is no Controller")
+	}
+	u, err := storage.ParseUUID(in.ID)
+	if err != nil {
+		return nil, nodeNotFound
+	}
+	f, err := c.Figures(ctx, role.NodeID{UUID: u})
+	switch {
+	case errors.Is(err, relaying.ErrNodeNotFound):
+		return nil, nodeNotFound
+	case errors.Is(err, relaying.ErrNotRelaying):
+		return nil, notRelaying
+	case err != nil:
+		return nil, err
+	}
+	return &relayOutput{Body: relayOf(f)}, nil
+}
+
+var (
+	transports = map[judge.Transport]string{judge.TCP: "tcp", judge.UDP: "udp"}
+	familyName = map[netmodel.Family]string{netmodel.IPv4: "ipv4", netmodel.IPv6: "ipv6"}
+	waitingOn  = map[relaying.Waiting]string{relaying.WaitingForDNS: "dns", relaying.WaitingForPlex: "plex"}
+)
+
+func relayOf(f relaying.Figures) relay {
+	out := relay{
+		Forwards:  []forward{},
+		Listeners: []listener{},
+		Month:     traffic{In: f.Month.In, Out: f.Month.Out},
+		Last30:    traffic{In: f.Last30.In, Out: f.Last30.Out},
+	}
+	for _, fw := range f.Forwards {
+		out.Forwards = append(out.Forwards, forward{
+			Exposure: fw.Exposure.String(), Label: fw.Label, Transport: transports[fw.Transport], PublicPort: int(fw.Public),
+			Target: fw.Target.String(), Open: fw.Open, InBps: fw.InBps, OutBps: fw.OutBps,
+		})
+	}
+	for _, l := range f.Listeners {
+		out.Listeners = append(out.Listeners, listener{
+			Transport: transports[l.Kind()], PublicPort: int(l.Public), Family: familyName[l.Family], Bound: l.Err == "", Problem: l.Err,
+		})
+	}
+	if m := f.Move; m != nil {
+		out.Move = &move{From: m.From.String(), Since: m.Since, WaitingOn: []string{}}
+		if !m.To.IsZero() {
+			out.Move.To = m.To.String()
+		}
+		for _, w := range m.Waiting {
+			out.Move.WaitingOn = append(out.Move.WaitingOn, waitingOn[w])
+		}
+	}
+	return out
 }
 
 type idInput struct {

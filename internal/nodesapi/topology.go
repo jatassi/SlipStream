@@ -123,12 +123,18 @@ func topologyOf(t nodes.Topology) topology {
 		if st := n.Storage; st != nil {
 			v.Resources.Storage = storageOf(*st)
 		}
+		if r := n.Relaying; r != nil {
+			v.Relaying = &relaying{Open: r.Open, InBps: r.InBps, OutBps: r.OutBps}
+		}
 		out.Nodes = append(out.Nodes, v)
 	}
 	for _, l := range t.Links {
 		v := topologyLink{A: controller, B: l.Worker.String(), State: l.State.String(), RTTMs: l.RTT.Milliseconds()}
 		if !l.Dialer.IsZero() {
 			v.Dialer = l.Dialer.String()
+		}
+		if !l.Via.IsZero() {
+			v.Via = l.Via.String()
 		}
 		out.Links = append(out.Links, v)
 	}

@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"crypto/tls"
 	"fmt"
 	"net"
 	"net/http"
@@ -18,11 +19,14 @@ const (
 	Bound Listener = iota + 1
 	// Served is a Serve stream a Serving Worker opened over the link.
 	Served
+	// Relayed is a TLS connection the Relay Node forwarded to the
+	// Controller.
+	Relayed
 )
 
 // Arrival is where one request came in: the listener, the Serving Node
-// whose Serve stream carried it (zero for Bound), the TCP peer, the client
-// after http.trusted_proxies, and Host.
+// or Relay Node that carried it (zero for Bound), the TCP peer, the
+// client after http.trusted_proxies, and Host.
 type Arrival struct {
 	Listener Listener
 	Via      role.NodeID
@@ -61,12 +65,27 @@ func OverLink(ctx context.Context, c net.Conn) context.Context {
 	return context.WithValue(ctx, servedKey{}, served.ServedFor())
 }
 
+type relayedKey struct{}
+
+// OverRelay is http.Server's ConnContext for the connections the Relay Node
+// forwards: their requests' client is the connection's remote address,
+// over the TLS c is. c's NetConn names the Relay Node.
+func OverRelay(ctx context.Context, c net.Conn) context.Context {
+	relayed, ok := c.(*tls.Conn).NetConn().(interface{ RelayedBy() role.NodeID })
+	if !ok {
+		panic(fmt.Sprintf("api: a forwarded connection %T doesn't name its Relay Node", c))
+	}
+	return context.WithValue(ctx, relayedKey{}, relayed.RelayedBy())
+}
+
 // arrivalOf is req's arrival with source as its client.
 func arrivalOf(req *http.Request, source netip.Addr) Arrival {
 	peer, _ := netip.ParseAddrPort(req.RemoteAddr)
 	a := Arrival{Peer: peer.Addr().Unmap(), Source: source, Host: req.Host}
 	if via, ok := req.Context().Value(servedKey{}).(role.NodeID); ok {
 		a.Listener, a.Via = Served, via
+	} else if via, ok := req.Context().Value(relayedKey{}).(role.NodeID); ok {
+		a.Listener, a.Via = Relayed, via
 	} else if req.Context().Value(boundKey{}) != nil {
 		a.Listener = Bound
 	}

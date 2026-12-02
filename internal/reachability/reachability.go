@@ -79,14 +79,6 @@ type CertSource interface {
 	State(name string) *judge.CertState
 }
 
-// UnwiredRelay answers no Relay Node until the root lane of the wave that
-// builds it wires it and deletes it.
-var UnwiredRelay RelaySource = unwiredRelay{}
-
-type unwiredRelay struct{}
-
-func (unwiredRelay) Live(role.NodeID) (RelayLive, bool) { return RelayLive{}, false }
-
 // Roster is what reachability reads of the Nodes: *nodes.Service.
 type Roster interface {
 	Self() role.NodeID

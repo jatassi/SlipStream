@@ -12,6 +12,7 @@ import (
 	"github.com/jatassi/slipstream/internal/api/apitest"
 	"github.com/jatassi/slipstream/internal/backups"
 	"github.com/jatassi/slipstream/internal/calendar"
+	"github.com/jatassi/slipstream/internal/certificates"
 	"github.com/jatassi/slipstream/internal/conversions"
 	"github.com/jatassi/slipstream/internal/downloadclients"
 	"github.com/jatassi/slipstream/internal/files"
@@ -39,6 +40,7 @@ import (
 	"github.com/jatassi/slipstream/internal/pairing"
 	"github.com/jatassi/slipstream/internal/reachability"
 	"github.com/jatassi/slipstream/internal/reconciling"
+	"github.com/jatassi/slipstream/internal/relaying"
 	"github.com/jatassi/slipstream/internal/requests"
 	"github.com/jatassi/slipstream/internal/roots"
 	"github.com/jatassi/slipstream/internal/servingapi"
@@ -73,6 +75,10 @@ func (worker) Works() (*works.Works, bool) { return nil, false }
 func (worker) MediaServers() (mediaservers.Service, bool) { return nil, false }
 
 func (worker) Reachability() (*reachability.Reachability, bool) { return nil, false }
+
+func (worker) Certificates() (*certificates.Certificates, bool) { return nil, false }
+
+func (worker) Relaying() (*relaying.Control, bool) { return nil, false }
 
 func (worker) Notifications() (*notifications.Service, bool) { return nil, false }
 

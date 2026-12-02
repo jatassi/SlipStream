@@ -27,6 +27,9 @@ type Summary struct {
 	// Moves is the Moves that need the Admin, newest first, at most Rows
 	// on Home.
 	Moves []moves.Need
+	// Relay is the Relay Node while it is offline past the Offline
+	// grace, nil otherwise.
+	Relay *RelayOutage
 }
 
 // Work is a Work as a Home row shows it.
@@ -48,6 +51,9 @@ func (s *Service) Read(ctx context.Context, _ identity.Admin, since time.Time) (
 	}
 	rows := int(Rows.Value(stored))
 	var out Summary
+	if relay, ok := s.cfg.Relay(); ok {
+		out.Relay = &relay
+	}
 	err = s.cfg.Library.Read(ctx, func(ctx context.Context, r storage.Reader[file]) error {
 		var err error
 		if out.Pipeline, err = s.cfg.Grabs.Pipeline(ctx, r, rows); err != nil {

@@ -77,10 +77,13 @@ func (e LetsGo) Words() string { return e.Node.Name + " loses the " + e.Role.Lab
 
 // Words says what the drain keeps. Only Downloading's work can be endless
 // in part: a seeding goal ends a torrent, and one with no seeding goal
-// stays.
+// stays. A relay's one held unit counts nothing, so its words name what
+// ends the drain.
 func (e Drains) Words() string {
 	h, start := e.Held, e.Node.Name+" takes no new "+e.Role.Label()+" work"
 	switch {
+	case e.Role == role.Relaying:
+		return e.Node.Name + " keeps forwarding until DNS names the new Relay Node, or until you choose Stop the old relay."
 	case h.EndlessUnits == 0:
 		return fmt.Sprintf("%s and finishes the %s it has.", start, h)
 	case e.Role != role.Downloading:
@@ -150,6 +153,9 @@ func (e Requeues) Words() string {
 }
 
 func (e WritesOff) Words() string {
+	if e.Role == role.Relaying {
+		return e.Node.Name + " stops forwarding once its open connections close."
+	}
 	return fmt.Sprintf("SlipStream gives up the %s %s has for %s. No files are deleted.",
 		e.Held, e.Node.Name, e.Role.Label())
 }
@@ -200,8 +206,8 @@ func newCheck(n Named, r role.Name, v Verdict, why Reason, words, word string) C
 
 func roleTaken(added Named, r role.Name, holder Named) Check {
 	return newCheck(added, r, Block, RoleTaken,
-		fmt.Sprintf("%s already %s. Drag %s to move it.", holder.Name, r.Purpose(), r.Label()),
-		holder.Name+" already "+r.Purpose())
+		fmt.Sprintf("%s already has the %s Role. Drag %s onto this Node to move it.", holder.Name, r.Label(), r.Label()),
+		holder.Name+" already has it")
 }
 
 func probed(n Named, r role.Name, v Verdict, why role.ProbeReason) Check {

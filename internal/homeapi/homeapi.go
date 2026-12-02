@@ -221,6 +221,9 @@ func summaryOf(m artwork.Minter, s home.Summary) summary {
 	for i, a := range s.Recent.Arrivals {
 		out.Recent.Rows[i] = arrival{ImportID: a.Import.String(), Work: workOf(m, a.Work, s.Works), At: a.At, Words: a.Words}
 	}
+	if r := s.Relay; r != nil {
+		out.Relay = api.Some(relayOutage{NodeID: r.Node.String(), Name: r.Name, Routes: append([]string{}, r.Routes...)})
+	}
 	return out
 }
 

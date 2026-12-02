@@ -12,6 +12,7 @@ import (
 	"github.com/jatassi/slipstream/internal/imports"
 	"github.com/jatassi/slipstream/internal/live"
 	"github.com/jatassi/slipstream/internal/moves"
+	"github.com/jatassi/slipstream/internal/role"
 	"github.com/jatassi/slipstream/internal/storage"
 	"github.com/jatassi/slipstream/internal/works"
 )
@@ -39,6 +40,17 @@ type Config struct {
 	Files   *files.Files
 	Clients *downloadclients.Clients
 	Changed Publisher[SettingsChanged]
+	// Relay is the Relay Node while its Nodes item is raised, false
+	// otherwise. It must not block.
+	Relay func() (RelayOutage, bool)
+}
+
+// RelayOutage is the Relay Node offline past the Offline grace and the
+// routes through it, by name.
+type RelayOutage struct {
+	Node   role.NodeID
+	Name   string
+	Routes []string
 }
 
 type Service struct{ cfg Config }

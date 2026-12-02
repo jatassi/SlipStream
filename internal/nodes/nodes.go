@@ -152,6 +152,12 @@ type Config struct {
 	// Updating is how a Node on another version stands with its update,
 	// which decides its item in the Nodes category.
 	Updating func(node ID) UpdateStanding
+	// RelayRoutes is how many routes run through the Relay Node node. It
+	// must not block.
+	RelayRoutes func(node ID) int
+	// Relaying is what the Relay Node node forwards now, false while it
+	// has no figures. It must not block.
+	Relaying func(node ID) (RelayFigures, bool)
 	Log      *slog.Logger
 }
 

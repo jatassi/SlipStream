@@ -156,7 +156,7 @@ func TestTheNodesItemsFollowTheBoardAndTheProbes(t *testing.T) {
 					return update
 				}
 				return NotUpdating{}
-			})
+			}, nil)
 			if items, unsure := keysOf(a); !maps.Equal(items, c.items) || !slices.Equal(unsure, c.unsure) {
 				t.Errorf("items %v and unsure %v, want %v and %v", items, unsure, c.items, c.unsure)
 			}
@@ -192,7 +192,7 @@ func says(a health.Answer) []health.Says {
 }
 
 func TestTheNodesItemsLinkToWhatToDo(t *testing.T) {
-	lapsed := itemsOf(awayAt(15*time.Minute), everyFit(), nil, notUpdating)
+	lapsed := itemsOf(awayAt(15*time.Minute), everyFit(), nil, notUpdating, nil)
 	want := []health.Item{
 		{Key: key(box.String()), Level: health.Fail, Says: health.Says{
 			Subject: "seedbox",
@@ -207,8 +207,20 @@ func TestTheNodesItemsLinkToWhatToDo(t *testing.T) {
 	if !slices.EqualFunc(lapsed.Items, want, sameItem) {
 		t.Errorf("past the grace the items are %+v, want %+v", lapsed.Items, want)
 	}
+	relay := cluster()
+	relay.node(box).assigned = role.Of(role.Relaying)
+	relay.node(box).seen = start.Add(time.Hour)
+	relay.detach(box, start.Add(time.Hour))
+	relayLapsed := itemsOf(relay.at(start.Add(time.Hour+15*time.Minute)), everyFit(), nil, notUpdating, func(ID) int { return 3 })
+	if got, want := relayLapsed.Items, []health.Item{{Key: key(box.String()), Level: health.Fail, Says: health.Says{
+		Subject: "seedbox",
+		Detail:  []health.Fact{{Label: "Offline since", At: start.Add(time.Hour)}},
+		Action:  health.LinkAction("/nodes/"+box.String()+"/relay", "Replace relay"),
+	}}}; !slices.EqualFunc(got, want, sameItem) || !strings.Contains(got[0].Text, "3 routes") {
+		t.Errorf("past the grace a Relay Node's items are %+v, want %+v naming its 3 routes", got, want)
+	}
 	failing := role.ProbeResult{Probe: role.EngineStarts, Fit: role.Fails, Reason: role.DownloadsNotWritable, At: start}
-	probed := itemsOf(cluster().at(start), with(everyFit(), box, failing), nil, notUpdating)
+	probed := itemsOf(cluster().at(start), with(everyFit(), box, failing), nil, notUpdating, nil)
 	if got, want := probed.Items, []health.Item{{Key: key(box.String(), "engine-starts"), Level: health.Fail, Says: health.Says{
 		Subject: "Downloading on seedbox",
 		Detail:  []health.Fact{{Label: "Probed", At: start}},
@@ -216,7 +228,7 @@ func TestTheNodesItemsLinkToWhatToDo(t *testing.T) {
 	}}}; !slices.EqualFunc(got, want, sameItem) {
 		t.Errorf("a failing probe's items are %+v, want %+v", got, want)
 	}
-	skipped := itemsOf(cluster().at(start), everyFit(), map[ID]role.Rejected{box: {Count: 1, Last: start}}, notUpdating)
+	skipped := itemsOf(cluster().at(start), everyFit(), map[ID]role.Rejected{box: {Count: 1, Last: start}}, notUpdating, nil)
 	if got, want := skipped.Items, []health.Item{{Key: key(box.String(), "rejected"), Level: health.Warn, Says: health.Says{
 		Subject: "seedbox",
 		Detail:  []health.Fact{{Label: "Last skipped", At: start}},
@@ -248,7 +260,7 @@ func TestAPendingNodesHealthIsOneReconcilingLink(t *testing.T) {
 	in := cluster()
 	b := in.node(box)
 	b.assigned, b.work, b.pending = role.Of(role.Searching), role.Of(role.Downloading), true
-	got := itemsOf(in.at(start), everyFit(), nil, notUpdating)
+	got := itemsOf(in.at(start), everyFit(), nil, notUpdating, nil)
 	want := []health.Item{{Key: key(box.String(), "pending"), Level: health.Warn, Says: health.Says{
 		Subject: "seedbox",
 		Action:  health.LinkAction("/reconciling", "Open Reconciling"),
