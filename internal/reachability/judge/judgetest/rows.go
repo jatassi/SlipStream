@@ -72,23 +72,23 @@ func OpenUI() *B {
 // RelayedPlex is remote-relay: atlas behind CGNAT, Plex published at
 // relay-fra's address through it.
 func RelayedPlex() *B {
-	return base("http://198.51.100.8:32400").Class(netmodel.CGNAT).Outside().Relay(Relay())
+	return base(RelayPlexURL).Class(netmodel.CGNAT).Outside().Relay(Relay())
 }
 
 // RelayedUI is remote-relay for the UI and portal, whose A names relay-fra.
 func RelayedUI() *B {
-	return base("http://198.51.100.8:32400").Class(netmodel.CGNAT).Outside().UI("https://slipstream.example.com").
+	return base(RelayPlexURL).Class(netmodel.CGNAT).Outside().UI("https://slipstream.example.com").
 		Relay(Relay()).Resolves("198.51.100.8")
 }
 
 // GamePort is a TCP named port relay-fra forwards to atlas.
 func GamePort() *B {
-	return base("http://198.51.100.8:32400").Class(netmodel.CGNAT).Outside().Port(judge.TCP, 2456).Relay(Relay())
+	return base(RelayPlexURL).Class(netmodel.CGNAT).Outside().Port(judge.TCP, 2456).Relay(Relay())
 }
 
 // VoicePort is a UDP named port relay-fra forwards to atlas.
 func VoicePort() *B {
-	return base("http://198.51.100.8:32400").Class(netmodel.CGNAT).Outside().Port(judge.UDP, 9987).Relay(Relay())
+	return base(RelayPlexURL).Class(netmodel.CGNAT).Outside().Port(judge.UDP, 9987).Relay(Relay())
 }
 
 // Port makes the Exposure a named port to atlas. Call Relay after it.
@@ -384,30 +384,30 @@ func Rows() []Row {
 		row("relayed UI tested from atlas", RelayedUI().Tested(v4, Passed), reachable),
 		row("relayed Plex Nodes could test reads untested", RelayedPlex(),
 			untested(judge.Fixable, judge.CheckOutsideConnect, v4, judge.FixNotTested, judge.Params{})),
-		row("relayed Plex no Node can test reads on its local facts", base("http://198.51.100.8:32400").Class(netmodel.Class4Unknown).Relay(Relay()), confirm),
+		row("relayed Plex no Node can test reads on its local facts", base(RelayPlexURL).Class(netmodel.Class4Unknown).Relay(Relay()), confirm),
 		row("relayed UI no Node can test with an invalid certificate",
-			base("http://198.51.100.8:32400").Class(netmodel.Class4Unknown).UI("https://slipstream.example.com").Relay(Relay().Cert(false)).Resolves("198.51.100.8"),
+			base(RelayPlexURL).Class(netmodel.Class4Unknown).UI("https://slipstream.example.com").Relay(Relay().Cert(false)).Resolves("198.51.100.8"),
 			untested(judge.Fixable, judge.CheckOutsideConnect, v4, judge.FixNotTested, judge.Params{})),
-		row("the Relay Node offline", base("http://198.51.100.8:32400").Class(netmodel.CGNAT).Outside().Relay(Relay().Away()),
+		row("the Relay Node offline", base(RelayPlexURL).Class(netmodel.CGNAT).Outside().Relay(Relay().Away()),
 			setUp(failing(judge.Fixable, false, judge.CheckRelayOnline, 0, judge.FixRelayOffline, relayed(judge.Params{})))),
-		row("the Relay Node offline when a test fails", base("http://198.51.100.8:32400").Class(netmodel.CGNAT).Outside().Relay(Relay().Away()).Tested(v4, Closed),
+		row("the Relay Node offline when a test fails", base(RelayPlexURL).Class(netmodel.CGNAT).Outside().Relay(Relay().Away()).Tested(v4, Closed),
 			hops(failing(judge.Fixable, true, judge.CheckOutsideConnect, v4, judge.FixRelayOffline, relayed(judge.Params{})),
 				fail, pass, fail, unreached, unreached, unreached, unreached)),
-		row("a Relay Node on another version forwards on", base("http://198.51.100.8:32400").Class(netmodel.CGNAT).Outside().Relay(Relay().Mismatched()).Tested(v4, Passed),
+		row("a Relay Node on another version forwards on", base(RelayPlexURL).Class(netmodel.CGNAT).Outside().Relay(Relay().Mismatched()).Tested(v4, Passed),
 			with(reachable, judge.FactRelayMismatched)),
 		row("the A names the Relay Node and the UI doesn't go through it",
-			base("http://198.51.100.8:32400").Class(netmodel.CGNAT).Outside().UI("https://slipstream.example.com").Relay(Relay().FlagOff()).Resolves("198.51.100.8"),
+			base(RelayPlexURL).Class(netmodel.CGNAT).Outside().UI("https://slipstream.example.com").Relay(Relay().FlagOff()).Resolves("198.51.100.8"),
 			failing(judge.Fixable, false, judge.CheckRelayForward, 0, judge.FixRelayForward, relayed(judge.Params{Host: "slipstream.example.com"}))),
-		row("the Relay Node's IPv4 listener isn't bound", base("http://198.51.100.8:32400").Class(netmodel.CGNAT).Outside().Relay(Relay().Unbound(v4)).Tested(v4, Closed),
+		row("the Relay Node's IPv4 listener isn't bound", base(RelayPlexURL).Class(netmodel.CGNAT).Outside().Relay(Relay().Unbound(v4)).Tested(v4, Closed),
 			failing(judge.Fixable, true, judge.CheckOutsideConnect, v4, judge.FixRelayListen, relayed(judge.Params{Port: 32400, Family: &v4}))),
-		row("a Relay Node with no public IPv4", base("http://[2001:db8:8::8]:32400").Class(netmodel.CGNAT).Outside().Relay(Relay().NoIPv4()),
+		row("a Relay Node with no public IPv4", base(RelayPlexURL6).Class(netmodel.CGNAT).Outside().Relay(Relay().NoIPv4()),
 			setUp(failing(judge.Fixable, false, judge.CheckDNSA, v4, judge.FixRelayIPv4, relayed(judge.Params{})))),
 		row("the Relay Node passes on another address", RelayedUI().Tested(v4, Passed).Echo(OtherSource),
 			failing(judge.Fixable, false, judge.CheckRelayClient, v4, judge.FixRelayClient,
 				relayed(judge.Params{Tester: Atlas, Addr: ip("198.51.100.20")}), judge.FactEchoSource)),
-		row("the Relay Node has no connection to atlas", base("http://198.51.100.8:32400").Class(netmodel.CGNAT).Outside().Relay(Relay().NoSession(Atlas)).Tested(v4, Closed),
+		row("the Relay Node has no connection to atlas", base(RelayPlexURL).Class(netmodel.CGNAT).Outside().Relay(Relay().NoSession(Atlas)).Tested(v4, Closed),
 			failing(judge.Fixable, true, judge.CheckOutsideConnect, v4, judge.FixConnectionUp, relayed(judge.Params{Node: Atlas}))),
-		row("the Relay Node can't reach Plex through its forward", base("http://198.51.100.8:32400").Class(netmodel.CGNAT).Outside().Relay(Relay().LegFails()),
+		row("the Relay Node can't reach Plex through its forward", base(RelayPlexURL).Class(netmodel.CGNAT).Outside().Relay(Relay().LegFails()),
 			failing(judge.Fixable, false, judge.CheckConnectionLeg, 0, judge.FixConnectionLeg,
 				relayed(judge.Params{Node: Atlas, LocalPort: 32400, Program: "Plex"}))),
 		row("a home AAAA under the Relay Node's A",

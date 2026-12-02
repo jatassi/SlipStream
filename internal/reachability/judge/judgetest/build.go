@@ -37,17 +37,19 @@ var (
 )
 
 var (
-	Now        = time.Date(2026, 11, 24, 21, 38, 0, 0, time.UTC)
-	HomeWAN    = ip("203.0.113.9")
-	AtlasLAN   = ip("192.168.1.20")
-	SeedboxIP  = ip("192.0.2.44")
-	ProxyIP    = ip("198.51.100.8")
-	AtlasV6    = ip("2001:db8:1::20")
-	SeedboxV6  = ip("2001:db8:9::44")
-	RelayIP    = ip("198.51.100.8")
-	RelayV6    = ip("2001:db8:8::8")
-	Expires    = time.Date(2026, 10, 7, 0, 0, 0, 0, time.UTC)
-	PlexServer = link.ServerID{UUID: id(9).UUID}
+	Now           = time.Date(2026, 11, 24, 21, 38, 0, 0, time.UTC)
+	HomeWAN       = ip("203.0.113.9")
+	AtlasLAN      = ip("192.168.1.20")
+	SeedboxIP     = ip("192.0.2.44")
+	ProxyIP       = ip("198.51.100.8")
+	AtlasV6       = ip("2001:db8:1::20")
+	SeedboxV6     = ip("2001:db8:9::44")
+	RelayIP       = ip("198.51.100.8")
+	RelayV6       = ip("2001:db8:8::8")
+	RelayPlexURL  = "http://" + netip.AddrPortFrom(RelayIP, 32400).String()
+	RelayPlexURL6 = "http://" + netip.AddrPortFrom(RelayV6, 32400).String()
+	Expires       = time.Date(2026, 10, 7, 0, 0, 0, 0, time.UTC)
+	PlexServer    = link.ServerID{UUID: id(9).UUID}
 )
 
 func ip(s string) netip.Addr { return netip.MustParseAddr(s) }
