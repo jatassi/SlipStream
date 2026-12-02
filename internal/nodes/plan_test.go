@@ -466,7 +466,7 @@ func TestGesturesAreThePlansVerdicts(t *testing.T) {
 		note    bool
 	}{
 		{find(role.Downloading, seedbox, home), nodes.Allow, "Moves Downloading", false},
-		{find(role.Relaying, none, seedbox), nodes.Block, "relay-fra already relays", false},
+		{find(role.Relaying, none, seedbox), nodes.Block, "relay-fra already has it", false},
 		{find(role.Relaying, relay, seedbox), nodes.Allow, "Moves Relaying", false},
 		{find(role.Notifying, home, seedbox), nodes.Allow, "Tested when you drop", false},
 		{find(role.Serving, home, seedbox), nodes.Allow, "Moves Serving", true},
