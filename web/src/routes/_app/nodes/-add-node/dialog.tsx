@@ -5,7 +5,7 @@ import { Button } from "../../../../ui/button";
 import { Dialog } from "../../../../ui/dialog";
 import { SignalLine } from "../../../../ui/signal-line";
 import { Body } from "./body";
-import { OpenCodes } from "./open-codes";
+import { useOpenCodes } from "./open-codes";
 import { RolesStep } from "./roles-step";
 import { useCode } from "./use-code";
 import type { Mint } from "./ways";
@@ -21,6 +21,7 @@ type Props = {
 
 function Following({ id, minted, mint, failure, onClose, onAdded }: Props) {
   const { state, codes, nodes } = useCode(id, minted);
+  const open = useOpenCodes(codes, id);
   const [step, setStep] = useState<"follow" | "roles">("follow");
   const controller = nodes.find(({ self }) => self)?.name ?? "the Controller";
   if (state.kind === "paired" && step === "roles") {
@@ -43,9 +44,8 @@ function Following({ id, minted, mint, failure, onClose, onAdded }: Props) {
         </SignalLine>
       )}
       <div aria-live="polite">
-        <Body id={id} state={state} controller={controller} mint={mint} />
+        <Body id={id} state={state} controller={controller} mint={mint} open={open} />
       </div>
-      {!paired && <OpenCodes codes={codes} current={id} />}
       <div className="flex justify-end gap-2">
         <Button look={paired ? "default" : "ghost"} onClick={onClose}>
           Close

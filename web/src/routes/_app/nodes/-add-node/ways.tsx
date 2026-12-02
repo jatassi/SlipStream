@@ -1,43 +1,22 @@
 import { Button } from "../../../../ui/button";
-import { ReadOnlyField } from "../../../../ui/read-only-field";
+import type { PairingWays } from "../../../../ui/pairing";
 
-const command = "font-mono text-small wrap-anywhere text-text select-all";
-
-/** The fresh code, its countdown, and the three ways a new Node takes it. */
-export function Ways({ code, left }: { code: string; left: string | undefined }) {
-  return (
-    <div className="flex flex-col gap-4">
-      <ReadOnlyField
-        label="Join Code"
-        value={code}
-        description={
-          left === undefined
-            ? "Each code works for one Node."
-            : `Expires in ${left}. Each code works for one Node.`
-        }
-      />
-      <ol aria-label="Ways to use the code" className="flex flex-col gap-3 text-muted">
-        <li>
-          <span className="font-title text-text">First-run page.</span> Open the new Node in a
-          browser, choose Join an existing SlipStream and paste the code there.
-        </li>
-        <li className="flex flex-col gap-1">
-          <span>
-            <span className="font-title text-text">Host command.</span> On the new Node, run:
-          </span>
-          <code className={command}>slipstream join {code}</code>
-        </li>
-        <li className="flex flex-col gap-1">
-          <span>
-            <span className="font-title text-text">Docker.</span> Give the container this variable
-            on its first start:
-          </span>
-          <code className={command}>SLIPSTREAM_JOIN_CODE={code}</code>
-        </li>
-      </ol>
-    </div>
-  );
-}
+/** The three ways a new Node takes a fresh code. */
+export const waysOf = (code: string): PairingWays => ({
+  label: "Ways to use the code",
+  items: [
+    {
+      title: "First-run page.",
+      text: "Open the new Node in a browser, choose Join an existing SlipStream and paste the code there.",
+    },
+    { title: "Host command.", text: "On the new Node, run:", command: `slipstream join ${code}` },
+    {
+      title: "Docker.",
+      text: "Give the container this variable on its first start:",
+      command: `SLIPSTREAM_JOIN_CODE=${code}`,
+    },
+  ],
+});
 
 export type Mint = { readonly minting: boolean; readonly onMint: () => void };
 

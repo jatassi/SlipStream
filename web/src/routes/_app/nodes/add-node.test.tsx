@@ -65,11 +65,10 @@ function addNode({
 test("Add a Node shows a fresh Join Code with its countdown, Copy and the three ways", async () => {
   const { app } = addNode();
   await userEvent.click(page.getByRole("button", { name: "Add a Node" }));
-  const code = dialog().getByRole("textbox", { name: "Join Code" });
-  await expect.element(code).toHaveValue(codeText(1));
+  await expect.element(dialog().getByText(codeText(1), { exact: true })).toBeVisible();
   await expect
-    .element(code)
-    .toHaveAccessibleDescription(/^Expires in 59:\d\d\. Each code works for one Node\.$/u);
+    .element(dialog().getByText(/^Expires in 59:\d\d\. Each code works for one Node\.$/u))
+    .toBeVisible();
   await expect.element(button("Copy Join Code")).toBeVisible();
   const ways = dialog().getByRole("list", { name: "Ways to use the code" });
   await expect.element(ways.getByText("First-run page.")).toBeVisible();
@@ -132,9 +131,7 @@ test("an expired code and a revoked one say so and offer a new code", async () =
     .toBeVisible();
 
   await userEvent.click(button("New Join Code"));
-  await expect
-    .element(dialog().getByRole("textbox", { name: "Join Code" }))
-    .toHaveValue(codeText(2));
+  await expect.element(dialog().getByText(codeText(2), { exact: true })).toBeVisible();
   expect(app.router.state.location.search).toEqual({ add: "2b3c4d5e-6f7a-4b8c-9d0e-1f2a3b4c5d6e" });
 });
 
