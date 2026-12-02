@@ -416,7 +416,7 @@ func Rows() []Row {
 				relayed(judge.Params{Host: "slipstream.example.com", Addr: AtlasV6, Want: RelayV6}), judge.FactTTL)),
 		row("a home A beside the Relay Node's", RelayedUI().Resolves("198.51.100.8", "203.0.113.50").TTL(300),
 			failing(judge.Fixable, false, judge.CheckDNSA, v4, judge.FixExtraA,
-				judge.Params{Host: "slipstream.example.com", Addr: ip("203.0.113.50")}, judge.FactTTL)),
+				relayed(judge.Params{Host: "slipstream.example.com", Addr: ip("203.0.113.50")}), judge.FactTTL)),
 		row("an A behind Cloudflare's proxy with a Relay Node", RelayedUI().Resolves("104.16.1.1"),
 			untested(judge.Fixable, judge.CheckOutsideConnect, v4, judge.FixNotTested, judge.Params{}, judge.FactCloudflare)),
 		row("Plex publishes a home IPv6 that skips the Relay Node",

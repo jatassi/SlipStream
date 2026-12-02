@@ -61,7 +61,7 @@ func (r *Reachability) healthAnswer(ctx context.Context) (health.Answer, error) 
 				says.Text = words.Skipped(res.origin, res.judgedAt.In(r.cfg.Zone).Format("15:04"))
 				a.Unsure = append(a.Unsure, health.Unsure{Key: key, Says: says})
 			case !relay.IsZero() && !r.cfg.Roster.InStep(relay):
-				says.Text = words.Skipped(relay, res.judgedAt.In(r.cfg.Zone).Format("15:04"))
+				says.Text = words.RelayAway(relay)
 				a.Unsure = append(a.Unsure, health.Unsure{Key: key, Says: says})
 			case !now.Before(due):
 				a.Items = append(a.Items, health.Item{Key: key, Level: health.Warn, Says: says})

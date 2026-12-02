@@ -75,6 +75,9 @@ func (c *Certificates) facts(ctx context.Context, rec Record, set Settings) (Fac
 		return f, nil, err
 	}
 	f.Directory = &iss.dir
+	if rec.Served == nil || rec.Served.From != set.ID() {
+		return f, iss, nil
+	}
 	if f.Window, err = iss.window(ctx, rec.Served, f.Now); err != nil {
 		return f, nil, &directoryError{err}
 	}

@@ -20,6 +20,7 @@ Settings > Indexers lists every Indexer under each Tracker it reaches, with its 
 - `indexer-catalog-update` on `indexers`, `indexer-catalog-update` and Run now on `indexer-catalog-refresh` move Larkspur to the new `definition.version`; `indexer-catalog-bad-update` and Run now keep it and raise the Indexers `warn` `definition.<id>` `The catalog's new version of Larkspur doesn't load. The Indexer keeps running the version from …`, linking to its page (P-110)
 - `indexer-catalog-settings` Settings > Indexers' `Indexer catalog` reads `SlipStream last refreshed the Indexer catalog at <time>. It refreshes again at <time>.` with `Refresh now`; its `Details` holds `Address`, where an address that serves no catalog reads `SlipStream can't read an Indexer catalog at that address. Check the address and that it serves schema 12.`, and the `Catalog refresh` cadence; `Warnings` holds the `Indexer health check` cadence beside the long backoff. Each custom definition lists with `Delete`, refused with `An Indexer runs this definition. Delete the Indexer first.` while one does (P-110)
 - `indexer-categories` an Indexer with only non-movie categories, such as PATCH `{"categories":[5000]}`, reads `Skipped because it has no movie categories` on a movie search's line (P-113)
+- `indexer-relay-line` an Indexer homed on a Node that connects to the Controller only through the Relay Node reads `<node> connects to the Controller only through relay-fra. While relay-fra is offline, SlipStream can't search <Indexer>.`
 
 ## How to get to it (user POV)
 

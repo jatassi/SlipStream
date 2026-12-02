@@ -4,7 +4,7 @@ import type { ReachabilitySeenRecord } from "./reachabilitySeenRecord.ts";
 
 export interface ReachabilityNameCheck {
   name: string;
-  /** Why the name isn't ready yet and what to do; absent once it names only the Relay Node */
+  /** Why the Relay Node's lookup of the name failed and when it looks again; absent when the lookup worked, and verdict then says what the records lack */
   problem?: string;
   /** What the Relay Node's lookup found */
   seen: ReachabilitySeenRecord[];

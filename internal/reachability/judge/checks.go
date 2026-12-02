@@ -88,7 +88,7 @@ func dnsA(in *familyIn) outcome {
 	case in.through():
 		// Every A must be the Relay Node's: players given another skip it.
 		if i := slices.IndexFunc(d.a, func(a netip.Addr) bool { return !in.relay.holds(a) }); i >= 0 {
-			return fails(Fixable, fix(FixExtraA, Params{Host: in.host, Addr: d.a[i]})).seen(seen).with(in.ttl(d.a[i])...)
+			return fails(Fixable, fix(FixExtraA, Params{Host: in.host, Addr: d.a[i], Relay: in.relay.Node})).seen(seen).with(in.ttl(d.a[i])...)
 		}
 	case in.direct() && in.o.public4.IsValid() && slices.ContainsFunc(d.a, in.o.previous):
 		return fails(Fixable, fix(FixStaleA, Params{Host: in.host, Addr: in.o.facts.Previous4, Want: in.o.public4})).seen(seen)

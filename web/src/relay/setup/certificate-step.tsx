@@ -25,7 +25,7 @@ function stageWords(cert: CertificatesCertificate, clock: Clock): string | undef
     case "valid": {
       return cert.notAfter === undefined
         ? `The certificate for ${cert.name} is valid.`
-        : `The certificate for ${cert.name} is valid until ${whenWords(cert.notAfter, "on", clock)}.`;
+        : `The certificate for ${cert.name} is valid ${whenWords(cert.notAfter, "until", clock)}.`;
     }
     case "pending-terms":
     case "failed":

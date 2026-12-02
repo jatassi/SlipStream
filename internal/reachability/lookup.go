@@ -61,10 +61,14 @@ func (r *Reachability) relayAddrsIn(ctx context.Context, q *db.Queries, node rol
 	return addrsOf(r.cfg.Rules, s.facts, pins[node]), nil
 }
 
-// addrsOf is the addresses players reach a Node at: its Public4, and its
-// Stable IPv6 address or else its first stable Global IPv6 one.
+// addrsOf is the addresses players reach a Node at: its Public4 unless
+// it sits behind CGNAT, and its Stable IPv6 address or else its first
+// stable Global IPv6 one.
 func addrsOf(rules netmodel.Rules, nf netmodel.NetworkFacts, pin netip.Addr) judge.RelayAddrs {
-	a := judge.RelayAddrs{Public4: rules.Public4(nf.Observed()), Global6: pin}
+	a := judge.RelayAddrs{Global6: pin}
+	if c, _ := rules.Classify(nf.Observed()); c != netmodel.CGNAT {
+		a.Public4 = rules.Public4(nf.Observed())
+	}
 	for _, i := range nf.Interfaces {
 		for _, x := range i.Addrs {
 			if ad := x.Prefix.Addr(); !a.Global6.IsValid() && !i.Tunnel && ad.Is6() && rules.Global(ad) && x.Temporary != netmodel.Yes {

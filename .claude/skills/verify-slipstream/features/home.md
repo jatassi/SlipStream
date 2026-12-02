@@ -15,6 +15,7 @@ An Admin's Home reads the moving Grabs nearest Available first, what needs the A
 - `home-health` Health shows the Health page's verdict and one line per category with a problem, such as `Storage · 1 error`, or Health's words for a check that couldn't run, each linking to `/health#<category>` (P-217).
 - `home-storage` Storage shows one meter per volume Health watches, grouped by Node with its dot, the worst Node and volume first, a level's chip and colour, and `Library roots` to Settings.
 - `home-settings` `GET /home-settings` lists `Rows on Home`; `PATCH /home-settings` with `{"values":{"home.rows":3}}` saves it, cuts every list of `GET /home` to 3 while the counts stay whole, and publishes `home.settings-changed`; a value out of range answers 422 at its key.
+- `home-relay-offline` with relay-fra stopped on `remote-relay`, the status reads `Relay Node offline`, linking to Remote access, and Needs you holds a row with the chip `Relay Node offline`, relay-fra's name and `Replace relay`.
 
 ## How to get to it (user POV)
 

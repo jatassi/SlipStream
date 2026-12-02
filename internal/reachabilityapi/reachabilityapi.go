@@ -294,9 +294,9 @@ func portSpecOf(v portChange, at string) (judge.PortSpec, error) {
 	for _, f := range []struct {
 		field, words string
 		absent       bool
-	}{{"publicPort", "public port", v.PublicPort == 0}, {"target", "Node", v.Target == ""}, {"transport", "transport", v.Transport == ""}} {
+	}{{"publicPort", "Enter the public port", v.PublicPort == 0}, {"target", "Choose the Node", v.Target == ""}, {"transport", "Choose the transport", v.Transport == ""}} {
 		if f.absent {
-			missing = append(missing, api.FieldError{Location: "body." + at + f.field, Message: "Enter the " + f.words + " for a named port."})
+			missing = append(missing, api.FieldError{Location: "body." + at + f.field, Message: f.words + " for a named port."})
 		}
 	}
 	if len(missing) > 0 {

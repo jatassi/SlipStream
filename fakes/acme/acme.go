@@ -42,7 +42,7 @@ var (
 	FailChallenge = fake.CueSpec{Name: "fail-challenge"}
 	// RateLimit answers every new order with rateLimited and a
 	// Retry-After of an hour.
-	RateLimit = fake.CueSpec{Name: "rate-limit"}
+	RateLimit = fake.CueSpec{Name: "rate-limit-orders"}
 	// CAARefuse answers every new order with a CAA problem.
 	CAARefuse = fake.CueSpec{Name: "caa-refuse"}
 	// ChangeTerms has the directory list terms at /terms/changed in place

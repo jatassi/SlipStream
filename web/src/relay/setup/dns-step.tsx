@@ -30,16 +30,26 @@ export function verdictWords(check: ReachabilityNameCheck, relay: string): strin
       return undefined;
     }
     case "missing": {
-      return `${name} has no A record for ${relay} yet. Set the records above at your DNS provider.`;
+      return `${name} has no A record for ${relay}'s address yet. Set the records above at your DNS provider.`;
     }
     case "mixed": {
-      return `${name} also names ${listed(others(check, "a"))}, which isn't ${relay}. Remove those A records.`;
+      const wrong = others(check, "a");
+      return wrong.length === 1
+        ? `${name} also has an A record for ${listed(wrong)}, which isn't ${relay}'s address. Remove it.`
+        : `${name} also has A records for ${listed(wrong)}, which aren't ${relay}'s address. Remove them.`;
     }
     case "aaaa-elsewhere": {
-      const wrong = listed(others(check, "aaaa"));
-      return want.aaaa === ""
-        ? `${name} has an AAAA record for ${wrong}, which isn't ${relay}. Remove it.`
-        : `${name} has an AAAA record for ${wrong}, which isn't ${relay}. Set it to ${want.aaaa}.`;
+      const wrong = others(check, "aaaa");
+      const one = wrong.length === 1;
+      const record = one
+        ? `${name} has an AAAA record for ${listed(wrong)}, which isn't ${relay}'s address.`
+        : `${name} has AAAA records for ${listed(wrong)}, which aren't ${relay}'s address.`;
+      if (want.aaaa === "") {
+        return `${record} Remove ${one ? "it" : "them"}.`;
+      }
+      return one
+        ? `${record} Change it to ${want.aaaa}.`
+        : `${record} Remove them and set the AAAA record above.`;
     }
     case "cloudflare": {
       return `${name} goes through Cloudflare's proxy. Set the record to DNS only in Cloudflare.`;

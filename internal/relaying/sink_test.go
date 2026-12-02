@@ -10,6 +10,7 @@ import (
 	"net/netip"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/emptypb"
@@ -83,7 +84,7 @@ func TestAForwardIsResetUnlessItsTargetListsIt(t *testing.T) {
 func watched(t *testing.T, in *netv1.Intent, fromRelay func(link.Key) (role.NodeID, bool)) *Client {
 	t.Helper()
 	l := &clientLink{}
-	c := NewClient(l, fromRelay)
+	c := NewClient(l, fromRelay, time.Minute)
 	ctx, stop := context.WithCancel(t.Context())
 	done := make(chan struct{})
 	seen := make(chan struct{})

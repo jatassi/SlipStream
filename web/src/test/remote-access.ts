@@ -149,7 +149,7 @@ export const cards = {
       id: "cgnat",
       title:
         "Your provider shares one public IPv4 address between many homes (CGNAT), so players outside can't connect to home directly.",
-      step: "Ask your provider for a public IPv4 address, or put Living room Plex behind your own proxy on a VPS.",
+      step: "Request a public IPv4 address from your provider, or put Living room Plex behind your own proxy on a VPS.",
       action: null,
     },
   },

@@ -52,7 +52,7 @@ const stages: { readonly [S in Certificate["stage"]]: (read: Read) => string } =
 
 const stageWords = (c: Certificate, clock: Clock): string =>
   c.name === ""
-    ? "There's no certificate yet. Setting up a Relay Node in Remote access gets one."
+    ? "There's no certificate yet. SlipStream gets one when you set up a Relay Node in Remote access."
     : stages[c.stage]({ name: c.name, c, clock });
 
 export const loadCertificate = (queryClient: QueryClient) =>

@@ -88,7 +88,7 @@ var fixes = map[judge.FixID]sentence{
 		title: func(w Words, p judge.Params) string {
 			return fmt.Sprintf("Your provider shares one public IPv4 address between many homes (CGNAT), so players outside can't connect to %s directly.", w.Node(p.Node))
 		},
-		step: fixed("Ask your provider for a public IPv4 address, or set up a Relay Node outside your home.")},
+		step: fixed("Request a public IPv4 address from your provider, or set up a Relay Node outside your home.")},
 	judge.FixDoubleNAT: {needs: needs(pNode, pPort, pAddr),
 		title: func(w Words, p judge.Params) string { return w.Node(p.Node) + " is behind two routers." },
 		step: func(_ Words, p judge.Params) string {
@@ -169,9 +169,13 @@ var fixes = map[judge.FixID]sentence{
 			return fmt.Sprintf("The A record for %s is %s, your home's old address.", p.Host, p.Addr)
 		},
 		step: func(_ Words, p judge.Params) string { return fmt.Sprintf("Change it to %s.", p.Want) }},
-	judge.FixExtraA: {needs: needs(pHost, pAddr),
-		title: func(_ Words, p judge.Params) string {
-			return fmt.Sprintf("The A record for %s also lists %s, which isn't your home's address.", p.Host, p.Addr)
+	judge.FixExtraA: {needs: needs(pHost, pAddr), may: needs(pRelay),
+		title: func(w Words, p judge.Params) string {
+			owner := "your home"
+			if !p.Relay.IsZero() {
+				owner = w.Node(p.Relay)
+			}
+			return fmt.Sprintf("The A record for %s also lists %s, which isn't %s's address.", p.Host, p.Addr, owner)
 		},
 		step: func(_ Words, p judge.Params) string { return fmt.Sprintf("Remove %s from it.", p.Addr) }},
 	judge.FixPrivateA: {needs: needs(pHost, pAddr),
@@ -335,7 +339,7 @@ var fixes = map[judge.FixID]sentence{
 		}},
 	judge.FixConnectionLeg: {needs: needs(pRelay, pNode, pLocalPort), may: needs(pProgram),
 		title: func(w Words, p judge.Params) string {
-			return fmt.Sprintf("%s can't reach %s on %s through its forward.", w.Node(p.Relay), subject(p), w.Node(p.Node))
+			return fmt.Sprintf("%s can't connect to %s on %s.", w.Node(p.Relay), subject(p), w.Node(p.Node))
 		},
 		step: func(w Words, p judge.Params) string {
 			return fmt.Sprintf("Check that %s is running on %s and accepts connections on port %d.", subject(p), w.Node(p.Node), p.LocalPort)
@@ -509,9 +513,9 @@ var meanings = map[judge.CheckID]string{
 	judge.CheckRelayIPv4:      "The Relay Node has a public IPv4 address.",
 	judge.CheckRelayClient:    "The Relay Node passes on each player's address.",
 	judge.CheckConnectionUp:   "The Relay Node is connected to the Node it forwards to.",
-	judge.CheckConnectionLeg:  "The Relay Node can connect through its forward.",
+	judge.CheckConnectionLeg:  "The Relay Node can connect to the port it forwards to.",
 	judge.CheckDNSBypass6:     "Players can't skip the Relay Node over IPv6.",
-	judge.CheckPlexAllowed:    "Plex asks players through the Relay Node to sign in.",
+	judge.CheckPlexAllowed:    "Players who connect through the Relay Node must sign in to Plex.",
 }
 
 func fixed(s string) func(Words, judge.Params) string {
@@ -692,6 +696,11 @@ func (w Words) NotReadYet(n role.NodeID) string {
 // Skipped is a route whose origin is away.
 func (w Words) Skipped(origin role.NodeID, since string) string {
 	return fmt.Sprintf("Not checked since %s because %s is offline.", since, w.Node(origin))
+}
+
+// RelayAway is a route whose Relay Node is away.
+func (w Words) RelayAway(relay role.NodeID) string {
+	return w.Node(relay) + " is offline. SlipStream checks this route again once it's back."
 }
 
 // TestedBy is who tested a route from outside.

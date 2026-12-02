@@ -13225,7 +13225,7 @@ export const ReachabilityNameCheck = zod.object({
     .string()
     .exactOptional()
     .describe(
-      "Why the name isn't ready yet and what to do; absent once it names only the Relay Node",
+      "Why the Relay Node's lookup of the name failed and when it looks again; absent when the lookup worked, and verdict then says what the records lack",
     ),
   seen: zod.array(ReachabilitySeenRecord).describe("What the Relay Node's lookup found"),
   until: zod.iso
