@@ -48,7 +48,9 @@ export function Defined({
   return term.definition === undefined ? (
     look(term.word)
   ) : (
-    <KitTerm definition={term.definition}>{look(term.word)}</KitTerm>
+    <KitTerm definition={term.definition} className={trigger}>
+      {look(term.word)}
+    </KitTerm>
   );
 }
 
