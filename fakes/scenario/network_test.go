@@ -18,7 +18,7 @@ func networkScenario() Scenario {
 			{Name: "ams", WAN: "none", Address: "192.0.2.44"},
 		},
 		Proxies: []Proxy{{Name: "the-vps", Address: "198.51.100.8", Routes: []ProxyRoute{{Host: "ui.own.localhost", Node: "home", Service: "http"}}}},
-		DNS:     []Record{{Name: "slipstream.open.localhost", A: []string{"203.0.113.9"}, Home: []string{"192.168.1.20"}}},
+		DNS:     []Record{{Name: "slipstream.open.localhost", A: []string{"203.0.113.9"}, Home: []string{"192.168.1.20"}, TTL: 300, CAA: []CAA{{Tag: "issue", Value: "letsencrypt.org"}}}},
 	}
 	return s
 }
@@ -44,6 +44,7 @@ func TestValidateNetwork(t *testing.T) {
 		{"a firewall policy outside the closed set", func(s *Scenario) { s.Nodes[0].Firewall[0].Policy = "drop" }, `node home firewall policy "drop" is not one of allows, blocks, unknown, docker`},
 		{"a proxy host outside .localhost", func(s *Scenario) { s.Network.Proxies[0].Routes[0].Host = "ui.example.org" }, "network proxy the-vps routes ui.example.org, which is not under .localhost"},
 		{"a DNS name outside .localhost", func(s *Scenario) { s.Network.DNS[0].Name = "plex.example.org" }, "network dns name plex.example.org is not under .localhost"},
+		{"a CAA tag outside the closed set", func(s *Scenario) { s.Network.DNS[0].CAA[0].Tag = "issuemail" }, `network dns name slipstream.open.localhost caa tag "issuemail" is not one of issue, issuewild, iodef`},
 		{"a DNS answer that isn't an address", func(s *Scenario) { s.Network.DNS[0].A = []string{"atlas"} }, `network dns name slipstream.open.localhost's address "atlas" is not an IP address`},
 	}
 	for _, c := range cases {

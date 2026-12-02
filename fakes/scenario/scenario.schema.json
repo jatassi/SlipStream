@@ -4230,6 +4230,33 @@
                   "servfail",
                   "aaaa-servfail"
                 ]
+              },
+              "ttl": {
+                "type": "integer"
+              },
+              "caa": {
+                "items": {
+                  "properties": {
+                    "tag": {
+                      "type": "string",
+                      "enum": [
+                        "issue",
+                        "issuewild",
+                        "iodef"
+                      ]
+                    },
+                    "value": {
+                      "type": "string"
+                    }
+                  },
+                  "additionalProperties": false,
+                  "type": "object",
+                  "required": [
+                    "tag",
+                    "value"
+                  ]
+                },
+                "type": "array"
               }
             },
             "additionalProperties": false,
