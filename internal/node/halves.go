@@ -67,6 +67,7 @@ import (
 	"github.com/jatassi/slipstream/internal/pb/slipstream/metadata/v1/metadatav1connect"
 	"github.com/jatassi/slipstream/internal/pb/slipstream/network/v1/networkv1connect"
 	"github.com/jatassi/slipstream/internal/pb/slipstream/notify/v1/notifyv1connect"
+	relayingv1 "github.com/jatassi/slipstream/internal/pb/slipstream/relaying/v1"
 	"github.com/jatassi/slipstream/internal/pb/slipstream/search/v1/searchv1connect"
 	"github.com/jatassi/slipstream/internal/pb/slipstream/storage/v1/storagev1connect"
 	"github.com/jatassi/slipstream/internal/pb/slipstream/subtitles/v1/subtitlesv1connect"
@@ -412,10 +413,21 @@ func (n *Node) startController(ctx context.Context) error {
 		DNSRecheck:   n.cfg.Timings.Relaying.DNSRecheck,
 	})
 	network := netmodel.Def.Serve(reach.Intent, reach.Apply)
+	var relayed *role.Control[*relayingv1.Intent, *relayingv1.Facts, *relayingv1.Result]
 	relays := relaying.NewControl(relaying.ControlConfig{
-		Library: lib.db, Timings: n.cfg.Timings.Relaying, Now: time.Now, Log: n.rootLog.With("subsystem", "relaying"),
+		Library: lib.db,
+		Roster:  openedRoster{&side},
+		Reach:   reach,
+		Touch:   func(nodes ...role.NodeID) { relayed.Touch(nodes...) },
+		Facts:   func(node role.NodeID) (*relayingv1.Facts, bool) { return relayed.Facts(node) },
+		Changed: func(ctx context.Context) <-chan struct{} {
+			return n.hub.Watch(ctx, nodes.ChangedEvent, reachability.ChangedEvent, certificates.ChangedEvent)
+		},
+		Timings: n.cfg.Timings.Relaying,
+		Now:     time.Now,
+		Log:     n.rootLog.With("subsystem", "relaying"),
 	})
-	relayed := relaying.Def.Serve(relays.Derive, relays.Apply)
+	relayed = relaying.Def.Serve(relays.Derive, relays.Apply)
 	reach.Serve(network)
 	cat := entry.NewCatalog()
 	n.notifications = notifications.New(notifications.Config{
@@ -1067,6 +1079,7 @@ func (n *Node) startController(ctx context.Context) error {
 	n.claimed.Go("backup copies", kept.Run)
 	n.claimed.Go("media servers", servers.Run)
 	n.claimed.Go("reachability", reach.Run)
+	n.claimed.Go("relaying", relays.Run)
 	n.claimed.Go("files", shelf.Run)
 	n.claimed.Go("moves", mover.Run)
 	n.claimed.Go("conversions", converts.Run)
@@ -1136,6 +1149,8 @@ func (r openedRoster) WrittenOff(name role.Name, node role.NodeID) bool {
 }
 
 func (r openedRoster) Changed() <-chan struct{} { return (*r.side).Changed() }
+
+func (r openedRoster) Board() *nodes.Board { return (*r.side).Board() }
 
 func (r openedRoster) Unknowns() []nodes.Unknown { return (*r.side).Unknowns() }
 
@@ -1246,7 +1261,7 @@ func publishRelay(servers *mediaservers.MediaServers) func(context.Context, msli
 
 // relayName is the Relay Node's name, empty while no Node has Relaying.
 func relayName(side *nodes.Service) string {
-	if ids := side.Serving(role.Relaying); len(ids) > 0 {
+	if ids := side.Holding(role.Relaying); len(ids) > 0 {
 		return side.Name(ids[0])
 	}
 	return ""

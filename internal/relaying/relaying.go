@@ -82,4 +82,5 @@ type Link interface {
 	State(link.Key) link.State
 	SetRelays(link.Relays)
 	UseRelay() (release func())
+	SetDialing(link.Dialing)
 }

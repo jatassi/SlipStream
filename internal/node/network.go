@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net"
 	"net/netip"
+	"slices"
 
 	"github.com/jatassi/slipstream/internal/netfacts"
 	"github.com/jatassi/slipstream/internal/netfacts/script"
@@ -142,7 +143,18 @@ type reachRoster struct{ openedRoster }
 
 func (r reachRoster) Self() role.NodeID { return (*r.side).Self() }
 
-func (r reachRoster) Serving(name role.Name) []role.NodeID { return (*r.side).Who(name).Serving() }
+// Serving is every Node that serves name, its holders first, so the
+// Relay Node comes before the one draining Relaying.
+func (r reachRoster) Serving(name role.Name) []role.NodeID {
+	who := (*r.side).Who(name)
+	out := who.Holding()
+	for _, id := range who.Serving() {
+		if !slices.Contains(out, id) {
+			out = append(out, id)
+		}
+	}
+	return out
+}
 
 func (r reachRoster) Remote(id role.NodeID) (netip.AddrPort, bool, bool) { return (*r.side).Remote(id) }
 
