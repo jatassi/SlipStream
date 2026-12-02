@@ -62,6 +62,9 @@ type (
 		Local, Remote netip.AddrPort
 		// Dialed is true on the side that dialed the session.
 		Dialed bool
+		// Via is the relay a spliced session runs through, zero when
+		// direct.
+		Via Key
 	}
 )
 

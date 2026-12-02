@@ -21,9 +21,11 @@ const atCeiling = 64
 
 type keeper struct {
 	cancel context.CancelFunc
-	// target and refused are guarded by the link's lock.
-	target  Target
-	refused linkv1.RefusedReason
+	// The rest is guarded by the link's lock. held is set by Keep, and
+	// relay while a relay use is open and the key is a listed relay.
+	target      Target
+	refused     linkv1.RefusedReason
+	held, relay bool
 }
 
 // Keep holds a session to t, re-dialing after every end until Drop or
@@ -31,31 +33,58 @@ type keeper struct {
 func (l *Link) Keep(t Target) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
+	if k := l.keeperOf(t); k != nil {
+		k.target, k.held = t, true
+	}
+}
+
+// keeperOf is t's keeper, started if t has none, or nil once the link is
+// closed. Callers hold l.mu.
+func (l *Link) keeperOf(t Target) *keeper {
 	if l.closed {
-		return
+		return nil
 	}
 	if k := l.kept[t.Key]; k != nil {
-		k.target = t
-		return
+		return k
 	}
 	ctx, cancel := context.WithCancel(l.ctx)
 	k := &keeper{cancel: cancel, target: t}
 	l.kept[t.Key] = k
 	l.wg.Go(func() { l.keep(ctx, k) })
+	return k
 }
 
-// Drop stops keeping key and closes its session.
+// Drop stops keeping key and closes its session, unless a relay use still
+// keeps it.
 func (l *Link) Drop(key Key) {
 	l.mu.Lock()
-	if k := l.kept[key]; k != nil {
-		k.cancel()
-		delete(l.kept, key)
-		if k.refused != 0 && l.live[key] == nil {
-			l.publish(Change{Key: key, State: Down{}})
-		}
+	k := l.kept[key]
+	if k == nil {
+		l.mu.Unlock()
+		l.Reset(key)
+		return
 	}
+	k.held = false
+	stopped := l.release(k)
 	l.mu.Unlock()
-	l.Reset(key)
+	if stopped {
+		l.Reset(key)
+	}
+}
+
+// release stops k once neither Keep nor a relay use holds it, and reports
+// whether it did. Callers hold l.mu and close the key's session.
+func (l *Link) release(k *keeper) bool {
+	if k.held || k.relay {
+		return false
+	}
+	key := k.target.Key
+	k.cancel()
+	delete(l.kept, key)
+	if k.refused != 0 && l.live[key] == nil {
+		l.publish(Change{Key: key, State: Down{}})
+	}
+	return true
 }
 
 // Reset closes key's live session and leaves its keeper, which dials
@@ -311,7 +340,7 @@ func (l *Link) dialSession(ctx context.Context, addrs Addresses, pin func(Key) e
 	if err != nil {
 		return nil, err
 	}
-	return l.start(c, tc, true)
+	return l.start(c, tc, true, Key{})
 }
 
 // race dials every address, IPv6 at once and IPv4 after fallback_delay

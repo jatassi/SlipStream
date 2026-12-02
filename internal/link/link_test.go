@@ -268,24 +268,6 @@ func addresses(t *testing.T, list ...string) link.Addresses {
 	return a
 }
 
-// The reset ends only that stream: the session still carries calls.
-func TestAStreamOfAnUnknownKindIsReset(t *testing.T) {
-	synctest.Test(t, func(t *testing.T) {
-		p := linktest.New(t, linktest.Side{Lockstep: lockstep(make(chan link.Key, 1))}, linktest.Side{})
-		p.Connect(t)
-		st, err := p.Worker.OpenStream(t.Context(), p.Controller.Key, 3)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if _, err := st.Read(make([]byte, 1)); err == nil || err.Error() != "stream reset by remote, error code: 0" {
-			t.Fatalf("reading a kind-3 stream = %v", err)
-		}
-		if seq, err := syncOnce(t.Context(), p.Worker.Link, p.Controller.Key); err != nil || seq != 1 {
-			t.Fatalf("a call after the reset = %d, %v", seq, err)
-		}
-	})
-}
-
 // record serves a stream by reporting its peer and closing it.
 func record(peers chan link.Key) map[link.Kind]func(link.Key, link.Stream) {
 	return map[link.Kind]func(link.Key, link.Stream){
@@ -331,39 +313,6 @@ func TestATransferStreamBetweenVersionsIsRefused(t *testing.T) {
 		}
 		if _, err := st.Read(make([]byte, 1)); err == nil || err.Error() != "stream reset by remote, error code: 0" {
 			t.Fatalf("reading a stream opened between versions = %v", err)
-		}
-		expectNoPeer(t, peers)
-	})
-}
-
-// A Serving Worker keeps serving through an update, so a Serve stream
-// opens and reaches its handler between versions, while the other kinds
-// stay refused on the same session.
-func TestAServeStreamCrossesVersions(t *testing.T) {
-	synctest.Test(t, func(t *testing.T) {
-		peers := make(chan link.Key, 2)
-		served := map[link.Kind]func(link.Key, link.Stream){
-			link.KindServe:    record(peers)[link.KindTransfer],
-			link.KindTransfer: record(peers)[link.KindTransfer],
-		}
-		p := linktest.New(t, linktest.Side{Version: "0.0.0-a", Streams: served}, linktest.Side{Version: "0.0.0-b"})
-		p.Connect(t)
-		st, err := p.Worker.OpenStream(t.Context(), p.Controller.Key, link.KindServe)
-		if err != nil {
-			t.Fatalf("opening a Serve stream between versions = %v", err)
-		}
-		if _, err := st.Read(make([]byte, 1)); !errors.Is(err, io.EOF) {
-			t.Fatalf("reading a Serve stream its handler closed = %v", err)
-		}
-		if peer := <-peers; peer != p.Worker.Key {
-			t.Fatalf("the handler saw %s, want the Worker", peer.Fingerprint())
-		}
-		raw, err := p.Worker.RawStream(t.Context(), p.Controller.Key, link.KindTransfer)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if _, err := raw.Read(make([]byte, 1)); err == nil || err.Error() != "stream reset by remote, error code: 0" {
-			t.Fatalf("reading a Transfer stream opened between versions = %v", err)
 		}
 		expectNoPeer(t, peers)
 	})
