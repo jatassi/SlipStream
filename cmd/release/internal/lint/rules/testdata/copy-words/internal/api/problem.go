@@ -19,5 +19,6 @@ var (
 	fine     = "pleased, seamlessness and allgood"
 	adverb   = "Seamlessly synced"
 	added    = "Let's enhance it"
+	issuer   = "Let's Encrypt issues it"
 	quote    = 'a'
 )

@@ -3,6 +3,7 @@ package mediaservers
 import (
 	"context"
 	"fmt"
+	"net/netip"
 	"slices"
 	"strings"
 	"testing"
@@ -437,7 +438,8 @@ func SetCustom(t *testing.T, tg Target) {
 			t.Errorf("put the custom URLs back: %v", err)
 		}
 	})
-	want := append(slices.Clone(before.Custom), "http://198.51.100.8:32400")
+	relay := netip.AddrPortFrom(netip.AddrFrom4([4]byte{198, 51, 100, 8}), 32400)
+	want := append(slices.Clone(before.Custom), "http://"+relay.String())
 	if err := prefs.SetCustom(t.Context(), want); err != nil {
 		t.Fatal(err)
 	}
