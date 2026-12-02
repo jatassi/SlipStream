@@ -9,4 +9,7 @@ export type NodesProbeReason =
   | "http_not_listening"
   | "ffmpeg_fails"
   | "no_gpu"
-  | "ffmpeg_testing";
+  | "ffmpeg_testing"
+  | "port_taken"
+  | "user_service"
+  | "docker_bridge";

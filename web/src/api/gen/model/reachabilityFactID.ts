@@ -28,4 +28,7 @@ export type ReachabilityFactID =
   | "stun-varies-port"
   | "stun-varies-address"
   | "firewalld-partial"
-  | "connect-back";
+  | "connect-back"
+  | "cloudflare"
+  | "ttl"
+  | "relay-mismatched";

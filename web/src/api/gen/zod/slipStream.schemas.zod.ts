@@ -7749,6 +7749,7 @@ export const IdentitySettings = zod.object({
   addressFailures: SettingCountField,
   addressWindow: SettingDurationField,
   emailLinkLifetime: SettingDurationField,
+  ipv6Prefix: SettingCountField,
   pinOffAfter: SettingCountField,
   pinWait: SettingDurationField,
   pinWaitAfter: SettingCountField,
@@ -7765,6 +7766,7 @@ export const IdentitySettingsPatch = zod.object({
   addressFailures: zod.int().nullish().describe("null resets it to its default"),
   addressWindow: zod.int().nullish().describe("Seconds; null resets it to its default"),
   emailLinkLifetime: zod.int().nullish().describe("Seconds; null resets it to its default"),
+  ipv6Prefix: zod.int().nullish().describe("Bits; null resets it to its default"),
   pinOffAfter: zod.int().nullish().describe("null resets it to its default"),
   pinWait: zod.int().nullish().describe("Seconds; null resets it to its default"),
   pinWaitAfter: zod.int().nullish().describe("null resets it to its default"),
@@ -11297,7 +11299,7 @@ export type NodesAssignmentOutput = zod.output<typeof NodesAssignment>;
 export const NodesProbe = zod.object({
   at: zod.iso.datetime({ offset: true }),
   fit: zod.enum(["fits", "weak", "fails"]),
-  probe: zod.enum(["engine-starts", "data-writable", "listener-up", "ffmpeg-runs"]),
+  probe: zod.enum(["engine-starts", "data-writable", "listener-up", "ffmpeg-runs", "public-port"]),
   reason: zod
     .enum([
       "engine_not_listening",
@@ -11308,6 +11310,9 @@ export const NodesProbe = zod.object({
       "ffmpeg_fails",
       "no_gpu",
       "ffmpeg_testing",
+      "port_taken",
+      "user_service",
+      "docker_bridge",
     ])
     .exactOptional()
     .describe("Why it is weak or fails; absent when it fits"),
@@ -12018,7 +12023,7 @@ export const NodesRoleEntry = zod.object({
   label: zod.string(),
   pinned: zod.boolean().describe("The Controller holds it whatever the Admin ticks"),
   probe: zod
-    .enum(["engine-starts", "data-writable", "listener-up", "ffmpeg-runs"])
+    .enum(["engine-starts", "data-writable", "listener-up", "ffmpeg-runs", "public-port"])
     .exactOptional()
     .describe("The probe a Node runs before it is given the Role; absent for none"),
   role: zod.enum([
@@ -12764,6 +12769,18 @@ export const ReachabilityFixID = zod.enum([
   "sign-in-ui",
   "echo-unconfirmed",
   "not-tested",
+  "relay-offline",
+  "relay-forward",
+  "relay-listen",
+  "relay-ipv4",
+  "relay-client-address",
+  "connection-up",
+  "connection-leg",
+  "relay-aaaa",
+  "bypass6",
+  "allowed-networks",
+  "turn-on-relay",
+  "turn-on-relay-ui",
 ]);
 
 export type ReachabilityFixID = zod.input<typeof ReachabilityFixID>;
@@ -12814,6 +12831,15 @@ export const ReachabilityCheckID = zod.enum([
   "http.plain",
   "plex.custom-url",
   "plex.mapping",
+  "relay.online",
+  "relay.forward",
+  "relay.listen",
+  "relay.ipv4",
+  "relay.client-address",
+  "connection.up",
+  "connection.leg",
+  "dns.bypass6",
+  "plex.allowed-networks",
 ]);
 
 export type ReachabilityCheckID = zod.input<typeof ReachabilityCheckID>;
@@ -12908,6 +12934,9 @@ export const ReachabilityFactID = zod.enum([
   "stun-varies-address",
   "firewalld-partial",
   "connect-back",
+  "cloudflare",
+  "ttl",
+  "relay-mismatched",
 ]);
 
 export type ReachabilityFactID = zod.input<typeof ReachabilityFactID>;
@@ -17148,7 +17177,7 @@ export const TransfersSpeed = zod.object({
     .describe("Bytes a second, the speed of the last Transfer from the source to the destination"),
   rateAt: zod.iso.datetime({ offset: true }),
   route: zod
-    .enum(["receiver_dials", "sender_dials", "node_link"])
+    .enum(["receiver_dials", "sender_dials", "node_link", "relay"])
     .exactOptional()
     .describe("The last route that moved bytes; absent while none has"),
   routeAt: zod.iso.datetime({ offset: true }).exactOptional(),
@@ -17222,10 +17251,10 @@ export const TransfersTransfer = zod.object({
     .exactOptional()
     .describe("Why it isn't copying, as a sentence; absent while it copies"),
   route: zod
-    .enum(["receiver_dials", "sender_dials", "node_link"])
+    .enum(["receiver_dials", "sender_dials", "node_link", "relay"])
     .exactOptional()
     .describe(
-      "Which Node opens its lanes, or node_link when they run over the Node link; absent unless it's first in line",
+      "Which Node opens its lanes, node_link when they run over the Node link, or relay when they run through the Relay Node; absent unless it's first in line",
     ),
   source: TransfersEnd.describe("The Node it copies from"),
   state: zod

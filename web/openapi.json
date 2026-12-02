@@ -13521,6 +13521,9 @@
           "emailLinkLifetime": {
             "$ref": "#/components/schemas/SettingDurationField"
           },
+          "ipv6Prefix": {
+            "$ref": "#/components/schemas/SettingCountField"
+          },
           "pinOffAfter": {
             "$ref": "#/components/schemas/SettingCountField"
           },
@@ -13553,7 +13556,8 @@
           "sessionLifetime",
           "signupLinkLifetime",
           "resetLinkLifetime",
-          "emailLinkLifetime"
+          "emailLinkLifetime",
+          "ipv6Prefix"
         ],
         "type": "object"
       },
@@ -13578,6 +13582,14 @@
           },
           "emailLinkLifetime": {
             "description": "Seconds; null resets it to its default",
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "ipv6Prefix": {
+            "description": "Bits; null resets it to its default",
             "format": "int64",
             "type": [
               "integer",
@@ -21756,7 +21768,8 @@
               "engine-starts",
               "data-writable",
               "listener-up",
-              "ffmpeg-runs"
+              "ffmpeg-runs",
+              "public-port"
             ],
             "type": "string"
           },
@@ -21770,7 +21783,10 @@
               "http_not_listening",
               "ffmpeg_fails",
               "no_gpu",
-              "ffmpeg_testing"
+              "ffmpeg_testing",
+              "port_taken",
+              "user_service",
+              "docker_bridge"
             ],
             "type": "string"
           },
@@ -21908,7 +21924,8 @@
               "engine-starts",
               "data-writable",
               "listener-up",
-              "ffmpeg-runs"
+              "ffmpeg-runs",
+              "public-port"
             ],
             "type": "string"
           },
@@ -23939,7 +23956,16 @@
           "identity",
           "http.plain",
           "plex.custom-url",
-          "plex.mapping"
+          "plex.mapping",
+          "relay.online",
+          "relay.forward",
+          "relay.listen",
+          "relay.ipv4",
+          "relay.client-address",
+          "connection.up",
+          "connection.leg",
+          "dns.bypass6",
+          "plex.allowed-networks"
         ],
         "type": "string"
       },
@@ -24147,7 +24173,10 @@
           "stun-varies-port",
           "stun-varies-address",
           "firewalld-partial",
-          "connect-back"
+          "connect-back",
+          "cloudflare",
+          "ttl",
+          "relay-mismatched"
         ],
         "type": "string"
       },
@@ -24205,7 +24234,19 @@
           "sign-in-server",
           "sign-in-ui",
           "echo-unconfirmed",
-          "not-tested"
+          "not-tested",
+          "relay-offline",
+          "relay-forward",
+          "relay-listen",
+          "relay-ipv4",
+          "relay-client-address",
+          "connection-up",
+          "connection-leg",
+          "relay-aaaa",
+          "bypass6",
+          "allowed-networks",
+          "turn-on-relay",
+          "turn-on-relay-ui"
         ],
         "type": "string"
       },
@@ -35379,7 +35420,8 @@
             "enum": [
               "receiver_dials",
               "sender_dials",
-              "node_link"
+              "node_link",
+              "relay"
             ],
             "type": "string"
           },
@@ -35471,11 +35513,12 @@
             "type": "string"
           },
           "route": {
-            "description": "Which Node opens its lanes, or node_link when they run over the Node link; absent unless it's first in line",
+            "description": "Which Node opens its lanes, node_link when they run over the Node link, or relay when they run through the Relay Node; absent unless it's first in line",
             "enum": [
               "receiver_dials",
               "sender_dials",
-              "node_link"
+              "node_link",
+              "relay"
             ],
             "type": "string"
           },

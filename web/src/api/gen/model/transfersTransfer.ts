@@ -31,7 +31,7 @@ export interface TransfersTransfer {
   rate: number;
   /** Why it isn't copying, as a sentence; absent while it copies */
   reason?: string;
-  /** Which Node opens its lanes, or node_link when they run over the Node link; absent unless it's first in line */
+  /** Which Node opens its lanes, node_link when they run over the Node link, or relay when they run through the Relay Node; absent unless it's first in line */
   route?: TransfersTransferRoute;
   /** The Node it copies from */
   source: TransfersEnd;
