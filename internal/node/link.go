@@ -23,6 +23,10 @@ func (osNetwork) DialContext(ctx context.Context, network, address string) (net.
 	return new(net.Dialer).DialContext(ctx, network, address) //nolint:wrapcheck // the link names the peer
 }
 
+func (osNetwork) ListenPacket(network, address string) (net.PacketConn, error) {
+	return new(net.ListenConfig).ListenPacket(context.Background(), network, address) //nolint:wrapcheck // the relay names the listener
+}
+
 func (osNetwork) DialFrom(ctx context.Context, network string, local netip.Addr, address string) (net.Conn, error) {
 	d := net.Dialer{LocalAddr: net.TCPAddrFromAddrPort(netip.AddrPortFrom(local, 0))}
 	return d.DialContext(ctx, network, address) //nolint:wrapcheck // the link names the peer
@@ -65,6 +69,7 @@ func (n *Node) startLink(cfg Config, streams *Streams, l *Listeners) error {
 	n.served = serving.NewListener()
 	n.relayed = serving.NewRelayed()
 	n.link.HandleStream(link.KindServe, claimStreams{n}.serve)
+	n.link.HandleStream(link.KindForward, claimForwards{n}.serve)
 	n.stack.OnStop("link", func(context.Context) error { return n.link.Close() })
 	n.stack.Go("link-serve", n.link.Serve(ln))
 	return nil

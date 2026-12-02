@@ -67,7 +67,7 @@ func TestAForwardIsResetUnlessItsTargetListsIt(t *testing.T) {
 			c := watched(t, in, fromRelay)
 			near, far := net.Pipe()
 			st := &stream{Conn: far}
-			go NewSink(c.Admit, dialer{}, DefaultTimings(), slog.New(slog.DiscardHandler)).Serve(tc.peer, st)
+			go NewSink(c.Admit, link.Key{4}, dialer{}, nil, slog.New(slog.DiscardHandler)).Serve(tc.peer, st)
 			writeForward(t, near, &linkv1.Forward{ForwardId: tc.id[:], Transport: linkv1.Transport(tc.transport)})
 			if tc.delivered {
 				delivered(t, near, local)
@@ -170,13 +170,8 @@ func (oneIntent) Report(context.Context, *storage.Tx[storage.Local], *emptypb.Em
 
 type clientLink struct{ uses atomic.Int32 }
 
-func (*clientLink) OpenForward(context.Context, link.Key, link.Forward) (link.Stream, error) {
-	return nil, link.ErrNoRelay
-}
-func (*clientLink) RelaySplices(link.SpliceAdmit) {}
-func (*clientLink) State(link.Key) link.State     { return link.Down{} }
-func (*clientLink) SetRelays(link.Relays)         {}
-func (*clientLink) SetDialing(link.Dialing)       {}
+func (*clientLink) SetRelays(link.Relays)   {}
+func (*clientLink) SetDialing(link.Dialing) {}
 
 func (l *clientLink) UseRelay() func() {
 	l.uses.Add(1)

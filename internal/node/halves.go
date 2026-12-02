@@ -65,6 +65,7 @@ import (
 	msv1 "github.com/jatassi/slipstream/internal/pb/slipstream/mediaserver/v1"
 	"github.com/jatassi/slipstream/internal/pb/slipstream/mediaserver/v1/mediaserverv1connect"
 	"github.com/jatassi/slipstream/internal/pb/slipstream/metadata/v1/metadatav1connect"
+	netv1 "github.com/jatassi/slipstream/internal/pb/slipstream/network/v1"
 	"github.com/jatassi/slipstream/internal/pb/slipstream/network/v1/networkv1connect"
 	"github.com/jatassi/slipstream/internal/pb/slipstream/notify/v1/notifyv1connect"
 	relayingv1 "github.com/jatassi/slipstream/internal/pb/slipstream/relaying/v1"
@@ -106,6 +107,8 @@ import (
 	"github.com/jatassi/slipstream/internal/transfers/source"
 	"github.com/jatassi/slipstream/internal/updates"
 	"github.com/jatassi/slipstream/internal/works"
+	"golang.org/x/sync/errgroup"
+	"google.golang.org/protobuf/types/known/emptypb"
 )
 
 // peers is how the link treats a peer under the Node's claim: whom it
@@ -156,6 +159,8 @@ type half struct {
 	// certs is the certificate the relayed UI and portal serve, on a
 	// Controller.
 	certs *certificates.Certificates
+	// relays is the Relaying Control, on a Controller.
+	relays *relaying.Control
 
 	// notifications is the Admin's notification connections and the bell,
 	// on a Controller.
@@ -390,6 +395,7 @@ func (n *Node) startController(ctx context.Context) error {
 		PlexFacts: plextv.Recorded,
 	})
 	linked = mediaserverlink.Def.Serve(servers.Intent, servers.Apply)
+	var relays *relaying.Control
 	reach := reachability.New(reachability.Config{
 		Library: lib.db,
 		Hub:     n.hub,
@@ -407,14 +413,14 @@ func (n *Node) startController(ctx context.Context) error {
 		Zone:         n.zone(),
 		Changed:      reachability.ChangedEvent.Bind(n.hub),
 		Now:          time.Now,
-		Relay:        reachability.UnwiredRelay,
+		Relay:        lateRelays{&relays},
 		Certs:        certSource{&certs},
 		PlexURLs:     publishRelay(servers),
 		DNSRecheck:   n.cfg.Timings.Relaying.DNSRecheck,
 	})
 	network := netmodel.Def.Serve(reach.Intent, reach.Apply)
 	var relayed *role.Control[*relayingv1.Intent, *relayingv1.Facts, *relayingv1.Result]
-	relays := relaying.NewControl(relaying.ControlConfig{
+	relays = relaying.NewControl(relaying.ControlConfig{
 		Library: lib.db,
 		Roster:  openedRoster{&side},
 		Reach:   reach,
@@ -533,12 +539,14 @@ func (n *Node) startController(ctx context.Context) error {
 			downloads.Touch(ids...)
 			fenced.Publish(ctx, nodes.Fenced{Superseded: superseded})
 		},
-		Updating: func(id nodes.ID) nodes.UpdateStanding { return upgrader.Updating(id) },
-		Paired:   reconciling.Paired,
-		Pending:  reconciling.Pending,
-		Timings:  n.cfg.Timings.Nodes,
-		Stall:    n.cfg.Timings.Role.Stall,
-		Log:      n.rootLog.With("subsystem", "nodes"),
+		Updating:    func(id nodes.ID) nodes.UpdateStanding { return upgrader.Updating(id) },
+		RelayRoutes: func(id nodes.ID) int { return len(reach.RoutesThrough(id)) },
+		Relaying:    func(id nodes.ID) (nodes.RelayFigures, bool) { return relayFigures(relayed.Facts(id)) },
+		Paired:      reconciling.Paired,
+		Pending:     reconciling.Pending,
+		Timings:     n.cfg.Timings.Nodes,
+		Stall:       n.cfg.Timings.Role.Stall,
+		Log:         n.rootLog.With("subsystem", "nodes"),
 	})
 	if err != nil {
 		return err
@@ -549,8 +557,11 @@ func (n *Node) startController(ctx context.Context) error {
 	dispatch := rpc.NewDispatch(n.link, self, self, func(r role.Name) bool { return holding.Holds(r) })
 	cluster = rpc.NewCluster(dispatch, side)
 	n.mediaLink = n.newMediaLink()
-	n.relay = n.newRelay()
-	holding, local, copier, err := n.startHolding(ctx, side.Self(), role.InProcess(controls), dispatch, nil, nil)
+	fromRelay := func(peer link.Key) (role.NodeID, bool) {
+		id, ok := side.NodeOf(peer)
+		return id, ok && side.Serves(role.Relaying, id)
+	}
+	holding, local, copier, err := n.startHolding(ctx, side.Self(), role.InProcess(controls), dispatch, nil, nil, fromRelay)
 	if err != nil {
 		return err
 	}
@@ -920,6 +931,7 @@ func (n *Node) startController(ctx context.Context) error {
 	front := home.New(home.Config{
 		Library: lib.db, Moves: mover, Grabs: pipeline, Imports: found, Works: tree, Files: shelf, Clients: clients,
 		Changed: home.SettingsChangedEvent.Bind(n.hub),
+		Relay:   func() (home.RelayOutage, bool) { return relayOutage(side, reach) },
 	})
 	if err := found.Carry(ctx); err != nil {
 		return err
@@ -1044,6 +1056,7 @@ func (n *Node) startController(ctx context.Context) error {
 
 		reachability: reach,
 		certs:        certs,
+		relays:       relays,
 
 		notifications: n.notifications,
 
@@ -1151,6 +1164,8 @@ func (r openedRoster) WrittenOff(name role.Name, node role.NodeID) bool {
 func (r openedRoster) Changed() <-chan struct{} { return (*r.side).Changed() }
 
 func (r openedRoster) Board() *nodes.Board { return (*r.side).Board() }
+
+func (r openedRoster) NodeOf(key link.Key) (role.NodeID, bool) { return (*r.side).NodeOf(key) }
 
 func (r openedRoster) Unknowns() []nodes.Unknown { return (*r.side).Unknowns() }
 
@@ -1546,9 +1561,8 @@ func (n *Node) startWorker(ctx context.Context) error {
 	var holding *role.Holding
 	dispatch := rpc.NewDispatch(n.link, n.key.Public(), controller.Key, func(r role.Name) bool { return holding.Holds(r) })
 	n.mediaLink = n.newMediaLink()
-	n.relay = n.newRelay()
 	rec, _ := side.Record()
-	holding, local, copier, err := n.startHolding(ctx, rec.NodeID, role.OverLink(n.link, controller.Key, n.cfg.Timings.Link), dispatch, []role.Held{role.HoldRun(role.Serving, front.Run, front.Release)}, side.Remember)
+	holding, local, copier, err := n.startHolding(ctx, rec.NodeID, role.OverLink(n.link, controller.Key, n.cfg.Timings.Link), dispatch, []role.Held{role.HoldRun(role.Serving, front.Run, front.Release)}, side.Remember, nil)
 	if err != nil {
 		return err
 	}
@@ -1615,14 +1629,20 @@ func (n *Node) mountSidecars(ctx context.Context, dispatch *rpc.Dispatch, local 
 // Transfers engine over local.db. Its Roles call the Controller through
 // dispatch. A Worker's holder hands superseded each Controller key its
 // node-scope intent names as replaced. It builds the Node's network facts
-// over local.db, which keeps self's router mappings.
-func (n *Node) startHolding(ctx context.Context, self role.NodeID, upstream role.Upstream, dispatch *rpc.Dispatch, own []role.Held, superseded func([]link.SupersededProof)) (*role.Holding, *storage.DB[storage.Local], *transfers.Node, error) {
+// over local.db, which keeps self's router mappings, and its side of the
+// relay: fromRelay is the Controller's roster check of a relay, nil on a
+// Worker.
+func (n *Node) startHolding(ctx context.Context, self role.NodeID, upstream role.Upstream, dispatch *rpc.Dispatch, own []role.Held, superseded func([]link.SupersededProof), fromRelay func(link.Key) (role.NodeID, bool)) (*role.Holding, *storage.DB[storage.Local], *transfers.Node, error) {
 	local, err := storage.OpenLocal(ctx, n.env.DataDir.LocalDB(), localSchemas(), n.cfg.Timings.Storage, n.rootLog.With("subsystem", "storage"))
 	if err != nil {
 		return nil, nil, nil, err
 	}
 	n.claimed.OnStop("local.db", func(context.Context) error { return local.Close() })
 	n.network = n.newNetwork(self, local)
+	n.relayClient = relaying.NewClient(n.link, fromRelay)
+	sink := relaying.NewSink(n.relayClient.Admit, n.key.Public(), relayNet{n.env.Net}, n.relayed, n.rootLog.With("subsystem", "relaying"))
+	n.forwards.Store(sink)
+	n.relay = n.newRelay(local, sink)
 	n.claimed.OnStop("torrent resume data", n.downloads.Shutdown(local))
 	copier := transfers.NewNode(transfers.NodeConfig{
 		Local:     local,
@@ -1743,22 +1763,83 @@ func (n *Node) heldRoles(local *storage.DB[storage.Local], dispatch *rpc.Dispatc
 		storing.Def.Hold(n.store.Run, n.store.Release),
 		transfers.Def.Hold(copier.Run, copier.Release),
 		mediaserverlink.Def.Hold(n.mediaLink.Run(local, mediaserverv1connect.MediaServerControlService.Call(dispatch)), n.mediaLink.Release),
-		netmodel.Def.Hold(n.network.Watch, n.network.Release),
+		netmodel.Def.Hold(n.watchNetwork, n.releaseNetwork),
 		converting.Def.Hold(n.convert.Run, n.convert.Release),
 		relaying.Def.Hold(n.relay.Run, n.relay.Release),
 	}
 }
 
-// newRelay is the half's Relaying holder.
-func (n *Node) newRelay() *relaying.Relay {
-	return relaying.NewRelay(relaying.RelayConfig{
+// newRelay is the half's Relaying holder, released when the Node stops
+// so its listeners never outlive it.
+func (n *Node) newRelay(local *storage.DB[storage.Local], sink *relaying.Sink) *relaying.Relay {
+	r := relaying.NewRelay(relaying.RelayConfig{
 		Link:    n.link,
+		Net:     relayNet{n.env.Net},
 		Self:    n.key.Public(),
 		Timings: n.cfg.Timings.Relaying,
 		Section: n.cfg.Relaying,
+		Local:   sink,
+		DB:      local,
 		Log:     n.rootLog.With("subsystem", "relaying"),
 	})
+	n.claimed.OnStop("relay", r.Release)
+	return r
 }
+
+// watchNetwork runs the network channel: the Node's network facts and its
+// side of the relay, both on the Network intent.
+func (n *Node) watchNetwork(ctx context.Context, h role.Holder[*netv1.Intent, *netv1.Facts, *emptypb.Empty]) error {
+	var g errgroup.Group
+	g.Go(func() error { return n.network.Watch(ctx, h) })
+	g.Go(func() error { return n.relayClient.Watch(ctx, h) })
+	return g.Wait() //nolint:wrapcheck // each run names its own failure
+}
+
+func (n *Node) releaseNetwork(ctx context.Context) error {
+	return errors.Join(n.network.Release(ctx), n.relayClient.Release(ctx))
+}
+
+// relayNet is the Env's network as the relay binds it. A network with no
+// UDP, as a test host's, refuses UDP listeners.
+type relayNet struct{ link.Network }
+
+func (r relayNet) ListenPacket(network, address string) (net.PacketConn, error) {
+	if p, ok := r.Network.(interface {
+		ListenPacket(network, address string) (net.PacketConn, error)
+	}); ok {
+		return p.ListenPacket(network, address)
+	}
+	return nil, &net.OpError{Op: "listen", Net: network, Err: errors.ErrUnsupported}
+}
+
+// relayFigures is what a Relay Node forwards now, summed over its forwards.
+func relayFigures(f *relayingv1.Facts, ok bool) (nodes.RelayFigures, bool) {
+	var out nodes.RelayFigures
+	for _, l := range f.GetLive() {
+		out.Open += int(l.GetOpen())
+		out.InBps += l.GetInBps()
+		out.OutBps += l.GetOutBps()
+	}
+	return out, ok
+}
+
+// relayOutage is the Relay Node while it is lapsed, so its Nodes item is
+// raised.
+func relayOutage(side *nodes.Service, reach *reachability.Reachability) (home.RelayOutage, bool) {
+	who := side.Who(role.Relaying)
+	for _, id := range who.Holding() {
+		if who.Lapsed(id) {
+			return home.RelayOutage{Node: id, Name: side.Name(id), Routes: reach.RoutesThrough(id)}, true
+		}
+	}
+	return home.RelayOutage{}, false
+}
+
+// lateRelays is the Relaying Control as reachability reads its facts,
+// made after reachability.
+type lateRelays struct{ c **relaying.Control }
+
+func (l lateRelays) Live(node role.NodeID) (reachability.RelayLive, bool) { return (*l.c).Live(node) }
 
 // newMediaLink is the half's Media Server link holder.
 func (n *Node) newMediaLink() *mediaserverlink.Link {
@@ -1774,11 +1855,30 @@ func (n *Node) newMediaLink() *mediaserverlink.Link {
 // and refusing every one while the Node is Unclaimed.
 type claimPeers struct{ n *Node }
 
+// Admit is the half's answer, or Pinned for a key the Relaying holder's
+// intent admits, so a Node it relays for may splice through it.
 func (p claimPeers) Admit(key link.Key) link.Admission {
-	if h := p.n.half.Load(); h != nil {
-		return h.peers.Admit(key)
+	h := p.n.half.Load()
+	if h == nil {
+		return link.Refused{}
 	}
-	return link.Refused{}
+	a := h.peers.Admit(key)
+	if _, refused := a.(link.Refused); refused && p.n.relay.Admit(key) {
+		return link.Pinned{}
+	}
+	return a
+}
+
+// claimForwards hands Forward streams to the running half's sink, and
+// resets them before a half runs.
+type claimForwards struct{ n *Node }
+
+func (c claimForwards) serve(peer link.Key, s link.Stream) {
+	if sink := c.n.forwards.Load(); sink != nil {
+		sink.Serve(peer, s)
+		return
+	}
+	_ = s.Reset()
 }
 
 func (p claimPeers) Pair(ctx context.Context, peer link.Key, req *linkv1.PairRequest) (*linkv1.PairResponse, error) {

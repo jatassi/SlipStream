@@ -193,6 +193,7 @@ type Node interface {
 	mediaserversapi.Servers
 	reachabilityapi.Owner
 	certificatesapi.Owner
+	relayingapi.Owner
 	notificationsapi.Notes
 	calendarapi.Calendar
 	historyapi.History
@@ -244,7 +245,7 @@ func Mount(r *api.Router, s Services) {
 	mediaserversapi.Routes(r, s.Node)
 	reachabilityapi.Routes(r, s.Node)
 	certificatesapi.Routes(r, s.Node)
-	relayingapi.Routes(r)
+	relayingapi.Routes(r, s.Node)
 	notificationsapi.Routes(r, s.Node)
 	calendarapi.Routes(r, s.Node)
 	historyapi.Routes(r, s.Node)

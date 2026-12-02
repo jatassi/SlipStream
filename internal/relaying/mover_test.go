@@ -326,6 +326,8 @@ type sideRoster struct{ side **nodes.Service }
 
 func (r sideRoster) Board() *nodes.Board { return (*r.side).Board() }
 
+func (r sideRoster) NodeOf(key link.Key) (role.NodeID, bool) { return (*r.side).NodeOf(key) }
+
 // moveReach is reachability as the mover reads it: one relayed name, which
 // looks up to the Node setNames named, and no relayed Plex server.
 type moveReach struct {
@@ -352,6 +354,8 @@ func (r *moveReach) NamesOnly(_ context.Context, node role.NodeID, _ []string) (
 	defer r.mu.Unlock()
 	return r.names == node, nil
 }
+
+func (*moveReach) RoutesThrough(role.NodeID) []string { return nil }
 
 func (*moveReach) PlexListsNew(context.Context, role.NodeID) (bool, error) { return true, nil }
 

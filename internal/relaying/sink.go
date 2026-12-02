@@ -8,10 +8,12 @@ import (
 	"io"
 	"log/slog"
 	"net"
+	"net/netip"
 	"sync"
 
 	"github.com/jatassi/slipstream/internal/link"
 	"github.com/jatassi/slipstream/internal/role"
+	"github.com/jatassi/slipstream/internal/serving"
 )
 
 // Target is where an admitted forward goes on this Node.
@@ -34,13 +36,23 @@ var (
 
 // Sink is the receiving end of every Forward on a Node.
 type Sink struct {
-	admit Admit
-	net   Net
-	log   *slog.Logger
+	admit   Admit
+	self    link.Key
+	net     Net
+	relayed Offerer
+	log     *slog.Logger
 }
 
-func NewSink(admit Admit, n Net, _ Timings, log *slog.Logger) *Sink {
-	return &Sink{admit: admit, net: n, log: log}
+// Offerer is the relayed HTTPS server's listener, which serves the UI and
+// portal on the Controller.
+type Offerer interface {
+	Offer(c serving.RelayedConn)
+}
+
+// NewSink delivers what admit lets in. self is this Node's key, the peer a
+// forward to this Node itself comes from.
+func NewSink(admit Admit, self link.Key, n Net, relayed Offerer, log *slog.Logger) *Sink {
+	return &Sink{admit: admit, self: self, net: n, relayed: relayed, log: log}
 }
 
 // Serve is the KindForward handler: it reads the header, admits it by
@@ -58,23 +70,39 @@ func (s *Sink) Serve(peer link.Key, st link.Stream) {
 		s.log.Info("refused a forward", "peer", peer, "err", err.Error())
 		return
 	}
-	if err := s.deliver(context.Background(), t, st); err != nil {
+	if err := s.deliver(context.Background(), h, t, st); err != nil {
 		_ = st.Reset()
 		s.log.Info("couldn't deliver a forward", "local", t.Local, "err", err.Error())
 	}
 }
 
-// deliver connects c to t's local address and copies both ways until
-// either end closes.
-func (s *Sink) deliver(ctx context.Context, t Target, c net.Conn) error {
-	switch t.Transport {
-	case link.UDP:
+// Local delivers a forward whose target is this Node without the link,
+// admitted by the same check.
+func (s *Sink) Local(ctx context.Context, h link.Forward, c net.Conn) {
+	t, err := s.admit(s.self, h)
+	if err == nil {
+		err = s.deliver(ctx, h, t, c)
+	}
+	if err != nil {
+		_ = c.Close()
+		s.log.InfoContext(ctx, "couldn't deliver a forward to this Node", "err", err.Error())
+	}
+}
+
+// deliver hands c to the relayed HTTPS server, or connects it to t's local
+// address and copies both ways until either end closes.
+func (s *Sink) deliver(ctx context.Context, h link.Forward, t Target, c net.Conn) error {
+	switch {
+	case t.Relayed:
+		s.relayed.Offer(relayedConn{Conn: c, client: h.Client, via: t.Via})
+		return nil
+	case t.Transport == link.UDP:
 		local, err := s.net.DialContext(ctx, "udp", t.Local)
 		if err != nil {
 			return fmt.Errorf("connect to %s: %w", t.Local, err)
 		}
 		go datagrams(c, local)
-	case link.TCP:
+	default:
 		local, err := s.net.DialContext(ctx, "tcp", t.Local)
 		if err != nil {
 			return fmt.Errorf("connect to %s: %w", t.Local, err)
@@ -147,5 +175,13 @@ func datagrams(st, udp net.Conn) {
 	wg.Wait()
 }
 
-// Local delivers a forward whose target is this Node without the link.
-func (*Sink) Local(_ context.Context, _ link.Forward, c net.Conn) { _ = c.Close() }
+// relayedConn is a forward to the UI and portal: its remote address is
+// the client's, and it was relayed by via.
+type relayedConn struct {
+	net.Conn
+	client netip.AddrPort
+	via    role.NodeID
+}
+
+func (c relayedConn) RemoteAddr() net.Addr   { return net.TCPAddrFromAddrPort(c.client) }
+func (c relayedConn) RelayedBy() role.NodeID { return c.via }

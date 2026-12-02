@@ -40,6 +40,7 @@ import (
 	"github.com/jatassi/slipstream/internal/pairing"
 	"github.com/jatassi/slipstream/internal/reachability"
 	"github.com/jatassi/slipstream/internal/reconciling"
+	"github.com/jatassi/slipstream/internal/relaying"
 	"github.com/jatassi/slipstream/internal/requests"
 	"github.com/jatassi/slipstream/internal/roots"
 	"github.com/jatassi/slipstream/internal/servingapi"
@@ -76,6 +77,8 @@ func (worker) MediaServers() (mediaservers.Service, bool) { return nil, false }
 func (worker) Reachability() (*reachability.Reachability, bool) { return nil, false }
 
 func (worker) Certificates() (*certificates.Certificates, bool) { return nil, false }
+
+func (worker) Relaying() (*relaying.Control, bool) { return nil, false }
 
 func (worker) Notifications() (*notifications.Service, bool) { return nil, false }
 

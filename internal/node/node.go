@@ -319,6 +319,10 @@ type Node struct {
 	mediaLink *mediaserverlink.Link
 	// relay is the running half's Relaying holder.
 	relay *relaying.Relay
+	// relayClient is the running half's side of the relay, and forwards
+	// the sink its Forward streams go to.
+	relayClient *relaying.Client
+	forwards    atomic.Pointer[relaying.Sink]
 	// converter runs this Node's ffmpeg, proofs are its test runs, and
 	// convert is the running half's Converting holder.
 	converter converting.Converter

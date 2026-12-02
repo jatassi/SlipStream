@@ -17,7 +17,7 @@ import (
 // sets the link's relays and how it dials, keeps a relay session while the
 // intent lists targets, and admits Forwards by the intent.
 type Client struct {
-	link      Link
+	link      ClientLink
 	fromRelay func(peer link.Key) (role.NodeID, bool)
 	intent    atomic.Pointer[clientIntent]
 
@@ -30,10 +30,17 @@ type clientIntent struct {
 	targets map[[16]byte]Target
 }
 
+// ClientLink is what the Client sets on the Node link.
+type ClientLink interface {
+	SetRelays(link.Relays)
+	UseRelay() (release func())
+	SetDialing(link.Dialing)
+}
+
 // NewClient takes the peer check. On the Controller it is the roster,
 // whose Relaying Nodes include the one draining it. On a Worker it is nil,
 // and the Client checks its own intent's relay keys.
-func NewClient(l Link, fromRelay func(peer link.Key) (role.NodeID, bool)) *Client {
+func NewClient(l ClientLink, fromRelay func(peer link.Key) (role.NodeID, bool)) *Client {
 	return &Client{link: l, fromRelay: fromRelay}
 }
 

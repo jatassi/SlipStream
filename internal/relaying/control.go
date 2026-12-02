@@ -9,6 +9,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/jatassi/slipstream/internal/link"
 	"github.com/jatassi/slipstream/internal/nodes"
 	linkv1 "github.com/jatassi/slipstream/internal/pb/slipstream/link/v1"
 	relayingv1 "github.com/jatassi/slipstream/internal/pb/slipstream/relaying/v1"
@@ -47,6 +48,7 @@ type ControlConfig struct {
 // Roster is the nodes board: *nodes.Service.
 type Roster interface {
 	Board() *nodes.Board
+	NodeOf(key link.Key) (role.NodeID, bool)
 }
 
 // Reach is what the Controller half reads of reachability.
@@ -64,6 +66,9 @@ type Reach interface {
 	// RecheckRelayedPlex starts the units of relayed Plex servers whose
 	// plex.tv listing doesn't name node yet.
 	RecheckRelayedPlex(ctx context.Context, node role.NodeID) error
+	// RoutesThrough is the name of each route in the last table read, in
+	// its order, while node serves Relaying.
+	RoutesThrough(node role.NodeID) []string
 }
 
 func NewControl(cfg ControlConfig) *Control { return &Control{cfg: cfg} }
