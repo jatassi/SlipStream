@@ -514,6 +514,9 @@ func (n *Node) startLogged(ctx context.Context) error {
 	if unbound := l.unbound(); len(unbound) > 0 {
 		return fmt.Errorf("listeners without a bound address: %s", strings.Join(unbound, ", "))
 	}
+	if err := n.endTrial(); err != nil {
+		return err
+	}
 	n.ready = Ready{
 		PID:       os.Getpid(),
 		DataDir:   n.env.DataDir.Path(),

@@ -33,7 +33,7 @@ type RealConfig struct {
 func Real(cfg RealConfig) (Converter, Proofs) {
 	cfg.Tools.Environ = environ(cfg.Tools.Environ)
 	c := &realConverter{cfg: cfg}
-	return c, &realProofs{cfg: cfg, conv: c, adapters: func(ctx context.Context) ([]drivers.Adapter, error) {
+	return c, &realProofs{cfg: cfg, conv: c, digest: newBinaryDigest(), adapters: func(ctx context.Context) ([]drivers.Adapter, error) {
 		return drivers.Local(c.ffmpeg(), cfg.Tools.Environ)(ctx)
 	}}
 }
