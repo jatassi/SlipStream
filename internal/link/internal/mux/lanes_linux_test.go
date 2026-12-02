@@ -4,6 +4,7 @@ package mux_test
 
 import (
 	"cmp"
+	"crypto/ed25519"
 	"crypto/rand"
 	"crypto/tls"
 	"encoding/binary"
@@ -44,6 +45,7 @@ const (
 	// own.
 	laneALPN               = "slipstream-transfer/measure"
 	transferKind wire.Kind = 2
+	spliceKind   wire.Kind = 5
 	stockRmem              = "4096 131072 6291456"
 	stockWmem              = "4096 16384 4194304"
 )
@@ -68,21 +70,27 @@ type laneArm struct {
 	proto protocol
 	// ahead is timings.transfers.ahead, the chunks each lane keeps wanted.
 	ahead int
+	// relay carries each lane, a TLS connection of its own, on a kind 5
+	// stream of one Node link session to a relay, which copies it onto a
+	// stream of its session to the sender, as route 5 does. The relay runs
+	// beside the sender, so only the receiver's hop crosses the shaped path.
+	relay bool
 }
 
 var laneArms = []laneArm{
-	{"link-chunks", 1, true, chunks, 2},
-	{"link-stream", 1, true, stream, 0},
-	{"tls-stream", 1, false, stream, 0},
-	{"lanes-1", 1, false, chunks, 2},
-	{"lanes-2", 2, false, chunks, 2},
-	{"lanes-4", 4, false, chunks, 2},
-	{"lanes-8", 8, false, chunks, 2},
-	{"lanes-16", 16, false, chunks, 2},
-	{"lanes-1-ahead-4", 1, false, chunks, 4},
-	{"lanes-1-ahead-8", 1, false, chunks, 8},
-	{"lanes-4-ahead-4", 4, false, chunks, 4},
-	{"lanes-4-ahead-8", 4, false, chunks, 8},
+	{"link-chunks", 1, true, chunks, 2, false},
+	{"link-stream", 1, true, stream, 0, false},
+	{"tls-stream", 1, false, stream, 0, false},
+	{"lanes-1", 1, false, chunks, 2, false},
+	{"lanes-2", 2, false, chunks, 2, false},
+	{"lanes-4", 4, false, chunks, 2, false},
+	{"lanes-8", 8, false, chunks, 2, false},
+	{"lanes-16", 16, false, chunks, 2, false},
+	{"lanes-1-ahead-4", 1, false, chunks, 4, false},
+	{"lanes-1-ahead-8", 1, false, chunks, 8, false},
+	{"lanes-4-ahead-4", 4, false, chunks, 4, false},
+	{"lanes-4-ahead-8", 4, false, chunks, 8, false},
+	{"relay-lanes-4", 4, false, chunks, 2, true},
 }
 
 // selectedArms is every arm whose name matches TEST_LINK_LANES_ARMS, all
@@ -119,8 +127,10 @@ func (c cell) String() string {
 	return fmt.Sprintf("%v/%s/%s/%s", c.rtt, c.loss, rate, buffers)
 }
 
+// lanesCells is every path the workflow measures, plus two with no delay
+// or loss, which need no netem: the line rate and its ceiling alone.
 func lanesCells() []cell {
-	var out []cell
+	out := []cell{{loss: "0%", rate: "1gbit"}, {loss: "0%"}}
 	for _, rtt := range rtts {
 		for _, loss := range []string{"0%", "0.1%"} {
 			out = append(out,
@@ -134,15 +144,20 @@ func lanesCells() []cell {
 }
 
 // shape delays each end by half the round trip, drops loss of its packets
-// at random and caps it at rate with 50 ms of queue. Segmentation offloads
-// are off because netem drops a whole TSO segment, up to 44 packets, as one.
+// at random and caps it at rate with 50 ms of queue; a cell with neither
+// delay nor loss has no netem. Segmentation offloads are off because netem
+// drops a whole TSO segment, up to 44 packets, as one.
 func (c cell) shape(t *testing.T) func(ns, dev string) {
 	return func(ns, dev string) {
 		in := func(args ...string) { ip(t, append([]string{"netns", "exec", ns}, args...)...) }
 		in("ethtool", "-K", dev, "tso", "off", "gso", "off", "gro", "off")
-		in("tc", "qdisc", "add", "dev", dev, "root", "handle", "1:", "netem", "delay", half(c.rtt), "loss", c.loss, "limit", "100000")
+		capAt := []string{"root", "handle", "10:"}
+		if c.rtt > 0 || c.loss != "0%" {
+			in("tc", "qdisc", "add", "dev", dev, "root", "handle", "1:", "netem", "delay", half(c.rtt), "loss", c.loss, "limit", "100000")
+			capAt = []string{"parent", "1:1", "handle", "10:"}
+		}
 		if c.rate != "" {
-			in("tc", "qdisc", "add", "dev", dev, "parent", "1:1", "handle", "10:", "tbf", "rate", c.rate, "burst", "256kb", "latency", "50ms")
+			in(slices.Concat([]string{"tc", "qdisc", "add", "dev", dev}, capAt, []string{"tbf", "rate", c.rate, "burst", "256kb", "latency", "50ms"})...)
 		}
 		rmem, wmem := tunedRmem, tunedWmem
 		if c.stock {
@@ -282,6 +297,10 @@ func qdiscs(t *testing.T, ns, dev string) map[string]qdiscStats {
 }
 
 func laneServer(t *testing.T, a laneArm) {
+	if a.relay {
+		relayServer(t)
+		return
+	}
 	cert, _ := certificate(t, serverSeed)
 	_, clientKey := certificate(t, clientSeed)
 	ln, err := new(net.ListenConfig).Listen(t.Context(), "tcp", net.JoinHostPort(serverAddr, measurePort))
@@ -303,15 +322,23 @@ func laneServer(t *testing.T, a laneArm) {
 	for _, c := range conns {
 		go func() { served <- sendLane(a, c) }()
 	}
+	senderWindow(t, raw, func() {
+		for range conns {
+			if err := <-served; err != nil {
+				t.Logf("%s server: %v", a.name, err)
+			}
+		}
+	})
+}
+
+// senderWindow samples the sender's raw sockets over the measured window,
+// waits for the client's end, and writes the sender's half of the result.
+func senderWindow(t *testing.T, raw []net.Conn, ended func()) {
 	time.Sleep(warmUp)
 	from, cpuFrom := tcpInfos(t, raw), cpuTime()
 	time.Sleep(measureFor)
 	to, cpuTo, mem := tcpInfos(t, raw), cpuTime(), tcpMemMiB(t)
-	for range conns {
-		if err := <-served; err != nil {
-			t.Logf("%s server: %v", a.name, err)
-		}
-	}
+	ended()
 	r := laneResult{ServerCPU: (cpuTo - cpuFrom).Seconds() / measureFor.Seconds(), TCP: window(from, to), TCPMemMiB: mem}
 	b, err := json.Marshal(r)
 	if err != nil {
@@ -397,6 +424,10 @@ func sendChunks(rw io.ReadWriter) error {
 }
 
 func laneClient(t *testing.T, a laneArm) {
+	if a.relay {
+		relayClient(t, a)
+		return
+	}
 	cert, _ := certificate(t, clientSeed)
 	_, serverKey := certificate(t, serverSeed)
 	raw := make([]net.Conn, a.conns)
@@ -421,7 +452,12 @@ func laneClient(t *testing.T, a laneArm) {
 	if a.link {
 		tlsConfig = wire.ClientConfig(cert, pinned(serverKey))
 	}
-	conns := handshake(t, raw, func(c net.Conn) *tls.Conn { return tls.Client(c, tlsConfig) })
+	receiveWindow(t, a, raw, handshake(t, raw, func(c net.Conn) *tls.Conn { return tls.Client(c, tlsConfig) }))
+}
+
+// receiveWindow receives on conns over the measured window, then closes
+// raw and writes the client's half of the result.
+func receiveWindow(t *testing.T, a laneArm, raw []net.Conn, conns []*tls.Conn) {
 	var stopped atomic.Bool
 	var got atomic.Int64
 	moved := make([]*counted, len(conns))
@@ -472,6 +508,125 @@ func laneClient(t *testing.T, a laneArm) {
 	if err := os.WriteFile(os.Getenv(outEnv), b, 0o600); err != nil {
 		t.Fatal(err)
 	}
+}
+
+// relayServer plays the relay and the sender. The receiver's one session
+// arrives on the shaped path; the relay dials the sender over loopback
+// and copies each stream the receiver opens onto a stream of that session,
+// as link's relaySplice does, and the sender ends each lane's TLS.
+func relayServer(t *testing.T) {
+	cert, serverKey := certificate(t, serverSeed)
+	clientCert, clientKey := certificate(t, clientSeed)
+	senderAt, err := new(net.ListenConfig).Listen(t.Context(), "tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = senderAt.Close() }()
+	go serveSender(t, senderAt, cert, clientKey)
+	ln, err := new(net.ListenConfig).Listen(t.Context(), "tcp", net.JoinHostPort(serverAddr, measurePort))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = ln.Close() }()
+	fmt.Println("ready")
+	raw, err := ln.Accept()
+	if err != nil {
+		t.Fatal(err)
+	}
+	in, err := mux.Server(handshake(t, []net.Conn{raw}, func(c net.Conn) *tls.Conn { return tls.Server(c, wire.ServerConfig(cert, laneALPN, pinned(clientKey))) })[0], shippedConfig())
+	if err != nil {
+		t.Fatal(err)
+	}
+	toSender, err := new(net.Dialer).DialContext(t.Context(), "tcp", senderAt.Addr().String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	out, err := mux.Client(handshake(t, []net.Conn{toSender}, func(c net.Conn) *tls.Conn { return tls.Client(c, wire.ClientConfig(clientCert, pinned(serverKey))) })[0], shippedConfig())
+	if err != nil {
+		t.Fatal(err)
+	}
+	go relayStreams(t, in, out)
+	senderWindow(t, []net.Conn{raw}, func() { <-in.Done() })
+}
+
+func relayStreams(t *testing.T, in, out *mux.Session) {
+	for {
+		st, err := in.Accept()
+		if err != nil {
+			return
+		}
+		go func() {
+			defer func() { _ = st.Close() }()
+			kind, err := wire.ReadKind(st)
+			if err != nil {
+				return
+			}
+			far, err := wire.Open(t.Context(), out, kind)
+			if err != nil {
+				return
+			}
+			defer func() { _ = far.Close() }()
+			go func() { _, _ = io.Copy(far, st) }()
+			_, _ = io.Copy(st, far)
+		}()
+	}
+}
+
+// serveSender accepts the relay's session and sends chunks on each lane
+// spliced through it.
+func serveSender(t *testing.T, ln net.Listener, cert tls.Certificate, receiver ed25519.PublicKey) {
+	c, err := ln.Accept()
+	if err != nil {
+		t.Logf("sender: %v", err)
+		return
+	}
+	tc := tls.Server(c, wire.ServerConfig(cert, laneALPN, pinned(receiver)))
+	if err := tc.HandshakeContext(t.Context()); err != nil {
+		t.Logf("sender: %v", err)
+		return
+	}
+	s, err := mux.Server(tc, shippedConfig())
+	if err != nil {
+		t.Logf("sender: %v", err)
+		return
+	}
+	for {
+		st, err := s.Accept()
+		if err != nil {
+			return
+		}
+		go func() {
+			if _, err := wire.ReadKind(st); err != nil {
+				return
+			}
+			lane := tls.Server(st, wire.ServerConfig(cert, laneALPN, pinned(receiver)))
+			if err := lane.HandshakeContext(t.Context()); err == nil {
+				_ = sendChunks(lane)
+			}
+		}()
+	}
+}
+
+// relayClient opens one session to the relay and each lane as a kind 5
+// stream on it, with the lane's TLS inside, as SpliceLane does.
+func relayClient(t *testing.T, a laneArm) {
+	cert, _ := certificate(t, clientSeed)
+	_, serverKey := certificate(t, serverSeed)
+	raw, err := new(net.Dialer).DialContext(t.Context(), "tcp", net.JoinHostPort(serverAddr, measurePort))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s, err := mux.Client(handshake(t, []net.Conn{raw}, func(c net.Conn) *tls.Conn { return tls.Client(c, wire.ClientConfig(cert, pinned(serverKey))) })[0], shippedConfig())
+	if err != nil {
+		t.Fatal(err)
+	}
+	streams := make([]net.Conn, a.conns)
+	for i := range streams {
+		if streams[i], err = wire.Open(t.Context(), s, spliceKind); err != nil {
+			t.Fatal(err)
+		}
+	}
+	receiveWindow(t, a, []net.Conn{raw}, handshake(t, streams, func(c net.Conn) *tls.Conn { return tls.Client(c, wire.LaneConfig(cert, laneALPN, pinned(serverKey))) }))
 }
 
 func receiveLane(t *testing.T, a laneArm, c net.Conn, got *atomic.Int64) error {
