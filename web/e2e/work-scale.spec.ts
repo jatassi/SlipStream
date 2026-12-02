@@ -173,7 +173,7 @@ test.describe("a series of 240 episode files", () => {
     await page.addInitScript(watch);
 
     await page.goto(`/works/${workId}`);
-    const first = page.getByRole("region", { name: "Season 1" });
+    const first = page.getByRole("region", { name: "Season 1", exact: true });
     await expect(first.getByRole("button", { name: /^Season 1/u })).toHaveAttribute(
       "aria-expanded",
       "true",
@@ -183,12 +183,12 @@ test.describe("a series of 240 episode files", () => {
     const open = await takeLongTasks(page);
 
     await page
-      .getByRole("region", { name: "Season 8" })
+      .getByRole("region", { name: "Season 8", exact: true })
       .getByRole("button", { name: /^Season 8/u })
       .click();
     await expect(
       page
-        .getByRole("region", { name: "Season 8" })
+        .getByRole("region", { name: "Season 8", exact: true })
         .getByRole("button", { name: /^Subtitles: English/u }),
     ).toHaveCount(30);
     const fold = await takeLongTasks(page);
