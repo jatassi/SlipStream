@@ -120,7 +120,7 @@ func Routes(r *api.Router, n Owner) {
 	api.Register(o, api.Admin, api.Op{
 		ID: "getRelaySetup", Method: http.MethodGet, Path: "/remote-access/relay-setup",
 		Summary: "Get what each step of setting up a Relay Node shows, and whether it is done",
-		Status:  http.StatusOK, Errors: []*api.Code{notBuiltYet},
+		Status:  http.StatusOK,
 	}, h.relaySetup)
 	api.Register(o, api.Admin, api.Op{
 		ID: "addPlexRelayUrls", Method: http.MethodPost, Path: "/remote-access/exposures/{id}/plex-urls",

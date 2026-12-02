@@ -174,6 +174,7 @@ func TestTheRelayWritesAndTheirProblems(t *testing.T) {
 			{"an unknown route's Plex URLs", http.MethodPost, other + "/plex-urls", "", true, 404, "exposure_not_found", false},
 			{"Plex's URLs", http.MethodPost, exposure + "/plex-urls", "", true, 200, "", false},
 			{"Plex direct again", http.MethodPatch, exposure, `{"relayed":false}`, true, 200, "", false},
+			{"the relay setup", http.MethodGet, "/api/v1/remote-access/relay-setup", "", true, 200, "", false},
 		} {
 			if c.relay {
 				w.Relays(judgetest.Den)

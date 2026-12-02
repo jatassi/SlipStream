@@ -8,7 +8,6 @@ import (
 	"slices"
 
 	"github.com/jatassi/slipstream/internal/identity"
-	"github.com/jatassi/slipstream/internal/netmodel"
 	"github.com/jatassi/slipstream/internal/nodes"
 	netv1 "github.com/jatassi/slipstream/internal/pb/slipstream/network/v1"
 	"github.com/jatassi/slipstream/internal/reachability/internal/db"
@@ -76,32 +75,9 @@ func (r *Reachability) relayEndIn(ctx context.Context, rd storage.Reader[storage
 	if len(e.links) > 0 {
 		e.ports.Link = e.links[0].Port()
 	}
-	row, err := db.New(rd).GetNode(ctx, node)
-	if errors.Is(err, storage.ErrNoRows) {
-		return e, nil
-	}
-	if err != nil {
-		return e, err
-	}
-	s, err := storedOf(row)
-	if err != nil || !s.read {
-		return e, err
-	}
-	e.public4 = r.cfg.Rules.Public4(s.facts.Observed())
-	e.global6 = r.global6(s.facts)
-	return e, nil
-}
-
-// global6 is the first global IPv6 address f's interfaces hold.
-func (r *Reachability) global6(f netmodel.NetworkFacts) netip.Addr {
-	for _, i := range f.Interfaces {
-		for _, a := range i.Addrs {
-			if ad := a.Prefix.Addr(); ad.Is6() && r.cfg.Rules.Global(ad) {
-				return ad
-			}
-		}
-	}
-	return netip.Addr{}
+	addrs, err := r.relayAddrsIn(ctx, db.New(rd), node)
+	e.public4, e.global6 = addrs.Public4, addrs.Global6
+	return e, err
 }
 
 // wire is the relay as a Node's network intent names it: its key and the

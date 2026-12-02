@@ -49,6 +49,9 @@ type Config struct {
 	// URLs on server to want and runs also in the same Write.
 	PlexURLs func(ctx context.Context, server link.ServerID, want []string,
 		also func(ctx context.Context, tx *storage.Tx[storage.Library]) error) (PlexApplied, error)
+	// DNSRecheck is timings.relaying.dns_recheck: how often the Set up a
+	// Relay Node dialog reads its DNS step again.
+	DNSRecheck time.Duration
 }
 
 // PlexApplied is what PlexURLs did.
