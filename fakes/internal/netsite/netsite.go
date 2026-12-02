@@ -34,16 +34,30 @@ var (
 const (
 	// HTTP is SlipStream's own web listener on a Node.
 	HTTP = "http"
+	// Relay is a Node's relay listener for one public port.
+	Relay = "relay"
 	// World is the origin of the world's own socket and front.
 	World = events.World
 )
 
-// Service is a listener on a Node: HTTP, or a Media Server kind's fake as
-// the Node reaches it.
+// The transports a connection or a mapping carries.
+const (
+	TCP = "TCP"
+	UDP = "UDP"
+)
+
+// Service is a listener on a Node: HTTP, a Media Server kind's fake as
+// the Node reaches it, or Relay for the public port Port.
 type Service struct {
 	Node string
 	Kind string
+	Port uint16
 }
+
+// RelayOffsets is the key, in a world's Shared, of the relaying.port_offset
+// the world drew for each Node, a map[string]uint16. A Node it lists binds
+// each public port its relay forwards at port_offset + that port.
+const RelayOffsets = "relay-offsets"
 
 // Locate is where a service listens as its Node runs now.
 type Locate func(Service) (netip.AddrPort, error)
@@ -106,7 +120,16 @@ func From(env fake.Env, s scenario.Scenario) (*Model, error) {
 
 func locate(env fake.Env) Locate {
 	return func(svc Service) (netip.AddrPort, error) {
-		if svc.Kind == HTTP {
+		switch svc.Kind {
+		case Relay:
+			shared, _ := env.Shared.Get(RelayOffsets)
+			offsets, _ := shared.(map[string]uint16)
+			offset, ok := offsets[svc.Node]
+			if !ok {
+				return netip.AddrPort{}, fmt.Errorf("node %s has no relay listeners", svc.Node)
+			}
+			return netip.AddrPortFrom(loopback, offset+svc.Port), nil
+		case HTTP:
 			if env.Listeners == nil {
 				return netip.AddrPort{}, fmt.Errorf("node %s's listeners are unknown outside a world", svc.Node)
 			}
