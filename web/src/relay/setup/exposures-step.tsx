@@ -1,15 +1,57 @@
 import { useState } from "react";
 
 import type { ReachabilityRelayExposure } from "../../api/gen/model";
-import { editExposure } from "../../api/gen/query/reachability/reachability";
+import { useListNodesSuspense } from "../../api/gen/query/nodes/nodes";
+import { addExposure, editExposure } from "../../api/gen/query/reachability/reachability";
 import { useAttempt } from "../../targets/attempt";
 import { Button } from "../../ui/button";
 import { Checkbox } from "../../ui/checkbox";
+import { SubmitButton } from "../../ui/form";
+import { NamedPortForm } from "../named-port-form";
 import { useRelayRefresh } from "./refresh";
 
 /** A route ticks to start when it goes through the Relay Node already or needs a relay. */
 const startOf = (exposures: readonly ReachabilityRelayExposure[]) =>
   new Map(exposures.map(({ id, relayed, needsRelay }) => [id, relayed || needsRelay]));
+
+/** "Add a port": a named port through the Relay Node, saved as it's added. */
+function AddPort({ onAdded }: { onAdded: () => Promise<void> }) {
+  const [first, ...rest] = useListNodesSuspense().data.nodes;
+  const [adding, setAdding] = useState(false);
+  if (!adding || first === undefined) {
+    return (
+      <Button
+        onClick={() => {
+          setAdding(true);
+        }}
+      >
+        Add a port
+      </Button>
+    );
+  }
+  return (
+    <NamedPortForm
+      nodes={[first, ...rest]}
+      save={async (port) => {
+        await addExposure({ kind: "named-port", ...port });
+        setAdding(false);
+        await onAdded();
+      }}
+      actions={
+        <div className="flex gap-2">
+          <Button
+            onClick={() => {
+              setAdding(false);
+            }}
+          >
+            Cancel
+          </Button>
+          <SubmitButton label="Add port" />
+        </div>
+      }
+    />
+  );
+}
 
 /**
  * Step 3: one tick per route set up for use away from home. A named port
@@ -44,6 +86,7 @@ export function ExposuresStep({ exposures }: { exposures: readonly ReachabilityR
         Save
       </Button>
       {save.failure}
+      <AddPort onAdded={refresh} />
     </div>
   );
 }

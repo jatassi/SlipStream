@@ -25,6 +25,7 @@ import { Empty } from "../ui/empty";
 import { Fact, Facts } from "../ui/facts";
 import { type Column, Table } from "../ui/table";
 import { Tray } from "../ui/tray";
+import { useSetUpRelay } from "./setup/use-set-up-relay";
 
 /** How often the section reads the relay's figures again, as often as the relay reports them. */
 const figuresEvery = 10_000;
@@ -193,13 +194,14 @@ function Move({
 /**
  * A Relay Node's section: the move it is part of, what it forwards with the
  * traffic now, its traffic this UTC month and over the last 30 days, and its
- * public listeners per family under Details.
+ * public listeners per family under Details, and Replace relay.
  */
 export function RelaySection({ node }: { node: NodesNode }) {
   const relay = useGetNodeRelaySuspense(node.id, { query: { refetchInterval: figuresEvery } });
   const { nodes } = useListNodesSuspense().data;
   const names: Names = (nodeId) => nodes.find((each) => each.id === nodeId)?.name ?? nodeId;
   const { forwards, month, last30, listeners, move } = relay.data;
+  const setUp = useSetUpRelay();
   return (
     <div className="flex max-w-[880px] flex-col gap-5">
       {move !== undefined && <Move move={move} names={names} onStopped={() => relay.refetch()} />}
@@ -209,6 +211,16 @@ export function RelaySection({ node }: { node: NodesNode }) {
         <Fact label="Last 30 days">{trafficWords(last30)}</Fact>
       </Facts>
       <Listeners listeners={listeners} />
+      <div>
+        <Button
+          onClick={() => {
+            setUp.start("replace");
+          }}
+        >
+          Replace relay
+        </Button>
+      </div>
+      {setUp.dialog}
     </div>
   );
 }
