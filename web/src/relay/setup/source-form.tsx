@@ -10,7 +10,6 @@ import { submitErrors, useAppForm } from "../../ui/form";
 import { RadioGroup } from "../../ui/radio";
 import { useRelayRefresh } from "./refresh";
 
-// oxlint-disable-next-line slipstream/copy-words -- a proper noun, as the Go copy-words rule exempts it
 export const letsEncrypt = "Let's Encrypt";
 
 const sources = [

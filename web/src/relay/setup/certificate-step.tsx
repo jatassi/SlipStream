@@ -1,4 +1,4 @@
-import type { CertificatesCertificate } from "../../api/gen/model";
+import type { CertificatesCertificate, CertificatesTerms } from "../../api/gen/model";
 import { acceptCertificateTerms } from "../../api/gen/query/certificates/certificates";
 import { useAttempt } from "../../targets/attempt";
 import { Button } from "../../ui/button";
@@ -38,17 +38,17 @@ function stageWords(cert: CertificatesCertificate, clock: Clock): string | undef
   }
 }
 
-function Terms({ cert, url }: { cert: CertificatesCertificate; url: string }) {
+function Terms({ cert, terms }: { cert: CertificatesCertificate; terms: CertificatesTerms }) {
   const refresh = useRelayRefresh();
   const accept = useAttempt(async () => {
-    await acceptCertificateTerms({ directory: cert.directory ?? "", url });
+    await acceptCertificateTerms({ directory: terms.directory, url: terms.url });
     await refresh();
   });
   return (
     <div className="flex flex-col items-start gap-2">
       <p className="text-muted">
         {`${caOf(cert)} issues the certificate once you accept its `}
-        <a href={url} target="_blank" rel="noreferrer" className="text-text underline">
+        <a href={terms.url} target="_blank" rel="noreferrer" className="text-text underline">
           terms of service
         </a>
         .
@@ -72,7 +72,7 @@ export function CertificateStep({ cert }: { cert: CertificatesCertificate }) {
   const terms = cert.terms;
   return (
     <div className="flex flex-col gap-3">
-      {terms !== undefined && !terms.accepted && <Terms cert={cert} url={terms.url} />}
+      {terms !== undefined && !terms.accepted && <Terms cert={cert} terms={terms} />}
       {words !== undefined && <p className="text-muted">{words}</p>}
       {(cert.stage === "failed" || cert.stage === "expired") && (
         <SignalLine tone="fail">

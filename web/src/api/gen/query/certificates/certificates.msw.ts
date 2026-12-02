@@ -65,6 +65,7 @@ export const getGetCertificateResponseMock = (
     ? {
         terms: {
           accepted: faker.datatype.boolean(),
+          directory: faker.string.alpha({ length: { min: 10, max: 20 } }),
           url: faker.string.alpha({ length: { min: 10, max: 20 } }),
         },
       }
@@ -113,6 +114,7 @@ export const getSetCertificateFilesResponseMock = (
     ? {
         terms: {
           accepted: faker.datatype.boolean(),
+          directory: faker.string.alpha({ length: { min: 10, max: 20 } }),
           url: faker.string.alpha({ length: { min: 10, max: 20 } }),
         },
       }
@@ -161,6 +163,7 @@ export const getSetCertificateNameResponseMock = (
     ? {
         terms: {
           accepted: faker.datatype.boolean(),
+          directory: faker.string.alpha({ length: { min: 10, max: 20 } }),
           url: faker.string.alpha({ length: { min: 10, max: 20 } }),
         },
       }
@@ -1423,6 +1426,7 @@ export const getSetCertificateSourceResponseMock = (
     ? {
         terms: {
           accepted: faker.datatype.boolean(),
+          directory: faker.string.alpha({ length: { min: 10, max: 20 } }),
           url: faker.string.alpha({ length: { min: 10, max: 20 } }),
         },
       }
@@ -1471,6 +1475,7 @@ export const getAcceptCertificateTermsResponseMock = (
     ? {
         terms: {
           accepted: faker.datatype.boolean(),
+          directory: faker.string.alpha({ length: { min: 10, max: 20 } }),
           url: faker.string.alpha({ length: { min: 10, max: 20 } }),
         },
       }

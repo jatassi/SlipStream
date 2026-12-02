@@ -10,7 +10,11 @@
   { "name": "invalid input", "pattern": "\\binvalid\\s+input\\b" },
   { "name": "all set", "pattern": "\\ball\\s+set\\b" },
   { "name": "all good", "pattern": "\\ball\\s+good\\b" },
-  { "name": "let's", "pattern": "\\blet(?:['’]|&apos;|&#39;|&rsquo;)s\\b" },
+  {
+    "name": "let's",
+    "pattern": "\\blet(?:['’]|&apos;|&#39;|&rsquo;)s\\b",
+    "except": ["Let's Encrypt", "Let’s Encrypt"]
+  },
   { "name": "additionally", "pattern": "\\badditionally\\b" },
   { "name": "align with", "pattern": "\\baligns?\\s+with\\b" },
   { "name": "boasts", "pattern": "\\bboasts\\b" },

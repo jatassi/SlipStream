@@ -6,13 +6,14 @@ import houseBaseline from "./house-words-baseline.json" with { type: "json" };
 import houseWords from "./house-words.json" with { type: "json" };
 
 /**
- * @param {{ name: string; pattern: string; alone?: boolean; caseSensitive?: boolean }[]} list
+ * @param {{ name: string; pattern: string; alone?: boolean; caseSensitive?: boolean; except?: string[] }[]} list
  */
 function compile(list) {
-  return list.map(({ name, pattern, alone, caseSensitive }) => {
+  return list.map(({ name, pattern, alone, caseSensitive, except }) => {
     const flags = caseSensitive === true ? "u" : "iu";
     return {
       name,
+      except: except ?? [],
       re: new RegExp(pattern, flags),
       whole: alone === true ? new RegExp(`^(?:${pattern})$`, flags) : undefined,
     };
@@ -51,9 +52,9 @@ const options = {
  * @param {string} text
  */
 function reportCopy(context, node, text) {
-  const trimmed = text.trim();
-  for (const { name, re, whole } of bannedCopy) {
-    if (re.test(text) && whole?.test(trimmed) !== true) {
+  for (const { name, re, whole, except } of bannedCopy) {
+    const copy = except.reduce((rest, noun) => rest.replaceAll(noun, ""), text);
+    if (re.test(copy) && whole?.test(copy.trim()) !== true) {
       context.report({
         node,
         message: `"${name}" is banned in user-facing strings. Rewrite it per WRITING.md`,
