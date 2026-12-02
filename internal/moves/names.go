@@ -192,7 +192,7 @@ func waitWords(w Wait, from, to string) string {
 	case WaitNodeOffline:
 		return "Waiting until " + from + " and " + to + " are connected"
 	case WaitNoRoute:
-		return from + " and " + to + " can't connect to each other yet. The copy waits until they can."
+		return from + " and " + to + " can't connect to each other. The Transfers section of either Node shows how to connect them."
 	case WaitSpace:
 		return "Waiting for free space on " + to
 	case WaitRenames:

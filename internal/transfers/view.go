@@ -3,7 +3,6 @@ package transfers
 import (
 	"time"
 
-	"github.com/jatassi/slipstream/internal/nodes"
 	tv1 "github.com/jatassi/slipstream/internal/pb/slipstream/transfer/v1"
 	"github.com/jatassi/slipstream/internal/role"
 	"github.com/jatassi/slipstream/internal/roots"
@@ -78,6 +77,17 @@ type Wait struct {
 	Root   roots.ID
 	Name   string
 	Detail string
+	// Port is the link port to open, for NoRoute.
+	Port uint16
+	// Relay is the Relay Node, for NoRoute. It is nil while none is
+	// assigned.
+	Relay *RelayWait
+}
+
+type RelayWait struct {
+	Name string
+	// Away: the Relay Node is offline or lapsed.
+	Away bool
 }
 
 // Space is what a NeedsSpace Transfer needs.
@@ -123,34 +133,3 @@ type Pair struct {
 	Route   tv1.Route
 	RouteAt time.Time
 }
-
-// End is how one end of a Transfer stands, as judge reads it.
-type End struct {
-	Standing   nodes.Standing
-	Controller bool
-	// DrainsStorage: the Node finishes its Storage work and takes no new
-	// Transfers into its roots.
-	DrainsStorage bool
-}
-
-// Board is the roster at one instant. Changed closes when a newer one
-// replaces it.
-type Board interface {
-	End(node role.NodeID) (End, bool)
-	Changed() <-chan struct{}
-}
-
-// BoardOf reads b's ends.
-func BoardOf(b *nodes.Board) Board { return nodesBoard{b} }
-
-type nodesBoard struct{ b *nodes.Board }
-
-func (b nodesBoard) End(node role.NodeID) (End, bool) {
-	v, ok := b.b.Node(node)
-	if !ok {
-		return End{}, false
-	}
-	return End{Standing: v.Standing, Controller: v.Controller, DrainsStorage: b.b.Who(role.Storage).State(node) == nodes.Draining}, true
-}
-
-func (b nodesBoard) Changed() <-chan struct{} { return b.b.Changed() }

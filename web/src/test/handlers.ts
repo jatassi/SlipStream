@@ -156,6 +156,7 @@ const quietHome = [
     jobs: { rows: [], moving: 0 },
     needsYou: { rows: [], moves: [], failed: 0, waiting: 0 },
     recent: { rows: [], today: { imported: 0, upgraded: 0 } },
+    relay: null,
   }),
   getGetTorrentCountsMockHandler({ nodes: [] }),
   housekeepingHandler,

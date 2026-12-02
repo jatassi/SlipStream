@@ -10,6 +10,8 @@ import (
 	"github.com/jatassi/slipstream/internal/backups"
 	"github.com/jatassi/slipstream/internal/backupsapi"
 	"github.com/jatassi/slipstream/internal/calendarapi"
+	"github.com/jatassi/slipstream/internal/certificates"
+	"github.com/jatassi/slipstream/internal/certificatesapi"
 	"github.com/jatassi/slipstream/internal/conversions"
 	"github.com/jatassi/slipstream/internal/conversionsapi"
 	"github.com/jatassi/slipstream/internal/downloadclients"
@@ -55,6 +57,7 @@ import (
 	"github.com/jatassi/slipstream/internal/reachabilityapi"
 	"github.com/jatassi/slipstream/internal/reconciling"
 	"github.com/jatassi/slipstream/internal/reconcilingapi"
+	"github.com/jatassi/slipstream/internal/relayingapi"
 	"github.com/jatassi/slipstream/internal/requests"
 	"github.com/jatassi/slipstream/internal/requestsapi"
 	"github.com/jatassi/slipstream/internal/restoreapi"
@@ -134,6 +137,7 @@ var Events = []live.Event{
 	mediaservers.AccessChangedEvent,
 	mediaservers.MyAccessChangedEvent,
 	reachability.ChangedEvent,
+	certificates.ChangedEvent,
 	notifications.ChangedEvent,
 	notifications.SeenEvent,
 	history.ChangedEvent,
@@ -238,6 +242,8 @@ func Mount(r *api.Router, s Services) {
 	firstrunapi.Routes(r, s.Node)
 	mediaserversapi.Routes(r, s.Node)
 	reachabilityapi.Routes(r, s.Node)
+	certificatesapi.Routes(r)
+	relayingapi.Routes(r)
 	notificationsapi.Routes(r, s.Node)
 	calendarapi.Routes(r, s.Node)
 	historyapi.Routes(r, s.Node)

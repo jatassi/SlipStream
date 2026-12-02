@@ -8,4 +8,5 @@ export type MovesReasonCheck =
   | "moving"
   | "probe"
   | "torrent"
-  | "hit_and_run";
+  | "hit_and_run"
+  | "route";

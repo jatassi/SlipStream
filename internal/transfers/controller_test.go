@@ -83,6 +83,8 @@ func (b board) End(node role.NodeID) (transfers.End, bool) {
 	return e, ok
 }
 
+func (board) Relay() (transfers.RelayEnd, bool) { return transfers.RelayEnd{}, false }
+
 func (board) Changed() <-chan struct{} { return nil }
 
 type published struct {

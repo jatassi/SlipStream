@@ -69,6 +69,8 @@ func (b board) End(node role.NodeID) (transfers.End, bool) {
 	return e, ok
 }
 
+func (board) Relay() (transfers.RelayEnd, bool) { return transfers.RelayEnd{}, false }
+
 func (board) Changed() <-chan struct{} { return nil }
 
 // world is a Controller, home, with a library root, and a Worker,

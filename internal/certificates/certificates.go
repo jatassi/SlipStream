@@ -62,6 +62,8 @@ type Config struct {
 // Changed is published after each write to the record or the settings.
 type Changed struct{}
 
+var ChangedEvent = live.AdminEvent[Changed]("certificates.changed")
+
 type Certificates struct{}
 
 // Open loads the record and serves its certificate.

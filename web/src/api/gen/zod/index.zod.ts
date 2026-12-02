@@ -1,5 +1,6 @@
 export * from "./backups/backups.zod.ts";
 export * from "./calendar/calendar.zod.ts";
+export * from "./certificates/certificates.zod.ts";
 export * from "./conversions/conversions.zod.ts";
 export * from "./downloadclients/downloadclients.zod.ts";
 export * from "./files/files.zod.ts";
@@ -22,6 +23,7 @@ export * from "./notifications/notifications.zod.ts";
 export * from "./pairing/pairing.zod.ts";
 export * from "./reachability/reachability.zod.ts";
 export * from "./reconciling/reconciling.zod.ts";
+export * from "./relaying/relaying.zod.ts";
 export * from "./requests/requests.zod.ts";
 export * from "./restore/restore.zod.ts";
 export * from "./roots/roots.zod.ts";

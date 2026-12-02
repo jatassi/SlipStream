@@ -157,6 +157,12 @@ func state(v View) string {
 		fmt.Fprintf(&b, " %d", v.Ahead)
 	case Waiting:
 		fmt.Fprintf(&b, " %s %s", v.Wait.Kind, names[v.Wait.Node])
+		if v.Wait.Kind == NoRoute {
+			fmt.Fprintf(&b, " port %d", v.Wait.Port)
+		}
+		if r := v.Wait.Relay; r != nil {
+			fmt.Fprintf(&b, " relay %s away %t", r.Name, r.Away)
+		}
 	case NeedsSpace:
 		fmt.Fprintf(&b, " %d GB", v.Space.Need/gb)
 	case Failed:
@@ -309,8 +315,8 @@ func TestJudge(t *testing.T) {
 			want: map[byte]string{1: "waiting connecting seedbox route 2"},
 		},
 		{
-			name: "a Worker and the Controller fall back to the Node link",
-			world: newWorld().add(1, seedbox, onHome, gb).
+			name: "a Worker and the Controller fall back to the Node link, not the Relay Node",
+			world: newWorld().add(1, seedbox, onHome, gb).relay(nodes.InStep).
 				receiving(home, &tv1.Receiving{TransferId: tid(1).Bytes(), Route: tv1.Route_ROUTE_SENDER_DIALS, Active: true, GaveUp: []tv1.Route{tv1.Route_ROUTE_RECEIVER_DIALS}}).
 				sending(seedbox, &tv1.Sending{TransferId: tid(1).Bytes(), Route: tv1.Route_ROUTE_SENDER_DIALS, GaveUp: []tv1.Route{tv1.Route_ROUTE_SENDER_DIALS}}),
 			want:    map[byte]string{1: "waiting connecting seedbox route 3"},
@@ -321,8 +327,42 @@ func TestJudge(t *testing.T) {
 			world: newWorld().add(1, seedbox, onNas, gb).
 				receiving(nas, &tv1.Receiving{TransferId: tid(1).Bytes(), Route: tv1.Route_ROUTE_SENDER_DIALS, Active: true, GaveUp: []tv1.Route{tv1.Route_ROUTE_RECEIVER_DIALS}}).
 				sending(seedbox, &tv1.Sending{TransferId: tid(1).Bytes(), Route: tv1.Route_ROUTE_SENDER_DIALS, GaveUp: []tv1.Route{tv1.Route_ROUTE_SENDER_DIALS}}),
-			want:    map[byte]string{1: "waiting no_route nas route 4"},
+			want:    map[byte]string{1: "waiting no_route nas port 8485 route 4"},
 			actives: map[string][]string{"seedbox": {"send 1"}, "nas": {"receive 1"}},
+		},
+		{
+			name: "two Workers that gave up both routes go through the Relay Node",
+			world: newWorld().add(1, seedbox, onNas, gb).relay(nodes.InStep).
+				receiving(nas, &tv1.Receiving{TransferId: tid(1).Bytes(), Route: tv1.Route_ROUTE_SENDER_DIALS, Active: true, GaveUp: []tv1.Route{tv1.Route_ROUTE_RECEIVER_DIALS}}).
+				sending(seedbox, &tv1.Sending{TransferId: tid(1).Bytes(), Route: tv1.Route_ROUTE_SENDER_DIALS, GaveUp: []tv1.Route{tv1.Route_ROUTE_SENDER_DIALS}}),
+			want:    map[byte]string{1: "waiting connecting seedbox route 5"},
+			actives: map[string][]string{"seedbox": {"send 1"}, "nas": {"receive 1"}},
+		},
+		{
+			name: "a receiver that gave up the Relay Node stays without a route",
+			world: newWorld().add(1, seedbox, onNas, gb).relay(nodes.InStep).
+				receiving(nas, &tv1.Receiving{TransferId: tid(1).Bytes(), Route: tv1.Route_ROUTE_BOTH_DIAL, Active: true, GaveUp: []tv1.Route{tv1.Route_ROUTE_RECEIVER_DIALS, tv1.Route_ROUTE_RELAY}}).
+				sending(seedbox, &tv1.Sending{TransferId: tid(1).Bytes(), Route: tv1.Route_ROUTE_BOTH_DIAL, GaveUp: []tv1.Route{tv1.Route_ROUTE_SENDER_DIALS}}),
+			want: map[byte]string{1: "waiting no_route nas port 8485 relay vps away false route 4"},
+		},
+		{
+			name: "an offline Relay Node leaves two Workers without a route",
+			world: newWorld().add(1, seedbox, onNas, gb).relay(nodes.Offline).
+				receiving(nas, &tv1.Receiving{TransferId: tid(1).Bytes(), Route: tv1.Route_ROUTE_SENDER_DIALS, Active: true, GaveUp: []tv1.Route{tv1.Route_ROUTE_RECEIVER_DIALS}}).
+				sending(seedbox, &tv1.Sending{TransferId: tid(1).Bytes(), Route: tv1.Route_ROUTE_SENDER_DIALS, GaveUp: []tv1.Route{tv1.Route_ROUTE_SENDER_DIALS}}),
+			want: map[byte]string{1: "waiting no_route nas port 8485 relay vps away true route 4"},
+		},
+		{
+			name: "a Relay Node back online takes the Transfer off the no-route wait",
+			world: newWorld().add(1, seedbox, onNas, gb).relay(nodes.Reconnecting).
+				receiving(nas, &tv1.Receiving{TransferId: tid(1).Bytes(), Route: tv1.Route_ROUTE_BOTH_DIAL, Active: true, GaveUp: []tv1.Route{tv1.Route_ROUTE_RECEIVER_DIALS}}).
+				sending(seedbox, &tv1.Sending{TransferId: tid(1).Bytes(), Route: tv1.Route_ROUTE_BOTH_DIAL, GaveUp: []tv1.Route{tv1.Route_ROUTE_SENDER_DIALS}}),
+			want: map[byte]string{1: "waiting connecting seedbox route 5"},
+		},
+		{
+			name:  "a pair's recent relayed route starts the next Transfer there",
+			world: newWorld().add(1, seedbox, onNas, gb).relay(nodes.InStep).pair(seedbox, nas, tv1.Route_ROUTE_RELAY, t0.Add(-time.Minute)),
+			want:  map[byte]string{1: "waiting connecting seedbox route 5"},
 		},
 		{
 			name:  "a pair's recent route starts the next Transfer",
@@ -381,6 +421,12 @@ func TestJudge(t *testing.T) {
 			}
 		})
 	}
+}
+
+// relay assigns Relaying to vps, standing as given.
+func (w *world) relay(standing nodes.Standing) *world {
+	w.s.relay = &RelayEnd{Node: vps, Name: names[vps], Standing: standing}
+	return w
 }
 
 func (w *world) with(change func(*snapshot)) *world {

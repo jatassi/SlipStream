@@ -23,28 +23,18 @@ func TestWordsRegistry(t *testing.T) {
 	everyIDHasWords(t)
 	seenFix, seenFact := judgedWords(t)
 	for _, id := range judge.FixIDs {
-		if !seenFix[id] && !awaitingRows[string(id)] {
+		if !seenFix[id] {
 			t.Errorf("no row emits fix %s, so its Params go unchecked", id)
 		}
 		x := judge.Fix{ID: id, Params: full, Command: true}
 		checkText(t, string(id), words.Title(x)+" "+words.Step(x))
 	}
 	for _, id := range judge.FactIDs {
-		if !seenFact[id] && !awaitingRows[string(id)] {
+		if !seenFact[id] {
 			t.Errorf("no row emits fact %s, so its Params go unchecked", id)
 		}
 		checkText(t, string(id), words.FactText(judge.Fact{ID: id, Params: full}))
 	}
-}
-
-// awaitingRows is the S52 (Relay Node) fixes and facts whose judge rows
-// land in wave 1, which deletes this set.
-var awaitingRows = map[string]bool{
-	string(judge.FixRelayOffline): true, string(judge.FixRelayForward): true, string(judge.FixRelayListen): true,
-	string(judge.FixRelayIPv4): true, string(judge.FixRelayClient): true, string(judge.FixConnectionUp): true,
-	string(judge.FixConnectionLeg): true, string(judge.FixRelayAAAA): true, string(judge.FixBypass6): true,
-	string(judge.FixAllowedNetworks): true, string(judge.FixTurnOnRelay): true, string(judge.FixTurnOnRelayUI): true,
-	string(judge.FactCloudflare): true, string(judge.FactTTL): true, string(judge.FactRelayMismatched): true,
 }
 
 func everyIDHasWords(t *testing.T) {

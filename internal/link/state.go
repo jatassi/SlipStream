@@ -79,6 +79,10 @@ type Change struct {
 type Target struct {
 	Key       Key
 	Addresses Addresses
+	// Spliceable: once direct attempts have failed for Config.DirectAfter
+	// and a relay session is live, the keeper opens the session through the
+	// relay, and keeps trying direct.
+	Spliceable bool
 }
 
 // NodeInfo is a Node's build and advertised addresses, as Hello carries it.

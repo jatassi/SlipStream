@@ -39,6 +39,9 @@ var Timings = link.Timings{
 
 const StreamWindow = 16 << 20
 
+// DirectAfter is timings.relaying.direct_after's shipped default.
+const DirectAfter = 2 * time.Minute
+
 // Side configures one Node. The zero Side runs version "0.0.0-test" as a
 // development build on linux/amd64, answers lockstep and UpdateService
 // calls 404, and answers Pair NOT_A_CONTROLLER.
@@ -116,19 +119,20 @@ func Start(t testing.TB, nw *fault.Network, name string, addrs []netip.Addr, sid
 		dialer = side.Net(n.Host)
 	}
 	l, err := link.New(link.Config{
-		Key:      key,
-		Node:     link.NodeInfo{Version: side.Version, OS: cmp.Or(side.OS, "linux"), Arch: cmp.Or(side.Arch, "amd64"), InstallKind: cmp.Or(side.InstallKind, linkv1.InstallKind_INSTALL_KIND_DEV)},
-		Timings:  side.Timings,
-		Settings: link.Settings{Advertise: side.Advertise, StreamWindow: StreamWindow},
-		Net:      dialer,
-		Rand:     rand.New(&splitmix{x: binary.BigEndian.Uint64(seed[:])}), //nolint:gosec // seeded on purpose so tests replay
-		Trust:    trust,
-		Lockstep: side.Lockstep,
-		Update:   side.Update,
-		Pair:     side.Pair,
-		Told:     side.Told,
-		Unknown:  func(link.Key, link.NodeInfo, netip.AddrPort) {},
-		Log:      side.Log,
+		Key:         key,
+		Node:        link.NodeInfo{Version: side.Version, OS: cmp.Or(side.OS, "linux"), Arch: cmp.Or(side.Arch, "amd64"), InstallKind: cmp.Or(side.InstallKind, linkv1.InstallKind_INSTALL_KIND_DEV)},
+		Timings:     side.Timings,
+		DirectAfter: DirectAfter,
+		Settings:    link.Settings{Advertise: side.Advertise, StreamWindow: StreamWindow},
+		Net:         dialer,
+		Rand:        rand.New(&splitmix{x: binary.BigEndian.Uint64(seed[:])}), //nolint:gosec // seeded on purpose so tests replay
+		Trust:       trust,
+		Lockstep:    side.Lockstep,
+		Update:      side.Update,
+		Pair:        side.Pair,
+		Told:        side.Told,
+		Unknown:     func(link.Key, link.NodeInfo, netip.AddrPort) {},
+		Log:         side.Log,
 	})
 	if err != nil {
 		t.Fatal(err)

@@ -1,11 +1,14 @@
 package moves
 
 import (
+	"fmt"
 	"slices"
 
 	"github.com/jatassi/slipstream/internal/mediaservers"
+	tv1 "github.com/jatassi/slipstream/internal/pb/slipstream/transfer/v1"
 	"github.com/jatassi/slipstream/internal/roots"
 	"github.com/jatassi/slipstream/internal/storing"
+	"github.com/jatassi/slipstream/internal/transfers"
 )
 
 // Color is a unit's verdict: green moves, amber moves with a note, red
@@ -33,6 +36,7 @@ const (
 	CheckMoving       Check = "moving"
 	CheckProbe        Check = "probe"
 	CheckHitAndRun    Check = "hit_and_run"
+	CheckRoute        Check = "route"
 )
 
 // Reason is one check's answer worse than green. Code is stable per
@@ -68,6 +72,29 @@ type planFacts struct {
 	// room is the bytes left on the destination volume before this unit,
 	// nil when no copy goes there or its volume is unknown.
 	room *int64
+	// route is how the copy between two Nodes connects, nil when its
+	// files stay on one Node.
+	route *pairRoute
+}
+
+// RouteFacts is what the planner knows of how a copy from one Node to
+// another connects.
+type RouteFacts struct {
+	// Last is the route that last moved bytes between them, unspecified
+	// for none.
+	Last tv1.Route
+	// Direct: either end is the Controller, so the Node link carries the
+	// copy when no dial does.
+	Direct bool
+	// Relay is the Relay Node, nil while none is assigned.
+	Relay *transfers.RelayEnd
+	// Port is the destination's link port.
+	Port uint16
+}
+
+type pairRoute struct {
+	RouteFacts
+	from, to string
 }
 
 type check struct {
@@ -86,6 +113,16 @@ var checks = []check{
 	{CheckSpace, spaceCheck},
 	{CheckMediaServers, coverageCheck},
 	{CheckWaits, waitsCheck},
+	{CheckRoute, func(_ PlanUnit, f planFacts) (Reason, bool) {
+		if f.route == nil {
+			return Reason{}, false
+		}
+		r := routeCheck(f.route.RouteFacts, f.route.from, f.route.to)
+		if r == nil {
+			return Reason{}, false
+		}
+		return *r, true
+	}},
 }
 
 func verdictOf(u PlanUnit, f planFacts) Verdict {
@@ -187,6 +224,20 @@ func waitsCheck(_ PlanUnit, f planFacts) (Reason, bool) {
 		return Reason{}, false
 	}
 	return Reason{Color: Amber, Code: "playing", Words: "Someone is playing it now. It switches once they stop."}, true
+}
+
+// routeCheck is amber when the copy goes through the Relay Node, may go
+// through it, or has no route yet. nil is green.
+func routeCheck(f RouteFacts, from, to string) *Reason {
+	switch {
+	case f.Last == tv1.Route_ROUTE_RELAY && f.Relay != nil:
+		return &Reason{Color: Amber, Code: "route_relay", Words: fmt.Sprintf("The copy goes through %s.", f.Relay.Name)}
+	case f.Last != tv1.Route_ROUTE_UNSPECIFIED && f.Last != tv1.Route_ROUTE_RELAY, f.Direct:
+		return nil
+	case f.Relay != nil:
+		return &Reason{Color: Amber, Code: "route_relay_maybe", Words: fmt.Sprintf("The copy goes through %s if they can't connect directly.", f.Relay.Name)}
+	}
+	return &Reason{Color: Amber, Code: "no_route", Words: transfers.NoRouteWords(from, to, f.Port, nil)}
 }
 
 // sameVolume is whether u's source and destination share a volume, so its

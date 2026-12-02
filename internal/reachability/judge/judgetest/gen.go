@@ -7,7 +7,34 @@ import (
 	"github.com/jatassi/slipstream/internal/reachability/judge"
 )
 
-var presets = []func() *B{Open, Mappable, SingleMachine, CGNAT, DoubleNAT, VPN, OwnProxy, PairedProxy, IPv6, OpenUI}
+var presets = []func() *B{
+	Open, Mappable, SingleMachine, CGNAT, DoubleNAT, VPN, OwnProxy, PairedProxy, IPv6, OpenUI,
+	RelayedPlex, RelayedUI, GamePort, VoicePort,
+}
+
+// relays are the Relay Node's variants the relay op picks from.
+var relays = []func() *R{
+	Relay,
+	func() *R { return Relay().Away() },
+	func() *R { return Relay().Mismatched() },
+	func() *R { return Relay().NoIPv6() },
+	func() *R { return Relay().NoIPv4() },
+	func() *R { return Relay().FlagOff() },
+	func() *R { return Relay().Unbound(netmodel.IPv4) },
+	func() *R { return Relay().Unbound(netmodel.IPv6) },
+	func() *R { return Relay().NoSession(Atlas) },
+	func() *R { return Relay().LegFails() },
+	func() *R { return Relay().Cert(false) },
+}
+
+// tested is a tester's connection over fam, a named port's when the
+// Exposure is one.
+func (b *B) tested(fam netmodel.Family, x byte) *B {
+	if b.f.Exposure.Port != nil {
+		return b.TestedPort(fam, x%2 == 0)
+	}
+	return b.Tested(fam, outcomes[int(x)%len(outcomes)])
+}
 
 var classes = []netmodel.Class4{netmodel.Class4Unknown, netmodel.Open, netmodel.ThroughVPN, netmodel.CGNAT, netmodel.DoubleNAT, netmodel.Mappable, netmodel.BehindRouter}
 
@@ -42,7 +69,8 @@ var ops = []func(b *B, x byte) *B{
 			{"203.0.113.9"}, {"203.0.113.7"}, {"198.51.100.8"}, {"192.168.1.20"}, {"2001:db8:1::20"},
 			{"203.0.113.9", "2001:db8:1::20"}, {"203.0.113.9", "fd72::20"}, {"203.0.113.9", "198.51.100.99"},
 			{"198.51.100.8", "2001:db8:1::20"}, {"203.0.113.50"}, {"192.0.2.44"},
-		}[int(x)%11]...)
+			{"198.51.100.8", "2001:db8:8::8"}, {"2001:db8:8::8"}, {"198.51.100.8", "203.0.113.50"}, {"104.16.1.1"},
+		}[int(x)%15]...)
 	},
 	func(b *B, x byte) *B { return b.ResolvesAt(Atlas, []string{"192.168.1.20", "203.0.113.9"}[x%2]) },
 	func(b *B, x byte) *B {
@@ -57,11 +85,26 @@ var ops = []func(b *B, x byte) *B{
 		return b.LinkFrom(Seedbox, []string{"192.0.2.44", "198.51.100.20", "100.101.7.3", "2001:db8:9::44"}[x%4])
 	},
 	func(b *B, _ byte) *B { return b.Reaching() },
-	func(b *B, x byte) *B { return b.Tested(netmodel.IPv4, outcomes[int(x)%len(outcomes)]) },
-	func(b *B, x byte) *B { return b.Tested(netmodel.IPv6, outcomes[int(x)%len(outcomes)]) },
+	func(b *B, x byte) *B { return b.tested(netmodel.IPv4, x) },
+	func(b *B, x byte) *B { return b.tested(netmodel.IPv6, x) },
 	func(b *B, x byte) *B { return b.Echo(Arrival(x % 6)) },
 	func(b *B, x byte) *B { return b.ConnectBack(x%2 == 0) },
 	func(b *B, x byte) *B { return b.ProxyLeg(x%2 == 0) },
+	func(b *B, x byte) *B { return b.Relay(relays[int(x)%len(relays)]()) },
+	func(b *B, x byte) *B { return b.TTL(uint32(x) * 60) },
+	func(b *B, x byte) *B { return b.Bypass6("2001:db8:1::20", x%2 == 0) },
+	func(b *B, x byte) *B {
+		if b.f.Server == nil {
+			return b
+		}
+		return b.Published6([]string{"2001:db8:1::20", "2001:db8:9::44"}[x%2])
+	},
+	func(b *B, x byte) *B {
+		if b.f.Server == nil {
+			return b
+		}
+		return b.Allowed([]string{"192.168.1.0/24", "127.0.0.1/32", "10.0.0.0/8"}[x%3])
+	},
 }
 
 // Gen builds Facts from fuzz bytes: the first picks a preset, and each

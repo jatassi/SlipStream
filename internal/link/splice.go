@@ -119,7 +119,7 @@ func (l *Link) SpliceLane(ctx context.Context, peer Key) (net.Conn, error) {
 	stop := context.AfterFunc(l.ctx, cancel)
 	defer stop()
 	pin := pinned(peer)
-	c, tc, _, err := l.spliceTLS(ctx, peer, SpliceLane, wire.LaneConfig(l.cert, l.lane, func(pub ed25519.PublicKey, _ string) error { return pin(Key(pub)) }))
+	c, tc, err := l.spliceTLS(ctx, l.relaySession(), peer, SpliceLane, wire.LaneConfig(l.cert, l.lane, func(pub ed25519.PublicKey, _ string) error { return pin(Key(pub)) }))
 	if err != nil {
 		return nil, fmt.Errorf("splice a lane to %s: %w", peer.Fingerprint(), err)
 	}
@@ -129,14 +129,20 @@ func (l *Link) SpliceLane(ctx context.Context, peer Key) (net.Conn, error) {
 // spliceSession opens a session to key through the relay and says Hello,
 // all within handshake.
 func (l *Link) spliceSession(ctx context.Context, to Key) (*session, error) {
+	return l.spliceSessionVia(ctx, l.relaySession(), to)
+}
+
+// spliceSessionVia is spliceSession through relay's session, nil when
+// relay has none.
+func (l *Link) spliceSessionVia(ctx context.Context, relay *session, to Key) (*session, error) {
 	ctx, cancel := context.WithTimeout(ctx, l.cfg.Timings.Handshake)
 	defer cancel()
 	pin := pinned(to)
-	c, tc, via, err := l.spliceTLS(ctx, to, SpliceSession, wire.ClientConfig(l.cert, func(pub ed25519.PublicKey, _ string) error { return pin(Key(pub)) }))
+	c, tc, err := l.spliceTLS(ctx, relay, to, SpliceSession, wire.ClientConfig(l.cert, func(pub ed25519.PublicKey, _ string) error { return pin(Key(pub)) }))
 	if err != nil {
 		return nil, fmt.Errorf("splice a session to %s: %w", to.Fingerprint(), err)
 	}
-	s, err := l.start(c, tc, true, via)
+	s, err := l.start(c, tc, true, relay.key)
 	if err != nil {
 		return nil, err
 	}
@@ -147,35 +153,40 @@ func (l *Link) spliceSession(ctx context.Context, to Key) (*session, error) {
 	return s, nil
 }
 
-// spliceTLS opens a Splice for to and use on the relay's session and runs
-// the dial side of TLS with cfg over it. via is the relay.
-func (l *Link) spliceTLS(ctx context.Context, to Key, use SpliceUse, cfg *tls.Config) (c *counted, tc *tls.Conn, via Key, err error) {
+// relaySession is the current relay's live session, else the draining
+// one's, else nil.
+func (l *Link) relaySession() *session {
 	l.mu.Lock()
-	var relay *session
+	defer l.mu.Unlock()
 	for _, t := range l.relays.listed() {
-		if relay == nil {
-			relay = l.live[t.Key]
+		if s := l.live[t.Key]; s != nil {
+			return s
 		}
 	}
-	l.mu.Unlock()
+	return nil
+}
+
+// spliceTLS opens a Splice for to and use on relay's session and runs the
+// dial side of TLS with cfg over it. ErrNoRelay when relay is nil.
+func (l *Link) spliceTLS(ctx context.Context, relay *session, to Key, use SpliceUse, cfg *tls.Config) (*counted, *tls.Conn, error) {
 	if relay == nil {
-		return nil, nil, Key{}, ErrNoRelay
+		return nil, nil, ErrNoRelay
 	}
 	st, err := wire.Open(ctx, relay.mux, wire.Kind(KindSplice))
 	if err != nil {
-		return nil, nil, Key{}, fmt.Errorf("%w: %w", ErrDisconnected, err)
+		return nil, nil, fmt.Errorf("%w: %w", ErrDisconnected, err)
 	}
 	if err := writeHeader(st, &linkv1.Splice{To: to[:], Use: linkv1.SpliceUse(use)}); err != nil {
 		_ = st.Reset()
-		return nil, nil, Key{}, err
+		return nil, nil, err
 	}
-	c = newCounted(st)
-	tc = tls.Client(c, cfg)
+	c := newCounted(st)
+	tc := tls.Client(c, cfg)
 	if err := tc.HandshakeContext(ctx); err != nil {
 		_ = st.Reset()
-		return nil, nil, Key{}, fmt.Errorf("handshake through %s: %w", relay.key.Fingerprint(), err)
+		return nil, nil, fmt.Errorf("handshake through %s: %w", relay.key.Fingerprint(), err)
 	}
-	return c, tc, relay.key, nil
+	return c, tc, nil
 }
 
 // SpliceAdmit is the Relaying holder's check of one splice: from is the

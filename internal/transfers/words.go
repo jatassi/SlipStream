@@ -45,7 +45,7 @@ func (w Wait) words(names map[role.NodeID]string, source, dest string) string {
 	case Connecting:
 		return fmt.Sprintf("Connecting to %s.", node)
 	case NoRoute:
-		return fmt.Sprintf("%s and %s can't connect to each other. Open the port in link.listen on one of them.", source, dest)
+		return NoRouteWords(source, dest, w.Port, w.Relay)
 	case RootNotReady:
 		return fmt.Sprintf("Waiting for the library root on %s.", node)
 	case StorageDraining:
@@ -62,6 +62,19 @@ func (w Wait) words(names map[role.NodeID]string, source, dest string) string {
 		return "Waiting for SlipStream to finish updating."
 	}
 	return ""
+}
+
+// NoRouteWords is why two Workers with no route between them wait, and
+// what to do: port is the link port to open, and relay the Relay Node,
+// nil while none is assigned.
+func NoRouteWords(source, dest string, port uint16, relay *RelayWait) string {
+	switch {
+	case relay == nil:
+		return fmt.Sprintf("%s and %s can't connect to each other. Set up a Relay Node, or open port %d on one of them.", source, dest, port)
+	case relay.Away:
+		return fmt.Sprintf("%s and %s can't connect to each other while %s is offline. The copy starts automatically when %s is back.", source, dest, relay.Name, relay.Name)
+	}
+	return fmt.Sprintf("%s and %s can't connect to each other, even through %s. Open port %d on one of them.", source, dest, relay.Name, port)
 }
 
 // sentence is a failure's words, with names naming each Node.

@@ -38,6 +38,9 @@ func properties(t *testing.T, name string, f judge.Facts) {
 	j := judge.Judge(f)
 	decidingProps(t, name, j)
 	checkProps(t, name, j)
+	if f.Relay != nil {
+		relayProps(t, name, f, j)
+	}
 	if again := judge.Judge(f); !reflect.DeepEqual(again, j) {
 		t.Errorf("%s: Judge isn't stable", name)
 	}
@@ -105,6 +108,66 @@ func oneFixPointsOneWay(t *testing.T, name string, j judge.Judged) {
 	}
 }
 
+// originBlame is the fixes that blame the origin's bind or firewall, or a
+// proxy the Admin runs.
+var originBlame = []judge.FixID{
+	judge.FixBind, judge.FixBindProgram, judge.FixBindFamily, judge.FixBindUnknown, judge.FixFirewall,
+	judge.FixFirewallUnknown, judge.FixFirewallDocker, judge.FixProxyPort, judge.FixProxyForward,
+}
+
+// relayProps are the spec's judge rules with a Relay Node assigned.
+func relayProps(t *testing.T, name string, f judge.Facts, j judge.Judged) {
+	t.Helper()
+	failsAAAA := relayChecks(t, name, j)
+	if r6, ok := j.Routes[netmodel.IPv6]; ok && r6.Kind == judge.ThroughRelay && !failsAAAA &&
+		slices.ContainsFunc(r6.Dialed, func(a netip.Addr) bool { return a != f.Relay.Global6 }) {
+		t.Errorf("%s: IPv6 players reach %v through the Relay Node at %s, and dns.aaaa passes", name, r6.Dialed, f.Relay.Global6)
+	}
+	for _, fv := range j.Families {
+		if fv.Verdict == judge.Reachable && !fv.Tested && j.Routes[fv.Family].Kind == judge.ThroughRelay {
+			untestedStands(t, name, f, j, fv.Family)
+		}
+	}
+}
+
+// relayChecks: nothing reads Needs a relay, and no check of a relayed
+// family blames the origin or a proxy. It reports whether dns.aaaa fails.
+func relayChecks(t *testing.T, name string, j judge.Judged) (failsAAAA bool) {
+	t.Helper()
+	for _, h := range j.Hops {
+		for _, c := range h.Checks {
+			if c.Points == judge.NeedsRelay {
+				t.Errorf("%s: %s reads Needs a relay with a Relay Node assigned", name, c.ID)
+			}
+			if c.Family == nil || j.Routes[*c.Family].Kind != judge.ThroughRelay || c.Fact || c.Fix == nil {
+				continue
+			}
+			if c.Result != judge.Passes && slices.Contains(originBlame, c.Fix.ID) {
+				t.Errorf("%s: %s on a relayed route points to %s", name, c.ID, c.Fix.ID)
+			}
+			failsAAAA = failsAAAA || c.ID == judge.CheckDNSAAAA && c.Result == judge.Fails
+		}
+	}
+	return failsAAAA
+}
+
+// untestedStands: a relayed family reads Reachable untested only when no
+// Node can test it and its local facts pass.
+func untestedStands(t *testing.T, name string, f judge.Facts, j judge.Judged, fam netmodel.Family) {
+	t.Helper()
+	r := f.Relay
+	fw, ok := r.Forwards[f.Exposure.ID]
+	bound := slices.ContainsFunc(r.Listeners, func(l judge.RelayListener) bool {
+		return l.Forward == f.Exposure.ID && l.Family == fam && l.Bound
+	})
+	testers, _ := judge.Testers(f, j.Placement, fam)
+	cert := f.Exposure.Kind != judge.UIPortal || r.Cert != nil && r.Cert.Valid
+	if len(testers) > 0 || r.Standing != judge.RelayInStep || !ok || !bound || !r.Links[fw.Target].Live || !cert {
+		t.Errorf("%s: %v reads Reachable untested with testers %v, standing %v, forward %v, bound %v, session %v, certificate %v",
+			name, fam, testers, r.Standing, ok, bound, r.Links[fw.Target].Live, cert)
+	}
+}
+
 // proven is a family tested from outside with none of the tester's checks failing.
 func proven(j judge.Judged, fam netmodel.Family) bool {
 	i := slices.IndexFunc(j.Families, func(f judge.FamilyVerdict) bool { return f.Family == fam })
@@ -159,6 +222,13 @@ func TestTesters(t *testing.T) {
 		{"no tester on an Unplaced route", jt.SingleMachine().Resolves("192.168.1.20").Outside(), netmodel.IPv4, nil, nil},
 		{"IPv6 needs a Global IPv6 address", jt.IPv6().Outside().Inside(), netmodel.IPv6,
 			[]role.NodeID{jt.Seedbox}, []judge.FactID{judge.FactLinkUnconfirmed}},
+		{"the Relay Node is part of its route", jt.RelayedPlex(), netmodel.IPv4,
+			[]role.NodeID{jt.Atlas, jt.Seedbox}, []judge.FactID{judge.FactServesIt}},
+		{"home Nodes test a relayed route", jt.RelayedPlex().Inside(), netmodel.IPv4,
+			[]role.NodeID{jt.Atlas, jt.Den, jt.Seedbox}, []judge.FactID{judge.FactServesIt}},
+		{"a Worker that serves a relayed route tests it", jt.RelayedPlex().Serves(jt.Seedbox), netmodel.IPv4,
+			[]role.NodeID{jt.Atlas, jt.Seedbox}, []judge.FactID{judge.FactServesIt}},
+		{"no Node tests a UDP port", jt.VoicePort(), netmodel.IPv4, nil, nil},
 	} {
 		f := c.b.Facts()
 		got, facts := judge.Testers(f, judge.Place(f), c.fam)
@@ -212,6 +282,8 @@ func TestAcceptEcho(t *testing.T) {
 		{"from a loopback on the tester", jt.OpenUI(), jt.TesterLoopback, false, judge.FactEchoTesterAddress},
 		{"from another address on a Direct route", jt.OpenUI(), jt.OtherSource, false, judge.FactEchoSource},
 		{"from another address through the Admin's proxy", jt.OwnProxy().Outside().UI("https://slipstream.proxy.fake.localhost"), jt.OtherSource, true, ""},
+		{"from the tester through the Relay Node", jt.RelayedUI(), jt.Outside, true, ""},
+		{"from another address through the Relay Node", jt.RelayedUI(), jt.OtherSource, false, judge.FactEchoSource},
 		{"nothing arrived", jt.OpenUI(), jt.Dropped, false, ""},
 	} {
 		f := c.b.Tested(netmodel.IPv4, jt.Passed).Echo(c.echo).Facts()

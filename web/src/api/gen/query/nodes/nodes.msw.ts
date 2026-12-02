@@ -1161,6 +1161,7 @@ export const getGetTopologyResponseMock = (
     ...(faker.datatype.boolean() ? { dialer: faker.string.uuid() } : {}),
     ...(faker.datatype.boolean() ? { rttMs: faker.number.int() } : {}),
     state: faker.helpers.arrayElement(["up", "down", "mismatched"] as const),
+    ...(faker.datatype.boolean() ? { via: faker.string.uuid() } : {}),
   })),
   nodes: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
     controller: faker.datatype.boolean(),
@@ -1202,6 +1203,15 @@ export const getGetTopologyResponseMock = (
           : {}),
       }),
     ),
+    ...(faker.datatype.boolean()
+      ? {
+          relaying: {
+            inBps: faker.number.int(),
+            open: faker.number.int(),
+            outBps: faker.number.int(),
+          },
+        }
+      : {}),
     resources: {
       ...(faker.datatype.boolean()
         ? {

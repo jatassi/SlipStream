@@ -1,0 +1,1 @@
+export type AddPlexRelayUrls403Code = "needs_admin" | "pin_required";

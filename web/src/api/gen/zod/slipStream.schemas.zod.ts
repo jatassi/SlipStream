@@ -1049,6 +1049,73 @@ export const CanceledOutputBody = zod.object({
 export type CanceledOutputBody = zod.input<typeof CanceledOutputBody>;
 export type CanceledOutputBodyOutput = zod.output<typeof CanceledOutputBody>;
 
+export const CertificatesTerms = zod.object({
+  accepted: zod.boolean().describe("The Admin accepted these terms"),
+  url: zod.string(),
+});
+
+export type CertificatesTerms = zod.input<typeof CertificatesTerms>;
+export type CertificatesTermsOutput = zod.output<typeof CertificatesTerms>;
+
+export const CertificatesCertificate = zod.object({
+  cause: zod
+    .string()
+    .exactOptional()
+    .describe("Why the last try failed and what to do; absent unless the stage is failed"),
+  certFile: zod.string().exactOptional().describe("Absent unless the source is files"),
+  daysLeft: zod
+    .int()
+    .exactOptional()
+    .describe("Whole days until notAfter; absent before a certificate is served"),
+  directory: zod
+    .string()
+    .exactOptional()
+    .describe("The CA's ACME directory; absent unless the source is other-ca"),
+  eabKeyId: zod
+    .string()
+    .exactOptional()
+    .describe("The External Account Binding key ID; absent unless the CA needs one"),
+  keyFile: zod.string().exactOptional().describe("Absent unless the source is files"),
+  name: zod.string().describe("The domain name the certificate covers; empty until it is set"),
+  notAfter: zod.iso
+    .datetime({ offset: true })
+    .exactOptional()
+    .describe("When the served certificate expires; absent before one is served"),
+  retryAt: zod.iso
+    .datetime({ offset: true })
+    .exactOptional()
+    .describe("When SlipStream tries again; absent unless a failed try waits"),
+  source: zod.enum(["lets-encrypt", "other-ca", "files"]),
+  stage: zod.enum([
+    "none",
+    "pending-terms",
+    "waiting-for-name",
+    "ordering",
+    "valid",
+    "renewing",
+    "failed",
+    "expired",
+  ]),
+  terms: CertificatesTerms.exactOptional().describe("The CA's terms of service; absent for files"),
+});
+
+export type CertificatesCertificate = zod.input<typeof CertificatesCertificate>;
+export type CertificatesCertificateOutput = zod.output<typeof CertificatesCertificate>;
+
+export const CertificatesChanged = zod.object({});
+
+export type CertificatesChanged = zod.input<typeof CertificatesChanged>;
+export type CertificatesChangedOutput = zod.output<typeof CertificatesChanged>;
+
+export const CertificatesSettings = zod.object({
+  settings: zod
+    .array(SettingField)
+    .describe("Renew share, and for files how early Health warns before they expire"),
+});
+
+export type CertificatesSettings = zod.input<typeof CertificatesSettings>;
+export type CertificatesSettingsOutput = zod.output<typeof CertificatesSettings>;
+
 export const checkFolderInputBodyPathMax = 4096;
 
 export const CheckFolderInputBody = zod.object({
@@ -4189,6 +4256,14 @@ export const FilesFileList = zod.object({
 export type FilesFileList = zod.input<typeof FilesFileList>;
 export type FilesFileListOutput = zod.output<typeof FilesFileList>;
 
+export const FilesInputBody = zod.object({
+  certFile: zod.string().describe("The absolute path of the certificate chain, PEM"),
+  keyFile: zod.string().describe("The absolute path of its private key, PEM"),
+});
+
+export type FilesInputBody = zod.input<typeof FilesInputBody>;
+export type FilesInputBodyOutput = zod.output<typeof FilesInputBody>;
+
 export const FilesMoved = zod.object({
   workIds: zod.array(zod.string()),
 });
@@ -7280,6 +7355,17 @@ export const HomeRecent = zod.object({
 export type HomeRecent = zod.input<typeof HomeRecent>;
 export type HomeRecentOutput = zod.output<typeof HomeRecent>;
 
+export const HomeRelayOutage = zod.object({
+  name: zod.string(),
+  nodeId: zod.uuid(),
+  routes: zod
+    .array(zod.string())
+    .describe("The names of the routes through it, which don't work while it is offline"),
+});
+
+export type HomeRelayOutage = zod.input<typeof HomeRelayOutage>;
+export type HomeRelayOutageOutput = zod.output<typeof HomeRelayOutage>;
+
 export const HomeSettings = zod.object({
   settings: zod.array(SettingField).describe("Rows on Home"),
 });
@@ -7296,6 +7382,11 @@ export const HomeSummary = zod.object({
   jobs: HomeJobs,
   needsYou: HomeNeedsYou,
   recent: HomeRecent,
+  relay: zod
+    .union([HomeRelayOutage, zod.null()])
+    .describe(
+      "The Relay Node while it has been offline past the Offline grace; null while it is online or no Node has the Relaying Role",
+    ),
 });
 
 export type HomeSummary = zod.input<typeof HomeSummary>;
@@ -10932,6 +11023,7 @@ export const MovesReason = zod.object({
     "probe",
     "torrent",
     "hit_and_run",
+    "route",
   ]),
   code: zod.string().describe("Stable per reason, such as space_error or mapping_missing"),
   color: zod.enum(["amber", "red"]),
@@ -11044,6 +11136,18 @@ export const MovingOutputBody = zod.object({
 
 export type MovingOutputBody = zod.input<typeof MovingOutputBody>;
 export type MovingOutputBodyOutput = zod.output<typeof MovingOutputBody>;
+
+export const nameInputBodyNameMax = 253;
+
+export const NameInputBody = zod.object({
+  name: zod
+    .string()
+    .max(nameInputBodyNameMax)
+    .describe("A domain name, such as slipstream.example.com"),
+});
+
+export type NameInputBody = zod.input<typeof NameInputBody>;
+export type NameInputBodyOutput = zod.output<typeof NameInputBody>;
 
 export const namingChangedContentTypeRegExp = new RegExp("^[a-z][a-z0-9]{1,15}$");
 
@@ -11947,6 +12051,15 @@ export const NodesPlanChange = zod.object({
 export type NodesPlanChange = zod.input<typeof NodesPlanChange>;
 export type NodesPlanChangeOutput = zod.output<typeof NodesPlanChange>;
 
+export const NodesRelaying = zod.object({
+  inBps: zod.int().describe("Bytes per second from players, now"),
+  open: zod.int().describe("Connections open through it now"),
+  outBps: zod.int().describe("Bytes per second to players, now"),
+});
+
+export type NodesRelaying = zod.input<typeof NodesRelaying>;
+export type NodesRelayingOutput = zod.output<typeof NodesRelaying>;
+
 export const NodesRenameBody = zod.object({
   name: zod
     .string()
@@ -12115,6 +12228,12 @@ export const NodesTopologyLink = zod.object({
     .exactOptional()
     .describe("The live session's round trip; absent until its first ping is answered"),
   state: zod.enum(["up", "down", "mismatched"]),
+  via: zod
+    .uuid()
+    .exactOptional()
+    .describe(
+      "The Relay Node the live connection runs through; absent while it runs direct or is down",
+    ),
 });
 
 export type NodesTopologyLink = zod.input<typeof NodesTopologyLink>;
@@ -12131,6 +12250,9 @@ export const NodesTopologyNode = zod.object({
   probes: zod
     .array(NodesProbe)
     .describe("The last verdict of each probe the Node ran, kept while it is away"),
+  relaying: NodesRelaying.exactOptional().describe(
+    "What it forwards now; absent unless it has the Relaying Role and is connected",
+  ),
   resources: NodesResources,
   roles: zod
     .array(NodesRoleView)
@@ -12723,13 +12845,26 @@ export type PullInputBody = zod.input<typeof PullInputBody>;
 export type PullInputBodyOutput = zod.output<typeof PullInputBody>;
 
 export const ReachabilityActionView = zod.object({
-  kind: zod.enum(["pair-node", "map-ports"]),
+  kind: zod.enum(["pair-node", "map-ports", "set-up-relay"]),
   label: zod.string(),
   nodeId: zod.uuid().exactOptional(),
 });
 
 export type ReachabilityActionView = zod.input<typeof ReachabilityActionView>;
 export type ReachabilityActionViewOutput = zod.output<typeof ReachabilityActionView>;
+
+export const ReachabilityAddressStep = zod.object({
+  current: zod.string().describe("The Address today; empty while none is set"),
+  offer: zod
+    .string()
+    .exactOptional()
+    .describe(
+      "The https:// Address to offer once the certificate for the name is valid; absent before",
+    ),
+});
+
+export type ReachabilityAddressStep = zod.input<typeof ReachabilityAddressStep>;
+export type ReachabilityAddressStepOutput = zod.output<typeof ReachabilityAddressStep>;
 
 export const ReachabilityFixID = zod.enum([
   "forward-not-seen",
@@ -12884,20 +13019,64 @@ export const ReachabilityCounts = zod.object({
 export type ReachabilityCounts = zod.input<typeof ReachabilityCounts>;
 export type ReachabilityCountsOutput = zod.output<typeof ReachabilityCounts>;
 
-export const ReachabilityExposurePublic = zod.object({
-  public: zod.string().describe("The address players outside the home use"),
+export const reachabilityPortChangePublicPortMax = 65535;
+
+export const ReachabilityPortChange = zod.object({
+  local: zod
+    .string()
+    .exactOptional()
+    .describe(
+      "Where the target Node delivers the port, as host:port; left out, 127.0.0.1 and the public port",
+    ),
+  publicPort: zod
+    .int()
+    .min(1)
+    .max(reachabilityPortChangePublicPortMax)
+    .describe("The port the Relay Node listens on"),
+  target: zod.uuid().describe("The Node the Relay Node forwards the port to"),
+  transport: zod.enum(["tcp", "udp"]),
 });
 
-export type ReachabilityExposurePublic = zod.input<typeof ReachabilityExposurePublic>;
-export type ReachabilityExposurePublicOutput = zod.output<typeof ReachabilityExposurePublic>;
+export type ReachabilityPortChange = zod.input<typeof ReachabilityPortChange>;
+export type ReachabilityPortChangeOutput = zod.output<typeof ReachabilityPortChange>;
+
+export const ReachabilityExposureChange = zod.object({
+  port: ReachabilityPortChange.exactOptional().describe("A named port's new ports and target"),
+  public: zod
+    .string()
+    .exactOptional()
+    .describe("A Media Server's address players outside the home use"),
+  relayed: zod.boolean().exactOptional().describe("Whether the route goes through the Relay Node"),
+});
+
+export type ReachabilityExposureChange = zod.input<typeof ReachabilityExposureChange>;
+export type ReachabilityExposureChangeOutput = zod.output<typeof ReachabilityExposureChange>;
+
+export const ReachabilityPortView = zod.object({
+  local: zod.string().describe("Where the target Node delivers the port, as host:port"),
+  publicPort: zod.int().describe("The port the Relay Node listens on"),
+  target: zod.uuid().describe("The Node the Relay Node forwards the port to"),
+  transport: zod.enum(["tcp", "udp"]),
+});
+
+export type ReachabilityPortView = zod.input<typeof ReachabilityPortView>;
+export type ReachabilityPortViewOutput = zod.output<typeof ReachabilityPortView>;
 
 export const ReachabilityExposureView = zod.object({
   id: zod.uuid(),
-  kind: zod.enum(["ui-portal", "media-server"]),
+  kind: zod.enum(["ui-portal", "media-server", "named-port"]),
+  port: zod
+    .union([ReachabilityPortView, zod.null()])
+    .describe("Null unless the kind is named-port"),
   public: zod
     .string()
-    .describe("The address players outside the home use; the UI and portal's is Address"),
-  subject: zod.string().describe("SlipStream UI and portal, or the Media Server's name"),
+    .describe(
+      "The address players outside the home use; the UI and portal's is Address, and a named port has none",
+    ),
+  relayed: zod.boolean().describe("The route goes through the Relay Node, always for a named port"),
+  subject: zod
+    .string()
+    .describe("SlipStream UI and portal, the Media Server's name, or the named port"),
 });
 
 export type ReachabilityExposureView = zod.input<typeof ReachabilityExposureView>;
@@ -13017,13 +13196,76 @@ export const ReachabilityMappingView = zod.object({
 export type ReachabilityMappingView = zod.input<typeof ReachabilityMappingView>;
 export type ReachabilityMappingViewOutput = zod.output<typeof ReachabilityMappingView>;
 
+export const ReachabilitySeenRecord = zod.object({
+  relay: zod.boolean().describe("The address is the Relay Node's"),
+  ttlSeconds: zod.int().describe("0 when the lookup didn't report one"),
+  type: zod.enum(["a", "aaaa", "caa"]),
+  value: zod.string(),
+});
+
+export type ReachabilitySeenRecord = zod.input<typeof ReachabilitySeenRecord>;
+export type ReachabilitySeenRecordOutput = zod.output<typeof ReachabilitySeenRecord>;
+
+export const ReachabilityRelayAddrs = zod.object({
+  a: zod.string().describe("The Relay Node's public IPv4 address"),
+  aaaa: zod
+    .string()
+    .describe(
+      "Its global IPv6 address; empty when it has none, and the name then needs no AAAA record",
+    ),
+});
+
+export type ReachabilityRelayAddrs = zod.input<typeof ReachabilityRelayAddrs>;
+export type ReachabilityRelayAddrsOutput = zod.output<typeof ReachabilityRelayAddrs>;
+
+export const ReachabilityNameCheck = zod.object({
+  name: zod.string(),
+  problem: zod
+    .string()
+    .exactOptional()
+    .describe(
+      "Why the name isn't ready yet and what to do; absent once it names only the Relay Node",
+    ),
+  seen: zod.array(ReachabilitySeenRecord).describe("What the Relay Node's lookup found"),
+  until: zod.iso
+    .datetime({ offset: true })
+    .exactOptional()
+    .describe(
+      "When the last address that isn't the Relay Node's expires from caches; absent with none",
+    ),
+  verdict: zod.enum(["only", "missing", "mixed", "aaaa-elsewhere", "cloudflare", "caa"]),
+  want: ReachabilityRelayAddrs.describe("The records the name needs"),
+});
+
+export type ReachabilityNameCheck = zod.input<typeof ReachabilityNameCheck>;
+export type ReachabilityNameCheckOutput = zod.output<typeof ReachabilityNameCheck>;
+
+export const reachabilityNewExposurePublicPortMax = 65535;
+
 export const ReachabilityNewExposure = zod.object({
-  kind: zod.enum(["ui-portal", "media-server"]),
+  kind: zod.enum(["ui-portal", "media-server", "named-port"]),
+  local: zod
+    .string()
+    .exactOptional()
+    .describe(
+      "Where the target Node delivers the port, as host:port, for kind named-port; left out, 127.0.0.1 and the public port",
+    ),
   public: zod
     .string()
     .exactOptional()
     .describe("The address players outside the home use, for kind media-server"),
+  publicPort: zod
+    .int()
+    .min(1)
+    .max(reachabilityNewExposurePublicPortMax)
+    .exactOptional()
+    .describe("The port the Relay Node listens on, for kind named-port"),
   serverId: zod.uuid().exactOptional().describe("The Media Server, for kind media-server"),
+  target: zod
+    .uuid()
+    .exactOptional()
+    .describe("The Node the Relay Node forwards the port to, for kind named-port"),
+  transport: zod.enum(["tcp", "udp"]).exactOptional().describe("For kind named-port"),
 });
 
 export type ReachabilityNewExposure = zod.input<typeof ReachabilityNewExposure>;
@@ -13058,6 +13300,133 @@ export const ReachabilityNodeNetwork = zod.object({
 export type ReachabilityNodeNetwork = zod.input<typeof ReachabilityNodeNetwork>;
 export type ReachabilityNodeNetworkOutput = zod.output<typeof ReachabilityNodeNetwork>;
 
+export const ReachabilityPlexStep = zod.object({
+  exposure: zod.uuid(),
+  listed: zod.boolean().describe("Plex lists every one of them"),
+  server: zod.string().describe("The Plex server's name"),
+  urls: zod
+    .array(zod.string())
+    .describe("The Relay Node's URLs for Plex's custom server access URLs, IPv4 first"),
+  writes: zod
+    .boolean()
+    .describe("SlipStream can add them itself; false shows the value to add by hand"),
+});
+
+export type ReachabilityPlexStep = zod.input<typeof ReachabilityPlexStep>;
+export type ReachabilityPlexStepOutput = zod.output<typeof ReachabilityPlexStep>;
+
+export const ReachabilityPlexURLs = zod.object({
+  manual: zod
+    .array(zod.string())
+    .describe("What to add in Plex by hand while SlipStream can't write it; empty once it wrote"),
+  wrote: zod.boolean().describe("SlipStream added the URLs to Plex"),
+});
+
+export type ReachabilityPlexURLs = zod.input<typeof ReachabilityPlexURLs>;
+export type ReachabilityPlexURLsOutput = zod.output<typeof ReachabilityPlexURLs>;
+
+export const ReachabilityRelayCandidate = zod.object({
+  caveats: zod
+    .array(zod.string())
+    .describe("Sentences on what limits it as a Relay Node, such as needing someone signed in"),
+  name: zod.string(),
+  nodeId: zod.uuid(),
+  public4: zod.string().describe("Its public IPv4 address"),
+});
+
+export type ReachabilityRelayCandidate = zod.input<typeof ReachabilityRelayCandidate>;
+export type ReachabilityRelayCandidateOutput = zod.output<typeof ReachabilityRelayCandidate>;
+
+export const ReachabilityRelayExposure = zod.object({
+  id: zod.uuid(),
+  kind: zod.enum(["ui-portal", "media-server", "named-port"]),
+  label: zod.string(),
+  needsRelay: zod.boolean().describe("Its last verdict is Needs a relay, so the step ticks it"),
+  port: zod
+    .union([ReachabilityPortView, zod.null()])
+    .describe("Null unless the kind is named-port"),
+  relayed: zod.boolean(),
+});
+
+export type ReachabilityRelayExposure = zod.input<typeof ReachabilityRelayExposure>;
+export type ReachabilityRelayExposureOutput = zod.output<typeof ReachabilityRelayExposure>;
+
+export const ReachabilityRelayListener = zod.object({
+  bound: zod.boolean(),
+  family: zod.enum(["ipv4", "ipv6"]),
+  forward: zod.uuid().describe("The route the port is for"),
+  problem: zod
+    .string()
+    .exactOptional()
+    .describe("Why the Relay Node couldn't listen and what to do; absent while it listens"),
+});
+
+export type ReachabilityRelayListener = zod.input<typeof ReachabilityRelayListener>;
+export type ReachabilityRelayListenerOutput = zod.output<typeof ReachabilityRelayListener>;
+
+export const ReachabilityRelaySeat = zod.object({
+  global6: zod.string().describe("Its global IPv6 address; empty when it has none"),
+  name: zod.string(),
+  nodeId: zod.uuid(),
+  public4: zod.string().describe("Its public IPv4 address; empty when it has none"),
+  standing: zod.enum(["online", "reconnecting", "offline", "lapsed", "mismatched"]),
+});
+
+export type ReachabilityRelaySeat = zod.input<typeof ReachabilityRelaySeat>;
+export type ReachabilityRelaySeatOutput = zod.output<typeof ReachabilityRelaySeat>;
+
+export const ReachabilityStatusPart = zod.object({
+  exposureId: zod.uuid().exactOptional().describe("The route the part is about, which it links to"),
+  text: zod.string(),
+  tone: zod.enum(["ok", "neutral", "warn", "fail"]),
+});
+
+export type ReachabilityStatusPart = zod.input<typeof ReachabilityStatusPart>;
+export type ReachabilityStatusPartOutput = zod.output<typeof ReachabilityStatusPart>;
+
+export const ReachabilityStatus = zod.object({
+  counts: ReachabilityCounts,
+  parts: zod
+    .array(ReachabilityStatusPart)
+    .describe("The status sentence's parts, joined with · on screen"),
+});
+
+export type ReachabilityStatus = zod.input<typeof ReachabilityStatus>;
+export type ReachabilityStatusOutput = zod.output<typeof ReachabilityStatus>;
+
+export const ReachabilityRelaySetup = zod.object({
+  address: ReachabilityAddressStep,
+  candidates: zod
+    .array(ReachabilityRelayCandidate)
+    .describe("Paired Nodes with a public IPv4 address"),
+  dns: zod
+    .union([ReachabilityNameCheck, zod.null()])
+    .describe("The certificate name looked up from the Relay Node; null while no name is set"),
+  draining: zod
+    .union([ReachabilityRelaySeat, zod.null()])
+    .describe("The old Relay Node while a move is pending; null without one"),
+  exposures: zod
+    .array(ReachabilityRelayExposure)
+    .describe("Everything set up for use away from home"),
+  holder: zod
+    .union([ReachabilityRelaySeat, zod.null()])
+    .describe("The Node with the Relaying Role; null while no Node has it"),
+  lead: zod
+    .enum(["join-code", "node-address"])
+    .describe(
+      "How the server step offers to pair a new server: join-code when the Controller's network is open, node-address otherwise",
+    ),
+  listeners: zod
+    .array(ReachabilityRelayListener)
+    .describe("Each public port of the Relay Node per address family"),
+  plex: zod.array(ReachabilityPlexStep).describe("One entry per relayed Plex server"),
+  recheckMs: zod.int().describe("How often to read this again while the DNS step is open"),
+  status: ReachabilityStatus.describe("Remote access's status sentence"),
+});
+
+export type ReachabilityRelaySetup = zod.input<typeof ReachabilityRelaySetup>;
+export type ReachabilityRelaySetupOutput = zod.output<typeof ReachabilityRelaySetup>;
+
 export const ReachabilityRoute = zod.object({
   card: zod.enum(["none", "untested", "warn", "fail"]),
   checked: zod.boolean().describe("False until the first check of this route finished"),
@@ -13084,25 +13453,6 @@ export const ReachabilityRoute = zod.object({
 
 export type ReachabilityRoute = zod.input<typeof ReachabilityRoute>;
 export type ReachabilityRouteOutput = zod.output<typeof ReachabilityRoute>;
-
-export const ReachabilityStatusPart = zod.object({
-  exposureId: zod.uuid().exactOptional().describe("The route the part is about, which it links to"),
-  text: zod.string(),
-  tone: zod.enum(["ok", "neutral", "warn", "fail"]),
-});
-
-export type ReachabilityStatusPart = zod.input<typeof ReachabilityStatusPart>;
-export type ReachabilityStatusPartOutput = zod.output<typeof ReachabilityStatusPart>;
-
-export const ReachabilityStatus = zod.object({
-  counts: ReachabilityCounts,
-  parts: zod
-    .array(ReachabilityStatusPart)
-    .describe("The status sentence's parts, joined with · on screen"),
-});
-
-export type ReachabilityStatus = zod.input<typeof ReachabilityStatus>;
-export type ReachabilityStatusOutput = zod.output<typeof ReachabilityStatus>;
 
 export const ReachabilitySuggestionView = zod.object({
   addressPrivate: zod
@@ -13450,6 +13800,74 @@ export const RehomeRootInputBody = zod.object({
 
 export type RehomeRootInputBody = zod.input<typeof RehomeRootInputBody>;
 export type RehomeRootInputBodyOutput = zod.output<typeof RehomeRootInputBody>;
+
+export const RelayingForward = zod.object({
+  exposure: zod.uuid(),
+  inBps: zod.int().describe("Bytes per second from players, now"),
+  label: zod.string().describe("The route's name, as Remote access shows it"),
+  open: zod.int().describe("Connections open now"),
+  outBps: zod.int().describe("Bytes per second to players, now"),
+  publicPort: zod.int(),
+  target: zod.uuid().describe("The Node it forwards to"),
+  transport: zod.enum(["tcp", "udp"]),
+});
+
+export type RelayingForward = zod.input<typeof RelayingForward>;
+export type RelayingForwardOutput = zod.output<typeof RelayingForward>;
+
+export const RelayingListener = zod.object({
+  bound: zod.boolean(),
+  family: zod.enum(["ipv4", "ipv6"]),
+  problem: zod
+    .string()
+    .exactOptional()
+    .describe("Why it couldn't listen and what to do; absent while it listens"),
+  publicPort: zod.int(),
+  transport: zod.enum(["tcp", "udp"]),
+});
+
+export type RelayingListener = zod.input<typeof RelayingListener>;
+export type RelayingListenerOutput = zod.output<typeof RelayingListener>;
+
+export const RelayingMove = zod.object({
+  from: zod.uuid().describe("The old Relay Node, which keeps forwarding until the move ends"),
+  since: zod.iso.datetime({ offset: true }),
+  to: zod
+    .uuid()
+    .exactOptional()
+    .describe(
+      "The new Relay Node; absent when the Relaying Role was taken off with no other Node given it",
+    ),
+  waitingOn: zod
+    .array(zod.enum(["dns", "plex"]))
+    .describe(
+      "What the move still waits on: dns until DNS names only the new Relay Node, plex until plex.tv lists its URL",
+    ),
+});
+
+export type RelayingMove = zod.input<typeof RelayingMove>;
+export type RelayingMoveOutput = zod.output<typeof RelayingMove>;
+
+export const RelayingTraffic = zod.object({
+  in: zod.int().describe("Bytes from players"),
+  out: zod.int().describe("Bytes to players"),
+});
+
+export type RelayingTraffic = zod.input<typeof RelayingTraffic>;
+export type RelayingTrafficOutput = zod.output<typeof RelayingTraffic>;
+
+export const RelayingRelay = zod.object({
+  forwards: zod.array(RelayingForward).describe("Each route the Relay Node forwards"),
+  last30: RelayingTraffic.describe("Bytes through it in the last 30 UTC days"),
+  listeners: zod.array(RelayingListener).describe("Each public port per address family"),
+  month: RelayingTraffic.describe("Bytes through it this UTC calendar month"),
+  move: RelayingMove.exactOptional().describe(
+    "The pending move off this Relay Node or onto it; absent without one",
+  ),
+});
+
+export type RelayingRelay = zod.input<typeof RelayingRelay>;
+export type RelayingRelayOutput = zod.output<typeof RelayingRelay>;
 
 export const RenameInputBody = zod.object({
   works: zod.array(FilesConfirmedWork).min(1).describe("Each Work to rename as its plan showed"),
@@ -14830,6 +15248,22 @@ export const ShellCounts = zod.object({
 
 export type ShellCounts = zod.input<typeof ShellCounts>;
 export type ShellCountsOutput = zod.output<typeof ShellCounts>;
+
+export const SourceInputBody = zod.object({
+  directory: zod.string().exactOptional().describe("The CA's ACME directory, for other-ca"),
+  eabKey: zod
+    .string()
+    .exactOptional()
+    .describe("The External Account Binding HMAC key, base64url, sent with eabKeyId"),
+  eabKeyId: zod
+    .string()
+    .exactOptional()
+    .describe("The External Account Binding key ID, for a CA that needs one"),
+  source: zod.enum(["lets-encrypt", "other-ca", "files"]),
+});
+
+export type SourceInputBody = zod.input<typeof SourceInputBody>;
+export type SourceInputBodyOutput = zod.output<typeof SourceInputBody>;
 
 export const subtitlesWindowLimitMin = 0;
 
@@ -16597,6 +17031,14 @@ export const TasksTaskPatch = zod.object({
 
 export type TasksTaskPatch = zod.input<typeof TasksTaskPatch>;
 export type TasksTaskPatchOutput = zod.output<typeof TasksTaskPatch>;
+
+export const TermsInputBody = zod.object({
+  directory: zod.string().describe("The ACME directory whose terms these are"),
+  url: zod.string().describe("The terms' URL as the directory lists it"),
+});
+
+export type TermsInputBody = zod.input<typeof TermsInputBody>;
+export type TermsInputBodyOutput = zod.output<typeof TermsInputBody>;
 
 export const TrackersTrackerRef = zod.object({
   id: zod.uuid(),
@@ -19019,6 +19461,14 @@ export const LiveEventBackupsChanged = zod.object({
 export type LiveEventBackupsChanged = zod.input<typeof LiveEventBackupsChanged>;
 export type LiveEventBackupsChangedOutput = zod.output<typeof LiveEventBackupsChanged>;
 
+export const LiveEventCertificatesChanged = zod.object({
+  event: zod.enum(["certificates.changed"]),
+  data: CertificatesChanged,
+});
+
+export type LiveEventCertificatesChanged = zod.input<typeof LiveEventCertificatesChanged>;
+export type LiveEventCertificatesChangedOutput = zod.output<typeof LiveEventCertificatesChanged>;
+
 export const LiveEventConversionsChanged = zod.object({
   event: zod.enum(["conversions.changed"]),
   data: ConversionsChanged,
@@ -19611,6 +20061,7 @@ export type LiveEventWorksTypeChangedOutput = zod.output<typeof LiveEventWorksTy
 
 export const LiveEvent = zod.discriminatedUnion("event", [
   LiveEventBackupsChanged,
+  LiveEventCertificatesChanged,
   LiveEventConversionsChanged,
   LiveEventConversionsLive,
   LiveEventDownloadClientsChanged,

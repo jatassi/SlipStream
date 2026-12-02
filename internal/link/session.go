@@ -45,6 +45,8 @@ func (s *session) state() Live {
 	return Live{Peer: s.peer, Matched: s.matched, Local: s.local, Remote: s.remote, Dialed: s.dialed, Via: s.via}
 }
 
+func (s *session) spliced() bool { return s.via != Key{} }
+
 func (s *session) linkService() linkv1connect.LinkServiceClient {
 	return linkv1connect.NewLinkServiceClient(connect.NewClient(s.rpc))
 }
@@ -130,8 +132,8 @@ func (l *Link) run(s *session) {
 }
 
 // welcome makes s its key's live session, closing the one it replaces. It
-// is false when s has already ended, or when s and the live session were
-// dialed by opposite sides and s loses the tie-break.
+// is false when s has already ended, or when s doesn't replace the live
+// session.
 func (l *Link) welcome(s *session, peer NodeInfo) bool {
 	l.mu.Lock()
 	select {
@@ -145,7 +147,7 @@ func (l *Link) welcome(s *session, peer NodeInfo) bool {
 		l.mu.Unlock()
 		return true
 	}
-	if old != nil && old.dialed != s.dialed && !l.dialedByLower(s) {
+	if old != nil && !l.replaces(s, old) {
 		l.mu.Unlock()
 		return false
 	}
@@ -161,6 +163,29 @@ func (l *Link) welcome(s *session, peer NodeInfo) bool {
 		_ = old.mux.Close()
 	}
 	return true
+}
+
+// replaces reports whether s takes over from old, the live session to
+// the same key. A higher rank wins. Between equal ranks the newer session
+// wins, unless the two were dialed by opposite sides and s loses the
+// tie-break. Callers hold l.mu.
+func (l *Link) replaces(s, old *session) bool {
+	if rs, ro := rank(s, l.relays), rank(old, l.relays); rs != ro {
+		return rs > ro
+	}
+	return old.dialed == s.dialed || l.dialedByLower(s)
+}
+
+// rank orders sessions to one peer: direct, then spliced through the
+// current relay, then spliced through any other.
+func rank(s *session, r Relays) int {
+	switch {
+	case !s.spliced():
+		return 2
+	case r.Current != nil && s.via == r.Current.Key:
+		return 1
+	}
+	return 0
 }
 
 // dialedByLower reports whether the lower of the two keys dialed s. When

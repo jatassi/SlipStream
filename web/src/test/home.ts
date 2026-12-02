@@ -111,6 +111,7 @@ export function summaryOf({
     jobs: { rows: jobs, moving },
     needsYou: { rows: needs, moves: [], failed, waiting },
     recent: { rows: arrivals, today },
+    relay: null,
   };
 }
 

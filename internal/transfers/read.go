@@ -71,6 +71,9 @@ func (t *Transfers) ViewsOf(ctx context.Context, p PurposeKind, jobs []string) (
 	return out, nil
 }
 
+// Board is the roster now.
+func (t *Transfers) Board() Board { return t.cfg.Board() }
+
 // Speeds is every pair's recent speed and last route.
 func (t *Transfers) Speeds(ctx context.Context) ([]Pair, error) {
 	var rows []ledger.Pair
@@ -84,12 +87,33 @@ func (t *Transfers) Speeds(ctx context.Context) ([]Pair, error) {
 	}
 	out := make([]Pair, len(rows))
 	for i, row := range rows {
-		out[i] = Pair{Source: row.SourceNode, Destination: row.DestinationNode, Rate: row.Rate, RateAt: row.RateAt.Time()}
+		out[i] = pairOf(row)
+	}
+	return out, nil
+}
+
+// Routes is each pair's last route that moved bytes, read in rd, keyed
+// by (source, destination). A pair with no route is left out.
+func Routes(ctx context.Context, rd storage.Reader[storage.Library]) (map[[2]role.NodeID]Pair, error) {
+	rows, err := ledger.New(rd).ListPairs(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out := map[[2]role.NodeID]Pair{}
+	for _, row := range rows {
 		if row.Route != nil {
-			out[i].Route, out[i].RouteAt = tv1.Route(*row.Route), row.RouteAt.Time() //nolint:gosec // G115: the column checks it is 1, 2, 3 or 5
+			out[[2]role.NodeID{row.SourceNode, row.DestinationNode}] = pairOf(row)
 		}
 	}
 	return out, nil
+}
+
+func pairOf(row ledger.Pair) Pair {
+	p := Pair{Source: row.SourceNode, Destination: row.DestinationNode, Rate: row.Rate, RateAt: row.RateAt.Time()}
+	if row.Route != nil {
+		p.Route, p.RouteAt = tv1.Route(*row.Route), row.RouteAt.Time() //nolint:gosec // G115: the column checks it is 1, 2, 3 or 5
+	}
+	return p
 }
 
 // Rates is each pair's recent speed in bytes a second, read in rd, keyed

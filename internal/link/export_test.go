@@ -30,6 +30,16 @@ func (l *Link) SpliceSession(ctx context.Context, key Key) error {
 	return err
 }
 
+// SpliceSessionVia opens a session to key through relay, which this Node
+// must hold a live session to, and makes it live.
+func (l *Link) SpliceSessionVia(ctx context.Context, key, relay Key) error {
+	l.mu.Lock()
+	s := l.live[relay]
+	l.mu.Unlock()
+	_, err := l.spliceSessionVia(ctx, s, key)
+	return err
+}
+
 // UnwelcomedStream dials t and opens a stream of kind over that session
 // with no Pair or Hello.
 func (l *Link) UnwelcomedStream(ctx context.Context, t Target, kind Kind) (Stream, error) {

@@ -1,1 +1,1 @@
-export type AddExposure404Code = "server_not_found";
+export type AddExposure404Code = "node_not_found" | "server_not_found";
