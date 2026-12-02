@@ -276,9 +276,11 @@ type pageRead struct {
 	// budgets is each root's path budget.
 	budgets map[roots.ID]int
 	// routes is each Node pair's last route, peers each Node's name and
-	// addresses, and board the roster when the page was read.
+	// addresses, open the Nodes another dials directly, and board the
+	// roster when the page was read.
 	routes map[[2]role.NodeID]transfers.Pair
 	peers  map[role.NodeID]nodes.Peer
+	open   map[role.NodeID]bool
 	board  transfers.Board
 }
 
@@ -345,6 +347,9 @@ func (m *Moves) readPage(ctx context.Context, r storage.Reader[file], page []Wor
 		return rd, err
 	}
 	if rd.peers, err = nodes.PeersIn(ctx, r); err != nil {
+		return rd, err
+	}
+	if rd.open, err = m.cfg.Open(ctx, r); err != nil {
 		return rd, err
 	}
 	var ids []roots.ID
@@ -570,7 +575,7 @@ func (rd pageRead) route(from, to role.NodeID) *pairRoute {
 	p.Last, p.Port = rd.routes[[2]role.NodeID{from, to}].Route, transfers.LinkPort(rd.peers[to])
 	for _, n := range []role.NodeID{from, to} {
 		e, _ := rd.board.End(n)
-		p.Direct = p.Direct || e.Controller
+		p.Direct = p.Direct || e.Controller || rd.open[n]
 	}
 	if r, ok := rd.board.Relay(); ok {
 		p.Relay = &r

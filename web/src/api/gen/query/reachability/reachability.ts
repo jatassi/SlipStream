@@ -22,14 +22,12 @@ import type {
   AddExposure409,
   AddExposure422,
   AddExposure500,
-  AddExposure501,
   AddPlexRelayUrls401,
   AddPlexRelayUrls403,
   AddPlexRelayUrls404,
   AddPlexRelayUrls409,
   AddPlexRelayUrls422,
   AddPlexRelayUrls500,
-  AddPlexRelayUrls501,
   DismissSuggestion401,
   DismissSuggestion403,
   DismissSuggestion404,
@@ -42,7 +40,6 @@ import type {
   EditExposure409,
   EditExposure422,
   EditExposure500,
-  EditExposure501,
   GetNodeNetwork401,
   GetNodeNetwork403,
   GetNodeNetwork404,
@@ -59,7 +56,6 @@ import type {
   GetRelaySetup403,
   GetRelaySetup409,
   GetRelaySetup500,
-  GetRelaySetup501,
   GetRemoteAccess401,
   GetRemoteAccess403,
   GetRemoteAccess409,
@@ -298,7 +294,6 @@ export const getAddExposureMutationOptions = <
     | AddExposure409
     | AddExposure422
     | AddExposure500
-    | AddExposure501
   >,
   TContext = unknown,
 >(options?: {
@@ -343,7 +338,6 @@ export type AddExposureMutationError = ErrorType<
   | AddExposure409
   | AddExposure422
   | AddExposure500
-  | AddExposure501
 >;
 export type AddExposureMutationVariables = { data: ReachabilityNewExposure };
 
@@ -358,7 +352,6 @@ export const useAddExposure = <
     | AddExposure409
     | AddExposure422
     | AddExposure500
-    | AddExposure501
   >,
   TContext = unknown,
 >(
@@ -535,7 +528,6 @@ export const getEditExposureMutationOptions = <
     | EditExposure409
     | EditExposure422
     | EditExposure500
-    | EditExposure501
   >,
   TContext = unknown,
 >(options?: {
@@ -580,7 +572,6 @@ export type EditExposureMutationError = ErrorType<
   | EditExposure409
   | EditExposure422
   | EditExposure500
-  | EditExposure501
 >;
 export type EditExposureMutationVariables = { id: string; data: ReachabilityExposureChange };
 
@@ -595,7 +586,6 @@ export const useEditExposure = <
     | EditExposure409
     | EditExposure422
     | EditExposure500
-    | EditExposure501
   >,
   TContext = unknown,
 >(
@@ -644,7 +634,6 @@ export const getAddPlexRelayUrlsMutationOptions = <
     | AddPlexRelayUrls409
     | AddPlexRelayUrls422
     | AddPlexRelayUrls500
-    | AddPlexRelayUrls501
   >,
   TContext = unknown,
 >(options?: {
@@ -691,7 +680,6 @@ export type AddPlexRelayUrlsMutationError = ErrorType<
   | AddPlexRelayUrls409
   | AddPlexRelayUrls422
   | AddPlexRelayUrls500
-  | AddPlexRelayUrls501
 >;
 export type AddPlexRelayUrlsMutationVariables = { id: string };
 
@@ -706,7 +694,6 @@ export const useAddPlexRelayUrls = <
     | AddPlexRelayUrls409
     | AddPlexRelayUrls422
     | AddPlexRelayUrls500
-    | AddPlexRelayUrls501
   >,
   TContext = unknown,
 >(
@@ -1213,9 +1200,7 @@ export const getGetRelaySetupQueryKey = () => {
 
 export const getGetRelaySetupSuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof getRelaySetup>>,
-  TError = ErrorType<
-    GetRelaySetup401 | GetRelaySetup403 | GetRelaySetup409 | GetRelaySetup500 | GetRelaySetup501
-  >,
+  TError = ErrorType<GetRelaySetup401 | GetRelaySetup403 | GetRelaySetup409 | GetRelaySetup500>,
 >(options?: {
   query?: Partial<
     UseSuspenseQueryOptions<Awaited<ReturnType<typeof getRelaySetup>>, TError, TData>
@@ -1244,14 +1229,12 @@ export type GetRelaySetupSuspenseQueryResult = NonNullable<
   Awaited<ReturnType<typeof getRelaySetup>>
 >;
 export type GetRelaySetupSuspenseQueryError = ErrorType<
-  GetRelaySetup401 | GetRelaySetup403 | GetRelaySetup409 | GetRelaySetup500 | GetRelaySetup501
+  GetRelaySetup401 | GetRelaySetup403 | GetRelaySetup409 | GetRelaySetup500
 >;
 
 export function useGetRelaySetupSuspense<
   TData = Awaited<ReturnType<typeof getRelaySetup>>,
-  TError = ErrorType<
-    GetRelaySetup401 | GetRelaySetup403 | GetRelaySetup409 | GetRelaySetup500 | GetRelaySetup501
-  >,
+  TError = ErrorType<GetRelaySetup401 | GetRelaySetup403 | GetRelaySetup409 | GetRelaySetup500>,
 >(
   options: {
     query: Partial<
@@ -1263,9 +1246,7 @@ export function useGetRelaySetupSuspense<
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useGetRelaySetupSuspense<
   TData = Awaited<ReturnType<typeof getRelaySetup>>,
-  TError = ErrorType<
-    GetRelaySetup401 | GetRelaySetup403 | GetRelaySetup409 | GetRelaySetup500 | GetRelaySetup501
-  >,
+  TError = ErrorType<GetRelaySetup401 | GetRelaySetup403 | GetRelaySetup409 | GetRelaySetup500>,
 >(
   options?: {
     query?: Partial<
@@ -1277,9 +1258,7 @@ export function useGetRelaySetupSuspense<
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useGetRelaySetupSuspense<
   TData = Awaited<ReturnType<typeof getRelaySetup>>,
-  TError = ErrorType<
-    GetRelaySetup401 | GetRelaySetup403 | GetRelaySetup409 | GetRelaySetup500 | GetRelaySetup501
-  >,
+  TError = ErrorType<GetRelaySetup401 | GetRelaySetup403 | GetRelaySetup409 | GetRelaySetup500>,
 >(
   options?: {
     query?: Partial<
@@ -1295,9 +1274,7 @@ export function useGetRelaySetupSuspense<
 
 export function useGetRelaySetupSuspense<
   TData = Awaited<ReturnType<typeof getRelaySetup>>,
-  TError = ErrorType<
-    GetRelaySetup401 | GetRelaySetup403 | GetRelaySetup409 | GetRelaySetup500 | GetRelaySetup501
-  >,
+  TError = ErrorType<GetRelaySetup401 | GetRelaySetup403 | GetRelaySetup409 | GetRelaySetup500>,
 >(
   options?: {
     query?: Partial<

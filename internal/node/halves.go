@@ -41,6 +41,7 @@ import (
 	"github.com/jatassi/slipstream/internal/mail"
 	"github.com/jatassi/slipstream/internal/media"
 	"github.com/jatassi/slipstream/internal/mediaserverlink"
+	mslink "github.com/jatassi/slipstream/internal/mediaserverlink/link"
 	"github.com/jatassi/slipstream/internal/mediaservers"
 	"github.com/jatassi/slipstream/internal/metadata"
 	"github.com/jatassi/slipstream/internal/metadata/artwork"
@@ -80,6 +81,7 @@ import (
 	"github.com/jatassi/slipstream/internal/providers/tmdb"
 	"github.com/jatassi/slipstream/internal/providers/tvdb"
 	"github.com/jatassi/slipstream/internal/reachability"
+	"github.com/jatassi/slipstream/internal/reachability/judge"
 	"github.com/jatassi/slipstream/internal/reconciling"
 	"github.com/jatassi/slipstream/internal/relaying"
 	"github.com/jatassi/slipstream/internal/release"
@@ -225,6 +227,7 @@ func (n *Node) startController(ctx context.Context) error {
 		converts       *conversions.Conversions
 		built          atomic.Pointer[conversions.Conversions]
 		conversionRuns *role.Control[*cv1.Intent, *cv1.Facts, *cv1.Result]
+		certs          *certificates.Certificates
 	)
 	scratchOf := func(node role.NodeID) *cv1.Volume {
 		f, _ := conversionRuns.Facts(node)
@@ -404,8 +407,9 @@ func (n *Node) startController(ctx context.Context) error {
 		Changed:      reachability.ChangedEvent.Bind(n.hub),
 		Now:          time.Now,
 		Relay:        reachability.UnwiredRelay,
-		Certs:        reachability.UnwiredCerts,
-		PlexURLs:     reachability.UnwiredPlexURLs,
+		Certs:        certSource{&certs},
+		PlexURLs:     publishRelay(servers),
+		DNSRecheck:   n.cfg.Timings.Relaying.DNSRecheck,
 	})
 	network := netmodel.Def.Serve(reach.Intent, reach.Apply)
 	relays := relaying.NewControl(relaying.ControlConfig{
@@ -538,18 +542,24 @@ func (n *Node) startController(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	certs, err := certificates.Open(ctx, certificates.Config{
+	certs, err = certificates.Open(ctx, certificates.Config{
 		Local:     local,
 		Library:   lib.db,
 		Sealer:    lib.sealer,
 		HTTP:      client,
 		Endpoints: n.cfg.Endpoints.Certificates,
-		NameReady: unwiredNameReady,
-		Shown:     unwiredShown,
-		Tasks:     lateTasks{&scheduler},
-		Changed:   certificates.ChangedEvent.Bind(n.hub),
-		Log:       n.rootLog.With("subsystem", "certificates"),
-		Now:       time.Now,
+		NameReady: func(ctx context.Context, name string) (certificates.NameCheck, error) {
+			rc, err := reach.CertificateRoute(ctx, name, "")
+			return nameCheckOf(rc, relayName(side)), err
+		},
+		Shown: func(ctx context.Context, rd storage.Reader[storage.Library]) (bool, error) {
+			t, err := reach.Table(ctx, rd)
+			return slices.ContainsFunc(t.Forwards, func(f judge.Forward) bool { return f.SNI != "" }), err
+		},
+		Tasks:   lateTasks{&scheduler},
+		Changed: certificates.ChangedEvent.Bind(n.hub),
+		Log:     n.rootLog.With("subsystem", "certificates"),
+		Now:     time.Now,
 	})
 	if err != nil {
 		return err
@@ -854,7 +864,7 @@ func (n *Node) startController(ctx context.Context) error {
 		Destinations: func(ctx context.Context, r storage.Reader[storage.Library], ids []roots.ID) (map[roots.ID]roots.Destination, error) {
 			return roots.DestinationsIn(ctx, r, ids, stored, side)
 		},
-		Writing: writing, Roster: side, Videos: imports.Videos, Reconciling: reconciling.Blocked, Gate: n.wide(), Hub: n.hub,
+		Writing: writing, Roster: side, Open: reach.OpenIn, Videos: imports.Videos, Reconciling: reconciling.Blocked, Gate: n.wide(), Hub: n.hub,
 		Changed: moves.ChangedEvent.Bind(n.hub), FilesChanged: files.ChangedEvent.Bind(n.hub),
 		Touch:   func(nodes ...role.NodeID) { stored.Touch(nodes...) },
 		Clients: clients,
@@ -1210,14 +1220,63 @@ func transferReadiness(clients *downloadclients.Clients) func(context.Context, s
 	}
 }
 
-// unwiredNameReady and unwiredShown stand in for reachability's
-// certificate route and relayed UI and portal until wave 2's late step
-// wires them and deletes these.
-func unwiredNameReady(context.Context, string) (certificates.NameCheck, error) {
-	return certificates.NameCheck{Reason: certificates.RelayAway}, nil
+// certSource is the certificate reachability's table and Set up a Relay
+// Node dialog read, through certs once the Controller opened it.
+type certSource struct{ certs **certificates.Certificates }
+
+func (c certSource) Name(ctx context.Context, rd storage.Reader[storage.Library]) (string, error) {
+	return certificates.NameIn(ctx, rd)
 }
 
-func unwiredShown(context.Context, storage.Reader[storage.Library]) (bool, error) { return false, nil }
+func (c certSource) State(name string) *judge.CertState {
+	notAfter, ok := (*c.certs).Serving(name)
+	if !ok {
+		return nil
+	}
+	return &judge.CertState{Name: name, Valid: time.Now().Before(notAfter), NotAfter: notAfter}
+}
+
+// publishRelay is mediaservers' PublishRelay as reachability's PlexURLs.
+func publishRelay(servers *mediaservers.MediaServers) func(context.Context, mslink.ServerID, []string, func(context.Context, *storage.Tx[storage.Library]) error) (reachability.PlexApplied, error) {
+	return func(ctx context.Context, server mslink.ServerID, want []string, also func(context.Context, *storage.Tx[storage.Library]) error) (reachability.PlexApplied, error) {
+		p, err := servers.PublishRelay(ctx, server, want, also)
+		return reachability.PlexApplied{Wrote: p.Wrote, Manual: p.Manual}, err
+	}
+}
+
+// relayName is the Relay Node's name, empty while no Node has Relaying.
+func relayName(side *nodes.Service) string {
+	if ids := side.Serving(role.Relaying); len(ids) > 0 {
+		return side.Name(ids[0])
+	}
+	return ""
+}
+
+// nameCheckOf is reachability's route check of the certificate's name as
+// certificates reads it.
+func nameCheckOf(rc judge.RouteCheck, relay string) certificates.NameCheck {
+	c := certificates.NameCheck{Relay: relay}
+	switch {
+	case !rc.Assigned || rc.Standing != judge.RelayInStep:
+		c.Reason = certificates.RelayAway
+	case !rc.Forward:
+		c.Reason = certificates.NoForward
+	case !rc.Listening:
+		c.Reason = certificates.NoListener
+	default:
+		switch rc.Name.Verdict {
+		case judge.NamesOnlyRelay:
+			c.Ready = true
+		case judge.NoRecord, judge.MixedA, judge.AAAAElsewhere:
+			c.Reason = certificates.NotOnlyRelay
+		case judge.BehindCloudflare:
+			c.Reason = certificates.Cloudflare
+		case judge.CAALeavesOut:
+			c.Reason, c.Record = certificates.CAA, rc.Name.Record
+		}
+	}
+	return c
+}
 
 func (t lateTasks) Every(ctx context.Context, id tasks.TaskID) (*int64, error) {
 	return (*t.tasks).Every(ctx, id)

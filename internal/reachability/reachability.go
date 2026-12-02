@@ -79,27 +79,13 @@ type CertSource interface {
 	State(name string) *judge.CertState
 }
 
-// UnwiredRelay, UnwiredCerts and UnwiredPlexURLs answer zero values until
-// the root lane of the wave that builds each one wires it and deletes them.
-var (
-	UnwiredRelay    RelaySource = unwiredRelay{}
-	UnwiredCerts    CertSource  = unwiredCerts{}
-	UnwiredPlexURLs             = func(context.Context, link.ServerID, []string, func(context.Context, *storage.Tx[storage.Library]) error) (PlexApplied, error) {
-		return PlexApplied{}, nil
-	}
-)
+// UnwiredRelay answers no Relay Node until the root lane of the wave that
+// builds it wires it and deletes it.
+var UnwiredRelay RelaySource = unwiredRelay{}
 
 type unwiredRelay struct{}
 
 func (unwiredRelay) Live(role.NodeID) (RelayLive, bool) { return RelayLive{}, false }
-
-type unwiredCerts struct{}
-
-func (unwiredCerts) Name(context.Context, storage.Reader[storage.Library]) (string, error) {
-	return "", nil
-}
-
-func (unwiredCerts) State(string) *judge.CertState { return nil }
 
 // Roster is what reachability reads of the Nodes: *nodes.Service.
 type Roster interface {

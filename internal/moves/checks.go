@@ -84,7 +84,7 @@ type RouteFacts struct {
 	// for none.
 	Last tv1.Route
 	// Direct: either end is the Controller, so the Node link carries the
-	// copy when no dial does.
+	// copy when no dial does, or reads Open, so the other end dials it.
 	Direct bool
 	// Relay is the Relay Node, nil while none is assigned.
 	Relay *transfers.RelayEnd
