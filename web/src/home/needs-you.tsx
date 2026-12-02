@@ -4,12 +4,13 @@ import type { HomeNeed, HomeRelayOutage, HomeSummary, WorksContentType } from ".
 import { GrabFailure, failureAnchor } from "../grabs/failure-cards";
 import { type FailedGrab, isFailed, trackStage } from "../grabs/stages";
 import { PendingLink } from "../imports/pending-link";
+import { useSetUpRelay } from "../relay/setup/use-set-up-relay";
 import { useCounts } from "../shell/counts";
 import { Icon } from "../ui/icon";
 import { Callout } from "../ui/callout";
 import { List, ListRow } from "../ui/list";
-import { Section } from "../ui/section";
 // oxlint-disable-next-line import/max-dependencies -- Needs you draws failure cards, Signal rows, waiting Callouts, a Relay Node outage, pending imports and Requests
+import { Section } from "../ui/section";
 import { SignalRow } from "../ui/signal-row";
 import { stageLabel } from "../ui/stage-track";
 import { typeOf } from "../works/fields";
@@ -98,10 +99,24 @@ function Failures({ needs }: { needs: readonly HomeNeed[] }) {
 }
 
 function RelayOutage({ relay }: { relay: HomeRelayOutage }) {
+  const setUp = useSetUpRelay();
   return (
-    <Callout tone="fail" chip="Relay Node offline" subject={relay.name}>
-      {relayOutageWords(relay)}
-    </Callout>
+    <>
+      <Callout
+        tone="fail"
+        chip="Relay Node offline"
+        subject={relay.name}
+        action={{
+          label: "Replace relay",
+          onClick: () => {
+            setUp.start("replace");
+          },
+        }}
+      >
+        {relayOutageWords(relay)}
+      </Callout>
+      {setUp.dialog}
+    </>
   );
 }
 
