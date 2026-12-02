@@ -357,7 +357,6 @@ func (g *gathered) readNodes(ctx context.Context, l loaded, origin role.NodeID) 
 // candidates is every live Node as a possible tester.
 func (g *gathered) candidates(l loaded) []judge.Candidate {
 	r := g.r
-	relaying := r.cfg.Roster.Serving(role.Relaying)
 	serves := g.f.Origin.Serving
 	if g.f.Exposure.Kind == judge.MediaServer {
 		rec := l.origins.servers[g.f.Exposure.Server]
@@ -365,7 +364,7 @@ func (g *gathered) candidates(l loaded) []judge.Candidate {
 	}
 	out := make([]judge.Candidate, 0, len(l.origins.live))
 	for id, name := range l.origins.live {
-		c := judge.Candidate{Node: id, Name: name, InStep: r.cfg.Roster.InStep(id), Self: id == r.cfg.Roster.Self(), Relaying: contains(relaying, id), Serves: contains(serves, id)}
+		c := judge.Candidate{Node: id, Name: name, InStep: r.cfg.Roster.InStep(id), Self: id == r.cfg.Roster.Self(), Serves: contains(serves, id)}
 		if addr, _, ok := r.cfg.Roster.Remote(id); ok && !c.Self {
 			c.Link = judge.LinkSeen{Addr: r.cfg.LinkSource(name, addr)}
 		}

@@ -506,7 +506,7 @@ func (b *B) Relay(r *R) *B {
 	})
 	for i := range b.f.Candidates {
 		if c := &b.f.Candidates[i]; c.Node == RelayFra {
-			c.Relaying, c.InStep = true, r.r.Standing != judge.RelayAway
+			c.InStep = r.r.Standing != judge.RelayAway
 		}
 	}
 	b.f.Exposure.Relayed = !r.flagOff

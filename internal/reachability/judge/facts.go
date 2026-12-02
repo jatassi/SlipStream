@@ -130,11 +130,10 @@ type CAA struct{ Tag, Value string }
 // Candidate is a Node the unit may ask to test, with what the Controller
 // knows of it.
 type Candidate struct {
-	Node     role.NodeID
-	Name     string
-	InStep   bool
-	Relaying bool
-	Self     bool // the Controller
+	Node   role.NodeID
+	Name   string
+	InStep bool
+	Self   bool // the Controller
 	// Serves is a Worker that serves this Exposure: its origin, runs-on,
 	// reaching or Serving Node.
 	Serves bool

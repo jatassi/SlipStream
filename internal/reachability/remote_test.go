@@ -449,8 +449,7 @@ func relayed(t *testing.T, w *reachabilitytest.World, b *judgetest.B) judge.Expo
 	return e.ID
 }
 
-// stored is id's stored result, a named port's included, which the page
-// doesn't list yet.
+// stored is id's stored result.
 func stored(t *testing.T, w *reachabilitytest.World, id judge.ExposureID) (judge.Judged, bool) {
 	t.Helper()
 	var raw string
