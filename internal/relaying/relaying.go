@@ -6,6 +6,7 @@
 package relaying
 
 import (
+	"context"
 	"embed"
 	"net"
 	"net/netip"
@@ -72,4 +73,13 @@ type Net interface {
 	link.Network
 	// ListenPacket binds "udp4" or "udp6".
 	ListenPacket(network, address string) (net.PacketConn, error)
+}
+
+// Link is what the relay and the sink use of the Node link.
+type Link interface {
+	OpenForward(ctx context.Context, to link.Key, f link.Forward) (link.Stream, error)
+	RelaySplices(admit link.SpliceAdmit)
+	State(link.Key) link.State
+	SetRelays(link.Relays)
+	UseRelay() (release func())
 }

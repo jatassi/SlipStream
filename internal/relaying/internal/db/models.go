@@ -10,7 +10,7 @@ import (
 )
 
 type RelayingServed struct {
-	ID       int64
+	ID       Singleton
 	NodeID   *role.NodeID
 	ServedAt storage.Time
 }

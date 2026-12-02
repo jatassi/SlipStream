@@ -54,6 +54,7 @@ import (
 	"github.com/jatassi/slipstream/internal/pairing"
 	"github.com/jatassi/slipstream/internal/ports/all"
 	"github.com/jatassi/slipstream/internal/ports/port"
+	"github.com/jatassi/slipstream/internal/relaying"
 	"github.com/jatassi/slipstream/internal/serving"
 	"github.com/jatassi/slipstream/internal/storing"
 	"github.com/jatassi/slipstream/internal/system"
@@ -313,6 +314,8 @@ type Node struct {
 	downloading *downloading.Node
 	// mediaLink is the running half's Media Server link holder.
 	mediaLink *mediaserverlink.Link
+	// relay is the running half's Relaying holder.
+	relay *relaying.Relay
 	// converter runs this Node's ffmpeg, proofs are its test runs, and
 	// convert is the running half's Converting holder.
 	converter converting.Converter

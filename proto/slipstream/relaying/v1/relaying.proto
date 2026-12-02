@@ -1,0 +1,70 @@
+// The Relaying Role's messages (internal/relaying), for S52 (Relay Node):
+// what the Controller derives for the Relay Node, the listeners and live
+// figures it reports, and the bytes it forwarded per UTC day, which the
+// Controller applies exactly once.
+syntax = "proto3";
+
+package slipstream.relaying.v1;
+
+import "slipstream/link/v1/link.proto";
+
+// Intent is what one Relay Node forwards and admits. It is empty until
+// the Controller's served row names a Node.
+message Intent {
+  repeated Forward forwards = 1;
+  // admit is every Node key the relay admits.
+  repeated bytes admit = 2;
+}
+
+message Forward {
+  // forward_id is the Exposure's 16-byte id.
+  bytes forward_id = 1;
+  slipstream.link.v1.Transport transport = 2;
+  uint32 public = 3;
+  // sni picks this forward among those on public port 443, empty on any
+  // other port.
+  string sni = 4;
+  // target is the key of the Node the forward reaches.
+  bytes target = 5;
+}
+
+message Facts {
+  repeated Listener listeners = 1;
+  repeated Live live = 2;
+  repeated Session sessions = 3;
+}
+
+enum Family {
+  FAMILY_UNSPECIFIED = 0;
+  FAMILY_IPV4 = 1;
+  FAMILY_IPV6 = 2;
+}
+
+message Listener {
+  bytes forward_id = 1;
+  uint32 public = 2;
+  Family family = 3;
+  // error is why the listener didn't bind, empty when it is bound.
+  string error = 4;
+}
+
+message Live {
+  bytes forward_id = 1;
+  uint32 open = 2;
+  int64 in_bps = 3;
+  int64 out_bps = 4;
+}
+
+// Session is a Node link session the relay keeps, and its family.
+message Session {
+  bytes key = 1;
+  Family family = 2;
+}
+
+// Result is bytes forwarded on one UTC day.
+message Result {
+  // day is YYYY-MM-DD.
+  string day = 1;
+  int64 in = 2;
+  int64 out = 3;
+}

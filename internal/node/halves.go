@@ -407,8 +407,15 @@ func (n *Node) startController(ctx context.Context) error {
 		Zone:         n.zone(),
 		Changed:      reachability.ChangedEvent.Bind(n.hub),
 		Now:          time.Now,
+		Relay:        reachability.UnwiredRelay,
+		Certs:        reachability.UnwiredCerts,
+		PlexURLs:     reachability.UnwiredPlexURLs,
 	})
 	network := netmodel.Def.Serve(reach.Intent, reach.Apply)
+	relays := relaying.NewControl(relaying.ControlConfig{
+		Library: lib.db, Timings: n.cfg.Timings.Relaying, Now: time.Now, Log: n.rootLog.With("subsystem", "relaying"),
+	})
+	relayed := relaying.Def.Serve(relays.Derive, relays.Apply)
 	reach.Serve(network)
 	cat := entry.NewCatalog()
 	n.notifications = notifications.New(notifications.Config{
@@ -482,7 +489,7 @@ func (n *Node) startController(ctx context.Context) error {
 		Traffic: nodes.TrafficEvent.Bind(n.hub),
 
 		SettingsChanged: nodes.SettingsChangedEvent.Bind(n.hub),
-		Served:          append([]role.Served{downloads, stored, transferring, linked, network, conversionRuns}, n.env.Test.Served...),
+		Served:          append([]role.Served{downloads, stored, transferring, linked, network, conversionRuns, relayed}, n.env.Test.Served...),
 		Owners:          owners(clients, servers, n.notifications),
 		Kept:            grabs.Kept,
 		Torrents:        clients,
@@ -530,6 +537,7 @@ func (n *Node) startController(ctx context.Context) error {
 	dispatch := rpc.NewDispatch(n.link, self, self, func(r role.Name) bool { return holding.Holds(r) })
 	cluster = rpc.NewCluster(dispatch, side)
 	n.mediaLink = n.newMediaLink()
+	n.relay = n.newRelay()
 	holding, local, copier, err := n.startHolding(ctx, side.Self(), role.InProcess(controls), dispatch, nil, nil)
 	if err != nil {
 		return err
@@ -1428,6 +1436,7 @@ func (n *Node) startWorker(ctx context.Context) error {
 	var holding *role.Holding
 	dispatch := rpc.NewDispatch(n.link, n.key.Public(), controller.Key, func(r role.Name) bool { return holding.Holds(r) })
 	n.mediaLink = n.newMediaLink()
+	n.relay = n.newRelay()
 	rec, _ := side.Record()
 	holding, local, copier, err := n.startHolding(ctx, rec.NodeID, role.OverLink(n.link, controller.Key, n.cfg.Timings.Link), dispatch, []role.Held{role.HoldRun(role.Serving, front.Run, front.Release)}, side.Remember)
 	if err != nil {
@@ -1626,7 +1635,19 @@ func (n *Node) heldRoles(local *storage.DB[storage.Local], dispatch *rpc.Dispatc
 		mediaserverlink.Def.Hold(n.mediaLink.Run(local, mediaserverv1connect.MediaServerControlService.Call(dispatch)), n.mediaLink.Release),
 		netmodel.Def.Hold(n.network.Watch, n.network.Release),
 		converting.Def.Hold(n.convert.Run, n.convert.Release),
+		relaying.Def.Hold(n.relay.Run, n.relay.Release),
 	}
+}
+
+// newRelay is the half's Relaying holder.
+func (n *Node) newRelay() *relaying.Relay {
+	return relaying.NewRelay(relaying.RelayConfig{
+		Link:    n.link,
+		Self:    n.key.Public(),
+		Timings: n.cfg.Timings.Relaying,
+		Section: n.cfg.Relaying,
+		Log:     n.rootLog.With("subsystem", "relaying"),
+	})
 }
 
 // newMediaLink is the half's Media Server link holder.

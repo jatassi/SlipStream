@@ -15,24 +15,24 @@ type CertificatesAccount struct {
 }
 
 type CertificatesState struct {
-	ID           int64
+	ID           Singleton
 	Name         *string
-	SourceID     []byte
+	SourceID     SourceID
 	ChainPem     []byte
 	KeyPem       []byte
-	NotBefore    *storage.Time
-	NotAfter     *storage.Time
+	NotBefore    storage.Time
+	NotAfter     storage.Time
 	CertID       *string
-	WindowStart  *storage.Time
-	WindowEnd    *storage.Time
-	WindowReadAt *storage.Time
+	WindowStart  storage.Time
+	WindowEnd    storage.Time
+	WindowReadAt storage.Time
 	FilesDigest  []byte
 	Attempt      string
 	Cause        *string
 	CauseHost    *string
 	CausePort    *int64
 	CauseRecord  *string
-	RetryAt      *storage.Time
+	RetryAt      storage.Time
 	TermsUrl     *string
-	FailedAt     *storage.Time
+	FailedAt     storage.Time
 }
