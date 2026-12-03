@@ -48,7 +48,7 @@ export type SheetFacts = {
 const itemStanding = (item: RequestsWorkItem, workId: string | null): RequestsStanding => ({
   workId,
   availability: item.playable ? "playable" : item.request === null ? "none" : "requested",
-  ready: { levels: [], items: 0 },
+  ready: { levels: [], items: 0, playable: 0, released: 0 },
   unreleased: !item.released,
   releaseDay: item.releaseDay,
   request: item.request,

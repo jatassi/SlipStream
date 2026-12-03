@@ -58,7 +58,7 @@ const work: RequestsMemberWork = {
   standing: {
     workId: "w1",
     availability: "partly",
-    ready: { levels: [], items: 1 },
+    ready: { levels: [], items: 1, playable: 0, released: 0 },
     unreleased: false,
     releaseDay: null,
     request: null,
