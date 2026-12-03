@@ -57,6 +57,9 @@ func (n *Node) swapOnStop(ctx context.Context) error {
 type trial struct {
 	run    *lifecycle.Update
 	passed chan struct{}
+	// deadline is when the clock runs out. A ready after it never passes,
+	// even when the clock's goroutine hasn't yet seen its timer fire.
+	deadline time.Time
 	// clock closes once the clock's goroutine has returned.
 	clock chan struct{}
 	// timedOut is the clock firing first, after which the run never
@@ -205,6 +208,7 @@ func (n *Node) trialStart(ctx context.Context, d lifecycle.Dir, run lifecycle.Up
 func (n *Node) trialOpened(ctx context.Context) error {
 	t := n.trial
 	limit := n.cfg.Timings.Updates.Trial
+	t.deadline = time.Now().Add(limit)
 	n.stack.Go("start-up check", func(ctx context.Context) error {
 		defer close(t.clock)
 		timer := time.NewTimer(limit)
@@ -403,7 +407,9 @@ func (n *Node) endTrial() error {
 	if h == nil || (h.updates == nil && h.follower == nil) || n.passing == nil || t == nil {
 		return nil
 	}
-	close(t.passed)
+	if time.Now().Before(t.deadline) {
+		close(t.passed)
+	}
 	<-t.clock
 	if t.timedOut.Load() {
 		return n.checkpoint()
