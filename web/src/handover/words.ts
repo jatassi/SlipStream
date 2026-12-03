@@ -29,8 +29,7 @@ const busy = (doing: string, done: string) => () =>
 const refusals: {
   readonly [R in HandoverRefusalReason]: (refusal: HandoverRefusal, pair: Pair) => string;
 } = {
-  not_a_worker: (_refusal, { self, target }) =>
-    `${target} isn't a Worker of ${self}, so it can't become the Controller.`,
+  not_a_worker: (_refusal, { target }) => `${target} is already the Controller.`,
   offline: (_refusal, { target }) => `${target} is offline. Start ${target}, then try again.`,
   version: ({ targetVersion, selfVersion }, { self, target }) =>
     `${target} is on ${targetVersion ?? ""} and ${self} is on ${selfVersion ?? ""}. Install ${selfVersion ?? ""} on ${target}, then try again.`,
@@ -38,12 +37,13 @@ const refusals: {
     `${target} needs ${bytes(need - free)} more free space for the library. Free space on the disk that holds SlipStream's data on ${target}, then try again.`,
   restoring: busy("restoring a Backup", "the restore"),
   updating: busy("updating", "the update"),
-  wiping: busy("wiping a Node", "the wipe"),
+  wiping: busy("wiping a Controller that was replaced", "the wipe"),
   changing: busy("changing the Controller", "the change"),
   reconciling: () => "SlipStream is Reconciling. Try again once it finishes.",
   superseded: (_refusal, { self }) =>
     `${self} was replaced by another Controller, so it can't make another Node the Controller.`,
-  unanswered: () => "Answer each question above, then try again.",
+  unanswered: () =>
+    "The checks changed after this dialog opened. Review the choices above, then try again.",
 };
 
 /** Why the change can't start, and what to do: from the preview or the start's refusal. */
@@ -169,6 +169,9 @@ export function tellWords(preview: HandoverPreview): readonly TellLine[] {
 }
 
 export const zoneLabel = "Time zone for schedules";
+
+/** The time zone picker's first row, which keeps the new Controller's own clock. */
+export const ownClockWords = (target: string) => `Use ${target}'s clock`;
 
 export type DetailKind =
   | "version"

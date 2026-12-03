@@ -3,7 +3,7 @@ import { Checkbox } from "../ui/checkbox";
 import { Details } from "../ui/details";
 import { SignalLine } from "../ui/signal-line";
 import { ZonePicker } from "../ui/zone-picker";
-import { askWords, detailWords, detailsLabel, tellWords, zoneLabel } from "./words";
+import { askWords, detailWords, detailsLabel, ownClockWords, tellWords, zoneLabel } from "./words";
 
 /** Each Node the Admin continues without, by its checkbox. */
 export function Asks({
@@ -45,7 +45,7 @@ export function Tells({
       {tell.kind === "timeZone" && (
         <ZonePicker
           label={zoneLabel}
-          clock={preview.target}
+          own={ownClockWords(preview.target)}
           value={zone}
           disabled={false}
           onChange={onZone}

@@ -6,7 +6,7 @@ import type { HandoverProgressStage } from "./handoverProgressStage.ts";
 export interface HandoverProgress {
   abandon: HandoverAbandon;
   id: string;
-  /** About how long the copy takes still; Admins only, while shipping */
+  /** About how long the copy still takes; Admins only, while shipping */
   leftSeconds?: number;
   /** The other machine's name */
   peer: string;

@@ -33,7 +33,7 @@ export function AbandonDialog(pair: Pair) {
         title={`${action}?`}
         confirmLabel={action}
         look="fail"
-        typed={{ label: `Type ${peer} is off to confirm`, value: `${peer} is off` }}
+        typed={{ label: `Type "${peer} is off" to confirm`, value: `${peer} is off` }}
         open={open}
         onOpenChange={setOpen}
         onConfirm={(typed) => abandonHandover({ typed })}

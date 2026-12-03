@@ -58,7 +58,7 @@ func (s *Service) check(ctx context.Context, req *handoverv1.CheckRequest) (*han
 	if p := req.GetCertificate(); p != nil {
 		res.Certificate = handoverv1.CertificateFiles_CERTIFICATE_FILES_OK
 		if err := c.Certificate(ctx, p.GetCert(), p.GetKey(), p.GetName()); err != nil {
-			s.cfg.Log.Info("the certificate files for the change don't open here", "cert", p.GetCert(), "error", err)
+			s.cfg.Log.Info("this Node can't open the certificate files for the change", "cert", p.GetCert(), "error", err)
 			res.Certificate = handoverv1.CertificateFiles_CERTIFICATE_FILES_FAILED
 		}
 	}

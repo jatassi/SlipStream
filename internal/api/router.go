@@ -394,8 +394,6 @@ func (r *Router) failure(ctx context.Context, op Op, declared []*Code, err error
 		code, isCode, e = x.code, true, x
 	}
 	switch {
-	case code == NotBuiltYet:
-		return NotBuiltYet.problem()
 	case isCode && slices.Contains(declared, code):
 		if e != nil && e.cause != nil {
 			r.services.Log.Warn("operation "+op.ID+" answered "+code.name, append(attrs, "error", e.cause)...)

@@ -41,7 +41,7 @@ func DefaultTimings() Timings {
 func NewID(rand io.Reader) (string, error) {
 	var id [16]byte
 	if _, err := io.ReadFull(rand, id[:]); err != nil {
-		return "", fmt.Errorf("draw a handover id: %w", err)
+		return "", fmt.Errorf("draw a Controller change id: %w", err)
 	}
 	return hex.EncodeToString(id[:]), nil
 }
@@ -125,11 +125,9 @@ type Peers struct {
 var (
 	ErrBusy           = lifecycle.ErrBusy
 	ErrCommitted      = errors.New("the change is committed")
-	ErrNotAbandonable = errors.New("the other machine was heard from within the wait")
+	ErrNotAbandonable = errors.New("the other machine responded within the wait")
 	ErrTyped          = errors.New("the typed confirmation doesn't match")
 	ErrNoRun          = errors.New("no Controller change is running here")
-	// ErrNotBuilt is a zero body's answer until its lane builds it.
-	ErrNotBuilt = errors.New("not built yet")
 )
 
 type Service struct {

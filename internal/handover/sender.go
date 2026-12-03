@@ -23,7 +23,7 @@ type Snapshotter func(ctx context.Context, ship func(context.Context, backups.Sh
 
 // errMoved is a step the runner skips because Cancel moved the record
 // first.
-var errMoved = errors.New("the record moved on")
+var errMoved = errors.New("the change was canceled first")
 
 // ChunkSize is the bytes one Ship call carries.
 const ChunkSize = 1 << 20
@@ -62,7 +62,7 @@ func (s *Sender) Run(ctx context.Context) error {
 		return s.committed(ctx)
 	case lifecycle.SendPausing, lifecycle.SendShipping, lifecycle.SendSteppingDown, lifecycle.SendAborted, lifecycle.SendAbandoned:
 	}
-	return fmt.Errorf("a paused start at handover send stage %s", stage)
+	return fmt.Errorf("a paused start with the sending side at stage %s", stage)
 }
 
 // freeze takes the before-handover Backup and ships it, then commits.
@@ -239,7 +239,7 @@ func (s *Sender) Cancel(by string) error {
 	}); err != nil {
 		return err
 	}
-	s.pushPeer("tell the Node becoming the Controller to discard the library", func(ctx context.Context, peer role.NodeID, id string) error {
+	s.pushPeer("request that the Node becoming the Controller discard the library", func(ctx context.Context, peer role.NodeID, id string) error {
 		_, err := s.svc.cfg.Peers.Node(peer).Discard(ctx, &handoverv1.DiscardRequest{Id: id})
 		return err
 	})
@@ -262,7 +262,7 @@ func (s *Sender) Abandon(_ context.Context, by, typed string) error {
 	}); err != nil {
 		return err
 	}
-	s.pushPeer("tell the Node becoming the Controller the change was abandoned", func(ctx context.Context, peer role.NodeID, id string) error {
+	s.pushPeer("report the abandoned change to the Node becoming the Controller", func(ctx context.Context, peer role.NodeID, id string) error {
 		_, err := s.svc.cfg.Peers.Node(peer).Abandoned(ctx, &handoverv1.AbandonedRequest{Id: id})
 		return err
 	})
@@ -366,7 +366,7 @@ func sendStep(svc *Service, op *lifecycle.Handover, on lifecycle.SendEvent, set 
 		err = svc.cfg.Dir.Advance(&next)
 	}
 	if err != nil {
-		return nil, 0, fmt.Errorf("write the handover record at %s: %w", to, err)
+		return nil, 0, fmt.Errorf("write the Controller change record at %s: %w", to, err)
 	}
 	return &next, then, nil
 }

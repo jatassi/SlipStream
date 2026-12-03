@@ -189,7 +189,7 @@ func SendStep(from SendStage, on SendEvent) (SendStage, Then, error) {
 			return s.To, s.Then, nil
 		}
 	}
-	return "", 0, fmt.Errorf("a handover send at %s on %s: %w", from, on, ErrNoStep)
+	return "", 0, fmt.Errorf("the sending side of a Controller change at %s on %s: %w", from, on, ErrNoStep)
 }
 
 // ReceiveStep answers the stage a Receiver at from moves to on, and what
@@ -200,7 +200,7 @@ func ReceiveStep(from ReceiveStage, on ReceiveEvent) (ReceiveStage, Then, error)
 			return s.To, s.Then, nil
 		}
 	}
-	return "", 0, fmt.Errorf("a handover receive at %s on %s: %w", from, on, ErrNoStep)
+	return "", 0, fmt.Errorf("the receiving side of a Controller change at %s on %s: %w", from, on, ErrNoStep)
 }
 
 // SendRows is the Sender table, for handover.CrashPoints and the model check.

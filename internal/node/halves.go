@@ -1136,7 +1136,7 @@ func (n *Node) startController(ctx context.Context) error {
 	n.claimed.Go("history", n.history.Run)
 	n.claimed.Go("first setup", h.firstRun.Run)
 	changing.run(moving)
-	n.claimed.Go("handover announce", func(ctx context.Context) error { return n.announceHandover(ctx, h, changing.history) })
+	n.claimed.Go("controller change announce", func(ctx context.Context) error { return n.announceHandover(ctx, h, changing.history) })
 	started.Handover = moving
 	n.env.Test.started(started)
 	return nil
@@ -1647,7 +1647,7 @@ func (n *Node) startWorker(ctx context.Context) error {
 	n.setHalf(&half{self: rec.NodeID, peers: side, dispatch: dispatch, holding: holding, serving: front, copier: copier, follower: follower, handover: moving})
 	n.claimed.Go("handover", receiver.Run)
 	if _, ok := side.Redirects(); ok {
-		n.claimed.Go("handover redirects", moving.Redirector().Run)
+		n.claimed.Go("controller change redirects", moving.Redirector().Run)
 	}
 	n.link.Keep(controller)
 	n.claimed.Go("update follow", follower.Run)

@@ -85,7 +85,7 @@ func HandoverWrite(ctx context.Context, tx *storage.Tx[file], f HandoverFacts) (
 		return false, fmt.Errorf("delete this Node's addresses: %w", err)
 	}
 	if err := q.DeleteDials(ctx, f.Self); err != nil {
-		return false, fmt.Errorf("delete this Node's dial addresses: %w", err)
+		return false, fmt.Errorf("delete the addresses the Controller used to reach this Node: %w", err)
 	}
 	if f.TimeZone != nil {
 		if err := q.SetTimeZone(ctx, *f.TimeZone); err != nil {

@@ -22,5 +22,10 @@
   { "name": "glossary", "pattern": "\\bglossary\\b" },
   { "name": "Reached from", "pattern": "\\bReached from\\b" },
   { "name": "Reaching Node", "pattern": "\\bReaching Node\\b" },
-  { "name": "Want", "pattern": "[a-z,] Wants?\\b", "caseSensitive": true }
+  { "name": "Want", "pattern": "[a-z,] Wants?\\b", "caseSensitive": true },
+  {
+    "name": "handover",
+    "pattern": "\\bhandovers?\\b",
+    "except": ["slipstream handover notice v1"]
+  }
 ]

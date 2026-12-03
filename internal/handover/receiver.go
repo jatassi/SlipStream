@@ -384,7 +384,7 @@ func (r *Receiver) TakeOver(_ context.Context, by, typed string) error {
 	if err != nil {
 		return err
 	}
-	r.svc.cfg.Log.Warn("an Admin made this Node the Controller without the old one", "id", r.op.ID, "by", by)
+	r.svc.cfg.Log.Warn("an Admin made this Node the Controller without the Node that was the Controller", "id", r.op.ID, "by", by)
 	r.then(then)
 	return nil
 }
@@ -450,7 +450,7 @@ func (r *Receiver) write(ctx context.Context) error {
 		return err
 	}
 	if err := r.svc.cfg.Write(ctx, r.op); err != nil {
-		r.svc.cfg.Log.Error("the Handover Write failed", "id", r.op.ID, "error", err)
+		r.svc.cfg.Log.Error("the Write that makes this Node the Controller failed", "id", r.op.ID, "error", err)
 		return nil
 	}
 	_, err := r.step(lifecycle.ReceiveWritten, nil)

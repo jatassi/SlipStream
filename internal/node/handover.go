@@ -125,7 +125,7 @@ func restarted(d lifecycle.Dir, op *lifecycle.Handover, st handover.Start) (*lif
 	}
 	next.Send, next.At = &snd, time.Now()
 	if err := d.Advance(&next); err != nil {
-		return nil, fmt.Errorf("write the handover record at %s: %w", st.Send, err)
+		return nil, fmt.Errorf("write the Controller change record at %s: %w", st.Send, err)
 	}
 	return &next, nil
 }
@@ -678,13 +678,13 @@ func (c controlHandover) viaPairs(ctx context.Context, target role.NodeID) ([]ha
 // pushes, the owed lists, and the Release a start after an abort runs.
 func (c controlHandover) run(moving *handover.Service) {
 	n := c.n
-	n.claimed.Go("handover followers", moving.Followers().Run)
-	n.claimed.Go("handover following", c.runFollowing)
+	n.claimed.Go("controller change followers", moving.Followers().Run)
+	n.claimed.Go("controller change following", c.runFollowing)
 	if n.handoverStart.Run != handover.RunRelease {
 		return
 	}
 	released := moving.Released(n.handoverOp)
-	n.claimed.Go("handover release", func(ctx context.Context) error {
+	n.claimed.Go("controller change release", func(ctx context.Context) error {
 		if err := released.Run(ctx); err != nil {
 			return err
 		}

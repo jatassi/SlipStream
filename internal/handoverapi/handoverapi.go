@@ -29,7 +29,7 @@ type Node interface {
 
 var (
 	Refused        = api.NewCarrying[refusal](http.StatusConflict, "handover_refused", "That Node can't become the Controller now", "refusal")
-	Committed      = api.NewCode(http.StatusConflict, "handover_committed", "The change can't be canceled now, because it's committed")
+	Committed      = api.NewCode(http.StatusConflict, "handover_committed", "The change can't be canceled after the library is copied")
 	NotAbandonable = api.NewCode(http.StatusConflict, "handover_not_abandonable", "Making this Node the Controller isn't available now")
 	TypedMismatch  = api.NewCode(http.StatusUnprocessableEntity, "typed_mismatch", "The text you typed doesn't match")
 	NotRunning     = api.NewCode(http.StatusNotFound, "handover_not_running", "No Controller change is running")
@@ -116,7 +116,7 @@ type started struct {
 type startedOutput struct{ Body started }
 
 type abandon struct {
-	Since   time.Time `json:"since" doc:"When this machine last heard from the other"`
+	Since   time.Time `json:"since" doc:"When this machine last reached the other"`
 	Offered bool      `json:"offered" doc:"The Admin may finish the change without the other machine"`
 }
 
@@ -129,7 +129,7 @@ type progress struct {
 	Sent        int64     `json:"sent,omitempty" doc:"Bytes copied; Admins only, while shipping"`
 	Total       int64     `json:"total,omitempty" doc:"Bytes to copy; Admins only, while shipping"`
 	Rate        float64   `json:"rate,omitempty" doc:"Bytes a second; Admins only, while shipping"`
-	LeftSeconds int64     `json:"leftSeconds,omitempty" doc:"About how long the copy takes still; Admins only, while shipping"`
+	LeftSeconds int64     `json:"leftSeconds,omitempty" doc:"About how long the copy still takes; Admins only, while shipping"`
 	Until       time.Time `json:"until" doc:"When the pause should end"`
 	Abandon     abandon   `json:"abandon"`
 	Reason      string    `json:"reason,omitempty" enum:"canceled,stalled,backup_failed,receiver_refused,receiver_restarted,staging_failed,crashed,abandoned" doc:"Why the change didn't finish; set at aborted and abandoned"`
@@ -185,7 +185,7 @@ func Routes(r *api.Router, n Node) {
 		ID:          "abandonHandover",
 		Method:      http.MethodPost,
 		Path:        "/handover/abandon",
-		Summary:     "Finish the Controller change without the other machine, once it hasn't been heard from for the wait. This machine restarts as the Controller",
+		Summary:     "Finish the Controller change without the other machine, once it has been out of reach for the whole wait. This machine restarts as the Controller",
 		Status:      http.StatusAccepted,
 		Errors:      []*api.Code{NotAbandonable, TypedMismatch, NotRunning},
 		WhileMoving: true,
