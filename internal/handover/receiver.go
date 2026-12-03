@@ -1,7 +1,6 @@
 package handover
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -20,6 +19,7 @@ import (
 	"github.com/jatassi/slipstream/internal/role"
 	"github.com/jatassi/slipstream/internal/rpc"
 	"github.com/jatassi/slipstream/internal/storage"
+	"google.golang.org/protobuf/proto"
 )
 
 // Receiver is nas's runner. node runs it on every Worker half, with no
@@ -233,11 +233,7 @@ func (r *Receiver) endStream(st *stream) {
 // sumsMatch is whether done carries sums: every entry's plaintext sum in
 // archive order, then the ciphertext's, and the size.
 func sumsMatch(done *handoverv1.ShipDone, s archive.Sums) bool {
-	var plain []byte
-	for _, e := range s.Entries {
-		plain = append(plain, e[:]...)
-	}
-	return bytes.Equal(done.GetPlaintextSum(), plain) && bytes.Equal(done.GetCiphertextSum(), s.Ciphertext[:]) && done.GetSize() == s.Size
+	return proto.Equal(done, shipDone(s))
 }
 
 // Commit verifies the notice under home's pinned key, names this Node as

@@ -147,7 +147,9 @@ func (s *Service) Progress() (Progress, bool) {
 		return snd.Progress(), true
 	}
 	if r := s.receiver.Load(); r != nil {
-		return r.Progress(), true
+		if p := r.Progress(); p.ID != "" {
+			return p, true
+		}
 	}
 	return Progress{}, false
 }

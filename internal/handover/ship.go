@@ -49,7 +49,7 @@ func (e *abortError) Error() string { return fmt.Sprintf("%s: %v", e.reason, e.e
 
 func (e *abortError) Unwrap() error { return e.err }
 
-var errStalled = errors.New("the Node becoming the Controller confirmed no chunk within the stall time")
+var errNoConfirm = errors.New("the Node becoming the Controller confirmed no chunk within the stall time")
 
 var refusals = map[handoverv1.ShipRefusal]*abortError{
 	handoverv1.ShipRefusal_SHIP_REFUSAL_BUSY:           {reason: lifecycle.ReasonReceiverRefused, refusal: "busy"},
@@ -152,7 +152,7 @@ func (c *shipCall) send(ctx context.Context, req *handoverv1.ShipRequest) (*hand
 	for n := 0; ; n++ {
 		left := cfg.Timings.Stall - cfg.Clock().Sub(began)
 		if left <= 0 {
-			return nil, &abortError{reason: lifecycle.ReasonStalled, err: errStalled}
+			return nil, &abortError{reason: lifecycle.ReasonStalled, err: errNoConfirm}
 		}
 		callCtx, cancel := context.WithTimeout(ctx, left)
 		resp, err := c.client.Ship(callCtx, req)
