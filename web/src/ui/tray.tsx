@@ -20,12 +20,14 @@ export function Tray({
   title,
   count,
   action,
+  footer,
   children,
 }: {
   id?: string;
   title: string;
   count?: number;
   action?: ReactNode;
+  footer?: ReactNode;
   children: ReactNode;
 }) {
   return (
@@ -35,6 +37,7 @@ export function Tray({
       title={<h2 className="text-(length:inherit) font-[inherit] whitespace-normal">{title}</h2>}
       count={count}
       actions={action}
+      footer={footer}
     >
       <InTray value>
         <div className="flex flex-col items-stretch gap-3 p-4">{children}</div>
