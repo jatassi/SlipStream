@@ -155,6 +155,8 @@ type Found struct {
 	// Poster is an artwork path.
 	Poster  string
 	Aliases []string
+	// FirstAirTime is YYYY-MM-DD or empty.
+	FirstAirTime string
 }
 
 const searchLimit = 25
@@ -182,6 +184,7 @@ func (c *Client) Search(ctx context.Context, ask metadata.Ask, query string, yea
 		found = append(found, Found{
 			ID: SeriesID(id), Name: translated(r.Translations, lang, r.Name), Original: r.Name, Year: year, Network: r.Network,
 			Overview: translated(r.Overviews, lang, r.Overview), Poster: artworkPath(r.ImageURL), Aliases: r.Aliases,
+			FirstAirTime: r.FirstAirTime,
 		})
 	}
 	return found, nil
