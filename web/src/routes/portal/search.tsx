@@ -1,7 +1,7 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 
-import { type RequestGate, memberStatus, useMemberContext } from "../../portal/context";
+import { closedWords, memberStatus, useMemberContext } from "../../portal/context";
 import { LimitLine } from "../../portal/limit-line";
 import { LibraryGrid, libraryPages } from "../../portal/search/library-grid";
 import { type PortalSearchParams, portalSearch, wordsOf } from "../../portal/search/params";
@@ -34,12 +34,6 @@ export const Route = createFileRoute("/portal/search")({
   pendingComponent: () => <Skeleton label="Loading Search" shape="grid" posters="small" />,
   component: Search,
 });
-
-/** Why a Member can't request, leading Search in place of its request actions. */
-const closedWords: { readonly [G in Exclude<RequestGate, "open">]: string } = {
-  off: "An Admin has turned Requests off. You can't request anything right now.",
-  none: "You can't request anything right now.",
-};
 
 /** "Kinds of media": All, then each requestable type by its plural noun; none with one type. */
 function KindsOfMedia({

@@ -239,24 +239,41 @@ func topOf(ctx context.Context, q *db.Queries, server link.ServerID, paths []lin
 
 // lookups are the paths Open in and plays asked each server's sender to
 // look up, with the Works waiting on each, and the paths a lookup found
-// no item at, until missedWait passes.
+// no item at, with their Works, until missedWait passes.
 type lookups struct {
 	mu     sync.Mutex
 	asked  map[link.ServerID]map[string]lookup
-	missed map[link.ServerID]map[string]time.Time
+	missed map[link.ServerID]map[string]lookup
 }
 
 type lookup struct {
 	path  link.ServerPath
 	works []works.WorkID
+	// missed is when a lookup first found no item at path, zero for
+	// never.
+	missed time.Time
+	// pushed is a push since path was asked, so a lookup that finds no
+	// item may have read the server before the push's change.
+	pushed bool
 }
 
 func newLookups() *lookups {
-	return &lookups{asked: map[link.ServerID]map[string]lookup{}, missed: map[link.ServerID]map[string]time.Time{}}
+	return &lookups{asked: map[link.ServerID]map[string]lookup{}, missed: map[link.ServerID]map[string]lookup{}}
+}
+
+// with is a waiting on ws too.
+func (a lookup) with(ws []works.WorkID) lookup {
+	for _, w := range ws {
+		if !slices.Contains(a.works, w) {
+			a.works = append(a.works, w)
+		}
+	}
+	return a
 }
 
 // ask has server look up ps for each of ws, none for a play's late file,
-// and reports whether a path is newly asked.
+// and reports whether a path is newly asked. A path missed within
+// missedWait waits for a push instead, with ws.
 func (l *lookups) ask(server link.ServerID, ps []link.ServerPath, now time.Time, ws ...works.WorkID) bool {
 	l.mu.Lock()
 	defer l.mu.Unlock()
@@ -267,8 +284,9 @@ func (l *lookups) ask(server link.ServerID, ps []link.ServerPath, now time.Time,
 	fresh := false
 	for _, p := range ps {
 		k := p.Key()
-		if at, ok := missed[k]; ok {
-			if now.Sub(at) < missedWait {
+		if m, ok := missed[k]; ok {
+			if now.Sub(m.missed) < missedWait {
+				missed[k] = m.with(ws)
 				continue
 			}
 			delete(missed, k)
@@ -276,14 +294,30 @@ func (l *lookups) ask(server link.ServerID, ps []link.ServerPath, now time.Time,
 		a, ok := l.asked[server][k]
 		fresh = fresh || !ok
 		a.path = p
-		for _, w := range ws {
-			if !slices.Contains(a.works, w) {
-				a.works = append(a.works, w)
-			}
-		}
-		l.asked[server][k] = a
+		l.asked[server][k] = a.with(ws)
 	}
 	return fresh
+}
+
+// pushed asks again each path a lookup missed on server within
+// missedWait, since a push said the server's items changed, and marks the
+// paths asked meanwhile.
+func (l *lookups) pushed(server link.ServerID, now time.Time) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if l.asked[server] == nil {
+		l.asked[server] = map[string]lookup{}
+	}
+	for k, a := range l.asked[server] {
+		a.pushed = true
+		l.asked[server][k] = a
+	}
+	for k, m := range l.missed[server] {
+		if now.Sub(m.missed) < missedWait {
+			l.asked[server][k] = m
+		}
+	}
+	delete(l.missed, server)
 }
 
 // take is up to n of the paths asked of server, in key order.
@@ -303,7 +337,8 @@ func (l *lookups) take(server link.ServerID, n int) []link.ServerPath {
 }
 
 // answered settles each asked path es names, and answers the Works one
-// found an item for.
+// found an item for. A path a push came for since it was asked is asked
+// again rather than missed.
 func (l *lookups) answered(server link.ServerID, es []link.IndexEntry, now time.Time) []string {
 	l.mu.Lock()
 	defer l.mu.Unlock()
@@ -314,12 +349,20 @@ func (l *lookups) answered(server link.ServerID, es []link.IndexEntry, now time.
 		if !ok {
 			continue
 		}
+		if e.Gone && a.pushed {
+			a.pushed = false
+			l.asked[server][k] = a
+			continue
+		}
 		delete(l.asked[server], k)
 		if e.Gone {
-			if l.missed[server] == nil {
-				l.missed[server] = map[string]time.Time{}
+			if a.missed.IsZero() {
+				a.missed = now
 			}
-			l.missed[server][k] = now
+			if l.missed[server] == nil {
+				l.missed[server] = map[string]lookup{}
+			}
+			l.missed[server][k] = a
 			continue
 		}
 		for _, w := range a.works {

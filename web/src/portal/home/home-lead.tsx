@@ -6,7 +6,13 @@ import { getGetMemberWorkQueryKey, getMemberWork } from "../../api/gen/query/req
 import { Button } from "../../ui/button";
 import type { Lead } from "./lead";
 
-const requests = (n: number) => (n === 1 ? "Request" : "Requests");
+/** Some of the Member's Requests out of all In progress or Pending: "your Request", "your 2 Requests", "1 of your 2 Requests". */
+function yours(n: number, of: number, your: "your" | "Your" = "your"): string {
+  if (n < of) {
+    return `${String(n)} of your ${String(of)} Requests`;
+  }
+  return of === 1 ? `${your} Request` : `${your} ${String(of)} Requests`;
+}
 
 const words: { readonly [K in Lead["kind"]]: (lead: Extract<Lead, { kind: K }>) => string } = {
   sharing: ({ admin, server }) => `${admin} is sharing ${server} with you.`,
@@ -14,14 +20,13 @@ const words: { readonly [K in Lead["kind"]]: (lead: Extract<Lead, { kind: K }>) 
     more === 0
       ? `${request.label} is ready to watch.`
       : `${request.label} and ${String(more)} more are ready to watch.`,
-  downloading: ({ n }) => `SlipStream is downloading ${String(n)} of your ${requests(n)}.`,
-  delayed: ({ n }) =>
-    n === 1 ? "1 of your Requests is Delayed." : `${String(n)} of your Requests are Delayed.`,
-  searching: ({ n }) => `SlipStream is searching for ${String(n)} of your ${requests(n)}.`,
-  pending: ({ n }) =>
+  downloading: ({ n, of }) => `SlipStream is downloading ${yours(n, of)}.`,
+  delayed: ({ n, of }) => `${yours(n, of, "Your")} ${n === 1 ? "is" : "are"} Delayed.`,
+  searching: ({ n, of }) => `SlipStream is searching for ${yours(n, of)}.`,
+  pending: ({ n, of }) =>
     n === 1
-      ? "1 of your Requests waits for an Admin to approve it."
-      : `${String(n)} of your Requests wait for an Admin to approve them.`,
+      ? `${yours(n, of, "Your")} waits for an Admin to approve it.`
+      : `${yours(n, of, "Your")} wait for an Admin to approve them.`,
   find: () => "Find something to watch.",
 };
 

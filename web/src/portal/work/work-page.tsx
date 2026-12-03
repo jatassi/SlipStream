@@ -10,7 +10,7 @@ import { Section } from "../../ui/section";
 import { Tray, flushInTray } from "../../ui/tray";
 import { Overview } from "../../works/page/overview";
 // oxlint-disable-next-line import/max-dependencies -- the page lays out the hero, Your Request, Where to watch, the levels, About and the sheet
-import { typeOf, useMemberContext } from "../context";
+import { closedWords, typeOf, useMemberContext } from "../context";
 import { keyOf, usePortalMine } from "../mine";
 import { MemberRequestRow } from "../request-row";
 import { notOutWords } from "../sheet/facts";
@@ -72,7 +72,12 @@ export function WorkPage({ work }: { work: RequestsMemberWork }) {
   const { index } = usePortalMine();
   const type = typeOf(ctx, work.contentType);
   const place = placeOf(work.standing, keyOf(work.contentType, work.key), index);
-  const action = actionOf(place, { contentType: work.contentType, standing: work.standing }, ctx);
+  const placed = { contentType: work.contentType, standing: work.standing };
+  const action = actionOf(place, placed, ctx);
+  const closed =
+    ctx.gate === "open" || actionOf(place, placed, { ...ctx, gate: "open" }).kind === "none"
+      ? null
+      : closedWords[ctx.gate];
   const [sheet, setSheet] = useState(false);
   return (
     <div className="flex flex-col gap-6">
@@ -81,6 +86,7 @@ export function WorkPage({ work }: { work: RequestsMemberWork }) {
           work={work}
           type={type}
           action={action}
+          closed={closed}
           onSheet={() => {
             setSheet(true);
           }}
@@ -88,7 +94,7 @@ export function WorkPage({ work }: { work: RequestsMemberWork }) {
         {work.overview !== "" && <Overview text={work.overview} />}
         {work.standing.unreleased && (
           <Callout tone="wait" chip="Not out yet">
-            {notOutWords(outDayOf(work), ctx.today)}
+            {notOutWords(outDayOf(work), ctx.today, ctx.gate)}
           </Callout>
         )}
       </div>

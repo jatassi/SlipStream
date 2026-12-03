@@ -34,7 +34,7 @@ const statusLine = (line: string, place: Place, request: RequestsMemberRequest):
 /**
  * A Request as a Member sees it: the Work's poster linking to its page, one
  * status line, the steps it has walked, each level's stage, its facts, and
- * Follow, Unfollow, Cancel or Request again.
+ * Follow, Stop following, Cancel or Request again.
  */
 export function RequestPage({
   request,

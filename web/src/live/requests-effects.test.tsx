@@ -1,4 +1,5 @@
-import { expect, test } from "vitest";
+import { QueryObserver } from "@tanstack/react-query";
+import { expect, onTestFinished, test } from "vitest";
 
 import { getGetHomeQueryKey } from "../api/gen/query/home/home";
 import {
@@ -104,3 +105,27 @@ test.each([
       });
   },
 );
+
+test("a Work read the caller's new Request added reads again once that Request reaches their lists", async () => {
+  const server = liveServer();
+  const app = renderApp({ path: "/library", handlers: server.handlers });
+  await synced(app);
+  const work = getGetMemberWorkQueryKey(cinema.id, "pine-hollow");
+  app.queryClient.setQueryData(mine, { counts: null, rows: [] });
+  app.queryClient.setQueryData(work, { inLibrary: false });
+  const lists = new QueryObserver(app.queryClient, {
+    queryKey: mine,
+    queryFn: () => ({
+      counts: null,
+      rows: [{ contentType: cinema.id, key: "pine-hollow", workId: request }],
+    }),
+    staleTime: Infinity,
+  });
+  const stop = lists.subscribe(() => {
+    // Subscribed only so the lists refetch as the portal's do.
+  });
+  onTestFinished(stop);
+
+  server.clients[0]?.send({ event: "requests.my-changed", data: {} });
+  await expect.poll(() => app.queryClient.getQueryState(work)?.isInvalidated).toBe(true);
+});

@@ -21,9 +21,12 @@ func TestEveryEmailMatchesItsGolden(t *testing.T) {
 			Expires:    "Friday, October 23, 2026 at 3:04 PM UTC",
 		}
 	}
-	resent := link("signup")
+	signup := link("signup")
+	signup.Title = "Join Ada Okafor's SlipStream"
+	resent := signup
 	resent.Replaces = "Thursday, October 15, 2026 at 9:30 AM UTC"
-	posters := link("signup")
+	posters := signup
+	posters.Title = "Watch movies and series from Ada Okafor's library"
 	for _, t := range []string{"cG9zdGVyLTE.bWFj", "cG9zdGVyLTI.bWFj", "cG9zdGVyLTM.bWFj"} {
 		posters.Posters = append(posters.Posters, mail.Image{URL: "https://slipstream.example.com" + PosterRoute + t + "?size=medium"})
 	}
@@ -40,7 +43,7 @@ func TestEveryEmailMatchesItsGolden(t *testing.T) {
 		golden, subject string
 		m               mail.Message
 	}{
-		{"signup", "Ada Okafor invited you to slipstream.example.com", render(signupMail.Render(grace, link("signup")))},
+		{"signup", "Ada Okafor invited you to slipstream.example.com", render(signupMail.Render(grace, signup))},
 		{"signup-posters", "Ada Okafor invited you to slipstream.example.com", render(signupMail.Render(grace, posters))},
 		{"signup-resent", "Ada Okafor invited you to slipstream.example.com", render(signupMail.Render(grace, resent))},
 		{"reset", "Reset your PIN for slipstream.example.com", render(resetMail.Render(grace, link("reset")))},

@@ -39,7 +39,7 @@ export function MapStep() {
         lead={
           phone
             ? "These four places are always at the bottom of the screen."
-            : "These four places are always at the top of the page."
+            : "These four places are always in the sidebar on the left."
         }
       />
       <List label="Places">

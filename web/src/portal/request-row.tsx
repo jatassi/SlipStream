@@ -6,7 +6,7 @@ import { whenWords } from "../ui/time-words";
 import { type MemberContext, typeOf, useMemberContext } from "./context";
 import { placeOfRequest } from "./standing";
 import { viewOf } from "./views";
-import { levelStagesWords, memberPicksWords } from "./words";
+import { requestFactsWords } from "./words";
 
 function requestView(
   request: RequestsMemberRequest,
@@ -19,10 +19,7 @@ function requestView(
   }
   const type = typeOf(ctx, request.contentType);
   const art = posterArt(request.poster ?? undefined);
-  const facts = [
-    memberPicksWords(request, type),
-    ...(request.levels.length > 1 ? [levelStagesWords(request.levels, type)] : []),
-  ].join(" · ");
+  const facts = requestFactsWords(request, type);
   const requester = request.requester ?? "Former Member";
   const ago = whenWords(request.madeAt, "ago", clock);
   const state: RequestState =

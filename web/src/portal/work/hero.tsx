@@ -156,17 +156,21 @@ function AddNote({
 /**
  * The Work page's hero: the poster, the facts and first rating, the one
  * availability chip, and its actions. Open in leads when it's ready to
- * watch, Request more beside it; otherwise the place's own action leads.
+ * watch, Request more beside it; otherwise the place's own action leads,
+ * until an answer made the Request or offers what to do in its place.
  */
 export function MemberHero({
   work,
   type,
   action,
+  closed,
   onSheet,
 }: {
   work: RequestsMemberWork;
   type: WorksContentType;
   action: Action;
+  /** Why the Member can't request it, while Requests are closed to them. */
+  closed: string | null;
   onSheet: () => void;
 }) {
   const view = heroOf(work, type, useMemberContext());
@@ -175,14 +179,15 @@ export function MemberHero({
   const asking = useAsk(work);
   const one = type.items === "one";
   const watch = work.openIn.length > 0;
+  const leads = asking.answer?.retry !== false;
   const actions = (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap gap-2">
         {watch && <OpenInButtons links={work.openIn} />}
-        {(!watch || action.kind === "request-more") && (
+        {leads && (!watch || action.kind === "request-more") && (
           <Lead {...{ work, action, one, asking, onSheet }} secondary={watch} />
         )}
-        {one && action.kind === "request" && (
+        {leads && one && action.kind === "request" && (
           <AddNote
             work={work}
             words={action.whenOut ? "Request for when it's out" : "Request"}
@@ -190,6 +195,7 @@ export function MemberHero({
           />
         )}
       </div>
+      {closed !== null && <p className="text-body text-text">{closed}</p>}
       {asking.answer !== null && <AnswerLine answer={asking.answer} openIn={work.openIn} />}
     </div>
   );

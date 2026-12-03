@@ -18,6 +18,8 @@ export type Answer = {
   readonly follow: readonly RequestsFollowable[];
   /** It's ready to watch already, so Open in leads. */
   readonly watch: boolean;
+  /** Requesting again can still help: the create was refused and the answer offers nothing in its place. */
+  readonly retry: boolean;
 };
 
 /** The facts an answer reads beside the made Request: the limits before it, and the day the page says it comes out. */
@@ -60,6 +62,7 @@ export function madeAnswer(made: RequestsMade, facts: AnswerFacts): Answer {
     words: `${lead}${covered}`,
     follow: made.covered.filter(({ following }) => !following),
     watch: false,
+    retry: false,
   };
 }
 
@@ -68,11 +71,14 @@ const Carried = z.object({ requests: z.array(Followable).nullish() });
 /** A refused create's answer: the problem's own sentence, with the Requests to follow or Open in. */
 export function refusedAnswer(error: unknown): Answer {
   const carried = isProblem(error, "already_requested") ? Carried.safeParse(error.body) : undefined;
+  const requests = carried?.success === true ? (carried.data.requests ?? []) : [];
+  const watch = isProblem(error, "already_available");
   return {
     kind: "info",
     words: sentenceOf(error),
-    follow: carried?.success === true ? (carried.data.requests ?? []) : [],
-    watch: isProblem(error, "already_available"),
+    follow: requests,
+    watch,
+    retry: requests.length === 0 && !watch,
   };
 }
 

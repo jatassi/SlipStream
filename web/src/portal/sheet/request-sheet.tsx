@@ -7,7 +7,7 @@ import { Callout } from "../../ui/callout";
 import { Sheet } from "../../ui/sheet";
 import { Switch } from "../../ui/switch";
 import { AnswerLine } from "../answer";
-import { type RequestGate, typeOf, useMemberContext } from "../context";
+import { closedWords, typeOf, useMemberContext } from "../context";
 import { LimitLine } from "../limit-line";
 // oxlint-disable-next-line import/max-dependencies -- the sheet lays out the limit, the callout, the steps, the picks, the note and the answer
 import { usePortalMine } from "../mine";
@@ -17,12 +17,6 @@ import { type SheetFacts, pickShape, sheetFacts } from "./facts";
 import { HowItWorks } from "./how-it-works";
 import { Levels } from "./levels";
 import { type PickEvent, type Picks, emptyPicks, pickReducer } from "./picks";
-
-/** Why a Member can't request, in place of the request actions. */
-const closedWords: { readonly [G in Exclude<RequestGate, "open">]: string } = {
-  off: "An Admin has turned Requests off. You can't request anything right now.",
-  none: "You can't request anything right now.",
-};
 
 function usePicks(work: RequestsMemberWork) {
   const shape = useMemo(() => pickShape(work), [work]);

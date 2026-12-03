@@ -1,9 +1,12 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 
 import type { RequestsMemberStatus } from "../api/gen/model";
+import { nounOf } from "../format";
 import { type Clock, useClock } from "../ui/clock";
 import { whenWords } from "../ui/time-words";
 import { memberStatus, useMemberContext } from "./context";
+
+const requests = { one: "Request", many: "Requests" } as const;
 
 /** The limits and the clock they renew on. */
 export type LimitFacts = { readonly status: RequestsMemberStatus; readonly clock: Clock };
@@ -29,7 +32,7 @@ export function overLimitWords(
   ) {
     return undefined;
   }
-  return `You've used this week's ${limit} ${use.noun.one.toLowerCase()} Requests. ${which} waits for an Admin to approve it. Your Request limit renews ${whenWords(use.renewsAt, "at", clock)}.`;
+  return `You've used this week's ${limit} ${use.noun.one.toLowerCase()} ${nounOf(limit, requests)}. ${which} waits for an Admin to approve it. Your Request limit renews ${whenWords(use.renewsAt, "at", clock)}.`;
 }
 
 /**
@@ -53,7 +56,7 @@ export function limitWords(facts: LimitFacts): string {
   const lines = limited.map(({ limit, used, noun }) =>
     limit === 0
       ? `An Admin approves each of your ${noun} Requests.`
-      : `You've used ${used} of your ${limit} ${noun} Requests this week.`,
+      : `You've used ${used} of your ${limit} ${noun} ${nounOf(limit, requests)} this week.`,
   );
   const renews = limited.find(({ limit }) => limit > 0)?.renewsAt;
   return [

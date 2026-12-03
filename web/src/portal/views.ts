@@ -210,7 +210,11 @@ export const placeViews: Views = {
     return {
       caption,
       label: labelled(caption),
-      poster: waiting,
+      poster: {
+        tone: "missing",
+        met: ready.released === 0 ? 0 : ready.playable / ready.released,
+        progress: null,
+      },
       tag: "Ready to watch",
       row: null,
       trail: null,

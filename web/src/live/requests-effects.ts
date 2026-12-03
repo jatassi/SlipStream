@@ -7,7 +7,7 @@ import {
   getListMyRequestsQueryKey,
 } from "../api/gen/query/requests/requests";
 import { getGetCountsQueryKey } from "../api/gen/query/shell/shell";
-import { everyPath } from "./refresh";
+import { everyPath, refresh } from "./refresh";
 import type { LiveEffects } from "./types";
 
 const everyRequestRead = everyPath(/^\/api\/v1\/requests(\/|$)/u);
@@ -42,24 +42,29 @@ export function heldMemberWorks(queryClient: QueryClient): QueryFilters {
 }
 
 /**
+ * A Member's Requests, then the held Works their fresh lists name, so a
+ * Work that the caller's new Request added, or that they now follow,
+ * reads again.
+ */
+const memberReads = (_data: unknown, { queryClient }: { queryClient: QueryClient }) => {
+  void refresh(queryClient, memberRequestReads).then(() =>
+    refresh(queryClient, heldMemberWorks(queryClient)),
+  );
+};
+
+/**
  * An Admin's queue, counts, Home lines and each Account's use of its limit
  * follow requests.changed. A Member's Requests, status and the Works the
  * library holds follow the other two, and a search never refetches, since
  * each one spends a search.
  */
 export const requestEffects = {
-  "requests.changed": (_data, { refresh }) => {
-    refresh(everyRequestRead);
-    refresh(everyAccountRequestRead);
-    refresh({ queryKey: getGetCountsQueryKey() });
-    refresh({ queryKey: getGetHomeQueryKey() });
+  "requests.changed": (_data, { refresh: again }) => {
+    again(everyRequestRead);
+    again(everyAccountRequestRead);
+    again({ queryKey: getGetCountsQueryKey() });
+    again({ queryKey: getGetHomeQueryKey() });
   },
-  "requests.my-changed": (_data, { queryClient, refresh }) => {
-    refresh(memberRequestReads);
-    refresh(heldMemberWorks(queryClient));
-  },
-  "requests.listed": (_data, { queryClient, refresh }) => {
-    refresh(memberRequestReads);
-    refresh(heldMemberWorks(queryClient));
-  },
+  "requests.my-changed": memberReads,
+  "requests.listed": memberReads,
 } satisfies Pick<LiveEffects, "requests.changed" | "requests.my-changed" | "requests.listed">;

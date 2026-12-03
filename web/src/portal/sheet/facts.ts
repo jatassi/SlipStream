@@ -6,9 +6,9 @@ import type {
 } from "../../api/gen/model";
 import { countWords } from "../../format";
 import { type IsoDay, isoDay, outDayWords } from "../../format/days";
-import { type MemberContext, typeOf } from "../context";
+import { type MemberContext, type RequestGate, typeOf } from "../context";
 import { type MineCounts, keyOf, noMine } from "../mine";
-import { type Place, actionOf, placeOf } from "../standing";
+import { type Place, followOf, placeOf } from "../standing";
 import { viewOf } from "../views";
 import { submitWords } from "../words";
 import type { PickShape, Picks } from "./picks";
@@ -86,14 +86,13 @@ function itemFacts(
   ctx: MemberContext,
 ): ItemFacts {
   const place = placeOfItem(work, item);
-  const action = actionOf(place, { contentType: work.contentType, standing: work.standing }, ctx);
   return {
     key: item.key,
     label: item.label,
     pickable: pickableKinds.has(place.kind),
     checked,
     line: lineOf(place, item, ctx),
-    follow: action.kind === "follow" ? action.id : null,
+    follow: followOf(place, ctx),
   };
 }
 
@@ -182,11 +181,16 @@ function outOf(
   return { day: first === undefined ? null : isoDay(first) };
 }
 
-/** The Not out yet callout's sentence, on a Work's page and in the sheet. */
-export const notOutWords = (day: IsoDay | null, today: IsoDay) =>
-  day === null
-    ? "It doesn't have a release date yet. Request it now, and SlipStream downloads it as soon as it's out."
-    : `It comes out on ${outDayWords(day, today, "sentence")}. Request it now, and SlipStream downloads it as soon as it's out.`;
+/** The Not out yet callout's sentence, on a Work's page and in the sheet, which invites a Request only while Members can make one. */
+export function notOutWords(day: IsoDay | null, today: IsoDay, gate: RequestGate): string {
+  const when =
+    day === null
+      ? "It doesn't have a release date yet."
+      : `It comes out on ${outDayWords(day, today, "sentence")}.`;
+  return gate === "open"
+    ? `${when} Request it now, and SlipStream downloads it as soon as it's out.`
+    : when;
+}
 
 /** Everything the request sheet draws from the Work's page and the picks, with no read of its own. */
 export function sheetFacts(
@@ -207,7 +211,7 @@ export function sheetFacts(
       out !== undefined,
     ),
     empty: !one && picks.levels.size === 0 && picks.items.size === 0 && !picks.future,
-    notOut: out === undefined ? null : notOutWords(out.day, ctx.today),
+    notOut: out === undefined ? null : notOutWords(out.day, ctx.today, ctx.gate),
     outDay: out?.day ?? null,
     teaches: counts.total === 0,
   };

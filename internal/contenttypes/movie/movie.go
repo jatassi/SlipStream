@@ -83,7 +83,7 @@ func in(places ...works.Place) []works.Place { return places }
 // textFields are rec's text fields that hold a value.
 func textFields(rec record) []works.FieldValue {
 	values := map[string]string{
-		"english_title": rec.TitleEnglish, "original_title": rec.OriginalTitle, "original_language": rec.OriginalLanguage,
+		"english_title": rec.TitleEnglish, "original_title": rec.OriginalTitle, "original_language": languageName(rec.OriginalLanguage),
 		"status": statusWords[rec.Status], "overview": rec.Overview, "tagline": rec.Tagline,
 	}
 	if rec.IMDbID != nil {

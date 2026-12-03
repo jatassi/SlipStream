@@ -3,33 +3,25 @@ import { useState } from "react";
 import { z } from "zod";
 
 import { isProblem, sentenceOf } from "../../api/errors";
-import { countWords } from "../../format";
 import { useClockValue } from "../../ui/clock";
 import { Empty } from "../../ui/empty";
 import { Section } from "../../ui/section";
 import { Skeleton } from "../../ui/skeleton";
-import { useMemberContext } from "../context";
+import { type RequestGate, useMemberContext } from "../context";
+import { searchLimitWords } from "../words";
 // oxlint-disable-next-line import/max-dependencies -- the results lay out both reads, their problems and the grids
-import { keyOf } from "../mine";
 import { MorePages, libraryPages } from "./library-grid";
 import { PosterGrid } from "./poster-grid";
-import { missingWords, requestableQuery } from "./suggestions";
+import { missingWords, requestableQuery, sectionsOf } from "./suggestions";
 
 const Carried = z.object({ seconds: z.number() });
-
-const seconds = { one: "second", many: "seconds" } as const;
 
 function Countdown({ wait }: { wait: number }) {
   const [until] = useState(() => Date.now() + wait * 1000);
   const left = useClockValue("second", (now) =>
     Math.max(0, Math.ceil((until - now.getTime()) / 1000)),
   );
-  return (
-    <>
-      That&apos;s more searches than a minute allows.
-      {left > 0 && ` Try again in ${countWords(left, seconds)}.`}
-    </>
-  );
+  return searchLimitWords(left);
 }
 
 /** Why the catalog search failed: S40 (Requests and approval)'s sentence, counting down at the search limit. */
@@ -44,12 +36,18 @@ export function SearchProblem({ error }: { error: unknown }) {
   );
 }
 
+/** No Work matches: with Requests closed only the library was searched, so the words aren't at fault. */
+const nothingWords = (q: string, gate: RequestGate) =>
+  gate === "open"
+    ? `Nothing matches "${q}". Check the spelling, or search for its original title.`
+    : `Nothing in the library matches "${q}".`;
+
 const loading = <Skeleton label="Loading the results" shape="grid" posters="small" />;
 
 /**
  * The full results for the words: Works ready to watch from the library,
- * which works while the catalog is down, then Works to request that the
- * first section leaves out.
+ * which works while the catalog is down, and from the catalog, then the
+ * catalog's Works to request.
  */
 export function Results({ q, type }: { q: string; type: string | undefined }) {
   const ctx = useMemberContext();
@@ -61,20 +59,17 @@ export function Results({ q, type }: { q: string; type: string | undefined }) {
     enabled: ctx.gate === "open",
   });
   const ready = pages.data?.pages.flatMap((page) => page.rows);
-  const shown = new Set(ready?.map((row) => keyOf(row.contentType, row.key)));
-  const requestable = found.data?.results.filter(
-    (work) => !shown.has(keyOf(work.contentType, work.key)),
-  );
+  const { watch, request } = sectionsOf(ready ?? [], found.data?.results ?? []);
   const missing = found.data === undefined ? null : missingWords(found.data.missing, ctx);
-  const requestsDone = ctx.gate !== "open" || requestable !== undefined;
-  const nothing = ready?.length === 0 && requestsDone && (requestable ?? []).length === 0;
+  const requestsDone = ctx.gate !== "open" || found.data !== undefined;
+  const nothing = ready !== undefined && requestsDone && watch.length + request.length === 0;
   return (
     <>
       {ready === undefined &&
         (pages.isError ? <Empty look="sheet">{sentenceOf(pages.error)}</Empty> : loading)}
-      {ready !== undefined && ready.length > 0 && (
+      {watch.length > 0 && (
         <Section title="Ready to watch">
-          <PosterGrid works={ready} />
+          <PosterGrid works={watch} />
           <MorePages pages={pages} />
         </Section>
       )}
@@ -86,16 +81,12 @@ export function Results({ q, type }: { q: string; type: string | undefined }) {
           </Empty>
         </Section>
       )}
-      {requestable !== undefined && requestable.length > 0 && (
+      {request.length > 0 && (
         <Section title="Request">
-          <PosterGrid works={requestable} />
+          <PosterGrid works={request} />
         </Section>
       )}
-      {nothing && (
-        <Empty look="sheet">
-          {`Nothing matches "${q}". Check the spelling, or search for its original title.`}
-        </Empty>
-      )}
+      {nothing && <Empty look="sheet">{nothingWords(q, ctx.gate)}</Empty>}
       {missing !== null && <p className="text-body text-muted">{missing}</p>}
     </>
   );

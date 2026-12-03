@@ -53,6 +53,27 @@ export type Suggestion = AutocompleteRow & {
 
 type Shown = RequestsLibraryRow | RequestsFound;
 
+/** Whether something of the Work is ready to watch, which puts it under "Ready to watch" whichever read found it. */
+const watchable = ({ standing }: Shown) =>
+  standing.availability === "playable" || standing.availability === "partly";
+
+/**
+ * The Works under "Ready to watch" and under "Request": the library's
+ * matches, then the catalog's that something of is ready to watch, which
+ * the library's title match can miss, then the rest of the catalog's.
+ */
+export function sectionsOf(
+  library: readonly RequestsLibraryRow[],
+  found: readonly RequestsFound[],
+): { watch: readonly Shown[]; request: readonly RequestsFound[] } {
+  const listed = new Set(library.map((work) => keyOf(work.contentType, work.key)));
+  const more = found.filter((work) => !listed.has(keyOf(work.contentType, work.key)));
+  return {
+    watch: [...library, ...more.filter((work) => watchable(work))],
+    request: more.filter((work) => !watchable(work)),
+  };
+}
+
 const list = new Intl.ListFormat("en", { type: "conjunction" });
 
 /** Why some types' results are missing; null when none are. */
@@ -80,8 +101,8 @@ function suggestionOf(work: Shown, ctx: MemberContext, mine: MineIndex): Suggest
 
 /**
  * The suggestions under the field: up to 4 Works ready to watch, then up to
- * 6 to request that the first group leaves out. A failed catalog read puts
- * its problem in place of the second group's rows.
+ * 6 to request. A failed catalog read puts its problem in place of the
+ * second group's rows.
  */
 export function suggestionGroups(
   ready: RequestsLibraryPage | undefined,
@@ -90,11 +111,14 @@ export function suggestionGroups(
   ctx: MemberContext,
   mine: MineIndex,
 ): readonly AutocompleteGroup<Suggestion>[] {
-  const watch = (ready?.rows ?? []).slice(0, readyRows).map((row) => suggestionOf(row, ctx, mine));
-  const shown = new Set(watch.map(({ key }) => key));
+  const { watch, request } = sectionsOf(ready?.rows ?? [], found?.results ?? []);
   const groups: AutocompleteGroup<Suggestion>[] = [];
   if (watch.length > 0) {
-    groups.push({ key: "ready", label: "Ready to watch", rows: watch });
+    groups.push({
+      key: "ready",
+      label: "Ready to watch",
+      rows: watch.slice(0, readyRows).map((work) => suggestionOf(work, ctx, mine)),
+    });
   }
   if (problem !== null && problem !== undefined) {
     groups.push({ key: "request", label: "Request", rows: [], note: problem });
@@ -103,10 +127,7 @@ export function suggestionGroups(
   if (found === undefined) {
     return groups;
   }
-  const rows = found.results
-    .map((work) => suggestionOf(work, ctx, mine))
-    .filter(({ key }) => !shown.has(key))
-    .slice(0, requestRows);
+  const rows = request.slice(0, requestRows).map((work) => suggestionOf(work, ctx, mine));
   const note = missingWords(found.missing, ctx);
   if (rows.length > 0 || note !== null) {
     groups.push({

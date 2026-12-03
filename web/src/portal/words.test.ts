@@ -3,7 +3,7 @@ import { expect, test } from "vitest";
 import type { RequestsLevelStage, RequestsMemberRequest, RequestsReady } from "../api/gen/model";
 import { anthologies } from "../test/anthology";
 import { cinema } from "../test/library";
-import { type Picked, levelStagesWords, memberPicksWords, readyWords, submitWords } from "./words";
+import { type Picked, memberPicksWords, readyWords, requestFactsWords, submitWords } from "./words";
 
 const volumes = (...numbers: number[]) =>
   numbers.map((number) => ({ key: `v${number}`, label: `Volume ${number}`, number }));
@@ -81,13 +81,32 @@ const stage = (number: number, of: RequestsLevelStage["stage"]): RequestsLevelSt
   progress: null,
 });
 
-test("levelStagesWords puts levels at one stage together, in the Request's order", () => {
-  expect(
-    levelStagesWords(
-      [stage(1, "available"), stage(2, "available"), stage(3, "downloading")],
-      anthologies,
-    ),
-  ).toBe("Volumes 1 and 2 ready to watch, volume 3 downloading");
+const volumesPicked = (...numbers: number[]) => ({
+  picks: { levels: numbers.map((n) => pick(`Volume ${n}`)), items: [] },
+  future: false,
+});
+
+test.each<[string, Pick<RequestsMemberRequest, "picks" | "future" | "levels">, string]>([
+  [
+    "levels at one stage say only what was picked",
+    { ...volumesPicked(1, 2), levels: [stage(1, "pending"), stage(2, "pending")] },
+    "Volumes 1 and 2",
+  ],
+  [
+    "approved and searching are one stage",
+    { ...volumesPicked(1, 2), levels: [stage(1, "approved"), stage(2, "searching")] },
+    "Volumes 1 and 2",
+  ],
+  [
+    "levels at different stages add each stage, levels at one stage together",
+    {
+      ...volumesPicked(1, 2, 3),
+      levels: [stage(1, "available"), stage(2, "available"), stage(3, "downloading")],
+    },
+    "Volumes 1 to 3 · Volumes 1 and 2 ready to watch, volume 3 downloading",
+  ],
+])("requestFactsWords: %s", (_, request, words) => {
+  expect(requestFactsWords(request, anthologies)).toBe(words);
 });
 
 test.each<[string, Picked, boolean, string]>([

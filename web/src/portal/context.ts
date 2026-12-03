@@ -12,6 +12,12 @@ import { useClockValue } from "../ui/clock";
 /** Whether the viewer may request now: off with Requests off, none with no requestable type on. An Admin is always open. */
 export type RequestGate = "open" | "off" | "none";
 
+/** Why a Member can't request, in place of the request actions. */
+export const closedWords: { readonly [G in Exclude<RequestGate, "open">]: string } = {
+  off: "An Admin has turned Requests off. You can't request anything right now.",
+  none: "You can't request anything right now.",
+};
+
 export type MemberContext = {
   /** The Controller's day, in its time zone. */
   readonly today: IsoDay;

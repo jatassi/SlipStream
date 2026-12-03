@@ -166,7 +166,16 @@ export const oneTap = (place: Place, work: Placed, ctx: Pick<MemberContext, "typ
 
 const none = { kind: "none" } as const;
 
-/** The one action a result offers, first match wins. Only an open gate offers Request and Follow. */
+/** The Request an Item's place offers to follow: someone else's active one, while the gate is open. */
+export const followOf = (place: Place, ctx: MemberContext): string | null =>
+  "id" in place && place.who === "other" && ctx.gate === "open" ? place.id : null;
+
+/**
+ * The one action a result offers, first match wins. Someone else's active
+ * Request on a Work of many Items offers Request more, since it may name
+ * only some of them, and the sheet offers Follow on those. Only an open
+ * gate offers Request and Follow.
+ */
 export function actionOf(place: Place, work: Placed, ctx: MemberContext): Action {
   const open = ctx.gate === "open";
   if ("id" in place) {
@@ -176,7 +185,12 @@ export function actionOf(place: Place, work: Placed, ctx: MemberContext): Action
     if (place.who === "following") {
       return { kind: "following", id: place.id };
     }
-    return open ? { kind: "follow", id: place.id } : none;
+    if (!open) {
+      return none;
+    }
+    return typeOf(ctx, work.contentType).items === "one"
+      ? { kind: "follow", id: place.id }
+      : { kind: "request-more" };
   }
   if (!open || place.kind === "ready") {
     return none;

@@ -37,7 +37,8 @@ type linkMailData struct {
 	Expires    string
 	// Replaces is when the link this one withdrew was sent, "" for none.
 	Replaces string
-	// Posters are a Signup link's first posters on the Node's address.
+	// Title and Posters are a Signup link page's title and first posters.
+	Title   string
 	Posters []mail.Image
 }
 
