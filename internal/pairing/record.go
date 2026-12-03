@@ -22,10 +22,10 @@ import (
 // Controller removed makes a Node a Worker.
 const RecordFile = "pairing.json"
 
-// schema 2 adds removed, and schema 3 each superseded key's addresses,
-// proof and toldAt, and refusedUnknownAt. Each reads an older record as
-// it was.
-const schema = 3
+// schema 2 adds removed, schema 3 each superseded key's addresses, proof
+// and toldAt, and refusedUnknownAt, and schema 4 generation and
+// redirecting. Each reads an older record as it was.
+const schema = 4
 
 func recordPath(dataDir string) string { return filepath.Join(dataDir, RecordFile) }
 
@@ -45,6 +45,28 @@ type Record struct {
 	// Node's Hello as a key it has no record of, zero since it last
 	// paired or was welcomed.
 	RefusedUnknownAt time.Time
+	// Generation is the newest Controller generation this Node accepted:
+	// its Controller's at Pair, then each notice it followed.
+	Generation uint64
+	// Redirecting is set on a Worker that was the Controller, while Nodes
+	// still follow its successor through it.
+	Redirecting *Redirecting
+}
+
+// Redirecting is the notice a Worker that was the Controller signed for
+// its successor, and the Nodes it still answers with it.
+type Redirecting struct {
+	HandoverID string
+	Notice     link.Redirect
+	Entries    []Entry
+}
+
+// Entry is a Node that hasn't yet connected to the new Controller. Dial
+// is where the old Controller reached it, zero when the Node dials in.
+type Entry struct {
+	NodeID role.NodeID
+	Key    link.Key
+	Dial   link.Addresses
 }
 
 // Removal is when the Controller removed this Node, and its name.
@@ -98,6 +120,21 @@ type recordJSON struct {
 	PairedAt         time.Time        `json:"pairedAt"`
 	Removed          *removalJSON     `json:"removed,omitempty"`
 	RefusedUnknownAt *time.Time       `json:"refusedUnknownAt,omitempty"`
+	Generation       uint64           `json:"generation,omitempty"`
+	Redirecting      *redirectingJSON `json:"redirecting,omitempty"`
+}
+
+type redirectingJSON struct {
+	HandoverID string      `json:"handoverId"`
+	Notice     []byte      `json:"notice"`
+	Signature  []byte      `json:"signature"`
+	Entries    []entryJSON `json:"entries"`
+}
+
+type entryJSON struct {
+	NodeID string           `json:"nodeId"`
+	Key    link.Key         `json:"key"`
+	Dial   []netip.AddrPort `json:"dial,omitempty"`
 }
 
 type removalJSON struct {
@@ -133,6 +170,15 @@ func (j recordJSON) three() bool {
 	return false
 }
 
+// schemaOf is the lowest schema that holds rec's fields, so a cluster
+// that never changed Controller keeps a record older binaries read.
+func schemaOf(rec Record) int {
+	if rec.Generation > 0 || rec.Redirecting != nil {
+		return 4
+	}
+	return 3
+}
+
 // fits refuses a schema this binary doesn't read, and a field the
 // record's schema doesn't have.
 func (j recordJSON) fits() error {
@@ -143,6 +189,8 @@ func (j recordJSON) fits() error {
 		return errors.New("removed in a schema 1 record")
 	case j.Schema < 3 && j.three():
 		return fmt.Errorf("a schema 3 field in a schema %d record", j.Schema)
+	case j.Schema < 4 && (j.Generation > 0 || j.Redirecting != nil):
+		return fmt.Errorf("a schema 4 field in a schema %d record", j.Schema)
 	}
 	return nil
 }
@@ -159,6 +207,24 @@ func (s supersededJSON) decode() (Superseded, error) {
 		sup.ToldAt = *s.ToldAt
 	}
 	return sup, nil
+}
+
+func (r redirectingJSON) decode() (*Redirecting, error) {
+	red := &Redirecting{HandoverID: r.HandoverID, Notice: link.Redirect{Notice: r.Notice, Signature: r.Signature}}
+	for i, e := range r.Entries {
+		id, err := storage.ParseUUID(e.NodeID)
+		if err != nil {
+			return nil, fmt.Errorf("redirecting entry %d nodeId: %w", i, err)
+		}
+		entry := Entry{NodeID: role.NodeID{UUID: id}, Key: e.Key}
+		if len(e.Dial) > 0 {
+			if entry.Dial, err = link.ParseAddresses(e.Dial); err != nil {
+				return nil, fmt.Errorf("redirecting entry %d dial: %w", i, err)
+			}
+		}
+		red.Entries = append(red.Entries, entry)
+	}
+	return red, nil
 }
 
 func readRecord(path string) (Record, bool, error) {
@@ -206,6 +272,7 @@ func decode(data []byte) (Record, error) {
 		Controller:     link.Target{Key: j.Controller.Key, Addresses: addrs, Spliceable: true},
 		ControllerName: j.Controller.Name,
 		PairedAt:       j.PairedAt,
+		Generation:     j.Generation,
 	}
 	for i, s := range j.Superseded {
 		sup, err := s.decode()
@@ -220,16 +287,22 @@ func decode(data []byte) (Record, error) {
 	if j.RefusedUnknownAt != nil {
 		rec.RefusedUnknownAt = *j.RefusedUnknownAt
 	}
+	if j.Redirecting != nil {
+		if rec.Redirecting, err = j.Redirecting.decode(); err != nil {
+			return Record{}, err
+		}
+	}
 	return rec, nil
 }
 
 func encode(rec Record) ([]byte, error) {
 	j := recordJSON{
-		Schema:     schema,
+		Schema:     schemaOf(rec),
 		NodeID:     rec.NodeID.String(),
 		Controller: controllerJSON{Key: rec.Controller.Key, Name: rec.ControllerName, Addresses: rec.Controller.Addresses.All()},
 		Superseded: []supersededJSON{},
 		PairedAt:   rec.PairedAt,
+		Generation: rec.Generation,
 	}
 	for _, s := range rec.Superseded {
 		sj := supersededJSON{Key: s.Key, ByKey: s.By, At: s.At, Addresses: s.Addresses.All(), Proof: s.Proof}
@@ -243,6 +316,12 @@ func encode(rec Record) ([]byte, error) {
 	}
 	if !rec.RefusedUnknownAt.IsZero() {
 		j.RefusedUnknownAt = &rec.RefusedUnknownAt
+	}
+	if r := rec.Redirecting; r != nil {
+		j.Redirecting = &redirectingJSON{HandoverID: r.HandoverID, Notice: r.Notice.Notice, Signature: r.Notice.Signature, Entries: []entryJSON{}}
+		for _, e := range r.Entries {
+			j.Redirecting.Entries = append(j.Redirecting.Entries, entryJSON{NodeID: e.NodeID.String(), Key: e.Key, Dial: e.Dial.All()})
+		}
 	}
 	data, err := json.MarshalIndent(j, "", "  ")
 	if err != nil {

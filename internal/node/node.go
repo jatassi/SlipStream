@@ -611,6 +611,7 @@ func (n *Node) startSubsystems(ctx context.Context, cfg Config, l *Listeners) (s
 		Claims:           surfaceNode{n},
 		AwaitDial:        cfg.Timings.Link.AwaitDial,
 		Removed:          n.removed,
+		Followed:         n.Restart,
 		UnreachableAfter: cfg.Timings.Pairing.UnreachableAfter,
 		Local:            localPage{n},
 		Log:              n.rootLog.With("subsystem", "pairing"),

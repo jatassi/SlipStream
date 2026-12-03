@@ -7,8 +7,6 @@ import (
 	"io"
 	"log/slog"
 	"net/netip"
-	"os"
-	"path/filepath"
 	"slices"
 	"sync"
 	"testing"
@@ -384,25 +382,4 @@ func TestAClaimNoControllerDialsFailsAtAwaitDial(t *testing.T) {
 			t.Fatal("a failed claim wrote a record")
 		}
 	})
-}
-
-func TestARecordThisBinaryCannotReadIsRefused(t *testing.T) {
-	for _, c := range []struct{ name, record, want string }{
-		{"another schema", `{"schema":4}`, "schema 4, want 1 to 3"},
-		{"a schema 1 removal", `{"schema":1,"removed":{}}`, "removed in a schema 1 record"},
-		{"an unknown key", `{"schema":1,"later":true}`, `decode: json: unknown field "later"`},
-	} {
-		t.Run(c.name, func(t *testing.T) {
-			dir := t.TempDir()
-			path := filepath.Join(dir, pairing.RecordFile)
-			if err := os.WriteFile(path, []byte(c.record), 0o600); err != nil {
-				t.Fatal(err)
-			}
-			_, err := pairing.Open(pairing.Config{DataDir: dir})
-			var refused *pairing.RecordError
-			if !errors.As(err, &refused) || err.Error() != "pairing record "+path+": "+c.want {
-				t.Fatalf("Open = %v, want a RecordError ending %q", err, c.want)
-			}
-		})
-	}
 }

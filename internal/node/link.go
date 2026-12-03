@@ -56,6 +56,7 @@ func (n *Node) startLink(cfg Config, streams *Streams, l *Listeners) error {
 		Lockstep:    n.env.Test.lockstep(n.lockstep),
 		Pair:        peers.Pair,
 		Told:        peers.Told,
+		Redirected:  peers.Redirected,
 		Unknown:     peers.Unknown,
 		Update:      claimUpdates{n},
 		Log:         n.rootLog.With("subsystem", "link"),
