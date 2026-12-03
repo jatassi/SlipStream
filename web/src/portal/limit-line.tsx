@@ -37,20 +37,25 @@ export function overLimitWords(
 
 /**
  * The Request limit in S40 (Requests and approval)'s words: who approves,
- * how much of each weekly limit is used, and when it renews.
+ * how much of each weekly limit is used, and when it renews. With a
+ * contentType, only that type's limit speaks.
  */
-export function limitWords(facts: LimitFacts): string {
+export function limitWords(facts: LimitFacts, contentType?: string): string {
   const { status, clock } = facts;
   if (!status.autoApprove) {
     return "An Admin approves each of your Requests.";
   }
-  const over = status.types.flatMap(
-    ({ contentType }) => overLimitWords(contentType, "The next one", facts) ?? [],
+  const types =
+    contentType === undefined
+      ? status.types
+      : status.types.filter((each) => each.contentType === contentType);
+  const over = types.flatMap(
+    (each) => overLimitWords(each.contentType, "The next one", facts) ?? [],
   );
   if (over.length > 0) {
     return over.join(" ");
   }
-  const limited = status.types.flatMap(({ limit, ...rest }) =>
+  const limited = types.flatMap(({ limit, ...rest }) =>
     limit === null ? [] : [{ ...rest, limit, noun: rest.noun.one.toLowerCase() }],
   );
   const lines = limited.map(({ limit, used, noun }) =>
@@ -67,13 +72,18 @@ export function limitWords(facts: LimitFacts): string {
   ].join(" ");
 }
 
-/** The Request limit line under a search field or a request sheet's title. An Admin has none, and Requests off shows its own sentence. */
-export function LimitLine() {
+/**
+ * The Request limit line under a search field, or under a request sheet's
+ * title for its Work's contentType. An Admin has none, Requests off shows its
+ * own sentence, and a type with no limit says nothing.
+ */
+export function LimitLine({ contentType }: { contentType?: string }) {
   const { admin, gate } = useMemberContext();
   const status = useSuspenseQuery(memberStatus()).data;
   const clock = useClock(status.zone);
-  if (admin || gate !== "open") {
+  const words = limitWords({ status, clock }, contentType);
+  if (admin || gate !== "open" || words === "") {
     return null;
   }
-  return <p className="text-small text-muted">{limitWords({ status, clock })}</p>;
+  return <p className="text-small text-muted">{words}</p>;
 }

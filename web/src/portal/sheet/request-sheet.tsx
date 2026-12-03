@@ -126,7 +126,7 @@ export function RequestSheet({
       actions={ctx.gate === "open" ? submit : undefined}
     >
       <div className="flex flex-col gap-4">
-        <LimitLine />
+        <LimitLine contentType={work.contentType} />
         {ctx.gate === "open" ? (
           <>
             <Picking work={work} facts={facts} picks={picks} dispatch={dispatch} />
