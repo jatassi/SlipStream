@@ -5,7 +5,7 @@ import { Empty } from "./empty";
 import { Icon } from "./icon";
 import { type Move, moveIndex } from "./move-index";
 import { Popover } from "./popover";
-import { type ControlProps, type Kind, defaultHint } from "./setting-kind";
+import { type ControlProps, type Kind, defaultHint, labelLook } from "./setting-kind";
 import { Sheet } from "./sheet";
 import { useShell } from "./shell-context";
 import { VirtualListbox, optionId } from "./virtual-listbox";
@@ -210,14 +210,22 @@ export function ZonePicker({
     </Button>
   );
   const picking = <Picking label={label} own={own} value={value} onPick={pick} />;
-  return useShell() === "phone" ? (
-    <Sheet fill trigger={trigger} title={label} open={open} onOpenChange={setOpen}>
-      {picking}
-    </Sheet>
-  ) : (
-    <Popover trigger={trigger} label={label} open={open} onOpenChange={setOpen}>
-      {picking}
-    </Popover>
+  const phone = useShell() === "phone";
+  return (
+    <div className="flex flex-col items-start gap-1.5">
+      <span aria-hidden="true" className={labelLook}>
+        {label}
+      </span>
+      {phone ? (
+        <Sheet fill trigger={trigger} title={label} open={open} onOpenChange={setOpen}>
+          {picking}
+        </Sheet>
+      ) : (
+        <Popover trigger={trigger} label={label} open={open} onOpenChange={setOpen}>
+          {picking}
+        </Popover>
+      )}
+    </div>
   );
 }
 
