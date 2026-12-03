@@ -34,10 +34,15 @@ const Mail = z.object({
   data: z.object({ to: z.array(z.string()), subject: z.string() }),
 });
 const Issued = z.object({ url: z.string() });
+const PlexItem = z.object({
+  data: z.object({ ratingKey: z.string(), files: z.array(z.string()) }),
+});
 
-async function requestFor(world: World, label: string, view: string) {
+async function requestFor(world: World, label: string, view: string, by?: string) {
   const { rows } = Listing.parse((await world.api("GET", `/api/v1/requests?view=${view}`)).body);
-  return rows.find((row) => row.label === label);
+  return rows.find(
+    (row) => row.label === label && (by === undefined || row.requester?.name === by),
+  );
 }
 
 async function memberPage(world: World, newContext: () => Promise<BrowserContext>, email: string) {
@@ -94,6 +99,34 @@ async function mailedAbout(mail: Capture, to: string, title: string): Promise<bo
 const poster = (page: Page, title: string) =>
   page.getByRole("link", { name: new RegExp(`^${title}\\b`, "u") });
 
+// Plex hears of a landed file after the 10 s Wait before sending, then scans it.
+const scanned = 30_000;
+
+async function plexKeyOf(world: World, title: string): Promise<string | undefined> {
+  const items = await world.fw.capture("plex-items").list();
+  return items
+    .map((record) => PlexItem.parse(record).data)
+    .find(({ files }) => files.some((file) => file.includes(`/${title} (`)))?.ratingKey;
+}
+
+// Home shows the landed Work under Recently added, the toast says so, and both
+// gain Open in at Plex's item once Plex holds it.
+async function readyOnHome(world: World, page: Page, title: string) {
+  await expect(
+    page
+      .getByRole("region", { name: "Recently added" })
+      .getByRole("link", { name: `${title}, Ready to watch` }),
+  ).toBeVisible();
+  await expect(toasts(page)).toContainText(title);
+  await expect(toasts(page).getByRole("button", { name: "Open in Plex" })).toBeVisible({
+    timeout: scanned,
+  });
+  const key = await plexKeyOf(world, title);
+  await expect(
+    page.getByRole("main").getByRole("button", { name: "Open in Plex" }),
+  ).toHaveAttribute("href", new RegExp(`/details\\?key=/library/metadata/${key ?? "none"}$`, "u"));
+}
+
 test("Sam requests a movie in one tap and watches it reach Home, and Noor follows his Request", async ({
   world,
   newContext,
@@ -128,12 +161,7 @@ test("Sam requests a movie in one tap and watches it reach Home, and Noor follow
 
   await go(sam, "Home");
   await landed(world, pineHollow);
-  await expect(
-    sam
-      .getByRole("region", { name: "Recently added" })
-      .getByRole("link", { name: `${pineHollow}, Ready to watch` }),
-  ).toBeVisible();
-  await expect(toasts(sam)).toContainText(pineHollow);
+  await readyOnHome(world, sam, pineHollow);
 
   await expect.poll(() => mailedAbout(mail, "sam@example.test", pineHollow)).toBe(true);
 });
@@ -142,24 +170,19 @@ test("Lin requests single episodes and a special through the sheet, and with Req
   world,
   newContext,
 }) => {
-  const noors = await requestFor(world, lanternKeepers, "pending");
-  await world.api("POST", `/api/v1/requests/${noors?.id ?? ""}/deny`, {
-    reason: "Not this month.",
-  });
   const lin = await memberPage(world, newContext, "lin@example.test");
 
   await lin.goto("/portal/works/series/1001");
-  await lin.getByRole("button", { name: "Request", exact: true }).click();
+  await lin.getByRole("button", { name: "Request more" }).click();
   const sheet = lin.getByRole("dialog", { name: lanternKeepers });
+  await expect(sheet.getByText(/Noor Haddad/u).first()).toBeVisible();
   await sheet.getByRole("button", { name: "Episodes of season 3" }).click();
   await sheet.getByRole("checkbox", { name: /Far Shoal/u }).check();
   await sheet.getByRole("button", { name: "Episodes of specials" }).click();
   await sheet.getByRole("checkbox", { name: /Winter Watch/u }).check();
   await sheet.getByRole("button", { name: /^Request /u }).click();
-  await expect
-    .poll(async () => (await requestFor(world, lanternKeepers, "pending"))?.requester?.name)
-    .toBe("Lin Park");
-  const { picks } = (await requestFor(world, lanternKeepers, "pending")) ?? {};
+  await expect.poll(() => requestFor(world, lanternKeepers, "pending", "Lin Park")).toBeDefined();
+  const { picks } = (await requestFor(world, lanternKeepers, "pending", "Lin Park")) ?? {};
   expect({ levels: picks?.levels, items: picks?.items.map(({ key }) => key).toSorted() }).toEqual({
     levels: [],
     items: ["100101", "100131"],
