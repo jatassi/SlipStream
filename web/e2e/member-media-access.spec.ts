@@ -140,7 +140,11 @@ test(
     await expect(page).toHaveURL(/\/welcome\/get-app$/u);
     const getApp = section(page, plex).getByRole("list", { name: `Steps to watch ${plex}` });
     await expect(getApp).toContainText(noor.plex);
-    await page.getByRole("button", { name: "Next: a quick look around" }).click();
+    await page.getByRole("button", { name: "Next: request something new" }).click();
+    await expect(
+      page.getByRole("heading", { name: "Now request something that isn't here" }),
+    ).toBeVisible();
+    await page.getByRole("button", { name: "Skip" }).click();
     await page.getByRole("button", { name: "Go to Home" }).click();
     await expect(page.getByRole("heading", { name: "Home" })).toBeVisible();
   },
