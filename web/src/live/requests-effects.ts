@@ -25,4 +25,8 @@ export const requestEffects = {
   "requests.listed": (_data, { refresh }) => {
     refresh(memberRequestReads);
   },
-} satisfies Pick<LiveEffects, "requests.changed" | "requests.my-changed" | "requests.listed">;
+  "files.ready-changed": () => {},
+} satisfies Pick<
+  LiveEffects,
+  "requests.changed" | "requests.my-changed" | "requests.listed" | "files.ready-changed"
+>;
