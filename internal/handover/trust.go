@@ -13,10 +13,17 @@ import (
 // refuses every Pair.
 type PausedTrust struct{ Peer link.Key }
 
-func (PausedTrust) Admit(link.Key) link.Admission { return link.Refused{} }
+func (t PausedTrust) Admit(k link.Key) link.Admission {
+	if k == t.Peer {
+		return link.Pinned{}
+	}
+	return link.Refused{}
+}
 
 func (PausedTrust) Pair(context.Context, link.Key, *linkv1.PairRequest) (*linkv1.PairResponse, error) {
-	return nil, ErrNotBuilt
+	return &linkv1.PairResponse{Outcome: &linkv1.PairResponse_Refused{
+		Refused: &linkv1.Refused{Reason: linkv1.RefusedReason_REFUSED_REASON_NOT_A_CONTROLLER},
+	}}, nil
 }
 
 func (PausedTrust) Told(link.Key, link.Superseded) {}
@@ -29,6 +36,11 @@ type OneRow struct {
 	Peer link.Key
 }
 
-func (OneRow) Key(role.NodeID) (link.Key, bool) { return link.Key{}, false }
+func (o OneRow) Key(id role.NodeID) (link.Key, bool) {
+	if id != o.ID {
+		return link.Key{}, false
+	}
+	return o.Peer, true
+}
 
 func (OneRow) Serves(role.Name, role.NodeID) bool { return false }
