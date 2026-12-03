@@ -34,15 +34,17 @@ type session struct {
 	via           Key
 	http          *http.Transport
 	rpc           connect.Transport
-	// welcomed is closed once the session is live. peer and matched are
-	// set before, under the link's lock, and never change after.
-	welcomed chan struct{}
-	peer     NodeInfo
-	matched  bool
+	// welcomed is closed once the session is live. peer, matched and
+	// generation are set before, under the link's lock, and never change
+	// after.
+	welcomed   chan struct{}
+	peer       NodeInfo
+	matched    bool
+	generation uint64
 }
 
 func (s *session) state() Live {
-	return Live{Peer: s.peer, Matched: s.matched, Local: s.local, Remote: s.remote, Dialed: s.dialed, Via: s.via}
+	return Live{Peer: s.peer, Matched: s.matched, Local: s.local, Remote: s.remote, Dialed: s.dialed, Via: s.via, Generation: s.generation}
 }
 
 func (s *session) spliced() bool { return s.via != Key{} }
@@ -131,10 +133,11 @@ func (l *Link) run(s *session) {
 	}
 }
 
-// welcome makes s its key's live session, closing the one it replaces. It
-// is false when s has already ended, or when s doesn't replace the live
+// welcome makes s its key's live session, closing the one it replaces.
+// generation is the peer's Welcome's, 0 on the side that accepted s. It is
+// false when s has already ended, or when s doesn't replace the live
 // session.
-func (l *Link) welcome(s *session, peer NodeInfo) bool {
+func (l *Link) welcome(s *session, peer NodeInfo, generation uint64) bool {
 	l.mu.Lock()
 	select {
 	case <-s.mux.Done():
@@ -151,7 +154,7 @@ func (l *Link) welcome(s *session, peer NodeInfo) bool {
 		l.mu.Unlock()
 		return false
 	}
-	s.peer, s.matched = peer, peer.Version == l.cfg.Node.Version
+	s.peer, s.matched, s.generation = peer, peer.Version == l.cfg.Node.Version, generation
 	l.live[s.key] = s
 	if k := l.kept[s.key]; k != nil && s.dialed {
 		k.refused = 0
@@ -337,18 +340,23 @@ func (h linkService) Hello(ctx context.Context, req *linkv1.HelloRequest) (*link
 		if req.GetSuperseded() != nil {
 			return h.supersededBy(s, req.GetSuperseded())
 		}
+		if req.GetRedirect() != nil {
+			return h.redirectedBy(s, req.GetRedirect()), nil
+		}
 		peer, err := parseNodeInfo(req.GetNode())
 		if err != nil {
 			return nil, rpcError(connect.CodeInvalidArgument, err)
 		}
-		if !h.l.welcome(s, peer) {
+		if !h.l.welcome(s, peer, 0) {
 			return nil, rpcError(connect.CodeUnavailable, ErrDisconnected)
 		}
 		return &linkv1.HelloResponse{Outcome: &linkv1.HelloResponse_Welcome{
-			Welcome: &linkv1.Welcome{Node: h.l.info().proto()},
+			Welcome: &linkv1.Welcome{Node: h.l.info().proto(), ControllerGeneration: a.Generation},
 		}}, nil
 	case Superseded:
 		return &linkv1.HelloResponse{Outcome: &linkv1.HelloResponse_Superseded{Superseded: a.proto()}}, nil
+	case Redirect:
+		return &linkv1.HelloResponse{Outcome: &linkv1.HelloResponse_Redirect{Redirect: a.proto()}}, nil
 	case Removed:
 		return &linkv1.HelloResponse{Outcome: &linkv1.HelloResponse_Refused{
 			Refused: &linkv1.Refused{Reason: linkv1.RefusedReason_REFUSED_REASON_REMOVED},
@@ -373,4 +381,14 @@ func (h linkService) supersededBy(s *session, p *linkv1.Superseded) (*linkv1.Hel
 	return &linkv1.HelloResponse{Outcome: &linkv1.HelloResponse_Refused{
 		Refused: &linkv1.Refused{Reason: linkv1.RefusedReason_REFUSED_REASON_SUPERSEDED},
 	}}, nil
+}
+
+// redirectedBy answers a pinned peer's Hello that carries the notice of
+// this Node's new Controller: Redirected hears it, and the session is
+// refused, never live.
+func (h linkService) redirectedBy(s *session, p *linkv1.Redirect) *linkv1.HelloResponse {
+	h.l.cfg.Redirected(s.key, parseRedirect(p))
+	return &linkv1.HelloResponse{Outcome: &linkv1.HelloResponse_Refused{
+		Refused: &linkv1.Refused{Reason: linkv1.RefusedReason_REFUSED_REASON_SUPERSEDED},
+	}}
 }

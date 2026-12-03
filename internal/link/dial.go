@@ -186,7 +186,7 @@ func (l *Link) reach(ctx context.Context, k *keeper, st *keeping) *session {
 	st.holdRelay(l, splicing)
 	if splicing && s == nil {
 		var err error
-		s, err = l.spliceSession(ctx, t.Key)
+		s, err = l.spliceSession(ctx, t)
 		l.noteAttempt(k, st, err)
 	}
 	return s
@@ -212,17 +212,18 @@ func (st *keeping) holdRelay(l *Link, hold bool) {
 	}
 }
 
-// turnedAway records how k's peer answered an attempt and logs a refused
-// or superseded Hello once per change of refusal. It is true for those
-// two answers.
+// turnedAway records how k's peer answered an attempt and logs a refused,
+// superseded or redirected Hello once per change of refusal. It is true
+// for those three answers.
 func (l *Link) turnedAway(k *keeper, err error, refusal *string) bool {
 	peer := k.target.Key.Fingerprint()
 	var refused *RefusedError
 	var superseded *SupersededError
+	var redirect *RedirectError
 	switch {
 	case err == nil:
 		*refusal = ""
-	case errors.As(err, &refused) || errors.As(err, &superseded):
+	case errors.As(err, &refused) || errors.As(err, &superseded) || errors.As(err, &redirect):
 		if err.Error() != *refusal {
 			*refusal = err.Error()
 			l.cfg.Log.Warn("link refused", "peer", peer, "err", err)
@@ -234,6 +235,9 @@ func (l *Link) turnedAway(k *keeper, err error, refusal *string) bool {
 		l.answered(k, reason)
 		if superseded != nil {
 			l.told(k.target.Key, Superseded{By: superseded.By, Addresses: superseded.Addresses, Proof: superseded.Proof})
+		}
+		if redirect != nil {
+			l.redirected(k.target.Key, redirect.Redirect)
 		}
 		return true
 	default:
@@ -250,7 +254,7 @@ func (l *Link) attempt(ctx context.Context, t Target) (*session, error) {
 	if err != nil {
 		return nil, err
 	}
-	if err := l.hello(ctx, s); err != nil {
+	if err := l.hello(ctx, s, t.Redirect); err != nil {
 		_ = s.mux.Close()
 		return nil, err
 	}
@@ -271,6 +275,8 @@ type Paired struct {
 	// Superseded is each old Controller key the Controller replaced, with
 	// the proof that fences it.
 	Superseded []SupersededProof
+	// Generation is the Controller's, from its Welcome.
+	Generation uint64
 }
 
 // Pair dials code's Controller, checking its key against the code, sends
@@ -308,7 +314,7 @@ func (l *Link) pairOn(ctx context.Context, s *session, code joincode.Code, name 
 		superseded, err = parseSupersededProofs(paired.GetSuperseded())
 	}
 	if err == nil {
-		err = l.hello(ctx, s)
+		err = l.hello(ctx, s, nil)
 	}
 	if err != nil {
 		_ = s.mux.Close()
@@ -316,7 +322,7 @@ func (l *Link) pairOn(ctx context.Context, s *session, code joincode.Code, name 
 	}
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	return Paired{NodeID: paired.GetNodeId(), Name: paired.GetName(), ControllerName: paired.GetControllerName(), Controller: s.key, Node: s.peer, Remote: s.remote, Superseded: superseded}, nil
+	return Paired{NodeID: paired.GetNodeId(), Name: paired.GetName(), ControllerName: paired.GetControllerName(), Controller: s.key, Node: s.peer, Remote: s.remote, Superseded: superseded, Generation: s.generation}, nil
 }
 
 func (l *Link) pair(ctx context.Context, s *session, secret [joincode.SecretSize]byte, name string) (*linkv1.Paired, error) {
@@ -333,9 +339,14 @@ func (l *Link) pair(ctx context.Context, s *session, secret [joincode.SecretSize
 	return nil, errors.New("pair: the peer responded with neither Paired nor Refused")
 }
 
-// hello says Hello on s and makes it live on a Welcome.
-func (l *Link) hello(ctx context.Context, s *session) error {
-	res, err := s.linkService().Hello(ctx, &linkv1.HelloRequest{Node: l.info().proto()})
+// hello says Hello on s, carrying redirect when set, and makes s live on a
+// Welcome.
+func (l *Link) hello(ctx context.Context, s *session, redirect *Redirect) error {
+	req := &linkv1.HelloRequest{Node: l.info().proto()}
+	if redirect != nil {
+		req.Redirect = redirect.proto()
+	}
+	res, err := s.linkService().Hello(ctx, req)
 	if err != nil {
 		return fmt.Errorf("hello: %w", err)
 	}
@@ -345,7 +356,7 @@ func (l *Link) hello(ctx context.Context, s *session) error {
 		if err != nil {
 			return fmt.Errorf("hello: %w", err)
 		}
-		if !l.welcome(s, peer) {
+		if !l.welcome(s, peer, o.Welcome.GetControllerGeneration()) {
 			return ErrDisconnected
 		}
 		return nil
@@ -355,6 +366,8 @@ func (l *Link) hello(ctx context.Context, s *session) error {
 			return fmt.Errorf("hello: %w", err)
 		}
 		return &SupersededError{By: sup.By, Addresses: sup.Addresses, Proof: sup.Proof}
+	case *linkv1.HelloResponse_Redirect:
+		return &RedirectError{Redirect: parseRedirect(o.Redirect)}
 	case *linkv1.HelloResponse_Refused:
 		return &RefusedError{Reason: o.Refused.GetReason()}
 	}
@@ -384,6 +397,14 @@ func (l *Link) Tell(ctx context.Context, t Target, s Superseded) error {
 func (l *Link) told(from Key, s Superseded) {
 	if _, pinned := l.cfg.Trust.Admit(from).(Pinned); pinned {
 		l.cfg.Told(from, s)
+	}
+}
+
+// redirected hands Redirected a pinned peer's notice of this Node's new
+// Controller.
+func (l *Link) redirected(from Key, r Redirect) {
+	if _, pinned := l.cfg.Trust.Admit(from).(Pinned); pinned {
+		l.cfg.Redirected(from, r)
 	}
 }
 
