@@ -245,10 +245,10 @@ func (s stream) Close() error {
 // controller_unreachable and any other gets local, the Worker's own app,
 // whose boot shows the status card. While the Worker holds a Pausing,
 // getStatus gets local with the hold for Paused to read, and any other API
-// request answers 503 controller_moving. proxies are the Worker's
-// http.trusted_proxies, which say who the client is and whether it used
-// HTTPS.
-func Front(local http.Handler, worker func() *Worker, proxies []api.Proxy) http.Handler {
+// request answers 503 controller_moving, with its time in zone. proxies
+// are the Worker's http.trusted_proxies, which say who the client is and
+// whether it used HTTPS.
+func Front(local http.Handler, worker func() *Worker, proxies []api.Proxy, zone func() *time.Location) http.Handler {
 	return http.HandlerFunc(func(rw http.ResponseWriter, req *http.Request) {
 		w := worker()
 		if w == nil || req.URL.Path == StatusPath {
@@ -260,7 +260,7 @@ func Front(local http.Handler, worker func() *Worker, proxies []api.Proxy) http.
 			case req.URL.Path == systemStatusPath:
 				local.ServeHTTP(rw, req.WithContext(context.WithValue(req.Context(), pausedKey{}, until)))
 			case strings.HasPrefix(req.URL.Path, "/api/"):
-				api.ControllerMoving.ServeUntil(rw, until)
+				api.ControllerMoving.ServeUntil(rw, until, zone())
 			default:
 				local.ServeHTTP(rw, req)
 			}

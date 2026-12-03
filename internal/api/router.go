@@ -314,7 +314,7 @@ func admitMiddleware[P any](r *Router, level Level[P], fenced, moving bool) func
 	return func(ctx huma.Context, next func(huma.Context)) {
 		req, w := humago.Unwrap(ctx)
 		if until, paused := r.paused(); moving && paused {
-			writeProblem(w, ControllerMoving.until(until).answer(ControllerMoving.Code, r.zone()))
+			writeProblem(w, ControllerMoving.until(until).answer(ControllerMoving.Code, r.Zone()))
 			return
 		}
 		if err := r.refusedByClaim(ctx.Context(), level.access); err != nil {
@@ -348,15 +348,16 @@ func admitMiddleware[P any](r *Router, level Level[P], fenced, moving bool) func
 	}
 }
 
-// paused is when S50 (Handover)'s pause of this Controller should end,
-// false while it isn't paused.
-func (r *Router) zone() *time.Location {
+// Zone is where a problem's detail writes its times.
+func (r *Router) Zone() *time.Location {
 	if r.services.Zone == nil {
 		return time.UTC
 	}
 	return r.services.Zone()
 }
 
+// paused is when S50 (Handover)'s pause of this Controller should end,
+// false while it isn't paused.
 func (r *Router) paused() (until time.Time, ok bool) {
 	if r.services.Moving == nil {
 		return time.Time{}, false
@@ -401,7 +402,7 @@ func (r *Router) failure(ctx context.Context, op Op, declared []*Code, err error
 		if code == Reconciling && e == nil {
 			e = r.reconciling(ctx, attrs)
 		}
-		return e.answer(code, r.zone())
+		return e.answer(code, r.Zone())
 	case isCode:
 		r.services.Log.Error("operation "+op.ID+" returned undeclared code "+code.name, attrs...)
 	default:

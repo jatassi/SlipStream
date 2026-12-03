@@ -83,6 +83,10 @@ var workerApp = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 	}
 })
 
+// nodeZone is the Node's time zone, apart from UTC and the test
+// machine's, so a detail written in another zone shows.
+var nodeZone = time.FixedZone("node", 5*60*60+30*60)
+
 func start(t *testing.T, controllerVersion, workerVersion string, proxies ...api.Proxy) *world {
 	t.Helper()
 	events := make(chan string)
@@ -102,7 +106,7 @@ func start(t *testing.T, controllerVersion, workerVersion string, proxies ...api
 	if err != nil {
 		t.Fatal(err)
 	}
-	handler := serving.Front(workerApp, func() *serving.Worker { return w }, proxies)
+	handler := serving.Front(workerApp, func() *serving.Worker { return w }, proxies, func() *time.Location { return nodeZone })
 	front := &http.Server{Handler: handler, ReadHeaderTimeout: time.Minute}
 	go func() { _ = front.Serve(frontLn) }()
 	t.Cleanup(func() { _ = front.Close() })
@@ -424,7 +428,7 @@ func TestAPausedFrontAnswers(t *testing.T) {
 		until := time.Now().Add(2 * time.Minute)
 		moving := func(retryAfter string) string {
 			return fmt.Sprintf(`503 %s {"status":503,"code":"controller_moving","title":"SlipStream is restarting on another machine","detail":"Try again at %s.","until":"%s"}`+"\n",
-				retryAfter, api.TimeWords(until, time.Now(), time.Local), until.UTC().Format(time.RFC3339))
+				retryAfter, api.TimeWords(until, time.Now(), nodeZone), until.UTC().Format(time.RFC3339))
 		}
 		unreachable := `503  {"status":503,"code":"controller_unreachable","title":"The Controller can't be reached"}` + "\n"
 		answers := func(when string, want map[string]string) {

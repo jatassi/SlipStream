@@ -77,7 +77,7 @@ func (n *Node) startHTTP(ctx context.Context, cfg Config, l *Listeners, s surfac
 		Log:            log,
 	})
 	surface.Mount(r, s)
-	handler := serving.Front(r.Handler(), n.servingWorker, cfg.HTTP.TrustedProxies)
+	handler := serving.Front(r.Handler(), n.servingWorker, cfg.HTTP.TrustedProxies, r.Zone)
 	srv := api.NewServer(handler, cfg.Timings.HTTP, log)
 	srv.ConnContext = api.OnListener
 	served := api.NewServer(handler, cfg.Timings.HTTP, log)
