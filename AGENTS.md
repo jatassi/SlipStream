@@ -6,7 +6,7 @@ Issues live in GitHub Issues for `jatassi/SlipStream`, managed with the `gh` CLI
 
 ### Triage labels
 
-The five default triage roles, each label named after its role. See `docs/agents/triage-labels.md`.
+The five default triage labels, each named after its role: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human` and `wontfix`.
 
 ### Domain docs
 
