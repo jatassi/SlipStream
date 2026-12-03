@@ -10,7 +10,6 @@ import (
 	"net"
 	"net/http"
 	"net/http/httputil"
-	"net/netip"
 	"strings"
 	"sync"
 	"time"
@@ -210,8 +209,10 @@ func (s stream) Close() error {
 // worker returns serves, and with local otherwise. getServing is always
 // local. When the Controller can't be reached, an API request answers 503
 // controller_unreachable and any other gets local, the Worker's own app,
-// whose boot shows the status card.
-func Front(local http.Handler, worker func() *Worker) http.Handler {
+// whose boot shows the status card. proxies are the Worker's
+// http.trusted_proxies, which say who the client is and whether it used
+// HTTPS.
+func Front(local http.Handler, worker func() *Worker, proxies []api.Proxy) http.Handler {
 	return http.HandlerFunc(func(rw http.ResponseWriter, req *http.Request) {
 		w := worker()
 		if w == nil || req.URL.Path == StatusPath || !w.begin() {
@@ -220,7 +221,7 @@ func Front(local http.Handler, worker func() *Worker) http.Handler {
 		}
 		defer w.end()
 		proxy := &httputil.ReverseProxy{
-			Rewrite:       forward,
+			Rewrite:       func(r *httputil.ProxyRequest) { forward(r, proxies) },
 			Transport:     w.transport,
 			FlushInterval: -1,
 			ErrorHandler: func(rw http.ResponseWriter, req *http.Request, err error) {
@@ -237,14 +238,13 @@ func Front(local http.Handler, worker func() *Worker) http.Handler {
 }
 
 // forward keeps the request's Host, so the Controller's origin check and
-// passkeys see the address the browser used, and names the client in
-// Forwarded.
-func forward(r *httputil.ProxyRequest) {
+// passkeys see the address the browser used, and names the client and its
+// scheme in Forwarded, so the Controller limits each client and sets
+// Secure cookies behind HTTPS.
+func forward(r *httputil.ProxyRequest, proxies []api.Proxy) {
 	r.Out.URL.Scheme = "http"
 	r.Out.URL.Host = "controller"
-	if peer, err := netip.ParseAddrPort(r.In.RemoteAddr); err == nil {
-		r.Out.Header.Set("Forwarded", api.Forwarded(peer.Addr().Unmap()))
-	}
+	r.Out.Header.Set("Forwarded", api.Forwarded(api.ClientOf(r.In, proxies)))
 }
 
 // Listener is the Controller's end of Serve streams: each one is a

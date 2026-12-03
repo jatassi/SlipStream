@@ -3,9 +3,14 @@ package serving_test
 import (
 	"bufio"
 	"context"
+	"crypto/ed25519"
+	"crypto/rand"
+	"crypto/tls"
+	"crypto/x509"
 	"fmt"
 	"io"
 	"log/slog"
+	"math/big"
 	"net/http"
 	"net/netip"
 	"strings"
@@ -14,6 +19,7 @@ import (
 	"testing/synctest"
 	"time"
 
+	"github.com/jatassi/slipstream/fakes/fault"
 	"github.com/jatassi/slipstream/internal/api"
 	"github.com/jatassi/slipstream/internal/link"
 	"github.com/jatassi/slipstream/internal/link/linktest"
@@ -31,9 +37,11 @@ var (
 // world is a Controller whose HTTP server serves Serve streams and a
 // Worker whose Front serves on 127.0.0.3:8484, on one in-memory network.
 type world struct {
-	pair   *linktest.Pair
-	worker *serving.Worker
-	client *http.Client
+	pair    *linktest.Pair
+	worker  *serving.Worker
+	front   http.Handler
+	browser *fault.Host
+	client  *http.Client
 	// events is the Controller's live stream: each value is one event,
 	// written and flushed when the test sends it.
 	events chan string
@@ -72,7 +80,7 @@ var workerApp = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 	_, _ = fmt.Fprintf(w, "worker %s %s", r.Method, r.URL.Path)
 })
 
-func start(t *testing.T, controllerVersion, workerVersion string) *world {
+func start(t *testing.T, controllerVersion, workerVersion string, proxies ...api.Proxy) *world {
 	t.Helper()
 	events := make(chan string)
 	ln := serving.NewListener()
@@ -91,7 +99,8 @@ func start(t *testing.T, controllerVersion, workerVersion string) *world {
 	if err != nil {
 		t.Fatal(err)
 	}
-	front := &http.Server{Handler: serving.Front(workerApp, func() *serving.Worker { return w }), ReadHeaderTimeout: time.Minute}
+	handler := serving.Front(workerApp, func() *serving.Worker { return w }, proxies)
+	front := &http.Server{Handler: handler, ReadHeaderTimeout: time.Minute}
 	go func() { _ = front.Serve(frontLn) }()
 	t.Cleanup(func() { _ = front.Close() })
 
@@ -100,10 +109,12 @@ func start(t *testing.T, controllerVersion, workerVersion string) *world {
 	ran := make(chan error, 1)
 	go func() { ran <- w.Run(ctx) }()
 	wd := &world{
-		pair:   p,
-		worker: w,
-		client: &http.Client{Transport: &http.Transport{DialContext: browser.DialContext, DisableKeepAlives: true}},
-		events: events,
+		pair:    p,
+		worker:  w,
+		front:   handler,
+		browser: browser,
+		client:  &http.Client{Transport: &http.Transport{DialContext: browser.DialContext, DisableKeepAlives: true}},
+		events:  events,
 		release: sync.OnceValue(func() error {
 			stop()
 			if err := <-ran; err != nil {
@@ -119,16 +130,21 @@ func start(t *testing.T, controllerVersion, workerVersion string) *world {
 
 func (w *world) get(t *testing.T, path string, header ...string) (status int, body string) {
 	t.Helper()
-	req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, "http://seedbox.localhost:8484"+path, http.NoBody)
+	return w.do(t, w.client, "http", frontAddr, path, header...)
+}
+
+func (w *world) do(t *testing.T, c *http.Client, scheme string, at netip.AddrPort, path string, header ...string) (status int, body string) {
+	t.Helper()
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, scheme+"://seedbox.localhost:8484"+path, http.NoBody)
 	if err != nil {
 		t.Fatal(err)
 	}
-	req.URL.Host = frontAddr.String()
+	req.URL.Host = at.String()
 	req.Host = "seedbox.localhost:8484"
 	for i := 0; i+1 < len(header); i += 2 {
 		req.Header.Set(header[i], header[i+1])
 	}
-	res, err := w.client.Do(req)
+	res, err := c.Do(req)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -203,10 +219,75 @@ func TestTheControllerSeesTheBrowsersHostAndAddress(t *testing.T) {
 		w := start(t, "", "")
 		w.pair.Connect(t)
 		status, body := w.get(t, "/api/v1/system", "Forwarded", "for=203.0.113.9")
-		if want := "controller GET /api/v1/system host=seedbox.localhost:8484 forwarded=for=192.0.2.7"; status != http.StatusOK || body != want {
+		if want := "controller GET /api/v1/system host=seedbox.localhost:8484 forwarded=for=192.0.2.7;proto=http"; status != http.StatusOK || body != want {
 			t.Fatalf("GET through the Worker = %d %q, want 200 %q", status, body, want)
 		}
 	})
+}
+
+// The Worker names the client and its scheme from its own
+// http.trusted_proxies verdict, so the Controller limits each browser and
+// sets Secure cookies behind HTTPS.
+func TestForwardedFromTrustedProxies(t *testing.T) {
+	var proxy api.Proxy
+	if err := proxy.UnmarshalText([]byte(clientAddr.String())); err != nil {
+		t.Fatal(err)
+	}
+	forwarded := []string{"X-Forwarded-For", "203.0.113.9", "X-Forwarded-Proto", "https"}
+	for _, c := range []struct {
+		name    string
+		proxies []api.Proxy
+		tls     bool
+		header  []string
+		want    string
+	}{
+		{name: "a browser over HTTPS", tls: true, want: "for=192.0.2.7;proto=https"},
+		{name: "a trusted proxy for a browser over HTTPS", proxies: []api.Proxy{proxy}, header: forwarded, want: "for=203.0.113.9;proto=https"},
+		{name: "an untrusted proxy", header: forwarded, want: "for=192.0.2.7;proto=http"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				w := start(t, "", "", c.proxies...)
+				w.pair.Connect(t)
+				get := w.get
+				if c.tls {
+					get = w.getTLS
+				}
+				status, body := get(t, "/api/v1/system", c.header...)
+				if want := "controller GET /api/v1/system host=seedbox.localhost:8484 forwarded=" + c.want; status != http.StatusOK || body != want {
+					t.Fatalf("GET through the Worker = %d %q, want 200 %q", status, body, want)
+				}
+			})
+		})
+	}
+}
+
+func (w *world) getTLS(t *testing.T, path string, header ...string) (status int, body string) {
+	t.Helper()
+	_, key, err := ed25519.GenerateKey(rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	der, err := x509.CreateCertificate(rand.Reader, &x509.Certificate{SerialNumber: big.NewInt(1), DNSNames: []string{"seedbox.localhost"}}, &x509.Certificate{SerialNumber: big.NewInt(1)}, key.Public(), key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	at := netip.AddrPortFrom(linktest.WorkerAddr, 8443)
+	ln, err := w.pair.Worker.Host.Listen("tcp", at.String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv := &http.Server{Handler: w.front, ReadHeaderTimeout: time.Minute}
+	go func() {
+		_ = srv.Serve(tls.NewListener(ln, &tls.Config{Certificates: []tls.Certificate{{Certificate: [][]byte{der}, PrivateKey: key}}}))
+	}()
+	t.Cleanup(func() { _ = srv.Close() })
+	c := &http.Client{Transport: &http.Transport{
+		DialContext:       w.browser.DialContext,
+		DisableKeepAlives: true,
+		TLSClientConfig:   &tls.Config{InsecureSkipVerify: true}, //nolint:gosec // the test's own certificate
+	}}
+	return w.do(t, c, "https", at, path, header...)
 }
 
 // During an update the Controller and the Worker run different versions,
@@ -215,7 +296,7 @@ func TestAMismatchedWorkerStillServes(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		w := start(t, "0.0.0-new", "0.0.0-old")
 		w.pair.Connect(t)
-		if status, body := w.get(t, "/movies"); status != http.StatusOK || body != "controller GET /movies host=seedbox.localhost:8484 forwarded=for=192.0.2.7" {
+		if status, body := w.get(t, "/movies"); status != http.StatusOK || body != "controller GET /movies host=seedbox.localhost:8484 forwarded=for=192.0.2.7;proto=http" {
 			t.Fatalf("a navigation through a mismatched Worker = %d %q", status, body)
 		}
 	})
