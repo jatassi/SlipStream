@@ -2,7 +2,6 @@ package files
 
 import (
 	"context"
-	"database/sql"
 	"encoding/json"
 	"fmt"
 	"maps"
@@ -151,12 +150,11 @@ func lostIn(ctx context.Context, r storage.Reader[file]) (string, error) {
 }
 
 // onlyOf is only as the ready queries read it: NULL for every Work.
-func onlyOf(only []works.WorkID) (sql.NullString, error) {
+func onlyOf(only []works.WorkID) (any, error) {
 	if only == nil {
-		return sql.NullString{}, nil
+		return nil, nil
 	}
-	listed, err := jsonList(only)
-	return sql.NullString{String: listed, Valid: true}, err
+	return jsonList(only)
 }
 
 // jsonList is vs as a JSON array, [] when empty: SQLite reads JSON null

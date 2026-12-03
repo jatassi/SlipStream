@@ -11,6 +11,7 @@ import (
 	"github.com/jatassi/slipstream/fakes/scenario"
 	"github.com/jatassi/slipstream/fakes/world/sim"
 	"github.com/jatassi/slipstream/internal/requests/requeststest"
+	"go.yaml.in/yaml/v3"
 )
 
 const aDay = 24 * time.Hour
@@ -124,11 +125,23 @@ func rarOnly(s *scenario.Scenario) {
 const carrierWave = "The.Tin.Signal.S01E02.1080p.WEB-DL.H264-FKW"
 
 func tinSignalRelease(s *scenario.Scenario) {
-	s.Releases = append(s.Releases, scenario.Release{
-		Name: carrierWave, TVDB: &scenario.ReleaseEpisode{Series: 9100201, Season: 1, Episode: 2},
-		Video: &scenario.Video{Width: 1920, Height: 1080, Seconds: 6}, Seeders: 12, Seeded: true, AdvertisedSize: 2 << 30,
-	})
+	var r scenario.Release
+	if err := yaml.Unmarshal([]byte(tinSignalYAML), &r); err != nil {
+		panic(err)
+	}
+	s.Releases = append(s.Releases, r)
 }
+
+// tinSignalYAML is carrierWave as a Scenario's catalog lists it, since core
+// code names no Content Type.
+const tinSignalYAML = `
+name: ` + carrierWave + `
+tvdb: {series: 9100201, season: 1, episode: 2}
+video: {width: 1920, height: 1080, seconds: 6}
+seeders: 12
+seeded: true
+advertised_size: 2GiB
+`
 
 // ticks waits until each progress of reads past what it read before.
 func ticks(of ...func(staged) *done) func(t *testing.T, e *walker) {

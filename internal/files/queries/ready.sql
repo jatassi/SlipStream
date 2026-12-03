@@ -8,7 +8,7 @@
 SELECT w.id, w.content_type, w.key, w.sort_label, w.added_at FROM works_work w
 WHERE w.content_type IN (SELECT value FROM json_each(sqlc.arg(types)))
     AND (sqlc.narg(only) IS NULL OR w.id IN (SELECT unhex(replace(value, '-', '')) FROM json_each(sqlc.narg(only))))
-    AND (sqlc.narg(after_at) IS NULL OR w.added_at < sqlc.narg(after_at) OR (w.added_at = sqlc.narg(after_at) AND w.id < sqlc.arg(after_id)))
+    AND (w.added_at < sqlc.narg(after_at) OR (w.added_at = sqlc.narg(after_at) AND w.id < sqlc.arg(after_id)) OR sqlc.narg(after_at) IS NULL)
     AND EXISTS (
         SELECT 1 FROM files_file f
         JOIN files_file_item fi ON fi.file_id = f.id

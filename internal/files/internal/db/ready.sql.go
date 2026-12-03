@@ -111,7 +111,7 @@ const readyPageAdded = `-- name: ReadyPageAdded :many
 SELECT w.id, w.content_type, w.key, w.sort_label, w.added_at FROM works_work w
 WHERE w.content_type IN (SELECT value FROM json_each(?1))
     AND (?2 IS NULL OR w.id IN (SELECT unhex(replace(value, '-', '')) FROM json_each(?2)))
-    AND (?3 IS NULL OR w.added_at < ?3 OR (w.added_at = ?3 AND w.id < ?4))
+    AND (w.added_at < ?3 OR (w.added_at = ?3 AND w.id < ?4) OR ?3 IS NULL)
     AND EXISTS (
         SELECT 1 FROM files_file f
         JOIN files_file_item fi ON fi.file_id = f.id
@@ -126,7 +126,7 @@ LIMIT ?7
 type ReadyPageAddedParams struct {
 	Types   interface{}
 	Only    interface{}
-	AfterAt interface{}
+	AfterAt storage.Time
 	AfterID works.WorkID
 	Held    interface{}
 	Lost    interface{}
