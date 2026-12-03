@@ -6,7 +6,7 @@ import { anthologies } from "../test/anthology";
 import { cinema } from "../test/library";
 import type { MemberContext } from "./context";
 import { type MineIndex, keyOf, noMine } from "./mine";
-import { type Place, placeOf } from "./standing";
+import { type Action, type Place, actionOf, placeOf } from "./standing";
 import { viewOf } from "./views";
 
 const ref = keyOf(anthologies.id, "shelf");
@@ -192,4 +192,55 @@ test.each<[Place, string | null, number | null]>([
     expect(view.label("Heat")).toBe(`Heat, ${view.caption}`);
   }
   expect(view.poster.progress).toBe(progress);
+});
+
+const other = { who: "other", id: "r1" } as const;
+
+test.each<[string, Place, string, MemberContext["gate"], Action]>([
+  [
+    "someone else's Request on a one-Item Work",
+    { kind: "pending", ...other, out: null },
+    cinema.id,
+    "open",
+    { kind: "follow", id: "r1" },
+  ],
+  [
+    "someone else's Request on a Work of many Items",
+    { kind: "pending", ...other, out: null },
+    anthologies.id,
+    "open",
+    { kind: "request-more" },
+  ],
+  [
+    "someone else's Request with Requests off",
+    { kind: "searching", ...other },
+    anthologies.id,
+    "off",
+    { kind: "none" },
+  ],
+  [
+    "a followed Request on a Work of many Items",
+    { kind: "searching", who: "following", id: "r1" },
+    anthologies.id,
+    "open",
+    { kind: "following", id: "r1" },
+  ],
+  [
+    "the caller's own Request",
+    { kind: "searching", ...who },
+    anthologies.id,
+    "open",
+    { kind: "none" },
+  ],
+  [
+    "partly ready to watch",
+    { kind: "partly", ready, type: anthologies.id },
+    anthologies.id,
+    "open",
+    { kind: "request-more" },
+  ],
+])("actionOf: %s", (_, place, contentType, gate, action) => {
+  expect(actionOf(place, { contentType, standing: standing({}) }, { ...ctx, gate })).toEqual(
+    action,
+  );
 });

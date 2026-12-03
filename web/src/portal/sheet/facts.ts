@@ -8,7 +8,7 @@ import { countWords } from "../../format";
 import { type IsoDay, isoDay, outDayWords } from "../../format/days";
 import { type MemberContext, typeOf } from "../context";
 import { type MineCounts, keyOf, noMine } from "../mine";
-import { type Place, actionOf, placeOf } from "../standing";
+import { type Place, followOf, placeOf } from "../standing";
 import { viewOf } from "../views";
 import { submitWords } from "../words";
 import type { PickShape, Picks } from "./picks";
@@ -86,14 +86,13 @@ function itemFacts(
   ctx: MemberContext,
 ): ItemFacts {
   const place = placeOfItem(work, item);
-  const action = actionOf(place, { contentType: work.contentType, standing: work.standing }, ctx);
   return {
     key: item.key,
     label: item.label,
     pickable: pickableKinds.has(place.kind),
     checked,
     line: lineOf(place, item, ctx),
-    follow: action.kind === "follow" ? action.id : null,
+    follow: followOf(place, ctx),
   };
 }
 
