@@ -7,7 +7,7 @@ import { useClockValue } from "../../ui/clock";
 import { Empty } from "../../ui/empty";
 import { Section } from "../../ui/section";
 import { Skeleton } from "../../ui/skeleton";
-import { useMemberContext } from "../context";
+import { type RequestGate, useMemberContext } from "../context";
 import { searchLimitWords } from "../words";
 // oxlint-disable-next-line import/max-dependencies -- the results lay out both reads, their problems and the grids
 import { MorePages, libraryPages } from "./library-grid";
@@ -35,6 +35,12 @@ export function SearchProblem({ error }: { error: unknown }) {
     <>{sentenceOf(error)}</>
   );
 }
+
+/** No Work matches: with Requests closed only the library was searched, so the words aren't at fault. */
+const nothingWords = (q: string, gate: RequestGate) =>
+  gate === "open"
+    ? `Nothing matches "${q}". Check the spelling, or search for its original title.`
+    : `Nothing in the library matches "${q}".`;
 
 const loading = <Skeleton label="Loading the results" shape="grid" posters="small" />;
 
@@ -80,11 +86,7 @@ export function Results({ q, type }: { q: string; type: string | undefined }) {
           <PosterGrid works={request} />
         </Section>
       )}
-      {nothing && (
-        <Empty look="sheet">
-          {`Nothing matches "${q}". Check the spelling, or search for its original title.`}
-        </Empty>
-      )}
+      {nothing && <Empty look="sheet">{nothingWords(q, ctx.gate)}</Empty>}
       {missing !== null && <p className="text-body text-muted">{missing}</p>}
     </>
   );
