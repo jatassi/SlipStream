@@ -1,6 +1,6 @@
 import { useMemo, useReducer } from "react";
 
-import type { RequestsMemberWork } from "../../api/gen/model";
+import type { RequestsMade, RequestsMemberWork } from "../../api/gen/model";
 import type { IsoDay } from "../../format/days";
 import { Button } from "../../ui/button";
 import { Callout } from "../../ui/callout";
@@ -35,8 +35,9 @@ function useSheetAsk(
   picks: Picks,
   dispatch: (e: PickEvent) => void,
   outDay: IsoDay | null,
+  onMade: ((made: RequestsMade) => void) | undefined,
 ) {
-  const { ask, answer, busy } = useAsk(work);
+  const { ask, answer, busy } = useAsk(work, onMade);
   const form = useNoteForm(async (note) => {
     const made = await ask(
       {
@@ -99,15 +100,17 @@ export function RequestSheet({
   work,
   open,
   onOpenChange,
+  onMade,
 }: {
   work: RequestsMemberWork;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  onMade?: ((made: RequestsMade) => void) | undefined;
 }) {
   const ctx = useMemberContext();
   const [picks, dispatch] = usePicks(work);
   const facts = sheetFacts(work, picks, ctx, usePortalMine().counts);
-  const { form, answer, busy } = useSheetAsk(work, picks, dispatch, facts.outDay);
+  const { form, answer, busy } = useSheetAsk(work, picks, dispatch, facts.outDay, onMade);
   const submit = (
     <Button
       look="primary"

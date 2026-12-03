@@ -8,7 +8,7 @@ import { usePortalMine } from "../mine";
 import { useSettled } from "../settled";
 import type { PortalSearchParams } from "./params";
 import { SearchProblem } from "./results";
-import { readyQuery, requestableQuery, suggestionGroups } from "./suggestions";
+import { type Suggestion, readyQuery, requestableQuery, suggestionGroups } from "./suggestions";
 
 const pause = 250;
 const fewest = 2;
@@ -54,10 +54,13 @@ function useSuggestions(text: string, type: string | undefined) {
 export function PortalSearch({
   at,
   params = noParams,
+  onPick,
 }: {
   at: "bar" | "page";
   /** The search page's address, which the field shows and keeps. */
   params?: PortalSearchParams;
+  /** What a picked suggestion opens in place of its Work's page. */
+  onPick?: (picked: Suggestion) => void;
 }) {
   const navigate = useNavigate();
   const [text, setText] = useFieldText(params.q ?? "");
@@ -69,7 +72,12 @@ export function PortalSearch({
       value={text}
       onValueChange={setText}
       groups={groups}
-      onPick={({ contentType, workKey }) => {
+      onPick={(picked) => {
+        if (onPick !== undefined) {
+          onPick(picked);
+          return;
+        }
+        const { contentType, workKey } = picked;
         void navigate({
           to: "/portal/works/$contentType/$key",
           params: { contentType, key: workKey },
