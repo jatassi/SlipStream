@@ -5710,6 +5710,7 @@ export * from "./requestsMemberCounts.ts";
 export * from "./requestsMemberLimit.ts";
 export * from "./requestsMemberPage.ts";
 export * from "./requestsMemberRequest.ts";
+export * from "./requestsMemberRequestApproval.ts";
 export * from "./requestsMemberRequests.ts";
 export * from "./requestsMemberRequestStage.ts";
 export * from "./requestsMemberStatus.ts";

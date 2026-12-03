@@ -14599,6 +14599,7 @@ export type RequestsDetail = zod.input<typeof RequestsDetail>;
 export type RequestsDetailOutput = zod.output<typeof RequestsDetail>;
 
 export const RequestsFollowable = zod.object({
+  covers: RequestsPicks.describe("What it already requests of what you requested"),
   following: zod.boolean().describe("Whether the caller follows it"),
   id: zod.uuid(),
   requester: zod
@@ -14630,11 +14631,20 @@ export type RequestsReadyLevelOutput = zod.output<typeof RequestsReadyLevel>;
 
 export const requestsReadyItemsMin = 0;
 
+export const requestsReadyPlayableMin = 0;
+
+export const requestsReadyReleasedMin = 0;
+
 export const RequestsReady = zod.object({
   items: zod.int().min(requestsReadyItemsMin).describe("Other Items ready to watch"),
   levels: zod
     .array(RequestsReadyLevel)
     .describe("Levels whose released Items are all ready to watch"),
+  playable: zod
+    .int()
+    .min(requestsReadyPlayableMin)
+    .describe("Items that are out and ready to watch"),
+  released: zod.int().min(requestsReadyReleasedMin).describe("Items that are out"),
 });
 
 export type RequestsReady = zod.input<typeof RequestsReady>;
@@ -14714,6 +14724,18 @@ export type RequestsListedOutput = zod.output<typeof RequestsListed>;
 export const requestsMemberRequestWatchersMin = 0;
 
 export const RequestsMemberRequest = zod.object({
+  approval: zod
+    .union([
+      zod.literal("admin"),
+      zod.literal("auto"),
+      zod.literal("own"),
+      zod.literal("library"),
+      zod.literal(null),
+    ])
+    .nullable()
+    .describe(
+      "On your own approved Request, how it was approved: by an Admin, automatically within your limit, as an Admin's own, or because the library already monitored everything; null otherwise",
+    ),
   availableAt: zod.iso
     .datetime({ offset: true })
     .nullable()
@@ -14724,6 +14746,12 @@ export const RequestsMemberRequest = zod.object({
     .boolean()
     .describe(
       "Something released that it requests isn't ready to watch after the Delayed time, failed to download and isn't searched for again, or isn't monitored any more",
+    ),
+  deniedBy: zod
+    .string()
+    .nullable()
+    .describe(
+      "On a denied Request you made or follow, the display name of the Admin who denied it; null otherwise, and for the API key or a deleted Admin",
     ),
   followedBy: zod
     .string()
