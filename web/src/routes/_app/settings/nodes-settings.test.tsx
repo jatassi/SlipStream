@@ -75,7 +75,7 @@ test("Nodes shows the Join Code lifetime and the offline grace, and saves the gr
       .getByRole("heading", { level: 2 })
       .all()
       .map((heading) => heading.element().textContent),
-  ).toEqual(["Join Codes", "Offline Nodes"]);
+  ).toEqual(["Join Codes", "Offline Nodes", "Time zone"]);
   await expect.element(page.getByRole("textbox", { name: "Join Code lifetime" })).toHaveValue("1");
   const offline = page.getByRole("region", { name: "Offline Nodes" });
   await expect.element(offline.getByText("Default 15 min. Between 1 min and 1 day.")).toBeVisible();
