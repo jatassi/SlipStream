@@ -22,30 +22,36 @@ import type {
   CheckHealthCategory409,
   CheckHealthCategory422,
   CheckHealthCategory500,
+  CheckHealthCategory503,
   CheckHealthItem401,
   CheckHealthItem403,
   CheckHealthItem404,
   CheckHealthItem409,
   CheckHealthItem422,
   CheckHealthItem500,
+  CheckHealthItem503,
   CheckSystemHealth401,
   CheckSystemHealth403,
   CheckSystemHealth409,
   CheckSystemHealth500,
+  CheckSystemHealth503,
   DeleteHealthVolume401,
   DeleteHealthVolume403,
   DeleteHealthVolume409,
   DeleteHealthVolume422,
   DeleteHealthVolume500,
+  DeleteHealthVolume503,
   DeleteHealthVolumeParams,
   GetHealthSettings401,
   GetHealthSettings403,
   GetHealthSettings409,
   GetHealthSettings500,
+  GetHealthSettings503,
   GetSystemHealth401,
   GetSystemHealth403,
   GetSystemHealth409,
   GetSystemHealth500,
+  GetSystemHealth503,
   HealthChecked,
   HealthReport,
   HealthSettings,
@@ -57,17 +63,20 @@ import type {
   ListHealthVolumes403,
   ListHealthVolumes409,
   ListHealthVolumes500,
+  ListHealthVolumes503,
   UpdateHealthSettings401,
   UpdateHealthSettings403,
   UpdateHealthSettings409,
   UpdateHealthSettings422,
   UpdateHealthSettings500,
+  UpdateHealthSettings503,
   UpdateHealthVolume401,
   UpdateHealthVolume403,
   UpdateHealthVolume404,
   UpdateHealthVolume409,
   UpdateHealthVolume422,
   UpdateHealthVolume500,
+  UpdateHealthVolume503,
 } from "../../model";
 
 import { apiFetch } from "../../../fetch.ts";
@@ -113,7 +122,11 @@ export const getGetSystemHealthQueryKey = () => {
 export const getGetSystemHealthSuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof getSystemHealth>>,
   TError = ErrorType<
-    GetSystemHealth401 | GetSystemHealth403 | GetSystemHealth409 | GetSystemHealth500
+    | GetSystemHealth401
+    | GetSystemHealth403
+    | GetSystemHealth409
+    | GetSystemHealth500
+    | GetSystemHealth503
   >,
 >(options?: {
   query?: Partial<
@@ -143,13 +156,21 @@ export type GetSystemHealthSuspenseQueryResult = NonNullable<
   Awaited<ReturnType<typeof getSystemHealth>>
 >;
 export type GetSystemHealthSuspenseQueryError = ErrorType<
-  GetSystemHealth401 | GetSystemHealth403 | GetSystemHealth409 | GetSystemHealth500
+  | GetSystemHealth401
+  | GetSystemHealth403
+  | GetSystemHealth409
+  | GetSystemHealth500
+  | GetSystemHealth503
 >;
 
 export function useGetSystemHealthSuspense<
   TData = Awaited<ReturnType<typeof getSystemHealth>>,
   TError = ErrorType<
-    GetSystemHealth401 | GetSystemHealth403 | GetSystemHealth409 | GetSystemHealth500
+    | GetSystemHealth401
+    | GetSystemHealth403
+    | GetSystemHealth409
+    | GetSystemHealth500
+    | GetSystemHealth503
   >,
 >(
   options: {
@@ -163,7 +184,11 @@ export function useGetSystemHealthSuspense<
 export function useGetSystemHealthSuspense<
   TData = Awaited<ReturnType<typeof getSystemHealth>>,
   TError = ErrorType<
-    GetSystemHealth401 | GetSystemHealth403 | GetSystemHealth409 | GetSystemHealth500
+    | GetSystemHealth401
+    | GetSystemHealth403
+    | GetSystemHealth409
+    | GetSystemHealth500
+    | GetSystemHealth503
   >,
 >(
   options?: {
@@ -177,7 +202,11 @@ export function useGetSystemHealthSuspense<
 export function useGetSystemHealthSuspense<
   TData = Awaited<ReturnType<typeof getSystemHealth>>,
   TError = ErrorType<
-    GetSystemHealth401 | GetSystemHealth403 | GetSystemHealth409 | GetSystemHealth500
+    | GetSystemHealth401
+    | GetSystemHealth403
+    | GetSystemHealth409
+    | GetSystemHealth500
+    | GetSystemHealth503
   >,
 >(
   options?: {
@@ -195,7 +224,11 @@ export function useGetSystemHealthSuspense<
 export function useGetSystemHealthSuspense<
   TData = Awaited<ReturnType<typeof getSystemHealth>>,
   TError = ErrorType<
-    GetSystemHealth401 | GetSystemHealth403 | GetSystemHealth409 | GetSystemHealth500
+    | GetSystemHealth401
+    | GetSystemHealth403
+    | GetSystemHealth409
+    | GetSystemHealth500
+    | GetSystemHealth503
   >,
 >(
   options?: {
@@ -236,7 +269,11 @@ export const getCheckSystemHealthMutationKey = () => ["checkSystemHealth"] as co
 
 export const getCheckSystemHealthMutationOptions = <
   TError = ErrorType<
-    CheckSystemHealth401 | CheckSystemHealth403 | CheckSystemHealth409 | CheckSystemHealth500
+    | CheckSystemHealth401
+    | CheckSystemHealth403
+    | CheckSystemHealth409
+    | CheckSystemHealth500
+    | CheckSystemHealth503
   >,
   TContext = unknown,
 >(options?: {
@@ -267,7 +304,11 @@ export type CheckSystemHealthMutationResult = NonNullable<
 >;
 
 export type CheckSystemHealthMutationError = ErrorType<
-  CheckSystemHealth401 | CheckSystemHealth403 | CheckSystemHealth409 | CheckSystemHealth500
+  | CheckSystemHealth401
+  | CheckSystemHealth403
+  | CheckSystemHealth409
+  | CheckSystemHealth500
+  | CheckSystemHealth503
 >;
 
 /**
@@ -275,7 +316,11 @@ export type CheckSystemHealthMutationError = ErrorType<
  */
 export const useCheckSystemHealth = <
   TError = ErrorType<
-    CheckSystemHealth401 | CheckSystemHealth403 | CheckSystemHealth409 | CheckSystemHealth500
+    | CheckSystemHealth401
+    | CheckSystemHealth403
+    | CheckSystemHealth409
+    | CheckSystemHealth500
+    | CheckSystemHealth503
   >,
   TContext = unknown,
 >(
@@ -315,7 +360,11 @@ export const getGetHealthSettingsQueryKey = () => {
 export const getGetHealthSettingsSuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof getHealthSettings>>,
   TError = ErrorType<
-    GetHealthSettings401 | GetHealthSettings403 | GetHealthSettings409 | GetHealthSettings500
+    | GetHealthSettings401
+    | GetHealthSettings403
+    | GetHealthSettings409
+    | GetHealthSettings500
+    | GetHealthSettings503
   >,
 >(options?: {
   query?: Partial<
@@ -345,13 +394,21 @@ export type GetHealthSettingsSuspenseQueryResult = NonNullable<
   Awaited<ReturnType<typeof getHealthSettings>>
 >;
 export type GetHealthSettingsSuspenseQueryError = ErrorType<
-  GetHealthSettings401 | GetHealthSettings403 | GetHealthSettings409 | GetHealthSettings500
+  | GetHealthSettings401
+  | GetHealthSettings403
+  | GetHealthSettings409
+  | GetHealthSettings500
+  | GetHealthSettings503
 >;
 
 export function useGetHealthSettingsSuspense<
   TData = Awaited<ReturnType<typeof getHealthSettings>>,
   TError = ErrorType<
-    GetHealthSettings401 | GetHealthSettings403 | GetHealthSettings409 | GetHealthSettings500
+    | GetHealthSettings401
+    | GetHealthSettings403
+    | GetHealthSettings409
+    | GetHealthSettings500
+    | GetHealthSettings503
   >,
 >(
   options: {
@@ -365,7 +422,11 @@ export function useGetHealthSettingsSuspense<
 export function useGetHealthSettingsSuspense<
   TData = Awaited<ReturnType<typeof getHealthSettings>>,
   TError = ErrorType<
-    GetHealthSettings401 | GetHealthSettings403 | GetHealthSettings409 | GetHealthSettings500
+    | GetHealthSettings401
+    | GetHealthSettings403
+    | GetHealthSettings409
+    | GetHealthSettings500
+    | GetHealthSettings503
   >,
 >(
   options?: {
@@ -379,7 +440,11 @@ export function useGetHealthSettingsSuspense<
 export function useGetHealthSettingsSuspense<
   TData = Awaited<ReturnType<typeof getHealthSettings>>,
   TError = ErrorType<
-    GetHealthSettings401 | GetHealthSettings403 | GetHealthSettings409 | GetHealthSettings500
+    | GetHealthSettings401
+    | GetHealthSettings403
+    | GetHealthSettings409
+    | GetHealthSettings500
+    | GetHealthSettings503
   >,
 >(
   options?: {
@@ -397,7 +462,11 @@ export function useGetHealthSettingsSuspense<
 export function useGetHealthSettingsSuspense<
   TData = Awaited<ReturnType<typeof getHealthSettings>>,
   TError = ErrorType<
-    GetHealthSettings401 | GetHealthSettings403 | GetHealthSettings409 | GetHealthSettings500
+    | GetHealthSettings401
+    | GetHealthSettings403
+    | GetHealthSettings409
+    | GetHealthSettings500
+    | GetHealthSettings503
   >,
 >(
   options?: {
@@ -465,6 +534,7 @@ export const getUpdateHealthSettingsMutationOptions = <
     | UpdateHealthSettings409
     | UpdateHealthSettings422
     | UpdateHealthSettings500
+    | UpdateHealthSettings503
   >,
   TContext = unknown,
 >(options?: {
@@ -510,6 +580,7 @@ export type UpdateHealthSettingsMutationError = ErrorType<
   | UpdateHealthSettings409
   | UpdateHealthSettings422
   | UpdateHealthSettings500
+  | UpdateHealthSettings503
 >;
 export type UpdateHealthSettingsMutationVariables = { data: HealthSettingsInputBody };
 
@@ -523,6 +594,7 @@ export const useUpdateHealthSettings = <
     | UpdateHealthSettings409
     | UpdateHealthSettings422
     | UpdateHealthSettings500
+    | UpdateHealthSettings503
   >,
   TContext = unknown,
 >(
@@ -582,6 +654,7 @@ export const getDeleteHealthVolumeMutationOptions = <
     | DeleteHealthVolume409
     | DeleteHealthVolume422
     | DeleteHealthVolume500
+    | DeleteHealthVolume503
   >,
   TContext = unknown,
 >(options?: {
@@ -627,6 +700,7 @@ export type DeleteHealthVolumeMutationError = ErrorType<
   | DeleteHealthVolume409
   | DeleteHealthVolume422
   | DeleteHealthVolume500
+  | DeleteHealthVolume503
 >;
 export type DeleteHealthVolumeMutationVariables = { params: DeleteHealthVolumeParams };
 
@@ -640,6 +714,7 @@ export const useDeleteHealthVolume = <
     | DeleteHealthVolume409
     | DeleteHealthVolume422
     | DeleteHealthVolume500
+    | DeleteHealthVolume503
   >,
   TContext = unknown,
 >(
@@ -684,7 +759,11 @@ export const getListHealthVolumesQueryKey = () => {
 export const getListHealthVolumesSuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof listHealthVolumes>>,
   TError = ErrorType<
-    ListHealthVolumes401 | ListHealthVolumes403 | ListHealthVolumes409 | ListHealthVolumes500
+    | ListHealthVolumes401
+    | ListHealthVolumes403
+    | ListHealthVolumes409
+    | ListHealthVolumes500
+    | ListHealthVolumes503
   >,
 >(options?: {
   query?: Partial<
@@ -714,13 +793,21 @@ export type ListHealthVolumesSuspenseQueryResult = NonNullable<
   Awaited<ReturnType<typeof listHealthVolumes>>
 >;
 export type ListHealthVolumesSuspenseQueryError = ErrorType<
-  ListHealthVolumes401 | ListHealthVolumes403 | ListHealthVolumes409 | ListHealthVolumes500
+  | ListHealthVolumes401
+  | ListHealthVolumes403
+  | ListHealthVolumes409
+  | ListHealthVolumes500
+  | ListHealthVolumes503
 >;
 
 export function useListHealthVolumesSuspense<
   TData = Awaited<ReturnType<typeof listHealthVolumes>>,
   TError = ErrorType<
-    ListHealthVolumes401 | ListHealthVolumes403 | ListHealthVolumes409 | ListHealthVolumes500
+    | ListHealthVolumes401
+    | ListHealthVolumes403
+    | ListHealthVolumes409
+    | ListHealthVolumes500
+    | ListHealthVolumes503
   >,
 >(
   options: {
@@ -734,7 +821,11 @@ export function useListHealthVolumesSuspense<
 export function useListHealthVolumesSuspense<
   TData = Awaited<ReturnType<typeof listHealthVolumes>>,
   TError = ErrorType<
-    ListHealthVolumes401 | ListHealthVolumes403 | ListHealthVolumes409 | ListHealthVolumes500
+    | ListHealthVolumes401
+    | ListHealthVolumes403
+    | ListHealthVolumes409
+    | ListHealthVolumes500
+    | ListHealthVolumes503
   >,
 >(
   options?: {
@@ -748,7 +839,11 @@ export function useListHealthVolumesSuspense<
 export function useListHealthVolumesSuspense<
   TData = Awaited<ReturnType<typeof listHealthVolumes>>,
   TError = ErrorType<
-    ListHealthVolumes401 | ListHealthVolumes403 | ListHealthVolumes409 | ListHealthVolumes500
+    | ListHealthVolumes401
+    | ListHealthVolumes403
+    | ListHealthVolumes409
+    | ListHealthVolumes500
+    | ListHealthVolumes503
   >,
 >(
   options?: {
@@ -766,7 +861,11 @@ export function useListHealthVolumesSuspense<
 export function useListHealthVolumesSuspense<
   TData = Awaited<ReturnType<typeof listHealthVolumes>>,
   TError = ErrorType<
-    ListHealthVolumes401 | ListHealthVolumes403 | ListHealthVolumes409 | ListHealthVolumes500
+    | ListHealthVolumes401
+    | ListHealthVolumes403
+    | ListHealthVolumes409
+    | ListHealthVolumes500
+    | ListHealthVolumes503
   >,
 >(
   options?: {
@@ -835,6 +934,7 @@ export const getUpdateHealthVolumeMutationOptions = <
     | UpdateHealthVolume409
     | UpdateHealthVolume422
     | UpdateHealthVolume500
+    | UpdateHealthVolume503
   >,
   TContext = unknown,
 >(options?: {
@@ -881,6 +981,7 @@ export type UpdateHealthVolumeMutationError = ErrorType<
   | UpdateHealthVolume409
   | UpdateHealthVolume422
   | UpdateHealthVolume500
+  | UpdateHealthVolume503
 >;
 export type UpdateHealthVolumeMutationVariables = { data: HealthVolumeInputBody };
 
@@ -895,6 +996,7 @@ export const useUpdateHealthVolume = <
     | UpdateHealthVolume409
     | UpdateHealthVolume422
     | UpdateHealthVolume500
+    | UpdateHealthVolume503
   >,
   TContext = unknown,
 >(
@@ -943,6 +1045,7 @@ export const getCheckHealthCategoryMutationOptions = <
     | CheckHealthCategory409
     | CheckHealthCategory422
     | CheckHealthCategory500
+    | CheckHealthCategory503
   >,
   TContext = unknown,
 >(options?: {
@@ -989,6 +1092,7 @@ export type CheckHealthCategoryMutationError = ErrorType<
   | CheckHealthCategory409
   | CheckHealthCategory422
   | CheckHealthCategory500
+  | CheckHealthCategory503
 >;
 export type CheckHealthCategoryMutationVariables = { category: string };
 
@@ -1003,6 +1107,7 @@ export const useCheckHealthCategory = <
     | CheckHealthCategory409
     | CheckHealthCategory422
     | CheckHealthCategory500
+    | CheckHealthCategory503
   >,
   TContext = unknown,
 >(
@@ -1052,6 +1157,7 @@ export const getCheckHealthItemMutationOptions = <
     | CheckHealthItem409
     | CheckHealthItem422
     | CheckHealthItem500
+    | CheckHealthItem503
   >,
   TContext = unknown,
 >(options?: {
@@ -1098,6 +1204,7 @@ export type CheckHealthItemMutationError = ErrorType<
   | CheckHealthItem409
   | CheckHealthItem422
   | CheckHealthItem500
+  | CheckHealthItem503
 >;
 export type CheckHealthItemMutationVariables = { category: string; key: string };
 
@@ -1112,6 +1219,7 @@ export const useCheckHealthItem = <
     | CheckHealthItem409
     | CheckHealthItem422
     | CheckHealthItem500
+    | CheckHealthItem503
   >,
   TContext = unknown,
 >(

@@ -162,7 +162,8 @@ func TestTheNodesSettingsAreSettingFields(t *testing.T) {
 	s := ownertest.Serve(t, lib, func(r *api.Router) { nodesapi.Routes(r, roster{ns}) })
 	fields := func(lifetime, grace int64) string {
 		return fmt.Sprintf(`{"joinCodeLifetime":{"key":"nodes.joinCodeLifetime","label":"Join Code lifetime","source":"database","applies":"live","isDefault":%t,"pendingRestart":false,"kind":"duration","value":%d,"running":%d,"default":3600,"min":600,"max":604800,"step":60},`+
-			`"offlineGrace":{"key":"nodes.offlineGrace","label":"Offline grace","source":"database","applies":"live","isDefault":%t,"pendingRestart":false,"kind":"duration","value":%d,"running":%d,"default":900,"min":60,"max":86400,"step":60}}`,
+			`"offlineGrace":{"key":"nodes.offlineGrace","label":"Offline grace","source":"database","applies":"live","isDefault":%t,"pendingRestart":false,"kind":"duration","value":%d,"running":%d,"default":900,"min":60,"max":86400,"step":60},`+
+			`"timeZone":{"key":"","label":"","source":"","applies":"","isDefault":false,"pendingRestart":false,"kind":"","value":"","running":"","default":"","clock":""}}`,
 			lifetime == 3600, lifetime, lifetime, grace == 900, grace, grace)
 	}
 	const path = "/api/v1/nodes/settings"

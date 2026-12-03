@@ -13,6 +13,7 @@ import type {
   GetCounts403,
   GetCounts409,
   GetCounts500,
+  GetCounts503,
   ShellCounts,
 } from "../../model";
 
@@ -56,7 +57,7 @@ export const getGetCountsQueryKey = () => {
 
 export const getGetCountsSuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof getCounts>>,
-  TError = ErrorType<GetCounts401 | GetCounts403 | GetCounts409 | GetCounts500>,
+  TError = ErrorType<GetCounts401 | GetCounts403 | GetCounts409 | GetCounts500 | GetCounts503>,
 >(options?: {
   query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getCounts>>, TError, TData>>;
   request?: SecondParameter<typeof apiFetch>;
@@ -81,12 +82,12 @@ export const getGetCountsSuspenseQueryOptions = <
 
 export type GetCountsSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof getCounts>>>;
 export type GetCountsSuspenseQueryError = ErrorType<
-  GetCounts401 | GetCounts403 | GetCounts409 | GetCounts500
+  GetCounts401 | GetCounts403 | GetCounts409 | GetCounts500 | GetCounts503
 >;
 
 export function useGetCountsSuspense<
   TData = Awaited<ReturnType<typeof getCounts>>,
-  TError = ErrorType<GetCounts401 | GetCounts403 | GetCounts409 | GetCounts500>,
+  TError = ErrorType<GetCounts401 | GetCounts403 | GetCounts409 | GetCounts500 | GetCounts503>,
 >(
   options: {
     query: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getCounts>>, TError, TData>>;
@@ -96,7 +97,7 @@ export function useGetCountsSuspense<
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useGetCountsSuspense<
   TData = Awaited<ReturnType<typeof getCounts>>,
-  TError = ErrorType<GetCounts401 | GetCounts403 | GetCounts409 | GetCounts500>,
+  TError = ErrorType<GetCounts401 | GetCounts403 | GetCounts409 | GetCounts500 | GetCounts503>,
 >(
   options?: {
     query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getCounts>>, TError, TData>>;
@@ -106,7 +107,7 @@ export function useGetCountsSuspense<
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useGetCountsSuspense<
   TData = Awaited<ReturnType<typeof getCounts>>,
-  TError = ErrorType<GetCounts401 | GetCounts403 | GetCounts409 | GetCounts500>,
+  TError = ErrorType<GetCounts401 | GetCounts403 | GetCounts409 | GetCounts500 | GetCounts503>,
 >(
   options?: {
     query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getCounts>>, TError, TData>>;
@@ -120,7 +121,7 @@ export function useGetCountsSuspense<
 
 export function useGetCountsSuspense<
   TData = Awaited<ReturnType<typeof getCounts>>,
-  TError = ErrorType<GetCounts401 | GetCounts403 | GetCounts409 | GetCounts500>,
+  TError = ErrorType<GetCounts401 | GetCounts403 | GetCounts409 | GetCounts500 | GetCounts503>,
 >(
   options?: {
     query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getCounts>>, TError, TData>>;

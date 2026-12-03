@@ -27,6 +27,7 @@ import type {
   SettingSwitchField,
   SettingTemplateField,
   SettingWindowField,
+  SettingZoneField,
   SettingsOutputBody,
 } from "../../model";
 
@@ -925,6 +926,37 @@ export const getGetNotificationSettingsResponseSettingLimitFieldMock = (
   ...overrideResponse,
 });
 
+export const getGetNotificationSettingsResponseSettingZoneFieldMock = (
+  overrideResponse: Partial<SettingZoneField> = {},
+): SettingZoneField => ({
+  ...{
+    applies: faker.helpers.arrayElement(["live", "restart"] as const),
+    clock: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    default: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    ...(faker.datatype.boolean()
+      ? { defaultFrom: faker.string.alpha({ length: { min: 10, max: 20 } }) }
+      : {}),
+    isDefault: faker.datatype.boolean(),
+    key: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    kind: faker.helpers.arrayElement(["zone"] as const),
+    label: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    ...(faker.datatype.boolean()
+      ? { lockedBy: faker.string.alpha({ length: { min: 10, max: 20 } }) }
+      : {}),
+    pendingRestart: faker.datatype.boolean(),
+    running: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    source: faker.helpers.arrayElement([
+      "database",
+      "default",
+      "config.yaml",
+      ".env",
+      "env",
+    ] as const),
+    value: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  },
+  ...overrideResponse,
+});
+
 export const getGetNotificationSettingsResponseMock = (
   overrideResponse: Partial<Extract<SettingsOutputBody, object>> = {},
 ): SettingsOutputBody => ({
@@ -946,6 +978,7 @@ export const getGetNotificationSettingsResponseMock = (
       { ...getGetNotificationSettingsResponseSettingSizeFieldMock() },
       { ...getGetNotificationSettingsResponseSettingIPFieldMock() },
       { ...getGetNotificationSettingsResponseSettingLimitFieldMock() },
+      { ...getGetNotificationSettingsResponseSettingZoneFieldMock() },
     ]),
   ),
   ...overrideResponse,
@@ -1532,6 +1565,37 @@ export const getUpdateNotificationSettingsResponseSettingLimitFieldMock = (
   ...overrideResponse,
 });
 
+export const getUpdateNotificationSettingsResponseSettingZoneFieldMock = (
+  overrideResponse: Partial<SettingZoneField> = {},
+): SettingZoneField => ({
+  ...{
+    applies: faker.helpers.arrayElement(["live", "restart"] as const),
+    clock: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    default: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    ...(faker.datatype.boolean()
+      ? { defaultFrom: faker.string.alpha({ length: { min: 10, max: 20 } }) }
+      : {}),
+    isDefault: faker.datatype.boolean(),
+    key: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    kind: faker.helpers.arrayElement(["zone"] as const),
+    label: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    ...(faker.datatype.boolean()
+      ? { lockedBy: faker.string.alpha({ length: { min: 10, max: 20 } }) }
+      : {}),
+    pendingRestart: faker.datatype.boolean(),
+    running: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    source: faker.helpers.arrayElement([
+      "database",
+      "default",
+      "config.yaml",
+      ".env",
+      "env",
+    ] as const),
+    value: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  },
+  ...overrideResponse,
+});
+
 export const getUpdateNotificationSettingsResponseMock = (
   overrideResponse: Partial<Extract<SettingsOutputBody, object>> = {},
 ): SettingsOutputBody => ({
@@ -1553,6 +1617,7 @@ export const getUpdateNotificationSettingsResponseMock = (
       { ...getUpdateNotificationSettingsResponseSettingSizeFieldMock() },
       { ...getUpdateNotificationSettingsResponseSettingIPFieldMock() },
       { ...getUpdateNotificationSettingsResponseSettingLimitFieldMock() },
+      { ...getUpdateNotificationSettingsResponseSettingZoneFieldMock() },
     ]),
   ),
   ...overrideResponse,

@@ -276,15 +276,114 @@ func TestAnUpdateAdvancesToTheRestoreThatRollsItBack(t *testing.T) {
 }
 
 func TestABegunRecordRefusesASecondOp(t *testing.T) {
-	d := lifecycle.Dir{Path: t.TempDir()}
-	if err := d.Begin(restore()); err != nil {
-		t.Fatal(err)
+	sending := func() lifecycle.Op {
+		return &lifecycle.Handover{ID: "h1", Send: &lifecycle.Send{Stage: lifecycle.SendPausing, Self: "n1"}}
 	}
-	if err := d.Begin(&lifecycle.Wipe{Stage: lifecycle.Deleting}); !errors.Is(err, lifecycle.ErrBusy) {
-		t.Fatalf("second Begin = %v, want ErrBusy", err)
+	updating := func() lifecycle.Op {
+		return &lifecycle.Update{ID: "u1", Cause: lifecycle.CauseNow, Stage: lifecycle.Quiescing}
 	}
-	if got, _, err := d.Read(); err != nil || !reflect.DeepEqual(got, restore()) {
-		t.Fatalf("record after a refused Begin = %+v, %v; want the first", got, err)
+	for _, c := range []struct {
+		name          string
+		first, second func() lifecycle.Op
+	}{
+		{"a wipe during a restore", func() lifecycle.Op { return restore() }, func() lifecycle.Op { return &lifecycle.Wipe{Stage: lifecycle.Deleting} }},
+		{"an update during a handover", sending, updating},
+		{"a handover during an update", updating, sending},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			d := lifecycle.Dir{Path: t.TempDir()}
+			if err := d.Begin(c.first()); err != nil {
+				t.Fatal(err)
+			}
+			if err := d.Begin(c.second()); !errors.Is(err, lifecycle.ErrBusy) {
+				t.Fatalf("second Begin = %v, want ErrBusy", err)
+			}
+			if got, _, err := d.Read(); err != nil || !reflect.DeepEqual(got, c.first()) {
+				t.Fatalf("record after a refused Begin = %+v, %v; want the first", got, err)
+			}
+		})
+	}
+}
+
+func handover(half string) string {
+	return fmt.Sprintf(`{"format": 1, "op": "handover", "handover": {"id": "h1", "peer": {"nodeId": "n2"}, %s}}`, half)
+}
+
+// TestAHandoverRecordChecks reads handover records, refusing those whose
+// half or stage a start can't act on.
+func TestAHandoverRecordChecks(t *testing.T) {
+	const commit = `"commit": {"notice": "AQ==", "signature": "Ag==", "generation": 3, "entries": []}`
+	for _, c := range []struct {
+		name    string
+		half    string
+		refused bool
+	}{
+		{"both halves", `"send": {"stage": "shipping"}, "receive": {"stage": "receiving"}`, true},
+		{"neither half", `"at": "2026-12-01T04:00:00Z"`, true},
+		{"a sender at a receiver's stage", `"send": {"stage": "staged"}`, true},
+		{"a receiver at a sender's stage", `"receive": {"stage": "shipping"}`, true},
+		{"a committed send without its commit", `"send": {"stage": "committed"}`, true},
+		{"a stepping down send without its commit", `"send": {"stage": "stepping-down"}`, true},
+		{"an aborted send without a reason", `"send": {"stage": "aborted"}`, true},
+		{"a reason before the send ended", `"send": {"stage": "shipping", "reason": "stalled"}`, true},
+		{"an unknown reason", `"send": {"stage": "aborted", "reason": "gave_up"}`, true},
+		{"a swapping receive without its generation", `"receive": {"stage": "swapping"}`, true},
+		{"a swapping back receive without its generation", `"receive": {"stage": "swapping-back"}`, true},
+		{"a committed send", `"send": {"stage": "committed", ` + commit + `}`, false},
+		{"an abandoned send", `"send": {"stage": "abandoned", ` + commit + `, "reason": "abandoned", "endedBy": "Sam"}`, false},
+		{"a staged receive", `"receive": {"stage": "staged", "from": "/backups", "size": 5}`, false},
+		{"a swapped receive", `"receive": {"stage": "swapped", "generation": 4}`, false},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			d := lifecycle.Dir{Path: t.TempDir()}
+			write(t, d.Path, lifecycle.FileName, handover(c.half))
+			op, ok, err := d.Read()
+			if refused := errors.As(err, new(*lifecycle.RefusedError)); refused != c.refused || !c.refused && (!ok || err != nil) {
+				t.Fatalf("read %s = %v, %v; want refused %v", c.half, ok, err, c.refused)
+			}
+			if _, isHandover := op.(*lifecycle.Handover); !c.refused && !isHandover {
+				t.Fatalf("read %T, want a handover", op)
+			}
+		})
+	}
+}
+
+// TestAsidePairing runs each pairing step from both sides of its rename,
+// as a start stopped before or after it finds the dir, and again once
+// done. Each converges on the one file with pairing.json's bytes. On
+// Windows the rename meets pairing.json open for reading and retries.
+func TestAsidePairing(t *testing.T) {
+	const pairing, aside = lifecycle.PairingFile, lifecycle.PairingFile + lifecycle.PairingAside
+	for _, c := range []struct {
+		name   string
+		step   func(lifecycle.Dir) error
+		starts []string
+		want   map[string]string
+	}{
+		{"aside", lifecycle.Dir.AsidePairing, []string{pairing, aside}, map[string]string{aside: "pairing"}},
+		{"restore", lifecycle.Dir.RestorePairing, []string{aside, pairing}, map[string]string{pairing: "pairing"}},
+		{"drop", lifecycle.Dir.DropAsidePairing, []string{aside, ""}, map[string]string{}},
+	} {
+		for _, start := range c.starts {
+			t.Run(c.name+" from "+start, func(t *testing.T) {
+				d := lifecycle.Dir{Path: t.TempDir(), Retry: 30 * time.Second}
+				write(t, d.Path, "node.key", "key")
+				if start != "" {
+					write(t, d.Path, start, "pairing")
+					holdForAMoment(t, filepath.Join(d.Path, start))
+				}
+				for range 2 {
+					if err := c.step(d); err != nil {
+						t.Fatal(err)
+					}
+				}
+				want := maps.Clone(c.want)
+				want["node.key"] = "key"
+				if got := contents(t, d.Path); !maps.Equal(got, want) {
+					t.Fatalf("dir = %v, want %v", got, want)
+				}
+			})
+		}
 	}
 }
 
@@ -311,7 +410,7 @@ func TestReadRefusesOnlyARecordThisBinaryCantResume(t *testing.T) {
 		refused bool
 	}{
 		{"newer format", `{"format": 2, "op": "update", "update": {}}`, true},
-		{"unknown op", `{"format": 1, "op": "handover", "handover": {}}`, true},
+		{"unknown op", `{"format": 1, "op": "gone-op", "gone-op": {}}`, true},
 		{"unknown field", `{"format": 1, "op": "wipe", "wipe": {"stage": "deleting", "joinCode": ""}, "address": "x"}`, true},
 		{"unknown stage", `{"format": 1, "op": "wipe", "wipe": {"stage": "backed-up", "joinCode": ""}}`, true},
 		{"another op's body", `{"format": 1, "op": "wipe", "restore": {}}`, true},
@@ -332,6 +431,7 @@ func TestReadRefusesOnlyARecordThisBinaryCantResume(t *testing.T) {
 		{"unknown rollback reason", rolledBack("automatic_rollback", "", rollback("gave_up", "null")), true},
 		{"unknown field inside update", update("trial", "now", `, "attempts": 1, "handover": "x"`), false},
 		{"unknown field inside restore", rolledBack("manual_rollback", "b", `{"runId": "u1", "cause": "rollback", "reason": "admin", "by": "sam", "byName": "Sam"}`), false},
+		{"unknown field inside handover", handover(`"receive": {"stage": "staged", "from": "/backups", "size": 5, "resumeAt": 4}`), false},
 		{"unknown field inside wipe", `{"format": 1, "op": "wipe", "wipe": {"stage": "deleting", "joinCode": "", "address": "x"}}`, false},
 		{"a full folder on a failed Backup", rolledBack("automatic_rollback", "", rollback("backup_failed", fullFolder)), false},
 		{"a failed trial through its Backup", rolledBack("automatic_rollback", "b", rollback("trial_failed", "null")), false},
@@ -434,4 +534,16 @@ func TestAReadDuringReplacesAndFinishesSeesARecordOrNone(t *testing.T) {
 			t.Fatalf("read while the record changes: %v", err)
 		}
 	}
+}
+
+// holdForAMoment keeps path open for reading for 100ms, which on Windows
+// fails a rename or delete of it until the retry outlasts the hold.
+func holdForAMoment(t *testing.T, path string) {
+	t.Helper()
+	held, err := os.Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	release := time.AfterFunc(100*time.Millisecond, func() { _ = held.Close() })
+	t.Cleanup(func() { release.Stop(); _ = held.Close() })
 }

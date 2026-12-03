@@ -44,3 +44,9 @@ DELETE FROM artwork_entry WHERE hash IS NULL AND retry_at <= sqlc.arg(now);
 
 -- name: ListBlobs :many
 SELECT hash FROM artwork_blob ORDER BY hash;
+
+-- name: DeleteEntries :exec
+DELETE FROM artwork_entry;
+
+-- name: DeleteBlobs :exec
+DELETE FROM artwork_blob;

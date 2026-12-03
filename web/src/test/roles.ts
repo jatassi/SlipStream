@@ -71,6 +71,8 @@ export const homeSeat: NodesBoardNode = {
   ],
   probes: [],
   suggested: ["searching", "downloading"],
+  warnings: { redirects: [] },
+  hasLiveWorker: false,
 };
 
 export const seedboxSeat: NodesBoardNode = {
@@ -88,6 +90,8 @@ export const seedboxSeat: NodesBoardNode = {
   ],
   probes: [{ probe: "engine-starts", fit: "fits", at: "2026-10-12T10:00:00Z" }],
   suggested: ["searching", "downloading"],
+  warnings: { redirects: [] },
+  hasLiveWorker: false,
 };
 
 export const board = (...nodes: NodesBoardNode[]): NodesRoleBoard => ({

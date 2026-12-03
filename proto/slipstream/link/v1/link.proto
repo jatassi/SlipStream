@@ -78,6 +78,9 @@ message SupersededProof {
 message HelloRequest {
   NodeInfo node = 1;
   Superseded superseded = 2;
+  // redirect is a Controller's notice to a Worker it dials: the Worker
+  // follows it when it pins the dialer, then refuses the session.
+  Redirect redirect = 3;
 }
 
 message HelloResponse {
@@ -91,6 +94,8 @@ message HelloResponse {
 
 message Welcome {
   NodeInfo node = 1;
+  // The Controller's generation, 0 from a Worker or a paused Node.
+  uint64 controller_generation = 2;
 }
 
 message Superseded {
@@ -101,7 +106,8 @@ message Superseded {
   bytes proof = 3;
 }
 
-// notice is a serialized HandoverNotice, Ed25519-signed by the old key.
+// notice is a serialized HandoverNotice, Ed25519-signed by the old key over
+// "slipstream handover notice v1\0" + notice.
 message Redirect {
   bytes notice = 1;
   bytes signature = 2;
@@ -111,6 +117,8 @@ message HandoverNotice {
   bytes new_key = 1;
   PeerAddresses addresses = 2;
   int64 issued_at_unix_micro = 3;
+  string name = 4;
+  uint64 generation = 5;
 }
 
 message Refused {

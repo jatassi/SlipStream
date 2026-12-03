@@ -7,6 +7,7 @@ export * from "./files/files.zod.ts";
 export * from "./firstrun/firstrun.zod.ts";
 export * from "./formats/formats.zod.ts";
 export * from "./grabs/grabs.zod.ts";
+export * from "./handover/handover.zod.ts";
 export * from "./health/health.zod.ts";
 export * from "./history/history.zod.ts";
 export * from "./home/home.zod.ts";

@@ -35,6 +35,19 @@ const nodeSettings = (offlineGrace: number): NodesSettings => ({
     min: 60,
     max: 86_400,
   },
+  timeZone: {
+    key: "nodes.timeZone",
+    label: "Time zone",
+    source: "database",
+    applies: "live",
+    isDefault: true,
+    pendingRestart: false,
+    kind: "zone",
+    value: "",
+    running: "",
+    default: "",
+    clock: "UTC",
+  },
 });
 
 test("Nodes shows the Join Code lifetime and the offline grace, and saves the grace in seconds", async () => {

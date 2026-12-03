@@ -8,7 +8,7 @@ import type {
   UseSuspenseQueryResult,
 } from "@tanstack/react-query";
 
-import type { GetServing409, GetServing500, ServingWorker } from "../../model";
+import type { GetServing409, GetServing500, GetServing503, ServingWorker } from "../../model";
 
 import { apiFetch } from "../../../fetch.ts";
 import type { ErrorType } from "../../../fetch.ts";
@@ -52,7 +52,7 @@ export const getGetServingQueryKey = () => {
 
 export const getGetServingSuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof getServing>>,
-  TError = ErrorType<GetServing409 | GetServing500>,
+  TError = ErrorType<GetServing409 | GetServing500 | GetServing503>,
 >(options?: {
   query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getServing>>, TError, TData>>;
   request?: SecondParameter<typeof apiFetch>;
@@ -76,11 +76,11 @@ export const getGetServingSuspenseQueryOptions = <
 };
 
 export type GetServingSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof getServing>>>;
-export type GetServingSuspenseQueryError = ErrorType<GetServing409 | GetServing500>;
+export type GetServingSuspenseQueryError = ErrorType<GetServing409 | GetServing500 | GetServing503>;
 
 export function useGetServingSuspense<
   TData = Awaited<ReturnType<typeof getServing>>,
-  TError = ErrorType<GetServing409 | GetServing500>,
+  TError = ErrorType<GetServing409 | GetServing500 | GetServing503>,
 >(
   options: {
     query: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getServing>>, TError, TData>>;
@@ -90,7 +90,7 @@ export function useGetServingSuspense<
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useGetServingSuspense<
   TData = Awaited<ReturnType<typeof getServing>>,
-  TError = ErrorType<GetServing409 | GetServing500>,
+  TError = ErrorType<GetServing409 | GetServing500 | GetServing503>,
 >(
   options?: {
     query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getServing>>, TError, TData>>;
@@ -100,7 +100,7 @@ export function useGetServingSuspense<
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useGetServingSuspense<
   TData = Awaited<ReturnType<typeof getServing>>,
-  TError = ErrorType<GetServing409 | GetServing500>,
+  TError = ErrorType<GetServing409 | GetServing500 | GetServing503>,
 >(
   options?: {
     query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getServing>>, TError, TData>>;
@@ -114,7 +114,7 @@ export function useGetServingSuspense<
 
 export function useGetServingSuspense<
   TData = Awaited<ReturnType<typeof getServing>>,
-  TError = ErrorType<GetServing409 | GetServing500>,
+  TError = ErrorType<GetServing409 | GetServing500 | GetServing503>,
 >(
   options?: {
     query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getServing>>, TError, TData>>;

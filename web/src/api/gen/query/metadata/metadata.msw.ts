@@ -25,6 +25,7 @@ import type {
   SettingSwitchField,
   SettingTemplateField,
   SettingWindowField,
+  SettingZoneField,
 } from "../../model";
 
 export const getGetContentTypeRefreshResponseMock = (
@@ -830,6 +831,37 @@ export const getGetMetadataSettingsResponseSettingLimitFieldMock = (
   ...overrideResponse,
 });
 
+export const getGetMetadataSettingsResponseSettingZoneFieldMock = (
+  overrideResponse: Partial<SettingZoneField> = {},
+): SettingZoneField => ({
+  ...{
+    applies: faker.helpers.arrayElement(["live", "restart"] as const),
+    clock: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    default: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    ...(faker.datatype.boolean()
+      ? { defaultFrom: faker.string.alpha({ length: { min: 10, max: 20 } }) }
+      : {}),
+    isDefault: faker.datatype.boolean(),
+    key: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    kind: faker.helpers.arrayElement(["zone"] as const),
+    label: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    ...(faker.datatype.boolean()
+      ? { lockedBy: faker.string.alpha({ length: { min: 10, max: 20 } }) }
+      : {}),
+    pendingRestart: faker.datatype.boolean(),
+    running: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    source: faker.helpers.arrayElement([
+      "database",
+      "default",
+      "config.yaml",
+      ".env",
+      "env",
+    ] as const),
+    value: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  },
+  ...overrideResponse,
+});
+
 export const getGetMetadataSettingsResponseMock = (
   overrideResponse: Partial<Extract<MetadataSettings, object>> = {},
 ): MetadataSettings => ({
@@ -851,6 +883,7 @@ export const getGetMetadataSettingsResponseMock = (
       { ...getGetMetadataSettingsResponseSettingSizeFieldMock() },
       { ...getGetMetadataSettingsResponseSettingIPFieldMock() },
       { ...getGetMetadataSettingsResponseSettingLimitFieldMock() },
+      { ...getGetMetadataSettingsResponseSettingZoneFieldMock() },
     ]),
   ),
   ...overrideResponse,
@@ -1437,6 +1470,37 @@ export const getUpdateMetadataSettingsResponseSettingLimitFieldMock = (
   ...overrideResponse,
 });
 
+export const getUpdateMetadataSettingsResponseSettingZoneFieldMock = (
+  overrideResponse: Partial<SettingZoneField> = {},
+): SettingZoneField => ({
+  ...{
+    applies: faker.helpers.arrayElement(["live", "restart"] as const),
+    clock: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    default: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    ...(faker.datatype.boolean()
+      ? { defaultFrom: faker.string.alpha({ length: { min: 10, max: 20 } }) }
+      : {}),
+    isDefault: faker.datatype.boolean(),
+    key: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    kind: faker.helpers.arrayElement(["zone"] as const),
+    label: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    ...(faker.datatype.boolean()
+      ? { lockedBy: faker.string.alpha({ length: { min: 10, max: 20 } }) }
+      : {}),
+    pendingRestart: faker.datatype.boolean(),
+    running: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    source: faker.helpers.arrayElement([
+      "database",
+      "default",
+      "config.yaml",
+      ".env",
+      "env",
+    ] as const),
+    value: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  },
+  ...overrideResponse,
+});
+
 export const getUpdateMetadataSettingsResponseMock = (
   overrideResponse: Partial<Extract<MetadataSettings, object>> = {},
 ): MetadataSettings => ({
@@ -1458,6 +1522,7 @@ export const getUpdateMetadataSettingsResponseMock = (
       { ...getUpdateMetadataSettingsResponseSettingSizeFieldMock() },
       { ...getUpdateMetadataSettingsResponseSettingIPFieldMock() },
       { ...getUpdateMetadataSettingsResponseSettingLimitFieldMock() },
+      { ...getUpdateMetadataSettingsResponseSettingZoneFieldMock() },
     ]),
   ),
   ...overrideResponse,

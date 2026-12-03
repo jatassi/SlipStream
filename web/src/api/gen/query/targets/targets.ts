@@ -21,29 +21,34 @@ import type {
   CreateCut409,
   CreateCut422,
   CreateCut500,
+  CreateCut503,
   CreateProfile401,
   CreateProfile403,
   CreateProfile404,
   CreateProfile409,
   CreateProfile422,
   CreateProfile500,
+  CreateProfile503,
   CreateTarget401,
   CreateTarget403,
   CreateTarget409,
   CreateTarget422,
   CreateTarget500,
+  CreateTarget503,
   DeleteCut401,
   DeleteCut403,
   DeleteCut404,
   DeleteCut409,
   DeleteCut422,
   DeleteCut500,
+  DeleteCut503,
   DeleteProfile401,
   DeleteProfile403,
   DeleteProfile404,
   DeleteProfile409,
   DeleteProfile422,
   DeleteProfile500,
+  DeleteProfile503,
   DeleteProfileParams,
   DeleteTarget401,
   DeleteTarget403,
@@ -51,58 +56,69 @@ import type {
   DeleteTarget409,
   DeleteTarget422,
   DeleteTarget500,
+  DeleteTarget503,
   DuplicateTarget401,
   DuplicateTarget403,
   DuplicateTarget404,
   DuplicateTarget409,
   DuplicateTarget422,
   DuplicateTarget500,
+  DuplicateTarget503,
   GetProfile401,
   GetProfile403,
   GetProfile404,
   GetProfile409,
   GetProfile422,
   GetProfile500,
+  GetProfile503,
   GetTarget401,
   GetTarget403,
   GetTarget404,
   GetTarget409,
   GetTarget422,
   GetTarget500,
+  GetTarget503,
   GetWorkWants401,
   GetWorkWants403,
   GetWorkWants404,
   GetWorkWants409,
   GetWorkWants422,
   GetWorkWants500,
+  GetWorkWants503,
   ListCuts401,
   ListCuts403,
   ListCuts409,
   ListCuts500,
+  ListCuts503,
   ListProfiles401,
   ListProfiles403,
   ListProfiles409,
   ListProfiles500,
+  ListProfiles503,
   ListQualities401,
   ListQualities403,
   ListQualities409,
   ListQualities500,
+  ListQualities503,
   ListTargets401,
   ListTargets403,
   ListTargets409,
   ListTargets500,
+  ListTargets503,
   MakeDefaultProfile401,
   MakeDefaultProfile403,
   MakeDefaultProfile404,
   MakeDefaultProfile409,
   MakeDefaultProfile422,
   MakeDefaultProfile500,
+  MakeDefaultProfile503,
   SetWorkWants401,
   SetWorkWants403,
   SetWorkWants404,
   SetWorkWants409,
   SetWorkWants422,
   SetWorkWants500,
+  SetWorkWants503,
   SetWorkWantsParams,
   TargetsCut,
   TargetsCutChange,
@@ -127,6 +143,7 @@ import type {
   UpdateCut409,
   UpdateCut422,
   UpdateCut500,
+  UpdateCut503,
   UpdateCutParams,
   UpdateProfile401,
   UpdateProfile403,
@@ -134,6 +151,7 @@ import type {
   UpdateProfile409,
   UpdateProfile422,
   UpdateProfile500,
+  UpdateProfile503,
   UpdateProfileParams,
   UpdateTarget401,
   UpdateTarget403,
@@ -141,6 +159,7 @@ import type {
   UpdateTarget409,
   UpdateTarget422,
   UpdateTarget500,
+  UpdateTarget503,
   UpdateTargetParams,
 } from "../../model";
 
@@ -186,7 +205,7 @@ export const getListCutsQueryKey = () => {
 
 export const getListCutsSuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof listCuts>>,
-  TError = ErrorType<ListCuts401 | ListCuts403 | ListCuts409 | ListCuts500>,
+  TError = ErrorType<ListCuts401 | ListCuts403 | ListCuts409 | ListCuts500 | ListCuts503>,
 >(options?: {
   query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof listCuts>>, TError, TData>>;
   request?: SecondParameter<typeof apiFetch>;
@@ -211,12 +230,12 @@ export const getListCutsSuspenseQueryOptions = <
 
 export type ListCutsSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof listCuts>>>;
 export type ListCutsSuspenseQueryError = ErrorType<
-  ListCuts401 | ListCuts403 | ListCuts409 | ListCuts500
+  ListCuts401 | ListCuts403 | ListCuts409 | ListCuts500 | ListCuts503
 >;
 
 export function useListCutsSuspense<
   TData = Awaited<ReturnType<typeof listCuts>>,
-  TError = ErrorType<ListCuts401 | ListCuts403 | ListCuts409 | ListCuts500>,
+  TError = ErrorType<ListCuts401 | ListCuts403 | ListCuts409 | ListCuts500 | ListCuts503>,
 >(
   options: {
     query: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof listCuts>>, TError, TData>>;
@@ -226,7 +245,7 @@ export function useListCutsSuspense<
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useListCutsSuspense<
   TData = Awaited<ReturnType<typeof listCuts>>,
-  TError = ErrorType<ListCuts401 | ListCuts403 | ListCuts409 | ListCuts500>,
+  TError = ErrorType<ListCuts401 | ListCuts403 | ListCuts409 | ListCuts500 | ListCuts503>,
 >(
   options?: {
     query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof listCuts>>, TError, TData>>;
@@ -236,7 +255,7 @@ export function useListCutsSuspense<
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useListCutsSuspense<
   TData = Awaited<ReturnType<typeof listCuts>>,
-  TError = ErrorType<ListCuts401 | ListCuts403 | ListCuts409 | ListCuts500>,
+  TError = ErrorType<ListCuts401 | ListCuts403 | ListCuts409 | ListCuts500 | ListCuts503>,
 >(
   options?: {
     query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof listCuts>>, TError, TData>>;
@@ -250,7 +269,7 @@ export function useListCutsSuspense<
 
 export function useListCutsSuspense<
   TData = Awaited<ReturnType<typeof listCuts>>,
-  TError = ErrorType<ListCuts401 | ListCuts403 | ListCuts409 | ListCuts500>,
+  TError = ErrorType<ListCuts401 | ListCuts403 | ListCuts409 | ListCuts500 | ListCuts503>,
 >(
   options?: {
     query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof listCuts>>, TError, TData>>;
@@ -309,7 +328,9 @@ export const createCut = async (
 export const getCreateCutMutationKey = () => ["createCut"] as const;
 
 export const getCreateCutMutationOptions = <
-  TError = ErrorType<CreateCut401 | CreateCut403 | CreateCut409 | CreateCut422 | CreateCut500>,
+  TError = ErrorType<
+    CreateCut401 | CreateCut403 | CreateCut409 | CreateCut422 | CreateCut500 | CreateCut503
+  >,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -347,7 +368,7 @@ export const getCreateCutMutationOptions = <
 export type CreateCutMutationResult = NonNullable<Awaited<ReturnType<typeof createCut>>>;
 export type CreateCutMutationBody = TargetsNewCut;
 export type CreateCutMutationError = ErrorType<
-  CreateCut401 | CreateCut403 | CreateCut409 | CreateCut422 | CreateCut500
+  CreateCut401 | CreateCut403 | CreateCut409 | CreateCut422 | CreateCut500 | CreateCut503
 >;
 export type CreateCutMutationVariables = { data: TargetsNewCut };
 
@@ -355,7 +376,9 @@ export type CreateCutMutationVariables = { data: TargetsNewCut };
  * @summary Add a custom cut, keyed by its name's words, which every title parse reads from then on
  */
 export const useCreateCut = <
-  TError = ErrorType<CreateCut401 | CreateCut403 | CreateCut409 | CreateCut422 | CreateCut500>,
+  TError = ErrorType<
+    CreateCut401 | CreateCut403 | CreateCut409 | CreateCut422 | CreateCut500 | CreateCut503
+  >,
   TContext = unknown,
 >(
   options?: {
@@ -397,7 +420,13 @@ export const getDeleteCutMutationKey = () => ["deleteCut"] as const;
 
 export const getDeleteCutMutationOptions = <
   TError = ErrorType<
-    DeleteCut401 | DeleteCut403 | DeleteCut404 | DeleteCut409 | DeleteCut422 | DeleteCut500
+    | DeleteCut401
+    | DeleteCut403
+    | DeleteCut404
+    | DeleteCut409
+    | DeleteCut422
+    | DeleteCut500
+    | DeleteCut503
   >,
   TContext = unknown,
 >(options?: {
@@ -436,7 +465,13 @@ export const getDeleteCutMutationOptions = <
 export type DeleteCutMutationResult = NonNullable<Awaited<ReturnType<typeof deleteCut>>>;
 
 export type DeleteCutMutationError = ErrorType<
-  DeleteCut401 | DeleteCut403 | DeleteCut404 | DeleteCut409 | DeleteCut422 | DeleteCut500
+  | DeleteCut401
+  | DeleteCut403
+  | DeleteCut404
+  | DeleteCut409
+  | DeleteCut422
+  | DeleteCut500
+  | DeleteCut503
 >;
 export type DeleteCutMutationVariables = { cutKey: string };
 
@@ -445,7 +480,13 @@ export type DeleteCutMutationVariables = { cutKey: string };
  */
 export const useDeleteCut = <
   TError = ErrorType<
-    DeleteCut401 | DeleteCut403 | DeleteCut404 | DeleteCut409 | DeleteCut422 | DeleteCut500
+    | DeleteCut401
+    | DeleteCut403
+    | DeleteCut404
+    | DeleteCut409
+    | DeleteCut422
+    | DeleteCut500
+    | DeleteCut503
   >,
   TContext = unknown,
 >(
@@ -523,7 +564,13 @@ export const getUpdateCutMutationKey = () => ["updateCut"] as const;
 
 export const getUpdateCutMutationOptions = <
   TError = ErrorType<
-    UpdateCut401 | UpdateCut403 | UpdateCut404 | UpdateCut409 | UpdateCut422 | UpdateCut500
+    | UpdateCut401
+    | UpdateCut403
+    | UpdateCut404
+    | UpdateCut409
+    | UpdateCut422
+    | UpdateCut500
+    | UpdateCut503
   >,
   TContext = unknown,
 >(options?: {
@@ -562,7 +609,13 @@ export const getUpdateCutMutationOptions = <
 export type UpdateCutMutationResult = NonNullable<Awaited<ReturnType<typeof updateCut>>>;
 export type UpdateCutMutationBody = TargetsNewCut;
 export type UpdateCutMutationError = ErrorType<
-  UpdateCut401 | UpdateCut403 | UpdateCut404 | UpdateCut409 | UpdateCut422 | UpdateCut500
+  | UpdateCut401
+  | UpdateCut403
+  | UpdateCut404
+  | UpdateCut409
+  | UpdateCut422
+  | UpdateCut500
+  | UpdateCut503
 >;
 export type UpdateCutMutationVariables = {
   cutKey: string;
@@ -575,7 +628,13 @@ export type UpdateCutMutationVariables = {
  */
 export const useUpdateCut = <
   TError = ErrorType<
-    UpdateCut401 | UpdateCut403 | UpdateCut404 | UpdateCut409 | UpdateCut422 | UpdateCut500
+    | UpdateCut401
+    | UpdateCut403
+    | UpdateCut404
+    | UpdateCut409
+    | UpdateCut422
+    | UpdateCut500
+    | UpdateCut503
   >,
   TContext = unknown,
 >(
@@ -619,7 +678,9 @@ export const getListProfilesQueryKey = () => {
 
 export const getListProfilesSuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof listProfiles>>,
-  TError = ErrorType<ListProfiles401 | ListProfiles403 | ListProfiles409 | ListProfiles500>,
+  TError = ErrorType<
+    ListProfiles401 | ListProfiles403 | ListProfiles409 | ListProfiles500 | ListProfiles503
+  >,
 >(options?: {
   query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof listProfiles>>, TError, TData>>;
   request?: SecondParameter<typeof apiFetch>;
@@ -644,12 +705,14 @@ export const getListProfilesSuspenseQueryOptions = <
 
 export type ListProfilesSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof listProfiles>>>;
 export type ListProfilesSuspenseQueryError = ErrorType<
-  ListProfiles401 | ListProfiles403 | ListProfiles409 | ListProfiles500
+  ListProfiles401 | ListProfiles403 | ListProfiles409 | ListProfiles500 | ListProfiles503
 >;
 
 export function useListProfilesSuspense<
   TData = Awaited<ReturnType<typeof listProfiles>>,
-  TError = ErrorType<ListProfiles401 | ListProfiles403 | ListProfiles409 | ListProfiles500>,
+  TError = ErrorType<
+    ListProfiles401 | ListProfiles403 | ListProfiles409 | ListProfiles500 | ListProfiles503
+  >,
 >(
   options: {
     query: Partial<
@@ -661,7 +724,9 @@ export function useListProfilesSuspense<
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useListProfilesSuspense<
   TData = Awaited<ReturnType<typeof listProfiles>>,
-  TError = ErrorType<ListProfiles401 | ListProfiles403 | ListProfiles409 | ListProfiles500>,
+  TError = ErrorType<
+    ListProfiles401 | ListProfiles403 | ListProfiles409 | ListProfiles500 | ListProfiles503
+  >,
 >(
   options?: {
     query?: Partial<
@@ -673,7 +738,9 @@ export function useListProfilesSuspense<
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useListProfilesSuspense<
   TData = Awaited<ReturnType<typeof listProfiles>>,
-  TError = ErrorType<ListProfiles401 | ListProfiles403 | ListProfiles409 | ListProfiles500>,
+  TError = ErrorType<
+    ListProfiles401 | ListProfiles403 | ListProfiles409 | ListProfiles500 | ListProfiles503
+  >,
 >(
   options?: {
     query?: Partial<
@@ -689,7 +756,9 @@ export function useListProfilesSuspense<
 
 export function useListProfilesSuspense<
   TData = Awaited<ReturnType<typeof listProfiles>>,
-  TError = ErrorType<ListProfiles401 | ListProfiles403 | ListProfiles409 | ListProfiles500>,
+  TError = ErrorType<
+    ListProfiles401 | ListProfiles403 | ListProfiles409 | ListProfiles500 | ListProfiles503
+  >,
 >(
   options?: {
     query?: Partial<
@@ -757,6 +826,7 @@ export const getCreateProfileMutationOptions = <
     | CreateProfile409
     | CreateProfile422
     | CreateProfile500
+    | CreateProfile503
   >,
   TContext = unknown,
 >(options?: {
@@ -801,6 +871,7 @@ export type CreateProfileMutationError = ErrorType<
   | CreateProfile409
   | CreateProfile422
   | CreateProfile500
+  | CreateProfile503
 >;
 export type CreateProfileMutationVariables = { data: TargetsNewProfile };
 
@@ -815,6 +886,7 @@ export const useCreateProfile = <
     | CreateProfile409
     | CreateProfile422
     | CreateProfile500
+    | CreateProfile503
   >,
   TContext = unknown,
 >(
@@ -876,6 +948,7 @@ export const getDeleteProfileMutationOptions = <
     | DeleteProfile409
     | DeleteProfile422
     | DeleteProfile500
+    | DeleteProfile503
   >,
   TContext = unknown,
 >(options?: {
@@ -920,6 +993,7 @@ export type DeleteProfileMutationError = ErrorType<
   | DeleteProfile409
   | DeleteProfile422
   | DeleteProfile500
+  | DeleteProfile503
 >;
 export type DeleteProfileMutationVariables = { profileId: string; params: DeleteProfileParams };
 
@@ -934,6 +1008,7 @@ export const useDeleteProfile = <
     | DeleteProfile409
     | DeleteProfile422
     | DeleteProfile500
+    | DeleteProfile503
   >,
   TContext = unknown,
 >(
@@ -979,7 +1054,13 @@ export const getGetProfileQueryKey = (profileId: string) => {
 export const getGetProfileSuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof getProfile>>,
   TError = ErrorType<
-    GetProfile401 | GetProfile403 | GetProfile404 | GetProfile409 | GetProfile422 | GetProfile500
+    | GetProfile401
+    | GetProfile403
+    | GetProfile404
+    | GetProfile409
+    | GetProfile422
+    | GetProfile500
+    | GetProfile503
   >,
 >(
   profileId: string,
@@ -1008,13 +1089,25 @@ export const getGetProfileSuspenseQueryOptions = <
 
 export type GetProfileSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof getProfile>>>;
 export type GetProfileSuspenseQueryError = ErrorType<
-  GetProfile401 | GetProfile403 | GetProfile404 | GetProfile409 | GetProfile422 | GetProfile500
+  | GetProfile401
+  | GetProfile403
+  | GetProfile404
+  | GetProfile409
+  | GetProfile422
+  | GetProfile500
+  | GetProfile503
 >;
 
 export function useGetProfileSuspense<
   TData = Awaited<ReturnType<typeof getProfile>>,
   TError = ErrorType<
-    GetProfile401 | GetProfile403 | GetProfile404 | GetProfile409 | GetProfile422 | GetProfile500
+    | GetProfile401
+    | GetProfile403
+    | GetProfile404
+    | GetProfile409
+    | GetProfile422
+    | GetProfile500
+    | GetProfile503
   >,
 >(
   profileId: string,
@@ -1027,7 +1120,13 @@ export function useGetProfileSuspense<
 export function useGetProfileSuspense<
   TData = Awaited<ReturnType<typeof getProfile>>,
   TError = ErrorType<
-    GetProfile401 | GetProfile403 | GetProfile404 | GetProfile409 | GetProfile422 | GetProfile500
+    | GetProfile401
+    | GetProfile403
+    | GetProfile404
+    | GetProfile409
+    | GetProfile422
+    | GetProfile500
+    | GetProfile503
   >,
 >(
   profileId: string,
@@ -1040,7 +1139,13 @@ export function useGetProfileSuspense<
 export function useGetProfileSuspense<
   TData = Awaited<ReturnType<typeof getProfile>>,
   TError = ErrorType<
-    GetProfile401 | GetProfile403 | GetProfile404 | GetProfile409 | GetProfile422 | GetProfile500
+    | GetProfile401
+    | GetProfile403
+    | GetProfile404
+    | GetProfile409
+    | GetProfile422
+    | GetProfile500
+    | GetProfile503
   >,
 >(
   profileId: string,
@@ -1057,7 +1162,13 @@ export function useGetProfileSuspense<
 export function useGetProfileSuspense<
   TData = Awaited<ReturnType<typeof getProfile>>,
   TError = ErrorType<
-    GetProfile401 | GetProfile403 | GetProfile404 | GetProfile409 | GetProfile422 | GetProfile500
+    | GetProfile401
+    | GetProfile403
+    | GetProfile404
+    | GetProfile409
+    | GetProfile422
+    | GetProfile500
+    | GetProfile503
   >,
 >(
   profileId: string,
@@ -1139,6 +1250,7 @@ export const getUpdateProfileMutationOptions = <
     | UpdateProfile409
     | UpdateProfile422
     | UpdateProfile500
+    | UpdateProfile503
   >,
   TContext = unknown,
 >(options?: {
@@ -1183,6 +1295,7 @@ export type UpdateProfileMutationError = ErrorType<
   | UpdateProfile409
   | UpdateProfile422
   | UpdateProfile500
+  | UpdateProfile503
 >;
 export type UpdateProfileMutationVariables = {
   profileId: string;
@@ -1201,6 +1314,7 @@ export const useUpdateProfile = <
     | UpdateProfile409
     | UpdateProfile422
     | UpdateProfile500
+    | UpdateProfile503
   >,
   TContext = unknown,
 >(
@@ -1249,6 +1363,7 @@ export const getMakeDefaultProfileMutationOptions = <
     | MakeDefaultProfile409
     | MakeDefaultProfile422
     | MakeDefaultProfile500
+    | MakeDefaultProfile503
   >,
   TContext = unknown,
 >(options?: {
@@ -1295,6 +1410,7 @@ export type MakeDefaultProfileMutationError = ErrorType<
   | MakeDefaultProfile409
   | MakeDefaultProfile422
   | MakeDefaultProfile500
+  | MakeDefaultProfile503
 >;
 export type MakeDefaultProfileMutationVariables = { profileId: string };
 
@@ -1309,6 +1425,7 @@ export const useMakeDefaultProfile = <
     | MakeDefaultProfile409
     | MakeDefaultProfile422
     | MakeDefaultProfile500
+    | MakeDefaultProfile503
   >,
   TContext = unknown,
 >(
@@ -1352,7 +1469,9 @@ export const getListQualitiesQueryKey = () => {
 
 export const getListQualitiesSuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof listQualities>>,
-  TError = ErrorType<ListQualities401 | ListQualities403 | ListQualities409 | ListQualities500>,
+  TError = ErrorType<
+    ListQualities401 | ListQualities403 | ListQualities409 | ListQualities500 | ListQualities503
+  >,
 >(options?: {
   query?: Partial<
     UseSuspenseQueryOptions<Awaited<ReturnType<typeof listQualities>>, TError, TData>
@@ -1381,12 +1500,14 @@ export type ListQualitiesSuspenseQueryResult = NonNullable<
   Awaited<ReturnType<typeof listQualities>>
 >;
 export type ListQualitiesSuspenseQueryError = ErrorType<
-  ListQualities401 | ListQualities403 | ListQualities409 | ListQualities500
+  ListQualities401 | ListQualities403 | ListQualities409 | ListQualities500 | ListQualities503
 >;
 
 export function useListQualitiesSuspense<
   TData = Awaited<ReturnType<typeof listQualities>>,
-  TError = ErrorType<ListQualities401 | ListQualities403 | ListQualities409 | ListQualities500>,
+  TError = ErrorType<
+    ListQualities401 | ListQualities403 | ListQualities409 | ListQualities500 | ListQualities503
+  >,
 >(
   options: {
     query: Partial<
@@ -1398,7 +1519,9 @@ export function useListQualitiesSuspense<
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useListQualitiesSuspense<
   TData = Awaited<ReturnType<typeof listQualities>>,
-  TError = ErrorType<ListQualities401 | ListQualities403 | ListQualities409 | ListQualities500>,
+  TError = ErrorType<
+    ListQualities401 | ListQualities403 | ListQualities409 | ListQualities500 | ListQualities503
+  >,
 >(
   options?: {
     query?: Partial<
@@ -1410,7 +1533,9 @@ export function useListQualitiesSuspense<
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useListQualitiesSuspense<
   TData = Awaited<ReturnType<typeof listQualities>>,
-  TError = ErrorType<ListQualities401 | ListQualities403 | ListQualities409 | ListQualities500>,
+  TError = ErrorType<
+    ListQualities401 | ListQualities403 | ListQualities409 | ListQualities500 | ListQualities503
+  >,
 >(
   options?: {
     query?: Partial<
@@ -1426,7 +1551,9 @@ export function useListQualitiesSuspense<
 
 export function useListQualitiesSuspense<
   TData = Awaited<ReturnType<typeof listQualities>>,
-  TError = ErrorType<ListQualities401 | ListQualities403 | ListQualities409 | ListQualities500>,
+  TError = ErrorType<
+    ListQualities401 | ListQualities403 | ListQualities409 | ListQualities500 | ListQualities503
+  >,
 >(
   options?: {
     query?: Partial<
@@ -1468,7 +1595,9 @@ export const getListTargetsQueryKey = () => {
 
 export const getListTargetsSuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof listTargets>>,
-  TError = ErrorType<ListTargets401 | ListTargets403 | ListTargets409 | ListTargets500>,
+  TError = ErrorType<
+    ListTargets401 | ListTargets403 | ListTargets409 | ListTargets500 | ListTargets503
+  >,
 >(options?: {
   query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof listTargets>>, TError, TData>>;
   request?: SecondParameter<typeof apiFetch>;
@@ -1493,12 +1622,14 @@ export const getListTargetsSuspenseQueryOptions = <
 
 export type ListTargetsSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof listTargets>>>;
 export type ListTargetsSuspenseQueryError = ErrorType<
-  ListTargets401 | ListTargets403 | ListTargets409 | ListTargets500
+  ListTargets401 | ListTargets403 | ListTargets409 | ListTargets500 | ListTargets503
 >;
 
 export function useListTargetsSuspense<
   TData = Awaited<ReturnType<typeof listTargets>>,
-  TError = ErrorType<ListTargets401 | ListTargets403 | ListTargets409 | ListTargets500>,
+  TError = ErrorType<
+    ListTargets401 | ListTargets403 | ListTargets409 | ListTargets500 | ListTargets503
+  >,
 >(
   options: {
     query: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof listTargets>>, TError, TData>>;
@@ -1508,7 +1639,9 @@ export function useListTargetsSuspense<
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useListTargetsSuspense<
   TData = Awaited<ReturnType<typeof listTargets>>,
-  TError = ErrorType<ListTargets401 | ListTargets403 | ListTargets409 | ListTargets500>,
+  TError = ErrorType<
+    ListTargets401 | ListTargets403 | ListTargets409 | ListTargets500 | ListTargets503
+  >,
 >(
   options?: {
     query?: Partial<
@@ -1520,7 +1653,9 @@ export function useListTargetsSuspense<
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useListTargetsSuspense<
   TData = Awaited<ReturnType<typeof listTargets>>,
-  TError = ErrorType<ListTargets401 | ListTargets403 | ListTargets409 | ListTargets500>,
+  TError = ErrorType<
+    ListTargets401 | ListTargets403 | ListTargets409 | ListTargets500 | ListTargets503
+  >,
 >(
   options?: {
     query?: Partial<
@@ -1536,7 +1671,9 @@ export function useListTargetsSuspense<
 
 export function useListTargetsSuspense<
   TData = Awaited<ReturnType<typeof listTargets>>,
-  TError = ErrorType<ListTargets401 | ListTargets403 | ListTargets409 | ListTargets500>,
+  TError = ErrorType<
+    ListTargets401 | ListTargets403 | ListTargets409 | ListTargets500 | ListTargets503
+  >,
 >(
   options?: {
     query?: Partial<
@@ -1598,7 +1735,12 @@ export const getCreateTargetMutationKey = () => ["createTarget"] as const;
 
 export const getCreateTargetMutationOptions = <
   TError = ErrorType<
-    CreateTarget401 | CreateTarget403 | CreateTarget409 | CreateTarget422 | CreateTarget500
+    | CreateTarget401
+    | CreateTarget403
+    | CreateTarget409
+    | CreateTarget422
+    | CreateTarget500
+    | CreateTarget503
   >,
   TContext = unknown,
 >(options?: {
@@ -1637,7 +1779,12 @@ export const getCreateTargetMutationOptions = <
 export type CreateTargetMutationResult = NonNullable<Awaited<ReturnType<typeof createTarget>>>;
 export type CreateTargetMutationBody = TargetsNewTarget;
 export type CreateTargetMutationError = ErrorType<
-  CreateTarget401 | CreateTarget403 | CreateTarget409 | CreateTarget422 | CreateTarget500
+  | CreateTarget401
+  | CreateTarget403
+  | CreateTarget409
+  | CreateTarget422
+  | CreateTarget500
+  | CreateTarget503
 >;
 export type CreateTargetMutationVariables = { data: TargetsNewTarget };
 
@@ -1646,7 +1793,12 @@ export type CreateTargetMutationVariables = { data: TargetsNewTarget };
  */
 export const useCreateTarget = <
   TError = ErrorType<
-    CreateTarget401 | CreateTarget403 | CreateTarget409 | CreateTarget422 | CreateTarget500
+    | CreateTarget401
+    | CreateTarget403
+    | CreateTarget409
+    | CreateTarget422
+    | CreateTarget500
+    | CreateTarget503
   >,
   TContext = unknown,
 >(
@@ -1695,6 +1847,7 @@ export const getDeleteTargetMutationOptions = <
     | DeleteTarget409
     | DeleteTarget422
     | DeleteTarget500
+    | DeleteTarget503
   >,
   TContext = unknown,
 >(options?: {
@@ -1739,6 +1892,7 @@ export type DeleteTargetMutationError = ErrorType<
   | DeleteTarget409
   | DeleteTarget422
   | DeleteTarget500
+  | DeleteTarget503
 >;
 export type DeleteTargetMutationVariables = { targetId: string };
 
@@ -1753,6 +1907,7 @@ export const useDeleteTarget = <
     | DeleteTarget409
     | DeleteTarget422
     | DeleteTarget500
+    | DeleteTarget503
   >,
   TContext = unknown,
 >(
@@ -1798,7 +1953,13 @@ export const getGetTargetQueryKey = (targetId: string) => {
 export const getGetTargetSuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof getTarget>>,
   TError = ErrorType<
-    GetTarget401 | GetTarget403 | GetTarget404 | GetTarget409 | GetTarget422 | GetTarget500
+    | GetTarget401
+    | GetTarget403
+    | GetTarget404
+    | GetTarget409
+    | GetTarget422
+    | GetTarget500
+    | GetTarget503
   >,
 >(
   targetId: string,
@@ -1827,13 +1988,25 @@ export const getGetTargetSuspenseQueryOptions = <
 
 export type GetTargetSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof getTarget>>>;
 export type GetTargetSuspenseQueryError = ErrorType<
-  GetTarget401 | GetTarget403 | GetTarget404 | GetTarget409 | GetTarget422 | GetTarget500
+  | GetTarget401
+  | GetTarget403
+  | GetTarget404
+  | GetTarget409
+  | GetTarget422
+  | GetTarget500
+  | GetTarget503
 >;
 
 export function useGetTargetSuspense<
   TData = Awaited<ReturnType<typeof getTarget>>,
   TError = ErrorType<
-    GetTarget401 | GetTarget403 | GetTarget404 | GetTarget409 | GetTarget422 | GetTarget500
+    | GetTarget401
+    | GetTarget403
+    | GetTarget404
+    | GetTarget409
+    | GetTarget422
+    | GetTarget500
+    | GetTarget503
   >,
 >(
   targetId: string,
@@ -1846,7 +2019,13 @@ export function useGetTargetSuspense<
 export function useGetTargetSuspense<
   TData = Awaited<ReturnType<typeof getTarget>>,
   TError = ErrorType<
-    GetTarget401 | GetTarget403 | GetTarget404 | GetTarget409 | GetTarget422 | GetTarget500
+    | GetTarget401
+    | GetTarget403
+    | GetTarget404
+    | GetTarget409
+    | GetTarget422
+    | GetTarget500
+    | GetTarget503
   >,
 >(
   targetId: string,
@@ -1859,7 +2038,13 @@ export function useGetTargetSuspense<
 export function useGetTargetSuspense<
   TData = Awaited<ReturnType<typeof getTarget>>,
   TError = ErrorType<
-    GetTarget401 | GetTarget403 | GetTarget404 | GetTarget409 | GetTarget422 | GetTarget500
+    | GetTarget401
+    | GetTarget403
+    | GetTarget404
+    | GetTarget409
+    | GetTarget422
+    | GetTarget500
+    | GetTarget503
   >,
 >(
   targetId: string,
@@ -1876,7 +2061,13 @@ export function useGetTargetSuspense<
 export function useGetTargetSuspense<
   TData = Awaited<ReturnType<typeof getTarget>>,
   TError = ErrorType<
-    GetTarget401 | GetTarget403 | GetTarget404 | GetTarget409 | GetTarget422 | GetTarget500
+    | GetTarget401
+    | GetTarget403
+    | GetTarget404
+    | GetTarget409
+    | GetTarget422
+    | GetTarget500
+    | GetTarget503
   >,
 >(
   targetId: string,
@@ -1958,6 +2149,7 @@ export const getUpdateTargetMutationOptions = <
     | UpdateTarget409
     | UpdateTarget422
     | UpdateTarget500
+    | UpdateTarget503
   >,
   TContext = unknown,
 >(options?: {
@@ -2002,6 +2194,7 @@ export type UpdateTargetMutationError = ErrorType<
   | UpdateTarget409
   | UpdateTarget422
   | UpdateTarget500
+  | UpdateTarget503
 >;
 export type UpdateTargetMutationVariables = {
   targetId: string;
@@ -2020,6 +2213,7 @@ export const useUpdateTarget = <
     | UpdateTarget409
     | UpdateTarget422
     | UpdateTarget500
+    | UpdateTarget503
   >,
   TContext = unknown,
 >(
@@ -2068,6 +2262,7 @@ export const getDuplicateTargetMutationOptions = <
     | DuplicateTarget409
     | DuplicateTarget422
     | DuplicateTarget500
+    | DuplicateTarget503
   >,
   TContext = unknown,
 >(options?: {
@@ -2114,6 +2309,7 @@ export type DuplicateTargetMutationError = ErrorType<
   | DuplicateTarget409
   | DuplicateTarget422
   | DuplicateTarget500
+  | DuplicateTarget503
 >;
 export type DuplicateTargetMutationVariables = { targetId: string };
 
@@ -2128,6 +2324,7 @@ export const useDuplicateTarget = <
     | DuplicateTarget409
     | DuplicateTarget422
     | DuplicateTarget500
+    | DuplicateTarget503
   >,
   TContext = unknown,
 >(
@@ -2179,6 +2376,7 @@ export const getGetWorkWantsSuspenseQueryOptions = <
     | GetWorkWants409
     | GetWorkWants422
     | GetWorkWants500
+    | GetWorkWants503
   >,
 >(
   workId: string,
@@ -2215,6 +2413,7 @@ export type GetWorkWantsSuspenseQueryError = ErrorType<
   | GetWorkWants409
   | GetWorkWants422
   | GetWorkWants500
+  | GetWorkWants503
 >;
 
 export function useGetWorkWantsSuspense<
@@ -2226,6 +2425,7 @@ export function useGetWorkWantsSuspense<
     | GetWorkWants409
     | GetWorkWants422
     | GetWorkWants500
+    | GetWorkWants503
   >,
 >(
   workId: string,
@@ -2246,6 +2446,7 @@ export function useGetWorkWantsSuspense<
     | GetWorkWants409
     | GetWorkWants422
     | GetWorkWants500
+    | GetWorkWants503
   >,
 >(
   workId: string,
@@ -2266,6 +2467,7 @@ export function useGetWorkWantsSuspense<
     | GetWorkWants409
     | GetWorkWants422
     | GetWorkWants500
+    | GetWorkWants503
   >,
 >(
   workId: string,
@@ -2290,6 +2492,7 @@ export function useGetWorkWantsSuspense<
     | GetWorkWants409
     | GetWorkWants422
     | GetWorkWants500
+    | GetWorkWants503
   >,
 >(
   workId: string,
@@ -2373,6 +2576,7 @@ export const getSetWorkWantsMutationOptions = <
     | SetWorkWants409
     | SetWorkWants422
     | SetWorkWants500
+    | SetWorkWants503
   >,
   TContext = unknown,
 >(options?: {
@@ -2417,6 +2621,7 @@ export type SetWorkWantsMutationError = ErrorType<
   | SetWorkWants409
   | SetWorkWants422
   | SetWorkWants500
+  | SetWorkWants503
 >;
 export type SetWorkWantsMutationVariables = {
   workId: string;
@@ -2435,6 +2640,7 @@ export const useSetWorkWants = <
     | SetWorkWants409
     | SetWorkWants422
     | SetWorkWants500
+    | SetWorkWants503
   >,
   TContext = unknown,
 >(

@@ -10,6 +10,7 @@ import { sizeKind } from "./setting-size";
 import { spaceKind } from "./setting-space";
 // oxlint-disable-next-line import/max-dependencies -- the registry imports each kind of setting control once
 import { fileKind, ipKind, templateKind } from "./setting-template";
+import { zoneKind } from "./zone-picker";
 
 export const kinds: { readonly [K in SettingKind]: Kind<K> } = {
   duration: durationKind,
@@ -28,4 +29,5 @@ export const kinds: { readonly [K in SettingKind]: Kind<K> } = {
   size: sizeKind,
   ip: ipKind,
   limit: limitKind,
+  zone: zoneKind,
 };

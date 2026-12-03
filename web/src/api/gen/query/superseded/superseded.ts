@@ -20,18 +20,22 @@ import type {
   GetSuperseded403,
   GetSuperseded409,
   GetSuperseded500,
+  GetSuperseded503,
   ResumeSupersededController401,
   ResumeSupersededController403,
   ResumeSupersededController409,
   ResumeSupersededController500,
+  ResumeSupersededController503,
   RetireController401,
   RetireController403,
   RetireController409,
   RetireController500,
+  RetireController503,
   StopSupersededController401,
   StopSupersededController403,
   StopSupersededController409,
   StopSupersededController500,
+  StopSupersededController503,
   SupersededView,
   WipeInputBody,
   WipeSupersededController401,
@@ -39,6 +43,7 @@ import type {
   WipeSupersededController409,
   WipeSupersededController422,
   WipeSupersededController500,
+  WipeSupersededController503,
 } from "../../model";
 
 import { apiFetch } from "../../../fetch.ts";
@@ -79,7 +84,11 @@ export const getRetireControllerMutationKey = () => ["retireController"] as cons
 
 export const getRetireControllerMutationOptions = <
   TError = ErrorType<
-    RetireController401 | RetireController403 | RetireController409 | RetireController500
+    | RetireController401
+    | RetireController403
+    | RetireController409
+    | RetireController500
+    | RetireController503
   >,
   TContext = unknown,
 >(options?: {
@@ -110,7 +119,11 @@ export type RetireControllerMutationResult = NonNullable<
 >;
 
 export type RetireControllerMutationError = ErrorType<
-  RetireController401 | RetireController403 | RetireController409 | RetireController500
+  | RetireController401
+  | RetireController403
+  | RetireController409
+  | RetireController500
+  | RetireController503
 >;
 
 /**
@@ -118,7 +131,11 @@ export type RetireControllerMutationError = ErrorType<
  */
 export const useRetireController = <
   TError = ErrorType<
-    RetireController401 | RetireController403 | RetireController409 | RetireController500
+    | RetireController401
+    | RetireController403
+    | RetireController409
+    | RetireController500
+    | RetireController503
   >,
   TContext = unknown,
 >(
@@ -157,7 +174,9 @@ export const getGetSupersededQueryKey = () => {
 
 export const getGetSupersededSuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof getSuperseded>>,
-  TError = ErrorType<GetSuperseded401 | GetSuperseded403 | GetSuperseded409 | GetSuperseded500>,
+  TError = ErrorType<
+    GetSuperseded401 | GetSuperseded403 | GetSuperseded409 | GetSuperseded500 | GetSuperseded503
+  >,
 >(options?: {
   query?: Partial<
     UseSuspenseQueryOptions<Awaited<ReturnType<typeof getSuperseded>>, TError, TData>
@@ -186,12 +205,14 @@ export type GetSupersededSuspenseQueryResult = NonNullable<
   Awaited<ReturnType<typeof getSuperseded>>
 >;
 export type GetSupersededSuspenseQueryError = ErrorType<
-  GetSuperseded401 | GetSuperseded403 | GetSuperseded409 | GetSuperseded500
+  GetSuperseded401 | GetSuperseded403 | GetSuperseded409 | GetSuperseded500 | GetSuperseded503
 >;
 
 export function useGetSupersededSuspense<
   TData = Awaited<ReturnType<typeof getSuperseded>>,
-  TError = ErrorType<GetSuperseded401 | GetSuperseded403 | GetSuperseded409 | GetSuperseded500>,
+  TError = ErrorType<
+    GetSuperseded401 | GetSuperseded403 | GetSuperseded409 | GetSuperseded500 | GetSuperseded503
+  >,
 >(
   options: {
     query: Partial<
@@ -203,7 +224,9 @@ export function useGetSupersededSuspense<
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useGetSupersededSuspense<
   TData = Awaited<ReturnType<typeof getSuperseded>>,
-  TError = ErrorType<GetSuperseded401 | GetSuperseded403 | GetSuperseded409 | GetSuperseded500>,
+  TError = ErrorType<
+    GetSuperseded401 | GetSuperseded403 | GetSuperseded409 | GetSuperseded500 | GetSuperseded503
+  >,
 >(
   options?: {
     query?: Partial<
@@ -215,7 +238,9 @@ export function useGetSupersededSuspense<
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useGetSupersededSuspense<
   TData = Awaited<ReturnType<typeof getSuperseded>>,
-  TError = ErrorType<GetSuperseded401 | GetSuperseded403 | GetSuperseded409 | GetSuperseded500>,
+  TError = ErrorType<
+    GetSuperseded401 | GetSuperseded403 | GetSuperseded409 | GetSuperseded500 | GetSuperseded503
+  >,
 >(
   options?: {
     query?: Partial<
@@ -231,7 +256,9 @@ export function useGetSupersededSuspense<
 
 export function useGetSupersededSuspense<
   TData = Awaited<ReturnType<typeof getSuperseded>>,
-  TError = ErrorType<GetSuperseded401 | GetSuperseded403 | GetSuperseded409 | GetSuperseded500>,
+  TError = ErrorType<
+    GetSuperseded401 | GetSuperseded403 | GetSuperseded409 | GetSuperseded500 | GetSuperseded503
+  >,
 >(
   options?: {
     query?: Partial<
@@ -276,6 +303,7 @@ export const getResumeSupersededControllerMutationOptions = <
     | ResumeSupersededController403
     | ResumeSupersededController409
     | ResumeSupersededController500
+    | ResumeSupersededController503
   >,
   TContext = unknown,
 >(options?: {
@@ -318,6 +346,7 @@ export type ResumeSupersededControllerMutationError = ErrorType<
   | ResumeSupersededController403
   | ResumeSupersededController409
   | ResumeSupersededController500
+  | ResumeSupersededController503
 >;
 
 /**
@@ -329,6 +358,7 @@ export const useResumeSupersededController = <
     | ResumeSupersededController403
     | ResumeSupersededController409
     | ResumeSupersededController500
+    | ResumeSupersededController503
   >,
   TContext = unknown,
 >(
@@ -374,6 +404,7 @@ export const getStopSupersededControllerMutationOptions = <
     | StopSupersededController403
     | StopSupersededController409
     | StopSupersededController500
+    | StopSupersededController503
   >,
   TContext = unknown,
 >(options?: {
@@ -416,6 +447,7 @@ export type StopSupersededControllerMutationError = ErrorType<
   | StopSupersededController403
   | StopSupersededController409
   | StopSupersededController500
+  | StopSupersededController503
 >;
 
 /**
@@ -427,6 +459,7 @@ export const useStopSupersededController = <
     | StopSupersededController403
     | StopSupersededController409
     | StopSupersededController500
+    | StopSupersededController503
   >,
   TContext = unknown,
 >(
@@ -495,6 +528,7 @@ export const getWipeSupersededControllerMutationOptions = <
     | WipeSupersededController409
     | WipeSupersededController422
     | WipeSupersededController500
+    | WipeSupersededController503
   >,
   TContext = unknown,
 >(options?: {
@@ -540,6 +574,7 @@ export type WipeSupersededControllerMutationError = ErrorType<
   | WipeSupersededController409
   | WipeSupersededController422
   | WipeSupersededController500
+  | WipeSupersededController503
 >;
 export type WipeSupersededControllerMutationVariables = { data: WipeInputBody };
 
@@ -553,6 +588,7 @@ export const useWipeSupersededController = <
     | WipeSupersededController409
     | WipeSupersededController422
     | WipeSupersededController500
+    | WipeSupersededController503
   >,
   TContext = unknown,
 >(

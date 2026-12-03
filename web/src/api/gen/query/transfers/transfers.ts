@@ -22,21 +22,25 @@ import type {
   GetTransfer409,
   GetTransfer422,
   GetTransfer500,
+  GetTransfer503,
   GetTransferSettings401,
   GetTransferSettings403,
   GetTransferSettings404,
   GetTransferSettings409,
   GetTransferSettings422,
   GetTransferSettings500,
+  GetTransferSettings503,
   ListTransferSpeeds401,
   ListTransferSpeeds403,
   ListTransferSpeeds409,
   ListTransferSpeeds500,
+  ListTransferSpeeds503,
   ListTransfers401,
   ListTransfers403,
   ListTransfers409,
   ListTransfers422,
   ListTransfers500,
+  ListTransfers503,
   ListTransfersParams,
   SetTransferSettings401,
   SetTransferSettings403,
@@ -44,6 +48,7 @@ import type {
   SetTransferSettings409,
   SetTransferSettings422,
   SetTransferSettings500,
+  SetTransferSettings503,
   TransfersSettings,
   TransfersSettingsPatch,
   TransfersSpeedList,
@@ -107,7 +112,12 @@ export const getListTransfersQueryKey = (params?: ListTransfersParams) => {
 export const getListTransfersSuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof listTransfers>>,
   TError = ErrorType<
-    ListTransfers401 | ListTransfers403 | ListTransfers409 | ListTransfers422 | ListTransfers500
+    | ListTransfers401
+    | ListTransfers403
+    | ListTransfers409
+    | ListTransfers422
+    | ListTransfers500
+    | ListTransfers503
   >,
 >(
   params?: ListTransfersParams,
@@ -140,13 +150,23 @@ export type ListTransfersSuspenseQueryResult = NonNullable<
   Awaited<ReturnType<typeof listTransfers>>
 >;
 export type ListTransfersSuspenseQueryError = ErrorType<
-  ListTransfers401 | ListTransfers403 | ListTransfers409 | ListTransfers422 | ListTransfers500
+  | ListTransfers401
+  | ListTransfers403
+  | ListTransfers409
+  | ListTransfers422
+  | ListTransfers500
+  | ListTransfers503
 >;
 
 export function useListTransfersSuspense<
   TData = Awaited<ReturnType<typeof listTransfers>>,
   TError = ErrorType<
-    ListTransfers401 | ListTransfers403 | ListTransfers409 | ListTransfers422 | ListTransfers500
+    | ListTransfers401
+    | ListTransfers403
+    | ListTransfers409
+    | ListTransfers422
+    | ListTransfers500
+    | ListTransfers503
   >,
 >(
   params: undefined | ListTransfersParams,
@@ -161,7 +181,12 @@ export function useListTransfersSuspense<
 export function useListTransfersSuspense<
   TData = Awaited<ReturnType<typeof listTransfers>>,
   TError = ErrorType<
-    ListTransfers401 | ListTransfers403 | ListTransfers409 | ListTransfers422 | ListTransfers500
+    | ListTransfers401
+    | ListTransfers403
+    | ListTransfers409
+    | ListTransfers422
+    | ListTransfers500
+    | ListTransfers503
   >,
 >(
   params?: ListTransfersParams,
@@ -176,7 +201,12 @@ export function useListTransfersSuspense<
 export function useListTransfersSuspense<
   TData = Awaited<ReturnType<typeof listTransfers>>,
   TError = ErrorType<
-    ListTransfers401 | ListTransfers403 | ListTransfers409 | ListTransfers422 | ListTransfers500
+    | ListTransfers401
+    | ListTransfers403
+    | ListTransfers409
+    | ListTransfers422
+    | ListTransfers500
+    | ListTransfers503
   >,
 >(
   params?: ListTransfersParams,
@@ -195,7 +225,12 @@ export function useListTransfersSuspense<
 export function useListTransfersSuspense<
   TData = Awaited<ReturnType<typeof listTransfers>>,
   TError = ErrorType<
-    ListTransfers401 | ListTransfers403 | ListTransfers409 | ListTransfers422 | ListTransfers500
+    | ListTransfers401
+    | ListTransfers403
+    | ListTransfers409
+    | ListTransfers422
+    | ListTransfers500
+    | ListTransfers503
   >,
 >(
   params?: ListTransfersParams,
@@ -247,6 +282,7 @@ export const getGetTransferSettingsSuspenseQueryOptions = <
     | GetTransferSettings409
     | GetTransferSettings422
     | GetTransferSettings500
+    | GetTransferSettings503
   >,
 >(
   nodeId: string,
@@ -285,6 +321,7 @@ export type GetTransferSettingsSuspenseQueryError = ErrorType<
   | GetTransferSettings409
   | GetTransferSettings422
   | GetTransferSettings500
+  | GetTransferSettings503
 >;
 
 export function useGetTransferSettingsSuspense<
@@ -296,6 +333,7 @@ export function useGetTransferSettingsSuspense<
     | GetTransferSettings409
     | GetTransferSettings422
     | GetTransferSettings500
+    | GetTransferSettings503
   >,
 >(
   nodeId: string,
@@ -316,6 +354,7 @@ export function useGetTransferSettingsSuspense<
     | GetTransferSettings409
     | GetTransferSettings422
     | GetTransferSettings500
+    | GetTransferSettings503
   >,
 >(
   nodeId: string,
@@ -336,6 +375,7 @@ export function useGetTransferSettingsSuspense<
     | GetTransferSettings409
     | GetTransferSettings422
     | GetTransferSettings500
+    | GetTransferSettings503
   >,
 >(
   nodeId: string,
@@ -360,6 +400,7 @@ export function useGetTransferSettingsSuspense<
     | GetTransferSettings409
     | GetTransferSettings422
     | GetTransferSettings500
+    | GetTransferSettings503
   >,
 >(
   nodeId: string,
@@ -430,6 +471,7 @@ export const getSetTransferSettingsMutationOptions = <
     | SetTransferSettings409
     | SetTransferSettings422
     | SetTransferSettings500
+    | SetTransferSettings503
   >,
   TContext = unknown,
 >(options?: {
@@ -476,6 +518,7 @@ export type SetTransferSettingsMutationError = ErrorType<
   | SetTransferSettings409
   | SetTransferSettings422
   | SetTransferSettings500
+  | SetTransferSettings503
 >;
 export type SetTransferSettingsMutationVariables = { nodeId: string; data: TransfersSettingsPatch };
 
@@ -490,6 +533,7 @@ export const useSetTransferSettings = <
     | SetTransferSettings409
     | SetTransferSettings422
     | SetTransferSettings500
+    | SetTransferSettings503
   >,
   TContext = unknown,
 >(
@@ -534,7 +578,11 @@ export const getListTransferSpeedsQueryKey = () => {
 export const getListTransferSpeedsSuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof listTransferSpeeds>>,
   TError = ErrorType<
-    ListTransferSpeeds401 | ListTransferSpeeds403 | ListTransferSpeeds409 | ListTransferSpeeds500
+    | ListTransferSpeeds401
+    | ListTransferSpeeds403
+    | ListTransferSpeeds409
+    | ListTransferSpeeds500
+    | ListTransferSpeeds503
   >,
 >(options?: {
   query?: Partial<
@@ -564,13 +612,21 @@ export type ListTransferSpeedsSuspenseQueryResult = NonNullable<
   Awaited<ReturnType<typeof listTransferSpeeds>>
 >;
 export type ListTransferSpeedsSuspenseQueryError = ErrorType<
-  ListTransferSpeeds401 | ListTransferSpeeds403 | ListTransferSpeeds409 | ListTransferSpeeds500
+  | ListTransferSpeeds401
+  | ListTransferSpeeds403
+  | ListTransferSpeeds409
+  | ListTransferSpeeds500
+  | ListTransferSpeeds503
 >;
 
 export function useListTransferSpeedsSuspense<
   TData = Awaited<ReturnType<typeof listTransferSpeeds>>,
   TError = ErrorType<
-    ListTransferSpeeds401 | ListTransferSpeeds403 | ListTransferSpeeds409 | ListTransferSpeeds500
+    | ListTransferSpeeds401
+    | ListTransferSpeeds403
+    | ListTransferSpeeds409
+    | ListTransferSpeeds500
+    | ListTransferSpeeds503
   >,
 >(
   options: {
@@ -584,7 +640,11 @@ export function useListTransferSpeedsSuspense<
 export function useListTransferSpeedsSuspense<
   TData = Awaited<ReturnType<typeof listTransferSpeeds>>,
   TError = ErrorType<
-    ListTransferSpeeds401 | ListTransferSpeeds403 | ListTransferSpeeds409 | ListTransferSpeeds500
+    | ListTransferSpeeds401
+    | ListTransferSpeeds403
+    | ListTransferSpeeds409
+    | ListTransferSpeeds500
+    | ListTransferSpeeds503
   >,
 >(
   options?: {
@@ -598,7 +658,11 @@ export function useListTransferSpeedsSuspense<
 export function useListTransferSpeedsSuspense<
   TData = Awaited<ReturnType<typeof listTransferSpeeds>>,
   TError = ErrorType<
-    ListTransferSpeeds401 | ListTransferSpeeds403 | ListTransferSpeeds409 | ListTransferSpeeds500
+    | ListTransferSpeeds401
+    | ListTransferSpeeds403
+    | ListTransferSpeeds409
+    | ListTransferSpeeds500
+    | ListTransferSpeeds503
   >,
 >(
   options?: {
@@ -616,7 +680,11 @@ export function useListTransferSpeedsSuspense<
 export function useListTransferSpeedsSuspense<
   TData = Awaited<ReturnType<typeof listTransferSpeeds>>,
   TError = ErrorType<
-    ListTransferSpeeds401 | ListTransferSpeeds403 | ListTransferSpeeds409 | ListTransferSpeeds500
+    | ListTransferSpeeds401
+    | ListTransferSpeeds403
+    | ListTransferSpeeds409
+    | ListTransferSpeeds500
+    | ListTransferSpeeds503
   >,
 >(
   options?: {
@@ -667,6 +735,7 @@ export const getGetTransferSuspenseQueryOptions = <
     | GetTransfer409
     | GetTransfer422
     | GetTransfer500
+    | GetTransfer503
   >,
 >(
   id: string,
@@ -703,6 +772,7 @@ export type GetTransferSuspenseQueryError = ErrorType<
   | GetTransfer409
   | GetTransfer422
   | GetTransfer500
+  | GetTransfer503
 >;
 
 export function useGetTransferSuspense<
@@ -714,6 +784,7 @@ export function useGetTransferSuspense<
     | GetTransfer409
     | GetTransfer422
     | GetTransfer500
+    | GetTransfer503
   >,
 >(
   id: string,
@@ -732,6 +803,7 @@ export function useGetTransferSuspense<
     | GetTransfer409
     | GetTransfer422
     | GetTransfer500
+    | GetTransfer503
   >,
 >(
   id: string,
@@ -752,6 +824,7 @@ export function useGetTransferSuspense<
     | GetTransfer409
     | GetTransfer422
     | GetTransfer500
+    | GetTransfer503
   >,
 >(
   id: string,
@@ -776,6 +849,7 @@ export function useGetTransferSuspense<
     | GetTransfer409
     | GetTransfer422
     | GetTransfer500
+    | GetTransfer503
   >,
 >(
   id: string,

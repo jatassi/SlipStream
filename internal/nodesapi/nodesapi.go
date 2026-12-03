@@ -359,7 +359,7 @@ type check struct {
 	Role    string `json:"role,omitempty" enum:"searching,downloading,storage,converting,subtitles,metadata,media-server-link,notifying,relaying,serving" doc:"Absent for a check on the whole Node"`
 	Target  string `json:"target,omitempty" doc:"The host and port a reach test ran against; absent for any other check"`
 	Verdict string `json:"verdict" enum:"allow,warn,block"`
-	Reason  string `json:"reason" enum:"role_taken,probe_fails,probe_weak,offline_unchecked,reach_failed,reach_warned,reached,nothing_to_test,node_is_controller,node_holds_work,nothing_held,keeps_role,keeps_config"`
+	Reason  string `json:"reason" enum:"role_taken,probe_fails,probe_weak,offline_unchecked,reach_failed,reach_warned,reached,nothing_to_test,node_is_controller,node_holds_work,nothing_held,keeps_role,keeps_config,redirects,address_here"`
 	Words   string `json:"words"`
 }
 
@@ -507,14 +507,21 @@ func groups() []roleGroup {
 }
 
 type boardNode struct {
-	ID         string     `json:"id" format:"uuid"`
-	Name       string     `json:"name"`
-	Controller bool       `json:"controller"`
-	Away       bool       `json:"away" doc:"Not connected, so its checks can't run"`
-	Assigned   []string   `json:"assigned" enum:"searching,downloading,storage,converting,subtitles,metadata,media-server-link,notifying,relaying,serving" nullable:"false" doc:"The Roles ticked on the Node, as a set sends them"`
-	Roles      []roleView `json:"roles" nullable:"false" doc:"Every Role the Node has, in the order of the Roles table"`
-	Probes     []probe    `json:"probes" nullable:"false" doc:"The last verdict of each probe the Node ran"`
-	Suggested  []string   `json:"suggested" enum:"searching,downloading,storage,converting,subtitles,metadata,media-server-link,notifying,relaying,serving" nullable:"false" doc:"What a new Node's Roles step ticks first: each Acquire Role that has no probe or whose probe fits on the Node"`
+	ID            string     `json:"id" format:"uuid"`
+	Name          string     `json:"name"`
+	Controller    bool       `json:"controller"`
+	Away          bool       `json:"away" doc:"Not connected, so its checks can't run"`
+	Assigned      []string   `json:"assigned" enum:"searching,downloading,storage,converting,subtitles,metadata,media-server-link,notifying,relaying,serving" nullable:"false" doc:"The Roles ticked on the Node, as a set sends them"`
+	Roles         []roleView `json:"roles" nullable:"false" doc:"Every Role the Node has, in the order of the Roles table"`
+	Probes        []probe    `json:"probes" nullable:"false" doc:"The last verdict of each probe the Node ran"`
+	Suggested     []string   `json:"suggested" enum:"searching,downloading,storage,converting,subtitles,metadata,media-server-link,notifying,relaying,serving" nullable:"false" doc:"What a new Node's Roles step ticks first: each Acquire Role that has no probe or whose probe fits on the Node"`
+	Warnings      removal    `json:"warnings" doc:"What removing the Node stops"`
+	HasLiveWorker bool       `json:"hasLiveWorker" doc:"A Worker is connected, so another Node can become the Controller"`
+}
+
+type removal struct {
+	Redirects []string `json:"redirects" nullable:"false" doc:"The names of the Workers still to connect to the new Controller through this Node"`
+	Address   string   `json:"address,omitempty" doc:"The address the app is served at through this Node"`
 }
 
 type gesture struct {
@@ -533,6 +540,7 @@ func boardOf(b nodes.RoleBoard) roleBoard {
 			ID: seat.ID.String(), Name: seat.Name, Controller: seat.ID == b.Controller, Away: seat.Away,
 			Assigned: names(seat.Assigned), Roles: rolesOf(b.Board.Roles(seat.ID, seat.Held)),
 			Probes: probesOf(inTableOrder(seat.Probes)), Suggested: names(seat.Suggested()),
+			Warnings: removal{Redirects: []string{}},
 		})
 	}
 	for _, g := range b.Gestures {
@@ -569,6 +577,7 @@ func refusal(err error) error {
 type settings struct {
 	JoinCodeLifetime setting.DurationField `json:"joinCodeLifetime"`
 	OfflineGrace     setting.DurationField `json:"offlineGrace"`
+	TimeZone         setting.ZoneField     `json:"timeZone"`
 }
 
 type settingsOutput struct {
@@ -580,8 +589,9 @@ type settingsInput struct {
 }
 
 type settingsPatch struct {
-	JoinCodeLifetime api.Patch[int64] `json:"joinCodeLifetime,omitempty" doc:"Seconds; null resets it to its default"`
-	OfflineGrace     api.Patch[int64] `json:"offlineGrace,omitempty" doc:"Seconds; null resets it to its default"`
+	JoinCodeLifetime api.Patch[int64]  `json:"joinCodeLifetime,omitempty" doc:"Seconds; null resets it to its default"`
+	OfflineGrace     api.Patch[int64]  `json:"offlineGrace,omitempty" doc:"Seconds; null resets it to its default"`
+	TimeZone         api.Patch[string] `json:"timeZone,omitempty" maxLength:"64" doc:"The time zone's name, such as Europe/London; empty uses the Controller's clock and null resets it to its default"`
 }
 
 func nodeID(s string) (nodes.ID, error) {

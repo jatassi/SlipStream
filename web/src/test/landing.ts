@@ -49,6 +49,8 @@ const vpsSeat: NodesBoardNode = {
   roles: [{ role: "searching", state: "holding" }],
   probes: [],
   suggested: [],
+  warnings: { redirects: [] },
+  hasLiveWorker: false,
 };
 
 /** listNodes, Topology and the role board for home, seedbox and vps. */

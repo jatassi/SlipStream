@@ -283,6 +283,7 @@ export const getGetRoleBoardResponseMock = (
     ] as const),
     away: faker.datatype.boolean(),
     controller: faker.datatype.boolean(),
+    hasLiveWorker: faker.datatype.boolean(),
     id: faker.string.uuid(),
     name: faker.string.alpha({ length: { min: 10, max: 20 } }),
     probes: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
@@ -365,6 +366,14 @@ export const getGetRoleBoardResponseMock = (
       "relaying",
       "serving",
     ] as const),
+    warnings: {
+      ...(faker.datatype.boolean()
+        ? { address: faker.string.alpha({ length: { min: 10, max: 20 } }) }
+        : {}),
+      redirects: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+        () => faker.string.alpha({ length: { min: 10, max: 20 } }),
+      ),
+    },
   })),
   ...overrideResponse,
 });
@@ -616,6 +625,8 @@ export const getSetRolesResponseMock = (
         "nothing_held",
         "keeps_role",
         "keeps_config",
+        "redirects",
+        "address_here",
       ] as const),
       ...(faker.datatype.boolean()
         ? {
@@ -935,6 +946,8 @@ export const getPlanRolesResponseMock = (
         "nothing_held",
         "keeps_role",
         "keeps_config",
+        "redirects",
+        "address_here",
       ] as const),
       ...(faker.datatype.boolean()
         ? {
@@ -1076,6 +1089,31 @@ export const getGetNodeSettingsResponseMock = (
     step: faker.number.int(),
     value: faker.number.int(),
   },
+  timeZone: {
+    applies: faker.helpers.arrayElement(["live", "restart"] as const),
+    clock: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    default: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    ...(faker.datatype.boolean()
+      ? { defaultFrom: faker.string.alpha({ length: { min: 10, max: 20 } }) }
+      : {}),
+    isDefault: faker.datatype.boolean(),
+    key: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    kind: faker.helpers.arrayElement(["zone"] as const),
+    label: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    ...(faker.datatype.boolean()
+      ? { lockedBy: faker.string.alpha({ length: { min: 10, max: 20 } }) }
+      : {}),
+    pendingRestart: faker.datatype.boolean(),
+    running: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    source: faker.helpers.arrayElement([
+      "database",
+      "default",
+      "config.yaml",
+      ".env",
+      "env",
+    ] as const),
+    value: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  },
   ...overrideResponse,
 });
 
@@ -1147,6 +1185,31 @@ export const getUpdateNodeSettingsResponseMock = (
     ] as const),
     step: faker.number.int(),
     value: faker.number.int(),
+  },
+  timeZone: {
+    applies: faker.helpers.arrayElement(["live", "restart"] as const),
+    clock: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    default: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    ...(faker.datatype.boolean()
+      ? { defaultFrom: faker.string.alpha({ length: { min: 10, max: 20 } }) }
+      : {}),
+    isDefault: faker.datatype.boolean(),
+    key: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    kind: faker.helpers.arrayElement(["zone"] as const),
+    label: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    ...(faker.datatype.boolean()
+      ? { lockedBy: faker.string.alpha({ length: { min: 10, max: 20 } }) }
+      : {}),
+    pendingRestart: faker.datatype.boolean(),
+    running: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    source: faker.helpers.arrayElement([
+      "database",
+      "default",
+      "config.yaml",
+      ".env",
+      "env",
+    ] as const),
+    value: faker.string.alpha({ length: { min: 10, max: 20 } }),
   },
   ...overrideResponse,
 });
@@ -1960,6 +2023,8 @@ export const getWriteOffResponseMock = (
         "nothing_held",
         "keeps_role",
         "keeps_config",
+        "redirects",
+        "address_here",
       ] as const),
       ...(faker.datatype.boolean()
         ? {

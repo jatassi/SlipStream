@@ -32,6 +32,15 @@ func (q *Queries) AssignRole(ctx context.Context, arg AssignRoleParams) (int64, 
 	return result.RowsAffected()
 }
 
+const clearAnnounce = `-- name: ClearAnnounce :exec
+UPDATE nodes_generation SET announce_by = '', announce_from = NULL WHERE id = 1
+`
+
+func (q *Queries) ClearAnnounce(ctx context.Context) error {
+	_, err := q.db.ExecContext(ctx, clearAnnounce)
+	return err
+}
+
 const deleteAddresses = `-- name: DeleteAddresses :exec
 DELETE FROM nodes_address WHERE node_id = ?1
 `
@@ -56,6 +65,26 @@ DELETE FROM nodes_fence WHERE id = 1
 
 func (q *Queries) DeleteFence(ctx context.Context) error {
 	_, err := q.db.ExecContext(ctx, deleteFence)
+	return err
+}
+
+const deleteFollowing = `-- name: DeleteFollowing :one
+DELETE FROM nodes_following WHERE node_id = ?1 RETURNING redirector_id
+`
+
+func (q *Queries) DeleteFollowing(ctx context.Context, nodeID role.NodeID) (role.NodeID, error) {
+	row := q.db.QueryRowContext(ctx, deleteFollowing, nodeID)
+	var redirector_id role.NodeID
+	err := row.Scan(&redirector_id)
+	return redirector_id, err
+}
+
+const deleteFollowingOf = `-- name: DeleteFollowingOf :exec
+DELETE FROM nodes_following WHERE node_id = ?1 OR redirector_id = ?1
+`
+
+func (q *Queries) DeleteFollowingOf(ctx context.Context, nodeID role.NodeID) error {
+	_, err := q.db.ExecContext(ctx, deleteFollowingOf, nodeID)
 	return err
 }
 
@@ -108,6 +137,15 @@ func (q *Queries) DeleteRole(ctx context.Context, arg DeleteRoleParams) error {
 	return err
 }
 
+const deleteUnusedJoinCodes = `-- name: DeleteUnusedJoinCodes :exec
+DELETE FROM nodes_join_code WHERE used_by IS NULL
+`
+
+func (q *Queries) DeleteUnusedJoinCodes(ctx context.Context) error {
+	_, err := q.db.ExecContext(ctx, deleteUnusedJoinCodes)
+	return err
+}
+
 const getFence = `-- name: GetFence :one
 SELECT id, state, by_key, by_node, addresses, fenced_at FROM nodes_fence WHERE id = 1
 `
@@ -122,6 +160,24 @@ func (q *Queries) GetFence(ctx context.Context) (NodesFence, error) {
 		&i.ByNode,
 		&i.Addresses,
 		&i.FencedAt,
+	)
+	return i, err
+}
+
+const getGeneration = `-- name: GetGeneration :one
+SELECT id, generation, handover_id, handover_outcome, announce_by, announce_from FROM nodes_generation WHERE id = 1
+`
+
+func (q *Queries) GetGeneration(ctx context.Context) (NodesGeneration, error) {
+	row := q.db.QueryRowContext(ctx, getGeneration)
+	var i NodesGeneration
+	err := row.Scan(
+		&i.ID,
+		&i.Generation,
+		&i.HandoverID,
+		&i.HandoverOutcome,
+		&i.AnnounceBy,
+		&i.AnnounceFrom,
 	)
 	return i, err
 }
@@ -226,6 +282,17 @@ func (q *Queries) GetOfflineGrace(ctx context.Context) (*int64, error) {
 	return offline_grace_seconds, err
 }
 
+const getTimeZone = `-- name: GetTimeZone :one
+SELECT time_zone FROM nodes_settings WHERE id = 1
+`
+
+func (q *Queries) GetTimeZone(ctx context.Context) (string, error) {
+	row := q.db.QueryRowContext(ctx, getTimeZone)
+	var time_zone string
+	err := row.Scan(&time_zone)
+	return time_zone, err
+}
+
 const insertAddress = `-- name: InsertAddress :exec
 INSERT INTO nodes_address (node_id, position, address)
 VALUES (?1, ?2, ?3)
@@ -255,6 +322,22 @@ type InsertDialParams struct {
 
 func (q *Queries) InsertDial(ctx context.Context, arg InsertDialParams) error {
 	_, err := q.db.ExecContext(ctx, insertDial, arg.NodeID, arg.Position, arg.Address)
+	return err
+}
+
+const insertFollowing = `-- name: InsertFollowing :exec
+INSERT INTO nodes_following (node_id, redirector_id, generation)
+VALUES (?1, ?2, ?3)
+`
+
+type InsertFollowingParams struct {
+	NodeID       role.NodeID
+	RedirectorID role.NodeID
+	Generation   int64
+}
+
+func (q *Queries) InsertFollowing(ctx context.Context, arg InsertFollowingParams) error {
+	_, err := q.db.ExecContext(ctx, insertFollowing, arg.NodeID, arg.RedirectorID, arg.Generation)
 	return err
 }
 
@@ -412,6 +495,60 @@ func (q *Queries) ListDials(ctx context.Context) ([]NodesDial, error) {
 			return nil, err
 		}
 		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listFollowing = `-- name: ListFollowing :many
+SELECT node_id, redirector_id, generation FROM nodes_following ORDER BY node_id
+`
+
+func (q *Queries) ListFollowing(ctx context.Context) ([]NodesFollowing, error) {
+	rows, err := q.db.QueryContext(ctx, listFollowing)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []NodesFollowing
+	for rows.Next() {
+		var i NodesFollowing
+		if err := rows.Scan(&i.NodeID, &i.RedirectorID, &i.Generation); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listFollowingFor = `-- name: ListFollowingFor :many
+SELECT node_id FROM nodes_following WHERE redirector_id = ?1 ORDER BY node_id
+`
+
+func (q *Queries) ListFollowingFor(ctx context.Context, redirectorID role.NodeID) ([]role.NodeID, error) {
+	rows, err := q.db.QueryContext(ctx, listFollowingFor, redirectorID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []role.NodeID
+	for rows.Next() {
+		var node_id role.NodeID
+		if err := rows.Scan(&node_id); err != nil {
+			return nil, err
+		}
+		items = append(items, node_id)
 	}
 	if err := rows.Close(); err != nil {
 		return nil, err
@@ -834,6 +971,39 @@ func (q *Queries) RenameNode(ctx context.Context, arg RenameNodeParams) error {
 	return err
 }
 
+const setHandoverChanged = `-- name: SetHandoverChanged :exec
+UPDATE nodes_generation
+SET generation = ?1, handover_id = ?2, handover_outcome = 'changed',
+    announce_by = ?3, announce_from = ?4
+WHERE id = 1
+`
+
+type SetHandoverChangedParams struct {
+	Generation   int64
+	HandoverID   *string
+	AnnounceBy   string
+	AnnounceFrom role.NodeID
+}
+
+func (q *Queries) SetHandoverChanged(ctx context.Context, arg SetHandoverChangedParams) error {
+	_, err := q.db.ExecContext(ctx, setHandoverChanged,
+		arg.Generation,
+		arg.HandoverID,
+		arg.AnnounceBy,
+		arg.AnnounceFrom,
+	)
+	return err
+}
+
+const setHandoverFailed = `-- name: SetHandoverFailed :exec
+UPDATE nodes_generation SET handover_id = ?1, handover_outcome = 'failed' WHERE id = 1
+`
+
+func (q *Queries) SetHandoverFailed(ctx context.Context, handoverID *string) error {
+	_, err := q.db.ExecContext(ctx, setHandoverFailed, handoverID)
+	return err
+}
+
 const setJoinCodeDial = `-- name: SetJoinCodeDial :exec
 UPDATE nodes_join_code SET dial_address = ?1, dial_at = ?2 WHERE id = ?3
 `
@@ -906,6 +1076,15 @@ type SetSeenAtParams struct {
 
 func (q *Queries) SetSeenAt(ctx context.Context, arg SetSeenAtParams) error {
 	_, err := q.db.ExecContext(ctx, setSeenAt, arg.SeenAt, arg.ID)
+	return err
+}
+
+const setTimeZone = `-- name: SetTimeZone :exec
+UPDATE nodes_settings SET time_zone = ?1 WHERE id = 1
+`
+
+func (q *Queries) SetTimeZone(ctx context.Context, timeZone string) error {
+	_, err := q.db.ExecContext(ctx, setTimeZone, timeZone)
 	return err
 }
 

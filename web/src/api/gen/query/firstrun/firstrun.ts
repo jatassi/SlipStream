@@ -20,22 +20,26 @@ import type {
   CheckSetupCode403,
   CheckSetupCode409,
   CheckSetupCode500,
+  CheckSetupCode503,
   FinishFirstRun401,
   FinishFirstRun403,
   FinishFirstRun409,
   FinishFirstRun500,
+  FinishFirstRun503,
   FirstRunStepInputBody,
   FirstrunFirstRun,
   GetFirstRun401,
   GetFirstRun403,
   GetFirstRun409,
   GetFirstRun500,
+  GetFirstRun503,
   SetFirstRunStep401,
   SetFirstRunStep403,
   SetFirstRunStep404,
   SetFirstRunStep409,
   SetFirstRunStep422,
   SetFirstRunStep500,
+  SetFirstRunStep503,
 } from "../../model";
 
 import { apiFetch } from "../../../fetch.ts";
@@ -80,7 +84,9 @@ export const getGetFirstRunQueryKey = () => {
 
 export const getGetFirstRunSuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof getFirstRun>>,
-  TError = ErrorType<GetFirstRun401 | GetFirstRun403 | GetFirstRun409 | GetFirstRun500>,
+  TError = ErrorType<
+    GetFirstRun401 | GetFirstRun403 | GetFirstRun409 | GetFirstRun500 | GetFirstRun503
+  >,
 >(options?: {
   query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getFirstRun>>, TError, TData>>;
   request?: SecondParameter<typeof apiFetch>;
@@ -105,12 +111,14 @@ export const getGetFirstRunSuspenseQueryOptions = <
 
 export type GetFirstRunSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof getFirstRun>>>;
 export type GetFirstRunSuspenseQueryError = ErrorType<
-  GetFirstRun401 | GetFirstRun403 | GetFirstRun409 | GetFirstRun500
+  GetFirstRun401 | GetFirstRun403 | GetFirstRun409 | GetFirstRun500 | GetFirstRun503
 >;
 
 export function useGetFirstRunSuspense<
   TData = Awaited<ReturnType<typeof getFirstRun>>,
-  TError = ErrorType<GetFirstRun401 | GetFirstRun403 | GetFirstRun409 | GetFirstRun500>,
+  TError = ErrorType<
+    GetFirstRun401 | GetFirstRun403 | GetFirstRun409 | GetFirstRun500 | GetFirstRun503
+  >,
 >(
   options: {
     query: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getFirstRun>>, TError, TData>>;
@@ -120,7 +128,9 @@ export function useGetFirstRunSuspense<
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useGetFirstRunSuspense<
   TData = Awaited<ReturnType<typeof getFirstRun>>,
-  TError = ErrorType<GetFirstRun401 | GetFirstRun403 | GetFirstRun409 | GetFirstRun500>,
+  TError = ErrorType<
+    GetFirstRun401 | GetFirstRun403 | GetFirstRun409 | GetFirstRun500 | GetFirstRun503
+  >,
 >(
   options?: {
     query?: Partial<
@@ -132,7 +142,9 @@ export function useGetFirstRunSuspense<
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useGetFirstRunSuspense<
   TData = Awaited<ReturnType<typeof getFirstRun>>,
-  TError = ErrorType<GetFirstRun401 | GetFirstRun403 | GetFirstRun409 | GetFirstRun500>,
+  TError = ErrorType<
+    GetFirstRun401 | GetFirstRun403 | GetFirstRun409 | GetFirstRun500 | GetFirstRun503
+  >,
 >(
   options?: {
     query?: Partial<
@@ -148,7 +160,9 @@ export function useGetFirstRunSuspense<
 
 export function useGetFirstRunSuspense<
   TData = Awaited<ReturnType<typeof getFirstRun>>,
-  TError = ErrorType<GetFirstRun401 | GetFirstRun403 | GetFirstRun409 | GetFirstRun500>,
+  TError = ErrorType<
+    GetFirstRun401 | GetFirstRun403 | GetFirstRun409 | GetFirstRun500 | GetFirstRun503
+  >,
 >(
   options?: {
     query?: Partial<
@@ -185,7 +199,13 @@ export const finishFirstRun = async (options?: Parameters<typeof apiFetch>[1]): 
 export const getFinishFirstRunMutationKey = () => ["finishFirstRun"] as const;
 
 export const getFinishFirstRunMutationOptions = <
-  TError = ErrorType<FinishFirstRun401 | FinishFirstRun403 | FinishFirstRun409 | FinishFirstRun500>,
+  TError = ErrorType<
+    | FinishFirstRun401
+    | FinishFirstRun403
+    | FinishFirstRun409
+    | FinishFirstRun500
+    | FinishFirstRun503
+  >,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<Awaited<ReturnType<typeof finishFirstRun>>, TError, void, TContext>;
@@ -208,14 +228,20 @@ export const getFinishFirstRunMutationOptions = <
 export type FinishFirstRunMutationResult = NonNullable<Awaited<ReturnType<typeof finishFirstRun>>>;
 
 export type FinishFirstRunMutationError = ErrorType<
-  FinishFirstRun401 | FinishFirstRun403 | FinishFirstRun409 | FinishFirstRun500
+  FinishFirstRun401 | FinishFirstRun403 | FinishFirstRun409 | FinishFirstRun500 | FinishFirstRun503
 >;
 
 /**
  * @summary Finish first setup for good
  */
 export const useFinishFirstRun = <
-  TError = ErrorType<FinishFirstRun401 | FinishFirstRun403 | FinishFirstRun409 | FinishFirstRun500>,
+  TError = ErrorType<
+    | FinishFirstRun401
+    | FinishFirstRun403
+    | FinishFirstRun409
+    | FinishFirstRun500
+    | FinishFirstRun503
+  >,
   TContext = unknown,
 >(
   options?: {
@@ -280,6 +306,7 @@ export const getSetFirstRunStepMutationOptions = <
     | SetFirstRunStep409
     | SetFirstRunStep422
     | SetFirstRunStep500
+    | SetFirstRunStep503
   >,
   TContext = unknown,
 >(options?: {
@@ -326,6 +353,7 @@ export type SetFirstRunStepMutationError = ErrorType<
   | SetFirstRunStep409
   | SetFirstRunStep422
   | SetFirstRunStep500
+  | SetFirstRunStep503
 >;
 export type SetFirstRunStepMutationVariables = { id: string; data: FirstRunStepInputBody };
 
@@ -340,6 +368,7 @@ export const useSetFirstRunStep = <
     | SetFirstRunStep409
     | SetFirstRunStep422
     | SetFirstRunStep500
+    | SetFirstRunStep503
   >,
   TContext = unknown,
 >(
@@ -378,7 +407,13 @@ export const checkSetupCode = async (options?: Parameters<typeof apiFetch>[1]): 
 export const getCheckSetupCodeMutationKey = () => ["checkSetupCode"] as const;
 
 export const getCheckSetupCodeMutationOptions = <
-  TError = ErrorType<CheckSetupCode401 | CheckSetupCode403 | CheckSetupCode409 | CheckSetupCode500>,
+  TError = ErrorType<
+    | CheckSetupCode401
+    | CheckSetupCode403
+    | CheckSetupCode409
+    | CheckSetupCode500
+    | CheckSetupCode503
+  >,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<Awaited<ReturnType<typeof checkSetupCode>>, TError, void, TContext>;
@@ -401,14 +436,20 @@ export const getCheckSetupCodeMutationOptions = <
 export type CheckSetupCodeMutationResult = NonNullable<Awaited<ReturnType<typeof checkSetupCode>>>;
 
 export type CheckSetupCodeMutationError = ErrorType<
-  CheckSetupCode401 | CheckSetupCode403 | CheckSetupCode409 | CheckSetupCode500
+  CheckSetupCode401 | CheckSetupCode403 | CheckSetupCode409 | CheckSetupCode500 | CheckSetupCode503
 >;
 
 /**
  * @summary Check the Setup code without changing anything
  */
 export const useCheckSetupCode = <
-  TError = ErrorType<CheckSetupCode401 | CheckSetupCode403 | CheckSetupCode409 | CheckSetupCode500>,
+  TError = ErrorType<
+    | CheckSetupCode401
+    | CheckSetupCode403
+    | CheckSetupCode409
+    | CheckSetupCode500
+    | CheckSetupCode503
+  >,
   TContext = unknown,
 >(
   options?: {

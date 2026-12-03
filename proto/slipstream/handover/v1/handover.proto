@@ -1,0 +1,211 @@
+// The two lockstep services of a Controller change, S50 (Handover). Unary
+// only.
+syntax = "proto3";
+
+package slipstream.handover.v1;
+
+import "slipstream/link/v1/link.proto";
+import "slipstream/node/v1/options.proto";
+
+// Called by a Node's Controller of record: home on nas before the change,
+// nas on home after it, paused home on nas and paused nas on home.
+service HandoverService {
+  option (slipstream.node.v1.served_by) = {every_node: true};
+  rpc Check(CheckRequest) returns (CheckResponse);
+  rpc Ship(ShipRequest) returns (ShipResponse);
+  rpc Commit(CommitRequest) returns (CommitResponse);
+  rpc Discard(DiscardRequest) returns (DiscardResponse);
+  rpc Abandoned(AbandonedRequest) returns (AbandonedResponse);
+  rpc Pausing(PausingRequest) returns (PausingResponse);
+  rpc Following(FollowingRequest) returns (FollowingResponse);
+}
+
+// Called by one machine of a change on the other through its dispatch's
+// Controller. Mounted on both paused halves and every running Controller.
+service HandoverPeerService {
+  option (slipstream.node.v1.served_by) = {controller: true};
+  rpc Status(StatusRequest) returns (StatusResponse);
+  rpc Swapped(SwappedRequest) returns (SwappedResponse);
+  rpc Go(GoRequest) returns (GoResponse);
+}
+
+message CheckRequest {
+  // above 0, the answer carries only probe bytes from this offset
+  int64 probe_offset = 1;
+  // set when the certificate source is own files
+  CertificatePaths certificate = 2;
+}
+
+message CertificatePaths {
+  string cert = 1;
+  string key = 2;
+  string name = 3;
+}
+
+message CheckResponse {
+  int64 free_bytes = 1;
+  string record = 2;
+  string version = 3;
+  Offsets offsets = 4;
+  MailReach mail = 5;
+  CertificateFiles certificate = 6;
+  // up to 1 MiB when probe_offset is above 0
+  bytes probe = 7;
+  string mail_host = 8;
+  uint32 mail_port = 9;
+}
+
+message Offsets {
+  int32 now = 1;
+  repeated Transition next = 2;
+}
+
+message Transition {
+  int64 at_unix = 1;
+  int32 offset = 2;
+}
+
+enum MailReach {
+  MAIL_REACH_UNSPECIFIED = 0;
+  MAIL_REACH_NONE = 1;
+  MAIL_REACH_REACHED = 2;
+  MAIL_REACH_FAILED = 3;
+}
+
+enum CertificateFiles {
+  CERTIFICATE_FILES_UNSPECIFIED = 0;
+  CERTIFICATE_FILES_NOT_FILES = 1;
+  CERTIFICATE_FILES_OK = 2;
+  CERTIFICATE_FILES_FAILED = 3;
+}
+
+message ShipRequest {
+  string id = 1;
+  // first call only
+  ShipBegin begin = 2;
+  int64 offset = 3;
+  // at most 1 MiB
+  bytes data = 4;
+  // last call only
+  ShipDone done = 5;
+}
+
+message ShipBegin {
+  // never logged, never stored
+  string passphrase = 1;
+  int64 size = 2;
+  bytes home_node_id = 3;
+  string home_name = 4;
+  // home's resolved Backups folder
+  string folder = 5;
+  string version = 6;
+}
+
+message ShipDone {
+  bytes plaintext_sum = 1;
+  bytes ciphertext_sum = 2;
+  int64 size = 3;
+}
+
+message ShipResponse {
+  int64 received = 1;
+  bool staged = 2;
+}
+
+enum ShipRefusal {
+  SHIP_REFUSAL_UNSPECIFIED = 0;
+  SHIP_REFUSAL_BUSY = 1;
+  SHIP_REFUSAL_SPACE = 2;
+  SHIP_REFUSAL_VERSION = 3;
+  SHIP_REFUSAL_UNKNOWN_ID = 4;
+  SHIP_REFUSAL_STAGING_FAILED = 5;
+}
+
+// ShipRefused is the detail of a Ship failed with FAILED_PRECONDITION.
+message ShipRefused {
+  ShipRefusal reason = 1;
+}
+
+message CommitRequest {
+  string id = 1;
+  // nas verifies it under home's pinned key
+  slipstream.link.v1.Redirect notice = 2;
+  repeated Entry entries = 3;
+  string by = 4;
+  // absent when the Admin wasn't asked
+  optional string time_zone = 5;
+}
+
+message Entry {
+  bytes node_id = 1;
+  bytes key = 2;
+  slipstream.link.v1.PeerAddresses dial = 3;
+}
+
+enum CommitState {
+  COMMIT_STATE_UNSPECIFIED = 0;
+  COMMIT_STATE_SWAPPING = 1;
+  COMMIT_STATE_SWAPPED = 2;
+}
+
+message CommitResponse {
+  CommitState state = 1;
+}
+
+message DiscardRequest {
+  string id = 1;
+}
+
+message DiscardResponse {}
+
+message AbandonedRequest {
+  string id = 1;
+}
+
+message AbandonedResponse {}
+
+message PausingRequest {
+  int64 until_unix = 1;
+}
+
+message PausingResponse {}
+
+message FollowingRequest {
+  // empty from a Start's drop
+  string id = 1;
+  repeated bytes remaining = 2;
+}
+
+message FollowingResponse {}
+
+enum Answer {
+  ANSWER_UNSPECIFIED = 0;
+  ANSWER_WAIT = 1;
+  ANSWER_SWAPPED = 2;
+  ANSWER_GO = 3;
+  ANSWER_CONTROLS = 4;
+  ANSWER_TOOK_OVER = 5;
+}
+
+message StatusRequest {
+  string id = 1;
+}
+
+message StatusResponse {
+  Answer answer = 1;
+}
+
+message SwappedRequest {
+  string id = 1;
+}
+
+// answer is GO, CONTROLS or TOOK_OVER.
+message SwappedResponse {
+  Answer answer = 1;
+}
+
+message GoRequest {
+  string id = 1;
+}
+
+message GoResponse {}

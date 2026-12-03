@@ -222,6 +222,13 @@ var (
 	// on another machine replaced, but those that say WhileSuperseded, and
 	// every Fenced one.
 	Superseded = NewCode(http.StatusConflict, "superseded", "This Controller was replaced")
+	// ControllerMoving refuses every operation but those that say
+	// WhileMoving while S50 (Handover) pauses this Controller.
+	ControllerMoving = NewWaiting(http.StatusServiceUnavailable, "controller_moving", "SlipStream is restarting on another machine. Try again in about 2 minutes.")
+	// NotBuiltYet answers an operation whose handler a later wave of a
+	// feature branch builds. It is never declared, so the document is
+	// final before the handler is.
+	NotBuiltYet = NewCode(http.StatusNotImplemented, "not_built_yet", "This operation isn't built yet")
 )
 
 var humaStatusCodes = map[int]*Code{

@@ -1,5 +1,17 @@
 import * as zod from "zod";
 
+export const abandonInputBodyTypedMax = 128;
+
+export const AbandonInputBody = zod.object({
+  typed: zod
+    .string()
+    .max(abandonInputBodyTypedMax)
+    .describe('The other machine\'s name and " is off", as the Admin typed it'),
+});
+
+export type AbandonInputBody = zod.input<typeof AbandonInputBody>;
+export type AbandonInputBodyOutput = zod.output<typeof AbandonInputBody>;
+
 export const accountPatchInputBodyDisplayNameMax = 100;
 
 export const accountPatchInputBodyEmailMax = 254;
@@ -824,6 +836,39 @@ export const SettingLimitField = zod.object({
 export type SettingLimitField = zod.input<typeof SettingLimitField>;
 export type SettingLimitFieldOutput = zod.output<typeof SettingLimitField>;
 
+export const SettingZoneField = zod.object({
+  applies: zod.enum(["live", "restart"]),
+  clock: zod
+    .string()
+    .describe("The abbreviation of the Controller's clock's time zone, such as UTC"),
+  default: zod.string(),
+  defaultFrom: zod
+    .string()
+    .exactOptional()
+    .describe("Where the default comes from, when it is another setting's value"),
+  isDefault: zod
+    .boolean()
+    .describe("The setting has no override; Reset to default leaves it unchanged"),
+  key: zod.string(),
+  kind: zod.enum(["zone"]),
+  label: zod.string(),
+  lockedBy: zod
+    .string()
+    .exactOptional()
+    .describe("The environment variable that sets the value; the control is read-only"),
+  pendingRestart: zod
+    .boolean()
+    .describe("The saved value differs from the running one until the Node restarts"),
+  running: zod.string(),
+  source: zod.enum(["database", "default", "config.yaml", ".env", "env"]),
+  value: zod
+    .string()
+    .describe("The time zone's name, such as Europe/London; empty uses the Controller's clock"),
+});
+
+export type SettingZoneField = zod.input<typeof SettingZoneField>;
+export type SettingZoneFieldOutput = zod.output<typeof SettingZoneField>;
+
 export const SettingField = zod.discriminatedUnion("kind", [
   SettingDurationField,
   SettingCountField,
@@ -841,6 +886,7 @@ export const SettingField = zod.discriminatedUnion("kind", [
   SettingSizeField,
   SettingIPField,
   SettingLimitField,
+  SettingZoneField,
 ]);
 
 export type SettingField = zod.input<typeof SettingField>;
@@ -6802,6 +6848,193 @@ export const GrabsWorkSearching = zod.object({
 export type GrabsWorkSearching = zod.input<typeof GrabsWorkSearching>;
 export type GrabsWorkSearchingOutput = zod.output<typeof GrabsWorkSearching>;
 
+export const HandoverAbandon = zod.object({
+  offered: zod.boolean().describe("The Admin may finish the change without the other machine"),
+  since: zod.iso.datetime({ offset: true }).describe("When this machine last heard from the other"),
+});
+
+export type HandoverAbandon = zod.input<typeof HandoverAbandon>;
+export type HandoverAbandonOutput = zod.output<typeof HandoverAbandon>;
+
+export const HandoverAsk = zod.object({
+  kind: zod
+    .enum(["cantConnect", "straggler"])
+    .describe(
+      "cantConnect is a Worker that can't connect to the target; straggler is a Worker that hasn't connected to its Controller since an earlier change",
+    ),
+  name: zod.string(),
+  nodeId: zod.uuid(),
+});
+
+export type HandoverAsk = zod.input<typeof HandoverAsk>;
+export type HandoverAskOutput = zod.output<typeof HandoverAsk>;
+
+export const HandoverPairFact = zod.object({
+  a: zod.string().describe("A Node's name"),
+  b: zod.string().describe("The other Node's name"),
+  count: zod.int(),
+});
+
+export type HandoverPairFact = zod.input<typeof HandoverPairFact>;
+export type HandoverPairFactOutput = zod.output<typeof HandoverPairFact>;
+
+export const HandoverDetails = zod.object({
+  allConnect: zod.boolean().describe("Every live Worker can connect to the target"),
+  homeFolderBecomesDestination: zod
+    .boolean()
+    .describe("The Controller's Backups folder becomes a Backup destination"),
+  mediaServers: zod
+    .array(zod.string())
+    .describe("The Media Servers whose fallback address is tested again after the change"),
+  need: zod.int().describe("Bytes the target needs free"),
+  nodeLinkTransfers: zod
+    .array(HandoverPairFact)
+    .describe(
+      "The pairs of Nodes whose Transfers go through the Node link, neither of them the target",
+    ),
+  pagesThroughTarget: zod
+    .boolean()
+    .describe("The two machines share no network, so pages load through the target"),
+  postersAgain: zod.boolean().describe("The target downloads posters and artwork again"),
+  relayHttpsPauses: zod
+    .boolean()
+    .describe("HTTPS through the Relay Node pauses until the target has its certificate"),
+  targetFree: zod.int().describe("Bytes free on the target"),
+  targetVersion: zod.string(),
+});
+
+export type HandoverDetails = zod.input<typeof HandoverDetails>;
+export type HandoverDetailsOutput = zod.output<typeof HandoverDetails>;
+
+export const HandoverMailTell = zod.object({
+  host: zod.string(),
+  port: zod.int(),
+});
+
+export type HandoverMailTell = zod.input<typeof HandoverMailTell>;
+export type HandoverMailTellOutput = zod.output<typeof HandoverMailTell>;
+
+export const HandoverRefusal = zod.object({
+  free: zod.int().exactOptional().describe("Bytes free on the target; set when reason is space"),
+  need: zod.int().exactOptional().describe("Bytes the target needs free; set when reason is space"),
+  reason: zod.enum([
+    "not_a_worker",
+    "offline",
+    "version",
+    "restoring",
+    "updating",
+    "wiping",
+    "changing",
+    "reconciling",
+    "superseded",
+    "space",
+    "unanswered",
+  ]),
+  selfVersion: zod.string().exactOptional().describe("Set when reason is version"),
+  targetVersion: zod.string().exactOptional().describe("Set when reason is version"),
+});
+
+export type HandoverRefusal = zod.input<typeof HandoverRefusal>;
+export type HandoverRefusalOutput = zod.output<typeof HandoverRefusal>;
+
+export const HandoverTells = zod.object({
+  certificateFiles: zod
+    .string()
+    .exactOptional()
+    .describe("The certificate file path the target can't open"),
+  mail: HandoverMailTell.exactOptional().describe(
+    "The mail server the target can't reach; absent when it can or none is set",
+  ),
+  offline: zod.array(zod.string()).describe("The names of the Workers that are offline"),
+  onlyOnTarget: zod.boolean().describe("Every Backup destination is on the target"),
+  rollback: zod
+    .string()
+    .exactOptional()
+    .describe("The version Roll back offers now, which the change stops offering"),
+  timeZone: zod
+    .boolean()
+    .describe("The two machines' clocks differ and no time zone is set, so the start needs one"),
+});
+
+export type HandoverTells = zod.input<typeof HandoverTells>;
+export type HandoverTellsOutput = zod.output<typeof HandoverTells>;
+
+export const HandoverPreview = zod.object({
+  asks: zod
+    .array(HandoverAsk)
+    .describe(
+      "The Workers the Admin must continue without, those that can't connect first, each by name",
+    ),
+  bytes: zod.int().describe("The size of the library the target receives"),
+  case: zod.enum(["refused", "asks", "ready"]),
+  details: HandoverDetails,
+  estimateSeconds: zod.int().describe("About how long the Controller is paused"),
+  refusal: HandoverRefusal.exactOptional().describe(
+    "Why the Node can't become the Controller; set when case is refused",
+  ),
+  self: zod.string().describe("The name of the Controller now"),
+  target: zod.string().describe("The name of the Node that becomes the Controller"),
+  tells: HandoverTells,
+});
+
+export type HandoverPreview = zod.input<typeof HandoverPreview>;
+export type HandoverPreviewOutput = zod.output<typeof HandoverPreview>;
+
+export const HandoverProgress = zod.object({
+  abandon: HandoverAbandon,
+  id: zod.string(),
+  leftSeconds: zod
+    .int()
+    .exactOptional()
+    .describe("About how long the copy takes still; Admins only, while shipping"),
+  peer: zod.string().describe("The other machine's name"),
+  rate: zod.number().exactOptional().describe("Bytes a second; Admins only, while shipping"),
+  reason: zod
+    .enum([
+      "canceled",
+      "stalled",
+      "backup_failed",
+      "receiver_refused",
+      "receiver_restarted",
+      "staging_failed",
+      "crashed",
+      "abandoned",
+    ])
+    .exactOptional()
+    .describe("Why the change didn't finish; set at aborted and abandoned"),
+  sent: zod.int().exactOptional().describe("Bytes copied; Admins only, while shipping"),
+  side: zod
+    .enum(["sender", "receiver"])
+    .describe("sender is the Controller giving the library, receiver the Node taking it"),
+  stage: zod.enum([
+    "pausing",
+    "freezing",
+    "shipping",
+    "committed",
+    "stepping-down",
+    "aborted",
+    "abandoned",
+    "receiving",
+    "staged",
+    "swapping",
+    "swapped",
+    "going",
+    "swapping-back",
+  ]),
+  total: zod.int().exactOptional().describe("Bytes to copy; Admins only, while shipping"),
+  until: zod.iso.datetime({ offset: true }).describe("When the pause should end"),
+});
+
+export type HandoverProgress = zod.input<typeof HandoverProgress>;
+export type HandoverProgressOutput = zod.output<typeof HandoverProgress>;
+
+export const HandoverStarted = zod.object({
+  id: zod.string().describe("The change's id"),
+});
+
+export type HandoverStarted = zod.input<typeof HandoverStarted>;
+export type HandoverStartedOutput = zod.output<typeof HandoverStarted>;
+
 export const HealthAction = zod.object({
   href: zod.string().exactOptional(),
   kind: zod
@@ -11466,6 +11699,19 @@ export const NodesRoleView = zod.object({
 export type NodesRoleView = zod.input<typeof NodesRoleView>;
 export type NodesRoleViewOutput = zod.output<typeof NodesRoleView>;
 
+export const NodesRemoval = zod.object({
+  address: zod
+    .string()
+    .exactOptional()
+    .describe("The address the app is served at through this Node"),
+  redirects: zod
+    .array(zod.string())
+    .describe("The names of the Workers still to connect to the new Controller through this Node"),
+});
+
+export type NodesRemoval = zod.input<typeof NodesRemoval>;
+export type NodesRemovalOutput = zod.output<typeof NodesRemoval>;
+
 export const NodesBoardNode = zod.object({
   assigned: zod
     .array(
@@ -11485,6 +11731,9 @@ export const NodesBoardNode = zod.object({
     .describe("The Roles ticked on the Node, as a set sends them"),
   away: zod.boolean().describe("Not connected, so its checks can't run"),
   controller: zod.boolean(),
+  hasLiveWorker: zod
+    .boolean()
+    .describe("A Worker is connected, so another Node can become the Controller"),
   id: zod.uuid(),
   name: zod.string(),
   probes: zod.array(NodesProbe).describe("The last verdict of each probe the Node ran"),
@@ -11509,6 +11758,7 @@ export const NodesBoardNode = zod.object({
     .describe(
       "What a new Node's Roles step ticks first: each Acquire Role that has no probe or whose probe fits on the Node",
     ),
+  warnings: NodesRemoval.describe("What removing the Node stops"),
 });
 
 export type NodesBoardNode = zod.input<typeof NodesBoardNode>;
@@ -11555,6 +11805,8 @@ export const NodesCheck = zod.object({
     "nothing_held",
     "keeps_role",
     "keeps_config",
+    "redirects",
+    "address_here",
   ]),
   role: zod
     .enum([
@@ -12197,6 +12449,7 @@ export type NodesRolesChangeOutput = zod.output<typeof NodesRolesChange>;
 export const NodesSettings = zod.object({
   joinCodeLifetime: SettingDurationField,
   offlineGrace: SettingDurationField,
+  timeZone: SettingZoneField,
 });
 
 export type NodesSettings = zod.input<typeof NodesSettings>;
@@ -12209,9 +12462,18 @@ export const NodesSettingsChanged = zod.object({
 export type NodesSettingsChanged = zod.input<typeof NodesSettingsChanged>;
 export type NodesSettingsChangedOutput = zod.output<typeof NodesSettingsChanged>;
 
+export const nodesSettingsPatchTimeZoneMax = 64;
+
 export const NodesSettingsPatch = zod.object({
   joinCodeLifetime: zod.int().nullish().describe("Seconds; null resets it to its default"),
   offlineGrace: zod.int().nullish().describe("Seconds; null resets it to its default"),
+  timeZone: zod
+    .string()
+    .max(nodesSettingsPatchTimeZoneMax)
+    .nullish()
+    .describe(
+      "The time zone's name, such as Europe/London; empty uses the Controller's clock and null resets it to its default",
+    ),
 });
 
 export type NodesSettingsPatch = zod.input<typeof NodesSettingsPatch>;
@@ -15266,6 +15528,27 @@ export const SourceInputBody = zod.object({
 export type SourceInputBody = zod.input<typeof SourceInputBody>;
 export type SourceInputBodyOutput = zod.output<typeof SourceInputBody>;
 
+export const startInputBodyContinueWithoutMax = 31;
+
+export const startInputBodyTimeZoneMax = 64;
+
+export const StartInputBody = zod.object({
+  continueWithout: zod
+    .array(zod.string())
+    .max(startInputBodyContinueWithoutMax)
+    .describe("The ids of the Workers the Admin continues without"),
+  timeZone: zod
+    .string()
+    .max(startInputBodyTimeZoneMax)
+    .exactOptional()
+    .describe(
+      "The time zone's name, such as Europe/London; empty keeps the Controller's clock. Required when the preview's tells.timeZone is true",
+    ),
+});
+
+export type StartInputBody = zod.input<typeof StartInputBody>;
+export type StartInputBodyOutput = zod.output<typeof StartInputBody>;
+
 export const subtitlesWindowLimitMin = 0;
 
 export const subtitlesWindowRemainingMin = 0;
@@ -15871,6 +16154,40 @@ export const SystemLogReset = zod.object({
 export type SystemLogReset = zod.input<typeof SystemLogReset>;
 export type SystemLogResetOutput = zod.output<typeof SystemLogReset>;
 
+export const SystemMoving = zod.object({
+  peer: zod
+    .string()
+    .exactOptional()
+    .describe("The other machine's name; absent on a Serving Worker"),
+  side: zod
+    .enum(["sender", "receiver", "serving"])
+    .describe(
+      "sender is the Controller giving the library, receiver the Node taking it, serving a Serving Worker of the Controller giving it",
+    ),
+  stage: zod
+    .enum([
+      "pausing",
+      "freezing",
+      "shipping",
+      "committed",
+      "stepping-down",
+      "aborted",
+      "abandoned",
+      "receiving",
+      "staged",
+      "swapping",
+      "swapped",
+      "going",
+      "swapping-back",
+    ])
+    .exactOptional()
+    .describe("Absent on a Serving Worker"),
+  until: zod.iso.datetime({ offset: true }).describe("When the pause should end"),
+});
+
+export type SystemMoving = zod.input<typeof SystemMoving>;
+export type SystemMovingOutput = zod.output<typeof SystemMoving>;
+
 export const SystemNodeConfig = zod.object({
   sections: zod.array(SystemConfigSection),
 });
@@ -15929,6 +16246,9 @@ export type SystemRestartingOutput = zod.output<typeof SystemRestarting>;
 
 export const SystemStatus = zod.object({
   claim: zod.enum(["unclaimed", "controller", "worker"]),
+  handover: SystemMoving.exactOptional().describe(
+    "Set while this Node or its Controller is changing the Controller",
+  ),
   passkeys: SystemPasskeys.describe("Whether passkeys work at the address this request used"),
   removed: SystemRemoved.exactOptional().describe(
     "Set on an Unclaimed Node its Controller removed, until it joins again",

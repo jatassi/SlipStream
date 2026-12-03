@@ -23,33 +23,39 @@ import type {
   AddWork422,
   AddWork500,
   AddWork502,
+  AddWork503,
   DeleteWorks401,
   DeleteWorks403,
   DeleteWorks409,
   DeleteWorks422,
   DeleteWorks500,
+  DeleteWorks503,
   GetContentTypeSettings401,
   GetContentTypeSettings403,
   GetContentTypeSettings404,
   GetContentTypeSettings409,
   GetContentTypeSettings422,
   GetContentTypeSettings500,
+  GetContentTypeSettings503,
   GetWork401,
   GetWork403,
   GetWork404,
   GetWork409,
   GetWork422,
   GetWork500,
+  GetWork503,
   ListContentTypes401,
   ListContentTypes403,
   ListContentTypes409,
   ListContentTypes500,
+  ListContentTypes503,
   ListLibrary401,
   ListLibrary403,
   ListLibrary404,
   ListLibrary409,
   ListLibrary422,
   ListLibrary500,
+  ListLibrary503,
   ListLibraryParams,
   PreviewCatalogRecord401,
   PreviewCatalogRecord403,
@@ -58,11 +64,13 @@ import type {
   PreviewCatalogRecord422,
   PreviewCatalogRecord500,
   PreviewCatalogRecord502,
+  PreviewCatalogRecord503,
   RefreshWorks401,
   RefreshWorks403,
   RefreshWorks409,
   RefreshWorks422,
   RefreshWorks500,
+  RefreshWorks503,
   SearchCatalog401,
   SearchCatalog403,
   SearchCatalog404,
@@ -70,6 +78,7 @@ import type {
   SearchCatalog422,
   SearchCatalog500,
   SearchCatalog502,
+  SearchCatalog503,
   SearchCatalogParams,
   SearchWorks401,
   SearchWorks403,
@@ -77,6 +86,7 @@ import type {
   SearchWorks409,
   SearchWorks422,
   SearchWorks500,
+  SearchWorks503,
   SearchWorksParams,
   SetContentTypeEnabled401,
   SetContentTypeEnabled403,
@@ -84,12 +94,14 @@ import type {
   SetContentTypeEnabled409,
   SetContentTypeEnabled422,
   SetContentTypeEnabled500,
+  SetContentTypeEnabled503,
   SetWorkMonitored401,
   SetWorkMonitored403,
   SetWorkMonitored404,
   SetWorkMonitored409,
   SetWorkMonitored422,
   SetWorkMonitored500,
+  SetWorkMonitored503,
   SetWorkOptions401,
   SetWorkOptions403,
   SetWorkOptions404,
@@ -97,21 +109,25 @@ import type {
   SetWorkOptions422,
   SetWorkOptions500,
   SetWorkOptions502,
+  SetWorkOptions503,
   SetWorksMonitored401,
   SetWorksMonitored403,
   SetWorksMonitored409,
   SetWorksMonitored422,
   SetWorksMonitored500,
+  SetWorksMonitored503,
   SetWorksMonitoring401,
   SetWorksMonitoring403,
   SetWorksMonitoring409,
   SetWorksMonitoring422,
   SetWorksMonitoring500,
+  SetWorksMonitoring503,
   SetWorksProfile401,
   SetWorksProfile403,
   SetWorksProfile409,
   SetWorksProfile422,
   SetWorksProfile500,
+  SetWorksProfile503,
   SetWorksProfileParams,
   SetWorksRoot401,
   SetWorksRoot403,
@@ -119,12 +135,14 @@ import type {
   SetWorksRoot409,
   SetWorksRoot422,
   SetWorksRoot500,
+  SetWorksRoot503,
   UpdateContentTypeSettings401,
   UpdateContentTypeSettings403,
   UpdateContentTypeSettings404,
   UpdateContentTypeSettings409,
   UpdateContentTypeSettings422,
   UpdateContentTypeSettings500,
+  UpdateContentTypeSettings503,
   WorksAdded,
   WorksCandidateList,
   WorksContentType,
@@ -195,7 +213,11 @@ export const getListContentTypesQueryKey = () => {
 export const getListContentTypesSuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof listContentTypes>>,
   TError = ErrorType<
-    ListContentTypes401 | ListContentTypes403 | ListContentTypes409 | ListContentTypes500
+    | ListContentTypes401
+    | ListContentTypes403
+    | ListContentTypes409
+    | ListContentTypes500
+    | ListContentTypes503
   >,
 >(options?: {
   query?: Partial<
@@ -225,13 +247,21 @@ export type ListContentTypesSuspenseQueryResult = NonNullable<
   Awaited<ReturnType<typeof listContentTypes>>
 >;
 export type ListContentTypesSuspenseQueryError = ErrorType<
-  ListContentTypes401 | ListContentTypes403 | ListContentTypes409 | ListContentTypes500
+  | ListContentTypes401
+  | ListContentTypes403
+  | ListContentTypes409
+  | ListContentTypes500
+  | ListContentTypes503
 >;
 
 export function useListContentTypesSuspense<
   TData = Awaited<ReturnType<typeof listContentTypes>>,
   TError = ErrorType<
-    ListContentTypes401 | ListContentTypes403 | ListContentTypes409 | ListContentTypes500
+    | ListContentTypes401
+    | ListContentTypes403
+    | ListContentTypes409
+    | ListContentTypes500
+    | ListContentTypes503
   >,
 >(
   options: {
@@ -245,7 +275,11 @@ export function useListContentTypesSuspense<
 export function useListContentTypesSuspense<
   TData = Awaited<ReturnType<typeof listContentTypes>>,
   TError = ErrorType<
-    ListContentTypes401 | ListContentTypes403 | ListContentTypes409 | ListContentTypes500
+    | ListContentTypes401
+    | ListContentTypes403
+    | ListContentTypes409
+    | ListContentTypes500
+    | ListContentTypes503
   >,
 >(
   options?: {
@@ -259,7 +293,11 @@ export function useListContentTypesSuspense<
 export function useListContentTypesSuspense<
   TData = Awaited<ReturnType<typeof listContentTypes>>,
   TError = ErrorType<
-    ListContentTypes401 | ListContentTypes403 | ListContentTypes409 | ListContentTypes500
+    | ListContentTypes401
+    | ListContentTypes403
+    | ListContentTypes409
+    | ListContentTypes500
+    | ListContentTypes503
   >,
 >(
   options?: {
@@ -277,7 +315,11 @@ export function useListContentTypesSuspense<
 export function useListContentTypesSuspense<
   TData = Awaited<ReturnType<typeof listContentTypes>>,
   TError = ErrorType<
-    ListContentTypes401 | ListContentTypes403 | ListContentTypes409 | ListContentTypes500
+    | ListContentTypes401
+    | ListContentTypes403
+    | ListContentTypes409
+    | ListContentTypes500
+    | ListContentTypes503
   >,
 >(
   options?: {
@@ -342,6 +384,7 @@ export const getSearchCatalogSuspenseQueryOptions = <
     | SearchCatalog422
     | SearchCatalog500
     | SearchCatalog502
+    | SearchCatalog503
   >,
 >(
   contentType: string,
@@ -382,6 +425,7 @@ export type SearchCatalogSuspenseQueryError = ErrorType<
   | SearchCatalog422
   | SearchCatalog500
   | SearchCatalog502
+  | SearchCatalog503
 >;
 
 export function useSearchCatalogSuspense<
@@ -394,6 +438,7 @@ export function useSearchCatalogSuspense<
     | SearchCatalog422
     | SearchCatalog500
     | SearchCatalog502
+    | SearchCatalog503
   >,
 >(
   contentType: string,
@@ -416,6 +461,7 @@ export function useSearchCatalogSuspense<
     | SearchCatalog422
     | SearchCatalog500
     | SearchCatalog502
+    | SearchCatalog503
   >,
 >(
   contentType: string,
@@ -438,6 +484,7 @@ export function useSearchCatalogSuspense<
     | SearchCatalog422
     | SearchCatalog500
     | SearchCatalog502
+    | SearchCatalog503
   >,
 >(
   contentType: string,
@@ -464,6 +511,7 @@ export function useSearchCatalogSuspense<
     | SearchCatalog422
     | SearchCatalog500
     | SearchCatalog502
+    | SearchCatalog503
   >,
 >(
   contentType: string,
@@ -518,6 +566,7 @@ export const getPreviewCatalogRecordSuspenseQueryOptions = <
     | PreviewCatalogRecord422
     | PreviewCatalogRecord500
     | PreviewCatalogRecord502
+    | PreviewCatalogRecord503
   >,
 >(
   contentType: string,
@@ -558,6 +607,7 @@ export type PreviewCatalogRecordSuspenseQueryError = ErrorType<
   | PreviewCatalogRecord422
   | PreviewCatalogRecord500
   | PreviewCatalogRecord502
+  | PreviewCatalogRecord503
 >;
 
 export function usePreviewCatalogRecordSuspense<
@@ -570,6 +620,7 @@ export function usePreviewCatalogRecordSuspense<
     | PreviewCatalogRecord422
     | PreviewCatalogRecord500
     | PreviewCatalogRecord502
+    | PreviewCatalogRecord503
   >,
 >(
   contentType: string,
@@ -592,6 +643,7 @@ export function usePreviewCatalogRecordSuspense<
     | PreviewCatalogRecord422
     | PreviewCatalogRecord500
     | PreviewCatalogRecord502
+    | PreviewCatalogRecord503
   >,
 >(
   contentType: string,
@@ -614,6 +666,7 @@ export function usePreviewCatalogRecordSuspense<
     | PreviewCatalogRecord422
     | PreviewCatalogRecord500
     | PreviewCatalogRecord502
+    | PreviewCatalogRecord503
   >,
 >(
   contentType: string,
@@ -640,6 +693,7 @@ export function usePreviewCatalogRecordSuspense<
     | PreviewCatalogRecord422
     | PreviewCatalogRecord500
     | PreviewCatalogRecord502
+    | PreviewCatalogRecord503
   >,
 >(
   contentType: string,
@@ -711,6 +765,7 @@ export const getSetContentTypeEnabledMutationOptions = <
     | SetContentTypeEnabled409
     | SetContentTypeEnabled422
     | SetContentTypeEnabled500
+    | SetContentTypeEnabled503
   >,
   TContext = unknown,
 >(options?: {
@@ -757,6 +812,7 @@ export type SetContentTypeEnabledMutationError = ErrorType<
   | SetContentTypeEnabled409
   | SetContentTypeEnabled422
   | SetContentTypeEnabled500
+  | SetContentTypeEnabled503
 >;
 export type SetContentTypeEnabledMutationVariables = { contentType: string; data: WorksEnabled };
 
@@ -771,6 +827,7 @@ export const useSetContentTypeEnabled = <
     | SetContentTypeEnabled409
     | SetContentTypeEnabled422
     | SetContentTypeEnabled500
+    | SetContentTypeEnabled503
   >,
   TContext = unknown,
 >(
@@ -822,6 +879,7 @@ export const getGetContentTypeSettingsSuspenseQueryOptions = <
     | GetContentTypeSettings409
     | GetContentTypeSettings422
     | GetContentTypeSettings500
+    | GetContentTypeSettings503
   >,
 >(
   contentType: string,
@@ -862,6 +920,7 @@ export type GetContentTypeSettingsSuspenseQueryError = ErrorType<
   | GetContentTypeSettings409
   | GetContentTypeSettings422
   | GetContentTypeSettings500
+  | GetContentTypeSettings503
 >;
 
 export function useGetContentTypeSettingsSuspense<
@@ -873,6 +932,7 @@ export function useGetContentTypeSettingsSuspense<
     | GetContentTypeSettings409
     | GetContentTypeSettings422
     | GetContentTypeSettings500
+    | GetContentTypeSettings503
   >,
 >(
   contentType: string,
@@ -893,6 +953,7 @@ export function useGetContentTypeSettingsSuspense<
     | GetContentTypeSettings409
     | GetContentTypeSettings422
     | GetContentTypeSettings500
+    | GetContentTypeSettings503
   >,
 >(
   contentType: string,
@@ -913,6 +974,7 @@ export function useGetContentTypeSettingsSuspense<
     | GetContentTypeSettings409
     | GetContentTypeSettings422
     | GetContentTypeSettings500
+    | GetContentTypeSettings503
   >,
 >(
   contentType: string,
@@ -937,6 +999,7 @@ export function useGetContentTypeSettingsSuspense<
     | GetContentTypeSettings409
     | GetContentTypeSettings422
     | GetContentTypeSettings500
+    | GetContentTypeSettings503
   >,
 >(
   contentType: string,
@@ -1007,6 +1070,7 @@ export const getUpdateContentTypeSettingsMutationOptions = <
     | UpdateContentTypeSettings409
     | UpdateContentTypeSettings422
     | UpdateContentTypeSettings500
+    | UpdateContentTypeSettings503
   >,
   TContext = unknown,
 >(options?: {
@@ -1053,6 +1117,7 @@ export type UpdateContentTypeSettingsMutationError = ErrorType<
   | UpdateContentTypeSettings409
   | UpdateContentTypeSettings422
   | UpdateContentTypeSettings500
+  | UpdateContentTypeSettings503
 >;
 export type UpdateContentTypeSettingsMutationVariables = {
   contentType: string;
@@ -1070,6 +1135,7 @@ export const useUpdateContentTypeSettings = <
     | UpdateContentTypeSettings409
     | UpdateContentTypeSettings422
     | UpdateContentTypeSettings500
+    | UpdateContentTypeSettings503
   >,
   TContext = unknown,
 >(
@@ -1131,6 +1197,7 @@ export const getListLibrarySuspenseQueryOptions = <
     | ListLibrary409
     | ListLibrary422
     | ListLibrary500
+    | ListLibrary503
   >,
 >(
   params?: ListLibraryParams,
@@ -1167,6 +1234,7 @@ export type ListLibrarySuspenseQueryError = ErrorType<
   | ListLibrary409
   | ListLibrary422
   | ListLibrary500
+  | ListLibrary503
 >;
 
 export function useListLibrarySuspense<
@@ -1178,6 +1246,7 @@ export function useListLibrarySuspense<
     | ListLibrary409
     | ListLibrary422
     | ListLibrary500
+    | ListLibrary503
   >,
 >(
   params: undefined | ListLibraryParams,
@@ -1196,6 +1265,7 @@ export function useListLibrarySuspense<
     | ListLibrary409
     | ListLibrary422
     | ListLibrary500
+    | ListLibrary503
   >,
 >(
   params?: ListLibraryParams,
@@ -1216,6 +1286,7 @@ export function useListLibrarySuspense<
     | ListLibrary409
     | ListLibrary422
     | ListLibrary500
+    | ListLibrary503
   >,
 >(
   params?: ListLibraryParams,
@@ -1240,6 +1311,7 @@ export function useListLibrarySuspense<
     | ListLibrary409
     | ListLibrary422
     | ListLibrary500
+    | ListLibrary503
   >,
 >(
   params?: ListLibraryParams,
@@ -1303,7 +1375,14 @@ export const getAddWorkMutationKey = () => ["addWork"] as const;
 
 export const getAddWorkMutationOptions = <
   TError = ErrorType<
-    AddWork401 | AddWork403 | AddWork404 | AddWork409 | AddWork422 | AddWork500 | AddWork502
+    | AddWork401
+    | AddWork403
+    | AddWork404
+    | AddWork409
+    | AddWork422
+    | AddWork500
+    | AddWork502
+    | AddWork503
   >,
   TContext = unknown,
 >(options?: {
@@ -1342,7 +1421,14 @@ export const getAddWorkMutationOptions = <
 export type AddWorkMutationResult = NonNullable<Awaited<ReturnType<typeof addWork>>>;
 export type AddWorkMutationBody = WorksNewWork;
 export type AddWorkMutationError = ErrorType<
-  AddWork401 | AddWork403 | AddWork404 | AddWork409 | AddWork422 | AddWork500 | AddWork502
+  | AddWork401
+  | AddWork403
+  | AddWork404
+  | AddWork409
+  | AddWork422
+  | AddWork500
+  | AddWork502
+  | AddWork503
 >;
 export type AddWorkMutationVariables = { data: WorksNewWork };
 
@@ -1351,7 +1437,14 @@ export type AddWorkMutationVariables = { data: WorksNewWork };
  */
 export const useAddWork = <
   TError = ErrorType<
-    AddWork401 | AddWork403 | AddWork404 | AddWork409 | AddWork422 | AddWork500 | AddWork502
+    | AddWork401
+    | AddWork403
+    | AddWork404
+    | AddWork409
+    | AddWork422
+    | AddWork500
+    | AddWork502
+    | AddWork503
   >,
   TContext = unknown,
 >(
@@ -1415,7 +1508,12 @@ export const getDeleteWorksMutationKey = () => ["deleteWorks"] as const;
 
 export const getDeleteWorksMutationOptions = <
   TError = ErrorType<
-    DeleteWorks401 | DeleteWorks403 | DeleteWorks409 | DeleteWorks422 | DeleteWorks500
+    | DeleteWorks401
+    | DeleteWorks403
+    | DeleteWorks409
+    | DeleteWorks422
+    | DeleteWorks500
+    | DeleteWorks503
   >,
   TContext = unknown,
 >(options?: {
@@ -1454,7 +1552,12 @@ export const getDeleteWorksMutationOptions = <
 export type DeleteWorksMutationResult = NonNullable<Awaited<ReturnType<typeof deleteWorks>>>;
 export type DeleteWorksMutationBody = WorksDeleting;
 export type DeleteWorksMutationError = ErrorType<
-  DeleteWorks401 | DeleteWorks403 | DeleteWorks409 | DeleteWorks422 | DeleteWorks500
+  | DeleteWorks401
+  | DeleteWorks403
+  | DeleteWorks409
+  | DeleteWorks422
+  | DeleteWorks500
+  | DeleteWorks503
 >;
 export type DeleteWorksMutationVariables = { data: WorksDeleting };
 
@@ -1463,7 +1566,12 @@ export type DeleteWorksMutationVariables = { data: WorksDeleting };
  */
 export const useDeleteWorks = <
   TError = ErrorType<
-    DeleteWorks401 | DeleteWorks403 | DeleteWorks409 | DeleteWorks422 | DeleteWorks500
+    | DeleteWorks401
+    | DeleteWorks403
+    | DeleteWorks409
+    | DeleteWorks422
+    | DeleteWorks500
+    | DeleteWorks503
   >,
   TContext = unknown,
 >(
@@ -1532,6 +1640,7 @@ export const getSetWorksMonitoredMutationOptions = <
     | SetWorksMonitored409
     | SetWorksMonitored422
     | SetWorksMonitored500
+    | SetWorksMonitored503
   >,
   TContext = unknown,
 >(options?: {
@@ -1577,6 +1686,7 @@ export type SetWorksMonitoredMutationError = ErrorType<
   | SetWorksMonitored409
   | SetWorksMonitored422
   | SetWorksMonitored500
+  | SetWorksMonitored503
 >;
 export type SetWorksMonitoredMutationVariables = { data: WorksMonitoredChange };
 
@@ -1590,6 +1700,7 @@ export const useSetWorksMonitored = <
     | SetWorksMonitored409
     | SetWorksMonitored422
     | SetWorksMonitored500
+    | SetWorksMonitored503
   >,
   TContext = unknown,
 >(
@@ -1658,6 +1769,7 @@ export const getSetWorksMonitoringMutationOptions = <
     | SetWorksMonitoring409
     | SetWorksMonitoring422
     | SetWorksMonitoring500
+    | SetWorksMonitoring503
   >,
   TContext = unknown,
 >(options?: {
@@ -1703,6 +1815,7 @@ export type SetWorksMonitoringMutationError = ErrorType<
   | SetWorksMonitoring409
   | SetWorksMonitoring422
   | SetWorksMonitoring500
+  | SetWorksMonitoring503
 >;
 export type SetWorksMonitoringMutationVariables = { data: WorksMonitoringChange };
 
@@ -1716,6 +1829,7 @@ export const useSetWorksMonitoring = <
     | SetWorksMonitoring409
     | SetWorksMonitoring422
     | SetWorksMonitoring500
+    | SetWorksMonitoring503
   >,
   TContext = unknown,
 >(
@@ -1797,6 +1911,7 @@ export const getSetWorksProfileMutationOptions = <
     | SetWorksProfile409
     | SetWorksProfile422
     | SetWorksProfile500
+    | SetWorksProfile503
   >,
   TContext = unknown,
 >(options?: {
@@ -1842,6 +1957,7 @@ export type SetWorksProfileMutationError = ErrorType<
   | SetWorksProfile409
   | SetWorksProfile422
   | SetWorksProfile500
+  | SetWorksProfile503
 >;
 export type SetWorksProfileMutationVariables = {
   data: WorksProfileChange;
@@ -1858,6 +1974,7 @@ export const useSetWorksProfile = <
     | SetWorksProfile409
     | SetWorksProfile422
     | SetWorksProfile500
+    | SetWorksProfile503
   >,
   TContext = unknown,
 >(
@@ -1921,7 +2038,12 @@ export const getRefreshWorksMutationKey = () => ["refreshWorks"] as const;
 
 export const getRefreshWorksMutationOptions = <
   TError = ErrorType<
-    RefreshWorks401 | RefreshWorks403 | RefreshWorks409 | RefreshWorks422 | RefreshWorks500
+    | RefreshWorks401
+    | RefreshWorks403
+    | RefreshWorks409
+    | RefreshWorks422
+    | RefreshWorks500
+    | RefreshWorks503
   >,
   TContext = unknown,
 >(options?: {
@@ -1960,7 +2082,12 @@ export const getRefreshWorksMutationOptions = <
 export type RefreshWorksMutationResult = NonNullable<Awaited<ReturnType<typeof refreshWorks>>>;
 export type RefreshWorksMutationBody = WorksRefreshing;
 export type RefreshWorksMutationError = ErrorType<
-  RefreshWorks401 | RefreshWorks403 | RefreshWorks409 | RefreshWorks422 | RefreshWorks500
+  | RefreshWorks401
+  | RefreshWorks403
+  | RefreshWorks409
+  | RefreshWorks422
+  | RefreshWorks500
+  | RefreshWorks503
 >;
 export type RefreshWorksMutationVariables = { data: WorksRefreshing };
 
@@ -1969,7 +2096,12 @@ export type RefreshWorksMutationVariables = { data: WorksRefreshing };
  */
 export const useRefreshWorks = <
   TError = ErrorType<
-    RefreshWorks401 | RefreshWorks403 | RefreshWorks409 | RefreshWorks422 | RefreshWorks500
+    | RefreshWorks401
+    | RefreshWorks403
+    | RefreshWorks409
+    | RefreshWorks422
+    | RefreshWorks500
+    | RefreshWorks503
   >,
   TContext = unknown,
 >(
@@ -2039,6 +2171,7 @@ export const getSetWorksRootMutationOptions = <
     | SetWorksRoot409
     | SetWorksRoot422
     | SetWorksRoot500
+    | SetWorksRoot503
   >,
   TContext = unknown,
 >(options?: {
@@ -2083,6 +2216,7 @@ export type SetWorksRootMutationError = ErrorType<
   | SetWorksRoot409
   | SetWorksRoot422
   | SetWorksRoot500
+  | SetWorksRoot503
 >;
 export type SetWorksRootMutationVariables = { data: WorksRootChange };
 
@@ -2097,6 +2231,7 @@ export const useSetWorksRoot = <
     | SetWorksRoot409
     | SetWorksRoot422
     | SetWorksRoot500
+    | SetWorksRoot503
   >,
   TContext = unknown,
 >(
@@ -2160,6 +2295,7 @@ export const getSearchWorksSuspenseQueryOptions = <
     | SearchWorks409
     | SearchWorks422
     | SearchWorks500
+    | SearchWorks503
   >,
 >(
   params: SearchWorksParams,
@@ -2196,6 +2332,7 @@ export type SearchWorksSuspenseQueryError = ErrorType<
   | SearchWorks409
   | SearchWorks422
   | SearchWorks500
+  | SearchWorks503
 >;
 
 export function useSearchWorksSuspense<
@@ -2207,6 +2344,7 @@ export function useSearchWorksSuspense<
     | SearchWorks409
     | SearchWorks422
     | SearchWorks500
+    | SearchWorks503
   >,
 >(
   params: SearchWorksParams,
@@ -2225,6 +2363,7 @@ export function useSearchWorksSuspense<
     | SearchWorks409
     | SearchWorks422
     | SearchWorks500
+    | SearchWorks503
   >,
 >(
   params: SearchWorksParams,
@@ -2245,6 +2384,7 @@ export function useSearchWorksSuspense<
     | SearchWorks409
     | SearchWorks422
     | SearchWorks500
+    | SearchWorks503
   >,
 >(
   params: SearchWorksParams,
@@ -2269,6 +2409,7 @@ export function useSearchWorksSuspense<
     | SearchWorks409
     | SearchWorks422
     | SearchWorks500
+    | SearchWorks503
   >,
 >(
   params: SearchWorksParams,
@@ -2313,7 +2454,9 @@ export const getGetWorkQueryKey = (workId: string) => {
 
 export const getGetWorkSuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof getWork>>,
-  TError = ErrorType<GetWork401 | GetWork403 | GetWork404 | GetWork409 | GetWork422 | GetWork500>,
+  TError = ErrorType<
+    GetWork401 | GetWork403 | GetWork404 | GetWork409 | GetWork422 | GetWork500 | GetWork503
+  >,
 >(
   workId: string,
   options?: {
@@ -2341,12 +2484,14 @@ export const getGetWorkSuspenseQueryOptions = <
 
 export type GetWorkSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof getWork>>>;
 export type GetWorkSuspenseQueryError = ErrorType<
-  GetWork401 | GetWork403 | GetWork404 | GetWork409 | GetWork422 | GetWork500
+  GetWork401 | GetWork403 | GetWork404 | GetWork409 | GetWork422 | GetWork500 | GetWork503
 >;
 
 export function useGetWorkSuspense<
   TData = Awaited<ReturnType<typeof getWork>>,
-  TError = ErrorType<GetWork401 | GetWork403 | GetWork404 | GetWork409 | GetWork422 | GetWork500>,
+  TError = ErrorType<
+    GetWork401 | GetWork403 | GetWork404 | GetWork409 | GetWork422 | GetWork500 | GetWork503
+  >,
 >(
   workId: string,
   options: {
@@ -2357,7 +2502,9 @@ export function useGetWorkSuspense<
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useGetWorkSuspense<
   TData = Awaited<ReturnType<typeof getWork>>,
-  TError = ErrorType<GetWork401 | GetWork403 | GetWork404 | GetWork409 | GetWork422 | GetWork500>,
+  TError = ErrorType<
+    GetWork401 | GetWork403 | GetWork404 | GetWork409 | GetWork422 | GetWork500 | GetWork503
+  >,
 >(
   workId: string,
   options?: {
@@ -2368,7 +2515,9 @@ export function useGetWorkSuspense<
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useGetWorkSuspense<
   TData = Awaited<ReturnType<typeof getWork>>,
-  TError = ErrorType<GetWork401 | GetWork403 | GetWork404 | GetWork409 | GetWork422 | GetWork500>,
+  TError = ErrorType<
+    GetWork401 | GetWork403 | GetWork404 | GetWork409 | GetWork422 | GetWork500 | GetWork503
+  >,
 >(
   workId: string,
   options?: {
@@ -2383,7 +2532,9 @@ export function useGetWorkSuspense<
 
 export function useGetWorkSuspense<
   TData = Awaited<ReturnType<typeof getWork>>,
-  TError = ErrorType<GetWork401 | GetWork403 | GetWork404 | GetWork409 | GetWork422 | GetWork500>,
+  TError = ErrorType<
+    GetWork401 | GetWork403 | GetWork404 | GetWork409 | GetWork422 | GetWork500 | GetWork503
+  >,
 >(
   workId: string,
   options?: {
@@ -2451,6 +2602,7 @@ export const getSetWorkMonitoredMutationOptions = <
     | SetWorkMonitored409
     | SetWorkMonitored422
     | SetWorkMonitored500
+    | SetWorkMonitored503
   >,
   TContext = unknown,
 >(options?: {
@@ -2497,6 +2649,7 @@ export type SetWorkMonitoredMutationError = ErrorType<
   | SetWorkMonitored409
   | SetWorkMonitored422
   | SetWorkMonitored500
+  | SetWorkMonitored503
 >;
 export type SetWorkMonitoredMutationVariables = { workId: string; data: WorksWorkMonitored };
 
@@ -2511,6 +2664,7 @@ export const useSetWorkMonitored = <
     | SetWorkMonitored409
     | SetWorkMonitored422
     | SetWorkMonitored500
+    | SetWorkMonitored503
   >,
   TContext = unknown,
 >(
@@ -2582,6 +2736,7 @@ export const getSetWorkOptionsMutationOptions = <
     | SetWorkOptions422
     | SetWorkOptions500
     | SetWorkOptions502
+    | SetWorkOptions503
   >,
   TContext = unknown,
 >(options?: {
@@ -2627,6 +2782,7 @@ export type SetWorkOptionsMutationError = ErrorType<
   | SetWorkOptions422
   | SetWorkOptions500
   | SetWorkOptions502
+  | SetWorkOptions503
 >;
 export type SetWorkOptionsMutationVariables = { workId: string; data: WorksOptionsChange };
 
@@ -2642,6 +2798,7 @@ export const useSetWorkOptions = <
     | SetWorkOptions422
     | SetWorkOptions500
     | SetWorkOptions502
+    | SetWorkOptions503
   >,
   TContext = unknown,
 >(

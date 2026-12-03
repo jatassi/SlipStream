@@ -1,1 +1,1 @@
-export type RehomeRoot503Code = "node_offline";
+export type RehomeRoot503Code = "controller_moving" | "node_offline";

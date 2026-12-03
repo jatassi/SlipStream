@@ -21,11 +21,13 @@ import type {
   CountMoving409,
   CountMoving422,
   CountMoving500,
+  CountMoving503,
   CountMovingParams,
   CountUnmatched401,
   CountUnmatched403,
   CountUnmatched409,
   CountUnmatched500,
+  CountUnmatched503,
   FilesCellList,
   FilesFileList,
   FilesRenamePlan,
@@ -37,6 +39,7 @@ import type {
   ForgetFiles409,
   ForgetFiles422,
   ForgetFiles500,
+  ForgetFiles503,
   ForgetInputBody,
   GetWorkCells401,
   GetWorkCells403,
@@ -44,12 +47,14 @@ import type {
   GetWorkCells409,
   GetWorkCells422,
   GetWorkCells500,
+  GetWorkCells503,
   ListWorkFiles401,
   ListWorkFiles403,
   ListWorkFiles404,
   ListWorkFiles409,
   ListWorkFiles422,
   ListWorkFiles500,
+  ListWorkFiles503,
   MovingOutputBody,
   PlanInputBody,
   PlanRenames401,
@@ -58,17 +63,20 @@ import type {
   PlanRenames409,
   PlanRenames422,
   PlanRenames500,
+  PlanRenames503,
   PlanWorkRenames401,
   PlanWorkRenames403,
   PlanWorkRenames404,
   PlanWorkRenames409,
   PlanWorkRenames422,
   PlanWorkRenames500,
+  PlanWorkRenames503,
   RenameFiles401,
   RenameFiles403,
   RenameFiles409,
   RenameFiles422,
   RenameFiles500,
+  RenameFiles503,
   RenameInputBody,
   UnmatchedOutputBody,
   WorkPlanInputBody,
@@ -142,6 +150,7 @@ export const getForgetFilesMutationOptions = <
     | ForgetFiles409
     | ForgetFiles422
     | ForgetFiles500
+    | ForgetFiles503
   >,
   TContext = unknown,
 >(options?: {
@@ -186,6 +195,7 @@ export type ForgetFilesMutationError = ErrorType<
   | ForgetFiles409
   | ForgetFiles422
   | ForgetFiles500
+  | ForgetFiles503
 >;
 export type ForgetFilesMutationVariables = { data: ForgetInputBody };
 
@@ -200,6 +210,7 @@ export const useForgetFiles = <
     | ForgetFiles409
     | ForgetFiles422
     | ForgetFiles500
+    | ForgetFiles503
   >,
   TContext = unknown,
 >(
@@ -263,7 +274,12 @@ export const getRenameFilesMutationKey = () => ["renameFiles"] as const;
 
 export const getRenameFilesMutationOptions = <
   TError = ErrorType<
-    RenameFiles401 | RenameFiles403 | RenameFiles409 | RenameFiles422 | RenameFiles500
+    | RenameFiles401
+    | RenameFiles403
+    | RenameFiles409
+    | RenameFiles422
+    | RenameFiles500
+    | RenameFiles503
   >,
   TContext = unknown,
 >(options?: {
@@ -302,7 +318,12 @@ export const getRenameFilesMutationOptions = <
 export type RenameFilesMutationResult = NonNullable<Awaited<ReturnType<typeof renameFiles>>>;
 export type RenameFilesMutationBody = RenameInputBody;
 export type RenameFilesMutationError = ErrorType<
-  RenameFiles401 | RenameFiles403 | RenameFiles409 | RenameFiles422 | RenameFiles500
+  | RenameFiles401
+  | RenameFiles403
+  | RenameFiles409
+  | RenameFiles422
+  | RenameFiles500
+  | RenameFiles503
 >;
 export type RenameFilesMutationVariables = { data: RenameInputBody };
 
@@ -311,7 +332,12 @@ export type RenameFilesMutationVariables = { data: RenameInputBody };
  */
 export const useRenameFiles = <
   TError = ErrorType<
-    RenameFiles401 | RenameFiles403 | RenameFiles409 | RenameFiles422 | RenameFiles500
+    | RenameFiles401
+    | RenameFiles403
+    | RenameFiles409
+    | RenameFiles422
+    | RenameFiles500
+    | RenameFiles503
   >,
   TContext = unknown,
 >(
@@ -369,7 +395,12 @@ export const getCountMovingQueryKey = (params?: CountMovingParams) => {
 export const getCountMovingSuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof countMoving>>,
   TError = ErrorType<
-    CountMoving401 | CountMoving403 | CountMoving409 | CountMoving422 | CountMoving500
+    | CountMoving401
+    | CountMoving403
+    | CountMoving409
+    | CountMoving422
+    | CountMoving500
+    | CountMoving503
   >,
 >(
   params?: CountMovingParams,
@@ -400,13 +431,23 @@ export const getCountMovingSuspenseQueryOptions = <
 
 export type CountMovingSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof countMoving>>>;
 export type CountMovingSuspenseQueryError = ErrorType<
-  CountMoving401 | CountMoving403 | CountMoving409 | CountMoving422 | CountMoving500
+  | CountMoving401
+  | CountMoving403
+  | CountMoving409
+  | CountMoving422
+  | CountMoving500
+  | CountMoving503
 >;
 
 export function useCountMovingSuspense<
   TData = Awaited<ReturnType<typeof countMoving>>,
   TError = ErrorType<
-    CountMoving401 | CountMoving403 | CountMoving409 | CountMoving422 | CountMoving500
+    | CountMoving401
+    | CountMoving403
+    | CountMoving409
+    | CountMoving422
+    | CountMoving500
+    | CountMoving503
   >,
 >(
   params: undefined | CountMovingParams,
@@ -419,7 +460,12 @@ export function useCountMovingSuspense<
 export function useCountMovingSuspense<
   TData = Awaited<ReturnType<typeof countMoving>>,
   TError = ErrorType<
-    CountMoving401 | CountMoving403 | CountMoving409 | CountMoving422 | CountMoving500
+    | CountMoving401
+    | CountMoving403
+    | CountMoving409
+    | CountMoving422
+    | CountMoving500
+    | CountMoving503
   >,
 >(
   params?: CountMovingParams,
@@ -434,7 +480,12 @@ export function useCountMovingSuspense<
 export function useCountMovingSuspense<
   TData = Awaited<ReturnType<typeof countMoving>>,
   TError = ErrorType<
-    CountMoving401 | CountMoving403 | CountMoving409 | CountMoving422 | CountMoving500
+    | CountMoving401
+    | CountMoving403
+    | CountMoving409
+    | CountMoving422
+    | CountMoving500
+    | CountMoving503
   >,
 >(
   params?: CountMovingParams,
@@ -453,7 +504,12 @@ export function useCountMovingSuspense<
 export function useCountMovingSuspense<
   TData = Awaited<ReturnType<typeof countMoving>>,
   TError = ErrorType<
-    CountMoving401 | CountMoving403 | CountMoving409 | CountMoving422 | CountMoving500
+    | CountMoving401
+    | CountMoving403
+    | CountMoving409
+    | CountMoving422
+    | CountMoving500
+    | CountMoving503
   >,
 >(
   params?: CountMovingParams,
@@ -523,6 +579,7 @@ export const getPlanRenamesMutationOptions = <
     | PlanRenames409
     | PlanRenames422
     | PlanRenames500
+    | PlanRenames503
   >,
   TContext = unknown,
 >(options?: {
@@ -567,6 +624,7 @@ export type PlanRenamesMutationError = ErrorType<
   | PlanRenames409
   | PlanRenames422
   | PlanRenames500
+  | PlanRenames503
 >;
 export type PlanRenamesMutationVariables = { data: PlanInputBody };
 
@@ -581,6 +639,7 @@ export const usePlanRenames = <
     | PlanRenames409
     | PlanRenames422
     | PlanRenames500
+    | PlanRenames503
   >,
   TContext = unknown,
 >(
@@ -651,6 +710,7 @@ export const getPlanWorkRenamesMutationOptions = <
     | PlanWorkRenames409
     | PlanWorkRenames422
     | PlanWorkRenames500
+    | PlanWorkRenames503
   >,
   TContext = unknown,
 >(options?: {
@@ -697,6 +757,7 @@ export type PlanWorkRenamesMutationError = ErrorType<
   | PlanWorkRenames409
   | PlanWorkRenames422
   | PlanWorkRenames500
+  | PlanWorkRenames503
 >;
 export type PlanWorkRenamesMutationVariables = { workId: string; data?: WorkPlanInputBody };
 
@@ -711,6 +772,7 @@ export const usePlanWorkRenames = <
     | PlanWorkRenames409
     | PlanWorkRenames422
     | PlanWorkRenames500
+    | PlanWorkRenames503
   >,
   TContext = unknown,
 >(
@@ -754,7 +816,13 @@ export const getCountUnmatchedQueryKey = () => {
 
 export const getCountUnmatchedSuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof countUnmatched>>,
-  TError = ErrorType<CountUnmatched401 | CountUnmatched403 | CountUnmatched409 | CountUnmatched500>,
+  TError = ErrorType<
+    | CountUnmatched401
+    | CountUnmatched403
+    | CountUnmatched409
+    | CountUnmatched500
+    | CountUnmatched503
+  >,
 >(options?: {
   query?: Partial<
     UseSuspenseQueryOptions<Awaited<ReturnType<typeof countUnmatched>>, TError, TData>
@@ -783,12 +851,18 @@ export type CountUnmatchedSuspenseQueryResult = NonNullable<
   Awaited<ReturnType<typeof countUnmatched>>
 >;
 export type CountUnmatchedSuspenseQueryError = ErrorType<
-  CountUnmatched401 | CountUnmatched403 | CountUnmatched409 | CountUnmatched500
+  CountUnmatched401 | CountUnmatched403 | CountUnmatched409 | CountUnmatched500 | CountUnmatched503
 >;
 
 export function useCountUnmatchedSuspense<
   TData = Awaited<ReturnType<typeof countUnmatched>>,
-  TError = ErrorType<CountUnmatched401 | CountUnmatched403 | CountUnmatched409 | CountUnmatched500>,
+  TError = ErrorType<
+    | CountUnmatched401
+    | CountUnmatched403
+    | CountUnmatched409
+    | CountUnmatched500
+    | CountUnmatched503
+  >,
 >(
   options: {
     query: Partial<
@@ -800,7 +874,13 @@ export function useCountUnmatchedSuspense<
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useCountUnmatchedSuspense<
   TData = Awaited<ReturnType<typeof countUnmatched>>,
-  TError = ErrorType<CountUnmatched401 | CountUnmatched403 | CountUnmatched409 | CountUnmatched500>,
+  TError = ErrorType<
+    | CountUnmatched401
+    | CountUnmatched403
+    | CountUnmatched409
+    | CountUnmatched500
+    | CountUnmatched503
+  >,
 >(
   options?: {
     query?: Partial<
@@ -812,7 +892,13 @@ export function useCountUnmatchedSuspense<
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useCountUnmatchedSuspense<
   TData = Awaited<ReturnType<typeof countUnmatched>>,
-  TError = ErrorType<CountUnmatched401 | CountUnmatched403 | CountUnmatched409 | CountUnmatched500>,
+  TError = ErrorType<
+    | CountUnmatched401
+    | CountUnmatched403
+    | CountUnmatched409
+    | CountUnmatched500
+    | CountUnmatched503
+  >,
 >(
   options?: {
     query?: Partial<
@@ -828,7 +914,13 @@ export function useCountUnmatchedSuspense<
 
 export function useCountUnmatchedSuspense<
   TData = Awaited<ReturnType<typeof countUnmatched>>,
-  TError = ErrorType<CountUnmatched401 | CountUnmatched403 | CountUnmatched409 | CountUnmatched500>,
+  TError = ErrorType<
+    | CountUnmatched401
+    | CountUnmatched403
+    | CountUnmatched409
+    | CountUnmatched500
+    | CountUnmatched503
+  >,
 >(
   options?: {
     query?: Partial<
@@ -878,6 +970,7 @@ export const getGetWorkCellsSuspenseQueryOptions = <
     | GetWorkCells409
     | GetWorkCells422
     | GetWorkCells500
+    | GetWorkCells503
   >,
 >(
   workId: string,
@@ -914,6 +1007,7 @@ export type GetWorkCellsSuspenseQueryError = ErrorType<
   | GetWorkCells409
   | GetWorkCells422
   | GetWorkCells500
+  | GetWorkCells503
 >;
 
 export function useGetWorkCellsSuspense<
@@ -925,6 +1019,7 @@ export function useGetWorkCellsSuspense<
     | GetWorkCells409
     | GetWorkCells422
     | GetWorkCells500
+    | GetWorkCells503
   >,
 >(
   workId: string,
@@ -945,6 +1040,7 @@ export function useGetWorkCellsSuspense<
     | GetWorkCells409
     | GetWorkCells422
     | GetWorkCells500
+    | GetWorkCells503
   >,
 >(
   workId: string,
@@ -965,6 +1061,7 @@ export function useGetWorkCellsSuspense<
     | GetWorkCells409
     | GetWorkCells422
     | GetWorkCells500
+    | GetWorkCells503
   >,
 >(
   workId: string,
@@ -989,6 +1086,7 @@ export function useGetWorkCellsSuspense<
     | GetWorkCells409
     | GetWorkCells422
     | GetWorkCells500
+    | GetWorkCells503
   >,
 >(
   workId: string,
@@ -1040,6 +1138,7 @@ export const getListWorkFilesSuspenseQueryOptions = <
     | ListWorkFiles409
     | ListWorkFiles422
     | ListWorkFiles500
+    | ListWorkFiles503
   >,
 >(
   workId: string,
@@ -1078,6 +1177,7 @@ export type ListWorkFilesSuspenseQueryError = ErrorType<
   | ListWorkFiles409
   | ListWorkFiles422
   | ListWorkFiles500
+  | ListWorkFiles503
 >;
 
 export function useListWorkFilesSuspense<
@@ -1089,6 +1189,7 @@ export function useListWorkFilesSuspense<
     | ListWorkFiles409
     | ListWorkFiles422
     | ListWorkFiles500
+    | ListWorkFiles503
   >,
 >(
   workId: string,
@@ -1109,6 +1210,7 @@ export function useListWorkFilesSuspense<
     | ListWorkFiles409
     | ListWorkFiles422
     | ListWorkFiles500
+    | ListWorkFiles503
   >,
 >(
   workId: string,
@@ -1129,6 +1231,7 @@ export function useListWorkFilesSuspense<
     | ListWorkFiles409
     | ListWorkFiles422
     | ListWorkFiles500
+    | ListWorkFiles503
   >,
 >(
   workId: string,
@@ -1153,6 +1256,7 @@ export function useListWorkFilesSuspense<
     | ListWorkFiles409
     | ListWorkFiles422
     | ListWorkFiles500
+    | ListWorkFiles503
   >,
 >(
   workId: string,

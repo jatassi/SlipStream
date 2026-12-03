@@ -23,6 +23,7 @@ import type {
   AddMediaServer422,
   AddMediaServer500,
   AddMediaServer502,
+  AddMediaServer503,
   CheckMediaServerAccess401,
   CheckMediaServerAccess403,
   CheckMediaServerAccess404,
@@ -30,6 +31,7 @@ import type {
   CheckMediaServerAccess422,
   CheckMediaServerAccess500,
   CheckMediaServerAccess502,
+  CheckMediaServerAccess503,
   CheckMyMediaServerAccess401,
   CheckMyMediaServerAccess403,
   CheckMyMediaServerAccess404,
@@ -37,6 +39,7 @@ import type {
   CheckMyMediaServerAccess422,
   CheckMyMediaServerAccess500,
   CheckMyMediaServerAccess502,
+  CheckMyMediaServerAccess503,
   ConfirmMediaServerIdentity401,
   ConfirmMediaServerIdentity403,
   ConfirmMediaServerIdentity404,
@@ -44,32 +47,38 @@ import type {
   ConfirmMediaServerIdentity422,
   ConfirmMediaServerIdentity500,
   ConfirmMediaServerIdentity502,
+  ConfirmMediaServerIdentity503,
   GetMediaServer401,
   GetMediaServer403,
   GetMediaServer404,
   GetMediaServer409,
   GetMediaServer422,
   GetMediaServer500,
+  GetMediaServer503,
   GetMediaServerPlayback401,
   GetMediaServerPlayback403,
   GetMediaServerPlayback404,
   GetMediaServerPlayback409,
   GetMediaServerPlayback422,
   GetMediaServerPlayback500,
+  GetMediaServerPlayback503,
   GetMediaServerSettings401,
   GetMediaServerSettings403,
   GetMediaServerSettings409,
   GetMediaServerSettings500,
+  GetMediaServerSettings503,
   GetMemberPlexSignIn401,
   GetMemberPlexSignIn403,
   GetMemberPlexSignIn404,
   GetMemberPlexSignIn409,
   GetMemberPlexSignIn422,
   GetMemberPlexSignIn500,
+  GetMemberPlexSignIn503,
   GetPlexAccount401,
   GetPlexAccount403,
   GetPlexAccount409,
   GetPlexAccount500,
+  GetPlexAccount503,
   GetPlexSignIn401,
   GetPlexSignIn403,
   GetPlexSignIn404,
@@ -77,6 +86,7 @@ import type {
   GetPlexSignIn422,
   GetPlexSignIn500,
   GetPlexSignIn502,
+  GetPlexSignIn503,
   HoldersOutputBody,
   KindsOutputBody,
   LinkMediaServerUser401,
@@ -86,6 +96,7 @@ import type {
   LinkMediaServerUser422,
   LinkMediaServerUser500,
   LinkMediaServerUser502,
+  LinkMediaServerUser503,
   LinkUserInputBody,
   ListMediaServerAccess401,
   ListMediaServerAccess403,
@@ -93,6 +104,7 @@ import type {
   ListMediaServerAccess409,
   ListMediaServerAccess422,
   ListMediaServerAccess500,
+  ListMediaServerAccess503,
   ListMediaServerAccessParams,
   ListMediaServerChanges401,
   ListMediaServerChanges403,
@@ -100,6 +112,7 @@ import type {
   ListMediaServerChanges409,
   ListMediaServerChanges422,
   ListMediaServerChanges500,
+  ListMediaServerChanges503,
   ListMediaServerChangesParams,
   ListMediaServerCredentialHolders401,
   ListMediaServerCredentialHolders403,
@@ -107,10 +120,12 @@ import type {
   ListMediaServerCredentialHolders409,
   ListMediaServerCredentialHolders422,
   ListMediaServerCredentialHolders500,
+  ListMediaServerCredentialHolders503,
   ListMediaServerKinds401,
   ListMediaServerKinds403,
   ListMediaServerKinds409,
   ListMediaServerKinds500,
+  ListMediaServerKinds503,
   ListMediaServerLibraries401,
   ListMediaServerLibraries403,
   ListMediaServerLibraries404,
@@ -118,12 +133,14 @@ import type {
   ListMediaServerLibraries422,
   ListMediaServerLibraries500,
   ListMediaServerLibraries502,
+  ListMediaServerLibraries503,
   ListMediaServerPlays401,
   ListMediaServerPlays403,
   ListMediaServerPlays404,
   ListMediaServerPlays409,
   ListMediaServerPlays422,
   ListMediaServerPlays500,
+  ListMediaServerPlays503,
   ListMediaServerPlaysParams,
   ListMediaServerSessions401,
   ListMediaServerSessions403,
@@ -131,6 +148,7 @@ import type {
   ListMediaServerSessions409,
   ListMediaServerSessions422,
   ListMediaServerSessions500,
+  ListMediaServerSessions503,
   ListMediaServerUsers401,
   ListMediaServerUsers403,
   ListMediaServerUsers404,
@@ -138,20 +156,24 @@ import type {
   ListMediaServerUsers422,
   ListMediaServerUsers500,
   ListMediaServerUsers502,
+  ListMediaServerUsers503,
   ListMediaServers401,
   ListMediaServers403,
   ListMediaServers409,
   ListMediaServers500,
+  ListMediaServers503,
   ListMyMediaServerAccess401,
   ListMyMediaServerAccess403,
   ListMyMediaServerAccess409,
   ListMyMediaServerAccess500,
+  ListMyMediaServerAccess503,
   ListPlexServers401,
   ListPlexServers403,
   ListPlexServers409,
   ListPlexServers422,
   ListPlexServers500,
   ListPlexServers502,
+  ListPlexServers503,
   MakeAccountInputBody,
   MakeMediaServerAccount401,
   MakeMediaServerAccount403,
@@ -160,6 +182,7 @@ import type {
   MakeMediaServerAccount422,
   MakeMediaServerAccount500,
   MakeMediaServerAccount502,
+  MakeMediaServerAccount503,
   MappingsOutputBody,
   MarkMediaServerAccessAdded401,
   MarkMediaServerAccessAdded403,
@@ -167,6 +190,7 @@ import type {
   MarkMediaServerAccessAdded409,
   MarkMediaServerAccessAdded422,
   MarkMediaServerAccessAdded500,
+  MarkMediaServerAccessAdded503,
   MediaserversAccessList,
   MediaserversAccountView,
   MediaserversActed,
@@ -197,6 +221,7 @@ import type {
   OfferMediaServer422,
   OfferMediaServer500,
   OfferMediaServer502,
+  OfferMediaServer503,
   PlaybackReport,
   PlexServersOutputBody,
   RefreshMediaServer401,
@@ -205,24 +230,28 @@ import type {
   RefreshMediaServer409,
   RefreshMediaServer422,
   RefreshMediaServer500,
+  RefreshMediaServer503,
   RemoveMediaServer401,
   RemoveMediaServer403,
   RemoveMediaServer404,
   RemoveMediaServer409,
   RemoveMediaServer422,
   RemoveMediaServer500,
+  RemoveMediaServer503,
   RemoveMediaServerAccess401,
   RemoveMediaServerAccess403,
   RemoveMediaServerAccess404,
   RemoveMediaServerAccess409,
   RemoveMediaServerAccess422,
   RemoveMediaServerAccess500,
+  RemoveMediaServerAccess503,
   ReplacePlexAccount401,
   ReplacePlexAccount403,
   ReplacePlexAccount404,
   ReplacePlexAccount409,
   ReplacePlexAccount422,
   ReplacePlexAccount500,
+  ReplacePlexAccount503,
   SaveMediaServerMappings401,
   SaveMediaServerMappings403,
   SaveMediaServerMappings404,
@@ -230,6 +259,7 @@ import type {
   SaveMediaServerMappings422,
   SaveMediaServerMappings500,
   SaveMediaServerMappings502,
+  SaveMediaServerMappings503,
   ServerUsersOutputBody,
   ServersOutputBody,
   SettingsInputBody,
@@ -241,6 +271,7 @@ import type {
   ShareMediaServerAccess422,
   ShareMediaServerAccess500,
   ShareMediaServerAccess502,
+  ShareMediaServerAccess503,
   SignInToMediaServer401,
   SignInToMediaServer403,
   SignInToMediaServer404,
@@ -248,27 +279,32 @@ import type {
   SignInToMediaServer422,
   SignInToMediaServer500,
   SignInToMediaServer502,
+  SignInToMediaServer503,
   SignOutOfPlex401,
   SignOutOfPlex403,
   SignOutOfPlex409,
   SignOutOfPlex500,
+  SignOutOfPlex503,
   StartMemberPlexSignIn401,
   StartMemberPlexSignIn403,
   StartMemberPlexSignIn409,
   StartMemberPlexSignIn500,
   StartMemberPlexSignIn502,
+  StartMemberPlexSignIn503,
   StartPlexSignIn401,
   StartPlexSignIn403,
   StartPlexSignIn409,
   StartPlexSignIn422,
   StartPlexSignIn500,
   StartPlexSignIn502,
+  StartPlexSignIn503,
   TestMediaServer401,
   TestMediaServer403,
   TestMediaServer404,
   TestMediaServer409,
   TestMediaServer422,
   TestMediaServer500,
+  TestMediaServer503,
   UpdateMediaServer401,
   UpdateMediaServer403,
   UpdateMediaServer404,
@@ -276,15 +312,18 @@ import type {
   UpdateMediaServer422,
   UpdateMediaServer500,
   UpdateMediaServer502,
+  UpdateMediaServer503,
   UpdateMediaServerSettings401,
   UpdateMediaServerSettings403,
   UpdateMediaServerSettings409,
   UpdateMediaServerSettings422,
   UpdateMediaServerSettings500,
+  UpdateMediaServerSettings503,
   UseAnotherPlexAccount401,
   UseAnotherPlexAccount403,
   UseAnotherPlexAccount409,
   UseAnotherPlexAccount500,
+  UseAnotherPlexAccount503,
 } from "../../model";
 
 import { apiFetch } from "../../../fetch.ts";
@@ -334,6 +373,7 @@ export const getListMyMediaServerAccessSuspenseQueryOptions = <
     | ListMyMediaServerAccess403
     | ListMyMediaServerAccess409
     | ListMyMediaServerAccess500
+    | ListMyMediaServerAccess503
   >,
 >(options?: {
   query?: Partial<
@@ -370,6 +410,7 @@ export type ListMyMediaServerAccessSuspenseQueryError = ErrorType<
   | ListMyMediaServerAccess403
   | ListMyMediaServerAccess409
   | ListMyMediaServerAccess500
+  | ListMyMediaServerAccess503
 >;
 
 export function useListMyMediaServerAccessSuspense<
@@ -379,6 +420,7 @@ export function useListMyMediaServerAccessSuspense<
     | ListMyMediaServerAccess403
     | ListMyMediaServerAccess409
     | ListMyMediaServerAccess500
+    | ListMyMediaServerAccess503
   >,
 >(
   options: {
@@ -396,6 +438,7 @@ export function useListMyMediaServerAccessSuspense<
     | ListMyMediaServerAccess403
     | ListMyMediaServerAccess409
     | ListMyMediaServerAccess500
+    | ListMyMediaServerAccess503
   >,
 >(
   options?: {
@@ -413,6 +456,7 @@ export function useListMyMediaServerAccessSuspense<
     | ListMyMediaServerAccess403
     | ListMyMediaServerAccess409
     | ListMyMediaServerAccess500
+    | ListMyMediaServerAccess503
   >,
 >(
   options?: {
@@ -434,6 +478,7 @@ export function useListMyMediaServerAccessSuspense<
     | ListMyMediaServerAccess403
     | ListMyMediaServerAccess409
     | ListMyMediaServerAccess500
+    | ListMyMediaServerAccess503
   >,
 >(
   options?: {
@@ -478,6 +523,7 @@ export const getUseAnotherPlexAccountMutationOptions = <
     | UseAnotherPlexAccount403
     | UseAnotherPlexAccount409
     | UseAnotherPlexAccount500
+    | UseAnotherPlexAccount503
   >,
   TContext = unknown,
 >(options?: {
@@ -520,6 +566,7 @@ export type UseAnotherPlexAccountMutationError = ErrorType<
   | UseAnotherPlexAccount403
   | UseAnotherPlexAccount409
   | UseAnotherPlexAccount500
+  | UseAnotherPlexAccount503
 >;
 
 /**
@@ -531,6 +578,7 @@ export const useUseAnotherPlexAccount = <
     | UseAnotherPlexAccount403
     | UseAnotherPlexAccount409
     | UseAnotherPlexAccount500
+    | UseAnotherPlexAccount503
   >,
   TContext = unknown,
 >(
@@ -572,6 +620,7 @@ export const getStartMemberPlexSignInMutationOptions = <
     | StartMemberPlexSignIn409
     | StartMemberPlexSignIn500
     | StartMemberPlexSignIn502
+    | StartMemberPlexSignIn503
   >,
   TContext = unknown,
 >(options?: {
@@ -615,6 +664,7 @@ export type StartMemberPlexSignInMutationError = ErrorType<
   | StartMemberPlexSignIn409
   | StartMemberPlexSignIn500
   | StartMemberPlexSignIn502
+  | StartMemberPlexSignIn503
 >;
 
 /**
@@ -627,6 +677,7 @@ export const useStartMemberPlexSignIn = <
     | StartMemberPlexSignIn409
     | StartMemberPlexSignIn500
     | StartMemberPlexSignIn502
+    | StartMemberPlexSignIn503
   >,
   TContext = unknown,
 >(
@@ -673,6 +724,7 @@ export const getGetMemberPlexSignInSuspenseQueryOptions = <
     | GetMemberPlexSignIn409
     | GetMemberPlexSignIn422
     | GetMemberPlexSignIn500
+    | GetMemberPlexSignIn503
   >,
 >(
   id: number,
@@ -711,6 +763,7 @@ export type GetMemberPlexSignInSuspenseQueryError = ErrorType<
   | GetMemberPlexSignIn409
   | GetMemberPlexSignIn422
   | GetMemberPlexSignIn500
+  | GetMemberPlexSignIn503
 >;
 
 export function useGetMemberPlexSignInSuspense<
@@ -722,6 +775,7 @@ export function useGetMemberPlexSignInSuspense<
     | GetMemberPlexSignIn409
     | GetMemberPlexSignIn422
     | GetMemberPlexSignIn500
+    | GetMemberPlexSignIn503
   >,
 >(
   id: number,
@@ -742,6 +796,7 @@ export function useGetMemberPlexSignInSuspense<
     | GetMemberPlexSignIn409
     | GetMemberPlexSignIn422
     | GetMemberPlexSignIn500
+    | GetMemberPlexSignIn503
   >,
 >(
   id: number,
@@ -762,6 +817,7 @@ export function useGetMemberPlexSignInSuspense<
     | GetMemberPlexSignIn409
     | GetMemberPlexSignIn422
     | GetMemberPlexSignIn500
+    | GetMemberPlexSignIn503
   >,
 >(
   id: number,
@@ -786,6 +842,7 @@ export function useGetMemberPlexSignInSuspense<
     | GetMemberPlexSignIn409
     | GetMemberPlexSignIn422
     | GetMemberPlexSignIn500
+    | GetMemberPlexSignIn503
   >,
 >(
   id: number,
@@ -857,6 +914,7 @@ export const getMakeMediaServerAccountMutationOptions = <
     | MakeMediaServerAccount422
     | MakeMediaServerAccount500
     | MakeMediaServerAccount502
+    | MakeMediaServerAccount503
   >,
   TContext = unknown,
 >(options?: {
@@ -904,6 +962,7 @@ export type MakeMediaServerAccountMutationError = ErrorType<
   | MakeMediaServerAccount422
   | MakeMediaServerAccount500
   | MakeMediaServerAccount502
+  | MakeMediaServerAccount503
 >;
 export type MakeMediaServerAccountMutationVariables = {
   accessId: string;
@@ -922,6 +981,7 @@ export const useMakeMediaServerAccount = <
     | MakeMediaServerAccount422
     | MakeMediaServerAccount500
     | MakeMediaServerAccount502
+    | MakeMediaServerAccount503
   >,
   TContext = unknown,
 >(
@@ -971,6 +1031,7 @@ export const getCheckMyMediaServerAccessMutationOptions = <
     | CheckMyMediaServerAccess422
     | CheckMyMediaServerAccess500
     | CheckMyMediaServerAccess502
+    | CheckMyMediaServerAccess503
   >,
   TContext = unknown,
 >(options?: {
@@ -1018,6 +1079,7 @@ export type CheckMyMediaServerAccessMutationError = ErrorType<
   | CheckMyMediaServerAccess422
   | CheckMyMediaServerAccess500
   | CheckMyMediaServerAccess502
+  | CheckMyMediaServerAccess503
 >;
 export type CheckMyMediaServerAccessMutationVariables = { accessId: string };
 
@@ -1033,6 +1095,7 @@ export const useCheckMyMediaServerAccess = <
     | CheckMyMediaServerAccess422
     | CheckMyMediaServerAccess500
     | CheckMyMediaServerAccess502
+    | CheckMyMediaServerAccess503
   >,
   TContext = unknown,
 >(
@@ -1105,6 +1168,7 @@ export const getOfferMediaServerMutationOptions = <
     | OfferMediaServer422
     | OfferMediaServer500
     | OfferMediaServer502
+    | OfferMediaServer503
   >,
   TContext = unknown,
 >(options?: {
@@ -1152,6 +1216,7 @@ export type OfferMediaServerMutationError = ErrorType<
   | OfferMediaServer422
   | OfferMediaServer500
   | OfferMediaServer502
+  | OfferMediaServer503
 >;
 export type OfferMediaServerMutationVariables = {
   id: string;
@@ -1171,6 +1236,7 @@ export const useOfferMediaServer = <
     | OfferMediaServer422
     | OfferMediaServer500
     | OfferMediaServer502
+    | OfferMediaServer503
   >,
   TContext = unknown,
 >(
@@ -1215,7 +1281,11 @@ export const getListMediaServersQueryKey = () => {
 export const getListMediaServersSuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof listMediaServers>>,
   TError = ErrorType<
-    ListMediaServers401 | ListMediaServers403 | ListMediaServers409 | ListMediaServers500
+    | ListMediaServers401
+    | ListMediaServers403
+    | ListMediaServers409
+    | ListMediaServers500
+    | ListMediaServers503
   >,
 >(options?: {
   query?: Partial<
@@ -1245,13 +1315,21 @@ export type ListMediaServersSuspenseQueryResult = NonNullable<
   Awaited<ReturnType<typeof listMediaServers>>
 >;
 export type ListMediaServersSuspenseQueryError = ErrorType<
-  ListMediaServers401 | ListMediaServers403 | ListMediaServers409 | ListMediaServers500
+  | ListMediaServers401
+  | ListMediaServers403
+  | ListMediaServers409
+  | ListMediaServers500
+  | ListMediaServers503
 >;
 
 export function useListMediaServersSuspense<
   TData = Awaited<ReturnType<typeof listMediaServers>>,
   TError = ErrorType<
-    ListMediaServers401 | ListMediaServers403 | ListMediaServers409 | ListMediaServers500
+    | ListMediaServers401
+    | ListMediaServers403
+    | ListMediaServers409
+    | ListMediaServers500
+    | ListMediaServers503
   >,
 >(
   options: {
@@ -1265,7 +1343,11 @@ export function useListMediaServersSuspense<
 export function useListMediaServersSuspense<
   TData = Awaited<ReturnType<typeof listMediaServers>>,
   TError = ErrorType<
-    ListMediaServers401 | ListMediaServers403 | ListMediaServers409 | ListMediaServers500
+    | ListMediaServers401
+    | ListMediaServers403
+    | ListMediaServers409
+    | ListMediaServers500
+    | ListMediaServers503
   >,
 >(
   options?: {
@@ -1279,7 +1361,11 @@ export function useListMediaServersSuspense<
 export function useListMediaServersSuspense<
   TData = Awaited<ReturnType<typeof listMediaServers>>,
   TError = ErrorType<
-    ListMediaServers401 | ListMediaServers403 | ListMediaServers409 | ListMediaServers500
+    | ListMediaServers401
+    | ListMediaServers403
+    | ListMediaServers409
+    | ListMediaServers500
+    | ListMediaServers503
   >,
 >(
   options?: {
@@ -1297,7 +1383,11 @@ export function useListMediaServersSuspense<
 export function useListMediaServersSuspense<
   TData = Awaited<ReturnType<typeof listMediaServers>>,
   TError = ErrorType<
-    ListMediaServers401 | ListMediaServers403 | ListMediaServers409 | ListMediaServers500
+    | ListMediaServers401
+    | ListMediaServers403
+    | ListMediaServers409
+    | ListMediaServers500
+    | ListMediaServers503
   >,
 >(
   options?: {
@@ -1367,6 +1457,7 @@ export const getAddMediaServerMutationOptions = <
     | AddMediaServer422
     | AddMediaServer500
     | AddMediaServer502
+    | AddMediaServer503
   >,
   TContext = unknown,
 >(options?: {
@@ -1412,6 +1503,7 @@ export type AddMediaServerMutationError = ErrorType<
   | AddMediaServer422
   | AddMediaServer500
   | AddMediaServer502
+  | AddMediaServer503
 >;
 export type AddMediaServerMutationVariables = { data: MediaserversDraftBody };
 
@@ -1427,6 +1519,7 @@ export const useAddMediaServer = <
     | AddMediaServer422
     | AddMediaServer500
     | AddMediaServer502
+    | AddMediaServer503
   >,
   TContext = unknown,
 >(
@@ -1490,6 +1583,7 @@ export const getListMediaServerAccessSuspenseQueryOptions = <
     | ListMediaServerAccess409
     | ListMediaServerAccess422
     | ListMediaServerAccess500
+    | ListMediaServerAccess503
   >,
 >(
   params?: ListMediaServerAccessParams,
@@ -1530,6 +1624,7 @@ export type ListMediaServerAccessSuspenseQueryError = ErrorType<
   | ListMediaServerAccess409
   | ListMediaServerAccess422
   | ListMediaServerAccess500
+  | ListMediaServerAccess503
 >;
 
 export function useListMediaServerAccessSuspense<
@@ -1541,6 +1636,7 @@ export function useListMediaServerAccessSuspense<
     | ListMediaServerAccess409
     | ListMediaServerAccess422
     | ListMediaServerAccess500
+    | ListMediaServerAccess503
   >,
 >(
   params: undefined | ListMediaServerAccessParams,
@@ -1561,6 +1657,7 @@ export function useListMediaServerAccessSuspense<
     | ListMediaServerAccess409
     | ListMediaServerAccess422
     | ListMediaServerAccess500
+    | ListMediaServerAccess503
   >,
 >(
   params?: ListMediaServerAccessParams,
@@ -1581,6 +1678,7 @@ export function useListMediaServerAccessSuspense<
     | ListMediaServerAccess409
     | ListMediaServerAccess422
     | ListMediaServerAccess500
+    | ListMediaServerAccess503
   >,
 >(
   params?: ListMediaServerAccessParams,
@@ -1605,6 +1703,7 @@ export function useListMediaServerAccessSuspense<
     | ListMediaServerAccess409
     | ListMediaServerAccess422
     | ListMediaServerAccess500
+    | ListMediaServerAccess503
   >,
 >(
   params?: ListMediaServerAccessParams,
@@ -1653,6 +1752,7 @@ export const getRemoveMediaServerAccessMutationOptions = <
     | RemoveMediaServerAccess409
     | RemoveMediaServerAccess422
     | RemoveMediaServerAccess500
+    | RemoveMediaServerAccess503
   >,
   TContext = unknown,
 >(options?: {
@@ -1699,6 +1799,7 @@ export type RemoveMediaServerAccessMutationError = ErrorType<
   | RemoveMediaServerAccess409
   | RemoveMediaServerAccess422
   | RemoveMediaServerAccess500
+  | RemoveMediaServerAccess503
 >;
 export type RemoveMediaServerAccessMutationVariables = { id: string };
 
@@ -1713,6 +1814,7 @@ export const useRemoveMediaServerAccess = <
     | RemoveMediaServerAccess409
     | RemoveMediaServerAccess422
     | RemoveMediaServerAccess500
+    | RemoveMediaServerAccess503
   >,
   TContext = unknown,
 >(
@@ -1762,6 +1864,7 @@ export const getCheckMediaServerAccessMutationOptions = <
     | CheckMediaServerAccess422
     | CheckMediaServerAccess500
     | CheckMediaServerAccess502
+    | CheckMediaServerAccess503
   >,
   TContext = unknown,
 >(options?: {
@@ -1809,6 +1912,7 @@ export type CheckMediaServerAccessMutationError = ErrorType<
   | CheckMediaServerAccess422
   | CheckMediaServerAccess500
   | CheckMediaServerAccess502
+  | CheckMediaServerAccess503
 >;
 export type CheckMediaServerAccessMutationVariables = { id: string };
 
@@ -1824,6 +1928,7 @@ export const useCheckMediaServerAccess = <
     | CheckMediaServerAccess422
     | CheckMediaServerAccess500
     | CheckMediaServerAccess502
+    | CheckMediaServerAccess503
   >,
   TContext = unknown,
 >(
@@ -1895,6 +2000,7 @@ export const getLinkMediaServerUserMutationOptions = <
     | LinkMediaServerUser422
     | LinkMediaServerUser500
     | LinkMediaServerUser502
+    | LinkMediaServerUser503
   >,
   TContext = unknown,
 >(options?: {
@@ -1942,6 +2048,7 @@ export type LinkMediaServerUserMutationError = ErrorType<
   | LinkMediaServerUser422
   | LinkMediaServerUser500
   | LinkMediaServerUser502
+  | LinkMediaServerUser503
 >;
 export type LinkMediaServerUserMutationVariables = { id: string; data: LinkUserInputBody };
 
@@ -1957,6 +2064,7 @@ export const useLinkMediaServerUser = <
     | LinkMediaServerUser422
     | LinkMediaServerUser500
     | LinkMediaServerUser502
+    | LinkMediaServerUser503
   >,
   TContext = unknown,
 >(
@@ -2006,6 +2114,7 @@ export const getMarkMediaServerAccessAddedMutationOptions = <
     | MarkMediaServerAccessAdded409
     | MarkMediaServerAccessAdded422
     | MarkMediaServerAccessAdded500
+    | MarkMediaServerAccessAdded503
   >,
   TContext = unknown,
 >(options?: {
@@ -2052,6 +2161,7 @@ export type MarkMediaServerAccessAddedMutationError = ErrorType<
   | MarkMediaServerAccessAdded409
   | MarkMediaServerAccessAdded422
   | MarkMediaServerAccessAdded500
+  | MarkMediaServerAccessAdded503
 >;
 export type MarkMediaServerAccessAddedMutationVariables = { id: string };
 
@@ -2066,6 +2176,7 @@ export const useMarkMediaServerAccessAdded = <
     | MarkMediaServerAccessAdded409
     | MarkMediaServerAccessAdded422
     | MarkMediaServerAccessAdded500
+    | MarkMediaServerAccessAdded503
   >,
   TContext = unknown,
 >(
@@ -2137,6 +2248,7 @@ export const getShareMediaServerAccessMutationOptions = <
     | ShareMediaServerAccess422
     | ShareMediaServerAccess500
     | ShareMediaServerAccess502
+    | ShareMediaServerAccess503
   >,
   TContext = unknown,
 >(options?: {
@@ -2184,6 +2296,7 @@ export type ShareMediaServerAccessMutationError = ErrorType<
   | ShareMediaServerAccess422
   | ShareMediaServerAccess500
   | ShareMediaServerAccess502
+  | ShareMediaServerAccess503
 >;
 export type ShareMediaServerAccessMutationVariables = { id: string; data: ShareAccessInputBody };
 
@@ -2199,6 +2312,7 @@ export const useShareMediaServerAccess = <
     | ShareMediaServerAccess422
     | ShareMediaServerAccess500
     | ShareMediaServerAccess502
+    | ShareMediaServerAccess503
   >,
   TContext = unknown,
 >(
@@ -2247,6 +2361,7 @@ export const getListMediaServerKindsSuspenseQueryOptions = <
     | ListMediaServerKinds403
     | ListMediaServerKinds409
     | ListMediaServerKinds500
+    | ListMediaServerKinds503
   >,
 >(options?: {
   query?: Partial<
@@ -2280,6 +2395,7 @@ export type ListMediaServerKindsSuspenseQueryError = ErrorType<
   | ListMediaServerKinds403
   | ListMediaServerKinds409
   | ListMediaServerKinds500
+  | ListMediaServerKinds503
 >;
 
 export function useListMediaServerKindsSuspense<
@@ -2289,6 +2405,7 @@ export function useListMediaServerKindsSuspense<
     | ListMediaServerKinds403
     | ListMediaServerKinds409
     | ListMediaServerKinds500
+    | ListMediaServerKinds503
   >,
 >(
   options: {
@@ -2306,6 +2423,7 @@ export function useListMediaServerKindsSuspense<
     | ListMediaServerKinds403
     | ListMediaServerKinds409
     | ListMediaServerKinds500
+    | ListMediaServerKinds503
   >,
 >(
   options?: {
@@ -2323,6 +2441,7 @@ export function useListMediaServerKindsSuspense<
     | ListMediaServerKinds403
     | ListMediaServerKinds409
     | ListMediaServerKinds500
+    | ListMediaServerKinds503
   >,
 >(
   options?: {
@@ -2344,6 +2463,7 @@ export function useListMediaServerKindsSuspense<
     | ListMediaServerKinds403
     | ListMediaServerKinds409
     | ListMediaServerKinds500
+    | ListMediaServerKinds503
   >,
 >(
   options?: {
@@ -2381,7 +2501,9 @@ export const signOutOfPlex = async (options?: Parameters<typeof apiFetch>[1]): P
 export const getSignOutOfPlexMutationKey = () => ["signOutOfPlex"] as const;
 
 export const getSignOutOfPlexMutationOptions = <
-  TError = ErrorType<SignOutOfPlex401 | SignOutOfPlex403 | SignOutOfPlex409 | SignOutOfPlex500>,
+  TError = ErrorType<
+    SignOutOfPlex401 | SignOutOfPlex403 | SignOutOfPlex409 | SignOutOfPlex500 | SignOutOfPlex503
+  >,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<Awaited<ReturnType<typeof signOutOfPlex>>, TError, void, TContext>;
@@ -2404,14 +2526,16 @@ export const getSignOutOfPlexMutationOptions = <
 export type SignOutOfPlexMutationResult = NonNullable<Awaited<ReturnType<typeof signOutOfPlex>>>;
 
 export type SignOutOfPlexMutationError = ErrorType<
-  SignOutOfPlex401 | SignOutOfPlex403 | SignOutOfPlex409 | SignOutOfPlex500
+  SignOutOfPlex401 | SignOutOfPlex403 | SignOutOfPlex409 | SignOutOfPlex500 | SignOutOfPlex503
 >;
 
 /**
  * @summary Sign out of Plex, which also removes every Plex server
  */
 export const useSignOutOfPlex = <
-  TError = ErrorType<SignOutOfPlex401 | SignOutOfPlex403 | SignOutOfPlex409 | SignOutOfPlex500>,
+  TError = ErrorType<
+    SignOutOfPlex401 | SignOutOfPlex403 | SignOutOfPlex409 | SignOutOfPlex500 | SignOutOfPlex503
+  >,
   TContext = unknown,
 >(
   options?: {
@@ -2449,7 +2573,13 @@ export const getGetPlexAccountQueryKey = () => {
 
 export const getGetPlexAccountSuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof getPlexAccount>>,
-  TError = ErrorType<GetPlexAccount401 | GetPlexAccount403 | GetPlexAccount409 | GetPlexAccount500>,
+  TError = ErrorType<
+    | GetPlexAccount401
+    | GetPlexAccount403
+    | GetPlexAccount409
+    | GetPlexAccount500
+    | GetPlexAccount503
+  >,
 >(options?: {
   query?: Partial<
     UseSuspenseQueryOptions<Awaited<ReturnType<typeof getPlexAccount>>, TError, TData>
@@ -2478,12 +2608,18 @@ export type GetPlexAccountSuspenseQueryResult = NonNullable<
   Awaited<ReturnType<typeof getPlexAccount>>
 >;
 export type GetPlexAccountSuspenseQueryError = ErrorType<
-  GetPlexAccount401 | GetPlexAccount403 | GetPlexAccount409 | GetPlexAccount500
+  GetPlexAccount401 | GetPlexAccount403 | GetPlexAccount409 | GetPlexAccount500 | GetPlexAccount503
 >;
 
 export function useGetPlexAccountSuspense<
   TData = Awaited<ReturnType<typeof getPlexAccount>>,
-  TError = ErrorType<GetPlexAccount401 | GetPlexAccount403 | GetPlexAccount409 | GetPlexAccount500>,
+  TError = ErrorType<
+    | GetPlexAccount401
+    | GetPlexAccount403
+    | GetPlexAccount409
+    | GetPlexAccount500
+    | GetPlexAccount503
+  >,
 >(
   options: {
     query: Partial<
@@ -2495,7 +2631,13 @@ export function useGetPlexAccountSuspense<
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useGetPlexAccountSuspense<
   TData = Awaited<ReturnType<typeof getPlexAccount>>,
-  TError = ErrorType<GetPlexAccount401 | GetPlexAccount403 | GetPlexAccount409 | GetPlexAccount500>,
+  TError = ErrorType<
+    | GetPlexAccount401
+    | GetPlexAccount403
+    | GetPlexAccount409
+    | GetPlexAccount500
+    | GetPlexAccount503
+  >,
 >(
   options?: {
     query?: Partial<
@@ -2507,7 +2649,13 @@ export function useGetPlexAccountSuspense<
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useGetPlexAccountSuspense<
   TData = Awaited<ReturnType<typeof getPlexAccount>>,
-  TError = ErrorType<GetPlexAccount401 | GetPlexAccount403 | GetPlexAccount409 | GetPlexAccount500>,
+  TError = ErrorType<
+    | GetPlexAccount401
+    | GetPlexAccount403
+    | GetPlexAccount409
+    | GetPlexAccount500
+    | GetPlexAccount503
+  >,
 >(
   options?: {
     query?: Partial<
@@ -2523,7 +2671,13 @@ export function useGetPlexAccountSuspense<
 
 export function useGetPlexAccountSuspense<
   TData = Awaited<ReturnType<typeof getPlexAccount>>,
-  TError = ErrorType<GetPlexAccount401 | GetPlexAccount403 | GetPlexAccount409 | GetPlexAccount500>,
+  TError = ErrorType<
+    | GetPlexAccount401
+    | GetPlexAccount403
+    | GetPlexAccount409
+    | GetPlexAccount500
+    | GetPlexAccount503
+  >,
 >(
   options?: {
     query?: Partial<
@@ -2591,6 +2745,7 @@ export const getStartPlexSignInMutationOptions = <
     | StartPlexSignIn422
     | StartPlexSignIn500
     | StartPlexSignIn502
+    | StartPlexSignIn503
   >,
   TContext = unknown,
 >(options?: {
@@ -2637,6 +2792,7 @@ export type StartPlexSignInMutationError = ErrorType<
   | StartPlexSignIn422
   | StartPlexSignIn500
   | StartPlexSignIn502
+  | StartPlexSignIn503
 >;
 export type StartPlexSignInMutationVariables = { data: MediaserversPinBody };
 
@@ -2651,6 +2807,7 @@ export const useStartPlexSignIn = <
     | StartPlexSignIn422
     | StartPlexSignIn500
     | StartPlexSignIn502
+    | StartPlexSignIn503
   >,
   TContext = unknown,
 >(
@@ -2703,6 +2860,7 @@ export const getGetPlexSignInSuspenseQueryOptions = <
     | GetPlexSignIn422
     | GetPlexSignIn500
     | GetPlexSignIn502
+    | GetPlexSignIn503
   >,
 >(
   id: number,
@@ -2742,6 +2900,7 @@ export type GetPlexSignInSuspenseQueryError = ErrorType<
   | GetPlexSignIn422
   | GetPlexSignIn500
   | GetPlexSignIn502
+  | GetPlexSignIn503
 >;
 
 export function useGetPlexSignInSuspense<
@@ -2754,6 +2913,7 @@ export function useGetPlexSignInSuspense<
     | GetPlexSignIn422
     | GetPlexSignIn500
     | GetPlexSignIn502
+    | GetPlexSignIn503
   >,
 >(
   id: number,
@@ -2775,6 +2935,7 @@ export function useGetPlexSignInSuspense<
     | GetPlexSignIn422
     | GetPlexSignIn500
     | GetPlexSignIn502
+    | GetPlexSignIn503
   >,
 >(
   id: number,
@@ -2796,6 +2957,7 @@ export function useGetPlexSignInSuspense<
     | GetPlexSignIn422
     | GetPlexSignIn500
     | GetPlexSignIn502
+    | GetPlexSignIn503
   >,
 >(
   id: number,
@@ -2821,6 +2983,7 @@ export function useGetPlexSignInSuspense<
     | GetPlexSignIn422
     | GetPlexSignIn500
     | GetPlexSignIn502
+    | GetPlexSignIn503
   >,
 >(
   id: number,
@@ -2869,6 +3032,7 @@ export const getReplacePlexAccountMutationOptions = <
     | ReplacePlexAccount409
     | ReplacePlexAccount422
     | ReplacePlexAccount500
+    | ReplacePlexAccount503
   >,
   TContext = unknown,
 >(options?: {
@@ -2915,6 +3079,7 @@ export type ReplacePlexAccountMutationError = ErrorType<
   | ReplacePlexAccount409
   | ReplacePlexAccount422
   | ReplacePlexAccount500
+  | ReplacePlexAccount503
 >;
 export type ReplacePlexAccountMutationVariables = { id: number };
 
@@ -2929,6 +3094,7 @@ export const useReplacePlexAccount = <
     | ReplacePlexAccount409
     | ReplacePlexAccount422
     | ReplacePlexAccount500
+    | ReplacePlexAccount503
   >,
   TContext = unknown,
 >(
@@ -2979,6 +3145,7 @@ export const getListPlexServersSuspenseQueryOptions = <
     | ListPlexServers422
     | ListPlexServers500
     | ListPlexServers502
+    | ListPlexServers503
   >,
 >(options?: {
   query?: Partial<
@@ -3014,6 +3181,7 @@ export type ListPlexServersSuspenseQueryError = ErrorType<
   | ListPlexServers422
   | ListPlexServers500
   | ListPlexServers502
+  | ListPlexServers503
 >;
 
 export function useListPlexServersSuspense<
@@ -3025,6 +3193,7 @@ export function useListPlexServersSuspense<
     | ListPlexServers422
     | ListPlexServers500
     | ListPlexServers502
+    | ListPlexServers503
   >,
 >(
   options: {
@@ -3044,6 +3213,7 @@ export function useListPlexServersSuspense<
     | ListPlexServers422
     | ListPlexServers500
     | ListPlexServers502
+    | ListPlexServers503
   >,
 >(
   options?: {
@@ -3063,6 +3233,7 @@ export function useListPlexServersSuspense<
     | ListPlexServers422
     | ListPlexServers500
     | ListPlexServers502
+    | ListPlexServers503
   >,
 >(
   options?: {
@@ -3086,6 +3257,7 @@ export function useListPlexServersSuspense<
     | ListPlexServers422
     | ListPlexServers500
     | ListPlexServers502
+    | ListPlexServers503
   >,
 >(
   options?: {
@@ -3133,6 +3305,7 @@ export const getGetMediaServerSettingsSuspenseQueryOptions = <
     | GetMediaServerSettings403
     | GetMediaServerSettings409
     | GetMediaServerSettings500
+    | GetMediaServerSettings503
   >,
 >(options?: {
   query?: Partial<
@@ -3168,6 +3341,7 @@ export type GetMediaServerSettingsSuspenseQueryError = ErrorType<
   | GetMediaServerSettings403
   | GetMediaServerSettings409
   | GetMediaServerSettings500
+  | GetMediaServerSettings503
 >;
 
 export function useGetMediaServerSettingsSuspense<
@@ -3177,6 +3351,7 @@ export function useGetMediaServerSettingsSuspense<
     | GetMediaServerSettings403
     | GetMediaServerSettings409
     | GetMediaServerSettings500
+    | GetMediaServerSettings503
   >,
 >(
   options: {
@@ -3194,6 +3369,7 @@ export function useGetMediaServerSettingsSuspense<
     | GetMediaServerSettings403
     | GetMediaServerSettings409
     | GetMediaServerSettings500
+    | GetMediaServerSettings503
   >,
 >(
   options?: {
@@ -3211,6 +3387,7 @@ export function useGetMediaServerSettingsSuspense<
     | GetMediaServerSettings403
     | GetMediaServerSettings409
     | GetMediaServerSettings500
+    | GetMediaServerSettings503
   >,
 >(
   options?: {
@@ -3232,6 +3409,7 @@ export function useGetMediaServerSettingsSuspense<
     | GetMediaServerSettings403
     | GetMediaServerSettings409
     | GetMediaServerSettings500
+    | GetMediaServerSettings503
   >,
 >(
   options?: {
@@ -3299,6 +3477,7 @@ export const getUpdateMediaServerSettingsMutationOptions = <
     | UpdateMediaServerSettings409
     | UpdateMediaServerSettings422
     | UpdateMediaServerSettings500
+    | UpdateMediaServerSettings503
   >,
   TContext = unknown,
 >(options?: {
@@ -3344,6 +3523,7 @@ export type UpdateMediaServerSettingsMutationError = ErrorType<
   | UpdateMediaServerSettings409
   | UpdateMediaServerSettings422
   | UpdateMediaServerSettings500
+  | UpdateMediaServerSettings503
 >;
 export type UpdateMediaServerSettingsMutationVariables = { data: SettingsInputBody };
 
@@ -3357,6 +3537,7 @@ export const useUpdateMediaServerSettings = <
     | UpdateMediaServerSettings409
     | UpdateMediaServerSettings422
     | UpdateMediaServerSettings500
+    | UpdateMediaServerSettings503
   >,
   TContext = unknown,
 >(
@@ -3427,6 +3608,7 @@ export const getSignInToMediaServerMutationOptions = <
     | SignInToMediaServer422
     | SignInToMediaServer500
     | SignInToMediaServer502
+    | SignInToMediaServer503
   >,
   TContext = unknown,
 >(options?: {
@@ -3474,6 +3656,7 @@ export type SignInToMediaServerMutationError = ErrorType<
   | SignInToMediaServer422
   | SignInToMediaServer500
   | SignInToMediaServer502
+  | SignInToMediaServer503
 >;
 export type SignInToMediaServerMutationVariables = { data: MediaserversSignInBody };
 
@@ -3489,6 +3672,7 @@ export const useSignInToMediaServer = <
     | SignInToMediaServer422
     | SignInToMediaServer500
     | SignInToMediaServer502
+    | SignInToMediaServer503
   >,
   TContext = unknown,
 >(
@@ -3537,6 +3721,7 @@ export const getRemoveMediaServerMutationOptions = <
     | RemoveMediaServer409
     | RemoveMediaServer422
     | RemoveMediaServer500
+    | RemoveMediaServer503
   >,
   TContext = unknown,
 >(options?: {
@@ -3583,6 +3768,7 @@ export type RemoveMediaServerMutationError = ErrorType<
   | RemoveMediaServer409
   | RemoveMediaServer422
   | RemoveMediaServer500
+  | RemoveMediaServer503
 >;
 export type RemoveMediaServerMutationVariables = { id: string };
 
@@ -3597,6 +3783,7 @@ export const useRemoveMediaServer = <
     | RemoveMediaServer409
     | RemoveMediaServer422
     | RemoveMediaServer500
+    | RemoveMediaServer503
   >,
   TContext = unknown,
 >(
@@ -3648,6 +3835,7 @@ export const getGetMediaServerSuspenseQueryOptions = <
     | GetMediaServer409
     | GetMediaServer422
     | GetMediaServer500
+    | GetMediaServer503
   >,
 >(
   id: string,
@@ -3686,6 +3874,7 @@ export type GetMediaServerSuspenseQueryError = ErrorType<
   | GetMediaServer409
   | GetMediaServer422
   | GetMediaServer500
+  | GetMediaServer503
 >;
 
 export function useGetMediaServerSuspense<
@@ -3697,6 +3886,7 @@ export function useGetMediaServerSuspense<
     | GetMediaServer409
     | GetMediaServer422
     | GetMediaServer500
+    | GetMediaServer503
   >,
 >(
   id: string,
@@ -3717,6 +3907,7 @@ export function useGetMediaServerSuspense<
     | GetMediaServer409
     | GetMediaServer422
     | GetMediaServer500
+    | GetMediaServer503
   >,
 >(
   id: string,
@@ -3737,6 +3928,7 @@ export function useGetMediaServerSuspense<
     | GetMediaServer409
     | GetMediaServer422
     | GetMediaServer500
+    | GetMediaServer503
   >,
 >(
   id: string,
@@ -3761,6 +3953,7 @@ export function useGetMediaServerSuspense<
     | GetMediaServer409
     | GetMediaServer422
     | GetMediaServer500
+    | GetMediaServer503
   >,
 >(
   id: string,
@@ -3832,6 +4025,7 @@ export const getUpdateMediaServerMutationOptions = <
     | UpdateMediaServer422
     | UpdateMediaServer500
     | UpdateMediaServer502
+    | UpdateMediaServer503
   >,
   TContext = unknown,
 >(options?: {
@@ -3879,6 +4073,7 @@ export type UpdateMediaServerMutationError = ErrorType<
   | UpdateMediaServer422
   | UpdateMediaServer500
   | UpdateMediaServer502
+  | UpdateMediaServer503
 >;
 export type UpdateMediaServerMutationVariables = { id: string; data: MediaserversPatchBody };
 
@@ -3894,6 +4089,7 @@ export const useUpdateMediaServer = <
     | UpdateMediaServer422
     | UpdateMediaServer500
     | UpdateMediaServer502
+    | UpdateMediaServer503
   >,
   TContext = unknown,
 >(
@@ -3961,6 +4157,7 @@ export const getListMediaServerChangesSuspenseQueryOptions = <
     | ListMediaServerChanges409
     | ListMediaServerChanges422
     | ListMediaServerChanges500
+    | ListMediaServerChanges503
   >,
 >(
   id: string,
@@ -4002,6 +4199,7 @@ export type ListMediaServerChangesSuspenseQueryError = ErrorType<
   | ListMediaServerChanges409
   | ListMediaServerChanges422
   | ListMediaServerChanges500
+  | ListMediaServerChanges503
 >;
 
 export function useListMediaServerChangesSuspense<
@@ -4013,6 +4211,7 @@ export function useListMediaServerChangesSuspense<
     | ListMediaServerChanges409
     | ListMediaServerChanges422
     | ListMediaServerChanges500
+    | ListMediaServerChanges503
   >,
 >(
   id: string,
@@ -4034,6 +4233,7 @@ export function useListMediaServerChangesSuspense<
     | ListMediaServerChanges409
     | ListMediaServerChanges422
     | ListMediaServerChanges500
+    | ListMediaServerChanges503
   >,
 >(
   id: string,
@@ -4055,6 +4255,7 @@ export function useListMediaServerChangesSuspense<
     | ListMediaServerChanges409
     | ListMediaServerChanges422
     | ListMediaServerChanges500
+    | ListMediaServerChanges503
   >,
 >(
   id: string,
@@ -4080,6 +4281,7 @@ export function useListMediaServerChangesSuspense<
     | ListMediaServerChanges409
     | ListMediaServerChanges422
     | ListMediaServerChanges500
+    | ListMediaServerChanges503
   >,
 >(
   id: string,
@@ -4131,6 +4333,7 @@ export const getConfirmMediaServerIdentityMutationOptions = <
     | ConfirmMediaServerIdentity422
     | ConfirmMediaServerIdentity500
     | ConfirmMediaServerIdentity502
+    | ConfirmMediaServerIdentity503
   >,
   TContext = unknown,
 >(options?: {
@@ -4178,6 +4381,7 @@ export type ConfirmMediaServerIdentityMutationError = ErrorType<
   | ConfirmMediaServerIdentity422
   | ConfirmMediaServerIdentity500
   | ConfirmMediaServerIdentity502
+  | ConfirmMediaServerIdentity503
 >;
 export type ConfirmMediaServerIdentityMutationVariables = { id: string };
 
@@ -4193,6 +4397,7 @@ export const useConfirmMediaServerIdentity = <
     | ConfirmMediaServerIdentity422
     | ConfirmMediaServerIdentity500
     | ConfirmMediaServerIdentity502
+    | ConfirmMediaServerIdentity503
   >,
   TContext = unknown,
 >(
@@ -4244,6 +4449,7 @@ export const getListMediaServerCredentialHoldersSuspenseQueryOptions = <
     | ListMediaServerCredentialHolders409
     | ListMediaServerCredentialHolders422
     | ListMediaServerCredentialHolders500
+    | ListMediaServerCredentialHolders503
   >,
 >(
   id: string,
@@ -4289,6 +4495,7 @@ export type ListMediaServerCredentialHoldersSuspenseQueryError = ErrorType<
   | ListMediaServerCredentialHolders409
   | ListMediaServerCredentialHolders422
   | ListMediaServerCredentialHolders500
+  | ListMediaServerCredentialHolders503
 >;
 
 export function useListMediaServerCredentialHoldersSuspense<
@@ -4300,6 +4507,7 @@ export function useListMediaServerCredentialHoldersSuspense<
     | ListMediaServerCredentialHolders409
     | ListMediaServerCredentialHolders422
     | ListMediaServerCredentialHolders500
+    | ListMediaServerCredentialHolders503
   >,
 >(
   id: string,
@@ -4324,6 +4532,7 @@ export function useListMediaServerCredentialHoldersSuspense<
     | ListMediaServerCredentialHolders409
     | ListMediaServerCredentialHolders422
     | ListMediaServerCredentialHolders500
+    | ListMediaServerCredentialHolders503
   >,
 >(
   id: string,
@@ -4348,6 +4557,7 @@ export function useListMediaServerCredentialHoldersSuspense<
     | ListMediaServerCredentialHolders409
     | ListMediaServerCredentialHolders422
     | ListMediaServerCredentialHolders500
+    | ListMediaServerCredentialHolders503
   >,
 >(
   id: string,
@@ -4376,6 +4586,7 @@ export function useListMediaServerCredentialHoldersSuspense<
     | ListMediaServerCredentialHolders409
     | ListMediaServerCredentialHolders422
     | ListMediaServerCredentialHolders500
+    | ListMediaServerCredentialHolders503
   >,
 >(
   id: string,
@@ -4432,6 +4643,7 @@ export const getListMediaServerLibrariesSuspenseQueryOptions = <
     | ListMediaServerLibraries422
     | ListMediaServerLibraries500
     | ListMediaServerLibraries502
+    | ListMediaServerLibraries503
   >,
 >(
   id: string,
@@ -4474,6 +4686,7 @@ export type ListMediaServerLibrariesSuspenseQueryError = ErrorType<
   | ListMediaServerLibraries422
   | ListMediaServerLibraries500
   | ListMediaServerLibraries502
+  | ListMediaServerLibraries503
 >;
 
 export function useListMediaServerLibrariesSuspense<
@@ -4486,6 +4699,7 @@ export function useListMediaServerLibrariesSuspense<
     | ListMediaServerLibraries422
     | ListMediaServerLibraries500
     | ListMediaServerLibraries502
+    | ListMediaServerLibraries503
   >,
 >(
   id: string,
@@ -4507,6 +4721,7 @@ export function useListMediaServerLibrariesSuspense<
     | ListMediaServerLibraries422
     | ListMediaServerLibraries500
     | ListMediaServerLibraries502
+    | ListMediaServerLibraries503
   >,
 >(
   id: string,
@@ -4528,6 +4743,7 @@ export function useListMediaServerLibrariesSuspense<
     | ListMediaServerLibraries422
     | ListMediaServerLibraries500
     | ListMediaServerLibraries502
+    | ListMediaServerLibraries503
   >,
 >(
   id: string,
@@ -4553,6 +4769,7 @@ export function useListMediaServerLibrariesSuspense<
     | ListMediaServerLibraries422
     | ListMediaServerLibraries500
     | ListMediaServerLibraries502
+    | ListMediaServerLibraries503
   >,
 >(
   id: string,
@@ -4624,6 +4841,7 @@ export const getSaveMediaServerMappingsMutationOptions = <
     | SaveMediaServerMappings422
     | SaveMediaServerMappings500
     | SaveMediaServerMappings502
+    | SaveMediaServerMappings503
   >,
   TContext = unknown,
 >(options?: {
@@ -4671,6 +4889,7 @@ export type SaveMediaServerMappingsMutationError = ErrorType<
   | SaveMediaServerMappings422
   | SaveMediaServerMappings500
   | SaveMediaServerMappings502
+  | SaveMediaServerMappings503
 >;
 export type SaveMediaServerMappingsMutationVariables = {
   id: string;
@@ -4689,6 +4908,7 @@ export const useSaveMediaServerMappings = <
     | SaveMediaServerMappings422
     | SaveMediaServerMappings500
     | SaveMediaServerMappings502
+    | SaveMediaServerMappings503
   >,
   TContext = unknown,
 >(
@@ -4740,6 +4960,7 @@ export const getGetMediaServerPlaybackSuspenseQueryOptions = <
     | GetMediaServerPlayback409
     | GetMediaServerPlayback422
     | GetMediaServerPlayback500
+    | GetMediaServerPlayback503
   >,
 >(
   id: string,
@@ -4780,6 +5001,7 @@ export type GetMediaServerPlaybackSuspenseQueryError = ErrorType<
   | GetMediaServerPlayback409
   | GetMediaServerPlayback422
   | GetMediaServerPlayback500
+  | GetMediaServerPlayback503
 >;
 
 export function useGetMediaServerPlaybackSuspense<
@@ -4791,6 +5013,7 @@ export function useGetMediaServerPlaybackSuspense<
     | GetMediaServerPlayback409
     | GetMediaServerPlayback422
     | GetMediaServerPlayback500
+    | GetMediaServerPlayback503
   >,
 >(
   id: string,
@@ -4811,6 +5034,7 @@ export function useGetMediaServerPlaybackSuspense<
     | GetMediaServerPlayback409
     | GetMediaServerPlayback422
     | GetMediaServerPlayback500
+    | GetMediaServerPlayback503
   >,
 >(
   id: string,
@@ -4831,6 +5055,7 @@ export function useGetMediaServerPlaybackSuspense<
     | GetMediaServerPlayback409
     | GetMediaServerPlayback422
     | GetMediaServerPlayback500
+    | GetMediaServerPlayback503
   >,
 >(
   id: string,
@@ -4855,6 +5080,7 @@ export function useGetMediaServerPlaybackSuspense<
     | GetMediaServerPlayback409
     | GetMediaServerPlayback422
     | GetMediaServerPlayback500
+    | GetMediaServerPlayback503
   >,
 >(
   id: string,
@@ -4922,6 +5148,7 @@ export const getListMediaServerPlaysSuspenseQueryOptions = <
     | ListMediaServerPlays409
     | ListMediaServerPlays422
     | ListMediaServerPlays500
+    | ListMediaServerPlays503
   >,
 >(
   id: string,
@@ -4961,6 +5188,7 @@ export type ListMediaServerPlaysSuspenseQueryError = ErrorType<
   | ListMediaServerPlays409
   | ListMediaServerPlays422
   | ListMediaServerPlays500
+  | ListMediaServerPlays503
 >;
 
 export function useListMediaServerPlaysSuspense<
@@ -4972,6 +5200,7 @@ export function useListMediaServerPlaysSuspense<
     | ListMediaServerPlays409
     | ListMediaServerPlays422
     | ListMediaServerPlays500
+    | ListMediaServerPlays503
   >,
 >(
   id: string,
@@ -4993,6 +5222,7 @@ export function useListMediaServerPlaysSuspense<
     | ListMediaServerPlays409
     | ListMediaServerPlays422
     | ListMediaServerPlays500
+    | ListMediaServerPlays503
   >,
 >(
   id: string,
@@ -5014,6 +5244,7 @@ export function useListMediaServerPlaysSuspense<
     | ListMediaServerPlays409
     | ListMediaServerPlays422
     | ListMediaServerPlays500
+    | ListMediaServerPlays503
   >,
 >(
   id: string,
@@ -5039,6 +5270,7 @@ export function useListMediaServerPlaysSuspense<
     | ListMediaServerPlays409
     | ListMediaServerPlays422
     | ListMediaServerPlays500
+    | ListMediaServerPlays503
   >,
 >(
   id: string,
@@ -5088,6 +5320,7 @@ export const getRefreshMediaServerMutationOptions = <
     | RefreshMediaServer409
     | RefreshMediaServer422
     | RefreshMediaServer500
+    | RefreshMediaServer503
   >,
   TContext = unknown,
 >(options?: {
@@ -5134,6 +5367,7 @@ export type RefreshMediaServerMutationError = ErrorType<
   | RefreshMediaServer409
   | RefreshMediaServer422
   | RefreshMediaServer500
+  | RefreshMediaServer503
 >;
 export type RefreshMediaServerMutationVariables = { id: string };
 
@@ -5148,6 +5382,7 @@ export const useRefreshMediaServer = <
     | RefreshMediaServer409
     | RefreshMediaServer422
     | RefreshMediaServer500
+    | RefreshMediaServer503
   >,
   TContext = unknown,
 >(
@@ -5199,6 +5434,7 @@ export const getListMediaServerSessionsSuspenseQueryOptions = <
     | ListMediaServerSessions409
     | ListMediaServerSessions422
     | ListMediaServerSessions500
+    | ListMediaServerSessions503
   >,
 >(
   id: string,
@@ -5240,6 +5476,7 @@ export type ListMediaServerSessionsSuspenseQueryError = ErrorType<
   | ListMediaServerSessions409
   | ListMediaServerSessions422
   | ListMediaServerSessions500
+  | ListMediaServerSessions503
 >;
 
 export function useListMediaServerSessionsSuspense<
@@ -5251,6 +5488,7 @@ export function useListMediaServerSessionsSuspense<
     | ListMediaServerSessions409
     | ListMediaServerSessions422
     | ListMediaServerSessions500
+    | ListMediaServerSessions503
   >,
 >(
   id: string,
@@ -5271,6 +5509,7 @@ export function useListMediaServerSessionsSuspense<
     | ListMediaServerSessions409
     | ListMediaServerSessions422
     | ListMediaServerSessions500
+    | ListMediaServerSessions503
   >,
 >(
   id: string,
@@ -5291,6 +5530,7 @@ export function useListMediaServerSessionsSuspense<
     | ListMediaServerSessions409
     | ListMediaServerSessions422
     | ListMediaServerSessions500
+    | ListMediaServerSessions503
   >,
 >(
   id: string,
@@ -5315,6 +5555,7 @@ export function useListMediaServerSessionsSuspense<
     | ListMediaServerSessions409
     | ListMediaServerSessions422
     | ListMediaServerSessions500
+    | ListMediaServerSessions503
   >,
 >(
   id: string,
@@ -5363,6 +5604,7 @@ export const getTestMediaServerMutationOptions = <
     | TestMediaServer409
     | TestMediaServer422
     | TestMediaServer500
+    | TestMediaServer503
   >,
   TContext = unknown,
 >(options?: {
@@ -5409,6 +5651,7 @@ export type TestMediaServerMutationError = ErrorType<
   | TestMediaServer409
   | TestMediaServer422
   | TestMediaServer500
+  | TestMediaServer503
 >;
 export type TestMediaServerMutationVariables = { id: string };
 
@@ -5423,6 +5666,7 @@ export const useTestMediaServer = <
     | TestMediaServer409
     | TestMediaServer422
     | TestMediaServer500
+    | TestMediaServer503
   >,
   TContext = unknown,
 >(
@@ -5475,6 +5719,7 @@ export const getListMediaServerUsersSuspenseQueryOptions = <
     | ListMediaServerUsers422
     | ListMediaServerUsers500
     | ListMediaServerUsers502
+    | ListMediaServerUsers503
   >,
 >(
   id: string,
@@ -5514,6 +5759,7 @@ export type ListMediaServerUsersSuspenseQueryError = ErrorType<
   | ListMediaServerUsers422
   | ListMediaServerUsers500
   | ListMediaServerUsers502
+  | ListMediaServerUsers503
 >;
 
 export function useListMediaServerUsersSuspense<
@@ -5526,6 +5772,7 @@ export function useListMediaServerUsersSuspense<
     | ListMediaServerUsers422
     | ListMediaServerUsers500
     | ListMediaServerUsers502
+    | ListMediaServerUsers503
   >,
 >(
   id: string,
@@ -5547,6 +5794,7 @@ export function useListMediaServerUsersSuspense<
     | ListMediaServerUsers422
     | ListMediaServerUsers500
     | ListMediaServerUsers502
+    | ListMediaServerUsers503
   >,
 >(
   id: string,
@@ -5568,6 +5816,7 @@ export function useListMediaServerUsersSuspense<
     | ListMediaServerUsers422
     | ListMediaServerUsers500
     | ListMediaServerUsers502
+    | ListMediaServerUsers503
   >,
 >(
   id: string,
@@ -5593,6 +5842,7 @@ export function useListMediaServerUsersSuspense<
     | ListMediaServerUsers422
     | ListMediaServerUsers500
     | ListMediaServerUsers502
+    | ListMediaServerUsers503
   >,
 >(
   id: string,

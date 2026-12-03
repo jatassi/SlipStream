@@ -20,6 +20,7 @@ import type {
   SettingSwitchField,
   SettingTemplateField,
   SettingWindowField,
+  SettingZoneField,
   SystemHealth,
   SystemNodeConfig,
   SystemReport,
@@ -612,6 +613,37 @@ export const getGetNodeConfigResponseSettingLimitFieldMock = (
   ...overrideResponse,
 });
 
+export const getGetNodeConfigResponseSettingZoneFieldMock = (
+  overrideResponse: Partial<SettingZoneField> = {},
+): SettingZoneField => ({
+  ...{
+    applies: faker.helpers.arrayElement(["live", "restart"] as const),
+    clock: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    default: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    ...(faker.datatype.boolean()
+      ? { defaultFrom: faker.string.alpha({ length: { min: 10, max: 20 } }) }
+      : {}),
+    isDefault: faker.datatype.boolean(),
+    key: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    kind: faker.helpers.arrayElement(["zone"] as const),
+    label: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    ...(faker.datatype.boolean()
+      ? { lockedBy: faker.string.alpha({ length: { min: 10, max: 20 } }) }
+      : {}),
+    pendingRestart: faker.datatype.boolean(),
+    running: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    source: faker.helpers.arrayElement([
+      "database",
+      "default",
+      "config.yaml",
+      ".env",
+      "env",
+    ] as const),
+    value: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  },
+  ...overrideResponse,
+});
+
 export const getGetNodeConfigResponseMock = (
   overrideResponse: Partial<Extract<SystemNodeConfig, object>> = {},
 ): SystemNodeConfig => ({
@@ -636,6 +668,7 @@ export const getGetNodeConfigResponseMock = (
             { ...getGetNodeConfigResponseSettingSizeFieldMock() },
             { ...getGetNodeConfigResponseSettingIPFieldMock() },
             { ...getGetNodeConfigResponseSettingLimitFieldMock() },
+            { ...getGetNodeConfigResponseSettingZoneFieldMock() },
           ]),
       ),
       id: faker.helpers.arrayElement(["web", "log", "torrent", "backups", "converting"] as const),
@@ -1225,6 +1258,37 @@ export const getUpdateNodeConfigResponseSettingLimitFieldMock = (
   ...overrideResponse,
 });
 
+export const getUpdateNodeConfigResponseSettingZoneFieldMock = (
+  overrideResponse: Partial<SettingZoneField> = {},
+): SettingZoneField => ({
+  ...{
+    applies: faker.helpers.arrayElement(["live", "restart"] as const),
+    clock: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    default: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    ...(faker.datatype.boolean()
+      ? { defaultFrom: faker.string.alpha({ length: { min: 10, max: 20 } }) }
+      : {}),
+    isDefault: faker.datatype.boolean(),
+    key: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    kind: faker.helpers.arrayElement(["zone"] as const),
+    label: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    ...(faker.datatype.boolean()
+      ? { lockedBy: faker.string.alpha({ length: { min: 10, max: 20 } }) }
+      : {}),
+    pendingRestart: faker.datatype.boolean(),
+    running: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    source: faker.helpers.arrayElement([
+      "database",
+      "default",
+      "config.yaml",
+      ".env",
+      "env",
+    ] as const),
+    value: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  },
+  ...overrideResponse,
+});
+
 export const getUpdateNodeConfigResponseMock = (
   overrideResponse: Partial<Extract<SystemNodeConfig, object>> = {},
 ): SystemNodeConfig => ({
@@ -1249,6 +1313,7 @@ export const getUpdateNodeConfigResponseMock = (
             { ...getUpdateNodeConfigResponseSettingSizeFieldMock() },
             { ...getUpdateNodeConfigResponseSettingIPFieldMock() },
             { ...getUpdateNodeConfigResponseSettingLimitFieldMock() },
+            { ...getUpdateNodeConfigResponseSettingZoneFieldMock() },
           ]),
       ),
       id: faker.helpers.arrayElement(["web", "log", "torrent", "backups", "converting"] as const),
@@ -1309,6 +1374,36 @@ export const getGetStatusResponseMock = (
   overrideResponse: Partial<Extract<SystemStatus, object>> = {},
 ): SystemStatus => ({
   claim: faker.helpers.arrayElement(["unclaimed", "controller", "worker"] as const),
+  ...(faker.datatype.boolean()
+    ? {
+        handover: {
+          ...(faker.datatype.boolean()
+            ? { peer: faker.string.alpha({ length: { min: 10, max: 20 } }) }
+            : {}),
+          side: faker.helpers.arrayElement(["sender", "receiver", "serving"] as const),
+          ...(faker.datatype.boolean()
+            ? {
+                stage: faker.helpers.arrayElement([
+                  "pausing",
+                  "freezing",
+                  "shipping",
+                  "committed",
+                  "stepping-down",
+                  "aborted",
+                  "abandoned",
+                  "receiving",
+                  "staged",
+                  "swapping",
+                  "swapped",
+                  "going",
+                  "swapping-back",
+                ] as const),
+              }
+            : {}),
+          until: faker.date.past().toISOString().slice(0, 19) + "Z",
+        },
+      }
+    : {}),
   passkeys: {
     available: faker.datatype.boolean(),
     ...(faker.datatype.boolean()

@@ -11,4 +11,6 @@ export type NodesCheckReason =
   | "node_holds_work"
   | "nothing_held"
   | "keeps_role"
-  | "keeps_config";
+  | "keeps_config"
+  | "redirects"
+  | "address_here";

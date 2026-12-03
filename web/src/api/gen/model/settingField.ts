@@ -14,6 +14,7 @@ import type { SettingSpaceField } from "./settingSpaceField.ts";
 import type { SettingSwitchField } from "./settingSwitchField.ts";
 import type { SettingTemplateField } from "./settingTemplateField.ts";
 import type { SettingWindowField } from "./settingWindowField.ts";
+import type { SettingZoneField } from "./settingZoneField.ts";
 
 export type SettingField =
   | SettingDurationField
@@ -31,4 +32,5 @@ export type SettingField =
   | SettingListField
   | SettingSizeField
   | SettingIPField
-  | SettingLimitField;
+  | SettingLimitField
+  | SettingZoneField;

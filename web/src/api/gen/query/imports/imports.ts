@@ -22,6 +22,7 @@ import type {
   ActOnImportFile409,
   ActOnImportFile422,
   ActOnImportFile500,
+  ActOnImportFile503,
   ActOnRootImport401,
   ActOnRootImport403,
   ActOnRootImport404,
@@ -29,22 +30,26 @@ import type {
   ActOnRootImport422,
   ActOnRootImport500,
   ActOnRootImport502,
+  ActOnRootImport503,
   AddRootImports401,
   AddRootImports403,
   AddRootImports409,
   AddRootImports422,
   AddRootImports500,
+  AddRootImports503,
   ConfirmImports401,
   ConfirmImports403,
   ConfirmImports404,
   ConfirmImports409,
   ConfirmImports422,
   ConfirmImports500,
+  ConfirmImports503,
   GetExtensionImpact401,
   GetExtensionImpact403,
   GetExtensionImpact409,
   GetExtensionImpact422,
   GetExtensionImpact500,
+  GetExtensionImpact503,
   GetExtensionImpactParams,
   GetImport401,
   GetImport403,
@@ -52,24 +57,29 @@ import type {
   GetImport409,
   GetImport422,
   GetImport500,
+  GetImport503,
   GetImportingSettings401,
   GetImportingSettings403,
   GetImportingSettings409,
   GetImportingSettings500,
+  GetImportingSettings503,
   GetLibraryScanSettings401,
   GetLibraryScanSettings403,
   GetLibraryScanSettings409,
   GetLibraryScanSettings500,
+  GetLibraryScanSettings503,
   IgnoreImports401,
   IgnoreImports403,
   IgnoreImports409,
   IgnoreImports422,
   IgnoreImports500,
+  IgnoreImports503,
   ImportFolder401,
   ImportFolder403,
   ImportFolder409,
   ImportFolder422,
   ImportFolder500,
+  ImportFolder503,
   ImportFolderInputBody,
   ImportIDsInputBody,
   ImportsAddedList,
@@ -87,6 +97,7 @@ import type {
   ListImports409,
   ListImports422,
   ListImports500,
+  ListImports503,
   ListImportsParams,
   MoveFilesInputBody,
   SetImportMoveFiles401,
@@ -95,21 +106,25 @@ import type {
   SetImportMoveFiles409,
   SetImportMoveFiles422,
   SetImportMoveFiles500,
+  SetImportMoveFiles503,
   UnignoreImports401,
   UnignoreImports403,
   UnignoreImports409,
   UnignoreImports422,
   UnignoreImports500,
+  UnignoreImports503,
   UpdateImportingSettings401,
   UpdateImportingSettings403,
   UpdateImportingSettings409,
   UpdateImportingSettings422,
   UpdateImportingSettings500,
+  UpdateImportingSettings503,
   UpdateLibraryScanSettings401,
   UpdateLibraryScanSettings403,
   UpdateLibraryScanSettings409,
   UpdateLibraryScanSettings422,
   UpdateLibraryScanSettings500,
+  UpdateLibraryScanSettings503,
 } from "../../model";
 
 import { apiFetch } from "../../../fetch.ts";
@@ -166,7 +181,12 @@ export const getListImportsQueryKey = (params?: ListImportsParams) => {
 export const getListImportsSuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof listImports>>,
   TError = ErrorType<
-    ListImports401 | ListImports403 | ListImports409 | ListImports422 | ListImports500
+    | ListImports401
+    | ListImports403
+    | ListImports409
+    | ListImports422
+    | ListImports500
+    | ListImports503
   >,
 >(
   params?: ListImportsParams,
@@ -197,13 +217,23 @@ export const getListImportsSuspenseQueryOptions = <
 
 export type ListImportsSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof listImports>>>;
 export type ListImportsSuspenseQueryError = ErrorType<
-  ListImports401 | ListImports403 | ListImports409 | ListImports422 | ListImports500
+  | ListImports401
+  | ListImports403
+  | ListImports409
+  | ListImports422
+  | ListImports500
+  | ListImports503
 >;
 
 export function useListImportsSuspense<
   TData = Awaited<ReturnType<typeof listImports>>,
   TError = ErrorType<
-    ListImports401 | ListImports403 | ListImports409 | ListImports422 | ListImports500
+    | ListImports401
+    | ListImports403
+    | ListImports409
+    | ListImports422
+    | ListImports500
+    | ListImports503
   >,
 >(
   params: undefined | ListImportsParams,
@@ -216,7 +246,12 @@ export function useListImportsSuspense<
 export function useListImportsSuspense<
   TData = Awaited<ReturnType<typeof listImports>>,
   TError = ErrorType<
-    ListImports401 | ListImports403 | ListImports409 | ListImports422 | ListImports500
+    | ListImports401
+    | ListImports403
+    | ListImports409
+    | ListImports422
+    | ListImports500
+    | ListImports503
   >,
 >(
   params?: ListImportsParams,
@@ -231,7 +266,12 @@ export function useListImportsSuspense<
 export function useListImportsSuspense<
   TData = Awaited<ReturnType<typeof listImports>>,
   TError = ErrorType<
-    ListImports401 | ListImports403 | ListImports409 | ListImports422 | ListImports500
+    | ListImports401
+    | ListImports403
+    | ListImports409
+    | ListImports422
+    | ListImports500
+    | ListImports503
   >,
 >(
   params?: ListImportsParams,
@@ -250,7 +290,12 @@ export function useListImportsSuspense<
 export function useListImportsSuspense<
   TData = Awaited<ReturnType<typeof listImports>>,
   TError = ErrorType<
-    ListImports401 | ListImports403 | ListImports409 | ListImports422 | ListImports500
+    | ListImports401
+    | ListImports403
+    | ListImports409
+    | ListImports422
+    | ListImports500
+    | ListImports503
   >,
 >(
   params?: ListImportsParams,
@@ -314,7 +359,12 @@ export const getImportFolderMutationKey = () => ["importFolder"] as const;
 
 export const getImportFolderMutationOptions = <
   TError = ErrorType<
-    ImportFolder401 | ImportFolder403 | ImportFolder409 | ImportFolder422 | ImportFolder500
+    | ImportFolder401
+    | ImportFolder403
+    | ImportFolder409
+    | ImportFolder422
+    | ImportFolder500
+    | ImportFolder503
   >,
   TContext = unknown,
 >(options?: {
@@ -353,7 +403,12 @@ export const getImportFolderMutationOptions = <
 export type ImportFolderMutationResult = NonNullable<Awaited<ReturnType<typeof importFolder>>>;
 export type ImportFolderMutationBody = ImportFolderInputBody;
 export type ImportFolderMutationError = ErrorType<
-  ImportFolder401 | ImportFolder403 | ImportFolder409 | ImportFolder422 | ImportFolder500
+  | ImportFolder401
+  | ImportFolder403
+  | ImportFolder409
+  | ImportFolder422
+  | ImportFolder500
+  | ImportFolder503
 >;
 export type ImportFolderMutationVariables = { data: ImportFolderInputBody };
 
@@ -362,7 +417,12 @@ export type ImportFolderMutationVariables = { data: ImportFolderInputBody };
  */
 export const useImportFolder = <
   TError = ErrorType<
-    ImportFolder401 | ImportFolder403 | ImportFolder409 | ImportFolder422 | ImportFolder500
+    | ImportFolder401
+    | ImportFolder403
+    | ImportFolder409
+    | ImportFolder422
+    | ImportFolder500
+    | ImportFolder503
   >,
   TContext = unknown,
 >(
@@ -431,6 +491,7 @@ export const getAddRootImportsMutationOptions = <
     | AddRootImports409
     | AddRootImports422
     | AddRootImports500
+    | AddRootImports503
   >,
   TContext = unknown,
 >(options?: {
@@ -469,7 +530,12 @@ export const getAddRootImportsMutationOptions = <
 export type AddRootImportsMutationResult = NonNullable<Awaited<ReturnType<typeof addRootImports>>>;
 export type AddRootImportsMutationBody = ImportIDsInputBody;
 export type AddRootImportsMutationError = ErrorType<
-  AddRootImports401 | AddRootImports403 | AddRootImports409 | AddRootImports422 | AddRootImports500
+  | AddRootImports401
+  | AddRootImports403
+  | AddRootImports409
+  | AddRootImports422
+  | AddRootImports500
+  | AddRootImports503
 >;
 export type AddRootImportsMutationVariables = { data: ImportIDsInputBody };
 
@@ -483,6 +549,7 @@ export const useAddRootImports = <
     | AddRootImports409
     | AddRootImports422
     | AddRootImports500
+    | AddRootImports503
   >,
   TContext = unknown,
 >(
@@ -552,6 +619,7 @@ export const getConfirmImportsMutationOptions = <
     | ConfirmImports409
     | ConfirmImports422
     | ConfirmImports500
+    | ConfirmImports503
   >,
   TContext = unknown,
 >(options?: {
@@ -596,6 +664,7 @@ export type ConfirmImportsMutationError = ErrorType<
   | ConfirmImports409
   | ConfirmImports422
   | ConfirmImports500
+  | ConfirmImports503
 >;
 export type ConfirmImportsMutationVariables = { data: ImportIDsInputBody };
 
@@ -610,6 +679,7 @@ export const useConfirmImports = <
     | ConfirmImports409
     | ConfirmImports422
     | ConfirmImports500
+    | ConfirmImports503
   >,
   TContext = unknown,
 >(
@@ -673,7 +743,12 @@ export const getIgnoreImportsMutationKey = () => ["ignoreImports"] as const;
 
 export const getIgnoreImportsMutationOptions = <
   TError = ErrorType<
-    IgnoreImports401 | IgnoreImports403 | IgnoreImports409 | IgnoreImports422 | IgnoreImports500
+    | IgnoreImports401
+    | IgnoreImports403
+    | IgnoreImports409
+    | IgnoreImports422
+    | IgnoreImports500
+    | IgnoreImports503
   >,
   TContext = unknown,
 >(options?: {
@@ -712,7 +787,12 @@ export const getIgnoreImportsMutationOptions = <
 export type IgnoreImportsMutationResult = NonNullable<Awaited<ReturnType<typeof ignoreImports>>>;
 export type IgnoreImportsMutationBody = ImportIDsInputBody;
 export type IgnoreImportsMutationError = ErrorType<
-  IgnoreImports401 | IgnoreImports403 | IgnoreImports409 | IgnoreImports422 | IgnoreImports500
+  | IgnoreImports401
+  | IgnoreImports403
+  | IgnoreImports409
+  | IgnoreImports422
+  | IgnoreImports500
+  | IgnoreImports503
 >;
 export type IgnoreImportsMutationVariables = { data: ImportIDsInputBody };
 
@@ -721,7 +801,12 @@ export type IgnoreImportsMutationVariables = { data: ImportIDsInputBody };
  */
 export const useIgnoreImports = <
   TError = ErrorType<
-    IgnoreImports401 | IgnoreImports403 | IgnoreImports409 | IgnoreImports422 | IgnoreImports500
+    | IgnoreImports401
+    | IgnoreImports403
+    | IgnoreImports409
+    | IgnoreImports422
+    | IgnoreImports500
+    | IgnoreImports503
   >,
   TContext = unknown,
 >(
@@ -770,6 +855,7 @@ export const getGetImportingSettingsSuspenseQueryOptions = <
     | GetImportingSettings403
     | GetImportingSettings409
     | GetImportingSettings500
+    | GetImportingSettings503
   >,
 >(options?: {
   query?: Partial<
@@ -803,6 +889,7 @@ export type GetImportingSettingsSuspenseQueryError = ErrorType<
   | GetImportingSettings403
   | GetImportingSettings409
   | GetImportingSettings500
+  | GetImportingSettings503
 >;
 
 export function useGetImportingSettingsSuspense<
@@ -812,6 +899,7 @@ export function useGetImportingSettingsSuspense<
     | GetImportingSettings403
     | GetImportingSettings409
     | GetImportingSettings500
+    | GetImportingSettings503
   >,
 >(
   options: {
@@ -829,6 +917,7 @@ export function useGetImportingSettingsSuspense<
     | GetImportingSettings403
     | GetImportingSettings409
     | GetImportingSettings500
+    | GetImportingSettings503
   >,
 >(
   options?: {
@@ -846,6 +935,7 @@ export function useGetImportingSettingsSuspense<
     | GetImportingSettings403
     | GetImportingSettings409
     | GetImportingSettings500
+    | GetImportingSettings503
   >,
 >(
   options?: {
@@ -867,6 +957,7 @@ export function useGetImportingSettingsSuspense<
     | GetImportingSettings403
     | GetImportingSettings409
     | GetImportingSettings500
+    | GetImportingSettings503
   >,
 >(
   options?: {
@@ -934,6 +1025,7 @@ export const getUpdateImportingSettingsMutationOptions = <
     | UpdateImportingSettings409
     | UpdateImportingSettings422
     | UpdateImportingSettings500
+    | UpdateImportingSettings503
   >,
   TContext = unknown,
 >(options?: {
@@ -979,6 +1071,7 @@ export type UpdateImportingSettingsMutationError = ErrorType<
   | UpdateImportingSettings409
   | UpdateImportingSettings422
   | UpdateImportingSettings500
+  | UpdateImportingSettings503
 >;
 export type UpdateImportingSettingsMutationVariables = { data: LibraryScanSettingsInputBody };
 
@@ -992,6 +1085,7 @@ export const useUpdateImportingSettings = <
     | UpdateImportingSettings409
     | UpdateImportingSettings422
     | UpdateImportingSettings500
+    | UpdateImportingSettings503
   >,
   TContext = unknown,
 >(
@@ -1057,6 +1151,7 @@ export const getGetExtensionImpactSuspenseQueryOptions = <
     | GetExtensionImpact409
     | GetExtensionImpact422
     | GetExtensionImpact500
+    | GetExtensionImpact503
   >,
 >(
   params?: GetExtensionImpactParams,
@@ -1094,6 +1189,7 @@ export type GetExtensionImpactSuspenseQueryError = ErrorType<
   | GetExtensionImpact409
   | GetExtensionImpact422
   | GetExtensionImpact500
+  | GetExtensionImpact503
 >;
 
 export function useGetExtensionImpactSuspense<
@@ -1104,6 +1200,7 @@ export function useGetExtensionImpactSuspense<
     | GetExtensionImpact409
     | GetExtensionImpact422
     | GetExtensionImpact500
+    | GetExtensionImpact503
   >,
 >(
   params: undefined | GetExtensionImpactParams,
@@ -1123,6 +1220,7 @@ export function useGetExtensionImpactSuspense<
     | GetExtensionImpact409
     | GetExtensionImpact422
     | GetExtensionImpact500
+    | GetExtensionImpact503
   >,
 >(
   params?: GetExtensionImpactParams,
@@ -1142,6 +1240,7 @@ export function useGetExtensionImpactSuspense<
     | GetExtensionImpact409
     | GetExtensionImpact422
     | GetExtensionImpact500
+    | GetExtensionImpact503
   >,
 >(
   params?: GetExtensionImpactParams,
@@ -1165,6 +1264,7 @@ export function useGetExtensionImpactSuspense<
     | GetExtensionImpact409
     | GetExtensionImpact422
     | GetExtensionImpact500
+    | GetExtensionImpact503
   >,
 >(
   params?: GetExtensionImpactParams,
@@ -1234,6 +1334,7 @@ export const getSetImportMoveFilesMutationOptions = <
     | SetImportMoveFiles409
     | SetImportMoveFiles422
     | SetImportMoveFiles500
+    | SetImportMoveFiles503
   >,
   TContext = unknown,
 >(options?: {
@@ -1280,6 +1381,7 @@ export type SetImportMoveFilesMutationError = ErrorType<
   | SetImportMoveFiles409
   | SetImportMoveFiles422
   | SetImportMoveFiles500
+  | SetImportMoveFiles503
 >;
 export type SetImportMoveFilesMutationVariables = { data: MoveFilesInputBody };
 
@@ -1294,6 +1396,7 @@ export const useSetImportMoveFiles = <
     | SetImportMoveFiles409
     | SetImportMoveFiles422
     | SetImportMoveFiles500
+    | SetImportMoveFiles503
   >,
   TContext = unknown,
 >(
@@ -1342,6 +1445,7 @@ export const getGetLibraryScanSettingsSuspenseQueryOptions = <
     | GetLibraryScanSettings403
     | GetLibraryScanSettings409
     | GetLibraryScanSettings500
+    | GetLibraryScanSettings503
   >,
 >(options?: {
   query?: Partial<
@@ -1377,6 +1481,7 @@ export type GetLibraryScanSettingsSuspenseQueryError = ErrorType<
   | GetLibraryScanSettings403
   | GetLibraryScanSettings409
   | GetLibraryScanSettings500
+  | GetLibraryScanSettings503
 >;
 
 export function useGetLibraryScanSettingsSuspense<
@@ -1386,6 +1491,7 @@ export function useGetLibraryScanSettingsSuspense<
     | GetLibraryScanSettings403
     | GetLibraryScanSettings409
     | GetLibraryScanSettings500
+    | GetLibraryScanSettings503
   >,
 >(
   options: {
@@ -1403,6 +1509,7 @@ export function useGetLibraryScanSettingsSuspense<
     | GetLibraryScanSettings403
     | GetLibraryScanSettings409
     | GetLibraryScanSettings500
+    | GetLibraryScanSettings503
   >,
 >(
   options?: {
@@ -1420,6 +1527,7 @@ export function useGetLibraryScanSettingsSuspense<
     | GetLibraryScanSettings403
     | GetLibraryScanSettings409
     | GetLibraryScanSettings500
+    | GetLibraryScanSettings503
   >,
 >(
   options?: {
@@ -1441,6 +1549,7 @@ export function useGetLibraryScanSettingsSuspense<
     | GetLibraryScanSettings403
     | GetLibraryScanSettings409
     | GetLibraryScanSettings500
+    | GetLibraryScanSettings503
   >,
 >(
   options?: {
@@ -1508,6 +1617,7 @@ export const getUpdateLibraryScanSettingsMutationOptions = <
     | UpdateLibraryScanSettings409
     | UpdateLibraryScanSettings422
     | UpdateLibraryScanSettings500
+    | UpdateLibraryScanSettings503
   >,
   TContext = unknown,
 >(options?: {
@@ -1553,6 +1663,7 @@ export type UpdateLibraryScanSettingsMutationError = ErrorType<
   | UpdateLibraryScanSettings409
   | UpdateLibraryScanSettings422
   | UpdateLibraryScanSettings500
+  | UpdateLibraryScanSettings503
 >;
 export type UpdateLibraryScanSettingsMutationVariables = { data: LibraryScanSettingsInputBody };
 
@@ -1566,6 +1677,7 @@ export const useUpdateLibraryScanSettings = <
     | UpdateLibraryScanSettings409
     | UpdateLibraryScanSettings422
     | UpdateLibraryScanSettings500
+    | UpdateLibraryScanSettings503
   >,
   TContext = unknown,
 >(
@@ -1634,6 +1746,7 @@ export const getUnignoreImportsMutationOptions = <
     | UnignoreImports409
     | UnignoreImports422
     | UnignoreImports500
+    | UnignoreImports503
   >,
   TContext = unknown,
 >(options?: {
@@ -1679,6 +1792,7 @@ export type UnignoreImportsMutationError = ErrorType<
   | UnignoreImports409
   | UnignoreImports422
   | UnignoreImports500
+  | UnignoreImports503
 >;
 export type UnignoreImportsMutationVariables = { data: ImportIDsInputBody };
 
@@ -1692,6 +1806,7 @@ export const useUnignoreImports = <
     | UnignoreImports409
     | UnignoreImports422
     | UnignoreImports500
+    | UnignoreImports503
   >,
   TContext = unknown,
 >(
@@ -1737,7 +1852,13 @@ export const getGetImportQueryKey = (id: string) => {
 export const getGetImportSuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof getImport>>,
   TError = ErrorType<
-    GetImport401 | GetImport403 | GetImport404 | GetImport409 | GetImport422 | GetImport500
+    | GetImport401
+    | GetImport403
+    | GetImport404
+    | GetImport409
+    | GetImport422
+    | GetImport500
+    | GetImport503
   >,
 >(
   id: string,
@@ -1766,13 +1887,25 @@ export const getGetImportSuspenseQueryOptions = <
 
 export type GetImportSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof getImport>>>;
 export type GetImportSuspenseQueryError = ErrorType<
-  GetImport401 | GetImport403 | GetImport404 | GetImport409 | GetImport422 | GetImport500
+  | GetImport401
+  | GetImport403
+  | GetImport404
+  | GetImport409
+  | GetImport422
+  | GetImport500
+  | GetImport503
 >;
 
 export function useGetImportSuspense<
   TData = Awaited<ReturnType<typeof getImport>>,
   TError = ErrorType<
-    GetImport401 | GetImport403 | GetImport404 | GetImport409 | GetImport422 | GetImport500
+    | GetImport401
+    | GetImport403
+    | GetImport404
+    | GetImport409
+    | GetImport422
+    | GetImport500
+    | GetImport503
   >,
 >(
   id: string,
@@ -1785,7 +1918,13 @@ export function useGetImportSuspense<
 export function useGetImportSuspense<
   TData = Awaited<ReturnType<typeof getImport>>,
   TError = ErrorType<
-    GetImport401 | GetImport403 | GetImport404 | GetImport409 | GetImport422 | GetImport500
+    | GetImport401
+    | GetImport403
+    | GetImport404
+    | GetImport409
+    | GetImport422
+    | GetImport500
+    | GetImport503
   >,
 >(
   id: string,
@@ -1798,7 +1937,13 @@ export function useGetImportSuspense<
 export function useGetImportSuspense<
   TData = Awaited<ReturnType<typeof getImport>>,
   TError = ErrorType<
-    GetImport401 | GetImport403 | GetImport404 | GetImport409 | GetImport422 | GetImport500
+    | GetImport401
+    | GetImport403
+    | GetImport404
+    | GetImport409
+    | GetImport422
+    | GetImport500
+    | GetImport503
   >,
 >(
   id: string,
@@ -1815,7 +1960,13 @@ export function useGetImportSuspense<
 export function useGetImportSuspense<
   TData = Awaited<ReturnType<typeof getImport>>,
   TError = ErrorType<
-    GetImport401 | GetImport403 | GetImport404 | GetImport409 | GetImport422 | GetImport500
+    | GetImport401
+    | GetImport403
+    | GetImport404
+    | GetImport409
+    | GetImport422
+    | GetImport500
+    | GetImport503
   >,
 >(
   id: string,
@@ -1885,6 +2036,7 @@ export const getActOnRootImportMutationOptions = <
     | ActOnRootImport422
     | ActOnRootImport500
     | ActOnRootImport502
+    | ActOnRootImport503
   >,
   TContext = unknown,
 >(options?: {
@@ -1932,6 +2084,7 @@ export type ActOnRootImportMutationError = ErrorType<
   | ActOnRootImport422
   | ActOnRootImport500
   | ActOnRootImport502
+  | ActOnRootImport503
 >;
 export type ActOnRootImportMutationVariables = { id: string; data: ImportsRootAction };
 
@@ -1947,6 +2100,7 @@ export const useActOnRootImport = <
     | ActOnRootImport422
     | ActOnRootImport500
     | ActOnRootImport502
+    | ActOnRootImport503
   >,
   TContext = unknown,
 >(
@@ -2018,6 +2172,7 @@ export const getActOnImportFileMutationOptions = <
     | ActOnImportFile409
     | ActOnImportFile422
     | ActOnImportFile500
+    | ActOnImportFile503
   >,
   TContext = unknown,
 >(options?: {
@@ -2064,6 +2219,7 @@ export type ActOnImportFileMutationError = ErrorType<
   | ActOnImportFile409
   | ActOnImportFile422
   | ActOnImportFile500
+  | ActOnImportFile503
 >;
 export type ActOnImportFileMutationVariables = {
   id: string;
@@ -2082,6 +2238,7 @@ export const useActOnImportFile = <
     | ActOnImportFile409
     | ActOnImportFile422
     | ActOnImportFile500
+    | ActOnImportFile503
   >,
   TContext = unknown,
 >(

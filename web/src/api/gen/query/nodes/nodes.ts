@@ -20,12 +20,14 @@ import type {
   CreateJoinCode403,
   CreateJoinCode409,
   CreateJoinCode500,
+  CreateJoinCode503,
   DialForCode401,
   DialForCode403,
   DialForCode404,
   DialForCode409,
   DialForCode422,
   DialForCode500,
+  DialForCode503,
   DialInputBody,
   GetJoinCode401,
   GetJoinCode403,
@@ -33,32 +35,39 @@ import type {
   GetJoinCode409,
   GetJoinCode422,
   GetJoinCode500,
+  GetJoinCode503,
   GetNode401,
   GetNode403,
   GetNode404,
   GetNode409,
   GetNode422,
   GetNode500,
+  GetNode503,
   GetNodeSettings401,
   GetNodeSettings403,
   GetNodeSettings409,
   GetNodeSettings500,
+  GetNodeSettings503,
   GetRoleBoard401,
   GetRoleBoard403,
   GetRoleBoard409,
   GetRoleBoard500,
+  GetRoleBoard503,
   GetTopology401,
   GetTopology403,
   GetTopology409,
   GetTopology500,
+  GetTopology503,
   ListJoinCodes401,
   ListJoinCodes403,
   ListJoinCodes409,
   ListJoinCodes500,
+  ListJoinCodes503,
   ListNodes401,
   ListNodes403,
   ListNodes409,
   ListNodes500,
+  ListNodes503,
   NodesCodeState,
   NodesJoinCode,
   NodesNode,
@@ -80,12 +89,14 @@ import type {
   PlanRoles409,
   PlanRoles422,
   PlanRoles500,
+  PlanRoles503,
   RemoveNode401,
   RemoveNode403,
   RemoveNode404,
   RemoveNode409,
   RemoveNode422,
   RemoveNode500,
+  RemoveNode503,
   RemoveNodeParams,
   RenameNode401,
   RenameNode403,
@@ -93,35 +104,41 @@ import type {
   RenameNode409,
   RenameNode422,
   RenameNode500,
+  RenameNode503,
   RevokeJoinCode401,
   RevokeJoinCode403,
   RevokeJoinCode404,
   RevokeJoinCode409,
   RevokeJoinCode422,
   RevokeJoinCode500,
+  RevokeJoinCode503,
   SetNodeDial401,
   SetNodeDial403,
   SetNodeDial404,
   SetNodeDial409,
   SetNodeDial422,
   SetNodeDial500,
+  SetNodeDial503,
   SetRoles401,
   SetRoles403,
   SetRoles404,
   SetRoles409,
   SetRoles422,
   SetRoles500,
+  SetRoles503,
   UpdateNodeSettings401,
   UpdateNodeSettings403,
   UpdateNodeSettings409,
   UpdateNodeSettings422,
   UpdateNodeSettings500,
+  UpdateNodeSettings503,
   WriteOff401,
   WriteOff403,
   WriteOff404,
   WriteOff409,
   WriteOff422,
   WriteOff500,
+  WriteOff503,
 } from "../../model";
 
 import { apiFetch } from "../../../fetch.ts";
@@ -166,7 +183,9 @@ export const getListJoinCodesQueryKey = () => {
 
 export const getListJoinCodesSuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof listJoinCodes>>,
-  TError = ErrorType<ListJoinCodes401 | ListJoinCodes403 | ListJoinCodes409 | ListJoinCodes500>,
+  TError = ErrorType<
+    ListJoinCodes401 | ListJoinCodes403 | ListJoinCodes409 | ListJoinCodes500 | ListJoinCodes503
+  >,
 >(options?: {
   query?: Partial<
     UseSuspenseQueryOptions<Awaited<ReturnType<typeof listJoinCodes>>, TError, TData>
@@ -195,12 +214,14 @@ export type ListJoinCodesSuspenseQueryResult = NonNullable<
   Awaited<ReturnType<typeof listJoinCodes>>
 >;
 export type ListJoinCodesSuspenseQueryError = ErrorType<
-  ListJoinCodes401 | ListJoinCodes403 | ListJoinCodes409 | ListJoinCodes500
+  ListJoinCodes401 | ListJoinCodes403 | ListJoinCodes409 | ListJoinCodes500 | ListJoinCodes503
 >;
 
 export function useListJoinCodesSuspense<
   TData = Awaited<ReturnType<typeof listJoinCodes>>,
-  TError = ErrorType<ListJoinCodes401 | ListJoinCodes403 | ListJoinCodes409 | ListJoinCodes500>,
+  TError = ErrorType<
+    ListJoinCodes401 | ListJoinCodes403 | ListJoinCodes409 | ListJoinCodes500 | ListJoinCodes503
+  >,
 >(
   options: {
     query: Partial<
@@ -212,7 +233,9 @@ export function useListJoinCodesSuspense<
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useListJoinCodesSuspense<
   TData = Awaited<ReturnType<typeof listJoinCodes>>,
-  TError = ErrorType<ListJoinCodes401 | ListJoinCodes403 | ListJoinCodes409 | ListJoinCodes500>,
+  TError = ErrorType<
+    ListJoinCodes401 | ListJoinCodes403 | ListJoinCodes409 | ListJoinCodes500 | ListJoinCodes503
+  >,
 >(
   options?: {
     query?: Partial<
@@ -224,7 +247,9 @@ export function useListJoinCodesSuspense<
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useListJoinCodesSuspense<
   TData = Awaited<ReturnType<typeof listJoinCodes>>,
-  TError = ErrorType<ListJoinCodes401 | ListJoinCodes403 | ListJoinCodes409 | ListJoinCodes500>,
+  TError = ErrorType<
+    ListJoinCodes401 | ListJoinCodes403 | ListJoinCodes409 | ListJoinCodes500 | ListJoinCodes503
+  >,
 >(
   options?: {
     query?: Partial<
@@ -240,7 +265,9 @@ export function useListJoinCodesSuspense<
 
 export function useListJoinCodesSuspense<
   TData = Awaited<ReturnType<typeof listJoinCodes>>,
-  TError = ErrorType<ListJoinCodes401 | ListJoinCodes403 | ListJoinCodes409 | ListJoinCodes500>,
+  TError = ErrorType<
+    ListJoinCodes401 | ListJoinCodes403 | ListJoinCodes409 | ListJoinCodes500 | ListJoinCodes503
+  >,
 >(
   options?: {
     query?: Partial<
@@ -279,7 +306,13 @@ export const createJoinCode = async (
 export const getCreateJoinCodeMutationKey = () => ["createJoinCode"] as const;
 
 export const getCreateJoinCodeMutationOptions = <
-  TError = ErrorType<CreateJoinCode401 | CreateJoinCode403 | CreateJoinCode409 | CreateJoinCode500>,
+  TError = ErrorType<
+    | CreateJoinCode401
+    | CreateJoinCode403
+    | CreateJoinCode409
+    | CreateJoinCode500
+    | CreateJoinCode503
+  >,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<Awaited<ReturnType<typeof createJoinCode>>, TError, void, TContext>;
@@ -302,14 +335,20 @@ export const getCreateJoinCodeMutationOptions = <
 export type CreateJoinCodeMutationResult = NonNullable<Awaited<ReturnType<typeof createJoinCode>>>;
 
 export type CreateJoinCodeMutationError = ErrorType<
-  CreateJoinCode401 | CreateJoinCode403 | CreateJoinCode409 | CreateJoinCode500
+  CreateJoinCode401 | CreateJoinCode403 | CreateJoinCode409 | CreateJoinCode500 | CreateJoinCode503
 >;
 
 /**
  * @summary Mint a Join Code that pairs one Node with this Controller
  */
 export const useCreateJoinCode = <
-  TError = ErrorType<CreateJoinCode401 | CreateJoinCode403 | CreateJoinCode409 | CreateJoinCode500>,
+  TError = ErrorType<
+    | CreateJoinCode401
+    | CreateJoinCode403
+    | CreateJoinCode409
+    | CreateJoinCode500
+    | CreateJoinCode503
+  >,
   TContext = unknown,
 >(
   options?: {
@@ -352,6 +391,7 @@ export const getRevokeJoinCodeMutationOptions = <
     | RevokeJoinCode409
     | RevokeJoinCode422
     | RevokeJoinCode500
+    | RevokeJoinCode503
   >,
   TContext = unknown,
 >(options?: {
@@ -396,6 +436,7 @@ export type RevokeJoinCodeMutationError = ErrorType<
   | RevokeJoinCode409
   | RevokeJoinCode422
   | RevokeJoinCode500
+  | RevokeJoinCode503
 >;
 export type RevokeJoinCodeMutationVariables = { id: string };
 
@@ -410,6 +451,7 @@ export const useRevokeJoinCode = <
     | RevokeJoinCode409
     | RevokeJoinCode422
     | RevokeJoinCode500
+    | RevokeJoinCode503
   >,
   TContext = unknown,
 >(
@@ -461,6 +503,7 @@ export const getGetJoinCodeSuspenseQueryOptions = <
     | GetJoinCode409
     | GetJoinCode422
     | GetJoinCode500
+    | GetJoinCode503
   >,
 >(
   id: string,
@@ -497,6 +540,7 @@ export type GetJoinCodeSuspenseQueryError = ErrorType<
   | GetJoinCode409
   | GetJoinCode422
   | GetJoinCode500
+  | GetJoinCode503
 >;
 
 export function useGetJoinCodeSuspense<
@@ -508,6 +552,7 @@ export function useGetJoinCodeSuspense<
     | GetJoinCode409
     | GetJoinCode422
     | GetJoinCode500
+    | GetJoinCode503
   >,
 >(
   id: string,
@@ -526,6 +571,7 @@ export function useGetJoinCodeSuspense<
     | GetJoinCode409
     | GetJoinCode422
     | GetJoinCode500
+    | GetJoinCode503
   >,
 >(
   id: string,
@@ -546,6 +592,7 @@ export function useGetJoinCodeSuspense<
     | GetJoinCode409
     | GetJoinCode422
     | GetJoinCode500
+    | GetJoinCode503
   >,
 >(
   id: string,
@@ -570,6 +617,7 @@ export function useGetJoinCodeSuspense<
     | GetJoinCode409
     | GetJoinCode422
     | GetJoinCode500
+    | GetJoinCode503
   >,
 >(
   id: string,
@@ -640,6 +688,7 @@ export const getDialForCodeMutationOptions = <
     | DialForCode409
     | DialForCode422
     | DialForCode500
+    | DialForCode503
   >,
   TContext = unknown,
 >(options?: {
@@ -684,6 +733,7 @@ export type DialForCodeMutationError = ErrorType<
   | DialForCode409
   | DialForCode422
   | DialForCode500
+  | DialForCode503
 >;
 export type DialForCodeMutationVariables = { id: string; data: DialInputBody };
 
@@ -698,6 +748,7 @@ export const useDialForCode = <
     | DialForCode409
     | DialForCode422
     | DialForCode500
+    | DialForCode503
   >,
   TContext = unknown,
 >(
@@ -741,7 +792,7 @@ export const getListNodesQueryKey = () => {
 
 export const getListNodesSuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof listNodes>>,
-  TError = ErrorType<ListNodes401 | ListNodes403 | ListNodes409 | ListNodes500>,
+  TError = ErrorType<ListNodes401 | ListNodes403 | ListNodes409 | ListNodes500 | ListNodes503>,
 >(options?: {
   query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof listNodes>>, TError, TData>>;
   request?: SecondParameter<typeof apiFetch>;
@@ -766,12 +817,12 @@ export const getListNodesSuspenseQueryOptions = <
 
 export type ListNodesSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof listNodes>>>;
 export type ListNodesSuspenseQueryError = ErrorType<
-  ListNodes401 | ListNodes403 | ListNodes409 | ListNodes500
+  ListNodes401 | ListNodes403 | ListNodes409 | ListNodes500 | ListNodes503
 >;
 
 export function useListNodesSuspense<
   TData = Awaited<ReturnType<typeof listNodes>>,
-  TError = ErrorType<ListNodes401 | ListNodes403 | ListNodes409 | ListNodes500>,
+  TError = ErrorType<ListNodes401 | ListNodes403 | ListNodes409 | ListNodes500 | ListNodes503>,
 >(
   options: {
     query: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof listNodes>>, TError, TData>>;
@@ -781,7 +832,7 @@ export function useListNodesSuspense<
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useListNodesSuspense<
   TData = Awaited<ReturnType<typeof listNodes>>,
-  TError = ErrorType<ListNodes401 | ListNodes403 | ListNodes409 | ListNodes500>,
+  TError = ErrorType<ListNodes401 | ListNodes403 | ListNodes409 | ListNodes500 | ListNodes503>,
 >(
   options?: {
     query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof listNodes>>, TError, TData>>;
@@ -791,7 +842,7 @@ export function useListNodesSuspense<
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useListNodesSuspense<
   TData = Awaited<ReturnType<typeof listNodes>>,
-  TError = ErrorType<ListNodes401 | ListNodes403 | ListNodes409 | ListNodes500>,
+  TError = ErrorType<ListNodes401 | ListNodes403 | ListNodes409 | ListNodes500 | ListNodes503>,
 >(
   options?: {
     query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof listNodes>>, TError, TData>>;
@@ -805,7 +856,7 @@ export function useListNodesSuspense<
 
 export function useListNodesSuspense<
   TData = Awaited<ReturnType<typeof listNodes>>,
-  TError = ErrorType<ListNodes401 | ListNodes403 | ListNodes409 | ListNodes500>,
+  TError = ErrorType<ListNodes401 | ListNodes403 | ListNodes409 | ListNodes500 | ListNodes503>,
 >(
   options?: {
     query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof listNodes>>, TError, TData>>;
@@ -845,7 +896,9 @@ export const getGetRoleBoardQueryKey = () => {
 
 export const getGetRoleBoardSuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof getRoleBoard>>,
-  TError = ErrorType<GetRoleBoard401 | GetRoleBoard403 | GetRoleBoard409 | GetRoleBoard500>,
+  TError = ErrorType<
+    GetRoleBoard401 | GetRoleBoard403 | GetRoleBoard409 | GetRoleBoard500 | GetRoleBoard503
+  >,
 >(options?: {
   query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getRoleBoard>>, TError, TData>>;
   request?: SecondParameter<typeof apiFetch>;
@@ -870,12 +923,14 @@ export const getGetRoleBoardSuspenseQueryOptions = <
 
 export type GetRoleBoardSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof getRoleBoard>>>;
 export type GetRoleBoardSuspenseQueryError = ErrorType<
-  GetRoleBoard401 | GetRoleBoard403 | GetRoleBoard409 | GetRoleBoard500
+  GetRoleBoard401 | GetRoleBoard403 | GetRoleBoard409 | GetRoleBoard500 | GetRoleBoard503
 >;
 
 export function useGetRoleBoardSuspense<
   TData = Awaited<ReturnType<typeof getRoleBoard>>,
-  TError = ErrorType<GetRoleBoard401 | GetRoleBoard403 | GetRoleBoard409 | GetRoleBoard500>,
+  TError = ErrorType<
+    GetRoleBoard401 | GetRoleBoard403 | GetRoleBoard409 | GetRoleBoard500 | GetRoleBoard503
+  >,
 >(
   options: {
     query: Partial<
@@ -887,7 +942,9 @@ export function useGetRoleBoardSuspense<
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useGetRoleBoardSuspense<
   TData = Awaited<ReturnType<typeof getRoleBoard>>,
-  TError = ErrorType<GetRoleBoard401 | GetRoleBoard403 | GetRoleBoard409 | GetRoleBoard500>,
+  TError = ErrorType<
+    GetRoleBoard401 | GetRoleBoard403 | GetRoleBoard409 | GetRoleBoard500 | GetRoleBoard503
+  >,
 >(
   options?: {
     query?: Partial<
@@ -899,7 +956,9 @@ export function useGetRoleBoardSuspense<
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useGetRoleBoardSuspense<
   TData = Awaited<ReturnType<typeof getRoleBoard>>,
-  TError = ErrorType<GetRoleBoard401 | GetRoleBoard403 | GetRoleBoard409 | GetRoleBoard500>,
+  TError = ErrorType<
+    GetRoleBoard401 | GetRoleBoard403 | GetRoleBoard409 | GetRoleBoard500 | GetRoleBoard503
+  >,
 >(
   options?: {
     query?: Partial<
@@ -915,7 +974,9 @@ export function useGetRoleBoardSuspense<
 
 export function useGetRoleBoardSuspense<
   TData = Awaited<ReturnType<typeof getRoleBoard>>,
-  TError = ErrorType<GetRoleBoard401 | GetRoleBoard403 | GetRoleBoard409 | GetRoleBoard500>,
+  TError = ErrorType<
+    GetRoleBoard401 | GetRoleBoard403 | GetRoleBoard409 | GetRoleBoard500 | GetRoleBoard503
+  >,
 >(
   options?: {
     query?: Partial<
@@ -977,7 +1038,7 @@ export const getSetRolesMutationKey = () => ["setRoles"] as const;
 
 export const getSetRolesMutationOptions = <
   TError = ErrorType<
-    SetRoles401 | SetRoles403 | SetRoles404 | SetRoles409 | SetRoles422 | SetRoles500
+    SetRoles401 | SetRoles403 | SetRoles404 | SetRoles409 | SetRoles422 | SetRoles500 | SetRoles503
   >,
   TContext = unknown,
 >(options?: {
@@ -1016,7 +1077,7 @@ export const getSetRolesMutationOptions = <
 export type SetRolesMutationResult = NonNullable<Awaited<ReturnType<typeof setRoles>>>;
 export type SetRolesMutationBody = NodesRolesChange;
 export type SetRolesMutationError = ErrorType<
-  SetRoles401 | SetRoles403 | SetRoles404 | SetRoles409 | SetRoles422 | SetRoles500
+  SetRoles401 | SetRoles403 | SetRoles404 | SetRoles409 | SetRoles422 | SetRoles500 | SetRoles503
 >;
 export type SetRolesMutationVariables = { data: NodesRolesChange };
 
@@ -1025,7 +1086,7 @@ export type SetRolesMutationVariables = { data: NodesRolesChange };
  */
 export const useSetRoles = <
   TError = ErrorType<
-    SetRoles401 | SetRoles403 | SetRoles404 | SetRoles409 | SetRoles422 | SetRoles500
+    SetRoles401 | SetRoles403 | SetRoles404 | SetRoles409 | SetRoles422 | SetRoles500 | SetRoles503
   >,
   TContext = unknown,
 >(
@@ -1089,7 +1150,13 @@ export const getPlanRolesMutationKey = () => ["planRoles"] as const;
 
 export const getPlanRolesMutationOptions = <
   TError = ErrorType<
-    PlanRoles401 | PlanRoles403 | PlanRoles404 | PlanRoles409 | PlanRoles422 | PlanRoles500
+    | PlanRoles401
+    | PlanRoles403
+    | PlanRoles404
+    | PlanRoles409
+    | PlanRoles422
+    | PlanRoles500
+    | PlanRoles503
   >,
   TContext = unknown,
 >(options?: {
@@ -1128,7 +1195,13 @@ export const getPlanRolesMutationOptions = <
 export type PlanRolesMutationResult = NonNullable<Awaited<ReturnType<typeof planRoles>>>;
 export type PlanRolesMutationBody = NodesPlanChange;
 export type PlanRolesMutationError = ErrorType<
-  PlanRoles401 | PlanRoles403 | PlanRoles404 | PlanRoles409 | PlanRoles422 | PlanRoles500
+  | PlanRoles401
+  | PlanRoles403
+  | PlanRoles404
+  | PlanRoles409
+  | PlanRoles422
+  | PlanRoles500
+  | PlanRoles503
 >;
 export type PlanRolesMutationVariables = { data: NodesPlanChange };
 
@@ -1137,7 +1210,13 @@ export type PlanRolesMutationVariables = { data: NodesPlanChange };
  */
 export const usePlanRoles = <
   TError = ErrorType<
-    PlanRoles401 | PlanRoles403 | PlanRoles404 | PlanRoles409 | PlanRoles422 | PlanRoles500
+    | PlanRoles401
+    | PlanRoles403
+    | PlanRoles404
+    | PlanRoles409
+    | PlanRoles422
+    | PlanRoles500
+    | PlanRoles503
   >,
   TContext = unknown,
 >(
@@ -1182,7 +1261,11 @@ export const getGetNodeSettingsQueryKey = () => {
 export const getGetNodeSettingsSuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof getNodeSettings>>,
   TError = ErrorType<
-    GetNodeSettings401 | GetNodeSettings403 | GetNodeSettings409 | GetNodeSettings500
+    | GetNodeSettings401
+    | GetNodeSettings403
+    | GetNodeSettings409
+    | GetNodeSettings500
+    | GetNodeSettings503
   >,
 >(options?: {
   query?: Partial<
@@ -1212,13 +1295,21 @@ export type GetNodeSettingsSuspenseQueryResult = NonNullable<
   Awaited<ReturnType<typeof getNodeSettings>>
 >;
 export type GetNodeSettingsSuspenseQueryError = ErrorType<
-  GetNodeSettings401 | GetNodeSettings403 | GetNodeSettings409 | GetNodeSettings500
+  | GetNodeSettings401
+  | GetNodeSettings403
+  | GetNodeSettings409
+  | GetNodeSettings500
+  | GetNodeSettings503
 >;
 
 export function useGetNodeSettingsSuspense<
   TData = Awaited<ReturnType<typeof getNodeSettings>>,
   TError = ErrorType<
-    GetNodeSettings401 | GetNodeSettings403 | GetNodeSettings409 | GetNodeSettings500
+    | GetNodeSettings401
+    | GetNodeSettings403
+    | GetNodeSettings409
+    | GetNodeSettings500
+    | GetNodeSettings503
   >,
 >(
   options: {
@@ -1232,7 +1323,11 @@ export function useGetNodeSettingsSuspense<
 export function useGetNodeSettingsSuspense<
   TData = Awaited<ReturnType<typeof getNodeSettings>>,
   TError = ErrorType<
-    GetNodeSettings401 | GetNodeSettings403 | GetNodeSettings409 | GetNodeSettings500
+    | GetNodeSettings401
+    | GetNodeSettings403
+    | GetNodeSettings409
+    | GetNodeSettings500
+    | GetNodeSettings503
   >,
 >(
   options?: {
@@ -1246,7 +1341,11 @@ export function useGetNodeSettingsSuspense<
 export function useGetNodeSettingsSuspense<
   TData = Awaited<ReturnType<typeof getNodeSettings>>,
   TError = ErrorType<
-    GetNodeSettings401 | GetNodeSettings403 | GetNodeSettings409 | GetNodeSettings500
+    | GetNodeSettings401
+    | GetNodeSettings403
+    | GetNodeSettings409
+    | GetNodeSettings500
+    | GetNodeSettings503
   >,
 >(
   options?: {
@@ -1264,7 +1363,11 @@ export function useGetNodeSettingsSuspense<
 export function useGetNodeSettingsSuspense<
   TData = Awaited<ReturnType<typeof getNodeSettings>>,
   TError = ErrorType<
-    GetNodeSettings401 | GetNodeSettings403 | GetNodeSettings409 | GetNodeSettings500
+    | GetNodeSettings401
+    | GetNodeSettings403
+    | GetNodeSettings409
+    | GetNodeSettings500
+    | GetNodeSettings503
   >,
 >(
   options?: {
@@ -1332,6 +1435,7 @@ export const getUpdateNodeSettingsMutationOptions = <
     | UpdateNodeSettings409
     | UpdateNodeSettings422
     | UpdateNodeSettings500
+    | UpdateNodeSettings503
   >,
   TContext = unknown,
 >(options?: {
@@ -1377,6 +1481,7 @@ export type UpdateNodeSettingsMutationError = ErrorType<
   | UpdateNodeSettings409
   | UpdateNodeSettings422
   | UpdateNodeSettings500
+  | UpdateNodeSettings503
 >;
 export type UpdateNodeSettingsMutationVariables = { data: NodesSettingsPatch };
 
@@ -1390,6 +1495,7 @@ export const useUpdateNodeSettings = <
     | UpdateNodeSettings409
     | UpdateNodeSettings422
     | UpdateNodeSettings500
+    | UpdateNodeSettings503
   >,
   TContext = unknown,
 >(
@@ -1433,7 +1539,9 @@ export const getGetTopologyQueryKey = () => {
 
 export const getGetTopologySuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof getTopology>>,
-  TError = ErrorType<GetTopology401 | GetTopology403 | GetTopology409 | GetTopology500>,
+  TError = ErrorType<
+    GetTopology401 | GetTopology403 | GetTopology409 | GetTopology500 | GetTopology503
+  >,
 >(options?: {
   query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getTopology>>, TError, TData>>;
   request?: SecondParameter<typeof apiFetch>;
@@ -1458,12 +1566,14 @@ export const getGetTopologySuspenseQueryOptions = <
 
 export type GetTopologySuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof getTopology>>>;
 export type GetTopologySuspenseQueryError = ErrorType<
-  GetTopology401 | GetTopology403 | GetTopology409 | GetTopology500
+  GetTopology401 | GetTopology403 | GetTopology409 | GetTopology500 | GetTopology503
 >;
 
 export function useGetTopologySuspense<
   TData = Awaited<ReturnType<typeof getTopology>>,
-  TError = ErrorType<GetTopology401 | GetTopology403 | GetTopology409 | GetTopology500>,
+  TError = ErrorType<
+    GetTopology401 | GetTopology403 | GetTopology409 | GetTopology500 | GetTopology503
+  >,
 >(
   options: {
     query: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getTopology>>, TError, TData>>;
@@ -1473,7 +1583,9 @@ export function useGetTopologySuspense<
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useGetTopologySuspense<
   TData = Awaited<ReturnType<typeof getTopology>>,
-  TError = ErrorType<GetTopology401 | GetTopology403 | GetTopology409 | GetTopology500>,
+  TError = ErrorType<
+    GetTopology401 | GetTopology403 | GetTopology409 | GetTopology500 | GetTopology503
+  >,
 >(
   options?: {
     query?: Partial<
@@ -1485,7 +1597,9 @@ export function useGetTopologySuspense<
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useGetTopologySuspense<
   TData = Awaited<ReturnType<typeof getTopology>>,
-  TError = ErrorType<GetTopology401 | GetTopology403 | GetTopology409 | GetTopology500>,
+  TError = ErrorType<
+    GetTopology401 | GetTopology403 | GetTopology409 | GetTopology500 | GetTopology503
+  >,
 >(
   options?: {
     query?: Partial<
@@ -1501,7 +1615,9 @@ export function useGetTopologySuspense<
 
 export function useGetTopologySuspense<
   TData = Awaited<ReturnType<typeof getTopology>>,
-  TError = ErrorType<GetTopology401 | GetTopology403 | GetTopology409 | GetTopology500>,
+  TError = ErrorType<
+    GetTopology401 | GetTopology403 | GetTopology409 | GetTopology500 | GetTopology503
+  >,
 >(
   options?: {
     query?: Partial<
@@ -1555,7 +1671,13 @@ export const getRemoveNodeMutationKey = () => ["removeNode"] as const;
 
 export const getRemoveNodeMutationOptions = <
   TError = ErrorType<
-    RemoveNode401 | RemoveNode403 | RemoveNode404 | RemoveNode409 | RemoveNode422 | RemoveNode500
+    | RemoveNode401
+    | RemoveNode403
+    | RemoveNode404
+    | RemoveNode409
+    | RemoveNode422
+    | RemoveNode500
+    | RemoveNode503
   >,
   TContext = unknown,
 >(options?: {
@@ -1594,7 +1716,13 @@ export const getRemoveNodeMutationOptions = <
 export type RemoveNodeMutationResult = NonNullable<Awaited<ReturnType<typeof removeNode>>>;
 
 export type RemoveNodeMutationError = ErrorType<
-  RemoveNode401 | RemoveNode403 | RemoveNode404 | RemoveNode409 | RemoveNode422 | RemoveNode500
+  | RemoveNode401
+  | RemoveNode403
+  | RemoveNode404
+  | RemoveNode409
+  | RemoveNode422
+  | RemoveNode500
+  | RemoveNode503
 >;
 export type RemoveNodeMutationVariables = { id: string; params?: RemoveNodeParams };
 
@@ -1603,7 +1731,13 @@ export type RemoveNodeMutationVariables = { id: string; params?: RemoveNodeParam
  */
 export const useRemoveNode = <
   TError = ErrorType<
-    RemoveNode401 | RemoveNode403 | RemoveNode404 | RemoveNode409 | RemoveNode422 | RemoveNode500
+    | RemoveNode401
+    | RemoveNode403
+    | RemoveNode404
+    | RemoveNode409
+    | RemoveNode422
+    | RemoveNode500
+    | RemoveNode503
   >,
   TContext = unknown,
 >(
@@ -1648,7 +1782,9 @@ export const getGetNodeQueryKey = (id: string) => {
 
 export const getGetNodeSuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof getNode>>,
-  TError = ErrorType<GetNode401 | GetNode403 | GetNode404 | GetNode409 | GetNode422 | GetNode500>,
+  TError = ErrorType<
+    GetNode401 | GetNode403 | GetNode404 | GetNode409 | GetNode422 | GetNode500 | GetNode503
+  >,
 >(
   id: string,
   options?: {
@@ -1676,12 +1812,14 @@ export const getGetNodeSuspenseQueryOptions = <
 
 export type GetNodeSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof getNode>>>;
 export type GetNodeSuspenseQueryError = ErrorType<
-  GetNode401 | GetNode403 | GetNode404 | GetNode409 | GetNode422 | GetNode500
+  GetNode401 | GetNode403 | GetNode404 | GetNode409 | GetNode422 | GetNode500 | GetNode503
 >;
 
 export function useGetNodeSuspense<
   TData = Awaited<ReturnType<typeof getNode>>,
-  TError = ErrorType<GetNode401 | GetNode403 | GetNode404 | GetNode409 | GetNode422 | GetNode500>,
+  TError = ErrorType<
+    GetNode401 | GetNode403 | GetNode404 | GetNode409 | GetNode422 | GetNode500 | GetNode503
+  >,
 >(
   id: string,
   options: {
@@ -1692,7 +1830,9 @@ export function useGetNodeSuspense<
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useGetNodeSuspense<
   TData = Awaited<ReturnType<typeof getNode>>,
-  TError = ErrorType<GetNode401 | GetNode403 | GetNode404 | GetNode409 | GetNode422 | GetNode500>,
+  TError = ErrorType<
+    GetNode401 | GetNode403 | GetNode404 | GetNode409 | GetNode422 | GetNode500 | GetNode503
+  >,
 >(
   id: string,
   options?: {
@@ -1703,7 +1843,9 @@ export function useGetNodeSuspense<
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useGetNodeSuspense<
   TData = Awaited<ReturnType<typeof getNode>>,
-  TError = ErrorType<GetNode401 | GetNode403 | GetNode404 | GetNode409 | GetNode422 | GetNode500>,
+  TError = ErrorType<
+    GetNode401 | GetNode403 | GetNode404 | GetNode409 | GetNode422 | GetNode500 | GetNode503
+  >,
 >(
   id: string,
   options?: {
@@ -1718,7 +1860,9 @@ export function useGetNodeSuspense<
 
 export function useGetNodeSuspense<
   TData = Awaited<ReturnType<typeof getNode>>,
-  TError = ErrorType<GetNode401 | GetNode403 | GetNode404 | GetNode409 | GetNode422 | GetNode500>,
+  TError = ErrorType<
+    GetNode401 | GetNode403 | GetNode404 | GetNode409 | GetNode422 | GetNode500 | GetNode503
+  >,
 >(
   id: string,
   options?: {
@@ -1780,7 +1924,13 @@ export const getRenameNodeMutationKey = () => ["renameNode"] as const;
 
 export const getRenameNodeMutationOptions = <
   TError = ErrorType<
-    RenameNode401 | RenameNode403 | RenameNode404 | RenameNode409 | RenameNode422 | RenameNode500
+    | RenameNode401
+    | RenameNode403
+    | RenameNode404
+    | RenameNode409
+    | RenameNode422
+    | RenameNode500
+    | RenameNode503
   >,
   TContext = unknown,
 >(options?: {
@@ -1819,7 +1969,13 @@ export const getRenameNodeMutationOptions = <
 export type RenameNodeMutationResult = NonNullable<Awaited<ReturnType<typeof renameNode>>>;
 export type RenameNodeMutationBody = NodesRenameBody;
 export type RenameNodeMutationError = ErrorType<
-  RenameNode401 | RenameNode403 | RenameNode404 | RenameNode409 | RenameNode422 | RenameNode500
+  | RenameNode401
+  | RenameNode403
+  | RenameNode404
+  | RenameNode409
+  | RenameNode422
+  | RenameNode500
+  | RenameNode503
 >;
 export type RenameNodeMutationVariables = { id: string; data: NodesRenameBody };
 
@@ -1828,7 +1984,13 @@ export type RenameNodeMutationVariables = { id: string; data: NodesRenameBody };
  */
 export const useRenameNode = <
   TError = ErrorType<
-    RenameNode401 | RenameNode403 | RenameNode404 | RenameNode409 | RenameNode422 | RenameNode500
+    | RenameNode401
+    | RenameNode403
+    | RenameNode404
+    | RenameNode409
+    | RenameNode422
+    | RenameNode500
+    | RenameNode503
   >,
   TContext = unknown,
 >(
@@ -1899,6 +2061,7 @@ export const getSetNodeDialMutationOptions = <
     | SetNodeDial409
     | SetNodeDial422
     | SetNodeDial500
+    | SetNodeDial503
   >,
   TContext = unknown,
 >(options?: {
@@ -1943,6 +2106,7 @@ export type SetNodeDialMutationError = ErrorType<
   | SetNodeDial409
   | SetNodeDial422
   | SetNodeDial500
+  | SetNodeDial503
 >;
 export type SetNodeDialMutationVariables = { id: string; data: NodesNodeDial };
 
@@ -1957,6 +2121,7 @@ export const useSetNodeDial = <
     | SetNodeDial409
     | SetNodeDial422
     | SetNodeDial500
+    | SetNodeDial503
   >,
   TContext = unknown,
 >(
@@ -2021,7 +2186,7 @@ export const getWriteOffMutationKey = () => ["writeOff"] as const;
 
 export const getWriteOffMutationOptions = <
   TError = ErrorType<
-    WriteOff401 | WriteOff403 | WriteOff404 | WriteOff409 | WriteOff422 | WriteOff500
+    WriteOff401 | WriteOff403 | WriteOff404 | WriteOff409 | WriteOff422 | WriteOff500 | WriteOff503
   >,
   TContext = unknown,
 >(options?: {
@@ -2060,7 +2225,7 @@ export const getWriteOffMutationOptions = <
 export type WriteOffMutationResult = NonNullable<Awaited<ReturnType<typeof writeOff>>>;
 export type WriteOffMutationBody = NodesWriteOffBody;
 export type WriteOffMutationError = ErrorType<
-  WriteOff401 | WriteOff403 | WriteOff404 | WriteOff409 | WriteOff422 | WriteOff500
+  WriteOff401 | WriteOff403 | WriteOff404 | WriteOff409 | WriteOff422 | WriteOff500 | WriteOff503
 >;
 export type WriteOffMutationVariables = { id: string; data: NodesWriteOffBody };
 
@@ -2069,7 +2234,7 @@ export type WriteOffMutationVariables = { id: string; data: NodesWriteOffBody };
  */
 export const useWriteOff = <
   TError = ErrorType<
-    WriteOff401 | WriteOff403 | WriteOff404 | WriteOff409 | WriteOff422 | WriteOff500
+    WriteOff401 | WriteOff403 | WriteOff404 | WriteOff409 | WriteOff422 | WriteOff500 | WriteOff503
   >,
   TContext = unknown,
 >(

@@ -30,6 +30,7 @@ import type {
   CheckFolder409,
   CheckFolder422,
   CheckFolder500,
+  CheckFolder503,
   CheckFolderInputBody,
   CreateRoot401,
   CreateRoot403,
@@ -37,31 +38,37 @@ import type {
   CreateRoot409,
   CreateRoot422,
   CreateRoot500,
+  CreateRoot503,
   DeleteRoot401,
   DeleteRoot403,
   DeleteRoot404,
   DeleteRoot409,
   DeleteRoot422,
   DeleteRoot500,
+  DeleteRoot503,
   DeleteRootParams,
   GetRootSettings401,
   GetRootSettings403,
   GetRootSettings409,
   GetRootSettings500,
+  GetRootSettings503,
   ListRoots401,
   ListRoots403,
   ListRoots409,
   ListRoots500,
+  ListRoots503,
   ListVolumes401,
   ListVolumes403,
   ListVolumes409,
   ListVolumes500,
+  ListVolumes503,
   MakeDefaultRoot401,
   MakeDefaultRoot403,
   MakeDefaultRoot404,
   MakeDefaultRoot409,
   MakeDefaultRoot422,
   MakeDefaultRoot500,
+  MakeDefaultRoot503,
   MakeFolder401,
   MakeFolder403,
   MakeFolder404,
@@ -76,6 +83,7 @@ import type {
   MarkRootGone409,
   MarkRootGone422,
   MarkRootGone500,
+  MarkRootGone503,
   RehomeRoot401,
   RehomeRoot403,
   RehomeRoot404,
@@ -101,6 +109,7 @@ import type {
   ScanRoot409,
   ScanRoot422,
   ScanRoot500,
+  ScanRoot503,
   SuggestFolders401,
   SuggestFolders403,
   SuggestFolders404,
@@ -114,6 +123,7 @@ import type {
   UpdateRootSettings409,
   UpdateRootSettings422,
   UpdateRootSettings500,
+  UpdateRootSettings503,
 } from "../../model";
 
 import { apiFetch } from "../../../fetch.ts";
@@ -504,6 +514,7 @@ export const getCheckFolderMutationOptions = <
     | CheckFolder409
     | CheckFolder422
     | CheckFolder500
+    | CheckFolder503
   >,
   TContext = unknown,
 >(options?: {
@@ -548,6 +559,7 @@ export type CheckFolderMutationError = ErrorType<
   | CheckFolder409
   | CheckFolder422
   | CheckFolder500
+  | CheckFolder503
 >;
 export type CheckFolderMutationVariables = { id: string; data: CheckFolderInputBody };
 
@@ -562,6 +574,7 @@ export const useCheckFolder = <
     | CheckFolder409
     | CheckFolder422
     | CheckFolder500
+    | CheckFolder503
   >,
   TContext = unknown,
 >(
@@ -793,7 +806,7 @@ export const getListRootsQueryKey = () => {
 
 export const getListRootsSuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof listRoots>>,
-  TError = ErrorType<ListRoots401 | ListRoots403 | ListRoots409 | ListRoots500>,
+  TError = ErrorType<ListRoots401 | ListRoots403 | ListRoots409 | ListRoots500 | ListRoots503>,
 >(options?: {
   query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof listRoots>>, TError, TData>>;
   request?: SecondParameter<typeof apiFetch>;
@@ -818,12 +831,12 @@ export const getListRootsSuspenseQueryOptions = <
 
 export type ListRootsSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof listRoots>>>;
 export type ListRootsSuspenseQueryError = ErrorType<
-  ListRoots401 | ListRoots403 | ListRoots409 | ListRoots500
+  ListRoots401 | ListRoots403 | ListRoots409 | ListRoots500 | ListRoots503
 >;
 
 export function useListRootsSuspense<
   TData = Awaited<ReturnType<typeof listRoots>>,
-  TError = ErrorType<ListRoots401 | ListRoots403 | ListRoots409 | ListRoots500>,
+  TError = ErrorType<ListRoots401 | ListRoots403 | ListRoots409 | ListRoots500 | ListRoots503>,
 >(
   options: {
     query: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof listRoots>>, TError, TData>>;
@@ -833,7 +846,7 @@ export function useListRootsSuspense<
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useListRootsSuspense<
   TData = Awaited<ReturnType<typeof listRoots>>,
-  TError = ErrorType<ListRoots401 | ListRoots403 | ListRoots409 | ListRoots500>,
+  TError = ErrorType<ListRoots401 | ListRoots403 | ListRoots409 | ListRoots500 | ListRoots503>,
 >(
   options?: {
     query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof listRoots>>, TError, TData>>;
@@ -843,7 +856,7 @@ export function useListRootsSuspense<
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useListRootsSuspense<
   TData = Awaited<ReturnType<typeof listRoots>>,
-  TError = ErrorType<ListRoots401 | ListRoots403 | ListRoots409 | ListRoots500>,
+  TError = ErrorType<ListRoots401 | ListRoots403 | ListRoots409 | ListRoots500 | ListRoots503>,
 >(
   options?: {
     query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof listRoots>>, TError, TData>>;
@@ -857,7 +870,7 @@ export function useListRootsSuspense<
 
 export function useListRootsSuspense<
   TData = Awaited<ReturnType<typeof listRoots>>,
-  TError = ErrorType<ListRoots401 | ListRoots403 | ListRoots409 | ListRoots500>,
+  TError = ErrorType<ListRoots401 | ListRoots403 | ListRoots409 | ListRoots500 | ListRoots503>,
 >(
   options?: {
     query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof listRoots>>, TError, TData>>;
@@ -917,7 +930,13 @@ export const getCreateRootMutationKey = () => ["createRoot"] as const;
 
 export const getCreateRootMutationOptions = <
   TError = ErrorType<
-    CreateRoot401 | CreateRoot403 | CreateRoot404 | CreateRoot409 | CreateRoot422 | CreateRoot500
+    | CreateRoot401
+    | CreateRoot403
+    | CreateRoot404
+    | CreateRoot409
+    | CreateRoot422
+    | CreateRoot500
+    | CreateRoot503
   >,
   TContext = unknown,
 >(options?: {
@@ -956,7 +975,13 @@ export const getCreateRootMutationOptions = <
 export type CreateRootMutationResult = NonNullable<Awaited<ReturnType<typeof createRoot>>>;
 export type CreateRootMutationBody = RootsNewRoot;
 export type CreateRootMutationError = ErrorType<
-  CreateRoot401 | CreateRoot403 | CreateRoot404 | CreateRoot409 | CreateRoot422 | CreateRoot500
+  | CreateRoot401
+  | CreateRoot403
+  | CreateRoot404
+  | CreateRoot409
+  | CreateRoot422
+  | CreateRoot500
+  | CreateRoot503
 >;
 export type CreateRootMutationVariables = { data: RootsNewRoot };
 
@@ -965,7 +990,13 @@ export type CreateRootMutationVariables = { data: RootsNewRoot };
  */
 export const useCreateRoot = <
   TError = ErrorType<
-    CreateRoot401 | CreateRoot403 | CreateRoot404 | CreateRoot409 | CreateRoot422 | CreateRoot500
+    | CreateRoot401
+    | CreateRoot403
+    | CreateRoot404
+    | CreateRoot409
+    | CreateRoot422
+    | CreateRoot500
+    | CreateRoot503
   >,
   TContext = unknown,
 >(
@@ -1010,7 +1041,11 @@ export const getGetRootSettingsQueryKey = () => {
 export const getGetRootSettingsSuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof getRootSettings>>,
   TError = ErrorType<
-    GetRootSettings401 | GetRootSettings403 | GetRootSettings409 | GetRootSettings500
+    | GetRootSettings401
+    | GetRootSettings403
+    | GetRootSettings409
+    | GetRootSettings500
+    | GetRootSettings503
   >,
 >(options?: {
   query?: Partial<
@@ -1040,13 +1075,21 @@ export type GetRootSettingsSuspenseQueryResult = NonNullable<
   Awaited<ReturnType<typeof getRootSettings>>
 >;
 export type GetRootSettingsSuspenseQueryError = ErrorType<
-  GetRootSettings401 | GetRootSettings403 | GetRootSettings409 | GetRootSettings500
+  | GetRootSettings401
+  | GetRootSettings403
+  | GetRootSettings409
+  | GetRootSettings500
+  | GetRootSettings503
 >;
 
 export function useGetRootSettingsSuspense<
   TData = Awaited<ReturnType<typeof getRootSettings>>,
   TError = ErrorType<
-    GetRootSettings401 | GetRootSettings403 | GetRootSettings409 | GetRootSettings500
+    | GetRootSettings401
+    | GetRootSettings403
+    | GetRootSettings409
+    | GetRootSettings500
+    | GetRootSettings503
   >,
 >(
   options: {
@@ -1060,7 +1103,11 @@ export function useGetRootSettingsSuspense<
 export function useGetRootSettingsSuspense<
   TData = Awaited<ReturnType<typeof getRootSettings>>,
   TError = ErrorType<
-    GetRootSettings401 | GetRootSettings403 | GetRootSettings409 | GetRootSettings500
+    | GetRootSettings401
+    | GetRootSettings403
+    | GetRootSettings409
+    | GetRootSettings500
+    | GetRootSettings503
   >,
 >(
   options?: {
@@ -1074,7 +1121,11 @@ export function useGetRootSettingsSuspense<
 export function useGetRootSettingsSuspense<
   TData = Awaited<ReturnType<typeof getRootSettings>>,
   TError = ErrorType<
-    GetRootSettings401 | GetRootSettings403 | GetRootSettings409 | GetRootSettings500
+    | GetRootSettings401
+    | GetRootSettings403
+    | GetRootSettings409
+    | GetRootSettings500
+    | GetRootSettings503
   >,
 >(
   options?: {
@@ -1092,7 +1143,11 @@ export function useGetRootSettingsSuspense<
 export function useGetRootSettingsSuspense<
   TData = Awaited<ReturnType<typeof getRootSettings>>,
   TError = ErrorType<
-    GetRootSettings401 | GetRootSettings403 | GetRootSettings409 | GetRootSettings500
+    | GetRootSettings401
+    | GetRootSettings403
+    | GetRootSettings409
+    | GetRootSettings500
+    | GetRootSettings503
   >,
 >(
   options?: {
@@ -1160,6 +1215,7 @@ export const getUpdateRootSettingsMutationOptions = <
     | UpdateRootSettings409
     | UpdateRootSettings422
     | UpdateRootSettings500
+    | UpdateRootSettings503
   >,
   TContext = unknown,
 >(options?: {
@@ -1205,6 +1261,7 @@ export type UpdateRootSettingsMutationError = ErrorType<
   | UpdateRootSettings409
   | UpdateRootSettings422
   | UpdateRootSettings500
+  | UpdateRootSettings503
 >;
 export type UpdateRootSettingsMutationVariables = { data: RootSettingsInputBody };
 
@@ -1218,6 +1275,7 @@ export const useUpdateRootSettings = <
     | UpdateRootSettings409
     | UpdateRootSettings422
     | UpdateRootSettings500
+    | UpdateRootSettings503
   >,
   TContext = unknown,
 >(
@@ -1273,7 +1331,13 @@ export const getDeleteRootMutationKey = () => ["deleteRoot"] as const;
 
 export const getDeleteRootMutationOptions = <
   TError = ErrorType<
-    DeleteRoot401 | DeleteRoot403 | DeleteRoot404 | DeleteRoot409 | DeleteRoot422 | DeleteRoot500
+    | DeleteRoot401
+    | DeleteRoot403
+    | DeleteRoot404
+    | DeleteRoot409
+    | DeleteRoot422
+    | DeleteRoot500
+    | DeleteRoot503
   >,
   TContext = unknown,
 >(options?: {
@@ -1312,7 +1376,13 @@ export const getDeleteRootMutationOptions = <
 export type DeleteRootMutationResult = NonNullable<Awaited<ReturnType<typeof deleteRoot>>>;
 
 export type DeleteRootMutationError = ErrorType<
-  DeleteRoot401 | DeleteRoot403 | DeleteRoot404 | DeleteRoot409 | DeleteRoot422 | DeleteRoot500
+  | DeleteRoot401
+  | DeleteRoot403
+  | DeleteRoot404
+  | DeleteRoot409
+  | DeleteRoot422
+  | DeleteRoot500
+  | DeleteRoot503
 >;
 export type DeleteRootMutationVariables = { rootId: string; params?: DeleteRootParams };
 
@@ -1321,7 +1391,13 @@ export type DeleteRootMutationVariables = { rootId: string; params?: DeleteRootP
  */
 export const useDeleteRoot = <
   TError = ErrorType<
-    DeleteRoot401 | DeleteRoot403 | DeleteRoot404 | DeleteRoot409 | DeleteRoot422 | DeleteRoot500
+    | DeleteRoot401
+    | DeleteRoot403
+    | DeleteRoot404
+    | DeleteRoot409
+    | DeleteRoot422
+    | DeleteRoot500
+    | DeleteRoot503
   >,
   TContext = unknown,
 >(
@@ -1501,6 +1577,7 @@ export const getMakeDefaultRootMutationOptions = <
     | MakeDefaultRoot409
     | MakeDefaultRoot422
     | MakeDefaultRoot500
+    | MakeDefaultRoot503
   >,
   TContext = unknown,
 >(options?: {
@@ -1547,6 +1624,7 @@ export type MakeDefaultRootMutationError = ErrorType<
   | MakeDefaultRoot409
   | MakeDefaultRoot422
   | MakeDefaultRoot500
+  | MakeDefaultRoot503
 >;
 export type MakeDefaultRootMutationVariables = { rootId: string };
 
@@ -1561,6 +1639,7 @@ export const useMakeDefaultRoot = <
     | MakeDefaultRoot409
     | MakeDefaultRoot422
     | MakeDefaultRoot500
+    | MakeDefaultRoot503
   >,
   TContext = unknown,
 >(
@@ -1609,6 +1688,7 @@ export const getMarkRootGoneMutationOptions = <
     | MarkRootGone409
     | MarkRootGone422
     | MarkRootGone500
+    | MarkRootGone503
   >,
   TContext = unknown,
 >(options?: {
@@ -1653,6 +1733,7 @@ export type MarkRootGoneMutationError = ErrorType<
   | MarkRootGone409
   | MarkRootGone422
   | MarkRootGone500
+  | MarkRootGone503
 >;
 export type MarkRootGoneMutationVariables = { rootId: string };
 
@@ -1667,6 +1748,7 @@ export const useMarkRootGone = <
     | MarkRootGone409
     | MarkRootGone422
     | MarkRootGone500
+    | MarkRootGone503
   >,
   TContext = unknown,
 >(
@@ -1709,7 +1791,7 @@ export const getScanRootMutationKey = () => ["scanRoot"] as const;
 
 export const getScanRootMutationOptions = <
   TError = ErrorType<
-    ScanRoot401 | ScanRoot403 | ScanRoot404 | ScanRoot409 | ScanRoot422 | ScanRoot500
+    ScanRoot401 | ScanRoot403 | ScanRoot404 | ScanRoot409 | ScanRoot422 | ScanRoot500 | ScanRoot503
   >,
   TContext = unknown,
 >(options?: {
@@ -1748,7 +1830,7 @@ export const getScanRootMutationOptions = <
 export type ScanRootMutationResult = NonNullable<Awaited<ReturnType<typeof scanRoot>>>;
 
 export type ScanRootMutationError = ErrorType<
-  ScanRoot401 | ScanRoot403 | ScanRoot404 | ScanRoot409 | ScanRoot422 | ScanRoot500
+  ScanRoot401 | ScanRoot403 | ScanRoot404 | ScanRoot409 | ScanRoot422 | ScanRoot500 | ScanRoot503
 >;
 export type ScanRootMutationVariables = { rootId: string };
 
@@ -1757,7 +1839,7 @@ export type ScanRootMutationVariables = { rootId: string };
  */
 export const useScanRoot = <
   TError = ErrorType<
-    ScanRoot401 | ScanRoot403 | ScanRoot404 | ScanRoot409 | ScanRoot422 | ScanRoot500
+    ScanRoot401 | ScanRoot403 | ScanRoot404 | ScanRoot409 | ScanRoot422 | ScanRoot500 | ScanRoot503
   >,
   TContext = unknown,
 >(
@@ -1801,7 +1883,9 @@ export const getListVolumesQueryKey = () => {
 
 export const getListVolumesSuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof listVolumes>>,
-  TError = ErrorType<ListVolumes401 | ListVolumes403 | ListVolumes409 | ListVolumes500>,
+  TError = ErrorType<
+    ListVolumes401 | ListVolumes403 | ListVolumes409 | ListVolumes500 | ListVolumes503
+  >,
 >(options?: {
   query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof listVolumes>>, TError, TData>>;
   request?: SecondParameter<typeof apiFetch>;
@@ -1826,12 +1910,14 @@ export const getListVolumesSuspenseQueryOptions = <
 
 export type ListVolumesSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof listVolumes>>>;
 export type ListVolumesSuspenseQueryError = ErrorType<
-  ListVolumes401 | ListVolumes403 | ListVolumes409 | ListVolumes500
+  ListVolumes401 | ListVolumes403 | ListVolumes409 | ListVolumes500 | ListVolumes503
 >;
 
 export function useListVolumesSuspense<
   TData = Awaited<ReturnType<typeof listVolumes>>,
-  TError = ErrorType<ListVolumes401 | ListVolumes403 | ListVolumes409 | ListVolumes500>,
+  TError = ErrorType<
+    ListVolumes401 | ListVolumes403 | ListVolumes409 | ListVolumes500 | ListVolumes503
+  >,
 >(
   options: {
     query: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof listVolumes>>, TError, TData>>;
@@ -1841,7 +1927,9 @@ export function useListVolumesSuspense<
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useListVolumesSuspense<
   TData = Awaited<ReturnType<typeof listVolumes>>,
-  TError = ErrorType<ListVolumes401 | ListVolumes403 | ListVolumes409 | ListVolumes500>,
+  TError = ErrorType<
+    ListVolumes401 | ListVolumes403 | ListVolumes409 | ListVolumes500 | ListVolumes503
+  >,
 >(
   options?: {
     query?: Partial<
@@ -1853,7 +1941,9 @@ export function useListVolumesSuspense<
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useListVolumesSuspense<
   TData = Awaited<ReturnType<typeof listVolumes>>,
-  TError = ErrorType<ListVolumes401 | ListVolumes403 | ListVolumes409 | ListVolumes500>,
+  TError = ErrorType<
+    ListVolumes401 | ListVolumes403 | ListVolumes409 | ListVolumes500 | ListVolumes503
+  >,
 >(
   options?: {
     query?: Partial<
@@ -1869,7 +1959,9 @@ export function useListVolumesSuspense<
 
 export function useListVolumesSuspense<
   TData = Awaited<ReturnType<typeof listVolumes>>,
-  TError = ErrorType<ListVolumes401 | ListVolumes403 | ListVolumes409 | ListVolumes500>,
+  TError = ErrorType<
+    ListVolumes401 | ListVolumes403 | ListVolumes409 | ListVolumes500 | ListVolumes503
+  >,
 >(
   options?: {
     query?: Partial<

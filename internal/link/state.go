@@ -14,14 +14,16 @@ type Trust interface {
 	Admit(key Key) Admission
 }
 
-// Admission is one of Refused, Pinned, Pairing, Superseded or Removed.
+// Admission is one of Refused, Pinned, Pairing, Superseded, Removed or
+// Redirect.
 type Admission interface{ admission() }
 
 type (
 	// Refused fails the TLS handshake.
 	Refused struct{}
-	// Pinned may say Hello and, once in step, call everything.
-	Pinned struct{}
+	// Pinned may say Hello and, once in step, call everything. A
+	// Controller fills Generation, which its Welcome carries.
+	Pinned struct{ Generation uint64 }
 	// Pairing comes only from a Controller, and the session may call only
 	// Pair.
 	Pairing struct{}
@@ -36,6 +38,10 @@ type (
 	// Removed is a key a Controller removed: its Hello is refused as
 	// removed, and it may Pair again.
 	Removed struct{}
+	// Redirect is a Worker's key after this Node stopped being its
+	// Controller: its Hello is answered with this signed notice of the
+	// new Controller.
+	Redirect struct{ Notice, Signature []byte }
 )
 
 func (Refused) admission()    {}
@@ -43,6 +49,7 @@ func (Pinned) admission()     {}
 func (Pairing) admission()    {}
 func (Superseded) admission() {}
 func (Removed) admission()    {}
+func (Redirect) admission()   {}
 
 // State is Down or Live.
 type State interface{ state() }
@@ -65,6 +72,9 @@ type (
 		// Via is the relay a spliced session runs through, zero when
 		// direct.
 		Via Key
+		// Generation is the peer's Welcome's controller_generation, 0
+		// on the side that accepted the session.
+		Generation uint64
 	}
 )
 
@@ -83,6 +93,8 @@ type Target struct {
 	// and a relay session is live, the keeper opens the session through the
 	// relay, and keeps trying direct.
 	Spliceable bool
+	// Redirect rides every Hello to this target, nil for none.
+	Redirect *Redirect
 }
 
 // NodeInfo is a Node's build and advertised addresses, as Hello carries it.
@@ -135,6 +147,22 @@ type RefusedError struct {
 }
 
 func (e *RefusedError) Error() string { return "the peer refused: " + e.Reason.String() }
+
+// RedirectError is a Hello answered with the notice of this Node's new
+// Controller.
+type RedirectError struct{ Redirect Redirect }
+
+func (e *RedirectError) Error() string {
+	return "the peer reported that this Node's Controller changed"
+}
+
+func (r Redirect) proto() *linkv1.Redirect {
+	return &linkv1.Redirect{Notice: r.Notice, Signature: r.Signature}
+}
+
+func parseRedirect(p *linkv1.Redirect) Redirect {
+	return Redirect{Notice: p.GetNotice(), Signature: p.GetSignature()}
+}
 
 // SupersededError is a Hello answered with the key that replaced this
 // Node's.

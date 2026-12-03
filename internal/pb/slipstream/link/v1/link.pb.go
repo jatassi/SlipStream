@@ -752,9 +752,12 @@ func (x *SupersededProof) GetProof() []byte {
 }
 
 type HelloRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Node          *NodeInfo              `protobuf:"bytes,1,opt,name=node,proto3" json:"node,omitempty"`
-	Superseded    *Superseded            `protobuf:"bytes,2,opt,name=superseded,proto3" json:"superseded,omitempty"`
+	state      protoimpl.MessageState `protogen:"open.v1"`
+	Node       *NodeInfo              `protobuf:"bytes,1,opt,name=node,proto3" json:"node,omitempty"`
+	Superseded *Superseded            `protobuf:"bytes,2,opt,name=superseded,proto3" json:"superseded,omitempty"`
+	// redirect is a Controller's notice to a Worker it dials: the Worker
+	// follows it when it pins the dialer, then refuses the session.
+	Redirect      *Redirect `protobuf:"bytes,3,opt,name=redirect,proto3" json:"redirect,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -799,6 +802,13 @@ func (x *HelloRequest) GetNode() *NodeInfo {
 func (x *HelloRequest) GetSuperseded() *Superseded {
 	if x != nil {
 		return x.Superseded
+	}
+	return nil
+}
+
+func (x *HelloRequest) GetRedirect() *Redirect {
+	if x != nil {
+		return x.Redirect
 	}
 	return nil
 }
@@ -918,10 +928,12 @@ func (*HelloResponse_Redirect) isHelloResponse_Outcome() {}
 func (*HelloResponse_Refused) isHelloResponse_Outcome() {}
 
 type Welcome struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Node          *NodeInfo              `protobuf:"bytes,1,opt,name=node,proto3" json:"node,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Node  *NodeInfo              `protobuf:"bytes,1,opt,name=node,proto3" json:"node,omitempty"`
+	// The Controller's generation, 0 from a Worker or a paused Node.
+	ControllerGeneration uint64 `protobuf:"varint,2,opt,name=controller_generation,json=controllerGeneration,proto3" json:"controller_generation,omitempty"`
+	unknownFields        protoimpl.UnknownFields
+	sizeCache            protoimpl.SizeCache
 }
 
 func (x *Welcome) Reset() {
@@ -959,6 +971,13 @@ func (x *Welcome) GetNode() *NodeInfo {
 		return x.Node
 	}
 	return nil
+}
+
+func (x *Welcome) GetControllerGeneration() uint64 {
+	if x != nil {
+		return x.ControllerGeneration
+	}
+	return 0
 }
 
 type Superseded struct {
@@ -1023,7 +1042,8 @@ func (x *Superseded) GetProof() []byte {
 	return nil
 }
 
-// notice is a serialized HandoverNotice, Ed25519-signed by the old key.
+// notice is a serialized HandoverNotice, Ed25519-signed by the old key over
+// "slipstream handover notice v1\0" + notice.
 type Redirect struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Notice        []byte                 `protobuf:"bytes,1,opt,name=notice,proto3" json:"notice,omitempty"`
@@ -1081,6 +1101,8 @@ type HandoverNotice struct {
 	NewKey            []byte                 `protobuf:"bytes,1,opt,name=new_key,json=newKey,proto3" json:"new_key,omitempty"`
 	Addresses         *PeerAddresses         `protobuf:"bytes,2,opt,name=addresses,proto3" json:"addresses,omitempty"`
 	IssuedAtUnixMicro int64                  `protobuf:"varint,3,opt,name=issued_at_unix_micro,json=issuedAtUnixMicro,proto3" json:"issued_at_unix_micro,omitempty"`
+	Name              string                 `protobuf:"bytes,4,opt,name=name,proto3" json:"name,omitempty"`
+	Generation        uint64                 `protobuf:"varint,5,opt,name=generation,proto3" json:"generation,omitempty"`
 	unknownFields     protoimpl.UnknownFields
 	sizeCache         protoimpl.SizeCache
 }
@@ -1132,6 +1154,20 @@ func (x *HandoverNotice) GetAddresses() *PeerAddresses {
 func (x *HandoverNotice) GetIssuedAtUnixMicro() int64 {
 	if x != nil {
 		return x.IssuedAtUnixMicro
+	}
+	return 0
+}
+
+func (x *HandoverNotice) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *HandoverNotice) GetGeneration() uint64 {
+	if x != nil {
+		return x.Generation
 	}
 	return 0
 }
@@ -1577,12 +1613,13 @@ const file_slipstream_link_v1_link_proto_rawDesc = "" +
 	"superseded\"@\n" +
 	"\x0fSupersededProof\x12\x17\n" +
 	"\aold_key\x18\x01 \x01(\fR\x06oldKey\x12\x14\n" +
-	"\x05proof\x18\x02 \x01(\fR\x05proof\"\x80\x01\n" +
+	"\x05proof\x18\x02 \x01(\fR\x05proof\"\xba\x01\n" +
 	"\fHelloRequest\x120\n" +
 	"\x04node\x18\x01 \x01(\v2\x1c.slipstream.link.v1.NodeInfoR\x04node\x12>\n" +
 	"\n" +
 	"superseded\x18\x02 \x01(\v2\x1e.slipstream.link.v1.SupersededR\n" +
-	"superseded\"\x8a\x02\n" +
+	"superseded\x128\n" +
+	"\bredirect\x18\x03 \x01(\v2\x1c.slipstream.link.v1.RedirectR\bredirect\"\x8a\x02\n" +
 	"\rHelloResponse\x127\n" +
 	"\awelcome\x18\x01 \x01(\v2\x1b.slipstream.link.v1.WelcomeH\x00R\awelcome\x12@\n" +
 	"\n" +
@@ -1590,9 +1627,10 @@ const file_slipstream_link_v1_link_proto_rawDesc = "" +
 	"superseded\x12:\n" +
 	"\bredirect\x18\x03 \x01(\v2\x1c.slipstream.link.v1.RedirectH\x00R\bredirect\x127\n" +
 	"\arefused\x18\x04 \x01(\v2\x1b.slipstream.link.v1.RefusedH\x00R\arefusedB\t\n" +
-	"\aoutcome\";\n" +
+	"\aoutcome\"p\n" +
 	"\aWelcome\x120\n" +
-	"\x04node\x18\x01 \x01(\v2\x1c.slipstream.link.v1.NodeInfoR\x04node\"z\n" +
+	"\x04node\x18\x01 \x01(\v2\x1c.slipstream.link.v1.NodeInfoR\x04node\x123\n" +
+	"\x15controller_generation\x18\x02 \x01(\x04R\x14controllerGeneration\"z\n" +
 	"\n" +
 	"Superseded\x12\x15\n" +
 	"\x06by_key\x18\x01 \x01(\fR\x05byKey\x12?\n" +
@@ -1600,11 +1638,15 @@ const file_slipstream_link_v1_link_proto_rawDesc = "" +
 	"\x05proof\x18\x03 \x01(\fR\x05proof\"@\n" +
 	"\bRedirect\x12\x16\n" +
 	"\x06notice\x18\x01 \x01(\fR\x06notice\x12\x1c\n" +
-	"\tsignature\x18\x02 \x01(\fR\tsignature\"\x9b\x01\n" +
+	"\tsignature\x18\x02 \x01(\fR\tsignature\"\xcf\x01\n" +
 	"\x0eHandoverNotice\x12\x17\n" +
 	"\anew_key\x18\x01 \x01(\fR\x06newKey\x12?\n" +
 	"\taddresses\x18\x02 \x01(\v2!.slipstream.link.v1.PeerAddressesR\taddresses\x12/\n" +
-	"\x14issued_at_unix_micro\x18\x03 \x01(\x03R\x11issuedAtUnixMicro\"D\n" +
+	"\x14issued_at_unix_micro\x18\x03 \x01(\x03R\x11issuedAtUnixMicro\x12\x12\n" +
+	"\x04name\x18\x04 \x01(\tR\x04name\x12\x1e\n" +
+	"\n" +
+	"generation\x18\x05 \x01(\x04R\n" +
+	"generation\"D\n" +
 	"\aRefused\x129\n" +
 	"\x06reason\x18\x01 \x01(\x0e2!.slipstream.link.v1.RefusedReasonR\x06reason\"\xe0\x01\n" +
 	"\x12GetManifestRequest\x12\x0e\n" +
@@ -1726,33 +1768,34 @@ var file_slipstream_link_v1_link_proto_depIdxs = []int32{
 	11, // 5: slipstream.link.v1.Paired.superseded:type_name -> slipstream.link.v1.SupersededProof
 	7,  // 6: slipstream.link.v1.HelloRequest.node:type_name -> slipstream.link.v1.NodeInfo
 	15, // 7: slipstream.link.v1.HelloRequest.superseded:type_name -> slipstream.link.v1.Superseded
-	14, // 8: slipstream.link.v1.HelloResponse.welcome:type_name -> slipstream.link.v1.Welcome
-	15, // 9: slipstream.link.v1.HelloResponse.superseded:type_name -> slipstream.link.v1.Superseded
-	16, // 10: slipstream.link.v1.HelloResponse.redirect:type_name -> slipstream.link.v1.Redirect
-	18, // 11: slipstream.link.v1.HelloResponse.refused:type_name -> slipstream.link.v1.Refused
-	7,  // 12: slipstream.link.v1.Welcome.node:type_name -> slipstream.link.v1.NodeInfo
-	6,  // 13: slipstream.link.v1.Superseded.addresses:type_name -> slipstream.link.v1.PeerAddresses
-	6,  // 14: slipstream.link.v1.HandoverNotice.addresses:type_name -> slipstream.link.v1.PeerAddresses
-	1,  // 15: slipstream.link.v1.Refused.reason:type_name -> slipstream.link.v1.RefusedReason
-	0,  // 16: slipstream.link.v1.GetManifestRequest.install_kind:type_name -> slipstream.link.v1.InstallKind
-	2,  // 17: slipstream.link.v1.GetManifestRequest.failure:type_name -> slipstream.link.v1.UpdateFailure
-	5,  // 18: slipstream.link.v1.Forward.client:type_name -> slipstream.link.v1.Address
-	5,  // 19: slipstream.link.v1.Forward.public:type_name -> slipstream.link.v1.Address
-	3,  // 20: slipstream.link.v1.Forward.transport:type_name -> slipstream.link.v1.Transport
-	4,  // 21: slipstream.link.v1.Splice.use:type_name -> slipstream.link.v1.SpliceUse
-	8,  // 22: slipstream.link.v1.LinkService.Pair:input_type -> slipstream.link.v1.PairRequest
-	12, // 23: slipstream.link.v1.LinkService.Hello:input_type -> slipstream.link.v1.HelloRequest
-	19, // 24: slipstream.link.v1.UpdateService.GetManifest:input_type -> slipstream.link.v1.GetManifestRequest
-	21, // 25: slipstream.link.v1.UpdateService.FetchArtifact:input_type -> slipstream.link.v1.FetchArtifactRequest
-	9,  // 26: slipstream.link.v1.LinkService.Pair:output_type -> slipstream.link.v1.PairResponse
-	13, // 27: slipstream.link.v1.LinkService.Hello:output_type -> slipstream.link.v1.HelloResponse
-	20, // 28: slipstream.link.v1.UpdateService.GetManifest:output_type -> slipstream.link.v1.GetManifestResponse
-	22, // 29: slipstream.link.v1.UpdateService.FetchArtifact:output_type -> slipstream.link.v1.FetchArtifactResponse
-	26, // [26:30] is the sub-list for method output_type
-	22, // [22:26] is the sub-list for method input_type
-	22, // [22:22] is the sub-list for extension type_name
-	22, // [22:22] is the sub-list for extension extendee
-	0,  // [0:22] is the sub-list for field type_name
+	16, // 8: slipstream.link.v1.HelloRequest.redirect:type_name -> slipstream.link.v1.Redirect
+	14, // 9: slipstream.link.v1.HelloResponse.welcome:type_name -> slipstream.link.v1.Welcome
+	15, // 10: slipstream.link.v1.HelloResponse.superseded:type_name -> slipstream.link.v1.Superseded
+	16, // 11: slipstream.link.v1.HelloResponse.redirect:type_name -> slipstream.link.v1.Redirect
+	18, // 12: slipstream.link.v1.HelloResponse.refused:type_name -> slipstream.link.v1.Refused
+	7,  // 13: slipstream.link.v1.Welcome.node:type_name -> slipstream.link.v1.NodeInfo
+	6,  // 14: slipstream.link.v1.Superseded.addresses:type_name -> slipstream.link.v1.PeerAddresses
+	6,  // 15: slipstream.link.v1.HandoverNotice.addresses:type_name -> slipstream.link.v1.PeerAddresses
+	1,  // 16: slipstream.link.v1.Refused.reason:type_name -> slipstream.link.v1.RefusedReason
+	0,  // 17: slipstream.link.v1.GetManifestRequest.install_kind:type_name -> slipstream.link.v1.InstallKind
+	2,  // 18: slipstream.link.v1.GetManifestRequest.failure:type_name -> slipstream.link.v1.UpdateFailure
+	5,  // 19: slipstream.link.v1.Forward.client:type_name -> slipstream.link.v1.Address
+	5,  // 20: slipstream.link.v1.Forward.public:type_name -> slipstream.link.v1.Address
+	3,  // 21: slipstream.link.v1.Forward.transport:type_name -> slipstream.link.v1.Transport
+	4,  // 22: slipstream.link.v1.Splice.use:type_name -> slipstream.link.v1.SpliceUse
+	8,  // 23: slipstream.link.v1.LinkService.Pair:input_type -> slipstream.link.v1.PairRequest
+	12, // 24: slipstream.link.v1.LinkService.Hello:input_type -> slipstream.link.v1.HelloRequest
+	19, // 25: slipstream.link.v1.UpdateService.GetManifest:input_type -> slipstream.link.v1.GetManifestRequest
+	21, // 26: slipstream.link.v1.UpdateService.FetchArtifact:input_type -> slipstream.link.v1.FetchArtifactRequest
+	9,  // 27: slipstream.link.v1.LinkService.Pair:output_type -> slipstream.link.v1.PairResponse
+	13, // 28: slipstream.link.v1.LinkService.Hello:output_type -> slipstream.link.v1.HelloResponse
+	20, // 29: slipstream.link.v1.UpdateService.GetManifest:output_type -> slipstream.link.v1.GetManifestResponse
+	22, // 30: slipstream.link.v1.UpdateService.FetchArtifact:output_type -> slipstream.link.v1.FetchArtifactResponse
+	27, // [27:31] is the sub-list for method output_type
+	23, // [23:27] is the sub-list for method input_type
+	23, // [23:23] is the sub-list for extension type_name
+	23, // [23:23] is the sub-list for extension extendee
+	0,  // [0:23] is the sub-list for field type_name
 }
 
 func init() { file_slipstream_link_v1_link_proto_init() }

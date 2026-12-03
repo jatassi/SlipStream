@@ -293,7 +293,7 @@ func TestASecondLifecycleOpIsRefusedAcrossARestart(t *testing.T) {
 func TestAnUnknownRecordFormatExitsSix(t *testing.T) {
 	for name, body := range map[string]string{
 		"newer format": `{"format": 2, "op": "restore", "restore": {}}`,
-		"unknown op":   `{"format": 1, "op": "handover", "handover": {}}`,
+		"unknown op":   `{"format": 1, "op": "gone-op", "gone-op": {}}`,
 	} {
 		t.Run(name, func(t *testing.T) {
 			env, _ := testEnv(t)
@@ -334,7 +334,7 @@ func TestAdminResetRefusesWhileARecordExists(t *testing.T) {
 	}
 	req := identity.ResetRequest{Email: "ana@example.com"}
 	_, err := AdminReset(t.Context(), env, req)
-	if !errors.Is(err, lifecycle.ErrBusy) || err.Error() != "a restore or an update is already running. Start SlipStream to finish it, then run admin reset again" {
+	if !errors.Is(err, lifecycle.ErrBusy) || err.Error() != "SlipStream is already restoring a Backup, updating or changing the Controller. Start SlipStream to finish it, then run admin reset again" {
 		t.Fatalf("admin reset with a record = %v, want ErrBusy", err)
 	}
 	if exists(env.DataDir.LibraryDB()) {
