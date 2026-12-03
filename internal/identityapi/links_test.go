@@ -233,7 +233,7 @@ func (n *node) posters(token string, refs []artwork.Ref) []string {
 		Library  []json.RawMessage `json:"library"`
 		Posters  []string          `json:"posters"`
 	}](n.t, w, http.StatusOK)
-	if !live.Requests || len(live.Library) != 1 || string(live.Library[0]) != `{"contentType":"feature","noun":{"one":"Movie","many":"Movies"},"works":4}` ||
+	if !live.Requests || len(live.Library) != 1 || string(live.Library[0]) != `{"contentType":"feature","noun":{"one":"Film","many":"Films"},"works":4}` ||
 		len(live.Posters) != len(refs) || strings.Contains(w.Body.String(), token) {
 		n.t.Fatalf("the live link with no request grant = %s, want requests, the library and %d poster paths without its token", w.Body, len(refs))
 	}
@@ -275,7 +275,7 @@ func TestASignupLinkShowsItsPostersWhileItIsLive(t *testing.T) {
 				n.setAddress(a)
 				n.grants.preview = identity.LinkPreview{
 					Requests: true,
-					Library:  []identity.LibraryCount{{ContentType: "feature", Noun: identity.Noun{One: "Movie", Many: "Movies"}, Works: 4}},
+					Library:  []identity.LibraryCount{{ContentType: "feature", Noun: identity.Noun{One: "Film", Many: "Films"}, Works: 4}},
 					Posters:  refs,
 				}
 				issued := n.issueSignup(a, "hopper@example.com")
