@@ -6,6 +6,7 @@ import (
 
 	"github.com/jatassi/slipstream/internal/api"
 	"github.com/jatassi/slipstream/internal/settingapi"
+	"github.com/jatassi/slipstream/internal/worksapi"
 )
 
 type noun struct {
@@ -239,19 +240,21 @@ type openIn struct {
 }
 
 type memberWork struct {
-	ContentType string          `json:"contentType"`
-	Key         string          `json:"key"`
-	Label       string          `json:"label"`
-	Year        *int            `json:"year" doc:"null when the Work has none"`
-	Overview    string          `json:"overview"`
-	Poster      *string         `json:"poster" doc:"null when the Work has none"`
-	InLibrary   bool            `json:"inLibrary"`
-	Standing    standing        `json:"standing"`
-	Grows       bool            `json:"grows" doc:"The Content Type's Works gain Items, so future means something"`
-	Levels      []workLevel     `json:"levels" nullable:"false"`
-	Items       []workItem      `json:"items" nullable:"false" doc:"Items in no level"`
-	Requests    []memberRequest `json:"requests" nullable:"false" doc:"The Requests naming it that you can see"`
-	OpenIn      []openIn        `json:"openIn" nullable:"false" doc:"Where you can watch it"`
+	ContentType string            `json:"contentType"`
+	Key         string            `json:"key"`
+	Label       string            `json:"label"`
+	Year        *int              `json:"year" doc:"null when the Work has none"`
+	Overview    string            `json:"overview"`
+	Poster      *string           `json:"poster" doc:"null when the Work has none"`
+	Fields      []worksapi.Field  `json:"fields" nullable:"false" doc:"Each field with its place, as the Content Type describes it; details left out"`
+	Ratings     []worksapi.Rating `json:"ratings" nullable:"false"`
+	InLibrary   bool              `json:"inLibrary"`
+	Standing    standing          `json:"standing"`
+	Grows       bool              `json:"grows" doc:"The Content Type's Works gain Items, so future means something"`
+	Levels      []workLevel       `json:"levels" nullable:"false"`
+	Items       []workItem        `json:"items" nullable:"false" doc:"Items in no level"`
+	Requests    []memberRequest   `json:"requests" nullable:"false" doc:"The Requests naming it that you can see"`
+	OpenIn      []openIn          `json:"openIn" nullable:"false" doc:"Where you can watch it"`
 }
 
 type makeRequestInput struct {
