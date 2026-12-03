@@ -472,6 +472,32 @@ func (n *Node) AwaitRestart() {
 	n.Start()
 }
 
+// Revive stops the Node if it still runs, waits until it has stopped,
+// however it stopped, then starts it on its data dir as a supervisor
+// that restarts on every exit would: a start that fails, or that ends in
+// a restart it asked for before it was ready, is followed by the next,
+// until one is ready.
+func (n *Node) Revive() {
+	t := n.w.t
+	t.Helper()
+	if n.running != nil {
+		n.running.Stop()
+		<-n.running.Done()
+	}
+	var last error
+	for range 5 {
+		n.restartAsked.Store(false)
+		running, err := node.Start(context.WithoutCancel(t.Context()), n.env())
+		if err == nil {
+			n.running = running
+			n.link = running.Ready().Listeners.Link
+			return
+		}
+		last = err
+	}
+	t.Fatalf("node %s wasn't ready after five starts: %v", n.spec.Name, last)
+}
+
 // SyncStreams is how many Sync streams reached the Node's lockstep handler
 // across its starts.
 func (n *Node) SyncStreams() int64 { return n.syncs.Load() }

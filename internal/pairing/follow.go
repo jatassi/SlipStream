@@ -15,7 +15,9 @@ var ErrNotFollowed = errors.New("pairing: the notice isn't from the pinned Contr
 // the pinned key, r must verify under it, its generation must be above
 // rec's, its new key must be neither self nor the pinned key, and rec must
 // not be removed. The record it returns pins the new Controller, and
-// keeps Superseded, PairedAt and NodeID.
+// keeps Superseded, PairedAt and NodeID. It drops Redirecting: a change
+// starts only once every Node an earlier one redirects has followed or
+// was continued without.
 func Accept(rec Record, self, session link.Key, r link.Redirect) (Record, error) {
 	if rec.Removed != nil || session != rec.Controller.Key {
 		return Record{}, ErrNotFollowed
@@ -28,6 +30,7 @@ func Accept(rec Record, self, session link.Key, r link.Redirect) (Record, error)
 	rec.ControllerName = n.Name
 	rec.Generation = n.Generation
 	rec.RefusedUnknownAt = time.Time{}
+	rec.Redirecting = nil
 	return rec, nil
 }
 

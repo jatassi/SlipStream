@@ -35,6 +35,7 @@ type asked struct {
 // ctx ends and every run it started has stopped.
 func (s *Scheduler) Run(ctx context.Context) error {
 	defer s.runs.Wait()
+	defer close(s.stopped)
 	started := time.Now()
 	s.mu.Lock()
 	s.started = started
@@ -470,12 +471,14 @@ type Started struct {
 // every unit is tied to a Node that can't start work. A Start naming units
 // queues them all the same, and each is Skipped and due when its Node
 // returns. ErrUnknownTask when the task isn't shown or lists none of the
-// units named.
+// units named. Once Run has stopped, it answers an error.
 func (s *Scheduler) Start(ctx context.Context, st Start) (Started, error) {
 	for {
 		reply := make(chan asked, 1)
 		select {
 		case s.asks <- ask{start: st, reply: reply}:
+		case <-s.stopped:
+			return Started{}, fmt.Errorf("start %s: the Node is stopping", st.Task)
 		case <-ctx.Done():
 			return Started{}, fmt.Errorf("start %s: %w", st.Task, ctx.Err())
 		}

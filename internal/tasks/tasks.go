@@ -124,7 +124,9 @@ type Scheduler struct {
 	self role.NodeID
 	wake chan struct{}
 	asks chan ask
-	runs sync.WaitGroup
+	// stopped closes once Run's clock no longer answers asks.
+	stopped chan struct{}
+	runs    sync.WaitGroup
 
 	mu      sync.Mutex
 	started time.Time
@@ -145,6 +147,7 @@ func Open(ctx context.Context, cfg Config) (*Scheduler, error) {
 		self:    cfg.Roster.Self(),
 		wake:    make(chan struct{}, 1),
 		asks:    make(chan ask),
+		stopped: make(chan struct{}),
 		running: map[RunID]*active{},
 		cut:     map[TaskID]bool{},
 		soon:    map[TaskID]bool{},
