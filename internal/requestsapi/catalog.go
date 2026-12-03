@@ -65,7 +65,7 @@ func searchRequestable(n Owner) func(context.Context, identity.Account, *searchI
 func standingOf(s requests.Standing) standing {
 	out := standing{
 		WorkID: workIDOf(s.Work), Availability: availabilityWord(s.Availability),
-		Ready:      ready{Levels: make([]readyLevel, len(s.Ready.Levels)), Items: s.Ready.Items},
+		Ready:      ready{Levels: make([]readyLevel, len(s.Ready.Levels)), Items: s.Ready.Items, Released: s.Ready.Released, Playable: s.Ready.Playable},
 		Unreleased: s.Unreleased, ReleaseDay: dayOrNull(s.ReleaseDay), Request: briefWire(s.Request),
 	}
 	for i, l := range s.Ready.Levels {

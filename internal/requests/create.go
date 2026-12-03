@@ -3,7 +3,6 @@ package requests
 import (
 	"context"
 	"errors"
-	"slices"
 	"strings"
 	"time"
 
@@ -41,6 +40,8 @@ type Followable struct {
 	Requester *string
 	Stage     Stage
 	Following bool
+	// Covers is what of the ask it already names.
+	Covers Picks
 }
 
 // Made is a create's Request, and the active Requests that already named
@@ -53,15 +54,25 @@ type Made struct {
 // created is what a create's Write did.
 type created struct {
 	request  ID
-	covered  []ID
+	covered  []coverage
 	approved []library.Approved
+}
+
+// coverage is an active Request that named some of a create's ask, and
+// what of it.
+type coverage struct {
+	ID     ID
+	Covers Picks
 }
 
 // touched is what the next pass settles: the Request made, the ones that
 // covered it, which a concurrent create may have just written, and the
 // Works approval changed.
 func (m created) touched() touch {
-	t := touch{requests: slices.Clone(m.covered)}
+	var t touch
+	for _, c := range m.covered {
+		t.requests = append(t.requests, c.ID)
+	}
 	if !m.request.IsZero() {
 		t.requests = append(t.requests, m.request)
 	}
@@ -162,7 +173,7 @@ func (s *Requests) createIn(ctx context.Context, tx *storage.Tx[storage.Library]
 		return created{}, err
 	}
 	sub, refused := picks.Subtract(tree, picks.Ask{Levels: a.Ask.Levels, Items: a.Ask.Items}, have)
-	covered := coveredBy(have, sub)
+	covered := coveredBy(tree, a.Ask, have, sub)
 	switch refused {
 	case picks.None:
 	case picks.NotInWork:
@@ -188,28 +199,29 @@ func (s *Requests) createIn(ctx context.Context, tx *storage.Tx[storage.Library]
 	return m, err
 }
 
-// coveredBy is each active Request that named some of the ask, in the
-// order they were made.
-func coveredBy(have picks.Have, sub picks.Result) []ID {
-	var out []ID
+// coveredBy is each active Request that named some of ask, in the order
+// they were made, with what of ask it names.
+func coveredBy(tree works.KeyTree, ask library.Picks, have picks.Have, sub picks.Result) []coverage {
+	var out []coverage
 	for _, n := range have.Active {
-		if _, ok := sub.Covered[n.Request]; ok {
-			out = append(out, ID{UUID: n.Request})
+		if keys, ok := sub.Covered[n.Request]; ok {
+			named := picks.Covering(tree, picks.Ask{Levels: ask.Levels, Items: ask.Items}, keys)
+			out = append(out, coverage{ID: ID{UUID: n.Request}, Covers: picksOf(named, tree)})
 		}
 	}
 	return out
 }
 
-// followables words each of ids as by would follow it, from snap. One
+// followables words each of covered as by would follow it, from snap. One
 // deleted since leaves the list.
-func followables(snap *snapshot, by identity.Account, ids []ID) []Followable {
-	out := make([]Followable, 0, len(ids))
-	for _, id := range ids {
-		r, ok := snap.rows[id]
+func followables(snap *snapshot, by identity.Account, covered []coverage) []Followable {
+	out := make([]Followable, 0, len(covered))
+	for _, c := range covered {
+		r, ok := snap.rows[c.ID]
 		if !ok {
 			continue
 		}
-		f := Followable{ID: id, Stage: r.Reading.Stage, Following: follows(r.stored, by.Profile().ID)}
+		f := Followable{ID: c.ID, Stage: r.Reading.Stage, Following: follows(r.stored, by.Profile().ID), Covers: c.Covers}
 		if r.Requester != nil {
 			f.Requester = &r.Requester.Name
 		}

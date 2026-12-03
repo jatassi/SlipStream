@@ -124,7 +124,7 @@ func availabilityWord(a requests.Availability) string {
 func followablesOf(fs []requests.Followable) []followable {
 	out := make([]followable, len(fs))
 	for i, f := range fs {
-		out[i] = followable{ID: f.ID.String(), Requester: f.Requester, Stage: stageWord(f.Stage), Following: f.Following}
+		out[i] = followable{ID: f.ID.String(), Requester: f.Requester, Stage: stageWord(f.Stage), Following: f.Following, Covers: picksWire(f.Covers)}
 	}
 	return out
 }

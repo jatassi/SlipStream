@@ -316,11 +316,12 @@ func TestSearchAvailability(t *testing.T) {
 
 // searchCall is one search a Member makes, after advancing the World by
 // after; lin makes it as Lin rather than as the row's Member, and down
-// fails the series catalogs for it.
+// fails the series catalogs for it. With work it reads that Work's page
+// instead.
 type searchCall struct {
-	ct, query string
-	lin, down bool
-	after     time.Duration
+	ct, query, work string
+	lin, down       bool
+	after           time.Duration
 }
 
 func (c searchCall) run(t *testing.T, w *requeststest.World, p, lin requeststest.Person) {
@@ -333,8 +334,14 @@ func (c searchCall) run(t *testing.T, w *requeststest.World, p, lin requeststest
 		undo := faulted{w}.set(t, manyDown)
 		defer undo()
 	}
-	if a := search(t, w, p, c.ct, c.query); a.Status != http.StatusOK {
-		t.Fatalf("searching %q = %d %s", c.query, a.Status, a.Body)
+	var a requeststest.Answer
+	if c.work != "" {
+		a = w.Call(t, p, http.MethodGet, c.work, nil)
+	} else {
+		a = search(t, w, p, c.ct, c.query)
+	}
+	if a.Status != http.StatusOK {
+		t.Fatalf("searching %q or reading %q = %d %s", c.query, c.work, a.Status, a.Body)
 	}
 }
 
@@ -368,6 +375,7 @@ func TestSearchCounts(t *testing.T) {
 		ada := w.Admin(t, "Ada Okafor")
 		lin := w.Member(t, "Lin Park", nil)
 		one, _ := w.Types(t, ada)
+		held, notHeld := workPath(one.ID, w.Key(t, one, "Lanterns at Low Tide")), workPath(one.ID, w.Key(t, one, "Nightfall"))
 		const perMinute = 3
 		if a := w.Call(t, ada, http.MethodPut, "/api/v1/requests/settings", map[string]any{"values": map[string]int{"requests.searches": perMinute}}); a.Status != http.StatusOK {
 			t.Fatalf("setting 3 searches a minute = %d %s", a.Status, a.Body)
@@ -386,6 +394,8 @@ func TestSearchCounts(t *testing.T) {
 			{"another Member's search first", []searchCall{{lin: true, query: "Nightfall"}, {query: "Nightfall"}}, 0},
 			{"a repeat once the cache time passed", []searchCall{{query: "Copper"}, {query: "Copper", after: 10 * time.Minute}}, 1},
 			{"a repeat while the series catalog fails", []searchCall{{query: "Quiet", down: true}, {query: "Quiet", down: true}}, 2},
+			{"a Work's page the library holds", []searchCall{{work: held}, {work: held}}, 0},
+			{"a Work's page the library doesn't hold", []searchCall{{work: notHeld}}, 1},
 		} {
 			p := w.Member(t, fmt.Sprintf("Member %d", i+1), nil)
 			for _, call := range c.calls {

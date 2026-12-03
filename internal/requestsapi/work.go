@@ -27,7 +27,8 @@ func getMemberWork(n Owner) func(context.Context, identity.Account, *workInput) 
 		m := minted(n)
 		out := memberWork{
 			ContentType: string(w.Ref.Type), Key: string(w.Ref.Key), Label: w.Tree.Label, Year: yearOf(w.Tree.Fields),
-			Fields: []worksapi.Field{}, Ratings: []worksapi.Rating{},
+			Overview: w.Overview, Poster: urlOrNull(m, w.Poster),
+			Fields: worksapi.FieldsOf(m, w.Fields), Ratings: worksapi.RatingsOf(w.Tree.Ratings),
 			InLibrary: !w.Standing.Work.IsZero(), Standing: standingOf(w.Standing), Grows: w.Grows,
 			Levels: make([]workLevel, len(w.Levels)), Items: workItems(w.Items),
 			Requests: make([]memberRequest, len(w.Requests)), OpenIn: make([]openIn, len(w.OpenIn)),
@@ -50,7 +51,7 @@ func workItems(items []requests.WorkItem) []workItem {
 	for i, it := range items {
 		out[i] = workItem{
 			Key: string(it.Key), Label: it.Label, Playable: it.Playable, Released: it.Released,
-			ReleaseDay: dayOrNull(it.ReleaseDay), Cuts: it.Cuts, Request: briefWire(it.Request),
+			ReleaseDay: dayOrNull(it.ReleaseDay), Cuts: append([]string{}, it.Cuts...), Request: briefWire(it.Request),
 		}
 	}
 	return out

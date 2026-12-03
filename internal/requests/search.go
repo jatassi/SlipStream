@@ -9,7 +9,6 @@ import (
 
 	"github.com/jatassi/slipstream/internal/files"
 	"github.com/jatassi/slipstream/internal/identity"
-	"github.com/jatassi/slipstream/internal/requests/internal/db"
 	"github.com/jatassi/slipstream/internal/storage"
 	"github.com/jatassi/slipstream/internal/works"
 )
@@ -200,19 +199,6 @@ func heldIn(ctx context.Context, r storage.Reader[storage.Library], got map[work
 	return held, nil
 }
 
-// asking waits for the first pass, then checks that by may ask for t now
-// and counts the call against the searches a minute.
-func (s *Requests) asking(ctx context.Context, by identity.Account, t works.TypeID) (*snapshot, error) {
-	snap, err := s.wait(ctx)
-	if err != nil {
-		return nil, err
-	}
-	if err := s.askable(ctx, t); err != nil {
-		return nil, err
-	}
-	return snap, s.searches.take(by, snap.settings.SearchesAMinute)
-}
-
 // askable is ErrNotRequestable unless Members can ask for t and it is on.
 func (s *Requests) askable(ctx context.Context, t works.TypeID) error {
 	if !slices.Contains(s.cfg.Requestable, t) {
@@ -226,27 +212,6 @@ func (s *Requests) askable(ctx context.Context, t works.TypeID) error {
 		return ErrNotRequestable
 	}
 	return nil
-}
-
-// activeIn is every active Request for (t, key) in r, earliest first, with
-// its picks and Watchers.
-func activeIn(ctx context.Context, r storage.Reader[storage.Library], t works.TypeID, key works.Key) ([]stored, error) {
-	joined, err := db.New(r).ListActiveByKey(ctx, db.ListActiveByKeyParams{ContentType: t, WorkKey: key})
-	if err != nil || len(joined) == 0 {
-		return nil, err
-	}
-	var ids []ID
-	for _, j := range joined {
-		if !slices.Contains(ids, j.RequestsRequest.ID) {
-			ids = append(ids, j.RequestsRequest.ID)
-		}
-	}
-	rows, err := loadStored(ctx, r, false, ids)
-	if err != nil {
-		return nil, err
-	}
-	out, _, err := storedOf(ctx, r, rows)
-	return out, err
 }
 
 func made(a stored, caller identity.AccountID) bool {

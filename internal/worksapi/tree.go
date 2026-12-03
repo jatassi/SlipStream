@@ -13,7 +13,8 @@ import (
 
 type fieldValue struct{}
 
-// Field and Rating are exported for the Member's Work read.
+// Field and Rating are exported for the Member's Work read, and so are
+// FieldsOf and RatingsOf, which word them.
 type (
 	Field  = api.OneOf[fieldValue]
 	Rating = rating
@@ -101,7 +102,7 @@ var valueOf = map[works.FieldKind]func(works.FieldValue, artwork.Minter) any{
 	},
 }
 
-func fieldsOf(m artwork.Minter, vs []works.FieldValue) []api.OneOf[fieldValue] {
+func FieldsOf(m artwork.Minter, vs []works.FieldValue) []Field {
 	out := make([]api.OneOf[fieldValue], len(vs))
 	for i, v := range vs {
 		out[i] = api.NewOneOf[fieldValue](valueOf[v.Kind](v, m))
@@ -151,7 +152,7 @@ type rating struct {
 	FetchedAt time.Time `json:"fetchedAt"`
 }
 
-func ratingsOf(rs []works.StoredRating) []rating {
+func RatingsOf(rs []works.StoredRating) []Rating {
 	out := make([]rating, len(rs))
 	for i, r := range rs {
 		s := works.RatingSources[r.Source]
@@ -212,18 +213,18 @@ func availabilityOf(t targets.Timing) api.Nullable[availability] {
 }
 
 func treeOf(m artwork.Minter, t works.Tree, timings map[works.ItemID]targets.Timing) Tree {
-	out := Tree{Work: workOf(t.Summary), Fields: fieldsOf(m, t.Fields), Ratings: ratingsOf(t.Ratings), Artwork: artOf(m, t.Artwork), Levels: []level{}, Items: []item{}}
+	out := Tree{Work: workOf(t.Summary), Fields: FieldsOf(m, t.Fields), Ratings: RatingsOf(t.Ratings), Artwork: artOf(m, t.Artwork), Levels: []level{}, Items: []item{}}
 	for _, l := range t.Levels {
 		out.Levels = append(out.Levels, level{
 			ID: l.ID.String(), ParentID: idOrNull(l.ParentID.UUID), Depth: l.Depth, Key: string(l.Key), Label: l.Label,
-			Position: l.Position, WithdrawnAt: timeOrNull(l.WithdrawnAt), Aside: l.Aside, Fields: fieldsOf(m, l.Fields), Artwork: artOf(m, l.Artwork),
+			Position: l.Position, WithdrawnAt: timeOrNull(l.WithdrawnAt), Aside: l.Aside, Fields: FieldsOf(m, l.Fields), Artwork: artOf(m, l.Artwork),
 		})
 	}
 	for _, it := range t.Items {
 		out.Items = append(out.Items, item{
 			ID: it.ID.String(), LevelID: idOrNull(it.LevelID.UUID), Key: string(it.Key), Label: it.Label,
-			Position: it.Position, WithdrawnAt: timeOrNull(it.WithdrawnAt), Monitored: it.Monitored, Aside: it.Aside, Fields: fieldsOf(m, it.Fields),
-			Ratings: ratingsOf(it.Ratings), Artwork: artOf(m, it.Artwork), Availability: availabilityOf(timings[it.ID]),
+			Position: it.Position, WithdrawnAt: timeOrNull(it.WithdrawnAt), Monitored: it.Monitored, Aside: it.Aside, Fields: FieldsOf(m, it.Fields),
+			Ratings: RatingsOf(it.Ratings), Artwork: artOf(m, it.Artwork), Availability: availabilityOf(timings[it.ID]),
 		})
 	}
 	return out

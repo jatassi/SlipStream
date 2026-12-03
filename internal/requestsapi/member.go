@@ -131,9 +131,29 @@ func following(n Owner, on bool) func(context.Context, identity.Account, *idInpu
 }
 
 func memberRequestOf(m artwork.Minter, s requests.Seen) memberRequest {
-	out := memberRequest{Request: requestOf(m, s.Row), Mine: s.Mine, Following: s.Following}
+	out := memberRequest{Request: requestOf(m, s.Row), Mine: s.Mine, Following: s.Following, FollowedBy: s.FollowedBy}
 	if s.Requester != nil {
 		out.Requester = &s.Requester.Name
+	}
+	if s.Mine {
+		out.Approval = approvalWord(s.Approval)
+	}
+	if s.Decision == requests.Denied && s.DecidedBy != nil {
+		out.DeniedBy = &s.DecidedBy.Name
+	}
+	return out
+}
+
+func picksWire(p requests.Picks) picks {
+	out := picks{Levels: make([]pick, len(p.Levels)), Items: make([]itemPick, len(p.Items))}
+	for i, l := range p.Levels {
+		out.Levels[i] = pick{Key: string(l.Key), Label: l.Label}
+	}
+	for i, it := range p.Items {
+		out.Items[i] = itemPick{Key: string(it.Key), Label: it.Label}
+		if it.In != nil {
+			out.Items[i].In = api.Some(pick{Key: string(it.In.Key), Label: it.In.Label})
+		}
 	}
 	return out
 }
