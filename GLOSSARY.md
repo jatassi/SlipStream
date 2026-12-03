@@ -224,9 +224,9 @@ _In UI_: "Node address".
 _Avoid_: Dial code, Node code, Join Code (for the Node's side)
 
 **Handover**:
-Moving the Controller to another paired Node, both running, by shipping it a Backup over the Node link.
-_In UI_: none until it ships.
-_Avoid_: Failover, promotion, migration
+Moving the Controller to another paired Node while both run, by sending it the library in the Backup format over the Node link. The Node that was the Controller stays a Worker with its Roles.
+_In UI_: none. Say "Make this the Controller" for the action, "Making nas the Controller" while it runs, and "nas became the Controller" or "Controller changed" after.
+_Avoid_: Failover, promotion, migration, move
 
 **Backup**:
 An encrypted, checked copy of the Controller's library database and library.key, from which a Node can be restored as Controller. It never holds the Node key.
@@ -449,7 +449,7 @@ _In UI_: "Task".
 _Avoid_: Job, cron job, background task, timer
 
 **Maintenance window**:
-The daily stretch of the Controller's local time when updates install and the nightly Scheduled tasks, such as Backup and Library scan, start.
+The daily stretch when updates install and the nightly Scheduled tasks, such as Backup and Library scan, start. Its hours are in the Time zone setting, or the Controller's clock when that setting is empty.
 _In UI_: "Maintenance window".
 _Avoid_: Update window, quiet hours
 
