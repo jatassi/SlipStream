@@ -273,14 +273,14 @@ func TestCheckRefusesADefaultOutsideItsRange(t *testing.T) {
 		want string
 	}{
 		{"duration", setting.Duration{Key: "d", Default: time.Minute, Min: 10 * time.Minute, Max: time.Hour, Step: time.Minute}.Check(), "setting d: default 1m0s is outside 10m0s to 1h0m0s"},
-		{"step", setting.Duration{Key: "d", Default: time.Hour, Min: time.Hour, Max: time.Hour, Step: 2 * time.Hour}.Check(), "setting d: step 2h0m0s is not a second, minute, hour or day"},
+		{"step", setting.Duration{Key: "d", Default: time.Hour, Min: time.Hour, Max: time.Hour, Step: 2 * time.Hour}.Check(), "setting d: step 2h0m0s isn't a second, minute, hour or day"},
 		{"count", setting.Count{Key: "c", Default: 0, Min: 1, Max: 3}.Check(), "setting c: default 0 is outside 1 to 3"},
-		{"choice", setting.Choice[overdue]{Key: "o", Default: "later", Options: rule.Options}.Check(), `setting o: default "later" is not an option`},
-		{"window", setting.Window{Key: "w", Default: setting.Span{Start: 60, End: 60}}.Check(), "setting w: default {Start:60 End:60} is not a non-empty daily span"},
-		{"rate", setting.Rate{Key: "r", Default: 1000, Max: 1 << 20}.Check(), "setting r: default and range are not whole steps of 1024"},
-		{"address", setting.Address{Key: "a", Default: netip.MustParseAddrPort("0.0.0.0:0")}.Check(), "setting a: default 0.0.0.0:0 is not an address and port"},
+		{"choice", setting.Choice[overdue]{Key: "o", Default: "later", Options: rule.Options}.Check(), `setting o: default "later" isn't an option`},
+		{"window", setting.Window{Key: "w", Default: setting.Span{Start: 60, End: 60}}.Check(), "setting w: default {Start:60 End:60} isn't a non-empty daily span"},
+		{"rate", setting.Rate{Key: "r", Default: 1000, Max: 1 << 20}.Check(), "setting r: default and range aren't whole steps of 1024"},
+		{"address", setting.Address{Key: "a", Default: netip.MustParseAddrPort("0.0.0.0:0")}.Check(), "setting a: default 0.0.0.0:0 isn't an address and port"},
 		{"limit", setting.Limit{Key: "l", Default: setting.LimitValue{Count: 101}, Max: 100}.Check(), "setting l: default 101 is outside 0 to 100"},
-		{"space", setting.Space{Key: "s", Default: setting.Amount{N: 101, Unit: setting.PercentUnit}}.Check(), "setting s: default {N:101 Unit:percent} is not a space: s: Between 0 and 100%."},
+		{"space", setting.Space{Key: "s", Default: setting.Amount{N: 101, Unit: setting.PercentUnit}}.Check(), "setting s: default {N:101 Unit:percent} isn't a space: s: Between 0 and 100%."},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			if tc.err == nil || tc.err.Error() != tc.want {
@@ -320,7 +320,7 @@ func TestParseJSONReadsEachKindsWireValue(t *testing.T) {
 		{"a count as a fraction", stored(runsKept.ParseJSON), `7.5`, "", "A whole number."},
 		{"a choice", stored(pick.ParseJSON), `"b"`, "b", ""},
 		{"a choice outside its options", stored(pick.ParseJSON), `"c"`, "", "Choose A or B."},
-		{"a choice outside a long list", stored(country.ParseJSON), `"ZZ"`, "", "ZZ is not one of the 7 choices for Country."},
+		{"a choice outside a long list", stored(country.ParseJSON), `"ZZ"`, "", "ZZ isn't one of the 7 choices for Country."},
 		{"a switch", stored(follow.ParseJSON), `false`, "false", ""},
 		{"a switch as a number", stored(follow.ParseJSON), `0`, "", "On or off: true or false."},
 		{"null resets a switch", stored(follow.ParseJSON), ` null `, "reset", ""},

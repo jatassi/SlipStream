@@ -66,7 +66,7 @@ func (l *Link) invite(ctx context.Context, t Target) error {
 func pinned(key Key) func(Key) error {
 	return func(k Key) error {
 		if k != key {
-			return fmt.Errorf("peer key %s is not the pinned key %s", k.Fingerprint(), key.Fingerprint())
+			return fmt.Errorf("peer key %s isn't the pinned key %s", k.Fingerprint(), key.Fingerprint())
 		}
 		return nil
 	}

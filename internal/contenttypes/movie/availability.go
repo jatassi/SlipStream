@@ -134,7 +134,7 @@ func (r rule) available(rs []releaseDate, primary *string) (basis, bool) {
 func (b basis) day() (works.Date, string, error) {
 	d, ok := dayOf(b.date)
 	if !ok {
-		return works.Date{}, "", fmt.Errorf("release date %q is not a day", b.date)
+		return works.Date{}, "", fmt.Errorf("release date %q isn't a day", b.date)
 	}
 	words := b.words
 	if b.delay > 0 {

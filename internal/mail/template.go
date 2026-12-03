@@ -74,7 +74,7 @@ var textBlocks = texttemplate.FuncMap{
 func htmlButton(label, link string) (htmltemplate.HTML, error) {
 	u, err := url.Parse(link)
 	if err != nil || (u.Scheme != "https" && u.Scheme != "http") {
-		return "", fmt.Errorf("button link %q is not an http or https URL", link)
+		return "", fmt.Errorf("button link %q isn't an http or https URL", link)
 	}
 	l, h := htmltemplate.HTMLEscapeString(label), htmltemplate.HTMLEscapeString(u.String())
 	return htmltemplate.HTML(`<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 24px;"><tr><td>` + //nolint:gosec // label and link are escaped above

@@ -135,6 +135,11 @@ func TestCopyWords(t *testing.T) {
 		`internal/api/problem.go:20: [copy-words] "seamless"` + rewrite,
 		`internal/api/problem.go:21: [copy-words] "enhance"` + rewrite,
 		`internal/api/problem.go:21: [copy-words] "let's"` + rewrite,
+		`internal/api/problem.go:24: [copy-words] "exclamation mark"` + rewrite,
+		`internal/api/problem.go:25: [copy-words] "uncontracted not"` + rewrite,
+		`internal/api/problem.go:26: [copy-words] ", so do this"` + rewrite,
+		`internal/api/problem.go:27: [copy-words] "curly quote"` + rewrite,
+		`internal/api/problem.go:28: [copy-words] "Slipstream"` + rewrite,
 		`internal/torrent/unit3d/unit3d.go:9: [copy-words] "please"` + rewrite,
 	})
 }
@@ -157,12 +162,13 @@ func copyWebLint(t *testing.T, repo *lint.Repo, name string) {
 
 func TestHouseWords(t *testing.T) {
 	const (
-		word     = " is a glossary word. Say what it means for the reader, per WRITING.md rule 21"
+		word     = " is a glossary word. Say what it means for the reader, per WRITING.md rule 10"
 		baseline = "web/lint/house-words-baseline.json"
 	)
 	repo := fixtureRepo(t, "house-words")
 	copyWebLint(t, repo, "house-words.json")
 	assertFindings(t, check(t, "house-words", repo), []string{
+		`GLOSSARY.md:7: [house-words] **Ghost** stays out of copy, and web/lint/house-words.json has no entry named "Ghost". Add one`,
 		`internal/api/problem.go:5: [house-words] "stand in"` + word,
 		`internal/api/problem.go:8: [house-words] "written off"` + word,
 		`internal/api/problem.go:11: [house-words] "Want"` + word,
@@ -176,11 +182,12 @@ func TestHouseWords(t *testing.T) {
 }
 
 func TestHouseWordsCountsEveryMatchWithTheBaselineOff(t *testing.T) {
-	const word = " is a glossary word. Say what it means for the reader, per WRITING.md rule 21"
+	const word = " is a glossary word. Say what it means for the reader, per WRITING.md rule 10"
 	t.Setenv("HOUSE_WORDS_BASELINE", "off")
 	repo := fixtureRepo(t, "house-words")
 	copyWebLint(t, repo, "house-words.json")
 	assertFindings(t, check(t, "house-words", repo), []string{
+		`GLOSSARY.md:7: [house-words] **Ghost** stays out of copy, and web/lint/house-words.json has no entry named "Ghost". Add one`,
 		`internal/api/problem.go:4: [house-words] "hold"` + word,
 		`internal/api/problem.go:5: [house-words] "stand in"` + word,
 		`internal/api/problem.go:8: [house-words] "written off"` + word,
@@ -193,10 +200,22 @@ func TestHouseWordsCountsEveryMatchWithTheBaselineOff(t *testing.T) {
 	})
 }
 
+func TestProblemTitle(t *testing.T) {
+	const (
+		one     = " [problem-title] a problem title of one sentence ends without a period. Drop it"
+		several = " [problem-title] a problem title of two or more sentences ends each with a period. Add one"
+	)
+	assertFindings(t, check(t, "problem-title", fixtureRepo(t, "problem-title")), []string{
+		"internal/api/problem.go:14:" + one,
+		"internal/movesapi/movesapi.go:9:" + one,
+		"internal/movesapi/movesapi.go:10:" + several,
+	})
+}
+
 func TestProblemDetailFromError(t *testing.T) {
 	const (
 		baseline = "web/lint/problem-detail-baseline.json"
-		detail   = " [problem-detail-from-error] a problem detail is a sentence for a person. Log the error and write the detail, per WRITING.md rule 27. " + baseline + " allows 1 here and the file has 4"
+		detail   = " [problem-detail-from-error] a problem detail is a sentence for a person. Log the error and write the detail, per WRITING.md rule 17. " + baseline + " allows 1 here and the file has 4"
 	)
 	assertFindings(t, check(t, "problem-detail-from-error", fixtureRepo(t, "problem-detail-from-error")), []string{
 		"internal/rootsapi/rootsapi.go:1: [problem-detail-from-error] " + baseline + " allows 1 details built from an error here and the file has 0. Remove it",

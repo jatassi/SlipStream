@@ -221,7 +221,7 @@ func Routes(r *api.Router, goals Goals) {
 		ID:      "updateTarget",
 		Method:  http.MethodPut,
 		Path:    "/targets/{targetId}",
-		Summary: "Replace a Target's name and rules, renaming and refilling its Works' files, or preview the change's Impact",
+		Summary: "Replace a Target's name and rules, renaming and refilling its Works' files, or preview what the change would do",
 		Status:  http.StatusOK,
 		Errors:  []*api.Code{noSuchTarget, targetNameTaken, qualityNotInTarget, formatNotFound, ImpactChanged, conversionRefused.Code, targetIsASource.Code},
 	}, h.updateTarget)
@@ -269,7 +269,7 @@ func Routes(r *api.Router, goals Goals) {
 		ID:      "updateProfile",
 		Method:  http.MethodPut,
 		Path:    "/profiles/{profileId}",
-		Summary: "Replace a Profile's name, Targets, Edition list and subtitle languages, refilling and renaming its Works' files when its Targets or Edition list change, or preview the change's Impact",
+		Summary: "Replace a Profile's name, Targets, Edition list and subtitle languages, refilling and renaming its Works' files when its Targets or Edition list change, or preview what the change would do",
 		Status:  http.StatusOK,
 		Errors:  []*api.Code{noSuchProfile, profileNameTaken, targetNotFound, cutNotFound, profileWrongType, profileNotFound, duplicateLanguage, noSubtitlesForType, ImpactChanged, targetIsASource.Code},
 	}, h.updateProfile)
@@ -277,7 +277,7 @@ func Routes(r *api.Router, goals Goals) {
 		ID:      "deleteProfile",
 		Method:  http.MethodDelete,
 		Path:    "/profiles/{profileId}",
-		Summary: "Delete a Profile that isn't its Content Type's default, moving its Works to another of the type, or preview the change's Impact",
+		Summary: "Delete a Profile that isn't its Content Type's default, moving its Works to another of the type, or preview what the change would do",
 		Status:  http.StatusOK,
 		Errors:  []*api.Code{noSuchProfile, profileNotFound, profileIsDefault, profileWrongType, ImpactChanged},
 	}, h.deleteProfile)
@@ -308,7 +308,7 @@ func Routes(r *api.Router, goals Goals) {
 		ID:      "updateCut",
 		Method:  http.MethodPut,
 		Path:    "/cuts/{cutKey}",
-		Summary: "Rename a custom cut or replace its aliases, renaming the files of it, or preview the change's Impact",
+		Summary: "Rename a custom cut or replace its aliases, renaming the files of it, or preview what the change would do",
 		Status:  http.StatusOK,
 		Errors:  []*api.Code{noSuchCut, standardIsFixed, cutNotCustom, cutNameTaken, ImpactChanged},
 	}, h.updateCut)
@@ -332,7 +332,7 @@ func Routes(r *api.Router, goals Goals) {
 		ID:      "setWorkWants",
 		Method:  http.MethodPut,
 		Path:    "/works/{workId}/wants",
-		Summary: "Set a Work's own Edition list, or its Profile's, refilling and renaming its files, or preview the change's Impact",
+		Summary: "Set a Work's own Edition list, or its Profile's, refilling and renaming its files, or preview what the change would do",
 		Status:  http.StatusOK,
 		Errors:  []*api.Code{workNotFound, cutNotFound, ImpactChanged},
 	}, h.setWorkWants)

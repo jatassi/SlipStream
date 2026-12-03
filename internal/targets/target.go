@@ -84,7 +84,7 @@ func ParseMode(s string) (Mode, error) {
 	case string(Only), string(Not):
 		return Mode(s), nil
 	}
-	return "", fmt.Errorf("%w: %q is not a mode", ErrBadFilter, s)
+	return "", fmt.Errorf("%w: %q isn't a mode", ErrBadFilter, s)
 }
 
 // Set sets a's rule from its values by name, as the API and scenarios
@@ -105,7 +105,7 @@ func (f *Filters) Set(a Attribute, m Mode, values []string) error {
 	case Language:
 		return set(&f.Language, m, values, release.ParseLanguage)
 	}
-	return fmt.Errorf("%w: %q is not an attribute", ErrBadFilter, a)
+	return fmt.Errorf("%w: %q isn't an attribute", ErrBadFilter, a)
 }
 
 func set[V ~string](f *Filter[V], m Mode, values []string, parse func(string) (V, error)) error {

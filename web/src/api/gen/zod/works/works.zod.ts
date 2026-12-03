@@ -152,7 +152,7 @@ export const SetWorksMonitoringBody = WorksMonitoringChange;
 export const SetWorksMonitoringResponse = WorksMonitoringList;
 
 /**
- * @summary Give each Work a Profile through one Impact, with an outcome per Work
+ * @summary Give the Works a Profile in one previewable change, with an outcome per Work
  */
 export const setWorksProfileQueryUnwantedDefault = `delete`;
 export const setWorksProfileQueryConfirmMin = 0;
@@ -160,7 +160,10 @@ export const setWorksProfileQueryConfirmMin = 0;
 export const setWorksProfileQueryConfirmMadeMin = 0;
 
 export const SetWorksProfileQueryParams = zod.object({
-  preview: zod.boolean().exactOptional().describe("Return the change's Impact and save nothing"),
+  preview: zod
+    .boolean()
+    .exactOptional()
+    .describe("Return what the change would do and save nothing"),
   unwanted: zod
     .enum(["delete", "keep"])
     .default(setWorksProfileQueryUnwantedDefault)

@@ -74,7 +74,7 @@ func audit[F storage.File](t testing.TB, name string, schemas []storage.Schema[F
 		return
 	}
 	if strings.Contains(log.String(), "msg=migrated") || !reflect.DeepEqual(again, before) {
-		t.Errorf("reopening %s changed it; a migration is not idempotent or a set is missing from the list", name)
+		t.Errorf("reopening %s changed it; a migration isn't idempotent or a set is missing from the list", name)
 	}
 }
 
@@ -162,7 +162,7 @@ func (s *step) checkOwn(o storage.Object) {
 
 func (s *step) checkTable(o storage.Object) {
 	if !o.Strict {
-		s.report("table %s is not STRICT", o.Name)
+		s.report("table %s isn't STRICT", o.Name)
 	}
 	for _, c := range o.Columns {
 		if strings.HasSuffix(c.Name, "_at") && !strings.EqualFold(c.Type, "INTEGER") {

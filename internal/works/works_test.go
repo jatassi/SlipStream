@@ -567,7 +567,7 @@ func TestAnInvalidTreeIsRefusedWhole(t *testing.T) {
 	if want := "the metadata source sent a record SlipStream can't use: box b2: two Items have key c1"; err == nil || err.Error() != want || !errors.Is(err, works.ErrInvalid) {
 		t.Fatalf("add = %v, want %q", err, want)
 	}
-	if want := `level=WARN msg="metadata invalid" contentType=fixture key=w1 err="the metadata source sent a record SlipStream can't use: box b2: two Items have key c1"`; strings.TrimSpace(h.log.String()) != want {
+	if want := `level=WARN msg="SlipStream can't use the metadata record" contentType=fixture key=w1 err="the metadata source sent a record SlipStream can't use: box b2: two Items have key c1"`; strings.TrimSpace(h.log.String()) != want {
 		t.Fatalf("log = %q, want %q", h.log.String(), want)
 	}
 	if rows := h.rows(t); len(rows) != 0 {
@@ -797,10 +797,10 @@ func TestOpenPanicsOnADescriptionThatBreaksARule(t *testing.T) {
 		return d
 	}
 	for want, d := range map[string]works.Description{
-		"works: content type fixture: field key Year is not ^[a-z][a-z0-9_]{0,31}$": bad(func(d *works.Description) {
+		"works: content type fixture: field key Year isn't ^[a-z][a-z0-9_]{0,31}$": bad(func(d *works.Description) {
 			d.Fields[0].Key = "Year"
 		}),
-		"works: content type fixture: field packed sits at level 2, which the type does not declare": bad(func(d *works.Description) {
+		"works: content type fixture: field packed sits at level 2, which the type doesn't declare": bad(func(d *works.Description) {
 			d.Fields[1].Tier = works.TierLevel(2)
 		}),
 		"works: content type fixture: field count is declared twice on the Items": bad(func(d *works.Description) {

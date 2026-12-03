@@ -79,7 +79,7 @@ func TestAuditFindings(t *testing.T) {
 		{
 			name:    "not STRICT",
 			schemas: []storage.Schema[storage.Library]{set("alpha", "CREATE TABLE alpha (id INTEGER PRIMARY KEY);")},
-			want:    []string{"alpha: table alpha is not STRICT"},
+			want:    []string{"alpha: table alpha isn't STRICT"},
 		},
 		{
 			name:    "TEXT _at column",

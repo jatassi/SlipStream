@@ -324,7 +324,7 @@ func TestParseRefuses(t *testing.T) {
 		{
 			"a role that is not one",
 			"seed: x\nadmin: {email: ada@example.test, display_name: Ada, pin: \"2468\"}\nnodes: [{name: home, setup: controller, roles: [acquire]}]\n",
-			`scenario x: node home role "acquire" is not a Role`,
+			`scenario x: node home role "acquire" isn't a Role`,
 		},
 		{
 			"two relaying nodes",

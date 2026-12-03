@@ -201,7 +201,7 @@ func parseJoin(args []string) (joinFlags, error) {
 	fs.Func("node-port", "", func(s string) error {
 		port, err := strconv.ParseUint(s, 10, 16)
 		if err != nil || port == 0 {
-			return fmt.Errorf("%s is not a port", s)
+			return fmt.Errorf("%s isn't a port", s)
 		}
 		out.port = uint16(port)
 		return nil

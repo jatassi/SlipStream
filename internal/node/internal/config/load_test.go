@@ -178,7 +178,7 @@ config.yaml:8: endpoints: expected a mapping
 .env:3: nonsense: not a KEY=value line
 env: SLIPSTREAM_VERBSE: unknown key
 env: SLIPSTREAM_PEERS: item 1: "127.0.0.1": not an ip:port
-env: timings.link.heartbeat: duration -1s is not positive`
+env: timings.link.heartbeat: duration -1s isn't positive`
 	if err == nil || err.Error() != want {
 		t.Fatalf("err =\n%v\nwant\n%s", err, want)
 	}
@@ -196,7 +196,7 @@ env: endpoints.stun: endpoint list is empty`
 	_, err = config.Load(&empty, t.TempDir(), nil)
 	want = `default: endpoints.tracker: endpoint is empty
 default: endpoints.stun: endpoint list is empty
-default: timings.link.heartbeat: duration 0s is not positive`
+default: timings.link.heartbeat: duration 0s isn't positive`
 	if err == nil || err.Error() != want {
 		t.Fatalf("err =\n%v\nwant\n%s", err, want)
 	}

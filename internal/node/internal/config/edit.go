@@ -54,7 +54,7 @@ func Edit(dir string, changes []Change, check func(fsys fs.FS) error) error {
 	}
 	root := doc.Content[0]
 	if root.Kind != yaml.MappingNode {
-		return fmt.Errorf("%s: the top level is not a mapping", SourceYAML)
+		return fmt.Errorf("%s: the top level isn't a mapping", SourceYAML)
 	}
 	for _, c := range changes {
 		path := strings.Split(c.Key, ".")

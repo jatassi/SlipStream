@@ -30,7 +30,7 @@ func ParseAddresses(in []netip.AddrPort) (Addresses, error) {
 	}
 	for _, a := range list {
 		if !a.IsValid() || a.Port() == 0 || a.Addr().Zone() != "" {
-			return Addresses{}, fmt.Errorf("address %s is not a literal IP and port", a)
+			return Addresses{}, fmt.Errorf("address %s isn't a literal IP and port", a)
 		}
 	}
 	a := Addresses{n: len(list)}
@@ -78,7 +78,7 @@ func AddressesFromProto(p *linkv1.PeerAddresses) (Addresses, error) {
 	for _, a := range p.GetAddresses() {
 		ip, ok := netip.AddrFromSlice(a.GetIp())
 		if !ok || a.GetPort() > 0xffff {
-			return Addresses{}, fmt.Errorf("address of %d bytes and port %d is not an IP and port", len(a.GetIp()), a.GetPort())
+			return Addresses{}, fmt.Errorf("address of %d bytes and port %d isn't an IP and port", len(a.GetIp()), a.GetPort())
 		}
 		list = append(list, netip.AddrPortFrom(ip, uint16(a.GetPort()))) //nolint:gosec // checked against 0xffff above
 	}

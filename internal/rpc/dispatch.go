@@ -116,7 +116,7 @@ func (l Local) NewClientStream(ctx context.Context, spec connect.Spec) (connect.
 	srv := l.d.servers[name]
 	l.d.mu.Unlock()
 	if srv == nil {
-		return nil, connect.Errorf(connect.CodeUnimplemented, "%s is not mounted on this Node", name).WithRemote()
+		return nil, connect.Errorf(connect.CodeUnimplemented, "%s isn't mounted on this Node", name).WithRemote()
 	}
 	s, err := connectinprocess.New(srv).NewClientStream(context.WithValue(ctx, callerKey{}, l.d.self), spec)
 	if err != nil {
@@ -185,7 +185,7 @@ func (c *Cluster) client(node role.NodeID, held role.Name) *connect.Client {
 	key, ok := c.roster.Key(node)
 	switch {
 	case !ok:
-		return connect.NewClient(refuse{notHolder(held, "node "+node.String()+" is not in the roster")})
+		return connect.NewClient(refuse{notHolder(held, "node "+node.String()+" isn't in the roster")})
 	case held != "" && !c.roster.Serves(held, node):
 		return connect.NewClient(refuse{notHolder(held, "node "+node.String()+" doesn't hold the "+string(held)+" Role")})
 	}

@@ -13,7 +13,7 @@ import (
 func KeyOf(parts ...string) Key {
 	for _, p := range parts {
 		if p == "" || strings.IndexFunc(p, reserved) >= 0 {
-			panic(fmt.Sprintf("health: key part %q is not unreserved; pass it through Opaque", p))
+			panic(fmt.Sprintf("health: key part %q isn't unreserved; pass it through Opaque", p))
 		}
 	}
 	return Key(strings.Join(parts, "."))

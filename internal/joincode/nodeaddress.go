@@ -12,7 +12,7 @@ const addressPrefix = "SLN1"
 
 var (
 	ErrAddressMistyped = errors.New("the Node address is mistyped or cut short")
-	ErrNotNodeAddress  = errors.New("the text is not a SlipStream Node address")
+	ErrNotNodeAddress  = errors.New("the text isn't a SlipStream Node address")
 )
 
 // NodeAddress is an SLN1 Node address: a Node's full key and the
@@ -33,7 +33,7 @@ func NewNodeAddress(key ed25519.PublicKey, addresses []netip.AddrPort) (NodeAddr
 	}
 	for _, a := range addresses {
 		if !a.IsValid() || a.Addr().Zone() != "" {
-			return NodeAddress{}, fmt.Errorf("address %s is not a literal IP and port", a)
+			return NodeAddress{}, fmt.Errorf("address %s isn't a literal IP and port", a)
 		}
 	}
 	return NodeAddress{key: [ed25519.PublicKeySize]byte(key), addresses: slices.Clone(addresses)}, nil

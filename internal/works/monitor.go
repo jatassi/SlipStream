@@ -35,7 +35,7 @@ func ParsePreset(s string) (Preset, error) {
 	if p := Preset(s); slices.Contains(presets, p) {
 		return p, nil
 	}
-	return "", fmt.Errorf("%q is not a monitoring preset", s)
+	return "", fmt.Errorf("%q isn't a monitoring preset", s)
 }
 
 // MonitorsNew is the preset's monitor_new: on for All, Future, Missing and

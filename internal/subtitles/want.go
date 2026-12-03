@@ -37,7 +37,7 @@ func ParseWant(s string) (Want, error) {
 	tag, forced := strings.CutSuffix(s, forcedSuffix)
 	l, err := language.Parse(tag)
 	if err != nil || l.String() != tag {
-		return Want{}, fmt.Errorf("%q is not a subtitle language and kind", s)
+		return Want{}, fmt.Errorf("%q isn't a subtitle language and kind", s)
 	}
 	return Want{Language: l, Forced: forced}, nil
 }

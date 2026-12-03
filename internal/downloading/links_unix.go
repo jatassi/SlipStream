@@ -16,7 +16,7 @@ func links(path string) (uint64, error) {
 	}
 	st, ok := fi.Sys().(*syscall.Stat_t)
 	if !ok {
-		return 0, fmt.Errorf("%T is not a Stat_t", fi.Sys())
+		return 0, fmt.Errorf("%T isn't a Stat_t", fi.Sys())
 	}
 	return widen(st.Nlink), nil
 }

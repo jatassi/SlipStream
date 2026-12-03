@@ -525,7 +525,7 @@ export const getUpdateCutUrl = (cutKey: string, params?: UpdateCutParams) => {
 };
 
 /**
- * @summary Rename a custom cut or replace its aliases, renaming the files of it, or preview the change's Impact
+ * @summary Rename a custom cut or replace its aliases, renaming the files of it, or preview what the change would do
  */
 export const updateCut = async (
   cutKey: string,
@@ -624,7 +624,7 @@ export type UpdateCutMutationVariables = {
 };
 
 /**
- * @summary Rename a custom cut or replace its aliases, renaming the files of it, or preview the change's Impact
+ * @summary Rename a custom cut or replace its aliases, renaming the files of it, or preview what the change would do
  */
 export const useUpdateCut = <
   TError = ErrorType<
@@ -925,7 +925,7 @@ export const getDeleteProfileUrl = (profileId: string, params: DeleteProfilePara
 };
 
 /**
- * @summary Delete a Profile that isn't its Content Type's default, moving its Works to another of the type, or preview the change's Impact
+ * @summary Delete a Profile that isn't its Content Type's default, moving its Works to another of the type, or preview what the change would do
  */
 export const deleteProfile = async (
   profileId: string,
@@ -998,7 +998,7 @@ export type DeleteProfileMutationError = ErrorType<
 export type DeleteProfileMutationVariables = { profileId: string; params: DeleteProfileParams };
 
 /**
- * @summary Delete a Profile that isn't its Content Type's default, moving its Works to another of the type, or preview the change's Impact
+ * @summary Delete a Profile that isn't its Content Type's default, moving its Works to another of the type, or preview what the change would do
  */
 export const useDeleteProfile = <
   TError = ErrorType<
@@ -1205,7 +1205,7 @@ export const getUpdateProfileUrl = (profileId: string, params?: UpdateProfilePar
 };
 
 /**
- * @summary Replace a Profile's name, Targets, Edition list and subtitle languages, refilling and renaming its Works' files when its Targets or Edition list change, or preview the change's Impact
+ * @summary Replace a Profile's name, Targets, Edition list and subtitle languages, refilling and renaming its Works' files when its Targets or Edition list change, or preview what the change would do
  */
 export const updateProfile = async (
   profileId: string,
@@ -1304,7 +1304,7 @@ export type UpdateProfileMutationVariables = {
 };
 
 /**
- * @summary Replace a Profile's name, Targets, Edition list and subtitle languages, refilling and renaming its Works' files when its Targets or Edition list change, or preview the change's Impact
+ * @summary Replace a Profile's name, Targets, Edition list and subtitle languages, refilling and renaming its Works' files when its Targets or Edition list change, or preview what the change would do
  */
 export const useUpdateProfile = <
   TError = ErrorType<
@@ -2104,7 +2104,7 @@ export const getUpdateTargetUrl = (targetId: string, params?: UpdateTargetParams
 };
 
 /**
- * @summary Replace a Target's name and rules, renaming and refilling its Works' files, or preview the change's Impact
+ * @summary Replace a Target's name and rules, renaming and refilling its Works' files, or preview what the change would do
  */
 export const updateTarget = async (
   targetId: string,
@@ -2203,7 +2203,7 @@ export type UpdateTargetMutationVariables = {
 };
 
 /**
- * @summary Replace a Target's name and rules, renaming and refilling its Works' files, or preview the change's Impact
+ * @summary Replace a Target's name and rules, renaming and refilling its Works' files, or preview what the change would do
  */
 export const useUpdateTarget = <
   TError = ErrorType<
@@ -2531,7 +2531,7 @@ export const getSetWorkWantsUrl = (workId: string, params?: SetWorkWantsParams) 
 };
 
 /**
- * @summary Set a Work's own Edition list, or its Profile's, refilling and renaming its files, or preview the change's Impact
+ * @summary Set a Work's own Edition list, or its Profile's, refilling and renaming its files, or preview what the change would do
  */
 export const setWorkWants = async (
   workId: string,
@@ -2630,7 +2630,7 @@ export type SetWorkWantsMutationVariables = {
 };
 
 /**
- * @summary Set a Work's own Edition list, or its Profile's, refilling and renaming its files, or preview the change's Impact
+ * @summary Set a Work's own Edition list, or its Profile's, refilling and renaming its files, or preview what the change would do
  */
 export const useSetWorkWants = <
   TError = ErrorType<

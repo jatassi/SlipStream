@@ -32844,7 +32844,7 @@
             "type": "boolean"
           },
           "reason": {
-            "description": "Why it can't: an IP address, a name over plain HTTP other than localhost, or a host that is not a domain name",
+            "description": "Why it can't: an IP address, a name over plain HTTP other than localhost, or a host that isn't a domain name",
             "enum": [
               "ip_address",
               "plain_http",
@@ -32964,7 +32964,7 @@
           },
           "removed": {
             "$ref": "#/components/schemas/SystemRemoved",
-            "description": "Set on an Unclaimed Node its Controller removed, until it joins again"
+            "description": "Set on a Node its Controller removed, until it joins again"
           },
           "startedAt": {
             "description": "When this process started. A page waiting out a restart reads a later one once the Node is back",
@@ -58554,12 +58554,12 @@
         "operationId": "pasteCustomFormats",
         "parameters": [
           {
-            "description": "Return the change's Impact and save nothing",
+            "description": "Return what the change would do and save nothing",
             "explode": false,
             "in": "query",
             "name": "preview",
             "schema": {
-              "description": "Return the change's Impact and save nothing",
+              "description": "Return what the change would do and save nothing",
               "type": "boolean"
             }
           },
@@ -59010,12 +59010,12 @@
             }
           },
           {
-            "description": "Return the change's Impact and save nothing",
+            "description": "Return what the change would do and save nothing",
             "explode": false,
             "in": "query",
             "name": "preview",
             "schema": {
-              "description": "Return the change's Impact and save nothing",
+              "description": "Return what the change would do and save nothing",
               "type": "boolean"
             }
           },
@@ -59509,12 +59509,12 @@
             }
           },
           {
-            "description": "Return the change's Impact and save nothing",
+            "description": "Return what the change would do and save nothing",
             "explode": false,
             "in": "query",
             "name": "preview",
             "schema": {
-              "description": "Return the change's Impact and save nothing",
+              "description": "Return what the change would do and save nothing",
               "type": "boolean"
             }
           },
@@ -60629,12 +60629,12 @@
             }
           },
           {
-            "description": "Return the change's Impact and save nothing",
+            "description": "Return what the change would do and save nothing",
             "explode": false,
             "in": "query",
             "name": "preview",
             "schema": {
-              "description": "Return the change's Impact and save nothing",
+              "description": "Return what the change would do and save nothing",
               "type": "boolean"
             }
           },
@@ -60899,7 +60899,7 @@
             "apiKey": []
           }
         ],
-        "summary": "Rename a custom cut or replace its aliases, renaming the files of it, or preview the change's Impact",
+        "summary": "Rename a custom cut or replace its aliases, renaming the files of it, or preview what the change would do",
         "tags": [
           "targets"
         ],
@@ -105056,12 +105056,12 @@
             }
           },
           {
-            "description": "Return the change's Impact and save nothing",
+            "description": "Return what the change would do and save nothing",
             "explode": false,
             "in": "query",
             "name": "preview",
             "schema": {
-              "description": "Return the change's Impact and save nothing",
+              "description": "Return what the change would do and save nothing",
               "type": "boolean"
             }
           },
@@ -105316,7 +105316,7 @@
             "apiKey": []
           }
         ],
-        "summary": "Delete a Profile that isn't its Content Type's default, moving its Works to another of the type, or preview the change's Impact",
+        "summary": "Delete a Profile that isn't its Content Type's default, moving its Works to another of the type, or preview what the change would do",
         "tags": [
           "targets"
         ],
@@ -105570,12 +105570,12 @@
             }
           },
           {
-            "description": "Return the change's Impact and save nothing",
+            "description": "Return what the change would do and save nothing",
             "explode": false,
             "in": "query",
             "name": "preview",
             "schema": {
-              "description": "Return the change's Impact and save nothing",
+              "description": "Return what the change would do and save nothing",
               "type": "boolean"
             }
           },
@@ -105852,7 +105852,7 @@
             "apiKey": []
           }
         ],
-        "summary": "Replace a Profile's name, Targets, Edition list and subtitle languages, refilling and renaming its Works' files when its Targets or Edition list change, or preview the change's Impact",
+        "summary": "Replace a Profile's name, Targets, Edition list and subtitle languages, refilling and renaming its Works' files when its Targets or Edition list change, or preview what the change would do",
         "tags": [
           "targets"
         ],
@@ -121886,7 +121886,7 @@
           }
         },
         "security": [],
-        "summary": "Report whether the Node is Unclaimed, a Controller or a Worker, and whether passkeys work at this address",
+        "summary": "Report whether the Node is a Controller, a Worker or neither, and whether passkeys work at this address",
         "tags": [
           "system"
         ],
@@ -127211,12 +127211,12 @@
             }
           },
           {
-            "description": "Return the change's Impact and save nothing",
+            "description": "Return what the change would do and save nothing",
             "explode": false,
             "in": "query",
             "name": "preview",
             "schema": {
-              "description": "Return the change's Impact and save nothing",
+              "description": "Return what the change would do and save nothing",
               "type": "boolean"
             }
           },
@@ -127499,7 +127499,7 @@
             "apiKey": []
           }
         ],
-        "summary": "Replace a Target's name and rules, renaming and refilling its Works' files, or preview the change's Impact",
+        "summary": "Replace a Target's name and rules, renaming and refilling its Works' files, or preview what the change would do",
         "tags": [
           "targets"
         ],
@@ -138224,12 +138224,12 @@
         "operationId": "setWorksProfile",
         "parameters": [
           {
-            "description": "Return the change's Impact and save nothing",
+            "description": "Return what the change would do and save nothing",
             "explode": false,
             "in": "query",
             "name": "preview",
             "schema": {
-              "description": "Return the change's Impact and save nothing",
+              "description": "Return what the change would do and save nothing",
               "type": "boolean"
             }
           },
@@ -138467,7 +138467,7 @@
             "apiKey": []
           }
         ],
-        "summary": "Give each Work a Profile through one Impact, with an outcome per Work",
+        "summary": "Give the Works a Profile in one previewable change, with an outcome per Work",
         "tags": [
           "works"
         ],
@@ -142862,12 +142862,12 @@
             }
           },
           {
-            "description": "Return the change's Impact and save nothing",
+            "description": "Return what the change would do and save nothing",
             "explode": false,
             "in": "query",
             "name": "preview",
             "schema": {
-              "description": "Return the change's Impact and save nothing",
+              "description": "Return what the change would do and save nothing",
               "type": "boolean"
             }
           },
@@ -143130,7 +143130,7 @@
             "apiKey": []
           }
         ],
-        "summary": "Set a Work's own Edition list, or its Profile's, refilling and renaming its files, or preview the change's Impact",
+        "summary": "Set a Work's own Edition list, or its Profile's, refilling and renaming its files, or preview what the change would do",
         "tags": [
           "targets"
         ],

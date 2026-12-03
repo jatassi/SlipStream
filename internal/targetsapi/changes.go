@@ -102,7 +102,7 @@ func ImpactOf(i files.Impact) Impact {
 // Changing is the query every change that can leave files unwanted takes.
 // It is exported so the document carries the parameters it embeds.
 type Changing struct {
-	Preview     bool                `query:"preview" doc:"Return the change's Impact and save nothing"`
+	Preview     bool                `query:"preview" doc:"Return what the change would do and save nothing"`
 	Unwanted    string              `query:"unwanted" enum:"delete,keep" default:"delete" doc:"What happens to the files no Target uses after the change"`
 	Confirm     api.Optional[int64] `query:"confirm" minimum:"0" doc:"The unwanted file count the Admin confirmed from the preview: a save that would delete more is refused with impact_changed"`
 	ConfirmMade api.Optional[int64] `query:"confirmMade" minimum:"0" doc:"The made file count the Admin confirmed from the preview: a save that would make more is refused with impact_changed"`

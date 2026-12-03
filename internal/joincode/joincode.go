@@ -55,7 +55,7 @@ const (
 
 var (
 	ErrMistyped      = errors.New("the Join Code is mistyped or cut short")
-	ErrNotSlipStream = errors.New("the Join Code is not a SlipStream code")
+	ErrNotSlipStream = errors.New("the Join Code isn't a SlipStream code")
 )
 
 var crockford = base32.NewEncoding("0123456789ABCDEFGHJKMNPQRSTVWXYZ").WithPadding(base32.NoPadding)
@@ -76,7 +76,7 @@ func New(controller ed25519.PublicKey, secret [SecretSize]byte, addresses []neti
 	}
 	for _, a := range addresses {
 		if !a.IsValid() || a.Addr().Zone() != "" {
-			return Code{}, fmt.Errorf("address %s is not a literal IP and port", a)
+			return Code{}, fmt.Errorf("address %s isn't a literal IP and port", a)
 		}
 	}
 	return Code{keyHash: keyHash(controller), secret: secret, addresses: append([]netip.AddrPort(nil), addresses...)}, nil

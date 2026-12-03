@@ -93,7 +93,7 @@ func TestRegisterRefusesWhatWouldCollideOrHaveNoLimit(t *testing.T) {
 		{func() { Register(o, Public, Op{ID: "getFixture", Method: http.MethodGet, Path: "/other"}, ok) },
 			"api: operation id getFixture is registered twice: GET /api/v1/fixture by owner fixture and GET /api/v1/other by owner fixture"},
 		{func() { Register(o, Public, Op{ID: "fixture-get", Method: http.MethodGet, Path: "/x"}, ok) },
-			`api: operation id "fixture-get" is not lowerCamelCase and verb-first`},
+			`api: operation id "fixture-get" isn't lowerCamelCase and verb-first`},
 		{func() {
 			Register(o, Public, Op{ID: "postFixture", Method: http.MethodPost, Path: "/x", MaxBody: -1}, withBody)
 		},
@@ -667,7 +667,7 @@ func TestAnEnumIsANamedSchemaOfItsValues(t *testing.T) {
 	if doc := string(r.Document()); !strings.Contains(doc, want) || !strings.Contains(doc, `"$ref": "#/components/schemas/Color"`) {
 		t.Fatalf("document lacks the Color enum:\n%s", doc)
 	}
-	if got := panicOf(func() { NewEnum[color]("blue") }); got != `api: "blue" is not a api.color` {
+	if got := panicOf(func() { NewEnum[color]("blue") }); got != `api: "blue" isn't a api.color` {
 		t.Fatalf("panic = %q", got)
 	}
 }

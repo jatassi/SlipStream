@@ -43,13 +43,10 @@ Success for an Admin: Works arrive at every wanted Edition and Target without ba
 - Identity: one Account system. Admin is a permission on an Account. Sign-in is an email plus a 4-digit PIN or a passkey; only Admins issue Signup and Reset links; a fresh install prints a Setup code. Scripts use an API key. Email goes over generic SMTP.
 - v1 data comes forward through a one-shot importer.
 - Architecture is locked in [docs/adr/](docs/adr/).
-- The design source is `@jatassi/kit` in jatassi/frontend-design, which follows the maintainer's taste profile, `taste/profile.md` in that repo ([ADR 0034](docs/adr/0034-slipstreams-screens-are-built-from-jatassi-kit-on-ui-sdk.md)). Its docs ship at `web/node_modules/@jatassi/kit/docs/`. [DESIGN.md](DESIGN.md) holds only what SlipStream adds on top of the kit, and where the two disagree the kit wins.
 
 ## Brand Commitments
 
-- The name is SlipStream, written with a capital second S.
-- UI copy names each glossary concept by its `_In UI_` line in [GLOSSARY.md](GLOSSARY.md) and follows [WRITING.md](WRITING.md). A movie or series, not a title or show. A Target, not a quality version. A Node, not an instance. A Member, not a user.
-- The colour palette comes from the kit's tokens. The logo (P-017) and its masters live in `brand/`, with its guideline in [brand/README.md](brand/README.md).
+- The logo (P-017) and its masters live in `brand/`, with its guideline in [brand/README.md](brand/README.md).
 
 ## Evidence on Hand
 

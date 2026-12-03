@@ -130,14 +130,14 @@ func wireList(entries []string) []string { return append([]string{}, entries...)
 // differently.
 func (l List) Check() error {
 	if _, ok := listItems[l.Item]; !ok {
-		return fmt.Errorf("setting %s: item %q is not a list item", l.Key, l.Item)
+		return fmt.Errorf("setting %s: item %q isn't a list item", l.Key, l.Item)
 	}
 	got, err := l.Parse(&l.Default)
 	if err != nil {
-		return fmt.Errorf("setting %s: default %v is not a list: %w", l.Key, l.Default, err)
+		return fmt.Errorf("setting %s: default %v isn't a list: %w", l.Key, l.Default, err)
 	}
 	if !slices.Equal(*got.Override(), l.Default) {
-		return fmt.Errorf("setting %s: default %v is not written as %v", l.Key, l.Default, *got.Override())
+		return fmt.Errorf("setting %s: default %v isn't written as %v", l.Key, l.Default, *got.Override())
 	}
 	return nil
 }
