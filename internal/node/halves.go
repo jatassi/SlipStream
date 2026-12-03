@@ -974,6 +974,7 @@ func (n *Node) startController(ctx context.Context) error {
 		ReadHook:    n.env.Test.BeforeRequestsPass,
 	})
 	recorder := n.history.Recorder("updates", updates.Entries())
+	changing.history = n.history.Recorder("handover", handover.Entries())
 	lib.ids.SetGranter(identity.Granters{servers.Granter(), reqs.Granter()})
 	cat.Seal()
 	if upgrader, err = n.startUpdates(ctx, client, updates.Config{
@@ -1135,6 +1136,7 @@ func (n *Node) startController(ctx context.Context) error {
 	n.claimed.Go("history", n.history.Run)
 	n.claimed.Go("first setup", h.firstRun.Run)
 	changing.run(moving)
+	n.claimed.Go("handover announce", func(ctx context.Context) error { return n.announceHandover(ctx, h, changing.history) })
 	started.Handover = moving
 	n.env.Test.started(started)
 	return nil

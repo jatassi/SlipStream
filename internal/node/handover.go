@@ -20,6 +20,7 @@ import (
 	"github.com/jatassi/slipstream/internal/backups/archive"
 	"github.com/jatassi/slipstream/internal/certificates"
 	"github.com/jatassi/slipstream/internal/handover"
+	"github.com/jatassi/slipstream/internal/history/entry"
 	"github.com/jatassi/slipstream/internal/lifecycle"
 	"github.com/jatassi/slipstream/internal/link"
 	"github.com/jatassi/slipstream/internal/mediaservers"
@@ -292,8 +293,7 @@ func (n *Node) handoverConfig(self role.NodeID, dispatch *rpc.Dispatch, cluster 
 			Mail:        noMailSettings,
 			Zone:        n.zone,
 		},
-		Write:   n.handoverWrite,
-		Release: n.releaseWrite,
+		Write: n.handoverWrite,
 		Index: func(home backups.HandoverHome) error {
 			l, err := backups.ReadStagedIndex(dataDir)
 			if err != nil {
@@ -446,14 +446,6 @@ func (n *Node) handoverWrite(ctx context.Context, op *lifecycle.Handover) error 
 	})
 }
 
-// releaseWrite is home's abort Write: the stamp (id, failed), once.
-func (n *Node) releaseWrite(ctx context.Context, op *lifecycle.Handover) error {
-	return n.lib.Load().db.Write(ctx, func(ctx context.Context, tx *storage.Tx[storage.Library]) error {
-		_, err := nodes.ReleaseWrite(ctx, tx, op.ID)
-		return err
-	})
-}
-
 // controlHandover is the running Controller's S50 (Handover) service: the
 // preview's and Start's reads, the following pushes, and the stamp that
 // says this Controller runs the library.
@@ -470,13 +462,25 @@ type controlHandover struct {
 	upgrader *updates.Updates
 	certs    *certificates.Certificates
 	owed     *owedLists
+	// history records the change's rows, registered before the catalog
+	// seals.
+	history entry.Recorder
 }
 
 func (c controlHandover) service() *handover.Service {
 	cfg := c.n.handoverConfig(c.side.Self(), c.dispatch, c.cluster)
 	cfg.Gather = c.gatherers()
+	cfg.Release = c.releaseWrite
 	cfg.Stamp = func(ctx context.Context) (handover.Stamp, error) { return stampIn(ctx, c.lib.db) }
 	return handover.New(cfg)
+}
+
+// releaseWrite is home's abort Write: the stamp (id, failed) and its
+// History row, once.
+func (c controlHandover) releaseWrite(ctx context.Context, op *lifecycle.Handover) error {
+	return c.lib.db.Write(ctx, func(ctx context.Context, tx *storage.Tx[storage.Library]) error {
+		return releaseIn(ctx, tx, c.history, op)
+	})
 }
 
 func (c controlHandover) gatherers() handover.Gatherers {
