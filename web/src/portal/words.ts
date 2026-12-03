@@ -1,5 +1,4 @@
 import type {
-  RequestsLevelStage,
   RequestsLevelStageStage,
   RequestsMemberRequest,
   RequestsReady,
@@ -117,18 +116,31 @@ const levelStageWords: { readonly [S in RequestsLevelStageStage]: string } = {
 };
 
 /** Each level's stage, levels at one stage together: "Seasons 1 and 2 ready to watch, season 3 downloading". */
-export function levelStagesWords(levels: readonly RequestsLevelStage[], type: Nouns): string {
-  const groups = new Map<string, string[]>();
-  for (const { label, stage } of levels) {
-    const word = levelStageWords[stage];
-    groups.set(word, [...(groups.get(word) ?? []), label]);
-  }
+function levelStagesWords(groups: ReadonlyMap<string, readonly string[]>, type: Nouns): string {
   const parts = [...groups].map(
     ([word, labels]) => `${list.format(levelsParts(labels, type))} ${word}`,
   );
   return parts
     .map((part, index) => (index === 0 ? part : `${part.charAt(0).toLowerCase()}${part.slice(1)}`))
     .join(", ");
+}
+
+/**
+ * A Request row's facts: what it picked, then each level's stage while its
+ * levels stand at different stages. At one stage the row's stage walk
+ * already says it.
+ */
+export function requestFactsWords(
+  r: Pick<RequestsMemberRequest, "picks" | "future" | "levels">,
+  type: Nouns,
+): string {
+  const groups = new Map<string, string[]>();
+  for (const { label, stage } of r.levels) {
+    const word = levelStageWords[stage];
+    groups.set(word, [...(groups.get(word) ?? []), label]);
+  }
+  const picks = memberPicksWords(r, type);
+  return groups.size > 1 ? `${picks} · ${levelStagesWords(groups, type)}` : picks;
 }
 
 /** What the request sheet has picked: the labels of whole levels, a count of Items on their own, and future Items. */
