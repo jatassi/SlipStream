@@ -22,21 +22,37 @@ const regionNames = () =>
     .all()
     .map((heading) => heading.element().textContent);
 
-test.each<[string, MyRow[], string[]]>([
-  ["nothing ready", [plexWaiting, jellyfinOffered], []],
-  ["one ready, one pending", [plexWaiting, jellyfinActive], [jellyfinActive.server.name]],
-  ["all ready", [plexActive, jellyfinActive], [plexActive.server.name, jellyfinActive.server.name]],
+const currentStep = () =>
+  page
+    .getByRole("list", { name: "Steps to finish setting up" })
+    .element()
+    .querySelector('[aria-current="step"]')?.textContent;
+
+test.each<[string, MyRow[], string, string[]]>([
+  [
+    "nothing ready",
+    [plexWaiting, jellyfinOffered],
+    `${plexWaiting.server.name} is shared with you`,
+    [],
+  ],
+  [
+    "one ready, one pending",
+    [jellyfinActive, plexWaiting],
+    `${plexWaiting.server.name} is shared with you`,
+    [jellyfinActive.server.name],
+  ],
+  [
+    "all ready",
+    [plexActive, jellyfinActive],
+    `Get the ${plexActive.server.label} app`,
+    [plexActive.server.name, jellyfinActive.server.name],
+  ],
 ])(
-  "with %s, Home shows the Watch card while a row is pending, and Your Account lists where to watch",
-  async (_, rows, ready) => {
+  "with %s, Finish setting up leads with the first open row, and Your Account lists where to watch",
+  async (_, rows, current, ready) => {
     const { router } = renderApp({ path: "/portal", handlers: handlersFor(rows) });
     await expect.element(page.getByRole("heading", { name: "Home", level: 1 })).toBeVisible();
-    const card = page.getByRole("region", { name: "Watch" });
-    if (rows.some((row) => row.pending)) {
-      await expect.element(card).toBeVisible();
-    } else {
-      await expect.element(card).not.toBeInTheDocument();
-    }
+    await expect.poll(currentStep).toContain(current);
 
     await router.navigate({ to: "/portal/account" });
     await expect
@@ -53,10 +69,12 @@ test.each<[string, MyRow[], string[]]>([
   },
 );
 
-test("the Watch card opens the Watch step, which goes back to Home", async () => {
+test("Finish setting up opens the Watch step, which goes back to Home", async () => {
   const { router } = renderApp({ path: "/portal", handlers: handlersFor([plexWaiting]) });
   await userEvent.click(
-    page.getByRole("region", { name: "Watch" }).getByRole("button", { name: "See what's next" }),
+    page
+      .getByRole("region", { name: "Finish setting up" })
+      .getByRole("button", { name: "See what's next" }),
   );
   await expect.poll(() => router.state.location.pathname).toBe("/welcome/sign-in");
   await expect.element(page.getByRole("region", { name: plexWaiting.server.name })).toBeVisible();

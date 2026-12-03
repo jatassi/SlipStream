@@ -21,6 +21,7 @@ import {
 import { getGetCountsMockHandler } from "../api/gen/query/shell/shell.msw";
 import {
   getGetMyRequestsStatusMockHandler,
+  getListMemberLibraryMockHandler,
   getListMyRequestsMockHandler,
 } from "../api/gen/query/requests/requests.msw";
 import {
@@ -177,7 +178,7 @@ const noMemberAccess = http.get("*/api/v1/account/media-servers", () =>
   HttpResponse.json({ rows: [], plexPassLine: false, mailSetUp: true }),
 );
 
-// A portal with Requests open, no requestable type and no Requests of the caller's.
+// A portal with Requests open, no requestable type, no Requests of the caller's and nothing ready to watch.
 const quietPortal = [
   getGetMyRequestsStatusMockHandler({
     autoApprove: false,
@@ -191,6 +192,7 @@ const quietPortal = [
     counts: { pending: 0, inProgress: 0, available: 0, denied: 0 },
     rows: [],
   }),
+  getListMemberLibraryMockHandler({ rows: [] }),
 ];
 
 // A Work page with no History entries.
