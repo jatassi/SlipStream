@@ -14,6 +14,7 @@ import {
   getSearchRequestableQueryKey,
 } from "../api/gen/query/requests/requests";
 import { getGetCountsQueryKey } from "../api/gen/query/shell/shell";
+import { cinema } from "../test/library";
 import { liveServer, seeded, synced } from "../test/live-server";
 import { renderApp } from "../test/render-app";
 
@@ -25,9 +26,9 @@ const member = ["status", "mine", "one"] as const;
 
 // A Work the library holds by its answer, one it holds since the caller's own
 // Request added it, and one outside the library, whose read spends a search.
-const held = getGetMemberWorkQueryKey("movie", "salt-road");
-const requested = getGetMemberWorkQueryKey("movie", "meadowlark");
-const outside = getGetMemberWorkQueryKey("movie", "fifth");
+const held = getGetMemberWorkQueryKey(cinema.id, "salt-road");
+const requested = getGetMemberWorkQueryKey(cinema.id, "meadowlark");
+const outside = getGetMemberWorkQueryKey(cinema.id, "fifth");
 const mine = getListMyRequestsQueryKey({ scope: "mine", view: "in-progress" });
 
 // The three Member Work reads with their answers, and the caller's own
@@ -36,7 +37,7 @@ function seededWorks({ queryClient }: ReturnType<typeof renderApp>) {
   const works = { held, requested, outside };
   queryClient.setQueryData(mine, {
     counts: null,
-    rows: [{ contentType: "movie", key: "meadowlark", workId: request }],
+    rows: [{ contentType: cinema.id, key: "meadowlark", workId: request }],
   });
   queryClient.setQueryData(held, { inLibrary: true });
   queryClient.setQueryData(requested, { inLibrary: false });
