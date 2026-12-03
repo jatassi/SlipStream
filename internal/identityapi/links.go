@@ -71,7 +71,7 @@ type serverGrant struct {
 func pendingOf(l identity.PendingLink) pendingLink {
 	servers := make([]grantedServer, len(l.Offers.MediaServers))
 	for i, g := range l.Offers.MediaServers {
-		servers[i] = grantedServer{Server: g.Server.String(), Name: g.Name, Kind: g.Kind, Present: g.Present, Shown: g.Shown, PlexHome: g.PlexHome}
+		servers[i] = grantedServer{Server: g.Server.String(), Name: g.Name, Kind: g.Kind, Present: g.Present, Shown: g.Shown, PlexHome: g.PlexHome, ShareAtSignIn: g.ShareAtSignIn}
 	}
 	out := pendingLink{ID: l.ID.String(), Email: l.Email, IssuedBy: l.IssuedBy, IssuedAt: l.IssuedAt, ExpiresAt: l.ExpiresAt, MediaServers: servers}
 	if r := l.Offers.Requests; r != nil {
@@ -112,7 +112,7 @@ func grantsOf(in []serverGrant, requests *requestGrant) (identity.Grants, error)
 		if err != nil {
 			return g, notShownToMembers
 		}
-		g.MediaServers = append(g.MediaServers, identity.ServerGrant{Server: id, PlexHome: s.PlexHome})
+		g.MediaServers = append(g.MediaServers, identity.ServerGrant{Server: id, PlexHome: s.PlexHome, ShareAtSignIn: s.ShareAtSignIn})
 	}
 	return g, nil
 }
@@ -182,6 +182,8 @@ type linkIDInput struct {
 type tokenInput struct {
 	Token string `path:"token" maxLength:"128"`
 }
+
+const posterRoute = "/api/v1/signup-links/posters/"
 
 type posterInput struct {
 	Token string `path:"token" maxLength:"1024" doc:"From a poster path on a Signup link's page"`
@@ -362,9 +364,21 @@ func viewLink(lib Library, k identity.LinkKind) func(context.Context, identity.A
 		if err != nil {
 			return nil, err
 		}
-		return &linkViewOutput{Body: api.NewOneOf[linkView](liveLink{
+		v := liveLink{
 			State: "live", AdminName: live.AdminName, Email: live.Email, ServerName: live.ServerName, ExpiresAt: live.ExpiresAt, MediaServers: offeredOf(live.Offers),
-		})}, nil
+		}
+		if p := live.Preview; p != nil {
+			library := make([]libraryCount, len(p.Library))
+			for i, c := range p.Library {
+				library[i] = libraryCount{ContentType: c.ContentType, Noun: noun{One: c.Noun.One, Many: c.Noun.Many}, Works: c.Works}
+			}
+			posters := make([]string, len(live.Posters))
+			for i, t := range live.Posters {
+				posters[i] = posterRoute + t
+			}
+			v.Requests, v.Library, v.Posters = &p.Requests, &library, &posters
+		}
+		return &linkViewOutput{Body: api.NewOneOf[linkView](v)}, nil
 	}
 }
 

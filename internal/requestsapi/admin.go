@@ -201,7 +201,7 @@ func requestOf(m artwork.Minter, r requests.Row) Request {
 		ID: r.ID.String(), ContentType: string(r.Type), Key: string(r.Key), Label: r.Label, Poster: urlOrNull(m, r.Poster),
 		Picks: picks{Levels: []pick{}, Items: []itemPick{}}, Future: r.Future, Watchers: len(r.Watchers),
 		Note: r.Note.String(), Reason: r.Reason.String(), Stage: stageWord(r.Reading.Stage), Levels: []levelStage{},
-		Delayed: r.Reading.Delayed != 0, Gone: r.Reading.Gone,
+		Delayed: r.Reading.Delayed != 0, Unreleased: r.Reading.Unreleased, Gone: r.Reading.Gone,
 		MadeAt: r.MadeAt, DecidedAt: timeOrNull(r.DecidedAt), AvailableAt: timeOrNull(r.AvailableAt),
 	}
 	if r.Work != nil {
@@ -223,12 +223,7 @@ func requestOf(m artwork.Minter, r requests.Row) Request {
 	for _, l := range r.Reading.Levels {
 		out.Levels = append(out.Levels, levelStage{Key: string(l.Key), Label: labels[l.Key], Stage: stageWord(l.Stage)})
 	}
-	if !r.Reading.ReleaseDay.IsZero() {
-		out.ReleaseDay = new(r.Reading.ReleaseDay.Format(time.DateOnly))
-	}
-	if r.Progress != nil {
-		out.Progress = api.Some(progress{Done: r.Progress.Done, Total: r.Progress.Total})
-	}
+	out.ReleaseDay, out.Progress = dayOrNull(r.Reading.ReleaseDay), progressOf(r.Progress)
 	return out
 }
 

@@ -596,10 +596,12 @@ func TestCreateBlockedWithNoRoot(t *testing.T) {
 }
 
 type status struct {
-	Open        bool   `json:"open"`
-	AutoApprove bool   `json:"autoApprove"`
-	Zone        string `json:"zone"`
-	Types       []struct {
+	Open           bool   `json:"open"`
+	AutoApprove    bool   `json:"autoApprove"`
+	Zone           string `json:"zone"`
+	EmailWhenReady bool   `json:"emailWhenReady"`
+	MailSetUp      bool   `json:"mailSetUp"`
+	Types          []struct {
 		ContentType string    `json:"contentType"`
 		Used        int       `json:"used"`
 		Limit       *int      `json:"limit"`
@@ -616,13 +618,39 @@ func TestStatusOfANewMember(t *testing.T) {
 		w := requeststest.New(t)
 		sam := w.Member(t, "Sam Reed", nil)
 		st := requeststest.Decode[status](t, w.Call(t, sam, http.MethodGet, mine+"/status", nil), http.StatusOK)
-		if !st.Open || st.AutoApprove || len(st.Types) != 2 || st.Zone != "UTC" {
-			t.Fatalf("status = %+v, want open, no auto-approve, two types and the zone UTC", st)
+		if !st.Open || st.AutoApprove || len(st.Types) != 2 || st.Zone != "UTC" || !st.EmailWhenReady || st.MailSetUp {
+			t.Fatalf("status = %+v, want open, no auto-approve, two types, the zone UTC, the ready email on and mail not set up", st)
 		}
 		for _, ty := range st.Types {
 			at := ty.RenewsAt.In(time.Local)
 			if ty.Used != 0 || ty.Limit == nil || *ty.Limit != 5 || at.Weekday() != time.Monday || at.Hour() != 0 || at.Minute() != 0 {
 				t.Errorf("%s: used %d, limit %v, renews %v; want 0 of 5, renewing at a Monday midnight", ty.ContentType, ty.Used, ty.Limit, at)
+			}
+		}
+	})
+}
+
+// A Member's ready email choice reads back as set, also after a restart.
+func TestTheReadyEmailChoice(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		w := requeststest.New(t)
+		sam := w.Member(t, "Sam Reed", nil)
+		for _, c := range []struct {
+			name    string
+			on      bool
+			restart bool
+		}{
+			{"turned off", false, false},
+			{"off after a restart", false, true},
+			{"turned on again", true, false},
+		} {
+			if c.restart {
+				w.Restart(t)
+			} else if a := w.Call(t, sam, http.MethodPut, mine+"/emails", map[string]bool{"on": c.on}); a.Status != http.StatusNoContent {
+				t.Fatalf("%s: setting the ready email = %d %s, want 204", c.name, a.Status, a.Body)
+			}
+			if st := requeststest.Decode[status](t, w.Call(t, sam, http.MethodGet, mine+"/status", nil), http.StatusOK); st.EmailWhenReady != c.on {
+				t.Errorf("%s: emailWhenReady = %v, want %v", c.name, st.EmailWhenReady, c.on)
 			}
 		}
 	})
