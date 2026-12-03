@@ -13,13 +13,14 @@ An Admin issues a Signup link for an email on Accounts. SlipStream emails it whe
 - `signup-join-phone` the same flow on the phone shell takes the PIN on the 80px keypad.
 - `signup-dead-link` a used link says `This link was already used, and each link works only once. Sign in, or ask Ada Okafor for a new one.` with `Sign in`; a made-up one names nobody.
 - `signup-link-request-grant` a link posted with `requests` (auto-approve and a weekly limit per Content Type) lists them on the pending link, keeps them through `Send again`, and once used reads back on `GET /api/v1/accounts/{id}/requests`. A limit for a type Members can't request answers 409 `request_type_unknown`, and one outside 0 to 100 answers 422 `request_limit_out_of_range`. The form's `Requests` group, after the Media Servers checklist, holds `Approve Requests automatically` and a `<Type> a week` choice per requestable type, prefilled from the defaults ([requests](./requests.md)).
+- `signup-link-share-at-sign-in` on a run with a Plex server shown to Members, such as `media-servers`, the form's `Media Servers` checklist ticks `Share when they sign in` under the Plex server, and the pending link lists it with `shareAtSignIn: true` on `GET /api/v1/signup-links`. The Member's Plex sign-in then shares at once ([member media access](./member-media-access.md)).
 - `signup-signed-in-visitor` a signed-in visitor reads `You're signed in as <name>. Sign out to use this link.`
 
 ## How to get to it (user POV)
 
 - Desktop shell: the sidebar's `Accounts`, then `New Signup link`. Phone shell: `More`, then `Accounts`. Both shells: the palette's `New Signup link`.
 - The person invited: the link from the dialog's `Signup link` field or from the email, `{nodes.home.browserUrl}/signup#token=…`, on desktop or phone.
-- API: `POST /api/v1/signup-links {email, requests?}`, `GET /api/v1/signup-links`, `GET /api/v1/signup-links/{id}`, `POST /api/v1/signup-links/{id}/resend`, `DELETE /api/v1/signup-links/{id}`; the page's `GET` and `POST /api/v1/signup-links/by-token/{token}[/account]`.
+- API: `POST /api/v1/signup-links {email, mediaServers?, requests?}`, each Plex grant with `plexHome` and `shareAtSignIn`, `GET /api/v1/signup-links`, `GET /api/v1/signup-links/{id}`, `POST /api/v1/signup-links/{id}/resend`, `DELETE /api/v1/signup-links/{id}`; the page's `GET` and `POST /api/v1/signup-links/by-token/{token}[/account]`.
 
 ## Driving it with fakeworld and playwright cli
 

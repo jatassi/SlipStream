@@ -1,15 +1,16 @@
 # Member access to Media Servers
 
-An Admin offers Members the Media Servers shown to Members, on a Signup link or on a Member's Account page. On Plex the Member signs in to Plex on plex.tv's page from the Watch step, which emails every Admin, and the Admin's Share on Plex shares the Libraries for Members and accepts it with the Member's sign-in. On Jellyfin and Emby the Member makes their own user. The Member then reads How to watch in the Watch step and under Where to watch on Your Account. Remove access deletes a Plex share and turns a Jellyfin or Emby user off, and Offer again turns it back on. The `media-servers` Scenario seeds a Member in each state: Lin offered, Mae waiting, Ravi shared, Tomas active on Plex and Jellyfin, Una removed on Jellyfin, plus the spare plex.tv account `noor`.
+An Admin offers Members the Media Servers shown to Members, on a Signup link or on a Member's Account page. On Plex the Member signs in to Plex on plex.tv's page from the Watch step. A Signup link's Plex grant with `Share when they sign in`, ticked by default, then shares the Libraries for Members and accepts the share with the Member's sign-in at once. Otherwise, or when that share fails, the sign-in emails every Admin, and the Admin's Share on Plex shares and accepts it. On Jellyfin and Emby the Member makes their own user. The Member then reads How to watch in the Watch step and under Where to watch on Your Account. Remove access deletes a Plex share and turns a Jellyfin or Emby user off, and Offer again turns it back on. The `media-servers` Scenario seeds a Member in each state: Lin offered, Mae waiting, Ravi shared, Tomas active on Plex and Jellyfin, Una removed on Jellyfin, plus the spare plex.tv account `noor`.
 
 ## Sub-features
 
 - `member-access-needs-you` Accounts' `Needs you` lists Mae Carter's Living room Plex with `Signed in through Plex as mae-plex, mae@example.test.` and `Share on Plex`, `Add to Plex Home`, `Share by hand instead` and `Remove access`, and Ravi Menon's with `Waiting for Ravi Menon to accept the share in Plex's email.` and `Check again` (P-366).
 - `member-access-share-plex` `Share on Plex` moves the row to `active` and out of Needs you, plex.tv records the share (`plex-invites`), and the Member gets `You can watch Living room Plex on Plex` in the `mail` capture (P-366).
-- `member-access-signup-offer` `New Signup link` lists every server shown to Members under `Media Servers`, ticked, with `Add on Plex as` for Plex, and the link carries the servers left ticked (P-366).
+- `member-access-signup-offer` `New Signup link` lists every server shown to Members under `Media Servers`, ticked, with `Add on Plex as` and `Share when they sign in`, ticked, for Plex, and the link carries the servers left ticked (P-366).
 - `member-access-watch-step` the person invited reads the `Watch` step, `Step 5 of 6`, with a block per offered server: `Make my Jellyfin account` for Jellyfin and `Continue with Plex` for Plex (P-366).
 - `member-access-make-account` `Make my Jellyfin account` makes a user that isn't an administrator and sees only the Libraries for Members (`jellyfin-users`), and the block turns into `How to watch Den Jellyfin` (P-366).
-- `member-access-plex-sign-in` `Continue with Plex` opens plex.tv's page in a new tab; allowing it as `noor` reads `Signed in to Plex as noor.`, leaves the row `waiting`, and emails Ada `Noor Haddad wants to watch on Living room Plex` (P-366).
+- `member-access-plex-sign-in` `Continue with Plex` opens plex.tv's page in a new tab; allowing it as `noor` reads `Signed in to Plex as noor.` (P-366).
+- `member-access-share-at-sign-in` on a link with `Share when they sign in` ticked, the sign-in leaves the row `active` with no Share press: plex.tv records the share (`plex-invites`), and the `mail` capture gets neither `wants to watch` for Ada nor `You can watch` for Noor. With it unticked, the row stays `waiting` and Ada gets `Noor Haddad wants to watch on Living room Plex`, as she did for Mae at launch. A share plex.tv refuses also leaves the row `waiting` under `Needs you`, with plex.tv's words, and emails Ada.
 - `member-access-where-to-watch` Your Account's `Where to watch` lists `How to watch Living room Plex` with `Sign in as tomas-plex` (P-366).
 - `member-access-remove` `Remove access` on Tomas Reyes's Den Jellyfin asks `Remove Tomas Reyes's access to Den Jellyfin?`, then reads `Access removed. The account on Den Jellyfin is turned off.` with the user disabled in `jellyfin-users` (P-366).
 - `member-access-reoffer` `Offer again` on Una Byrne's removed Den Jellyfin turns her user back on and reads `Can watch as una.` (P-366).
@@ -64,14 +65,21 @@ Steps:
   $FW exec $RUN -- $PW cli -s={runId}-noor-desktop select 'getByRole("combobox", { name: "Plex account" })' noor
   $FW exec $RUN -- $PW cli -s={runId}-noor-desktop click 'getByRole("button", { name: "Allow" })'
   $FW exec $RUN -- $PW cli -s={runId}-noor-desktop tab-close 1
-  $FW exec $RUN --proof member-media-access/member-access-plex-sign-in -- curl -sS -H 'X-Api-Key: {apiKey}' '{nodes.home.url}/api/v1/media-servers/access'
+  $FW exec $RUN --proof member-media-access/member-access-share-at-sign-in -- curl -sS -H 'X-Api-Key: {apiKey}' '{nodes.home.url}/api/v1/media-servers/access'
+  $FW exec $RUN --proof member-media-access/member-access-share-at-sign-in -- $FW mail list $RUN
+  $FW plex-invites list $RUN
   ```
 
-  Share Noor's row from Accounts as above; the Watch step's Plex block turns into `How to watch Living room Plex` live.
+  Noor's Plex row is already `active`, and the Watch step's Plex block turns into `How to watch Living room Plex` live. To walk the manual path instead, untick `Share when they sign in` in the dialog before `Make the link`, then share Noor's row from Accounts as above.
+
+  ```sh
+  $FW exec $RUN -- $PW cli -s={runId}-admin-desktop uncheck 'getByRole("dialog").getByRole("checkbox", { name: "Share when they sign in" })'
+  ```
 
 ## Gotchas
 
 - The launch itself sends email: `wants to watch` to Ada for Mae, Ravi and Tomas, and `You can watch` to Ravi and Tomas. Read the `mail` capture by recipient.
+- `Share when they sign in` is ticked by default only in `New Signup link`. An offer from a Member's Account page always waits for the Admin's Share, and the Scenario offers its Members' access that way.
 - Ravi's share stays `shared`: the world signed his SlipStream token out on plex.tv (`plextv-sign-out-member`), so neither Check again nor the renewal's check can accept it.
 - plex.tv's page lists every account the world holds, `plex-admin` first and selected. Pick the account before `Allow`, or the sign-in is refused as the account that owns the servers.
 - Removing Plex access deletes the row, so `removed` exists only on Jellyfin and Emby.

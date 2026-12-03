@@ -33,6 +33,7 @@ Every signed-in Admin page sits in one of two shells. In a desktop browser the d
 - `shell-pending` a page whose data takes longer than a second keeps its title and draws the loaded layout's frame while it loads: Health shows its heading `Health` over the status `Loading Health`, a glass sheet of rows.
 - `shell-brand` the sidebar carries the Two Nodes mark and wordmark, and the page links the mark as its favicon with `theme-color` `#0b0b0b` (P-017).
 - `shell-portal` `/portal` shows the portal shell: in a desktop browser a sidebar `Portal` with Home, Search, Requests and Account, `Collapse sidebar` at its foot, and an `Account` menu in the top bar; on phone a tab bar `Tabs` with the same four. An Admin opens it from `Open the portal` and returns through `Back to Home` in the portal's `Account` menu or on its Account page (story 40).
+- `shell-portal-pushed` a Work's page (`/portal/works/<type>/<key>`) and a Request's page (`/portal/requests/<id>`) are pushed pages: on phone the tab bar lights `Search` on the first and `Requests` on the second, and the back link goes to that tab; on desktop the sidebar's `Search` row is current on a Work's page and `Requests` on a Request's (R15).
 - `startup-plays` a new tab plays the startup sequence, an image named `SlipStream`, over the page while it loads.
 - `startup-skip` any key, click or tap ends it at once, and a reload in the same tab doesn't replay it.
 - `startup-off` unchecking `Startup sequence` stores `slipstream.startupOff` in this browser, and the next new tab opens with no sequence.
@@ -301,6 +302,18 @@ Steps:
   $FW exec $RUN -- $PW cli -s={runId}-admin-desktop click 'getByRole("menuitem", { name: "Back to Home" })'
   $FW exec $RUN -- $PW cli -s={runId}-admin-phone click 'getByRole("navigation", { name: "Tabs" }).getByRole("link", { name: "Account" })'
   $FW exec $RUN -- $PW cli -s={runId}-admin-phone click 'getByRole("main").getByRole("button", { name: "Back to Home" })'
+  ```
+
+- **Push a portal page.** In a `requests` run, with the Admin in the portal, open The Quiet Orchard's page and then Sam's Available Request's page. On phone the tab `Search`, then the tab `Requests`, carries `aria-current`; on desktop the sidebar `Portal`'s `Search` row, then its `Requests` row, is the current page.
+
+  ```sh
+  R=$($FW exec $RUN -- curl -sS -H 'X-Api-Key: {apiKey}' '{nodes.home.url}/api/v1/requests?view=available' | jq -r '.rows[0].id')
+  $FW exec $RUN -- $PW cli -s={runId}-admin-phone goto '{nodes.home.browserUrl}/portal/works/movie/9000001'
+  $FW exec $RUN --proof shell/shell-portal-pushed -- $PW cli -s={runId}-admin-phone snapshot --filename={runDir}/proof/shell/shell-portal-pushed/work-phone.aria.yml
+  $FW exec $RUN -- $PW cli -s={runId}-admin-phone goto "{nodes.home.browserUrl}/portal/requests/$R"
+  $FW exec $RUN --proof shell/shell-portal-pushed -- $PW cli -s={runId}-admin-phone snapshot --filename={runDir}/proof/shell/shell-portal-pushed/request-phone.aria.yml
+  $FW exec $RUN -- $PW cli -s={runId}-admin-desktop goto '{nodes.home.browserUrl}/portal/works/movie/9000001'
+  $FW exec $RUN --proof shell/shell-portal-pushed -- $PW cli -s={runId}-admin-desktop snapshot --filename={runDir}/proof/shell/shell-portal-pushed/work-desktop.aria.yml
   ```
 
 - **Play the startup sequence.** Write a config without the init script, open a session from it, and go to the Library. The image `SlipStream` covers the page; Shift ends it, a reload doesn't replay it, and a new tab plays it again. Unchecking `Startup sequence` in `Account` stops the next new tab from playing it.

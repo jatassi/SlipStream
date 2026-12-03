@@ -1,6 +1,7 @@
 import { Outlet, createFileRoute } from "@tanstack/react-router";
 import type { ComponentType, ReactNode } from "react";
 
+import { ReadyToast } from "../portal/ready-toast";
 import { requireEntry } from "../session/gate";
 import { NotFound, ShellError } from "../shell/errors";
 import { portalNav, portalRows } from "../shell/nav";
@@ -46,6 +47,7 @@ function PortalFrame({ children }: { children: ReactNode }) {
     <div className="isolate">
       <Shell>{children}</Shell>
       <SessionDialogs />
+      <ReadyToast />
     </div>
   );
 }

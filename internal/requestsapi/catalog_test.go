@@ -317,11 +317,11 @@ func TestSearchAvailability(t *testing.T) {
 // searchCall is one search a Member makes, after advancing the World by
 // after; lin makes it as Lin rather than as the row's Member, and down
 // fails the series catalogs for it. With work it reads that Work's page
-// instead.
+// instead, and with library the library with query.
 type searchCall struct {
-	ct, query, work string
-	lin, down       bool
-	after           time.Duration
+	ct, query, work    string
+	lin, down, library bool
+	after              time.Duration
 }
 
 func (c searchCall) run(t *testing.T, w *requeststest.World, p, lin requeststest.Person) {
@@ -335,9 +335,12 @@ func (c searchCall) run(t *testing.T, w *requeststest.World, p, lin requeststest
 		defer undo()
 	}
 	var a requeststest.Answer
-	if c.work != "" {
+	switch {
+	case c.work != "":
 		a = w.Call(t, p, http.MethodGet, c.work, nil)
-	} else {
+	case c.library:
+		a = library(t, w, p, url.Values{"q": {c.query}})
+	default:
 		a = search(t, w, p, c.ct, c.query)
 	}
 	if a.Status != http.StatusOK {
@@ -395,6 +398,7 @@ func TestSearchCounts(t *testing.T) {
 			{"every type, then one", []searchCall{{query: "Brass"}, {ct: one.ID, query: "Brass"}}, 1},
 			{"another Member's search first", []searchCall{{lin: true, query: "Nightfall"}, {query: "Nightfall"}}, 0},
 			{"a repeat once the cache time passed", []searchCall{{query: "Copper"}, {query: "Copper", after: 10 * time.Minute}}, 1},
+			{"the library, with and without a query", []searchCall{{library: true}, {library: true, query: "Lanterns"}}, 0},
 			{"a repeat while the series catalog fails", []searchCall{{query: "Quiet", down: true}, {query: "Quiet", down: true}}, 2},
 			{"a Work's page the library holds", []searchCall{{work: held}, {work: held}}, 0},
 			{"a Work's page the library doesn't hold", []searchCall{{work: notHeld}}, 1},

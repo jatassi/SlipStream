@@ -1,7 +1,7 @@
 import { useLocation, useMatches, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 
-import { type NavId, type ShownRow, navPaths } from "../nav";
+import { type NavId, type ShownRow, holdOf, navPaths } from "../nav";
 import { type Crumb, placeOf, useBreadcrumbs } from "../titles";
 import { resetsWithPage } from "../store";
 
@@ -18,9 +18,6 @@ export function usePhonePlace(): PhonePlace {
   return top ? "top" : "push";
 }
 
-const owns = (row: ShownRow, pathname: string) =>
-  pathname === row.to || pathname.startsWith(`${row.to}/`);
-
 type Visit = { href: string; scroll: number };
 
 // A tab remembers the page and scroll it was left at, so switching back
@@ -33,15 +30,17 @@ resetsWithPage(() => {
 
 /**
  * The tab the current page belongs to: the tab with the deepest root holding
- * the path (the portal's Home holds the other portal tabs), or, for a page
- * outside every tab's root, the tab it was opened from.
+ * the path, its own or one in `within` (the portal's Home holds the other
+ * portal tabs, and Search holds a Work's page), or, for a page outside every
+ * tab's roots, the tab it was opened from.
  */
 export function useTabs(tabs: readonly ShownRow[]) {
   const router = useRouter();
   const { pathname, href } = useLocation();
+  const depth = (row: ShownRow) => holdOf(row, pathname)?.length ?? -1;
   const owner = tabs
-    .filter((row) => owns(row, pathname))
-    .toSorted((a, b) => b.to.length - a.to.length)
+    .filter((row) => depth(row) >= 0)
+    .toSorted((a, b) => depth(b) - depth(a))
     .at(0);
   const [current, setCurrent] = useState<NavId | undefined>(owner?.id);
   if (owner !== undefined && owner.id !== current) {

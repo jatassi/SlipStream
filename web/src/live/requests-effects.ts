@@ -1,4 +1,11 @@
+import type { QueryClient, QueryFilters } from "@tanstack/react-query";
+
+import type { RequestsMemberPage } from "../api/gen/model";
 import { getGetHomeQueryKey } from "../api/gen/query/home/home";
+import {
+  getGetMemberWorkQueryKey,
+  getListMyRequestsQueryKey,
+} from "../api/gen/query/requests/requests";
 import { getGetCountsQueryKey } from "../api/gen/query/shell/shell";
 import { everyPath } from "./refresh";
 import type { LiveEffects } from "./types";
@@ -6,11 +13,39 @@ import type { LiveEffects } from "./types";
 const everyRequestRead = everyPath(/^\/api\/v1\/requests(\/|$)/u);
 const everyAccountRequestRead = everyPath(/^\/api\/v1\/accounts\/[^/]+\/requests$/u);
 const memberRequestReads = everyPath(/^\/api\/v1\/account\/requests(\/(?!search$)[^/]+)?$/u);
+const memberWork = /^\/api\/v1\/account\/works\/[^/]+\/[^/]+$/u;
+
+const inLibrary = (data: unknown) =>
+  typeof data === "object" && data !== null && "inLibrary" in data && data.inLibrary === true;
+
+/**
+ * Each cached Member Work read the library holds: its answer says so, or the
+ * caller's own Requests carry a Work for it, as they do right after a Request
+ * from its page adds the Work. Any other refetch would spend a search.
+ */
+export function heldMemberWorks(queryClient: QueryClient): QueryFilters {
+  const requested = new Set<string>(
+    queryClient
+      .getQueriesData<RequestsMemberPage>({
+        queryKey: getListMyRequestsQueryKey({ scope: "mine" }),
+      })
+      .flatMap(([, page]) => page?.rows ?? [])
+      .filter((row) => row.workId !== null)
+      .map((row) => getGetMemberWorkQueryKey(row.contentType, row.key)[0]),
+  );
+  return {
+    predicate: ({ queryKey: [path], state }) =>
+      typeof path === "string" &&
+      memberWork.test(path) &&
+      (inLibrary(state.data) || requested.has(path)),
+  };
+}
 
 /**
  * An Admin's queue, counts, Home lines and each Account's use of its limit
- * follow requests.changed. A Member's Requests and status follow the other
- * two, and a search never refetches, since each one spends a search.
+ * follow requests.changed. A Member's Requests, status and the Works the
+ * library holds follow the other two, and a search never refetches, since
+ * each one spends a search.
  */
 export const requestEffects = {
   "requests.changed": (_data, { refresh }) => {
@@ -19,14 +54,12 @@ export const requestEffects = {
     refresh({ queryKey: getGetCountsQueryKey() });
     refresh({ queryKey: getGetHomeQueryKey() });
   },
-  "requests.my-changed": (_data, { refresh }) => {
+  "requests.my-changed": (_data, { queryClient, refresh }) => {
     refresh(memberRequestReads);
+    refresh(heldMemberWorks(queryClient));
   },
-  "requests.listed": (_data, { refresh }) => {
+  "requests.listed": (_data, { queryClient, refresh }) => {
     refresh(memberRequestReads);
+    refresh(heldMemberWorks(queryClient));
   },
-  "files.ready-changed": () => {},
-} satisfies Pick<
-  LiveEffects,
-  "requests.changed" | "requests.my-changed" | "requests.listed" | "files.ready-changed"
->;
+} satisfies Pick<LiveEffects, "requests.changed" | "requests.my-changed" | "requests.listed">;
