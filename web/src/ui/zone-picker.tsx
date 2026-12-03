@@ -23,8 +23,10 @@ const page = 8;
 
 const zones: readonly string[] = Intl.supportedValuesOf("timeZone");
 
-/** The words for "", the Controller's own clock, whose zone is clock. */
-const clockWords = (clock: string) => `Use this Controller's clock (${clock})`;
+/** The Controller's own clock, whose zone is clock, which "" picks. */
+const clockName = (clock: string) => `this Controller's clock (${clock})`;
+
+const clockWords = (clock: string) => `Use ${clockName(clock)}`;
 
 const zoneWords = (own: string, zone: string) => (zone === "" ? own : zone.replaceAll("_", " "));
 
@@ -247,6 +249,6 @@ function ZoneControl({ field, busy, disabled, submit }: ControlProps<"zone">) {
 
 export const zoneKind: Kind<"zone"> = {
   words: (field) => zoneWords(clockWords(field.clock), field.value),
-  hints: (field) => [defaultHint(field, zoneWords(clockWords(field.clock), field.default))],
+  hints: (field) => [defaultHint(field, zoneWords(clockName(field.clock), field.default))],
   Control: ZoneControl,
 };
