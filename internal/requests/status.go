@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/jatassi/slipstream/internal/identity"
+	"github.com/jatassi/slipstream/internal/mail"
 	"github.com/jatassi/slipstream/internal/requests/internal/db"
 	"github.com/jatassi/slipstream/internal/storage"
 	"github.com/jatassi/slipstream/internal/works"
@@ -12,10 +13,12 @@ import (
 
 // Status is what a Member may ask for this week.
 type Status struct {
-	Open        bool
-	AutoApprove bool
-	Zone        *time.Location
-	Types       []TypeUse
+	Open           bool
+	AutoApprove    bool
+	Zone           *time.Location
+	Types          []TypeUse
+	EmailWhenReady bool
+	MailSetUp      bool
 }
 
 // TypeUse is one requestable type's limit and this week's use of it.
@@ -43,6 +46,16 @@ func (s *Requests) Status(ctx context.Context, by identity.Account) (Status, err
 			return err
 		}
 		out.AutoApprove = m.AutoApprove
+		emails, err := emailWhenReadyIn(ctx, r, []identity.AccountID{by.Profile().ID})
+		if err != nil {
+			return err
+		}
+		out.EmailWhenReady = emails[by.Profile().ID]
+		ms, err := mail.ReadSettings(ctx, r)
+		if err != nil {
+			return err
+		}
+		out.MailSetUp = ms.Host != ""
 		q := db.New(r)
 		for _, t := range s.cfg.Requestable {
 			on, err := works.Enabled(ctx, r, t)
