@@ -440,6 +440,48 @@ func TestRemoval(t *testing.T) {
 	}
 }
 
+// TestRemovingWarnsOfWhatOnlyTheNodeReaches removes seedbox, which late
+// can find the Controller only through, or whose DNS the Address names.
+// Each warns, naming the Node or the Address, and never blocks.
+func TestRemovingWarnsOfWhatOnlyTheNodeReaches(t *testing.T) {
+	late := nodes.Named{ID: nodes.ID{UUID: storage.NewUUID()}, Name: "late"}
+	const address = "https://home.example.com"
+	for _, c := range []struct {
+		name  string
+		edit  func(*nodes.Situation)
+		want  []nodes.Reason
+		facts []string
+	}{
+		{"nothing through it", func(*nodes.Situation) {}, nil, nil},
+		{"late follows through it", func(s *nodes.Situation) {
+			s.Following = map[nodes.ID][]nodes.Named{seedbox.ID: {late}}
+		}, []nodes.Reason{nodes.Redirects}, []string{"late", "home"}},
+		{"late follows through home", func(s *nodes.Situation) {
+			s.Following = map[nodes.ID][]nodes.Named{home.ID: {late}}
+		}, nil, nil},
+		{"the Address goes to it", func(s *nodes.Situation) {
+			s.Address, s.AddressAt = address, seedbox.ID
+		}, []nodes.Reason{nodes.AddressHere}, []string{address}},
+		{"the Address goes to home", func(s *nodes.Situation) {
+			s.Address, s.AddressAt = address, home.ID
+		}, nil, nil},
+		{"both", func(s *nodes.Situation) {
+			s.Following = map[nodes.ID][]nodes.Named{seedbox.ID: {late}}
+			s.Address, s.AddressAt = address, seedbox.ID
+		}, []nodes.Reason{nodes.Redirects, nodes.AddressHere}, []string{"late", address}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			s := situation(seat(home, homeRoles), seat(seedbox, role.Of(role.Searching)), seat(late, 0))
+			c.edit(&s)
+			out := nodes.Plan(s, nodes.Remove{Node: seedbox.ID})
+			if out.Blocked() || !slices.Equal(reasons(out), c.want) {
+				t.Fatalf("checks = %+v, want warnings %v", out.Checks, c.want)
+			}
+			wantFacts(t, strings.Join(words(out), " "), c.facts...)
+		})
+	}
+}
+
 func TestGesturesAreThePlansVerdicts(t *testing.T) {
 	sb := seat(seedbox, role.Of(role.Searching, role.Downloading))
 	sb.Held = map[role.Name]nodes.Held{role.Downloading: torrents}

@@ -60,12 +60,19 @@ func (s *Service) Rename(ctx context.Context, id ID, name string) (Node, error) 
 }
 
 // entomb turns node's row into a tombstone inside Apply's Write: its dial
-// rows go, its key moves to removed_key and its name is free.
-func entomb(ctx context.Context, q *db.Queries, node ID) error {
+// rows and every following row naming it go, its key moves to removed_key
+// and its name is free. It answers the list of the redirector node
+// followed, which Apply pushes once the Write commits.
+func entomb(ctx context.Context, tx *storage.Tx[file], node ID) (Redirect, bool, error) {
+	q := db.New(tx)
 	if err := q.DeleteDials(ctx, node); err != nil {
-		return err
+		return Redirect{}, false, err
 	}
-	return q.RemoveNode(ctx, db.RemoveNodeParams{RemovedAt: storage.Now(), ID: node})
+	r, followed, err := unfollow(ctx, tx, node)
+	if err != nil {
+		return Redirect{}, false, err
+	}
+	return r, followed, q.RemoveNode(ctx, db.RemoveNodeParams{RemovedAt: storage.Now(), ID: node})
 }
 
 // forget stops pinning a removed node's key, so its Hello is refused as

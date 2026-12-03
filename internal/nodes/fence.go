@@ -280,7 +280,7 @@ func Rekey(ctx context.Context, tx *storage.Tx[file], self, old link.Key, proof 
 	var removed ID
 	switch row, err := q.GetNodeByKey(ctx, self[:]); {
 	case err == nil:
-		if err := entomb(ctx, q, row.ID); err != nil {
+		if _, _, err := entomb(ctx, tx, row.ID); err != nil {
 			return ID{}, err
 		}
 		removed = row.ID
@@ -296,7 +296,8 @@ func Rekey(ctx context.Context, tx *storage.Tx[file], self, old link.Key, proof 
 // RemoveIn removes node in tx, as an Admin's removal does: its row becomes
 // a tombstone, so its work counts as written off.
 func RemoveIn(ctx context.Context, tx *storage.Tx[file], node ID) error {
-	return entomb(ctx, db.New(tx), node)
+	_, _, err := entomb(ctx, tx, node)
+	return err
 }
 
 // RemoveKeyIn removes the live Node holding key in tx, if any.
@@ -309,7 +310,8 @@ func RemoveKeyIn(ctx context.Context, tx *storage.Tx[file], key link.Key) error 
 	if err != nil {
 		return err
 	}
-	return entomb(ctx, q, row.ID)
+	_, _, err = entomb(ctx, tx, row.ID)
+	return err
 }
 
 // DeleteSelfAddresses deletes the addresses recorded for the Node holding

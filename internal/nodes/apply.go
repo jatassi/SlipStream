@@ -144,8 +144,10 @@ func (s *Service) Apply(ctx context.Context, c Change) (Outcome, error) {
 		return Outcome{}, err
 	}
 	var (
-		out     Outcome
-		touched []ID
+		out      Outcome
+		touched  []ID
+		redirect Redirect
+		followed bool
 	)
 	err = s.cfg.Library.Write(ctx, func(ctx context.Context, tx *storage.Tx[file]) error {
 		sit, planned, err := s.plan(ctx, tx, c, reach)
@@ -156,11 +158,14 @@ func (s *Service) Apply(ctx context.Context, c Change) (Outcome, error) {
 		if out.Blocked() {
 			return &BlockedError{Outcome: out}
 		}
-		touched, err = s.store(ctx, tx, sit, out)
+		touched, redirect, followed, err = s.store(ctx, tx, sit, out)
 		return err
 	})
 	if err != nil {
 		return out, err
+	}
+	if followed {
+		s.cfg.Following(redirect.Redirector, redirect.Remaining)
 	}
 	if gone, ok := out.leaves(); ok {
 		s.forget(ctx, gone)
@@ -201,16 +206,16 @@ func (s *Service) plan(ctx context.Context, r storage.Reader[file], c Change, re
 
 // store writes out over sit: each Node's Role rows and forfeits, the work
 // each Moves or Requeues effect names through its Role's owner, then the
-// tombstone of the Node it removes. It returns every other Node whose rows changed.
-func (s *Service) store(ctx context.Context, tx *storage.Tx[file], sit Situation, out Outcome) ([]ID, error) {
+// tombstone of the Node it removes. It returns every other Node whose rows
+// changed, and the list of the redirector a removed Node followed.
+func (s *Service) store(ctx context.Context, tx *storage.Tx[file], sit Situation, out Outcome) (touched []ID, r Redirect, followed bool, err error) {
 	q := db.New(tx)
 	now := storage.Now()
 	gone, leaves := out.leaves()
-	var touched []ID
 	for _, seat := range sit.Seats {
 		changed, err := storeSeat(ctx, q, now, seat, out.Next[seat.ID], out.Forfeit[seat.ID])
 		if err != nil {
-			return nil, err
+			return nil, Redirect{}, false, err
 		}
 		if changed && (!leaves || seat.ID != gone) {
 			touched = append(touched, seat.ID)
@@ -220,20 +225,20 @@ func (s *Service) store(ctx context.Context, tx *storage.Tx[file], sit Situation
 		switch e := e.(type) {
 		case Moves:
 			if err := s.owners[e.Role].Unassigned(ctx, tx, e.From.ID, e.To.ID); err != nil {
-				return nil, fmt.Errorf("move %s work from node %s to %s: %w", e.Role, e.From.ID, e.To.ID, err)
+				return nil, Redirect{}, false, fmt.Errorf("move %s work from node %s to %s: %w", e.Role, e.From.ID, e.To.ID, err)
 			}
 		case Requeues:
 			if err := s.owners[e.Role].Unassigned(ctx, tx, e.From.ID, ID{}); err != nil {
-				return nil, fmt.Errorf("requeue %s work from node %s: %w", e.Role, e.From.ID, err)
+				return nil, Redirect{}, false, fmt.Errorf("requeue %s work from node %s: %w", e.Role, e.From.ID, err)
 			}
 		}
 	}
 	if leaves {
-		if err := entomb(ctx, q, gone); err != nil {
-			return nil, err
+		if r, followed, err = entomb(ctx, tx, gone); err != nil {
+			return nil, Redirect{}, false, err
 		}
 	}
-	return touched, nil
+	return touched, r, followed, nil
 }
 
 // storeSeat writes seat's Role rows and forfeits as next and forfeit, and

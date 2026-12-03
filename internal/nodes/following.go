@@ -45,3 +45,67 @@ func Followed(ctx context.Context, tx *storage.Tx[file], node ID) (redirector ID
 	}
 	return redirector, remaining, true, nil
 }
+
+// Redirect is a redirector's list after a Write changed it, for
+// Config.Following.
+type Redirect struct {
+	Redirector ID
+	Remaining  []ID
+}
+
+// DropFollowing deletes ids' rows and answers each affected redirector's
+// remaining list.
+func (s *Service) DropFollowing(ctx context.Context, ids []ID) (map[ID][]ID, error) {
+	out := map[ID][]ID{}
+	err := s.cfg.Library.Write(ctx, func(ctx context.Context, tx *storage.Tx[file]) error {
+		for _, id := range ids {
+			redirector, remaining, ok, err := Followed(ctx, tx, id)
+			if err != nil {
+				return err
+			}
+			if ok {
+				out[redirector] = remaining
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, fmt.Errorf("drop the Nodes yet to connect: %w", err)
+	}
+	for _, id := range ids {
+		s.changed(id)
+	}
+	return out, nil
+}
+
+// connected deletes the row of node, now Live, and pushes its redirector's
+// remaining list.
+func (s *Service) connected(ctx context.Context, node ID) error {
+	var r Redirect
+	var ok bool
+	err := s.cfg.Library.Write(ctx, func(ctx context.Context, tx *storage.Tx[file]) error {
+		var err error
+		r.Redirector, r.Remaining, ok, err = Followed(ctx, tx, node)
+		return err
+	})
+	if err != nil {
+		return err
+	}
+	if ok {
+		s.cfg.Following(r.Redirector, r.Remaining)
+	}
+	return nil
+}
+
+// unfollow deletes every row naming node, as a Node yet to connect or as
+// its redirector, and answers the list of the redirector node followed.
+func unfollow(ctx context.Context, tx *storage.Tx[file], node ID) (Redirect, bool, error) {
+	redirector, remaining, ok, err := Followed(ctx, tx, node)
+	if err != nil {
+		return Redirect{}, false, err
+	}
+	if err := db.New(tx).DeleteFollowingOf(ctx, node); err != nil {
+		return Redirect{}, false, fmt.Errorf("delete the Nodes node %s redirects: %w", node, err)
+	}
+	return Redirect{Redirector: redirector, Remaining: remaining}, ok, nil
+}

@@ -93,8 +93,13 @@ type TopologyLink struct {
 
 func (s *Service) Topology(ctx context.Context) (Topology, error) {
 	board := s.Board()
-	t := Topology{At: time.Now(), Sentence: sentence(board)}
+	t := Topology{At: time.Now()}
 	err := s.cfg.Library.Read(ctx, func(ctx context.Context, r storage.Reader[file]) error {
+		rows, err := ListFollowing(ctx, r)
+		if err != nil {
+			return err
+		}
+		t.Sentence = sentence(board, rows)
 		for _, v := range board.nodes {
 			n, err := s.topologyNode(ctx, r, board, v)
 			if err != nil {
@@ -186,15 +191,24 @@ func (s *Service) linkTo(worker ID) TopologyLink {
 // the Roles the Controller covers in their place, and each Node draining,
 // writing off or keeping a Role. With nothing to say, it says every Node is
 // online.
-func sentence(b *Board) string {
+func sentence(b *Board, following []Following) string {
 	var parts []string
 	controller := ""
 	for _, v := range b.nodes {
 		if v.Controller {
 			controller = v.Name
-			continue
 		}
+	}
+	if len(following) > 0 {
+		parts = append(parts, followingWords(b, controller, following))
+	}
+	yet := map[ID]bool{}
+	for _, f := range following {
+		yet[f.Node] = true
+	}
+	for _, v := range b.nodes {
 		switch {
+		case v.Controller, yet[v.ID]:
 		case v.Settling:
 			parts = append(parts, v.Name+" is back online and takes new work again shortly.")
 		case v.Standing == Reconnecting:
@@ -238,6 +252,37 @@ func sentence(b *Board) string {
 		return "Both Nodes are online."
 	}
 	return "All " + strconv.Itoa(len(b.nodes)) + " Nodes are online."
+}
+
+// followingWords is the lead while Nodes are yet to connect after a
+// Controller change: how many Workers have, and which redirector to keep
+// running until the rest do.
+func followingWords(b *Board, controller string, following []Following) string {
+	workers := len(b.nodes) - 1
+	connected := workers - len(following)
+	have := "have"
+	if connected == 1 {
+		have = "has"
+	}
+	words := []string{fmt.Sprintf("%s is the Controller. %d of %d Workers %s connected to it.", controller, connected, workers, have)}
+	var redirectors []ID
+	yet := map[ID][]string{}
+	for _, f := range following {
+		if _, ok := yet[f.Redirector]; !ok {
+			redirectors = append(redirectors, f.Redirector)
+		}
+		v, _ := b.Node(f.Node)
+		yet[f.Redirector] = append(yet[f.Redirector], v.Name)
+	}
+	for _, r := range redirectors {
+		by, _ := b.Node(r)
+		connects := " connects."
+		if len(yet[r]) > 1 {
+			connects = " connect."
+		}
+		words = append(words, "Keep "+by.Name+" running until "+and(yet[r])+connects)
+	}
+	return strings.Join(words, " ")
 }
 
 // placeOf is "its" when the Roles the Controller covers belong to one
