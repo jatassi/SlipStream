@@ -9,6 +9,7 @@ import (
 
 	"github.com/jatassi/slipstream/internal/api"
 	"github.com/jatassi/slipstream/internal/handover"
+	"github.com/jatassi/slipstream/internal/identity"
 	"github.com/jatassi/slipstream/internal/role"
 )
 
@@ -143,12 +144,60 @@ type abandonInput struct {
 }
 
 // Routes registers the five operations. Each one answers not_built_yet
-// until the lane that builds it deletes its notyet file.
+// until the lane that builds it gives it a body.
 func Routes(r *api.Router, _ Node) {
 	o := r.Owner("handover", api.Confirmed)
-	previewHandover(o)
-	startHandover(o)
-	getHandover(o)
-	cancelHandover(o)
-	abandonHandover(o)
+	api.Register(o, api.Admin, api.Op{
+		ID:      "getHandoverPreview",
+		Method:  http.MethodGet,
+		Path:    "/nodes/{id}/handover/preview",
+		Summary: "Check whether a Worker can become the Controller, and what changes if it does",
+		Status:  http.StatusOK,
+		Errors:  []*api.Code{nodeNotFound},
+	}, func(context.Context, identity.Admin, *idInput) (*previewOutput, error) {
+		return nil, api.NotBuiltYet
+	})
+	api.Register(o, api.ReconfirmedSession, api.Op{
+		ID:      "startHandover",
+		Method:  http.MethodPost,
+		Path:    "/nodes/{id}/handover",
+		Summary: "Make a Worker the Controller. The Controller pauses and restarts to copy the library to it",
+		Status:  http.StatusAccepted,
+		Errors:  []*api.Code{api.LifecycleBusy, Refused.Code, nodeNotFound},
+	}, func(context.Context, identity.Admin, *startInput) (*startedOutput, error) {
+		return nil, api.NotBuiltYet
+	})
+	api.Register(o, api.Confirmed, api.Op{
+		ID:          "getHandover",
+		Method:      http.MethodGet,
+		Path:        "/handover",
+		Summary:     "Get the progress of the Controller change running on this Node. A Member gets its stage and when the pause should end",
+		Status:      http.StatusOK,
+		Errors:      []*api.Code{NotRunning},
+		WhileMoving: true,
+	}, func(context.Context, identity.Account, *struct{}) (*progressOutput, error) {
+		return nil, api.NotBuiltYet
+	})
+	api.Register(o, api.ReconfirmedSession, api.Op{
+		ID:          "cancelHandover",
+		Method:      http.MethodPost,
+		Path:        "/handover/cancel",
+		Summary:     "Cancel the Controller change before it commits. The Controller restarts as it was",
+		Status:      http.StatusAccepted,
+		Errors:      []*api.Code{Committed, NotRunning},
+		WhileMoving: true,
+	}, func(context.Context, identity.Admin, *struct{}) (*struct{}, error) {
+		return nil, api.NotBuiltYet
+	})
+	api.Register(o, api.ReconfirmedSession, api.Op{
+		ID:          "abandonHandover",
+		Method:      http.MethodPost,
+		Path:        "/handover/abandon",
+		Summary:     "Finish the Controller change without the other machine, once it hasn't been heard from for the wait. This machine restarts as the Controller",
+		Status:      http.StatusAccepted,
+		Errors:      []*api.Code{NotAbandonable, TypedMismatch, NotRunning},
+		WhileMoving: true,
+	}, func(context.Context, identity.Admin, *abandonInput) (*struct{}, error) {
+		return nil, api.NotBuiltYet
+	})
 }

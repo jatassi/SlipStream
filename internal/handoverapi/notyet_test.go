@@ -19,7 +19,7 @@ type idle struct{}
 func (idle) Handover() (handoverapi.Handover, bool) { return nil, false }
 
 // TestNotYetLedger lists every operation that answers not_built_yet. The
-// lane that builds an operation deletes its row with its notyet file.
+// lane that builds an operation deletes its row.
 func TestNotYetLedger(t *testing.T) {
 	lib := storagetest.Library(t, secret.Schema(), identity.Schema())
 	o := ownertest.Serve(t, lib, func(r *api.Router) { handoverapi.Routes(r, idle{}) })
