@@ -268,7 +268,7 @@ Host commands act on the Node whose data dir is `--data-dir`, else `SLIPSTREAM_D
 | `slipstream config unset <key>` | Removes a Node setting from `config.yaml`, so its default applies. |
 | `slipstream join [--node-port <port>] <code>` | Joins an Unclaimed Node, stopped or running, to the Controller a Join Code names, and prints the Controller and the name it joined as. `--node-port` first saves `link.listen` at that port in `config.yaml`. |
 | `slipstream backup` | Takes a Backup on the running Controller, checks that it opens, and prints its size and path. |
-| `slipstream restore [--passphrase-file <file>] [--old-controller-off] <backup>` | Restores a Backup. With no Node running it prepares the restore for the next start; with one running, that Node restarts to finish it. Without `--passphrase-file` it asks for the passphrase. |
+| `slipstream restore [--passphrase-file <file>] [--old-controller-off] [--remove <node>]... <backup>` | Restores a Backup. With no Node running it prepares the restore for the next start; with one running, that Node restarts to finish it. Without `--passphrase-file` it asks for the passphrase. A Backup of another machine needs `--old-controller-off`, and each `--remove` leaves out a Node the Backup lists. |
 | `slipstream update now --version <v>` | Installs version `<v>` on the running Controller, as Update now does. |
 | `slipstream update rollback [--version <v>]` | Rolls the Controller back to the version before the last update, running or stopped. Without `--version` it asks you to type the version. |
 | `slipstream node-address` | Prints the Node address, `SLN1-…`, that a Controller dials this Node at. |
