@@ -23,7 +23,7 @@ A_ONLY_DIRS = [".claude/rules", ".agents", ".grok", "docs/agents"]
 # Skills: every skill dir except the verify skill's code-read data.
 # Skill files that checks read: check-map reads the verify feature files,
 # vendor-synced compares web/vendor/anatomy with the anatomy skill's kit.
-KEEP = {"verify-slipstream": {"features", "bin"}, "anatomy": {"kit", "LICENSE"}}
+KEEP = {"verify-slipstream": {"features", "bin"}, "anatomy": {"kit", "LICENSE", "VENDORED.md", "scripts"}}
 B_ONLY_FILES = [
     "WRITING.md", "DESIGN.md", "PRODUCT.md",
     "internal/ports/README.md",

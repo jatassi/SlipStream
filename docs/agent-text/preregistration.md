@@ -21,7 +21,7 @@ Two text sets are under test:
 - **A-only set**: skills, `.claude/rules`, docs/agents, and the root AGENTS.md sections B drops.
 - **B-only set**: the domain docs C drops, and the root AGENTS.md sections C drops that B keeps.
 
-Held constant in every condition, because they are records for people or data that code reads, not instructions: docs/adr, docs/research, docs/install.md, docs/parity-matrix.md and docs/offline-boundaries.md (lints read both), GLOSSARY.md, recorded conformance findings, VENDORED.md files, testdata, the verify-slipstream feature files and `bin/` that `check-map.ts` reads, and the anatomy skill's `kit/` and LICENSE that the vendor-synced lint compares with `web/vendor/anatomy`. The transcript audit still reports whether any replicate opened them.
+Held constant in every condition, because they are records for people or data that code reads, not instructions: docs/adr, docs/research, docs/install.md, docs/parity-matrix.md and docs/offline-boundaries.md (lints read both), GLOSSARY.md, recorded conformance findings, VENDORED.md files, testdata, the verify-slipstream feature files and `bin/` that `check-map.ts` reads, and the anatomy skill's `kit/`, `scripts/`, LICENSE and VENDORED.md that the vendor-synced lint and the Diagram scripts read. The transcript audit still reports whether any replicate opened them.
 
 ## Tasks
 
