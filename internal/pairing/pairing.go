@@ -437,12 +437,17 @@ func (p *Pairing) Repairs(code joincode.Code) bool {
 // removed, and recording when it refuses one as a key it has no record
 // of, until it welcomes this Node again. Once the pinned Controller has
 // been out of reach for UnreachableAfter, from the start or since it was
-// last live, it opens the local page, and shuts it once it is live.
+// last live, it opens the local page, and shuts it once it is live. It
+// keeps the pinned Controller only once it follows the link, so no
+// refusal comes before it listens.
 func (p *Pairing) Run(ctx context.Context) error {
 	unreached := time.NewTimer(p.cfg.UnreachableAfter)
 	defer unreached.Stop()
 	waiting, open := true, false
 	changes := p.cfg.Link.Subscribe(ctx)
+	if rec := p.paired(); rec != nil {
+		p.cfg.Link.Keep(rec.Controller)
+	}
 	for {
 		select {
 		case c, ok := <-changes:

@@ -1649,7 +1649,6 @@ func (n *Node) startWorker(ctx context.Context) error {
 	if _, ok := side.Redirects(); ok {
 		n.claimed.Go("controller change redirects", moving.Redirector().Run)
 	}
-	n.link.Keep(controller)
 	n.claimed.Go("update follow", follower.Run)
 	n.claimed.Go("controller link", func(ctx context.Context) error { return n.feedController(ctx, controller.Key, changes) })
 	n.claimed.Go("pairing", side.Run)
