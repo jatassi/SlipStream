@@ -46,7 +46,7 @@ Steps:
   $FW exec $RUN -- $PW cli -s={runId}-admin-desktop click 'getByRole("checkbox", { name: "Pick The Quiet Orchard" })'
   $FW exec $RUN -- $PW cli -s={runId}-admin-desktop click 'getByRole("checkbox", { name: "Pick The Salt Road" })'
   $FW exec $RUN --proof bulk-edit/bulk-pick -- $PW cli -s={runId}-admin-desktop screenshot --filename={runDir}/proof/bulk-edit/bulk-pick/two-picked.png
-  $FW exec $RUN -- $PW cli -s={runId}-admin-desktop click 'getByRole("toolbar", { name: "Picked Works" }).getByRole("button", { name: "Monitor", exact: true })'
+  $FW exec $RUN -- $PW cli -s={runId}-admin-desktop click 'getByRole("toolbar", { name: "Selected Works" }).getByRole("button", { name: "Monitor", exact: true })'
   $FW exec $RUN --proof bulk-edit/bulk-monitor -- $PW cli -s={runId}-admin-desktop run-code 'async page => { await page.getByText("Monitored The Salt Road. The Quiet Orchard was already monitored.").waitFor({ timeout: 10000 }); }'
   $FW exec $RUN --proof bulk-edit/bulk-monitor -- curl -sS -H 'X-Api-Key: {apiKey}' '{nodes.home.url}/api/v1/library'
   ```
@@ -81,7 +81,7 @@ Steps:
 - **Refresh.** Choose `Refresh metadata`; the toast names both Works.
 
   ```sh
-  $FW exec $RUN -- $PW cli -s={runId}-admin-desktop click 'getByRole("toolbar", { name: "Picked Works" }).getByRole("button", { name: "Refresh metadata" })'
+  $FW exec $RUN -- $PW cli -s={runId}-admin-desktop click 'getByRole("toolbar", { name: "Selected Works" }).getByRole("button", { name: "Refresh metadata" })'
   $FW exec $RUN --proof bulk-edit/bulk-refresh -- $PW cli -s={runId}-admin-desktop screenshot --filename={runDir}/proof/bulk-edit/bulk-refresh/toast.png
   ```
 

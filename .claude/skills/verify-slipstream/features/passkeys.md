@@ -15,7 +15,7 @@ At an address that can hold one (a name, over HTTPS or at `localhost` and `*.loc
 
 - Desktop and phone: the prompt after signing in; Your Account at `/account` (the sidebar's `Account` menu, or `More` on the phone) and `/portal/account` for a Member; the sign-in page's `Sign in with a passkey`; the deep link `/account/passkeys/new`.
 - The signup and Reset flows' passkey step ([signup links](./signup-links.md)).
-- API: `POST /api/v1/passkeys/registration[/{ceremony}]`, `POST /api/v1/passkeys/assertion[/{ceremony}]`, `GET /api/v1/passkeys`, `PATCH` and `DELETE /api/v1/passkeys/{id}`, and `GET /api/v1/status` for `passkeys.available`.
+- API: `POST /api/v1/passkeys/registration` and `/{ceremony}` under it, `POST /api/v1/passkeys/assertion` and `/{ceremony}` under it, `GET /api/v1/passkeys`, `PATCH` and `DELETE /api/v1/passkeys/{id}`, and `GET /api/v1/status` for `passkeys.available`.
 
 ## Driving it with fakeworld and playwright cli
 
