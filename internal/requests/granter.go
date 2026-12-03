@@ -61,7 +61,7 @@ func (g granter) Describe(_ context.Context, _ storage.Reader[storage.Library], 
 }
 
 // Redeemed stores the grant as the new Account's request settings. A
-// limit of a type Members can no longer ask for is left out.
+// limit of a type Members can no longer request is left out.
 func (g granter) Redeemed(ctx context.Context, tx *storage.Tx[storage.Library], rd identity.Redemption) (func(context.Context), error) {
 	gr := rd.Grants.Requests
 	if gr == nil {
@@ -85,6 +85,11 @@ func (g granter) Redeemed(ctx context.Context, tx *storage.Tx[storage.Library], 
 	}
 	err = db.New(tx).RedeemMember(ctx, db.RedeemMemberParams{AccountID: rd.Account, AutoApprove: gr.AutoApprove, Limits: string(stored)})
 	return func(context.Context) {}, err
+}
+
+// Preview answers what a Signup link shows before the Account exists.
+func (g granter) Preview(context.Context, storage.Reader[storage.Library]) (identity.LinkPreview, error) {
+	return identity.LinkPreview{}, nil
 }
 
 func (g granter) Leaving(context.Context, identity.AccountID) (func(), error) { return func() {}, nil }

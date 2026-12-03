@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/jatassi/slipstream/internal/api"
+	"github.com/jatassi/slipstream/internal/files"
 	"github.com/jatassi/slipstream/internal/health"
 	"github.com/jatassi/slipstream/internal/live"
 	"github.com/jatassi/slipstream/internal/mediaservers"
@@ -22,7 +23,7 @@ import (
 var hubEvents = []live.Event{
 	mediaservers.ChangedEvent, mediaservers.SessionsChangedEvent, mediaservers.PlaysChangedEvent, mediaservers.UnhealthyEvent,
 	mediaservers.RecoveredEvent, mediaservers.ItemsFoundEvent, mediaservers.AccessChangedEvent,
-	mediaservers.MyAccessChangedEvent, roots.ChangedEvent, nodes.ChangedEvent,
+	mediaservers.MyAccessChangedEvent, roots.ChangedEvent, nodes.ChangedEvent, files.ReadyChangedEvent,
 }
 
 // Transition is one media-servers.unhealthy, or media-servers.recovered

@@ -5,11 +5,12 @@ import type { LiveEffects } from "./types";
 
 const everyRequestRead = everyPath(/^\/api\/v1\/requests(\/|$)/u);
 const everyAccountRequestRead = everyPath(/^\/api\/v1\/accounts\/[^/]+\/requests$/u);
-const everyMemberRequestRead = everyPath(/^\/api\/v1\/account\/requests(\/|$)/u);
+const memberRequestReads = everyPath(/^\/api\/v1\/account\/requests(\/(?!search$)[^/]+)?$/u);
 
 /**
  * An Admin's queue, counts, Home lines and each Account's use of its limit
- * follow requests.changed. A Member's reads follow the other two.
+ * follow requests.changed. A Member's Requests and status follow the other
+ * two, and a search never refetches, since each one spends a search.
  */
 export const requestEffects = {
   "requests.changed": (_data, { refresh }) => {
@@ -19,9 +20,13 @@ export const requestEffects = {
     refresh({ queryKey: getGetHomeQueryKey() });
   },
   "requests.my-changed": (_data, { refresh }) => {
-    refresh(everyMemberRequestRead);
+    refresh(memberRequestReads);
   },
   "requests.listed": (_data, { refresh }) => {
-    refresh(everyMemberRequestRead);
+    refresh(memberRequestReads);
   },
-} satisfies Pick<LiveEffects, "requests.changed" | "requests.my-changed" | "requests.listed">;
+  "files.ready-changed": () => {},
+} satisfies Pick<
+  LiveEffects,
+  "requests.changed" | "requests.my-changed" | "requests.listed" | "files.ready-changed"
+>;

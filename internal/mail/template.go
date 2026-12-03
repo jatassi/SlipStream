@@ -88,3 +88,10 @@ func htmlCallout(text string) htmltemplate.HTML {
 		`<td bgcolor="#fff4dc" style="background-color:#fff4dc;border-left:3px solid #e0a020;padding:12px 16px;color:#5c3d00;font-family:Helvetica,Arial,sans-serif;font-size:15px;line-height:22px;">` +
 		htmltemplate.HTMLEscapeString(text) + `</td></tr></table>`)
 }
+
+// Image is one picture in a message's images block, linked to nothing.
+type Image struct {
+	// URL is http or https.
+	URL string
+	Alt string
+}

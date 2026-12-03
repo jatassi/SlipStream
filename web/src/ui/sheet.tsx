@@ -12,6 +12,9 @@ export type SheetProps = Naming & {
    * a bar under it or a dialog's task on a phone.
    */
   fill?: boolean;
+  /** The sheet's own buttons, in its header at the top on both devices. */
+  actions?: ReactNode;
+  description?: string;
   trigger?: ReactElement;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
@@ -29,13 +32,24 @@ export const tones = { default: "text-text", danger: "text-bad-text" } as const;
 export type Tone = keyof typeof tones;
 
 /** The kit's sheet: from the right edge on desktop, from the bottom on a phone. */
-export function Sheet({ fill = false, trigger, title, label, children, ...root }: SheetProps) {
+export function Sheet({
+  fill = false,
+  trigger,
+  title,
+  label,
+  actions,
+  description,
+  children,
+  ...root
+}: SheetProps) {
   return (
     <KitSheet {...root} {...(fill && { defaultSnapPoint: 1 })}>
       {trigger && <SheetTrigger render={trigger} />}
       <SheetContent
         title={title ?? <span className="sr-only">{label}</span>}
         handleLabel={handleLabel}
+        description={description}
+        actions={actions}
       >
         <div className={`flex flex-col gap-2 ${fill ? "min-h-0 flex-1" : ""}`}>{children}</div>
       </SheetContent>

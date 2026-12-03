@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/jatassi/slipstream/internal/files"
+	"github.com/jatassi/slipstream/internal/identity"
 	"github.com/jatassi/slipstream/internal/mediaserverlink/link"
 	"github.com/jatassi/slipstream/internal/mediaservers/internal/db"
 	"github.com/jatassi/slipstream/internal/roots"
@@ -24,6 +25,22 @@ type OpenIn struct {
 	Label string
 	Name  string
 	URL   string
+}
+
+// OpenInFor is Open in as who sees it: the Admin's for an Admin, else the
+// Member variant. node maps its links to requests.OpenIn for
+// requests.Config.OpenIn. service.OpenIn stays the Admin's op.
+func (m *MediaServers) OpenInFor(ctx context.Context, who identity.AccountID, work works.WorkID) ([]OpenIn, error) {
+	var admin bool
+	err := m.cfg.Library.Read(ctx, func(ctx context.Context, r storage.Reader[storage.Library]) error {
+		c, err := identity.Contact(ctx, r, who)
+		admin = c.Admin
+		return err
+	})
+	if err != nil || !admin {
+		return nil, err
+	}
+	return service{m}.OpenIn(ctx, work)
 }
 
 // missedWait is how long a path a lookup found no item at goes unasked,

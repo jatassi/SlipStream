@@ -115,8 +115,8 @@ Steps:
 
 ## Gotchas
 
-- Sam's seeded Request spends one of his 2 movies this week, so a third movie he asks for waits Pending.
-- Each Content Type with many Items needs at least one pick: a series ask with no `levels` or `items` answers 422 `invalid`. Level keys are TVDB season ids, `<series id>` times 1000 plus the season number, as `getRequestable` lists them.
+- Sam's seeded Request spends one of his 2 movies this week, so a third movie he requests waits Pending.
+- Each Content Type with many Items needs at least one pick: a series Request with no `levels` or `items` answers 422 `invalid`. Level keys are TVDB season ids, `<series id>` times 1000 plus the season number, as `getMemberWork` lists them.
 - The Admin capture starts at launch; a Member's stream is captured only from `sse capture` on, so capture before the step whose events you read.
 - Backlog search and RSS sync are off, so only Requests and the Admin search. Approving searches at once unless it was by hand.
 - The browser tier's `web/e2e/requests.spec.ts` drives the queue, the sheet, by hand, batch deny, the Account section and the Signup link on both shells; `e2e/requests_test.go` drives a Member's auto-approval to Available.

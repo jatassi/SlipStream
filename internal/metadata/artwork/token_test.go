@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/jatassi/slipstream/internal/metadata/artwork"
+	"github.com/jatassi/slipstream/internal/storage"
 )
 
 var mine = artwork.NewMinter([]byte("mine"))
@@ -49,6 +50,30 @@ func TestATokenItDidntIssueIsForged(t *testing.T) {
 	} {
 		if got, err := mine.Open(token); !errors.Is(err, artwork.ErrForged) {
 			t.Errorf("Open(%s token %q) = %+v, %v; want ErrForged", name, token, got, err)
+		}
+	}
+}
+
+func TestABoundTokenOpensOnlyAsBound(t *testing.T) {
+	r := artwork.Ref{Source: "tmdb-images", Shape: artwork.ShapePoster, Path: "/a.jpg"}
+	link := storage.NewUUID()
+	bound := mine.Bound(link, r)
+	payload, _, _ := strings.Cut(bound, ".")
+	_, plainMAC, _ := strings.Cut(mine.Token(r), ".")
+	if to, got, err := mine.OpenBound(bound); err != nil || to != link || got != r {
+		t.Errorf("OpenBound(Bound(%v, %+v)) = %v, %+v, %v", link, r, to, got, err)
+	}
+	if got, err := mine.Open(bound); !errors.Is(err, artwork.ErrForged) {
+		t.Errorf("Open(a bound token) = %+v, %v; want ErrForged", got, err)
+	}
+	for name, token := range map[string]string{
+		"plain":                    mine.Token(r),
+		"another install's":        artwork.NewMinter([]byte("theirs")).Bound(link, r),
+		"bound, with a plain MAC":  payload + "." + plainMAC,
+		"bound, with no signature": payload,
+	} {
+		if to, got, err := mine.OpenBound(token); !errors.Is(err, artwork.ErrForged) {
+			t.Errorf("OpenBound(%s token) = %v, %+v, %v; want ErrForged", name, to, got, err)
 		}
 	}
 }

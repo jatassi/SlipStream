@@ -52,7 +52,7 @@ func Entries() []entry.Entry {
 }
 
 func renderMade(f Facts, _ entry.Context) entry.Message {
-	m := f.message(requesterOf(f)+" asked for "+f.Label, entry.Info)
+	m := f.message(requesterOf(f)+" requested "+f.Label, entry.Info)
 	m.Link = entry.Link{Path: "/requests/pending"}
 	return m
 }
@@ -60,7 +60,7 @@ func renderMade(f Facts, _ entry.Context) entry.Message {
 func renderAutoApproved(f Facts, _ entry.Context) entry.Message {
 	m := f.message("Approved "+requestOf(f)+" automatically", entry.Good)
 	if f.Approval == ByLibrary {
-		m.Lines = append(m.Lines, "Everything it asks for was already monitored.")
+		m.Lines = append(m.Lines, "Everything it requests was already monitored.")
 		return m
 	}
 	m.Lines = append(m.Lines, "It was within "+requesterOf(f)+"'s Request limit for the week.")
@@ -128,7 +128,7 @@ func renderDelayed(f Facts, _ entry.Context) entry.Message {
 func (f Facts) message(title string, tone entry.Tone) entry.Message {
 	m := entry.Message{Title: title, Tone: tone}
 	if len(f.Picks) > 0 {
-		m.Lines = []string{"Asked for " + picksWords(f.Picks) + "."}
+		m.Lines = []string{"Requested " + picksWords(f.Picks) + "."}
 	}
 	if f.Work != nil {
 		m.Link = entry.WorkLink(*f.Work)

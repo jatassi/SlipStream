@@ -1,6 +1,6 @@
 import { type ToastSpec, toast as kitToast } from "@jatassi/kit";
 
-export type ToastKind = "done" | "fail";
+export type ToastKind = "done" | "info" | "fail";
 
 export type ToastOptions = {
   action?: { label: string; onClick: () => void };
@@ -9,6 +9,7 @@ export type ToastOptions = {
 
 const words: Record<ToastKind, (message: string) => ToastSpec> = {
   done: (message) => ({ title: message, status: "ok" }),
+  info: (message) => ({ title: message, status: "info" }),
   fail: (message) => ({ title: "Failed", description: message, status: "bad" }),
 };
 

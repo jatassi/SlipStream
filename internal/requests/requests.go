@@ -1,6 +1,7 @@
 package requests
 
 import (
+	"context"
 	"log/slog"
 	"sync/atomic"
 	"time"
@@ -8,10 +9,13 @@ import (
 	"github.com/jatassi/slipstream/internal/files"
 	"github.com/jatassi/slipstream/internal/grabs"
 	"github.com/jatassi/slipstream/internal/history/entry"
+	"github.com/jatassi/slipstream/internal/identity"
 	"github.com/jatassi/slipstream/internal/library"
 	"github.com/jatassi/slipstream/internal/live"
+	"github.com/jatassi/slipstream/internal/mail"
 	"github.com/jatassi/slipstream/internal/requests/internal/stage"
 	"github.com/jatassi/slipstream/internal/storage"
+	"github.com/jatassi/slipstream/internal/targets"
 	"github.com/jatassi/slipstream/internal/works"
 )
 
@@ -37,9 +41,28 @@ type Config struct {
 	// ReadHook, when set, runs before each pass's read and fails the pass
 	// with its error. Only tests set it.
 	ReadHook func() error
+	// Outbox posts the ready-to-watch email after a pass commits.
+	Outbox *mail.Outbox
+	// OpenIn is Open in as one Account sees it: the Admin's for an Admin,
+	// the Member variant otherwise. Bound in node to
+	// (*mediaservers.MediaServers).OpenInFor through a map of its links,
+	// so requests never imports mediaservers.
+	OpenIn OpenInFunc
+	// Targets names the library's cuts (CutsIn) for a Member read.
+	Targets *targets.Targets
 }
 
-// Requests is the Controller's Requests: what Members ask for, and the
+type OpenInFunc func(ctx context.Context, who identity.AccountID, work works.WorkID) ([]OpenIn, error)
+
+// OpenIn is one link to play a Work in a Media Server's app.
+type OpenIn struct {
+	Server string
+	// App is the kind's product name, such as Plex.
+	App string
+	URL string
+}
+
+// Requests is the Controller's Requests: what Members request, and the
 // Admin decisions on them.
 type Requests struct {
 	cfg      Config
@@ -59,7 +82,10 @@ func New(cfg Config) *Requests {
 }
 
 // Carried is what a restore keeps of the replaced library.
-var Carried = []storage.Carry{{Table: "requests_member", Key: "account_id"}}
+var Carried = []storage.Carry{
+	{Table: "requests_member", Key: "account_id"},
+	{Table: "requests_member_settings", Key: "account_id"},
+}
 
 // The stage vocabulary the API words, re-exported because requestsapi
 // can't import requests/internal/stage.

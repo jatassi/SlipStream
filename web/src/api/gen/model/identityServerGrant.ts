@@ -3,4 +3,6 @@ export interface IdentityServerGrant {
   plexHome?: boolean;
   /** A Media Server shown to Members */
   server: string;
+  /** Plex only: share the library as soon as the Member signs in to Plex */
+  shareAtSignIn?: boolean;
 }

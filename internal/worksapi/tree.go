@@ -13,6 +13,12 @@ import (
 
 type fieldValue struct{}
 
+// Field and Rating are exported for the Member's Work read.
+type (
+	Field  = api.OneOf[fieldValue]
+	Rating = rating
+)
+
 func (fieldValue) Variants() (discriminator string, variants []any) {
 	return "kind", []any{textValue{}, numberValue{}, dateValue{}, durationValue{}, textsValue{}, peopleValue{}, linkValue{}}
 }

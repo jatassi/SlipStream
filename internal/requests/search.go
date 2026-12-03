@@ -20,30 +20,40 @@ const (
 	AvailabilityPlayable
 )
 
-// Brief is the active Request a search result or a covered pick names.
-type Brief struct {
-	ID        ID
-	Stage     Stage
-	Mine      bool
-	Following bool
+type Searching struct {
+	// Type is nil for every requestable type that is on.
+	Type  *works.TypeID
+	Query string
 }
 
-// Found is one search result with what the library has of it.
 type Found struct {
-	Candidate    works.Candidate
-	Availability Availability
-	// Request is nil when no active Request names it.
-	Request *Brief
+	Ref       WorkRef
+	Candidate works.Candidate
+	Standing  Standing
 }
 
-func (s *Requests) Search(ctx context.Context, by identity.Account, t works.TypeID, query string) ([]Found, error) {
+type Searched struct {
+	// Found is by type in status order, catalog order within a type.
+	Found []Found
+	// Missing are the types whose catalog failed while another answered.
+	Missing []works.TypeID
+}
+
+// Search errors: ErrNotRequestable (the type is off, or none is on),
+// *TooOftenError, and works.ErrUnavailable or works.ErrRefused when every
+// type's catalog failed.
+func (s *Requests) Search(ctx context.Context, by identity.Account, in Searching) (Searched, error) {
+	if in.Type == nil {
+		return Searched{}, ErrNotRequestable
+	}
+	t := *in.Type
 	snap, err := s.asking(ctx, by, t)
 	if err != nil {
-		return nil, err
+		return Searched{}, err
 	}
-	cands, err := s.cfg.Works.SearchForMember(ctx, by, t, query)
+	cands, err := s.cfg.Works.SearchForMember(ctx, by, t, in.Query)
 	if err != nil {
-		return nil, err
+		return Searched{}, err
 	}
 	var held []works.WorkID
 	for _, c := range cands {
@@ -66,11 +76,15 @@ func (s *Requests) Search(ctx context.Context, by identity.Account, t works.Type
 				return err
 			}
 			w, inLibrary := ready[c.WorkID]
-			out[i] = Found{Candidate: c, Availability: availabilityOf(w, inLibrary, len(active) > 0), Request: snap.brief(active, by.Profile().ID)}
+			out[i] = Found{Ref: WorkRef{Type: t, Key: c.Key}, Candidate: c, Standing: Standing{
+				Work:         c.WorkID,
+				Availability: availabilityOf(w, inLibrary, len(active) > 0),
+				Request:      snap.brief(active, by.Profile().ID),
+			}}
 		}
 		return nil
 	})
-	return out, err
+	return Searched{Found: out}, err
 }
 
 // asking waits for the first pass, then checks that by may ask for t now

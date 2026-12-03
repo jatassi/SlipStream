@@ -51,7 +51,7 @@ func (m memberUse) of(ct string) (typeUse, bool) {
 	return m.Types[i], true
 }
 
-// A Signup link refuses a request grant for a type Members can't ask for
+// A Signup link refuses a request grant for a type Members can't request
 // or a weekly limit outside 0 to 100, and Send again keeps the grant.
 func TestSignupLinkRequestGrants(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {

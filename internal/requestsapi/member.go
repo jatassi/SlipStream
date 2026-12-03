@@ -19,7 +19,10 @@ func getMyRequestsStatus(n Owner) func(context.Context, identity.Account, *struc
 		if err != nil {
 			return nil, answer(err)
 		}
-		out := memberStatus{Open: st.Open, AutoApprove: st.AutoApprove, Zone: zoneName(st.Zone), Types: make([]memberTypeUse, len(st.Types))}
+		out := memberStatus{
+			Open: st.Open, AutoApprove: st.AutoApprove, Zone: zoneName(st.Zone), Types: make([]memberTypeUse, len(st.Types)),
+			EmailWhenReady: st.EmailWhenReady, MailSetUp: st.MailSetUp,
+		}
 		for i, t := range st.Types {
 			out.Types[i] = memberTypeUse{
 				ContentType: string(t.Type), Noun: noun{One: t.Noun.One, Many: t.Noun.Many},
@@ -27,6 +30,15 @@ func getMyRequestsStatus(n Owner) func(context.Context, identity.Account, *struc
 			}
 		}
 		return &statusOutput{Body: out}, nil
+	}
+}
+
+func setMyRequestEmails(n Owner) func(context.Context, identity.Account, *emailsInput) (*struct{}, error) {
+	return func(ctx context.Context, by identity.Account, in *emailsInput) (*struct{}, error) {
+		if err := owned(n).SetEmails(ctx, by, in.Body.On); err != nil {
+			return nil, answer(err)
+		}
+		return &struct{}{}, nil
 	}
 }
 

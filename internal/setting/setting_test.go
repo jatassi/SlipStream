@@ -170,7 +170,7 @@ func TestFieldReportsIsDefault(t *testing.T) {
 		},
 		{
 			"a limit set to no limit", weeklyLimit.Field(&setting.LimitValue{NoLimit: true}),
-			`{"key":"requests.limit.feature","label":"Features a week","source":"database","applies":"live","isDefault":false,"pendingRestart":false,"kind":"limit","value":{"count":0,"noLimit":true},"running":{"count":0,"noLimit":true},"default":{"count":5},"min":0,"max":100,"unit":{"one":"feature","many":"features"},"zero":"Always ask me"}`,
+			`{"key":"requests.limit.feature","label":"Features a week","source":"database","applies":"live","isDefault":false,"pendingRestart":false,"kind":"limit","value":{"count":0,"noLimit":true},"running":{"count":0,"noLimit":true},"default":{"count":5},"min":0,"max":100,"unit":{"one":"feature","many":"features"},"zero":"Approve each one myself"}`,
 		},
 		{
 			"a listen address on this machine only", webListen.Field(ptr(netip.MustParseAddrPort("[::1]:9000"))),
@@ -343,7 +343,7 @@ func TestParseJSONReadsEachKindsWireValue(t *testing.T) {
 var weeklyLimit = setting.Limit{
 	Key: "requests.limit.feature", Label: "Features a week",
 	Default: setting.LimitValue{Count: 5}, Min: 0, Max: 100,
-	Unit: setting.Noun{One: "feature", Many: "features"}, Zero: "Always ask me",
+	Unit: setting.Noun{One: "feature", Many: "features"}, Zero: "Approve each one myself",
 }
 
 func TestLimitParse(t *testing.T) {

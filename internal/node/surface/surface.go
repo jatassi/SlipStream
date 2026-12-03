@@ -114,6 +114,7 @@ var Events = []live.Event{
 	trackers.SeedingChangedEvent,
 	files.ChangedEvent,
 	files.MovedEvent,
+	files.ReadyChangedEvent,
 	naming.ChangedEvent,
 	imports.ChangedEvent,
 	moves.ChangedEvent,

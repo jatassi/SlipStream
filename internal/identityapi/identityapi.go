@@ -485,6 +485,15 @@ func Routes(r *api.Router, lib Library) {
 		Status:  http.StatusOK,
 	}, viewLink(lib, identity.SignupLink))
 
+	api.RegisterImage(o, api.Public, api.Op{
+		ID:      "getSignupPoster",
+		Method:  http.MethodGet,
+		Path:    "/signup-links/posters/{token}",
+		Summary: "Get a poster a Signup link's page shows",
+		Status:  http.StatusOK,
+		Errors:  []*api.Code{posterNotFound},
+	}, getSignupPoster(lib))
+
 	api.Register(o, api.Public, api.Op{
 		ID:      "redeemSignupLink",
 		Method:  http.MethodPost,

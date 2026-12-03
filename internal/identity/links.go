@@ -10,6 +10,7 @@ import (
 
 	"github.com/jatassi/slipstream/internal/identity/internal/db"
 	"github.com/jatassi/slipstream/internal/mail"
+	"github.com/jatassi/slipstream/internal/metadata/artwork"
 	"github.com/jatassi/slipstream/internal/secret"
 	"github.com/jatassi/slipstream/internal/storage"
 )
@@ -83,6 +84,7 @@ var (
 	ErrAccountExists = errors.New("identity: an Account has that email")
 	ErrEmailTaken    = errors.New("identity: another Account has that email")
 	ErrNoLink        = errors.New("identity: no pending Signup link has that id")
+	ErrLinkDead      = errors.New("identity: the link was used, expired or withdrawn")
 )
 
 func deadOf(row db.IdentityLink, issuer string, now time.Time) *DeadError {
@@ -107,14 +109,24 @@ func linkOf(r db.GetLinkByHashRow) db.IdentityLink {
 	}
 }
 
-// LiveLink is what a link's page shows before it is used. Offers is set
-// for Signup links only.
+// LiveLink is what a link's page shows before it is used. Offers,
+// Preview and Posters are set for Signup links only.
 type LiveLink struct {
 	AdminName  string
 	Email      string
 	ServerName string
 	ExpiresAt  time.Time
 	Offers     *Described
+	Preview    *LinkPreview
+	// Posters are artwork tokens bound to the link's id, one per Preview
+	// poster.
+	Posters []string
+}
+
+// Poster opens a bound poster token and answers its ref while the link is
+// live: ErrLinkDead (used, expired or withdrawn) or artwork.ErrForged.
+func (s *Service) Poster(context.Context, string) (artwork.Ref, error) {
+	return artwork.Ref{}, ErrLinkDead
 }
 
 // Link answers the by-token GET for kind: the live link, or *DeadError.

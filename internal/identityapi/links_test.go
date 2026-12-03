@@ -139,7 +139,7 @@ func TestASignupLinksLife(t *testing.T) {
 		t.Fatalf("the Signup email doesn't say the link works until %s in the Node's zone:\n%s", expires, invite.Text)
 	}
 	offered := func(id storage.UUID, name, kind string, shown, plexHome bool) string {
-		return fmt.Sprintf(`{"server":%q,"name":%q,"kind":%q,"present":true,"shown":%t,"plexHome":%t}`, id.String(), name, kind, shown, plexHome)
+		return fmt.Sprintf(`{"server":%q,"name":%q,"kind":%q,"present":true,"shown":%t,"plexHome":%t,"shareAtSignIn":false}`, id.String(), name, kind, shown, plexHome)
 	}
 	n.grants.change(cellar, func(s *server) { s.shown = false })
 	expect(t, n.as(a, http.MethodGet, "/api/v1/signup-links/"+first.Link.ID, ""), 200,

@@ -41,9 +41,14 @@ type Timings struct {
 	// again after a move or removal failed.
 	RetryMin time.Duration `yaml:"retry_min"`
 	RetryMax time.Duration `yaml:"retry_max"`
+	// ReadyCoalesce gathers readiness changes into one files.ready-changed.
+	// Config only: it paces an internal signal.
+	ReadyCoalesce time.Duration `yaml:"ready_coalesce"`
 }
 
-func DefaultTimings() Timings { return Timings{RetryMin: time.Second, RetryMax: time.Minute} }
+func DefaultTimings() Timings {
+	return Timings{RetryMin: time.Second, RetryMax: time.Minute, ReadyCoalesce: 2 * time.Second}
+}
 
 // Poke has the disk queue run soon: a commit that queued disk work calls
 // it once the Write returns.

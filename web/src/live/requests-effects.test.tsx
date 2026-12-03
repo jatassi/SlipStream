@@ -9,6 +9,7 @@ import {
   getListMyRequestsQueryKey,
   getListRequestUsageQueryKey,
   getListRequestsQueryKey,
+  getSearchRequestableQueryKey,
 } from "../api/gen/query/requests/requests";
 import { getGetCountsQueryKey } from "../api/gen/query/shell/shell";
 import { liveServer, seeded, synced } from "../test/live-server";
@@ -45,12 +46,14 @@ test.each([
     status: getGetMyRequestsStatusQueryKey(),
     mine: getListMyRequestsQueryKey({ scope: "mine" }),
     one: getGetMyRequestQueryKey(request),
+    search: getSearchRequestableQueryKey({ query: "salt" }),
   });
 
   server.clients[0]?.send({ event: c.event, data: {} });
   const want = {
     ...Object.fromEntries(Object.keys(admin).map((k) => [k, c.admin])),
     ...Object.fromEntries(Object.keys(member).map((k) => [k, c.member])),
+    search: false,
   };
   await expect.poll(invalidated).toEqual(want);
 });

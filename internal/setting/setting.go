@@ -203,7 +203,7 @@ func (c Count) Field(override *int64) CountField {
 func (c Count) Check() error { return checkRange(c.Key, c.Default, c.Min, c.Max, 1) }
 
 // Limit is a count from Min to Max or No limit, its own choice. Zero is the
-// words for 0, such as Always ask me.
+// words for 0, such as Approve each one myself.
 type Limit struct {
 	Key, Label string
 	Default    LimitValue
