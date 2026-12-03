@@ -9,16 +9,32 @@ const volumes = (...numbers: number[]) =>
   numbers.map((number) => ({ key: `v${number}`, label: `Volume ${number}`, number }));
 
 test.each<[string, RequestsReady, string]>([
-  ["one level", { levels: volumes(2), items: 0, playable: 0, released: 0 }, "Volume 2 ready to watch"],
-  ["a run of two", { levels: volumes(1, 2), items: 0, playable: 0, released: 0 }, "Volumes 1 and 2 ready to watch"],
-  ["a run of three", { levels: volumes(3, 1, 2), items: 0, playable: 0, released: 0 }, "Volumes 1 to 3 ready to watch"],
+  [
+    "one level",
+    { levels: volumes(2), items: 0, playable: 0, released: 0 },
+    "Volume 2 ready to watch",
+  ],
+  [
+    "a run of two",
+    { levels: volumes(1, 2), items: 0, playable: 0, released: 0 },
+    "Volumes 1 and 2 ready to watch",
+  ],
+  [
+    "a run of three",
+    { levels: volumes(3, 1, 2), items: 0, playable: 0, released: 0 },
+    "Volumes 1 to 3 ready to watch",
+  ],
   [
     "a run and one apart",
     { levels: volumes(1, 2, 3, 5), items: 0, playable: 0, released: 0 },
     "Volumes 1 to 3 and 5 ready to watch",
   ],
   ["Items alone", { levels: [], items: 8, playable: 0, released: 0 }, "8 stories ready to watch"],
-  ["levels and Items", { levels: volumes(1), items: 1, playable: 0, released: 0 }, "Volume 1 and 1 story ready to watch"],
+  [
+    "levels and Items",
+    { levels: volumes(1), items: 1, playable: 0, released: 0 },
+    "Volume 1 and 1 story ready to watch",
+  ],
   [
     "a named level",
     { levels: [{ key: "x", label: "Extras", number: 0 }], items: 0, playable: 0, released: 0 },

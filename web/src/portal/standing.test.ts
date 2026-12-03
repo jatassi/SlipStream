@@ -69,7 +69,12 @@ const own = (over: Partial<RequestsMemberRequest>): MineIndex =>
     ],
   ]);
 
-const ready = { levels: [{ key: "v1", label: "Volume 1", number: 1 }], items: 0, playable: 0, released: 0 };
+const ready = {
+  levels: [{ key: "v1", label: "Volume 1", number: 1 }],
+  items: 0,
+  playable: 0,
+  released: 0,
+};
 
 test.each<[string, RequestsStanding, MineIndex, Place]>([
   [
