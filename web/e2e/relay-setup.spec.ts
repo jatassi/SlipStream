@@ -62,12 +62,12 @@ async function relayBothRoutes(page: Page) {
 }
 
 /**
- * SlipStream adds the relay's URL to Plex's custom server access URLs, then
- * the Admin gets the certificate and uses the name as the Address.
+ * SlipStream adds the relay's URL to Plex's custom server access URLs once
+ * Plex goes through the relay, then the Admin gets the certificate and uses
+ * the name as the Address.
  */
 async function finish(world: World, dialog: Locator) {
   const steps = dialog.getByRole("list", { name: "Set up a Relay Node" });
-  await dialog.getByRole("button", { name: "Add it", exact: true }).click();
   await expect(steps.getByRole("listitem").filter({ hasText: "Add it to Plex" })).toContainText(
     ", done:",
     settled,
