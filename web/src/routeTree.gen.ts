@@ -35,7 +35,6 @@ import { Route as AppTasksRouteRouteImport } from "./routes/_app/tasks/route";
 import { Route as PortalIndexRouteImport } from "./routes/portal/index";
 import { Route as PortalSplatRouteImport } from "./routes/portal/$";
 import { Route as PortalAccountRouteImport } from "./routes/portal/account";
-import { Route as PortalRequestsRouteImport } from "./routes/portal/requests";
 import { Route as PortalSearchRouteImport } from "./routes/portal/search";
 import { Route as SetupStepRouteImport } from "./routes/setup_.$step";
 import { Route as WelcomeStepRouteImport } from "./routes/welcome.$step";
@@ -68,6 +67,8 @@ import { Route as AppTasksIndexRouteImport } from "./routes/_app/tasks/index";
 import { Route as AppTasksTaskIdRouteImport } from "./routes/_app/tasks/$taskId";
 import { Route as AppWorksWorkIdRouteImport } from "./routes/_app/works/$workId";
 import { Route as AccountPasskeysNewRouteImport } from "./routes/account.passkeys.new";
+import { Route as PortalRequestsIndexRouteImport } from "./routes/portal/requests.index";
+import { Route as PortalRequestsIdRouteImport } from "./routes/portal/requests.$id";
 import { Route as AppActivityTorrentsTorrentIdRouteImport } from "./routes/_app/activity/torrents.$torrentId";
 import { Route as AppLibraryCalendarContentTypeRouteImport } from "./routes/_app/library/calendar_.$contentType";
 import { Route as AppLibraryPendingImportIdRouteImport } from "./routes/_app/library/pending_.$importId";
@@ -94,6 +95,7 @@ import { Route as AppSettingsProfilesNewRouteImport } from "./routes/_app/settin
 import { Route as AppSettingsTargetsTargetIdRouteImport } from "./routes/_app/settings/targets.$targetId";
 import { Route as AppSettingsTargetsNewRouteImport } from "./routes/_app/settings/targets.new";
 import { Route as AppSettingsTrackersTrackerIdRouteRouteImport } from "./routes/_app/settings/trackers.$trackerId/route";
+import { Route as PortalWorksContentTypeKeyRouteImport } from "./routes/portal/works.$contentType.$key";
 import { Route as AppSettingsIndexersNewIndexRouteImport } from "./routes/_app/settings/indexers.new.index";
 import { Route as AppSettingsIndexersNewCustomRouteImport } from "./routes/_app/settings/indexers.new.custom";
 import { Route as AppSettingsIndexersNewRssRouteImport } from "./routes/_app/settings/indexers.new.rss";
@@ -239,11 +241,6 @@ const PortalSplatRoute = PortalSplatRouteImport.update({
 const PortalAccountRoute = PortalAccountRouteImport.update({
   id: "/account",
   path: "/account",
-  getParentRoute: () => PortalRoute,
-} as any);
-const PortalRequestsRoute = PortalRequestsRouteImport.update({
-  id: "/requests",
-  path: "/requests",
   getParentRoute: () => PortalRoute,
 } as any);
 const PortalSearchRoute = PortalSearchRouteImport.update({
@@ -406,6 +403,16 @@ const AccountPasskeysNewRoute = AccountPasskeysNewRouteImport.update({
   path: "/account/passkeys/new",
   getParentRoute: () => rootRouteImport,
 } as any);
+const PortalRequestsIndexRoute = PortalRequestsIndexRouteImport.update({
+  id: "/requests/",
+  path: "/requests/",
+  getParentRoute: () => PortalRoute,
+} as any);
+const PortalRequestsIdRoute = PortalRequestsIdRouteImport.update({
+  id: "/requests/$id",
+  path: "/requests/$id",
+  getParentRoute: () => PortalRoute,
+} as any);
 const AppActivityTorrentsTorrentIdRoute =
   AppActivityTorrentsTorrentIdRouteImport.update({
     id: "/$torrentId",
@@ -551,6 +558,12 @@ const AppSettingsTrackersTrackerIdRouteRoute =
     path: "/settings/trackers/$trackerId",
     getParentRoute: () => AppRoute,
   } as any);
+const PortalWorksContentTypeKeyRoute =
+  PortalWorksContentTypeKeyRouteImport.update({
+    id: "/works/$contentType/$key",
+    path: "/works/$contentType/$key",
+    getParentRoute: () => PortalRoute,
+  } as any);
 const AppSettingsIndexersNewIndexRoute =
   AppSettingsIndexersNewIndexRouteImport.update({
     id: "/settings/indexers/new/",
@@ -678,7 +691,6 @@ export interface FileRoutesByFullPath {
   "/system": typeof AppSystemRoute;
   "/portal/$": typeof PortalSplatRoute;
   "/portal/account": typeof PortalAccountRoute;
-  "/portal/requests": typeof PortalRequestsRoute;
   "/portal/search": typeof PortalSearchRoute;
   "/setup/$step": typeof SetupStepRoute;
   "/welcome/$step": typeof WelcomeStepRoute;
@@ -704,6 +716,7 @@ export interface FileRoutesByFullPath {
   "/tasks/$taskId": typeof AppTasksTaskIdRoute;
   "/works/$workId": typeof AppWorksWorkIdRoute;
   "/account/passkeys/new": typeof AccountPasskeysNewRoute;
+  "/portal/requests/$id": typeof PortalRequestsIdRoute;
   "/accounts/": typeof AppAccountsIndexRoute;
   "/activity/": typeof AppActivityIndexRoute;
   "/library/": typeof AppLibraryIndexRoute;
@@ -712,6 +725,7 @@ export interface FileRoutesByFullPath {
   "/requests/": typeof AppRequestsIndexRoute;
   "/settings/": typeof AppSettingsIndexRoute;
   "/tasks/": typeof AppTasksIndexRoute;
+  "/portal/requests/": typeof PortalRequestsIndexRoute;
   "/settings/media-servers/$serverId": typeof AppSettingsMediaServersServerIdRouteRouteWithChildren;
   "/settings/trackers/$trackerId": typeof AppSettingsTrackersTrackerIdRouteRouteWithChildren;
   "/activity/torrents/$torrentId": typeof AppActivityTorrentsTorrentIdRoute;
@@ -737,6 +751,7 @@ export interface FileRoutesByFullPath {
   "/settings/profiles/new": typeof AppSettingsProfilesNewRoute;
   "/settings/targets/$targetId": typeof AppSettingsTargetsTargetIdRoute;
   "/settings/targets/new": typeof AppSettingsTargetsNewRoute;
+  "/portal/works/$contentType/$key": typeof PortalWorksContentTypeKeyRoute;
   "/nodes/$nodeId/": typeof AppNodesNodeIdIndexRoute;
   "/settings/indexers/new/custom": typeof AppSettingsIndexersNewCustomRoute;
   "/settings/indexers/new/rss": typeof AppSettingsIndexersNewRssRoute;
@@ -773,7 +788,6 @@ export interface FileRoutesByTo {
   "/system": typeof AppSystemRoute;
   "/portal/$": typeof PortalSplatRoute;
   "/portal/account": typeof PortalAccountRoute;
-  "/portal/requests": typeof PortalRequestsRoute;
   "/portal/search": typeof PortalSearchRoute;
   "/setup/$step": typeof SetupStepRoute;
   "/welcome/$step": typeof WelcomeStepRoute;
@@ -799,6 +813,7 @@ export interface FileRoutesByTo {
   "/tasks/$taskId": typeof AppTasksTaskIdRoute;
   "/works/$workId": typeof AppWorksWorkIdRoute;
   "/account/passkeys/new": typeof AccountPasskeysNewRoute;
+  "/portal/requests/$id": typeof PortalRequestsIdRoute;
   "/accounts": typeof AppAccountsIndexRoute;
   "/activity": typeof AppActivityIndexRoute;
   "/library": typeof AppLibraryIndexRoute;
@@ -807,6 +822,7 @@ export interface FileRoutesByTo {
   "/requests": typeof AppRequestsIndexRoute;
   "/settings": typeof AppSettingsIndexRoute;
   "/tasks": typeof AppTasksIndexRoute;
+  "/portal/requests": typeof PortalRequestsIndexRoute;
   "/settings/trackers/$trackerId": typeof AppSettingsTrackersTrackerIdTorrentsIndexRoute;
   "/activity/torrents/$torrentId": typeof AppActivityTorrentsTorrentIdRoute;
   "/library/calendar/$contentType": typeof AppLibraryCalendarContentTypeRoute;
@@ -831,6 +847,7 @@ export interface FileRoutesByTo {
   "/settings/profiles/new": typeof AppSettingsProfilesNewRoute;
   "/settings/targets/$targetId": typeof AppSettingsTargetsTargetIdRoute;
   "/settings/targets/new": typeof AppSettingsTargetsNewRoute;
+  "/portal/works/$contentType/$key": typeof PortalWorksContentTypeKeyRoute;
   "/nodes/$nodeId": typeof AppNodesNodeIdIndexRoute;
   "/settings/indexers/new/custom": typeof AppSettingsIndexersNewCustomRoute;
   "/settings/indexers/new/rss": typeof AppSettingsIndexersNewRssRoute;
@@ -874,7 +891,6 @@ export interface FileRoutesById {
   "/_app/system": typeof AppSystemRoute;
   "/portal/$": typeof PortalSplatRoute;
   "/portal/account": typeof PortalAccountRoute;
-  "/portal/requests": typeof PortalRequestsRoute;
   "/portal/search": typeof PortalSearchRoute;
   "/setup_/$step": typeof SetupStepRoute;
   "/welcome/$step": typeof WelcomeStepRoute;
@@ -901,6 +917,7 @@ export interface FileRoutesById {
   "/_app/tasks/$taskId": typeof AppTasksTaskIdRoute;
   "/_app/works/$workId": typeof AppWorksWorkIdRoute;
   "/account/passkeys/new": typeof AccountPasskeysNewRoute;
+  "/portal/requests/$id": typeof PortalRequestsIdRoute;
   "/_app/accounts/": typeof AppAccountsIndexRoute;
   "/_app/activity/": typeof AppActivityIndexRoute;
   "/_app/library/": typeof AppLibraryIndexRoute;
@@ -909,6 +926,7 @@ export interface FileRoutesById {
   "/_app/requests/": typeof AppRequestsIndexRoute;
   "/_app/settings/": typeof AppSettingsIndexRoute;
   "/_app/tasks/": typeof AppTasksIndexRoute;
+  "/portal/requests/": typeof PortalRequestsIndexRoute;
   "/_app/settings/media-servers/$serverId": typeof AppSettingsMediaServersServerIdRouteRouteWithChildren;
   "/_app/settings/trackers/$trackerId": typeof AppSettingsTrackersTrackerIdRouteRouteWithChildren;
   "/_app/activity/torrents/$torrentId": typeof AppActivityTorrentsTorrentIdRoute;
@@ -934,6 +952,7 @@ export interface FileRoutesById {
   "/_app/settings/profiles/new": typeof AppSettingsProfilesNewRoute;
   "/_app/settings/targets/$targetId": typeof AppSettingsTargetsTargetIdRoute;
   "/_app/settings/targets/new": typeof AppSettingsTargetsNewRoute;
+  "/portal/works/$contentType/$key": typeof PortalWorksContentTypeKeyRoute;
   "/_app/nodes/$nodeId/": typeof AppNodesNodeIdIndexRoute;
   "/_app/settings/trackers/$trackerId/_torrents": typeof AppSettingsTrackersTrackerIdTorrentsRouteRouteWithChildren;
   "/_app/settings/indexers/new/custom": typeof AppSettingsIndexersNewCustomRoute;
@@ -980,7 +999,6 @@ export interface FileRouteTypes {
     | "/system"
     | "/portal/$"
     | "/portal/account"
-    | "/portal/requests"
     | "/portal/search"
     | "/setup/$step"
     | "/welcome/$step"
@@ -1006,6 +1024,7 @@ export interface FileRouteTypes {
     | "/tasks/$taskId"
     | "/works/$workId"
     | "/account/passkeys/new"
+    | "/portal/requests/$id"
     | "/accounts/"
     | "/activity/"
     | "/library/"
@@ -1014,6 +1033,7 @@ export interface FileRouteTypes {
     | "/requests/"
     | "/settings/"
     | "/tasks/"
+    | "/portal/requests/"
     | "/settings/media-servers/$serverId"
     | "/settings/trackers/$trackerId"
     | "/activity/torrents/$torrentId"
@@ -1039,6 +1059,7 @@ export interface FileRouteTypes {
     | "/settings/profiles/new"
     | "/settings/targets/$targetId"
     | "/settings/targets/new"
+    | "/portal/works/$contentType/$key"
     | "/nodes/$nodeId/"
     | "/settings/indexers/new/custom"
     | "/settings/indexers/new/rss"
@@ -1075,7 +1096,6 @@ export interface FileRouteTypes {
     | "/system"
     | "/portal/$"
     | "/portal/account"
-    | "/portal/requests"
     | "/portal/search"
     | "/setup/$step"
     | "/welcome/$step"
@@ -1101,6 +1121,7 @@ export interface FileRouteTypes {
     | "/tasks/$taskId"
     | "/works/$workId"
     | "/account/passkeys/new"
+    | "/portal/requests/$id"
     | "/accounts"
     | "/activity"
     | "/library"
@@ -1109,6 +1130,7 @@ export interface FileRouteTypes {
     | "/requests"
     | "/settings"
     | "/tasks"
+    | "/portal/requests"
     | "/settings/trackers/$trackerId"
     | "/activity/torrents/$torrentId"
     | "/library/calendar/$contentType"
@@ -1133,6 +1155,7 @@ export interface FileRouteTypes {
     | "/settings/profiles/new"
     | "/settings/targets/$targetId"
     | "/settings/targets/new"
+    | "/portal/works/$contentType/$key"
     | "/nodes/$nodeId"
     | "/settings/indexers/new/custom"
     | "/settings/indexers/new/rss"
@@ -1175,7 +1198,6 @@ export interface FileRouteTypes {
     | "/_app/system"
     | "/portal/$"
     | "/portal/account"
-    | "/portal/requests"
     | "/portal/search"
     | "/setup_/$step"
     | "/welcome/$step"
@@ -1202,6 +1224,7 @@ export interface FileRouteTypes {
     | "/_app/tasks/$taskId"
     | "/_app/works/$workId"
     | "/account/passkeys/new"
+    | "/portal/requests/$id"
     | "/_app/accounts/"
     | "/_app/activity/"
     | "/_app/library/"
@@ -1210,6 +1233,7 @@ export interface FileRouteTypes {
     | "/_app/requests/"
     | "/_app/settings/"
     | "/_app/tasks/"
+    | "/portal/requests/"
     | "/_app/settings/media-servers/$serverId"
     | "/_app/settings/trackers/$trackerId"
     | "/_app/activity/torrents/$torrentId"
@@ -1235,6 +1259,7 @@ export interface FileRouteTypes {
     | "/_app/settings/profiles/new"
     | "/_app/settings/targets/$targetId"
     | "/_app/settings/targets/new"
+    | "/portal/works/$contentType/$key"
     | "/_app/nodes/$nodeId/"
     | "/_app/settings/trackers/$trackerId/_torrents"
     | "/_app/settings/indexers/new/custom"
@@ -1455,13 +1480,6 @@ declare module "@tanstack/react-router" {
       path: "/account";
       fullPath: "/portal/account";
       preLoaderRoute: typeof PortalAccountRouteImport;
-      parentRoute: typeof PortalRoute;
-    };
-    "/portal/requests": {
-      id: "/portal/requests";
-      path: "/requests";
-      fullPath: "/portal/requests";
-      preLoaderRoute: typeof PortalRequestsRouteImport;
       parentRoute: typeof PortalRoute;
     };
     "/portal/search": {
@@ -1688,6 +1706,20 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof AccountPasskeysNewRouteImport;
       parentRoute: typeof rootRouteImport;
     };
+    "/portal/requests/": {
+      id: "/portal/requests/";
+      path: "/requests";
+      fullPath: "/portal/requests/";
+      preLoaderRoute: typeof PortalRequestsIndexRouteImport;
+      parentRoute: typeof PortalRoute;
+    };
+    "/portal/requests/$id": {
+      id: "/portal/requests/$id";
+      path: "/requests/$id";
+      fullPath: "/portal/requests/$id";
+      preLoaderRoute: typeof PortalRequestsIdRouteImport;
+      parentRoute: typeof PortalRoute;
+    };
     "/_app/activity/torrents/$torrentId": {
       id: "/_app/activity/torrents/$torrentId";
       path: "/$torrentId";
@@ -1869,6 +1901,13 @@ declare module "@tanstack/react-router" {
       fullPath: "/settings/trackers/$trackerId";
       preLoaderRoute: typeof AppSettingsTrackersTrackerIdRouteRouteImport;
       parentRoute: typeof AppRoute;
+    };
+    "/portal/works/$contentType/$key": {
+      id: "/portal/works/$contentType/$key";
+      path: "/works/$contentType/$key";
+      fullPath: "/portal/works/$contentType/$key";
+      preLoaderRoute: typeof PortalWorksContentTypeKeyRouteImport;
+      parentRoute: typeof PortalRoute;
     };
     "/_app/settings/indexers/new/": {
       id: "/_app/settings/indexers/new/";
@@ -2284,17 +2323,21 @@ const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren);
 interface PortalRouteChildren {
   PortalSplatRoute: typeof PortalSplatRoute;
   PortalAccountRoute: typeof PortalAccountRoute;
-  PortalRequestsRoute: typeof PortalRequestsRoute;
   PortalSearchRoute: typeof PortalSearchRoute;
   PortalIndexRoute: typeof PortalIndexRoute;
+  PortalRequestsIdRoute: typeof PortalRequestsIdRoute;
+  PortalRequestsIndexRoute: typeof PortalRequestsIndexRoute;
+  PortalWorksContentTypeKeyRoute: typeof PortalWorksContentTypeKeyRoute;
 }
 
 const PortalRouteChildren: PortalRouteChildren = {
   PortalSplatRoute: PortalSplatRoute,
   PortalAccountRoute: PortalAccountRoute,
-  PortalRequestsRoute: PortalRequestsRoute,
   PortalSearchRoute: PortalSearchRoute,
   PortalIndexRoute: PortalIndexRoute,
+  PortalRequestsIdRoute: PortalRequestsIdRoute,
+  PortalRequestsIndexRoute: PortalRequestsIndexRoute,
+  PortalWorksContentTypeKeyRoute: PortalWorksContentTypeKeyRoute,
 };
 
 const PortalRouteWithChildren =
