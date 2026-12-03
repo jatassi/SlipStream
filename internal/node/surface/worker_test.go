@@ -18,6 +18,7 @@ import (
 	"github.com/jatassi/slipstream/internal/files"
 	"github.com/jatassi/slipstream/internal/firstrun"
 	"github.com/jatassi/slipstream/internal/grabs"
+	"github.com/jatassi/slipstream/internal/handoverapi"
 	"github.com/jatassi/slipstream/internal/health"
 	"github.com/jatassi/slipstream/internal/history"
 	"github.com/jatassi/slipstream/internal/home"
@@ -139,6 +140,8 @@ func (worker) Join(context.Context, joincode.Code, func(pairing.Pending)) (pairi
 func (worker) Removal() (pairing.Removal, bool) { return pairing.Removal{}, false }
 
 func (worker) Superseded() bool { return false }
+
+func (worker) Handover() (handoverapi.Handover, bool) { return nil, false }
 
 func (worker) Requests() (*requests.Requests, bool) { return nil, false }
 

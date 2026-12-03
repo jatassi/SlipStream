@@ -30,6 +30,14 @@ type status struct {
 	Passkeys   passkeys  `json:"passkeys" doc:"Whether passkeys work at the address this request used"`
 	Removed    *removed  `json:"removed,omitempty" doc:"Set on an Unclaimed Node its Controller removed, until it joins again"`
 	Superseded bool      `json:"superseded,omitempty" doc:"Whether a restore on another machine replaced this Controller, or an Admin stopped or retired it"`
+	Handover   *moving   `json:"handover,omitempty" doc:"Set while this Node or its Controller is changing the Controller"`
+}
+
+type moving struct {
+	Side  string    `json:"side" enum:"sender,receiver,serving" doc:"sender is the Controller giving the library, receiver the Node taking it, serving a Serving Worker of the Controller giving it"`
+	Stage string    `json:"stage,omitempty" enum:"pausing,freezing,shipping,committed,stepping-down,aborted,abandoned,receiving,staged,swapping,swapped,going,swapping-back" doc:"Absent on a Serving Worker"`
+	Peer  string    `json:"peer,omitempty" doc:"The other machine's name; absent on a Serving Worker"`
+	Until time.Time `json:"until" doc:"When the pause should end"`
 }
 
 type removed struct {
@@ -144,11 +152,12 @@ func Routes(r *api.Router, facts system.Facts, node Node) {
 	})
 
 	api.Register(o, api.Public, api.Op{
-		ID:      "getStatus",
-		Method:  http.MethodGet,
-		Path:    "/status",
-		Summary: "Report whether the Node is Unclaimed, a Controller or a Worker, and whether passkeys work at this address",
-		Status:  http.StatusOK,
+		ID:          "getStatus",
+		Method:      http.MethodGet,
+		Path:        "/status",
+		Summary:     "Report whether the Node is Unclaimed, a Controller or a Worker, and whether passkeys work at this address",
+		Status:      http.StatusOK,
+		WhileMoving: true,
 	}, func(ctx context.Context, a identity.Anyone, _ *struct{}) (*statusOutput, error) {
 		claim, err := node.Claim(ctx)
 		if err != nil {

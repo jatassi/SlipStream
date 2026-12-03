@@ -27,7 +27,7 @@ type Field interface {
 func (a About) about() About { return a }
 
 // Kinds is every kind of Field, once each.
-var Kinds = []Field{DurationField{}, CountField{}, ChoiceField{}, WindowField{}, ListenField{}, SwitchField{}, RateField{}, AddressField{}, FolderField{}, FileField{}, SpaceField{}, TemplateField{}, ListField{}, SizeField{}, IPField{}, LimitField{}}
+var Kinds = []Field{DurationField{}, CountField{}, ChoiceField{}, WindowField{}, ListenField{}, SwitchField{}, RateField{}, AddressField{}, FolderField{}, FileField{}, SpaceField{}, TemplateField{}, ListField{}, SizeField{}, IPField{}, LimitField{}, ZoneField{}}
 
 // DurationField is a Duration on the wire, in seconds.
 type DurationField struct {
@@ -172,4 +172,15 @@ type SpaceField struct {
 	Running  Amount `json:"running"`
 	Default  Amount `json:"default"`
 	MaxBytes int64  `json:"maxBytes" doc:"The largest amount in bytes: 1 PB"`
+}
+
+// ZoneField is a time zone's name on the wire. "" is the Controller's own
+// clock.
+type ZoneField struct {
+	About
+	Kind    string `json:"kind" enum:"zone"`
+	Value   string `json:"value" doc:"The time zone's name, such as Europe/London; empty uses the Controller's clock"`
+	Running string `json:"running"`
+	Default string `json:"default"`
+	Clock   string `json:"clock" doc:"The abbreviation of the Controller's clock's time zone, such as UTC"`
 }

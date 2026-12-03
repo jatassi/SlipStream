@@ -31,6 +31,7 @@ import (
 	"github.com/jatassi/slipstream/internal/converting"
 	"github.com/jatassi/slipstream/internal/converting/clip"
 	"github.com/jatassi/slipstream/internal/downloading"
+	"github.com/jatassi/slipstream/internal/handoverapi"
 	"github.com/jatassi/slipstream/internal/history"
 	"github.com/jatassi/slipstream/internal/identity"
 	"github.com/jatassi/slipstream/internal/install"
@@ -855,3 +856,7 @@ func serve(ctx context.Context, env Env, front func(n *Node, exit <-chan struct{
 	<-exit
 	return err
 }
+
+// Handover is the half's S50 (Handover) service, false while the half runs
+// none.
+func (s surfaceNode) Handover() (handoverapi.Handover, bool) { return nil, false }

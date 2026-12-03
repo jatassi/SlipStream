@@ -153,6 +153,9 @@ type Op struct {
 	// as every Admin operation is: a Member's write that a replaced
 	// Controller must not take.
 	Fenced bool
+	// WhileMoving answers while S50 (Handover) pauses this Controller,
+	// which refuses every other operation with controller_moving.
+	WhileMoving bool
 }
 
 var idShape = regexp.MustCompile(`^[a-z]+[A-Z][A-Za-z0-9]*$`)
@@ -197,6 +200,9 @@ func humaOperation[P any](o *Owner, level Level[P], op Op, input reflect.Type) (
 	fenced := (level.rank >= Admin.rank && !op.WhileSuperseded) || op.Fenced
 	if fenced {
 		declared = append(declared, Superseded)
+	}
+	if !op.WhileMoving {
+		declared = append(declared, ControllerMoving.Code)
 	}
 	limit := op.MaxBody
 	if limit == 0 {
@@ -359,6 +365,8 @@ func (r *Router) failure(ctx context.Context, op Op, declared []*Code, err error
 		code, isCode, e = x.code, true, x
 	}
 	switch {
+	case code == NotBuiltYet:
+		return NotBuiltYet.problem()
 	case isCode && slices.Contains(declared, code):
 		if e != nil && e.cause != nil {
 			r.services.Log.Warn("operation "+op.ID+" answered "+code.name, append(attrs, "error", e.cause)...)
