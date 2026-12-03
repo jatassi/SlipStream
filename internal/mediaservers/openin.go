@@ -31,16 +31,16 @@ type OpenIn struct {
 // Member variant. node maps its links to requests.OpenIn for
 // requests.Config.OpenIn. service.OpenIn stays the Admin's op.
 func (m *MediaServers) OpenInFor(ctx context.Context, who identity.AccountID, work works.WorkID) ([]OpenIn, error) {
-	var admin bool
-	err := m.cfg.Library.Read(ctx, func(ctx context.Context, r storage.Reader[storage.Library]) error {
+	return m.openIn(ctx, work, func(ctx context.Context, r storage.Reader[storage.Library]) (openScope, error) {
 		c, err := identity.Contact(ctx, r, who)
-		admin = c.Admin
-		return err
+		if err != nil {
+			return openScope{}, err
+		}
+		if c.Admin {
+			return adminScope(ctx, r)
+		}
+		return memberScope(ctx, r, who)
 	})
-	if err != nil || !admin {
-		return nil, err
-	}
-	return service{m}.OpenIn(ctx, work)
 }
 
 // missedWait is how long a path a lookup found no item at goes unasked,
@@ -53,25 +53,81 @@ const missedWait = 10 * time.Minute
 // holds none of the files is asked to look them up, and
 // media-servers.items-found names the Work once one is found.
 func (s service) OpenIn(ctx context.Context, work works.WorkID) ([]OpenIn, error) {
+	return s.m.openIn(ctx, work, adminScope)
+}
+
+// openScope is whose Open in a call builds: the servers it links to, the
+// address Jellyfin and Emby links build on, and the shown mappings it
+// follows.
+type openScope struct {
+	servers []db.MediaserversServer
+	address func(db.MediaserversServer) *string
+	keeps   func(db.MediaserversMapping) bool
+}
+
+func adminScope(ctx context.Context, r storage.Reader[storage.Library]) (openScope, error) {
+	rows, err := db.New(r).ListServers(ctx)
+	return openScope{
+		servers: rows,
+		address: func(row db.MediaserversServer) *string { return row.BrowserAddress },
+		keeps:   func(db.MediaserversMapping) bool { return true },
+	}, err
+}
+
+// memberScope is a Member's Open in: only servers shown to Members where
+// who's access is active, Jellyfin and Emby on the Address for Members,
+// and only mappings into the server's Libraries for Members.
+func memberScope(ctx context.Context, r storage.Reader[storage.Library], who identity.AccountID) (openScope, error) {
+	q := db.New(r)
+	active, err := q.ListActiveServersOf(ctx, who)
+	if err != nil {
+		return openScope{}, err
+	}
+	rows, err := q.ListServers(ctx)
+	if err != nil {
+		return openScope{}, err
+	}
+	rows = slices.DeleteFunc(rows, func(row db.MediaserversServer) bool {
+		return !row.MembersSee || !slices.Contains(active, row.ID)
+	})
+	ls, err := q.ListAllMemberLibraries(ctx)
+	if err != nil {
+		return openScope{}, err
+	}
+	libs := map[link.ServerID][]string{}
+	for _, l := range ls {
+		libs[l.ServerID] = append(libs[l.ServerID], l.LibraryKey)
+	}
+	return openScope{
+		servers: rows,
+		address: func(row db.MediaserversServer) *string { return row.MemberAddress },
+		keeps: func(mp db.MediaserversMapping) bool {
+			return mp.LibraryKey != nil && slices.Contains(libs[mp.ServerID], *mp.LibraryKey)
+		},
+	}, nil
+}
+
+// openIn is Open in over the scope scopeOf reads.
+func (m *MediaServers) openIn(ctx context.Context, work works.WorkID, scopeOf func(context.Context, storage.Reader[storage.Library]) (openScope, error)) ([]OpenIn, error) {
 	var out []OpenIn
 	asked := map[link.ServerID][]link.ServerPath{}
-	err := s.m.cfg.Library.Read(ctx, func(ctx context.Context, r storage.Reader[storage.Library]) error {
-		fs, err := s.m.cfg.WorkFiles(ctx, r, work)
+	err := m.cfg.Library.Read(ctx, func(ctx context.Context, r storage.Reader[storage.Library]) error {
+		fs, err := m.cfg.WorkFiles(ctx, r, work)
 		if err != nil || len(fs) == 0 {
 			return err
 		}
 		slices.SortFunc(fs, func(a, b files.File) int { return strings.Compare(a.Path, b.Path) })
+		scope, err := scopeOf(ctx, r)
+		if err != nil {
+			return err
+		}
 		q := db.New(r)
-		folders, err := shownFolders(ctx, q)
+		folders, err := shownFolders(ctx, q, scope.keeps)
 		if err != nil {
 			return err
 		}
-		rows, err := q.ListServers(ctx)
-		if err != nil {
-			return err
-		}
-		for _, row := range rows {
-			l, ps, err := s.m.linkOf(ctx, q, row, fs, folders[row.ID])
+		for _, row := range scope.servers {
+			l, ps, err := m.linkOf(ctx, q, row, scope.address(row), fs, folders[row.ID])
 			switch {
 			case err != nil:
 				return err
@@ -87,24 +143,24 @@ func (s service) OpenIn(ctx context.Context, work works.WorkID) ([]OpenIn, error
 		return nil, err
 	}
 	for id, ps := range asked {
-		if s.m.lookups.ask(id, ps, time.Now(), work) {
-			s.m.senders.wake(id)
+		if m.lookups.ask(id, ps, time.Now(), work) {
+			m.senders.wake(id)
 		}
 	}
 	return out, nil
 }
 
-// linkOf is row's link to the Work of fs, or the paths to look up when
-// its index holds none of them, or neither when it shows no button or
-// lists none of fs.
-func (m *MediaServers) linkOf(ctx context.Context, q *db.Queries, row db.MediaserversServer, fs []files.File, folders map[roots.ID]link.ServerPath) (OpenIn, []link.ServerPath, error) {
+// linkOf is row's link to the Work of fs, Jellyfin's and Emby's built on
+// address, or the paths to look up when its index holds none of them, or
+// neither when it shows no button or lists none of fs.
+func (m *MediaServers) linkOf(ctx context.Context, q *db.Queries, row db.MediaserversServer, address *string, fs []files.File, folders map[roots.ID]link.ServerPath) (OpenIn, []link.ServerPath, error) {
 	k, _ := m.cfg.Kinds.Of(row.Kind)
 	app := m.cfg.PlexTV.Desktop.String()
 	if k.About().Browser {
-		if row.BrowserAddress == nil {
+		if address == nil {
 			return OpenIn{}, nil, nil
 		}
-		app = *row.BrowserAddress
+		app = *address
 	}
 	paths, err := pathsOf(fs, folders)
 	if err != nil || len(paths) == 0 {
@@ -117,15 +173,16 @@ func (m *MediaServers) linkOf(ctx context.Context, q *db.Queries, row db.Mediase
 	return OpenIn{Server: row.ID, Kind: row.Kind, Label: k.About().Label, Name: row.Name, URL: k.OpenIn(app, row.Identity, top)}, nil, nil
 }
 
-// shownFolders is each server's folder for each root it shows.
-func shownFolders(ctx context.Context, q *db.Queries) (map[link.ServerID]map[roots.ID]link.ServerPath, error) {
+// shownFolders is each server's folder for each root it shows through a
+// mapping keeps takes.
+func shownFolders(ctx context.Context, q *db.Queries, keeps func(db.MediaserversMapping) bool) (map[link.ServerID]map[roots.ID]link.ServerPath, error) {
 	ms, err := q.ListAllMappings(ctx)
 	if err != nil {
 		return nil, err
 	}
 	out := map[link.ServerID]map[roots.ID]link.ServerPath{}
 	for _, mp := range ms {
-		if !mp.Shown {
+		if !mp.Shown || !keeps(mp) {
 			continue
 		}
 		folder, err := link.ParsePath(*mp.ServerFolder)

@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/jatassi/slipstream/internal/files"
+	"github.com/jatassi/slipstream/internal/identity"
 	"github.com/jatassi/slipstream/internal/mediaserverlink/link"
 	"github.com/jatassi/slipstream/internal/mediaservers/internal/db"
 	"github.com/jatassi/slipstream/internal/roots"
@@ -125,8 +126,27 @@ func (m *MediaServers) indexed(ctx context.Context, s sending, out link.Advanced
 	}
 	if found := m.lookups.answered(s.id, out.Learned, now); len(found) > 0 {
 		m.cfg.Events.ItemsFound.Publish(ctx, Found{WorkIDs: found})
+		m.lateLink(ctx, s.id)
 	}
 	return nil
+}
+
+// lateLink tells each Member whose access to server is active that a
+// lookup found an item, so a Work page they hold open rereads its Open in.
+func (m *MediaServers) lateLink(ctx context.Context, server link.ServerID) {
+	var accounts []identity.AccountID
+	err := m.cfg.Library.Read(ctx, func(ctx context.Context, r storage.Reader[storage.Library]) error {
+		var err error
+		accounts, err = db.New(r).ListActiveAccessOn(ctx, server)
+		return err
+	})
+	if err != nil {
+		m.cfg.Log.Warn("read the Members who watch on a server", "server", server.String(), "err", err.Error())
+		return
+	}
+	for _, a := range accounts {
+		m.cfg.Events.MyAccessChanged.Publish(ctx, a.UUID, MyAccessChanged{})
+	}
 }
 
 func isIndex(j link.Job) bool {
