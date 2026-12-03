@@ -10,6 +10,7 @@ import (
 	"github.com/jatassi/slipstream/fakes/scenario"
 	"github.com/jatassi/slipstream/fakes/world/internal/lifecycle"
 	"github.com/jatassi/slipstream/internal/node"
+	"github.com/jatassi/slipstream/internal/system"
 )
 
 type Node struct {
@@ -63,7 +64,7 @@ func ReleaseEntry(rel releases.Release) Release {
 	return out
 }
 
-// Claim is what a Node is once the world has set it up.
+// Claim is what a Node is now.
 type Claim string
 
 const (
@@ -72,7 +73,20 @@ const (
 	ClaimWorker     Claim = "worker"
 )
 
-var claimAfter = [...]Claim{scenario.SetupNone: ClaimUnclaimed, scenario.SetupController: ClaimController, scenario.SetupJoin: ClaimWorker}
+var (
+	claimAfter = [...]Claim{scenario.SetupNone: ClaimUnclaimed, scenario.SetupController: ClaimController, scenario.SetupJoin: ClaimWorker}
+	claimOf    = [...]Claim{system.Unclaimed: ClaimUnclaimed, system.Controller: ClaimController, system.Worker: ClaimWorker}
+)
+
+// claim is what n is as its latest readiness record says. A Node claims in
+// place, so the process the setup steps claimed still reads Unclaimed and
+// is what its setup made it.
+func claim(n Ran, m Member) Claim {
+	if n.Ready.Claim == system.Unclaimed && m.ID != "" {
+		return claimAfter[n.Spec.Setup]
+	}
+	return claimOf[n.Ready.Claim]
+}
 
 // Ran is one ready Node as its world ran it.
 type Ran struct {
@@ -93,7 +107,7 @@ func Entry(n Ran, m Member) (Node, error) {
 	return Node{
 		Name:       n.Spec.Name,
 		Setup:      n.Spec.Setup,
-		Claim:      claimAfter[n.Spec.Setup],
+		Claim:      claim(n, m),
 		Address:    n.Address.String(),
 		Host:       Host(n.Spec.Name),
 		URL:        url(n.Ready),

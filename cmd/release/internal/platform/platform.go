@@ -29,7 +29,8 @@ var Tests = []Test{
 	{
 		Package: "e2e",
 		Run: "^(TestTheOldControllerIsFencedThenJoinsAsAWorker|TestARestoreInPlaceAfterAGrab|TestRestartingAWorkerFromItsHost|" +
-			"TestAnUpdateReachesEveryNodeThenRollsBack|TestAnOfflineRollbackFinishesAtTheNextStart|TestAStartupCheckThatFailsRollsBackThroughTheBackup)$",
+			"TestAnUpdateReachesEveryNodeThenRollsBack|TestAnOfflineRollbackFinishesAtTheNextStart|TestAStartupCheckThatFailsRollsBackThroughTheBackup|" +
+			"TestHandoverKillsAtCommitted)$",
 	},
 	{Package: "fakes/internal/front", Run: "^TestARefusedFrontRefusesOnceTheRuleIsSetAndListensOnceItClears$"},
 	{Package: "fakes/internal/fsinfo", Run: "^TestStat$"},
@@ -52,6 +53,7 @@ var Tests = []Test{
 	{Package: "internal/converting/clip", Run: "^TestEveryClassMakesAClipThatProbesAsItsClass$"},
 	{Package: "internal/converting/internal/drivers", Run: "^(TestTheReaderAnswers|TestTheVAAPIDriverLine)$"},
 	{Package: "internal/downloading", Run: "^(TestFreesCountsOnlyFilesWithNoOtherLink|TestPlacePayloadLinksOnOneVolumeAndCopiesAcrossVolumes)$"},
+	{Package: "internal/lifecycle", Run: "^TestAsidePairing$"},
 	{Package: "internal/link", Run: "^(TestKeyFileIsOwnerOnly|TestDialFromLeavesFromTheStableAddress)$"},
 	{Package: "internal/link/internal/mux", Run: "^TestMeasureStream$"},
 	{Package: "internal/netfacts", Run: "^TestDialReportsHowFarEachConnectionGot$"},
@@ -65,7 +67,7 @@ var Tests = []Test{
 		Package: "internal/node",
 		Run: "^(TestARestoreInPlaceKeepsTheBeforeRestoreBackupNewerBackupsAndCredentials|TestARestoreOnANewMachineFencesTheOldControllerThroughAWorker|" +
 			"TestAWorkerJoinsThroughTheSetupGate|TestACrashBeforeEachSwapStepFinishesAtTheNextStart|TestStartRefusesAHeldDataDir|" +
-			"TestParseDataDirMakesTheSocketPathAbsoluteAndShort|TestACrashAtEachUpdateStepResumesOnOneVersion)$",
+			"TestParseDataDirMakesTheSocketPathAbsoluteAndShort|TestACrashAtEachUpdateStepResumesOnOneVersion|TestAHandoverResumesAtEveryStage)$",
 	},
 	{Package: "internal/node/internal/host", Run: "^(TestBelowFloor|TestOnNetworkShareChecksTheNearestExistingAncestor)$"},
 	{Package: "internal/notifying", Run: "^(TestAScriptGetsItsArgumentsTheEventAndACleanEnvironment|TestAScriptPastStopIsKilledWithEverythingItStarted)$"},

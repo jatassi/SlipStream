@@ -1,1 +1,1 @@
-export type SuggestFolders503Code = "node_offline";
+export type SuggestFolders503Code = "controller_moving" | "node_offline";

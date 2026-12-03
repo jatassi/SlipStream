@@ -29,6 +29,7 @@ import type {
   SettingSwitchField,
   SettingTemplateField,
   SettingWindowField,
+  SettingZoneField,
 } from "../../model";
 
 export const getListImportsResponseMock = (
@@ -1819,6 +1820,37 @@ export const getGetImportingSettingsResponseSettingLimitFieldMock = (
   ...overrideResponse,
 });
 
+export const getGetImportingSettingsResponseSettingZoneFieldMock = (
+  overrideResponse: Partial<SettingZoneField> = {},
+): SettingZoneField => ({
+  ...{
+    applies: faker.helpers.arrayElement(["live", "restart"] as const),
+    clock: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    default: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    ...(faker.datatype.boolean()
+      ? { defaultFrom: faker.string.alpha({ length: { min: 10, max: 20 } }) }
+      : {}),
+    isDefault: faker.datatype.boolean(),
+    key: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    kind: faker.helpers.arrayElement(["zone"] as const),
+    label: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    ...(faker.datatype.boolean()
+      ? { lockedBy: faker.string.alpha({ length: { min: 10, max: 20 } }) }
+      : {}),
+    pendingRestart: faker.datatype.boolean(),
+    running: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    source: faker.helpers.arrayElement([
+      "database",
+      "default",
+      "config.yaml",
+      ".env",
+      "env",
+    ] as const),
+    value: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  },
+  ...overrideResponse,
+});
+
 export const getGetImportingSettingsResponseMock = (
   overrideResponse: Partial<Extract<ImportsImportingSettings, object>> = {},
 ): ImportsImportingSettings => ({
@@ -1840,6 +1872,7 @@ export const getGetImportingSettingsResponseMock = (
       { ...getGetImportingSettingsResponseSettingSizeFieldMock() },
       { ...getGetImportingSettingsResponseSettingIPFieldMock() },
       { ...getGetImportingSettingsResponseSettingLimitFieldMock() },
+      { ...getGetImportingSettingsResponseSettingZoneFieldMock() },
     ]),
   ),
   ...overrideResponse,
@@ -2426,6 +2459,37 @@ export const getUpdateImportingSettingsResponseSettingLimitFieldMock = (
   ...overrideResponse,
 });
 
+export const getUpdateImportingSettingsResponseSettingZoneFieldMock = (
+  overrideResponse: Partial<SettingZoneField> = {},
+): SettingZoneField => ({
+  ...{
+    applies: faker.helpers.arrayElement(["live", "restart"] as const),
+    clock: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    default: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    ...(faker.datatype.boolean()
+      ? { defaultFrom: faker.string.alpha({ length: { min: 10, max: 20 } }) }
+      : {}),
+    isDefault: faker.datatype.boolean(),
+    key: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    kind: faker.helpers.arrayElement(["zone"] as const),
+    label: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    ...(faker.datatype.boolean()
+      ? { lockedBy: faker.string.alpha({ length: { min: 10, max: 20 } }) }
+      : {}),
+    pendingRestart: faker.datatype.boolean(),
+    running: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    source: faker.helpers.arrayElement([
+      "database",
+      "default",
+      "config.yaml",
+      ".env",
+      "env",
+    ] as const),
+    value: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  },
+  ...overrideResponse,
+});
+
 export const getUpdateImportingSettingsResponseMock = (
   overrideResponse: Partial<Extract<ImportsImportingSettings, object>> = {},
 ): ImportsImportingSettings => ({
@@ -2447,6 +2511,7 @@ export const getUpdateImportingSettingsResponseMock = (
       { ...getUpdateImportingSettingsResponseSettingSizeFieldMock() },
       { ...getUpdateImportingSettingsResponseSettingIPFieldMock() },
       { ...getUpdateImportingSettingsResponseSettingLimitFieldMock() },
+      { ...getUpdateImportingSettingsResponseSettingZoneFieldMock() },
     ]),
   ),
   ...overrideResponse,
@@ -3041,6 +3106,37 @@ export const getGetLibraryScanSettingsResponseSettingLimitFieldMock = (
   ...overrideResponse,
 });
 
+export const getGetLibraryScanSettingsResponseSettingZoneFieldMock = (
+  overrideResponse: Partial<SettingZoneField> = {},
+): SettingZoneField => ({
+  ...{
+    applies: faker.helpers.arrayElement(["live", "restart"] as const),
+    clock: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    default: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    ...(faker.datatype.boolean()
+      ? { defaultFrom: faker.string.alpha({ length: { min: 10, max: 20 } }) }
+      : {}),
+    isDefault: faker.datatype.boolean(),
+    key: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    kind: faker.helpers.arrayElement(["zone"] as const),
+    label: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    ...(faker.datatype.boolean()
+      ? { lockedBy: faker.string.alpha({ length: { min: 10, max: 20 } }) }
+      : {}),
+    pendingRestart: faker.datatype.boolean(),
+    running: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    source: faker.helpers.arrayElement([
+      "database",
+      "default",
+      "config.yaml",
+      ".env",
+      "env",
+    ] as const),
+    value: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  },
+  ...overrideResponse,
+});
+
 export const getGetLibraryScanSettingsResponseMock = (
   overrideResponse: Partial<Extract<ImportsSettings, object>> = {},
 ): ImportsSettings => ({
@@ -3062,6 +3158,7 @@ export const getGetLibraryScanSettingsResponseMock = (
       { ...getGetLibraryScanSettingsResponseSettingSizeFieldMock() },
       { ...getGetLibraryScanSettingsResponseSettingIPFieldMock() },
       { ...getGetLibraryScanSettingsResponseSettingLimitFieldMock() },
+      { ...getGetLibraryScanSettingsResponseSettingZoneFieldMock() },
     ]),
   ),
   ...overrideResponse,
@@ -3648,6 +3745,37 @@ export const getUpdateLibraryScanSettingsResponseSettingLimitFieldMock = (
   ...overrideResponse,
 });
 
+export const getUpdateLibraryScanSettingsResponseSettingZoneFieldMock = (
+  overrideResponse: Partial<SettingZoneField> = {},
+): SettingZoneField => ({
+  ...{
+    applies: faker.helpers.arrayElement(["live", "restart"] as const),
+    clock: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    default: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    ...(faker.datatype.boolean()
+      ? { defaultFrom: faker.string.alpha({ length: { min: 10, max: 20 } }) }
+      : {}),
+    isDefault: faker.datatype.boolean(),
+    key: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    kind: faker.helpers.arrayElement(["zone"] as const),
+    label: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    ...(faker.datatype.boolean()
+      ? { lockedBy: faker.string.alpha({ length: { min: 10, max: 20 } }) }
+      : {}),
+    pendingRestart: faker.datatype.boolean(),
+    running: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    source: faker.helpers.arrayElement([
+      "database",
+      "default",
+      "config.yaml",
+      ".env",
+      "env",
+    ] as const),
+    value: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  },
+  ...overrideResponse,
+});
+
 export const getUpdateLibraryScanSettingsResponseMock = (
   overrideResponse: Partial<Extract<ImportsSettings, object>> = {},
 ): ImportsSettings => ({
@@ -3669,6 +3797,7 @@ export const getUpdateLibraryScanSettingsResponseMock = (
       { ...getUpdateLibraryScanSettingsResponseSettingSizeFieldMock() },
       { ...getUpdateLibraryScanSettingsResponseSettingIPFieldMock() },
       { ...getUpdateLibraryScanSettingsResponseSettingLimitFieldMock() },
+      { ...getUpdateLibraryScanSettingsResponseSettingZoneFieldMock() },
     ]),
   ),
   ...overrideResponse,

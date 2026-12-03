@@ -31,8 +31,8 @@ type Config struct {
 	Timings     Timings
 	// Clock is n.today: the calendar files decides Released by.
 	Clock func() time.Time
-	// Zone is n.zone().
-	Zone *time.Location
+	// Zone is n.zone.
+	Zone func() *time.Location
 	Log  *slog.Logger
 	// ReadHook, when set, runs before each pass's read and fails the pass
 	// with its error. Only tests set it.

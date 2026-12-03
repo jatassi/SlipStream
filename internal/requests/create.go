@@ -173,7 +173,7 @@ func (s *Requests) createIn(ctx context.Context, tx *storage.Tx[storage.Library]
 		return created{covered: covered}, &AlreadyRequestedError{}
 	}
 	now := s.cfg.Clock()
-	start, _ := WeekOf(now, s.cfg.Zone)
+	start, _ := WeekOf(now, s.cfg.Zone())
 	kind, err := approvalFor(ctx, tx, by, a, sub, held, set.Defaults, start)
 	if err != nil {
 		return created{}, err

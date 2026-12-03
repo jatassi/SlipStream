@@ -29,7 +29,7 @@ func (s *Service) StartEmailChange(ctx context.Context, a Account, email string)
 	if err != nil {
 		return mail.Outcome{}, err
 	}
-	data := linkMailData{ServerName: set.Address.Host(), Email: email, URL: out.url, Expires: when(out.expires)}
+	data := linkMailData{ServerName: set.Address.Host(), Email: email, URL: out.url, Expires: s.when(out.expires)}
 	return deliver(ctx, s, confirmEmailMail, mail.Address{Name: me.DisplayName, Email: email}, data)
 }
 

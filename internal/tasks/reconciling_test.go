@@ -19,7 +19,7 @@ import (
 func openGated(t *testing.T, lib *storage.DB[storage.Library], reconciling *atomic.Bool, hold *jobs.UpdateHold, catalog ...tasks.Task) *tasks.Scheduler {
 	t.Helper()
 	s, err := tasks.Open(t.Context(), tasks.Config{
-		Library: lib, Catalog: catalog, Roster: roster{}, Zone: time.UTC, Rand: rand.New(rand.NewPCG(1, 2)), //nolint:gosec // seeded on purpose so tests replay
+		Library: lib, Catalog: catalog, Roster: roster{}, Zone: func() *time.Location { return time.UTC }, Rand: rand.New(rand.NewPCG(1, 2)), //nolint:gosec // seeded on purpose so tests replay
 		Hub: newHub(t), Changed: quiet{}, Progressed: still{}, Log: slog.New(slog.DiscardHandler),
 		Gate: jobs.Gate{
 			Reconciling: func(context.Context, storage.Reader[storage.Library]) (bool, error) { return reconciling.Load(), nil },

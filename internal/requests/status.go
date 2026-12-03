@@ -34,8 +34,9 @@ func (s *Requests) Status(ctx context.Context, by identity.Account) (Status, err
 	if err != nil {
 		return Status{}, err
 	}
-	start, renews := WeekOf(s.cfg.Clock(), s.cfg.Zone)
-	out := Status{Open: snap.settings.Open, Zone: s.cfg.Zone, Types: []TypeUse{}}
+	zone := s.cfg.Zone()
+	start, renews := WeekOf(s.cfg.Clock(), zone)
+	out := Status{Open: snap.settings.Open, Zone: zone, Types: []TypeUse{}}
 	err = s.cfg.Library.Read(ctx, func(ctx context.Context, r storage.Reader[storage.Library]) error {
 		m, err := memberIn(ctx, r, by.Profile().ID)
 		if err != nil {

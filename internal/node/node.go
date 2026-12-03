@@ -31,6 +31,8 @@ import (
 	"github.com/jatassi/slipstream/internal/converting"
 	"github.com/jatassi/slipstream/internal/converting/clip"
 	"github.com/jatassi/slipstream/internal/downloading"
+	"github.com/jatassi/slipstream/internal/handover"
+	"github.com/jatassi/slipstream/internal/handoverapi"
 	"github.com/jatassi/slipstream/internal/history"
 	"github.com/jatassi/slipstream/internal/identity"
 	"github.com/jatassi/slipstream/internal/install"
@@ -51,12 +53,14 @@ import (
 	"github.com/jatassi/slipstream/internal/node/internal/lock"
 	"github.com/jatassi/slipstream/internal/node/internal/logs"
 	"github.com/jatassi/slipstream/internal/node/surface"
+	"github.com/jatassi/slipstream/internal/nodes"
 	"github.com/jatassi/slipstream/internal/notifications"
 	"github.com/jatassi/slipstream/internal/notifying"
 	"github.com/jatassi/slipstream/internal/pairing"
 	"github.com/jatassi/slipstream/internal/ports/all"
 	"github.com/jatassi/slipstream/internal/ports/port"
 	"github.com/jatassi/slipstream/internal/relaying"
+	"github.com/jatassi/slipstream/internal/role"
 	"github.com/jatassi/slipstream/internal/serving"
 	"github.com/jatassi/slipstream/internal/storing"
 	"github.com/jatassi/slipstream/internal/system"
@@ -119,8 +123,8 @@ type Env struct {
 	// RestartOf is the PID this process follows after a restart, which
 	// may still hold the data dir; 0 otherwise.
 	RestartOf int
-	// Zone is where the Maintenance window's wall-clock times are kept;
-	// nil is the process's own, time.Local.
+	// Zone is the machine's own time zone, which the Node keeps its times
+	// in until the Time zone setting names another; nil is time.Local.
 	Zone *time.Location
 	// Network reads this machine's network for netfacts: the OS's readers
 	// for a process.
@@ -361,12 +365,21 @@ type Node struct {
 	libMu sync.Mutex
 	lib   atomic.Pointer[libraryDB]
 	half  atomic.Pointer[half]
+	// zoned is the Controller's nodes, whose Time zone zone reads, once
+	// they open.
+	zoned atomic.Pointer[nodes.Service]
 	// claimMu serializes claims, so a Controller claim and a Join never
 	// interleave.
 	claimMu sync.Mutex
 	// restoreMu guards pending, the first-run page's restore.
 	restoreMu sync.Mutex
 	pending   *pendingRestore
+	// handoverStart is what this start does with an S50 (Handover)
+	// record, and handoverOp the record after the resume, nil when none
+	// remains. handoverRand draws the change's redial jitter.
+	handoverStart handover.Start
+	handoverOp    *lifecycle.Handover
+	handoverRand  *rand.Rand
 	// wiped is the Join Code a Wipe and join finished at this start joins
 	// with.
 	wiped joincode.Code
@@ -475,7 +488,11 @@ func (n *Node) start(ctx context.Context) error {
 		if hint, ok := hookHint(err); ok && !execs {
 			_, _ = fmt.Fprintln(n.env.Stderr, hint)
 		}
-		return errors.Join(err, n.stack.unwind(n.deadline))
+		unwound := n.stack.unwind(n.deadline)
+		if errors.Is(err, ErrStopped) && unwound == nil {
+			return errors.Join(err, n.handoff(nil))
+		}
+		return errors.Join(err, unwound)
 	}
 	return nil
 }
@@ -567,6 +584,7 @@ func (n *Node) startSubsystems(ctx context.Context, cfg Config, l *Listeners) (s
 	n.subtitlesRand = streams.Stream("subtitles")
 	n.cacheRand = streams.Stream("metadata-cache")
 	n.notificationsRand = streams.Stream("notifications")
+	n.handoverRand = streams.Stream("handover")
 	if err := n.openDisk(ctx); err != nil {
 		return 0, "", err
 	}
@@ -610,6 +628,7 @@ func (n *Node) startSubsystems(ctx context.Context, cfg Config, l *Listeners) (s
 		Claims:           surfaceNode{n},
 		AwaitDial:        cfg.Timings.Link.AwaitDial,
 		Removed:          n.removed,
+		Followed:         n.Restart,
 		UnreachableAfter: cfg.Timings.Pairing.UnreachableAfter,
 		Local:            localPage{n},
 		Log:              n.rootLog.With("subsystem", "pairing"),
@@ -617,15 +636,17 @@ func (n *Node) startSubsystems(ctx context.Context, cfg Config, l *Listeners) (s
 	if err != nil {
 		return 0, "", refusedRecord(err)
 	}
-	switch claim {
-	case system.Controller:
+	switch {
+	case n.handoverStart.Half == handover.HalfPaused:
+		err = n.startPaused(ctx, n.handoverOp)
+	case claim == system.Controller:
 		err = n.startController(ctx)
-	case system.Worker:
+	case claim == system.Worker:
 		// A join.code that re-pairs starts the half once its Claim ends.
 		if !n.pairing.Repairs(cfg.Join.Code) {
 			err = n.startWorker(ctx)
 		}
-	case system.Unclaimed:
+	case claim == system.Unclaimed:
 		if r, ok := n.pairing.Removal(); ok {
 			n.log.Warn(r.Sentence())
 		}
@@ -854,4 +875,39 @@ func serve(ctx context.Context, env Env, front func(n *Node, exit <-chan struct{
 	front(n, exit)
 	<-exit
 	return err
+}
+
+// Handover is the half's S50 (Handover) service, false while the half runs
+// none.
+func (s surfaceNode) Handover() (handoverapi.Handover, bool) {
+	h := s.n.half.Load()
+	if h == nil || h.handover == nil {
+		return nil, false
+	}
+	return changeOn{h.handover, s.n}, true
+}
+
+// changeOn is the half's change as the routes reach it: Start restarts the
+// Node once the record is written, and Progress names this Node.
+type changeOn struct {
+	*handover.Service
+	n *Node
+}
+
+func (c changeOn) Start(ctx context.Context, target role.NodeID, r handover.StartRequest) (string, error) {
+	id, err := c.Service.Start(ctx, target, r)
+	if err != nil {
+		return "", err
+	}
+	c.n.log.Info("restarting to make another Node the Controller")
+	if err := c.n.Restart(); err != nil {
+		return "", err
+	}
+	return id, nil
+}
+
+func (c changeOn) Progress() (handover.Progress, bool) {
+	p, ok := c.Service.Progress()
+	p.Self = c.n.cfg.Name
+	return p, ok
 }

@@ -56,7 +56,7 @@ type Config struct {
 	// Changed publishes backups.changed after each index change.
 	Changed ChangedPublisher
 	// Zone is the Controller's time zone, for the times Health writes.
-	Zone *time.Location
+	Zone func() *time.Location
 	// Updating is this Node's update hold. The Backup task skips every
 	// unit while it is held, so Take refuses then.
 	Updating *jobs.UpdateHold
@@ -282,11 +282,12 @@ func renderFailed(f FailedFacts, _ entry.Context) entry.Message {
 // failedWords names the failed Backup by why it was taken. The kinds whose
 // features haven't shipped read as a plain Backup.
 var failedWords = map[archive.Trigger]string{
-	archive.Scheduled:     "The scheduled Backup failed.",
-	archive.Manual:        "The Backup you started failed.",
-	archive.Update:        "The Backup before the update failed.",
-	archive.BeforeRestore: "The Backup before the restore failed.",
-	archive.Superseded:    "The Backup before the wipe failed.",
+	archive.Scheduled:      "The scheduled Backup failed.",
+	archive.Manual:         "The Backup you started failed.",
+	archive.Update:         "The Backup before the update failed.",
+	archive.BeforeRestore:  "The Backup before the restore failed.",
+	archive.Superseded:     "The Backup before the wipe failed.",
+	archive.BeforeHandover: "The Backup before changing the Controller failed.",
 }
 
 func (b *Backups) recordFailed(ctx context.Context, trigger archive.Trigger) error {

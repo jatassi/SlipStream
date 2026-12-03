@@ -159,7 +159,7 @@ func (m *MediaServers) stateOf(row db.MediaserversServer, k link.Kind, w world, 
 // away is a reaching Node's link down. The Controller is never away.
 func (m *MediaServers) away(node role.NodeID) bool { return !m.up(node) }
 
-func (m *MediaServers) clock(t storage.Time) string { return t.Time().In(m.cfg.Zone).Format("15:04") }
+func (m *MediaServers) clock(t storage.Time) string { return t.Time().In(m.cfg.Zone()).Format("15:04") }
 
 func otherServerWords(row db.MediaserversServer, k link.Kind) string {
 	words, _ := Words(&OtherServerError{Label: k.About().Label, Address: row.Address})

@@ -20,6 +20,7 @@ import type {
   SettingSwitchField,
   SettingTemplateField,
   SettingWindowField,
+  SettingZoneField,
   WorksAdded,
   WorksCandidateList,
   WorksContentType,
@@ -1267,6 +1268,37 @@ export const getGetContentTypeSettingsResponseSettingLimitFieldMock = (
   ...overrideResponse,
 });
 
+export const getGetContentTypeSettingsResponseSettingZoneFieldMock = (
+  overrideResponse: Partial<SettingZoneField> = {},
+): SettingZoneField => ({
+  ...{
+    applies: faker.helpers.arrayElement(["live", "restart"] as const),
+    clock: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    default: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    ...(faker.datatype.boolean()
+      ? { defaultFrom: faker.string.alpha({ length: { min: 10, max: 20 } }) }
+      : {}),
+    isDefault: faker.datatype.boolean(),
+    key: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    kind: faker.helpers.arrayElement(["zone"] as const),
+    label: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    ...(faker.datatype.boolean()
+      ? { lockedBy: faker.string.alpha({ length: { min: 10, max: 20 } }) }
+      : {}),
+    pendingRestart: faker.datatype.boolean(),
+    running: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    source: faker.helpers.arrayElement([
+      "database",
+      "default",
+      "config.yaml",
+      ".env",
+      "env",
+    ] as const),
+    value: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  },
+  ...overrideResponse,
+});
+
 export const getGetContentTypeSettingsResponseMock = (
   overrideResponse: Partial<Extract<WorksTypeSettings, object>> = {},
 ): WorksTypeSettings => ({
@@ -1288,6 +1320,7 @@ export const getGetContentTypeSettingsResponseMock = (
       { ...getGetContentTypeSettingsResponseSettingSizeFieldMock() },
       { ...getGetContentTypeSettingsResponseSettingIPFieldMock() },
       { ...getGetContentTypeSettingsResponseSettingLimitFieldMock() },
+      { ...getGetContentTypeSettingsResponseSettingZoneFieldMock() },
     ]),
   ),
   ...overrideResponse,
@@ -1874,6 +1907,37 @@ export const getUpdateContentTypeSettingsResponseSettingLimitFieldMock = (
   ...overrideResponse,
 });
 
+export const getUpdateContentTypeSettingsResponseSettingZoneFieldMock = (
+  overrideResponse: Partial<SettingZoneField> = {},
+): SettingZoneField => ({
+  ...{
+    applies: faker.helpers.arrayElement(["live", "restart"] as const),
+    clock: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    default: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    ...(faker.datatype.boolean()
+      ? { defaultFrom: faker.string.alpha({ length: { min: 10, max: 20 } }) }
+      : {}),
+    isDefault: faker.datatype.boolean(),
+    key: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    kind: faker.helpers.arrayElement(["zone"] as const),
+    label: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    ...(faker.datatype.boolean()
+      ? { lockedBy: faker.string.alpha({ length: { min: 10, max: 20 } }) }
+      : {}),
+    pendingRestart: faker.datatype.boolean(),
+    running: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    source: faker.helpers.arrayElement([
+      "database",
+      "default",
+      "config.yaml",
+      ".env",
+      "env",
+    ] as const),
+    value: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  },
+  ...overrideResponse,
+});
+
 export const getUpdateContentTypeSettingsResponseMock = (
   overrideResponse: Partial<Extract<WorksTypeSettings, object>> = {},
 ): WorksTypeSettings => ({
@@ -1895,6 +1959,7 @@ export const getUpdateContentTypeSettingsResponseMock = (
       { ...getUpdateContentTypeSettingsResponseSettingSizeFieldMock() },
       { ...getUpdateContentTypeSettingsResponseSettingIPFieldMock() },
       { ...getUpdateContentTypeSettingsResponseSettingLimitFieldMock() },
+      { ...getUpdateContentTypeSettingsResponseSettingZoneFieldMock() },
     ]),
   ),
   ...overrideResponse,
@@ -2663,6 +2728,37 @@ export const getAddWorkResponseSettingLimitFieldMock = (
   ...overrideResponse,
 });
 
+export const getAddWorkResponseSettingZoneFieldMock = (
+  overrideResponse: Partial<SettingZoneField> = {},
+): SettingZoneField => ({
+  ...{
+    applies: faker.helpers.arrayElement(["live", "restart"] as const),
+    clock: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    default: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    ...(faker.datatype.boolean()
+      ? { defaultFrom: faker.string.alpha({ length: { min: 10, max: 20 } }) }
+      : {}),
+    isDefault: faker.datatype.boolean(),
+    key: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    kind: faker.helpers.arrayElement(["zone"] as const),
+    label: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    ...(faker.datatype.boolean()
+      ? { lockedBy: faker.string.alpha({ length: { min: 10, max: 20 } }) }
+      : {}),
+    pendingRestart: faker.datatype.boolean(),
+    running: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    source: faker.helpers.arrayElement([
+      "database",
+      "default",
+      "config.yaml",
+      ".env",
+      "env",
+    ] as const),
+    value: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  },
+  ...overrideResponse,
+});
+
 export const getAddWorkResponseMock = (
   overrideResponse: Partial<Extract<WorksAdded, object>> = {},
 ): WorksAdded => ({
@@ -2855,6 +2951,7 @@ export const getAddWorkResponseMock = (
           { ...getAddWorkResponseSettingSizeFieldMock() },
           { ...getAddWorkResponseSettingIPFieldMock() },
           { ...getAddWorkResponseSettingLimitFieldMock() },
+          { ...getAddWorkResponseSettingZoneFieldMock() },
         ]),
     ),
     profile: {
@@ -4126,6 +4223,37 @@ export const getGetWorkResponseSettingLimitFieldMock = (
   ...overrideResponse,
 });
 
+export const getGetWorkResponseSettingZoneFieldMock = (
+  overrideResponse: Partial<SettingZoneField> = {},
+): SettingZoneField => ({
+  ...{
+    applies: faker.helpers.arrayElement(["live", "restart"] as const),
+    clock: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    default: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    ...(faker.datatype.boolean()
+      ? { defaultFrom: faker.string.alpha({ length: { min: 10, max: 20 } }) }
+      : {}),
+    isDefault: faker.datatype.boolean(),
+    key: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    kind: faker.helpers.arrayElement(["zone"] as const),
+    label: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    ...(faker.datatype.boolean()
+      ? { lockedBy: faker.string.alpha({ length: { min: 10, max: 20 } }) }
+      : {}),
+    pendingRestart: faker.datatype.boolean(),
+    running: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    source: faker.helpers.arrayElement([
+      "database",
+      "default",
+      "config.yaml",
+      ".env",
+      "env",
+    ] as const),
+    value: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  },
+  ...overrideResponse,
+});
+
 export const getGetWorkResponseMock = (
   overrideResponse: Partial<Extract<WorksWorkView, object>> = {},
 ): WorksWorkView => ({
@@ -4310,6 +4438,7 @@ export const getGetWorkResponseMock = (
       { ...getGetWorkResponseSettingSizeFieldMock() },
       { ...getGetWorkResponseSettingIPFieldMock() },
       { ...getGetWorkResponseSettingLimitFieldMock() },
+      { ...getGetWorkResponseSettingZoneFieldMock() },
     ]),
   ),
   profile: { id: faker.string.uuid(), name: faker.string.alpha({ length: { min: 10, max: 20 } }) },
@@ -4921,6 +5050,37 @@ export const getSetWorkOptionsResponseSettingLimitFieldMock = (
   ...overrideResponse,
 });
 
+export const getSetWorkOptionsResponseSettingZoneFieldMock = (
+  overrideResponse: Partial<SettingZoneField> = {},
+): SettingZoneField => ({
+  ...{
+    applies: faker.helpers.arrayElement(["live", "restart"] as const),
+    clock: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    default: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    ...(faker.datatype.boolean()
+      ? { defaultFrom: faker.string.alpha({ length: { min: 10, max: 20 } }) }
+      : {}),
+    isDefault: faker.datatype.boolean(),
+    key: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    kind: faker.helpers.arrayElement(["zone"] as const),
+    label: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    ...(faker.datatype.boolean()
+      ? { lockedBy: faker.string.alpha({ length: { min: 10, max: 20 } }) }
+      : {}),
+    pendingRestart: faker.datatype.boolean(),
+    running: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    source: faker.helpers.arrayElement([
+      "database",
+      "default",
+      "config.yaml",
+      ".env",
+      "env",
+    ] as const),
+    value: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  },
+  ...overrideResponse,
+});
+
 export const getSetWorkOptionsResponseMock = (
   overrideResponse: Partial<Extract<WorksOptionsChanged, object>> = {},
 ): WorksOptionsChanged => ({
@@ -4944,6 +5104,7 @@ export const getSetWorkOptionsResponseMock = (
       { ...getSetWorkOptionsResponseSettingSizeFieldMock() },
       { ...getSetWorkOptionsResponseSettingIPFieldMock() },
       { ...getSetWorkOptionsResponseSettingLimitFieldMock() },
+      { ...getSetWorkOptionsResponseSettingZoneFieldMock() },
     ]),
   ),
   withdraws: faker.number.int(),

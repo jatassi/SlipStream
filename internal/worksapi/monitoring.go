@@ -125,7 +125,7 @@ func (h handlers) setWorksMonitoring(ctx context.Context, by identity.Admin, in 
 		case library.Skipped:
 			out.Outcomes[i] = api.NewOneOf[monitoringOutcome](monitoringSkippedOutcome{WorkID: id, Outcome: "skipped", Reason: reasonOf(o.Why), Counts: counts})
 		case library.Failed:
-			p, err := problemOf(o.Why)
+			p, err := problemOf(o.Why, h.zone())
 			if err != nil {
 				return nil, err
 			}

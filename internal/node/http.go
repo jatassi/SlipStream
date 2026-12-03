@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"net/netip"
 	"os"
+	"time"
 
 	"github.com/jatassi/slipstream/internal/api"
 	"github.com/jatassi/slipstream/internal/buildinfo"
@@ -69,13 +70,14 @@ func (n *Node) startHTTP(ctx context.Context, cfg Config, l *Listeners, s surfac
 		Web:            web.Dist,
 		TrustedOrigins: cfg.HTTP.TrustedOrigins,
 		TrustedProxies: cfg.HTTP.TrustedProxies,
-		Zone:           n.zone(),
+		Zone:           n.zone,
 		Reconciling:    surfaceNode{n}.refusal,
 		Superseded:     n.superseded,
+		Moving:         n.moving,
 		Log:            log,
 	})
 	surface.Mount(r, s)
-	handler := serving.Front(r.Handler(), n.servingWorker)
+	handler := serving.Front(r.Handler(), n.servingWorker, cfg.HTTP.TrustedProxies, r.Zone)
 	srv := api.NewServer(handler, cfg.Timings.HTTP, log)
 	srv.ConnContext = api.OnListener
 	served := api.NewServer(handler, cfg.Timings.HTTP, log)
@@ -113,6 +115,16 @@ func (n *Node) startHTTP(ctx context.Context, cfg Config, l *Listeners, s surfac
 		return errors.Join(srv.Shutdown(ctx), served.Shutdown(ctx), relayed.Shutdown(ctx))
 	})
 	return nil
+}
+
+// moving is when S50 (Handover)'s pause of this Node should end, false
+// while the half pauses nothing.
+func (n *Node) moving() (time.Time, bool) {
+	h := n.half.Load()
+	if h == nil || h.handover == nil {
+		return time.Time{}, false
+	}
+	return h.handover.Moving()
 }
 
 var errNoCertificates = errors.New("this Node isn't a Controller, so it has no certificate for the Relay Node's forwards")

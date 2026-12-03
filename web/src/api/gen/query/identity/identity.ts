@@ -23,22 +23,26 @@ import type {
   ChangePIN422,
   ChangePIN429,
   ChangePIN500,
+  ChangePIN503,
   ClaimController401,
   ClaimController403,
   ClaimController409,
   ClaimController422,
   ClaimController500,
+  ClaimController503,
   ConfirmEmail403,
   ConfirmEmail409,
   ConfirmEmail410,
   ConfirmEmail422,
   ConfirmEmail500,
+  ConfirmEmail503,
   CreateResetLink401,
   CreateResetLink403,
   CreateResetLink404,
   CreateResetLink409,
   CreateResetLink422,
   CreateResetLink500,
+  CreateResetLink503,
   CreateSession401,
   CreateSession403,
   CreateSession422,
@@ -49,18 +53,21 @@ import type {
   CreateSignupLink409,
   CreateSignupLink422,
   CreateSignupLink500,
+  CreateSignupLink503,
   DeleteAccount401,
   DeleteAccount403,
   DeleteAccount404,
   DeleteAccount409,
   DeleteAccount422,
   DeleteAccount500,
+  DeleteAccount503,
   DeletePasskey401,
   DeletePasskey403,
   DeletePasskey404,
   DeletePasskey409,
   DeletePasskey422,
   DeletePasskey500,
+  DeletePasskey503,
   DeleteSession401,
   DeleteSession403,
   DeleteSession409,
@@ -71,6 +78,7 @@ import type {
   DeleteSignupLink409,
   DeleteSignupLink422,
   DeleteSignupLink500,
+  DeleteSignupLink503,
   EmailChangeInputBody,
   EndAccountSession401,
   EndAccountSession403,
@@ -78,17 +86,20 @@ import type {
   EndAccountSession409,
   EndAccountSession422,
   EndAccountSession500,
+  EndAccountSession503,
   EndAccountSessions401,
   EndAccountSessions403,
   EndAccountSessions404,
   EndAccountSessions409,
   EndAccountSessions422,
   EndAccountSessions500,
+  EndAccountSessions503,
   EndOtherSessions401,
   EndOtherSessions403,
   EndOtherSessions409,
   EndOtherSessions422,
   EndOtherSessions500,
+  EndOtherSessions503,
   EndOtherSessionsParams,
   EndSession401,
   EndSession403,
@@ -96,6 +107,7 @@ import type {
   EndSession409,
   EndSession422,
   EndSession500,
+  EndSession503,
   FinishPasskeyReconfirm401,
   FinishPasskeyReconfirm403,
   FinishPasskeyReconfirm409,
@@ -107,6 +119,7 @@ import type {
   FinishPasskeyRegistration409,
   FinishPasskeyRegistration422,
   FinishPasskeyRegistration500,
+  FinishPasskeyRegistration503,
   FinishPasskeySignIn401,
   FinishPasskeySignIn403,
   FinishPasskeySignIn409,
@@ -117,24 +130,30 @@ import type {
   GetAPIKey403,
   GetAPIKey409,
   GetAPIKey500,
+  GetAPIKey503,
   GetAccount401,
   GetAccount403,
   GetAccount404,
   GetAccount409,
   GetAccount422,
   GetAccount500,
+  GetAccount503,
   GetAddress401,
   GetAddress403,
   GetAddress409,
   GetAddress500,
+  GetAddress503,
   GetEmailLinkByToken422,
   GetEmailLinkByToken500,
+  GetEmailLinkByToken503,
   GetIdentitySettings401,
   GetIdentitySettings403,
   GetIdentitySettings409,
   GetIdentitySettings500,
+  GetIdentitySettings503,
   GetResetLinkByToken422,
   GetResetLinkByToken500,
+  GetResetLinkByToken503,
   GetSession401,
   GetSession403,
   GetSession409,
@@ -145,8 +164,10 @@ import type {
   GetSignupLink409,
   GetSignupLink422,
   GetSignupLink500,
+  GetSignupLink503,
   GetSignupLinkByToken422,
   GetSignupLinkByToken500,
+  GetSignupLinkByToken503,
   IdentityAccountDetail,
   IdentityAccountRow,
   IdentityAccountRows,
@@ -179,22 +200,27 @@ import type {
   ListAccountSessions409,
   ListAccountSessions422,
   ListAccountSessions500,
+  ListAccountSessions503,
   ListAccounts401,
   ListAccounts403,
   ListAccounts409,
   ListAccounts500,
+  ListAccounts503,
   ListPasskeys401,
   ListPasskeys403,
   ListPasskeys409,
   ListPasskeys500,
+  ListPasskeys503,
   ListSessions401,
   ListSessions403,
   ListSessions409,
   ListSessions500,
+  ListSessions503,
   ListSignupLinks401,
   ListSignupLinks403,
   ListSignupLinks409,
   ListSignupLinks500,
+  ListSignupLinks503,
   NewPINInputBody,
   NewSignupLinkInputBody,
   OwnPatchInputBody,
@@ -209,31 +235,37 @@ import type {
   RedeemResetLink410,
   RedeemResetLink422,
   RedeemResetLink500,
+  RedeemResetLink503,
   RedeemSignupLink409,
   RedeemSignupLink410,
   RedeemSignupLink422,
   RedeemSignupLink500,
+  RedeemSignupLink503,
   RegenerateAPIKey401,
   RegenerateAPIKey403,
   RegenerateAPIKey409,
   RegenerateAPIKey500,
+  RegenerateAPIKey503,
   ResendSignupLink401,
   ResendSignupLink403,
   ResendSignupLink404,
   ResendSignupLink409,
   ResendSignupLink422,
   ResendSignupLink500,
+  ResendSignupLink503,
   ResetLinkInputBody,
   SetAddress401,
   SetAddress403,
   SetAddress409,
   SetAddress422,
   SetAddress500,
+  SetAddress503,
   StartEmailChange401,
   StartEmailChange403,
   StartEmailChange409,
   StartEmailChange422,
   StartEmailChange500,
+  StartEmailChange503,
   StartPasskeyReconfirm401,
   StartPasskeyReconfirm403,
   StartPasskeyReconfirm409,
@@ -243,6 +275,7 @@ import type {
   StartPasskeyRegistration403,
   StartPasskeyRegistration409,
   StartPasskeyRegistration500,
+  StartPasskeyRegistration503,
   StartPasskeySignIn409,
   StartPasskeySignIn429,
   StartPasskeySignIn500,
@@ -252,22 +285,26 @@ import type {
   UpdateAccount409,
   UpdateAccount422,
   UpdateAccount500,
+  UpdateAccount503,
   UpdateIdentitySettings401,
   UpdateIdentitySettings403,
   UpdateIdentitySettings409,
   UpdateIdentitySettings422,
   UpdateIdentitySettings500,
+  UpdateIdentitySettings503,
   UpdateOwnAccount401,
   UpdateOwnAccount403,
   UpdateOwnAccount409,
   UpdateOwnAccount422,
   UpdateOwnAccount500,
+  UpdateOwnAccount503,
   UpdatePasskey401,
   UpdatePasskey403,
   UpdatePasskey404,
   UpdatePasskey409,
   UpdatePasskey422,
   UpdatePasskey500,
+  UpdatePasskey503,
 } from "../../model";
 
 import { apiFetch } from "../../../fetch.ts";
@@ -337,6 +374,7 @@ export const getUpdateOwnAccountMutationOptions = <
     | UpdateOwnAccount409
     | UpdateOwnAccount422
     | UpdateOwnAccount500
+    | UpdateOwnAccount503
   >,
   TContext = unknown,
 >(options?: {
@@ -382,6 +420,7 @@ export type UpdateOwnAccountMutationError = ErrorType<
   | UpdateOwnAccount409
   | UpdateOwnAccount422
   | UpdateOwnAccount500
+  | UpdateOwnAccount503
 >;
 export type UpdateOwnAccountMutationVariables = { data: OwnPatchInputBody };
 
@@ -395,6 +434,7 @@ export const useUpdateOwnAccount = <
     | UpdateOwnAccount409
     | UpdateOwnAccount422
     | UpdateOwnAccount500
+    | UpdateOwnAccount503
   >,
   TContext = unknown,
 >(
@@ -463,6 +503,7 @@ export const getStartEmailChangeMutationOptions = <
     | StartEmailChange409
     | StartEmailChange422
     | StartEmailChange500
+    | StartEmailChange503
   >,
   TContext = unknown,
 >(options?: {
@@ -508,6 +549,7 @@ export type StartEmailChangeMutationError = ErrorType<
   | StartEmailChange409
   | StartEmailChange422
   | StartEmailChange500
+  | StartEmailChange503
 >;
 export type StartEmailChangeMutationVariables = { data: EmailChangeInputBody };
 
@@ -521,6 +563,7 @@ export const useStartEmailChange = <
     | StartEmailChange409
     | StartEmailChange422
     | StartEmailChange500
+    | StartEmailChange503
   >,
   TContext = unknown,
 >(
@@ -584,7 +627,13 @@ export const getChangePINMutationKey = () => ["changePIN"] as const;
 
 export const getChangePINMutationOptions = <
   TError = ErrorType<
-    ChangePIN401 | ChangePIN403 | ChangePIN409 | ChangePIN422 | ChangePIN429 | ChangePIN500
+    | ChangePIN401
+    | ChangePIN403
+    | ChangePIN409
+    | ChangePIN422
+    | ChangePIN429
+    | ChangePIN500
+    | ChangePIN503
   >,
   TContext = unknown,
 >(options?: {
@@ -623,7 +672,13 @@ export const getChangePINMutationOptions = <
 export type ChangePINMutationResult = NonNullable<Awaited<ReturnType<typeof changePIN>>>;
 export type ChangePINMutationBody = IdentityPinChange;
 export type ChangePINMutationError = ErrorType<
-  ChangePIN401 | ChangePIN403 | ChangePIN409 | ChangePIN422 | ChangePIN429 | ChangePIN500
+  | ChangePIN401
+  | ChangePIN403
+  | ChangePIN409
+  | ChangePIN422
+  | ChangePIN429
+  | ChangePIN500
+  | ChangePIN503
 >;
 export type ChangePINMutationVariables = { data: IdentityPinChange };
 
@@ -632,7 +687,13 @@ export type ChangePINMutationVariables = { data: IdentityPinChange };
  */
 export const useChangePIN = <
   TError = ErrorType<
-    ChangePIN401 | ChangePIN403 | ChangePIN409 | ChangePIN422 | ChangePIN429 | ChangePIN500
+    | ChangePIN401
+    | ChangePIN403
+    | ChangePIN409
+    | ChangePIN422
+    | ChangePIN429
+    | ChangePIN500
+    | ChangePIN503
   >,
   TContext = unknown,
 >(
@@ -676,7 +737,9 @@ export const getListAccountsQueryKey = () => {
 
 export const getListAccountsSuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof listAccounts>>,
-  TError = ErrorType<ListAccounts401 | ListAccounts403 | ListAccounts409 | ListAccounts500>,
+  TError = ErrorType<
+    ListAccounts401 | ListAccounts403 | ListAccounts409 | ListAccounts500 | ListAccounts503
+  >,
 >(options?: {
   query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof listAccounts>>, TError, TData>>;
   request?: SecondParameter<typeof apiFetch>;
@@ -701,12 +764,14 @@ export const getListAccountsSuspenseQueryOptions = <
 
 export type ListAccountsSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof listAccounts>>>;
 export type ListAccountsSuspenseQueryError = ErrorType<
-  ListAccounts401 | ListAccounts403 | ListAccounts409 | ListAccounts500
+  ListAccounts401 | ListAccounts403 | ListAccounts409 | ListAccounts500 | ListAccounts503
 >;
 
 export function useListAccountsSuspense<
   TData = Awaited<ReturnType<typeof listAccounts>>,
-  TError = ErrorType<ListAccounts401 | ListAccounts403 | ListAccounts409 | ListAccounts500>,
+  TError = ErrorType<
+    ListAccounts401 | ListAccounts403 | ListAccounts409 | ListAccounts500 | ListAccounts503
+  >,
 >(
   options: {
     query: Partial<
@@ -718,7 +783,9 @@ export function useListAccountsSuspense<
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useListAccountsSuspense<
   TData = Awaited<ReturnType<typeof listAccounts>>,
-  TError = ErrorType<ListAccounts401 | ListAccounts403 | ListAccounts409 | ListAccounts500>,
+  TError = ErrorType<
+    ListAccounts401 | ListAccounts403 | ListAccounts409 | ListAccounts500 | ListAccounts503
+  >,
 >(
   options?: {
     query?: Partial<
@@ -730,7 +797,9 @@ export function useListAccountsSuspense<
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useListAccountsSuspense<
   TData = Awaited<ReturnType<typeof listAccounts>>,
-  TError = ErrorType<ListAccounts401 | ListAccounts403 | ListAccounts409 | ListAccounts500>,
+  TError = ErrorType<
+    ListAccounts401 | ListAccounts403 | ListAccounts409 | ListAccounts500 | ListAccounts503
+  >,
 >(
   options?: {
     query?: Partial<
@@ -746,7 +815,9 @@ export function useListAccountsSuspense<
 
 export function useListAccountsSuspense<
   TData = Awaited<ReturnType<typeof listAccounts>>,
-  TError = ErrorType<ListAccounts401 | ListAccounts403 | ListAccounts409 | ListAccounts500>,
+  TError = ErrorType<
+    ListAccounts401 | ListAccounts403 | ListAccounts409 | ListAccounts500 | ListAccounts503
+  >,
 >(
   options?: {
     query?: Partial<
@@ -793,6 +864,7 @@ export const getDeleteAccountMutationOptions = <
     | DeleteAccount409
     | DeleteAccount422
     | DeleteAccount500
+    | DeleteAccount503
   >,
   TContext = unknown,
 >(options?: {
@@ -837,6 +909,7 @@ export type DeleteAccountMutationError = ErrorType<
   | DeleteAccount409
   | DeleteAccount422
   | DeleteAccount500
+  | DeleteAccount503
 >;
 export type DeleteAccountMutationVariables = { id: string };
 
@@ -851,6 +924,7 @@ export const useDeleteAccount = <
     | DeleteAccount409
     | DeleteAccount422
     | DeleteAccount500
+    | DeleteAccount503
   >,
   TContext = unknown,
 >(
@@ -896,7 +970,13 @@ export const getGetAccountQueryKey = (id: string) => {
 export const getGetAccountSuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof getAccount>>,
   TError = ErrorType<
-    GetAccount401 | GetAccount403 | GetAccount404 | GetAccount409 | GetAccount422 | GetAccount500
+    | GetAccount401
+    | GetAccount403
+    | GetAccount404
+    | GetAccount409
+    | GetAccount422
+    | GetAccount500
+    | GetAccount503
   >,
 >(
   id: string,
@@ -925,13 +1005,25 @@ export const getGetAccountSuspenseQueryOptions = <
 
 export type GetAccountSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof getAccount>>>;
 export type GetAccountSuspenseQueryError = ErrorType<
-  GetAccount401 | GetAccount403 | GetAccount404 | GetAccount409 | GetAccount422 | GetAccount500
+  | GetAccount401
+  | GetAccount403
+  | GetAccount404
+  | GetAccount409
+  | GetAccount422
+  | GetAccount500
+  | GetAccount503
 >;
 
 export function useGetAccountSuspense<
   TData = Awaited<ReturnType<typeof getAccount>>,
   TError = ErrorType<
-    GetAccount401 | GetAccount403 | GetAccount404 | GetAccount409 | GetAccount422 | GetAccount500
+    | GetAccount401
+    | GetAccount403
+    | GetAccount404
+    | GetAccount409
+    | GetAccount422
+    | GetAccount500
+    | GetAccount503
   >,
 >(
   id: string,
@@ -944,7 +1036,13 @@ export function useGetAccountSuspense<
 export function useGetAccountSuspense<
   TData = Awaited<ReturnType<typeof getAccount>>,
   TError = ErrorType<
-    GetAccount401 | GetAccount403 | GetAccount404 | GetAccount409 | GetAccount422 | GetAccount500
+    | GetAccount401
+    | GetAccount403
+    | GetAccount404
+    | GetAccount409
+    | GetAccount422
+    | GetAccount500
+    | GetAccount503
   >,
 >(
   id: string,
@@ -957,7 +1055,13 @@ export function useGetAccountSuspense<
 export function useGetAccountSuspense<
   TData = Awaited<ReturnType<typeof getAccount>>,
   TError = ErrorType<
-    GetAccount401 | GetAccount403 | GetAccount404 | GetAccount409 | GetAccount422 | GetAccount500
+    | GetAccount401
+    | GetAccount403
+    | GetAccount404
+    | GetAccount409
+    | GetAccount422
+    | GetAccount500
+    | GetAccount503
   >,
 >(
   id: string,
@@ -974,7 +1078,13 @@ export function useGetAccountSuspense<
 export function useGetAccountSuspense<
   TData = Awaited<ReturnType<typeof getAccount>>,
   TError = ErrorType<
-    GetAccount401 | GetAccount403 | GetAccount404 | GetAccount409 | GetAccount422 | GetAccount500
+    | GetAccount401
+    | GetAccount403
+    | GetAccount404
+    | GetAccount409
+    | GetAccount422
+    | GetAccount500
+    | GetAccount503
   >,
 >(
   id: string,
@@ -1043,6 +1153,7 @@ export const getUpdateAccountMutationOptions = <
     | UpdateAccount409
     | UpdateAccount422
     | UpdateAccount500
+    | UpdateAccount503
   >,
   TContext = unknown,
 >(options?: {
@@ -1087,6 +1198,7 @@ export type UpdateAccountMutationError = ErrorType<
   | UpdateAccount409
   | UpdateAccount422
   | UpdateAccount500
+  | UpdateAccount503
 >;
 export type UpdateAccountMutationVariables = { id: string; data: AccountPatchInputBody };
 
@@ -1101,6 +1213,7 @@ export const useUpdateAccount = <
     | UpdateAccount409
     | UpdateAccount422
     | UpdateAccount500
+    | UpdateAccount503
   >,
   TContext = unknown,
 >(
@@ -1171,6 +1284,7 @@ export const getCreateResetLinkMutationOptions = <
     | CreateResetLink409
     | CreateResetLink422
     | CreateResetLink500
+    | CreateResetLink503
   >,
   TContext = unknown,
 >(options?: {
@@ -1217,6 +1331,7 @@ export type CreateResetLinkMutationError = ErrorType<
   | CreateResetLink409
   | CreateResetLink422
   | CreateResetLink500
+  | CreateResetLink503
 >;
 export type CreateResetLinkMutationVariables = { id: string; data: ResetLinkInputBody };
 
@@ -1231,6 +1346,7 @@ export const useCreateResetLink = <
     | CreateResetLink409
     | CreateResetLink422
     | CreateResetLink500
+    | CreateResetLink503
   >,
   TContext = unknown,
 >(
@@ -1279,6 +1395,7 @@ export const getEndAccountSessionsMutationOptions = <
     | EndAccountSessions409
     | EndAccountSessions422
     | EndAccountSessions500
+    | EndAccountSessions503
   >,
   TContext = unknown,
 >(options?: {
@@ -1325,6 +1442,7 @@ export type EndAccountSessionsMutationError = ErrorType<
   | EndAccountSessions409
   | EndAccountSessions422
   | EndAccountSessions500
+  | EndAccountSessions503
 >;
 export type EndAccountSessionsMutationVariables = { id: string };
 
@@ -1339,6 +1457,7 @@ export const useEndAccountSessions = <
     | EndAccountSessions409
     | EndAccountSessions422
     | EndAccountSessions500
+    | EndAccountSessions503
   >,
   TContext = unknown,
 >(
@@ -1390,6 +1509,7 @@ export const getListAccountSessionsSuspenseQueryOptions = <
     | ListAccountSessions409
     | ListAccountSessions422
     | ListAccountSessions500
+    | ListAccountSessions503
   >,
 >(
   id: string,
@@ -1428,6 +1548,7 @@ export type ListAccountSessionsSuspenseQueryError = ErrorType<
   | ListAccountSessions409
   | ListAccountSessions422
   | ListAccountSessions500
+  | ListAccountSessions503
 >;
 
 export function useListAccountSessionsSuspense<
@@ -1439,6 +1560,7 @@ export function useListAccountSessionsSuspense<
     | ListAccountSessions409
     | ListAccountSessions422
     | ListAccountSessions500
+    | ListAccountSessions503
   >,
 >(
   id: string,
@@ -1459,6 +1581,7 @@ export function useListAccountSessionsSuspense<
     | ListAccountSessions409
     | ListAccountSessions422
     | ListAccountSessions500
+    | ListAccountSessions503
   >,
 >(
   id: string,
@@ -1479,6 +1602,7 @@ export function useListAccountSessionsSuspense<
     | ListAccountSessions409
     | ListAccountSessions422
     | ListAccountSessions500
+    | ListAccountSessions503
   >,
 >(
   id: string,
@@ -1503,6 +1627,7 @@ export function useListAccountSessionsSuspense<
     | ListAccountSessions409
     | ListAccountSessions422
     | ListAccountSessions500
+    | ListAccountSessions503
   >,
 >(
   id: string,
@@ -1552,6 +1677,7 @@ export const getEndAccountSessionMutationOptions = <
     | EndAccountSession409
     | EndAccountSession422
     | EndAccountSession500
+    | EndAccountSession503
   >,
   TContext = unknown,
 >(options?: {
@@ -1598,6 +1724,7 @@ export type EndAccountSessionMutationError = ErrorType<
   | EndAccountSession409
   | EndAccountSession422
   | EndAccountSession500
+  | EndAccountSession503
 >;
 export type EndAccountSessionMutationVariables = { id: string; session: string };
 
@@ -1612,6 +1739,7 @@ export const useEndAccountSession = <
     | EndAccountSession409
     | EndAccountSession422
     | EndAccountSession500
+    | EndAccountSession503
   >,
   TContext = unknown,
 >(
@@ -1655,7 +1783,7 @@ export const getGetAPIKeyQueryKey = () => {
 
 export const getGetAPIKeySuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof getAPIKey>>,
-  TError = ErrorType<GetAPIKey401 | GetAPIKey403 | GetAPIKey409 | GetAPIKey500>,
+  TError = ErrorType<GetAPIKey401 | GetAPIKey403 | GetAPIKey409 | GetAPIKey500 | GetAPIKey503>,
 >(options?: {
   query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getAPIKey>>, TError, TData>>;
   request?: SecondParameter<typeof apiFetch>;
@@ -1680,12 +1808,12 @@ export const getGetAPIKeySuspenseQueryOptions = <
 
 export type GetAPIKeySuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof getAPIKey>>>;
 export type GetAPIKeySuspenseQueryError = ErrorType<
-  GetAPIKey401 | GetAPIKey403 | GetAPIKey409 | GetAPIKey500
+  GetAPIKey401 | GetAPIKey403 | GetAPIKey409 | GetAPIKey500 | GetAPIKey503
 >;
 
 export function useGetAPIKeySuspense<
   TData = Awaited<ReturnType<typeof getAPIKey>>,
-  TError = ErrorType<GetAPIKey401 | GetAPIKey403 | GetAPIKey409 | GetAPIKey500>,
+  TError = ErrorType<GetAPIKey401 | GetAPIKey403 | GetAPIKey409 | GetAPIKey500 | GetAPIKey503>,
 >(
   options: {
     query: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getAPIKey>>, TError, TData>>;
@@ -1695,7 +1823,7 @@ export function useGetAPIKeySuspense<
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useGetAPIKeySuspense<
   TData = Awaited<ReturnType<typeof getAPIKey>>,
-  TError = ErrorType<GetAPIKey401 | GetAPIKey403 | GetAPIKey409 | GetAPIKey500>,
+  TError = ErrorType<GetAPIKey401 | GetAPIKey403 | GetAPIKey409 | GetAPIKey500 | GetAPIKey503>,
 >(
   options?: {
     query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getAPIKey>>, TError, TData>>;
@@ -1705,7 +1833,7 @@ export function useGetAPIKeySuspense<
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useGetAPIKeySuspense<
   TData = Awaited<ReturnType<typeof getAPIKey>>,
-  TError = ErrorType<GetAPIKey401 | GetAPIKey403 | GetAPIKey409 | GetAPIKey500>,
+  TError = ErrorType<GetAPIKey401 | GetAPIKey403 | GetAPIKey409 | GetAPIKey500 | GetAPIKey503>,
 >(
   options?: {
     query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getAPIKey>>, TError, TData>>;
@@ -1719,7 +1847,7 @@ export function useGetAPIKeySuspense<
 
 export function useGetAPIKeySuspense<
   TData = Awaited<ReturnType<typeof getAPIKey>>,
-  TError = ErrorType<GetAPIKey401 | GetAPIKey403 | GetAPIKey409 | GetAPIKey500>,
+  TError = ErrorType<GetAPIKey401 | GetAPIKey403 | GetAPIKey409 | GetAPIKey500 | GetAPIKey503>,
 >(
   options?: {
     query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getAPIKey>>, TError, TData>>;
@@ -1757,7 +1885,11 @@ export const getRegenerateAPIKeyMutationKey = () => ["regenerateAPIKey"] as cons
 
 export const getRegenerateAPIKeyMutationOptions = <
   TError = ErrorType<
-    RegenerateAPIKey401 | RegenerateAPIKey403 | RegenerateAPIKey409 | RegenerateAPIKey500
+    | RegenerateAPIKey401
+    | RegenerateAPIKey403
+    | RegenerateAPIKey409
+    | RegenerateAPIKey500
+    | RegenerateAPIKey503
   >,
   TContext = unknown,
 >(options?: {
@@ -1788,7 +1920,11 @@ export type RegenerateAPIKeyMutationResult = NonNullable<
 >;
 
 export type RegenerateAPIKeyMutationError = ErrorType<
-  RegenerateAPIKey401 | RegenerateAPIKey403 | RegenerateAPIKey409 | RegenerateAPIKey500
+  | RegenerateAPIKey401
+  | RegenerateAPIKey403
+  | RegenerateAPIKey409
+  | RegenerateAPIKey500
+  | RegenerateAPIKey503
 >;
 
 /**
@@ -1796,7 +1932,11 @@ export type RegenerateAPIKeyMutationError = ErrorType<
  */
 export const useRegenerateAPIKey = <
   TError = ErrorType<
-    RegenerateAPIKey401 | RegenerateAPIKey403 | RegenerateAPIKey409 | RegenerateAPIKey500
+    | RegenerateAPIKey401
+    | RegenerateAPIKey403
+    | RegenerateAPIKey409
+    | RegenerateAPIKey500
+    | RegenerateAPIKey503
   >,
   TContext = unknown,
 >(
@@ -1836,7 +1976,7 @@ export const getGetEmailLinkByTokenQueryKey = (token: string) => {
 
 export const getGetEmailLinkByTokenSuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof getEmailLinkByToken>>,
-  TError = ErrorType<GetEmailLinkByToken422 | GetEmailLinkByToken500>,
+  TError = ErrorType<GetEmailLinkByToken422 | GetEmailLinkByToken500 | GetEmailLinkByToken503>,
 >(
   token: string,
   options?: {
@@ -1868,12 +2008,12 @@ export type GetEmailLinkByTokenSuspenseQueryResult = NonNullable<
   Awaited<ReturnType<typeof getEmailLinkByToken>>
 >;
 export type GetEmailLinkByTokenSuspenseQueryError = ErrorType<
-  GetEmailLinkByToken422 | GetEmailLinkByToken500
+  GetEmailLinkByToken422 | GetEmailLinkByToken500 | GetEmailLinkByToken503
 >;
 
 export function useGetEmailLinkByTokenSuspense<
   TData = Awaited<ReturnType<typeof getEmailLinkByToken>>,
-  TError = ErrorType<GetEmailLinkByToken422 | GetEmailLinkByToken500>,
+  TError = ErrorType<GetEmailLinkByToken422 | GetEmailLinkByToken500 | GetEmailLinkByToken503>,
 >(
   token: string,
   options: {
@@ -1886,7 +2026,7 @@ export function useGetEmailLinkByTokenSuspense<
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useGetEmailLinkByTokenSuspense<
   TData = Awaited<ReturnType<typeof getEmailLinkByToken>>,
-  TError = ErrorType<GetEmailLinkByToken422 | GetEmailLinkByToken500>,
+  TError = ErrorType<GetEmailLinkByToken422 | GetEmailLinkByToken500 | GetEmailLinkByToken503>,
 >(
   token: string,
   options?: {
@@ -1899,7 +2039,7 @@ export function useGetEmailLinkByTokenSuspense<
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useGetEmailLinkByTokenSuspense<
   TData = Awaited<ReturnType<typeof getEmailLinkByToken>>,
-  TError = ErrorType<GetEmailLinkByToken422 | GetEmailLinkByToken500>,
+  TError = ErrorType<GetEmailLinkByToken422 | GetEmailLinkByToken500 | GetEmailLinkByToken503>,
 >(
   token: string,
   options?: {
@@ -1916,7 +2056,7 @@ export function useGetEmailLinkByTokenSuspense<
 
 export function useGetEmailLinkByTokenSuspense<
   TData = Awaited<ReturnType<typeof getEmailLinkByToken>>,
-  TError = ErrorType<GetEmailLinkByToken422 | GetEmailLinkByToken500>,
+  TError = ErrorType<GetEmailLinkByToken422 | GetEmailLinkByToken500 | GetEmailLinkByToken503>,
 >(
   token: string,
   options?: {
@@ -1958,7 +2098,12 @@ export const getConfirmEmailMutationKey = () => ["confirmEmail"] as const;
 
 export const getConfirmEmailMutationOptions = <
   TError = ErrorType<
-    ConfirmEmail403 | ConfirmEmail409 | ConfirmEmail410 | ConfirmEmail422 | ConfirmEmail500
+    | ConfirmEmail403
+    | ConfirmEmail409
+    | ConfirmEmail410
+    | ConfirmEmail422
+    | ConfirmEmail500
+    | ConfirmEmail503
   >,
   TContext = unknown,
 >(options?: {
@@ -1997,7 +2142,12 @@ export const getConfirmEmailMutationOptions = <
 export type ConfirmEmailMutationResult = NonNullable<Awaited<ReturnType<typeof confirmEmail>>>;
 
 export type ConfirmEmailMutationError = ErrorType<
-  ConfirmEmail403 | ConfirmEmail409 | ConfirmEmail410 | ConfirmEmail422 | ConfirmEmail500
+  | ConfirmEmail403
+  | ConfirmEmail409
+  | ConfirmEmail410
+  | ConfirmEmail422
+  | ConfirmEmail500
+  | ConfirmEmail503
 >;
 export type ConfirmEmailMutationVariables = { token: string };
 
@@ -2006,7 +2156,12 @@ export type ConfirmEmailMutationVariables = { token: string };
  */
 export const useConfirmEmail = <
   TError = ErrorType<
-    ConfirmEmail403 | ConfirmEmail409 | ConfirmEmail410 | ConfirmEmail422 | ConfirmEmail500
+    | ConfirmEmail403
+    | ConfirmEmail409
+    | ConfirmEmail410
+    | ConfirmEmail422
+    | ConfirmEmail500
+    | ConfirmEmail503
   >,
   TContext = unknown,
 >(
@@ -2050,7 +2205,7 @@ export const getGetAddressQueryKey = () => {
 
 export const getGetAddressSuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof getAddress>>,
-  TError = ErrorType<GetAddress401 | GetAddress403 | GetAddress409 | GetAddress500>,
+  TError = ErrorType<GetAddress401 | GetAddress403 | GetAddress409 | GetAddress500 | GetAddress503>,
 >(options?: {
   query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getAddress>>, TError, TData>>;
   request?: SecondParameter<typeof apiFetch>;
@@ -2075,12 +2230,12 @@ export const getGetAddressSuspenseQueryOptions = <
 
 export type GetAddressSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof getAddress>>>;
 export type GetAddressSuspenseQueryError = ErrorType<
-  GetAddress401 | GetAddress403 | GetAddress409 | GetAddress500
+  GetAddress401 | GetAddress403 | GetAddress409 | GetAddress500 | GetAddress503
 >;
 
 export function useGetAddressSuspense<
   TData = Awaited<ReturnType<typeof getAddress>>,
-  TError = ErrorType<GetAddress401 | GetAddress403 | GetAddress409 | GetAddress500>,
+  TError = ErrorType<GetAddress401 | GetAddress403 | GetAddress409 | GetAddress500 | GetAddress503>,
 >(
   options: {
     query: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getAddress>>, TError, TData>>;
@@ -2090,7 +2245,7 @@ export function useGetAddressSuspense<
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useGetAddressSuspense<
   TData = Awaited<ReturnType<typeof getAddress>>,
-  TError = ErrorType<GetAddress401 | GetAddress403 | GetAddress409 | GetAddress500>,
+  TError = ErrorType<GetAddress401 | GetAddress403 | GetAddress409 | GetAddress500 | GetAddress503>,
 >(
   options?: {
     query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getAddress>>, TError, TData>>;
@@ -2100,7 +2255,7 @@ export function useGetAddressSuspense<
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useGetAddressSuspense<
   TData = Awaited<ReturnType<typeof getAddress>>,
-  TError = ErrorType<GetAddress401 | GetAddress403 | GetAddress409 | GetAddress500>,
+  TError = ErrorType<GetAddress401 | GetAddress403 | GetAddress409 | GetAddress500 | GetAddress503>,
 >(
   options?: {
     query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getAddress>>, TError, TData>>;
@@ -2114,7 +2269,7 @@ export function useGetAddressSuspense<
 
 export function useGetAddressSuspense<
   TData = Awaited<ReturnType<typeof getAddress>>,
-  TError = ErrorType<GetAddress401 | GetAddress403 | GetAddress409 | GetAddress500>,
+  TError = ErrorType<GetAddress401 | GetAddress403 | GetAddress409 | GetAddress500 | GetAddress503>,
 >(
   options?: {
     query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getAddress>>, TError, TData>>;
@@ -2173,7 +2328,9 @@ export const setAddress = async (
 export const getSetAddressMutationKey = () => ["setAddress"] as const;
 
 export const getSetAddressMutationOptions = <
-  TError = ErrorType<SetAddress401 | SetAddress403 | SetAddress409 | SetAddress422 | SetAddress500>,
+  TError = ErrorType<
+    SetAddress401 | SetAddress403 | SetAddress409 | SetAddress422 | SetAddress500 | SetAddress503
+  >,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -2211,7 +2368,7 @@ export const getSetAddressMutationOptions = <
 export type SetAddressMutationResult = NonNullable<Awaited<ReturnType<typeof setAddress>>>;
 export type SetAddressMutationBody = IdentityAddressChange;
 export type SetAddressMutationError = ErrorType<
-  SetAddress401 | SetAddress403 | SetAddress409 | SetAddress422 | SetAddress500
+  SetAddress401 | SetAddress403 | SetAddress409 | SetAddress422 | SetAddress500 | SetAddress503
 >;
 export type SetAddressMutationVariables = { data: IdentityAddressChange };
 
@@ -2219,7 +2376,9 @@ export type SetAddressMutationVariables = { data: IdentityAddressChange };
  * @summary Set the address links use
  */
 export const useSetAddress = <
-  TError = ErrorType<SetAddress401 | SetAddress403 | SetAddress409 | SetAddress422 | SetAddress500>,
+  TError = ErrorType<
+    SetAddress401 | SetAddress403 | SetAddress409 | SetAddress422 | SetAddress500 | SetAddress503
+  >,
   TContext = unknown,
 >(
   options?: {
@@ -2267,6 +2426,7 @@ export const getGetIdentitySettingsSuspenseQueryOptions = <
     | GetIdentitySettings403
     | GetIdentitySettings409
     | GetIdentitySettings500
+    | GetIdentitySettings503
   >,
 >(options?: {
   query?: Partial<
@@ -2296,7 +2456,11 @@ export type GetIdentitySettingsSuspenseQueryResult = NonNullable<
   Awaited<ReturnType<typeof getIdentitySettings>>
 >;
 export type GetIdentitySettingsSuspenseQueryError = ErrorType<
-  GetIdentitySettings401 | GetIdentitySettings403 | GetIdentitySettings409 | GetIdentitySettings500
+  | GetIdentitySettings401
+  | GetIdentitySettings403
+  | GetIdentitySettings409
+  | GetIdentitySettings500
+  | GetIdentitySettings503
 >;
 
 export function useGetIdentitySettingsSuspense<
@@ -2306,6 +2470,7 @@ export function useGetIdentitySettingsSuspense<
     | GetIdentitySettings403
     | GetIdentitySettings409
     | GetIdentitySettings500
+    | GetIdentitySettings503
   >,
 >(
   options: {
@@ -2323,6 +2488,7 @@ export function useGetIdentitySettingsSuspense<
     | GetIdentitySettings403
     | GetIdentitySettings409
     | GetIdentitySettings500
+    | GetIdentitySettings503
   >,
 >(
   options?: {
@@ -2340,6 +2506,7 @@ export function useGetIdentitySettingsSuspense<
     | GetIdentitySettings403
     | GetIdentitySettings409
     | GetIdentitySettings500
+    | GetIdentitySettings503
   >,
 >(
   options?: {
@@ -2361,6 +2528,7 @@ export function useGetIdentitySettingsSuspense<
     | GetIdentitySettings403
     | GetIdentitySettings409
     | GetIdentitySettings500
+    | GetIdentitySettings503
   >,
 >(
   options?: {
@@ -2428,6 +2596,7 @@ export const getUpdateIdentitySettingsMutationOptions = <
     | UpdateIdentitySettings409
     | UpdateIdentitySettings422
     | UpdateIdentitySettings500
+    | UpdateIdentitySettings503
   >,
   TContext = unknown,
 >(options?: {
@@ -2473,6 +2642,7 @@ export type UpdateIdentitySettingsMutationError = ErrorType<
   | UpdateIdentitySettings409
   | UpdateIdentitySettings422
   | UpdateIdentitySettings500
+  | UpdateIdentitySettings503
 >;
 export type UpdateIdentitySettingsMutationVariables = { data: IdentitySettingsPatch };
 
@@ -2486,6 +2656,7 @@ export const useUpdateIdentitySettings = <
     | UpdateIdentitySettings409
     | UpdateIdentitySettings422
     | UpdateIdentitySettings500
+    | UpdateIdentitySettings503
   >,
   TContext = unknown,
 >(
@@ -2529,7 +2700,9 @@ export const getListPasskeysQueryKey = () => {
 
 export const getListPasskeysSuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof listPasskeys>>,
-  TError = ErrorType<ListPasskeys401 | ListPasskeys403 | ListPasskeys409 | ListPasskeys500>,
+  TError = ErrorType<
+    ListPasskeys401 | ListPasskeys403 | ListPasskeys409 | ListPasskeys500 | ListPasskeys503
+  >,
 >(options?: {
   query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof listPasskeys>>, TError, TData>>;
   request?: SecondParameter<typeof apiFetch>;
@@ -2554,12 +2727,14 @@ export const getListPasskeysSuspenseQueryOptions = <
 
 export type ListPasskeysSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof listPasskeys>>>;
 export type ListPasskeysSuspenseQueryError = ErrorType<
-  ListPasskeys401 | ListPasskeys403 | ListPasskeys409 | ListPasskeys500
+  ListPasskeys401 | ListPasskeys403 | ListPasskeys409 | ListPasskeys500 | ListPasskeys503
 >;
 
 export function useListPasskeysSuspense<
   TData = Awaited<ReturnType<typeof listPasskeys>>,
-  TError = ErrorType<ListPasskeys401 | ListPasskeys403 | ListPasskeys409 | ListPasskeys500>,
+  TError = ErrorType<
+    ListPasskeys401 | ListPasskeys403 | ListPasskeys409 | ListPasskeys500 | ListPasskeys503
+  >,
 >(
   options: {
     query: Partial<
@@ -2571,7 +2746,9 @@ export function useListPasskeysSuspense<
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useListPasskeysSuspense<
   TData = Awaited<ReturnType<typeof listPasskeys>>,
-  TError = ErrorType<ListPasskeys401 | ListPasskeys403 | ListPasskeys409 | ListPasskeys500>,
+  TError = ErrorType<
+    ListPasskeys401 | ListPasskeys403 | ListPasskeys409 | ListPasskeys500 | ListPasskeys503
+  >,
 >(
   options?: {
     query?: Partial<
@@ -2583,7 +2760,9 @@ export function useListPasskeysSuspense<
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useListPasskeysSuspense<
   TData = Awaited<ReturnType<typeof listPasskeys>>,
-  TError = ErrorType<ListPasskeys401 | ListPasskeys403 | ListPasskeys409 | ListPasskeys500>,
+  TError = ErrorType<
+    ListPasskeys401 | ListPasskeys403 | ListPasskeys409 | ListPasskeys500 | ListPasskeys503
+  >,
 >(
   options?: {
     query?: Partial<
@@ -2599,7 +2778,9 @@ export function useListPasskeysSuspense<
 
 export function useListPasskeysSuspense<
   TData = Awaited<ReturnType<typeof listPasskeys>>,
-  TError = ErrorType<ListPasskeys401 | ListPasskeys403 | ListPasskeys409 | ListPasskeys500>,
+  TError = ErrorType<
+    ListPasskeys401 | ListPasskeys403 | ListPasskeys409 | ListPasskeys500 | ListPasskeys503
+  >,
 >(
   options?: {
     query?: Partial<
@@ -2845,6 +3026,7 @@ export const getStartPasskeyRegistrationMutationOptions = <
     | StartPasskeyRegistration403
     | StartPasskeyRegistration409
     | StartPasskeyRegistration500
+    | StartPasskeyRegistration503
   >,
   TContext = unknown,
 >(options?: {
@@ -2887,6 +3069,7 @@ export type StartPasskeyRegistrationMutationError = ErrorType<
   | StartPasskeyRegistration403
   | StartPasskeyRegistration409
   | StartPasskeyRegistration500
+  | StartPasskeyRegistration503
 >;
 
 /**
@@ -2898,6 +3081,7 @@ export const useStartPasskeyRegistration = <
     | StartPasskeyRegistration403
     | StartPasskeyRegistration409
     | StartPasskeyRegistration500
+    | StartPasskeyRegistration503
   >,
   TContext = unknown,
 >(
@@ -2967,6 +3151,7 @@ export const getFinishPasskeyRegistrationMutationOptions = <
     | FinishPasskeyRegistration409
     | FinishPasskeyRegistration422
     | FinishPasskeyRegistration500
+    | FinishPasskeyRegistration503
   >,
   TContext = unknown,
 >(options?: {
@@ -3012,6 +3197,7 @@ export type FinishPasskeyRegistrationMutationError = ErrorType<
   | FinishPasskeyRegistration409
   | FinishPasskeyRegistration422
   | FinishPasskeyRegistration500
+  | FinishPasskeyRegistration503
 >;
 export type FinishPasskeyRegistrationMutationVariables = { ceremony: string; data: unknown };
 
@@ -3025,6 +3211,7 @@ export const useFinishPasskeyRegistration = <
     | FinishPasskeyRegistration409
     | FinishPasskeyRegistration422
     | FinishPasskeyRegistration500
+    | FinishPasskeyRegistration503
   >,
   TContext = unknown,
 >(
@@ -3073,6 +3260,7 @@ export const getDeletePasskeyMutationOptions = <
     | DeletePasskey409
     | DeletePasskey422
     | DeletePasskey500
+    | DeletePasskey503
   >,
   TContext = unknown,
 >(options?: {
@@ -3117,6 +3305,7 @@ export type DeletePasskeyMutationError = ErrorType<
   | DeletePasskey409
   | DeletePasskey422
   | DeletePasskey500
+  | DeletePasskey503
 >;
 export type DeletePasskeyMutationVariables = { id: string };
 
@@ -3131,6 +3320,7 @@ export const useDeletePasskey = <
     | DeletePasskey409
     | DeletePasskey422
     | DeletePasskey500
+    | DeletePasskey503
   >,
   TContext = unknown,
 >(
@@ -3201,6 +3391,7 @@ export const getUpdatePasskeyMutationOptions = <
     | UpdatePasskey409
     | UpdatePasskey422
     | UpdatePasskey500
+    | UpdatePasskey503
   >,
   TContext = unknown,
 >(options?: {
@@ -3245,6 +3436,7 @@ export type UpdatePasskeyMutationError = ErrorType<
   | UpdatePasskey409
   | UpdatePasskey422
   | UpdatePasskey500
+  | UpdatePasskey503
 >;
 export type UpdatePasskeyMutationVariables = { id: string; data: PasskeyRenameInputBody };
 
@@ -3259,6 +3451,7 @@ export const useUpdatePasskey = <
     | UpdatePasskey409
     | UpdatePasskey422
     | UpdatePasskey500
+    | UpdatePasskey503
   >,
   TContext = unknown,
 >(
@@ -3303,7 +3496,7 @@ export const getGetResetLinkByTokenQueryKey = (token: string) => {
 
 export const getGetResetLinkByTokenSuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof getResetLinkByToken>>,
-  TError = ErrorType<GetResetLinkByToken422 | GetResetLinkByToken500>,
+  TError = ErrorType<GetResetLinkByToken422 | GetResetLinkByToken500 | GetResetLinkByToken503>,
 >(
   token: string,
   options?: {
@@ -3335,12 +3528,12 @@ export type GetResetLinkByTokenSuspenseQueryResult = NonNullable<
   Awaited<ReturnType<typeof getResetLinkByToken>>
 >;
 export type GetResetLinkByTokenSuspenseQueryError = ErrorType<
-  GetResetLinkByToken422 | GetResetLinkByToken500
+  GetResetLinkByToken422 | GetResetLinkByToken500 | GetResetLinkByToken503
 >;
 
 export function useGetResetLinkByTokenSuspense<
   TData = Awaited<ReturnType<typeof getResetLinkByToken>>,
-  TError = ErrorType<GetResetLinkByToken422 | GetResetLinkByToken500>,
+  TError = ErrorType<GetResetLinkByToken422 | GetResetLinkByToken500 | GetResetLinkByToken503>,
 >(
   token: string,
   options: {
@@ -3353,7 +3546,7 @@ export function useGetResetLinkByTokenSuspense<
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useGetResetLinkByTokenSuspense<
   TData = Awaited<ReturnType<typeof getResetLinkByToken>>,
-  TError = ErrorType<GetResetLinkByToken422 | GetResetLinkByToken500>,
+  TError = ErrorType<GetResetLinkByToken422 | GetResetLinkByToken500 | GetResetLinkByToken503>,
 >(
   token: string,
   options?: {
@@ -3366,7 +3559,7 @@ export function useGetResetLinkByTokenSuspense<
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useGetResetLinkByTokenSuspense<
   TData = Awaited<ReturnType<typeof getResetLinkByToken>>,
-  TError = ErrorType<GetResetLinkByToken422 | GetResetLinkByToken500>,
+  TError = ErrorType<GetResetLinkByToken422 | GetResetLinkByToken500 | GetResetLinkByToken503>,
 >(
   token: string,
   options?: {
@@ -3383,7 +3576,7 @@ export function useGetResetLinkByTokenSuspense<
 
 export function useGetResetLinkByTokenSuspense<
   TData = Awaited<ReturnType<typeof getResetLinkByToken>>,
-  TError = ErrorType<GetResetLinkByToken422 | GetResetLinkByToken500>,
+  TError = ErrorType<GetResetLinkByToken422 | GetResetLinkByToken500 | GetResetLinkByToken503>,
 >(
   token: string,
   options?: {
@@ -3447,7 +3640,11 @@ export const getRedeemResetLinkMutationKey = () => ["redeemResetLink"] as const;
 
 export const getRedeemResetLinkMutationOptions = <
   TError = ErrorType<
-    RedeemResetLink403 | RedeemResetLink410 | RedeemResetLink422 | RedeemResetLink500
+    | RedeemResetLink403
+    | RedeemResetLink410
+    | RedeemResetLink422
+    | RedeemResetLink500
+    | RedeemResetLink503
   >,
   TContext = unknown,
 >(options?: {
@@ -3488,7 +3685,11 @@ export type RedeemResetLinkMutationResult = NonNullable<
 >;
 export type RedeemResetLinkMutationBody = NewPINInputBody;
 export type RedeemResetLinkMutationError = ErrorType<
-  RedeemResetLink403 | RedeemResetLink410 | RedeemResetLink422 | RedeemResetLink500
+  | RedeemResetLink403
+  | RedeemResetLink410
+  | RedeemResetLink422
+  | RedeemResetLink500
+  | RedeemResetLink503
 >;
 export type RedeemResetLinkMutationVariables = { token: string; data: NewPINInputBody };
 
@@ -3497,7 +3698,11 @@ export type RedeemResetLinkMutationVariables = { token: string; data: NewPINInpu
  */
 export const useRedeemResetLink = <
   TError = ErrorType<
-    RedeemResetLink403 | RedeemResetLink410 | RedeemResetLink422 | RedeemResetLink500
+    | RedeemResetLink403
+    | RedeemResetLink410
+    | RedeemResetLink422
+    | RedeemResetLink500
+    | RedeemResetLink503
   >,
   TContext = unknown,
 >(
@@ -4191,6 +4396,7 @@ export const getEndOtherSessionsMutationOptions = <
     | EndOtherSessions409
     | EndOtherSessions422
     | EndOtherSessions500
+    | EndOtherSessions503
   >,
   TContext = unknown,
 >(options?: {
@@ -4236,6 +4442,7 @@ export type EndOtherSessionsMutationError = ErrorType<
   | EndOtherSessions409
   | EndOtherSessions422
   | EndOtherSessions500
+  | EndOtherSessions503
 >;
 export type EndOtherSessionsMutationVariables = { params: EndOtherSessionsParams };
 
@@ -4249,6 +4456,7 @@ export const useEndOtherSessions = <
     | EndOtherSessions409
     | EndOtherSessions422
     | EndOtherSessions500
+    | EndOtherSessions503
   >,
   TContext = unknown,
 >(
@@ -4292,7 +4500,9 @@ export const getListSessionsQueryKey = () => {
 
 export const getListSessionsSuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof listSessions>>,
-  TError = ErrorType<ListSessions401 | ListSessions403 | ListSessions409 | ListSessions500>,
+  TError = ErrorType<
+    ListSessions401 | ListSessions403 | ListSessions409 | ListSessions500 | ListSessions503
+  >,
 >(options?: {
   query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof listSessions>>, TError, TData>>;
   request?: SecondParameter<typeof apiFetch>;
@@ -4317,12 +4527,14 @@ export const getListSessionsSuspenseQueryOptions = <
 
 export type ListSessionsSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof listSessions>>>;
 export type ListSessionsSuspenseQueryError = ErrorType<
-  ListSessions401 | ListSessions403 | ListSessions409 | ListSessions500
+  ListSessions401 | ListSessions403 | ListSessions409 | ListSessions500 | ListSessions503
 >;
 
 export function useListSessionsSuspense<
   TData = Awaited<ReturnType<typeof listSessions>>,
-  TError = ErrorType<ListSessions401 | ListSessions403 | ListSessions409 | ListSessions500>,
+  TError = ErrorType<
+    ListSessions401 | ListSessions403 | ListSessions409 | ListSessions500 | ListSessions503
+  >,
 >(
   options: {
     query: Partial<
@@ -4334,7 +4546,9 @@ export function useListSessionsSuspense<
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useListSessionsSuspense<
   TData = Awaited<ReturnType<typeof listSessions>>,
-  TError = ErrorType<ListSessions401 | ListSessions403 | ListSessions409 | ListSessions500>,
+  TError = ErrorType<
+    ListSessions401 | ListSessions403 | ListSessions409 | ListSessions500 | ListSessions503
+  >,
 >(
   options?: {
     query?: Partial<
@@ -4346,7 +4560,9 @@ export function useListSessionsSuspense<
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useListSessionsSuspense<
   TData = Awaited<ReturnType<typeof listSessions>>,
-  TError = ErrorType<ListSessions401 | ListSessions403 | ListSessions409 | ListSessions500>,
+  TError = ErrorType<
+    ListSessions401 | ListSessions403 | ListSessions409 | ListSessions500 | ListSessions503
+  >,
 >(
   options?: {
     query?: Partial<
@@ -4362,7 +4578,9 @@ export function useListSessionsSuspense<
 
 export function useListSessionsSuspense<
   TData = Awaited<ReturnType<typeof listSessions>>,
-  TError = ErrorType<ListSessions401 | ListSessions403 | ListSessions409 | ListSessions500>,
+  TError = ErrorType<
+    ListSessions401 | ListSessions403 | ListSessions409 | ListSessions500 | ListSessions503
+  >,
 >(
   options?: {
     query?: Partial<
@@ -4403,7 +4621,13 @@ export const getEndSessionMutationKey = () => ["endSession"] as const;
 
 export const getEndSessionMutationOptions = <
   TError = ErrorType<
-    EndSession401 | EndSession403 | EndSession404 | EndSession409 | EndSession422 | EndSession500
+    | EndSession401
+    | EndSession403
+    | EndSession404
+    | EndSession409
+    | EndSession422
+    | EndSession500
+    | EndSession503
   >,
   TContext = unknown,
 >(options?: {
@@ -4442,7 +4666,13 @@ export const getEndSessionMutationOptions = <
 export type EndSessionMutationResult = NonNullable<Awaited<ReturnType<typeof endSession>>>;
 
 export type EndSessionMutationError = ErrorType<
-  EndSession401 | EndSession403 | EndSession404 | EndSession409 | EndSession422 | EndSession500
+  | EndSession401
+  | EndSession403
+  | EndSession404
+  | EndSession409
+  | EndSession422
+  | EndSession500
+  | EndSession503
 >;
 export type EndSessionMutationVariables = { id: string };
 
@@ -4451,7 +4681,13 @@ export type EndSessionMutationVariables = { id: string };
  */
 export const useEndSession = <
   TError = ErrorType<
-    EndSession401 | EndSession403 | EndSession404 | EndSession409 | EndSession422 | EndSession500
+    | EndSession401
+    | EndSession403
+    | EndSession404
+    | EndSession409
+    | EndSession422
+    | EndSession500
+    | EndSession503
   >,
   TContext = unknown,
 >(
@@ -4520,6 +4756,7 @@ export const getClaimControllerMutationOptions = <
     | ClaimController409
     | ClaimController422
     | ClaimController500
+    | ClaimController503
   >,
   TContext = unknown,
 >(options?: {
@@ -4565,6 +4802,7 @@ export type ClaimControllerMutationError = ErrorType<
   | ClaimController409
   | ClaimController422
   | ClaimController500
+  | ClaimController503
 >;
 export type ClaimControllerMutationVariables = { data: IdentityClaimBody };
 
@@ -4578,6 +4816,7 @@ export const useClaimController = <
     | ClaimController409
     | ClaimController422
     | ClaimController500
+    | ClaimController503
   >,
   TContext = unknown,
 >(
@@ -4622,7 +4861,11 @@ export const getListSignupLinksQueryKey = () => {
 export const getListSignupLinksSuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof listSignupLinks>>,
   TError = ErrorType<
-    ListSignupLinks401 | ListSignupLinks403 | ListSignupLinks409 | ListSignupLinks500
+    | ListSignupLinks401
+    | ListSignupLinks403
+    | ListSignupLinks409
+    | ListSignupLinks500
+    | ListSignupLinks503
   >,
 >(options?: {
   query?: Partial<
@@ -4652,13 +4895,21 @@ export type ListSignupLinksSuspenseQueryResult = NonNullable<
   Awaited<ReturnType<typeof listSignupLinks>>
 >;
 export type ListSignupLinksSuspenseQueryError = ErrorType<
-  ListSignupLinks401 | ListSignupLinks403 | ListSignupLinks409 | ListSignupLinks500
+  | ListSignupLinks401
+  | ListSignupLinks403
+  | ListSignupLinks409
+  | ListSignupLinks500
+  | ListSignupLinks503
 >;
 
 export function useListSignupLinksSuspense<
   TData = Awaited<ReturnType<typeof listSignupLinks>>,
   TError = ErrorType<
-    ListSignupLinks401 | ListSignupLinks403 | ListSignupLinks409 | ListSignupLinks500
+    | ListSignupLinks401
+    | ListSignupLinks403
+    | ListSignupLinks409
+    | ListSignupLinks500
+    | ListSignupLinks503
   >,
 >(
   options: {
@@ -4672,7 +4923,11 @@ export function useListSignupLinksSuspense<
 export function useListSignupLinksSuspense<
   TData = Awaited<ReturnType<typeof listSignupLinks>>,
   TError = ErrorType<
-    ListSignupLinks401 | ListSignupLinks403 | ListSignupLinks409 | ListSignupLinks500
+    | ListSignupLinks401
+    | ListSignupLinks403
+    | ListSignupLinks409
+    | ListSignupLinks500
+    | ListSignupLinks503
   >,
 >(
   options?: {
@@ -4686,7 +4941,11 @@ export function useListSignupLinksSuspense<
 export function useListSignupLinksSuspense<
   TData = Awaited<ReturnType<typeof listSignupLinks>>,
   TError = ErrorType<
-    ListSignupLinks401 | ListSignupLinks403 | ListSignupLinks409 | ListSignupLinks500
+    | ListSignupLinks401
+    | ListSignupLinks403
+    | ListSignupLinks409
+    | ListSignupLinks500
+    | ListSignupLinks503
   >,
 >(
   options?: {
@@ -4704,7 +4963,11 @@ export function useListSignupLinksSuspense<
 export function useListSignupLinksSuspense<
   TData = Awaited<ReturnType<typeof listSignupLinks>>,
   TError = ErrorType<
-    ListSignupLinks401 | ListSignupLinks403 | ListSignupLinks409 | ListSignupLinks500
+    | ListSignupLinks401
+    | ListSignupLinks403
+    | ListSignupLinks409
+    | ListSignupLinks500
+    | ListSignupLinks503
   >,
 >(
   options?: {
@@ -4772,6 +5035,7 @@ export const getCreateSignupLinkMutationOptions = <
     | CreateSignupLink409
     | CreateSignupLink422
     | CreateSignupLink500
+    | CreateSignupLink503
   >,
   TContext = unknown,
 >(options?: {
@@ -4817,6 +5081,7 @@ export type CreateSignupLinkMutationError = ErrorType<
   | CreateSignupLink409
   | CreateSignupLink422
   | CreateSignupLink500
+  | CreateSignupLink503
 >;
 export type CreateSignupLinkMutationVariables = { data: NewSignupLinkInputBody };
 
@@ -4830,6 +5095,7 @@ export const useCreateSignupLink = <
     | CreateSignupLink409
     | CreateSignupLink422
     | CreateSignupLink500
+    | CreateSignupLink503
   >,
   TContext = unknown,
 >(
@@ -4874,7 +5140,7 @@ export const getGetSignupLinkByTokenQueryKey = (token: string) => {
 
 export const getGetSignupLinkByTokenSuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof getSignupLinkByToken>>,
-  TError = ErrorType<GetSignupLinkByToken422 | GetSignupLinkByToken500>,
+  TError = ErrorType<GetSignupLinkByToken422 | GetSignupLinkByToken500 | GetSignupLinkByToken503>,
 >(
   token: string,
   options?: {
@@ -4906,12 +5172,12 @@ export type GetSignupLinkByTokenSuspenseQueryResult = NonNullable<
   Awaited<ReturnType<typeof getSignupLinkByToken>>
 >;
 export type GetSignupLinkByTokenSuspenseQueryError = ErrorType<
-  GetSignupLinkByToken422 | GetSignupLinkByToken500
+  GetSignupLinkByToken422 | GetSignupLinkByToken500 | GetSignupLinkByToken503
 >;
 
 export function useGetSignupLinkByTokenSuspense<
   TData = Awaited<ReturnType<typeof getSignupLinkByToken>>,
-  TError = ErrorType<GetSignupLinkByToken422 | GetSignupLinkByToken500>,
+  TError = ErrorType<GetSignupLinkByToken422 | GetSignupLinkByToken500 | GetSignupLinkByToken503>,
 >(
   token: string,
   options: {
@@ -4924,7 +5190,7 @@ export function useGetSignupLinkByTokenSuspense<
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useGetSignupLinkByTokenSuspense<
   TData = Awaited<ReturnType<typeof getSignupLinkByToken>>,
-  TError = ErrorType<GetSignupLinkByToken422 | GetSignupLinkByToken500>,
+  TError = ErrorType<GetSignupLinkByToken422 | GetSignupLinkByToken500 | GetSignupLinkByToken503>,
 >(
   token: string,
   options?: {
@@ -4937,7 +5203,7 @@ export function useGetSignupLinkByTokenSuspense<
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useGetSignupLinkByTokenSuspense<
   TData = Awaited<ReturnType<typeof getSignupLinkByToken>>,
-  TError = ErrorType<GetSignupLinkByToken422 | GetSignupLinkByToken500>,
+  TError = ErrorType<GetSignupLinkByToken422 | GetSignupLinkByToken500 | GetSignupLinkByToken503>,
 >(
   token: string,
   options?: {
@@ -4954,7 +5220,7 @@ export function useGetSignupLinkByTokenSuspense<
 
 export function useGetSignupLinkByTokenSuspense<
   TData = Awaited<ReturnType<typeof getSignupLinkByToken>>,
-  TError = ErrorType<GetSignupLinkByToken422 | GetSignupLinkByToken500>,
+  TError = ErrorType<GetSignupLinkByToken422 | GetSignupLinkByToken500 | GetSignupLinkByToken503>,
 >(
   token: string,
   options?: {
@@ -5018,7 +5284,11 @@ export const getRedeemSignupLinkMutationKey = () => ["redeemSignupLink"] as cons
 
 export const getRedeemSignupLinkMutationOptions = <
   TError = ErrorType<
-    RedeemSignupLink409 | RedeemSignupLink410 | RedeemSignupLink422 | RedeemSignupLink500
+    | RedeemSignupLink409
+    | RedeemSignupLink410
+    | RedeemSignupLink422
+    | RedeemSignupLink500
+    | RedeemSignupLink503
   >,
   TContext = unknown,
 >(options?: {
@@ -5059,7 +5329,11 @@ export type RedeemSignupLinkMutationResult = NonNullable<
 >;
 export type RedeemSignupLinkMutationBody = JoinInputBody;
 export type RedeemSignupLinkMutationError = ErrorType<
-  RedeemSignupLink409 | RedeemSignupLink410 | RedeemSignupLink422 | RedeemSignupLink500
+  | RedeemSignupLink409
+  | RedeemSignupLink410
+  | RedeemSignupLink422
+  | RedeemSignupLink500
+  | RedeemSignupLink503
 >;
 export type RedeemSignupLinkMutationVariables = { token: string; data: JoinInputBody };
 
@@ -5068,7 +5342,11 @@ export type RedeemSignupLinkMutationVariables = { token: string; data: JoinInput
  */
 export const useRedeemSignupLink = <
   TError = ErrorType<
-    RedeemSignupLink409 | RedeemSignupLink410 | RedeemSignupLink422 | RedeemSignupLink500
+    | RedeemSignupLink409
+    | RedeemSignupLink410
+    | RedeemSignupLink422
+    | RedeemSignupLink500
+    | RedeemSignupLink503
   >,
   TContext = unknown,
 >(
@@ -5117,6 +5395,7 @@ export const getDeleteSignupLinkMutationOptions = <
     | DeleteSignupLink409
     | DeleteSignupLink422
     | DeleteSignupLink500
+    | DeleteSignupLink503
   >,
   TContext = unknown,
 >(options?: {
@@ -5163,6 +5442,7 @@ export type DeleteSignupLinkMutationError = ErrorType<
   | DeleteSignupLink409
   | DeleteSignupLink422
   | DeleteSignupLink500
+  | DeleteSignupLink503
 >;
 export type DeleteSignupLinkMutationVariables = { id: string };
 
@@ -5177,6 +5457,7 @@ export const useDeleteSignupLink = <
     | DeleteSignupLink409
     | DeleteSignupLink422
     | DeleteSignupLink500
+    | DeleteSignupLink503
   >,
   TContext = unknown,
 >(
@@ -5228,6 +5509,7 @@ export const getGetSignupLinkSuspenseQueryOptions = <
     | GetSignupLink409
     | GetSignupLink422
     | GetSignupLink500
+    | GetSignupLink503
   >,
 >(
   id: string,
@@ -5266,6 +5548,7 @@ export type GetSignupLinkSuspenseQueryError = ErrorType<
   | GetSignupLink409
   | GetSignupLink422
   | GetSignupLink500
+  | GetSignupLink503
 >;
 
 export function useGetSignupLinkSuspense<
@@ -5277,6 +5560,7 @@ export function useGetSignupLinkSuspense<
     | GetSignupLink409
     | GetSignupLink422
     | GetSignupLink500
+    | GetSignupLink503
   >,
 >(
   id: string,
@@ -5297,6 +5581,7 @@ export function useGetSignupLinkSuspense<
     | GetSignupLink409
     | GetSignupLink422
     | GetSignupLink500
+    | GetSignupLink503
   >,
 >(
   id: string,
@@ -5317,6 +5602,7 @@ export function useGetSignupLinkSuspense<
     | GetSignupLink409
     | GetSignupLink422
     | GetSignupLink500
+    | GetSignupLink503
   >,
 >(
   id: string,
@@ -5341,6 +5627,7 @@ export function useGetSignupLinkSuspense<
     | GetSignupLink409
     | GetSignupLink422
     | GetSignupLink500
+    | GetSignupLink503
   >,
 >(
   id: string,
@@ -5389,6 +5676,7 @@ export const getResendSignupLinkMutationOptions = <
     | ResendSignupLink409
     | ResendSignupLink422
     | ResendSignupLink500
+    | ResendSignupLink503
   >,
   TContext = unknown,
 >(options?: {
@@ -5435,6 +5723,7 @@ export type ResendSignupLinkMutationError = ErrorType<
   | ResendSignupLink409
   | ResendSignupLink422
   | ResendSignupLink500
+  | ResendSignupLink503
 >;
 export type ResendSignupLinkMutationVariables = { id: string };
 
@@ -5449,6 +5738,7 @@ export const useResendSignupLink = <
     | ResendSignupLink409
     | ResendSignupLink422
     | ResendSignupLink500
+    | ResendSignupLink503
   >,
   TContext = unknown,
 >(

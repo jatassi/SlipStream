@@ -3,4 +3,5 @@ import type { Problem } from "./problem.ts";
 
 export type BrowseFolders503 = Problem & {
   code?: BrowseFolders503Code;
+  until?: string;
 };

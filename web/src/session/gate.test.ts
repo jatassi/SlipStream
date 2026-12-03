@@ -15,6 +15,9 @@ const unreachable: Entry = { kind: "unreachable" };
 const firstRun: Entry = { kind: "first-run", account: ada, at: "roots" };
 const replaced: Entry = { kind: "superseded", account: ada };
 const replacedSignedOut: Entry = { kind: "superseded", account: null };
+const moving: Entry = { kind: "moving", account: ada };
+const movingSignedOut: Entry = { kind: "moving", account: null };
+const toMoving = "/moving?from=%2Fsystem%3Fx%3D1";
 
 const cells = [
   ["app", setup, "/setup"],
@@ -26,6 +29,7 @@ const cells = [
   ["app", unreachable, "/serving"],
   ["app", firstRun, "/setup/roots"],
   ["app", replaced, "/superseded"],
+  ["app", moving, toMoving],
   ["portal", setup, "/setup"],
   ["portal", signIn, "/sign-in?redirect=%2Fsystem%3Fx%3D1"],
   ["portal", worker, "/worker"],
@@ -35,6 +39,7 @@ const cells = [
   ["portal", unreachable, "/serving"],
   ["portal", firstRun, "/setup/roots"],
   ["portal", replaced, "/superseded"],
+  ["portal", moving, toMoving],
   ["sign-in", setup, "/setup"],
   ["sign-in", signIn, null],
   ["sign-in", worker, "/worker"],
@@ -44,6 +49,8 @@ const cells = [
   ["sign-in", unreachable, "/serving"],
   ["sign-in", firstRun, "/setup/roots"],
   ["sign-in", replaced, "/superseded"],
+  ["sign-in", moving, "/moving?from=%2Fsystem"],
+  ["sign-in", movingSignedOut, null],
   ["sign-in", replacedSignedOut, null],
   ["setup", setup, null],
   ["setup", signIn, "/sign-in"],
@@ -54,6 +61,7 @@ const cells = [
   ["setup", unreachable, "/serving"],
   ["setup", firstRun, "/setup/roots"],
   ["setup", replaced, "/superseded"],
+  ["setup", moving, toMoving],
   ["worker", setup, "/setup"],
   ["worker", signIn, "/sign-in"],
   ["worker", worker, null],
@@ -63,6 +71,7 @@ const cells = [
   ["worker", unreachable, "/serving"],
   ["worker", firstRun, "/setup/roots"],
   ["worker", replaced, "/superseded"],
+  ["worker", moving, toMoving],
   ["new-pin", setup, "/setup"],
   ["new-pin", signIn, "/sign-in"],
   ["new-pin", worker, "/worker"],
@@ -72,6 +81,7 @@ const cells = [
   ["new-pin", unreachable, "/serving"],
   ["new-pin", firstRun, "/setup/roots"],
   ["new-pin", replaced, "/superseded"],
+  ["new-pin", moving, toMoving],
   ["link", setup, null],
   ["link", signIn, null],
   ["link", worker, null],
@@ -81,6 +91,7 @@ const cells = [
   ["link", unreachable, "/serving"],
   ["link", firstRun, null],
   ["link", replaced, "/superseded"],
+  ["link", moving, toMoving],
   ["first-run", setup, "/setup"],
   ["first-run", signIn, "/sign-in?redirect=%2Fsystem%3Fx%3D1"],
   ["first-run", worker, "/worker"],
@@ -90,6 +101,7 @@ const cells = [
   ["first-run", unreachable, "/serving"],
   ["first-run", firstRun, null],
   ["first-run", replaced, "/superseded"],
+  ["first-run", moving, toMoving],
   ["unreachable", setup, "/setup"],
   ["unreachable", signIn, "/sign-in"],
   ["unreachable", worker, "/worker"],
@@ -99,6 +111,7 @@ const cells = [
   ["unreachable", unreachable, null],
   ["unreachable", firstRun, "/setup/roots"],
   ["unreachable", replaced, "/superseded"],
+  ["unreachable", moving, toMoving],
   ["superseded", setup, "/setup"],
   ["superseded", signIn, "/sign-in"],
   ["superseded", worker, "/worker"],
@@ -109,6 +122,18 @@ const cells = [
   ["superseded", firstRun, "/setup/roots"],
   ["superseded", replaced, null],
   ["superseded", replacedSignedOut, null],
+  ["superseded", moving, toMoving],
+  ["moving", setup, "/system"],
+  ["moving", signIn, "/system"],
+  ["moving", worker, "/system"],
+  ["moving", newPin, "/system"],
+  ["moving", app, "/system"],
+  ["moving", portal, "/system"],
+  ["moving", unreachable, "/system"],
+  ["moving", firstRun, "/system"],
+  ["moving", replaced, "/system"],
+  ["moving", moving, null],
+  ["moving", movingSignedOut, null],
 ] as const;
 
 describe("redirectFor", () => {
@@ -178,6 +203,18 @@ describe("entryOf", () => {
   test("a Worker is managed elsewhere", () => {
     expect(entryOf({ claim: "worker", passkeys: noPasskeys, startedAt }, null)).toEqual({
       kind: "worker",
+    });
+  });
+});
+
+describe("entryOf while the Controller changes machines", () => {
+  test("a Node changing the Controller shows only the moving page, signed in or out, superseded or not", () => {
+    const paused = { ...controller, handover: { side: "sender", until: startedAt } } as const;
+    expect(entryOf(paused, null)).toEqual({ kind: "moving", account: null });
+    expect(entryOf(paused, settingUp(ada), steps)).toEqual({ kind: "moving", account: ada });
+    expect(entryOf({ ...paused, superseded: true }, session(grace))).toEqual({
+      kind: "moving",
+      account: grace,
     });
   });
 });

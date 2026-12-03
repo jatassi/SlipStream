@@ -48,7 +48,7 @@ func (h handlers) deleteWorks(ctx context.Context, by identity.Admin, in *delete
 	if err != nil {
 		return nil, answer(err)
 	}
-	out, err := outcomesOf(os)
+	out, err := outcomesOf(os, h.zone())
 	if err != nil {
 		return nil, err
 	}

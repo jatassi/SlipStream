@@ -3,6 +3,7 @@ package worksapi
 import (
 	"errors"
 	"net/http"
+	"time"
 
 	"github.com/jatassi/slipstream/internal/api"
 	"github.com/jatassi/slipstream/internal/library"
@@ -54,7 +55,7 @@ var skipReasons = []struct {
 // outcomesOf answers each outcome on the wire. A failure no code answers
 // is an internal fault, not the Work's outcome, so it fails the whole
 // request and the router logs it.
-func outcomesOf(os []library.Outcome) ([]api.OneOf[outcome], error) {
+func outcomesOf(os []library.Outcome, zone *time.Location) ([]api.OneOf[outcome], error) {
 	out := make([]api.OneOf[outcome], len(os))
 	for i, o := range os {
 		id := o.Work.String()
@@ -64,7 +65,7 @@ func outcomesOf(os []library.Outcome) ([]api.OneOf[outcome], error) {
 		case library.Skipped:
 			out[i] = api.NewOneOf[outcome](skippedOutcome{WorkID: id, Outcome: "skipped", Reason: reasonOf(o.Why)})
 		case library.Failed:
-			p, err := problemOf(o.Why)
+			p, err := problemOf(o.Why, zone)
 			if err != nil {
 				return nil, err
 			}
@@ -84,13 +85,14 @@ func reasonOf(why error) string {
 }
 
 // problemOf is the problem a request for the Work alone would have been
-// refused with, the error itself when no code answers it.
-func problemOf(why error) (outcomeProblem, error) {
+// refused with, its times in zone, the error itself when no code answers
+// it.
+func problemOf(why error, zone *time.Location) (outcomeProblem, error) {
 	err := answer(why)
 	if away, ok := errors.AsType[*roots.UnreachableError](why); ok {
 		err = storageUnreachable.Because(unreachableWords(away))
 	}
-	p, ok := api.ProblemOf(err)
+	p, ok := api.ProblemOf(err, zone)
 	if !ok {
 		return outcomeProblem{}, why
 	}

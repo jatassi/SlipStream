@@ -463,7 +463,10 @@ func (s *Service) situation(ctx context.Context, r storage.Reader[file], board *
 			seats[i].Probes[p.Probe] = p
 		}
 	}
-	sit := Situation{Controller: s.self, Seats: seats, Targets: map[role.Name][]Target{}}
+	sit := Situation{Controller: s.self, Seats: seats, Targets: map[role.Name][]Target{}, Following: map[ID][]Named{}}
+	if err := s.throughSeats(ctx, r, &sit); err != nil {
+		return Situation{}, err
+	}
 	for _, name := range role.Names() {
 		if s.owners[name].Requeues {
 			sit.Requeues = sit.Requeues.With(name)
@@ -476,6 +479,29 @@ func (s *Service) situation(ctx context.Context, r storage.Reader[file], board *
 		}
 	}
 	return sit, nil
+}
+
+// throughSeats reads what reaches the Controller only through a seat:
+// the Nodes yet to connect through it, and the Address its DNS names.
+func (s *Service) throughSeats(ctx context.Context, r storage.Reader[file], sit *Situation) error {
+	following, err := ListFollowing(ctx, r)
+	if err != nil {
+		return err
+	}
+	for _, f := range following {
+		sit.Following[f.Redirector] = append(sit.Following[f.Redirector], sit.seat(f.Node).Named)
+	}
+	if s.cfg.AddressAt == nil {
+		return nil
+	}
+	address, at, ok, err := s.cfg.AddressAt(ctx)
+	if err != nil {
+		return fmt.Errorf("read where the Address goes: %w", err)
+	}
+	if ok {
+		sit.Address, sit.AddressAt = address, at
+	}
+	return nil
 }
 
 // work is what each Role's owner counts on node: tied work as held, and
@@ -580,6 +606,11 @@ func (s *Service) follow(ctx context.Context, c link.Change) {
 			n.mismatched = live && !up.Matched
 		}
 	})
+	if live {
+		if err := s.connected(ctx, id); err != nil && ctx.Err() == nil {
+			s.cfg.Log.Error("record that a Node connected after a Controller change", "node", id.String(), "err", err.Error())
+		}
+	}
 	if live && !up.Peer.Addresses.IsZero() {
 		if err := s.recordAddresses(ctx, id, up.Peer.Addresses.All()); err != nil && ctx.Err() == nil {
 			s.cfg.Log.Error("record a Node's addresses", "node", id.String(), "err", err.Error())

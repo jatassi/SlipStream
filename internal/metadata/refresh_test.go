@@ -123,7 +123,7 @@ func openRefreshed(t *testing.T, pages int) *refreshed {
 			Types: map[works.TypeID]metadata.Refreshing{contenttypetest.ID: l.fx},
 			Today: func() time.Time { return time.Now().UTC() }, Log: slog.New(slog.DiscardHandler),
 		})},
-		Roster: alone{}, Zone: time.UTC, Rand: rand.New(rand.NewPCG(3, 4)), //nolint:gosec // a fixed draw the test replays
+		Roster: alone{}, Zone: func() *time.Location { return time.UTC }, Rand: rand.New(rand.NewPCG(3, 4)), //nolint:gosec // a fixed draw the test replays
 		Hub: hub, Changed: tasks.ChangedEvent.Bind(hub), Progressed: tasks.ProgressEvent.Bind(hub), Gate: jobs.Gate{Updating: jobstest.Hold()}, Log: slog.New(slog.DiscardHandler),
 	})
 	if err != nil {

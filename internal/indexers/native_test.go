@@ -196,7 +196,7 @@ func (w *nativeWorld) with(ports port.Catalog, remote searching.Remote) *indexer
 		CatalogNext: func(context.Context) (time.Time, error) { return time.Time{}, nil },
 		Changed:     discard[indexers.Changed]{}, Status: discard[indexers.StatusChanged]{}, Trackers: discard[indexers.TrackerChanged]{},
 		Catalogs: discard[indexers.CatalogChanged]{},
-		Timings:  indexers.DefaultTimings(), Zone: time.UTC, Log: slog.New(slog.DiscardHandler),
+		Timings:  indexers.DefaultTimings(), Zone: func() *time.Location { return time.UTC }, Log: slog.New(slog.DiscardHandler),
 	})
 }
 

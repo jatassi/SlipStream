@@ -111,7 +111,7 @@ func serve(t *testing.T, r indexerstest.Roster, down role.NodeID) *served {
 		Trackers:    discard[indexers.TrackerChanged]{},
 		Settings:    discard[indexers.SettingsChanged]{},
 		Timings:     indexers.DefaultTimings(),
-		Zone:        time.UTC,
+		Zone:        func() *time.Location { return time.UTC },
 		Log:         slog.New(slog.DiscardHandler),
 	})
 	srv.owner = ownertest.Serve(t, lib, func(r *api.Router) { indexersapi.Routes(r, registry{x}) })

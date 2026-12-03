@@ -285,7 +285,7 @@ func TestStepUnknownTotal(t *testing.T) {
 		}
 		f := &frames{}
 		s, err := tasks.Open(t.Context(), tasks.Config{
-			Library: lib, Catalog: []tasks.Task{walk}, Roster: roster{}, Zone: time.UTC, Rand: rand.New(rand.NewPCG(1, 2)), //nolint:gosec // seeded on purpose so tests replay
+			Library: lib, Catalog: []tasks.Task{walk}, Roster: roster{}, Zone: func() *time.Location { return time.UTC }, Rand: rand.New(rand.NewPCG(1, 2)), //nolint:gosec // seeded on purpose so tests replay
 			Hub: newHub(t), Changed: quiet{}, Progressed: f, Gate: jobs.Gate{Updating: jobstest.Hold()}, Log: slog.New(slog.DiscardHandler),
 		})
 		if err != nil {
@@ -428,6 +428,32 @@ func TestARunCutShortClosesWithOnlyTheUnitsItQueued(t *testing.T) {
 		want := []string{`canceled|0 of 2 steps|[{"key":"b","label":"b","outcome":"canceled"},{"key":"c","label":"c","outcome":"canceled"}]`}
 		if got := rows(t, lib, "SELECT result, summary, units FROM tasks_run"); !equal(got, want) {
 			t.Fatalf("runs = %q, want %q", got, want)
+		}
+	})
+}
+
+// TestAStartAsTheClockStopsLetsItStop has a unit start more work as its
+// Node stops, under a context that never ends, as a Backup queues its
+// copies: the Start fails and the clock stops.
+func TestAStartAsTheClockStopsLetsItStop(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		lib := storagetest.Library(t, tasks.Schema())
+		var s *tasks.Scheduler
+		var err error
+		task := tidy(nil)
+		task.Run = func(ctx context.Context, u tasks.Unit, _ *tasks.Progress) error {
+			if u.Key == "a" {
+				<-ctx.Done()
+				_, err = s.Start(context.WithoutCancel(ctx), scan(tasks.ByEvent, "b"))
+			}
+			return ctx.Err()
+		}
+		s = open(t, lib, task)
+		stop := clock(t, s)
+		start(t, s, scan(tasks.ByRunNow, "a"))
+		stop()
+		if err == nil {
+			t.Fatal("a Start after the clock stopped succeeded, want an error")
 		}
 	})
 }

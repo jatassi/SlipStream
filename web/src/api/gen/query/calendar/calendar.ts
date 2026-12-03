@@ -15,6 +15,7 @@ import type {
   GetCalendar409,
   GetCalendar422,
   GetCalendar500,
+  GetCalendar503,
   GetCalendarParams,
 } from "../../model";
 
@@ -74,7 +75,12 @@ export const getGetCalendarQueryKey = (params?: GetCalendarParams) => {
 export const getGetCalendarSuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof getCalendar>>,
   TError = ErrorType<
-    GetCalendar401 | GetCalendar403 | GetCalendar409 | GetCalendar422 | GetCalendar500
+    | GetCalendar401
+    | GetCalendar403
+    | GetCalendar409
+    | GetCalendar422
+    | GetCalendar500
+    | GetCalendar503
   >,
 >(
   params: GetCalendarParams,
@@ -105,13 +111,23 @@ export const getGetCalendarSuspenseQueryOptions = <
 
 export type GetCalendarSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof getCalendar>>>;
 export type GetCalendarSuspenseQueryError = ErrorType<
-  GetCalendar401 | GetCalendar403 | GetCalendar409 | GetCalendar422 | GetCalendar500
+  | GetCalendar401
+  | GetCalendar403
+  | GetCalendar409
+  | GetCalendar422
+  | GetCalendar500
+  | GetCalendar503
 >;
 
 export function useGetCalendarSuspense<
   TData = Awaited<ReturnType<typeof getCalendar>>,
   TError = ErrorType<
-    GetCalendar401 | GetCalendar403 | GetCalendar409 | GetCalendar422 | GetCalendar500
+    | GetCalendar401
+    | GetCalendar403
+    | GetCalendar409
+    | GetCalendar422
+    | GetCalendar500
+    | GetCalendar503
   >,
 >(
   params: GetCalendarParams,
@@ -124,7 +140,12 @@ export function useGetCalendarSuspense<
 export function useGetCalendarSuspense<
   TData = Awaited<ReturnType<typeof getCalendar>>,
   TError = ErrorType<
-    GetCalendar401 | GetCalendar403 | GetCalendar409 | GetCalendar422 | GetCalendar500
+    | GetCalendar401
+    | GetCalendar403
+    | GetCalendar409
+    | GetCalendar422
+    | GetCalendar500
+    | GetCalendar503
   >,
 >(
   params: GetCalendarParams,
@@ -139,7 +160,12 @@ export function useGetCalendarSuspense<
 export function useGetCalendarSuspense<
   TData = Awaited<ReturnType<typeof getCalendar>>,
   TError = ErrorType<
-    GetCalendar401 | GetCalendar403 | GetCalendar409 | GetCalendar422 | GetCalendar500
+    | GetCalendar401
+    | GetCalendar403
+    | GetCalendar409
+    | GetCalendar422
+    | GetCalendar500
+    | GetCalendar503
   >,
 >(
   params: GetCalendarParams,
@@ -158,7 +184,12 @@ export function useGetCalendarSuspense<
 export function useGetCalendarSuspense<
   TData = Awaited<ReturnType<typeof getCalendar>>,
   TError = ErrorType<
-    GetCalendar401 | GetCalendar403 | GetCalendar409 | GetCalendar422 | GetCalendar500
+    | GetCalendar401
+    | GetCalendar403
+    | GetCalendar409
+    | GetCalendar422
+    | GetCalendar500
+    | GetCalendar503
   >,
 >(
   params: GetCalendarParams,

@@ -7,6 +7,7 @@ export * from "./files/files.ts";
 export * from "./firstrun/firstrun.ts";
 export * from "./formats/formats.ts";
 export * from "./grabs/grabs.ts";
+export * from "./handover/handover.ts";
 export * from "./health/health.ts";
 export * from "./history/history.ts";
 export * from "./home/home.ts";

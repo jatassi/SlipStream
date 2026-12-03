@@ -246,8 +246,28 @@ func reached(n Named, r role.Name, t Target, res ReachResult) Check {
 	return c
 }
 
-func isController(n Named) Check {
-	return newCheck(n, "", Block, IsController, n.Name+" is the Controller, so it can't be removed.", "Controller")
+// isController refuses removing the Controller n, pointing at making
+// another Node the Controller while a Worker is in step to become it.
+func isController(n Named, liveWorker bool) Check {
+	if !liveWorker {
+		return newCheck(n, "", Block, IsController, n.Name+" is the Controller, so it can't be removed.", "Controller")
+	}
+	return newCheck(n, "", Block, IsController,
+		n.Name+" is the Controller and keeps the library, so it can't be removed. To remove it, make another Node the Controller first.", "Controller")
+}
+
+func strands(n, follower, controller Named) Check {
+	return newCheck(n, "", Warn, Redirects,
+		fmt.Sprintf("%s hasn't connected to %s yet and can find it only through %s. If you remove %s, add %s again with a Join Code.",
+			follower.Name, controller.Name, n.Name, n.Name, follower.Name),
+		"")
+}
+
+func addressHere(n Named, address string) Check {
+	return newCheck(n, "", Warn, AddressHere,
+		fmt.Sprintf("Your Address, %s, goes to %s. Links in emails, bookmarks and passkeys stop working once %s is removed. Change the Address in Settings first.",
+			address, n.Name, n.Name),
+		"")
 }
 
 func holdsWork(n Named, r role.Name, h Held) Check {

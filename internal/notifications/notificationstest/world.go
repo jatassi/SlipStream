@@ -121,7 +121,7 @@ func (w *World) Restart() {
 		Library: w.Lib, Catalog: cat, Sealer: w.sealer, Providers: []providers.Provider{hookProvider(w.Words), scriptProvider(), webhook},
 		Courier: w.Courier, Roster: w.Roster, Mail: noMail{}, Artwork: posters{},
 		Changed: nopChanged{}, Seen: nopSeen{}, Timings: w.timings,
-		Rand: rand.New(&splitmix{x: 1}), Zone: time.UTC, //nolint:gosec // seeded on purpose so tests replay
+		Rand: rand.New(&splitmix{x: 1}), Zone: func() *time.Location { return time.UTC }, //nolint:gosec // seeded on purpose so tests replay
 		Log:        slog.New(slog.NewTextHandler(w.log, &slog.HandlerOptions{Level: slog.LevelInfo})),
 		BeforePass: w.beforePass,
 	})

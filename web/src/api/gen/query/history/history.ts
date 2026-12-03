@@ -20,18 +20,21 @@ import type {
   ClearHistory403,
   ClearHistory409,
   ClearHistory500,
+  ClearHistory503,
   GetHistoryEntry401,
   GetHistoryEntry403,
   GetHistoryEntry404,
   GetHistoryEntry409,
   GetHistoryEntry422,
   GetHistoryEntry500,
+  GetHistoryEntry503,
   GetHistoryEntryParams,
   GetHistorySummary401,
   GetHistorySummary403,
   GetHistorySummary409,
   GetHistorySummary422,
   GetHistorySummary500,
+  GetHistorySummary503,
   GetHistorySummaryParams,
   HistoryKindsAnswer,
   HistoryListed,
@@ -42,10 +45,12 @@ import type {
   ListHistory409,
   ListHistory422,
   ListHistory500,
+  ListHistory503,
   ListHistoryKinds401,
   ListHistoryKinds403,
   ListHistoryKinds409,
   ListHistoryKinds500,
+  ListHistoryKinds503,
   ListHistoryParams,
 } from "../../model";
 
@@ -86,7 +91,9 @@ export const clearHistory = async (options?: Parameters<typeof apiFetch>[1]): Pr
 export const getClearHistoryMutationKey = () => ["clearHistory"] as const;
 
 export const getClearHistoryMutationOptions = <
-  TError = ErrorType<ClearHistory401 | ClearHistory403 | ClearHistory409 | ClearHistory500>,
+  TError = ErrorType<
+    ClearHistory401 | ClearHistory403 | ClearHistory409 | ClearHistory500 | ClearHistory503
+  >,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<Awaited<ReturnType<typeof clearHistory>>, TError, void, TContext>;
@@ -109,14 +116,16 @@ export const getClearHistoryMutationOptions = <
 export type ClearHistoryMutationResult = NonNullable<Awaited<ReturnType<typeof clearHistory>>>;
 
 export type ClearHistoryMutationError = ErrorType<
-  ClearHistory401 | ClearHistory403 | ClearHistory409 | ClearHistory500
+  ClearHistory401 | ClearHistory403 | ClearHistory409 | ClearHistory500 | ClearHistory503
 >;
 
 /**
  * @summary Delete every History entry
  */
 export const useClearHistory = <
-  TError = ErrorType<ClearHistory401 | ClearHistory403 | ClearHistory409 | ClearHistory500>,
+  TError = ErrorType<
+    ClearHistory401 | ClearHistory403 | ClearHistory409 | ClearHistory500 | ClearHistory503
+  >,
   TContext = unknown,
 >(
   options?: {
@@ -161,7 +170,12 @@ export const getListHistoryQueryKey = (params?: ListHistoryParams) => {
 export const getListHistorySuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof listHistory>>,
   TError = ErrorType<
-    ListHistory401 | ListHistory403 | ListHistory409 | ListHistory422 | ListHistory500
+    | ListHistory401
+    | ListHistory403
+    | ListHistory409
+    | ListHistory422
+    | ListHistory500
+    | ListHistory503
   >,
 >(
   params?: ListHistoryParams,
@@ -192,13 +206,23 @@ export const getListHistorySuspenseQueryOptions = <
 
 export type ListHistorySuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof listHistory>>>;
 export type ListHistorySuspenseQueryError = ErrorType<
-  ListHistory401 | ListHistory403 | ListHistory409 | ListHistory422 | ListHistory500
+  | ListHistory401
+  | ListHistory403
+  | ListHistory409
+  | ListHistory422
+  | ListHistory500
+  | ListHistory503
 >;
 
 export function useListHistorySuspense<
   TData = Awaited<ReturnType<typeof listHistory>>,
   TError = ErrorType<
-    ListHistory401 | ListHistory403 | ListHistory409 | ListHistory422 | ListHistory500
+    | ListHistory401
+    | ListHistory403
+    | ListHistory409
+    | ListHistory422
+    | ListHistory500
+    | ListHistory503
   >,
 >(
   params: undefined | ListHistoryParams,
@@ -211,7 +235,12 @@ export function useListHistorySuspense<
 export function useListHistorySuspense<
   TData = Awaited<ReturnType<typeof listHistory>>,
   TError = ErrorType<
-    ListHistory401 | ListHistory403 | ListHistory409 | ListHistory422 | ListHistory500
+    | ListHistory401
+    | ListHistory403
+    | ListHistory409
+    | ListHistory422
+    | ListHistory500
+    | ListHistory503
   >,
 >(
   params?: ListHistoryParams,
@@ -226,7 +255,12 @@ export function useListHistorySuspense<
 export function useListHistorySuspense<
   TData = Awaited<ReturnType<typeof listHistory>>,
   TError = ErrorType<
-    ListHistory401 | ListHistory403 | ListHistory409 | ListHistory422 | ListHistory500
+    | ListHistory401
+    | ListHistory403
+    | ListHistory409
+    | ListHistory422
+    | ListHistory500
+    | ListHistory503
   >,
 >(
   params?: ListHistoryParams,
@@ -245,7 +279,12 @@ export function useListHistorySuspense<
 export function useListHistorySuspense<
   TData = Awaited<ReturnType<typeof listHistory>>,
   TError = ErrorType<
-    ListHistory401 | ListHistory403 | ListHistory409 | ListHistory422 | ListHistory500
+    | ListHistory401
+    | ListHistory403
+    | ListHistory409
+    | ListHistory422
+    | ListHistory500
+    | ListHistory503
   >,
 >(
   params?: ListHistoryParams,
@@ -290,7 +329,11 @@ export const getListHistoryKindsQueryKey = () => {
 export const getListHistoryKindsSuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof listHistoryKinds>>,
   TError = ErrorType<
-    ListHistoryKinds401 | ListHistoryKinds403 | ListHistoryKinds409 | ListHistoryKinds500
+    | ListHistoryKinds401
+    | ListHistoryKinds403
+    | ListHistoryKinds409
+    | ListHistoryKinds500
+    | ListHistoryKinds503
   >,
 >(options?: {
   query?: Partial<
@@ -320,13 +363,21 @@ export type ListHistoryKindsSuspenseQueryResult = NonNullable<
   Awaited<ReturnType<typeof listHistoryKinds>>
 >;
 export type ListHistoryKindsSuspenseQueryError = ErrorType<
-  ListHistoryKinds401 | ListHistoryKinds403 | ListHistoryKinds409 | ListHistoryKinds500
+  | ListHistoryKinds401
+  | ListHistoryKinds403
+  | ListHistoryKinds409
+  | ListHistoryKinds500
+  | ListHistoryKinds503
 >;
 
 export function useListHistoryKindsSuspense<
   TData = Awaited<ReturnType<typeof listHistoryKinds>>,
   TError = ErrorType<
-    ListHistoryKinds401 | ListHistoryKinds403 | ListHistoryKinds409 | ListHistoryKinds500
+    | ListHistoryKinds401
+    | ListHistoryKinds403
+    | ListHistoryKinds409
+    | ListHistoryKinds500
+    | ListHistoryKinds503
   >,
 >(
   options: {
@@ -340,7 +391,11 @@ export function useListHistoryKindsSuspense<
 export function useListHistoryKindsSuspense<
   TData = Awaited<ReturnType<typeof listHistoryKinds>>,
   TError = ErrorType<
-    ListHistoryKinds401 | ListHistoryKinds403 | ListHistoryKinds409 | ListHistoryKinds500
+    | ListHistoryKinds401
+    | ListHistoryKinds403
+    | ListHistoryKinds409
+    | ListHistoryKinds500
+    | ListHistoryKinds503
   >,
 >(
   options?: {
@@ -354,7 +409,11 @@ export function useListHistoryKindsSuspense<
 export function useListHistoryKindsSuspense<
   TData = Awaited<ReturnType<typeof listHistoryKinds>>,
   TError = ErrorType<
-    ListHistoryKinds401 | ListHistoryKinds403 | ListHistoryKinds409 | ListHistoryKinds500
+    | ListHistoryKinds401
+    | ListHistoryKinds403
+    | ListHistoryKinds409
+    | ListHistoryKinds500
+    | ListHistoryKinds503
   >,
 >(
   options?: {
@@ -372,7 +431,11 @@ export function useListHistoryKindsSuspense<
 export function useListHistoryKindsSuspense<
   TData = Awaited<ReturnType<typeof listHistoryKinds>>,
   TError = ErrorType<
-    ListHistoryKinds401 | ListHistoryKinds403 | ListHistoryKinds409 | ListHistoryKinds500
+    | ListHistoryKinds401
+    | ListHistoryKinds403
+    | ListHistoryKinds409
+    | ListHistoryKinds500
+    | ListHistoryKinds503
   >,
 >(
   options?: {
@@ -434,6 +497,7 @@ export const getGetHistorySummarySuspenseQueryOptions = <
     | GetHistorySummary409
     | GetHistorySummary422
     | GetHistorySummary500
+    | GetHistorySummary503
   >,
 >(
   params: GetHistorySummaryParams,
@@ -471,6 +535,7 @@ export type GetHistorySummarySuspenseQueryError = ErrorType<
   | GetHistorySummary409
   | GetHistorySummary422
   | GetHistorySummary500
+  | GetHistorySummary503
 >;
 
 export function useGetHistorySummarySuspense<
@@ -481,6 +546,7 @@ export function useGetHistorySummarySuspense<
     | GetHistorySummary409
     | GetHistorySummary422
     | GetHistorySummary500
+    | GetHistorySummary503
   >,
 >(
   params: GetHistorySummaryParams,
@@ -500,6 +566,7 @@ export function useGetHistorySummarySuspense<
     | GetHistorySummary409
     | GetHistorySummary422
     | GetHistorySummary500
+    | GetHistorySummary503
   >,
 >(
   params: GetHistorySummaryParams,
@@ -519,6 +586,7 @@ export function useGetHistorySummarySuspense<
     | GetHistorySummary409
     | GetHistorySummary422
     | GetHistorySummary500
+    | GetHistorySummary503
   >,
 >(
   params: GetHistorySummaryParams,
@@ -542,6 +610,7 @@ export function useGetHistorySummarySuspense<
     | GetHistorySummary409
     | GetHistorySummary422
     | GetHistorySummary500
+    | GetHistorySummary503
   >,
 >(
   params: GetHistorySummaryParams,
@@ -606,6 +675,7 @@ export const getGetHistoryEntrySuspenseQueryOptions = <
     | GetHistoryEntry409
     | GetHistoryEntry422
     | GetHistoryEntry500
+    | GetHistoryEntry503
   >,
 >(
   id: number,
@@ -645,6 +715,7 @@ export type GetHistoryEntrySuspenseQueryError = ErrorType<
   | GetHistoryEntry409
   | GetHistoryEntry422
   | GetHistoryEntry500
+  | GetHistoryEntry503
 >;
 
 export function useGetHistoryEntrySuspense<
@@ -656,6 +727,7 @@ export function useGetHistoryEntrySuspense<
     | GetHistoryEntry409
     | GetHistoryEntry422
     | GetHistoryEntry500
+    | GetHistoryEntry503
   >,
 >(
   id: number,
@@ -677,6 +749,7 @@ export function useGetHistoryEntrySuspense<
     | GetHistoryEntry409
     | GetHistoryEntry422
     | GetHistoryEntry500
+    | GetHistoryEntry503
   >,
 >(
   id: number,
@@ -698,6 +771,7 @@ export function useGetHistoryEntrySuspense<
     | GetHistoryEntry409
     | GetHistoryEntry422
     | GetHistoryEntry500
+    | GetHistoryEntry503
   >,
 >(
   id: number,
@@ -723,6 +797,7 @@ export function useGetHistoryEntrySuspense<
     | GetHistoryEntry409
     | GetHistoryEntry422
     | GetHistoryEntry500
+    | GetHistoryEntry503
   >,
 >(
   id: number,

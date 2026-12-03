@@ -22,16 +22,19 @@ import type {
   CreateCustomFormat409,
   CreateCustomFormat422,
   CreateCustomFormat500,
+  CreateCustomFormat503,
   CustomFormatSchema401,
   CustomFormatSchema403,
   CustomFormatSchema409,
   CustomFormatSchema500,
+  CustomFormatSchema503,
   DeleteCustomFormat401,
   DeleteCustomFormat403,
   DeleteCustomFormat404,
   DeleteCustomFormat409,
   DeleteCustomFormat422,
   DeleteCustomFormat500,
+  DeleteCustomFormat503,
   DeleteCustomFormatParams,
   DuplicateCustomFormat401,
   DuplicateCustomFormat403,
@@ -39,6 +42,7 @@ import type {
   DuplicateCustomFormat409,
   DuplicateCustomFormat422,
   DuplicateCustomFormat500,
+  DuplicateCustomFormat503,
   FormatsCustomFormat,
   FormatsFormatChange,
   FormatsFormatDeletion,
@@ -55,10 +59,12 @@ import type {
   GetCustomFormat409,
   GetCustomFormat422,
   GetCustomFormat500,
+  GetCustomFormat503,
   ListCustomFormats401,
   ListCustomFormats403,
   ListCustomFormats409,
   ListCustomFormats500,
+  ListCustomFormats503,
   ParseReleases400,
   ParseReleases401,
   ParseReleases403,
@@ -66,12 +72,14 @@ import type {
   ParseReleases409,
   ParseReleases422,
   ParseReleases500,
+  ParseReleases503,
   PasteCustomFormats400,
   PasteCustomFormats401,
   PasteCustomFormats403,
   PasteCustomFormats409,
   PasteCustomFormats422,
   PasteCustomFormats500,
+  PasteCustomFormats503,
   PasteCustomFormatsParams,
   UpdateCustomFormat400,
   UpdateCustomFormat401,
@@ -80,6 +88,7 @@ import type {
   UpdateCustomFormat409,
   UpdateCustomFormat422,
   UpdateCustomFormat500,
+  UpdateCustomFormat503,
   UpdateCustomFormatParams,
 } from "../../model";
 
@@ -126,7 +135,11 @@ export const getListCustomFormatsQueryKey = () => {
 export const getListCustomFormatsSuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof listCustomFormats>>,
   TError = ErrorType<
-    ListCustomFormats401 | ListCustomFormats403 | ListCustomFormats409 | ListCustomFormats500
+    | ListCustomFormats401
+    | ListCustomFormats403
+    | ListCustomFormats409
+    | ListCustomFormats500
+    | ListCustomFormats503
   >,
 >(options?: {
   query?: Partial<
@@ -156,13 +169,21 @@ export type ListCustomFormatsSuspenseQueryResult = NonNullable<
   Awaited<ReturnType<typeof listCustomFormats>>
 >;
 export type ListCustomFormatsSuspenseQueryError = ErrorType<
-  ListCustomFormats401 | ListCustomFormats403 | ListCustomFormats409 | ListCustomFormats500
+  | ListCustomFormats401
+  | ListCustomFormats403
+  | ListCustomFormats409
+  | ListCustomFormats500
+  | ListCustomFormats503
 >;
 
 export function useListCustomFormatsSuspense<
   TData = Awaited<ReturnType<typeof listCustomFormats>>,
   TError = ErrorType<
-    ListCustomFormats401 | ListCustomFormats403 | ListCustomFormats409 | ListCustomFormats500
+    | ListCustomFormats401
+    | ListCustomFormats403
+    | ListCustomFormats409
+    | ListCustomFormats500
+    | ListCustomFormats503
   >,
 >(
   options: {
@@ -176,7 +197,11 @@ export function useListCustomFormatsSuspense<
 export function useListCustomFormatsSuspense<
   TData = Awaited<ReturnType<typeof listCustomFormats>>,
   TError = ErrorType<
-    ListCustomFormats401 | ListCustomFormats403 | ListCustomFormats409 | ListCustomFormats500
+    | ListCustomFormats401
+    | ListCustomFormats403
+    | ListCustomFormats409
+    | ListCustomFormats500
+    | ListCustomFormats503
   >,
 >(
   options?: {
@@ -190,7 +215,11 @@ export function useListCustomFormatsSuspense<
 export function useListCustomFormatsSuspense<
   TData = Awaited<ReturnType<typeof listCustomFormats>>,
   TError = ErrorType<
-    ListCustomFormats401 | ListCustomFormats403 | ListCustomFormats409 | ListCustomFormats500
+    | ListCustomFormats401
+    | ListCustomFormats403
+    | ListCustomFormats409
+    | ListCustomFormats500
+    | ListCustomFormats503
   >,
 >(
   options?: {
@@ -208,7 +237,11 @@ export function useListCustomFormatsSuspense<
 export function useListCustomFormatsSuspense<
   TData = Awaited<ReturnType<typeof listCustomFormats>>,
   TError = ErrorType<
-    ListCustomFormats401 | ListCustomFormats403 | ListCustomFormats409 | ListCustomFormats500
+    | ListCustomFormats401
+    | ListCustomFormats403
+    | ListCustomFormats409
+    | ListCustomFormats500
+    | ListCustomFormats503
   >,
 >(
   options?: {
@@ -277,6 +310,7 @@ export const getCreateCustomFormatMutationOptions = <
     | CreateCustomFormat409
     | CreateCustomFormat422
     | CreateCustomFormat500
+    | CreateCustomFormat503
   >,
   TContext = unknown,
 >(options?: {
@@ -323,6 +357,7 @@ export type CreateCustomFormatMutationError = ErrorType<
   | CreateCustomFormat409
   | CreateCustomFormat422
   | CreateCustomFormat500
+  | CreateCustomFormat503
 >;
 export type CreateCustomFormatMutationVariables = { data: FormatsNewFormat };
 
@@ -337,6 +372,7 @@ export const useCreateCustomFormat = <
     | CreateCustomFormat409
     | CreateCustomFormat422
     | CreateCustomFormat500
+    | CreateCustomFormat503
   >,
   TContext = unknown,
 >(
@@ -419,6 +455,7 @@ export const getPasteCustomFormatsMutationOptions = <
     | PasteCustomFormats409
     | PasteCustomFormats422
     | PasteCustomFormats500
+    | PasteCustomFormats503
   >,
   TContext = unknown,
 >(options?: {
@@ -465,6 +502,7 @@ export type PasteCustomFormatsMutationError = ErrorType<
   | PasteCustomFormats409
   | PasteCustomFormats422
   | PasteCustomFormats500
+  | PasteCustomFormats503
 >;
 export type PasteCustomFormatsMutationVariables = {
   data: FormatsPaste;
@@ -482,6 +520,7 @@ export const usePasteCustomFormats = <
     | PasteCustomFormats409
     | PasteCustomFormats422
     | PasteCustomFormats500
+    | PasteCustomFormats503
   >,
   TContext = unknown,
 >(
@@ -526,7 +565,11 @@ export const getCustomFormatSchemaQueryKey = () => {
 export const getCustomFormatSchemaSuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof customFormatSchema>>,
   TError = ErrorType<
-    CustomFormatSchema401 | CustomFormatSchema403 | CustomFormatSchema409 | CustomFormatSchema500
+    | CustomFormatSchema401
+    | CustomFormatSchema403
+    | CustomFormatSchema409
+    | CustomFormatSchema500
+    | CustomFormatSchema503
   >,
 >(options?: {
   query?: Partial<
@@ -556,13 +599,21 @@ export type CustomFormatSchemaSuspenseQueryResult = NonNullable<
   Awaited<ReturnType<typeof customFormatSchema>>
 >;
 export type CustomFormatSchemaSuspenseQueryError = ErrorType<
-  CustomFormatSchema401 | CustomFormatSchema403 | CustomFormatSchema409 | CustomFormatSchema500
+  | CustomFormatSchema401
+  | CustomFormatSchema403
+  | CustomFormatSchema409
+  | CustomFormatSchema500
+  | CustomFormatSchema503
 >;
 
 export function useCustomFormatSchemaSuspense<
   TData = Awaited<ReturnType<typeof customFormatSchema>>,
   TError = ErrorType<
-    CustomFormatSchema401 | CustomFormatSchema403 | CustomFormatSchema409 | CustomFormatSchema500
+    | CustomFormatSchema401
+    | CustomFormatSchema403
+    | CustomFormatSchema409
+    | CustomFormatSchema500
+    | CustomFormatSchema503
   >,
 >(
   options: {
@@ -576,7 +627,11 @@ export function useCustomFormatSchemaSuspense<
 export function useCustomFormatSchemaSuspense<
   TData = Awaited<ReturnType<typeof customFormatSchema>>,
   TError = ErrorType<
-    CustomFormatSchema401 | CustomFormatSchema403 | CustomFormatSchema409 | CustomFormatSchema500
+    | CustomFormatSchema401
+    | CustomFormatSchema403
+    | CustomFormatSchema409
+    | CustomFormatSchema500
+    | CustomFormatSchema503
   >,
 >(
   options?: {
@@ -590,7 +645,11 @@ export function useCustomFormatSchemaSuspense<
 export function useCustomFormatSchemaSuspense<
   TData = Awaited<ReturnType<typeof customFormatSchema>>,
   TError = ErrorType<
-    CustomFormatSchema401 | CustomFormatSchema403 | CustomFormatSchema409 | CustomFormatSchema500
+    | CustomFormatSchema401
+    | CustomFormatSchema403
+    | CustomFormatSchema409
+    | CustomFormatSchema500
+    | CustomFormatSchema503
   >,
 >(
   options?: {
@@ -608,7 +667,11 @@ export function useCustomFormatSchemaSuspense<
 export function useCustomFormatSchemaSuspense<
   TData = Awaited<ReturnType<typeof customFormatSchema>>,
   TError = ErrorType<
-    CustomFormatSchema401 | CustomFormatSchema403 | CustomFormatSchema409 | CustomFormatSchema500
+    | CustomFormatSchema401
+    | CustomFormatSchema403
+    | CustomFormatSchema409
+    | CustomFormatSchema500
+    | CustomFormatSchema503
   >,
 >(
   options?: {
@@ -669,6 +732,7 @@ export const getDeleteCustomFormatMutationOptions = <
     | DeleteCustomFormat409
     | DeleteCustomFormat422
     | DeleteCustomFormat500
+    | DeleteCustomFormat503
   >,
   TContext = unknown,
 >(options?: {
@@ -715,6 +779,7 @@ export type DeleteCustomFormatMutationError = ErrorType<
   | DeleteCustomFormat409
   | DeleteCustomFormat422
   | DeleteCustomFormat500
+  | DeleteCustomFormat503
 >;
 export type DeleteCustomFormatMutationVariables = {
   formatId: string;
@@ -732,6 +797,7 @@ export const useDeleteCustomFormat = <
     | DeleteCustomFormat409
     | DeleteCustomFormat422
     | DeleteCustomFormat500
+    | DeleteCustomFormat503
   >,
   TContext = unknown,
 >(
@@ -783,6 +849,7 @@ export const getGetCustomFormatSuspenseQueryOptions = <
     | GetCustomFormat409
     | GetCustomFormat422
     | GetCustomFormat500
+    | GetCustomFormat503
   >,
 >(
   formatId: string,
@@ -821,6 +888,7 @@ export type GetCustomFormatSuspenseQueryError = ErrorType<
   | GetCustomFormat409
   | GetCustomFormat422
   | GetCustomFormat500
+  | GetCustomFormat503
 >;
 
 export function useGetCustomFormatSuspense<
@@ -832,6 +900,7 @@ export function useGetCustomFormatSuspense<
     | GetCustomFormat409
     | GetCustomFormat422
     | GetCustomFormat500
+    | GetCustomFormat503
   >,
 >(
   formatId: string,
@@ -852,6 +921,7 @@ export function useGetCustomFormatSuspense<
     | GetCustomFormat409
     | GetCustomFormat422
     | GetCustomFormat500
+    | GetCustomFormat503
   >,
 >(
   formatId: string,
@@ -872,6 +942,7 @@ export function useGetCustomFormatSuspense<
     | GetCustomFormat409
     | GetCustomFormat422
     | GetCustomFormat500
+    | GetCustomFormat503
   >,
 >(
   formatId: string,
@@ -896,6 +967,7 @@ export function useGetCustomFormatSuspense<
     | GetCustomFormat409
     | GetCustomFormat422
     | GetCustomFormat500
+    | GetCustomFormat503
   >,
 >(
   formatId: string,
@@ -980,6 +1052,7 @@ export const getUpdateCustomFormatMutationOptions = <
     | UpdateCustomFormat409
     | UpdateCustomFormat422
     | UpdateCustomFormat500
+    | UpdateCustomFormat503
   >,
   TContext = unknown,
 >(options?: {
@@ -1027,6 +1100,7 @@ export type UpdateCustomFormatMutationError = ErrorType<
   | UpdateCustomFormat409
   | UpdateCustomFormat422
   | UpdateCustomFormat500
+  | UpdateCustomFormat503
 >;
 export type UpdateCustomFormatMutationVariables = {
   formatId: string;
@@ -1046,6 +1120,7 @@ export const useUpdateCustomFormat = <
     | UpdateCustomFormat409
     | UpdateCustomFormat422
     | UpdateCustomFormat500
+    | UpdateCustomFormat503
   >,
   TContext = unknown,
 >(
@@ -1094,6 +1169,7 @@ export const getDuplicateCustomFormatMutationOptions = <
     | DuplicateCustomFormat409
     | DuplicateCustomFormat422
     | DuplicateCustomFormat500
+    | DuplicateCustomFormat503
   >,
   TContext = unknown,
 >(options?: {
@@ -1140,6 +1216,7 @@ export type DuplicateCustomFormatMutationError = ErrorType<
   | DuplicateCustomFormat409
   | DuplicateCustomFormat422
   | DuplicateCustomFormat500
+  | DuplicateCustomFormat503
 >;
 export type DuplicateCustomFormatMutationVariables = { formatId: string };
 
@@ -1154,6 +1231,7 @@ export const useDuplicateCustomFormat = <
     | DuplicateCustomFormat409
     | DuplicateCustomFormat422
     | DuplicateCustomFormat500
+    | DuplicateCustomFormat503
   >,
   TContext = unknown,
 >(
@@ -1224,6 +1302,7 @@ export const getParseReleasesMutationOptions = <
     | ParseReleases409
     | ParseReleases422
     | ParseReleases500
+    | ParseReleases503
   >,
   TContext = unknown,
 >(options?: {
@@ -1269,6 +1348,7 @@ export type ParseReleasesMutationError = ErrorType<
   | ParseReleases409
   | ParseReleases422
   | ParseReleases500
+  | ParseReleases503
 >;
 export type ParseReleasesMutationVariables = { data: FormatsParse };
 
@@ -1284,6 +1364,7 @@ export const useParseReleases = <
     | ParseReleases409
     | ParseReleases422
     | ParseReleases500
+    | ParseReleases503
   >,
   TContext = unknown,
 >(

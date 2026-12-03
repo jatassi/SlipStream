@@ -22,6 +22,7 @@ import type {
   SettingSwitchField,
   SettingTemplateField,
   SettingWindowField,
+  SettingZoneField,
 } from "../../model";
 
 export const getGetHomeResponseMock = (
@@ -1522,6 +1523,37 @@ export const getGetHomeSettingsResponseSettingLimitFieldMock = (
   ...overrideResponse,
 });
 
+export const getGetHomeSettingsResponseSettingZoneFieldMock = (
+  overrideResponse: Partial<SettingZoneField> = {},
+): SettingZoneField => ({
+  ...{
+    applies: faker.helpers.arrayElement(["live", "restart"] as const),
+    clock: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    default: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    ...(faker.datatype.boolean()
+      ? { defaultFrom: faker.string.alpha({ length: { min: 10, max: 20 } }) }
+      : {}),
+    isDefault: faker.datatype.boolean(),
+    key: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    kind: faker.helpers.arrayElement(["zone"] as const),
+    label: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    ...(faker.datatype.boolean()
+      ? { lockedBy: faker.string.alpha({ length: { min: 10, max: 20 } }) }
+      : {}),
+    pendingRestart: faker.datatype.boolean(),
+    running: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    source: faker.helpers.arrayElement([
+      "database",
+      "default",
+      "config.yaml",
+      ".env",
+      "env",
+    ] as const),
+    value: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  },
+  ...overrideResponse,
+});
+
 export const getGetHomeSettingsResponseMock = (
   overrideResponse: Partial<Extract<HomeSettings, object>> = {},
 ): HomeSettings => ({
@@ -1543,6 +1575,7 @@ export const getGetHomeSettingsResponseMock = (
       { ...getGetHomeSettingsResponseSettingSizeFieldMock() },
       { ...getGetHomeSettingsResponseSettingIPFieldMock() },
       { ...getGetHomeSettingsResponseSettingLimitFieldMock() },
+      { ...getGetHomeSettingsResponseSettingZoneFieldMock() },
     ]),
   ),
   ...overrideResponse,
@@ -2129,6 +2162,37 @@ export const getUpdateHomeSettingsResponseSettingLimitFieldMock = (
   ...overrideResponse,
 });
 
+export const getUpdateHomeSettingsResponseSettingZoneFieldMock = (
+  overrideResponse: Partial<SettingZoneField> = {},
+): SettingZoneField => ({
+  ...{
+    applies: faker.helpers.arrayElement(["live", "restart"] as const),
+    clock: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    default: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    ...(faker.datatype.boolean()
+      ? { defaultFrom: faker.string.alpha({ length: { min: 10, max: 20 } }) }
+      : {}),
+    isDefault: faker.datatype.boolean(),
+    key: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    kind: faker.helpers.arrayElement(["zone"] as const),
+    label: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    ...(faker.datatype.boolean()
+      ? { lockedBy: faker.string.alpha({ length: { min: 10, max: 20 } }) }
+      : {}),
+    pendingRestart: faker.datatype.boolean(),
+    running: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    source: faker.helpers.arrayElement([
+      "database",
+      "default",
+      "config.yaml",
+      ".env",
+      "env",
+    ] as const),
+    value: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  },
+  ...overrideResponse,
+});
+
 export const getUpdateHomeSettingsResponseMock = (
   overrideResponse: Partial<Extract<HomeSettings, object>> = {},
 ): HomeSettings => ({
@@ -2150,6 +2214,7 @@ export const getUpdateHomeSettingsResponseMock = (
       { ...getUpdateHomeSettingsResponseSettingSizeFieldMock() },
       { ...getUpdateHomeSettingsResponseSettingIPFieldMock() },
       { ...getUpdateHomeSettingsResponseSettingLimitFieldMock() },
+      { ...getUpdateHomeSettingsResponseSettingZoneFieldMock() },
     ]),
   ),
   ...overrideResponse,

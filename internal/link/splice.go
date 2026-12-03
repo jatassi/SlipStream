@@ -126,27 +126,27 @@ func (l *Link) SpliceLane(ctx context.Context, peer Key) (net.Conn, error) {
 	return l.countLane(c, tc, peer), nil
 }
 
-// spliceSession opens a session to key through the relay and says Hello,
+// spliceSession opens a session to t through the relay and says Hello,
 // all within handshake.
-func (l *Link) spliceSession(ctx context.Context, to Key) (*session, error) {
-	return l.spliceSessionVia(ctx, l.relaySession(), to)
+func (l *Link) spliceSession(ctx context.Context, t Target) (*session, error) {
+	return l.spliceSessionVia(ctx, l.relaySession(), t)
 }
 
 // spliceSessionVia is spliceSession through relay's session, nil when
 // relay has none.
-func (l *Link) spliceSessionVia(ctx context.Context, relay *session, to Key) (*session, error) {
+func (l *Link) spliceSessionVia(ctx context.Context, relay *session, t Target) (*session, error) {
 	ctx, cancel := context.WithTimeout(ctx, l.cfg.Timings.Handshake)
 	defer cancel()
-	pin := pinned(to)
-	c, tc, err := l.spliceTLS(ctx, relay, to, SpliceSession, wire.ClientConfig(l.cert, func(pub ed25519.PublicKey, _ string) error { return pin(Key(pub)) }))
+	pin := pinned(t.Key)
+	c, tc, err := l.spliceTLS(ctx, relay, t.Key, SpliceSession, wire.ClientConfig(l.cert, func(pub ed25519.PublicKey, _ string) error { return pin(Key(pub)) }))
 	if err != nil {
-		return nil, fmt.Errorf("splice a session to %s: %w", to.Fingerprint(), err)
+		return nil, fmt.Errorf("splice a session to %s: %w", t.Key.Fingerprint(), err)
 	}
 	s, err := l.start(c, tc, true, relay.key)
 	if err != nil {
 		return nil, err
 	}
-	if err := l.hello(ctx, s); err != nil {
+	if err := l.hello(ctx, s, t.Redirect); err != nil {
 		_ = s.mux.Close()
 		return nil, err
 	}

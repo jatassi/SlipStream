@@ -21,6 +21,7 @@ import type {
   SettingTemplateField,
   SettingTimes,
   SettingWindowField,
+  SettingZoneField,
 } from "../api/gen/model";
 import { Button } from "./button";
 
@@ -41,6 +42,7 @@ export type Fields = {
   size: SettingSizeField;
   ip: SettingIPField;
   limit: SettingLimitField;
+  zone: SettingZoneField;
 };
 
 export type Values = {
@@ -60,6 +62,7 @@ export type Values = {
   size: number;
   ip: string;
   limit: SettingLimitValue;
+  zone: string;
 };
 
 export type SettingKind = keyof Fields;

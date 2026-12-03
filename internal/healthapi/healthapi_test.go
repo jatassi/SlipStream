@@ -68,7 +68,7 @@ func serve(t *testing.T) *ownertest.Owner {
 		Names: func(context.Context, storage.Reader[storage.Library]) (map[role.NodeID]string, error) {
 			return map[role.NodeID]string{media: "Media server"}, nil
 		},
-		Zone:    time.UTC,
+		Zone:    func() *time.Location { return time.UTC },
 		Timings: health.DefaultTimings(),
 		Log:     slog.New(slog.DiscardHandler),
 	})

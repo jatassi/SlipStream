@@ -20,26 +20,31 @@ import type {
   ClearMetadataCache403,
   ClearMetadataCache409,
   ClearMetadataCache500,
+  ClearMetadataCache503,
   ClearMetadataKey401,
   ClearMetadataKey403,
   ClearMetadataKey404,
   ClearMetadataKey409,
   ClearMetadataKey422,
   ClearMetadataKey500,
+  ClearMetadataKey503,
   GetContentTypeRefresh401,
   GetContentTypeRefresh403,
   GetContentTypeRefresh404,
   GetContentTypeRefresh409,
   GetContentTypeRefresh422,
   GetContentTypeRefresh500,
+  GetContentTypeRefresh503,
   GetMetadataSettings401,
   GetMetadataSettings403,
   GetMetadataSettings409,
   GetMetadataSettings500,
+  GetMetadataSettings503,
   ListMetadataProviders401,
   ListMetadataProviders403,
   ListMetadataProviders409,
   ListMetadataProviders500,
+  ListMetadataProviders503,
   MetadataNewKey,
   MetadataProvider,
   MetadataProviderList,
@@ -53,6 +58,7 @@ import type {
   RefreshContentType409,
   RefreshContentType422,
   RefreshContentType500,
+  RefreshContentType503,
   SetMetadataKey401,
   SetMetadataKey403,
   SetMetadataKey404,
@@ -60,6 +66,7 @@ import type {
   SetMetadataKey422,
   SetMetadataKey500,
   SetMetadataKey502,
+  SetMetadataKey503,
   TestMetadataProvider401,
   TestMetadataProvider403,
   TestMetadataProvider404,
@@ -67,11 +74,13 @@ import type {
   TestMetadataProvider422,
   TestMetadataProvider500,
   TestMetadataProvider502,
+  TestMetadataProvider503,
   UpdateMetadataSettings401,
   UpdateMetadataSettings403,
   UpdateMetadataSettings409,
   UpdateMetadataSettings422,
   UpdateMetadataSettings500,
+  UpdateMetadataSettings503,
 } from "../../model";
 
 import { apiFetch } from "../../../fetch.ts";
@@ -124,6 +133,7 @@ export const getGetContentTypeRefreshSuspenseQueryOptions = <
     | GetContentTypeRefresh409
     | GetContentTypeRefresh422
     | GetContentTypeRefresh500
+    | GetContentTypeRefresh503
   >,
 >(
   contentType: string,
@@ -164,6 +174,7 @@ export type GetContentTypeRefreshSuspenseQueryError = ErrorType<
   | GetContentTypeRefresh409
   | GetContentTypeRefresh422
   | GetContentTypeRefresh500
+  | GetContentTypeRefresh503
 >;
 
 export function useGetContentTypeRefreshSuspense<
@@ -175,6 +186,7 @@ export function useGetContentTypeRefreshSuspense<
     | GetContentTypeRefresh409
     | GetContentTypeRefresh422
     | GetContentTypeRefresh500
+    | GetContentTypeRefresh503
   >,
 >(
   contentType: string,
@@ -195,6 +207,7 @@ export function useGetContentTypeRefreshSuspense<
     | GetContentTypeRefresh409
     | GetContentTypeRefresh422
     | GetContentTypeRefresh500
+    | GetContentTypeRefresh503
   >,
 >(
   contentType: string,
@@ -215,6 +228,7 @@ export function useGetContentTypeRefreshSuspense<
     | GetContentTypeRefresh409
     | GetContentTypeRefresh422
     | GetContentTypeRefresh500
+    | GetContentTypeRefresh503
   >,
 >(
   contentType: string,
@@ -239,6 +253,7 @@ export function useGetContentTypeRefreshSuspense<
     | GetContentTypeRefresh409
     | GetContentTypeRefresh422
     | GetContentTypeRefresh500
+    | GetContentTypeRefresh503
   >,
 >(
   contentType: string,
@@ -287,6 +302,7 @@ export const getRefreshContentTypeMutationOptions = <
     | RefreshContentType409
     | RefreshContentType422
     | RefreshContentType500
+    | RefreshContentType503
   >,
   TContext = unknown,
 >(options?: {
@@ -333,6 +349,7 @@ export type RefreshContentTypeMutationError = ErrorType<
   | RefreshContentType409
   | RefreshContentType422
   | RefreshContentType500
+  | RefreshContentType503
 >;
 export type RefreshContentTypeMutationVariables = { contentType: string };
 
@@ -347,6 +364,7 @@ export const useRefreshContentType = <
     | RefreshContentType409
     | RefreshContentType422
     | RefreshContentType500
+    | RefreshContentType503
   >,
   TContext = unknown,
 >(
@@ -388,7 +406,11 @@ export const getClearMetadataCacheMutationKey = () => ["clearMetadataCache"] as 
 
 export const getClearMetadataCacheMutationOptions = <
   TError = ErrorType<
-    ClearMetadataCache401 | ClearMetadataCache403 | ClearMetadataCache409 | ClearMetadataCache500
+    | ClearMetadataCache401
+    | ClearMetadataCache403
+    | ClearMetadataCache409
+    | ClearMetadataCache500
+    | ClearMetadataCache503
   >,
   TContext = unknown,
 >(options?: {
@@ -419,7 +441,11 @@ export type ClearMetadataCacheMutationResult = NonNullable<
 >;
 
 export type ClearMetadataCacheMutationError = ErrorType<
-  ClearMetadataCache401 | ClearMetadataCache403 | ClearMetadataCache409 | ClearMetadataCache500
+  | ClearMetadataCache401
+  | ClearMetadataCache403
+  | ClearMetadataCache409
+  | ClearMetadataCache500
+  | ClearMetadataCache503
 >;
 
 /**
@@ -427,7 +453,11 @@ export type ClearMetadataCacheMutationError = ErrorType<
  */
 export const useClearMetadataCache = <
   TError = ErrorType<
-    ClearMetadataCache401 | ClearMetadataCache403 | ClearMetadataCache409 | ClearMetadataCache500
+    | ClearMetadataCache401
+    | ClearMetadataCache403
+    | ClearMetadataCache409
+    | ClearMetadataCache500
+    | ClearMetadataCache503
   >,
   TContext = unknown,
 >(
@@ -471,6 +501,7 @@ export const getListMetadataProvidersSuspenseQueryOptions = <
     | ListMetadataProviders403
     | ListMetadataProviders409
     | ListMetadataProviders500
+    | ListMetadataProviders503
   >,
 >(options?: {
   query?: Partial<
@@ -506,6 +537,7 @@ export type ListMetadataProvidersSuspenseQueryError = ErrorType<
   | ListMetadataProviders403
   | ListMetadataProviders409
   | ListMetadataProviders500
+  | ListMetadataProviders503
 >;
 
 export function useListMetadataProvidersSuspense<
@@ -515,6 +547,7 @@ export function useListMetadataProvidersSuspense<
     | ListMetadataProviders403
     | ListMetadataProviders409
     | ListMetadataProviders500
+    | ListMetadataProviders503
   >,
 >(
   options: {
@@ -532,6 +565,7 @@ export function useListMetadataProvidersSuspense<
     | ListMetadataProviders403
     | ListMetadataProviders409
     | ListMetadataProviders500
+    | ListMetadataProviders503
   >,
 >(
   options?: {
@@ -549,6 +583,7 @@ export function useListMetadataProvidersSuspense<
     | ListMetadataProviders403
     | ListMetadataProviders409
     | ListMetadataProviders500
+    | ListMetadataProviders503
   >,
 >(
   options?: {
@@ -570,6 +605,7 @@ export function useListMetadataProvidersSuspense<
     | ListMetadataProviders403
     | ListMetadataProviders409
     | ListMetadataProviders500
+    | ListMetadataProviders503
   >,
 >(
   options?: {
@@ -617,6 +653,7 @@ export const getClearMetadataKeyMutationOptions = <
     | ClearMetadataKey409
     | ClearMetadataKey422
     | ClearMetadataKey500
+    | ClearMetadataKey503
   >,
   TContext = unknown,
 >(options?: {
@@ -663,6 +700,7 @@ export type ClearMetadataKeyMutationError = ErrorType<
   | ClearMetadataKey409
   | ClearMetadataKey422
   | ClearMetadataKey500
+  | ClearMetadataKey503
 >;
 export type ClearMetadataKeyMutationVariables = { provider: string };
 
@@ -677,6 +715,7 @@ export const useClearMetadataKey = <
     | ClearMetadataKey409
     | ClearMetadataKey422
     | ClearMetadataKey500
+    | ClearMetadataKey503
   >,
   TContext = unknown,
 >(
@@ -748,6 +787,7 @@ export const getSetMetadataKeyMutationOptions = <
     | SetMetadataKey422
     | SetMetadataKey500
     | SetMetadataKey502
+    | SetMetadataKey503
   >,
   TContext = unknown,
 >(options?: {
@@ -793,6 +833,7 @@ export type SetMetadataKeyMutationError = ErrorType<
   | SetMetadataKey422
   | SetMetadataKey500
   | SetMetadataKey502
+  | SetMetadataKey503
 >;
 export type SetMetadataKeyMutationVariables = { provider: string; data: MetadataNewKey };
 
@@ -808,6 +849,7 @@ export const useSetMetadataKey = <
     | SetMetadataKey422
     | SetMetadataKey500
     | SetMetadataKey502
+    | SetMetadataKey503
   >,
   TContext = unknown,
 >(
@@ -857,6 +899,7 @@ export const getTestMetadataProviderMutationOptions = <
     | TestMetadataProvider422
     | TestMetadataProvider500
     | TestMetadataProvider502
+    | TestMetadataProvider503
   >,
   TContext = unknown,
 >(options?: {
@@ -904,6 +947,7 @@ export type TestMetadataProviderMutationError = ErrorType<
   | TestMetadataProvider422
   | TestMetadataProvider500
   | TestMetadataProvider502
+  | TestMetadataProvider503
 >;
 export type TestMetadataProviderMutationVariables = { provider: string };
 
@@ -919,6 +963,7 @@ export const useTestMetadataProvider = <
     | TestMetadataProvider422
     | TestMetadataProvider500
     | TestMetadataProvider502
+    | TestMetadataProvider503
   >,
   TContext = unknown,
 >(
@@ -967,6 +1012,7 @@ export const getGetMetadataSettingsSuspenseQueryOptions = <
     | GetMetadataSettings403
     | GetMetadataSettings409
     | GetMetadataSettings500
+    | GetMetadataSettings503
   >,
 >(options?: {
   query?: Partial<
@@ -996,7 +1042,11 @@ export type GetMetadataSettingsSuspenseQueryResult = NonNullable<
   Awaited<ReturnType<typeof getMetadataSettings>>
 >;
 export type GetMetadataSettingsSuspenseQueryError = ErrorType<
-  GetMetadataSettings401 | GetMetadataSettings403 | GetMetadataSettings409 | GetMetadataSettings500
+  | GetMetadataSettings401
+  | GetMetadataSettings403
+  | GetMetadataSettings409
+  | GetMetadataSettings500
+  | GetMetadataSettings503
 >;
 
 export function useGetMetadataSettingsSuspense<
@@ -1006,6 +1056,7 @@ export function useGetMetadataSettingsSuspense<
     | GetMetadataSettings403
     | GetMetadataSettings409
     | GetMetadataSettings500
+    | GetMetadataSettings503
   >,
 >(
   options: {
@@ -1023,6 +1074,7 @@ export function useGetMetadataSettingsSuspense<
     | GetMetadataSettings403
     | GetMetadataSettings409
     | GetMetadataSettings500
+    | GetMetadataSettings503
   >,
 >(
   options?: {
@@ -1040,6 +1092,7 @@ export function useGetMetadataSettingsSuspense<
     | GetMetadataSettings403
     | GetMetadataSettings409
     | GetMetadataSettings500
+    | GetMetadataSettings503
   >,
 >(
   options?: {
@@ -1061,6 +1114,7 @@ export function useGetMetadataSettingsSuspense<
     | GetMetadataSettings403
     | GetMetadataSettings409
     | GetMetadataSettings500
+    | GetMetadataSettings503
   >,
 >(
   options?: {
@@ -1128,6 +1182,7 @@ export const getUpdateMetadataSettingsMutationOptions = <
     | UpdateMetadataSettings409
     | UpdateMetadataSettings422
     | UpdateMetadataSettings500
+    | UpdateMetadataSettings503
   >,
   TContext = unknown,
 >(options?: {
@@ -1173,6 +1228,7 @@ export type UpdateMetadataSettingsMutationError = ErrorType<
   | UpdateMetadataSettings409
   | UpdateMetadataSettings422
   | UpdateMetadataSettings500
+  | UpdateMetadataSettings503
 >;
 export type UpdateMetadataSettingsMutationVariables = { data: MetadataSettingsChange };
 
@@ -1186,6 +1242,7 @@ export const useUpdateMetadataSettings = <
     | UpdateMetadataSettings409
     | UpdateMetadataSettings422
     | UpdateMetadataSettings500
+    | UpdateMetadataSettings503
   >,
   TContext = unknown,
 >(

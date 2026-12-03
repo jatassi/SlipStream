@@ -176,6 +176,11 @@ const noMemberAccess = http.get("*/api/v1/account/media-servers", () =>
 // A Work page with no History entries.
 const quietHistory = getListHistoryMockHandler({ entries: [], next: null });
 
+// No Controller change running, so no page routes to the moving page.
+const noHandover = http.get("*/api/v1/handover", () =>
+  problem(404, "handover_not_running", "No Controller change is running"),
+);
+
 export const baseHandlers: RequestHandler[] = [
   controller,
   signedInAsAda,
@@ -194,6 +199,7 @@ export const baseHandlers: RequestHandler[] = [
   ...quietHealth,
   ...quietBell,
   quietHistory,
+  noHandover,
   ...noMoves,
   theQualities,
   ...noSubtitles,

@@ -230,7 +230,7 @@ func (w *world) open(t *testing.T) *health.Health {
 		},
 		Roster:      w,
 		Transitions: w.sink.take,
-		Zone:        time.UTC,
+		Zone:        func() *time.Location { return time.UTC },
 		Timings:     health.DefaultTimings(),
 		Log:         slog.New(slog.DiscardHandler),
 	})
@@ -721,7 +721,7 @@ func TestOpenPanicsOnACategoryIDsDoesNotDeclare(t *testing.T) {
 		}
 	}()
 	_, _ = health.Open(t.Context(), health.Config{
-		Library: w.lib, Hub: w.hub, Changed: w.changed, Zone: time.UTC, Timings: health.DefaultTimings(), Log: slog.New(slog.DiscardHandler),
+		Library: w.lib, Hub: w.hub, Changed: w.changed, Zone: func() *time.Location { return time.UTC }, Timings: health.DefaultTimings(), Log: slog.New(slog.DiscardHandler),
 		Categories: []health.Category{{About: health.About{ID: "backups", Label: "Backups", Phrase: "Backups"}, Source: health.Source{Answer: w.nodes.Answer}}},
 	})
 }

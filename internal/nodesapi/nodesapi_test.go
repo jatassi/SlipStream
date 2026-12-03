@@ -15,6 +15,7 @@ import (
 	"strings"
 	"testing"
 	"testing/fstest"
+	"time"
 
 	"github.com/jatassi/slipstream/internal/api"
 	"github.com/jatassi/slipstream/internal/api/ownertest"
@@ -155,15 +156,17 @@ func TestAJoinCodeNeedsALinkAddress(t *testing.T) {
 func TestTheNodesSettingsAreSettingFields(t *testing.T) {
 	log := slog.New(slog.DiscardHandler)
 	lib := storagetest.Library(t, secret.Schema(), identity.Schema(), nodes.Schema(), role.LibrarySchema())
-	ns, err := nodes.Open(t.Context(), nodes.Config{Library: lib, Name: "home", Link: unadvertised{}, Changed: changes{}, Owners: nodestest.Unowned(), Log: log})
+	ns, err := nodes.Open(t.Context(), nodes.Config{Library: lib, Name: "home", Link: unadvertised{}, Changed: changes{}, Owners: nodestest.Unowned(), Clock: time.UTC, Log: log})
 	if err != nil {
 		t.Fatal(err)
 	}
 	s := ownertest.Serve(t, lib, func(r *api.Router) { nodesapi.Routes(r, roster{ns}) })
-	fields := func(lifetime, grace int64) string {
+	fields := func(lifetime, grace int64, zone ...string) string {
+		name := strings.Join(zone, "")
 		return fmt.Sprintf(`{"joinCodeLifetime":{"key":"nodes.joinCodeLifetime","label":"Join Code lifetime","source":"database","applies":"live","isDefault":%t,"pendingRestart":false,"kind":"duration","value":%d,"running":%d,"default":3600,"min":600,"max":604800,"step":60},`+
-			`"offlineGrace":{"key":"nodes.offlineGrace","label":"Offline grace","source":"database","applies":"live","isDefault":%t,"pendingRestart":false,"kind":"duration","value":%d,"running":%d,"default":900,"min":60,"max":86400,"step":60}}`,
-			lifetime == 3600, lifetime, lifetime, grace == 900, grace, grace)
+			`"offlineGrace":{"key":"nodes.offlineGrace","label":"Offline grace","source":"database","applies":"live","isDefault":%t,"pendingRestart":false,"kind":"duration","value":%d,"running":%d,"default":900,"min":60,"max":86400,"step":60},`+
+			`"timeZone":{"key":"nodes.timeZone","label":"Time zone","source":"database","applies":"live","isDefault":%t,"pendingRestart":false,"kind":"zone","value":%q,"running":%q,"default":"","clock":"UTC"}}`,
+			lifetime == 3600, lifetime, lifetime, grace == 900, grace, grace, name == "", name, name)
 	}
 	const path = "/api/v1/nodes/settings"
 	s.Expect(t, http.MethodGet, path, "", http.StatusOK, fields(3600, 900))
@@ -175,6 +178,18 @@ func TestTheNodesSettingsAreSettingFields(t *testing.T) {
 	s.Expect(t, http.MethodPatch, path, `{"offlineGrace":60}`, http.StatusOK, fields(7200, 60))
 	s.Expect(t, http.MethodPatch, path, `{}`, http.StatusOK, fields(7200, 60))
 	s.Expect(t, http.MethodPatch, path, `{"joinCodeLifetime":null,"offlineGrace":null}`, http.StatusOK, fields(3600, 900))
+	s.Expect(t, http.MethodPatch, path, `{"timeZone":"Europe/London"}`, http.StatusOK, fields(3600, 900, "Europe/London"))
+	if ns.Zone() == nil || ns.Zone().String() != "Europe/London" {
+		t.Errorf("the Controller schedules in %v, want Europe/London", ns.Zone())
+	}
+	s.Expect(t, http.MethodPatch, path, `{"timeZone":"Mars/Olympus"}`, http.StatusUnprocessableEntity,
+		`{"status":422,"code":"setting_out_of_range","title":"The value is outside the setting's range","detail":"There's no time zone named Mars/Olympus. Choose one from the list."}`)
+	s.Expect(t, http.MethodPatch, path, `{"timeZone":""}`, http.StatusOK, fields(3600, 900))
+	s.Expect(t, http.MethodPatch, path, `{"timeZone":"Asia/Tokyo"}`, http.StatusOK, fields(3600, 900, "Asia/Tokyo"))
+	s.Expect(t, http.MethodPatch, path, `{"timeZone":null}`, http.StatusOK, fields(3600, 900))
+	if ns.Zone() != nil {
+		t.Errorf("the Controller schedules in %v after a reset, want its clock", ns.Zone())
+	}
 }
 
 type effect struct {

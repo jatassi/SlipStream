@@ -1,0 +1,1 @@
+{"format":1,"op":"handover","handover":{"id":"9f86d081884c7d659a2feaa0c55ad015","peer":{"nodeId":"01936f2e-7c4a-7b1e-9d3f-2a6c8e4b5d10","key":"AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=","name":"home","addresses":["192.168.1.10:7744"]},"receive":{"stage":"receiving","from":"C:\\ProgramData\\SlipStream\\Backups","size":1073741824},"at":"2026-12-01T04:08:00Z"}}

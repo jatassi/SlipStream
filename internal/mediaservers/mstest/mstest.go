@@ -172,7 +172,7 @@ func New(t *testing.T) *World {
 			w.touched++
 		},
 		Facts: w.links.factsOf,
-		Zone:  time.UTC,
+		Zone:  func() *time.Location { return time.UTC },
 		Log:   log,
 		Admins: func(ctx context.Context) ([]mail.Address, error) {
 			return identity.EnabledAdminAddresses(ctx, w.Lib)

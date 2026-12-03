@@ -473,7 +473,7 @@ type libraryScanSettingsInput struct {
 
 func Routes(r *api.Router, p Pending) {
 	o := r.Owner("imports", api.Admin)
-	h := handlers{p}
+	h := handlers{p, r.Zone}
 
 	api.Register(o, api.Admin, api.Op{
 		ID:      "listImports",
@@ -609,7 +609,10 @@ func Routes(r *api.Router, p Pending) {
 	}, h.extensionImpact)
 }
 
-type handlers struct{ pending Pending }
+type handlers struct {
+	pending Pending
+	zone    func() *time.Location
+}
 
 func (h handlers) list(ctx context.Context, by identity.Admin, in *listInput) (*listOutput, error) {
 	f := imports.Filter{Ignored: in.Ignored, Waiting: in.Waiting, Limit: in.Limit}
@@ -705,7 +708,7 @@ func (h handlers) add(ctx context.Context, by identity.Admin, in *importIDsInput
 			out.Outcomes[i] = api.NewOneOf[outcome](addedOutcome{ID: id, Outcome: "added", WorkID: o.Work.String()})
 			continue
 		}
-		p, ok := api.ProblemOf(answer(o.Err))
+		p, ok := api.ProblemOf(answer(o.Err), h.zone())
 		if !ok {
 			return nil, o.Err
 		}

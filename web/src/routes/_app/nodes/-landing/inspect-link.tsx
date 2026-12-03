@@ -46,7 +46,10 @@ export function LinkWords({
         )}
       </InspectorSection>
       <Suspense fallback={null}>
-        <MovesOnLink controllerId={landing.nodes[0]?.id ?? ""} worker={worker} />
+        <MovesOnLink
+          controllerId={landing.nodes.find((node) => node.controller)?.id ?? ""}
+          worker={worker}
+        />
       </Suspense>
       {link.dialer !== undefined && (
         <Details summary={`${dialer} connected to ${listener}.`}>

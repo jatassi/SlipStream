@@ -175,7 +175,7 @@ func New(t *testing.T, b *judgetest.B, cfg Config) *World {
 		LinkSource:   func(_ string, remote netip.AddrPort) netip.Addr { return remote.Addr() },
 		WebPort:      func() uint16 { return 8484 },
 		Timings:      cfg.Timings,
-		Zone:         time.UTC,
+		Zone:         func() *time.Location { return time.UTC },
 		Changed:      reachability.ChangedEvent.Bind(w.Hub),
 		Now:          time.Now,
 		Relay:        relays{w},
@@ -186,7 +186,7 @@ func New(t *testing.T, b *judgetest.B, cfg Config) *World {
 	role.NewControls(role.ControlsConfig{Library: w.Lib}, network)
 	w.Reach.Serve(network)
 	scheduler, err = tasks.Open(t.Context(), tasks.Config{
-		Library: w.Lib, Catalog: []tasks.Task{w.Reach.Task()}, Roster: taskRoster{w}, Zone: time.UTC,
+		Library: w.Lib, Catalog: []tasks.Task{w.Reach.Task()}, Roster: taskRoster{w}, Zone: func() *time.Location { return time.UTC },
 		Rand: cfg.Rand, Hub: w.Hub, Changed: tasks.ChangedEvent.Bind(w.Hub), Progressed: tasks.ProgressEvent.Bind(w.Hub),
 		Gate: jobs.Gate{Updating: jobstest.Hold()},
 		Log:  slog.New(slog.NewTextHandler(t.Output(), nil)),

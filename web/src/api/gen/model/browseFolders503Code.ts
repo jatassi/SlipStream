@@ -1,1 +1,1 @@
-export type BrowseFolders503Code = "node_offline";
+export type BrowseFolders503Code = "controller_moving" | "node_offline";

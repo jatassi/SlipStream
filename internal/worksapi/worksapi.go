@@ -166,7 +166,7 @@ func workIDsOf(ss []string) ([]works.WorkID, error) {
 
 func Routes(r *api.Router, shelf Shelf) {
 	o := r.Owner("works", api.Account)
-	h := handlers{shelf}
+	h := handlers{shelf, r.Zone}
 
 	api.Register(o, api.Account, api.Op{
 		ID:      "listContentTypes",
@@ -330,4 +330,7 @@ func Routes(r *api.Router, shelf Shelf) {
 
 }
 
-type handlers struct{ shelf Shelf }
+type handlers struct {
+	shelf Shelf
+	zone  func() *time.Location
+}

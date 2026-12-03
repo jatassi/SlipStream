@@ -3,6 +3,7 @@ package worksapi
 import (
 	"context"
 	"errors"
+	"time"
 
 	"github.com/jatassi/slipstream/internal/api"
 	"github.com/jatassi/slipstream/internal/files"
@@ -72,7 +73,7 @@ func (h handlers) setWorksMonitored(ctx context.Context, by identity.Admin, in *
 	if err != nil {
 		return nil, answer(err)
 	}
-	return outcomeListOf(os)
+	return outcomeListOf(os, h.zone())
 }
 
 func (h handlers) setWorksProfile(ctx context.Context, by identity.Admin, in *profileInput) (*profileChangedOutput, error) {
@@ -91,7 +92,7 @@ func (h handlers) setWorksProfile(ctx context.Context, by identity.Admin, in *pr
 	if err != nil {
 		return nil, answer(err)
 	}
-	out, err := outcomesOf(os)
+	out, err := outcomesOf(os, h.zone())
 	if err != nil {
 		return nil, err
 	}
@@ -111,7 +112,7 @@ func (h handlers) setWorksRoot(ctx context.Context, by identity.Admin, in *rootI
 	if err != nil {
 		return nil, answer(err)
 	}
-	return outcomeListOf(os)
+	return outcomeListOf(os, h.zone())
 }
 
 func (h handlers) refreshWorks(ctx context.Context, by identity.Admin, in *refreshInput) (*outcomeListOutput, error) {
@@ -123,11 +124,11 @@ func (h handlers) refreshWorks(ctx context.Context, by identity.Admin, in *refre
 	if err != nil {
 		return nil, answer(err)
 	}
-	return outcomeListOf(os)
+	return outcomeListOf(os, h.zone())
 }
 
-func outcomeListOf(os []library.Outcome) (*outcomeListOutput, error) {
-	out, err := outcomesOf(os)
+func outcomeListOf(os []library.Outcome, zone *time.Location) (*outcomeListOutput, error) {
+	out, err := outcomesOf(os, zone)
 	if err != nil {
 		return nil, err
 	}

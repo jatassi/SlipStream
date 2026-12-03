@@ -22,11 +22,13 @@ import type {
   ClaimWorker422,
   ClaimWorker500,
   ClaimWorker502,
+  ClaimWorker503,
   GetWorkerClaim401,
   GetWorkerClaim403,
   GetWorkerClaim404,
   GetWorkerClaim409,
   GetWorkerClaim500,
+  GetWorkerClaim503,
   PairingJoinBody,
   PairingWorkerClaim,
 } from "../../model";
@@ -79,6 +81,7 @@ export const getGetWorkerClaimSuspenseQueryOptions = <
     | GetWorkerClaim404
     | GetWorkerClaim409
     | GetWorkerClaim500
+    | GetWorkerClaim503
   >,
 >(options?: {
   query?: Partial<
@@ -108,7 +111,12 @@ export type GetWorkerClaimSuspenseQueryResult = NonNullable<
   Awaited<ReturnType<typeof getWorkerClaim>>
 >;
 export type GetWorkerClaimSuspenseQueryError = ErrorType<
-  GetWorkerClaim401 | GetWorkerClaim403 | GetWorkerClaim404 | GetWorkerClaim409 | GetWorkerClaim500
+  | GetWorkerClaim401
+  | GetWorkerClaim403
+  | GetWorkerClaim404
+  | GetWorkerClaim409
+  | GetWorkerClaim500
+  | GetWorkerClaim503
 >;
 
 export function useGetWorkerClaimSuspense<
@@ -119,6 +127,7 @@ export function useGetWorkerClaimSuspense<
     | GetWorkerClaim404
     | GetWorkerClaim409
     | GetWorkerClaim500
+    | GetWorkerClaim503
   >,
 >(
   options: {
@@ -137,6 +146,7 @@ export function useGetWorkerClaimSuspense<
     | GetWorkerClaim404
     | GetWorkerClaim409
     | GetWorkerClaim500
+    | GetWorkerClaim503
   >,
 >(
   options?: {
@@ -155,6 +165,7 @@ export function useGetWorkerClaimSuspense<
     | GetWorkerClaim404
     | GetWorkerClaim409
     | GetWorkerClaim500
+    | GetWorkerClaim503
   >,
 >(
   options?: {
@@ -177,6 +188,7 @@ export function useGetWorkerClaimSuspense<
     | GetWorkerClaim404
     | GetWorkerClaim409
     | GetWorkerClaim500
+    | GetWorkerClaim503
   >,
 >(
   options?: {
@@ -245,6 +257,7 @@ export const getClaimWorkerMutationOptions = <
     | ClaimWorker422
     | ClaimWorker500
     | ClaimWorker502
+    | ClaimWorker503
   >,
   TContext = unknown,
 >(options?: {
@@ -289,6 +302,7 @@ export type ClaimWorkerMutationError = ErrorType<
   | ClaimWorker422
   | ClaimWorker500
   | ClaimWorker502
+  | ClaimWorker503
 >;
 export type ClaimWorkerMutationVariables = { data: PairingJoinBody };
 
@@ -303,6 +317,7 @@ export const useClaimWorker = <
     | ClaimWorker422
     | ClaimWorker500
     | ClaimWorker502
+    | ClaimWorker503
   >,
   TContext = unknown,
 >(

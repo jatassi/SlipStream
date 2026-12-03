@@ -262,6 +262,8 @@ const boardOf = (nodes: readonly NodesTopologyNode[]): NodesRoleBoard => ({
     roles: node.roles,
     probes: [],
     suggested: [],
+    warnings: { redirects: [] },
+    hasLiveWorker: false,
   })),
 });
 

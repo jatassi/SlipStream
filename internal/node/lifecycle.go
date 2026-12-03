@@ -71,6 +71,8 @@ func (n *Node) resumeLifecycle(ctx context.Context) error {
 			return n.finishRestore(ctx, d, op)
 		case *lifecycle.Wipe:
 			return n.finishWipe(d, op)
+		case *lifecycle.Handover:
+			return n.resumeHandover(d, op)
 		}
 	}
 	return nil

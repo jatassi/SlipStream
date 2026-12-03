@@ -32,6 +32,7 @@ export type Scenario =
   | "busy-feed"
   | "fault-loop"
   | "gone-with-rss"
+  | "handover"
   | "five-indexers-one-late"
   | "limited-tracker"
   | "subtitles"

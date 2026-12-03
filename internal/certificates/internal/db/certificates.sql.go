@@ -26,6 +26,24 @@ func (q *Queries) AddAccount(ctx context.Context, arg AddAccountParams) error {
 	return err
 }
 
+const deleteAccounts = `-- name: DeleteAccounts :exec
+DELETE FROM certificates_account
+`
+
+func (q *Queries) DeleteAccounts(ctx context.Context) error {
+	_, err := q.db.ExecContext(ctx, deleteAccounts)
+	return err
+}
+
+const deleteState = `-- name: DeleteState :exec
+DELETE FROM certificates_state
+`
+
+func (q *Queries) DeleteState(ctx context.Context) error {
+	_, err := q.db.ExecContext(ctx, deleteState)
+	return err
+}
+
 const getAccount = `-- name: GetAccount :one
 SELECT directory, key_pem, uri FROM certificates_account WHERE directory = ?1
 `

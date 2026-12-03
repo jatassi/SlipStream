@@ -100,6 +100,18 @@ type Situation struct {
 	// Requeues is the Roles whose owner puts portable work back in its own
 	// queue instead of moving it to the heir.
 	Requeues role.Set
+	// Following is the Nodes yet to connect after a Controller change,
+	// by the Node they can find it only through.
+	Following map[ID][]Named
+	// Address is the Address while its DNS names AddressAt, "" otherwise.
+	Address   string
+	AddressAt ID
+}
+
+// LiveWorker reports whether a Worker is in step, so another Node can
+// become the Controller.
+func (s Situation) LiveWorker() bool {
+	return slices.ContainsFunc(s.Seats, func(seat Seat) bool { return seat.ID != s.Controller && !seat.Away })
 }
 
 // Change is a write to Roles: SetRoles, WriteOff or Remove.
@@ -182,6 +194,8 @@ const (
 	NothingHeld      Reason = "nothing_held"
 	KeepsRole        Reason = "keeps_role"
 	KeepsConfig      Reason = "keeps_config"
+	Redirects        Reason = "redirects"
+	AddressHere      Reason = "address_here"
 )
 
 // Check is a guardrail's answer for one Node and Role. Role is "" for a
@@ -271,10 +285,11 @@ func Plan(s Situation, c Change) Outcome {
 		p.writeOff(s.seat(c.Node), c.Roles)
 	case Remove:
 		if c.Node == s.Controller {
-			p.checks = append(p.checks, isController(s.seat(c.Node).Named))
+			p.checks = append(p.checks, isController(s.seat(c.Node).Named, s.LiveWorker()))
 			return p.outcome()
 		}
 		p.remove(s.seat(c.Node), c.WriteOff)
+		p.redirects(s.seat(c.Node).Named)
 	}
 	p.rules()
 	p.keeps()
@@ -347,6 +362,18 @@ func (p *planner) remove(seat Seat, writeOff bool) {
 		if kept := seat.Keeps[r]; len(kept) > 0 && !writeOff {
 			p.checks = append(p.checks, keepsConfig(seat.Named, r, kept))
 		}
+	}
+}
+
+// redirects warns that removing n strands each Node yet to connect
+// through it, and that the Address stops working when its DNS names n.
+func (p *planner) redirects(n Named) {
+	ctrl := p.s.seat(p.s.Controller).Named
+	for _, f := range p.s.Following[n.ID] {
+		p.checks = append(p.checks, strands(n, f, ctrl))
+	}
+	if p.s.Address != "" && p.s.AddressAt == n.ID {
+		p.checks = append(p.checks, addressHere(n, p.s.Address))
 	}
 }
 

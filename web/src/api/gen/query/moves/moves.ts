@@ -22,29 +22,34 @@ import type {
   CancelMoveUnit409,
   CancelMoveUnit422,
   CancelMoveUnit500,
+  CancelMoveUnit503,
   CancelMoves401,
   CancelMoves403,
   CancelMoves404,
   CancelMoves409,
   CancelMoves422,
   CancelMoves500,
+  CancelMoves503,
   GetMove401,
   GetMove403,
   GetMove404,
   GetMove409,
   GetMove422,
   GetMove500,
+  GetMove503,
   GetMoveParams,
   GetMoveSettings401,
   GetMoveSettings403,
   GetMoveSettings409,
   GetMoveSettings500,
+  GetMoveSettings503,
   ListMoves401,
   ListMoves403,
   ListMoves404,
   ListMoves409,
   ListMoves422,
   ListMoves500,
+  ListMoves503,
   ListMovesParams,
   MovesBatchList,
   MovesBatchPage,
@@ -61,30 +66,35 @@ import type {
   PatchMoveSettings409,
   PatchMoveSettings422,
   PatchMoveSettings500,
+  PatchMoveSettings503,
   PreviewMoveBack401,
   PreviewMoveBack403,
   PreviewMoveBack404,
   PreviewMoveBack409,
   PreviewMoveBack422,
   PreviewMoveBack500,
+  PreviewMoveBack503,
   PreviewMoves401,
   PreviewMoves403,
   PreviewMoves404,
   PreviewMoves409,
   PreviewMoves422,
   PreviewMoves500,
+  PreviewMoves503,
   RetryMoveUnit401,
   RetryMoveUnit403,
   RetryMoveUnit404,
   RetryMoveUnit409,
   RetryMoveUnit422,
   RetryMoveUnit500,
+  RetryMoveUnit503,
   StartMoves401,
   StartMoves403,
   StartMoves409,
   StartMoves410,
   StartMoves422,
   StartMoves500,
+  StartMoves503,
   StartMovesParams,
   SwitchMoveUnitNow401,
   SwitchMoveUnitNow403,
@@ -92,6 +102,7 @@ import type {
   SwitchMoveUnitNow409,
   SwitchMoveUnitNow422,
   SwitchMoveUnitNow500,
+  SwitchMoveUnitNow503,
 } from "../../model";
 
 import { apiFetch } from "../../../fetch.ts";
@@ -148,7 +159,13 @@ export const getListMovesQueryKey = (params?: ListMovesParams) => {
 export const getListMovesSuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof listMoves>>,
   TError = ErrorType<
-    ListMoves401 | ListMoves403 | ListMoves404 | ListMoves409 | ListMoves422 | ListMoves500
+    | ListMoves401
+    | ListMoves403
+    | ListMoves404
+    | ListMoves409
+    | ListMoves422
+    | ListMoves500
+    | ListMoves503
   >,
 >(
   params?: ListMovesParams,
@@ -177,13 +194,25 @@ export const getListMovesSuspenseQueryOptions = <
 
 export type ListMovesSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof listMoves>>>;
 export type ListMovesSuspenseQueryError = ErrorType<
-  ListMoves401 | ListMoves403 | ListMoves404 | ListMoves409 | ListMoves422 | ListMoves500
+  | ListMoves401
+  | ListMoves403
+  | ListMoves404
+  | ListMoves409
+  | ListMoves422
+  | ListMoves500
+  | ListMoves503
 >;
 
 export function useListMovesSuspense<
   TData = Awaited<ReturnType<typeof listMoves>>,
   TError = ErrorType<
-    ListMoves401 | ListMoves403 | ListMoves404 | ListMoves409 | ListMoves422 | ListMoves500
+    | ListMoves401
+    | ListMoves403
+    | ListMoves404
+    | ListMoves409
+    | ListMoves422
+    | ListMoves500
+    | ListMoves503
   >,
 >(
   params: undefined | ListMovesParams,
@@ -196,7 +225,13 @@ export function useListMovesSuspense<
 export function useListMovesSuspense<
   TData = Awaited<ReturnType<typeof listMoves>>,
   TError = ErrorType<
-    ListMoves401 | ListMoves403 | ListMoves404 | ListMoves409 | ListMoves422 | ListMoves500
+    | ListMoves401
+    | ListMoves403
+    | ListMoves404
+    | ListMoves409
+    | ListMoves422
+    | ListMoves500
+    | ListMoves503
   >,
 >(
   params?: ListMovesParams,
@@ -209,7 +244,13 @@ export function useListMovesSuspense<
 export function useListMovesSuspense<
   TData = Awaited<ReturnType<typeof listMoves>>,
   TError = ErrorType<
-    ListMoves401 | ListMoves403 | ListMoves404 | ListMoves409 | ListMoves422 | ListMoves500
+    | ListMoves401
+    | ListMoves403
+    | ListMoves404
+    | ListMoves409
+    | ListMoves422
+    | ListMoves500
+    | ListMoves503
   >,
 >(
   params?: ListMovesParams,
@@ -226,7 +267,13 @@ export function useListMovesSuspense<
 export function useListMovesSuspense<
   TData = Awaited<ReturnType<typeof listMoves>>,
   TError = ErrorType<
-    ListMoves401 | ListMoves403 | ListMoves404 | ListMoves409 | ListMoves422 | ListMoves500
+    | ListMoves401
+    | ListMoves403
+    | ListMoves404
+    | ListMoves409
+    | ListMoves422
+    | ListMoves500
+    | ListMoves503
   >,
 >(
   params?: ListMovesParams,
@@ -299,7 +346,13 @@ export const getStartMovesMutationKey = () => ["startMoves"] as const;
 
 export const getStartMovesMutationOptions = <
   TError = ErrorType<
-    StartMoves401 | StartMoves403 | StartMoves409 | StartMoves410 | StartMoves422 | StartMoves500
+    | StartMoves401
+    | StartMoves403
+    | StartMoves409
+    | StartMoves410
+    | StartMoves422
+    | StartMoves500
+    | StartMoves503
   >,
   TContext = unknown,
 >(options?: {
@@ -338,7 +391,13 @@ export const getStartMovesMutationOptions = <
 export type StartMovesMutationResult = NonNullable<Awaited<ReturnType<typeof startMoves>>>;
 export type StartMovesMutationBody = MovesStartAsk;
 export type StartMovesMutationError = ErrorType<
-  StartMoves401 | StartMoves403 | StartMoves409 | StartMoves410 | StartMoves422 | StartMoves500
+  | StartMoves401
+  | StartMoves403
+  | StartMoves409
+  | StartMoves410
+  | StartMoves422
+  | StartMoves500
+  | StartMoves503
 >;
 export type StartMovesMutationVariables = { data: MovesStartAsk; params: StartMovesParams };
 
@@ -347,7 +406,13 @@ export type StartMovesMutationVariables = { data: MovesStartAsk; params: StartMo
  */
 export const useStartMoves = <
   TError = ErrorType<
-    StartMoves401 | StartMoves403 | StartMoves409 | StartMoves410 | StartMoves422 | StartMoves500
+    | StartMoves401
+    | StartMoves403
+    | StartMoves409
+    | StartMoves410
+    | StartMoves422
+    | StartMoves500
+    | StartMoves503
   >,
   TContext = unknown,
 >(
@@ -417,6 +482,7 @@ export const getPreviewMovesMutationOptions = <
     | PreviewMoves409
     | PreviewMoves422
     | PreviewMoves500
+    | PreviewMoves503
   >,
   TContext = unknown,
 >(options?: {
@@ -461,6 +527,7 @@ export type PreviewMovesMutationError = ErrorType<
   | PreviewMoves409
   | PreviewMoves422
   | PreviewMoves500
+  | PreviewMoves503
 >;
 export type PreviewMovesMutationVariables = { data: MovesMoveAsk };
 
@@ -475,6 +542,7 @@ export const usePreviewMoves = <
     | PreviewMoves409
     | PreviewMoves422
     | PreviewMoves500
+    | PreviewMoves503
   >,
   TContext = unknown,
 >(
@@ -519,7 +587,11 @@ export const getGetMoveSettingsQueryKey = () => {
 export const getGetMoveSettingsSuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof getMoveSettings>>,
   TError = ErrorType<
-    GetMoveSettings401 | GetMoveSettings403 | GetMoveSettings409 | GetMoveSettings500
+    | GetMoveSettings401
+    | GetMoveSettings403
+    | GetMoveSettings409
+    | GetMoveSettings500
+    | GetMoveSettings503
   >,
 >(options?: {
   query?: Partial<
@@ -549,13 +621,21 @@ export type GetMoveSettingsSuspenseQueryResult = NonNullable<
   Awaited<ReturnType<typeof getMoveSettings>>
 >;
 export type GetMoveSettingsSuspenseQueryError = ErrorType<
-  GetMoveSettings401 | GetMoveSettings403 | GetMoveSettings409 | GetMoveSettings500
+  | GetMoveSettings401
+  | GetMoveSettings403
+  | GetMoveSettings409
+  | GetMoveSettings500
+  | GetMoveSettings503
 >;
 
 export function useGetMoveSettingsSuspense<
   TData = Awaited<ReturnType<typeof getMoveSettings>>,
   TError = ErrorType<
-    GetMoveSettings401 | GetMoveSettings403 | GetMoveSettings409 | GetMoveSettings500
+    | GetMoveSettings401
+    | GetMoveSettings403
+    | GetMoveSettings409
+    | GetMoveSettings500
+    | GetMoveSettings503
   >,
 >(
   options: {
@@ -569,7 +649,11 @@ export function useGetMoveSettingsSuspense<
 export function useGetMoveSettingsSuspense<
   TData = Awaited<ReturnType<typeof getMoveSettings>>,
   TError = ErrorType<
-    GetMoveSettings401 | GetMoveSettings403 | GetMoveSettings409 | GetMoveSettings500
+    | GetMoveSettings401
+    | GetMoveSettings403
+    | GetMoveSettings409
+    | GetMoveSettings500
+    | GetMoveSettings503
   >,
 >(
   options?: {
@@ -583,7 +667,11 @@ export function useGetMoveSettingsSuspense<
 export function useGetMoveSettingsSuspense<
   TData = Awaited<ReturnType<typeof getMoveSettings>>,
   TError = ErrorType<
-    GetMoveSettings401 | GetMoveSettings403 | GetMoveSettings409 | GetMoveSettings500
+    | GetMoveSettings401
+    | GetMoveSettings403
+    | GetMoveSettings409
+    | GetMoveSettings500
+    | GetMoveSettings503
   >,
 >(
   options?: {
@@ -601,7 +689,11 @@ export function useGetMoveSettingsSuspense<
 export function useGetMoveSettingsSuspense<
   TData = Awaited<ReturnType<typeof getMoveSettings>>,
   TError = ErrorType<
-    GetMoveSettings401 | GetMoveSettings403 | GetMoveSettings409 | GetMoveSettings500
+    | GetMoveSettings401
+    | GetMoveSettings403
+    | GetMoveSettings409
+    | GetMoveSettings500
+    | GetMoveSettings503
   >,
 >(
   options?: {
@@ -669,6 +761,7 @@ export const getPatchMoveSettingsMutationOptions = <
     | PatchMoveSettings409
     | PatchMoveSettings422
     | PatchMoveSettings500
+    | PatchMoveSettings503
   >,
   TContext = unknown,
 >(options?: {
@@ -714,6 +807,7 @@ export type PatchMoveSettingsMutationError = ErrorType<
   | PatchMoveSettings409
   | PatchMoveSettings422
   | PatchMoveSettings500
+  | PatchMoveSettings503
 >;
 export type PatchMoveSettingsMutationVariables = { data: MovesMoveSettingsValues };
 
@@ -727,6 +821,7 @@ export const usePatchMoveSettings = <
     | PatchMoveSettings409
     | PatchMoveSettings422
     | PatchMoveSettings500
+    | PatchMoveSettings503
   >,
   TContext = unknown,
 >(
@@ -775,6 +870,7 @@ export const getCancelMoveUnitMutationOptions = <
     | CancelMoveUnit409
     | CancelMoveUnit422
     | CancelMoveUnit500
+    | CancelMoveUnit503
   >,
   TContext = unknown,
 >(options?: {
@@ -819,6 +915,7 @@ export type CancelMoveUnitMutationError = ErrorType<
   | CancelMoveUnit409
   | CancelMoveUnit422
   | CancelMoveUnit500
+  | CancelMoveUnit503
 >;
 export type CancelMoveUnitMutationVariables = { unitId: string };
 
@@ -833,6 +930,7 @@ export const useCancelMoveUnit = <
     | CancelMoveUnit409
     | CancelMoveUnit422
     | CancelMoveUnit500
+    | CancelMoveUnit503
   >,
   TContext = unknown,
 >(
@@ -881,6 +979,7 @@ export const getRetryMoveUnitMutationOptions = <
     | RetryMoveUnit409
     | RetryMoveUnit422
     | RetryMoveUnit500
+    | RetryMoveUnit503
   >,
   TContext = unknown,
 >(options?: {
@@ -925,6 +1024,7 @@ export type RetryMoveUnitMutationError = ErrorType<
   | RetryMoveUnit409
   | RetryMoveUnit422
   | RetryMoveUnit500
+  | RetryMoveUnit503
 >;
 export type RetryMoveUnitMutationVariables = { unitId: string };
 
@@ -939,6 +1039,7 @@ export const useRetryMoveUnit = <
     | RetryMoveUnit409
     | RetryMoveUnit422
     | RetryMoveUnit500
+    | RetryMoveUnit503
   >,
   TContext = unknown,
 >(
@@ -987,6 +1088,7 @@ export const getSwitchMoveUnitNowMutationOptions = <
     | SwitchMoveUnitNow409
     | SwitchMoveUnitNow422
     | SwitchMoveUnitNow500
+    | SwitchMoveUnitNow503
   >,
   TContext = unknown,
 >(options?: {
@@ -1033,6 +1135,7 @@ export type SwitchMoveUnitNowMutationError = ErrorType<
   | SwitchMoveUnitNow409
   | SwitchMoveUnitNow422
   | SwitchMoveUnitNow500
+  | SwitchMoveUnitNow503
 >;
 export type SwitchMoveUnitNowMutationVariables = { unitId: string };
 
@@ -1047,6 +1150,7 @@ export const useSwitchMoveUnitNow = <
     | SwitchMoveUnitNow409
     | SwitchMoveUnitNow422
     | SwitchMoveUnitNow500
+    | SwitchMoveUnitNow503
   >,
   TContext = unknown,
 >(
@@ -1104,7 +1208,9 @@ export const getGetMoveQueryKey = (batchId: string, params?: GetMoveParams) => {
 
 export const getGetMoveSuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof getMove>>,
-  TError = ErrorType<GetMove401 | GetMove403 | GetMove404 | GetMove409 | GetMove422 | GetMove500>,
+  TError = ErrorType<
+    GetMove401 | GetMove403 | GetMove404 | GetMove409 | GetMove422 | GetMove500 | GetMove503
+  >,
 >(
   batchId: string,
   params?: GetMoveParams,
@@ -1133,12 +1239,14 @@ export const getGetMoveSuspenseQueryOptions = <
 
 export type GetMoveSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof getMove>>>;
 export type GetMoveSuspenseQueryError = ErrorType<
-  GetMove401 | GetMove403 | GetMove404 | GetMove409 | GetMove422 | GetMove500
+  GetMove401 | GetMove403 | GetMove404 | GetMove409 | GetMove422 | GetMove500 | GetMove503
 >;
 
 export function useGetMoveSuspense<
   TData = Awaited<ReturnType<typeof getMove>>,
-  TError = ErrorType<GetMove401 | GetMove403 | GetMove404 | GetMove409 | GetMove422 | GetMove500>,
+  TError = ErrorType<
+    GetMove401 | GetMove403 | GetMove404 | GetMove409 | GetMove422 | GetMove500 | GetMove503
+  >,
 >(
   batchId: string,
   params: undefined | GetMoveParams,
@@ -1150,7 +1258,9 @@ export function useGetMoveSuspense<
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useGetMoveSuspense<
   TData = Awaited<ReturnType<typeof getMove>>,
-  TError = ErrorType<GetMove401 | GetMove403 | GetMove404 | GetMove409 | GetMove422 | GetMove500>,
+  TError = ErrorType<
+    GetMove401 | GetMove403 | GetMove404 | GetMove409 | GetMove422 | GetMove500 | GetMove503
+  >,
 >(
   batchId: string,
   params?: GetMoveParams,
@@ -1162,7 +1272,9 @@ export function useGetMoveSuspense<
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useGetMoveSuspense<
   TData = Awaited<ReturnType<typeof getMove>>,
-  TError = ErrorType<GetMove401 | GetMove403 | GetMove404 | GetMove409 | GetMove422 | GetMove500>,
+  TError = ErrorType<
+    GetMove401 | GetMove403 | GetMove404 | GetMove409 | GetMove422 | GetMove500 | GetMove503
+  >,
 >(
   batchId: string,
   params?: GetMoveParams,
@@ -1178,7 +1290,9 @@ export function useGetMoveSuspense<
 
 export function useGetMoveSuspense<
   TData = Awaited<ReturnType<typeof getMove>>,
-  TError = ErrorType<GetMove401 | GetMove403 | GetMove404 | GetMove409 | GetMove422 | GetMove500>,
+  TError = ErrorType<
+    GetMove401 | GetMove403 | GetMove404 | GetMove409 | GetMove422 | GetMove500 | GetMove503
+  >,
 >(
   batchId: string,
   params?: GetMoveParams,
@@ -1228,6 +1342,7 @@ export const getPreviewMoveBackSuspenseQueryOptions = <
     | PreviewMoveBack409
     | PreviewMoveBack422
     | PreviewMoveBack500
+    | PreviewMoveBack503
   >,
 >(
   batchId: string,
@@ -1266,6 +1381,7 @@ export type PreviewMoveBackSuspenseQueryError = ErrorType<
   | PreviewMoveBack409
   | PreviewMoveBack422
   | PreviewMoveBack500
+  | PreviewMoveBack503
 >;
 
 export function usePreviewMoveBackSuspense<
@@ -1277,6 +1393,7 @@ export function usePreviewMoveBackSuspense<
     | PreviewMoveBack409
     | PreviewMoveBack422
     | PreviewMoveBack500
+    | PreviewMoveBack503
   >,
 >(
   batchId: string,
@@ -1297,6 +1414,7 @@ export function usePreviewMoveBackSuspense<
     | PreviewMoveBack409
     | PreviewMoveBack422
     | PreviewMoveBack500
+    | PreviewMoveBack503
   >,
 >(
   batchId: string,
@@ -1317,6 +1435,7 @@ export function usePreviewMoveBackSuspense<
     | PreviewMoveBack409
     | PreviewMoveBack422
     | PreviewMoveBack500
+    | PreviewMoveBack503
   >,
 >(
   batchId: string,
@@ -1341,6 +1460,7 @@ export function usePreviewMoveBackSuspense<
     | PreviewMoveBack409
     | PreviewMoveBack422
     | PreviewMoveBack500
+    | PreviewMoveBack503
   >,
 >(
   batchId: string,
@@ -1389,6 +1509,7 @@ export const getCancelMovesMutationOptions = <
     | CancelMoves409
     | CancelMoves422
     | CancelMoves500
+    | CancelMoves503
   >,
   TContext = unknown,
 >(options?: {
@@ -1433,6 +1554,7 @@ export type CancelMovesMutationError = ErrorType<
   | CancelMoves409
   | CancelMoves422
   | CancelMoves500
+  | CancelMoves503
 >;
 export type CancelMovesMutationVariables = { batchId: string };
 
@@ -1447,6 +1569,7 @@ export const useCancelMoves = <
     | CancelMoves409
     | CancelMoves422
     | CancelMoves500
+    | CancelMoves503
   >,
   TContext = unknown,
 >(

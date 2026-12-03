@@ -26,7 +26,7 @@ func (l *Link) Certificate() tls.Certificate { return l.cert }
 // SpliceSession opens a session to key through the relay and makes it
 // live, as the keeper falls back to.
 func (l *Link) SpliceSession(ctx context.Context, key Key) error {
-	_, err := l.spliceSession(ctx, key)
+	_, err := l.spliceSession(ctx, Target{Key: key})
 	return err
 }
 
@@ -36,7 +36,7 @@ func (l *Link) SpliceSessionVia(ctx context.Context, key, relay Key) error {
 	l.mu.Lock()
 	s := l.live[relay]
 	l.mu.Unlock()
-	_, err := l.spliceSessionVia(ctx, s, key)
+	_, err := l.spliceSessionVia(ctx, s, Target{Key: key})
 	return err
 }
 

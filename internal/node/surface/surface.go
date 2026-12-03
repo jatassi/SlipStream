@@ -23,6 +23,7 @@ import (
 	"github.com/jatassi/slipstream/internal/formatsapi"
 	"github.com/jatassi/slipstream/internal/grabs"
 	"github.com/jatassi/slipstream/internal/grabsapi"
+	"github.com/jatassi/slipstream/internal/handoverapi"
 	"github.com/jatassi/slipstream/internal/health"
 	"github.com/jatassi/slipstream/internal/healthapi"
 	"github.com/jatassi/slipstream/internal/history"
@@ -202,6 +203,7 @@ type Node interface {
 	reconcilingapi.Reconciler
 	restoreapi.Restorer
 	requestsapi.Owner
+	handoverapi.Node
 }
 
 // Services are what the operations run against. Document passes none.
@@ -254,6 +256,7 @@ func Mount(r *api.Router, s Services) {
 	reconcilingapi.Routes(r, s.Node)
 	restoreapi.Routes(r, s.Node)
 	requestsapi.Routes(r, s.Node)
+	handoverapi.Routes(r, s.Node)
 	supersededapi.Routes(r, s.Node)
 }
 

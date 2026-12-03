@@ -10,7 +10,6 @@ import (
 	"net"
 	"net/http"
 	"net/http/httputil"
-	"net/netip"
 	"strings"
 	"sync"
 	"time"
@@ -59,7 +58,14 @@ type Worker struct {
 	streams map[link.Stream]struct{}
 	// down is when the link to the Controller went down, zero while live.
 	down time.Time
+	// pause is the Controller's S50 (Handover) Pausing, nil unless it
+	// holds.
+	pause *pause
 }
+
+// pause is a Pausing hold: until is when the Controller expects its pause
+// to end, and the hold drops at expires.
+type pause struct{ until, expires time.Time }
 
 func NewWorker(l Link, controller link.Key, t Timings, log *slog.Logger) *Worker {
 	w := &Worker{link: l, controller: controller, timings: t, log: log, streams: map[link.Stream]struct{}{}}
@@ -131,11 +137,38 @@ func (w *Worker) Unreachable() (time.Time, bool) {
 	return w.down, !w.down.IsZero()
 }
 
+// Pausing holds the Controller's word that it pauses until until for
+// S50 (Handover). While the hold stands and the Controller is unreachable,
+// Front answers in its place. The hold drops once the link to a Controller
+// in step comes back, or abandonAfter past until.
+func (w *Worker) Pausing(until time.Time, abandonAfter time.Duration) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	w.pause = &pause{until: until, expires: until.Add(abandonAfter)}
+}
+
+// Moving is when the Controller's pause should end, false unless a hold
+// stands and the Controller is unreachable.
+func (w *Worker) Moving() (until time.Time, ok bool) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	if w.pause != nil && !time.Now().Before(w.pause.expires) {
+		w.pause = nil
+	}
+	if w.pause == nil || w.down.IsZero() {
+		return time.Time{}, false
+	}
+	return w.pause.until, true
+}
+
 func (w *Worker) note(s link.State) {
 	w.mu.Lock()
 	defer w.mu.Unlock()
-	switch s.(type) {
+	switch s := s.(type) {
 	case link.Live:
+		if !w.down.IsZero() && s.Matched {
+			w.pause = nil
+		}
 		w.down = time.Time{}
 	case link.Down:
 		if w.down.IsZero() {
@@ -210,17 +243,36 @@ func (s stream) Close() error {
 // worker returns serves, and with local otherwise. getServing is always
 // local. When the Controller can't be reached, an API request answers 503
 // controller_unreachable and any other gets local, the Worker's own app,
-// whose boot shows the status card.
-func Front(local http.Handler, worker func() *Worker) http.Handler {
+// whose boot shows the status card. While the Worker holds a Pausing,
+// getStatus gets local with the hold for Paused to read, and any other API
+// request answers 503 controller_moving, with its time in zone. proxies
+// are the Worker's http.trusted_proxies, which say who the client is and
+// whether it used HTTPS.
+func Front(local http.Handler, worker func() *Worker, proxies []api.Proxy, zone func() *time.Location) http.Handler {
 	return http.HandlerFunc(func(rw http.ResponseWriter, req *http.Request) {
 		w := worker()
-		if w == nil || req.URL.Path == StatusPath || !w.begin() {
+		if w == nil || req.URL.Path == StatusPath {
+			local.ServeHTTP(rw, req)
+			return
+		}
+		if until, ok := w.Moving(); ok {
+			switch {
+			case req.URL.Path == systemStatusPath:
+				local.ServeHTTP(rw, req.WithContext(context.WithValue(req.Context(), pausedKey{}, until)))
+			case strings.HasPrefix(req.URL.Path, "/api/"):
+				api.ControllerMoving.ServeUntil(rw, until, zone())
+			default:
+				local.ServeHTTP(rw, req)
+			}
+			return
+		}
+		if !w.begin() {
 			local.ServeHTTP(rw, req)
 			return
 		}
 		defer w.end()
 		proxy := &httputil.ReverseProxy{
-			Rewrite:       forward,
+			Rewrite:       func(r *httputil.ProxyRequest) { forward(r, proxies) },
 			Transport:     w.transport,
 			FlushInterval: -1,
 			ErrorHandler: func(rw http.ResponseWriter, req *http.Request, err error) {
@@ -236,15 +288,28 @@ func Front(local http.Handler, worker func() *Worker) http.Handler {
 	})
 }
 
+// systemStatusPath is getStatus's path, which a paused Front answers with
+// local.
+const systemStatusPath = api.Prefix + "/status"
+
+type pausedKey struct{}
+
+// Paused is when the Controller's pause should end, for getStatus on a
+// Serving Worker whose Front answers for its paused Controller, false on
+// any other request.
+func Paused(ctx context.Context) (until time.Time, ok bool) {
+	until, ok = ctx.Value(pausedKey{}).(time.Time)
+	return until, ok
+}
+
 // forward keeps the request's Host, so the Controller's origin check and
-// passkeys see the address the browser used, and names the client in
-// Forwarded.
-func forward(r *httputil.ProxyRequest) {
+// passkeys see the address the browser used, and names the client and its
+// scheme in Forwarded, so the Controller limits each client and sets
+// Secure cookies behind HTTPS.
+func forward(r *httputil.ProxyRequest, proxies []api.Proxy) {
 	r.Out.URL.Scheme = "http"
 	r.Out.URL.Host = "controller"
-	if peer, err := netip.ParseAddrPort(r.In.RemoteAddr); err == nil {
-		r.Out.Header.Set("Forwarded", api.Forwarded(peer.Addr().Unmap()))
-	}
+	r.Out.Header.Set("Forwarded", api.Forwarded(api.ClientOf(r.In, proxies)))
 }
 
 // Listener is the Controller's end of Serve streams: each one is a

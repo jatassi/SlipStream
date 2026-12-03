@@ -36,7 +36,7 @@ func (s *Service) IssueResetLink(ctx context.Context, by Admin, id AccountID, re
 	if err != nil {
 		return Issued{}, err
 	}
-	data := linkMailData{AdminName: orYourAdmin(name), ServerName: set.Address.Host(), Email: row.Email, URL: out.url, Expires: when(out.expires)}
+	data := linkMailData{AdminName: orYourAdmin(name), ServerName: set.Address.Host(), Email: row.Email, URL: out.url, Expires: s.when(out.expires)}
 	outcome, err := deliver(ctx, s, resetMail, mail.Address{Name: row.DisplayName, Email: row.Email}, data)
 	if err != nil {
 		return Issued{}, err

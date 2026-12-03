@@ -21,6 +21,7 @@ import type {
   AddNotificationConnection409,
   AddNotificationConnection422,
   AddNotificationConnection500,
+  AddNotificationConnection503,
   BellInputBody,
   ConnectionsOutputBody,
   DeleteNotificationConnection401,
@@ -29,44 +30,53 @@ import type {
   DeleteNotificationConnection409,
   DeleteNotificationConnection422,
   DeleteNotificationConnection500,
+  DeleteNotificationConnection503,
   EventsOutputBody,
   GetNotificationBell401,
   GetNotificationBell403,
   GetNotificationBell409,
   GetNotificationBell500,
+  GetNotificationBell503,
   GetNotificationConnection401,
   GetNotificationConnection403,
   GetNotificationConnection404,
   GetNotificationConnection409,
   GetNotificationConnection422,
   GetNotificationConnection500,
+  GetNotificationConnection503,
   GetNotificationSettings401,
   GetNotificationSettings403,
   GetNotificationSettings409,
   GetNotificationSettings500,
+  GetNotificationSettings503,
   ListNotificationConnections401,
   ListNotificationConnections403,
   ListNotificationConnections409,
   ListNotificationConnections500,
+  ListNotificationConnections503,
   ListNotificationEvents401,
   ListNotificationEvents403,
   ListNotificationEvents409,
   ListNotificationEvents500,
+  ListNotificationEvents503,
   ListNotificationProviders401,
   ListNotificationProviders403,
   ListNotificationProviders409,
   ListNotificationProviders500,
+  ListNotificationProviders503,
   ListNotifications401,
   ListNotifications403,
   ListNotifications409,
   ListNotifications422,
   ListNotifications500,
+  ListNotifications503,
   ListNotificationsParams,
   MarkNotificationsSeen401,
   MarkNotificationsSeen403,
   MarkNotificationsSeen409,
   MarkNotificationsSeen422,
   MarkNotificationsSeen500,
+  MarkNotificationsSeen503,
   NotificationsBell,
   NotificationsConnection,
   NotificationsDraftBody,
@@ -83,27 +93,32 @@ import type {
   TestNotificationConnection409,
   TestNotificationConnection422,
   TestNotificationConnection500,
+  TestNotificationConnection503,
   TestNotificationDraft401,
   TestNotificationDraft403,
   TestNotificationDraft409,
   TestNotificationDraft422,
   TestNotificationDraft500,
+  TestNotificationDraft503,
   UpdateNotificationBell401,
   UpdateNotificationBell403,
   UpdateNotificationBell409,
   UpdateNotificationBell422,
   UpdateNotificationBell500,
+  UpdateNotificationBell503,
   UpdateNotificationConnection401,
   UpdateNotificationConnection403,
   UpdateNotificationConnection404,
   UpdateNotificationConnection409,
   UpdateNotificationConnection422,
   UpdateNotificationConnection500,
+  UpdateNotificationConnection503,
   UpdateNotificationSettings401,
   UpdateNotificationSettings403,
   UpdateNotificationSettings409,
   UpdateNotificationSettings422,
   UpdateNotificationSettings500,
+  UpdateNotificationSettings503,
 } from "../../model";
 
 import { apiFetch } from "../../../fetch.ts";
@@ -153,6 +168,7 @@ export const getGetNotificationBellSuspenseQueryOptions = <
     | GetNotificationBell403
     | GetNotificationBell409
     | GetNotificationBell500
+    | GetNotificationBell503
   >,
 >(options?: {
   query?: Partial<
@@ -182,7 +198,11 @@ export type GetNotificationBellSuspenseQueryResult = NonNullable<
   Awaited<ReturnType<typeof getNotificationBell>>
 >;
 export type GetNotificationBellSuspenseQueryError = ErrorType<
-  GetNotificationBell401 | GetNotificationBell403 | GetNotificationBell409 | GetNotificationBell500
+  | GetNotificationBell401
+  | GetNotificationBell403
+  | GetNotificationBell409
+  | GetNotificationBell500
+  | GetNotificationBell503
 >;
 
 export function useGetNotificationBellSuspense<
@@ -192,6 +212,7 @@ export function useGetNotificationBellSuspense<
     | GetNotificationBell403
     | GetNotificationBell409
     | GetNotificationBell500
+    | GetNotificationBell503
   >,
 >(
   options: {
@@ -209,6 +230,7 @@ export function useGetNotificationBellSuspense<
     | GetNotificationBell403
     | GetNotificationBell409
     | GetNotificationBell500
+    | GetNotificationBell503
   >,
 >(
   options?: {
@@ -226,6 +248,7 @@ export function useGetNotificationBellSuspense<
     | GetNotificationBell403
     | GetNotificationBell409
     | GetNotificationBell500
+    | GetNotificationBell503
   >,
 >(
   options?: {
@@ -247,6 +270,7 @@ export function useGetNotificationBellSuspense<
     | GetNotificationBell403
     | GetNotificationBell409
     | GetNotificationBell500
+    | GetNotificationBell503
   >,
 >(
   options?: {
@@ -314,6 +338,7 @@ export const getUpdateNotificationBellMutationOptions = <
     | UpdateNotificationBell409
     | UpdateNotificationBell422
     | UpdateNotificationBell500
+    | UpdateNotificationBell503
   >,
   TContext = unknown,
 >(options?: {
@@ -359,6 +384,7 @@ export type UpdateNotificationBellMutationError = ErrorType<
   | UpdateNotificationBell409
   | UpdateNotificationBell422
   | UpdateNotificationBell500
+  | UpdateNotificationBell503
 >;
 export type UpdateNotificationBellMutationVariables = { data: BellInputBody };
 
@@ -372,6 +398,7 @@ export const useUpdateNotificationBell = <
     | UpdateNotificationBell409
     | UpdateNotificationBell422
     | UpdateNotificationBell500
+    | UpdateNotificationBell503
   >,
   TContext = unknown,
 >(
@@ -420,6 +447,7 @@ export const getListNotificationConnectionsSuspenseQueryOptions = <
     | ListNotificationConnections403
     | ListNotificationConnections409
     | ListNotificationConnections500
+    | ListNotificationConnections503
   >,
 >(options?: {
   query?: Partial<
@@ -456,6 +484,7 @@ export type ListNotificationConnectionsSuspenseQueryError = ErrorType<
   | ListNotificationConnections403
   | ListNotificationConnections409
   | ListNotificationConnections500
+  | ListNotificationConnections503
 >;
 
 export function useListNotificationConnectionsSuspense<
@@ -465,6 +494,7 @@ export function useListNotificationConnectionsSuspense<
     | ListNotificationConnections403
     | ListNotificationConnections409
     | ListNotificationConnections500
+    | ListNotificationConnections503
   >,
 >(
   options: {
@@ -486,6 +516,7 @@ export function useListNotificationConnectionsSuspense<
     | ListNotificationConnections403
     | ListNotificationConnections409
     | ListNotificationConnections500
+    | ListNotificationConnections503
   >,
 >(
   options?: {
@@ -507,6 +538,7 @@ export function useListNotificationConnectionsSuspense<
     | ListNotificationConnections403
     | ListNotificationConnections409
     | ListNotificationConnections500
+    | ListNotificationConnections503
   >,
 >(
   options?: {
@@ -532,6 +564,7 @@ export function useListNotificationConnectionsSuspense<
     | ListNotificationConnections403
     | ListNotificationConnections409
     | ListNotificationConnections500
+    | ListNotificationConnections503
   >,
 >(
   options?: {
@@ -603,6 +636,7 @@ export const getAddNotificationConnectionMutationOptions = <
     | AddNotificationConnection409
     | AddNotificationConnection422
     | AddNotificationConnection500
+    | AddNotificationConnection503
   >,
   TContext = unknown,
 >(options?: {
@@ -648,6 +682,7 @@ export type AddNotificationConnectionMutationError = ErrorType<
   | AddNotificationConnection409
   | AddNotificationConnection422
   | AddNotificationConnection500
+  | AddNotificationConnection503
 >;
 export type AddNotificationConnectionMutationVariables = { data: NotificationsDraftBody };
 
@@ -661,6 +696,7 @@ export const useAddNotificationConnection = <
     | AddNotificationConnection409
     | AddNotificationConnection422
     | AddNotificationConnection500
+    | AddNotificationConnection503
   >,
   TContext = unknown,
 >(
@@ -729,6 +765,7 @@ export const getTestNotificationDraftMutationOptions = <
     | TestNotificationDraft409
     | TestNotificationDraft422
     | TestNotificationDraft500
+    | TestNotificationDraft503
   >,
   TContext = unknown,
 >(options?: {
@@ -774,6 +811,7 @@ export type TestNotificationDraftMutationError = ErrorType<
   | TestNotificationDraft409
   | TestNotificationDraft422
   | TestNotificationDraft500
+  | TestNotificationDraft503
 >;
 export type TestNotificationDraftMutationVariables = { data: NotificationsDraftBody };
 
@@ -787,6 +825,7 @@ export const useTestNotificationDraft = <
     | TestNotificationDraft409
     | TestNotificationDraft422
     | TestNotificationDraft500
+    | TestNotificationDraft503
   >,
   TContext = unknown,
 >(
@@ -836,6 +875,7 @@ export const getDeleteNotificationConnectionMutationOptions = <
     | DeleteNotificationConnection409
     | DeleteNotificationConnection422
     | DeleteNotificationConnection500
+    | DeleteNotificationConnection503
   >,
   TContext = unknown,
 >(options?: {
@@ -882,6 +922,7 @@ export type DeleteNotificationConnectionMutationError = ErrorType<
   | DeleteNotificationConnection409
   | DeleteNotificationConnection422
   | DeleteNotificationConnection500
+  | DeleteNotificationConnection503
 >;
 export type DeleteNotificationConnectionMutationVariables = { id: string };
 
@@ -896,6 +937,7 @@ export const useDeleteNotificationConnection = <
     | DeleteNotificationConnection409
     | DeleteNotificationConnection422
     | DeleteNotificationConnection500
+    | DeleteNotificationConnection503
   >,
   TContext = unknown,
 >(
@@ -947,6 +989,7 @@ export const getGetNotificationConnectionSuspenseQueryOptions = <
     | GetNotificationConnection409
     | GetNotificationConnection422
     | GetNotificationConnection500
+    | GetNotificationConnection503
   >,
 >(
   id: string,
@@ -988,6 +1031,7 @@ export type GetNotificationConnectionSuspenseQueryError = ErrorType<
   | GetNotificationConnection409
   | GetNotificationConnection422
   | GetNotificationConnection500
+  | GetNotificationConnection503
 >;
 
 export function useGetNotificationConnectionSuspense<
@@ -999,6 +1043,7 @@ export function useGetNotificationConnectionSuspense<
     | GetNotificationConnection409
     | GetNotificationConnection422
     | GetNotificationConnection500
+    | GetNotificationConnection503
   >,
 >(
   id: string,
@@ -1019,6 +1064,7 @@ export function useGetNotificationConnectionSuspense<
     | GetNotificationConnection409
     | GetNotificationConnection422
     | GetNotificationConnection500
+    | GetNotificationConnection503
   >,
 >(
   id: string,
@@ -1039,6 +1085,7 @@ export function useGetNotificationConnectionSuspense<
     | GetNotificationConnection409
     | GetNotificationConnection422
     | GetNotificationConnection500
+    | GetNotificationConnection503
   >,
 >(
   id: string,
@@ -1063,6 +1110,7 @@ export function useGetNotificationConnectionSuspense<
     | GetNotificationConnection409
     | GetNotificationConnection422
     | GetNotificationConnection500
+    | GetNotificationConnection503
   >,
 >(
   id: string,
@@ -1134,6 +1182,7 @@ export const getUpdateNotificationConnectionMutationOptions = <
     | UpdateNotificationConnection409
     | UpdateNotificationConnection422
     | UpdateNotificationConnection500
+    | UpdateNotificationConnection503
   >,
   TContext = unknown,
 >(options?: {
@@ -1180,6 +1229,7 @@ export type UpdateNotificationConnectionMutationError = ErrorType<
   | UpdateNotificationConnection409
   | UpdateNotificationConnection422
   | UpdateNotificationConnection500
+  | UpdateNotificationConnection503
 >;
 export type UpdateNotificationConnectionMutationVariables = {
   id: string;
@@ -1197,6 +1247,7 @@ export const useUpdateNotificationConnection = <
     | UpdateNotificationConnection409
     | UpdateNotificationConnection422
     | UpdateNotificationConnection500
+    | UpdateNotificationConnection503
   >,
   TContext = unknown,
 >(
@@ -1268,6 +1319,7 @@ export const getTestNotificationConnectionMutationOptions = <
     | TestNotificationConnection409
     | TestNotificationConnection422
     | TestNotificationConnection500
+    | TestNotificationConnection503
   >,
   TContext = unknown,
 >(options?: {
@@ -1314,6 +1366,7 @@ export type TestNotificationConnectionMutationError = ErrorType<
   | TestNotificationConnection409
   | TestNotificationConnection422
   | TestNotificationConnection500
+  | TestNotificationConnection503
 >;
 export type TestNotificationConnectionMutationVariables = {
   id: string;
@@ -1331,6 +1384,7 @@ export const useTestNotificationConnection = <
     | TestNotificationConnection409
     | TestNotificationConnection422
     | TestNotificationConnection500
+    | TestNotificationConnection503
   >,
   TContext = unknown,
 >(
@@ -1379,6 +1433,7 @@ export const getListNotificationEventsSuspenseQueryOptions = <
     | ListNotificationEvents403
     | ListNotificationEvents409
     | ListNotificationEvents500
+    | ListNotificationEvents503
   >,
 >(options?: {
   query?: Partial<
@@ -1414,6 +1469,7 @@ export type ListNotificationEventsSuspenseQueryError = ErrorType<
   | ListNotificationEvents403
   | ListNotificationEvents409
   | ListNotificationEvents500
+  | ListNotificationEvents503
 >;
 
 export function useListNotificationEventsSuspense<
@@ -1423,6 +1479,7 @@ export function useListNotificationEventsSuspense<
     | ListNotificationEvents403
     | ListNotificationEvents409
     | ListNotificationEvents500
+    | ListNotificationEvents503
   >,
 >(
   options: {
@@ -1440,6 +1497,7 @@ export function useListNotificationEventsSuspense<
     | ListNotificationEvents403
     | ListNotificationEvents409
     | ListNotificationEvents500
+    | ListNotificationEvents503
   >,
 >(
   options?: {
@@ -1457,6 +1515,7 @@ export function useListNotificationEventsSuspense<
     | ListNotificationEvents403
     | ListNotificationEvents409
     | ListNotificationEvents500
+    | ListNotificationEvents503
   >,
 >(
   options?: {
@@ -1478,6 +1537,7 @@ export function useListNotificationEventsSuspense<
     | ListNotificationEvents403
     | ListNotificationEvents409
     | ListNotificationEvents500
+    | ListNotificationEvents503
   >,
 >(
   options?: {
@@ -1539,6 +1599,7 @@ export const getListNotificationsSuspenseQueryOptions = <
     | ListNotifications409
     | ListNotifications422
     | ListNotifications500
+    | ListNotifications503
   >,
 >(
   params?: ListNotificationsParams,
@@ -1576,6 +1637,7 @@ export type ListNotificationsSuspenseQueryError = ErrorType<
   | ListNotifications409
   | ListNotifications422
   | ListNotifications500
+  | ListNotifications503
 >;
 
 export function useListNotificationsSuspense<
@@ -1586,6 +1648,7 @@ export function useListNotificationsSuspense<
     | ListNotifications409
     | ListNotifications422
     | ListNotifications500
+    | ListNotifications503
   >,
 >(
   params: undefined | ListNotificationsParams,
@@ -1605,6 +1668,7 @@ export function useListNotificationsSuspense<
     | ListNotifications409
     | ListNotifications422
     | ListNotifications500
+    | ListNotifications503
   >,
 >(
   params?: ListNotificationsParams,
@@ -1624,6 +1688,7 @@ export function useListNotificationsSuspense<
     | ListNotifications409
     | ListNotifications422
     | ListNotifications500
+    | ListNotifications503
   >,
 >(
   params?: ListNotificationsParams,
@@ -1647,6 +1712,7 @@ export function useListNotificationsSuspense<
     | ListNotifications409
     | ListNotifications422
     | ListNotifications500
+    | ListNotifications503
   >,
 >(
   params?: ListNotificationsParams,
@@ -1715,6 +1781,7 @@ export const getMarkNotificationsSeenMutationOptions = <
     | MarkNotificationsSeen409
     | MarkNotificationsSeen422
     | MarkNotificationsSeen500
+    | MarkNotificationsSeen503
   >,
   TContext = unknown,
 >(options?: {
@@ -1760,6 +1827,7 @@ export type MarkNotificationsSeenMutationError = ErrorType<
   | MarkNotificationsSeen409
   | MarkNotificationsSeen422
   | MarkNotificationsSeen500
+  | MarkNotificationsSeen503
 >;
 export type MarkNotificationsSeenMutationVariables = { data: SeenInputBody };
 
@@ -1773,6 +1841,7 @@ export const useMarkNotificationsSeen = <
     | MarkNotificationsSeen409
     | MarkNotificationsSeen422
     | MarkNotificationsSeen500
+    | MarkNotificationsSeen503
   >,
   TContext = unknown,
 >(
@@ -1821,6 +1890,7 @@ export const getListNotificationProvidersSuspenseQueryOptions = <
     | ListNotificationProviders403
     | ListNotificationProviders409
     | ListNotificationProviders500
+    | ListNotificationProviders503
   >,
 >(options?: {
   query?: Partial<
@@ -1857,6 +1927,7 @@ export type ListNotificationProvidersSuspenseQueryError = ErrorType<
   | ListNotificationProviders403
   | ListNotificationProviders409
   | ListNotificationProviders500
+  | ListNotificationProviders503
 >;
 
 export function useListNotificationProvidersSuspense<
@@ -1866,6 +1937,7 @@ export function useListNotificationProvidersSuspense<
     | ListNotificationProviders403
     | ListNotificationProviders409
     | ListNotificationProviders500
+    | ListNotificationProviders503
   >,
 >(
   options: {
@@ -1883,6 +1955,7 @@ export function useListNotificationProvidersSuspense<
     | ListNotificationProviders403
     | ListNotificationProviders409
     | ListNotificationProviders500
+    | ListNotificationProviders503
   >,
 >(
   options?: {
@@ -1900,6 +1973,7 @@ export function useListNotificationProvidersSuspense<
     | ListNotificationProviders403
     | ListNotificationProviders409
     | ListNotificationProviders500
+    | ListNotificationProviders503
   >,
 >(
   options?: {
@@ -1921,6 +1995,7 @@ export function useListNotificationProvidersSuspense<
     | ListNotificationProviders403
     | ListNotificationProviders409
     | ListNotificationProviders500
+    | ListNotificationProviders503
   >,
 >(
   options?: {
@@ -1968,6 +2043,7 @@ export const getGetNotificationSettingsSuspenseQueryOptions = <
     | GetNotificationSettings403
     | GetNotificationSettings409
     | GetNotificationSettings500
+    | GetNotificationSettings503
   >,
 >(options?: {
   query?: Partial<
@@ -2004,6 +2080,7 @@ export type GetNotificationSettingsSuspenseQueryError = ErrorType<
   | GetNotificationSettings403
   | GetNotificationSettings409
   | GetNotificationSettings500
+  | GetNotificationSettings503
 >;
 
 export function useGetNotificationSettingsSuspense<
@@ -2013,6 +2090,7 @@ export function useGetNotificationSettingsSuspense<
     | GetNotificationSettings403
     | GetNotificationSettings409
     | GetNotificationSettings500
+    | GetNotificationSettings503
   >,
 >(
   options: {
@@ -2030,6 +2108,7 @@ export function useGetNotificationSettingsSuspense<
     | GetNotificationSettings403
     | GetNotificationSettings409
     | GetNotificationSettings500
+    | GetNotificationSettings503
   >,
 >(
   options?: {
@@ -2047,6 +2126,7 @@ export function useGetNotificationSettingsSuspense<
     | GetNotificationSettings403
     | GetNotificationSettings409
     | GetNotificationSettings500
+    | GetNotificationSettings503
   >,
 >(
   options?: {
@@ -2068,6 +2148,7 @@ export function useGetNotificationSettingsSuspense<
     | GetNotificationSettings403
     | GetNotificationSettings409
     | GetNotificationSettings500
+    | GetNotificationSettings503
   >,
 >(
   options?: {
@@ -2136,6 +2217,7 @@ export const getUpdateNotificationSettingsMutationOptions = <
     | UpdateNotificationSettings409
     | UpdateNotificationSettings422
     | UpdateNotificationSettings500
+    | UpdateNotificationSettings503
   >,
   TContext = unknown,
 >(options?: {
@@ -2181,6 +2263,7 @@ export type UpdateNotificationSettingsMutationError = ErrorType<
   | UpdateNotificationSettings409
   | UpdateNotificationSettings422
   | UpdateNotificationSettings500
+  | UpdateNotificationSettings503
 >;
 export type UpdateNotificationSettingsMutationVariables = { data: SettingsInputBody };
 
@@ -2194,6 +2277,7 @@ export const useUpdateNotificationSettings = <
     | UpdateNotificationSettings409
     | UpdateNotificationSettings422
     | UpdateNotificationSettings500
+    | UpdateNotificationSettings503
   >,
   TContext = unknown,
 >(

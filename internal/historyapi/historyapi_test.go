@@ -179,7 +179,7 @@ func over(t *testing.T, owner notificationstest.Owner, f func(t *testing.T, w *w
 			Transitions: func(ctx context.Context, tx *storage.Tx[storage.Library], ts []health.Transition) error {
 				return w.History.Transitions(ctx, tx, ts)
 			},
-			Zone: time.UTC, Timings: health.DefaultTimings(), Log: slog.New(slog.DiscardHandler),
+			Zone: func() *time.Location { return time.UTC }, Timings: health.DefaultTimings(), Log: slog.New(slog.DiscardHandler),
 		}))
 		run, stop := context.WithCancel(context.Background())
 		done := make(chan struct{})

@@ -1,0 +1,70 @@
+# yaml-language-server: $schema=../scenario.schema.json
+description: >-
+  Five Nodes for S50 (Handover). The Controller home holds every Role but
+  Relaying, and reaches Living room Plex. Fixture Site lists two seeded
+  movie releases that home grabs on add and seeds. The Worker nas pairs by
+  Join Code and holds Storage, and becomes the Controller. The Workers
+  seedbox and edge pair by Join Code and hold Downloading. The Worker late
+  pairs by Join Code and holds no Role, so a test can stop it before the
+  change. A Node stops within 15 seconds, and either machine may finish a
+  change without the other after 2 minutes.
+seed: handover
+admin:
+  email: ada@example.test
+  display_name: Ada Okafor
+  pin: "2468"
+nodes:
+  - name: home
+    setup: controller
+    roles: [searching, downloading, storage, converting, subtitles, metadata, media-server-link, notifying, serving]
+    media_servers:
+      - kind: plex
+        name: Living room Plex
+  - name: nas
+    setup: join
+    roles: [storage]
+  - name: seedbox
+    setup: join
+    roles: [downloading]
+  - name: edge
+    setup: join
+    roles: [downloading]
+  - name: late
+    setup: join
+timings:
+  node:
+    stop_deadline: 15s
+  handover:
+    abandon_after: 2m
+tmdb:
+  movies:
+    - id: 9000001
+      imdb_id: tt9000001
+      title: The Quiet Orchard
+      released: 2021-04-16
+      runtime: 104m
+    - id: 9000002
+      imdb_id: tt9000002
+      title: Harbor Lights
+      released: 2019-09-06
+      runtime: 98m
+releases:
+  - name: The.Quiet.Orchard.2021.1080p.WEB-DL.H264-FKW
+    tmdb_id: 9000001
+    video: {width: 1920, height: 1080, seconds: 5}
+    seeders: 6
+    seeded: true
+    advertised_size: 2.1GiB
+  - name: Harbor.Lights.2019.1080p.WEB-DL.H264-FKW
+    tmdb_id: 9000002
+    video: {width: 1920, height: 1080, seconds: 5}
+    seeders: 6
+    seeded: true
+    advertised_size: 2.1GiB
+tracker:
+  interval: 5s
+library:
+  storage_levels: {warn_below: 0B, error_below: 0B}
+  roots: [{content_type: movie, folder: movies}]
+  indexers: [{name: Fixture Site, kind: torznab, site: torznab}]
+  works: {content_type: movie, preset: all}

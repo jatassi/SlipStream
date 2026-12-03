@@ -9,4 +9,10 @@ export interface NodesSettingsPatch {
    * @nullable
    */
   offlineGrace?: number | null;
+  /**
+   * The time zone's name, such as Europe/London; empty uses the Controller's clock and null resets it to its default
+   * @maxLength 64
+   * @nullable
+   */
+  timeZone?: string | null;
 }

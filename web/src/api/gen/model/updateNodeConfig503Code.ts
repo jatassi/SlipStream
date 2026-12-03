@@ -1,1 +1,1 @@
-export type UpdateNodeConfig503Code = "node_offline";
+export type UpdateNodeConfig503Code = "controller_moving" | "node_offline";

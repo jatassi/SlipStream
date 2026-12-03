@@ -51,6 +51,19 @@ func awayAt(after time.Duration) *Board {
 	return in.at(start.Add(time.Hour + after))
 }
 
+// withCrate is awayAt with crate, which holds nothing, in step or gone
+// since start.
+func withCrate(crateOffline bool, after time.Duration) *Board {
+	in := cluster()
+	in.nodes = append(in.nodes, nodeIn{id: crate, name: "crate", attached: true, since: start, seen: start})
+	in.node(box).seen = start.Add(time.Hour)
+	in.detach(box, start.Add(time.Hour))
+	if crateOffline {
+		in.detach(crate, start)
+	}
+	return in.at(start.Add(time.Hour + after))
+}
+
 func TestTheNodesItemsFollowTheBoardAndTheProbes(t *testing.T) {
 	failing := role.ProbeResult{Probe: role.EngineStarts, Fit: role.Fails, Reason: role.DownloadsNotWritable, At: start}
 	weak := role.ProbeResult{Probe: role.EngineStarts, Fit: role.Weak, Reason: role.DownloadsOnNetworkShare, At: start}
@@ -62,8 +75,13 @@ func TestTheNodesItemsFollowTheBoardAndTheProbes(t *testing.T) {
 		probes map[ID][]role.ProbeResult
 		// update is seedbox's update standing, NotUpdating when nil.
 		update UpdateStanding
-		items  map[health.Key]health.Level
-		unsure []health.Key
+		// following is the Nodes yet to connect after a Controller change.
+		following []Following
+		items     map[health.Key]health.Level
+		unsure    []health.Key
+		// redirectorOffline is whether a following item says its
+		// redirector is offline.
+		redirectorOffline bool
 	}{
 		{
 			name:  "every Node in step with fitting probes",
@@ -145,6 +163,25 @@ func TestTheNodesItemsFollowTheBoardAndTheProbes(t *testing.T) {
 			items:  map[health.Key]health.Level{key(box.String()): health.Fail},
 			unsure: []health.Key{key(box.String(), "engine-starts")},
 		},
+		{
+			name:  "a Node yet to connect while its redirector runs",
+			board: withCrate(false, 2*time.Minute), probes: everyFit(), following: []Following{{Node: box, Redirector: crate, Generation: 1}},
+			items:  map[health.Key]health.Level{key(box.String()): health.Warn},
+			unsure: []health.Key{key(box.String(), "engine-starts")},
+		},
+		{
+			name:  "a Node yet to connect past its grace",
+			board: withCrate(false, 15*time.Minute), probes: everyFit(), following: []Following{{Node: box, Redirector: crate, Generation: 1}},
+			items:  map[health.Key]health.Level{key(box.String()): health.Warn, key("covering", "searching"): health.Warn},
+			unsure: []health.Key{key(box.String(), "engine-starts")},
+		},
+		{
+			name:  "a Node yet to connect while its redirector is offline",
+			board: withCrate(true, 15*time.Minute), probes: everyFit(), following: []Following{{Node: box, Redirector: crate, Generation: 1}},
+			items:             map[health.Key]health.Level{key(box.String()): health.Warn, key(crate.String()): health.Fail, key("covering", "searching"): health.Warn},
+			unsure:            []health.Key{key(box.String(), "engine-starts")},
+			redirectorOffline: true,
+		},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			update := c.update
@@ -156,16 +193,35 @@ func TestTheNodesItemsFollowTheBoardAndTheProbes(t *testing.T) {
 					return update
 				}
 				return NotUpdating{}
-			}, nil)
+			}, nil, c.following)
 			if items, unsure := keysOf(a); !maps.Equal(items, c.items) || !slices.Equal(unsure, c.unsure) {
 				t.Errorf("items %v and unsure %v, want %v and %v", items, unsure, c.items, c.unsure)
 			}
-			for _, s := range says(a) {
-				if strings.Contains(s.Subject+s.Text, box.String()) || strings.Contains(s.Subject+s.Text, home.String()) {
-					t.Errorf("%q: %q names a Node by its id", s.Subject, s.Text)
-				}
+			if len(c.following) > 0 {
+				wantRedirector(t, a, c.redirectorOffline)
 			}
+			wantNoIDs(t, a)
 		})
+	}
+}
+
+func wantNoIDs(t *testing.T, a health.Answer) {
+	t.Helper()
+	for _, s := range says(a) {
+		if strings.Contains(s.Subject+s.Text, box.String()) || strings.Contains(s.Subject+s.Text, home.String()) {
+			t.Errorf("%q: %q names a Node by its id", s.Subject, s.Text)
+		}
+	}
+}
+
+// wantRedirector checks seedbox's following item names crate, and that it
+// is offline only when it is.
+func wantRedirector(t *testing.T, a health.Answer, offline bool) {
+	t.Helper()
+	for _, it := range a.Items {
+		if it.Key == key(box.String()) && (!strings.Contains(it.Text, "crate") || strings.Contains(it.Text, "offline") != offline) {
+			t.Errorf("seedbox's item says %q, want it to name crate, offline %v", it.Text, offline)
+		}
 	}
 }
 
@@ -192,7 +248,7 @@ func says(a health.Answer) []health.Says {
 }
 
 func TestTheNodesItemsLinkToWhatToDo(t *testing.T) {
-	lapsed := itemsOf(awayAt(15*time.Minute), everyFit(), nil, notUpdating, nil)
+	lapsed := itemsOf(awayAt(15*time.Minute), everyFit(), nil, notUpdating, nil, nil)
 	want := []health.Item{
 		{Key: key(box.String()), Level: health.Fail, Says: health.Says{
 			Subject: "seedbox",
@@ -211,7 +267,7 @@ func TestTheNodesItemsLinkToWhatToDo(t *testing.T) {
 	relay.node(box).assigned = role.Of(role.Relaying)
 	relay.node(box).seen = start.Add(time.Hour)
 	relay.detach(box, start.Add(time.Hour))
-	relayLapsed := itemsOf(relay.at(start.Add(time.Hour+15*time.Minute)), everyFit(), nil, notUpdating, func(ID) int { return 3 })
+	relayLapsed := itemsOf(relay.at(start.Add(time.Hour+15*time.Minute)), everyFit(), nil, notUpdating, func(ID) int { return 3 }, nil)
 	if got, want := relayLapsed.Items, []health.Item{{Key: key(box.String()), Level: health.Fail, Says: health.Says{
 		Subject: "seedbox",
 		Detail:  []health.Fact{{Label: "Offline since", At: start.Add(time.Hour)}},
@@ -220,7 +276,7 @@ func TestTheNodesItemsLinkToWhatToDo(t *testing.T) {
 		t.Errorf("past the grace a Relay Node's items are %+v, want %+v naming its 3 routes", got, want)
 	}
 	failing := role.ProbeResult{Probe: role.EngineStarts, Fit: role.Fails, Reason: role.DownloadsNotWritable, At: start}
-	probed := itemsOf(cluster().at(start), with(everyFit(), box, failing), nil, notUpdating, nil)
+	probed := itemsOf(cluster().at(start), with(everyFit(), box, failing), nil, notUpdating, nil, nil)
 	if got, want := probed.Items, []health.Item{{Key: key(box.String(), "engine-starts"), Level: health.Fail, Says: health.Says{
 		Subject: "Downloading on seedbox",
 		Detail:  []health.Fact{{Label: "Probed", At: start}},
@@ -228,7 +284,7 @@ func TestTheNodesItemsLinkToWhatToDo(t *testing.T) {
 	}}}; !slices.EqualFunc(got, want, sameItem) {
 		t.Errorf("a failing probe's items are %+v, want %+v", got, want)
 	}
-	skipped := itemsOf(cluster().at(start), everyFit(), map[ID]role.Rejected{box: {Count: 1, Last: start}}, notUpdating, nil)
+	skipped := itemsOf(cluster().at(start), everyFit(), map[ID]role.Rejected{box: {Count: 1, Last: start}}, notUpdating, nil, nil)
 	if got, want := skipped.Items, []health.Item{{Key: key(box.String(), "rejected"), Level: health.Warn, Says: health.Says{
 		Subject: "seedbox",
 		Detail:  []health.Fact{{Label: "Last skipped", At: start}},
@@ -260,7 +316,7 @@ func TestAPendingNodesHealthIsOneReconcilingLink(t *testing.T) {
 	in := cluster()
 	b := in.node(box)
 	b.assigned, b.work, b.pending = role.Of(role.Searching), role.Of(role.Downloading), true
-	got := itemsOf(in.at(start), everyFit(), nil, notUpdating, nil)
+	got := itemsOf(in.at(start), everyFit(), nil, notUpdating, nil, nil)
 	want := []health.Item{{Key: key(box.String(), "pending"), Level: health.Warn, Says: health.Says{
 		Subject: "seedbox",
 		Action:  health.LinkAction("/reconciling", "Open Reconciling"),

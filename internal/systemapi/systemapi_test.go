@@ -14,6 +14,8 @@ import (
 
 	"github.com/jatassi/slipstream/internal/api"
 	"github.com/jatassi/slipstream/internal/buildinfo"
+	"github.com/jatassi/slipstream/internal/handover"
+	"github.com/jatassi/slipstream/internal/handoverapi"
 	"github.com/jatassi/slipstream/internal/identity"
 	"github.com/jatassi/slipstream/internal/identity/identitytest"
 	"github.com/jatassi/slipstream/internal/identityapi"
@@ -59,6 +61,8 @@ func (c controller) Systems() (*nodesystem.Nodes, bool) { return c.systems, true
 func (controller) Removal() (pairing.Removal, bool) { return pairing.Removal{}, false }
 
 func (controller) Superseded() bool { return false }
+
+func (controller) Handover() (handoverapi.Handover, bool) { return nil, false }
 
 func newNode(t *testing.T, f system.Facts) *node { return newController(t, f, nil) }
 
@@ -173,6 +177,7 @@ func (worker) Identity() (*identity.Service, bool)         { return nil, false }
 func (worker) Systems() (*nodesystem.Nodes, bool)          { return nil, false }
 func (worker) Removal() (pairing.Removal, bool)            { return pairing.Removal{}, false }
 func (worker) Superseded() bool                            { return false }
+func (worker) Handover() (handoverapi.Handover, bool)      { return nil, false }
 
 func TestAWorkerReportsItsClaimAndSendsAdminsToItsController(t *testing.T) {
 	log := slog.New(slog.DiscardHandler)
@@ -201,6 +206,8 @@ func (removedWorker) Removal() (pairing.Removal, bool) {
 
 func (removedWorker) Superseded() bool { return false }
 
+func (removedWorker) Handover() (handoverapi.Handover, bool) { return nil, false }
+
 func TestARemovedNodeReportsWhoRemovedIt(t *testing.T) {
 	log := slog.New(slog.DiscardHandler)
 	gate, _, err := identity.NewGate(t.Context(), removedWorker{}.Claim, log)
@@ -212,4 +219,35 @@ func TestARemovedNodeReportsWhoRemovedIt(t *testing.T) {
 	n := &node{t: t, h: r.Handler()}
 	expect(t, n.do(http.MethodGet, "/api/v1/status", "", nil), 200,
 		`{"claim":"unclaimed","startedAt":"2026-10-12T09:30:00Z",`+plainHTTP+`,"removed":{"at":"2026-10-17T21:31:00Z","controller":"home"}}`+"\n")
+}
+
+// pausedHome is home paused at shipping while it makes nas the
+// Controller.
+type pausedHome struct{ change }
+
+// change is a running change that only reports its progress.
+type change struct{ handoverapi.Handover }
+
+func (pausedHome) Claim(context.Context) (system.Claim, error) { return system.Controller, nil }
+func (pausedHome) Identity() (*identity.Service, bool)         { return nil, false }
+func (pausedHome) Systems() (*nodesystem.Nodes, bool)          { return nil, false }
+func (pausedHome) Removal() (pairing.Removal, bool)            { return pairing.Removal{}, false }
+func (pausedHome) Superseded() bool                            { return false }
+func (h pausedHome) Handover() (handoverapi.Handover, bool)    { return h.change, true }
+
+func (change) Progress() (handover.Progress, bool) {
+	return handover.Progress{ID: "00ff", Side: "sender", Stage: "shipping", Peer: "nas", Sent: 1 << 20, Total: 4 << 20, Until: time.Date(2026, 10, 17, 21, 33, 0, 0, time.UTC)}, true
+}
+
+func TestAPausedControllersStatusCarriesItsChange(t *testing.T) {
+	log := slog.New(slog.DiscardHandler)
+	gate, _, err := identity.NewGate(t.Context(), pausedHome{}.Claim, log)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := api.NewRouter(api.Services{Node: pausedHome{}, Gate: gate, Web: fstest.MapFS{}, Log: log})
+	systemapi.Routes(r, facts, pausedHome{})
+	n := &node{t: t, h: r.Handler()}
+	expect(t, n.do(http.MethodGet, "/api/v1/status", "", nil), 200,
+		`{"claim":"controller","startedAt":"2026-10-12T09:30:00Z",`+plainHTTP+`,"handover":{"side":"sender","stage":"shipping","peer":"nas","until":"2026-10-17T21:33:00Z"}}`+"\n")
 }

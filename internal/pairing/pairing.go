@@ -72,6 +72,9 @@ type Config struct {
 	// Removed is called once the Controller refused this Worker's Hello as
 	// removed, after the record says so and the link dropped it.
 	Removed func(ctx context.Context)
+	// Followed is called once this Worker accepted the notice of a new
+	// Controller and pinned it, so the Node restarts toward it.
+	Followed func() error
 	// UnreachableAfter is how long Run waits for the pinned Controller
 	// before it opens Local, which it shuts once the Controller is reached.
 	UnreachableAfter time.Duration
@@ -96,12 +99,14 @@ type Pairing struct {
 	pending atomic.Pointer[Pending]
 	// retell wakes Tell when a proof to tell may have changed.
 	retell chan struct{}
+	// notices carries Redirected's notices to Run.
+	notices chan notice
 }
 
 // Open reads pairing.json when the data dir holds one. A record it cannot
 // use is a *RecordError.
 func Open(cfg Config) (*Pairing, error) {
-	p := &Pairing{cfg: cfg, path: recordPath(cfg.DataDir), retell: make(chan struct{}, 1)}
+	p := &Pairing{cfg: cfg, path: recordPath(cfg.DataDir), retell: make(chan struct{}, 1), notices: make(chan notice, 1)}
 	rec, ok, err := readRecord(p.path)
 	if err != nil {
 		return nil, err
@@ -148,7 +153,8 @@ func (p *Pairing) Controller() link.Target {
 	return p.paired().Controller
 }
 
-// Admit pins the Controller, answers a superseded one with the key that
+// Admit pins the Controller, answers a Node this one redirects with the
+// notice of its new Controller and a superseded one with the key that
 // replaced it and the proof that fences it, and refuses the rest, every
 // key once removed.
 func (p *Pairing) Admit(key link.Key) link.Admission {
@@ -158,6 +164,9 @@ func (p *Pairing) Admit(key link.Key) link.Admission {
 	}
 	if key == rec.Controller.Key {
 		return link.Pinned{}
+	}
+	if r := rec.Redirecting; r != nil && slices.ContainsFunc(r.Entries, func(e Entry) bool { return e.Key == key }) {
+		return r.Notice
 	}
 	if i := slices.IndexFunc(rec.Superseded, func(s Superseded) bool { return s.Key == key }); i >= 0 {
 		return link.Superseded{By: rec.Controller.Key, Addresses: rec.Controller.Addresses, Proof: rec.Superseded[i].Proof}
@@ -255,6 +264,7 @@ func (p *Pairing) record(prev *Record, code joincode.Code, paired link.Paired) (
 		Controller:     link.Target{Key: paired.Controller, Addresses: addrs, Spliceable: true},
 		ControllerName: paired.ControllerName,
 		PairedAt:       now,
+		Generation:     paired.Generation,
 	}
 	if prev != nil {
 		next.Superseded = slices.Clone(prev.Superseded)
@@ -420,18 +430,24 @@ func (p *Pairing) Repairs(code joincode.Code) bool {
 	return rec != nil && !code.IsZero() && ignored(rec, code) == nil
 }
 
-// Run follows the link until ctx ends, rewriting the Controller's
+// Run follows the link until ctx ends, pinning the new Controller a notice
+// names when Accept allows it, rewriting the Controller's
 // addresses when its Welcome advertises others, so re-dials find a moved
 // Controller, recording the removal when the Controller refuses a Hello as
 // removed, and recording when it refuses one as a key it has no record
 // of, until it welcomes this Node again. Once the pinned Controller has
 // been out of reach for UnreachableAfter, from the start or since it was
-// last live, it opens the local page, and shuts it once it is live.
+// last live, it opens the local page, and shuts it once it is live. It
+// keeps the pinned Controller only once it follows the link, so no
+// refusal comes before it listens.
 func (p *Pairing) Run(ctx context.Context) error {
 	unreached := time.NewTimer(p.cfg.UnreachableAfter)
 	defer unreached.Stop()
 	waiting, open := true, false
 	changes := p.cfg.Link.Subscribe(ctx)
+	if rec := p.paired(); rec != nil {
+		p.cfg.Link.Keep(rec.Controller)
+	}
 	for {
 		select {
 		case c, ok := <-changes:
@@ -453,6 +469,8 @@ func (p *Pairing) Run(ctx context.Context) error {
 				waiting = true
 			}
 			p.follow(ctx, c)
+		case n := <-p.notices:
+			p.accept(n)
 		case <-unreached.C:
 			waiting = false
 			if p.paired() != nil {

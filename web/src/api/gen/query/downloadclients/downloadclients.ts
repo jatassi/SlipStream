@@ -23,18 +23,21 @@ import type {
   ActOnTorrents409,
   ActOnTorrents422,
   ActOnTorrents500,
+  ActOnTorrents503,
   CreateDownloadClient401,
   CreateDownloadClient403,
   CreateDownloadClient409,
   CreateDownloadClient422,
   CreateDownloadClient500,
   CreateDownloadClient502,
+  CreateDownloadClient503,
   DeleteDownloadClient401,
   DeleteDownloadClient403,
   DeleteDownloadClient404,
   DeleteDownloadClient409,
   DeleteDownloadClient422,
   DeleteDownloadClient500,
+  DeleteDownloadClient503,
   DeleteDownloadClientParams,
   DownloadclientsActed,
   DownloadclientsClientEdit,
@@ -55,25 +58,30 @@ import type {
   GetDownloadClientSettings409,
   GetDownloadClientSettings422,
   GetDownloadClientSettings500,
+  GetDownloadClientSettings503,
   GetTorrent401,
   GetTorrent403,
   GetTorrent404,
   GetTorrent409,
   GetTorrent422,
   GetTorrent500,
+  GetTorrent503,
   GetTorrentCounts401,
   GetTorrentCounts403,
   GetTorrentCounts409,
   GetTorrentCounts500,
+  GetTorrentCounts503,
   ListDownloadClients401,
   ListDownloadClients403,
   ListDownloadClients409,
   ListDownloadClients500,
+  ListDownloadClients503,
   ListTorrents401,
   ListTorrents403,
   ListTorrents409,
   ListTorrents422,
   ListTorrents500,
+  ListTorrents503,
   ListTorrentsParams,
   SetDownloadClientSettings401,
   SetDownloadClientSettings403,
@@ -81,11 +89,13 @@ import type {
   SetDownloadClientSettings409,
   SetDownloadClientSettings422,
   SetDownloadClientSettings500,
+  SetDownloadClientSettings503,
   SetDownloadClientThresholds401,
   SetDownloadClientThresholds403,
   SetDownloadClientThresholds409,
   SetDownloadClientThresholds422,
   SetDownloadClientThresholds500,
+  SetDownloadClientThresholds503,
   TestDownloadClient401,
   TestDownloadClient403,
   TestDownloadClient404,
@@ -93,12 +103,14 @@ import type {
   TestDownloadClient422,
   TestDownloadClient500,
   TestDownloadClient502,
+  TestDownloadClient503,
   TestDownloadClientDraft401,
   TestDownloadClientDraft403,
   TestDownloadClientDraft409,
   TestDownloadClientDraft422,
   TestDownloadClientDraft500,
   TestDownloadClientDraft502,
+  TestDownloadClientDraft503,
   UpdateDownloadClient401,
   UpdateDownloadClient403,
   UpdateDownloadClient404,
@@ -106,6 +118,7 @@ import type {
   UpdateDownloadClient422,
   UpdateDownloadClient500,
   UpdateDownloadClient502,
+  UpdateDownloadClient503,
 } from "../../model";
 
 import { apiFetch } from "../../../fetch.ts";
@@ -155,6 +168,7 @@ export const getListDownloadClientsSuspenseQueryOptions = <
     | ListDownloadClients403
     | ListDownloadClients409
     | ListDownloadClients500
+    | ListDownloadClients503
   >,
 >(options?: {
   query?: Partial<
@@ -184,7 +198,11 @@ export type ListDownloadClientsSuspenseQueryResult = NonNullable<
   Awaited<ReturnType<typeof listDownloadClients>>
 >;
 export type ListDownloadClientsSuspenseQueryError = ErrorType<
-  ListDownloadClients401 | ListDownloadClients403 | ListDownloadClients409 | ListDownloadClients500
+  | ListDownloadClients401
+  | ListDownloadClients403
+  | ListDownloadClients409
+  | ListDownloadClients500
+  | ListDownloadClients503
 >;
 
 export function useListDownloadClientsSuspense<
@@ -194,6 +212,7 @@ export function useListDownloadClientsSuspense<
     | ListDownloadClients403
     | ListDownloadClients409
     | ListDownloadClients500
+    | ListDownloadClients503
   >,
 >(
   options: {
@@ -211,6 +230,7 @@ export function useListDownloadClientsSuspense<
     | ListDownloadClients403
     | ListDownloadClients409
     | ListDownloadClients500
+    | ListDownloadClients503
   >,
 >(
   options?: {
@@ -228,6 +248,7 @@ export function useListDownloadClientsSuspense<
     | ListDownloadClients403
     | ListDownloadClients409
     | ListDownloadClients500
+    | ListDownloadClients503
   >,
 >(
   options?: {
@@ -249,6 +270,7 @@ export function useListDownloadClientsSuspense<
     | ListDownloadClients403
     | ListDownloadClients409
     | ListDownloadClients500
+    | ListDownloadClients503
   >,
 >(
   options?: {
@@ -317,6 +339,7 @@ export const getSetDownloadClientThresholdsMutationOptions = <
     | SetDownloadClientThresholds409
     | SetDownloadClientThresholds422
     | SetDownloadClientThresholds500
+    | SetDownloadClientThresholds503
   >,
   TContext = unknown,
 >(options?: {
@@ -362,6 +385,7 @@ export type SetDownloadClientThresholdsMutationError = ErrorType<
   | SetDownloadClientThresholds409
   | SetDownloadClientThresholds422
   | SetDownloadClientThresholds500
+  | SetDownloadClientThresholds503
 >;
 export type SetDownloadClientThresholdsMutationVariables = { data: DownloadclientsThresholdsPatch };
 
@@ -375,6 +399,7 @@ export const useSetDownloadClientThresholds = <
     | SetDownloadClientThresholds409
     | SetDownloadClientThresholds422
     | SetDownloadClientThresholds500
+    | SetDownloadClientThresholds503
   >,
   TContext = unknown,
 >(
@@ -426,6 +451,7 @@ export const getGetDownloadClientSettingsSuspenseQueryOptions = <
     | GetDownloadClientSettings409
     | GetDownloadClientSettings422
     | GetDownloadClientSettings500
+    | GetDownloadClientSettings503
   >,
 >(
   nodeId: string,
@@ -467,6 +493,7 @@ export type GetDownloadClientSettingsSuspenseQueryError = ErrorType<
   | GetDownloadClientSettings409
   | GetDownloadClientSettings422
   | GetDownloadClientSettings500
+  | GetDownloadClientSettings503
 >;
 
 export function useGetDownloadClientSettingsSuspense<
@@ -478,6 +505,7 @@ export function useGetDownloadClientSettingsSuspense<
     | GetDownloadClientSettings409
     | GetDownloadClientSettings422
     | GetDownloadClientSettings500
+    | GetDownloadClientSettings503
   >,
 >(
   nodeId: string,
@@ -498,6 +526,7 @@ export function useGetDownloadClientSettingsSuspense<
     | GetDownloadClientSettings409
     | GetDownloadClientSettings422
     | GetDownloadClientSettings500
+    | GetDownloadClientSettings503
   >,
 >(
   nodeId: string,
@@ -518,6 +547,7 @@ export function useGetDownloadClientSettingsSuspense<
     | GetDownloadClientSettings409
     | GetDownloadClientSettings422
     | GetDownloadClientSettings500
+    | GetDownloadClientSettings503
   >,
 >(
   nodeId: string,
@@ -542,6 +572,7 @@ export function useGetDownloadClientSettingsSuspense<
     | GetDownloadClientSettings409
     | GetDownloadClientSettings422
     | GetDownloadClientSettings500
+    | GetDownloadClientSettings503
   >,
 >(
   nodeId: string,
@@ -612,6 +643,7 @@ export const getSetDownloadClientSettingsMutationOptions = <
     | SetDownloadClientSettings409
     | SetDownloadClientSettings422
     | SetDownloadClientSettings500
+    | SetDownloadClientSettings503
   >,
   TContext = unknown,
 >(options?: {
@@ -658,6 +690,7 @@ export type SetDownloadClientSettingsMutationError = ErrorType<
   | SetDownloadClientSettings409
   | SetDownloadClientSettings422
   | SetDownloadClientSettings500
+  | SetDownloadClientSettings503
 >;
 export type SetDownloadClientSettingsMutationVariables = {
   nodeId: string;
@@ -675,6 +708,7 @@ export const useSetDownloadClientSettings = <
     | SetDownloadClientSettings409
     | SetDownloadClientSettings422
     | SetDownloadClientSettings500
+    | SetDownloadClientSettings503
   >,
   TContext = unknown,
 >(
@@ -744,6 +778,7 @@ export const getCreateDownloadClientMutationOptions = <
     | CreateDownloadClient422
     | CreateDownloadClient500
     | CreateDownloadClient502
+    | CreateDownloadClient503
   >,
   TContext = unknown,
 >(options?: {
@@ -790,6 +825,7 @@ export type CreateDownloadClientMutationError = ErrorType<
   | CreateDownloadClient422
   | CreateDownloadClient500
   | CreateDownloadClient502
+  | CreateDownloadClient503
 >;
 export type CreateDownloadClientMutationVariables = { data: DownloadclientsNewClient };
 
@@ -804,6 +840,7 @@ export const useCreateDownloadClient = <
     | CreateDownloadClient422
     | CreateDownloadClient500
     | CreateDownloadClient502
+    | CreateDownloadClient503
   >,
   TContext = unknown,
 >(
@@ -873,6 +910,7 @@ export const getTestDownloadClientDraftMutationOptions = <
     | TestDownloadClientDraft422
     | TestDownloadClientDraft500
     | TestDownloadClientDraft502
+    | TestDownloadClientDraft503
   >,
   TContext = unknown,
 >(options?: {
@@ -919,6 +957,7 @@ export type TestDownloadClientDraftMutationError = ErrorType<
   | TestDownloadClientDraft422
   | TestDownloadClientDraft500
   | TestDownloadClientDraft502
+  | TestDownloadClientDraft503
 >;
 export type TestDownloadClientDraftMutationVariables = { data: DownloadclientsNewClient };
 
@@ -933,6 +972,7 @@ export const useTestDownloadClientDraft = <
     | TestDownloadClientDraft422
     | TestDownloadClientDraft500
     | TestDownloadClientDraft502
+    | TestDownloadClientDraft503
   >,
   TContext = unknown,
 >(
@@ -994,6 +1034,7 @@ export const getDeleteDownloadClientMutationOptions = <
     | DeleteDownloadClient409
     | DeleteDownloadClient422
     | DeleteDownloadClient500
+    | DeleteDownloadClient503
   >,
   TContext = unknown,
 >(options?: {
@@ -1040,6 +1081,7 @@ export type DeleteDownloadClientMutationError = ErrorType<
   | DeleteDownloadClient409
   | DeleteDownloadClient422
   | DeleteDownloadClient500
+  | DeleteDownloadClient503
 >;
 export type DeleteDownloadClientMutationVariables = {
   id: string;
@@ -1057,6 +1099,7 @@ export const useDeleteDownloadClient = <
     | DeleteDownloadClient409
     | DeleteDownloadClient422
     | DeleteDownloadClient500
+    | DeleteDownloadClient503
   >,
   TContext = unknown,
 >(
@@ -1128,6 +1171,7 @@ export const getUpdateDownloadClientMutationOptions = <
     | UpdateDownloadClient422
     | UpdateDownloadClient500
     | UpdateDownloadClient502
+    | UpdateDownloadClient503
   >,
   TContext = unknown,
 >(options?: {
@@ -1175,6 +1219,7 @@ export type UpdateDownloadClientMutationError = ErrorType<
   | UpdateDownloadClient422
   | UpdateDownloadClient500
   | UpdateDownloadClient502
+  | UpdateDownloadClient503
 >;
 export type UpdateDownloadClientMutationVariables = { id: string; data: DownloadclientsClientEdit };
 
@@ -1190,6 +1235,7 @@ export const useUpdateDownloadClient = <
     | UpdateDownloadClient422
     | UpdateDownloadClient500
     | UpdateDownloadClient502
+    | UpdateDownloadClient503
   >,
   TContext = unknown,
 >(
@@ -1261,6 +1307,7 @@ export const getTestDownloadClientMutationOptions = <
     | TestDownloadClient422
     | TestDownloadClient500
     | TestDownloadClient502
+    | TestDownloadClient503
   >,
   TContext = unknown,
 >(options?: {
@@ -1308,6 +1355,7 @@ export type TestDownloadClientMutationError = ErrorType<
   | TestDownloadClient422
   | TestDownloadClient500
   | TestDownloadClient502
+  | TestDownloadClient503
 >;
 export type TestDownloadClientMutationVariables = { id: string; data?: DownloadclientsClientEdit };
 
@@ -1323,6 +1371,7 @@ export const useTestDownloadClient = <
     | TestDownloadClient422
     | TestDownloadClient500
     | TestDownloadClient502
+    | TestDownloadClient503
   >,
   TContext = unknown,
 >(
@@ -1380,7 +1429,12 @@ export const getListTorrentsQueryKey = (params?: ListTorrentsParams) => {
 export const getListTorrentsSuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof listTorrents>>,
   TError = ErrorType<
-    ListTorrents401 | ListTorrents403 | ListTorrents409 | ListTorrents422 | ListTorrents500
+    | ListTorrents401
+    | ListTorrents403
+    | ListTorrents409
+    | ListTorrents422
+    | ListTorrents500
+    | ListTorrents503
   >,
 >(
   params?: ListTorrentsParams,
@@ -1411,13 +1465,23 @@ export const getListTorrentsSuspenseQueryOptions = <
 
 export type ListTorrentsSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof listTorrents>>>;
 export type ListTorrentsSuspenseQueryError = ErrorType<
-  ListTorrents401 | ListTorrents403 | ListTorrents409 | ListTorrents422 | ListTorrents500
+  | ListTorrents401
+  | ListTorrents403
+  | ListTorrents409
+  | ListTorrents422
+  | ListTorrents500
+  | ListTorrents503
 >;
 
 export function useListTorrentsSuspense<
   TData = Awaited<ReturnType<typeof listTorrents>>,
   TError = ErrorType<
-    ListTorrents401 | ListTorrents403 | ListTorrents409 | ListTorrents422 | ListTorrents500
+    | ListTorrents401
+    | ListTorrents403
+    | ListTorrents409
+    | ListTorrents422
+    | ListTorrents500
+    | ListTorrents503
   >,
 >(
   params: undefined | ListTorrentsParams,
@@ -1432,7 +1496,12 @@ export function useListTorrentsSuspense<
 export function useListTorrentsSuspense<
   TData = Awaited<ReturnType<typeof listTorrents>>,
   TError = ErrorType<
-    ListTorrents401 | ListTorrents403 | ListTorrents409 | ListTorrents422 | ListTorrents500
+    | ListTorrents401
+    | ListTorrents403
+    | ListTorrents409
+    | ListTorrents422
+    | ListTorrents500
+    | ListTorrents503
   >,
 >(
   params?: ListTorrentsParams,
@@ -1447,7 +1516,12 @@ export function useListTorrentsSuspense<
 export function useListTorrentsSuspense<
   TData = Awaited<ReturnType<typeof listTorrents>>,
   TError = ErrorType<
-    ListTorrents401 | ListTorrents403 | ListTorrents409 | ListTorrents422 | ListTorrents500
+    | ListTorrents401
+    | ListTorrents403
+    | ListTorrents409
+    | ListTorrents422
+    | ListTorrents500
+    | ListTorrents503
   >,
 >(
   params?: ListTorrentsParams,
@@ -1466,7 +1540,12 @@ export function useListTorrentsSuspense<
 export function useListTorrentsSuspense<
   TData = Awaited<ReturnType<typeof listTorrents>>,
   TError = ErrorType<
-    ListTorrents401 | ListTorrents403 | ListTorrents409 | ListTorrents422 | ListTorrents500
+    | ListTorrents401
+    | ListTorrents403
+    | ListTorrents409
+    | ListTorrents422
+    | ListTorrents500
+    | ListTorrents503
   >,
 >(
   params?: ListTorrentsParams,
@@ -1536,6 +1615,7 @@ export const getActOnTorrentsMutationOptions = <
     | ActOnTorrents409
     | ActOnTorrents422
     | ActOnTorrents500
+    | ActOnTorrents503
   >,
   TContext = unknown,
 >(options?: {
@@ -1580,6 +1660,7 @@ export type ActOnTorrentsMutationError = ErrorType<
   | ActOnTorrents409
   | ActOnTorrents422
   | ActOnTorrents500
+  | ActOnTorrents503
 >;
 export type ActOnTorrentsMutationVariables = { data: ActInputBody };
 
@@ -1594,6 +1675,7 @@ export const useActOnTorrents = <
     | ActOnTorrents409
     | ActOnTorrents422
     | ActOnTorrents500
+    | ActOnTorrents503
   >,
   TContext = unknown,
 >(
@@ -1638,7 +1720,11 @@ export const getGetTorrentCountsQueryKey = () => {
 export const getGetTorrentCountsSuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof getTorrentCounts>>,
   TError = ErrorType<
-    GetTorrentCounts401 | GetTorrentCounts403 | GetTorrentCounts409 | GetTorrentCounts500
+    | GetTorrentCounts401
+    | GetTorrentCounts403
+    | GetTorrentCounts409
+    | GetTorrentCounts500
+    | GetTorrentCounts503
   >,
 >(options?: {
   query?: Partial<
@@ -1668,13 +1754,21 @@ export type GetTorrentCountsSuspenseQueryResult = NonNullable<
   Awaited<ReturnType<typeof getTorrentCounts>>
 >;
 export type GetTorrentCountsSuspenseQueryError = ErrorType<
-  GetTorrentCounts401 | GetTorrentCounts403 | GetTorrentCounts409 | GetTorrentCounts500
+  | GetTorrentCounts401
+  | GetTorrentCounts403
+  | GetTorrentCounts409
+  | GetTorrentCounts500
+  | GetTorrentCounts503
 >;
 
 export function useGetTorrentCountsSuspense<
   TData = Awaited<ReturnType<typeof getTorrentCounts>>,
   TError = ErrorType<
-    GetTorrentCounts401 | GetTorrentCounts403 | GetTorrentCounts409 | GetTorrentCounts500
+    | GetTorrentCounts401
+    | GetTorrentCounts403
+    | GetTorrentCounts409
+    | GetTorrentCounts500
+    | GetTorrentCounts503
   >,
 >(
   options: {
@@ -1688,7 +1782,11 @@ export function useGetTorrentCountsSuspense<
 export function useGetTorrentCountsSuspense<
   TData = Awaited<ReturnType<typeof getTorrentCounts>>,
   TError = ErrorType<
-    GetTorrentCounts401 | GetTorrentCounts403 | GetTorrentCounts409 | GetTorrentCounts500
+    | GetTorrentCounts401
+    | GetTorrentCounts403
+    | GetTorrentCounts409
+    | GetTorrentCounts500
+    | GetTorrentCounts503
   >,
 >(
   options?: {
@@ -1702,7 +1800,11 @@ export function useGetTorrentCountsSuspense<
 export function useGetTorrentCountsSuspense<
   TData = Awaited<ReturnType<typeof getTorrentCounts>>,
   TError = ErrorType<
-    GetTorrentCounts401 | GetTorrentCounts403 | GetTorrentCounts409 | GetTorrentCounts500
+    | GetTorrentCounts401
+    | GetTorrentCounts403
+    | GetTorrentCounts409
+    | GetTorrentCounts500
+    | GetTorrentCounts503
   >,
 >(
   options?: {
@@ -1720,7 +1822,11 @@ export function useGetTorrentCountsSuspense<
 export function useGetTorrentCountsSuspense<
   TData = Awaited<ReturnType<typeof getTorrentCounts>>,
   TError = ErrorType<
-    GetTorrentCounts401 | GetTorrentCounts403 | GetTorrentCounts409 | GetTorrentCounts500
+    | GetTorrentCounts401
+    | GetTorrentCounts403
+    | GetTorrentCounts409
+    | GetTorrentCounts500
+    | GetTorrentCounts503
   >,
 >(
   options?: {
@@ -1765,7 +1871,13 @@ export const getGetTorrentQueryKey = (id: string) => {
 export const getGetTorrentSuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof getTorrent>>,
   TError = ErrorType<
-    GetTorrent401 | GetTorrent403 | GetTorrent404 | GetTorrent409 | GetTorrent422 | GetTorrent500
+    | GetTorrent401
+    | GetTorrent403
+    | GetTorrent404
+    | GetTorrent409
+    | GetTorrent422
+    | GetTorrent500
+    | GetTorrent503
   >,
 >(
   id: string,
@@ -1794,13 +1906,25 @@ export const getGetTorrentSuspenseQueryOptions = <
 
 export type GetTorrentSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof getTorrent>>>;
 export type GetTorrentSuspenseQueryError = ErrorType<
-  GetTorrent401 | GetTorrent403 | GetTorrent404 | GetTorrent409 | GetTorrent422 | GetTorrent500
+  | GetTorrent401
+  | GetTorrent403
+  | GetTorrent404
+  | GetTorrent409
+  | GetTorrent422
+  | GetTorrent500
+  | GetTorrent503
 >;
 
 export function useGetTorrentSuspense<
   TData = Awaited<ReturnType<typeof getTorrent>>,
   TError = ErrorType<
-    GetTorrent401 | GetTorrent403 | GetTorrent404 | GetTorrent409 | GetTorrent422 | GetTorrent500
+    | GetTorrent401
+    | GetTorrent403
+    | GetTorrent404
+    | GetTorrent409
+    | GetTorrent422
+    | GetTorrent500
+    | GetTorrent503
   >,
 >(
   id: string,
@@ -1813,7 +1937,13 @@ export function useGetTorrentSuspense<
 export function useGetTorrentSuspense<
   TData = Awaited<ReturnType<typeof getTorrent>>,
   TError = ErrorType<
-    GetTorrent401 | GetTorrent403 | GetTorrent404 | GetTorrent409 | GetTorrent422 | GetTorrent500
+    | GetTorrent401
+    | GetTorrent403
+    | GetTorrent404
+    | GetTorrent409
+    | GetTorrent422
+    | GetTorrent500
+    | GetTorrent503
   >,
 >(
   id: string,
@@ -1826,7 +1956,13 @@ export function useGetTorrentSuspense<
 export function useGetTorrentSuspense<
   TData = Awaited<ReturnType<typeof getTorrent>>,
   TError = ErrorType<
-    GetTorrent401 | GetTorrent403 | GetTorrent404 | GetTorrent409 | GetTorrent422 | GetTorrent500
+    | GetTorrent401
+    | GetTorrent403
+    | GetTorrent404
+    | GetTorrent409
+    | GetTorrent422
+    | GetTorrent500
+    | GetTorrent503
   >,
 >(
   id: string,
@@ -1843,7 +1979,13 @@ export function useGetTorrentSuspense<
 export function useGetTorrentSuspense<
   TData = Awaited<ReturnType<typeof getTorrent>>,
   TError = ErrorType<
-    GetTorrent401 | GetTorrent403 | GetTorrent404 | GetTorrent409 | GetTorrent422 | GetTorrent500
+    | GetTorrent401
+    | GetTorrent403
+    | GetTorrent404
+    | GetTorrent409
+    | GetTorrent422
+    | GetTorrent500
+    | GetTorrent503
   >,
 >(
   id: string,

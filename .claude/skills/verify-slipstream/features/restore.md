@@ -92,7 +92,6 @@ Steps:
 ## Gotchas
 
 - A host command loads the Node's config from its environment too, so a `SLIPSTREAM_` variable your shell exports that SlipStream doesn't know, such as an API key for a script, stops it with `env: <name>: unknown key`. Unset each one with `env -u` in the step.
-- spare's manifest row keeps `claim` `unclaimed` after the restore; `GET /api/v1/status` is the truth.
 - The restored Controller row keeps the Backup's name, so spare lists itself as home.
 - After the join, seedbox's torrents read `paused` with `hold` `window` for a while: they wait for the tracker's announce window, as in [reconciling.md](./reconciling.md).
 - The restart after an online restore cuts Health's evaluations, which log `evaluate a Health category` at ERROR with `context canceled`. `$FW exec` names them; they aren't the restore's failure.

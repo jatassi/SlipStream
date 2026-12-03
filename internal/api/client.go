@@ -44,52 +44,68 @@ func (ps proxies) trust(a netip.Addr) bool {
 	return false
 }
 
-// Forwarded is the Forwarded header a Serving Worker sends for client.
-func Forwarded(client netip.Addr) string {
+// Forwarded is the Forwarded header a Serving Worker sends for client,
+// which reached it over HTTPS or plain HTTP.
+func Forwarded(client netip.Addr, https bool) string {
+	header := "for=" + client.String()
 	if client.Is6() {
-		return `for="[` + client.String() + `]"`
+		header = `for="[` + client.String() + `]"`
 	}
-	return "for=" + client.String()
+	if https {
+		return header + ";proto=https"
+	}
+	return header + ";proto=http"
 }
 
-// forwardedFor is the for= address of the last element of a Forwarded
-// header, or the zero address.
-func forwardedFor(header string) netip.Addr {
+// forwardedOf is the for= address of the last element of a Forwarded
+// header, or the zero address, and whether its proto= is https.
+func forwardedOf(header string) (netip.Addr, bool) {
 	elements := strings.Split(header, ",")
+	var client netip.Addr
+	var https bool
 	for pair := range strings.SplitSeq(elements[len(elements)-1], ";") {
 		name, value, _ := strings.Cut(strings.TrimSpace(pair), "=")
-		if !strings.EqualFold(name, "for") {
-			continue
-		}
 		if unquoted, err := strconv.Unquote(value); err == nil {
 			value = unquoted
 		}
-		if a, ok := parseHop(value); ok {
-			return a
+		switch strings.ToLower(name) {
+		case "for":
+			if a, ok := parseHop(value); ok {
+				client = a
+			} else {
+				client, _ = parseHop(strings.TrimSuffix(strings.TrimPrefix(value, "["), "]"))
+			}
+		case "proto":
+			https = strings.EqualFold(value, "https")
 		}
-		a, _ := parseHop(strings.TrimSuffix(strings.TrimPrefix(value, "["), "]"))
-		return a
 	}
-	return netip.Addr{}
+	return client, https
 }
 
 // clientOf is req's client address and whether it used HTTPS. Through
 // the Relay Node they are the forwarded connection's, whatever its headers
 // say. Over the link they are the Serving Worker's Forwarded address and
-// plain HTTP. Otherwise they are the TCP peer's and this connection's,
-// unless the peer is a trusted proxy: then the address is the rightmost
-// X-Forwarded-For entry that isn't one, and HTTPS is the last
-// X-Forwarded-Proto value. A malformed entry ends the walk at the last
-// proxy seen, never a guess past it.
+// proto. On the Node's own listener they are ClientOf's.
 func (ps proxies) clientOf(req *http.Request) (netip.Addr, bool) {
-	peer, _ := netip.ParseAddrPort(req.RemoteAddr)
-	addr, https := peer.Addr().Unmap(), req.TLS != nil
 	if req.Context().Value(relayedKey{}) != nil {
-		return addr, https
+		return ClientOf(req, nil)
 	}
 	if req.Context().Value(servedKey{}) != nil {
-		return forwardedFor(req.Header.Get("Forwarded")), false
+		return forwardedOf(req.Header.Get("Forwarded"))
 	}
+	return ClientOf(req, ps)
+}
+
+// ClientOf is the client address and whether it used HTTPS of req, which
+// came in on a Node's own listener. They are the TCP peer's and this
+// connection's, unless the peer is one of trusted: then the address is the
+// rightmost X-Forwarded-For entry that isn't one, and HTTPS is the last
+// X-Forwarded-Proto value. A malformed entry ends the walk at the last
+// proxy seen, never a guess past it.
+func ClientOf(req *http.Request, trusted []Proxy) (netip.Addr, bool) {
+	ps := proxies(trusted)
+	peer, _ := netip.ParseAddrPort(req.RemoteAddr)
+	addr, https := peer.Addr().Unmap(), req.TLS != nil
 	if !ps.trust(addr) {
 		return addr, https
 	}

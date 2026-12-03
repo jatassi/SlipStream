@@ -1,1 +1,1 @@
-export type GetNodeSystem503Code = "node_offline";
+export type GetNodeSystem503Code = "controller_moving" | "node_offline";

@@ -7,9 +7,11 @@ import { commands } from "vitest/browser";
 import { writePref } from "../shell/prefs";
 import { thisPage } from "../shell/reload";
 import { resetPage } from "../shell/store";
+import { clockReaders } from "../ui/clock";
 import { isAnnouncer, mountKitHosts } from "./kit-hosts";
 import { unmountApps } from "./render-app";
 import { restoreViewport } from "./viewport";
+// oxlint-disable-next-line import/max-dependencies -- the one page every test file shares checks each thing a test can leave behind
 import { worker } from "./worker";
 
 declare module "vitest/browser" {
@@ -63,6 +65,8 @@ function leaveThePageAsLoaded() {
   const leaked = left.filter((element) => !isAnnouncer(element));
   const leaks = [
     leaked.length > 0 && `${leaked.length} element(s) left in the body after the apps unmounted`,
+    clockReaders() > 0 &&
+      `${clockReaders()} reader(s) of the shared clock left after the apps unmounted`,
     vi.isFakeTimers() && "fake timers still on: end them with vi.useRealTimers()",
     reloaded && "the page reloaded: stand in for thisPage.reload in a test that expects it",
   ].filter((leak) => leak !== false);

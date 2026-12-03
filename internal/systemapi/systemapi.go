@@ -10,8 +10,10 @@ import (
 	"time"
 
 	"github.com/jatassi/slipstream/internal/api"
+	"github.com/jatassi/slipstream/internal/handoverapi"
 	"github.com/jatassi/slipstream/internal/identity"
 	"github.com/jatassi/slipstream/internal/pairing"
+	"github.com/jatassi/slipstream/internal/serving"
 	"github.com/jatassi/slipstream/internal/settingapi"
 	"github.com/jatassi/slipstream/internal/system"
 )
@@ -30,6 +32,14 @@ type status struct {
 	Passkeys   passkeys  `json:"passkeys" doc:"Whether passkeys work at the address this request used"`
 	Removed    *removed  `json:"removed,omitempty" doc:"Set on an Unclaimed Node its Controller removed, until it joins again"`
 	Superseded bool      `json:"superseded,omitempty" doc:"Whether a restore on another machine replaced this Controller, or an Admin stopped or retired it"`
+	Handover   *moving   `json:"handover,omitempty" doc:"Set while this Node or its Controller is changing the Controller"`
+}
+
+type moving struct {
+	Side  string    `json:"side" enum:"sender,receiver,serving" doc:"sender is the Controller giving the library, receiver the Node taking it, serving a Serving Worker of the Controller giving it"`
+	Stage string    `json:"stage,omitempty" enum:"pausing,freezing,shipping,committed,stepping-down,aborted,abandoned,receiving,staged,swapping,swapped,going,swapping-back" doc:"Absent on a Serving Worker"`
+	Peer  string    `json:"peer,omitempty" doc:"The other machine's name; absent on a Serving Worker"`
+	Until time.Time `json:"until" doc:"When the pause should end"`
 }
 
 type removed struct {
@@ -113,6 +123,24 @@ func reportOf(f system.Facts) report {
 	}
 }
 
+// movingOf is this Node's side of a running Controller change, or its
+// Serving hold while its Front answers for a paused Controller, nil when
+// neither stands.
+func movingOf(ctx context.Context, node Node) *moving {
+	if until, ok := serving.Paused(ctx); ok {
+		return &moving{Side: "serving", Until: until}
+	}
+	h, ok := node.Handover()
+	if !ok {
+		return nil
+	}
+	p, ok := h.Progress()
+	if !ok {
+		return nil
+	}
+	return &moving{Side: p.Side, Stage: p.Stage, Peer: p.Peer, Until: p.Until}
+}
+
 // Claims is the composition root's one definition of the Node's claim.
 type Claims interface {
 	Claim(context.Context) (system.Claim, error)
@@ -127,6 +155,7 @@ type Node interface {
 	Removal() (pairing.Removal, bool)
 	// Superseded is whether this Node is a Superseded Controller.
 	Superseded() bool
+	handoverapi.Node
 }
 
 // Routes reports this Node's facts and claim, and every Node's system.
@@ -144,11 +173,12 @@ func Routes(r *api.Router, facts system.Facts, node Node) {
 	})
 
 	api.Register(o, api.Public, api.Op{
-		ID:      "getStatus",
-		Method:  http.MethodGet,
-		Path:    "/status",
-		Summary: "Report whether the Node is Unclaimed, a Controller or a Worker, and whether passkeys work at this address",
-		Status:  http.StatusOK,
+		ID:          "getStatus",
+		Method:      http.MethodGet,
+		Path:        "/status",
+		Summary:     "Report whether the Node is Unclaimed, a Controller or a Worker, and whether passkeys work at this address",
+		Status:      http.StatusOK,
+		WhileMoving: true,
 	}, func(ctx context.Context, a identity.Anyone, _ *struct{}) (*statusOutput, error) {
 		claim, err := node.Claim(ctx)
 		if err != nil {
@@ -159,6 +189,7 @@ func Routes(r *api.Router, facts system.Facts, node Node) {
 		if r, ok := node.Removal(); ok && claim == system.Unclaimed {
 			out.Removed = &removed{At: r.At, Controller: r.ControllerName}
 		}
+		out.Handover = movingOf(ctx, node)
 		return &statusOutput{Body: out}, nil
 	})
 

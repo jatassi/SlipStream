@@ -19,7 +19,7 @@ func (named) Name(n role.NodeID) string {
 }
 
 func TestStatusWords(t *testing.T) {
-	x := New(Config{Roster: named{roster{holders: []role.NodeID{home, seed}}}, Zone: time.UTC})
+	x := New(Config{Roster: named{roster{holders: []role.NodeID{home, seed}}}, Zone: func() *time.Location { return time.UTC }})
 	at := func(h, m int) time.Time { return time.Date(2026, 3, 1, h, m, 0, 0, time.UTC) }
 	stop := func(c Cause, text string) View {
 		return View{

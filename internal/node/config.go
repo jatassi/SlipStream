@@ -21,6 +21,7 @@ import (
 	"github.com/jatassi/slipstream/internal/files"
 	"github.com/jatassi/slipstream/internal/formats"
 	"github.com/jatassi/slipstream/internal/grabs"
+	"github.com/jatassi/slipstream/internal/handover"
 	"github.com/jatassi/slipstream/internal/health"
 	"github.com/jatassi/slipstream/internal/housekeeping"
 	"github.com/jatassi/slipstream/internal/indexers"
@@ -176,6 +177,7 @@ type TimingsBlock struct {
 	Live          live.Timings           `yaml:"live"`
 	Link          link.Timings           `yaml:"link"`
 	Pairing       pairing.Timings        `yaml:"pairing"`
+	Handover      handover.Timings       `yaml:"handover"`
 	Role          role.Timings           `yaml:"role"`
 	Nodes         nodes.Timings          `yaml:"nodes"`
 	Works         works.Timings          `yaml:"works"`
@@ -280,6 +282,7 @@ func Defaults(types contenttype.Set, kind install.Kind) Config {
 				AwaitDial:     10 * time.Minute,
 			},
 			Pairing:       pairing.DefaultTimings(),
+			Handover:      handover.DefaultTimings(),
 			Role:          role.Timings{RestartMin: time.Second, RestartMax: time.Minute, Beat: 15 * time.Second, Stall: 45 * time.Second, Probe: 10 * time.Minute, Release: 30 * time.Second},
 			Nodes:         nodes.DefaultTimings(),
 			Works:         works.DefaultTimings(),

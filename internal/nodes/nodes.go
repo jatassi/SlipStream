@@ -158,7 +158,16 @@ type Config struct {
 	// Relaying is what the Relay Node node forwards now, false while it
 	// has no figures. It must not block.
 	Relaying func(node ID) (RelayFigures, bool)
-	Log      *slog.Logger
+	// Following pushes the Nodes still to connect through redirector, once
+	// a Write changed its list. It must not block.
+	Following func(redirector ID, remaining []ID)
+	// AddressAt is the Address and the Node its DNS names. Nil is no
+	// Address.
+	AddressAt func(ctx context.Context) (address string, node ID, ok bool, err error)
+	// Clock is this machine's clock's time zone, which an empty Time zone
+	// uses.
+	Clock *time.Location
+	Log   *slog.Logger
 }
 
 var (
@@ -224,6 +233,11 @@ type Service struct {
 	// unknownMu guards unknown.
 	unknownMu sync.Mutex
 	unknown   unknownList
+
+	// generation is nodes_generation's, which only a paused start's
+	// Handover Write raises.
+	generation uint64
+	zone       atomic.Pointer[time.Location]
 }
 
 // tellsQueued is how many superseded claims wait for Run: one per Worker
@@ -350,7 +364,10 @@ func (s *Service) load(ctx context.Context) error {
 		return err
 	}
 	s.superseded.Store(fenced && f.Superseded())
-	return nil
+	if s.generation, _, err = ReadStamp(ctx, s.cfg.Library); err != nil {
+		return err
+	}
+	return s.loadZone(ctx, s.cfg.Library)
 }
 
 // holdControllerRoles ticks every Role the Controller always holds on
@@ -410,8 +427,12 @@ func (s *Service) Remote(node ID) (addr netip.AddrPort, controllerDialed, ok boo
 	return session.Remote, session.Dialed, isLive
 }
 
-// Admit pins every Worker in the roster, tells a key only a tombstone
-// holds that it was removed, and lets any other key only Pair.
+// Generation is the Controller's generation, which each Welcome names.
+func (s *Service) Generation() uint64 { return s.generation }
+
+// Admit pins every Worker in the roster at this Controller's generation,
+// tells a key only a tombstone holds that it was removed, and lets any
+// other key only Pair.
 func (s *Service) Admit(key link.Key) link.Admission {
 	if key == s.cfg.Key {
 		return link.Refused{}
@@ -419,7 +440,7 @@ func (s *Service) Admit(key link.Key) link.Admission {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if _, ok := s.byKey[key]; ok {
-		return link.Pinned{}
+		return link.Pinned{Generation: s.generation}
 	}
 	if s.removed[key] {
 		return link.Removed{}
@@ -773,12 +794,15 @@ type Node struct {
 type Named struct {
 	ID   ID
 	Name string
+	// Key is set by Names alone.
+	Key link.Key
 	// Removed: the Node's row is a tombstone, kept for history.
 	Removed bool
 }
 
-// Names is every live Node's id and name in id order, so the Controller's
-// own row, the first paired, comes first.
+// Names is every live Node's id, name and key in id order. After a
+// change of Controller the Controller's own row needn't come first: find
+// it by key or by Self.
 func Names(ctx context.Context, r storage.Reader[file]) ([]Named, error) {
 	rows, err := db.New(r).ListNodes(ctx)
 	if err != nil {
@@ -786,7 +810,11 @@ func Names(ctx context.Context, r storage.Reader[file]) ([]Named, error) {
 	}
 	out := make([]Named, len(rows))
 	for i, row := range rows {
-		out[i] = Named{ID: row.ID, Name: row.Name}
+		key, err := link.KeyFromBytes(row.PublicKey)
+		if err != nil {
+			return nil, fmt.Errorf("the key of Node %s: %w", row.Name, err)
+		}
+		out[i] = Named{ID: row.ID, Name: row.Name, Key: key}
 	}
 	return out, nil
 }

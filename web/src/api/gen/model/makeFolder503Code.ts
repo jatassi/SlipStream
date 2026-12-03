@@ -1,1 +1,1 @@
-export type MakeFolder503Code = "node_offline";
+export type MakeFolder503Code = "controller_moving" | "node_offline";

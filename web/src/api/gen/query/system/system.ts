@@ -17,6 +17,7 @@ import type {
 
 import type {
   GetHealth500,
+  GetHealth503,
   GetNodeConfig401,
   GetNodeConfig403,
   GetNodeConfig404,
@@ -36,6 +37,7 @@ import type {
   GetSystem403,
   GetSystem409,
   GetSystem500,
+  GetSystem503,
   RestartNode401,
   RestartNode403,
   RestartNode404,
@@ -100,7 +102,7 @@ export const getGetHealthQueryKey = () => {
 
 export const getGetHealthSuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof getHealth>>,
-  TError = ErrorType<GetHealth500>,
+  TError = ErrorType<GetHealth500 | GetHealth503>,
 >(options?: {
   query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getHealth>>, TError, TData>>;
   request?: SecondParameter<typeof apiFetch>;
@@ -124,11 +126,11 @@ export const getGetHealthSuspenseQueryOptions = <
 };
 
 export type GetHealthSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof getHealth>>>;
-export type GetHealthSuspenseQueryError = ErrorType<GetHealth500>;
+export type GetHealthSuspenseQueryError = ErrorType<GetHealth500 | GetHealth503>;
 
 export function useGetHealthSuspense<
   TData = Awaited<ReturnType<typeof getHealth>>,
-  TError = ErrorType<GetHealth500>,
+  TError = ErrorType<GetHealth500 | GetHealth503>,
 >(
   options: {
     query: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getHealth>>, TError, TData>>;
@@ -138,7 +140,7 @@ export function useGetHealthSuspense<
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useGetHealthSuspense<
   TData = Awaited<ReturnType<typeof getHealth>>,
-  TError = ErrorType<GetHealth500>,
+  TError = ErrorType<GetHealth500 | GetHealth503>,
 >(
   options?: {
     query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getHealth>>, TError, TData>>;
@@ -148,7 +150,7 @@ export function useGetHealthSuspense<
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useGetHealthSuspense<
   TData = Awaited<ReturnType<typeof getHealth>>,
-  TError = ErrorType<GetHealth500>,
+  TError = ErrorType<GetHealth500 | GetHealth503>,
 >(
   options?: {
     query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getHealth>>, TError, TData>>;
@@ -162,7 +164,7 @@ export function useGetHealthSuspense<
 
 export function useGetHealthSuspense<
   TData = Awaited<ReturnType<typeof getHealth>>,
-  TError = ErrorType<GetHealth500>,
+  TError = ErrorType<GetHealth500 | GetHealth503>,
 >(
   options?: {
     query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getHealth>>, TError, TData>>;
@@ -886,7 +888,7 @@ export const getGetSystemQueryKey = () => {
 
 export const getGetSystemSuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof getSystem>>,
-  TError = ErrorType<GetSystem401 | GetSystem403 | GetSystem409 | GetSystem500>,
+  TError = ErrorType<GetSystem401 | GetSystem403 | GetSystem409 | GetSystem500 | GetSystem503>,
 >(options?: {
   query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getSystem>>, TError, TData>>;
   request?: SecondParameter<typeof apiFetch>;
@@ -911,12 +913,12 @@ export const getGetSystemSuspenseQueryOptions = <
 
 export type GetSystemSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof getSystem>>>;
 export type GetSystemSuspenseQueryError = ErrorType<
-  GetSystem401 | GetSystem403 | GetSystem409 | GetSystem500
+  GetSystem401 | GetSystem403 | GetSystem409 | GetSystem500 | GetSystem503
 >;
 
 export function useGetSystemSuspense<
   TData = Awaited<ReturnType<typeof getSystem>>,
-  TError = ErrorType<GetSystem401 | GetSystem403 | GetSystem409 | GetSystem500>,
+  TError = ErrorType<GetSystem401 | GetSystem403 | GetSystem409 | GetSystem500 | GetSystem503>,
 >(
   options: {
     query: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getSystem>>, TError, TData>>;
@@ -926,7 +928,7 @@ export function useGetSystemSuspense<
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useGetSystemSuspense<
   TData = Awaited<ReturnType<typeof getSystem>>,
-  TError = ErrorType<GetSystem401 | GetSystem403 | GetSystem409 | GetSystem500>,
+  TError = ErrorType<GetSystem401 | GetSystem403 | GetSystem409 | GetSystem500 | GetSystem503>,
 >(
   options?: {
     query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getSystem>>, TError, TData>>;
@@ -936,7 +938,7 @@ export function useGetSystemSuspense<
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useGetSystemSuspense<
   TData = Awaited<ReturnType<typeof getSystem>>,
-  TError = ErrorType<GetSystem401 | GetSystem403 | GetSystem409 | GetSystem500>,
+  TError = ErrorType<GetSystem401 | GetSystem403 | GetSystem409 | GetSystem500 | GetSystem503>,
 >(
   options?: {
     query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getSystem>>, TError, TData>>;
@@ -950,7 +952,7 @@ export function useGetSystemSuspense<
 
 export function useGetSystemSuspense<
   TData = Awaited<ReturnType<typeof getSystem>>,
-  TError = ErrorType<GetSystem401 | GetSystem403 | GetSystem409 | GetSystem500>,
+  TError = ErrorType<GetSystem401 | GetSystem403 | GetSystem409 | GetSystem500 | GetSystem503>,
 >(
   options?: {
     query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getSystem>>, TError, TData>>;

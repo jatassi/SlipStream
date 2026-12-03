@@ -99,6 +99,92 @@ Every rollback replaces the `update` record with a `restore` at `staged` that ca
 
 On the Controller, after `trial_failed`, `backup_failed` and `not_started`, the From binary records Update failed once its restore finishes, once per version and reason. A start that finds the restore with put-backs left finishes them first (`PutBackLeft`), so a crash at any point of a rollback resumes on one version.
 
+## Handover
+
+A Handover crosses restarts on two machines, so its state is the `handover` op of `lifecycle.json` on each disk. home, the Controller that gives the library, keeps a Sender record, and nas, the paired Node that takes it, keeps a Receiver record. `internal/lifecycle` owns the planned transitions (`lifecycle.SendStep` and `lifecycle.ReceiveStep`), and `internal/handover` owns what a start does with the record (`handover.StartOf`) and the runners that move it (ADR 0036). Every planned write asks the tables first, and a pair they lack is an error. While either record exists, no update, restore, claim or join starts on that machine (`lifecycle_busy`). Every message between the two carries the change's id, and each runner reads its record under its mutex first, so a late message can't move a record it doesn't name.
+
+### The Sender table
+
+The API writes `pausing` and restarts home. A `restarted` row is what a start does with the record it finds.
+
+| From | On | To | Then |
+|---|---|---|---|
+| `pausing` | `restarted` | `freezing` | |
+| `pausing` | `canceled` | `aborted` | restart |
+| `freezing` | `snapshotted`, the `before-handover` Backup is verified | `shipping` | |
+| `freezing` | `failed` or `canceled` | `aborted` | restart |
+| `freezing` | `restarted` | `aborted` | |
+| `shipping` | `staged`, nas answered Staged | `committed`, with the signed notice and the Workers still to follow | |
+| `shipping` | `failed` or `canceled` | `aborted` | restart |
+| `shipping` | `restarted` | `aborted` | |
+| `committed` | `restarted` | `committed` | |
+| `committed` | `swapped`, nas called Swapped or Status answered Swapped | `stepping-down` | restart |
+| `committed` | `took-over`, Status answered TookOver or nas's Following named the id | `stepping-down` | restart |
+| `committed` | `abandon`, the Admin made home the Controller again | `abandoned` | restart |
+| `stepping-down` | `restarted` | the record ends, after the resume's file steps | |
+| `aborted` | `restarted` | `aborted` | |
+| `aborted` | `announced`, "Controller change didn't finish" is recorded and stamped | the record ends | |
+| `abandoned` | `restarted` | `abandoned` | |
+| `abandoned` | `announced` | the record ends | |
+
+`failed` is a Backup that failed, a stall of `timings.handover.stall`, nas refusing the stream or restarting during it, or a staged library that failed nas's checks. The record keeps the reason. A restart at `freezing` or `shipping` is an abort by construction, because the one-time passphrase dies with the process. After `committed`, Cancel answers 409 `handover_committed`.
+
+### The Receiver table
+
+nas's `ShipBegin` handler writes `receiving` once its checks pass.
+
+| From | On | To | Then |
+|---|---|---|---|
+| `receiving` | `stream-checked`, the staged library passed its checks | `staged` | answers Staged |
+| `receiving` | `stream-failed`, `sender-controls` or `restarted` | the record ends, after the staged files are deleted | |
+| `staged` | `committed`, Commit with a notice that verifies under home's key | `swapping` | restart |
+| `staged` | `sender-controls` | the record ends, after the staged files are deleted | |
+| `staged` | `restarted` | `staged` | |
+| `swapping` | `restarted` | `swapping` | |
+| `swapping` | `written`, the Handover Write committed | `swapped` | |
+| `swapping` or `swapped` | `take-over`, the Admin made nas the Controller now | `going` | restart |
+| `swapping` or `swapped` | `sender-controls` | `swapping-back` | restart |
+| `swapped` | `restarted` | `swapped` | |
+| `swapped` | `go`, from Swapped's answer or from home as a Worker | `going` | restart |
+| `going` | `restarted` | the record ends, after the aside pairing.json is deleted | |
+| `swapping-back` | `restarted` | the record ends, after the resume's file steps | |
+
+`sender-controls` is the Discard push, the Abandoned push, a `Controls` answer to Status or Swapped, or a Removed refusal from home. The Handover Write runs once, stamped by `nodes_generation.handover_id`. It raises the Controller generation, fills `nodes_following`, withdraws unused Join Codes, clears nas's own dial rows, sets `nodes.timeZone` when the Admin answered the dialog's Time zone question, and resets every Media Server fallback.
+
+### What a start does with the record
+
+Every start runs `handover.StartOf` on the record it finds, applies the `restarted` row, and runs the row's file steps in the resume, before library.db opens. Each file step reads what exists, so a crash repeats it. A paused half trusts only the peer's key and runs a holder on `role.Detached`, so torrents seed and nothing is applied or acked.
+
+| Record | File steps in the resume | Half | Runner |
+|---|---|---|---|
+| Sender at `pausing` | none | paused | the Sender takes the Backup and ships it |
+| Sender at `freezing` or `shipping` | none | Controller | the release sends Discard, or Abandoned after an Abandon, once, records "Controller change didn't finish" and ends the record |
+| Sender at `committed` | none | paused | the Sender resends Commit and asks Status at each session with nas |
+| Sender at `stepping-down` | pairing.json naming nas, then library.db, library.key, `backup.key`, `backups.json`, the snapshot and the artwork folder are deleted, then the record ends | Worker | none. The Worker sends Go at each session with nas until it answers. |
+| Sender at `aborted` or `abandoned` | none | Controller | the release, as above |
+| Receiver at `receiving` | the staged files are deleted, then the record ends | Worker, or by pairing.json when it is missing or removed | none |
+| Receiver at `staged` | none, or with pairing.json missing or removed, the staged files are deleted and the record ends | Worker | the Receiver asks Status at each session with home |
+| Receiver at `swapping` | the staged files swap in and pairing.json goes aside | paused | the Receiver runs the Handover Write once, then calls Swapped until home answers |
+| Receiver at `swapped` | none | paused | the Receiver calls Swapped and asks Status |
+| Receiver at `going` | the aside pairing.json is deleted, then the record ends | Controller | none |
+| Receiver at `swapping-back` | the swapped-in library and keys are deleted, pairing.json comes back, the staged files are deleted, then the record ends | Worker | none |
+
+Every Worker start also deletes the certificate and artwork rows in local.db. `handover.CrashPoints` lists every file step and every row, and the simulation's crash test runs each one on both machines.
+
+### Status answers
+
+`HandoverPeerService.Status` answers from `handover.StatusOf`, on both paused halves and on every running Controller. Each answer moves only one way for an id, from `Wait` to `Controls` and from `Swapped` to `TookOver`, so a late answer says nothing a fresh one wouldn't.
+
+| The callee has | Answer | The caller does |
+|---|---|---|
+| a Sender record of the id at `pausing` to `committed` | `Wait` | nas at `staged` keeps its files |
+| a Sender record of the id at `aborted` or `abandoned` | `Controls` | nas deletes its staged files, or swaps back from `swapping` or `swapped` |
+| a Receiver record of the id at `swapping` or `swapped` | `Swapped` | home at `committed` steps down |
+| a running Controller stamped with the id and `changed` | `TookOver` | home at `committed` steps down |
+| a running Controller with any other stamp and no live record of the id | `Controls` | nas deletes its staged files or swaps back |
+
+home as a Worker serves no `HandoverPeerService`, so nas at `swapped` gets no answer from it and keeps waiting for Go.
+
 ## Reconciling
 
 One row in library.db, `reconciling_state`, owned by `internal/reconciling`. `reconciling.State` answers `none`, `reconciling` or `superseded`, and every gate reads it in the snapshot of the Write it guards, so it holds across a restart.

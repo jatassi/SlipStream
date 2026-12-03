@@ -22,31 +22,37 @@ import type {
   ContinueReconcilingNode409,
   ContinueReconcilingNode422,
   ContinueReconcilingNode500,
+  ContinueReconcilingNode503,
   ContinueReconcilingRoot401,
   ContinueReconcilingRoot403,
   ContinueReconcilingRoot404,
   ContinueReconcilingRoot409,
   ContinueReconcilingRoot422,
   ContinueReconcilingRoot500,
+  ContinueReconcilingRoot503,
   FinishReconciling401,
   FinishReconciling403,
   FinishReconciling409,
   FinishReconciling500,
+  FinishReconciling503,
   ForgetReconcilingTorrents401,
   ForgetReconcilingTorrents403,
   ForgetReconcilingTorrents404,
   ForgetReconcilingTorrents409,
   ForgetReconcilingTorrents422,
   ForgetReconcilingTorrents500,
+  ForgetReconcilingTorrents503,
   GetReconciling401,
   GetReconciling403,
   GetReconciling409,
   GetReconciling500,
+  GetReconciling503,
   ListReconcilingTorrents401,
   ListReconcilingTorrents403,
   ListReconcilingTorrents409,
   ListReconcilingTorrents422,
   ListReconcilingTorrents500,
+  ListReconcilingTorrents503,
   ListReconcilingTorrentsParams,
   ReaddReconcilingTorrents401,
   ReaddReconcilingTorrents403,
@@ -54,6 +60,7 @@ import type {
   ReaddReconcilingTorrents409,
   ReaddReconcilingTorrents422,
   ReaddReconcilingTorrents500,
+  ReaddReconcilingTorrents503,
   ReconcilingForgetRequest,
   ReconcilingPage,
   ReconcilingReaddRequest,
@@ -66,6 +73,7 @@ import type {
   RehomeReconciling409,
   RehomeReconciling422,
   RehomeReconciling500,
+  RehomeReconciling503,
 } from "../../model";
 
 import { apiFetch } from "../../../fetch.ts";
@@ -110,7 +118,13 @@ export const getGetReconcilingQueryKey = () => {
 
 export const getGetReconcilingSuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof getReconciling>>,
-  TError = ErrorType<GetReconciling401 | GetReconciling403 | GetReconciling409 | GetReconciling500>,
+  TError = ErrorType<
+    | GetReconciling401
+    | GetReconciling403
+    | GetReconciling409
+    | GetReconciling500
+    | GetReconciling503
+  >,
 >(options?: {
   query?: Partial<
     UseSuspenseQueryOptions<Awaited<ReturnType<typeof getReconciling>>, TError, TData>
@@ -139,12 +153,18 @@ export type GetReconcilingSuspenseQueryResult = NonNullable<
   Awaited<ReturnType<typeof getReconciling>>
 >;
 export type GetReconcilingSuspenseQueryError = ErrorType<
-  GetReconciling401 | GetReconciling403 | GetReconciling409 | GetReconciling500
+  GetReconciling401 | GetReconciling403 | GetReconciling409 | GetReconciling500 | GetReconciling503
 >;
 
 export function useGetReconcilingSuspense<
   TData = Awaited<ReturnType<typeof getReconciling>>,
-  TError = ErrorType<GetReconciling401 | GetReconciling403 | GetReconciling409 | GetReconciling500>,
+  TError = ErrorType<
+    | GetReconciling401
+    | GetReconciling403
+    | GetReconciling409
+    | GetReconciling500
+    | GetReconciling503
+  >,
 >(
   options: {
     query: Partial<
@@ -156,7 +176,13 @@ export function useGetReconcilingSuspense<
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useGetReconcilingSuspense<
   TData = Awaited<ReturnType<typeof getReconciling>>,
-  TError = ErrorType<GetReconciling401 | GetReconciling403 | GetReconciling409 | GetReconciling500>,
+  TError = ErrorType<
+    | GetReconciling401
+    | GetReconciling403
+    | GetReconciling409
+    | GetReconciling500
+    | GetReconciling503
+  >,
 >(
   options?: {
     query?: Partial<
@@ -168,7 +194,13 @@ export function useGetReconcilingSuspense<
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useGetReconcilingSuspense<
   TData = Awaited<ReturnType<typeof getReconciling>>,
-  TError = ErrorType<GetReconciling401 | GetReconciling403 | GetReconciling409 | GetReconciling500>,
+  TError = ErrorType<
+    | GetReconciling401
+    | GetReconciling403
+    | GetReconciling409
+    | GetReconciling500
+    | GetReconciling503
+  >,
 >(
   options?: {
     query?: Partial<
@@ -184,7 +216,13 @@ export function useGetReconcilingSuspense<
 
 export function useGetReconcilingSuspense<
   TData = Awaited<ReturnType<typeof getReconciling>>,
-  TError = ErrorType<GetReconciling401 | GetReconciling403 | GetReconciling409 | GetReconciling500>,
+  TError = ErrorType<
+    | GetReconciling401
+    | GetReconciling403
+    | GetReconciling409
+    | GetReconciling500
+    | GetReconciling503
+  >,
 >(
   options?: {
     query?: Partial<
@@ -224,7 +262,11 @@ export const getFinishReconcilingMutationKey = () => ["finishReconciling"] as co
 
 export const getFinishReconcilingMutationOptions = <
   TError = ErrorType<
-    FinishReconciling401 | FinishReconciling403 | FinishReconciling409 | FinishReconciling500
+    | FinishReconciling401
+    | FinishReconciling403
+    | FinishReconciling409
+    | FinishReconciling500
+    | FinishReconciling503
   >,
   TContext = unknown,
 >(options?: {
@@ -255,7 +297,11 @@ export type FinishReconcilingMutationResult = NonNullable<
 >;
 
 export type FinishReconcilingMutationError = ErrorType<
-  FinishReconciling401 | FinishReconciling403 | FinishReconciling409 | FinishReconciling500
+  | FinishReconciling401
+  | FinishReconciling403
+  | FinishReconciling409
+  | FinishReconciling500
+  | FinishReconciling503
 >;
 
 /**
@@ -263,7 +309,11 @@ export type FinishReconcilingMutationError = ErrorType<
  */
 export const useFinishReconciling = <
   TError = ErrorType<
-    FinishReconciling401 | FinishReconciling403 | FinishReconciling409 | FinishReconciling500
+    | FinishReconciling401
+    | FinishReconciling403
+    | FinishReconciling409
+    | FinishReconciling500
+    | FinishReconciling503
   >,
   TContext = unknown,
 >(
@@ -307,6 +357,7 @@ export const getContinueReconcilingNodeMutationOptions = <
     | ContinueReconcilingNode409
     | ContinueReconcilingNode422
     | ContinueReconcilingNode500
+    | ContinueReconcilingNode503
   >,
   TContext = unknown,
 >(options?: {
@@ -353,6 +404,7 @@ export type ContinueReconcilingNodeMutationError = ErrorType<
   | ContinueReconcilingNode409
   | ContinueReconcilingNode422
   | ContinueReconcilingNode500
+  | ContinueReconcilingNode503
 >;
 export type ContinueReconcilingNodeMutationVariables = { nodeId: string };
 
@@ -367,6 +419,7 @@ export const useContinueReconcilingNode = <
     | ContinueReconcilingNode409
     | ContinueReconcilingNode422
     | ContinueReconcilingNode500
+    | ContinueReconcilingNode503
   >,
   TContext = unknown,
 >(
@@ -436,6 +489,7 @@ export const getRehomeReconcilingMutationOptions = <
     | RehomeReconciling409
     | RehomeReconciling422
     | RehomeReconciling500
+    | RehomeReconciling503
   >,
   TContext = unknown,
 >(options?: {
@@ -482,6 +536,7 @@ export type RehomeReconcilingMutationError = ErrorType<
   | RehomeReconciling409
   | RehomeReconciling422
   | RehomeReconciling500
+  | RehomeReconciling503
 >;
 export type RehomeReconcilingMutationVariables = { data: ReconcilingRehomeRequest };
 
@@ -496,6 +551,7 @@ export const useRehomeReconciling = <
     | RehomeReconciling409
     | RehomeReconciling422
     | RehomeReconciling500
+    | RehomeReconciling503
   >,
   TContext = unknown,
 >(
@@ -544,6 +600,7 @@ export const getContinueReconcilingRootMutationOptions = <
     | ContinueReconcilingRoot409
     | ContinueReconcilingRoot422
     | ContinueReconcilingRoot500
+    | ContinueReconcilingRoot503
   >,
   TContext = unknown,
 >(options?: {
@@ -590,6 +647,7 @@ export type ContinueReconcilingRootMutationError = ErrorType<
   | ContinueReconcilingRoot409
   | ContinueReconcilingRoot422
   | ContinueReconcilingRoot500
+  | ContinueReconcilingRoot503
 >;
 export type ContinueReconcilingRootMutationVariables = { rootId: string };
 
@@ -604,6 +662,7 @@ export const useContinueReconcilingRoot = <
     | ContinueReconcilingRoot409
     | ContinueReconcilingRoot422
     | ContinueReconcilingRoot500
+    | ContinueReconcilingRoot503
   >,
   TContext = unknown,
 >(
@@ -666,6 +725,7 @@ export const getListReconcilingTorrentsSuspenseQueryOptions = <
     | ListReconcilingTorrents409
     | ListReconcilingTorrents422
     | ListReconcilingTorrents500
+    | ListReconcilingTorrents503
   >,
 >(
   params?: ListReconcilingTorrentsParams,
@@ -706,6 +766,7 @@ export type ListReconcilingTorrentsSuspenseQueryError = ErrorType<
   | ListReconcilingTorrents409
   | ListReconcilingTorrents422
   | ListReconcilingTorrents500
+  | ListReconcilingTorrents503
 >;
 
 export function useListReconcilingTorrentsSuspense<
@@ -716,6 +777,7 @@ export function useListReconcilingTorrentsSuspense<
     | ListReconcilingTorrents409
     | ListReconcilingTorrents422
     | ListReconcilingTorrents500
+    | ListReconcilingTorrents503
   >,
 >(
   params: undefined | ListReconcilingTorrentsParams,
@@ -735,6 +797,7 @@ export function useListReconcilingTorrentsSuspense<
     | ListReconcilingTorrents409
     | ListReconcilingTorrents422
     | ListReconcilingTorrents500
+    | ListReconcilingTorrents503
   >,
 >(
   params?: ListReconcilingTorrentsParams,
@@ -754,6 +817,7 @@ export function useListReconcilingTorrentsSuspense<
     | ListReconcilingTorrents409
     | ListReconcilingTorrents422
     | ListReconcilingTorrents500
+    | ListReconcilingTorrents503
   >,
 >(
   params?: ListReconcilingTorrentsParams,
@@ -777,6 +841,7 @@ export function useListReconcilingTorrentsSuspense<
     | ListReconcilingTorrents409
     | ListReconcilingTorrents422
     | ListReconcilingTorrents500
+    | ListReconcilingTorrents503
   >,
 >(
   params?: ListReconcilingTorrentsParams,
@@ -846,6 +911,7 @@ export const getForgetReconcilingTorrentsMutationOptions = <
     | ForgetReconcilingTorrents409
     | ForgetReconcilingTorrents422
     | ForgetReconcilingTorrents500
+    | ForgetReconcilingTorrents503
   >,
   TContext = unknown,
 >(options?: {
@@ -892,6 +958,7 @@ export type ForgetReconcilingTorrentsMutationError = ErrorType<
   | ForgetReconcilingTorrents409
   | ForgetReconcilingTorrents422
   | ForgetReconcilingTorrents500
+  | ForgetReconcilingTorrents503
 >;
 export type ForgetReconcilingTorrentsMutationVariables = { data: ReconcilingForgetRequest };
 
@@ -906,6 +973,7 @@ export const useForgetReconcilingTorrents = <
     | ForgetReconcilingTorrents409
     | ForgetReconcilingTorrents422
     | ForgetReconcilingTorrents500
+    | ForgetReconcilingTorrents503
   >,
   TContext = unknown,
 >(
@@ -975,6 +1043,7 @@ export const getReaddReconcilingTorrentsMutationOptions = <
     | ReaddReconcilingTorrents409
     | ReaddReconcilingTorrents422
     | ReaddReconcilingTorrents500
+    | ReaddReconcilingTorrents503
   >,
   TContext = unknown,
 >(options?: {
@@ -1021,6 +1090,7 @@ export type ReaddReconcilingTorrentsMutationError = ErrorType<
   | ReaddReconcilingTorrents409
   | ReaddReconcilingTorrents422
   | ReaddReconcilingTorrents500
+  | ReaddReconcilingTorrents503
 >;
 export type ReaddReconcilingTorrentsMutationVariables = { data: ReconcilingReaddRequest };
 
@@ -1035,6 +1105,7 @@ export const useReaddReconcilingTorrents = <
     | ReaddReconcilingTorrents409
     | ReaddReconcilingTorrents422
     | ReaddReconcilingTorrents500
+    | ReaddReconcilingTorrents503
   >,
   TContext = unknown,
 >(

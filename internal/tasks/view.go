@@ -453,7 +453,7 @@ func (s *Scheduler) sentence(l look, views []View, now time.Time) []Part {
 		if w, ok := s.warning(l, v, now); ok {
 			kind, text := WarningPart, w.Text+"."
 			if v.Last.Result == RunFailed {
-				kind, text = FailurePart, fmt.Sprintf("%s failed at %s.", v.Task.Name, v.Last.Ended.In(s.cfg.Zone).Format("15:04"))
+				kind, text = FailurePart, fmt.Sprintf("%s failed at %s.", v.Task.Name, v.Last.Ended.In(s.cfg.Zone()).Format("15:04"))
 			}
 			parts = append(parts, Part{Kind: kind, Text: text, Href: href(v.Task.ID)})
 		}
@@ -486,7 +486,7 @@ func (s *Scheduler) warning(l look, v View, now time.Time) (Warning, bool) {
 		return Warning{}, false
 	}
 	l2 := latest{result: v.Last.Result, ended: v.Last.Ended, cause: v.Last.Cause}
-	return warn(v.Task, l2, sinceOf(l.rows[v.Task.ID]), s.overdueAfter(l, v), now, s.cfg.Zone)
+	return warn(v.Task, l2, sinceOf(l.rows[v.Task.ID]), s.overdueAfter(l, v), now, s.cfg.Zone())
 }
 
 // nextWarning is the earliest instant after now at which v's warning may
@@ -523,9 +523,10 @@ func (s *Scheduler) Warnings(ctx context.Context) ([]Warning, error) {
 // Zone names the time zone the Maintenance window is kept in: its IANA
 // name, or its abbreviation where the process only knows it as Local.
 func (s *Scheduler) Zone() string {
-	if name := s.cfg.Zone.String(); name != "Local" {
+	zone := s.cfg.Zone()
+	if name := zone.String(); name != "Local" {
 		return name
 	}
-	abbreviation, _ := time.Now().In(s.cfg.Zone).Zone()
+	abbreviation, _ := time.Now().In(zone).Zone()
 	return abbreviation
 }

@@ -70,6 +70,9 @@ type Side struct {
 	// Told hears a pinned peer say this Node was superseded. With none
 	// the Node ignores it.
 	Told func(from link.Key, s link.Superseded)
+	// Redirected hears a pinned peer's notice of this Node's new
+	// Controller. With none the Node ignores it.
+	Redirected func(from link.Key, r link.Redirect)
 }
 
 type Node struct {
@@ -107,6 +110,9 @@ func Start(t testing.TB, nw *fault.Network, name string, addrs []netip.Addr, sid
 	if side.Told == nil {
 		side.Told = func(link.Key, link.Superseded) {}
 	}
+	if side.Redirected == nil {
+		side.Redirected = func(link.Key, link.Redirect) {}
+	}
 	seed := sha256.Sum256([]byte("linktest " + name))
 	key := link.NewPrivateKey(seed)
 	n := &Node{Key: key.Public(), Host: nw.Host(addrs...), Trust: &Trust{}}
@@ -131,6 +137,7 @@ func Start(t testing.TB, nw *fault.Network, name string, addrs []netip.Addr, sid
 		Update:      side.Update,
 		Pair:        side.Pair,
 		Told:        side.Told,
+		Redirected:  side.Redirected,
 		Unknown:     func(link.Key, link.NodeInfo, netip.AddrPort) {},
 		Log:         side.Log,
 	})

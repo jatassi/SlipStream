@@ -21,6 +21,7 @@ import type {
   AddCustomDefinition409,
   AddCustomDefinition422,
   AddCustomDefinition500,
+  AddCustomDefinition503,
   CreateIndexer401,
   CreateIndexer403,
   CreateIndexer404,
@@ -36,12 +37,14 @@ import type {
   DeleteCustomDefinition409,
   DeleteCustomDefinition422,
   DeleteCustomDefinition500,
+  DeleteCustomDefinition503,
   DeleteIndexer401,
   DeleteIndexer403,
   DeleteIndexer404,
   DeleteIndexer409,
   DeleteIndexer422,
   DeleteIndexer500,
+  DeleteIndexer503,
   GetCatalogDefinition401,
   GetCatalogDefinition403,
   GetCatalogDefinition404,
@@ -54,12 +57,14 @@ import type {
   GetChallengeSolver409,
   GetChallengeSolver422,
   GetChallengeSolver500,
+  GetChallengeSolver503,
   GetIndexer401,
   GetIndexer403,
   GetIndexer404,
   GetIndexer409,
   GetIndexer422,
   GetIndexer500,
+  GetIndexer503,
   GetIndexerCaptcha401,
   GetIndexerCaptcha403,
   GetIndexerCaptcha404,
@@ -67,6 +72,7 @@ import type {
   GetIndexerCaptcha422,
   GetIndexerCaptcha500,
   GetIndexerCaptcha502,
+  GetIndexerCaptcha503,
   GetIndexerCaptchaDraft401,
   GetIndexerCaptchaDraft403,
   GetIndexerCaptchaDraft404,
@@ -80,10 +86,12 @@ import type {
   GetIndexerCatalog403,
   GetIndexerCatalog409,
   GetIndexerCatalog500,
+  GetIndexerCatalog503,
   GetIndexerSettings401,
   GetIndexerSettings403,
   GetIndexerSettings409,
   GetIndexerSettings500,
+  GetIndexerSettings503,
   IndexersCaptchaImage,
   IndexersCatalogAddress,
   IndexersCatalogEntry,
@@ -107,22 +115,26 @@ import type {
   ListIndexerQueries409,
   ListIndexerQueries422,
   ListIndexerQueries500,
+  ListIndexerQueries503,
   ListIndexerQueriesParams,
   ListIndexers401,
   ListIndexers403,
   ListIndexers409,
   ListIndexers500,
+  ListIndexers503,
   SetCatalogAddress401,
   SetCatalogAddress403,
   SetCatalogAddress409,
   SetCatalogAddress422,
   SetCatalogAddress500,
+  SetCatalogAddress503,
   SetChallengeSolver401,
   SetChallengeSolver403,
   SetChallengeSolver409,
   SetChallengeSolver422,
   SetChallengeSolver500,
   SetChallengeSolver502,
+  SetChallengeSolver503,
   TestIndexer401,
   TestIndexer403,
   TestIndexer404,
@@ -131,6 +143,7 @@ import type {
   TestIndexer422,
   TestIndexer500,
   TestIndexer502,
+  TestIndexer503,
   TestIndexerDraft401,
   TestIndexerDraft403,
   TestIndexerDraft404,
@@ -148,11 +161,13 @@ import type {
   UpdateIndexer422,
   UpdateIndexer500,
   UpdateIndexer502,
+  UpdateIndexer503,
   UpdateIndexerSettings401,
   UpdateIndexerSettings403,
   UpdateIndexerSettings409,
   UpdateIndexerSettings422,
   UpdateIndexerSettings500,
+  UpdateIndexerSettings503,
 } from "../../model";
 
 import { apiFetch } from "../../../fetch.ts";
@@ -198,7 +213,11 @@ export const getGetIndexerCatalogQueryKey = () => {
 export const getGetIndexerCatalogSuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof getIndexerCatalog>>,
   TError = ErrorType<
-    GetIndexerCatalog401 | GetIndexerCatalog403 | GetIndexerCatalog409 | GetIndexerCatalog500
+    | GetIndexerCatalog401
+    | GetIndexerCatalog403
+    | GetIndexerCatalog409
+    | GetIndexerCatalog500
+    | GetIndexerCatalog503
   >,
 >(options?: {
   query?: Partial<
@@ -228,13 +247,21 @@ export type GetIndexerCatalogSuspenseQueryResult = NonNullable<
   Awaited<ReturnType<typeof getIndexerCatalog>>
 >;
 export type GetIndexerCatalogSuspenseQueryError = ErrorType<
-  GetIndexerCatalog401 | GetIndexerCatalog403 | GetIndexerCatalog409 | GetIndexerCatalog500
+  | GetIndexerCatalog401
+  | GetIndexerCatalog403
+  | GetIndexerCatalog409
+  | GetIndexerCatalog500
+  | GetIndexerCatalog503
 >;
 
 export function useGetIndexerCatalogSuspense<
   TData = Awaited<ReturnType<typeof getIndexerCatalog>>,
   TError = ErrorType<
-    GetIndexerCatalog401 | GetIndexerCatalog403 | GetIndexerCatalog409 | GetIndexerCatalog500
+    | GetIndexerCatalog401
+    | GetIndexerCatalog403
+    | GetIndexerCatalog409
+    | GetIndexerCatalog500
+    | GetIndexerCatalog503
   >,
 >(
   options: {
@@ -248,7 +275,11 @@ export function useGetIndexerCatalogSuspense<
 export function useGetIndexerCatalogSuspense<
   TData = Awaited<ReturnType<typeof getIndexerCatalog>>,
   TError = ErrorType<
-    GetIndexerCatalog401 | GetIndexerCatalog403 | GetIndexerCatalog409 | GetIndexerCatalog500
+    | GetIndexerCatalog401
+    | GetIndexerCatalog403
+    | GetIndexerCatalog409
+    | GetIndexerCatalog500
+    | GetIndexerCatalog503
   >,
 >(
   options?: {
@@ -262,7 +293,11 @@ export function useGetIndexerCatalogSuspense<
 export function useGetIndexerCatalogSuspense<
   TData = Awaited<ReturnType<typeof getIndexerCatalog>>,
   TError = ErrorType<
-    GetIndexerCatalog401 | GetIndexerCatalog403 | GetIndexerCatalog409 | GetIndexerCatalog500
+    | GetIndexerCatalog401
+    | GetIndexerCatalog403
+    | GetIndexerCatalog409
+    | GetIndexerCatalog500
+    | GetIndexerCatalog503
   >,
 >(
   options?: {
@@ -280,7 +315,11 @@ export function useGetIndexerCatalogSuspense<
 export function useGetIndexerCatalogSuspense<
   TData = Awaited<ReturnType<typeof getIndexerCatalog>>,
   TError = ErrorType<
-    GetIndexerCatalog401 | GetIndexerCatalog403 | GetIndexerCatalog409 | GetIndexerCatalog500
+    | GetIndexerCatalog401
+    | GetIndexerCatalog403
+    | GetIndexerCatalog409
+    | GetIndexerCatalog500
+    | GetIndexerCatalog503
   >,
 >(
   options?: {
@@ -348,6 +387,7 @@ export const getSetCatalogAddressMutationOptions = <
     | SetCatalogAddress409
     | SetCatalogAddress422
     | SetCatalogAddress500
+    | SetCatalogAddress503
   >,
   TContext = unknown,
 >(options?: {
@@ -393,6 +433,7 @@ export type SetCatalogAddressMutationError = ErrorType<
   | SetCatalogAddress409
   | SetCatalogAddress422
   | SetCatalogAddress500
+  | SetCatalogAddress503
 >;
 export type SetCatalogAddressMutationVariables = { data: IndexersCatalogAddress };
 
@@ -406,6 +447,7 @@ export const useSetCatalogAddress = <
     | SetCatalogAddress409
     | SetCatalogAddress422
     | SetCatalogAddress500
+    | SetCatalogAddress503
   >,
   TContext = unknown,
 >(
@@ -474,6 +516,7 @@ export const getAddCustomDefinitionMutationOptions = <
     | AddCustomDefinition409
     | AddCustomDefinition422
     | AddCustomDefinition500
+    | AddCustomDefinition503
   >,
   TContext = unknown,
 >(options?: {
@@ -519,6 +562,7 @@ export type AddCustomDefinitionMutationError = ErrorType<
   | AddCustomDefinition409
   | AddCustomDefinition422
   | AddCustomDefinition500
+  | AddCustomDefinition503
 >;
 export type AddCustomDefinitionMutationVariables = { data: IndexersCustomDefinition };
 
@@ -532,6 +576,7 @@ export const useAddCustomDefinition = <
     | AddCustomDefinition409
     | AddCustomDefinition422
     | AddCustomDefinition500
+    | AddCustomDefinition503
   >,
   TContext = unknown,
 >(
@@ -580,6 +625,7 @@ export const getDeleteCustomDefinitionMutationOptions = <
     | DeleteCustomDefinition409
     | DeleteCustomDefinition422
     | DeleteCustomDefinition500
+    | DeleteCustomDefinition503
   >,
   TContext = unknown,
 >(options?: {
@@ -626,6 +672,7 @@ export type DeleteCustomDefinitionMutationError = ErrorType<
   | DeleteCustomDefinition409
   | DeleteCustomDefinition422
   | DeleteCustomDefinition500
+  | DeleteCustomDefinition503
 >;
 export type DeleteCustomDefinitionMutationVariables = { id: string };
 
@@ -640,6 +687,7 @@ export const useDeleteCustomDefinition = <
     | DeleteCustomDefinition409
     | DeleteCustomDefinition422
     | DeleteCustomDefinition500
+    | DeleteCustomDefinition503
   >,
   TContext = unknown,
 >(
@@ -854,7 +902,11 @@ export const getGetIndexerSettingsQueryKey = () => {
 export const getGetIndexerSettingsSuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof getIndexerSettings>>,
   TError = ErrorType<
-    GetIndexerSettings401 | GetIndexerSettings403 | GetIndexerSettings409 | GetIndexerSettings500
+    | GetIndexerSettings401
+    | GetIndexerSettings403
+    | GetIndexerSettings409
+    | GetIndexerSettings500
+    | GetIndexerSettings503
   >,
 >(options?: {
   query?: Partial<
@@ -884,13 +936,21 @@ export type GetIndexerSettingsSuspenseQueryResult = NonNullable<
   Awaited<ReturnType<typeof getIndexerSettings>>
 >;
 export type GetIndexerSettingsSuspenseQueryError = ErrorType<
-  GetIndexerSettings401 | GetIndexerSettings403 | GetIndexerSettings409 | GetIndexerSettings500
+  | GetIndexerSettings401
+  | GetIndexerSettings403
+  | GetIndexerSettings409
+  | GetIndexerSettings500
+  | GetIndexerSettings503
 >;
 
 export function useGetIndexerSettingsSuspense<
   TData = Awaited<ReturnType<typeof getIndexerSettings>>,
   TError = ErrorType<
-    GetIndexerSettings401 | GetIndexerSettings403 | GetIndexerSettings409 | GetIndexerSettings500
+    | GetIndexerSettings401
+    | GetIndexerSettings403
+    | GetIndexerSettings409
+    | GetIndexerSettings500
+    | GetIndexerSettings503
   >,
 >(
   options: {
@@ -904,7 +964,11 @@ export function useGetIndexerSettingsSuspense<
 export function useGetIndexerSettingsSuspense<
   TData = Awaited<ReturnType<typeof getIndexerSettings>>,
   TError = ErrorType<
-    GetIndexerSettings401 | GetIndexerSettings403 | GetIndexerSettings409 | GetIndexerSettings500
+    | GetIndexerSettings401
+    | GetIndexerSettings403
+    | GetIndexerSettings409
+    | GetIndexerSettings500
+    | GetIndexerSettings503
   >,
 >(
   options?: {
@@ -918,7 +982,11 @@ export function useGetIndexerSettingsSuspense<
 export function useGetIndexerSettingsSuspense<
   TData = Awaited<ReturnType<typeof getIndexerSettings>>,
   TError = ErrorType<
-    GetIndexerSettings401 | GetIndexerSettings403 | GetIndexerSettings409 | GetIndexerSettings500
+    | GetIndexerSettings401
+    | GetIndexerSettings403
+    | GetIndexerSettings409
+    | GetIndexerSettings500
+    | GetIndexerSettings503
   >,
 >(
   options?: {
@@ -936,7 +1004,11 @@ export function useGetIndexerSettingsSuspense<
 export function useGetIndexerSettingsSuspense<
   TData = Awaited<ReturnType<typeof getIndexerSettings>>,
   TError = ErrorType<
-    GetIndexerSettings401 | GetIndexerSettings403 | GetIndexerSettings409 | GetIndexerSettings500
+    | GetIndexerSettings401
+    | GetIndexerSettings403
+    | GetIndexerSettings409
+    | GetIndexerSettings500
+    | GetIndexerSettings503
   >,
 >(
   options?: {
@@ -1004,6 +1076,7 @@ export const getUpdateIndexerSettingsMutationOptions = <
     | UpdateIndexerSettings409
     | UpdateIndexerSettings422
     | UpdateIndexerSettings500
+    | UpdateIndexerSettings503
   >,
   TContext = unknown,
 >(options?: {
@@ -1049,6 +1122,7 @@ export type UpdateIndexerSettingsMutationError = ErrorType<
   | UpdateIndexerSettings409
   | UpdateIndexerSettings422
   | UpdateIndexerSettings500
+  | UpdateIndexerSettings503
 >;
 export type UpdateIndexerSettingsMutationVariables = { data: IndexersSettingsChange };
 
@@ -1062,6 +1136,7 @@ export const useUpdateIndexerSettings = <
     | UpdateIndexerSettings409
     | UpdateIndexerSettings422
     | UpdateIndexerSettings500
+    | UpdateIndexerSettings503
   >,
   TContext = unknown,
 >(
@@ -1105,7 +1180,9 @@ export const getListIndexersQueryKey = () => {
 
 export const getListIndexersSuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof listIndexers>>,
-  TError = ErrorType<ListIndexers401 | ListIndexers403 | ListIndexers409 | ListIndexers500>,
+  TError = ErrorType<
+    ListIndexers401 | ListIndexers403 | ListIndexers409 | ListIndexers500 | ListIndexers503
+  >,
 >(options?: {
   query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof listIndexers>>, TError, TData>>;
   request?: SecondParameter<typeof apiFetch>;
@@ -1130,12 +1207,14 @@ export const getListIndexersSuspenseQueryOptions = <
 
 export type ListIndexersSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof listIndexers>>>;
 export type ListIndexersSuspenseQueryError = ErrorType<
-  ListIndexers401 | ListIndexers403 | ListIndexers409 | ListIndexers500
+  ListIndexers401 | ListIndexers403 | ListIndexers409 | ListIndexers500 | ListIndexers503
 >;
 
 export function useListIndexersSuspense<
   TData = Awaited<ReturnType<typeof listIndexers>>,
-  TError = ErrorType<ListIndexers401 | ListIndexers403 | ListIndexers409 | ListIndexers500>,
+  TError = ErrorType<
+    ListIndexers401 | ListIndexers403 | ListIndexers409 | ListIndexers500 | ListIndexers503
+  >,
 >(
   options: {
     query: Partial<
@@ -1147,7 +1226,9 @@ export function useListIndexersSuspense<
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useListIndexersSuspense<
   TData = Awaited<ReturnType<typeof listIndexers>>,
-  TError = ErrorType<ListIndexers401 | ListIndexers403 | ListIndexers409 | ListIndexers500>,
+  TError = ErrorType<
+    ListIndexers401 | ListIndexers403 | ListIndexers409 | ListIndexers500 | ListIndexers503
+  >,
 >(
   options?: {
     query?: Partial<
@@ -1159,7 +1240,9 @@ export function useListIndexersSuspense<
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useListIndexersSuspense<
   TData = Awaited<ReturnType<typeof listIndexers>>,
-  TError = ErrorType<ListIndexers401 | ListIndexers403 | ListIndexers409 | ListIndexers500>,
+  TError = ErrorType<
+    ListIndexers401 | ListIndexers403 | ListIndexers409 | ListIndexers500 | ListIndexers503
+  >,
 >(
   options?: {
     query?: Partial<
@@ -1175,7 +1258,9 @@ export function useListIndexersSuspense<
 
 export function useListIndexersSuspense<
   TData = Awaited<ReturnType<typeof listIndexers>>,
-  TError = ErrorType<ListIndexers401 | ListIndexers403 | ListIndexers409 | ListIndexers500>,
+  TError = ErrorType<
+    ListIndexers401 | ListIndexers403 | ListIndexers409 | ListIndexers500 | ListIndexers503
+  >,
 >(
   options?: {
     query?: Partial<
@@ -1634,6 +1719,7 @@ export const getDeleteIndexerMutationOptions = <
     | DeleteIndexer409
     | DeleteIndexer422
     | DeleteIndexer500
+    | DeleteIndexer503
   >,
   TContext = unknown,
 >(options?: {
@@ -1678,6 +1764,7 @@ export type DeleteIndexerMutationError = ErrorType<
   | DeleteIndexer409
   | DeleteIndexer422
   | DeleteIndexer500
+  | DeleteIndexer503
 >;
 export type DeleteIndexerMutationVariables = { id: string };
 
@@ -1692,6 +1779,7 @@ export const useDeleteIndexer = <
     | DeleteIndexer409
     | DeleteIndexer422
     | DeleteIndexer500
+    | DeleteIndexer503
   >,
   TContext = unknown,
 >(
@@ -1737,7 +1825,13 @@ export const getGetIndexerQueryKey = (id: string) => {
 export const getGetIndexerSuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof getIndexer>>,
   TError = ErrorType<
-    GetIndexer401 | GetIndexer403 | GetIndexer404 | GetIndexer409 | GetIndexer422 | GetIndexer500
+    | GetIndexer401
+    | GetIndexer403
+    | GetIndexer404
+    | GetIndexer409
+    | GetIndexer422
+    | GetIndexer500
+    | GetIndexer503
   >,
 >(
   id: string,
@@ -1766,13 +1860,25 @@ export const getGetIndexerSuspenseQueryOptions = <
 
 export type GetIndexerSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof getIndexer>>>;
 export type GetIndexerSuspenseQueryError = ErrorType<
-  GetIndexer401 | GetIndexer403 | GetIndexer404 | GetIndexer409 | GetIndexer422 | GetIndexer500
+  | GetIndexer401
+  | GetIndexer403
+  | GetIndexer404
+  | GetIndexer409
+  | GetIndexer422
+  | GetIndexer500
+  | GetIndexer503
 >;
 
 export function useGetIndexerSuspense<
   TData = Awaited<ReturnType<typeof getIndexer>>,
   TError = ErrorType<
-    GetIndexer401 | GetIndexer403 | GetIndexer404 | GetIndexer409 | GetIndexer422 | GetIndexer500
+    | GetIndexer401
+    | GetIndexer403
+    | GetIndexer404
+    | GetIndexer409
+    | GetIndexer422
+    | GetIndexer500
+    | GetIndexer503
   >,
 >(
   id: string,
@@ -1785,7 +1891,13 @@ export function useGetIndexerSuspense<
 export function useGetIndexerSuspense<
   TData = Awaited<ReturnType<typeof getIndexer>>,
   TError = ErrorType<
-    GetIndexer401 | GetIndexer403 | GetIndexer404 | GetIndexer409 | GetIndexer422 | GetIndexer500
+    | GetIndexer401
+    | GetIndexer403
+    | GetIndexer404
+    | GetIndexer409
+    | GetIndexer422
+    | GetIndexer500
+    | GetIndexer503
   >,
 >(
   id: string,
@@ -1798,7 +1910,13 @@ export function useGetIndexerSuspense<
 export function useGetIndexerSuspense<
   TData = Awaited<ReturnType<typeof getIndexer>>,
   TError = ErrorType<
-    GetIndexer401 | GetIndexer403 | GetIndexer404 | GetIndexer409 | GetIndexer422 | GetIndexer500
+    | GetIndexer401
+    | GetIndexer403
+    | GetIndexer404
+    | GetIndexer409
+    | GetIndexer422
+    | GetIndexer500
+    | GetIndexer503
   >,
 >(
   id: string,
@@ -1815,7 +1933,13 @@ export function useGetIndexerSuspense<
 export function useGetIndexerSuspense<
   TData = Awaited<ReturnType<typeof getIndexer>>,
   TError = ErrorType<
-    GetIndexer401 | GetIndexer403 | GetIndexer404 | GetIndexer409 | GetIndexer422 | GetIndexer500
+    | GetIndexer401
+    | GetIndexer403
+    | GetIndexer404
+    | GetIndexer409
+    | GetIndexer422
+    | GetIndexer500
+    | GetIndexer503
   >,
 >(
   id: string,
@@ -1886,6 +2010,7 @@ export const getUpdateIndexerMutationOptions = <
     | UpdateIndexer422
     | UpdateIndexer500
     | UpdateIndexer502
+    | UpdateIndexer503
   >,
   TContext = unknown,
 >(options?: {
@@ -1932,6 +2057,7 @@ export type UpdateIndexerMutationError = ErrorType<
   | UpdateIndexer422
   | UpdateIndexer500
   | UpdateIndexer502
+  | UpdateIndexer503
 >;
 export type UpdateIndexerMutationVariables = { id: string; data: IndexersIndexerEdit };
 
@@ -1948,6 +2074,7 @@ export const useUpdateIndexer = <
     | UpdateIndexer422
     | UpdateIndexer500
     | UpdateIndexer502
+    | UpdateIndexer503
   >,
   TContext = unknown,
 >(
@@ -1997,6 +2124,7 @@ export const getGetIndexerCaptchaMutationOptions = <
     | GetIndexerCaptcha422
     | GetIndexerCaptcha500
     | GetIndexerCaptcha502
+    | GetIndexerCaptcha503
   >,
   TContext = unknown,
 >(options?: {
@@ -2044,6 +2172,7 @@ export type GetIndexerCaptchaMutationError = ErrorType<
   | GetIndexerCaptcha422
   | GetIndexerCaptcha500
   | GetIndexerCaptcha502
+  | GetIndexerCaptcha503
 >;
 export type GetIndexerCaptchaMutationVariables = { id: string };
 
@@ -2059,6 +2188,7 @@ export const useGetIndexerCaptcha = <
     | GetIndexerCaptcha422
     | GetIndexerCaptcha500
     | GetIndexerCaptcha502
+    | GetIndexerCaptcha503
   >,
   TContext = unknown,
 >(
@@ -2123,6 +2253,7 @@ export const getListIndexerQueriesSuspenseQueryOptions = <
     | ListIndexerQueries409
     | ListIndexerQueries422
     | ListIndexerQueries500
+    | ListIndexerQueries503
   >,
 >(
   id: string,
@@ -2162,6 +2293,7 @@ export type ListIndexerQueriesSuspenseQueryError = ErrorType<
   | ListIndexerQueries409
   | ListIndexerQueries422
   | ListIndexerQueries500
+  | ListIndexerQueries503
 >;
 
 export function useListIndexerQueriesSuspense<
@@ -2173,6 +2305,7 @@ export function useListIndexerQueriesSuspense<
     | ListIndexerQueries409
     | ListIndexerQueries422
     | ListIndexerQueries500
+    | ListIndexerQueries503
   >,
 >(
   id: string,
@@ -2194,6 +2327,7 @@ export function useListIndexerQueriesSuspense<
     | ListIndexerQueries409
     | ListIndexerQueries422
     | ListIndexerQueries500
+    | ListIndexerQueries503
   >,
 >(
   id: string,
@@ -2215,6 +2349,7 @@ export function useListIndexerQueriesSuspense<
     | ListIndexerQueries409
     | ListIndexerQueries422
     | ListIndexerQueries500
+    | ListIndexerQueries503
   >,
 >(
   id: string,
@@ -2240,6 +2375,7 @@ export function useListIndexerQueriesSuspense<
     | ListIndexerQueries409
     | ListIndexerQueries422
     | ListIndexerQueries500
+    | ListIndexerQueries503
   >,
 >(
   id: string,
@@ -2313,6 +2449,7 @@ export const getTestIndexerMutationOptions = <
     | TestIndexer422
     | TestIndexer500
     | TestIndexer502
+    | TestIndexer503
   >,
   TContext = unknown,
 >(options?: {
@@ -2359,6 +2496,7 @@ export type TestIndexerMutationError = ErrorType<
   | TestIndexer422
   | TestIndexer500
   | TestIndexer502
+  | TestIndexer503
 >;
 export type TestIndexerMutationVariables = { id: string; data?: IndexersTestBody };
 
@@ -2375,6 +2513,7 @@ export const useTestIndexer = <
     | TestIndexer422
     | TestIndexer500
     | TestIndexer502
+    | TestIndexer503
   >,
   TContext = unknown,
 >(
@@ -2425,6 +2564,7 @@ export const getGetChallengeSolverSuspenseQueryOptions = <
     | GetChallengeSolver409
     | GetChallengeSolver422
     | GetChallengeSolver500
+    | GetChallengeSolver503
   >,
 >(
   id: string,
@@ -2462,6 +2602,7 @@ export type GetChallengeSolverSuspenseQueryError = ErrorType<
   | GetChallengeSolver409
   | GetChallengeSolver422
   | GetChallengeSolver500
+  | GetChallengeSolver503
 >;
 
 export function useGetChallengeSolverSuspense<
@@ -2472,6 +2613,7 @@ export function useGetChallengeSolverSuspense<
     | GetChallengeSolver409
     | GetChallengeSolver422
     | GetChallengeSolver500
+    | GetChallengeSolver503
   >,
 >(
   id: string,
@@ -2491,6 +2633,7 @@ export function useGetChallengeSolverSuspense<
     | GetChallengeSolver409
     | GetChallengeSolver422
     | GetChallengeSolver500
+    | GetChallengeSolver503
   >,
 >(
   id: string,
@@ -2510,6 +2653,7 @@ export function useGetChallengeSolverSuspense<
     | GetChallengeSolver409
     | GetChallengeSolver422
     | GetChallengeSolver500
+    | GetChallengeSolver503
   >,
 >(
   id: string,
@@ -2533,6 +2677,7 @@ export function useGetChallengeSolverSuspense<
     | GetChallengeSolver409
     | GetChallengeSolver422
     | GetChallengeSolver500
+    | GetChallengeSolver503
   >,
 >(
   id: string,
@@ -2603,6 +2748,7 @@ export const getSetChallengeSolverMutationOptions = <
     | SetChallengeSolver422
     | SetChallengeSolver500
     | SetChallengeSolver502
+    | SetChallengeSolver503
   >,
   TContext = unknown,
 >(options?: {
@@ -2649,6 +2795,7 @@ export type SetChallengeSolverMutationError = ErrorType<
   | SetChallengeSolver422
   | SetChallengeSolver500
   | SetChallengeSolver502
+  | SetChallengeSolver503
 >;
 export type SetChallengeSolverMutationVariables = { id: string; data: IndexersSolverChange };
 
@@ -2663,6 +2810,7 @@ export const useSetChallengeSolver = <
     | SetChallengeSolver422
     | SetChallengeSolver500
     | SetChallengeSolver502
+    | SetChallengeSolver503
   >,
   TContext = unknown,
 >(

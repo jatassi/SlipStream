@@ -3,6 +3,7 @@ import { useState } from "react";
 import { isProblem } from "../../../../api/errors";
 import type { NodesBoardNode, NodesRoleBoard } from "../../../../api/gen/model";
 import { removeNode } from "../../../../api/gen/query/nodes/nodes";
+import { HandoverTargetPicker } from "../../../../handover/picker";
 import { blocks, heldWords, labelOf, refusedOutcome } from "../../../../nodes/roles";
 import { Button } from "../../../../ui/button";
 import { ConfirmDialog } from "../../../../ui/confirm-dialog";
@@ -21,16 +22,34 @@ const closing = (onClose: () => void) => (open: boolean) => {
   }
 };
 
-/** Why the Controller stays. */
-export const controllerStays = (name: string): string =>
-  `${name} is the Controller and keeps the library, so it can't be removed.`;
+/** Why the Controller stays, and how to remove it while a Worker could take over. */
+export const controllerStays = (name: string, hasLiveWorker: boolean): string =>
+  hasLiveWorker
+    ? `${name} is the Controller and keeps the library, so it can't be removed. To remove it, make another Node the Controller first.`
+    : `${name} is the Controller and keeps the library, so it can't be removed.`;
+
+export const chooseWords = "Choose a Node…";
 
 function ControllerStays({ seat, onClose }: Pick<Props, "seat" | "onClose">) {
+  const [choosing, setChoosing] = useState(false);
+  if (choosing) {
+    return <HandoverTargetPicker onClose={onClose} />;
+  }
   return (
     <Dialog title={`${seat.name} can't be removed`} open onOpenChange={closing(onClose)}>
-      <p className="text-muted">{controllerStays(seat.name)}</p>
-      <div className="mt-6 flex justify-end">
+      <p className="text-muted">{controllerStays(seat.name, seat.hasLiveWorker)}</p>
+      <div className="mt-6 flex justify-end gap-2">
         <Button onClick={onClose}>Close</Button>
+        {seat.hasLiveWorker && (
+          <Button
+            look="primary"
+            onClick={() => {
+              setChoosing(true);
+            }}
+          >
+            {chooseWords}
+          </Button>
+        )}
       </div>
     </Dialog>
   );
@@ -45,10 +64,35 @@ const heldLines = (board: NodesRoleBoard, seat: NodesBoardNode): string[] =>
         ],
   );
 
-function RemoveWords({ name, holds }: { name: string; holds: readonly string[] }) {
+/** What stops working when the Node a Controller change left behind is removed. */
+const removalLines = (board: NodesRoleBoard, seat: NodesBoardNode): string[] => {
+  const controller = board.nodes.find((node) => node.controller)?.name ?? "";
+  const { redirects, address } = seat.warnings;
+  return [
+    ...redirects.map(
+      (worker) =>
+        `${worker} hasn't connected to ${controller} yet and can find it only through ${seat.name}. If you remove ${seat.name}, add ${worker} again with a Join Code.`,
+    ),
+    ...(address === undefined
+      ? []
+      : [
+          `Your Address, ${address}, goes to ${seat.name}. Links in emails, bookmarks and passkeys stop working once ${seat.name} is removed. Change the Address in Settings first.`,
+        ]),
+  ];
+};
+
+function RemoveWords({
+  name,
+  removal,
+  holds,
+}: {
+  name: string;
+  removal: readonly string[];
+  holds: readonly string[];
+}) {
   return (
     <>
-      {holds.map((line) => (
+      {[...removal, ...holds].map((line) => (
         <p key={line} className="text-text">
           {line}
         </p>
@@ -105,7 +149,7 @@ export function RemoveDialog({ board, seat, onClose, onRemoved }: Props) {
         await onRemoved();
       }}
     >
-      <RemoveWords name={seat.name} holds={holds} />
+      <RemoveWords name={seat.name} removal={removalLines(board, seat)} holds={holds} />
     </ConfirmDialog>
   );
 }

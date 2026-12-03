@@ -21,11 +21,13 @@ import type {
   GetHome409,
   GetHome422,
   GetHome500,
+  GetHome503,
   GetHomeParams,
   GetHomeSettings401,
   GetHomeSettings403,
   GetHomeSettings409,
   GetHomeSettings500,
+  GetHomeSettings503,
   HomeSettings,
   HomeSummary,
   SettingsInputBody,
@@ -34,6 +36,7 @@ import type {
   UpdateHomeSettings409,
   UpdateHomeSettings422,
   UpdateHomeSettings500,
+  UpdateHomeSettings503,
 } from "../../model";
 
 import { apiFetch } from "../../../fetch.ts";
@@ -89,7 +92,7 @@ export const getGetHomeQueryKey = (params?: GetHomeParams) => {
 
 export const getGetHomeSuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof getHome>>,
-  TError = ErrorType<GetHome401 | GetHome403 | GetHome409 | GetHome422 | GetHome500>,
+  TError = ErrorType<GetHome401 | GetHome403 | GetHome409 | GetHome422 | GetHome500 | GetHome503>,
 >(
   params: GetHomeParams,
   options?: {
@@ -117,12 +120,12 @@ export const getGetHomeSuspenseQueryOptions = <
 
 export type GetHomeSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof getHome>>>;
 export type GetHomeSuspenseQueryError = ErrorType<
-  GetHome401 | GetHome403 | GetHome409 | GetHome422 | GetHome500
+  GetHome401 | GetHome403 | GetHome409 | GetHome422 | GetHome500 | GetHome503
 >;
 
 export function useGetHomeSuspense<
   TData = Awaited<ReturnType<typeof getHome>>,
-  TError = ErrorType<GetHome401 | GetHome403 | GetHome409 | GetHome422 | GetHome500>,
+  TError = ErrorType<GetHome401 | GetHome403 | GetHome409 | GetHome422 | GetHome500 | GetHome503>,
 >(
   params: GetHomeParams,
   options: {
@@ -133,7 +136,7 @@ export function useGetHomeSuspense<
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useGetHomeSuspense<
   TData = Awaited<ReturnType<typeof getHome>>,
-  TError = ErrorType<GetHome401 | GetHome403 | GetHome409 | GetHome422 | GetHome500>,
+  TError = ErrorType<GetHome401 | GetHome403 | GetHome409 | GetHome422 | GetHome500 | GetHome503>,
 >(
   params: GetHomeParams,
   options?: {
@@ -144,7 +147,7 @@ export function useGetHomeSuspense<
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useGetHomeSuspense<
   TData = Awaited<ReturnType<typeof getHome>>,
-  TError = ErrorType<GetHome401 | GetHome403 | GetHome409 | GetHome422 | GetHome500>,
+  TError = ErrorType<GetHome401 | GetHome403 | GetHome409 | GetHome422 | GetHome500 | GetHome503>,
 >(
   params: GetHomeParams,
   options?: {
@@ -159,7 +162,7 @@ export function useGetHomeSuspense<
 
 export function useGetHomeSuspense<
   TData = Awaited<ReturnType<typeof getHome>>,
-  TError = ErrorType<GetHome401 | GetHome403 | GetHome409 | GetHome422 | GetHome500>,
+  TError = ErrorType<GetHome401 | GetHome403 | GetHome409 | GetHome422 | GetHome500 | GetHome503>,
 >(
   params: GetHomeParams,
   options?: {
@@ -201,7 +204,11 @@ export const getGetHomeSettingsQueryKey = () => {
 export const getGetHomeSettingsSuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof getHomeSettings>>,
   TError = ErrorType<
-    GetHomeSettings401 | GetHomeSettings403 | GetHomeSettings409 | GetHomeSettings500
+    | GetHomeSettings401
+    | GetHomeSettings403
+    | GetHomeSettings409
+    | GetHomeSettings500
+    | GetHomeSettings503
   >,
 >(options?: {
   query?: Partial<
@@ -231,13 +238,21 @@ export type GetHomeSettingsSuspenseQueryResult = NonNullable<
   Awaited<ReturnType<typeof getHomeSettings>>
 >;
 export type GetHomeSettingsSuspenseQueryError = ErrorType<
-  GetHomeSettings401 | GetHomeSettings403 | GetHomeSettings409 | GetHomeSettings500
+  | GetHomeSettings401
+  | GetHomeSettings403
+  | GetHomeSettings409
+  | GetHomeSettings500
+  | GetHomeSettings503
 >;
 
 export function useGetHomeSettingsSuspense<
   TData = Awaited<ReturnType<typeof getHomeSettings>>,
   TError = ErrorType<
-    GetHomeSettings401 | GetHomeSettings403 | GetHomeSettings409 | GetHomeSettings500
+    | GetHomeSettings401
+    | GetHomeSettings403
+    | GetHomeSettings409
+    | GetHomeSettings500
+    | GetHomeSettings503
   >,
 >(
   options: {
@@ -251,7 +266,11 @@ export function useGetHomeSettingsSuspense<
 export function useGetHomeSettingsSuspense<
   TData = Awaited<ReturnType<typeof getHomeSettings>>,
   TError = ErrorType<
-    GetHomeSettings401 | GetHomeSettings403 | GetHomeSettings409 | GetHomeSettings500
+    | GetHomeSettings401
+    | GetHomeSettings403
+    | GetHomeSettings409
+    | GetHomeSettings500
+    | GetHomeSettings503
   >,
 >(
   options?: {
@@ -265,7 +284,11 @@ export function useGetHomeSettingsSuspense<
 export function useGetHomeSettingsSuspense<
   TData = Awaited<ReturnType<typeof getHomeSettings>>,
   TError = ErrorType<
-    GetHomeSettings401 | GetHomeSettings403 | GetHomeSettings409 | GetHomeSettings500
+    | GetHomeSettings401
+    | GetHomeSettings403
+    | GetHomeSettings409
+    | GetHomeSettings500
+    | GetHomeSettings503
   >,
 >(
   options?: {
@@ -283,7 +306,11 @@ export function useGetHomeSettingsSuspense<
 export function useGetHomeSettingsSuspense<
   TData = Awaited<ReturnType<typeof getHomeSettings>>,
   TError = ErrorType<
-    GetHomeSettings401 | GetHomeSettings403 | GetHomeSettings409 | GetHomeSettings500
+    | GetHomeSettings401
+    | GetHomeSettings403
+    | GetHomeSettings409
+    | GetHomeSettings500
+    | GetHomeSettings503
   >,
 >(
   options?: {
@@ -351,6 +378,7 @@ export const getUpdateHomeSettingsMutationOptions = <
     | UpdateHomeSettings409
     | UpdateHomeSettings422
     | UpdateHomeSettings500
+    | UpdateHomeSettings503
   >,
   TContext = unknown,
 >(options?: {
@@ -396,6 +424,7 @@ export type UpdateHomeSettingsMutationError = ErrorType<
   | UpdateHomeSettings409
   | UpdateHomeSettings422
   | UpdateHomeSettings500
+  | UpdateHomeSettings503
 >;
 export type UpdateHomeSettingsMutationVariables = { data: SettingsInputBody };
 
@@ -409,6 +438,7 @@ export const useUpdateHomeSettings = <
     | UpdateHomeSettings409
     | UpdateHomeSettings422
     | UpdateHomeSettings500
+    | UpdateHomeSettings503
   >,
   TContext = unknown,
 >(

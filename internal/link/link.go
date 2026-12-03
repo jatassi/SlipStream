@@ -71,6 +71,10 @@ type Config struct {
 	// answering this Node's Hello or in its own. The link never checks the
 	// proof. It must not block.
 	Told func(from Key, s Superseded)
+	// Redirected hears a pinned peer's notice of this Node's new
+	// Controller, answering this Node's Hello or in its own. The link never
+	// reads the notice. It must not block.
+	Redirected func(from Key, r Redirect)
 	// Unknown is called when a Node whose key this Node doesn't know says
 	// Hello, before it is refused. It must not block.
 	Unknown func(key Key, peer NodeInfo, from netip.AddrPort)

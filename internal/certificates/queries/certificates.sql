@@ -29,3 +29,9 @@ ON CONFLICT (directory) DO NOTHING;
 
 -- name: SetAccountURI :exec
 UPDATE certificates_account SET uri = @uri WHERE directory = @directory;
+
+-- name: DeleteState :exec
+DELETE FROM certificates_state;
+
+-- name: DeleteAccounts :exec
+DELETE FROM certificates_account;

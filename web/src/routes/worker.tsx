@@ -9,6 +9,7 @@ import { requireEntry } from "../session/gate";
 import { EntryPage } from "../shell/entry-page";
 import { Data } from "../ui/data";
 import { Fact, Facts } from "../ui/facts";
+import { useLeaveOnceServed } from "./-setup/leave-once-served";
 import { PairAgain } from "./-setup/pair-again";
 
 export const Route = createFileRoute("/worker")({
@@ -19,6 +20,7 @@ export const Route = createFileRoute("/worker")({
 
 function Worker() {
   const { data } = useGetServingSuspense();
+  useLeaveOnceServed();
   return (
     <EntryPage title="This Node is a Worker. Manage it from its Controller.">
       <Facts look="well">

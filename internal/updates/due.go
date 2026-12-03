@@ -193,7 +193,7 @@ func (w SkipReason) sentence(c *Candidate) string {
 	case SkipReconciling:
 		return "Skipped because " + c.Version.String() + " installs once Reconciling finishes."
 	case SkipBusy:
-		return "Skipped because a restore or an update is already running."
+		return "Skipped because SlipStream is already restoring a Backup, updating or changing the Controller."
 	}
 	return ""
 }

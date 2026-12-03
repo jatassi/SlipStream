@@ -30,10 +30,25 @@ type NodesFence struct {
 	FencedAt  storage.Time
 }
 
+type NodesFollowing struct {
+	NodeID       role.NodeID
+	RedirectorID role.NodeID
+	Generation   int64
+}
+
 type NodesForfeit struct {
 	NodeID     role.NodeID
 	Role       role.Name
 	DeclaredAt storage.Time
+}
+
+type NodesGeneration struct {
+	ID              Singleton
+	Generation      int64
+	HandoverID      *string
+	HandoverOutcome *string
+	AnnounceBy      string
+	AnnounceFrom    role.NodeID
 }
 
 type NodesJoinCode struct {
@@ -67,6 +82,7 @@ type NodesSetting struct {
 	ID                      Singleton
 	JoinCodeLifetimeSeconds *int64
 	OfflineGraceSeconds     *int64
+	TimeZone                string
 }
 
 type NodesSuperseded struct {

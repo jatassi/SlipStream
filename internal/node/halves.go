@@ -26,6 +26,7 @@ import (
 	"github.com/jatassi/slipstream/internal/files"
 	"github.com/jatassi/slipstream/internal/firstrun"
 	"github.com/jatassi/slipstream/internal/grabs"
+	"github.com/jatassi/slipstream/internal/handover"
 	"github.com/jatassi/slipstream/internal/health"
 	"github.com/jatassi/slipstream/internal/history"
 	"github.com/jatassi/slipstream/internal/history/entry"
@@ -36,6 +37,7 @@ import (
 	"github.com/jatassi/slipstream/internal/indexers"
 	"github.com/jatassi/slipstream/internal/jobs"
 	"github.com/jatassi/slipstream/internal/library"
+	"github.com/jatassi/slipstream/internal/lifecycle"
 	"github.com/jatassi/slipstream/internal/link"
 	"github.com/jatassi/slipstream/internal/live"
 	"github.com/jatassi/slipstream/internal/mail"
@@ -58,6 +60,7 @@ import (
 	"github.com/jatassi/slipstream/internal/pb/slipstream/converting/v1/convertingv1connect"
 	dlv1 "github.com/jatassi/slipstream/internal/pb/slipstream/downloading/v1"
 	"github.com/jatassi/slipstream/internal/pb/slipstream/downloading/v1/downloadingv1connect"
+	"github.com/jatassi/slipstream/internal/pb/slipstream/handover/v1/handoverv1connect"
 	"github.com/jatassi/slipstream/internal/pb/slipstream/housekeeping/v1/housekeepingv1connect"
 	linkv1 "github.com/jatassi/slipstream/internal/pb/slipstream/link/v1"
 	"github.com/jatassi/slipstream/internal/pb/slipstream/link/v1/linkv1connect"
@@ -112,12 +115,19 @@ import (
 )
 
 // peers is how the link treats a peer under the Node's claim: whom it
-// admits, and how it answers a Pair.
+// admits, how it answers a Pair, and what it does with a peer's word that
+// a restore or a Controller change replaced its Controller.
 type peers interface {
 	link.Trust
 	Pair(ctx context.Context, peer link.Key, req *linkv1.PairRequest) (*linkv1.PairResponse, error)
 	Told(from link.Key, s link.Superseded)
+	Redirected(from link.Key, r link.Redirect)
 }
+
+// controlPeers is a Controller's peers. A Controller follows no notice.
+type controlPeers struct{ *nodes.Service }
+
+func (controlPeers) Redirected(link.Key, link.Redirect) {}
 
 // half is the claimed part of a running Node. Each Node starts at most one,
 // from Unclaimed or at start, and never restarts it in process.
@@ -201,6 +211,8 @@ type half struct {
 	scratch func(node role.NodeID) *cv1.Volume
 	// serving proxies to the Controller while a Worker holds Serving.
 	serving *serving.Worker
+	// handover is S50 (Handover) on this half.
+	handover *handover.Service
 }
 
 // startController starts the Controller half: the control half, its own
@@ -235,6 +247,7 @@ func (n *Node) startController(ctx context.Context) error {
 		conversionRuns *role.Control[*cv1.Intent, *cv1.Facts, *cv1.Result]
 		certs          *certificates.Certificates
 	)
+	changing := controlHandover{owed: newOwedLists()}
 	scratchOf := func(node role.NodeID) *cv1.Volume {
 		f, _ := conversionRuns.Facts(node)
 		return conversions.ScratchOf(f)
@@ -385,7 +398,7 @@ func (n *Node) startController(ctx context.Context) error {
 		},
 		Touch: func(nodes ...role.NodeID) { linked.Touch(nodes...) },
 		Facts: func(node role.NodeID) (*msv1.Facts, bool) { return linked.Facts(node) },
-		Zone:  n.zone(),
+		Zone:  n.zone,
 		Log:   n.rootLog.With("subsystem", "mediaservers"),
 		Admins: func(ctx context.Context) ([]mail.Address, error) {
 			return identity.EnabledAdminAddresses(ctx, lib.db)
@@ -410,7 +423,7 @@ func (n *Node) startController(ctx context.Context) error {
 		LinkSource:   n.linkSource(),
 		WebPort:      n.webPort,
 		Timings:      n.cfg.Timings.Reachability,
-		Zone:         n.zone(),
+		Zone:         n.zone,
 		Changed:      reachability.ChangedEvent.Bind(n.hub),
 		Now:          time.Now,
 		Relay:        lateRelays{&relays},
@@ -450,7 +463,7 @@ func (n *Node) startController(ctx context.Context) error {
 		Seen:      notifications.SeenEvent.Bind(n.hub),
 		Timings:   n.cfg.Timings.Notifications,
 		Rand:      n.notificationsRand,
-		Zone:      n.zone(),
+		Zone:      n.zone,
 		Log:       n.rootLog.With("subsystem", "notifications"),
 	})
 	n.history = history.New(history.Config{
@@ -480,7 +493,7 @@ func (n *Node) startController(ctx context.Context) error {
 			return v.Name, v.Standing == nodes.InStep
 		},
 		Changed: backups.ChangedEvent.Bind(n.hub),
-		Zone:    n.zone(),
+		Zone:    n.zone,
 	})
 	if err != nil {
 		return err
@@ -544,6 +557,8 @@ func (n *Node) startController(ctx context.Context) error {
 		Relaying:    func(id nodes.ID) (nodes.RelayFigures, bool) { return relayFigures(relayed.Facts(id)) },
 		Paired:      reconciling.Paired,
 		Pending:     reconciling.Pending,
+		Following:   func(redirector nodes.ID, remaining []nodes.ID) { changing.pushFollowing(redirector, remaining) },
+		Clock:       n.clock(),
 		Timings:     n.cfg.Timings.Nodes,
 		Stall:       n.cfg.Timings.Role.Stall,
 		Log:         n.rootLog.With("subsystem", "nodes"),
@@ -551,6 +566,7 @@ func (n *Node) startController(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	n.zoned.Store(side)
 	controls := side.Controls()
 	self := n.key.Public()
 	var holding *role.Holding
@@ -694,7 +710,7 @@ func (n *Node) startController(ctx context.Context) error {
 		RSS: func(ctx context.Context, r storage.Reader[storage.Library]) (time.Duration, bool, error) {
 			return pipeline.RSSIn(ctx, r)
 		},
-		Zone: n.zone(),
+		Zone: n.zone,
 		Log:  n.rootLog.With("subsystem", "indexers"),
 	})
 	goals, err = targets.Open(ctx, targets.Config{
@@ -953,11 +969,12 @@ func (n *Node) startController(ctx context.Context) error {
 		History:     n.history.Recorder("requests", requests.Entries()),
 		Timings:     n.cfg.Timings.Requests,
 		Clock:       n.today,
-		Zone:        n.zone(),
+		Zone:        n.zone,
 		Log:         n.rootLog.With("subsystem", "requests"),
 		ReadHook:    n.env.Test.BeforeRequestsPass,
 	})
 	recorder := n.history.Recorder("updates", updates.Entries())
+	changing.history = n.history.Recorder("handover", handover.Entries())
 	lib.ids.SetGranter(identity.Granters{servers.Granter(), reqs.Granter()})
 	cat.Seal()
 	if upgrader, err = n.startUpdates(ctx, client, updates.Config{
@@ -1024,7 +1041,7 @@ func (n *Node) startController(ctx context.Context) error {
 			Log:      n.rootLog.With("subsystem", "metadata-refresh"),
 		}, found, kept, upgrader), append(append(append(registry.Tasks(), seeding.Task(), servers.RenewalTask(), subtitler.Task(), reach.Task(), certs.Task()), pipeline.Tasks()...), n.env.Test.tasks(started)...)...),
 		Roster:     side,
-		Zone:       n.zone(),
+		Zone:       n.zone,
 		Rand:       n.tasksRand,
 		Hub:        n.hub,
 		Changed:    tasks.ChangedEvent.Bind(n.hub),
@@ -1035,8 +1052,14 @@ func (n *Node) startController(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	changing.n, changing.lib, changing.side, changing.systems, changing.cluster, changing.dispatch = n, lib, side, systems, cluster, dispatch
+	changing.reach, changing.servers, changing.kept, changing.upgrader, changing.certs = reach, servers, kept, upgrader, certs
+	moving := changing.service()
+	handoverv1connect.HandoverService.Mount(dispatch, moving.Node())
+	handoverv1connect.HandoverPeerService.Mount(cluster, moving.Peer())
 	h := &half{
-		self: side.Self(), peers: side, dispatch: dispatch, holding: holding, systems: systems, nodes: side, controls: controls, cluster: cluster, works: tree, metadata: meta, indexers: registry,
+		handover: moving,
+		self:     side.Self(), peers: controlPeers{side}, dispatch: dispatch, holding: holding, systems: systems, nodes: side, controls: controls, cluster: cluster, works: tree, metadata: meta, indexers: registry,
 		trackers: seeding, reconciling: keeper,
 		targets: goals,
 		roots:   homes,
@@ -1112,6 +1135,9 @@ func (n *Node) startController(ctx context.Context) error {
 	n.claimed.Go("notifications", n.notifications.Run)
 	n.claimed.Go("history", n.history.Run)
 	n.claimed.Go("first setup", h.firstRun.Run)
+	changing.run(moving)
+	n.claimed.Go("controller change announce", func(ctx context.Context) error { return n.announceHandover(ctx, h, changing.history) })
+	started.Handover = moving
 	n.env.Test.started(started)
 	return nil
 }
@@ -1456,7 +1482,19 @@ func (n *Node) startUpdates(ctx context.Context, client *http.Client, cfg update
 	return u, nil
 }
 
+// zone is the Node's time zone: the Controller's Time zone setting once
+// its library opens and while it is set, else the machine's clock.
 func (n *Node) zone() *time.Location {
+	if side := n.zoned.Load(); side != nil {
+		if z := side.Zone(); z != nil {
+			return z
+		}
+	}
+	return n.clock()
+}
+
+// clock is the machine's own time zone.
+func (n *Node) clock() *time.Location {
 	if n.env.Zone == nil {
 		return time.Local
 	}
@@ -1591,17 +1629,32 @@ func (n *Node) startWorker(ctx context.Context) error {
 	n.serveSystem(dispatch)
 	networkv1connect.NodeNetworkService.Mount(dispatch, netfacts.NewService(n.network))
 	housekeepingv1connect.HousekeepingService.Mount(dispatch, housekeeping.Service{Local: local})
+	if err := errors.Join(certificates.Forget(ctx, local), artwork.Forget(ctx, local)); err != nil {
+		return err
+	}
+	cfg := n.handoverConfig(rec.NodeID, dispatch, nil)
+	cfg.Pausing, cfg.Redirecting = front.Pausing, side
+	moving := handover.New(cfg)
+	handoverv1connect.HandoverService.Mount(dispatch, moving.Node())
+	var staged *lifecycle.Handover
+	if n.handoverStart.Run == handover.RunStaged {
+		staged = n.handoverOp
+	}
+	receiver := moving.Receiver(staged)
 	n.lockstep.Handle("/", dispatch)
 	changes := make(chan updates.LinkChange)
 	follower := n.newFollower(controller.Key, changes)
-	n.setHalf(&half{self: rec.NodeID, peers: side, dispatch: dispatch, holding: holding, serving: front, copier: copier, follower: follower})
-	n.link.Keep(controller)
+	n.setHalf(&half{self: rec.NodeID, peers: side, dispatch: dispatch, holding: holding, serving: front, copier: copier, follower: follower, handover: moving})
+	n.claimed.Go("handover", receiver.Run)
+	if _, ok := side.Redirects(); ok {
+		n.claimed.Go("controller change redirects", moving.Redirector().Run)
+	}
 	n.claimed.Go("update follow", follower.Run)
 	n.claimed.Go("controller link", func(ctx context.Context) error { return n.feedController(ctx, controller.Key, changes) })
 	n.claimed.Go("pairing", side.Run)
 	n.claimed.Go("superseded", func(ctx context.Context) error { return side.Tell(ctx, n.cfg.Timings.Pairing.SupersededDial) })
 	n.claimed.Go("serving", front.Follow)
-	n.env.Test.started(Half{Link: n.link, Dispatch: dispatch, Local: local, Updating: n.updating})
+	n.env.Test.started(Half{Link: n.link, Dispatch: dispatch, Local: local, Updating: n.updating, Handover: moving})
 	return nil
 }
 
@@ -1899,6 +1952,12 @@ func (p claimPeers) Pair(ctx context.Context, peer link.Key, req *linkv1.PairReq
 func (p claimPeers) Told(from link.Key, s link.Superseded) {
 	if h := p.n.half.Load(); h != nil {
 		h.peers.Told(from, s)
+	}
+}
+
+func (p claimPeers) Redirected(from link.Key, r link.Redirect) {
+	if h := p.n.half.Load(); h != nil {
+		h.peers.Redirected(from, r)
 	}
 }
 

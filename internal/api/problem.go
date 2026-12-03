@@ -102,11 +102,19 @@ func NewWaiting(status int, name, title string) Waiting {
 }
 
 // Until answers c with t as the time to try again.
-func (c Waiting) Until(t time.Time) error {
+func (c Waiting) Until(t time.Time) error { return c.until(t) }
+
+func (c Waiting) until(t time.Time) *explained {
 	return &explained{
 		code: c.Code, at: t, retryAfter: t, carried: t.UTC(),
 		words: func(at string) string { return "Try again at " + at + "." },
 	}
+}
+
+// ServeUntil answers c as the problem with t as the time to try again,
+// in zone, for a handler that is no operation.
+func (c Waiting) ServeUntil(w http.ResponseWriter, t time.Time, zone *time.Location) {
+	writeProblem(w, c.until(t).answer(c.Code, zone))
 }
 
 // On answers c about the request body's member field: the problem's
@@ -133,14 +141,14 @@ type explained struct {
 
 func (e *explained) Error() string {
 	if e.words != nil {
-		return e.code.name + ": " + e.words(TimeWords(e.at, time.Now(), time.Local))
+		return e.code.name + ": " + e.words(TimeWords(e.at, time.Now(), time.UTC))
 	}
 	return e.code.name + ": " + e.detail
 }
 
 // ProblemOf is the problem err answers when it is a code, or a code with
-// its detail, and false for any other error.
-func ProblemOf(err error) (*Problem, bool) {
+// its detail with its times in zone, and false for any other error.
+func ProblemOf(err error, zone *time.Location) (*Problem, bool) {
 	code, isCode := err.(*Code) //nolint:errorlint // a handler returns its code itself, never wrapped
 	var e *explained
 	if x, ok := err.(*explained); ok { //nolint:errorlint // as for a bare code
@@ -149,12 +157,11 @@ func ProblemOf(err error) (*Problem, bool) {
 	if !isCode {
 		return nil, false
 	}
-	p, _ := e.answer(code, time.Local).(*Problem) //nolint:errorlint // answer returns a *Problem
-	return p, true
+	return e.answer(code, zone), true
 }
 
 // answer is the problem e answers, with its detail's times in zone.
-func (e *explained) answer(code *Code, zone *time.Location) error {
+func (e *explained) answer(code *Code, zone *time.Location) *Problem {
 	p := code.problem()
 	if e == nil {
 		return p
@@ -222,6 +229,9 @@ var (
 	// on another machine replaced, but those that say WhileSuperseded, and
 	// every Fenced one.
 	Superseded = NewCode(http.StatusConflict, "superseded", "This Controller was replaced")
+	// ControllerMoving refuses every operation but those that say
+	// WhileMoving while S50 (Handover) pauses this Controller.
+	ControllerMoving = NewWaiting(http.StatusServiceUnavailable, "controller_moving", "SlipStream is restarting on another machine")
 )
 
 var humaStatusCodes = map[int]*Code{
@@ -346,6 +356,9 @@ func writeProblem(w http.ResponseWriter, p *Problem) {
 	body, err := marshal(p)
 	if err != nil {
 		panic(fmt.Sprintf("api: marshal a problem: %v", err))
+	}
+	for name, values := range p.headers {
+		w.Header()[name] = values
 	}
 	w.Header().Set("Content-Type", problemType)
 	w.WriteHeader(p.Status)

@@ -22,12 +22,14 @@ import type {
   CancelGrab409,
   CancelGrab422,
   CancelGrab500,
+  CancelGrab503,
   CancelInputBody,
   CancelQueuedSearches401,
   CancelQueuedSearches403,
   CancelQueuedSearches409,
   CancelQueuedSearches422,
   CancelQueuedSearches500,
+  CancelQueuedSearches503,
   CancelQueuedSearchesParams,
   GetGrab401,
   GetGrab403,
@@ -35,29 +37,34 @@ import type {
   GetGrab409,
   GetGrab422,
   GetGrab500,
+  GetGrab503,
   GetManualSearch401,
   GetManualSearch403,
   GetManualSearch404,
   GetManualSearch409,
   GetManualSearch422,
   GetManualSearch500,
+  GetManualSearch503,
   GetManualSearchParams,
   GetSearchSettings401,
   GetSearchSettings403,
   GetSearchSettings409,
   GetSearchSettings500,
+  GetSearchSettings503,
   GetWorkSearching401,
   GetWorkSearching403,
   GetWorkSearching404,
   GetWorkSearching409,
   GetWorkSearching422,
   GetWorkSearching500,
+  GetWorkSearching503,
   GrabFromManualSearch401,
   GrabFromManualSearch403,
   GrabFromManualSearch404,
   GrabFromManualSearch409,
   GrabFromManualSearch422,
   GrabFromManualSearch500,
+  GrabFromManualSearch503,
   GrabManualInputBody,
   GrabWaiting401,
   GrabWaiting403,
@@ -65,6 +72,7 @@ import type {
   GrabWaiting409,
   GrabWaiting422,
   GrabWaiting500,
+  GrabWaiting503,
   GrabWaitingInputBody,
   GrabsBlocklist,
   GrabsGrab,
@@ -91,17 +99,20 @@ import type {
   ListBlocklist409,
   ListBlocklist422,
   ListBlocklist500,
+  ListBlocklist503,
   ListBlocklistParams,
   ListGrabs401,
   ListGrabs403,
   ListGrabs409,
   ListGrabs500,
+  ListGrabs503,
   ListIndexerGrabs401,
   ListIndexerGrabs403,
   ListIndexerGrabs404,
   ListIndexerGrabs409,
   ListIndexerGrabs422,
   ListIndexerGrabs500,
+  ListIndexerGrabs503,
   ListIndexerGrabsParams,
   ListManualSearchReleases401,
   ListManualSearchReleases403,
@@ -109,48 +120,56 @@ import type {
   ListManualSearchReleases409,
   ListManualSearchReleases422,
   ListManualSearchReleases500,
+  ListManualSearchReleases503,
   ListSearchReleases401,
   ListSearchReleases403,
   ListSearchReleases404,
   ListSearchReleases409,
   ListSearchReleases422,
   ListSearchReleases500,
+  ListSearchReleases503,
   ListSearches401,
   ListSearches403,
   ListSearches404,
   ListSearches409,
   ListSearches422,
   ListSearches500,
+  ListSearches503,
   ListWanted400,
   ListWanted401,
   ListWanted403,
   ListWanted409,
   ListWanted422,
   ListWanted500,
+  ListWanted503,
   ListWantedParams,
   RemoveFromBlocklist401,
   RemoveFromBlocklist403,
   RemoveFromBlocklist409,
   RemoveFromBlocklist422,
   RemoveFromBlocklist500,
+  RemoveFromBlocklist503,
   SearchSettingsInputBody,
   SearchSeveralWorks401,
   SearchSeveralWorks403,
   SearchSeveralWorks409,
   SearchSeveralWorks422,
   SearchSeveralWorks500,
+  SearchSeveralWorks503,
   SearchWork401,
   SearchWork403,
   SearchWork404,
   SearchWork409,
   SearchWork422,
   SearchWork500,
+  SearchWork503,
   SendGrabTo401,
   SendGrabTo403,
   SendGrabTo404,
   SendGrabTo409,
   SendGrabTo422,
   SendGrabTo500,
+  SendGrabTo503,
   SendToInputBody,
   StartManualSearch401,
   StartManualSearch403,
@@ -158,12 +177,14 @@ import type {
   StartManualSearch409,
   StartManualSearch422,
   StartManualSearch500,
+  StartManualSearch503,
   UnblockInputBody,
   UpdateSearchSettings401,
   UpdateSearchSettings403,
   UpdateSearchSettings409,
   UpdateSearchSettings422,
   UpdateSearchSettings500,
+  UpdateSearchSettings503,
 } from "../../model";
 
 import { apiFetch } from "../../../fetch.ts";
@@ -222,7 +243,12 @@ export const getListBlocklistQueryKey = (params?: ListBlocklistParams) => {
 export const getListBlocklistSuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof listBlocklist>>,
   TError = ErrorType<
-    ListBlocklist401 | ListBlocklist403 | ListBlocklist409 | ListBlocklist422 | ListBlocklist500
+    | ListBlocklist401
+    | ListBlocklist403
+    | ListBlocklist409
+    | ListBlocklist422
+    | ListBlocklist500
+    | ListBlocklist503
   >,
 >(
   params?: ListBlocklistParams,
@@ -255,13 +281,23 @@ export type ListBlocklistSuspenseQueryResult = NonNullable<
   Awaited<ReturnType<typeof listBlocklist>>
 >;
 export type ListBlocklistSuspenseQueryError = ErrorType<
-  ListBlocklist401 | ListBlocklist403 | ListBlocklist409 | ListBlocklist422 | ListBlocklist500
+  | ListBlocklist401
+  | ListBlocklist403
+  | ListBlocklist409
+  | ListBlocklist422
+  | ListBlocklist500
+  | ListBlocklist503
 >;
 
 export function useListBlocklistSuspense<
   TData = Awaited<ReturnType<typeof listBlocklist>>,
   TError = ErrorType<
-    ListBlocklist401 | ListBlocklist403 | ListBlocklist409 | ListBlocklist422 | ListBlocklist500
+    | ListBlocklist401
+    | ListBlocklist403
+    | ListBlocklist409
+    | ListBlocklist422
+    | ListBlocklist500
+    | ListBlocklist503
   >,
 >(
   params: undefined | ListBlocklistParams,
@@ -276,7 +312,12 @@ export function useListBlocklistSuspense<
 export function useListBlocklistSuspense<
   TData = Awaited<ReturnType<typeof listBlocklist>>,
   TError = ErrorType<
-    ListBlocklist401 | ListBlocklist403 | ListBlocklist409 | ListBlocklist422 | ListBlocklist500
+    | ListBlocklist401
+    | ListBlocklist403
+    | ListBlocklist409
+    | ListBlocklist422
+    | ListBlocklist500
+    | ListBlocklist503
   >,
 >(
   params?: ListBlocklistParams,
@@ -291,7 +332,12 @@ export function useListBlocklistSuspense<
 export function useListBlocklistSuspense<
   TData = Awaited<ReturnType<typeof listBlocklist>>,
   TError = ErrorType<
-    ListBlocklist401 | ListBlocklist403 | ListBlocklist409 | ListBlocklist422 | ListBlocklist500
+    | ListBlocklist401
+    | ListBlocklist403
+    | ListBlocklist409
+    | ListBlocklist422
+    | ListBlocklist500
+    | ListBlocklist503
   >,
 >(
   params?: ListBlocklistParams,
@@ -310,7 +356,12 @@ export function useListBlocklistSuspense<
 export function useListBlocklistSuspense<
   TData = Awaited<ReturnType<typeof listBlocklist>>,
   TError = ErrorType<
-    ListBlocklist401 | ListBlocklist403 | ListBlocklist409 | ListBlocklist422 | ListBlocklist500
+    | ListBlocklist401
+    | ListBlocklist403
+    | ListBlocklist409
+    | ListBlocklist422
+    | ListBlocklist500
+    | ListBlocklist503
   >,
 >(
   params?: ListBlocklistParams,
@@ -379,6 +430,7 @@ export const getRemoveFromBlocklistMutationOptions = <
     | RemoveFromBlocklist409
     | RemoveFromBlocklist422
     | RemoveFromBlocklist500
+    | RemoveFromBlocklist503
   >,
   TContext = unknown,
 >(options?: {
@@ -424,6 +476,7 @@ export type RemoveFromBlocklistMutationError = ErrorType<
   | RemoveFromBlocklist409
   | RemoveFromBlocklist422
   | RemoveFromBlocklist500
+  | RemoveFromBlocklist503
 >;
 export type RemoveFromBlocklistMutationVariables = { data: UnblockInputBody };
 
@@ -437,6 +490,7 @@ export const useRemoveFromBlocklist = <
     | RemoveFromBlocklist409
     | RemoveFromBlocklist422
     | RemoveFromBlocklist500
+    | RemoveFromBlocklist503
   >,
   TContext = unknown,
 >(
@@ -480,7 +534,7 @@ export const getListGrabsQueryKey = () => {
 
 export const getListGrabsSuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof listGrabs>>,
-  TError = ErrorType<ListGrabs401 | ListGrabs403 | ListGrabs409 | ListGrabs500>,
+  TError = ErrorType<ListGrabs401 | ListGrabs403 | ListGrabs409 | ListGrabs500 | ListGrabs503>,
 >(options?: {
   query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof listGrabs>>, TError, TData>>;
   request?: SecondParameter<typeof apiFetch>;
@@ -505,12 +559,12 @@ export const getListGrabsSuspenseQueryOptions = <
 
 export type ListGrabsSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof listGrabs>>>;
 export type ListGrabsSuspenseQueryError = ErrorType<
-  ListGrabs401 | ListGrabs403 | ListGrabs409 | ListGrabs500
+  ListGrabs401 | ListGrabs403 | ListGrabs409 | ListGrabs500 | ListGrabs503
 >;
 
 export function useListGrabsSuspense<
   TData = Awaited<ReturnType<typeof listGrabs>>,
-  TError = ErrorType<ListGrabs401 | ListGrabs403 | ListGrabs409 | ListGrabs500>,
+  TError = ErrorType<ListGrabs401 | ListGrabs403 | ListGrabs409 | ListGrabs500 | ListGrabs503>,
 >(
   options: {
     query: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof listGrabs>>, TError, TData>>;
@@ -520,7 +574,7 @@ export function useListGrabsSuspense<
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useListGrabsSuspense<
   TData = Awaited<ReturnType<typeof listGrabs>>,
-  TError = ErrorType<ListGrabs401 | ListGrabs403 | ListGrabs409 | ListGrabs500>,
+  TError = ErrorType<ListGrabs401 | ListGrabs403 | ListGrabs409 | ListGrabs500 | ListGrabs503>,
 >(
   options?: {
     query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof listGrabs>>, TError, TData>>;
@@ -530,7 +584,7 @@ export function useListGrabsSuspense<
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useListGrabsSuspense<
   TData = Awaited<ReturnType<typeof listGrabs>>,
-  TError = ErrorType<ListGrabs401 | ListGrabs403 | ListGrabs409 | ListGrabs500>,
+  TError = ErrorType<ListGrabs401 | ListGrabs403 | ListGrabs409 | ListGrabs500 | ListGrabs503>,
 >(
   options?: {
     query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof listGrabs>>, TError, TData>>;
@@ -544,7 +598,7 @@ export function useListGrabsSuspense<
 
 export function useListGrabsSuspense<
   TData = Awaited<ReturnType<typeof listGrabs>>,
-  TError = ErrorType<ListGrabs401 | ListGrabs403 | ListGrabs409 | ListGrabs500>,
+  TError = ErrorType<ListGrabs401 | ListGrabs403 | ListGrabs409 | ListGrabs500 | ListGrabs503>,
 >(
   options?: {
     query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof listGrabs>>, TError, TData>>;
@@ -585,7 +639,9 @@ export const getGetGrabQueryKey = (grabId: string) => {
 
 export const getGetGrabSuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof getGrab>>,
-  TError = ErrorType<GetGrab401 | GetGrab403 | GetGrab404 | GetGrab409 | GetGrab422 | GetGrab500>,
+  TError = ErrorType<
+    GetGrab401 | GetGrab403 | GetGrab404 | GetGrab409 | GetGrab422 | GetGrab500 | GetGrab503
+  >,
 >(
   grabId: string,
   options?: {
@@ -613,12 +669,14 @@ export const getGetGrabSuspenseQueryOptions = <
 
 export type GetGrabSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof getGrab>>>;
 export type GetGrabSuspenseQueryError = ErrorType<
-  GetGrab401 | GetGrab403 | GetGrab404 | GetGrab409 | GetGrab422 | GetGrab500
+  GetGrab401 | GetGrab403 | GetGrab404 | GetGrab409 | GetGrab422 | GetGrab500 | GetGrab503
 >;
 
 export function useGetGrabSuspense<
   TData = Awaited<ReturnType<typeof getGrab>>,
-  TError = ErrorType<GetGrab401 | GetGrab403 | GetGrab404 | GetGrab409 | GetGrab422 | GetGrab500>,
+  TError = ErrorType<
+    GetGrab401 | GetGrab403 | GetGrab404 | GetGrab409 | GetGrab422 | GetGrab500 | GetGrab503
+  >,
 >(
   grabId: string,
   options: {
@@ -629,7 +687,9 @@ export function useGetGrabSuspense<
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useGetGrabSuspense<
   TData = Awaited<ReturnType<typeof getGrab>>,
-  TError = ErrorType<GetGrab401 | GetGrab403 | GetGrab404 | GetGrab409 | GetGrab422 | GetGrab500>,
+  TError = ErrorType<
+    GetGrab401 | GetGrab403 | GetGrab404 | GetGrab409 | GetGrab422 | GetGrab500 | GetGrab503
+  >,
 >(
   grabId: string,
   options?: {
@@ -640,7 +700,9 @@ export function useGetGrabSuspense<
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useGetGrabSuspense<
   TData = Awaited<ReturnType<typeof getGrab>>,
-  TError = ErrorType<GetGrab401 | GetGrab403 | GetGrab404 | GetGrab409 | GetGrab422 | GetGrab500>,
+  TError = ErrorType<
+    GetGrab401 | GetGrab403 | GetGrab404 | GetGrab409 | GetGrab422 | GetGrab500 | GetGrab503
+  >,
 >(
   grabId: string,
   options?: {
@@ -655,7 +717,9 @@ export function useGetGrabSuspense<
 
 export function useGetGrabSuspense<
   TData = Awaited<ReturnType<typeof getGrab>>,
-  TError = ErrorType<GetGrab401 | GetGrab403 | GetGrab404 | GetGrab409 | GetGrab422 | GetGrab500>,
+  TError = ErrorType<
+    GetGrab401 | GetGrab403 | GetGrab404 | GetGrab409 | GetGrab422 | GetGrab500 | GetGrab503
+  >,
 >(
   grabId: string,
   options?: {
@@ -717,7 +781,13 @@ export const getCancelGrabMutationKey = () => ["cancelGrab"] as const;
 
 export const getCancelGrabMutationOptions = <
   TError = ErrorType<
-    CancelGrab401 | CancelGrab403 | CancelGrab404 | CancelGrab409 | CancelGrab422 | CancelGrab500
+    | CancelGrab401
+    | CancelGrab403
+    | CancelGrab404
+    | CancelGrab409
+    | CancelGrab422
+    | CancelGrab500
+    | CancelGrab503
   >,
   TContext = unknown,
 >(options?: {
@@ -756,7 +826,13 @@ export const getCancelGrabMutationOptions = <
 export type CancelGrabMutationResult = NonNullable<Awaited<ReturnType<typeof cancelGrab>>>;
 export type CancelGrabMutationBody = CancelInputBody;
 export type CancelGrabMutationError = ErrorType<
-  CancelGrab401 | CancelGrab403 | CancelGrab404 | CancelGrab409 | CancelGrab422 | CancelGrab500
+  | CancelGrab401
+  | CancelGrab403
+  | CancelGrab404
+  | CancelGrab409
+  | CancelGrab422
+  | CancelGrab500
+  | CancelGrab503
 >;
 export type CancelGrabMutationVariables = { grabId: string; data: CancelInputBody };
 
@@ -765,7 +841,13 @@ export type CancelGrabMutationVariables = { grabId: string; data: CancelInputBod
  */
 export const useCancelGrab = <
   TError = ErrorType<
-    CancelGrab401 | CancelGrab403 | CancelGrab404 | CancelGrab409 | CancelGrab422 | CancelGrab500
+    | CancelGrab401
+    | CancelGrab403
+    | CancelGrab404
+    | CancelGrab409
+    | CancelGrab422
+    | CancelGrab500
+    | CancelGrab503
   >,
   TContext = unknown,
 >(
@@ -830,7 +912,13 @@ export const getSendGrabToMutationKey = () => ["sendGrabTo"] as const;
 
 export const getSendGrabToMutationOptions = <
   TError = ErrorType<
-    SendGrabTo401 | SendGrabTo403 | SendGrabTo404 | SendGrabTo409 | SendGrabTo422 | SendGrabTo500
+    | SendGrabTo401
+    | SendGrabTo403
+    | SendGrabTo404
+    | SendGrabTo409
+    | SendGrabTo422
+    | SendGrabTo500
+    | SendGrabTo503
   >,
   TContext = unknown,
 >(options?: {
@@ -869,7 +957,13 @@ export const getSendGrabToMutationOptions = <
 export type SendGrabToMutationResult = NonNullable<Awaited<ReturnType<typeof sendGrabTo>>>;
 export type SendGrabToMutationBody = SendToInputBody;
 export type SendGrabToMutationError = ErrorType<
-  SendGrabTo401 | SendGrabTo403 | SendGrabTo404 | SendGrabTo409 | SendGrabTo422 | SendGrabTo500
+  | SendGrabTo401
+  | SendGrabTo403
+  | SendGrabTo404
+  | SendGrabTo409
+  | SendGrabTo422
+  | SendGrabTo500
+  | SendGrabTo503
 >;
 export type SendGrabToMutationVariables = { grabId: string; data: SendToInputBody };
 
@@ -878,7 +972,13 @@ export type SendGrabToMutationVariables = { grabId: string; data: SendToInputBod
  */
 export const useSendGrabTo = <
   TError = ErrorType<
-    SendGrabTo401 | SendGrabTo403 | SendGrabTo404 | SendGrabTo409 | SendGrabTo422 | SendGrabTo500
+    | SendGrabTo401
+    | SendGrabTo403
+    | SendGrabTo404
+    | SendGrabTo409
+    | SendGrabTo422
+    | SendGrabTo500
+    | SendGrabTo503
   >,
   TContext = unknown,
 >(
@@ -943,6 +1043,7 @@ export const getListIndexerGrabsSuspenseQueryOptions = <
     | ListIndexerGrabs409
     | ListIndexerGrabs422
     | ListIndexerGrabs500
+    | ListIndexerGrabs503
   >,
 >(
   id: string,
@@ -982,6 +1083,7 @@ export type ListIndexerGrabsSuspenseQueryError = ErrorType<
   | ListIndexerGrabs409
   | ListIndexerGrabs422
   | ListIndexerGrabs500
+  | ListIndexerGrabs503
 >;
 
 export function useListIndexerGrabsSuspense<
@@ -993,6 +1095,7 @@ export function useListIndexerGrabsSuspense<
     | ListIndexerGrabs409
     | ListIndexerGrabs422
     | ListIndexerGrabs500
+    | ListIndexerGrabs503
   >,
 >(
   id: string,
@@ -1014,6 +1117,7 @@ export function useListIndexerGrabsSuspense<
     | ListIndexerGrabs409
     | ListIndexerGrabs422
     | ListIndexerGrabs500
+    | ListIndexerGrabs503
   >,
 >(
   id: string,
@@ -1035,6 +1139,7 @@ export function useListIndexerGrabsSuspense<
     | ListIndexerGrabs409
     | ListIndexerGrabs422
     | ListIndexerGrabs500
+    | ListIndexerGrabs503
   >,
 >(
   id: string,
@@ -1060,6 +1165,7 @@ export function useListIndexerGrabsSuspense<
     | ListIndexerGrabs409
     | ListIndexerGrabs422
     | ListIndexerGrabs500
+    | ListIndexerGrabs503
   >,
 >(
   id: string,
@@ -1120,6 +1226,7 @@ export const getCancelQueuedSearchesMutationOptions = <
     | CancelQueuedSearches409
     | CancelQueuedSearches422
     | CancelQueuedSearches500
+    | CancelQueuedSearches503
   >,
   TContext = unknown,
 >(options?: {
@@ -1165,6 +1272,7 @@ export type CancelQueuedSearchesMutationError = ErrorType<
   | CancelQueuedSearches409
   | CancelQueuedSearches422
   | CancelQueuedSearches500
+  | CancelQueuedSearches503
 >;
 export type CancelQueuedSearchesMutationVariables = { params: CancelQueuedSearchesParams };
 
@@ -1178,6 +1286,7 @@ export const useCancelQueuedSearches = <
     | CancelQueuedSearches409
     | CancelQueuedSearches422
     | CancelQueuedSearches500
+    | CancelQueuedSearches503
   >,
   TContext = unknown,
 >(
@@ -1222,7 +1331,11 @@ export const getGetSearchSettingsQueryKey = () => {
 export const getGetSearchSettingsSuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof getSearchSettings>>,
   TError = ErrorType<
-    GetSearchSettings401 | GetSearchSettings403 | GetSearchSettings409 | GetSearchSettings500
+    | GetSearchSettings401
+    | GetSearchSettings403
+    | GetSearchSettings409
+    | GetSearchSettings500
+    | GetSearchSettings503
   >,
 >(options?: {
   query?: Partial<
@@ -1252,13 +1365,21 @@ export type GetSearchSettingsSuspenseQueryResult = NonNullable<
   Awaited<ReturnType<typeof getSearchSettings>>
 >;
 export type GetSearchSettingsSuspenseQueryError = ErrorType<
-  GetSearchSettings401 | GetSearchSettings403 | GetSearchSettings409 | GetSearchSettings500
+  | GetSearchSettings401
+  | GetSearchSettings403
+  | GetSearchSettings409
+  | GetSearchSettings500
+  | GetSearchSettings503
 >;
 
 export function useGetSearchSettingsSuspense<
   TData = Awaited<ReturnType<typeof getSearchSettings>>,
   TError = ErrorType<
-    GetSearchSettings401 | GetSearchSettings403 | GetSearchSettings409 | GetSearchSettings500
+    | GetSearchSettings401
+    | GetSearchSettings403
+    | GetSearchSettings409
+    | GetSearchSettings500
+    | GetSearchSettings503
   >,
 >(
   options: {
@@ -1272,7 +1393,11 @@ export function useGetSearchSettingsSuspense<
 export function useGetSearchSettingsSuspense<
   TData = Awaited<ReturnType<typeof getSearchSettings>>,
   TError = ErrorType<
-    GetSearchSettings401 | GetSearchSettings403 | GetSearchSettings409 | GetSearchSettings500
+    | GetSearchSettings401
+    | GetSearchSettings403
+    | GetSearchSettings409
+    | GetSearchSettings500
+    | GetSearchSettings503
   >,
 >(
   options?: {
@@ -1286,7 +1411,11 @@ export function useGetSearchSettingsSuspense<
 export function useGetSearchSettingsSuspense<
   TData = Awaited<ReturnType<typeof getSearchSettings>>,
   TError = ErrorType<
-    GetSearchSettings401 | GetSearchSettings403 | GetSearchSettings409 | GetSearchSettings500
+    | GetSearchSettings401
+    | GetSearchSettings403
+    | GetSearchSettings409
+    | GetSearchSettings500
+    | GetSearchSettings503
   >,
 >(
   options?: {
@@ -1304,7 +1433,11 @@ export function useGetSearchSettingsSuspense<
 export function useGetSearchSettingsSuspense<
   TData = Awaited<ReturnType<typeof getSearchSettings>>,
   TError = ErrorType<
-    GetSearchSettings401 | GetSearchSettings403 | GetSearchSettings409 | GetSearchSettings500
+    | GetSearchSettings401
+    | GetSearchSettings403
+    | GetSearchSettings409
+    | GetSearchSettings500
+    | GetSearchSettings503
   >,
 >(
   options?: {
@@ -1372,6 +1505,7 @@ export const getUpdateSearchSettingsMutationOptions = <
     | UpdateSearchSettings409
     | UpdateSearchSettings422
     | UpdateSearchSettings500
+    | UpdateSearchSettings503
   >,
   TContext = unknown,
 >(options?: {
@@ -1417,6 +1551,7 @@ export type UpdateSearchSettingsMutationError = ErrorType<
   | UpdateSearchSettings409
   | UpdateSearchSettings422
   | UpdateSearchSettings500
+  | UpdateSearchSettings503
 >;
 export type UpdateSearchSettingsMutationVariables = { data: SearchSettingsInputBody };
 
@@ -1430,6 +1565,7 @@ export const useUpdateSearchSettings = <
     | UpdateSearchSettings409
     | UpdateSearchSettings422
     | UpdateSearchSettings500
+    | UpdateSearchSettings503
   >,
   TContext = unknown,
 >(
@@ -1481,6 +1617,7 @@ export const getListSearchReleasesSuspenseQueryOptions = <
     | ListSearchReleases409
     | ListSearchReleases422
     | ListSearchReleases500
+    | ListSearchReleases503
   >,
 >(
   searchId: string,
@@ -1519,6 +1656,7 @@ export type ListSearchReleasesSuspenseQueryError = ErrorType<
   | ListSearchReleases409
   | ListSearchReleases422
   | ListSearchReleases500
+  | ListSearchReleases503
 >;
 
 export function useListSearchReleasesSuspense<
@@ -1530,6 +1668,7 @@ export function useListSearchReleasesSuspense<
     | ListSearchReleases409
     | ListSearchReleases422
     | ListSearchReleases500
+    | ListSearchReleases503
   >,
 >(
   searchId: string,
@@ -1550,6 +1689,7 @@ export function useListSearchReleasesSuspense<
     | ListSearchReleases409
     | ListSearchReleases422
     | ListSearchReleases500
+    | ListSearchReleases503
   >,
 >(
   searchId: string,
@@ -1570,6 +1710,7 @@ export function useListSearchReleasesSuspense<
     | ListSearchReleases409
     | ListSearchReleases422
     | ListSearchReleases500
+    | ListSearchReleases503
   >,
 >(
   searchId: string,
@@ -1594,6 +1735,7 @@ export function useListSearchReleasesSuspense<
     | ListSearchReleases409
     | ListSearchReleases422
     | ListSearchReleases500
+    | ListSearchReleases503
   >,
 >(
   searchId: string,
@@ -1649,7 +1791,13 @@ export const getListWantedQueryKey = (params?: ListWantedParams) => {
 export const getListWantedSuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof listWanted>>,
   TError = ErrorType<
-    ListWanted400 | ListWanted401 | ListWanted403 | ListWanted409 | ListWanted422 | ListWanted500
+    | ListWanted400
+    | ListWanted401
+    | ListWanted403
+    | ListWanted409
+    | ListWanted422
+    | ListWanted500
+    | ListWanted503
   >,
 >(
   params?: ListWantedParams,
@@ -1678,13 +1826,25 @@ export const getListWantedSuspenseQueryOptions = <
 
 export type ListWantedSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof listWanted>>>;
 export type ListWantedSuspenseQueryError = ErrorType<
-  ListWanted400 | ListWanted401 | ListWanted403 | ListWanted409 | ListWanted422 | ListWanted500
+  | ListWanted400
+  | ListWanted401
+  | ListWanted403
+  | ListWanted409
+  | ListWanted422
+  | ListWanted500
+  | ListWanted503
 >;
 
 export function useListWantedSuspense<
   TData = Awaited<ReturnType<typeof listWanted>>,
   TError = ErrorType<
-    ListWanted400 | ListWanted401 | ListWanted403 | ListWanted409 | ListWanted422 | ListWanted500
+    | ListWanted400
+    | ListWanted401
+    | ListWanted403
+    | ListWanted409
+    | ListWanted422
+    | ListWanted500
+    | ListWanted503
   >,
 >(
   params: undefined | ListWantedParams,
@@ -1697,7 +1857,13 @@ export function useListWantedSuspense<
 export function useListWantedSuspense<
   TData = Awaited<ReturnType<typeof listWanted>>,
   TError = ErrorType<
-    ListWanted400 | ListWanted401 | ListWanted403 | ListWanted409 | ListWanted422 | ListWanted500
+    | ListWanted400
+    | ListWanted401
+    | ListWanted403
+    | ListWanted409
+    | ListWanted422
+    | ListWanted500
+    | ListWanted503
   >,
 >(
   params?: ListWantedParams,
@@ -1710,7 +1876,13 @@ export function useListWantedSuspense<
 export function useListWantedSuspense<
   TData = Awaited<ReturnType<typeof listWanted>>,
   TError = ErrorType<
-    ListWanted400 | ListWanted401 | ListWanted403 | ListWanted409 | ListWanted422 | ListWanted500
+    | ListWanted400
+    | ListWanted401
+    | ListWanted403
+    | ListWanted409
+    | ListWanted422
+    | ListWanted500
+    | ListWanted503
   >,
 >(
   params?: ListWantedParams,
@@ -1727,7 +1899,13 @@ export function useListWantedSuspense<
 export function useListWantedSuspense<
   TData = Awaited<ReturnType<typeof listWanted>>,
   TError = ErrorType<
-    ListWanted400 | ListWanted401 | ListWanted403 | ListWanted409 | ListWanted422 | ListWanted500
+    | ListWanted400
+    | ListWanted401
+    | ListWanted403
+    | ListWanted409
+    | ListWanted422
+    | ListWanted500
+    | ListWanted503
   >,
 >(
   params?: ListWantedParams,
@@ -1794,6 +1972,7 @@ export const getSearchSeveralWorksMutationOptions = <
     | SearchSeveralWorks409
     | SearchSeveralWorks422
     | SearchSeveralWorks500
+    | SearchSeveralWorks503
   >,
   TContext = unknown,
 >(options?: {
@@ -1839,6 +2018,7 @@ export type SearchSeveralWorksMutationError = ErrorType<
   | SearchSeveralWorks409
   | SearchSeveralWorks422
   | SearchSeveralWorks500
+  | SearchSeveralWorks503
 >;
 export type SearchSeveralWorksMutationVariables = { data: GrabsSeveralBody };
 
@@ -1852,6 +2032,7 @@ export const useSearchSeveralWorks = <
     | SearchSeveralWorks409
     | SearchSeveralWorks422
     | SearchSeveralWorks500
+    | SearchSeveralWorks503
   >,
   TContext = unknown,
 >(
@@ -1916,6 +2097,7 @@ export const getGetManualSearchSuspenseQueryOptions = <
     | GetManualSearch409
     | GetManualSearch422
     | GetManualSearch500
+    | GetManualSearch503
   >,
 >(
   workId: string,
@@ -1955,6 +2137,7 @@ export type GetManualSearchSuspenseQueryError = ErrorType<
   | GetManualSearch409
   | GetManualSearch422
   | GetManualSearch500
+  | GetManualSearch503
 >;
 
 export function useGetManualSearchSuspense<
@@ -1966,6 +2149,7 @@ export function useGetManualSearchSuspense<
     | GetManualSearch409
     | GetManualSearch422
     | GetManualSearch500
+    | GetManualSearch503
   >,
 >(
   workId: string,
@@ -1987,6 +2171,7 @@ export function useGetManualSearchSuspense<
     | GetManualSearch409
     | GetManualSearch422
     | GetManualSearch500
+    | GetManualSearch503
   >,
 >(
   workId: string,
@@ -2008,6 +2193,7 @@ export function useGetManualSearchSuspense<
     | GetManualSearch409
     | GetManualSearch422
     | GetManualSearch500
+    | GetManualSearch503
   >,
 >(
   workId: string,
@@ -2033,6 +2219,7 @@ export function useGetManualSearchSuspense<
     | GetManualSearch409
     | GetManualSearch422
     | GetManualSearch500
+    | GetManualSearch503
   >,
 >(
   workId: string,
@@ -2104,6 +2291,7 @@ export const getStartManualSearchMutationOptions = <
     | StartManualSearch409
     | StartManualSearch422
     | StartManualSearch500
+    | StartManualSearch503
   >,
   TContext = unknown,
 >(options?: {
@@ -2150,6 +2338,7 @@ export type StartManualSearchMutationError = ErrorType<
   | StartManualSearch409
   | StartManualSearch422
   | StartManualSearch500
+  | StartManualSearch503
 >;
 export type StartManualSearchMutationVariables = { workId: string; data?: GrabsStartManual };
 
@@ -2164,6 +2353,7 @@ export const useStartManualSearch = <
     | StartManualSearch409
     | StartManualSearch422
     | StartManualSearch500
+    | StartManualSearch503
   >,
   TContext = unknown,
 >(
@@ -2234,6 +2424,7 @@ export const getGrabFromManualSearchMutationOptions = <
     | GrabFromManualSearch409
     | GrabFromManualSearch422
     | GrabFromManualSearch500
+    | GrabFromManualSearch503
   >,
   TContext = unknown,
 >(options?: {
@@ -2280,6 +2471,7 @@ export type GrabFromManualSearchMutationError = ErrorType<
   | GrabFromManualSearch409
   | GrabFromManualSearch422
   | GrabFromManualSearch500
+  | GrabFromManualSearch503
 >;
 export type GrabFromManualSearchMutationVariables = { workId: string; data: GrabManualInputBody };
 
@@ -2294,6 +2486,7 @@ export const useGrabFromManualSearch = <
     | GrabFromManualSearch409
     | GrabFromManualSearch422
     | GrabFromManualSearch500
+    | GrabFromManualSearch503
   >,
   TContext = unknown,
 >(
@@ -2345,6 +2538,7 @@ export const getListManualSearchReleasesSuspenseQueryOptions = <
     | ListManualSearchReleases409
     | ListManualSearchReleases422
     | ListManualSearchReleases500
+    | ListManualSearchReleases503
   >,
 >(
   workId: string,
@@ -2386,6 +2580,7 @@ export type ListManualSearchReleasesSuspenseQueryError = ErrorType<
   | ListManualSearchReleases409
   | ListManualSearchReleases422
   | ListManualSearchReleases500
+  | ListManualSearchReleases503
 >;
 
 export function useListManualSearchReleasesSuspense<
@@ -2397,6 +2592,7 @@ export function useListManualSearchReleasesSuspense<
     | ListManualSearchReleases409
     | ListManualSearchReleases422
     | ListManualSearchReleases500
+    | ListManualSearchReleases503
   >,
 >(
   workId: string,
@@ -2417,6 +2613,7 @@ export function useListManualSearchReleasesSuspense<
     | ListManualSearchReleases409
     | ListManualSearchReleases422
     | ListManualSearchReleases500
+    | ListManualSearchReleases503
   >,
 >(
   workId: string,
@@ -2437,6 +2634,7 @@ export function useListManualSearchReleasesSuspense<
     | ListManualSearchReleases409
     | ListManualSearchReleases422
     | ListManualSearchReleases500
+    | ListManualSearchReleases503
   >,
 >(
   workId: string,
@@ -2461,6 +2659,7 @@ export function useListManualSearchReleasesSuspense<
     | ListManualSearchReleases409
     | ListManualSearchReleases422
     | ListManualSearchReleases500
+    | ListManualSearchReleases503
   >,
 >(
   workId: string,
@@ -2525,7 +2724,13 @@ export const getSearchWorkMutationKey = () => ["searchWork"] as const;
 
 export const getSearchWorkMutationOptions = <
   TError = ErrorType<
-    SearchWork401 | SearchWork403 | SearchWork404 | SearchWork409 | SearchWork422 | SearchWork500
+    | SearchWork401
+    | SearchWork403
+    | SearchWork404
+    | SearchWork409
+    | SearchWork422
+    | SearchWork500
+    | SearchWork503
   >,
   TContext = unknown,
 >(options?: {
@@ -2564,7 +2769,13 @@ export const getSearchWorkMutationOptions = <
 export type SearchWorkMutationResult = NonNullable<Awaited<ReturnType<typeof searchWork>>>;
 export type SearchWorkMutationBody = GrabsSearchScope | undefined;
 export type SearchWorkMutationError = ErrorType<
-  SearchWork401 | SearchWork403 | SearchWork404 | SearchWork409 | SearchWork422 | SearchWork500
+  | SearchWork401
+  | SearchWork403
+  | SearchWork404
+  | SearchWork409
+  | SearchWork422
+  | SearchWork500
+  | SearchWork503
 >;
 export type SearchWorkMutationVariables = { workId: string; data?: GrabsSearchScope };
 
@@ -2573,7 +2784,13 @@ export type SearchWorkMutationVariables = { workId: string; data?: GrabsSearchSc
  */
 export const useSearchWork = <
   TError = ErrorType<
-    SearchWork401 | SearchWork403 | SearchWork404 | SearchWork409 | SearchWork422 | SearchWork500
+    | SearchWork401
+    | SearchWork403
+    | SearchWork404
+    | SearchWork409
+    | SearchWork422
+    | SearchWork500
+    | SearchWork503
   >,
   TContext = unknown,
 >(
@@ -2625,6 +2842,7 @@ export const getListSearchesSuspenseQueryOptions = <
     | ListSearches409
     | ListSearches422
     | ListSearches500
+    | ListSearches503
   >,
 >(
   workId: string,
@@ -2661,6 +2879,7 @@ export type ListSearchesSuspenseQueryError = ErrorType<
   | ListSearches409
   | ListSearches422
   | ListSearches500
+  | ListSearches503
 >;
 
 export function useListSearchesSuspense<
@@ -2672,6 +2891,7 @@ export function useListSearchesSuspense<
     | ListSearches409
     | ListSearches422
     | ListSearches500
+    | ListSearches503
   >,
 >(
   workId: string,
@@ -2692,6 +2912,7 @@ export function useListSearchesSuspense<
     | ListSearches409
     | ListSearches422
     | ListSearches500
+    | ListSearches503
   >,
 >(
   workId: string,
@@ -2712,6 +2933,7 @@ export function useListSearchesSuspense<
     | ListSearches409
     | ListSearches422
     | ListSearches500
+    | ListSearches503
   >,
 >(
   workId: string,
@@ -2736,6 +2958,7 @@ export function useListSearchesSuspense<
     | ListSearches409
     | ListSearches422
     | ListSearches500
+    | ListSearches503
   >,
 >(
   workId: string,
@@ -2787,6 +3010,7 @@ export const getGetWorkSearchingSuspenseQueryOptions = <
     | GetWorkSearching409
     | GetWorkSearching422
     | GetWorkSearching500
+    | GetWorkSearching503
   >,
 >(
   workId: string,
@@ -2825,6 +3049,7 @@ export type GetWorkSearchingSuspenseQueryError = ErrorType<
   | GetWorkSearching409
   | GetWorkSearching422
   | GetWorkSearching500
+  | GetWorkSearching503
 >;
 
 export function useGetWorkSearchingSuspense<
@@ -2836,6 +3061,7 @@ export function useGetWorkSearchingSuspense<
     | GetWorkSearching409
     | GetWorkSearching422
     | GetWorkSearching500
+    | GetWorkSearching503
   >,
 >(
   workId: string,
@@ -2856,6 +3082,7 @@ export function useGetWorkSearchingSuspense<
     | GetWorkSearching409
     | GetWorkSearching422
     | GetWorkSearching500
+    | GetWorkSearching503
   >,
 >(
   workId: string,
@@ -2876,6 +3103,7 @@ export function useGetWorkSearchingSuspense<
     | GetWorkSearching409
     | GetWorkSearching422
     | GetWorkSearching500
+    | GetWorkSearching503
   >,
 >(
   workId: string,
@@ -2900,6 +3128,7 @@ export function useGetWorkSearchingSuspense<
     | GetWorkSearching409
     | GetWorkSearching422
     | GetWorkSearching500
+    | GetWorkSearching503
   >,
 >(
   workId: string,
@@ -2970,6 +3199,7 @@ export const getGrabWaitingMutationOptions = <
     | GrabWaiting409
     | GrabWaiting422
     | GrabWaiting500
+    | GrabWaiting503
   >,
   TContext = unknown,
 >(options?: {
@@ -3014,6 +3244,7 @@ export type GrabWaitingMutationError = ErrorType<
   | GrabWaiting409
   | GrabWaiting422
   | GrabWaiting500
+  | GrabWaiting503
 >;
 export type GrabWaitingMutationVariables = { workId: string; data: GrabWaitingInputBody };
 
@@ -3028,6 +3259,7 @@ export const useGrabWaiting = <
     | GrabWaiting409
     | GrabWaiting422
     | GrabWaiting500
+    | GrabWaiting503
   >,
   TContext = unknown,
 >(

@@ -90,7 +90,7 @@ func newCatalogWorld(t *testing.T) *catalogWorld {
 		Endpoints:   indexers.Endpoints{Catalog: endpoint.MustParseURL(f.Address.URL(catalog.Base))},
 		CatalogNext: func(context.Context) (time.Time, error) { return nextRefresh, nil },
 		Changed:     discard[indexers.Changed]{}, Status: discard[indexers.StatusChanged]{}, Trackers: discard[indexers.TrackerChanged]{}, Catalogs: discard[indexers.CatalogChanged]{},
-		Timings: indexers.DefaultTimings(), Zone: time.UTC, Log: slog.New(slog.DiscardHandler),
+		Timings: indexers.DefaultTimings(), Zone: func() *time.Location { return time.UTC }, Log: slog.New(slog.DiscardHandler),
 	})
 	err := w.lib.Write(t.Context(), func(ctx context.Context, tx *storage.Tx[storage.Library]) error {
 		return nodestest.Insert(ctx, tx, w.home, "home")
