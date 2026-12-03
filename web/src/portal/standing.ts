@@ -136,7 +136,7 @@ export function standingOfRequest(r: RequestsMemberRequest): Standing {
   return {
     workId: r.workId,
     availability,
-    ready: { levels: [], items: 0 },
+    ready: { levels: [], items: 0, playable: 0, released: 0 },
     unreleased: r.unreleased,
     releaseDay: r.releaseDay,
     request: brief,

@@ -28,7 +28,7 @@ const brief = (over: Partial<RequestsBrief>): RequestsBrief => ({
 const standing = (over: Partial<RequestsStanding>): RequestsStanding => ({
   workId: "w1",
   availability: "none",
-  ready: { levels: [], items: 0 },
+  ready: { levels: [], items: 0, playable: 0, released: 0 },
   unreleased: false,
   releaseDay: null,
   request: null,
@@ -62,12 +62,14 @@ const own = (over: Partial<RequestsMemberRequest>): MineIndex =>
         requester: "Sam",
         mine: true,
         following: false,
+        approval: null,
+        deniedBy: null,
         ...over,
       },
     ],
   ]);
 
-const ready = { levels: [{ key: "v1", label: "Volume 1", number: 1 }], items: 0 };
+const ready = { levels: [{ key: "v1", label: "Volume 1", number: 1 }], items: 0, playable: 0, released: 0 };
 
 test.each<[string, RequestsStanding, MineIndex, Place]>([
   [
