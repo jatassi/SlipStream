@@ -20,7 +20,7 @@ export function WatchCard() {
         <Button
           nativeButton={false}
           render={
-            <Link to="/welcome/$step" params={{ step: "watch" }} state={{ fromHome: true }} />
+            <Link to="/welcome/$step" params={{ step: "sign-in" }} state={{ fromHome: true }} />
           }
         >
           See what&apos;s next

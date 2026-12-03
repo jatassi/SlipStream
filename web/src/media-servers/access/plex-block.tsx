@@ -51,7 +51,7 @@ const lapseWords: { readonly [L in Lapse]: (row: MyRow, mine: MyAccess) => strin
 
 const inApp = () => inAppBrowser(navigator.userAgent) !== undefined;
 
-function PlexSignIn({ label, row, mine, pin }: BlockProps & { label: string }) {
+export function PlexSignIn({ label, row, mine, pin }: BlockProps & { label: string }) {
   if (inApp()) {
     return (
       <>

@@ -75,7 +75,7 @@ function usePinPoll(pin: MemberPin | null, onLapse: (lapse: Lapse | undefined) =
  * Starts the Member's Plex sign-in. A wide screen opens Plex's page in a new
  * tab on the click, before any await, because a browser blocks a tab a script
  * opens later. A phone, or a browser that blocked the tab, goes to Plex's page
- * in this tab, and plex.tv sends it back to `/welcome/watch`.
+ * in this tab, and plex.tv sends it back to `/welcome/sign-in`.
  */
 export function useMemberPlexPin(): MemberPlexPin {
   const pin = usePref("memberPlexPin");

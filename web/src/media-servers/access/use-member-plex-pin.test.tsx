@@ -14,7 +14,7 @@ import {
 import { renderApp } from "../../test/render-app";
 import { thisTab } from "./use-member-plex-pin";
 
-const path = "/welcome/watch";
+const path = "/welcome/sign-in";
 const pinUrl = `/api/v1/account/media-servers/plex/pin/${String(memberPin.pinId)}`;
 const polled = { timeout: 4000 };
 
