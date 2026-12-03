@@ -52,7 +52,7 @@ function heroOf(work: RequestsMemberWork, type: WorksContentType, ctx: MemberCon
 const openInWords = (link: RequestsOpenIn, links: readonly RequestsOpenIn[]) =>
   `Open in ${links.filter(({ app }) => app === link.app).length > 1 ? link.server : link.app}`;
 
-function OpenInButtons({ links }: { links: readonly RequestsOpenIn[] }) {
+export function OpenInButtons({ links }: { links: readonly RequestsOpenIn[] }) {
   return links.map((link, index) => (
     <Button
       key={link.url}
