@@ -18,13 +18,13 @@ Every string a person reads follows [WRITING.md](WRITING.md). Its Scope section 
 
 ## UI
 
-Screens compose `@jatassi/kit` through SlipStream's wrappers in `web/src/ui` ([ADR 0034](docs/adr/0034-slipstreams-screens-are-built-from-jatassi-kit-on-ui-sdk.md)). Before you build or change a screen, read the kit's `guide.md`, then `components.md` for the export you use and `recipes.md` for a whole screen, all in `web/node_modules/@jatassi/kit/docs/`. [DESIGN.md](DESIGN.md) holds only what SlipStream adds on top of the kit. The kit's motion rules win over a skill's springs. Copy that a kit component renders comes from SlipStream's props, and follows WRITING.md like any other string.
+Screens compose `@jatassi/kit` through SlipStream's wrappers in `web/src/ui` ([ADR 0034](docs/adr/0034-slipstreams-screens-are-built-from-jatassi-kit-on-ui-sdk.md)). Before you build or change a screen, read the kit's `guide.md`, then `components.md` for the export you use and `recipes.md` for a whole screen, all in `web/node_modules/@jatassi/kit/docs/`. [DESIGN.md](DESIGN.md) holds only what SlipStream adds on top of the kit. Copy that a kit component renders comes from SlipStream's props, and follows WRITING.md like any other string.
 
 When a screen needs a component SlipStream doesn't have, decide where it lives before you build it. A part that only SlipStream needs, put together from kit exports and tokens (a PIN field, a Node header), goes in `web/src/ui` in the feature's own PR. A general control, icon or behaviour the kit lacks goes into the kit: open a PR in jatassi/frontend-design, merge it, release a new `kit-v*` tag with its "Release kit" workflow, and move `web/package.json` to it. Any agent may do this whenever its work needs it, without asking. The feature PR waits for that release. Never draw an icon or hand-roll a general primitive in SlipStream.
 
 ## Settings
 
-A feature that adds a Settings section places it in a group by the rules in [docs/settings-groups.md](docs/settings-groups.md), and updates that doc's table in the same PR.
+A feature that adds a Settings section places it in a group by the rules in [docs/settings-groups.md](docs/settings-groups.md).
 
 ## Third-party code
 
