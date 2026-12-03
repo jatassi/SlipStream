@@ -90,7 +90,7 @@ const (
 	NodeExited  = lifecycle.Exited
 )
 
-// Claim is what a Node is once the world has set it up.
+// Claim is what a Node is now, as its latest readiness record says.
 type Claim = setup.Claim
 
 const (

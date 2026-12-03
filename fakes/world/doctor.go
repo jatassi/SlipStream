@@ -40,6 +40,7 @@ import (
 	"github.com/jatassi/slipstream/internal/bencode"
 	"github.com/jatassi/slipstream/internal/buildinfo"
 	"github.com/jatassi/slipstream/internal/node"
+	"github.com/jatassi/slipstream/internal/role"
 	"github.com/jatassi/slipstream/internal/searching"
 	"github.com/jatassi/slipstream/internal/worktree"
 )
@@ -101,6 +102,8 @@ type doctor struct {
 	tls      *tls.Config
 
 	system *systemReply
+	// statuses are each running Node's GET /api/v1/status, by name.
+	statuses map[string]statusReply
 	// site is the run's network, nil for a Scenario without one.
 	site *netsite.Model
 }
@@ -109,6 +112,19 @@ type systemReply struct {
 	status int
 	body   []byte
 	err    error
+}
+
+type statusReply struct {
+	status int
+	body   []byte
+	err    error
+	// moving is the Node's side of a running change of Controller.
+	moving *changeSide
+}
+
+type changeSide struct {
+	Side  string `json:"side"`
+	Stage string `json:"stage"`
 }
 
 // Doctor runs six read-only checks on the live run in runDir against the
@@ -204,10 +220,10 @@ func note(c *CheckResult, format string, args ...any) {
 	c.Notes = append(c.Notes, fmt.Sprintf(format, args...))
 }
 
-// controller is the Controller's manifest entry, or false for a run with
-// no Controller or no API key to ask it with.
+// controller is the manifest entry of the Node that claims Controller,
+// or false for a run with no Controller or no API key to ask it with.
 func (d *doctor) controller() (Node, bool) {
-	i := slices.IndexFunc(d.m.Nodes, func(n Node) bool { return n.Setup == scenario.SetupController })
+	i := slices.IndexFunc(d.m.Nodes, func(n Node) bool { return n.Claim == ClaimController })
 	if i < 0 || d.m.APIKey == "" {
 		return Node{}, false
 	}
@@ -261,6 +277,61 @@ func (d *doctor) systemReport() systemReply {
 	return *d.system
 }
 
+// statusOf is the Node n's GET /api/v1/status, sent once.
+func (d *doctor) statusOf(n Node) statusReply {
+	if d.statuses == nil {
+		d.statuses = map[string]statusReply{}
+	}
+	if r, ok := d.statuses[n.Name]; ok {
+		return r
+	}
+	var r statusReply
+	r.status, r.body, r.err = d.get(n.URL+"/api/v1/status", "")
+	if r.err == nil && r.status == http.StatusOK {
+		var body struct {
+			Handover *changeSide `json:"handover"`
+		}
+		if err := json.Unmarshal(r.body, &body); err != nil {
+			r.err = fmt.Errorf("GET /api/v1/status: %w", err)
+		} else if body.Handover != nil && body.Handover.Side != "serving" {
+			r.moving = body.Handover
+		}
+	}
+	d.statuses[n.Name] = r
+	return r
+}
+
+// changing is each running Node's side and stage of a change of
+// Controller, empty while none runs. Its paused machines answer no
+// operation but the status, so the checks that ask the Controller wait
+// it out.
+func (d *doctor) changing() []string {
+	var sides []string
+	for _, n := range d.m.Nodes {
+		if n.State != NodeRunning {
+			continue
+		}
+		if m := d.statusOf(n).moving; m != nil {
+			sides = append(sides, fmt.Sprintf("%s is the %s at %s", n.Name, m.Side, m.Stage))
+		}
+	}
+	return sides
+}
+
+// asks answers whether a check can ask the Controller, noting why not:
+// none, or a change of Controller running.
+func (d *doctor) asks(c *CheckResult, none string) bool {
+	if _, ok := d.controller(); !ok {
+		note(c, "%s", none)
+		return false
+	}
+	if sides := d.changing(); len(sides) > 0 {
+		note(c, "the Controller is changing: %s", strings.Join(sides, ", "))
+		return false
+	}
+	return true
+}
+
 func (d *doctor) runIsOurs(c *CheckResult) {
 	if !proc.Alive(d.m.Supervisor.PID) {
 		fail(c, "the supervisor (PID %d) is not running", d.m.Supervisor.PID)
@@ -268,6 +339,7 @@ func (d *doctor) runIsOurs(c *CheckResult) {
 		fail(c, "the control socket %s does not answer: %v", d.m.Supervisor.Control, err)
 	}
 	controller, hasController := d.controller()
+	hasController = hasController && len(d.changing()) == 0
 	for _, n := range d.m.Nodes {
 		switch {
 		case n.State != NodeRunning:
@@ -277,8 +349,8 @@ func (d *doctor) runIsOurs(c *CheckResult) {
 		case hasController && n.Name == controller.Name:
 			d.checkSystem(c, n)
 		default:
-			if status, body, err := d.get(n.URL+"/api/v1/status", ""); err != nil || status != http.StatusOK {
-				fail(c, "node %s: GET /api/v1/status = %d %s %v", n.Name, status, strings.TrimSpace(string(body)), err)
+			if r := d.statusOf(n); r.err != nil || r.status != http.StatusOK {
+				fail(c, "node %s: GET /api/v1/status = %d %s %v", n.Name, r.status, strings.TrimSpace(string(r.body)), r.err)
 			}
 		}
 	}
@@ -389,8 +461,7 @@ type nodeRow struct {
 }
 
 func (d *doctor) clusterMatches(c *CheckResult) {
-	if _, ok := d.controller(); !ok {
-		note(c, "the run has no Controller")
+	if !d.asks(c, "the run has no Controller") {
 		return
 	}
 	body, err := d.adminGet("/api/v1/nodes")
@@ -419,16 +490,29 @@ func (d *doctor) clusterMatches(c *CheckResult) {
 			continue
 		}
 		row, link := list.Nodes[i], "up"
-		if n.Setup == scenario.SetupController {
+		if n.Claim == ClaimController {
 			link = "local"
 		}
 		if row.Link.State != link {
 			fail(c, "node %s's link is %s, not %s", n.Name, row.Link.State, link)
 		}
-		if held := nodeapi.Assigned(row.Roles); !slices.Equal(held, n.Roles) {
-			fail(c, "node %s holds %v, not the Scenario's %v", n.Name, held, n.Roles)
+		if held, want := nodeapi.Assigned(row.Roles), holds(n); !slices.Equal(held, want) {
+			fail(c, "node %s holds %v, not %v", n.Name, held, want)
 		}
 	}
+}
+
+// holds is the Roles the Node n should hold, in the Role table's order:
+// those its setup gave it, and every Role the Controller always holds
+// once it claims Controller.
+func holds(n Node) []string {
+	out := []string{}
+	for _, r := range role.Names() {
+		if slices.Contains(n.Roles, string(r)) || n.Claim == ClaimController && r.Rule().Controller {
+			out = append(out, string(r))
+		}
+	}
+	return out
 }
 
 // holding is the active fault that covers the front f, if any.
@@ -692,8 +776,7 @@ func (d *doctor) handshake(f Front) error {
 }
 
 func (d *doctor) enteredPointAtFakes(c *CheckResult) {
-	if _, ok := d.controller(); !ok {
-		note(c, "the run has no Controller to ask")
+	if !d.asks(c, "the run has no Controller to ask") {
 		return
 	}
 	for _, spec := range fakes {
@@ -763,8 +846,7 @@ func siteAddresses(n Node) (searching.Endpoints, error) {
 }
 
 func (d *doctor) apiKeyWorks(c *CheckResult) {
-	if _, ok := d.controller(); !ok {
-		note(c, "the run has no API key")
+	if !d.asks(c, "the run has no API key") {
 		return
 	}
 	if sys := d.systemReport(); sys.err != nil || sys.status != http.StatusOK {
