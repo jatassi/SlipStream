@@ -19,6 +19,7 @@ export type Entry =
   | { readonly kind: "worker" }
   | { readonly kind: "unreachable" }
   | { readonly kind: "superseded"; readonly account: IdentityAccount | null }
+  | { readonly kind: "moving"; readonly account: IdentityAccount | null }
   | { readonly kind: "new-pin"; readonly account: IdentityAccount }
   | { readonly kind: "first-run"; readonly account: IdentityAccount; readonly at: Place }
   | { readonly kind: "app"; readonly account: IdentityAccount }
@@ -63,17 +64,23 @@ const firstSetupAt = (
     ? currentPlace(shownSteps(view, envOf(status)))
     : undefined;
 
+// While the Controller changes machines, every page opens the moving page.
 // A Superseded Controller shows only its own page, to whoever opens it.
-export const entryOf = (
+export function entryOf(
   status: SystemStatus,
   session: IdentitySession | null,
   firstRun?: FirstrunFirstRun,
-): Entry =>
-  status.superseded === true
-    ? { kind: "superseded", account: session?.account ?? null }
-    : entries[status.claim](
-        session === null ? null : { session, firstSetup: firstSetupAt(status, session, firstRun) },
-      );
+): Entry {
+  if (status.handover !== undefined) {
+    return { kind: "moving", account: session?.account ?? null };
+  }
+  if (status.superseded === true) {
+    return { kind: "superseded", account: session?.account ?? null };
+  }
+  return entries[status.claim](
+    session === null ? null : { session, firstSetup: firstSetupAt(status, session, firstRun) },
+  );
+}
 
 type Cell = (href: string, redirect: string | undefined, entry: Entry) => string | null;
 
@@ -87,6 +94,12 @@ const toSuperseded: Cell = () => "/superseded";
 // Signed out, Sign in stays open, so an Admin can sign in to the Superseded page.
 const toSupersededSignedIn: Cell = (_href, _to, entry) =>
   entry.kind === "superseded" && entry.account === null ? null : "/superseded";
+const toMoving: Cell = (href) => `/moving?from=${encodeURIComponent(href)}`;
+// Signed out, Sign in stays open, so an Admin can sign in to Cancel.
+const toMovingSignedIn: Cell = (_href, to, entry) =>
+  entry.kind === "moving" && entry.account === null
+    ? null
+    : `/moving?from=${encodeURIComponent(safeRedirect(to))}`;
 const toFirstSetup: Cell = (_href, _to, entry) =>
   entry.kind === "first-run" ? `/setup/${entry.at}` : null;
 
@@ -101,6 +114,7 @@ const redirects: { readonly [W in Want]: { readonly [E in EntryKind]: Cell } } =
     unreachable: toServing,
     "first-run": toFirstSetup,
     superseded: toSuperseded,
+    moving: toMoving,
   },
   portal: {
     setup: () => "/setup",
@@ -112,6 +126,7 @@ const redirects: { readonly [W in Want]: { readonly [E in EntryKind]: Cell } } =
     unreachable: toServing,
     "first-run": toFirstSetup,
     superseded: toSuperseded,
+    moving: toMoving,
   },
   "sign-in": {
     setup: () => "/setup",
@@ -123,6 +138,7 @@ const redirects: { readonly [W in Want]: { readonly [E in EntryKind]: Cell } } =
     unreachable: toServing,
     "first-run": toFirstSetup,
     superseded: toSupersededSignedIn,
+    moving: toMovingSignedIn,
   },
   setup: {
     setup: render,
@@ -134,6 +150,7 @@ const redirects: { readonly [W in Want]: { readonly [E in EntryKind]: Cell } } =
     unreachable: toServing,
     "first-run": toFirstSetup,
     superseded: toSuperseded,
+    moving: toMoving,
   },
   worker: {
     setup: () => "/setup",
@@ -145,6 +162,7 @@ const redirects: { readonly [W in Want]: { readonly [E in EntryKind]: Cell } } =
     unreachable: toServing,
     "first-run": toFirstSetup,
     superseded: toSuperseded,
+    moving: toMoving,
   },
   "new-pin": {
     setup: () => "/setup",
@@ -156,6 +174,7 @@ const redirects: { readonly [W in Want]: { readonly [E in EntryKind]: Cell } } =
     unreachable: toServing,
     "first-run": toFirstSetup,
     superseded: toSuperseded,
+    moving: toMoving,
   },
   unreachable: {
     setup: () => "/setup",
@@ -167,6 +186,7 @@ const redirects: { readonly [W in Want]: { readonly [E in EntryKind]: Cell } } =
     unreachable: render,
     "first-run": toFirstSetup,
     superseded: toSuperseded,
+    moving: toMoving,
   },
   "first-run": {
     setup: () => "/setup",
@@ -178,6 +198,7 @@ const redirects: { readonly [W in Want]: { readonly [E in EntryKind]: Cell } } =
     unreachable: toServing,
     "first-run": render,
     superseded: toSuperseded,
+    moving: toMoving,
   },
   superseded: {
     setup: () => "/setup",
@@ -189,6 +210,7 @@ const redirects: { readonly [W in Want]: { readonly [E in EntryKind]: Cell } } =
     unreachable: toServing,
     "first-run": toFirstSetup,
     superseded: render,
+    moving: toMoving,
   },
   link: {
     setup: render,
@@ -200,6 +222,19 @@ const redirects: { readonly [W in Want]: { readonly [E in EntryKind]: Cell } } =
     unreachable: toServing,
     "first-run": render,
     superseded: toSuperseded,
+    moving: toMoving,
+  },
+  moving: {
+    setup: toRedirect,
+    "sign-in": toRedirect,
+    worker: toRedirect,
+    "new-pin": toRedirect,
+    app: toRedirect,
+    portal: toRedirect,
+    unreachable: toRedirect,
+    "first-run": toRedirect,
+    superseded: toRedirect,
+    moving: render,
   },
 };
 
@@ -213,7 +248,7 @@ async function entryNow(queryClient: QueryClient): Promise<Entry> {
       return entryOf(await queryClient.query(statusQuery), null);
     }
     const status = await queryClient.query({ ...statusQuery, staleTime: "static" });
-    if (!opensFirstSetup(session) || status.superseded === true) {
+    if (!opensFirstSetup(session) || status.superseded === true || status.handover !== undefined) {
       return entryOf(status, session);
     }
     const firstRun = await queryClient.query({ ...firstRunQuery, staleTime: "static" });
@@ -221,6 +256,10 @@ async function entryNow(queryClient: QueryClient): Promise<Entry> {
   } catch (error) {
     if (isProblem(error, "controller_unreachable")) {
       return { kind: "unreachable" };
+    }
+    // A Serving Worker whose Controller paused to change machines.
+    if (isProblem(error, "controller_moving")) {
+      return { kind: "moving", account: null };
     }
     throw error;
   }

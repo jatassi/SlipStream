@@ -8,7 +8,7 @@ import {
 import { z } from "zod";
 
 import { LiveSessionEnded } from "./api/gen/zod/slipStream.schemas.zod";
-import { createQueryClient } from "./api/query-client";
+import { type Regates, createQueryClient } from "./api/query-client";
 import { routeTransitions } from "./app/route-transition";
 import { type LiveStream, createLiveStream } from "./live/stream";
 import type { SessionEndReason } from "./live/types";
@@ -65,16 +65,25 @@ async function regate({ queryClient, router }: Parts) {
   await queryClient.resetQueries();
 }
 
-// A page's read answered superseded: this Controller was replaced while the
-// tab was open, so the gate reads the status again and opens the Superseded
-// page.
-async function toSuperseded({ queryClient, router }: Parts) {
-  if (router.state.location.pathname === "/superseded") {
+// A page's read answered superseded, because this Controller was replaced
+// while the tab was open, or controller_moving, because it paused to change
+// machines. The gate reads the status again and opens that problem's page.
+async function regateTo({ queryClient, router }: Parts, page: "/superseded" | "/moving") {
+  if (router.state.location.pathname === page) {
     return;
   }
   await queryClient.refetchQueries({ queryKey: statusQuery.queryKey });
   await router.invalidate();
 }
+
+const regatesOf = (parts: () => Parts): Regates => ({
+  superseded: () => {
+    void regateTo(parts(), "/superseded");
+  },
+  moving: () => {
+    void regateTo(parts(), "/moving");
+  },
+});
 
 // Under the dev server Vite serves every module as its own file.
 function prefetchPages(router: Parts["router"]): () => void {
@@ -124,9 +133,7 @@ export function createApp(history: RouterHistory = createBrowserHistory()) {
     () => {
       endSession("expired");
     },
-    () => {
-      void toSuperseded(parts);
-    },
+    regatesOf(() => parts),
   );
   const live = createLiveStream({
     queryClient,

@@ -19,19 +19,22 @@ export function ProgressBar({
   label,
   value,
   motion,
+  reading,
 }: {
   label: string;
   value: number;
   motion: Motion;
+  /** Words on the right above the bar, such as the percent and the time left. */
+  reading?: string;
 }) {
   if (motion === "live") {
     return (
       <span className="block w-full">
-        <Progress value={value} aria-label={label} />
+        <Progress value={value} aria-label={label} {...(reading !== undefined && { reading })} />
       </span>
     );
   }
-  return (
+  const bar = (
     <div
       // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- the settled bar matches the kit's live one, which a native progress can't
       role="progressbar"
@@ -42,6 +45,15 @@ export function ProgressBar({
       className="h-1.5 w-full overflow-hidden rounded-pill bg-btn2"
     >
       <div className="h-full rounded-pill bg-muted" style={{ width: `${value}%` }} />
+    </div>
+  );
+  if (reading === undefined) {
+    return bar;
+  }
+  return (
+    <div className="flex w-full flex-col gap-1.5">
+      <span className="self-end text-small text-muted">{reading}</span>
+      {bar}
     </div>
   );
 }

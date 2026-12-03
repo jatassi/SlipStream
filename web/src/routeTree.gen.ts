@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from "./routes/__root";
 import { Route as AppRouteImport } from "./routes/_app";
 import { Route as ConfirmEmailRouteImport } from "./routes/confirm-email";
+import { Route as MovingRouteImport } from "./routes/moving";
 import { Route as NewPinRouteImport } from "./routes/new-pin";
 import { Route as PortalRouteImport } from "./routes/portal";
 import { Route as ResetRouteImport } from "./routes/reset";
@@ -118,6 +119,11 @@ const AppRoute = AppRouteImport.update({
 const ConfirmEmailRoute = ConfirmEmailRouteImport.update({
   id: "/confirm-email",
   path: "/confirm-email",
+  getParentRoute: () => rootRouteImport,
+} as any);
+const MovingRoute = MovingRouteImport.update({
+  id: "/moving",
+  path: "/moving",
   getParentRoute: () => rootRouteImport,
 } as any);
 const NewPinRoute = NewPinRouteImport.update({
@@ -650,6 +656,7 @@ const AppSettingsTrackersTrackerIdTorrentsTorrentsTorrentIdRoute =
 export interface FileRoutesByFullPath {
   "/": typeof AppIndexRoute;
   "/confirm-email": typeof ConfirmEmailRoute;
+  "/moving": typeof MovingRoute;
   "/new-pin": typeof NewPinRoute;
   "/portal": typeof PortalRouteWithChildren;
   "/reset": typeof ResetRoute;
@@ -750,6 +757,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   "/confirm-email": typeof ConfirmEmailRoute;
+  "/moving": typeof MovingRoute;
   "/new-pin": typeof NewPinRoute;
   "/reset": typeof ResetRoute;
   "/serving": typeof ServingRoute;
@@ -844,6 +852,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport;
   "/_app": typeof AppRouteWithChildren;
   "/confirm-email": typeof ConfirmEmailRoute;
+  "/moving": typeof MovingRoute;
   "/new-pin": typeof NewPinRoute;
   "/portal": typeof PortalRouteWithChildren;
   "/reset": typeof ResetRoute;
@@ -949,6 +958,7 @@ export interface FileRouteTypes {
   fullPaths:
     | "/"
     | "/confirm-email"
+    | "/moving"
     | "/new-pin"
     | "/portal"
     | "/reset"
@@ -1049,6 +1059,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo;
   to:
     | "/confirm-email"
+    | "/moving"
     | "/new-pin"
     | "/reset"
     | "/serving"
@@ -1142,6 +1153,7 @@ export interface FileRouteTypes {
     | "__root__"
     | "/_app"
     | "/confirm-email"
+    | "/moving"
     | "/new-pin"
     | "/portal"
     | "/reset"
@@ -1246,6 +1258,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren;
   ConfirmEmailRoute: typeof ConfirmEmailRoute;
+  MovingRoute: typeof MovingRoute;
   NewPinRoute: typeof NewPinRoute;
   PortalRoute: typeof PortalRouteWithChildren;
   ResetRoute: typeof ResetRoute;
@@ -1274,6 +1287,13 @@ declare module "@tanstack/react-router" {
       path: "/confirm-email";
       fullPath: "/confirm-email";
       preLoaderRoute: typeof ConfirmEmailRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/moving": {
+      id: "/moving";
+      path: "/moving";
+      fullPath: "/moving";
+      preLoaderRoute: typeof MovingRouteImport;
       parentRoute: typeof rootRouteImport;
     };
     "/new-pin": {
@@ -2283,6 +2303,7 @@ const PortalRouteWithChildren =
 const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
   ConfirmEmailRoute: ConfirmEmailRoute,
+  MovingRoute: MovingRoute,
   NewPinRoute: NewPinRoute,
   PortalRoute: PortalRouteWithChildren,
   ResetRoute: ResetRoute,
