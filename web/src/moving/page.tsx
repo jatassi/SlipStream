@@ -2,6 +2,8 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 
+import { HandoverProgress } from "../handover/progress";
+import { aboutWords } from "../handover/words";
 import { safeRedirect } from "../session/safe-redirect";
 import { statusQuery } from "../session/session";
 import { EntryPage } from "../shell/entry-page";
@@ -11,15 +13,13 @@ import { useNow } from "../ui/clock";
 export type Viewer = "admin" | "member" | "signed-out";
 
 const pollMs = 3000;
-const minuteMs = 60_000;
 
 function backWords(until: string, now: Date): string {
-  const minutes = Math.ceil((Date.parse(until) - now.getTime()) / minuteMs);
-  if (minutes <= 0) {
+  const seconds = (Date.parse(until) - now.getTime()) / 1000;
+  if (seconds <= 0) {
     return "SlipStream is restarting on another machine. This page reloads when it's back.";
   }
-  const left = minutes === 1 ? "1 minute" : `${minutes} minutes`;
-  return `SlipStream is restarting on another machine. This page reloads when it's back, in about ${left}.`;
+  return `SlipStream is restarting on another machine. This page reloads when it's back, in ${aboutWords(seconds)}.`;
 }
 
 // The change is over once the Node answers from a later process with no
@@ -44,6 +44,13 @@ export function MovingPage({ viewer, from }: { viewer: Viewer; from: string }) {
     return <EntryPage title="SlipStream is restarting" />;
   }
   // A Serving Worker reaches only its Controller, which admits nobody else during the change.
+  if (viewer === "admin" && handover.side !== "serving") {
+    return (
+      <EntryPage title="SlipStream is restarting">
+        <HandoverProgress />
+      </EntryPage>
+    );
+  }
   const signsIn = viewer === "signed-out" && handover.side !== "serving";
   return (
     <EntryPage title="SlipStream is restarting">
