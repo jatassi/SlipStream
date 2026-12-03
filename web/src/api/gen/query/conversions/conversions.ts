@@ -22,12 +22,14 @@ import type {
   CancelConversion409,
   CancelConversion422,
   CancelConversion500,
+  CancelConversion503,
   CancelConversionGroup401,
   CancelConversionGroup403,
   CancelConversionGroup404,
   CancelConversionGroup409,
   CancelConversionGroup422,
   CancelConversionGroup500,
+  CancelConversionGroup503,
   CanceledOutputBody,
   ConversionsConversionList,
   ConversionsConversionRow,
@@ -40,6 +42,7 @@ import type {
   GetConversionGroup409,
   GetConversionGroup422,
   GetConversionGroup500,
+  GetConversionGroup503,
   GetConversionGroupParams,
   GetNodeConverting401,
   GetNodeConverting403,
@@ -47,11 +50,13 @@ import type {
   GetNodeConverting409,
   GetNodeConverting422,
   GetNodeConverting500,
+  GetNodeConverting503,
   ListConversions401,
   ListConversions403,
   ListConversions409,
   ListConversions422,
   ListConversions500,
+  ListConversions503,
   ListConversionsParams,
   MoveConversion401,
   MoveConversion403,
@@ -59,12 +64,14 @@ import type {
   MoveConversion409,
   MoveConversion422,
   MoveConversion500,
+  MoveConversion503,
   MoveConversionUp401,
   MoveConversionUp403,
   MoveConversionUp404,
   MoveConversionUp409,
   MoveConversionUp422,
   MoveConversionUp500,
+  MoveConversionUp503,
   MoveInputBody,
   RerunNodeTests401,
   RerunNodeTests403,
@@ -72,18 +79,21 @@ import type {
   RerunNodeTests409,
   RerunNodeTests422,
   RerunNodeTests500,
+  RerunNodeTests503,
   RetryConversion401,
   RetryConversion403,
   RetryConversion404,
   RetryConversion409,
   RetryConversion422,
   RetryConversion500,
+  RetryConversion503,
   UpdateNodeConverting401,
   UpdateNodeConverting403,
   UpdateNodeConverting404,
   UpdateNodeConverting409,
   UpdateNodeConverting422,
   UpdateNodeConverting500,
+  UpdateNodeConverting503,
 } from "../../model";
 
 import { apiFetch } from "../../../fetch.ts";
@@ -147,6 +157,7 @@ export const getListConversionsSuspenseQueryOptions = <
     | ListConversions409
     | ListConversions422
     | ListConversions500
+    | ListConversions503
   >,
 >(
   params?: ListConversionsParams,
@@ -184,6 +195,7 @@ export type ListConversionsSuspenseQueryError = ErrorType<
   | ListConversions409
   | ListConversions422
   | ListConversions500
+  | ListConversions503
 >;
 
 export function useListConversionsSuspense<
@@ -194,6 +206,7 @@ export function useListConversionsSuspense<
     | ListConversions409
     | ListConversions422
     | ListConversions500
+    | ListConversions503
   >,
 >(
   params: undefined | ListConversionsParams,
@@ -213,6 +226,7 @@ export function useListConversionsSuspense<
     | ListConversions409
     | ListConversions422
     | ListConversions500
+    | ListConversions503
   >,
 >(
   params?: ListConversionsParams,
@@ -232,6 +246,7 @@ export function useListConversionsSuspense<
     | ListConversions409
     | ListConversions422
     | ListConversions500
+    | ListConversions503
   >,
 >(
   params?: ListConversionsParams,
@@ -255,6 +270,7 @@ export function useListConversionsSuspense<
     | ListConversions409
     | ListConversions422
     | ListConversions500
+    | ListConversions503
   >,
 >(
   params?: ListConversionsParams,
@@ -322,6 +338,7 @@ export const getGetConversionGroupSuspenseQueryOptions = <
     | GetConversionGroup409
     | GetConversionGroup422
     | GetConversionGroup500
+    | GetConversionGroup503
   >,
 >(
   groupId: string,
@@ -361,6 +378,7 @@ export type GetConversionGroupSuspenseQueryError = ErrorType<
   | GetConversionGroup409
   | GetConversionGroup422
   | GetConversionGroup500
+  | GetConversionGroup503
 >;
 
 export function useGetConversionGroupSuspense<
@@ -372,6 +390,7 @@ export function useGetConversionGroupSuspense<
     | GetConversionGroup409
     | GetConversionGroup422
     | GetConversionGroup500
+    | GetConversionGroup503
   >,
 >(
   groupId: string,
@@ -393,6 +412,7 @@ export function useGetConversionGroupSuspense<
     | GetConversionGroup409
     | GetConversionGroup422
     | GetConversionGroup500
+    | GetConversionGroup503
   >,
 >(
   groupId: string,
@@ -414,6 +434,7 @@ export function useGetConversionGroupSuspense<
     | GetConversionGroup409
     | GetConversionGroup422
     | GetConversionGroup500
+    | GetConversionGroup503
   >,
 >(
   groupId: string,
@@ -439,6 +460,7 @@ export function useGetConversionGroupSuspense<
     | GetConversionGroup409
     | GetConversionGroup422
     | GetConversionGroup500
+    | GetConversionGroup503
   >,
 >(
   groupId: string,
@@ -488,6 +510,7 @@ export const getCancelConversionGroupMutationOptions = <
     | CancelConversionGroup409
     | CancelConversionGroup422
     | CancelConversionGroup500
+    | CancelConversionGroup503
   >,
   TContext = unknown,
 >(options?: {
@@ -534,6 +557,7 @@ export type CancelConversionGroupMutationError = ErrorType<
   | CancelConversionGroup409
   | CancelConversionGroup422
   | CancelConversionGroup500
+  | CancelConversionGroup503
 >;
 export type CancelConversionGroupMutationVariables = { groupId: string };
 
@@ -548,6 +572,7 @@ export const useCancelConversionGroup = <
     | CancelConversionGroup409
     | CancelConversionGroup422
     | CancelConversionGroup500
+    | CancelConversionGroup503
   >,
   TContext = unknown,
 >(
@@ -596,6 +621,7 @@ export const getCancelConversionMutationOptions = <
     | CancelConversion409
     | CancelConversion422
     | CancelConversion500
+    | CancelConversion503
   >,
   TContext = unknown,
 >(options?: {
@@ -642,6 +668,7 @@ export type CancelConversionMutationError = ErrorType<
   | CancelConversion409
   | CancelConversion422
   | CancelConversion500
+  | CancelConversion503
 >;
 export type CancelConversionMutationVariables = { id: string };
 
@@ -656,6 +683,7 @@ export const useCancelConversion = <
     | CancelConversion409
     | CancelConversion422
     | CancelConversion500
+    | CancelConversion503
   >,
   TContext = unknown,
 >(
@@ -726,6 +754,7 @@ export const getMoveConversionMutationOptions = <
     | MoveConversion409
     | MoveConversion422
     | MoveConversion500
+    | MoveConversion503
   >,
   TContext = unknown,
 >(options?: {
@@ -770,6 +799,7 @@ export type MoveConversionMutationError = ErrorType<
   | MoveConversion409
   | MoveConversion422
   | MoveConversion500
+  | MoveConversion503
 >;
 export type MoveConversionMutationVariables = { id: string; data: MoveInputBody };
 
@@ -784,6 +814,7 @@ export const useMoveConversion = <
     | MoveConversion409
     | MoveConversion422
     | MoveConversion500
+    | MoveConversion503
   >,
   TContext = unknown,
 >(
@@ -832,6 +863,7 @@ export const getMoveConversionUpMutationOptions = <
     | MoveConversionUp409
     | MoveConversionUp422
     | MoveConversionUp500
+    | MoveConversionUp503
   >,
   TContext = unknown,
 >(options?: {
@@ -878,6 +910,7 @@ export type MoveConversionUpMutationError = ErrorType<
   | MoveConversionUp409
   | MoveConversionUp422
   | MoveConversionUp500
+  | MoveConversionUp503
 >;
 export type MoveConversionUpMutationVariables = { id: string };
 
@@ -892,6 +925,7 @@ export const useMoveConversionUp = <
     | MoveConversionUp409
     | MoveConversionUp422
     | MoveConversionUp500
+    | MoveConversionUp503
   >,
   TContext = unknown,
 >(
@@ -940,6 +974,7 @@ export const getRetryConversionMutationOptions = <
     | RetryConversion409
     | RetryConversion422
     | RetryConversion500
+    | RetryConversion503
   >,
   TContext = unknown,
 >(options?: {
@@ -986,6 +1021,7 @@ export type RetryConversionMutationError = ErrorType<
   | RetryConversion409
   | RetryConversion422
   | RetryConversion500
+  | RetryConversion503
 >;
 export type RetryConversionMutationVariables = { id: string };
 
@@ -1000,6 +1036,7 @@ export const useRetryConversion = <
     | RetryConversion409
     | RetryConversion422
     | RetryConversion500
+    | RetryConversion503
   >,
   TContext = unknown,
 >(
@@ -1051,6 +1088,7 @@ export const getGetNodeConvertingSuspenseQueryOptions = <
     | GetNodeConverting409
     | GetNodeConverting422
     | GetNodeConverting500
+    | GetNodeConverting503
   >,
 >(
   id: string,
@@ -1089,6 +1127,7 @@ export type GetNodeConvertingSuspenseQueryError = ErrorType<
   | GetNodeConverting409
   | GetNodeConverting422
   | GetNodeConverting500
+  | GetNodeConverting503
 >;
 
 export function useGetNodeConvertingSuspense<
@@ -1100,6 +1139,7 @@ export function useGetNodeConvertingSuspense<
     | GetNodeConverting409
     | GetNodeConverting422
     | GetNodeConverting500
+    | GetNodeConverting503
   >,
 >(
   id: string,
@@ -1120,6 +1160,7 @@ export function useGetNodeConvertingSuspense<
     | GetNodeConverting409
     | GetNodeConverting422
     | GetNodeConverting500
+    | GetNodeConverting503
   >,
 >(
   id: string,
@@ -1140,6 +1181,7 @@ export function useGetNodeConvertingSuspense<
     | GetNodeConverting409
     | GetNodeConverting422
     | GetNodeConverting500
+    | GetNodeConverting503
   >,
 >(
   id: string,
@@ -1164,6 +1206,7 @@ export function useGetNodeConvertingSuspense<
     | GetNodeConverting409
     | GetNodeConverting422
     | GetNodeConverting500
+    | GetNodeConverting503
   >,
 >(
   id: string,
@@ -1234,6 +1277,7 @@ export const getUpdateNodeConvertingMutationOptions = <
     | UpdateNodeConverting409
     | UpdateNodeConverting422
     | UpdateNodeConverting500
+    | UpdateNodeConverting503
   >,
   TContext = unknown,
 >(options?: {
@@ -1280,6 +1324,7 @@ export type UpdateNodeConvertingMutationError = ErrorType<
   | UpdateNodeConverting409
   | UpdateNodeConverting422
   | UpdateNodeConverting500
+  | UpdateNodeConverting503
 >;
 export type UpdateNodeConvertingMutationVariables = { id: string; data: ConversionsNodeSettings };
 
@@ -1294,6 +1339,7 @@ export const useUpdateNodeConverting = <
     | UpdateNodeConverting409
     | UpdateNodeConverting422
     | UpdateNodeConverting500
+    | UpdateNodeConverting503
   >,
   TContext = unknown,
 >(
@@ -1342,6 +1388,7 @@ export const getRerunNodeTestsMutationOptions = <
     | RerunNodeTests409
     | RerunNodeTests422
     | RerunNodeTests500
+    | RerunNodeTests503
   >,
   TContext = unknown,
 >(options?: {
@@ -1386,6 +1433,7 @@ export type RerunNodeTestsMutationError = ErrorType<
   | RerunNodeTests409
   | RerunNodeTests422
   | RerunNodeTests500
+  | RerunNodeTests503
 >;
 export type RerunNodeTestsMutationVariables = { id: string };
 
@@ -1400,6 +1448,7 @@ export const useRerunNodeTests = <
     | RerunNodeTests409
     | RerunNodeTests422
     | RerunNodeTests500
+    | RerunNodeTests503
   >,
   TContext = unknown,
 >(

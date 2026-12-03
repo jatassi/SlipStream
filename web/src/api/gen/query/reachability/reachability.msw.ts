@@ -27,6 +27,7 @@ import type {
   SettingSwitchField,
   SettingTemplateField,
   SettingWindowField,
+  SettingZoneField,
 } from "../../model";
 
 export const getGetRemoteAccessResponseMock = (
@@ -1204,6 +1205,37 @@ export const getGetNodeNetworkSettingsResponseSettingLimitFieldMock = (
   ...overrideResponse,
 });
 
+export const getGetNodeNetworkSettingsResponseSettingZoneFieldMock = (
+  overrideResponse: Partial<SettingZoneField> = {},
+): SettingZoneField => ({
+  ...{
+    applies: faker.helpers.arrayElement(["live", "restart"] as const),
+    clock: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    default: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    ...(faker.datatype.boolean()
+      ? { defaultFrom: faker.string.alpha({ length: { min: 10, max: 20 } }) }
+      : {}),
+    isDefault: faker.datatype.boolean(),
+    key: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    kind: faker.helpers.arrayElement(["zone"] as const),
+    label: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    ...(faker.datatype.boolean()
+      ? { lockedBy: faker.string.alpha({ length: { min: 10, max: 20 } }) }
+      : {}),
+    pendingRestart: faker.datatype.boolean(),
+    running: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    source: faker.helpers.arrayElement([
+      "database",
+      "default",
+      "config.yaml",
+      ".env",
+      "env",
+    ] as const),
+    value: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  },
+  ...overrideResponse,
+});
+
 export const getGetNodeNetworkSettingsResponseMock = (
   overrideResponse: Partial<Extract<ReachabilitySettingsBody, object>> = {},
 ): ReachabilitySettingsBody => ({
@@ -1225,6 +1257,7 @@ export const getGetNodeNetworkSettingsResponseMock = (
       { ...getGetNodeNetworkSettingsResponseSettingSizeFieldMock() },
       { ...getGetNodeNetworkSettingsResponseSettingIPFieldMock() },
       { ...getGetNodeNetworkSettingsResponseSettingLimitFieldMock() },
+      { ...getGetNodeNetworkSettingsResponseSettingZoneFieldMock() },
     ]),
   ),
   ...overrideResponse,
@@ -1811,6 +1844,37 @@ export const getPatchNodeNetworkSettingsResponseSettingLimitFieldMock = (
   ...overrideResponse,
 });
 
+export const getPatchNodeNetworkSettingsResponseSettingZoneFieldMock = (
+  overrideResponse: Partial<SettingZoneField> = {},
+): SettingZoneField => ({
+  ...{
+    applies: faker.helpers.arrayElement(["live", "restart"] as const),
+    clock: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    default: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    ...(faker.datatype.boolean()
+      ? { defaultFrom: faker.string.alpha({ length: { min: 10, max: 20 } }) }
+      : {}),
+    isDefault: faker.datatype.boolean(),
+    key: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    kind: faker.helpers.arrayElement(["zone"] as const),
+    label: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    ...(faker.datatype.boolean()
+      ? { lockedBy: faker.string.alpha({ length: { min: 10, max: 20 } }) }
+      : {}),
+    pendingRestart: faker.datatype.boolean(),
+    running: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    source: faker.helpers.arrayElement([
+      "database",
+      "default",
+      "config.yaml",
+      ".env",
+      "env",
+    ] as const),
+    value: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  },
+  ...overrideResponse,
+});
+
 export const getPatchNodeNetworkSettingsResponseMock = (
   overrideResponse: Partial<Extract<ReachabilitySettingsBody, object>> = {},
 ): ReachabilitySettingsBody => ({
@@ -1832,6 +1896,7 @@ export const getPatchNodeNetworkSettingsResponseMock = (
       { ...getPatchNodeNetworkSettingsResponseSettingSizeFieldMock() },
       { ...getPatchNodeNetworkSettingsResponseSettingIPFieldMock() },
       { ...getPatchNodeNetworkSettingsResponseSettingLimitFieldMock() },
+      { ...getPatchNodeNetworkSettingsResponseSettingZoneFieldMock() },
     ]),
   ),
   ...overrideResponse,
@@ -2563,6 +2628,37 @@ export const getGetRemoteAccessSettingsResponseSettingLimitFieldMock = (
   ...overrideResponse,
 });
 
+export const getGetRemoteAccessSettingsResponseSettingZoneFieldMock = (
+  overrideResponse: Partial<SettingZoneField> = {},
+): SettingZoneField => ({
+  ...{
+    applies: faker.helpers.arrayElement(["live", "restart"] as const),
+    clock: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    default: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    ...(faker.datatype.boolean()
+      ? { defaultFrom: faker.string.alpha({ length: { min: 10, max: 20 } }) }
+      : {}),
+    isDefault: faker.datatype.boolean(),
+    key: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    kind: faker.helpers.arrayElement(["zone"] as const),
+    label: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    ...(faker.datatype.boolean()
+      ? { lockedBy: faker.string.alpha({ length: { min: 10, max: 20 } }) }
+      : {}),
+    pendingRestart: faker.datatype.boolean(),
+    running: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    source: faker.helpers.arrayElement([
+      "database",
+      "default",
+      "config.yaml",
+      ".env",
+      "env",
+    ] as const),
+    value: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  },
+  ...overrideResponse,
+});
+
 export const getGetRemoteAccessSettingsResponseMock = (
   overrideResponse: Partial<Extract<ReachabilitySettingsBody, object>> = {},
 ): ReachabilitySettingsBody => ({
@@ -2584,6 +2680,7 @@ export const getGetRemoteAccessSettingsResponseMock = (
       { ...getGetRemoteAccessSettingsResponseSettingSizeFieldMock() },
       { ...getGetRemoteAccessSettingsResponseSettingIPFieldMock() },
       { ...getGetRemoteAccessSettingsResponseSettingLimitFieldMock() },
+      { ...getGetRemoteAccessSettingsResponseSettingZoneFieldMock() },
     ]),
   ),
   ...overrideResponse,
@@ -3170,6 +3267,37 @@ export const getPatchRemoteAccessSettingsResponseSettingLimitFieldMock = (
   ...overrideResponse,
 });
 
+export const getPatchRemoteAccessSettingsResponseSettingZoneFieldMock = (
+  overrideResponse: Partial<SettingZoneField> = {},
+): SettingZoneField => ({
+  ...{
+    applies: faker.helpers.arrayElement(["live", "restart"] as const),
+    clock: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    default: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    ...(faker.datatype.boolean()
+      ? { defaultFrom: faker.string.alpha({ length: { min: 10, max: 20 } }) }
+      : {}),
+    isDefault: faker.datatype.boolean(),
+    key: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    kind: faker.helpers.arrayElement(["zone"] as const),
+    label: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    ...(faker.datatype.boolean()
+      ? { lockedBy: faker.string.alpha({ length: { min: 10, max: 20 } }) }
+      : {}),
+    pendingRestart: faker.datatype.boolean(),
+    running: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    source: faker.helpers.arrayElement([
+      "database",
+      "default",
+      "config.yaml",
+      ".env",
+      "env",
+    ] as const),
+    value: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  },
+  ...overrideResponse,
+});
+
 export const getPatchRemoteAccessSettingsResponseMock = (
   overrideResponse: Partial<Extract<ReachabilitySettingsBody, object>> = {},
 ): ReachabilitySettingsBody => ({
@@ -3191,6 +3319,7 @@ export const getPatchRemoteAccessSettingsResponseMock = (
       { ...getPatchRemoteAccessSettingsResponseSettingSizeFieldMock() },
       { ...getPatchRemoteAccessSettingsResponseSettingIPFieldMock() },
       { ...getPatchRemoteAccessSettingsResponseSettingLimitFieldMock() },
+      { ...getPatchRemoteAccessSettingsResponseSettingZoneFieldMock() },
     ]),
   ),
   ...overrideResponse,

@@ -1,1 +1,1 @@
-export type RestartNode503Code = "node_offline";
+export type RestartNode503Code = "controller_moving" | "node_offline";

@@ -22,96 +22,113 @@ import type {
   ClearTrackerGoal409,
   ClearTrackerGoal422,
   ClearTrackerGoal500,
+  ClearTrackerGoal503,
   ClearTrackerRoute401,
   ClearTrackerRoute403,
   ClearTrackerRoute404,
   ClearTrackerRoute409,
   ClearTrackerRoute422,
   ClearTrackerRoute500,
+  ClearTrackerRoute503,
   ClearTrackerRule401,
   ClearTrackerRule403,
   ClearTrackerRule404,
   ClearTrackerRule409,
   ClearTrackerRule422,
   ClearTrackerRule500,
+  ClearTrackerRule503,
   GetDefaultGoal401,
   GetDefaultGoal403,
   GetDefaultGoal409,
   GetDefaultGoal500,
+  GetDefaultGoal503,
   GetSeedingSettings401,
   GetSeedingSettings403,
   GetSeedingSettings409,
   GetSeedingSettings500,
+  GetSeedingSettings503,
   GetTracker401,
   GetTracker403,
   GetTracker404,
   GetTracker409,
   GetTracker422,
   GetTracker500,
+  GetTracker503,
   ListTrackerRoutes401,
   ListTrackerRoutes403,
   ListTrackerRoutes404,
   ListTrackerRoutes409,
   ListTrackerRoutes422,
   ListTrackerRoutes500,
+  ListTrackerRoutes503,
   ListTrackerWindows401,
   ListTrackerWindows403,
   ListTrackerWindows404,
   ListTrackerWindows409,
   ListTrackerWindows422,
   ListTrackerWindows500,
+  ListTrackerWindows503,
   ListTrackerWindowsParams,
   ListTrackers401,
   ListTrackers403,
   ListTrackers409,
   ListTrackers500,
+  ListTrackers503,
   MergeTracker401,
   MergeTracker403,
   MergeTracker404,
   MergeTracker409,
   MergeTracker422,
   MergeTracker500,
+  MergeTracker503,
   MergeTrackerInputBody,
   PreviewSeedingGoals401,
   PreviewSeedingGoals403,
   PreviewSeedingGoals409,
   PreviewSeedingGoals500,
+  PreviewSeedingGoals503,
   RemoveTracker401,
   RemoveTracker403,
   RemoveTracker404,
   RemoveTracker409,
   RemoveTracker422,
   RemoveTracker500,
+  RemoveTracker503,
   RenameTracker401,
   RenameTracker403,
   RenameTracker404,
   RenameTracker409,
   RenameTracker422,
   RenameTracker500,
+  RenameTracker503,
   RenameTrackerInputBody,
   SetDefaultGoal401,
   SetDefaultGoal403,
   SetDefaultGoal409,
   SetDefaultGoal422,
   SetDefaultGoal500,
+  SetDefaultGoal503,
   SetTrackerGoal401,
   SetTrackerGoal403,
   SetTrackerGoal404,
   SetTrackerGoal409,
   SetTrackerGoal422,
   SetTrackerGoal500,
+  SetTrackerGoal503,
   SetTrackerRoute401,
   SetTrackerRoute403,
   SetTrackerRoute404,
   SetTrackerRoute409,
   SetTrackerRoute422,
   SetTrackerRoute500,
+  SetTrackerRoute503,
   SetTrackerRule401,
   SetTrackerRule403,
   SetTrackerRule404,
   SetTrackerRule409,
   SetTrackerRule422,
   SetTrackerRule500,
+  SetTrackerRule503,
   TrackersChoice,
   TrackersGoal,
   TrackersGoalsPreview,
@@ -128,6 +145,7 @@ import type {
   UpdateSeedingSettings409,
   UpdateSeedingSettings422,
   UpdateSeedingSettings500,
+  UpdateSeedingSettings503,
 } from "../../model";
 
 import { apiFetch } from "../../../fetch.ts";
@@ -177,6 +195,7 @@ export const getPreviewSeedingGoalsSuspenseQueryOptions = <
     | PreviewSeedingGoals403
     | PreviewSeedingGoals409
     | PreviewSeedingGoals500
+    | PreviewSeedingGoals503
   >,
 >(options?: {
   query?: Partial<
@@ -206,7 +225,11 @@ export type PreviewSeedingGoalsSuspenseQueryResult = NonNullable<
   Awaited<ReturnType<typeof previewSeedingGoals>>
 >;
 export type PreviewSeedingGoalsSuspenseQueryError = ErrorType<
-  PreviewSeedingGoals401 | PreviewSeedingGoals403 | PreviewSeedingGoals409 | PreviewSeedingGoals500
+  | PreviewSeedingGoals401
+  | PreviewSeedingGoals403
+  | PreviewSeedingGoals409
+  | PreviewSeedingGoals500
+  | PreviewSeedingGoals503
 >;
 
 export function usePreviewSeedingGoalsSuspense<
@@ -216,6 +239,7 @@ export function usePreviewSeedingGoalsSuspense<
     | PreviewSeedingGoals403
     | PreviewSeedingGoals409
     | PreviewSeedingGoals500
+    | PreviewSeedingGoals503
   >,
 >(
   options: {
@@ -233,6 +257,7 @@ export function usePreviewSeedingGoalsSuspense<
     | PreviewSeedingGoals403
     | PreviewSeedingGoals409
     | PreviewSeedingGoals500
+    | PreviewSeedingGoals503
   >,
 >(
   options?: {
@@ -250,6 +275,7 @@ export function usePreviewSeedingGoalsSuspense<
     | PreviewSeedingGoals403
     | PreviewSeedingGoals409
     | PreviewSeedingGoals500
+    | PreviewSeedingGoals503
   >,
 >(
   options?: {
@@ -271,6 +297,7 @@ export function usePreviewSeedingGoalsSuspense<
     | PreviewSeedingGoals403
     | PreviewSeedingGoals409
     | PreviewSeedingGoals500
+    | PreviewSeedingGoals503
   >,
 >(
   options?: {
@@ -313,7 +340,9 @@ export const getListTrackersQueryKey = () => {
 
 export const getListTrackersSuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof listTrackers>>,
-  TError = ErrorType<ListTrackers401 | ListTrackers403 | ListTrackers409 | ListTrackers500>,
+  TError = ErrorType<
+    ListTrackers401 | ListTrackers403 | ListTrackers409 | ListTrackers500 | ListTrackers503
+  >,
 >(options?: {
   query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof listTrackers>>, TError, TData>>;
   request?: SecondParameter<typeof apiFetch>;
@@ -338,12 +367,14 @@ export const getListTrackersSuspenseQueryOptions = <
 
 export type ListTrackersSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof listTrackers>>>;
 export type ListTrackersSuspenseQueryError = ErrorType<
-  ListTrackers401 | ListTrackers403 | ListTrackers409 | ListTrackers500
+  ListTrackers401 | ListTrackers403 | ListTrackers409 | ListTrackers500 | ListTrackers503
 >;
 
 export function useListTrackersSuspense<
   TData = Awaited<ReturnType<typeof listTrackers>>,
-  TError = ErrorType<ListTrackers401 | ListTrackers403 | ListTrackers409 | ListTrackers500>,
+  TError = ErrorType<
+    ListTrackers401 | ListTrackers403 | ListTrackers409 | ListTrackers500 | ListTrackers503
+  >,
 >(
   options: {
     query: Partial<
@@ -355,7 +386,9 @@ export function useListTrackersSuspense<
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useListTrackersSuspense<
   TData = Awaited<ReturnType<typeof listTrackers>>,
-  TError = ErrorType<ListTrackers401 | ListTrackers403 | ListTrackers409 | ListTrackers500>,
+  TError = ErrorType<
+    ListTrackers401 | ListTrackers403 | ListTrackers409 | ListTrackers500 | ListTrackers503
+  >,
 >(
   options?: {
     query?: Partial<
@@ -367,7 +400,9 @@ export function useListTrackersSuspense<
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useListTrackersSuspense<
   TData = Awaited<ReturnType<typeof listTrackers>>,
-  TError = ErrorType<ListTrackers401 | ListTrackers403 | ListTrackers409 | ListTrackers500>,
+  TError = ErrorType<
+    ListTrackers401 | ListTrackers403 | ListTrackers409 | ListTrackers500 | ListTrackers503
+  >,
 >(
   options?: {
     query?: Partial<
@@ -383,7 +418,9 @@ export function useListTrackersSuspense<
 
 export function useListTrackersSuspense<
   TData = Awaited<ReturnType<typeof listTrackers>>,
-  TError = ErrorType<ListTrackers401 | ListTrackers403 | ListTrackers409 | ListTrackers500>,
+  TError = ErrorType<
+    ListTrackers401 | ListTrackers403 | ListTrackers409 | ListTrackers500 | ListTrackers503
+  >,
 >(
   options?: {
     query?: Partial<
@@ -425,7 +462,13 @@ export const getGetDefaultGoalQueryKey = () => {
 
 export const getGetDefaultGoalSuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof getDefaultGoal>>,
-  TError = ErrorType<GetDefaultGoal401 | GetDefaultGoal403 | GetDefaultGoal409 | GetDefaultGoal500>,
+  TError = ErrorType<
+    | GetDefaultGoal401
+    | GetDefaultGoal403
+    | GetDefaultGoal409
+    | GetDefaultGoal500
+    | GetDefaultGoal503
+  >,
 >(options?: {
   query?: Partial<
     UseSuspenseQueryOptions<Awaited<ReturnType<typeof getDefaultGoal>>, TError, TData>
@@ -454,12 +497,18 @@ export type GetDefaultGoalSuspenseQueryResult = NonNullable<
   Awaited<ReturnType<typeof getDefaultGoal>>
 >;
 export type GetDefaultGoalSuspenseQueryError = ErrorType<
-  GetDefaultGoal401 | GetDefaultGoal403 | GetDefaultGoal409 | GetDefaultGoal500
+  GetDefaultGoal401 | GetDefaultGoal403 | GetDefaultGoal409 | GetDefaultGoal500 | GetDefaultGoal503
 >;
 
 export function useGetDefaultGoalSuspense<
   TData = Awaited<ReturnType<typeof getDefaultGoal>>,
-  TError = ErrorType<GetDefaultGoal401 | GetDefaultGoal403 | GetDefaultGoal409 | GetDefaultGoal500>,
+  TError = ErrorType<
+    | GetDefaultGoal401
+    | GetDefaultGoal403
+    | GetDefaultGoal409
+    | GetDefaultGoal500
+    | GetDefaultGoal503
+  >,
 >(
   options: {
     query: Partial<
@@ -471,7 +520,13 @@ export function useGetDefaultGoalSuspense<
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useGetDefaultGoalSuspense<
   TData = Awaited<ReturnType<typeof getDefaultGoal>>,
-  TError = ErrorType<GetDefaultGoal401 | GetDefaultGoal403 | GetDefaultGoal409 | GetDefaultGoal500>,
+  TError = ErrorType<
+    | GetDefaultGoal401
+    | GetDefaultGoal403
+    | GetDefaultGoal409
+    | GetDefaultGoal500
+    | GetDefaultGoal503
+  >,
 >(
   options?: {
     query?: Partial<
@@ -483,7 +538,13 @@ export function useGetDefaultGoalSuspense<
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useGetDefaultGoalSuspense<
   TData = Awaited<ReturnType<typeof getDefaultGoal>>,
-  TError = ErrorType<GetDefaultGoal401 | GetDefaultGoal403 | GetDefaultGoal409 | GetDefaultGoal500>,
+  TError = ErrorType<
+    | GetDefaultGoal401
+    | GetDefaultGoal403
+    | GetDefaultGoal409
+    | GetDefaultGoal500
+    | GetDefaultGoal503
+  >,
 >(
   options?: {
     query?: Partial<
@@ -499,7 +560,13 @@ export function useGetDefaultGoalSuspense<
 
 export function useGetDefaultGoalSuspense<
   TData = Awaited<ReturnType<typeof getDefaultGoal>>,
-  TError = ErrorType<GetDefaultGoal401 | GetDefaultGoal403 | GetDefaultGoal409 | GetDefaultGoal500>,
+  TError = ErrorType<
+    | GetDefaultGoal401
+    | GetDefaultGoal403
+    | GetDefaultGoal409
+    | GetDefaultGoal500
+    | GetDefaultGoal503
+  >,
 >(
   options?: {
     query?: Partial<
@@ -566,6 +633,7 @@ export const getSetDefaultGoalMutationOptions = <
     | SetDefaultGoal409
     | SetDefaultGoal422
     | SetDefaultGoal500
+    | SetDefaultGoal503
   >,
   TContext = unknown,
 >(options?: {
@@ -604,7 +672,12 @@ export const getSetDefaultGoalMutationOptions = <
 export type SetDefaultGoalMutationResult = NonNullable<Awaited<ReturnType<typeof setDefaultGoal>>>;
 export type SetDefaultGoalMutationBody = TrackersGoal;
 export type SetDefaultGoalMutationError = ErrorType<
-  SetDefaultGoal401 | SetDefaultGoal403 | SetDefaultGoal409 | SetDefaultGoal422 | SetDefaultGoal500
+  | SetDefaultGoal401
+  | SetDefaultGoal403
+  | SetDefaultGoal409
+  | SetDefaultGoal422
+  | SetDefaultGoal500
+  | SetDefaultGoal503
 >;
 export type SetDefaultGoalMutationVariables = { data: TrackersGoal };
 
@@ -618,6 +691,7 @@ export const useSetDefaultGoal = <
     | SetDefaultGoal409
     | SetDefaultGoal422
     | SetDefaultGoal500
+    | SetDefaultGoal503
   >,
   TContext = unknown,
 >(
@@ -662,7 +736,11 @@ export const getGetSeedingSettingsQueryKey = () => {
 export const getGetSeedingSettingsSuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof getSeedingSettings>>,
   TError = ErrorType<
-    GetSeedingSettings401 | GetSeedingSettings403 | GetSeedingSettings409 | GetSeedingSettings500
+    | GetSeedingSettings401
+    | GetSeedingSettings403
+    | GetSeedingSettings409
+    | GetSeedingSettings500
+    | GetSeedingSettings503
   >,
 >(options?: {
   query?: Partial<
@@ -692,13 +770,21 @@ export type GetSeedingSettingsSuspenseQueryResult = NonNullable<
   Awaited<ReturnType<typeof getSeedingSettings>>
 >;
 export type GetSeedingSettingsSuspenseQueryError = ErrorType<
-  GetSeedingSettings401 | GetSeedingSettings403 | GetSeedingSettings409 | GetSeedingSettings500
+  | GetSeedingSettings401
+  | GetSeedingSettings403
+  | GetSeedingSettings409
+  | GetSeedingSettings500
+  | GetSeedingSettings503
 >;
 
 export function useGetSeedingSettingsSuspense<
   TData = Awaited<ReturnType<typeof getSeedingSettings>>,
   TError = ErrorType<
-    GetSeedingSettings401 | GetSeedingSettings403 | GetSeedingSettings409 | GetSeedingSettings500
+    | GetSeedingSettings401
+    | GetSeedingSettings403
+    | GetSeedingSettings409
+    | GetSeedingSettings500
+    | GetSeedingSettings503
   >,
 >(
   options: {
@@ -712,7 +798,11 @@ export function useGetSeedingSettingsSuspense<
 export function useGetSeedingSettingsSuspense<
   TData = Awaited<ReturnType<typeof getSeedingSettings>>,
   TError = ErrorType<
-    GetSeedingSettings401 | GetSeedingSettings403 | GetSeedingSettings409 | GetSeedingSettings500
+    | GetSeedingSettings401
+    | GetSeedingSettings403
+    | GetSeedingSettings409
+    | GetSeedingSettings500
+    | GetSeedingSettings503
   >,
 >(
   options?: {
@@ -726,7 +816,11 @@ export function useGetSeedingSettingsSuspense<
 export function useGetSeedingSettingsSuspense<
   TData = Awaited<ReturnType<typeof getSeedingSettings>>,
   TError = ErrorType<
-    GetSeedingSettings401 | GetSeedingSettings403 | GetSeedingSettings409 | GetSeedingSettings500
+    | GetSeedingSettings401
+    | GetSeedingSettings403
+    | GetSeedingSettings409
+    | GetSeedingSettings500
+    | GetSeedingSettings503
   >,
 >(
   options?: {
@@ -744,7 +838,11 @@ export function useGetSeedingSettingsSuspense<
 export function useGetSeedingSettingsSuspense<
   TData = Awaited<ReturnType<typeof getSeedingSettings>>,
   TError = ErrorType<
-    GetSeedingSettings401 | GetSeedingSettings403 | GetSeedingSettings409 | GetSeedingSettings500
+    | GetSeedingSettings401
+    | GetSeedingSettings403
+    | GetSeedingSettings409
+    | GetSeedingSettings500
+    | GetSeedingSettings503
   >,
 >(
   options?: {
@@ -812,6 +910,7 @@ export const getUpdateSeedingSettingsMutationOptions = <
     | UpdateSeedingSettings409
     | UpdateSeedingSettings422
     | UpdateSeedingSettings500
+    | UpdateSeedingSettings503
   >,
   TContext = unknown,
 >(options?: {
@@ -857,6 +956,7 @@ export type UpdateSeedingSettingsMutationError = ErrorType<
   | UpdateSeedingSettings409
   | UpdateSeedingSettings422
   | UpdateSeedingSettings500
+  | UpdateSeedingSettings503
 >;
 export type UpdateSeedingSettingsMutationVariables = { data: TrackersSettingsChange };
 
@@ -870,6 +970,7 @@ export const useUpdateSeedingSettings = <
     | UpdateSeedingSettings409
     | UpdateSeedingSettings422
     | UpdateSeedingSettings500
+    | UpdateSeedingSettings503
   >,
   TContext = unknown,
 >(
@@ -918,6 +1019,7 @@ export const getRemoveTrackerMutationOptions = <
     | RemoveTracker409
     | RemoveTracker422
     | RemoveTracker500
+    | RemoveTracker503
   >,
   TContext = unknown,
 >(options?: {
@@ -962,6 +1064,7 @@ export type RemoveTrackerMutationError = ErrorType<
   | RemoveTracker409
   | RemoveTracker422
   | RemoveTracker500
+  | RemoveTracker503
 >;
 export type RemoveTrackerMutationVariables = { id: string };
 
@@ -976,6 +1079,7 @@ export const useRemoveTracker = <
     | RemoveTracker409
     | RemoveTracker422
     | RemoveTracker500
+    | RemoveTracker503
   >,
   TContext = unknown,
 >(
@@ -1021,7 +1125,13 @@ export const getGetTrackerQueryKey = (id: string) => {
 export const getGetTrackerSuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof getTracker>>,
   TError = ErrorType<
-    GetTracker401 | GetTracker403 | GetTracker404 | GetTracker409 | GetTracker422 | GetTracker500
+    | GetTracker401
+    | GetTracker403
+    | GetTracker404
+    | GetTracker409
+    | GetTracker422
+    | GetTracker500
+    | GetTracker503
   >,
 >(
   id: string,
@@ -1050,13 +1160,25 @@ export const getGetTrackerSuspenseQueryOptions = <
 
 export type GetTrackerSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof getTracker>>>;
 export type GetTrackerSuspenseQueryError = ErrorType<
-  GetTracker401 | GetTracker403 | GetTracker404 | GetTracker409 | GetTracker422 | GetTracker500
+  | GetTracker401
+  | GetTracker403
+  | GetTracker404
+  | GetTracker409
+  | GetTracker422
+  | GetTracker500
+  | GetTracker503
 >;
 
 export function useGetTrackerSuspense<
   TData = Awaited<ReturnType<typeof getTracker>>,
   TError = ErrorType<
-    GetTracker401 | GetTracker403 | GetTracker404 | GetTracker409 | GetTracker422 | GetTracker500
+    | GetTracker401
+    | GetTracker403
+    | GetTracker404
+    | GetTracker409
+    | GetTracker422
+    | GetTracker500
+    | GetTracker503
   >,
 >(
   id: string,
@@ -1069,7 +1191,13 @@ export function useGetTrackerSuspense<
 export function useGetTrackerSuspense<
   TData = Awaited<ReturnType<typeof getTracker>>,
   TError = ErrorType<
-    GetTracker401 | GetTracker403 | GetTracker404 | GetTracker409 | GetTracker422 | GetTracker500
+    | GetTracker401
+    | GetTracker403
+    | GetTracker404
+    | GetTracker409
+    | GetTracker422
+    | GetTracker500
+    | GetTracker503
   >,
 >(
   id: string,
@@ -1082,7 +1210,13 @@ export function useGetTrackerSuspense<
 export function useGetTrackerSuspense<
   TData = Awaited<ReturnType<typeof getTracker>>,
   TError = ErrorType<
-    GetTracker401 | GetTracker403 | GetTracker404 | GetTracker409 | GetTracker422 | GetTracker500
+    | GetTracker401
+    | GetTracker403
+    | GetTracker404
+    | GetTracker409
+    | GetTracker422
+    | GetTracker500
+    | GetTracker503
   >,
 >(
   id: string,
@@ -1099,7 +1233,13 @@ export function useGetTrackerSuspense<
 export function useGetTrackerSuspense<
   TData = Awaited<ReturnType<typeof getTracker>>,
   TError = ErrorType<
-    GetTracker401 | GetTracker403 | GetTracker404 | GetTracker409 | GetTracker422 | GetTracker500
+    | GetTracker401
+    | GetTracker403
+    | GetTracker404
+    | GetTracker409
+    | GetTracker422
+    | GetTracker500
+    | GetTracker503
   >,
 >(
   id: string,
@@ -1168,6 +1308,7 @@ export const getRenameTrackerMutationOptions = <
     | RenameTracker409
     | RenameTracker422
     | RenameTracker500
+    | RenameTracker503
   >,
   TContext = unknown,
 >(options?: {
@@ -1212,6 +1353,7 @@ export type RenameTrackerMutationError = ErrorType<
   | RenameTracker409
   | RenameTracker422
   | RenameTracker500
+  | RenameTracker503
 >;
 export type RenameTrackerMutationVariables = { id: string; data: RenameTrackerInputBody };
 
@@ -1226,6 +1368,7 @@ export const useRenameTracker = <
     | RenameTracker409
     | RenameTracker422
     | RenameTracker500
+    | RenameTracker503
   >,
   TContext = unknown,
 >(
@@ -1274,6 +1417,7 @@ export const getClearTrackerGoalMutationOptions = <
     | ClearTrackerGoal409
     | ClearTrackerGoal422
     | ClearTrackerGoal500
+    | ClearTrackerGoal503
   >,
   TContext = unknown,
 >(options?: {
@@ -1320,6 +1464,7 @@ export type ClearTrackerGoalMutationError = ErrorType<
   | ClearTrackerGoal409
   | ClearTrackerGoal422
   | ClearTrackerGoal500
+  | ClearTrackerGoal503
 >;
 export type ClearTrackerGoalMutationVariables = { id: string };
 
@@ -1334,6 +1479,7 @@ export const useClearTrackerGoal = <
     | ClearTrackerGoal409
     | ClearTrackerGoal422
     | ClearTrackerGoal500
+    | ClearTrackerGoal503
   >,
   TContext = unknown,
 >(
@@ -1404,6 +1550,7 @@ export const getSetTrackerGoalMutationOptions = <
     | SetTrackerGoal409
     | SetTrackerGoal422
     | SetTrackerGoal500
+    | SetTrackerGoal503
   >,
   TContext = unknown,
 >(options?: {
@@ -1448,6 +1595,7 @@ export type SetTrackerGoalMutationError = ErrorType<
   | SetTrackerGoal409
   | SetTrackerGoal422
   | SetTrackerGoal500
+  | SetTrackerGoal503
 >;
 export type SetTrackerGoalMutationVariables = { id: string; data: TrackersGoal };
 
@@ -1462,6 +1610,7 @@ export const useSetTrackerGoal = <
     | SetTrackerGoal409
     | SetTrackerGoal422
     | SetTrackerGoal500
+    | SetTrackerGoal503
   >,
   TContext = unknown,
 >(
@@ -1532,6 +1681,7 @@ export const getMergeTrackerMutationOptions = <
     | MergeTracker409
     | MergeTracker422
     | MergeTracker500
+    | MergeTracker503
   >,
   TContext = unknown,
 >(options?: {
@@ -1576,6 +1726,7 @@ export type MergeTrackerMutationError = ErrorType<
   | MergeTracker409
   | MergeTracker422
   | MergeTracker500
+  | MergeTracker503
 >;
 export type MergeTrackerMutationVariables = { id: string; data: MergeTrackerInputBody };
 
@@ -1590,6 +1741,7 @@ export const useMergeTracker = <
     | MergeTracker409
     | MergeTracker422
     | MergeTracker500
+    | MergeTracker503
   >,
   TContext = unknown,
 >(
@@ -1641,6 +1793,7 @@ export const getListTrackerRoutesSuspenseQueryOptions = <
     | ListTrackerRoutes409
     | ListTrackerRoutes422
     | ListTrackerRoutes500
+    | ListTrackerRoutes503
   >,
 >(
   id: string,
@@ -1679,6 +1832,7 @@ export type ListTrackerRoutesSuspenseQueryError = ErrorType<
   | ListTrackerRoutes409
   | ListTrackerRoutes422
   | ListTrackerRoutes500
+  | ListTrackerRoutes503
 >;
 
 export function useListTrackerRoutesSuspense<
@@ -1690,6 +1844,7 @@ export function useListTrackerRoutesSuspense<
     | ListTrackerRoutes409
     | ListTrackerRoutes422
     | ListTrackerRoutes500
+    | ListTrackerRoutes503
   >,
 >(
   id: string,
@@ -1710,6 +1865,7 @@ export function useListTrackerRoutesSuspense<
     | ListTrackerRoutes409
     | ListTrackerRoutes422
     | ListTrackerRoutes500
+    | ListTrackerRoutes503
   >,
 >(
   id: string,
@@ -1730,6 +1886,7 @@ export function useListTrackerRoutesSuspense<
     | ListTrackerRoutes409
     | ListTrackerRoutes422
     | ListTrackerRoutes500
+    | ListTrackerRoutes503
   >,
 >(
   id: string,
@@ -1754,6 +1911,7 @@ export function useListTrackerRoutesSuspense<
     | ListTrackerRoutes409
     | ListTrackerRoutes422
     | ListTrackerRoutes500
+    | ListTrackerRoutes503
   >,
 >(
   id: string,
@@ -1803,6 +1961,7 @@ export const getClearTrackerRouteMutationOptions = <
     | ClearTrackerRoute409
     | ClearTrackerRoute422
     | ClearTrackerRoute500
+    | ClearTrackerRoute503
   >,
   TContext = unknown,
 >(options?: {
@@ -1849,6 +2008,7 @@ export type ClearTrackerRouteMutationError = ErrorType<
   | ClearTrackerRoute409
   | ClearTrackerRoute422
   | ClearTrackerRoute500
+  | ClearTrackerRoute503
 >;
 export type ClearTrackerRouteMutationVariables = { id: string; nodeId: string };
 
@@ -1863,6 +2023,7 @@ export const useClearTrackerRoute = <
     | ClearTrackerRoute409
     | ClearTrackerRoute422
     | ClearTrackerRoute500
+    | ClearTrackerRoute503
   >,
   TContext = unknown,
 >(
@@ -1934,6 +2095,7 @@ export const getSetTrackerRouteMutationOptions = <
     | SetTrackerRoute409
     | SetTrackerRoute422
     | SetTrackerRoute500
+    | SetTrackerRoute503
   >,
   TContext = unknown,
 >(options?: {
@@ -1980,6 +2142,7 @@ export type SetTrackerRouteMutationError = ErrorType<
   | SetTrackerRoute409
   | SetTrackerRoute422
   | SetTrackerRoute500
+  | SetTrackerRoute503
 >;
 export type SetTrackerRouteMutationVariables = { id: string; nodeId: string; data: TrackersChoice };
 
@@ -1994,6 +2157,7 @@ export const useSetTrackerRoute = <
     | SetTrackerRoute409
     | SetTrackerRoute422
     | SetTrackerRoute500
+    | SetTrackerRoute503
   >,
   TContext = unknown,
 >(
@@ -2042,6 +2206,7 @@ export const getClearTrackerRuleMutationOptions = <
     | ClearTrackerRule409
     | ClearTrackerRule422
     | ClearTrackerRule500
+    | ClearTrackerRule503
   >,
   TContext = unknown,
 >(options?: {
@@ -2088,6 +2253,7 @@ export type ClearTrackerRuleMutationError = ErrorType<
   | ClearTrackerRule409
   | ClearTrackerRule422
   | ClearTrackerRule500
+  | ClearTrackerRule503
 >;
 export type ClearTrackerRuleMutationVariables = { id: string };
 
@@ -2102,6 +2268,7 @@ export const useClearTrackerRule = <
     | ClearTrackerRule409
     | ClearTrackerRule422
     | ClearTrackerRule500
+    | ClearTrackerRule503
   >,
   TContext = unknown,
 >(
@@ -2172,6 +2339,7 @@ export const getSetTrackerRuleMutationOptions = <
     | SetTrackerRule409
     | SetTrackerRule422
     | SetTrackerRule500
+    | SetTrackerRule503
   >,
   TContext = unknown,
 >(options?: {
@@ -2216,6 +2384,7 @@ export type SetTrackerRuleMutationError = ErrorType<
   | SetTrackerRule409
   | SetTrackerRule422
   | SetTrackerRule500
+  | SetTrackerRule503
 >;
 export type SetTrackerRuleMutationVariables = { id: string; data: TrackersRuleBody };
 
@@ -2230,6 +2399,7 @@ export const useSetTrackerRule = <
     | SetTrackerRule409
     | SetTrackerRule422
     | SetTrackerRule500
+    | SetTrackerRule503
   >,
   TContext = unknown,
 >(
@@ -2294,6 +2464,7 @@ export const getListTrackerWindowsSuspenseQueryOptions = <
     | ListTrackerWindows409
     | ListTrackerWindows422
     | ListTrackerWindows500
+    | ListTrackerWindows503
   >,
 >(
   id: string,
@@ -2333,6 +2504,7 @@ export type ListTrackerWindowsSuspenseQueryError = ErrorType<
   | ListTrackerWindows409
   | ListTrackerWindows422
   | ListTrackerWindows500
+  | ListTrackerWindows503
 >;
 
 export function useListTrackerWindowsSuspense<
@@ -2344,6 +2516,7 @@ export function useListTrackerWindowsSuspense<
     | ListTrackerWindows409
     | ListTrackerWindows422
     | ListTrackerWindows500
+    | ListTrackerWindows503
   >,
 >(
   id: string,
@@ -2365,6 +2538,7 @@ export function useListTrackerWindowsSuspense<
     | ListTrackerWindows409
     | ListTrackerWindows422
     | ListTrackerWindows500
+    | ListTrackerWindows503
   >,
 >(
   id: string,
@@ -2386,6 +2560,7 @@ export function useListTrackerWindowsSuspense<
     | ListTrackerWindows409
     | ListTrackerWindows422
     | ListTrackerWindows500
+    | ListTrackerWindows503
   >,
 >(
   id: string,
@@ -2411,6 +2586,7 @@ export function useListTrackerWindowsSuspense<
     | ListTrackerWindows409
     | ListTrackerWindows422
     | ListTrackerWindows500
+    | ListTrackerWindows503
   >,
 >(
   id: string,

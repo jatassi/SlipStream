@@ -22,59 +22,70 @@ import type {
   AddExposure409,
   AddExposure422,
   AddExposure500,
+  AddExposure503,
   AddPlexRelayUrls401,
   AddPlexRelayUrls403,
   AddPlexRelayUrls404,
   AddPlexRelayUrls409,
   AddPlexRelayUrls422,
   AddPlexRelayUrls500,
+  AddPlexRelayUrls503,
   DismissSuggestion401,
   DismissSuggestion403,
   DismissSuggestion404,
   DismissSuggestion409,
   DismissSuggestion422,
   DismissSuggestion500,
+  DismissSuggestion503,
   EditExposure401,
   EditExposure403,
   EditExposure404,
   EditExposure409,
   EditExposure422,
   EditExposure500,
+  EditExposure503,
   GetNodeNetwork401,
   GetNodeNetwork403,
   GetNodeNetwork404,
   GetNodeNetwork409,
   GetNodeNetwork422,
   GetNodeNetwork500,
+  GetNodeNetwork503,
   GetNodeNetworkSettings401,
   GetNodeNetworkSettings403,
   GetNodeNetworkSettings404,
   GetNodeNetworkSettings409,
   GetNodeNetworkSettings422,
   GetNodeNetworkSettings500,
+  GetNodeNetworkSettings503,
   GetRelaySetup401,
   GetRelaySetup403,
   GetRelaySetup409,
   GetRelaySetup500,
+  GetRelaySetup503,
   GetRemoteAccess401,
   GetRemoteAccess403,
   GetRemoteAccess409,
   GetRemoteAccess500,
+  GetRemoteAccess503,
   GetRemoteAccessSettings401,
   GetRemoteAccessSettings403,
   GetRemoteAccessSettings409,
   GetRemoteAccessSettings500,
+  GetRemoteAccessSettings503,
   PatchNodeNetworkSettings401,
   PatchNodeNetworkSettings403,
   PatchNodeNetworkSettings404,
   PatchNodeNetworkSettings409,
   PatchNodeNetworkSettings422,
   PatchNodeNetworkSettings500,
+  PatchNodeNetworkSettings503,
   PatchRemoteAccessSettings401,
   PatchRemoteAccessSettings403,
   PatchRemoteAccessSettings409,
   PatchRemoteAccessSettings422,
   PatchRemoteAccessSettings500,
+  PatchRemoteAccessSettings503,
   ReachabilityExposureChange,
   ReachabilityExposureView,
   ReachabilityNewExposure,
@@ -91,12 +102,14 @@ import type {
   RemoveExposure409,
   RemoveExposure422,
   RemoveExposure500,
+  RemoveExposure503,
   RunRemoteAccess401,
   RunRemoteAccess403,
   RunRemoteAccess404,
   RunRemoteAccess409,
   RunRemoteAccess422,
   RunRemoteAccess500,
+  RunRemoteAccess503,
   RunRemoteAccessParams,
 } from "../../model";
 
@@ -143,7 +156,11 @@ export const getGetRemoteAccessQueryKey = () => {
 export const getGetRemoteAccessSuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof getRemoteAccess>>,
   TError = ErrorType<
-    GetRemoteAccess401 | GetRemoteAccess403 | GetRemoteAccess409 | GetRemoteAccess500
+    | GetRemoteAccess401
+    | GetRemoteAccess403
+    | GetRemoteAccess409
+    | GetRemoteAccess500
+    | GetRemoteAccess503
   >,
 >(options?: {
   query?: Partial<
@@ -173,13 +190,21 @@ export type GetRemoteAccessSuspenseQueryResult = NonNullable<
   Awaited<ReturnType<typeof getRemoteAccess>>
 >;
 export type GetRemoteAccessSuspenseQueryError = ErrorType<
-  GetRemoteAccess401 | GetRemoteAccess403 | GetRemoteAccess409 | GetRemoteAccess500
+  | GetRemoteAccess401
+  | GetRemoteAccess403
+  | GetRemoteAccess409
+  | GetRemoteAccess500
+  | GetRemoteAccess503
 >;
 
 export function useGetRemoteAccessSuspense<
   TData = Awaited<ReturnType<typeof getRemoteAccess>>,
   TError = ErrorType<
-    GetRemoteAccess401 | GetRemoteAccess403 | GetRemoteAccess409 | GetRemoteAccess500
+    | GetRemoteAccess401
+    | GetRemoteAccess403
+    | GetRemoteAccess409
+    | GetRemoteAccess500
+    | GetRemoteAccess503
   >,
 >(
   options: {
@@ -193,7 +218,11 @@ export function useGetRemoteAccessSuspense<
 export function useGetRemoteAccessSuspense<
   TData = Awaited<ReturnType<typeof getRemoteAccess>>,
   TError = ErrorType<
-    GetRemoteAccess401 | GetRemoteAccess403 | GetRemoteAccess409 | GetRemoteAccess500
+    | GetRemoteAccess401
+    | GetRemoteAccess403
+    | GetRemoteAccess409
+    | GetRemoteAccess500
+    | GetRemoteAccess503
   >,
 >(
   options?: {
@@ -207,7 +236,11 @@ export function useGetRemoteAccessSuspense<
 export function useGetRemoteAccessSuspense<
   TData = Awaited<ReturnType<typeof getRemoteAccess>>,
   TError = ErrorType<
-    GetRemoteAccess401 | GetRemoteAccess403 | GetRemoteAccess409 | GetRemoteAccess500
+    | GetRemoteAccess401
+    | GetRemoteAccess403
+    | GetRemoteAccess409
+    | GetRemoteAccess500
+    | GetRemoteAccess503
   >,
 >(
   options?: {
@@ -225,7 +258,11 @@ export function useGetRemoteAccessSuspense<
 export function useGetRemoteAccessSuspense<
   TData = Awaited<ReturnType<typeof getRemoteAccess>>,
   TError = ErrorType<
-    GetRemoteAccess401 | GetRemoteAccess403 | GetRemoteAccess409 | GetRemoteAccess500
+    | GetRemoteAccess401
+    | GetRemoteAccess403
+    | GetRemoteAccess409
+    | GetRemoteAccess500
+    | GetRemoteAccess503
   >,
 >(
   options?: {
@@ -294,6 +331,7 @@ export const getAddExposureMutationOptions = <
     | AddExposure409
     | AddExposure422
     | AddExposure500
+    | AddExposure503
   >,
   TContext = unknown,
 >(options?: {
@@ -338,6 +376,7 @@ export type AddExposureMutationError = ErrorType<
   | AddExposure409
   | AddExposure422
   | AddExposure500
+  | AddExposure503
 >;
 export type AddExposureMutationVariables = { data: ReachabilityNewExposure };
 
@@ -352,6 +391,7 @@ export const useAddExposure = <
     | AddExposure409
     | AddExposure422
     | AddExposure500
+    | AddExposure503
   >,
   TContext = unknown,
 >(
@@ -400,6 +440,7 @@ export const getRemoveExposureMutationOptions = <
     | RemoveExposure409
     | RemoveExposure422
     | RemoveExposure500
+    | RemoveExposure503
   >,
   TContext = unknown,
 >(options?: {
@@ -444,6 +485,7 @@ export type RemoveExposureMutationError = ErrorType<
   | RemoveExposure409
   | RemoveExposure422
   | RemoveExposure500
+  | RemoveExposure503
 >;
 export type RemoveExposureMutationVariables = { id: string };
 
@@ -458,6 +500,7 @@ export const useRemoveExposure = <
     | RemoveExposure409
     | RemoveExposure422
     | RemoveExposure500
+    | RemoveExposure503
   >,
   TContext = unknown,
 >(
@@ -528,6 +571,7 @@ export const getEditExposureMutationOptions = <
     | EditExposure409
     | EditExposure422
     | EditExposure500
+    | EditExposure503
   >,
   TContext = unknown,
 >(options?: {
@@ -572,6 +616,7 @@ export type EditExposureMutationError = ErrorType<
   | EditExposure409
   | EditExposure422
   | EditExposure500
+  | EditExposure503
 >;
 export type EditExposureMutationVariables = { id: string; data: ReachabilityExposureChange };
 
@@ -586,6 +631,7 @@ export const useEditExposure = <
     | EditExposure409
     | EditExposure422
     | EditExposure500
+    | EditExposure503
   >,
   TContext = unknown,
 >(
@@ -634,6 +680,7 @@ export const getAddPlexRelayUrlsMutationOptions = <
     | AddPlexRelayUrls409
     | AddPlexRelayUrls422
     | AddPlexRelayUrls500
+    | AddPlexRelayUrls503
   >,
   TContext = unknown,
 >(options?: {
@@ -680,6 +727,7 @@ export type AddPlexRelayUrlsMutationError = ErrorType<
   | AddPlexRelayUrls409
   | AddPlexRelayUrls422
   | AddPlexRelayUrls500
+  | AddPlexRelayUrls503
 >;
 export type AddPlexRelayUrlsMutationVariables = { id: string };
 
@@ -694,6 +742,7 @@ export const useAddPlexRelayUrls = <
     | AddPlexRelayUrls409
     | AddPlexRelayUrls422
     | AddPlexRelayUrls500
+    | AddPlexRelayUrls503
   >,
   TContext = unknown,
 >(
@@ -745,6 +794,7 @@ export const getGetNodeNetworkSuspenseQueryOptions = <
     | GetNodeNetwork409
     | GetNodeNetwork422
     | GetNodeNetwork500
+    | GetNodeNetwork503
   >,
 >(
   id: string,
@@ -783,6 +833,7 @@ export type GetNodeNetworkSuspenseQueryError = ErrorType<
   | GetNodeNetwork409
   | GetNodeNetwork422
   | GetNodeNetwork500
+  | GetNodeNetwork503
 >;
 
 export function useGetNodeNetworkSuspense<
@@ -794,6 +845,7 @@ export function useGetNodeNetworkSuspense<
     | GetNodeNetwork409
     | GetNodeNetwork422
     | GetNodeNetwork500
+    | GetNodeNetwork503
   >,
 >(
   id: string,
@@ -814,6 +866,7 @@ export function useGetNodeNetworkSuspense<
     | GetNodeNetwork409
     | GetNodeNetwork422
     | GetNodeNetwork500
+    | GetNodeNetwork503
   >,
 >(
   id: string,
@@ -834,6 +887,7 @@ export function useGetNodeNetworkSuspense<
     | GetNodeNetwork409
     | GetNodeNetwork422
     | GetNodeNetwork500
+    | GetNodeNetwork503
   >,
 >(
   id: string,
@@ -858,6 +912,7 @@ export function useGetNodeNetworkSuspense<
     | GetNodeNetwork409
     | GetNodeNetwork422
     | GetNodeNetwork500
+    | GetNodeNetwork503
   >,
 >(
   id: string,
@@ -909,6 +964,7 @@ export const getGetNodeNetworkSettingsSuspenseQueryOptions = <
     | GetNodeNetworkSettings409
     | GetNodeNetworkSettings422
     | GetNodeNetworkSettings500
+    | GetNodeNetworkSettings503
   >,
 >(
   id: string,
@@ -949,6 +1005,7 @@ export type GetNodeNetworkSettingsSuspenseQueryError = ErrorType<
   | GetNodeNetworkSettings409
   | GetNodeNetworkSettings422
   | GetNodeNetworkSettings500
+  | GetNodeNetworkSettings503
 >;
 
 export function useGetNodeNetworkSettingsSuspense<
@@ -960,6 +1017,7 @@ export function useGetNodeNetworkSettingsSuspense<
     | GetNodeNetworkSettings409
     | GetNodeNetworkSettings422
     | GetNodeNetworkSettings500
+    | GetNodeNetworkSettings503
   >,
 >(
   id: string,
@@ -980,6 +1038,7 @@ export function useGetNodeNetworkSettingsSuspense<
     | GetNodeNetworkSettings409
     | GetNodeNetworkSettings422
     | GetNodeNetworkSettings500
+    | GetNodeNetworkSettings503
   >,
 >(
   id: string,
@@ -1000,6 +1059,7 @@ export function useGetNodeNetworkSettingsSuspense<
     | GetNodeNetworkSettings409
     | GetNodeNetworkSettings422
     | GetNodeNetworkSettings500
+    | GetNodeNetworkSettings503
   >,
 >(
   id: string,
@@ -1024,6 +1084,7 @@ export function useGetNodeNetworkSettingsSuspense<
     | GetNodeNetworkSettings409
     | GetNodeNetworkSettings422
     | GetNodeNetworkSettings500
+    | GetNodeNetworkSettings503
   >,
 >(
   id: string,
@@ -1094,6 +1155,7 @@ export const getPatchNodeNetworkSettingsMutationOptions = <
     | PatchNodeNetworkSettings409
     | PatchNodeNetworkSettings422
     | PatchNodeNetworkSettings500
+    | PatchNodeNetworkSettings503
   >,
   TContext = unknown,
 >(options?: {
@@ -1140,6 +1202,7 @@ export type PatchNodeNetworkSettingsMutationError = ErrorType<
   | PatchNodeNetworkSettings409
   | PatchNodeNetworkSettings422
   | PatchNodeNetworkSettings500
+  | PatchNodeNetworkSettings503
 >;
 export type PatchNodeNetworkSettingsMutationVariables = {
   id: string;
@@ -1157,6 +1220,7 @@ export const usePatchNodeNetworkSettings = <
     | PatchNodeNetworkSettings409
     | PatchNodeNetworkSettings422
     | PatchNodeNetworkSettings500
+    | PatchNodeNetworkSettings503
   >,
   TContext = unknown,
 >(
@@ -1200,7 +1264,9 @@ export const getGetRelaySetupQueryKey = () => {
 
 export const getGetRelaySetupSuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof getRelaySetup>>,
-  TError = ErrorType<GetRelaySetup401 | GetRelaySetup403 | GetRelaySetup409 | GetRelaySetup500>,
+  TError = ErrorType<
+    GetRelaySetup401 | GetRelaySetup403 | GetRelaySetup409 | GetRelaySetup500 | GetRelaySetup503
+  >,
 >(options?: {
   query?: Partial<
     UseSuspenseQueryOptions<Awaited<ReturnType<typeof getRelaySetup>>, TError, TData>
@@ -1229,12 +1295,14 @@ export type GetRelaySetupSuspenseQueryResult = NonNullable<
   Awaited<ReturnType<typeof getRelaySetup>>
 >;
 export type GetRelaySetupSuspenseQueryError = ErrorType<
-  GetRelaySetup401 | GetRelaySetup403 | GetRelaySetup409 | GetRelaySetup500
+  GetRelaySetup401 | GetRelaySetup403 | GetRelaySetup409 | GetRelaySetup500 | GetRelaySetup503
 >;
 
 export function useGetRelaySetupSuspense<
   TData = Awaited<ReturnType<typeof getRelaySetup>>,
-  TError = ErrorType<GetRelaySetup401 | GetRelaySetup403 | GetRelaySetup409 | GetRelaySetup500>,
+  TError = ErrorType<
+    GetRelaySetup401 | GetRelaySetup403 | GetRelaySetup409 | GetRelaySetup500 | GetRelaySetup503
+  >,
 >(
   options: {
     query: Partial<
@@ -1246,7 +1314,9 @@ export function useGetRelaySetupSuspense<
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useGetRelaySetupSuspense<
   TData = Awaited<ReturnType<typeof getRelaySetup>>,
-  TError = ErrorType<GetRelaySetup401 | GetRelaySetup403 | GetRelaySetup409 | GetRelaySetup500>,
+  TError = ErrorType<
+    GetRelaySetup401 | GetRelaySetup403 | GetRelaySetup409 | GetRelaySetup500 | GetRelaySetup503
+  >,
 >(
   options?: {
     query?: Partial<
@@ -1258,7 +1328,9 @@ export function useGetRelaySetupSuspense<
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useGetRelaySetupSuspense<
   TData = Awaited<ReturnType<typeof getRelaySetup>>,
-  TError = ErrorType<GetRelaySetup401 | GetRelaySetup403 | GetRelaySetup409 | GetRelaySetup500>,
+  TError = ErrorType<
+    GetRelaySetup401 | GetRelaySetup403 | GetRelaySetup409 | GetRelaySetup500 | GetRelaySetup503
+  >,
 >(
   options?: {
     query?: Partial<
@@ -1274,7 +1346,9 @@ export function useGetRelaySetupSuspense<
 
 export function useGetRelaySetupSuspense<
   TData = Awaited<ReturnType<typeof getRelaySetup>>,
-  TError = ErrorType<GetRelaySetup401 | GetRelaySetup403 | GetRelaySetup409 | GetRelaySetup500>,
+  TError = ErrorType<
+    GetRelaySetup401 | GetRelaySetup403 | GetRelaySetup409 | GetRelaySetup500 | GetRelaySetup503
+  >,
 >(
   options?: {
     query?: Partial<
@@ -1333,6 +1407,7 @@ export const getRunRemoteAccessMutationOptions = <
     | RunRemoteAccess409
     | RunRemoteAccess422
     | RunRemoteAccess500
+    | RunRemoteAccess503
   >,
   TContext = unknown,
 >(options?: {
@@ -1379,6 +1454,7 @@ export type RunRemoteAccessMutationError = ErrorType<
   | RunRemoteAccess409
   | RunRemoteAccess422
   | RunRemoteAccess500
+  | RunRemoteAccess503
 >;
 export type RunRemoteAccessMutationVariables = { params?: RunRemoteAccessParams };
 
@@ -1393,6 +1469,7 @@ export const useRunRemoteAccess = <
     | RunRemoteAccess409
     | RunRemoteAccess422
     | RunRemoteAccess500
+    | RunRemoteAccess503
   >,
   TContext = unknown,
 >(
@@ -1441,6 +1518,7 @@ export const getGetRemoteAccessSettingsSuspenseQueryOptions = <
     | GetRemoteAccessSettings403
     | GetRemoteAccessSettings409
     | GetRemoteAccessSettings500
+    | GetRemoteAccessSettings503
   >,
 >(options?: {
   query?: Partial<
@@ -1477,6 +1555,7 @@ export type GetRemoteAccessSettingsSuspenseQueryError = ErrorType<
   | GetRemoteAccessSettings403
   | GetRemoteAccessSettings409
   | GetRemoteAccessSettings500
+  | GetRemoteAccessSettings503
 >;
 
 export function useGetRemoteAccessSettingsSuspense<
@@ -1486,6 +1565,7 @@ export function useGetRemoteAccessSettingsSuspense<
     | GetRemoteAccessSettings403
     | GetRemoteAccessSettings409
     | GetRemoteAccessSettings500
+    | GetRemoteAccessSettings503
   >,
 >(
   options: {
@@ -1503,6 +1583,7 @@ export function useGetRemoteAccessSettingsSuspense<
     | GetRemoteAccessSettings403
     | GetRemoteAccessSettings409
     | GetRemoteAccessSettings500
+    | GetRemoteAccessSettings503
   >,
 >(
   options?: {
@@ -1520,6 +1601,7 @@ export function useGetRemoteAccessSettingsSuspense<
     | GetRemoteAccessSettings403
     | GetRemoteAccessSettings409
     | GetRemoteAccessSettings500
+    | GetRemoteAccessSettings503
   >,
 >(
   options?: {
@@ -1541,6 +1623,7 @@ export function useGetRemoteAccessSettingsSuspense<
     | GetRemoteAccessSettings403
     | GetRemoteAccessSettings409
     | GetRemoteAccessSettings500
+    | GetRemoteAccessSettings503
   >,
 >(
   options?: {
@@ -1608,6 +1691,7 @@ export const getPatchRemoteAccessSettingsMutationOptions = <
     | PatchRemoteAccessSettings409
     | PatchRemoteAccessSettings422
     | PatchRemoteAccessSettings500
+    | PatchRemoteAccessSettings503
   >,
   TContext = unknown,
 >(options?: {
@@ -1653,6 +1737,7 @@ export type PatchRemoteAccessSettingsMutationError = ErrorType<
   | PatchRemoteAccessSettings409
   | PatchRemoteAccessSettings422
   | PatchRemoteAccessSettings500
+  | PatchRemoteAccessSettings503
 >;
 export type PatchRemoteAccessSettingsMutationVariables = { data: ReachabilitySettingsValues };
 
@@ -1666,6 +1751,7 @@ export const usePatchRemoteAccessSettings = <
     | PatchRemoteAccessSettings409
     | PatchRemoteAccessSettings422
     | PatchRemoteAccessSettings500
+    | PatchRemoteAccessSettings503
   >,
   TContext = unknown,
 >(
@@ -1714,6 +1800,7 @@ export const getDismissSuggestionMutationOptions = <
     | DismissSuggestion409
     | DismissSuggestion422
     | DismissSuggestion500
+    | DismissSuggestion503
   >,
   TContext = unknown,
 >(options?: {
@@ -1760,6 +1847,7 @@ export type DismissSuggestionMutationError = ErrorType<
   | DismissSuggestion409
   | DismissSuggestion422
   | DismissSuggestion500
+  | DismissSuggestion503
 >;
 export type DismissSuggestionMutationVariables = { id: string };
 
@@ -1774,6 +1862,7 @@ export const useDismissSuggestion = <
     | DismissSuggestion409
     | DismissSuggestion422
     | DismissSuggestion500
+    | DismissSuggestion503
   >,
   TContext = unknown,
 >(

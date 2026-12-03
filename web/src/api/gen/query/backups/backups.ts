@@ -27,6 +27,7 @@ import type {
   BackUpNow403,
   BackUpNow409,
   BackUpNow500,
+  BackUpNow503,
   BackupSettingsInputBody,
   BackupsAdded,
   BackupsBackupList,
@@ -40,6 +41,7 @@ import type {
   CheckBackupPassphrase409,
   CheckBackupPassphrase422,
   CheckBackupPassphrase500,
+  CheckBackupPassphrase503,
   CheckInputBody,
   DeleteBackup401,
   DeleteBackup403,
@@ -47,38 +49,46 @@ import type {
   DeleteBackup409,
   DeleteBackup422,
   DeleteBackup500,
+  DeleteBackup503,
   GetBackupPassphrase401,
   GetBackupPassphrase403,
   GetBackupPassphrase409,
   GetBackupPassphrase500,
+  GetBackupPassphrase503,
   GetBackupSettings401,
   GetBackupSettings403,
   GetBackupSettings409,
   GetBackupSettings500,
+  GetBackupSettings503,
   ListBackupDestinations401,
   ListBackupDestinations403,
   ListBackupDestinations409,
   ListBackupDestinations500,
+  ListBackupDestinations503,
   ListBackups401,
   ListBackups403,
   ListBackups409,
   ListBackups500,
+  ListBackups503,
   PrepareBackupDownload401,
   PrepareBackupDownload403,
   PrepareBackupDownload404,
   PrepareBackupDownload409,
   PrepareBackupDownload422,
   PrepareBackupDownload500,
+  PrepareBackupDownload503,
   PrepareRecoverySheet401,
   PrepareRecoverySheet403,
   PrepareRecoverySheet409,
   PrepareRecoverySheet500,
+  PrepareRecoverySheet503,
   PullBackup401,
   PullBackup403,
   PullBackup404,
   PullBackup409,
   PullBackup422,
   PullBackup500,
+  PullBackup503,
   PullInputBody,
   RemoveBackupDestination401,
   RemoveBackupDestination403,
@@ -86,21 +96,25 @@ import type {
   RemoveBackupDestination409,
   RemoveBackupDestination422,
   RemoveBackupDestination500,
+  RemoveBackupDestination503,
   ReplaceBackupPassphrase401,
   ReplaceBackupPassphrase403,
   ReplaceBackupPassphrase409,
   ReplaceBackupPassphrase422,
   ReplaceBackupPassphrase500,
+  ReplaceBackupPassphrase503,
   ReplaceInputBody,
   SaveBackupPassphrase401,
   SaveBackupPassphrase403,
   SaveBackupPassphrase409,
   SaveBackupPassphrase500,
+  SaveBackupPassphrase503,
   UpdateBackupSettings401,
   UpdateBackupSettings403,
   UpdateBackupSettings409,
   UpdateBackupSettings422,
   UpdateBackupSettings500,
+  UpdateBackupSettings503,
 } from "../../model";
 
 import { apiFetch } from "../../../fetch.ts";
@@ -150,6 +164,7 @@ export const getListBackupDestinationsSuspenseQueryOptions = <
     | ListBackupDestinations403
     | ListBackupDestinations409
     | ListBackupDestinations500
+    | ListBackupDestinations503
   >,
 >(options?: {
   query?: Partial<
@@ -185,6 +200,7 @@ export type ListBackupDestinationsSuspenseQueryError = ErrorType<
   | ListBackupDestinations403
   | ListBackupDestinations409
   | ListBackupDestinations500
+  | ListBackupDestinations503
 >;
 
 export function useListBackupDestinationsSuspense<
@@ -194,6 +210,7 @@ export function useListBackupDestinationsSuspense<
     | ListBackupDestinations403
     | ListBackupDestinations409
     | ListBackupDestinations500
+    | ListBackupDestinations503
   >,
 >(
   options: {
@@ -211,6 +228,7 @@ export function useListBackupDestinationsSuspense<
     | ListBackupDestinations403
     | ListBackupDestinations409
     | ListBackupDestinations500
+    | ListBackupDestinations503
   >,
 >(
   options?: {
@@ -228,6 +246,7 @@ export function useListBackupDestinationsSuspense<
     | ListBackupDestinations403
     | ListBackupDestinations409
     | ListBackupDestinations500
+    | ListBackupDestinations503
   >,
 >(
   options?: {
@@ -249,6 +268,7 @@ export function useListBackupDestinationsSuspense<
     | ListBackupDestinations403
     | ListBackupDestinations409
     | ListBackupDestinations500
+    | ListBackupDestinations503
   >,
 >(
   options?: {
@@ -428,6 +448,7 @@ export const getRemoveBackupDestinationMutationOptions = <
     | RemoveBackupDestination409
     | RemoveBackupDestination422
     | RemoveBackupDestination500
+    | RemoveBackupDestination503
   >,
   TContext = unknown,
 >(options?: {
@@ -474,6 +495,7 @@ export type RemoveBackupDestinationMutationError = ErrorType<
   | RemoveBackupDestination409
   | RemoveBackupDestination422
   | RemoveBackupDestination500
+  | RemoveBackupDestination503
 >;
 export type RemoveBackupDestinationMutationVariables = { destinationId: string };
 
@@ -488,6 +510,7 @@ export const useRemoveBackupDestination = <
     | RemoveBackupDestination409
     | RemoveBackupDestination422
     | RemoveBackupDestination500
+    | RemoveBackupDestination503
   >,
   TContext = unknown,
 >(
@@ -532,7 +555,11 @@ export const getGetBackupSettingsQueryKey = () => {
 export const getGetBackupSettingsSuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof getBackupSettings>>,
   TError = ErrorType<
-    GetBackupSettings401 | GetBackupSettings403 | GetBackupSettings409 | GetBackupSettings500
+    | GetBackupSettings401
+    | GetBackupSettings403
+    | GetBackupSettings409
+    | GetBackupSettings500
+    | GetBackupSettings503
   >,
 >(options?: {
   query?: Partial<
@@ -562,13 +589,21 @@ export type GetBackupSettingsSuspenseQueryResult = NonNullable<
   Awaited<ReturnType<typeof getBackupSettings>>
 >;
 export type GetBackupSettingsSuspenseQueryError = ErrorType<
-  GetBackupSettings401 | GetBackupSettings403 | GetBackupSettings409 | GetBackupSettings500
+  | GetBackupSettings401
+  | GetBackupSettings403
+  | GetBackupSettings409
+  | GetBackupSettings500
+  | GetBackupSettings503
 >;
 
 export function useGetBackupSettingsSuspense<
   TData = Awaited<ReturnType<typeof getBackupSettings>>,
   TError = ErrorType<
-    GetBackupSettings401 | GetBackupSettings403 | GetBackupSettings409 | GetBackupSettings500
+    | GetBackupSettings401
+    | GetBackupSettings403
+    | GetBackupSettings409
+    | GetBackupSettings500
+    | GetBackupSettings503
   >,
 >(
   options: {
@@ -582,7 +617,11 @@ export function useGetBackupSettingsSuspense<
 export function useGetBackupSettingsSuspense<
   TData = Awaited<ReturnType<typeof getBackupSettings>>,
   TError = ErrorType<
-    GetBackupSettings401 | GetBackupSettings403 | GetBackupSettings409 | GetBackupSettings500
+    | GetBackupSettings401
+    | GetBackupSettings403
+    | GetBackupSettings409
+    | GetBackupSettings500
+    | GetBackupSettings503
   >,
 >(
   options?: {
@@ -596,7 +635,11 @@ export function useGetBackupSettingsSuspense<
 export function useGetBackupSettingsSuspense<
   TData = Awaited<ReturnType<typeof getBackupSettings>>,
   TError = ErrorType<
-    GetBackupSettings401 | GetBackupSettings403 | GetBackupSettings409 | GetBackupSettings500
+    | GetBackupSettings401
+    | GetBackupSettings403
+    | GetBackupSettings409
+    | GetBackupSettings500
+    | GetBackupSettings503
   >,
 >(
   options?: {
@@ -614,7 +657,11 @@ export function useGetBackupSettingsSuspense<
 export function useGetBackupSettingsSuspense<
   TData = Awaited<ReturnType<typeof getBackupSettings>>,
   TError = ErrorType<
-    GetBackupSettings401 | GetBackupSettings403 | GetBackupSettings409 | GetBackupSettings500
+    | GetBackupSettings401
+    | GetBackupSettings403
+    | GetBackupSettings409
+    | GetBackupSettings500
+    | GetBackupSettings503
   >,
 >(
   options?: {
@@ -682,6 +729,7 @@ export const getUpdateBackupSettingsMutationOptions = <
     | UpdateBackupSettings409
     | UpdateBackupSettings422
     | UpdateBackupSettings500
+    | UpdateBackupSettings503
   >,
   TContext = unknown,
 >(options?: {
@@ -727,6 +775,7 @@ export type UpdateBackupSettingsMutationError = ErrorType<
   | UpdateBackupSettings409
   | UpdateBackupSettings422
   | UpdateBackupSettings500
+  | UpdateBackupSettings503
 >;
 export type UpdateBackupSettingsMutationVariables = { data: BackupSettingsInputBody };
 
@@ -740,6 +789,7 @@ export const useUpdateBackupSettings = <
     | UpdateBackupSettings409
     | UpdateBackupSettings422
     | UpdateBackupSettings500
+    | UpdateBackupSettings503
   >,
   TContext = unknown,
 >(
@@ -783,7 +833,9 @@ export const getListBackupsQueryKey = () => {
 
 export const getListBackupsSuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof listBackups>>,
-  TError = ErrorType<ListBackups401 | ListBackups403 | ListBackups409 | ListBackups500>,
+  TError = ErrorType<
+    ListBackups401 | ListBackups403 | ListBackups409 | ListBackups500 | ListBackups503
+  >,
 >(options?: {
   query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof listBackups>>, TError, TData>>;
   request?: SecondParameter<typeof apiFetch>;
@@ -808,12 +860,14 @@ export const getListBackupsSuspenseQueryOptions = <
 
 export type ListBackupsSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof listBackups>>>;
 export type ListBackupsSuspenseQueryError = ErrorType<
-  ListBackups401 | ListBackups403 | ListBackups409 | ListBackups500
+  ListBackups401 | ListBackups403 | ListBackups409 | ListBackups500 | ListBackups503
 >;
 
 export function useListBackupsSuspense<
   TData = Awaited<ReturnType<typeof listBackups>>,
-  TError = ErrorType<ListBackups401 | ListBackups403 | ListBackups409 | ListBackups500>,
+  TError = ErrorType<
+    ListBackups401 | ListBackups403 | ListBackups409 | ListBackups500 | ListBackups503
+  >,
 >(
   options: {
     query: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof listBackups>>, TError, TData>>;
@@ -823,7 +877,9 @@ export function useListBackupsSuspense<
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useListBackupsSuspense<
   TData = Awaited<ReturnType<typeof listBackups>>,
-  TError = ErrorType<ListBackups401 | ListBackups403 | ListBackups409 | ListBackups500>,
+  TError = ErrorType<
+    ListBackups401 | ListBackups403 | ListBackups409 | ListBackups500 | ListBackups503
+  >,
 >(
   options?: {
     query?: Partial<
@@ -835,7 +891,9 @@ export function useListBackupsSuspense<
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useListBackupsSuspense<
   TData = Awaited<ReturnType<typeof listBackups>>,
-  TError = ErrorType<ListBackups401 | ListBackups403 | ListBackups409 | ListBackups500>,
+  TError = ErrorType<
+    ListBackups401 | ListBackups403 | ListBackups409 | ListBackups500 | ListBackups503
+  >,
 >(
   options?: {
     query?: Partial<
@@ -851,7 +909,9 @@ export function useListBackupsSuspense<
 
 export function useListBackupsSuspense<
   TData = Awaited<ReturnType<typeof listBackups>>,
-  TError = ErrorType<ListBackups401 | ListBackups403 | ListBackups409 | ListBackups500>,
+  TError = ErrorType<
+    ListBackups401 | ListBackups403 | ListBackups409 | ListBackups500 | ListBackups503
+  >,
 >(
   options?: {
     query?: Partial<
@@ -888,7 +948,7 @@ export const backUpNow = async (options?: Parameters<typeof apiFetch>[1]): Promi
 export const getBackUpNowMutationKey = () => ["backUpNow"] as const;
 
 export const getBackUpNowMutationOptions = <
-  TError = ErrorType<BackUpNow401 | BackUpNow403 | BackUpNow409 | BackUpNow500>,
+  TError = ErrorType<BackUpNow401 | BackUpNow403 | BackUpNow409 | BackUpNow500 | BackUpNow503>,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<Awaited<ReturnType<typeof backUpNow>>, TError, void, TContext>;
@@ -911,14 +971,14 @@ export const getBackUpNowMutationOptions = <
 export type BackUpNowMutationResult = NonNullable<Awaited<ReturnType<typeof backUpNow>>>;
 
 export type BackUpNowMutationError = ErrorType<
-  BackUpNow401 | BackUpNow403 | BackUpNow409 | BackUpNow500
+  BackUpNow401 | BackUpNow403 | BackUpNow409 | BackUpNow500 | BackUpNow503
 >;
 
 /**
  * @summary Start a Backup now. The Backup task's run shows how it went
  */
 export const useBackUpNow = <
-  TError = ErrorType<BackUpNow401 | BackUpNow403 | BackUpNow409 | BackUpNow500>,
+  TError = ErrorType<BackUpNow401 | BackUpNow403 | BackUpNow409 | BackUpNow500 | BackUpNow503>,
   TContext = unknown,
 >(
   options?: {
@@ -956,6 +1016,7 @@ export const getGetBackupPassphraseSuspenseQueryOptions = <
     | GetBackupPassphrase403
     | GetBackupPassphrase409
     | GetBackupPassphrase500
+    | GetBackupPassphrase503
   >,
 >(options?: {
   query?: Partial<
@@ -985,7 +1046,11 @@ export type GetBackupPassphraseSuspenseQueryResult = NonNullable<
   Awaited<ReturnType<typeof getBackupPassphrase>>
 >;
 export type GetBackupPassphraseSuspenseQueryError = ErrorType<
-  GetBackupPassphrase401 | GetBackupPassphrase403 | GetBackupPassphrase409 | GetBackupPassphrase500
+  | GetBackupPassphrase401
+  | GetBackupPassphrase403
+  | GetBackupPassphrase409
+  | GetBackupPassphrase500
+  | GetBackupPassphrase503
 >;
 
 export function useGetBackupPassphraseSuspense<
@@ -995,6 +1060,7 @@ export function useGetBackupPassphraseSuspense<
     | GetBackupPassphrase403
     | GetBackupPassphrase409
     | GetBackupPassphrase500
+    | GetBackupPassphrase503
   >,
 >(
   options: {
@@ -1012,6 +1078,7 @@ export function useGetBackupPassphraseSuspense<
     | GetBackupPassphrase403
     | GetBackupPassphrase409
     | GetBackupPassphrase500
+    | GetBackupPassphrase503
   >,
 >(
   options?: {
@@ -1029,6 +1096,7 @@ export function useGetBackupPassphraseSuspense<
     | GetBackupPassphrase403
     | GetBackupPassphrase409
     | GetBackupPassphrase500
+    | GetBackupPassphrase503
   >,
 >(
   options?: {
@@ -1050,6 +1118,7 @@ export function useGetBackupPassphraseSuspense<
     | GetBackupPassphrase403
     | GetBackupPassphrase409
     | GetBackupPassphrase500
+    | GetBackupPassphrase503
   >,
 >(
   options?: {
@@ -1117,6 +1186,7 @@ export const getReplaceBackupPassphraseMutationOptions = <
     | ReplaceBackupPassphrase409
     | ReplaceBackupPassphrase422
     | ReplaceBackupPassphrase500
+    | ReplaceBackupPassphrase503
   >,
   TContext = unknown,
 >(options?: {
@@ -1162,6 +1232,7 @@ export type ReplaceBackupPassphraseMutationError = ErrorType<
   | ReplaceBackupPassphrase409
   | ReplaceBackupPassphrase422
   | ReplaceBackupPassphrase500
+  | ReplaceBackupPassphrase503
 >;
 export type ReplaceBackupPassphraseMutationVariables = { data: ReplaceInputBody };
 
@@ -1175,6 +1246,7 @@ export const useReplaceBackupPassphrase = <
     | ReplaceBackupPassphrase409
     | ReplaceBackupPassphrase422
     | ReplaceBackupPassphrase500
+    | ReplaceBackupPassphrase503
   >,
   TContext = unknown,
 >(
@@ -1243,6 +1315,7 @@ export const getCheckBackupPassphraseMutationOptions = <
     | CheckBackupPassphrase409
     | CheckBackupPassphrase422
     | CheckBackupPassphrase500
+    | CheckBackupPassphrase503
   >,
   TContext = unknown,
 >(options?: {
@@ -1288,6 +1361,7 @@ export type CheckBackupPassphraseMutationError = ErrorType<
   | CheckBackupPassphrase409
   | CheckBackupPassphrase422
   | CheckBackupPassphrase500
+  | CheckBackupPassphrase503
 >;
 export type CheckBackupPassphraseMutationVariables = { data: CheckInputBody };
 
@@ -1301,6 +1375,7 @@ export const useCheckBackupPassphrase = <
     | CheckBackupPassphrase409
     | CheckBackupPassphrase422
     | CheckBackupPassphrase500
+    | CheckBackupPassphrase503
   >,
   TContext = unknown,
 >(
@@ -1346,6 +1421,7 @@ export const getSaveBackupPassphraseMutationOptions = <
     | SaveBackupPassphrase403
     | SaveBackupPassphrase409
     | SaveBackupPassphrase500
+    | SaveBackupPassphrase503
   >,
   TContext = unknown,
 >(options?: {
@@ -1388,6 +1464,7 @@ export type SaveBackupPassphraseMutationError = ErrorType<
   | SaveBackupPassphrase403
   | SaveBackupPassphrase409
   | SaveBackupPassphrase500
+  | SaveBackupPassphrase503
 >;
 
 /**
@@ -1399,6 +1476,7 @@ export const useSaveBackupPassphrase = <
     | SaveBackupPassphrase403
     | SaveBackupPassphrase409
     | SaveBackupPassphrase500
+    | SaveBackupPassphrase503
   >,
   TContext = unknown,
 >(
@@ -1439,6 +1517,7 @@ export const getPrepareRecoverySheetMutationOptions = <
     | PrepareRecoverySheet403
     | PrepareRecoverySheet409
     | PrepareRecoverySheet500
+    | PrepareRecoverySheet503
   >,
   TContext = unknown,
 >(options?: {
@@ -1481,6 +1560,7 @@ export type PrepareRecoverySheetMutationError = ErrorType<
   | PrepareRecoverySheet403
   | PrepareRecoverySheet409
   | PrepareRecoverySheet500
+  | PrepareRecoverySheet503
 >;
 
 /**
@@ -1492,6 +1572,7 @@ export const usePrepareRecoverySheet = <
     | PrepareRecoverySheet403
     | PrepareRecoverySheet409
     | PrepareRecoverySheet500
+    | PrepareRecoverySheet503
   >,
   TContext = unknown,
 >(
@@ -1535,6 +1616,7 @@ export const getDeleteBackupMutationOptions = <
     | DeleteBackup409
     | DeleteBackup422
     | DeleteBackup500
+    | DeleteBackup503
   >,
   TContext = unknown,
 >(options?: {
@@ -1579,6 +1661,7 @@ export type DeleteBackupMutationError = ErrorType<
   | DeleteBackup409
   | DeleteBackup422
   | DeleteBackup500
+  | DeleteBackup503
 >;
 export type DeleteBackupMutationVariables = { backupId: string };
 
@@ -1593,6 +1676,7 @@ export const useDeleteBackup = <
     | DeleteBackup409
     | DeleteBackup422
     | DeleteBackup500
+    | DeleteBackup503
   >,
   TContext = unknown,
 >(
@@ -1641,6 +1725,7 @@ export const getPrepareBackupDownloadMutationOptions = <
     | PrepareBackupDownload409
     | PrepareBackupDownload422
     | PrepareBackupDownload500
+    | PrepareBackupDownload503
   >,
   TContext = unknown,
 >(options?: {
@@ -1687,6 +1772,7 @@ export type PrepareBackupDownloadMutationError = ErrorType<
   | PrepareBackupDownload409
   | PrepareBackupDownload422
   | PrepareBackupDownload500
+  | PrepareBackupDownload503
 >;
 export type PrepareBackupDownloadMutationVariables = { backupId: string };
 
@@ -1701,6 +1787,7 @@ export const usePrepareBackupDownload = <
     | PrepareBackupDownload409
     | PrepareBackupDownload422
     | PrepareBackupDownload500
+    | PrepareBackupDownload503
   >,
   TContext = unknown,
 >(
@@ -1765,7 +1852,13 @@ export const getPullBackupMutationKey = () => ["pullBackup"] as const;
 
 export const getPullBackupMutationOptions = <
   TError = ErrorType<
-    PullBackup401 | PullBackup403 | PullBackup404 | PullBackup409 | PullBackup422 | PullBackup500
+    | PullBackup401
+    | PullBackup403
+    | PullBackup404
+    | PullBackup409
+    | PullBackup422
+    | PullBackup500
+    | PullBackup503
   >,
   TContext = unknown,
 >(options?: {
@@ -1804,7 +1897,13 @@ export const getPullBackupMutationOptions = <
 export type PullBackupMutationResult = NonNullable<Awaited<ReturnType<typeof pullBackup>>>;
 export type PullBackupMutationBody = PullInputBody;
 export type PullBackupMutationError = ErrorType<
-  PullBackup401 | PullBackup403 | PullBackup404 | PullBackup409 | PullBackup422 | PullBackup500
+  | PullBackup401
+  | PullBackup403
+  | PullBackup404
+  | PullBackup409
+  | PullBackup422
+  | PullBackup500
+  | PullBackup503
 >;
 export type PullBackupMutationVariables = { backupId: string; data: PullInputBody };
 
@@ -1813,7 +1912,13 @@ export type PullBackupMutationVariables = { backupId: string; data: PullInputBod
  */
 export const usePullBackup = <
   TError = ErrorType<
-    PullBackup401 | PullBackup403 | PullBackup404 | PullBackup409 | PullBackup422 | PullBackup500
+    | PullBackup401
+    | PullBackup403
+    | PullBackup404
+    | PullBackup409
+    | PullBackup422
+    | PullBackup500
+    | PullBackup503
   >,
   TContext = unknown,
 >(

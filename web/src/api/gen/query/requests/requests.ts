@@ -24,28 +24,33 @@ import type {
   ApproveRequest422,
   ApproveRequest500,
   ApproveRequest502,
+  ApproveRequest503,
   ApproveRequests401,
   ApproveRequests403,
   ApproveRequests409,
   ApproveRequests422,
   ApproveRequests500,
+  ApproveRequests503,
   CancelRequest401,
   CancelRequest403,
   CancelRequest404,
   CancelRequest409,
   CancelRequest422,
   CancelRequest500,
+  CancelRequest503,
   DeleteRequest401,
   DeleteRequest403,
   DeleteRequest404,
   DeleteRequest409,
   DeleteRequest422,
   DeleteRequest500,
+  DeleteRequest503,
   DeleteRequests401,
   DeleteRequests403,
   DeleteRequests409,
   DeleteRequests422,
   DeleteRequests500,
+  DeleteRequests503,
   DenyInputBody,
   DenyManyInputBody,
   DenyRequest401,
@@ -54,33 +59,39 @@ import type {
   DenyRequest409,
   DenyRequest422,
   DenyRequest500,
+  DenyRequest503,
   DenyRequests401,
   DenyRequests403,
   DenyRequests409,
   DenyRequests422,
   DenyRequests500,
+  DenyRequests503,
   FollowRequest401,
   FollowRequest403,
   FollowRequest404,
   FollowRequest409,
   FollowRequest422,
   FollowRequest500,
+  FollowRequest503,
   GetMemberRequests401,
   GetMemberRequests403,
   GetMemberRequests404,
   GetMemberRequests409,
   GetMemberRequests422,
   GetMemberRequests500,
+  GetMemberRequests503,
   GetMyRequest401,
   GetMyRequest403,
   GetMyRequest404,
   GetMyRequest409,
   GetMyRequest422,
   GetMyRequest500,
+  GetMyRequest503,
   GetMyRequestsStatus401,
   GetMyRequestsStatus403,
   GetMyRequestsStatus409,
   GetMyRequestsStatus500,
+  GetMyRequestsStatus503,
   GetRequest401,
   GetRequest403,
   GetRequest404,
@@ -88,10 +99,12 @@ import type {
   GetRequest422,
   GetRequest500,
   GetRequest502,
+  GetRequest503,
   GetRequestSettings401,
   GetRequestSettings403,
   GetRequestSettings409,
   GetRequestSettings500,
+  GetRequestSettings503,
   GetRequestable401,
   GetRequestable403,
   GetRequestable404,
@@ -100,23 +113,27 @@ import type {
   GetRequestable429,
   GetRequestable500,
   GetRequestable502,
+  GetRequestable503,
   ListMyRequests401,
   ListMyRequests403,
   ListMyRequests404,
   ListMyRequests409,
   ListMyRequests422,
   ListMyRequests500,
+  ListMyRequests503,
   ListMyRequestsParams,
   ListRequestUsage401,
   ListRequestUsage403,
   ListRequestUsage409,
   ListRequestUsage500,
+  ListRequestUsage503,
   ListRequests401,
   ListRequests403,
   ListRequests404,
   ListRequests409,
   ListRequests422,
   ListRequests500,
+  ListRequests503,
   ListRequestsParams,
   MakeRequest401,
   MakeRequest403,
@@ -126,6 +143,7 @@ import type {
   MakeRequest429,
   MakeRequest500,
   MakeRequest502,
+  MakeRequest503,
   MakeRequestInputBody,
   MemberRequestsInputBody,
   RequestsAdminPage,
@@ -149,6 +167,7 @@ import type {
   SearchRequestable429,
   SearchRequestable500,
   SearchRequestable502,
+  SearchRequestable503,
   SearchRequestableParams,
   SettingsInputBody,
   UnfollowRequest401,
@@ -157,17 +176,20 @@ import type {
   UnfollowRequest409,
   UnfollowRequest422,
   UnfollowRequest500,
+  UnfollowRequest503,
   UpdateMemberRequests401,
   UpdateMemberRequests403,
   UpdateMemberRequests404,
   UpdateMemberRequests409,
   UpdateMemberRequests422,
   UpdateMemberRequests500,
+  UpdateMemberRequests503,
   UpdateRequestSettings401,
   UpdateRequestSettings403,
   UpdateRequestSettings409,
   UpdateRequestSettings422,
   UpdateRequestSettings500,
+  UpdateRequestSettings503,
 } from "../../model";
 
 import { apiFetch } from "../../../fetch.ts";
@@ -232,6 +254,7 @@ export const getListMyRequestsSuspenseQueryOptions = <
     | ListMyRequests409
     | ListMyRequests422
     | ListMyRequests500
+    | ListMyRequests503
   >,
 >(
   params?: ListMyRequestsParams,
@@ -270,6 +293,7 @@ export type ListMyRequestsSuspenseQueryError = ErrorType<
   | ListMyRequests409
   | ListMyRequests422
   | ListMyRequests500
+  | ListMyRequests503
 >;
 
 export function useListMyRequestsSuspense<
@@ -281,6 +305,7 @@ export function useListMyRequestsSuspense<
     | ListMyRequests409
     | ListMyRequests422
     | ListMyRequests500
+    | ListMyRequests503
   >,
 >(
   params: undefined | ListMyRequestsParams,
@@ -301,6 +326,7 @@ export function useListMyRequestsSuspense<
     | ListMyRequests409
     | ListMyRequests422
     | ListMyRequests500
+    | ListMyRequests503
   >,
 >(
   params?: ListMyRequestsParams,
@@ -321,6 +347,7 @@ export function useListMyRequestsSuspense<
     | ListMyRequests409
     | ListMyRequests422
     | ListMyRequests500
+    | ListMyRequests503
   >,
 >(
   params?: ListMyRequestsParams,
@@ -345,6 +372,7 @@ export function useListMyRequestsSuspense<
     | ListMyRequests409
     | ListMyRequests422
     | ListMyRequests500
+    | ListMyRequests503
   >,
 >(
   params?: ListMyRequestsParams,
@@ -416,6 +444,7 @@ export const getMakeRequestMutationOptions = <
     | MakeRequest429
     | MakeRequest500
     | MakeRequest502
+    | MakeRequest503
   >,
   TContext = unknown,
 >(options?: {
@@ -462,6 +491,7 @@ export type MakeRequestMutationError = ErrorType<
   | MakeRequest429
   | MakeRequest500
   | MakeRequest502
+  | MakeRequest503
 >;
 export type MakeRequestMutationVariables = { data: MakeRequestInputBody };
 
@@ -478,6 +508,7 @@ export const useMakeRequest = <
     | MakeRequest429
     | MakeRequest500
     | MakeRequest502
+    | MakeRequest503
   >,
   TContext = unknown,
 >(
@@ -532,6 +563,7 @@ export const getGetRequestableSuspenseQueryOptions = <
     | GetRequestable429
     | GetRequestable500
     | GetRequestable502
+    | GetRequestable503
   >,
 >(
   contentType: string,
@@ -573,6 +605,7 @@ export type GetRequestableSuspenseQueryError = ErrorType<
   | GetRequestable429
   | GetRequestable500
   | GetRequestable502
+  | GetRequestable503
 >;
 
 export function useGetRequestableSuspense<
@@ -586,6 +619,7 @@ export function useGetRequestableSuspense<
     | GetRequestable429
     | GetRequestable500
     | GetRequestable502
+    | GetRequestable503
   >,
 >(
   contentType: string,
@@ -609,6 +643,7 @@ export function useGetRequestableSuspense<
     | GetRequestable429
     | GetRequestable500
     | GetRequestable502
+    | GetRequestable503
   >,
 >(
   contentType: string,
@@ -632,6 +667,7 @@ export function useGetRequestableSuspense<
     | GetRequestable429
     | GetRequestable500
     | GetRequestable502
+    | GetRequestable503
   >,
 >(
   contentType: string,
@@ -659,6 +695,7 @@ export function useGetRequestableSuspense<
     | GetRequestable429
     | GetRequestable500
     | GetRequestable502
+    | GetRequestable503
   >,
 >(
   contentType: string,
@@ -724,6 +761,7 @@ export const getSearchRequestableSuspenseQueryOptions = <
     | SearchRequestable429
     | SearchRequestable500
     | SearchRequestable502
+    | SearchRequestable503
   >,
 >(
   params: SearchRequestableParams,
@@ -763,6 +801,7 @@ export type SearchRequestableSuspenseQueryError = ErrorType<
   | SearchRequestable429
   | SearchRequestable500
   | SearchRequestable502
+  | SearchRequestable503
 >;
 
 export function useSearchRequestableSuspense<
@@ -775,6 +814,7 @@ export function useSearchRequestableSuspense<
     | SearchRequestable429
     | SearchRequestable500
     | SearchRequestable502
+    | SearchRequestable503
   >,
 >(
   params: SearchRequestableParams,
@@ -796,6 +836,7 @@ export function useSearchRequestableSuspense<
     | SearchRequestable429
     | SearchRequestable500
     | SearchRequestable502
+    | SearchRequestable503
   >,
 >(
   params: SearchRequestableParams,
@@ -817,6 +858,7 @@ export function useSearchRequestableSuspense<
     | SearchRequestable429
     | SearchRequestable500
     | SearchRequestable502
+    | SearchRequestable503
   >,
 >(
   params: SearchRequestableParams,
@@ -842,6 +884,7 @@ export function useSearchRequestableSuspense<
     | SearchRequestable429
     | SearchRequestable500
     | SearchRequestable502
+    | SearchRequestable503
   >,
 >(
   params: SearchRequestableParams,
@@ -890,6 +933,7 @@ export const getGetMyRequestsStatusSuspenseQueryOptions = <
     | GetMyRequestsStatus403
     | GetMyRequestsStatus409
     | GetMyRequestsStatus500
+    | GetMyRequestsStatus503
   >,
 >(options?: {
   query?: Partial<
@@ -919,7 +963,11 @@ export type GetMyRequestsStatusSuspenseQueryResult = NonNullable<
   Awaited<ReturnType<typeof getMyRequestsStatus>>
 >;
 export type GetMyRequestsStatusSuspenseQueryError = ErrorType<
-  GetMyRequestsStatus401 | GetMyRequestsStatus403 | GetMyRequestsStatus409 | GetMyRequestsStatus500
+  | GetMyRequestsStatus401
+  | GetMyRequestsStatus403
+  | GetMyRequestsStatus409
+  | GetMyRequestsStatus500
+  | GetMyRequestsStatus503
 >;
 
 export function useGetMyRequestsStatusSuspense<
@@ -929,6 +977,7 @@ export function useGetMyRequestsStatusSuspense<
     | GetMyRequestsStatus403
     | GetMyRequestsStatus409
     | GetMyRequestsStatus500
+    | GetMyRequestsStatus503
   >,
 >(
   options: {
@@ -946,6 +995,7 @@ export function useGetMyRequestsStatusSuspense<
     | GetMyRequestsStatus403
     | GetMyRequestsStatus409
     | GetMyRequestsStatus500
+    | GetMyRequestsStatus503
   >,
 >(
   options?: {
@@ -963,6 +1013,7 @@ export function useGetMyRequestsStatusSuspense<
     | GetMyRequestsStatus403
     | GetMyRequestsStatus409
     | GetMyRequestsStatus500
+    | GetMyRequestsStatus503
   >,
 >(
   options?: {
@@ -984,6 +1035,7 @@ export function useGetMyRequestsStatusSuspense<
     | GetMyRequestsStatus403
     | GetMyRequestsStatus409
     | GetMyRequestsStatus500
+    | GetMyRequestsStatus503
   >,
 >(
   options?: {
@@ -1031,6 +1083,7 @@ export const getCancelRequestMutationOptions = <
     | CancelRequest409
     | CancelRequest422
     | CancelRequest500
+    | CancelRequest503
   >,
   TContext = unknown,
 >(options?: {
@@ -1075,6 +1128,7 @@ export type CancelRequestMutationError = ErrorType<
   | CancelRequest409
   | CancelRequest422
   | CancelRequest500
+  | CancelRequest503
 >;
 export type CancelRequestMutationVariables = { id: string };
 
@@ -1089,6 +1143,7 @@ export const useCancelRequest = <
     | CancelRequest409
     | CancelRequest422
     | CancelRequest500
+    | CancelRequest503
   >,
   TContext = unknown,
 >(
@@ -1140,6 +1195,7 @@ export const getGetMyRequestSuspenseQueryOptions = <
     | GetMyRequest409
     | GetMyRequest422
     | GetMyRequest500
+    | GetMyRequest503
   >,
 >(
   id: string,
@@ -1176,6 +1232,7 @@ export type GetMyRequestSuspenseQueryError = ErrorType<
   | GetMyRequest409
   | GetMyRequest422
   | GetMyRequest500
+  | GetMyRequest503
 >;
 
 export function useGetMyRequestSuspense<
@@ -1187,6 +1244,7 @@ export function useGetMyRequestSuspense<
     | GetMyRequest409
     | GetMyRequest422
     | GetMyRequest500
+    | GetMyRequest503
   >,
 >(
   id: string,
@@ -1207,6 +1265,7 @@ export function useGetMyRequestSuspense<
     | GetMyRequest409
     | GetMyRequest422
     | GetMyRequest500
+    | GetMyRequest503
   >,
 >(
   id: string,
@@ -1227,6 +1286,7 @@ export function useGetMyRequestSuspense<
     | GetMyRequest409
     | GetMyRequest422
     | GetMyRequest500
+    | GetMyRequest503
   >,
 >(
   id: string,
@@ -1251,6 +1311,7 @@ export function useGetMyRequestSuspense<
     | GetMyRequest409
     | GetMyRequest422
     | GetMyRequest500
+    | GetMyRequest503
   >,
 >(
   id: string,
@@ -1299,6 +1360,7 @@ export const getUnfollowRequestMutationOptions = <
     | UnfollowRequest409
     | UnfollowRequest422
     | UnfollowRequest500
+    | UnfollowRequest503
   >,
   TContext = unknown,
 >(options?: {
@@ -1345,6 +1407,7 @@ export type UnfollowRequestMutationError = ErrorType<
   | UnfollowRequest409
   | UnfollowRequest422
   | UnfollowRequest500
+  | UnfollowRequest503
 >;
 export type UnfollowRequestMutationVariables = { id: string };
 
@@ -1359,6 +1422,7 @@ export const useUnfollowRequest = <
     | UnfollowRequest409
     | UnfollowRequest422
     | UnfollowRequest500
+    | UnfollowRequest503
   >,
   TContext = unknown,
 >(
@@ -1407,6 +1471,7 @@ export const getFollowRequestMutationOptions = <
     | FollowRequest409
     | FollowRequest422
     | FollowRequest500
+    | FollowRequest503
   >,
   TContext = unknown,
 >(options?: {
@@ -1451,6 +1516,7 @@ export type FollowRequestMutationError = ErrorType<
   | FollowRequest409
   | FollowRequest422
   | FollowRequest500
+  | FollowRequest503
 >;
 export type FollowRequestMutationVariables = { id: string };
 
@@ -1465,6 +1531,7 @@ export const useFollowRequest = <
     | FollowRequest409
     | FollowRequest422
     | FollowRequest500
+    | FollowRequest503
   >,
   TContext = unknown,
 >(
@@ -1516,6 +1583,7 @@ export const getGetMemberRequestsSuspenseQueryOptions = <
     | GetMemberRequests409
     | GetMemberRequests422
     | GetMemberRequests500
+    | GetMemberRequests503
   >,
 >(
   id: string,
@@ -1554,6 +1622,7 @@ export type GetMemberRequestsSuspenseQueryError = ErrorType<
   | GetMemberRequests409
   | GetMemberRequests422
   | GetMemberRequests500
+  | GetMemberRequests503
 >;
 
 export function useGetMemberRequestsSuspense<
@@ -1565,6 +1634,7 @@ export function useGetMemberRequestsSuspense<
     | GetMemberRequests409
     | GetMemberRequests422
     | GetMemberRequests500
+    | GetMemberRequests503
   >,
 >(
   id: string,
@@ -1585,6 +1655,7 @@ export function useGetMemberRequestsSuspense<
     | GetMemberRequests409
     | GetMemberRequests422
     | GetMemberRequests500
+    | GetMemberRequests503
   >,
 >(
   id: string,
@@ -1605,6 +1676,7 @@ export function useGetMemberRequestsSuspense<
     | GetMemberRequests409
     | GetMemberRequests422
     | GetMemberRequests500
+    | GetMemberRequests503
   >,
 >(
   id: string,
@@ -1629,6 +1701,7 @@ export function useGetMemberRequestsSuspense<
     | GetMemberRequests409
     | GetMemberRequests422
     | GetMemberRequests500
+    | GetMemberRequests503
   >,
 >(
   id: string,
@@ -1699,6 +1772,7 @@ export const getUpdateMemberRequestsMutationOptions = <
     | UpdateMemberRequests409
     | UpdateMemberRequests422
     | UpdateMemberRequests500
+    | UpdateMemberRequests503
   >,
   TContext = unknown,
 >(options?: {
@@ -1745,6 +1819,7 @@ export type UpdateMemberRequestsMutationError = ErrorType<
   | UpdateMemberRequests409
   | UpdateMemberRequests422
   | UpdateMemberRequests500
+  | UpdateMemberRequests503
 >;
 export type UpdateMemberRequestsMutationVariables = { id: string; data: MemberRequestsInputBody };
 
@@ -1759,6 +1834,7 @@ export const useUpdateMemberRequests = <
     | UpdateMemberRequests409
     | UpdateMemberRequests422
     | UpdateMemberRequests500
+    | UpdateMemberRequests503
   >,
   TContext = unknown,
 >(
@@ -1822,6 +1898,7 @@ export const getListRequestsSuspenseQueryOptions = <
     | ListRequests409
     | ListRequests422
     | ListRequests500
+    | ListRequests503
   >,
 >(
   params?: ListRequestsParams,
@@ -1858,6 +1935,7 @@ export type ListRequestsSuspenseQueryError = ErrorType<
   | ListRequests409
   | ListRequests422
   | ListRequests500
+  | ListRequests503
 >;
 
 export function useListRequestsSuspense<
@@ -1869,6 +1947,7 @@ export function useListRequestsSuspense<
     | ListRequests409
     | ListRequests422
     | ListRequests500
+    | ListRequests503
   >,
 >(
   params: undefined | ListRequestsParams,
@@ -1889,6 +1968,7 @@ export function useListRequestsSuspense<
     | ListRequests409
     | ListRequests422
     | ListRequests500
+    | ListRequests503
   >,
 >(
   params?: ListRequestsParams,
@@ -1909,6 +1989,7 @@ export function useListRequestsSuspense<
     | ListRequests409
     | ListRequests422
     | ListRequests500
+    | ListRequests503
   >,
 >(
   params?: ListRequestsParams,
@@ -1933,6 +2014,7 @@ export function useListRequestsSuspense<
     | ListRequests409
     | ListRequests422
     | ListRequests500
+    | ListRequests503
   >,
 >(
   params?: ListRequestsParams,
@@ -2001,6 +2083,7 @@ export const getApproveRequestsMutationOptions = <
     | ApproveRequests409
     | ApproveRequests422
     | ApproveRequests500
+    | ApproveRequests503
   >,
   TContext = unknown,
 >(options?: {
@@ -2046,6 +2129,7 @@ export type ApproveRequestsMutationError = ErrorType<
   | ApproveRequests409
   | ApproveRequests422
   | ApproveRequests500
+  | ApproveRequests503
 >;
 export type ApproveRequestsMutationVariables = { data: RequestsIdsBody };
 
@@ -2059,6 +2143,7 @@ export const useApproveRequests = <
     | ApproveRequests409
     | ApproveRequests422
     | ApproveRequests500
+    | ApproveRequests503
   >,
   TContext = unknown,
 >(
@@ -2127,6 +2212,7 @@ export const getDeleteRequestsMutationOptions = <
     | DeleteRequests409
     | DeleteRequests422
     | DeleteRequests500
+    | DeleteRequests503
   >,
   TContext = unknown,
 >(options?: {
@@ -2165,7 +2251,12 @@ export const getDeleteRequestsMutationOptions = <
 export type DeleteRequestsMutationResult = NonNullable<Awaited<ReturnType<typeof deleteRequests>>>;
 export type DeleteRequestsMutationBody = RequestsIdsBody;
 export type DeleteRequestsMutationError = ErrorType<
-  DeleteRequests401 | DeleteRequests403 | DeleteRequests409 | DeleteRequests422 | DeleteRequests500
+  | DeleteRequests401
+  | DeleteRequests403
+  | DeleteRequests409
+  | DeleteRequests422
+  | DeleteRequests500
+  | DeleteRequests503
 >;
 export type DeleteRequestsMutationVariables = { data: RequestsIdsBody };
 
@@ -2179,6 +2270,7 @@ export const useDeleteRequests = <
     | DeleteRequests409
     | DeleteRequests422
     | DeleteRequests500
+    | DeleteRequests503
   >,
   TContext = unknown,
 >(
@@ -2242,7 +2334,12 @@ export const getDenyRequestsMutationKey = () => ["denyRequests"] as const;
 
 export const getDenyRequestsMutationOptions = <
   TError = ErrorType<
-    DenyRequests401 | DenyRequests403 | DenyRequests409 | DenyRequests422 | DenyRequests500
+    | DenyRequests401
+    | DenyRequests403
+    | DenyRequests409
+    | DenyRequests422
+    | DenyRequests500
+    | DenyRequests503
   >,
   TContext = unknown,
 >(options?: {
@@ -2281,7 +2378,12 @@ export const getDenyRequestsMutationOptions = <
 export type DenyRequestsMutationResult = NonNullable<Awaited<ReturnType<typeof denyRequests>>>;
 export type DenyRequestsMutationBody = DenyManyInputBody;
 export type DenyRequestsMutationError = ErrorType<
-  DenyRequests401 | DenyRequests403 | DenyRequests409 | DenyRequests422 | DenyRequests500
+  | DenyRequests401
+  | DenyRequests403
+  | DenyRequests409
+  | DenyRequests422
+  | DenyRequests500
+  | DenyRequests503
 >;
 export type DenyRequestsMutationVariables = { data: DenyManyInputBody };
 
@@ -2290,7 +2392,12 @@ export type DenyRequestsMutationVariables = { data: DenyManyInputBody };
  */
 export const useDenyRequests = <
   TError = ErrorType<
-    DenyRequests401 | DenyRequests403 | DenyRequests409 | DenyRequests422 | DenyRequests500
+    | DenyRequests401
+    | DenyRequests403
+    | DenyRequests409
+    | DenyRequests422
+    | DenyRequests500
+    | DenyRequests503
   >,
   TContext = unknown,
 >(
@@ -2335,7 +2442,11 @@ export const getGetRequestSettingsQueryKey = () => {
 export const getGetRequestSettingsSuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof getRequestSettings>>,
   TError = ErrorType<
-    GetRequestSettings401 | GetRequestSettings403 | GetRequestSettings409 | GetRequestSettings500
+    | GetRequestSettings401
+    | GetRequestSettings403
+    | GetRequestSettings409
+    | GetRequestSettings500
+    | GetRequestSettings503
   >,
 >(options?: {
   query?: Partial<
@@ -2365,13 +2476,21 @@ export type GetRequestSettingsSuspenseQueryResult = NonNullable<
   Awaited<ReturnType<typeof getRequestSettings>>
 >;
 export type GetRequestSettingsSuspenseQueryError = ErrorType<
-  GetRequestSettings401 | GetRequestSettings403 | GetRequestSettings409 | GetRequestSettings500
+  | GetRequestSettings401
+  | GetRequestSettings403
+  | GetRequestSettings409
+  | GetRequestSettings500
+  | GetRequestSettings503
 >;
 
 export function useGetRequestSettingsSuspense<
   TData = Awaited<ReturnType<typeof getRequestSettings>>,
   TError = ErrorType<
-    GetRequestSettings401 | GetRequestSettings403 | GetRequestSettings409 | GetRequestSettings500
+    | GetRequestSettings401
+    | GetRequestSettings403
+    | GetRequestSettings409
+    | GetRequestSettings500
+    | GetRequestSettings503
   >,
 >(
   options: {
@@ -2385,7 +2504,11 @@ export function useGetRequestSettingsSuspense<
 export function useGetRequestSettingsSuspense<
   TData = Awaited<ReturnType<typeof getRequestSettings>>,
   TError = ErrorType<
-    GetRequestSettings401 | GetRequestSettings403 | GetRequestSettings409 | GetRequestSettings500
+    | GetRequestSettings401
+    | GetRequestSettings403
+    | GetRequestSettings409
+    | GetRequestSettings500
+    | GetRequestSettings503
   >,
 >(
   options?: {
@@ -2399,7 +2522,11 @@ export function useGetRequestSettingsSuspense<
 export function useGetRequestSettingsSuspense<
   TData = Awaited<ReturnType<typeof getRequestSettings>>,
   TError = ErrorType<
-    GetRequestSettings401 | GetRequestSettings403 | GetRequestSettings409 | GetRequestSettings500
+    | GetRequestSettings401
+    | GetRequestSettings403
+    | GetRequestSettings409
+    | GetRequestSettings500
+    | GetRequestSettings503
   >,
 >(
   options?: {
@@ -2417,7 +2544,11 @@ export function useGetRequestSettingsSuspense<
 export function useGetRequestSettingsSuspense<
   TData = Awaited<ReturnType<typeof getRequestSettings>>,
   TError = ErrorType<
-    GetRequestSettings401 | GetRequestSettings403 | GetRequestSettings409 | GetRequestSettings500
+    | GetRequestSettings401
+    | GetRequestSettings403
+    | GetRequestSettings409
+    | GetRequestSettings500
+    | GetRequestSettings503
   >,
 >(
   options?: {
@@ -2485,6 +2616,7 @@ export const getUpdateRequestSettingsMutationOptions = <
     | UpdateRequestSettings409
     | UpdateRequestSettings422
     | UpdateRequestSettings500
+    | UpdateRequestSettings503
   >,
   TContext = unknown,
 >(options?: {
@@ -2530,6 +2662,7 @@ export type UpdateRequestSettingsMutationError = ErrorType<
   | UpdateRequestSettings409
   | UpdateRequestSettings422
   | UpdateRequestSettings500
+  | UpdateRequestSettings503
 >;
 export type UpdateRequestSettingsMutationVariables = { data: SettingsInputBody };
 
@@ -2543,6 +2676,7 @@ export const useUpdateRequestSettings = <
     | UpdateRequestSettings409
     | UpdateRequestSettings422
     | UpdateRequestSettings500
+    | UpdateRequestSettings503
   >,
   TContext = unknown,
 >(
@@ -2587,7 +2721,11 @@ export const getListRequestUsageQueryKey = () => {
 export const getListRequestUsageSuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof listRequestUsage>>,
   TError = ErrorType<
-    ListRequestUsage401 | ListRequestUsage403 | ListRequestUsage409 | ListRequestUsage500
+    | ListRequestUsage401
+    | ListRequestUsage403
+    | ListRequestUsage409
+    | ListRequestUsage500
+    | ListRequestUsage503
   >,
 >(options?: {
   query?: Partial<
@@ -2617,13 +2755,21 @@ export type ListRequestUsageSuspenseQueryResult = NonNullable<
   Awaited<ReturnType<typeof listRequestUsage>>
 >;
 export type ListRequestUsageSuspenseQueryError = ErrorType<
-  ListRequestUsage401 | ListRequestUsage403 | ListRequestUsage409 | ListRequestUsage500
+  | ListRequestUsage401
+  | ListRequestUsage403
+  | ListRequestUsage409
+  | ListRequestUsage500
+  | ListRequestUsage503
 >;
 
 export function useListRequestUsageSuspense<
   TData = Awaited<ReturnType<typeof listRequestUsage>>,
   TError = ErrorType<
-    ListRequestUsage401 | ListRequestUsage403 | ListRequestUsage409 | ListRequestUsage500
+    | ListRequestUsage401
+    | ListRequestUsage403
+    | ListRequestUsage409
+    | ListRequestUsage500
+    | ListRequestUsage503
   >,
 >(
   options: {
@@ -2637,7 +2783,11 @@ export function useListRequestUsageSuspense<
 export function useListRequestUsageSuspense<
   TData = Awaited<ReturnType<typeof listRequestUsage>>,
   TError = ErrorType<
-    ListRequestUsage401 | ListRequestUsage403 | ListRequestUsage409 | ListRequestUsage500
+    | ListRequestUsage401
+    | ListRequestUsage403
+    | ListRequestUsage409
+    | ListRequestUsage500
+    | ListRequestUsage503
   >,
 >(
   options?: {
@@ -2651,7 +2801,11 @@ export function useListRequestUsageSuspense<
 export function useListRequestUsageSuspense<
   TData = Awaited<ReturnType<typeof listRequestUsage>>,
   TError = ErrorType<
-    ListRequestUsage401 | ListRequestUsage403 | ListRequestUsage409 | ListRequestUsage500
+    | ListRequestUsage401
+    | ListRequestUsage403
+    | ListRequestUsage409
+    | ListRequestUsage500
+    | ListRequestUsage503
   >,
 >(
   options?: {
@@ -2669,7 +2823,11 @@ export function useListRequestUsageSuspense<
 export function useListRequestUsageSuspense<
   TData = Awaited<ReturnType<typeof listRequestUsage>>,
   TError = ErrorType<
-    ListRequestUsage401 | ListRequestUsage403 | ListRequestUsage409 | ListRequestUsage500
+    | ListRequestUsage401
+    | ListRequestUsage403
+    | ListRequestUsage409
+    | ListRequestUsage500
+    | ListRequestUsage503
   >,
 >(
   options?: {
@@ -2717,6 +2875,7 @@ export const getDeleteRequestMutationOptions = <
     | DeleteRequest409
     | DeleteRequest422
     | DeleteRequest500
+    | DeleteRequest503
   >,
   TContext = unknown,
 >(options?: {
@@ -2761,6 +2920,7 @@ export type DeleteRequestMutationError = ErrorType<
   | DeleteRequest409
   | DeleteRequest422
   | DeleteRequest500
+  | DeleteRequest503
 >;
 export type DeleteRequestMutationVariables = { id: string };
 
@@ -2775,6 +2935,7 @@ export const useDeleteRequest = <
     | DeleteRequest409
     | DeleteRequest422
     | DeleteRequest500
+    | DeleteRequest503
   >,
   TContext = unknown,
 >(
@@ -2827,6 +2988,7 @@ export const getGetRequestSuspenseQueryOptions = <
     | GetRequest422
     | GetRequest500
     | GetRequest502
+    | GetRequest503
   >,
 >(
   id: string,
@@ -2862,6 +3024,7 @@ export type GetRequestSuspenseQueryError = ErrorType<
   | GetRequest422
   | GetRequest500
   | GetRequest502
+  | GetRequest503
 >;
 
 export function useGetRequestSuspense<
@@ -2874,6 +3037,7 @@ export function useGetRequestSuspense<
     | GetRequest422
     | GetRequest500
     | GetRequest502
+    | GetRequest503
   >,
 >(
   id: string,
@@ -2893,6 +3057,7 @@ export function useGetRequestSuspense<
     | GetRequest422
     | GetRequest500
     | GetRequest502
+    | GetRequest503
   >,
 >(
   id: string,
@@ -2912,6 +3077,7 @@ export function useGetRequestSuspense<
     | GetRequest422
     | GetRequest500
     | GetRequest502
+    | GetRequest503
   >,
 >(
   id: string,
@@ -2935,6 +3101,7 @@ export function useGetRequestSuspense<
     | GetRequest422
     | GetRequest500
     | GetRequest502
+    | GetRequest503
   >,
 >(
   id: string,
@@ -3004,6 +3171,7 @@ export const getApproveRequestMutationOptions = <
     | ApproveRequest422
     | ApproveRequest500
     | ApproveRequest502
+    | ApproveRequest503
   >,
   TContext = unknown,
 >(options?: {
@@ -3049,6 +3217,7 @@ export type ApproveRequestMutationError = ErrorType<
   | ApproveRequest422
   | ApproveRequest500
   | ApproveRequest502
+  | ApproveRequest503
 >;
 export type ApproveRequestMutationVariables = { id: string; data: ApproveInputBody };
 
@@ -3064,6 +3233,7 @@ export const useApproveRequest = <
     | ApproveRequest422
     | ApproveRequest500
     | ApproveRequest502
+    | ApproveRequest503
   >,
   TContext = unknown,
 >(
@@ -3134,6 +3304,7 @@ export const getDenyRequestMutationOptions = <
     | DenyRequest409
     | DenyRequest422
     | DenyRequest500
+    | DenyRequest503
   >,
   TContext = unknown,
 >(options?: {
@@ -3178,6 +3349,7 @@ export type DenyRequestMutationError = ErrorType<
   | DenyRequest409
   | DenyRequest422
   | DenyRequest500
+  | DenyRequest503
 >;
 export type DenyRequestMutationVariables = { id: string; data: DenyInputBody };
 
@@ -3192,6 +3364,7 @@ export const useDenyRequest = <
     | DenyRequest409
     | DenyRequest422
     | DenyRequest500
+    | DenyRequest503
   >,
   TContext = unknown,
 >(

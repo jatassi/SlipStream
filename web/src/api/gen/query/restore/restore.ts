@@ -13,12 +13,14 @@ import type {
   ConfirmBackupRestore409,
   ConfirmBackupRestore422,
   ConfirmBackupRestore500,
+  ConfirmBackupRestore503,
   ConfirmRestore401,
   ConfirmRestore403,
   ConfirmRestore404,
   ConfirmRestore409,
   ConfirmRestore422,
   ConfirmRestore500,
+  ConfirmRestore503,
   ConfirmRestoreInputBody,
   OpenBackupRestore401,
   OpenBackupRestore403,
@@ -26,12 +28,14 @@ import type {
   OpenBackupRestore409,
   OpenBackupRestore422,
   OpenBackupRestore500,
+  OpenBackupRestore503,
   OpenRestore401,
   OpenRestore403,
   OpenRestore404,
   OpenRestore409,
   OpenRestore422,
   OpenRestore500,
+  OpenRestore503,
   OpenRestoreInputBody,
   RestoreStaged,
   RestoreSummary,
@@ -42,18 +46,21 @@ import type {
   StageBackupRestore409,
   StageBackupRestore422,
   StageBackupRestore500,
+  StageBackupRestore503,
   UploadBackupRestore401,
   UploadBackupRestore403,
   UploadBackupRestore409,
   UploadBackupRestore415,
   UploadBackupRestore422,
   UploadBackupRestore500,
+  UploadBackupRestore503,
   UploadRestore401,
   UploadRestore403,
   UploadRestore409,
   UploadRestore415,
   UploadRestore422,
   UploadRestore500,
+  UploadRestore503,
 } from "../../model";
 
 import { apiFetch } from "../../../fetch.ts";
@@ -109,6 +116,7 @@ export const getUploadBackupRestoreMutationOptions = <
     | UploadBackupRestore415
     | UploadBackupRestore422
     | UploadBackupRestore500
+    | UploadBackupRestore503
   >,
   TContext = unknown,
 >(options?: {
@@ -155,6 +163,7 @@ export type UploadBackupRestoreMutationError = ErrorType<
   | UploadBackupRestore415
   | UploadBackupRestore422
   | UploadBackupRestore500
+  | UploadBackupRestore503
 >;
 export type UploadBackupRestoreMutationVariables = { data: Blob };
 
@@ -169,6 +178,7 @@ export const useUploadBackupRestore = <
     | UploadBackupRestore415
     | UploadBackupRestore422
     | UploadBackupRestore500
+    | UploadBackupRestore503
   >,
   TContext = unknown,
 >(
@@ -239,6 +249,7 @@ export const getConfirmBackupRestoreMutationOptions = <
     | ConfirmBackupRestore409
     | ConfirmBackupRestore422
     | ConfirmBackupRestore500
+    | ConfirmBackupRestore503
   >,
   TContext = unknown,
 >(options?: {
@@ -285,6 +296,7 @@ export type ConfirmBackupRestoreMutationError = ErrorType<
   | ConfirmBackupRestore409
   | ConfirmBackupRestore422
   | ConfirmBackupRestore500
+  | ConfirmBackupRestore503
 >;
 export type ConfirmBackupRestoreMutationVariables = { id: string; data: ConfirmRestoreInputBody };
 
@@ -299,6 +311,7 @@ export const useConfirmBackupRestore = <
     | ConfirmBackupRestore409
     | ConfirmBackupRestore422
     | ConfirmBackupRestore500
+    | ConfirmBackupRestore503
   >,
   TContext = unknown,
 >(
@@ -369,6 +382,7 @@ export const getOpenBackupRestoreMutationOptions = <
     | OpenBackupRestore409
     | OpenBackupRestore422
     | OpenBackupRestore500
+    | OpenBackupRestore503
   >,
   TContext = unknown,
 >(options?: {
@@ -415,6 +429,7 @@ export type OpenBackupRestoreMutationError = ErrorType<
   | OpenBackupRestore409
   | OpenBackupRestore422
   | OpenBackupRestore500
+  | OpenBackupRestore503
 >;
 export type OpenBackupRestoreMutationVariables = { id: string; data: OpenRestoreInputBody };
 
@@ -429,6 +444,7 @@ export const useOpenBackupRestore = <
     | OpenBackupRestore409
     | OpenBackupRestore422
     | OpenBackupRestore500
+    | OpenBackupRestore503
   >,
   TContext = unknown,
 >(
@@ -477,6 +493,7 @@ export const getStageBackupRestoreMutationOptions = <
     | StageBackupRestore409
     | StageBackupRestore422
     | StageBackupRestore500
+    | StageBackupRestore503
   >,
   TContext = unknown,
 >(options?: {
@@ -523,6 +540,7 @@ export type StageBackupRestoreMutationError = ErrorType<
   | StageBackupRestore409
   | StageBackupRestore422
   | StageBackupRestore500
+  | StageBackupRestore503
 >;
 export type StageBackupRestoreMutationVariables = { backupId: string };
 
@@ -537,6 +555,7 @@ export const useStageBackupRestore = <
     | StageBackupRestore409
     | StageBackupRestore422
     | StageBackupRestore500
+    | StageBackupRestore503
   >,
   TContext = unknown,
 >(
@@ -606,6 +625,7 @@ export const getUploadRestoreMutationOptions = <
     | UploadRestore415
     | UploadRestore422
     | UploadRestore500
+    | UploadRestore503
   >,
   TContext = unknown,
 >(options?: {
@@ -650,6 +670,7 @@ export type UploadRestoreMutationError = ErrorType<
   | UploadRestore415
   | UploadRestore422
   | UploadRestore500
+  | UploadRestore503
 >;
 export type UploadRestoreMutationVariables = { data: Blob };
 
@@ -664,6 +685,7 @@ export const useUploadRestore = <
     | UploadRestore415
     | UploadRestore422
     | UploadRestore500
+    | UploadRestore503
   >,
   TContext = unknown,
 >(
@@ -734,6 +756,7 @@ export const getConfirmRestoreMutationOptions = <
     | ConfirmRestore409
     | ConfirmRestore422
     | ConfirmRestore500
+    | ConfirmRestore503
   >,
   TContext = unknown,
 >(options?: {
@@ -778,6 +801,7 @@ export type ConfirmRestoreMutationError = ErrorType<
   | ConfirmRestore409
   | ConfirmRestore422
   | ConfirmRestore500
+  | ConfirmRestore503
 >;
 export type ConfirmRestoreMutationVariables = { id: string; data: ConfirmRestoreInputBody };
 
@@ -792,6 +816,7 @@ export const useConfirmRestore = <
     | ConfirmRestore409
     | ConfirmRestore422
     | ConfirmRestore500
+    | ConfirmRestore503
   >,
   TContext = unknown,
 >(
@@ -862,6 +887,7 @@ export const getOpenRestoreMutationOptions = <
     | OpenRestore409
     | OpenRestore422
     | OpenRestore500
+    | OpenRestore503
   >,
   TContext = unknown,
 >(options?: {
@@ -906,6 +932,7 @@ export type OpenRestoreMutationError = ErrorType<
   | OpenRestore409
   | OpenRestore422
   | OpenRestore500
+  | OpenRestore503
 >;
 export type OpenRestoreMutationVariables = { id: string; data: OpenRestoreInputBody };
 
@@ -920,6 +947,7 @@ export const useOpenRestore = <
     | OpenRestore409
     | OpenRestore422
     | OpenRestore500
+    | OpenRestore503
   >,
   TContext = unknown,
 >(

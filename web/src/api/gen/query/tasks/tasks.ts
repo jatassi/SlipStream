@@ -22,30 +22,36 @@ import type {
   CancelTaskRun409,
   CancelTaskRun422,
   CancelTaskRun500,
+  CancelTaskRun503,
   GetTask401,
   GetTask403,
   GetTask404,
   GetTask409,
   GetTask422,
   GetTask500,
+  GetTask503,
   GetTaskSettings401,
   GetTaskSettings403,
   GetTaskSettings409,
   GetTaskSettings500,
+  GetTaskSettings503,
   ListOpenTaskRuns401,
   ListOpenTaskRuns403,
   ListOpenTaskRuns409,
   ListOpenTaskRuns500,
+  ListOpenTaskRuns503,
   ListTasks401,
   ListTasks403,
   ListTasks409,
   ListTasks500,
+  ListTasks503,
   RunTask401,
   RunTask403,
   RunTask404,
   RunTask409,
   RunTask422,
   RunTask500,
+  RunTask503,
   TasksDetail,
   TasksOpenRuns,
   TasksOverview,
@@ -60,11 +66,13 @@ import type {
   UpdateTask409,
   UpdateTask422,
   UpdateTask500,
+  UpdateTask503,
   UpdateTaskSettings401,
   UpdateTaskSettings403,
   UpdateTaskSettings409,
   UpdateTaskSettings422,
   UpdateTaskSettings500,
+  UpdateTaskSettings503,
 } from "../../model";
 
 import { apiFetch } from "../../../fetch.ts";
@@ -109,7 +117,7 @@ export const getListTasksQueryKey = () => {
 
 export const getListTasksSuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof listTasks>>,
-  TError = ErrorType<ListTasks401 | ListTasks403 | ListTasks409 | ListTasks500>,
+  TError = ErrorType<ListTasks401 | ListTasks403 | ListTasks409 | ListTasks500 | ListTasks503>,
 >(options?: {
   query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof listTasks>>, TError, TData>>;
   request?: SecondParameter<typeof apiFetch>;
@@ -134,12 +142,12 @@ export const getListTasksSuspenseQueryOptions = <
 
 export type ListTasksSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof listTasks>>>;
 export type ListTasksSuspenseQueryError = ErrorType<
-  ListTasks401 | ListTasks403 | ListTasks409 | ListTasks500
+  ListTasks401 | ListTasks403 | ListTasks409 | ListTasks500 | ListTasks503
 >;
 
 export function useListTasksSuspense<
   TData = Awaited<ReturnType<typeof listTasks>>,
-  TError = ErrorType<ListTasks401 | ListTasks403 | ListTasks409 | ListTasks500>,
+  TError = ErrorType<ListTasks401 | ListTasks403 | ListTasks409 | ListTasks500 | ListTasks503>,
 >(
   options: {
     query: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof listTasks>>, TError, TData>>;
@@ -149,7 +157,7 @@ export function useListTasksSuspense<
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useListTasksSuspense<
   TData = Awaited<ReturnType<typeof listTasks>>,
-  TError = ErrorType<ListTasks401 | ListTasks403 | ListTasks409 | ListTasks500>,
+  TError = ErrorType<ListTasks401 | ListTasks403 | ListTasks409 | ListTasks500 | ListTasks503>,
 >(
   options?: {
     query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof listTasks>>, TError, TData>>;
@@ -159,7 +167,7 @@ export function useListTasksSuspense<
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useListTasksSuspense<
   TData = Awaited<ReturnType<typeof listTasks>>,
-  TError = ErrorType<ListTasks401 | ListTasks403 | ListTasks409 | ListTasks500>,
+  TError = ErrorType<ListTasks401 | ListTasks403 | ListTasks409 | ListTasks500 | ListTasks503>,
 >(
   options?: {
     query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof listTasks>>, TError, TData>>;
@@ -173,7 +181,7 @@ export function useListTasksSuspense<
 
 export function useListTasksSuspense<
   TData = Awaited<ReturnType<typeof listTasks>>,
-  TError = ErrorType<ListTasks401 | ListTasks403 | ListTasks409 | ListTasks500>,
+  TError = ErrorType<ListTasks401 | ListTasks403 | ListTasks409 | ListTasks500 | ListTasks503>,
 >(
   options?: {
     query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof listTasks>>, TError, TData>>;
@@ -214,7 +222,11 @@ export const getListOpenTaskRunsQueryKey = () => {
 export const getListOpenTaskRunsSuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof listOpenTaskRuns>>,
   TError = ErrorType<
-    ListOpenTaskRuns401 | ListOpenTaskRuns403 | ListOpenTaskRuns409 | ListOpenTaskRuns500
+    | ListOpenTaskRuns401
+    | ListOpenTaskRuns403
+    | ListOpenTaskRuns409
+    | ListOpenTaskRuns500
+    | ListOpenTaskRuns503
   >,
 >(options?: {
   query?: Partial<
@@ -244,13 +256,21 @@ export type ListOpenTaskRunsSuspenseQueryResult = NonNullable<
   Awaited<ReturnType<typeof listOpenTaskRuns>>
 >;
 export type ListOpenTaskRunsSuspenseQueryError = ErrorType<
-  ListOpenTaskRuns401 | ListOpenTaskRuns403 | ListOpenTaskRuns409 | ListOpenTaskRuns500
+  | ListOpenTaskRuns401
+  | ListOpenTaskRuns403
+  | ListOpenTaskRuns409
+  | ListOpenTaskRuns500
+  | ListOpenTaskRuns503
 >;
 
 export function useListOpenTaskRunsSuspense<
   TData = Awaited<ReturnType<typeof listOpenTaskRuns>>,
   TError = ErrorType<
-    ListOpenTaskRuns401 | ListOpenTaskRuns403 | ListOpenTaskRuns409 | ListOpenTaskRuns500
+    | ListOpenTaskRuns401
+    | ListOpenTaskRuns403
+    | ListOpenTaskRuns409
+    | ListOpenTaskRuns500
+    | ListOpenTaskRuns503
   >,
 >(
   options: {
@@ -264,7 +284,11 @@ export function useListOpenTaskRunsSuspense<
 export function useListOpenTaskRunsSuspense<
   TData = Awaited<ReturnType<typeof listOpenTaskRuns>>,
   TError = ErrorType<
-    ListOpenTaskRuns401 | ListOpenTaskRuns403 | ListOpenTaskRuns409 | ListOpenTaskRuns500
+    | ListOpenTaskRuns401
+    | ListOpenTaskRuns403
+    | ListOpenTaskRuns409
+    | ListOpenTaskRuns500
+    | ListOpenTaskRuns503
   >,
 >(
   options?: {
@@ -278,7 +302,11 @@ export function useListOpenTaskRunsSuspense<
 export function useListOpenTaskRunsSuspense<
   TData = Awaited<ReturnType<typeof listOpenTaskRuns>>,
   TError = ErrorType<
-    ListOpenTaskRuns401 | ListOpenTaskRuns403 | ListOpenTaskRuns409 | ListOpenTaskRuns500
+    | ListOpenTaskRuns401
+    | ListOpenTaskRuns403
+    | ListOpenTaskRuns409
+    | ListOpenTaskRuns500
+    | ListOpenTaskRuns503
   >,
 >(
   options?: {
@@ -296,7 +324,11 @@ export function useListOpenTaskRunsSuspense<
 export function useListOpenTaskRunsSuspense<
   TData = Awaited<ReturnType<typeof listOpenTaskRuns>>,
   TError = ErrorType<
-    ListOpenTaskRuns401 | ListOpenTaskRuns403 | ListOpenTaskRuns409 | ListOpenTaskRuns500
+    | ListOpenTaskRuns401
+    | ListOpenTaskRuns403
+    | ListOpenTaskRuns409
+    | ListOpenTaskRuns500
+    | ListOpenTaskRuns503
   >,
 >(
   options?: {
@@ -344,6 +376,7 @@ export const getCancelTaskRunMutationOptions = <
     | CancelTaskRun409
     | CancelTaskRun422
     | CancelTaskRun500
+    | CancelTaskRun503
   >,
   TContext = unknown,
 >(options?: {
@@ -388,6 +421,7 @@ export type CancelTaskRunMutationError = ErrorType<
   | CancelTaskRun409
   | CancelTaskRun422
   | CancelTaskRun500
+  | CancelTaskRun503
 >;
 export type CancelTaskRunMutationVariables = { runId: number };
 
@@ -402,6 +436,7 @@ export const useCancelTaskRun = <
     | CancelTaskRun409
     | CancelTaskRun422
     | CancelTaskRun500
+    | CancelTaskRun503
   >,
   TContext = unknown,
 >(
@@ -446,7 +481,11 @@ export const getGetTaskSettingsQueryKey = () => {
 export const getGetTaskSettingsSuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof getTaskSettings>>,
   TError = ErrorType<
-    GetTaskSettings401 | GetTaskSettings403 | GetTaskSettings409 | GetTaskSettings500
+    | GetTaskSettings401
+    | GetTaskSettings403
+    | GetTaskSettings409
+    | GetTaskSettings500
+    | GetTaskSettings503
   >,
 >(options?: {
   query?: Partial<
@@ -476,13 +515,21 @@ export type GetTaskSettingsSuspenseQueryResult = NonNullable<
   Awaited<ReturnType<typeof getTaskSettings>>
 >;
 export type GetTaskSettingsSuspenseQueryError = ErrorType<
-  GetTaskSettings401 | GetTaskSettings403 | GetTaskSettings409 | GetTaskSettings500
+  | GetTaskSettings401
+  | GetTaskSettings403
+  | GetTaskSettings409
+  | GetTaskSettings500
+  | GetTaskSettings503
 >;
 
 export function useGetTaskSettingsSuspense<
   TData = Awaited<ReturnType<typeof getTaskSettings>>,
   TError = ErrorType<
-    GetTaskSettings401 | GetTaskSettings403 | GetTaskSettings409 | GetTaskSettings500
+    | GetTaskSettings401
+    | GetTaskSettings403
+    | GetTaskSettings409
+    | GetTaskSettings500
+    | GetTaskSettings503
   >,
 >(
   options: {
@@ -496,7 +543,11 @@ export function useGetTaskSettingsSuspense<
 export function useGetTaskSettingsSuspense<
   TData = Awaited<ReturnType<typeof getTaskSettings>>,
   TError = ErrorType<
-    GetTaskSettings401 | GetTaskSettings403 | GetTaskSettings409 | GetTaskSettings500
+    | GetTaskSettings401
+    | GetTaskSettings403
+    | GetTaskSettings409
+    | GetTaskSettings500
+    | GetTaskSettings503
   >,
 >(
   options?: {
@@ -510,7 +561,11 @@ export function useGetTaskSettingsSuspense<
 export function useGetTaskSettingsSuspense<
   TData = Awaited<ReturnType<typeof getTaskSettings>>,
   TError = ErrorType<
-    GetTaskSettings401 | GetTaskSettings403 | GetTaskSettings409 | GetTaskSettings500
+    | GetTaskSettings401
+    | GetTaskSettings403
+    | GetTaskSettings409
+    | GetTaskSettings500
+    | GetTaskSettings503
   >,
 >(
   options?: {
@@ -528,7 +583,11 @@ export function useGetTaskSettingsSuspense<
 export function useGetTaskSettingsSuspense<
   TData = Awaited<ReturnType<typeof getTaskSettings>>,
   TError = ErrorType<
-    GetTaskSettings401 | GetTaskSettings403 | GetTaskSettings409 | GetTaskSettings500
+    | GetTaskSettings401
+    | GetTaskSettings403
+    | GetTaskSettings409
+    | GetTaskSettings500
+    | GetTaskSettings503
   >,
 >(
   options?: {
@@ -596,6 +655,7 @@ export const getUpdateTaskSettingsMutationOptions = <
     | UpdateTaskSettings409
     | UpdateTaskSettings422
     | UpdateTaskSettings500
+    | UpdateTaskSettings503
   >,
   TContext = unknown,
 >(options?: {
@@ -641,6 +701,7 @@ export type UpdateTaskSettingsMutationError = ErrorType<
   | UpdateTaskSettings409
   | UpdateTaskSettings422
   | UpdateTaskSettings500
+  | UpdateTaskSettings503
 >;
 export type UpdateTaskSettingsMutationVariables = { data: TasksSchedulePatch };
 
@@ -654,6 +715,7 @@ export const useUpdateTaskSettings = <
     | UpdateTaskSettings409
     | UpdateTaskSettings422
     | UpdateTaskSettings500
+    | UpdateTaskSettings503
   >,
   TContext = unknown,
 >(
@@ -698,7 +760,9 @@ export const getGetTaskQueryKey = (taskId: string) => {
 
 export const getGetTaskSuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof getTask>>,
-  TError = ErrorType<GetTask401 | GetTask403 | GetTask404 | GetTask409 | GetTask422 | GetTask500>,
+  TError = ErrorType<
+    GetTask401 | GetTask403 | GetTask404 | GetTask409 | GetTask422 | GetTask500 | GetTask503
+  >,
 >(
   taskId: string,
   options?: {
@@ -726,12 +790,14 @@ export const getGetTaskSuspenseQueryOptions = <
 
 export type GetTaskSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof getTask>>>;
 export type GetTaskSuspenseQueryError = ErrorType<
-  GetTask401 | GetTask403 | GetTask404 | GetTask409 | GetTask422 | GetTask500
+  GetTask401 | GetTask403 | GetTask404 | GetTask409 | GetTask422 | GetTask500 | GetTask503
 >;
 
 export function useGetTaskSuspense<
   TData = Awaited<ReturnType<typeof getTask>>,
-  TError = ErrorType<GetTask401 | GetTask403 | GetTask404 | GetTask409 | GetTask422 | GetTask500>,
+  TError = ErrorType<
+    GetTask401 | GetTask403 | GetTask404 | GetTask409 | GetTask422 | GetTask500 | GetTask503
+  >,
 >(
   taskId: string,
   options: {
@@ -742,7 +808,9 @@ export function useGetTaskSuspense<
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useGetTaskSuspense<
   TData = Awaited<ReturnType<typeof getTask>>,
-  TError = ErrorType<GetTask401 | GetTask403 | GetTask404 | GetTask409 | GetTask422 | GetTask500>,
+  TError = ErrorType<
+    GetTask401 | GetTask403 | GetTask404 | GetTask409 | GetTask422 | GetTask500 | GetTask503
+  >,
 >(
   taskId: string,
   options?: {
@@ -753,7 +821,9 @@ export function useGetTaskSuspense<
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useGetTaskSuspense<
   TData = Awaited<ReturnType<typeof getTask>>,
-  TError = ErrorType<GetTask401 | GetTask403 | GetTask404 | GetTask409 | GetTask422 | GetTask500>,
+  TError = ErrorType<
+    GetTask401 | GetTask403 | GetTask404 | GetTask409 | GetTask422 | GetTask500 | GetTask503
+  >,
 >(
   taskId: string,
   options?: {
@@ -768,7 +838,9 @@ export function useGetTaskSuspense<
 
 export function useGetTaskSuspense<
   TData = Awaited<ReturnType<typeof getTask>>,
-  TError = ErrorType<GetTask401 | GetTask403 | GetTask404 | GetTask409 | GetTask422 | GetTask500>,
+  TError = ErrorType<
+    GetTask401 | GetTask403 | GetTask404 | GetTask409 | GetTask422 | GetTask500 | GetTask503
+  >,
 >(
   taskId: string,
   options?: {
@@ -830,7 +902,13 @@ export const getUpdateTaskMutationKey = () => ["updateTask"] as const;
 
 export const getUpdateTaskMutationOptions = <
   TError = ErrorType<
-    UpdateTask401 | UpdateTask403 | UpdateTask404 | UpdateTask409 | UpdateTask422 | UpdateTask500
+    | UpdateTask401
+    | UpdateTask403
+    | UpdateTask404
+    | UpdateTask409
+    | UpdateTask422
+    | UpdateTask500
+    | UpdateTask503
   >,
   TContext = unknown,
 >(options?: {
@@ -869,7 +947,13 @@ export const getUpdateTaskMutationOptions = <
 export type UpdateTaskMutationResult = NonNullable<Awaited<ReturnType<typeof updateTask>>>;
 export type UpdateTaskMutationBody = TasksTaskPatch;
 export type UpdateTaskMutationError = ErrorType<
-  UpdateTask401 | UpdateTask403 | UpdateTask404 | UpdateTask409 | UpdateTask422 | UpdateTask500
+  | UpdateTask401
+  | UpdateTask403
+  | UpdateTask404
+  | UpdateTask409
+  | UpdateTask422
+  | UpdateTask500
+  | UpdateTask503
 >;
 export type UpdateTaskMutationVariables = { taskId: string; data: TasksTaskPatch };
 
@@ -878,7 +962,13 @@ export type UpdateTaskMutationVariables = { taskId: string; data: TasksTaskPatch
  */
 export const useUpdateTask = <
   TError = ErrorType<
-    UpdateTask401 | UpdateTask403 | UpdateTask404 | UpdateTask409 | UpdateTask422 | UpdateTask500
+    | UpdateTask401
+    | UpdateTask403
+    | UpdateTask404
+    | UpdateTask409
+    | UpdateTask422
+    | UpdateTask500
+    | UpdateTask503
   >,
   TContext = unknown,
 >(
@@ -920,7 +1010,9 @@ export const runTask = async (
 export const getRunTaskMutationKey = () => ["runTask"] as const;
 
 export const getRunTaskMutationOptions = <
-  TError = ErrorType<RunTask401 | RunTask403 | RunTask404 | RunTask409 | RunTask422 | RunTask500>,
+  TError = ErrorType<
+    RunTask401 | RunTask403 | RunTask404 | RunTask409 | RunTask422 | RunTask500 | RunTask503
+  >,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -958,7 +1050,7 @@ export const getRunTaskMutationOptions = <
 export type RunTaskMutationResult = NonNullable<Awaited<ReturnType<typeof runTask>>>;
 
 export type RunTaskMutationError = ErrorType<
-  RunTask401 | RunTask403 | RunTask404 | RunTask409 | RunTask422 | RunTask500
+  RunTask401 | RunTask403 | RunTask404 | RunTask409 | RunTask422 | RunTask500 | RunTask503
 >;
 export type RunTaskMutationVariables = { taskId: string };
 
@@ -966,7 +1058,9 @@ export type RunTaskMutationVariables = { taskId: string };
  * @summary Run every unit of a task now, or start the units its open run doesn't have yet. Its schedule stays as it was
  */
 export const useRunTask = <
-  TError = ErrorType<RunTask401 | RunTask403 | RunTask404 | RunTask409 | RunTask422 | RunTask500>,
+  TError = ErrorType<
+    RunTask401 | RunTask403 | RunTask404 | RunTask409 | RunTask422 | RunTask500 | RunTask503
+  >,
   TContext = unknown,
 >(
   options?: {

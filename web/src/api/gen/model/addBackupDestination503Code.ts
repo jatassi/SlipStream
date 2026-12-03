@@ -1,1 +1,1 @@
-export type AddBackupDestination503Code = "node_offline";
+export type AddBackupDestination503Code = "controller_moving" | "node_offline";

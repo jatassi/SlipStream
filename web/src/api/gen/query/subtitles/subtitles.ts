@@ -22,12 +22,14 @@ import type {
   CountSubtitleTrack409,
   CountSubtitleTrack422,
   CountSubtitleTrack500,
+  CountSubtitleTrack503,
   DeleteSubtitleProviderKey401,
   DeleteSubtitleProviderKey403,
   DeleteSubtitleProviderKey404,
   DeleteSubtitleProviderKey409,
   DeleteSubtitleProviderKey422,
   DeleteSubtitleProviderKey500,
+  DeleteSubtitleProviderKey503,
   GetSubtitleAttempt401,
   GetSubtitleAttempt403,
   GetSubtitleAttempt404,
@@ -35,6 +37,7 @@ import type {
   GetSubtitleAttempt410,
   GetSubtitleAttempt422,
   GetSubtitleAttempt500,
+  GetSubtitleAttempt503,
   GetSubtitleCandidates400,
   GetSubtitleCandidates401,
   GetSubtitleCandidates403,
@@ -43,28 +46,33 @@ import type {
   GetSubtitleCandidates410,
   GetSubtitleCandidates422,
   GetSubtitleCandidates500,
+  GetSubtitleCandidates503,
   GetSubtitleNodeSettings401,
   GetSubtitleNodeSettings403,
   GetSubtitleNodeSettings404,
   GetSubtitleNodeSettings409,
   GetSubtitleNodeSettings422,
   GetSubtitleNodeSettings500,
+  GetSubtitleNodeSettings503,
   GetSubtitleSettings401,
   GetSubtitleSettings403,
   GetSubtitleSettings409,
   GetSubtitleSettings500,
+  GetSubtitleSettings503,
   GetWorkSubtitles401,
   GetWorkSubtitles403,
   GetWorkSubtitles404,
   GetWorkSubtitles409,
   GetWorkSubtitles422,
   GetWorkSubtitles500,
+  GetWorkSubtitles503,
   IgnoreSubtitleTrack401,
   IgnoreSubtitleTrack403,
   IgnoreSubtitleTrack404,
   IgnoreSubtitleTrack409,
   IgnoreSubtitleTrack422,
   IgnoreSubtitleTrack500,
+  IgnoreSubtitleTrack503,
   KeepSubtitleUpload401,
   KeepSubtitleUpload403,
   KeepSubtitleUpload404,
@@ -72,10 +80,12 @@ import type {
   KeepSubtitleUpload410,
   KeepSubtitleUpload422,
   KeepSubtitleUpload500,
+  KeepSubtitleUpload503,
   ListSubtitleProviders401,
   ListSubtitleProviders403,
   ListSubtitleProviders409,
   ListSubtitleProviders500,
+  ListSubtitleProviders503,
   MarkSubtitleBad400,
   MarkSubtitleBad401,
   MarkSubtitleBad403,
@@ -83,11 +93,13 @@ import type {
   MarkSubtitleBad409,
   MarkSubtitleBad422,
   MarkSubtitleBad500,
+  MarkSubtitleBad503,
   OrderSubtitleProviders401,
   OrderSubtitleProviders403,
   OrderSubtitleProviders409,
   OrderSubtitleProviders422,
   OrderSubtitleProviders500,
+  OrderSubtitleProviders503,
   PickSubtitleCandidate400,
   PickSubtitleCandidate401,
   PickSubtitleCandidate403,
@@ -96,6 +108,7 @@ import type {
   PickSubtitleCandidate410,
   PickSubtitleCandidate422,
   PickSubtitleCandidate500,
+  PickSubtitleCandidate503,
   SearchSubtitle400,
   SearchSubtitle401,
   SearchSubtitle403,
@@ -103,6 +116,7 @@ import type {
   SearchSubtitle409,
   SearchSubtitle422,
   SearchSubtitle500,
+  SearchSubtitle503,
   SetSubtitleProviderKey401,
   SetSubtitleProviderKey403,
   SetSubtitleProviderKey404,
@@ -110,6 +124,7 @@ import type {
   SetSubtitleProviderKey422,
   SetSubtitleProviderKey500,
   SetSubtitleProviderKey502,
+  SetSubtitleProviderKey503,
   StartSubtitleCandidates400,
   StartSubtitleCandidates401,
   StartSubtitleCandidates403,
@@ -117,6 +132,7 @@ import type {
   StartSubtitleCandidates409,
   StartSubtitleCandidates422,
   StartSubtitleCandidates500,
+  StartSubtitleCandidates503,
   SubtitlesAttempt,
   SubtitlesAttempting,
   SubtitlesCandidates,
@@ -137,17 +153,20 @@ import type {
   UpdateSubtitleNodeSettings409,
   UpdateSubtitleNodeSettings422,
   UpdateSubtitleNodeSettings500,
+  UpdateSubtitleNodeSettings503,
   UpdateSubtitleProvider401,
   UpdateSubtitleProvider403,
   UpdateSubtitleProvider404,
   UpdateSubtitleProvider409,
   UpdateSubtitleProvider422,
   UpdateSubtitleProvider500,
+  UpdateSubtitleProvider503,
   UpdateSubtitleSettings401,
   UpdateSubtitleSettings403,
   UpdateSubtitleSettings409,
   UpdateSubtitleSettings422,
   UpdateSubtitleSettings500,
+  UpdateSubtitleSettings503,
   UploadSubtitle400,
   UploadSubtitle401,
   UploadSubtitle403,
@@ -155,6 +174,7 @@ import type {
   UploadSubtitle409,
   UploadSubtitle422,
   UploadSubtitle500,
+  UploadSubtitle503,
 } from "../../model";
 
 import { apiFetch } from "../../../fetch.ts";
@@ -209,6 +229,7 @@ export const getGetSubtitleAttemptSuspenseQueryOptions = <
     | GetSubtitleAttempt410
     | GetSubtitleAttempt422
     | GetSubtitleAttempt500
+    | GetSubtitleAttempt503
   >,
 >(
   fileId: string,
@@ -249,6 +270,7 @@ export type GetSubtitleAttemptSuspenseQueryError = ErrorType<
   | GetSubtitleAttempt410
   | GetSubtitleAttempt422
   | GetSubtitleAttempt500
+  | GetSubtitleAttempt503
 >;
 
 export function useGetSubtitleAttemptSuspense<
@@ -261,6 +283,7 @@ export function useGetSubtitleAttemptSuspense<
     | GetSubtitleAttempt410
     | GetSubtitleAttempt422
     | GetSubtitleAttempt500
+    | GetSubtitleAttempt503
   >,
 >(
   fileId: string,
@@ -283,6 +306,7 @@ export function useGetSubtitleAttemptSuspense<
     | GetSubtitleAttempt410
     | GetSubtitleAttempt422
     | GetSubtitleAttempt500
+    | GetSubtitleAttempt503
   >,
 >(
   fileId: string,
@@ -305,6 +329,7 @@ export function useGetSubtitleAttemptSuspense<
     | GetSubtitleAttempt410
     | GetSubtitleAttempt422
     | GetSubtitleAttempt500
+    | GetSubtitleAttempt503
   >,
 >(
   fileId: string,
@@ -331,6 +356,7 @@ export function useGetSubtitleAttemptSuspense<
     | GetSubtitleAttempt410
     | GetSubtitleAttempt422
     | GetSubtitleAttempt500
+    | GetSubtitleAttempt503
   >,
 >(
   fileId: string,
@@ -381,6 +407,7 @@ export const getCountSubtitleTrackMutationOptions = <
     | CountSubtitleTrack409
     | CountSubtitleTrack422
     | CountSubtitleTrack500
+    | CountSubtitleTrack503
   >,
   TContext = unknown,
 >(options?: {
@@ -427,6 +454,7 @@ export type CountSubtitleTrackMutationError = ErrorType<
   | CountSubtitleTrack409
   | CountSubtitleTrack422
   | CountSubtitleTrack500
+  | CountSubtitleTrack503
 >;
 export type CountSubtitleTrackMutationVariables = { fileId: string; stream: number };
 
@@ -441,6 +469,7 @@ export const useCountSubtitleTrack = <
     | CountSubtitleTrack409
     | CountSubtitleTrack422
     | CountSubtitleTrack500
+    | CountSubtitleTrack503
   >,
   TContext = unknown,
 >(
@@ -490,6 +519,7 @@ export const getIgnoreSubtitleTrackMutationOptions = <
     | IgnoreSubtitleTrack409
     | IgnoreSubtitleTrack422
     | IgnoreSubtitleTrack500
+    | IgnoreSubtitleTrack503
   >,
   TContext = unknown,
 >(options?: {
@@ -536,6 +566,7 @@ export type IgnoreSubtitleTrackMutationError = ErrorType<
   | IgnoreSubtitleTrack409
   | IgnoreSubtitleTrack422
   | IgnoreSubtitleTrack500
+  | IgnoreSubtitleTrack503
 >;
 export type IgnoreSubtitleTrackMutationVariables = { fileId: string; stream: number };
 
@@ -550,6 +581,7 @@ export const useIgnoreSubtitleTrack = <
     | IgnoreSubtitleTrack409
     | IgnoreSubtitleTrack422
     | IgnoreSubtitleTrack500
+    | IgnoreSubtitleTrack503
   >,
   TContext = unknown,
 >(
@@ -600,6 +632,7 @@ export const getKeepSubtitleUploadMutationOptions = <
     | KeepSubtitleUpload410
     | KeepSubtitleUpload422
     | KeepSubtitleUpload500
+    | KeepSubtitleUpload503
   >,
   TContext = unknown,
 >(options?: {
@@ -647,6 +680,7 @@ export type KeepSubtitleUploadMutationError = ErrorType<
   | KeepSubtitleUpload410
   | KeepSubtitleUpload422
   | KeepSubtitleUpload500
+  | KeepSubtitleUpload503
 >;
 export type KeepSubtitleUploadMutationVariables = { fileId: string; uploadId: string };
 
@@ -662,6 +696,7 @@ export const useKeepSubtitleUpload = <
     | KeepSubtitleUpload410
     | KeepSubtitleUpload422
     | KeepSubtitleUpload500
+    | KeepSubtitleUpload503
   >,
   TContext = unknown,
 >(
@@ -712,6 +747,7 @@ export const getStartSubtitleCandidatesMutationOptions = <
     | StartSubtitleCandidates409
     | StartSubtitleCandidates422
     | StartSubtitleCandidates500
+    | StartSubtitleCandidates503
   >,
   TContext = unknown,
 >(options?: {
@@ -759,6 +795,7 @@ export type StartSubtitleCandidatesMutationError = ErrorType<
   | StartSubtitleCandidates409
   | StartSubtitleCandidates422
   | StartSubtitleCandidates500
+  | StartSubtitleCandidates503
 >;
 export type StartSubtitleCandidatesMutationVariables = { fileId: string; want: string };
 
@@ -774,6 +811,7 @@ export const useStartSubtitleCandidates = <
     | StartSubtitleCandidates409
     | StartSubtitleCandidates422
     | StartSubtitleCandidates500
+    | StartSubtitleCandidates503
   >,
   TContext = unknown,
 >(
@@ -833,6 +871,7 @@ export const getGetSubtitleCandidatesSuspenseQueryOptions = <
     | GetSubtitleCandidates410
     | GetSubtitleCandidates422
     | GetSubtitleCandidates500
+    | GetSubtitleCandidates503
   >,
 >(
   fileId: string,
@@ -878,6 +917,7 @@ export type GetSubtitleCandidatesSuspenseQueryError = ErrorType<
   | GetSubtitleCandidates410
   | GetSubtitleCandidates422
   | GetSubtitleCandidates500
+  | GetSubtitleCandidates503
 >;
 
 export function useGetSubtitleCandidatesSuspense<
@@ -891,6 +931,7 @@ export function useGetSubtitleCandidatesSuspense<
     | GetSubtitleCandidates410
     | GetSubtitleCandidates422
     | GetSubtitleCandidates500
+    | GetSubtitleCandidates503
   >,
 >(
   fileId: string,
@@ -915,6 +956,7 @@ export function useGetSubtitleCandidatesSuspense<
     | GetSubtitleCandidates410
     | GetSubtitleCandidates422
     | GetSubtitleCandidates500
+    | GetSubtitleCandidates503
   >,
 >(
   fileId: string,
@@ -939,6 +981,7 @@ export function useGetSubtitleCandidatesSuspense<
     | GetSubtitleCandidates410
     | GetSubtitleCandidates422
     | GetSubtitleCandidates500
+    | GetSubtitleCandidates503
   >,
 >(
   fileId: string,
@@ -967,6 +1010,7 @@ export function useGetSubtitleCandidatesSuspense<
     | GetSubtitleCandidates410
     | GetSubtitleCandidates422
     | GetSubtitleCandidates500
+    | GetSubtitleCandidates503
   >,
 >(
   fileId: string,
@@ -1032,6 +1076,7 @@ export const getPickSubtitleCandidateMutationOptions = <
     | PickSubtitleCandidate410
     | PickSubtitleCandidate422
     | PickSubtitleCandidate500
+    | PickSubtitleCandidate503
   >,
   TContext = unknown,
 >(options?: {
@@ -1080,6 +1125,7 @@ export type PickSubtitleCandidateMutationError = ErrorType<
   | PickSubtitleCandidate410
   | PickSubtitleCandidate422
   | PickSubtitleCandidate500
+  | PickSubtitleCandidate503
 >;
 export type PickSubtitleCandidateMutationVariables = {
   fileId: string;
@@ -1101,6 +1147,7 @@ export const usePickSubtitleCandidate = <
     | PickSubtitleCandidate410
     | PickSubtitleCandidate422
     | PickSubtitleCandidate500
+    | PickSubtitleCandidate503
   >,
   TContext = unknown,
 >(
@@ -1151,6 +1198,7 @@ export const getMarkSubtitleBadMutationOptions = <
     | MarkSubtitleBad409
     | MarkSubtitleBad422
     | MarkSubtitleBad500
+    | MarkSubtitleBad503
   >,
   TContext = unknown,
 >(options?: {
@@ -1198,6 +1246,7 @@ export type MarkSubtitleBadMutationError = ErrorType<
   | MarkSubtitleBad409
   | MarkSubtitleBad422
   | MarkSubtitleBad500
+  | MarkSubtitleBad503
 >;
 export type MarkSubtitleBadMutationVariables = { fileId: string; want: string };
 
@@ -1213,6 +1262,7 @@ export const useMarkSubtitleBad = <
     | MarkSubtitleBad409
     | MarkSubtitleBad422
     | MarkSubtitleBad500
+    | MarkSubtitleBad503
   >,
   TContext = unknown,
 >(
@@ -1263,6 +1313,7 @@ export const getSearchSubtitleMutationOptions = <
     | SearchSubtitle409
     | SearchSubtitle422
     | SearchSubtitle500
+    | SearchSubtitle503
   >,
   TContext = unknown,
 >(options?: {
@@ -1308,6 +1359,7 @@ export type SearchSubtitleMutationError = ErrorType<
   | SearchSubtitle409
   | SearchSubtitle422
   | SearchSubtitle500
+  | SearchSubtitle503
 >;
 export type SearchSubtitleMutationVariables = { fileId: string; want: string };
 
@@ -1323,6 +1375,7 @@ export const useSearchSubtitle = <
     | SearchSubtitle409
     | SearchSubtitle422
     | SearchSubtitle500
+    | SearchSubtitle503
   >,
   TContext = unknown,
 >(
@@ -1395,6 +1448,7 @@ export const getUploadSubtitleMutationOptions = <
     | UploadSubtitle409
     | UploadSubtitle422
     | UploadSubtitle500
+    | UploadSubtitle503
   >,
   TContext = unknown,
 >(options?: {
@@ -1440,6 +1494,7 @@ export type UploadSubtitleMutationError = ErrorType<
   | UploadSubtitle409
   | UploadSubtitle422
   | UploadSubtitle500
+  | UploadSubtitle503
 >;
 export type UploadSubtitleMutationVariables = {
   fileId: string;
@@ -1459,6 +1514,7 @@ export const useUploadSubtitle = <
     | UploadSubtitle409
     | UploadSubtitle422
     | UploadSubtitle500
+    | UploadSubtitle503
   >,
   TContext = unknown,
 >(
@@ -1510,6 +1566,7 @@ export const getGetSubtitleNodeSettingsSuspenseQueryOptions = <
     | GetSubtitleNodeSettings409
     | GetSubtitleNodeSettings422
     | GetSubtitleNodeSettings500
+    | GetSubtitleNodeSettings503
   >,
 >(
   nodeId: string,
@@ -1551,6 +1608,7 @@ export type GetSubtitleNodeSettingsSuspenseQueryError = ErrorType<
   | GetSubtitleNodeSettings409
   | GetSubtitleNodeSettings422
   | GetSubtitleNodeSettings500
+  | GetSubtitleNodeSettings503
 >;
 
 export function useGetSubtitleNodeSettingsSuspense<
@@ -1562,6 +1620,7 @@ export function useGetSubtitleNodeSettingsSuspense<
     | GetSubtitleNodeSettings409
     | GetSubtitleNodeSettings422
     | GetSubtitleNodeSettings500
+    | GetSubtitleNodeSettings503
   >,
 >(
   nodeId: string,
@@ -1582,6 +1641,7 @@ export function useGetSubtitleNodeSettingsSuspense<
     | GetSubtitleNodeSettings409
     | GetSubtitleNodeSettings422
     | GetSubtitleNodeSettings500
+    | GetSubtitleNodeSettings503
   >,
 >(
   nodeId: string,
@@ -1602,6 +1662,7 @@ export function useGetSubtitleNodeSettingsSuspense<
     | GetSubtitleNodeSettings409
     | GetSubtitleNodeSettings422
     | GetSubtitleNodeSettings500
+    | GetSubtitleNodeSettings503
   >,
 >(
   nodeId: string,
@@ -1626,6 +1687,7 @@ export function useGetSubtitleNodeSettingsSuspense<
     | GetSubtitleNodeSettings409
     | GetSubtitleNodeSettings422
     | GetSubtitleNodeSettings500
+    | GetSubtitleNodeSettings503
   >,
 >(
   nodeId: string,
@@ -1697,6 +1759,7 @@ export const getUpdateSubtitleNodeSettingsMutationOptions = <
     | UpdateSubtitleNodeSettings409
     | UpdateSubtitleNodeSettings422
     | UpdateSubtitleNodeSettings500
+    | UpdateSubtitleNodeSettings503
   >,
   TContext = unknown,
 >(options?: {
@@ -1743,6 +1806,7 @@ export type UpdateSubtitleNodeSettingsMutationError = ErrorType<
   | UpdateSubtitleNodeSettings409
   | UpdateSubtitleNodeSettings422
   | UpdateSubtitleNodeSettings500
+  | UpdateSubtitleNodeSettings503
 >;
 export type UpdateSubtitleNodeSettingsMutationVariables = {
   nodeId: string;
@@ -1760,6 +1824,7 @@ export const useUpdateSubtitleNodeSettings = <
     | UpdateSubtitleNodeSettings409
     | UpdateSubtitleNodeSettings422
     | UpdateSubtitleNodeSettings500
+    | UpdateSubtitleNodeSettings503
   >,
   TContext = unknown,
 >(
@@ -1808,6 +1873,7 @@ export const getListSubtitleProvidersSuspenseQueryOptions = <
     | ListSubtitleProviders403
     | ListSubtitleProviders409
     | ListSubtitleProviders500
+    | ListSubtitleProviders503
   >,
 >(options?: {
   query?: Partial<
@@ -1843,6 +1909,7 @@ export type ListSubtitleProvidersSuspenseQueryError = ErrorType<
   | ListSubtitleProviders403
   | ListSubtitleProviders409
   | ListSubtitleProviders500
+  | ListSubtitleProviders503
 >;
 
 export function useListSubtitleProvidersSuspense<
@@ -1852,6 +1919,7 @@ export function useListSubtitleProvidersSuspense<
     | ListSubtitleProviders403
     | ListSubtitleProviders409
     | ListSubtitleProviders500
+    | ListSubtitleProviders503
   >,
 >(
   options: {
@@ -1869,6 +1937,7 @@ export function useListSubtitleProvidersSuspense<
     | ListSubtitleProviders403
     | ListSubtitleProviders409
     | ListSubtitleProviders500
+    | ListSubtitleProviders503
   >,
 >(
   options?: {
@@ -1886,6 +1955,7 @@ export function useListSubtitleProvidersSuspense<
     | ListSubtitleProviders403
     | ListSubtitleProviders409
     | ListSubtitleProviders500
+    | ListSubtitleProviders503
   >,
 >(
   options?: {
@@ -1907,6 +1977,7 @@ export function useListSubtitleProvidersSuspense<
     | ListSubtitleProviders403
     | ListSubtitleProviders409
     | ListSubtitleProviders500
+    | ListSubtitleProviders503
   >,
 >(
   options?: {
@@ -1974,6 +2045,7 @@ export const getOrderSubtitleProvidersMutationOptions = <
     | OrderSubtitleProviders409
     | OrderSubtitleProviders422
     | OrderSubtitleProviders500
+    | OrderSubtitleProviders503
   >,
   TContext = unknown,
 >(options?: {
@@ -2019,6 +2091,7 @@ export type OrderSubtitleProvidersMutationError = ErrorType<
   | OrderSubtitleProviders409
   | OrderSubtitleProviders422
   | OrderSubtitleProviders500
+  | OrderSubtitleProviders503
 >;
 export type OrderSubtitleProvidersMutationVariables = { data: SubtitlesProviderOrder };
 
@@ -2032,6 +2105,7 @@ export const useOrderSubtitleProviders = <
     | OrderSubtitleProviders409
     | OrderSubtitleProviders422
     | OrderSubtitleProviders500
+    | OrderSubtitleProviders503
   >,
   TContext = unknown,
 >(
@@ -2102,6 +2176,7 @@ export const getUpdateSubtitleProviderMutationOptions = <
     | UpdateSubtitleProvider409
     | UpdateSubtitleProvider422
     | UpdateSubtitleProvider500
+    | UpdateSubtitleProvider503
   >,
   TContext = unknown,
 >(options?: {
@@ -2148,6 +2223,7 @@ export type UpdateSubtitleProviderMutationError = ErrorType<
   | UpdateSubtitleProvider409
   | UpdateSubtitleProvider422
   | UpdateSubtitleProvider500
+  | UpdateSubtitleProvider503
 >;
 export type UpdateSubtitleProviderMutationVariables = { id: string; data: SubtitlesProviderChange };
 
@@ -2162,6 +2238,7 @@ export const useUpdateSubtitleProvider = <
     | UpdateSubtitleProvider409
     | UpdateSubtitleProvider422
     | UpdateSubtitleProvider500
+    | UpdateSubtitleProvider503
   >,
   TContext = unknown,
 >(
@@ -2210,6 +2287,7 @@ export const getDeleteSubtitleProviderKeyMutationOptions = <
     | DeleteSubtitleProviderKey409
     | DeleteSubtitleProviderKey422
     | DeleteSubtitleProviderKey500
+    | DeleteSubtitleProviderKey503
   >,
   TContext = unknown,
 >(options?: {
@@ -2256,6 +2334,7 @@ export type DeleteSubtitleProviderKeyMutationError = ErrorType<
   | DeleteSubtitleProviderKey409
   | DeleteSubtitleProviderKey422
   | DeleteSubtitleProviderKey500
+  | DeleteSubtitleProviderKey503
 >;
 export type DeleteSubtitleProviderKeyMutationVariables = { id: string };
 
@@ -2270,6 +2349,7 @@ export const useDeleteSubtitleProviderKey = <
     | DeleteSubtitleProviderKey409
     | DeleteSubtitleProviderKey422
     | DeleteSubtitleProviderKey500
+    | DeleteSubtitleProviderKey503
   >,
   TContext = unknown,
 >(
@@ -2341,6 +2421,7 @@ export const getSetSubtitleProviderKeyMutationOptions = <
     | SetSubtitleProviderKey422
     | SetSubtitleProviderKey500
     | SetSubtitleProviderKey502
+    | SetSubtitleProviderKey503
   >,
   TContext = unknown,
 >(options?: {
@@ -2388,6 +2469,7 @@ export type SetSubtitleProviderKeyMutationError = ErrorType<
   | SetSubtitleProviderKey422
   | SetSubtitleProviderKey500
   | SetSubtitleProviderKey502
+  | SetSubtitleProviderKey503
 >;
 export type SetSubtitleProviderKeyMutationVariables = { id: string; data: SubtitlesProviderKey };
 
@@ -2403,6 +2485,7 @@ export const useSetSubtitleProviderKey = <
     | SetSubtitleProviderKey422
     | SetSubtitleProviderKey500
     | SetSubtitleProviderKey502
+    | SetSubtitleProviderKey503
   >,
   TContext = unknown,
 >(
@@ -2451,6 +2534,7 @@ export const getGetSubtitleSettingsSuspenseQueryOptions = <
     | GetSubtitleSettings403
     | GetSubtitleSettings409
     | GetSubtitleSettings500
+    | GetSubtitleSettings503
   >,
 >(options?: {
   query?: Partial<
@@ -2480,7 +2564,11 @@ export type GetSubtitleSettingsSuspenseQueryResult = NonNullable<
   Awaited<ReturnType<typeof getSubtitleSettings>>
 >;
 export type GetSubtitleSettingsSuspenseQueryError = ErrorType<
-  GetSubtitleSettings401 | GetSubtitleSettings403 | GetSubtitleSettings409 | GetSubtitleSettings500
+  | GetSubtitleSettings401
+  | GetSubtitleSettings403
+  | GetSubtitleSettings409
+  | GetSubtitleSettings500
+  | GetSubtitleSettings503
 >;
 
 export function useGetSubtitleSettingsSuspense<
@@ -2490,6 +2578,7 @@ export function useGetSubtitleSettingsSuspense<
     | GetSubtitleSettings403
     | GetSubtitleSettings409
     | GetSubtitleSettings500
+    | GetSubtitleSettings503
   >,
 >(
   options: {
@@ -2507,6 +2596,7 @@ export function useGetSubtitleSettingsSuspense<
     | GetSubtitleSettings403
     | GetSubtitleSettings409
     | GetSubtitleSettings500
+    | GetSubtitleSettings503
   >,
 >(
   options?: {
@@ -2524,6 +2614,7 @@ export function useGetSubtitleSettingsSuspense<
     | GetSubtitleSettings403
     | GetSubtitleSettings409
     | GetSubtitleSettings500
+    | GetSubtitleSettings503
   >,
 >(
   options?: {
@@ -2545,6 +2636,7 @@ export function useGetSubtitleSettingsSuspense<
     | GetSubtitleSettings403
     | GetSubtitleSettings409
     | GetSubtitleSettings500
+    | GetSubtitleSettings503
   >,
 >(
   options?: {
@@ -2612,6 +2704,7 @@ export const getUpdateSubtitleSettingsMutationOptions = <
     | UpdateSubtitleSettings409
     | UpdateSubtitleSettings422
     | UpdateSubtitleSettings500
+    | UpdateSubtitleSettings503
   >,
   TContext = unknown,
 >(options?: {
@@ -2657,6 +2750,7 @@ export type UpdateSubtitleSettingsMutationError = ErrorType<
   | UpdateSubtitleSettings409
   | UpdateSubtitleSettings422
   | UpdateSubtitleSettings500
+  | UpdateSubtitleSettings503
 >;
 export type UpdateSubtitleSettingsMutationVariables = { data: SubtitlesValuesBody };
 
@@ -2670,6 +2764,7 @@ export const useUpdateSubtitleSettings = <
     | UpdateSubtitleSettings409
     | UpdateSubtitleSettings422
     | UpdateSubtitleSettings500
+    | UpdateSubtitleSettings503
   >,
   TContext = unknown,
 >(
@@ -2721,6 +2816,7 @@ export const getGetWorkSubtitlesSuspenseQueryOptions = <
     | GetWorkSubtitles409
     | GetWorkSubtitles422
     | GetWorkSubtitles500
+    | GetWorkSubtitles503
   >,
 >(
   workId: string,
@@ -2759,6 +2855,7 @@ export type GetWorkSubtitlesSuspenseQueryError = ErrorType<
   | GetWorkSubtitles409
   | GetWorkSubtitles422
   | GetWorkSubtitles500
+  | GetWorkSubtitles503
 >;
 
 export function useGetWorkSubtitlesSuspense<
@@ -2770,6 +2867,7 @@ export function useGetWorkSubtitlesSuspense<
     | GetWorkSubtitles409
     | GetWorkSubtitles422
     | GetWorkSubtitles500
+    | GetWorkSubtitles503
   >,
 >(
   workId: string,
@@ -2790,6 +2888,7 @@ export function useGetWorkSubtitlesSuspense<
     | GetWorkSubtitles409
     | GetWorkSubtitles422
     | GetWorkSubtitles500
+    | GetWorkSubtitles503
   >,
 >(
   workId: string,
@@ -2810,6 +2909,7 @@ export function useGetWorkSubtitlesSuspense<
     | GetWorkSubtitles409
     | GetWorkSubtitles422
     | GetWorkSubtitles500
+    | GetWorkSubtitles503
   >,
 >(
   workId: string,
@@ -2834,6 +2934,7 @@ export function useGetWorkSubtitlesSuspense<
     | GetWorkSubtitles409
     | GetWorkSubtitles422
     | GetWorkSubtitles500
+    | GetWorkSubtitles503
   >,
 >(
   workId: string,

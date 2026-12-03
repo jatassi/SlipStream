@@ -20,12 +20,14 @@ import type {
   ListNaming403,
   ListNaming409,
   ListNaming500,
+  ListNaming503,
   ListNamingTokens401,
   ListNamingTokens403,
   ListNamingTokens404,
   ListNamingTokens409,
   ListNamingTokens422,
   ListNamingTokens500,
+  ListNamingTokens503,
   NamingNamingList,
   NamingPreview,
   NamingPreviewInputBody,
@@ -37,12 +39,14 @@ import type {
   PreviewNaming409,
   PreviewNaming422,
   PreviewNaming500,
+  PreviewNaming503,
   SetNaming401,
   SetNaming403,
   SetNaming404,
   SetNaming409,
   SetNaming422,
   SetNaming500,
+  SetNaming503,
   SetNamingInputBody,
 } from "../../model";
 
@@ -88,7 +92,7 @@ export const getListNamingQueryKey = () => {
 
 export const getListNamingSuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof listNaming>>,
-  TError = ErrorType<ListNaming401 | ListNaming403 | ListNaming409 | ListNaming500>,
+  TError = ErrorType<ListNaming401 | ListNaming403 | ListNaming409 | ListNaming500 | ListNaming503>,
 >(options?: {
   query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof listNaming>>, TError, TData>>;
   request?: SecondParameter<typeof apiFetch>;
@@ -113,12 +117,12 @@ export const getListNamingSuspenseQueryOptions = <
 
 export type ListNamingSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof listNaming>>>;
 export type ListNamingSuspenseQueryError = ErrorType<
-  ListNaming401 | ListNaming403 | ListNaming409 | ListNaming500
+  ListNaming401 | ListNaming403 | ListNaming409 | ListNaming500 | ListNaming503
 >;
 
 export function useListNamingSuspense<
   TData = Awaited<ReturnType<typeof listNaming>>,
-  TError = ErrorType<ListNaming401 | ListNaming403 | ListNaming409 | ListNaming500>,
+  TError = ErrorType<ListNaming401 | ListNaming403 | ListNaming409 | ListNaming500 | ListNaming503>,
 >(
   options: {
     query: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof listNaming>>, TError, TData>>;
@@ -128,7 +132,7 @@ export function useListNamingSuspense<
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useListNamingSuspense<
   TData = Awaited<ReturnType<typeof listNaming>>,
-  TError = ErrorType<ListNaming401 | ListNaming403 | ListNaming409 | ListNaming500>,
+  TError = ErrorType<ListNaming401 | ListNaming403 | ListNaming409 | ListNaming500 | ListNaming503>,
 >(
   options?: {
     query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof listNaming>>, TError, TData>>;
@@ -138,7 +142,7 @@ export function useListNamingSuspense<
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useListNamingSuspense<
   TData = Awaited<ReturnType<typeof listNaming>>,
-  TError = ErrorType<ListNaming401 | ListNaming403 | ListNaming409 | ListNaming500>,
+  TError = ErrorType<ListNaming401 | ListNaming403 | ListNaming409 | ListNaming500 | ListNaming503>,
 >(
   options?: {
     query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof listNaming>>, TError, TData>>;
@@ -152,7 +156,7 @@ export function useListNamingSuspense<
 
 export function useListNamingSuspense<
   TData = Awaited<ReturnType<typeof listNaming>>,
-  TError = ErrorType<ListNaming401 | ListNaming403 | ListNaming409 | ListNaming500>,
+  TError = ErrorType<ListNaming401 | ListNaming403 | ListNaming409 | ListNaming500 | ListNaming503>,
 >(
   options?: {
     query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof listNaming>>, TError, TData>>;
@@ -213,7 +217,13 @@ export const getSetNamingMutationKey = () => ["setNaming"] as const;
 
 export const getSetNamingMutationOptions = <
   TError = ErrorType<
-    SetNaming401 | SetNaming403 | SetNaming404 | SetNaming409 | SetNaming422 | SetNaming500
+    | SetNaming401
+    | SetNaming403
+    | SetNaming404
+    | SetNaming409
+    | SetNaming422
+    | SetNaming500
+    | SetNaming503
   >,
   TContext = unknown,
 >(options?: {
@@ -252,7 +262,13 @@ export const getSetNamingMutationOptions = <
 export type SetNamingMutationResult = NonNullable<Awaited<ReturnType<typeof setNaming>>>;
 export type SetNamingMutationBody = SetNamingInputBody;
 export type SetNamingMutationError = ErrorType<
-  SetNaming401 | SetNaming403 | SetNaming404 | SetNaming409 | SetNaming422 | SetNaming500
+  | SetNaming401
+  | SetNaming403
+  | SetNaming404
+  | SetNaming409
+  | SetNaming422
+  | SetNaming500
+  | SetNaming503
 >;
 export type SetNamingMutationVariables = { contentType: string; data: SetNamingInputBody };
 
@@ -261,7 +277,13 @@ export type SetNamingMutationVariables = { contentType: string; data: SetNamingI
  */
 export const useSetNaming = <
   TError = ErrorType<
-    SetNaming401 | SetNaming403 | SetNaming404 | SetNaming409 | SetNaming422 | SetNaming500
+    | SetNaming401
+    | SetNaming403
+    | SetNaming404
+    | SetNaming409
+    | SetNaming422
+    | SetNaming500
+    | SetNaming503
   >,
   TContext = unknown,
 >(
@@ -332,6 +354,7 @@ export const getPreviewNamingMutationOptions = <
     | PreviewNaming409
     | PreviewNaming422
     | PreviewNaming500
+    | PreviewNaming503
   >,
   TContext = unknown,
 >(options?: {
@@ -376,6 +399,7 @@ export type PreviewNamingMutationError = ErrorType<
   | PreviewNaming409
   | PreviewNaming422
   | PreviewNaming500
+  | PreviewNaming503
 >;
 export type PreviewNamingMutationVariables = { contentType: string; data: NamingPreviewInputBody };
 
@@ -390,6 +414,7 @@ export const usePreviewNaming = <
     | PreviewNaming409
     | PreviewNaming422
     | PreviewNaming500
+    | PreviewNaming503
   >,
   TContext = unknown,
 >(
@@ -441,6 +466,7 @@ export const getListNamingTokensSuspenseQueryOptions = <
     | ListNamingTokens409
     | ListNamingTokens422
     | ListNamingTokens500
+    | ListNamingTokens503
   >,
 >(
   contentType: string,
@@ -479,6 +505,7 @@ export type ListNamingTokensSuspenseQueryError = ErrorType<
   | ListNamingTokens409
   | ListNamingTokens422
   | ListNamingTokens500
+  | ListNamingTokens503
 >;
 
 export function useListNamingTokensSuspense<
@@ -490,6 +517,7 @@ export function useListNamingTokensSuspense<
     | ListNamingTokens409
     | ListNamingTokens422
     | ListNamingTokens500
+    | ListNamingTokens503
   >,
 >(
   contentType: string,
@@ -510,6 +538,7 @@ export function useListNamingTokensSuspense<
     | ListNamingTokens409
     | ListNamingTokens422
     | ListNamingTokens500
+    | ListNamingTokens503
   >,
 >(
   contentType: string,
@@ -530,6 +559,7 @@ export function useListNamingTokensSuspense<
     | ListNamingTokens409
     | ListNamingTokens422
     | ListNamingTokens500
+    | ListNamingTokens503
   >,
 >(
   contentType: string,
@@ -554,6 +584,7 @@ export function useListNamingTokensSuspense<
     | ListNamingTokens409
     | ListNamingTokens422
     | ListNamingTokens500
+    | ListNamingTokens503
   >,
 >(
   contentType: string,

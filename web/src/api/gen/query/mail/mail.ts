@@ -20,6 +20,7 @@ import type {
   GetMailSettings403,
   GetMailSettings409,
   GetMailSettings500,
+  GetMailSettings503,
   MailOutcome,
   MailSettings,
   MailSettingsPatch,
@@ -28,11 +29,13 @@ import type {
   SendTestMail409,
   SendTestMail422,
   SendTestMail500,
+  SendTestMail503,
   UpdateMailSettings401,
   UpdateMailSettings403,
   UpdateMailSettings409,
   UpdateMailSettings422,
   UpdateMailSettings500,
+  UpdateMailSettings503,
 } from "../../model";
 
 import { apiFetch } from "../../../fetch.ts";
@@ -78,7 +81,11 @@ export const getGetMailSettingsQueryKey = () => {
 export const getGetMailSettingsSuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof getMailSettings>>,
   TError = ErrorType<
-    GetMailSettings401 | GetMailSettings403 | GetMailSettings409 | GetMailSettings500
+    | GetMailSettings401
+    | GetMailSettings403
+    | GetMailSettings409
+    | GetMailSettings500
+    | GetMailSettings503
   >,
 >(options?: {
   query?: Partial<
@@ -108,13 +115,21 @@ export type GetMailSettingsSuspenseQueryResult = NonNullable<
   Awaited<ReturnType<typeof getMailSettings>>
 >;
 export type GetMailSettingsSuspenseQueryError = ErrorType<
-  GetMailSettings401 | GetMailSettings403 | GetMailSettings409 | GetMailSettings500
+  | GetMailSettings401
+  | GetMailSettings403
+  | GetMailSettings409
+  | GetMailSettings500
+  | GetMailSettings503
 >;
 
 export function useGetMailSettingsSuspense<
   TData = Awaited<ReturnType<typeof getMailSettings>>,
   TError = ErrorType<
-    GetMailSettings401 | GetMailSettings403 | GetMailSettings409 | GetMailSettings500
+    | GetMailSettings401
+    | GetMailSettings403
+    | GetMailSettings409
+    | GetMailSettings500
+    | GetMailSettings503
   >,
 >(
   options: {
@@ -128,7 +143,11 @@ export function useGetMailSettingsSuspense<
 export function useGetMailSettingsSuspense<
   TData = Awaited<ReturnType<typeof getMailSettings>>,
   TError = ErrorType<
-    GetMailSettings401 | GetMailSettings403 | GetMailSettings409 | GetMailSettings500
+    | GetMailSettings401
+    | GetMailSettings403
+    | GetMailSettings409
+    | GetMailSettings500
+    | GetMailSettings503
   >,
 >(
   options?: {
@@ -142,7 +161,11 @@ export function useGetMailSettingsSuspense<
 export function useGetMailSettingsSuspense<
   TData = Awaited<ReturnType<typeof getMailSettings>>,
   TError = ErrorType<
-    GetMailSettings401 | GetMailSettings403 | GetMailSettings409 | GetMailSettings500
+    | GetMailSettings401
+    | GetMailSettings403
+    | GetMailSettings409
+    | GetMailSettings500
+    | GetMailSettings503
   >,
 >(
   options?: {
@@ -160,7 +183,11 @@ export function useGetMailSettingsSuspense<
 export function useGetMailSettingsSuspense<
   TData = Awaited<ReturnType<typeof getMailSettings>>,
   TError = ErrorType<
-    GetMailSettings401 | GetMailSettings403 | GetMailSettings409 | GetMailSettings500
+    | GetMailSettings401
+    | GetMailSettings403
+    | GetMailSettings409
+    | GetMailSettings500
+    | GetMailSettings503
   >,
 >(
   options?: {
@@ -228,6 +255,7 @@ export const getUpdateMailSettingsMutationOptions = <
     | UpdateMailSettings409
     | UpdateMailSettings422
     | UpdateMailSettings500
+    | UpdateMailSettings503
   >,
   TContext = unknown,
 >(options?: {
@@ -273,6 +301,7 @@ export type UpdateMailSettingsMutationError = ErrorType<
   | UpdateMailSettings409
   | UpdateMailSettings422
   | UpdateMailSettings500
+  | UpdateMailSettings503
 >;
 export type UpdateMailSettingsMutationVariables = { data: MailSettingsPatch };
 
@@ -286,6 +315,7 @@ export const useUpdateMailSettings = <
     | UpdateMailSettings409
     | UpdateMailSettings422
     | UpdateMailSettings500
+    | UpdateMailSettings503
   >,
   TContext = unknown,
 >(
@@ -327,7 +357,12 @@ export const getSendTestMailMutationKey = () => ["sendTestMail"] as const;
 
 export const getSendTestMailMutationOptions = <
   TError = ErrorType<
-    SendTestMail401 | SendTestMail403 | SendTestMail409 | SendTestMail422 | SendTestMail500
+    | SendTestMail401
+    | SendTestMail403
+    | SendTestMail409
+    | SendTestMail422
+    | SendTestMail500
+    | SendTestMail503
   >,
   TContext = unknown,
 >(options?: {
@@ -351,7 +386,12 @@ export const getSendTestMailMutationOptions = <
 export type SendTestMailMutationResult = NonNullable<Awaited<ReturnType<typeof sendTestMail>>>;
 
 export type SendTestMailMutationError = ErrorType<
-  SendTestMail401 | SendTestMail403 | SendTestMail409 | SendTestMail422 | SendTestMail500
+  | SendTestMail401
+  | SendTestMail403
+  | SendTestMail409
+  | SendTestMail422
+  | SendTestMail500
+  | SendTestMail503
 >;
 
 /**
@@ -359,7 +399,12 @@ export type SendTestMailMutationError = ErrorType<
  */
 export const useSendTestMail = <
   TError = ErrorType<
-    SendTestMail401 | SendTestMail403 | SendTestMail409 | SendTestMail422 | SendTestMail500
+    | SendTestMail401
+    | SendTestMail403
+    | SendTestMail409
+    | SendTestMail422
+    | SendTestMail500
+    | SendTestMail503
   >,
   TContext = unknown,
 >(

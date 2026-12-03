@@ -20,43 +20,52 @@ import type {
   CancelUpdate403,
   CancelUpdate409,
   CancelUpdate500,
+  CancelUpdate503,
   CheckForUpdates401,
   CheckForUpdates403,
   CheckForUpdates409,
   CheckForUpdates500,
+  CheckForUpdates503,
   GetUpdateSettings401,
   GetUpdateSettings403,
   GetUpdateSettings409,
   GetUpdateSettings500,
+  GetUpdateSettings503,
   GetUpdates401,
   GetUpdates403,
   GetUpdates409,
   GetUpdates500,
+  GetUpdates503,
   InstallInputBody,
   InstallUpdate401,
   InstallUpdate403,
   InstallUpdate409,
   InstallUpdate422,
   InstallUpdate500,
+  InstallUpdate503,
   PreviewRollback401,
   PreviewRollback403,
   PreviewRollback409,
   PreviewRollback500,
+  PreviewRollback503,
   PreviewUpdate401,
   PreviewUpdate403,
   PreviewUpdate409,
   PreviewUpdate500,
+  PreviewUpdate503,
   RetryNodeUpdate401,
   RetryNodeUpdate403,
   RetryNodeUpdate404,
   RetryNodeUpdate409,
   RetryNodeUpdate422,
   RetryNodeUpdate500,
+  RetryNodeUpdate503,
   RollBack401,
   RollBack403,
   RollBack409,
   RollBack422,
   RollBack500,
+  RollBack503,
   RollBackInputBody,
   SettingsInputBody,
   UpdateUpdateSettings401,
@@ -64,6 +73,7 @@ import type {
   UpdateUpdateSettings409,
   UpdateUpdateSettings422,
   UpdateUpdateSettings500,
+  UpdateUpdateSettings503,
   UpdatesPreview,
   UpdatesRollbackPreview,
   UpdatesUpdateSettings,
@@ -113,7 +123,11 @@ export const getGetUpdateSettingsQueryKey = () => {
 export const getGetUpdateSettingsSuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof getUpdateSettings>>,
   TError = ErrorType<
-    GetUpdateSettings401 | GetUpdateSettings403 | GetUpdateSettings409 | GetUpdateSettings500
+    | GetUpdateSettings401
+    | GetUpdateSettings403
+    | GetUpdateSettings409
+    | GetUpdateSettings500
+    | GetUpdateSettings503
   >,
 >(options?: {
   query?: Partial<
@@ -143,13 +157,21 @@ export type GetUpdateSettingsSuspenseQueryResult = NonNullable<
   Awaited<ReturnType<typeof getUpdateSettings>>
 >;
 export type GetUpdateSettingsSuspenseQueryError = ErrorType<
-  GetUpdateSettings401 | GetUpdateSettings403 | GetUpdateSettings409 | GetUpdateSettings500
+  | GetUpdateSettings401
+  | GetUpdateSettings403
+  | GetUpdateSettings409
+  | GetUpdateSettings500
+  | GetUpdateSettings503
 >;
 
 export function useGetUpdateSettingsSuspense<
   TData = Awaited<ReturnType<typeof getUpdateSettings>>,
   TError = ErrorType<
-    GetUpdateSettings401 | GetUpdateSettings403 | GetUpdateSettings409 | GetUpdateSettings500
+    | GetUpdateSettings401
+    | GetUpdateSettings403
+    | GetUpdateSettings409
+    | GetUpdateSettings500
+    | GetUpdateSettings503
   >,
 >(
   options: {
@@ -163,7 +185,11 @@ export function useGetUpdateSettingsSuspense<
 export function useGetUpdateSettingsSuspense<
   TData = Awaited<ReturnType<typeof getUpdateSettings>>,
   TError = ErrorType<
-    GetUpdateSettings401 | GetUpdateSettings403 | GetUpdateSettings409 | GetUpdateSettings500
+    | GetUpdateSettings401
+    | GetUpdateSettings403
+    | GetUpdateSettings409
+    | GetUpdateSettings500
+    | GetUpdateSettings503
   >,
 >(
   options?: {
@@ -177,7 +203,11 @@ export function useGetUpdateSettingsSuspense<
 export function useGetUpdateSettingsSuspense<
   TData = Awaited<ReturnType<typeof getUpdateSettings>>,
   TError = ErrorType<
-    GetUpdateSettings401 | GetUpdateSettings403 | GetUpdateSettings409 | GetUpdateSettings500
+    | GetUpdateSettings401
+    | GetUpdateSettings403
+    | GetUpdateSettings409
+    | GetUpdateSettings500
+    | GetUpdateSettings503
   >,
 >(
   options?: {
@@ -195,7 +225,11 @@ export function useGetUpdateSettingsSuspense<
 export function useGetUpdateSettingsSuspense<
   TData = Awaited<ReturnType<typeof getUpdateSettings>>,
   TError = ErrorType<
-    GetUpdateSettings401 | GetUpdateSettings403 | GetUpdateSettings409 | GetUpdateSettings500
+    | GetUpdateSettings401
+    | GetUpdateSettings403
+    | GetUpdateSettings409
+    | GetUpdateSettings500
+    | GetUpdateSettings503
   >,
 >(
   options?: {
@@ -263,6 +297,7 @@ export const getUpdateUpdateSettingsMutationOptions = <
     | UpdateUpdateSettings409
     | UpdateUpdateSettings422
     | UpdateUpdateSettings500
+    | UpdateUpdateSettings503
   >,
   TContext = unknown,
 >(options?: {
@@ -308,6 +343,7 @@ export type UpdateUpdateSettingsMutationError = ErrorType<
   | UpdateUpdateSettings409
   | UpdateUpdateSettings422
   | UpdateUpdateSettings500
+  | UpdateUpdateSettings503
 >;
 export type UpdateUpdateSettingsMutationVariables = { data: SettingsInputBody };
 
@@ -321,6 +357,7 @@ export const useUpdateUpdateSettings = <
     | UpdateUpdateSettings409
     | UpdateUpdateSettings422
     | UpdateUpdateSettings500
+    | UpdateUpdateSettings503
   >,
   TContext = unknown,
 >(
@@ -364,7 +401,7 @@ export const getGetUpdatesQueryKey = () => {
 
 export const getGetUpdatesSuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof getUpdates>>,
-  TError = ErrorType<GetUpdates401 | GetUpdates403 | GetUpdates409 | GetUpdates500>,
+  TError = ErrorType<GetUpdates401 | GetUpdates403 | GetUpdates409 | GetUpdates500 | GetUpdates503>,
 >(options?: {
   query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getUpdates>>, TError, TData>>;
   request?: SecondParameter<typeof apiFetch>;
@@ -389,12 +426,12 @@ export const getGetUpdatesSuspenseQueryOptions = <
 
 export type GetUpdatesSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof getUpdates>>>;
 export type GetUpdatesSuspenseQueryError = ErrorType<
-  GetUpdates401 | GetUpdates403 | GetUpdates409 | GetUpdates500
+  GetUpdates401 | GetUpdates403 | GetUpdates409 | GetUpdates500 | GetUpdates503
 >;
 
 export function useGetUpdatesSuspense<
   TData = Awaited<ReturnType<typeof getUpdates>>,
-  TError = ErrorType<GetUpdates401 | GetUpdates403 | GetUpdates409 | GetUpdates500>,
+  TError = ErrorType<GetUpdates401 | GetUpdates403 | GetUpdates409 | GetUpdates500 | GetUpdates503>,
 >(
   options: {
     query: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getUpdates>>, TError, TData>>;
@@ -404,7 +441,7 @@ export function useGetUpdatesSuspense<
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useGetUpdatesSuspense<
   TData = Awaited<ReturnType<typeof getUpdates>>,
-  TError = ErrorType<GetUpdates401 | GetUpdates403 | GetUpdates409 | GetUpdates500>,
+  TError = ErrorType<GetUpdates401 | GetUpdates403 | GetUpdates409 | GetUpdates500 | GetUpdates503>,
 >(
   options?: {
     query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getUpdates>>, TError, TData>>;
@@ -414,7 +451,7 @@ export function useGetUpdatesSuspense<
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useGetUpdatesSuspense<
   TData = Awaited<ReturnType<typeof getUpdates>>,
-  TError = ErrorType<GetUpdates401 | GetUpdates403 | GetUpdates409 | GetUpdates500>,
+  TError = ErrorType<GetUpdates401 | GetUpdates403 | GetUpdates409 | GetUpdates500 | GetUpdates503>,
 >(
   options?: {
     query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getUpdates>>, TError, TData>>;
@@ -428,7 +465,7 @@ export function useGetUpdatesSuspense<
 
 export function useGetUpdatesSuspense<
   TData = Awaited<ReturnType<typeof getUpdates>>,
-  TError = ErrorType<GetUpdates401 | GetUpdates403 | GetUpdates409 | GetUpdates500>,
+  TError = ErrorType<GetUpdates401 | GetUpdates403 | GetUpdates409 | GetUpdates500 | GetUpdates503>,
 >(
   options?: {
     query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getUpdates>>, TError, TData>>;
@@ -463,7 +500,9 @@ export const cancelUpdate = async (options?: Parameters<typeof apiFetch>[1]): Pr
 export const getCancelUpdateMutationKey = () => ["cancelUpdate"] as const;
 
 export const getCancelUpdateMutationOptions = <
-  TError = ErrorType<CancelUpdate401 | CancelUpdate403 | CancelUpdate409 | CancelUpdate500>,
+  TError = ErrorType<
+    CancelUpdate401 | CancelUpdate403 | CancelUpdate409 | CancelUpdate500 | CancelUpdate503
+  >,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<Awaited<ReturnType<typeof cancelUpdate>>, TError, void, TContext>;
@@ -486,14 +525,16 @@ export const getCancelUpdateMutationOptions = <
 export type CancelUpdateMutationResult = NonNullable<Awaited<ReturnType<typeof cancelUpdate>>>;
 
 export type CancelUpdateMutationError = ErrorType<
-  CancelUpdate401 | CancelUpdate403 | CancelUpdate409 | CancelUpdate500
+  CancelUpdate401 | CancelUpdate403 | CancelUpdate409 | CancelUpdate500 | CancelUpdate503
 >;
 
 /**
  * @summary Cancel the running update before SlipStream replaces its files
  */
 export const useCancelUpdate = <
-  TError = ErrorType<CancelUpdate401 | CancelUpdate403 | CancelUpdate409 | CancelUpdate500>,
+  TError = ErrorType<
+    CancelUpdate401 | CancelUpdate403 | CancelUpdate409 | CancelUpdate500 | CancelUpdate503
+  >,
   TContext = unknown,
 >(
   options?: {
@@ -522,7 +563,11 @@ export const getCheckForUpdatesMutationKey = () => ["checkForUpdates"] as const;
 
 export const getCheckForUpdatesMutationOptions = <
   TError = ErrorType<
-    CheckForUpdates401 | CheckForUpdates403 | CheckForUpdates409 | CheckForUpdates500
+    | CheckForUpdates401
+    | CheckForUpdates403
+    | CheckForUpdates409
+    | CheckForUpdates500
+    | CheckForUpdates503
   >,
   TContext = unknown,
 >(options?: {
@@ -553,7 +598,11 @@ export type CheckForUpdatesMutationResult = NonNullable<
 >;
 
 export type CheckForUpdatesMutationError = ErrorType<
-  CheckForUpdates401 | CheckForUpdates403 | CheckForUpdates409 | CheckForUpdates500
+  | CheckForUpdates401
+  | CheckForUpdates403
+  | CheckForUpdates409
+  | CheckForUpdates500
+  | CheckForUpdates503
 >;
 
 /**
@@ -561,7 +610,11 @@ export type CheckForUpdatesMutationError = ErrorType<
  */
 export const useCheckForUpdates = <
   TError = ErrorType<
-    CheckForUpdates401 | CheckForUpdates403 | CheckForUpdates409 | CheckForUpdates500
+    | CheckForUpdates401
+    | CheckForUpdates403
+    | CheckForUpdates409
+    | CheckForUpdates500
+    | CheckForUpdates503
   >,
   TContext = unknown,
 >(
@@ -620,7 +673,12 @@ export const getInstallUpdateMutationKey = () => ["installUpdate"] as const;
 
 export const getInstallUpdateMutationOptions = <
   TError = ErrorType<
-    InstallUpdate401 | InstallUpdate403 | InstallUpdate409 | InstallUpdate422 | InstallUpdate500
+    | InstallUpdate401
+    | InstallUpdate403
+    | InstallUpdate409
+    | InstallUpdate422
+    | InstallUpdate500
+    | InstallUpdate503
   >,
   TContext = unknown,
 >(options?: {
@@ -659,7 +717,12 @@ export const getInstallUpdateMutationOptions = <
 export type InstallUpdateMutationResult = NonNullable<Awaited<ReturnType<typeof installUpdate>>>;
 export type InstallUpdateMutationBody = InstallInputBody;
 export type InstallUpdateMutationError = ErrorType<
-  InstallUpdate401 | InstallUpdate403 | InstallUpdate409 | InstallUpdate422 | InstallUpdate500
+  | InstallUpdate401
+  | InstallUpdate403
+  | InstallUpdate409
+  | InstallUpdate422
+  | InstallUpdate500
+  | InstallUpdate503
 >;
 export type InstallUpdateMutationVariables = { data: InstallInputBody };
 
@@ -668,7 +731,12 @@ export type InstallUpdateMutationVariables = { data: InstallInputBody };
  */
 export const useInstallUpdate = <
   TError = ErrorType<
-    InstallUpdate401 | InstallUpdate403 | InstallUpdate409 | InstallUpdate422 | InstallUpdate500
+    | InstallUpdate401
+    | InstallUpdate403
+    | InstallUpdate409
+    | InstallUpdate422
+    | InstallUpdate500
+    | InstallUpdate503
   >,
   TContext = unknown,
 >(
@@ -712,7 +780,9 @@ export const getPreviewUpdateQueryKey = () => {
 
 export const getPreviewUpdateSuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof previewUpdate>>,
-  TError = ErrorType<PreviewUpdate401 | PreviewUpdate403 | PreviewUpdate409 | PreviewUpdate500>,
+  TError = ErrorType<
+    PreviewUpdate401 | PreviewUpdate403 | PreviewUpdate409 | PreviewUpdate500 | PreviewUpdate503
+  >,
 >(options?: {
   query?: Partial<
     UseSuspenseQueryOptions<Awaited<ReturnType<typeof previewUpdate>>, TError, TData>
@@ -741,12 +811,14 @@ export type PreviewUpdateSuspenseQueryResult = NonNullable<
   Awaited<ReturnType<typeof previewUpdate>>
 >;
 export type PreviewUpdateSuspenseQueryError = ErrorType<
-  PreviewUpdate401 | PreviewUpdate403 | PreviewUpdate409 | PreviewUpdate500
+  PreviewUpdate401 | PreviewUpdate403 | PreviewUpdate409 | PreviewUpdate500 | PreviewUpdate503
 >;
 
 export function usePreviewUpdateSuspense<
   TData = Awaited<ReturnType<typeof previewUpdate>>,
-  TError = ErrorType<PreviewUpdate401 | PreviewUpdate403 | PreviewUpdate409 | PreviewUpdate500>,
+  TError = ErrorType<
+    PreviewUpdate401 | PreviewUpdate403 | PreviewUpdate409 | PreviewUpdate500 | PreviewUpdate503
+  >,
 >(
   options: {
     query: Partial<
@@ -758,7 +830,9 @@ export function usePreviewUpdateSuspense<
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function usePreviewUpdateSuspense<
   TData = Awaited<ReturnType<typeof previewUpdate>>,
-  TError = ErrorType<PreviewUpdate401 | PreviewUpdate403 | PreviewUpdate409 | PreviewUpdate500>,
+  TError = ErrorType<
+    PreviewUpdate401 | PreviewUpdate403 | PreviewUpdate409 | PreviewUpdate500 | PreviewUpdate503
+  >,
 >(
   options?: {
     query?: Partial<
@@ -770,7 +844,9 @@ export function usePreviewUpdateSuspense<
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function usePreviewUpdateSuspense<
   TData = Awaited<ReturnType<typeof previewUpdate>>,
-  TError = ErrorType<PreviewUpdate401 | PreviewUpdate403 | PreviewUpdate409 | PreviewUpdate500>,
+  TError = ErrorType<
+    PreviewUpdate401 | PreviewUpdate403 | PreviewUpdate409 | PreviewUpdate500 | PreviewUpdate503
+  >,
 >(
   options?: {
     query?: Partial<
@@ -786,7 +862,9 @@ export function usePreviewUpdateSuspense<
 
 export function usePreviewUpdateSuspense<
   TData = Awaited<ReturnType<typeof previewUpdate>>,
-  TError = ErrorType<PreviewUpdate401 | PreviewUpdate403 | PreviewUpdate409 | PreviewUpdate500>,
+  TError = ErrorType<
+    PreviewUpdate401 | PreviewUpdate403 | PreviewUpdate409 | PreviewUpdate500 | PreviewUpdate503
+  >,
 >(
   options?: {
     query?: Partial<
@@ -833,6 +911,7 @@ export const getRetryNodeUpdateMutationOptions = <
     | RetryNodeUpdate409
     | RetryNodeUpdate422
     | RetryNodeUpdate500
+    | RetryNodeUpdate503
   >,
   TContext = unknown,
 >(options?: {
@@ -879,6 +958,7 @@ export type RetryNodeUpdateMutationError = ErrorType<
   | RetryNodeUpdate409
   | RetryNodeUpdate422
   | RetryNodeUpdate500
+  | RetryNodeUpdate503
 >;
 export type RetryNodeUpdateMutationVariables = { node: string };
 
@@ -893,6 +973,7 @@ export const useRetryNodeUpdate = <
     | RetryNodeUpdate409
     | RetryNodeUpdate422
     | RetryNodeUpdate500
+    | RetryNodeUpdate503
   >,
   TContext = unknown,
 >(
@@ -955,7 +1036,9 @@ export const rollBack = async (
 export const getRollBackMutationKey = () => ["rollBack"] as const;
 
 export const getRollBackMutationOptions = <
-  TError = ErrorType<RollBack401 | RollBack403 | RollBack409 | RollBack422 | RollBack500>,
+  TError = ErrorType<
+    RollBack401 | RollBack403 | RollBack409 | RollBack422 | RollBack500 | RollBack503
+  >,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -993,7 +1076,7 @@ export const getRollBackMutationOptions = <
 export type RollBackMutationResult = NonNullable<Awaited<ReturnType<typeof rollBack>>>;
 export type RollBackMutationBody = RollBackInputBody;
 export type RollBackMutationError = ErrorType<
-  RollBack401 | RollBack403 | RollBack409 | RollBack422 | RollBack500
+  RollBack401 | RollBack403 | RollBack409 | RollBack422 | RollBack500 | RollBack503
 >;
 export type RollBackMutationVariables = { data: RollBackInputBody };
 
@@ -1001,7 +1084,9 @@ export type RollBackMutationVariables = { data: RollBackInputBody };
  * @summary Go back to the previous version and restore the Backup taken before the update
  */
 export const useRollBack = <
-  TError = ErrorType<RollBack401 | RollBack403 | RollBack409 | RollBack422 | RollBack500>,
+  TError = ErrorType<
+    RollBack401 | RollBack403 | RollBack409 | RollBack422 | RollBack500 | RollBack503
+  >,
   TContext = unknown,
 >(
   options?: {
@@ -1045,7 +1130,11 @@ export const getPreviewRollbackQueryKey = () => {
 export const getPreviewRollbackSuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof previewRollback>>,
   TError = ErrorType<
-    PreviewRollback401 | PreviewRollback403 | PreviewRollback409 | PreviewRollback500
+    | PreviewRollback401
+    | PreviewRollback403
+    | PreviewRollback409
+    | PreviewRollback500
+    | PreviewRollback503
   >,
 >(options?: {
   query?: Partial<
@@ -1075,13 +1164,21 @@ export type PreviewRollbackSuspenseQueryResult = NonNullable<
   Awaited<ReturnType<typeof previewRollback>>
 >;
 export type PreviewRollbackSuspenseQueryError = ErrorType<
-  PreviewRollback401 | PreviewRollback403 | PreviewRollback409 | PreviewRollback500
+  | PreviewRollback401
+  | PreviewRollback403
+  | PreviewRollback409
+  | PreviewRollback500
+  | PreviewRollback503
 >;
 
 export function usePreviewRollbackSuspense<
   TData = Awaited<ReturnType<typeof previewRollback>>,
   TError = ErrorType<
-    PreviewRollback401 | PreviewRollback403 | PreviewRollback409 | PreviewRollback500
+    | PreviewRollback401
+    | PreviewRollback403
+    | PreviewRollback409
+    | PreviewRollback500
+    | PreviewRollback503
   >,
 >(
   options: {
@@ -1095,7 +1192,11 @@ export function usePreviewRollbackSuspense<
 export function usePreviewRollbackSuspense<
   TData = Awaited<ReturnType<typeof previewRollback>>,
   TError = ErrorType<
-    PreviewRollback401 | PreviewRollback403 | PreviewRollback409 | PreviewRollback500
+    | PreviewRollback401
+    | PreviewRollback403
+    | PreviewRollback409
+    | PreviewRollback500
+    | PreviewRollback503
   >,
 >(
   options?: {
@@ -1109,7 +1210,11 @@ export function usePreviewRollbackSuspense<
 export function usePreviewRollbackSuspense<
   TData = Awaited<ReturnType<typeof previewRollback>>,
   TError = ErrorType<
-    PreviewRollback401 | PreviewRollback403 | PreviewRollback409 | PreviewRollback500
+    | PreviewRollback401
+    | PreviewRollback403
+    | PreviewRollback409
+    | PreviewRollback500
+    | PreviewRollback503
   >,
 >(
   options?: {
@@ -1127,7 +1232,11 @@ export function usePreviewRollbackSuspense<
 export function usePreviewRollbackSuspense<
   TData = Awaited<ReturnType<typeof previewRollback>>,
   TError = ErrorType<
-    PreviewRollback401 | PreviewRollback403 | PreviewRollback409 | PreviewRollback500
+    | PreviewRollback401
+    | PreviewRollback403
+    | PreviewRollback409
+    | PreviewRollback500
+    | PreviewRollback503
   >,
 >(
   options?: {

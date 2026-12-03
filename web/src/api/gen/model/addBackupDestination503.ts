@@ -3,4 +3,5 @@ import type { Problem } from "./problem.ts";
 
 export type AddBackupDestination503 = Problem & {
   code?: AddBackupDestination503Code;
+  until?: string;
 };
