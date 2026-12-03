@@ -1,11 +1,15 @@
 package series
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
 	"strconv"
 	"time"
+
+	"golang.org/x/text/language"
+	"golang.org/x/text/language/display"
 
 	"github.com/jatassi/slipstream/internal/contenttypes/series/internal/db"
 	"github.com/jatassi/slipstream/internal/metadata/artwork"
@@ -129,8 +133,8 @@ func detailFields(row db.SeriesSeries) ([]works.FieldValue, error) {
 		tmdbID = text(strconv.FormatInt(int64(*row.TmdbID), 10))
 	}
 	fields := texts(
-		kv{"overview", row.Overview}, kv{"original_title", row.OriginalTitle}, kv{"original_language", row.OriginalLanguage},
-		kv{"country", row.Country}, kv{"awards", row.Awards}, kv{"certification_country", row.CertificationCountry},
+		kv{"overview", row.Overview}, kv{"original_title", row.OriginalTitle}, kv{"original_language", named(row.OriginalLanguage, languageName)},
+		kv{"country", named(row.Country, countryName)}, kv{"awards", row.Awards}, kv{"certification_country", row.CertificationCountry},
 		kv{"english_title", &row.EnglishTitle}, kv{"episode_order", text(orderWords[tvdb.Order(row.EpisodeOrder)])},
 		kv{"tvdb_id", text(strconv.FormatInt(int64(row.TvdbID), 10))}, kv{"tmdb_id", tmdbID}, kv{"imdb_id", row.ImdbID},
 		kv{"trailer_site", row.TrailerSite}, kv{"trailer_key", row.TrailerKey},
@@ -212,6 +216,34 @@ func episodeFields(order tvdb.Order, e db.SeriesEpisode) ([]works.FieldValue, er
 		fields = append(fields, works.DateField("air_date", day))
 	}
 	return fields, nil
+}
+
+// named is name(*v), nil when v is.
+func named(v *string, name func(string) string) *string {
+	if v == nil {
+		return nil
+	}
+	return new(name(*v))
+}
+
+// languageName is the English name of an ISO 639 language code, the code
+// itself when it names none.
+func languageName(code string) string {
+	tag, err := language.Parse(code)
+	if err != nil {
+		return code
+	}
+	return cmp.Or(display.English.Languages().Name(tag), code)
+}
+
+// countryName is the English name of an ISO 3166-1 country code, the code
+// itself when it names none.
+func countryName(code string) string {
+	r, err := language.ParseRegion(code)
+	if err != nil {
+		return code
+	}
+	return cmp.Or(display.English.Regions().Name(r), code)
 }
 
 type kv struct {

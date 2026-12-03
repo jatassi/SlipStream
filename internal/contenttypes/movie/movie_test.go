@@ -471,7 +471,7 @@ func TestAddStoresTheFullRecord(t *testing.T) {
 	want := []works.FieldValue{
 		works.TextField("english_title", "The Salt Road"),
 		works.TextField("original_title", "La Route du Sel"),
-		works.TextField("original_language", "fr"),
+		works.TextField("original_language", "French"),
 		works.NumberField("year", 2022),
 		works.DateField("release_date", works.Date{Year: 2022, Month: 9, Day: 14}),
 		works.DurationField("runtime", 112*time.Minute),
