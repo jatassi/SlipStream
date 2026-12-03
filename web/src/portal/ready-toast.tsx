@@ -14,30 +14,36 @@ import { toast } from "../ui/toast";
 const available = { scope: "mine", view: "available", sort: "recently-available" } as const;
 
 const openedAt = Date.now();
-const shown = new Set<string>();
+/** Each Request toasted: plain while its Work had no Open in link yet, done once it had one or went in a toast of many. */
+const toasted = new Map<string, "plain" | "done">();
 
 const isNew = (row: RequestsMemberRequest) =>
-  row.availableAt !== null && Date.parse(row.availableAt) > openedAt && !shown.has(row.id);
+  row.availableAt !== null && Date.parse(row.availableAt) > openedAt && !toasted.has(row.id);
 
 /**
  * Raises a toast for each Request that became Available since the tab opened,
  * once. The portal layout holds the Available list, which live updates keep
- * fresh, so the toast shows on every portal page.
+ * fresh, so the toast shows on every portal page. A toast raised before the
+ * Media Server held the Work gains Open in once it does.
  */
 export function ReadyToast() {
-  const rows = useQuery({
-    queryKey: getListMyRequestsQueryKey(available),
-    queryFn: ({ signal }) => listMyRequests(available, { signal }),
-  }).data?.rows;
-  const ready = (rows ?? []).filter((row) => isNew(row));
+  const rows =
+    useQuery({
+      queryKey: getListMyRequestsQueryKey(available),
+      queryFn: ({ signal }) => listMyRequests(available, { signal }),
+    }).data?.rows ?? [];
+  const ready = rows.filter((row) => isNew(row));
+  const waiting = rows.filter((row) => toasted.get(row.id) === "plain");
   const [only] = ready;
-  if (ready.length === 1 && only !== undefined) {
-    return <OneReady key={only.id} row={only} />;
-  }
-  if (ready.length > 1) {
-    return <ManyReady rows={ready} />;
-  }
-  return null;
+  return (
+    <>
+      {ready.length === 1 && only !== undefined && <OneReady key={only.id} row={only} />}
+      {ready.length > 1 && <ManyReady rows={ready} />}
+      {waiting.map((row) => (
+        <OneReady key={row.id} row={row} />
+      ))}
+    </>
+  );
 }
 
 // The Work is in the library once its Request is Available, so reading it
@@ -47,19 +53,22 @@ function OneReady({ row }: { row: RequestsMemberRequest }) {
     queryKey: getGetMemberWorkQueryKey(row.contentType, row.key),
     queryFn: ({ signal }) => getMemberWork(row.contentType, row.key, { signal }),
   });
+  const [first] = data?.openIn ?? [];
   useEffect(() => {
-    if (isPending || shown.has(row.id)) {
+    const was = toasted.get(row.id);
+    if (isPending || was === "done" || (was === "plain" && first === undefined)) {
       return;
     }
-    shown.add(row.id);
-    const [first] = data?.openIn ?? [];
     const words = `${row.label} is ready to watch.`;
     if (first === undefined) {
-      toast(words, { kind: "info" });
+      toasted.set(row.id, "plain");
+      toast(words, { kind: "info", id: row.id });
       return;
     }
+    toasted.set(row.id, "done");
     toast(words, {
       kind: "info",
+      id: row.id,
       action: {
         label: `Open in ${first.app}`,
         onClick: () => {
@@ -67,20 +76,20 @@ function OneReady({ row }: { row: RequestsMemberRequest }) {
         },
       },
     });
-  }, [isPending, data, row]);
+  }, [isPending, first, row]);
   return null;
 }
 
 function ManyReady({ rows }: { rows: readonly RequestsMemberRequest[] }) {
   const navigate = useNavigate();
   useEffect(() => {
-    const fresh = rows.filter((row) => !shown.has(row.id));
+    const fresh = rows.filter((row) => !toasted.has(row.id));
     const [first] = fresh;
     if (first === undefined) {
       return;
     }
     for (const row of fresh) {
-      shown.add(row.id);
+      toasted.set(row.id, "done");
     }
     toast(`${first.label} and ${fresh.length - 1} more are ready to watch.`, {
       kind: "info",

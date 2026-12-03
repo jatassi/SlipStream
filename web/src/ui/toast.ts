@@ -5,6 +5,8 @@ export type ToastKind = "done" | "info" | "fail";
 export type ToastOptions = {
   action?: { label: string; onClick: () => void };
   kind?: ToastKind;
+  /** Calling toast again with the same id updates that toast in place. */
+  id?: string;
 };
 
 const words: Record<ToastKind, (message: string) => ToastSpec> = {
@@ -14,9 +16,10 @@ const words: Record<ToastKind, (message: string) => ToastSpec> = {
 };
 
 /** Shows a toast and returns its id, which dismissToast closes. A failed one leads with Failed. */
-export function toast(message: string, { action, kind = "done" }: ToastOptions = {}): string {
+export function toast(message: string, { action, kind = "done", id }: ToastOptions = {}): string {
   return kitToast({
     ...words[kind](message),
+    ...(id !== undefined && { id }),
     duration: action ? Infinity : 2800,
     ...(action && { action: { label: action.label, onAction: action.onClick } }),
   });
