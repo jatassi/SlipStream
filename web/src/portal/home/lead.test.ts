@@ -32,6 +32,8 @@ const request = (label: string, over: Partial<RequestsMemberRequest>): RequestsM
   requester: "Sam",
   mine: true,
   following: false,
+  approval: null,
+  deniedBy: null,
   ...over,
 });
 
