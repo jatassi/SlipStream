@@ -152,8 +152,11 @@ function BackToHome() {
 }
 
 function useServerPage() {
-  const mine = useSuspenseQuery(getListMyMediaServerAccessSuspenseQueryOptions()).data;
-  const pin = useMemberPlexPin();
+  const access = useSuspenseQuery(getListMyMediaServerAccessSuspenseQueryOptions());
+  const mine = access.data;
+  const pin = useMemberPlexPin(() => {
+    void access.refetch();
+  });
   const fromHome = useLocation({ select: (location) => location.state.fromHome === true });
   return { mine, pin, fromHome, first: firstOf(mine) };
 }
