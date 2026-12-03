@@ -1,0 +1,5 @@
+package dyn
+
+import "example.com/app/fakes/fake"
+
+var Fake = fake.Spec{Name: fake.Named("dyn")}
