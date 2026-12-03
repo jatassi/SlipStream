@@ -16,12 +16,12 @@ import (
 	"github.com/jatassi/slipstream/internal/works"
 )
 
-// NoPicksError is an ask naming nothing for a Content Type whose Works
+// NoPicksError is a create naming nothing for a Content Type whose Works
 // hold many Items. Level and Item are the type's nouns for its outermost
 // level and its Items.
 type NoPicksError struct{ Level, Item string }
 
-func (e *NoPicksError) Error() string { return "an ask names no " + e.Level + " and no " + e.Item }
+func (e *NoPicksError) Error() string { return "a Request names no " + e.Level + " and no " + e.Item }
 
 // Asking is one create, parsed in requestsapi.
 type Asking struct {

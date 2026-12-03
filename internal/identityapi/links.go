@@ -30,7 +30,7 @@ type grantedLimit struct {
 	ContentType string `json:"contentType"`
 	Noun        string `json:"noun" doc:"The Content Type's plural noun, such as Movies"`
 	Weekly      *int   `json:"weekly" doc:"Requests a week approved automatically; null for No limit"`
-	Present     bool   `json:"present" doc:"False once Members can no longer ask for the Content Type"`
+	Present     bool   `json:"present" doc:"False once Members can no longer request the Content Type"`
 }
 
 // requestGrant is the Member's request settings a new Signup link offers.
@@ -123,7 +123,7 @@ type issuedSignupLink struct {
 	Link    pendingLink     `json:"link"`
 	URL     string          `json:"url" format:"uri" doc:"The link itself, to copy"`
 	Email   mailapi.Outcome `json:"email"`
-	Dropped []string        `json:"dropped,omitempty" doc:"Send again only: the names of what the old link offered that the new one doesn't, Media Servers first. A Media Server drops out when it is removed or no longer shown to Members, a Content Type's limit when Members can no longer ask for that type"`
+	Dropped []string        `json:"dropped,omitempty" doc:"Send again only: the names of what the old link offered that the new one doesn't, Media Servers first. A Media Server drops out when it is removed or no longer shown to Members, a Content Type's limit when Members can no longer request that type"`
 }
 
 type issuedResetLink struct {

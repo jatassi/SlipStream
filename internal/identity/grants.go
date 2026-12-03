@@ -150,7 +150,7 @@ func (e *NotGrantableError) Error() string {
 	case Gone:
 		return "a Media Server on the link was removed"
 	case RequestTypeUnknown:
-		return e.Name + " isn't a kind of media Members can ask for"
+		return e.Name + " isn't a kind of media Members can request"
 	case RequestLimitOutOfRange:
 		return "the weekly Request limit for " + e.Name + " is outside 0 to 100"
 	}

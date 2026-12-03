@@ -121,7 +121,7 @@ func TestCreateWalk(t *testing.T) {
 			{name: "wholly covered", as: sam, ask: asked{ContentType: many.ID, Key: brass, Levels: []string{b2}}, status: http.StatusConflict, code: "already_requested", covers: []string{"partly covered"}},
 			{name: "a Member's while Requests are off", before: func() { setOpen(t, w, ada, false) }, as: sam, ask: asked{ContentType: one.ID, Key: kettle}, status: http.StatusConflict, code: "requests_closed"},
 			{name: "an Admin's own while Requests are off", as: ada, ask: asked{ContentType: one.ID, Key: kettle}, status: http.StatusCreated, kinds: []string{"request_approved", "works_added"}, added: true},
-			{name: "a type that can't be asked for", before: func() { setOpen(t, w, ada, true) }, as: sam, ask: asked{ContentType: "shelf", Key: orchard}, status: http.StatusUnprocessableEntity, code: "not_requestable"},
+			{name: "a type that can't be requested", before: func() { setOpen(t, w, ada, true) }, as: sam, ask: asked{ContentType: "shelf", Key: orchard}, status: http.StatusUnprocessableEntity, code: "not_requestable"},
 			{name: "a key the catalog lacks", as: sam, ask: asked{ContentType: one.ID, Key: orchard + "9"}, status: http.StatusUnprocessableEntity, code: "not_requestable"},
 			{name: "a level the Work lacks", as: sam, ask: asked{ContentType: many.ID, Key: tin, Levels: []string{"no-such-level"}}, status: http.StatusUnprocessableEntity, code: "not_requestable"},
 			{name: "no picks on a type of many Items", as: sam, ask: asked{ContentType: many.ID, Key: tin}, status: http.StatusUnprocessableEntity, code: "invalid"},
@@ -607,7 +607,7 @@ type status struct {
 	} `json:"types"`
 }
 
-// A Member's status lists each type they can ask for at the default limit
+// A Member's status lists each type they can request at the default limit
 // with nothing used, renewing at a Monday midnight. The World's Node has
 // no zone, so it runs in the process's Local, which has no IANA name, and
 // the status names UTC.

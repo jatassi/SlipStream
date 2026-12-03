@@ -62,7 +62,7 @@ type OpenIn struct {
 	URL string
 }
 
-// Requests is the Controller's Requests: what Members ask for, and the
+// Requests is the Controller's Requests: what Members request, and the
 // Admin decisions on them.
 type Requests struct {
 	cfg      Config

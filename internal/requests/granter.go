@@ -61,7 +61,7 @@ func (g granter) Describe(_ context.Context, _ storage.Reader[storage.Library], 
 }
 
 // Redeemed stores the grant as the new Account's request settings. A
-// limit of a type Members can no longer ask for is left out.
+// limit of a type Members can no longer request is left out.
 func (g granter) Redeemed(ctx context.Context, tx *storage.Tx[storage.Library], rd identity.Redemption) (func(context.Context), error) {
 	gr := rd.Grants.Requests
 	if gr == nil {

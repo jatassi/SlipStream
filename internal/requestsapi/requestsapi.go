@@ -1,4 +1,4 @@
-// Package requestsapi is the Requests API: what Members ask for under
+// Package requestsapi is the Requests API: what Members request under
 // /account/requests, and the Admin's queue and decisions under /requests.
 package requestsapi
 
@@ -23,13 +23,13 @@ func Routes(r *api.Router, n Owner) {
 	o := r.Owner("requests", api.Account)
 	api.Register(o, api.Account, api.Op{
 		ID: "getMyRequestsStatus", Method: http.MethodGet, Path: "/account/requests/status",
-		Summary: "Get whether you can ask for anything, and this week's Requests against your limit for each Content Type",
+		Summary: "Get whether you can request anything, and this week's Requests against your limit for each Content Type",
 		Status:  http.StatusOK,
 	}, getMyRequestsStatus(n))
 
 	api.Register(o, api.Account, api.Op{
 		ID: "searchRequestable", Method: http.MethodGet, Path: "/account/requests/search",
-		Summary: "Search the catalog of a Content Type for something to ask for",
+		Summary: "Search the catalog for something to request",
 		Status:  http.StatusOK,
 		Errors:  []*api.Code{notRequestable, searchingTooOften.Code, catalogUnreachable},
 	}, searchRequestable(n))
@@ -43,7 +43,7 @@ func Routes(r *api.Router, n Owner) {
 
 	api.Register(o, api.Account, api.Op{
 		ID: "makeRequest", Method: http.MethodPost, Path: "/account/requests",
-		Summary: "Ask for a Work, or some of its levels and Items",
+		Summary: "Request a Work, or some of its levels and Items",
 		Status:  http.StatusCreated,
 		Fenced:  true,
 		Errors:  []*api.Code{alreadyRequested.Code, alreadyAvailable.Code, requestsClosed, notRequestable, searchingTooOften.Code, catalogUnreachable, requestNotFound},

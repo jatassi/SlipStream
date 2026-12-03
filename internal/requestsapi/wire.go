@@ -14,7 +14,7 @@ type noun struct {
 }
 
 // followable is an active Request a create found covering some of what it
-// asked for.
+// requested.
 type followable struct {
 	ID        string  `json:"id" format:"uuid"`
 	Requester *string `json:"requester" doc:"The requester's display name; null for a Former Member"`
@@ -38,7 +38,7 @@ type picks struct {
 	Items  []itemPick `json:"items" nullable:"false" doc:"Items picked on their own. With no levels and no Items the Request is the whole Work"`
 }
 
-// pickKeys are picks by catalog key, as an ask or an approval's trim names
+// pickKeys are picks by catalog key, as a create or an approval's trim names
 // them.
 type pickKeys struct {
 	Levels []string `json:"levels" nullable:"false" maxItems:"1000"`
@@ -72,7 +72,7 @@ type Request struct {
 	Reason      string                 `json:"reason,omitempty" doc:"Why it was denied, or what approval left out, only to the requester, the Accounts that follow it and Admins"`
 	Stage       string                 `json:"stage" enum:"pending,approved,searching,downloading,processing,available,denied"`
 	Levels      []levelStage           `json:"levels" nullable:"false" doc:"Each top level a pick touches, in the Work's order"`
-	Delayed     bool                   `json:"delayed" doc:"Something released that it asks for isn't ready to watch after the Delayed time, failed to download and isn't searched for again, or isn't monitored any more"`
+	Delayed     bool                   `json:"delayed" doc:"Something released that it requests isn't ready to watch after the Delayed time, failed to download and isn't searched for again, or isn't monitored any more"`
 	ReleaseDay  *string                `json:"releaseDay" format:"date" doc:"The next day something it asks for comes out; null for none"`
 	Gone        bool                   `json:"gone" doc:"Approved, and the Work is no longer in the library"`
 	Progress    api.Nullable[progress] `json:"progress" doc:"Summed over the downloads its stage reads; null while nothing downloads"`
@@ -113,10 +113,10 @@ type memberTypeUse struct {
 }
 
 type memberStatus struct {
-	Open        bool            `json:"open" doc:"Whether Members can ask for anything"`
+	Open        bool            `json:"open" doc:"Whether Members can request anything"`
 	AutoApprove bool            `json:"autoApprove"`
 	Zone        string          `json:"zone" doc:"The Controller's time zone, as an IANA name, that the week renews in"`
-	Types       []memberTypeUse `json:"types" nullable:"false" doc:"Each Content Type Members can ask for"`
+	Types       []memberTypeUse `json:"types" nullable:"false" doc:"Each Content Type Members can request"`
 }
 
 type searchInput struct {
@@ -188,16 +188,16 @@ type makeRequestInput struct {
 	Body struct {
 		ContentType string   `json:"contentType" maxLength:"64"`
 		Key         string   `json:"key" maxLength:"200"`
-		Levels      []string `json:"levels,omitempty" maxItems:"1000" doc:"Level keys to ask for whole"`
-		Items       []string `json:"items,omitempty" maxItems:"10000" doc:"Item keys to ask for on their own. With no levels and no Items the ask is the whole Work, for a Content Type whose Works have one Item"`
-		Future      bool     `json:"future,omitempty" doc:"Also ask for the Items a refresh adds"`
+		Levels      []string `json:"levels,omitempty" maxItems:"1000" doc:"Level keys to request whole"`
+		Items       []string `json:"items,omitempty" maxItems:"10000" doc:"Item keys to request on their own. With no levels and no Items the Request is the whole Work, for a Content Type whose Works have one Item"`
+		Future      bool     `json:"future,omitempty" doc:"Also request the Items a refresh adds"`
 		Note        string   `json:"note,omitempty" maxLength:"200" doc:"A note for the Admins"`
 	}
 }
 
 type made struct {
 	Request memberRequest `json:"request"`
-	Covered []followable  `json:"covered" nullable:"false" doc:"The active Requests that already named some of what was asked for, to follow"`
+	Covered []followable  `json:"covered" nullable:"false" doc:"The active Requests that already named some of what you requested, to follow"`
 }
 
 type memberListInput struct {
@@ -296,7 +296,7 @@ type outcome struct {
 }
 
 type outcomes struct {
-	Results []outcome `json:"results" nullable:"false" doc:"One per id, in the order asked"`
+	Results []outcome `json:"results" nullable:"false" doc:"One per id, in the order sent"`
 }
 
 type requestSettings struct {
@@ -328,7 +328,7 @@ type memberLimit struct {
 
 type memberRequests struct {
 	AutoApprove bool          `json:"autoApprove"`
-	Types       []memberLimit `json:"types" nullable:"false" doc:"Each Content Type Members can ask for"`
+	Types       []memberLimit `json:"types" nullable:"false" doc:"Each Content Type Members can request"`
 }
 
 type limitInput struct {

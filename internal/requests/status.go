@@ -11,7 +11,7 @@ import (
 	"github.com/jatassi/slipstream/internal/works"
 )
 
-// Status is what a Member may ask for this week.
+// Status is what a Member may request this week.
 type Status struct {
 	Open           bool
 	AutoApprove    bool
