@@ -58,10 +58,14 @@ type ReadyLevel struct {
 }
 
 // Ready is what of a held Work is ready to watch: the levels whose
-// released Items are all Playable, and the count of the other Playable Items.
+// released Items are all Playable, and the count of the other Playable
+// Items. Released counts its released live Items, and Playable the ones
+// of those that are Playable.
 type Ready struct {
-	Levels []ReadyLevel
-	Items  int
+	Levels   []ReadyLevel
+	Items    int
+	Released int
+	Playable int
 }
 
 // Standing is where one Work stands for one caller. standingOf is its
@@ -149,16 +153,25 @@ func briefFrom(r *Row, caller identity.AccountID) *Brief {
 }
 
 // readyOf is the levels of w whose released live Items are all Playable,
-// one at least, and the count of its other Playable live Items. An aside
-// level's Items count among the others.
+// one at least, the count of its other Playable live Items, and its
+// released and released Playable live Items. An aside level's Items count
+// among the others.
 func readyOf(w files.WorkReadiness) Ready {
 	in := map[works.LevelID][]files.ItemReadiness{}
+	var out Ready
 	for _, it := range w.Tree.Items {
-		if it.Live() {
-			in[it.LevelID] = append(in[it.LevelID], w.Items[it.ID])
+		if !it.Live() {
+			continue
+		}
+		f := w.Items[it.ID]
+		in[it.LevelID] = append(in[it.LevelID], f)
+		if f.Released {
+			out.Released++
+			if f.Playable {
+				out.Playable++
+			}
 		}
 	}
-	var out Ready
 	for _, l := range w.Tree.Levels {
 		items := in[l.ID]
 		delete(in, l.ID)

@@ -127,6 +127,40 @@ export function spanWords(first: IsoDay, last: IsoDay): string {
   return `${words.format(new Date(msOf(first)))} to ${fullDate.format(new Date(msOf(last)))}`;
 }
 
+const shortDay = formatter({ day: "numeric", month: "short" });
+
+/**
+ * The day something comes out: "Mar 14" this year and "Mar 14, 2099" in
+ * another as a tag, and "March 14, 2099" inside a sentence.
+ */
+export function outDayWords(day: IsoDay, today: IsoDay, form: "tag" | "sentence"): string {
+  const at = new Date(msOf(day));
+  if (form === "sentence") {
+    return fullDate.format(at);
+  }
+  return (monthOf(day).year === monthOf(today).year ? shortDay : shortDate).format(at);
+}
+
+const zoneDays = new Map<string, Intl.DateTimeFormat>();
+
+/** The day it is in a time zone, such as the Controller's. */
+export function todayIn(zone: string, now = new Date()): IsoDay {
+  const known = zoneDays.get(zone);
+  const format =
+    known ??
+    new Intl.DateTimeFormat("en-US", {
+      timeZone: zone,
+      year: "numeric",
+      month: "numeric",
+      day: "numeric",
+    });
+  zoneDays.set(zone, format);
+  const parts = format.formatToParts(now);
+  const part = (type: Intl.DateTimeFormatPartTypes) =>
+    Number(parts.find((each) => each.type === type)?.value);
+  return dayAt(Date.UTC(part("year"), part("month") - 1, part("day")));
+}
+
 /** The weekday's short and long names, "Tue" and "Tuesday". */
 export function weekdayNames(day: IsoDay): { short: string; long: string } {
   const at = new Date(msOf(day));

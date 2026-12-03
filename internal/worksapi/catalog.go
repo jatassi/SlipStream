@@ -52,7 +52,7 @@ func (h handlers) searchCatalog(ctx context.Context, by identity.Admin, in *cata
 	out := candidateList{Candidates: []candidate{}}
 	for _, c := range found {
 		out.Candidates = append(out.Candidates, candidate{
-			Key: string(c.Key), Label: c.Label, Original: c.Original, Overview: c.Overview, Fields: fieldsOf(m, c.Fields),
+			Key: string(c.Key), Label: c.Label, Original: c.Original, Overview: c.Overview, Fields: FieldsOf(m, c.Fields),
 			PosterURL: urlOrNull(m, c.Poster), WorkID: idOrNull(c.WorkID.UUID), Unlisted: c.Unlisted,
 		})
 	}

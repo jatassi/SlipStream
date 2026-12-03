@@ -21,6 +21,7 @@ type followable struct {
 	Requester *string `json:"requester" doc:"The requester's display name; null for a Former Member"`
 	Stage     string  `json:"stage" enum:"pending,approved,searching,downloading,processing,available,denied"`
 	Following bool    `json:"following" doc:"Whether the caller follows it"`
+	Covers    picks   `json:"covers" doc:"What it already requests of what you requested"`
 }
 
 type pick struct {
@@ -90,6 +91,8 @@ type memberRequest struct {
 	Mine       bool    `json:"mine" doc:"The caller made it"`
 	Following  bool    `json:"following" doc:"The caller follows it"`
 	FollowedBy *string `json:"followedBy,omitempty" doc:"On your own Request, the display name of who it passes to if you cancel"`
+	Approval   *string `json:"approval" enum:"admin,auto,own,library" doc:"On your own approved Request, how it was approved: by an Admin, automatically within your limit, as an Admin's own, or because the library already monitored everything; null otherwise"`
+	DeniedBy   *string `json:"deniedBy" doc:"On a denied Request you made or follow, the display name of the Admin who denied it; null otherwise, and for the API key or a deleted Admin"`
 }
 
 type requester struct {
@@ -157,8 +160,10 @@ type readyLevel struct {
 }
 
 type ready struct {
-	Levels []readyLevel `json:"levels" nullable:"false" doc:"Levels whose released Items are all ready to watch"`
-	Items  int          `json:"items" minimum:"0" doc:"Other Items ready to watch"`
+	Levels   []readyLevel `json:"levels" nullable:"false" doc:"Levels whose released Items are all ready to watch"`
+	Items    int          `json:"items" minimum:"0" doc:"Other Items ready to watch"`
+	Released int          `json:"released" minimum:"0" doc:"Items that are out"`
+	Playable int          `json:"playable" minimum:"0" doc:"Items that are out and ready to watch"`
 }
 
 // standing is where a Work stands for the caller. Search, the library and

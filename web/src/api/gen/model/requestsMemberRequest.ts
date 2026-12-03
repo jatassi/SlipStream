@@ -1,9 +1,15 @@
 import type { RequestsLevelStage } from "./requestsLevelStage.ts";
+import type { RequestsMemberRequestApproval } from "./requestsMemberRequestApproval.ts";
 import type { RequestsMemberRequestStage } from "./requestsMemberRequestStage.ts";
 import type { RequestsPicks } from "./requestsPicks.ts";
 import type { RequestsProgress } from "./requestsProgress.ts";
 
 export interface RequestsMemberRequest {
+  /**
+   * On your own approved Request, how it was approved: by an Admin, automatically within your limit, as an Admin's own, or because the library already monitored everything; null otherwise
+   * @nullable
+   */
+  approval: RequestsMemberRequestApproval;
   /**
    * null until it is ready to watch
    * @nullable
@@ -17,6 +23,11 @@ export interface RequestsMemberRequest {
   decidedAt: string | null;
   /** Something released that it requests isn't ready to watch after the Delayed time, failed to download and isn't searched for again, or isn't monitored any more */
   delayed: boolean;
+  /**
+   * On a denied Request you made or follow, the display name of the Admin who denied it; null otherwise, and for the API key or a deleted Admin
+   * @nullable
+   */
+  deniedBy: string | null;
   /** On your own Request, the display name of who it passes to if you cancel */
   followedBy?: string;
   /** The caller follows it */

@@ -27571,6 +27571,10 @@
       "RequestsFollowable": {
         "additionalProperties": false,
         "properties": {
+          "covers": {
+            "$ref": "#/components/schemas/RequestsPicks",
+            "description": "What it already requests of what you requested"
+          },
           "following": {
             "description": "Whether the caller follows it",
             "type": "boolean"
@@ -27603,7 +27607,8 @@
           "id",
           "requester",
           "stage",
-          "following"
+          "following",
+          "covers"
         ],
         "type": "object"
       },
@@ -27985,6 +27990,19 @@
       "RequestsMemberRequest": {
         "additionalProperties": false,
         "properties": {
+          "approval": {
+            "description": "On your own approved Request, how it was approved: by an Admin, automatically within your limit, as an Admin's own, or because the library already monitored everything; null otherwise",
+            "enum": [
+              "admin",
+              "auto",
+              "own",
+              "library"
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "availableAt": {
             "description": "null until it is ready to watch",
             "format": "date-time",
@@ -28007,6 +28025,13 @@
           "delayed": {
             "description": "Something released that it requests isn't ready to watch after the Delayed time, failed to download and isn't searched for again, or isn't monitored any more",
             "type": "boolean"
+          },
+          "deniedBy": {
+            "description": "On a denied Request you made or follow, the display name of the Admin who denied it; null otherwise, and for the API key or a deleted Admin",
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "followedBy": {
             "description": "On your own Request, the display name of who it passes to if you cancel",
@@ -28130,6 +28155,8 @@
           "requester",
           "mine",
           "following",
+          "approval",
+          "deniedBy",
           "id",
           "contentType",
           "key",
@@ -28564,11 +28591,25 @@
               "$ref": "#/components/schemas/RequestsReadyLevel"
             },
             "type": "array"
+          },
+          "playable": {
+            "description": "Items that are out and ready to watch",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "released": {
+            "description": "Items that are out",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
           }
         },
         "required": [
           "levels",
-          "items"
+          "items",
+          "released",
+          "playable"
         ],
         "type": "object"
       },
