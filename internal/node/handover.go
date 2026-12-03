@@ -604,8 +604,11 @@ func (c controlHandover) pairRate(ctx context.Context, a, b role.NodeID) (float6
 	return rate, err == nil && rate > 0
 }
 
-// reachable is whether from connects to any of to's addresses.
+// reachable is whether from connects to any of to's addresses within
+// timings.nodes.reach, as the Nodes reach test bounds each of its own.
 func (c controlHandover) reachable(ctx context.Context, from role.NodeID, to link.Addresses) bool {
+	ctx, cancel := context.WithTimeout(ctx, c.n.cfg.Timings.Nodes.Reach)
+	defer cancel()
 	for _, a := range to.All() {
 		r, err := c.systems.Reach(ctx, from, nodesystem.Target{Host: a.Addr().String(), Port: a.Port()})
 		if err == nil && r.OK {
