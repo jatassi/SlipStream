@@ -484,7 +484,11 @@ func (n *Node) start(ctx context.Context) error {
 		if hint, ok := hookHint(err); ok && !execs {
 			_, _ = fmt.Fprintln(n.env.Stderr, hint)
 		}
-		return errors.Join(err, n.stack.unwind(n.deadline))
+		unwound := n.stack.unwind(n.deadline)
+		if errors.Is(err, ErrStopped) && unwound == nil {
+			return errors.Join(err, n.handoff(nil))
+		}
+		return errors.Join(err, unwound)
 	}
 	return nil
 }

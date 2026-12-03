@@ -127,7 +127,11 @@ func readHandover(t *testing.T, d lifecycle.Dir) *lifecycle.Handover {
 	if err != nil || !ok {
 		t.Fatalf("read the record: %v, %t", err, ok)
 	}
-	return op.(*lifecycle.Handover) //nolint:forcetypeassert // seedHandover writes one
+	h, ok := op.(*lifecycle.Handover)
+	if !ok {
+		t.Fatalf("the record is %T, want a handover", op)
+	}
+	return h
 }
 
 // seedHandover writes the record at stage and the files the machine holds

@@ -6,10 +6,12 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"net/netip"
 	"os"
 	"path/filepath"
 	"slices"
+	"sync"
 	"time"
 
 	"github.com/jatassi/slipstream/internal/atomicfile"
@@ -329,7 +331,7 @@ func checkCertificateFiles(context.Context, string, string, string) error {
 
 // noMailSettings is Check's mail on the target: the mail settings are in
 // the library, which a Worker doesn't hold.
-func noMailSettings(context.Context) (string, uint16, bool, bool, error) {
+func noMailSettings(context.Context) (host string, port uint16, reached, set bool, err error) {
 	return "", 0, false, false, nil
 }
 
@@ -467,6 +469,7 @@ type controlHandover struct {
 	kept     *backups.Backups
 	upgrader *updates.Updates
 	certs    *certificates.Certificates
+	owed     *owedLists
 }
 
 func (c controlHandover) service() *handover.Service {
@@ -667,23 +670,97 @@ func (c controlHandover) viaPairs(ctx context.Context, target role.NodeID) ([]ha
 	return out, nil
 }
 
-// pushFollowing sends redirector the Nodes it still redirects after a
-// Write changed its list, with the last change's id, in the background.
+// run starts the running Controller's change work: the at-start following
+// pushes, the owed lists, and the Release a start after an abort runs.
+func (c controlHandover) run(moving *handover.Service) {
+	n := c.n
+	n.claimed.Go("handover followers", moving.Followers().Run)
+	n.claimed.Go("handover following", c.runFollowing)
+	if n.handoverStart.Run != handover.RunRelease {
+		return
+	}
+	released := moving.Released(n.handoverOp)
+	n.claimed.Go("handover release", func(ctx context.Context) error {
+		if err := released.Run(ctx); err != nil {
+			return err
+		}
+		return released.Announce(ctx)
+	})
+}
+
+// owedLists is the newest following list owed to each redirector, kept
+// until a push of it lands: nas's Workers can connect before home does,
+// and home hears the list once its own session is Live.
+type owedLists struct {
+	mu    sync.Mutex
+	lists map[nodes.ID][]nodes.ID
+	kick  chan struct{}
+}
+
+func newOwedLists() *owedLists {
+	return &owedLists{lists: map[nodes.ID][]nodes.ID{}, kick: make(chan struct{}, 1)}
+}
+
+// pushFollowing owes redirector the Nodes it still redirects after a
+// Write changed its list.
 func (c controlHandover) pushFollowing(redirector nodes.ID, remaining []nodes.ID) {
-	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), c.n.cfg.Timings.Link.Handshake)
-		defer cancel()
-		stamp, err := stampIn(ctx, c.lib.db)
-		if err != nil {
-			c.n.log.Warn("couldn't read the last Controller change", "err", err.Error())
-			return
+	c.owed.mu.Lock()
+	c.owed.lists[redirector] = remaining
+	c.owed.mu.Unlock()
+	select {
+	case c.owed.kick <- struct{}{}:
+	default:
+	}
+}
+
+// runFollowing pushes each owed list, with the last change's id, at each
+// new list and each Live session, until it lands.
+func (c controlHandover) runFollowing(ctx context.Context) error {
+	changes := c.n.link.Subscribe(ctx)
+	for {
+		select {
+		case <-ctx.Done():
+			return nil
+		case <-c.owed.kick:
+		case ch, open := <-changes:
+			if !open {
+				return nil
+			}
+			if _, live := ch.State.(link.Live); !live {
+				continue
+			}
 		}
-		req := &handoverv1.FollowingRequest{Id: stamp.ID}
-		for _, id := range remaining {
-			req.Remaining = append(req.Remaining, id.Bytes())
+		c.owed.mu.Lock()
+		lists := maps.Clone(c.owed.lists)
+		c.owed.mu.Unlock()
+		for redirector, remaining := range lists {
+			if !c.sendFollowing(ctx, redirector, remaining) {
+				continue
+			}
+			c.owed.mu.Lock()
+			if slices.Equal(c.owed.lists[redirector], remaining) {
+				delete(c.owed.lists, redirector)
+			}
+			c.owed.mu.Unlock()
 		}
-		if _, err := handoverv1connect.HandoverService.On(c.cluster, redirector).Following(ctx, req); err != nil {
-			c.n.log.Info("the Node that was the Controller didn't receive the following list", "node", redirector, "err", err.Error())
-		}
-	}()
+	}
+}
+
+func (c controlHandover) sendFollowing(ctx context.Context, redirector nodes.ID, remaining []nodes.ID) bool {
+	ctx, cancel := context.WithTimeout(ctx, c.n.cfg.Timings.Link.Handshake)
+	defer cancel()
+	stamp, err := stampIn(ctx, c.lib.db)
+	if err != nil {
+		c.n.log.Warn("couldn't read the last Controller change", "err", err.Error())
+		return false
+	}
+	req := &handoverv1.FollowingRequest{Id: stamp.ID}
+	for _, id := range remaining {
+		req.Remaining = append(req.Remaining, id.Bytes())
+	}
+	if _, err := handoverv1connect.HandoverService.On(c.cluster, redirector).Following(ctx, req); err != nil {
+		c.n.log.Debug("the Node that was the Controller didn't receive the following list", "node", redirector, "err", err.Error())
+		return false
+	}
+	return true
 }

@@ -168,11 +168,11 @@ func (n *Node) Status(ctx context.Context) (StatusReply, error) {
 // handoverTarget is the Node a standing S50 (Handover) record makes the
 // Controller: the peer on home, this Node on nas.
 func (n *Node) handoverTarget() (string, error) {
-	op, ok, err := n.lifecycleDir().Read()
+	rec, ok, err := n.lifecycleDir().Read()
 	if err != nil || !ok {
 		return "", err
 	}
-	h, ok := op.(*lifecycle.Handover)
+	h, ok := rec.(*lifecycle.Handover)
 	switch {
 	case !ok:
 		return "", nil

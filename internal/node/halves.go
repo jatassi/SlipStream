@@ -246,8 +246,8 @@ func (n *Node) startController(ctx context.Context) error {
 		built          atomic.Pointer[conversions.Conversions]
 		conversionRuns *role.Control[*cv1.Intent, *cv1.Facts, *cv1.Result]
 		certs          *certificates.Certificates
-		changing       controlHandover
 	)
+	changing := controlHandover{owed: newOwedLists()}
 	scratchOf := func(node role.NodeID) *cv1.Volume {
 		f, _ := conversionRuns.Facts(node)
 		return conversions.ScratchOf(f)
@@ -1133,16 +1133,7 @@ func (n *Node) startController(ctx context.Context) error {
 	n.claimed.Go("notifications", n.notifications.Run)
 	n.claimed.Go("history", n.history.Run)
 	n.claimed.Go("first setup", h.firstRun.Run)
-	n.claimed.Go("handover followers", moving.Followers().Run)
-	if n.handoverStart.Run == handover.RunRelease {
-		release := moving.Released(n.handoverOp)
-		n.claimed.Go("handover release", func(ctx context.Context) error {
-			if err := release.Run(ctx); err != nil {
-				return err
-			}
-			return release.Announce(ctx)
-		})
-	}
+	changing.run(moving)
 	started.Handover = moving
 	n.env.Test.started(started)
 	return nil
