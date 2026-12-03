@@ -343,13 +343,13 @@ func TestMisuseOfTheHubPanics(t *testing.T) {
 		name, want string
 		misuse     func(t *testing.T)
 	}{
-		{"bind of an unlisted event", "live: event nodes.changed is not in surface.Events", func(*testing.T) {
+		{"bind of an unlisted event", "live: event nodes.changed isn't in surface.Events", func(*testing.T) {
 			nodesChangedEvent.Bind(live.NewHub([]live.Event{sessionsChangedEvent}))
 		}},
-		{"bind of another declaration with a listed name", "live: event nodes.changed is not in surface.Events", func(*testing.T) {
+		{"bind of another declaration with a listed name", "live: event nodes.changed isn't in surface.Events", func(*testing.T) {
 			live.AdminEvent[nodesChanged]("nodes.changed").Bind(live.NewHub(events))
 		}},
-		{"watch of an unlisted event", "live: event nodes.changed is not in surface.Events", func(t *testing.T) {
+		{"watch of an unlisted event", "live: event nodes.changed isn't in surface.Events", func(t *testing.T) {
 			live.NewHub([]live.Event{sessionsChangedEvent}).Watch(t.Context(), nodesChangedEvent)
 		}},
 		{"two events with one payload type", "live: events nodes.changed and nodes.removed share payload type live_test.nodesChanged; give each event its own type", func(*testing.T) {

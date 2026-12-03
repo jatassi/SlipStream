@@ -28,10 +28,10 @@ var open = contenttype.Halves[struct{}]{
 }
 
 func TestDefineRefusesABadID(t *testing.T) {
-	assertPanics(t, `contenttype: id "Fixture" is not ^[a-z][a-z0-9]{1,15}$`, func() {
+	assertPanics(t, `contenttype: id "Fixture" isn't ^[a-z][a-z0-9]{1,15}$`, func() {
 		contenttype.Define[struct{}]("Fixture", nil, nil, open)
 	})
-	assertPanics(t, `contenttype: id "abcdefghijklmnopq" is not ^[a-z][a-z0-9]{1,15}$`, func() {
+	assertPanics(t, `contenttype: id "abcdefghijklmnopq" isn't ^[a-z][a-z0-9]{1,15}$`, func() {
 		contenttype.Define[struct{}]("abcdefghijklmnopq", nil, nil, open)
 	})
 	assertPanics(t, "contenttype: id goose names a set storage reserves", func() {

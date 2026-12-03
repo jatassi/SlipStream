@@ -258,11 +258,11 @@ func validateFields(d Description) (map[Tier]map[string]FieldSpec, error) {
 	for _, f := range d.Fields {
 		switch {
 		case !fieldKey.MatchString(f.Key):
-			return nil, fmt.Errorf("field key %s is not %s", f.Key, fieldKey)
+			return nil, fmt.Errorf("field key %s isn't %s", f.Key, fieldKey)
 		case f.Label == "":
 			return nil, fmt.Errorf("field %s has no label", f.Key)
 		case f.Tier != TierWork && f.Tier != TierItem && (f.Tier < 1 || int(f.Tier) > len(d.Levels)):
-			return nil, fmt.Errorf("field %s sits at %s, which the type does not declare", f.Key, f.Tier)
+			return nil, fmt.Errorf("field %s sits at %s, which the type doesn't declare", f.Key, f.Tier)
 		case kindNames[f.Kind] == "":
 			return nil, fmt.Errorf("field %s has no kind", f.Key)
 		}
@@ -417,9 +417,9 @@ func validateArtwork(d Description) error {
 		_, shapeErr := artwork.ParseShape(string(k.Shape))
 		switch {
 		case k.Tier != TierWork && k.Tier != TierItem && (k.Tier < 1 || int(k.Tier) > len(d.Levels)):
-			return fmt.Errorf("artwork kind %s sits at %s, which the type does not declare", k.Key, k.Tier)
+			return fmt.Errorf("artwork kind %s sits at %s, which the type doesn't declare", k.Key, k.Tier)
 		case !fieldKey.MatchString(k.Key):
-			return fmt.Errorf("artwork kind %s is not %s", k.Key, fieldKey)
+			return fmt.Errorf("artwork kind %s isn't %s", k.Key, fieldKey)
 		case k.Label == "":
 			return fmt.Errorf("artwork kind %s has no label", k.Key)
 		case shapeErr != nil:

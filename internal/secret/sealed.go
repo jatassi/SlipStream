@@ -51,7 +51,7 @@ func (s *Sealed) Scan(src any) error {
 	case []byte:
 		*s = Sealed{b: slices.Clone(v)}
 	default:
-		return fmt.Errorf("secret.Sealed: cannot scan %T", src)
+		return fmt.Errorf("secret.Sealed: can't scan %T", src)
 	}
 	return nil
 }
@@ -68,7 +68,7 @@ var sealedColumn = regexp.MustCompile(`^[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*_sealed$
 // associated data and the credential-columns lint agree on what one is.
 func NewColumn(qualified string) Column {
 	if !sealedColumn.MatchString(qualified) {
-		panic(fmt.Sprintf("secret: %q is not <table>.<column>_sealed", qualified))
+		panic(fmt.Sprintf("secret: %q isn't <table>.<column>_sealed", qualified))
 	}
 	return Column{qualified: qualified}
 }
@@ -90,7 +90,7 @@ func (s *Sealer) Seal(plaintext []byte, ad AD) Sealed {
 	return Sealed{b: s.aead.Seal(out, out[1:], plaintext, ad.b)}
 }
 
-var ErrUnsealable = errors.New("secret: the sealed value does not open under this key and row")
+var ErrUnsealable = errors.New("secret: the sealed value doesn't open under this key and row")
 
 // Open fails with ErrUnsealable for a value moved to another row or column,
 // sealed under another key, or of a version it doesn't know.

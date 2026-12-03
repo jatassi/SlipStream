@@ -218,7 +218,7 @@ func (l *loader) yamlLeaf(leaf Leaf, k, v *yaml.Node) {
 		items := make([]string, len(v.Content))
 		for i, item := range v.Content {
 			if item.Kind != yaml.ScalarNode {
-				err = fmt.Errorf("item %d is not a scalar", i+1)
+				err = fmt.Errorf("item %d isn't a scalar", i+1)
 				break
 			}
 			items[i] = item.Value
@@ -316,7 +316,7 @@ func (l *loader) validate() {
 				l.problem(o.source, o.line, leaf.Path, "endpoint is empty")
 			}
 			if e.Type() == durationType && e.Int() <= 0 {
-				l.problem(o.source, o.line, leaf.Path, "duration %s is not positive", leaf.String())
+				l.problem(o.source, o.line, leaf.Path, "duration %s isn't positive", leaf.String())
 			}
 		}
 	}

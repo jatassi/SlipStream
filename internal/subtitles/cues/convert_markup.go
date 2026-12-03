@@ -239,7 +239,7 @@ func (t ttmlTimes) time(s string) (time.Duration, error) {
 	}
 	m := ttmlOffset.FindStringSubmatch(s)
 	if m == nil {
-		return 0, fmt.Errorf("%q is not a TTML time", s)
+		return 0, fmt.Errorf("%q isn't a TTML time", s)
 	}
 	v, _ := strconv.ParseFloat(m[1], 64)
 	unit := map[string]float64{

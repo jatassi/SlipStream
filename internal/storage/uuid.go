@@ -99,11 +99,11 @@ func (u *UUID) Scan(src any) error {
 		*u = UUID{}
 	case []byte:
 		if len(v) != len(u.u) {
-			return fmt.Errorf("storage.UUID: cannot scan %d bytes", len(v))
+			return fmt.Errorf("storage.UUID: can't scan %d bytes", len(v))
 		}
 		u.u = uuid.UUID(v)
 	default:
-		return fmt.Errorf("storage.UUID: cannot scan %T", src)
+		return fmt.Errorf("storage.UUID: can't scan %T", src)
 	}
 	return nil
 }

@@ -100,7 +100,7 @@ func TestDecodeRefusesMalformedData(t *testing.T) {
 		{"ie", `bencode: at byte 1: "" isn't a bencode integer`},
 		{"i1", "bencode: at byte 1: unterminated integer"},
 		{"5:ab", "bencode: at byte 2: string length 5 runs past the end"},
-		{"di1ei2ee", "bencode: at byte 1: a dictionary key is not a string"},
+		{"di1ei2ee", "bencode: at byte 1: a dictionary key isn't a string"},
 		{"l", "bencode: at byte 1: unexpected end"},
 		{"i1ei2e", "bencode: at byte 3: data after the value"},
 		{"x", `bencode: at byte 0: unexpected 'x'`},
@@ -127,7 +127,7 @@ func TestEncodeRoundTrips(t *testing.T) {
 	if err != nil || !reflect.DeepEqual(back, v) {
 		t.Fatalf("Decode(Encode(v)) = %#v, %v; want %#v", back, err, v)
 	}
-	if _, err := bencode.Encode(1.5); err == nil || err.Error() != "bencode: cannot encode float64" {
+	if _, err := bencode.Encode(1.5); err == nil || err.Error() != "bencode: can't encode float64" {
 		t.Fatalf("Encode(1.5) err = %v", err)
 	}
 }
@@ -137,7 +137,7 @@ func TestParseInfoHash(t *testing.T) {
 	if err != nil || h.String() != "810c158dc4e63a093e093516a0ced88429f4f2fd" {
 		t.Fatalf("ParseInfoHash = %s, %v", h, err)
 	}
-	if _, err := bencode.ParseInfoHash("810c"); err == nil || err.Error() != `bencode: info hash "810c" is not 40 hex digits` {
+	if _, err := bencode.ParseInfoHash("810c"); err == nil || err.Error() != `bencode: info hash "810c" isn't 40 hex digits` {
 		t.Fatalf("ParseInfoHash(short) err = %v", err)
 	}
 }

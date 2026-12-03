@@ -197,7 +197,7 @@ func TestLinkAdvertiseIsAPeerAddressRecord(t *testing.T) {
 		t.Fatal(err)
 	}
 	_, _, err = LoadConfig(dir, nil, noTypes, install.Dev)
-	if want := "config.yaml:2: link.advertise: address 203.0.113.5:0 is not a literal IP and port"; err == nil || err.Error() != want || ExitCode(err) != ExitUsage {
+	if want := "config.yaml:2: link.advertise: address 203.0.113.5:0 isn't a literal IP and port"; err == nil || err.Error() != want || ExitCode(err) != ExitUsage {
 		t.Fatalf("err = %v, want %q with exit %d", err, want, ExitUsage)
 	}
 

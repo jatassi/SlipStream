@@ -96,7 +96,7 @@ func lookup(n Name) (int, bool) {
 func rowOf(n Name) row {
 	i, ok := lookup(n)
 	if !ok {
-		panic(fmt.Sprintf("role: %q is not a Role", string(n)))
+		panic(fmt.Sprintf("role: %q isn't a Role", string(n)))
 	}
 	return table[i]
 }
@@ -114,7 +114,7 @@ func ParseName(s string) (Name, error) {
 	if _, ok := lookup(Name(s)); ok {
 		return Name(s), nil
 	}
-	return "", fmt.Errorf("%q is not a Role", s)
+	return "", fmt.Errorf("%q isn't a Role", s)
 }
 
 // Label is the Role's name as the UI writes it, "" for a name outside the table.
@@ -160,7 +160,7 @@ func Of(names ...Name) Set {
 func bit(n Name) Set {
 	i, ok := lookup(n)
 	if !ok {
-		panic(fmt.Sprintf("role: %q is not a Role", string(n)))
+		panic(fmt.Sprintf("role: %q isn't a Role", string(n)))
 	}
 	return 1 << i
 }

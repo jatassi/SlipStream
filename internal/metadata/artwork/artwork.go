@@ -25,7 +25,7 @@ func ParseShape(s string) (Shape, error) {
 	case ShapePoster, ShapeBackdrop, ShapeLogo, ShapePhoto, ShapeCover:
 		return v, nil
 	}
-	return "", fmt.Errorf("%q is not an artwork shape", s)
+	return "", fmt.Errorf("%q isn't an artwork shape", s)
 }
 
 // Size is a size class; each source maps it to one of its own sizes per
@@ -44,7 +44,7 @@ func ParseSize(s string) (Size, error) {
 	case SizeSmall, SizeMedium, SizeLarge, SizeOriginal:
 		return v, nil
 	}
-	return "", fmt.Errorf("%q is not an artwork size", s)
+	return "", fmt.Errorf("%q isn't an artwork size", s)
 }
 
 type SourceID string

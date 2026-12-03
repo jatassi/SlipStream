@@ -34,5 +34,34 @@
   { "name": "testament", "pattern": "\\btestament\\b" },
   { "name": "underscore", "pattern": "\\bunderscores?\\b" },
   { "name": "utilize", "pattern": "\\butilize\\b" },
-  { "name": "vibrant", "pattern": "\\bvibrant\\b" }
+  { "name": "vibrant", "pattern": "\\bvibrant\\b" },
+  { "name": "exclamation mark", "pattern": "[A-Za-z]!(?:\\s|$)" },
+  { "name": "invalid", "pattern": "(?:^|[^.\\w-])invalid(?:ly)?\\b" },
+  { "name": "illegal", "pattern": "\\billegal\\b" },
+  { "name": "forbidden", "pattern": "\\bforbidden\\b" },
+  { "name": "fatal", "pattern": "\\bfatal(?:ly)?\\b" },
+  {
+    "name": "uncontracted not",
+    "pattern": "\\b(?:cannot|can not|(?:do|does|did|is|are|was|were|has|have|had|could|would|should|must|will|need) not)\\b",
+    "except": ["DO NOT EDIT"]
+  },
+  { "name": "you're in", "pattern": "\\byou(?:['’]|&apos;|&#39;|&rsquo;)re\\s+in(?:[.!]|$)" },
+  { "name": "great", "pattern": "^\\s*great\\b" },
+  { "name": "ensure", "pattern": "\\bensur(?:e|es|ed|ing)\\b" },
+  { "name": "highlight", "pattern": "\\bhighlight(?:s|ed|ing)?\\b" },
+  { "name": "landscape", "pattern": "\\blandscapes?\\b" },
+  { "name": "quietly", "pattern": "\\bquietly\\b" },
+  { "name": "steady", "pattern": "\\bsteady\\b" },
+  {
+    "name": "serves as",
+    "pattern": "\\b(?:serves?|serving|stands?|standing|acts?|acting)\\s+as\\b"
+  },
+  {
+    "name": ", so do this",
+    "pattern": ",\\s+so\\s+(?:check|try|add|use|pick|open|set|turn|run|restart)\\b"
+  },
+  { "name": ", ensuring", "pattern": ",\\s+(?:ensuring|making\\s+sure|allowing|letting)\\s" },
+  { "name": "curly quote", "pattern": "[“”‘’]", "except": ["Côte d’Ivoire"] },
+  { "name": "three dots", "pattern": "[A-Za-z]\\.\\.\\." },
+  { "name": "Slipstream", "pattern": "\\bSlipstream\\b", "caseSensitive": true }
 ]

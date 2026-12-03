@@ -379,19 +379,19 @@ func ParseDate(s string) (Date, error) {
 	parts := strings.Split(s, "-")
 	widths := []int{4, 2, 2}
 	if len(parts) > len(widths) {
-		return Date{}, fmt.Errorf("date %q is not YYYY, YYYY-MM or YYYY-MM-DD", s)
+		return Date{}, fmt.Errorf("date %q isn't YYYY, YYYY-MM or YYYY-MM-DD", s)
 	}
 	n := make([]int, len(widths))
 	for i, p := range parts {
 		v, err := strconv.Atoi(p)
 		if len(p) != widths[i] || err != nil || v < 0 {
-			return Date{}, fmt.Errorf("date %q is not YYYY, YYYY-MM or YYYY-MM-DD", s)
+			return Date{}, fmt.Errorf("date %q isn't YYYY, YYYY-MM or YYYY-MM-DD", s)
 		}
 		n[i] = v
 	}
 	d := Date{Year: n[0], Month: n[1], Day: n[2]}
 	if !d.valid(len(parts)) {
-		return Date{}, fmt.Errorf("date %q is not a calendar date", s)
+		return Date{}, fmt.Errorf("date %q isn't a calendar date", s)
 	}
 	return d, nil
 }

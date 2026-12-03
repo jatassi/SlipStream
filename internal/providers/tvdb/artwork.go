@@ -46,7 +46,7 @@ func (artworks) ID() artwork.SourceID { return ArtworkID }
 
 func (a artworks) URL(shape artwork.Shape, path string, size artwork.Size) (*url.URL, error) {
 	if !artworkFile.MatchString(path) {
-		return nil, fmt.Errorf("%q is not a TVDB artwork path", path)
+		return nil, fmt.Errorf("%q isn't a TVDB artwork path", path)
 	}
 	switch size {
 	case artwork.SizeSmall, artwork.SizeMedium:

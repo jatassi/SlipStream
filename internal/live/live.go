@@ -323,7 +323,7 @@ func (h *Hub) Events() []Event {
 
 func (h *Hub) mustDeclare(e Event) {
 	if h.events[e.Name()] != e {
-		panic("live: event " + e.Name() + " is not in surface.Events")
+		panic("live: event " + e.Name() + " isn't in surface.Events")
 	}
 }
 

@@ -40,7 +40,7 @@ func (*Series) Timings(ctx context.Context, r storage.Reader[file], ws works.Amo
 		if row.AirDate != nil {
 			aired, err := time.Parse(time.DateOnly, *row.AirDate)
 			if err != nil {
-				return nil, fmt.Errorf("episode of item %s: air date %q is not a day", row.ItemID, *row.AirDate)
+				return nil, fmt.Errorf("episode of item %s: air date %q isn't a day", row.ItemID, *row.AirDate)
 			}
 			on := aired.AddDate(0, 0, int(delay/day))
 			t.Released, t.Basis = release.Known(works.Date{Year: on.Year(), Month: int(on.Month()), Day: on.Day()}), basis

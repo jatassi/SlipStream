@@ -31,7 +31,7 @@ function devServer(command: string, mode: string): ServerOptions {
   }
   const target = env["DEV_API_ORIGIN"];
   if (target === undefined || target === "") {
-    throw new Error("DEV_API_ORIGIN is not set; start the dev server with make dev");
+    throw new Error("DEV_API_ORIGIN isn't set. Start the dev server with make dev.");
   }
   return { proxy: { "/api": { target, changeOrigin: false } } };
 }

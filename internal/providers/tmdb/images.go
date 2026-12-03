@@ -42,7 +42,7 @@ func (i images) URL(shape artwork.Shape, path string, size artwork.Size) (*url.U
 		return nil, fmt.Errorf("TMDB serves no %s %s", size, shape)
 	}
 	if !fileName.MatchString(path) {
-		return nil, fmt.Errorf("%q is not a TMDB image file", path)
+		return nil, fmt.Errorf("%q isn't a TMDB image file", path)
 	}
 	return i.host.Images.JoinPath(name, path), nil
 }

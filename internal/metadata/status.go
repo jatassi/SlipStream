@@ -372,7 +372,7 @@ func summary(s ProviderStatus) string {
 	case StateUnreachable:
 		return "SlipStream can't reach " + l + ". SlipStream retries automatically. Check the network of each Node that can't reach it."
 	}
-	panic(fmt.Sprintf("metadata: %s stands as state %d with key %d", l, s.State, s.Key))
+	panic(fmt.Sprintf("metadata: %s is in state %d with key %d", l, s.State, s.Key))
 }
 
 func noKey(label string) string { return "This build has no " + label + " key. Add your own." }

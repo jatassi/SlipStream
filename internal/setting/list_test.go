@@ -156,10 +156,10 @@ func TestCheckRefusesAListOrSizeThatCantWork(t *testing.T) {
 		err  error
 		want string
 	}{
-		{"an empty default", setting.List{Key: "l", Min: 1, Item: setting.Extension}.Check(), "setting l: default [] is not a list: l: Keep at least 1 extension in the list."},
-		{"a default not in its written form", setting.List{Key: "l", Default: []string{".MKV"}, Item: setting.Extension}.Check(), "setting l: default [.MKV] is not written as [mkv]"},
-		{"no item", setting.List{Key: "l", Default: []string{"mkv"}}.Check(), `setting l: item "" is not a list item`},
-		{"a size off a whole MB", setting.Size{Key: "s", Default: 1000, Max: setting.GB}.Check(), "setting s: default and range are not whole steps of 1048576"},
+		{"an empty default", setting.List{Key: "l", Min: 1, Item: setting.Extension}.Check(), "setting l: default [] isn't a list: l: Keep at least 1 extension in the list."},
+		{"a default not in its written form", setting.List{Key: "l", Default: []string{".MKV"}, Item: setting.Extension}.Check(), "setting l: default [.MKV] isn't written as [mkv]"},
+		{"no item", setting.List{Key: "l", Default: []string{"mkv"}}.Check(), `setting l: item "" isn't a list item`},
+		{"a size off a whole MB", setting.Size{Key: "s", Default: 1000, Max: setting.GB}.Check(), "setting s: default and range aren't whole steps of 1048576"},
 		{"a size default above its maximum", setting.Size{Key: "s", Default: 2 * setting.GB, Max: setting.GB}.Check(), "setting s: default 2147483648 is outside 0 to 1073741824"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

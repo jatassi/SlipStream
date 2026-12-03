@@ -22,7 +22,7 @@ func (e enum[G, W]) of(g G) mapping[G, W] {
 			return m
 		}
 	}
-	panic(fmt.Sprintf("storing: %T(%d) is not in its table", g, g))
+	panic(fmt.Sprintf("storing: %T(%d) isn't in its table", g, g))
 }
 
 func (e enum[G, W]) parse(w W) (G, error) {

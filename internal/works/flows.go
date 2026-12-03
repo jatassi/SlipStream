@@ -460,7 +460,7 @@ func (w *Works) fetch(ctx context.Context, t TypeID, reg registered, key Key, f 
 	}
 	p, err := parseFetched(reg.desc, key, fetched)
 	if err != nil {
-		w.cfg.Log.Warn("metadata invalid", "contentType", string(t), "key", string(key), "err", err.Error())
+		w.cfg.Log.Warn("SlipStream can't use the metadata record", "contentType", string(t), "key", string(key), "err", err.Error())
 	}
 	return p, err
 }
@@ -774,12 +774,12 @@ func assemble(reg registered, row db.WorksWork, levels []db.WorksLevel, items []
 	}
 	for id := range fs.Levels {
 		if _, ok := rank[id]; !ok {
-			return Tree{}, fmt.Errorf("fields name level %s, which is not in the Work", id)
+			return Tree{}, fmt.Errorf("fields name level %s, which isn't in the Work", id)
 		}
 	}
 	for id := range fs.Items {
 		if !held[id] {
-			return Tree{}, fmt.Errorf("fields name item %s, which is not in the Work", id)
+			return Tree{}, fmt.Errorf("fields name item %s, which isn't in the Work", id)
 		}
 	}
 	return t, nil

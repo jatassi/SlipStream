@@ -618,7 +618,7 @@ func (s *Store) makeFolder(ctx context.Context, parent, name string) (string, er
 		return "", err
 	}
 	if !s.host.Style.name(name) {
-		return "", rpc.Errorf(rpc.CodeInvalidArgument, "%q is not a folder name", name)
+		return "", rpc.Errorf(rpc.CodeInvalidArgument, "%q isn't a folder name", name)
 	}
 	p := s.host.Style.Join(dir, name)
 	_, err = timed(ctx, s, dir, func(ctx context.Context) (struct{}, error) {

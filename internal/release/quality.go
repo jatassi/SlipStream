@@ -125,7 +125,7 @@ func ParseQuality(key string) (Quality, error) {
 			return q, nil
 		}
 	}
-	return 0, fmt.Errorf("%q is not a quality", key)
+	return 0, fmt.Errorf("%q isn't a quality", key)
 }
 
 // QualityOf is the quality of a source at a resolution. A cinema source

@@ -36,7 +36,7 @@ func KeyFromBytes(b []byte) (Key, error) {
 func ParseKey(s string) (Key, error) {
 	b, err := keyText.DecodeString(s)
 	if err != nil || len(b) != len(Key{}) || keyText.EncodeToString(b) != s {
-		return Key{}, fmt.Errorf("%q is not a Node key", s)
+		return Key{}, fmt.Errorf("%q isn't a Node key", s)
 	}
 	return Key(b), nil
 }

@@ -96,7 +96,7 @@ func TestNewNodeAddressRefusesWhatTheFormatCannotHold(t *testing.T) {
 		{key[:16], []netip.AddrPort{netip.MustParseAddrPort("127.0.0.3:1")}, "a Node key is 32 bytes, not 16"},
 		{key, nil, "a Node address holds 1 to 8 addresses, not 0"},
 		{key, nine, "a Node address holds 1 to 8 addresses, not 9"},
-		{key, []netip.AddrPort{netip.MustParseAddrPort("[fe80::1%eth0]:1")}, "address [fe80::1%eth0]:1 is not a literal IP and port"},
+		{key, []netip.AddrPort{netip.MustParseAddrPort("[fe80::1%eth0]:1")}, "address [fe80::1%eth0]:1 isn't a literal IP and port"},
 	} {
 		if _, err := joincode.NewNodeAddress(c.key, c.addrs); err == nil || err.Error() != c.want {
 			t.Errorf("err = %v, want %s", err, c.want)

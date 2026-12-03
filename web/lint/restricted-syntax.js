@@ -99,7 +99,9 @@ export default {
        */
       create(context) {
         return stringVisitors((node, text) => {
-          reportCopy(context, node, text);
+          if (!isKey(text)) {
+            reportCopy(context, node, text);
+          }
         });
       },
     },

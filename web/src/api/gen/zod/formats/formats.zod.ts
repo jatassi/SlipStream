@@ -34,7 +34,10 @@ export const pasteCustomFormatsQueryConfirmMin = 0;
 export const pasteCustomFormatsQueryConfirmMadeMin = 0;
 
 export const PasteCustomFormatsQueryParams = zod.object({
-  preview: zod.boolean().exactOptional().describe("Return the change's Impact and save nothing"),
+  preview: zod
+    .boolean()
+    .exactOptional()
+    .describe("Return what the change would do and save nothing"),
   unwanted: zod
     .enum(["delete", "keep"])
     .default(pasteCustomFormatsQueryUnwantedDefault)
@@ -77,7 +80,10 @@ export const deleteCustomFormatQueryConfirmMin = 0;
 export const deleteCustomFormatQueryConfirmMadeMin = 0;
 
 export const DeleteCustomFormatQueryParams = zod.object({
-  preview: zod.boolean().exactOptional().describe("Return the change's Impact and save nothing"),
+  preview: zod
+    .boolean()
+    .exactOptional()
+    .describe("Return what the change would do and save nothing"),
   unwanted: zod
     .enum(["delete", "keep"])
     .default(deleteCustomFormatQueryUnwantedDefault)
@@ -122,7 +128,10 @@ export const updateCustomFormatQueryConfirmMin = 0;
 export const updateCustomFormatQueryConfirmMadeMin = 0;
 
 export const UpdateCustomFormatQueryParams = zod.object({
-  preview: zod.boolean().exactOptional().describe("Return the change's Impact and save nothing"),
+  preview: zod
+    .boolean()
+    .exactOptional()
+    .describe("Return what the change would do and save nothing"),
   unwanted: zod
     .enum(["delete", "keep"])
     .default(updateCustomFormatQueryUnwantedDefault)

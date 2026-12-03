@@ -110,7 +110,7 @@ func TestParseRefusesADamagedCode(t *testing.T) {
 	}
 	for _, s := range []string{"SLP2-CC6WT-AB6RG", "hello", ""} {
 		_, err := joincode.Parse(s)
-		if err == nil || err.Error() != "the Join Code is not a SlipStream code" {
+		if err == nil || err.Error() != "the Join Code isn't a SlipStream code" {
 			t.Errorf("Parse(%q): err = %v", s, err)
 		}
 	}
@@ -145,7 +145,7 @@ func TestNewRefusesAnAddressListOutsideTheRecord(t *testing.T) {
 	for want, addrs := range map[string][]netip.AddrPort{
 		"a Join Code holds 1 to 8 addresses, not 0":             nil,
 		"a Join Code holds 1 to 8 addresses, not 9":             nine,
-		"address [fe80::1%eth0]:1 is not a literal IP and port": {netip.MustParseAddrPort("[fe80::1%eth0]:1")},
+		"address [fe80::1%eth0]:1 isn't a literal IP and port": {netip.MustParseAddrPort("[fe80::1%eth0]:1")},
 	} {
 		_, err := joincode.New(key, [16]byte{}, addrs)
 		if err == nil || err.Error() != want {

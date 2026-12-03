@@ -1868,7 +1868,7 @@ export const getSetWorksProfileUrl = (params?: SetWorksProfileParams) => {
 };
 
 /**
- * @summary Give each Work a Profile through one Impact, with an outcome per Work
+ * @summary Give the Works a Profile in one previewable change, with an outcome per Work
  */
 export const setWorksProfile = async (
   worksProfileChange: WorksProfileChange,
@@ -1965,7 +1965,7 @@ export type SetWorksProfileMutationVariables = {
 };
 
 /**
- * @summary Give each Work a Profile through one Impact, with an outcome per Work
+ * @summary Give the Works a Profile in one previewable change, with an outcome per Work
  */
 export const useSetWorksProfile = <
   TError = ErrorType<

@@ -81,7 +81,7 @@ func (k Kind) MarshalText() ([]byte, error) { return []byte(k.String()), nil }
 func (k *Kind) UnmarshalText(b []byte) error {
 	parsed, ok := parseToken(string(b))
 	if !ok {
-		return fmt.Errorf("%q is not an install kind", b)
+		return fmt.Errorf("%q isn't an install kind", b)
 	}
 	*k = parsed
 	return nil

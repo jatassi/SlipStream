@@ -205,7 +205,7 @@ type Address struct{ origin string }
 
 var (
 	ErrAddressIP    = errors.New("identity: the address's host is an IP address")
-	ErrAddressShape = errors.New("identity: the address is not http:// or https:// then a host name and an optional port")
+	ErrAddressShape = errors.New("identity: the address isn't http:// or https:// then a host name and an optional port")
 )
 
 var defaultPorts = map[string]string{"http": "80", "https": "443"}

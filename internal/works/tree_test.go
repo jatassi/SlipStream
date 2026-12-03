@@ -200,10 +200,10 @@ func TestParseDate(t *testing.T) {
 		}
 	}
 	for in, want := range map[string]string{
-		"1999-3":        `date "1999-3" is not YYYY, YYYY-MM or YYYY-MM-DD`,
-		"1999-13":       `date "1999-13" is not a calendar date`,
-		"2023-02-29":    `date "2023-02-29" is not a calendar date`,
-		"1999-01-01-01": `date "1999-01-01-01" is not YYYY, YYYY-MM or YYYY-MM-DD`,
+		"1999-3":        `date "1999-3" isn't YYYY, YYYY-MM or YYYY-MM-DD`,
+		"1999-13":       `date "1999-13" isn't a calendar date`,
+		"2023-02-29":    `date "2023-02-29" isn't a calendar date`,
+		"1999-01-01-01": `date "1999-01-01-01" isn't YYYY, YYYY-MM or YYYY-MM-DD`,
 	} {
 		if _, err := ParseDate(in); err == nil || err.Error() != want {
 			t.Errorf("ParseDate(%q) = %v, want %q", in, err, want)

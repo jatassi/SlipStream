@@ -135,6 +135,11 @@ func TestCopyWords(t *testing.T) {
 		`internal/api/problem.go:20: [copy-words] "seamless"` + rewrite,
 		`internal/api/problem.go:21: [copy-words] "enhance"` + rewrite,
 		`internal/api/problem.go:21: [copy-words] "let's"` + rewrite,
+		`internal/api/problem.go:24: [copy-words] "exclamation mark"` + rewrite,
+		`internal/api/problem.go:25: [copy-words] "uncontracted not"` + rewrite,
+		`internal/api/problem.go:26: [copy-words] ", so do this"` + rewrite,
+		`internal/api/problem.go:27: [copy-words] "curly quote"` + rewrite,
+		`internal/api/problem.go:28: [copy-words] "Slipstream"` + rewrite,
 		`internal/torrent/unit3d/unit3d.go:9: [copy-words] "please"` + rewrite,
 	})
 }

@@ -769,7 +769,7 @@ export const getGetStatusUrl = () => {
 };
 
 /**
- * @summary Report whether the Node is Unclaimed, a Controller or a Worker, and whether passkeys work at this address
+ * @summary Report whether the Node is a Controller, a Worker or neither, and whether passkeys work at this address
  */
 export const getStatus = async (
   options?: Parameters<typeof apiFetch>[1],
@@ -843,7 +843,7 @@ export function useGetStatusSuspense<
   queryClient?: QueryClient,
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * @summary Report whether the Node is Unclaimed, a Controller or a Worker, and whether passkeys work at this address
+ * @summary Report whether the Node is a Controller, a Worker or neither, and whether passkeys work at this address
  */
 
 export function useGetStatusSuspense<

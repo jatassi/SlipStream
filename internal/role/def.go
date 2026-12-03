@@ -255,7 +255,7 @@ func newMessage[M proto.Message]() M {
 	var m M
 	out, ok := m.ProtoReflect().Type().New().Interface().(M)
 	if !ok {
-		panic(fmt.Sprintf("role: %T is not a generated message pointer", m))
+		panic(fmt.Sprintf("role: %T isn't a generated message pointer", m))
 	}
 	return out
 }

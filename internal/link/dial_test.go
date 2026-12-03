@@ -292,7 +292,7 @@ func TestKeepRefusesAPeerHoldingAnotherKey(t *testing.T) {
 		pinned := link.NewPrivateKey([32]byte{9}).Public()
 		worker.Keep(link.Target{Key: pinned, Addresses: controller.Target().Addresses})
 		synctest.Wait()
-		want := []string{"link dial failed: handshake with 127.0.0.2:8485: peer key " + controller.Key.Fingerprint() + " is not the pinned key " + pinned.Fingerprint()}
+		want := []string{"link dial failed: handshake with 127.0.0.2:8485: peer key " + controller.Key.Fingerprint() + " isn't the pinned key " + pinned.Fingerprint()}
 		if got := log.lines(); !slices.Equal(got, want) {
 			t.Fatalf("the Worker logged %q, want %q", got, want)
 		}
