@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { z } from "zod";
@@ -25,42 +25,65 @@ function failureOf(error: unknown, preview: HandoverPreview): string {
   return sentenceOf(error);
 }
 
-// Once the paused start answers status with the change, the gate opens the page that shows it.
-function useFollowTheChange(started: boolean) {
+// Once the paused start answers status with the change, the gate opens the
+// page that shows it. A tab that misses the whole pause, as a backgrounded
+// one does, next reads a later process with no change running, as /moving
+// does, and the change is over.
+function useFollowTheChange(since: string | undefined, onOver: () => void) {
   const router = useRouter();
-  const moving =
-    useQuery({ ...statusQuery, enabled: started, refetchInterval: statusPoll, retry: false }).data
-      ?.handover !== undefined;
+  const status = useQuery({
+    ...statusQuery,
+    enabled: since !== undefined,
+    refetchInterval: statusPoll,
+    retry: false,
+  }).data;
+  const moving = status?.handover !== undefined;
+  const over =
+    since !== undefined &&
+    status !== undefined &&
+    !moving &&
+    Date.parse(status.startedAt) > Date.parse(since);
   useEffect(() => {
-    if (started && moving) {
+    if (over) {
+      onOver();
+    }
+    if (moving || over) {
       void router.invalidate();
     }
-  }, [started, moving, router]);
+  }, [moving, over, onOver, router]);
 }
 
 /**
  * Start the change. A refusal reads the preview again, since what it found
- * has changed; a start stays busy until the restarted Controller says so.
+ * has changed; a start stays busy until the restarted Controller says so,
+ * and closes once the change is over.
  */
-export function useStart(nodeId: string, preview: HandoverPreview, reread: () => unknown) {
+export function useStart(
+  nodeId: string,
+  preview: HandoverPreview,
+  reread: () => unknown,
+  onOver: () => void,
+) {
+  const queryClient = useQueryClient();
   const [busy, setBusy] = useState(false);
-  const [started, setStarted] = useState(false);
+  const [since, setSince] = useState<string>();
   const [failure, setFailure] = useState<string>();
-  useFollowTheChange(started);
+  useFollowTheChange(since, onOver);
   const start = async (continueWithout: string[], timeZone: string | undefined) => {
     setBusy(true);
     setFailure(undefined);
     try {
+      const { startedAt } = await queryClient.query(statusQuery);
       await startHandover(nodeId, {
         continueWithout,
         ...(timeZone !== undefined && { timeZone }),
       });
-      setStarted(true);
+      setSince(startedAt);
     } catch (error) {
       setFailure(failureOf(error, preview));
       setBusy(false);
       reread();
     }
   };
-  return { busy: busy || started, failure, start };
+  return { busy: busy || since !== undefined, failure, start };
 }

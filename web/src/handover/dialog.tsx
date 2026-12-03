@@ -32,7 +32,7 @@ function Body({ nodeId, onClose }: { nodeId: string; onClose: () => void }) {
   });
   const { without, onWithout } = useWithout();
   const [zone, setZone] = useState(ownZone);
-  const { busy, failure, start } = useStart(nodeId, preview, refetch);
+  const { busy, failure, start } = useStart(nodeId, preview, refetch, onClose);
   const stacked = useShell() === "phone";
   const lead = leadOf(preview);
   const refused = lead.kind === "refused";
