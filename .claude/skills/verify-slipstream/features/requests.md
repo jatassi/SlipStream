@@ -1,11 +1,11 @@
 # Requests
 
-A Member asks for a Work, or some of its seasons and episodes, from the portal's API. A Request within the Member's weekly limit is approved at once and searches; any other waits Pending for an Admin. The Admin's Requests queue lists Pending, In progress, Available and Denied with counts, opens the approval sheet to approve with a trim, approve and search by hand on the Work page, or deny with a reason, and approves, denies or deletes several at once from the bulk bar with one toast for the batch. Each Request's stage is derived from the Work tree, so it moves to Searching, Downloading, Processing and Available as files land, and reads Delayed when nothing arrives in time. A Member's auto-approve and limits sit on their Account page and in a Signup link's form, the defaults in Settings > Requests, and Home's Needs you counts the Pending and Delayed Requests.
+A Member requests a Work, or some of its seasons and episodes, from the portal. A Request within the Member's weekly limit is approved at once and searches; any other waits Pending for an Admin. The Admin's Requests queue lists Pending, In progress, Available and Denied with counts, opens the approval sheet to approve with a trim, approve and search by hand on the Work page, or deny with a reason, and approves, denies or deletes several at once from the bulk bar with one toast for the batch. Each Request's stage is derived from the Work tree, so it moves to Searching, Downloading, Processing and Available as files land, and reads Delayed when nothing arrives in time. A Member's auto-approve and limits sit on their Account page and in a Signup link's form, the defaults in Settings > Requests, and Home's Needs you counts the Pending and Delayed Requests.
 
 ## Sub-features
 
 - `requests-scenario` the `requests` Scenario launches with four Pending Requests (Lin's seasons 1 and 2 of `Harbor Nights` with a note and `Long Division`, Noor's `The Lantern Keepers` with its new episodes and `The Salt Road`) and Sam's two, approved automatically: `The Quiet Orchard`, Available once its Release imports, and `Meadowlark`, Delayed once its third rar-only Grab fails (P-308).
-- `requests-member-ask` a Member's `POST /api/v1/account/requests` answers 201 within the limit with the Request approved, Pending past it or with auto-approve off, 409 `already_available` for a Work whose file is Kept, and 409 `already_requested` with the Requests to follow for an ask another active Request covers (P-296, P-308).
+- `requests-member-request` a Member's `POST /api/v1/account/requests` answers 201 within the limit with the Request approved, Pending past it or with auto-approve off, 409 `already_available` for a Work whose file is Kept, and 409 `already_requested` with the Requests to follow for a Request another active Request covers (P-296, P-308).
 - `requests-member-stream` a Member's own stream carries `requests.my-changed` for their Requests, read with `sse capture --as <email>`.
 - `requests-queue` `Requests` in the sidebar opens `/requests/pending`, the tray `Pending` (a region named by the view, with its count) holding the list `Requests` with a poster, the title, what was requested and by whom, the note, the age and the stage beside a status dot (`Delayed` leads it on a warn dot), and page tabs `Pending`, `In progress`, `Available` and `Denied` with counts; the phone shows them as a segmented control (P-297, P-298).
 - `requests-sheet-trim` a Pending title opens the dialog `Pending Request`; clearing `Season 2` and adding `Note on what you left out` before `Approve` stores only season 1 and the note, and the Request leaves Pending (P-299, P-301).
@@ -13,14 +13,14 @@ A Member asks for a Work, or some of its seasons and episodes, from the portal's
 - `requests-batch-deny` picking rows with `Select <title>` shows the toolbar `Selected Requests`; `Deny…` opens `Deny 2 Requests` with one `Reason`, and `Deny` toasts how the batch went in `Messages` and reads each Request `denied` (P-299, P-302).
 - `requests-account-section` a Member's Account page holds `Requests` with `Approve Requests automatically`, this week's use, and a `Movies a week` choice of `Use the default`, `Set a limit` (`Movie Request limit`) or `No limit`, saved to `GET /api/v1/accounts/{id}/requests` (P-303, P-304, P-305).
 - `requests-signup-link` `New Signup link` holds a `Requests` group after the Media Servers checklist with the same fields, and the made link lists the grant on `GET /api/v1/signup-links` (P-306).
-- `requests-settings` Settings > Requests, after Sign-in in Access, holds `Take Requests` and the default limit per type, with the Delayed time, the longest gap between searches and the Member searches a minute under Details (P-292, P-293).
+- `requests-settings` Settings > Requests, after Sign-in in Access, holds `Take Requests` and the default limit per type, with the Delayed time, the longest gap between searches and the Member searches a minute under Details (P-292, P-293, P-344).
 - `requests-home` Home's Needs you lists `4 Requests are waiting for you`, linking to Pending, and `n Requests are Delayed`, linking to In progress, leaving out a count of 0 (P-032).
 
 ## How to get to it (user POV)
 
 - Desktop shell: the sidebar's `Requests`. Phone shell: `More`, then `Requests`. Home's Needs you lines. A Pending row's title opens the approval sheet; any other row's title opens its Work page.
 - An Account's page from `Accounts`; `New Signup link` on Accounts; Settings > Access > `Requests`.
-- A Member: the API under `/api/v1/account/requests` with their session cookie, as S41 (Member portal) will draw it.
+- A Member: the portal's pages, in [member portal](./member-portal.md), and the API under `/api/v1/account/requests` with their session cookie.
 - API: `GET /api/v1/requests?view=pending|in-progress|available|denied`, `GET /api/v1/requests/{id}`, `POST /api/v1/requests/{id}/approve|deny`, `DELETE /api/v1/requests/{id}`, `POST /api/v1/requests/approve|deny|delete`, `GET` and `PUT /api/v1/requests/settings`, `GET` and `PUT /api/v1/accounts/{id}/requests`, `GET /api/v1/requests/usage`, `GET /api/v1/counts`.
 
 ## Driving it with fakeworld and playwright cli
@@ -41,13 +41,13 @@ Steps:
   $FW exec $RUN --proof requests/requests-scenario -- curl -sS -H 'X-Api-Key: {apiKey}' '{nodes.home.url}/api/v1/counts'
   ```
 
-- **Ask as a Member.** Capture Sam's stream, sign him in with a cookie jar, then ask for Harbor Lights (Kept file: 409 `already_available`) and Long Division (unreleased, within his limit: 201 approved). His stream then holds `requests.my-changed`.
+- **Request as a Member.** Capture Sam's stream, sign him in with a cookie jar, then request Harbor Lights (Kept file: 409 `already_available`) and Long Division (unreleased, within his limit: 201 approved). His stream then holds `requests.my-changed`.
 
   ```sh
   $FW sse capture $RUN --as sam@example.test
   $FW exec $RUN -- curl -sS -c {runDir}/sam.jar -H 'Content-Type: application/json' -d '{"email":"sam@example.test","pin":"1357"}' '{nodes.home.url}/api/v1/session'
-  $FW exec $RUN --proof requests/requests-member-ask -- curl -sS -i -b {runDir}/sam.jar -H 'Content-Type: application/json' -d '{"contentType":"movie","key":"9000007"}' '{nodes.home.url}/api/v1/account/requests'
-  $FW exec $RUN --proof requests/requests-member-ask -- curl -sS -i -b {runDir}/sam.jar -H 'Content-Type: application/json' -d '{"contentType":"movie","key":"9100002"}' '{nodes.home.url}/api/v1/account/requests'
+  $FW exec $RUN --proof requests/requests-member-request -- curl -sS -i -b {runDir}/sam.jar -H 'Content-Type: application/json' -d '{"contentType":"movie","key":"9000007"}' '{nodes.home.url}/api/v1/account/requests'
+  $FW exec $RUN --proof requests/requests-member-request -- curl -sS -i -b {runDir}/sam.jar -H 'Content-Type: application/json' -d '{"contentType":"movie","key":"9100002"}' '{nodes.home.url}/api/v1/account/requests'
   $FW sse list $RUN --as sam@example.test --event requests.my-changed
   ```
 

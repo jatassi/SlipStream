@@ -6,20 +6,20 @@ Settings is the page an Admin opens to change how SlipStream works. Its sections
 
 An Admin comes to Settings with a question, such as "where do my files go?" or "why can't this person sign in?". Each group answers one kind of question, and its label names that kind in words the Admin already uses.
 
-| Group | The Admin is asking | Sections today | Sections expected later |
-| --- | --- | --- | --- |
-| Library | What do I collect, where does it live, and what is it called? | Content Types, Library roots, Library scan, Importing, Naming | |
-| Metadata and subtitles | Which outside services describe and subtitle my library? | Metadata, Subtitles | |
-| Targets and Profiles | Which versions of each Work do I want? | Targets, Profiles, Custom Formats, Editions | |
-| Search and download | How does SlipStream find and fetch releases? | Indexers, Automatic search, Trackers, Download Clients (built-in and external) | |
-| Access | Who can reach SlipStream, and how? | Address, Remote access, Sign-in, Requests, API key | Member portal |
-| System | How do the Nodes and the server itself run? | Nodes, Backups, Email, Media Servers, Notifications, Updates | |
+| Group | The Admin is asking | Sections |
+| --- | --- | --- |
+| Library | What do I collect, where does it live, and what is it called? | Content Types, Library roots, Library scan, Importing, Naming |
+| Metadata and subtitles | Which outside services describe and subtitle my library? | Metadata, Subtitles |
+| Targets and Profiles | Which versions of each Work do I want? | Targets, Profiles, Custom Formats, Editions |
+| Search and download | How does SlipStream find and fetch releases? | Indexers, Automatic search, Trackers, Download Clients (built-in and external) |
+| Access | Who can reach SlipStream, and how? | Address, Remote access, Sign-in, Requests, API key |
+| System | How do the Nodes and the server itself run? | Nodes, Backups, Email, Media Servers, Notifications, Updates |
 
 The first four groups follow the media pipeline in order. An Admin sets up a library, picks the services that describe and subtitle it, says what to keep in it, then says where to get it. The last two are about running the server and come after, because an Admin visits them less often once setup is done.
 
-The "Sections expected later" column is a plan, not a promise. A section's own spec decides where it goes, using the rules below.
-
 S44 (Conversion) adds no section. A Target's Conversion settings and Run on sit in the Target editor, and a Profile row's sourcing and its wait for a download sit in that row, both under Targets and Profiles. A Node's Conversions at once, hours, processor switch, scratch folder and ffmpeg path sit in that Node's Converting section, under Nodes. A Media Server's pause switch sits in its Settings tab, under Media Servers.
+
+S41 (Member portal) adds no section. Requests' `Take Requests` is the one switch that closes requesting, and the portal stays open while it's off. "Email me when it's ready to watch" is a Member's choice on Your Account, not a setting. The search cache's lifetime and the ready window are config only (`timings.requests.suggest_cache`, `timings.files.ready_coalesce`).
 
 ## Place a new section
 
