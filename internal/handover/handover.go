@@ -14,6 +14,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/jatassi/slipstream/internal/backups"
 	"github.com/jatassi/slipstream/internal/backups/archive"
 	"github.com/jatassi/slipstream/internal/lifecycle"
 	"github.com/jatassi/slipstream/internal/link"
@@ -88,6 +89,21 @@ type Config struct {
 	// Release is home's abort Write, the stamp and History, composed in
 	// node.
 	Release func(ctx context.Context, op *lifecycle.Handover) error
+	// Index rewrites the staged backups.json.restore for home's library:
+	// read, backups.HandoverIndex with this Node and its Backups folder,
+	// write.
+	Index func(home backups.HandoverHome) error
+	// Pausing is serving.Worker.Pausing on a Serving Worker, nil on a Node
+	// that doesn't serve.
+	Pausing func(until time.Time, abandonAfter time.Duration)
+	// Redirecting is this Worker's pairing, nil on a Controller and on a
+	// paused half.
+	Redirecting Redirecting
+
+	// Stamp is nodes_generation's last change, set on a running
+	// Controller only, so a Service with Stamp is one that runs the
+	// library.
+	Stamp func(ctx context.Context) (Stamp, error)
 }
 
 // Links is the part of the link the runners use.
@@ -170,15 +186,11 @@ func (s *Service) Moving() (until time.Time, ok bool) {
 }
 
 // Node is HandoverService's handler, which node mounts on every Node.
-func (s *Service) Node() handoverv1connect.HandoverServiceHandler {
-	return handoverv1connect.UnimplementedHandoverServiceHandler{}
-}
+func (s *Service) Node() handoverv1connect.HandoverServiceHandler { return nodeHandler{s} }
 
 // Peer is HandoverPeerService's handler, which node mounts on both paused
 // halves and every running Controller.
-func (s *Service) Peer() handoverv1connect.HandoverPeerServiceHandler {
-	return handoverv1connect.UnimplementedHandoverPeerServiceHandler{}
-}
+func (s *Service) Peer() handoverv1connect.HandoverPeerServiceHandler { return peerHandler{s} }
 
 // Sender is paused home's runner, which node starts per StartOf.
 func (s *Service) Sender(op *lifecycle.Handover) *Sender {
