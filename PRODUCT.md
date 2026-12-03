@@ -49,7 +49,7 @@ Success for an Admin: Works arrive at every wanted Edition and Target without ba
 
 - The name is SlipStream, written with a capital second S.
 - UI copy names each glossary concept by its `_In UI_` line in [GLOSSARY.md](GLOSSARY.md) and follows [WRITING.md](WRITING.md). A movie or series, not a title or show. A Target, not a quality version. A Node, not an instance. A Member, not a user.
-- The colour palette comes from the kit's tokens. The logo (P-017) is settled in DESIGN.md's Logo section, and its masters live in `brand/`.
+- The colour palette comes from the kit's tokens. The logo (P-017) and its masters live in `brand/`, with its guideline in [brand/README.md](brand/README.md).
 
 ## Evidence on Hand
 

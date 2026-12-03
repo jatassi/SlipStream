@@ -27,7 +27,7 @@ export type TermsFor<S extends string, T extends Tone = Tone, Plain extends S = 
   Plain
 >;
 
-/** A state's mark with its 16px square and its state bar segment, as DESIGN.md draws them. */
+/** A state's mark with its 16px square and its state bar segment. */
 export type StateMark = StatusMark & { readonly square: string; readonly bar: string };
 
 export type MarksFor<S extends string> = { readonly [K in S]: StateMark };
