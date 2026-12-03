@@ -431,3 +431,29 @@ func TestARunCutShortClosesWithOnlyTheUnitsItQueued(t *testing.T) {
 		}
 	})
 }
+
+// TestAStartAsTheClockStopsLetsItStop has a unit start more work as its
+// Node stops, under a context that never ends, as a Backup queues its
+// copies: the Start fails and the clock stops.
+func TestAStartAsTheClockStopsLetsItStop(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		lib := storagetest.Library(t, tasks.Schema())
+		var s *tasks.Scheduler
+		var err error
+		task := tidy(nil)
+		task.Run = func(ctx context.Context, u tasks.Unit, _ *tasks.Progress) error {
+			if u.Key == "a" {
+				<-ctx.Done()
+				_, err = s.Start(context.WithoutCancel(ctx), scan(tasks.ByEvent, "b"))
+			}
+			return ctx.Err()
+		}
+		s = open(t, lib, task)
+		stop := clock(t, s)
+		start(t, s, scan(tasks.ByRunNow, "a"))
+		stop()
+		if err == nil {
+			t.Fatal("a Start after the clock stopped succeeded, want an error")
+		}
+	})
+}
