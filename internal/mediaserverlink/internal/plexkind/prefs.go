@@ -7,15 +7,15 @@ import (
 
 // prefsFacts are the /:/prefs ids SetCustom writes.
 type prefsFacts struct {
-	// Measured is false until a recorded run confirms Plex takes the
-	// write and plex.tv lists what it wrote. Until then SlipStream writes
-	// nothing to Plex, and the conformance case skips.
+	// Measured is whether a recorded run confirmed Plex takes the write
+	// without a restart and plex.tv lists what it wrote. While it is false
+	// SlipStream writes nothing to Plex, and the conformance case skips.
 	Measured bool
 	// Custom is the comma-separated custom server access URLs.
 	Custom string
 }
 
-var plexPrefsWrite = prefsFacts{Measured: false, Custom: "customConnections"}
+var plexPrefsWrite = prefsFacts{Measured: true, Custom: "customConnections"}
 
 func PrefsWriteMeasured() bool { return plexPrefsWrite.Measured }
 

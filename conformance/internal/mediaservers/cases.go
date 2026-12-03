@@ -433,11 +433,11 @@ func SetCustom(t *testing.T, tg Target) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() {
+	defer func() {
 		if err := prefs.SetCustom(context.Background(), before.Custom); err != nil {
 			t.Errorf("put the custom URLs back: %v", err)
 		}
-	})
+	}()
 	relay := netip.AddrPortFrom(netip.AddrFrom4([4]byte{198, 51, 100, 8}), 32400)
 	want := append(slices.Clone(before.Custom), "http://"+relay.String())
 	if err := prefs.SetCustom(t.Context(), want); err != nil {
