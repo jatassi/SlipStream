@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import type { HandoverProgress as Progress, HandoverProgressStage } from "../api/gen/model";
 import { useGetHandoverSuspense } from "../api/gen/query/handover/handover";
 import { bytes } from "../format";
-import { useNow } from "../ui/clock";
+import { useClockValue } from "../ui/clock";
 import { ProgressBar, percentOf } from "../ui/progress";
 import { StepTrail, type TrailStep } from "../ui/step-trail";
 import { AbandonDialog, Cancel, TakeOver } from "./abandon-dialog";
@@ -72,13 +72,14 @@ function Copying({ progress }: { progress: Progress }) {
 
 function Waiting({ progress }: { progress: Progress }) {
   const { peer, self, abandon } = progress;
-  const now = useNow();
+  const length = useClockValue("second", (now) =>
+    aboutWords((now.getTime() - Date.parse(abandon.since)) / 1000),
+  );
   if (!abandon.offered) {
     return (
       <p>{`${self} is waiting for ${peer} to start as the Controller. Keep both machines on.`}</p>
     );
   }
-  const length = aboutWords((now.getTime() - Date.parse(abandon.since)) / 1000);
   return (
     <div className="flex flex-col gap-3">
       <p>{`${peer} hasn't started as the Controller for ${length}. If ${peer} is gone for good, make ${self} the Controller again.`}</p>
