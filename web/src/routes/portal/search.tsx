@@ -1,17 +1,15 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 
-import { getListContentTypesSuspenseQueryOptions } from "../../api/gen/query/works/works";
-import { ensureQuery } from "../../api/query-client";
 import { type RequestGate, memberStatus, useMemberContext } from "../../portal/context";
 import { LimitLine } from "../../portal/limit-line";
 import { LibraryGrid, libraryPages } from "../../portal/search/library-grid";
 import { type PortalSearchParams, portalSearch, wordsOf } from "../../portal/search/params";
 import { PortalSearch } from "../../portal/search/portal-search";
 import { Results } from "../../portal/search/results";
-// oxlint-disable-next-line import/max-dependencies -- the page lays out the field, the limit, the kinds of media and the library or the results
 import { Page } from "../../shell/page";
 import { Segmented } from "../../ui/segmented";
+// oxlint-disable-next-line import/max-dependencies -- the page lays out the field, the limit, the kinds of media and the library or the results
 import { Skeleton } from "../../ui/skeleton";
 
 export const Route = createFileRoute("/portal/search")({
@@ -22,19 +20,17 @@ export const Route = createFileRoute("/portal/search")({
     type: search.type,
     sort: search.sort,
   }),
-  loader: ({ context: { queryClient }, deps: { q, type, sort } }) =>
-    Promise.all([
-      ensureQuery(queryClient, memberStatus()),
-      ensureQuery(queryClient, getListContentTypesSuspenseQueryOptions()),
-      q === undefined &&
-        queryClient.infiniteQuery({
-          ...libraryPages({
-            sort: sort ?? "added",
-            ...(type !== undefined && { contentType: type }),
-          }),
-          staleTime: "static",
+  loader: async ({ context: { queryClient }, deps: { q, type, sort } }) => {
+    if (q === undefined) {
+      await queryClient.infiniteQuery({
+        ...libraryPages({
+          sort: sort ?? "added",
+          ...(type !== undefined && { contentType: type }),
         }),
-    ]),
+        staleTime: "static",
+      });
+    }
+  },
   pendingComponent: () => <Skeleton label="Loading Search" shape="grid" posters="small" />,
   component: Search,
 });
