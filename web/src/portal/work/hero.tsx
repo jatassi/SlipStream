@@ -163,11 +163,14 @@ export function MemberHero({
   work,
   type,
   action,
+  closed,
   onSheet,
 }: {
   work: RequestsMemberWork;
   type: WorksContentType;
   action: Action;
+  /** Why the Member can't request it, while Requests are closed to them. */
+  closed: string | null;
   onSheet: () => void;
 }) {
   const view = heroOf(work, type, useMemberContext());
@@ -192,6 +195,7 @@ export function MemberHero({
           />
         )}
       </div>
+      {closed !== null && <p className="text-body text-text">{closed}</p>}
       {asking.answer !== null && <AnswerLine answer={asking.answer} openIn={work.openIn} />}
     </div>
   );

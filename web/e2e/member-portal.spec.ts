@@ -197,6 +197,9 @@ test("Lin requests single episodes and a special through the sheet, and with Req
   await search(lin, starfall);
   await expect(lin.getByText(/turned Requests off/u)).toBeVisible();
   await expect(lin.getByRole("button", { name: /^Request/u })).toHaveCount(0);
+  await lin.goto("/portal/works/movie/9100003");
+  await expect(lin.getByRole("main").getByText(/turned Requests off/u)).toBeVisible();
+  await expect(lin.getByRole("main").getByText(/Request it now/u)).toHaveCount(0);
 
   await go(lin, "Requests");
   await lin.getByRole("link", { name: /^Pending/u }).click();
