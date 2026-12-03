@@ -48,27 +48,8 @@ func checkOfflineFakes(repo *lint.Repo) ([]lint.Finding, error) {
 	}
 	named := map[string]bool{}
 	for i, row := range strings.Split(string(src), "\n") {
-		if !boundaryRow.MatchString(row) {
-			continue
-		}
-		report := func(format string, args ...any) {
-			findings = append(findings, lint.Finding{Path: offlineBoundaries, Line: i + 1, Message: fmt.Sprintf(format, args...)})
-		}
-		cells := strings.Split(strings.Trim(row, "| "), " | ")
-		if len(cells) != 6 {
-			report("row %s has %d cells, expected 6", cells[0], len(cells))
-			continue
-		}
-		for _, m := range backticked.FindAllStringSubmatch(cells[3], -1) {
-			named[m[1]] = true
-			if !slices.ContainsFunc(listed, func(s listedSpec) bool { return s.name == m[1] }) {
-				report("row %s names %s, which no fake.Spec in %s has", cells[0], m[1], worldTree)
-			}
-		}
-		for _, m := range backticked.FindAllStringSubmatch(cells[4], -1) {
-			if !slices.ContainsFunc(tracked, func(f string) bool { return strings.HasPrefix(f, m[1]+"/") }) {
-				report("row %s names package %s, which holds no tracked file", cells[0], m[1])
-			}
+		if boundaryRow.MatchString(row) {
+			findings = append(findings, checkBoundaryRow(i+1, row, listed, tracked, named)...)
 		}
 	}
 	for _, s := range listed {
@@ -80,9 +61,51 @@ func checkOfflineFakes(repo *lint.Repo) ([]lint.Finding, error) {
 	return findings, nil
 }
 
+// checkBoundaryRow checks one row's Fake and Package cells, and marks in
+// named each Spec name its Fake cell gives.
+func checkBoundaryRow(line int, row string, listed []listedSpec, tracked []string, named map[string]bool) []lint.Finding {
+	var findings []lint.Finding
+	report := func(format string, args ...any) {
+		findings = append(findings, lint.Finding{Path: offlineBoundaries, Line: line, Message: fmt.Sprintf(format, args...)})
+	}
+	cells := strings.Split(strings.Trim(row, "| "), " | ")
+	if len(cells) != 6 {
+		report("row %s has %d cells, expected 6", cells[0], len(cells))
+		return findings
+	}
+	for _, m := range backticked.FindAllStringSubmatch(cells[3], -1) {
+		named[m[1]] = true
+		if !slices.ContainsFunc(listed, func(s listedSpec) bool { return s.name == m[1] }) {
+			report("row %s names %s, which no fake.Spec in %s has", cells[0], m[1], worldTree)
+		}
+	}
+	for _, m := range backticked.FindAllStringSubmatch(cells[4], -1) {
+		if !slices.ContainsFunc(tracked, func(f string) bool { return strings.HasPrefix(f, m[1]+"/") }) {
+			report("row %s names package %s, which holds no tracked file", cells[0], m[1])
+		}
+	}
+	return findings
+}
+
+// specIndex holds what the fakes tree declares: each string constant and
+// each fake.Spec literal by its qualified name, and fakes/world's list.
+type specIndex struct {
+	module, specPkg string
+	consts          map[string]string
+	specs           map[string]declaredSpec
+	world           []ast.Expr
+	worldImports    map[string]string
+	worldFile       string
+}
+
+type declaredSpec struct {
+	pkg     string
+	imports map[string]string
+	lit     *ast.CompositeLit
+}
+
 // listedSpecNames reads each fake.Spec that fakes/world's fakes var lists
-// and resolves its Name, a string literal or a string constant, with a
-// finding for each Name it can't resolve.
+// and resolves its Name, with a finding for each Name it can't resolve.
 func listedSpecNames(repo *lint.Repo) ([]listedSpec, []lint.Finding, error) {
 	module, err := modulePath(repo)
 	if err != nil {
@@ -92,56 +115,18 @@ func listedSpecNames(repo *lint.Repo) ([]listedSpec, []lint.Finding, error) {
 	if err != nil {
 		return nil, nil, err
 	}
-	specPkg := path.Join(module, fakesTree, "fake")
-	consts := map[string]string{}
-	specs := map[string]func() (string, bool){}
-	var world []ast.Expr
-	var worldImports map[string]string
-	var worldFile string
+	idx := specIndex{module: module, specPkg: path.Join(module, fakesTree, "fake"), consts: map[string]string{}, specs: map[string]declaredSpec{}}
 	for _, f := range files {
-		if !inTree(path.Dir(f.Path), fakesTree) || strings.HasSuffix(f.Path, "_test.go") {
-			continue
-		}
-		pkg := path.Join(module, path.Dir(f.Path))
-		imports := importNames(f)
-		for _, decl := range f.Syntax.Decls {
-			gen, ok := decl.(*ast.GenDecl)
-			if !ok || gen.Tok != token.CONST && gen.Tok != token.VAR {
-				continue
-			}
-			for _, spec := range gen.Specs {
-				vs := spec.(*ast.ValueSpec)
-				for i, name := range vs.Names {
-					if i >= len(vs.Values) {
-						continue
-					}
-					value := vs.Values[i]
-					switch lit := value.(type) {
-					case *ast.BasicLit:
-						if s, err := strconv.Unquote(lit.Value); gen.Tok == token.CONST && lit.Kind == token.STRING && err == nil {
-							consts[pkg+"."+name.Name] = s
-						}
-					case *ast.CompositeLit:
-						if p, n, ok := qualifiedName(imports, lit.Type); ok && p == specPkg && n == "Spec" {
-							specs[pkg+"."+name.Name] = specName(pkg, imports, lit, consts)
-						}
-						if path.Dir(f.Path) == worldTree && name.Name == "fakes" {
-							world, worldImports, worldFile = lit.Elts, imports, f.Path
-						}
-					}
-				}
-			}
+		if inTree(path.Dir(f.Path), fakesTree) && !strings.HasSuffix(f.Path, "_test.go") {
+			idx.add(f)
 		}
 	}
 	var listed []listedSpec
 	var findings []lint.Finding
-	for _, elt := range world {
-		at := lint.Finding{Path: worldFile, Line: repo.Fset.Position(elt.Pos()).Line}
-		pkg, name, _ := qualifiedName(worldImports, elt)
-		specName, ok := "", false
-		if resolve := specs[pkg+"."+name]; resolve != nil {
-			specName, ok = resolve()
-		}
+	for _, elt := range idx.world {
+		at := lint.Finding{Path: idx.worldFile, Line: repo.Fset.Position(elt.Pos()).Line}
+		pkg, name, _ := qualifiedName(idx.worldImports, elt)
+		specName, ok := idx.name(idx.specs[pkg+"."+name])
 		if !ok {
 			at.Message = "the Name of " + strings.TrimPrefix(pkg, module+"/") + "." + name + " is not a string literal or constant"
 			findings = append(findings, at)
@@ -152,36 +137,71 @@ func listedSpecNames(repo *lint.Repo) ([]listedSpec, []lint.Finding, error) {
 	return listed, findings, nil
 }
 
-// specName resolves lit's Name field once every constant is read: a
-// string literal, a constant of pkg or of an import, or string() of one.
-func specName(pkg string, imports map[string]string, lit *ast.CompositeLit, consts map[string]string) func() (string, bool) {
-	var value ast.Expr
-	for _, elt := range lit.Elts {
-		if kv, ok := elt.(*ast.KeyValueExpr); ok {
-			if key, ok := kv.Key.(*ast.Ident); ok && key.Name == "Name" {
-				value = kv.Value
+func (idx *specIndex) add(f lint.GoFile) {
+	pkg := path.Join(idx.module, path.Dir(f.Path))
+	imports := importNames(f)
+	for _, decl := range f.Syntax.Decls {
+		gen, ok := decl.(*ast.GenDecl)
+		if !ok || gen.Tok != token.CONST && gen.Tok != token.VAR {
+			continue
+		}
+		for _, spec := range gen.Specs {
+			vs, _ := spec.(*ast.ValueSpec)
+			for i, name := range vs.Names[:min(len(vs.Names), len(vs.Values))] {
+				idx.addValue(f.Path, pkg, imports, gen.Tok, name.Name, vs.Values[i])
 			}
 		}
 	}
-	var resolve func(ast.Expr) (string, bool)
-	resolve = func(e ast.Expr) (string, bool) {
-		switch e := e.(type) {
-		case *ast.BasicLit:
-			s, err := strconv.Unquote(e.Value)
-			return s, e.Kind == token.STRING && err == nil
-		case *ast.Ident:
-			s, ok := consts[pkg+"."+e.Name]
-			return s, ok
-		case *ast.SelectorExpr:
-			p, n, ok := qualifiedName(imports, e)
-			s, found := consts[p+"."+n]
-			return s, ok && found
-		case *ast.CallExpr:
-			if fun, ok := e.Fun.(*ast.Ident); ok && fun.Name == "string" && len(e.Args) == 1 {
-				return resolve(e.Args[0])
-			}
+}
+
+func (idx *specIndex) addValue(file, pkg string, imports map[string]string, tok token.Token, name string, value ast.Expr) {
+	switch lit := value.(type) {
+	case *ast.BasicLit:
+		if s, err := strconv.Unquote(lit.Value); tok == token.CONST && lit.Kind == token.STRING && err == nil {
+			idx.consts[pkg+"."+name] = s
 		}
+	case *ast.CompositeLit:
+		if p, n, ok := qualifiedName(imports, lit.Type); ok && p == idx.specPkg && n == "Spec" {
+			idx.specs[pkg+"."+name] = declaredSpec{pkg: pkg, imports: imports, lit: lit}
+		}
+		if path.Dir(file) == worldTree && name == "fakes" {
+			idx.world, idx.worldImports, idx.worldFile = lit.Elts, imports, file
+		}
+	}
+}
+
+// name resolves s's Name field: a string literal, a constant of its package
+// or of an import, or string() of one.
+func (idx *specIndex) name(s declaredSpec) (string, bool) {
+	if s.lit == nil {
 		return "", false
 	}
-	return func() (string, bool) { return resolve(value) }
+	for _, elt := range s.lit.Elts {
+		if kv, ok := elt.(*ast.KeyValueExpr); ok {
+			if key, ok := kv.Key.(*ast.Ident); ok && key.Name == "Name" {
+				return idx.resolve(s, kv.Value)
+			}
+		}
+	}
+	return "", false
+}
+
+func (idx *specIndex) resolve(s declaredSpec, e ast.Expr) (string, bool) {
+	switch e := e.(type) {
+	case *ast.BasicLit:
+		v, err := strconv.Unquote(e.Value)
+		return v, e.Kind == token.STRING && err == nil
+	case *ast.Ident:
+		v, ok := idx.consts[s.pkg+"."+e.Name]
+		return v, ok
+	case *ast.SelectorExpr:
+		p, n, ok := qualifiedName(s.imports, e)
+		v, found := idx.consts[p+"."+n]
+		return v, ok && found
+	case *ast.CallExpr:
+		if fun, ok := e.Fun.(*ast.Ident); ok && fun.Name == "string" && len(e.Args) == 1 {
+			return idx.resolve(s, e.Args[0])
+		}
+	}
+	return "", false
 }
