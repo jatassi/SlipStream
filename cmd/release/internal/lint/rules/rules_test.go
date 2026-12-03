@@ -587,6 +587,16 @@ func TestFakesWired(t *testing.T) {
 	})
 }
 
+func TestOfflineFakes(t *testing.T) {
+	assertFindings(t, check(t, "offline-fakes", fixtureRepo(t, "offline-fakes")), []string{
+		"docs/offline-boundaries.md:5: [offline-fakes] row 1 names fake-tmdb, which no fake.Spec in fakes/world has",
+		"docs/offline-boundaries.md:6: [offline-fakes] row 2 names package fakes/gone, which holds no tracked file",
+		"docs/offline-boundaries.md:9: [offline-fakes] row 5 has 4 cells, expected 6",
+		"fakes/world/fakes.go:12: [offline-fakes] fake.Spec tmdb is listed in fakes/world but no row of docs/offline-boundaries.md names it",
+		"fakes/world/fakes.go:15: [offline-fakes] the Name of fakes/dyn.Fake is not a string literal or constant",
+	})
+}
+
 func TestConformanceSuites(t *testing.T) {
 	assertFindings(t, check(t, "conformance-suites", fixtureRepo(t, "conformance-suites")), []string{
 		"fakes/music/music.go:7: [conformance-suites] conformance/musicbrainz declares no func Run",
