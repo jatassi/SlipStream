@@ -785,3 +785,15 @@ func TestSidecarWriter(t *testing.T) {
 		"internal/subtitles/other/maps.go:5: [sidecar-writer] storing.SidecarCallsOf" + outside,
 	})
 }
+
+func TestOneWriter(t *testing.T) {
+	const builder = " used outside decidein.go:runInput, decidein.go:rssInput, waits.go:waitInput; build it with runInput, rssInput, waitInput or rerunInput"
+	assertFindings(t, check(t, "one-writer", fixtureRepo(t, "one-writer")), []string{
+		"internal/grabs/decidein.go:11: [one-writer] decisionIn" + builder,
+		"internal/grabs/dispatch.go:6: [one-writer] PaceDue used outside finish.go; pace the row through finishRun",
+		"internal/grabs/dispatch.go:7: [one-writer] CancelLane used outside cancelqueue.go; cancel through CancelQueued",
+		"internal/grabs/failures.go:7: [one-writer] afterFailure used outside failures.go:ruleOf; read a Code's rule with ruleOf",
+		"internal/relaying:1: [one-writer] SetServed is used nowhere; update the one-writer table",
+		"internal/subtitles/manual.go:5: [one-writer] stateOf used outside state.go:Outcome, manual.go:fileView; read a want's State through Outcome",
+	})
+}
