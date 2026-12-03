@@ -145,3 +145,39 @@ func (d Dir) Wipe(before func(name string) error) error {
 	}
 	return atomicfile.SyncDir(d.Path)
 }
+
+const (
+	// PairingFile is spelled here, since lifecycle imports no pairing.
+	PairingFile = "pairing.json"
+	// PairingAside marks the pairing a Receiver sets aside while it holds
+	// the library.
+	PairingAside = ".pre-handover"
+)
+
+// AsidePairing renames pairing.json to pairing.json.pre-handover. A
+// missing pairing.json with the aside present is done.
+func (d Dir) AsidePairing() error { return d.renameOnce(PairingFile, PairingFile+PairingAside) }
+
+// RestorePairing renames the aside back to pairing.json. A missing aside
+// with pairing.json present is done.
+func (d Dir) RestorePairing() error { return d.renameOnce(PairingFile+PairingAside, PairingFile) }
+
+// DropAsidePairing deletes the aside. A missing one is done.
+func (d Dir) DropAsidePairing() error {
+	if err := atomicfile.Remove(filepath.Join(d.Path, PairingFile+PairingAside), d.Retry); err != nil {
+		return err
+	}
+	return atomicfile.SyncDir(d.Path)
+}
+
+// renameOnce renames from to to unless only to is present, which a run
+// stopped after the rename leaves, then syncs the dir either way.
+func (d Dir) renameOnce(from, to string) error {
+	done := !d.present(from) && d.present(to)
+	if !done {
+		if err := atomicfile.Rename(filepath.Join(d.Path, from), filepath.Join(d.Path, to), d.Retry); err != nil {
+			return err
+		}
+	}
+	return atomicfile.SyncDir(d.Path)
+}

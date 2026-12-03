@@ -1,6 +1,6 @@
 // Package lifecycle owns lifecycle.json, the data dir's one lock on an
 // operation that crosses a restart: a restore, an update, Wipe and join,
-// and later a Handover. An operation starts only while no record
+// and a Handover. An operation starts only while no record
 // exists, and the Node resumes the named one at its next start, before
 // library.db opens.
 //
@@ -32,7 +32,7 @@ const FileName = "lifecycle.json"
 const Format = 1
 
 // Op is one lifecycle operation, and a record holds exactly one: *Restore,
-// *Update or *Wipe. A new operation is a new variant here and one arm in the
+// *Update, *Wipe or *Handover. A new operation is a new variant here and one arm in the
 // Node's resume.
 type Op interface {
 	name() string
@@ -285,7 +285,7 @@ type Shortfall struct {
 }
 
 // ErrBusy is Begin while a record exists.
-var ErrBusy = errors.New("a restore or an update is already running")
+var ErrBusy = errors.New("SlipStream is already restoring a Backup, updating or changing the Controller")
 
 // RefusedError is a record this binary can't resume: a newer format, an
 // operation it doesn't know, or bytes that aren't a record.
@@ -308,11 +308,12 @@ type Dir struct {
 func (d Dir) record() string { return filepath.Join(d.Path, FileName) }
 
 type record struct {
-	Format  int      `json:"format"`
-	Op      string   `json:"op"`
-	Restore *Restore `json:"restore,omitempty"`
-	Update  *Update  `json:"update,omitempty"`
-	Wipe    *Wipe    `json:"wipe,omitempty"`
+	Format   int       `json:"format"`
+	Op       string    `json:"op"`
+	Restore  *Restore  `json:"restore,omitempty"`
+	Update   *Update   `json:"update,omitempty"`
+	Wipe     *Wipe     `json:"wipe,omitempty"`
+	Handover *Handover `json:"handover,omitempty"`
 }
 
 func encode(op Op) ([]byte, error) {
@@ -324,6 +325,8 @@ func encode(op Op) ([]byte, error) {
 		r.Update = op
 	case *Wipe:
 		r.Wipe = op
+	case *Handover:
+		r.Handover = op
 	}
 	b, err := json.Marshal(r)
 	if err != nil {
@@ -396,9 +399,10 @@ func (d Dir) Read() (op Op, ok bool, err error) {
 // ops is each operation this binary resumes, by the name its record's op
 // and body key carry.
 var ops = map[string]func() Op{
-	"restore": func() Op { return new(Restore) },
-	"update":  func() Op { return new(Update) },
-	"wipe":    func() Op { return new(Wipe) },
+	"restore":  func() Op { return new(Restore) },
+	"update":   func() Op { return new(Update) },
+	"wipe":     func() Op { return new(Wipe) },
+	"handover": func() Op { return new(Handover) },
 }
 
 // decode reads a record in two passes. The first refuses what this

@@ -99,7 +99,7 @@ func recordKind(d lifecycle.Dir) (updates.RecordKind, error) {
 		return updates.RecordNone, err
 	}
 	switch op := op.(type) {
-	case *lifecycle.Update:
+	case *lifecycle.Update, *lifecycle.Handover:
 		return updates.RecordUpdating, nil
 	case *lifecycle.Restore:
 		if op.RolledBack != nil {
