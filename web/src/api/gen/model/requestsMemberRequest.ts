@@ -15,8 +15,10 @@ export interface RequestsMemberRequest {
    * @nullable
    */
   decidedAt: string | null;
-  /** Something released that it asks for isn't ready to watch after the Delayed time, failed to download and isn't searched for again, or isn't monitored any more */
+  /** Something released that it requests isn't ready to watch after the Delayed time, failed to download and isn't searched for again, or isn't monitored any more */
   delayed: boolean;
+  /** On your own Request, the display name of who it passes to if you cancel */
+  followedBy?: string;
   /** The caller follows it */
   following: boolean;
   /** Items a refresh adds are part of the Request */
@@ -41,12 +43,12 @@ export interface RequestsMemberRequest {
    * @nullable
    */
   poster: string | null;
-  /** Summed over the downloads its stage reads; null while nothing downloads */
+  /** Summed over its requested Items' downloads, at any stage; null while none downloads */
   progress: RequestsProgress | null;
   /** Why it was denied, or what approval left out, only to the requester, the Accounts that follow it and Admins */
   reason?: string;
   /**
-   * The next day something it asks for comes out; null for none
+   * The next day something it requests comes out; null for none
    * @nullable
    */
   releaseDay: string | null;
@@ -56,6 +58,8 @@ export interface RequestsMemberRequest {
    */
   requester: string | null;
   stage: RequestsMemberRequestStage;
+  /** Nothing it requests is out yet */
+  unreleased: boolean;
   /**
    * How many Accounts follow it
    * @minimum 0

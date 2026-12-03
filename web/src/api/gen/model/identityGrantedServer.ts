@@ -7,6 +7,8 @@ export interface IdentityGrantedServer {
   /** False once the server is removed */
   present: boolean;
   server: string;
+  /** Plex only: the library is shared as soon as the Member signs in to Plex */
+  shareAtSignIn: boolean;
   /** Whether Show to Members is on. A server that is off isn't offered when the link is used */
   shown: boolean;
 }
