@@ -3,6 +3,7 @@ package updates
 import (
 	"context"
 	"errors"
+	"fmt"
 	"runtime"
 	"slices"
 
@@ -42,6 +43,26 @@ const (
 type RollbackUnavailableError struct{ Reason RollbackReason }
 
 func (e *RollbackUnavailableError) Error() string { return "rollback isn't available" }
+
+// Words is why Roll back isn't offered, for the host command, on the
+// Controller named controller.
+func (r RollbackReason) Words(controller string) string {
+	switch r {
+	case NoPrevious:
+		return "Roll back isn't available. SlipStream has no previous version to go back to until the next update"
+	case BackupDeleted:
+		return "Roll back isn't available. The Backup taken before the update was deleted. To keep Roll back available longer next time, raise " + backups.KeepEach.Label + " in Settings > Backups"
+	case FilesMissing:
+		return "Roll back isn't available. SlipStream no longer has the files of the previous version"
+	case OnDocker:
+		return "Roll back isn't available. This Node runs in Docker. Pull the previous image and recreate the container"
+	case OnDevelopment:
+		return "Roll back isn't available. This is a development build"
+	case ControllerChanged:
+		return "Roll back isn't available because " + controller + " became the Controller after the last update. It's available again after the next update"
+	}
+	panic(fmt.Sprintf("updates: rollback reason %d has no words", r))
+}
 
 // OfferSource is what the offer reads: the dashboard's from the running
 // Controller, the host command's from the stopped data dir.
