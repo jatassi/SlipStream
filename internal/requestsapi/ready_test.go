@@ -22,12 +22,12 @@ func copperKettle(s *scenario.Scenario) {
 
 type sentTo struct{ to, subject string }
 
-// mailWalk is Sam requesting movies that land, Kim following from an
+// mailWalk is Sam requesting Works that land, Kim following from an
 // Account the Admin disables, and the World's mail server once it serves.
 type mailWalk struct {
 	w             *requeststest.World
 	ada, sam, kim requeststest.Person
-	movie         requeststest.Type
+	ct            requeststest.Type
 	box           *requeststest.Mailbox
 	id            string
 	before        int
@@ -40,7 +40,7 @@ func (e *mailWalk) lands(t *testing.T, title string, followers ...requeststest.P
 	w := e.w
 	e.id = requeststest.Decode[struct {
 		Request memberRequest `json:"request"`
-	}](t, w.Call(t, e.sam, http.MethodPost, mine, asked{ContentType: e.movie.ID, Key: w.Key(t, e.movie, title)}), http.StatusCreated).Request.ID
+	}](t, w.Call(t, e.sam, http.MethodPost, mine, asked{ContentType: e.ct.ID, Key: w.Key(t, e.ct, title)}), http.StatusCreated).Request.ID
 	for _, f := range followers {
 		if a := w.Call(t, f, http.MethodPut, mine+"/"+e.id+"/following", nil); a.Status != http.StatusNoContent {
 			t.Fatalf("%s following = %d %s, want 204", f.Name, a.Status, a.Body)
@@ -85,8 +85,8 @@ func TestReadyToWatchEmail(t *testing.T) {
 		w := requeststest.New(t, quiet, copperKettle)
 		e := &mailWalk{w: w, ada: w.Admin(t, "Ada Okafor"), sam: w.Member(t, "Sam Reed", nil), kim: w.Member(t, "Kim Sato", nil)}
 		lin, noor := w.Member(t, "Lin Park", nil), w.Member(t, "Noor Haddad", nil)
-		e.movie, _ = w.Types(t, e.ada)
-		w.AutoApprove(t, e.ada, e.sam, map[string]int{e.movie.ID: 5})
+		e.ct, _ = w.Types(t, e.ada)
+		w.AutoApprove(t, e.ada, e.sam, map[string]int{e.ct.ID: 5})
 		if a := w.Call(t, noor, http.MethodPut, mine+"/emails", map[string]bool{"on": false}); a.Status != http.StatusNoContent {
 			t.Fatalf("Noor turning the ready email off = %d %s, want 204", a.Status, a.Body)
 		}
