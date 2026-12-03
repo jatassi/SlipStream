@@ -46,11 +46,12 @@ func Of(changes []nativetouch.Change) Scope {
 
 // inertRoots name paths no CI check reads, and a path belongs here only while
 // that holds. readByChecks are the exceptions, a path or a folder ending in /:
-// the parity-owners lint reads docs/parity-matrix.md, and the vendor-synced
-// lint reads the vendored anatomy skill.
+// the parity-owners lint reads docs/parity-matrix.md, the vendor-synced
+// lint reads the vendored anatomy skill, and the verify map check reads the
+// verify-slipstream skill.
 var (
 	inertRoots   = []string{"docs/", ".agents/", ".claude/", ".grok/"}
-	readByChecks = []string{"docs/parity-matrix.md", ".claude/skills/anatomy/"}
+	readByChecks = []string{"docs/parity-matrix.md", ".claude/skills/anatomy/", ".claude/skills/verify-slipstream/"}
 )
 
 func inert(p string) bool {

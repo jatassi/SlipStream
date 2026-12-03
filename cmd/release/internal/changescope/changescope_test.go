@@ -53,6 +53,12 @@ func TestOf(t *testing.T) {
 			wantNotInert: []string{".claude/skills/anatomy/kit/tube.mjs"},
 		},
 		{
+			name:         "verify map is read by a lint",
+			changes:      []nativetouch.Change{modified(".claude/skills/verify-slipstream/features/nodes.md")},
+			want:         PR,
+			wantNotInert: []string{".claude/skills/verify-slipstream/features/nodes.md"},
+		},
+		{
 			name:         "rename out of docs",
 			changes:      []nativetouch.Change{{Old: nativetouch.Side{Path: "docs/notes.go"}, New: nativetouch.Side{Path: "internal/notes.go"}}},
 			want:         PR,
