@@ -11,4 +11,4 @@ A Member offered a Plex server signs in to Plex once from SlipStream. SlipStream
 
 - SlipStream keeps a Member's token as long as a share waits for them, with no limit, because no share can be accepted without it.
 - The token coexists with the Member's other Plex sign-ins: the recorded Plex run of 25 November 2026 held two legacy tokens for one account, both working on clients.plex.tv and plex.tv. SlipStream's sign-in never signs the Member out of their own apps.
-- How long plex.tv honours a legacy token, and whether signing it out revokes only that token, is measured by the recorded Plex run on 3 December 2026. Its answer lands here.
+- plex.tv still honoured both legacy tokens eight days after sign-in, on plex.tv and clients.plex.tv, so a share that waits a week for the Admin still finds a working token (recorded Plex run, 3 December 2026). Signing out one token (`DELETE /api/v2/users/signout`, 204) revoked only that token: the account's other legacy token kept working until it was signed out too. Signing out SlipStream's token never signs the Member out of their own apps.
