@@ -54,11 +54,13 @@ releases:
     video: {width: 1920, height: 1080, seconds: 5}
     seeders: 6
     seeded: true
+    advertised_size: 2.1GiB
   - name: Harbor.Lights.2019.1080p.WEB-DL.H264-FKW
     tmdb_id: 9000002
     video: {width: 1920, height: 1080, seconds: 5}
     seeders: 6
     seeded: true
+    advertised_size: 2.1GiB
 tracker:
   interval: 5s
 library:

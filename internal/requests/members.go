@@ -90,7 +90,7 @@ func (s *Requests) useIn(ctx context.Context, r storage.Reader[storage.Library],
 	if err != nil {
 		return MemberUse{}, err
 	}
-	since, _ := WeekOf(s.cfg.Clock(), s.cfg.Zone)
+	since, _ := WeekOf(s.cfg.Clock(), s.cfg.Zone())
 	q := db.New(r)
 	out := MemberUse{AutoApprove: m.AutoApprove, Types: make([]MemberLimit, len(s.cfg.Requestable))}
 	for i, t := range s.cfg.Requestable {

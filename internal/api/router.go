@@ -1,7 +1,6 @@
 package api
 
 import (
-	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -45,8 +44,8 @@ type Services struct {
 	Web            fs.FS
 	TrustedOrigins []Origin
 	TrustedProxies []Proxy
-	// Zone is where a problem's detail writes its times. Nil is time.Local.
-	Zone *time.Location
+	// Zone is where a problem's detail writes its times. Nil is UTC.
+	Zone func() *time.Location
 	// Reconciling is the detail of the reconciling problem: what
 	// Reconciling waits on, read as the refusal is written.
 	Reconciling func(ctx context.Context) (string, error)
@@ -315,7 +314,7 @@ func admitMiddleware[P any](r *Router, level Level[P], fenced, moving bool) func
 	return func(ctx huma.Context, next func(huma.Context)) {
 		req, w := humago.Unwrap(ctx)
 		if until, paused := r.paused(); moving && paused {
-			writeProblem(w, ControllerMoving.until(until).answer(ControllerMoving.Code, cmp.Or(r.services.Zone, time.Local)))
+			writeProblem(w, ControllerMoving.until(until).answer(ControllerMoving.Code, r.zone()))
 			return
 		}
 		if err := r.refusedByClaim(ctx.Context(), level.access); err != nil {
@@ -351,6 +350,13 @@ func admitMiddleware[P any](r *Router, level Level[P], fenced, moving bool) func
 
 // paused is when S50 (Handover)'s pause of this Controller should end,
 // false while it isn't paused.
+func (r *Router) zone() *time.Location {
+	if r.services.Zone == nil {
+		return time.UTC
+	}
+	return r.services.Zone()
+}
+
 func (r *Router) paused() (until time.Time, ok bool) {
 	if r.services.Moving == nil {
 		return time.Time{}, false
@@ -388,8 +394,6 @@ func (r *Router) failure(ctx context.Context, op Op, declared []*Code, err error
 		code, isCode, e = x.code, true, x
 	}
 	switch {
-	case code == NotBuiltYet:
-		return NotBuiltYet.problem()
 	case isCode && slices.Contains(declared, code):
 		if e != nil && e.cause != nil {
 			r.services.Log.Warn("operation "+op.ID+" answered "+code.name, append(attrs, "error", e.cause)...)
@@ -397,7 +401,7 @@ func (r *Router) failure(ctx context.Context, op Op, declared []*Code, err error
 		if code == Reconciling && e == nil {
 			e = r.reconciling(ctx, attrs)
 		}
-		return e.answer(code, cmp.Or(r.services.Zone, time.Local))
+		return e.answer(code, r.zone())
 	case isCode:
 		r.services.Log.Error("operation "+op.ID+" returned undeclared code "+code.name, attrs...)
 	default:

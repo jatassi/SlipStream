@@ -70,7 +70,7 @@ func (n *Node) startHTTP(ctx context.Context, cfg Config, l *Listeners, s surfac
 		Web:            web.Dist,
 		TrustedOrigins: cfg.HTTP.TrustedOrigins,
 		TrustedProxies: cfg.HTTP.TrustedProxies,
-		Zone:           n.zone(),
+		Zone:           n.zone,
 		Reconciling:    surfaceNode{n}.refusal,
 		Superseded:     n.superseded,
 		Moving:         n.moving,

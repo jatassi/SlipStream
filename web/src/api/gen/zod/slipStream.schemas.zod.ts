@@ -6850,7 +6850,7 @@ export type GrabsWorkSearchingOutput = zod.output<typeof GrabsWorkSearching>;
 
 export const HandoverAbandon = zod.object({
   offered: zod.boolean().describe("The Admin may finish the change without the other machine"),
-  since: zod.iso.datetime({ offset: true }).describe("When this machine last heard from the other"),
+  since: zod.iso.datetime({ offset: true }).describe("When this machine last reached the other"),
 });
 
 export type HandoverAbandon = zod.input<typeof HandoverAbandon>;
@@ -6986,7 +6986,7 @@ export const HandoverProgress = zod.object({
   leftSeconds: zod
     .int()
     .exactOptional()
-    .describe("About how long the copy takes still; Admins only, while shipping"),
+    .describe("About how long the copy still takes; Admins only, while shipping"),
   peer: zod.string().describe("The other machine's name"),
   rate: zod.number().exactOptional().describe("Bytes a second; Admins only, while shipping"),
   reason: zod
@@ -7002,6 +7002,7 @@ export const HandoverProgress = zod.object({
     ])
     .exactOptional()
     .describe("Why the change didn't finish; set at aborted and abandoned"),
+  self: zod.string().describe("This machine's name"),
   sent: zod.int().exactOptional().describe("Bytes copied; Admins only, while shipping"),
   side: zod
     .enum(["sender", "receiver"])

@@ -90,27 +90,38 @@ test("the status card counts one torrent and names no Role when it holds none", 
   await expect.element(page.getByText("Seeding 1 torrent.")).toBeVisible();
 });
 
-test("the status card goes back to the app once the Controller answers", async () => {
-  const { router } = renderApp({
+// A Serving Worker answers for itself while its Controller can't be reached,
+// and before its Serving starts, as after it stops being the Controller.
+test.each([
+  {
     path: "/serving",
+    heading: /hasn't been able to reach/u,
     handlers: [
       getGetServingMockHandler({ ...seedbox, since: new Date().toISOString() }),
       http.get("*/api/v1/session", unreachable),
       http.get("*/api/v1/status", unreachable),
     ],
-  });
-  await expect
-    .element(page.getByRole("heading", { name: /hasn't been able to reach/u }))
-    .toBeVisible();
-  worker.use(
-    signedOut,
-    getGetStatusMockHandler({ claim: "controller", passkeys: noPasskeys, startedAt }),
-  );
-  await expect
-    .element(page.getByRole("heading", { name: "Sign in to SlipStream" }), { timeout: 10_000 })
-    .toBeVisible();
-  expect(router.state.location.href).toBe("/sign-in?redirect=%2F");
-});
+  },
+  {
+    path: "/worker",
+    heading: "This Node is a Worker. Manage it from its Controller.",
+    handlers: workerNode,
+  },
+])(
+  "$path goes back to the app once the Controller answers",
+  async ({ path, heading, handlers }) => {
+    const { router } = renderApp({ path, handlers });
+    await expect.element(page.getByRole("heading", { name: heading })).toBeVisible();
+    worker.use(
+      signedOut,
+      getGetStatusMockHandler({ claim: "controller", passkeys: noPasskeys, startedAt }),
+    );
+    await expect
+      .element(page.getByRole("heading", { name: "Sign in to SlipStream" }), { timeout: 10_000 })
+      .toBeVisible();
+    expect(router.state.location.href).toBe("/sign-in?redirect=%2F");
+  },
+);
 
 test("/worker on a Controller with no session goes to sign-in", async () => {
   const { router } = renderApp({ path: "/worker", handlers: [signedOut] });

@@ -1,0 +1,6 @@
+{
+  "from": "home",
+  "to": "nas",
+  "reason": "receiver_refused",
+  "refusal": "version"
+}

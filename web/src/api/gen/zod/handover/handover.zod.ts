@@ -14,7 +14,7 @@ import {
 export const GetHandoverResponse = HandoverProgress;
 
 /**
- * @summary Finish the Controller change without the other machine, once it hasn't been heard from for the wait. This machine restarts as the Controller
+ * @summary Finish the Controller change without the other machine, once it has been out of reach for the whole wait. This machine restarts as the Controller
  */
 export const AbandonHandoverBody = AbandonInputBody;
 

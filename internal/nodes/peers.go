@@ -17,7 +17,9 @@ type Peer struct {
 	Name      string
 	Key       link.Key
 	Addresses []string
-	Removed   bool
+	// Dial is the nodes_dial addresses, also among Addresses.
+	Dial    []string
+	Removed bool
 }
 
 // PeersIn is every Node in rd, removed ones included, as a peer reaches
@@ -52,6 +54,12 @@ func PeersIn(ctx context.Context, rd storage.Reader[file]) (map[ID]Peer, error) 
 	addresses, err := q.ListAddresses(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("list the Nodes' link addresses: %w", err)
+	}
+	for _, d := range dials {
+		if p, ok := out[d.NodeID]; ok && !p.Removed {
+			p.Dial = append(p.Dial, d.Address)
+			out[d.NodeID] = p
+		}
 	}
 	for _, a := range append(dialAddresses(dials), addresses...) {
 		if p, ok := out[a.NodeID]; ok && !p.Removed {

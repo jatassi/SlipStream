@@ -66,7 +66,7 @@ GLOSSARY.md is written for engineers. The person at a screen hasn't read it.
 23. **Write for the screen, not from the definition.** Don't paste a glossary entry into copy. The string says what the person sees and what they can do. "Their cells read missing until they return." becomes "They show as missing until the files are back."
 24. **No code words.** API fields, enum values, state names and task internals stay out of copy: `writeOff`, "reads checking", "unit", "shown", "in step", "guardrail". Name the thing the person sees.
 25. **Standard term, short definition on hover and tap.** A technical state uses the term the rest of the industry uses, such as Direct play, Direct stream, Transcode, Hit and run or Remote path mapping, with a one-sentence definition on hover and tap. Don't swap an industry term for a house one. When rule 7 and a glossary _Avoid_ list disagree, the `_In UI_` line settles it, and it takes the standard word.
-26. **Point only at what exists.** An instruction names a button, page or setting that this build has. If the person can do nothing, say what SlipStream does next (rule 1). "The Controller can't be removed. Hand it over instead." is wrong while Handover isn't built.
+26. **Point only at what exists.** An instruction names a button, page or setting that this build has. If the person can do nothing, say what SlipStream does next (rule 1). "The library is empty. Add your movies from Radarr." is wrong while adding movies from Radarr isn't built.
 27. **A Go error never reaches a person on its own.** A problem detail, toast or Health item is a sentence written for it. `err.Error()` goes to the log. "TMDB: didn't respond: dial tcp: ..." becomes "TMDB isn't responding. SlipStream retries automatically."
 
 ## Patterns from longer prose
@@ -111,7 +111,7 @@ Help text, settings descriptions and OpenAPI docs run long enough to pick up the
 | That Node doesn't hold Downloading. | That Node doesn't have the Downloading Role. | 21 |
 | 2 torrents owe seeding. | 2 torrents need more seeding. | 21 |
 | Announce error | Tracker error | 25 |
-| The Controller can't be removed. Hand it over instead. | The Controller can't be removed. | 26 |
+| The library is empty. Add your movies from Radarr. | The library is empty. | 26 |
 | Couldn't refresh the metadata of Heat. TMDB: didn't respond: dial tcp: lookup api.themoviedb.org: no such host | Couldn't refresh the metadata of Heat. TMDB isn't responding. SlipStream retries automatically. | 27 |
 
 ## Reviewing

@@ -92,7 +92,7 @@ func newHealthWorld(t *testing.T) *healthWorld {
 		Changed:   discard[indexers.Changed]{}, Status: discard[indexers.StatusChanged]{}, Settings: discard[indexers.SettingsChanged]{},
 		Trackers: discard[indexers.TrackerChanged]{},
 		Timings:  indexers.Timings{Job: 2 * time.Minute, Poll: time.Second, Limited: time.Minute, Ladder: []time.Duration{time.Minute, time.Hour}},
-		Zone:     time.UTC, Log: slog.New(slog.DiscardHandler),
+		Zone:     func() *time.Location { return time.UTC }, Log: slog.New(slog.DiscardHandler),
 	})
 	return w
 }

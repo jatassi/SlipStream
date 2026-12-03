@@ -423,7 +423,7 @@ func TestAPausedFrontAnswers(t *testing.T) {
 		const abandonAfter = 30 * time.Minute
 		until := time.Now().Add(2 * time.Minute)
 		moving := func(retryAfter string) string {
-			return fmt.Sprintf(`503 %s {"status":503,"code":"controller_moving","title":"SlipStream is restarting on another machine. Try again in about 2 minutes.","detail":"Try again at %s.","until":"%s"}`+"\n",
+			return fmt.Sprintf(`503 %s {"status":503,"code":"controller_moving","title":"SlipStream is restarting on another machine","detail":"Try again at %s.","until":"%s"}`+"\n",
 				retryAfter, api.TimeWords(until, time.Now(), time.Local), until.UTC().Format(time.RFC3339))
 		}
 		unreachable := `503  {"status":503,"code":"controller_unreachable","title":"The Controller can't be reached"}` + "\n"

@@ -82,7 +82,7 @@ type Config struct {
 	Catalog []Task
 	Roster  Roster
 	// Zone is where the Maintenance window's wall-clock times are kept.
-	Zone       *time.Location
+	Zone       func() *time.Location
 	Rand       *rand.Rand
 	Hub        Hub
 	Changed    ChangedPublisher

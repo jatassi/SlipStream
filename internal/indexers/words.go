@@ -213,9 +213,9 @@ func (x *Indexers) inZone(t time.Time) time.Time { return t.In(x.zone()) }
 
 func (x *Indexers) zone() *time.Location {
 	if x.cfg.Zone == nil {
-		return time.Local
+		return time.UTC
 	}
-	return x.cfg.Zone
+	return x.cfg.Zone()
 }
 
 // stoppedWords is a stop in words, as the Indexer's status: %[1]s is the

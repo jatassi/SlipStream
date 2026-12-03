@@ -46,8 +46,12 @@ type pinOffData struct {
 
 type emailChangedData struct{ NewEmail string }
 
-func when(t time.Time) string {
-	return t.In(time.Local).Format("Monday, January 2, 2006 at 3:04 PM MST")
+func (s *Service) when(t time.Time) string {
+	zone := time.UTC
+	if s.zone != nil {
+		zone = s.zone()
+	}
+	return t.In(zone).Format("Monday, January 2, 2006 at 3:04 PM MST")
 }
 
 func orYourAdmin(name string) string {

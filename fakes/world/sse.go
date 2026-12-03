@@ -15,7 +15,6 @@ import (
 	"sync"
 
 	"github.com/jatassi/slipstream/fakes/events"
-	"github.com/jatassi/slipstream/fakes/scenario"
 	"github.com/jatassi/slipstream/internal/identity"
 )
 
@@ -54,10 +53,10 @@ const sessionEnded = "live.session-ended"
 // credentials are what an identity signs in with.
 type credentials struct{ email, pin string }
 
-// CaptureSSE signs in to the Node node, the Controller when node is
-// empty, once as the manifest identity as, admin or a Member's email,
-// opens its event stream and appends each message as an sse.message
-// record until the run stops. A stream that ends opens again, with the
+// CaptureSSE signs in to the Node node, the one that claims Controller
+// when node is empty, once as the manifest identity as, admin or a
+// Member's email, opens its event stream and appends each message as an
+// sse.message record until the run stops. A stream that ends opens again, with the
 // last id it read, on the Node's next node.ready; live.session-ended ends
 // the capture.
 func (r *Run) CaptureSSE(ctx context.Context, as, node string) (events.Record, error) {
@@ -66,9 +65,9 @@ func (r *Run) CaptureSSE(ctx context.Context, as, node string) (events.Record, e
 	if !ok {
 		return events.Record{}, fmt.Errorf("the manifest holds no identity %s", as)
 	}
-	i := slices.IndexFunc(m.Nodes, func(n Node) bool { return n.Name == node || node == "" && n.Setup == scenario.SetupController })
+	i := slices.IndexFunc(m.Nodes, func(n Node) bool { return n.Name == node || node == "" && n.Claim == ClaimController })
 	if i < 0 {
-		return events.Record{}, fmt.Errorf("the run has no node %s", cmp.Or(node, "set up as the Controller"))
+		return events.Record{}, fmt.Errorf("the run has no node %s", cmp.Or(node, "that claims Controller"))
 	}
 	return r.captureSSE(ctx, as, who, m.Nodes[i])
 }

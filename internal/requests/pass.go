@@ -131,11 +131,11 @@ func (s *Requests) derive(ctx context.Context, r storage.Reader[storage.Library]
 	if err != nil {
 		return derived{}, err
 	}
-	now := s.cfg.Clock()
+	now, zone := s.cfg.Clock(), s.cfg.Zone()
 	rows := make([]*Row, len(all))
 	var downloads []grabs.GrabID
 	for i, st := range all {
-		rows[i] = rowOf(st, names, ready, reconciles, now, delayed, s.cfg.Zone)
+		rows[i] = rowOf(st, names, ready, reconciles, now, delayed, zone)
 		for _, g := range rows[i].Reading.Downloads {
 			downloads = append(downloads, grabs.GrabID{UUID: g})
 		}

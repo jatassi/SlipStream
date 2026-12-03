@@ -89,7 +89,7 @@ func claim(t *testing.T, lib *storage.DB[storage.Library], svc *identity.Service
 	if err != nil {
 		t.Fatal(err)
 	}
-	r := api.NewRouter(api.Services{Node: identitytest.Controller{Node: identitytest.Node{Service: svc}}, Gate: gate, Web: fstest.MapFS{"index.html": {Data: []byte("<!doctype html>")}}, Zone: zone, Log: log})
+	r := api.NewRouter(api.Services{Node: identitytest.Controller{Node: identitytest.Node{Service: svc}}, Gate: gate, Web: fstest.MapFS{"index.html": {Data: []byte("<!doctype html>")}}, Zone: func() *time.Location { return zone }, Log: log})
 	routes(r)
 	return &Owner{handler: r.Handler(), apiKey: identitytest.APIKey(t, lib), session: admin.Cookie, Log: logged}
 }

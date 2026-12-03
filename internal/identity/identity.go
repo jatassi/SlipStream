@@ -80,6 +80,8 @@ type Config struct {
 	// those that go out after the response.
 	Mail   mail.Sender
 	Outbox *mail.Outbox
+	// Zone is where emails write their times: node.zone. Nil is UTC.
+	Zone func() *time.Location
 }
 
 type Service struct {
@@ -99,6 +101,7 @@ type Service struct {
 	limiter    *limiter
 	ceremonies *passkey.Ceremonies
 	granter    atomic.Pointer[Granter]
+	zone       func() *time.Location
 }
 
 // New builds the dummy hash an unknown email verifies against. It reads no
@@ -119,6 +122,7 @@ func New(ctx context.Context, cfg Config) (*Service, error) {
 		shadow:     newShadowLedger(),
 		limiter:    newLimiter(),
 		ceremonies: passkey.NewCeremonies(),
+		zone:       cfg.Zone,
 	}
 	var err error
 	if s.dummy, err = s.pins.hash(ctx, PIN{digits: "0000"}); err != nil {

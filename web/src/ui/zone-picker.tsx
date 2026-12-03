@@ -24,10 +24,9 @@ const page = 8;
 const zones: readonly string[] = Intl.supportedValuesOf("timeZone");
 
 /** The words for "", the Controller's own clock, whose zone is clock. */
-export const clockWords = (clock: string) => `Use this Controller's clock (${clock})`;
+const clockWords = (clock: string) => `Use this Controller's clock (${clock})`;
 
-const zoneWords = (clock: string, zone: string) =>
-  zone === "" ? clockWords(clock) : zone.replaceAll("_", " ");
+const zoneWords = (own: string, zone: string) => (zone === "" ? own : zone.replaceAll("_", " "));
 
 /** The rows a query shows: the clock first, then every zone whose name holds it. */
 function rowsFor(query: string): readonly string[] {
@@ -97,7 +96,7 @@ function usePicking(rows: readonly string[], value: string, onPick: (zone: strin
 function Rows({
   listId,
   label,
-  clock,
+  own,
   rows,
   active,
   query,
@@ -105,7 +104,7 @@ function Rows({
 }: {
   listId: string;
   label: string;
-  clock: string;
+  own: string;
   rows: readonly string[];
   active: number;
   query: string;
@@ -113,7 +112,7 @@ function Rows({
 }) {
   return (
     <div className="flex h-[min(50vh,360px)] flex-col overflow-hidden rounded-card bg-lift-content">
-      {rows.length === 1 && <Empty look="row">{`No time zone matches ${query.trim()}.`}</Empty>}
+      {rows.length === 1 && <Empty look="row">{`No time zone matches "${query.trim()}".`}</Empty>}
       <VirtualListbox
         id={listId}
         label={label}
@@ -131,7 +130,7 @@ function Rows({
           <span
             className={`flex min-h-9 items-center px-3 text-body ${isActive ? "bg-hover" : ""}`}
           >
-            {zoneWords(clock, zone)}
+            {zoneWords(own, zone)}
           </span>
         )}
       />
@@ -142,12 +141,12 @@ function Rows({
 /** The search and the zones under it. Focus stays in the search. */
 function Picking({
   label,
-  clock,
+  own,
   value,
   onPick,
 }: {
   label: string;
-  clock: string;
+  own: string;
   value: string;
   onPick: (zone: string) => void;
 }) {
@@ -158,7 +157,7 @@ function Picking({
   return (
     <div className="flex flex-col gap-3">
       <Search
-        label={`Search the time zones for ${label}`}
+        label="Search the time zones"
         listId={listId}
         active={active}
         query={query}
@@ -171,7 +170,7 @@ function Picking({
       <Rows
         listId={listId}
         label={label}
-        clock={clock}
+        own={own}
         rows={rows}
         active={active}
         query={query}
@@ -188,14 +187,14 @@ function Picking({
  */
 export function ZonePicker({
   label,
-  clock,
+  own,
   value,
   disabled,
   onChange,
 }: {
   label: string;
-  /** The abbreviation of the Controller's clock's zone, such as UTC. */
-  clock: string;
+  /** The first row's words, which pick "" for the Controller's own clock. */
+  own: string;
   value: string;
   disabled: boolean;
   onChange: (zone: string) => void;
@@ -206,11 +205,11 @@ export function ZonePicker({
     onChange(zone);
   };
   const trigger = (
-    <Button disabled={disabled} aria-label={`${label}: ${zoneWords(clock, value)}`}>
-      {zoneWords(clock, value)}
+    <Button disabled={disabled} aria-label={`${label}: ${zoneWords(own, value)}`}>
+      {zoneWords(own, value)}
     </Button>
   );
-  const picking = <Picking label={label} clock={clock} value={value} onPick={pick} />;
+  const picking = <Picking label={label} own={own} value={value} onPick={pick} />;
   return useShell() === "phone" ? (
     <Sheet fill trigger={trigger} title={label} open={open} onOpenChange={setOpen}>
       {picking}
@@ -226,7 +225,7 @@ function ZoneControl({ field, busy, disabled, submit }: ControlProps<"zone">) {
   return (
     <ZonePicker
       label={field.label}
-      clock={field.clock}
+      own={clockWords(field.clock)}
       value={field.value}
       disabled={disabled || busy}
       onChange={(zone) => {
@@ -239,7 +238,7 @@ function ZoneControl({ field, busy, disabled, submit }: ControlProps<"zone">) {
 }
 
 export const zoneKind: Kind<"zone"> = {
-  words: (field) => zoneWords(field.clock, field.value),
-  hints: (field) => [defaultHint(field, zoneWords(field.clock, field.default))],
+  words: (field) => zoneWords(clockWords(field.clock), field.value),
+  hints: (field) => [defaultHint(field, zoneWords(clockWords(field.clock), field.default))],
   Control: ZoneControl,
 };

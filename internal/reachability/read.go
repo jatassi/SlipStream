@@ -84,7 +84,7 @@ func (r *Reachability) RemoteAccess(ctx context.Context, _ identity.Admin) (Page
 	if err != nil {
 		return Page{}, err
 	}
-	p := Page{Words: r.words(named), Zone: r.cfg.Zone, Routes: r.routes(in.wanted, in.origins, in.results, in.addr)}
+	p := Page{Words: r.words(named), Zone: r.cfg.Zone(), Routes: r.routes(in.wanted, in.origins, in.results, in.addr)}
 	var judged []judge.Judged
 	for _, rt := range p.Routes {
 		if rt.Judged {

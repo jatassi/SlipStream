@@ -11583,7 +11583,7 @@
             "type": "boolean"
           },
           "since": {
-            "description": "When this machine last heard from the other",
+            "description": "When this machine last reached the other",
             "format": "date-time",
             "type": "string"
           }
@@ -11794,7 +11794,7 @@
             "type": "string"
           },
           "leftSeconds": {
-            "description": "About how long the copy takes still; Admins only, while shipping",
+            "description": "About how long the copy still takes; Admins only, while shipping",
             "format": "int64",
             "type": "integer"
           },
@@ -11819,6 +11819,10 @@
               "crashed",
               "abandoned"
             ],
+            "type": "string"
+          },
+          "self": {
+            "description": "This machine's name",
             "type": "string"
           },
           "sent": {
@@ -11868,6 +11872,7 @@
           "side",
           "stage",
           "peer",
+          "self",
           "until",
           "abandon"
         ],
@@ -69919,7 +69924,7 @@
             ]
           }
         ],
-        "summary": "Finish the Controller change without the other machine, once it hasn't been heard from for the wait. This machine restarts as the Controller",
+        "summary": "Finish the Controller change without the other machine, once it has been out of reach for the whole wait. This machine restarts as the Controller",
         "tags": [
           "handover"
         ],

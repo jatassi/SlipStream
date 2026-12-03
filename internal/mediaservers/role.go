@@ -99,7 +99,7 @@ type Config struct {
 	// session is detached.
 	Facts func(node role.NodeID) (*msv1.Facts, bool)
 	// Zone is the Controller's, for the times copy names.
-	Zone *time.Location
+	Zone func() *time.Location
 	Log  *slog.Logger
 	// Mail sends the Member emails whose outcome the caller waits for, and
 	// Outbox those to the Admins that go out after the response.

@@ -20,6 +20,7 @@ import (
 	"github.com/jatassi/slipstream/internal/backups/archive"
 	"github.com/jatassi/slipstream/internal/certificates"
 	"github.com/jatassi/slipstream/internal/handover"
+	"github.com/jatassi/slipstream/internal/history/entry"
 	"github.com/jatassi/slipstream/internal/lifecycle"
 	"github.com/jatassi/slipstream/internal/link"
 	"github.com/jatassi/slipstream/internal/mediaservers"
@@ -124,7 +125,7 @@ func restarted(d lifecycle.Dir, op *lifecycle.Handover, st handover.Start) (*lif
 	}
 	next.Send, next.At = &snd, time.Now()
 	if err := d.Advance(&next); err != nil {
-		return nil, fmt.Errorf("write the handover record at %s: %w", st.Send, err)
+		return nil, fmt.Errorf("write the Controller change record at %s: %w", st.Send, err)
 	}
 	return &next, nil
 }
@@ -292,8 +293,7 @@ func (n *Node) handoverConfig(self role.NodeID, dispatch *rpc.Dispatch, cluster 
 			Mail:        noMailSettings,
 			Zone:        n.zone,
 		},
-		Write:   n.handoverWrite,
-		Release: n.releaseWrite,
+		Write: n.handoverWrite,
 		Index: func(home backups.HandoverHome) error {
 			l, err := backups.ReadStagedIndex(dataDir)
 			if err != nil {
@@ -394,7 +394,11 @@ func frozenMembers(ctx context.Context, db *storage.DB[storage.Library]) ([]hand
 		if err != nil {
 			return nil, err
 		}
-		out = append(out, handover.Member{ID: id, Name: p.Name, Key: p.Key, Address: addrs})
+		dial, err := addressesOf(p.Dial)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, handover.Member{ID: id, Name: p.Name, Key: p.Key, Address: addrs, Dial: dial})
 	}
 	return out, nil
 }
@@ -446,14 +450,6 @@ func (n *Node) handoverWrite(ctx context.Context, op *lifecycle.Handover) error 
 	})
 }
 
-// releaseWrite is home's abort Write: the stamp (id, failed), once.
-func (n *Node) releaseWrite(ctx context.Context, op *lifecycle.Handover) error {
-	return n.lib.Load().db.Write(ctx, func(ctx context.Context, tx *storage.Tx[storage.Library]) error {
-		_, err := nodes.ReleaseWrite(ctx, tx, op.ID)
-		return err
-	})
-}
-
 // controlHandover is the running Controller's S50 (Handover) service: the
 // preview's and Start's reads, the following pushes, and the stamp that
 // says this Controller runs the library.
@@ -470,13 +466,25 @@ type controlHandover struct {
 	upgrader *updates.Updates
 	certs    *certificates.Certificates
 	owed     *owedLists
+	// history records the change's rows, registered before the catalog
+	// seals.
+	history entry.Recorder
 }
 
 func (c controlHandover) service() *handover.Service {
 	cfg := c.n.handoverConfig(c.side.Self(), c.dispatch, c.cluster)
 	cfg.Gather = c.gatherers()
+	cfg.Release = c.releaseWrite
 	cfg.Stamp = func(ctx context.Context) (handover.Stamp, error) { return stampIn(ctx, c.lib.db) }
 	return handover.New(cfg)
+}
+
+// releaseWrite is home's abort Write: the stamp (id, failed) and its
+// History row, once.
+func (c controlHandover) releaseWrite(ctx context.Context, op *lifecycle.Handover) error {
+	return c.lib.db.Write(ctx, func(ctx context.Context, tx *storage.Tx[storage.Library]) error {
+		return releaseIn(ctx, tx, c.history, op)
+	})
 }
 
 func (c controlHandover) gatherers() handover.Gatherers {
@@ -596,8 +604,11 @@ func (c controlHandover) pairRate(ctx context.Context, a, b role.NodeID) (float6
 	return rate, err == nil && rate > 0
 }
 
-// reachable is whether from connects to any of to's addresses.
+// reachable is whether from connects to any of to's addresses within
+// timings.nodes.reach, as the Nodes reach test bounds each of its own.
 func (c controlHandover) reachable(ctx context.Context, from role.NodeID, to link.Addresses) bool {
+	ctx, cancel := context.WithTimeout(ctx, c.n.cfg.Timings.Nodes.Reach)
+	defer cancel()
 	for _, a := range to.All() {
 		r, err := c.systems.Reach(ctx, from, nodesystem.Target{Host: a.Addr().String(), Port: a.Port()})
 		if err == nil && r.OK {
@@ -674,13 +685,13 @@ func (c controlHandover) viaPairs(ctx context.Context, target role.NodeID) ([]ha
 // pushes, the owed lists, and the Release a start after an abort runs.
 func (c controlHandover) run(moving *handover.Service) {
 	n := c.n
-	n.claimed.Go("handover followers", moving.Followers().Run)
-	n.claimed.Go("handover following", c.runFollowing)
+	n.claimed.Go("controller change followers", moving.Followers().Run)
+	n.claimed.Go("controller change following", c.runFollowing)
 	if n.handoverStart.Run != handover.RunRelease {
 		return
 	}
 	released := moving.Released(n.handoverOp)
-	n.claimed.Go("handover release", func(ctx context.Context) error {
+	n.claimed.Go("controller change release", func(ctx context.Context) error {
 		if err := released.Run(ctx); err != nil {
 			return err
 		}

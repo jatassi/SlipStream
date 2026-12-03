@@ -24,7 +24,7 @@ type TypeCount struct {
 // Usage is each Account with a Request approved automatically this week,
 // by Content Type.
 func (s *Requests) Usage(ctx context.Context, _ identity.Admin) ([]AccountUse, error) {
-	since, _ := WeekOf(s.cfg.Clock(), s.cfg.Zone)
+	since, _ := WeekOf(s.cfg.Clock(), s.cfg.Zone())
 	var rows []db.UsageSinceRow
 	err := s.cfg.Library.Read(ctx, func(ctx context.Context, r storage.Reader[storage.Library]) error {
 		var err error

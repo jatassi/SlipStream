@@ -435,3 +435,49 @@ func TestADestinationWarnsWhenItsCopiesFailOrGoStale(t *testing.T) {
 		t.Fatalf("an offline destination reads %+v", a)
 	}
 }
+
+// TestTheBackupBeforeAChangeIsPulledOnce: on the new Controller, the
+// Backup taken before the change comes back from the old Controller's
+// Backups folder, alone and once, whatever starts ask for it.
+func TestTheBackupBeforeAChangeIsPulledOnce(t *testing.T) {
+	const id = "00112233445566778899aabbccddeeff"
+	w := newWorld(t)
+	w.opened("2.1.0")
+	older := w.taken(archive.Scheduled)
+	before := w.taken(archive.BeforeHandover)
+	good, err := os.ReadFile(w.backups.Path(before))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := w.eng.Index().Update(func(l *backups.Ledger) error {
+		*l = backups.HandoverIndex(*l, backups.HandoverHome{Node: w.vps, Folder: vpsFolder, Dest: backups.DestinationOf(id), At: w.now()}, w.home, w.folder)
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	for _, e := range []backups.Entry{older, before} {
+		if err := os.Remove(w.backups.Path(e)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for range 2 {
+		if err := w.backups.PullHandover(t.Context(), id); err != nil {
+			t.Fatal(err)
+		}
+	}
+	tr := w.only()
+	if tr.Source != w.vps || len(tr.Files) != 1 || tr.Files[0].Name != before.Name.String() {
+		t.Fatalf("the pull runs from %v with %+v, want %s from vps", tr.Source, tr.Files, before.Name)
+	}
+	if err := os.WriteFile(w.backups.Path(before), good, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	w.arrive(w.home, tr)
+	w.settle()
+	if err := w.backups.PullHandover(t.Context(), id); err != nil {
+		t.Fatal(err)
+	}
+	if got, old, rs := w.entry(before.ID), w.entry(older.ID), w.records(); !got.Local || old.Local || len(rs) != 0 {
+		t.Fatalf("the Backup before the change is Local %v, the older one %v, with %d Transfers left", got.Local, old.Local, len(rs))
+	}
+}

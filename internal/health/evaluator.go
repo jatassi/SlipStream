@@ -45,7 +45,7 @@ type Config struct {
 	// Transitions, when set, takes each evaluation's transitions inside
 	// the Write that records them, so each is seen exactly once.
 	Transitions func(ctx context.Context, tx *storage.Tx[file], ts []Transition) error
-	Zone        *time.Location
+	Zone        func() *time.Location
 	Timings     Timings
 	Log         *slog.Logger
 }

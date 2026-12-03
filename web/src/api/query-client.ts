@@ -11,12 +11,17 @@ import { UnreachableError, isProblem } from "./errors";
 
 const unreachableRetries = 2;
 
-export function createQueryClient(onSignedOut: () => void, onSuperseded?: () => void): QueryClient {
+/** Where a read that answers one of these problems sends the tab. */
+export type Regates = { readonly superseded?: () => void; readonly moving?: () => void };
+
+export function createQueryClient(onSignedOut: () => void, regates: Regates = {}): QueryClient {
   const onError = (error: unknown) => {
     if (isProblem(error, "signed_out")) {
       onSignedOut();
     } else if (isProblem(error, "superseded")) {
-      onSuperseded?.();
+      regates.superseded?.();
+    } else if (isProblem(error, "controller_moving")) {
+      regates.moving?.();
     }
   };
   return new QueryClient({

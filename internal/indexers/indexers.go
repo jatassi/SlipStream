@@ -406,8 +406,8 @@ type Config struct {
 	// RSS is RSS sync's cadence and whether it is on, read in r. Nil is
 	// off, so RSS sync keeps no slots of any search limit.
 	RSS func(ctx context.Context, r storage.Reader[file]) (every time.Duration, on bool, err error)
-	// Zone is the zone of the times inside sentences.
-	Zone *time.Location
+	// Zone is the zone of the times inside sentences. Nil is UTC.
+	Zone func() *time.Location
 	Log  *slog.Logger
 }
 

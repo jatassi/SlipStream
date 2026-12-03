@@ -11,12 +11,18 @@ function Zone({ from }: { from: string }) {
   return (
     <>
       <output>Chose {zone === "" ? "the clock" : zone}</output>
-      <ZonePicker label="Time zone" clock="UTC" value={zone} disabled={false} onChange={setZone} />
+      <ZonePicker
+        label="Time zone"
+        own="Use this Controller's clock (UTC)"
+        value={zone}
+        disabled={false}
+        onChange={setZone}
+      />
     </>
   );
 }
 
-const search = () => page.getByRole("combobox", { name: "Search the time zones for Time zone" });
+const search = () => page.getByRole("combobox", { name: "Search the time zones" });
 
 test.each(["desktop", "phone"] satisfies ShellKind[])(
   "in the %s shell a search narrows the zones and the keyboard picks one",

@@ -18,7 +18,7 @@ export const triggerWords: { readonly [T in BackupsBackupTrigger]: string } = {
   update: "Before an update",
   "before-restore": "Before a restore",
   "before-import": "Automatic",
-  "before-handover": "Automatic",
+  "before-handover": "Before changing the Controller",
   superseded: "Before a wipe",
   restored: "Restored from a file",
 };

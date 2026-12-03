@@ -131,7 +131,7 @@ func (b *Backups) HealthSource() health.Source {
 		}
 		online := func(id role.NodeID) bool { _, ok := b.cfg.Roster(id); return ok }
 		a := b.DestinationHealth(now, within, names, online)
-		item, next := controllerHealth(l, now, within, b.cfg.Zone)
+		item, next := controllerHealth(l, now, within, b.cfg.Zone())
 		if item != nil {
 			a.Items = append([]health.Item{*item}, a.Items...)
 		}

@@ -9,7 +9,6 @@ import (
 
 	"github.com/jatassi/slipstream/internal/api"
 	"github.com/jatassi/slipstream/internal/handover"
-	"github.com/jatassi/slipstream/internal/identity"
 	"github.com/jatassi/slipstream/internal/role"
 )
 
@@ -30,7 +29,7 @@ type Node interface {
 
 var (
 	Refused        = api.NewCarrying[refusal](http.StatusConflict, "handover_refused", "That Node can't become the Controller now", "refusal")
-	Committed      = api.NewCode(http.StatusConflict, "handover_committed", "The change can't be canceled now, because it's committed")
+	Committed      = api.NewCode(http.StatusConflict, "handover_committed", "The change can't be canceled after the library is copied")
 	NotAbandonable = api.NewCode(http.StatusConflict, "handover_not_abandonable", "Making this Node the Controller isn't available now")
 	TypedMismatch  = api.NewCode(http.StatusUnprocessableEntity, "typed_mismatch", "The text you typed doesn't match")
 	NotRunning     = api.NewCode(http.StatusNotFound, "handover_not_running", "No Controller change is running")
@@ -117,7 +116,7 @@ type started struct {
 type startedOutput struct{ Body started }
 
 type abandon struct {
-	Since   time.Time `json:"since" doc:"When this machine last heard from the other"`
+	Since   time.Time `json:"since" doc:"When this machine last reached the other"`
 	Offered bool      `json:"offered" doc:"The Admin may finish the change without the other machine"`
 }
 
@@ -126,10 +125,11 @@ type progress struct {
 	Side        string    `json:"side" enum:"sender,receiver" doc:"sender is the Controller giving the library, receiver the Node taking it"`
 	Stage       string    `json:"stage" enum:"pausing,freezing,shipping,committed,stepping-down,aborted,abandoned,receiving,staged,swapping,swapped,going,swapping-back"`
 	Peer        string    `json:"peer" doc:"The other machine's name"`
+	Self        string    `json:"self" doc:"This machine's name"`
 	Sent        int64     `json:"sent,omitempty" doc:"Bytes copied; Admins only, while shipping"`
 	Total       int64     `json:"total,omitempty" doc:"Bytes to copy; Admins only, while shipping"`
 	Rate        float64   `json:"rate,omitempty" doc:"Bytes a second; Admins only, while shipping"`
-	LeftSeconds int64     `json:"leftSeconds,omitempty" doc:"About how long the copy takes still; Admins only, while shipping"`
+	LeftSeconds int64     `json:"leftSeconds,omitempty" doc:"About how long the copy still takes; Admins only, while shipping"`
 	Until       time.Time `json:"until" doc:"When the pause should end"`
 	Abandon     abandon   `json:"abandon"`
 	Reason      string    `json:"reason,omitempty" enum:"canceled,stalled,backup_failed,receiver_refused,receiver_restarted,staging_failed,crashed,abandoned" doc:"Why the change didn't finish; set at aborted and abandoned"`
@@ -143,9 +143,9 @@ type abandonInput struct {
 	}
 }
 
-// Routes registers the five operations. Each one answers not_built_yet
-// until the lane that builds it gives it a body.
-func Routes(r *api.Router, _ Node) {
+// Routes registers the five operations.
+func Routes(r *api.Router, n Node) {
+	h := handlers{n}
 	o := r.Owner("handover", api.Confirmed)
 	api.Register(o, api.Admin, api.Op{
 		ID:      "getHandoverPreview",
@@ -154,9 +154,7 @@ func Routes(r *api.Router, _ Node) {
 		Summary: "Check whether a Worker can become the Controller, and what changes if it does",
 		Status:  http.StatusOK,
 		Errors:  []*api.Code{nodeNotFound},
-	}, func(context.Context, identity.Admin, *idInput) (*previewOutput, error) {
-		return nil, api.NotBuiltYet
-	})
+	}, h.preview)
 	api.Register(o, api.ReconfirmedSession, api.Op{
 		ID:      "startHandover",
 		Method:  http.MethodPost,
@@ -164,9 +162,7 @@ func Routes(r *api.Router, _ Node) {
 		Summary: "Make a Worker the Controller. The Controller pauses and restarts to copy the library to it",
 		Status:  http.StatusAccepted,
 		Errors:  []*api.Code{api.LifecycleBusy, Refused.Code, nodeNotFound},
-	}, func(context.Context, identity.Admin, *startInput) (*startedOutput, error) {
-		return nil, api.NotBuiltYet
-	})
+	}, h.start)
 	api.Register(o, api.Confirmed, api.Op{
 		ID:          "getHandover",
 		Method:      http.MethodGet,
@@ -175,9 +171,7 @@ func Routes(r *api.Router, _ Node) {
 		Status:      http.StatusOK,
 		Errors:      []*api.Code{NotRunning},
 		WhileMoving: true,
-	}, func(context.Context, identity.Account, *struct{}) (*progressOutput, error) {
-		return nil, api.NotBuiltYet
-	})
+	}, h.progress)
 	api.Register(o, api.ReconfirmedSession, api.Op{
 		ID:          "cancelHandover",
 		Method:      http.MethodPost,
@@ -186,18 +180,14 @@ func Routes(r *api.Router, _ Node) {
 		Status:      http.StatusAccepted,
 		Errors:      []*api.Code{Committed, NotRunning},
 		WhileMoving: true,
-	}, func(context.Context, identity.Admin, *struct{}) (*struct{}, error) {
-		return nil, api.NotBuiltYet
-	})
+	}, h.cancel)
 	api.Register(o, api.ReconfirmedSession, api.Op{
 		ID:          "abandonHandover",
 		Method:      http.MethodPost,
 		Path:        "/handover/abandon",
-		Summary:     "Finish the Controller change without the other machine, once it hasn't been heard from for the wait. This machine restarts as the Controller",
+		Summary:     "Finish the Controller change without the other machine, once it has been out of reach for the whole wait. This machine restarts as the Controller",
 		Status:      http.StatusAccepted,
 		Errors:      []*api.Code{NotAbandonable, TypedMismatch, NotRunning},
 		WhileMoving: true,
-	}, func(context.Context, identity.Admin, *abandonInput) (*struct{}, error) {
-		return nil, api.NotBuiltYet
-	})
+	}, h.abandon)
 }

@@ -24,13 +24,13 @@ func (*Handover) name() string { return "handover" }
 func (h *Handover) check() error {
 	switch {
 	case h.Send != nil && h.Receive != nil:
-		return errors.New("a handover record with both a send and a receive")
+		return errors.New("a Controller change record with both a sending and a receiving side")
 	case h.Send != nil:
 		return h.Send.check()
 	case h.Receive != nil:
 		return h.Receive.check()
 	}
-	return errors.New("a handover record with neither a send nor a receive")
+	return errors.New("a Controller change record with neither a sending nor a receiving side")
 }
 
 // Peer is the other machine of the change. Ids and keys are text and bytes
@@ -107,18 +107,18 @@ func (s *Send) check() error {
 	case SendPausing, SendFreezing, SendShipping:
 	case SendCommitted, SendSteppingDown:
 		if s.Commit == nil {
-			return fmt.Errorf("a handover send at %s with no commit", s.Stage)
+			return fmt.Errorf("the sending side of a Controller change at %s with no commit", s.Stage)
 		}
 	case SendAborted, SendAbandoned:
 		if !reasons[s.Reason] {
-			return fmt.Errorf("a handover send at %s with reason %q", s.Stage, s.Reason)
+			return fmt.Errorf("the sending side of a Controller change at %s with reason %q", s.Stage, s.Reason)
 		}
 		return nil
 	default:
-		return fmt.Errorf("handover send stage %q", s.Stage)
+		return fmt.Errorf("the sending side of a Controller change at stage %q", s.Stage)
 	}
 	if s.Reason != "" {
-		return fmt.Errorf("a handover send at %s with reason %q", s.Stage, s.Reason)
+		return fmt.Errorf("the sending side of a Controller change at %s with reason %q", s.Stage, s.Reason)
 	}
 	return nil
 }
@@ -170,11 +170,11 @@ func (r *Receive) check() error {
 		return nil
 	case ReceiveSwapping, ReceiveSwapped, ReceiveGoing, ReceiveSwappingBack:
 		if r.Generation == 0 {
-			return fmt.Errorf("a handover receive at %s with no generation", r.Stage)
+			return fmt.Errorf("the receiving side of a Controller change at %s with no generation", r.Stage)
 		}
 		return nil
 	}
-	return fmt.Errorf("handover receive stage %q", r.Stage)
+	return fmt.Errorf("the receiving side of a Controller change at stage %q", r.Stage)
 }
 
 // Reason is why a change didn't finish, kept until History records it.

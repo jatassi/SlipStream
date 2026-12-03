@@ -75,7 +75,12 @@ export const backupSettings: BackupsBackupSettings = {
   settings: [
     days("tasks.backup.cadence", "Back up every", 1, 7),
     days("backups.keepScheduled", "Keep scheduled Backups for", 28, 3650),
-    count("backups.keepEach", "Keep the newest Backups taken before updates and restores", 5, 100),
+    count(
+      "backups.keepEach",
+      "Keep the newest Backups taken before updates, restores and Controller changes",
+      5,
+      100,
+    ),
     count("backups.warnAfter", "Warn after this many missed Backups", 2, 30),
     {
       ...days("backups.copyWaitLimit", "Let a copy wait for downloads for up to", 1, 7),

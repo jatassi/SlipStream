@@ -40,7 +40,7 @@ type Config struct {
 	// portal's local port.
 	WebPort func() uint16
 	Timings Timings
-	Zone    *time.Location
+	Zone    func() *time.Location
 	Changed live.AdminPublisher[Changed]
 	Now     func() time.Time
 	Relay   RelaySource

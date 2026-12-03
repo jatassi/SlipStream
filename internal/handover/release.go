@@ -30,7 +30,7 @@ func (r *Release) Run(ctx context.Context) error {
 		_, err = c.Discard(ctx, &handoverv1.DiscardRequest{Id: r.op.ID})
 	}
 	if err != nil {
-		r.svc.cfg.Log.Warn("couldn't tell the other Node the Controller change ended", "stage", r.op.Send.Stage, "err", err)
+		r.svc.cfg.Log.Warn("couldn't report the end of the Controller change to the other Node", "stage", r.op.Send.Stage, "err", err)
 	}
 	return nil
 }

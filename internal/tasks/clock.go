@@ -266,7 +266,7 @@ func (s *Scheduler) knobs(row db.TasksSetting, started time.Time) knobs {
 		window = &setting.Span{Start: int(*row.WindowStart), End: int(*row.WindowEnd)}
 	}
 	return knobs{
-		zone:          s.cfg.Zone,
+		zone:          s.cfg.Zone(),
 		window:        MaintenanceWindow.Value(window),
 		jitterPercent: JitterPercent.Value(row.JitterPercent),
 		jitterCap:     JitterCap.Value(row.JitterCapSeconds),

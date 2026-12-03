@@ -68,7 +68,7 @@ func (s *Service) Start(ctx context.Context, target role.NodeID, r StartRequest)
 			serving = append(serving, m.ID)
 		}
 	}
-	s.pushEach(ctx, serving, "tell a Serving Node the Controller is pausing", func(ctx context.Context, c handoverv1connect.HandoverServiceClient) error {
+	s.pushEach(ctx, serving, "report the pause to a Serving Node", func(ctx context.Context, c handoverv1connect.HandoverServiceClient) error {
 		_, err := c.Pausing(ctx, &handoverv1.PausingRequest{UntilUnix: until.Unix()})
 		return err
 	})

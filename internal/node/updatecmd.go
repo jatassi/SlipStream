@@ -11,6 +11,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -20,9 +21,11 @@ import (
 	"github.com/jatassi/slipstream/internal/history/entry"
 	"github.com/jatassi/slipstream/internal/identity"
 	"github.com/jatassi/slipstream/internal/lifecycle"
+	"github.com/jatassi/slipstream/internal/link"
 	"github.com/jatassi/slipstream/internal/node/internal/control"
 	"github.com/jatassi/slipstream/internal/node/internal/lock"
 	"github.com/jatassi/slipstream/internal/node/op"
+	"github.com/jatassi/slipstream/internal/nodes"
 	"github.com/jatassi/slipstream/internal/pairing"
 	"github.com/jatassi/slipstream/internal/semver"
 	"github.com/jatassi/slipstream/internal/storage"
@@ -169,7 +172,11 @@ func rollBackOffline(ctx context.Context, env Env, version string, in io.Reader,
 	}
 	preview, err := updates.PreviewRollback(ctx, lib.db, offer)
 	if err != nil {
-		return rollbackRefused(err)
+		key, kerr := openKey(env.DataDir)
+		if kerr != nil {
+			return kerr
+		}
+		return rollbackRefused(ctx, err, lib.db, key.Public())
 	}
 	typed, err := typedVersion(rollbackLines(preview), preview.Version.String(), version, in, out)
 	if err != nil {
@@ -263,22 +270,26 @@ var (
 	errTypedMismatch  = errors.New("that isn't the version Roll back returns to. Nothing changed")
 )
 
-// rollbackRefused words why Roll back isn't offered for the terminal.
-func rollbackRefused(err error) error {
+// rollbackRefused words why Roll back isn't offered for the terminal, on
+// the Controller whose key is key in lib.
+func rollbackRefused(ctx context.Context, err error, lib *storage.DB[storage.Library], key link.Key) error {
 	refused, ok := errors.AsType[*updates.RollbackUnavailableError](err)
 	if !ok {
 		return err
 	}
-	return errors.New(rollbackWords[refused.Reason])
-}
-
-var rollbackWords = map[updates.RollbackReason]string{
-	updates.NoPrevious:        "Roll back isn't available. SlipStream has no previous version to go back to until the next update",
-	updates.BackupDeleted:     "Roll back isn't available. The Backup taken before the update was deleted. To keep Roll back available longer next time, raise Keep the newest Backups taken before updates and restores in Settings > Backups",
-	updates.FilesMissing:      "Roll back isn't available. SlipStream no longer has the files of the previous version",
-	updates.OnDocker:          "Roll back isn't available. This Node runs in Docker. Pull the previous image and recreate the container",
-	updates.OnDevelopment:     "Roll back isn't available. This is a development build",
-	updates.ControllerChanged: "Roll back isn't available. This Node became the Controller after the update",
+	var named []nodes.Named
+	if err := lib.Read(ctx, func(ctx context.Context, r storage.Reader[storage.Library]) error {
+		var rerr error
+		named, rerr = nodes.Names(ctx, r)
+		return rerr
+	}); err != nil {
+		return err
+	}
+	i := slices.IndexFunc(named, func(m nodes.Named) bool { return m.Key == key })
+	if i < 0 {
+		return errors.New("the library has no row for this Node's key")
+	}
+	return errors.New(refused.Reason.Words(named[i].Name))
 }
 
 // typedVersion prints lines and answers version, else the line typed at
@@ -340,10 +351,11 @@ func (n *Node) serveUpdateRollback(ctx context.Context, body json.RawMessage, se
 	if !ok {
 		return fail(errWorkerRollback)
 	}
+	refused := func(err error) error { return fail(rollbackRefused(ctx, err, n.lib.Load().db, n.key.Public())) }
 	if !req.Confirm {
 		p, err := u.RollbackPreview(ctx)
 		if err != nil {
-			return fail(rollbackRefused(err))
+			return refused(err)
 		}
 		return send(UpdateRollbackReply{Version: p.Version.String(), Lines: rollbackLines(p)})
 	}
@@ -356,7 +368,7 @@ func (n *Node) serveUpdateRollback(ctx context.Context, body json.RawMessage, se
 		if errors.Is(err, updates.ErrTypedMismatch) {
 			err = errTypedMismatch
 		}
-		return fail(rollbackRefused(err))
+		return refused(err)
 	}
 	return send(UpdateRollbackReply{Version: req.Version})
 }

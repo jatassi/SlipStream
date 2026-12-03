@@ -56,7 +56,7 @@ type Config struct {
 	// Changed publishes backups.changed after each index change.
 	Changed ChangedPublisher
 	// Zone is the Controller's time zone, for the times Health writes.
-	Zone *time.Location
+	Zone func() *time.Location
 	// Updating is this Node's update hold. The Backup task skips every
 	// unit while it is held, so Take refuses then.
 	Updating *jobs.UpdateHold

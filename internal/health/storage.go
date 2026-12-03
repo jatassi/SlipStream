@@ -174,7 +174,7 @@ func levelWords(r Resolved) string {
 	return r.Amount.Words() + " (global)"
 }
 
-func (h *Health) clock(t time.Time) string { return t.In(h.cfg.Zone).Format("15:04") }
+func (h *Health) clock(t time.Time) string { return t.In(h.cfg.Zone()).Format("15:04") }
 
 // storageCheck samples the Nodes behind item, or behind every volume and
 // root when item is "". A root's item goes to the roots' own Check.
