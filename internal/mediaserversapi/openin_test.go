@@ -157,6 +157,31 @@ func TestOpenInPlexLinksTheTopItem(t *testing.T) {
 	})
 }
 
+// TestOpenInBeforePlexScansTheFile opens a Work's page as soon as its
+// file lands, before Living room Plex was told of it, so the lookup finds
+// no item. Once Plex scans the file and pushes that its items changed,
+// the lookup goes again: items-found names the Work and the page links to
+// the show, long before a missed path is asked again on its own.
+func TestOpenInBeforePlexScansTheFile(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		s, px := newFresh(t)
+		const ep = "Voyage/Season 01/Voyage - S01E01.mkv"
+		ids := fileIDs{}
+		work := s.holds(t, ids, s.root, ep)
+		if got := s.openIn(t, work); len(got) != 0 {
+			t.Fatalf("Open in = %+v before Plex holds the file", got)
+		}
+		settle(time.Minute)
+		place(t, px.Server.Media, "Shows/"+ep)
+		s.tell(t, at(t, files.PathAdded, ids.of(ep), ep))
+		settle(time.Minute)
+		s.expectFound(t, work)
+		s.expectLink(t, s.openIn(t, work), "plex", func(it mstest.Item) string {
+			return "https://app.plex.invalid/desktop/#!/server/" + plexID + "/details?key=/library/metadata/" + it.Top
+		}, `C:\Media\Shows\Voyage\Season 01\Voyage - S01E01.mkv`)
+	})
+}
+
 // TestOpenInNeedsABrowserAddress opens a Work on Den with no browser
 // address: no link, and no lookup.
 func TestOpenInNeedsABrowserAddress(t *testing.T) {
