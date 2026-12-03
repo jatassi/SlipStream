@@ -576,13 +576,18 @@ func (w *relayWorld) healthItems(t *testing.T, category string) []healthItem {
 
 // holdsNoCertificate checks that no file in the stopped relay-fra's data
 // dir holds the certificate the relay served, in DER or PEM, while
-// atlas's does.
+// atlas's does. It skips each run dir, whose lock the running atlas holds,
+// which Windows refuses to read.
 func (w *relayWorld) holdsNoCertificate(t *testing.T, leaf *x509.Certificate) {
 	t.Helper()
 	encoded := []byte(base64.StdEncoding.EncodeToString(leaf.Raw[:48]))
 	holds := func(node string) []string {
 		var in []string
-		if err := filepath.WalkDir(w.a.Node(node).DataDir, func(path string, d fs.DirEntry, err error) error {
+		dir := w.a.Node(node).DataDir
+		if err := filepath.WalkDir(dir, func(path string, d fs.DirEntry, err error) error {
+			if err == nil && path == filepath.Join(dir, "run") {
+				return fs.SkipDir
+			}
 			if err != nil || !d.Type().IsRegular() {
 				return err
 			}

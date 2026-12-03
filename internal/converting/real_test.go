@@ -404,7 +404,7 @@ func (w *realWorld) awaitExit(within time.Duration) {
 			return
 		}
 		if time.Now().After(deadline) {
-			w.t.Fatal("the run never ended")
+			w.t.Fatalf("the run never ended: %s", w.run().Tail())
 		}
 	}
 }
