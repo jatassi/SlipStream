@@ -127,10 +127,11 @@ func (s *Requests) itemFacts(it works.Item, from func() (time.Time, bool), relea
 func (s *snapshot) named(tree works.Tree, active []stored, caller identity.AccountID) map[works.ItemID]*Brief {
 	out := map[works.ItemID]*Brief{}
 	for _, a := range active {
-		b := s.briefOf(a, caller)
-		if b == nil {
+		r, ok := s.rows[a.ID]
+		if !ok {
 			continue
 		}
+		b := briefFrom(r, caller)
 		items, _ := resolve(tree, a.Picks)
 		for _, it := range items {
 			if had, ok := out[it.ID]; !ok || (b.Mine || b.Following) && !had.Mine && !had.Following {
