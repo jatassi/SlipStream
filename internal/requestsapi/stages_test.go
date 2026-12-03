@@ -22,26 +22,31 @@ type read struct {
 	why        []string
 	gone       bool
 	available  bool
+	unreleased bool
 	releaseDay string
+}
+
+type done struct {
+	Done int64 `json:"done"`
 }
 
 type staged struct {
 	Stage  string `json:"stage"`
 	Levels []struct {
-		Stage string `json:"stage"`
+		Stage    string `json:"stage"`
+		Progress *done  `json:"progress"`
 	} `json:"levels"`
 	DelayedWhy  []string   `json:"delayedWhy"`
 	Gone        bool       `json:"gone"`
+	Unreleased  bool       `json:"unreleased"`
 	ReleaseDay  *string    `json:"releaseDay"`
 	AvailableAt *time.Time `json:"availableAt"`
 	WorkID      *string    `json:"workId"`
-	Progress    *struct {
-		Done int64 `json:"done"`
-	} `json:"progress"`
+	Progress    *done      `json:"progress"`
 }
 
 func (s staged) read() read {
-	r := read{stage: s.Stage, why: s.DelayedWhy, gone: s.Gone, available: s.AvailableAt != nil}
+	r := read{stage: s.Stage, why: s.DelayedWhy, gone: s.Gone, available: s.AvailableAt != nil, unreleased: s.Unreleased}
 	for _, l := range s.Levels {
 		r.levels = append(r.levels, l.Stage)
 	}
@@ -52,7 +57,7 @@ func (s staged) read() read {
 }
 
 func (r read) is(o read) bool {
-	return r.stage == o.stage && slices.Equal(r.levels, o.levels) && slices.Equal(r.why, o.why) && r.gone == o.gone && r.available == o.available && r.releaseDay == o.releaseDay
+	return r.stage == o.stage && slices.Equal(r.levels, o.levels) && slices.Equal(r.why, o.why) && r.gone == o.gone && r.available == o.available && r.unreleased == o.unreleased && r.releaseDay == o.releaseDay
 }
 
 // walker is one walk's World: Sam asked for the Request, Lin follows it
@@ -114,6 +119,50 @@ func rarOnly(s *scenario.Scenario) {
 	s.Leecher = nil
 }
 
+// carrierWave is the one release of The Tin Signal's season 1 the walk
+// downloads, which leaves its first episode searching.
+const carrierWave = "The.Tin.Signal.S01E02.1080p.WEB-DL.H264-FKW"
+
+func tinSignalRelease(s *scenario.Scenario) {
+	s.Releases = append(s.Releases, scenario.Release{
+		Name: carrierWave, TVDB: &scenario.ReleaseEpisode{Series: 9100201, Season: 1, Episode: 2},
+		Video: &scenario.Video{Width: 1920, Height: 1080, Seconds: 6}, Seeders: 12, Seeded: true, AdvertisedSize: 2 << 30,
+	})
+}
+
+// ticks waits until each progress of reads past what it read before.
+func ticks(of ...func(staged) *done) func(t *testing.T, e *walker) {
+	return func(t *testing.T, e *walker) {
+		before := e.staged(t)
+		e.w.Until(t, "the progress moves", time.Minute, func() bool {
+			now := e.staged(t)
+			for _, p := range of {
+				b, n := p(before), p(now)
+				if n == nil || (b != nil && n.Done <= b.Done) {
+					return false
+				}
+			}
+			return true
+		})
+	}
+}
+
+func requestProgress(s staged) *done { return s.Progress }
+
+func levelProgress(i int) func(staged) *done {
+	return func(s staged) *done { return s.Levels[i].Progress }
+}
+
+// requestsOpen turns Requests on or off.
+func requestsOpen(on bool) func(t *testing.T, e *walker) {
+	return func(t *testing.T, e *walker) {
+		body := map[string]any{"values": map[string]bool{"requests.open": on}}
+		if a := e.w.Call(t, e.ada, http.MethodPut, "/api/v1/requests/settings", body); a.Status != http.StatusOK {
+			t.Fatalf("turning Requests %v = %d %s", on, a.Status, a.Body)
+		}
+	}
+}
+
 // paperComet adds a film out the day after the World starts.
 func paperComet(s *scenario.Scenario) {
 	s.TMDB.Movies = append(s.TMDB.Movies, scenario.Feature(9000106, "Paper Comet", "2026-01-02", 95*time.Minute))
@@ -130,6 +179,9 @@ type walkStep struct {
 	kinds []string
 	// progressed: only the download's progress moves.
 	progressed bool
+	// gate: the step moves the request gate, so every Member hears
+	// requests.listed.
+	gate bool
 	// restarts: the step restarts the Controller, whose new streams miss
 	// what its start pass sends.
 	restarts bool
@@ -177,13 +229,23 @@ func TestStageWalk(t *testing.T) {
 				e.w.Pace(t, orchard, sim.PayloadSize/120)
 				e.approve(t)
 			}, within: time.Minute, want: read{stage: "downloading"}, kinds: []string{"request_approved"}},
-			{name: "its progress ticks", do: func(t *testing.T, e *walker) {
-				before := e.staged(t).Progress
-				e.w.Until(t, "the progress moves", time.Minute, func() bool {
-					now := e.staged(t).Progress
-					return now != nil && (before == nil || now.Done > before.Done)
-				})
-			}, want: read{stage: "downloading"}, progressed: true},
+			{name: "its progress ticks", do: ticks(requestProgress), want: read{stage: "downloading"}, progressed: true},
+		}},
+		{name: "a season downloading while the rest searches", opts: []requeststest.Option{tinSignalRelease}, levels: 2, steps: []walkStep{
+			{name: "approved and downloading", do: func(t *testing.T, e *walker) {
+				e.w.Pace(t, carrierWave, sim.PayloadSize/120)
+				e.approve(t)
+			}, within: time.Minute, want: read{stage: "searching", levels: []string{"searching", "searching"}}, kinds: []string{"request_approved"}},
+			{name: "the Request's and its season's progress tick", do: ticks(requestProgress, levelProgress(0)), want: read{stage: "searching", levels: []string{"searching", "searching"}}, progressed: true},
+			{name: "the searching season has none", do: func(t *testing.T, e *walker) {
+				if p := e.staged(t).Levels[1].Progress; p != nil {
+					t.Errorf("the second season's progress = %+v, want null", *p)
+				}
+			}, want: read{stage: "searching", levels: []string{"searching", "searching"}}},
+		}},
+		{name: "Requests turned off and on", title: "Copper Kettle", steps: []walkStep{
+			{name: "off", do: requestsOpen(false), want: read{stage: "pending"}, gate: true},
+			{name: "on", do: requestsOpen(true), want: read{stage: "pending"}, gate: true},
 		}},
 		{name: "a Grab that fails and waits on the Admin", opts: []requeststest.Option{rarOnly}, title: "The Quiet Orchard", steps: []walkStep{
 			{name: "approved", do: adaApproves, within: 5 * time.Minute, want: read{stage: "searching", why: []string{"failed"}}, kinds: []string{"request_approved", "request_delayed"}},
@@ -223,7 +285,7 @@ func TestStageWalk(t *testing.T) {
 // is a test of its own that the e2e tier's plan can put on its own shard.
 func TestStageWalkAReleaseDayPassing(t *testing.T) {
 	synctest.Test(t, walk{opts: []requeststest.Option{paperComet}, title: "Paper Comet", steps: []walkStep{
-		{name: "approved", do: adaApproves, want: read{stage: "approved", releaseDay: "2026-01-02"}, kinds: []string{"request_approved"}},
+		{name: "approved", do: adaApproves, want: read{stage: "approved", unreleased: true, releaseDay: "2026-01-02"}, kinds: []string{"request_approved"}},
 		{name: "the day comes", do: advance(aDay + time.Hour), want: searching},
 	}}.run)
 }
@@ -289,7 +351,7 @@ func (e *walker) step(t *testing.T, s walkStep) {
 		return
 	}
 	heardNow, adminNow := w.Events(t, e.lin), w.Events(t, e.ada)
-	if listed := count(heardNow, "requests.listed") > count(heard, "requests.listed"); listed != (before.stage != got.stage) {
+	if listed := count(heardNow, "requests.listed") > count(heard, "requests.listed"); listed != (before.stage != got.stage || s.gate) {
 		t.Errorf("%s: from %s to %s Lin heard requests.listed %v", s.name, before.stage, got.stage, listed)
 	}
 	moved := !before.is(got) || s.progressed
