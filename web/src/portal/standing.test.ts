@@ -1,0 +1,188 @@
+import { expect, test } from "vitest";
+
+import type { RequestsBrief, RequestsMemberRequest, RequestsStanding } from "../api/gen/model";
+import { isoDay } from "../format/days";
+import { anthologies } from "../test/anthology";
+import { cinema } from "../test/library";
+import type { MemberContext } from "./context";
+import { type MineIndex, keyOf, noMine } from "./mine";
+import { type Place, placeOf } from "./standing";
+import { viewOf } from "./views";
+
+const ref = keyOf(anthologies.id, "shelf");
+
+const brief = (over: Partial<RequestsBrief>): RequestsBrief => ({
+  id: "r1",
+  stage: "approved",
+  delayed: false,
+  unreleased: false,
+  releaseDay: null,
+  progress: null,
+  gone: false,
+  mine: false,
+  following: false,
+  requester: "Lin",
+  ...over,
+});
+
+const standing = (over: Partial<RequestsStanding>): RequestsStanding => ({
+  workId: "w1",
+  availability: "none",
+  ready: { levels: [], items: 0 },
+  unreleased: false,
+  releaseDay: null,
+  request: null,
+  ...over,
+});
+
+const own = (over: Partial<RequestsMemberRequest>): MineIndex =>
+  new Map([
+    [
+      ref,
+      {
+        id: "mine",
+        contentType: anthologies.id,
+        key: "shelf",
+        workId: "w1",
+        label: "The Long Shelf",
+        poster: null,
+        picks: { levels: [], items: [] },
+        future: true,
+        watchers: 0,
+        stage: "downloading",
+        levels: [],
+        delayed: false,
+        unreleased: false,
+        releaseDay: null,
+        gone: false,
+        progress: { done: 1, total: 4 },
+        madeAt: "2026-12-01T00:00:00Z",
+        decidedAt: "2026-12-01T00:00:00Z",
+        availableAt: null,
+        requester: "Sam",
+        mine: true,
+        following: false,
+        ...over,
+      },
+    ],
+  ]);
+
+const ready = { levels: [{ key: "v1", label: "Volume 1", number: 1 }], items: 0 };
+
+test.each<[string, RequestsStanding, MineIndex, Place]>([
+  [
+    "playable wins over an active Request",
+    standing({ availability: "playable", request: brief({ stage: "downloading" }) }),
+    noMine,
+    { kind: "ready" },
+  ],
+  [
+    "an active Request wins over partly",
+    standing({ availability: "partly", ready, request: brief({ stage: "searching" }) }),
+    noMine,
+    { kind: "searching", who: "other", id: "r1" },
+  ],
+  [
+    "the caller's own live Request wins over a stale brief",
+    standing({ request: null }),
+    own({}),
+    { kind: "downloading", who: "mine", id: "mine", progress: 0.25 },
+  ],
+  [
+    "an ended Request in the live lists leaves the served brief",
+    standing({ request: brief({ stage: "pending" }) }),
+    own({ stage: "available" }),
+    { kind: "pending", who: "other", id: "r1", out: null },
+  ],
+  [
+    "a followed Request",
+    standing({ request: brief({ following: true, stage: "processing" }) }),
+    noMine,
+    { kind: "processing", who: "following", id: "r1" },
+  ],
+  [
+    "Delayed while searching",
+    standing({ request: brief({ delayed: true }) }),
+    noMine,
+    { kind: "delayed", who: "other", id: "r1", at: "searching" },
+  ],
+  [
+    "an undated approved Request",
+    standing({ request: brief({ unreleased: true }) }),
+    noMine,
+    { kind: "unreleased", who: "other", id: "r1", out: { day: null } },
+  ],
+  [
+    "Pending on a Work the catalog dates",
+    standing({
+      workId: null,
+      unreleased: true,
+      releaseDay: "2099-03-14",
+      request: brief({ stage: "pending", mine: true }),
+    }),
+    noMine,
+    { kind: "pending", who: "mine", id: "r1", out: { day: isoDay("2099-03-14") } },
+  ],
+  [
+    "partly",
+    standing({ availability: "partly", ready }),
+    noMine,
+    { kind: "partly", ready, type: anthologies.id },
+  ],
+  [
+    "the caller's own denied Request",
+    standing({ workId: null, request: brief({ stage: "denied", mine: true }) }),
+    noMine,
+    { kind: "denied", reason: "" },
+  ],
+  [
+    "an ended Request whose Work is gone",
+    standing({ workId: null, request: brief({ gone: true, mine: true }) }),
+    noMine,
+    { kind: "gone", who: "mine", type: anthologies.id },
+  ],
+  [
+    "nothing, not out yet and undated",
+    standing({ workId: null, unreleased: true }),
+    noMine,
+    { kind: "absent", out: { day: null } },
+  ],
+  ["nothing", standing({ workId: null }), noMine, { kind: "absent", out: null }],
+])("placeOf: %s", (_, given, mine, place) => {
+  expect(placeOf(given, ref, mine)).toEqual(place);
+});
+
+const ctx: MemberContext = {
+  today: isoDay("2026-12-03"),
+  gate: "open",
+  admin: false,
+  types: [anthologies, cinema],
+};
+
+const who = { who: "mine", id: "r1" } as const;
+
+test.each<[Place, string | null, number | null]>([
+  [{ kind: "absent", out: null }, null, null],
+  [{ kind: "pending", ...who, out: null }, "Pending", null],
+  [{ kind: "pending", ...who, out: { day: isoDay("2099-03-14") } }, "Pending · Out", null],
+  [{ kind: "searching", ...who }, "Searching", null],
+  [{ kind: "unreleased", ...who, out: { day: isoDay("2099-03-14") } }, "Out", null],
+  [{ kind: "unreleased", ...who, out: { day: null } }, "Not out yet", null],
+  [{ kind: "downloading", ...who, progress: 0.42 }, "Downloading 42%", 0.42],
+  [{ kind: "processing", ...who }, "Processing", null],
+  [{ kind: "delayed", ...who, at: "downloading" }, "Delayed", null],
+  [{ kind: "partly", ready, type: anthologies.id }, "Volume 1 ready to watch", null],
+  [{ kind: "ready" }, "Ready to watch", null],
+  [{ kind: "denied", reason: "" }, "Denied", null],
+  [{ kind: "gone", who: "mine", type: anthologies.id }, null, null],
+])("placeViews: %o reads %s", (place, caption, progress) => {
+  const view = viewOf(place, ctx);
+  if (caption === null) {
+    expect(view.caption).toBeNull();
+    expect(view.label("Heat")).toBe("Heat");
+  } else {
+    expect(view.caption?.startsWith(caption)).toBe(true);
+    expect(view.label("Heat")).toBe(`Heat, ${view.caption}`);
+  }
+  expect(view.poster.progress).toBe(progress);
+});
