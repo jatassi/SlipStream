@@ -1,6 +1,5 @@
 import { useRouter } from "@tanstack/react-router";
 
-import type { NodesSettings, NodesSettingsPatch } from "../api/gen/model";
 import {
   getGetNodeSettingsSuspenseQueryOptions,
   updateNodeSettings,
@@ -11,7 +10,7 @@ import { Tray } from "../ui/tray";
 import { SettingField, SettingGroup } from "../ui/setting-field";
 import type { SettingsSection } from "./section";
 
-type Key = keyof NodesSettings & keyof NodesSettingsPatch;
+type Key = "joinCodeLifetime" | "offlineGrace";
 
 const groups: readonly { readonly title: string; readonly about: string; readonly key: Key }[] = [
   {
