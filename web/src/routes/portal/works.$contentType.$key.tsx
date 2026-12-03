@@ -1,10 +1,13 @@
+import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 
 import { getGetMemberWorkSuspenseQueryOptions } from "../../api/gen/query/requests/requests";
 import { ensureQuery } from "../../api/query-client";
-import { Page, PagePending } from "../../shell/page";
+import { loadMyAccess } from "../../media-servers/access/portal";
+import { WorkProblem } from "../../portal/work/problem";
+import { WorkPage } from "../../portal/work/work-page";
+import { PagePending } from "../../shell/page";
 import { loaderTitle } from "../../shell/titles";
-import { Skeleton } from "../../ui/skeleton";
 
 export const Route = createFileRoute("/portal/works/$contentType/$key")({
   staticData: { title: loaderTitle },
@@ -12,16 +15,19 @@ export const Route = createFileRoute("/portal/works/$contentType/$key")({
   // so pointing at a link doesn't read it.
   preload: false,
   loader: async ({ context, params: { contentType, key } }) => {
-    const work = await ensureQuery(
-      context.queryClient,
-      getGetMemberWorkSuspenseQueryOptions(contentType, key),
-    );
+    const [work] = await Promise.all([
+      ensureQuery(context.queryClient, getGetMemberWorkSuspenseQueryOptions(contentType, key)),
+      loadMyAccess(context.queryClient),
+    ]);
     return { title: work.label };
   },
   pendingComponent: () => <PagePending label="Loading the page" shape="hero" />,
-  component: () => (
-    <Page>
-      <Skeleton label="Loading the page" shape="hero" />
-    </Page>
-  ),
+  errorComponent: WorkProblem,
+  component: Work,
 });
+
+function Work() {
+  const { contentType, key } = Route.useParams();
+  const work = useSuspenseQuery(getGetMemberWorkSuspenseQueryOptions(contentType, key)).data;
+  return <WorkPage work={work} />;
+}
