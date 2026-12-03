@@ -6,7 +6,7 @@ import { type Place, placeOfRequest } from "../standing";
 export type Lead =
   | { kind: "sharing"; admin: string; server: string }
   | { kind: "ready"; request: RequestsMemberRequest; more: number }
-  | { kind: "downloading" | "delayed" | "searching" | "pending"; n: number }
+  | { kind: "downloading" | "delayed" | "searching" | "pending"; n: number; of: number }
   | { kind: "find" };
 
 export type LeadFacts = {
@@ -45,15 +45,16 @@ export function homeLead({ access, mine, lastVisit }: LeadFacts): Lead {
   if (newest !== undefined) {
     return { kind: "ready", request: newest, more: fresh.length - 1 };
   }
+  const of = mine.counts.inProgress + mine.counts.pending;
   const ways = mine.inProgress.map((request) => wayOf[placeOfRequest(request).kind]);
   for (const kind of onTheirWay) {
     const n = ways.filter((way) => way === kind).length;
     if (n > 0) {
-      return { kind, n };
+      return { kind, n, of };
     }
   }
   if (mine.counts.pending > 0) {
-    return { kind: "pending", n: mine.counts.pending };
+    return { kind: "pending", n: mine.counts.pending, of };
   }
   return { kind: "find" };
 }

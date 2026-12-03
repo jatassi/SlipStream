@@ -143,7 +143,7 @@ test.each<[string, LeadFacts, ReturnType<typeof factsOf>]>([
       }),
       lastVisit,
     },
-    { kind: "downloading", n: 2 },
+    { kind: "downloading", n: 2, of: 5 },
   ],
   [
     "Delayed before searching",
@@ -152,7 +152,7 @@ test.each<[string, LeadFacts, ReturnType<typeof factsOf>]>([
       mine: mine({ inProgress: [searching, delayed, delayed] }),
       lastVisit,
     },
-    { kind: "delayed", n: 2 },
+    { kind: "delayed", n: 2, of: 3 },
   ],
   [
     "searching",
@@ -161,12 +161,12 @@ test.each<[string, LeadFacts, ReturnType<typeof factsOf>]>([
       mine: mine({ inProgress: [searching, comingOut], pending: 3 }),
       lastVisit,
     },
-    { kind: "searching", n: 1 },
+    { kind: "searching", n: 1, of: 5 },
   ],
   [
     "a Pending-only Member",
     { access: none, mine: mine({ pending: 3 }), lastVisit },
-    { kind: "pending", n: 3 },
+    { kind: "pending", n: 3, of: 3 },
   ],
   [
     "a Request waiting to come out leads to nothing on its way",
