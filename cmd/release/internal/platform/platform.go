@@ -29,7 +29,8 @@ var Tests = []Test{
 	{
 		Package: "e2e",
 		Run: "^(TestTheOldControllerIsFencedThenJoinsAsAWorker|TestARestoreInPlaceAfterAGrab|TestRestartingAWorkerFromItsHost|" +
-			"TestAnUpdateReachesEveryNodeThenRollsBack|TestAnOfflineRollbackFinishesAtTheNextStart|TestAStartupCheckThatFailsRollsBackThroughTheBackup)$",
+			"TestAnUpdateReachesEveryNodeThenRollsBack|TestAnOfflineRollbackFinishesAtTheNextStart|TestAStartupCheckThatFailsRollsBackThroughTheBackup|" +
+			"TestHandoverKillsAtCommitted)$",
 	},
 	{Package: "fakes/internal/front", Run: "^TestARefusedFrontRefusesOnceTheRuleIsSetAndListensOnceItClears$"},
 	{Package: "fakes/internal/fsinfo", Run: "^TestStat$"},

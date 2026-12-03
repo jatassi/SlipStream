@@ -394,7 +394,11 @@ func frozenMembers(ctx context.Context, db *storage.DB[storage.Library]) ([]hand
 		if err != nil {
 			return nil, err
 		}
-		out = append(out, handover.Member{ID: id, Name: p.Name, Key: p.Key, Address: addrs})
+		dial, err := addressesOf(p.Dial)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, handover.Member{ID: id, Name: p.Name, Key: p.Key, Address: addrs, Dial: dial})
 	}
 	return out, nil
 }
