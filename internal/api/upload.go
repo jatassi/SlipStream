@@ -16,7 +16,7 @@ import (
 
 // LifecycleBusy is a restore, an update or a Handover while another one
 // runs, even across a restart.
-var LifecycleBusy = NewCode(http.StatusConflict, "lifecycle_busy", "A restore or an update is already running. Try again once it finishes.")
+var LifecycleBusy = NewCode(http.StatusConflict, "lifecycle_busy", "SlipStream is already restoring a Backup, updating or changing the Controller. Try again once it finishes.")
 
 // NotAnUpload is an upload whose body isn't the file itself.
 var NotAnUpload = NewCode(http.StatusUnsupportedMediaType, "not_an_upload", "Send the file itself, as application/octet-stream")

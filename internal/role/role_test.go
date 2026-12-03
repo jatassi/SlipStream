@@ -763,6 +763,52 @@ func TestARepairDropsCachedIntentsAndKeepsTheEpoch(t *testing.T) {
 	})
 }
 
+// TestADetachedHolderActsOnItsCachedIntentAndAcksNothing restarts a
+// Worker on a Detached upstream, as a paused half does: the probe runs
+// from the cached intent at once, out of step, and a result it reports
+// waits in the outbox until the Worker is back in step with its
+// Controller, which applies it once.
+func TestADetachedHolderActsOnItsCachedIntentAndAcksNothing(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		c := newCluster(t, "", "")
+		c.setIntent(t, c.workerID, "cached")
+		c.assign(c.workerID, roletest.Name)
+		local := storagetest.Local(t, role.LocalSchema())
+		w := c.startWorker(t, local)
+		c.pair.Connect(t)
+		synctest.Wait()
+		w.stop()
+
+		paused := startHolder(t, local, role.Detached())
+		synctest.Wait()
+		check(t, "on a Detached upstream, the probe", snapshot(t, paused.probe), `"cached" unreachable may start false`)
+		if err := paused.probe.Report(t.Context(), 7); err != nil {
+			t.Fatal(err)
+		}
+		time.Sleep(redialed)
+		synctest.Wait()
+		applied, err := roletest.Applied(t.Context(), c.lib, c.workerID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(applied) != 0 {
+			t.Fatalf("while Detached the Controller applied %v, want nothing", applied)
+		}
+		paused.stop()
+
+		c.startWorker(t, local)
+		time.Sleep(redialed)
+		synctest.Wait()
+		applied, err = roletest.Applied(t.Context(), c.lib, c.workerID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !slices.Equal(applied, []uint64{7}) {
+			t.Fatalf("back in step the Controller applied %v, want the result reported while Detached, 7", applied)
+		}
+	})
+}
+
 func TestAMismatchedWorkerKeepsItsLastIntent(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		local := storagetest.Local(t, role.LocalSchema())

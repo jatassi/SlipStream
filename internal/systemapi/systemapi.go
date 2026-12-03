@@ -10,8 +10,10 @@ import (
 	"time"
 
 	"github.com/jatassi/slipstream/internal/api"
+	"github.com/jatassi/slipstream/internal/handoverapi"
 	"github.com/jatassi/slipstream/internal/identity"
 	"github.com/jatassi/slipstream/internal/pairing"
+	"github.com/jatassi/slipstream/internal/serving"
 	"github.com/jatassi/slipstream/internal/settingapi"
 	"github.com/jatassi/slipstream/internal/system"
 )
@@ -121,6 +123,24 @@ func reportOf(f system.Facts) report {
 	}
 }
 
+// movingOf is this Node's side of a running Controller change, or its
+// Serving hold while its Front answers for a paused Controller, nil when
+// neither stands.
+func movingOf(ctx context.Context, node Node) *moving {
+	if until, ok := serving.Paused(ctx); ok {
+		return &moving{Side: "serving", Until: until}
+	}
+	h, ok := node.Handover()
+	if !ok {
+		return nil
+	}
+	p, ok := h.Progress()
+	if !ok {
+		return nil
+	}
+	return &moving{Side: p.Side, Stage: p.Stage, Peer: p.Peer, Until: p.Until}
+}
+
 // Claims is the composition root's one definition of the Node's claim.
 type Claims interface {
 	Claim(context.Context) (system.Claim, error)
@@ -135,6 +155,7 @@ type Node interface {
 	Removal() (pairing.Removal, bool)
 	// Superseded is whether this Node is a Superseded Controller.
 	Superseded() bool
+	handoverapi.Node
 }
 
 // Routes reports this Node's facts and claim, and every Node's system.
@@ -168,6 +189,7 @@ func Routes(r *api.Router, facts system.Facts, node Node) {
 		if r, ok := node.Removal(); ok && claim == system.Unclaimed {
 			out.Removed = &removed{At: r.At, Controller: r.ControllerName}
 		}
+		out.Handover = movingOf(ctx, node)
 		return &statusOutput{Body: out}, nil
 	})
 

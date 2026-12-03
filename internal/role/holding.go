@@ -563,6 +563,17 @@ func InProcess(c *Controls) Upstream {
 	}}
 }
 
+// Detached is an upstream that never connects, for a half S50 (Handover)
+// paused: the holder settles on its cached intents as Unreachable, every
+// Role acts on them, and results wait in the outbox.
+func Detached() Upstream {
+	return Upstream{run: func(ctx context.Context, h *Holding) {
+		h.setStanding(Unreachable)
+		h.settle()
+		<-ctx.Done()
+	}}
+}
+
 // OverLink is a Worker's holder half, in session with the Controller
 // holding controller whenever the link to it is live and in step. The
 // Worker acts on its cached intent once a session caught up, or once the

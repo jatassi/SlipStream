@@ -388,6 +388,16 @@ func TestCallsThatNeverRan(t *testing.T) {
 			t.Errorf("the Worker's searcher ran %d times", got)
 		}
 
+		detached := rpc.Detached(c.Worker.Key)
+		rpctestv1connect.PingService.Mount(detached, c.pingers[c.workerID])
+		_, err = rpctestv1connect.RecordService.Call(detached).Record(t.Context(), &rpctestv1.RecordRequest{})
+		if why, ok := rpc.NotSent(err); why != rpc.Disconnected || !ok || rpc.CodeOf(err) != rpc.CodeUnavailable {
+			t.Errorf("a call through a Detached dispatch with the Controller live = %v, NotSent %v %v", err, why, ok)
+		}
+		if got := c.recorder.calls.Load(); got != 0 {
+			t.Errorf("the Controller's recorder ran %d times", got)
+		}
+
 		stranger := role.NodeID{UUID: storage.NewUUID()}
 		_, err = rpctestv1connect.PingService.On(c.cluster, stranger).Ping(t.Context(), &rpctestv1.PingRequest{})
 		if why, ok := rpc.NotSent(err); why != rpc.NotHolder || !ok || err.Error() != "failed_precondition: node "+stranger.String()+" is not in the roster" || rpc.Unheld(err) != "" {

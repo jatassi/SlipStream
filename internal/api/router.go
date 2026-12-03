@@ -54,7 +54,11 @@ type Services struct {
 	// on every Admin request, so it must not block. Nil is a Node never
 	// Superseded.
 	Superseded func() bool
-	Log        *slog.Logger
+	// Moving is when S50 (Handover)'s pause of this Controller should
+	// end, false while it isn't paused. It is read on every request, so it
+	// must not block. Nil is a Node never paused.
+	Moving func() (until time.Time, ok bool)
+	Log    *slog.Logger
 }
 
 // Node is the Node serving the API as the access checks read it, on every
@@ -154,7 +158,8 @@ type Op struct {
 	// Controller must not take.
 	Fenced bool
 	// WhileMoving answers while S50 (Handover) pauses this Controller,
-	// which refuses every other operation with controller_moving.
+	// which refuses every other operation with controller_moving before
+	// any credential is read.
 	WhileMoving bool
 }
 
@@ -166,8 +171,9 @@ type principalKey struct{}
 // level admits. Register panics at start on an id that is not
 // lowerCamelCase or is taken, a level below the owner's floor, an unlimited
 // or overflowing body limit, a GET or HEAD with a request body, an
-// output embedding an unexported struct, or a Fenced operation that is
-// WhileSuperseded or at Admin level.
+// output embedding an unexported struct, a Fenced operation that is
+// WhileSuperseded or at Admin level, or a WhileMoving one that lists
+// controller_moving.
 func Register[P, I, O any](o *Owner, level Level[P], op Op, handler func(context.Context, P, *I) (*O, error)) {
 	r := o.router
 	hop, declared := humaOperation(o, level, op, reflect.TypeFor[I]())
@@ -208,7 +214,7 @@ func humaOperation[P any](o *Owner, level Level[P], op Op, input reflect.Type) (
 	if limit == 0 {
 		limit = defaultBodyLimit
 	}
-	middlewares := huma.Middlewares{admitMiddleware(o.router, level, fenced)}
+	middlewares := huma.Middlewares{admitMiddleware(o.router, level, fenced, !op.WhileMoving)}
 	if op.Gzip {
 		middlewares = append(middlewares, gzipMiddleware(o.router))
 	}
@@ -273,6 +279,9 @@ func (o *Owner) check(level *access, op Op, input reflect.Type) {
 		panic(fmt.Sprintf("api: operation id %s is registered twice: %s and %s", op.ID, other, route))
 	}
 	r.ops[op.ID] = route
+	if op.WhileMoving && slices.Contains(op.Errors, ControllerMoving.Code) {
+		panic(op.ID + ": an operation that answers WhileMoving never refuses with controller_moving")
+	}
 	if op.Fenced && op.WhileSuperseded {
 		panic(op.ID + ": an operation is Fenced or WhileSuperseded, never both")
 	}
@@ -300,10 +309,15 @@ func (o *Owner) check(level *access, op Op, input reflect.Type) {
 }
 
 // admitMiddleware runs the access check. fenced is an operation a
-// Superseded Controller refuses once the claim passes.
-func admitMiddleware[P any](r *Router, level Level[P], fenced bool) func(huma.Context, func(huma.Context)) {
+// Superseded Controller refuses once the claim passes; moving is one a
+// paused Controller refuses before anything else.
+func admitMiddleware[P any](r *Router, level Level[P], fenced, moving bool) func(huma.Context, func(huma.Context)) {
 	return func(ctx huma.Context, next func(huma.Context)) {
 		req, w := humago.Unwrap(ctx)
+		if until, paused := r.paused(); moving && paused {
+			writeProblem(w, ControllerMoving.until(until).answer(ControllerMoving.Code, cmp.Or(r.services.Zone, time.Local)))
+			return
+		}
 		if err := r.refusedByClaim(ctx.Context(), level.access); err != nil {
 			code, ok := identityCode(err)
 			if !ok {
@@ -333,6 +347,15 @@ func admitMiddleware[P any](r *Router, level Level[P], fenced bool) func(huma.Co
 		}
 		writeProblem(w, code.problem())
 	}
+}
+
+// paused is when S50 (Handover)'s pause of this Controller should end,
+// false while it isn't paused.
+func (r *Router) paused() (until time.Time, ok bool) {
+	if r.services.Moving == nil {
+		return time.Time{}, false
+	}
+	return r.services.Moving()
 }
 
 // refusedByClaim answers an Account or Admin check before any credential

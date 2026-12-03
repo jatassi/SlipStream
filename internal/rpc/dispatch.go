@@ -26,6 +26,8 @@ type Dispatch struct {
 	link             *link.Link
 	holds            func(role.Name) bool
 	mux              *http.ServeMux
+	// detached mounts nothing and fails every call before sending.
+	detached bool
 
 	mu      sync.Mutex
 	servers map[string]*connect.Server
@@ -45,12 +47,22 @@ func NewDispatch(l *link.Link, self, controller link.Key, holds func(role.Name) 
 	}
 }
 
+// Detached is the dispatch of the Roles a half S50 (Handover) paused
+// holds: it mounts nothing, and every call through it fails Unavailable
+// without dialing, so a held Role reads its Controller as unreachable.
+func Detached(self link.Key) *Dispatch {
+	return &Dispatch{self: self, mux: http.NewServeMux(), detached: true}
+}
+
 // ServeHTTP serves the mounted services to the link's peers.
 func (d *Dispatch) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	d.mux.ServeHTTP(w, r)
 }
 
 func (d *Dispatch) mount(name string, register func(*connect.Server), gates ...connect.ServerInterceptor) {
+	if d.detached {
+		return
+	}
 	srv := connect.NewServer(gates...)
 	register(srv)
 	connecthttp.Mount(d.mux, srv, connecthttp.WithReadMaxBytes(link.MaxMessage))
@@ -83,7 +95,10 @@ func (d *Dispatch) gate(held role.Name) connect.ServerInterceptor {
 
 // client calls the Node holding key: Local for this Node, else the link.
 func (d *Dispatch) client(key link.Key) *connect.Client {
-	if key == d.self {
+	switch {
+	case d.detached:
+		return connect.NewClient(refuse{connect.NewError(connect.CodeUnavailable, link.ErrDisconnected.Error()).WithCause(link.ErrDisconnected)})
+	case key == d.self:
 		return connect.NewClient(Local{d})
 	}
 	return d.link.Client(key)

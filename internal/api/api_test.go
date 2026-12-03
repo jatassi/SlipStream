@@ -104,6 +104,10 @@ func TestRegisterRefusesWhatWouldCollideOrHaveNoLimit(t *testing.T) {
 			"uploadFixture: a body limit of math.MaxInt64 overflows; raise it only as far as the operation needs"},
 		{func() { Register(o, Public, Op{ID: "readFixture", Method: http.MethodGet, Path: "/y"}, withBody) },
 			"readFixture: a GET operation takes no request body"},
+		{func() {
+			Register(o, Public, Op{ID: "getMoving", Method: http.MethodGet, Path: "/moving", WhileMoving: true, Errors: []*Code{ControllerMoving.Code}}, ok)
+		},
+			"getMoving: an operation that answers WhileMoving never refuses with controller_moving"},
 	} {
 		if got := panicOf(tc.register); got != tc.want {
 			t.Errorf("panic = %q, want %q", got, tc.want)
