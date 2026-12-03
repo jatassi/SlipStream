@@ -12,6 +12,8 @@ type Progress struct {
 	Side  string
 	Stage string
 	Peer  string
+	// Self is this machine's own Node name.
+	Self string
 	// Sent and Total are set on a Sender at shipping.
 	Sent, Total int64
 	// Rate is the EWMA over acks, in bytes a second.

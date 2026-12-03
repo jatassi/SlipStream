@@ -66,7 +66,7 @@ var Tests = []Test{
 		Package: "internal/node",
 		Run: "^(TestARestoreInPlaceKeepsTheBeforeRestoreBackupNewerBackupsAndCredentials|TestARestoreOnANewMachineFencesTheOldControllerThroughAWorker|" +
 			"TestAWorkerJoinsThroughTheSetupGate|TestACrashBeforeEachSwapStepFinishesAtTheNextStart|TestStartRefusesAHeldDataDir|" +
-			"TestParseDataDirMakesTheSocketPathAbsoluteAndShort|TestACrashAtEachUpdateStepResumesOnOneVersion)$",
+			"TestParseDataDirMakesTheSocketPathAbsoluteAndShort|TestACrashAtEachUpdateStepResumesOnOneVersion|TestAHandoverResumesAtEveryStage)$",
 	},
 	{Package: "internal/node/internal/host", Run: "^(TestBelowFloor|TestOnNetworkShareChecksTheNearestExistingAncestor)$"},
 	{Package: "internal/notifying", Run: "^(TestAScriptGetsItsArgumentsTheEventAndACleanEnvironment|TestAScriptPastStopIsKilledWithEverythingItStarted)$"},

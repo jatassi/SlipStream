@@ -26,6 +26,7 @@ import (
 	"github.com/jatassi/slipstream/internal/files"
 	"github.com/jatassi/slipstream/internal/firstrun"
 	"github.com/jatassi/slipstream/internal/grabs"
+	"github.com/jatassi/slipstream/internal/handover"
 	"github.com/jatassi/slipstream/internal/health"
 	"github.com/jatassi/slipstream/internal/history"
 	"github.com/jatassi/slipstream/internal/history/entry"
@@ -36,6 +37,7 @@ import (
 	"github.com/jatassi/slipstream/internal/indexers"
 	"github.com/jatassi/slipstream/internal/jobs"
 	"github.com/jatassi/slipstream/internal/library"
+	"github.com/jatassi/slipstream/internal/lifecycle"
 	"github.com/jatassi/slipstream/internal/link"
 	"github.com/jatassi/slipstream/internal/live"
 	"github.com/jatassi/slipstream/internal/mail"
@@ -58,6 +60,7 @@ import (
 	"github.com/jatassi/slipstream/internal/pb/slipstream/converting/v1/convertingv1connect"
 	dlv1 "github.com/jatassi/slipstream/internal/pb/slipstream/downloading/v1"
 	"github.com/jatassi/slipstream/internal/pb/slipstream/downloading/v1/downloadingv1connect"
+	"github.com/jatassi/slipstream/internal/pb/slipstream/handover/v1/handoverv1connect"
 	"github.com/jatassi/slipstream/internal/pb/slipstream/housekeeping/v1/housekeepingv1connect"
 	linkv1 "github.com/jatassi/slipstream/internal/pb/slipstream/link/v1"
 	"github.com/jatassi/slipstream/internal/pb/slipstream/link/v1/linkv1connect"
@@ -208,6 +211,8 @@ type half struct {
 	scratch func(node role.NodeID) *cv1.Volume
 	// serving proxies to the Controller while a Worker holds Serving.
 	serving *serving.Worker
+	// handover is S50 (Handover) on this half.
+	handover *handover.Service
 }
 
 // startController starts the Controller half: the control half, its own
@@ -241,6 +246,7 @@ func (n *Node) startController(ctx context.Context) error {
 		built          atomic.Pointer[conversions.Conversions]
 		conversionRuns *role.Control[*cv1.Intent, *cv1.Facts, *cv1.Result]
 		certs          *certificates.Certificates
+		changing       controlHandover
 	)
 	scratchOf := func(node role.NodeID) *cv1.Volume {
 		f, _ := conversionRuns.Facts(node)
@@ -551,6 +557,8 @@ func (n *Node) startController(ctx context.Context) error {
 		Relaying:    func(id nodes.ID) (nodes.RelayFigures, bool) { return relayFigures(relayed.Facts(id)) },
 		Paired:      reconciling.Paired,
 		Pending:     reconciling.Pending,
+		Following:   func(redirector nodes.ID, remaining []nodes.ID) { changing.pushFollowing(redirector, remaining) },
+		Clock:       n.zone(),
 		Timings:     n.cfg.Timings.Nodes,
 		Stall:       n.cfg.Timings.Role.Stall,
 		Log:         n.rootLog.With("subsystem", "nodes"),
@@ -1042,8 +1050,14 @@ func (n *Node) startController(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	changing.n, changing.lib, changing.side, changing.systems, changing.cluster, changing.dispatch = n, lib, side, systems, cluster, dispatch
+	changing.reach, changing.servers, changing.kept, changing.upgrader, changing.certs = reach, servers, kept, upgrader, certs
+	moving := changing.service()
+	handoverv1connect.HandoverService.Mount(dispatch, moving.Node())
+	handoverv1connect.HandoverPeerService.Mount(cluster, moving.Peer())
 	h := &half{
-		self: side.Self(), peers: controlPeers{side}, dispatch: dispatch, holding: holding, systems: systems, nodes: side, controls: controls, cluster: cluster, works: tree, metadata: meta, indexers: registry,
+		handover: moving,
+		self:     side.Self(), peers: controlPeers{side}, dispatch: dispatch, holding: holding, systems: systems, nodes: side, controls: controls, cluster: cluster, works: tree, metadata: meta, indexers: registry,
 		trackers: seeding, reconciling: keeper,
 		targets: goals,
 		roots:   homes,
@@ -1119,6 +1133,17 @@ func (n *Node) startController(ctx context.Context) error {
 	n.claimed.Go("notifications", n.notifications.Run)
 	n.claimed.Go("history", n.history.Run)
 	n.claimed.Go("first setup", h.firstRun.Run)
+	n.claimed.Go("handover followers", moving.Followers().Run)
+	if n.handoverStart.Run == handover.RunRelease {
+		release := moving.Released(n.handoverOp)
+		n.claimed.Go("handover release", func(ctx context.Context) error {
+			if err := release.Run(ctx); err != nil {
+				return err
+			}
+			return release.Announce(ctx)
+		})
+	}
+	started.Handover = moving
 	n.env.Test.started(started)
 	return nil
 }
@@ -1598,17 +1623,33 @@ func (n *Node) startWorker(ctx context.Context) error {
 	n.serveSystem(dispatch)
 	networkv1connect.NodeNetworkService.Mount(dispatch, netfacts.NewService(n.network))
 	housekeepingv1connect.HousekeepingService.Mount(dispatch, housekeeping.Service{Local: local})
+	if err := errors.Join(certificates.Forget(ctx, local), artwork.Forget(ctx, local)); err != nil {
+		return err
+	}
+	cfg := n.handoverConfig(rec.NodeID, dispatch, nil)
+	cfg.Pausing, cfg.Redirecting = front.Pausing, side
+	moving := handover.New(cfg)
+	handoverv1connect.HandoverService.Mount(dispatch, moving.Node())
+	var staged *lifecycle.Handover
+	if n.handoverStart.Run == handover.RunStaged {
+		staged = n.handoverOp
+	}
+	receiver := moving.Receiver(staged)
 	n.lockstep.Handle("/", dispatch)
 	changes := make(chan updates.LinkChange)
 	follower := n.newFollower(controller.Key, changes)
-	n.setHalf(&half{self: rec.NodeID, peers: side, dispatch: dispatch, holding: holding, serving: front, copier: copier, follower: follower})
+	n.setHalf(&half{self: rec.NodeID, peers: side, dispatch: dispatch, holding: holding, serving: front, copier: copier, follower: follower, handover: moving})
+	n.claimed.Go("handover", receiver.Run)
+	if _, ok := side.Redirects(); ok {
+		n.claimed.Go("handover redirects", moving.Redirector().Run)
+	}
 	n.link.Keep(controller)
 	n.claimed.Go("update follow", follower.Run)
 	n.claimed.Go("controller link", func(ctx context.Context) error { return n.feedController(ctx, controller.Key, changes) })
 	n.claimed.Go("pairing", side.Run)
 	n.claimed.Go("superseded", func(ctx context.Context) error { return side.Tell(ctx, n.cfg.Timings.Pairing.SupersededDial) })
 	n.claimed.Go("serving", front.Follow)
-	n.env.Test.started(Half{Link: n.link, Dispatch: dispatch, Local: local, Updating: n.updating})
+	n.env.Test.started(Half{Link: n.link, Dispatch: dispatch, Local: local, Updating: n.updating, Handover: moving})
 	return nil
 }
 

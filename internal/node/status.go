@@ -84,6 +84,9 @@ type StatusReply struct {
 	StartAtLogin *bool             `json:"start_at_login,omitempty"`
 	URL          string            `json:"url,omitempty"`
 	Update       *UpdateStatus     `json:"update,omitempty"`
+	// Handover is the name of the Node becoming the Controller while an
+	// S50 (Handover) record stands here.
+	Handover string `json:"handover,omitempty"`
 }
 
 // UpdateStatus is the Node's update: the run's stage while one stands,
@@ -151,12 +154,32 @@ func (n *Node) Status(ctx context.Context) (StatusReply, error) {
 	if reply.Update, err = n.updateStatus(ctx); err != nil {
 		return StatusReply{}, err
 	}
+	if reply.Handover, err = n.handoverTarget(); err != nil {
+		return StatusReply{}, err
+	}
 	if n.env.Mode == ModeApp {
 		if err := appStatus(&reply); err != nil {
 			return StatusReply{}, err
 		}
 	}
 	return reply, nil
+}
+
+// handoverTarget is the Node a standing S50 (Handover) record makes the
+// Controller: the peer on home, this Node on nas.
+func (n *Node) handoverTarget() (string, error) {
+	op, ok, err := n.lifecycleDir().Read()
+	if err != nil || !ok {
+		return "", err
+	}
+	h, ok := op.(*lifecycle.Handover)
+	switch {
+	case !ok:
+		return "", nil
+	case h.Send != nil:
+		return h.Peer.Name, nil
+	}
+	return n.cfg.Name, nil
 }
 
 func (n *Node) updateStatus(ctx context.Context) (*UpdateStatus, error) {
