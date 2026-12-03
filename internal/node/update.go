@@ -213,7 +213,11 @@ func (n *Node) trialOpened(ctx context.Context) error {
 		case <-ctx.Done():
 			return nil
 		case <-t.passed:
-			return nil
+			select {
+			case <-timer.C:
+			default:
+				return nil
+			}
 		case <-timer.C:
 		}
 		t.timedOut.Store(true)
