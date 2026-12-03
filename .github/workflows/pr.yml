@@ -67,6 +67,29 @@ jobs:
       - name: Check that every shipped release key is still trusted
         run: go run ./cmd/release lint -rule release-keys
 
+  # Reads the body through the API, so a rerun after an edit sees the edit.
+  verify-section:
+    name: Verify section
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+      - name: Set up Go
+        uses: ./.github/actions/go
+        with:
+          cache: go-plan
+      - name: Check the body's Verify section
+        run: gh api "repos/$REPO/pulls/$NUMBER" --jq .body | go run ./cmd/release pr-verify
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.pull_request.number }}
+
   tests:
     name: Tests
     needs: plan
@@ -93,7 +116,7 @@ jobs:
   # minutes.
   gate:
     name: All required checks passed
-    needs: [plan, tests]
+    needs: [plan, verify-section, tests]
     if: ${{ always() && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5

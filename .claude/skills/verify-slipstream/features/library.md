@@ -99,7 +99,7 @@ Steps:
   $FW exec $RUN --proof library/library-table -- $PW cli -s={runId}-admin-phone screenshot --filename={runDir}/proof/library/library-table/phone.png
   ```
 
-- **Keyboard.** Back on the grid, focus the first poster and press `ArrowRight`; the second poster takes focus. `Space` picks it and the `Picked Works` bar opens.
+- **Keyboard.** Back on the grid, focus the first poster and press `ArrowRight`; the second poster takes focus. `Space` picks it and the `Selected Works` bar opens.
 
   ```sh
   $FW exec $RUN -- $PW cli -s={runId}-admin-desktop goto '{nodes.home.browserUrl}/library/movie?view=grid'

@@ -10,7 +10,7 @@ Never attach media to the PR. -->
 
 ## Feature map
 
-<!-- The feature files under .claude/skills/verify-slipstream/features/ this PR adds or changes, and that bin/check-map.ts passed. Or "None". -->
+<!-- The feature files under .claude/skills/verify-slipstream/features/ this PR adds or changes. Or "None". -->
 
 ## Merge danger
 

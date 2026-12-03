@@ -22,7 +22,7 @@ A Relay Node is a paired server with a public IPv4 address that holds the Relayi
 - Desktop shell: Nodes › `Remote access` › `Remote access options` › `Set up a Relay Node…`, or a Needs a relay card's `Set up a Relay Node`. A Relay Node's page tab `Relay`, `/nodes/<id>/relay`, holds `Replace relay`. A Nodes Health item for an offline relay links `Replace relay`.
 - Phone shell: the same menu on the pushed `Remote access` page; the dialog is a sheet. A Node's section list holds `Relay`; the move's callout is a row that opens a sheet.
 - A player: `https://<name>` through the outside dialer, as the Scenario's player.
-- API (Admin): `GET /api/v1/remote-access/relay-setup`, `PATCH /api/v1/remote-access/exposures/{id}` (`relayed`), `POST /api/v1/remote-access/exposures` (`kind` `named-port`), `POST /api/v1/remote-access/exposures/{id}/plex-urls`, `GET /api/v1/certificates`, `PUT /api/v1/certificates/name`, `PUT /api/v1/certificates/source`, `PUT /api/v1/certificates/files`, `POST /api/v1/certificates/terms`, `GET /api/v1/nodes/{id}/relay`, `PUT /api/v1/nodes/roles`, `POST /api/v1/nodes/{id}/write-off`.
+- API (Admin): `GET /api/v1/remote-access/relay-setup`, `PATCH /api/v1/remote-access/exposures/{id}` (`relayed`), `POST /api/v1/remote-access/exposures` (`kind` `named-port`), `POST /api/v1/remote-access/exposures/{id}/plex-urls`, `GET /api/v1/certificates`, `PUT /api/v1/certificates/name`, `PUT /api/v1/certificates/source`, `PUT /api/v1/certificates/files`, `POST /api/v1/certificates/terms`, `GET /api/v1/nodes/{id}/relay`, `PUT /api/v1/nodes/roles`, `POST /api/v1/nodes/{id}/write-offs`.
 - Host CLI: none.
 
 ## Driving it with fakeworld, curl and playwright cli

@@ -180,11 +180,11 @@ Steps:
   $FW exec $RUN --proof torrents/torrents-pause-resume -- sh -c "$FW announces list {runDir} --node home --where infoHash=$IH | jq -c '{at, event: .data.event, accepted: .data.accepted}'"
   ```
 
-- **Read the unregistered release.** Shorten `Unregistered twice, this far apart` to 1 min on Settings > Download Clients. Harbor Lights' row reads `Announce error` over `Unregistered by 127.0.0.1`; after the tracker's next refusal, 3 minutes after the first, its Inspector adds the release fault.
+- **Read the unregistered release.** Shorten `Tracker reports unregistered twice, this far apart` to 1 min on Settings > Download Clients. Harbor Lights' row reads `Announce error` over `Unregistered by 127.0.0.1`; after the tracker's next refusal, 3 minutes after the first, its Inspector adds the release fault.
 
   ```sh
   $FW exec $RUN -- $PW cli $D goto '{nodes.home.browserUrl}/settings/download-clients'
-  $FW exec $RUN -- $PW cli $D fill 'getByRole("textbox", { name: "Unregistered twice, this far apart" })' 1
+  $FW exec $RUN -- $PW cli $D fill 'getByRole("textbox", { name: "Tracker reports unregistered twice, this far apart" })' 1
   $FW exec $RUN -- $PW cli $D click 'getByRole("main").getByRole("button", { name: "Save" })'
   $FW exec $RUN -- $PW cli $D goto '{nodes.home.browserUrl}/activity/torrents?tab=all'
   $FW exec $RUN -- $PW cli $D click 'getByRole("table", { name: "Torrents" }).getByRole("button", { name: /^Harbor Lights(?! actions)/ })'
@@ -390,7 +390,7 @@ Steps:
 - `announces wait` matches only announces after the last step's start, so wait right after the click that causes one, before any other step, and name the torrent's `infoHash`: the tracker refuses Harbor Lights again every few minutes.
 - UNIT3D rejects any `started` inside a window of 85 to 95% of the tracker's min interval, so a resume within 2 minutes of the last `started` waits. That is the behaviour to prove, not a hang. A `started` within 30 s of the last one waits too, on every tracker.
 - The rate limit, not a fault rule, holds The Quiet Orchard at 16 KB/s here, so the live numbers are home's own. Save the limit back to 0 before waiting on an import, or it takes about 4 minutes.
-- `Stalled after` and `Unregistered twice, this far apart` stay at the values this recipe saves for the rest of the run.
+- `Stalled after` and `Tracker reports unregistered twice, this far apart` stay at the values this recipe saves for the rest of the run.
 - The torrents Scenario has one Node, so the Node select never shows; the Node filter is in [download clients](./download-clients.md) on `home`. Only Movies exist in a release build, so `Content Type` narrows nothing it shows.
 - `Pick <name>` checkboxes sit in each row's pick column; on a phone the card has no pick-all.
 - `fs stat` reads only regular files. Before the remove the download copy shows `links` 2; after it, `fs stat` exits non-zero with `no such file`, which is the proof.

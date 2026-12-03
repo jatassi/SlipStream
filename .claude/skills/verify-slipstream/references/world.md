@@ -1,6 +1,6 @@
 # The Fake world
 
-`fakeworld start` launches the Scenario's Nodes from the run's binary copy and the fakes every boundary needs, and writes `manifest.json`: every Node's addresses, data dir, PID and state, every front, the releases with their sizes and BLAKE3 hashes, the browser block, the Admin and the API key. Read it before guessing any address. `$FW` with no arguments prints every verb.
+`fakeworld start` launches the Scenario's Nodes from the run's binary copy and the fakes every boundary needs, and writes `manifest.json`: every Node's addresses, data dir, PID and state, every front, the releases with their sizes and BLAKE3 hashes, the browser block, the Admin and the API key. Read it before guessing any address. `fakeworld --help` prints every verb with its flags, the fault grammar and the capture readers.
 
 ## Isolation
 
@@ -37,21 +37,6 @@ The relay Scenarios, `remote-relay` and `remote-relay-move`, add fakes of the ou
 
 ## Faults
 
-```text
-fakeworld fault set <run> <id> <target>[@<node>] <fault> [--route r] [--param k=v]... [--skip n] [--times n] [--after <kind>[,k=v...]]
-fakeworld fault clear <run> [<id>]
-fakeworld fault list <run>
-fakeworld fault wait <run> [--rule id] [--node n] [--after seq] [--timeout d]
-```
-
-The grammar of `<fault>`, one per rule:
-
-```text
-refuse | reset | stall | latency=200ms | throttle=256KiB/s | cut=64KiB | tls=untrusted|expired|wrong-name
-status=<code>[,retry-after=<dur>][,reset-header=<name>] | hang | delay=15s | malformed | truncate | slow-body=<rate>
-content-type=<media type>
-```
-
 - The first six and `tls=` are connection faults; the rest are HTTP faults and need a fake that speaks HTTP. A rule the front can't play is refused when set, naming the layer.
 - `delay=15s` holds each matching request that long, then answers it as usual: a slow site whose Releases arrive late.
 - `@<node>` limits a rule to the traffic of that Node; without it the rule holds every origin.
@@ -64,7 +49,7 @@ content-type=<media type>
 
 ## Cues
 
-`fakeworld cue <run> <name> [<json args>]` plays a cue a fake declares; the manifest's `fakes[].cues` lists them. A cue changes only the world outside every Node. The `smtp` fake's cues each turn a play on, and `{"off": true}` turns it off: `smtp-auth-failure` (535), `smtp-defer` (451 to RCPT), `smtp-reject` (550 to RCPT), `smtp-tls-required` (530 to MAIL without TLS), `smtp-refused` (closed on accept) and `smtp-slow` (silent for `{"delay": "30s"}` before the greeting).
+The manifest's `fakes[].cues` lists the cues each fake declares. A cue changes only the world outside every Node. The `smtp` fake's cues each turn a play on, and `{"off": true}` turns it off: `smtp-auth-failure` (535), `smtp-defer` (451 to RCPT), `smtp-reject` (550 to RCPT), `smtp-tls-required` (530 to MAIL without TLS), `smtp-refused` (closed on accept) and `smtp-slow` (silent for `{"delay": "30s"}` before the greeting).
 
 The `notify-sink` fake stands in for every notification provider but Email and Custom Script, a profile each: `discord`, `telegram`, `slack`, `pushover`, `gotify`, `ntfy`, `pushbullet`, `apprise` and `webhook`. Each profile has five cues, each on until `{"off": true}`: `<profile>-rate-limited` answers the provider's own slow-down, waiting `{"seconds": 2}` by default; `<profile>-refused` answers its refusal of the connection (401 or 403, Telegram's unknown chat, Pushover's unknown user, Slack's `action_prohibited`); `<profile>-gone` answers 404, or Slack's 410 `channel_is_archived`; `<profile>-down` answers 503 with no Retry-After; and `<profile>-slow` holds each answer for `{"delay": "40s"}`. When more than one is on, down wins over gone, gone over refused and refused over a slow-down, and slow holds whichever plays. Telegram, Pushover, Pushbullet and ntfy.sh reach the sink through `endpoints.notify`, under `/telegram`, `/pushover`, `/pushbullet` and `/ntfy`. A typed address points at the Controller's `notify-sink` front: `https://<front>/api/webhooks/<id>/<token>` for Discord, `https://<front>/services/<a>/<b>/<c>` for Slack, and `https://<front>/gotify`, `/ntfy`, `/apprise` or `/hook/<path>` for Gotify, ntfy, Apprise and the Webhook.
 
@@ -92,12 +77,6 @@ A Scenario's `library.indexers` names each Indexer's `kind` (`torznab`, `rss`, `
 
 `events.jsonl` in the run dir is the one ordered log of the run: launch, Node lifecycle, `node.error` lines, front opens and closes with bytes each way, faults, cues, steps, SSE messages and captures. Readers read the file, so they work on a live run, a stopped one and a downloaded CI bundle.
 
-```sh
-$FW announces list $RUN --node seedbox
-$FW announces wait $RUN --node seedbox --where event=completed --after <seq> --timeout 60s
-$FW announces open $RUN <seq> --proof <f>/<s>
-```
-
 - `announces` is the tracker's capture: one `tracker.announce` record per announce, attributed to the Node by the front it came through. `data.event` is `started`, `completed` or empty for a regular announce, which libtorrent spaces five minutes apart; wait on `started` and `completed` only.
 - `seeding` is fake-tracker's count of each site account's time on each torrent, written from UNIT3D's PHP: a `tracker.seeding` record whenever one changes, attributed to the Node of the account's last announce. `data.account` is the site's label, with `release`, `infoHash`, `seedSeconds`, `uploaded`, `downloaded` and the flags `seeder`, `active`, `owes`, `prewarned` and `hitAndRun`. Each seeder announce credits the time since the account's last one when that came under 90 minutes earlier from a seeder that hadn't stopped. A torrent that stops announcing while it `owes` its site's rule is prewarned after `tracker.prewarn` (UNIT3D's 1 day) and a hit and run after `tracker.grace` (3 days). A peer that vanishes without `stopped` goes inactive after `tracker.inactive_after` (2 hours). `$FW seeding wait $RUN --where account=heron --where hitAndRun=true` waits for one. The fake seeders' account keeps none. Every accepted announce's response also carries `complete`, `incomplete` and `downloaded`.
 - `udp-announces` is fake-tracker's capture of BEP 15 announces, those of public releases: one `tracker.udp-announce` record per announce with the same fields as `announces` and no passkey, attributed to the Node by the socket it came to. Its responses carry the swarm counts the HTTPS ones do, from the same swarm.
@@ -109,28 +88,14 @@ $FW announces open $RUN <seq> --proof <f>/<s>
 - `searches` is fixture-site's record of each Torznab search a site answered, with its `site`, `t`, `q`, `tvdbid`, `season` and `ep`, attributed to the Node that asked. `$FW searches list $RUN --where t=tvsearch --where season=0` lists the searches for specials.
 - `leecher.hello` is the Scenario's leecher (`leecher: {node, release}`), attributed to its Node. After that Node's first accepted announce of the release, the leecher dials the Node's listen port through its `leecher/<node>` front and says a BitTorrent hello. `data.answered` says whether the Node answered for the release, and `data.error` says why not. Under the `loopback-peers` divergence the connection proves the listen port, so the Node's client card reads reachable. A Scenario with no leecher reads unproven. `home` has a leecher on seedbox.
 - `works.added` is the world's one record for a Scenario's `library.works`, written once every Work is added: `data.contentType`, `data.count` and `data.seconds`, the time the adds took. The `scale` Scenario adds 20,000 movies that fake-tmdb generates from `tmdb.generated {count, seed}`, with ids from 50000001.
-- `wait` takes the first match after `--after`, by default after the previous step's start. When the awaited record can arrive during an earlier step, pass `--after` the seq of a record printed before that step, such as a `fault.set` or `fault.fired`.
-- `open` copies a record's files into the proof dir.
+- When the awaited record can arrive during an earlier step, pass `wait` `--after` the seq of a record printed before that step, such as a `fault.set` or `fault.fired`.
 
 ## fs
 
+`fs match` proves a placed file from the receiving side. Tokens expand only inside `exec`, so run it there:
+
 ```sh
-$FW fs stat $RUN <path>
 $FW exec $RUN --proof <f>/<s> -- $FW fs match {runDir} '{mediaDir}/movies/<folder>/<file>' --release <release>
 ```
 
-`stat` prints `{path, size, links, blake3}`. `match` exits 0 when the file's size and BLAKE3 equal the manifest's release, which proves a placed file from the receiving side. Both refuse a path outside the run dir and the scratch dir. Tokens expand only inside `exec`, hence the second form.
-
-```sh
-$FW fs rm $RUN 'shelf-movies/Copper Kettle (2012).mkv'
-$FW fs mv $RUN shelf-movies/Nightfall 'shelf-movies/Nightfall (2014)'
-$FW fs cp $RUN 'shelf-movies/Saltmarsh Radio (2018)' 'movies/Saltmarsh Radio (2018)'
-```
-
-`rm`, `mv` and `cp` change the library on disk as a person would, as journaled steps, so a replay repeats them. A path is relative to the media dir or absolute inside it, and each prints the path it removed or made. `mv` and `cp` take a file or a folder and refuse a destination that exists. A Scenario's `library.folders` are on disk before any root exists: `home` holds `shelf-movies` and `shelf-series`, which no root names, with real media the bundled tools made.
-
-## Summary and replay
-
-- `fakeworld summary <run>` writes `summary.md`: the build stamp, the Scenario, the last doctor result, every step with its exit and proof dir, the fault and cue timeline, every `node.error` with its step, and the proof file list. Text only, from the run dir alone.
-- `fakeworld replay <run> [--to N] [--stop]` checks the bundle's `scenario.yaml` and binary against its manifest, starts a fresh world from the same Scenario, and runs the journaled steps 1 to N again, stopping at the first whose exit differs from the recorded one. A CI bundle replays its recorded test command instead; pass `--binary` with the uploaded `slipstream-<target>`.
-- A bug verify finds gets a regression test built from the run's journal in the PR that fixes it.
+A Scenario's `library.folders` are on disk before any root exists: `home` holds `shelf-movies` and `shelf-series`, which no root names, with real media the bundled tools made.
