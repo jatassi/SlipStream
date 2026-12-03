@@ -12,7 +12,7 @@ import { hoverOpening } from "./popover";
 /** One sentence that ends in a period, as a definition reads on hover or tap. */
 export type Definition = `${string}.`;
 
-/** A word a person reads, with what it means when it's a technical term (WRITING.md rule 25). */
+/** A word a person reads, with what it means when it's a technical term (WRITING.md rule 15). */
 export type Term = {
   readonly word: string;
   readonly definition?: Definition;

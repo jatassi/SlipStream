@@ -9,169 +9,48 @@
     "pattern": "\\b[Ss]tand(?:s|ing)?\\s+in(?:\\s+[A-Z]|[,.;]|$)",
     "caseSensitive": true
   },
-  {
-    "name": "owe",
-    "pattern": "\\bow(?:es?|ing)\\b"
-  },
-  {
-    "name": "write off",
-    "pattern": "\\bwrites?\\s+off\\b",
-    "alone": true
-  },
-  {
-    "name": "written off",
-    "pattern": "\\b(?:written|wrote|writing)\\s+off\\b"
-  },
-  {
-    "name": "cell",
-    "pattern": "\\bcells?\\b"
-  },
+  { "name": "owe", "pattern": "\\bow(?:es?|ing)\\b" },
+  { "name": "write off", "pattern": "\\bwrites?\\s+off\\b", "alone": true },
+  { "name": "written off", "pattern": "\\b(?:written|wrote|writing)\\s+off\\b" },
+  { "name": "cell", "pattern": "\\bcells?\\b" },
   {
     "name": "fill",
     "pattern": "\\b(?:fills?|filling)\\s+(?:nothing|no\\b|a Target|this Target|\\d)|\\bwould(?:n['’]t| not)?\\s+fill\\b"
   },
-  {
-    "name": "dial",
-    "pattern": "\\bdial(?:s|ed)\\b"
-  },
-  {
-    "name": "reads",
-    "pattern": "\\breads\\s+(?:checking|missing|met|failed)\\b"
-  },
-  {
-    "name": "glossary",
-    "pattern": "\\bglossary\\b"
-  },
-  {
-    "name": "Reached from",
-    "pattern": "\\bReached from\\b"
-  },
-  {
-    "name": "Reaching Node",
-    "pattern": "\\bReaching Node\\b"
-  },
-  {
-    "name": "Want",
-    "pattern": "[a-z,] Wants?\\b",
-    "caseSensitive": true
-  },
+  { "name": "dial", "pattern": "\\bdial(?:s|ed)\\b" },
+  { "name": "reads", "pattern": "\\breads\\s+(?:checking|missing|met|failed)\\b" },
+  { "name": "glossary", "pattern": "\\bglossary\\b" },
+  { "name": "Reached from", "pattern": "\\bReached from\\b" },
+  { "name": "Reaching Node", "pattern": "\\bReaching Node\\b" },
+  { "name": "Want", "pattern": "[a-z,] Wants?\\b", "caseSensitive": true },
   {
     "name": "handover",
     "pattern": "\\bhandovers?\\b",
     "except": ["slipstream handover notice v1"]
   },
-  {
-    "name": "Coverage",
-    "pattern": "(?:^|[a-z,] )Coverage\\b",
-    "caseSensitive": true
-  },
-  {
-    "name": "Fills",
-    "pattern": "(?:^|[a-z,] )Fill(?:s|ed)?\\b",
-    "caseSensitive": true
-  },
-  {
-    "name": "Companion",
-    "pattern": "(?:^|[a-z,] )Companions?\\b",
-    "caseSensitive": true
-  },
-  {
-    "name": "Impact",
-    "pattern": "(?:^|[a-z,] )Impact\\b",
-    "caseSensitive": true
-  },
-  {
-    "name": "Aside",
-    "pattern": "(?:^|[a-z,] )Asides?\\b",
-    "caseSensitive": true
-  },
-  {
-    "name": "Proof",
-    "pattern": "(?:^|[a-z,] )Proofs?\\b",
-    "caseSensitive": true
-  },
-  {
-    "name": "Unclaimed",
-    "pattern": "(?:^|[a-z,] )Unclaimed\\b",
-    "caseSensitive": true
-  },
-  {
-    "name": "Superseded",
-    "pattern": "(?:^|[a-z,] )Supersed(?:ed|es)?\\b",
-    "caseSensitive": true
-  },
-  {
-    "name": "Roster",
-    "pattern": "(?:^|[a-z,] )Rosters?\\b",
-    "caseSensitive": true
-  },
-  {
-    "name": "Exposure",
-    "pattern": "(?:^|[a-z,] )Exposures?\\b",
-    "caseSensitive": true
-  },
-  {
-    "name": "Tester",
-    "pattern": "(?:^|[a-z,] )Testers?\\b",
-    "caseSensitive": true
-  },
-  {
-    "name": "Lane",
-    "pattern": "(?:^|[a-z,] )Lanes?\\b",
-    "caseSensitive": true
-  },
-  {
-    "name": "Carry",
-    "pattern": "(?:^|[a-z,] )Carr(?:y|ies|ied)\\b",
-    "caseSensitive": true
-  },
-  {
-    "name": "Watcher",
-    "pattern": "(?:^|[a-z,] )Watchers?\\b",
-    "caseSensitive": true
-  },
-  {
-    "name": "Conversion settings version",
-    "pattern": "\\bconversion\\s+settings\\s+versions?\\b"
-  },
-  {
-    "name": "Derived file",
-    "pattern": "\\bderived\\s+files?\\b"
-  },
-  {
-    "name": "Node link",
-    "pattern": "\\bnode\\s+links?\\b"
-  },
-  {
-    "name": "Media Server change",
-    "pattern": "\\bmedia\\s+server\\s+changes?\\b"
-  },
-  {
-    "name": "Speech Map",
-    "pattern": "\\bspeech\\s+maps?\\b"
-  },
-  {
-    "name": "Release key",
-    "pattern": "\\brelease\\s+keys?\\b"
-  },
-  {
-    "name": "Skipped version",
-    "pattern": "\\bskipped\\s+versions?\\b"
-  },
-  {
-    "name": "Offline mode",
-    "pattern": "\\boffline\\s+mode\\b"
-  },
-  {
-    "name": "Fake world",
-    "pattern": "\\bfake\\s+worlds?\\b"
-  },
-  {
-    "name": "Fresh folder",
-    "pattern": "\\bfresh\\s+folders?\\b"
-  },
-  {
-    "name": "Scenario",
-    "pattern": "\\bscenarios?\\b"
-  }
+  { "name": "Coverage", "pattern": "(?:^|[a-z,] )Coverage\\b", "caseSensitive": true },
+  { "name": "Fills", "pattern": "(?:^|[a-z,] )Fill(?:s|ed)?\\b", "caseSensitive": true },
+  { "name": "Companion", "pattern": "(?:^|[a-z,] )Companions?\\b", "caseSensitive": true },
+  { "name": "Impact", "pattern": "(?:^|[a-z,] )Impact\\b", "caseSensitive": true },
+  { "name": "Aside", "pattern": "(?:^|[a-z,] )Asides?\\b", "caseSensitive": true },
+  { "name": "Proof", "pattern": "(?:^|[a-z,] )Proofs?\\b", "caseSensitive": true },
+  { "name": "Unclaimed", "pattern": "(?:^|[a-z,] )Unclaimed\\b", "caseSensitive": true },
+  { "name": "Superseded", "pattern": "(?:^|[a-z,] )Supersed(?:ed|es)?\\b", "caseSensitive": true },
+  { "name": "Roster", "pattern": "(?:^|[a-z,] )Rosters?\\b", "caseSensitive": true },
+  { "name": "Exposure", "pattern": "(?:^|[a-z,] )Exposures?\\b", "caseSensitive": true },
+  { "name": "Tester", "pattern": "(?:^|[a-z,] )Testers?\\b", "caseSensitive": true },
+  { "name": "Lane", "pattern": "(?:^|[a-z,] )Lanes?\\b", "caseSensitive": true },
+  { "name": "Carry", "pattern": "(?:^|[a-z,] )Carr(?:y|ies|ied)\\b", "caseSensitive": true },
+  { "name": "Watcher", "pattern": "(?:^|[a-z,] )Watchers?\\b", "caseSensitive": true },
+  { "name": "Conversion settings version", "pattern": "\\bconversion\\s+settings\\s+versions?\\b" },
+  { "name": "Derived file", "pattern": "\\bderived\\s+files?\\b" },
+  { "name": "Node link", "pattern": "\\bnode\\s+links?\\b" },
+  { "name": "Media Server change", "pattern": "\\bmedia\\s+server\\s+changes?\\b" },
+  { "name": "Speech Map", "pattern": "\\bspeech\\s+maps?\\b" },
+  { "name": "Release key", "pattern": "\\brelease\\s+keys?\\b" },
+  { "name": "Skipped version", "pattern": "\\bskipped\\s+versions?\\b" },
+  { "name": "Offline mode", "pattern": "\\boffline\\s+mode\\b" },
+  { "name": "Fake world", "pattern": "\\bfake\\s+worlds?\\b" },
+  { "name": "Fresh folder", "pattern": "\\bfresh\\s+folders?\\b" },
+  { "name": "Scenario", "pattern": "\\bscenarios?\\b" }
 ]

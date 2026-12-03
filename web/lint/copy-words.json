@@ -63,5 +63,7 @@
   { "name": ", ensuring", "pattern": ",\\s+(?:ensuring|making\\s+sure|allowing|letting)\\s" },
   { "name": "curly quote", "pattern": "[“”‘’]", "except": ["Côte d’Ivoire"] },
   { "name": "three dots", "pattern": "[A-Za-z]\\.\\.\\." },
-  { "name": "Slipstream", "pattern": "\\bSlipstream\\b", "caseSensitive": true }
+  { "name": "Slipstream", "pattern": "\\bSlipstream\\b", "caseSensitive": true },
+  { "name": "quality version", "pattern": "\\bquality\\s+versions?\\b" },
+  { "name": "instance", "pattern": "\\binstances?\\b" }
 ]

@@ -88,7 +88,7 @@ function stringVisitors(visit) {
 // ESLint's no-restricted-syntax, which Oxlint does not ship: each option
 // reports every node its selector matches with its message. copy-words
 // reports strings that use the words and dashes WRITING.md bans, and
-// house-words the glossary words rule 21 keeps out of copy beyond what
+// house-words the glossary words rules 10 and 11 keep out of copy beyond what
 // house-words-baseline.json still allows, which the release lint shares.
 export default {
   meta: { name: "slipstream" },
@@ -147,7 +147,7 @@ export default {
                 for (const node of nodes) {
                   context.report({
                     node,
-                    message: `"${name}" is a glossary word. Say what it means for the reader, per WRITING.md rule 21${over}`,
+                    message: `"${name}" is a glossary word. Say what it means for the reader, per WRITING.md rule 10${over}`,
                   });
                 }
               }

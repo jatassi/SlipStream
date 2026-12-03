@@ -17,7 +17,7 @@ import (
 func init() {
 	lint.Register(lint.Rule{
 		Name:  "copy-words",
-		Doc:   "string literals and doc tags in product code use none of the words and dashes WRITING.md bans",
+		Doc:   "string literals and doc tags in product code use none of the words, phrases and marks web/lint/copy-words.json bans",
 		Check: checkCopyWords,
 	})
 }

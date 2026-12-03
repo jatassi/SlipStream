@@ -78,7 +78,6 @@ func callsProblemConstructor(fun ast.Expr, api string, local bool) bool {
 }
 
 func titlePunctuation(title string) string {
-	title = strings.TrimSpace(title)
 	several := titleSentenceBreak.MatchString(title)
 	switch {
 	case !several && strings.HasSuffix(title, "."):
