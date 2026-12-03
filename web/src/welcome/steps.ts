@@ -4,7 +4,9 @@ import { GetAppStep, SignInStep } from "../media-servers/access/watch-step";
 import { PinStep } from "../routes/-links/signup-pin";
 import { InviteStep } from "../routes/-links/signup-invite";
 import { NameStep } from "../routes/-links/signup-steps";
+import { WhatsHereStep } from "./library-steps";
 import { MapStep } from "./map";
+import { RequestStep, RequestedStep } from "./request-steps";
 import { PasskeyStep } from "./screens";
 
 export type Chapter = "account" | "server" | "library" | "request";
@@ -116,6 +118,31 @@ export const welcomeSteps: readonly WelcomeRow[] = [
     title: "get the app",
     shows: served,
     Step: GetAppStep,
+  },
+  {
+    id: "whats-here",
+    chapter: "library",
+    page: "welcome",
+    title: "see what's here",
+    shows: (facts) => facts.library,
+    Step: WhatsHereStep,
+  },
+  {
+    id: "request",
+    chapter: "request",
+    page: "welcome",
+    title: "request something new",
+    shows: (facts) => facts.requests,
+    Step: RequestStep,
+  },
+  {
+    id: "requested",
+    chapter: "request",
+    page: "welcome",
+    title: "see your Request",
+    shows: (facts) => facts.requests,
+    needs: "request",
+    Step: RequestedStep,
   },
   {
     id: "map",

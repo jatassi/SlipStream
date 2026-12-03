@@ -102,12 +102,15 @@ test.each<[string, World, Expected[]]>([
     { passkeys: true, platformAuthenticator: true, server: "Plex", requests: true, library: true },
     [
       ["invite", null, null, null],
-      ["name", "Account 33* | Plex 0", "invite", null],
-      ["pin", "Account 67* | Plex 0", "name", null],
-      ["passkey", "Account 100* | Plex 0", null, null],
-      ["sign-in", "Account 100 | Plex 50*", "passkey", "map"],
-      ["get-app", "Account 100 | Plex 100*", "sign-in", "map"],
-      ["map", "Account 100 | Plex 100", "get-app", null],
+      ["name", "Account 33* | Plex 0 | Library 0 | Request 0", "invite", null],
+      ["pin", "Account 67* | Plex 0 | Library 0 | Request 0", "name", null],
+      ["passkey", "Account 100* | Plex 0 | Library 0 | Request 0", null, null],
+      ["sign-in", "Account 100 | Plex 50* | Library 0 | Request 0", "passkey", "whats-here"],
+      ["get-app", "Account 100 | Plex 100* | Library 0 | Request 0", "sign-in", "whats-here"],
+      ["whats-here", "Account 100 | Plex 100 | Library 100* | Request 0", "get-app", "request"],
+      ["request", "Account 100 | Plex 100 | Library 100 | Request 50*", "whats-here", "map"],
+      ["requested", "Account 100 | Plex 100 | Library 100 | Request 100*", "request", "map"],
+      ["map", "Account 100 | Plex 100 | Library 100 | Request 100", "requested", null],
     ],
   ],
   [
@@ -121,7 +124,7 @@ test.each<[string, World, Expected[]]>([
     ],
   ],
   [
-    "no passkeys at this address, and Jellyfin",
+    "no passkeys at this address, Jellyfin and Requests",
     {
       passkeys: false,
       platformAuthenticator: true,
@@ -131,11 +134,24 @@ test.each<[string, World, Expected[]]>([
     },
     [
       ["invite", null, null, null],
-      ["name", "Account 50* | Jellyfin 0", "invite", null],
-      ["pin", "Account 100* | Jellyfin 0", "name", null],
-      ["sign-in", "Account 100 | Jellyfin 50*", null, "map"],
-      ["get-app", "Account 100 | Jellyfin 100*", "sign-in", "map"],
-      ["map", "Account 100 | Jellyfin 100", "get-app", null],
+      ["name", "Account 50* | Jellyfin 0 | Request 0", "invite", null],
+      ["pin", "Account 100* | Jellyfin 0 | Request 0", "name", null],
+      ["sign-in", "Account 100 | Jellyfin 50* | Request 0", null, "request"],
+      ["get-app", "Account 100 | Jellyfin 100* | Request 0", "sign-in", "request"],
+      ["request", "Account 100 | Jellyfin 100 | Request 50*", "get-app", "map"],
+      ["requested", "Account 100 | Jellyfin 100 | Request 100*", "request", "map"],
+      ["map", "Account 100 | Jellyfin 100 | Request 100", "requested", null],
+    ],
+  ],
+  [
+    "a library and no Media Server or Requests",
+    { passkeys: false, platformAuthenticator: false, server: null, requests: false, library: true },
+    [
+      ["invite", null, null, null],
+      ["name", "Account 50* | Library 0", "invite", null],
+      ["pin", "Account 100* | Library 0", "name", null],
+      ["whats-here", "Account 100 | Library 100*", null, "map"],
+      ["map", "Account 100 | Library 100", "whats-here", null],
     ],
   ],
 ])("with %s, both pages show the same steps and bars", (_, world, expected) => {
@@ -168,6 +184,9 @@ test.each<[string, World, Expected[]]>([
     );
   }
   expect(placeWelcome(shown, "signup", "pin", {}).id).toBe("name");
+  if (world.requests) {
+    expect(placeWelcome(shown, "welcome", "requested", {}).id).toBe("request");
+  }
   expect(placeWelcome(shown, "signup", undefined, {}).id).toBe("invite");
   expect(placeWelcome(shown, "welcome", "nowhere", {}).id).toBe(firstOn("welcome"));
 });
