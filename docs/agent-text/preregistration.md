@@ -14,14 +14,14 @@ Each condition is the same commit of this repository with only instruction text 
 |---|---|---|
 | A | Full | Everything: root AGENTS.md, scoped AGENTS.md, `.claude/rules`, every skill, docs/agents, WRITING.md, DESIGN.md, PRODUCT.md, the package READMEs and the design docs |
 | B | Domain only | A minus every skill, `.claude/rules` and docs/agents, with root AGENTS.md cut to its domain sections (`harness/agents-B.md`) |
-| C | Minimal | B minus WRITING.md, DESIGN.md, PRODUCT.md, every scoped AGENTS.md, internal/ports/README.md and docs/{state-machines,offline-boundaries,settings-groups,arr-parity}.md, with root AGENTS.md cut to a few lines (`harness/agents-C.md`) |
+| C | Minimal | B minus WRITING.md, DESIGN.md, PRODUCT.md, every scoped AGENTS.md, internal/ports/README.md and docs/{state-machines,settings-groups,arr-parity}.md, with root AGENTS.md cut to a few lines (`harness/agents-C.md`) |
 
 Two text sets are under test:
 
 - **A-only set**: skills, `.claude/rules`, docs/agents, and the root AGENTS.md sections B drops.
 - **B-only set**: the domain docs C drops, and the root AGENTS.md sections C drops that B keeps.
 
-Held constant in every condition, because they are records for people or data that code reads, not instructions: docs/adr, docs/research, docs/install.md, docs/parity-matrix.md, GLOSSARY.md, recorded conformance findings, VENDORED.md files, testdata, and the verify-slipstream feature files and `bin/` that `check-map.ts` reads. The transcript audit still reports whether any replicate opened them.
+Held constant in every condition, because they are records for people or data that code reads, not instructions: docs/adr, docs/research, docs/install.md, docs/parity-matrix.md and docs/offline-boundaries.md (lints read both), GLOSSARY.md, recorded conformance findings, VENDORED.md files, testdata, the verify-slipstream feature files and `bin/` that `check-map.ts` reads, and the anatomy skill's `kit/` and LICENSE that the vendor-synced lint compares with `web/vendor/anatomy`. The transcript audit still reports whether any replicate opened them.
 
 ## Tasks
 
