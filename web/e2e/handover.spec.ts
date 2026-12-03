@@ -35,12 +35,20 @@ async function lapse(at: number): Promise<void> {
 
 const links = ["link/home", "link/nas"] as const;
 
-// A small library changes machines in seconds, and the moving page leaves
-// once home is back as a Worker. Stalling the link between the two machines
-// holds home paused, short of nas's answer, while axe reads the page.
+// A small library changes machines in seconds, faster than the tab polls
+// home's status, so the change can end before the tab sees it pause. The
+// stall arms when home restarts paused, after the start has checked nas and
+// before the copy, and holds home there while axe reads the page.
 async function holdTheChange(world: World): Promise<() => Promise<void>> {
   await Promise.all(
-    links.map((target) => world.fw.fault.set({ id: `hold-${target}`, target, fault: "stall" })),
+    links.map((target) =>
+      world.fw.fault.set({
+        id: `hold-${target}`,
+        target,
+        fault: "stall",
+        after: { kind: "node.restarted" },
+      }),
+    ),
   );
   return async () => {
     await Promise.all(links.map((target) => world.fw.fault.clear(`hold-${target}`)));
@@ -67,12 +75,12 @@ test("Make nas the Controller re-confirms, shows the steps on home's address whi
   await expectAccessible(page);
 
   await lapse(lapsesAt);
+  const release = await holdTheChange(world);
   await confirm.click();
   const reconfirm = page.getByRole("dialog", { name: "Confirm it's you" });
   await reconfirm.getByRole("textbox", { name: "PIN", exact: true }).fill(world.admin().pin);
 
   await expect(page).toHaveURL(/\/moving\?from=/u, { timeout: 60_000 });
-  const release = await holdTheChange(world);
   const steps = page.getByRole("main").getByRole("listitem");
   await expect(steps).toHaveCount(5);
   await expect(steps.first()).toContainText("Pausing changes");
