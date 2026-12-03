@@ -67,7 +67,7 @@ func TestArrivalOfNamesTheListenerTheServingNodeThePeerAndTheSource(t *testing.T
 			name:    "a player through a Serving Worker's Serve stream",
 			conn:    func(ctx context.Context) context.Context { return api.OverLink(ctx, servedConn{from: worker}) },
 			from:    "link",
-			headers: map[string]string{"Forwarded": api.Forwarded(addr("198.51.100.7"))},
+			headers: map[string]string{"Forwarded": api.Forwarded(addr("198.51.100.7"), false)},
 			want:    api.Arrival{Listener: api.Served, Via: worker, Source: addr("198.51.100.7"), Host: "atlas.example.org"},
 		},
 	} {

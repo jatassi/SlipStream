@@ -276,29 +276,34 @@ func TestOnlyATrustedProxyNamesTheClient(t *testing.T) {
 	})
 }
 
-// A Serving Worker names its client in Forwarded, which the Controller
-// believes only over the link: the limit sees each browser behind the
-// Worker, and a TCP peer can't name another client.
+// A Serving Worker names its client and scheme in Forwarded, which the
+// Controller believes only over the link: the limit sees each browser
+// behind the Worker, a client over HTTPS gets a Secure cookie, and a TCP
+// peer can't name another client.
 func TestOnlyAServingWorkerNamesTheClientInForwarded(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		n := newNode(t)
 		n.claimed()
-		through := func(client, email, pin string) answer {
+		through := func(client string, https bool, email, pin string) *httptest.ResponseRecorder {
 			n.t.Helper()
-			return answerOf(n.do(call{method: http.MethodPost, target: "/api/v1/session", from: "link", overLink: true,
-				headers: map[string]string{"Forwarded": api.Forwarded(netip.MustParseAddr(client))},
-				body:    `{"email":"` + email + `","pin":"` + pin + `"}`}))
+			return n.do(call{method: http.MethodPost, target: "/api/v1/session", from: "link", overLink: true,
+				headers: map[string]string{"Forwarded": api.Forwarded(netip.MustParseAddr(client), https)},
+				body:    `{"email":"` + email + `","pin":"` + pin + `"}`})
 		}
 		for i := range 30 {
-			want(t, "a failure through the Worker", through("198.51.100.7", fmt.Sprintf("guess%d@example.com", i), "9999"), wrongAnswer)
+			want(t, "a failure through the Worker", answerOf(through("198.51.100.7", false, fmt.Sprintf("guess%d@example.com", i), "9999")), wrongAnswer)
 		}
-		want(t, "that client again", through("198.51.100.7", "admin@example.com", "1234"), tooManyAnswer(time.Now().Add(15*time.Minute)))
-		for _, client := range []string{"198.51.100.8", "2001:db8::8"} {
-			if got := through(client, "admin@example.com", "1234"); got.status != http.StatusOK {
-				t.Fatalf("another client %s through the Worker = %d %s", client, got.status, got.body)
+		want(t, "that client again", answerOf(through("198.51.100.7", false, "admin@example.com", "1234")), tooManyAnswer(time.Now().Add(15*time.Minute)))
+		for _, c := range []struct {
+			client string
+			https  bool
+		}{{"198.51.100.8", false}, {"2001:db8::8", true}} {
+			w := through(c.client, c.https, "admin@example.com", "1234")
+			if secure := strings.Contains(w.Header().Get("Set-Cookie"), "; Secure"); w.Code != http.StatusOK || secure != c.https {
+				t.Fatalf("another client %s through the Worker over HTTPS %v = %d %s, Set-Cookie %q", c.client, c.https, w.Code, w.Body, w.Header().Get("Set-Cookie"))
 			}
 		}
-		forged := map[string]string{"Forwarded": api.Forwarded(netip.MustParseAddr("198.51.100.7"))}
+		forged := map[string]string{"Forwarded": api.Forwarded(netip.MustParseAddr("198.51.100.7"), false)}
 		if got := n.signInFrom("192.0.2.50:1", "admin@example.com", "1234", forged); got.status != http.StatusOK {
 			t.Fatalf("a TCP peer naming the blocked client = %d %s, want its own address", got.status, got.body)
 		}
