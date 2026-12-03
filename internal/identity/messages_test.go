@@ -23,6 +23,10 @@ func TestEveryEmailMatchesItsGolden(t *testing.T) {
 	}
 	resent := link("signup")
 	resent.Replaces = "Thursday, October 15, 2026 at 9:30 AM UTC"
+	posters := link("signup")
+	for _, t := range []string{"cG9zdGVyLTE.bWFj", "cG9zdGVyLTI.bWFj", "cG9zdGVyLTM.bWFj"} {
+		posters.Posters = append(posters.Posters, mail.Image{URL: "https://slipstream.example.com" + PosterRoute + t + "?size=medium"})
+	}
 	hostReset := link("reset")
 	hostReset.AdminName = orYourAdmin("")
 	render := func(m mail.Message, err error) mail.Message {
@@ -37,6 +41,7 @@ func TestEveryEmailMatchesItsGolden(t *testing.T) {
 		m               mail.Message
 	}{
 		{"signup", "Ada Okafor invited you to slipstream.example.com", render(signupMail.Render(grace, link("signup")))},
+		{"signup-posters", "Ada Okafor invited you to slipstream.example.com", render(signupMail.Render(grace, posters))},
 		{"signup-resent", "Ada Okafor invited you to slipstream.example.com", render(signupMail.Render(grace, resent))},
 		{"reset", "Reset your PIN for slipstream.example.com", render(resetMail.Render(grace, link("reset")))},
 		{"reset-from-host", "Reset your PIN for slipstream.example.com", render(resetMail.Render(grace, hostReset))},

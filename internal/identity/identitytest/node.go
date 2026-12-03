@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/jatassi/slipstream/internal/identity"
+	"github.com/jatassi/slipstream/internal/metadata/artwork"
 	"github.com/jatassi/slipstream/internal/system"
 )
 
@@ -26,6 +27,12 @@ func (n Node) Claim(ctx context.Context) (system.Claim, error) {
 func (n Node) Identity() (*identity.Service, bool) { return n.Service, true }
 
 func (n Node) FirstRunOpen(context.Context) (bool, error) { return n.SetupOpen, nil }
+
+// Image answers r's path as the image's bytes, so a test reads which
+// artwork a route served.
+func (Node) Image(_ context.Context, r artwork.Ref, _ artwork.Size) (artwork.Image, error) {
+	return artwork.Image{Type: "image/png", Body: []byte(r.Path)}, nil
+}
 
 func (n Node) ClaimController(_ context.Context, claim func(*identity.Service) error) error {
 	return claim(n.Service)

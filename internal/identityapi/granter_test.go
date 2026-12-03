@@ -49,6 +49,8 @@ type granter struct {
 	// steps is Leaving and done, each with whether the Account was there.
 	steps         []string
 	refuseLeaving bool
+	// preview is what every Signup link shows.
+	preview identity.LinkPreview
 }
 
 var _ identity.Granter = (*granter)(nil)
@@ -135,8 +137,10 @@ func (g *granter) Redeemed(ctx context.Context, tx *storage.Tx[storage.Library],
 	}, nil
 }
 
-func (*granter) Preview(context.Context, storage.Reader[storage.Library]) (identity.LinkPreview, error) {
-	return identity.LinkPreview{}, nil
+func (g *granter) Preview(context.Context, storage.Reader[storage.Library]) (identity.LinkPreview, error) {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	return g.preview, nil
 }
 
 func (g *granter) Leaving(ctx context.Context, account identity.AccountID) (func(), error) {

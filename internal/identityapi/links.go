@@ -8,6 +8,7 @@ import (
 	"github.com/jatassi/slipstream/internal/api"
 	"github.com/jatassi/slipstream/internal/identity"
 	"github.com/jatassi/slipstream/internal/mailapi"
+	"github.com/jatassi/slipstream/internal/metadata/artwork"
 	"github.com/jatassi/slipstream/internal/storage"
 )
 
@@ -182,8 +183,6 @@ type linkIDInput struct {
 type tokenInput struct {
 	Token string `path:"token" maxLength:"128"`
 }
-
-const posterRoute = "/api/v1/signup-links/posters/"
 
 type posterInput struct {
 	Token string `path:"token" maxLength:"1024" doc:"From a poster path on a Signup link's page"`
@@ -374,7 +373,7 @@ func viewLink(lib Library, k identity.LinkKind) func(context.Context, identity.A
 			}
 			posters := make([]string, len(live.Posters))
 			for i, t := range live.Posters {
-				posters[i] = posterRoute + t
+				posters[i] = identity.PosterRoute + t
 			}
 			v.Requests, v.Library, v.Posters = &p.Requests, &library, &posters
 		}
@@ -382,9 +381,29 @@ func viewLink(lib Library, k identity.LinkKind) func(context.Context, identity.A
 	}
 }
 
-func getSignupPoster(Library) func(context.Context, identity.Anyone, *posterInput) (*api.Image, error) {
-	return func(context.Context, identity.Anyone, *posterInput) (*api.Image, error) {
-		return nil, posterNotFound
+// getSignupPoster answers a poster while the link it is bound to is live.
+// An Unclaimed Node holds no link, so every token there is dead.
+func getSignupPoster(lib Library) func(context.Context, identity.Anyone, *posterInput) (*api.Image, error) {
+	return func(ctx context.Context, _ identity.Anyone, in *posterInput) (*api.Image, error) {
+		s, ok := lib.Identity()
+		if !ok {
+			return nil, posterNotFound
+		}
+		ref, err := s.Poster(ctx, in.Token)
+		if errors.Is(err, identity.ErrLinkDead) || errors.Is(err, artwork.ErrForged) {
+			return nil, posterNotFound
+		}
+		if err != nil {
+			return nil, err
+		}
+		img, err := lib.Image(ctx, ref, artwork.Size(in.Size))
+		if errors.Is(err, artwork.ErrMissing) {
+			return nil, posterNotFound.Logged(err, "SlipStream couldn't fetch this poster. It tries again later.")
+		}
+		if err != nil {
+			return nil, err
+		}
+		return &api.Image{Type: img.Type, Body: img.Body}, nil
 	}
 }
 

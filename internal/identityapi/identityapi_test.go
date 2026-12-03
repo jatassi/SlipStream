@@ -28,6 +28,7 @@ import (
 	"github.com/jatassi/slipstream/internal/identityapi"
 	"github.com/jatassi/slipstream/internal/live"
 	"github.com/jatassi/slipstream/internal/mail/mailtest"
+	"github.com/jatassi/slipstream/internal/metadata/artwork"
 	"github.com/jatassi/slipstream/internal/role"
 	"github.com/jatassi/slipstream/internal/secret"
 	"github.com/jatassi/slipstream/internal/storage"
@@ -73,7 +74,9 @@ func newNodeWith(t *testing.T, o nodeOptions) *node {
 	hub := identitytest.Hub(t)
 	sent, outbox := identitytest.Mail(t)
 	zone := func() *time.Location { return cmp.Or(o.zone, time.UTC) }
-	svc, err := identity.New(ctx, identity.Config{Library: lib, Pepper: keys.PINPepper(), Sealer: keys.Sealer(), Hub: hub, Mail: sent, Outbox: outbox, Zone: zone})
+	svc, err := identity.New(ctx, identity.Config{
+		Library: lib, Pepper: keys.PINPepper(), Sealer: keys.Sealer(), Hub: hub, Mail: sent, Outbox: outbox, Zone: zone, Posters: artwork.NewMinter(keys.ArtworkToken()),
+	})
 	if err != nil {
 		t.Fatal(err)
 	}

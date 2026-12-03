@@ -9,6 +9,7 @@ import (
 
 	"github.com/jatassi/slipstream/internal/identity/internal/db"
 	"github.com/jatassi/slipstream/internal/mail"
+	"github.com/jatassi/slipstream/internal/metadata/artwork"
 	"github.com/jatassi/slipstream/internal/storage"
 )
 
@@ -66,11 +67,22 @@ func (s *Service) IssueSignupLink(ctx context.Context, by Admin, email string, g
 	if err != nil {
 		return Issued{}, err
 	}
-	set, err := readSettings(ctx, db.New(s.lib))
+	var set Settings
+	var preview LinkPreview
+	err = s.lib.Read(ctx, func(ctx context.Context, r storage.Reader[file]) error {
+		if set, err = readSettings(ctx, db.New(r)); err != nil {
+			return err
+		}
+		preview, err = s.preview(ctx, r)
+		return err
+	})
 	if err != nil {
 		return Issued{}, err
 	}
 	data := linkMailData{AdminName: orYourAdmin(name), ServerName: set.Address.Host(), Email: email, URL: out.url, Expires: s.when(out.expires)}
+	for _, t := range s.posterTokens(out.id, preview.Posters[:min(len(preview.Posters), mailPosters)]) {
+		data.Posters = append(data.Posters, mail.Image{URL: set.Address.String() + PosterRoute + t + "?size=" + string(artwork.SizeMedium)})
+	}
 	if !out.replaces.IsZero() {
 		data.Replaces = s.when(out.replaces)
 	}
