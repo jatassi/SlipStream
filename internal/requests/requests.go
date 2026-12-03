@@ -69,6 +69,7 @@ type Requests struct {
 	current  atomic.Pointer[snapshot]
 	urgent   chan urgent
 	searches *limiter
+	suggest  *suggestCache
 	// ready closes when the start pass has stored its snapshot, and
 	// stopped when Run returns.
 	ready   chan struct{}
@@ -76,7 +77,7 @@ type Requests struct {
 }
 
 func New(cfg Config) *Requests {
-	s := &Requests{cfg: cfg, urgent: make(chan urgent), searches: newLimiter(cfg.Clock), ready: make(chan struct{}), stopped: make(chan struct{})}
+	s := &Requests{cfg: cfg, urgent: make(chan urgent), searches: newLimiter(cfg.Clock), suggest: newSuggestCache(cfg.Timings.SuggestCache, cfg.Clock), ready: make(chan struct{}), stopped: make(chan struct{})}
 	s.current.Store((&snapshot{}).with(nil, nil))
 	return s
 }

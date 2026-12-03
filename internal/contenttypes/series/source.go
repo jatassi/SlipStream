@@ -112,6 +112,9 @@ func candidateOf(f tvdb.Found) works.Candidate {
 	if f.Year > 0 {
 		c.Fields = append(c.Fields, yearFields(f.Year)...)
 	}
+	if d, err := works.ParseDate(f.FirstAirTime); err == nil {
+		c.Released = d
+	}
 	if f.Network != "" {
 		c.Fields = append(c.Fields, works.TextField("network", f.Network))
 	}
@@ -130,6 +133,7 @@ func tmdbCandidateOf(r tmdb.SeriesFound, ids tmdb.SeriesIDs) works.Candidate {
 		c.Poster = tmdbRef(artwork.ShapePoster, r.PosterPath)
 	}
 	if first, err := works.ParseDate(r.FirstAired); err == nil {
+		c.Released = first
 		c.Fields = append(c.Fields, yearFields(first.Year)...)
 	}
 	return c

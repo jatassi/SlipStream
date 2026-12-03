@@ -221,7 +221,7 @@ func requestOf(m artwork.Minter, r requests.Row) Request {
 		out.Picks.Items = append(out.Picks.Items, ip)
 	}
 	for _, l := range r.Reading.Levels {
-		out.Levels = append(out.Levels, levelStage{Key: string(l.Key), Label: labels[l.Key], Stage: stageWord(l.Stage)})
+		out.Levels = append(out.Levels, levelStage{Key: string(l.Key), Label: labels[l.Key], Stage: stageWord(l.Stage), Progress: progressOf(r.LevelProgress[l.Key])})
 	}
 	out.ReleaseDay, out.Progress = dayOrNull(r.Reading.ReleaseDay), progressOf(r.Progress)
 	return out

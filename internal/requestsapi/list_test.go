@@ -50,9 +50,17 @@ type memberListed struct {
 	Requester *string `json:"requester"`
 }
 
+type memberCounts struct {
+	Pending    int `json:"pending"`
+	InProgress int `json:"inProgress"`
+	Available  int `json:"available"`
+	Denied     int `json:"denied"`
+}
+
 type memberList struct {
-	Rows []memberListed `json:"rows"`
-	Next string         `json:"next"`
+	Rows   []memberListed `json:"rows"`
+	Next   string         `json:"next"`
+	Counts *memberCounts  `json:"counts"`
 }
 
 func rowIDs[R interface{ id() string }](rows []R) []string {
@@ -133,7 +141,9 @@ func (r adminListed) check(t *testing.T, deciders map[string]*string, delayed st
 
 // Each view lists its rows in its order, In progress with the Delayed
 // first and then by stage before the time of the decision, Available
-// newest first, with every view's count, each filter and who decided.
+// newest first, with every view's count, each filter and who decided. A
+// Member's own views count their rows, by type when filtered, and all
+// Members' views count none.
 func TestViewsListTheirRowsInOrderWithCountsAndFilters(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		w := requeststest.New(t, quiet, requeststest.ShelvesInRoots(), features(9000191, 9000192, 9000193, 9000194, 9000195, 9000196))
@@ -202,7 +212,38 @@ func TestViewsListTheirRowsInOrderWithCountsAndFilters(t *testing.T) {
 		if a := w.Call(t, ada, http.MethodGet, "/api/v1/requests/"+adas, nil); !strings.Contains(a.Body, `"decidedBy":"`+adaName+`"`) {
 			t.Errorf("the detail of %s = %s, want decidedBy %s", adas, a.Body, adaName)
 		}
+
+		mineCounts(t, w, sam, lin, one, many)
 	})
+}
+
+// mineCounts checks Sam's and Lin's own views, each counting the rows of
+// every view as the test made them, and that all Members' views count
+// none.
+func mineCounts(t *testing.T, w *requeststest.World, sam, lin requeststest.Person, one, many string) {
+	t.Helper()
+	for _, c := range []struct {
+		who    requeststest.Person
+		filter string
+		want   memberCounts
+	}{
+		{sam, "", memberCounts{Pending: 1, InProgress: 3, Available: 1, Denied: 1}},
+		{sam, "&contentType=" + many, memberCounts{}},
+		{lin, "", memberCounts{Pending: 1, InProgress: 1, Available: 1, Denied: 1}},
+		{lin, "&contentType=" + many, memberCounts{Pending: 1}},
+		{lin, "&contentType=" + one, memberCounts{InProgress: 1, Available: 1, Denied: 1}},
+	} {
+		lens := map[string]int{"pending": c.want.Pending, "in-progress": c.want.InProgress, "available": c.want.Available, "denied": c.want.Denied}
+		for view, n := range lens {
+			got := memberListOf(t, w, c.who, "view="+view+c.filter)
+			if len(got.Rows) != n || got.Counts == nil || *got.Counts != c.want {
+				t.Errorf("%s's %s%s lists %d counting %+v, want %d counting %+v", c.who.Name, view, c.filter, len(got.Rows), got.Counts, n, c.want)
+			}
+		}
+	}
+	if got := memberListOf(t, w, sam, "scope=all&view=pending"); got.Counts != nil {
+		t.Errorf("all Members' Pending counts %+v, want null", *got.Counts)
+	}
 }
 
 // A page ends at a cursor that holds where it was while a new row sorts

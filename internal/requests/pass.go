@@ -148,6 +148,7 @@ func (s *Requests) derive(ctx context.Context, r storage.Reader[storage.Library]
 	}
 	for _, row := range rows {
 		row.Progress = progressOf(row.Reading.Downloads, progress)
+		row.LevelProgress = levelProgressOf(row.Reading.Levels, progress)
 	}
 	return derived{rows: rows, gone: goneOf(old, t, rows), reconciling: reconciles}, nil
 }
@@ -413,16 +414,30 @@ func progressOf(ids []storage.UUID, of map[grabs.GrabID]grabs.Progress) *grabs.P
 	return sum
 }
 
-// publish tells Admins any Request moved, each requester and Watcher of a
-// moved one once, and everyone when the All list moves.
-func (s *Requests) publish(ctx context.Context, ch changes) {
-	if len(ch) == 0 {
-		return
+// levelProgressOf is each level's summed progress by its key, nil when
+// no level has one.
+func levelProgressOf(levels []stage.Level, of map[grabs.GrabID]grabs.Progress) map[works.Key]*grabs.Progress {
+	var out map[works.Key]*grabs.Progress
+	for _, l := range levels {
+		if p := progressOf(l.Downloads, of); p != nil {
+			if out == nil {
+				out = map[works.Key]*grabs.Progress{}
+			}
+			out[l.Key] = p
+		}
 	}
-	s.cfg.Changed.Publish(ctx, Changed{})
+	return out
+}
+
+// publish tells Admins any Request moved, each requester and Watcher of a
+// moved one once, and everyone when the All list or the request gate
+// moves.
+func (s *Requests) publish(ctx context.Context, m moved) {
+	if len(m.rows) > 0 {
+		s.cfg.Changed.Publish(ctx, Changed{})
+	}
 	var accounts []identity.AccountID
-	listed := false
-	for _, c := range ch {
+	for _, c := range m.rows {
 		for _, r := range []*Row{c.old, c.next} {
 			if r == nil {
 				continue
@@ -434,12 +449,11 @@ func (s *Requests) publish(ctx context.Context, ch changes) {
 				accounts = append(accounts, w.Account)
 			}
 		}
-		listed = listed || c.listed
 	}
 	for _, a := range unique(accounts) {
 		s.cfg.Mine.Publish(ctx, a.UUID, MyChanged{})
 	}
-	if listed {
+	if m.listed {
 		s.cfg.Listed.Publish(ctx, Listed{})
 	}
 }

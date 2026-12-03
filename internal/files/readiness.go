@@ -75,6 +75,9 @@ func readinessOf(w world, cs []Cell) map[works.ItemID]ItemReadiness {
 		for _, it := range file.Items {
 			ready := items[it]
 			ready.Playable = true
+			if !slices.Contains(ready.Cuts, file.Cut) {
+				ready.Cuts = append(ready.Cuts, file.Cut)
+			}
 			items[it] = ready
 		}
 	}

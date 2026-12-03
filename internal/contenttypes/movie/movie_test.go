@@ -278,13 +278,14 @@ func TestOnlyAYearUpToTenYearsAheadIsReadAsAFilter(t *testing.T) {
 	}
 }
 
-func TestSearchAnswersTitleOriginalOverviewYearAndPoster(t *testing.T) {
+func TestSearchAnswersTitleOriginalOverviewYearReleaseAndPoster(t *testing.T) {
 	sv := serve(t, catalog(t))
 	got, err := sv.open().Search(t.Context(), inEnglish, "salt road")
 	want := []works.Candidate{{
 		Key: saltRoad, Label: "The Salt Road", Original: "La Route du Sel", Overview: "Two sisters walk the salt road.",
-		Poster: artwork.Ref{Source: tmdb.ImagesID, Shape: artwork.ShapePoster, Path: sv.tmdbOf(t, inEnglish, id(t, saltRoad)).PosterPath},
-		Fields: []works.FieldValue{works.NumberField("year", 2022)},
+		Poster:   artwork.Ref{Source: tmdb.ImagesID, Shape: artwork.ShapePoster, Path: sv.tmdbOf(t, inEnglish, id(t, saltRoad)).PosterPath},
+		Fields:   []works.FieldValue{works.NumberField("year", 2022)},
+		Released: works.Date{Year: 2022, Month: 9, Day: 14},
 	}}
 	if err != nil || !reflect.DeepEqual(got, want) || want[0].Poster.Path == "" {
 		t.Fatalf("Search = %+v, %v; want %+v", got, err, want)
