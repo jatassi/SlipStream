@@ -375,7 +375,9 @@ func TestSearchCounts(t *testing.T) {
 		ada := w.Admin(t, "Ada Okafor")
 		lin := w.Member(t, "Lin Park", nil)
 		one, _ := w.Types(t, ada)
-		held, notHeld := workPath(one.ID, w.Key(t, one, "Lanterns at Low Tide")), workPath(one.ID, w.Key(t, one, "Nightfall"))
+		lanterns := w.Key(t, one, "Lanterns at Low Tide")
+		w.Add(t, one, lanterns)
+		held, notHeld := workPath(one.ID, lanterns), workPath(one.ID, w.Key(t, one, "Nightfall"))
 		const perMinute = 3
 		if a := w.Call(t, ada, http.MethodPut, "/api/v1/requests/settings", map[string]any{"values": map[string]int{"requests.searches": perMinute}}); a.Status != http.StatusOK {
 			t.Fatalf("setting 3 searches a minute = %d %s", a.Status, a.Body)
