@@ -151,6 +151,7 @@ test("Sam requests a movie in one tap and watches it reach Home, and Noor follow
   const samsRequest = (await requestFor(world, pineHollow, "in-progress"))?.id ?? "";
 
   await noor.getByRole("button", { name: "Request", exact: true }).click();
+  await expect(noor.getByRole("button", { name: "Request", exact: true })).toBeHidden();
   await noor.getByRole("button", { name: "Follow", exact: true }).click();
   await expect
     .poll(
@@ -158,6 +159,8 @@ test("Sam requests a movie in one tap and watches it reach Home, and Noor follow
         Request.parse((await world.api("GET", `/api/v1/requests/${samsRequest}`)).body).watchers,
     )
     .toBe(1);
+  await expect(noor.getByRole("region", { name: "Your Request" })).toBeVisible();
+  await expect(noor.getByRole("button", { name: "Following" })).toHaveCount(1);
 
   await go(sam, "Home");
   await landed(world, pineHollow);
