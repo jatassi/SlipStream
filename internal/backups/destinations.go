@@ -575,6 +575,24 @@ func (b *Backups) Pull(ctx context.Context, id archive.ID, from DestinationID) e
 	return nil
 }
 
+// PullHandover pulls the Backup taken before handoverID from the old
+// Controller's Backups folder into this one, once a change made this
+// machine the Controller. The destinations' runs then copy it as any
+// Backup here. It does nothing once the Backup is here or on its way.
+func (b *Backups) PullHandover(ctx context.Context, handoverID string) error {
+	dest := DestinationOf(handoverID)
+	var newest *Entry
+	for _, e := range b.cfg.Engine.Index().Read().Backups {
+		if c, ok := e.Copy(dest); ok && c.State == Copied && e.Trigger == archive.BeforeHandover && (newest == nil || e.TakenAt.After(newest.TakenAt)) {
+			newest = &e
+		}
+	}
+	if newest == nil || newest.Local || newest.Pull != nil && newest.Pull.State == Copying {
+		return nil
+	}
+	return b.Pull(ctx, newest.ID, dest)
+}
+
 // outcome is one Backup Transfer's record as settle reads it.
 type outcome struct {
 	t    transfers.Transfer
