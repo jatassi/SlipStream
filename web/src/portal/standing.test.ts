@@ -168,21 +168,28 @@ const ctx: MemberContext = {
 
 const who = { who: "mine", id: "r1" } as const;
 
-test.each<[Place, string | null, number | null]>([
-  [{ kind: "absent", out: null }, null, null],
-  [{ kind: "pending", ...who, out: null }, "Pending", null],
-  [{ kind: "pending", ...who, out: { day: isoDay("2099-03-14") } }, "Pending · Out", null],
-  [{ kind: "searching", ...who }, "Searching", null],
-  [{ kind: "unreleased", ...who, out: { day: isoDay("2099-03-14") } }, "Out", null],
-  [{ kind: "unreleased", ...who, out: { day: null } }, "Not out yet", null],
-  [{ kind: "downloading", ...who, progress: 0.42 }, "Downloading 42%", 0.42],
-  [{ kind: "processing", ...who }, "Processing", null],
-  [{ kind: "delayed", ...who, at: "downloading" }, "Delayed", null],
-  [{ kind: "partly", ready, type: anthologies.id }, "Volume 1 ready to watch", null],
-  [{ kind: "ready" }, "Ready to watch", null],
-  [{ kind: "denied", reason: "" }, "Denied", null],
-  [{ kind: "gone", who: "mine", type: anthologies.id }, null, null],
-])("placeViews: %o reads %s", (place, caption, progress) => {
+const someReady = { ...ready, released: 4, playable: 3 };
+
+test.each<[Place, string | null, number | null, number]>([
+  [{ kind: "absent", out: null }, null, null, 1],
+  [{ kind: "pending", ...who, out: null }, "Pending", null, 0],
+  [{ kind: "pending", ...who, out: { day: isoDay("2099-03-14") } }, "Pending · Out", null, 0],
+  [{ kind: "searching", ...who }, "Searching", null, 0],
+  [{ kind: "unreleased", ...who, out: { day: isoDay("2099-03-14") } }, "Out", null, 0],
+  [{ kind: "unreleased", ...who, out: { day: null } }, "Not out yet", null, 0],
+  [{ kind: "downloading", ...who, progress: 0.42 }, "Downloading 42%", 0.42, 0],
+  [{ kind: "processing", ...who }, "Processing", null, 0],
+  [{ kind: "delayed", ...who, at: "downloading" }, "Delayed", null, 0],
+  [
+    { kind: "partly", ready: someReady, type: anthologies.id },
+    "Volume 1 ready to watch",
+    null,
+    0.75,
+  ],
+  [{ kind: "ready" }, "Ready to watch", null, 1],
+  [{ kind: "denied", reason: "" }, "Denied", null, 1],
+  [{ kind: "gone", who: "mine", type: anthologies.id }, null, null, 1],
+])("placeViews: %o reads %s", (place, caption, progress, met) => {
   const view = viewOf(place, ctx);
   if (caption === null) {
     expect(view.caption).toBeNull();
@@ -192,6 +199,7 @@ test.each<[Place, string | null, number | null]>([
     expect(view.label("Heat")).toBe(`Heat, ${view.caption}`);
   }
   expect(view.poster.progress).toBe(progress);
+  expect(view.poster.met).toBe(met);
 });
 
 const other = { who: "other", id: "r1" } as const;
