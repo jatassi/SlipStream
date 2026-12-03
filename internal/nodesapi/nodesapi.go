@@ -535,12 +535,20 @@ type gesture struct {
 
 func boardOf(b nodes.RoleBoard) roleBoard {
 	out := roleBoard{Basis: string(b.Basis()), Groups: groups(), Nodes: []boardNode{}, Gestures: []gesture{}}
+	live := b.LiveWorker()
 	for _, seat := range b.Seats {
+		warnings := removal{Redirects: []string{}}
+		for _, f := range b.Following[seat.ID] {
+			warnings.Redirects = append(warnings.Redirects, f.Name)
+		}
+		if b.AddressAt == seat.ID {
+			warnings.Address = b.Address
+		}
 		out.Nodes = append(out.Nodes, boardNode{
 			ID: seat.ID.String(), Name: seat.Name, Controller: seat.ID == b.Controller, Away: seat.Away,
 			Assigned: names(seat.Assigned), Roles: rolesOf(b.Board.Roles(seat.ID, seat.Held)),
 			Probes: probesOf(inTableOrder(seat.Probes)), Suggested: names(seat.Suggested()),
-			Warnings: removal{Redirects: []string{}},
+			Warnings: warnings, HasLiveWorker: live,
 		})
 	}
 	for _, g := range b.Gestures {
@@ -870,6 +878,12 @@ func (h handlers) updateNodeSettings(ctx context.Context, _ identity.Admin, in *
 	if err != nil {
 		return nil, err
 	}
+	var zone string
+	if in.Body.TimeZone.Sent() {
+		if zone, err = nodes.ParseTimeZone(in.Body.TimeZone.Value()); err != nil {
+			return nil, settingapi.Refused(err)
+		}
+	}
 	if lifetime != nil {
 		if err := s.SetJoinCodeLifetime(ctx, *lifetime); err != nil {
 			return nil, err
@@ -877,6 +891,11 @@ func (h handlers) updateNodeSettings(ctx context.Context, _ identity.Admin, in *
 	}
 	if grace != nil {
 		if err := s.SetOfflineGrace(ctx, *grace); err != nil {
+			return nil, err
+		}
+	}
+	if in.Body.TimeZone.Sent() {
+		if err := s.SetTimeZone(ctx, zone); err != nil {
 			return nil, err
 		}
 	}
@@ -904,5 +923,9 @@ func currentSettings(ctx context.Context, s *nodes.Service) (*settingsOutput, er
 	if err != nil {
 		return nil, err
 	}
-	return &settingsOutput{Body: settings{JoinCodeLifetime: lifetime, OfflineGrace: grace}}, nil
+	zone, err := s.TimeZoneField(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return &settingsOutput{Body: settings{JoinCodeLifetime: lifetime, OfflineGrace: grace, TimeZone: zone}}, nil
 }

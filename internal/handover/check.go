@@ -3,6 +3,9 @@ package handover
 import (
 	"context"
 	"time"
+
+	handoverv1 "github.com/jatassi/slipstream/internal/pb/slipstream/handover/v1"
+	"github.com/jatassi/slipstream/internal/rpc"
 )
 
 // Checks answers Check on the target. The root binds every func.
@@ -17,4 +20,59 @@ type Checks struct {
 	Mail func(ctx context.Context) (host string, port uint16, reached, set bool, err error)
 	// Zone is node.zone.
 	Zone func() *time.Location
+}
+
+// check is what the preview needs from the target. A probe Check carries
+// only ChunkSize bytes, so home can time it.
+func (s *Service) check(ctx context.Context, req *handoverv1.CheckRequest) (*handoverv1.CheckResponse, error) {
+	if req.GetProbeOffset() > 0 {
+		return &handoverv1.CheckResponse{Probe: make([]byte, ChunkSize)}, nil
+	}
+	c := s.cfg.Checks
+	free, err := c.Free(ctx)
+	if err != nil {
+		return nil, rpc.Errorf(rpc.CodeInternal, "read the data folder's free space: %v", err)
+	}
+	record, err := c.Record()
+	if err != nil {
+		return nil, rpc.Errorf(rpc.CodeInternal, "read the lifecycle record: %v", err)
+	}
+	host, port, reached, set, err := c.Mail(ctx)
+	if err != nil {
+		return nil, rpc.Errorf(rpc.CodeInternal, "read the mail settings: %v", err)
+	}
+	res := &handoverv1.CheckResponse{
+		FreeBytes:   free,
+		Record:      record,
+		Version:     s.cfg.Version,
+		Offsets:     offsetsProto(OffsetsOf(c.Zone(), s.cfg.Clock())),
+		Mail:        handoverv1.MailReach_MAIL_REACH_NONE,
+		Certificate: handoverv1.CertificateFiles_CERTIFICATE_FILES_NOT_FILES,
+	}
+	switch {
+	case set && reached:
+		res.Mail = handoverv1.MailReach_MAIL_REACH_REACHED
+	case set:
+		res.Mail, res.MailHost, res.MailPort = handoverv1.MailReach_MAIL_REACH_FAILED, host, uint32(port)
+	}
+	if p := req.GetCertificate(); p != nil {
+		res.Certificate = handoverv1.CertificateFiles_CERTIFICATE_FILES_OK
+		if err := c.Certificate(ctx, p.GetCert(), p.GetKey(), p.GetName()); err != nil {
+			s.cfg.Log.Info("the certificate files for the change don't open here", "cert", p.GetCert(), "error", err)
+			res.Certificate = handoverv1.CertificateFiles_CERTIFICATE_FILES_FAILED
+		}
+	}
+	return res, nil
+}
+
+// offsetsProto carries the transitions OffsetsOf found, leaving out the
+// zero ones.
+func offsetsProto(o Offsets) *handoverv1.Offsets {
+	p := &handoverv1.Offsets{Now: int32(o.Now)} //nolint:gosec // a UTC offset in seconds fits
+	for _, t := range o.Next {
+		if !t.At.IsZero() {
+			p.Next = append(p.Next, &handoverv1.Transition{AtUnix: t.At.Unix(), Offset: int32(t.Offset)}) //nolint:gosec // as above
+		}
+	}
+	return p
 }

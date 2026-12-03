@@ -11,8 +11,10 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"sync/atomic"
 	"time"
 
+	"github.com/jatassi/slipstream/internal/backups"
 	"github.com/jatassi/slipstream/internal/backups/archive"
 	"github.com/jatassi/slipstream/internal/lifecycle"
 	"github.com/jatassi/slipstream/internal/link"
@@ -64,9 +66,19 @@ type Config struct {
 	Before func(Step) error
 	Log    *slog.Logger
 
-	// Gather and Peers are set on a running Controller, nil elsewhere.
+	// Gather and Peers are set on a running Controller and on paused
+	// home, nil elsewhere.
 	Gather Gatherers
 	Peers  Peers
+	// Snapshot, Folder and Params are what the Sender needs on paused
+	// home: the before-handover Backup, home's resolved Backups folder,
+	// and how the shipped archive is written.
+	Snapshot Snapshotter
+	Folder   string
+	Params   archive.Params
+	// Handshake is timings.link.handshake, which bounds each best-effort
+	// push to another Node.
+	Handshake time.Duration
 
 	// Stage, Checks, Write and Release are what the Receiver needs, set on
 	// a Worker and on paused nas.
@@ -77,6 +89,21 @@ type Config struct {
 	// Release is home's abort Write, the stamp and History, composed in
 	// node.
 	Release func(ctx context.Context, op *lifecycle.Handover) error
+	// Index rewrites the staged backups.json.restore for home's library:
+	// read, backups.HandoverIndex with this Node and its Backups folder,
+	// write.
+	Index func(home backups.HandoverHome) error
+	// Pausing is serving.Worker.Pausing on a Serving Worker, nil on a Node
+	// that doesn't serve.
+	Pausing func(until time.Time, abandonAfter time.Duration)
+	// Redirecting is this Worker's pairing, nil on a Controller and on a
+	// paused half.
+	Redirecting Redirecting
+
+	// Stamp is nodes_generation's last change, set on a running
+	// Controller only, so a Service with Stamp is one that runs the
+	// library.
+	Stamp func(ctx context.Context) (Stamp, error)
 }
 
 // Links is the part of the link the runners use.
@@ -107,47 +134,79 @@ var (
 
 type Service struct {
 	cfg Config
+	// sender and receiver are this start's runner, nil when it runs none.
+	sender   atomic.Pointer[Sender]
+	receiver atomic.Pointer[Receiver]
 }
 
 func New(cfg Config) *Service { return &Service{cfg: cfg} }
 
-func (s *Service) Preview(_ context.Context, _ role.NodeID) (Preview, error) {
-	return Preview{}, ErrNotBuilt
-}
-
-func (s *Service) Start(_ context.Context, _ role.NodeID, _ StartRequest) (string, error) {
-	return "", ErrNotBuilt
-}
-
 // Progress is the running change's figures, false when none runs here.
-func (s *Service) Progress() (Progress, bool) { return Progress{}, false }
+func (s *Service) Progress() (Progress, bool) {
+	if snd := s.sender.Load(); snd != nil {
+		return snd.Progress(), true
+	}
+	if r := s.receiver.Load(); r != nil {
+		if p := r.Progress(); p.ID != "" {
+			return p, true
+		}
+	}
+	return Progress{}, false
+}
 
-func (s *Service) Cancel(_ context.Context, _ string) error { return ErrNotBuilt }
+// Cancel is paused home's Cancel, ErrNoRun anywhere else.
+func (s *Service) Cancel(_ context.Context, by string) error {
+	snd := s.sender.Load()
+	if snd == nil {
+		return ErrNoRun
+	}
+	return snd.Cancel(by)
+}
 
 // Abandon is home's Abandon at committed, and nas's take-over at swapping
 // or swapped.
-func (s *Service) Abandon(_ context.Context, _, _ string) error { return ErrNotBuilt }
+func (s *Service) Abandon(ctx context.Context, by, typed string) error {
+	if snd := s.sender.Load(); snd != nil {
+		return snd.Abandon(ctx, by, typed)
+	}
+	if r := s.receiver.Load(); r != nil {
+		return r.TakeOver(ctx, by, typed)
+	}
+	return ErrNoRun
+}
 
 // Moving is api.Services.Moving: the time the pause should end, false
 // while this Node isn't paused.
-func (s *Service) Moving() (until time.Time, ok bool) { return time.Time{}, false }
+func (s *Service) Moving() (until time.Time, ok bool) {
+	if snd := s.sender.Load(); snd != nil {
+		return snd.Moving()
+	}
+	if r := s.receiver.Load(); r != nil {
+		return r.Moving()
+	}
+	return time.Time{}, false
+}
 
 // Node is HandoverService's handler, which node mounts on every Node.
-func (s *Service) Node() handoverv1connect.HandoverServiceHandler {
-	return handoverv1connect.UnimplementedHandoverServiceHandler{}
-}
+func (s *Service) Node() handoverv1connect.HandoverServiceHandler { return nodeHandler{s} }
 
 // Peer is HandoverPeerService's handler, which node mounts on both paused
 // halves and every running Controller.
-func (s *Service) Peer() handoverv1connect.HandoverPeerServiceHandler {
-	return handoverv1connect.UnimplementedHandoverPeerServiceHandler{}
-}
+func (s *Service) Peer() handoverv1connect.HandoverPeerServiceHandler { return peerHandler{s} }
 
 // Sender is paused home's runner, which node starts per StartOf.
-func (s *Service) Sender(op *lifecycle.Handover) *Sender { return &Sender{svc: s, op: op} }
+func (s *Service) Sender(op *lifecycle.Handover) *Sender {
+	snd := &Sender{svc: s, op: op}
+	s.sender.Store(snd)
+	return snd
+}
 
 // Receiver is nas's runner, which node starts per StartOf.
-func (s *Service) Receiver(op *lifecycle.Handover) *Receiver { return &Receiver{svc: s, op: op} }
+func (s *Service) Receiver(op *lifecycle.Handover) *Receiver {
+	r := &Receiver{svc: s, op: op}
+	s.receiver.Store(r)
+	return r
+}
 
 // Released is home's runner at aborted or abandoned, which node starts per
 // StartOf.

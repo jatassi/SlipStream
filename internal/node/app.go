@@ -146,6 +146,9 @@ func (a appNode) Leave() {
 }
 
 func trayLine(s StatusReply) string {
+	if s.Handover != "" {
+		return "Making " + s.Handover + " the Controller"
+	}
 	switch *s.Claim {
 	case system.Controller:
 		return "Controller · " + updateLine(s.Update, "running")

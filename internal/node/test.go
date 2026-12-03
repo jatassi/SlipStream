@@ -9,6 +9,7 @@ import (
 	"github.com/jatassi/slipstream/internal/conversions"
 	"github.com/jatassi/slipstream/internal/downloadclients"
 	"github.com/jatassi/slipstream/internal/grabs"
+	"github.com/jatassi/slipstream/internal/handover"
 	"github.com/jatassi/slipstream/internal/imports"
 	"github.com/jatassi/slipstream/internal/jobs"
 	"github.com/jatassi/slipstream/internal/link"
@@ -74,6 +75,10 @@ type Test struct {
 	// each file's name before it goes, WipeFinish and WipeJoin. An error
 	// stops the start there, as a crash would.
 	BeforeWipeStep func(step string) error
+	// BeforeHandoverStep sees each S50 (Handover) step before it runs: a
+	// resume's file step, a runner's record write or effect. An error
+	// stops there, as a crash would.
+	BeforeHandoverStep func(handover.Step) error
 	// BeforeRequestsPass runs before each Requests pass's read on the
 	// Controller. An error fails that pass, as a failed read would.
 	BeforeRequestsPass func() error
@@ -108,6 +113,8 @@ type Half struct {
 	Hub *live.Hub
 	// Updating is the Node's own update hold.
 	Updating *jobs.UpdateHold
+	// Handover is the half's S50 (Handover) service.
+	Handover *handover.Service
 }
 
 func (t Test) held(local *storage.DB[storage.Local]) []role.Held {
@@ -157,6 +164,13 @@ func (t Test) beforeWipeStep(step string) error {
 		return nil
 	}
 	return t.BeforeWipeStep(step)
+}
+
+func (t Test) beforeHandoverStep(s handover.Step) error {
+	if t.BeforeHandoverStep == nil {
+		return nil
+	}
+	return t.BeforeHandoverStep(s)
 }
 
 func (t Test) started(h Half) {

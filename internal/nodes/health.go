@@ -58,10 +58,14 @@ func (s *Service) HealthSource() health.Source {
 			if err != nil {
 				return health.Answer{}, err
 			}
+			rows, err := ListFollowing(ctx, s.cfg.Library)
+			if err != nil {
+				return health.Answer{}, err
+			}
 			s.mu.Lock()
 			probes := maps.Clone(s.probes)
 			s.mu.Unlock()
-			a := itemsOf(s.Board(), probes, rejected, s.cfg.Updating, s.cfg.RelayRoutes)
+			a := itemsOf(s.Board(), probes, rejected, s.cfg.Updating, s.cfg.RelayRoutes, rows)
 			if fenced && fence.State == Unproven {
 				a.Items = append(a.Items, unprovenItem(s.Board(), fence))
 			}
@@ -92,18 +96,25 @@ var probeFixes = map[role.ProbeReason]string{
 // fails or warns; results skipped from a Node and the Controller covering a
 // Role warn. A Node away inside its grace, and a probe whose verdict isn't
 // in since the Controller started, is unsure, so a blip or a restart
-// neither raises nor clears.
-func itemsOf(b *Board, probes map[ID][]role.ProbeResult, rejected map[ID]role.Rejected, updating func(ID) UpdateStanding, relayRoutes func(ID) int) health.Answer {
+// neither raises nor clears. A Node yet to connect after a Controller
+// change warns under its own key in place of its standing.
+func itemsOf(b *Board, probes map[ID][]role.ProbeResult, rejected map[ID]role.Rejected, updating func(ID) UpdateStanding, relayRoutes func(ID) int, following []Following) health.Answer {
 	var a health.Answer
+	redirector := map[ID]ID{}
+	for _, f := range following {
+		redirector[f.Node] = f.Redirector
+	}
 	for i, v := range b.nodes {
 		key := health.KeyOf(v.ID.String())
-		switch v.Standing {
-		case InStep:
-		case Reconnecting, Offline:
+		switch by, followed := redirector[v.ID]; {
+		case followed:
+			a.Items = append(a.Items, followingItem(b, v, by))
+		case v.Standing == InStep:
+		case v.Standing == Reconnecting, v.Standing == Offline:
 			a.Unsure = append(a.Unsure, health.Unsure{Key: key, Says: health.Says{Subject: v.Name, Text: awayWords(v)}})
-		case LapsedNode:
+		case v.Standing == LapsedNode:
 			a.Items = append(a.Items, lapsedItem(b, v, relayRoutes))
-		case MismatchedNode:
+		case v.Standing == MismatchedNode:
 			switch u := updating(v.ID).(type) {
 			case NotUpdating:
 				a.Items = append(a.Items, nodeItem(v, v.Name+" runs another version of SlipStream. Update it to the Controller's version.", "Since"))
@@ -149,6 +160,27 @@ func itemsOf(b *Board, probes map[ID][]role.ProbeResult, rejected map[ID]role.Re
 	}
 	a.Items = append(a.Items, coveringItems(b)...)
 	return a
+}
+
+// followingItem is a Node yet to connect to this Controller after a
+// change, which can find it only through redirector.
+func followingItem(b *Board, v NodeView, redirector ID) health.Item {
+	by, _ := b.Node(redirector)
+	var controller string
+	for _, n := range b.nodes {
+		if n.Controller {
+			controller = n.Name
+		}
+	}
+	text := v.Name + " hasn't connected to " + controller + " since " + controller + " became the Controller. Start " + v.Name + " while " + by.Name + " is running."
+	if by.Standing == Offline || by.Standing == LapsedNode {
+		text = v.Name + " can find " + controller + " only through " + by.Name + ", and " + by.Name + " is offline. Start " + by.Name + ", or add " + v.Name + " again with a Join Code."
+	}
+	return health.Item{Key: health.KeyOf(v.ID.String()), Level: health.Warn, Says: health.Says{
+		Subject: v.Name,
+		Text:    text,
+		Action:  health.LinkAction("/nodes/"+v.ID.String(), "Open "+v.Name),
+	}}
 }
 
 func nodeItem(v NodeView, text, since string) health.Item {
