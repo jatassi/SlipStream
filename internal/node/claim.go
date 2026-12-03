@@ -560,9 +560,13 @@ var errControllerNotRunning = errors.New("the Controller isn't running")
 
 // FirstRunOpen reads first setup, which only a running Controller has. A
 // claim writes its Admin before the Controller half starts, so a sign-in
-// can land in between.
+// can land in between. A paused Controller sends its Admin to the change,
+// never to first setup.
 func (s surfaceNode) FirstRunOpen(ctx context.Context) (bool, error) {
 	f, ok := s.FirstRun()
+	if _, moving := s.n.moving(); !ok && moving {
+		return false, nil
+	}
 	if !ok {
 		return false, errControllerNotRunning
 	}
