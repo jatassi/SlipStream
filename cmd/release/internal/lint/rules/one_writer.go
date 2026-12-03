@@ -92,22 +92,12 @@ type use struct {
 func usesOf(f *ast.File, o owned) []use {
 	var out []use
 	for _, d := range f.Decls {
-		fn, declared := "", map[*ast.Ident]bool{}
+		fn, declared := "", declaredIn(d)
 		if fd, ok := d.(*ast.FuncDecl); ok {
-			fn, declared[fd.Name] = fd.Name.Name, true
+			fn = fd.Name.Name
 		}
 		ast.Inspect(d, func(n ast.Node) bool {
 			switch n := n.(type) {
-			case *ast.TypeSpec:
-				declared[n.Name] = true
-			case *ast.ValueSpec:
-				for _, id := range n.Names {
-					declared[id] = true
-				}
-			case *ast.Field:
-				for _, id := range n.Names {
-					declared[id] = true
-				}
 			case *ast.CompositeLit:
 				if id, ok := n.Type.(*ast.Ident); ok && o.literal && id.Name == o.name && len(n.Elts) > 0 {
 					out = append(out, use{n, fn})
@@ -121,6 +111,30 @@ func usesOf(f *ast.File, o owned) []use {
 		})
 	}
 	return out
+}
+
+// declaredIn is every name d declares: its function, types, values and
+// fields.
+func declaredIn(d ast.Decl) map[*ast.Ident]bool {
+	declared := map[*ast.Ident]bool{}
+	ast.Inspect(d, func(n ast.Node) bool {
+		var names []*ast.Ident
+		switch n := n.(type) {
+		case *ast.FuncDecl:
+			names = []*ast.Ident{n.Name}
+		case *ast.TypeSpec:
+			names = []*ast.Ident{n.Name}
+		case *ast.ValueSpec:
+			names = n.Names
+		case *ast.Field:
+			names = n.Names
+		}
+		for _, id := range names {
+			declared[id] = true
+		}
+		return true
+	})
+	return declared
 }
 
 func (o owned) owns(file, fn string) bool {
