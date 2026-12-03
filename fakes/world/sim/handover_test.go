@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"maps"
 	"net/http"
 	"net/netip"
@@ -292,11 +293,10 @@ func (s *stops) count(t *testing.T) int {
 	return s.n
 }
 
-// revive starts again each Node that stopped since the last look: one
-// that crashed as it is, one that asked to restart as its successor
-// would. A Node whose crash came inside a call it answers keeps running
-// dead until its stop deadline passes, as a hung process would, then
-// stops.
+// revive starts again each Node that stopped since the last look, and
+// follows a start that crashes or restarts before it is ready. A Node
+// whose crash came inside a call it answers keeps running dead until its
+// stop deadline passes, as a hung process would, then stops.
 func (r *rig) revive() {
 	t := r.t
 	t.Helper()
@@ -308,19 +308,13 @@ func (r *rig) revive() {
 		r.mu.Lock()
 		p := *r.procs[name]
 		r.mu.Unlock()
-		switch got := r.logs[name].count(t); {
-		case got > r.seen[name] && p.dead:
-			n.Start()
-		case got > r.seen[name]:
-			n.AwaitRestartThrough()
-		case p.dead && time.Since(p.at) > stopDeadline+time.Second:
-			n.Stop()
-			n.Start()
-		default:
+		hung := p.dead && time.Since(p.at) > stopDeadline+time.Second
+		if r.logs[name].count(t) == r.seen[name] && !hung {
 			continue
 		}
-		// A start that ends in a restart before it is ready logs a stop of
-		// its own, which AwaitRestartThrough has already followed.
+		n.Revive()
+		// A start that ends before it is ready logs a stop of its own,
+		// which Revive has already followed.
 		r.seen[name] = r.logs[name].count(t)
 	}
 }
@@ -354,7 +348,7 @@ func (r *rig) stop(name string) {
 }
 
 func (r *rig) start(name string) {
-	r.w.Node(name).Start()
+	r.w.Node(name).Revive()
 	r.off[name] = false
 }
 
@@ -501,6 +495,10 @@ func passIn(t *testing.T, dir, pass string) string {
 			return err
 		}
 		data, err := os.ReadFile(path)
+		if errors.Is(err, fs.ErrNotExist) {
+			// The running Node removed it during the walk, as a probe file goes.
+			return nil
+		}
 		if err != nil {
 			return fmt.Errorf("read %s: %w", path, err)
 		}
@@ -556,6 +554,11 @@ func TestAHandoverWalksToNas(t *testing.T) {
 		// The releases list at a film's size, which the quality profile accepts.
 		r := launchHandover(t, sim.WithWalk(), sim.Listed(func(rel *site.Release) { rel.Size = 8 << 30 }))
 		home := r.w.Node("home")
+		// home's downloads stall until it restarts into the pause, so they
+		// finish while the change runs and their results wait for nas.
+		for _, rel := range walked {
+			home.Swarm().Transfer(r.w.InfoHash(rel), 0, 0)
+		}
 		for _, movie := range []string{"9000001", "9000002"} {
 			added := simtest.Decode[struct {
 				Work struct {
@@ -564,7 +567,10 @@ func TestAHandoverWalksToNas(t *testing.T) {
 			}](t, "addWork", r.w.API().Admin("home", http.MethodPost, "/api/v1/works", `{"contentType":"movie","key":"`+movie+`","preset":"all"}`))
 			simtest.Search(t, r.w, added.Work.ID)
 		}
-		r.until("both releases seed", func() bool { return seeding(t, home.Half()) == len(walked) })
+		r.until("both releases download", func() bool { return len(holdersOf(t, home)) == len(walked) })
+		if n := seeding(t, home.Half()); n != 0 {
+			t.Fatalf("%d downloads finished before the change, want none", n)
+		}
 		holders := holdersOf(t, home)
 		frozen := rows(t, home)
 		r.change("home", "nas")
@@ -577,6 +583,16 @@ func TestAHandoverWalksToNas(t *testing.T) {
 		}
 		if got := holdersOf(t, r.w.Node("nas")); !maps.Equal(got, holders) {
 			t.Errorf("nas records the torrents on %v, want each once on %v", got, holders)
+		}
+		var grabs []simtest.GrabView
+		r.until("nas imports both releases", func() bool {
+			grabs = simtest.Decode[struct {
+				Grabs []simtest.GrabView `json:"grabs"`
+			}](t, "listGrabs", r.w.API().Admin("nas", http.MethodGet, "/api/v1/grabs", "")).Grabs
+			return len(grabs) == len(walked) && !slices.ContainsFunc(grabs, func(g simtest.GrabView) bool { return g.Stage != "imported" && g.Stage != "failed" })
+		})
+		for _, g := range grabs {
+			simtest.ExpectImported(t, g)
 		}
 	})
 }
@@ -1036,6 +1052,8 @@ func TestASecondChangeDropsStragglers(t *testing.T) {
 		if pairingOf(t, r.w.Node("home")).Redirecting == nil {
 			t.Fatal("home stopped redirecting before late followed")
 		}
+		// home is off for the second change, so no push reaches it.
+		r.stop("home")
 		nas := r.w.Node("nas").Half().Handover
 		p, err := nas.Preview(t.Context(), r.ids["edge"])
 		if err != nil || !slices.Equal(askedOf(p), []string{"late"}) || p.Asks[0].Kind != handover.AskStraggler {
@@ -1046,6 +1064,7 @@ func TestASecondChangeDropsStragglers(t *testing.T) {
 		}
 		r.change("nas", "edge", "late")
 		r.until("nas's record goes", r.recordsGone("nas"))
+		r.start("home")
 		r.until("home stops redirecting late", func() bool { return pairingOf(t, r.w.Node("home")).Redirecting == nil })
 		r.until("every running Worker pins edge", r.pinning("edge", "home", "nas", "seedbox"))
 		if n := following(t, r.w.Node("edge"), r.ids["late"]); n != 0 {
