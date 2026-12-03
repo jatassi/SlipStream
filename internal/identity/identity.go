@@ -23,6 +23,7 @@ import (
 	"github.com/jatassi/slipstream/internal/identity/passkey"
 	"github.com/jatassi/slipstream/internal/live"
 	"github.com/jatassi/slipstream/internal/mail"
+	"github.com/jatassi/slipstream/internal/metadata/artwork"
 	"github.com/jatassi/slipstream/internal/secret"
 	"github.com/jatassi/slipstream/internal/storage"
 )
@@ -82,6 +83,8 @@ type Config struct {
 	Outbox *mail.Outbox
 	// Zone is where emails write their times: node.zone. Nil is UTC.
 	Zone func() *time.Location
+	// Posters mints the Signup link's poster tokens, bound to its id.
+	Posters artwork.Minter
 }
 
 type Service struct {

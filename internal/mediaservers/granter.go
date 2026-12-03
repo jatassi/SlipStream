@@ -66,6 +66,10 @@ func (g granter) Describe(ctx context.Context, r storage.Reader[storage.Library]
 	return out, nil
 }
 
+func (g granter) Preview(context.Context, storage.Reader[storage.Library]) (identity.LinkPreview, error) {
+	return identity.LinkPreview{}, nil
+}
+
 // Redeemed offers the new Account each server the link names that is
 // still shown to Members, in identity's redemption Write.
 func (g granter) Redeemed(ctx context.Context, tx *storage.Tx[storage.Library], red identity.Redemption) (func(context.Context), error) {

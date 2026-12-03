@@ -500,6 +500,9 @@ type Candidate struct {
 	Overview string
 	Poster   artwork.Ref
 	Fields   []FieldValue
+	// Released is the catalog's first release day (a movie's cinema date,
+	// a series' first air date), zero when the catalog has none.
+	Released Date
 	// Unlisted is a result another provider found that the type's source
 	// doesn't list, so it can't be added: Fetch refuses its key with
 	// ErrNotOnSource.

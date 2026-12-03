@@ -4,6 +4,7 @@ import (
 	"context"
 	"slices"
 
+	"github.com/jatassi/slipstream/internal/release"
 	"github.com/jatassi/slipstream/internal/roots"
 	"github.com/jatassi/slipstream/internal/storage"
 	"github.com/jatassi/slipstream/internal/targets"
@@ -31,6 +32,8 @@ type ItemReadiness struct {
 	Grabs      []storage.UUID
 	Converting bool
 	Failed     bool
+	// Cuts are the cuts of the playable files holding the Item.
+	Cuts []release.CutKey
 }
 
 // Readiness is each requested-shaped fact of every Item of ws's Works, in

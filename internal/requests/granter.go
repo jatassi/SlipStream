@@ -87,4 +87,9 @@ func (g granter) Redeemed(ctx context.Context, tx *storage.Tx[storage.Library], 
 	return func(context.Context) {}, err
 }
 
+// Preview answers what a Signup link shows before the Account exists.
+func (g granter) Preview(context.Context, storage.Reader[storage.Library]) (identity.LinkPreview, error) {
+	return identity.LinkPreview{}, nil
+}
+
 func (g granter) Leaving(context.Context, identity.AccountID) (func(), error) { return func() {}, nil }

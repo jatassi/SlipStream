@@ -36,16 +36,17 @@ func urlOrNull(m artwork.Minter, r artwork.Ref) *string {
 
 func searchRequestable(n Owner) func(context.Context, identity.Account, *searchInput) (*searchOutput, error) {
 	return func(ctx context.Context, by identity.Account, in *searchInput) (*searchOutput, error) {
-		results, err := owned(n).Search(ctx, by, works.TypeID(in.ContentType), in.Query)
+		t := works.TypeID(in.ContentType)
+		searched, err := owned(n).Search(ctx, by, requests.Searching{Type: &t, Query: in.Query})
 		if err != nil {
 			return nil, answer(err)
 		}
-		m, out := minted(n), searchResults{Results: make([]found, len(results))}
-		for i, f := range results {
+		m, out := minted(n), searchResults{Results: make([]found, len(searched.Found))}
+		for i, f := range searched.Found {
 			c := f.Candidate
 			out.Results[i] = found{
 				Key: string(c.Key), Label: c.Label, Year: yearOf(c.Fields), Poster: urlOrNull(m, c.Poster), Overview: c.Overview, WorkID: workIDOf(c.WorkID),
-				Availability: availabilityWord(f.Availability), Request: briefWire(f.Request),
+				Availability: availabilityWord(f.Standing.Availability), Request: briefWire(f.Standing.Request),
 			}
 		}
 		return &searchOutput{Body: out}, nil

@@ -121,6 +121,8 @@ type Request struct {
 type Level struct {
 	Key   works.Key
 	Stage Stage
+	// Downloads are the level's own downloading Grabs.
+	Downloads []storage.UUID
 }
 
 type Out struct {
@@ -128,7 +130,10 @@ type Out struct {
 	// Levels is one per top level a pick touches, in tree order.
 	Levels []Level
 	// Delayed is zero when not Delayed.
-	Delayed    Why
+	Delayed Why
+	// Unreleased: Pending or approved, and nothing requested is released
+	// yet.
+	Unreleased bool
 	ReleaseDay time.Time
 	// Gone: approved, not Available, and the Work left the library.
 	Gone bool

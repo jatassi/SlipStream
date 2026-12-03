@@ -17,8 +17,11 @@ type Row struct {
 	Requester *Person
 	Reading   Out
 	// Progress is summed over Reading.Downloads, as last recorded.
-	Progress  *grabs.Progress
-	GonePicks []Pick
+	Progress *grabs.Progress
+	// LevelProgress is by level key, absent while the level downloads
+	// nothing.
+	LevelProgress map[works.Key]*grabs.Progress
+	GonePicks     []Pick
 	// Items are the live Items its picks name.
 	Items []works.ItemID
 }
@@ -61,6 +64,9 @@ type snapshot struct {
 	requested map[works.WorkID]map[works.ItemID]bool
 	deadlines []deadline
 	settings  settingsRead
+	// byRef is every Request, active or ended, by its Work's catalog key,
+	// earliest first.
+	byRef map[WorkRef][]ID
 }
 
 // with is s with rows put in and gone taken out, and every index rebuilt.
@@ -71,6 +77,7 @@ func (s *snapshot) with(rows []*Row, gone []ID) *snapshot {
 		byAccount: map[identity.AccountID][]ID{},
 		requested: map[works.WorkID]map[works.ItemID]bool{},
 		settings:  s.settings,
+		byRef:     map[WorkRef][]ID{},
 	}
 	for id, r := range s.rows {
 		next.rows[id] = r
@@ -88,6 +95,9 @@ func (s *snapshot) with(rows []*Row, gone []ID) *snapshot {
 		slices.SortFunc(next.views[v], viewOrder[v])
 	}
 	for _, ids := range next.byWork {
+		slices.SortFunc(ids, func(a, b ID) int { return byMade(next.rows[a], next.rows[b]) })
+	}
+	for _, ids := range next.byRef {
 		slices.SortFunc(ids, func(a, b ID) int { return byMade(next.rows[a], next.rows[b]) })
 	}
 	slices.SortFunc(next.deadlines, func(a, b deadline) int { return cmp.Or(a.At.Compare(b.At), a.ID.Compare(b.ID.UUID)) })
@@ -113,6 +123,8 @@ func (s *snapshot) index(r *Row) {
 	if r.Work != nil {
 		s.byWork[*r.Work] = append(s.byWork[*r.Work], r.ID)
 	}
+	ref := WorkRef{Type: r.Type, Key: r.Key}
+	s.byRef[ref] = append(s.byRef[ref], r.ID)
 	if r.Requester != nil {
 		s.byAccount[r.Requester.Account] = append(s.byAccount[r.Requester.Account], r.ID)
 	}

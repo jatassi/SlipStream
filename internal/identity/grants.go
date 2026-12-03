@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 
+	"github.com/jatassi/slipstream/internal/metadata/artwork"
 	"github.com/jatassi/slipstream/internal/storage"
 )
 
@@ -16,10 +17,13 @@ type Grants struct {
 }
 
 // ServerGrant is one Media Server a Signup link offers, and for a Plex
-// server whether the Member joins the Admin's Plex Home.
+// server whether the Member joins the Admin's Plex Home and whether the
+// library is shared as soon as the Member signs in to Plex. Links issued
+// before ShareAtSignIn read false: the Admin presses Share.
 type ServerGrant struct {
-	Server   storage.UUID `json:"server"`
-	PlexHome bool         `json:"plexHome,omitempty"`
+	Server        storage.UUID `json:"server"`
+	PlexHome      bool         `json:"plexHome,omitempty"`
+	ShareAtSignIn bool         `json:"shareAtSignIn,omitempty"`
 }
 
 // RequestGrants are the Member's request settings a Signup link offers.
@@ -52,8 +56,9 @@ type GrantedServer struct {
 	// Present is false once the server is removed.
 	Present bool
 	// Shown is whether Show to Members is on.
-	Shown    bool
-	PlexHome bool
+	Shown         bool
+	PlexHome      bool
+	ShareAtSignIn bool
 }
 
 type DescribedRequests struct {
@@ -70,6 +75,25 @@ type DescribedLimit struct {
 	Present bool
 }
 
+type Noun struct{ One, Many string }
+
+type LibraryCount struct {
+	ContentType string
+	Noun        Noun
+	Works       int
+}
+
+// LinkPreview is what a Signup link shows before any form.
+type LinkPreview struct {
+	// Requests: Requests are open and a requestable type is on.
+	Requests bool
+	Library  []LibraryCount
+	// Posters are newest first, at most maxPosters.
+	Posters []artwork.Ref
+}
+
+const maxPosters = 16
+
 // Redemption is one Signup link becoming an Account.
 type Redemption struct {
 	Account AccountID
@@ -85,6 +109,8 @@ type Granter interface {
 	// *NotGrantableError.
 	CheckGrants(ctx context.Context, r storage.Reader[file], g Grants) error
 	Describe(ctx context.Context, r storage.Reader[file], g Grants) (Described, error)
+	// Preview runs for a live Signup link only, whatever its Grants.
+	Preview(ctx context.Context, r storage.Reader[file]) (LinkPreview, error)
 	// Redeemed runs inside the redemption Write. identity runs after once
 	// the Write commits.
 	Redeemed(ctx context.Context, tx *storage.Tx[file], r Redemption) (after func(context.Context), err error)
@@ -170,6 +196,22 @@ func (gs Granters) Describe(ctx context.Context, r storage.Reader[file], g Grant
 	return d, nil
 }
 
+// Preview ORs Requests, appends Library, and appends Posters up to
+// maxPosters.
+func (gs Granters) Preview(ctx context.Context, r storage.Reader[file]) (LinkPreview, error) {
+	var p LinkPreview
+	for _, one := range gs {
+		part, err := one.Preview(ctx, r)
+		if err != nil {
+			return LinkPreview{}, err
+		}
+		p.Requests = p.Requests || part.Requests
+		p.Library = append(p.Library, part.Library...)
+		p.Posters = append(p.Posters, part.Posters[:min(len(part.Posters), maxPosters-len(p.Posters))]...)
+	}
+	return p, nil
+}
+
 func (gs Granters) Redeemed(ctx context.Context, tx *storage.Tx[file], r Redemption) (func(context.Context), error) {
 	afters := make([]func(context.Context), 0, len(gs))
 	for _, one := range gs {
@@ -221,6 +263,10 @@ func (NoGrants) CheckGrants(_ context.Context, _ storage.Reader[file], g Grants)
 
 func (NoGrants) Describe(context.Context, storage.Reader[file], Grants) (Described, error) {
 	return Described{}, nil
+}
+
+func (NoGrants) Preview(context.Context, storage.Reader[file]) (LinkPreview, error) {
+	return LinkPreview{}, nil
 }
 
 func (NoGrants) Redeemed(context.Context, *storage.Tx[file], Redemption) (func(context.Context), error) {
