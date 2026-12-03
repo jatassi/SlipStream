@@ -46,12 +46,13 @@ type requestLimit struct {
 
 // grantedServer is a Media Server a pending Signup link offers.
 type grantedServer struct {
-	Server   string `json:"server" format:"uuid"`
-	Name     string `json:"name"`
-	Kind     string `json:"kind" doc:"The kind's product name, such as Plex"`
-	Present  bool   `json:"present" doc:"False once the server is removed"`
-	Shown    bool   `json:"shown" doc:"Whether Show to Members is on. A server that is off isn't offered when the link is used"`
-	PlexHome bool   `json:"plexHome" doc:"Plex only: true adds the Member to the Plex Home; false shares the server as a friend"`
+	Server        string `json:"server" format:"uuid"`
+	Name          string `json:"name"`
+	Kind          string `json:"kind" doc:"The kind's product name, such as Plex"`
+	Present       bool   `json:"present" doc:"False once the server is removed"`
+	Shown         bool   `json:"shown" doc:"Whether Show to Members is on. A server that is off isn't offered when the link is used"`
+	PlexHome      bool   `json:"plexHome" doc:"Plex only: true adds the Member to the Plex Home; false shares the server as a friend"`
+	ShareAtSignIn bool   `json:"shareAtSignIn" doc:"Plex only: the library is shared as soon as the Member signs in to Plex"`
 }
 
 // offeredServer is a Media Server a Signup link's page names.
@@ -62,8 +63,9 @@ type offeredServer struct {
 
 // serverGrant is a Media Server a new Signup link offers.
 type serverGrant struct {
-	Server   string `json:"server" format:"uuid" doc:"A Media Server shown to Members"`
-	PlexHome bool   `json:"plexHome,omitempty" doc:"Plex only: true adds the Member to the Plex Home; false shares the server as a friend"`
+	Server        string `json:"server" format:"uuid" doc:"A Media Server shown to Members"`
+	PlexHome      bool   `json:"plexHome,omitempty" doc:"Plex only: true adds the Member to the Plex Home; false shares the server as a friend"`
+	ShareAtSignIn bool   `json:"shareAtSignIn,omitempty" doc:"Plex only: share the library as soon as the Member signs in to Plex"`
 }
 
 func pendingOf(l identity.PendingLink) pendingLink {
@@ -143,6 +145,20 @@ type liveLink struct {
 	ServerName   string           `json:"serverName"`
 	ExpiresAt    time.Time        `json:"expiresAt"`
 	MediaServers *[]offeredServer `json:"mediaServers,omitempty" doc:"Signup links only: the Media Servers the link offers that are still shown to Members. Absent on Reset and email links"`
+	Requests     *bool            `json:"requests,omitempty" doc:"Signup links only: whether Members can request anything now"`
+	Library      *[]libraryCount  `json:"library,omitempty" doc:"Signup links only: Works ready to watch by Content Type"`
+	Posters      *[]string        `json:"posters,omitempty" doc:"Signup links only: up to 16 poster image paths, newest first"`
+}
+
+type noun struct {
+	One  string `json:"one"`
+	Many string `json:"many"`
+}
+
+type libraryCount struct {
+	ContentType string `json:"contentType"`
+	Noun        noun   `json:"noun"`
+	Works       int    `json:"works" minimum:"0"`
 }
 
 type deadLink struct {
@@ -165,6 +181,11 @@ type linkIDInput struct {
 
 type tokenInput struct {
 	Token string `path:"token" maxLength:"128"`
+}
+
+type posterInput struct {
+	Token string `path:"token" maxLength:"1024" doc:"From a poster path on a Signup link's page"`
+	Size  string `query:"size" required:"true" enum:"small,medium,large,original"`
 }
 
 type newSignupLinkInput struct {
@@ -344,6 +365,12 @@ func viewLink(lib Library, k identity.LinkKind) func(context.Context, identity.A
 		return &linkViewOutput{Body: api.NewOneOf[linkView](liveLink{
 			State: "live", AdminName: live.AdminName, Email: live.Email, ServerName: live.ServerName, ExpiresAt: live.ExpiresAt, MediaServers: offeredOf(live.Offers),
 		})}, nil
+	}
+}
+
+func getSignupPoster(Library) func(context.Context, identity.Anyone, *posterInput) (*api.Image, error) {
+	return func(context.Context, identity.Anyone, *posterInput) (*api.Image, error) {
+		return nil, posterNotFound
 	}
 }
 

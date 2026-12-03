@@ -30,6 +30,12 @@ func getMyRequestsStatus(n Owner) func(context.Context, identity.Account, *struc
 	}
 }
 
+func setMyRequestEmails(Owner) func(context.Context, identity.Account, *emailsInput) (*struct{}, error) {
+	return func(context.Context, identity.Account, *emailsInput) (*struct{}, error) {
+		return &struct{}{}, nil
+	}
+}
+
 // zoneName is loc's IANA name. A Node given no zone runs in the process's
 // Local, which Go can't name, so it answers UTC.
 func zoneName(loc *time.Location) string {

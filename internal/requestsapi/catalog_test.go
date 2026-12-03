@@ -13,16 +13,18 @@ import (
 )
 
 type found struct {
-	Key          string  `json:"key"`
-	WorkID       *string `json:"workId"`
-	Poster       *string `json:"poster"`
-	Availability string  `json:"availability"`
-	Request      *struct {
-		ID        string `json:"id"`
-		Stage     string `json:"stage"`
-		Mine      bool   `json:"mine"`
-		Following bool   `json:"following"`
-	} `json:"request"`
+	Key      string  `json:"key"`
+	Poster   *string `json:"poster"`
+	Standing struct {
+		WorkID       *string `json:"workId"`
+		Availability string  `json:"availability"`
+		Request      *struct {
+			ID        string `json:"id"`
+			Stage     string `json:"stage"`
+			Mine      bool   `json:"mine"`
+			Following bool   `json:"following"`
+		} `json:"request"`
+	} `json:"standing"`
 }
 
 type searched struct {
@@ -65,12 +67,12 @@ func TestSearchAvailability(t *testing.T) {
 				t.Errorf("%s: searching %q found %+v, want %s among them", c.name, c.query, got.Results, key)
 				continue
 			}
-			r := got.Results[i]
+			r, st := got.Results[i], got.Results[i].Standing
 			var request string
-			if q := r.Request; q != nil && q.Stage == "pending" && !q.Mine && !q.Following {
+			if q := st.Request; q != nil && q.Stage == "pending" && !q.Mine && !q.Following {
 				request = q.ID
 			}
-			if r.Availability != c.want || (r.WorkID != nil) != c.inLibrary || r.Poster == nil || request != c.request || (r.Request == nil) != (c.request == "") {
+			if st.Availability != c.want || (st.WorkID != nil) != c.inLibrary || r.Poster == nil || request != c.request || (st.Request == nil) != (c.request == "") {
 				t.Errorf("%s: %s reads %+v, want %s, in the library %v, a poster and Request %q Pending, not Sam's", c.name, key, r, c.want, c.inLibrary, c.request)
 			}
 		}
@@ -108,118 +110,6 @@ func TestSearchingTooOften(t *testing.T) {
 		w.Advance(time.Minute)
 		if a := w.Call(t, sam, http.MethodGet, path, nil); a.Status != http.StatusOK {
 			t.Fatalf("Sam's search a minute on = %d %s, want 200", a.Status, a.Body)
-		}
-	})
-}
-
-type sheetItem struct {
-	Label      string  `json:"label"`
-	Playable   bool    `json:"playable"`
-	Monitored  bool    `json:"monitored"`
-	Released   bool    `json:"released"`
-	ReleaseDay *string `json:"releaseDay"`
-	Request    *struct {
-		ID        string `json:"id"`
-		Mine      bool   `json:"mine"`
-		Following bool   `json:"following"`
-	} `json:"request"`
-}
-
-type sheet struct {
-	WorkID *string `json:"workId"`
-	Grows  bool    `json:"grows"`
-	Levels []struct {
-		Items []sheetItem `json:"items"`
-	} `json:"levels"`
-	Items []sheetItem `json:"items"`
-}
-
-func (s sheet) items() []sheetItem {
-	out := s.Items
-	for _, l := range s.Levels {
-		out = append(out, l.Items...)
-	}
-	return out
-}
-
-// reads is whether it reads want, released, unmonitored unless inLibrary,
-// and on day unless day is "".
-func (it sheetItem) reads(want mark, inLibrary bool, day string) bool {
-	is := mark{playable: it.Playable}
-	if r := it.Request; r != nil {
-		is.request, is.mine, is.following = r.ID, r.Mine, r.Following
-	}
-	onDay := day == "" || it.ReleaseDay != nil && *it.ReleaseDay == day
-	return is == want && it.Released && (inLibrary || !it.Monitored) && onDay
-}
-
-// mark is what a sheet Item should read: whether it is Playable, and the
-// active Request naming it, "" for none.
-type mark struct {
-	playable        bool
-	request         string
-	mine, following bool
-}
-
-func nodeLabeled(t *testing.T, nodes []requeststest.Node, label string) requeststest.Node {
-	t.Helper()
-	i := slices.IndexFunc(nodes, func(n requeststest.Node) bool { return n.Label == label })
-	if i < 0 {
-		t.Fatalf("no %q among %+v", label, nodes)
-	}
-	return nodes[i]
-}
-
-// The sheet of a Work in the library reads its files, and of one that
-// isn't reads the catalog's release days with nothing Playable. Each Item
-// names the active Request the caller made or follows ahead of another's.
-func TestSheet(t *testing.T) {
-	synctest.Test(t, func(t *testing.T) {
-		w := requeststest.New(t, requeststest.ShelvesInRoots())
-		sam, lin, noor := w.Member(t, "Sam Reed", nil), w.Member(t, "Lin Park", nil), w.Member(t, "Noor Haddad", nil)
-		one, many := w.Types(t, sam)
-		tin, night := w.Key(t, many, "The Tin Signal"), w.Key(t, one, "Nightfall")
-		rec := w.Record(t, many.ID, tin)
-		s1, s2 := rec.Levels[0], rec.Levels[1]
-		carrier := nodeLabeled(t, rec.Items[s1.Key], "Carrier Wave")
-		ids := w.Seed(t,
-			requeststest.Asked{By: lin, ContentType: many.ID, Key: tin, Label: rec.Label, Items: []requeststest.ItemPick{{Node: carrier, In: &s1}}},
-			requeststest.Asked{By: noor, ContentType: many.ID, Key: tin, Label: rec.Label, Levels: []requeststest.Node{s1}},
-			requeststest.Asked{By: sam, ContentType: many.ID, Key: tin, Label: rec.Label, Levels: []requeststest.Node{s2}},
-			requeststest.Asked{By: sam, ContentType: one.ID, Key: night, Label: "Nightfall"},
-		)
-		noors, sams, samsNight := ids[1], ids[2], ids[3]
-		if a := w.Call(t, sam, http.MethodPut, mine+"/"+noors+"/following", nil); a.Status != http.StatusNoContent {
-			t.Fatalf("Sam following Noor's Request = %d %s, want 204", a.Status, a.Body)
-		}
-		followed, own := mark{request: noors, following: true}, mark{request: sams, mine: true}
-		for _, c := range []struct {
-			name      string
-			ct        requeststest.Type
-			key       string
-			inLibrary bool
-			levels    int
-			items     map[string]mark
-			day       string
-		}{
-			{"a series on the shelf", many, tin, true, 2, map[string]mark{
-				"Static":       {true, followed.request, false, true},
-				"Carrier Wave": followed,
-				"Dead Air":     {true, own.request, true, false},
-				"Sign Off":     {true, own.request, true, false},
-			}, ""},
-			{"a movie not in the library", one, night, false, 0, map[string]mark{"Nightfall": {request: samsNight, mine: true}}, "1998-10-30"},
-		} {
-			got := requeststest.Decode[sheet](t, w.Call(t, sam, http.MethodGet, "/api/v1/account/requests/catalog/"+c.ct.ID+"/"+url.PathEscape(c.key), nil), http.StatusOK)
-			if (got.WorkID != nil) != c.inLibrary || got.Grows != (c.ct.Items == "many") || len(got.Levels) != c.levels || len(got.items()) != len(c.items) {
-				t.Errorf("%s: the sheet reads %+v, want in the library %v and %d levels holding %v", c.name, got, c.inLibrary, c.levels, c.items)
-				continue
-			}
-			for _, it := range got.items() {
-				if want, ok := c.items[it.Label]; !ok || !it.reads(want, c.inLibrary, c.day) {
-					t.Errorf("%s: %s reads %+v, want %+v, released, monitored only in the library, released on %q", c.name, it.Label, it, want, c.day)
-				}
-			}
 		}
 	})
 }

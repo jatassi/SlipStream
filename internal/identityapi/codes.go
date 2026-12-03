@@ -21,6 +21,7 @@ var (
 	lastAdmin          = api.NewCode(http.StatusConflict, "last_admin", "SlipStream needs at least one active Admin. Make another Account an Admin first.")
 	linkDead           = api.NewCode(http.StatusGone, "link_dead", "This link no longer works")
 	linkNotFound       = api.NewCode(http.StatusNotFound, "link_not_found", "No pending Signup link has that id")
+	posterNotFound     = api.NewCode(http.StatusNotFound, "not_found", "No live Signup link shows this poster")
 	accountNotFound    = api.NewCode(http.StatusNotFound, "account_not_found", "No Account has that id")
 	sessionNotFound    = api.NewCode(http.StatusNotFound, "session_not_found", "The Account has no session with that id")
 	passkeyNotFound    = api.NewCode(http.StatusNotFound, "passkey_not_found", "You have no passkey with that id")

@@ -46,9 +46,10 @@ type pickKeys struct {
 }
 
 type levelStage struct {
-	Key   string `json:"key"`
-	Label string `json:"label"`
-	Stage string `json:"stage" enum:"pending,approved,searching,downloading,processing,available,denied"`
+	Key      string                 `json:"key"`
+	Label    string                 `json:"label"`
+	Stage    string                 `json:"stage" enum:"pending,approved,searching,downloading,processing,available,denied"`
+	Progress api.Nullable[progress] `json:"progress" doc:"Summed over the level's downloads; null while none downloads"`
 }
 
 type progress struct {
@@ -73,9 +74,10 @@ type Request struct {
 	Stage       string                 `json:"stage" enum:"pending,approved,searching,downloading,processing,available,denied"`
 	Levels      []levelStage           `json:"levels" nullable:"false" doc:"Each top level a pick touches, in the Work's order"`
 	Delayed     bool                   `json:"delayed" doc:"Something released that it requests isn't ready to watch after the Delayed time, failed to download and isn't searched for again, or isn't monitored any more"`
-	ReleaseDay  *string                `json:"releaseDay" format:"date" doc:"The next day something it asks for comes out; null for none"`
+	Unreleased  bool                   `json:"unreleased" doc:"Nothing it requests is out yet"`
+	ReleaseDay  *string                `json:"releaseDay" format:"date" doc:"The next day something it requests comes out; null for none"`
 	Gone        bool                   `json:"gone" doc:"Approved, and the Work is no longer in the library"`
-	Progress    api.Nullable[progress] `json:"progress" doc:"Summed over the downloads its stage reads; null while nothing downloads"`
+	Progress    api.Nullable[progress] `json:"progress" doc:"Summed over its requested Items' downloads, at any stage; null while none downloads"`
 	MadeAt      time.Time              `json:"madeAt"`
 	DecidedAt   *time.Time             `json:"decidedAt" doc:"null while Pending"`
 	AvailableAt *time.Time             `json:"availableAt" doc:"null until it is ready to watch"`
@@ -83,9 +85,10 @@ type Request struct {
 
 type memberRequest struct {
 	Request
-	Requester *string `json:"requester" doc:"The requester's display name; null for a Former Member"`
-	Mine      bool    `json:"mine" doc:"The caller made it"`
-	Following bool    `json:"following" doc:"The caller follows it"`
+	Requester  *string `json:"requester" doc:"The requester's display name; null for a Former Member"`
+	Mine       bool    `json:"mine" doc:"The caller made it"`
+	Following  bool    `json:"following" doc:"The caller follows it"`
+	FollowedBy *string `json:"followedBy,omitempty" doc:"On your own Request, the display name of who it passes to if you cancel"`
 }
 
 type requester struct {
@@ -113,75 +116,142 @@ type memberTypeUse struct {
 }
 
 type memberStatus struct {
-	Open        bool            `json:"open" doc:"Whether Members can request anything"`
-	AutoApprove bool            `json:"autoApprove"`
-	Zone        string          `json:"zone" doc:"The Controller's time zone, as an IANA name, that the week renews in"`
-	Types       []memberTypeUse `json:"types" nullable:"false" doc:"Each Content Type Members can request"`
+	Open           bool            `json:"open" doc:"Whether Members can request anything"`
+	AutoApprove    bool            `json:"autoApprove"`
+	Zone           string          `json:"zone" doc:"The Controller's time zone, as an IANA name, that the week renews in"`
+	Types          []memberTypeUse `json:"types" nullable:"false" doc:"Each Content Type Members can request"`
+	EmailWhenReady bool            `json:"emailWhenReady" doc:"Whether you get an email when something you requested or follow is ready to watch"`
+	MailSetUp      bool            `json:"mailSetUp" doc:"Whether SlipStream can send email"`
+}
+
+type emailsInput struct {
+	Body struct {
+		On bool `json:"on"`
+	}
 }
 
 type searchInput struct {
-	ContentType string `query:"contentType" required:"true" maxLength:"64"`
+	ContentType string `query:"contentType" maxLength:"64" doc:"Leave out to search every Content Type Members can request"`
 	Query       string `query:"query" required:"true" minLength:"1" maxLength:"200"`
 }
 
+// brief is the Request a standing names.
 type brief struct {
-	ID        string `json:"id" format:"uuid"`
-	Stage     string `json:"stage" enum:"pending,approved,searching,downloading,processing,available,denied"`
-	Mine      bool   `json:"mine"`
-	Following bool   `json:"following"`
+	ID         string                 `json:"id" format:"uuid"`
+	Stage      string                 `json:"stage" enum:"pending,approved,searching,downloading,processing,available,denied"`
+	Delayed    bool                   `json:"delayed"`
+	Unreleased bool                   `json:"unreleased" doc:"Nothing it requests is out yet"`
+	ReleaseDay *string                `json:"releaseDay" format:"date" doc:"The first day something it requests comes out; null unless unreleased with a known day"`
+	Progress   api.Nullable[progress] `json:"progress" doc:"Summed over its requested Items' downloads; null while none downloads"`
+	Gone       bool                   `json:"gone" doc:"Approved, and the Work is no longer in the library"`
+	Mine       bool                   `json:"mine"`
+	Following  bool                   `json:"following"`
+	Requester  *string                `json:"requester" doc:"The requester's display name; null for a Former Member"`
+}
+
+type readyLevel struct {
+	Key    string `json:"key"`
+	Label  string `json:"label"`
+	Number int    `json:"number"`
+}
+
+type ready struct {
+	Levels []readyLevel `json:"levels" nullable:"false" doc:"Levels whose released Items are all ready to watch"`
+	Items  int          `json:"items" minimum:"0" doc:"Other Items ready to watch"`
+}
+
+// standing is where a Work stands for the caller. Search, the library and
+// the Work read share it.
+type standing struct {
+	WorkID       *string             `json:"workId" format:"uuid" doc:"null while the Work isn't in the library"`
+	Availability string              `json:"availability" enum:"none,partly,requested,playable" doc:"playable when everything released is ready to watch, partly when some of it is, requested when an active Request names some of it"`
+	Ready        ready               `json:"ready"`
+	Unreleased   bool                `json:"unreleased" doc:"Nothing of it is out yet, by the catalog's date for a Work not in the library"`
+	ReleaseDay   *string             `json:"releaseDay" format:"date" doc:"null unless unreleased with a known day"`
+	Request      api.Nullable[brief] `json:"request" doc:"The active Request naming it, else your own latest ended one; null for none"`
 }
 
 type found struct {
-	Key          string              `json:"key"`
-	Label        string              `json:"label"`
-	Year         *int                `json:"year" doc:"null when the catalog has none"`
-	Poster       *string             `json:"poster" doc:"null when the catalog has none"`
-	Overview     string              `json:"overview"`
-	WorkID       *string             `json:"workId" format:"uuid" doc:"null while the Work isn't in the library"`
-	Availability string              `json:"availability" enum:"none,partly,requested,playable" doc:"playable when everything released is ready to watch, partly when some of it is, requested when an active Request names some of it"`
-	Request      api.Nullable[brief] `json:"request" doc:"The active Request naming it; null for none"`
+	ContentType string   `json:"contentType"`
+	Key         string   `json:"key"`
+	Label       string   `json:"label"`
+	Year        *int     `json:"year" doc:"null when the catalog has none"`
+	Poster      *string  `json:"poster" doc:"null when the catalog has none"`
+	Overview    string   `json:"overview"`
+	Standing    standing `json:"standing"`
 }
 
 type searchResults struct {
-	Results []found `json:"results" nullable:"false"`
+	Results []found  `json:"results" nullable:"false"`
+	Missing []string `json:"missing" nullable:"false" doc:"Content Types whose catalog didn't respond"`
 }
 
-type catalogInput struct {
+type libraryInput struct {
+	ContentType string `query:"contentType" maxLength:"64" doc:"Leave out for every Content Type Members can request"`
+	Q           string `query:"q" maxLength:"200" doc:"Words of the title"`
+	Sort        string `query:"sort" enum:"added,title" default:"added"`
+	Limit       int    `query:"limit" minimum:"1" maximum:"50" default:"50"`
+	Cursor      string `query:"cursor" maxLength:"200"`
+}
+
+type libraryRow struct {
+	ContentType string    `json:"contentType"`
+	Key         string    `json:"key"`
+	Label       string    `json:"label"`
+	Year        *int      `json:"year" doc:"null when the Work has none"`
+	Poster      *string   `json:"poster" doc:"null when the Work has none"`
+	Cuts        []string  `json:"cuts" nullable:"false" doc:"Cuts beyond the standard one that are ready to watch, such as Extended"`
+	AddedAt     time.Time `json:"addedAt"`
+	Standing    standing  `json:"standing"`
+}
+
+type libraryPage struct {
+	Rows []libraryRow `json:"rows" nullable:"false"`
+	Next string       `json:"next,omitempty" doc:"The cursor of the next page; absent on the last"`
+}
+
+type workInput struct {
 	ContentType string `path:"contentType" maxLength:"64"`
 	Key         string `path:"key" maxLength:"200"`
 }
 
-type itemRequest struct {
-	ID        string `json:"id" format:"uuid"`
-	Mine      bool   `json:"mine"`
-	Following bool   `json:"following"`
+type workItem struct {
+	Key        string              `json:"key"`
+	Label      string              `json:"label"`
+	Playable   bool                `json:"playable" doc:"Ready to watch"`
+	Released   bool                `json:"released"`
+	ReleaseDay *string             `json:"releaseDay" format:"date" doc:"null when unknown"`
+	Cuts       []string            `json:"cuts" nullable:"false" doc:"Cuts beyond the standard one that are ready to watch"`
+	Request    api.Nullable[brief] `json:"request" doc:"The Request naming it; null for none"`
 }
 
-type sheetItem struct {
-	Key        string                    `json:"key"`
-	Label      string                    `json:"label"`
-	Playable   bool                      `json:"playable" doc:"Ready to watch"`
-	Monitored  bool                      `json:"monitored"`
-	Released   bool                      `json:"released"`
-	ReleaseDay *string                   `json:"releaseDay" format:"date" doc:"null when unknown"`
-	Request    api.Nullable[itemRequest] `json:"request" doc:"The active Request naming it; null for none"`
+type workLevel struct {
+	Key   string     `json:"key"`
+	Label string     `json:"label"`
+	Aside bool       `json:"aside"`
+	Items []workItem `json:"items" nullable:"false"`
 }
 
-type sheetLevel struct {
-	Key   string      `json:"key"`
-	Label string      `json:"label"`
-	Aside bool        `json:"aside"`
-	Items []sheetItem `json:"items" nullable:"false"`
+type openIn struct {
+	Server string `json:"server" doc:"The Media Server's name"`
+	App    string `json:"app" doc:"The app it opens in, such as Plex"`
+	URL    string `json:"url" format:"uri"`
 }
 
-type sheet struct {
-	ContentType string       `json:"contentType"`
-	Key         string       `json:"key"`
-	Label       string       `json:"label"`
-	WorkID      *string      `json:"workId" format:"uuid" doc:"null while the Work isn't in the library"`
-	Grows       bool         `json:"grows" doc:"The Content Type's Works gain Items, so future means something"`
-	Levels      []sheetLevel `json:"levels" nullable:"false"`
-	Items       []sheetItem  `json:"items" nullable:"false" doc:"Items in no level"`
+type memberWork struct {
+	ContentType string          `json:"contentType"`
+	Key         string          `json:"key"`
+	Label       string          `json:"label"`
+	Year        *int            `json:"year" doc:"null when the Work has none"`
+	Overview    string          `json:"overview"`
+	Poster      *string         `json:"poster" doc:"null when the Work has none"`
+	InLibrary   bool            `json:"inLibrary"`
+	Standing    standing        `json:"standing"`
+	Grows       bool            `json:"grows" doc:"The Content Type's Works gain Items, so future means something"`
+	Levels      []workLevel     `json:"levels" nullable:"false"`
+	Items       []workItem      `json:"items" nullable:"false" doc:"Items in no level"`
+	Requests    []memberRequest `json:"requests" nullable:"false" doc:"The Requests naming it that you can see"`
+	OpenIn      []openIn        `json:"openIn" nullable:"false" doc:"Where you can watch it"`
 }
 
 type makeRequestInput struct {
@@ -209,8 +279,16 @@ type memberListInput struct {
 }
 
 type memberPage struct {
-	Rows []memberRequest `json:"rows" nullable:"false"`
-	Next string          `json:"next,omitempty" doc:"The cursor of the next page; absent on the last"`
+	Rows   []memberRequest            `json:"rows" nullable:"false"`
+	Next   string                     `json:"next,omitempty" doc:"The cursor of the next page; absent on the last"`
+	Counts api.Nullable[memberCounts] `json:"counts" doc:"Your Requests in each view; null for all Members' Requests"`
+}
+
+type memberCounts struct {
+	Pending    int `json:"pending" minimum:"0"`
+	InProgress int `json:"inProgress" minimum:"0"`
+	Available  int `json:"available" minimum:"0"`
+	Denied     int `json:"denied" minimum:"0"`
 }
 
 type idInput struct {
@@ -362,7 +440,8 @@ type usage struct {
 type (
 	statusOutput         struct{ Body memberStatus }
 	searchOutput         struct{ Body searchResults }
-	sheetOutput          struct{ Body sheet }
+	libraryPageOutput    struct{ Body libraryPage }
+	memberWorkOutput     struct{ Body memberWork }
 	madeOutput           struct{ Body made }
 	memberPageOutput     struct{ Body memberPage }
 	memberRequestOutput  struct{ Body memberRequest }
