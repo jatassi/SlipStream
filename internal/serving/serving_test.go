@@ -78,6 +78,9 @@ func controllerHandler(events chan string) http.Handler {
 
 var workerApp = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 	_, _ = fmt.Fprintf(w, "worker %s %s", r.Method, r.URL.Path)
+	if until, ok := serving.Paused(r.Context()); ok {
+		_, _ = fmt.Fprintf(w, " paused until %s", until.UTC().Format(time.RFC3339))
+	}
 })
 
 func start(t *testing.T, controllerVersion, workerVersion string, proxies ...api.Proxy) *world {
@@ -404,4 +407,83 @@ func TestTheWorkerNotesWhenItsControllerWentDown(t *testing.T) {
 			t.Fatalf("a minute after the link went down, Unreachable = %v %v, want %v", since, down, lost)
 		}
 	})
+}
+
+// TestAPausedFrontAnswers holds a Pausing on a Serving Worker: while its
+// Controller is unreachable, getStatus answers locally with the hold, any
+// other API path answers controller_moving, and the app is the Worker's
+// own. The hold drops once the Controller is back in step, or
+// abandon_after past until.
+func TestAPausedFrontAnswers(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		w := start(t, "", "")
+		go func() { _ = w.worker.Follow(t.Context()) }()
+		w.pair.Connect(t)
+		synctest.Wait()
+		const abandonAfter = 30 * time.Minute
+		until := time.Now().Add(2 * time.Minute)
+		moving := func(retryAfter string) string {
+			return fmt.Sprintf(`503 %s {"status":503,"code":"controller_moving","title":"SlipStream is restarting on another machine. Try again in about 2 minutes.","detail":"Try again at %s.","until":"%s"}`+"\n",
+				retryAfter, api.TimeWords(until, time.Now(), time.Local), until.UTC().Format(time.RFC3339))
+		}
+		unreachable := `503  {"status":503,"code":"controller_unreachable","title":"The Controller can't be reached"}` + "\n"
+		answers := func(when string, want map[string]string) {
+			t.Helper()
+			for path, want := range want {
+				status, retry, body := w.getRetry(t, path)
+				if got := fmt.Sprintf("%d %s %s", status, retry, body); got != want {
+					t.Errorf("%s, GET %s = %q, want %q", when, path, got, want)
+				}
+			}
+		}
+		drop := func() {
+			w.pair.Worker.Drop(w.pair.Controller.Key)
+			synctest.Wait()
+		}
+
+		w.worker.Pausing(until, abandonAfter)
+		answers("held with the Controller live", map[string]string{
+			"/api/v1/system": "200  controller GET /api/v1/system host=seedbox.localhost:8484 forwarded=for=192.0.2.7;proto=http",
+		})
+		drop()
+		answers("held with the Controller unreachable", map[string]string{
+			"/api/v1/status":  "200  worker GET /api/v1/status paused until " + until.UTC().Format(time.RFC3339),
+			"/api/v1/system":  moving("120"),
+			"/api/v1/session": moving("120"),
+			"/api/v1/serving": "200  worker GET /api/v1/serving",
+			"/movies":         "200  worker GET /movies",
+		})
+		w.pair.Connect(t)
+		synctest.Wait()
+		drop()
+		answers("once the Controller was back in step", map[string]string{
+			"/api/v1/status": unreachable,
+			"/api/v1/system": unreachable,
+		})
+
+		w.worker.Pausing(until, abandonAfter)
+		time.Sleep(time.Until(until.Add(abandonAfter)) - time.Second)
+		answers("a second before abandon_after past until", map[string]string{"/api/v1/system": moving("0")})
+		time.Sleep(time.Second)
+		answers("abandon_after past until", map[string]string{"/api/v1/system": unreachable})
+	})
+}
+
+func (w *world) getRetry(t *testing.T, path string) (status int, retryAfter, body string) {
+	t.Helper()
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, "http://"+frontAddr.String()+path, http.NoBody)
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Host = "seedbox.localhost:8484"
+	res, err := w.client.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = res.Body.Close() }()
+	read, err := io.ReadAll(res.Body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return res.StatusCode, res.Header.Get("Retry-After"), string(read)
 }

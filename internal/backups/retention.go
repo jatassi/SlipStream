@@ -27,7 +27,7 @@ var KeepScheduled = setting.Duration{
 }
 
 var KeepEach = setting.Count{
-	Key: "backups.keepEach", Label: "Keep the newest Backups taken before updates and restores",
+	Key: "backups.keepEach", Label: "Keep the newest Backups taken before updates, restores and Controller changes",
 	Default: 5, Min: 1, Max: 100, Unit: setting.Noun{One: "Backup", Many: "Backups"},
 }
 

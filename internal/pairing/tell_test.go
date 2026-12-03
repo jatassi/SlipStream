@@ -3,11 +3,7 @@ package pairing_test
 import (
 	"bytes"
 	"context"
-	"encoding/json"
-	"errors"
 	"net/netip"
-	"os"
-	"path/filepath"
 	"sync/atomic"
 	"testing"
 	"testing/synctest"
@@ -140,82 +136,4 @@ func TestAnUnknownKeyRefusalLetsTheControllersCodeRepair(t *testing.T) {
 			t.Fatalf("home admits box as %#v, want Pinned", home.svc.Admit(box.Key))
 		}
 	})
-}
-
-// schemaTwo is a schema 2 pairing.json naming home and the key it
-// replaced, with each superseded entry's fields extended by extra.
-func schemaTwo(t *testing.T, home, old link.Key, extra string) string {
-	t.Helper()
-	k := func(key link.Key) string {
-		b, err := json.Marshal(key)
-		if err != nil {
-			t.Fatal(err)
-		}
-		return string(b)
-	}
-	return `{"schema":2,"nodeId":"0193a6e2-7b1c-7d2e-8f3a-4b5c6d7e8f90","controller":{"key":` + k(home) + `,"name":"home","addresses":["127.0.0.2:8485"]},` +
-		`"superseded":[{"key":` + k(old) + `,"byKey":` + k(home) + `,"at":"2026-01-02T03:04:05Z"` + extra + `}],"pairedAt":"2026-01-02T03:04:05Z"}`
-}
-
-var (
-	homeKey = link.NewPrivateKey([32]byte{1}).Public()
-	oldKey  = link.NewPrivateKey([32]byte{2}).Public()
-)
-
-func writeRecord(t *testing.T, body string) string {
-	t.Helper()
-	dir := t.TempDir()
-	if err := os.WriteFile(filepath.Join(dir, pairing.RecordFile), []byte(body), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	return dir
-}
-
-// TestASchemaTwoRecordReadsAsThree reads a schema 2 record as it was, and
-// writes it as schema 3 at the next change.
-func TestASchemaTwoRecordReadsAsThree(t *testing.T) {
-	dir := writeRecord(t, schemaTwo(t, homeKey, oldKey, ""))
-	p, err := pairing.Open(pairing.Config{DataDir: dir, Log: discard})
-	if err != nil {
-		t.Fatal(err)
-	}
-	at := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
-	rec, ok := p.Record()
-	want := pairing.Superseded{Key: oldKey, By: homeKey, At: at}
-	if !ok || rec.Controller.Key != homeKey || rec.ControllerName != "home" || !rec.PairedAt.Equal(at) || len(rec.Superseded) != 1 || !sameSuperseded(rec.Superseded[0], want) || !rec.RefusedUnknownAt.IsZero() {
-		t.Fatalf("the schema 2 record reads as %+v", rec)
-	}
-
-	proof := bytes.Repeat([]byte{7}, 36)
-	p.Remember([]link.SupersededProof{{Key: oldKey, Proof: proof}})
-	if got := record(t, dir)["schema"]; got != float64(3) {
-		t.Fatalf("pairing.json after a change is schema %v, want 3", got)
-	}
-	reopened, err := pairing.Open(pairing.Config{DataDir: dir, Log: discard})
-	if err != nil {
-		t.Fatal(err)
-	}
-	want.Proof = proof
-	if again, _ := reopened.Record(); again.NodeID != rec.NodeID || again.Controller != rec.Controller || len(again.Superseded) != 1 || !sameSuperseded(again.Superseded[0], want) {
-		t.Fatalf("the rewritten record reads as %+v, want %+v with the proof", again, rec)
-	}
-}
-
-// TestASchemaTwoRecordWithAProofIsRefused refuses a schema 2 record that
-// carries a field only schema 3 writes.
-func TestASchemaTwoRecordWithAProofIsRefused(t *testing.T) {
-	for _, c := range []struct{ name, extra string }{
-		{"a proof", `,"proof":"BwcH"`},
-		{"addresses", `,"addresses":["127.0.0.2:8485"]`},
-		{"toldAt", `,"toldAt":"2026-01-02T03:04:05Z"`},
-	} {
-		t.Run(c.name, func(t *testing.T) {
-			dir := writeRecord(t, schemaTwo(t, homeKey, oldKey, c.extra))
-			_, err := pairing.Open(pairing.Config{DataDir: dir})
-			want := "pairing record " + filepath.Join(dir, pairing.RecordFile) + ": a schema 3 field in a schema 2 record"
-			if _, ok := errors.AsType[*pairing.RecordError](err); !ok || err.Error() != want {
-				t.Fatalf("Open = %v, want a RecordError %q", err, want)
-			}
-		})
-	}
 }

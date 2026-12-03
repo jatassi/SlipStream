@@ -112,12 +112,19 @@ import (
 )
 
 // peers is how the link treats a peer under the Node's claim: whom it
-// admits, and how it answers a Pair.
+// admits, how it answers a Pair, and what it does with a peer's word that
+// a restore or a Controller change replaced its Controller.
 type peers interface {
 	link.Trust
 	Pair(ctx context.Context, peer link.Key, req *linkv1.PairRequest) (*linkv1.PairResponse, error)
 	Told(from link.Key, s link.Superseded)
+	Redirected(from link.Key, r link.Redirect)
 }
+
+// controlPeers is a Controller's peers. A Controller follows no notice.
+type controlPeers struct{ *nodes.Service }
+
+func (controlPeers) Redirected(link.Key, link.Redirect) {}
 
 // half is the claimed part of a running Node. Each Node starts at most one,
 // from Unclaimed or at start, and never restarts it in process.
@@ -1036,7 +1043,7 @@ func (n *Node) startController(ctx context.Context) error {
 		return err
 	}
 	h := &half{
-		self: side.Self(), peers: side, dispatch: dispatch, holding: holding, systems: systems, nodes: side, controls: controls, cluster: cluster, works: tree, metadata: meta, indexers: registry,
+		self: side.Self(), peers: controlPeers{side}, dispatch: dispatch, holding: holding, systems: systems, nodes: side, controls: controls, cluster: cluster, works: tree, metadata: meta, indexers: registry,
 		trackers: seeding, reconciling: keeper,
 		targets: goals,
 		roots:   homes,
@@ -1899,6 +1906,12 @@ func (p claimPeers) Pair(ctx context.Context, peer link.Key, req *linkv1.PairReq
 func (p claimPeers) Told(from link.Key, s link.Superseded) {
 	if h := p.n.half.Load(); h != nil {
 		h.peers.Told(from, s)
+	}
+}
+
+func (p claimPeers) Redirected(from link.Key, r link.Redirect) {
+	if h := p.n.half.Load(); h != nil {
+		h.peers.Redirected(from, r)
 	}
 }
 

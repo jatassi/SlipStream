@@ -112,6 +112,9 @@ type request struct {
 	// Retention prunes once the Backup passes; nil prunes nothing, as in
 	// the hook, which can't read stored settings yet.
 	Retention *Retention
+	// ship, when set, is called once the Backup is listed Verified and
+	// before its snapshot goes.
+	ship func(context.Context, Shipment)
 }
 
 // SpaceError is a volume with less free space than the Backup needs.
@@ -133,8 +136,9 @@ func (e *SpaceError) Error() string {
 //  3. snapshot library.db into the data dir and inspect the snapshot;
 //  4. write <name>.part with O_EXCL, sync and close it;
 //  5. read the .part back, whose sums must equal Write's;
-//  6. rename it, sync the folder and delete the snapshot;
-//  7. mark it Verified, then prune.
+//  6. rename it and sync the folder;
+//  7. mark it Verified, then prune;
+//  8. delete the snapshot.
 //
 // A failure after step 2 marks the entry Failed and deletes what it wrote.
 //
@@ -203,12 +207,22 @@ func (e *Engine) taking(ctx context.Context, src source, req request) (Entry, er
 	if err := e.cfg.Index.Update(func(l *Ledger) error { l.set(entry); return nil }); err != nil {
 		return Entry{}, err
 	}
-	done, err := e.write(ctx, src, m, entry, pass)
+	sh, err := e.write(ctx, src, m, entry, pass)
 	if err != nil {
 		e.fail(entry, err)
 		return Entry{}, err
 	}
+	done := sh.Entry
 	if err := e.cfg.Index.Update(func(l *Ledger) error { l.passed(done, req); return nil }); err != nil {
+		return Entry{}, err
+	}
+	if req.ship != nil {
+		if sh.Sources.Index, err = e.cfg.Index.Bytes(); err != nil {
+			return Entry{}, err
+		}
+		req.ship(ctx, sh)
+	}
+	if err := e.remove(sh.Sources.LibraryDB); err != nil {
 		return Entry{}, err
 	}
 	if err := e.deleteMarked(); err != nil {
@@ -254,58 +268,55 @@ func (e *Engine) dropUnused() error {
 	})
 }
 
-// write is steps 3 to 6 of take.
-func (e *Engine) write(ctx context.Context, src source, m archive.Manifest, entry Entry, pass archive.Passphrase) (Entry, error) {
+// write is steps 3 to 6 of take. It leaves the snapshot.
+func (e *Engine) write(ctx context.Context, src source, m archive.Manifest, entry Entry, pass archive.Passphrase) (Shipment, error) {
 	snap := filepath.Join(e.cfg.Dir, SnapshotFile)
 	if err := e.remove(snap); err != nil {
-		return Entry{}, err
+		return Shipment{}, err
 	}
 	if err := src.Snapshot(ctx, snap); err != nil {
-		return Entry{}, err
+		return Shipment{}, err
 	}
 	inspected, err := storage.Inspect(ctx, snap, e.cfg.Schemas)
 	if err != nil {
-		return Entry{}, fmt.Errorf("check the snapshot: %w", err)
+		return Shipment{}, fmt.Errorf("check the snapshot: %w", err)
 	}
 	m.Schemas = inspected.Versions
 	sources, err := e.sources(snap)
 	if err != nil {
-		return Entry{}, err
+		return Shipment{}, err
 	}
 	if err := ctx.Err(); err != nil {
-		return Entry{}, fmt.Errorf("write the Backup: %w", err)
+		return Shipment{}, fmt.Errorf("write the Backup: %w", err)
 	}
 	part := e.path(entry.Name) + partSuffix
 	sums, err := writePart(part, m, sources, pass, e.cfg.Timings.params())
 	if err != nil {
-		return Entry{}, err
+		return Shipment{}, err
 	}
 	info, err := os.Stat(snap)
 	if err != nil {
-		return Entry{}, fmt.Errorf("check the snapshot: %w", err)
+		return Shipment{}, fmt.Errorf("check the snapshot: %w", err)
 	}
 	if err := ctx.Err(); err != nil {
-		return Entry{}, fmt.Errorf("check the Backup: %w", err)
+		return Shipment{}, fmt.Errorf("check the Backup: %w", err)
 	}
 	opened, err := checkFile(part, pass, e.cfg.Timings.limits(info.Size()))
 	if err != nil {
-		return Entry{}, err
+		return Shipment{}, err
 	}
 	if opened.Sums() != sums {
-		return Entry{}, errors.New("the Backup read back differs from what was written")
+		return Shipment{}, errors.New("the Backup read back differs from what was written")
 	}
 	if err := atomicfile.Rename(part, e.path(entry.Name), e.cfg.Timings.WindowsRetry); err != nil {
-		return Entry{}, fmt.Errorf("name the Backup: %w", err)
+		return Shipment{}, fmt.Errorf("name the Backup: %w", err)
 	}
 	if err := atomicfile.SyncDir(e.cfg.Folder); err != nil {
-		return Entry{}, fmt.Errorf("sync the Backups folder: %w", err)
-	}
-	if err := e.remove(snap); err != nil {
-		return Entry{}, err
+		return Shipment{}, fmt.Errorf("sync the Backups folder: %w", err)
 	}
 	entry.Schemas, entry.Size, entry.Sum = m.Schemas, sums.Size, sums.Ciphertext
 	entry.State, entry.VerifiedAt, entry.Local = Verified, e.cfg.Clock().UTC(), true
-	return entry, nil
+	return Shipment{Manifest: m, Sources: sources, Entry: entry}, nil
 }
 
 func (e *Engine) sources(snap string) (archive.Sources, error) {
@@ -530,6 +541,40 @@ func (e *Engine) TakeOffline(ctx context.Context, db *storage.DB[storage.Library
 		return Entry{}, err
 	}
 	return e.take(ctx, db, request{Trigger: trigger})
+}
+
+// Shipment is the before-handover Backup's snapshot and sources, valid
+// until ship returns.
+type Shipment struct {
+	Manifest archive.Manifest
+	// Sources.Index lists Entry Verified.
+	Sources archive.Sources
+	Entry   Entry
+}
+
+// TakeError is a before-handover Backup that failed, which the index
+// records as its Failure.
+type TakeError struct{ Err error }
+
+func (e *TakeError) Error() string { return e.Err.Error() }
+
+func (e *TakeError) Unwrap() error { return e.Err }
+
+// TakeHandover takes the before-handover Backup as take does, then, still
+// holding e.mu, calls ship with the same snapshot and the index that
+// lists the Backup Verified, then deletes the snapshot. A Backup that
+// fails is a *TakeError. A ship error leaves the Backup Verified and is
+// returned as it is.
+func (e *Engine) TakeHandover(ctx context.Context, db *storage.DB[storage.Library], keys *secret.Keys, ship func(context.Context, Shipment) error) (Entry, error) {
+	if _, err := e.Vault(keys); err != nil {
+		return Entry{}, &TakeError{Err: err}
+	}
+	var shipped error
+	entry, err := e.take(ctx, db, request{Trigger: archive.BeforeHandover, ship: func(ctx context.Context, sh Shipment) { shipped = ship(ctx, sh) }})
+	if err != nil {
+		return entry, &TakeError{Err: err}
+	}
+	return entry, shipped
 }
 
 // Restored is what the restore's Write leaves in the index: this version

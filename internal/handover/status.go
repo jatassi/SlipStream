@@ -37,7 +37,27 @@ const (
 
 // StatusOf is the answer to Status(id) from this machine's record, its
 // library's stamp, and whether it runs a control half.
-func StatusOf(_ *lifecycle.Handover, _ string, _ Stamp, _ bool) Answer { return 0 }
+// A half that doesn't control and holds no record of the id answers Wait,
+// never Controls: only a running Controller says it runs the library.
+func StatusOf(op *lifecycle.Handover, id string, stamp Stamp, controls bool) Answer {
+	if op != nil && op.ID == id {
+		switch {
+		case op.Send != nil && (op.Send.Stage == lifecycle.SendAborted || op.Send.Stage == lifecycle.SendAbandoned):
+			return AnswerControls
+		case op.Send != nil:
+			return AnswerWait
+		case op.Receive.Stage == lifecycle.ReceiveSwapping || op.Receive.Stage == lifecycle.ReceiveSwapped:
+			return AnswerSwapped
+		}
+	}
+	switch {
+	case controls && stamp == Stamp{ID: id, Outcome: OutcomeChanged}:
+		return AnswerTookOver
+	case controls:
+		return AnswerControls
+	}
+	return AnswerWait
+}
 
 type Abandon struct {
 	Since   time.Time
@@ -47,6 +67,8 @@ type Abandon struct {
 // AbandonOffer is offered on home at committed, and on nas at swapping or
 // swapped, once now - since >= after. since is the later of the paused
 // start and the peer's last answer (home) or last Live session (nas).
-func AbandonOffer(_ *lifecycle.Handover, _, _ time.Time, _ time.Duration) Abandon {
-	return Abandon{}
+func AbandonOffer(op *lifecycle.Handover, since, now time.Time, after time.Duration) Abandon {
+	waits := op.Send != nil && op.Send.Stage == lifecycle.SendCommitted ||
+		op.Receive != nil && (op.Receive.Stage == lifecycle.ReceiveSwapping || op.Receive.Stage == lifecycle.ReceiveSwapped)
+	return Abandon{Since: since, Offered: waits && now.Sub(since) >= after}
 }

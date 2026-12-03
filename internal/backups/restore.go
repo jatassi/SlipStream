@@ -47,8 +47,9 @@ type Stager struct {
 type Summary struct {
 	TakenAt time.Time
 	Version string
-	// Controller is the staged Controller row's name, and Nodes every Node
-	// the Backup lists, the Controller first.
+	// Controller is the name of the staged row whose key is the
+	// manifest's ControllerKey, and Nodes every Node the Backup lists, the
+	// Controller first.
 	Controller string
 	Nodes      []nodes.Named
 	NewMachine bool
@@ -161,44 +162,38 @@ func (s *Stager) stage(ctx context.Context, path string, pass archive.Passphrase
 		return nil, fmt.Errorf("read the Backup: %w", err)
 	}
 	defer func() { _ = f.Close() }()
-	limits := s.Engine.cfg.Timings.limits(free - before)
-	opened, err := archive.Read(f, pass, limits, stagedFiles{dir: dir, retry: s.Engine.cfg.Timings.WindowsRetry})
+	c := StageConfig{Dir: dir, Retry: s.Engine.cfg.Timings.WindowsRetry, Schemas: s.Engine.cfg.Schemas, Limits: s.Engine.cfg.Timings.limits(free - before)}
+	opened, keys, err := stage(ctx, f, pass, c)
 	if over, ok := errors.AsType[*archive.OversizeError](err); ok && over.Entry == archive.LibraryEntry {
 		err = &SpaceError{Folder: dir, Need: over.Size + before, Free: free}
 	}
-	if err != nil {
-		return nil, s.refuse(err, archive.Manifest{})
-	}
 	m := opened.Manifest()
-	st := &Staged{opened: opened, archive: path, cause: cause, Summary: Summary{TakenAt: m.TakenAt, Version: m.Version, NewMachine: !bytes.Equal(m.ControllerKey, s.Engine.cfg.ControllerKey)}}
-	library := restored(dir, storage.LibraryFile)
-	inspected, err := storage.Inspect(ctx, library, s.Engine.cfg.Schemas)
 	if err != nil {
 		return nil, s.refuse(err, m)
 	}
-	keys, err := secret.Verify(restored(dir, secret.KeyFile), inspected.Check, inspected.Check != nil)
-	if err != nil {
-		return nil, s.refuse(fmt.Errorf("%w: %w", errForeignKey, err), m)
-	}
-	st.keys = keys
+	st := &Staged{opened: opened, archive: path, cause: cause, keys: keys, Summary: Summary{TakenAt: m.TakenAt, Version: m.Version, NewMachine: !bytes.Equal(m.ControllerKey, s.Engine.cfg.ControllerKey)}}
 	if cause != lifecycle.ByRestore {
 		return st, nil
 	}
-	candidate, err := storage.OpenCandidate(ctx, library, s.Engine.cfg.Schemas, s.Storage, s.Log)
+	candidate, err := storage.OpenCandidate(ctx, restored(dir, storage.LibraryFile), s.Engine.cfg.Schemas, s.Storage, s.Log)
 	if err != nil {
 		return nil, s.refuse(err, m)
 	}
 	st.fenced = candidate.Fenced
+	var named []nodes.Named
 	err = candidate.DB.Read(ctx, func(ctx context.Context, r storage.Reader[storage.Library]) error {
-		st.Summary.Nodes, err = nodes.Names(ctx, r)
+		named, err = nodes.Names(ctx, r)
 		return err
 	})
 	if err := errors.Join(err, candidate.DB.Close()); err != nil {
 		return nil, err
 	}
-	if len(st.Summary.Nodes) > 0 {
-		st.Summary.Controller = st.Summary.Nodes[0].Name
+	if i := slices.IndexFunc(named, func(n nodes.Named) bool { return bytes.Equal(n.Key[:], m.ControllerKey) }); i >= 0 {
+		controller := named[i]
+		st.Summary.Controller = controller.Name
+		named = append([]nodes.Named{controller}, slices.Delete(named, i, i+1)...)
 	}
+	st.Summary.Nodes = named
 	return st, nil
 }
 

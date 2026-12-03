@@ -157,12 +157,13 @@ func Routes(r *api.Router, lib Library) {
 	})
 
 	api.Register(o, api.Public, api.Op{
-		ID:      "createSession",
-		Method:  http.MethodPost,
-		Path:    "/session",
-		Summary: "Sign in with email and PIN",
-		Status:  http.StatusOK,
-		Errors:  append([]*api.Code{accountDisabled}, pinChecked...),
+		ID:          "createSession",
+		Method:      http.MethodPost,
+		Path:        "/session",
+		Summary:     "Sign in with email and PIN",
+		Status:      http.StatusOK,
+		Errors:      append([]*api.Code{accountDisabled}, pinChecked...),
+		WhileMoving: true,
 	}, func(ctx context.Context, a identity.Anyone, in *signInInput) (*signedInOutput, error) {
 		pin, err := identity.ParsePIN(in.Body.PIN)
 		if err != nil {
@@ -180,29 +181,32 @@ func Routes(r *api.Router, lib Library) {
 	})
 
 	api.Register(o, api.Public, api.Op{
-		ID:      "startPasskeySignIn",
-		Method:  http.MethodPost,
-		Path:    "/passkeys/assertion",
-		Summary: "Start signing in with a passkey for this address",
-		Status:  http.StatusOK,
-		Errors:  []*api.Code{passkeyUnavailable, tooManyAttempts.Code},
+		ID:          "startPasskeySignIn",
+		Method:      http.MethodPost,
+		Path:        "/passkeys/assertion",
+		Summary:     "Start signing in with a passkey for this address",
+		Status:      http.StatusOK,
+		Errors:      []*api.Code{passkeyUnavailable, tooManyAttempts.Code},
+		WhileMoving: true,
 	}, startPasskeySignIn(lib))
 
 	api.Register(o, api.Public, api.Op{
-		ID:      "finishPasskeySignIn",
-		Method:  http.MethodPost,
-		Path:    "/passkeys/assertion/{ceremony}",
-		Summary: "Sign in with the browser's passkey response. On a locked PIN, the session must set a new PIN first",
-		Status:  http.StatusOK,
-		Errors:  []*api.Code{passkeyUnavailable, passkeyFailed, tooManyAttempts.Code, accountDisabled},
+		ID:          "finishPasskeySignIn",
+		Method:      http.MethodPost,
+		Path:        "/passkeys/assertion/{ceremony}",
+		Summary:     "Sign in with the browser's passkey response. On a locked PIN, the session must set a new PIN first",
+		Status:      http.StatusOK,
+		Errors:      []*api.Code{passkeyUnavailable, passkeyFailed, tooManyAttempts.Code, accountDisabled},
+		WhileMoving: true,
 	}, finishPasskeySignIn(lib))
 
 	api.Register(o, api.Bearer, api.Op{
-		ID:      "getSession",
-		Method:  http.MethodGet,
-		Path:    "/session",
-		Summary: "Get the signed-in Account",
-		Status:  http.StatusOK,
+		ID:          "getSession",
+		Method:      http.MethodGet,
+		Path:        "/session",
+		Summary:     "Get the signed-in Account",
+		Status:      http.StatusOK,
+		WhileMoving: true,
 	}, func(ctx context.Context, b identity.Bearer, _ *struct{}) (*getSessionOutput, error) {
 		s, err := withFirstRun(ctx, lib, Session{Account: accountOf(b.Profile()), PINRequired: b.PINRequired(), KeyPrompt: string(b.KeyPrompt())})
 		if err != nil {
@@ -212,11 +216,12 @@ func Routes(r *api.Router, lib Library) {
 	})
 
 	api.Register(o, api.Bearer, api.Op{
-		ID:      "deleteSession",
-		Method:  http.MethodDelete,
-		Path:    "/session",
-		Summary: "Sign out",
-		Status:  http.StatusNoContent,
+		ID:          "deleteSession",
+		Method:      http.MethodDelete,
+		Path:        "/session",
+		Summary:     "Sign out",
+		Status:      http.StatusNoContent,
+		WhileMoving: true,
 	}, func(ctx context.Context, b identity.Bearer, _ *struct{}) (*signOutOutput, error) {
 		cookie, err := open(lib).SignOut(ctx, b)
 		if err != nil {
@@ -226,30 +231,33 @@ func Routes(r *api.Router, lib Library) {
 	})
 
 	api.Register(o, api.Account, api.Op{
-		ID:      "reconfirmSession",
-		Method:  http.MethodPost,
-		Path:    "/session/reconfirm",
-		Summary: "Confirm it's you with your PIN, for actions that change who can get in",
-		Status:  http.StatusNoContent,
-		Errors:  pinChecked,
+		ID:          "reconfirmSession",
+		Method:      http.MethodPost,
+		Path:        "/session/reconfirm",
+		Summary:     "Confirm it's you with your PIN, for actions that change who can get in",
+		Status:      http.StatusNoContent,
+		Errors:      pinChecked,
+		WhileMoving: true,
 	}, reconfirm(lib))
 
 	api.Register(o, api.Account, api.Op{
-		ID:      "startPasskeyReconfirm",
-		Method:  http.MethodPost,
-		Path:    "/session/reconfirm/passkey",
-		Summary: "Start confirming it's you with one of your passkeys for this address",
-		Status:  http.StatusOK,
-		Errors:  []*api.Code{passkeyUnavailable, tooManyAttempts.Code},
+		ID:          "startPasskeyReconfirm",
+		Method:      http.MethodPost,
+		Path:        "/session/reconfirm/passkey",
+		Summary:     "Start confirming it's you with one of your passkeys for this address",
+		Status:      http.StatusOK,
+		Errors:      []*api.Code{passkeyUnavailable, tooManyAttempts.Code},
+		WhileMoving: true,
 	}, startPasskeyReconfirm(lib))
 
 	api.Register(o, api.Account, api.Op{
-		ID:      "finishPasskeyReconfirm",
-		Method:  http.MethodPost,
-		Path:    "/session/reconfirm/passkey/{ceremony}",
-		Summary: "Confirm it's you with the browser's passkey response",
-		Status:  http.StatusNoContent,
-		Errors:  []*api.Code{passkeyUnavailable, passkeyFailed, tooManyAttempts.Code},
+		ID:          "finishPasskeyReconfirm",
+		Method:      http.MethodPost,
+		Path:        "/session/reconfirm/passkey/{ceremony}",
+		Summary:     "Confirm it's you with the browser's passkey response",
+		Status:      http.StatusNoContent,
+		Errors:      []*api.Code{passkeyUnavailable, passkeyFailed, tooManyAttempts.Code},
+		WhileMoving: true,
 	}, finishPasskeyReconfirm(lib))
 
 	api.Register(o, api.Bearer, api.Op{

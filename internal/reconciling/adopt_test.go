@@ -2,6 +2,7 @@ package reconciling_test
 
 import (
 	"context"
+	"errors"
 	"slices"
 	"strings"
 	"testing"
@@ -12,6 +13,7 @@ import (
 	"github.com/jatassi/slipstream/internal/contenttype/contenttypetest"
 	dc "github.com/jatassi/slipstream/internal/downloadclients"
 	"github.com/jatassi/slipstream/internal/history/entry/entrytest"
+	"github.com/jatassi/slipstream/internal/nodes/nodestest"
 	"github.com/jatassi/slipstream/internal/reconciling"
 	"github.com/jatassi/slipstream/internal/role"
 	"github.com/jatassi/slipstream/internal/rpc"
@@ -492,14 +494,22 @@ func TestARestoreAsksEachNodeForANewRound(t *testing.T) {
 
 // TestTheRestoredAndReplacedRowsGoOutOnce begins Reconciling on a new
 // machine, then starts the Service twice: History records Backup restored
-// and Controller replaced at the first start only.
+// and Controller replaced, naming this Node's row though an older Node
+// has a lower id, at the first start only.
 func TestTheRestoredAndReplacedRowsGoOutOnce(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		w := idle(t, 1000)
-		w.node("home")
+		older, err := storage.ParseUUID("00000000-0000-7000-8000-000000000001")
+		if err != nil {
+			t.Fatal(err)
+		}
 		taken := time.Now().Add(-time.Hour)
 		w.write(func(ctx context.Context, tx *storage.Tx[storage.Library]) error {
-			return reconciling.Begin(ctx, tx, reconciling.BeginArgs{ID: "restore-1", Cause: reconciling.Restore, Backup: "nightly", TakenAt: taken, NewMachine: true})
+			return errors.Join(
+				nodestest.Insert(ctx, tx, role.NodeID{UUID: older}, "old-home"),
+				nodestest.Insert(ctx, tx, controllerNode, "home"),
+				reconciling.Begin(ctx, tx, reconciling.BeginArgs{ID: "restore-1", Cause: reconciling.Restore, Backup: "nightly", TakenAt: taken, NewMachine: true}),
+			)
 		})
 		first, stop := context.WithCancel(t.Context())
 		w.start(first)
