@@ -3,6 +3,7 @@ import { useState } from "react";
 import { isProblem } from "../../../../api/errors";
 import type { NodesBoardNode, NodesRoleBoard } from "../../../../api/gen/model";
 import { removeNode } from "../../../../api/gen/query/nodes/nodes";
+import { HandoverTargetPicker } from "../../../../handover/picker";
 import { blocks, heldWords, labelOf, refusedOutcome } from "../../../../nodes/roles";
 import { Button } from "../../../../ui/button";
 import { ConfirmDialog } from "../../../../ui/confirm-dialog";
@@ -27,12 +28,28 @@ export const controllerStays = (name: string, hasLiveWorker: boolean): string =>
     ? `${name} is the Controller and keeps the library, so it can't be removed. To remove it, make another Node the Controller first.`
     : `${name} is the Controller and keeps the library, so it can't be removed.`;
 
+export const chooseWords = "Choose a Node…";
+
 function ControllerStays({ seat, onClose }: Pick<Props, "seat" | "onClose">) {
+  const [choosing, setChoosing] = useState(false);
+  if (choosing) {
+    return <HandoverTargetPicker onClose={onClose} />;
+  }
   return (
     <Dialog title={`${seat.name} can't be removed`} open onOpenChange={closing(onClose)}>
       <p className="text-muted">{controllerStays(seat.name, seat.hasLiveWorker)}</p>
-      <div className="mt-6 flex justify-end">
+      <div className="mt-6 flex justify-end gap-2">
         <Button onClick={onClose}>Close</Button>
+        {seat.hasLiveWorker && (
+          <Button
+            look="primary"
+            onClick={() => {
+              setChoosing(true);
+            }}
+          >
+            {chooseWords}
+          </Button>
+        )}
       </div>
     </Dialog>
   );

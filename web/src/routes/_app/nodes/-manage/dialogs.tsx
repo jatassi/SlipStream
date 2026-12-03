@@ -5,15 +5,19 @@ import {
   useGetRoleBoardSuspense,
   useListNodesSuspense,
 } from "../../../../api/gen/query/nodes/nodes";
+import { HandoverEntry } from "../../../../handover/picker";
 import { useRefreshNodes } from "../-node";
 import { WriteOffDialog } from "../-roles/write-off";
 import { ReachDialog } from "./reach";
 import { RemoveDialog } from "./remove";
 import { RenameDialog } from "./rename";
 
-/** What the Admin asked to do to one Node from its Roster row or its Overview. */
+/**
+ * What the Admin asked to do to one Node from its Roster row or its Overview.
+ * Handover on the Controller picks the Worker that becomes the Controller.
+ */
 export type Acting = {
-  readonly kind: "rename" | "write-off" | "remove" | "reach";
+  readonly kind: "rename" | "write-off" | "remove" | "reach" | "handover";
   readonly nodeId: string;
 };
 
@@ -50,6 +54,9 @@ export function NodeDialogs({
     ),
     reach: () => (
       <ReachDialog node={node} controller={controller} onClose={onClose} onChanged={done} />
+    ),
+    handover: () => (
+      <HandoverEntry controller={seat.controller} nodeId={node.id} onClose={onClose} />
     ),
     remove: () => (
       <RemoveDialog
