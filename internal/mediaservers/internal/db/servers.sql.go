@@ -216,6 +216,15 @@ func (q *Queries) ListServers(ctx context.Context) ([]MediaserversServer, error)
 	return items, nil
 }
 
+const resetFallbacks = `-- name: ResetFallbacks :exec
+UPDATE mediaservers_server SET fallback = 'untested', checked_at = NULL
+`
+
+func (q *Queries) ResetFallbacks(ctx context.Context) error {
+	_, err := q.db.ExecContext(ctx, resetFallbacks)
+	return err
+}
+
 const setTested = `-- name: SetTested :exec
 UPDATE mediaservers_server
 SET version = ?1,

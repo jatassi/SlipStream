@@ -66,6 +66,29 @@ sql:
             go_type:
               import: github.com/jatassi/slipstream/internal/role
               type: NodeID
+          - column: nodes_generation.id
+            go_type:
+              type: Singleton
+          - column: nodes_generation.handover_id
+            go_type:
+              type: string
+              pointer: true
+          - column: nodes_generation.handover_outcome
+            go_type:
+              type: string
+              pointer: true
+          - column: nodes_generation.announce_from
+            go_type:
+              import: github.com/jatassi/slipstream/internal/role
+              type: NodeID
+          - column: nodes_following.node_id
+            go_type:
+              import: github.com/jatassi/slipstream/internal/role
+              type: NodeID
+          - column: nodes_following.redirector_id
+            go_type:
+              import: github.com/jatassi/slipstream/internal/role
+              type: NodeID
           - column: nodes_settings.join_code_lifetime_seconds
             go_type:
               type: int64

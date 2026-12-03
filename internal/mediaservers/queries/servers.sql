@@ -53,3 +53,6 @@ DELETE FROM mediaservers_server WHERE id = sqlc.arg(id);
 SELECT node_id, fetched_at FROM mediaservers_credential_fetch
 WHERE server_id = sqlc.arg(server_id)
 ORDER BY fetched_at DESC, node_id;
+
+-- name: ResetFallbacks :exec
+UPDATE mediaservers_server SET fallback = 'untested', checked_at = NULL;

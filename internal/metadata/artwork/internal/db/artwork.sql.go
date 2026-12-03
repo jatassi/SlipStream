@@ -11,6 +11,24 @@ import (
 	"github.com/jatassi/slipstream/internal/storage"
 )
 
+const deleteBlobs = `-- name: DeleteBlobs :exec
+DELETE FROM artwork_blob
+`
+
+func (q *Queries) DeleteBlobs(ctx context.Context) error {
+	_, err := q.db.ExecContext(ctx, deleteBlobs)
+	return err
+}
+
+const deleteEntries = `-- name: DeleteEntries :exec
+DELETE FROM artwork_entry
+`
+
+func (q *Queries) DeleteEntries(ctx context.Context) error {
+	_, err := q.db.ExecContext(ctx, deleteEntries)
+	return err
+}
+
 const deleteEntry = `-- name: DeleteEntry :exec
 DELETE FROM artwork_entry
 WHERE source = ?1 AND shape = ?2 AND path = ?3 AND size = ?4

@@ -159,3 +159,43 @@ DELETE FROM nodes_fence WHERE id = 1;
 -- The keys of the Nodes removed at or after a time: a restore in place
 -- removes them again from the library it restores.
 SELECT removed_key FROM nodes_node WHERE removed_at >= sqlc.arg(since) ORDER BY removed_at, id;
+
+-- name: GetGeneration :one
+SELECT * FROM nodes_generation WHERE id = 1;
+
+-- name: SetHandoverChanged :exec
+UPDATE nodes_generation
+SET generation = sqlc.arg(generation), handover_id = sqlc.arg(handover_id), handover_outcome = 'changed',
+    announce_by = sqlc.arg(announce_by), announce_from = sqlc.arg(announce_from)
+WHERE id = 1;
+
+-- name: SetHandoverFailed :exec
+UPDATE nodes_generation SET handover_id = sqlc.arg(handover_id), handover_outcome = 'failed' WHERE id = 1;
+
+-- name: ClearAnnounce :exec
+UPDATE nodes_generation SET announce_by = '', announce_from = NULL WHERE id = 1;
+
+-- name: ListFollowing :many
+SELECT * FROM nodes_following ORDER BY node_id;
+
+-- name: InsertFollowing :exec
+INSERT INTO nodes_following (node_id, redirector_id, generation)
+VALUES (sqlc.arg(node_id), sqlc.arg(redirector_id), sqlc.arg(generation));
+
+-- name: DeleteFollowing :one
+DELETE FROM nodes_following WHERE node_id = sqlc.arg(node_id) RETURNING redirector_id;
+
+-- name: DeleteFollowingOf :exec
+DELETE FROM nodes_following WHERE node_id = sqlc.arg(node_id) OR redirector_id = sqlc.arg(node_id);
+
+-- name: ListFollowingFor :many
+SELECT node_id FROM nodes_following WHERE redirector_id = sqlc.arg(redirector_id) ORDER BY node_id;
+
+-- name: DeleteUnusedJoinCodes :exec
+DELETE FROM nodes_join_code WHERE used_by IS NULL;
+
+-- name: GetTimeZone :one
+SELECT time_zone FROM nodes_settings WHERE id = 1;
+
+-- name: SetTimeZone :exec
+UPDATE nodes_settings SET time_zone = sqlc.arg(time_zone) WHERE id = 1;
