@@ -62,6 +62,8 @@ type world struct {
 
 	cadences   cadences
 	vpsOffline atomic.Bool
+	// controllerKey is the engine's, all zeros when nil.
+	controllerKey []byte
 }
 
 var schemas = []storage.Schema[storage.Library]{
@@ -176,8 +178,12 @@ func (w *world) engine(version string) *backups.Engine {
 	}
 	timings := backups.DefaultTimings()
 	timings.Scrypt = 10
+	key := w.controllerKey
+	if key == nil {
+		key = make([]byte, 32)
+	}
 	return backups.NewEngine(backups.EngineConfig{
-		Dir: w.dir, Folder: w.folder, Index: index, Schemas: schemas, ControllerKey: make([]byte, 32), Version: version, Timings: timings,
+		Dir: w.dir, Folder: w.folder, Index: index, Schemas: schemas, ControllerKey: key, Version: version, Timings: timings,
 		Free: func(context.Context, string) (int64, error) {
 			if w.freeHook != nil {
 				w.freeHook()

@@ -773,12 +773,15 @@ type Node struct {
 type Named struct {
 	ID   ID
 	Name string
+	// Key is set by Names alone.
+	Key link.Key
 	// Removed: the Node's row is a tombstone, kept for history.
 	Removed bool
 }
 
-// Names is every live Node's id and name in id order, so the Controller's
-// own row, the first paired, comes first.
+// Names is every live Node's id, name and key in id order. After a
+// change of Controller the Controller's own row needn't come first: find
+// it by key or by Self.
 func Names(ctx context.Context, r storage.Reader[file]) ([]Named, error) {
 	rows, err := db.New(r).ListNodes(ctx)
 	if err != nil {
@@ -786,7 +789,11 @@ func Names(ctx context.Context, r storage.Reader[file]) ([]Named, error) {
 	}
 	out := make([]Named, len(rows))
 	for i, row := range rows {
-		out[i] = Named{ID: row.ID, Name: row.Name}
+		key, err := link.KeyFromBytes(row.PublicKey)
+		if err != nil {
+			return nil, fmt.Errorf("the key of Node %s: %w", row.Name, err)
+		}
+		out[i] = Named{ID: row.ID, Name: row.Name, Key: key}
 	}
 	return out, nil
 }

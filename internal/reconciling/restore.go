@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/jatassi/slipstream/internal/history/entry"
@@ -124,10 +125,14 @@ func (s *Service) announce(ctx context.Context) error {
 			return nil
 		}
 		named, err := nodes.Names(ctx, tx)
-		if err != nil || len(named) == 0 {
+		if err != nil {
 			return err
 		}
-		return ReplacedRow.Record(ctx, tx, *s.cfg.History, ReplacedFacts{Controller: named[0].Name})
+		i := slices.IndexFunc(named, func(n nodes.Named) bool { return n.ID == s.cfg.Self() })
+		if i < 0 {
+			return fmt.Errorf("the library has no row for this Node %s", s.cfg.Self())
+		}
+		return ReplacedRow.Record(ctx, tx, *s.cfg.History, ReplacedFacts{Controller: named[i].Name})
 	})
 	if err != nil {
 		return fmt.Errorf("record the restore in History: %w", err)

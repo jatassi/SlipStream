@@ -320,7 +320,7 @@ func removeByName(sum backups.Summary, names []string) ([]nodes.ID, error) {
 		switch {
 		case i < 0:
 			return nil, fmt.Errorf("this Backup lists no Node named %s", name)
-		case i == 0:
+		case strings.EqualFold(sum.Nodes[i].Name, sum.Controller):
 			return nil, fmt.Errorf("%s is the Controller in this Backup, so it can't be removed", name)
 		}
 		ids = append(ids, sum.Nodes[i].ID)

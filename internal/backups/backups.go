@@ -282,11 +282,12 @@ func renderFailed(f FailedFacts, _ entry.Context) entry.Message {
 // failedWords names the failed Backup by why it was taken. The kinds whose
 // features haven't shipped read as a plain Backup.
 var failedWords = map[archive.Trigger]string{
-	archive.Scheduled:     "The scheduled Backup failed.",
-	archive.Manual:        "The Backup you started failed.",
-	archive.Update:        "The Backup before the update failed.",
-	archive.BeforeRestore: "The Backup before the restore failed.",
-	archive.Superseded:    "The Backup before the wipe failed.",
+	archive.Scheduled:      "The scheduled Backup failed.",
+	archive.Manual:         "The Backup you started failed.",
+	archive.Update:         "The Backup before the update failed.",
+	archive.BeforeRestore:  "The Backup before the restore failed.",
+	archive.Superseded:     "The Backup before the wipe failed.",
+	archive.BeforeHandover: "The Backup before changing the Controller failed.",
 }
 
 func (b *Backups) recordFailed(ctx context.Context, trigger archive.Trigger) error {
