@@ -8,9 +8,9 @@ description: Prove a SlipStream change the way a user or a script sees it, by dr
 A verify run launches a Fake world (`fakeworld`) against the worktree's release binary, drives one or more features from [features/README.md](features/README.md) the way a user would, and leaves a run dir that holds the proof, the journal of every command and `summary.md`. Read the README, then the feature file for what your change touches. The references hold the detail each surface needs:
 
 - [references/browser.md](references/browser.md) for `playwright cli` sessions, locators, screenshots, traces and video.
-- [references/api.md](references/api.md) for `curl` with the API key and the captured SSE stream.
-- [references/host-cli.md](references/host-cli.md) for `slipstream` commands and `fakeworld node`.
-- [references/world.md](references/world.md) for fronts, faults, captures, `fs`, replay, summary and the four isolation rules.
+- [references/world.md](references/world.md) for fronts, faults, cues, captures and the four isolation rules.
+
+`fakeworld --help` and `{runDir}/bin/slipstream --help` list every verb of the world and of the host CLI.
 
 Run every command from the worktree root. The run dir lives under `.verify/`, which git ignores.
 
@@ -38,7 +38,7 @@ PW=web/node_modules/.bin/playwright
 
 `start` returns once every Node is ready and prints `$RUN/manifest.json`. It exits non-zero with the reason when launch fails, and `$RUN/world.log` and `$RUN/nodes/*.log` say more. Every listener binds port 0, so two runs in one worktree share nothing. `$FW` is the run's own copy of fakeworld, and the rest of this skill uses it.
 
-`home` is the default Scenario: the Controller `home` and the Worker `seedbox`, which holds Searching and Downloading. `first-run` is a fresh Controller before setup. A feature file names its Scenario.
+`home` is the default Scenario: the Controller `home` and the Worker `seedbox`, which holds Searching and Downloading. `first-run` is a fresh Controller before setup. A feature file names its Scenario, and `fakeworld scenarios` prints what each one's world holds.
 
 ## Doctor
 
@@ -79,6 +79,8 @@ Proof lives under `$RUN/proof/<feature>/<sub-feature>/`. A proof step:
 
 - Captures the state before and after the action: an ARIA snapshot (`snapshot --filename={runDir}/proof/<f>/<s>/<name>.aria.yml`) and a screenshot (`screenshot --filename={runDir}/proof/<f>/<s>/<name>.png`), desktop and phone where the feature file lists a phone entry point.
 - Proves each side effect on the receiving side: the placed file with `fs match`, announces through `announces`, the live stream through `sse`, stored state through an API read with `--proof`.
+- Reads the API beside every UI proof: after the screen shows a state, `curl` the same state with `-H 'X-Api-Key: {apiKey}'` under the same `--proof`. A browser's reaction to the live stream is proved on the screen, not in `sse`.
+- Never hard-codes an id. Each run draws fresh ones, so find an id from a list read and address the UI by accessible name.
 - Drives the real user path. Cues act only on the world outside SlipStream: fakes, fault rules and machine events. Nothing writes a Node's database or files.
 - Reports a feature it couldn't reach with the command it tried and the precondition it lacked, never as verified through another path.
 
@@ -97,11 +99,10 @@ ls $RUN/proof $RUN/summary.md
 
 `stop` ends the supervisor, every Node and every fake, and deletes the scratch dir that held the Nodes' data dirs and the media. The run dir stays: `proof/`, `summary.md`, `journal/`, `events.jsonl`, `world.log`, `nodes/*.log` and the traces. Close only the sessions your run opened; `close-all` and `kill-all` would close other agents' browsers. Stop only through `fakeworld stop` and `fakeworld node`, which act on the manifest's PIDs. Run cleanup after a failed attempt too, then relaunch.
 
-`summary` is a pure function of the run dir, so it works after `stop`, and `fakeworld replay $RUN --to N` starts a fresh world and runs steps 1 to N again ([references/world.md](references/world.md)).
+`summary` is a pure function of the run dir, so it works after `stop`, and `fakeworld replay $RUN --to N` starts a fresh world and runs steps 1 to N again.
 
 ## Helpers
 
-- `bun .claude/skills/verify-slipstream/bin/check-map.ts` checks the feature map: the README's index against the files, each file's H1, paragraph and four H2s, unique sub-feature ids, and that every cited `P-###` row exists and is neither out of scope nor excepted. It prints shipped parity rows no sub-feature cites and exits 1 on a problem. Run it after editing anything under `features/`.
+- `bun .claude/skills/verify-slipstream/bin/check-map.ts`, which `make lint` runs, checks the feature map against [features/README.md](features/README.md)'s contract and the code.
 - `bun web/harness/bin/sign-in.ts <run> <identity> <shell> [<node>]` signs the identity in through the real sign-in page, past the startup sequence, and writes `<run>/auth/<identity>-<shell>.json` for `state-load`. It signs in to the Controller, or to the Node named last, such as a new machine a Backup was restored onto. It waits only for the page to leave `/sign-in`, so it works when that page is the re-home step or the Superseded page.
-- `$FW` with no arguments prints every verb, including the capture readers.
 - `web/harness/fakeworld.ts` (`fw(runDir)`) drives the same verbs from TypeScript, for a script too long for the shell.
