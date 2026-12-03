@@ -1,7 +1,6 @@
-package world
+package world_test
 
 import (
-	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -9,11 +8,13 @@ import (
 	"testing"
 
 	"github.com/jatassi/slipstream/fakes/scenario"
+	"github.com/jatassi/slipstream/fakes/world"
+	"github.com/jatassi/slipstream/fakes/world/worldtest"
 )
 
 type doctorNode struct {
 	name   string
-	claim  Claim
+	claim  world.Claim
 	roles  []string
 	moving string
 	link   string
@@ -32,32 +33,32 @@ func TestTheClusterCheckFollowsTheControllerClaim(t *testing.T) {
 		{
 			name: "a world as set up",
 			nodes: []doctorNode{
-				{name: "home", claim: ClaimController, roles: controllerRoles, link: "local", holds: controllerRoles},
-				{name: "nas", claim: ClaimWorker, roles: []string{"storage"}, link: "up", holds: []string{"storage"}},
+				{name: "home", claim: world.ClaimController, roles: controllerRoles, link: "local", holds: controllerRoles},
+				{name: "nas", claim: world.ClaimWorker, roles: []string{"storage"}, link: "up", holds: []string{"storage"}},
 			},
 			ok: true, listed: true,
 		},
 		{
 			name: "a world after a change",
 			nodes: []doctorNode{
-				{name: "home", claim: ClaimWorker, roles: controllerRoles, link: "up", holds: controllerRoles},
-				{name: "nas", claim: ClaimController, roles: []string{"storage"}, link: "local", holds: []string{"storage", "media-server-link", "serving"}},
+				{name: "home", claim: world.ClaimWorker, roles: controllerRoles, link: "up", holds: controllerRoles},
+				{name: "nas", claim: world.ClaimController, roles: []string{"storage"}, link: "local", holds: []string{"storage", "media-server-link", "serving"}},
 			},
 			ok: true, listed: true,
 		},
 		{
 			name: "a world after a change where nas lacks the Controller's Roles",
 			nodes: []doctorNode{
-				{name: "home", claim: ClaimWorker, roles: controllerRoles, link: "up", holds: controllerRoles},
-				{name: "nas", claim: ClaimController, roles: []string{"storage"}, link: "local", holds: []string{"storage"}},
+				{name: "home", claim: world.ClaimWorker, roles: controllerRoles, link: "up", holds: controllerRoles},
+				{name: "nas", claim: world.ClaimController, roles: []string{"storage"}, link: "local", holds: []string{"storage"}},
 			},
 			ok: false, listed: true,
 		},
 		{
 			name: "a world during a change",
 			nodes: []doctorNode{
-				{name: "home", claim: ClaimController, roles: controllerRoles, moving: "sender", link: "local", holds: controllerRoles},
-				{name: "nas", claim: ClaimWorker, roles: []string{"storage"}, moving: "receiver", link: "up", holds: []string{"storage"}},
+				{name: "home", claim: world.ClaimController, roles: controllerRoles, moving: "sender", link: "local", holds: controllerRoles},
+				{name: "nas", claim: world.ClaimWorker, roles: []string{"storage"}, moving: "receiver", link: "up", holds: []string{"storage"}},
 			},
 			ok: true, noted: true,
 		},
@@ -65,7 +66,7 @@ func TestTheClusterCheckFollowsTheControllerClaim(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			var listed atomic.Bool
-			d := &doctor{ctx: context.Background(), client: http.DefaultClient, m: Manifest{APIKey: "key"}}
+			m := world.Manifest{APIKey: "key"}
 			rows := []map[string]any{}
 			for i, n := range c.nodes {
 				id := n.name + "-id"
@@ -75,10 +76,9 @@ func TestTheClusterCheckFollowsTheControllerClaim(t *testing.T) {
 				}
 				rows = append(rows, map[string]any{"id": id, "roles": views, "link": map[string]string{"state": n.link}})
 				url := serveNode(t, n.moving, &rows, &listed)
-				d.m.Nodes = append(d.m.Nodes, Node{Name: n.name, Setup: []scenario.Setup{scenario.SetupController, scenario.SetupJoin}[i], Claim: n.claim, URL: url, State: NodeRunning, NodeID: id, Roles: n.roles})
+				m.Nodes = append(m.Nodes, world.Node{Name: n.name, Setup: []scenario.Setup{scenario.SetupController, scenario.SetupJoin}[i], Claim: n.claim, URL: url, State: world.NodeRunning, NodeID: id, Roles: n.roles})
 			}
-			var res CheckResult
-			d.clusterMatches(&res)
+			res := world.ClusterMatches(worldtest.Context(t), m)
 			if ok := len(res.Failures) == 0; ok != c.ok || (len(res.Notes) > 0) != c.noted || listed.Load() != c.listed {
 				t.Errorf("failures %v, notes %v, listed %t; want ok %t, a note %t, listed %t", res.Failures, res.Notes, listed.Load(), c.ok, c.noted, c.listed)
 			}
