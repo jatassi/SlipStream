@@ -5,7 +5,11 @@ import type {
   UpdatesView,
   UpdatesViewActionsItem,
 } from "../../api/gen/model";
-import { cancelUpdate, checkForUpdates } from "../../api/gen/query/updates/updates";
+import {
+  cancelUpdate,
+  checkForUpdates,
+  useGetUpdatesSuspense,
+} from "../../api/gen/query/updates/updates";
 import { useAttempt } from "../../targets/attempt";
 import { Button } from "../../ui/button";
 import { RollbackDialog } from "./rollback-dialog";
@@ -31,18 +35,24 @@ function UpdateNow() {
 // Only the reasons that follow an update on this Controller show Roll back
 // disabled. A fresh install, a Docker Controller and a development build
 // never had a version here to go back to.
-const unavailableWords: Partial<Record<UpdatesRollbackReason, (current: string) => string>> = {
+const unavailableWords: Partial<
+  Record<UpdatesRollbackReason, (current: string, controller: string) => string>
+> = {
   backupDeleted: (current) =>
-    `The Backup taken before the update to ${current} was deleted. To keep Roll back available longer next time, raise Keep the newest Backups taken before updates and restores in Settings > Backups.`,
+    `The Backup taken before the update to ${current} was deleted. To keep Roll back available longer next time, raise Keep the newest Backups taken before updates, restores and Controller changes in Settings > Backups.`,
   filesMissing: (current) =>
     `SlipStream no longer has the files of the version before ${current}. Roll back isn't available.`,
-  controllerChanged: () =>
-    "This Node became the Controller after the update. Roll back isn't available.",
+  controllerChanged: (_, controller) =>
+    `Roll back isn't available because ${controller} became the Controller after the last update. It's available again after the next update.`,
 };
 
-function unavailable({ rollback, current }: Pick<UpdatesView, "rollback" | "current">) {
+function unavailable({
+  rollback,
+  current,
+  controller,
+}: Pick<UpdatesView, "rollback" | "current"> & { controller: string }) {
   return rollback.state === "unavailable" && current !== null
-    ? unavailableWords[rollback.reason]?.(current)
+    ? unavailableWords[rollback.reason]?.(current, controller)
     : undefined;
 }
 
@@ -88,6 +98,7 @@ export function Actions({
   const check = useAttempt(checkForUpdates);
   const cancel = useAttempt(cancelUpdate);
   const offered = new Set(actions);
+  const controller = useGetUpdatesSuspense().data.nodes[0]?.name ?? "";
   return (
     <div className="flex flex-col items-start gap-2">
       {check.failure}
@@ -99,7 +110,10 @@ export function Actions({
             {run?.cause === "rollback" ? "Cancel rollback" : "Cancel update"}
           </Button>
         )}
-        <RollBack offered={offered.has("rollBack")} why={unavailable({ rollback, current })} />
+        <RollBack
+          offered={offered.has("rollBack")}
+          why={unavailable({ rollback, current, controller })}
+        />
         {offered.has("check") && (
           <Button busy={check.busy} onClick={check.run}>
             Check now
