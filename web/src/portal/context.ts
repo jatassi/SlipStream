@@ -1,9 +1,10 @@
-import { useSuspenseQuery } from "@tanstack/react-query";
+import { type QueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 
 import type { WorksContentType } from "../api/gen/model";
 import { getGetMyRequestsStatusSuspenseQueryOptions } from "../api/gen/query/requests/requests";
 import { getListContentTypesSuspenseQueryOptions } from "../api/gen/query/works/works";
+import { ensureQuery } from "../api/query-client";
 import { type IsoDay, todayIn } from "../format/days";
 import { useAccount } from "../session/session";
 import { useClockValue } from "../ui/clock";
@@ -20,6 +21,12 @@ export type MemberContext = {
 };
 
 export const memberStatus = getGetMyRequestsStatusSuspenseQueryOptions;
+
+export const loadMemberContext = (queryClient: QueryClient): Promise<unknown> =>
+  Promise.all([
+    ensureQuery(queryClient, memberStatus()),
+    ensureQuery(queryClient, getListContentTypesSuspenseQueryOptions()),
+  ]);
 
 function gateOf(admin: boolean, open: boolean, anyType: boolean): RequestGate {
   if (admin) {

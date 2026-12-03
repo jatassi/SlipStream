@@ -13,8 +13,10 @@ import (
 	"testing/synctest"
 	"time"
 
+	"github.com/jatassi/slipstream/internal/identity"
 	"github.com/jatassi/slipstream/internal/identity/identitytest"
 	"github.com/jatassi/slipstream/internal/mail"
+	"github.com/jatassi/slipstream/internal/metadata/artwork"
 	"github.com/jatassi/slipstream/internal/storage"
 )
 
@@ -26,6 +28,7 @@ var (
 	accountExists = problem(409, "account_exists", "An Account already has that email")
 	emailTaken    = problem(409, "email_taken", "Another Account has that email")
 	linkNotFound  = problem(404, "link_not_found", "No pending Signup link has that id")
+	posterGone    = problem(404, "not_found", "No live Signup link shows this poster")
 	unknownLink   = `{"state":"dead","reason":"unknown"}` + "\n"
 	tokenURL      = regexp.MustCompile(`^https://slipstream\.example\.com/(signup|reset|confirm-email)#token=([A-Za-z0-9_-]{43})$`)
 )
@@ -149,7 +152,7 @@ func TestASignupLinksLife(t *testing.T) {
 			`],"requests":null},"url":"`+first.URL+`"}`+"\n")
 	expect(t, n.do(call{method: http.MethodGet, target: "/api/v1/signup-links/by-token/" + firstToken}), 200,
 		`{"state":"live","adminName":"Admin","email":"grace@example.com","serverName":"slipstream.example.com","expiresAt":"`+first.Link.ExpiresAt.Format(time.RFC3339Nano)+
-			`","mediaServers":[{"name":"Den","kind":"Plex"},{"name":"Attic","kind":"Jellyfin"}]}`+"\n")
+			`","mediaServers":[{"name":"Den","kind":"Plex"},{"name":"Attic","kind":"Jellyfin"}],"requests":false,"library":[],"posters":[]}`+"\n")
 
 	second := decode[issuedLink](t, n.as(a, http.MethodPost, "/api/v1/signup-links/"+first.Link.ID+"/resend", ""), http.StatusCreated)
 	if !slices.Equal(second.Dropped, []string{"Cellar"}) || len(second.Link.MediaServers) != 2 {
@@ -213,6 +216,84 @@ func TestASignupLinksLife(t *testing.T) {
 	expect(t, n.as(a, http.MethodGet, "/api/v1/signup-links", ""), 200, `{"links":[]}`+"\n")
 	expect(t, n.do(call{method: http.MethodGet, target: "/api/v1/signup-links/by-token/made-up"}), 200, unknownLink)
 	expect(t, n.do(call{method: http.MethodGet, target: "/api/v1/reset-links/by-token/" + secondToken}), 200, unknownLink)
+}
+
+// previews is whether a link view carries a Signup link's library facts.
+func previews(view string) bool {
+	return strings.Contains(view, `"requests"`) || strings.Contains(view, `"library"`) || strings.Contains(view, `"posters"`)
+}
+
+// posters are the poster paths the live Signup link with token answers,
+// each loading the image of its ref in refs.
+func (n *node) posters(token string, refs []artwork.Ref) []string {
+	n.t.Helper()
+	w := n.do(call{method: http.MethodGet, target: "/api/v1/signup-links/by-token/" + token})
+	live := decode[struct {
+		Requests bool              `json:"requests"`
+		Library  []json.RawMessage `json:"library"`
+		Posters  []string          `json:"posters"`
+	}](n.t, w, http.StatusOK)
+	if !live.Requests || len(live.Library) != 1 || string(live.Library[0]) != `{"contentType":"feature","noun":{"one":"Film","many":"Films"},"works":4}` ||
+		len(live.Posters) != len(refs) || strings.Contains(w.Body.String(), token) {
+		n.t.Fatalf("the live link with no request grant = %s, want requests, the library and %d poster paths without its token", w.Body, len(refs))
+	}
+	for i, p := range live.Posters {
+		got := n.do(call{method: http.MethodGet, target: p + "?size=medium"})
+		if got.Code != http.StatusOK || got.Body.String() != refs[i].Path {
+			n.t.Fatalf("poster %d at %s = %d %q, want %s", i, p, got.Code, got.Body, refs[i].Path)
+		}
+	}
+	return live.Posters
+}
+
+func TestASignupLinkShowsItsPostersWhileItIsLive(t *testing.T) {
+	refs := []artwork.Ref{
+		{Source: "tmdb-images", Shape: artwork.ShapePoster, Path: "/heat.jpg"},
+		{Source: "tmdb-images", Shape: artwork.ShapePoster, Path: "/ronin.jpg"},
+		{Source: "tvdb-images", Shape: artwork.ShapePoster, Path: "/severance.jpg"},
+		{Source: "tmdb-images", Shape: artwork.ShapePoster, Path: "/collateral.jpg"},
+	}
+	img := regexp.MustCompile(`<img src="([^"]+)"`)
+	for _, c := range []struct {
+		name string
+		end  func(n *node, admin string, l issuedLink)
+	}{
+		{"used", func(n *node, _ string, l issuedLink) {
+			if w := n.join(tokenOf(n.t, l.URL)); w.Code != http.StatusOK {
+				n.t.Fatalf("joining = %d %s", w.Code, w.Body)
+			}
+		}},
+		{"withdrawn", func(n *node, admin string, l issuedLink) {
+			expect(n.t, n.as(admin, http.MethodDelete, "/api/v1/signup-links/"+l.Link.ID, ""), 204, "")
+		}},
+		{"expired", func(*node, string, issuedLink) { time.Sleep(7 * 24 * time.Hour) }},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				n := newNode(t)
+				_, a := n.claimed()
+				n.setAddress(a)
+				n.grants.preview = identity.LinkPreview{
+					Requests: true,
+					Library:  []identity.LibraryCount{{ContentType: "feature", Noun: identity.Noun{One: "Film", Many: "Films"}, Works: 4}},
+					Posters:  refs,
+				}
+				issued := n.issueSignup(a, "hopper@example.com")
+				posters := n.posters(tokenOf(t, issued.URL), refs)
+				var mailed []string
+				for _, m := range img.FindAllStringSubmatch(n.mail.Wait(t, "hopper@example.com").HTML, -1) {
+					mailed = append(mailed, strings.TrimPrefix(m[1], address))
+				}
+				if want := []string{posters[0] + "?size=medium", posters[1] + "?size=medium", posters[2] + "?size=medium"}; !slices.Equal(mailed, want) {
+					t.Fatalf("the Signup email's images = %q, want the first three posters on %s", mailed, address)
+				}
+				forged := strings.Replace(posters[0], ".", ".A", 1)
+				expect(t, n.do(call{method: http.MethodGet, target: forged + "?size=medium"}), 404, posterGone)
+				c.end(n, a, issued)
+				expect(t, n.do(call{method: http.MethodGet, target: posters[0] + "?size=medium"}), 404, posterGone)
+			})
+		})
+	}
 }
 
 func TestIssuingRefusesAGrantItCantOffer(t *testing.T) {
@@ -344,7 +425,7 @@ func TestAResetLinkEndsSessionsWhenIssuedAndWhenUsed(t *testing.T) {
 	}
 	expect(t, n.getSession(before), 401, signedOut)
 	token := tokenOf(t, issued.URL)
-	if got := view(n, "reset", token); !strings.HasPrefix(got, `{"state":"live","adminName":"Admin","email":"grace@example.com","serverName":"slipstream.example.com","expiresAt":`) {
+	if got := view(n, "reset", token); !strings.HasPrefix(got, `{"state":"live","adminName":"Admin","email":"grace@example.com","serverName":"slipstream.example.com","expiresAt":`) || previews(got) {
 		t.Fatalf("the Reset link = %s", got)
 	}
 	w := n.do(call{method: http.MethodPost, target: "/api/v1/reset-links/by-token/" + token + "/pin", body: `{"pin":"8642"}`})
@@ -402,7 +483,7 @@ func TestAnEmailChangeIsConfirmedByALinkToTheNewAddress(t *testing.T) {
 		t.Fatalf("no confirm link in:\n%s", confirm.Text)
 	}
 	token := tokenOf(t, link[1])
-	if got := view(n, "email", token); !strings.HasPrefix(got, `{"state":"live","email":"grace@hopper.example","serverName":"slipstream.example.com",`) {
+	if got := view(n, "email", token); !strings.HasPrefix(got, `{"state":"live","email":"grace@hopper.example","serverName":"slipstream.example.com",`) || previews(got) {
 		t.Fatalf("the confirm link = %s", got)
 	}
 	expect(t, n.getSession(g), 200, `{"account":{"id":"`+grace+`","email":"grace@example.com","displayName":"Grace Hopper","admin":false},"pinRequired":false,"keyPrompt":"ask"}`+"\n")

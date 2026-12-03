@@ -123,10 +123,41 @@ type LiveLink struct {
 	Posters []string
 }
 
+// PosterRoute is where the poster route answers a bound token, under the
+// API.
+const PosterRoute = "/api/v1/signup-links/posters/"
+
 // Poster opens a bound poster token and answers its ref while the link is
 // live: ErrLinkDead (used, expired or withdrawn) or artwork.ErrForged.
-func (s *Service) Poster(context.Context, string) (artwork.Ref, error) {
-	return artwork.Ref{}, ErrLinkDead
+func (s *Service) Poster(ctx context.Context, token string) (artwork.Ref, error) {
+	id, ref, err := s.posters.OpenBound(token)
+	if err != nil {
+		return artwork.Ref{}, err
+	}
+	_, err = db.New(s.lib).GetLiveSignupLink(ctx, db.GetLiveSignupLinkParams{ID: LinkID{UUID: id}, Now: storage.Now()})
+	if errors.Is(err, storage.ErrNoRows) {
+		return artwork.Ref{}, ErrLinkDead
+	}
+	return ref, err
+}
+
+// preview is what a Signup link shows, zero while nothing has taken the
+// grants.
+func (s *Service) preview(ctx context.Context, r storage.Reader[file]) (LinkPreview, error) {
+	g := s.granter.Load()
+	if g == nil {
+		return LinkPreview{}, nil
+	}
+	return (*g).Preview(ctx, r)
+}
+
+// posterTokens are refs' poster tokens, bound to link.
+func (s *Service) posterTokens(link LinkID, refs []artwork.Ref) []string {
+	out := make([]string, len(refs))
+	for i, r := range refs {
+		out[i] = s.posters.Bound(link.UUID, r)
+	}
+	return out
 }
 
 // Link answers the by-token GET for kind: the live link, or *DeadError.
@@ -150,6 +181,11 @@ func (s *Service) Link(ctx context.Context, k LinkKind, t LinkToken) (LiveLink, 
 				return err
 			}
 			live.Offers = &offers
+			preview, err := s.preview(ctx, r)
+			if err != nil {
+				return err
+			}
+			live.Preview, live.Posters = &preview, s.posterTokens(row.ID, preview.Posters)
 		}
 		return nil
 	})

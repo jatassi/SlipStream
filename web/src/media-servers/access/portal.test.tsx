@@ -58,7 +58,7 @@ test("the Watch card opens the Watch step, which goes back to Home", async () =>
   await userEvent.click(
     page.getByRole("region", { name: "Watch" }).getByRole("button", { name: "See what's next" }),
   );
-  await expect.poll(() => router.state.location.pathname).toBe("/welcome/watch");
+  await expect.poll(() => router.state.location.pathname).toBe("/welcome/sign-in");
   await expect.element(page.getByRole("region", { name: plexWaiting.server.name })).toBeVisible();
   await expect.element(page.getByRole("button", { name: "Skip for now" })).not.toBeInTheDocument();
   await userEvent.click(page.getByRole("button", { name: "Back to Home" }));

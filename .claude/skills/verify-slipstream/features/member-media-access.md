@@ -1,13 +1,13 @@
 # Member access to Media Servers
 
-An Admin offers Members the Media Servers shown to Members, on a Signup link or on a Member's Account page. On Plex the Member signs in to Plex on plex.tv's page from the Watch step. A Signup link's Plex grant with `Share when they sign in`, ticked by default, then shares the Libraries for Members and accepts the share with the Member's sign-in at once. Otherwise, or when that share fails, the sign-in emails every Admin, and the Admin's Share on Plex shares and accepts it. On Jellyfin and Emby the Member makes their own user. The Member then reads How to watch in the Watch step and under Where to watch on Your Account. Remove access deletes a Plex share and turns a Jellyfin or Emby user off, and Offer again turns it back on. The `media-servers` Scenario seeds a Member in each state: Lin offered, Mae waiting, Ravi shared, Tomas active on Plex and Jellyfin, Una removed on Jellyfin, plus the spare plex.tv account `noor`.
+An Admin offers Members the Media Servers shown to Members, on a Signup link or on a Member's Account page. On Plex the Member signs in to Plex on plex.tv's page from Joining's Media Server chapter, named for the first offered server's product. A Signup link's Plex grant with `Share when they sign in`, ticked by default, then shares the Libraries for Members and accepts the share with the Member's sign-in at once. Otherwise, or when that share fails, the sign-in emails every Admin, and the Admin's Share on Plex shares and accepts it. On Jellyfin and Emby the Member makes their own user. The Member then gets the app on the chapter's Get the app step and reads How to watch under Where to watch on Your Account. Remove access deletes a Plex share and turns a Jellyfin or Emby user off, and Offer again turns it back on. The `media-servers` Scenario seeds a Member in each state: Lin offered, Mae waiting, Ravi shared, Tomas active on Plex and Jellyfin, Una removed on Jellyfin, plus the spare plex.tv account `noor`.
 
 ## Sub-features
 
 - `member-access-needs-you` Accounts' `Needs you` lists Mae Carter's Living room Plex with `Signed in through Plex as mae-plex, mae@example.test.` and `Share on Plex`, `Add to Plex Home`, `Share by hand instead` and `Remove access`, and Ravi Menon's with `Waiting for Ravi Menon to accept the share in Plex's email.` and `Check again` (P-366).
 - `member-access-share-plex` `Share on Plex` moves the row to `active` and out of Needs you, plex.tv records the share (`plex-invites`), and the Member gets `You can watch Living room Plex on Plex` in the `mail` capture (P-366).
 - `member-access-signup-offer` `New Signup link` lists every server shown to Members under `Media Servers`, ticked, with `Add on Plex as` and `Share when they sign in`, ticked, for Plex, and the link carries the servers left ticked (P-366).
-- `member-access-watch-step` the person invited reads the `Watch` step, `Step 5 of 6`, with a block per offered server: `Make my Jellyfin account` for Jellyfin and `Continue with Plex` for Plex (P-366).
+- `member-access-watch-step` the person invited reaches `/welcome/sign-in` under the `Chapters` bar's `Plex` segment, titled `Next, get Ada Okafor's library into Plex`, with a block per offered server: the checklist `Steps to watch Living room Plex` (`Your SlipStream account` done, `Sign in to Plex`, `Ada Okafor's library is shared with you`, `Get the Plex app`) and `Continue with Plex` for Plex, and `Make my Jellyfin account` for Jellyfin. The Plex Pass line shows here, before sign-in, when the Admin has no Plex Pass. Once every server is past its sign-in the step moves on to `/welcome/get-app`: `Ada Okafor's library is in your Plex`, the app link for the device (App Store, Google Play or Plex's download page), the plex.tv/link line, `Next: a quick look around` and `I'll get the app later` (P-366).
 - `member-access-make-account` `Make my Jellyfin account` makes a user that isn't an administrator and sees only the Libraries for Members (`jellyfin-users`), and the block turns into `How to watch Den Jellyfin` (P-366).
 - `member-access-plex-sign-in` `Continue with Plex` opens plex.tv's page in a new tab; allowing it as `noor` reads `Signed in to Plex as noor.` (P-366).
 - `member-access-share-at-sign-in` on a link with `Share when they sign in` ticked, the sign-in leaves the row `active` with no Share press: plex.tv records the share (`plex-invites`), and the `mail` capture gets neither `wants to watch` for Ada nor `You can watch` for Noor. With it unticked, the row stays `waiting` and Ada gets `Noor Haddad wants to watch on Living room Plex`, as she did for Mae at launch. A share plex.tv refuses also leaves the row `waiting` under `Needs you`, with plex.tv's words, and emails Ada.
@@ -18,7 +18,7 @@ An Admin offers Members the Media Servers shown to Members, on a Signup link or 
 ## How to get to it (user POV)
 
 - Desktop shell, Admin: the sidebar's `Accounts`, its `Needs you` list and `New Signup link`; a Member's row opens their Account page with its `Media Servers` section. Phone shell: `More`, then `Accounts`.
-- The person invited: the Signup link, whose `Watch` step follows the passkey step at `/welcome/watch`; plex.tv's page opens in a new tab on a wide screen and in the same tab on a phone.
+- The person invited: the Signup link, whose Media Server chapter follows the Account chapter at `/welcome/sign-in`; plex.tv's page opens in a new tab on a wide screen and in the same tab on a phone, and sends either back to `/welcome/sign-in`, where the bar reads the same.
 - A Member: `Your Account` (`/portal/account`), its `Where to watch` section.
 - API: `GET /api/v1/media-servers/access`, `PUT /api/v1/accounts/{id}/media-servers/{serverId}`, `POST /api/v1/media-servers/access/{id}/share`, `DELETE /api/v1/media-servers/access/{id}`, the Member's `GET /api/v1/account/media-servers`, `POST /api/v1/account/media-servers/plex/pin` and `POST /api/v1/account/media-servers/{accessId}/account`; live events `media-servers.access-changed` and `media-servers.my-access-changed`.
 - Host CLI: none.
@@ -53,7 +53,7 @@ Steps:
 
 - **Where to watch.** Sign in as Tomas (`bun web/harness/bin/sign-in.ts {runDir} tomas@example.test desktop`, then `open` and `state-load` a `{runId}-tomas-desktop` session) and open `{nodes.home.browserUrl}/portal/account`.
 
-- **Join with Plex and Jellyfin.** Issue `New Signup link` for `noor@example.test` with Den Emby unticked, then open the link in a fresh `{runId}-noor-desktop` session and join as `Noor Haddad`, typing the PIN into `PIN` twice and choosing `Skip for now` on the passkey step. On `Watch`, make the Jellyfin user, then choose `Continue with Plex`, pick `noor` and `Allow` on plex.tv's tab, close it and read the Plex block.
+- **Join with Plex and Jellyfin.** Issue `New Signup link` for `noor@example.test` with Den Emby unticked, then open the link in a fresh `{runId}-noor-desktop` session and join as `Noor Haddad`, choosing `Next: choose a PIN` and typing the PIN into `PIN` twice. A desktop with no authenticator of its own skips the passkey step. On `/welcome/sign-in`, make the Jellyfin user, then choose `Continue with Plex`, pick `noor` and `Allow` on plex.tv's tab, close it and read the Plex block.
 
   ```sh
   $FW exec $RUN -- $PW cli -s={runId}-admin-desktop uncheck 'getByRole("dialog").getByRole("checkbox", { name: "Den Emby" })'
@@ -70,7 +70,7 @@ Steps:
   $FW plex-invites list $RUN
   ```
 
-  Noor's Plex row is already `active`, and the Watch step's Plex block turns into `How to watch Living room Plex` live. To walk the manual path instead, untick `Share when they sign in` in the dialog before `Make the link`, then share Noor's row from Accounts as above.
+  Noor's Plex row is already `active`, and the step moves on to `/welcome/get-app`, whose `Steps to watch Living room Plex` reads `Signed in to Plex as noor`. To walk the manual path instead, untick `Share when they sign in` in the dialog before `Make the link`, then share Noor's row from Accounts as above.
 
   ```sh
   $FW exec $RUN -- $PW cli -s={runId}-admin-desktop uncheck 'getByRole("dialog").getByRole("checkbox", { name: "Share when they sign in" })'

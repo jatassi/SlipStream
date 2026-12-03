@@ -20,6 +20,10 @@ import {
 // oxlint-disable-next-line import/max-dependencies -- the base handlers answer every read the shell and Settings make
 import { getGetCountsMockHandler } from "../api/gen/query/shell/shell.msw";
 import {
+  getGetMyRequestsStatusMockHandler,
+  getListMyRequestsMockHandler,
+} from "../api/gen/query/requests/requests.msw";
+import {
   getGetWorkSubtitlesMockHandler,
   getListSubtitleProvidersMockHandler,
 } from "../api/gen/query/subtitles/subtitles.msw";
@@ -173,6 +177,22 @@ const noMemberAccess = http.get("*/api/v1/account/media-servers", () =>
   HttpResponse.json({ rows: [], plexPassLine: false, mailSetUp: true }),
 );
 
+// A portal with Requests open, no requestable type and no Requests of the caller's.
+const quietPortal = [
+  getGetMyRequestsStatusMockHandler({
+    autoApprove: false,
+    emailWhenReady: false,
+    mailSetUp: true,
+    open: true,
+    types: [],
+    zone: "UTC",
+  }),
+  getListMyRequestsMockHandler({
+    counts: { pending: 0, inProgress: 0, available: 0, denied: 0 },
+    rows: [],
+  }),
+];
+
 // A Work page with no History entries.
 const quietHistory = getListHistoryMockHandler({ entries: [], next: null });
 
@@ -204,6 +224,7 @@ export const baseHandlers: RequestHandler[] = [
   theQualities,
   ...noSubtitles,
   noMemberAccess,
+  ...quietPortal,
   ...tagMocks,
 ];
 

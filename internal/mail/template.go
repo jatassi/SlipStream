@@ -19,7 +19,8 @@ var layoutFiles embed.FS
 // are <name>.html.tmpl and <name>.txt.tmpl. The text file defines
 // "subject" and "body", the HTML file "body", and either may define
 // "footer". Both call the layout's blocks: {{button "Label" .URL}} and
-// {{callout "text"}}.
+// {{callout "text"}}. The HTML file may also call {{images .Images}},
+// which the text part leaves out.
 type Template[D any] struct {
 	html *htmltemplate.Template
 	text *texttemplate.Template
@@ -61,7 +62,7 @@ func (t Template[D]) Render(to Address, data D) (Message, error) {
 // text part folds into one.
 var blankRuns = regexp.MustCompile(`\n(?:[ \t]*\n)+`)
 
-var htmlBlocks = htmltemplate.FuncMap{"button": htmlButton, "callout": htmlCallout}
+var htmlBlocks = htmltemplate.FuncMap{"button": htmlButton, "callout": htmlCallout, "images": htmlImages}
 
 var textBlocks = texttemplate.FuncMap{
 	"button":  func(label, link string) string { return label + ": " + link },
@@ -72,11 +73,11 @@ var textBlocks = texttemplate.FuncMap{
 // everywhere else. It writes the markup itself, since html/template drops
 // the conditional comments Outlook reads.
 func htmlButton(label, link string) (htmltemplate.HTML, error) {
-	u, err := url.Parse(link)
-	if err != nil || (u.Scheme != "https" && u.Scheme != "http") {
-		return "", fmt.Errorf("button link %q is not an http or https URL", link)
+	u, err := webURL(link)
+	if err != nil {
+		return "", fmt.Errorf("button link %w", err)
 	}
-	l, h := htmltemplate.HTMLEscapeString(label), htmltemplate.HTMLEscapeString(u.String())
+	l, h := htmltemplate.HTMLEscapeString(label), htmltemplate.HTMLEscapeString(u)
 	return htmltemplate.HTML(`<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 24px;"><tr><td>` + //nolint:gosec // label and link are escaped above
 		`<!--[if mso]><v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" href="` + h + `" style="height:44px;v-text-anchor:middle;width:240px;" arcsize="50%" stroke="f" fillcolor="#1d1d1f"><w:anchorlock/><center style="color:#ffffff;font-family:Helvetica,Arial,sans-serif;font-size:16px;font-weight:bold;">` + l + `</center></v:roundrect><![endif]-->` +
 		`<!--[if !mso]><!--><a href="` + h + `" target="_blank" style="display:inline-block;background-color:#1d1d1f;border-radius:22px;color:#ffffff;font-family:Helvetica,Arial,sans-serif;font-size:16px;font-weight:bold;line-height:44px;padding:0 28px;text-decoration:none;">` + l + `</a><!--<![endif]-->` +
@@ -89,9 +90,48 @@ func htmlCallout(text string) htmltemplate.HTML {
 		htmltemplate.HTMLEscapeString(text) + `</td></tr></table>`)
 }
 
+// webURL is link escaped as a URL, refusing any scheme but http and https.
+func webURL(link string) (string, error) {
+	u, err := url.Parse(link)
+	if err != nil || (u.Scheme != "https" && u.Scheme != "http") {
+		return "", fmt.Errorf("%q is not an http or https URL", link)
+	}
+	return u.String(), nil
+}
+
 // Image is one picture in a message's images block, linked to nothing.
 type Image struct {
 	// URL is http or https.
 	URL string
 	Alt string
+}
+
+// maxImages is the most pictures one images block holds: a row of
+// posters on a phone.
+const maxImages = 3
+
+// htmlImages is a row of up to maxImages pictures, or nothing for none.
+func htmlImages(images []Image) (htmltemplate.HTML, error) {
+	if len(images) > maxImages {
+		return "", fmt.Errorf("an images block holds at most %d images, not %d", maxImages, len(images))
+	}
+	if len(images) == 0 {
+		return "", nil
+	}
+	var b strings.Builder
+	b.WriteString(`<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 16px;"><tr>`)
+	for i, img := range images {
+		u, err := webURL(img.URL)
+		if err != nil {
+			return "", fmt.Errorf("image %w", err)
+		}
+		pad := "0 12px 0 0"
+		if i == len(images)-1 {
+			pad = "0"
+		}
+		b.WriteString(`<td style="padding:` + pad + `;"><img src="` + htmltemplate.HTMLEscapeString(u) + `" alt="` + htmltemplate.HTMLEscapeString(img.Alt) +
+			`" width="152" style="display:block;width:152px;height:auto;border:0;border-radius:8px;"></td>`)
+	}
+	b.WriteString(`</tr></table>`)
+	return htmltemplate.HTML(b.String()), nil //nolint:gosec // every URL and alt is escaped above
 }

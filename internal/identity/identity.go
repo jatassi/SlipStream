@@ -105,6 +105,7 @@ type Service struct {
 	ceremonies *passkey.Ceremonies
 	granter    atomic.Pointer[Granter]
 	zone       func() *time.Location
+	posters    artwork.Minter
 }
 
 // New builds the dummy hash an unknown email verifies against. It reads no
@@ -126,6 +127,7 @@ func New(ctx context.Context, cfg Config) (*Service, error) {
 		limiter:    newLimiter(),
 		ceremonies: passkey.NewCeremonies(),
 		zone:       cfg.Zone,
+		posters:    cfg.Posters,
 	}
 	var err error
 	if s.dummy, err = s.pins.hash(ctx, PIN{digits: "0000"}); err != nil {

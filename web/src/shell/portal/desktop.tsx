@@ -1,6 +1,7 @@
 import { Link, useLocation } from "@tanstack/react-router";
 import { type ComponentType, type ReactNode, useState } from "react";
 
+import { PortalSearch } from "../../portal/search/portal-search";
 import {
   InsetPanel,
   DesktopShell as Shell,
@@ -16,6 +17,7 @@ import { ConnectionLine } from "../connection-line";
 import { type NavRow, keepsCurrent, portalNav } from "../nav";
 import { ShellSlotsContext, panelScroll } from "../page";
 import { toggleSidebar, useSidebarCollapsed } from "../sidebar-state";
+// oxlint-disable-next-line import/max-dependencies -- the top bar holds the brand, the search field and its slots beside the sidebar
 import { AccountMenu } from "./account-menu";
 
 const contentHeading = { kind: "content" } as const;
@@ -30,8 +32,20 @@ const topBarSlots = [
   { id: "account", Slot: AccountMenu },
 ] as const satisfies readonly TopBarSlot[];
 
-// The search field that opens /portal/search takes this place.
-const searchSlot: ReactNode = null;
+function PortalTopBar({ pathname }: { pathname: string }) {
+  return (
+    <TopBar
+      brand={
+        <BrandLink to="/portal" aria-label="SlipStream" className="rounded-field text-body">
+          <Wordmark />
+        </BrandLink>
+      }
+      search={pathname === "/portal/search" ? null : <PortalSearch at="bar" />}
+    >
+      {topBarSlots.map(({ id, Slot }) => Slot !== null && <Slot key={id} />)}
+    </TopBar>
+  );
+}
 
 export function PortalDesktop({ children }: { children: ReactNode }) {
   const [scroller, setScroller] = useState<HTMLElement | null>(null);
@@ -41,18 +55,7 @@ export function PortalDesktop({ children }: { children: ReactNode }) {
     <ShellSlotsContext value={{ action: null, inspector: null, scroller, heading: contentHeading }}>
       <Shell
         collapsed={collapsed}
-        topBar={
-          <TopBar
-            brand={
-              <BrandLink to="/portal" aria-label="SlipStream" className="rounded-field text-body">
-                <Wordmark />
-              </BrandLink>
-            }
-            search={searchSlot}
-          >
-            {topBarSlots.map(({ id, Slot }) => Slot !== null && <Slot key={id} />)}
-          </TopBar>
-        }
+        topBar={<PortalTopBar pathname={pathname} />}
         sidebar={
           <Sidebar
             label="Portal"

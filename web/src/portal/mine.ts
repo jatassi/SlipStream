@@ -1,4 +1,4 @@
-import { useSuspenseQueries } from "@tanstack/react-query";
+import { type QueryClient, useSuspenseQueries } from "@tanstack/react-query";
 import { useMemo } from "react";
 
 import type {
@@ -37,6 +37,15 @@ function listOf(view: ListMyRequestsParams) {
   };
 }
 
+const lists = [
+  listOf({ view: "available", sort: "recently-available" }),
+  listOf({ view: "pending" }),
+  listOf({ view: "in-progress" }),
+] as const;
+
+export const loadPortalMine = (queryClient: QueryClient): Promise<unknown> =>
+  Promise.all(lists.map((list) => queryClient.query({ ...list, staleTime: "static" })));
+
 function countsOf({ counts }: RequestsMemberPage): MineCounts {
   if (counts === null) {
     throw new Error("a list of the caller's own Requests carries their counts");
@@ -53,13 +62,7 @@ function countsOf({ counts }: RequestsMemberPage): MineCounts {
  * over Available, so a Work's active Request wins.
  */
 export function usePortalMine(): PortalMine {
-  const [available, pending, inProgress] = useSuspenseQueries({
-    queries: [
-      listOf({ view: "available", sort: "recently-available" }),
-      listOf({ view: "pending" }),
-      listOf({ view: "in-progress" }),
-    ],
-  });
+  const [available, pending, inProgress] = useSuspenseQueries({ queries: lists });
   return useMemo(() => {
     const pages = [available.data, pending.data, inProgress.data];
     const index: MineIndex = new Map(
