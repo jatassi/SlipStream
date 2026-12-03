@@ -72,7 +72,8 @@ func newNodeWith(t *testing.T, o nodeOptions) *node {
 	}
 	hub := identitytest.Hub(t)
 	sent, outbox := identitytest.Mail(t)
-	svc, err := identity.New(ctx, identity.Config{Library: lib, Pepper: keys.PINPepper(), Sealer: keys.Sealer(), Hub: hub, Mail: sent, Outbox: outbox})
+	zone := func() *time.Location { return cmp.Or(o.zone, time.UTC) }
+	svc, err := identity.New(ctx, identity.Config{Library: lib, Pepper: keys.PINPepper(), Sealer: keys.Sealer(), Hub: hub, Mail: sent, Outbox: outbox, Zone: zone})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -91,7 +92,7 @@ func newNodeWith(t *testing.T, o nodeOptions) *node {
 		Web:            fstest.MapFS{"index.html": {Data: []byte("<!doctype html>")}},
 		TrustedOrigins: o.origins,
 		TrustedProxies: o.proxies,
-		Zone:           cmp.Or(o.zone, time.UTC),
+		Zone:           zone,
 		Log:            log,
 	})
 	identityapi.Routes(r, identitytest.Node{Service: svc, SetupOpen: o.setupOpen})

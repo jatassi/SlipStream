@@ -79,7 +79,7 @@ func (w *World) Health(t *testing.T) *health.Health {
 		Names: func(context.Context, storage.Reader[storage.Library]) (map[role.NodeID]string, error) {
 			return map[role.NodeID]string{w.Home: "home", w.Seedbox: "seedbox"}, nil
 		},
-		Zone: time.UTC, Timings: health.Timings{Retry: time.Minute, Check: 30 * time.Second}, Log: slog.New(slog.DiscardHandler),
+		Zone: func() *time.Location { return time.UTC }, Timings: health.Timings{Retry: time.Minute, Check: 30 * time.Second}, Log: slog.New(slog.DiscardHandler),
 	})
 	if err != nil {
 		t.Fatal(err)

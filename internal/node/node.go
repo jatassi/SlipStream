@@ -53,6 +53,7 @@ import (
 	"github.com/jatassi/slipstream/internal/node/internal/lock"
 	"github.com/jatassi/slipstream/internal/node/internal/logs"
 	"github.com/jatassi/slipstream/internal/node/surface"
+	"github.com/jatassi/slipstream/internal/nodes"
 	"github.com/jatassi/slipstream/internal/notifications"
 	"github.com/jatassi/slipstream/internal/notifying"
 	"github.com/jatassi/slipstream/internal/pairing"
@@ -122,8 +123,8 @@ type Env struct {
 	// RestartOf is the PID this process follows after a restart, which
 	// may still hold the data dir; 0 otherwise.
 	RestartOf int
-	// Zone is where the Maintenance window's wall-clock times are kept;
-	// nil is the process's own, time.Local.
+	// Zone is the machine's own time zone, which the Node keeps its times
+	// in until the Time zone setting names another; nil is time.Local.
 	Zone *time.Location
 	// Network reads this machine's network for netfacts: the OS's readers
 	// for a process.
@@ -364,6 +365,9 @@ type Node struct {
 	libMu sync.Mutex
 	lib   atomic.Pointer[libraryDB]
 	half  atomic.Pointer[half]
+	// zoned is the Controller's nodes, whose Time zone zone reads, once
+	// they open.
+	zoned atomic.Pointer[nodes.Service]
 	// claimMu serializes claims, so a Controller claim and a Join never
 	// interleave.
 	claimMu sync.Mutex

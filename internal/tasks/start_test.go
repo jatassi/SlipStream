@@ -285,7 +285,7 @@ func TestStepUnknownTotal(t *testing.T) {
 		}
 		f := &frames{}
 		s, err := tasks.Open(t.Context(), tasks.Config{
-			Library: lib, Catalog: []tasks.Task{walk}, Roster: roster{}, Zone: time.UTC, Rand: rand.New(rand.NewPCG(1, 2)), //nolint:gosec // seeded on purpose so tests replay
+			Library: lib, Catalog: []tasks.Task{walk}, Roster: roster{}, Zone: func() *time.Location { return time.UTC }, Rand: rand.New(rand.NewPCG(1, 2)), //nolint:gosec // seeded on purpose so tests replay
 			Hub: newHub(t), Changed: quiet{}, Progressed: f, Gate: jobs.Gate{Updating: jobstest.Hold()}, Log: slog.New(slog.DiscardHandler),
 		})
 		if err != nil {

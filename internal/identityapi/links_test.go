@@ -116,7 +116,8 @@ func dead(reason string, issued, expires time.Time) string {
 }
 
 func TestASignupLinksLife(t *testing.T) {
-	n := newNode(t)
+	nine := time.FixedZone("UTC+9", 9*60*60)
+	n := newNodeWith(t, nodeOptions{zone: nine})
 	_, a := n.claimed()
 	expect(t, n.as(a, http.MethodPost, "/api/v1/signup-links", `{"email":"grace@example.com"}`), 409, addressUnset)
 	n.setAddress(a)
@@ -133,6 +134,9 @@ func TestASignupLinksLife(t *testing.T) {
 	invite := n.mail.Wait(t, "grace@example.com")
 	if invite.Subject != "Admin invited you to slipstream.example.com" || !strings.Contains(invite.Text, "Make your Account: "+first.URL+"\n") {
 		t.Fatalf("the Signup email = %q %q", invite.Subject, invite.Text)
+	}
+	if expires := first.Link.ExpiresAt.In(nine).Format("3:04 PM") + " UTC+9."; !strings.Contains(invite.Text, expires) {
+		t.Fatalf("the Signup email doesn't say the link works until %s in the Node's zone:\n%s", expires, invite.Text)
 	}
 	offered := func(id storage.UUID, name, kind string, shown, plexHome bool) string {
 		return fmt.Sprintf(`{"server":%q,"name":%q,"kind":%q,"present":true,"shown":%t,"plexHome":%t}`, id.String(), name, kind, shown, plexHome)

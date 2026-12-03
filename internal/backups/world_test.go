@@ -222,7 +222,7 @@ func (w *world) open(version string) (*backups.Backups, error) {
 			return "vps", !w.vpsOffline.Load()
 		},
 		Changed: unheard{},
-		Zone:    time.UTC,
+		Zone:    func() *time.Location { return time.UTC },
 	})
 	w.backups = b
 	return b, err

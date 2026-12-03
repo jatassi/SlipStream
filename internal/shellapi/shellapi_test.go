@@ -57,7 +57,7 @@ func requestsOn(t *testing.T, lib *storage.DB[storage.Library]) *requests.Reques
 	t.Helper()
 	hub := live.NewHub(surface.Events)
 	t.Cleanup(hub.Close)
-	rq := requests.New(requests.Config{Library: lib, Hub: hub, Timings: requests.Timings{Settle: 2 * time.Second}, Clock: time.Now, Zone: time.UTC, Log: slog.New(slog.DiscardHandler)})
+	rq := requests.New(requests.Config{Library: lib, Hub: hub, Timings: requests.Timings{Settle: 2 * time.Second}, Clock: time.Now, Zone: func() *time.Location { return time.UTC }, Log: slog.New(slog.DiscardHandler)})
 	ctx, cancel := context.WithCancel(t.Context())
 	done := make(chan error, 1)
 	go func() { done <- rq.Run(ctx) }()

@@ -117,7 +117,7 @@ func (s *Requests) previewed(ctx context.Context, by identity.Account, t works.T
 func (s *Requests) itemFacts(it works.Item, from func() (time.Time, bool), released, playable, monitored bool) SheetItem {
 	f := SheetItem{Key: it.Key, Label: it.Label, Playable: playable, Monitored: monitored, Released: released}
 	if day, ok := from(); ok {
-		f.ReleaseDay = time.Date(day.Year(), day.Month(), day.Day(), 0, 0, 0, 0, s.cfg.Zone)
+		f.ReleaseDay = time.Date(day.Year(), day.Month(), day.Day(), 0, 0, 0, 0, s.cfg.Zone())
 	}
 	return f
 }

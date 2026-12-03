@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"time"
 
 	"github.com/jatassi/slipstream/internal/backups"
 	"github.com/jatassi/slipstream/internal/calendar"
@@ -76,6 +77,9 @@ type libraryFiles struct {
 	hub     *live.Hub
 	log     *slog.Logger
 	test    Test
+	// zone is where identity's emails write their times: n.zone, or nil
+	// offline, where none is sent.
+	zone func() *time.Location
 }
 
 // openLibraryFiles is where a running Node and `slipstream admin reset`
@@ -95,7 +99,7 @@ func openLibraryFiles(ctx context.Context, f libraryFiles) (*libraryDB, error) {
 	sealer := keys.Sealer()
 	smtp := mail.New(mail.Config{Library: db, Sealer: sealer, Timings: f.timings.Mail})
 	lib := &libraryDB{db: db, keys: keys, sealer: sealer, minter: artwork.NewMinter(keys.ArtworkToken()), mail: smtp, outbox: mail.NewOutbox(smtp, f.log.With("subsystem", "mail"))}
-	lib.ids, err = identity.New(ctx, identity.Config{Library: db, Pepper: keys.PINPepper(), Sealer: sealer, Hub: f.hub, Mail: smtp, Outbox: lib.outbox})
+	lib.ids, err = identity.New(ctx, identity.Config{Library: db, Pepper: keys.PINPepper(), Sealer: sealer, Hub: f.hub, Mail: smtp, Outbox: lib.outbox, Zone: f.zone})
 	if err != nil {
 		return nil, errors.Join(err, lib.close(ctx))
 	}
@@ -154,6 +158,7 @@ func (n *Node) openLibraryWith(ctx context.Context, hook storage.PreMigrationHoo
 		hub:     n.hub,
 		log:     n.rootLog,
 		test:    n.env.Test,
+		zone:    n.zone,
 	})
 	if err != nil {
 		return nil, err

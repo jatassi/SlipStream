@@ -111,7 +111,7 @@ func serveIn(t *testing.T, zone *time.Location, catalog ...tasks.Task) *ownertes
 	hub := live.NewHub(nil)
 	t.Cleanup(hub.Close)
 	s, err := tasks.Open(t.Context(), tasks.Config{
-		Library: lib, Catalog: catalog, Roster: roster{}, Zone: zone, Rand: rand.New(rand.NewPCG(1, 2)), //nolint:gosec // seeded on purpose so tests replay
+		Library: lib, Catalog: catalog, Roster: roster{}, Zone: func() *time.Location { return zone }, Rand: rand.New(rand.NewPCG(1, 2)), //nolint:gosec // seeded on purpose so tests replay
 		Hub: hub, Changed: discard[tasks.Changed]{}, Progressed: discard[tasks.Progressed]{}, Gate: jobs.Gate{Updating: jobstest.Hold()}, Log: slog.New(slog.DiscardHandler),
 	})
 	if err != nil {

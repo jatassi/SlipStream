@@ -95,7 +95,7 @@ func plannedIn(t *testing.T, roster indexerstest.Roster, home role.NodeID, names
 			p.repointed = append(p.repointed, [2]indexers.TrackerID{from, into})
 			return nil
 		}},
-		Timings: indexers.DefaultTimings(), JobCap: searching.DefaultTimings().JobCap, Zone: time.UTC,
+		Timings: indexers.DefaultTimings(), JobCap: searching.DefaultTimings().JobCap, Zone: func() *time.Location { return time.UTC },
 		RSS: func(context.Context, storage.Reader[storage.Library]) (time.Duration, bool, error) {
 			return p.rssEvery, p.rssEvery > 0, nil
 		},

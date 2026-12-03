@@ -398,7 +398,7 @@ func (n *Node) startController(ctx context.Context) error {
 		},
 		Touch: func(nodes ...role.NodeID) { linked.Touch(nodes...) },
 		Facts: func(node role.NodeID) (*msv1.Facts, bool) { return linked.Facts(node) },
-		Zone:  n.zone(),
+		Zone:  n.zone,
 		Log:   n.rootLog.With("subsystem", "mediaservers"),
 		Admins: func(ctx context.Context) ([]mail.Address, error) {
 			return identity.EnabledAdminAddresses(ctx, lib.db)
@@ -423,7 +423,7 @@ func (n *Node) startController(ctx context.Context) error {
 		LinkSource:   n.linkSource(),
 		WebPort:      n.webPort,
 		Timings:      n.cfg.Timings.Reachability,
-		Zone:         n.zone(),
+		Zone:         n.zone,
 		Changed:      reachability.ChangedEvent.Bind(n.hub),
 		Now:          time.Now,
 		Relay:        lateRelays{&relays},
@@ -463,7 +463,7 @@ func (n *Node) startController(ctx context.Context) error {
 		Seen:      notifications.SeenEvent.Bind(n.hub),
 		Timings:   n.cfg.Timings.Notifications,
 		Rand:      n.notificationsRand,
-		Zone:      n.zone(),
+		Zone:      n.zone,
 		Log:       n.rootLog.With("subsystem", "notifications"),
 	})
 	n.history = history.New(history.Config{
@@ -493,7 +493,7 @@ func (n *Node) startController(ctx context.Context) error {
 			return v.Name, v.Standing == nodes.InStep
 		},
 		Changed: backups.ChangedEvent.Bind(n.hub),
-		Zone:    n.zone(),
+		Zone:    n.zone,
 	})
 	if err != nil {
 		return err
@@ -558,7 +558,7 @@ func (n *Node) startController(ctx context.Context) error {
 		Paired:      reconciling.Paired,
 		Pending:     reconciling.Pending,
 		Following:   func(redirector nodes.ID, remaining []nodes.ID) { changing.pushFollowing(redirector, remaining) },
-		Clock:       n.zone(),
+		Clock:       n.clock(),
 		Timings:     n.cfg.Timings.Nodes,
 		Stall:       n.cfg.Timings.Role.Stall,
 		Log:         n.rootLog.With("subsystem", "nodes"),
@@ -566,6 +566,7 @@ func (n *Node) startController(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	n.zoned.Store(side)
 	controls := side.Controls()
 	self := n.key.Public()
 	var holding *role.Holding
@@ -709,7 +710,7 @@ func (n *Node) startController(ctx context.Context) error {
 		RSS: func(ctx context.Context, r storage.Reader[storage.Library]) (time.Duration, bool, error) {
 			return pipeline.RSSIn(ctx, r)
 		},
-		Zone: n.zone(),
+		Zone: n.zone,
 		Log:  n.rootLog.With("subsystem", "indexers"),
 	})
 	goals, err = targets.Open(ctx, targets.Config{
@@ -968,7 +969,7 @@ func (n *Node) startController(ctx context.Context) error {
 		History:     n.history.Recorder("requests", requests.Entries()),
 		Timings:     n.cfg.Timings.Requests,
 		Clock:       n.today,
-		Zone:        n.zone(),
+		Zone:        n.zone,
 		Log:         n.rootLog.With("subsystem", "requests"),
 		ReadHook:    n.env.Test.BeforeRequestsPass,
 	})
@@ -1039,7 +1040,7 @@ func (n *Node) startController(ctx context.Context) error {
 			Log:      n.rootLog.With("subsystem", "metadata-refresh"),
 		}, found, kept, upgrader), append(append(append(registry.Tasks(), seeding.Task(), servers.RenewalTask(), subtitler.Task(), reach.Task(), certs.Task()), pipeline.Tasks()...), n.env.Test.tasks(started)...)...),
 		Roster:     side,
-		Zone:       n.zone(),
+		Zone:       n.zone,
 		Rand:       n.tasksRand,
 		Hub:        n.hub,
 		Changed:    tasks.ChangedEvent.Bind(n.hub),
@@ -1479,7 +1480,19 @@ func (n *Node) startUpdates(ctx context.Context, client *http.Client, cfg update
 	return u, nil
 }
 
+// zone is the Node's time zone: the Controller's Time zone setting once
+// its library opens and while it is set, else the machine's clock.
 func (n *Node) zone() *time.Location {
+	if side := n.zoned.Load(); side != nil {
+		if z := side.Zone(); z != nil {
+			return z
+		}
+	}
+	return n.clock()
+}
+
+// clock is the machine's own time zone.
+func (n *Node) clock() *time.Location {
 	if n.env.Zone == nil {
 		return time.Local
 	}

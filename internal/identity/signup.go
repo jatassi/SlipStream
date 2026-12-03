@@ -70,9 +70,9 @@ func (s *Service) IssueSignupLink(ctx context.Context, by Admin, email string, g
 	if err != nil {
 		return Issued{}, err
 	}
-	data := linkMailData{AdminName: orYourAdmin(name), ServerName: set.Address.Host(), Email: email, URL: out.url, Expires: when(out.expires)}
+	data := linkMailData{AdminName: orYourAdmin(name), ServerName: set.Address.Host(), Email: email, URL: out.url, Expires: s.when(out.expires)}
 	if !out.replaces.IsZero() {
-		data.Replaces = when(out.replaces)
+		data.Replaces = s.when(out.replaces)
 	}
 	outcome, err := deliver(ctx, s, signupMail, mail.Address{Email: email}, data)
 	if err != nil {

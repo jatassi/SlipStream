@@ -37,7 +37,7 @@ type Config struct {
 	Seen      SeenPublisher
 	Timings   Timings
 	Rand      *rand.Rand
-	Zone      *time.Location
+	Zone      func() *time.Location
 	Log       *slog.Logger
 	// BeforePass runs before each dispatcher pass, and its error fails the
 	// pass as a storage error would: the test tier's seam. Nil in a Node.

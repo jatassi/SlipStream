@@ -71,4 +71,4 @@ func waitingWords(n int) string {
 	return setting.Grouped(n) + " messages are waiting."
 }
 
-func (s *Service) clock(t time.Time) string { return t.In(s.cfg.Zone).Format("15:04") }
+func (s *Service) clock(t time.Time) string { return t.In(s.cfg.Zone()).Format("15:04") }
