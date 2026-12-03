@@ -146,7 +146,7 @@ type abandonInput struct {
 // Routes registers the five operations.
 func Routes(r *api.Router, n Node) {
 	h := handlers{n}
-	o := r.Owner("handover", api.Confirmed)
+	o := r.Owner("handover", api.Account)
 	api.Register(o, api.Admin, api.Op{
 		ID:      "getHandoverPreview",
 		Method:  http.MethodGet,
@@ -163,7 +163,7 @@ func Routes(r *api.Router, n Node) {
 		Status:  http.StatusAccepted,
 		Errors:  []*api.Code{api.LifecycleBusy, Refused.Code, nodeNotFound},
 	}, h.start)
-	api.Register(o, api.Confirmed, api.Op{
+	api.Register(o, api.Account, api.Op{
 		ID:          "getHandover",
 		Method:      http.MethodGet,
 		Path:        "/handover",

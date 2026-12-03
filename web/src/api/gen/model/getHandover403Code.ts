@@ -1,1 +1,1 @@
-export type GetHandover403Code = "needs_account" | "needs_reconfirm" | "pin_required";
+export type GetHandover403Code = "needs_account" | "pin_required";

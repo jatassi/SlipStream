@@ -69638,7 +69638,6 @@
                         "code": {
                           "enum": [
                             "needs_account",
-                            "needs_reconfirm",
                             "pin_required"
                           ],
                           "type": "string"
@@ -69730,16 +69729,14 @@
         },
         "security": [
           {
-            "session": [
-              "reconfirmed"
-            ]
+            "session": []
           }
         ],
         "summary": "Get the progress of the Controller change running on this Node. A Member gets its stage and when the pause should end",
         "tags": [
           "handover"
         ],
-        "x-slipstream-access": "confirmed"
+        "x-slipstream-access": "account"
       }
     },
     "/handover/abandon": {
