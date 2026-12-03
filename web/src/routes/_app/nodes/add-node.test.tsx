@@ -36,6 +36,8 @@ const vpsSeat: NodesBoardNode = {
   roles: [],
   probes: [],
   suggested: ["searching", "downloading"],
+  warnings: { redirects: [] },
+  hasLiveWorker: false,
 };
 
 const dialog = () => page.getByRole("dialog", { name: "Add a Node" });
