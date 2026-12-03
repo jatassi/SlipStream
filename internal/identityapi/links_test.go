@@ -282,7 +282,7 @@ func TestASignupLinkShowsItsPostersWhileItIsLive(t *testing.T) {
 				issued := n.issueSignup(a, "hopper@example.com")
 				posters := n.posters(tokenOf(t, issued.URL), refs)
 				invite := n.mail.Wait(t, "hopper@example.com")
-				if !strings.HasPrefix(invite.Text, "Watch movies from Admin's library\n") {
+				if !strings.HasPrefix(invite.Text, "Watch films from Admin's library\n") {
 					t.Fatalf("the Signup email doesn't lead with the page's title:\n%s", invite.Text)
 				}
 				var mailed []string
