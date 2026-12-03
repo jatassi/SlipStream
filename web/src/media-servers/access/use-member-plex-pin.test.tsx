@@ -81,12 +81,12 @@ test("a blocked tab says so, and the next click goes to Plex in this tab", async
   expect(start.order).toEqual(["tab", "pin", "leave"]);
 });
 
-test("a tab that comes back from Plex picks up its sign-in, and the live event shows what changed", async () => {
+test("a tab that comes back from Plex picks up its sign-in, and the live event moves Joining on", async () => {
   writePref("memberPlexPin", memberPin);
   const live = liveServer();
   live.become(grace);
   let signedIn = false;
-  watch(
+  const app = watch(
     [plexOffered],
     ...live.handlers,
     http.get(pinUrl, () => {
@@ -105,9 +105,7 @@ test("a tab that comes back from Plex picks up its sign-in, and the live event s
     .toHaveAttribute("href", memberPin.authUrl);
   await expect.poll(() => readPref("memberPlexPin"), polled).toBeNull();
   live.clients[0]?.send({ event: "media-servers.my-access-changed", data: {} });
-  await expect
-    .element(page.getByRole("button", { name: "Use another Plex account" }))
-    .toBeVisible();
+  await expect.poll(() => app.router.state.location.pathname).toBe("/welcome/get-app");
 });
 
 test.each([
