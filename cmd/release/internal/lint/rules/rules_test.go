@@ -168,6 +168,7 @@ func TestHouseWords(t *testing.T) {
 	repo := fixtureRepo(t, "house-words")
 	copyWebLint(t, repo, "house-words.json")
 	assertFindings(t, check(t, "house-words", repo), []string{
+		`GLOSSARY.md:7: [house-words] **Ghost** stays out of copy, and web/lint/house-words.json has no entry named "Ghost". Add one`,
 		`internal/api/problem.go:5: [house-words] "stand in"` + word,
 		`internal/api/problem.go:8: [house-words] "written off"` + word,
 		`internal/api/problem.go:11: [house-words] "Want"` + word,
@@ -186,6 +187,7 @@ func TestHouseWordsCountsEveryMatchWithTheBaselineOff(t *testing.T) {
 	repo := fixtureRepo(t, "house-words")
 	copyWebLint(t, repo, "house-words.json")
 	assertFindings(t, check(t, "house-words", repo), []string{
+		`GLOSSARY.md:7: [house-words] **Ghost** stays out of copy, and web/lint/house-words.json has no entry named "Ghost". Add one`,
 		`internal/api/problem.go:4: [house-words] "hold"` + word,
 		`internal/api/problem.go:5: [house-words] "stand in"` + word,
 		`internal/api/problem.go:8: [house-words] "written off"` + word,

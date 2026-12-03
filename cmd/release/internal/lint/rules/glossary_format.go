@@ -37,6 +37,7 @@ type glossaryEntry struct {
 	definition []string
 	inUI       []int
 	inUIEmpty  bool
+	inUINone   bool
 	avoid      int
 }
 
@@ -103,7 +104,9 @@ func glossaryEntries(src string) []glossaryEntry {
 			cur = nil
 		case strings.HasPrefix(line, "_In UI_:"):
 			cur.inUI = append(cur.inUI, i+1)
-			cur.inUIEmpty = strings.TrimSpace(strings.TrimPrefix(line, "_In UI_:")) == ""
+			words := strings.TrimSpace(strings.TrimPrefix(line, "_In UI_:"))
+			cur.inUIEmpty = words == ""
+			cur.inUINone = words == "none" || strings.HasPrefix(words, "none.")
 		case strings.HasPrefix(line, "_Avoid_:"):
 			cur.avoid = i + 1
 		case len(cur.inUI) == 0 && cur.avoid == 0:
