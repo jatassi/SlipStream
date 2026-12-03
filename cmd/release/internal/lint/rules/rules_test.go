@@ -200,6 +200,18 @@ func TestHouseWordsCountsEveryMatchWithTheBaselineOff(t *testing.T) {
 	})
 }
 
+func TestProblemTitle(t *testing.T) {
+	const (
+		one     = " [problem-title] a problem title of one sentence ends without a period. Drop it"
+		several = " [problem-title] a problem title of two or more sentences ends each with a period. Add one"
+	)
+	assertFindings(t, check(t, "problem-title", fixtureRepo(t, "problem-title")), []string{
+		"internal/api/problem.go:14:" + one,
+		"internal/movesapi/movesapi.go:9:" + one,
+		"internal/movesapi/movesapi.go:10:" + several,
+	})
+}
+
 func TestProblemDetailFromError(t *testing.T) {
 	const (
 		baseline = "web/lint/problem-detail-baseline.json"
