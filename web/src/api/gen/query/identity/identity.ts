@@ -48,7 +48,6 @@ import type {
   CreateSession422,
   CreateSession429,
   CreateSession500,
-  CreateSession503,
   CreateSignupLink401,
   CreateSignupLink403,
   CreateSignupLink409,
@@ -73,7 +72,6 @@ import type {
   DeleteSession403,
   DeleteSession409,
   DeleteSession500,
-  DeleteSession503,
   DeleteSignupLink401,
   DeleteSignupLink403,
   DeleteSignupLink404,
@@ -116,7 +114,6 @@ import type {
   FinishPasskeyReconfirm422,
   FinishPasskeyReconfirm429,
   FinishPasskeyReconfirm500,
-  FinishPasskeyReconfirm503,
   FinishPasskeyRegistration401,
   FinishPasskeyRegistration403,
   FinishPasskeyRegistration409,
@@ -129,7 +126,6 @@ import type {
   FinishPasskeySignIn422,
   FinishPasskeySignIn429,
   FinishPasskeySignIn500,
-  FinishPasskeySignIn503,
   GetAPIKey401,
   GetAPIKey403,
   GetAPIKey409,
@@ -162,7 +158,6 @@ import type {
   GetSession403,
   GetSession409,
   GetSession500,
-  GetSession503,
   GetSignupLink401,
   GetSignupLink403,
   GetSignupLink404,
@@ -236,7 +231,6 @@ import type {
   ReconfirmSession422,
   ReconfirmSession429,
   ReconfirmSession500,
-  ReconfirmSession503,
   RedeemResetLink403,
   RedeemResetLink410,
   RedeemResetLink422,
@@ -277,7 +271,6 @@ import type {
   StartPasskeyReconfirm409,
   StartPasskeyReconfirm429,
   StartPasskeyReconfirm500,
-  StartPasskeyReconfirm503,
   StartPasskeyRegistration401,
   StartPasskeyRegistration403,
   StartPasskeyRegistration409,
@@ -286,7 +279,6 @@ import type {
   StartPasskeySignIn409,
   StartPasskeySignIn429,
   StartPasskeySignIn500,
-  StartPasskeySignIn503,
   UpdateAccount401,
   UpdateAccount403,
   UpdateAccount404,
@@ -2827,9 +2819,7 @@ export const startPasskeySignIn = async (
 export const getStartPasskeySignInMutationKey = () => ["startPasskeySignIn"] as const;
 
 export const getStartPasskeySignInMutationOptions = <
-  TError = ErrorType<
-    StartPasskeySignIn409 | StartPasskeySignIn429 | StartPasskeySignIn500 | StartPasskeySignIn503
-  >,
+  TError = ErrorType<StartPasskeySignIn409 | StartPasskeySignIn429 | StartPasskeySignIn500>,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -2859,16 +2849,14 @@ export type StartPasskeySignInMutationResult = NonNullable<
 >;
 
 export type StartPasskeySignInMutationError = ErrorType<
-  StartPasskeySignIn409 | StartPasskeySignIn429 | StartPasskeySignIn500 | StartPasskeySignIn503
+  StartPasskeySignIn409 | StartPasskeySignIn429 | StartPasskeySignIn500
 >;
 
 /**
  * @summary Start signing in with a passkey for this address
  */
 export const useStartPasskeySignIn = <
-  TError = ErrorType<
-    StartPasskeySignIn409 | StartPasskeySignIn429 | StartPasskeySignIn500 | StartPasskeySignIn503
-  >,
+  TError = ErrorType<StartPasskeySignIn409 | StartPasskeySignIn429 | StartPasskeySignIn500>,
   TContext = unknown,
 >(
   options?: {
@@ -2933,7 +2921,6 @@ export const getFinishPasskeySignInMutationOptions = <
     | FinishPasskeySignIn422
     | FinishPasskeySignIn429
     | FinishPasskeySignIn500
-    | FinishPasskeySignIn503
   >,
   TContext = unknown,
 >(options?: {
@@ -2980,7 +2967,6 @@ export type FinishPasskeySignInMutationError = ErrorType<
   | FinishPasskeySignIn422
   | FinishPasskeySignIn429
   | FinishPasskeySignIn500
-  | FinishPasskeySignIn503
 >;
 export type FinishPasskeySignInMutationVariables = { ceremony: string; data: unknown };
 
@@ -2995,7 +2981,6 @@ export const useFinishPasskeySignIn = <
     | FinishPasskeySignIn422
     | FinishPasskeySignIn429
     | FinishPasskeySignIn500
-    | FinishPasskeySignIn503
   >,
   TContext = unknown,
 >(
@@ -3756,9 +3741,7 @@ export const deleteSession = async (options?: Parameters<typeof apiFetch>[1]): P
 export const getDeleteSessionMutationKey = () => ["deleteSession"] as const;
 
 export const getDeleteSessionMutationOptions = <
-  TError = ErrorType<
-    DeleteSession401 | DeleteSession403 | DeleteSession409 | DeleteSession500 | DeleteSession503
-  >,
+  TError = ErrorType<DeleteSession401 | DeleteSession403 | DeleteSession409 | DeleteSession500>,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<Awaited<ReturnType<typeof deleteSession>>, TError, void, TContext>;
@@ -3781,16 +3764,14 @@ export const getDeleteSessionMutationOptions = <
 export type DeleteSessionMutationResult = NonNullable<Awaited<ReturnType<typeof deleteSession>>>;
 
 export type DeleteSessionMutationError = ErrorType<
-  DeleteSession401 | DeleteSession403 | DeleteSession409 | DeleteSession500 | DeleteSession503
+  DeleteSession401 | DeleteSession403 | DeleteSession409 | DeleteSession500
 >;
 
 /**
  * @summary Sign out
  */
 export const useDeleteSession = <
-  TError = ErrorType<
-    DeleteSession401 | DeleteSession403 | DeleteSession409 | DeleteSession500 | DeleteSession503
-  >,
+  TError = ErrorType<DeleteSession401 | DeleteSession403 | DeleteSession409 | DeleteSession500>,
   TContext = unknown,
 >(
   options?: {
@@ -3828,7 +3809,7 @@ export const getGetSessionQueryKey = () => {
 
 export const getGetSessionSuspenseQueryOptions = <
   TData = Awaited<ReturnType<typeof getSession>>,
-  TError = ErrorType<GetSession401 | GetSession403 | GetSession409 | GetSession500 | GetSession503>,
+  TError = ErrorType<GetSession401 | GetSession403 | GetSession409 | GetSession500>,
 >(options?: {
   query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getSession>>, TError, TData>>;
   request?: SecondParameter<typeof apiFetch>;
@@ -3853,12 +3834,12 @@ export const getGetSessionSuspenseQueryOptions = <
 
 export type GetSessionSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof getSession>>>;
 export type GetSessionSuspenseQueryError = ErrorType<
-  GetSession401 | GetSession403 | GetSession409 | GetSession500 | GetSession503
+  GetSession401 | GetSession403 | GetSession409 | GetSession500
 >;
 
 export function useGetSessionSuspense<
   TData = Awaited<ReturnType<typeof getSession>>,
-  TError = ErrorType<GetSession401 | GetSession403 | GetSession409 | GetSession500 | GetSession503>,
+  TError = ErrorType<GetSession401 | GetSession403 | GetSession409 | GetSession500>,
 >(
   options: {
     query: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getSession>>, TError, TData>>;
@@ -3868,7 +3849,7 @@ export function useGetSessionSuspense<
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useGetSessionSuspense<
   TData = Awaited<ReturnType<typeof getSession>>,
-  TError = ErrorType<GetSession401 | GetSession403 | GetSession409 | GetSession500 | GetSession503>,
+  TError = ErrorType<GetSession401 | GetSession403 | GetSession409 | GetSession500>,
 >(
   options?: {
     query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getSession>>, TError, TData>>;
@@ -3878,7 +3859,7 @@ export function useGetSessionSuspense<
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 export function useGetSessionSuspense<
   TData = Awaited<ReturnType<typeof getSession>>,
-  TError = ErrorType<GetSession401 | GetSession403 | GetSession409 | GetSession500 | GetSession503>,
+  TError = ErrorType<GetSession401 | GetSession403 | GetSession409 | GetSession500>,
 >(
   options?: {
     query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getSession>>, TError, TData>>;
@@ -3892,7 +3873,7 @@ export function useGetSessionSuspense<
 
 export function useGetSessionSuspense<
   TData = Awaited<ReturnType<typeof getSession>>,
-  TError = ErrorType<GetSession401 | GetSession403 | GetSession409 | GetSession500 | GetSession503>,
+  TError = ErrorType<GetSession401 | GetSession403 | GetSession409 | GetSession500>,
 >(
   options?: {
     query?: Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getSession>>, TError, TData>>;
@@ -3952,12 +3933,7 @@ export const getCreateSessionMutationKey = () => ["createSession"] as const;
 
 export const getCreateSessionMutationOptions = <
   TError = ErrorType<
-    | CreateSession401
-    | CreateSession403
-    | CreateSession422
-    | CreateSession429
-    | CreateSession500
-    | CreateSession503
+    CreateSession401 | CreateSession403 | CreateSession422 | CreateSession429 | CreateSession500
   >,
   TContext = unknown,
 >(options?: {
@@ -3996,12 +3972,7 @@ export const getCreateSessionMutationOptions = <
 export type CreateSessionMutationResult = NonNullable<Awaited<ReturnType<typeof createSession>>>;
 export type CreateSessionMutationBody = IdentitySignInBody;
 export type CreateSessionMutationError = ErrorType<
-  | CreateSession401
-  | CreateSession403
-  | CreateSession422
-  | CreateSession429
-  | CreateSession500
-  | CreateSession503
+  CreateSession401 | CreateSession403 | CreateSession422 | CreateSession429 | CreateSession500
 >;
 export type CreateSessionMutationVariables = { data: IdentitySignInBody };
 
@@ -4010,12 +3981,7 @@ export type CreateSessionMutationVariables = { data: IdentitySignInBody };
  */
 export const useCreateSession = <
   TError = ErrorType<
-    | CreateSession401
-    | CreateSession403
-    | CreateSession422
-    | CreateSession429
-    | CreateSession500
-    | CreateSession503
+    CreateSession401 | CreateSession403 | CreateSession422 | CreateSession429 | CreateSession500
   >,
   TContext = unknown,
 >(
@@ -4085,7 +4051,6 @@ export const getReconfirmSessionMutationOptions = <
     | ReconfirmSession422
     | ReconfirmSession429
     | ReconfirmSession500
-    | ReconfirmSession503
   >,
   TContext = unknown,
 >(options?: {
@@ -4132,7 +4097,6 @@ export type ReconfirmSessionMutationError = ErrorType<
   | ReconfirmSession422
   | ReconfirmSession429
   | ReconfirmSession500
-  | ReconfirmSession503
 >;
 export type ReconfirmSessionMutationVariables = { data: IdentityReconfirmation };
 
@@ -4147,7 +4111,6 @@ export const useReconfirmSession = <
     | ReconfirmSession422
     | ReconfirmSession429
     | ReconfirmSession500
-    | ReconfirmSession503
   >,
   TContext = unknown,
 >(
@@ -4194,7 +4157,6 @@ export const getStartPasskeyReconfirmMutationOptions = <
     | StartPasskeyReconfirm409
     | StartPasskeyReconfirm429
     | StartPasskeyReconfirm500
-    | StartPasskeyReconfirm503
   >,
   TContext = unknown,
 >(options?: {
@@ -4238,7 +4200,6 @@ export type StartPasskeyReconfirmMutationError = ErrorType<
   | StartPasskeyReconfirm409
   | StartPasskeyReconfirm429
   | StartPasskeyReconfirm500
-  | StartPasskeyReconfirm503
 >;
 
 /**
@@ -4251,7 +4212,6 @@ export const useStartPasskeyReconfirm = <
     | StartPasskeyReconfirm409
     | StartPasskeyReconfirm429
     | StartPasskeyReconfirm500
-    | StartPasskeyReconfirm503
   >,
   TContext = unknown,
 >(
@@ -4317,7 +4277,6 @@ export const getFinishPasskeyReconfirmMutationOptions = <
     | FinishPasskeyReconfirm422
     | FinishPasskeyReconfirm429
     | FinishPasskeyReconfirm500
-    | FinishPasskeyReconfirm503
   >,
   TContext = unknown,
 >(options?: {
@@ -4364,7 +4323,6 @@ export type FinishPasskeyReconfirmMutationError = ErrorType<
   | FinishPasskeyReconfirm422
   | FinishPasskeyReconfirm429
   | FinishPasskeyReconfirm500
-  | FinishPasskeyReconfirm503
 >;
 export type FinishPasskeyReconfirmMutationVariables = { ceremony: string; data: unknown };
 
@@ -4379,7 +4337,6 @@ export const useFinishPasskeyReconfirm = <
     | FinishPasskeyReconfirm422
     | FinishPasskeyReconfirm429
     | FinishPasskeyReconfirm500
-    | FinishPasskeyReconfirm503
   >,
   TContext = unknown,
 >(
