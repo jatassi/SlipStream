@@ -80,12 +80,12 @@ function FollowToggle({ request, reread }: { request: RequestsMemberRequest; rer
         void toggle();
       }}
     >
-      {request.following ? "Unfollow" : "Follow"}
+      {request.following ? "Stop following" : "Follow"}
     </Button>
   );
 }
 
-/** Follow or Unfollow another's Request, Cancel one's own Pending one, or Request a gone Work again. */
+/** Follow or stop following another's Request, Cancel one's own Pending one, or Request a gone Work again. */
 export function Actions({
   request,
   place,

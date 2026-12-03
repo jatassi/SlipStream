@@ -3,16 +3,14 @@ import { useState } from "react";
 import { z } from "zod";
 
 import { isApiError, isProblem, sentenceOf } from "../../api/errors";
-import { countWords } from "../../format";
 import { NotFound, RouteError } from "../../shell/errors";
 import { portalNav } from "../../shell/nav";
 import { Page } from "../../shell/page";
 import { Button } from "../../ui/button";
 import { useClockValue } from "../../ui/clock";
+import { searchLimitWords } from "../words";
 
 const Carried = z.object({ seconds: z.number() });
-
-const seconds = { one: "second", many: "seconds" } as const;
 
 function TryAgain({ reset }: { reset: () => void }) {
   const router = useRouter();
@@ -36,10 +34,7 @@ function Countdown({ wait, reset }: { wait: number; reset: () => void }) {
   );
   return (
     <div className="flex flex-col items-start gap-3">
-      <p className="text-text">
-        That&apos;s more searches than a minute allows.
-        {left > 0 && ` Try again in ${countWords(left, seconds)}.`}
-      </p>
+      <p className="text-text">{searchLimitWords(left)}</p>
       {left === 0 && <TryAgain reset={reset} />}
     </div>
   );

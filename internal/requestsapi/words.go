@@ -148,7 +148,7 @@ var errorCodes = []struct {
 	err  error
 	code error
 }{
-	{requests.ErrNotRequestable, notRequestable.Because("Members can't request this kind of media.")},
+	{requests.ErrNotRequestable, notRequestable.Because("You can't request this kind of media.")},
 	{requests.ErrNotInCatalog, notRequestable.Because("The metadata source doesn't list some of what you picked. Reload the page and pick again.")},
 	{requests.ErrClosed, requestsClosed.Because("An Admin has turned Requests off. You can't request anything right now.")},
 	{requests.ErrNotFound, requestNotFound},

@@ -6,6 +6,7 @@ import { Checkbox } from "../../ui/checkbox";
 import { IconButton } from "../../ui/icon-button";
 import { Tray } from "../../ui/tray";
 import { FollowButton } from "../work/follow-button";
+import { inSentence } from "../words";
 import type { ItemFacts, LevelFacts } from "./facts";
 import type { PickEvent } from "./picks";
 
@@ -80,7 +81,7 @@ function LevelRow({
   dispatch: Dispatch;
 }) {
   const [open, setOpen] = useState(false);
-  const label = `${type.item.many} of ${level.label}`;
+  const label = `${type.item.many} of ${inSentence(level.label, type)}`;
   return (
     <li className="flex flex-col gap-2">
       <div className="flex items-center gap-2">

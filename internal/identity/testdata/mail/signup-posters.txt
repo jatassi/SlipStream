@@ -1,8 +1,10 @@
 Subject: Ada Okafor invited you to slipstream.example.com
 
+Watch movies and series from Ada Okafor's library
+
 Ada Okafor invited you to SlipStream at slipstream.example.com. Choose your name and a PIN to make your Account.
 
-Make your Account: https://slipstream.example.com/signup#token=Zm9vYmFy
+Get started: https://slipstream.example.com/signup#token=Zm9vYmFy
 
 The link works once, until Friday, October 23, 2026 at 3:04 PM UTC.
 

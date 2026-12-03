@@ -3,33 +3,26 @@ import { useState } from "react";
 import { z } from "zod";
 
 import { isProblem, sentenceOf } from "../../api/errors";
-import { countWords } from "../../format";
 import { useClockValue } from "../../ui/clock";
 import { Empty } from "../../ui/empty";
 import { Section } from "../../ui/section";
 import { Skeleton } from "../../ui/skeleton";
 import { useMemberContext } from "../context";
-// oxlint-disable-next-line import/max-dependencies -- the results lay out both reads, their problems and the grids
 import { keyOf } from "../mine";
+// oxlint-disable-next-line import/max-dependencies -- the results lay out both reads, their problems and the grids
+import { searchLimitWords } from "../words";
 import { MorePages, libraryPages } from "./library-grid";
 import { PosterGrid } from "./poster-grid";
 import { missingWords, requestableQuery } from "./suggestions";
 
 const Carried = z.object({ seconds: z.number() });
 
-const seconds = { one: "second", many: "seconds" } as const;
-
 function Countdown({ wait }: { wait: number }) {
   const [until] = useState(() => Date.now() + wait * 1000);
   const left = useClockValue("second", (now) =>
     Math.max(0, Math.ceil((until - now.getTime()) / 1000)),
   );
-  return (
-    <>
-      That&apos;s more searches than a minute allows.
-      {left > 0 && ` Try again in ${countWords(left, seconds)}.`}
-    </>
-  );
+  return searchLimitWords(left);
 }
 
 /** Why the catalog search failed: S40 (Requests and approval)'s sentence, counting down at the search limit. */

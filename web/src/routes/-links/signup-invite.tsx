@@ -45,7 +45,7 @@ export function InviteStep({ next }: WelcomeStepProps) {
       <StepHead
         title={
           held
-            ? `Watch ${listed(library.map((count) => count.noun.many))} from ${admin.inside}'s library`
+            ? `Watch ${listed(library.map((count) => count.noun.many.toLowerCase()))} from ${admin.inside}'s library`
             : `Join ${admin.inside}'s SlipStream`
         }
         {...(pitch !== undefined && { lead: pitch })}

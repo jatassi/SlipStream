@@ -16,6 +16,12 @@ const lower = (noun: { one: string; many: string }) => ({
   many: noun.many.toLowerCase(),
 });
 
+const seconds = { one: "second", many: "seconds" } as const;
+
+/** S40 (Requests and approval)'s sentence at the search limit, with the seconds left while any are. */
+export const searchLimitWords = (left: number): string =>
+  `That's more searches than a minute allows.${left > 0 ? ` Try again in ${countWords(left, seconds)}.` : ""}`;
+
 const capital = (words: string) => `${words.charAt(0).toUpperCase()}${words.slice(1)}`;
 
 /** The number in a level's label that names it, as 3 in "Season 3", or undefined for "Specials". */
@@ -57,7 +63,8 @@ function levelsParts(labels: readonly string[], nouns: Nouns): string[] {
 }
 
 /** A level's label inside a sentence: "season 3", or "Specials" as it is. */
-const inSentence = (label: string, nouns: Nouns) =>
+/** A level's label inside a sentence: "season 3", and "Specials" as it is. */
+export const inSentence = (label: string, nouns: Nouns) =>
   numberOf(label, nouns) === undefined
     ? label
     : `${label.charAt(0).toLowerCase()}${label.slice(1)}`;

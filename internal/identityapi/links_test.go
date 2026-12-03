@@ -135,7 +135,8 @@ func TestASignupLinksLife(t *testing.T) {
 	}
 	firstToken := tokenOf(t, first.URL)
 	invite := n.mail.Wait(t, "grace@example.com")
-	if invite.Subject != "Admin invited you to slipstream.example.com" || !strings.Contains(invite.Text, "Make your Account: "+first.URL+"\n") {
+	if invite.Subject != "Admin invited you to slipstream.example.com" || !strings.Contains(invite.Text, "Get started: "+first.URL+"\n") ||
+		!strings.HasPrefix(invite.Text, "Join Admin's SlipStream\n") {
 		t.Fatalf("the Signup email = %q %q", invite.Subject, invite.Text)
 	}
 	if expires := first.Link.ExpiresAt.In(nine).Format("3:04 PM") + " UTC+9."; !strings.Contains(invite.Text, expires) {
@@ -280,8 +281,12 @@ func TestASignupLinkShowsItsPostersWhileItIsLive(t *testing.T) {
 				}
 				issued := n.issueSignup(a, "hopper@example.com")
 				posters := n.posters(tokenOf(t, issued.URL), refs)
+				invite := n.mail.Wait(t, "hopper@example.com")
+				if !strings.HasPrefix(invite.Text, "Watch movies from Admin's library\n") {
+					t.Fatalf("the Signup email doesn't lead with the page's title:\n%s", invite.Text)
+				}
 				var mailed []string
-				for _, m := range img.FindAllStringSubmatch(n.mail.Wait(t, "hopper@example.com").HTML, -1) {
+				for _, m := range img.FindAllStringSubmatch(invite.HTML, -1) {
 					mailed = append(mailed, strings.TrimPrefix(m[1], address))
 				}
 				if want := []string{posters[0] + "?size=medium", posters[1] + "?size=medium", posters[2] + "?size=medium"}; !slices.Equal(mailed, want) {
