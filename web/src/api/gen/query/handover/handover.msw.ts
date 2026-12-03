@@ -30,6 +30,7 @@ export const getGetHandoverResponseMock = (
         ] as const),
       }
     : {}),
+  self: faker.string.alpha({ length: { min: 10, max: 20 } }),
   ...(faker.datatype.boolean() ? { sent: faker.number.int() } : {}),
   side: faker.helpers.arrayElement(["sender", "receiver"] as const),
   stage: faker.helpers.arrayElement([

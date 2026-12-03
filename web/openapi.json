@@ -11821,6 +11821,10 @@
             ],
             "type": "string"
           },
+          "self": {
+            "description": "This machine's name",
+            "type": "string"
+          },
           "sent": {
             "description": "Bytes copied; Admins only, while shipping",
             "format": "int64",
@@ -11868,6 +11872,7 @@
           "side",
           "stage",
           "peer",
+          "self",
           "until",
           "abandon"
         ],

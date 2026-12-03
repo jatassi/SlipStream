@@ -125,6 +125,7 @@ type progress struct {
 	Side        string    `json:"side" enum:"sender,receiver" doc:"sender is the Controller giving the library, receiver the Node taking it"`
 	Stage       string    `json:"stage" enum:"pausing,freezing,shipping,committed,stepping-down,aborted,abandoned,receiving,staged,swapping,swapped,going,swapping-back"`
 	Peer        string    `json:"peer" doc:"The other machine's name"`
+	Self        string    `json:"self" doc:"This machine's name"`
 	Sent        int64     `json:"sent,omitempty" doc:"Bytes copied; Admins only, while shipping"`
 	Total       int64     `json:"total,omitempty" doc:"Bytes to copy; Admins only, while shipping"`
 	Rate        float64   `json:"rate,omitempty" doc:"Bytes a second; Admins only, while shipping"`

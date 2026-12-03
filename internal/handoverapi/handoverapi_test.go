@@ -70,6 +70,7 @@ type reply struct {
 	ID      string `json:"id"`
 	Sent    int64  `json:"sent"`
 	Stage   string `json:"stage"`
+	Self    string `json:"self"`
 	Refusal *struct {
 		Reason string `json:"reason"`
 		Need   int64  `json:"need"`
@@ -103,7 +104,7 @@ func TestTheOperationsAnswerTheChange(t *testing.T) {
 
 	nas := storage.NewUUID().String()
 	seedbox := storage.NewUUID().String()
-	shipping := &handover.Progress{ID: "c0ffee", Side: "sender", Stage: "shipping", Peer: "nas", Sent: 64, Total: 100}
+	shipping := &handover.Progress{ID: "c0ffee", Side: "sender", Stage: "shipping", Peer: "nas", Self: "home", Sent: 64, Total: 100}
 	for _, c := range []struct {
 		name         string
 		as           string
@@ -243,8 +244,8 @@ func startedWithout(worker string) func(*testing.T, reply, *stub) {
 // caller gets no figures.
 func shippingSent(sent int64) func(*testing.T, reply, *stub) {
 	return func(t *testing.T, got reply, _ *stub) {
-		if got.Stage != "shipping" || got.Sent != sent {
-			t.Errorf("stage %q sent %d, want shipping and %d", got.Stage, got.Sent, sent)
+		if got.Stage != "shipping" || got.Self != "home" || got.Sent != sent {
+			t.Errorf("stage %q on %q sent %d, want shipping on home and %d", got.Stage, got.Self, got.Sent, sent)
 		}
 	}
 }

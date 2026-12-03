@@ -7002,6 +7002,7 @@ export const HandoverProgress = zod.object({
     ])
     .exactOptional()
     .describe("Why the change didn't finish; set at aborted and abandoned"),
+  self: zod.string().describe("This machine's name"),
   sent: zod.int().exactOptional().describe("Bytes copied; Admins only, while shipping"),
   side: zod
     .enum(["sender", "receiver"])

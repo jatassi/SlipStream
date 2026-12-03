@@ -117,6 +117,7 @@ func (h handlers) progress(_ context.Context, a identity.Account, _ *struct{}) (
 		Side:    p.Side,
 		Stage:   p.Stage,
 		Peer:    p.Peer,
+		Self:    p.Self,
 		Until:   p.Until,
 		Abandon: abandon{Since: p.Abandon.Since, Offered: p.Abandon.Offered},
 		Reason:  string(p.Reason),

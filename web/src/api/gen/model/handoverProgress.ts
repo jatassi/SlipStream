@@ -14,6 +14,8 @@ export interface HandoverProgress {
   rate?: number;
   /** Why the change didn't finish; set at aborted and abandoned */
   reason?: HandoverProgressReason;
+  /** This machine's name */
+  self: string;
   /** Bytes copied; Admins only, while shipping */
   sent?: number;
   /** sender is the Controller giving the library, receiver the Node taking it */
