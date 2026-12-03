@@ -63,10 +63,10 @@ function onVisibility() {
   arm();
 }
 
-const subscribers = () => readers.minute.size + readers.second.size;
+export const clockReaders = () => readers.minute.size + readers.second.size;
 
 const subscribeTo = (tick: Tick) => (reader: () => void) => {
-  if (subscribers() === 0) {
+  if (clockReaders() === 0) {
     document.addEventListener("visibilitychange", onVisibility);
   }
   // The shown now has stood still since the last reader left, so the first
@@ -78,7 +78,7 @@ const subscribeTo = (tick: Tick) => (reader: () => void) => {
   arm();
   return () => {
     readers[tick].delete(reader);
-    if (subscribers() === 0) {
+    if (clockReaders() === 0) {
       document.removeEventListener("visibilitychange", onVisibility);
     }
     arm();
