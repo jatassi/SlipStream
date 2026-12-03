@@ -220,8 +220,8 @@ func TestTheRelaySetupReadsEachStep(t *testing.T) {
 			t.Fatalf("the candidates %v leave out relay-fra", s.Candidates)
 		case len(s.Listeners) != 2:
 			t.Fatalf("listeners %v, want Plex's on both families", s.Listeners)
-		case len(s.Plex) != 1 || s.Plex[0].Exposure != e.ID || !slices.Equal(s.Plex[0].URLs, want) || s.Plex[0].Listed || s.Writes:
-			t.Fatalf("the Plex step reads %+v writes %v, want %v unlisted and added by hand", s.Plex, s.Writes, want)
+		case len(s.Plex) != 1 || s.Plex[0].Exposure != e.ID || !slices.Equal(s.Plex[0].URLs, want) || s.Plex[0].Listed || !s.Writes:
+			t.Fatalf("the Plex step reads %+v writes %v, want %v unlisted and written by SlipStream", s.Plex, s.Writes, want)
 		case s.DNS == nil || s.DNS.Name != name || s.DNS.Failed:
 			t.Fatalf("the DNS step reads %+v, want a lookup of %s", s.DNS, name)
 		case s.Offer != "https://"+name:

@@ -111,8 +111,7 @@ func TestRemoteAccess(t *testing.T) {
 			edit: ipv4Only,
 			rows: []matrixRow{
 				{subject: plexName, want: verdict{"fixable", "outside.connect", "relay-forward", "warn", true}},
-				{play: relayPlexRoute, subject: plexName, want: verdict{"fixable", "plex.custom-url", "custom-url", "warn", true}},
-				{play: listRelayURLByHand, subject: plexName, want: verdict{"reachable", "", "", "none", true}},
+				{play: relayPlexRoute, subject: plexName, want: verdict{"reachable", "", "", "none", true}},
 				{play: stopRelay, subject: plexName, want: verdict{"fixable", "outside.connect", "relay-offline", "warn", true}},
 			},
 		},
@@ -563,23 +562,6 @@ func relayPlexRoute(t *testing.T, w *remoteWorld) time.Time {
 		t.Fatalf("editExposure relayed = %d %s, want 200", r.Status, r.Body)
 	}
 	return at
-}
-
-// listRelayURLByHand is the Admin adding relay-fra's URL to Plex's custom
-// connections, as the dialog requests while Plex's write is unmeasured.
-func listRelayURLByHand(t *testing.T, w *remoteWorld) time.Time {
-	t.Helper()
-	var setup struct {
-		Plex []struct {
-			URLs []string `json:"urls"`
-		} `json:"plex"`
-	}
-	decode(t, "getRelaySetup", w.a.Admin("atlas", http.MethodGet, "/api/v1/remote-access/relay-setup", ""), &setup)
-	if len(setup.Plex) != 1 {
-		t.Fatalf("getRelaySetup lists Plex rows %+v, want one", setup.Plex)
-	}
-	w.cue(t, plex.SetPrefs.Name, `{"customConnections":"`+strings.Join(setup.Plex[0].URLs, ",")+`"}`)
-	return w.runAgain(t)
 }
 
 func stopRelay(t *testing.T, w *remoteWorld) time.Time {

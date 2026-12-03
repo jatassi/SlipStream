@@ -66,9 +66,7 @@ func TestPublishRelayConvergesOnWant(t *testing.T) {
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
-				if !c.unwrites {
-					mediaservers.MeasurePlexPrefsWrite(t)
-				}
+				mediaservers.MeasurePlexPrefsWrite(t, !c.unwrites)
 				w, id := relayedPlex(t, c.listed)
 				for i, r := range c.runs {
 					r.check(t, w, id, i, !c.unwrites)

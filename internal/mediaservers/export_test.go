@@ -12,10 +12,10 @@ func SealCredential(sealer *secret.Sealer, id link.ServerID, c link.Credential) 
 	return sealCredential(sealer, id, c)
 }
 
-// MeasurePlexPrefsWrite has PublishRelay write to Plex, as it will once a
-// recorded run measures the write, until t ends.
-func MeasurePlexPrefsWrite(t *testing.T) {
+// MeasurePlexPrefsWrite sets whether PublishRelay writes to Plex until t
+// ends.
+func MeasurePlexPrefsWrite(t *testing.T, measured bool) {
 	was := prefsWriteMeasured
-	prefsWriteMeasured = func() bool { return true }
+	prefsWriteMeasured = func() bool { return measured }
 	t.Cleanup(func() { prefsWriteMeasured = was })
 }
