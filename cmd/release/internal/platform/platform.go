@@ -68,7 +68,8 @@ var Tests = []Test{
 		Package: "internal/node",
 		Run: "^(TestARestoreInPlaceKeepsTheBeforeRestoreBackupNewerBackupsAndCredentials|TestARestoreOnANewMachineFencesTheOldControllerThroughAWorker|" +
 			"TestAWorkerJoinsThroughTheSetupGate|TestACrashBeforeEachSwapStepFinishesAtTheNextStart|TestStartRefusesAHeldDataDir|" +
-			"TestParseDataDirMakesTheSocketPathAbsoluteAndShort|TestACrashAtEachUpdateStepResumesOnOneVersion|TestAHandoverResumesAtEveryStage)$",
+			"TestParseDataDirMakesTheSocketPathAbsoluteAndShort|TestACrashAtEachUpdateStepResumesOnOneVersion|TestAHandoverResumesAtEveryStage|" +
+			"TestANodeFindsMKVMergeOnPathElseWhereMKVToolNixInstalls)$",
 	},
 	{Package: "internal/node/internal/host", Run: "^(TestBelowFloor|TestOnNetworkShareChecksTheNearestExistingAncestor)$"},
 	{Package: "internal/notifying", Run: "^(TestAScriptGetsItsArgumentsTheEventAndACleanEnvironment|TestAScriptPastStopIsKilledWithEverythingItStarted)$"},

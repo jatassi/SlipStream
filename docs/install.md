@@ -1,6 +1,6 @@
 # Installing SlipStream
 
-Every release on the [releases page](https://github.com/jatassi/SlipStream/releases) carries a package for each system below. Each package holds the same SlipStream program, with ffmpeg, ffprobe and dovi_tool beside it, so conversions work with no internet connection. The Windows and macOS packages also hold mkvmerge from MKVToolNix, which converts Dolby Vision Profile 7. Linux takes mkvmerge from the distro (see [Linux](#linux)).
+Every release on the [releases page](https://github.com/jatassi/SlipStream/releases) carries a package for each system below. Each package holds the same SlipStream program, with ffmpeg, ffprobe and dovi_tool beside it, so conversions work with no internet connection. Converting Dolby Vision Profile 7 also needs mkvmerge from MKVToolNix, which no package holds: install it as each system below says. A Node without it makes every other conversion, and its Converting section says how to install it. Restart the Node after installing it.
 
 The first time SlipStream starts, it is Unclaimed. The setup page asks for the Setup code that the Node prints at start. A desktop launch opens the setup page with the code already filled in.
 
@@ -29,6 +29,8 @@ The installer puts SlipStream in `%LOCALAPPDATA%\Programs\SlipStream` and adds t
 
 Your data lives in `%LOCALAPPDATA%\SlipStream2`, which never overlaps SlipStream v1's folder. Uninstalling from **Settings > Apps** removes the program, its shortcuts and its sign-in entry, and keeps that folder.
 
+To convert Dolby Vision Profile 7, install MKVToolNix from [its downloads page](https://mkvtoolnix.download/downloads.html) into its default folder.
+
 Host commands such as `slipstream join`, `slipstream status` and `slipstream stop` work in cmd and PowerShell, in any new terminal. [Host commands](#host-commands) lists them.
 
 ### Portable ZIP
@@ -46,6 +48,8 @@ Extract `SlipStream-<v>-windows-amd64.zip` into any folder you can write to, the
 4. SlipStream appears in the menu bar, with no Dock icon, and your browser opens at the setup page.
 
 macOS asks only once per installed copy. SlipStream starts at login after its first launch; untick **Start at login** in its menu to stop that. Data lives in `~/Library/Application Support/SlipStream2`.
+
+To convert Dolby Vision Profile 7, install MKVToolNix from [its downloads page](https://mkvtoolnix.download/downloads.html) and drag it into **Applications**.
 
 ## Linux
 
@@ -89,13 +93,11 @@ Removing the package (`sudo apt remove slipstream` or `sudo dnf remove slipstrea
 
 ### MKVToolNix
 
-SlipStream converts Dolby Vision Profile 7 with mkvmerge, which Linux takes from the distro's `mkvtoolnix` package. The deb depends on it, the rpm recommends it, and the Docker image holds it. With the tarball or the AppImage, or when the rpm's repositories lack it, install it yourself:
+To convert Dolby Vision Profile 7, SlipStream runs mkvmerge from the distro's `mkvtoolnix` package. The deb depends on it, the rpm recommends it, and the Docker image holds it. With the tarball or the AppImage, or when the rpm's repositories lack it, install it yourself:
 
 ```sh
 sudo apt install mkvtoolnix   # or: sudo dnf install mkvtoolnix
 ```
-
-A Node without it makes every other conversion, and its Converting section says how to install it. Restart the Node after installing it.
 
 ### Without root: tarball
 

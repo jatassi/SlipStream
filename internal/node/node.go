@@ -805,8 +805,8 @@ func changedTimings(keys []Key) []Key {
 var ErrInterrupted = errors.New("interrupted again while stopping")
 
 // bundledTools are the ffprobe, ffmpeg and dovi_tool the release ships
-// beside the executable (ADR 0015), run with environ, and mkvmerge beside
-// it or else on PATH. A Node without mkvmerge starts, with MKVMerge empty.
+// beside the executable (ADR 0015), run with environ, and an installed
+// mkvmerge. A Node without mkvmerge starts, with MKVMerge empty.
 func bundledTools(environ []string) (clip.Tools, error) {
 	exe, err := os.Executable()
 	if err != nil {
@@ -818,14 +818,24 @@ func bundledTools(environ []string) (clip.Tools, error) {
 			return clip.Tools{}, fmt.Errorf("no %s beside %s", tool, exe)
 		}
 	}
-	mkvmerge := beside("mkvmerge")
-	if info, err := os.Stat(mkvmerge); err != nil || !info.Mode().IsRegular() {
-		mkvmerge, _ = exec.LookPath("mkvmerge")
-	}
 	return clip.Tools{
-		FFmpeg: beside("ffmpeg"), FFprobe: beside("ffprobe"), DoviTool: beside("dovi_tool"), MKVMerge: mkvmerge,
+		FFmpeg: beside("ffmpeg"), FFprobe: beside("ffprobe"), DoviTool: beside("dovi_tool"), MKVMerge: installedMKVMerge(),
 		Environ: environ,
 	}, nil
+}
+
+// installedMKVMerge is mkvmerge on PATH, else in MKVToolNix's default
+// install location, else empty. SlipStream never ships it: MKVToolNix is
+// GPL-2.0-only.
+func installedMKVMerge() string {
+	if p, err := exec.LookPath("mkvmerge"); err == nil {
+		return p
+	}
+	p := mkvmergeInstall()
+	if info, err := os.Stat(p); err != nil || !info.Mode().IsRegular() {
+		return ""
+	}
+	return p
 }
 
 // Run is Start plus signals: SIGINT or SIGTERM stops the Node, and a second
