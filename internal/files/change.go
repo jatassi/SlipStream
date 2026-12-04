@@ -74,7 +74,10 @@ const ImpactRows = 500
 // Admin agreed to delete, ConfirmedSubtitles how many subtitles,
 // ConfirmedMade how many files to make and ConfirmedRemake how many to
 // make again: a save past any of them is an *ImpactChangedError. Remake
-// is the Works whose files a Target's save makes again.
+// is the Works whose files a Target's save makes again. Also, when set,
+// writes the caller's own rows in the Write once the Change applies, so
+// they commit with it and a Preview rolls them back. Its error fails the
+// save.
 type Mode struct {
 	Unwanted           Unwanted
 	Preview            bool
@@ -83,6 +86,7 @@ type Mode struct {
 	ConfirmedMade      *int
 	ConfirmedRemake    *int
 	Remake             []works.WorkID
+	Also               func(ctx context.Context, tx *storage.Tx[storage.Library]) error
 }
 
 // ImpactChangedError is a save that would delete more files or more
@@ -167,6 +171,9 @@ func (f *Files) Change(ctx context.Context, _ identity.Admin, c targets.Change, 
 	err := f.cfg.Library.Write(ctx, func(ctx context.Context, tx *storage.Tx[file]) error {
 		var err error
 		impact, touched, err = f.change(ctx, tx, c, m)
+		if err == nil && m.Also != nil {
+			err = m.Also(ctx, tx)
+		}
 		switch {
 		case err != nil:
 			return err
@@ -192,25 +199,19 @@ func (f *Files) change(ctx context.Context, tx *storage.Tx[file], c targets.Chan
 	if err != nil {
 		return Impact{}, nil, err
 	}
+	reprinted, err := f.reprinted(ctx, tx, touched.Printed)
+	if err != nil {
+		return Impact{}, nil, err
+	}
 	q := db.New(tx)
 	tagged, err := q.ListWorksOfCuts(ctx, touched.Cuts)
 	if err != nil {
 		return Impact{}, nil, err
 	}
-	var (
-		trees []works.Bare
-		ids   []works.WorkID
-	)
-	for _, w := range append(touched.Works, tagged...) {
-		if slices.ContainsFunc(trees, func(t works.Bare) bool { return t.ID == w }) {
-			continue
-		}
-		tree, err := works.BareIn(ctx, tx, w)
-		if err != nil {
-			return Impact{}, nil, err
-		}
-		trees = append(trees, tree)
-		ids = append(ids, w)
+	tagged = append(tagged, slices.SortedFunc(maps.Keys(reprinted), func(a, b works.WorkID) int { return a.Compare(b.UUID) })...)
+	trees, ids, err := bares(ctx, tx, append(touched.Works, tagged...))
+	if err != nil {
+		return Impact{}, nil, err
 	}
 	before, err := f.worlds(ctx, tx, trees, works.Only(ids), wholeFiles)
 	if err != nil {
@@ -218,6 +219,9 @@ func (f *Files) change(ctx context.Context, tx *storage.Tx[file], c targets.Chan
 	}
 	known, err := f.cfg.Targets.CutsIn(ctx, tx)
 	if err != nil {
+		return Impact{}, nil, err
+	}
+	if err := q.DeleteFillsOfTargets(ctx, touched.Deleted); err != nil {
 		return Impact{}, nil, err
 	}
 	subs, err := f.applyTelling(ctx, tx, known, c, m.Preview)
@@ -230,6 +234,7 @@ func (f *Files) change(ctx context.Context, tx *storage.Tx[file], c targets.Chan
 	}
 	fills, from := make([]map[CellKey]Fill, len(before)), make([][]Cell, len(before))
 	inParallel(len(before), func(i int) {
+		afters[i].reprinted = reprinted[ids[i]]
 		afters[i].scoring.known = moved.onto(before[i].fills)
 		fills[i], from[i] = refill(afters[i]), cells(before[i])
 	})
@@ -260,6 +265,26 @@ func (f *Files) change(ctx context.Context, tx *storage.Tx[file], c targets.Chan
 		return Impact{}, nil, err
 	}
 	return impact, ids, nil
+}
+
+// bares is each Work of ws once, in ws's order, with its id.
+func bares(ctx context.Context, r storage.Reader[file], ws []works.WorkID) ([]works.Bare, []works.WorkID, error) {
+	var (
+		trees []works.Bare
+		ids   []works.WorkID
+	)
+	for _, w := range ws {
+		if slices.Contains(ids, w) {
+			continue
+		}
+		tree, err := works.BareIn(ctx, r, w)
+		if err != nil {
+			return nil, nil, err
+		}
+		trees = append(trees, tree)
+		ids = append(ids, w)
+	}
+	return trees, ids, nil
 }
 
 // made is the MadeImpact of making made, the pairs a save of c makes.
@@ -424,6 +449,10 @@ func profileAsks(c targets.Change, touched []works.WorkID) []Ask {
 	var rest []works.WorkID
 	backfill := false
 	switch u := c.(type) {
+	case targets.Guide:
+		if len(u.Enter) == 0 && len(u.Leave) == 0 {
+			return nil
+		}
 	case targets.SetProfiles, targets.DeleteProfile, targets.UpdateProfile:
 	case targets.SplitProfile:
 		rest, backfill = u.Rest, true
@@ -448,7 +477,7 @@ func searchesOf(c targets.Change) (searches.Trigger, bool) {
 		return searches.Profile, true
 	case targets.SetWants:
 		return searches.Editions, true
-	case targets.UpdateTarget, targets.UpdateProfile, targets.SplitProfile, targets.UpdateCut, targets.UpdateFormat, targets.DeleteFormat, targets.AddFormats:
+	case targets.UpdateTarget, targets.UpdateProfile, targets.SplitProfile, targets.UpdateCut, targets.UpdateFormat, targets.DeleteFormat, targets.AddFormats, targets.Guide:
 		return searches.Retarget, true
 	case targets.SetHold:
 		return "", false

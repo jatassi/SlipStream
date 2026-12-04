@@ -8,6 +8,7 @@ import (
 	"embed"
 
 	"github.com/jatassi/slipstream/internal/contenttype"
+	"github.com/jatassi/slipstream/internal/formats"
 	"github.com/jatassi/slipstream/internal/metadata"
 	"github.com/jatassi/slipstream/internal/metadata/artwork"
 	"github.com/jatassi/slipstream/internal/storage"
@@ -26,7 +27,7 @@ var Def = contenttype.Define("series", schemaFiles, DefaultEndpoints, contenttyp
 	Library: func(d contenttype.LibraryDeps, e Endpoints) contenttype.Library {
 		return &Series{region: d.Region, web: e}
 	},
-})
+}).ReadingTRaSH(formats.Sonarr)
 
 var Description = works.Description{
 	Name:         "TV",

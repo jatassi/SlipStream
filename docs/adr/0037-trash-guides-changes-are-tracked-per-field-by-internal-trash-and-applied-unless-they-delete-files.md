@@ -1,0 +1,27 @@
+# TRaSH Guides changes are tracked per field by internal/trash and applied unless they delete files
+
+This refines ADR 0006, ADR 0011 and S23 (Release parsing and Custom Formats) where building S53 (TRaSH Guides import) settled how tracking works. A quality profile from TRaSH Guides becomes a Target, and its Custom Formats, its Target and the file name templates it brings stay tracked. A daily check reads TRaSH Guides from GitHub, applies what it can and holds the rest for the Admin. Decided in [S53 (TRaSH Guides import)](https://github.com/jatassi/SlipStream/issues/178), decisions 2, 4, 5 and 6, and in its build plan's shape.
+
+- **internal/trash owns tracking.** The snapshot store, the fetch, the translation from TRaSH Guides' shapes, the tracking rows, the compare, the check task, the first-run step and the section's API live in `internal/trash` and `internal/trashapi`, in trash's own schema. Base, Reviews and the followed commit have one owner, trash. Live values keep theirs: `targets` for formats and Targets, `naming` for templates. `targets`, `formatsapi` and `targetsapi` don't know trash exists, and only the composition root imports it.
+- **The compare is three-way, per field.** A field is the smallest value an Admin edits alone: a format's name, its file-name mark and each condition, a Target's qualities, cutoff, score settings, language, each score and each size bound, and a template. `trash.Merge` reads Base (what was last applied here), the live value and TRaSH Guides' new value, and is the one place that decides. A change upstream to an untouched field applies, a field only the Admin changed reads "Changed here", and a field both changed is a Conflict. A format with a Conflict waits whole, and a Target's fields apply one by one.
+- **Keep yours and Skip move Base.** Either choice sets Base to TRaSH Guides' value and keeps the live one, so the field asks again only after TRaSH Guides changes it again. ADR 0006 kept the Admin's value but didn't say when the Conflict comes back.
+- **Changes apply on their own unless they delete files, and naming always waits (decision 2).** ADR 0006 had untouched fields update. Each format or Target whose own changes would delete, make or remake a file waits as a Review, and the rest still apply. A Target's own checks can refuse a value, which then waits with that check's sentence. Renames and new searches go ahead. Every naming change waits. "Let me review first" holds everything, and "Don't check" turns the check off.
+- **A Target's name is never tracked (decision 4).** `{Target}` names files (ADR 0011), so a rename upstream would rename every file the Target fills. A new Target takes the highest resolution in its cutoff tier, such as `1080p`, or the quality profile's name when that's taken. Its Propers is "Don't prefer" and untracked too.
+- **One Change kind carries the end state.** `targets.Guide` adds, replaces or deletes formats, creates, updates or deletes Targets and sets Profile entries, in one Write with one Impact. Every addition, applied check and review save is one Guide.
+- **trash commits in that Write through `files.Mode.Also`.** `Also` runs after the Change applies and before the Write commits, and a preview rolls it back. trash writes Base, Reviews, the followed commit and its History rows there, so they commit in the Write that makes them true (ADR 0027).
+- **Custom Format names are unique per app (decision 5).** S23 (Release parsing and Custom Formats) gave formats one name space. `targets/00008` makes a name unique per dialect, so a Radarr and a Sonarr `HDR` both keep their name, and the formats list and the Target editor show the app beside a name both apps have. They aren't merged, because their conditions differ and tracking reads each verbatim. "Keep both" still adds ` (2)` within one app.
+- **`{Custom Formats}` prints for real files (decision 6).** S23 (Release parsing and Custom Formats) filled the token only for the save check's sample. A file's name now lists every matching format marked for file names, scored or not, in catalog order, as Radarr and Sonarr print it. TRaSH Guides' streaming-service formats score 0 and exist to print. A Radarr and a Sonarr format of one name print once.
+
+## Considered Options
+
+- **Tracking columns on `targets_format` and `targets_target`.** Rejected. Naming keys need tracking too, Base would be split across three owners, and every targets query would carry trash state.
+- **Track a Target's name.** Rejected. It renames every file the Target fills.
+- **Merge a Radarr and a Sonarr format of one name.** Rejected. Their conditions differ, so one of them would stop matching TRaSH Guides verbatim.
+- **Write trash's rows in a second Write after the Change.** Rejected. A crash between the two would leave applied values with a stale Base, which the next check reads as the Admin's edits.
+
+## Consequences
+
+- A Custom Format's name is unique only within its app, so a name check reads the dialect with it.
+- A file name can change when a matching format marked for file names is added, as Radarr and Sonarr do. ADR 0011 renames it with the Change that causes it.
+- Every check that changes a scored format re-ranks inside the task, at S23 (Release parsing and Custom Formats)'s measured cost, so nobody waits on a page.
+- The snapshot files aren't in a Backup. A restore onto a new machine reads the followed commit from GitHub before it compares anything.

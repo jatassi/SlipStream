@@ -17,7 +17,7 @@ import (
 type Kind string
 
 // Group is a kind's History filter group and where its toggle sits in a
-// connection's event list. History has exactly nine.
+// connection's event list. History has exactly eleven.
 type Group string
 
 const (
@@ -31,13 +31,14 @@ const (
 	Conversions Group = "conversions"
 	Requests    Group = "requests"
 	Updates     Group = "updates"
+	Trash       Group = "trash"
 )
 
-var groupLabels = map[Group]string{Grabs: "Grabs", Imports: "Imports", Library: "Library", Subtitles: "Subtitles", Health: "Health", Backups: "Backups", Moves: "Moves", Conversions: "Conversions", Requests: "Requests", Updates: "Updates"}
+var groupLabels = map[Group]string{Grabs: "Grabs", Imports: "Imports", Library: "Library", Subtitles: "Subtitles", Health: "Health", Backups: "Backups", Moves: "Moves", Conversions: "Conversions", Requests: "Requests", Updates: "Updates", Trash: "TRaSH Guides"}
 
 // Groups is History's groups in filter order.
 func Groups() []Group {
-	return []Group{Grabs, Imports, Library, Subtitles, Health, Backups, Moves, Conversions, Requests, Updates}
+	return []Group{Grabs, Imports, Library, Subtitles, Health, Backups, Moves, Conversions, Requests, Updates, Trash}
 }
 
 // Label is g's name on History's filter.

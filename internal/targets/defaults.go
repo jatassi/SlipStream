@@ -82,7 +82,7 @@ func ensureStarter(ctx context.Context, q *db.Queries) (starter *TargetID, made 
 	if err != nil {
 		return nil, false, err
 	}
-	t.ID, t.CreatedAt = TargetID{UUID: storage.NewUUID()}, storage.Now()
+	t.ID, t.CreatedAt = NewTargetID(), storage.Now()
 	if err := insertTarget(ctx, q, t); err != nil {
 		return nil, false, err
 	}
