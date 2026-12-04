@@ -197,7 +197,7 @@ export function sheetFacts(work: RequestsMemberWork, picks: Picks, ctx: MemberCo
   const one = type.items === "one";
   const out = outOf(work, pickedItems(work, picks, one));
   const labels = work.levels.filter(({ key }) => picks.levels.has(key)).map(({ label }) => label);
-  const empty = !one && picks.levels.size === 0 && picks.items.size === 0 && !picks.future;
+  const empty = !one && picks.levels.size === 0 && picks.items.size === 0;
   return {
     levels: ordered(work.levels).map((level) => levelFacts(work, level, picks, ctx)),
     submit: submitWords(

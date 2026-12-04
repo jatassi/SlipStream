@@ -133,8 +133,8 @@ test.each<[string, readonly PickEvent[], Expected]>([
     "future Items alone",
     [{ future: true }],
     {
-      submit: "Request new stories",
-      empty: false,
+      submit: "Request",
+      empty: true,
       notOut: false,
       outDay: null,
       checks: [false, false, false],

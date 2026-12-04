@@ -152,8 +152,9 @@ export type Picked = {
 
 /**
  * The request sheet's submit: "Request season 3", "Request 2 seasons and 3
- * episodes", "Request new episodes", each "for when it's out" when nothing
- * picked is out yet, or "Pick a season or episode" with nothing picked.
+ * episodes", "Request season 3 and new episodes", each "for when it's out"
+ * when nothing picked is out yet. New episodes ride on a pick, since a
+ * Request names Items, so with nothing picked it reads "Request".
  */
 export function submitWords(picked: Picked, type: Nouns, notOut: boolean): string {
   const [top] = type.levels;
@@ -169,9 +170,11 @@ export function submitWords(picked: Picked, type: Nouns, notOut: boolean): strin
       ? [countWords(picked.levels.length, lower(top))]
       : []),
     ...(picked.items === 0 ? [] : [countWords(picked.items, item)]),
-    ...(picked.future ? [`new ${item.many}`] : []),
   ];
-  return parts.length === 0 ? `Request${out}` : `Request ${list.format(parts)}${out}`;
+  if (parts.length === 0) {
+    return `Request${out}`;
+  }
+  return `Request ${list.format(picked.future ? [...parts, `new ${item.many}`] : parts)}${out}`;
 }
 
 /** What to do before anything can be requested: "Pick a season or episode". */
