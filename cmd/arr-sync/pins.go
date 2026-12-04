@@ -104,6 +104,15 @@ type trashSources struct {
 	// written as a table into ReadersOwner.
 	Readers      []string `json:"readers"`
 	ReadersOwner string   `json:"readers_owner"`
+	// Bundle is where the snapshot every release embeds is written.
+	Bundle string `json:"bundle"`
+	// Floors is the quality sizes file whose minimums become the floors
+	// table in ReadersOwner.
+	Floors string `json:"floors"`
+	// Qualities are Radarr's and Sonarr's Quality.cs, whose qualities
+	// become release facts in QualitiesOwner.
+	Qualities      []fileSource `json:"qualities"`
+	QualitiesOwner string       `json:"qualities_owner"`
 }
 
 // organizerSources are Sonarr's and Radarr's file naming tests, whose
@@ -189,6 +198,9 @@ func (p pins) check() error {
 		keys = append(keys, f.From)
 	}
 	for _, f := range p.Organizer.Files {
+		keys = append(keys, f.From)
+	}
+	for _, f := range p.Trash.Qualities {
 		keys = append(keys, f.From)
 	}
 	for _, files := range p.Ports {
