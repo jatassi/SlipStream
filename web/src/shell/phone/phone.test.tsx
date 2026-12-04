@@ -2,7 +2,10 @@ import { HttpResponse, http } from "msw";
 import { expect, test } from "vitest";
 import { type Locator, page, userEvent } from "vitest/browser";
 
-import { getGetSystemMockHandler } from "../../api/gen/query/system/system.msw";
+import {
+  getGetUpdatesMockHandler,
+  getGetUpdatesResponseMock,
+} from "../../api/gen/query/updates/updates.msw";
 import {
   getListContentTypesMockHandler,
   getListLibraryMockHandler,
@@ -33,21 +36,7 @@ const moreButtons = [
   "Cancel",
 ];
 
-const system = getGetSystemMockHandler({
-  build: { stamped: true, version: "0.4.0" },
-  dataDir: "/data/home",
-  logsDir: "/data/home/logs",
-  http: { configured: "127.0.0.2:8080" },
-  listeners: {
-    http: "127.0.0.2:8080",
-    torrent: "127.0.0.2:6881",
-    link: "127.0.0.2:8485",
-    control: "/data/home/control.sock",
-  },
-  pid: 4242,
-  seed: "home",
-  startedAt: "2026-10-12T09:00:00Z",
-});
+const updates = getGetUpdatesMockHandler(getGetUpdatesResponseMock({ current: "0.4.0" }));
 
 test("the phone shell has a tab bar with the Activity count as a badge, and More lists the rest of the nav with the Requests count, the Nodes alert's dot and the version", async () => {
   await asPhone();
@@ -55,7 +44,7 @@ test("the phone shell has a tab bar with the Activity count as a badge, and More
     path: "/library",
     handlers: [
       getListContentTypesMockHandler({ contentTypes: [cinema] }),
-      system,
+      updates,
       http.get("*/api/v1/counts", () =>
         HttpResponse.json({
           activity: 2,
