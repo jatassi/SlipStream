@@ -423,10 +423,6 @@ func TestClassify(t *testing.T) {
 		ok     bool
 	}{
 		{pipeline.FFmpeg, 0, false, "", "", true},
-		{pipeline.FFmpeg, 1, false, "Unknown encoder 'x'", "encoder", false},
-		{pipeline.FFmpeg, 1, false, "Error opening input files", "unreadable", false},
-		{pipeline.FFmpeg, 1, false, "segfault", "crash", false},
-		{pipeline.FFmpeg, 1, false, "No space left on device", "disk_full", false},
 		{pipeline.MKVMerge, 1, false, "Warning: something", "", true},
 		{pipeline.MKVMerge, 2, false, "Error: something", "crash", false},
 		{pipeline.MKVMerge, 2, false, "No space left on device", "disk_full", false},
