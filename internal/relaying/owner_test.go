@@ -30,55 +30,53 @@ func TestOwnerHoldsTheRelayedRoutesOnTheServedNode(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	relay := func(t *testing.T, query string, args ...any) {
-		t.Helper()
-		err := lib.Write(t.Context(), func(ctx context.Context, tx *storage.Tx[file]) error {
+	insert := func(query string, args ...any) func(context.Context, *storage.Tx[file]) error {
+		return func(ctx context.Context, tx *storage.Tx[file]) error {
 			_, err := tx.ExecContext(ctx, query, args...)
+			return err
+		}
+	}
+	held := func(node role.NodeID) int64 {
+		var h nodes.Held
+		err := lib.Read(t.Context(), func(ctx context.Context, r storage.Reader[file]) error {
+			var err error
+			h, err = Owner.Held(ctx, r, node)
 			return err
 		})
 		if err != nil {
 			t.Fatal(err)
 		}
+		return h.Units
 	}
 	for _, tc := range []struct {
 		name             string
 		served           *role.NodeID
-		relay            func(t *testing.T)
+		relay            func(context.Context, *storage.Tx[file]) error
 		wantFra, wantAms int64
 	}{
 		{"no Node served yet", nil, nil, 0, 0},
 		{"relay-fra served with no route relayed", &fra, nil, 1, 0},
-		{"relay-fra served with the UI and portal relayed", &fra, func(t *testing.T) {
-			relay(t, "INSERT INTO reachability_exposure (id, kind, wanted_at, relayed) VALUES (?, 'ui-portal', 0, 1)", storage.NewUUID())
-		}, 1, 0},
-		{"relay-fra served with a named port relayed too", &fra, func(t *testing.T) {
-			relay(t, `INSERT INTO reachability_exposure (id, kind, wanted_at, relayed, transport, public_port, target_node_id, local_addr)
-				VALUES (?, 'named-port', 0, 1, 'tcp', 25565, ?, '127.0.0.1:25565')`, storage.NewUUID(), ams)
-		}, 2, 0},
+		{"relay-fra served with the UI and portal relayed", &fra,
+			insert("INSERT INTO reachability_exposure (id, kind, wanted_at, relayed) VALUES (?, 'ui-portal', 0, 1)", storage.NewUUID()), 1, 0},
+		{"relay-fra served with a named port relayed too", &fra,
+			insert(`INSERT INTO reachability_exposure (id, kind, wanted_at, relayed, transport, public_port, target_node_id, local_addr)
+				VALUES (?, 'named-port', 0, 1, 'tcp', 25565, ?, '127.0.0.1:25565')`, storage.NewUUID(), ams), 2, 0},
 		{"relay-ams served", &ams, nil, 0, 2},
 	} {
-		if tc.relay != nil {
-			tc.relay(t)
-		}
 		err := lib.Write(t.Context(), func(ctx context.Context, tx *storage.Tx[file]) error {
+			if tc.relay != nil {
+				if err := tc.relay(ctx, tx); err != nil {
+					return err
+				}
+			}
 			return db.New(tx).SetServed(ctx, db.SetServedParams{NodeID: tc.served, ServedAt: storage.Now()})
 		})
 		if err != nil {
 			t.Fatal(err)
 		}
 		for node, want := range map[role.NodeID]int64{fra: tc.wantFra, ams: tc.wantAms} {
-			err := lib.Read(t.Context(), func(ctx context.Context, r storage.Reader[file]) error {
-				h, err := Owner.Held(ctx, r, node)
-				if err != nil {
-					return err
-				}
-				if h.Units != want {
-					t.Errorf("%s: Held(%s) = %d units, want %d", tc.name, node, h.Units, want)
-				}
-				return nil
-			})
-			if err != nil {
-				t.Fatal(err)
+			if got := held(node); got != want {
+				t.Errorf("%s: Held(%s) = %d units, want %d", tc.name, node, got, want)
 			}
 		}
 	}

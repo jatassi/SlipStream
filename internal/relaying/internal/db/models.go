@@ -9,65 +9,6 @@ import (
 	"github.com/jatassi/slipstream/internal/storage"
 )
 
-type ReachabilityDismissed struct {
-	Kind        string
-	ServerID    []byte
-	DismissedAt storage.Time
-}
-
-type ReachabilityExposure struct {
-	ID               []byte
-	Kind             string
-	ServerID         []byte
-	Public           *string
-	WantedAt         storage.Time
-	ServerFacts      *string
-	ServerObservedAt storage.Time
-	ServerDigest     []byte
-	Relayed          int64
-	Transport        *string
-	PublicPort       *int64
-	TargetNodeID     []byte
-	LocalAddr        *string
-	Ipv6Enough       int64
-}
-
-type ReachabilityNode struct {
-	NodeID     []byte
-	Facts      string
-	ObservedAt storage.Time
-	Public4    []byte
-	Prefixes6  string
-	Previous4  []byte
-	Previous6  string
-}
-
-type ReachabilityNodeSetting struct {
-	NodeID     []byte
-	MapPorts   *int64
-	StableIpv6 *string
-	LinkFamily string
-}
-
-type ReachabilityResult struct {
-	ExposureID     []byte
-	Judged         string
-	Verdict        string
-	Tested         int64
-	JudgedAt       storage.Time
-	FailingAt      storage.Time
-	OriginNodeID   []byte
-	TestedByNodeID []byte
-}
-
-type ReachabilitySetting struct {
-	ID                int64
-	WarnAfterSeconds  *int64
-	WatchEverySeconds *int64
-	ChangeWaitSeconds *int64
-	StunServers       *string
-}
-
 type RelayingServed struct {
 	ID       Singleton
 	NodeID   *role.NodeID

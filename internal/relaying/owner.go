@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/jatassi/slipstream/internal/nodes"
+	"github.com/jatassi/slipstream/internal/reachability"
 	"github.com/jatassi/slipstream/internal/relaying/internal/db"
 	"github.com/jatassi/slipstream/internal/role"
 	"github.com/jatassi/slipstream/internal/storage"
@@ -27,9 +28,9 @@ func served(ctx context.Context, r storage.Reader[file], node nodes.ID) (nodes.H
 	if row.NodeID == nil || *row.NodeID != node {
 		return nodes.Held{}, nil
 	}
-	routes, err := db.New(r).CountRelayed(ctx)
+	routes, err := reachability.RelayedRoutes(ctx, r)
 	if err != nil {
-		return nodes.Held{}, fmt.Errorf("count the relayed routes: %w", err)
+		return nodes.Held{}, err
 	}
 	return nodes.Held{Units: max(routes, 1), Noun: routeNoun}, nil
 }
