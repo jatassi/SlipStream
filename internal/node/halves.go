@@ -108,6 +108,7 @@ import (
 	"github.com/jatassi/slipstream/internal/trackers"
 	"github.com/jatassi/slipstream/internal/transfers"
 	"github.com/jatassi/slipstream/internal/transfers/source"
+	"github.com/jatassi/slipstream/internal/trash"
 	"github.com/jatassi/slipstream/internal/updates"
 	"github.com/jatassi/slipstream/internal/works"
 	"golang.org/x/sync/errgroup"
@@ -151,10 +152,12 @@ type half struct {
 	roots    *roots.Roots
 	files    *files.Files
 	naming   *naming.Naming
-	library  *library.Library
-	imports  *imports.Imports
-	grabs    *grabs.Grabs
-	clients  *downloadclients.Clients
+	// trash is what came from TRaSH Guides, on a Controller.
+	trash   *trash.Trash
+	library *library.Library
+	imports *imports.Imports
+	grabs   *grabs.Grabs
+	clients *downloadclients.Clients
 	// reconciling is Reconciling after a restore, on a Controller.
 	reconciling *reconciling.Service
 	// mediaServers is the Media Servers' operations, on a Controller.
@@ -1066,6 +1069,7 @@ func (n *Node) startController(ctx context.Context) error {
 		roots:   homes,
 		files:   shelf,
 		naming:  names,
+		trash:   trash.New(trash.Config{Library: lib.db, Files: shelf, Naming: names, Types: n.env.Types.TRaSH()}),
 		library: composer,
 		imports: found,
 		grabs:   pipeline,
