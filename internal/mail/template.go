@@ -19,7 +19,8 @@ var layoutFiles embed.FS
 // are <name>.html.tmpl and <name>.txt.tmpl. The text file defines
 // "subject" and "body", the HTML file "body", and either may define
 // "footer". Both call the layout's blocks: {{button "Label" .URL}} and
-// {{callout "text"}}. The HTML file may also call {{images .Images}} and
+// {{callout "text"}}. The HTML file may also call {{secondaryButton "Label"
+// .URL}} for an action after the main one, {{images .Images}} and
 // {{template "inline" "content-id"}}, the picture of a Message's Inline
 // part, which the text part leaves out.
 type Template[D any] struct {
@@ -63,25 +64,47 @@ func (t Template[D]) Render(to Address, data D) (Message, error) {
 // text part folds into one.
 var blankRuns = regexp.MustCompile(`\n(?:[ \t]*\n)+`)
 
-var htmlBlocks = htmltemplate.FuncMap{"button": htmlButton, "callout": htmlCallout, "images": htmlImages, "cid": cid}
+var htmlBlocks = htmltemplate.FuncMap{
+	"button":          func(label, link string) (htmltemplate.HTML, error) { return htmlButton(label, link, filled) },
+	"secondaryButton": func(label, link string) (htmltemplate.HTML, error) { return htmlButton(label, link, outlined) },
+	"callout":         htmlCallout,
+	"images":          htmlImages,
+	"cid":             cid,
+}
 
 var textBlocks = texttemplate.FuncMap{
 	"button":  func(label, link string) string { return label + ": " + link },
 	"callout": func(text string) string { return text },
 }
 
+// capsule is a button's colors: filled for the main action, outlined for
+// any after it.
+type capsule struct {
+	fill, ink string
+	border    bool
+}
+
+var (
+	filled   = capsule{fill: "#1d1d1f", ink: "#ffffff"}
+	outlined = capsule{fill: "#ffffff", ink: "#1d1d1f", border: true}
+)
+
 // htmlButton is a bulletproof capsule: VML for Outlook and a styled link
 // everywhere else. It writes the markup itself, since html/template drops
 // the conditional comments Outlook reads.
-func htmlButton(label, link string) (htmltemplate.HTML, error) {
+func htmlButton(label, link string, c capsule) (htmltemplate.HTML, error) {
 	u, err := webURL(link)
 	if err != nil {
 		return "", fmt.Errorf("button link %w", err)
 	}
 	l, h := htmltemplate.HTMLEscapeString(label), htmltemplate.HTMLEscapeString(u)
+	stroke, border, height := `stroke="f"`, "", "44px"
+	if c.border {
+		stroke, border, height = `strokecolor="`+c.ink+`" strokeweight="2px"`, "border:2px solid "+c.ink+";", "40px"
+	}
 	return htmltemplate.HTML(`<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 24px;"><tr><td>` + //nolint:gosec // label and link are escaped above
-		`<!--[if mso]><v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" href="` + h + `" style="height:44px;v-text-anchor:middle;width:240px;" arcsize="50%" stroke="f" fillcolor="#1d1d1f"><w:anchorlock/><center style="color:#ffffff;font-family:Helvetica,Arial,sans-serif;font-size:16px;font-weight:bold;">` + l + `</center></v:roundrect><![endif]-->` +
-		`<!--[if !mso]><!--><a href="` + h + `" target="_blank" style="display:inline-block;background-color:#1d1d1f;border-radius:22px;color:#ffffff;font-family:Helvetica,Arial,sans-serif;font-size:16px;font-weight:bold;line-height:44px;padding:0 28px;text-decoration:none;">` + l + `</a><!--<![endif]-->` +
+		`<!--[if mso]><v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" href="` + h + `" style="height:44px;v-text-anchor:middle;width:240px;" arcsize="50%" ` + stroke + ` fillcolor="` + c.fill + `"><w:anchorlock/><center style="color:` + c.ink + `;font-family:Helvetica,Arial,sans-serif;font-size:16px;font-weight:bold;">` + l + `</center></v:roundrect><![endif]-->` +
+		`<!--[if !mso]><!--><a href="` + h + `" target="_blank" style="display:inline-block;background-color:` + c.fill + `;` + border + `border-radius:22px;color:` + c.ink + `;font-family:Helvetica,Arial,sans-serif;font-size:16px;font-weight:bold;line-height:` + height + `;padding:0 28px;text-decoration:none;">` + l + `</a><!--<![endif]-->` +
 		`</td></tr></table>`), nil
 }
 
