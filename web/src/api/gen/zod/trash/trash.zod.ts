@@ -5,6 +5,8 @@ import {
   ChooseInputBody,
   FileNamesInputBody,
   FirstRunInputBody,
+  SettingsInputBody,
+  TrashCheckStarted,
   TrashChosen,
   TrashFileNamesSet,
   TrashFirstRunSaved,
@@ -16,9 +18,14 @@ import {
 } from "../slipStream.schemas.zod.ts";
 
 /**
- * @summary Read where the library stands against TRaSH Guides: the snapshot it follows, what it tracks and what waits for the Admin
+ * @summary Read where the library stands against TRaSH Guides: the snapshot it follows, the latest check, what it tracks, what waits for the Admin and the section's settings
  */
 export const GetTrashGuidesResponse = TrashStatus;
+
+/**
+ * @summary Run the TRaSH Guides check now
+ */
+export const CheckTrashGuidesResponse = TrashCheckStarted;
 
 /**
  * @summary Set a Content Type's folder and file templates to TRaSH Guides' and follow them
@@ -144,6 +151,13 @@ export const ChooseTrashReviewsQueryParams = zod.object({
 export const ChooseTrashReviewsBody = ChooseInputBody;
 
 export const ChooseTrashReviewsResponse = TrashChosen;
+
+/**
+ * @summary Change the TRaSH Guides settings by key, all or none
+ */
+export const UpdateTrashSettingsBody = SettingsInputBody;
+
+export const UpdateTrashSettingsResponse = TrashStatus;
 
 /**
  * @summary Add a TRaSH Guides quality profile as a Target, with the Custom Formats it needs, and follow it

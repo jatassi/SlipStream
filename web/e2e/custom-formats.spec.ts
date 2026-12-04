@@ -187,6 +187,8 @@ test("a paste asks which app it was written for, then keeps or replaces a format
   await dialog.getByRole("radio", { name: "Radarr" }).click();
 
   const adds = dialog.getByRole("list", { name: "What the paste adds" });
+  await expect(adds.getByRole("listitem").first()).toContainText("Replaces the x265 you have.");
+  await dialog.getByRole("radio", { name: "Keep both" }).click();
   await expect(adds.getByRole("listitem")).toHaveText([
     /^x265Adds it as x265 \(2\), beside the x265 you have\./u,
     /^Remux Tier 01Adds it\.$/u,
@@ -201,7 +203,7 @@ test("a paste asks which app it was written for, then keeps or replaces a format
   await dialog.getByRole("button", { name: "Replace 1 and add 1" }).click();
   await expect(dialog).toBeHidden();
 
-  await expect(formatRow(page, "x265")).toContainText("Radarr");
+  await expect(formatRow(page, "x265")).not.toContainText("Radarr");
   await expect(formatRow(page, "x265")).toContainText(
     String.raw`matches "[xh][ .]?265|\bHEVC(\b|\d)"`,
   );

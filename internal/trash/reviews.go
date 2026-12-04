@@ -61,7 +61,7 @@ func (t *Trash) Choose(ctx context.Context, by identity.Admin, cs []Chosen, m fi
 	if err != nil {
 		return files.Impact{}, err
 	}
-	snap, err := t.Current()
+	snap, err := t.Current(ctx)
 	if err != nil {
 		return files.Impact{}, err
 	}

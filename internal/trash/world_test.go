@@ -24,6 +24,7 @@ import (
 	"github.com/jatassi/slipstream/internal/files"
 	"github.com/jatassi/slipstream/internal/formats"
 	"github.com/jatassi/slipstream/internal/grabs"
+	"github.com/jatassi/slipstream/internal/history/entry/entrytest"
 	"github.com/jatassi/slipstream/internal/identity"
 	"github.com/jatassi/slipstream/internal/imports"
 	"github.com/jatassi/slipstream/internal/indexers"
@@ -33,9 +34,11 @@ import (
 	"github.com/jatassi/slipstream/internal/role"
 	"github.com/jatassi/slipstream/internal/roots"
 	"github.com/jatassi/slipstream/internal/secret"
+	"github.com/jatassi/slipstream/internal/setting"
 	"github.com/jatassi/slipstream/internal/storage"
 	"github.com/jatassi/slipstream/internal/storage/storagetest"
 	"github.com/jatassi/slipstream/internal/targets"
+	"github.com/jatassi/slipstream/internal/tasks"
 	"github.com/jatassi/slipstream/internal/trash"
 	"github.com/jatassi/slipstream/internal/works"
 )
@@ -65,16 +68,42 @@ type discard[T any] struct{}
 
 func (discard[T]) Publish(context.Context, T) {}
 
+// idle is a Scheduler that runs nothing and keeps what it was told.
+type idle struct {
+	cadence setting.Stored[int64]
+	soon    []tasks.TaskID
+}
+
+func (i *idle) EveryIn(context.Context, storage.Reader[storage.Library], tasks.TaskID) (*int64, error) {
+	return i.cadence.Override(), nil
+}
+
+func (i *idle) SetCadence(_ context.Context, _ tasks.TaskID, v setting.Stored[int64]) error {
+	i.cadence = v
+	return nil
+}
+
+func (i *idle) Start(context.Context, tasks.Start) (tasks.Started, error) {
+	return tasks.Started{}, nil
+}
+
+func (i *idle) Soon(id tasks.TaskID) { i.soon = append(i.soon, id) }
+
 // lib is the trash API test world: a library with real formats, Targets,
 // naming and files, whose Content Type reads Radarr's data, and snap as
 // the current snapshot.
 type lib struct {
 	db      *storage.DB[storage.Library]
+	fx      *contenttypetest.Fixture
+	works   *works.Works
 	goals   *targets.Targets
 	shelf   *files.Files
+	cfg     trash.Config
 	trash   *trash.Trash
 	snap    *trash.Snapshot
 	profile targets.Profile
+	history *entrytest.Recorder
+	tasks   *idle
 }
 
 func newLib(t *testing.T) *lib {
@@ -108,8 +137,13 @@ func newLib(t *testing.T) *lib {
 	if err != nil {
 		t.Fatal(err)
 	}
-	l := &lib{db: db, goals: goals, shelf: shelf, snap: bundled(t)}
-	l.trash = trash.New(trash.Config{Library: db, Files: shelf, Naming: names, Types: types, Current: func() (*trash.Snapshot, error) { return l.snap, nil }})
+	rec, kept := entrytest.New("trash", trash.Entries())
+	l := &lib{db: db, fx: fx, works: w, goals: goals, shelf: shelf, snap: bundled(t), history: kept, tasks: &idle{}}
+	l.cfg = trash.Config{
+		Library: db, Files: shelf, Naming: names, Types: types, Current: func() (*trash.Snapshot, error) { return l.snap, nil },
+		Tasks: l.tasks, History: rec, Changed: discard[trash.Changed]{},
+	}
+	l.trash = trash.New(l.cfg)
 	ps := must(goals.ListProfiles(t.Context(), identity.Admin{}))(t)
 	l.profile = ps[slices.IndexFunc(ps, func(p targets.Profile) bool { return p.Default })]
 	return l

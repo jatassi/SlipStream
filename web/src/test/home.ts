@@ -109,7 +109,7 @@ export function summaryOf({
 } = {}): HomeSummary {
   return {
     jobs: { rows: jobs, moving },
-    needsYou: { rows: needs, moves: [], failed, waiting },
+    needsYou: { rows: needs, moves: [], failed, waiting, trash: null },
     recent: { rows: arrivals, today },
     relay: null,
   };

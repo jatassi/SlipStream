@@ -1,38 +1,32 @@
-import { Link } from "@tanstack/react-router";
-
-import type { FormatsCustomFormat, FormatsSchema } from "../api/gen/model";
-import { Chip } from "../ui/chip";
-import { SignalChip } from "../ui/signal-chip";
+import type { FormatsCustomFormat, FormatsSchema, TrashMark } from "../api/gen/model";
+import { useTrackedActions } from "../trash/actions";
+import { useMarks } from "../trash/marks";
 import { type Column, Table } from "../ui/table";
 import { matchSentence } from "./condition-words";
 import { conditionsOf, kindsIn } from "./draft";
 import { FormatMenu } from "./format-actions";
-import { appWords } from "./paste-words";
-
-function NameCell({ format }: { format: FormatsCustomFormat }) {
-  return (
-    <span className="flex flex-wrap items-center gap-2">
-      <Link
-        to="/settings/custom-formats/$formatId"
-        params={{ formatId: format.id }}
-        className="font-strong hover:underline"
-      >
-        {format.name}
-      </Link>
-      {format.dialect !== "slipstream" && <Chip>{appWords[format.dialect]}</Chip>}
-      {format.slowReleases > 0 && <SignalChip kind="warn">Slow pattern</SignalChip>}
-    </span>
-  );
-}
+import { NameCell } from "./name-cell";
+import { appBeside } from "./paste-words";
 
 const scoredByOf = (format: FormatsCustomFormat): string =>
   format.scoredBy.length === 0 ? "None" : format.scoredBy.map((target) => target.name).join(", ");
 
+type Marked = {
+  readonly app: (format: FormatsCustomFormat) => string | undefined;
+  readonly mark: (format: FormatsCustomFormat) => TrashMark | undefined;
+  readonly own: (mark: TrashMark) => void;
+};
+
 function columnsOf(
   schema: FormatsSchema,
+  { app, mark, own }: Marked,
 ): readonly [Column<FormatsCustomFormat>, ...Column<FormatsCustomFormat>[]] {
   return [
-    { id: "name", header: "Name", cell: (format) => <NameCell format={format} /> },
+    {
+      id: "name",
+      header: "Name",
+      cell: (format) => <NameCell format={format} app={app(format)} mark={mark(format)} />,
+    },
     {
       id: "matches",
       header: "Matches",
@@ -47,11 +41,12 @@ function columnsOf(
       id: "actions",
       header: "Actions",
       align: "end",
-      cell: (format) => <FormatMenu format={format} />,
+      cell: (format) => <FormatMenu format={format} mark={mark(format)} onOwn={own} />,
     },
   ];
 }
 
+/** Every Custom Format, with its app beside a name both apps have and its TRaSH Guides marks. */
 export function FormatsList({
   formats,
   schema,
@@ -59,15 +54,25 @@ export function FormatsList({
   formats: readonly FormatsCustomFormat[];
   schema: FormatsSchema;
 }) {
+  const marks = useMarks();
+  const { own, dialogs } = useTrackedActions();
+  const marked: Marked = {
+    app: appBeside(formats),
+    mark: (format) => marks.find((one) => one.formatId === format.id),
+    own,
+  };
   return (
-    <Table
-      label="Custom Formats"
-      columns={columnsOf(schema)}
-      rows={formats}
-      rowKey={(format) => format.id}
-      lines={2}
-      stackBelow={560}
-      tone={(format) => (format.slowReleases > 0 ? "warn" : undefined)}
-    />
+    <>
+      <Table
+        label="Custom Formats"
+        columns={columnsOf(schema, marked)}
+        rows={formats}
+        rowKey={(format) => format.id}
+        lines={2}
+        stackBelow={560}
+        tone={(format) => (format.slowReleases > 0 ? "warn" : undefined)}
+      />
+      {dialogs}
+    </>
   );
 }

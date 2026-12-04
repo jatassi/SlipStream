@@ -27,3 +27,18 @@ SELECT * FROM trash_state WHERE id = 1;
 -- name: PutCommit :exec
 INSERT INTO trash_state (id, "commit", committed_at, announced) VALUES (1, sqlc.arg(commit), sqlc.arg(committed_at), '[]')
 ON CONFLICT (id) DO UPDATE SET "commit" = excluded."commit", committed_at = excluded.committed_at;
+
+-- name: GetSettings :one
+SELECT * FROM trash_settings WHERE id = 1;
+
+-- name: SetTake :exec
+UPDATE trash_settings SET take = sqlc.narg(take) WHERE id = 1;
+
+-- name: PutChecked :exec
+UPDATE trash_state SET checked_at = sqlc.arg(checked_at), etag = sqlc.narg(etag), failure = NULL WHERE id = 1;
+
+-- name: PutFailure :exec
+UPDATE trash_state SET failure = sqlc.arg(failure) WHERE id = 1;
+
+-- name: PutAnnounced :exec
+UPDATE trash_state SET announced = sqlc.arg(announced) WHERE id = 1;

@@ -10,6 +10,7 @@ import (
 
 	"github.com/jatassi/slipstream/internal/api"
 	"github.com/jatassi/slipstream/internal/naming"
+	"github.com/jatassi/slipstream/internal/settingapi"
 	"github.com/jatassi/slipstream/internal/storage"
 	"github.com/jatassi/slipstream/internal/targets"
 	"github.com/jatassi/slipstream/internal/targetsapi"
@@ -40,6 +41,8 @@ var (
 	trackingNotFound = api.NewCode(http.StatusNotFound, "tracking_not_found", "Nothing from TRaSH Guides has that id")
 	choiceRefused    = api.NewCode(http.StatusUnprocessableEntity, "trash_choice_refused", "That choice doesn't fit what is waiting")
 	namesRefused     = api.NewCode(http.StatusUnprocessableEntity, "naming_template_refused", "A naming setting has a problem")
+	checkOff         = api.NewCode(http.StatusConflict, "trash_check_off", "The TRaSH Guides check isn't listed")
+	checkRunning     = api.NewCode(http.StatusConflict, "trash_check_running", "The TRaSH Guides check is already running")
 )
 
 // saveErrors are the codes every save may be refused with.
@@ -53,9 +56,27 @@ func Routes(r *api.Router, g Guides) {
 		ID:      "getTrashGuides",
 		Method:  http.MethodGet,
 		Path:    "/trash-guides",
-		Summary: "Read where the library stands against TRaSH Guides: the snapshot it follows, what it tracks and what waits for the Admin",
+		Summary: "Read where the library stands against TRaSH Guides: the snapshot it follows, the latest check, what it tracks, what waits for the Admin and the section's settings",
 		Status:  http.StatusOK,
 	}, h.status)
+
+	api.Register(o, api.Admin, api.Op{
+		ID:      "updateTrashSettings",
+		Method:  http.MethodPatch,
+		Path:    "/trash-guides/settings",
+		Summary: "Change the TRaSH Guides settings by key, all or none",
+		Status:  http.StatusOK,
+		Errors:  []*api.Code{settingapi.ErrOutOfRange, settingapi.ErrUnknown},
+	}, h.updateSettings)
+
+	api.Register(o, api.Admin, api.Op{
+		ID:      "checkTrashGuides",
+		Method:  http.MethodPost,
+		Path:    "/trash-guides/check",
+		Summary: "Run the TRaSH Guides check now",
+		Status:  http.StatusAccepted,
+		Errors:  []*api.Code{checkOff, checkRunning},
+	}, h.check)
 
 	api.Register(o, api.Admin, api.Op{
 		ID:      "listTrashQualityProfiles",

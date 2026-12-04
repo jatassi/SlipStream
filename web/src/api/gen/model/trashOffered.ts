@@ -17,6 +17,8 @@ export interface TrashOffered {
   name: string;
   /** The quality profile first-run setup picks for the app */
   recommended: boolean;
+  /** The score set its Target reads each Custom Format's score from, such as default or sqp-1-1080p */
+  scoreSet: string;
   /** The name its Target takes among the Targets there are */
   targetName: string;
   /** Its Target's qualities, best tier first */

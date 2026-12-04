@@ -90,6 +90,15 @@ test.each([
   },
 );
 
+test("Needs you lines the changes from TRaSH Guides waiting, linking to the TRaSH Guides section", async () => {
+  const words = "3 changes from TRaSH Guides need your review.";
+  const summary = summaryOf();
+  renderHome({ ...summary, needsYou: { ...summary.needsYou, trash: { waiting: 3, words } } });
+  await expect
+    .element(region("Needs you").getByRole("link", { name: words }))
+    .toHaveAttribute("href", "/settings/trash-guides");
+});
+
 test("each empty section shows no rows, and Downloading is left out with no Downloading Node", async () => {
   renderApp({ path: "/", handlers: homeServer(summaryOf()).handlers });
   await expect.element(region("Recent")).toMatchTextContent("90 days");

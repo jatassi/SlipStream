@@ -33,8 +33,19 @@ func (q *Queries) DeleteTracking(ctx context.Context, id TrackingID) (int64, err
 	return result.RowsAffected()
 }
 
+const getSettings = `-- name: GetSettings :one
+SELECT id, take FROM trash_settings WHERE id = 1
+`
+
+func (q *Queries) GetSettings(ctx context.Context) (TrashSetting, error) {
+	row := q.db.QueryRowContext(ctx, getSettings)
+	var i TrashSetting
+	err := row.Scan(&i.ID, &i.Take)
+	return i, err
+}
+
 const getState = `-- name: GetState :one
-SELECT id, "commit", committed_at, checked_at, etag, announced FROM trash_state WHERE id = 1
+SELECT id, "commit", committed_at, checked_at, etag, announced, failure FROM trash_state WHERE id = 1
 `
 
 func (q *Queries) GetState(ctx context.Context) (TrashState, error) {
@@ -47,6 +58,7 @@ func (q *Queries) GetState(ctx context.Context) (TrashState, error) {
 		&i.CheckedAt,
 		&i.Etag,
 		&i.Announced,
+		&i.Failure,
 	)
 	return i, err
 }
@@ -125,6 +137,29 @@ func (q *Queries) ListTrackings(ctx context.Context) ([]TrashTracking, error) {
 	return items, nil
 }
 
+const putAnnounced = `-- name: PutAnnounced :exec
+UPDATE trash_state SET announced = ?1 WHERE id = 1
+`
+
+func (q *Queries) PutAnnounced(ctx context.Context, announced string) error {
+	_, err := q.db.ExecContext(ctx, putAnnounced, announced)
+	return err
+}
+
+const putChecked = `-- name: PutChecked :exec
+UPDATE trash_state SET checked_at = ?1, etag = ?2, failure = NULL WHERE id = 1
+`
+
+type PutCheckedParams struct {
+	CheckedAt storage.Time
+	Etag      *string
+}
+
+func (q *Queries) PutChecked(ctx context.Context, arg PutCheckedParams) error {
+	_, err := q.db.ExecContext(ctx, putChecked, arg.CheckedAt, arg.Etag)
+	return err
+}
+
 const putCommit = `-- name: PutCommit :exec
 INSERT INTO trash_state (id, "commit", committed_at, announced) VALUES (1, ?1, ?2, '[]')
 ON CONFLICT (id) DO UPDATE SET "commit" = excluded."commit", committed_at = excluded.committed_at
@@ -137,6 +172,15 @@ type PutCommitParams struct {
 
 func (q *Queries) PutCommit(ctx context.Context, arg PutCommitParams) error {
 	_, err := q.db.ExecContext(ctx, putCommit, arg.Commit, arg.CommittedAt)
+	return err
+}
+
+const putFailure = `-- name: PutFailure :exec
+UPDATE trash_state SET failure = ?1 WHERE id = 1
+`
+
+func (q *Queries) PutFailure(ctx context.Context, failure *string) error {
+	_, err := q.db.ExecContext(ctx, putFailure, failure)
 	return err
 }
 
@@ -204,5 +248,14 @@ func (q *Queries) PutTracking(ctx context.Context, arg PutTrackingParams) error 
 		arg.Removed,
 		arg.Pick,
 	)
+	return err
+}
+
+const setTake = `-- name: SetTake :exec
+UPDATE trash_settings SET take = ?1 WHERE id = 1
+`
+
+func (q *Queries) SetTake(ctx context.Context, take *string) error {
+	_, err := q.db.ExecContext(ctx, setTake, take)
 	return err
 }

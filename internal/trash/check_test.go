@@ -303,6 +303,33 @@ func TestAddingAdoptsAndRefuses(t *testing.T) {
 	}
 }
 
+// TestKeepingAFormatAsMyOwnStopsTrackingItsScores: a format adopted by
+// name and then kept as the Admin's own leaves no score of it tracked on
+// the Target, so a score TRaSH Guides changes later neither applies nor
+// waits, and the Target reads no field changed here.
+func TestKeepingAFormatAsMyOwnStopsTrackingItsScores(t *testing.T) {
+	l := newLib(t)
+	_, b := scored(t, l)
+	fs, _ := bundleFiles(t)
+	named := must(formats.Paste(fs[formatFile(t, fs, b.TrashID)]))(t)[0]
+	named.ID, named.Source = targets.NewFormatID(), nil
+	l.change(t, targets.AddFormats{Dialect: formats.Radarr, Add: []formats.Format{named}})
+	added := l.add(t, trash.Recommended(trash.Radarr))
+	was := l.target(t, added.ID).Scores.Formats[named.ID]
+	l.choose(t, trash.Chosen{Tracking: l.mark(t, named.Name).Tracking.ID, Choice: trash.Own})
+	if m := l.mark(t, added.Name); len(m.ChangedHere) != 0 {
+		t.Fatalf("after Keep as my own the Target is changed here at %v, want nothing", m.ChangedHere)
+	}
+	l.snap = edited(t, func(fs map[string][]byte) { setScore(t, fs, b.TrashID, was+7) })
+	l.check(t)
+	if got := l.target(t, added.ID).Scores.Formats[named.ID]; got != was {
+		t.Fatalf("a check moved the kept format's score from %d to %d", was, got)
+	}
+	if m := l.mark(t, added.Name); len(m.Waiting) != 0 || len(m.ChangedHere) != 0 {
+		t.Fatalf("the Target waits for %+v and is changed here at %v, want neither", m.Waiting, m.ChangedHere)
+	}
+}
+
 // TestFirstRunSwapsTheStarter: first-run setup's TRaSH Guides step takes
 // the starter Target out of the default Profile, deletes it and its name,
 // and adds the recommended Target with TRaSH Guides' file names.
@@ -329,5 +356,32 @@ func TestFirstRunSwapsTheStarter(t *testing.T) {
 	}
 	if got := l.templates(t)["file.standard"]; !strings.Contains(got, "tmdb-") {
 		t.Fatalf("first-run setup left the file name %q", got)
+	}
+}
+
+// TestANewChoiceInAPickedGroupIsListed: a format TRaSH Guides adds,
+// unticked, to a group the Target picked is listed on the Target as a new
+// choice, beside the score set its quality profile reads.
+func TestANewChoiceInAPickedGroupIsListed(t *testing.T) {
+	l := newLib(t)
+	added := l.add(t, trash.Recommended(trash.Radarr))
+	l.snap = edited(t, func(fs map[string][]byte) {
+		var hfr any
+		editJSON(t, fs, "docs/json/radarr/cf-groups/optional-miscellaneous.json", func(m map[string]any) {
+			cfs, _ := m["custom_formats"].([]any)
+			for _, cf := range cfs {
+				if f, _ := cf.(map[string]any); f["name"] == "HFR" {
+					hfr = f
+				}
+			}
+		})
+		editJSON(t, fs, "docs/json/radarr/cf-groups/optional-golden-rule-hd.json", func(m map[string]any) {
+			cfs, _ := m["custom_formats"].([]any)
+			m["custom_formats"] = append(cfs, hfr)
+		})
+	})
+	m := l.mark(t, added.Name)
+	if len(m.NewChoices) != 1 || m.NewChoices[0].Format.Name != "HFR" || m.ScoreSet != "default" {
+		t.Fatalf("the Target lists new choices %+v in score set %q, want HFR in default", m.NewChoices, m.ScoreSet)
 	}
 }

@@ -3,6 +3,7 @@ import {
   getListNamingSuspenseQueryOptions,
   getListNamingTokensSuspenseQueryOptions,
 } from "../api/gen/query/naming/naming";
+import { getGetTrashGuidesSuspenseQueryOptions } from "../api/gen/query/trash/trash";
 import { getListContentTypesSuspenseQueryOptions } from "../api/gen/query/works/works";
 import { ensureQuery, freshQuery } from "../api/query-client";
 import type { SettingsSection } from "../settings/section";
@@ -16,6 +17,7 @@ export const namingSection: SettingsSection = {
       ensureQuery(queryClient, getListContentTypesSuspenseQueryOptions()),
       freshQuery(queryClient, getListNamingSuspenseQueryOptions()),
       freshQuery(queryClient, getCountUnmatchedSuspenseQueryOptions()),
+      freshQuery(queryClient, getGetTrashGuidesSuspenseQueryOptions()),
     ]);
     await Promise.all(
       namedTypes(contentTypes, naming).map(({ type }) =>

@@ -15,13 +15,16 @@ const everyTarget = everyPath(/^\/api\/v1\/targets\/[^/]+$/u);
 const everyProfile = everyPath(/^\/api\/v1\/profiles\/[^/]+$/u);
 const everyFormat = everyPath(/^\/api\/v1\/custom-formats\/(?!schema$)[^/]+$/u);
 const everyWorksWants = everyPath(/^\/api\/v1\/works\/[^/]+\/wants$/u);
+const everyTrash = everyPath(/^\/api\/v1\/trash-guides(?:\/|$)/u);
 
 // Past this many Works a change reads the whole Library once instead of row by row.
 const widestSplice = 1000;
 
 /**
  * A change to Targets, Profiles, cuts or Custom Formats. The Works it names may have a new
- * Profile and files that fill other cells, or none.
+ * Profile and files that fill other cells, or none. What follows TRaSH Guides reads its
+ * "Changed here" fields from them, and every TRaSH Guides save is such a change. A check, a download or a
+ * settings change reads the section again.
  */
 export const targetsEffects = {
   "targets.changed": ({ workIds }, { queryClient, refresh }) => {
@@ -43,5 +46,9 @@ export const targetsEffects = {
     refresh(everyFormat);
     refresh(everyWorksWants);
     refresh(everyWorksCells);
+    refresh(everyTrash);
   },
-} satisfies Pick<LiveEffects, "targets.changed">;
+  "trash.changed": (_data, { refresh }) => {
+    refresh(everyTrash);
+  },
+} satisfies Pick<LiveEffects, "targets.changed" | "trash.changed">;

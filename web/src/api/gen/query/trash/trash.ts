@@ -24,6 +24,11 @@ import type {
   AddTrashTarget500,
   AddTrashTarget503,
   AddTrashTargetParams,
+  CheckTrashGuides401,
+  CheckTrashGuides403,
+  CheckTrashGuides409,
+  CheckTrashGuides500,
+  CheckTrashGuides503,
   ChooseInputBody,
   ChooseTrashReviews401,
   ChooseTrashReviews403,
@@ -73,6 +78,7 @@ import type {
   SetTrashFileNames500,
   SetTrashFileNames503,
   SetTrashFileNamesParams,
+  SettingsInputBody,
   StopTrashTracking401,
   StopTrashTracking403,
   StopTrashTracking404,
@@ -80,6 +86,7 @@ import type {
   StopTrashTracking422,
   StopTrashTracking500,
   StopTrashTracking503,
+  TrashCheckStarted,
   TrashChosen,
   TrashFileNamesSet,
   TrashFirstRunSaved,
@@ -88,6 +95,12 @@ import type {
   TrashStatus,
   TrashTargetAdded,
   TrashTrackingList,
+  UpdateTrashSettings401,
+  UpdateTrashSettings403,
+  UpdateTrashSettings409,
+  UpdateTrashSettings422,
+  UpdateTrashSettings500,
+  UpdateTrashSettings503,
 } from "../../model";
 
 import { apiFetch } from "../../../fetch.ts";
@@ -115,7 +128,7 @@ export const getGetTrashGuidesUrl = () => {
 };
 
 /**
- * @summary Read where the library stands against TRaSH Guides: the snapshot it follows, what it tracks and what waits for the Admin
+ * @summary Read where the library stands against TRaSH Guides: the snapshot it follows, the latest check, what it tracks, what waits for the Admin and the section's settings
  */
 export const getTrashGuides = async (
   options?: Parameters<typeof apiFetch>[1],
@@ -225,7 +238,7 @@ export function useGetTrashGuidesSuspense<
   queryClient?: QueryClient,
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * @summary Read where the library stands against TRaSH Guides: the snapshot it follows, what it tracks and what waits for the Admin
+ * @summary Read where the library stands against TRaSH Guides: the snapshot it follows, the latest check, what it tracks, what waits for the Admin and the section's settings
  */
 
 export function useGetTrashGuidesSuspense<
@@ -256,6 +269,94 @@ export function useGetTrashGuidesSuspense<
   return withQueryKey(query, queryOptions.queryKey);
 }
 
+export const getCheckTrashGuidesUrl = () => {
+  return `/api/v1/trash-guides/check`;
+};
+
+/**
+ * @summary Run the TRaSH Guides check now
+ */
+export const checkTrashGuides = async (
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<TrashCheckStarted> => {
+  return apiFetch<TrashCheckStarted>(getCheckTrashGuidesUrl(), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getCheckTrashGuidesMutationKey = () => ["checkTrashGuides"] as const;
+
+export const getCheckTrashGuidesMutationOptions = <
+  TError = ErrorType<
+    | CheckTrashGuides401
+    | CheckTrashGuides403
+    | CheckTrashGuides409
+    | CheckTrashGuides500
+    | CheckTrashGuides503
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof checkTrashGuides>>,
+    TError,
+    void,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<Awaited<ReturnType<typeof checkTrashGuides>>, TError, void, TContext> => {
+  const mutationKey = getCheckTrashGuidesMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<Awaited<ReturnType<typeof checkTrashGuides>>, void> = () => {
+    return checkTrashGuides(requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CheckTrashGuidesMutationResult = NonNullable<
+  Awaited<ReturnType<typeof checkTrashGuides>>
+>;
+
+export type CheckTrashGuidesMutationError = ErrorType<
+  | CheckTrashGuides401
+  | CheckTrashGuides403
+  | CheckTrashGuides409
+  | CheckTrashGuides500
+  | CheckTrashGuides503
+>;
+
+/**
+ * @summary Run the TRaSH Guides check now
+ */
+export const useCheckTrashGuides = <
+  TError = ErrorType<
+    | CheckTrashGuides401
+    | CheckTrashGuides403
+    | CheckTrashGuides409
+    | CheckTrashGuides500
+    | CheckTrashGuides503
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof checkTrashGuides>>,
+      TError,
+      void,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<Awaited<ReturnType<typeof checkTrashGuides>>, TError, void, TContext> => {
+  return useMutation(getCheckTrashGuidesMutationOptions(options), queryClient);
+};
 export const getSetTrashFileNamesUrl = (params?: SetTrashFileNamesParams) => {
   const normalizedParams = new URLSearchParams();
 
@@ -1022,6 +1123,135 @@ export const useChooseTrashReviews = <
   TContext
 > => {
   return useMutation(getChooseTrashReviewsMutationOptions(options), queryClient);
+};
+export const getUpdateTrashSettingsUrl = () => {
+  return `/api/v1/trash-guides/settings`;
+};
+
+/**
+ * @summary Change the TRaSH Guides settings by key, all or none
+ */
+export const updateTrashSettings = async (
+  settingsInputBody: SettingsInputBody,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<TrashStatus> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  return apiFetch<TrashStatus>(getUpdateTrashSettingsUrl(), {
+    ...options,
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(settingsInputBody),
+  });
+};
+
+export const getUpdateTrashSettingsMutationKey = () => ["updateTrashSettings"] as const;
+
+export const getUpdateTrashSettingsMutationOptions = <
+  TError = ErrorType<
+    | UpdateTrashSettings401
+    | UpdateTrashSettings403
+    | UpdateTrashSettings409
+    | UpdateTrashSettings422
+    | UpdateTrashSettings500
+    | UpdateTrashSettings503
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateTrashSettings>>,
+    TError,
+    UpdateTrashSettingsMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateTrashSettings>>,
+  TError,
+  UpdateTrashSettingsMutationVariables,
+  TContext
+> => {
+  const mutationKey = getUpdateTrashSettingsMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateTrashSettings>>,
+    UpdateTrashSettingsMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return updateTrashSettings(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateTrashSettingsMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateTrashSettings>>
+>;
+export type UpdateTrashSettingsMutationBody = SettingsInputBody;
+export type UpdateTrashSettingsMutationError = ErrorType<
+  | UpdateTrashSettings401
+  | UpdateTrashSettings403
+  | UpdateTrashSettings409
+  | UpdateTrashSettings422
+  | UpdateTrashSettings500
+  | UpdateTrashSettings503
+>;
+export type UpdateTrashSettingsMutationVariables = { data: SettingsInputBody };
+
+/**
+ * @summary Change the TRaSH Guides settings by key, all or none
+ */
+export const useUpdateTrashSettings = <
+  TError = ErrorType<
+    | UpdateTrashSettings401
+    | UpdateTrashSettings403
+    | UpdateTrashSettings409
+    | UpdateTrashSettings422
+    | UpdateTrashSettings500
+    | UpdateTrashSettings503
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof updateTrashSettings>>,
+      TError,
+      UpdateTrashSettingsMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof updateTrashSettings>>,
+  TError,
+  UpdateTrashSettingsMutationVariables,
+  TContext
+> => {
+  return useMutation(getUpdateTrashSettingsMutationOptions(options), queryClient);
 };
 export const getAddTrashTargetUrl = (params?: AddTrashTargetParams) => {
   const normalizedParams = new URLSearchParams();

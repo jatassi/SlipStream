@@ -10,7 +10,9 @@ import (
 
 	"github.com/jatassi/slipstream/internal/files"
 	"github.com/jatassi/slipstream/internal/formats"
+	"github.com/jatassi/slipstream/internal/history/entry"
 	"github.com/jatassi/slipstream/internal/identity"
+	"github.com/jatassi/slipstream/internal/storage"
 	"github.com/jatassi/slipstream/internal/targets"
 	"github.com/jatassi/slipstream/internal/works"
 )
@@ -33,6 +35,8 @@ type Adding struct {
 type Added struct {
 	ID   targets.TargetID
 	Name string
+	// from is the name of the quality profile it was added from.
+	from string
 }
 
 // TrackedError is a quality profile already added, as the Target Name.
@@ -59,7 +63,7 @@ func (t *Trash) AddTarget(ctx context.Context, by identity.Admin, a Adding, m fi
 	if err != nil {
 		return Added{}, files.Impact{}, err
 	}
-	snap, err := t.Current()
+	snap, err := t.Current(ctx)
 	if err != nil {
 		return Added{}, files.Impact{}, err
 	}
@@ -77,8 +81,30 @@ func (t *Trash) AddTarget(ctx context.Context, by identity.Admin, a Adding, m fi
 	if err != nil {
 		return Added{}, files.Impact{}, err
 	}
-	impact, err := t.Save(ctx, by, p.plan, m, nil)
+	impact, err := t.Save(ctx, by, p.plan, t.recordingAdded(m, by, []Added{added}), nil)
 	return added, impact, err
+}
+
+// recordingAdded is m recording, in its Write, each Target of added as
+// added from TRaSH Guides by by.
+func (t *Trash) recordingAdded(m files.Mode, by identity.Admin, added []Added) files.Mode {
+	m.Also = func(ctx context.Context, tx *storage.Tx[storage.Library]) error {
+		for _, a := range added {
+			if err := AddedRow.Record(ctx, tx, t.cfg.History, AddedFacts{Target: a.Name, QualityProfile: a.from, By: actorOf(by)}); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+	return m
+}
+
+func actorOf(by identity.Admin) entry.Actor {
+	a, ok := by.Account()
+	if !ok {
+		return entry.Actor{APIKey: true}
+	}
+	return entry.Actor{Name: a.Profile().DisplayName}
 }
 
 func (w world) names() []string {
@@ -125,7 +151,7 @@ func (p *planner) addTarget(a Adding, taken []string) (Added, error) {
 	for id, n := range theirs.Scores {
 		spec.Scores.Formats[p.ids[a.App][id]] = n
 	}
-	added := Added{ID: targets.NewTargetID(), Name: spec.Name}
+	added := Added{ID: targets.NewTargetID(), Name: spec.Name, from: theirs.QualityProfile.Name}
 	s.Guide.CreateTargets = append(s.Guide.CreateTargets, targets.GuideTarget{ID: added.ID, Spec: spec})
 	for _, profile := range a.Profiles {
 		s.Guide.Enter = append(s.Guide.Enter, targets.Placement{Profile: profile, Target: added.ID})
@@ -180,13 +206,14 @@ type FirstRunRow struct {
 // deletes it if no Profile still holds it, adds each row's Target with
 // TRaSH Guides' default groups to its type's default Profile, and sets
 // TRaSH Guides' file names for names on every type a row names, unless
-// names is nil.
+// names is nil. Then it runs the check, which applies anything newer than
+// the snapshot it read.
 func (t *Trash) FirstRun(ctx context.Context, by identity.Admin, rows []FirstRunRow, names *Variant, m files.Mode) ([]Added, files.Impact, error) {
 	w, err := t.read(ctx)
 	if err != nil {
 		return nil, files.Impact{}, err
 	}
-	snap, err := t.Current()
+	snap, err := t.Current(ctx)
 	if err != nil {
 		return nil, files.Impact{}, err
 	}
@@ -195,8 +222,12 @@ func (t *Trash) FirstRun(ctx context.Context, by identity.Admin, rows []FirstRun
 	if err != nil {
 		return nil, files.Impact{}, err
 	}
-	impact, err := t.Save(ctx, by, p.plan, m, nil)
-	return out, impact, err
+	impact, err := t.Save(ctx, by, p.plan, t.recordingAdded(m, by, out), nil)
+	if err != nil || m.Preview {
+		return out, impact, err
+	}
+	t.cfg.Tasks.Soon(TaskID)
+	return out, impact, nil
 }
 
 func (p *planner) firstRun(t *Trash, rows []FirstRunRow, names *Variant) ([]Added, error) {

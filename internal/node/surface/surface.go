@@ -79,6 +79,7 @@ import (
 	"github.com/jatassi/slipstream/internal/trackersapi"
 	"github.com/jatassi/slipstream/internal/transfers"
 	"github.com/jatassi/slipstream/internal/transfersapi"
+	"github.com/jatassi/slipstream/internal/trash"
 	"github.com/jatassi/slipstream/internal/trashapi"
 	"github.com/jatassi/slipstream/internal/updates"
 	"github.com/jatassi/slipstream/internal/updatesapi"
@@ -116,6 +117,7 @@ var Events = []live.Event{
 	files.ChangedEvent,
 	files.MovedEvent,
 	naming.ChangedEvent,
+	trash.ChangedEvent,
 	imports.ChangedEvent,
 	moves.ChangedEvent,
 	grabs.ChangedEvent,

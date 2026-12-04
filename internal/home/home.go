@@ -40,6 +40,8 @@ type Config struct {
 	Files   *files.Files
 	Clients *downloadclients.Clients
 	Changed Publisher[SettingsChanged]
+	// TRaSH counts the changes from TRaSH Guides waiting for the Admin.
+	TRaSH func(ctx context.Context, r storage.Reader[file]) (int, error)
 	// Relay is the Relay Node while its Nodes item is raised, false
 	// otherwise. It must not block.
 	Relay func() (RelayOutage, bool)

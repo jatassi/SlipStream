@@ -50,10 +50,11 @@ export const ListHistoryQueryParams = zod.object({
         "conversions",
         "requests",
         "updates",
+        "trash",
       ]),
     )
     .nullish()
-    .describe("Only these groups; left out, all ten"),
+    .describe("Only these groups; left out, all eleven"),
   kinds: zod
     .array(zod.string())
     .nullish()

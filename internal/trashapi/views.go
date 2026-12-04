@@ -3,11 +3,14 @@ package trashapi
 import (
 	"context"
 	"encoding/json"
+	"maps"
+	"slices"
 	"time"
 
 	"github.com/jatassi/slipstream/internal/api"
 	"github.com/jatassi/slipstream/internal/identity"
 	"github.com/jatassi/slipstream/internal/release"
+	"github.com/jatassi/slipstream/internal/settingapi"
 	"github.com/jatassi/slipstream/internal/trash"
 )
 
@@ -18,13 +21,23 @@ type tracked struct {
 }
 
 type status struct {
-	Commit      string     `json:"commit" doc:"The TRaSH Guides commit the library follows; empty before anything came from TRaSH Guides"`
-	Date        *time.Time `json:"date" doc:"The commit's date; null before anything came from TRaSH Guides"`
-	CheckedAt   *time.Time `json:"checkedAt" doc:"When SlipStream last checked TRaSH Guides; null before a check"`
-	Tracked     tracked    `json:"tracked" doc:"How many things of each kind follow TRaSH Guides"`
-	Reviews     int        `json:"reviews" minimum:"0" doc:"Changes from TRaSH Guides waiting for the Admin"`
-	ChangedHere int        `json:"changedHere" minimum:"0" doc:"Fields of tracked things the Admin changed"`
-	Missing     []string   `json:"missing" nullable:"false" doc:"The enabled Content Types that read TRaSH Guides' data with no Target from TRaSH Guides, in id order"`
+	Commit      string                        `json:"commit" doc:"The TRaSH Guides commit the library follows; empty before anything came from TRaSH Guides"`
+	Date        *time.Time                    `json:"date" doc:"The commit's date; null before anything came from TRaSH Guides"`
+	CheckedAt   *time.Time                    `json:"checkedAt" doc:"When the last download from GitHub succeeded; null before one"`
+	Failure     *string                       `json:"failure" doc:"Why the latest download from GitHub failed, in words; null when it worked"`
+	Behind      bool                          `json:"behind" doc:"The library follows a snapshot this server doesn't hold, as after a restore onto a new machine; nothing is compared until a download reads it"`
+	Tracked     tracked                       `json:"tracked" doc:"How many things of each kind follow TRaSH Guides"`
+	Reviews     int                           `json:"reviews" minimum:"0" doc:"Changes from TRaSH Guides waiting for the Admin"`
+	ChangedHere int                           `json:"changedHere" minimum:"0" doc:"Fields of tracked things the Admin changed"`
+	Missing     []string                      `json:"missing" nullable:"false" doc:"The enabled Content Types that read TRaSH Guides' data with no Target from TRaSH Guides, in id order"`
+	Apps        []typeApp                     `json:"apps" nullable:"false" doc:"The app whose TRaSH Guides data each enabled Content Type reads, in id order"`
+	NewChoices  int                           `json:"newChoices" minimum:"0" doc:"Custom Formats the Targets' picked groups newly offer that TRaSH Guides doesn't tick, which each Target's tracking lists"`
+	Settings    []api.OneOf[settingapi.Field] `json:"settings" nullable:"false" doc:"Changes from TRaSH Guides, then how often the check runs"`
+}
+
+type typeApp struct {
+	ContentType string `json:"contentType"`
+	App         string `json:"app" enum:"radarr,sonarr"`
 }
 
 type statusOutput struct{ Body status }
@@ -37,16 +50,30 @@ func optionalTime(t time.Time) *time.Time {
 }
 
 func (h handlers) status(ctx context.Context, _ identity.Admin, _ *struct{}) (*statusOutput, error) {
-	s, err := open(h.guides).Status(ctx)
+	t := open(h.guides)
+	s, err := t.Status(ctx)
+	if err != nil {
+		return nil, err
+	}
+	fields, err := t.Settings().Fields(ctx)
 	if err != nil {
 		return nil, err
 	}
 	out := status{
-		Commit: s.Commit, Date: optionalTime(s.Date), CheckedAt: optionalTime(s.CheckedAt),
+		Commit: s.Commit, Date: optionalTime(s.Date), CheckedAt: optionalTime(s.CheckedAt), Behind: s.Behind,
+		Settings:    settingapi.FieldsOf(fields),
 		Tracked:     tracked{Formats: s.Tracked[trash.FormatKind], Targets: s.Tracked[trash.TargetKind], FileNames: s.Tracked[trash.NamingKind]},
 		Reviews:     s.Reviews,
 		ChangedHere: s.ChangedHere,
 		Missing:     []string{},
+		Apps:        []typeApp{},
+		NewChoices:  s.NewChoices,
+	}
+	for _, ct := range slices.Sorted(maps.Keys(s.Apps)) {
+		out.Apps = append(out.Apps, typeApp{ContentType: string(ct), App: string(s.Apps[ct])})
+	}
+	if s.Failure != "" {
+		out.Failure = &s.Failure
 	}
 	for _, ct := range s.Missing {
 		out.Missing = append(out.Missing, string(ct))
@@ -87,6 +114,7 @@ type offered struct {
 	Name        string                  `json:"name" doc:"TRaSH Guides' name for it"`
 	TargetName  string                  `json:"targetName" doc:"The name its Target takes among the Targets there are"`
 	Recommended bool                    `json:"recommended" doc:"The quality profile first-run setup picks for the app"`
+	ScoreSet    string                  `json:"scoreSet" doc:"The score set its Target reads each Custom Format's score from, such as default or sqp-1-1080p"`
 	Tiers       [][]string              `json:"tiers" nullable:"false" doc:"Its Target's qualities, best tier first"`
 	Cutoff      string                  `json:"cutoff"`
 	Formats     int                     `json:"formats" minimum:"0" doc:"The Custom Formats its Target needs under TRaSH Guides' picks"`
@@ -120,7 +148,7 @@ func qualities(qs []release.Quality) []string {
 func offeredOf(o trash.Offered, g *trash.Guide) offered {
 	t := o.Target
 	out := offered{
-		TrashID: t.QualityProfile.TrashID, Name: t.QualityProfile.Name, TargetName: o.Name, Recommended: o.Recommended,
+		TrashID: t.QualityProfile.TrashID, Name: t.QualityProfile.Name, TargetName: o.Name, Recommended: o.Recommended, ScoreSet: t.QualityProfile.ScoreSet,
 		Tiers: make([][]string, len(t.Spec.Tiers)), Cutoff: t.Spec.Cutoff.String(), Formats: len(t.Formats),
 		LeftOut: append([]string{}, t.LeftOut...), Unrefused: []unrefused{}, Groups: []formatGroup{},
 	}
@@ -149,7 +177,7 @@ func (h handlers) qualityProfiles(ctx context.Context, _ identity.Admin, in *app
 	if err != nil {
 		return nil, err
 	}
-	snap, err := t.Current()
+	snap, err := t.Current(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -165,18 +193,25 @@ func (h handlers) qualityProfiles(ctx context.Context, _ identity.Admin, in *app
 }
 
 type mark struct {
-	ID           string     `json:"id" format:"uuid"`
-	Kind         string     `json:"kind" enum:"format,target,naming"`
-	App          string     `json:"app" enum:"radarr,sonarr"`
-	TrashID      string     `json:"trashId" doc:"TRaSH Guides' trash_id, or for a template its naming key, such as file.plex-tmdb"`
-	FormatID     string     `json:"formatId,omitempty" format:"uuid" doc:"The Custom Format, for kind format"`
-	TargetID     string     `json:"targetId,omitempty" format:"uuid" doc:"The Target, for kind target"`
-	ContentType  string     `json:"contentType,omitempty" doc:"The Content Type whose template it is, for kind naming"`
-	Name         string     `json:"name" doc:"The Custom Format's or Target's name, or the template's field, such as file.standard"`
-	Removed      bool       `json:"removed" doc:"TRaSH Guides no longer has it"`
-	ChangedHere  []string   `json:"changedHere" nullable:"false" doc:"The fields the Admin changed, such as name, score:<trash_id> or size:webdl-1080p.min"`
-	Waiting      int        `json:"waiting" minimum:"0" doc:"Its changes from TRaSH Guides waiting for the Admin"`
-	ConflictSets [][]string `json:"conflictSets" nullable:"false" doc:"For a Target, each set of Custom Formats TRaSH Guides says to score only one of that it scores two or more of, by name"`
+	ID           string      `json:"id" format:"uuid"`
+	Kind         string      `json:"kind" enum:"format,target,naming"`
+	App          string      `json:"app" enum:"radarr,sonarr"`
+	TrashID      string      `json:"trashId" doc:"TRaSH Guides' trash_id, or for a template its naming key, such as file.plex-tmdb"`
+	FormatID     string      `json:"formatId,omitempty" format:"uuid" doc:"The Custom Format, for kind format"`
+	TargetID     string      `json:"targetId,omitempty" format:"uuid" doc:"The Target, for kind target"`
+	ContentType  string      `json:"contentType,omitempty" doc:"The Content Type whose template it is, for kind naming"`
+	Name         string      `json:"name" doc:"The Custom Format's or Target's name, or the template's field, such as file.standard"`
+	Removed      bool        `json:"removed" doc:"TRaSH Guides no longer has it"`
+	ChangedHere  []string    `json:"changedHere" nullable:"false" doc:"The fields the Admin changed, such as name, score:<trash_id> or size:webdl-1080p.min"`
+	Waiting      int         `json:"waiting" minimum:"0" doc:"Its changes from TRaSH Guides waiting for the Admin"`
+	ConflictSets [][]string  `json:"conflictSets" nullable:"false" doc:"For a Target, each set of Custom Formats TRaSH Guides says to score only one of that it scores two or more of, by name"`
+	ScoreSet     string      `json:"scoreSet,omitempty" doc:"For a Target, the score set its quality profile reads Custom Formats' scores from, such as default; left out while the library is behind every snapshot held"`
+	NewChoices   []newChoice `json:"newChoices" nullable:"false" doc:"For a Target, the Custom Formats its picked groups newly offer that TRaSH Guides doesn't tick, in TRaSH Guides' order"`
+}
+
+type newChoice struct {
+	TrashID string `json:"trashId"`
+	Name    string `json:"name"`
 }
 
 func markOf(m trash.Mark) mark {
@@ -184,6 +219,10 @@ func markOf(m trash.Mark) mark {
 	out := mark{
 		ID: tr.ID.String(), Kind: string(tr.Key.Kind), App: string(tr.Key.App), TrashID: tr.Key.Upstream,
 		Name: m.Name, Removed: tr.Removed, ChangedHere: []string{}, Waiting: len(m.Waiting), ConflictSets: [][]string{},
+		ScoreSet: m.ScoreSet, NewChoices: []newChoice{},
+	}
+	for _, f := range m.NewChoices {
+		out.NewChoices = append(out.NewChoices, newChoice{TrashID: f.TrashID, Name: f.Format.Name})
 	}
 	switch tr.Key.Kind {
 	case trash.FormatKind:

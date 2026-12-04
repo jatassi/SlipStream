@@ -16,6 +16,9 @@ sql:
           - column: trash_state.id
             go_type:
               type: Singleton
+          - column: trash_settings.id
+            go_type:
+              type: Singleton
           - column: trash_tracking.id
             go_type:
               type: TrackingID

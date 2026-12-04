@@ -3344,6 +3344,7 @@ export const NotificationsEvent = zod.object({
     "conversions",
     "requests",
     "updates",
+    "trash",
     "system",
   ]),
   id: zod.string(),
@@ -7382,6 +7383,7 @@ export const HistoryGroup = zod.object({
     "conversions",
     "requests",
     "updates",
+    "trash",
   ]),
   kinds: zod.array(HistoryKind),
   label: zod.string(),
@@ -7454,6 +7456,7 @@ export const HistoryListEntry = zod.object({
     "conversions",
     "requests",
     "updates",
+    "trash",
   ]),
   id: zod.int(),
   kind: zod.string().describe("A kind GET /history/kinds lists"),
@@ -7622,6 +7625,14 @@ export const HomeNeed = zod.object({
 export type HomeNeed = zod.input<typeof HomeNeed>;
 export type HomeNeedOutput = zod.output<typeof HomeNeed>;
 
+export const HomeTrashNeed = zod.object({
+  waiting: zod.int().min(1),
+  words: zod.string().describe("Such as 3 changes from TRaSH Guides need your review."),
+});
+
+export type HomeTrashNeed = zod.input<typeof HomeTrashNeed>;
+export type HomeTrashNeedOutput = zod.output<typeof HomeTrashNeed>;
+
 export const homeNeedsYouFailedMin = 0;
 export const homeNeedsYouFailedMax = 100;
 
@@ -7639,6 +7650,11 @@ export const HomeNeedsYou = zod.object({
       "Moves that failed, or waited past the moves.needsYouAfter setting, newest first, at most Rows on Home",
     ),
   rows: zod.array(HomeNeed).describe("Newest first, at most Rows on Home"),
+  trash: zod
+    .union([HomeTrashNeed, zod.null()])
+    .describe(
+      "The changes from TRaSH Guides waiting for the Admin's review, which the TRaSH Guides section lists; null while none wait",
+    ),
   waiting: zod.int().min(homeNeedsYouWaitingMin).describe("Grabs that wait on an Admin"),
 });
 
@@ -18131,6 +18147,18 @@ export const TransfersTransferList = zod.object({
 export type TransfersTransferList = zod.input<typeof TransfersTransferList>;
 export type TransfersTransferListOutput = zod.output<typeof TransfersTransferList>;
 
+export const TrashChanged = zod.object({});
+
+export type TrashChanged = zod.input<typeof TrashChanged>;
+export type TrashChangedOutput = zod.output<typeof TrashChanged>;
+
+export const TrashCheckStarted = zod.object({
+  runId: zod.int().describe("The TRaSH Guides check run that started"),
+});
+
+export type TrashCheckStarted = zod.input<typeof TrashCheckStarted>;
+export type TrashCheckStartedOutput = zod.output<typeof TrashCheckStarted>;
+
 export const TrashChosen = zod.object({
   impact: TargetsImpact,
 });
@@ -18190,6 +18218,14 @@ export const TrashFormatGroup = zod.object({
 export type TrashFormatGroup = zod.input<typeof TrashFormatGroup>;
 export type TrashFormatGroupOutput = zod.output<typeof TrashFormatGroup>;
 
+export const TrashNewChoice = zod.object({
+  name: zod.string(),
+  trashId: zod.string(),
+});
+
+export type TrashNewChoice = zod.input<typeof TrashNewChoice>;
+export type TrashNewChoiceOutput = zod.output<typeof TrashNewChoice>;
+
 export const trashMarkWaitingMin = 0;
 
 export const TrashMark = zod.object({
@@ -18216,7 +18252,18 @@ export const TrashMark = zod.object({
     .describe(
       "The Custom Format's or Target's name, or the template's field, such as file.standard",
     ),
+  newChoices: zod
+    .array(TrashNewChoice)
+    .describe(
+      "For a Target, the Custom Formats its picked groups newly offer that TRaSH Guides doesn't tick, in TRaSH Guides' order",
+    ),
   removed: zod.boolean().describe("TRaSH Guides no longer has it"),
+  scoreSet: zod
+    .string()
+    .exactOptional()
+    .describe(
+      "For a Target, the score set its quality profile reads Custom Formats' scores from, such as default; left out while the library is behind every snapshot held",
+    ),
   targetId: zod.uuid().exactOptional().describe("The Target, for kind target"),
   trashId: zod
     .string()
@@ -18252,6 +18299,11 @@ export const TrashOffered = zod.object({
     .describe("TRaSH Guides' qualities SlipStream has no quality for"),
   name: zod.string().describe("TRaSH Guides' name for it"),
   recommended: zod.boolean().describe("The quality profile first-run setup picks for the app"),
+  scoreSet: zod
+    .string()
+    .describe(
+      "The score set its Target reads each Custom Format's score from, such as default or sqp-1-1080p",
+    ),
   targetName: zod.string().describe("The name its Target takes among the Targets there are"),
   tiers: zod
     .array(zod.array(zod.string()).nullable())
@@ -18324,6 +18376,14 @@ export const TrashReviewList = zod.object({
 export type TrashReviewList = zod.input<typeof TrashReviewList>;
 export type TrashReviewListOutput = zod.output<typeof TrashReviewList>;
 
+export const TrashTypeApp = zod.object({
+  app: zod.enum(["radarr", "sonarr"]),
+  contentType: zod.string(),
+});
+
+export type TrashTypeApp = zod.input<typeof TrashTypeApp>;
+export type TrashTypeAppOutput = zod.output<typeof TrashTypeApp>;
+
 export const trashTrackedFileNamesMin = 0;
 
 export const trashTrackedFormatsMin = 0;
@@ -18341,9 +18401,19 @@ export type TrashTrackedOutput = zod.output<typeof TrashTracked>;
 
 export const trashStatusChangedHereMin = 0;
 
+export const trashStatusNewChoicesMin = 0;
+
 export const trashStatusReviewsMin = 0;
 
 export const TrashStatus = zod.object({
+  apps: zod
+    .array(TrashTypeApp)
+    .describe("The app whose TRaSH Guides data each enabled Content Type reads, in id order"),
+  behind: zod
+    .boolean()
+    .describe(
+      "The library follows a snapshot this server doesn't hold, as after a restore onto a new machine; nothing is compared until a download reads it",
+    ),
   changedHere: zod
     .int()
     .min(trashStatusChangedHereMin)
@@ -18351,7 +18421,7 @@ export const TrashStatus = zod.object({
   checkedAt: zod.iso
     .datetime({ offset: true })
     .nullable()
-    .describe("When SlipStream last checked TRaSH Guides; null before a check"),
+    .describe("When the last download from GitHub succeeded; null before one"),
   commit: zod
     .string()
     .describe(
@@ -18361,15 +18431,28 @@ export const TrashStatus = zod.object({
     .datetime({ offset: true })
     .nullable()
     .describe("The commit's date; null before anything came from TRaSH Guides"),
+  failure: zod
+    .string()
+    .nullable()
+    .describe("Why the latest download from GitHub failed, in words; null when it worked"),
   missing: zod
     .array(zod.string())
     .describe(
       "The enabled Content Types that read TRaSH Guides' data with no Target from TRaSH Guides, in id order",
     ),
+  newChoices: zod
+    .int()
+    .min(trashStatusNewChoicesMin)
+    .describe(
+      "Custom Formats the Targets' picked groups newly offer that TRaSH Guides doesn't tick, which each Target's tracking lists",
+    ),
   reviews: zod
     .int()
     .min(trashStatusReviewsMin)
     .describe("Changes from TRaSH Guides waiting for the Admin"),
+  settings: zod
+    .array(SettingField)
+    .describe("Changes from TRaSH Guides, then how often the check runs"),
   tracked: TrashTracked.describe("How many things of each kind follow TRaSH Guides"),
 });
 
@@ -20676,6 +20759,14 @@ export const LiveEventTransfersChanged = zod.object({
 export type LiveEventTransfersChanged = zod.input<typeof LiveEventTransfersChanged>;
 export type LiveEventTransfersChangedOutput = zod.output<typeof LiveEventTransfersChanged>;
 
+export const LiveEventTrashChanged = zod.object({
+  event: zod.enum(["trash.changed"]),
+  data: TrashChanged,
+});
+
+export type LiveEventTrashChanged = zod.input<typeof LiveEventTrashChanged>;
+export type LiveEventTrashChangedOutput = zod.output<typeof LiveEventTrashChanged>;
+
 export const LiveEventUpdatesChanged = zod.object({
   event: zod.enum(["updates.changed"]),
   data: UpdatesChanged,
@@ -20791,6 +20882,7 @@ export const LiveEvent = zod.discriminatedUnion("event", [
   LiveEventTrackersChanged,
   LiveEventTrackersSeedingChanged,
   LiveEventTransfersChanged,
+  LiveEventTrashChanged,
   LiveEventUpdatesChanged,
   LiveEventVolumesChanged,
   LiveEventWorksChanged,
