@@ -21,4 +21,5 @@ export type ReachabilityCheckID =
   | "dns.bypass6"
   | "plex.allowed-networks"
   | "origin.class6"
-  | "origin.pinhole";
+  | "origin.pinhole"
+  | "plex.ipv6";

@@ -108,11 +108,18 @@ export const getGetRemoteAccessResponseMock = (
           "bind-ipv6-port",
           "nat66",
           "open-pinhole",
+          "plex-ipv6-off",
+          "plex-pass",
+          "plex-no-ipv6",
+          "plex-temporary",
         ] as const),
         step: faker.string.alpha({ length: { min: 10, max: 20 } }),
         title: faker.string.alpha({ length: { min: 10, max: 20 } }),
       },
       kind: faker.helpers.arrayElement(["untested", "warn", "fail"] as const),
+      ...(faker.datatype.boolean()
+        ? { note: faker.string.alpha({ length: { min: 10, max: 20 } }) }
+        : {}),
       subject: faker.string.alpha({ length: { min: 10, max: 20 } }),
       verdict: faker.helpers.arrayElement(["reachable", "fixable", "needs-relay"] as const),
     },
@@ -142,7 +149,11 @@ export const getGetRemoteAccessResponseMock = (
       checked: faker.datatype.boolean(),
       exposure: {
         id: faker.string.uuid(),
+        ipv6Enough: faker.datatype.boolean(),
         kind: faker.helpers.arrayElement(["ui-portal", "media-server", "named-port"] as const),
+        ...(faker.datatype.boolean()
+          ? { notice: faker.helpers.arrayElement(["ipv6-enough-off"] as const) }
+          : {}),
         port: faker.helpers.arrayElement([
           {
             local: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -197,12 +208,20 @@ export const getGetRemoteAccessResponseMock = (
             "class6-unchecked",
             "no-public6",
             "tester-skip6",
+            "ipv6-enough-offer",
+            "cut-off.no-ipv6",
+            "cut-off.members",
+            "plex-ipv6-port",
+            "server-ipv6-off",
           ] as const),
           text: faker.string.alpha({ length: { min: 10, max: 20 } }),
         }),
       ),
       ...(faker.datatype.boolean()
         ? { families: faker.string.alpha({ length: { min: 10, max: 20 } }) }
+        : {}),
+      ...(faker.datatype.boolean()
+        ? { familiesDefinition: faker.string.alpha({ length: { min: 10, max: 20 } }) }
         : {}),
       fix: faker.helpers.arrayElement([
         {
@@ -277,6 +296,10 @@ export const getGetRemoteAccessResponseMock = (
             "bind-ipv6-port",
             "nat66",
             "open-pinhole",
+            "plex-ipv6-off",
+            "plex-pass",
+            "plex-no-ipv6",
+            "plex-temporary",
           ] as const),
           step: faker.string.alpha({ length: { min: 10, max: 20 } }),
           title: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -374,6 +397,10 @@ export const getGetRemoteAccessResponseMock = (
                   "bind-ipv6-port",
                   "nat66",
                   "open-pinhole",
+                  "plex-ipv6-off",
+                  "plex-pass",
+                  "plex-no-ipv6",
+                  "plex-temporary",
                 ] as const),
                 step: faker.string.alpha({ length: { min: 10, max: 20 } }),
                 title: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -407,6 +434,7 @@ export const getGetRemoteAccessResponseMock = (
               "plex.allowed-networks",
               "origin.class6",
               "origin.pinhole",
+              "plex.ipv6",
             ] as const),
             meaning: faker.string.alpha({ length: { min: 10, max: 20 } }),
             ...(faker.datatype.boolean()
@@ -470,6 +498,11 @@ export const getGetRemoteAccessResponseMock = (
                 "class6-unchecked",
                 "no-public6",
                 "tester-skip6",
+                "ipv6-enough-offer",
+                "cut-off.no-ipv6",
+                "cut-off.members",
+                "plex-ipv6-port",
+                "server-ipv6-off",
               ] as const),
               text: faker.string.alpha({ length: { min: 10, max: 20 } }),
             }),
@@ -493,6 +526,21 @@ export const getGetRemoteAccessResponseMock = (
           ] as const),
         }),
       ),
+      ...(faker.datatype.boolean()
+        ? {
+            ipv6Enough: {
+              cutOff: Array.from(
+                { length: faker.number.int({ min: 1, max: 10 }) },
+                (_, i) => i + 1,
+              ).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+              on: faker.datatype.boolean(),
+              relayed: faker.datatype.boolean(),
+              ...(faker.datatype.boolean()
+                ? { relayedNote: faker.string.alpha({ length: { min: 10, max: 20 } }) }
+                : {}),
+            },
+          }
+        : {}),
       judgedAt: faker.helpers.arrayElement([
         faker.date.past().toISOString().slice(0, 19) + "Z",
         null,
@@ -552,7 +600,11 @@ export const getAddExposureResponseMock = (
   overrideResponse: Partial<Extract<ReachabilityExposureView, object>> = {},
 ): ReachabilityExposureView => ({
   id: faker.string.uuid(),
+  ipv6Enough: faker.datatype.boolean(),
   kind: faker.helpers.arrayElement(["ui-portal", "media-server", "named-port"] as const),
+  ...(faker.datatype.boolean()
+    ? { notice: faker.helpers.arrayElement(["ipv6-enough-off"] as const) }
+    : {}),
   port: faker.helpers.arrayElement([
     {
       local: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -572,7 +624,11 @@ export const getEditExposureResponseMock = (
   overrideResponse: Partial<Extract<ReachabilityExposureView, object>> = {},
 ): ReachabilityExposureView => ({
   id: faker.string.uuid(),
+  ipv6Enough: faker.datatype.boolean(),
   kind: faker.helpers.arrayElement(["ui-portal", "media-server", "named-port"] as const),
+  ...(faker.datatype.boolean()
+    ? { notice: faker.helpers.arrayElement(["ipv6-enough-off"] as const) }
+    : {}),
   port: faker.helpers.arrayElement([
     {
       local: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -601,6 +657,18 @@ export const getAddPlexRelayUrlsResponseMock = (
 export const getGetNodeNetworkResponseMock = (
   overrideResponse: Partial<Extract<ReachabilityNodeNetwork, object>> = {},
 ): ReachabilityNodeNetwork => ({
+  ...(faker.datatype.boolean()
+    ? {
+        class6: faker.helpers.arrayElement([
+          "none",
+          "local-only",
+          "global6",
+          "nptv6",
+          "nat66",
+          "nat66-upstream",
+        ] as const),
+      }
+    : {}),
   firewall: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
     () => ({
       family: faker.helpers.arrayElement(["ipv4", "ipv6"] as const),
@@ -610,7 +678,13 @@ export const getGetNodeNetworkResponseMock = (
   ),
   gateway: faker.helpers.arrayElement([
     {
-      address: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      ...(faker.datatype.boolean()
+        ? { address: faker.string.alpha({ length: { min: 10, max: 20 } }) }
+        : {}),
+      ...(faker.datatype.boolean()
+        ? { address6: faker.string.alpha({ length: { min: 10, max: 20 } }) }
+        : {}),
+      protocols6: faker.helpers.arrayElements(["pcp", "igd2"] as const),
       ...(faker.datatype.boolean()
         ? { wan: faker.string.alpha({ length: { min: 10, max: 20 } }) }
         : {}),
@@ -620,7 +694,11 @@ export const getGetNodeNetworkResponseMock = (
   interfaces: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
     () => ({
       addresses: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
-        () => faker.string.alpha({ length: { min: 10, max: 20 } }),
+        () => ({
+          deprecated: faker.datatype.boolean(),
+          temporary: faker.datatype.boolean(),
+          value: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        }),
       ),
       name: faker.string.alpha({ length: { min: 10, max: 20 } }),
       tunnel: faker.datatype.boolean(),
@@ -638,11 +716,15 @@ export const getGetNodeNetworkResponseMock = (
   ),
   mappings: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
     () => ({
+      ...(faker.datatype.boolean()
+        ? { addr: faker.string.alpha({ length: { min: 10, max: 20 } }) }
+        : {}),
       expires: faker.helpers.arrayElement([
         faker.date.past().toISOString().slice(0, 19) + "Z",
         null,
       ]),
       external: faker.number.int(),
+      family: faker.helpers.arrayElement(["ipv4", "ipv6"] as const),
       internal: faker.number.int(),
       permanent: faker.datatype.boolean(),
     }),
@@ -654,6 +736,9 @@ export const getGetNodeNetworkResponseMock = (
     faker.date.past().toISOString().slice(0, 19) + "Z",
     null,
   ]),
+  ...(faker.datatype.boolean()
+    ? { picked6: faker.string.alpha({ length: { min: 10, max: 20 } }) }
+    : {}),
   ...overrideResponse,
 });
 
@@ -864,6 +949,9 @@ export const getGetNodeNetworkSettingsResponseSettingSwitchFieldMock = (
     default: faker.datatype.boolean(),
     ...(faker.datatype.boolean()
       ? { defaultFrom: faker.string.alpha({ length: { min: 10, max: 20 } }) }
+      : {}),
+    ...(faker.datatype.boolean()
+      ? { description: faker.string.alpha({ length: { min: 10, max: 20 } }) }
       : {}),
     isDefault: faker.datatype.boolean(),
     key: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -1504,6 +1592,9 @@ export const getPatchNodeNetworkSettingsResponseSettingSwitchFieldMock = (
     ...(faker.datatype.boolean()
       ? { defaultFrom: faker.string.alpha({ length: { min: 10, max: 20 } }) }
       : {}),
+    ...(faker.datatype.boolean()
+      ? { description: faker.string.alpha({ length: { min: 10, max: 20 } }) }
+      : {}),
     isDefault: faker.datatype.boolean(),
     key: faker.string.alpha({ length: { min: 10, max: 20 } }),
     kind: faker.helpers.arrayElement(["switch"] as const),
@@ -2005,6 +2096,7 @@ export const getGetRelaySetupResponseMock = (
   exposures: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
     () => ({
       id: faker.string.uuid(),
+      ipv6Enough: faker.datatype.boolean(),
       kind: faker.helpers.arrayElement(["ui-portal", "media-server", "named-port"] as const),
       label: faker.string.alpha({ length: { min: 10, max: 20 } }),
       needsRelay: faker.datatype.boolean(),
@@ -2287,6 +2379,9 @@ export const getGetRemoteAccessSettingsResponseSettingSwitchFieldMock = (
     default: faker.datatype.boolean(),
     ...(faker.datatype.boolean()
       ? { defaultFrom: faker.string.alpha({ length: { min: 10, max: 20 } }) }
+      : {}),
+    ...(faker.datatype.boolean()
+      ? { description: faker.string.alpha({ length: { min: 10, max: 20 } }) }
       : {}),
     isDefault: faker.datatype.boolean(),
     key: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -2926,6 +3021,9 @@ export const getPatchRemoteAccessSettingsResponseSettingSwitchFieldMock = (
     default: faker.datatype.boolean(),
     ...(faker.datatype.boolean()
       ? { defaultFrom: faker.string.alpha({ length: { min: 10, max: 20 } }) }
+      : {}),
+    ...(faker.datatype.boolean()
+      ? { description: faker.string.alpha({ length: { min: 10, max: 20 } }) }
       : {}),
     isDefault: faker.datatype.boolean(),
     key: faker.string.alpha({ length: { min: 10, max: 20 } }),

@@ -84,4 +84,5 @@ export const observedLabels: { readonly [C in ReachabilityCheckID]: string } = {
   "connection.leg": "Address tried",
   "dns.bypass6": "Address tried",
   "plex.allowed-networks": "Allowed without auth",
+  "plex.ipv6": "IPv6 addresses in Plex",
 };
