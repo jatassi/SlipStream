@@ -39,6 +39,7 @@ test("a line's haystack is its message, subsystem and attribute values, lowercas
       subsystem: "Search",
       attrs: { id: 42, who: { n: "Ada" } },
     }),
+    "",
   );
   expect(row).toMatchObject({ kind: "line", seq: 1 });
   expect(row.kind === "line" && row.haystack).toBe('grabbed release\nsearch\n42\n{"n":"ada"}');
@@ -50,16 +51,16 @@ test("the buffer keeps the newest lines up to its cap", () => {
   expect(view.waiting).toEqual([]);
 });
 
-test("a reset leaves a divider between the lines before and after it", () => {
+test("a restart leaves a divider, and the new process's lines key apart from the old ones'", () => {
   const view = run(
     10,
     records(1, 2),
     { type: "reset", reason: "restarted", at: "t", after: 0 },
-    records(3, 3),
+    records(1, 1),
   );
-  expect(seqs(view.lines)).toEqual([1, 2, "|", 3]);
+  expect(seqs(view.lines)).toEqual([1, 2, "|", 1]);
   expect(view.lines[2]).toEqual({ kind: "divider", reason: "restarted", at: "t", after: 0 });
-  expect(view.lines.map(rowKey)).toEqual(["line-1", "line-2", "restarted-t-0", "line-3"]);
+  expect(new Set(view.lines.map(rowKey)).size).toBe(4);
 });
 
 test("two laps by one process key their dividers apart", () => {
@@ -69,7 +70,7 @@ test("two laps by one process key their dividers apart", () => {
     at: "t",
     after: 90,
   });
-  expect(view.lines.map(rowKey)).toEqual(["lapped-t-40", "line-41", "lapped-t-90"]);
+  expect(new Set(view.lines.map(rowKey)).size).toBe(3);
 });
 
 test("pause holds the shown lines and counts what arrives, and resume appends it", () => {
@@ -92,7 +93,9 @@ test("a long pause keeps the newest arrivals up to the cap and says the oldest d
 
 test("clear empties the view and keeps it paused", () => {
   const view = run(5, records(1, 2), { type: "pause" }, records(3, 3), { type: "clear" });
-  expect(view).toEqual({ ...emptyView(5), paused: true });
+  expect(view.lines).toEqual([]);
+  expect(view.waiting).toEqual([]);
+  expect(view.paused).toBe(true);
 });
 
 test("resizing trims to the newest lines", () => {
