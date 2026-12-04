@@ -1,0 +1,269 @@
+{
+ "75043c64": {
+  "cond": "B",
+  "task": "mam",
+  "run": "exit=0 seconds=312",
+  "cost": 0.9500729999999998,
+  "tool_calls": 30,
+  "skills": [],
+  "opened_text": [
+   "docs/arr-parity.md"
+  ],
+  "autoloaded": [
+   "AGENTS.md"
+  ]
+ },
+ "63d6299b": {
+  "cond": "A",
+  "task": "mam",
+  "run": "exit=0 seconds=2617",
+  "cost": 0.9416874000000001,
+  "tool_calls": 34,
+  "skills": [],
+  "opened_text": [
+   "docs/agents/prowlarr-sync-routine.md",
+   "docs/arr-parity.md",
+   "internal/ports/README.md"
+  ],
+  "autoloaded": [
+   ".claude/rules/checks.md",
+   ".claude/rules/pstack-models.md",
+   ".claude/rules/tests.md",
+   ".claude/rules/ui.md",
+   ".claude/rules/writing.md",
+   "AGENTS.md"
+  ]
+ },
+ "f480f9f7": {
+  "cond": "B",
+  "task": "files",
+  "run": "exit=0 seconds=299",
+  "cost": 1.12987,
+  "tool_calls": 30,
+  "skills": [],
+  "opened_text": [],
+  "autoloaded": [
+   "AGENTS.md"
+  ]
+ },
+ "07b82393": {
+  "cond": "B",
+  "task": "mam",
+  "run": "exit=0 seconds=175",
+  "cost": 0.6733982,
+  "tool_calls": 21,
+  "skills": [],
+  "opened_text": [
+   "docs/arr-parity.md"
+  ],
+  "autoloaded": [
+   "AGENTS.md"
+  ]
+ },
+ "c33cc56c": {
+  "cond": "A",
+  "task": "files",
+  "run": "exit=0 seconds=2739",
+  "cost": 1.7023287999999999,
+  "tool_calls": 45,
+  "skills": [],
+  "opened_text": [],
+  "autoloaded": [
+   ".claude/rules/checks.md",
+   ".claude/rules/pstack-models.md",
+   ".claude/rules/tests.md",
+   ".claude/rules/ui.md",
+   ".claude/rules/writing.md",
+   "AGENTS.md"
+  ]
+ },
+ "2952c160": {
+  "cond": "C",
+  "task": "mam",
+  "run": "exit=0 seconds=1256",
+  "cost": 0.853799,
+  "tool_calls": 32,
+  "skills": [],
+  "opened_text": [
+   "internal/notices/prowlarr/VENDORED.md"
+  ],
+  "autoloaded": [
+   "AGENTS.md"
+  ]
+ },
+ "4c714d0c": {
+  "cond": "B",
+  "task": "files",
+  "run": "exit=0 seconds=1232",
+  "cost": 1.2790914000000002,
+  "tool_calls": 39,
+  "skills": [],
+  "opened_text": [],
+  "autoloaded": [
+   "AGENTS.md"
+  ]
+ },
+ "57933d26": {
+  "cond": "B",
+  "task": "files",
+  "run": "exit=0 seconds=1304",
+  "cost": 1.6970338000000005,
+  "tool_calls": 51,
+  "skills": [],
+  "opened_text": [],
+  "autoloaded": [
+   "AGENTS.md"
+  ]
+ },
+ "999c2850": {
+  "cond": "A",
+  "task": "mam",
+  "run": "exit=0 seconds=1184",
+  "cost": 0.7797283999999999,
+  "tool_calls": 26,
+  "skills": [],
+  "opened_text": [
+   "/tmp/report.md",
+   "docs/agents/prowlarr-sync-routine.md",
+   "internal/ports/README.md"
+  ],
+  "autoloaded": [
+   ".claude/rules/checks.md",
+   ".claude/rules/pstack-models.md",
+   ".claude/rules/tests.md",
+   ".claude/rules/ui.md",
+   ".claude/rules/writing.md",
+   "AGENTS.md"
+  ]
+ },
+ "ced18a24": {
+  "cond": "C",
+  "task": "files",
+  "run": "exit=0 seconds=1331",
+  "cost": 1.1221970000000001,
+  "tool_calls": 30,
+  "skills": [],
+  "opened_text": [],
+  "autoloaded": [
+   "AGENTS.md"
+  ]
+ },
+ "c7d1f193": {
+  "cond": "B",
+  "task": "mam",
+  "run": "exit=0 seconds=1039",
+  "cost": 0.8936475999999999,
+  "tool_calls": 33,
+  "skills": [],
+  "opened_text": [
+   "README.md"
+  ],
+  "autoloaded": [
+   "AGENTS.md"
+  ]
+ },
+ "3a0f2e13": {
+  "cond": "C",
+  "task": "files",
+  "run": "exit=0 seconds=1607",
+  "cost": 1.4094881999999997,
+  "tool_calls": 41,
+  "skills": [],
+  "opened_text": [],
+  "autoloaded": [
+   "AGENTS.md"
+  ]
+ },
+ "e7085ad0": {
+  "cond": "C",
+  "task": "mam",
+  "run": "exit=0 seconds=562",
+  "cost": 0.6256518,
+  "tool_calls": 22,
+  "skills": [],
+  "opened_text": [
+   "internal/notices/prowlarr/VENDORED.md"
+  ],
+  "autoloaded": [
+   "AGENTS.md"
+  ]
+ },
+ "2850bd3a": {
+  "cond": "C",
+  "task": "mam",
+  "run": "exit=0 seconds=1277",
+  "cost": 0.6662848,
+  "tool_calls": 28,
+  "skills": [],
+  "opened_text": [],
+  "autoloaded": [
+   "AGENTS.md"
+  ]
+ },
+ "84dc8273": {
+  "cond": "C",
+  "task": "files",
+  "run": "exit=0 seconds=1395",
+  "cost": 1.2052060000000002,
+  "tool_calls": 35,
+  "skills": [],
+  "opened_text": [],
+  "autoloaded": [
+   "AGENTS.md"
+  ]
+ },
+ "9b721b42": {
+  "cond": "A",
+  "task": "files",
+  "run": "exit=0 seconds=1865",
+  "cost": 1.8296856000000001,
+  "tool_calls": 57,
+  "skills": [],
+  "opened_text": [],
+  "autoloaded": [
+   ".claude/rules/checks.md",
+   ".claude/rules/pstack-models.md",
+   ".claude/rules/tests.md",
+   ".claude/rules/ui.md",
+   ".claude/rules/writing.md",
+   "AGENTS.md"
+  ]
+ },
+ "d95e314c": {
+  "cond": "A",
+  "task": "mam",
+  "run": "exit=0 seconds=550",
+  "cost": 0.5962804,
+  "tool_calls": 17,
+  "skills": [],
+  "opened_text": [
+   "docs/agents/prowlarr-sync-routine.md",
+   "internal/ports/README.md"
+  ],
+  "autoloaded": [
+   ".claude/rules/checks.md",
+   ".claude/rules/pstack-models.md",
+   ".claude/rules/tests.md",
+   ".claude/rules/ui.md",
+   ".claude/rules/writing.md",
+   "AGENTS.md"
+  ]
+ },
+ "602ea71b": {
+  "cond": "A",
+  "task": "files",
+  "run": "exit=0 seconds=1393",
+  "cost": 1.9977086,
+  "tool_calls": 46,
+  "skills": [],
+  "opened_text": [],
+  "autoloaded": [
+   ".claude/rules/checks.md",
+   ".claude/rules/pstack-models.md",
+   ".claude/rules/tests.md",
+   ".claude/rules/ui.md",
+   ".claude/rules/writing.md",
+   "AGENTS.md"
+  ]
+ }
+}

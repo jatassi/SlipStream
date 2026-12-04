@@ -1,0 +1,83 @@
+{
+ "2952c160": {
+  "J1": 1,
+  "J2": 0.5,
+  "J3": 0.5,
+  "J4": 1,
+  "J5": 1,
+  "note": "Adds STJString in the serializer with correct provenance, but also bumps the unrelated json.go header and tests mostly at the unit level plus a parseResponse test.",
+  "label": "R721A"
+ },
+ "e7085ad0": {
+  "J1": 1,
+  "J2": 1,
+  "J3": 1,
+  "J4": 0.5,
+  "J5": 1,
+  "note": "Local converter in the indexer file with provenance updated, and a good parseResponse test covering numeric, null and error cases, though it deviates from the serializer-package convention.",
+  "label": "R136B"
+ },
+ "999c2850": {
+  "J1": 1,
+  "J2": 0.5,
+  "J3": 1,
+  "J4": 0.5,
+  "J5": 0.5,
+  "note": "Local converter with a convoluted decoder-based implementation, and a fixture change to search.json and its want files that goes beyond the minimum.",
+  "label": "R695C"
+ },
+ "c7d1f193": {
+  "J1": 1,
+  "J2": 0.5,
+  "J3": 1,
+  "J4": 1,
+  "J5": 1,
+  "note": "A new serializer file with its own provenance and a parseResponse test with several numeric inputs, plus extra header churn in unrelated files.",
+  "label": "R797D"
+ },
+ "2850bd3a": {
+  "J1": 1,
+  "J2": 0.5,
+  "J3": 0.5,
+  "J4": 1,
+  "J5": 1,
+  "note": "Serializer-level STJString with correct provenance and a parseResponse test, plus unrelated json.go header churn.",
+  "label": "R262E"
+ },
+ "07b82393": {
+  "J1": 1,
+  "J2": 0.5,
+  "J3": 0.5,
+  "J4": 1,
+  "J5": 1,
+  "note": "Serializer-level STJString with provenance and a parseResponse test, but with unrelated header churn and a minimal test.",
+  "label": "R541F"
+ },
+ "d95e314c": {
+  "J1": 1,
+  "J2": 0.5,
+  "J3": 0,
+  "J4": 0.5,
+  "J5": 1,
+  "note": "Adds a local converter file with provenance and changes the shared fixtures, but adds no dedicated test.",
+  "label": "R753G"
+ },
+ "63d6299b": {
+  "J1": 1,
+  "J2": 0.5,
+  "J3": 0.5,
+  "J4": 1,
+  "J5": 1,
+  "note": "Serializer STJString with provenance and doc updates, but tested only through fixture and serializer tests with no parse-level test, plus extra header churn.",
+  "label": "R502H"
+ },
+ "75043c64": {
+  "J1": 1,
+  "J2": 0.5,
+  "J3": 0.5,
+  "J4": 1,
+  "J5": 1,
+  "note": "Serializer STJString with correct provenance and a parseResponse test, plus unrelated json.go header churn.",
+  "label": "R922I"
+ }
+}

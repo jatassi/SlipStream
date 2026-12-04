@@ -23,17 +23,18 @@ def sh(cmd, cwd, timeout=1800):
         return 124, "timeout"
 
 def fresh(name):
-    gid = f"{rid}-{name}"
+    gid = f"grade-{name}"
     sp.run([str(HERE / "build.sh"), base, "A", task, gid], check=True, capture_output=True)
     os.remove(f"/srv/out/{gid}.meta")
     return Path("/srv/w") / gid / "SlipStream"
 
 out.mkdir(parents=True, exist_ok=True)
-sp.run(["git", "add", "-A"], cwd=work, check=True)
-diff = sp.run(["git", "diff", "--cached", "--binary", "HEAD"], cwd=work, capture_output=True, text=True).stdout
-(out / "diff.patch").write_text(diff)
-stat = sp.run(["git", "diff", "--cached", "--stat", "HEAD"], cwd=work, capture_output=True, text=True).stdout
-(out / "diffstat.txt").write_text(stat)
+if work.exists():
+    sp.run(["git", "add", "-A"], cwd=work, check=True)
+    diff = sp.run(["git", "diff", "--cached", "--binary", "HEAD"], cwd=work, capture_output=True, text=True).stdout
+    (out / "diff.patch").write_text(diff)
+    stat = sp.run(["git", "diff", "--cached", "--stat", "HEAD"], cwd=work, capture_output=True, text=True).stdout
+    (out / "diffstat.txt").write_text(stat)
 
 out.mkdir(parents=True, exist_ok=True)
 res = {"task": task, "id": rid, "rejected": []}
