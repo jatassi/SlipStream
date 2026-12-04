@@ -2,8 +2,32 @@
   "conformance/internal/mediaservers/cases.go": {
     "Carry": 1
   },
+  "internal/conversions/actions.go": {
+    "Adjustment": 1
+  },
+  "internal/conversions/adjustnow.go": {
+    "Adjustment": 1
+  },
+  "internal/conversions/aim.go": {
+    "Adjustment": 2
+  },
+  "internal/conversions/effects.go": {
+    "Adjustment": 1
+  },
+  "internal/conversions/stepsview.go": {
+    "Adjustment": 2
+  },
+  "internal/conversionsapi/conversionsapi.go": {
+    "Adjustment": 1
+  },
+  "internal/files/files.go": {
+    "Adjustment": 2
+  },
   "internal/filesapi/filesapi.go": {
     "cell": 1
+  },
+  "internal/filesapi/listing.go": {
+    "Adjustment": 1
   },
   "internal/grabsapi/manual.go": {
     "cell": 4
