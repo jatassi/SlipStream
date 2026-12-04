@@ -88,7 +88,7 @@ type Intent struct {
 	// Node, in run order.
 	Jobs []*Job `protobuf:"bytes,1,rep,name=jobs,proto3" json:"jobs,omitempty"`
 	// hold is set while a Media Server that runs on this Node transcodes
-	// video: pause every run and start nothing.
+	// video: pause every job without steps and start none of them.
 	Hold bool `protobuf:"varint,2,opt,name=hold,proto3" json:"hold,omitempty"`
 	// keep is every scratch name, under in/ and out/, that an unfinished
 	// Conversion on this Node reads or writes. The Node deletes the rest.
@@ -166,6 +166,7 @@ type Job struct {
 	//
 	//	*Job_Library
 	//	*Job_Scratch
+	//	*Job_Seed
 	Input isJob_Input `protobuf_oneof:"input"`
 	// Types that are valid to be assigned to Output:
 	//
@@ -180,13 +181,21 @@ type Job struct {
 	Start bool `protobuf:"varint,10,opt,name=start,proto3" json:"start,omitempty"`
 	// stage lets a restarted holder report Lost for a run it no longer has.
 	Stage Stage `protobuf:"varint,11,opt,name=stage,proto3,enum=slipstream.converting.v1.Stage" json:"stage,omitempty"`
-	// keep_languages are the Work's original language and the Target's
-	// filter, empty to keep every track.
+	// keep_languages are the keep list's Only, empty to keep every
+	// language not in drop_languages.
 	KeepLanguages []string `protobuf:"bytes,12,rep,name=keep_languages,json=keepLanguages,proto3" json:"keep_languages,omitempty"`
 	// device is the adapter the proof opened.
-	Device        string `protobuf:"bytes,13,opt,name=device,proto3" json:"device,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Device string `protobuf:"bytes,13,opt,name=device,proto3" json:"device,omitempty"`
+	// steps are set for an adjustment, fixed at placement. Such a job never
+	// pauses.
+	Steps *Steps `protobuf:"bytes,15,opt,name=steps,proto3" json:"steps,omitempty"`
+	// drop_languages are the keep list's Not.
+	DropLanguages []string `protobuf:"bytes,16,rep,name=drop_languages,json=dropLanguages,proto3" json:"drop_languages,omitempty"`
+	// original_language is the Work's, empty when unknown. Untagged tracks
+	// and the original language always stay.
+	OriginalLanguage string `protobuf:"bytes,17,opt,name=original_language,json=originalLanguage,proto3" json:"original_language,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *Job) Reset() {
@@ -256,6 +265,15 @@ func (x *Job) GetScratch() string {
 		}
 	}
 	return ""
+}
+
+func (x *Job) GetSeed() *Seed {
+	if x != nil {
+		if x, ok := x.Input.(*Job_Seed); ok {
+			return x.Seed
+		}
+	}
+	return nil
 }
 
 func (x *Job) GetOutput() isJob_Output {
@@ -332,6 +350,27 @@ func (x *Job) GetDevice() string {
 	return ""
 }
 
+func (x *Job) GetSteps() *Steps {
+	if x != nil {
+		return x.Steps
+	}
+	return nil
+}
+
+func (x *Job) GetDropLanguages() []string {
+	if x != nil {
+		return x.DropLanguages
+	}
+	return nil
+}
+
+func (x *Job) GetOriginalLanguage() string {
+	if x != nil {
+		return x.OriginalLanguage
+	}
+	return ""
+}
+
 type isJob_Input interface {
 	isJob_Input()
 }
@@ -345,9 +384,16 @@ type Job_Scratch struct {
 	Scratch string `protobuf:"bytes,4,opt,name=scratch,proto3,oneof"`
 }
 
+type Job_Seed struct {
+	// seed is a Grab's download this Node still holds.
+	Seed *Seed `protobuf:"bytes,14,opt,name=seed,proto3,oneof"`
+}
+
 func (*Job_Library) isJob_Input() {}
 
 func (*Job_Scratch) isJob_Input() {}
+
+func (*Job_Seed) isJob_Input() {}
 
 type isJob_Output interface {
 	isJob_Output()
@@ -367,6 +413,267 @@ func (*Job_Holding) isJob_Output() {}
 
 func (*Job_ScratchOut) isJob_Output() {}
 
+// Seed is a Grab's download: a torrent's file in SlipStream's engine, or a
+// file an external Download Client holds.
+type Seed struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Types that are valid to be assigned to Ref:
+	//
+	//	*Seed_Torrent
+	//	*Seed_Path
+	Ref           isSeed_Ref `protobuf_oneof:"ref"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Seed) Reset() {
+	*x = Seed{}
+	mi := &file_slipstream_converting_v1_converting_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Seed) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Seed) ProtoMessage() {}
+
+func (x *Seed) ProtoReflect() protoreflect.Message {
+	mi := &file_slipstream_converting_v1_converting_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Seed.ProtoReflect.Descriptor instead.
+func (*Seed) Descriptor() ([]byte, []int) {
+	return file_slipstream_converting_v1_converting_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *Seed) GetRef() isSeed_Ref {
+	if x != nil {
+		return x.Ref
+	}
+	return nil
+}
+
+func (x *Seed) GetTorrent() *Torrent {
+	if x != nil {
+		if x, ok := x.Ref.(*Seed_Torrent); ok {
+			return x.Torrent
+		}
+	}
+	return nil
+}
+
+func (x *Seed) GetPath() string {
+	if x != nil {
+		if x, ok := x.Ref.(*Seed_Path); ok {
+			return x.Path
+		}
+	}
+	return ""
+}
+
+type isSeed_Ref interface {
+	isSeed_Ref()
+}
+
+type Seed_Torrent struct {
+	Torrent *Torrent `protobuf:"bytes,1,opt,name=torrent,proto3,oneof"`
+}
+
+type Seed_Path struct {
+	Path string `protobuf:"bytes,2,opt,name=path,proto3,oneof"`
+}
+
+func (*Seed_Torrent) isSeed_Ref() {}
+
+func (*Seed_Path) isSeed_Ref() {}
+
+type Torrent struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	InfoHash      []byte                 `protobuf:"bytes,1,opt,name=info_hash,json=infoHash,proto3" json:"info_hash,omitempty"`
+	File          uint32                 `protobuf:"varint,2,opt,name=file,proto3" json:"file,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Torrent) Reset() {
+	*x = Torrent{}
+	mi := &file_slipstream_converting_v1_converting_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Torrent) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Torrent) ProtoMessage() {}
+
+func (x *Torrent) ProtoReflect() protoreflect.Message {
+	mi := &file_slipstream_converting_v1_converting_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Torrent.ProtoReflect.Descriptor instead.
+func (*Torrent) Descriptor() ([]byte, []int) {
+	return file_slipstream_converting_v1_converting_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *Torrent) GetInfoHash() []byte {
+	if x != nil {
+		return x.InfoHash
+	}
+	return nil
+}
+
+func (x *Torrent) GetFile() uint32 {
+	if x != nil {
+		return x.File
+	}
+	return 0
+}
+
+// Steps are a Target's choices for its downloaded files.
+type Steps struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	Container      string                 `protobuf:"bytes,1,opt,name=container,proto3" json:"container,omitempty"`
+	DropLanguages  bool                   `protobuf:"varint,2,opt,name=drop_languages,json=dropLanguages,proto3" json:"drop_languages,omitempty"`
+	DropCommentary bool                   `protobuf:"varint,3,opt,name=drop_commentary,json=dropCommentary,proto3" json:"drop_commentary,omitempty"`
+	AddStereo      bool                   `protobuf:"varint,4,opt,name=add_stereo,json=addStereo,proto3" json:"add_stereo,omitempty"`
+	AddAc3         bool                   `protobuf:"varint,5,opt,name=add_ac3,json=addAc3,proto3" json:"add_ac3,omitempty"`
+	Dv7To_81       bool                   `protobuf:"varint,6,opt,name=dv7_to_81,json=dv7To81,proto3" json:"dv7_to_81,omitempty"`
+	LoudnessLufs   float64                `protobuf:"fixed64,7,opt,name=loudness_lufs,json=loudnessLufs,proto3" json:"loudness_lufs,omitempty"`
+	TruePeakDb     float64                `protobuf:"fixed64,8,opt,name=true_peak_db,json=truePeakDb,proto3" json:"true_peak_db,omitempty"`
+	LoudnessRange  float64                `protobuf:"fixed64,9,opt,name=loudness_range,json=loudnessRange,proto3" json:"loudness_range,omitempty"`
+	StereoKbps     uint32                 `protobuf:"varint,10,opt,name=stereo_kbps,json=stereoKbps,proto3" json:"stereo_kbps,omitempty"`
+	Ac3Kbps        uint32                 `protobuf:"varint,11,opt,name=ac3_kbps,json=ac3Kbps,proto3" json:"ac3_kbps,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *Steps) Reset() {
+	*x = Steps{}
+	mi := &file_slipstream_converting_v1_converting_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Steps) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Steps) ProtoMessage() {}
+
+func (x *Steps) ProtoReflect() protoreflect.Message {
+	mi := &file_slipstream_converting_v1_converting_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Steps.ProtoReflect.Descriptor instead.
+func (*Steps) Descriptor() ([]byte, []int) {
+	return file_slipstream_converting_v1_converting_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *Steps) GetContainer() string {
+	if x != nil {
+		return x.Container
+	}
+	return ""
+}
+
+func (x *Steps) GetDropLanguages() bool {
+	if x != nil {
+		return x.DropLanguages
+	}
+	return false
+}
+
+func (x *Steps) GetDropCommentary() bool {
+	if x != nil {
+		return x.DropCommentary
+	}
+	return false
+}
+
+func (x *Steps) GetAddStereo() bool {
+	if x != nil {
+		return x.AddStereo
+	}
+	return false
+}
+
+func (x *Steps) GetAddAc3() bool {
+	if x != nil {
+		return x.AddAc3
+	}
+	return false
+}
+
+func (x *Steps) GetDv7To_81() bool {
+	if x != nil {
+		return x.Dv7To_81
+	}
+	return false
+}
+
+func (x *Steps) GetLoudnessLufs() float64 {
+	if x != nil {
+		return x.LoudnessLufs
+	}
+	return 0
+}
+
+func (x *Steps) GetTruePeakDb() float64 {
+	if x != nil {
+		return x.TruePeakDb
+	}
+	return 0
+}
+
+func (x *Steps) GetLoudnessRange() float64 {
+	if x != nil {
+		return x.LoudnessRange
+	}
+	return 0
+}
+
+func (x *Steps) GetStereoKbps() uint32 {
+	if x != nil {
+		return x.StereoKbps
+	}
+	return 0
+}
+
+func (x *Steps) GetAc3Kbps() uint32 {
+	if x != nil {
+		return x.Ac3Kbps
+	}
+	return 0
+}
+
 // LibraryPath is a file in a library root, named by the root and its path
 // inside it. The Node resolves it under its own folders.
 type LibraryPath struct {
@@ -379,7 +686,7 @@ type LibraryPath struct {
 
 func (x *LibraryPath) Reset() {
 	*x = LibraryPath{}
-	mi := &file_slipstream_converting_v1_converting_proto_msgTypes[2]
+	mi := &file_slipstream_converting_v1_converting_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -391,7 +698,7 @@ func (x *LibraryPath) String() string {
 func (*LibraryPath) ProtoMessage() {}
 
 func (x *LibraryPath) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_converting_v1_converting_proto_msgTypes[2]
+	mi := &file_slipstream_converting_v1_converting_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -404,7 +711,7 @@ func (x *LibraryPath) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LibraryPath.ProtoReflect.Descriptor instead.
 func (*LibraryPath) Descriptor() ([]byte, []int) {
-	return file_slipstream_converting_v1_converting_proto_rawDescGZIP(), []int{2}
+	return file_slipstream_converting_v1_converting_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *LibraryPath) GetRootId() []byte {
@@ -440,7 +747,7 @@ type Settings struct {
 
 func (x *Settings) Reset() {
 	*x = Settings{}
-	mi := &file_slipstream_converting_v1_converting_proto_msgTypes[3]
+	mi := &file_slipstream_converting_v1_converting_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -452,7 +759,7 @@ func (x *Settings) String() string {
 func (*Settings) ProtoMessage() {}
 
 func (x *Settings) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_converting_v1_converting_proto_msgTypes[3]
+	mi := &file_slipstream_converting_v1_converting_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -465,7 +772,7 @@ func (x *Settings) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Settings.ProtoReflect.Descriptor instead.
 func (*Settings) Descriptor() ([]byte, []int) {
-	return file_slipstream_converting_v1_converting_proto_rawDescGZIP(), []int{3}
+	return file_slipstream_converting_v1_converting_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *Settings) GetCodec() string {
@@ -549,7 +856,7 @@ type Source struct {
 
 func (x *Source) Reset() {
 	*x = Source{}
-	mi := &file_slipstream_converting_v1_converting_proto_msgTypes[4]
+	mi := &file_slipstream_converting_v1_converting_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -561,7 +868,7 @@ func (x *Source) String() string {
 func (*Source) ProtoMessage() {}
 
 func (x *Source) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_converting_v1_converting_proto_msgTypes[4]
+	mi := &file_slipstream_converting_v1_converting_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -574,7 +881,7 @@ func (x *Source) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Source.ProtoReflect.Descriptor instead.
 func (*Source) Descriptor() ([]byte, []int) {
-	return file_slipstream_converting_v1_converting_proto_rawDescGZIP(), []int{4}
+	return file_slipstream_converting_v1_converting_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *Source) GetRecord() []byte {
@@ -595,7 +902,7 @@ type Pipeline struct {
 
 func (x *Pipeline) Reset() {
 	*x = Pipeline{}
-	mi := &file_slipstream_converting_v1_converting_proto_msgTypes[5]
+	mi := &file_slipstream_converting_v1_converting_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -607,7 +914,7 @@ func (x *Pipeline) String() string {
 func (*Pipeline) ProtoMessage() {}
 
 func (x *Pipeline) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_converting_v1_converting_proto_msgTypes[5]
+	mi := &file_slipstream_converting_v1_converting_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -620,7 +927,7 @@ func (x *Pipeline) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Pipeline.ProtoReflect.Descriptor instead.
 func (*Pipeline) Descriptor() ([]byte, []int) {
-	return file_slipstream_converting_v1_converting_proto_rawDescGZIP(), []int{5}
+	return file_slipstream_converting_v1_converting_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *Pipeline) GetPath() string {
@@ -649,14 +956,18 @@ type Facts struct {
 	// progress is one entry per run of a job in the intent.
 	Progress []*Progress `protobuf:"bytes,4,rep,name=progress,proto3" json:"progress,omitempty"`
 	// override is set while an unsupported ffmpeg path is configured.
-	Override      bool `protobuf:"varint,5,opt,name=override,proto3" json:"override,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Override bool `protobuf:"varint,5,opt,name=override,proto3" json:"override,omitempty"`
+	// adjust_signature is 64 hex characters: SHA-256 over signature,
+	// dovi_tool's digest and mkvmerge's digest or "none". A new one replaces
+	// the Node's step-key proofs.
+	AdjustSignature string `protobuf:"bytes,6,opt,name=adjust_signature,json=adjustSignature,proto3" json:"adjust_signature,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *Facts) Reset() {
 	*x = Facts{}
-	mi := &file_slipstream_converting_v1_converting_proto_msgTypes[6]
+	mi := &file_slipstream_converting_v1_converting_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -668,7 +979,7 @@ func (x *Facts) String() string {
 func (*Facts) ProtoMessage() {}
 
 func (x *Facts) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_converting_v1_converting_proto_msgTypes[6]
+	mi := &file_slipstream_converting_v1_converting_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -681,7 +992,7 @@ func (x *Facts) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Facts.ProtoReflect.Descriptor instead.
 func (*Facts) Descriptor() ([]byte, []int) {
-	return file_slipstream_converting_v1_converting_proto_rawDescGZIP(), []int{6}
+	return file_slipstream_converting_v1_converting_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *Facts) GetSignature() string {
@@ -719,6 +1030,13 @@ func (x *Facts) GetOverride() bool {
 	return false
 }
 
+func (x *Facts) GetAdjustSignature() string {
+	if x != nil {
+		return x.AdjustSignature
+	}
+	return ""
+}
+
 type Device struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
@@ -730,7 +1048,7 @@ type Device struct {
 
 func (x *Device) Reset() {
 	*x = Device{}
-	mi := &file_slipstream_converting_v1_converting_proto_msgTypes[7]
+	mi := &file_slipstream_converting_v1_converting_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -742,7 +1060,7 @@ func (x *Device) String() string {
 func (*Device) ProtoMessage() {}
 
 func (x *Device) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_converting_v1_converting_proto_msgTypes[7]
+	mi := &file_slipstream_converting_v1_converting_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -755,7 +1073,7 @@ func (x *Device) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Device.ProtoReflect.Descriptor instead.
 func (*Device) Descriptor() ([]byte, []int) {
-	return file_slipstream_converting_v1_converting_proto_rawDescGZIP(), []int{7}
+	return file_slipstream_converting_v1_converting_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *Device) GetName() string {
@@ -797,7 +1115,7 @@ type Volume struct {
 
 func (x *Volume) Reset() {
 	*x = Volume{}
-	mi := &file_slipstream_converting_v1_converting_proto_msgTypes[8]
+	mi := &file_slipstream_converting_v1_converting_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -809,7 +1127,7 @@ func (x *Volume) String() string {
 func (*Volume) ProtoMessage() {}
 
 func (x *Volume) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_converting_v1_converting_proto_msgTypes[8]
+	mi := &file_slipstream_converting_v1_converting_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -822,7 +1140,7 @@ func (x *Volume) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Volume.ProtoReflect.Descriptor instead.
 func (*Volume) Descriptor() ([]byte, []int) {
-	return file_slipstream_converting_v1_converting_proto_rawDescGZIP(), []int{8}
+	return file_slipstream_converting_v1_converting_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *Volume) GetFree() int64 {
@@ -880,7 +1198,7 @@ type Progress struct {
 
 func (x *Progress) Reset() {
 	*x = Progress{}
-	mi := &file_slipstream_converting_v1_converting_proto_msgTypes[9]
+	mi := &file_slipstream_converting_v1_converting_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -892,7 +1210,7 @@ func (x *Progress) String() string {
 func (*Progress) ProtoMessage() {}
 
 func (x *Progress) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_converting_v1_converting_proto_msgTypes[9]
+	mi := &file_slipstream_converting_v1_converting_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -905,7 +1223,7 @@ func (x *Progress) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Progress.ProtoReflect.Descriptor instead.
 func (*Progress) Descriptor() ([]byte, []int) {
-	return file_slipstream_converting_v1_converting_proto_rawDescGZIP(), []int{9}
+	return file_slipstream_converting_v1_converting_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *Progress) GetConversionId() []byte {
@@ -965,7 +1283,7 @@ type Result struct {
 
 func (x *Result) Reset() {
 	*x = Result{}
-	mi := &file_slipstream_converting_v1_converting_proto_msgTypes[10]
+	mi := &file_slipstream_converting_v1_converting_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -977,7 +1295,7 @@ func (x *Result) String() string {
 func (*Result) ProtoMessage() {}
 
 func (x *Result) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_converting_v1_converting_proto_msgTypes[10]
+	mi := &file_slipstream_converting_v1_converting_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -990,7 +1308,7 @@ func (x *Result) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Result.ProtoReflect.Descriptor instead.
 func (*Result) Descriptor() ([]byte, []int) {
-	return file_slipstream_converting_v1_converting_proto_rawDescGZIP(), []int{10}
+	return file_slipstream_converting_v1_converting_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *Result) GetConversionId() []byte {
@@ -1131,7 +1449,7 @@ type Started struct {
 
 func (x *Started) Reset() {
 	*x = Started{}
-	mi := &file_slipstream_converting_v1_converting_proto_msgTypes[11]
+	mi := &file_slipstream_converting_v1_converting_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1143,7 +1461,7 @@ func (x *Started) String() string {
 func (*Started) ProtoMessage() {}
 
 func (x *Started) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_converting_v1_converting_proto_msgTypes[11]
+	mi := &file_slipstream_converting_v1_converting_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1156,7 +1474,7 @@ func (x *Started) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Started.ProtoReflect.Descriptor instead.
 func (*Started) Descriptor() ([]byte, []int) {
-	return file_slipstream_converting_v1_converting_proto_rawDescGZIP(), []int{11}
+	return file_slipstream_converting_v1_converting_proto_rawDescGZIP(), []int{14}
 }
 
 type Paused struct {
@@ -1167,7 +1485,7 @@ type Paused struct {
 
 func (x *Paused) Reset() {
 	*x = Paused{}
-	mi := &file_slipstream_converting_v1_converting_proto_msgTypes[12]
+	mi := &file_slipstream_converting_v1_converting_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1179,7 +1497,7 @@ func (x *Paused) String() string {
 func (*Paused) ProtoMessage() {}
 
 func (x *Paused) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_converting_v1_converting_proto_msgTypes[12]
+	mi := &file_slipstream_converting_v1_converting_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1192,7 +1510,7 @@ func (x *Paused) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Paused.ProtoReflect.Descriptor instead.
 func (*Paused) Descriptor() ([]byte, []int) {
-	return file_slipstream_converting_v1_converting_proto_rawDescGZIP(), []int{12}
+	return file_slipstream_converting_v1_converting_proto_rawDescGZIP(), []int{15}
 }
 
 type Resumed struct {
@@ -1203,7 +1521,7 @@ type Resumed struct {
 
 func (x *Resumed) Reset() {
 	*x = Resumed{}
-	mi := &file_slipstream_converting_v1_converting_proto_msgTypes[13]
+	mi := &file_slipstream_converting_v1_converting_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1215,7 +1533,7 @@ func (x *Resumed) String() string {
 func (*Resumed) ProtoMessage() {}
 
 func (x *Resumed) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_converting_v1_converting_proto_msgTypes[13]
+	mi := &file_slipstream_converting_v1_converting_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1228,21 +1546,23 @@ func (x *Resumed) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Resumed.ProtoReflect.Descriptor instead.
 func (*Resumed) Descriptor() ([]byte, []int) {
-	return file_slipstream_converting_v1_converting_proto_rawDescGZIP(), []int{13}
+	return file_slipstream_converting_v1_converting_proto_rawDescGZIP(), []int{16}
 }
 
-// Exited is a run that ended with exit 0 and an output whose own probe
-// matched.
+// Exited is a run that ended with exit 0, or mkvmerge's 1, and an output
+// whose own probe matched.
 type Exited struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Bytes         int64                  `protobuf:"varint,1,opt,name=bytes,proto3" json:"bytes,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Bytes int64                  `protobuf:"varint,1,opt,name=bytes,proto3" json:"bytes,omitempty"`
+	// did is set for an adjustment.
+	Did           *Did `protobuf:"bytes,2,opt,name=did,proto3" json:"did,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *Exited) Reset() {
 	*x = Exited{}
-	mi := &file_slipstream_converting_v1_converting_proto_msgTypes[14]
+	mi := &file_slipstream_converting_v1_converting_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1254,7 +1574,7 @@ func (x *Exited) String() string {
 func (*Exited) ProtoMessage() {}
 
 func (x *Exited) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_converting_v1_converting_proto_msgTypes[14]
+	mi := &file_slipstream_converting_v1_converting_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1267,7 +1587,7 @@ func (x *Exited) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Exited.ProtoReflect.Descriptor instead.
 func (*Exited) Descriptor() ([]byte, []int) {
-	return file_slipstream_converting_v1_converting_proto_rawDescGZIP(), []int{14}
+	return file_slipstream_converting_v1_converting_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *Exited) GetBytes() int64 {
@@ -1277,10 +1597,111 @@ func (x *Exited) GetBytes() int64 {
 	return 0
 }
 
+func (x *Exited) GetDid() *Did {
+	if x != nil {
+		return x.Did
+	}
+	return nil
+}
+
+// Did is what an adjustment changed.
+type Did struct {
+	state             protoimpl.MessageState `protogen:"open.v1"`
+	Container         string                 `protobuf:"bytes,1,opt,name=container,proto3" json:"container,omitempty"`
+	ContainerChanged  bool                   `protobuf:"varint,2,opt,name=container_changed,json=containerChanged,proto3" json:"container_changed,omitempty"`
+	DroppedLanguages  []string               `protobuf:"bytes,3,rep,name=dropped_languages,json=droppedLanguages,proto3" json:"dropped_languages,omitempty"`
+	DroppedCommentary uint32                 `protobuf:"varint,4,opt,name=dropped_commentary,json=droppedCommentary,proto3" json:"dropped_commentary,omitempty"`
+	Added             []string               `protobuf:"bytes,5,rep,name=added,proto3" json:"added,omitempty"`
+	// dolby_vision is set when Profile 7 converted to 8.1.
+	DolbyVision   bool     `protobuf:"varint,6,opt,name=dolby_vision,json=dolbyVision,proto3" json:"dolby_vision,omitempty"`
+	Stays         []string `protobuf:"bytes,7,rep,name=stays,proto3" json:"stays,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Did) Reset() {
+	*x = Did{}
+	mi := &file_slipstream_converting_v1_converting_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Did) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Did) ProtoMessage() {}
+
+func (x *Did) ProtoReflect() protoreflect.Message {
+	mi := &file_slipstream_converting_v1_converting_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Did.ProtoReflect.Descriptor instead.
+func (*Did) Descriptor() ([]byte, []int) {
+	return file_slipstream_converting_v1_converting_proto_rawDescGZIP(), []int{18}
+}
+
+func (x *Did) GetContainer() string {
+	if x != nil {
+		return x.Container
+	}
+	return ""
+}
+
+func (x *Did) GetContainerChanged() bool {
+	if x != nil {
+		return x.ContainerChanged
+	}
+	return false
+}
+
+func (x *Did) GetDroppedLanguages() []string {
+	if x != nil {
+		return x.DroppedLanguages
+	}
+	return nil
+}
+
+func (x *Did) GetDroppedCommentary() uint32 {
+	if x != nil {
+		return x.DroppedCommentary
+	}
+	return 0
+}
+
+func (x *Did) GetAdded() []string {
+	if x != nil {
+		return x.Added
+	}
+	return nil
+}
+
+func (x *Did) GetDolbyVision() bool {
+	if x != nil {
+		return x.DolbyVision
+	}
+	return false
+}
+
+func (x *Did) GetStays() []string {
+	if x != nil {
+		return x.Stays
+	}
+	return nil
+}
+
 type Fault struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Code  string                 `protobuf:"bytes,1,opt,name=code,proto3" json:"code,omitempty"`
-	// tail is the last 2 KiB of ffmpeg's error output.
+	// tail is the last 2 KiB of the failing program's error output.
 	Tail          string `protobuf:"bytes,2,opt,name=tail,proto3" json:"tail,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1288,7 +1709,7 @@ type Fault struct {
 
 func (x *Fault) Reset() {
 	*x = Fault{}
-	mi := &file_slipstream_converting_v1_converting_proto_msgTypes[15]
+	mi := &file_slipstream_converting_v1_converting_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1300,7 +1721,7 @@ func (x *Fault) String() string {
 func (*Fault) ProtoMessage() {}
 
 func (x *Fault) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_converting_v1_converting_proto_msgTypes[15]
+	mi := &file_slipstream_converting_v1_converting_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1313,7 +1734,7 @@ func (x *Fault) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Fault.ProtoReflect.Descriptor instead.
 func (*Fault) Descriptor() ([]byte, []int) {
-	return file_slipstream_converting_v1_converting_proto_rawDescGZIP(), []int{15}
+	return file_slipstream_converting_v1_converting_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *Fault) GetCode() string {
@@ -1338,7 +1759,7 @@ type DiskFull struct {
 
 func (x *DiskFull) Reset() {
 	*x = DiskFull{}
-	mi := &file_slipstream_converting_v1_converting_proto_msgTypes[16]
+	mi := &file_slipstream_converting_v1_converting_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1350,7 +1771,7 @@ func (x *DiskFull) String() string {
 func (*DiskFull) ProtoMessage() {}
 
 func (x *DiskFull) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_converting_v1_converting_proto_msgTypes[16]
+	mi := &file_slipstream_converting_v1_converting_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1363,7 +1784,7 @@ func (x *DiskFull) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DiskFull.ProtoReflect.Descriptor instead.
 func (*DiskFull) Descriptor() ([]byte, []int) {
-	return file_slipstream_converting_v1_converting_proto_rawDescGZIP(), []int{16}
+	return file_slipstream_converting_v1_converting_proto_rawDescGZIP(), []int{20}
 }
 
 // Lost is a job the intent says runs that has no run on this Node, after
@@ -1376,7 +1797,7 @@ type Lost struct {
 
 func (x *Lost) Reset() {
 	*x = Lost{}
-	mi := &file_slipstream_converting_v1_converting_proto_msgTypes[17]
+	mi := &file_slipstream_converting_v1_converting_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1388,7 +1809,7 @@ func (x *Lost) String() string {
 func (*Lost) ProtoMessage() {}
 
 func (x *Lost) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_converting_v1_converting_proto_msgTypes[17]
+	mi := &file_slipstream_converting_v1_converting_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1401,20 +1822,22 @@ func (x *Lost) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Lost.ProtoReflect.Descriptor instead.
 func (*Lost) Descriptor() ([]byte, []int) {
-	return file_slipstream_converting_v1_converting_proto_rawDescGZIP(), []int{17}
+	return file_slipstream_converting_v1_converting_proto_rawDescGZIP(), []int{21}
 }
 
 type TestRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Shape         *Shape                 `protobuf:"bytes,1,opt,name=shape,proto3" json:"shape,omitempty"`
-	Class         string                 `protobuf:"bytes,2,opt,name=class,proto3" json:"class,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Shape *Shape                 `protobuf:"bytes,1,opt,name=shape,proto3" json:"shape,omitempty"`
+	Class string                 `protobuf:"bytes,2,opt,name=class,proto3" json:"class,omitempty"`
+	// step is set for a step key: shape is then empty and class "any".
+	Step          string `protobuf:"bytes,3,opt,name=step,proto3" json:"step,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *TestRequest) Reset() {
 	*x = TestRequest{}
-	mi := &file_slipstream_converting_v1_converting_proto_msgTypes[18]
+	mi := &file_slipstream_converting_v1_converting_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1426,7 +1849,7 @@ func (x *TestRequest) String() string {
 func (*TestRequest) ProtoMessage() {}
 
 func (x *TestRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_converting_v1_converting_proto_msgTypes[18]
+	mi := &file_slipstream_converting_v1_converting_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1439,7 +1862,7 @@ func (x *TestRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TestRequest.ProtoReflect.Descriptor instead.
 func (*TestRequest) Descriptor() ([]byte, []int) {
-	return file_slipstream_converting_v1_converting_proto_rawDescGZIP(), []int{18}
+	return file_slipstream_converting_v1_converting_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *TestRequest) GetShape() *Shape {
@@ -1452,6 +1875,13 @@ func (x *TestRequest) GetShape() *Shape {
 func (x *TestRequest) GetClass() string {
 	if x != nil {
 		return x.Class
+	}
+	return ""
+}
+
+func (x *TestRequest) GetStep() string {
+	if x != nil {
+		return x.Step
 	}
 	return ""
 }
@@ -1470,7 +1900,7 @@ type Shape struct {
 
 func (x *Shape) Reset() {
 	*x = Shape{}
-	mi := &file_slipstream_converting_v1_converting_proto_msgTypes[19]
+	mi := &file_slipstream_converting_v1_converting_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1482,7 +1912,7 @@ func (x *Shape) String() string {
 func (*Shape) ProtoMessage() {}
 
 func (x *Shape) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_converting_v1_converting_proto_msgTypes[19]
+	mi := &file_slipstream_converting_v1_converting_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1495,7 +1925,7 @@ func (x *Shape) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Shape.ProtoReflect.Descriptor instead.
 func (*Shape) Descriptor() ([]byte, []int) {
-	return file_slipstream_converting_v1_converting_proto_rawDescGZIP(), []int{19}
+	return file_slipstream_converting_v1_converting_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *Shape) GetCodec() string {
@@ -1551,7 +1981,7 @@ type TestResponse struct {
 
 func (x *TestResponse) Reset() {
 	*x = TestResponse{}
-	mi := &file_slipstream_converting_v1_converting_proto_msgTypes[20]
+	mi := &file_slipstream_converting_v1_converting_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1563,7 +1993,7 @@ func (x *TestResponse) String() string {
 func (*TestResponse) ProtoMessage() {}
 
 func (x *TestResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_converting_v1_converting_proto_msgTypes[20]
+	mi := &file_slipstream_converting_v1_converting_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1576,7 +2006,7 @@ func (x *TestResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TestResponse.ProtoReflect.Descriptor instead.
 func (*TestResponse) Descriptor() ([]byte, []int) {
-	return file_slipstream_converting_v1_converting_proto_rawDescGZIP(), []int{20}
+	return file_slipstream_converting_v1_converting_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *TestResponse) GetPassed() bool {
@@ -1639,7 +2069,7 @@ type Try struct {
 
 func (x *Try) Reset() {
 	*x = Try{}
-	mi := &file_slipstream_converting_v1_converting_proto_msgTypes[21]
+	mi := &file_slipstream_converting_v1_converting_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1651,7 +2081,7 @@ func (x *Try) String() string {
 func (*Try) ProtoMessage() {}
 
 func (x *Try) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_converting_v1_converting_proto_msgTypes[21]
+	mi := &file_slipstream_converting_v1_converting_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1664,7 +2094,7 @@ func (x *Try) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Try.ProtoReflect.Descriptor instead.
 func (*Try) Descriptor() ([]byte, []int) {
-	return file_slipstream_converting_v1_converting_proto_rawDescGZIP(), []int{21}
+	return file_slipstream_converting_v1_converting_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *Try) GetPipeline() *Pipeline {
@@ -1690,12 +2120,13 @@ const file_slipstream_converting_v1_converting_proto_rawDesc = "" +
 	"\x04jobs\x18\x01 \x03(\v2\x1d.slipstream.converting.v1.JobR\x04jobs\x12\x12\n" +
 	"\x04hold\x18\x02 \x01(\bR\x04hold\x12\x12\n" +
 	"\x04keep\x18\x03 \x03(\tR\x04keep\x12\x17\n" +
-	"\aat_once\x18\x04 \x01(\rR\x06atOnce\"\xe2\x04\n" +
+	"\aat_once\x18\x04 \x01(\rR\x06atOnce\"\xa3\x06\n" +
 	"\x03Job\x12#\n" +
 	"\rconversion_id\x18\x01 \x01(\fR\fconversionId\x12\x18\n" +
 	"\aattempt\x18\x02 \x01(\rR\aattempt\x12A\n" +
 	"\alibrary\x18\x03 \x01(\v2%.slipstream.converting.v1.LibraryPathH\x00R\alibrary\x12\x1a\n" +
-	"\ascratch\x18\x04 \x01(\tH\x00R\ascratch\x12A\n" +
+	"\ascratch\x18\x04 \x01(\tH\x00R\ascratch\x124\n" +
+	"\x04seed\x18\x0e \x01(\v2\x1e.slipstream.converting.v1.SeedH\x00R\x04seed\x12A\n" +
 	"\aholding\x18\x05 \x01(\v2%.slipstream.converting.v1.LibraryPathH\x01R\aholding\x12!\n" +
 	"\vscratch_out\x18\x06 \x01(\tH\x01R\n" +
 	"scratchOut\x12>\n" +
@@ -1706,9 +2137,35 @@ const file_slipstream_converting_v1_converting_proto_rawDesc = "" +
 	" \x01(\bR\x05start\x125\n" +
 	"\x05stage\x18\v \x01(\x0e2\x1f.slipstream.converting.v1.StageR\x05stage\x12%\n" +
 	"\x0ekeep_languages\x18\f \x03(\tR\rkeepLanguages\x12\x16\n" +
-	"\x06device\x18\r \x01(\tR\x06deviceB\a\n" +
+	"\x06device\x18\r \x01(\tR\x06device\x125\n" +
+	"\x05steps\x18\x0f \x01(\v2\x1f.slipstream.converting.v1.StepsR\x05steps\x12%\n" +
+	"\x0edrop_languages\x18\x10 \x03(\tR\rdropLanguages\x12+\n" +
+	"\x11original_language\x18\x11 \x01(\tR\x10originalLanguageB\a\n" +
 	"\x05inputB\b\n" +
-	"\x06output\"8\n" +
+	"\x06output\"b\n" +
+	"\x04Seed\x12=\n" +
+	"\atorrent\x18\x01 \x01(\v2!.slipstream.converting.v1.TorrentH\x00R\atorrent\x12\x14\n" +
+	"\x04path\x18\x02 \x01(\tH\x00R\x04pathB\x05\n" +
+	"\x03ref\":\n" +
+	"\aTorrent\x12\x1b\n" +
+	"\tinfo_hash\x18\x01 \x01(\fR\binfoHash\x12\x12\n" +
+	"\x04file\x18\x02 \x01(\rR\x04file\"\xf3\x02\n" +
+	"\x05Steps\x12\x1c\n" +
+	"\tcontainer\x18\x01 \x01(\tR\tcontainer\x12%\n" +
+	"\x0edrop_languages\x18\x02 \x01(\bR\rdropLanguages\x12'\n" +
+	"\x0fdrop_commentary\x18\x03 \x01(\bR\x0edropCommentary\x12\x1d\n" +
+	"\n" +
+	"add_stereo\x18\x04 \x01(\bR\taddStereo\x12\x17\n" +
+	"\aadd_ac3\x18\x05 \x01(\bR\x06addAc3\x12\x1a\n" +
+	"\tdv7_to_81\x18\x06 \x01(\bR\adv7To81\x12#\n" +
+	"\rloudness_lufs\x18\a \x01(\x01R\floudnessLufs\x12 \n" +
+	"\ftrue_peak_db\x18\b \x01(\x01R\n" +
+	"truePeakDb\x12%\n" +
+	"\x0eloudness_range\x18\t \x01(\x01R\rloudnessRange\x12\x1f\n" +
+	"\vstereo_kbps\x18\n" +
+	" \x01(\rR\n" +
+	"stereoKbps\x12\x19\n" +
+	"\bac3_kbps\x18\v \x01(\rR\aac3Kbps\"8\n" +
 	"\vLibraryPath\x12\x17\n" +
 	"\aroot_id\x18\x01 \x01(\fR\x06rootId\x12\x10\n" +
 	"\x03rel\x18\x02 \x01(\tR\x03rel\"\x8b\x02\n" +
@@ -1729,13 +2186,14 @@ const file_slipstream_converting_v1_converting_proto_rawDesc = "" +
 	"\x06record\x18\x01 \x01(\fR\x06record\"0\n" +
 	"\bPipeline\x12\x12\n" +
 	"\x04path\x18\x01 \x01(\tR\x04path\x12\x10\n" +
-	"\x03api\x18\x02 \x01(\tR\x03api\"\xf9\x01\n" +
+	"\x03api\x18\x02 \x01(\tR\x03api\"\xa4\x02\n" +
 	"\x05Facts\x12\x1c\n" +
 	"\tsignature\x18\x01 \x01(\tR\tsignature\x12:\n" +
 	"\adevices\x18\x02 \x03(\v2 .slipstream.converting.v1.DeviceR\adevices\x12:\n" +
 	"\ascratch\x18\x03 \x01(\v2 .slipstream.converting.v1.VolumeR\ascratch\x12>\n" +
 	"\bprogress\x18\x04 \x03(\v2\".slipstream.converting.v1.ProgressR\bprogress\x12\x1a\n" +
-	"\boverride\x18\x05 \x01(\bR\boverride\"L\n" +
+	"\boverride\x18\x05 \x01(\bR\boverride\x12)\n" +
+	"\x10adjust_signature\x18\x06 \x01(\tR\x0fadjustSignature\"L\n" +
 	"\x06Device\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x16\n" +
 	"\x06vendor\x18\x02 \x01(\tR\x06vendor\x12\x16\n" +
@@ -1766,18 +2224,28 @@ const file_slipstream_converting_v1_converting_proto_rawDesc = "" +
 	"\x06result\"\t\n" +
 	"\aStarted\"\b\n" +
 	"\x06Paused\"\t\n" +
-	"\aResumed\"\x1e\n" +
+	"\aResumed\"O\n" +
 	"\x06Exited\x12\x14\n" +
-	"\x05bytes\x18\x01 \x01(\x03R\x05bytes\"/\n" +
+	"\x05bytes\x18\x01 \x01(\x03R\x05bytes\x12/\n" +
+	"\x03did\x18\x02 \x01(\v2\x1d.slipstream.converting.v1.DidR\x03did\"\xfb\x01\n" +
+	"\x03Did\x12\x1c\n" +
+	"\tcontainer\x18\x01 \x01(\tR\tcontainer\x12+\n" +
+	"\x11container_changed\x18\x02 \x01(\bR\x10containerChanged\x12+\n" +
+	"\x11dropped_languages\x18\x03 \x03(\tR\x10droppedLanguages\x12-\n" +
+	"\x12dropped_commentary\x18\x04 \x01(\rR\x11droppedCommentary\x12\x14\n" +
+	"\x05added\x18\x05 \x03(\tR\x05added\x12!\n" +
+	"\fdolby_vision\x18\x06 \x01(\bR\vdolbyVision\x12\x14\n" +
+	"\x05stays\x18\a \x03(\tR\x05stays\"/\n" +
 	"\x05Fault\x12\x12\n" +
 	"\x04code\x18\x01 \x01(\tR\x04code\x12\x12\n" +
 	"\x04tail\x18\x02 \x01(\tR\x04tail\"\n" +
 	"\n" +
 	"\bDiskFull\"\x06\n" +
-	"\x04Lost\"Z\n" +
+	"\x04Lost\"n\n" +
 	"\vTestRequest\x125\n" +
 	"\x05shape\x18\x01 \x01(\v2\x1f.slipstream.converting.v1.ShapeR\x05shape\x12\x14\n" +
-	"\x05class\x18\x02 \x01(\tR\x05class\"x\n" +
+	"\x05class\x18\x02 \x01(\tR\x05class\x12\x12\n" +
+	"\x04step\x18\x03 \x01(\tR\x04step\"x\n" +
 	"\x05Shape\x12\x14\n" +
 	"\x05codec\x18\x01 \x01(\tR\x05codec\x12\x14\n" +
 	"\x05depth\x18\x02 \x01(\rR\x05depth\x12\x14\n" +
@@ -1818,61 +2286,69 @@ func file_slipstream_converting_v1_converting_proto_rawDescGZIP() []byte {
 }
 
 var file_slipstream_converting_v1_converting_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_slipstream_converting_v1_converting_proto_msgTypes = make([]protoimpl.MessageInfo, 22)
+var file_slipstream_converting_v1_converting_proto_msgTypes = make([]protoimpl.MessageInfo, 26)
 var file_slipstream_converting_v1_converting_proto_goTypes = []any{
 	(Stage)(0),           // 0: slipstream.converting.v1.Stage
 	(*Intent)(nil),       // 1: slipstream.converting.v1.Intent
 	(*Job)(nil),          // 2: slipstream.converting.v1.Job
-	(*LibraryPath)(nil),  // 3: slipstream.converting.v1.LibraryPath
-	(*Settings)(nil),     // 4: slipstream.converting.v1.Settings
-	(*Source)(nil),       // 5: slipstream.converting.v1.Source
-	(*Pipeline)(nil),     // 6: slipstream.converting.v1.Pipeline
-	(*Facts)(nil),        // 7: slipstream.converting.v1.Facts
-	(*Device)(nil),       // 8: slipstream.converting.v1.Device
-	(*Volume)(nil),       // 9: slipstream.converting.v1.Volume
-	(*Progress)(nil),     // 10: slipstream.converting.v1.Progress
-	(*Result)(nil),       // 11: slipstream.converting.v1.Result
-	(*Started)(nil),      // 12: slipstream.converting.v1.Started
-	(*Paused)(nil),       // 13: slipstream.converting.v1.Paused
-	(*Resumed)(nil),      // 14: slipstream.converting.v1.Resumed
-	(*Exited)(nil),       // 15: slipstream.converting.v1.Exited
-	(*Fault)(nil),        // 16: slipstream.converting.v1.Fault
-	(*DiskFull)(nil),     // 17: slipstream.converting.v1.DiskFull
-	(*Lost)(nil),         // 18: slipstream.converting.v1.Lost
-	(*TestRequest)(nil),  // 19: slipstream.converting.v1.TestRequest
-	(*Shape)(nil),        // 20: slipstream.converting.v1.Shape
-	(*TestResponse)(nil), // 21: slipstream.converting.v1.TestResponse
-	(*Try)(nil),          // 22: slipstream.converting.v1.Try
+	(*Seed)(nil),         // 3: slipstream.converting.v1.Seed
+	(*Torrent)(nil),      // 4: slipstream.converting.v1.Torrent
+	(*Steps)(nil),        // 5: slipstream.converting.v1.Steps
+	(*LibraryPath)(nil),  // 6: slipstream.converting.v1.LibraryPath
+	(*Settings)(nil),     // 7: slipstream.converting.v1.Settings
+	(*Source)(nil),       // 8: slipstream.converting.v1.Source
+	(*Pipeline)(nil),     // 9: slipstream.converting.v1.Pipeline
+	(*Facts)(nil),        // 10: slipstream.converting.v1.Facts
+	(*Device)(nil),       // 11: slipstream.converting.v1.Device
+	(*Volume)(nil),       // 12: slipstream.converting.v1.Volume
+	(*Progress)(nil),     // 13: slipstream.converting.v1.Progress
+	(*Result)(nil),       // 14: slipstream.converting.v1.Result
+	(*Started)(nil),      // 15: slipstream.converting.v1.Started
+	(*Paused)(nil),       // 16: slipstream.converting.v1.Paused
+	(*Resumed)(nil),      // 17: slipstream.converting.v1.Resumed
+	(*Exited)(nil),       // 18: slipstream.converting.v1.Exited
+	(*Did)(nil),          // 19: slipstream.converting.v1.Did
+	(*Fault)(nil),        // 20: slipstream.converting.v1.Fault
+	(*DiskFull)(nil),     // 21: slipstream.converting.v1.DiskFull
+	(*Lost)(nil),         // 22: slipstream.converting.v1.Lost
+	(*TestRequest)(nil),  // 23: slipstream.converting.v1.TestRequest
+	(*Shape)(nil),        // 24: slipstream.converting.v1.Shape
+	(*TestResponse)(nil), // 25: slipstream.converting.v1.TestResponse
+	(*Try)(nil),          // 26: slipstream.converting.v1.Try
 }
 var file_slipstream_converting_v1_converting_proto_depIdxs = []int32{
 	2,  // 0: slipstream.converting.v1.Intent.jobs:type_name -> slipstream.converting.v1.Job
-	3,  // 1: slipstream.converting.v1.Job.library:type_name -> slipstream.converting.v1.LibraryPath
-	3,  // 2: slipstream.converting.v1.Job.holding:type_name -> slipstream.converting.v1.LibraryPath
-	4,  // 3: slipstream.converting.v1.Job.settings:type_name -> slipstream.converting.v1.Settings
-	5,  // 4: slipstream.converting.v1.Job.source:type_name -> slipstream.converting.v1.Source
-	6,  // 5: slipstream.converting.v1.Job.pipeline:type_name -> slipstream.converting.v1.Pipeline
-	0,  // 6: slipstream.converting.v1.Job.stage:type_name -> slipstream.converting.v1.Stage
-	8,  // 7: slipstream.converting.v1.Facts.devices:type_name -> slipstream.converting.v1.Device
-	9,  // 8: slipstream.converting.v1.Facts.scratch:type_name -> slipstream.converting.v1.Volume
-	10, // 9: slipstream.converting.v1.Facts.progress:type_name -> slipstream.converting.v1.Progress
-	12, // 10: slipstream.converting.v1.Result.started:type_name -> slipstream.converting.v1.Started
-	13, // 11: slipstream.converting.v1.Result.paused:type_name -> slipstream.converting.v1.Paused
-	14, // 12: slipstream.converting.v1.Result.resumed:type_name -> slipstream.converting.v1.Resumed
-	15, // 13: slipstream.converting.v1.Result.exited:type_name -> slipstream.converting.v1.Exited
-	16, // 14: slipstream.converting.v1.Result.fault:type_name -> slipstream.converting.v1.Fault
-	17, // 15: slipstream.converting.v1.Result.disk_full:type_name -> slipstream.converting.v1.DiskFull
-	18, // 16: slipstream.converting.v1.Result.lost:type_name -> slipstream.converting.v1.Lost
-	20, // 17: slipstream.converting.v1.TestRequest.shape:type_name -> slipstream.converting.v1.Shape
-	6,  // 18: slipstream.converting.v1.TestResponse.pipeline:type_name -> slipstream.converting.v1.Pipeline
-	22, // 19: slipstream.converting.v1.TestResponse.tries:type_name -> slipstream.converting.v1.Try
-	6,  // 20: slipstream.converting.v1.Try.pipeline:type_name -> slipstream.converting.v1.Pipeline
-	19, // 21: slipstream.converting.v1.ConvertingService.Test:input_type -> slipstream.converting.v1.TestRequest
-	21, // 22: slipstream.converting.v1.ConvertingService.Test:output_type -> slipstream.converting.v1.TestResponse
-	22, // [22:23] is the sub-list for method output_type
-	21, // [21:22] is the sub-list for method input_type
-	21, // [21:21] is the sub-list for extension type_name
-	21, // [21:21] is the sub-list for extension extendee
-	0,  // [0:21] is the sub-list for field type_name
+	6,  // 1: slipstream.converting.v1.Job.library:type_name -> slipstream.converting.v1.LibraryPath
+	3,  // 2: slipstream.converting.v1.Job.seed:type_name -> slipstream.converting.v1.Seed
+	6,  // 3: slipstream.converting.v1.Job.holding:type_name -> slipstream.converting.v1.LibraryPath
+	7,  // 4: slipstream.converting.v1.Job.settings:type_name -> slipstream.converting.v1.Settings
+	8,  // 5: slipstream.converting.v1.Job.source:type_name -> slipstream.converting.v1.Source
+	9,  // 6: slipstream.converting.v1.Job.pipeline:type_name -> slipstream.converting.v1.Pipeline
+	0,  // 7: slipstream.converting.v1.Job.stage:type_name -> slipstream.converting.v1.Stage
+	5,  // 8: slipstream.converting.v1.Job.steps:type_name -> slipstream.converting.v1.Steps
+	4,  // 9: slipstream.converting.v1.Seed.torrent:type_name -> slipstream.converting.v1.Torrent
+	11, // 10: slipstream.converting.v1.Facts.devices:type_name -> slipstream.converting.v1.Device
+	12, // 11: slipstream.converting.v1.Facts.scratch:type_name -> slipstream.converting.v1.Volume
+	13, // 12: slipstream.converting.v1.Facts.progress:type_name -> slipstream.converting.v1.Progress
+	15, // 13: slipstream.converting.v1.Result.started:type_name -> slipstream.converting.v1.Started
+	16, // 14: slipstream.converting.v1.Result.paused:type_name -> slipstream.converting.v1.Paused
+	17, // 15: slipstream.converting.v1.Result.resumed:type_name -> slipstream.converting.v1.Resumed
+	18, // 16: slipstream.converting.v1.Result.exited:type_name -> slipstream.converting.v1.Exited
+	20, // 17: slipstream.converting.v1.Result.fault:type_name -> slipstream.converting.v1.Fault
+	21, // 18: slipstream.converting.v1.Result.disk_full:type_name -> slipstream.converting.v1.DiskFull
+	22, // 19: slipstream.converting.v1.Result.lost:type_name -> slipstream.converting.v1.Lost
+	19, // 20: slipstream.converting.v1.Exited.did:type_name -> slipstream.converting.v1.Did
+	24, // 21: slipstream.converting.v1.TestRequest.shape:type_name -> slipstream.converting.v1.Shape
+	9,  // 22: slipstream.converting.v1.TestResponse.pipeline:type_name -> slipstream.converting.v1.Pipeline
+	26, // 23: slipstream.converting.v1.TestResponse.tries:type_name -> slipstream.converting.v1.Try
+	9,  // 24: slipstream.converting.v1.Try.pipeline:type_name -> slipstream.converting.v1.Pipeline
+	23, // 25: slipstream.converting.v1.ConvertingService.Test:input_type -> slipstream.converting.v1.TestRequest
+	25, // 26: slipstream.converting.v1.ConvertingService.Test:output_type -> slipstream.converting.v1.TestResponse
+	26, // [26:27] is the sub-list for method output_type
+	25, // [25:26] is the sub-list for method input_type
+	25, // [25:25] is the sub-list for extension type_name
+	25, // [25:25] is the sub-list for extension extendee
+	0,  // [0:25] is the sub-list for field type_name
 }
 
 func init() { file_slipstream_converting_v1_converting_proto_init() }
@@ -1883,10 +2359,15 @@ func file_slipstream_converting_v1_converting_proto_init() {
 	file_slipstream_converting_v1_converting_proto_msgTypes[1].OneofWrappers = []any{
 		(*Job_Library)(nil),
 		(*Job_Scratch)(nil),
+		(*Job_Seed)(nil),
 		(*Job_Holding)(nil),
 		(*Job_ScratchOut)(nil),
 	}
-	file_slipstream_converting_v1_converting_proto_msgTypes[10].OneofWrappers = []any{
+	file_slipstream_converting_v1_converting_proto_msgTypes[2].OneofWrappers = []any{
+		(*Seed_Torrent)(nil),
+		(*Seed_Path)(nil),
+	}
+	file_slipstream_converting_v1_converting_proto_msgTypes[13].OneofWrappers = []any{
 		(*Result_Started)(nil),
 		(*Result_Paused)(nil),
 		(*Result_Resumed)(nil),
@@ -1901,7 +2382,7 @@ func file_slipstream_converting_v1_converting_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_slipstream_converting_v1_converting_proto_rawDesc), len(file_slipstream_converting_v1_converting_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   22,
+			NumMessages:   26,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

@@ -83,6 +83,8 @@ type File struct {
 	// Derived is a made file's provenance, nil for a downloaded or scanned
 	// file.
 	Derived *Derived
+	// Steps is an adjusted file's provenance, nil for any other file.
+	Steps *Stepped
 }
 
 // Gone reports whether a scan found f's bytes absent from its root.

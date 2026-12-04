@@ -44,6 +44,8 @@ type Impact struct {
 	// Conversion settings made.
 	Made   MadeImpact
 	Remake RemakeImpact
+	// Adjust is the downloaded files a Target's changed choices adjust.
+	Adjust AdjustImpact
 }
 
 // Unwanted is what becomes of a file a change leaves filling nothing: it
@@ -82,6 +84,10 @@ type Mode struct {
 	ConfirmedMade      *int
 	ConfirmedRemake    *int
 	Remake             []works.WorkID
+	// ConfirmedAdjust is how many Works' files the Admin agreed to
+	// adjust, and Adjust the Works picked to adjust.
+	ConfirmedAdjust *int
+	Adjust          []works.WorkID
 }
 
 // ImpactChangedError is a save that would delete more files or more
@@ -92,7 +98,9 @@ type ImpactChangedError struct {
 	Impact                         Impact
 	Confirmed, ConfirmedSubtitles  int
 	ConfirmedMade, ConfirmedRemake int
+	ConfirmedAdjust                int
 	Files, Subtitles, Made, Remake bool
+	Adjust                         bool
 }
 
 func (e *ImpactChangedError) Error() string {

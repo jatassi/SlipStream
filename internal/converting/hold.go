@@ -15,9 +15,9 @@ import (
 	"github.com/jatassi/slipstream/internal/converting/pipeline"
 	"github.com/jatassi/slipstream/internal/encode"
 	"github.com/jatassi/slipstream/internal/jobs"
-	"github.com/jatassi/slipstream/internal/language"
 	"github.com/jatassi/slipstream/internal/media"
 	cv1 "github.com/jatassi/slipstream/internal/pb/slipstream/converting/v1"
+	"github.com/jatassi/slipstream/internal/release"
 	"github.com/jatassi/slipstream/internal/role"
 	"github.com/jatassi/slipstream/internal/storage"
 	"github.com/jatassi/slipstream/internal/storing"
@@ -27,6 +27,10 @@ type HolderConfig struct {
 	Converter Converter
 	Proofs    Proofs
 	Media     media.Prober
+	// Probe is the deep probe an adjustment's plan and check read.
+	Probe Prober
+	// Seeds resolves an adjustment's seeding original on this Node.
+	Seeds SeedReader
 	// Scratch is the scratch folder now: config.yaml can change it in step.
 	Scratch func() string
 	// Override is the configured ffmpeg path, empty for the bundled one.
@@ -219,14 +223,14 @@ func (h *Holder) start(ctx context.Context, rh holderOf, j *cv1.Job) {
 }
 
 func (h *Holder) launch(ctx context.Context, job pipeline.Job) (Run, error) {
-	args, err := pipeline.Build(job)
+	plan, err := pipeline.Make(job)
 	if err != nil {
 		return nil, err
 	}
 	if err := h.mkdir(ctx, job.Output); err != nil {
 		return nil, err
 	}
-	return h.cfg.Converter.Start(ctx, args)
+	return h.cfg.Converter.Start(ctx, plan)
 }
 
 // mkdir makes the output's folder, and the scratch folder above out/.
@@ -269,19 +273,38 @@ func (h *Holder) jobOf(ctx context.Context, j *cv1.Job) (job pipeline.Job, outpu
 	if err := json.Unmarshal(j.GetSource().GetRecord(), &source); err != nil {
 		return job, "", fmt.Errorf("read the source's record: %w", err)
 	}
-	var keep []language.Code
-	for _, l := range j.GetKeepLanguages() {
-		c, err := language.Parse(l)
-		if err != nil {
+	only, err := languagesOf(j.GetKeepLanguages())
+	if err != nil {
+		return job, "", err
+	}
+	not, err := languagesOf(j.GetDropLanguages())
+	if err != nil {
+		return job, "", err
+	}
+	var original release.Language
+	if l := j.GetOriginalLanguage(); l != "" {
+		if original, err = release.ParseLanguage(l); err != nil {
 			return job, "", err
 		}
-		keep = append(keep, c)
 	}
 	p := j.GetPipeline()
 	return pipeline.Job{
-		Input: input, Output: output + partSuffix, OS: runtime.GOOS, Settings: settings, Source: source, Keep: keep,
+		Input: input, Output: output + partSuffix, OS: runtime.GOOS, Settings: settings, Source: source,
+		Keep: encode.Keep{Only: only, Not: not}, Original: original,
 		Pipeline: encode.Pipeline{Path: encode.Path(p.GetPath()), API: encode.API(p.GetApi())}, Device: j.GetDevice(),
 	}, output, nil
+}
+
+func languagesOf(ls []string) ([]release.Language, error) {
+	out := make([]release.Language, 0, len(ls))
+	for _, l := range ls {
+		lang, err := release.ParseLanguage(l)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, lang)
+	}
+	return out, nil
 }
 
 // place is a file in a library root, or a name under the scratch folder.

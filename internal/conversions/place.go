@@ -188,7 +188,7 @@ func (c *Conversions) unfit(ctx context.Context, tx *storage.Tx[storage.Library]
 		if !ok {
 			continue
 		}
-		u := encode.Fits(settings, src.Media, nil)
+		u := encode.Fits(settings, src.Media, encode.Keep{}, "")
 		if u == nil {
 			continue
 		}

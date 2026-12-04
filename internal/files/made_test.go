@@ -65,6 +65,14 @@ func (*converting) Remakes(context.Context, *storage.Tx[storage.Library], target
 	return files.RemakeImpact{}, nil
 }
 
+func (*converting) Replaced(context.Context, *storage.Tx[storage.Library], works.WorkID, files.ID, files.ID) error {
+	return nil
+}
+
+func (*converting) Adjusts(context.Context, *storage.Tx[storage.Library], targets.TargetID, int, []works.WorkID, bool) (files.AdjustImpact, error) {
+	return files.AdjustImpact{}, nil
+}
+
 // made is a library whose Profiles download UHD and make Mobile, a
 // Bluray or WEB-DL 1080p Target with Conversion settings, from it.
 type made struct {

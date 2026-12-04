@@ -464,7 +464,7 @@ func (s *scoring) score(t targets.Target, f File) int {
 // scored only once the two tie before the score.
 func (s *scoring) compare(t targets.Target, a, b File) int {
 	sa, sb := targets.Scored{Facts: s.facts(a)}, targets.Scored{Facts: s.facts(b)}
-	for _, step := range t.Steps() {
+	for _, step := range t.Order() {
 		if step == targets.ByScore {
 			return cmp.Compare(s.score(t, a), s.score(t, b))
 		}

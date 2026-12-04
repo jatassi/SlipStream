@@ -11,12 +11,12 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
-	"slices"
 	"strconv"
 	"strings"
 	"sync"
 
 	"github.com/jatassi/slipstream/internal/converting"
+	"github.com/jatassi/slipstream/internal/converting/pipeline"
 	"github.com/jatassi/slipstream/internal/encode"
 	"github.com/jatassi/slipstream/internal/media"
 	"github.com/jatassi/slipstream/internal/release"
@@ -83,16 +83,16 @@ func (m *Made) Converting(converting.RealConfig) (converting.Converter, converti
 	return Succeeds{Made: m}, ProcessorOnly{}
 }
 
-// Succeeds writes a placeholder of its own bytes at the output, ffmpeg's
-// last argument, registers its record under the name the output is
-// renamed to and under those bytes, so a copy reads as it, and exits 0 at
-// once. The record is the input's with the streams the arguments map,
-// and the codec, frame size, tone map and video bitrate they encode.
+// Succeeds writes a placeholder of its own bytes at the plan's output,
+// registers its record under the name the output is renamed to and under
+// those bytes, so a copy reads as it, and exits 0 at once. The record is
+// the input's with the streams the first step's arguments map, and the
+// codec, frame size, tone map and video bitrate they encode.
 type Succeeds struct{ Made *Made }
 
-func (s Succeeds) Start(ctx context.Context, args []string) (converting.Run, error) {
-	out := args[len(args)-1]
-	src, err := s.Made.Probe(ctx, args[slices.Index(args, "-i")+1])
+func (s Succeeds) Start(ctx context.Context, p pipeline.Plan) (converting.Run, error) {
+	out := p.Out
+	src, err := s.Made.Probe(ctx, p.In)
 	if err != nil {
 		return nil, fmt.Errorf("probe the input: %w", err)
 	}
@@ -102,7 +102,7 @@ func (s Succeeds) Start(ctx context.Context, args []string) (converting.Run, err
 	if err := os.WriteFile(out, []byte(body), 0o600); err != nil {
 		return nil, fmt.Errorf("write the output: %w", err)
 	}
-	r := made(src, args)
+	r := made(src, p.Steps[0].Args)
 	s.Made.mu.Lock()
 	s.Made.of[name], s.Made.bytes[body[:headLen]] = r, r
 	s.Made.mu.Unlock()
@@ -189,3 +189,7 @@ func (ProcessorOnly) Test(context.Context, encode.Key) (converting.Proved, error
 func (ProcessorOnly) Runs() (role.Fit, role.ProbeReason) { return role.Weak, role.NoGPU }
 
 func (ProcessorOnly) Warm(context.Context, func()) error { return nil }
+
+func (ProcessorOnly) AdjustSignature(context.Context) (converting.Signature, error) {
+	panic("not built: WR")
+}

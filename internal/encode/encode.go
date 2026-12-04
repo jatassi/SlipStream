@@ -78,6 +78,9 @@ const (
 	Hardware       Path = "hardware"
 	HardwareOpenCL Path = "hardware_opencl"
 	Processor      Path = "processor"
+	// CopyPath is a stream copy: no device, never gated by the processor
+	// switch.
+	CopyPath Path = "copy"
 )
 
 // API is the hardware interface a pipeline uses, "" for the processor.
@@ -96,6 +99,8 @@ type Pipeline struct {
 	Path Path
 	API  API
 }
+
+var PipelineCopy = Pipeline{Path: CopyPath}
 
 // Settings is a Target's Conversion settings. Parse is the only way to make
 // one: it refuses depth 10 with h264, Keep Dolby Vision with sdr or h264,
@@ -208,4 +213,28 @@ func (s Shape) String() string {
 type Key struct {
 	Shape Shape
 	Class Class
+	// Step is "" for a made file's key. When it is set, Shape is zero and
+	// Class is ClassAny.
+	Step Step
 }
+
+// Step is a proof key that covers an adjustment, not a Shape.
+type Step string
+
+const (
+	StepAdjust    Step = "adjust"
+	StepAdjustDV7 Step = "adjust_dv7"
+)
+
+// ClassAny is the stored class of a step key.
+const ClassAny Class = "any"
+
+// GPU is false for a step key.
+func (k Key) GPU() bool { panic("not built: EN") }
+
+// Stored is (string(Step), "any") for a step key, else (Shape.String(),
+// Class).
+func (k Key) Stored() (shape, class string) { panic("not built: EN") }
+
+// ParseKey is Stored's inverse.
+func ParseKey(_, _ string) (Key, error) { panic("not built: EN") }

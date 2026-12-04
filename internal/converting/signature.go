@@ -103,3 +103,5 @@ func (d *binaryDigest) of(ctx context.Context, name string) (string, error) {
 	d.path, d.size, d.mod, d.sum = path, info.Size(), info.ModTime(), hex.EncodeToString(h.Sum(nil))
 	return d.sum, nil
 }
+
+func (p *realProofs) AdjustSignature(context.Context) (Signature, error) { panic("not built: WK") }

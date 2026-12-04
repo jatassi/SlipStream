@@ -4,6 +4,8 @@ import (
 	"context"
 	"time"
 
+	"github.com/jatassi/slipstream/internal/encode"
+	"github.com/jatassi/slipstream/internal/release"
 	"github.com/jatassi/slipstream/internal/role"
 	"github.com/jatassi/slipstream/internal/roots"
 	"github.com/jatassi/slipstream/internal/storage"
@@ -31,6 +33,12 @@ type Conversions interface {
 	// Remakes is the Works of ws whose files t made with a version before
 	// version, queued for a remake unless preview.
 	Remakes(ctx context.Context, tx *storage.Tx[file], t targets.TargetID, version int, ws []works.WorkID, preview bool) (RemakeImpact, error)
+	// Replaced is told, in the swap's Write, that to replaced from in
+	// work.
+	Replaced(ctx context.Context, tx *storage.Tx[file], work works.WorkID, from, to ID) error
+	// Adjusts is the files of ws that t's choices at version would
+	// adjust, queued unless preview.
+	Adjusts(ctx context.Context, tx *storage.Tx[file], t targets.TargetID, version int, ws []works.WorkID, preview bool) (AdjustImpact, error)
 }
 
 // NoConversions is the Conversions of a library nothing converts.
@@ -56,6 +64,14 @@ func (NoConversions) Cost(context.Context, *storage.Tx[file], []MadePair) (MadeC
 
 func (NoConversions) Remakes(context.Context, *storage.Tx[file], targets.TargetID, int, []works.WorkID, bool) (RemakeImpact, error) {
 	return RemakeImpact{}, nil
+}
+
+func (NoConversions) Replaced(context.Context, *storage.Tx[file], works.WorkID, ID, ID) error {
+	return nil
+}
+
+func (NoConversions) Adjusts(context.Context, *storage.Tx[file], targets.TargetID, int, []works.WorkID, bool) (AdjustImpact, error) {
+	return AdjustImpact{}, nil
 }
 
 // ConversionCell is a made-from cell's Conversion: Due once its download
@@ -86,6 +102,10 @@ const (
 	ArrivalRemake  Arrival = "remake"
 	ArrivalChanged Arrival = "changed"
 	ArrivalMade    Arrival = "made"
+	// ArrivalAdjust is an Admin's pick, and ArrivalAdjusted an adjusted
+	// file landing.
+	ArrivalAdjust   Arrival = "adjust"
+	ArrivalAdjusted Arrival = "adjusted"
 )
 
 // Ask is one Work to converge. Since is the Write's own time, from which a
@@ -95,6 +115,8 @@ type Ask struct {
 	Why      Arrival
 	Since    time.Time
 	Backfill bool
+	// File is the file picked, with ArrivalAdjust.
+	File ID
 }
 
 // Derived is a made file's provenance: the file it was made from, the
@@ -104,6 +126,15 @@ type Derived struct {
 	From    ID
 	Target  targets.TargetID
 	Version int
+}
+
+// Stepped is an adjusted file's provenance: the Target whose choices
+// adjusted it, zero once that Target is gone, their version, and what the
+// adjustment did.
+type Stepped struct {
+	Target  targets.TargetID
+	Version int
+	Did     encode.Did
 }
 
 // MadePair is a cell a Change makes made-from-wanted, with the file it
@@ -150,4 +181,30 @@ type MadeImpact struct {
 type RemakeImpact struct {
 	Older int
 	Rows  []MadeRow
+}
+
+// AdjustImpact is the files a Target's choices would adjust. Nodes are the
+// names of the Nodes it would run on, and Lost the Works whose dropped
+// audio can't come back.
+type AdjustImpact struct {
+	Works   []AdjustWork
+	Seconds int64
+	Bytes   int64
+	Nodes   []string
+	Lost    int
+}
+
+type AdjustWork struct {
+	Work    works.WorkID
+	Title   string
+	Drops   AdjustDrops
+	Adds    []encode.AddKind
+	Seconds int64
+	Bytes   int64
+	Lost    bool
+}
+
+type AdjustDrops struct {
+	Languages  []release.Language
+	Commentary int
 }

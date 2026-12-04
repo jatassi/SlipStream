@@ -16,6 +16,7 @@ import (
 
 	"github.com/jatassi/slipstream/internal/converting/clip"
 	"github.com/jatassi/slipstream/internal/converting/internal/drivers"
+	"github.com/jatassi/slipstream/internal/converting/pipeline"
 	"github.com/jatassi/slipstream/internal/encode"
 	"github.com/jatassi/slipstream/internal/media"
 	cv1 "github.com/jatassi/slipstream/internal/pb/slipstream/converting/v1"
@@ -46,7 +47,7 @@ func TestRealRunsFFmpegWithoutSlipStreamVariables(t *testing.T) {
 		Timings: DefaultTimings(),
 	})
 	out := filepath.Join(t.TempDir(), "environ")
-	run, err := conv.Start(t.Context(), []string{asEnv, out})
+	run, err := conv.Start(t.Context(), pipeline.Plan{Steps: []pipeline.Step{{Tool: pipeline.FFmpeg, Args: []string{asEnv, out}}}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -199,8 +200,8 @@ type tapRun struct {
 	last Progress
 }
 
-func (c *tapConverter) Start(ctx context.Context, args []string) (Run, error) {
-	r, err := c.Converter.Start(ctx, args)
+func (c *tapConverter) Start(ctx context.Context, p pipeline.Plan) (Run, error) {
+	r, err := c.Converter.Start(ctx, p)
 	if err != nil {
 		return nil, err
 	}

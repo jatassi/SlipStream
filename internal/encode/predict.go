@@ -41,7 +41,7 @@ func Bytes(m media.Record, s Settings) int64 {
 	if CopiesVideo(m, s) {
 		video = max(0, int(m.Bitrate/1000)-audioKbps(m.Audio))
 	}
-	kbps := video + audioKbps(audioOut(m, s, Tracks(m, s, nil).Audio))
+	kbps := video + audioKbps(audioOut(m, s, Tracks(m, s, Keep{}, "").Audio))
 	return int64(float64(kbps) * 1000 / 8 * m.Duration.Seconds())
 }
 
@@ -132,7 +132,7 @@ func Predict(src release.Read, m media.Record, s Settings) release.Read {
 		w, h := Out(m, s)
 		out.Video = media.Video{Codec: string(s.Codec), Width: w, Height: h, BitDepth: int(s.Depth), FrameRate: m.FrameRate, HDR: outHDR(m, s)}
 	}
-	out.Audio = audioOut(m, s, Tracks(m, s, nil).Audio)
+	out.Audio = audioOut(m, s, Tracks(m, s, Keep{}, "").Audio)
 	r := rewrite(src, out, copied)
 	r.Facts.Size = release.Known(Bytes(m, s))
 	return r

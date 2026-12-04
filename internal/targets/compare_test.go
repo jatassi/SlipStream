@@ -21,7 +21,7 @@ func TestStepsLeaveOutRevisionOnlyUnderDontPrefer(t *testing.T) {
 		targets.DontPrefer:       {[]targets.Step{targets.ByTier, targets.ByScore}, 0},
 	} {
 		target := must[targets.Target](t)(targets.NewTarget(scoredSpec(discsOverWeb, release.Remux1080p, 0, 0, 1, p)))
-		if got := target.Steps(); !slices.Equal(got, want.steps) {
+		if got := target.Order(); !slices.Equal(got, want.steps) {
 			t.Errorf("%s: Steps = %v, want %v", p, got, want.steps)
 		}
 		if got := target.CompareBy(targets.ByRevision, &proper, &v1); got != want.by {
