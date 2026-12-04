@@ -29,6 +29,9 @@ import (
 const asEnv = "converting-test-environ"
 
 func TestMain(m *testing.M) {
+	if os.Getenv(toolEnv) != "" {
+		os.Exit(fakeTool(os.Args[1:]))
+	}
 	if len(os.Args) == 3 && os.Args[1] == asEnv {
 		if err := os.WriteFile(os.Args[2], []byte(strings.Join(os.Environ(), "\n")), 0o600); err != nil {
 			os.Exit(9)
@@ -476,5 +479,30 @@ func TestPauseAndStall(t *testing.T) {
 				t.Errorf("then results = %q", w.results)
 			}
 		})
+	}
+}
+
+// TestTheDeepProbeReadsAClip probes a made clip with the bundled ffprobe and
+// counts its video packets: 24 frames a second for the trial clip's length.
+func TestTheDeepProbeReadsAClip(t *testing.T) {
+	tl := nativeTools(t)
+	made, err := clip.Make(t.Context(), tl, encode.ClassH264x8, clip.Trial, t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	f := FFprobe{Path: tl.FFprobe, Environ: tl.Environ}
+	p, err := f.Probe(t.Context(), made)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p.Video.Codec != "h264" || p.Length <= 0 {
+		t.Errorf("the probe = %+v, want an H.264 clip with a length", p)
+	}
+	n, err := f.Packets(t.Context(), made)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if frames := int64(p.Length.Seconds()*float64(p.Video.FrameRate.Num)/float64(p.Video.FrameRate.Den) + 0.5); n != frames {
+		t.Errorf("Packets = %d, want %d frames for %v at %d/%d", n, frames, p.Length, p.Video.FrameRate.Num, p.Video.FrameRate.Den)
 	}
 }

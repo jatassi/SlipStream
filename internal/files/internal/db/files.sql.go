@@ -505,12 +505,13 @@ func (q *Queries) InsertDoomed(ctx context.Context, arg InsertDoomedParams) erro
 const insertFile = `-- name: InsertFile :exec
 INSERT INTO files_file (id, work_id, cut, root_id, path, size, probe, grab_id, quality, label, extra,
     release_name, title_read, modified_at, node_file_id, node_volume_id, probed_at, source_name,
-    derived, derived_from_file_id, derived_target_id, conversion_version)
+    derived, derived_from_file_id, derived_target_id, conversion_version, steps_target_id, steps_version, steps_did)
 VALUES (?1, ?2, ?3, ?4, ?5,
     ?6, ?7, ?8, ?9, ?10, ?11,
     ?12, ?13, ?14, ?15, ?16,
     ?17, ?18,
-    ?19, ?20, ?21, ?22)
+    ?19, ?20, ?21, ?22,
+    ?23, ?24, ?25)
 `
 
 type InsertFileParams struct {
@@ -536,6 +537,9 @@ type InsertFileParams struct {
 	DerivedFromFileID FileID
 	DerivedTargetID   targets.TargetID
 	ConversionVersion *int64
+	StepsTargetID     targets.TargetID
+	StepsVersion      *int64
+	StepsDid          *string
 }
 
 func (q *Queries) InsertFile(ctx context.Context, arg InsertFileParams) error {
@@ -562,6 +566,9 @@ func (q *Queries) InsertFile(ctx context.Context, arg InsertFileParams) error {
 		arg.DerivedFromFileID,
 		arg.DerivedTargetID,
 		arg.ConversionVersion,
+		arg.StepsTargetID,
+		arg.StepsVersion,
+		arg.StepsDid,
 	)
 	return err
 }
@@ -939,6 +946,39 @@ func (q *Queries) ListEveryFill(ctx context.Context) ([]FilesFill, error) {
 			&i.ForcedAt,
 			&i.ForcedImportID,
 		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listEveryLanding = `-- name: ListEveryLanding :many
+SELECT file_id, replaced, at FROM files_imported WHERE file_id IS NOT NULL ORDER BY file_id, at, id
+`
+
+type ListEveryLandingRow struct {
+	FileID   FileID
+	Replaced string
+	At       storage.Time
+}
+
+func (q *Queries) ListEveryLanding(ctx context.Context) ([]ListEveryLandingRow, error) {
+	rows, err := q.db.QueryContext(ctx, listEveryLanding)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListEveryLandingRow
+	for rows.Next() {
+		var i ListEveryLandingRow
+		if err := rows.Scan(&i.FileID, &i.Replaced, &i.At); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -1559,6 +1599,50 @@ func (q *Queries) ListLandingsOf(ctx context.Context, importIds []storage.UUID) 
 			&i.Replaced,
 			&i.At,
 		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listLandingsOfWorks = `-- name: ListLandingsOfWorks :many
+SELECT file_id, replaced, at FROM files_imported
+WHERE work_id IN (/*SLICE:work_ids*/?) AND file_id IS NOT NULL ORDER BY file_id, at, id
+`
+
+type ListLandingsOfWorksRow struct {
+	FileID   FileID
+	Replaced string
+	At       storage.Time
+}
+
+func (q *Queries) ListLandingsOfWorks(ctx context.Context, workIds []works.WorkID) ([]ListLandingsOfWorksRow, error) {
+	query := listLandingsOfWorks
+	var queryParams []interface{}
+	if len(workIds) > 0 {
+		for _, v := range workIds {
+			queryParams = append(queryParams, v)
+		}
+		query = strings.Replace(query, "/*SLICE:work_ids*/?", strings.Repeat(",?", len(workIds))[1:], 1)
+	} else {
+		query = strings.Replace(query, "/*SLICE:work_ids*/?", "NULL", 1)
+	}
+	rows, err := q.db.QueryContext(ctx, query, queryParams...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListLandingsOfWorksRow
+	for rows.Next() {
+		var i ListLandingsOfWorksRow
+		if err := rows.Scan(&i.FileID, &i.Replaced, &i.At); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -2458,6 +2542,20 @@ func (q *Queries) RenameFile(ctx context.Context, arg RenameFileParams) error {
 		arg.Extra,
 		arg.ID,
 	)
+	return err
+}
+
+const repointDerived = `-- name: RepointDerived :exec
+UPDATE files_file SET derived_from_file_id = ?1 WHERE derived_from_file_id = ?2
+`
+
+type RepointDerivedParams struct {
+	ToFile   FileID
+	FromFile FileID
+}
+
+func (q *Queries) RepointDerived(ctx context.Context, arg RepointDerivedParams) error {
+	_, err := q.db.ExecContext(ctx, repointDerived, arg.ToFile, arg.FromFile)
 	return err
 }
 

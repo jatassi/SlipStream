@@ -24,8 +24,8 @@ const (
 // onNode is the stages of a row placed on a Node.
 var onNode = []string{copying, ready, running, paused, checking, returning, landing}
 
-// never is a time the planner can't tell: a Node that is away, lapsed or
-// held by a transcode starts nothing at a known time.
+// never is a time the planner can't tell: a Node that is away or lapsed
+// starts nothing at a known time, nor one a transcode holds a GPU job on.
 var never = time.Date(9999, 1, 1, 0, 0, 0, 0, time.UTC)
 
 func known(t time.Time) bool { return t.Before(never) }
@@ -65,9 +65,12 @@ type nodeSim struct {
 	// pending is the placed rows not started at s.Now, scheduled in queue
 	// order once the Step is decided.
 	pending []int
-	// stalled Nodes start nothing at a known time; open Nodes take work.
-	stalled, open bool
+	// down Nodes start nothing at a known time; open Nodes take work.
+	down, open bool
 }
+
+// stalls is whether n starts or runs j at no known time.
+func (n *nodeSim) stalls(j Job) bool { return n.down || n.Hold && j.Key.GPU() }
 
 // unit is one source on a Node, however many jobs read it.
 type unit struct {
@@ -101,8 +104,11 @@ type sim struct {
 	fixed ends
 	// waiting is the queued jobs not yet given a Node, in queue order.
 	waiting []int
-	fits    [][]*nodeSim
-	plans   []Plan
+	// at is each job's index; over is set once a job's run ends.
+	at    map[storage.UUID]int
+	over  []bool
+	fits  [][]*nodeSim
+	plans []Plan
 	// byHours is set when a job's start waits for its Node's hours, copies
 	// when its source is still on its way at s.Now.
 	byHours, copies []bool
@@ -116,11 +122,16 @@ func newSim(s Snapshot) *sim {
 		s: s, byID: map[role.NodeID]*nodeSim{}, roots: map[storage.UUID]int64{}, held: map[storage.UUID]int{},
 		plans: make([]Plan, len(s.Jobs)), byHours: make([]bool, len(s.Jobs)), copies: make([]bool, len(s.Jobs)),
 		placed: make([]bool, len(s.Jobs)), skip: make([]Wait, len(s.Jobs)), fits: make([][]*nodeSim, len(s.Jobs)),
+		at: make(map[storage.UUID]int, len(s.Jobs)), over: make([]bool, len(s.Jobs)),
+	}
+	for i, j := range s.Jobs {
+		m.at[j.ID] = i
+		m.over[i] = j.Stage == landing
 	}
 	for _, n := range s.Nodes {
 		ns := &nodeSim{
 			Node: n, units: map[storage.UUID]*unit{}, scratch: n.ScratchFree,
-			stalled: n.Away || n.Lapsed || n.Hold, open: n.Holds && !n.Away && !n.Lapsed && n.May,
+			down: n.Away || n.Lapsed, open: n.Holds && !n.Away && !n.Lapsed && n.May,
 		}
 		m.nodes = append(m.nodes, ns)
 		m.byID[n.ID] = ns
@@ -159,17 +170,17 @@ func (m *sim) seatRunning(n *nodeSim) {
 			continue
 		}
 		end := never
-		if !n.stalled {
+		if !n.stalls(j) {
 			end = m.s.Now.Add(left(n, j))
 		}
 		ends = append(ends, end)
-		m.plans[i] = Plan{Node: &n.ID, Finish: at(end), Wait: m.stalledWait(n)}
+		m.plans[i] = Plan{Node: &n.ID, Finish: at(end), Wait: m.stalledWait(n, j)}
 	}
 	slices.SortFunc(ends, func(a, b time.Time) int { return a.Compare(b) })
 	n.base = make([]time.Time, n.AtOnce)
 	for k := range n.base {
 		n.base[k] = m.s.Now
-		if n.stalled {
+		if n.down {
 			n.base[k] = never
 		}
 	}
@@ -210,7 +221,7 @@ func left(n *nodeSim, j Job) time.Duration {
 			return r.Left
 		}
 	}
-	return runtime(j, n.Proofs[j.Key])
+	return Runtime(j, n.Proofs[j.Key])
 }
 
 func (m *sim) qualifying(j Job) []*nodeSim {
@@ -243,6 +254,19 @@ func (m *sim) someFree() bool {
 
 func due(j Job, t time.Time) bool { return !j.Source.IsZero() && !j.NotBefore.After(t) }
 
+// blocked is whether queued job i waits on more than a Node: its Work's
+// Move hasn't switched, or its source's adjustment is unfinished. The Step
+// never places it while that adjustment is in the snapshot; the forecast
+// starts it once the adjustment's run ends.
+func (m *sim) blocked(i int, record bool) bool {
+	j := m.s.Jobs[i]
+	if j.Moving {
+		return true
+	}
+	k, ok := m.at[j.After]
+	return ok && (record || !m.over[k])
+}
+
 // pass gives the due waiting jobs a Node in queue order, at virtual time t.
 // It passes again when a new source on a Node lets a job it skipped share
 // it, so a rerun on its own Step places nothing more.
@@ -254,7 +278,7 @@ func (m *sim) pass(t time.Time, record bool) {
 		free := m.someFree()
 		for _, i := range m.waiting {
 			j := m.s.Jobs[i]
-			if !due(j, t) {
+			if !due(j, t) || m.blocked(i, record) {
 				left = append(left, i)
 				continue
 			}
@@ -316,11 +340,12 @@ func (m *sim) pick(i int, t time.Time) *nodeSim {
 }
 
 // room is the free bytes j needs on n and what it needs there: the scratch
-// volume for a copied source and a scratch output, or the root's volume for
-// an output written into the root's holding folder.
+// volume for a copied source, its intermediates and a scratch output, or
+// the root's volume for an output written into the root's holding folder.
 func (m *sim) room(n *nodeSim, j Job) (free, need int64) {
+	need = j.WorkBytes
 	if _, ok := n.units[j.Source]; !ok && j.SourceNode != n.ID {
-		need = j.SourceBytes
+		need += j.SourceBytes
 	}
 	if j.RootNode == n.ID {
 		if need > n.scratch {
@@ -344,6 +369,7 @@ func (m *sim) give(i int, n *nodeSim, t time.Time, record bool) {
 		n.scratch -= u.reserve
 	}
 	u.jobs++
+	n.scratch -= j.WorkBytes
 	if j.RootNode == n.ID {
 		m.roots[j.Root] -= j.OutBytes
 	} else {
@@ -389,7 +415,7 @@ func (m *sim) seatOne(i int, n *nodeSim, t time.Time) {
 // slot frees, its source is there and its download wait ends (asked), at
 // the first minute n's hours allow.
 func (m *sim) finish(n *nodeSim, j Job, t time.Time) (asked, start, end time.Time) {
-	if n.stalled {
+	if n.stalls(j) {
 		return never, never, never
 	}
 	copied := t
@@ -400,7 +426,7 @@ func (m *sim) finish(n *nodeSim, j Job, t time.Time) (asked, start, end time.Tim
 	}
 	asked = latest(n.slots[n.free()], copied, j.NotBefore)
 	start = nextOpen(n.Hours, n.Zone, asked)
-	return asked, start, start.Add(runtime(j, n.Proofs[j.Key]))
+	return asked, start, start.Add(Runtime(j, n.Proofs[j.Key]))
 }
 
 func (m *sim) copyTime(j Job, n *nodeSim) time.Duration {
@@ -411,9 +437,12 @@ func (m *sim) copyTime(j Job, n *nodeSim) time.Duration {
 	return seconds(float64(j.SourceBytes) / rate)
 }
 
-// runtime scales a proof's real-time factor at 1080p by the output's
-// pixel count.
-func runtime(j Job, p Proof) time.Duration {
+// Runtime is j's whole run on a Node with proof p: its source over Rate,
+// or p's real-time factor at 1080p scaled by the output's pixel count.
+func Runtime(j Job, p Proof) time.Duration {
+	if j.Rate > 0 {
+		return seconds(float64(j.SourceBytes) / j.Rate)
+	}
 	return time.Duration(float64(j.Length) * float64(j.OutPixels) / (p.Speed * 1920 * 1080))
 }
 
@@ -497,8 +526,10 @@ func (m *sim) release(t time.Time) {
 	for len(m.ends) > 0 && !m.ends[0].t.After(t) {
 		i := m.ends[0].job
 		m.ends = m.ends[1:]
+		m.over[i] = true
 		j := m.s.Jobs[i]
 		n := m.byID[*m.plans[i].Node]
+		n.scratch += j.WorkBytes
 		if j.RootNode != n.ID {
 			n.scratch += j.OutBytes
 		}
@@ -544,7 +575,7 @@ func (m *sim) dueJobs() []Job {
 func (m *sim) causes() []Cause {
 	var out []Cause
 	for i, j := range m.s.Jobs {
-		if j.Stage != queued || m.placed[i] || !due(j, m.s.Now) || len(m.fits[i]) > 0 {
+		if j.Stage != queued || m.placed[i] || !due(j, m.s.Now) || m.blocked(i, true) || len(m.fits[i]) > 0 {
 			continue
 		}
 		if w, n := m.closest(j); w != Untested && w != Retesting {
@@ -587,11 +618,11 @@ func (m *sim) closest(j Job) (Why, *role.NodeID) {
 	return best, bestNode
 }
 
-func (m *sim) stalledWait(n *nodeSim) Wait {
+func (m *sim) stalledWait(n *nodeSim, j Job) Wait {
 	switch {
-	case n.Away || n.Lapsed:
+	case n.down:
 		return Wait{Code: Away, Node: &n.ID}
-	case n.Hold:
+	case n.stalls(j):
 		return Wait{Code: Transcode, Node: &n.ID}
 	}
 	return Wait{}
@@ -626,6 +657,10 @@ func (m *sim) wait(i, place int) Wait {
 		return Wait{Code: NoSource}
 	case j.NotBefore.After(m.s.Now):
 		return Wait{Code: Download, Until: &j.NotBefore}
+	case j.Stage == queued && j.Moving:
+		return Wait{Code: MovingWait}
+	case j.Stage == queued && m.blocked(i, true):
+		return Wait{Code: SourceSteps}
 	case p.Node != nil:
 		return m.placedWait(i, place)
 	case len(m.fits[i]) == 0:
@@ -651,7 +686,7 @@ func (m *sim) wait(i, place int) Wait {
 
 func (m *sim) placedWait(i, place int) Wait {
 	n := m.byID[*m.plans[i].Node]
-	if w := m.stalledWait(n); w.Code != "" {
+	if w := m.stalledWait(n, m.s.Jobs[i]); w.Code != "" {
 		return w
 	}
 	if m.copies[i] {

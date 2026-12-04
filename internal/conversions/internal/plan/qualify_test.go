@@ -29,6 +29,8 @@ var (
 		Class: encode.ClassHDR10,
 	}
 	onProcessor = Proof{Pipeline: encode.Pipeline{Path: encode.Processor}, Speed: 1}
+	stepKey     = encode.Key{Step: encode.StepAdjust, Class: encode.ClassAny}
+	copyProof   = Proof{Pipeline: encode.Pipeline{Path: encode.CopyPath}, Speed: 1}
 )
 
 func holder(id role.NodeID) Node {
@@ -75,6 +77,10 @@ func TestQualifies(t *testing.T) {
 		},
 		{name: "proof lost", node: func(n *Node) { n.Proofs[hdrKey] = lost }, want: ProofLost, step: ProofLost},
 		{name: "processor off", node: func(n *Node) { n.Processor = false }, want: ProcessorOff, step: ProcessorOff},
+		{
+			name: "processor off doesn't gate a step key's copy", node: func(n *Node) { n.Processor = false; n.Proofs[stepKey] = copyProof },
+			job: func(j *Job) { j.Key = stepKey }, want: Fits, step: Fits,
+		},
 		{
 			name: "processor off is closer than a failed test", node: func(n *Node) { n.Proofs[hdrKey] = Proof{Failed: true} },
 			others: []Node{func() Node { n := holder(cellar); n.Processor = false; return n }()},
@@ -150,6 +156,10 @@ func TestOwed(t *testing.T) {
 			jobs: []Job{func() Job { j := job(1, attic); j.Exclude = map[role.NodeID]bool{attic: true}; return j }()},
 		},
 		{name: "a failed test", node: func(n *Node) { n.Proofs[hdrKey] = Proof{Failed: true} }, jobs: []Job{job(1, attic)}},
+		{
+			name: "an untested step key a job needs",
+			jobs: []Job{func() Job { j := job(1, attic); j.Key = stepKey; return j }()}, want: []encode.Key{stepKey},
+		},
 		{name: "a lapsed Node", node: func(n *Node) { n.Lapsed = true; n.Proofs = nil }, jobs: []Job{job(1, attic)}},
 		{name: "a Node without the Role", node: func(n *Node) { n.Holds = false; n.Proofs = nil }, jobs: []Job{job(1, attic)}},
 	}

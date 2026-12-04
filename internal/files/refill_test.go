@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/jatassi/slipstream/internal/formats"
+	"github.com/jatassi/slipstream/internal/media"
 	"github.com/jatassi/slipstream/internal/release"
 	"github.com/jatassi/slipstream/internal/storage"
 	"github.com/jatassi/slipstream/internal/targets"
@@ -329,5 +330,65 @@ func TestATieKeepsTheIncumbentElseTheOldestFile(t *testing.T) {
 	gone := file(release.Bluray1080p)
 	if got := at(map[CellKey]Fill{key: {File: gone.ID}}, older, newer); got != older.ID {
 		t.Errorf("a cell whose incumbent left went to %v, want the oldest of the rest", got)
+	}
+}
+
+func TestAnAdjustedFileTakesTheCellsItsOriginalFillsAndItMeets(t *testing.T) {
+	item := works.Item{ID: works.ItemID{UUID: storage.NewUUID()}}
+	target := func(name string, f targets.Filters) targets.Target {
+		spec := targets.Spec{Scores: targets.Scores{Increment: 1}, Name: name, Tiers: [][]release.Quality{{release.WEBDL1080p}}, Cutoff: release.WEBDL1080p, Filters: f}
+		out, err := targets.NewTarget(spec)
+		if err != nil {
+			t.Fatal(err)
+		}
+		out.ID = targets.TargetID{UUID: storage.NewUUID()}
+		return out
+	}
+	var french targets.Filters
+	if err := french.Set(targets.Language, targets.Only, []string{"fr"}); err != nil {
+		t.Fatal(err)
+	}
+	hd, dub := target("HD", targets.Filters{}), target("Dub", french)
+	file := func(langs ...release.Language) File {
+		rec := media.Record{Version: media.Version, Video: media.Video{Width: 1920, Height: 1080}}
+		for _, l := range langs {
+			rec.Audio = append(rec.Audio, media.Audio{Codec: "ac3", Channels: 6, Language: l})
+		}
+		return File{ID: ID{UUID: storage.NewUUID()}, Items: []works.ItemID{item.ID}, Cut: release.Standard, Quality: release.WEBDL1080p, Media: rec}
+	}
+	other, original, adjusted := file("en", "fr"), file("en", "fr"), file("en")
+	importing, forcedAt := storage.NewUUID(), storage.Now()
+	at := func(target targets.Target) CellKey {
+		return CellKey{Item: item.ID, Edition: targets.AnyEdition, Target: target.ID}
+	}
+	for _, c := range []struct {
+		name   string
+		target targets.Target
+		was    Fill
+		want   Fill
+	}{
+		{"a tie at a cell the original fills goes to the adjusted file", hd, Fill{File: original.ID}, Fill{File: adjusted.ID}},
+		{"a cell the adjusted file doesn't meet keeps the original", dub, Fill{File: original.ID}, Fill{File: original.ID}},
+		{"a cell the original doesn't fill keeps its file on a tie", hd, Fill{File: other.ID}, Fill{File: other.ID}},
+		{"an empty cell goes to the oldest of the tied files", hd, Fill{}, Fill{File: other.ID}},
+		{
+			"a forced fill passes its force to the adjusted file", hd,
+			Fill{File: original.ID, Forced: forcedAt, ForcedBy: importing}, Fill{File: adjusted.ID, Forced: forcedAt, ForcedBy: importing},
+		},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			goals := downloaded(hd, dub)
+			w := world{
+				tree: works.Bare{Items: []works.Item{item}}, goals: goals, files: []File{other, original, adjusted}, fills: map[CellKey]Fill{},
+				fresh: map[ID]bool{adjusted.ID: true}, replacing: map[ID]ID{original.ID: adjusted.ID}, importing: storage.NewUUID(),
+				scoring: newScoring(marked, goals, release.Fact[release.Language]{}),
+			}
+			if !c.was.File.IsZero() {
+				w.fills[at(c.target)] = c.was
+			}
+			if got := refill(w)[at(c.target)]; got.File != c.want.File || got.Forced != c.want.Forced || got.ForcedBy != c.want.ForcedBy {
+				t.Fatalf("%s's cell holds %+v, want %+v", c.target.Name, got, c.want)
+			}
+		})
 	}
 }

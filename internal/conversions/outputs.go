@@ -29,9 +29,14 @@ func scratchSource(src files.Located) string {
 // outputJob is the output Transfer's job for one attempt.
 func outputJob(id ID, attempt int) string { return "out/" + id.String() + "/" + strconv.Itoa(attempt) }
 
-// outputName is an attempt's output file name: c-<id>-<attempt>.<ext>.
+// outputName is an attempt's output file name: c-<id>-<attempt>.<ext>,
+// or c-<id>-<attempt> with no ext.
 func outputName(id ID, attempt int, ext string) string {
-	return "c-" + id.String() + "-" + strconv.Itoa(attempt) + "." + ext
+	name := "c-" + id.String() + "-" + strconv.Itoa(attempt)
+	if ext == "" {
+		return name
+	}
+	return name + "." + ext
 }
 
 // scratchOutput is an attempt's output name under the scratch folder.

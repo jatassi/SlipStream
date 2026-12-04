@@ -197,10 +197,12 @@ type Event struct {
 	// Proof and Copy are Placed's.
 	Proof *plan.Proof
 	Copy  bool
-	// Code, Tail and Bytes are Fault's and Exited's.
+	// Code, Tail and Bytes are Fault's and Exited's, and Did an
+	// adjustment's Exited's.
 	Code  Code
 	Tail  string
 	Bytes int64
+	Did   *encode.Did
 	// Probe and Verdict are Checked's.
 	Probe   *media.Record
 	Verdict Verdict

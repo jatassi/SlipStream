@@ -31,6 +31,10 @@ func TestTheWireEnumsNameEveryDomainValueInOrder(t *testing.T) {
 	stages := joined(conversions.StageQueued, conversions.StageCopying, conversions.StageReady, conversions.StageRunning, conversions.StagePaused,
 		conversions.StageChecking, conversions.StageReturning, conversions.StageLanding, conversions.StageDone, conversions.StageFailed, conversions.StageCanceled)
 	lanes := joined(conversions.LaneMovedUp, conversions.LaneNew, conversions.LaneUpgrade, conversions.LaneBackfill)
+	faults := joined(conversions.CodeEncoder, conversions.CodeFilter, conversions.CodeDevice, conversions.CodeCrash, conversions.CodeStalled,
+		conversions.CodeShortOutput, conversions.CodeStreams, conversions.CodeCopyFailed, conversions.CodeReturnFailed, conversions.CodeUnreadable,
+		conversions.CodeContainerAudio, conversions.CodeRefused)
+	adjustFaults := joined(conversions.CodeDVLost, conversions.CodeDVUnconvertible, conversions.CodeSeedGone)
 	classes := joined(encode.ClassH264x8, encode.ClassHEVCx8, encode.ClassHEVCx10, encode.ClassAV1x8, encode.ClassAV1x10, encode.ClassHDR10,
 		encode.ClassHLG, encode.ClassDV5, encode.ClassDV81, encode.ClassDecodeSDR, encode.ClassDecodeHDR10, encode.ClassAny)
 	for _, c := range []struct{ name, got, want string }{
@@ -43,7 +47,12 @@ func TestTheWireEnumsNameEveryDomainValueInOrder(t *testing.T) {
 		{"ConversionRow.Stage", enumOf[ConversionRow](t, "Stage"), stages},
 		{"ConversionRow.Lane", enumOf[ConversionRow](t, "Lane"), lanes},
 		{"laneRows.Lane", enumOf[laneRows](t, "Lane"), lanes},
+		{"wait.Code", enumOf[wait](t, "Code"), joined(conversions.WaitInLine, conversions.WaitHours, conversions.WaitRoom, conversions.WaitCopying,
+			conversions.WaitAway, conversions.WaitDownload, conversions.WaitTesting, conversions.WaitTranscode, conversions.WaitNoNode, conversions.WaitNoSource,
+			conversions.WaitSourceSteps, conversions.WaitMoving, conversions.WaitPlaying)},
 		{"failure.Class", enumOf[failure](t, "Class"), joined(conversions.RunClass, conversions.SourceClass)},
+		{"failure.Code", enumOf[failure](t, "Code"), faults + "," + adjustFaults},
+		{"attempt.Code", enumOf[attempt](t, "Code"), faults + "," + joined(conversions.CodeDiskFull) + "," + adjustFaults},
 		{"attempt.Outcome", enumOf[attempt](t, "Outcome"), joined(conversions.AttemptFailed, conversions.AttemptStalled, conversions.AttemptDiskFull, conversions.AttemptPutBack)},
 		{"conversionGroup.GroupKind", enumOf[conversionGroup](t, "GroupKind"), joined(conversions.GroupBackfill, conversions.GroupSeason)},
 		{"listInput.Band", enumOf[listInput](t, "Band"), joined(conversions.BandAttention, conversions.BandConverting, conversions.BandNext)},

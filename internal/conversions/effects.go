@@ -32,11 +32,18 @@ func placedTo(ctx context.Context, m *move) (Stage, error) {
 	return StageReady, nil
 }
 
-// place opens the next attempt on the event's Node with the proof's
-// pipeline, in the source's root.
+// place fixes what the row runs with and opens the next attempt on the
+// event's Node with the proof's pipeline, in the source's root.
 func place(ctx context.Context, m *move) error {
 	src, err := m.source(ctx)
 	if err != nil {
+		return err
+	}
+	a, err := m.aim(ctx)
+	if err != nil {
+		return err
+	}
+	if err := a.fix(ctx, m); err != nil {
 		return err
 	}
 	m.row.Attempt++
@@ -160,10 +167,15 @@ func checkedTo(ctx context.Context, m *move) (Stage, error) {
 }
 
 // faultTo is where a fault takes a placed Conversion: a source fault
-// fails it, and a run fault retries it or fails it by decision 8.
+// fails it, a put-back fault queues it again, and a run fault retries it
+// or fails it by decision 8.
 func faultTo(ctx context.Context, m *move) (Stage, error) {
-	if faults[m.code].Class == SourceClass {
+	switch faults[m.code].Class {
+	case SourceClass:
 		return StageFailed, nil
+	case PutBackClass:
+		return StageQueued, nil
+	case RunClass:
 	}
 	attempts, err := m.attempts(ctx)
 	if err != nil {
@@ -211,6 +223,9 @@ func faulted(ctx context.Context, m *move) error {
 		return nil
 	}
 	rule := faults[m.code]
+	if rule.Class == PutBackClass {
+		return leave(AttemptPutBack)(ctx, m)
+	}
 	outcome := outcomeOf(m.code)
 	if err := m.closeAttempt(ctx, outcome, m.code, rule.Class, capTail(m.ev.Tail)); err != nil {
 		return err
@@ -351,11 +366,20 @@ func retried(ctx context.Context, m *move) error {
 	return nil
 }
 
-// learn has the aim learn from this run, measured over its attempt.
+// learn stores what an adjustment did and has the aim learn from this
+// run, measured over its attempt.
 func learn(ctx context.Context, m *move) error {
 	a, err := m.aim(ctx)
 	if err != nil {
 		return err
+	}
+	if s := m.row.Steps; s != nil && m.ev.Did != nil {
+		did := *s
+		did.Did = m.ev.Did
+		if err := m.q.SetSteps(ctx, db.SetStepsParams{Steps: ptr(jsonOf(did)), ID: m.row.ID}); err != nil {
+			return fmt.Errorf("store what the adjustment did: %w", err)
+		}
+		m.row.Steps = &did
 	}
 	at, err := m.attempt(ctx, m.row.Attempt)
 	if err != nil {

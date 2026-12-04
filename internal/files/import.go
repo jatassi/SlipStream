@@ -192,7 +192,9 @@ func (e *Refused) Error() string {
 // snapshot of each file it replaced. Unless a Conversion made it, the
 // Work's Conversions converge after tx commits. The disk queue does the IO
 // once tx commits; the caller pokes it. A file whose bytes already sit at its name
-// is added for the Media Servers here. A Work no longer in the Batch's
+// is added for the Media Servers here. An adjusted candidate takes over
+// its original's made-from Conversions and made files before any file is
+// doomed. A Work no longer in the Batch's
 // Root is ErrRootChanged, and a file its judge refuses *Refused.
 func (f *Files) Import(ctx context.Context, tx *storage.Tx[file], l Landing) (Landed, error) {
 	root, err := roots.OfWork(ctx, tx, l.Batch.Work)
@@ -215,7 +217,19 @@ func (f *Files) Import(ctx context.Context, tx *storage.Tx[file], l Landing) (La
 	for _, d := range v.Replaces {
 		by[d.ID] = g.ID
 	}
-	if err := f.apply(ctx, tx, j.placed, by); err != nil {
+	moved, err := f.lay(ctx, tx, j.placed)
+	if err != nil {
+		return Landed{}, err
+	}
+	if c := l.Batch.Candidates[0]; !c.Replaces.IsZero() {
+		if err := f.cfg.Conversions.Replaced(ctx, tx, l.Batch.Work, c.Replaces, g.ID); err != nil {
+			return Landed{}, err
+		}
+		if err := f.RepointDerived(ctx, tx, c.Replaces, g.ID); err != nil {
+			return Landed{}, err
+		}
+	}
+	if err := f.settle(ctx, tx, j.placed, by, moved); err != nil {
 		return Landed{}, err
 	}
 	q := db.New(tx)
@@ -299,7 +313,7 @@ func (f *Files) judge(ctx context.Context, r storage.Reader[file], b Batch, how 
 		}
 		j.fresh[i] = File{
 			ID: ID{UUID: storage.NewUUID()}, WorkID: b.Work, Items: items, Cut: c.Cut, RootID: b.Root, Path: c.Holding, Size: c.Size, Media: c.Media,
-			Quality: c.Quality, ReleaseName: c.ReleaseName, Title: c.Title, SourceName: c.SourceName, Derived: c.Derived,
+			Quality: c.Quality, ReleaseName: c.ReleaseName, Title: c.Title, SourceName: c.SourceName, Derived: c.Derived, Steps: c.Steps,
 		}
 		if landing != nil {
 			landing(&j.fresh[i])
@@ -342,12 +356,16 @@ func arriving(before world, b Batch, fresh []File, refusals map[ID]error) world 
 	after.files, after.beside = slices.Clone(before.files), before.files
 	after.seen = maps.Clone(before.seen)
 	after.fresh, after.force, after.importing, after.forcedAt = map[ID]bool{}, map[CellKey]ID{}, b.Import, storage.Now()
+	after.replacing = map[ID]ID{}
 	for i, g := range fresh {
 		if _, out := refusals[g.ID]; out {
 			continue
 		}
 		after.files = append(after.files, g)
 		after.fresh[g.ID] = true
+		if r := b.Candidates[i].Replaces; !r.IsZero() {
+			after.replacing[r] = g.ID
+		}
 		after.see(g.Items, g.Cut)
 		for _, key := range b.Candidates[i].Force {
 			if _, taken := after.force[key]; !taken {
@@ -557,34 +575,38 @@ func retagged(was, is targets.Cuts) map[release.CutKey]bool {
 	return out
 }
 
-// apply writes p in tx: its fills and their scores, its dooms, each by
-// the file of by that replaces it, the gone files it forgets, its found
-// files, every name that changed, and a move for each file whose bytes
-// must reach a new path. A row's path changes in two steps, through the
-// file's holding path, so files may trade names in one Write; the disk
-// queue moves the bytes straight unless they trade paths.
+// apply writes p in tx: lay, then settle.
 func (f *Files) apply(ctx context.Context, tx *storage.Tx[file], p placed, by map[ID]ID) error {
-	q := db.New(tx)
-	if err := unfill(ctx, q, p); err != nil {
+	moved, err := f.lay(ctx, tx, p)
+	if err != nil {
 		return err
 	}
-	if err := f.drop(ctx, tx, q, p, by); err != nil {
-		return err
+	return f.settle(ctx, tx, p, by, moved)
+}
+
+// lay writes p's fills and their scores, the gone files it forgets, its
+// fresh and found files, and every name that changed, answering the files
+// whose bytes must reach a new path: their rows hold their holding paths
+// until settle names them, so files may trade names in one Write; the disk
+// queue moves the bytes straight unless they trade paths.
+func (f *Files) lay(ctx context.Context, tx *storage.Tx[file], p placed) ([]File, error) {
+	q := db.New(tx)
+	if err := unfill(ctx, q, p); err != nil {
+		return nil, err
+	}
+	for _, g := range p.forgot {
+		if err := q.DeleteFile(ctx, g.ID); err != nil {
+			return nil, err
+		}
 	}
 	var moved []File
 	for _, g := range p.after.files {
 		moves, err := rename(ctx, q, p, g)
 		if err != nil {
-			return err
+			return nil, err
 		}
 		if moves {
 			moved = append(moved, g)
-		}
-	}
-	for _, g := range moved {
-		nm := p.names[g.ID]
-		if err := q.RenameFile(ctx, db.RenameFileParams{ID: g.ID, Path: nm.Path, Label: nm.Label, Extra: nm.Extra}); err != nil {
-			return err
 		}
 	}
 	for key, fill := range p.fills {
@@ -594,23 +616,25 @@ func (f *Files) apply(ctx context.Context, tx *storage.Tx[file], p placed, by ma
 				ForcedImportID: fill.ForcedBy,
 			})
 			if err != nil {
-				return err
+				return nil, err
 			}
 		}
 	}
-	return nil
+	return moved, nil
 }
 
-// drop dooms p's doomed files, each by the file of by that replaces it,
-// and deletes the rows of the gone files it forgets.
-func (f *Files) drop(ctx context.Context, tx *storage.Tx[file], q *db.Queries, p placed, by map[ID]ID) error {
+// settle dooms p's doomed files, each by the file of by that replaces it,
+// then names moved, the files lay left at their holding paths.
+func (f *Files) settle(ctx context.Context, tx *storage.Tx[file], p placed, by map[ID]ID, moved []File) error {
+	q := db.New(tx)
 	for _, d := range p.doomed {
 		if err := f.doom(ctx, tx, q, d, by[d.ID]); err != nil {
 			return err
 		}
 	}
-	for _, g := range p.forgot {
-		if err := q.DeleteFile(ctx, g.ID); err != nil {
+	for _, g := range moved {
+		nm := p.names[g.ID]
+		if err := q.RenameFile(ctx, db.RenameFileParams{ID: g.ID, Path: nm.Path, Label: nm.Label, Extra: nm.Extra}); err != nil {
 			return err
 		}
 	}

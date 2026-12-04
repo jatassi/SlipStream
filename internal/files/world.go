@@ -50,6 +50,9 @@ type world struct {
 	// and forcedAt the time such a fill records.
 	force    map[CellKey]ID
 	forcedAt storage.Time
+	// replacing is, for each file a fresh adjusted file replaces, that
+	// fresh file.
+	replacing map[ID]ID
 	// beside are the Work's files from before the fresh files came, the
 	// ones they doom included. The fresh files land beside them.
 	beside []File

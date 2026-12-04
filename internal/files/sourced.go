@@ -157,7 +157,10 @@ func (f *Files) Located(ctx context.Context, r storage.Reader[file], id ID) (Loc
 	if err != nil {
 		return Located{}, err
 	}
-	out := Located{ID: g.ID, Root: g.RootID, Rel: rel, Node: root.Node, Name: path.Base(g.Path), Size: g.Size, Media: g.Media, Read: g.Title}
+	out := Located{
+		ID: g.ID, Root: g.RootID, Rel: rel, Node: root.Node, Name: path.Base(g.Path), Size: g.Size, Media: g.Media, Read: g.Title,
+		SourceName: g.SourceName, ReleaseName: g.ReleaseName, Quality: g.Quality, Grab: g.GrabID, Steps: g.Steps,
+	}
 	if g.Seen != nil {
 		out.Volume = g.Seen.ID.Volume
 	}

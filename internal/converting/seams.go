@@ -47,10 +47,12 @@ type Progress struct {
 	Speed     float64
 }
 
-// Exit is a run's exit code and the last 2 KiB of its error output.
+// Exit is a run's exit code and the last 2 KiB of its error output, from
+// the step that ended it: the plan's last when every step passed.
 type Exit struct {
 	Code int
 	Tail string
+	Step int
 }
 
 // Proofs is node.Env.Proofs: the Node's signature, its test runs and the

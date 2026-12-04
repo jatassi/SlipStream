@@ -19,6 +19,9 @@ const (
 	ShortOutput = "short_output"
 	// Streams is an output without the streams its settings promise.
 	Streams = "streams"
+	// SeedGone is an adjustment whose seeding original this Node no
+	// longer holds.
+	SeedGone = "seed_gone"
 	// DiskFull is reported as Result.disk_full, never as a Fault.
 	DiskFull = "disk_full"
 )

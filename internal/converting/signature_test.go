@@ -1,11 +1,15 @@
 package converting
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"slices"
 	"testing"
 	"time"
+
+	"github.com/jatassi/slipstream/internal/converting/clip"
+	"github.com/jatassi/slipstream/internal/converting/internal/drivers"
 )
 
 func TestTheSignatureChangesWithADriverAndNotWithDeviceOrder(t *testing.T) {
@@ -64,5 +68,50 @@ func TestTheBinaryDigestFollowsTheFileAnUpdateReplaces(t *testing.T) {
 	}
 	if first == second || len(second) != 64 {
 		t.Errorf("digests %q then %q, want two different SHA-256s", first, second)
+	}
+}
+
+func TestTheAdjustSignatureFollowsDoviToolAndMKVMerge(t *testing.T) {
+	dir := t.TempDir()
+	tool := func(name, body string) string {
+		t.Helper()
+		path := filepath.Join(dir, name+".exe")
+		if err := os.WriteFile(path, []byte(body), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		return path
+	}
+	ffmpeg, dovi, mkvmerge := tool("ffmpeg", "ffmpeg 8.1.3"), tool("dovi_tool", "dovi_tool 2.3.1"), tool("mkvmerge", "mkvmerge 104.0")
+	other := tool("dovi_tool-next", "dovi_tool 2.3.2")
+	signature := func(dovi, mkvmerge string) Signature {
+		t.Helper()
+		_, proofs := Real(RealConfig{Tools: clip.Tools{FFmpeg: ffmpeg, DoviTool: dovi, MKVMerge: mkvmerge}, Override: func() string { return "" }})
+		p, ok := proofs.(*realProofs)
+		if !ok {
+			t.Fatalf("Real's Proofs is %T", proofs)
+		}
+		p.adapters = func(context.Context) ([]drivers.Adapter, error) { return nil, nil }
+		sig, err := p.AdjustSignature(t.Context())
+		if err != nil {
+			t.Fatal(err)
+		}
+		return sig
+	}
+	base := signature(dovi, "")
+	if len(base) != 64 {
+		t.Fatalf("AdjustSignature = %q, want 64 hex characters", base)
+	}
+	for _, c := range []struct {
+		name           string
+		dovi, mkvmerge string
+		same           bool
+	}{
+		{"the same tools", dovi, "", true},
+		{"mkvmerge installed", dovi, mkvmerge, false},
+		{"another dovi_tool", other, "", false},
+	} {
+		if got := signature(c.dovi, c.mkvmerge); (got == base) != c.same {
+			t.Errorf("%s: AdjustSignature = %s against %s, want same %v", c.name, got, base, c.same)
+		}
 	}
 }

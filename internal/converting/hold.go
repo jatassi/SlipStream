@@ -10,6 +10,7 @@ import (
 	"log/slog"
 	"runtime"
 	"slices"
+	"strconv"
 	"sync"
 
 	"github.com/jatassi/slipstream/internal/converting/pipeline"
@@ -67,8 +68,12 @@ type running struct {
 	// wake tells the run's watch that paused changed.
 	wake     chan struct{}
 	progress Progress
-	job      pipeline.Job
-	output   string
+	plan     pipeline.Plan
+	// job is a made file's; an adjustment's plan has its Expect.
+	job    pipeline.Job
+	output string
+	// did is what an adjustment changes, nil for a made file.
+	did *cv1.Did
 }
 
 func Hold(cfg HolderConfig) *Holder { return &Holder{cfg: cfg, runs: map[string]*running{}} }
@@ -116,12 +121,12 @@ func (h *Holder) stop() {
 	h.wg.Wait()
 }
 
-// Release kills every tree and deletes the scratch folder's in/, out/ and
-// clips/.
+// Release kills every tree and deletes the scratch folder's in/, out/,
+// work/ and clips/.
 func (h *Holder) Release(ctx context.Context) error {
 	h.stop()
 	var errs []error
-	for _, dir := range []string{inDir, outDir, clipsDir} {
+	for _, dir := range []string{inDir, outDir, workDir, clipsDir} {
 		errs = append(errs, h.cfg.Disk.RemoveAll(ctx, h.cfg.Disk.Host().Style.Join(h.cfg.Scratch(), dir)))
 	}
 	return errors.Join(errs...)
@@ -149,7 +154,7 @@ func (h *Holder) Running(context.Context) ([]jobs.Job, error) {
 		if r.ended {
 			continue
 		}
-		segs := style.Segments(r.job.Input)
+		segs := style.Segments(r.plan.In)
 		out = append(out, jobs.Job{Kind: "conversion", Label: segs[len(segs)-1].Name})
 	}
 	return out, nil
@@ -205,32 +210,124 @@ func (h *Holder) setPaused(ctx context.Context, rh holderOf, j *cv1.Job, paused 
 }
 
 func (h *Holder) start(ctx context.Context, rh holderOf, j *cv1.Job) {
-	job, output, err := h.jobOf(ctx, j)
-	var run Run
-	if err == nil {
-		run, err = h.launch(ctx, job)
+	r, code, err := h.prepare(ctx, j)
+	if err == nil && code == "" {
+		r.run, err = h.cfg.Converter.Start(ctx, r.plan)
 	}
 	if err != nil {
 		h.cfg.Log.Warn("start a Conversion's run", "err", err.Error())
+		code = Crash
+	}
+	if code != "" {
 		h.took(j, &running{ended: true})
-		h.report(ctx, rh, j, fault(Crash, ""))
+		h.report(ctx, rh, j, fault(code, ""))
 		return
 	}
-	r := &running{run: run, wake: make(chan struct{}, 1), job: job, output: output}
+	r.wake = make(chan struct{}, 1)
 	h.took(j, r)
 	h.report(ctx, rh, j, &cv1.Result{Result: &cv1.Result_Started{Started: &cv1.Started{}}})
 	h.wg.Go(func() { h.watch(ctx, rh, j, r) })
 }
 
-func (h *Holder) launch(ctx context.Context, job pipeline.Job) (Run, error) {
-	plan, err := pipeline.Make(job)
+// prepare resolves the job's places, makes their folders and plans its
+// run, which writes the output's .part name, or names the fault that ends
+// it before any run.
+func (h *Holder) prepare(ctx context.Context, j *cv1.Job) (r *running, code string, err error) {
+	input, ok, err := h.input(ctx, j)
 	if err != nil {
-		return nil, err
+		return nil, "", err
 	}
-	if err := h.mkdir(ctx, job.Output); err != nil {
-		return nil, err
+	if !ok {
+		return nil, SeedGone, nil
 	}
-	return h.cfg.Converter.Start(ctx, plan)
+	output, err := h.place(ctx, j.GetHolding(), j.GetScratchOut())
+	if err != nil {
+		return nil, "", err
+	}
+	if err := h.mkdir(ctx, output); err != nil {
+		return nil, "", err
+	}
+	keep, original, err := keepOf(j)
+	if err != nil {
+		return nil, "", err
+	}
+	if j.GetSteps() == nil {
+		job, err := h.jobOf(j, input, output, keep, original)
+		if err != nil {
+			return nil, "", err
+		}
+		plan, err := pipeline.Make(job)
+		return &running{job: job, plan: plan, output: output}, "", err
+	}
+	return h.adjust(ctx, j, input, output, keep, original)
+}
+
+// adjust probes the source and plans its adjustment in the attempt's work
+// folder, which the plan's Expect checks within Timings.LengthTolerance.
+func (h *Holder) adjust(ctx context.Context, j *cv1.Job, input, output string, keep encode.Keep, original release.Language) (*running, string, error) {
+	work, err := h.work(ctx, j)
+	if err != nil {
+		return nil, "", err
+	}
+	p, err := h.cfg.Probe.Probe(ctx, input)
+	if err != nil {
+		return nil, Unreadable, nil //nolint:nilerr // a source ffprobe can't read is the run's fault
+	}
+	steps := stepsOf(j.GetSteps())
+	adjusted := encode.Adjust(steps, p.Source(), keep, original)
+	plan, err := pipeline.Adjust(pipeline.AdjustIn{In: input, Out: output + partSuffix, Work: work, Adjusted: adjusted, Steps: steps, Probe: p})
+	if code, ok := pipeline.SourceFault(err); ok {
+		return nil, code, nil
+	}
+	if err != nil {
+		return nil, "", err
+	}
+	plan.Expect.Tolerance = h.cfg.Timings.LengthTolerance.Of(plan.Expect.Length)
+	return &running{plan: plan, output: output, did: didOf(adjusted.Did())}, "", nil
+}
+
+// work makes the attempt's work folder, work/c-<id>-<attempt> under the
+// scratch folder, which Intent.keep names while the job runs.
+func (h *Holder) work(ctx context.Context, j *cv1.Job) (string, error) {
+	id, err := storage.UUIDFromBytes(j.GetConversionId())
+	if err != nil {
+		return "", err
+	}
+	style := h.cfg.Disk.Host().Style
+	parent := style.Join(h.cfg.Scratch(), workDir)
+	work := style.Join(parent, "c-"+id.String()+"-"+strconv.FormatUint(uint64(j.GetAttempt()), 10))
+	for _, d := range []string{h.cfg.Scratch(), parent, work} {
+		if err := h.cfg.Disk.Mkdir(ctx, d); err != nil && !errors.Is(err, fs.ErrExist) {
+			return "", err
+		}
+	}
+	return work, nil
+}
+
+func stepsOf(s *cv1.Steps) encode.Steps {
+	return encode.Steps{
+		Container: encode.StepsContainer(s.GetContainer()), DropLanguages: s.GetDropLanguages(), DropCommentary: s.GetDropCommentary(),
+		AddStereo: s.GetAddStereo(), AddAC3: s.GetAddAc3(), DV7To81: s.GetDv7To_81(),
+		Loudness:   encode.Loudness{LUFS: s.GetLoudnessLufs(), TruePeak: s.GetTruePeakDb(), Range: s.GetLoudnessRange()},
+		StereoKbps: int(s.GetStereoKbps()), AC3Kbps: int(s.GetAc3Kbps()),
+	}
+}
+
+func didOf(d encode.Did) *cv1.Did {
+	out := &cv1.Did{
+		Container: string(d.Container), ContainerChanged: d.ContainerChanged,
+		DroppedCommentary: uint32(d.DroppedCommentary), DolbyVision: d.DolbyVision, //nolint:gosec // a file's track count
+	}
+	for _, l := range d.DroppedLanguages {
+		out.DroppedLanguages = append(out.DroppedLanguages, string(l))
+	}
+	for _, a := range d.Added {
+		out.Added = append(out.Added, string(a))
+	}
+	for _, s := range d.Stays {
+		out.Stays = append(out.Stays, string(s))
+	}
+	return out
 }
 
 // mkdir makes the output's folder, and the scratch folder above out/.
@@ -249,17 +346,18 @@ func (h *Holder) mkdir(ctx context.Context, output string) error {
 	return nil
 }
 
-// jobOf resolves the Controller-named places under this Node's folders and
-// reads the job's settings, source and languages. output is the finished
-// name; the run writes output.part.
-func (h *Holder) jobOf(ctx context.Context, j *cv1.Job) (job pipeline.Job, output string, err error) {
-	input, err := h.place(ctx, j.GetLibrary(), j.GetScratch())
-	if err != nil {
-		return job, "", err
+// input is the job's source on this Node: a library file, a scratch copy,
+// or a seed it holds, false when it holds none.
+func (h *Holder) input(ctx context.Context, j *cv1.Job) (path string, held bool, err error) {
+	if seed := j.GetSeed(); seed != nil {
+		return h.cfg.Seeds.Path(ctx, seed)
 	}
-	if output, err = h.place(ctx, j.GetHolding(), j.GetScratchOut()); err != nil {
-		return job, "", err
-	}
+	path, err = h.place(ctx, j.GetLibrary(), j.GetScratch())
+	return path, true, err
+}
+
+// jobOf reads a made file's settings and source record.
+func (h *Holder) jobOf(j *cv1.Job, input, output string, keep encode.Keep, original release.Language) (pipeline.Job, error) {
 	s := j.GetSettings()
 	settings, err := encode.Parse(encode.Raw{
 		Codec: s.GetCodec(), MaxHeight: int(s.GetMaxHeight()), Kbps: int(s.GetKbps()), Depth: int(s.GetDepth()),
@@ -267,32 +365,37 @@ func (h *Holder) jobOf(ctx context.Context, j *cv1.Job) (job pipeline.Job, outpu
 		DropCommentary: s.GetDropCommentary(), Container: s.GetContainer(),
 	})
 	if err != nil {
-		return job, "", fmt.Errorf("read the settings: %w", err)
+		return pipeline.Job{}, fmt.Errorf("read the settings: %w", err)
 	}
 	var source media.Record
 	if err := json.Unmarshal(j.GetSource().GetRecord(), &source); err != nil {
-		return job, "", fmt.Errorf("read the source's record: %w", err)
-	}
-	only, err := languagesOf(j.GetKeepLanguages())
-	if err != nil {
-		return job, "", err
-	}
-	not, err := languagesOf(j.GetDropLanguages())
-	if err != nil {
-		return job, "", err
-	}
-	var original release.Language
-	if l := j.GetOriginalLanguage(); l != "" {
-		if original, err = release.ParseLanguage(l); err != nil {
-			return job, "", err
-		}
+		return pipeline.Job{}, fmt.Errorf("read the source's record: %w", err)
 	}
 	p := j.GetPipeline()
 	return pipeline.Job{
 		Input: input, Output: output + partSuffix, OS: runtime.GOOS, Settings: settings, Source: source,
-		Keep: encode.Keep{Only: only, Not: not}, Original: original,
+		Keep: keep, Original: original,
 		Pipeline: encode.Pipeline{Path: encode.Path(p.GetPath()), API: encode.API(p.GetApi())}, Device: j.GetDevice(),
-	}, output, nil
+	}, nil
+}
+
+// keepOf is the job's keep list and the Work's original language.
+func keepOf(j *cv1.Job) (encode.Keep, release.Language, error) {
+	only, err := languagesOf(j.GetKeepLanguages())
+	if err != nil {
+		return encode.Keep{}, "", err
+	}
+	not, err := languagesOf(j.GetDropLanguages())
+	if err != nil {
+		return encode.Keep{}, "", err
+	}
+	var original release.Language
+	if l := j.GetOriginalLanguage(); l != "" {
+		if original, err = release.ParseLanguage(l); err != nil {
+			return encode.Keep{}, "", err
+		}
+	}
+	return encode.Keep{Only: only, Not: not}, original, nil
 }
 
 func languagesOf(ls []string) ([]release.Language, error) {
