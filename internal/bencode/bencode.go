@@ -92,7 +92,7 @@ func (d *decoder) end() bool {
 
 func (d *decoder) entry() (key string, value any, err error) {
 	if d.pos >= len(d.data) || d.data[d.pos] < '0' || d.data[d.pos] > '9' {
-		return "", nil, d.errorf("a dictionary key is not a string")
+		return "", nil, d.errorf("a dictionary key isn't a string")
 	}
 	if key, err = d.str(); err != nil {
 		return "", nil, err
@@ -137,7 +137,7 @@ func ParseInfoHash(s string) (InfoHash, error) {
 	var h InfoHash
 	b, err := hex.DecodeString(s)
 	if err != nil || len(b) != len(h) {
-		return InfoHash{}, fmt.Errorf("bencode: info hash %q is not 40 hex digits", s)
+		return InfoHash{}, fmt.Errorf("bencode: info hash %q isn't 40 hex digits", s)
 	}
 	copy(h[:], b)
 	return h, nil
@@ -190,7 +190,7 @@ type File struct {
 func DecodeMetainfo(data []byte) (Metainfo, error) {
 	d := decoder{data: data}
 	if d.pos >= len(data) || data[0] != 'd' {
-		return Metainfo{}, errors.New("bencode: the metainfo is not a dictionary")
+		return Metainfo{}, errors.New("bencode: the metainfo isn't a dictionary")
 	}
 	d.pos++
 	top := map[string]any{}
@@ -243,7 +243,7 @@ func decodeAnnounceList(v any) [][]string {
 func decodeInfo(v any) (Info, error) {
 	dict, ok := v.(map[string]any)
 	if !ok {
-		return Info{}, errors.New("bencode: info is not a dictionary")
+		return Info{}, errors.New("bencode: info isn't a dictionary")
 	}
 	pieces, ok := dict["pieces"].(string)
 	if !ok {
@@ -299,7 +299,7 @@ func decodeFile(v any) (File, error) {
 	for _, p := range parts {
 		s, ok := p.(string)
 		if !ok {
-			return File{}, errors.New("a path element is not a string")
+			return File{}, errors.New("a path element isn't a string")
 		}
 		path = append(path, s)
 	}
@@ -354,7 +354,7 @@ func encode(b *bytes.Buffer, v any) error {
 		}
 		b.WriteByte('e')
 	default:
-		return fmt.Errorf("bencode: cannot encode %T", v)
+		return fmt.Errorf("bencode: can't encode %T", v)
 	}
 	return nil
 }

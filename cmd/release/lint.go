@@ -19,7 +19,7 @@ import (
 )
 
 func init() {
-	register("lint", "run gofmt, go vet and golangci-lint (-part target), and the architecture lint, the cgo-free openapi.json check, the sqlc drift check, the proto check, the web generated check, the kit tokens check, the icons generated check, the Diagram depth keys check, the Diagram roots check, the quarantine list check, the web checks and the notices check (-part repo); -part all runs both", runLint)
+	register("lint", "run gofmt, go vet and golangci-lint (-part target), and the architecture lint, the cgo-free openapi.json check, the sqlc drift check, the proto check, the web generated check, the kit tokens check, the icons generated check, the Diagram depth keys check, the Diagram roots check, the verify map check, the quarantine list check, the web checks and the notices check (-part repo); -part all runs both", runLint)
 	register("fmt", "format the Go code with gofmt and the web app with Oxfmt", runFmt)
 }
 
@@ -132,6 +132,7 @@ func repoChecks(ctx context.Context, root string) ([]lintCheck, error) {
 		{"icons generated", func() error { return icons.Check(root) }},
 		{"diagram keys", func() error { return run(ctx, web, nil, "bun", "run", "diagram:keys", "--check") }},
 		{"diagram roots", func() error { return diagramRoots(ctx, web) }},
+		{"verify map", func() error { return run(ctx, root, nil, "bun", ".claude/skills/verify-slipstream/bin/check-map.ts") }},
 		{"oxlint", func() error { return run(ctx, web, nil, "bun", "run", "lint") }},
 		{"oxfmt", func() error { return run(ctx, web, nil, "bun", "run", "fmt:check") }},
 		{"notices", func() error { return notices.Check(ctx, root) }},

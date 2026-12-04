@@ -30,7 +30,7 @@ type status struct {
 	Claim      string    `json:"claim" enum:"unclaimed,controller,worker"`
 	StartedAt  time.Time `json:"startedAt" doc:"When this process started. A page waiting out a restart reads a later one once the Node is back"`
 	Passkeys   passkeys  `json:"passkeys" doc:"Whether passkeys work at the address this request used"`
-	Removed    *removed  `json:"removed,omitempty" doc:"Set on an Unclaimed Node its Controller removed, until it joins again"`
+	Removed    *removed  `json:"removed,omitempty" doc:"Set on a Node its Controller removed, until it joins again"`
 	Superseded bool      `json:"superseded,omitempty" doc:"Whether a restore on another machine replaced this Controller, or an Admin stopped or retired it"`
 	Handover   *moving   `json:"handover,omitempty" doc:"Set while this Node or its Controller is changing the Controller"`
 }
@@ -49,7 +49,7 @@ type removed struct {
 
 type passkeys struct {
 	Available bool   `json:"available"`
-	Reason    string `json:"reason,omitempty" enum:"ip_address,plain_http,not_a_domain" doc:"Why it can't: an IP address, a name over plain HTTP other than localhost, or a host that is not a domain name"`
+	Reason    string `json:"reason,omitempty" enum:"ip_address,plain_http,not_a_domain" doc:"Why it can't: an IP address, a name over plain HTTP other than localhost, or a host that isn't a domain name"`
 }
 
 type statusOutput struct {
@@ -176,7 +176,7 @@ func Routes(r *api.Router, facts system.Facts, node Node) {
 		ID:          "getStatus",
 		Method:      http.MethodGet,
 		Path:        "/status",
-		Summary:     "Report whether the Node is Unclaimed, a Controller or a Worker, and whether passkeys work at this address",
+		Summary:     "Report whether the Node is a Controller, a Worker or neither, and whether passkeys work at this address",
 		Status:      http.StatusOK,
 		WhileMoving: true,
 	}, func(ctx context.Context, a identity.Anyone, _ *struct{}) (*statusOutput, error) {

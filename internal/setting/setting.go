@@ -100,7 +100,7 @@ func (d Duration) Field(override *int64) DurationField {
 // Check reports a declaration whose range, step or default can't work.
 func (d Duration) Check() error {
 	if _, ok := stepWords[d.Step]; !ok {
-		return fmt.Errorf("setting %s: step %s is not a second, minute, hour or day", d.Key, d.Step)
+		return fmt.Errorf("setting %s: step %s isn't a second, minute, hour or day", d.Key, d.Step)
 	}
 	return checkRange(d.Key, d.Default, d.Min, d.Max, d.Step)
 }
@@ -266,7 +266,7 @@ func checkRange[T int64 | time.Duration](key string, def, lo, hi, step T) error 
 	case def < lo || def > hi:
 		return fmt.Errorf("setting %s: default %v is outside %v to %v", key, def, lo, hi)
 	case def%step != 0 || lo%step != 0 || hi%step != 0:
-		return fmt.Errorf("setting %s: default and range are not whole steps of %v", key, step)
+		return fmt.Errorf("setting %s: default and range aren't whole steps of %v", key, step)
 	}
 	return nil
 }
@@ -302,7 +302,7 @@ func (c Choice[T]) Parse(v *string) (Stored[T], error) {
 	}
 	i := slices.IndexFunc(c.Options, func(o Option[T]) bool { return string(o.Value) == *v })
 	if i < 0 && len(c.Options) > listedChoices {
-		return Stored[T]{}, refuse(c.Key, "%s is not one of the %d choices for %s.", *v, len(c.Options), c.Label)
+		return Stored[T]{}, refuse(c.Key, "%s isn't one of the %d choices for %s.", *v, len(c.Options), c.Label)
 	}
 	if i < 0 {
 		labels := make([]string, len(c.Options))
@@ -332,7 +332,7 @@ func (c Choice[T]) Field(override *T) ChoiceField {
 
 func (c Choice[T]) Check() error {
 	if !slices.ContainsFunc(c.Options, func(o Option[T]) bool { return o.Value == c.Default }) {
-		return fmt.Errorf("setting %s: default %q is not an option", c.Key, c.Default)
+		return fmt.Errorf("setting %s: default %q isn't an option", c.Key, c.Default)
 	}
 	return nil
 }
@@ -401,7 +401,7 @@ func (w Window) Field(override *Span, zone string) WindowField {
 func (w Window) Check() error {
 	d := w.Default
 	if d.Start < 0 || d.Start >= minutesPerDay || d.End < 0 || d.End >= minutesPerDay || d.Start == d.End {
-		return fmt.Errorf("setting %s: default %+v is not a non-empty daily span", w.Key, d)
+		return fmt.Errorf("setting %s: default %+v isn't a non-empty daily span", w.Key, d)
 	}
 	return nil
 }
@@ -591,7 +591,7 @@ func (a Address) Field(override *netip.AddrPort) AddressField {
 
 func (a Address) Check() error {
 	if !a.Default.IsValid() || a.Default.Port() == 0 {
-		return fmt.Errorf("setting %s: default %s is not an address and port", a.Key, a.Default)
+		return fmt.Errorf("setting %s: default %s isn't an address and port", a.Key, a.Default)
 	}
 	return nil
 }
@@ -784,7 +784,7 @@ func (s Space) Field(override *Amount) SpaceField {
 
 func (s Space) Check() error {
 	if _, err := s.Parse(&s.Default); err != nil {
-		return fmt.Errorf("setting %s: default %+v is not a space: %w", s.Key, s.Default, err)
+		return fmt.Errorf("setting %s: default %+v isn't a space: %w", s.Key, s.Default, err)
 	}
 	return nil
 }

@@ -183,7 +183,7 @@ func (in *logsInput) after() (uint64, error) {
 	}
 	after, err := strconv.ParseUint(in.LastEventID, 10, 64)
 	if err != nil {
-		return 0, api.Invalid.Because("Last-Event-ID is not a log record's seq.")
+		return 0, api.Invalid.Because("Last-Event-ID isn't a log record's seq.")
 	}
 	return after, nil
 }

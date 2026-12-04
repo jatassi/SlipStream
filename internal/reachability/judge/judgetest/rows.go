@@ -385,7 +385,7 @@ func Rows() []Row {
 		row("relayed Plex Nodes could test reads untested", RelayedPlex(),
 			untested(judge.Fixable, judge.CheckOutsideConnect, v4, judge.FixNotTested, judge.Params{})),
 		row("relayed Plex no Node can test reads on its local facts", base(RelayPlexURL).Class(netmodel.Class4Unknown).Relay(Relay()), confirm),
-		row("relayed UI no Node can test with an invalid certificate",
+		row("relayed UI no Node can test with an untrusted certificate",
 			base(RelayPlexURL).Class(netmodel.Class4Unknown).UI("https://slipstream.example.com").Relay(Relay().Cert(false)).Resolves("198.51.100.8"),
 			untested(judge.Fixable, judge.CheckOutsideConnect, v4, judge.FixNotTested, judge.Params{})),
 		row("the Relay Node offline", base(RelayPlexURL).Class(netmodel.CGNAT).Outside().Relay(Relay().Away()),

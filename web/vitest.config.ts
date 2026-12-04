@@ -17,7 +17,7 @@ const drag: BrowserCommand<[from: string, to: string]> = async (context, from, t
   const centre = async (selector: string) => {
     const box = await frame.locator(selector).boundingBox();
     if (box === null) {
-      throw new Error(`${selector} is not shown`);
+      throw new Error(`${selector} isn't shown`);
     }
     return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
   };
@@ -36,7 +36,7 @@ type At = { readonly selector: string; readonly at: readonly [number, number] };
 async function pointOf(context: Parameters<BrowserCommand>[0], { selector, at }: At) {
   const box = await (await context.frame()).locator(selector).first().boundingBox();
   if (box === null) {
-    throw new Error(`${selector} is not shown`);
+    throw new Error(`${selector} isn't shown`);
   }
   return { x: box.x + box.width * at[0], y: box.y + box.height * at[1] };
 }

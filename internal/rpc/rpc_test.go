@@ -400,7 +400,7 @@ func TestCallsThatNeverRan(t *testing.T) {
 
 		stranger := role.NodeID{UUID: storage.NewUUID()}
 		_, err = rpctestv1connect.PingService.On(c.cluster, stranger).Ping(t.Context(), &rpctestv1.PingRequest{})
-		if why, ok := rpc.NotSent(err); why != rpc.NotHolder || !ok || err.Error() != "failed_precondition: node "+stranger.String()+" is not in the roster" || rpc.Unheld(err) != "" {
+		if why, ok := rpc.NotSent(err); why != rpc.NotHolder || !ok || err.Error() != "failed_precondition: node "+stranger.String()+" isn't in the roster" || rpc.Unheld(err) != "" {
 			t.Errorf("a call to a Node outside the roster = %v, NotSent %v %v, Unheld %q", err, why, ok, rpc.Unheld(err))
 		}
 	})

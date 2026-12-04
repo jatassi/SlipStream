@@ -1,8 +1,56 @@
 {
+  "conformance/internal/mediaservers/cases.go": {
+    "Carry": 1
+  },
   "internal/filesapi/filesapi.go": {
     "cell": 1
   },
   "internal/grabsapi/manual.go": {
     "cell": 4
+  },
+  "internal/handoverapi/handoverapi.go": {
+    "Node link": 1
+  },
+  "internal/media/speech/format.go": {
+    "Speech Map": 2
+  },
+  "internal/mediaservers/history.go": {
+    "Media Server change": 1
+  },
+  "internal/mediaservers/moves.go": {
+    "Media Server change": 1
+  },
+  "internal/mediaservers/prepare.go": {
+    "Media Server change": 1
+  },
+  "internal/node/config.go": {
+    "Node link": 1
+  },
+  "internal/nodes/fence.go": {
+    "Superseded": 1
+  },
+  "internal/reachability/judge/judgetest/rows.go": {
+    "Exposure": 1
+  },
+  "internal/storing/sidecar_remote.go": {
+    "Speech Map": 2
+  },
+  "internal/storing/sidecars.go": {
+    "Speech Map": 1
+  },
+  "internal/storing/sidecars_builds.go": {
+    "Speech Map": 10
+  },
+  "internal/transfersapi/transfersapi.go": {
+    "Node link": 1
+  },
+  "internal/updates/trust.go": {
+    "Release key": 1
+  },
+  "web/src/formats/tester-dialog.tsx": {
+    "Tester": 1
+  },
+  "web/src/formats/tester.tsx": {
+    "Tester": 1
   }
 }

@@ -47,7 +47,7 @@ var (
 	rootNotFound     = api.NewCode(http.StatusNotFound, "root_not_found", "No root has that id")
 	torrentNotFound  = api.NewCode(http.StatusNotFound, "torrent_not_found", "No torrent has that id")
 	clientNotFound   = api.NewCode(http.StatusNotFound, "download_client_not_found", "No Download Client has this id")
-	emptyAsk         = api.NewCode(http.StatusUnprocessableEntity, "move_ask_empty", "Pick a Work, a root, a torrent or a Download Client to move.")
+	emptyAsk         = api.NewCode(http.StatusUnprocessableEntity, "move_ask_empty", "Pick a Work, a root, a torrent or a Download Client to move")
 )
 
 // answer is err as its problem.

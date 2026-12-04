@@ -112,7 +112,7 @@ func getSearchRequests(c *ix, term string, q port.SearchCriteria) *port.Request 
 
 var regexSize = regexp.MustCompile(`(?i)&xl=(?P<size>\d+)`)
 
-// SlipStream: the messages are SlipStream's own, per WRITING.md.
+// SlipStream: the messages are SlipStream's own.
 func parseResponse(c *ix, r *port.IndexerResponse) ([]port.TorrentInfo, error) {
 	var torrentInfos []port.TorrentInfo
 

@@ -42,7 +42,7 @@ export const DeleteCutParams = zod.object({
 export const DeleteCutResponse = zod.void();
 
 /**
- * @summary Rename a custom cut or replace its aliases, renaming the files of it, or preview the change's Impact
+ * @summary Rename a custom cut or replace its aliases, renaming the files of it, or preview what the change would do
  */
 export const UpdateCutParams = zod.object({
   cutKey: zod.string(),
@@ -54,7 +54,10 @@ export const updateCutQueryConfirmMin = 0;
 export const updateCutQueryConfirmMadeMin = 0;
 
 export const UpdateCutQueryParams = zod.object({
-  preview: zod.boolean().exactOptional().describe("Return the change's Impact and save nothing"),
+  preview: zod
+    .boolean()
+    .exactOptional()
+    .describe("Return what the change would do and save nothing"),
   unwanted: zod
     .enum(["delete", "keep"])
     .default(updateCutQueryUnwantedDefault)
@@ -92,7 +95,7 @@ export const CreateProfileBody = TargetsNewProfile;
 export const CreateProfileResponse = TargetsProfile;
 
 /**
- * @summary Delete a Profile that isn't its Content Type's default, moving its Works to another of the type, or preview the change's Impact
+ * @summary Delete a Profile that isn't its Content Type's default, moving its Works to another of the type, or preview what the change would do
  */
 export const DeleteProfileParams = zod.object({
   profileId: zod.uuid(),
@@ -105,7 +108,10 @@ export const deleteProfileQueryConfirmMadeMin = 0;
 
 export const DeleteProfileQueryParams = zod.object({
   moveTo: zod.uuid().describe("The Profile of the same Content Type that its Works move to"),
-  preview: zod.boolean().exactOptional().describe("Return the change's Impact and save nothing"),
+  preview: zod
+    .boolean()
+    .exactOptional()
+    .describe("Return what the change would do and save nothing"),
   unwanted: zod
     .enum(["delete", "keep"])
     .default(deleteProfileQueryUnwantedDefault)
@@ -138,7 +144,7 @@ export const GetProfileParams = zod.object({
 export const GetProfileResponse = TargetsProfileDetail;
 
 /**
- * @summary Replace a Profile's name, Targets, Edition list and subtitle languages, refilling and renaming its Works' files when its Targets or Edition list change, or preview the change's Impact
+ * @summary Replace a Profile's name, Targets, Edition list and subtitle languages, refilling and renaming its Works' files when its Targets or Edition list change, or preview what the change would do
  */
 export const UpdateProfileParams = zod.object({
   profileId: zod.uuid(),
@@ -159,7 +165,10 @@ export const UpdateProfileQueryParams = zod.object({
     .describe(
       "The deleted subtitle count the Admin confirmed from the preview: a save that would delete more is refused with impact_changed",
     ),
-  preview: zod.boolean().exactOptional().describe("Return the change's Impact and save nothing"),
+  preview: zod
+    .boolean()
+    .exactOptional()
+    .describe("Return what the change would do and save nothing"),
   unwanted: zod
     .enum(["delete", "keep"])
     .default(updateProfileQueryUnwantedDefault)
@@ -229,7 +238,7 @@ export const GetTargetParams = zod.object({
 export const GetTargetResponse = TargetsTarget;
 
 /**
- * @summary Replace a Target's name and rules, renaming and refilling its Works' files, or preview the change's Impact
+ * @summary Replace a Target's name and rules, renaming and refilling its Works' files, or preview what the change would do
  */
 export const UpdateTargetParams = zod.object({
   targetId: zod.uuid(),
@@ -250,7 +259,10 @@ export const UpdateTargetQueryParams = zod.object({
     .describe(
       "The remade file count the Admin confirmed from the preview: a save that would remake more is refused with impact_changed",
     ),
-  preview: zod.boolean().exactOptional().describe("Return the change's Impact and save nothing"),
+  preview: zod
+    .boolean()
+    .exactOptional()
+    .describe("Return what the change would do and save nothing"),
   unwanted: zod
     .enum(["delete", "keep"])
     .default(updateTargetQueryUnwantedDefault)
@@ -294,7 +306,7 @@ export const GetWorkWantsParams = zod.object({
 export const GetWorkWantsResponse = TargetsWants;
 
 /**
- * @summary Set a Work's own Edition list, or its Profile's, refilling and renaming its files, or preview the change's Impact
+ * @summary Set a Work's own Edition list, or its Profile's, refilling and renaming its files, or preview what the change would do
  */
 export const SetWorkWantsParams = zod.object({
   workId: zod.uuid(),
@@ -306,7 +318,10 @@ export const setWorkWantsQueryConfirmMin = 0;
 export const setWorkWantsQueryConfirmMadeMin = 0;
 
 export const SetWorkWantsQueryParams = zod.object({
-  preview: zod.boolean().exactOptional().describe("Return the change's Impact and save nothing"),
+  preview: zod
+    .boolean()
+    .exactOptional()
+    .describe("Return what the change would do and save nothing"),
   unwanted: zod
     .enum(["delete", "keep"])
     .default(setWorkWantsQueryUnwantedDefault)

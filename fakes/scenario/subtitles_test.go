@@ -34,7 +34,7 @@ func TestValidateChecksSpeechAndTheSubtitleCatalog(t *testing.T) {
 		"scenario x: subtitle_providers catalog heat is listed twice",
 		"scenario x: subtitle_providers catalog heat is for the film Heat, which takes no season or episodes and no gestdown",
 		`scenario x: subtitle_providers catalog odd provider is "opensubtitles", not subdl, subsource or gestdown`,
-		`scenario x: subtitle_providers catalog odd language: "xx" is not a subtitle language`,
+		`scenario x: subtitle_providers catalog odd language: "xx" isn't a subtitle language`,
 		`scenario x: subtitle_providers catalog odd format is "vtt", not srt, ass, ssa or sup`,
 		"scenario x: subtitle_providers catalog odd is unaired, which only gestdown plays",
 		`scenario x: subtitle_providers catalog odd work "Nothing" is no tmdb movie title and no tvdb series name`,

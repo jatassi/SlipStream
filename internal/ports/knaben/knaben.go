@@ -180,7 +180,7 @@ func createRequest(c *ix, q port.SearchCriteria, searchTerm string) *port.Reques
 
 var dateTimezoneRegex = regexp.MustCompile(`[+-]\d{2}:\d{2}$`)
 
-// SlipStream: the messages are SlipStream's own, per WRITING.md.
+// SlipStream: the messages are SlipStream's own.
 func parseResponse(c *ix, r *port.IndexerResponse) ([]port.TorrentInfo, error) {
 	if r.StatusCode != http.StatusOK {
 		return nil, port.IndexerError("the Indexer responded with status %d", r.StatusCode)

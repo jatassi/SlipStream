@@ -16,7 +16,7 @@ func (s *SourceID) Scan(src any) error {
 	case []byte:
 		*s = append(SourceID(nil), v...)
 	default:
-		return fmt.Errorf("SourceID: cannot scan %T", src)
+		return fmt.Errorf("SourceID: can't scan %T", src)
 	}
 	return nil
 }

@@ -2,7 +2,7 @@
 
 SlipStream finds, downloads, processes and files media into a library that media servers play, across one or more machines.
 
-This glossary names SlipStream's concepts for code, specs, issues and docs. It isn't the UI's word list. A term reaches a screen only through its `_In UI_` line, which gives the words a person sees there, and a line of none keeps it out of user-facing strings. Copy then says what the concept means for the reader. [WRITING.md](WRITING.md) sets how. A definition says what the thing is in one or two sentences. The rules for how it behaves belong in its spec or ADR, or in [docs/domain-rules.md](docs/domain-rules.md) when neither records them.
+This glossary names SlipStream's concepts for code, specs, issues and docs. It isn't the UI's word list. A term reaches a screen only through its `_In UI_` line, which gives the words a person sees there, and a line of none keeps it out of user-facing strings. Copy then says what the concept means for the reader. A definition says what the thing is in one or two sentences. The rules for how it behaves belong in its spec, its ADR or the code that owns it.
 
 ## Media
 

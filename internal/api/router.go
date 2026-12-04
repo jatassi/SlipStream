@@ -271,7 +271,7 @@ func (o *Owner) check(level *access, op Op, input reflect.Type) {
 		panic(op.ID + ": " + zeroLevel)
 	}
 	if !idShape.MatchString(op.ID) {
-		panic(fmt.Sprintf("api: operation id %q is not lowerCamelCase and verb-first", op.ID))
+		panic(fmt.Sprintf("api: operation id %q isn't lowerCamelCase and verb-first", op.ID))
 	}
 	route := fmt.Sprintf("%s %s%s by owner %s", op.Method, Prefix, op.Path, o.tag)
 	if other, taken := r.ops[op.ID]; taken {

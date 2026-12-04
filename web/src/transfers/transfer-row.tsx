@@ -53,7 +53,7 @@ function Machinery({ transfer }: { transfer: TransfersTransfer }) {
     <div className="mt-1">
       <Facts look="well">
         {route !== undefined && <Fact label="Route">{routeWords(route, transfer)}</Fact>}
-        <Fact label="Lanes">{details.lanes}</Fact>
+        <Fact label="Connections">{details.lanes}</Fact>
         <Fact label="Round trip">
           <Data>{details.rttMs} ms</Data>
         </Fact>

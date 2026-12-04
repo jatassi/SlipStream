@@ -13,7 +13,7 @@ import (
 func init() {
 	lint.Register(lint.Rule{
 		Name:  "problem-detail-from-error",
-		Doc:   "product code writes a problem's detail as a sentence for a person and never builds it from an error's text, beyond the counts web/lint/problem-detail-baseline.json still allows (WRITING.md rule 27)",
+		Doc:   "product code writes a problem's detail as a sentence for a person and never builds it from an error's text, beyond the counts web/lint/problem-detail-baseline.json still allows",
 		Check: checkProblemDetail,
 	})
 }
@@ -113,7 +113,7 @@ func isFieldError(t ast.Expr) bool {
 	return ok && id.Name == "FieldError"
 }
 
-const problemDetailMessage = "a problem detail is a sentence for a person. Log the error and write the detail, per WRITING.md rule 27"
+const problemDetailMessage = "a problem detail is a sentence for a person. Log the error and write the detail"
 
 // errorText holds for an expression that calls Error() or formats an error
 // variable with package fmt.

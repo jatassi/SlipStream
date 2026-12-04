@@ -20,7 +20,7 @@ export function Empty({
   readonly look: EmptyLook;
   /** The way forward: one button, a button group or a link. */
   readonly action?: ReactNode;
-  /** What is missing, then what to do or what SlipStream does next (WRITING.md rule 1). */
+  /** What is missing, then what to do or what SlipStream does next. */
   readonly children: ReactNode;
 }) {
   const inTray = useInTray();

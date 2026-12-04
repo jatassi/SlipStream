@@ -17,7 +17,7 @@ import (
 func init() {
 	lint.Register(lint.Rule{
 		Name:  "house-words",
-		Doc:   "string literals and doc tags in product code use none of the glossary words WRITING.md rule 21 keeps out of copy, beyond the counts web/lint/house-words-baseline.json still allows",
+		Doc:   "string literals and doc tags in product code use none of the glossary words that GLOSSARY.md's _In UI_ lines keep out of copy, beyond the counts web/lint/house-words-baseline.json still allows",
 		Check: checkHouseWords,
 	})
 }
@@ -65,7 +65,10 @@ func checkHouseWords(repo *lint.Repo) ([]lint.Finding, error) {
 	if err != nil {
 		return nil, err
 	}
-	var findings []lint.Finding
+	findings, err := unlistedGlossaryTerms(repo, words)
+	if err != nil {
+		return nil, err
+	}
 	counted := map[string]bool{}
 	for _, f := range files {
 		if ast.IsGenerated(f.Syntax) {
@@ -83,6 +86,23 @@ func checkHouseWords(repo *lint.Repo) ([]lint.Finding, error) {
 			continue
 		}
 		findings = append(findings, uncountedHouseWords(file, counts, words, counted[file])...)
+	}
+	return findings, nil
+}
+
+// unlistedGlossaryTerms reports each GLOSSARY.md term whose _In UI_ line is
+// none and that no house-words entry names, so the list keeps up with the
+// glossary.
+func unlistedGlossaryTerms(repo *lint.Repo, words []bannedCopy) ([]lint.Finding, error) {
+	src, err := repo.Read(glossaryFile)
+	if err != nil {
+		return nil, err
+	}
+	var findings []lint.Finding
+	for _, e := range glossaryEntries(string(src)) {
+		if e.inUINone && !slices.ContainsFunc(words, func(w bannedCopy) bool { return strings.EqualFold(w.Name, e.term) }) {
+			findings = append(findings, lint.Finding{Path: glossaryFile, Line: e.line, Message: fmt.Sprintf("**%s** stays out of copy, and %s has no entry named %q. Add one", e.term, houseWordsList, e.term)})
+		}
 	}
 	return findings, nil
 }
@@ -131,7 +151,7 @@ func isKey(s string) bool {
 }
 
 func houseWordMessage(name string) string {
-	return fmt.Sprintf("%q is a glossary word. Say what it means for the reader, per WRITING.md rule 21", name)
+	return fmt.Sprintf("%q is a glossary word. Say what it means for the reader", name)
 }
 
 // againstBaseline reports the matches at lines once they outnumber what the

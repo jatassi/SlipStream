@@ -243,7 +243,7 @@ func scaled(v string, scale float64) (float64, error) {
 	n, nerr := strconv.ParseFloat(num, 64)
 	d, derr := strconv.ParseFloat(den, 64)
 	if !ok || nerr != nil || derr != nil || d <= 0 || n < 0 || n > d {
-		return 0, fmt.Errorf("%q is not a score out of a whole", v)
+		return 0, fmt.Errorf("%q isn't a score out of a whole", v)
 	}
 	return n * scale / d, nil
 }

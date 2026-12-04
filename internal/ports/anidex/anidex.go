@@ -179,7 +179,7 @@ func ParseResponse(ix *ix, indexerResponse *port.IndexerResponse) ([]port.Torren
 }
 
 type AnidexSettings struct {
-	// SlipStream: labels and help reworded per WRITING.md.
+	// SlipStream: labels and help reworded for the copy lints.
 	AuthorisedOnly bool             `port:"authorisedOnly" label:"Authorized only" help:"Search only releases from authorized uploaders."`
 	LanguagesOnly  []AnidexLanguage `port:"languagesOnly" label:"Languages" help:"Search only releases in these languages. With none selected, Anidex searches every language."`
 }

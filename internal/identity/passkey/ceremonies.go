@@ -193,7 +193,7 @@ func asserted(u User, cred *webauthn.Credential, err error) (Asserted, error) {
 		return Asserted{}, fmt.Errorf("%w: %w", ErrFailed, err)
 	}
 	if cred.Authenticator.CloneWarning {
-		return Asserted{}, fmt.Errorf("%w: the sign count did not advance", ErrFailed)
+		return Asserted{}, fmt.Errorf("%w: the sign count didn't advance", ErrFailed)
 	}
 	return Asserted{Handle: u.Handle, Credential: credentialOf(cred)}, nil
 }

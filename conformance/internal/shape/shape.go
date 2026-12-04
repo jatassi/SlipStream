@@ -81,7 +81,7 @@ func (s Shape) Check(bodies []Body) ([]string, error) {
 			for typ := range types {
 				switch {
 				case !ok:
-					problems[fmt.Sprintf("%s: %s (%s) is not in shape.json", b.Key, p, typ)] = true
+					problems[fmt.Sprintf("%s: %s (%s) isn't in shape.json", b.Key, p, typ)] = true
 				case !slices.Contains(strings.Split(allowed, "|"), typ):
 					problems[fmt.Sprintf("%s: %s is %s, shape.json has %s", b.Key, p, typ, allowed)] = true
 				}

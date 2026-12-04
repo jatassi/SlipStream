@@ -16202,7 +16202,7 @@ export const SystemPasskeys = zod.object({
     .enum(["ip_address", "plain_http", "not_a_domain"])
     .exactOptional()
     .describe(
-      "Why it can't: an IP address, a name over plain HTTP other than localhost, or a host that is not a domain name",
+      "Why it can't: an IP address, a name over plain HTTP other than localhost, or a host that isn't a domain name",
     ),
 });
 
@@ -16252,7 +16252,7 @@ export const SystemStatus = zod.object({
   ),
   passkeys: SystemPasskeys.describe("Whether passkeys work at the address this request used"),
   removed: SystemRemoved.exactOptional().describe(
-    "Set on an Unclaimed Node its Controller removed, until it joins again",
+    "Set on a Node its Controller removed, until it joins again",
   ),
   startedAt: zod.iso
     .datetime({ offset: true })

@@ -90,7 +90,7 @@ func getBasicSearchParameters(ix *ix, searchCriteria port.SearchCriteria, term s
 var hdResolutions = []string{"1080p", "1080i", "720p"}
 
 // parseResponse is GreatPosterWallParser's ParseResponse.
-// SlipStream: the messages are SlipStream's own, per WRITING.md, with
+// SlipStream: the messages are SlipStream's own, with
 // the site's words quoted. CookiesUpdater(null, null) has no Go: a
 // logged-out response already brings a sign-in, and a port has no
 // logger for the redirect's warning. No PosterUrl, which a Release

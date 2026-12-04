@@ -297,7 +297,7 @@ func Routes(r *api.Router, shelf Shelf) {
 		ID:      "setWorksProfile",
 		Method:  http.MethodPut,
 		Path:    "/works/profile",
-		Summary: "Give each Work a Profile through one Impact, with an outcome per Work",
+		Summary: "Give the Works a Profile in one previewable change, with an outcome per Work",
 		Status:  http.StatusOK,
 		Errors:  []*api.Code{profileNotFound, targetsapi.ImpactChanged},
 	}, h.setWorksProfile)

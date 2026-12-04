@@ -57,7 +57,7 @@ function reportCopy(context, node, text) {
     if (re.test(copy) && whole?.test(copy.trim()) !== true) {
       context.report({
         node,
-        message: `"${name}" is banned in user-facing strings. Rewrite it per WRITING.md`,
+        message: `"${name}" is banned in user-facing strings. Rewrite it in plain words`,
       });
     }
   }
@@ -87,8 +87,8 @@ function stringVisitors(visit) {
 
 // ESLint's no-restricted-syntax, which Oxlint does not ship: each option
 // reports every node its selector matches with its message. copy-words
-// reports strings that use the words and dashes WRITING.md bans, and
-// house-words the glossary words rule 21 keeps out of copy beyond what
+// reports strings that use the words and dashes web/lint/copy-words.json bans, and
+// house-words the glossary words rules 10 and 11 keep out of copy beyond what
 // house-words-baseline.json still allows, which the release lint shares.
 export default {
   meta: { name: "slipstream" },
@@ -99,7 +99,9 @@ export default {
        */
       create(context) {
         return stringVisitors((node, text) => {
-          reportCopy(context, node, text);
+          if (!isKey(text)) {
+            reportCopy(context, node, text);
+          }
         });
       },
     },
@@ -145,7 +147,7 @@ export default {
                 for (const node of nodes) {
                   context.report({
                     node,
-                    message: `"${name}" is a glossary word. Say what it means for the reader, per WRITING.md rule 21${over}`,
+                    message: `"${name}" is a glossary word. Say what it means for the reader${over}`,
                   });
                 }
               }

@@ -73,7 +73,7 @@ func (p *pins) hashWithSalt(pin PIN, salt []byte) string {
 func (p *pins) verify(ctx context.Context, pin PIN, phc string) (bool, error) {
 	parts := strings.Split(phc, "$")
 	if len(parts) != 6 || parts[1] != "argon2id" || parts[2] != fmt.Sprintf("v=%d", argon2.Version) {
-		return false, fmt.Errorf("identity: %q is not an argon2id PHC string", phc)
+		return false, fmt.Errorf("identity: %q isn't an argon2id PHC string", phc)
 	}
 	var memory, time uint32
 	var threads uint8

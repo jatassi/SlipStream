@@ -62,7 +62,7 @@ var (
 )
 
 // parseResponse is SecretCinemaParser's ParseResponse.
-// SlipStream: the messages are SlipStream's own, per WRITING.md, with
+// SlipStream: the messages are SlipStream's own, with
 // the site's words quoted. CookiesUpdater(null, null) has no Go: a
 // logged-out response already brings a sign-in.
 func parseResponse(ix *ix, indexerResponse *port.IndexerResponse) ([]port.TorrentInfo, error) {

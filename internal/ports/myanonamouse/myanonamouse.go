@@ -247,7 +247,7 @@ func basicSearch(c *ix, q port.SearchCriteria) (port.Chain, error) {
 
 var vipFreeleechUserClasses = []string{"VIP", "Elite VIP"}
 
-// SlipStream: the messages are SlipStream's own, per WRITING.md. The 403
+// SlipStream: the messages are SlipStream's own. The 403
 // is the expired cookie, which the framework words as cookie_expired.
 func parseResponse(c *ix, r *port.IndexerResponse) ([]port.TorrentInfo, error) {
 	// Throw auth errors here before we try to parse

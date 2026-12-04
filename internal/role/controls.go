@@ -291,7 +291,7 @@ func (c *Controls) session(ctx context.Context, node NodeID, s controlStream) er
 	}
 	open := first.GetOpen()
 	if open == nil {
-		return errors.New("the holder's first frame is not Open")
+		return errors.New("the holder's first frame isn't Open")
 	}
 	epoch, err := storage.UUIDFromBytes(open.GetEpoch())
 	if err != nil {

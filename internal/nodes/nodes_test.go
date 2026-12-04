@@ -508,7 +508,7 @@ func TestAZonedAddressRowIsRefused(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		want := "node " + own.String() + " addresses: address [fe80::1%eth0]:8485 is not a literal IP and port"
+		want := "node " + own.String() + " addresses: address [fe80::1%eth0]:8485 isn't a literal IP and port"
 		if _, err := c.svc.List(t.Context()); err == nil || err.Error() != want {
 			t.Fatalf("List = %v, want %s", err, want)
 		}

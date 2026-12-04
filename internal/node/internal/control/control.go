@@ -212,7 +212,7 @@ func Dial(ctx context.Context, dial DialFunc, path string) (*Conn, error) {
 	}
 	conn, ok := c.(halfCloser)
 	if !ok {
-		return nil, errors.Join(fmt.Errorf("dial control socket: a %T cannot close its write side", c), c.Close())
+		return nil, errors.Join(fmt.Errorf("dial control socket: a %T can't close its write side", c), c.Close())
 	}
 	if deadline, ok := ctx.Deadline(); ok {
 		if err := conn.SetDeadline(deadline); err != nil {

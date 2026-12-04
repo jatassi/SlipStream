@@ -163,7 +163,7 @@ func place(f *protogen.File, s *protogen.Service, sb *servedBy) (dispatched, err
 	default:
 		name := holder.Get(target).String()
 		if !roleName.MatchString(name) {
-			return dispatched{}, fmt.Errorf("%s: service %s is served by role %q, which is not a Role name", at(s.Desc), s.Desc.Name(), name)
+			return dispatched{}, fmt.Errorf("%s: service %s is served by role %q, which isn't a Role name", at(s.Desc), s.Desc.Name(), name)
 		}
 		return dispatched{service: s, constructor: "NewRoleService", role: name}, nil
 	}

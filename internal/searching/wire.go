@@ -359,7 +359,7 @@ func decodeRelease(w *searchv1.Release) (Release, error) {
 	for _, name := range w.GetFlags() {
 		f, ok := release.ParseFlag(name)
 		if !ok {
-			return Release{}, fmt.Errorf("release %q has flag %q, which is not an indexer flag", r.Title, name)
+			return Release{}, fmt.Errorf("release %q has flag %q, which isn't an indexer flag", r.Title, name)
 		}
 		r.Flags = append(r.Flags, f)
 	}

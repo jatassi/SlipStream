@@ -20,7 +20,7 @@ import (
 
 type parser[S settings] struct{ site Site[S] }
 
-// SlipStream: the messages are SlipStream's own, per WRITING.md, with
+// SlipStream: the messages are SlipStream's own, with
 // the site's words quoted. CookiesUpdater(null, null) has no Go: a
 // logged-out response already brings a sign-in.
 func (p parser[S]) parseResponse(ix *port.Indexer[S], indexerResponse *port.IndexerResponse) ([]port.TorrentInfo, error) {

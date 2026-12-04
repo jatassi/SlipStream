@@ -2,7 +2,7 @@ import type { DeleteCustomFormatUnwanted } from "./deleteCustomFormatUnwanted.ts
 
 export type DeleteCustomFormatParams = {
   /**
-   * Return the change's Impact and save nothing
+   * Return what the change would do and save nothing
    */
   preview?: boolean;
   /**

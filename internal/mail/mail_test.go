@@ -50,7 +50,7 @@ func TestAButtonTakesOnlyAWebLink(t *testing.T) {
 		"link.txt.tmpl":  {Data: []byte(`{{define "subject"}}Link{{end}}{{define "body"}}{{button "Open" .}}{{end}}`)},
 	}
 	link := mail.MustTemplate[string](files, "link")
-	if _, err := link.Render(grace, "javascript:alert(1)"); err == nil || !strings.Contains(err.Error(), `button link "javascript:alert(1)" is not an http or https URL`) {
+	if _, err := link.Render(grace, "javascript:alert(1)"); err == nil || !strings.Contains(err.Error(), `button link "javascript:alert(1)" isn't an http or https URL`) {
 		t.Fatalf("Render with a script link = %v", err)
 	}
 	m, err := link.Render(grace, "https://slipstream.example.com/signup#token=a&b")

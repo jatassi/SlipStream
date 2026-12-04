@@ -262,6 +262,18 @@
       {
         "selector": "CallExpression[callee.property.name='toLocaleString'][callee.object.callee.name='Date']",
         "message": "times are worded in src/ui/time-words.ts and days in src/format/days.ts"
+      },
+      {
+        "selector": "JSXOpeningElement[name.name='svg']",
+        "message": "an icon is Icon from src/ui/icon.tsx, and a missing icon is drawn into the kit"
+      },
+      {
+        "selector": "Property[key.name='type'][value.value='spring']",
+        "message": "motion runs on the kit's motion tokens, never a spring"
+      },
+      {
+        "selector": "ImportSpecifier[imported.name=/^(useSpring|spring)$/]",
+        "message": "motion runs on the kit's motion tokens, never a spring"
       }
     ]
   },
@@ -352,6 +364,98 @@
       "files": ["src/live/**", "src/session/**", "src/app.tsx"],
       "rules": {
         "no-restricted-properties": "off"
+      }
+    },
+    {
+      "files": ["src/diagram/**", "scripts/diagram-*.tsx"],
+      "rules": {
+        "slipstream/no-restricted-syntax": [
+          "error",
+          {
+            "selector": "JSXAttribute[name.name='className'] Literal[value=/#[0-9a-fA-F]{3}|rgba?\\(|hsla?\\(/]",
+            "message": "use a @jatassi/kit token class, such as text-muted or bg-panel"
+          },
+          {
+            "selector": "JSXAttribute[name.name='className'] TemplateElement[value.raw=/#[0-9a-fA-F]{3}|rgba?\\(|hsla?\\(/]",
+            "message": "use a @jatassi/kit token class, such as text-muted or bg-panel"
+          },
+          {
+            "selector": "JSXAttribute[name.name='style'] Literal[value=/#[0-9a-fA-F]{3}|rgba?\\(|hsla?\\(/]",
+            "message": "use a @jatassi/kit token class, such as text-muted or bg-panel"
+          },
+          {
+            "selector": "JSXAttribute[name.name='style'] TemplateElement[value.raw=/#[0-9a-fA-F]{3}|rgba?\\(|hsla?\\(/]",
+            "message": "use a @jatassi/kit token class, such as text-muted or bg-panel"
+          },
+          {
+            "selector": "Literal[value=/\\[(#|rgba?\\(|hsla?\\()/]",
+            "message": "use a @jatassi/kit token class, such as text-muted or bg-panel"
+          },
+          {
+            "selector": "TemplateElement[value.raw=/\\[(#|rgba?\\(|hsla?\\()/]",
+            "message": "use a @jatassi/kit token class, such as text-muted or bg-panel"
+          },
+          {
+            "selector": "JSXAttribute[name.name='className'] Literal[value=/\\bfont-mono\\b/]",
+            "message": "Geist Mono sets only copied or compared values; use Data from src/ui/data.tsx"
+          },
+          {
+            "selector": "JSXAttribute[name.name='className'] TemplateElement[value.raw=/\\bfont-mono\\b/]",
+            "message": "Geist Mono sets only copied or compared values; use Data from src/ui/data.tsx"
+          },
+          {
+            "selector": "JSXOpeningElement[name.name='dl']",
+            "message": "label and value rows are Facts from src/ui/facts.tsx"
+          },
+          {
+            "selector": "JSXAttribute[name.name='className'] Literal[value=/\\bbg-(ok|bad|run|info)(-t)?\\b/]",
+            "message": "a status colour appears only on a mark, a chip or a progress tone, from SlipStream's wrappers in src/ui"
+          },
+          {
+            "selector": "JSXAttribute[name.name='className'] TemplateElement[value.raw=/\\bbg-(ok|bad|run|info)(-t)?\\b/]",
+            "message": "a status colour appears only on a mark, a chip or a progress tone, from SlipStream's wrappers in src/ui"
+          },
+          {
+            "selector": "JSXOpeningElement[name.name='kbd']",
+            "message": "key hints are Kbd from src/ui/kbd.tsx"
+          },
+          {
+            "selector": "JSXOpeningElement[name.name='img']",
+            "message": "an image is Artwork from src/ui/artwork.tsx"
+          },
+          {
+            "selector": "TemplateElement[value.raw=/\\?size=/]",
+            "message": "an artwork size comes from Artwork or sized() in src/ui/artwork.tsx"
+          },
+          {
+            "selector": "JSXOpeningElement[name.name='time']",
+            "message": "a time is RelativeTime or PlainTime from src/ui/relative-time.tsx"
+          },
+          {
+            "selector": "NewExpression[callee.object.name='Intl'][callee.property.name=/^(DateTimeFormat|RelativeTimeFormat)$/]",
+            "message": "times are worded in src/ui/time-words.ts and days in src/format/days.ts"
+          },
+          {
+            "selector": "CallExpression[callee.object.name='Intl'][callee.property.name=/^(DateTimeFormat|RelativeTimeFormat)$/]",
+            "message": "times are worded in src/ui/time-words.ts and days in src/format/days.ts"
+          },
+          {
+            "selector": "CallExpression[callee.property.name=/^toLocale(Date|Time)String$/]",
+            "message": "times are worded in src/ui/time-words.ts and days in src/format/days.ts"
+          },
+          {
+            "selector": "CallExpression[callee.property.name='toLocaleString'][callee.object.callee.name='Date']",
+            "message": "times are worded in src/ui/time-words.ts and days in src/format/days.ts"
+          },
+          {
+            "selector": "Property[key.name='type'][value.value='spring']",
+            "message": "motion runs on the kit's motion tokens, never a spring"
+          },
+          {
+            "selector": "ImportSpecifier[imported.name=/^(useSpring|spring)$/]",
+            "message": "motion runs on the kit's motion tokens, never a spring"
+          }
+        ]
       }
     },
     {
@@ -741,6 +845,10 @@
           {
             "selector": "Property[key.name='fullPage']",
             "message": "Chromium's fullPage capture can remount the page in the phone shell. Use screenshotWholePage from e2e/whole-page.ts."
+          },
+          {
+            "selector": "CallExpression[callee.property.name=/^(toHaveClass|toHaveStyle|toHaveCSS)$/]",
+            "message": "A test asserts what a user observes, not a class name or a style. See the Tests section of AGENTS.md"
           }
         ]
       }
@@ -827,6 +935,18 @@
           {
             "selector": "CallExpression[callee.property.name='toLocaleString'][callee.object.callee.name='Date']",
             "message": "times are worded in src/ui/time-words.ts and days in src/format/days.ts"
+          },
+          {
+            "selector": "JSXOpeningElement[name.name='svg']",
+            "message": "an icon is Icon from src/ui/icon.tsx, and a missing icon is drawn into the kit"
+          },
+          {
+            "selector": "Property[key.name='type'][value.value='spring']",
+            "message": "motion runs on the kit's motion tokens, never a spring"
+          },
+          {
+            "selector": "ImportSpecifier[imported.name=/^(useSpring|spring)$/]",
+            "message": "motion runs on the kit's motion tokens, never a spring"
           }
         ]
       }
@@ -895,6 +1015,18 @@
           {
             "selector": "JSXOpeningElement[name.name='time']",
             "message": "a time is RelativeTime or PlainTime from src/ui/relative-time.tsx"
+          },
+          {
+            "selector": "JSXOpeningElement[name.name='svg']",
+            "message": "an icon is Icon from src/ui/icon.tsx, and a missing icon is drawn into the kit"
+          },
+          {
+            "selector": "Property[key.name='type'][value.value='spring']",
+            "message": "motion runs on the kit's motion tokens, never a spring"
+          },
+          {
+            "selector": "ImportSpecifier[imported.name=/^(useSpring|spring)$/]",
+            "message": "motion runs on the kit's motion tokens, never a spring"
           }
         ]
       }
@@ -911,6 +1043,14 @@
           {
             "selector": "JSXAttribute[name.name='className'] TemplateElement[value.raw=/\\bfont-mono\\b/]",
             "message": "Geist Mono sets only copied or compared values; use Data from src/ui/data.tsx"
+          },
+          {
+            "selector": "Property[key.name='type'][value.value='spring']",
+            "message": "motion runs on the kit's motion tokens, never a spring"
+          },
+          {
+            "selector": "ImportSpecifier[imported.name=/^(useSpring|spring)$/]",
+            "message": "motion runs on the kit's motion tokens, never a spring"
           }
         ]
       }
@@ -931,6 +1071,10 @@
           {
             "selector": "CallExpression[callee.name='getComputedStyle']",
             "message": "A test asserts what a user observes, not a computed style. See the Tests section of AGENTS.md"
+          },
+          {
+            "selector": "CallExpression[callee.property.name=/^(toHaveClass|toHaveStyle|toHaveCSS)$/]",
+            "message": "A test asserts what a user observes, not a class name or a style. See the Tests section of AGENTS.md"
           }
         ]
       }

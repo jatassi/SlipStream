@@ -101,7 +101,7 @@ func TestRestartOfIsReadAndRemoved(t *testing.T) {
 	if err != nil || pid != 4242 || len(environ) != 2 || environ[0] != "HOME=/home/a" || environ[1] != "SLIPSTREAM_SEED=x" {
 		t.Fatalf("restartOf = %q, %d, %v", environ, pid, err)
 	}
-	if _, _, err := restartOf([]string{"SLIPSTREAM_RESTART_OF=x"}); err == nil || err.Error() != "SLIPSTREAM_RESTART_OF=x is not a PID" {
+	if _, _, err := restartOf([]string{"SLIPSTREAM_RESTART_OF=x"}); err == nil || err.Error() != "SLIPSTREAM_RESTART_OF=x isn't a PID" {
 		t.Fatalf("err = %v", err)
 	}
 }

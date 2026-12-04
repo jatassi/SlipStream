@@ -17,7 +17,7 @@ func TestParseVersion(t *testing.T) {
 			t.Errorf("parseVersion(%q) = %v, %v; want %v", in, got, err, want)
 		}
 	}
-	if _, err := parseVersion("glibc"); err == nil || err.Error() != `"glibc" is not a version` {
+	if _, err := parseVersion("glibc"); err == nil || err.Error() != `"glibc" isn't a version` {
 		t.Errorf("parseVersion(glibc) = %v", err)
 	}
 }
