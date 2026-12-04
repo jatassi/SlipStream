@@ -353,7 +353,7 @@ type approveInput struct {
 type approved struct {
 	Request AdminRequest `json:"request"`
 	WorkID  string       `json:"workId" format:"uuid"`
-	ItemIDs []string     `json:"itemIds" nullable:"false" format:"uuid" doc:"The Items approval monitored"`
+	ItemIDs []string     `json:"itemIds" nullable:"false" format:"uuid" doc:"The released Items approval monitored, for Manual search"`
 }
 
 type denyInput struct {

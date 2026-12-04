@@ -14437,7 +14437,9 @@ export type RequestsAdminPage = zod.input<typeof RequestsAdminPage>;
 export type RequestsAdminPageOutput = zod.output<typeof RequestsAdminPage>;
 
 export const RequestsApproved = zod.object({
-  itemIds: zod.array(zod.uuid()).describe("The Items approval monitored"),
+  itemIds: zod
+    .array(zod.uuid())
+    .describe("The released Items approval monitored, for Manual search"),
   request: RequestsAdminRequest,
   workId: zod.uuid(),
 });
