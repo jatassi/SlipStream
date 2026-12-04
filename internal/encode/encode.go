@@ -7,6 +7,8 @@ package encode
 import (
 	"fmt"
 	"slices"
+	"strconv"
+	"strings"
 )
 
 type Codec string
@@ -230,11 +232,35 @@ const (
 const ClassAny Class = "any"
 
 // GPU is false for a step key.
-func (k Key) GPU() bool { panic("not built: EN") }
+func (k Key) GPU() bool { return k.Step == "" }
 
 // Stored is (string(Step), "any") for a step key, else (Shape.String(),
 // Class).
-func (k Key) Stored() (shape, class string) { panic("not built: EN") }
+func (k Key) Stored() (shape, class string) {
+	if k.Step != "" {
+		return string(k.Step), string(ClassAny)
+	}
+	return k.Shape.String(), string(k.Class)
+}
 
 // ParseKey is Stored's inverse.
-func ParseKey(_, _ string) (Key, error) { panic("not built: EN") }
+func ParseKey(shape, class string) (Key, error) {
+	if Class(class) == ClassAny {
+		if step := Step(shape); step == StepAdjust || step == StepAdjustDV7 {
+			return Key{Class: ClassAny, Step: step}, nil
+		}
+		return Key{}, fmt.Errorf("%q isn't a step key", shape)
+	}
+	parts := strings.Split(shape, ".")
+	if len(parts) != 4 && (len(parts) != 5 || parts[4] != "dv") {
+		return Key{}, fmt.Errorf("%q isn't a shape key", shape)
+	}
+	depth, err := strconv.Atoi(parts[1])
+	if err != nil {
+		return Key{}, fmt.Errorf("%q isn't a shape key", shape)
+	}
+	return Key{
+		Shape: Shape{Codec: Codec(parts[0]), Depth: Depth(depth), Range: Range(parts[2]), Curve: Curve(parts[3]), KeepDV: len(parts) == 5},
+		Class: Class(class),
+	}, nil
+}

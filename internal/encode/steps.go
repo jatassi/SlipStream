@@ -1,7 +1,9 @@
 package encode
 
 import (
+	"fmt"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/jatassi/slipstream/internal/media"
@@ -33,14 +35,37 @@ type Loudness struct{ LUFS, TruePeak, Range float64 }
 
 // DefaultSteps is keep, every switch off, -24 LUFS, -2 dB, 7 LU, 192 and
 // 640 kbps.
-func DefaultSteps() Steps { panic("not built: EN") }
+func DefaultSteps() Steps {
+	return Steps{Container: StepsKeep, Loudness: Loudness{LUFS: -24, TruePeak: -2, Range: 7}, StereoKbps: 192, AC3Kbps: 640}
+}
 
 // Validate refuses a value outside the settings table's ranges, the same
 // as targets_steps' CHECKs.
-func (s Steps) Validate() error { panic("not built: EN") }
+func (s Steps) Validate() error {
+	checks := []struct {
+		field  string
+		ok     bool
+		reason string
+	}{
+		{"Container", slices.Contains([]StepsContainer{StepsKeep, StepsMKV, StepsMP4}, s.Container), fmt.Sprintf("%q isn't keep, mkv or mp4", s.Container)},
+		{"Loudness.LUFS", s.Loudness.LUFS >= -70 && s.Loudness.LUFS <= -5, fmt.Sprintf("a loudness target of %g LUFS is outside -70 to -5 LUFS", s.Loudness.LUFS)},
+		{"Loudness.TruePeak", s.Loudness.TruePeak >= -9 && s.Loudness.TruePeak <= 0, fmt.Sprintf("a true peak limit of %g dBTP is outside -9 to 0 dBTP", s.Loudness.TruePeak)},
+		{"Loudness.Range", s.Loudness.Range >= 1 && s.Loudness.Range <= 50, fmt.Sprintf("a loudness range of %g LU is outside 1 to 50 LU", s.Loudness.Range)},
+		{"StereoKbps", s.StereoKbps >= 96 && s.StereoKbps <= 320, fmt.Sprintf("a stereo bitrate of %d kbps is outside 96 to 320 kbps", s.StereoKbps)},
+		{"AC3Kbps", s.AC3Kbps >= 192 && s.AC3Kbps <= 640, fmt.Sprintf("a Dolby Digital bitrate of %d kbps is outside 192 to 640 kbps", s.AC3Kbps)},
+	}
+	for _, c := range checks {
+		if !c.ok {
+			return &FieldError{Field: c.field, Reason: c.reason}
+		}
+	}
+	return nil
+}
 
 // Any reports a container other than keep, or a switch on.
-func (s Steps) Any() bool { panic("not built: EN") }
+func (s Steps) Any() bool {
+	return s.Container != StepsKeep || s.DropLanguages || s.DropCommentary || s.AddStereo || s.AddAC3 || s.DV7To81
+}
 
 // Keep is the languages a file keeps: in Only when Only is set, and not
 // in Not. Untagged and the original language always stay. Both empty
@@ -63,7 +88,10 @@ var CommentaryWords = []string{"commentary", "kommentar", "commentaire", "commen
 
 // Commentary reports whether a title names a commentary track in English,
 // German, French, Italian or Spanish.
-func Commentary(_ string) bool { panic("not built: EN") }
+func Commentary(title string) bool {
+	title = strings.ToLower(title)
+	return slices.ContainsFunc(CommentaryWords, func(w string) bool { return strings.Contains(title, w) })
+}
 
 // Track is one audio track as an adjustment sees it.
 type Track struct {
@@ -105,4 +133,18 @@ type Source struct {
 	Attachments int
 }
 
-func SourceOf(_ media.Record, _ int64) Source { panic("not built: EN") }
+// SourceOf reads a stored record, which holds no commentary or original
+// flag, no tags and no attachments, so Added comes from the titles alone.
+func SourceOf(r media.Record, size int64) Source {
+	src := Source{Container: r.Container, Length: r.Duration, Size: size, VideoCodec: r.Codec, DolbyVision: r.DolbyVision}
+	for i, a := range r.Audio {
+		src.Audio = append(src.Audio, Track{
+			Index: i, Codec: a.Codec, Channels: a.Channels, Language: a.Language, Title: a.Title, Default: a.Default,
+			Added: a.Title == StereoTitle || a.Title == AC3Title,
+		})
+	}
+	for i, t := range r.Subtitles {
+		src.Subtitles = append(src.Subtitles, Subtitle{Index: i, Codec: t.Codec, Language: t.Language, Picture: t.Image})
+	}
+	return src
+}

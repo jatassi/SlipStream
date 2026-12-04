@@ -292,6 +292,7 @@ func tracked() media.Record {
 			{Codec: "dts", Channels: 6, Language: "fr"},
 			{Codec: "aac", Channels: 2, Language: "ja"},
 			{Codec: "aac", Channels: 2},
+			{Codec: "ac3", Channels: 2, Language: "de", Title: "Kommentar"},
 		},
 		Subtitles: []media.Subtitle{
 			{Codec: "subrip", Language: "en"},
@@ -323,6 +324,35 @@ func TestTracks(t *testing.T) {
 		got := encode.Tracks(tracked(), s, c.keep, "")
 		if !slices.Equal(got.Audio, c.want.Audio) || !slices.Equal(got.Subtitles, c.want.Subtitles) {
 			t.Errorf("%s keeps %+v, want %+v", c.name, got, c.want)
+		}
+	}
+}
+
+func TestKeeps(t *testing.T) {
+	cases := []struct {
+		name     string
+		keep     encode.Keep
+		original release.Language
+		kept     []release.Language
+	}{
+		{"no filter", encode.Keep{}, "en", []release.Language{"", "en", "fr", "de", "ja"}},
+		{"Only", only("ja"), "en", []release.Language{"", "en", "ja"}},
+		{"Not", encode.Keep{Not: []release.Language{"fr", "en"}}, "en", []release.Language{"", "en", "de", "ja"}},
+		{"Only and Not", encode.Keep{Only: []release.Language{"fr", "de"}, Not: []release.Language{"de"}}, "ja", []release.Language{"", "fr", "ja"}},
+		{"Only naming original", only(release.Original), "de", []release.Language{"", "de"}},
+		{"an unknown original with Only naming original", only("fr", release.Original), "", []release.Language{"", "en", "fr", "de", "ja"}},
+		{"an unknown original with Not naming original", encode.Keep{Not: []release.Language{"fr", release.Original}}, "", []release.Language{"", "en", "fr", "de", "ja"}},
+		{"an unknown original", only("fr"), "", []release.Language{"", "fr"}},
+	}
+	for _, c := range cases {
+		var kept []release.Language
+		for _, l := range []release.Language{"", "en", "fr", "de", "ja"} {
+			if c.keep.Keeps(l, c.original) {
+				kept = append(kept, l)
+			}
+		}
+		if !slices.Equal(kept, c.kept) {
+			t.Errorf("%s keeps %q, want %q", c.name, kept, c.kept)
 		}
 	}
 }
