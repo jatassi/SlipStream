@@ -12,6 +12,7 @@ After the claim, the new Admin lands on first setup at `/setup/<step>`: a short 
 - `first-setup-language` the language and region step fills in both from the browser's languages while they hold the defaults, says file names keep the English title, and `Continue` saves both at once (P-106).
 - `first-setup-roots` the library roots step lists one row per enabled Content Type, `Add a folder` opens `Add a library root` with the type chosen and no Node picker while one Node holds Storage, and says Works wait for a root while one is missing (P-106).
 - `first-setup-downloads` the downloads step lists each Downloading Node with its `torrent.downloads` folder, its free space, the different-drive recommendation when the Node's roots sit on another volume, and the restart notice after a change. A Node whose settings don't load says so in its own row with `Try again`, and the step keeps `Back`, `Skip` and `Finish setup` (P-106).
+- `first-setup-trash` the TRaSH Guides step, `Start from TRaSH Guides`, has one select per enabled kind of media holding its app's quality profiles, the recommended one picked and marked `Recommended`, and last `Keep SlipStream's 1080p Target`. Under each select a sentence says what the new Target grabs and a `Target name` field holds its name, refused while another row or a Target that stays has it. A `File names` select offers `SlipStream's names`, `Plex`, `Jellyfin` and `Emby`. `Details` holds TRaSH Guides' date and, per row, the Custom Formats count, the qualities and what can't be refused by tier. `Continue` saves it all as one change, and the next step lists the new Targets (P-349).
 - `first-setup-targets` the Targets step says in one sentence what each enabled type's default Profile grabs, holds the Profile, qualities, cutoff and sizes under `Details`, and `Edit` opens the Target editor in place (P-106).
 - `first-setup-done` the last screen lists each shown step as `Set` or `Skipped`, a skipped step's `Set it in Settings` finishes and opens its place in Settings, while email isn't set up `Email isn't set up.` links `/settings/email` the same way, and after `Go to Home` no URL opens first setup again (P-106).
 
@@ -25,12 +26,12 @@ After the claim, the new Admin lands on first setup at `/setup/<step>`: a short 
 
 Preconditions:
 
-- A `first-run` run claimed through the page as in [Setup](./setup.md), so `{runId}-admin-desktop` is signed in as Grace Hopper on `/setup/address`. The release binary registers two Content Types, Movies and TV, so the steps read `Address`, `Passkey`, `Kinds of media`, `Language and region`, `Library roots`, `Downloads`, `What SlipStream grabs`.
+- A `first-run` run claimed through the page as in [Setup](./setup.md), so `{runId}-admin-desktop` is signed in as Grace Hopper on `/setup/address`. The release binary registers two Content Types, Movies and TV, so the steps read `Address`, `Passkey`, `Backup passphrase`, `Kinds of media`, `Language and region`, `Library roots`, `Downloads`, `TRaSH Guides`, `What SlipStream grabs`.
 - For the passkey step, Chromium's virtual authenticator on the session's page, added with `run-code` as in [Passkeys](./passkeys.md).
 
 Steps:
 
-- **Read the frame.** The address step reads `Step 1 of 7` and `After this: Passkey, Kinds of media, Language and region, Library roots, Downloads and What SlipStream grabs`, with the `Address` textbox holding `{nodes.home.browserUrl}`.
+- **Read the frame.** The address step reads `Step 1 of 9` and `After this: Passkey, Backup passphrase, Kinds of media, Language and region, Library roots, Downloads, TRaSH Guides and What SlipStream grabs`, with the `Address` textbox holding `{nodes.home.browserUrl}`.
 
   ```sh
   $FW exec $RUN --proof first-run/first-setup-frame -- $PW cli -s={runId}-admin-desktop snapshot --filename={runDir}/proof/first-run/first-setup-frame/address.aria.yml
@@ -78,6 +79,16 @@ Steps:
   $FW exec $RUN -- $PW cli -s={runId}-admin-desktop click 'getByRole("button", { name: "Continue" })'
   ```
 
+- **Start from TRaSH Guides.** The `Movies` select reads `HD Bluray + WEB · Recommended` with `Target name` `1080p`, and `TV` reads `WEB-1080p · Recommended` with `WEB-1080p`. Pick `Plex` in `File names` and `Continue`. With no Works yet nothing is previewed, and the step reads done.
+
+  ```sh
+  $FW exec $RUN --proof first-run/first-setup-trash -- $PW cli -s={runId}-admin-desktop snapshot 'getByRole("list", { name: "Start from TRaSH Guides" })' --filename={runDir}/proof/first-run/first-setup-trash/rows.aria.yml
+  $FW exec $RUN -- $PW cli -s={runId}-admin-desktop click 'getByRole("combobox", { name: "File names" })'
+  $FW exec $RUN -- $PW cli -s={runId}-admin-desktop click 'getByRole("option", { name: "Plex" })'
+  $FW exec $RUN -- $PW cli -s={runId}-admin-desktop click 'getByRole("button", { name: "Continue" })'
+  $FW exec $RUN --proof first-run/first-setup-trash -- $PW cli -s={runId}-admin-desktop eval 'fetch("/api/v1/targets").then((r) => r.json()).then((b) => b.targets.map((t) => t.name).join(", "))'
+  ```
+
 - **Read the Targets.** The `Movies` and `TV` rows' sentences start `Grabs`. `Details` under TV opens the Profile, qualities, cutoff and sizes, and `Edit` opens the Target editor in a dialog.
 
   ```sh
@@ -99,7 +110,7 @@ Steps:
 ## Gotchas
 
 - `first-run` is the only Scenario that leaves first setup open. Every Scenario that claims its Controller through the API finishes it, so recipes elsewhere land in the app.
-- The passkey step needs `home.localhost` in Chromium. Firefox and WebKit reach the Node by IP address, so the step is hidden there and the steps read `Step 1 of 6`.
+- The passkey step needs `home.localhost` in Chromium. Firefox and WebKit reach the Node by IP address, so the step is hidden there and the steps read `Step 1 of 8`.
 - The language step's suggestion follows the browser's languages, so what it fills in depends on the session's locale. It fills in only while the settings still hold the defaults.
 - The media step and the Settings switches show only on a binary that registers more than one Content Type. The release binary registers Movies and TV, so both show.
 - `Continue` on a step that already reads done moves on without a write. `Back` to a skipped step and `Continue` stores it done.

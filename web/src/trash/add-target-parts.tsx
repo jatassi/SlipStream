@@ -30,11 +30,10 @@ const picksOf = (offered: TrashOffered | undefined): Picks => ({
   name: offered?.targetName ?? "",
 });
 
-const optionOf = (offered: TrashOffered, group: string) => ({
+// TRaSH Guides' names carry their group, such as [Anime] Remux-1080p.
+const optionOf = (offered: TrashOffered) => ({
   value: offered.trashId,
-  label: [offered.name, offered.recommended ? "Recommended" : "", group === "Standard" ? "" : group]
-    .filter((part) => part !== "")
-    .join(" · "),
+  label: offered.recommended ? `${offered.name} · Recommended` : offered.name,
 });
 
 /** The app's quality profiles as select options, the picked one, and its choices, reset to TRaSH Guides' defaults on each pick. */
@@ -47,9 +46,7 @@ export function usePicked(app: TrashApp) {
   const picked = offered.find((one) => one.trashId === pick);
   const [picks, setPicks] = useState(() => picksOf(picked));
   return {
-    options: (list?.groups ?? []).flatMap(({ group, qualityProfiles }) =>
-      qualityProfiles.map((one) => optionOf(one, group)),
-    ),
+    options: offered.map((one) => optionOf(one)),
     pick,
     picked,
     picks,

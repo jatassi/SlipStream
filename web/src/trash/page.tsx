@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 import type { TrashMark } from "../api/gen/model";
 import { useGetTrashGuidesSuspense } from "../api/gen/query/trash/trash";
 import { Button } from "../ui/button";
@@ -7,6 +9,31 @@ import { TrashLead, TrashMachinery } from "./lead";
 import { useMarkName, useMarks } from "./marks";
 import { TrackedTray } from "./tracked";
 import { useSectionDialogs } from "./use-section";
+
+/** A tray's action, shown while some enabled Content Type reads TRaSH Guides. */
+function Offer({
+  shown,
+  icon,
+  onClick,
+  children,
+}: {
+  shown: boolean;
+  icon?: "plus";
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return shown ? (
+    <Button
+      size="small"
+      {...(icon && { icon })}
+      onClick={() => {
+        onClick();
+      }}
+    >
+      {children}
+    </Button>
+  ) : null;
+}
 
 /**
  * Settings' TRaSH Guides section: the lead and its action, the tracked
@@ -31,17 +58,9 @@ export function TrashGuidesSection() {
         nameOf={nameOf}
         actions={actions}
         action={
-          offer && (
-            <Button
-              size="small"
-              icon="plus"
-              onClick={() => {
-                add();
-              }}
-            >
-              Add a Target from TRaSH Guides
-            </Button>
-          )
+          <Offer shown={offer} icon="plus" onClick={add}>
+            Add a Target from TRaSH Guides
+          </Offer>
         }
       />
       <TrackedTray title="Custom Formats" marks={of("format")} nameOf={nameOf} actions={actions} />
@@ -51,16 +70,9 @@ export function TrashGuidesSection() {
         nameOf={nameOf}
         actions={actions}
         action={
-          offer && (
-            <Button
-              size="small"
-              onClick={() => {
-                fileNames();
-              }}
-            >
-              Use TRaSH Guides&apos; file names
-            </Button>
-          )
+          <Offer shown={offer} onClick={fileNames}>
+            Use TRaSH Guides&apos; file names
+          </Offer>
         }
       />
       <CheckSettings />
