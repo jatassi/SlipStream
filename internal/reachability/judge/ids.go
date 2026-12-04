@@ -33,13 +33,15 @@ const (
 	CheckConnectionLeg  CheckID = "connection.leg"
 	CheckDNSBypass6     CheckID = "dns.bypass6" //nolint:gosec // G101: a check id, not a credential
 	CheckPlexAllowed    CheckID = "plex.allowed-networks"
+	CheckOriginClass6   CheckID = "origin.class6"
+	CheckOriginPinhole  CheckID = "origin.pinhole"
 )
 
 var CheckIDs = []CheckID{
 	CheckDNSA, CheckDNSAAAA, CheckOriginBind, CheckOriginFirewall, CheckOriginClass, CheckOutsideConnect,
 	CheckConnectBack, CheckTLSCertificate, CheckIdentity, CheckHTTPPlain, CheckPlexCustomURL, CheckPlexMapping,
 	CheckRelayOnline, CheckRelayForward, CheckRelayListen, CheckRelayIPv4, CheckRelayClient, CheckConnectionUp,
-	CheckConnectionLeg, CheckDNSBypass6, CheckPlexAllowed,
+	CheckConnectionLeg, CheckDNSBypass6, CheckPlexAllowed, CheckOriginClass6, CheckOriginPinhole,
 }
 
 const (
@@ -94,6 +96,15 @@ const (
 	FixTurnOnRelayUI   FixID = "turn-on-relay-ui"
 	FixDropRecord      FixID = "drop-record"
 	FixAAAAMissing     FixID = "aaaa-missing"
+	// FixTurnOffIPv6Enough's Reason is the FactID of why IPv6 fails.
+	FixTurnOffIPv6Enough FixID = "turn-off-ipv6-enough"
+	// FixAAAANotStable's Reason is temporary, deprecated or gone.
+	FixAAAANotStable FixID = "aaaa-not-stable"
+	FixBindIPv6Port  FixID = "bind-ipv6-port"
+	FixNAT66         FixID = "nat66"
+	// FixOpenPinhole's Reason is off, manual, refused, no-answer or
+	// address-mismatch.
+	FixOpenPinhole FixID = "open-pinhole"
 )
 
 var FixIDs = []FixID{
@@ -104,7 +115,8 @@ var FixIDs = []FixID{
 	FixProxyPort, FixProxyForward, FixCustomURL, FixCertificate, FixIdentity, FixSignInServer,
 	FixSignInUI, FixEchoUnconfirmed, FixNotTested, FixRelayOffline, FixRelayForward, FixRelayListen, FixRelayIPv4,
 	FixRelayClient, FixConnectionUp, FixConnectionLeg, FixRelayAAAA, FixBypass6, FixAllowedNetworks,
-	FixTurnOnRelay, FixTurnOnRelayUI, FixDropRecord, FixAAAAMissing,
+	FixTurnOnRelay, FixTurnOnRelayUI, FixDropRecord, FixAAAAMissing, FixTurnOffIPv6Enough, FixAAAANotStable,
+	FixBindIPv6Port, FixNAT66, FixOpenPinhole,
 }
 
 const (
@@ -141,6 +153,11 @@ const (
 	FactCloudflare         FactID = "cloudflare"
 	FactTTL                FactID = "ttl"
 	FactRelayMismatched    FactID = "relay-mismatched"
+	FactNPTv6              FactID = "nptv6"
+	FactNAT66Upstream      FactID = "nat66-upstream"
+	FactClass6Unchecked    FactID = "class6-unchecked"
+	FactNoPublic6          FactID = "no-public6"
+	FactTesterSkip6        FactID = "tester-skip6"
 )
 
 var FactIDs = []FactID{
@@ -150,7 +167,7 @@ var FactIDs = []FactID{
 	FactPlexTested, FactOtherProgram, FactOwnBind, FactEchoThroughProgram, FactEchoOwnStream,
 	FactEchoTesterAddress, FactEchoSource, FactClass, FactClassFromReaching, FactMappingPermanent,
 	FactSTUNVariesPort, FactSTUNVariesAddress, FactFirewalldPartial, FactConnectBack, FactCloudflare, FactTTL,
-	FactRelayMismatched,
+	FactRelayMismatched, FactNPTv6, FactNAT66Upstream, FactClass6Unchecked, FactNoPublic6, FactTesterSkip6,
 }
 
 // Link-unconfirmed reasons, Params.Reason.

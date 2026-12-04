@@ -49,4 +49,9 @@ export type ReachabilityFixID =
   | "turn-on-relay"
   | "turn-on-relay-ui"
   | "drop-record"
-  | "aaaa-missing";
+  | "aaaa-missing"
+  | "turn-off-ipv6-enough"
+  | "aaaa-not-stable"
+  | "bind-ipv6-port"
+  | "nat66"
+  | "open-pinhole";

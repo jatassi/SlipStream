@@ -84,7 +84,7 @@ func TestAForwardIsResetUnlessItsTargetListsIt(t *testing.T) {
 func watched(t *testing.T, in *netv1.Intent, fromRelay func(link.Key) (role.NodeID, bool)) *Client {
 	t.Helper()
 	l := &clientLink{}
-	c := NewClient(l, fromRelay, time.Minute)
+	c := NewClient(l, fromRelay, time.Minute, nil)
 	ctx, stop := context.WithCancel(t.Context())
 	done := make(chan struct{})
 	seen := make(chan struct{})

@@ -66,6 +66,8 @@ export const observedLabels: { readonly [C in ReachabilityCheckID]: string } = {
   "origin.bind": "Program on the port",
   "origin.firewall": "Firewall rule",
   "origin.class": "Network",
+  "origin.class6": "IPv6 network",
+  "origin.pinhole": "Opening in the router's IPv6 firewall",
   "outside.connect": "Address tried",
   "outside.connect-back": "Address tried",
   "tls.certificate": "Names on the certificate",

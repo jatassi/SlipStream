@@ -205,10 +205,16 @@ func (m *mapper) ask(ctx context.Context, gw gateway.Target, a gateway.Ask) erro
 		return fmt.Errorf("map port %d: %w", a.External, err)
 	}
 	settled := db.SettleMappingParams{Family: int64(netmodel.IPv4), Addr: noAddr, Port: int64(a.Internal)}
-	if got.Refused != netmodel.RefusedNone {
+	switch now := time.Now(); got.Kind {
+	case gateway.Granted:
+		settled.GrantedAt = storage.FromTime(now)
+		if got.Lifetime > 0 {
+			settled.ExpiresAt = storage.FromTime(now.Add(got.Lifetime))
+		}
+	case gateway.Retry:
+		settled.Refused = new(refusals[netmodel.NoAnswer])
+	case gateway.Refused:
 		settled.Refused = new(refusals[got.Refused])
-	} else {
-		settled.GrantedAt, settled.ExpiresAt = storage.FromTime(time.Now()), storage.FromTime(got.Expires)
 	}
 	return m.local.Write(ctx, func(ctx context.Context, tx *storage.Tx[storage.Local]) error {
 		return db.New(tx).SettleMapping(ctx, settled)

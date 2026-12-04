@@ -2,6 +2,7 @@ package netfacts
 
 import (
 	"context"
+	"net/netip"
 	"slices"
 	"time"
 
@@ -111,12 +112,19 @@ func (w *watcher) observe(ctx context.Context) {
 	}
 }
 
-// follow takes the intent's watch and STUN list for every pass and Read
-// after it.
+// follow takes the intent's watch, STUN list and the IPv6 addresses STUN
+// asks from for every pass and Read after it.
 func (n *Netfacts) follow(i *netv1.Intent) {
 	n.mu.Lock()
 	defer n.mu.Unlock()
 	n.watching = i.GetWatch()
+	n.pin, _ = netip.AddrFromSlice(i.GetStableIpv6())
+	n.named6 = nil
+	for _, b := range i.GetNamed6() {
+		if a, ok := netip.AddrFromSlice(b); ok {
+			n.named6 = append(n.named6, a)
+		}
+	}
 	n.maps = nil
 	for _, m := range i.GetMap() {
 		n.maps = append(n.maps, Want{External: uint16(m.GetExternal()), Internal: uint16(m.GetInternal())}) //nolint:gosec // G115: the Controller sends ports

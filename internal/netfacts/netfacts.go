@@ -48,7 +48,11 @@ type Netfacts struct {
 	watching bool
 	stun     []string
 	maps     []Want
-	last     pass
+	// named6 is each address a Direct IPv6 route of this Node dials, and
+	// pin the Stable IPv6 address: STUN asks from both.
+	named6 []netip.Addr
+	pin    netip.Addr
+	last   pass
 }
 
 // pass is what one full pass observed.
@@ -59,7 +63,12 @@ type pass struct {
 	gateway    netmodel.Gateway
 	stun       []netmodel.STUNAnswer
 	// router is the router the pass read, nil when it read none.
-	router *gateway.Target
+	router  *gateway.Target
+	egress6 netmodel.Egress
+	stun6   []netmodel.STUN6Answer
+	class6  netmodel.Class6
+	// pick6 is sticky: the next pass's prev.
+	pick6 netip.Addr
 }
 
 func New(cfg Config) *Netfacts {
@@ -82,7 +91,7 @@ func New(cfg Config) *Netfacts {
 // and listeners and firewall fresh for ports. Local, or while the watch's
 // intent says not to watch, nothing leaves the machine: interfaces are
 // read fresh, and a local Read while watching carries the last pass's
-// egress, router and STUN answers.
+// egress, router and STUN answers of both families.
 func (n *Netfacts) Facts(ctx context.Context, ports []uint16, maxAge time.Duration, local bool) (netmodel.NetworkFacts, error) {
 	n.mu.Lock()
 	watching, last := n.watching, n.last
@@ -96,7 +105,9 @@ func (n *Netfacts) Facts(ctx context.Context, ports []uint16, maxAge time.Durati
 		f = netmodel.NetworkFacts{At: time.Now(), Interfaces: ifaces}
 		if watching {
 			f.Egress, f.Gateway, f.STUN = last.egress, last.gateway, last.stun
+			f.Egress6, f.STUN6 = last.egress6, last.stun6
 		}
+		f.Class6, f.Pick6 = n.class6(ifaces, f.STUN6, last.pick6)
 	} else {
 		p, err := n.recent(ctx, maxAge)
 		if err != nil {
@@ -104,7 +115,6 @@ func (n *Netfacts) Facts(ctx context.Context, ports []uint16, maxAge time.Durati
 		}
 		f = p.facts()
 	}
-	f.Class6 = n.cfg.Rules.Class6(f.Interfaces)
 	listeners, rules, err := n.listening(ctx, ports, f.Egress.Iface)
 	if err != nil {
 		return f, err
@@ -112,6 +122,14 @@ func (n *Netfacts) Facts(ctx context.Context, ports []uint16, maxAge time.Durati
 	f.Listeners, f.Firewall = listeners, rules
 	f.Mappings, err = n.mapper.mappings(ctx)
 	return f, err
+}
+
+// Pick6 is the last pass's pick, the internal address this Node's IPv6
+// connections leave from while no Stable IPv6 address is set.
+func (n *Netfacts) Pick6() netip.Addr {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	return n.last.pick6
 }
 
 // Addresses is every address this Node's interfaces hold, read fresh, and
@@ -135,7 +153,32 @@ func (n *Netfacts) Addresses(ctx context.Context) (public, ifaces []netip.Addr, 
 }
 
 func (p pass) facts() netmodel.NetworkFacts {
-	return netmodel.NetworkFacts{At: p.at, Watched: true, Interfaces: p.interfaces, Egress: p.egress, Gateway: p.gateway, STUN: p.stun}
+	return netmodel.NetworkFacts{
+		At: p.at, Watched: true, Interfaces: p.interfaces, Egress: p.egress, Gateway: p.gateway, STUN: p.stun,
+		Egress6: p.egress6, STUN6: p.stun6, Class6: p.class6, Pick6: p.pick6,
+	}
+}
+
+// class6 is the IPv6 class and the pick. The pick follows the class of
+// prev's answer, and the class is then the pick's answer's.
+func (n *Netfacts) class6(ifaces []netmodel.Iface, answers []netmodel.STUN6Answer, prev netip.Addr) (netmodel.Class6, netip.Addr) {
+	r := n.cfg.Rules
+	pick := netmodel.Pick6(r, ifaces, prev, r.Network6(ifaces, answers, prev))
+	return r.Network6(ifaces, answers, pick), pick
+}
+
+// egress6 is the interface the first IPv6 Binding left by.
+func egress6(ifaces []netmodel.Iface, answers []netmodel.STUN6Answer) netmodel.Egress {
+	for _, a := range answers {
+		for _, i := range ifaces {
+			for _, ia := range i.Addrs {
+				if ia.Prefix.Addr() == a.Local.Addr() {
+					return netmodel.Egress{Iface: i.Name, Local: a.Local.Addr()}
+				}
+			}
+		}
+	}
+	return netmodel.Egress{}
 }
 
 // recent is the last pass when it is younger than maxAge, else a fresh
@@ -157,14 +200,19 @@ func (n *Netfacts) recent(ctx context.Context, maxAge time.Duration) (pass, erro
 	return n.pass(ctx)
 }
 
-// pass observes the interfaces, asks each STUN server, and reads the
-// router the STUN socket's route leaves by.
+// pass observes the interfaces, asks each STUN server over IPv4, reads the
+// router the STUN socket's route leaves by, then asks each over IPv6 from
+// the pick and the addresses the intent names, and reads the IPv6 router.
 func (n *Netfacts) pass(ctx context.Context) (pass, error) {
 	start := time.Now()
 	ctx, cancel := context.WithTimeout(ctx, n.cfg.Timings.Pass)
 	defer cancel()
 	n.mu.Lock()
-	servers := slices.Clone(n.stun)
+	servers, prev := slices.Clone(n.stun), n.last.pick6
+	named := slices.Clone(n.named6)
+	if n.pin.IsValid() {
+		named = append(named, n.pin)
+	}
 	n.mu.Unlock()
 	ifaces, err := n.interfaces(ctx)
 	if err != nil {
@@ -186,6 +234,14 @@ func (n *Netfacts) pass(ctx context.Context) (pass, error) {
 			p.gateway.Addr = route.Gateway
 			p.router = &gw
 		}
+	}
+	if n.cfg.Rules.Class6(ifaces) != netmodel.Class6None {
+		p.stun6 = n.askSTUN6(ctx, servers, netmodel.Sources6(n.cfg.Rules, ifaces, prev, named))
+	}
+	p.egress6 = egress6(ifaces, p.stun6)
+	p.class6, p.pick6 = n.class6(ifaces, p.stun6, prev)
+	if p.gateway.Addr6, err = n.cfg.Env.Router6(ctx); err != nil {
+		return pass{}, fmt.Errorf("read the IPv6 router: %w", err)
 	}
 	n.mu.Lock()
 	n.last = p

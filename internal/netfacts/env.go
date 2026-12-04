@@ -25,7 +25,10 @@ type Env struct {
 	// interface, or on any active one when egress is empty. A reader that
 	// can't tell answers PolicyUnknown, never Allows.
 	Firewall func(ctx context.Context, egress string, qs []Query) ([]netmodel.Rule, error)
-	Net      gateway.Net
+	// Router6 is the IPv6 default router with its zone, zero when there
+	// is none.
+	Router6 func(ctx context.Context) (netip.Addr, error)
+	Net     gateway.Net
 	// Lookup is the OS resolver, used when the resolver entry is empty.
 	Lookup func(ctx context.Context, host string) ([]netip.Addr, error)
 	// Self is SlipStream's own listeners, their families read from the
@@ -63,7 +66,8 @@ func OS(osNet gateway.Net) Env {
 			}
 			return host.Firewall(ctx, egress, asks)
 		},
-		Net: osNet,
+		Router6: host.Router6,
+		Net:     osNet,
 		Lookup: func(ctx context.Context, name string) ([]netip.Addr, error) {
 			return net.DefaultResolver.LookupNetIP(ctx, "ip", name)
 		},

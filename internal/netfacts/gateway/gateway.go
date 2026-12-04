@@ -1,13 +1,14 @@
-// Package gateway is a Node's client of its router, for S51 (Reachability
-// diagnostic): NAT-PMP (RFC 6886), PCP (RFC 6887) and UPnP IGD. Read
-// learns what the router speaks, its WAN address and the forwards it
-// lists, and writes nothing.
+// Package gateway is a Node's client of its routers, for S51 (Reachability
+// diagnostic) and S60 (IPv6 direct reach): NAT-PMP (RFC 6886), PCP (RFC
+// 6887) over both families, UPnP IGD, and IGD:2's IPv6 firewall. Read and
+// Read6 learn what a router speaks and write nothing.
 package gateway
 
 import (
 	"bytes"
 	"context"
 	"encoding/binary"
+	"errors"
 	"net"
 	"net/http"
 	"net/netip"
@@ -43,28 +44,69 @@ type Client struct {
 	Timings Timings
 }
 
-// Target is where the router is: PCP and NAT-PMP share one address, and
-// SSDP goes to the multicast group or, Unicast, to that address. An
-// answer counts only from the router's own address.
+// Target is where one family's router is: PCP and NAT-PMP share one
+// address, and SSDP goes to the multicast group or, Unicast, to that
+// address. An answer counts only from the router's own address.
 type Target struct {
+	Family    netmodel.Family
 	PCP, SSDP netip.AddrPort
 	Unicast   bool
-	// Local is this Node's address toward the router, which PCP names.
+	// Local is this Node's address toward the router: the one PCP names
+	// over IPv4, and the one an IPv6 read leaves from.
 	Local netip.Addr
 }
 
-// Discovered is the router at gw, found from the egress route.
+// Discovered is the IPv4 router at gw, found from the egress route.
 func Discovered(gw, local netip.Addr) Target {
-	return Target{PCP: netip.AddrPortFrom(gw, 5351), SSDP: netip.MustParseAddrPort("239.255.255.250:1900"), Local: local}
+	return Target{Family: netmodel.IPv4, PCP: netip.AddrPortFrom(gw, pcpPort), SSDP: netip.MustParseAddrPort("239.255.255.250:1900"), Local: local}
 }
 
-// At is the router at an address the Node's config names, which every
-// protocol shares and SSDP reaches by unicast.
+// At is the IPv4 router at an address the Node's config names, which
+// every protocol shares and SSDP reaches by unicast.
 func At(at netip.AddrPort, local netip.Addr) Target {
-	return Target{PCP: at, SSDP: at, Unicast: true, Local: local}
+	return Target{Family: netmodel.IPv4, PCP: at, SSDP: at, Unicast: true, Local: local}
 }
 
-// Read asks the router at gw what it speaks, its WAN address and its
+// Discovered6 is the IPv6 default router gw, usually link-local with its
+// interface's zone, which SSDP reaches through that link's multicast
+// group.
+func Discovered6(gw, local netip.Addr) Target {
+	ssdp := netip.AddrPortFrom(netip.MustParseAddr("ff02::c").WithZone(gw.Zone()), 1900)
+	return Target{Family: netmodel.IPv6, PCP: netip.AddrPortFrom(gw, pcpPort), SSDP: ssdp, Local: local}
+}
+
+// At6 is the IPv6 router at endpoints.network.gateway6, which every
+// protocol shares and SSDP reaches by unicast.
+func At6(at netip.AddrPort, local netip.Addr) Target {
+	return Target{Family: netmodel.IPv6, PCP: at, SSDP: at, Unicast: true, Local: local}
+}
+
+const pcpPort = 5351
+
+// Epoch is a PCP server's epoch and when this Node saw it (RFC 6887
+// section 8.5).
+type Epoch struct {
+	Server uint32
+	At     time.Time
+}
+
+// Lost is whether the server forgot its mappings between prev and next:
+// its epoch went back by more than one second, or the time it counted
+// and the time this Node counted differ by more than 2 s plus a
+// sixteenth. A zero prev is a first answer, which seeds.
+func (prev Epoch) Lost(next Epoch) bool {
+	if prev.At.IsZero() {
+		return false
+	}
+	if int64(next.Server)+1 < int64(prev.Server) {
+		return true
+	}
+	client := next.At.Sub(prev.At)
+	server := time.Duration(int64(next.Server)-int64(prev.Server)) * time.Second
+	return client+2*time.Second < server-server/16 || server+2*time.Second < client-client/16
+}
+
+// Read asks the IPv4 router at gw what it speaks, its WAN address and its
 // forwards, the wanted ports' among them. Where the router is, Addr, is
 // the caller's to say. A protocol that stays silent
 // reads No; only a failure to send is an error.
@@ -75,7 +117,7 @@ func (c *Client) Read(ctx context.Context, gw Target, wanted []uint16) (netmodel
 		return out, err
 	}
 	out.Protocols.NATPMP, out.WAN = speaks, wan
-	if out.Protocols.PCP, err = c.pcpAnnounce(ctx, gw); err != nil {
+	if out.Protocols.PCP, _, err = c.pcpAnnounce(ctx, gw, netip.Addr{}); err != nil {
 		return out, err
 	}
 	igd, err := c.upnp(ctx, gw, wanted)
@@ -90,10 +132,48 @@ func (c *Client) Read(ctx context.Context, gw Target, wanted []uint16) (netmodel
 	return out, nil
 }
 
+// Read6 is what the IPv6 router answers: the pinhole protocols it speaks,
+// its PCP epoch, and whether its IGD:2 firewall lets programs open
+// pinholes.
+type Read6 struct {
+	Protocols netmodel.Protocols6
+	Epoch     Epoch
+	Inbound   netmodel.Tri
+}
+
+// Read6 asks the IPv6 router at gw, from gw.Local, whether it opens
+// pinholes by PCP or IGD:2's WANIPv6FirewallControl, and writes nothing.
+// A protocol that stays silent reads No; only a failure to send is an
+// error.
+func (c *Client) Read6(ctx context.Context, gw Target) (Read6, error) {
+	var out Read6
+	var err error
+	if out.Protocols.PCP, out.Epoch, err = c.pcpAnnounce(ctx, gw, gw.Local); err != nil {
+		return out, err
+	}
+	out.Protocols.IGD2 = netmodel.No
+	fw, err := c.firewall(ctx, gw, gw.Local)
+	switch {
+	case errors.Is(err, ErrNoAnswer):
+		return out, nil
+	case err != nil:
+		return out, err
+	}
+	args, code := c.soap(ctx, fw, "GetFirewallStatus", nil)
+	if code != 0 {
+		return out, nil
+	}
+	out.Protocols.IGD2, out.Inbound = netmodel.Yes, netmodel.No
+	if args["InboundPinholeAllowed"] == "1" {
+		out.Inbound = netmodel.Yes
+	}
+	return out, nil
+}
+
 // exchange sends req to at and answers the first reply, nil when none
 // comes inside the exchange bound.
 func (c *Client) exchange(ctx context.Context, at netip.AddrPort, req []byte) ([]byte, error) {
-	return c.exchangeFrom(ctx, at, func(netip.Addr) []byte { return req })
+	return c.exchangeFrom(ctx, at, netip.Addr{}, func(netip.Addr) []byte { return req })
 }
 
 const (
@@ -125,18 +205,26 @@ func (c *Client) natPMPAddress(ctx context.Context, gw Target) (netip.Addr, netm
 	return netip.Addr{}, netmodel.No, nil
 }
 
-// pcpAnnounce sends PCP's ANNOUNCE, which writes nothing. A NAT-PMP
-// router answers it with its own unsupported version.
-func (c *Client) pcpAnnounce(ctx context.Context, gw Target) (netmodel.Tri, error) {
-	req := make([]byte, 24)
-	req[0] = pcpVersion
-	local := gw.Local.As16()
-	copy(req[8:], local[:])
-	reply, err := c.exchange(ctx, gw.PCP, req)
-	if err != nil || len(reply) < 4 || reply[0] != pcpVersion || reply[1] != 0x80 {
-		return netmodel.No, err
+// pcpAnnounce sends PCP's ANNOUNCE from from, unbound when it is zero,
+// which writes nothing, and answers the server's epoch. A NAT-PMP router
+// answers it with its own unsupported version.
+func (c *Client) pcpAnnounce(ctx context.Context, gw Target, from netip.Addr) (netmodel.Tri, Epoch, error) {
+	reply, err := c.exchangeFrom(ctx, gw.PCP, from, func(local netip.Addr) []byte {
+		req := make([]byte, pcpHeaderLen)
+		req[0] = pcpVersion
+		client := local.As16()
+		copy(req[8:], client[:])
+		return req
+	})
+	if err != nil || len(reply) < pcpHeaderLen || reply[0] != pcpVersion || reply[1] != 0x80 {
+		return netmodel.No, Epoch{}, err
 	}
-	return netmodel.Yes, nil
+	return netmodel.Yes, epochOf(reply), nil
+}
+
+// epochOf is the epoch a PCP answer's header carries, seen now.
+func epochOf(reply []byte) Epoch {
+	return Epoch{Server: binary.BigEndian.Uint32(reply[8:]), At: time.Now()}
 }
 
 // readFrom answers the first datagram on conn from the router, nil when
@@ -149,7 +237,7 @@ func readFrom(conn net.PacketConn, router netip.Addr, deadline time.Time, keep f
 		if err != nil {
 			return nil
 		}
-		if addrOf(from) == router.Unmap() && keep(buf[:n]) {
+		if addrOf(from) == router.WithZone("").Unmap() && keep(buf[:n]) {
 			return bytes.Clone(buf[:n])
 		}
 	}
@@ -171,7 +259,9 @@ func readConnected(conn net.Conn, deadline time.Time, keep func([]byte) bool) []
 	}
 }
 
+// addrOf is a's address with no zone, which an IPv6 router's answers and
+// its configured address may differ by.
 func addrOf(a net.Addr) netip.Addr {
 	at, _ := netip.ParseAddrPort(a.String())
-	return at.Addr().Unmap()
+	return at.Addr().Unmap().WithZone("")
 }

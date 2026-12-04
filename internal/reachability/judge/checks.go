@@ -204,7 +204,7 @@ var rowDNSAAAA = row{ID: CheckDNSAAAA, Hop: DNSHop, Only: ptr(netmodel.IPv6),
 			return passes().seen(seen)
 		}
 		if i := slices.IndexFunc(d.aaaa, in.o.previous); i >= 0 {
-			p := Params{Host: in.host, Addr: d.aaaa[i], Node: in.o.node, Want: in.f.Pins[in.o.node]}
+			p := Params{Host: in.host, Addr: d.aaaa[i], Node: in.o.node, Want: in.stable6()}
 			if len(in.o.slash64) > 0 {
 				p.Prefix = in.o.slash64[0]
 			}
@@ -213,8 +213,45 @@ var rowDNSAAAA = row{ID: CheckDNSAAAA, Hop: DNSHop, Only: ptr(netmodel.IPv6),
 		if i := slices.IndexFunc(d.aaaa, func(a netip.Addr) bool { return !in.o.holds(a) }); i >= 0 {
 			return fails(Fixable, fix(FixAAAAOffOrigin, Params{Host: in.host, Addr: d.aaaa[i], Node: in.o.node})).seen(seen)
 		}
+		if fx := in.notStable(d.aaaa); fx != nil {
+			return fails(Fixable, fx).seen(seen)
+		}
 		return passes().seen(seen)
 	}}
+
+// notStable is an AAAA naming an address of the origin that changes: a
+// temporary or deprecated one, or one in a held /64 that no interface has.
+// It reads only while the origin's flags are known, and under NPTv6 only an
+// address with its own STUN answer.
+func (in *familyIn) notStable(aaaa []netip.Addr) *Fix {
+	nf := in.o.facts
+	if !netmodel.FlagsKnown(nf.Interfaces) {
+		return nil
+	}
+	for _, a := range aaaa {
+		held, ok := nf.Internal6(a)
+		switch {
+		case ok:
+		case nf.Class6 == netmodel.NPTv6 || !slices.Contains(in.f.Rules.Prefixes6(nf.Interfaces), netmodel.Slash64(a)):
+			continue
+		default:
+			held = a
+		}
+		var reason string
+		switch ia, ok := nf.Flags(held); {
+		case !ok:
+			reason = "gone"
+		case ia.Temporary == netmodel.Yes:
+			reason = "temporary"
+		case ia.Deprecated == netmodel.Yes:
+			reason = "deprecated"
+		default:
+			continue
+		}
+		return fix(FixAAAANotStable, Params{Host: in.host, Addr: a, Node: in.o.node, Reason: reason, Want: in.stable6()})
+	}
+	return nil
+}
 
 // relayAAAA is every AAAA the Relay Node's: a home one under a relayed A
 // lets IPv6 players skip it.
@@ -255,6 +292,9 @@ var rowBind = row{ID: CheckOriginBind, Hop: OriginHop, Applies: notReaching, Loc
 		}
 		p := Params{Node: in.o.node, Program: l.Program.Name, Port: l.Port, Family: ptr(in.fam)}
 		switch {
+		case in.fam == netmodel.IPv6 && in.port != in.route.Port:
+			o.Result, o.Points, o.Fix = Fails, Fixable, fix(FixBindIPv6Port,
+				Params{Node: in.o.node, Program: in.subject(), Port: in.route.Port, LocalPort: in.port})
 		case l.Loopback:
 			o.Result, o.Points, o.Fix = Fails, Fixable, in.bindFix()
 		case l.Family(in.fam) == netmodel.Unknown:
@@ -325,6 +365,94 @@ var rowClass = row{ID: CheckOriginClass, Hop: OriginHop, Only: ptr(netmodel.IPv4
 		return notTested(Fixable, fix(FixForwardNotSeen, in.forwardParams()).action(Action{Kind: PairNode}))
 	}}
 
+// rowClass6 reads the IPv6 class the origin sends. A class only a relay
+// or upstream work could fix reads what IPv4 would as the required family.
+var rowClass6 = row{ID: CheckOriginClass6, Hop: OriginHop, Only: ptr(netmodel.IPv6), LocalGuess: true,
+	Applies: func(in *familyIn) bool {
+		c := in.o.facts.Class6
+		return in.direct() && c != netmodel.Class6Unknown && (in.required() || c != netmodel.Class6None && c != netmodel.LocalOnly)
+	},
+	Eval: func(in *familyIn) outcome {
+		nf := in.o.facts
+		node := Params{Node: in.o.node}
+		switch nf.Class6 {
+		case netmodel.Global6:
+			if !nf.Checked6() {
+				return passes().with(Fact{ID: FactClass6Unchecked, Params: node})
+			}
+			return passes()
+		case netmodel.NPTv6:
+			return passes().with(Fact{ID: FactNPTv6, Params: Params{Node: in.o.node, Addr: in.external6()}})
+		case netmodel.NAT66:
+			switch {
+			case in.liveMapping():
+				return passes()
+			case !in.required():
+				return asFact(Value{})
+			}
+			return fails(Fixable, fix(FixNAT66, Params{Node: in.o.node, Port: in.route.Port}))
+		case netmodel.NAT66Upstream:
+			if !in.required() {
+				return asFact(Value{}, Fact{ID: FactNAT66Upstream, Params: node})
+			}
+			return in.ipv4Would(FactNAT66Upstream)
+		case netmodel.Class6Unknown, netmodel.Class6None, netmodel.LocalOnly:
+		}
+		return in.ipv4Would(FactNoPublic6)
+	}}
+
+// external6 is the address players reach the origin at under NPTv6: the
+// stable address's external form, else the first STUN answer's.
+func (in *familyIn) external6() netip.Addr {
+	if a := in.stable6(); a.IsValid() {
+		return a
+	}
+	for _, s := range in.o.facts.STUN6 {
+		if s.Err == netmodel.STUNNone {
+			return s.Mapped.Addr()
+		}
+	}
+	return netip.Addr{}
+}
+
+// rowPinhole reads SlipStream's pinholes for the route's addresses. Only a
+// router that speaks PCP or IGDv2 can open one, so otherwise the step is
+// the manual one at once.
+var rowPinhole = row{ID: CheckOriginPinhole, Hop: OriginHop, Only: ptr(netmodel.IPv6), LocalGuess: true,
+	Applies: func(in *familyIn) bool { return len(in.pinholes()) > 0 },
+	Eval: func(in *familyIn) outcome {
+		var open []Pinhole
+		for _, ph := range in.pinholes() {
+			m, ok := in.pinhole(ph)
+			p := Params{Node: in.o.node, Host: in.host, Port: ph.Port, Addr: ph.Addr}
+			switch {
+			case ok && m.Refused != netmodel.RefusedNone:
+				p.Reason, p.Raw = refusals[m.Refused].reason, refusals[m.Refused].raw
+				return fails(Fixable, fix(FixOpenPinhole, p))
+			case !ok || !m.Live():
+				open = append(open, ph)
+			}
+		}
+		if len(open) == 0 {
+			return passes()
+		}
+		p := Params{Node: in.o.node, Host: in.host, Port: open[0].Port, Addr: open[0].Addr, Reason: "manual"}
+		if in.speaks6() {
+			p.Reason = "off"
+			return notTested(Fixable, fix(FixOpenPinhole, p).action(Action{Kind: MapPorts, Node: in.o.node}))
+		}
+		return notTested(Fixable, fix(FixOpenPinhole, p))
+	}}
+
+// refusals are a refused pinhole's FixOpenPinhole reason and the router's
+// answer.
+var refusals = map[netmodel.MapRefusal]struct{ reason, raw string }{
+	netmodel.NotAuthorized:   {"refused", "not authorized"},
+	netmodel.OtherPort:       {"refused", "another port"},
+	netmodel.NoAnswer:        {"no-answer", ""},
+	netmodel.AddressMismatch: {"address-mismatch", ""},
+}
+
 var rowConnect = row{ID: CheckOutsideConnect, Hop: PlayerHop, Applies: always,
 	Eval: func(in *familyIn) outcome {
 		d := in.player
@@ -351,9 +479,7 @@ var rowConnect = row{ID: CheckOutsideConnect, Hop: PlayerHop, Applies: always,
 				fx.action(Action{Kind: PairNode})
 			}
 			return notTested(in.untestedPoints(), fx)
-		case d == nil && in.fam == netmodel.IPv6:
-			// Untested IPv6 is Fixable until S60 (IPv6 direct reach) reads
-			// the router's IPv6 firewall.
+		case d == nil && in.fam == netmodel.IPv6 && in.untestedPoints() == Fixable:
 			return notTested(Fixable, fix(FixUntestedIPv6, Params{Node: in.o.node, Port: in.publicPort}))
 		case d == nil:
 			return notTested(in.untestedPoints(), fix(FixNotTested, Params{}).action(Action{Kind: PairNode}))
@@ -544,7 +670,7 @@ var rowPlexAllowed = row{ID: CheckPlexAllowed, Hop: MediaServerHop,
 	}}
 
 var familyRows = []row{
-	rowDNSA, rowDNSAAAA, rowBind, rowFirewall, rowClass, rowConnect, rowConnectBack, rowTLS, rowIdentity,
+	rowDNSA, rowDNSAAAA, rowBind, rowFirewall, rowClass, rowClass6, rowPinhole, rowConnect, rowConnectBack, rowTLS, rowIdentity,
 	rowRelayListen, rowRelayClient,
 }
 

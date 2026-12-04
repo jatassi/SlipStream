@@ -24660,7 +24660,9 @@
           "connection.up",
           "connection.leg",
           "dns.bypass6",
-          "plex.allowed-networks"
+          "plex.allowed-networks",
+          "origin.class6",
+          "origin.pinhole"
         ],
         "type": "string"
       },
@@ -24894,7 +24896,12 @@
           "connect-back",
           "cloudflare",
           "ttl",
-          "relay-mismatched"
+          "relay-mismatched",
+          "nptv6",
+          "nat66-upstream",
+          "class6-unchecked",
+          "no-public6",
+          "tester-skip6"
         ],
         "type": "string"
       },
@@ -24966,7 +24973,12 @@
           "turn-on-relay",
           "turn-on-relay-ui",
           "drop-record",
-          "aaaa-missing"
+          "aaaa-missing",
+          "turn-off-ipv6-enough",
+          "aaaa-not-stable",
+          "bind-ipv6-port",
+          "nat66",
+          "open-pinhole"
         ],
         "type": "string"
       },

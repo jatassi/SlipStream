@@ -13182,6 +13182,11 @@ export const ReachabilityFixID = zod.enum([
   "turn-on-relay-ui",
   "drop-record",
   "aaaa-missing",
+  "turn-off-ipv6-enough",
+  "aaaa-not-stable",
+  "bind-ipv6-port",
+  "nat66",
+  "open-pinhole",
 ]);
 
 export type ReachabilityFixID = zod.input<typeof ReachabilityFixID>;
@@ -13241,6 +13246,8 @@ export const ReachabilityCheckID = zod.enum([
   "connection.leg",
   "dns.bypass6",
   "plex.allowed-networks",
+  "origin.class6",
+  "origin.pinhole",
 ]);
 
 export type ReachabilityCheckID = zod.input<typeof ReachabilityCheckID>;
@@ -13382,6 +13389,11 @@ export const ReachabilityFactID = zod.enum([
   "cloudflare",
   "ttl",
   "relay-mismatched",
+  "nptv6",
+  "nat66-upstream",
+  "class6-unchecked",
+  "no-public6",
+  "tester-skip6",
 ]);
 
 export type ReachabilityFactID = zod.input<typeof ReachabilityFactID>;

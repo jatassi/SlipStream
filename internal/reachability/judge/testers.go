@@ -56,9 +56,13 @@ func eligible(f Facts, pl Placement, fam netmodel.Family, c Candidate) (Fact, bo
 		return Fact{ID: FactServesIt, Params: Params{Tester: c.Node}}, false
 	case !c.InStep:
 		return Fact{ID: FactTesterAway, Params: Params{Tester: c.Node}}, false
-	case fam == netmodel.IPv4 && !public4.IsValid(), fam == netmodel.IPv6 && !nf.Class6.CanTest():
+	case fam == netmodel.IPv4 && !public4.IsValid():
 		return Fact{}, false
 	case fr.Kind == Direct && c.Node == pl.Origin:
+		return Fact{}, false
+	case fam == netmodel.IPv6 && !nf.Class6.CanTest() && pl.Required == netmodel.IPv6:
+		return Fact{ID: FactTesterSkip6, Params: Params{Tester: c.Node}}, false
+	case fam == netmodel.IPv6 && !nf.Class6.CanTest():
 		return Fact{}, false
 	case slices.ContainsFunc(fr.Dialed, nf.Holds):
 		return Fact{ID: FactAtAddress, Params: Params{Tester: c.Node, Addr: fr.Dialed[0]}}, false
@@ -98,8 +102,8 @@ func linkClaim(f Facts, c Candidate, fam netmodel.Family) (Fact, bool) {
 		}
 		return Fact{}, false
 	}
-	if !slices.Contains(f.Rules.Prefixes6(nf.Interfaces), netmodel.Slash64(a)) {
-		return Fact{ID: FactClaimContradicted, Family: &fam, Params: Params{Tester: c.Node, Prefix: firstPrefix(f.Rules.Prefixes6(nf.Interfaces)), Want: a}}, true
+	if claim := slash64s(f.Rules, nf); !slices.Contains(claim, netmodel.Slash64(a)) {
+		return Fact{ID: FactClaimContradicted, Family: &fam, Params: Params{Tester: c.Node, Prefix: firstPrefix(claim), Want: a}}, true
 	}
 	return Fact{}, false
 }
