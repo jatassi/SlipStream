@@ -187,21 +187,19 @@ test("a paste asks which app it was written for, then keeps or replaces a format
   await dialog.getByRole("radio", { name: "Radarr" }).click();
 
   const adds = dialog.getByRole("list", { name: "What the paste adds" });
+  await expect(adds.getByRole("listitem").first()).toContainText("Replaces the x265 you have.");
+  await dialog.getByRole("radio", { name: "Keep both" }).click();
   await expect(adds.getByRole("listitem")).toHaveText([
-    /^x265Replaces the x265 you have\./u,
+    /^x265Adds it as x265 \(2\), beside the x265 you have\./u,
     /^Remux Tier 01Adds it\.$/u,
   ]);
   await expect(dialog.getByText("Read as Radarr formats.")).toBeVisible();
-  await expect(dialog.getByRole("button", { name: "Replace 1 and add 1" })).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "Add 2 Custom Formats" })).toBeVisible();
   await expectAccessible(page);
   await screenshotWholePage(page, testInfo.outputPath("paste.png"));
 
-  await dialog.getByRole("radio", { name: "Keep both" }).click();
-  await expect(adds.getByRole("listitem").first()).toContainText(
-    "Adds it as x265 (2), beside the x265 you have.",
-  );
-  await expect(dialog.getByRole("button", { name: "Add 2 Custom Formats" })).toBeVisible();
   await dialog.getByRole("radio", { name: "Replace" }).click();
+  await expect(adds.getByRole("listitem").first()).toContainText("Replaces the x265 you have.");
   await dialog.getByRole("button", { name: "Replace 1 and add 1" }).click();
   await expect(dialog).toBeHidden();
 
