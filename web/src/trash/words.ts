@@ -85,23 +85,27 @@ export function targetName(
   return name;
 }
 
-/** Why a row's name can't be saved: another row has it, or a Target that stays does. */
+/**
+ * Why a row's name can't be saved: another row has it, or a Target that
+ * stays does. A row with no name adds no Target.
+ */
 export function nameProblems(
-  names: readonly string[],
+  names: readonly (string | undefined)[],
   kept: readonly string[],
 ): (string | undefined)[] {
   const keptFolded = new Set(kept.map((name) => fold(name)));
-  return names.map((name, at) => {
+  const problemOf = (name: string, at: number): string | undefined => {
     if (name.trim() === "") {
       return "Enter a name.";
     }
     if (keptFolded.has(fold(name))) {
       return `A Target named ${name.trim()} stays. Pick another name.`;
     }
-    return names.some((other, i) => i !== at && fold(other) === fold(name))
+    return names.some((other, i) => i !== at && other !== undefined && fold(other) === fold(name))
       ? "Another row uses this name. Pick another name."
       : undefined;
-  });
+  };
+  return names.map((name, at) => (name === undefined ? name : problemOf(name, at)));
 }
 
 /** The section's lead: one sentence and the one action it offers. */
