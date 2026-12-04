@@ -150,7 +150,7 @@ func (s *Service) memberMailItem(views []View, w world, now time.Time, warn time
 	switch {
 	case paused:
 		it.Level, it.Subject = health.Fail, "Emails to Members are paused"
-		it.Text = "The mail server didn't accept SlipStream's sign-in. Fix the mail server in Email settings, then send a test email."
+		it.Text = "Emails to Members are paused. The mail server didn't accept SlipStream's sign-in. Fix the mail server in Email settings, then send a test email."
 	case failing != nil:
 		it.Level, it.Subject = health.Warn, "Emails to Members are failing"
 		it.Text = fmt.Sprintf("Emails to Members have failed since %s. %s %s",
