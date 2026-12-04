@@ -1,7 +1,6 @@
 package files
 
 import (
-	"errors"
 	"reflect"
 	"testing"
 
@@ -180,12 +179,19 @@ func TestWithRenamingOffAPlanMovesFoldersAndBlocksKeptNamesThatMeet(t *testing.T
 	}
 }
 
-func TestWithRenamingOnTwoFilesEndingOnOneNameIsAClash(t *testing.T) {
+func TestWithRenamingOnAFileTheTemplateNamesLikeAnotherIsBlockedClash(t *testing.T) {
 	a := newAttic(t)
 	a.w.scheme = schemeOf(t, "{Shelf} - {Thing}")
-	a.fill("Loft/scarf.mkv").kept("Attic/Attic - Scarf.mkv", 1)
-	if _, _, err := plan(a.w); !errors.Is(err, ErrNameClash) {
-		t.Fatalf("plan of two files the template names alike = %v, want ErrNameClash", err)
+	a.fill("Loft/scarf.mkv").kept("Den/Attic - Scarf.mkv", 1)
+
+	got, _ := a.rows(t)
+	clash := Blocked{Reason: Clash, Other: a.w.tree.ID}
+	want := map[string]Row{
+		"Loft/scarf.mkv":        a.row("Loft/scarf.mkv", "Attic/Attic - Scarf.mkv", clash, 0),
+		"Den/Attic - Scarf.mkv": a.row("Den/Attic - Scarf.mkv", "Attic/Attic - Scarf.mkv", clash, 0),
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("rows =\n%v\nwant both files the template names alike listed and blocked\n%v", got, want)
 	}
 }
 
