@@ -14,6 +14,10 @@ import (
 // through endpoints.notifying.public.
 var sinkAt = netip.MustParseAddrPort("192.0.2.80:80")
 
+// privateAt is the Sink's address on the home network, which a Member's
+// connection reaches only while the Admin allows the local network.
+var privateAt = netip.MustParseAddrPort("192.168.1.20:8123")
+
 // publicEnv is the setting that has a Node count sinkAt as public.
 var publicEnv = "SLIPSTREAM_ENDPOINTS_NOTIFYING_PUBLIC=" + netip.PrefixFrom(sinkAt.Addr(), sinkAt.Addr().BitLen()).String()
 
@@ -31,22 +35,29 @@ type Sink struct {
 	posts []Post
 }
 
-// ServeSink starts a Sink on the World's network.
+// ServeSink starts a Sink on the World's network, at a public address and
+// a private one.
 func (w *World) ServeSink(t *testing.T) *Sink {
 	t.Helper()
-	l, err := w.sim.Listen(sinkAt)
-	if err != nil {
-		t.Fatal(err)
-	}
 	s := &Sink{}
-	srv := &http.Server{Handler: s, ReadHeaderTimeout: time.Minute}
-	go func() { _ = srv.Serve(l) }()
-	t.Cleanup(func() { _ = srv.Close() })
+	for _, at := range []netip.AddrPort{sinkAt, privateAt} {
+		l, err := w.sim.Listen(at)
+		if err != nil {
+			t.Fatal(err)
+		}
+		srv := &http.Server{Handler: s, ReadHeaderTimeout: time.Minute}
+		go func() { _ = srv.Serve(l) }()
+		t.Cleanup(func() { _ = srv.Close() })
+	}
 	return s
 }
 
 // URL is the Webhook URL that posts to the Sink at path.
 func (*Sink) URL(path string) string { return "http://" + sinkAt.String() + path }
+
+// PrivateURL is the Webhook URL that posts to the Sink at path through its
+// private address.
+func (*Sink) PrivateURL(path string) string { return "http://" + privateAt.String() + path }
 
 func (s *Sink) ServeHTTP(rw http.ResponseWriter, r *http.Request) {
 	var body struct {
