@@ -3669,6 +3669,30 @@
           },
           "type": "array"
         },
+        "trash": {
+          "items": {
+            "properties": {
+              "app": {
+                "type": "string",
+                "enum": [
+                  "radarr",
+                  "sonarr"
+                ]
+              },
+              "quality_profile": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{32}$"
+              }
+            },
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+              "app",
+              "quality_profile"
+            ]
+          },
+          "type": "array"
+        },
         "indexers": {
           "items": {
             "properties": {
