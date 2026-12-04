@@ -40,7 +40,7 @@ type StepsView struct {
 	NoNode               bool
 }
 
-func (c *Conversions) StepsView(_ context.Context, _ storage.Reader[storage.Library], _ targets.Target) (StepsView, error) {
+func (c *Conversions) StepsView(_ context.Context, _ targets.Target) (StepsView, error) {
 	return StepsView{}, nil
 }
 
@@ -51,7 +51,7 @@ type GrabConversion struct {
 }
 
 // ForGrabs is the adjustment of each Grab.
-func (c *Conversions) ForGrabs(_ context.Context, _ storage.Reader[storage.Library], _ []storage.UUID) (map[storage.UUID]GrabConversion, error) {
+func (c *Conversions) ForGrabs(_ context.Context, _ []storage.UUID) (map[storage.UUID]GrabConversion, error) {
 	return map[storage.UUID]GrabConversion{}, nil
 }
 
@@ -79,6 +79,6 @@ const (
 )
 
 // FileStates is the adjustment of each downloaded file of a Work.
-func (c *Conversions) FileStates(_ context.Context, _ storage.Reader[storage.Library], _ works.WorkID) (map[files.ID]FileState, error) {
+func (c *Conversions) FileStates(_ context.Context, _ works.WorkID) (map[files.ID]FileState, error) {
 	return map[files.ID]FileState{}, nil
 }
