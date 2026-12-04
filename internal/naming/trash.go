@@ -17,7 +17,7 @@ import (
 // " - {Edition} {Target}" before its first release or media token. Every
 // other token stays as TRaSH Guides writes it.
 func FromTRaSH(app formats.Dialect, folder, file string) (mappedFolder, mappedFile string, err error) {
-	mappedFolder = strings.ReplaceAll(folder, "({Release Year})", "{(Release Year)}")
+	mappedFolder = FolderFromTRaSH(folder)
 	t, err := Parse(file)
 	if err != nil {
 		return "", "", err
@@ -31,6 +31,13 @@ func FromTRaSH(app formats.Dialect, folder, file string) (mappedFolder, mappedFi
 		err = fmt.Errorf("TRaSH Guides has no %s naming", app)
 	}
 	return mappedFolder, mappedFile, err
+}
+
+// FolderFromTRaSH is a TRaSH Guides folder template as SlipStream's: its
+// ({Release Year}) becomes {(Release Year)}, so a missing year prints
+// nothing.
+func FolderFromTRaSH(folder string) string {
+	return strings.ReplaceAll(folder, "({Release Year})", "{(Release Year)}")
 }
 
 var editionKeys = []Key{KeyOf("Edition Tags"), KeyOf("Edition"), KeyOf("Edition Tag")}

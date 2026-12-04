@@ -16,19 +16,9 @@ import (
 // "condition:<name>#2".
 func FormatFields(f formats.Format) Fields {
 	out := Fields{"name": canonical(f.Name), "includeWhenRenaming": canonical(f.IncludeWhenRenaming)}
-	seen := map[string]int{}
-	for _, c := range f.Conditions {
-		seen[c.Name]++
-		key := Field("condition:" + c.Name)
-		if n := seen[c.Name]; n > 1 {
-			key = Field(fmt.Sprintf("condition:%s#%d", c.Name, n))
-		}
-		out[key] = canonical(struct {
-			Kind     formats.Kind    `json:"kind"`
-			Negate   bool            `json:"negate"`
-			Required bool            `json:"required"`
-			Fields   json.RawMessage `json:"fields"`
-		}{c.Kind, c.Negate, c.Required, canonicalRaw(c.Fields)})
+	for i, c := range conditionFields(f.Conditions) {
+		cond := f.Conditions[i]
+		out[c.field] = canonical(conditionValue{cond.Kind, cond.Negate, cond.Required, canonicalRaw(cond.Fields)})
 	}
 	return out
 }

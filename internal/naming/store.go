@@ -162,6 +162,20 @@ func storedIn(ctx context.Context, r storage.Reader[storage.Library], t works.Ty
 	return s, nil
 }
 
+// TemplatesIn is t's stored templates in r by field. A field at its
+// default has none.
+func TemplatesIn(ctx context.Context, r storage.Reader[storage.Library], t works.TypeID) (map[string]string, error) {
+	rows, err := db.New(r).ListTemplates(ctx, t)
+	if err != nil {
+		return nil, err
+	}
+	out := make(map[string]string, len(rows))
+	for _, row := range rows {
+		out[row.Field] = row.Template
+	}
+	return out, nil
+}
+
 // store replaces t's stored overrides with s.
 func store(ctx context.Context, tx *storage.Tx[storage.Library], t works.TypeID, s Settings) error {
 	q := db.New(tx)

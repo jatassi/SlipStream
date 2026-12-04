@@ -49,6 +49,7 @@ import (
 	"github.com/jatassi/slipstream/internal/tasks"
 	"github.com/jatassi/slipstream/internal/trackers"
 	"github.com/jatassi/slipstream/internal/transfers"
+	"github.com/jatassi/slipstream/internal/trash"
 	"github.com/jatassi/slipstream/internal/updates"
 	"github.com/jatassi/slipstream/internal/works"
 )
@@ -359,6 +360,14 @@ func (s surfaceNode) Naming() (*naming.Naming, bool) {
 		return nil, false
 	}
 	return h.naming, true
+}
+
+func (s surfaceNode) Trash() (*trash.Trash, bool) {
+	h := s.n.half.Load()
+	if h == nil || h.trash == nil {
+		return nil, false
+	}
+	return h.trash, true
 }
 
 func (s surfaceNode) Imports() (*imports.Imports, bool) {
