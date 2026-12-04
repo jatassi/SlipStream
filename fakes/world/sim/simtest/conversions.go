@@ -80,6 +80,18 @@ func faultOf(code string, lines map[string]string) Outcome {
 // Short succeeds with an output d shorter than its source.
 func Short(d time.Duration) Outcome { return Outcome{kind: short, short: d} }
 
+// Adjusts is how a Node's step-key test runs end.
+type Adjusts uint8
+
+const (
+	// AdjustsAll passes adjust and adjust_dv7.
+	AdjustsAll Adjusts = iota
+	// NoMKVMerge fails adjust_dv7 as a Node without mkvmerge does.
+	NoMKVMerge
+	// NoAdjust fails both.
+	NoAdjust
+)
+
 // Conversions plays cued outcomes on the runs of videos, in order, one per
 // run: once a video's cues are played, its runs succeed. A video is the
 // stem the walk fills its bytes from, a one-video release's name,
@@ -89,17 +101,18 @@ func Short(d time.Duration) Outcome { return Outcome{kind: short, short: d} }
 // the pipelines a Node's test runs pass. One Conversions serves every Node
 // and keeps its state across their restarts.
 type Conversions struct {
-	mu     sync.Mutex
-	proofs map[string][]encode.Pipeline
-	cues   map[string][]Outcome
-	ran    map[string]int
-	held   map[string][]*pending
-	shorts map[string]time.Duration
+	mu      sync.Mutex
+	proofs  map[string][]encode.Pipeline
+	adjusts map[string]Adjusts
+	cues    map[string][]Outcome
+	ran     map[string]int
+	held    map[string][]*pending
+	shorts  map[string]time.Duration
 }
 
 func NewConversions() *Conversions {
 	return &Conversions{
-		proofs: map[string][]encode.Pipeline{}, cues: map[string][]Outcome{}, ran: map[string]int{},
+		proofs: map[string][]encode.Pipeline{}, adjusts: map[string]Adjusts{}, cues: map[string][]Outcome{}, ran: map[string]int{},
 		held: map[string][]*pending{}, shorts: map[string]time.Duration{},
 	}
 }
@@ -110,6 +123,13 @@ func (c *Conversions) Proofs(name string, pipelines ...encode.Pipeline) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.proofs[name] = pipelines
+}
+
+// Adjusts ends name's step-key test runs as a says from its next one.
+func (c *Conversions) Adjusts(name string, a Adjusts) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.adjusts[name] = a
 }
 
 // Cue queues outcomes on stem's next runs.
@@ -137,8 +157,9 @@ func (c *Conversions) Release(stem string) {
 	}
 }
 
-// Option puts c in front of each Node's runner and prober, and in place
-// of the proofs of each Node Proofs named.
+// Option puts c in front of each Node's runner and prober, in place of
+// the proofs of each Node Proofs named, and in front of every Node's
+// step-key test runs.
 func (c *Conversions) Option() sim.Option {
 	return sim.Edit(func(name string, e *node.Env) {
 		base := e.Converting
@@ -151,7 +172,7 @@ func (c *Conversions) Option() sim.Option {
 			if ok {
 				proofs = proven(pipelines)
 			}
-			return cued{c, conv}, proofs
+			return cued{c, conv}, stepped{proofs, c, name}
 		}
 	})
 }
@@ -342,6 +363,34 @@ func (s shortened) Probe(ctx context.Context, path string) (media.Record, error)
 	return r, nil
 }
 
+// stepped ends its Node's step-key test runs as Adjusts says, and passes
+// every other key to the proofs it wraps.
+type stepped struct {
+	converting.Proofs
+	c    *Conversions
+	name string
+}
+
+func (s stepped) Test(ctx context.Context, k encode.Key) (converting.Proved, error) {
+	if k.Step == "" {
+		return s.Proofs.Test(ctx, k)
+	}
+	s.c.mu.Lock()
+	a := s.c.adjusts[s.name]
+	s.c.mu.Unlock()
+	switch {
+	case a == NoAdjust:
+		return failedStep("Conversion failed!"), nil
+	case a == NoMKVMerge && k.Step == encode.StepAdjustDV7:
+		return failedStep(converting.MKVMergeMissing), nil
+	}
+	return simconv.Stepped(), nil
+}
+
+func failedStep(err string) converting.Proved {
+	return converting.Proved{Signature: simconv.AdjustSignature, Tries: []converting.Try{{Pipeline: encode.PipelineCopy, Err: err}}}
+}
+
 // proven passes a test run on the first of its pipelines that the key's
 // rows list, at four times real time on hardware and real time on the
 // processor.
@@ -396,4 +445,6 @@ func (p proven) Runs() (role.Fit, role.ProbeReason) {
 
 func (proven) Warm(context.Context, func()) error { return nil }
 
-func (proven) AdjustSignature(context.Context) (converting.Signature, error) { return "adjust", nil }
+func (proven) AdjustSignature(context.Context) (converting.Signature, error) {
+	return simconv.AdjustSignature, nil
+}

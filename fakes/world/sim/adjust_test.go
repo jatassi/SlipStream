@@ -1,0 +1,294 @@
+package sim_test
+
+import (
+	"context"
+	"encoding/json"
+	"net/http"
+	"os"
+	"slices"
+	"testing"
+	"testing/synctest"
+	"time"
+
+	"github.com/jatassi/slipstream/fakes/scenario"
+	"github.com/jatassi/slipstream/fakes/world/sim"
+	"github.com/jatassi/slipstream/fakes/world/sim/simtest"
+	"github.com/jatassi/slipstream/internal/conversions"
+	"github.com/jatassi/slipstream/internal/converting"
+	"github.com/jatassi/slipstream/internal/media"
+	"github.com/jatassi/slipstream/internal/node"
+	"github.com/jatassi/slipstream/internal/role"
+)
+
+// heat is the adjust Scenario's remux of Heat, the stem its runs are cued
+// by, and its TMDB id.
+const (
+	heat     = "Heat.1995.2160p.UHD.BluRay.REMUX.HEVC.TrueHD.5.1-FKW"
+	heatTMDB = "9000301"
+)
+
+// adjustWorld is the adjust Scenario launched in the simulation tier.
+type adjustWorld struct {
+	t *testing.T
+	w *sim.World
+}
+
+// adjustRow is a Conversion as the Conversions tab lists it.
+type adjustRow struct {
+	ID     string `json:"id"`
+	Action string `json:"action"`
+	Stage  string `json:"stage"`
+	Target struct {
+		Name string `json:"name"`
+	} `json:"target"`
+	Node *struct {
+		Name string `json:"name"`
+	} `json:"node"`
+	Wait *struct {
+		Code string `json:"code"`
+	} `json:"wait"`
+}
+
+func (r adjustRow) waits() string {
+	if r.Wait == nil {
+		return ""
+	}
+	return r.Wait.Code
+}
+
+func (r adjustRow) on() string {
+	if r.Node == nil {
+		return ""
+	}
+	return r.Node.Name
+}
+
+// launchAdjust launches the adjust Scenario as edit changes it, with conv
+// in front of each Node's runner and test runs.
+func launchAdjust(t *testing.T, conv *simtest.Conversions, edit func(s *scenario.Scenario), opts ...sim.Option) adjustWorld {
+	t.Helper()
+	s, err := scenario.Load("adjust")
+	if err != nil {
+		t.Fatal(err)
+	}
+	edit(&s)
+	return adjustWorld{t: t, w: sim.Launch(t, s, append([]sim.Option{sim.WithWalk(), conv.Option()}, opts...)...)}
+}
+
+// target is the Scenario's library Target named name.
+func target(s *scenario.Scenario, name string) *scenario.LibraryTarget {
+	return &s.Library.Targets[slices.IndexFunc(s.Library.Targets, func(t scenario.LibraryTarget) bool { return t.Name == name })]
+}
+
+func (a adjustWorld) call(method, route, body string) []byte {
+	a.t.Helper()
+	r := a.w.API().Admin("home", method, route, body)
+	if r.Status/100 != 2 {
+		a.t.Fatalf("%s %s = %d %s, want success", method, route, r.Status, r.Body)
+	}
+	return []byte(r.Body)
+}
+
+// grab adds the film tmdb names, searches it, waits for its one Grab to
+// import, and returns its Work.
+func (a adjustWorld) grab(tmdb string) string {
+	a.t.Helper()
+	work := decode[struct {
+		Work struct {
+			ID string `json:"id"`
+		} `json:"work"`
+	}](a.t, a.call(http.MethodPost, "/api/v1/works", `{"contentType":"movie","key":"`+tmdb+`","preset":"all"}`)).Work.ID
+	simtest.Search(a.t, a.w, work)
+	simtest.ExpectImported(a.t, simtest.Await(a.t, a.w))
+	return work
+}
+
+// rows are work's Conversions in every band of the Conversions tab.
+func (a adjustWorld) rows(work string) []adjustRow {
+	a.t.Helper()
+	l := decode[struct {
+		Attention  []adjustRow `json:"attention"`
+		Converting []adjustRow `json:"converting"`
+		Next       []struct {
+			Rows []json.RawMessage `json:"rows"`
+		} `json:"next"`
+	}](a.t, a.call(http.MethodGet, "/api/v1/conversions?work="+work, ""))
+	rows := slices.Concat(l.Attention, l.Converting)
+	for _, lane := range l.Next {
+		for _, raw := range lane.Rows {
+			rows = append(rows, decode[adjustRow](a.t, raw))
+		}
+	}
+	return rows
+}
+
+// await waits in fake time until work's Conversions are as ok says.
+func (a adjustWorld) await(work, what string, ok func([]adjustRow) bool) []adjustRow {
+	a.t.Helper()
+	var rows []adjustRow
+	for range simtest.Settled / time.Second {
+		if rows = a.rows(work); ok(rows) {
+			return rows
+		}
+		time.Sleep(time.Second)
+	}
+	a.t.Fatalf("the Conversions are %+v after %s, want %s", rows, simtest.Settled, what)
+	return nil
+}
+
+// of is the row of rows with action for the Target named target.
+func of(rows []adjustRow, action, target string) (adjustRow, bool) {
+	i := slices.IndexFunc(rows, func(r adjustRow) bool { return r.Action == action && r.Target.Name == target })
+	if i < 0 {
+		return adjustRow{}, false
+	}
+	return rows[i], true
+}
+
+// cells are work's cells by Target name, each with its file's path.
+func (a adjustWorld) cells(work string) map[string]string {
+	a.t.Helper()
+	out := map[string]string{}
+	for _, c := range decode[struct {
+		Cells []convCell `json:"cells"`
+	}](a.t, a.call(http.MethodGet, "/api/v1/works/"+work+"/cells", "")).Cells {
+		if c.File != nil {
+			out[c.TargetName] = c.File.Path
+		}
+	}
+	return out
+}
+
+// TestALandingQueuesOneAdjustmentAndTheMadeFromWaits: Heat's remux lands
+// in 2160p HDR and 1080p Dub, one adjustment of it runs for 2160p HDR,
+// the higher Target with choices, and 720p mobile, made from 2160p HDR,
+// waits for it.
+func TestALandingQueuesOneAdjustmentAndTheMadeFromWaits(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		name string
+		edit func(s *scenario.Scenario)
+	}{
+		{"1080p Dub has no choices", func(*scenario.Scenario) {}},
+		{"1080p Dub has choices too", func(s *scenario.Scenario) {
+			target(s, "1080p Dub").Steps = &scenario.LibrarySteps{AddAC3: true}
+		}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			synctest.Test(t, func(t *testing.T) {
+				conv := simtest.NewConversions()
+				conv.Cue(heat, simtest.Hold)
+				a := launchAdjust(t, conv, tc.edit)
+				work := a.grab(heatTMDB)
+				if c := a.cells(work); c["2160p HDR"] == "" || c["1080p Dub"] != c["2160p HDR"] {
+					t.Fatalf("cells = %v, want Heat's remux in 2160p HDR and 1080p Dub", c)
+				}
+				rows := a.await(work, "the adjustment runs and 720p mobile waits for it", func(rows []adjustRow) bool {
+					adj, ok := of(rows, "adjust", "2160p HDR")
+					made, queued := of(rows, "make", "720p mobile")
+					return ok && adj.Stage == "running" && queued && made.Stage == "queued" && made.waits() == "source_steps"
+				})
+				if n := len(slices.DeleteFunc(rows, func(r adjustRow) bool { return r.Action != "adjust" })); n != 1 {
+					t.Errorf("%d adjustments, want 1", n)
+				}
+				conv.Release(heat)
+			})
+		})
+	}
+}
+
+// TestANodeWhoseAdjustTestRunFailsTakesNone: Heat's adjustment runs on
+// den when home's test run of its step key fails: adjust's, or for a
+// Profile 7 remux, adjust_dv7's on a home without mkvmerge.
+func TestANodeWhoseAdjustTestRunFailsTakesNone(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		name    string
+		home    simtest.Adjusts
+		profile *media.DolbyVision
+		step    string
+		err     string
+	}{
+		{"adjust fails", simtest.NoAdjust, nil, "adjust", "Conversion failed!"},
+		{"no mkvmerge for a Profile 7 remux", simtest.NoMKVMerge, &media.DolbyVision{Profile: 7, Level: 6, Compatibility: 6}, "adjust_dv7", converting.MKVMergeMissing},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			synctest.Test(t, func(t *testing.T) {
+				conv := simtest.NewConversions()
+				conv.Cue(heat, simtest.Hold)
+				conv.Adjusts("home", tc.home)
+				opts := []sim.Option{}
+				if tc.profile != nil {
+					opts = append(opts, sim.Edit(func(_ string, e *node.Env) { e.Media = dolbyVision{e.Media, *tc.profile} }))
+				}
+				a := launchAdjust(t, conv, func(s *scenario.Scenario) {
+					s.Nodes = append(s.Nodes, scenario.Node{Name: "den", Setup: scenario.SetupJoin, Roles: []role.Name{role.Converting}})
+					target(s, "2160p HDR").Steps.DV7To81 = tc.profile != nil
+				}, opts...)
+				if err := os.MkdirAll(a.w.Node("den").DataDir().Resolve(converting.DefaultSettings().Scratch), 0o700); err != nil {
+					t.Fatal(err)
+				}
+				work := a.grab(heatTMDB)
+				a.await(work, "the adjustment runs on den", func(rows []adjustRow) bool {
+					adj, ok := of(rows, "adjust", "2160p HDR")
+					return ok && adj.Stage == "running" && adj.on() == "den"
+				})
+				simtest.Eventually(t, "home's "+tc.step+" test run failed with "+tc.err, func() bool {
+					return a.failed("home", tc.step) == tc.err
+				})
+				conv.Release(heat)
+			})
+		})
+	}
+}
+
+// failed is the error of the Node named name's failed test run of step,
+// "" while none failed.
+func (a adjustWorld) failed(name, step string) string {
+	a.t.Helper()
+	var err string
+	q := `SELECT coalesce(max(p.error), '') FROM conversions_proof p JOIN nodes_node n ON n.id = p.node_id
+		WHERE n.name = ? AND p.shape = ? AND p.class = 'any' AND p.failed_at IS NOT NULL`
+	if e := a.w.Node("home").Half().Library.QueryRowContext(a.t.Context(), q, name, step).Scan(&err); e != nil {
+		a.t.Fatal(e)
+	}
+	return err
+}
+
+// dolbyVision reads each 2160p HEVC video without Dolby Vision, Heat's
+// remux, as HEVC carrying dv.
+type dolbyVision struct {
+	media.Prober
+	dv media.DolbyVision
+}
+
+func (d dolbyVision) Probe(ctx context.Context, path string) (media.Record, error) {
+	r, err := d.Prober.Probe(ctx, path)
+	if err == nil && r.Height == 2160 && r.DolbyVision == nil {
+		r.Codec, r.DolbyVision = "hevc", &d.dv
+	}
+	return r, err
+}
+
+// TestAnAdoptedFileIsNotAdjustedOnItsOwn: Heat's remux, found in the movies root
+// rather than grabbed, fills 2160p HDR and is never adjusted on its own.
+func TestAnAdoptedFileIsNotAdjustedOnItsOwn(t *testing.T) {
+	t.Parallel()
+	synctest.Test(t, func(t *testing.T) {
+		a := launchAdjust(t, simtest.NewConversions(), func(s *scenario.Scenario) {
+			s.Library.Folders = []scenario.LibraryFolder{{Folder: "movies", Files: []scenario.MediaFile{{
+				Path:  "Heat (1995) {tmdb-9000301}/" + heat + ".mkv",
+				Video: scenario.MediaVideo{Width: 3840, Height: 2160, Seconds: 6, HDR: "sdr"},
+				Audio: []scenario.MediaAudio{{Codec: "truehd", Channels: 6, Language: "eng", Default: true}, {Codec: "ac3", Channels: 6, Language: "fra"}},
+			}}}}
+		})
+		work := subWorld{t: t, w: a.w, at: "home"}.work("Heat")
+		simtest.Eventually(t, "Heat's remux fills 2160p HDR", func() bool { return a.cells(work)["2160p HDR"] != "" })
+		time.Sleep(4 * conversions.DefaultTimings().Pass)
+		if rows := a.rows(work); slices.ContainsFunc(rows, func(r adjustRow) bool { return r.Action == "adjust" }) {
+			t.Errorf("Conversions = %+v, want no adjustment", rows)
+		}
+	})
+}
