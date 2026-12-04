@@ -116,7 +116,7 @@ func (t *Trash) Marks(ctx context.Context) ([]Mark, error) {
 		}
 		for _, f := range slices.Sorted(maps.Keys(union(tr.Base, l))) {
 			id, scored := fieldFormat(f)
-			if !jsonEqual(tr.Base[f], l[f]) && (!scored || !p.owned[tr.Key.App][id]) {
+			if !jsonEqual(tr.Base[f], l[f]) && (!scored || !p.own(tr.Key.App, tr.Base, id)) {
 				m.ChangedHere = append(m.ChangedHere, f)
 			}
 		}

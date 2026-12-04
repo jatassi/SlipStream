@@ -303,6 +303,33 @@ func TestAddingAdoptsAndRefuses(t *testing.T) {
 	}
 }
 
+// TestKeepingAFormatAsMyOwnStopsTrackingItsScores: a format adopted by
+// name and then kept as the Admin's own leaves no score of it tracked on
+// the Target, so a score TRaSH Guides changes later neither applies nor
+// waits, and the Target reads no field changed here.
+func TestKeepingAFormatAsMyOwnStopsTrackingItsScores(t *testing.T) {
+	l := newLib(t)
+	_, b := scored(t, l)
+	fs, _ := bundleFiles(t)
+	named := must(formats.Paste(fs[formatFile(t, fs, b.TrashID)]))(t)[0]
+	named.ID, named.Source = targets.NewFormatID(), nil
+	l.change(t, targets.AddFormats{Dialect: formats.Radarr, Add: []formats.Format{named}})
+	added := l.add(t, trash.Recommended(trash.Radarr))
+	was := l.target(t, added.ID).Scores.Formats[named.ID]
+	l.choose(t, trash.Chosen{Tracking: l.mark(t, named.Name).Tracking.ID, Choice: trash.Own})
+	if m := l.mark(t, added.Name); len(m.ChangedHere) != 0 {
+		t.Fatalf("after Keep as my own the Target is changed here at %v, want nothing", m.ChangedHere)
+	}
+	l.snap = edited(t, func(fs map[string][]byte) { setScore(t, fs, b.TrashID, was+7) })
+	l.check(t)
+	if got := l.target(t, added.ID).Scores.Formats[named.ID]; got != was {
+		t.Fatalf("a check moved the kept format's score from %d to %d", was, got)
+	}
+	if m := l.mark(t, added.Name); len(m.Waiting) != 0 || len(m.ChangedHere) != 0 {
+		t.Fatalf("the Target waits for %+v and is changed here at %v, want neither", m.Waiting, m.ChangedHere)
+	}
+}
+
 // TestFirstRunSwapsTheStarter: first-run setup's TRaSH Guides step takes
 // the starter Target out of the default Profile, deletes it and its name,
 // and adds the recommended Target with TRaSH Guides' file names.

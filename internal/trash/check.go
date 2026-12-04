@@ -48,6 +48,7 @@ type planner struct {
 	adding map[App]map[string]int
 	// owned are the trash_ids an untracked format of each app holds in
 	// its pasted document: the Admin's own, whose scores aren't tracked.
+	// See own for the formats a Target needed that nothing tracks now.
 	owned map[App]map[string]bool
 	// removed are the trash_ids of each app's formats gone from snap.
 	removed map[App]map[string]bool
@@ -212,6 +213,16 @@ func (p *planner) nameTaken(f formats.Format) func(Field, json.RawMessage) strin
 	}
 }
 
+// own reports whether a Target's fields for the format with trash_id id
+// are the Admin's own, never applied and never waiting: an untracked
+// format of app holds id in its pasted document, or base needs id and
+// nothing tracks it any more, since the Admin kept it as their own or
+// deleted it.
+func (p *planner) own(app App, base Fields, id string) bool {
+	_, tracked := p.ids[app][id]
+	return p.owned[app][id] || !tracked && base[Field("format:"+id)] != nil
+}
+
 // fieldFormat is the trash_id a Target's score: or format: field names.
 func fieldFormat(f Field) (string, bool) {
 	if id, ok := strings.CutPrefix(string(f), "score:"); ok {
@@ -304,7 +315,7 @@ func (p *planner) target(tr Tracking, f fold) error {
 	l := maps.Clone(was)
 	frozen := func(field Field) bool {
 		id, ok := fieldFormat(field)
-		return ok && (p.owned[app][id] || p.removed[app][id])
+		return ok && (p.own(app, base, id) || p.removed[app][id])
 	}
 	if f != nil {
 		f(b, l, t)
