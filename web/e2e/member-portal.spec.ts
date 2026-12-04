@@ -29,10 +29,7 @@ const Request = z.object({
   }),
 });
 const Listing = z.object({ rows: z.array(Request) });
-const Mail = z.object({
-  seq: z.int(),
-  data: z.object({ to: z.array(z.string()), subject: z.string() }),
-});
+const Mail = z.object({ data: z.object({ subject: z.string() }) });
 const Issued = z.object({ url: z.string() });
 const PlexItem = z.object({
   data: z.object({ ratingKey: z.string(), files: z.array(z.string()) }),
@@ -134,6 +131,8 @@ test("Sam requests a movie in one tap and watches it reach Home, and Noor follow
   newContext,
 }) => {
   const mail = world.fw.capture("mail");
+  // Ready to watch goes out at once, so Sam's email doesn't wait the 15-minute default.
+  await world.api("PUT", "/api/v1/requests/settings", { values: { "requests.readyWait": 0 } });
   // Sam's seeded Request lands before he signs in, so Home's lead later counts only his new one.
   await landed(world, "The Quiet Orchard");
   const sam = await memberPage(world, newContext, "sam@example.test");

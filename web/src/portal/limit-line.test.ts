@@ -22,8 +22,6 @@ const typeUse = (
 
 const status = (autoApprove: boolean, ...types: RequestsMemberTypeUse[]): RequestsMemberStatus => ({
   autoApprove,
-  emailWhenReady: true,
-  mailSetUp: true,
   open: true,
   types,
   zone: "UTC",

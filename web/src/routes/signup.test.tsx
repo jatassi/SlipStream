@@ -21,8 +21,6 @@ const memberReads = [
   http.get("*/api/v1/account/requests/status", () =>
     HttpResponse.json({
       autoApprove: false,
-      emailWhenReady: false,
-      mailSetUp: false,
       open: false,
       types: [],
       zone: "UTC",

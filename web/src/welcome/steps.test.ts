@@ -43,8 +43,6 @@ const linkOf = (world: World): IdentityLiveLink => ({
 
 const statusOf = (world: World): RequestsMemberStatus => ({
   autoApprove: false,
-  emailWhenReady: true,
-  mailSetUp: true,
   open: world.requests,
   types: [{ contentType: "films", limit: 3, noun, renewsAt: "2026-12-07T00:00:00Z", used: 0 }],
   zone: "UTC",

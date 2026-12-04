@@ -211,8 +211,6 @@ const nothingFromTrash = http.get("*/api/v1/trash-guides/tracking", () =>
 const quietPortal = [
   getGetMyRequestsStatusMockHandler({
     autoApprove: false,
-    emailWhenReady: false,
-    mailSetUp: true,
     open: true,
     types: [],
     zone: "UTC",
