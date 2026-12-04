@@ -71,6 +71,11 @@ jobs:
           go run ./cmd/release build
           eval "$(go run ./cmd/release deps env)"
           go build -o dist/ ./cmd/fakeworld ./cmd/release
+      # A Linux release leaves mkvmerge to the distro's mkvtoolnix, so the
+      # runner installs it for the real-tools Dolby Vision Profile 7 rows.
+      - name: Install MKVToolNix
+        if: runner.os == 'Linux'
+        run: sudo apt-get install -y --no-install-recommends mkvtoolnix
       # On a Linux runner the tier installs the browsers' system libraries,
       # which Playwright's container would otherwise ship.
       - name: Run the quarantined tests

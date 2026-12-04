@@ -36,13 +36,23 @@ func fakeRepo(t *testing.T, target native.Target) Input {
 	write(filepath.Join(root, filepath.FromSlash(NoticesPath)), "notices\n")
 	in := Input{
 		Root: root, Dist: dist, Out: t.TempDir(), Version: "1.2.0", Target: target,
-		Inputs: native.Inputs{Tools: []native.Tool{{Name: "jellyfin-ffmpeg", Programs: []string{"ffmpeg", "ffprobe"}}, {Name: "dovi_tool", Programs: []string{"dovi_tool"}}}},
-		Log:    io.Discard,
+		Inputs: native.Inputs{Tools: []native.Tool{
+			{Name: "jellyfin-ffmpeg", Programs: []string{"ffmpeg", "ffprobe"}},
+			{Name: "dovi_tool", Programs: []string{"dovi_tool"}},
+			mkvtoolnix,
+		}},
+		Log: io.Discard,
 	}
-	for _, p := range in.programs() {
-		write(filepath.Join(dist, p), p+" program")
+	for _, p := range append(in.programs(), in.extras()...) {
+		write(filepath.Join(dist, filepath.FromSlash(p)), p+" program")
 	}
 	return in
+}
+
+var mkvtoolnix = native.Tool{
+	Name: "mkvtoolnix", Programs: []string{"mkvmerge"},
+	Extra:  map[string][]string{"darwin-arm64": {"libs/libQt6Core.dylib"}},
+	System: map[string]string{"linux-amd64": "mkvtoolnix", "linux-arm64": "mkvtoolnix"},
 }
 
 type entry struct {
@@ -128,7 +138,8 @@ func TestZIPHoldsTheTrampolineAndAReadme(t *testing.T) {
 	slices.Sort(names)
 	wantNames := []string{
 		"SlipStream/", "SlipStream/LICENSE", "SlipStream/NOTICES.txt", "SlipStream/README.txt", "SlipStream/dovi_tool.exe",
-		"SlipStream/ffmpeg.exe", "SlipStream/ffprobe.exe", "SlipStream/install-kind", "SlipStream/slipstream-app.exe", "SlipStream/slipstream.exe",
+		"SlipStream/ffmpeg.exe", "SlipStream/ffprobe.exe", "SlipStream/install-kind", "SlipStream/mkvmerge.exe", "SlipStream/slipstream-app.exe",
+		"SlipStream/slipstream.exe",
 	}
 	if !slices.Equal(names, wantNames) {
 		t.Fatalf("zip entries = %v, want %v", names, wantNames)
@@ -158,6 +169,22 @@ func TestAppMarkerSitsInResources(t *testing.T) {
 }
 
 func TestSystemPackageConfig(t *testing.T) {
+	for _, tc := range []struct {
+		target              native.Target
+		p                   systemPackage
+		depends, recommends []string
+	}{
+		{native.Target{Name: "linux-amd64", GOOS: "linux", GOARCH: "amd64"}, debPackage, []string{"libc6 (>= 2.28)", "mkvtoolnix"}, nil},
+		{native.Target{Name: "linux-arm64", GOOS: "linux", GOARCH: "arm64"}, debPackage, []string{"libc6 (>= 2.28)", "mkvtoolnix"}, nil},
+		{native.Target{Name: "linux-amd64", GOOS: "linux", GOARCH: "amd64"}, rpmPackage, []string{"glibc >= 2.28"}, []string{"mkvtoolnix"}},
+		{native.Target{Name: "linux-arm64", GOOS: "linux", GOARCH: "arm64"}, rpmPackage, []string{"glibc >= 2.28"}, []string{"mkvtoolnix"}},
+	} {
+		got := systemPackageConfig(fakeRepo(t, tc.target), tc.p, "/stage/root", nil)
+		if !slices.Equal(got.Depends, tc.depends) || !slices.Equal(got.Recommends, tc.recommends) {
+			t.Errorf("%s on %s: depends %q, recommends %q; want %q, %q", tc.p.kind, tc.target.Name, got.Depends, got.Recommends, tc.depends, tc.recommends)
+		}
+	}
+
 	in := fakeRepo(t, native.Target{Name: "linux-arm64", GOOS: "linux", GOARCH: "arm64"})
 	in.Version = "1.2.0-beta.1"
 	got := systemPackageConfig(in, rpmPackage, "/stage/root", map[string]string{"postinstall": "/stage/postinstall.sh"})
@@ -168,7 +195,7 @@ func TestSystemPackageConfig(t *testing.T) {
 	const want = `{"name":"slipstream","arch":"aarch64","platform":"linux","version":"1.2.0-beta.1","version_schema":"semver","release":"1",` +
 		`"maintainer":"jatassi <38116120+jatassi@users.noreply.github.com>",` +
 		`"description":"SlipStream manages a movie and TV library across your machines.","vendor":"SlipStream",` +
-		`"homepage":"https://github.com/jatassi/SlipStream","license":"GPL-3.0","depends":["glibc >= 2.28"],"contents":[` +
+		`"homepage":"https://github.com/jatassi/SlipStream","license":"GPL-3.0","depends":["glibc >= 2.28"],"recommends":["mkvtoolnix"],"contents":[` +
 		`{"src":"/stage/root/lib/slipstream","dst":"/usr/lib/slipstream/slipstream"},` +
 		`{"src":"/stage/root/lib/ffmpeg","dst":"/usr/lib/slipstream/ffmpeg"},` +
 		`{"src":"/stage/root/lib/ffprobe","dst":"/usr/lib/slipstream/ffprobe"},` +
@@ -182,6 +209,31 @@ func TestSystemPackageConfig(t *testing.T) {
 		`"scripts":{"postinstall":"/stage/postinstall.sh"}}` + "\n"
 	if data != want {
 		t.Fatalf("nfpm config:\n%s\nwant:\n%s", data, want)
+	}
+}
+
+func TestDockerImageInstallsTheToolsLeftToTheDistro(t *testing.T) {
+	in := fakeRepo(t, native.Target{Name: "linux-amd64", GOOS: "linux", GOARCH: "amd64"})
+	if _, err := buildDocker(t.Context(), in, ""); err != nil {
+		t.Fatal(err)
+	}
+	entries, err := os.ReadDir(filepath.Join(in.Out, "docker", "program"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var staged []string
+	for _, e := range entries {
+		staged = append(staged, e.Name())
+	}
+	if slices.Contains(staged, "mkvmerge") || !slices.Contains(staged, "dovi_tool") {
+		t.Errorf("the image's program folder holds %v, want dovi_tool and no mkvmerge", staged)
+	}
+	dockerfile, err := os.ReadFile(filepath.Join(in.Out, "docker", "Dockerfile"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(dockerfile), "apt-get install -y --no-install-recommends tini mkvtoolnix ") {
+		t.Errorf("the Dockerfile installs no mkvtoolnix:\n%s", dockerfile)
 	}
 }
 
@@ -242,7 +294,7 @@ func TestICNSHoldsThreePNGs(t *testing.T) {
 	}
 }
 
-func TestAppSignsTheBundleAfterEveryNestedProgram(t *testing.T) {
+func TestAppSignsTheBundleAfterEveryNestedProgramAndItsLibraries(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("the fake signing tools are shell scripts")
 	}
@@ -271,10 +323,12 @@ func TestAppSignsTheBundleAfterEveryNestedProgram(t *testing.T) {
 	}
 	const sign = "--force --sign - --timestamp=none "
 	want := []string{
+		sign + "SlipStream.app/Contents/MacOS/libs/libQt6Core.dylib",
 		sign + "SlipStream.app/Contents/MacOS/slipstream",
 		sign + "SlipStream.app/Contents/MacOS/ffmpeg",
 		sign + "SlipStream.app/Contents/MacOS/ffprobe",
 		sign + "SlipStream.app/Contents/MacOS/dovi_tool",
+		sign + "SlipStream.app/Contents/MacOS/mkvmerge",
 		sign + "SlipStream.app",
 		"--verify --deep --strict SlipStream.app",
 	}

@@ -76,6 +76,7 @@ func TestGenerateListsEveryShippedDependency(t *testing.T) {
 		"ffmpeg 8.1 (separate program) | License: GPL-3.0-or-later | Targets: linux-amd64, windows-amd64",
 		"go 1.27 (toolchain runtime) | License: BSD-3-Clause | Targets: linux-amd64, windows-amd64",
 		"leftpad 1.0.0 (npm package) | License: ISC | Targets: linux-amd64, windows-amd64",
+		"mkvtoolnix 104.0 (separate program) | License: MIT | Targets: windows-amd64",
 		"musl 1.2.5 (toolchain runtime) | License: MIT | Targets: linux-amd64",
 		"sketch kit 0123456789abcdef0123456789abcdef01234567 (vendored source) | License: MIT | Targets: linux-amd64, windows-amd64",
 		"tick 1.0.0 (npm package) | License: 0BSD | Targets: linux-amd64, windows-amd64",
