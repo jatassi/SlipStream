@@ -43,17 +43,28 @@
     "trash": {
       "name": "TRaSH Guides",
       "repo": "https://github.com/TRaSH-Guides/Guides.git",
-      "commit": "98853590599f8583c19768fa469cfbf856de2045",
+      "commit": "1a8f42d7ebc5e6e11a6fd0fb60470bb7bcf78906",
       "license": "LICENSE",
       "spdx": "MIT",
       "paths": [
         "/LICENSE",
+        "/metadata.json",
         "/docs/json/radarr/cf/",
-        "/docs/json/sonarr/cf/",
         "/docs/json/radarr/naming/",
-        "/docs/json/sonarr/naming/"
+        "/docs/json/radarr/quality-profiles/",
+        "/docs/json/radarr/quality-size/",
+        "/docs/json/radarr/cf-groups/",
+        "/docs/json/radarr/quality-profile-groups/",
+        "/docs/json/radarr/conflicts.json",
+        "/docs/json/sonarr/cf/",
+        "/docs/json/sonarr/naming/",
+        "/docs/json/sonarr/quality-profiles/",
+        "/docs/json/sonarr/quality-size/",
+        "/docs/json/sonarr/cf-groups/",
+        "/docs/json/sonarr/quality-profile-groups/",
+        "/docs/json/sonarr/conflicts.json"
       ],
-      "notice": "The release parser reads HDR, video codec, audio codec and channels from a release name with the conditions of TRaSH Guides' Custom Formats, copied as data into `internal/release/internal/upstream`. The formats tests run every TRaSH Custom Format from a snapshot in `internal/formats/testdata/trash`. The naming tests parse every TRaSH naming template from a snapshot in `internal/naming/testdata/trash`."
+      "notice": "The release parser reads HDR, video codec, audio codec and channels from a release name with the conditions of TRaSH Guides' Custom Formats, copied as data into `internal/release/internal/upstream`. The formats tests run every TRaSH Custom Format from a snapshot in `internal/formats/testdata/trash`. The naming tests parse every TRaSH naming template from a snapshot in `internal/naming/testdata/trash`. The release floors are the minimums of its movie quality sizes."
     },
     "guessit": {
       "name": "guessit",
@@ -366,7 +377,20 @@
       "docs/json/radarr/cf/61-surround.json",
       "docs/json/radarr/cf/71-surround.json"
     ],
-    "readers_owner": "internal/release"
+    "readers_owner": "internal/release",
+    "bundle": "internal/trash/bundle",
+    "floors": "docs/json/radarr/quality-size/movie.json",
+    "qualities": [
+      {
+        "from": "radarr",
+        "file": "src/NzbDrone.Core/Qualities/Quality.cs"
+      },
+      {
+        "from": "sonarr",
+        "file": "src/NzbDrone.Core/Qualities/Quality.cs"
+      }
+    ],
+    "qualities_owner": "internal/trash"
   },
   "fuzz": {
     "out": "internal/release/testdata/fuzz-seeds",
