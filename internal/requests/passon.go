@@ -20,7 +20,7 @@ type passOn struct {
 // goes. Any other stays, with no requester as Former Member.
 func passOnOf(r stored) (passOn, bool) {
 	switch {
-	case r.Requester != nil:
+	case r.RequesterID != nil:
 	case len(r.Watchers) > 0:
 		return passOn{To: r.Watchers[0].Account}, true
 	case r.Decision == Pending:

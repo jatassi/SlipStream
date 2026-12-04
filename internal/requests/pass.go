@@ -254,9 +254,9 @@ func goneOf(old *snapshot, t touch, rows []*Row) []ID {
 // rowOf derives st's Row from its Work's readiness.
 func rowOf(st stored, names map[identity.AccountID]identity.Contacted, ready map[works.WorkID]files.WorkReadiness, reconciles bool, now time.Time, delayed time.Duration, zone *time.Location) *Row {
 	row := &Row{stored: st}
-	if st.Requester != nil {
-		c := names[*st.Requester]
-		row.Requester = &Person{Account: *st.Requester, Name: c.Name, Disabled: c.Disabled}
+	if st.RequesterID != nil {
+		c := names[*st.RequesterID]
+		row.Requester = &Person{Account: *st.RequesterID, Name: c.Name, Disabled: c.Disabled}
 	}
 	in := stage.Request{
 		Decision:     stage.Decision(st.Decision),

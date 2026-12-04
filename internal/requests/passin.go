@@ -18,8 +18,8 @@ func (s *Requests) passIn(ctx context.Context, tx *storage.Tx[storage.Library], 
 		return err
 	}
 	var from identity.AccountID
-	if row.Requester != nil {
-		from = *row.Requester
+	if row.RequesterID != nil {
+		from = *row.RequesterID
 	}
 	q := db.New(tx)
 	n, err := q.Pass(ctx, db.PassParams{To: to, PassedAt: storage.FromTime(s.cfg.Clock()), ID: row.ID, From: from})
