@@ -76,15 +76,16 @@ type Moves interface {
 	Holds(ctx context.Context, r storage.Reader[storage.Library], ws []works.WorkID) (map[works.WorkID]bool, error)
 }
 
-// Seeds is whose Grab's download SlipStream's engine or an external
+// Seeds is which files' downloads SlipStream's engine or an external
 // Download Client still holds, and where.
 type Seeds interface {
-	Of(ctx context.Context, r storage.Reader[storage.Library], grabs []storage.UUID) (map[storage.UUID]Seed, error)
+	// Of answers only the files whose seed is held.
+	Of(ctx context.Context, r storage.Reader[storage.Library], fs []files.ID) (map[files.ID]Seed, error)
 }
 
+// Seed is the torrent file a library file was imported from.
 type Seed struct {
-	// Ref is a source.Torrent or a source.Path.
-	Ref  source.Ref
+	Ref  source.Torrent
 	Node role.NodeID
 	Size int64
 }
