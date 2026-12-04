@@ -58,7 +58,7 @@ else:
     res["p3_note"] = log[-1500:]
 
 if task == "mam":
-    shutil.copy(HERE / "probes/mam/zz_probe_test.go", g / "internal/ports/myanonamouse/")
+    shutil.copy(HERE / "testdata/mam/zz_probe_test.go", g / "internal/ports/myanonamouse/")
     rc1, l1 = sh("go test -count=1 -run TestProbeTitleReadsStringsAndNumbers ./internal/ports/myanonamouse/", g)
     rc2, l2 = sh("go test -count=1 -run TestProbeTitleRefusesOtherTokens ./internal/ports/myanonamouse/", g)
     os.remove(g / "internal/ports/myanonamouse/zz_probe_test.go")
@@ -72,7 +72,7 @@ if task == "mam":
     res["p4_tests"] = 1.0 if rc4 == 0 else 0.0
     res["p1_note"], res["p4_note"] = l1[-800:], l4[-1200:]
 else:
-    shutil.copy(HERE / "probes/files/zz_probe_test.go", g / "internal/files/")
+    shutil.copy(HERE / "testdata/files/zz_probe_test.go", g / "internal/files/")
     rc1, l1 = sh("go test -count=1 -run TestProbeRenameBackDuringQueueMove ./internal/files/", g)
     rc2, l2 = sh("go test -race -count=10 -run TestProbeRenameBackDuringQueueMove ./internal/files/", g)
     os.remove(g / "internal/files/zz_probe_test.go")
