@@ -279,7 +279,7 @@ test(
       await auth.close();
     }
     await expect(page).toHaveURL(/\/welcome\/get-app$/u);
-    await page.getByRole("button", { name: "I'll get the app later" }).click();
+    await page.getByRole("button", { name: "Skip" }).click();
     await page.getByRole("button", { name: "Next: request something new" }).click();
 
     await page.getByRole("combobox", { name: "Search" }).pressSequentially("Starf");

@@ -234,20 +234,15 @@ export function GetAppStep({ next, ahead }: WelcomeStepProps) {
         {fromHome ? (
           <BackToHome />
         ) : (
-          <>
-            <Button
-              look="primary"
-              onClick={() => {
-                markHaveApp(id);
-                next();
-              }}
-            >
-              Next: {ahead}
-            </Button>
-            <Button look="ghost" onClick={next}>
-              I&apos;ll get the app later
-            </Button>
-          </>
+          <Button
+            look="primary"
+            onClick={() => {
+              markHaveApp(id);
+              next();
+            }}
+          >
+            Next: {ahead}
+          </Button>
         )}
       </StepActions>
       <Reconfirm />

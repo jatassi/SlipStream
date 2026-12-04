@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 
 import { Button } from "../ui/button";
 import { Meter } from "../ui/meter";
+import { useShell } from "../ui/shell-context";
 import { Wordmark } from "../ui/wordmark";
 import { type Segment, barOf } from "./bar";
 import { type WelcomeFacts, type WelcomeRow, backWelcome, nextWelcome, skipFrom } from "./steps";
@@ -27,15 +28,17 @@ function ChapterBar({ segments }: { segments: readonly Segment[] }) {
   );
 }
 
+// One bar for every step, the same height with the wordmark or Back, Back's
+// chevron on the page's edge.
 function TopBar({ back, skip }: { back: (() => void) | null; skip: (() => void) | null }) {
   return (
-    <header className="flex min-h-(--control-height) w-full max-w-[400px] items-center justify-between gap-3">
+    <header className="flex h-11 w-full max-w-[400px] shrink-0 items-center justify-between gap-3">
       {back === null ? (
-        <span className="px-1 text-title font-title">
+        <span className="text-title font-title">
           <Wordmark />
         </span>
       ) : (
-        <Button look="ghost" icon="chevron-left" onClick={back}>
+        <Button look="ghost" icon="chevron-left" className="-ml-3" onClick={back}>
           Back
         </Button>
       )}
@@ -88,10 +91,7 @@ export function JoiningPage({
     <div className="flex min-h-dvh flex-col items-center gap-5 px-4 pt-[max(24px,env(safe-area-inset-top))] pb-[max(24px,env(safe-area-inset-bottom))]">
       <TopBar back={back} skip={skip} />
       {bar !== null && <ChapterBar segments={bar} />}
-      <main
-        data-role="panel"
-        className="flex w-full max-w-[400px] flex-1 flex-col gap-5 rounded-surface p-6 text-body text-muted"
-      >
+      <StepMain>
         <at.Step
           key={at.id}
           next={() => go(ahead)?.()}
@@ -99,8 +99,20 @@ export function JoiningPage({
           skip={skip}
           ahead={ahead.title}
         />
-      </main>
+      </StepMain>
     </div>
+  );
+}
+
+/** On a phone the step sits on the ground at the gutter; on desktop it is a card. */
+function StepMain({ children }: { children: ReactNode }) {
+  const layout = "flex w-full max-w-[400px] flex-1 flex-col gap-5 text-body text-muted";
+  return useShell() === "desktop" ? (
+    <main data-role="panel" className={`${layout} overflow-hidden rounded-surface p-6`}>
+      {children}
+    </main>
+  ) : (
+    <main className={layout}>{children}</main>
   );
 }
 
