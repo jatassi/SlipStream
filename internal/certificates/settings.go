@@ -261,7 +261,7 @@ func (c *Certificates) AcceptTerms(ctx context.Context, a identity.Admin, t Term
 }
 
 // changeSettings stores one change, ends a failure that waited for it and
-// runs the task now.
+// runs the task now, or again once the run under way ends.
 func (c *Certificates) changeSettings(ctx context.Context, a identity.Admin, write func(context.Context, *library.Queries) error) error {
 	if err := c.cfg.Library.Write(ctx, func(ctx context.Context, tx *storage.Tx[storage.Library]) error {
 		return write(ctx, library.New(tx))
@@ -275,8 +275,8 @@ func (c *Certificates) changeSettings(ctx context.Context, a identity.Admin, wri
 	if acc, ok := a.Account(); ok {
 		by = acc.Profile().ID.UUID
 	}
-	_, err := c.cfg.Tasks.Start(ctx, tasks.Start{Task: TaskID, Trigger: tasks.ByRunNow, By: by})
-	if _, running := errors.AsType[*tasks.ErrRunning](err); running || errors.Is(err, tasks.ErrUnknownTask) {
+	_, err := c.cfg.Tasks.Start(ctx, tasks.Start{Task: TaskID, Trigger: tasks.ByRunNow, By: by, Units: []tasks.UnitKey{unitKey}})
+	if errors.Is(err, tasks.ErrUnknownTask) {
 		return nil
 	}
 	return err

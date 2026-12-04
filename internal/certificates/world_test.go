@@ -86,9 +86,12 @@ func (w *world) setName(name string) {
 	}
 }
 
-// noTasks keeps the default cadence, counts the runs started and leaves
+// noTasks keeps the default cadence, keeps the Starts asked for and leaves
 // each run to the test.
-type noTasks struct{ started int }
+type noTasks struct {
+	started int
+	last    tasks.Start
+}
 
 func (*noTasks) EveryIn(context.Context, storage.Reader[storage.Library], tasks.TaskID) (*int64, error) {
 	return nil, nil
@@ -96,8 +99,9 @@ func (*noTasks) EveryIn(context.Context, storage.Reader[storage.Library], tasks.
 
 func (*noTasks) SetCadence(context.Context, tasks.TaskID, setting.Stored[int64]) error { return nil }
 
-func (n *noTasks) Start(context.Context, tasks.Start) (tasks.Started, error) {
+func (n *noTasks) Start(_ context.Context, st tasks.Start) (tasks.Started, error) {
 	n.started++
+	n.last = st
 	return tasks.Started{}, nil
 }
 
