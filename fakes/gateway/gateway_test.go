@@ -117,6 +117,7 @@ func TestEachRouterPlaysItsSite(t *testing.T) {
 		{"PCP grants another port", "box", pcpRequest(1, 3600, pcpMap()), "pcp result=0 lifetime=3600 external=0.0.0.0:32401", true},
 		{"SSDP names the origin's IGD", "atlas", search, "ssdp location=http://127.0.0.1:41000/rootDesc.xml", false},
 		{"SSDP is silent on a router without UPnP", "den", search, "silent", false},
+		{"SSDP names only IGD:2 on a router whose pinholes are IGD:2's", "nuc", search, "ssdp location=http://127.0.0.1:41006/rootDesc2.xml", false},
 		{"PCP announces over IPv6", "atlas", over6(atlas6, pcpFrom(atlas6, 0, 0, nil)), "pcp result=0", false},
 		{"PCP opens a pinhole to the client address", "atlas", over6(atlas6, pcpFrom(atlas6, 1, 3600, pcpMap())), "pcp result=0 lifetime=3600 external=[2001:db8:1::20]:32400", true},
 		{"PCP closes it", "atlas", over6(atlas6, pcpFrom(atlas6, 1, 0, pcpMap())), "pcp result=0 lifetime=0 external=[::]:32400", true},
@@ -259,6 +260,7 @@ func TestTheIGDAnswersEachSiteOverBothServices(t *testing.T) {
 	}{
 		{"den", "/rootDesc.xml", http.StatusNotFound},
 		{"atlas", "/rootDesc2.xml", http.StatusNotFound},
+		{"nuc", "/rootDesc.xml", http.StatusNotFound},
 		{"nuc", "/rootDesc2.xml", http.StatusOK},
 	} {
 		req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, "http://gateway-igd"+c.path, http.NoBody)
