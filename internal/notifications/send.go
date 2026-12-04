@@ -10,6 +10,7 @@ import (
 	"github.com/jatassi/slipstream/internal/identity"
 	"github.com/jatassi/slipstream/internal/metadata/artwork"
 	"github.com/jatassi/slipstream/internal/notifications/providers"
+	"github.com/jatassi/slipstream/internal/notifying"
 	"github.com/jatassi/slipstream/internal/role"
 )
 
@@ -30,8 +31,9 @@ func (s *Service) send(ctx context.Context, j job) result {
 }
 
 // attempt renders e for c, builds the provider's request and sends it from
-// the Node that sends for c now. A 413 on a message with a poster is built
-// and sent once more without it.
+// the Node that sends for c now. A Member's message names SlipStream as
+// its sender, since a Member doesn't know the Nodes. A 413 on a message
+// with a poster is built and sent once more without it.
 // It answers the Node it picked, zero when none may send.
 func (s *Service) attempt(ctx context.Context, c Connection, secrets providers.Values, e event, accepted []string) (providers.Verdict, role.NodeID) {
 	p := s.provider(c.Provider)
@@ -39,7 +41,17 @@ func (s *Service) attempt(ctx context.Context, c Connection, secrets providers.V
 	if !ok {
 		return providers.Verdict{Outcome: providers.Transient, Reason: why}, role.NodeID{}
 	}
-	msg, err := s.linked(ctx, e, s.cfg.Roster.Name(node))
+	local, err := s.memberLocal(ctx)
+	if err != nil {
+		s.cfg.Log.Error("read the notification settings", "err", err.Error())
+		return providers.Verdict{Outcome: providers.Transient, Reason: providers.Reason{Code: providers.Unreadable, Node: node}}, node
+	}
+	rule := c.dial(world{memberLocal: local})
+	sender := s.cfg.Roster.Name(node)
+	if c.Owner != nil {
+		sender = "SlipStream"
+	}
+	msg, err := s.linked(ctx, e, sender)
 	if err != nil {
 		s.cfg.Log.Error("render a notification", "event", e.ID, "err", err.Error())
 		return providers.Verdict{Outcome: providers.RefusedContent, Reason: providers.Reason{Code: providers.Refused}}, node
@@ -48,22 +60,28 @@ func (s *Service) attempt(ctx context.Context, c Connection, secrets providers.V
 		Kind: e.Kind, At: e.At, Message: msg, Settings: c.Settings, Secrets: secrets,
 		Poster: s.poster(ctx, p.Image, msg.Poster, c.Posters), Endpoints: s.cfg.Endpoints, Accepted: accepted,
 	}
-	v := s.try(ctx, p, node, pay)
+	v := s.try(ctx, p, node, pay, rule)
 	if v.Outcome == providers.RefusedContent && v.WithoutImage && pay.Poster != nil {
 		pay.Poster = nil
-		v = s.try(ctx, p, node, pay)
+		v = s.try(ctx, p, node, pay, rule)
 	}
 	v.Response = masked(v.Response, secrets)
 	s.logKept(c, v)
 	return v, node
 }
 
-func (s *Service) try(ctx context.Context, p providers.Provider, node role.NodeID, pay providers.Payload) providers.Verdict {
+// try builds pay and sends it. A post the public-address rule refused
+// pauses the connection for that host, whatever the provider makes of it.
+func (s *Service) try(ctx context.Context, p providers.Provider, node role.NodeID, pay providers.Payload, rule notifying.DialRule) providers.Verdict {
 	out, err := p.Build(pay)
 	if err != nil {
 		return providers.Verdict{Outcome: providers.RefusedContent, Reason: providers.Reason{Code: providers.Refused}}
 	}
-	v := p.Classify(s.deliver(ctx, node, out, pay.Accepted), time.Now())
+	reply := s.deliver(ctx, node, out, pay.Accepted, rule)
+	if reply.Post != nil && reply.Post.Refused != "" {
+		return providers.Verdict{Outcome: providers.RefusedConnection, Reason: providers.Reason{Code: providers.PrivateAddress, Host: reply.Post.Refused, Node: node}}
+	}
+	v := p.Classify(reply, time.Now())
 	if v.Reason.Node.IsZero() {
 		v.Reason.Node = node
 	}

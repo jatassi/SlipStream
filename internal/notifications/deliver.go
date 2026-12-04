@@ -16,7 +16,7 @@ import (
 // deliver is the one place providers' types meet the wire. It hands o to
 // node and answers the reply as the Controller checked it. Email sends
 // once to each address not in accepted.
-func (s *Service) deliver(ctx context.Context, node role.NodeID, o providers.Outbound, accepted []string) providers.Reply {
+func (s *Service) deliver(ctx context.Context, node role.NodeID, o providers.Outbound, accepted []string, rule notifying.DialRule) providers.Reply {
 	send := s.cfg.Timings.Send
 	switch {
 	case o.Post != nil:
@@ -24,7 +24,7 @@ func (s *Service) deliver(ctx context.Context, node role.NodeID, o providers.Out
 		// deadline covers a Node that never answers.
 		call, cancel := context.WithTimeout(ctx, 2*send)
 		defer cancel()
-		res, err := s.cfg.Courier.Post(call, node, toRequest(*o.Post, send))
+		res, err := s.cfg.Courier.Post(call, node, toRequest(*o.Post, send, rule))
 		if err != nil {
 			return providers.Reply{Down: s.down(node, err)}
 		}
@@ -82,13 +82,13 @@ func (s *Service) down(node role.NodeID, err error) providers.Reason {
 	return providers.Reason{Code: providers.NodeSilent, Node: node}
 }
 
-func toRequest(r providers.Request, timeout time.Duration) notifying.Request {
-	return notifying.Request{Method: r.Method, URL: r.URL, Header: r.Header, Body: r.Body, Timeout: timeout, Dial: notifying.AnyAddress}
+func toRequest(r providers.Request, timeout time.Duration, rule notifying.DialRule) notifying.Request {
+	return notifying.Request{Method: r.Method, URL: r.URL, Header: r.Header, Body: r.Body, Timeout: timeout, Dial: rule}
 }
 
 // fromResponse drops why no response came: a status of 0 says so.
 func fromResponse(r notifying.Response) providers.Response {
-	return providers.Response{Status: r.Status, Header: r.Header, Body: r.Body}
+	return providers.Response{Status: r.Status, Header: r.Header, Body: r.Body, Refused: r.Refused}
 }
 
 func toScript(s providers.Script) notifying.Script {

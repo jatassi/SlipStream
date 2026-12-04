@@ -60,7 +60,12 @@ func (c Connection) Builtin() bool { return c.Owner != nil && c.Provider == emai
 
 // dial is the addresses c's posts may reach: public ones alone for a
 // Member's connection, unless memberLocal is on.
-func (Connection) dial(world) notifying.DialRule { return notifying.AnyAddress } //nolint:unused // NN calls it in wave 1.
+func (c Connection) dial(w world) notifying.DialRule {
+	if c.Owner != nil && !w.memberLocal {
+		return notifying.Public
+	}
+	return notifying.AnyAddress
+}
 
 func (c Connection) wants(k entry.Kind) bool { return slices.Contains(c.Events, k) }
 

@@ -2,6 +2,7 @@ package notifications
 
 import (
 	"context"
+	"encoding/json"
 	"slices"
 	"time"
 
@@ -35,21 +36,39 @@ var (
 
 // Settings is the Notifications section's panel. Apply stores the patch
 // all or none in one Write, then wakes the dispatcher and tells screens,
-// so Health asks again with the new warn time.
+// so Health asks again with the new warn time, and wakes the Member
+// connections paused for what the patch allows now.
 func (s *Service) Settings() setting.Panel { return panel{s} }
 
 type panel struct{ s *Service }
 
-type stored struct {
-	setting.Duration
-	get func(db.NotificationsSetting) *int64
-	set func(*db.Queries, context.Context, *int64) error
+// column is one setting stored in notifications_settings: its field over
+// the row, and the write a patch value parses to.
+type column struct {
+	key   string
+	field func(db.NotificationsSetting) setting.Field
+	parse func(json.RawMessage) (func(context.Context, *db.Queries) error, error)
 }
 
-var rowSettings = []stored{
-	{HealthWait, func(r db.NotificationsSetting) *int64 { return r.HealthWaitSeconds }, (*db.Queries).SetHealthWait},
-	{GiveUp, func(r db.NotificationsSetting) *int64 { return r.GiveUpSeconds }, (*db.Queries).SetGiveUp},
-	{WarnAfter, func(r db.NotificationsSetting) *int64 { return r.WarnSeconds }, (*db.Queries).SetWarn},
+func columnOf[T any, F setting.Field](key string, field func(*T) F, parse func(json.RawMessage) (setting.Stored[T], error), get func(db.NotificationsSetting) *T, set func(*db.Queries, context.Context, *T) error) column {
+	return column{
+		key:   key,
+		field: func(r db.NotificationsSetting) setting.Field { return field(get(r)) },
+		parse: func(raw json.RawMessage) (func(context.Context, *db.Queries) error, error) {
+			v, err := parse(raw)
+			if err != nil {
+				return nil, err
+			}
+			return func(ctx context.Context, q *db.Queries) error { return set(q, ctx, v.Override()) }, nil
+		},
+	}
+}
+
+var rowSettings = []column{
+	columnOf(HealthWait.Key, HealthWait.Field, HealthWait.ParseJSON, func(r db.NotificationsSetting) *int64 { return r.HealthWaitSeconds }, (*db.Queries).SetHealthWait),
+	columnOf(GiveUp.Key, GiveUp.Field, GiveUp.ParseJSON, func(r db.NotificationsSetting) *int64 { return r.GiveUpSeconds }, (*db.Queries).SetGiveUp),
+	columnOf(WarnAfter.Key, WarnAfter.Field, WarnAfter.ParseJSON, func(r db.NotificationsSetting) *int64 { return r.WarnSeconds }, (*db.Queries).SetWarn),
+	columnOf(MemberLocal.Key, MemberLocal.Field, MemberLocal.ParseJSON, func(r db.NotificationsSetting) *bool { return r.MemberLocal }, (*db.Queries).SetMemberLocal),
 }
 
 func (p panel) Fields(ctx context.Context) ([]setting.Field, error) {
@@ -63,8 +82,8 @@ func (p panel) Fields(ctx context.Context) ([]setting.Field, error) {
 		return nil, err
 	}
 	out := make([]setting.Field, len(rowSettings))
-	for i, st := range rowSettings {
-		out[i] = st.Field(st.get(row))
+	for i, c := range rowSettings {
+		out[i] = c.field(row)
 	}
 	return out, nil
 }
@@ -72,16 +91,15 @@ func (p panel) Fields(ctx context.Context) ([]setting.Field, error) {
 func (p panel) Apply(ctx context.Context, patch setting.Patch) error {
 	var sets []func(context.Context, *db.Queries) error
 	for key, raw := range patch {
-		i := slices.IndexFunc(rowSettings, func(st stored) bool { return st.Key == key })
+		i := slices.IndexFunc(rowSettings, func(c column) bool { return c.key == key })
 		if i < 0 {
 			return &setting.UnknownKeyError{Key: key}
 		}
-		v, err := rowSettings[i].ParseJSON(raw)
+		set, err := rowSettings[i].parse(raw)
 		if err != nil {
 			return err
 		}
-		set := rowSettings[i].set
-		sets = append(sets, func(ctx context.Context, q *db.Queries) error { return set(q, ctx, v.Override()) })
+		sets = append(sets, set)
 	}
 	if len(sets) == 0 {
 		return nil
@@ -100,5 +118,15 @@ func (p panel) Apply(ctx context.Context, patch setting.Patch) error {
 	}
 	p.s.ring()
 	p.s.cfg.Changed.Publish(ctx, Changed{Connections: true})
-	return nil
+	return p.s.Freshened(ctx)
+}
+
+func (s *Service) memberLocal(ctx context.Context) (bool, error) {
+	var on *bool
+	err := s.cfg.Library.Read(ctx, func(ctx context.Context, r storage.Reader[file]) error {
+		row, err := db.New(r).GetSettings(ctx)
+		on = row.MemberLocal
+		return err
+	})
+	return MemberLocal.Value(on), err
 }
