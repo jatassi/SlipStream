@@ -1,4 +1,5 @@
 import type { TrashMark } from "../api/gen/model";
+import { useListNamingSuspense } from "../api/gen/query/naming/naming";
 import { useListQualitiesSuspense } from "../api/gen/query/targets/targets";
 import { useListTrashTrackingSuspense } from "../api/gen/query/trash/trash";
 import { Button } from "../ui/button";
@@ -9,6 +10,18 @@ import { type FieldContext, changedWords, conflictSetWords } from "./words";
 
 /** Every tracked thing, as GET /trash-guides/tracking lists it. */
 export const useMarks = (): readonly TrashMark[] => useListTrashTrackingSuspense().data.tracking;
+
+/** A tracked thing's name: a template's is its naming setting's label, such as Movie file. */
+export function useMarkName(): (mark: TrashMark) => string {
+  const naming = useListNamingSuspense().data.contentTypes;
+  return ({ kind, name, contentType }) =>
+    kind === "naming"
+      ? (naming
+          .find((type) => type.contentType === contentType)
+          ?.settings.find((setting) => setting.key === `${contentType ?? ""}.naming.${name}`)
+          ?.label ?? name)
+      : name;
+}
 
 /** The words for a tracked thing's fields: quality names, and its app's Custom Formats by trash_id. */
 export function useFieldContext(app: TrashMark["app"]): FieldContext {

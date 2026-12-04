@@ -34,13 +34,20 @@ function useRows(): { rows: Row[]; date: string | undefined } {
   };
 }
 
-function useQualities() {
+/** Quality names, resolutions, and an offered quality profile's plain sentence. */
+export function useQualities() {
   const { qualities } = useListQualitiesSuspense().data;
   const find = (key: string) => qualities.find((one) => one.key === key);
+  const quality = (key: string) => find(key)?.name ?? key;
   return {
-    qualities,
-    quality: (key: string) => find(key)?.name ?? key,
+    quality,
     resolutionOf: (key: string) => find(key)?.resolution ?? null,
+    sentence: (offered: TrashOffered) =>
+      offeredSentence(
+        offered,
+        qualities.map((one) => one.key),
+        quality,
+      ),
   };
 }
 
@@ -67,7 +74,7 @@ export function useFirstRun(complete: () => Promise<void>) {
   const { rows, date } = useRows();
   const { profiles } = useListProfilesSuspense().data;
   const { targets } = useListTargetsSuspense().data;
-  const { qualities, quality, resolutionOf } = useQualities();
+  const { quality, resolutionOf, sentence } = useQualities();
   const [choices, setChoices] = useState<Choice[]>(() => rows.map((row) => firstChoice(row)));
   const [fileNames, setFileNames] = useState<FileNames>("slipstream");
   const { names, kept } = namesOf(rows, choices, profiles, targets, resolutionOf);
@@ -102,12 +109,7 @@ export function useFirstRun(complete: () => Promise<void>) {
     problems,
     starter: starterOf(rows, targets)?.name,
     quality,
-    sentence: (offered: TrashOffered) =>
-      offeredSentence(
-        offered,
-        qualities.map((one) => one.key),
-        quality,
-      ),
+    sentence,
     go,
     sheet: impact.sheet,
   };
