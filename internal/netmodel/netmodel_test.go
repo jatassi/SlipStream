@@ -3,6 +3,7 @@ package netmodel_test
 import (
 	"net/netip"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/jatassi/slipstream/internal/netmodel"
@@ -212,28 +213,183 @@ func TestCarry(t *testing.T) {
 	}
 }
 
-func TestSummaryRevision(t *testing.T) {
+// flagged builds an interface from "prefix flag..." entries: stable,
+// temporary, deprecated or clat. A bare prefix has Unknown flags.
+func flagged(name string, tunnel bool, addrs ...string) netmodel.Iface {
+	i := netmodel.Iface{Name: name, Tunnel: tunnel}
+	for _, a := range addrs {
+		f := strings.Fields(a)
+		ia := netmodel.IfaceAddr{Prefix: pfx(f[0])}
+		for _, flag := range f[1:] {
+			switch flag {
+			case "stable":
+				ia.Temporary, ia.Deprecated = netmodel.No, netmodel.No
+			case "temporary":
+				ia.Temporary, ia.Deprecated = netmodel.Yes, netmodel.No
+			case "deprecated":
+				ia.Temporary, ia.Deprecated = netmodel.No, netmodel.Yes
+			case "clat":
+				ia.Temporary, ia.Deprecated, ia.CLAT = netmodel.No, netmodel.No, true
+			}
+		}
+		i.Addrs = append(i.Addrs, ia)
+	}
+	return i
+}
+
+func stun6(local, mapped string) netmodel.STUN6Answer {
+	return netmodel.STUN6Answer{Server: "stun.fake.localhost:3478", Local: netip.MustParseAddrPort(local), Mapped: netip.MustParseAddrPort(mapped)}
+}
+
+func TestEachSTUNAnswerHasItsClass(t *testing.T) {
 	r := netmodel.Rules{DocumentationGlobal: true}
-	facts := func(public4 string, addrs ...string) netmodel.NetworkFacts {
-		return netmodel.NetworkFacts{
-			Watched:    true,
-			Interfaces: []netmodel.Iface{iface("eth0", false, addrs...)},
-			Egress:     netmodel.Egress{Iface: "eth0"},
-			STUN:       stun(public4 + ":40000"),
+	for _, c := range []struct {
+		name          string
+		local, mapped string
+		want          netmodel.Class6
+	}{
+		{"mapped is the source", "[2001:db8:1::20]:50000", "[2001:db8:1::20]:50000", netmodel.Global6},
+		{"mapped is the source on another port", "[2001:db8:1::20]:50000", "[2001:db8:1::20]:61000", netmodel.Global6},
+		// fd00::20 sums to 0xfd20; 2001:db8:5::cf42:20 sums to 0x2dde+0xcf42 = 0xfd20.
+		{"checksum-neutral, low 64 bits differ", "[fd00::20]:50000", "[2001:db8:5::cf42:20]:50000", netmodel.NPTv6},
+		{"only the prefix swapped", "[fd00:1::20]:50000", "[2001:db8:5::20]:50000", netmodel.NPTv6},
+		{"a Global prefix swapped", "[2001:db8:1::20]:50000", "[2001:db8:77::20]:50000", netmodel.NPTv6},
+		{"a ULA source's port changed", "[fd00:1::20]:50000", "[2001:db8:5::20]:61000", netmodel.NAT66},
+		{"a ULA source's address changed", "[fd00:1::20]:50000", "[2001:db8:5::1]:50000", netmodel.NAT66},
+		{"a Global source's address changed", "[2001:db8:1::20]:50000", "[2001:db8:77::9]:50000", netmodel.NAT66Upstream},
+		{"a Global source's port changed", "[2001:db8:1::20]:50000", "[2001:db8:77::20]:61000", netmodel.NAT66Upstream},
+	} {
+		if got := r.Class6Of(stun6(c.local, c.mapped)); got != c.want {
+			t.Errorf("%s: Class6Of = %d; want %d", c.name, got, c.want)
 		}
 	}
-	base := r.Summary(facts("203.0.113.9", "192.168.1.20/24", "2001:db8:1::20/64"))
+
+	ula := []netmodel.Iface{flagged("eth0", false, "fe80::1/64", "fd00:1::20/64 stable", "fd00:1::77/64 temporary")}
+	global := []netmodel.Iface{flagged("eth0", false, "2001:db8:1::20/64 stable", "fd00:1::20/64 stable")}
+	nptv6 := stun6("[fd00:1::20]:50000", "[2001:db8:5::20]:50000")
+	nat66 := stun6("[fd00:1::20]:50000", "[2001:db8:5::1]:61000")
+	upstream := stun6("[2001:db8:1::20]:50000", "[2001:db8:77::9]:50000")
+	failed := netmodel.STUN6Answer{Server: "stun.fake.localhost:3478", Local: netip.MustParseAddrPort("[2001:db8:1::20]:50000"), Err: netmodel.STUNTimeout}
+	for _, c := range []struct {
+		name    string
+		ifaces  []netmodel.Iface
+		answers []netmodel.STUN6Answer
+		from    string
+		want    netmodel.Class6
+	}{
+		{"no answer keeps the interfaces' class", ula, nil, "", netmodel.LocalOnly},
+		{"a translated answer upgrades LocalOnly", ula, []netmodel.STUN6Answer{nptv6}, "", netmodel.NPTv6},
+		{"NAT66 upgrades LocalOnly", ula, []netmodel.STUN6Answer{nat66}, "", netmodel.NAT66},
+		{"from's answer decides", global, []netmodel.STUN6Answer{nptv6, upstream}, "2001:db8:1::20", netmodel.NAT66Upstream},
+		{"a translated answer leaves Global6 as it is", global, []netmodel.STUN6Answer{nptv6}, "", netmodel.Global6},
+		{"from's failed answer leaves the interfaces' class", global, []netmodel.STUN6Answer{failed}, "2001:db8:1::20", netmodel.Global6},
+	} {
+		var from netip.Addr
+		if c.from != "" {
+			from = ip(c.from)
+		}
+		if got := r.Network6(c.ifaces, c.answers, from); got != c.want {
+			t.Errorf("%s: Network6 = %d; want %d", c.name, got, c.want)
+		}
+	}
+}
+
+func TestThePickIsStickyAndStable(t *testing.T) {
+	r := netmodel.Rules{DocumentationGlobal: true}
+	addrs := func(as ...string) []netip.Addr {
+		var out []netip.Addr
+		for _, a := range as {
+			out = append(out, ip(a))
+		}
+		return out
+	}
+	for _, c := range []struct {
+		name    string
+		ifaces  []netmodel.Iface
+		prev    string
+		class   netmodel.Class6
+		named6  []string
+		pick    string
+		sources []netip.Addr
+	}{
+		{"no prev picks the lowest stable Global",
+			[]netmodel.Iface{flagged("eth0", false, "2001:db8:2::20/64 stable", "2001:db8:1::abcd/64 temporary", "2001:db8:1::20/64 stable")},
+			"", netmodel.Global6, nil, "2001:db8:1::20", addrs("2001:db8:1::20")},
+		{"prev held stays",
+			[]netmodel.Iface{flagged("eth0", false, "2001:db8:1::20/64 stable", "2001:db8:2::20/64 stable")},
+			"2001:db8:2::20", netmodel.Global6, nil, "2001:db8:2::20", addrs("2001:db8:2::20")},
+		{"prev deprecated moves",
+			[]netmodel.Iface{flagged("eth0", false, "2001:db8:1::20/64 deprecated", "2001:db8:2::20/64 stable")},
+			"2001:db8:1::20", netmodel.Global6, nil, "2001:db8:2::20", addrs("2001:db8:2::20")},
+		{"prev gone moves",
+			[]netmodel.Iface{flagged("eth0", false, "2001:db8:2::20/64 stable")},
+			"2001:db8:1::20", netmodel.Global6, nil, "2001:db8:2::20", addrs("2001:db8:2::20")},
+		{"temporary only picks nothing and asks from the named temporary",
+			[]netmodel.Iface{flagged("eth0", false, "2001:db8:1::abcd/64 temporary")},
+			"", netmodel.Global6, []string{"2001:db8:1::abcd", "2001:db8:9::1"}, "", addrs("2001:db8:1::abcd")},
+		{"a tunnel's address is never picked",
+			[]netmodel.Iface{flagged("wg0", true, "2001:db8:1::5/64 stable"), flagged("eth0", false, "2001:db8:2::20/64 stable")},
+			"", netmodel.Global6, nil, "2001:db8:2::20", addrs("2001:db8:2::20")},
+		{"a CLAT address is never picked",
+			[]netmodel.Iface{flagged("en0", false, "2001:db8:1::5/64 clat", "2001:db8:2::20/64 stable")},
+			"", netmodel.Global6, nil, "2001:db8:2::20", addrs("2001:db8:2::20")},
+		{"NPTv6 picks the lowest stable ULA",
+			[]netmodel.Iface{flagged("eth0", false, "fd00:1::77/64 temporary", "fd00:1::30/64 stable", "fd00:1::20/64 stable")},
+			"", netmodel.NPTv6, nil, "fd00:1::20", addrs("fd00:1::20", "fd00:1::30")},
+		{"a ULA is never picked without NPTv6",
+			[]netmodel.Iface{flagged("eth0", false, "fd00:1::20/64 stable")},
+			"fd00:1::20", netmodel.LocalOnly, nil, "", addrs("fd00:1::20")},
+		{"flags Unknown picks nothing and asks unbound",
+			[]netmodel.Iface{flagged("eth0", false, "2001:db8:1::20/64")},
+			"2001:db8:1::20", netmodel.Global6, []string{"2001:db8:1::20"}, "", nil},
+	} {
+		var prev, want netip.Addr
+		if c.prev != "" {
+			prev = ip(c.prev)
+		}
+		if c.pick != "" {
+			want = ip(c.pick)
+		}
+		if got := netmodel.Pick6(r, c.ifaces, prev, c.class); got != want {
+			t.Errorf("%s: Pick6 = %v; want %v", c.name, got, want)
+		}
+		if got := netmodel.Sources6(r, c.ifaces, prev, addrs(c.named6...)); !slices.Equal(got, c.sources) {
+			t.Errorf("%s: Sources6 = %v; want %v", c.name, got, c.sources)
+		}
+	}
+}
+
+func TestTheRevisionFollowsStableAddresses(t *testing.T) {
+	r := netmodel.Rules{DocumentationGlobal: true}
+	facts := func(public4 string, class6 netmodel.Class6, addrs ...string) netmodel.NetworkFacts {
+		return netmodel.NetworkFacts{
+			Watched:    true,
+			Interfaces: []netmodel.Iface{flagged("eth0", false, addrs...)},
+			Egress:     netmodel.Egress{Iface: "eth0"},
+			STUN:       stun(public4 + ":40000"),
+			Class6:     class6,
+		}
+	}
+	unknown := r.Summary(facts("203.0.113.9", netmodel.Global6, "192.168.1.20/24", "2001:db8:1::20/64"))
+	known := r.Summary(facts("203.0.113.9", netmodel.Global6, "192.168.1.20/24", "2001:db8:1::20/64 stable", "2001:db8:1::abcd/64 temporary"))
 	for _, c := range []struct {
 		name string
+		base netmodel.Summary
 		f    netmodel.NetworkFacts
 		same bool
 	}{
-		{"a rotated address inside the /64", facts("203.0.113.9", "192.168.1.21/24", "2001:db8:1::99/64"), true},
-		{"a new Public4", facts("203.0.113.10", "192.168.1.20/24", "2001:db8:1::20/64"), false},
-		{"a new /64", facts("203.0.113.9", "192.168.1.20/24", "2001:db8:2::20/64"), false},
-		{"a new class", facts("203.0.113.9", "203.0.113.9/24", "2001:db8:1::20/64"), false},
+		{"Unknown flags: a rotated address inside the /64", unknown, facts("203.0.113.9", netmodel.Global6, "192.168.1.21/24", "2001:db8:1::99/64"), true},
+		{"Unknown flags: a new Public4", unknown, facts("203.0.113.10", netmodel.Global6, "192.168.1.20/24", "2001:db8:1::20/64"), false},
+		{"Unknown flags: a new /64", unknown, facts("203.0.113.9", netmodel.Global6, "192.168.1.20/24", "2001:db8:2::20/64"), false},
+		{"Unknown flags: a new class", unknown, facts("203.0.113.9", netmodel.Global6, "203.0.113.9/24", "2001:db8:1::20/64"), false},
+		{"Unknown flags: a new class6", unknown, facts("203.0.113.9", netmodel.NPTv6, "192.168.1.20/24", "2001:db8:1::20/64"), false},
+		{"a temporary address swapped", known, facts("203.0.113.9", netmodel.Global6, "192.168.1.20/24", "2001:db8:1::20/64 stable", "2001:db8:1::beef/64 temporary"), true},
+		{"a new stable address in a held /64", known, facts("203.0.113.9", netmodel.Global6, "192.168.1.20/24", "2001:db8:1::20/64 stable", "2001:db8:1::30/64 stable", "2001:db8:1::abcd/64 temporary"), false},
+		{"a new stable address in a new /64", known, facts("203.0.113.9", netmodel.Global6, "192.168.1.20/24", "2001:db8:1::20/64 stable", "2001:db8:2::20/64 stable", "2001:db8:1::abcd/64 temporary"), false},
+		{"the stable address deprecated", known, facts("203.0.113.9", netmodel.Global6, "192.168.1.20/24", "2001:db8:1::20/64 deprecated", "2001:db8:1::abcd/64 temporary"), false},
+		{"a new class6", known, facts("203.0.113.9", netmodel.NAT66Upstream, "192.168.1.20/24", "2001:db8:1::20/64 stable", "2001:db8:1::abcd/64 temporary"), false},
 	} {
-		if got := r.Summary(c.f).Revision == base.Revision; got != c.same {
+		if got := r.Summary(c.f).Revision == c.base.Revision; got != c.same {
 			t.Errorf("%s: same revision = %v; want %v", c.name, got, c.same)
 		}
 	}
