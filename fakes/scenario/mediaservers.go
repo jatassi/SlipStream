@@ -59,6 +59,12 @@ type MediaServer struct {
 	Published []string `yaml:"published,omitempty"`
 	// Mapping is where Plex's own check of its public address left it.
 	Mapping string `jsonschema:"enum=mapped,enum=failed,enum=pending" yaml:"mapping,omitempty"`
+	// IPv6 off turns off Plex's Enable server support for IPv6, which is on
+	// by default.
+	IPv6 string `jsonschema:"enum=off" yaml:"ipv6,omitempty"`
+	// PlexPass off signs Plex in to an account without Plex Pass, as the
+	// plextv-plex-pass cue does later.
+	PlexPass string `jsonschema:"enum=off" yaml:"plex_pass,omitempty"`
 	// Plays are what the world plays through the server once it is added,
 	// every entry at once, then stops.
 	Plays []ServerPlay `yaml:"plays,omitempty"`
@@ -132,6 +138,9 @@ type MediaServerRoot struct {
 	// one library share it.
 	Library string `yaml:"library,omitempty"`
 }
+
+// HasPlexPass is whether m's account has Plex Pass.
+func (m MediaServer) HasPlexPass() bool { return m.PlexPass != "off" }
 
 // MediaServerKinds are the kinds a Scenario's server names.
 var MediaServerKinds = []string{"plex", "jellyfin", "emby"}
@@ -280,8 +289,8 @@ func (s Scenario) checkPlays(add func(format string, args ...any), m MediaServer
 
 // checkPublishing checks where m runs and what it publishes.
 func (s Scenario) checkPublishing(add func(format string, args ...any), m MediaServerAt) {
-	if m.Kind != "plex" && (len(m.Custom) > 0 || m.Mapping != "") {
-		add("media server %s sets custom or mapping, which only Plex takes", m.Name)
+	if m.Kind != "plex" && (len(m.Custom) > 0 || m.Mapping != "" || m.IPv6 != "" || m.PlexPass != "") {
+		add("media server %s sets custom, mapping, ipv6 or plex_pass, which only Plex takes", m.Name)
 	}
 	if m.RunsOn != "" && !slices.ContainsFunc(s.Nodes, func(n Node) bool { return n.Name == m.RunsOn }) {
 		add("media server %s runs on %s, which isn't a Node", m.Name, m.RunsOn)
