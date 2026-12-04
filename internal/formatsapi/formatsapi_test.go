@@ -15,6 +15,7 @@ import (
 	"github.com/jatassi/slipstream/internal/api/ownertest"
 	"github.com/jatassi/slipstream/internal/contenttype/contenttypetest"
 	"github.com/jatassi/slipstream/internal/conversions"
+	"github.com/jatassi/slipstream/internal/converting"
 	"github.com/jatassi/slipstream/internal/downloadclients"
 	"github.com/jatassi/slipstream/internal/files"
 	"github.com/jatassi/slipstream/internal/formats"
@@ -29,6 +30,8 @@ import (
 	"github.com/jatassi/slipstream/internal/moves"
 	"github.com/jatassi/slipstream/internal/naming"
 	"github.com/jatassi/slipstream/internal/nodes"
+	"github.com/jatassi/slipstream/internal/nodes/nodestest"
+	cv1 "github.com/jatassi/slipstream/internal/pb/slipstream/converting/v1"
 	"github.com/jatassi/slipstream/internal/release"
 	"github.com/jatassi/slipstream/internal/role"
 	"github.com/jatassi/slipstream/internal/roots"
@@ -83,8 +86,8 @@ type served struct {
 func serve(t *testing.T) *served {
 	t.Helper()
 	ctx := t.Context()
-	lib := storagetest.Library(t, secret.Schema(), identity.Schema(), nodes.Schema(), works.Schema(), targets.Schema(), roots.Schema(),
-		downloadclients.Schema(), grabs.Schema(), indexers.Schema(), files.Schema(), naming.Schema(), transfers.LibrarySchema())
+	lib := storagetest.Library(t, secret.Schema(), identity.Schema(), nodes.Schema(), role.LibrarySchema(), works.Schema(), targets.Schema(), roots.Schema(),
+		downloadclients.Schema(), grabs.Schema(), indexers.Schema(), files.Schema(), naming.Schema(), conversions.Schema(), transfers.LibrarySchema())
 	fx := contenttypetest.New()
 	w, err := works.Open(ctx, works.Config{
 		Library: lib, Catalogs: map[works.TypeID]works.Catalog{contenttypetest.ID: fx}, Source: fx.Source(), Artwork: fx,
@@ -110,9 +113,23 @@ func serve(t *testing.T) *served {
 		Terms: map[works.TypeID]indexers.Facet{contenttypetest.ID: claims{w}}, Names: map[works.TypeID]release.Names{contenttypetest.ID: dated{}},
 		Timings: grabs.DefaultTimings(), Today: time.Now, Log: slog.New(slog.DiscardHandler), History: grabstest.History(),
 	})
+	runs := converting.Def.Serve(
+		func(context.Context, storage.Reader[storage.Library], role.NodeID) (*cv1.Intent, error) {
+			return &cv1.Intent{}, nil
+		},
+		func(context.Context, *storage.Tx[storage.Library], role.NodeID, *cv1.Result) error { return nil },
+	)
+	roster, err := nodes.Open(ctx, nodes.Config{Library: lib, Name: "home", Owners: nodestest.Unowned(), Served: []role.Served{runs}, Log: slog.New(slog.DiscardHandler)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	converts := conversions.New(conversions.Config{
+		Library: lib, Files: shelf, Moves: moves.FilesHooks{}, Board: roster.Board,
+		Control: func() *role.Control[*cv1.Intent, *cv1.Facts, *cv1.Result] { return runs },
+	})
 	s := &served{Owner: ownertest.Serve(t, lib, func(r *api.Router) {
-		targetsapi.Routes(r, goals{svc, shelf, g, conversions.New(conversions.Config{Library: lib, Moves: moves.FilesHooks{}})})
-		formatsapi.Routes(r, goals{svc, shelf, g, conversions.New(conversions.Config{Library: lib, Moves: moves.FilesHooks{}})})
+		targetsapi.Routes(r, goals{svc, shelf, g, converts})
+		formatsapi.Routes(r, goals{svc, shelf, g, converts})
 	})}
 	_, body := s.Call(t, http.MethodGet, "/api/v1/targets", "")
 	s.starter = ownertest.FirstID(body)

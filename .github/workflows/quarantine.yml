@@ -81,7 +81,9 @@ jobs:
         run: brew install --cask mkvtoolnix-app
       - name: Install MKVToolNix
         if: runner.os == 'Windows'
-        run: choco install mkvtoolnix -y --no-progress
+        run: |
+          choco install mkvtoolnix -y --no-progress
+          echo "C:\Program Files\MKVToolNix" >> "$GITHUB_PATH"
       # On a Linux runner the tier installs the browsers' system libraries,
       # which Playwright's container would otherwise ship.
       - name: Run the quarantined tests
