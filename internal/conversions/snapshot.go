@@ -98,18 +98,16 @@ func (c *Conversions) snapshot(ctx context.Context, r storage.Reader[storage.Lib
 	return s, nil
 }
 
-// made is the source and Target settings row converts, false once either
-// is gone.
-func (s *snap) made(row Row) (files.Located, encode.Settings, bool) {
-	if row.SourceFile == nil || row.Target == nil {
-		return files.Located{}, encode.Settings{}, false
+// aim is what row makes, false once its Target is gone.
+func (s *snap) aim(row Row) (aim, bool) { return aimIn(s.goals, row) }
+
+// source is row's source file, false once it is gone.
+func (s *snap) source(row Row) (files.Located, bool) {
+	if row.SourceFile == nil {
+		return files.Located{}, false
 	}
 	src, ok := s.srcs[*row.SourceFile]
-	t, has := s.goals[*row.Target]
-	if !ok || !has || t.Conversion == nil {
-		return files.Located{}, encode.Settings{}, false
-	}
-	return src, t.Conversion.Settings, true
+	return src, ok
 }
 
 func (c *Conversions) jobOf(ctx context.Context, r storage.Reader[storage.Library], s *snap, row Row, rooms map[roots.ID]int64) (plan.Job, error) {
@@ -120,16 +118,15 @@ func (c *Conversions) jobOf(ctx context.Context, r storage.Reader[storage.Librar
 	for _, n := range row.Exclude {
 		j.Exclude[n] = true
 	}
-	src, settings, ok := s.made(row)
-	if !ok {
+	src, ok := s.source(row)
+	a, has := s.aim(row)
+	if !ok || !has {
 		return j, nil
 	}
-	t := s.goals[*row.Target]
-	w, h := encode.Out(src.Media, settings)
-	j.Target, j.RunOn = t.ID.UUID, t.Conversion.RunOn
-	j.Key = encode.Key{Shape: settings.Shape(), Class: encode.ClassOf(src.Media)}
+	j.Target, j.RunOn = a.target().ID.UUID, a.runOn()
+	j.Key = a.key(src)
 	j.Source, j.SourceNode, j.SourceBytes = src.ID.UUID, src.Node, src.Size
-	j.OutBytes, j.Length, j.OutPixels = encode.Bytes(src.Media, settings), src.Media.Duration, w*h
+	j.OutBytes, j.Length, j.OutPixels = a.outBytes(src), src.Media.Duration, a.outPixels(src)
 	j.Root, j.RootNode = src.Root.UUID, src.Node
 	room, ok := rooms[src.Root]
 	if !ok {

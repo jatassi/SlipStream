@@ -8,7 +8,6 @@ import (
 
 	"github.com/jatassi/slipstream/internal/conversions/internal/db"
 	"github.com/jatassi/slipstream/internal/conversions/internal/plan"
-	"github.com/jatassi/slipstream/internal/encode"
 	"github.com/jatassi/slipstream/internal/jobs"
 	"github.com/jatassi/slipstream/internal/role"
 	"github.com/jatassi/slipstream/internal/storage"
@@ -184,11 +183,12 @@ func (c *Conversions) unfit(ctx context.Context, tx *storage.Tx[storage.Library]
 			continue
 		}
 		row := s.rows[ID{UUID: j.ID}]
-		src, settings, ok := s.made(row)
-		if !ok {
+		src, ok := s.source(row)
+		a, has := s.aim(row)
+		if !ok || !has {
 			continue
 		}
-		u := encode.Fits(settings, src.Media, encode.Keep{}, "")
+		u := a.unfit(src)
 		if u == nil {
 			continue
 		}

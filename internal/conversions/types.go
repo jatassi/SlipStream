@@ -11,6 +11,7 @@ import (
 	"github.com/jatassi/slipstream/internal/media"
 	"github.com/jatassi/slipstream/internal/role"
 	"github.com/jatassi/slipstream/internal/roots"
+	"github.com/jatassi/slipstream/internal/storage"
 	"github.com/jatassi/slipstream/internal/targets"
 	"github.com/jatassi/slipstream/internal/works"
 )
@@ -49,6 +50,7 @@ const (
 // Row is one Conversion: a source file made into one Target's file.
 type Row struct {
 	ID         ID
+	Action     Action
 	Work       works.WorkID
 	Type       works.TypeID
 	Items      []works.ItemID
@@ -79,6 +81,9 @@ type Row struct {
 	// unfinished.
 	FinishedAt *time.Time
 	Output     *files.ID
+	// Grab is the Grab an adjustment's file landed from, zero once it is
+	// gone.
+	Grab storage.UUID
 }
 
 // Snapshot is the names a row shows once its links are gone.

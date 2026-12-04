@@ -8,12 +8,10 @@ import (
 
 	"github.com/jatassi/slipstream/internal/conversions/internal/db"
 	"github.com/jatassi/slipstream/internal/converting"
-	"github.com/jatassi/slipstream/internal/encode"
 	"github.com/jatassi/slipstream/internal/files"
 	"github.com/jatassi/slipstream/internal/media"
 	"github.com/jatassi/slipstream/internal/storage"
 	"github.com/jatassi/slipstream/internal/storing"
-	"github.com/jatassi/slipstream/internal/targets"
 	"github.com/jatassi/slipstream/internal/transfers"
 )
 
@@ -75,7 +73,7 @@ func earliest(a, b time.Time) time.Time {
 // probe couldn't run, such as while the root's Node is away.
 func (c *Conversions) check(ctx context.Context, row Row) (bool, error) {
 	var src files.Located
-	var t targets.Target
+	var a aim
 	var rel storing.Rel
 	err := c.cfg.Library.Write(ctx, func(ctx context.Context, tx *storage.Tx[storage.Library]) error {
 		m, err := c.moveOf(ctx, tx, row.ID)
@@ -85,17 +83,11 @@ func (c *Conversions) check(ctx context.Context, row Row) (bool, error) {
 		if src, err = m.source(ctx); err != nil {
 			return err
 		}
-		made, err := m.target(ctx)
-		if err != nil {
+		if a, err = m.aim(ctx); err != nil {
 			return err
 		}
-		goals, err := goalsOf(ctx, tx)
-		if err != nil {
-			return err
-		}
-		t = goals[*row.Target]
 		if src.Node == *row.Node {
-			rel = holdingRel(row.ID, row.Attempt, made.Settings.Container)
+			rel = holdingRel(row.ID, row.Attempt, a.ext())
 			return nil
 		}
 		id, err := m.outputTransfer(ctx, 0)
@@ -115,7 +107,7 @@ func (c *Conversions) check(ctx context.Context, row Row) (bool, error) {
 	}
 	code := CodeStreams
 	if unreadable == nil {
-		code = verdict(src, t, out, c.cfg.Run.LengthTolerance)
+		code = verdict(a, src, out, c.cfg.Run.LengthTolerance)
 	}
 	err = c.cfg.Library.Write(ctx, func(ctx context.Context, tx *storage.Tx[storage.Library]) error {
 		return c.advance(ctx, tx, row.ID, Event{
@@ -125,26 +117,15 @@ func (c *Conversions) check(ctx context.Context, row Row) (bool, error) {
 	return true, err
 }
 
-// verdict is the root-side check of out, made from src for t: a length
-// within tol and the streams the settings promise are a run fault's to
-// miss, and a file t refuses is a source fault. "" passes.
-func verdict(src files.Located, t targets.Target, out media.Record, tol converting.Tolerance) Code {
-	s := t.Conversion.Settings
+// verdict is the root-side check of out, made from src for a: a length
+// within tol is a run fault's to miss, and the rest is a's. "" passes.
+func verdict(a aim, src files.Located, out media.Record, tol converting.Tolerance) Code {
 	diff := out.Duration - src.Media.Duration
 	if diff < 0 {
 		diff = -diff
 	}
-	switch {
-	case diff > tol.Of(src.Media.Duration):
+	if diff > tol.Of(src.Media.Duration) {
 		return CodeShortOutput
-	case out.Codec == "",
-		!encode.CopiesVideo(src.Media, s) && out.Codec != string(s.Codec),
-		len(src.Media.Audio) > 0 && len(out.Audio) == 0:
-		return CodeStreams
 	}
-	made := encode.Rewrite(src.Read, out, encode.CopiesVideo(src.Media, s))
-	if !targets.Judge(t, targets.Scored{Facts: made.Facts}, nil).Meets() {
-		return CodeRefused
-	}
-	return ""
+	return a.verdict(src, out)
 }

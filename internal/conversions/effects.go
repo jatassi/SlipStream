@@ -8,7 +8,6 @@ import (
 
 	"github.com/jatassi/slipstream/internal/conversions/internal/db"
 	"github.com/jatassi/slipstream/internal/conversions/internal/order"
-	"github.com/jatassi/slipstream/internal/encode"
 	"github.com/jatassi/slipstream/internal/role"
 	"github.com/jatassi/slipstream/internal/transfers"
 	"github.com/jatassi/slipstream/internal/transfers/source"
@@ -93,7 +92,7 @@ func unpinned(_ context.Context, m *move) error {
 }
 
 func started(ctx context.Context, m *move) error {
-	t, err := m.target(ctx)
+	a, err := m.aim(ctx)
 	if err != nil {
 		return err
 	}
@@ -101,7 +100,7 @@ func started(ctx context.Context, m *move) error {
 		at := m.now
 		m.row.StartedAt = &at
 	}
-	m.row.Version = t.Version
+	m.row.Version = a.version()
 	return nil
 }
 
@@ -137,15 +136,15 @@ func returnOutput(ctx context.Context, m *move) error {
 }
 
 func (m *move) outputTransfer(ctx context.Context, size int64) (transfers.ID, error) {
-	t, err := m.target(ctx)
+	a, err := m.aim(ctx)
 	if err != nil {
 		return transfers.ID{}, err
 	}
-	c := t.Settings.Container
+	ext := a.ext()
 	id, err := m.c.cfg.Transfers.Want(ctx, m.tx, transfers.Request{
 		Purpose: transfers.Conversion, Job: outputJob(m.row.ID, m.row.Attempt), Source: *m.row.Node,
 		Destination: transfers.Root{ID: *m.row.Root}, Priority: transfers.Low,
-		Files: []transfers.FileRequest{{Name: outputName(m.row.ID, m.row.Attempt, c), Source: source.Scratch{Name: scratchOutput(m.row.ID, m.row.Attempt, c)}, Size: size}},
+		Files: []transfers.FileRequest{{Name: outputName(m.row.ID, m.row.Attempt, ext), Source: source.Scratch{Name: scratchOutput(m.row.ID, m.row.Attempt, ext)}, Size: size}},
 	})
 	if err != nil {
 		return transfers.ID{}, fmt.Errorf("return the output: %w", err)
@@ -191,13 +190,14 @@ func faultTo(ctx context.Context, m *move) (Stage, error) {
 // othersCan is whether a Node besides tried holds the Converting Role and
 // hasn't lapsed, within the Target's Run on.
 func (m *move) othersCan(ctx context.Context, tried []role.NodeID) (bool, error) {
-	t, err := m.target(ctx)
+	a, err := m.aim(ctx)
 	if err != nil {
 		return false, err
 	}
+	on := a.runOn()
 	holders := m.c.cfg.Board().Who(role.Converting)
 	for _, n := range holders.Holding() {
-		if !nodeIn(tried, n) && !holders.Lapsed(n) && (t.RunOn == nil || *t.RunOn == n) {
+		if !nodeIn(tried, n) && !holders.Lapsed(n) && (on == nil || *on == n) {
 			return true, nil
 		}
 	}
@@ -351,28 +351,15 @@ func retried(ctx context.Context, m *move) error {
 	return nil
 }
 
-// moveSpeed moves the proof's speed toward this run's, measured over its
-// attempt and scaled to 1080p.
-func moveSpeed(ctx context.Context, m *move) error {
-	src, err := m.source(ctx)
+// learn has the aim learn from this run, measured over its attempt.
+func learn(ctx context.Context, m *move) error {
+	a, err := m.aim(ctx)
 	if err != nil {
 		return err
 	}
-	t, err := m.target(ctx)
+	at, err := m.attempt(ctx, m.row.Attempt)
 	if err != nil {
 		return err
 	}
-	a, err := m.attempt(ctx, m.row.Attempt)
-	if err != nil {
-		return err
-	}
-	took := m.now.Sub(a.Started)
-	key := encode.Key{Shape: t.Settings.Shape(), Class: encode.ClassOf(src.Media)}
-	p, ok, err := m.proof(ctx, *m.row.Node, key)
-	if err != nil || !ok || took <= 0 || src.Media.Duration <= 0 {
-		return err
-	}
-	w, h := encode.Out(src.Media, t.Settings)
-	measured := src.Media.Duration.Seconds() * float64(w*h) / (took.Seconds() * 1920 * 1080)
-	return m.setSpeed(ctx, *m.row.Node, key, p+m.c.cfg.Run.SpeedWeight*(measured-p))
+	return a.learn(ctx, m, m.now.Sub(at.Started))
 }

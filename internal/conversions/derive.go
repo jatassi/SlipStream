@@ -9,7 +9,6 @@ import (
 	"time"
 
 	"github.com/jatassi/slipstream/internal/conversions/internal/db"
-	"github.com/jatassi/slipstream/internal/encode"
 	"github.com/jatassi/slipstream/internal/files"
 	cv1 "github.com/jatassi/slipstream/internal/pb/slipstream/converting/v1"
 	"github.com/jatassi/slipstream/internal/role"
@@ -74,26 +73,26 @@ func (c *Conversions) derive(ctx context.Context, r storage.Reader[storage.Libra
 // intentOf adds row's scratch names to in's keep, and is its job while it
 // is ready, running or paused, with whether it can pause.
 func (c *Conversions) intentOf(ctx context.Context, r storage.Reader[storage.Library], in *cv1.Intent, row Row, goals map[targets.TargetID]targets.Target, node role.NodeID) (*cv1.Job, bool, error) {
-	if row.SourceFile == nil || row.Target == nil || goals[*row.Target].Conversion == nil {
+	a, ok := aimIn(goals, row)
+	if row.SourceFile == nil || !ok {
 		return nil, true, nil
 	}
 	src, err := c.cfg.Files.Located(ctx, r, *row.SourceFile)
 	if err != nil {
 		return nil, false, fmt.Errorf("read a source file: %w", err)
 	}
-	s := goals[*row.Target].Conversion.Settings
 	remote := src.Node != node
 	if remote && row.Stage != StageReturning {
 		in.Keep = appendNew(in.Keep, scratchSource(src))
 	}
 	if remote && row.Stage != StageCopying {
-		in.Keep = appendNew(in.Keep, scratchOutput(row.ID, row.Attempt, s.Container))
+		in.Keep = appendNew(in.Keep, scratchOutput(row.ID, row.Attempt, a.ext()))
 	}
 	stage, ok := stageOf[row.Stage]
 	if !ok {
 		return nil, true, nil
 	}
-	j, proof, err := jobOf(ctx, db.New(r), row, src, s, remote)
+	j, proof, err := jobOf(ctx, db.New(r), row, src, a, remote)
 	if err != nil {
 		return nil, false, err
 	}
@@ -101,36 +100,33 @@ func (c *Conversions) intentOf(ctx context.Context, r storage.Reader[storage.Lib
 	return j, row.Stage == StageReady || proof.Pauses, nil
 }
 
-func jobOf(ctx context.Context, q *db.Queries, row Row, src files.Located, s encode.Settings, remote bool) (*cv1.Job, db.ConversionsProof, error) {
+func jobOf(ctx context.Context, q *db.Queries, row Row, src files.Located, a aim, remote bool) (*cv1.Job, db.ConversionsProof, error) {
 	record, err := json.Marshal(src.Media)
 	if err != nil {
 		return nil, db.ConversionsProof{}, fmt.Errorf("encode the source's record: %w", err)
 	}
-	a, err := q.GetAttempt(ctx, db.GetAttemptParams{ConversionID: row.ID, N: int64(row.Attempt)})
+	at, err := q.GetAttempt(ctx, db.GetAttemptParams{ConversionID: row.ID, N: int64(row.Attempt)})
 	if err != nil {
 		return nil, db.ConversionsProof{}, fmt.Errorf("read the Conversion's attempt: %w", err)
 	}
-	k := encode.Key{Shape: s.Shape(), Class: encode.ClassOf(src.Media)}
+	k := a.key(src)
 	proof, err := q.GetProof(ctx, db.GetProofParams{NodeID: *row.Node, Shape: k.Shape.String(), Class: string(k.Class)})
 	if err != nil && !errors.Is(err, storage.ErrNoRows) {
 		return nil, db.ConversionsProof{}, fmt.Errorf("read the Conversion's proof: %w", err)
 	}
 	j := &cv1.Job{
 		ConversionId: row.ID.Bytes(), Attempt: uint32(row.Attempt), //nolint:gosec // attempts count up from 1
-		Settings: &cv1.Settings{
-			Codec: string(s.Codec), MaxHeight: uint32(s.MaxHeight), Kbps: uint32(s.Kbps), Depth: uint32(s.Depth), Range: string(s.Range), //nolint:gosec // encode.Parse bounds every number
-			KeepDv: s.KeepDV, Curve: string(s.Curve), Audio: string(s.Audio), DropCommentary: s.DropCommentary, Container: string(s.Container),
-		},
 		Source:   &cv1.Source{Record: record},
-		Pipeline: &cv1.Pipeline{Path: a.Path, Api: a.Api},
+		Pipeline: &cv1.Pipeline{Path: at.Path, Api: at.Api},
 		Device:   proof.Device,
 	}
+	a.job(src, j)
 	if remote {
 		j.Input = &cv1.Job_Scratch{Scratch: scratchSource(src)}
-		j.Output = &cv1.Job_ScratchOut{ScratchOut: scratchOutput(row.ID, row.Attempt, s.Container)}
+		j.Output = &cv1.Job_ScratchOut{ScratchOut: scratchOutput(row.ID, row.Attempt, a.ext())}
 	} else {
 		j.Input = &cv1.Job_Library{Library: &cv1.LibraryPath{RootId: src.Root.Bytes(), Rel: src.Rel.String()}}
-		j.Output = &cv1.Job_Holding{Holding: &cv1.LibraryPath{RootId: src.Root.Bytes(), Rel: holdingRel(row.ID, row.Attempt, s.Container).String()}}
+		j.Output = &cv1.Job_Holding{Holding: &cv1.LibraryPath{RootId: src.Root.Bytes(), Rel: holdingRel(row.ID, row.Attempt, a.ext()).String()}}
 	}
 	return j, proof, nil
 }

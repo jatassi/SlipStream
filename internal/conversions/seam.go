@@ -79,7 +79,7 @@ func (Seam) Holding(ctx context.Context, r storage.Reader[storage.Library]) (map
 		if out[row.RootID] == nil {
 			out[row.RootID] = map[string]bool{}
 		}
-		name := holdingRel(row.ID, int(row.Attempt), t.Conversion.Settings.Container).String()
+		name := holdingRel(row.ID, int(row.Attempt), string(t.Conversion.Settings.Container)).String()
 		out[row.RootID][name], out[row.RootID][name+".part"] = true, true
 	}
 	return out, nil

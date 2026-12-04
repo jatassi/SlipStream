@@ -13,7 +13,6 @@ import (
 	"github.com/jatassi/slipstream/internal/files"
 	"github.com/jatassi/slipstream/internal/role"
 	"github.com/jatassi/slipstream/internal/storage"
-	"github.com/jatassi/slipstream/internal/targets"
 )
 
 // move is one transition in flight: the row as read, the row as it will
@@ -33,13 +32,7 @@ type move struct {
 	// failedOn names the Nodes the counted attempts failed on.
 	failedOn []string
 	src      *files.Located
-	conv     *made
-}
-
-// made is the Target a Conversion makes a file for, as its effects read it.
-type made struct {
-	Name string
-	targets.Conversion
+	aimed    aim
 }
 
 // advance moves Conversion id by ev along the stage table, in tx. An
@@ -126,29 +119,25 @@ func (m *move) source(ctx context.Context) (files.Located, error) {
 	return *m.src, nil
 }
 
-// target is the Target the Conversion makes a file for, read once per
-// move.
-func (m *move) target(ctx context.Context) (made, error) {
-	if m.conv == nil {
-		if m.row.Target == nil {
-			return made{}, errors.New("the Conversion's Target is gone")
-		}
-		all, err := targets.All(ctx, m.tx)
+// aim is what the Conversion makes, read once per move.
+func (m *move) aim(ctx context.Context) (aim, error) {
+	if m.aimed == nil {
+		goals, err := goalsOf(ctx, m.tx)
 		if err != nil {
-			return made{}, fmt.Errorf("read the Targets: %w", err)
+			return nil, err
 		}
-		i := slices.IndexFunc(all, func(t targets.Target) bool { return t.ID == *m.row.Target })
-		if i < 0 || all[i].Conversion == nil {
-			return made{}, errors.New("the Conversion's Target makes no files")
+		a, ok := aimIn(goals, m.row)
+		if !ok {
+			return nil, errors.New("the Conversion's Target makes no files")
 		}
-		m.conv = &made{Name: all[i].Name, Conversion: *all[i].Conversion}
+		m.aimed = a
 	}
-	return *m.conv, nil
+	return m.aimed, nil
 }
 
 func rowOf(d db.ConversionsConversion) (Row, error) {
 	r := Row{
-		ID: d.ID, Work: d.WorkID, Type: d.Type, Edition: d.Edition, Version: int(d.Version),
+		ID: d.ID, Action: ActionMake, Work: d.WorkID, Type: d.Type, Edition: d.Edition, Version: int(d.Version),
 		Lane: Lane(d.Lane), Position: order.Key(d.Position), Stage: Stage(d.Stage),
 		Attempt: int(d.Attempt), BudgetFrom: int(d.BudgetFrom), NotBefore: d.NotBefore.Time(),
 		QueuedAt: d.QueuedAt.Time(), StartedAt: timeOf(d.StartedAt), FinishedAt: timeOf(d.FinishedAt),
