@@ -32,6 +32,7 @@ import (
 	"github.com/jatassi/slipstream/internal/contenttype"
 	"github.com/jatassi/slipstream/internal/install"
 	"github.com/jatassi/slipstream/internal/joincode"
+	"github.com/jatassi/slipstream/internal/link"
 	"github.com/jatassi/slipstream/internal/media/mediatest"
 	"github.com/jatassi/slipstream/internal/media/speech/speechtest"
 	"github.com/jatassi/slipstream/internal/netfacts"
@@ -72,6 +73,26 @@ func Build(version string) Option { return func(o *options) { o.version = versio
 // WithProbe serves and holds roletest's Probe on every Node, assigned to
 // every Node beyond its Roles.
 func WithProbe() Option { return func(o *options) { o.probe = true } }
+
+// WithNames resolves each name to its address for every Node's dials, as
+// DNS would.
+func WithNames(names map[string]netip.Addr) Option {
+	return Edit(func(_ string, e *node.Env) { e.Net = named{e.Net, names} })
+}
+
+type named struct {
+	link.Network
+	names map[string]netip.Addr
+}
+
+func (n named) DialContext(ctx context.Context, network, address string) (net.Conn, error) {
+	if host, port, err := net.SplitHostPort(address); err == nil {
+		if a, ok := n.names[host]; ok {
+			address = net.JoinHostPort(a.String(), port)
+		}
+	}
+	return n.Network.DialContext(ctx, network, address)
+}
 
 // World is a launched Scenario. The test's cleanup stops every Node.
 type World struct {

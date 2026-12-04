@@ -23,6 +23,7 @@ import (
 	"mime"
 	"mime/multipart"
 	"net/http"
+	"net/netip"
 	"net/url"
 	"strconv"
 	"strings"
@@ -86,6 +87,10 @@ func endpoints(e *node.EndpointsBlock, at fake.Address) {
 	}{{&e.Notify.Telegram, "telegram"}, {&e.Notify.Pushover, "pushover"}, {&e.Notify.Pushbullet, "pushbullet"}, {&e.Notify.Ntfy, "ntfy"}} {
 		*p.to = endpoint.MustParseURL(at.URL(Prefix(p.id)))
 	}
+	// A Member's connection posts to the sink as it would to a provider's
+	// public host.
+	front := at.AddrPort.Addr()
+	e.Notifying.Public = []netip.Prefix{netip.PrefixFrom(front, front.BitLen())}
 }
 
 // Cue names, one of each per profile, each on until {"off": true}.
