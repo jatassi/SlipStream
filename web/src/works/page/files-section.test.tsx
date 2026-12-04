@@ -2,8 +2,10 @@ import { HttpResponse, http } from "msw";
 import { expect, test } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
+import type { ConversionsFileAdjust, FilesListedFile } from "../../api/gen/model";
 import { problem } from "../../test/handlers";
 import { orchardId } from "../../test/library";
+import { seedbox } from "../../test/nodes";
 import { renderApp } from "../../test/render-app";
 import { scannedFiles } from "../../test/scanned-files";
 import { workServer } from "../../test/work-server";
@@ -28,7 +30,7 @@ test("a probed file shows its video, audio, subtitles and duration under Details
   for (const line of [
     "x265 · 3840×2160 · 10-bit · Dolby Vision profile 8, HDR10",
     "TrueHD Atmos · 7.1 · English",
-    "DD · 5.1 · French",
+    "Dolby Digital · 5.1 · French",
     "English, French (forced)",
     "1 h 52 min",
   ]) {
@@ -99,4 +101,119 @@ test("a file back on disk can't be forgotten, and the toast says where it is", a
     .element(notifications())
     .toMatchTextContent(/^Failed.+The Quiet Orchard \(2021\) - 720p\.mkv/u);
   await expect.element(goneFiles()).toBeVisible();
+});
+
+const waitingFor = (adjust: Partial<ConversionsFileAdjust>): ConversionsFileAdjust => ({
+  conversionId: "0199e1f2-7a3b-7c4d-8e5f-00000000a001",
+  failure: null,
+  nodeId: null,
+  percent: null,
+  place: null,
+  start: null,
+  state: "waiting",
+  ...adjust,
+});
+
+const adjustStates = [
+  {
+    adjust: waitingFor({ place: 3, nodeId: seedbox.id }),
+    says: /waiting to be adjusted\. It's 3rd in line on seedbox\./u,
+    button: undefined,
+  },
+  {
+    adjust: waitingFor({ state: "adjusting", nodeId: seedbox.id, percent: 42 }),
+    says: /Adjusting this file on seedbox\./u,
+    button: undefined,
+  },
+  {
+    adjust: waitingFor({
+      state: "failed",
+      failure: { words: "The new file was 12 minutes shorter than the original." },
+    }),
+    says: /12 minutes shorter/u,
+    button: "Adjust",
+  },
+  {
+    adjust: waitingFor({ state: "canceled" }),
+    says: /because you canceled it/u,
+    button: "Adjust",
+  },
+  {
+    adjust: waitingFor({ state: "not_adjusted", conversionId: null }),
+    says: /isn't adjusted yet/u,
+    button: "Adjust",
+  },
+  {
+    adjust: waitingFor({ state: "older", conversionId: null }),
+    says: /adjusted before the latest changes/u,
+    button: "Adjust again",
+  },
+] as const;
+
+const withAdjust = (file: Partial<FilesListedFile>) => ({
+  ...scannedFiles,
+  files: scannedFiles.files.map((each, index) => (index === 0 ? { ...each, ...file } : each)),
+});
+
+test.each(adjustStates)(
+  "a file whose adjustment is $adjust.state says so, with $button where one can start",
+  async ({ adjust, says, button }) => {
+    const posted: string[] = [];
+    renderApp({
+      path: `/works/${orchardId}`,
+      handlers: [
+        http.post("*/api/v1/files/:fileId/adjust", ({ params }) => {
+          posted.push(String(params["fileId"]));
+          return HttpResponse.json({ conversionId: adjust.conversionId }, { status: 202 });
+        }),
+        ...workServer({ files: withAdjust({ adjust }) }).handlers,
+      ],
+    });
+    const row = files().getByRole("listitem").nth(0);
+    await expect.element(row).toMatchTextContent(says);
+    if (adjust.state === "adjusting") {
+      await expect
+        .element(row.getByRole("progressbar", { name: "Adjusting this file" }))
+        .toHaveAttribute("aria-valuenow", "42");
+    }
+    const adjusting = row.getByRole("button", { name: /^Adjust/u });
+    if (button === undefined) {
+      await expect.element(adjusting).not.toBeInTheDocument();
+      return;
+    }
+    await userEvent.click(row.getByRole("button", { name: new RegExp(`^${button} `, "u") }));
+    await expect.poll(() => posted).toEqual([scannedFiles.files[0]?.id]);
+  },
+);
+
+test("an adjusted file says what adjusting it changed and that it stays MKV", async () => {
+  renderApp({
+    path: `/works/${orchardId}`,
+    handlers: workServer({
+      files: withAdjust({
+        placedBy: "converted",
+        adjusted: {
+          version: 2,
+          older: false,
+          did: {
+            container: "mkv",
+            containerChanged: false,
+            droppedLanguages: ["fr"],
+            droppedCommentary: 2,
+            added: ["stereo"],
+            dolbyVision: false,
+            stays: ["truehd"],
+          },
+        },
+      }),
+    }).handlers,
+  });
+  const row = files().getByRole("listitem").nth(0);
+  await expect
+    .element(row)
+    .toMatchTextContent(
+      /Adjusted after download: French audio dropped, 2 commentary tracks dropped, stereo track added\.This file stays MKV and keeps its TrueHD audio\./u,
+    );
+  await userEvent.click(row.getByRole("button", { name: "Details" }));
+  await expect.element(row.getByText("SlipStream adjusted the downloaded file.")).toBeVisible();
 });
