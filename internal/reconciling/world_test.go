@@ -64,7 +64,9 @@ type world struct {
 	ended  int
 	forgot int
 	// onDisk is each save folder whose files every Node still has.
-	onDisk  map[string]bool
+	onDisk map[string]bool
+	// hangs makes every Look wait until its context ends.
+	hangs   bool
 	history *entrytest.Recorder
 }
 
@@ -144,7 +146,14 @@ func (w *world) start(ctx context.Context) {
 			defer w.mu.Unlock()
 			w.ended++
 		},
-		Look: func(_ context.Context, _ role.NodeID, folder string, files []dc.LookFile) ([]bool, error) {
+		Look: func(ctx context.Context, _ role.NodeID, folder string, files []dc.LookFile) ([]bool, error) {
+			w.mu.Lock()
+			hangs := w.hangs
+			w.mu.Unlock()
+			if hangs {
+				<-ctx.Done()
+				return nil, ctx.Err()
+			}
 			w.mu.Lock()
 			defer w.mu.Unlock()
 			out := make([]bool, len(files))

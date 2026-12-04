@@ -250,14 +250,12 @@ type Service struct {
 	scanned atomic.Bool
 	mu      sync.Mutex
 	// asked is each root whose scan Run started since it last turned
-	// Ready, and looked each review list torrent whose Node Run asked
-	// about its files, under mu.
-	asked  map[roots.ID]bool
-	looked map[downloadclients.ID]bool
+	// Ready, under mu.
+	asked map[roots.ID]bool
 }
 
 func New(cfg Config) *Service {
-	return &Service{cfg: cfg, wake: make(chan struct{}, 1), asked: map[roots.ID]bool{}, looked: map[downloadclients.ID]bool{}}
+	return &Service{cfg: cfg, wake: make(chan struct{}, 1), asked: map[roots.ID]bool{}}
 }
 
 var _ downloadclients.Keeps = (*Service)(nil)
@@ -372,7 +370,9 @@ func (s *Service) settle(ctx context.Context) (retry bool, err error) {
 			if err := s.scan(ctx); err != nil {
 				return retry, err
 			}
-			if err := s.look(ctx); err != nil {
+			looked, err := s.look(ctx)
+			retry = retry || looked
+			if err != nil {
 				return retry, err
 			}
 			return retry, s.tryEnd(ctx)
