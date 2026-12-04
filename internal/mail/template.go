@@ -19,8 +19,9 @@ var layoutFiles embed.FS
 // are <name>.html.tmpl and <name>.txt.tmpl. The text file defines
 // "subject" and "body", the HTML file "body", and either may define
 // "footer". Both call the layout's blocks: {{button "Label" .URL}} and
-// {{callout "text"}}. The HTML file may also call {{images .Images}},
-// which the text part leaves out.
+// {{callout "text"}}. The HTML file may also call {{images .Images}} and
+// {{template "inline" "content-id"}}, the picture of a Message's Inline
+// part, which the text part leaves out.
 type Template[D any] struct {
 	html *htmltemplate.Template
 	text *texttemplate.Template
@@ -62,7 +63,7 @@ func (t Template[D]) Render(to Address, data D) (Message, error) {
 // text part folds into one.
 var blankRuns = regexp.MustCompile(`\n(?:[ \t]*\n)+`)
 
-var htmlBlocks = htmltemplate.FuncMap{"button": htmlButton, "callout": htmlCallout, "images": htmlImages}
+var htmlBlocks = htmltemplate.FuncMap{"button": htmlButton, "callout": htmlCallout, "images": htmlImages, "cid": cid}
 
 var textBlocks = texttemplate.FuncMap{
 	"button":  func(label, link string) string { return label + ": " + link },
@@ -82,6 +83,17 @@ func htmlButton(label, link string) (htmltemplate.HTML, error) {
 		`<!--[if mso]><v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" href="` + h + `" style="height:44px;v-text-anchor:middle;width:240px;" arcsize="50%" stroke="f" fillcolor="#1d1d1f"><w:anchorlock/><center style="color:#ffffff;font-family:Helvetica,Arial,sans-serif;font-size:16px;font-weight:bold;">` + l + `</center></v:roundrect><![endif]-->` +
 		`<!--[if !mso]><!--><a href="` + h + `" target="_blank" style="display:inline-block;background-color:#1d1d1f;border-radius:22px;color:#ffffff;font-family:Helvetica,Arial,sans-serif;font-size:16px;font-weight:bold;line-height:44px;padding:0 28px;text-decoration:none;">` + l + `</a><!--<![endif]-->` +
 		`</td></tr></table>`), nil
+}
+
+type Button struct {
+	Label string
+	URL   string
+}
+
+// cid is the URL of the Inline part with Content-ID id, which html/template
+// would otherwise refuse as an unsafe scheme.
+func cid(id string) htmltemplate.URL {
+	return htmltemplate.URL("cid:" + url.PathEscape(id)) //nolint:gosec // the id is escaped
 }
 
 func htmlCallout(text string) htmltemplate.HTML {
