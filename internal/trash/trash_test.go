@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -90,24 +91,29 @@ func TestQualitiesReadAsTheParserReadsThem(t *testing.T) {
 	}
 	s := bundled(t)
 	for _, app := range trash.Apps() {
-		for _, p := range s.Guide(app).QualityProfiles {
-			for _, it := range p.Items {
-				for _, name := range it.Qualities {
-					want, ok := differ[name]
-					if !ok {
-						want, ok = byName[name]
-					}
-					if name == "Unknown" {
-						ok = false
-					}
-					got, gotOK := trash.QualityOf(app, name)
-					if got != want || gotOK != ok {
-						t.Errorf("%s %s reads as %v, %t, want %v, %t", app, name, got, gotOK, want, ok)
-					}
-				}
+		for _, name := range qualityNames(s.Guide(app)) {
+			want, ok := differ[name]
+			if !ok {
+				want, ok = byName[name]
+			}
+			ok = ok && name != "Unknown"
+			got, gotOK := trash.QualityOf(app, name)
+			if got != want || gotOK != ok {
+				t.Errorf("%s %s reads as %v, %t, want %v, %t", app, name, got, gotOK, want, ok)
 			}
 		}
 	}
+}
+
+func qualityNames(g *trash.Guide) []string {
+	var names []string
+	for _, p := range g.QualityProfiles {
+		for _, it := range p.Items {
+			names = append(names, it.Qualities...)
+		}
+	}
+	slices.Sort(names)
+	return slices.Compact(names)
 }
 
 func TestHDBlurayWEB(t *testing.T) {
@@ -311,46 +317,54 @@ func TestEveryOfferedQualityProfileBecomesATarget(t *testing.T) {
 	s := bundled(t)
 	for _, app := range trash.Apps() {
 		g := s.Guide(app)
-		for _, gr := range g.Groups {
-			for _, f := range gr.Formats {
-				if _, ok := g.Formats[f.TrashID]; !ok {
-					t.Errorf("%s group %s names the format %s, which isn't in the snapshot", app, gr.Name, f.TrashID)
-				}
-			}
-			for _, id := range gr.Include {
-				if _, ok := g.QualityProfiles[id]; !ok {
-					t.Errorf("%s group %s includes the quality profile %s, which isn't in the snapshot", app, gr.Name, id)
-				}
-			}
-		}
+		checkGroupReferences(t, app, g)
 		profiles := offered(g)
 		if len(profiles) == 0 {
 			t.Fatalf("%s offers no quality profile", app)
 		}
 		for id, p := range profiles {
-			t.Run(string(app)+"/"+p.Name, func(t *testing.T) {
-				for _, f := range p.FormatItems {
-					if _, ok := g.Formats[f]; !ok {
-						t.Errorf("formatItems names %s, which isn't in the snapshot", f)
-					}
-				}
-				got, err := g.Target(id, everything(g, id))
-				if err != nil {
-					t.Fatal(err)
-				}
-				target, err := targets.NewTarget(got.Spec)
-				if err != nil {
-					t.Fatalf("NewTarget refuses it: %v", err)
-				}
-				if back := trash.TargetFields(target.Spec(), got.Scores); !equalFields(back, got.Fields()) {
-					t.Errorf("read back, its fields are\n%s\nwant\n%s", fieldsText(back), fieldsText(got.Fields()))
-				}
-				for _, f := range got.Formats {
-					if err := formats.Check(f.Format, formats.Timings{}); err != nil {
-						t.Errorf("format %s: %v", f.Format.Name, err)
-					}
-				}
-			})
+			t.Run(string(app)+"/"+p.Name, func(t *testing.T) { checkTarget(t, g, id) })
+		}
+	}
+}
+
+func checkGroupReferences(t *testing.T, app trash.App, g *trash.Guide) {
+	t.Helper()
+	for _, gr := range g.Groups {
+		for _, f := range gr.Formats {
+			if _, ok := g.Formats[f.TrashID]; !ok {
+				t.Errorf("%s group %s names the format %s, which isn't in the snapshot", app, gr.Name, f.TrashID)
+			}
+		}
+		for _, id := range gr.Include {
+			if _, ok := g.QualityProfiles[id]; !ok {
+				t.Errorf("%s group %s includes the quality profile %s, which isn't in the snapshot", app, gr.Name, id)
+			}
+		}
+	}
+}
+
+func checkTarget(t *testing.T, g *trash.Guide, id string) {
+	t.Helper()
+	for _, f := range g.QualityProfiles[id].FormatItems {
+		if _, ok := g.Formats[f]; !ok {
+			t.Errorf("formatItems names %s, which isn't in the snapshot", f)
+		}
+	}
+	got, err := g.Target(id, everything(g, id))
+	if err != nil {
+		t.Fatal(err)
+	}
+	target, err := targets.NewTarget(got.Spec)
+	if err != nil {
+		t.Fatalf("NewTarget refuses it: %v", err)
+	}
+	if back := trash.TargetFields(target.Spec(), got.Scores); !equalFields(back, got.Fields()) {
+		t.Errorf("read back, its fields are\n%s\nwant\n%s", fieldsText(back), fieldsText(got.Fields()))
+	}
+	for _, f := range got.Formats {
+		if err := formats.Check(f.Format, formats.Timings{}); err != nil {
+			t.Errorf("format %s: %v", f.Format.Name, err)
 		}
 	}
 }
@@ -381,8 +395,11 @@ func equalFields(a, b trash.Fields) bool {
 }
 
 func fieldsText(f trash.Fields) string {
-	b, _ := json.MarshalIndent(f, "", "  ")
-	return string(b)
+	var b strings.Builder
+	for _, k := range slices.Sorted(maps.Keys(f)) {
+		b.WriteString(string(k) + ": " + string(f[k]) + "\n")
+	}
+	return b.String()
 }
 
 func TestFormatFields(t *testing.T) {
@@ -439,9 +456,8 @@ func TestNamingSectionsHaveAField(t *testing.T) {
 	s := bundled(t)
 	for _, app := range trash.Apps() {
 		for key := range s.Guide(app).Naming {
-			section := key[:strings.LastIndex(key, ".")]
-			if _, ok := trash.NamingField(app, section); !ok {
-				t.Errorf("%s naming section %s has no naming field", app, section)
+			if _, ok := trash.NamingField(app, key); !ok {
+				t.Errorf("%s naming template %s has no naming field", app, key)
 			}
 		}
 	}

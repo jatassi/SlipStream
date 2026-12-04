@@ -62,14 +62,11 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 	if err != nil {
 		return err
 	}
-	if *checkouts == "" {
-		cache, err := os.UserCacheDir()
-		if err != nil {
-			return fmt.Errorf("find the cache directory: %w", err)
-		}
-		*checkouts = filepath.Join(cache, "slipstream", "arr-sync")
+	dir, err := checkoutsDir(*checkouts)
+	if err != nil {
+		return err
 	}
-	cos, err := fetch(ctx, *checkouts, p)
+	cos, err := fetch(ctx, dir, p)
 	if err != nil {
 		return err
 	}
@@ -169,4 +166,15 @@ func (r *report) list(title string, lines []string) {
 	for _, l := range lines {
 		r.line("  %s", l)
 	}
+}
+
+func checkoutsDir(flagged string) (string, error) {
+	if flagged != "" {
+		return flagged, nil
+	}
+	cache, err := os.UserCacheDir()
+	if err != nil {
+		return "", fmt.Errorf("find the cache directory: %w", err)
+	}
+	return filepath.Join(cache, "slipstream", "arr-sync"), nil
 }

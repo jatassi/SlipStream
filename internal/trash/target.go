@@ -73,11 +73,12 @@ func (g *Guide) Target(qualityProfile string, p Pick) (Target, error) {
 	if !ok {
 		return Target{}, ErrNotInSnapshot
 	}
-	t := Target{App: g.App, QualityProfile: qp, Scores: map[string]int{}}
-	tiers, cutoff, err := t.tiers()
+	l, err := layoutOf(g.App, qp)
 	if err != nil {
 		return Target{}, err
 	}
+	tiers, cutoff := l.tiers, l.cutoff
+	t := Target{App: g.App, QualityProfile: qp, Scores: map[string]int{}, LeftOut: l.leftOut, Unrefused: l.unrefused}
 	t.Spec = targets.Spec{
 		Tiers:   tiers,
 		Cutoff:  tiers[cutoff][0],
@@ -111,23 +112,29 @@ func (g *Guide) Target(qualityProfile string, p Pick) (Target, error) {
 	return t, nil
 }
 
-// tiers lays out the allowed items, top first, each as a tier of the
-// qualities they read as that no tier above holds, with the index of the
-// cutoff's tier: the cutoff item's, or the nearest above when it adds
-// none. It also fills LeftOut and Unrefused.
-func (t *Target) tiers() ([][]release.Quality, int, error) {
-	var tiers [][]release.Quality
-	cutoff := -1
+// layout is a quality profile's allowed items, top first, each as a tier
+// of the qualities they read as that no tier above holds, with the index
+// of the cutoff's tier: the cutoff item's, or the nearest above when it
+// adds none.
+type layout struct {
+	tiers     [][]release.Quality
+	cutoff    int
+	leftOut   []string
+	unrefused []Unrefused
+}
+
+func layoutOf(app App, qp QualityProfile) (layout, error) {
+	l := layout{cutoff: -1}
 	accepted := map[release.Quality]bool{}
 	var refused []string
-	for _, it := range t.QualityProfile.Items {
+	for _, it := range qp.Items {
 		var tier []release.Quality
 		for _, name := range it.Qualities {
-			q, ok := QualityOf(t.App, name)
+			q, ok := QualityOf(app, name)
 			switch {
 			case !ok:
-				if !slices.Contains(t.LeftOut, name) {
-					t.LeftOut = append(t.LeftOut, name)
+				if !slices.Contains(l.leftOut, name) {
+					l.leftOut = append(l.leftOut, name)
 				}
 			case !it.Allowed:
 				refused = append(refused, name)
@@ -137,21 +144,21 @@ func (t *Target) tiers() ([][]release.Quality, int, error) {
 			}
 		}
 		if len(tier) > 0 {
-			tiers = append(tiers, tier)
+			l.tiers = append(l.tiers, tier)
 		}
-		if it.Name == t.QualityProfile.Cutoff {
-			cutoff = len(tiers) - 1
+		if it.Name == qp.Cutoff {
+			l.cutoff = len(l.tiers) - 1
 		}
 	}
-	if cutoff < 0 {
-		return nil, 0, fmt.Errorf("the quality profile %s's cutoff %s is no allowed quality", t.QualityProfile.Name, t.QualityProfile.Cutoff)
+	if l.cutoff < 0 {
+		return layout{}, fmt.Errorf("the quality profile %s's cutoff %s is no allowed quality", qp.Name, qp.Cutoff)
 	}
 	for _, name := range refused {
-		if q, _ := QualityOf(t.App, name); accepted[q] {
-			t.Unrefused = append(t.Unrefused, Unrefused{Name: name, Quality: q})
+		if q, _ := QualityOf(app, name); accepted[q] {
+			l.unrefused = append(l.unrefused, Unrefused{Name: name, Quality: q})
 		}
 	}
-	return tiers, cutoff, nil
+	return l, nil
 }
 
 // languageOf is Radarr's language rule as an audio language filter: Any,

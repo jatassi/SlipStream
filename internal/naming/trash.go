@@ -16,29 +16,28 @@ import (
 // follows the folder name, and {Target} follows it. An episode file gets
 // " - {Edition} {Target}" before its first release or media token. Every
 // other token stays as TRaSH Guides writes it.
-func FromTRaSH(app formats.Dialect, folder, file string) (string, string, error) {
-	folder = strings.ReplaceAll(folder, "({Release Year})", "{(Release Year)}")
+func FromTRaSH(app formats.Dialect, folder, file string) (mappedFolder, mappedFile string, err error) {
+	mappedFolder = strings.ReplaceAll(folder, "({Release Year})", "{(Release Year)}")
 	t, err := Parse(file)
 	if err != nil {
 		return "", "", err
 	}
 	switch app {
 	case formats.Radarr:
-		file, err = filmFromTRaSH(folder, t)
+		mappedFile, err = filmFromTRaSH(mappedFolder, t)
 	case formats.Sonarr:
-		file = episodeFromTRaSH(t)
-	default:
+		mappedFile = episodeFromTRaSH(t)
+	case formats.SlipStream:
 		err = fmt.Errorf("TRaSH Guides has no %s naming", app)
 	}
-	return folder, file, err
+	return mappedFolder, mappedFile, err
 }
 
 var editionKeys = []Key{KeyOf("Edition Tags"), KeyOf("Edition"), KeyOf("Edition Tag")}
 
 func filmFromTRaSH(folder string, t Template) (string, error) {
 	text, edition := t.text, "{Edition Tag}"
-	if i := slices.IndexFunc(t.parts, func(p part) bool { r, ok := p.(*ref); return ok && slices.Contains(editionKeys, r.key) }); i >= 0 {
-		r := t.parts[i].(*ref)
+	if r := editionRef(t); r != nil {
 		edition = editionOf(r)
 		before, after := text[:r.at], text[r.at+len(r.text):]
 		if strings.HasSuffix(before, " ") {
@@ -55,6 +54,15 @@ func filmFromTRaSH(folder string, t Template) (string, error) {
 		rest = " " + rest
 	}
 	return folder + dash + edition + " {Target}" + rest, nil
+}
+
+func editionRef(t Template) *ref {
+	for _, p := range t.parts {
+		if r, ok := p.(*ref); ok && slices.Contains(editionKeys, r.key) {
+			return r
+		}
+	}
+	return nil
 }
 
 // editionOf is Radarr's edition token as SlipStream's: Plex's

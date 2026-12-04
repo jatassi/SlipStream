@@ -42,13 +42,13 @@ func kept(t *testing.T, text string) []string {
 	return out
 }
 
-func fromTRaSH(t *testing.T, app formats.Dialect, folder, file string) (string, string) {
+func fromTRaSH(t *testing.T, app formats.Dialect, folder, file string) (mappedFolder, mappedFile string) {
 	t.Helper()
-	folder, file, err := FromTRaSH(app, folder, file)
+	mappedFolder, mappedFile, err := FromTRaSH(app, folder, file)
 	if err != nil {
 		t.Fatal(err)
 	}
-	return folder, file
+	return mappedFolder, mappedFile
 }
 
 // TestTrashFilmTemplatesPass is invariant 9 for movies: every offered

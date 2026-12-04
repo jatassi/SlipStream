@@ -38,7 +38,7 @@ func formatOf(app App) func([]byte) (string, Format, error) {
 			Scores  map[string]int `json:"trash_scores"`
 		}
 		if err := json.Unmarshal(b, &w); err != nil {
-			return "", Format{}, err
+			return "", Format{}, fmt.Errorf("read the Custom Format: %w", err)
 		}
 		pasted, err := formats.Paste(b)
 		if err != nil {
@@ -112,7 +112,7 @@ func qualityProfileOf(b []byte) (string, QualityProfile, error) {
 		} `json:"items"`
 	}
 	if err := json.Unmarshal(b, &w); err != nil {
-		return "", QualityProfile{}, err
+		return "", QualityProfile{}, fmt.Errorf("read the quality profile: %w", err)
 	}
 	if len(w.QualityDefinition) > 1 {
 		return "", QualityProfile{}, fmt.Errorf("trash_quality_definition names %d quality sizes files, and a quality profile takes one", len(w.QualityDefinition))
@@ -173,7 +173,7 @@ func groupOf(b []byte) (string, Group, error) {
 		} `json:"quality_profiles"`
 	}
 	if err := json.Unmarshal(b, &w); err != nil {
-		return "", Group{}, err
+		return "", Group{}, fmt.Errorf("read the Custom Format group: %w", err)
 	}
 	g := Group{TrashID: w.TrashID, Name: w.Name, Default: w.Default == "true", Include: slices.Sorted(maps.Values(w.Profiles.Include))}
 	for _, f := range w.Formats {
@@ -209,7 +209,7 @@ func sizesOf(b []byte) (string, Sizes, error) {
 		} `json:"qualities"`
 	}
 	if err := json.Unmarshal(b, &w); err != nil {
-		return "", Sizes{}, err
+		return "", Sizes{}, fmt.Errorf("read the quality sizes: %w", err)
 	}
 	s := Sizes{TrashID: w.TrashID, Type: w.Type}
 	for _, q := range w.Qualities {

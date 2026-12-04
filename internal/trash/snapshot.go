@@ -68,13 +68,12 @@ func Read(fsys fs.FS, commit string) (*Snapshot, error) {
 	return read(func(name string) ([]byte, error) { return fs.ReadFile(fsys, name) }, commit)
 }
 
-func untar(gz []byte) (map[string][]byte, string, error) {
+func untar(gz []byte) (files map[string][]byte, commit string, err error) {
 	zr, err := gzip.NewReader(bytes.NewReader(gz))
 	if err != nil {
-		return nil, "", err
+		return nil, "", fmt.Errorf("unzip the bundle: %w", err)
 	}
-	files := map[string][]byte{}
-	var commit string
+	files = map[string][]byte{}
 	tr := tar.NewReader(zr)
 	for {
 		h, err := tr.Next()
@@ -82,11 +81,11 @@ func untar(gz []byte) (map[string][]byte, string, error) {
 			break
 		}
 		if err != nil {
-			return nil, "", err
+			return nil, "", fmt.Errorf("read the bundle: %w", err)
 		}
 		b, err := io.ReadAll(tr)
 		if err != nil {
-			return nil, "", err
+			return nil, "", fmt.Errorf("read the bundle's %s: %w", h.Name, err)
 		}
 		files[h.Name] = b
 		if name, ok := strings.CutPrefix(h.Name, "commits/"); ok {

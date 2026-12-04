@@ -116,7 +116,7 @@ func trashListed(co checkout) (func(string) bool, error) {
 
 func blobSHA(b []byte) string {
 	h := sha1.New() //nolint:gosec // G401: git names a blob by its SHA-1
-	fmt.Fprintf(h, "blob %d\x00", len(b))
+	h.Write(fmt.Appendf(nil, "blob %d\x00", len(b)))
 	h.Write(b)
 	return hex.EncodeToString(h.Sum(nil))
 }
