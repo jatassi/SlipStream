@@ -37,7 +37,11 @@ func (c *Conversions) drainIn(ctx context.Context, tx *storage.Tx[storage.Librar
 	if err != nil {
 		return nil, false, fmt.Errorf("read what each Work's files are made from: %w", err)
 	}
-	have, err := openOf(ctx, q, ws, sourced)
+	downloaded, err := c.cfg.Files.Downloaded(ctx, tx, works.Only(ws))
+	if err != nil {
+		return nil, false, fmt.Errorf("read each Work's downloaded files: %w", err)
+	}
+	have, err := openOf(ctx, q, ws, sourced, downloaded)
 	if err != nil {
 		return nil, false, err
 	}
@@ -50,7 +54,7 @@ func (c *Conversions) drainIn(ctx context.Context, tx *storage.Tx[storage.Librar
 		return nil, false, fmt.Errorf("read the Works: %w", err)
 	}
 	for _, a := range asks {
-		ids, err := c.converge(ctx, tx, a, sourced[a.Work], have, goals, summaries[a.Work])
+		ids, err := c.converge(ctx, tx, a, sourced[a.Work], downloaded[a.Work], have, goals, summaries[a.Work])
 		if err != nil {
 			return nil, false, err
 		}
@@ -63,12 +67,15 @@ func (c *Conversions) drainIn(ctx context.Context, tx *storage.Tx[storage.Librar
 	return changed, len(nudges) == c.cfg.Timings.DrainBatch, q.DeleteNudges(ctx, ids)
 }
 
-// converge queues what a's cells want and cancels what they don't.
-func (c *Conversions) converge(ctx context.Context, tx *storage.Tx[storage.Library], a ask, cells []files.Sourced, have open,
-	goals map[targets.TargetID]targets.Target, work works.Summary,
+// converge queues what a's cells and downloaded files want and cancels
+// what they don't.
+func (c *Conversions) converge(ctx context.Context, tx *storage.Tx[storage.Library], a ask, cells []files.Sourced, ds []files.Downloaded,
+	have open, goals map[targets.TargetID]targets.Target, work works.Summary,
 ) ([]ID, error) {
 	q := db.New(tx)
-	inserts, cancels := diff(have.rows[a.Work], desired(cells, goals, have.declined, a))
+	rows := have.rows[a.Work]
+	want := append(desired(cells, goals, have.declined, a), adjusts(ds, goals, rows, have.declined, a)...)
+	inserts, cancels := diff(rows, want)
 	var changed []ID
 	for _, w := range inserts {
 		id, err := c.enqueue(ctx, q, a, w, work, goals[w.Target].Name)
@@ -90,18 +97,24 @@ func (c *Conversions) converge(ctx context.Context, tx *storage.Tx[storage.Libra
 }
 
 // asksOf merges nudges by Work, oldest first. A Work keeps its first
-// nudge's ask unless a later one is explicit and it isn't.
+// nudge's ask unless a later one is explicit and it isn't. An Admin's
+// pick adds its file to the ask and stands for it only alone.
 func asksOf(nudges []db.ConversionsNudge) []ask {
 	var out []ask
 	at := map[works.WorkID]int{}
 	for _, n := range nudges {
-		a := ask{Work: n.WorkID, Why: files.Arrival(n.Why), Since: n.Since.Time(), Backfill: n.BackfillID}
 		i, ok := at[n.WorkID]
-		switch {
-		case !ok:
-			at[n.WorkID] = len(out)
-			out = append(out, a)
-		case a.explicit() && !out[i].explicit():
+		if !ok {
+			i, at[n.WorkID] = len(out), len(out)
+			out = append(out, ask{Work: n.WorkID, Why: files.ArrivalAdjust, Since: n.Since.Time(), Files: map[files.ID]bool{}})
+		}
+		if files.Arrival(n.Why) == files.ArrivalAdjust {
+			out[i].Files[n.FileID], out[i].Adjusts = true, n.BackfillID
+			continue
+		}
+		a := ask{Work: n.WorkID, Why: files.Arrival(n.Why), Since: n.Since.Time(), Backfill: n.BackfillID}
+		if out[i].Why == files.ArrivalAdjust || a.explicit() && !out[i].explicit() {
+			a.Files, a.Adjusts = out[i].Files, out[i].Adjusts
 			out[i] = a
 		}
 	}
@@ -115,7 +128,9 @@ type open struct {
 	declined map[Pair]bool
 }
 
-func openOf(ctx context.Context, q *db.Queries, ws []works.WorkID, sourced map[works.WorkID][]files.Sourced) (open, error) {
+func openOf(ctx context.Context, q *db.Queries, ws []works.WorkID, sourced map[works.WorkID][]files.Sourced,
+	downloaded map[works.WorkID][]files.Downloaded,
+) (open, error) {
 	out := open{rows: map[works.WorkID][]Row{}, declined: map[Pair]bool{}}
 	raws, err := q.ListOpenOfWorks(ctx, ws)
 	if err != nil {
@@ -134,6 +149,11 @@ func openOf(ctx context.Context, q *db.Queries, ws []works.WorkID, sourced map[w
 			if s, ok := c.Source(); ok {
 				srcs = append(srcs, s.ID)
 			}
+		}
+	}
+	for _, ds := range downloaded {
+		for _, d := range ds {
+			srcs = append(srcs, d.File.ID)
 		}
 	}
 	declined, err := q.ListDeclinedOf(ctx, srcs)

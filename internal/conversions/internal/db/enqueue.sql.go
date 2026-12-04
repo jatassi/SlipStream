@@ -95,6 +95,50 @@ func (q *Queries) GetNodeSettings(ctx context.Context, nodeID role.NodeID) (Conv
 	return i, err
 }
 
+const getOpenAdjustOf = `-- name: GetOpenAdjustOf :one
+SELECT id, work_id, type, items, edition, source_file_id, target_id, version, lane, position, backfill_id, stage, node_id, root_id, pin_node_id, "exclude", attempt, budget_from, not_before, paused_by, failure_code, failure_class, failure_detail, cancel_why, snapshot, queued_at, started_at, finished_at, output_file_id, "action", steps, grab_id FROM conversions_conversion WHERE source_file_id = ? AND action = 'adjust' AND finished_at IS NULL
+`
+
+func (q *Queries) GetOpenAdjustOf(ctx context.Context, sourceFileID files.ID) (ConversionsConversion, error) {
+	row := q.db.QueryRowContext(ctx, getOpenAdjustOf, sourceFileID)
+	var i ConversionsConversion
+	err := row.Scan(
+		&i.ID,
+		&i.WorkID,
+		&i.Type,
+		&i.Items,
+		&i.Edition,
+		&i.SourceFileID,
+		&i.TargetID,
+		&i.Version,
+		&i.Lane,
+		&i.Position,
+		&i.BackfillID,
+		&i.Stage,
+		&i.NodeID,
+		&i.RootID,
+		&i.PinNodeID,
+		&i.Exclude,
+		&i.Attempt,
+		&i.BudgetFrom,
+		&i.NotBefore,
+		&i.PausedBy,
+		&i.FailureCode,
+		&i.FailureClass,
+		&i.FailureDetail,
+		&i.CancelWhy,
+		&i.Snapshot,
+		&i.QueuedAt,
+		&i.StartedAt,
+		&i.FinishedAt,
+		&i.OutputFileID,
+		&i.Action,
+		&i.Steps,
+		&i.GrabID,
+	)
+	return i, err
+}
+
 const insertBackfill = `-- name: InsertBackfill :exec
 INSERT INTO conversions_backfill (id, profile_id, target_id, kind, created_at, count) VALUES (?, ?, ?, ?, ?, 0)
 `
@@ -377,66 +421,6 @@ func (q *Queries) ListHolding(ctx context.Context) ([]ListHoldingRow, error) {
 			&i.TargetID,
 			&i.Attempt,
 			&i.Action,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const listOpenAdjustOf = `-- name: ListOpenAdjustOf :many
-SELECT id, work_id, type, items, edition, source_file_id, target_id, version, lane, position, backfill_id, stage, node_id, root_id, pin_node_id, "exclude", attempt, budget_from, not_before, paused_by, failure_code, failure_class, failure_detail, cancel_why, snapshot, queued_at, started_at, finished_at, output_file_id, "action", steps, grab_id FROM conversions_conversion WHERE source_file_id = ? AND action = 'adjust' AND finished_at IS NULL
-`
-
-func (q *Queries) ListOpenAdjustOf(ctx context.Context, sourceFileID files.ID) ([]ConversionsConversion, error) {
-	rows, err := q.db.QueryContext(ctx, listOpenAdjustOf, sourceFileID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []ConversionsConversion
-	for rows.Next() {
-		var i ConversionsConversion
-		if err := rows.Scan(
-			&i.ID,
-			&i.WorkID,
-			&i.Type,
-			&i.Items,
-			&i.Edition,
-			&i.SourceFileID,
-			&i.TargetID,
-			&i.Version,
-			&i.Lane,
-			&i.Position,
-			&i.BackfillID,
-			&i.Stage,
-			&i.NodeID,
-			&i.RootID,
-			&i.PinNodeID,
-			&i.Exclude,
-			&i.Attempt,
-			&i.BudgetFrom,
-			&i.NotBefore,
-			&i.PausedBy,
-			&i.FailureCode,
-			&i.FailureClass,
-			&i.FailureDetail,
-			&i.CancelWhy,
-			&i.Snapshot,
-			&i.QueuedAt,
-			&i.StartedAt,
-			&i.FinishedAt,
-			&i.OutputFileID,
-			&i.Action,
-			&i.Steps,
-			&i.GrabID,
 		); err != nil {
 			return nil, err
 		}

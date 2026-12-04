@@ -11,7 +11,8 @@ import (
 )
 
 // Queue writes one nudge for each ask and wakes the reconciler, whose
-// drain waits on tx's commit. Asks of a backfill share one backfill.
+// drain waits on tx's commit. Asks of a backfill share one backfill, of
+// kind adjust for an Admin's picks.
 func (s Seam) Queue(ctx context.Context, tx *storage.Tx[storage.Library], asks ...files.Ask) error {
 	q := db.New(tx)
 	var backfill BackfillID
@@ -20,7 +21,11 @@ func (s Seam) Queue(ctx context.Context, tx *storage.Tx[storage.Library], asks .
 		if a.Backfill {
 			if backfill.IsZero() {
 				var err error
-				if backfill, err = newBackfill(ctx, q, "backfill", targets.TargetID{}, a); err != nil {
+				kind := "backfill"
+				if a.Why == files.ArrivalAdjust {
+					kind = "adjust"
+				}
+				if backfill, err = newBackfill(ctx, q, kind, targets.TargetID{}, a); err != nil {
 					return err
 				}
 			}
@@ -36,7 +41,7 @@ func (s Seam) Queue(ctx context.Context, tx *storage.Tx[storage.Library], asks .
 
 func nudge(ctx context.Context, q *db.Queries, a files.Ask, into BackfillID) error {
 	at := storage.FromTime(a.Since)
-	if err := q.InsertNudge(ctx, db.InsertNudgeParams{WorkID: a.Work, Why: string(a.Why), Since: at, BackfillID: into, CreatedAt: at}); err != nil {
+	if err := q.InsertNudge(ctx, db.InsertNudgeParams{WorkID: a.Work, Why: string(a.Why), Since: at, BackfillID: into, CreatedAt: at, FileID: a.File}); err != nil {
 		return fmt.Errorf("nudge the Work's Conversions: %w", err)
 	}
 	return nil

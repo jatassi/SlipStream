@@ -91,5 +91,5 @@ UPDATE conversions_conversion SET steps = ? WHERE id = ?;
 INSERT INTO conversions_node (node_id, adjust_rate) VALUES (?, ?)
 ON CONFLICT (node_id) DO UPDATE SET adjust_rate = excluded.adjust_rate;
 
--- name: ListOpenAdjustOf :many
+-- name: GetOpenAdjustOf :one
 SELECT * FROM conversions_conversion WHERE source_file_id = ? AND action = 'adjust' AND finished_at IS NULL;
