@@ -83,7 +83,7 @@ const status = (over: Partial<TrashStatus>): TrashStatus => ({
   ...over,
 });
 
-const typeName = (id: string) => ({ movie: "Movies", series: "TV" })[id] ?? id;
+const typeName = (id: string) => ({ films: "Movies", shows: "TV" })[id] ?? id;
 const when = (_at: string, form: "asOf" | "since") =>
   form === "asOf" ? "as of Nov 27" : "since Nov 25 at 2:05 PM";
 
@@ -94,11 +94,11 @@ test.each([
     "Your Custom Formats and Targets follow TRaSH Guides as of Nov 27, apart from 4 changes you made.",
     undefined,
   ],
-  [{ reviews: 3, missing: ["series"] }, "3 changes from TRaSH Guides need your review.", "review"],
+  [{ reviews: 3, missing: ["shows"] }, "3 changes from TRaSH Guides need your review.", "review"],
   [{ reviews: 1 }, "1 change from TRaSH Guides needs your review.", "review"],
-  [{ missing: ["series"] }, "TV has no Target from TRaSH Guides.", "add"],
+  [{ missing: ["shows"] }, "TV has no Target from TRaSH Guides.", "add"],
   [
-    { checkedAt: "2026-11-25T14:05:00Z", failure: "GitHub isn't responding.", missing: ["series"] },
+    { checkedAt: "2026-11-25T14:05:00Z", failure: "GitHub isn't responding.", missing: ["shows"] },
     "SlipStream hasn't been able to check TRaSH Guides since Nov 25 at 2:05 PM. GitHub isn't responding.",
     "check",
   ],
