@@ -160,6 +160,7 @@ func homeLAN(c netmodel.Class4) netmodel.NetworkFacts {
 
 func (b *B) node(n role.NodeID, self bool, nf netmodel.NetworkFacts) {
 	nf.Node = n
+	nf.Class6 = b.f.Rules.Class6(nf.Interfaces)
 	old := b.f.Nodes[n]
 	nf.Listeners, nf.Firewall, nf.Mappings, nf.Previous4, nf.Previous6 = old.Listeners, old.Firewall, old.Mappings, old.Previous4, old.Previous6
 	b.f.Nodes[n] = nf

@@ -1,6 +1,7 @@
 package reachability
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -109,9 +110,10 @@ func (r *Reachability) relayIntent(ctx context.Context, rd storage.Reader[storag
 	return in, nil
 }
 
-// mapsIn is the forwards node maps: with its "Open router ports
-// automatically" on, each wanted Exposure's whose last check found a Direct
-// route from node that mapping can serve, once per external port.
+// mapsIn is what node maps: with its "Open router ports automatically"
+// on, the IPv4 forward and IPv6 pinholes each Exposure wants whose last
+// check found a Direct route from node, once per family, address and
+// external port.
 func mapsIn(ctx context.Context, rd storage.Reader[storage.Library], node role.NodeID) ([]*netv1.MapWant, error) {
 	q := db.New(rd)
 	switch set, err := q.GetNodeSetting(ctx, node); {
@@ -127,17 +129,27 @@ func mapsIn(ctx context.Context, rd storage.Reader[storage.Library], node role.N
 		return nil, err
 	}
 	var out []*netv1.MapWant
+	add := func(m *netv1.MapWant) {
+		if !slices.ContainsFunc(out, func(o *netv1.MapWant) bool {
+			return o.GetFamily() == m.GetFamily() && bytes.Equal(o.GetAddr(), m.GetAddr()) && o.GetExternal() == m.GetExternal()
+		}) {
+			out = append(out, m)
+		}
+	}
 	for _, row := range rows {
 		res, err := resultOf(row)
 		if err != nil {
 			return nil, err
 		}
-		fw := res.wants.Forward
-		if res.origin != node || fw == nil ||
-			slices.ContainsFunc(out, func(m *netv1.MapWant) bool { return m.GetExternal() == uint32(fw.External) }) {
+		if res.origin != node {
 			continue
 		}
-		out = append(out, &netv1.MapWant{External: uint32(fw.External), Internal: uint32(fw.Internal)})
+		if fw := res.wants.Forward; fw != nil {
+			add(&netv1.MapWant{Family: netv1.Family_FAMILY_IPV4, External: uint32(fw.External), Internal: uint32(fw.Internal)})
+		}
+		for _, p := range res.wants.Pinholes {
+			add(&netv1.MapWant{Family: netv1.Family_FAMILY_IPV6, Addr: p.Addr.AsSlice(), External: uint32(p.Port), Internal: uint32(p.Port)})
+		}
 	}
 	return out, nil
 }

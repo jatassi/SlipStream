@@ -429,9 +429,9 @@ func TestAVersionBumpKeepsTheRoutersPorts(t *testing.T) {
 			`{"V":3,"Verdict":1,"Tested":false,"Forward":{"External":32400,"Internal":32400}}`, e.ID)
 		var got []string
 		for _, m := range w.Intent(t, judgetest.Atlas).GetMap() {
-			got = append(got, fmt.Sprintf("%d>%d", m.GetExternal(), m.GetInternal()))
+			got = append(got, fmt.Sprintf("%v %d>%d", m.GetFamily(), m.GetExternal(), m.GetInternal()))
 		}
-		if want := []string{"32400>32400"}; !slices.Equal(got, want) {
+		if want := []string{"FAMILY_IPV4 32400>32400"}; !slices.Equal(got, want) {
 			t.Errorf("atlas maps %v, want %v", got, want)
 		}
 	})

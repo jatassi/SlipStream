@@ -56,7 +56,7 @@ func eligible(f Facts, pl Placement, fam netmodel.Family, c Candidate) (Fact, bo
 		return Fact{ID: FactServesIt, Params: Params{Tester: c.Node}}, false
 	case !c.InStep:
 		return Fact{ID: FactTesterAway, Params: Params{Tester: c.Node}}, false
-	case fam == netmodel.IPv4 && !public4.IsValid(), fam == netmodel.IPv6 && f.Rules.Class6(nf.Interfaces) != netmodel.Global6:
+	case fam == netmodel.IPv4 && !public4.IsValid(), fam == netmodel.IPv6 && !nf.Class6.CanTest():
 		return Fact{}, false
 	case fr.Kind == Direct && c.Node == pl.Origin:
 		return Fact{}, false
