@@ -47,4 +47,6 @@ export type ReachabilityFixID =
   | "bypass6"
   | "allowed-networks"
   | "turn-on-relay"
-  | "turn-on-relay-ui";
+  | "turn-on-relay-ui"
+  | "drop-record"
+  | "aaaa-missing";

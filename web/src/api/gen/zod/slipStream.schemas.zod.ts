@@ -13180,6 +13180,8 @@ export const ReachabilityFixID = zod.enum([
   "allowed-networks",
   "turn-on-relay",
   "turn-on-relay-ui",
+  "drop-record",
+  "aaaa-missing",
 ]);
 
 export type ReachabilityFixID = zod.input<typeof ReachabilityFixID>;
