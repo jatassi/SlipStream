@@ -9,6 +9,7 @@ import (
 	"github.com/jatassi/slipstream/internal/encode"
 	"github.com/jatassi/slipstream/internal/files"
 	"github.com/jatassi/slipstream/internal/media"
+	"github.com/jatassi/slipstream/internal/release"
 	"github.com/jatassi/slipstream/internal/role"
 	"github.com/jatassi/slipstream/internal/roots"
 	"github.com/jatassi/slipstream/internal/storage"
@@ -81,9 +82,21 @@ type Row struct {
 	// unfinished.
 	FinishedAt *time.Time
 	Output     *files.ID
+	// Steps is what an adjustment was placed with, and what it did, nil
+	// until it is placed.
+	Steps *StepsRow
 	// Grab is the Grab an adjustment's file landed from, zero once it is
 	// gone.
 	Grab storage.UUID
+}
+
+// StepsRow is an adjustment's steps column.
+type StepsRow struct {
+	Steps    encode.Steps     `json:"steps"`
+	Version  int              `json:"version"`
+	Keep     encode.Keep      `json:"keep"`
+	Original release.Language `json:"original"`
+	Did      *encode.Did      `json:"did,omitempty"`
 }
 
 // Snapshot is the names a row shows once its links are gone.

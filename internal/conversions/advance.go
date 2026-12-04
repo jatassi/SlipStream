@@ -137,18 +137,24 @@ func (m *move) aim(ctx context.Context) (aim, error) {
 
 func rowOf(d db.ConversionsConversion) (Row, error) {
 	r := Row{
-		ID: d.ID, Action: ActionMake, Work: d.WorkID, Type: d.Type, Edition: d.Edition, Version: int(d.Version),
+		ID: d.ID, Action: Action(d.Action), Work: d.WorkID, Type: d.Type, Edition: d.Edition, Version: int(d.Version),
 		Lane: Lane(d.Lane), Position: order.Key(d.Position), Stage: Stage(d.Stage),
 		Attempt: int(d.Attempt), BudgetFrom: int(d.BudgetFrom), NotBefore: d.NotBefore.Time(),
 		QueuedAt: d.QueuedAt.Time(), StartedAt: timeOf(d.StartedAt), FinishedAt: timeOf(d.FinishedAt),
 		SourceFile: some(d.SourceFileID), Target: some(d.TargetID), Backfill: some(d.BackfillID),
-		Node: some(d.NodeID), Root: some(d.RootID), Pin: some(d.PinNodeID), Output: some(d.OutputFileID),
+		Node: some(d.NodeID), Root: some(d.RootID), Pin: some(d.PinNodeID), Output: some(d.OutputFileID), Grab: d.GrabID,
 	}
 	for _, j := range []struct {
 		raw string
 		to  any
 	}{{d.Items, &r.Items}, {d.Exclude, &r.Exclude}, {d.PausedBy, &r.PausedBy}, {d.Snapshot, &r.Snapshot}} {
 		if err := json.Unmarshal([]byte(j.raw), j.to); err != nil {
+			return Row{}, fmt.Errorf("read the Conversion %s: %w", d.ID, err)
+		}
+	}
+	if d.Steps != nil {
+		r.Steps = &StepsRow{}
+		if err := json.Unmarshal([]byte(*d.Steps), r.Steps); err != nil {
 			return Row{}, fmt.Errorf("read the Conversion %s: %w", d.ID, err)
 		}
 	}

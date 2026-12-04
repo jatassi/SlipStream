@@ -51,6 +51,7 @@ type Handoff struct {
 	ReleaseName string
 	Quality     release.Quality
 	Grab        storage.UUID
+	Steps       *files.Stepped
 }
 
 type Sent struct {

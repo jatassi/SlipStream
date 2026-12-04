@@ -57,6 +57,7 @@ func DefaultTimings() Timings {
 type Files interface {
 	Sourced(ctx context.Context, r storage.Reader[storage.Library], ws works.Among[works.WorkID]) (map[works.WorkID][]files.Sourced, error)
 	Located(ctx context.Context, r storage.Reader[storage.Library], id files.ID) (files.Located, error)
+	Downloaded(ctx context.Context, r storage.Reader[storage.Library], ws works.Among[works.WorkID]) (map[works.WorkID][]files.Downloaded, error)
 }
 
 // Busyness is what uses a file now.
