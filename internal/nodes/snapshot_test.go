@@ -25,9 +25,9 @@ func TestGetAndListCountWorkInOneSnapshot(t *testing.T) {
 		}
 		return n
 	}
-	held := func(ctx context.Context, r storage.Reader[storage.Library], _ nodes.ID) (nodes.Held, error) {
+	held := func(ctx context.Context, r storage.Reader[storage.Library], node nodes.ID) (nodes.Held, error) {
 		if ctx.Value(viewing{}) == nil {
-			return nodes.Held{}, nil
+			return nodes.HoldsNothing(ctx, r, node)
 		}
 		before := count(ctx, r)
 		if err := lib.Write(context.WithoutCancel(ctx), func(ctx context.Context, tx *storage.Tx[storage.Library]) error {
@@ -39,7 +39,7 @@ func TestGetAndListCountWorkInOneSnapshot(t *testing.T) {
 		if count(ctx, r) != before {
 			torn++
 		}
-		return nodes.Held{}, nil
+		return nodes.HoldsNothing(ctx, r, node)
 	}
 	c := startController(t, func(cfg *nodes.Config) {
 		for i, o := range cfg.Owners {

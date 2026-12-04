@@ -113,7 +113,7 @@ func (r *Reachability) PlexListsNew(ctx context.Context, node role.NodeID) (bool
 // and portal route's last check placed it in rd: the Relay Node or own
 // proxy it goes through, else its origin. False while the UI and portal
 // have no checked route.
-func (r *Reachability) AddressAt(ctx context.Context, rd storage.Reader[storage.Library]) (string, role.NodeID, bool, error) {
+func (r *Reachability) AddressAt(ctx context.Context, rd storage.Reader[storage.Library]) (address string, node role.NodeID, ok bool, err error) {
 	wanted, err := wantedIn(ctx, rd)
 	if err != nil {
 		return "", role.NodeID{}, false, err

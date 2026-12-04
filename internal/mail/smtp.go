@@ -126,7 +126,10 @@ func (s SMTP) Reach(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	return c.Close()
+	if err := c.Close(); err != nil {
+		return fmt.Errorf("hang up on %s: %w", s.Server.Host, err)
+	}
+	return nil
 }
 
 func (s SMTP) tlsConfig() *tls.Config {

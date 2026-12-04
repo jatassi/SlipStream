@@ -6,6 +6,7 @@ import (
 	"errors"
 	"log/slog"
 	"net"
+	"net/netip"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -118,7 +119,7 @@ func TestAServerWithNoHostIsNotSetUp(t *testing.T) {
 // TestReachDialsAsSendWould: a server that takes the connection is reached
 // over plaintext, and isn't over implicit TLS when no handshake finishes.
 func TestReachDialsAsSendWould(t *testing.T) {
-	l, err := net.Listen("tcp", "127.0.0.1:0")
+	l, err := (&net.ListenConfig{}).Listen(t.Context(), "tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -132,9 +133,9 @@ func TestReachDialsAsSendWould(t *testing.T) {
 			_ = c.Close()
 		}
 	}()
-	addr := l.Addr().(*net.TCPAddr)
+	addr := netip.MustParseAddrPort(l.Addr().String())
 	reach := func(security mail.Security) error {
-		s := mail.Server{Host: addr.IP.String(), Port: uint16(addr.Port), Security: security} //nolint:gosec // G115: a listener's port
+		s := mail.Server{Host: addr.Addr().String(), Port: addr.Port(), Security: security}
 		return mail.SMTP{Server: s, Timings: mail.DefaultTimings()}.Reach(t.Context())
 	}
 	if err := reach(mail.StartTLS); err != nil {
