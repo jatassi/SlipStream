@@ -165,7 +165,10 @@ func subjectsOf(ctx context.Context, r storage.Reader[file], q *db.Queries, rows
 	}
 	out := make([]Subject, len(rows))
 	for i, row := range rows {
-		g := fileOf(row.FilesFile)
+		g, err := fileOf(row.FilesFile)
+		if err != nil {
+			return nil, err
+		}
 		if out[i], err = subjectOf(g, row.AtName == 1, held[g.ID], wanting[g.WorkID]); err != nil {
 			return nil, err
 		}

@@ -13,6 +13,7 @@ import (
 
 	"github.com/jatassi/slipstream/internal/converting/clip"
 	"github.com/jatassi/slipstream/internal/converting/internal/drivers"
+	"github.com/jatassi/slipstream/internal/converting/pipeline"
 	"github.com/jatassi/slipstream/internal/media"
 	"github.com/jatassi/slipstream/internal/proctree"
 )
@@ -44,12 +45,16 @@ func (c *realConverter) ffmpeg() string { return cmp.Or(c.cfg.Override(), c.cfg.
 
 const tailSize = 2 << 10
 
-// Start runs ffmpeg under proctree. Kill cancels the run's own context, so
-// os/exec ends the tree with proctree's cancel, which leaves a nonzero
-// exit code on every OS, and never after the run was waited for.
-func (c *realConverter) Start(ctx context.Context, args []string) (Run, error) {
+// Start runs a made file's plan, one ffmpeg step, under proctree. Kill
+// cancels the run's own context, so os/exec ends the tree with proctree's
+// cancel, which leaves a nonzero exit code on every OS, and never after
+// the run was waited for.
+func (c *realConverter) Start(ctx context.Context, p pipeline.Plan) (Run, error) {
+	if len(p.Steps) != 1 || p.Steps[0].Tool != pipeline.FFmpeg {
+		panic("not built: WK")
+	}
 	ctx, cancel := context.WithCancel(ctx)
-	cmd := exec.CommandContext(ctx, c.ffmpeg(), args...) //nolint:gosec // the Node's ffmpeg on arguments pipeline.Build made
+	cmd := exec.CommandContext(ctx, c.ffmpeg(), p.Steps[0].Args...) //nolint:gosec // the Node's ffmpeg on arguments pipeline.Make made
 	cmd.Env = c.cfg.Tools.Environ
 	cmd.WaitDelay = c.cfg.Timings.KillGrace
 	stdin, err := cmd.StdinPipe()

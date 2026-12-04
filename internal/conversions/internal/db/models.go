@@ -79,6 +79,9 @@ type ConversionsConversion struct {
 	StartedAt     storage.Time
 	FinishedAt    storage.Time
 	OutputFileID  files.ID
+	Action        string
+	Steps         *string
+	GrabID        storage.UUID
 }
 
 type ConversionsDeclined struct {
@@ -93,6 +96,7 @@ type ConversionsNode struct {
 	HoursStart int64
 	HoursEnd   int64
 	Processor  bool
+	AdjustRate *float64
 }
 
 type ConversionsNudge struct {
@@ -102,6 +106,7 @@ type ConversionsNudge struct {
 	Since      storage.Time
 	BackfillID BackfillID
 	CreatedAt  storage.Time
+	FileID     files.ID
 }
 
 type ConversionsProof struct {

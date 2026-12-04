@@ -15,10 +15,10 @@ const (
 	ByScore
 )
 
-// Steps is t's order: tier, then revision unless DontPrefer, then score.
+// Order is the steps t compares by: tier, then revision unless DontPrefer, then score.
 // Revision compares across the Qualities of a tier here, as Sonarr's
 // ranking does, while an upgrade compares it within one Quality.
-func (t Target) Steps() []Step {
+func (t Target) Order() []Step {
 	if t.Propers == DontPrefer {
 		return []Step{ByTier, ByScore}
 	}
@@ -46,7 +46,7 @@ func (t Target) CompareBy(s Step, a, b *Scored) int {
 // Compare is the first of Steps that a and b differ on, and which is
 // better: +1 for a, -1 for b. Equal at every step is 0, 0.
 func (t Target) Compare(a, b *Scored) (step Step, better int) {
-	for _, s := range t.Steps() {
+	for _, s := range t.Order() {
 		if c := t.CompareBy(s, a, b); c != 0 {
 			return s, c
 		}

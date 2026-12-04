@@ -51,7 +51,7 @@ var transitions = []transition{
 	{From: []Stage{StageRunning}, On: Paused, Fence: FenceAttempt, To: to(StagePaused), Do: []effect{pausedBy}},
 	{From: []Stage{StagePaused}, On: Resumed, Fence: FenceAttempt, To: to(StageRunning), Do: []effect{resumed}},
 	{From: []Stage{StageRunning, StagePaused}, On: Preempted, Fence: FenceNode, To: to(StageQueued), Do: []effect{leave(AttemptPutBack)}},
-	{From: []Stage{StageRunning}, On: Exited, Fence: FenceAttempt, To: exitedTo, Do: []effect{moveSpeed, returnOutput}},
+	{From: []Stage{StageRunning}, On: Exited, Fence: FenceAttempt, To: exitedTo, Do: []effect{learn, returnOutput}},
 	{From: []Stage{StageReturning}, On: Returned, Fence: FenceAttempt, To: to(StageChecking)},
 	{From: []Stage{StageReturning}, On: ReturnFailed, Fence: FenceAttempt, To: faultTo, Do: []effect{faulted}},
 	{From: []Stage{StageChecking}, On: Checked, Fence: FenceBasis, To: checkedTo, Do: []effect{faulted, handoff}},

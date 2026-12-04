@@ -148,3 +148,24 @@ sql:
           - column: targets_profile_target.from_target_id
             go_type:
               type: TargetID
+          - column: targets_steps.target_id
+            go_type:
+              type: TargetID
+          - column: targets_steps.since
+            go_type:
+              import: github.com/jatassi/slipstream/internal/storage
+              type: Time
+          - column: targets_steps.run_on_node_id
+            go_type:
+              import: github.com/jatassi/slipstream/internal/role
+              type: NodeID
+          - column: targets_steps.drop_languages
+            go_type: bool
+          - column: targets_steps.drop_commentary
+            go_type: bool
+          - column: targets_steps.add_stereo
+            go_type: bool
+          - column: targets_steps.add_ac3
+            go_type: bool
+          - column: targets_steps.dv7_to_81
+            go_type: bool

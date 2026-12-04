@@ -150,13 +150,22 @@ func trampolineBuild(goos string) (flags, env []string) {
 	return []string{"-trimpath", "-buildvcs=false", "-ldflags", ldflags}, append(bundleEnv(native.Bundle{}), "CGO_ENABLED=0")
 }
 
-// placeTools copies the bundle's tool programs into dir, beside the
-// binaries built there, as the release manifest ships them (ADR 0015).
-// They run as separate processes, so linkage.Check, which governs what a
-// binary links, does not apply to them.
+// placeTools copies the bundle's tool programs and their extra files into
+// dir, beside the binaries built there, as the release manifest ships them
+// (ADR 0015). They run as separate processes, so linkage.Check, which
+// governs what a binary links, does not apply to them.
 func placeTools(bundle native.Bundle, dir string) error {
 	for _, src := range bundle.Tools {
 		if err := copyProgram(src, filepath.Join(dir, filepath.Base(src))); err != nil {
+			return err
+		}
+	}
+	for rel, src := range bundle.Extra {
+		dst := filepath.Join(dir, filepath.FromSlash(rel))
+		if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
+			return fmt.Errorf("place %s: %w", rel, err)
+		}
+		if err := copyProgram(src, dst); err != nil {
 			return err
 		}
 	}

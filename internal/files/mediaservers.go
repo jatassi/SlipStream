@@ -271,7 +271,10 @@ func PlayedOf(ctx context.Context, r storage.Reader[file], id ID) (File, error) 
 	if len(rows) == 0 {
 		return File{}, ErrNoFile
 	}
-	f := fileOf(rows[0].FilesFile)
+	f, err := fileOf(rows[0].FilesFile)
+	if err != nil {
+		return File{}, err
+	}
 	for _, row := range rows {
 		f.Items = append(f.Items, row.ItemID)
 	}
@@ -293,7 +296,11 @@ func OfItems(ctx context.Context, r storage.Reader[file], items []works.ItemID) 
 	var out []File
 	for _, row := range rows {
 		if len(out) == 0 || out[len(out)-1].ID != row.FilesFile.ID {
-			out = append(out, fileOf(row.FilesFile))
+			f, err := fileOf(row.FilesFile)
+			if err != nil {
+				return nil, err
+			}
+			out = append(out, f)
 		}
 		last := &out[len(out)-1]
 		last.Items = append(last.Items, row.ItemID)

@@ -19,11 +19,11 @@ func (m *move) key(ctx context.Context) (encode.Key, error) {
 	if err != nil {
 		return encode.Key{}, err
 	}
-	t, err := m.target(ctx)
+	a, err := m.aim(ctx)
 	if err != nil {
 		return encode.Key{}, err
 	}
-	return encode.Key{Shape: t.Settings.Shape(), Class: encode.ClassOf(src.Media)}, nil
+	return a.key(src), nil
 }
 
 // loseProof takes the Node's proof of the Conversion's key until a new

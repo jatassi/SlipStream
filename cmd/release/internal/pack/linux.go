@@ -39,6 +39,10 @@ type systemPackage struct {
 	kind    install.Kind
 	arch    map[string]string
 	depends string
+	// recommendTools makes the distro packages of the tools the release
+	// leaves to the distro a recommendation rather than a dependency, for
+	// a family whose base repositories may not carry them.
+	recommendTools bool
 	// fresh is the shell test that is true on a first install and false
 	// on an upgrade, in the packager's maintainer script arguments.
 	fresh string
@@ -54,11 +58,12 @@ var (
 		name:    func(v Version, arch string) string { return fmt.Sprintf("slipstream_%s_%s.deb", v, arch) },
 	}
 	rpmPackage = systemPackage{
-		kind:    install.RPM,
-		arch:    map[string]string{"amd64": "x86_64", "arm64": "aarch64"},
-		depends: "glibc >= " + install.GlibcFloor,
-		fresh:   `[ "$1" -eq 1 ]`,
-		name:    func(v Version, arch string) string { return fmt.Sprintf("slipstream-%s-1.%s.rpm", v, arch) },
+		kind:           install.RPM,
+		arch:           map[string]string{"amd64": "x86_64", "arm64": "aarch64"},
+		depends:        "glibc >= " + install.GlibcFloor,
+		recommendTools: true,
+		fresh:          `[ "$1" -eq 1 ]`,
+		name:           func(v Version, arch string) string { return fmt.Sprintf("slipstream-%s-1.%s.rpm", v, arch) },
 	}
 )
 
@@ -114,6 +119,7 @@ type nfpmConfig struct {
 	Homepage      string            `json:"homepage"`
 	License       string            `json:"license"`
 	Depends       []string          `json:"depends"`
+	Recommends    []string          `json:"recommends"`
 	Contents      []nfpmContent     `json:"contents"`
 	Scripts       map[string]string `json:"scripts"`
 }
@@ -148,12 +154,18 @@ func systemPackageConfig(in Input, p systemPackage, root string, scripts map[str
 		nfpmContent{Src: path.Join(root, "doc", "LICENSE"), Dst: docDir + "/LICENSE"},
 		nfpmContent{Src: path.Join(root, "doc", "NOTICES.txt"), Dst: docDir + "/NOTICES.txt"},
 	)
-	return nfpmConfig{
+	c := nfpmConfig{
 		Name: install.Executable, Arch: p.arch[in.Target.GOARCH], Platform: "linux",
 		Version: in.Version.String(), VersionSchema: "semver", Release: "1",
 		Maintainer: maintainer, Description: description, Vendor: install.ProductName, Homepage: homepage,
 		License: "GPL-3.0", Depends: []string{p.depends}, Contents: contents, Scripts: scripts,
 	}
+	if p.recommendTools {
+		c.Recommends = in.systemTools()
+	} else {
+		c.Depends = append(c.Depends, in.systemTools()...)
+	}
+	return c
 }
 
 func buildSystemPackage(ctx context.Context, in Input, stage string, p systemPackage) ([]string, error) {
@@ -249,8 +261,9 @@ const imageDir = "/usr/local/lib/slipstream"
 
 type dockerData struct {
 	names
-	Version string
-	Dir     string
+	Version  string
+	Dir      string
+	Packages []string
 }
 
 func buildDocker(ctx context.Context, in Input, _ string) ([]string, error) {
@@ -267,11 +280,14 @@ func buildDocker(ctx context.Context, in Input, _ string) ([]string, error) {
 		return nil, err
 	}
 	for _, tool := range in.Inputs.Tools {
+		if !tool.Bundled(in.Target.Name) {
+			continue
+		}
 		if err := in.stageImageTool(ctx, tool, dir, program); err != nil {
 			return nil, err
 		}
 	}
-	data := dockerData{installNames, in.Version.String(), imageDir}
+	data := dockerData{installNames, in.Version.String(), imageDir, in.systemTools()}
 	if err := writeText(filepath.Join(dir, "Dockerfile"), render("Dockerfile", data), 0o644); err != nil {
 		return nil, err
 	}

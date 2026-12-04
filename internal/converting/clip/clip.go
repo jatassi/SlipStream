@@ -29,7 +29,9 @@ const FPS = 24
 // environment: the Node's, less every SLIPSTREAM_ variable.
 type Tools struct {
 	FFmpeg, FFprobe, DoviTool string
-	Environ                   []string
+	// MKVMerge is empty when the Node has none.
+	MKVMerge string
+	Environ  []string
 }
 
 type Tool string
@@ -103,6 +105,8 @@ func VideoOf(c encode.Class, s Size, stem string) Video {
 		v.Codec = []string{"-c:v", "mpeg2video"}
 	case encode.ClassDecodeHDR10:
 		v.Codec = slices.Concat([]string{"-vf", pq + ",format=yuv420p10le"}, x264, []string{"-profile:v", "high10"})
+	case encode.ClassAny:
+		panic("not built: CL")
 	}
 	return v
 }

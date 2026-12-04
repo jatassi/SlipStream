@@ -72,6 +72,10 @@ func (l *located) Sourced(context.Context, storage.Reader[storage.Library], work
 	return nil, nil
 }
 
+func (l *located) Downloaded(context.Context, storage.Reader[storage.Library], works.Among[works.WorkID]) (map[works.WorkID][]files.Downloaded, error) {
+	return nil, nil
+}
+
 func (l *located) Located(_ context.Context, _ storage.Reader[storage.Library], id files.ID) (files.Located, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()

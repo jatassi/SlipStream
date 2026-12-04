@@ -29,6 +29,9 @@ func (in Input) programs() []string {
 		names = append(names, native.Program(in.Target, install.Trampoline))
 	}
 	for _, tool := range in.Inputs.Tools {
+		if !tool.Bundled(in.Target.Name) {
+			continue
+		}
 		for _, p := range tool.Programs {
 			names = append(names, native.Program(in.Target, p))
 		}
@@ -36,9 +39,36 @@ func (in Input) programs() []string {
 	return names
 }
 
+// extras are the slash paths of the files the tools stage beside their
+// programs.
+func (in Input) extras() []string {
+	var rels []string
+	for _, tool := range in.Inputs.Tools {
+		rels = append(rels, tool.Extra[in.Target.Name]...)
+	}
+	return rels
+}
+
+// systemTools are the distro packages that install the tools the release
+// leaves to the distro.
+func (in Input) systemTools() []string {
+	var pkgs []string
+	for _, tool := range in.Inputs.Tools {
+		if pkg, ok := tool.System[in.Target.Name]; ok {
+			pkgs = append(pkgs, pkg)
+		}
+	}
+	return pkgs
+}
+
 func (in Input) stagePrograms(dir string, k install.Kind) error {
 	for _, name := range in.programs() {
 		if err := copyFile(filepath.Join(in.Dist, name), filepath.Join(dir, name), 0o755); err != nil {
+			return err
+		}
+	}
+	for _, rel := range in.extras() {
+		if err := copyFile(filepath.Join(in.Dist, filepath.FromSlash(rel)), filepath.Join(dir, filepath.FromSlash(rel)), 0o644); err != nil {
 			return err
 		}
 	}

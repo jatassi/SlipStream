@@ -59,6 +59,13 @@ type Located struct {
 	Size   int64
 	Media  media.Record
 	Read   release.Read
+	// SourceName, ReleaseName, Quality and Grab are the file's own, and
+	// Steps an adjusted file's provenance.
+	SourceName  string
+	ReleaseName string
+	Quality     release.Quality
+	Grab        storage.UUID
+	Steps       *Stepped
 }
 
 // Sourced is the made-from cells of ws, read in r, by Work in tree order
@@ -138,7 +145,10 @@ func (f *Files) Located(ctx context.Context, r storage.Reader[file], id ID) (Loc
 	if len(rows) == 0 || !rows[0].GoneAt.IsZero() {
 		return Located{}, ErrNoFile
 	}
-	g := fileOf(rows[0])
+	g, err := fileOf(rows[0])
+	if err != nil {
+		return Located{}, err
+	}
 	root, err := roots.Get(ctx, r, g.RootID)
 	if err != nil {
 		return Located{}, err

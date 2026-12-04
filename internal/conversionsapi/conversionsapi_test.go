@@ -55,6 +55,10 @@ func (sources) Located(context.Context, storage.Reader[storage.Library], files.I
 	return files.Located{}, files.ErrNoFile
 }
 
+func (sources) Downloaded(context.Context, storage.Reader[storage.Library], works.Among[works.WorkID]) (map[works.WorkID][]files.Downloaded, error) {
+	return nil, nil
+}
+
 type copies struct{}
 
 func (copies) Want(context.Context, *storage.Tx[storage.Library], transfers.Request) (transfers.ID, error) {

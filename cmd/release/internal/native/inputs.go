@@ -7,7 +7,9 @@ import (
 	"bytes"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"runtime"
 	"slices"
@@ -82,8 +84,9 @@ type Toolchain struct {
 func (tc Toolchain) Layered() bool { return tc.Xcode == "" }
 
 // Tool is a prebuilt program the release ships beside the binary and runs
-// as a separate process. Each target fetches its own published archive of
-// it, which holds Programs at its root.
+// as a separate process. Each target either fetches its own published
+// archive of it, which holds Programs at its root unless Program places the
+// one program elsewhere, or takes it from the distro's package.
 type Tool struct {
 	Name    string `json:"name"`
 	Version string `json:"version"`
@@ -93,13 +96,26 @@ type Tool struct {
 	Source   string   `json:"source"`
 	Programs []string `json:"programs"`
 	// Archives maps each target name to the URL of its archive.
-	Archives map[string]string `json:"archives"`
+	Archives map[string]string `json:"archives,omitempty"`
+	// Program maps a target name to the slash path of the tool's one
+	// program inside that target's archive.
+	Program map[string]string `json:"program,omitempty"`
+	// Extra maps a target name to the files staged beside the program, as
+	// slash paths relative to the program's folder in the archive and
+	// beside the binary alike.
+	Extra map[string][]string `json:"extra,omitempty"`
+	// System maps a target name to the distro package that installs the
+	// tool there, in place of an archive.
+	System map[string]string `json:"system,omitempty"`
 	// SourceArchive is the published source of Version, which a release
 	// ships beside its packages to meet a copyleft license's source offer.
 	SourceArchive *Download `json:"source_archive,omitempty"`
 	// Debian is the tool as Debian packages, which the Docker image
 	// installs in place of the archive.
 	Debian *DebianTool `json:"debian,omitempty"`
+	// Note is what a maintainer weighs before moving Version, such as a
+	// risk in where a build comes from.
+	Note string `json:"note,omitempty"`
 }
 
 // DebianTool is a tool's Debian package for each Linux target, which
@@ -226,16 +242,75 @@ func (in Inputs) Packager(name, target string) (Packager, error) {
 	return Packager{}, fmt.Errorf("native inputs list no packager %s for %s", name, target)
 }
 
+// Bundled reports whether the release ships the tool's archive on target,
+// rather than leaving it to the distro's package.
+func (tool Tool) Bundled(target string) bool {
+	_, system := tool.System[target]
+	return !system
+}
+
 func (in Inputs) checkTools() error {
 	for _, tool := range in.Tools {
-		for _, t := range in.Targets {
-			if _, ok := tool.Archives[t.Name]; !ok {
-				return fmt.Errorf("native inputs: tool %s: no archive for target %s", tool.Name, t.Name)
-			}
+		if err := in.checkTool(tool); err != nil {
+			return fmt.Errorf("native inputs: tool %s: %w", tool.Name, err)
 		}
-		for name := range tool.Archives {
-			if _, err := in.Target(name); err != nil {
-				return fmt.Errorf("native inputs: tool %s: archive for %w", tool.Name, err)
+	}
+	return nil
+}
+
+func (in Inputs) checkTool(tool Tool) error {
+	for _, t := range in.Targets {
+		_, archive := tool.Archives[t.Name]
+		_, system := tool.System[t.Name]
+		if archive == system {
+			return fmt.Errorf("target %s needs either an archive or a system package, not both or neither", t.Name)
+		}
+	}
+	for name := range tool.System {
+		if _, err := in.Target(name); err != nil {
+			return err
+		}
+	}
+	if err := in.checkArchives(tool); err != nil {
+		return err
+	}
+	if len(tool.Program) > 0 && len(tool.Programs) != 1 {
+		return errors.New("a program path needs exactly one program")
+	}
+	return checkPlaced(tool)
+}
+
+func (in Inputs) checkArchives(tool Tool) error {
+	for name, url := range tool.Archives {
+		if _, err := in.Target(name); err != nil {
+			return err
+		}
+		format, err := FormatOf(url)
+		if err != nil {
+			return err
+		}
+		if _, ok := tool.Program[name]; format == FormatDMG && !ok {
+			return fmt.Errorf("the disk image for %s needs a program path", name)
+		}
+	}
+	return nil
+}
+
+func checkPlaced(tool Tool) error {
+	inside := map[string][]string{}
+	for name, program := range tool.Program {
+		inside[name] = append(inside[name], program)
+	}
+	for name, extra := range tool.Extra {
+		inside[name] = append(inside[name], extra...)
+	}
+	for name, paths := range inside {
+		if _, ok := tool.Archives[name]; !ok {
+			return fmt.Errorf("names files inside an archive for %s, which has none", name)
+		}
+		for _, p := range paths {
+			if !fs.ValidPath(p) {
+				return fmt.Errorf("%q is not a path inside an archive", p)
 			}
 		}
 	}

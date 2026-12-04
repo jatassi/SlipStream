@@ -8,11 +8,16 @@ import (
 	"github.com/jatassi/slipstream/internal/storage"
 )
 
-// Made is what a conversion Import reads of its Conversion: the made
-// file's provenance, nil once its source file or Target is gone, and the
+// Made is what a conversion Import reads of its Conversion: what it did,
+// the made file's provenance, nil once its source file or Target is
+// gone, the file an adjustment replaces, its Grab and steps, and the
 // source file's name.
 type Made struct {
+	Action     Action
 	Derived    *files.Derived
+	Replaces   files.ID
+	Grab       storage.UUID
+	Steps      *files.Stepped
 	SourceName string
 }
 
@@ -22,9 +27,12 @@ func MadeFrom(ctx context.Context, r storage.Reader[storage.Library], id ID) (Ma
 	if err != nil {
 		return Made{}, err
 	}
-	m := Made{SourceName: row.Snapshot.SourceName}
+	m := Made{Action: row.Action, Grab: row.Grab, SourceName: row.Snapshot.SourceName}
 	if row.SourceFile != nil && row.Target != nil {
 		m.Derived = &files.Derived{From: *row.SourceFile, Target: *row.Target, Version: row.Version}
+	}
+	if s := row.Steps; s != nil && s.Did != nil {
+		m.Steps = &files.Stepped{Target: value(row.Target), Version: s.Version, Did: *s.Did}
 	}
 	return m, nil
 }

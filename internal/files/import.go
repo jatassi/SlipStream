@@ -96,6 +96,10 @@ type Candidate struct {
 	Holding     string
 	Force       []CellKey
 	Derived     *Derived
+	// Replaces is the file an adjusted candidate replaces, zero for any
+	// other import.
+	Replaces ID
+	Steps    *Stepped
 }
 
 // Batch is a Work's candidates, of one Import, zero for none, judged

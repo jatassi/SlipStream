@@ -4,7 +4,6 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/jatassi/slipstream/internal/language"
 	"github.com/jatassi/slipstream/internal/media"
 	"github.com/jatassi/slipstream/internal/release"
 )
@@ -18,17 +17,13 @@ type Selection struct {
 }
 
 // Tracks is what a made file keeps of m. Audio and subtitle tracks are kept
-// in keep's languages, or all with a nil keep, and an untagged track is
-// always kept. Commentary is dropped when s says so. A re-encode takes the
-// first kept default track, else the first kept. MP4 drops image
-// subtitles.
-func Tracks(m media.Record, s Settings, keep []language.Code) Selection {
-	kept := func(l release.Language) bool {
-		return keep == nil || l == "" || slices.ContainsFunc(keep, func(c language.Code) bool { return c.Spoken([]release.Language{l}) })
-	}
+// in k's languages, with the original and untagged tracks always kept.
+// Commentary is dropped when s says so. A re-encode takes the first kept
+// default track, else the first kept. MP4 drops image subtitles.
+func Tracks(m media.Record, s Settings, k Keep, original release.Language) Selection {
 	var sel Selection
 	for i, a := range m.Audio {
-		if kept(a.Language) && (!s.DropCommentary || !commentary(a)) {
+		if k.Keeps(a.Language, original) && (!s.DropCommentary || !commentary(a)) {
 			sel.Audio = append(sel.Audio, i)
 		}
 	}
@@ -40,7 +35,7 @@ func Tracks(m media.Record, s Settings, keep []language.Code) Selection {
 		sel.Audio = []int{from}
 	}
 	for i, t := range m.Subtitles {
-		if kept(t.Language) && (s.Container != MP4 || !t.Image) {
+		if k.Keeps(t.Language, original) && (s.Container != MP4 || !t.Image) {
 			sel.Subtitles = append(sel.Subtitles, i)
 		}
 	}
@@ -63,11 +58,11 @@ const ContainerAudio = "container_audio"
 var notInMP4 = []string{"truehd", "dts"}
 
 // Fits is nil when every stream s keeps of m fits s's container.
-func Fits(s Settings, m media.Record, keep []language.Code) *Unfit {
+func Fits(s Settings, m media.Record, k Keep, original release.Language) *Unfit {
 	if s.Container != MP4 || s.Audio != CopyAudio {
 		return nil
 	}
-	for _, i := range Tracks(m, s, keep).Audio {
+	for _, i := range Tracks(m, s, k, original).Audio {
 		if slices.Contains(notInMP4, m.Audio[i].Codec) {
 			return &Unfit{Code: ContainerAudio, Stream: i}
 		}

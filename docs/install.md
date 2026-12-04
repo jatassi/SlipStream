@@ -1,6 +1,6 @@
 # Installing SlipStream
 
-Every release on the [releases page](https://github.com/jatassi/SlipStream/releases) carries a package for each system below. Each package holds the same SlipStream program, with ffmpeg, ffprobe and dovi_tool beside it, so conversions work with no internet connection.
+Every release on the [releases page](https://github.com/jatassi/SlipStream/releases) carries a package for each system below. Each package holds the same SlipStream program, with ffmpeg, ffprobe and dovi_tool beside it, so conversions work with no internet connection. The Windows and macOS packages also hold mkvmerge from MKVToolNix, which converts Dolby Vision Profile 7. Linux takes mkvmerge from the distro (see [Linux](#linux)).
 
 The first time SlipStream starts, it is Unclaimed. The setup page asks for the Setup code that the Node prints at start. A desktop launch opens the setup page with the code already filled in.
 
@@ -86,6 +86,16 @@ sudo -u slipstream slipstream admin reset <email>
 SlipStream refuses a host command run as another user and prints this hint.
 
 Removing the package (`sudo apt remove slipstream` or `sudo dnf remove slipstream`) stops the service and keeps `/var/lib/slipstream`. Purging keeps it too.
+
+### MKVToolNix
+
+SlipStream converts Dolby Vision Profile 7 with mkvmerge, which Linux takes from the distro's `mkvtoolnix` package. The deb depends on it, the rpm recommends it, and the Docker image holds it. With the tarball or the AppImage, or when the rpm's repositories lack it, install it yourself:
+
+```sh
+sudo apt install mkvtoolnix   # or: sudo dnf install mkvtoolnix
+```
+
+A Node without it makes every other conversion, and its Converting section says how to install it. Restart the Node after installing it.
 
 ### Without root: tarball
 

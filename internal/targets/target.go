@@ -8,8 +8,10 @@ import (
 	"slices"
 	"time"
 
+	"github.com/jatassi/slipstream/internal/encode"
 	"github.com/jatassi/slipstream/internal/formats"
 	"github.com/jatassi/slipstream/internal/release"
+	"github.com/jatassi/slipstream/internal/role"
 	"github.com/jatassi/slipstream/internal/storage"
 	"github.com/jatassi/slipstream/internal/targets/internal/db"
 )
@@ -201,6 +203,8 @@ type Target struct {
 	Hold time.Duration
 	// Conversion is its Conversion settings, nil when it has none.
 	Conversion *Conversion
+	// Steps is its choices for its downloaded files, nil when it has none.
+	Steps *Steps
 	// Profiles is every Profile holding the Target, by name, and Contains
 	// every other Target it contains. Both are read only.
 	Profiles  []ProfileRef
@@ -227,6 +231,10 @@ type Spec struct {
 	Propers    Propers
 	Hold       time.Duration
 	Conversion *Conversion
+	// Steps is its choices for its downloaded files, nil for none, and
+	// StepsRunOn the Node they run on, nil for any.
+	Steps      *encode.Steps
+	StepsRunOn *role.NodeID
 }
 
 // MaxHold is the longest Hold.

@@ -5,9 +5,9 @@ import (
 	"time"
 
 	"github.com/jatassi/slipstream/internal/encode"
-	"github.com/jatassi/slipstream/internal/language"
 	"github.com/jatassi/slipstream/internal/media"
 	cv1 "github.com/jatassi/slipstream/internal/pb/slipstream/converting/v1"
+	"github.com/jatassi/slipstream/internal/release"
 )
 
 const partSuffix = ".part"
@@ -96,7 +96,7 @@ func (h *Holder) exited(ctx context.Context, r *running, e Exit) *cv1.Result {
 	if err != nil {
 		return fault(Streams, e.Tail)
 	}
-	if code := mismatch(r.job.Source, r.job.Settings, r.job.Keep, out, h.cfg.Timings.LengthTolerance); code != "" {
+	if code := mismatch(r.job.Source, r.job.Settings, r.job.Keep, r.job.Original, out, h.cfg.Timings.LengthTolerance); code != "" {
 		return fault(code, e.Tail)
 	}
 	info, err := h.cfg.Disk.Stat(ctx, r.output)
@@ -110,11 +110,11 @@ func (h *Holder) exited(ctx context.Context, r *running, e Exit) *cv1.Result {
 // mismatch is short_output when out's length is outside tolerance of
 // src's, streams when out lacks the video codec or the audio and subtitle
 // tracks s promises, and empty when out matches.
-func mismatch(src media.Record, s encode.Settings, keep []language.Code, out media.Record, tol Tolerance) string {
+func mismatch(src media.Record, s encode.Settings, keep encode.Keep, original release.Language, out media.Record, tol Tolerance) string {
 	if d := out.Duration - src.Duration; d < -tol.Of(src.Duration) || d > tol.Of(src.Duration) {
 		return ShortOutput
 	}
-	sel := encode.Tracks(src, s, keep)
+	sel := encode.Tracks(src, s, keep, original)
 	audio := len(sel.Audio)
 	if audio > 0 && s.Audio == encode.AC3AndStereoAAC {
 		audio = 2

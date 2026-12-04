@@ -190,10 +190,10 @@ type cued struct {
 	base converting.Converter
 }
 
-func (r cued) Start(ctx context.Context, args []string) (converting.Run, error) {
-	o, stem, ok := r.c.next(args[slices.Index(args, "-i")+1])
+func (r cued) Start(ctx context.Context, p pipeline.Plan) (converting.Run, error) {
+	o, stem, ok := r.c.next(p.In)
 	if !ok {
-		return r.base.Start(ctx, args)
+		return r.base.Start(ctx, p)
 	}
 	switch o.kind {
 	case exitFault:
@@ -202,7 +202,7 @@ func (r cued) Start(ctx context.Context, args []string) (converting.Run, error) 
 		return start(nil), nil
 	case hold:
 		p := start(func(ctx context.Context) converting.Exit {
-			run, err := r.base.Start(ctx, args)
+			run, err := r.base.Start(ctx, p)
 			if err != nil {
 				return converting.Exit{Code: 1, Tail: err.Error()}
 			}
@@ -214,11 +214,11 @@ func (r cued) Start(ctx context.Context, args []string) (converting.Run, error) 
 		return p, nil
 	case short:
 		r.c.mu.Lock()
-		r.c.shorts[strings.TrimSuffix(filepath.Base(args[len(args)-1]), ".part")] = o.short
+		r.c.shorts[strings.TrimSuffix(filepath.Base(p.Out), ".part")] = o.short
 		r.c.mu.Unlock()
 	case succeed:
 	}
-	return r.base.Start(ctx, args)
+	return r.base.Start(ctx, p)
 }
 
 var errExited = errors.New("ffmpeg has exited")
@@ -395,3 +395,5 @@ func (p proven) Runs() (role.Fit, role.ProbeReason) {
 }
 
 func (proven) Warm(context.Context, func()) error { return nil }
+
+func (proven) AdjustSignature(context.Context) (converting.Signature, error) { panic("not built: WR") }

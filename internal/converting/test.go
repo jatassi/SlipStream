@@ -158,13 +158,13 @@ type tried struct {
 }
 
 func (p *realProofs) try(ctx context.Context, job pipeline.Job) tried {
-	args, err := pipeline.Build(job)
+	plan, err := pipeline.Make(job)
 	if err != nil {
 		return tried{err: "SlipStream can't build this pipeline's arguments."}
 	}
 	ctx, cancel := context.WithTimeout(ctx, p.cfg.Timings.Trial)
 	defer cancel()
-	run, err := p.conv.Start(ctx, args)
+	run, err := p.conv.Start(ctx, plan)
 	if err != nil {
 		return tried{err: "ffmpeg didn't start."}
 	}
@@ -242,15 +242,15 @@ func lastLine(tail string) string {
 // whether progress then stayed still for pauseHeld and, after u, the run
 // exited 0.
 func (p *realProofs) pauses(ctx context.Context, job pipeline.Job) bool {
-	args, err := pipeline.Build(job)
+	plan, err := pipeline.Make(job)
 	if err != nil {
 		return false
 	}
-	at := slices.Index(args, "-i")
-	args = slices.Insert(args, at, "-re")
+	args := plan.Steps[0].Args
+	plan.Steps[0].Args = slices.Insert(args, slices.Index(args, "-i"), "-re")
 	ctx, cancel := context.WithTimeout(ctx, p.cfg.Timings.Trial)
 	defer cancel()
-	run, err := p.conv.Start(ctx, args)
+	run, err := p.conv.Start(ctx, plan)
 	if err != nil {
 		return false
 	}

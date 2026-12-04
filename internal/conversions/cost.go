@@ -84,7 +84,7 @@ func (c *Conversions) forecastPairs(ctx context.Context, tx *storage.Tx[storage.
 			return nil, fmt.Errorf("read a source file: %w", err)
 		}
 		s.srcs[src.ID] = src
-		row := Row{ID: ID{UUID: ids[i]}, Stage: StageQueued, SourceFile: &p.Source, Target: &p.Target, NotBefore: s.Now}
+		row := Row{ID: ID{UUID: ids[i]}, Action: ActionMake, Stage: StageQueued, SourceFile: &p.Source, Target: &p.Target, NotBefore: s.Now}
 		j, err := c.jobOf(ctx, tx, s, row, rooms)
 		if err != nil {
 			return nil, err

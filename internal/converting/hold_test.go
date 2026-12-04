@@ -14,6 +14,7 @@ import (
 	"testing/synctest"
 	"time"
 
+	"github.com/jatassi/slipstream/internal/converting/pipeline"
 	"github.com/jatassi/slipstream/internal/encode"
 	"github.com/jatassi/slipstream/internal/media"
 	"github.com/jatassi/slipstream/internal/media/mediatest"
@@ -94,11 +95,11 @@ type fakeConverter struct {
 	args [][]string
 }
 
-func (c *fakeConverter) Start(_ context.Context, args []string) (Run, error) {
+func (c *fakeConverter) Start(_ context.Context, p pipeline.Plan) (Run, error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	r := &fakeRun{progress: make(chan Progress, 16)}
-	c.runs, c.args = append(c.runs, r), append(c.args, args)
+	c.runs, c.args = append(c.runs, r), append(c.args, p.Steps[0].Args)
 	return r, nil
 }
 

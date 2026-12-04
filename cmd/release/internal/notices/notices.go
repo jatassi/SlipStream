@@ -128,7 +128,13 @@ func nativeLibraries(root string, in native.Inputs) ([]Dependency, error) {
 		}
 	}
 	for _, tool := range in.Tools {
-		deps = append(deps, Dependency{SourceProgram, tool.Name, tool.Version, tool.License, targetNames(in.Targets), "", tool.Source})
+		var bundled []native.Target
+		for _, t := range in.Targets {
+			if tool.Bundled(t.Name) {
+				bundled = append(bundled, t)
+			}
+		}
+		deps = append(deps, Dependency{SourceProgram, tool.Name, tool.Version, tool.License, targetNames(bundled), "", tool.Source})
 	}
 	for i := range deps {
 		text, err := readText(filepath.Join(root, licensesDir, deps[i].Name+".txt"))

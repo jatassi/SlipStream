@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/netip"
 	"os"
+	"os/exec"
 	"os/signal"
 	"path/filepath"
 	"runtime"
@@ -801,7 +802,8 @@ func changedTimings(keys []Key) []Key {
 var ErrInterrupted = errors.New("interrupted again while stopping")
 
 // bundledTools are the ffprobe, ffmpeg and dovi_tool the release ships
-// beside the executable (ADR 0015), run with environ.
+// beside the executable (ADR 0015), run with environ, and mkvmerge beside
+// it or else on PATH. A Node without mkvmerge starts, with MKVMerge empty.
 func bundledTools(environ []string) (clip.Tools, error) {
 	exe, err := os.Executable()
 	if err != nil {
@@ -813,7 +815,14 @@ func bundledTools(environ []string) (clip.Tools, error) {
 			return clip.Tools{}, fmt.Errorf("no %s beside %s", tool, exe)
 		}
 	}
-	return clip.Tools{FFmpeg: beside("ffmpeg"), FFprobe: beside("ffprobe"), DoviTool: beside("dovi_tool"), Environ: environ}, nil
+	mkvmerge := beside("mkvmerge")
+	if info, err := os.Stat(mkvmerge); err != nil || !info.Mode().IsRegular() {
+		mkvmerge, _ = exec.LookPath("mkvmerge")
+	}
+	return clip.Tools{
+		FFmpeg: beside("ffmpeg"), FFprobe: beside("ffprobe"), DoviTool: beside("dovi_tool"), MKVMerge: mkvmerge,
+		Environ: environ,
+	}, nil
 }
 
 // Run is Start plus signals: SIGINT or SIGTERM stops the Node, and a second
