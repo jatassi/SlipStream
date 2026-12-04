@@ -2,24 +2,31 @@ package netfacts
 
 import (
 	"context"
+	"errors"
+	"net"
 	"net/netip"
 	"os"
 	"slices"
 	"sync"
 	"time"
 
+	"github.com/jatassi/slipstream/internal/netfacts/gateway"
 	"github.com/jatassi/slipstream/internal/netfacts/script"
 	"github.com/jatassi/slipstream/internal/netmodel"
 )
 
 // Scripted is the Fake world's scripted-network divergence: interfaces,
-// the route, SlipStream's own listeners' scope, Docker's ports and the
-// firewall come from the scripted readers' file at path, read again
-// whenever it changes. Packets and lookups stay host's.
+// the route, both routers, SlipStream's own listeners' scope, Docker's
+// ports and the firewall come from the scripted readers' file at path,
+// read again whenever it changes. Lookups stay host's, and so do packets
+// to an IPv4 destination. A packet to an IPv6 destination goes to
+// 127.0.0.1 on the same port, a UDP datagram behind the envelope that
+// names its source and destination (R14).
 func Scripted(path string, host Env) Env {
 	s := &scripted{path: path, host: host}
 	env := host
-	env.Interfaces, env.Route, env.Self, env.Sockets, env.Firewall = s.interfaces, s.route, s.self, s.sockets, s.firewall
+	env.Interfaces, env.Route, env.Router6, env.Self, env.Sockets, env.Firewall = s.interfaces, s.route, s.router6, s.self, s.sockets, s.firewall
+	env.Net = scriptedNet{Net: host.Net, s: s}
 	return env
 }
 
@@ -49,6 +56,28 @@ func (s *scripted) interfaces(context.Context) ([]netmodel.Iface, error) {
 func (s *scripted) route(context.Context, netip.Addr) (Route, error) {
 	f, err := s.file()
 	return Route{Iface: f.Egress, Gateway: f.Gateway}, err
+}
+
+func (s *scripted) router6(context.Context) (netip.Addr, error) {
+	f, err := s.file()
+	return f.Gateway6, err
+}
+
+// source6 is the address an unbound IPv6 socket leaves from: the
+// script's first global unicast IPv6 address.
+func (s *scripted) source6() (netip.Addr, error) {
+	f, err := s.file()
+	if err != nil {
+		return netip.Addr{}, err
+	}
+	for _, i := range f.Interfaces {
+		for _, a := range i.Addresses {
+			if ad := a.Prefix.Addr(); ad.Is6() && ad.IsGlobalUnicast() {
+				return ad, nil
+			}
+		}
+	}
+	return netip.Addr{}, errors.New("the script holds no IPv6 address to send from")
 }
 
 func (s *scripted) self() []netmodel.Listener {
@@ -125,3 +154,71 @@ func tri(b bool) netmodel.Tri {
 	}
 	return netmodel.No
 }
+
+var loopback4 = netip.AddrFrom4([4]byte{127, 0, 0, 1})
+
+type scriptedNet struct {
+	gateway.Net
+	s *scripted
+}
+
+func (n scriptedNet) DialUDP(ctx context.Context, raddr netip.AddrPort) (net.Conn, error) {
+	if raddr.Addr().Unmap().Is4() {
+		return n.Net.DialUDP(ctx, raddr)
+	}
+	src, err := n.s.source6()
+	if err != nil {
+		return nil, err
+	}
+	return n.enveloped(ctx, src, raddr)
+}
+
+func (n scriptedNet) DialUDPFrom(ctx context.Context, local netip.Addr, raddr netip.AddrPort) (net.Conn, error) {
+	if raddr.Addr().Unmap().Is4() {
+		return n.Net.DialUDPFrom(ctx, local, raddr)
+	}
+	return n.enveloped(ctx, local, raddr)
+}
+
+func (n scriptedNet) DialTCPFrom(ctx context.Context, local netip.Addr, raddr netip.AddrPort) (net.Conn, error) {
+	if raddr.Addr().Unmap().Is4() {
+		return n.Net.DialTCPFrom(ctx, local, raddr)
+	}
+	return n.Net.DialTCPFrom(ctx, loopback4, netip.AddrPortFrom(loopback4, raddr.Port()))
+}
+
+func (n scriptedNet) enveloped(ctx context.Context, src netip.Addr, dst netip.AddrPort) (net.Conn, error) {
+	c, err := n.Net.DialUDP(ctx, netip.AddrPortFrom(loopback4, dst.Port()))
+	if err != nil {
+		return nil, err
+	}
+	local := netip.AddrPortFrom(src, netip.MustParseAddrPort(c.LocalAddr().String()).Port())
+	return &envelopedConn{Conn: c, header: script.Envelope(local, dst), local: local, remote: dst}, nil
+}
+
+// envelopedConn puts the envelope before each datagram it writes, and
+// names the intended source and destination as its addresses. ReadFrom
+// and WriteTo make it a net.PacketConn, which miekg/dns needs to speak
+// UDP over it.
+type envelopedConn struct {
+	net.Conn
+	header        []byte
+	local, remote netip.AddrPort
+}
+
+func (c *envelopedConn) Write(b []byte) (int, error) {
+	if _, err := c.Conn.Write(append(slices.Clip(c.header), b...)); err != nil {
+		return 0, err //nolint:wrapcheck // the socket's own error
+	}
+	return len(b), nil
+}
+
+func (c *envelopedConn) WriteTo(b []byte, _ net.Addr) (int, error) { return c.Write(b) }
+
+func (c *envelopedConn) ReadFrom(b []byte) (int, net.Addr, error) {
+	n, err := c.Read(b)
+	return n, c.RemoteAddr(), err
+}
+
+func (c *envelopedConn) LocalAddr() net.Addr  { return net.UDPAddrFromAddrPort(c.local) }
+func (c *envelopedConn) RemoteAddr() net.Addr { return net.UDPAddrFromAddrPort(c.remote) }

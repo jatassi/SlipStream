@@ -17,7 +17,7 @@ function selectedOf(
   const hop = selection === undefined ? undefined : route?.hops[selection.hop];
   return route === undefined || hop === undefined || !route.checked || route.folded
     ? undefined
-    : { subject: route.exposure.subject, hop, judgedAt: route.judgedAt };
+    : { exposure: route.exposure, ipv6Enough: route.ipv6Enough, hop, judgedAt: route.judgedAt };
 }
 
 /** The head of the page once something is set up: the sentence, the card and the routes. */

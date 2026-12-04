@@ -31,6 +31,9 @@ type Server struct {
 	Remote Remote
 	// Sections are its library sections, which plex.tv lists for a share.
 	Sections []Section
+	// PlexPass is whether the account the server is signed in to has Plex
+	// Pass, which fake-plex answers and fake-plex-tv's cue sets.
+	PlexPass bool
 }
 
 // Section is a library section by the key the server gives it.
@@ -132,6 +135,15 @@ func (a *Account) SetCustom(identifier string, urls []string) {
 	defer a.mu.Unlock()
 	if i := slices.IndexFunc(a.servers, func(s Server) bool { return s.Identifier == identifier }); i >= 0 {
 		a.servers[i].Remote.Custom = slices.Clone(urls)
+	}
+}
+
+// SetPlexPass records active as every server's Plex Pass.
+func (a *Account) SetPlexPass(active bool) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	for i := range a.servers {
+		a.servers[i].PlexPass = active
 	}
 }
 

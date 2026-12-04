@@ -46,7 +46,7 @@ func relaySetupOf(s reachability.RelaySetup) relaySetup {
 			ports[e.ID] = judge.Exposure{Public: e.Public, Port: e.Port}.PublicPort()
 		}
 		x := relayExposure{ID: e.ID.String(), Label: rt.Subject, Kind: reachability.KindName(e.Kind), Relayed: e.Relayed,
-			NeedsRelay: rt.Judged && rt.Result.Verdict == judge.NeedsRelay, Port: exposureViewOf(e, rt.Subject).Port}
+			NeedsRelay: rt.Judged && rt.Result.Verdict == judge.NeedsRelay, IPv6Enough: e.IPv6Enough, Port: exposureViewOf(e, rt.Subject).Port}
 		out.Exposures = append(out.Exposures, x)
 	}
 	for _, l := range s.Listeners {

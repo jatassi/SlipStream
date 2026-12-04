@@ -80,6 +80,19 @@ func idOf(reply string) string {
 	return e.ID
 }
 
+// written is what a write answers about its Exposure.
+type written struct {
+	Relayed    bool   `json:"relayed"`
+	IPv6Enough bool   `json:"ipv6Enough"`
+	Notice     string `json:"notice"`
+}
+
+func writtenOf(reply string) written {
+	var e written
+	_ = json.Unmarshal([]byte(reply), &e)
+	return e
+}
+
 // Every operation in the order an Admin meets them, each problem
 // included. Each step's path and body may name what an earlier step made.
 func TestEveryOperationAndProblem(t *testing.T) {
@@ -92,6 +105,7 @@ func TestEveryOperationAndProblem(t *testing.T) {
 		var exposure string
 		// The Exposure a write answers with is named.
 		subjects := map[string]string{"a Media Server": "Plex", "the UI and portal": "SlipStream UI and portal", "its address": "Plex"}
+		ipv6Enough := map[string]bool{"IPv6 is enough on": true, "IPv6 is enough off": false}
 		for _, c := range []struct {
 			name, method string
 			path, body   func() string
@@ -113,6 +127,9 @@ func TestEveryOperationAndProblem(t *testing.T) {
 			{"an unknown Exposure's address", http.MethodPatch, fixed("/api/v1/remote-access/exposures/" + other), fixed(`{"public":"https://plex.example.org"}`), 404, "exposure_not_found"},
 			{"its address", http.MethodPatch, func() string { return "/api/v1/remote-access/exposures/" + exposure }, fixed(`{"public":"https://plex2.example.org"}`), 200, ""},
 			{"its address emptied", http.MethodPatch, func() string { return "/api/v1/remote-access/exposures/" + exposure }, fixed(`{"public":""}`), 422, "public_required"},
+			{"IPv6 is enough on an unknown Exposure", http.MethodPatch, fixed("/api/v1/remote-access/exposures/" + other), fixed(`{"ipv6Enough":true}`), 404, "exposure_not_found"},
+			{"IPv6 is enough on", http.MethodPatch, func() string { return "/api/v1/remote-access/exposures/" + exposure }, fixed(`{"ipv6Enough":true}`), 200, ""},
+			{"IPv6 is enough off", http.MethodPatch, func() string { return "/api/v1/remote-access/exposures/" + exposure }, fixed(`{"ipv6Enough":false}`), 200, ""},
 			{"a run of an unknown Exposure", http.MethodPost, fixed("/api/v1/remote-access/run?exposure=" + other), none, 404, "exposure_not_found"},
 			{"a run of one", http.MethodPost, func() string { return "/api/v1/remote-access/run?exposure=" + exposure }, none, 202, ""},
 			{"the page", http.MethodGet, fixed("/api/v1/remote-access"), none, 200, ""},
@@ -138,6 +155,9 @@ func TestEveryOperationAndProblem(t *testing.T) {
 			if want, ok := subjects[c.name]; ok && subjectOf(reply) != want {
 				t.Errorf("%s answered subject %q, want %q", c.name, subjectOf(reply), want)
 			}
+			if want, ok := ipv6Enough[c.name]; ok && writtenOf(reply).IPv6Enough != want {
+				t.Errorf("%s answered ipv6Enough %v, want %v", c.name, !want, want)
+			}
 			if c.name == "a Media Server" {
 				exposure = idOf(reply)
 			}
@@ -157,36 +177,42 @@ func TestTheRelayWritesAndTheirProblems(t *testing.T) {
 		port := func(transport string, public int) string {
 			return `{"kind":"named-port","transport":"` + transport + `","publicPort":` + strconv.Itoa(public) + `,"target":"` + den + `"}`
 		}
+		var named string
 		for _, c := range []struct {
-			name, method, path, body string
-			relay                    bool
-			status                   int
-			code                     string
-			relayed                  bool
+			name, method string
+			path         func() string
+			body         string
+			relay        bool
+			status       int
+			code         string
+			want         written
 		}{
-			{"Plex through no relay", http.MethodPatch, exposure, `{"relayed":true}`, false, 409, "relay_not_assigned", false},
-			{"a named port through no relay", http.MethodPost, "/api/v1/remote-access/exposures", port("tcp", 2456), false, 409, "relay_not_assigned", false},
-			{"Plex's URLs with no relay", http.MethodPost, exposure + "/plex-urls", "", false, 409, "relay_not_assigned", false},
-			{"an unknown route through the relay", http.MethodPatch, other, `{"relayed":true}`, true, 404, "exposure_not_found", false},
-			{"Plex through the relay", http.MethodPatch, exposure, `{"relayed":true}`, true, 200, "", true},
-			{"a named port on Plex's port", http.MethodPost, "/api/v1/remote-access/exposures", port("tcp", 32400), true, 409, "port_taken", false},
-			{"a named port on the relay's web port", http.MethodPost, "/api/v1/remote-access/exposures", port("tcp", 8484), true, 409, "port_taken", false},
-			{"an unknown route's Plex URLs", http.MethodPost, other + "/plex-urls", "", true, 404, "exposure_not_found", false},
-			{"Plex's URLs", http.MethodPost, exposure + "/plex-urls", "", true, 200, "", false},
-			{"Plex direct again", http.MethodPatch, exposure, `{"relayed":false}`, true, 200, "", false},
-			{"the relay setup", http.MethodGet, "/api/v1/remote-access/relay-setup", "", true, 200, "", false},
+			{"Plex through no relay", http.MethodPatch, fixed(exposure), `{"relayed":true}`, false, 409, "relay_not_assigned", written{}},
+			{"a named port through no relay", http.MethodPost, fixed("/api/v1/remote-access/exposures"), port("tcp", 2456), false, 409, "relay_not_assigned", written{}},
+			{"Plex's URLs with no relay", http.MethodPost, fixed(exposure + "/plex-urls"), "", false, 409, "relay_not_assigned", written{}},
+			{"an unknown route through the relay", http.MethodPatch, fixed(other), `{"relayed":true}`, true, 404, "exposure_not_found", written{}},
+			{"IPv6 is enough for Plex", http.MethodPatch, fixed(exposure), `{"ipv6Enough":true}`, true, 200, "", written{IPv6Enough: true}},
+			{"Plex through the relay turns IPv6 is enough off, and says so", http.MethodPatch, fixed(exposure), `{"relayed":true}`, true, 200, "", written{Relayed: true, Notice: "ipv6-enough-off"}},
+			{"IPv6 is enough for Plex through the relay", http.MethodPatch, fixed(exposure), `{"ipv6Enough":true}`, true, 409, "ipv6_enough_relayed", written{}},
+			{"a named port", http.MethodPost, fixed("/api/v1/remote-access/exposures"), port("tcp", 2456), true, 201, "", written{Relayed: true}},
+			{"IPv6 is enough for a named port", http.MethodPatch, func() string { return named }, `{"ipv6Enough":true}`, true, 409, "always_relayed", written{}},
+			{"a named port on Plex's port", http.MethodPost, fixed("/api/v1/remote-access/exposures"), port("tcp", 32400), true, 409, "port_taken", written{}},
+			{"a named port on the relay's web port", http.MethodPost, fixed("/api/v1/remote-access/exposures"), port("tcp", 8484), true, 409, "port_taken", written{}},
+			{"an unknown route's Plex URLs", http.MethodPost, fixed(other + "/plex-urls"), "", true, 404, "exposure_not_found", written{}},
+			{"Plex's URLs", http.MethodPost, fixed(exposure + "/plex-urls"), "", true, 200, "", written{}},
+			{"Plex direct again", http.MethodPatch, fixed(exposure), `{"relayed":false}`, true, 200, "", written{}},
+			{"the relay setup", http.MethodGet, fixed("/api/v1/remote-access/relay-setup"), "", true, 200, "", written{}},
 		} {
 			if c.relay {
 				w.Relays(judgetest.Den)
 			}
-			status, reply := o.Call(t, c.method, c.path, c.body)
+			status, reply := o.Call(t, c.method, c.path(), c.body)
 			synctest.Wait()
-			var e struct {
-				Relayed bool `json:"relayed"`
+			if status != c.status || codeOf(reply) != c.code || writtenOf(reply) != c.want {
+				t.Fatalf("%s: %d %s, want %d %q %+v", c.name, status, reply, c.status, c.code, c.want)
 			}
-			_ = json.Unmarshal([]byte(reply), &e)
-			if status != c.status || codeOf(reply) != c.code || e.Relayed != c.relayed {
-				t.Fatalf("%s: %d %s, want %d %q relayed %v", c.name, status, reply, c.status, c.code, c.relayed)
+			if c.name == "a named port" {
+				named = "/api/v1/remote-access/exposures/" + idOf(reply)
 			}
 		}
 	})

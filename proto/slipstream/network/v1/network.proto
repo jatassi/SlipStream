@@ -31,6 +31,9 @@ message Intent {
   // IPv6 connections leave from.
   bytes stable_ipv6 = 9;
   LinkFamily link_family = 10;
+  // named6 is each address, 16 bytes, that a Direct IPv6 route of this
+  // Node dials and the Node holds, in the form the Node holds it.
+  repeated bytes named6 = 11;
 }
 
 message Relay {
@@ -71,10 +74,13 @@ message StunList {
   repeated string servers = 1;
 }
 
-// MapWant is one TCP port to map.
+// MapWant is one TCP port to map, or for IPv6 one pinhole to open for
+// addr, 16 bytes.
 message MapWant {
   uint32 external = 1;
   uint32 internal = 2;
+  Family family = 3;
+  bytes addr = 4;
 }
 
 // Facts is the summary the Node publishes once a change held. revision is
@@ -253,6 +259,25 @@ message NetworkFacts {
   repeated Listener listeners = 7;
   repeated Rule firewall = 8;
   repeated Mapping mappings = 9;
+  Egress egress6 = 10;
+  repeated STUNAnswer stun6 = 11;
+  // class6 is computed on the Node.
+  Class6 class6 = 12;
+  // pick6 is the Node's sticky stable IPv6 address, empty while its
+  // address flags are unknown.
+  bytes pick6 = 13;
+}
+
+// Class6 is the IPv6 class. A Node that predates S60 (IPv6 direct reach)
+// sends CLASS6_UNSPECIFIED.
+enum Class6 {
+  CLASS6_UNSPECIFIED = 0;
+  CLASS6_NONE = 1;
+  CLASS6_LOCAL_ONLY = 2;
+  CLASS6_GLOBAL6 = 3;
+  CLASS6_NPTV6 = 4;
+  CLASS6_NAT66 = 5;
+  CLASS6_NAT66_UPSTREAM = 6;
 }
 
 enum Tri {
@@ -273,6 +298,7 @@ message IfaceAddr {
   uint32 bits = 2;
   Tri temporary = 3;
   Tri deprecated = 4;
+  bool clat = 5;
 }
 
 message Egress {
@@ -287,6 +313,14 @@ message Gateway {
   Tri upnp = 4;
   bytes wan = 5;
   repeated Forward forwards = 6;
+  // addr6 is the IPv6 default router, without its zone.
+  bytes addr6 = 7;
+  Protocols6 protocols6 = 8;
+}
+
+message Protocols6 {
+  Tri pcp = 1;
+  Tri igd2 = 2;
 }
 
 message Forward {
@@ -300,6 +334,10 @@ message STUNAnswer {
   bytes mapped_addr = 2;
   uint32 mapped_port = 3;
   STUNError error = 4;
+  // local_addr and local_port are the source an IPv6 Binding left from,
+  // set for IPv6 answers only.
+  bytes local_addr = 5;
+  uint32 local_port = 6;
 }
 
 enum STUNError {
@@ -347,6 +385,7 @@ enum MapProtocol {
   MAP_PROTOCOL_PCP = 1;
   MAP_PROTOCOL_NAT_PMP = 2;
   MAP_PROTOCOL_UPNP = 3;
+  MAP_PROTOCOL_IGD2_PINHOLE = 4;
 }
 
 enum MapRefusal {
@@ -354,6 +393,7 @@ enum MapRefusal {
   MAP_REFUSAL_NOT_AUTHORIZED = 1;
   MAP_REFUSAL_OTHER_PORT = 2;
   MAP_REFUSAL_NO_ANSWER = 3;
+  MAP_REFUSAL_ADDRESS_MISMATCH = 4;
 }
 
 message Mapping {
@@ -363,4 +403,12 @@ message Mapping {
   int64 lifetime_ms = 4;
   int64 expires_at_ms = 5;
   MapRefusal refused = 6;
+  Family family = 7;
+  // addr is a pinhole's address, empty for IPv4.
+  bytes addr = 8;
+  // external_addr is the address a PCP grant assigned.
+  bytes external_addr = 9;
+  // retry_at_ms is set while the Node asks again after a refusal it may
+  // outlast.
+  int64 retry_at_ms = 10;
 }

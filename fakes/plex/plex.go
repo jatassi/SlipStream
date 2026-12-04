@@ -105,8 +105,12 @@ type Server struct {
 	// for it.
 	Tokens []string
 	// Owner is the account owner, whose watch data the token reads.
-	Owner    string
+	Owner string
+	// PlexPass is the Plex Pass the server starts with, which fake-plex-tv's
+	// plextv-plex-pass cue changes. Editions follow the one it starts with.
 	PlexPass bool
+	// NoIPv6 turns off Enable server support for IPv6.
+	NoIPv6 bool
 	// KeepTrash turns autoEmptyTrash off, which is on by default.
 	KeepTrash bool
 	// Root is the folder the media dir is, as Plex names it, such as /media
@@ -157,7 +161,7 @@ func newServer(s scenario.Scenario, env fake.Env) (fake.Server, error) {
 		return serve(env, nil)
 	}
 	srv := &Server{
-		Name: p.Name, Version: p.Version, Identifier: p.ID(40), Owner: plexAdmin, PlexPass: true, Root: p.Root,
+		Name: p.Name, Version: p.Version, Identifier: p.ID(40), Owner: plexAdmin, PlexPass: p.HasPlexPass(), NoIPv6: p.IPv6 == "off", Root: p.Root,
 		Node: cmp.Or(p.RunsOn, p.Node), Remote: p.Remote, Custom: p.Custom, Published: p.Published, Mapping: p.Mapping,
 		Streamed: p.Streamed,
 	}
@@ -224,7 +228,7 @@ func serve(env fake.Env, srv *Server) (fake.Server, error) {
 				On: srv.Remote, Custom: custom, Published: published,
 				Mapping: plexaccount.MappingOf(srv.Mapping, netip.AddrPort{}),
 			},
-			Sections: claimed(srv.Sections),
+			Sections: claimed(srv.Sections), PlexPass: srv.PlexPass,
 		})
 		core, err := newCore(env, srv)
 		if err != nil {

@@ -3,6 +3,7 @@ package judge_test
 import (
 	"errors"
 	"fmt"
+	"maps"
 	"net/netip"
 	"reflect"
 	"slices"
@@ -30,7 +31,7 @@ func FuzzJudge(f *testing.F) {
 	})
 }
 
-var localGuesses = []judge.CheckID{judge.CheckOriginBind, judge.CheckOriginFirewall, judge.CheckOriginClass}
+var localGuesses = []judge.CheckID{judge.CheckOriginBind, judge.CheckOriginFirewall, judge.CheckOriginClass, judge.CheckOriginClass6, judge.CheckOriginPinhole}
 
 // properties are what holds for every Judged, whatever the facts.
 func properties(t *testing.T, name string, f judge.Facts) {
@@ -38,6 +39,13 @@ func properties(t *testing.T, name string, f judge.Facts) {
 	j := judge.Judge(f)
 	decidingProps(t, name, j)
 	checkProps(t, name, j)
+	recordProps(t, name, j)
+	switchedOffProps(t, name, f, j)
+	mappingProps(t, name, f, j)
+	cutOffProps(t, name, f, j)
+	if j.Forward != nil && !slices.Contains(j.Offered, netmodel.IPv4) {
+		t.Errorf("%s: wants an IPv4 forward with IPv4 not offered", name)
+	}
 	if f.Relay != nil {
 		relayProps(t, name, f, j)
 	}
@@ -80,12 +88,95 @@ func checkProps(t *testing.T, name string, j judge.Judged) {
 			if c.Family == nil {
 				continue
 			}
-			if *c.Family == netmodel.IPv6 && c.Points > judge.Fixable {
-				t.Errorf("%s: IPv6 check %s points %v", name, c.ID, c.Points)
+			if *c.Family != j.Required && c.Points > judge.Fixable {
+				t.Errorf("%s: %v check %s points %v with %v required", name, *c.Family, c.ID, c.Points, j.Required)
 			}
 			if slices.Contains(localGuesses, c.ID) && !c.Fact && proven(j, *c.Family) {
 				t.Errorf("%s: %s of a proven family isn't a fact", name, c.ID)
 			}
+		}
+	}
+}
+
+// recordProps: no step offers removing a record of the required family;
+// while IPv6 is required each IPv6 step says so, and with IPv4 required no
+// step carries a record at all.
+func recordProps(t *testing.T, name string, j judge.Judged) {
+	t.Helper()
+	for _, h := range j.Hops {
+		for _, c := range h.Checks {
+			if c.Fact || c.Fix == nil || c.Result != judge.Fails && c.Result != judge.NotTested {
+				continue
+			}
+			p := c.Fix.Params
+			required := c.Family != nil && *c.Family == j.Required
+			switch {
+			case required && (p.Drop != judge.Drop{} || c.Fix.ID == judge.FixDropRecord):
+				t.Errorf("%s: %s of the required family offers removing its record", name, c.ID)
+			case required && j.Required == netmodel.IPv6 && !p.KeepRecord:
+				t.Errorf("%s: %s of required IPv6 may offer removing the AAAA", name, c.ID)
+			case j.Required == netmodel.IPv4 && (p.Drop != judge.Drop{} || p.KeepRecord || c.Fix.ID == judge.FixDropRecord):
+				t.Errorf("%s: %s carries a record with IPv4 required: %+v", name, c.ID, p)
+			}
+		}
+	}
+}
+
+// switchedOffProps: Needs a relay never decides while turning IPv6 is
+// enough off would read better.
+func switchedOffProps(t *testing.T, name string, f judge.Facts, j judge.Judged) {
+	t.Helper()
+	if !f.Exposure.IPv6Enough || j.Verdict != judge.NeedsRelay {
+		return
+	}
+	f.Exposure.IPv6Enough = false
+	if off := judge.Judge(f); off.Verdict != judge.NeedsRelay {
+		t.Errorf("%s: Needs a relay with IPv6 is enough on, %v with it off", name, off.Verdict)
+	}
+}
+
+// mappingProps: an IPv4 mapping never passes origin.pinhole, and a pinhole
+// never passes origin.class. Dropping the other family's mappings changes
+// neither check.
+func mappingProps(t *testing.T, name string, f judge.Facts, j judge.Judged) {
+	t.Helper()
+	for _, c := range []struct {
+		check       judge.CheckID
+		fam, others netmodel.Family
+	}{{judge.CheckOriginPinhole, netmodel.IPv6, netmodel.IPv4}, {judge.CheckOriginClass, netmodel.IPv4, netmodel.IPv6}} {
+		g := f
+		g.Nodes = maps.Clone(f.Nodes)
+		nf := g.Nodes[j.Origin]
+		nf.Mappings = slices.DeleteFunc(slices.Clone(nf.Mappings), func(m netmodel.Mapping) bool { return m.Family == c.others })
+		g.Nodes[j.Origin] = nf
+		ref := judge.CheckRef{ID: c.check, Family: &c.fam}
+		if got, want := judge.Judge(g).Check(ref), j.Check(ref); got.Result != want.Result || got.Fact != want.Fact {
+			t.Errorf("%s: %s reads %v without %v mappings, %v with them", name, c.check, got.Result, c.others, want.Result)
+		}
+	}
+}
+
+// cutOffProps: someone is listed as cut off exactly when the Exposure's
+// kind has players without IPv6 and IPv4 wouldn't be offered with IPv6 is
+// enough on or doesn't read Reachable; the Player hop lists them only while
+// IPv6 is required.
+func cutOffProps(t *testing.T, name string, f judge.Facts, j judge.Judged) {
+	t.Helper()
+	on := f
+	on.Exposure.IPv6Enough = true
+	if pl := judge.Place(on); pl.Required == netmodel.IPv6 {
+		reachable4 := slices.ContainsFunc(j.Families, func(fv judge.FamilyVerdict) bool {
+			return fv.Family == netmodel.IPv4 && fv.Verdict == judge.Reachable
+		})
+		want := f.Exposure.Kind != judge.NamedPort && (!slices.Contains(pl.Offered, netmodel.IPv4) || !reachable4)
+		if got := len(j.CutOff) > 0; got != want {
+			t.Errorf("%s: cut-off %v with IPv4 offered %v and Reachable %v", name, j.CutOff, slices.Contains(pl.Offered, netmodel.IPv4), reachable4)
+		}
+	}
+	for _, h := range j.Hops {
+		listed := slices.ContainsFunc(h.Facts, func(x judge.Fact) bool { return slices.Contains(j.CutOff, x) })
+		if want := h.Kind == judge.PlayerHop && j.Required == netmodel.IPv6 && len(j.CutOff) > 0; listed != want {
+			t.Errorf("%s: the %v hop lists the cut-off %v: %v; IPv6 required %v", name, h.Kind, j.CutOff, listed, j.Required == netmodel.IPv6)
 		}
 	}
 }
@@ -188,6 +279,30 @@ func proven(j judge.Judged, fam netmodel.Family) bool {
 func TestDecodeOtherVersion(t *testing.T) {
 	if _, err := judge.Decode([]byte(`{"V":0,"Verdict":2}`)); !errors.Is(err, judge.ErrOtherVersion) {
 		t.Errorf("Decode of version 0 = %v; want ErrOtherVersion", err)
+	}
+}
+
+// The wants of a row of any Version reach the origin's router: a Version
+// bump never empties the want list.
+func TestWantsDecodeAcrossVersions(t *testing.T) {
+	forward := &judge.PortForward{External: 443, Internal: 8443}
+	v4, err := judge.Encode(judge.Judged{Wants: judge.Wants{Forward: forward,
+		Pinholes: []judge.Pinhole{{Addr: netip.MustParseAddr("2001:db8:1::10"), Port: 8443}}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct {
+		name string
+		row  []byte
+		want judge.Wants
+	}{
+		{"Version 3", []byte(`{"V":3,"Verdict":1,"Tested":false,"Forward":{"External":443,"Internal":8443}}`), judge.Wants{Forward: forward}},
+		{"this Version", v4, judge.Wants{Forward: forward, Pinholes: []judge.Pinhole{{Addr: netip.MustParseAddr("2001:db8:1::10"), Port: 8443}}}},
+	} {
+		got, err := judge.DecodeWants(c.row)
+		if err != nil || !reflect.DeepEqual(got, c.want) {
+			t.Errorf("%s: DecodeWants = %+v, %v; want %+v", c.name, got, err, c.want)
+		}
 	}
 }
 

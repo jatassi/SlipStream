@@ -42,8 +42,8 @@ func (r Rules) Carry(stored Stored, fresh NetworkFacts) (NetworkFacts, Stored) {
 }
 
 // Summary is the network channel's facts. Revision is a digest of the
-// class, Public4 and the Global /64s only, so rotating addresses inside one
-// /64 never change it.
+// class, Public4, Class6 and the stable IPv6 addresses, or the Global /64s
+// while flags are Unknown, so a temporary address never changes it.
 type Summary struct {
 	Watched  bool
 	Class    Class4
@@ -60,9 +60,17 @@ func (r Rules) Summary(f NetworkFacts) Summary {
 	h.Write([]byte{byte(s.Class)})
 	a := s.Public4.As16()
 	h.Write(a[:])
-	for _, p := range s.Prefix6 {
-		b, _ := p.MarshalBinary()
-		h.Write(b)
+	h.Write([]byte{byte(f.Class6)})
+	if FlagsKnown(f.Interfaces) {
+		for _, ad := range Stable6Set(r, f.Interfaces) {
+			b := ad.As16()
+			h.Write(b[:])
+		}
+	} else {
+		for _, p := range s.Prefix6 {
+			b, _ := p.MarshalBinary()
+			h.Write(b)
+		}
 	}
 	copy(s.Revision[:], h.Sum(nil))
 	return s

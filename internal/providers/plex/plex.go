@@ -165,7 +165,7 @@ type Server struct {
 	FriendlyName       string `json:"friendlyName"`
 	MachineIdentifier  string `json:"machineIdentifier"`
 	Version            string `json:"version"`
-	MyPlexSubscription bool   `json:"myPlexSubscription"`
+	MyPlexSubscription *bool  `json:"myPlexSubscription"`
 	MyPlexMappingState string `json:"myPlexMappingState"`
 	MyPlexSigninState  string `json:"myPlexSigninState"`
 }

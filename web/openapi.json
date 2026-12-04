@@ -24664,6 +24664,29 @@
         ],
         "type": "object"
       },
+      "ReachabilityAddressView": {
+        "additionalProperties": false,
+        "properties": {
+          "deprecated": {
+            "description": "An IPv6 address the Node no longer uses for new connections",
+            "type": "boolean"
+          },
+          "temporary": {
+            "description": "A temporary IPv6 address, which the OS replaces regularly for privacy",
+            "type": "boolean"
+          },
+          "value": {
+            "description": "The address and its prefix length",
+            "type": "string"
+          }
+        },
+        "required": [
+          "value",
+          "temporary",
+          "deprecated"
+        ],
+        "type": "object"
+      },
       "ReachabilityCard": {
         "additionalProperties": false,
         "properties": {
@@ -24680,6 +24703,10 @@
               "warn",
               "fail"
             ],
+            "type": "string"
+          },
+          "note": {
+            "description": "A line under the step while the Origin hop offers IPv6 is enough",
             "type": "string"
           },
           "subject": {
@@ -24741,7 +24768,10 @@
           "connection.up",
           "connection.leg",
           "dns.bypass6",
-          "plex.allowed-networks"
+          "plex.allowed-networks",
+          "origin.class6",
+          "origin.pinhole",
+          "plex.ipv6"
         ],
         "type": "string"
       },
@@ -24877,6 +24907,10 @@
       "ReachabilityExposureChange": {
         "additionalProperties": false,
         "properties": {
+          "ipv6Enough": {
+            "description": "Whether players who connect over IPv6 are enough, so the route needs no IPv4",
+            "type": "boolean"
+          },
           "port": {
             "$ref": "#/components/schemas/ReachabilityPortChange",
             "description": "A named port's new ports and target"
@@ -24899,11 +24933,22 @@
             "format": "uuid",
             "type": "string"
           },
+          "ipv6Enough": {
+            "description": "Players who connect over IPv6 are enough, so the route needs no IPv4",
+            "type": "boolean"
+          },
           "kind": {
             "enum": [
               "ui-portal",
               "media-server",
               "named-port"
+            ],
+            "type": "string"
+          },
+          "notice": {
+            "description": "On a write's answer only. ipv6-enough-off: turning Through the Relay Node on turned IPv6 is enough off",
+            "enum": [
+              "ipv6-enough-off"
             ],
             "type": "string"
           },
@@ -24937,7 +24982,8 @@
           "subject",
           "public",
           "relayed",
-          "port"
+          "port",
+          "ipv6Enough"
         ],
         "type": "object"
       },
@@ -24975,7 +25021,17 @@
           "connect-back",
           "cloudflare",
           "ttl",
-          "relay-mismatched"
+          "relay-mismatched",
+          "nptv6",
+          "nat66-upstream",
+          "class6-unchecked",
+          "no-public6",
+          "tester-skip6",
+          "ipv6-enough-offer",
+          "cut-off.no-ipv6",
+          "cut-off.members",
+          "plex-ipv6-port",
+          "server-ipv6-off"
         ],
         "type": "string"
       },
@@ -25045,7 +25101,18 @@
           "bypass6",
           "allowed-networks",
           "turn-on-relay",
-          "turn-on-relay-ui"
+          "turn-on-relay-ui",
+          "drop-record",
+          "aaaa-missing",
+          "turn-off-ipv6-enough",
+          "aaaa-not-stable",
+          "bind-ipv6-port",
+          "nat66",
+          "open-pinhole",
+          "plex-ipv6-off",
+          "plex-pass",
+          "plex-no-ipv6",
+          "plex-temporary"
         ],
         "type": "string"
       },
@@ -25092,7 +25159,23 @@
         "additionalProperties": false,
         "properties": {
           "address": {
+            "description": "The IPv4 router, absent with none",
             "type": "string"
+          },
+          "address6": {
+            "description": "The IPv6 router, absent with none",
+            "type": "string"
+          },
+          "protocols6": {
+            "description": "The protocols the IPv6 router answers for opening ports in its firewall",
+            "items": {
+              "enum": [
+                "pcp",
+                "igd2"
+              ],
+              "type": "string"
+            },
+            "type": "array"
           },
           "wan": {
             "description": "The address the router says it has on the internet, empty when it said none",
@@ -25100,7 +25183,7 @@
           }
         },
         "required": [
-          "address"
+          "protocols6"
         ],
         "type": "object"
       },
@@ -25156,7 +25239,7 @@
         "properties": {
           "addresses": {
             "items": {
-              "type": "string"
+              "$ref": "#/components/schemas/ReachabilityAddressView"
             },
             "type": "array"
           },
@@ -25171,6 +25254,35 @@
           "name",
           "tunnel",
           "addresses"
+        ],
+        "type": "object"
+      },
+      "ReachabilityIpv6EnoughView": {
+        "additionalProperties": false,
+        "properties": {
+          "cutOff": {
+            "description": "The confirm dialog's lines: who can't connect with the switch on, from the last check; empty turns it on with no dialog",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "on": {
+            "type": "boolean"
+          },
+          "relayed": {
+            "description": "The route goes through the Relay Node, so the switch is disabled",
+            "type": "boolean"
+          },
+          "relayedNote": {
+            "description": "Why the switch is disabled, while relayed",
+            "type": "string"
+          }
+        },
+        "required": [
+          "on",
+          "relayed",
+          "cutOff"
         ],
         "type": "object"
       },
@@ -25237,6 +25349,10 @@
       "ReachabilityMappingView": {
         "additionalProperties": false,
         "properties": {
+          "addr": {
+            "description": "The address the IPv6 router opened its firewall to, absent for IPv4",
+            "type": "string"
+          },
           "expires": {
             "format": "date-time",
             "type": [
@@ -25248,6 +25364,13 @@
             "format": "int64",
             "type": "integer"
           },
+          "family": {
+            "enum": [
+              "ipv4",
+              "ipv6"
+            ],
+            "type": "string"
+          },
           "internal": {
             "format": "int64",
             "type": "integer"
@@ -25258,6 +25381,7 @@
           }
         },
         "required": [
+          "family",
           "external",
           "internal",
           "permanent",
@@ -25381,6 +25505,18 @@
       "ReachabilityNodeNetwork": {
         "additionalProperties": false,
         "properties": {
+          "class6": {
+            "description": "The Node's IPv6 class; absent while unknown",
+            "enum": [
+              "none",
+              "local-only",
+              "global6",
+              "nptv6",
+              "nat66",
+              "nat66-upstream"
+            ],
+            "type": "string"
+          },
           "firewall": {
             "items": {
               "$ref": "#/components/schemas/ReachabilityRuleView"
@@ -25437,6 +25573,10 @@
               "string",
               "null"
             ]
+          },
+          "picked6": {
+            "description": "The Stable IPv6 address field's hint naming the address SlipStream picked; absent with no pick",
+            "type": "string"
           }
         },
         "required": [
@@ -25632,6 +25772,9 @@
             "format": "uuid",
             "type": "string"
           },
+          "ipv6Enough": {
+            "type": "boolean"
+          },
           "kind": {
             "enum": [
               "ui-portal",
@@ -25644,7 +25787,7 @@
             "type": "string"
           },
           "needsRelay": {
-            "description": "Its last verdict is Needs a relay, so the step ticks it",
+            "description": "Its last verdict is Needs a relay, so the step ticks it unless IPv6 is enough is on",
             "type": "boolean"
           },
           "port": {
@@ -25668,6 +25811,7 @@
           "kind",
           "relayed",
           "needsRelay",
+          "ipv6Enough",
           "port"
         ],
         "type": "object"
@@ -25922,14 +26066,12 @@
           "exposure": {
             "$ref": "#/components/schemas/ReachabilityExposureView"
           },
-          "facts": {
-            "items": {
-              "$ref": "#/components/schemas/ReachabilityFactView"
-            },
-            "type": "array"
-          },
           "families": {
             "description": "The families the route offers, as its tag",
+            "type": "string"
+          },
+          "familiesDefinition": {
+            "description": "The tag's definition, for IPv6 only",
             "type": "string"
           },
           "fix": {
@@ -25952,6 +26094,10 @@
               "$ref": "#/components/schemas/ReachabilityHopView"
             },
             "type": "array"
+          },
+          "ipv6Enough": {
+            "$ref": "#/components/schemas/ReachabilityIpv6EnoughView",
+            "description": "The route menu's IPv6 is enough; absent on a named port and a route through the Admin's own proxy"
           },
           "judgedAt": {
             "format": "date-time",
@@ -26001,8 +26147,7 @@
           "fix",
           "skipped",
           "judgedAt",
-          "hops",
-          "facts"
+          "hops"
         ],
         "type": "object"
       },
@@ -31318,6 +31463,10 @@
           },
           "defaultFrom": {
             "description": "Where the default comes from, when it is another setting's value",
+            "type": "string"
+          },
+          "description": {
+            "description": "What the switch does, in whole sentences",
             "type": "string"
           },
           "isDefault": {
@@ -109959,6 +110108,8 @@
                       "properties": {
                         "code": {
                           "enum": [
+                            "always_relayed",
+                            "ipv6_enough_relayed",
                             "port_taken",
                             "relay_not_assigned",
                             "superseded",
@@ -110067,7 +110218,7 @@
             "apiKey": []
           }
         ],
-        "summary": "Change a Media Server's public address, whether a route goes through the Relay Node, or a named port, and check it again",
+        "summary": "Change a Media Server's public address, whether a route goes through the Relay Node, whether IPv6 is enough, or a named port, and check it again",
         "tags": [
           "reachability"
         ],

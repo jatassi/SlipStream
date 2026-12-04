@@ -47,4 +47,15 @@ export type ReachabilityFixID =
   | "bypass6"
   | "allowed-networks"
   | "turn-on-relay"
-  | "turn-on-relay-ui";
+  | "turn-on-relay-ui"
+  | "drop-record"
+  | "aaaa-missing"
+  | "turn-off-ipv6-enough"
+  | "aaaa-not-stable"
+  | "bind-ipv6-port"
+  | "nat66"
+  | "open-pinhole"
+  | "plex-ipv6-off"
+  | "plex-pass"
+  | "plex-no-ipv6"
+  | "plex-temporary";

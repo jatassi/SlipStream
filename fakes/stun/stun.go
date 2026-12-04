@@ -4,13 +4,15 @@
 // addresses and a site can play a mapping that varies by destination.
 // Each answers a Binding request with the asking Node's address as its
 // site's NAT shows it, or nothing on a site that plays a timeout, and
-// records it in the stun-requests capture.
+// records it in the stun-requests capture. A request in the scripted
+// network's envelope came over IPv6, from the source the envelope names.
 package stun
 
 import (
 	"context"
 	"errors"
 	"net"
+	"net/netip"
 	"sync"
 
 	"github.com/pion/stun/v4"
@@ -18,6 +20,7 @@ import (
 	"github.com/jatassi/slipstream/fakes/fake"
 	"github.com/jatassi/slipstream/fakes/internal/netsite"
 	"github.com/jatassi/slipstream/fakes/scenario"
+	"github.com/jatassi/slipstream/internal/netfacts/script"
 	"github.com/jatassi/slipstream/internal/node"
 	"github.com/jatassi/slipstream/internal/node/endpoint"
 )
@@ -26,9 +29,11 @@ import (
 // records whose node is the origin of the socket it came to.
 var Requests = fake.CaptureSpec{Name: "stun-requests", Kind: "stun.binding"}
 
-// Binding is one request as its record holds it: the server asked.
+// Binding is one request as its record holds it: the server asked and
+// the family the request came over.
 type Binding struct {
-	Server string `json:"server"`
+	Server string        `json:"server"`
+	Family script.Family `json:"family"`
 }
 
 const (
@@ -50,7 +55,7 @@ var Fake = fake.Spec{
 		return newServer(s, env, requests, false)
 	},
 	Endpoints: func(e *node.EndpointsBlock, at fake.Address) {
-		e.Network.STUN = endpoint.Optional{endpoint.MustParseHostPort(at.AddrPort.String())}
+		e.Network.STUN = faces(at)
 	},
 	Online:   fake.NoOnlineRun(online),
 	Captures: []fake.CaptureSpec{Requests},
@@ -71,12 +76,24 @@ var Second = fake.Spec{
 		return newServer(s, env, capture, true)
 	},
 	Endpoints: func(e *node.EndpointsBlock, at fake.Address) {
-		e.Network.STUN = append(e.Network.STUN, endpoint.MustParseHostPort(at.AddrPort.String()))
+		e.Network.STUN = append(e.Network.STUN, faces(at)...)
 	},
 	Online: fake.NoOnlineRun(online),
 }
 
 const sharedRequests = "stun-requests"
+
+// face6 is every server's IPv6 address. The scripted network carries a
+// datagram to it to the server's socket for its origin, in an envelope.
+var face6 = netip.MustParseAddr("2001:db8:ffff::3478")
+
+// faces are the server's endpoint entries, one literal per family.
+func faces(at fake.Address) endpoint.Optional {
+	return endpoint.Optional{
+		endpoint.MustParseHostPort(at.AddrPort.String()),
+		endpoint.MustParseHostPort(netip.AddrPortFrom(face6, at.AddrPort.Port()).String()),
+	}
+}
 
 type server struct {
 	site     *netsite.Model
@@ -114,12 +131,23 @@ func (s *server) serve(ctx context.Context, origin string, conn *net.UDPConn) {
 		if err != nil {
 			return
 		}
-		req := &stun.Message{Raw: append([]byte(nil), buf[:n]...)}
+		datagram, family := buf[:n], script.IPv4
+		source, _, rest, six := script.Open(datagram)
+		if six {
+			datagram, family = rest, script.IPv6
+		}
+		req := &stun.Message{Raw: append([]byte(nil), datagram...)}
 		if req.Decode() != nil || req.Type != stun.BindingRequest {
 			continue
 		}
-		s.requests.Record(ctx, Binding{Server: s.name})
-		mapped, ok := s.site.Mapped(origin, s.second)
+		s.requests.Record(ctx, Binding{Server: s.name, Family: family})
+		var mapped netip.AddrPort
+		var ok bool
+		if six {
+			mapped, ok = s.site.Mapped6(origin, source)
+		} else {
+			mapped, ok = s.site.Mapped(origin, s.second)
+		}
 		if !ok {
 			continue
 		}

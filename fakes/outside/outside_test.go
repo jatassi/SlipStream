@@ -25,19 +25,21 @@ import (
 	"github.com/jatassi/slipstream/fakes/internal/netsite"
 	"github.com/jatassi/slipstream/fakes/outside"
 	"github.com/jatassi/slipstream/fakes/scenario"
+	"github.com/jatassi/slipstream/internal/netfacts/script"
 	"github.com/jatassi/slipstream/internal/node"
 )
 
-var nodes = []string{"atlas", "den", "seedbox", "pi", "nas", "box"}
+var nodes = []string{"atlas", "den", "seedbox", "pi", "nas", "box", "mini"}
 
 func world() scenario.Scenario {
-	site := map[string]string{"atlas": "home", "den": "home", "seedbox": "ams", "pi": "cell", "nas": "open6", "box": "open6"}
+	site := map[string]string{"atlas": "home", "den": "home", "seedbox": "ams", "pi": "cell", "nas": "open6", "box": "open6", "mini": "ula"}
 	s := scenario.Scenario{Name: "outside", Network: &scenario.Network{
 		Sites: []scenario.Site{
-			{Name: "home", WAN: "public", Address: "203.0.113.9", Mapping: []string{"nat-pmp"}, Prefix6: "2001:db8:1::/64", Forwards: []scenario.Forward{{Node: "atlas", Service: "http"}}},
+			{Name: "home", WAN: "public", Address: "203.0.113.9", Mapping: []string{"nat-pmp"}, Prefix6: "2001:db8:1::/64", Pinholes: "pcp", Forwards: []scenario.Forward{{Node: "atlas", Service: "http"}}},
 			{Name: "ams", WAN: "none", Address: "192.0.2.44", Prefix6: "2001:db8:2::/64", Firewall6: "open"},
 			{Name: "cell", WAN: "cgnat", Address: "203.0.113.50", Gateway: "100.64.12.7", Forwards: []scenario.Forward{{Node: "pi", Service: "http"}}},
 			{Name: "open6", WAN: "public", Address: "203.0.113.70", Prefix6: "2001:db8:7::/64", Firewall6: "open"},
+			{Name: "ula", WAN: "public", Address: "203.0.113.80", Prefix6: "fd00:5::/64", Translate6: "nptv6 2001:db8:5::/64", Pinholes: "pcp"},
 		},
 		Proxies: []scenario.Proxy{{Name: "the-vps", Address: "198.51.100.8", Routes: []scenario.ProxyRoute{{Host: "plex.proxy.fake.localhost", Node: "atlas", Service: "plex"}}}},
 		DNS:     []scenario.Record{{Name: "relay.fake.localhost", A: []string{"192.0.2.44"}, AAAA: []string{"2001:db8:2::22"}}},
@@ -63,6 +65,7 @@ func echo(t *testing.T, what string) netip.AddrPort {
 
 type served struct {
 	dialer, gateway faketest.Served
+	site            *netsite.Model
 	http, plex      map[string]netip.AddrPort
 	// relay is seedbox's relay listener for public port 443, over TCP and
 	// UDP on the same port.
@@ -99,6 +102,9 @@ func serve(t *testing.T) served {
 	shared, origins := faketest.WithShared(world), faketest.WithOrigins(append(slices.Clone(nodes), events.World)...)
 	srv.gateway = faketest.UDP(t, gateway.Fake, s, origins, shared, listeners, faketest.WithFronts(fronts))
 	srv.dialer = faketest.InMemory(t, outside.Fake, s, origins, shared, listeners, faketest.WithFronts(fronts))
+	if srv.site, err = netsite.From(fake.Env{Shared: world}, s); err != nil {
+		t.Fatal(err)
+	}
 	return srv
 }
 
@@ -146,6 +152,7 @@ func (srv served) get(t *testing.T, origin, addr string) string {
 
 func TestEachConnectionTakesItsSitesPath(t *testing.T) {
 	srv := serve(t)
+	srv.pinhole("den", "2001:db8:1::21", srv.plex["den"].Port())
 	at := func(addr, svc, n string) string {
 		port := srv.http[n].Port()
 		if svc == "plex" {
@@ -161,6 +168,8 @@ func TestEachConnectionTakesItsSitesPath(t *testing.T) {
 		{"hairpin NAT turns a same-site connection back in", "den", at("203.0.113.9", "http", "atlas"), "http@atlas xff=203.0.113.9"},
 		{"a CGNAT site has no inbound path", "seedbox", at("203.0.113.50", "http", "pi"), "host unreachable"},
 		{"a closed IPv6 firewall refuses", "seedbox", at("2001:db8:1::20", "http", "atlas"), "connection refused"},
+		{"a tester behind NPTv6 comes from its external form", "mini", at("2001:db8:2::22", "http", "seedbox"), "http@seedbox xff=2001:db8:5::26"},
+		{"a pinhole for another port refuses", "seedbox", at("2001:db8:1::21", "http", "den"), "connection refused"},
 		{"an open IPv6 firewall lets a Media Server in", "seedbox", at("2001:db8:7::24", "plex", "nas"), "plex@nas xff=10.9.9.9"},
 		{"a Node's firewall refuses its family", "seedbox", at("2001:db8:7::24", "http", "nas"), "connection refused"},
 		{"a local bind refuses", "seedbox", at("2001:db8:7::25", "http", "box"), "connection refused"},
@@ -209,6 +218,27 @@ func TestAGrantedMappingLetsATesterIn(t *testing.T) {
 	if got := srv.get(t, "seedbox", to); got != "plex@atlas xff=10.9.9.9" {
 		t.Errorf("after the mapping, seedbox connecting to %s = %q, want plex@atlas", to, got)
 	}
+	for _, c := range []struct {
+		name, node, holds, dialed string
+	}{
+		{"a PCP pinhole", "atlas", "2001:db8:1::20", "2001:db8:1::20"},
+		{"a pinhole behind NPTv6, dialed at its external form", "mini", "fd00:5::26", "2001:db8:5::26"},
+	} {
+		to := netip.AddrPortFrom(netip.MustParseAddr(c.dialed), srv.plex[c.node].Port()).String()
+		if got := srv.get(t, "seedbox", to); got != "connection refused" {
+			t.Fatalf("%s: before the pinhole, seedbox connecting to %s = %q, want connection refused", c.name, to, got)
+		}
+		srv.pinhole(c.node, c.holds, srv.plex[c.node].Port())
+		if got, want := srv.get(t, "seedbox", to), "plex@"+c.node+" xff=10.9.9.9"; got != want {
+			t.Errorf("%s: after the pinhole, seedbox connecting to %s = %q, want %q", c.name, to, got, want)
+		}
+	}
+}
+
+// pinhole has name's router grant a TCP pinhole to port on its address
+// addr, as fake-gateway does for a PCP MAP over IPv6.
+func (srv served) pinhole(name, addr string, port uint16) {
+	srv.site.Grant(name, netsite.Mapping{Family: script.IPv6, Addr: netip.MustParseAddr(addr), Protocol: "pcp", Transport: netsite.TCP, External: port, Node: name, Internal: port})
 }
 
 func (srv served) records(t *testing.T) []outside.Connect {
