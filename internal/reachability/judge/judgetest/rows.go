@@ -69,7 +69,7 @@ func Literal6() *B {
 	return base(literal6URL).Class(netmodel.Open).V6("2001:db8:1::20/64").Outside()
 }
 
-const literal6URL = "http://[2001:db8:1::20]:32400"
+var literal6URL = "http://" + netip.AddrPortFrom(AtlasV6, 32400).String()
 
 // OpenUI is remote-open for the UI and portal at https://slipstream.open.localhost.
 func OpenUI() *B {
