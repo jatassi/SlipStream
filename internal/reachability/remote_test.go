@@ -522,7 +522,7 @@ func TestAULAPinNeedsNPTv6(t *testing.T) {
 		shape func() *judgetest.B
 		pin   bool
 	}{
-		{"under NPTv6", func() *judgetest.B { return judgetest.IPv6().STUN6("[fd00:1::20]:50000", "[2001:db8:5::20]:50000") }, true},
+		{"under NPTv6", func() *judgetest.B { return judgetest.IPv6().STUN6("fd00:1::20", "2001:db8:5::20", 50000) }, true},
 		{"with no translation", judgetest.IPv6, false},
 	} {
 		t.Run(c.name, func(t *testing.T) {
