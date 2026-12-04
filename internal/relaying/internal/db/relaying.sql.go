@@ -37,6 +37,17 @@ func (q *Queries) AddTraffic(ctx context.Context, arg AddTrafficParams) error {
 	return err
 }
 
+const countRelayed = `-- name: CountRelayed :one
+SELECT COUNT(*) FROM reachability_exposure WHERE relayed = 1
+`
+
+func (q *Queries) CountRelayed(ctx context.Context) (int64, error) {
+	row := q.db.QueryRowContext(ctx, countRelayed)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const getServed = `-- name: GetServed :one
 SELECT node_id, served_at FROM relaying_served WHERE id = 1
 `

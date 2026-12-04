@@ -17,3 +17,6 @@ DELETE FROM relaying_traffic WHERE day < sqlc.arg(oldest);
 -- name: SumTraffic :one
 SELECT CAST(COALESCE(SUM(in_bytes), 0) AS INTEGER) AS in_bytes, CAST(COALESCE(SUM(out_bytes), 0) AS INTEGER) AS out_bytes
 FROM relaying_traffic WHERE node_id = sqlc.arg(node_id) AND day >= sqlc.arg(since);
+
+-- name: CountRelayed :one
+SELECT COUNT(*) FROM reachability_exposure WHERE relayed = 1;
