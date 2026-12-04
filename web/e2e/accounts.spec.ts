@@ -79,9 +79,7 @@ async function join(page: Page, link: string, inviter: string, passkeyStep: "ski
     page.getByRole("heading", { name: "Now request something that isn't here" }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Skip" }).click();
-  await expect(
-    page.getByRole("heading", { name: "Here's where things are, Lin Wei" }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Here's where things are" })).toBeVisible();
   await page.getByRole("button", { name: "Go to Home" }).click();
   await expect(page.getByRole("heading", { name: "Home" })).toBeVisible();
 }
