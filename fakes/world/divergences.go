@@ -95,7 +95,7 @@ var divergences = []divergence{
 	{
 		id:          "scripted-network",
 		keyPatterns: []string{"network.script"},
-		reason:      "In a Scenario with a network, each Node reads its interfaces, route, own listener's scope and firewall from fake-gateway's script, so it sits on its site's TEST-NET addresses, which it classes as global.",
+		reason:      "In a Scenario with a network, each Node reads its interfaces, route, own listener's scope and firewall from fake-gateway's script, so it sits on its site's TEST-NET addresses, which it classes as global. Each UDP datagram to an IPv6 address goes to 127.0.0.1 on the same port behind a PROXY v2 header naming its source and destination, and a TCP connection to an IPv6 address goes to 127.0.0.1 on the same port with no header.",
 		spec:        "#176",
 	},
 	{

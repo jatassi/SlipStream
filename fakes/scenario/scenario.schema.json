@@ -327,6 +327,18 @@
                     "pending"
                   ]
                 },
+                "ipv6": {
+                  "type": "string",
+                  "enum": [
+                    "off"
+                  ]
+                },
+                "plex_pass": {
+                  "type": "string",
+                  "enum": [
+                    "off"
+                  ]
+                },
                 "plays": {
                   "items": {
                     "properties": {
