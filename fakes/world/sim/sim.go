@@ -365,6 +365,29 @@ func (n *Node) JoinOp(ctx context.Context, code joincode.Code) (pairing.JoinRepl
 	return node.Call(ctx, n.host, n.dir, pairing.JoinOp, pairing.JoinRequest{Code: code.String()})
 }
 
+// Backup takes a manual Backup on the running Controller, as slipstream
+// backup does, and answers its path.
+func (n *Node) Backup(ctx context.Context) string {
+	t := n.w.t
+	t.Helper()
+	r, err := node.Call(ctx, n.host, n.dir, node.BackupOp, node.BackupRequest{})
+	if err != nil {
+		t.Fatalf("back up node %s: %v", n.spec.Name, err)
+	}
+	return r.Path
+}
+
+// Restore restores the Backup at file in place on the running Node, as
+// slipstream restore does, and starts it again once it stops to finish.
+func (n *Node) Restore(ctx context.Context, file, passphrase string) {
+	t := n.w.t
+	t.Helper()
+	if _, err := node.Call(ctx, n.host, n.dir, node.RestoreOp, node.RestoreRequest{File: file, Passphrase: passphrase}); err != nil {
+		t.Fatalf("restore node %s: %v", n.spec.Name, err)
+	}
+	n.AwaitRestart()
+}
+
 func (n *Node) env() node.Env {
 	env := node.Env{
 		DataDir: n.dir,

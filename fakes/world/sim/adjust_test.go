@@ -485,6 +485,47 @@ func (a adjustWorld) uuid(s string) storage.UUID {
 	return id
 }
 
+// TestARestoreBeforeTheSwapAdjustsNothingTwice: home is restored in place
+// from a Backup taken while Heat's adjustment ran, after the adjustment
+// landed. The restored adjustment never runs again and no other queues,
+// every Conversion ends, and each of Heat's file rows names bytes on disk.
+func TestARestoreBeforeTheSwapAdjustsNothingTwice(t *testing.T) {
+	t.Parallel()
+	synctest.Test(t, func(t *testing.T) {
+		conv := simtest.NewConversions()
+		conv.Cue(heat, simtest.Hold)
+		a := launchAdjust(t, conv, func(*scenario.Scenario) {})
+		work := a.grab()
+		a.await(work, "the adjustment runs", func(rows []adjustRow) bool {
+			adj, ok := of(rows, "adjust", "2160p HDR")
+			return ok && adj.Stage == "running"
+		})
+		home := a.w.Node("home")
+		backup := home.Backup(t.Context())
+		api := a.w.API()
+		passphrase := decode[struct {
+			Passphrase string `json:"passphrase"`
+		}](t, []byte(api.Signed("home", api.SignIn("home"), http.MethodGet, "/api/v1/backups/passphrase", "").Body)).Passphrase
+		conv.Release(heat)
+		a.await(work, "every Conversion done", func(rows []adjustRow) bool { return len(rows) == 0 })
+		home.Restore(t.Context(), backup, passphrase)
+		a.await(work, "the restored Conversions end", func(rows []adjustRow) bool { return len(rows) == 0 })
+		time.Sleep(4 * conversions.DefaultTimings().Pass)
+		var adjusts, open int
+		a.query(`SELECT count(*), count(*) FILTER (WHERE stage NOT IN ('done', 'failed', 'canceled')) FROM conversions_conversion WHERE work_id = ? AND action = 'adjust'`,
+			[]any{a.uuid(work)}, &adjusts, &open)
+		if adjusts != 1 || open != 0 {
+			t.Errorf("%d adjustments, %d open, want the restored one ended", adjusts, open)
+		}
+		movies := a.root("movies").Path
+		for _, rel := range a.paths(work) {
+			if _, err := os.Stat(filepath.Join(movies, filepath.FromSlash(rel))); err != nil {
+				t.Errorf("Heat's row of %s names no file on disk: %v", rel, err)
+			}
+		}
+	})
+}
+
 // root is the root in folder.
 func (a adjustWorld) root(folder string) simtest.RootRow {
 	a.t.Helper()
@@ -497,4 +538,12 @@ func (a adjustWorld) root(folder string) simtest.RootRow {
 	}
 	a.t.Fatalf("no root in %s", folder)
 	return simtest.RootRow{}
+}
+
+// paths are the paths of work's file rows.
+func (a adjustWorld) paths(work string) []string {
+	a.t.Helper()
+	var list string
+	a.query(`SELECT json_group_array(path) FROM files_file WHERE work_id = ?`, []any{a.uuid(work)}, &list)
+	return decode[[]string](a.t, []byte(list))
 }
