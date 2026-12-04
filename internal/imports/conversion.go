@@ -74,7 +74,9 @@ func (s conversionStarter) Wake() {
 
 // conversionImport is h's Import: its one file where the Conversion
 // wrote it in the root's holding folder, or where its output Transfer
-// staged it, bound for a holding name of its own.
+// staged it, bound for a holding name of its own. An adjusted file keeps
+// its original's release name and Quality; a made file's Quality is its
+// Title's at its probed resolution.
 func (im *Imports) conversionImport(ctx context.Context, r storage.Reader[file], h conversions.Handoff) (Import, error) {
 	tree, err := im.cfg.Works.TreeIn(ctx, r, h.Work)
 	if err != nil {
@@ -85,9 +87,12 @@ func (im *Imports) conversionImport(ctx context.Context, r storage.Reader[file],
 		ContentType: tree.ContentType, Work: h.Work, Created: storage.Now(),
 	}
 	f := File{
-		Probe: &h.Media, Title: &h.Title, Cut: h.Title.Facts.Cut, SourceName: h.SourceName, Items: h.Items, Outcome: Placing,
+		Probe: &h.Media, Title: &h.Title, Cut: h.Title.Facts.Cut, SourceName: h.SourceName, ReleaseName: h.ReleaseName, Items: h.Items,
+		Quality: h.Quality, Outcome: Placing,
 	}
-	f.Quality, _ = h.Title.Facts.WithProbe(release.Probed{Resolution: release.Known(h.Media.Resolution())}).Quality.Get()
+	if h.Replaces.IsZero() {
+		f.Quality, _ = h.Title.Facts.WithProbe(release.Probed{Resolution: release.Known(h.Media.Resolution())}).Quality.Get()
+	}
 	f.Size, _ = h.Title.Facts.Size.Get()
 	if h.Edition != targets.AnyEdition {
 		f.Cut = release.CutKey(h.Edition)

@@ -343,20 +343,16 @@ func (f *File) forced() []files.CellKey {
 
 // candidates is the files of imp at positions batch as files.Judge takes
 // them, read by the Work's Content Type unless they carry their title,
-// and made from their Conversion's source.
+// and made from or replacing their Conversion's source.
 func (im *Imports) candidates(ctx context.Context, r storage.Reader[file], imp *Import, root roots.ID, batch []int) ([]files.Candidate, error) {
 	cuts, err := im.cfg.Targets.CutsIn(ctx, r)
 	if err != nil {
 		return nil, err
 	}
 	facet := im.cfg.Facets[imp.ContentType]
-	var derived *files.Derived
-	if imp.Conversion != nil {
-		m, err := conversions.MadeFrom(ctx, r, *imp.Conversion)
-		if err != nil {
-			return nil, err
-		}
-		derived = m.Derived
+	made, err := madeOf(ctx, r, imp)
+	if err != nil {
+		return nil, err
 	}
 	out := make([]files.Candidate, len(batch))
 	for k, i := range batch {
@@ -372,7 +368,7 @@ func (im *Imports) candidates(ctx context.Context, r storage.Reader[file], imp *
 		out[k] = files.Candidate{
 			Key: f.Position, Items: f.Items, Cut: f.Cut, Size: f.Size, Media: *f.Probe, Quality: f.Quality,
 			ReleaseName: f.ReleaseName, Title: title, SourceName: f.SourceName,
-			Holding: dest.Holding.String(), Force: f.forced(), Derived: derived,
+			Holding: dest.Holding.String(), Force: f.forced(), Derived: made.Derived, Replaces: made.Replaces, Steps: made.Steps,
 		}
 	}
 	return out, nil
@@ -424,4 +420,21 @@ func unbusy(ctx context.Context, r storage.Reader[file], imp *Import) error {
 		}
 	}
 	return nil
+}
+
+// madeOf is what imp's Conversion made, zero outside a conversion Import.
+func madeOf(ctx context.Context, r storage.Reader[file], imp *Import) (conversions.Made, error) {
+	if imp.Conversion == nil {
+		return conversions.Made{}, nil
+	}
+	return conversions.MadeFrom(ctx, r, *imp.Conversion)
+}
+
+// landingOf is the Grab and arrival imp's files land with: an adjusted
+// file's are its original's Grab and ArrivalAdjusted, never imp's own.
+func landingOf(imp *Import, made conversions.Made) (storage.UUID, files.Arrival) {
+	if made.Action == conversions.ActionAdjust {
+		return made.Grab, files.ArrivalAdjusted
+	}
+	return imp.Grab.UUID, sourceRules[imp.Source].arrival
 }
