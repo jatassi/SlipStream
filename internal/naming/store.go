@@ -176,8 +176,7 @@ func TemplatesIn(ctx context.Context, r storage.Reader[storage.Library], t works
 	return out, nil
 }
 
-// store replaces t's stored overrides with s, writing each template row
-// in place, so a row another owner references stays while it has a value.
+// store replaces t's stored overrides with s.
 func store(ctx context.Context, tx *storage.Tx[storage.Library], t works.TypeID, s Settings) error {
 	q := db.New(tx)
 	err := q.PutType(ctx, db.PutTypeParams{
@@ -187,13 +186,14 @@ func store(ctx context.Context, tx *storage.Tx[storage.Library], t works.TypeID,
 	if err != nil {
 		return err
 	}
+	if err := q.ClearTemplates(ctx, t); err != nil {
+		return err
+	}
 	for field, text := range s.Templates {
 		if text == nil {
-			err = q.DeleteTemplate(ctx, db.DeleteTemplateParams{ContentType: t, Field: field})
-		} else {
-			err = q.PutTemplate(ctx, db.PutTemplateParams{ContentType: t, Field: field, Template: *text})
+			continue
 		}
-		if err != nil {
+		if err := q.PutTemplate(ctx, db.PutTemplateParams{ContentType: t, Field: field, Template: *text}); err != nil {
 			return err
 		}
 	}

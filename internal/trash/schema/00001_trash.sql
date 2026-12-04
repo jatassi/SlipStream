@@ -1,7 +1,8 @@
 -- +goose Up
 -- A Custom Format, Target or naming template that came from TRaSH Guides.
--- Exactly one local reference is set, and each cascades, so deleting the
--- thing stops tracking it. base is TRaSH Guides' fields as last applied
+-- Exactly one local reference is set. A format's or Target's cascades, so
+-- deleting it stops tracking it. A naming template names its Content Type
+-- and field, and one reset to its default reads as changed here. base is TRaSH Guides' fields as last applied
 -- here, a JSON object of canonical JSON values. pick is what the Admin
 -- chose when adding a Target.
 CREATE TABLE trash_tracking (
@@ -19,7 +20,6 @@ CREATE TABLE trash_tracking (
     pick TEXT CHECK (pick IS NULL OR json_valid(pick)),
     UNIQUE (app, kind, upstream),
     UNIQUE (naming_type, naming_field),
-    FOREIGN KEY (naming_type, naming_field) REFERENCES naming_template (content_type, field) ON DELETE CASCADE,
     CHECK ((naming_type IS NULL) = (naming_field IS NULL)),
     CHECK ((format_id IS NOT NULL) + (target_id IS NOT NULL) + (naming_type IS NOT NULL) = 1),
     CHECK (kind = CASE WHEN format_id IS NOT NULL THEN 'format' WHEN target_id IS NOT NULL THEN 'target' ELSE 'naming' END),

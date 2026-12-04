@@ -11,17 +11,12 @@ import (
 	"github.com/jatassi/slipstream/internal/works"
 )
 
-const deleteTemplate = `-- name: DeleteTemplate :exec
-DELETE FROM naming_template WHERE content_type = ?1 AND field = ?2
+const clearTemplates = `-- name: ClearTemplates :exec
+DELETE FROM naming_template WHERE content_type = ?1
 `
 
-type DeleteTemplateParams struct {
-	ContentType works.TypeID
-	Field       string
-}
-
-func (q *Queries) DeleteTemplate(ctx context.Context, arg DeleteTemplateParams) error {
-	_, err := q.db.ExecContext(ctx, deleteTemplate, arg.ContentType, arg.Field)
+func (q *Queries) ClearTemplates(ctx context.Context, contentType works.TypeID) error {
+	_, err := q.db.ExecContext(ctx, clearTemplates, contentType)
 	return err
 }
 
@@ -71,7 +66,6 @@ func (q *Queries) ListTemplates(ctx context.Context, contentType works.TypeID) (
 
 const putTemplate = `-- name: PutTemplate :exec
 INSERT INTO naming_template (content_type, field, template) VALUES (?1, ?2, ?3)
-ON CONFLICT (content_type, field) DO UPDATE SET template = excluded.template
 `
 
 type PutTemplateParams struct {
