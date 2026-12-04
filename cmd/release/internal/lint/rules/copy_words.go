@@ -33,6 +33,10 @@ var quotesThirdParty = map[string][]string{
 		"There is not enough space on the disk", "Invalid data found when processing input",
 		"Cannot load libcuda", "Cannot load nvcuda.dll", "Could not dynamically load CUDA", "Could not open encoder",
 	},
+	"internal/converting/pipeline/check.go": {
+		"There is not enough space on the disk", "Invalid data found when processing input",
+		"Cannot load libcuda", "Cannot load nvcuda.dll", "Could not dynamically load CUDA", "Could not open encoder",
+	},
 	"internal/ports/beyondhd/beyondhd.go": {"invalid api key"},
 	"internal/ports/internal/gazelle/base.go": {
 		"You do not have any freeleech tokens left.", "You do not have enough freeleech tokens", "You cannot use tokens here",
