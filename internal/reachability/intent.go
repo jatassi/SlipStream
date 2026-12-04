@@ -1,6 +1,7 @@
 package reachability
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -169,11 +170,23 @@ func (r *Reachability) Apply(context.Context, *storage.Tx[storage.Library], role
 }
 
 // Noted reruns the checks a Node's confirmed network change may move: the
-// Exposures it is the origin of. At most one rerun per watch interval per
-// Node; a change inside it waits for the interval's end and marks the Node
-// churning, which the next check shows.
+// Exposures it is the origin of. Facts that keep the revision Noted last
+// saw change nothing. At most one rerun per watch interval per Node; a
+// watched revision that changes again inside it waits for the interval's
+// end and marks the Node churning, which the next check shows.
 func (r *Reachability) Noted(node role.NodeID, scope string) {
 	if scope != string(role.Network) {
+		return
+	}
+	f, ok := r.cfg.Facts(node)
+	if !ok {
+		return
+	}
+	r.mu.Lock()
+	last, seen := r.revisions[node]
+	r.revisions[node] = f.GetRevision()
+	r.mu.Unlock()
+	if seen && bytes.Equal(last, f.GetRevision()) {
 		return
 	}
 	ctx := context.Background()
@@ -189,12 +202,12 @@ func (r *Reachability) Noted(node role.NodeID, scope string) {
 	}
 	now := r.now()
 	r.mu.Lock()
-	last, ran := r.reruns[node]
-	if ran && now.Sub(last) < every {
+	ranAt, ran := r.reruns[node]
+	if ran && now.Sub(ranAt) < every && len(last) > 0 && len(f.GetRevision()) > 0 {
 		r.churn[node] = true
 		if !r.armed[node] {
 			r.armed[node] = true
-			time.AfterFunc(last.Add(every).Sub(now), func() { r.rerun(node, true) })
+			time.AfterFunc(ranAt.Add(every).Sub(now), func() { r.rerun(node, true) })
 		}
 		r.mu.Unlock()
 		return

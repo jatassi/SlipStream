@@ -216,13 +216,13 @@ func TestANetworkChangeRerunsOncePerWatchInterval(t *testing.T) {
 		w := world(t, b)
 		wantPlex(t, w, b, judgetest.Atlas)
 		w.Calls()
-		w.Reach.Noted(judgetest.Atlas, string(role.Network))
+		w.Summarized(judgetest.Atlas, "a")
 		synctest.Wait()
 		if n := sent(w.Calls(), judgetest.Atlas, "Read"); n != 1 {
 			t.Fatalf("the first change read atlas %d times, want 1", n)
 		}
-		w.Reach.Noted(judgetest.Atlas, string(role.Network))
-		w.Reach.Noted(judgetest.Atlas, string(role.Network))
+		w.Summarized(judgetest.Atlas, "b")
+		w.Summarized(judgetest.Atlas, "c")
 		synctest.Wait()
 		if n := sent(w.Calls(), judgetest.Atlas, "Read"); n != 0 {
 			t.Fatalf("a change inside the interval read atlas %d times, want 0", n)
@@ -234,6 +234,34 @@ func TestANetworkChangeRerunsOncePerWatchInterval(t *testing.T) {
 		}
 		if shown := judgetest.Shown(w.Route(t, "Plex").Result); !slices.Contains(shown, judge.FactAddressChurn) {
 			t.Fatalf("shown %v, want %s", shown, judge.FactAddressChurn)
+		}
+	})
+}
+
+// A Node's unwatched first facts, its first watched summary 67 s later
+// and the same summary again are no churn: only a watched revision that
+// changes counts.
+func TestAFirstSummaryAndItsRepeatAreNoChurn(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		b := judgetest.Open()
+		w := world(t, b)
+		wantPlex(t, w, b, judgetest.Atlas)
+		w.Calls()
+		w.Summarized(judgetest.Atlas, "")
+		time.Sleep(67 * time.Second)
+		w.Summarized(judgetest.Atlas, "a")
+		synctest.Wait()
+		if n := sent(w.Calls(), judgetest.Atlas, "Read"); n != 2 {
+			t.Fatalf("the first facts and the first watched summary read atlas %d times, want 2", n)
+		}
+		w.Summarized(judgetest.Atlas, "a")
+		time.Sleep(reachability.WatchEvery.Default)
+		synctest.Wait()
+		if n := sent(w.Calls(), judgetest.Atlas, "Read"); n != 0 {
+			t.Fatalf("the same summary again read atlas %d times, want 0", n)
+		}
+		if shown := judgetest.Shown(w.Route(t, "Plex").Result); slices.Contains(shown, judge.FactAddressChurn) {
+			t.Fatalf("shown %v, want no %s", shown, judge.FactAddressChurn)
 		}
 	})
 }

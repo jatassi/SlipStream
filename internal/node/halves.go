@@ -409,6 +409,7 @@ func (n *Node) startController(ctx context.Context) error {
 	})
 	linked = mediaserverlink.Def.Serve(servers.Intent, servers.Apply)
 	var relays *relaying.Control
+	var network *role.Control[*netv1.Intent, *netv1.Facts, *emptypb.Empty]
 	reach := reachability.New(reachability.Config{
 		Library: lib.db,
 		Hub:     n.hub,
@@ -418,6 +419,7 @@ func (n *Node) startController(ctx context.Context) error {
 		Network: func(id role.NodeID) networkv1connect.NodeNetworkServiceHandler {
 			return networkv1connect.NodeNetworkService.On(cluster, id)
 		},
+		Facts:        func(id role.NodeID) (*netv1.Facts, bool) { return network.Facts(id) },
 		MediaServers: servers,
 		Rules:        netmodel.RulesOf(n.cfg.Network),
 		LinkSource:   n.linkSource(),
@@ -431,7 +433,7 @@ func (n *Node) startController(ctx context.Context) error {
 		PlexURLs:     publishRelay(servers),
 		DNSRecheck:   n.cfg.Timings.Relaying.DNSRecheck,
 	})
-	network := netmodel.Def.Serve(reach.Intent, reach.Apply)
+	network = netmodel.Def.Serve(reach.Intent, reach.Apply)
 	var relayed *role.Control[*relayingv1.Intent, *relayingv1.Facts, *relayingv1.Result]
 	relays = relaying.NewControl(relaying.ControlConfig{
 		Library: lib.db,

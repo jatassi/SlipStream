@@ -29,7 +29,10 @@ type Config struct {
 	Roster  Roster
 	Tasks   Starter
 	// Network reaches one Node's NodeNetworkService.
-	Network      func(role.NodeID) networkv1connect.NodeNetworkServiceHandler
+	Network func(role.NodeID) networkv1connect.NodeNetworkServiceHandler
+	// Facts is a Node's latest network summary, false while it has none:
+	// the network channel's Facts.
+	Facts        func(role.NodeID) (*netv1.Facts, bool)
 	MediaServers MediaServers
 	Rules        netmodel.Rules
 	// LinkSource is where the named Node's link appears to come from: its
@@ -130,11 +133,13 @@ type Reachability struct {
 	// freshAfter is when each Node's last "Run again" or confirmed change
 	// was: no STUN pass from before it counts.
 	freshAfter map[role.NodeID]time.Time
-	// reruns is each Node's last network-change rerun, and churn the Nodes
-	// whose change came again inside one watch interval.
-	reruns map[role.NodeID]time.Time
-	churn  map[role.NodeID]bool
-	armed  map[role.NodeID]bool
+	// reruns is each Node's last network-change rerun, revisions the last
+	// summary revision Noted saw from it, and churn the Nodes whose watched
+	// revision changed again inside one watch interval.
+	reruns    map[role.NodeID]time.Time
+	revisions map[role.NodeID][]byte
+	churn     map[role.NodeID]bool
+	armed     map[role.NodeID]bool
 	// known is the wanted Media Server Exposures Run last saw, so it can
 	// tell when a server's removal took one with it.
 	known map[storage.UUID]bool
@@ -149,6 +154,7 @@ func New(cfg Config) *Reachability {
 		lookups:    lookups{wake: make(chan struct{}, 1)},
 		freshAfter: map[role.NodeID]time.Time{},
 		reruns:     map[role.NodeID]time.Time{},
+		revisions:  map[role.NodeID][]byte{},
 		churn:      map[role.NodeID]bool{},
 		armed:      map[role.NodeID]bool{},
 	}
