@@ -22,13 +22,13 @@ func Judge(f Facts) Judged {
 		g.run(in6, rowDNSAAAA, true)
 	}
 	in4 := newFamilyIn(f, pl, netmodel.IPv4)
-	j := Judged{V: Version, Exposure: f.Exposure.ID, Placement: pl, Tested: tested, Forward: in4.forward()}
+	j := Judged{V: Version, Exposure: f.Exposure.ID, Placement: pl, Tested: tested, Wants: Wants{Forward: in4.forward()}}
 	for _, r := range exposureRows {
 		if r.Applies(in4) {
 			g.run(in4, r, false)
 		}
 	}
-	j.Verdict, j.Deciding = decide(g.checks, tested)
+	j.Verdict, j.Deciding = decide(g.checks, tested, pl.Required)
 	for i := range fams {
 		fams[i].Verdict = worst(g.checks, &fams[i].Family)
 	}
@@ -135,10 +135,10 @@ func worst(cs []Check, fam *netmodel.Family) Verdict {
 // decide is the verdict and the deciding check in one pass, the only place
 // either is chosen. The verdict is the worst Points of the open checks;
 // the deciding check is the first of those with that Points, Fails before
-// Not tested, then IPv4, then no family, then IPv6, then hop order, then
-// table order. Reachable has a deciding check only while untested: the
+// Not tested, then the required family, then no family, then the other
+// family, then hop order, then table order. Reachable has a deciding check only while untested: the
 // one pointing to Reachable carries the step that confirms it.
-func decide(cs []Check, tested bool) (Verdict, *CheckRef) {
+func decide(cs []Check, tested bool, required netmodel.Family) (Verdict, *CheckRef) {
 	var pointing []Check
 	v := Reachable
 	for _, c := range cs {
@@ -153,7 +153,7 @@ func decide(cs []Check, tested bool) (Verdict, *CheckRef) {
 	slices.SortStableFunc(pointing, func(a, b Check) int {
 		return cmp.Or(
 			cmp.Compare(resultRank(a.Result), resultRank(b.Result)),
-			cmp.Compare(familyRank(a.Family), familyRank(b.Family)),
+			cmp.Compare(familyRank(required, a.Family), familyRank(required, b.Family)),
 			cmp.Compare(a.Hop, b.Hop),
 		)
 	})
@@ -172,11 +172,11 @@ func resultRank(r Result) int {
 	return 1
 }
 
-func familyRank(f *netmodel.Family) int {
+func familyRank(required netmodel.Family, f *netmodel.Family) int {
 	switch {
 	case f == nil:
 		return 1
-	case *f == netmodel.IPv4:
+	case *f == required:
 		return 0
 	}
 	return 2

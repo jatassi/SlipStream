@@ -413,6 +413,30 @@ func TestTheIntentMapsWhatADirectRouteNeeds(t *testing.T) {
 	}
 }
 
+// A result stored by the Version before S60 (IPv6 direct reach) reads as
+// not judged, and its forward still reaches the origin's intent before any
+// rerun.
+func TestAVersionBumpKeepsTheRoutersPorts(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		b := judgetest.Mappable()
+		w := world(t, b)
+		e := wantPlex(t, w, b, judgetest.Atlas)
+		if err := w.Reach.NodePanel(judgetest.Atlas).Apply(t.Context(), setting.Patch{reachability.MapPorts.Key: json.RawMessage("true")}); err != nil {
+			t.Fatal(err)
+		}
+		synctest.Wait()
+		exec(t, w, "UPDATE reachability_result SET judged = ? WHERE exposure_id = ?",
+			`{"V":3,"Verdict":1,"Tested":false,"Forward":{"External":32400,"Internal":32400}}`, e.ID)
+		var got []string
+		for _, m := range w.Intent(t, judgetest.Atlas).GetMap() {
+			got = append(got, fmt.Sprintf("%v %d>%d", m.GetFamily(), m.GetExternal(), m.GetInternal()))
+		}
+		if want := []string{"FAMILY_IPV4 32400>32400"}; !slices.Equal(got, want) {
+			t.Errorf("atlas maps %v, want %v", got, want)
+		}
+	})
+}
+
 // conn is plex.tv's listing of a custom URL at a on Plex's port.
 func conn(a netip.Addr) plextv.Connection {
 	ap := netip.AddrPortFrom(a, 32400)

@@ -271,7 +271,7 @@ func TestExposureReadsOnlyThroughTheReachingNode(t *testing.T) {
 		}
 		synctest.Wait()
 		up := &link.Exposed{
-			Local: netip.MustParseAddrPort(mstest.HomeIP + ":32400"), Remote: link.Yes, IPv6: link.Yes, MappingRoot: "mapped",
+			Local: netip.MustParseAddrPort(mstest.HomeIP + ":32400"), Remote: link.Yes, IPv6: link.Yes, PlexPass: link.TriOf(srv.PlexPass), MappingRoot: "mapped",
 			Mapping: &link.PlexMapping{State: "mapped", Pending: true}, Custom: srv.Custom,
 		}
 		for _, c := range []struct {

@@ -5,7 +5,6 @@ import (
 	"encoding/binary"
 	"errors"
 	"fmt"
-	"net"
 	"net/netip"
 	"strconv"
 	"time"
@@ -16,6 +15,8 @@ import (
 // ErrNoAnswer is a router that stayed silent, or answered what isn't the
 // protocol: whether it took the request is unknown.
 var ErrNoAnswer = errors.New("the router didn't respond")
+
+var errIGD2 = fmt.Errorf("IGDv2 pinholes: %w", errors.ErrUnsupported)
 
 // Ask is one TCP mapping asked of the router, from External on its
 // internet side to Internal on this Node, by Method.
@@ -35,21 +36,16 @@ type Ask struct {
 // Toward is the router at its PCP and NAT-PMP address at, with this Node's
 // address toward it: reached by unicast, as At, or else as Discovered.
 func (c *Client) Toward(ctx context.Context, at netip.AddrPort, unicast bool) (Target, error) {
-	conn, err := c.Packets.DialUDP(ctx, at)
+	conn, err := c.Net.DialUDP(ctx, at)
 	if err != nil {
 		return Target{}, fmt.Errorf("open a socket to the router: %w", err)
 	}
-	local := localOf(conn)
+	local := addrOf(conn.LocalAddr())
 	_ = conn.Close()
 	if unicast {
 		return At(at, local), nil
 	}
 	return Discovered(at.Addr(), local), nil
-}
-
-func localOf(conn *net.UDPConn) netip.Addr {
-	at, _ := netip.ParseAddrPort(conn.LocalAddr().String())
-	return at.Addr().Unmap()
 }
 
 // Map asks the router for a. A grant on another external port is deleted
@@ -68,6 +64,8 @@ func (c *Client) Map(ctx context.Context, gw Target, a Ask) (netmodel.Mapping, e
 		granted, err = c.natPMPMap(ctx, gw, a, seconds(a.Lifetime))
 	case netmodel.MapUPnP:
 		granted, err = c.upnpMap(ctx, gw, a)
+	case netmodel.MapIGD2Pinhole:
+		return out, errIGD2
 	}
 	if err != nil {
 		return out, err
@@ -102,6 +100,8 @@ func (c *Client) Unmap(ctx context.Context, gw Target, a Ask) error {
 		granted, err = c.natPMPMap(ctx, gw, Ask{Method: a.Method, Internal: a.Internal}, 0)
 	case netmodel.MapUPnP:
 		return c.upnpUnmap(ctx, gw, a)
+	case netmodel.MapIGD2Pinhole:
+		return errIGD2
 	}
 	if err != nil {
 		return err
@@ -124,12 +124,12 @@ func seconds(d time.Duration) uint32 { return uint32(d / time.Second) } //nolint
 // exchangeFrom is exchange with a request that names this Node's address
 // toward the router, as PCP's does.
 func (c *Client) exchangeFrom(ctx context.Context, at netip.AddrPort, build func(local netip.Addr) []byte) ([]byte, error) {
-	conn, err := c.Packets.DialUDP(ctx, at)
+	conn, err := c.Net.DialUDP(ctx, at)
 	if err != nil {
 		return nil, fmt.Errorf("open a socket to the router: %w", err)
 	}
 	defer func() { _ = conn.Close() }()
-	if _, err := conn.Write(build(localOf(conn))); err != nil {
+	if _, err := conn.Write(build(addrOf(conn.LocalAddr()))); err != nil {
 		return nil, nil
 	}
 	deadline := time.Now().Add(c.Timings.Exchange)

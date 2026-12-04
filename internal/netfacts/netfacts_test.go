@@ -101,7 +101,7 @@ func awaitFacts(t *testing.T, h *holder) {
 
 type loopback struct{}
 
-func (loopback) DialUDP(_ context.Context, raddr netip.AddrPort) (*net.UDPConn, error) {
+func (loopback) DialUDP(_ context.Context, raddr netip.AddrPort) (net.Conn, error) {
 	c, err := net.DialUDP("udp", nil, net.UDPAddrFromAddrPort(raddr))
 	if err != nil {
 		return nil, fmt.Errorf("open a UDP socket to %s: %w", raddr, err)
@@ -109,10 +109,26 @@ func (loopback) DialUDP(_ context.Context, raddr netip.AddrPort) (*net.UDPConn, 
 	return c, nil
 }
 
-func (loopback) ListenUDP(_ context.Context, local netip.AddrPort) (*net.UDPConn, error) {
+func (loopback) DialUDPFrom(_ context.Context, local netip.Addr, raddr netip.AddrPort) (net.Conn, error) {
+	c, err := net.DialUDP("udp", net.UDPAddrFromAddrPort(netip.AddrPortFrom(local, 0)), net.UDPAddrFromAddrPort(raddr))
+	if err != nil {
+		return nil, fmt.Errorf("open a UDP socket from %s to %s: %w", local, raddr, err)
+	}
+	return c, nil
+}
+
+func (loopback) ListenUDP(_ context.Context, local netip.AddrPort) (net.PacketConn, error) {
 	c, err := net.ListenUDP("udp", net.UDPAddrFromAddrPort(local))
 	if err != nil {
 		return nil, fmt.Errorf("open a UDP socket on %s: %w", local, err)
+	}
+	return c, nil
+}
+
+func (loopback) DialTCPFrom(ctx context.Context, local netip.Addr, raddr netip.AddrPort) (net.Conn, error) {
+	c, err := (&net.Dialer{LocalAddr: net.TCPAddrFromAddrPort(netip.AddrPortFrom(local, 0))}).DialContext(ctx, "tcp", raddr.String())
+	if err != nil {
+		return nil, fmt.Errorf("connect to %s from %s: %w", raddr, local, err)
 	}
 	return c, nil
 }
@@ -131,8 +147,8 @@ func env() netfacts.Env {
 		Firewall: func(_ context.Context, _ string, qs []netfacts.Query) ([]netmodel.Rule, error) {
 			return make([]netmodel.Rule, len(qs)), nil
 		},
-		Packets: loopback{},
-		Self:    func() []netmodel.Listener { return nil },
+		Net:  loopback{},
+		Self: func() []netmodel.Listener { return nil },
 	}
 }
 

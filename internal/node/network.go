@@ -16,21 +16,38 @@ import (
 	"github.com/jatassi/slipstream/internal/storage"
 )
 
-// osPackets opens this process's UDP sockets for netfacts.
+// osPackets opens this process's sockets for netfacts.
 type osPackets struct{}
 
-func (osPackets) DialUDP(_ context.Context, raddr netip.AddrPort) (*net.UDPConn, error) {
-	c, err := net.DialUDP("udp", nil, net.UDPAddrFromAddrPort(raddr))
+func (osPackets) DialUDP(_ context.Context, raddr netip.AddrPort) (net.Conn, error) {
+	return dialUDP(nil, raddr)
+}
+
+func (osPackets) DialUDPFrom(_ context.Context, local netip.Addr, raddr netip.AddrPort) (net.Conn, error) {
+	return dialUDP(&net.UDPAddr{IP: local.AsSlice(), Zone: raddr.Addr().Zone()}, raddr)
+}
+
+func dialUDP(local *net.UDPAddr, raddr netip.AddrPort) (net.Conn, error) {
+	c, err := net.DialUDP("udp", local, net.UDPAddrFromAddrPort(raddr))
 	if err != nil {
 		return nil, fmt.Errorf("open a UDP socket to %s: %w", raddr, err)
 	}
 	return c, nil
 }
 
-func (osPackets) ListenUDP(_ context.Context, local netip.AddrPort) (*net.UDPConn, error) {
+func (osPackets) ListenUDP(_ context.Context, local netip.AddrPort) (net.PacketConn, error) {
 	c, err := net.ListenUDP("udp", net.UDPAddrFromAddrPort(local))
 	if err != nil {
 		return nil, fmt.Errorf("open a UDP socket on %s: %w", local, err)
+	}
+	return c, nil
+}
+
+func (osPackets) DialTCPFrom(ctx context.Context, local netip.Addr, raddr netip.AddrPort) (net.Conn, error) {
+	d := net.Dialer{LocalAddr: &net.TCPAddr{IP: local.AsSlice(), Zone: raddr.Addr().Zone()}}
+	c, err := d.DialContext(ctx, "tcp", raddr.String())
+	if err != nil {
+		return nil, fmt.Errorf("connect to %s from %s: %w", raddr, local, err)
 	}
 	return c, nil
 }

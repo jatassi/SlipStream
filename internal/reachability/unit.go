@@ -246,7 +246,7 @@ func (r *Reachability) serverFacts(ctx context.Context, row db.ReachabilityExpos
 }
 
 func serverDocFrom(x mediaservers.Exposure, rec mediaservers.Record) serverDoc {
-	doc := serverDoc{V: factsVersion, Facts: judge.ServerFacts{Kind: x.Kind, Name: x.Name}}
+	doc := serverDoc{V: serverFactsVersion, Facts: judge.ServerFacts{Kind: x.Kind, Name: x.Name}}
 	if u, err := url.Parse(rec.Address); err == nil {
 		if p, err := strconv.ParseUint(u.Port(), 10, 16); err == nil {
 			doc.Local = uint16(p)
@@ -257,6 +257,7 @@ func serverDocFrom(x mediaservers.Exposure, rec mediaservers.Record) serverDoc {
 			doc.Local = x.Exposed.Local.Port()
 		}
 		doc.Facts.Custom = x.Exposed.Custom
+		doc.Facts.IPv6, doc.Facts.PlexPass = netmodel.Tri(x.Exposed.IPv6), netmodel.Tri(x.Exposed.PlexPass)
 		doc.Facts.AllowedNetworks = allowedNetworks(x.Exposed.AllowedNetworks)
 		if m := x.Exposed.Mapping; m != nil {
 			doc.Facts.Mapping = &judge.PlexMapping{State: m.State, Error: m.Error, Pending: m.Pending, Public: m.Public}
@@ -478,8 +479,9 @@ func (r *Reachability) store(ctx context.Context, g *gathered, j judge.Judged) e
 	return err
 }
 
-// storeResult upserts j's row, and answers the origins whose mapped
-// forward j moves: none while it stays as the last result left it.
+// storeResult upserts j's row, and answers the origins whose wants j
+// moves: none while they stay as the last result left them, whatever its
+// version.
 func storeResult(ctx context.Context, q *db.Queries, j judge.Judged, now time.Time) ([]role.NodeID, error) {
 	var prev time.Time
 	var last result
@@ -493,9 +495,8 @@ func storeResult(ctx context.Context, q *db.Queries, j judge.Judged, now time.Ti
 		return nil, err
 	}
 	var moved []role.NodeID
-	was, is := last.judged.Forward, j.Forward
-	if last.judged.Origin != j.Origin || (was == nil) != (is == nil) || was != nil && *was != *is {
-		for _, n := range []role.NodeID{last.judged.Origin, j.Origin} {
+	if last.origin != j.Origin || !last.wants.Equal(j.Wants) {
+		for _, n := range []role.NodeID{last.origin, j.Origin} {
 			if !n.IsZero() && !slices.Contains(moved, n) {
 				moved = append(moved, n)
 			}

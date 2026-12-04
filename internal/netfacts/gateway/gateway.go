@@ -16,12 +16,18 @@ import (
 	"github.com/jatassi/slipstream/internal/netmodel"
 )
 
-// Packets opens the UDP sockets the client speaks over.
-type Packets interface {
+// Net opens the sockets the client speaks over; only internal/node binds
+// them.
+type Net interface {
 	// DialUDP is a socket connected to raddr.
-	DialUDP(ctx context.Context, raddr netip.AddrPort) (*net.UDPConn, error)
+	DialUDP(ctx context.Context, raddr netip.AddrPort) (net.Conn, error)
+	// DialUDPFrom is a socket connected to raddr from local, as a pinhole
+	// is asked from the address it opens.
+	DialUDPFrom(ctx context.Context, local netip.Addr, raddr netip.AddrPort) (net.Conn, error)
 	// ListenUDP is an unconnected socket, for SSDP's multicast search.
-	ListenUDP(ctx context.Context, local netip.AddrPort) (*net.UDPConn, error)
+	ListenUDP(ctx context.Context, local netip.AddrPort) (net.PacketConn, error)
+	// DialTCPFrom is a connection to raddr from local, for IGDv2's SOAP.
+	DialTCPFrom(ctx context.Context, local netip.Addr, raddr netip.AddrPort) (net.Conn, error)
 }
 
 type Timings struct {
@@ -32,7 +38,7 @@ type Timings struct {
 }
 
 type Client struct {
-	Packets Packets
+	Net     Net
 	HTTP    *http.Client
 	Timings Timings
 }
@@ -135,16 +141,37 @@ func (c *Client) pcpAnnounce(ctx context.Context, gw Target) (netmodel.Tri, erro
 
 // readFrom answers the first datagram on conn from the router, nil when
 // none comes by deadline.
-func readFrom(conn *net.UDPConn, router netip.Addr, deadline time.Time, keep func([]byte) bool) []byte {
+func readFrom(conn net.PacketConn, router netip.Addr, deadline time.Time, keep func([]byte) bool) []byte {
 	_ = conn.SetReadDeadline(deadline)
 	buf := make([]byte, 2048)
 	for {
-		n, from, err := conn.ReadFromUDPAddrPort(buf)
+		n, from, err := conn.ReadFrom(buf)
 		if err != nil {
 			return nil
 		}
-		if from.Addr().Unmap() == router.Unmap() && keep(buf[:n]) {
+		if addrOf(from) == router.Unmap() && keep(buf[:n]) {
 			return bytes.Clone(buf[:n])
 		}
 	}
+}
+
+// readConnected answers the first datagram on conn, connected to the
+// router, that keep takes, nil when none comes by deadline.
+func readConnected(conn net.Conn, deadline time.Time, keep func([]byte) bool) []byte {
+	_ = conn.SetReadDeadline(deadline)
+	buf := make([]byte, 2048)
+	for {
+		n, err := conn.Read(buf)
+		if err != nil {
+			return nil
+		}
+		if keep(buf[:n]) {
+			return bytes.Clone(buf[:n])
+		}
+	}
+}
+
+func addrOf(a net.Addr) netip.Addr {
+	at, _ := netip.ParseAddrPort(a.String())
+	return at.Addr().Unmap()
 }

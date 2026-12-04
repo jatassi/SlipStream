@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/netip"
+	"slices"
 	"time"
 
 	"github.com/jatassi/slipstream/internal/netmodel"
@@ -83,6 +84,18 @@ type Params struct {
 	URL                   string
 	Raw                   string // a raw value shown under Details, such as Plex's mappingState
 	Reason                string // a closed sub-kind, such as link-unconfirmed's private or other-family
+	// Drop is the record a step may offer to remove; zero offers none.
+	Drop Drop
+	// KeepRecord is this family being the only way in: the step offers no
+	// removal.
+	KeepRecord bool
+}
+
+// Drop is a DNS record of Family for Host, or the published URL, that a
+// step may offer to remove.
+type Drop struct {
+	Family    netmodel.Family
+	Host, URL string
 }
 
 type ActionKind uint8
@@ -163,7 +176,7 @@ type FamilyVerdict struct {
 
 // Version is the Judged codec's version. A change to Judged's shape or
 // meaning raises it, and a row of another version reads as not judged yet.
-const Version = 3
+const Version = 4
 
 type Judged struct {
 	V        int
@@ -175,9 +188,30 @@ type Judged struct {
 	Tested   bool      // every offered family was tested from outside, passing or failing
 	Deciding *CheckRef // nil exactly when Verdict is Reachable and Tested
 	Facts    []Fact    // for the Exposure: ipv6-viewers-direct
-	// Forward is what "Open router ports automatically" maps on the
-	// origin's router for this route; nil when mapping can't serve it.
-	Forward *PortForward
+	Wants
+	// CutOff is who loses the route while IPv6 is enough: empty when
+	// nobody does.
+	CutOff []Fact
+}
+
+// Wants is what "Open router ports automatically" opens on the origin's
+// routers for this route. Its JSON keys stay the same across Versions, so
+// DecodeWants reads them from a row of any Version.
+type Wants struct {
+	// Forward is the IPv4 forward; nil when mapping can't serve it.
+	Forward  *PortForward
+	Pinholes []Pinhole
+}
+
+func (w Wants) Equal(o Wants) bool {
+	return (w.Forward == nil) == (o.Forward == nil) && (w.Forward == nil || *w.Forward == *o.Forward) && slices.Equal(w.Pinholes, o.Pinholes)
+}
+
+// Pinhole is an IPv6 firewall opening for Port on Addr, an address the
+// origin holds.
+type Pinhole struct {
+	Addr netip.Addr
+	Port uint16
 }
 
 // PortForward is a TCP forward on a router, from External on its internet
@@ -248,6 +282,15 @@ func Encode(j Judged) ([]byte, error) {
 		return nil, fmt.Errorf("encode the judged route: %w", err)
 	}
 	return b, nil
+}
+
+// DecodeWants reads the wants of a row of any Version.
+func DecodeWants(b []byte) (Wants, error) {
+	var w Wants
+	if err := json.Unmarshal(b, &w); err != nil {
+		return Wants{}, fmt.Errorf("decode the judged route's wants: %w", err)
+	}
+	return w, nil
 }
 
 func Decode(b []byte) (Judged, error) {
