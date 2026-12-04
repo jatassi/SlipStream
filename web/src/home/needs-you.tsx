@@ -159,8 +159,9 @@ export function NeedsYou({
     return null;
   }
   const total = failed + waiting + moves.length + outages;
+  const count = total + (trash === null ? 0 : 1);
   return (
-    <Section id={needsAnchor} title="Needs you" {...(failed < failedCap && { count: total })}>
+    <Section id={needsAnchor} title="Needs you" {...(failed < failedCap && { count })}>
       <div className="flex flex-col gap-3">
         {relay !== null && <RelayOutage relay={relay} />}
         <Failures needs={rows} />

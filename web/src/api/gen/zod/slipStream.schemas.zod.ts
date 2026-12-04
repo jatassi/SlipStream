@@ -18317,6 +18317,7 @@ export const TrashOffered = zod.object({
     .describe(
       "Qualities it refuses that read as one its Target accepts, so a tier can't refuse them",
     ),
+  upgradeUntil: zod.int().describe("The score its Target stops upgrading at, 0 for none"),
 });
 
 export type TrashOffered = zod.input<typeof TrashOffered>;

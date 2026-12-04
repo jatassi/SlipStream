@@ -29,7 +29,7 @@ type Followed struct {
 // previews them all as one Guide, and when that would delete, make or
 // remake a file, it previews each Step alone and applies the ones that do
 // none of it, as one Guide. A Step its own checks refuse is held with the
-// check's sentence. Ask me first holds every change. A held change waits
+// check's sentence. Let me review first holds every change. A held change waits
 // as Reviews and is tried again at the next check. Don't check follows as
 // Apply automatically, for a start's compare with a newer bundle.
 func (t *Trash) Follow(ctx context.Context, s *Snapshot, take Take) (Followed, error) {
@@ -42,7 +42,7 @@ func (t *Trash) Follow(ctx context.Context, s *Snapshot, take Take) (Followed, e
 		apply[i] = !st.Changes()
 	}
 	var impact files.Impact
-	if take != TakeAsk {
+	if take != TakeReview {
 		if impact, err = t.taking(ctx, p, apply); err != nil {
 			return Followed{}, err
 		}

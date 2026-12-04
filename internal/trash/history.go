@@ -193,11 +193,11 @@ func targetMoveWords(field string, from, to json.RawMessage) string {
 		q := qualityName(key)
 		switch {
 		case from == nil:
-			return fmt.Sprintf("%s %s size set to %s", q, word, number(to))
+			return fmt.Sprintf("%s %s size set to %s MiB per minute", q, word, number(to))
 		case to == nil:
 			return fmt.Sprintf("%s %s size removed", q, word)
 		}
-		return fmt.Sprintf("%s %s size %s to %s", q, word, number(from), number(to))
+		return fmt.Sprintf("%s %s size %s to %s MiB per minute", q, word, number(from), number(to))
 	}
 	switch field {
 	case "cutoff":

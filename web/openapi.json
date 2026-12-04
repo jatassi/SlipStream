@@ -37749,6 +37749,11 @@
               "$ref": "#/components/schemas/TrashUnrefused"
             },
             "type": "array"
+          },
+          "upgradeUntil": {
+            "description": "The score its Target stops upgrading at, 0 for none",
+            "format": "int64",
+            "type": "integer"
           }
         },
         "required": [
@@ -37759,6 +37764,7 @@
           "scoreSet",
           "tiers",
           "cutoff",
+          "upgradeUntil",
           "formats",
           "leftOut",
           "unrefused",

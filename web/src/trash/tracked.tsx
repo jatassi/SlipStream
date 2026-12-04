@@ -77,7 +77,7 @@ function Actions({ mark, name, actions }: { mark: TrashMark; name: string; actio
   );
 }
 
-/** One kind of tracked thing, each with its app, its Changed here count and its actions. */
+/** One kind of tracked thing by name, each with its app, its Changed here count and its actions. */
 export function TrackedTray({
   title,
   marks,
@@ -97,14 +97,16 @@ export function TrackedTray({
         <p className="text-muted">None from TRaSH Guides yet.</p>
       ) : (
         <List label={title}>
-          {marks.map((mark) => (
-            <ListRow
-              key={mark.id}
-              title={<MarkTitle mark={mark} name={nameOf(mark)} />}
-              meta={metaOf(mark)}
-              trailing={<Actions mark={mark} name={nameOf(mark)} actions={actions} />}
-            />
-          ))}
+          {marks
+            .toSorted((a, b) => nameOf(a).localeCompare(nameOf(b)))
+            .map((mark) => (
+              <ListRow
+                key={mark.id}
+                title={<MarkTitle mark={mark} name={nameOf(mark)} />}
+                meta={metaOf(mark)}
+                trailing={<Actions mark={mark} name={nameOf(mark)} actions={actions} />}
+              />
+            ))}
         </List>
       )}
     </Tray>
