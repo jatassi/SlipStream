@@ -270,6 +270,9 @@ func (s Scenario) Validate() error {
 	if s.OMDb != nil {
 		s.OMDb.check(add)
 	}
+	if s.TMDB != nil && s.TVDB != nil {
+		checkSeriesIDs(add, s.TMDB.Series, s.TVDB.Series)
+	}
 	checkReleases(add, s.Releases, s.TMDB, s.TVDB)
 	s.checkSubtitleProviders(add)
 	if s.Leecher != nil {

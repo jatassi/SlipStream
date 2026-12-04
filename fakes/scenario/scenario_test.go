@@ -293,6 +293,14 @@ func TestParseRefuses(t *testing.T) {
 				"scenario x: tmdb movie 0 released \"2021-02-30\" is not YYYY-MM-DD",
 		},
 		{
+			"series ids that disagree",
+			"seed: x\nnodes: [{name: home, setup: none}]\n" +
+				"tmdb: {series: [{id: 10, tvdb: 1, name: A}, {id: 20, tvdb: 3, name: B}]}\n" +
+				"tvdb: {series: [{id: 1, name: A, status: ended, tmdb: 11}, {id: 2, name: B, status: ended, tmdb: 20}]}\n",
+			"scenario x: tmdb series 10 names tvdb series 1, which names tmdb series 11\n" +
+				"scenario x: tvdb series 2 names tmdb series 20, which names tvdb series 3",
+		},
+		{
 			"tmdb recorded artwork",
 			"seed: x\nnodes: [{name: home, setup: none}]\ntmdb:\n  movies:\n    - id: 1\n      imdb_id: tt0000001\n      title: A\n      runtime: 90m\n" +
 				"      images:\n        - {shape: poster, path: /n0tSt0red.jpg, width: 500, height: 750}\n        - {shape: logo, path: /a_b.png}\n" +
