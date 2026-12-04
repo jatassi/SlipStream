@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"os"
+	"path"
 	"slices"
 	"testing"
 	"testing/synctest"
@@ -15,9 +16,11 @@ import (
 	"github.com/jatassi/slipstream/fakes/world/sim/simtest"
 	"github.com/jatassi/slipstream/internal/conversions"
 	"github.com/jatassi/slipstream/internal/converting"
+	"github.com/jatassi/slipstream/internal/encode"
 	"github.com/jatassi/slipstream/internal/media"
 	"github.com/jatassi/slipstream/internal/node"
 	"github.com/jatassi/slipstream/internal/role"
+	"github.com/jatassi/slipstream/internal/storage"
 )
 
 // heat is the adjust Scenario's remux of Heat, the stem its runs are cued
@@ -291,4 +294,110 @@ func TestAnAdoptedFileIsNotAdjustedOnItsOwn(t *testing.T) {
 			t.Errorf("Conversions = %+v, want no adjustment", rows)
 		}
 	})
+}
+
+// TestAnAdjustmentLandsOnceItsOriginalIsFree: Heat's adjustment waits
+// checking while a Plex plays the original, then replaces it in 2160p HDR
+// and 1080p Dub with an MKV, as TrueHD stays MKV, that has the stereo
+// track, and 720p mobile, which waited for it, is made from it.
+func TestAnAdjustmentLandsOnceItsOriginalIsFree(t *testing.T) {
+	t.Parallel()
+	synctest.Test(t, func(t *testing.T) {
+		conv := simtest.NewConversions()
+		conv.Cue(heat, simtest.Hold)
+		a := launchAdjust(t, conv, func(*scenario.Scenario) {})
+		work := a.grab(heatTMDB)
+		original := a.fileAt(a.cells(work)["2160p HDR"])
+		a.await(work, "the adjustment runs", func(rows []adjustRow) bool {
+			adj, ok := of(rows, "adjust", "2160p HDR")
+			return ok && adj.Stage == "running"
+		})
+		stop := a.play(original)
+		conv.Release(heat)
+		a.await(work, "the adjustment waits for the play", func(rows []adjustRow) bool {
+			adj, ok := of(rows, "adjust", "2160p HDR")
+			return ok && adj.Stage == "checking" && adj.waits() == "playing"
+		})
+		stop()
+		a.await(work, "every Conversion done", func(rows []adjustRow) bool { return len(rows) == 0 })
+		cells := a.cells(work)
+		adjusted := a.fileAt(cells["2160p HDR"])
+		if adjusted == original || a.fileAt(cells["1080p Dub"]) != adjusted || path.Ext(cells["2160p HDR"]) != ".mkv" {
+			t.Fatalf("cells = %v, want one adjusted MKV in 2160p HDR and 1080p Dub", cells)
+		}
+		var originals, made int
+		var probe string
+		a.query(`SELECT count(*) FROM files_file WHERE id = ?`, []any{original}, &originals)
+		a.query(`SELECT count(*) FROM files_file WHERE derived_from_file_id = ? AND path = ?`, []any{adjusted, cells["720p mobile"]}, &made)
+		a.query(`SELECT probe FROM files_file WHERE id = ?`, []any{adjusted}, &probe)
+		if originals != 0 || made != 1 {
+			t.Errorf("%d originals left and %d 720p mobile files made from the adjusted file, want 0 and 1", originals, made)
+		}
+		rec := decode[media.Record](t, []byte(probe))
+		if !slices.ContainsFunc(rec.Audio, func(au media.Audio) bool { return au.Channels == 2 && au.Title == encode.StereoTitle }) {
+			t.Errorf("the adjusted file's audio = %+v, want the stereo track", rec.Audio)
+		}
+	})
+}
+
+// TestAFailedAdjustmentFreesTheMadeFrom: Heat's adjustment fails on an
+// unreadable original, which stays in 2160p HDR, and 720p mobile is made
+// from the original.
+func TestAFailedAdjustmentFreesTheMadeFrom(t *testing.T) {
+	t.Parallel()
+	synctest.Test(t, func(t *testing.T) {
+		conv := simtest.NewConversions()
+		conv.Cue(heat, simtest.SourceFault(converting.Unreadable))
+		a := launchAdjust(t, conv, func(*scenario.Scenario) {})
+		work := a.grab(heatTMDB)
+		original := a.fileAt(a.cells(work)["2160p HDR"])
+		a.await(work, "the adjustment failed and 720p mobile made", func(rows []adjustRow) bool {
+			adj, ok := of(rows, "adjust", "2160p HDR")
+			return len(rows) == 1 && ok && adj.Stage == "failed"
+		})
+		cells := a.cells(work)
+		var made int
+		a.query(`SELECT count(*) FROM files_file WHERE derived_from_file_id = ? AND path = ?`, []any{original, cells["720p mobile"]}, &made)
+		if a.fileAt(cells["2160p HDR"]) != original || made != 1 {
+			t.Errorf("cells = %v with %d 720p mobile files made from the original, want the original kept and one", cells, made)
+		}
+	})
+}
+
+// fileAt is the id of the library file at path.
+func (a adjustWorld) fileAt(path string) storage.UUID {
+	a.t.Helper()
+	var id storage.UUID
+	a.query(`SELECT id FROM files_file WHERE path = ?`, []any{path}, &id)
+	return id
+}
+
+// play has a Plex on home play file until the returned stop.
+func (a adjustWorld) play(file storage.UUID) (stop func()) {
+	a.t.Helper()
+	server, now := storage.NewUUID(), storage.FromTime(time.Now())
+	a.exec(`INSERT INTO mediaservers_server (id, kind, name, address, identity, version, reaching_node_id, secrets_sealed, created_at, updated_at)
+		SELECT ?, 'plex', 'Living room Plex', 'http://192.0.2.10:32400', 'plex-1', '1.41', id, x'00', ?, ? FROM nodes_node WHERE name = 'home'`, server, now, now)
+	a.exec(`INSERT INTO mediaservers_play (server_id, id, session_key, file_id, server_path, path_key, player_key, player, platform, product, user_name, decision, video, audio, subtitles, started_at, last_seen_at)
+		SELECT ?, ?, 'session-1', id, path, path, '', 'Living room', '', 'Plex Web', 'ada', 'direct_play', 'direct', 'direct', 'none', ?, ? FROM files_file WHERE id = ?`,
+		server, storage.NewUUID(), now, now, file)
+	return func() { a.exec(`DELETE FROM mediaservers_play WHERE server_id = ?`, server) }
+}
+
+func (a adjustWorld) exec(q string, args ...any) {
+	a.t.Helper()
+	err := a.w.Node("home").Half().Library.Write(a.t.Context(), func(ctx context.Context, tx *storage.Tx[storage.Library]) error {
+		_, err := tx.ExecContext(ctx, q, args...)
+		return err
+	})
+	if err != nil {
+		a.t.Fatal(err)
+	}
+}
+
+func (a adjustWorld) query(q string, args []any, dest ...any) {
+	a.t.Helper()
+	if err := a.w.Node("home").Half().Library.QueryRowContext(a.t.Context(), q, args...).Scan(dest...); err != nil {
+		a.t.Fatalf("%s: %v", q, err)
+	}
 }
