@@ -16,6 +16,8 @@ import (
 // protocol: whether it took the request is unknown.
 var ErrNoAnswer = errors.New("the router didn't respond")
 
+var errIGD2 = fmt.Errorf("IGDv2 pinholes: %w", errors.ErrUnsupported)
+
 // Ask is one TCP mapping asked of the router, from External on its
 // internet side to Internal on this Node, by Method.
 type Ask struct {
@@ -62,6 +64,8 @@ func (c *Client) Map(ctx context.Context, gw Target, a Ask) (netmodel.Mapping, e
 		granted, err = c.natPMPMap(ctx, gw, a, seconds(a.Lifetime))
 	case netmodel.MapUPnP:
 		granted, err = c.upnpMap(ctx, gw, a)
+	case netmodel.MapIGD2Pinhole:
+		return out, errIGD2
 	}
 	if err != nil {
 		return out, err
@@ -96,6 +100,8 @@ func (c *Client) Unmap(ctx context.Context, gw Target, a Ask) error {
 		granted, err = c.natPMPMap(ctx, gw, Ask{Method: a.Method, Internal: a.Internal}, 0)
 	case netmodel.MapUPnP:
 		return c.upnpUnmap(ctx, gw, a)
+	case netmodel.MapIGD2Pinhole:
+		return errIGD2
 	}
 	if err != nil {
 		return err

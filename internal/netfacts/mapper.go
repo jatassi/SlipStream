@@ -50,9 +50,13 @@ type mapper struct {
 // names.
 var noAddr = make([]byte, 16)
 
-var methods = map[netmodel.MapProtocol]string{netmodel.MapPCP: "pcp", netmodel.MapNATPMP: "nat-pmp", netmodel.MapUPnP: "upnp"}
+var methods = map[netmodel.MapProtocol]string{
+	netmodel.MapPCP: "pcp", netmodel.MapNATPMP: "nat-pmp", netmodel.MapUPnP: "upnp", netmodel.MapIGD2Pinhole: "igd2-pinhole",
+}
 
-var refusals = map[netmodel.MapRefusal]string{netmodel.OtherPort: "other-port", netmodel.NotAuthorized: "not-authorized", netmodel.NoAnswer: "refused"}
+var refusals = map[netmodel.MapRefusal]string{
+	netmodel.OtherPort: "other-port", netmodel.NotAuthorized: "not-authorized", netmodel.NoAnswer: "refused", netmodel.AddressMismatch: "address-mismatch",
+}
 
 func methodOf(s string) netmodel.MapProtocol {
 	for m, name := range methods {
@@ -256,7 +260,7 @@ func (m *mapper) mappings(ctx context.Context) ([]netmodel.Mapping, error) {
 	}
 	out := make([]netmodel.Mapping, 0, len(rows))
 	for _, row := range rows {
-		mp := netmodel.Mapping{Protocol: methodOf(row.Method), External: uint16(row.ExternalPort), Internal: uint16(row.Port), Refused: refusalOf(row.Refused)} //nolint:gosec // G115: CHECKs keep both ports in 1-65535
+		mp := netmodel.Mapping{Family: netmodel.IPv4, Protocol: methodOf(row.Method), External: uint16(row.ExternalPort), Internal: uint16(row.Port), Refused: refusalOf(row.Refused)} //nolint:gosec // G115: CHECKs keep both ports in 1-65535
 		granted, expires := row.GrantedAt.Time(), row.ExpiresAt.Time()
 		switch {
 		case granted.IsZero() && mp.Refused == netmodel.RefusedNone:

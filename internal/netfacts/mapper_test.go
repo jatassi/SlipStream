@@ -276,7 +276,7 @@ func TestAMappingFromBeforePinholesIsStillHeld(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := []netmodel.Mapping{{Protocol: netmodel.MapUPnP, External: 443, Internal: 8484}}
+	want := []netmodel.Mapping{{Family: netmodel.IPv4, Protocol: netmodel.MapUPnP, External: 443, Internal: 8484}}
 	if !slices.Equal(f.Mappings, want) {
 		t.Errorf("after the upgrade the Node holds %+v, want %+v", f.Mappings, want)
 	}
