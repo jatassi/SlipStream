@@ -5,7 +5,7 @@ import type { TrashOffered } from "../api/gen/model";
 import { useListTargetsSuspense } from "../api/gen/query/targets/targets";
 import { Button } from "../ui/button";
 import { DialogClose } from "../ui/dialog";
-import { type TrashApp, offeredIn, useQualityProfiles } from "./api";
+import { type Offered, type TrashApp, offeredIn, useQualityProfiles } from "./api";
 import { useQualities } from "./use-first-run";
 import { leftOutWords, nameProblems, unrefusedWords } from "./words";
 
@@ -30,10 +30,10 @@ const picksOf = (offered: TrashOffered | undefined): Picks => ({
   name: offered?.targetName ?? "",
 });
 
-// TRaSH Guides' names carry their group, such as [Anime] Remux-1080p.
-const optionOf = (offered: TrashOffered) => ({
+const optionOf = (offered: Offered) => ({
   value: offered.trashId,
   label: offered.recommended ? `${offered.name} · Recommended` : offered.name,
+  group: offered.group,
 });
 
 /** The app's quality profiles as select options, the picked one, and its choices, reset to TRaSH Guides' defaults on each pick. */

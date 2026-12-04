@@ -42,6 +42,11 @@ export const useQualityProfiles = (apps: readonly TrashApp[]): TrashQualityProfi
     })),
   }).map((query) => query.data);
 
+/** An offered quality profile and the TRaSH Guides group it's listed under. */
+export type Offered = TrashOffered & { readonly group: string };
+
 /** Every offered quality profile, in TRaSH Guides' group order and by name within a group. */
-export const offeredIn = (list: TrashQualityProfiles): TrashOffered[] =>
-  list.groups.flatMap((group) => group.qualityProfiles);
+export const offeredIn = (list: TrashQualityProfiles): Offered[] =>
+  list.groups.flatMap((group) =>
+    group.qualityProfiles.map((one) => ({ ...one, group: group.group })),
+  );

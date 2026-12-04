@@ -4,6 +4,7 @@ import type {
   TrashOffered,
   WorksContentType,
 } from "../api/gen/model";
+import type { Offered } from "./api";
 import { targetName } from "./words";
 
 /** A row's choice of keeping the starter Target instead of a quality profile. */
@@ -13,7 +14,7 @@ export const keep = "keep";
 export type Row = {
   readonly type: WorksContentType;
   readonly profile: TargetsProfile | undefined;
-  readonly offered: readonly TrashOffered[];
+  readonly offered: readonly Offered[];
 };
 
 /** A quality profile by trash_id, or keep, and the name typed over the one worked out. */
