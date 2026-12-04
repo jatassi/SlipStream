@@ -1,13 +1,30 @@
-import { OpenSlipStream } from "../routes/-links/open-slipstream";
-import { PasskeyStep as AddPasskey } from "../routes/-links/passkey-step";
-import { useAccount } from "../session/session";
+import { useAddPasskey } from "../account/add-passkey";
+import { Button } from "../ui/button";
+import { SignalLine } from "../ui/signal-line";
+import { StepActions, StepHead } from "./frame";
 import type { WelcomeStepProps } from "./steps";
 
 export function PasskeyStep({ next }: WelcomeStepProps) {
-  return <AddPasskey onDone={next} />;
-}
-
-export function DoneStep() {
-  const { displayName } = useAccount();
-  return <OpenSlipStream sentence={`Your Account is ready, ${displayName}.`} to="/portal" />;
+  const { busy, failure, add } = useAddPasskey(next);
+  return (
+    <>
+      <StepHead
+        title="Sign in faster next time"
+        lead="Use your face, fingerprint or screen lock instead of your PIN."
+      />
+      {failure !== undefined && (
+        <SignalLine tone="fail" announce>
+          {failure}
+        </SignalLine>
+      )}
+      <StepActions>
+        <Button look="primary" busy={busy} onClick={() => void add()}>
+          Use a passkey
+        </Button>
+        <Button look="ghost" disabled={busy} onClick={next}>
+          Not now
+        </Button>
+      </StepActions>
+    </>
+  );
 }

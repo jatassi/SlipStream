@@ -1,23 +1,32 @@
 # yaml-language-server: $schema=../scenario.schema.json
 description: >-
-  One Node set up as the Controller, for S40 (Requests and approval). Ada
-  is the Admin. Sam auto-approves up to 2 movies a week, Lin's Requests
-  wait for an Admin, and Noor's Signup link granted nothing, so the
-  defaults apply. fake-tvdb lists The Lantern Keepers, running, and Harbor
-  Nights, ended. fake-tmdb lists The Quiet Orchard and The Salt Road,
-  released, Meadowlark, released with only rar-part Releases, so each Grab
-  fails no_video_file until the third stops the cell, and Long Division,
-  out on 2099-01-01. Harbor Lights is in the library from its first scan
-  with a 480p file, which no Target of the default Profile wants, so it is
-  Kept. Fixture Site lists 1080p WEB-DLs of the released movies and an
-  episode of every aired episode of both series. Once the library is
-  seeded, Lin asks for seasons 1 and 2 of Harbor Nights with a note and
-  for Long Division, Noor asks for The Lantern Keepers and its new
-  episodes and for The Salt Road, all four Pending, and Sam asks for The
-  Quiet Orchard, which his limit approves, so it searches and lands.
-  Backlog search and RSS sync are off, so only Requests and the Admin
-  search.
+  One Node set up as the Controller, for S40 (Requests and approval) and
+  S41 (Member portal). Ada is the Admin, and fakes/smtp is the email
+  setting. Sam auto-approves up to 3 movies a week, Lin's Requests wait
+  for an Admin, and Noor's Signup link granted nothing, so the defaults
+  apply. The Controller reaches Living room Plex, shown to Members. Sam
+  signed in to Plex and accepted his share, and plex.tv also holds jo-plex,
+  an account no Member has signed in with. fake-tvdb lists The Lantern
+  Keepers, running, with two specials and a third season out in 2099, and
+  Harbor Nights, ended. fake-tmdb lists The Quiet Orchard, The Salt Road
+  and Pine Hollow, released, Meadowlark, released with only rar-part
+  Releases, so each Grab fails no_video_file until the third stops the
+  cell, Long Division, out on 2099-01-01, Starfall, out on 2099-03-14, and
+  The Paper Kite, with no release date. Every Work has a recorded poster of
+  a real film or series, so the poster's title differs from the Work's.
+  Harbor Lights is in the library from its first scan with a 480p file,
+  which no Target of the default Profile wants, so it is Kept. Fixture
+  Site lists 1080p WEB-DLs of the released movies and an episode of every
+  aired episode of both series but the specials. Once the library is
+  seeded, Lin requests seasons 1 and 2 of Harbor Nights with a note and
+  Long Division, Noor requests The Lantern Keepers and its new episodes
+  and The Salt Road, all four Pending, and Sam requests The Quiet Orchard,
+  which lands, and Meadowlark, which reads Delayed once its third Grab
+  fails. Both are within his limit, so both are approved. Nobody requests
+  Pine Hollow, Starfall or The Paper Kite. Backlog search and RSS sync are
+  off, so only Requests and the Admin search.
 seed: requests
+mail: true
 admin:
   email: ada@example.test
   display_name: Ada Okafor
@@ -26,7 +35,10 @@ members:
   - email: sam@example.test
     display_name: Sam Reyes
     pin: "1357"
-    requests: {auto_approve: true, limits: {movie: 2}}
+    requests: {auto_approve: true, limits: {movie: 3}}
+    plex: {username: sam-plex, email: sam@example.test}
+    access:
+      - {server: Living room Plex, state: active}
   - email: lin@example.test
     display_name: Lin Park
     pin: "9753"
@@ -34,9 +46,15 @@ members:
   - email: noor@example.test
     display_name: Noor Haddad
     pin: "8642"
+plex_accounts:
+  - {username: jo-plex, email: jo@example.test}
 nodes:
   - name: home
     setup: controller
+    media_servers:
+      - kind: plex
+        name: Living room Plex
+        show_to_members: true
 timings:
   node:
     stop_deadline: 15s
@@ -47,7 +65,12 @@ tvdb:
       status: continuing
       network: Lantern One
       imdb: tt1001001
+      image: /banners/v4/series/371028/posters/617f6a8c59e8f.jpg
       seasons:
+        - number: 0
+          episodes:
+            - {id: 100101, number: 1, name: The Winter Watch, aired: 2020-12-18, runtime: 58}
+            - {id: 100102, number: 2, name: Keeping the Light, aired: 2021-12-17, runtime: 31}
         - number: 1
           episodes:
             - {id: 100111, number: 1, name: First Flame, aired: 2020-01-10, runtime: 52}
@@ -56,11 +79,16 @@ tvdb:
           episodes:
             - {id: 100121, number: 1, name: The Northern Lamp, aired: 2021-01-08, runtime: 49}
             - {id: 100122, number: 2, name: Fog Signal, aired: 2099-01-15, runtime: 47}
+        - number: 3
+          episodes:
+            - {id: 100131, number: 1, name: The Far Shoal, aired: 2099-09-10, runtime: 50}
+            - {id: 100132, number: 2, name: Breakwater, aired: 2099-09-17, runtime: 48}
     - id: 1002
       name: Harbor Nights
       status: ended
       network: Harbor TV
       imdb: tt1002001
+      image: /banners/v4/series/383275/posters/6151351c5420c.jpg
       seasons:
         - number: 1
           episodes:
@@ -77,26 +105,56 @@ tmdb:
       title: The Quiet Orchard
       released: 2021-04-16
       runtime: 104m
+      images:
+        - {shape: poster, language: en, path: /r3UKPGdQC5mPiA9bE9otM9CN4lW.jpg, width: 2000, height: 2815}
     - id: 9000005
       imdb_id: tt9000005
       title: The Salt Road
       released: 2022-09-14
       runtime: 112m
+      images:
+        - {shape: poster, language: en, path: /nSxDa3M9aMvGVLoItzWTepQ5h5d.jpg, width: 2000, height: 3000}
     - id: 9000006
       imdb_id: tt9000006
       title: Meadowlark
       released: 2023-05-12
       runtime: 98m
+      images:
+        - {shape: poster, language: en, path: /xlaY2zyzMfkhk0HSC5VUwzoZPU1.jpg, width: 2000, height: 3000}
     - id: 9000007
       imdb_id: tt9000007
       title: Harbor Lights
       released: 2017-02-03
       runtime: 101m
+      images:
+        - {shape: poster, language: en, path: /ulcAi4dKpAjHwYGS08vNyx9H6I9.jpg, width: 2000, height: 3000}
     - id: 9100002
       imdb_id: tt9100002
       title: Long Division
       released: 2099-01-01
       runtime: 95m
+      images:
+        - {shape: poster, language: en, path: /jk0MWRYsBopeb10D2aAJewRYWyk.jpg, width: 1000, height: 1500}
+    - id: 9000008
+      imdb_id: tt9000008
+      title: Pine Hollow
+      released: 2019-10-04
+      runtime: 107m
+      images:
+        - {shape: poster, language: en, path: /pEzNVQfdzYDzVK0XqxERIw2x2se.jpg, width: 2000, height: 3000}
+    - id: 9100003
+      imdb_id: tt9100003
+      title: Starfall
+      released: 2099-03-14
+      runtime: 118m
+      images:
+        - {shape: poster, language: en, path: /tNJB14t2lqZ9L4oyEKoN6DT2ou8.jpg, width: 2000, height: 3000}
+    - id: 9100004
+      imdb_id: tt9100004
+      title: The Paper Kite
+      runtime: 93m
+      images:
+        - {shape: poster, language: en, path: /u68AjlvlutfEIcpmbYpKcdi09ut.jpg, width: 2000, height: 3000}
 releases:
   - name: The.Quiet.Orchard.2021.1080p.WEB-DL.H264-FKW
     tmdb_id: 9000001
@@ -137,6 +195,12 @@ releases:
       - {path: meadowlark.2023.1080p.web-dl.h264-par.rar, size: 1MiB}
       - {path: meadowlark.2023.1080p.web-dl.h264-par.r00, size: 1MiB}
       - {path: Meadowlark.2023.1080p.WEB-DL.H264-PAR.nfo, size: 2KiB}
+  - name: Pine.Hollow.2019.1080p.WEB-DL.H264-FKW
+    tmdb_id: 9000008
+    video: {width: 1920, height: 1080, seconds: 6}
+    seeders: 26
+    seeded: true
+    advertised_size: 8.4GiB
   - name: The.Lantern.Keepers.S01E01.1080p.WEB-DL.H264-FKW
     tvdb: {series: 1001, season: 1, episode: 1}
     video: {width: 1920, height: 1080, seconds: 6}
@@ -211,3 +275,6 @@ requests:
   - by: sam@example.test
     content_type: movie
     key: "9000001"
+  - by: sam@example.test
+    content_type: movie
+    key: "9000006"

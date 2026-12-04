@@ -44,7 +44,7 @@ func TestFieldsShowTheRecord(t *testing.T) {
 	texts := map[string]string{
 		"years": "2022 to present", "network": "Apple TV+", "certification": "TV-MA", "certification_country": "US",
 		"status": "Continuing", "english_title": "Severance", "episode_order": "Aired", "tvdb_id": "371980",
-		"tmdb_id": "95396", "imdb_id": "tt11280740", "original_language": "eng", "country": "usa",
+		"tmdb_id": "95396", "imdb_id": "tt11280740", "original_language": "English", "country": "United States",
 	}
 	for key, want := range texts {
 		if f, _ := fieldOf(tree.Fields, key); f.Text != want {

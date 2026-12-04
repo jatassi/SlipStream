@@ -22,7 +22,9 @@ import { libraryEffects, renameCounts } from "./library-effects";
 import { mediaServerEffects } from "./media-server-effects";
 import { moveEffects } from "./move-effects";
 import { notificationEffects } from "./notification-effects";
+import { portalEffects } from "./portal-effects";
 import { everyPath } from "./refresh";
+import { both } from "./types";
 import { remoteAccessEffects } from "./remote-access-effects";
 import { requestEffects } from "./requests-effects";
 import { searchEffects } from "./search-effects";
@@ -48,6 +50,11 @@ export const effects = withCalendar(
     ...moveEffects,
     ...conversionEffects,
     ...requestEffects,
+    ...portalEffects,
+    "works.content-types-changed": both(
+      libraryEffects["works.content-types-changed"],
+      portalEffects["works.content-types-changed"],
+    ),
     ...notificationEffects,
     ...historyEffects,
     ...searchEffects,

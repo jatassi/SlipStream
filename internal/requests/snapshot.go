@@ -17,8 +17,11 @@ type Row struct {
 	Requester *Person
 	Reading   Out
 	// Progress is summed over Reading.Downloads, as last recorded.
-	Progress  *grabs.Progress
-	GonePicks []Pick
+	Progress *grabs.Progress
+	// LevelProgress is by level key, absent while the level downloads
+	// nothing.
+	LevelProgress map[works.Key]*grabs.Progress
+	GonePicks     []Pick
 	// Items are the live Items its picks name.
 	Items []works.ItemID
 }
@@ -61,6 +64,9 @@ type snapshot struct {
 	requested map[works.WorkID]map[works.ItemID]bool
 	deadlines []deadline
 	settings  settingsRead
+	// byRef is every Request, active or ended, by its Work's catalog key,
+	// earliest first.
+	byRef map[WorkRef][]ID
 }
 
 // with is s with rows put in and gone taken out, and every index rebuilt.
@@ -71,6 +77,7 @@ func (s *snapshot) with(rows []*Row, gone []ID) *snapshot {
 		byAccount: map[identity.AccountID][]ID{},
 		requested: map[works.WorkID]map[works.ItemID]bool{},
 		settings:  s.settings,
+		byRef:     map[WorkRef][]ID{},
 	}
 	for id, r := range s.rows {
 		next.rows[id] = r
@@ -90,6 +97,9 @@ func (s *snapshot) with(rows []*Row, gone []ID) *snapshot {
 	for _, ids := range next.byWork {
 		slices.SortFunc(ids, func(a, b ID) int { return byMade(next.rows[a], next.rows[b]) })
 	}
+	for _, ids := range next.byRef {
+		slices.SortFunc(ids, func(a, b ID) int { return byMade(next.rows[a], next.rows[b]) })
+	}
 	slices.SortFunc(next.deadlines, func(a, b deadline) int { return cmp.Or(a.At.Compare(b.At), a.ID.Compare(b.ID.UUID)) })
 	return next
 }
@@ -97,22 +107,15 @@ func (s *snapshot) with(rows []*Row, gone []ID) *snapshot {
 func (s *snapshot) index(r *Row) {
 	v := viewOf(r.Reading.Stage)
 	s.views[v] = append(s.views[v], r)
-	switch v {
-	case ViewPending:
-		s.counts.Pending++
-	case ViewInProgress:
-		s.counts.InProgress++
-		if r.Reading.Delayed != 0 {
-			s.counts.Delayed++
-		}
-	case ViewAvailable:
-		s.counts.Available++
-	case ViewDenied:
-		s.counts.Denied++
+	s.counts.add(v)
+	if v == ViewInProgress && r.Reading.Delayed != 0 {
+		s.counts.Delayed++
 	}
 	if r.Work != nil {
 		s.byWork[*r.Work] = append(s.byWork[*r.Work], r.ID)
 	}
+	ref := WorkRef{Type: r.Type, Key: r.Key}
+	s.byRef[ref] = append(s.byRef[ref], r.ID)
 	if r.Requester != nil {
 		s.byAccount[r.Requester.Account] = append(s.byAccount[r.Requester.Account], r.ID)
 	}
@@ -131,6 +134,19 @@ func (s *snapshot) index(r *Row) {
 	}
 	if !r.Reading.Deadline.IsZero() {
 		s.deadlines = append(s.deadlines, deadline{At: r.Reading.Deadline, ID: r.ID})
+	}
+}
+
+func (c *Counts) add(v View) {
+	switch v {
+	case ViewPending:
+		c.Pending++
+	case ViewInProgress:
+		c.InProgress++
+	case ViewAvailable:
+		c.Available++
+	case ViewDenied:
+		c.Denied++
 	}
 }
 
@@ -178,31 +194,37 @@ func rankOf(r *Row) int {
 func byMade(a, b *Row) int { return cmp.Or(a.MadeAt.Compare(b.MadeAt), a.ID.Compare(b.ID.UUID)) }
 
 // change is one Request that moved between two snapshots: old is nil when
-// it was added and next nil when it was removed. listed is whether the All
-// list moves with it: added, removed, passed on, or its stage moved.
+// it was added and next nil when it was removed.
 type change struct {
 	old, next *Row
-	listed    bool
 }
 
-type changes []change
+// moved is what moved between two snapshots. listed is whether the All
+// list or the request gate moves: a Request added, removed, passed on or
+// its stage moved, or settings.Open moved.
+type moved struct {
+	rows   []change
+	listed bool
+}
 
-// diff is each Request that moved from s to next, progress alone included.
-func (s *snapshot) diff(next *snapshot) changes {
-	var out changes
+// diff is what moved from s to next, progress alone included.
+func (s *snapshot) diff(next *snapshot) moved {
+	out := moved{listed: s.settings.Open != next.settings.Open}
 	for id, o := range s.rows {
 		n, ok := next.rows[id]
 		switch {
 		case !ok:
-			out = append(out, change{old: o, listed: true})
+			out.rows = append(out.rows, change{old: o})
+			out.listed = true
 		case !reflect.DeepEqual(o, n):
-			listed := o.Reading.Stage != n.Reading.Stage || !o.PassedAt.Equal(n.PassedAt)
-			out = append(out, change{old: o, next: n, listed: listed})
+			out.rows = append(out.rows, change{old: o, next: n})
+			out.listed = out.listed || o.Reading.Stage != n.Reading.Stage || !o.PassedAt.Equal(n.PassedAt)
 		}
 	}
 	for id, n := range next.rows {
 		if _, ok := s.rows[id]; !ok {
-			out = append(out, change{next: n, listed: true})
+			out.rows = append(out.rows, change{next: n})
+			out.listed = true
 		}
 	}
 	return out

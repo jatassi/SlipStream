@@ -65,6 +65,9 @@ func listMyRequests(n Owner) func(context.Context, identity.Account, *memberList
 		}
 		m := minted(n)
 		out := memberPage{Rows: make([]memberRequest, len(p.Rows)), Next: p.Next}
+		if c := p.Counts; c != nil {
+			out.Counts = api.Some(memberCounts{Pending: c.Pending, InProgress: c.InProgress, Available: c.Available, Denied: c.Denied})
+		}
 		for i, s := range p.Rows {
 			out.Rows[i] = memberRequestOf(m, s)
 		}

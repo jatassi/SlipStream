@@ -1,0 +1,121 @@
+package requeststest
+
+import (
+	"fmt"
+	"io"
+	"mime"
+	"mime/multipart"
+	"net/http"
+	netmail "net/mail"
+	"net/netip"
+	"slices"
+	"strconv"
+	"strings"
+	"sync"
+	"testing"
+
+	gosmtp "github.com/emersion/go-smtp"
+)
+
+var smtpAt = netip.MustParseAddrPort("127.0.0.40:2525")
+
+// Letter is one message the World's mail server received, to one address.
+type Letter struct {
+	To      string
+	Subject string
+	Text    string
+}
+
+// Mailbox is an SMTP server on the World's network that keeps every
+// message it receives.
+type Mailbox struct {
+	mu      sync.Mutex
+	letters []Letter
+}
+
+// ServeMail starts a mail server on the World's network and sets the email
+// setting to it.
+func (w *World) ServeMail(t *testing.T) *Mailbox {
+	t.Helper()
+	l, err := w.sim.Listen(smtpAt)
+	if err != nil {
+		t.Fatal(err)
+	}
+	box := &Mailbox{}
+	s := gosmtp.NewServer(box)
+	s.Domain = "mail.test"
+	go func() { _ = s.Serve(l) }()
+	t.Cleanup(func() { _ = s.Close() })
+	body := `{"host":"` + smtpAt.Addr().String() + `","port":` + strconv.Itoa(int(smtpAt.Port())) + `,"security":"none","fromAddress":"slipstream@home.test","fromName":"SlipStream"}`
+	if a := w.Keyed(t, http.MethodPatch, "/api/v1/mail/settings", body); a.Status != http.StatusOK {
+		t.Fatalf("saving the email setting = %d %s, want 200", a.Status, a.Body)
+	}
+	return box
+}
+
+// Letters is every message received so far, oldest first.
+func (m *Mailbox) Letters() []Letter {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return slices.Clone(m.letters)
+}
+
+func (m *Mailbox) NewSession(*gosmtp.Conn) (gosmtp.Session, error) { return &letter{box: m}, nil }
+
+type letter struct {
+	box *Mailbox
+	to  []string
+}
+
+func (*letter) Mail(string, *gosmtp.MailOptions) error { return nil }
+func (*letter) Reset()                                 {}
+func (*letter) Logout() error                          { return nil }
+
+func (l *letter) Rcpt(to string, _ *gosmtp.RcptOptions) error {
+	l.to = append(l.to, to)
+	return nil
+}
+
+func (l *letter) Data(r io.Reader) error {
+	msg, err := netmail.ReadMessage(r)
+	if err != nil {
+		return fmt.Errorf("read the message: %w", err)
+	}
+	subject, err := new(mime.WordDecoder).DecodeHeader(msg.Header.Get("Subject"))
+	if err != nil {
+		return fmt.Errorf("read the subject: %w", err)
+	}
+	text, err := plainText(msg.Header.Get("Content-Type"), msg.Body)
+	if err != nil {
+		return err
+	}
+	l.box.mu.Lock()
+	defer l.box.mu.Unlock()
+	for _, to := range l.to {
+		l.box.letters = append(l.box.letters, Letter{To: to, Subject: subject, Text: text})
+	}
+	return nil
+}
+
+// plainText is the text/plain part of a body of type kind.
+func plainText(kind string, body io.Reader) (string, error) {
+	media, params, err := mime.ParseMediaType(kind)
+	if err != nil {
+		return "", fmt.Errorf("read the content type: %w", err)
+	}
+	if !strings.HasPrefix(media, "multipart/") {
+		b, err := io.ReadAll(body)
+		return strings.ReplaceAll(string(b), "\r\n", "\n"), err
+	}
+	parts := multipart.NewReader(body, params["boundary"])
+	for {
+		p, err := parts.NextPart()
+		if err != nil {
+			return "", fmt.Errorf("find the text part: %w", err)
+		}
+		inner := p.Header.Get("Content-Type")
+		if strings.HasPrefix(inner, "text/plain") || strings.HasPrefix(inner, "multipart/") {
+			return plainText(inner, p)
+		}
+	}
+}

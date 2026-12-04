@@ -1,0 +1,9 @@
+Subject: The Quiet Orchard is ready to watch
+
+The Quiet Orchard is ready to watch.
+
+Open in Plex: https://app.plex.tv/desktop#!/server/abc/details?key=%2Flibrary%2Fmetadata%2F7
+
+See your Request: https://slipstream.example.com/portal/requests/0b6f3a52-6f0e-4d8f-9f43-2d4c1a0e7b19
+
+SlipStream sends this when something you requested or follow is ready to watch. You can turn it off in Your Account.

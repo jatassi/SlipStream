@@ -67,6 +67,10 @@ func (worker) ClaimController(context.Context, func(*identity.Service) error) er
 	panic("a Worker's closed gate admitted claimController")
 }
 
+func (worker) Image(context.Context, artwork.Ref, artwork.Size) (artwork.Image, error) {
+	panic("a Worker holds no Signup link, so no poster reaches its artwork")
+}
+
 func (worker) Nodes() (*nodes.Service, bool) { return nil, false }
 
 func (worker) Systems() (*nodesystem.Nodes, bool) { return nil, false }

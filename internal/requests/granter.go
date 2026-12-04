@@ -6,7 +6,9 @@ import (
 	"fmt"
 	"slices"
 
+	"github.com/jatassi/slipstream/internal/files"
 	"github.com/jatassi/slipstream/internal/identity"
+	"github.com/jatassi/slipstream/internal/metadata/artwork"
 	"github.com/jatassi/slipstream/internal/requests/internal/db"
 	"github.com/jatassi/slipstream/internal/storage"
 	"github.com/jatassi/slipstream/internal/works"
@@ -61,7 +63,7 @@ func (g granter) Describe(_ context.Context, _ storage.Reader[storage.Library], 
 }
 
 // Redeemed stores the grant as the new Account's request settings. A
-// limit of a type Members can no longer ask for is left out.
+// limit of a type Members can no longer request is left out.
 func (g granter) Redeemed(ctx context.Context, tx *storage.Tx[storage.Library], rd identity.Redemption) (func(context.Context), error) {
 	gr := rd.Grants.Requests
 	if gr == nil {
@@ -85,6 +87,63 @@ func (g granter) Redeemed(ctx context.Context, tx *storage.Tx[storage.Library], 
 	}
 	err = db.New(tx).RedeemMember(ctx, db.RedeemMemberParams{AccountID: rd.Account, AutoApprove: gr.AutoApprove, Limits: string(stored)})
 	return func(context.Context) {}, err
+}
+
+// previewPosters is how many of the newest Works a Signup link shows.
+const previewPosters = 16
+
+// Preview answers what a Signup link shows before the Account exists:
+// whether Members can request now, the Works ready to watch of each
+// requestable type that is on, and the newest of their posters.
+func (g granter) Preview(ctx context.Context, r storage.Reader[storage.Library]) (identity.LinkPreview, error) {
+	set, err := settingsIn(ctx, r)
+	if err != nil {
+		return identity.LinkPreview{}, err
+	}
+	var on []works.TypeID
+	for _, t := range g.s.cfg.Requestable {
+		ok, err := works.Enabled(ctx, r, t)
+		if err != nil {
+			return identity.LinkPreview{}, err
+		}
+		if ok {
+			on = append(on, t)
+		}
+	}
+	out := identity.LinkPreview{Requests: set.Open && len(on) > 0}
+	if len(on) == 0 {
+		return out, nil
+	}
+	counts, err := g.s.cfg.Files.ReadyCount(ctx, r, on)
+	if err != nil {
+		return identity.LinkPreview{}, err
+	}
+	for _, t := range on {
+		d, _ := g.s.cfg.Works.Describe(t)
+		out.Library = append(out.Library, identity.LibraryCount{ContentType: string(t), Noun: identity.Noun{One: d.Work.One, Many: d.Work.Many}, Works: counts[t]})
+	}
+	shelves, err := g.s.cfg.Files.ReadyPage(ctx, r, files.PageAsk{Types: on, Sort: files.PageAdded, Limit: previewPosters})
+	if err != nil {
+		return identity.LinkPreview{}, err
+	}
+	ids := make([]works.WorkID, len(shelves))
+	for i, sh := range shelves {
+		ids[i] = sh.Work
+	}
+	rows, err := g.s.cfg.Works.RowsIn(ctx, r, works.Scope{Works: ids})
+	if err != nil {
+		return identity.LinkPreview{}, err
+	}
+	posters := make(map[works.WorkID]artwork.Ref, len(rows))
+	for _, row := range rows {
+		posters[row.ID] = row.Poster
+	}
+	for _, id := range ids {
+		if p := posters[id]; !p.IsZero() {
+			out.Posters = append(out.Posters, p)
+		}
+	}
+	return out, nil
 }
 
 func (g granter) Leaving(context.Context, identity.AccountID) (func(), error) { return func() {}, nil }

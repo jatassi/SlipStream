@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { z } from "zod";
 
-import { offersPasskeys } from "../harness/sign-in.ts";
+import { joiningOffersPasskey } from "../harness/sign-in.ts";
 import { type World, expect, test } from "./fixtures.ts";
 import { isPhone } from "./shell.ts";
 
@@ -43,6 +43,7 @@ async function issueLink(admin: Page): Promise<string> {
   await servers.getByRole("checkbox", { name: "Den Emby" }).setChecked(false);
   await servers.getByRole("checkbox", { name: plex }).setChecked(true);
   await servers.getByRole("checkbox", { name: jellyfin }).setChecked(true);
+  await servers.getByRole("checkbox", { name: "Share when they sign in" }).setChecked(false);
   await expect(servers.getByRole("checkbox", { checked: true })).toHaveCount(2);
   const issued = admin.waitForResponse(
     (r) => r.request().method() === "POST" && new URL(r.url()).pathname === "/api/v1/signup-links",
@@ -67,33 +68,33 @@ async function enterPin(page: Page, label: string): Promise<void> {
   await field.pressSequentially(noor.pin);
 }
 
-// Joins by the link and goes on to the Watch step.
+// Joins by the link and goes on to the Media Server chapter's sign-in.
 async function join(page: Page, link: string): Promise<void> {
   const { pathname, hash } = new URL(link);
   await page.goto(`${pathname}${hash}`);
   await page.getByRole("button", { name: "Get started" }).click();
   await page.getByLabel("Your name").fill(noor.name);
-  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByRole("button", { name: "Next: choose a PIN" }).click();
   await enterPin(page, "PIN");
   await enterPin(page, "Type it again");
   await page.waitForURL(/\/welcome\//u);
-  if (await offersPasskeys(page)) {
-    await page.getByRole("button", { name: "Skip for now" }).click();
+  if (await joiningOffersPasskey(page)) {
+    await page.getByRole("button", { name: "Not now" }).click();
   }
-  await expect(page).toHaveURL(/\/welcome\/watch$/u);
+  await expect(page).toHaveURL(/\/welcome\/sign-in$/u);
 }
 
 const section = (page: Page, name: string) => page.getByRole("region", { name });
 
 // Signs in on plex.tv's page as noor: in a new tab on a wide screen, in
-// this tab on a phone. plex.tv sends either back to the Watch step.
+// this tab on a phone. plex.tv sends either back to the sign-in step.
 async function signInToPlex(page: Page): Promise<void> {
   const opened = isPhone(page) ? undefined : page.context().waitForEvent("page");
   await section(page, plex).getByRole("button", { name: "Continue with Plex" }).click();
   const auth = opened === undefined ? page : await opened;
   await auth.getByRole("combobox", { name: "Plex account" }).selectOption(noor.plex);
   await auth.getByRole("button", { name: "Allow" }).click();
-  await expect(auth).toHaveURL(/\/welcome\/watch$/u);
+  await expect(auth).toHaveURL(/\/welcome\/sign-in$/u);
   if (auth !== page) {
     await auth.close();
   }
@@ -136,11 +137,15 @@ test(
     await mail.wait({ where: { to: JSON.stringify([noor.email]) }, after: invite.seq });
     await expect.poll(() => accessOf(world)).toEqual({ [plex]: "active", [jellyfin]: "active" });
 
-    const howTo = section(page, plex).getByRole("list", { name: `How to watch ${plex}` });
-    await expect(howTo).toBeVisible();
-    await expect(howTo).toContainText(noor.plex);
-    await page.getByRole("button", { name: "Continue" }).click();
-    await page.getByRole("button", { name: "Open SlipStream" }).click();
+    await expect(page).toHaveURL(/\/welcome\/get-app$/u);
+    const getApp = section(page, plex).getByRole("list", { name: `Steps to watch ${plex}` });
+    await expect(getApp).toContainText(noor.plex);
+    await page.getByRole("button", { name: "Next: request something new" }).click();
+    await expect(
+      page.getByRole("heading", { name: "Now request something that isn't here" }),
+    ).toBeVisible();
+    await page.getByRole("button", { name: "Skip" }).click();
+    await page.getByRole("button", { name: "Go to Home" }).click();
     await expect(page.getByRole("heading", { name: "Home" })).toBeVisible();
   },
 );

@@ -198,8 +198,8 @@ func TestFetchByStoredIDNeverSearches(t *testing.T) {
 func TestSearchFallsBackToTMDBAndMarksUnlisted(t *testing.T) {
 	serve(t, "series", func(t *testing.T, p *providers) {
 		found, err := p.source.Search(t.Context(), askFor(metadata.RatingsNone), "lantern")
-		if err != nil || len(found) != 1 || found[0].Key != "1001" || found[0].Unlisted || len(p.sentTo("tmdb")) != 0 {
-			t.Errorf("Search(lantern) = %+v, %v after %d TMDB calls; want TVDB's The Lantern Keepers alone", found, err, len(p.sentTo("tmdb")))
+		if err != nil || len(found) != 1 || found[0].Key != "1001" || found[0].Unlisted || found[0].Released != (works.Date{Year: 2020, Month: 1, Day: 10}) || len(p.sentTo("tmdb")) != 0 {
+			t.Errorf("Search(lantern) = %+v, %v after %d TMDB calls; want TVDB's The Lantern Keepers alone, first aired 2020-01-10", found, err, len(p.sentTo("tmdb")))
 		}
 	})
 	down := fault.Rule{ID: "down", Target: "tvdb", Route: "search", Fault: fault.Status{Code: http.StatusServiceUnavailable}}
@@ -208,12 +208,17 @@ func TestSearchFallsBackToTMDBAndMarksUnlisted(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		got := map[works.Key]bool{}
-		for _, c := range found {
-			got[c.Key] = c.Unlisted
+		type read struct {
+			unlisted bool
+			released works.Date
 		}
-		if want := map[works.Key]bool{"1001": false, "tmdb-7999": true}; len(found) != 2 || !maps.Equal(got, want) {
-			t.Errorf("Search(lantern) with TVDB down = %v by key and Unlisted, want %v", got, want)
+		got := map[works.Key]read{}
+		for _, c := range found {
+			got[c.Key] = read{c.Unlisted, c.Released}
+		}
+		want := map[works.Key]read{"1001": {false, works.Date{}}, "tmdb-7999": {true, works.Date{Year: 2024, Month: 5, Day: 1}}}
+		if len(found) != 2 || !maps.Equal(got, want) {
+			t.Errorf("Search(lantern) with TVDB down = %v by key, Unlisted and first aired, want %v", got, want)
 		}
 		if lookups := len(p.sentTo("tmdb")) - 1; lookups != 2 {
 			t.Errorf("Search read %d external ids, want one a result", lookups)

@@ -5106,6 +5106,18 @@
         ],
         "type": "object"
       },
+      "EmailsInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "on": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "on"
+        ],
+        "type": "object"
+      },
       "EventsOutputBody": {
         "additionalProperties": false,
         "properties": {
@@ -6652,6 +6664,10 @@
           "width",
           "height"
         ],
+        "type": "object"
+      },
+      "FilesReadyChanged": {
+        "additionalProperties": false,
         "type": "object"
       },
       "FilesRenameDraft": {
@@ -13526,7 +13542,7 @@
             "type": "string"
           },
           "present": {
-            "description": "False once Members can no longer ask for the Content Type",
+            "description": "False once Members can no longer request the Content Type",
             "type": "boolean"
           },
           "weekly": {
@@ -13588,6 +13604,10 @@
             "format": "uuid",
             "type": "string"
           },
+          "shareAtSignIn": {
+            "description": "Plex only: the library is shared as soon as the Member signs in to Plex",
+            "type": "boolean"
+          },
           "shown": {
             "description": "Whether Show to Members is on. A server that is off isn't offered when the link is used",
             "type": "boolean"
@@ -13599,7 +13619,8 @@
           "kind",
           "present",
           "shown",
-          "plexHome"
+          "plexHome",
+          "shareAtSignIn"
         ],
         "type": "object"
       },
@@ -13625,7 +13646,7 @@
         "additionalProperties": false,
         "properties": {
           "dropped": {
-            "description": "Send again only: the names of what the old link offered that the new one doesn't, Media Servers first. A Media Server drops out when it is removed or no longer shown to Members, a Content Type's limit when Members can no longer ask for that type",
+            "description": "Send again only: the names of what the old link offered that the new one doesn't, Media Servers first. A Media Server drops out when it is removed or no longer shown to Members, a Content Type's limit when Members can no longer request that type",
             "items": {
               "type": "string"
             },
@@ -13650,6 +13671,28 @@
           "link",
           "url",
           "email"
+        ],
+        "type": "object"
+      },
+      "IdentityLibraryCount": {
+        "additionalProperties": false,
+        "properties": {
+          "contentType": {
+            "type": "string"
+          },
+          "noun": {
+            "$ref": "#/components/schemas/IdentityNoun"
+          },
+          "works": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "contentType",
+          "noun",
+          "works"
         ],
         "type": "object"
       },
@@ -13690,12 +13733,30 @@
             "format": "date-time",
             "type": "string"
           },
+          "library": {
+            "description": "Signup links only: Works ready to watch by Content Type",
+            "items": {
+              "$ref": "#/components/schemas/IdentityLibraryCount"
+            },
+            "type": "array"
+          },
           "mediaServers": {
             "description": "Signup links only: the Media Servers the link offers that are still shown to Members. Absent on Reset and email links",
             "items": {
               "$ref": "#/components/schemas/IdentityOfferedServer"
             },
             "type": "array"
+          },
+          "posters": {
+            "description": "Signup links only: up to 16 poster image paths, newest first",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "requests": {
+            "description": "Signup links only: whether Members can request anything now",
+            "type": "boolean"
           },
           "serverName": {
             "type": "string"
@@ -13712,6 +13773,22 @@
           "email",
           "serverName",
           "expiresAt"
+        ],
+        "type": "object"
+      },
+      "IdentityNoun": {
+        "additionalProperties": false,
+        "properties": {
+          "many": {
+            "type": "string"
+          },
+          "one": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "one",
+          "many"
         ],
         "type": "object"
       },
@@ -13985,6 +14062,10 @@
             "description": "A Media Server shown to Members",
             "format": "uuid",
             "type": "string"
+          },
+          "shareAtSignIn": {
+            "description": "Plex only: share the library as soon as the Member signs in to Plex",
+            "type": "boolean"
           }
         },
         "required": [
@@ -17569,11 +17650,11 @@
             "type": "string"
           },
           "future": {
-            "description": "Also ask for the Items a refresh adds",
+            "description": "Also request the Items a refresh adds",
             "type": "boolean"
           },
           "items": {
-            "description": "Item keys to ask for on their own. With no levels and no Items the ask is the whole Work, for a Content Type whose Works have one Item",
+            "description": "Item keys to request on their own. With no levels and no Items the Request is the whole Work, for a Content Type whose Works have one Item",
             "items": {
               "type": "string"
             },
@@ -17588,7 +17669,7 @@
             "type": "string"
           },
           "levels": {
-            "description": "Level keys to ask for whole",
+            "description": "Level keys to request whole",
             "items": {
               "type": "string"
             },
@@ -26984,7 +27065,7 @@
             ]
           },
           "delayed": {
-            "description": "Something released that it asks for isn't ready to watch after the Delayed time, failed to download and isn't searched for again, or isn't monitored any more",
+            "description": "Something released that it requests isn't ready to watch after the Delayed time, failed to download and isn't searched for again, or isn't monitored any more",
             "type": "boolean"
           },
           "delayedWhy": {
@@ -27053,14 +27134,14 @@
                 "type": "null"
               }
             ],
-            "description": "Summed over the downloads its stage reads; null while nothing downloads"
+            "description": "Summed over its requested Items' downloads, at any stage; null while none downloads"
           },
           "reason": {
             "description": "Why it was denied, or what approval left out, only to the requester, the Accounts that follow it and Admins",
             "type": "string"
           },
           "releaseDay": {
-            "description": "The next day something it asks for comes out; null for none",
+            "description": "The next day something it requests comes out; null for none",
             "format": "date",
             "type": [
               "string",
@@ -27089,6 +27170,10 @@
               "denied"
             ],
             "type": "string"
+          },
+          "unreleased": {
+            "description": "Nothing it requests is out yet",
+            "type": "boolean"
           },
           "watchers": {
             "description": "How many Accounts follow it",
@@ -27123,6 +27208,7 @@
           "stage",
           "levels",
           "delayed",
+          "unreleased",
           "releaseDay",
           "gone",
           "progress",
@@ -27161,7 +27247,14 @@
       "RequestsBrief": {
         "additionalProperties": false,
         "properties": {
+          "delayed": {
+            "type": "boolean"
+          },
           "following": {
+            "type": "boolean"
+          },
+          "gone": {
+            "description": "Approved, and the Work is no longer in the library",
             "type": "boolean"
           },
           "id": {
@@ -27170,6 +27263,32 @@
           },
           "mine": {
             "type": "boolean"
+          },
+          "progress": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RequestsProgress"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Summed over its requested Items' downloads; null while none downloads"
+          },
+          "releaseDay": {
+            "description": "The first day something it requests comes out; null unless unreleased with a known day",
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "requester": {
+            "description": "The requester's display name; null for a Former Member",
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "stage": {
             "enum": [
@@ -27182,13 +27301,23 @@
               "denied"
             ],
             "type": "string"
+          },
+          "unreleased": {
+            "description": "Nothing it requests is out yet",
+            "type": "boolean"
           }
         },
         "required": [
           "id",
           "stage",
+          "delayed",
+          "unreleased",
+          "releaseDay",
+          "progress",
+          "gone",
           "mine",
-          "following"
+          "following",
+          "requester"
         ],
         "type": "object"
       },
@@ -27254,7 +27383,7 @@
             "description": "The Profile and root an approval gives a new Work"
           },
           "delayed": {
-            "description": "Something released that it asks for isn't ready to watch after the Delayed time, failed to download and isn't searched for again, or isn't monitored any more",
+            "description": "Something released that it requests isn't ready to watch after the Delayed time, failed to download and isn't searched for again, or isn't monitored any more",
             "type": "boolean"
           },
           "delayedWhy": {
@@ -27333,14 +27462,14 @@
                 "type": "null"
               }
             ],
-            "description": "Summed over the downloads its stage reads; null while nothing downloads"
+            "description": "Summed over its requested Items' downloads, at any stage; null while none downloads"
           },
           "reason": {
             "description": "Why it was denied, or what approval left out, only to the requester, the Accounts that follow it and Admins",
             "type": "string"
           },
           "releaseDay": {
-            "description": "The next day something it asks for comes out; null for none",
+            "description": "The next day something it requests comes out; null for none",
             "format": "date",
             "type": [
               "string",
@@ -27375,6 +27504,10 @@
               "denied"
             ],
             "type": "string"
+          },
+          "unreleased": {
+            "description": "Nothing it requests is out yet",
+            "type": "boolean"
           },
           "watchers": {
             "description": "How many Accounts follow it",
@@ -27425,6 +27558,7 @@
           "stage",
           "levels",
           "delayed",
+          "unreleased",
           "releaseDay",
           "gone",
           "progress",
@@ -27437,6 +27571,10 @@
       "RequestsFollowable": {
         "additionalProperties": false,
         "properties": {
+          "covers": {
+            "$ref": "#/components/schemas/RequestsPicks",
+            "description": "What it already requests of what you requested"
+          },
           "following": {
             "description": "Whether the caller follows it",
             "type": "boolean"
@@ -27469,21 +27607,15 @@
           "id",
           "requester",
           "stage",
-          "following"
+          "following",
+          "covers"
         ],
         "type": "object"
       },
       "RequestsFound": {
         "additionalProperties": false,
         "properties": {
-          "availability": {
-            "description": "playable when everything released is ready to watch, partly when some of it is, requested when an active Request names some of it",
-            "enum": [
-              "none",
-              "partly",
-              "requested",
-              "playable"
-            ],
+          "contentType": {
             "type": "string"
           },
           "key": {
@@ -27502,24 +27634,8 @@
               "null"
             ]
           },
-          "request": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/RequestsBrief"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The active Request naming it; null for none"
-          },
-          "workId": {
-            "description": "null while the Work isn't in the library",
-            "format": "uuid",
-            "type": [
-              "string",
-              "null"
-            ]
+          "standing": {
+            "$ref": "#/components/schemas/RequestsStanding"
           },
           "year": {
             "description": "null when the catalog has none",
@@ -27531,14 +27647,13 @@
           }
         },
         "required": [
+          "contentType",
           "key",
           "label",
           "year",
           "poster",
           "overview",
-          "workId",
-          "availability",
-          "request"
+          "standing"
         ],
         "type": "object"
       },
@@ -27592,27 +27707,6 @@
         ],
         "type": "object"
       },
-      "RequestsItemRequest": {
-        "additionalProperties": false,
-        "properties": {
-          "following": {
-            "type": "boolean"
-          },
-          "id": {
-            "format": "uuid",
-            "type": "string"
-          },
-          "mine": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "id",
-          "mine",
-          "following"
-        ],
-        "type": "object"
-      },
       "RequestsLevelStage": {
         "additionalProperties": false,
         "properties": {
@@ -27621,6 +27715,17 @@
           },
           "label": {
             "type": "string"
+          },
+          "progress": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RequestsProgress"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Summed over the level's downloads; null while none downloads"
           },
           "stage": {
             "enum": [
@@ -27638,7 +27743,81 @@
         "required": [
           "key",
           "label",
-          "stage"
+          "stage",
+          "progress"
+        ],
+        "type": "object"
+      },
+      "RequestsLibraryPage": {
+        "additionalProperties": false,
+        "properties": {
+          "next": {
+            "description": "The cursor of the next page; absent on the last",
+            "type": "string"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/RequestsLibraryRow"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "rows"
+        ],
+        "type": "object"
+      },
+      "RequestsLibraryRow": {
+        "additionalProperties": false,
+        "properties": {
+          "addedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "contentType": {
+            "type": "string"
+          },
+          "cuts": {
+            "description": "Cuts beyond the standard one that are ready to watch, such as Extended",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "poster": {
+            "description": "null when the Work has none",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "standing": {
+            "$ref": "#/components/schemas/RequestsStanding"
+          },
+          "year": {
+            "description": "null when the Work has none",
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "contentType",
+          "key",
+          "label",
+          "year",
+          "poster",
+          "cuts",
+          "addedAt",
+          "standing"
         ],
         "type": "object"
       },
@@ -27672,7 +27851,7 @@
         "additionalProperties": false,
         "properties": {
           "covered": {
-            "description": "The active Requests that already named some of what was asked for, to follow",
+            "description": "The active Requests that already named some of what you requested, to follow",
             "items": {
               "$ref": "#/components/schemas/RequestsFollowable"
             },
@@ -27685,6 +27864,38 @@
         "required": [
           "request",
           "covered"
+        ],
+        "type": "object"
+      },
+      "RequestsMemberCounts": {
+        "additionalProperties": false,
+        "properties": {
+          "available": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "denied": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "inProgress": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "pending": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "pending",
+          "inProgress",
+          "available",
+          "denied"
         ],
         "type": "object"
       },
@@ -27748,6 +27959,17 @@
       "RequestsMemberPage": {
         "additionalProperties": false,
         "properties": {
+          "counts": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RequestsMemberCounts"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Your Requests in each view; null for all Members' Requests"
+          },
           "next": {
             "description": "The cursor of the next page; absent on the last",
             "type": "string"
@@ -27760,13 +27982,27 @@
           }
         },
         "required": [
-          "rows"
+          "rows",
+          "counts"
         ],
         "type": "object"
       },
       "RequestsMemberRequest": {
         "additionalProperties": false,
         "properties": {
+          "approval": {
+            "description": "On your own approved Request, how it was approved: by an Admin, automatically within your limit, as an Admin's own, or because the library already monitored everything; null otherwise",
+            "enum": [
+              "admin",
+              "auto",
+              "own",
+              "library"
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "availableAt": {
             "description": "null until it is ready to watch",
             "format": "date-time",
@@ -27787,8 +28023,19 @@
             ]
           },
           "delayed": {
-            "description": "Something released that it asks for isn't ready to watch after the Delayed time, failed to download and isn't searched for again, or isn't monitored any more",
+            "description": "Something released that it requests isn't ready to watch after the Delayed time, failed to download and isn't searched for again, or isn't monitored any more",
             "type": "boolean"
+          },
+          "deniedBy": {
+            "description": "On a denied Request you made or follow, the display name of the Admin who denied it; null otherwise, and for the API key or a deleted Admin",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "followedBy": {
+            "description": "On your own Request, the display name of who it passes to if you cancel",
+            "type": "string"
           },
           "following": {
             "description": "The caller follows it",
@@ -27852,14 +28099,14 @@
                 "type": "null"
               }
             ],
-            "description": "Summed over the downloads its stage reads; null while nothing downloads"
+            "description": "Summed over its requested Items' downloads, at any stage; null while none downloads"
           },
           "reason": {
             "description": "Why it was denied, or what approval left out, only to the requester, the Accounts that follow it and Admins",
             "type": "string"
           },
           "releaseDay": {
-            "description": "The next day something it asks for comes out; null for none",
+            "description": "The next day something it requests comes out; null for none",
             "format": "date",
             "type": [
               "string",
@@ -27885,6 +28132,10 @@
             ],
             "type": "string"
           },
+          "unreleased": {
+            "description": "Nothing it requests is out yet",
+            "type": "boolean"
+          },
           "watchers": {
             "description": "How many Accounts follow it",
             "format": "int64",
@@ -27904,6 +28155,8 @@
           "requester",
           "mine",
           "following",
+          "approval",
+          "deniedBy",
           "id",
           "contentType",
           "key",
@@ -27916,6 +28169,7 @@
           "stage",
           "levels",
           "delayed",
+          "unreleased",
           "releaseDay",
           "gone",
           "progress",
@@ -27932,7 +28186,7 @@
             "type": "boolean"
           },
           "types": {
-            "description": "Each Content Type Members can ask for",
+            "description": "Each Content Type Members can request",
             "items": {
               "$ref": "#/components/schemas/RequestsMemberLimit"
             },
@@ -27951,12 +28205,20 @@
           "autoApprove": {
             "type": "boolean"
           },
+          "emailWhenReady": {
+            "description": "Whether you get an email when something you requested or follow is ready to watch",
+            "type": "boolean"
+          },
+          "mailSetUp": {
+            "description": "Whether SlipStream can send email",
+            "type": "boolean"
+          },
           "open": {
-            "description": "Whether Members can ask for anything",
+            "description": "Whether Members can request anything",
             "type": "boolean"
           },
           "types": {
-            "description": "Each Content Type Members can ask for",
+            "description": "Each Content Type Members can request",
             "items": {
               "$ref": "#/components/schemas/RequestsMemberTypeUse"
             },
@@ -27971,7 +28233,9 @@
           "open",
           "autoApprove",
           "zone",
-          "types"
+          "types",
+          "emailWhenReady",
+          "mailSetUp"
         ],
         "type": "object"
       },
@@ -28015,6 +28279,106 @@
         ],
         "type": "object"
       },
+      "RequestsMemberWork": {
+        "additionalProperties": false,
+        "properties": {
+          "contentType": {
+            "type": "string"
+          },
+          "fields": {
+            "description": "Each field with its place, as the Content Type describes it; details left out",
+            "items": {
+              "$ref": "#/components/schemas/WorksFieldValue"
+            },
+            "type": "array"
+          },
+          "grows": {
+            "description": "The Content Type's Works gain Items, so future means something",
+            "type": "boolean"
+          },
+          "inLibrary": {
+            "type": "boolean"
+          },
+          "items": {
+            "description": "Items in no level",
+            "items": {
+              "$ref": "#/components/schemas/RequestsWorkItem"
+            },
+            "type": "array"
+          },
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "levels": {
+            "items": {
+              "$ref": "#/components/schemas/RequestsWorkLevel"
+            },
+            "type": "array"
+          },
+          "openIn": {
+            "description": "Where you can watch it",
+            "items": {
+              "$ref": "#/components/schemas/RequestsOpenIn"
+            },
+            "type": "array"
+          },
+          "overview": {
+            "type": "string"
+          },
+          "poster": {
+            "description": "null when the Work has none",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "ratings": {
+            "items": {
+              "$ref": "#/components/schemas/WorksRating"
+            },
+            "type": "array"
+          },
+          "requests": {
+            "description": "The Requests naming it that you can see",
+            "items": {
+              "$ref": "#/components/schemas/RequestsMemberRequest"
+            },
+            "type": "array"
+          },
+          "standing": {
+            "$ref": "#/components/schemas/RequestsStanding"
+          },
+          "year": {
+            "description": "null when the Work has none",
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "contentType",
+          "key",
+          "label",
+          "year",
+          "overview",
+          "poster",
+          "fields",
+          "ratings",
+          "inLibrary",
+          "standing",
+          "grows",
+          "levels",
+          "items",
+          "requests",
+          "openIn"
+        ],
+        "type": "object"
+      },
       "RequestsMyChanged": {
         "additionalProperties": false,
         "type": "object"
@@ -28032,6 +28396,29 @@
         "required": [
           "one",
           "many"
+        ],
+        "type": "object"
+      },
+      "RequestsOpenIn": {
+        "additionalProperties": false,
+        "properties": {
+          "app": {
+            "description": "The app it opens in, such as Plex",
+            "type": "string"
+          },
+          "server": {
+            "description": "The Media Server's name",
+            "type": "string"
+          },
+          "url": {
+            "format": "uri",
+            "type": "string"
+          }
+        },
+        "required": [
+          "server",
+          "app",
+          "url"
         ],
         "type": "object"
       },
@@ -28066,7 +28453,7 @@
         "additionalProperties": false,
         "properties": {
           "results": {
-            "description": "One per id, in the order asked",
+            "description": "One per id, in the order sent",
             "items": {
               "$ref": "#/components/schemas/RequestsOutcome"
             },
@@ -28189,6 +28576,64 @@
         ],
         "type": "object"
       },
+      "RequestsReady": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "description": "Other Items ready to watch",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "levels": {
+            "description": "Levels whose released Items are all ready to watch",
+            "items": {
+              "$ref": "#/components/schemas/RequestsReadyLevel"
+            },
+            "type": "array"
+          },
+          "playable": {
+            "description": "Items that are out and ready to watch",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "released": {
+            "description": "Items that are out",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "levels",
+          "items",
+          "released",
+          "playable"
+        ],
+        "type": "object"
+      },
+      "RequestsReadyLevel": {
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "number": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "number"
+        ],
+        "type": "object"
+      },
       "RequestsRequestSettings": {
         "additionalProperties": false,
         "properties": {
@@ -28229,6 +28674,13 @@
       "RequestsSearchResults": {
         "additionalProperties": false,
         "properties": {
+          "missing": {
+            "description": "Content Types whose catalog didn't respond",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "results": {
             "items": {
               "$ref": "#/components/schemas/RequestsFound"
@@ -28237,38 +28689,49 @@
           }
         },
         "required": [
-          "results"
+          "results",
+          "missing"
         ],
         "type": "object"
       },
-      "RequestsSheet": {
+      "RequestsStanding": {
         "additionalProperties": false,
         "properties": {
-          "contentType": {
+          "availability": {
+            "description": "playable when everything released is ready to watch, partly when some of it is, requested when an active Request names some of it",
+            "enum": [
+              "none",
+              "partly",
+              "requested",
+              "playable"
+            ],
             "type": "string"
           },
-          "grows": {
-            "description": "The Content Type's Works gain Items, so future means something",
+          "ready": {
+            "$ref": "#/components/schemas/RequestsReady"
+          },
+          "releaseDay": {
+            "description": "null unless unreleased with a known day",
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "request": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RequestsBrief"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The active Request naming it, else your own latest ended one; null for none"
+          },
+          "unreleased": {
+            "description": "Nothing of it is out yet, by the catalog's date for a Work not in the library",
             "type": "boolean"
-          },
-          "items": {
-            "description": "Items in no level",
-            "items": {
-              "$ref": "#/components/schemas/RequestsSheetItem"
-            },
-            "type": "array"
-          },
-          "key": {
-            "type": "string"
-          },
-          "label": {
-            "type": "string"
-          },
-          "levels": {
-            "items": {
-              "$ref": "#/components/schemas/RequestsSheetLevel"
-            },
-            "type": "array"
           },
           "workId": {
             "description": "null while the Work isn't in the library",
@@ -28280,90 +28743,12 @@
           }
         },
         "required": [
-          "contentType",
-          "key",
-          "label",
           "workId",
-          "grows",
-          "levels",
-          "items"
-        ],
-        "type": "object"
-      },
-      "RequestsSheetItem": {
-        "additionalProperties": false,
-        "properties": {
-          "key": {
-            "type": "string"
-          },
-          "label": {
-            "type": "string"
-          },
-          "monitored": {
-            "type": "boolean"
-          },
-          "playable": {
-            "description": "Ready to watch",
-            "type": "boolean"
-          },
-          "releaseDay": {
-            "description": "null when unknown",
-            "format": "date",
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "released": {
-            "type": "boolean"
-          },
-          "request": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/RequestsItemRequest"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The active Request naming it; null for none"
-          }
-        },
-        "required": [
-          "key",
-          "label",
-          "playable",
-          "monitored",
-          "released",
+          "availability",
+          "ready",
+          "unreleased",
           "releaseDay",
           "request"
-        ],
-        "type": "object"
-      },
-      "RequestsSheetLevel": {
-        "additionalProperties": false,
-        "properties": {
-          "aside": {
-            "type": "boolean"
-          },
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/RequestsSheetItem"
-            },
-            "type": "array"
-          },
-          "key": {
-            "type": "string"
-          },
-          "label": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "key",
-          "label",
-          "aside",
-          "items"
         ],
         "type": "object"
       },
@@ -28456,6 +28841,87 @@
         },
         "required": [
           "weekly"
+        ],
+        "type": "object"
+      },
+      "RequestsWorkItem": {
+        "additionalProperties": false,
+        "properties": {
+          "cuts": {
+            "description": "Cuts beyond the standard one that are ready to watch",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "playable": {
+            "description": "Ready to watch",
+            "type": "boolean"
+          },
+          "releaseDay": {
+            "description": "null when unknown",
+            "format": "date",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "released": {
+            "type": "boolean"
+          },
+          "request": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RequestsBrief"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The Request naming it; null for none"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "playable",
+          "released",
+          "releaseDay",
+          "cuts",
+          "request"
+        ],
+        "type": "object"
+      },
+      "RequestsWorkLevel": {
+        "additionalProperties": false,
+        "properties": {
+          "aside": {
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RequestsWorkItem"
+            },
+            "type": "array"
+          },
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "aside",
+          "items"
         ],
         "type": "object"
       },
@@ -30330,7 +30796,7 @@
             "$ref": "#/components/schemas/SettingLimitValue"
           },
           "zero": {
-            "description": "The words for 0, such as Always ask me",
+            "description": "The words for 0, such as Approve each one myself",
             "type": "string"
           }
         },
@@ -41576,6 +42042,248 @@
         "x-slipstream-access": "confirmed"
       }
     },
+    "/account/library": {
+      "get": {
+        "operationId": "listMemberLibrary",
+        "parameters": [
+          {
+            "description": "Leave out for every Content Type Members can request",
+            "explode": false,
+            "in": "query",
+            "name": "contentType",
+            "schema": {
+              "description": "Leave out for every Content Type Members can request",
+              "maxLength": 64,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Words of the title",
+            "explode": false,
+            "in": "query",
+            "name": "q",
+            "schema": {
+              "description": "Words of the title",
+              "maxLength": 200,
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "sort",
+            "schema": {
+              "default": "added",
+              "enum": [
+                "added",
+                "title"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 50,
+              "format": "int64",
+              "maximum": 50,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "maxLength": 200,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestsLibraryPage"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "api_key_wrong",
+                            "signed_out"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "needs_account",
+                            "pin_required"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "worker_node"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "invalid",
+                            "not_requestable"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "internal"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "controller_moving"
+                          ],
+                          "type": "string"
+                        },
+                        "until": {
+                          "format": "date-time",
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "List the Works ready to watch",
+        "tags": [
+          "requests"
+        ],
+        "x-slipstream-access": "account"
+      }
+    },
     "/account/media-servers": {
       "get": {
         "operationId": "listMyMediaServerAccess",
@@ -43564,46 +44272,29 @@
             "session": []
           }
         ],
-        "summary": "Ask for a Work, or some of its levels and Items",
+        "summary": "Request a Work, or some of its levels and Items",
         "tags": [
           "requests"
         ],
         "x-slipstream-access": "account"
       }
     },
-    "/account/requests/catalog/{contentType}/{key}": {
-      "get": {
-        "operationId": "getRequestable",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "contentType",
-            "required": true,
-            "schema": {
-              "maxLength": 64,
-              "type": "string"
+    "/account/requests/emails": {
+      "put": {
+        "operationId": "setMyRequestEmails",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmailsInputBody"
+              }
             }
           },
-          {
-            "in": "path",
-            "name": "key",
-            "required": true,
-            "schema": {
-              "maxLength": 200,
-              "type": "string"
-            }
-          }
-        ],
+          "required": true
+        },
         "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/RequestsSheet"
-                }
-              }
-            },
-            "description": "OK"
+          "204": {
+            "description": "No Content"
           },
           "401": {
             "content": {
@@ -43657,31 +44348,6 @@
             },
             "description": "Forbidden"
           },
-          "404": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "allOf": [
-                    {
-                      "$ref": "#/components/schemas/Problem"
-                    },
-                    {
-                      "properties": {
-                        "code": {
-                          "enum": [
-                            "not_found"
-                          ],
-                          "type": "string"
-                        }
-                      },
-                      "type": "object"
-                    }
-                  ]
-                }
-              }
-            },
-            "description": "Not Found"
-          },
           "409": {
             "content": {
               "application/problem+json": {
@@ -43694,6 +44360,7 @@
                       "properties": {
                         "code": {
                           "enum": [
+                            "superseded",
                             "worker_node"
                           ],
                           "type": "string"
@@ -43719,8 +44386,7 @@
                       "properties": {
                         "code": {
                           "enum": [
-                            "invalid",
-                            "not_requestable"
+                            "invalid"
                           ],
                           "type": "string"
                         }
@@ -43732,35 +44398,6 @@
               }
             },
             "description": "Unprocessable Entity"
-          },
-          "429": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "allOf": [
-                    {
-                      "$ref": "#/components/schemas/Problem"
-                    },
-                    {
-                      "properties": {
-                        "code": {
-                          "enum": [
-                            "searching_too_often"
-                          ],
-                          "type": "string"
-                        },
-                        "seconds": {
-                          "format": "int64",
-                          "type": "integer"
-                        }
-                      },
-                      "type": "object"
-                    }
-                  ]
-                }
-              }
-            },
-            "description": "Too Many Requests"
           },
           "500": {
             "content": {
@@ -43786,31 +44423,6 @@
               }
             },
             "description": "Internal Server Error"
-          },
-          "502": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "allOf": [
-                    {
-                      "$ref": "#/components/schemas/Problem"
-                    },
-                    {
-                      "properties": {
-                        "code": {
-                          "enum": [
-                            "catalog_unreachable"
-                          ],
-                          "type": "string"
-                        }
-                      },
-                      "type": "object"
-                    }
-                  ]
-                }
-              }
-            },
-            "description": "Bad Gateway"
           },
           "503": {
             "content": {
@@ -43847,7 +44459,7 @@
             "session": []
           }
         ],
-        "summary": "Get the request sheet of a Work: its levels and Items with what the library has of each",
+        "summary": "Choose whether you get an email when something is ready to watch",
         "tags": [
           "requests"
         ],
@@ -43859,11 +44471,12 @@
         "operationId": "searchRequestable",
         "parameters": [
           {
+            "description": "Leave out to search every Content Type Members can request",
             "explode": false,
             "in": "query",
             "name": "contentType",
-            "required": true,
             "schema": {
+              "description": "Leave out to search every Content Type Members can request",
               "maxLength": 64,
               "type": "string"
             }
@@ -44108,7 +44721,7 @@
             "session": []
           }
         ],
-        "summary": "Search the catalog of a Content Type for something to ask for",
+        "summary": "Search the catalog for something to request",
         "tags": [
           "requests"
         ],
@@ -44266,7 +44879,7 @@
             "session": []
           }
         ],
-        "summary": "Get whether you can ask for anything, and this week's Requests against your limit for each Content Type",
+        "summary": "Get whether you can request anything, and this week's Requests against your limit for each Content Type",
         "tags": [
           "requests"
         ],
@@ -45131,6 +45744,289 @@
           }
         ],
         "summary": "Follow another Member's Request to hear when it's ready to watch",
+        "tags": [
+          "requests"
+        ],
+        "x-slipstream-access": "account"
+      }
+    },
+    "/account/works/{contentType}/{key}": {
+      "get": {
+        "operationId": "getMemberWork",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "contentType",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "maxLength": 200,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestsMemberWork"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "api_key_wrong",
+                            "signed_out"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "needs_account",
+                            "pin_required"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "not_found"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "worker_node"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "invalid",
+                            "not_requestable"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "searching_too_often"
+                          ],
+                          "type": "string"
+                        },
+                        "seconds": {
+                          "format": "int64",
+                          "type": "integer"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "internal"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "502": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "catalog_unreachable"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "controller_moving"
+                          ],
+                          "type": "string"
+                        },
+                        "until": {
+                          "format": "date-time",
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Get a Work as a Member sees it",
         "tags": [
           "requests"
         ],
@@ -62227,6 +63123,32 @@
                           "event"
                         ],
                         "title": "Event files.moved",
+                        "type": "object"
+                      },
+                      {
+                        "properties": {
+                          "data": {
+                            "$ref": "#/components/schemas/FilesReadyChanged"
+                          },
+                          "event": {
+                            "const": "files.ready-changed",
+                            "description": "The event name.",
+                            "type": "string"
+                          },
+                          "id": {
+                            "description": "The event ID.",
+                            "type": "integer"
+                          },
+                          "retry": {
+                            "description": "The retry time in milliseconds.",
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "data",
+                          "event"
+                        ],
+                        "title": "Event files.ready-changed",
                         "type": "object"
                       },
                       {
@@ -121162,6 +122084,184 @@
         },
         "security": [],
         "summary": "Make the Member's Account with a Signup link and sign in",
+        "tags": [
+          "identity"
+        ],
+        "x-slipstream-access": "public"
+      }
+    },
+    "/signup-links/posters/{token}": {
+      "get": {
+        "operationId": "getSignupPoster",
+        "parameters": [
+          {
+            "description": "From a poster path on a Signup link's page",
+            "in": "path",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "description": "From a poster path on a Signup link's page",
+              "maxLength": 1024,
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "size",
+            "required": true,
+            "schema": {
+              "enum": [
+                "small",
+                "medium",
+                "large",
+                "original"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "contentMediaType": "application/octet-stream",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "contentMediaType": "application/octet-stream",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "image/svg+xml": {
+                "schema": {
+                  "contentMediaType": "application/octet-stream",
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "image/webp": {
+                "schema": {
+                  "contentMediaType": "application/octet-stream",
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "not_found"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "invalid"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "internal"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "controller_moving"
+                          ],
+                          "type": "string"
+                        },
+                        "until": {
+                          "format": "date-time",
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [],
+        "summary": "Get a poster a Signup link's page shows",
         "tags": [
           "identity"
         ],

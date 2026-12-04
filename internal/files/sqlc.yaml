@@ -1,18 +1,31 @@
 version: "2"
 sql:
   - engine: sqlite
-    schema: schema
+    schema: [schema, ../works/schema, ../roots/schema]
     queries: queries
     gen:
       go:
         package: db
         out: internal/db
         emit_pointers_for_null_types: true
+        omit_unused_structs: true
         overrides:
           - column: "*.*_at"
             go_type:
               import: github.com/jatassi/slipstream/internal/storage
               type: Time
+          - column: works_work.id
+            go_type:
+              import: github.com/jatassi/slipstream/internal/works
+              type: WorkID
+          - column: works_work.content_type
+            go_type:
+              import: github.com/jatassi/slipstream/internal/works
+              type: TypeID
+          - column: works_work.key
+            go_type:
+              import: github.com/jatassi/slipstream/internal/works
+              type: Key
           - column: files_file.id
             go_type:
               type: FileID
