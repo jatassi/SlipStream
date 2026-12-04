@@ -2181,6 +2181,11 @@ export const DownloadclientsClientCard = zod.object({
   downloads: DownloadclientsDownloadsVolume.exactOptional().describe(
     "The downloads folder's volume as last sampled, absent until the first sample",
   ),
+  draining: zod
+    .boolean()
+    .describe(
+      "The Node no longer holds Downloading and takes no new Grabs while its Torrents finish",
+    ),
   externals: zod
     .array(DownloadclientsExternalClient)
     .describe("The Node's external clients, by name"),
@@ -5589,7 +5594,6 @@ export const GrabsFailure = zod.object({
     "goal_met",
     "no_video_file",
     "probe_failed",
-    "fills_nothing",
     "name_taken",
     "name_too_long",
     "transfer_failed",
@@ -5648,7 +5652,6 @@ export const GrabsFailureAt = zod.object({
     "goal_met",
     "no_video_file",
     "probe_failed",
-    "fills_nothing",
     "name_taken",
     "name_too_long",
     "transfer_failed",

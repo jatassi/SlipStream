@@ -34,6 +34,9 @@ type Card struct {
 	// InStep: the Node's Sync session is attached. Facts is nil while it
 	// isn't.
 	InStep bool
+	// Draining: the Node no longer holds Downloading, so it takes no new
+	// Grabs while its Torrents finish.
+	Draining bool
 	// Facts is nil until the Node's client first reports them.
 	Facts    *ClientFacts
 	Settings NodeSettings
@@ -129,7 +132,7 @@ func (c *Clients) cardIn(ctx context.Context, r storage.Reader[file], node role.
 		return Card{}, err
 	}
 	card := Card{
-		Node: node, GrabsTo: o.GrabsTo, InStep: c.cfg.Roster.InStep(node), Settings: o.Settings(), Torrents: int(t.Torrents),
+		Node: node, GrabsTo: o.GrabsTo, InStep: c.cfg.Roster.InStep(node), Draining: !c.cfg.Roster.Holds(role.Downloading, node), Settings: o.Settings(), Torrents: int(t.Torrents),
 		Totals: Totals{
 			Uploaded: t.Uploaded, Downloaded: t.Downloaded,
 			Active: time.Duration(t.ActiveSeconds) * time.Second, Seeding: time.Duration(t.SeedingSeconds) * time.Second,

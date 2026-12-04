@@ -225,6 +225,7 @@ type clientCard struct {
 	GrabsTo   *string          `json:"grabsTo" format:"uuid" doc:"The external client the Node's new Grabs go to; null for its built-in client"`
 	Externals []externalClient `json:"externals" nullable:"false" doc:"The Node's external clients, by name"`
 	InStep    bool             `json:"inStep" doc:"The Node is connected and on the Controller's version; while it isn't, the card has no client"`
+	Draining  bool             `json:"draining" doc:"The Node no longer holds Downloading and takes no new Grabs while its Torrents finish"`
 	Client    *clientFacts     `json:"client,omitempty" doc:"The built-in client as it reports itself, absent until it does and while inStep is false"`
 	Limits    limits           `json:"limits"`
 	Totals    totals           `json:"totals" doc:"Added up over the built-in client's live Torrents"`
@@ -307,7 +308,7 @@ func thresholdsOf(o downloadclients.ThresholdOverrides) thresholds {
 func cardOf(c downloadclients.Card, name string, routed trackers.RoutedHere) clientCard {
 	s := c.Settings
 	out := clientCard{
-		NodeID: c.Node.String(), NodeName: name, Externals: []externalClient{}, InStep: c.InStep, Torrents: c.Torrents,
+		NodeID: c.Node.String(), NodeName: name, Externals: []externalClient{}, InStep: c.InStep, Draining: c.Draining, Torrents: c.Torrents,
 		Trackers: routedOf(routed.BuiltIn[c.Node]),
 		Limits: limits{
 			DownloadLimit: s.DownloadLimit, UploadLimit: s.UploadLimit, ActiveDownloads: s.ActiveDownloads, ActiveChecks: s.ActiveChecks,

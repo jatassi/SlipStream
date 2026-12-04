@@ -22,20 +22,30 @@ const upstairs = {
   name: "Upstairs",
 };
 
+const draining = {
+  ...seedboxCard,
+  nodeId: "c0ffee00-0000-4000-8000-000000000002",
+  nodeName: "loft",
+  draining: true,
+};
+
 const sheet = () => page.getByRole("dialog", { name: "Send to another client" });
 const choices = () => sheet().getByRole("radiogroup", { name: "Send to" });
 
 function open(answer?: () => Response, grab: GrabsGrab = inTransmission) {
   const server = sendingServer(
     grab,
-    [withExternals(homeCard, atticAway, upstairs), seedboxCard],
+    [withExternals(homeCard, atticAway, upstairs), seedboxCard, draining],
     answer,
   );
   renderApp({ path: `/works/${orchardId}`, handlers: server.handlers });
-  return { sent: server.sent, needsYou: page.getByRole("region", { name: "Needs you" }) };
+  return {
+    sent: server.sent,
+    needsYou: page.getByRole("region", { name: "Needs you" }),
+  };
 }
 
-test("send-to lists every other client that can take the Grab and sends it to the one chosen", async () => {
+test("send-to lists every other client that can take the Grab, none on a draining Node, and sends it to the one chosen", async () => {
   const { sent, needsYou } = open();
   await userEvent.click(needsYou.getByRole("button", { name: "Send to another client" }));
   await expect.element(choices()).toBeVisible();

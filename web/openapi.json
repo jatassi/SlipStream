@@ -2455,6 +2455,10 @@
             "$ref": "#/components/schemas/DownloadclientsDownloadsVolume",
             "description": "The downloads folder's volume as last sampled, absent until the first sample"
           },
+          "draining": {
+            "description": "The Node no longer holds Downloading and takes no new Grabs while its Torrents finish",
+            "type": "boolean"
+          },
           "externals": {
             "description": "The Node's external clients, by name",
             "items": {
@@ -2508,6 +2512,7 @@
           "grabsTo",
           "externals",
           "inStep",
+          "draining",
           "limits",
           "totals",
           "torrents",
@@ -8780,7 +8785,6 @@
               "goal_met",
               "no_video_file",
               "probe_failed",
-              "fills_nothing",
               "name_taken",
               "name_too_long",
               "transfer_failed",
@@ -8867,7 +8871,6 @@
               "goal_met",
               "no_video_file",
               "probe_failed",
-              "fills_nothing",
               "name_taken",
               "name_too_long",
               "transfer_failed",

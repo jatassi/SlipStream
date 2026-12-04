@@ -59,6 +59,7 @@ export const getListDownloadClientsResponseMock = (
           },
         }
       : {}),
+    draining: faker.datatype.boolean(),
     externals: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => ({
         actions: faker.helpers.arrayElements(["pause", "resume", "recheck", "announce"] as const),

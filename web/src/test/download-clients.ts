@@ -178,6 +178,7 @@ export const homeCard: DownloadclientsClientCard = {
   grabsTo: null,
   externals: [],
   inStep: true,
+  draining: false,
   client: { ...unbound, bound: "192.168.1.20:6881" },
   limits,
   torrents: 12,
@@ -196,6 +197,7 @@ export const seedboxCard: DownloadclientsClientCard = {
   grabsTo: null,
   externals: [],
   inStep: true,
+  draining: false,
   client: {
     ...unbound,
     listen: "203.0.113.9:51413",
