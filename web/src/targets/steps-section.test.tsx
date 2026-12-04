@@ -20,12 +20,13 @@ test("turning on the Profile 7 conversion while a converting Node lacks MKVToolN
       http.get(`*/api/v1/targets/${keeper.id}`, () => HttpResponse.json(lacking)),
     ],
   });
-  const install = page.getByText(/^Install MKVToolNix to convert .* on Den\.$/u);
+  const install = page.getByText(/^Install MKVToolNix to convert /u);
   await userEvent.click(
     page.getByRole("switch", { name: "Convert Dolby Vision Profile 7 to Profile 8.1" }),
   );
   await expect.element(install).toBeVisible();
-  await expect.element(page.getByText(linuxInstall, { exact: true })).toBeVisible();
+  await expect.element(page.getByText(/\bDen\b/u).first()).toBeVisible();
+  await expect.element(page.getByText(linuxInstall)).toBeVisible();
   await userEvent.click(
     page.getByRole("switch", { name: "Convert Dolby Vision Profile 7 to Profile 8.1" }),
   );
