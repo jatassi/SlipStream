@@ -368,8 +368,9 @@ func (in *familyIn) cause() (Verdict, *Fix) {
 		if r.Only != nil && *r.Only != in.fam || !r.Applies(in) {
 			continue
 		}
-		// An unrefused pinhole says no more than the AAAA step.
-		if o := r.Eval(in); o.Fix != nil && (o.Result == Fails || o.Result == NotTested && r.ID != CheckOriginPinhole) {
+		// An unrefused pinhole the router can't open says no more than the
+		// AAAA step.
+		if o := r.Eval(in); o.Fix != nil && (o.Result == Fails || o.Result == NotTested && (r.ID != CheckOriginPinhole || in.speaks6())) {
 			return o.Points, o.Fix
 		}
 	}
