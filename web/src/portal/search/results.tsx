@@ -1,39 +1,25 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { useState } from "react";
-import { z } from "zod";
 
-import { isProblem, sentenceOf } from "../../api/errors";
-import { useClockValue } from "../../ui/clock";
+import { sentenceOf } from "../../api/errors";
 import { Empty } from "../../ui/empty";
 import { Section } from "../../ui/section";
 import { Skeleton } from "../../ui/skeleton";
 import { type RequestGate, useMemberContext } from "../context";
+import { searchLimitOf, useSecondsLeft } from "../search-limit";
 import { searchLimitWords } from "../words";
-// oxlint-disable-next-line import/max-dependencies -- the results lay out both reads, their problems and the grids
 import { MorePages, libraryPages } from "./library-grid";
 import { PosterGrid } from "./poster-grid";
+// oxlint-disable-next-line import/max-dependencies -- the results lay out both reads, their problems and the grids
 import { missingWords, requestableQuery, sectionsOf } from "./suggestions";
 
-const Carried = z.object({ seconds: z.number() });
-
 function Countdown({ wait }: { wait: number }) {
-  const [until] = useState(() => Date.now() + wait * 1000);
-  const left = useClockValue("second", (now) =>
-    Math.max(0, Math.ceil((until - now.getTime()) / 1000)),
-  );
-  return searchLimitWords(left);
+  return searchLimitWords(useSecondsLeft(wait));
 }
 
 /** Why the catalog search failed: S40 (Requests and approval)'s sentence, counting down at the search limit. */
 export function SearchProblem({ error }: { error: unknown }) {
-  const carried = isProblem(error, "searching_too_often")
-    ? Carried.safeParse(error.body)
-    : undefined;
-  return carried?.success === true ? (
-    <Countdown wait={carried.data.seconds} />
-  ) : (
-    <>{sentenceOf(error)}</>
-  );
+  const wait = searchLimitOf(error);
+  return wait === undefined ? <>{sentenceOf(error)}</> : <Countdown wait={wait} />;
 }
 
 /** No Work matches: with Requests closed only the library was searched. */
