@@ -573,7 +573,28 @@ func TestAHandoverWalksToNas(t *testing.T) {
 		}
 		holders := holdersOf(t, home)
 		frozen := rows(t, home)
+		// A cut after the commit only holds the pause, which then outlasts
+		// each torrent's wait to start again after home's restart.
+		r.partitionAt("home", handover.Step{Side: "sender", Stage: "committed", Do: "commit-send"})
 		r.change("home", "nas")
+		paused := time.Now()
+		r.until("the pause is held", func() bool {
+			for _, rel := range walked {
+				if a := lastFrom("home", r.w.Announces(r.w.InfoHash(rel)), paused); a != nil && a.Event == "stopped" {
+					t.Fatalf("home stopped %s %v into the pause", rel, a.At.Sub(paused))
+				}
+			}
+			return time.Since(paused) >= pauseHeld
+		})
+		if _, held, err := lifecycleOf(home).Read(); !held || err != nil {
+			t.Fatalf("home's record is gone (%v) before the cut heals", err)
+		}
+		for _, rel := range walked {
+			if a := lastFrom("home", r.w.Announces(r.w.InfoHash(rel)), paused); a == nil || a.Event != "" || a.Left != 0 || !a.Accepted {
+				t.Errorf("home's last announce of %s in the pause is %+v, want an accepted regular one, seeding", rel, a)
+			}
+		}
+		r.heal()
 		r.settle("nas")
 		r.until("home stops redirecting once every Worker followed", func() bool { return pairingOf(t, home).Redirecting == nil })
 		r.assertEnd("nas")
@@ -595,6 +616,20 @@ func TestAHandoverWalksToNas(t *testing.T) {
 			simtest.ExpectImported(t, g)
 		}
 	})
+}
+
+// pauseHeld is how long the walk holds home's pause: past a torrent's
+// wait to start again after a restart and a regular announce after it.
+const pauseHeld = 10 * time.Minute
+
+// lastFrom is the last announce node sent after since, nil for none.
+func lastFrom(node string, heard []sim.Announced, since time.Time) *sim.Announced {
+	for i := len(heard) - 1; i >= 0; i-- {
+		if heard[i].Node == node && heard[i].At.After(since) {
+			return &heard[i]
+		}
+	}
+	return nil
 }
 
 // walked are the Scenario's two seeded releases.
