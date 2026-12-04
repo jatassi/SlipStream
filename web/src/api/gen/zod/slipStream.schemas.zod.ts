@@ -16801,6 +16801,19 @@ export const TargetsFormatScore = zod.object({
 export type TargetsFormatScore = zod.input<typeof TargetsFormatScore>;
 export type TargetsFormatScoreOutput = zod.output<typeof TargetsFormatScore>;
 
+export const TargetsMkvmergeMissing = zod.object({
+  name: zod.string(),
+  nodeId: zod.uuid(),
+  os: zod
+    .string()
+    .describe(
+      "The Node's operating system as Go names it, such as linux, darwin or windows; empty while its link is down",
+    ),
+});
+
+export type TargetsMkvmergeMissing = zod.input<typeof TargetsMkvmergeMissing>;
+export type TargetsMkvmergeMissingOutput = zod.output<typeof TargetsMkvmergeMissing>;
+
 export const targetsNewCutAliasesMax = 20;
 
 export const targetsNewCutNameMax = 100;
@@ -17237,6 +17250,16 @@ export const TargetsStepsView = zod.object({
     .min(targetsStepsViewAdjustedFilesMin)
     .describe("Files SlipStream adjusted"),
   advice: TargetsAdvice,
+  dolbyVision7Proved: zod
+    .boolean()
+    .describe(
+      "An online Node with the Converting Role has proved converting Dolby Vision Profile 7 to Profile 8.1",
+    ),
+  mkvmergeMissing: zod
+    .array(TargetsMkvmergeMissing)
+    .describe(
+      "Online Nodes with the Converting Role whose Dolby Vision Profile 7 test run found no MKVToolNix",
+    ),
   noNode: zod.boolean().describe("No online Node has the Converting Role"),
   notAdjusted: zod
     .int()

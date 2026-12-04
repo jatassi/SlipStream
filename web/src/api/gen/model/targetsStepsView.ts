@@ -1,4 +1,5 @@
 import type { TargetsAdvice } from "./targetsAdvice.ts";
+import type { TargetsMkvmergeMissing } from "./targetsMkvmergeMissing.ts";
 
 export interface TargetsStepsView {
   /**
@@ -7,6 +8,10 @@ export interface TargetsStepsView {
    */
   adjustedFiles: number;
   advice: TargetsAdvice;
+  /** An online Node with the Converting Role has proved converting Dolby Vision Profile 7 to Profile 8.1 */
+  dolbyVision7Proved: boolean;
+  /** Online Nodes with the Converting Role whose Dolby Vision Profile 7 test run found no MKVToolNix */
+  mkvmergeMissing: TargetsMkvmergeMissing[];
   /** No online Node has the Converting Role */
   noNode: boolean;
   /**

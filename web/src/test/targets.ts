@@ -124,6 +124,8 @@ export const noStepsView: TargetsTarget["stepsView"] = {
   notAdjusted: 0,
   adjustedFiles: 0,
   noNode: false,
+  mkvmergeMissing: [],
+  dolbyVision7Proved: false,
 };
 
 /** The starter Target a fresh Controller makes, held by the Movies Profile. */

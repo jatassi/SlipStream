@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/jatassi/slipstream/internal/conversions/internal/db"
+	"github.com/jatassi/slipstream/internal/converting"
 	"github.com/jatassi/slipstream/internal/encode"
 	"github.com/jatassi/slipstream/internal/files"
 	"github.com/jatassi/slipstream/internal/role"
@@ -19,6 +20,9 @@ import (
 // SurroundOnlyLossless, StaysMKV and NotAdjusted count Works; Older and
 // Adjusted count files the Target's choices adjusted, Older those before
 // the current version. NoNode is no online Node with the Converting Role.
+// MKVMergeMissing are the online Nodes with the Role whose Dolby Vision
+// Profile 7 test run found no mkvmerge, and DV7Proved is whether one of
+// them proved it.
 type StepsView struct {
 	Works                int
 	SurroundOnlyLossless int
@@ -27,6 +31,8 @@ type StepsView struct {
 	NotAdjusted          int
 	Adjusted             int
 	NoNode               bool
+	MKVMergeMissing      []role.NodeID
+	DV7Proved            bool
 }
 
 // StepsViews is the StepsView of each of ts, read once.
@@ -42,7 +48,10 @@ func (c *Conversions) StepsViews(ctx context.Context, ts []targets.Target) (map[
 		if err != nil {
 			return err
 		}
-		nodes := StepsView{NoNode: c.noNode()}
+		var nodes StepsView
+		if err := c.dv7Proofs(ctx, q, &nodes); err != nil {
+			return err
+		}
 		for _, t := range ts {
 			v := nodes
 			for rest := ds; len(rest) > 0; {
@@ -94,10 +103,37 @@ func (v *StepsView) add(t targets.Target, ds []files.Downloaded, open map[files.
 	}
 }
 
-// noNode is whether no online Node holds the Converting Role.
-func (c *Conversions) noNode() bool {
+// dv7Proofs sets v's NoNode, MKVMergeMissing and DV7Proved from the
+// online holders' Profile 7 proofs under their adjust signatures.
+func (c *Conversions) dv7Proofs(ctx context.Context, q *db.Queries, v *StepsView) error {
+	proofs, err := q.ListProofs(ctx)
+	if err != nil {
+		return fmt.Errorf("read the proofs: %w", err)
+	}
+	stored, class := dv7Key.Stored()
 	ros := c.roster()
-	return !slices.ContainsFunc(ros.holders.Serving(), func(n role.NodeID) bool { return ros.holders.Holds(n) && !ros.holders.Lapsed(n) })
+	v.NoNode = true
+	for _, n := range ros.holders.Serving() {
+		if !ros.holders.Holds(n) || ros.holders.Lapsed(n) {
+			continue
+		}
+		v.NoNode = false
+		f, _ := ros.facts(n)
+		i := slices.IndexFunc(proofs, func(p db.ConversionsProof) bool {
+			return p.NodeID == n && p.Shape == stored && p.Class == class && p.Signature == f.GetAdjustSignature()
+		})
+		if i < 0 {
+			continue
+		}
+		p := proofs[i]
+		switch {
+		case !p.ProvenAt.IsZero() && p.LostAt.IsZero():
+			v.DV7Proved = true
+		case p.Error != nil && *p.Error == converting.MKVMergeMissing:
+			v.MKVMergeMissing = append(v.MKVMergeMissing, n)
+		}
+	}
+	return nil
 }
 
 func openAdjustSources(ctx context.Context, q *db.Queries) (map[files.ID]bool, error) {

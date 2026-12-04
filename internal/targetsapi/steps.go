@@ -36,12 +36,22 @@ type advice struct {
 }
 
 type stepsView struct {
-	Advice        advice `json:"advice"`
-	StaysMKV      int    `json:"staysMkv" minimum:"0" doc:"Works whose files stay MKV when MP4 is chosen"`
-	OlderFiles    int    `json:"olderFiles" minimum:"0" doc:"Files adjusted by older choices"`
-	NotAdjusted   int    `json:"notAdjusted" minimum:"0" doc:"Works whose files the choices would change and that aren't adjusted"`
-	AdjustedFiles int    `json:"adjustedFiles" minimum:"0" doc:"Files SlipStream adjusted"`
-	NoNode        bool   `json:"noNode" doc:"No online Node has the Converting Role"`
+	Advice          advice            `json:"advice"`
+	StaysMKV        int               `json:"staysMkv" minimum:"0" doc:"Works whose files stay MKV when MP4 is chosen"`
+	OlderFiles      int               `json:"olderFiles" minimum:"0" doc:"Files adjusted by older choices"`
+	NotAdjusted     int               `json:"notAdjusted" minimum:"0" doc:"Works whose files the choices would change and that aren't adjusted"`
+	AdjustedFiles   int               `json:"adjustedFiles" minimum:"0" doc:"Files SlipStream adjusted"`
+	NoNode          bool              `json:"noNode" doc:"No online Node has the Converting Role"`
+	MKVMergeMissing []mkvmergeMissing `json:"mkvmergeMissing" nullable:"false" doc:"Online Nodes with the Converting Role whose Dolby Vision Profile 7 test run found no MKVToolNix"`
+	DV7Proved       bool              `json:"dolbyVision7Proved" doc:"An online Node with the Converting Role has proved converting Dolby Vision Profile 7 to Profile 8.1"`
+}
+
+// mkvmergeMissing is a Node that needs MKVToolNix installed to convert
+// Dolby Vision Profile 7.
+type mkvmergeMissing struct {
+	NodeID string `json:"nodeId" format:"uuid"`
+	Name   string `json:"name"`
+	OS     string `json:"os" doc:"The Node's operating system as Go names it, such as linux, darwin or windows; empty while its link is down"`
 }
 
 func stepsOf(s *targets.Steps) api.Nullable[steps] {
@@ -96,6 +106,13 @@ func stepsViewsOf(ctx context.Context, g Goals, ts []targets.Target) (map[target
 		return nil, err
 	}
 	out := make(map[targets.TargetID]stepsView, len(ts))
+	if len(ts) == 0 {
+		return out, nil
+	}
+	missing, err := missingOf(ctx, g, vs[ts[0].ID].MKVMergeMissing)
+	if err != nil {
+		return nil, err
+	}
 	ms, hasServers := g.MediaServers()
 	for _, t := range ts {
 		v := vs[t.ID]
@@ -109,7 +126,23 @@ func stepsViewsOf(ctx context.Context, g Goals, ts []targets.Target) (map[target
 		}
 		out[t.ID] = stepsView{
 			Advice: adviceOf(v, plays), StaysMKV: v.StaysMKV, OlderFiles: v.Older, NotAdjusted: v.NotAdjusted,
-			AdjustedFiles: v.Adjusted, NoNode: v.NoNode,
+			AdjustedFiles: v.Adjusted, NoNode: v.NoNode, MKVMergeMissing: missing, DV7Proved: v.DV7Proved,
+		}
+	}
+	return out, nil
+}
+
+// missingOf names each of ns with its operating system.
+func missingOf(ctx context.Context, g Goals, ns []role.NodeID) ([]mkvmergeMissing, error) {
+	out := make([]mkvmergeMissing, len(ns))
+	for i, id := range ns {
+		n, err := roster(g).Get(ctx, id)
+		if err != nil {
+			return nil, err
+		}
+		out[i] = mkvmergeMissing{NodeID: id.String(), Name: n.Name}
+		if n.Build != nil {
+			out[i].OS = n.Build.OS
 		}
 	}
 	return out, nil

@@ -66,7 +66,7 @@ func (goals) MediaServers() (mediaservers.Service, bool) { return nil, false }
 // noSteps is a whole Target body's fields for no After download choices
 // on a library with no Media Server.
 const noSteps = `"steps":null,"stepsVersion":null,"stepsView":{"advice":{"works":0,"surroundOnlyLossless":0,"transcodedPlays":null,"suggest":null},` +
-	`"staysMkv":0,"olderFiles":0,"notAdjusted":0,"adjustedFiles":0,"noNode":false},`
+	`"staysMkv":0,"olderFiles":0,"notAdjusted":0,"adjustedFiles":0,"noNode":false,"mkvmergeMissing":[],"dolbyVision7Proved":false},`
 
 type served struct {
 	*ownertest.Owner

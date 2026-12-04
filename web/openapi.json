@@ -34308,6 +34308,28 @@
         ],
         "type": "object"
       },
+      "TargetsMkvmergeMissing": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "nodeId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "os": {
+            "description": "The Node's operating system as Go names it, such as linux, darwin or windows; empty while its link is down",
+            "type": "string"
+          }
+        },
+        "required": [
+          "nodeId",
+          "name",
+          "os"
+        ],
+        "type": "object"
+      },
       "TargetsNamed": {
         "additionalProperties": false,
         "properties": {
@@ -35160,6 +35182,17 @@
           "advice": {
             "$ref": "#/components/schemas/TargetsAdvice"
           },
+          "dolbyVision7Proved": {
+            "description": "An online Node with the Converting Role has proved converting Dolby Vision Profile 7 to Profile 8.1",
+            "type": "boolean"
+          },
+          "mkvmergeMissing": {
+            "description": "Online Nodes with the Converting Role whose Dolby Vision Profile 7 test run found no MKVToolNix",
+            "items": {
+              "$ref": "#/components/schemas/TargetsMkvmergeMissing"
+            },
+            "type": "array"
+          },
           "noNode": {
             "description": "No online Node has the Converting Role",
             "type": "boolean"
@@ -35189,7 +35222,9 @@
           "olderFiles",
           "notAdjusted",
           "adjustedFiles",
-          "noNode"
+          "noNode",
+          "mkvmergeMissing",
+          "dolbyVision7Proved"
         ],
         "type": "object"
       },

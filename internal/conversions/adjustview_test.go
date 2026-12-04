@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/jatassi/slipstream/internal/conversions/internal/db"
+	"github.com/jatassi/slipstream/internal/converting"
 	"github.com/jatassi/slipstream/internal/encode"
 	"github.com/jatassi/slipstream/internal/files"
 	"github.com/jatassi/slipstream/internal/media"
@@ -107,25 +108,64 @@ func sameAdjustWork(a, b files.AdjustWork) bool {
 		a.Drops.Commentary == b.Drops.Commentary && slices.Equal(a.Adds, b.Adds) && a.Bytes == b.Bytes && a.Lost == b.Lost
 }
 
-// TestTheStepsViewCountsTheFiles: the view counts a Target's files
-// waiting on its choices and adjusted by them, older choices among them.
-func TestTheStepsViewCountsTheFiles(t *testing.T) {
+// TestTheStepsViewCountsTheFilesAndNamesNodesWithoutMKVMerge: a Target
+// converting Dolby Vision Profile 7 asks every holder to prove it before
+// any file needs it, and the view names the holders whose run found no
+// mkvmerge, and whether one proved it, beside its counts of the Target's
+// files.
+func TestTheStepsViewCountsTheFilesAndNamesNodesWithoutMKVMerge(t *testing.T) {
 	w := newController(t)
-	w.hold(w.attic)
-	tg := w.stepsTarget(t, "2160p HDR", stereo())
+	w.hold(w.attic, w.den)
+	steps := stereo()
+	steps.DV7To81 = true
+	tg := w.stepsTarget(t, "2160p HDR", steps)
 	waiting := w.downloadedFile(t, tg, surround, "link")
 	older := w.downloadedFile(t, tg, surround, "converted")
 	older.File.Steps = &files.Stepped{Target: tg.ID, Version: 0}
 	w.downloads(waiting, older)
 
+	speed := 1.0
+	for _, n := range []role.NodeID{w.attic, w.den} {
+		base, class := encode.Key{Shape: encode.Defaults().Shape(), Class: encode.ClassH264x8}.Stored()
+		w.write(t, func(ctx context.Context, tx *storage.Tx[storage.Library]) error {
+			return db.New(tx).UpsertProof(ctx, db.UpsertProofParams{NodeID: n, Signature: sigA, Shape: base, Class: class, Path: "processor", Speed: &speed, ProvenAt: storage.FromTime(w.now)})
+		})
+	}
+	w.pass(t)
+	for _, n := range []role.NodeID{w.attic, w.den} {
+		if !slices.Contains(w.asked, n.String()+" "+string(encode.StepAdjustDV7)) {
+			t.Errorf("test runs asked = %v, want adjust_dv7 of %s with no job due", w.asked, n)
+		}
+	}
+	for n, missing := range map[role.NodeID]bool{w.attic: true, w.den: false} {
+		w.mu.Lock()
+		w.facts[n].AdjustSignature = sigB
+		w.mu.Unlock()
+		p := db.UpsertProofParams{NodeID: n, Signature: sigB, Shape: string(encode.StepAdjustDV7), Class: string(encode.ClassAny), Path: "copy"}
+		if missing {
+			p.FailedAt, p.Error = storage.FromTime(w.now), new(converting.MKVMergeMissing)
+		} else {
+			p.ProvenAt, p.Speed = storage.FromTime(w.now), &speed
+		}
+		w.write(t, func(ctx context.Context, tx *storage.Tx[storage.Library]) error {
+			return db.New(tx).UpsertProof(ctx, p)
+		})
+	}
+
 	views, err := w.c.StepsViews(t.Context(), []targets.Target{tg})
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := StepsView{Works: 1, SurroundOnlyLossless: 1, StaysMKV: 1, Older: 1, NotAdjusted: 1, Adjusted: 1}
-	if got := views[tg.ID]; got != want {
+	want := StepsView{Works: 1, SurroundOnlyLossless: 1, StaysMKV: 1, Older: 1, NotAdjusted: 1, Adjusted: 1, MKVMergeMissing: []role.NodeID{w.attic}, DV7Proved: true}
+	if got := views[tg.ID]; !sameStepsView(got, want) {
 		t.Errorf("StepsViews = %+v, want %+v", got, want)
 	}
+}
+
+func sameStepsView(a, b StepsView) bool {
+	return a.Works == b.Works && a.SurroundOnlyLossless == b.SurroundOnlyLossless && a.StaysMKV == b.StaysMKV && a.Older == b.Older &&
+		a.NotAdjusted == b.NotAdjusted && a.Adjusted == b.Adjusted && a.NoNode == b.NoNode && a.DV7Proved == b.DV7Proved &&
+		slices.Equal(a.MKVMergeMissing, b.MKVMergeMissing)
 }
 
 // TestADownloadedFilesAdjustmentStates is what the Work page says of each
