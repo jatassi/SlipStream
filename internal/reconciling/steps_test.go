@@ -217,8 +217,10 @@ func TestTheReviewListSaysWhichFilesItsNodeStillHas(t *testing.T) {
 		relay := w.paired("vps-relay")
 		orchard, attic := newTorrent(t, "orchard"), newTorrent(t, "attic")
 		w.onDisk["/downloads/orchard"] = true
+		ids := map[string]dc.ID{}
 		for _, tr := range []torrent{orchard, attic} {
 			id := w.record(relay, tr)
+			ids[tr.name] = id
 			w.write(func(ctx context.Context, tx *storage.Tx[storage.Library]) error {
 				_, err := tx.ExecContext(ctx, "UPDATE downloadclients_torrent SET save_folder = ? WHERE id = ?", "/downloads/"+tr.name, id)
 				return err
@@ -234,6 +236,26 @@ func TestTheReviewListSaysWhichFilesItsNodeStillHas(t *testing.T) {
 		})
 		if found["orchard"] != reconciling.Files || found["attic"] != reconciling.NoFiles {
 			t.Errorf("the review list found %v, want orchard's files and none of attic's", found)
+		}
+		says := func() []string {
+			a, err := w.keeper.HealthSource().Answer(t.Context())
+			if err != nil {
+				t.Fatal(err)
+			}
+			var out []string
+			for _, it := range a.Items {
+				out = append(out, it.Says.Subject+": "+it.Says.Text)
+			}
+			return out
+		}
+		if got, want := says(), []string{"Torrents no Node holds: 1 torrent has no files on any Node. Forget it, or re-add one to download it again."}; !slices.Equal(got, want) {
+			t.Errorf("Health = %q, want %q", got, want)
+		}
+		if err := w.keeper.Forget(t.Context(), []dc.ID{ids["attic"]}); err != nil {
+			t.Fatal(err)
+		}
+		if got := says(); len(got) != 0 {
+			t.Errorf("Health once attic is forgotten = %q, want nothing", got)
 		}
 	})
 }
