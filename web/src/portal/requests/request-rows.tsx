@@ -4,6 +4,7 @@ import { Link } from "@tanstack/react-router";
 import { Button } from "../../ui/button";
 import { Empty } from "../../ui/empty";
 import { NextOnScroll } from "../../ui/next-on-scroll";
+import { usePortalMine } from "../mine";
 import { MemberRequestRow } from "../request-row";
 import { RequestTray } from "../request-tray";
 import { type RequestsParams, requestPages, requestView } from "./lists";
@@ -11,6 +12,7 @@ import { type RequestsParams, requestPages, requestView } from "./lists";
 /** One view's Requests in a tray, the next page on scroll or a retry row when it failed. */
 export function Rows({ params }: { params: RequestsParams }) {
   const pages = useSuspenseInfiniteQuery(requestPages(params));
+  const { counts } = usePortalMine();
   const rows = pages.data.pages.flatMap((page) => page.rows);
   const next = () => {
     void pages.fetchNextPage();
@@ -36,7 +38,10 @@ export function Rows({ params }: { params: RequestsParams }) {
     ));
   return (
     <>
-      <RequestTray title={requestView(params.view).label}>
+      <RequestTray
+        title={params.scope === "mine" ? "Your Requests" : "Everyone's Requests"}
+        {...(params.scope === "mine" && { count: counts[requestView(params.view).count] })}
+      >
         {rows.map((request) => (
           <MemberRequestRow key={request.id} request={request} />
         ))}

@@ -44,7 +44,8 @@ function requestView(
     key: request.id,
     title: request.label,
     art,
-    facts,
+    facts:
+      request.mine || state.kind !== "approved" ? facts : `${facts} · Requested by ${requester}`,
     requester,
     asked: request.mine ? `Requested ${ago}` : `Requested by ${requester} · ${ago}`,
     limit: row.limit,

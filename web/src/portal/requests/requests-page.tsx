@@ -1,13 +1,13 @@
 import { Link } from "@tanstack/react-router";
 
-import type { ListMyRequestsScope, ListMyRequestsSort } from "../../api/gen/model";
+import type { ListMyRequestsScope } from "../../api/gen/model";
 import { Page } from "../../shell/page";
 import { PageTabs, pageTab } from "../../ui/page-tabs";
 import { SegmentCount, Segmented } from "../../ui/segmented";
-import { Select } from "../../ui/select";
 import { usePortalMine } from "../mine";
-import { type Asked, type RequestsParams, requestViews, sorts } from "./lists";
+import { type Asked, type RequestsParams, requestViews } from "./lists";
 import { NothingRequested, Rows } from "./request-rows";
+import { SortMenu } from "./sort-menu";
 
 const scopes = [
   { value: "mine", label: "Mine" },
@@ -18,25 +18,43 @@ const scopes = [
  * The views as links. The view the page opened on stays out of its own
  * link, so the router marks it current while the address names none.
  */
-function Views({ params, asked }: { params: RequestsParams; asked: Asked }) {
+function Views({
+  params,
+  asked,
+  onParams,
+}: {
+  params: RequestsParams;
+  asked: Asked;
+  onParams: (params: Asked) => void;
+}) {
   const { counts } = usePortalMine();
   return (
-    <PageTabs label="Views">
-      {requestViews.map(({ view, label, count }) => (
-        <Link
-          key={view}
-          to="/portal/requests"
-          search={{
-            ...asked,
-            view: asked.view === undefined && view === params.view ? undefined : view,
-          }}
-          className={pageTab}
-        >
-          {label}
-          {params.scope === "mine" && <SegmentCount count={counts[count]} />}
-        </Link>
-      ))}
-    </PageTabs>
+    <div className="flex max-w-narrow items-start gap-3">
+      <div className="min-w-0 flex-1">
+        <PageTabs label="Views">
+          {requestViews.map(({ view, label, count }) => (
+            <Link
+              key={view}
+              to="/portal/requests"
+              search={{
+                ...asked,
+                view: asked.view === undefined && view === params.view ? undefined : view,
+              }}
+              className={pageTab}
+            >
+              {label}
+              {params.scope === "mine" && <SegmentCount count={counts[count]} />}
+            </Link>
+          ))}
+        </PageTabs>
+      </div>
+      <SortMenu
+        sort={params.sort}
+        onSort={(sort) => {
+          onParams({ sort });
+        }}
+      />
+    </div>
   );
 }
 
@@ -55,28 +73,18 @@ export function RequestsPage({
 }) {
   const { counts } = usePortalMine();
   const controls = (
-    <div className="flex flex-wrap items-end gap-3">
-      <Segmented
-        label="Whose Requests"
-        options={scopes}
-        value={params.scope}
-        onValueChange={(scope) => {
-          onParams({ scope });
-        }}
-      />
-      <Select<ListMyRequestsSort>
-        label="Sort by"
-        options={sorts}
-        value={params.sort}
-        onValueChange={(sort) => {
-          onParams({ sort });
-        }}
-      />
-    </div>
+    <Segmented
+      label="Whose Requests"
+      options={scopes}
+      value={params.scope}
+      onValueChange={(scope) => {
+        onParams({ scope });
+      }}
+    />
   );
   return (
     <Page beside={controls}>
-      <Views params={params} asked={asked} />
+      <Views params={params} asked={asked} onParams={onParams} />
       {params.scope === "mine" && counts.total === 0 ? (
         <NothingRequested />
       ) : (

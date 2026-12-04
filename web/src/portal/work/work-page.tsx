@@ -32,7 +32,7 @@ function YourRequest({ work, action }: { work: RequestsMemberWork; action: Actio
     ? "Your Request"
     : request.following
       ? "Request you follow"
-      : `Requested by ${request.requester ?? "Former Member"}`;
+      : "Request you can follow";
   return (
     <RequestTray title={title}>
       <MemberRequestRow request={request} />
