@@ -52,5 +52,7 @@
   { "name": "Offline mode", "pattern": "\\boffline\\s+mode\\b" },
   { "name": "Fake world", "pattern": "\\bfake\\s+worlds?\\b" },
   { "name": "Fresh folder", "pattern": "\\bfresh\\s+folders?\\b" },
-  { "name": "Scenario", "pattern": "\\bscenarios?\\b" }
+  { "name": "Scenario", "pattern": "\\bscenarios?\\b" },
+  { "name": "Base", "pattern": "(?:^|[a-z,] )Base\\b", "caseSensitive": true },
+  { "name": "TRaSH snapshot", "pattern": "\\btrash\\s+snapshots?\\b" }
 ]

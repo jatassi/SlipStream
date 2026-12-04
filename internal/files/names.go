@@ -199,11 +199,11 @@ func (w world) unlabeled(f File) string { return f.Quality.Info().Name }
 
 // renamed reports whether f takes a path from the templates as nm, by
 // w.mode: in changedOnly mode a fresh file does, and so does one whose
-// label, N or cut's name changes.
+// label, N, cut's name or {Custom Formats} changes.
 func renamed(w world, f File, nm name) bool {
 	switch w.mode {
 	case changedOnly:
-		return w.fresh[f.ID] || nm.Label != f.Label || nm.Extra != f.Extra || w.retagged[f.Cut]
+		return w.fresh[f.ID] || nm.Label != f.Label || nm.Extra != f.Extra || w.retagged[f.Cut] || w.reprinted[f.ID]
 	case keepEvery:
 		return false
 	case everyFile:
@@ -281,7 +281,7 @@ func pathOf(w world, f File, nm name) (string, error) {
 		return "", err
 	}
 	facts := naming.FileFacts{
-		Target: nm.Label, Facts: w.scoring.facts(f), Media: f.Media, Release: f.ReleaseName, Source: f.SourceName, Keep: w.kept(f),
+		Target: nm.Label, Facts: w.scoring.facts(f), Media: f.Media, Formats: w.printed(f), Release: f.ReleaseName, Source: f.SourceName, Keep: w.kept(f),
 	}
 	if nm.Extra > 0 {
 		facts.Target += fmt.Sprintf(" (extra %d)", nm.Extra)

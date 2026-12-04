@@ -13,6 +13,7 @@ func firstRunSteps(lib *libraryDB, h *half) []firstrun.Step {
 		h.metadata.LanguageStep(),
 		h.roots.RootsStep(),
 		h.clients.DownloadsStep(),
+		h.trash.Step(),
 		h.targets.TargetsStep(),
 		h.reachability.Step(),
 	}

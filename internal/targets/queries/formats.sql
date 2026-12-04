@@ -1,5 +1,5 @@
 -- name: FormatNameTaken :one
-SELECT EXISTS (SELECT 1 FROM targets_format WHERE name_folded = sqlc.arg(name_folded) AND id <> sqlc.arg(id));
+SELECT EXISTS (SELECT 1 FROM targets_format WHERE dialect = sqlc.arg(dialect) AND name_folded = sqlc.arg(name_folded) AND id <> sqlc.arg(id));
 
 -- name: InsertFormat :exec
 INSERT INTO targets_format (id, name, name_folded, include_when_renaming, dialect, conditions, source, revision, created_at)

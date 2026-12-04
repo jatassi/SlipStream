@@ -86,6 +86,8 @@ test.each([
   ["on", local(16, 9), "today"],
   ["on", local(15, 9), "yesterday"],
   ["on", local(3, 9), "on Oct 3"],
+  ["asOf", local(16, 9), "as of Oct 16"],
+  ["asOf", local(3, 9), "as of Oct 3"],
   ["heading", local(16, 9), "Today"],
   ["heading", local(15, 9), "Yesterday"],
   ["heading", local(13, 9), "Tuesday 13 October"],

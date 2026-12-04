@@ -10,11 +10,12 @@ const (
 	LanguageID     StepID = "language"
 	RootsID        StepID = "roots"
 	DownloadsID    StepID = "downloads"
+	TrashID        StepID = "trash"
 	TargetsID      StepID = "targets"
 	RemoteAccessID StepID = "remote-access"
 )
 
 // IDs is every step, in order.
 func IDs() []StepID {
-	return []StepID{AddressID, PasskeyID, BackupID, MediaID, LanguageID, RootsID, DownloadsID, TargetsID, RemoteAccessID}
+	return []StepID{AddressID, PasskeyID, BackupID, MediaID, LanguageID, RootsID, DownloadsID, TrashID, TargetsID, RemoteAccessID}
 }

@@ -29,6 +29,7 @@ import { EditionsSection } from "../targets/editions-section";
 import { ProfilesSection } from "../targets/profiles-section";
 import { TargetsSection } from "../targets/targets-section";
 import { trackersSection } from "../trackers/section";
+import { trashGuidesSection } from "../trash/section";
 import { AddressSection } from "./address";
 import { backupsSection } from "./backups/section";
 import { ApiKeySection } from "./api-key";
@@ -138,7 +139,13 @@ export const settingsGroups: readonly [SettingsGroup, ...SettingsGroup[]] = [
   {
     id: "files",
     label: "Targets and Profiles",
-    sections: [targetsSection, profilesSection, customFormatsSection, editionsSection],
+    sections: [
+      targetsSection,
+      profilesSection,
+      customFormatsSection,
+      editionsSection,
+      trashGuidesSection,
+    ],
   },
   {
     id: "search-download",

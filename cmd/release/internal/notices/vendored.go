@@ -6,12 +6,14 @@ import (
 	"strings"
 )
 
-// Vendored names a folder of third-party source copied into the repository.
-// The folder holds the upstream LICENSE and a VENDORED.md whose "Commit:"
-// line names the upstream commit it was copied from.
+// Vendored names a folder of third-party source copied into the repository,
+// or with Data set, third-party data the release binary embeds. The folder
+// holds the upstream LICENSE and a VENDORED.md whose "Commit:" line names
+// the upstream commit it was copied from.
 type Vendored struct {
 	Name string `json:"name"`
 	Path string `json:"path"`
+	Data bool   `json:"data,omitempty"`
 }
 
 const commitPrefix = "Commit: "
@@ -32,7 +34,11 @@ func vendoredSources(root string, vendored []Vendored, targets []string) ([]Depe
 		if err != nil {
 			return nil, err
 		}
-		deps = append(deps, Dependency{SourceVendored, v.Name, commit, license, targets, text, ""})
+		source := SourceVendored
+		if v.Data {
+			source = SourceBundled
+		}
+		deps = append(deps, Dependency{source, v.Name, commit, license, targets, text, ""})
 	}
 	return deps, nil
 }

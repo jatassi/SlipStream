@@ -5,6 +5,7 @@ import type { NamingNamingList, NamingTypeNaming, WorksContentType } from "../ap
 import { useListNamingSuspense } from "../api/gen/query/naming/naming";
 import { useListContentTypesSuspense } from "../api/gen/query/works/works";
 import { ReviewAllRenames } from "../renames/review-all";
+import { useFileNames } from "../trash/file-names";
 import type { Draft } from "./card";
 import { TesterSheet } from "./tester-sheet";
 import { TypeCard } from "./type-card";
@@ -24,6 +25,7 @@ export function NamingSection() {
   const { contentTypes } = useListContentTypesSuspense().data;
   const cards = namedTypes(contentTypes, useListNamingSuspense().data);
   const drafts = useRef(new Map<string, Draft>());
+  const trash = useFileNames(cards.map(({ type }) => type));
   return cards.length === 0 ? (
     <p className="text-muted">
       Turn on a Content Type in{" "}
@@ -53,8 +55,14 @@ export function NamingSection() {
           onDraft={(draft) => {
             drafts.current.set(type.id, draft);
           }}
+          {...(trash.offers(type.id) && {
+            onTrash: () => {
+              trash.open(type.id);
+            },
+          })}
         />
       ))}
+      {trash.dialog}
     </div>
   );
 }

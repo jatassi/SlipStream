@@ -515,7 +515,8 @@ func TestStopWithNoNodeFails(t *testing.T) {
 
 // everyKeyReads checks each key reads from its own variable and, from its
 // default, holds that default. It answers the keys by name and every
-// endpoint with a default host, the census when no fake replaced one.
+// endpoint whose default names a host, the census when no fake replaced one.
+// A host has a dot; endpoints.trash.ref's default, a git ref, has none.
 func everyKeyReads(t *testing.T, all []node.Key) (keys map[string]node.Key, census []string) {
 	t.Helper()
 	keys = map[string]node.Key{}
@@ -527,7 +528,7 @@ func everyKeyReads(t *testing.T, all []node.Key) (keys map[string]node.Key, cens
 		if k.Source == "default" && k.Value != k.Default {
 			t.Errorf("%s from its default is %q, want its default %q", k.Key, k.Value, k.Default)
 		}
-		if strings.HasPrefix(k.Key, "endpoints.") && k.Default != "" {
+		if strings.HasPrefix(k.Key, "endpoints.") && strings.Contains(k.Default, ".") {
 			census = append(census, k.Key)
 		}
 	}

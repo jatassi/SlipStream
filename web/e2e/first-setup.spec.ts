@@ -57,10 +57,10 @@ async function addressPasskeyAndLanguage(
 ): Promise<void> {
   await expect(heading(page, "Where people reach SlipStream")).toBeVisible();
   expect(page.url()).toBe(`${world.baseURL}/setup/address`);
-  await expect(page.getByText("Step 1 of 8")).toBeVisible();
+  await expect(page.getByText("Step 1 of 9")).toBeVisible();
   await expect(
     page.getByText(
-      "After this: Passkey, Backup passphrase, Kinds of media, Language and region, Library roots, Downloads and What SlipStream grabs",
+      "After this: Passkey, Backup passphrase, Kinds of media, Language and region, Library roots, Downloads, TRaSH Guides and What SlipStream grabs",
     ),
   ).toBeVisible();
   await expect(page.getByRole("textbox", { name: "Address" })).toHaveValue(world.baseURL);
@@ -71,11 +71,11 @@ async function addressPasskeyAndLanguage(
   await page.getByRole("button", { name: "Add a passkey" }).click();
 
   await expect(heading(page, "Save your Backup passphrase")).toBeVisible();
-  await expect(page.getByText("Step 3 of 8")).toBeVisible();
+  await expect(page.getByText("Step 3 of 9")).toBeVisible();
   await page.getByRole("button", { name: "I saved it" }).click();
 
   await expect(heading(page, "Kinds of media")).toBeVisible();
-  await expect(page.getByText("Step 4 of 8")).toBeVisible();
+  await expect(page.getByText("Step 4 of 9")).toBeVisible();
   await expect(page.getByRole("switch", { name: "Movies" })).toBeChecked();
   await expect(page.getByRole("switch", { name: "TV" })).toBeChecked();
   await page.getByRole("button", { name: "Continue" }).click();
@@ -112,6 +112,9 @@ async function downloadsAndTargets(page: Page): Promise<void> {
   ).toBeVisible();
   await page.getByRole("button", { name: "Continue" }).click();
 
+  await expect(heading(page, "Start from TRaSH Guides")).toBeVisible();
+  await page.getByRole("button", { name: "Continue" }).click();
+
   await expect(heading(page, "What SlipStream grabs")).toBeVisible();
   await expect(
     page.getByRole("listitem", { name: "Movies" }).getByText(/^This Target grabs /u),
@@ -130,6 +133,7 @@ async function doneScreen(page: Page, world: World): Promise<void> {
     "Language and regionSet",
     "Library rootsSet it in SettingsSkipped",
     "DownloadsSet",
+    "TRaSH GuidesSet",
     "What SlipStream grabsSet",
   ]);
   await expect(page.getByText("Email isn't set up.")).toBeVisible();
@@ -169,10 +173,10 @@ test("the passkey step shows only where the browser can hold a passkey", async (
   await page.goto("/setup/passkey");
   if (browserName === "chromium") {
     await expect(heading(page, "Add a passkey")).toBeVisible();
-    await expect(page.getByText("Step 2 of 8")).toBeVisible();
+    await expect(page.getByText("Step 2 of 9")).toBeVisible();
   } else {
     await expect(heading(page, "Where people reach SlipStream")).toBeVisible();
     expect(page.url()).toBe(`${world.baseURL}/setup/address`);
-    await expect(page.getByText("Step 1 of 7")).toBeVisible();
+    await expect(page.getByText("Step 1 of 8")).toBeVisible();
   }
 });
