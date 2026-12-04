@@ -29,16 +29,14 @@ export function InstallLead({ node = "this Node" }: { node?: string }) {
 
 /**
  * How to install MKVToolNix on a Node of this OS: the distro command on Linux,
- * else MKVToolNix's downloads page. The Node finds it when SlipStream restarts.
+ * else MKVToolNix's downloads page. The Node finds it within a few seconds.
  */
 export function InstallSteps({ node, os }: { node: string; os: string | undefined }) {
-  const restart = `Then restart SlipStream on ${node}.`;
   if (os === "linux") {
     return (
       <span className="flex flex-col gap-1">
         <span>On {node}, run:</span>
         <code className={command}>{linuxInstall}</code>
-        <span>{restart}</span>
       </span>
     );
   }
@@ -54,7 +52,7 @@ export function InstallSteps({ node, os }: { node: string; os: string | undefine
       >
         MKVToolNix&apos;s downloads page
       </a>{" "}
-      and install it on {node}. {restart}
+      and install it on {node}.
     </span>
   );
 }
