@@ -67,7 +67,7 @@ export function Results({ q, type }: { q: string; type: string | undefined }) {
         (pages.isError ? <Empty look="sheet">{sentenceOf(pages.error)}</Empty> : loading)}
       {watch.length > 0 && (
         <Section title="Ready to watch">
-          <PosterGrid works={watch} />
+          <PosterGrid works={watch} amongReady />
           <MorePages pages={pages} />
         </Section>
       )}

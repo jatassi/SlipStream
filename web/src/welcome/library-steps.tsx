@@ -152,6 +152,7 @@ export function WhatsHereStep({ next, ahead }: WelcomeStepProps) {
               work={work}
               place={placeOf(work.standing, key, index)}
               ctx={ctx}
+              amongReady
               link={
                 <Link
                   to="/portal/works/$contentType/$key"

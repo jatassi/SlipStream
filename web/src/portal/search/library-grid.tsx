@@ -94,7 +94,7 @@ export function LibraryGrid({
         <Empty look="sheet">Nothing is ready to watch yet.</Empty>
       ) : (
         <>
-          <PosterGrid works={rows} />
+          <PosterGrid works={rows} amongReady />
           <MorePages pages={pages} />
         </>
       )}

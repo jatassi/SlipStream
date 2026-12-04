@@ -42,7 +42,7 @@ export function RecentlyAdded() {
       }
     >
       <div ref={target}>
-        <PosterGrid works={rows.slice(0, fitting(phone, width))} />
+        <PosterGrid works={rows.slice(0, fitting(phone, width))} amongReady />
       </div>
     </Section>
   );

@@ -99,6 +99,10 @@ function suggestionOf(work: Shown, ctx: MemberContext, mine: MineIndex): Suggest
   };
 }
 
+/** A group's rows, each tag left out where it repeats the group's heading. */
+const under = (label: string, rows: readonly Suggestion[]) =>
+  rows.map((row) => (row.tag === label ? { ...row, tag: "" } : row));
+
 /**
  * The suggestions under the field: up to 4 Works ready to watch, then up to
  * 6 to request. A failed catalog read puts its problem in place of the
@@ -117,7 +121,10 @@ export function suggestionGroups(
     groups.push({
       key: "ready",
       label: "Ready to watch",
-      rows: watch.slice(0, readyRows).map((work) => suggestionOf(work, ctx, mine)),
+      rows: under(
+        "Ready to watch",
+        watch.slice(0, readyRows).map((work) => suggestionOf(work, ctx, mine)),
+      ),
     });
   }
   if (problem !== null && problem !== undefined) {
@@ -127,7 +134,10 @@ export function suggestionGroups(
   if (found === undefined) {
     return groups;
   }
-  const rows = request.slice(0, requestRows).map((work) => suggestionOf(work, ctx, mine));
+  const rows = under(
+    "Request",
+    request.slice(0, requestRows).map((work) => suggestionOf(work, ctx, mine)),
+  );
   const note = missingWords(found.missing, ctx);
   if (rows.length > 0 || note !== null) {
     groups.push({

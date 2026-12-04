@@ -68,8 +68,14 @@ function TileAction({ work, action }: { work: GridWork; action: Action }) {
 const gridLook =
   "grid grid-cols-[repeat(auto-fill,minmax(120px,1fr))] gap-x-5 gap-y-7 phone:grid-cols-3 phone:gap-x-3 phone:gap-y-5";
 
-/** Posters with their captions and each one's single action. */
-export function PosterGrid({ works }: { works: readonly GridWork[] }) {
+/** Posters with their captions and each one's single action; `amongReady` when every Work is ready to watch. */
+export function PosterGrid({
+  works,
+  amongReady = false,
+}: {
+  works: readonly GridWork[];
+  amongReady?: boolean;
+}) {
   const ctx = useMemberContext();
   const { index } = usePortalMine();
   return (
@@ -89,6 +95,7 @@ export function PosterGrid({ works }: { works: readonly GridWork[] }) {
               />
             }
             action={<TileAction work={work} action={actionOf(place, work, ctx)} />}
+            amongReady={amongReady}
           />
         );
       })}
