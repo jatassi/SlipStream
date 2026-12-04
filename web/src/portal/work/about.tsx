@@ -1,4 +1,9 @@
-import type { RequestsMemberWork, WorksContentType, WorksPerson } from "../../api/gen/model";
+import type {
+  RequestsMemberWork,
+  WorksContentType,
+  WorksFieldValue,
+  WorksPerson,
+} from "../../api/gen/model";
 import { Artwork } from "../../ui/artwork";
 import { Fact } from "../../ui/facts";
 import { Section } from "../../ui/section";
@@ -35,26 +40,46 @@ const cutsOf = (work: RequestsMemberWork) => [
   ),
 ];
 
-/** About the Work as a Member reads it: the tagline, the type's About fields and its cuts, credits, then ratings. */
+const readerLanguage = new Intl.DisplayNames(["en"], { type: "language" }).of(
+  new Intl.Locale(navigator.language).language,
+);
+
+/**
+ * An About fact that tells a Member nothing new: a date, which the facts line
+ * or the Not out yet chip already gives, or a text that repeats the title or
+ * the reader's own language.
+ */
+const repeats = (value: WorksFieldValue, work: RequestsMemberWork) =>
+  value.kind === "date" ||
+  (value.kind === "text" && (value.text === work.label || value.text === readerLanguage));
+
+/** About the Work as a Member reads it: the tagline, the type's About fields and its cuts, credits, then ratings; nothing when it has none of them. */
 export function About({ type, work }: { type: WorksContentType; work: RequestsMemberWork }) {
   const placed = (place: Parameters<typeof placedOf>[3]) =>
     placedOf(type, "work", work.fields, place);
   const tagline = placed("tagline").at(0);
   const cuts = cutsOf(work);
+  const facts = placed("about").filter(({ value }) => !repeats(value, work));
+  const credits = placed("credits");
+  if (
+    tagline === undefined &&
+    cuts.length === 0 &&
+    facts.length === 0 &&
+    credits.length === 0 &&
+    work.ratings.length === 0
+  ) {
+    return null;
+  }
   return (
     <Section title="About">
       <div className="flex flex-col gap-5">
         {tagline !== undefined && (
           <p className="text-dialog-title font-title text-text">{aboutText(tagline.value)}</p>
         )}
-        <FieldFacts
-          holder={{ fields: work.fields, artwork: [] }}
-          items={placed("about")}
-          look="inline"
-        >
+        <FieldFacts holder={{ fields: work.fields, artwork: [] }} items={facts} look="inline">
           {cuts.length > 0 && <Fact label="Cuts">{cuts.join(", ")}</Fact>}
         </FieldFacts>
-        {placed("credits").map(({ spec, value }) =>
+        {credits.map(({ spec, value }) =>
           value.kind === "people" ? (
             <People key={spec.key} label={spec.label} people={value.people} />
           ) : null,
