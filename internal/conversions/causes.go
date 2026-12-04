@@ -9,7 +9,6 @@ import (
 	"github.com/jatassi/slipstream/internal/conversions/internal/db"
 	"github.com/jatassi/slipstream/internal/conversions/internal/plan"
 	"github.com/jatassi/slipstream/internal/encode"
-	"github.com/jatassi/slipstream/internal/role"
 	"github.com/jatassi/slipstream/internal/storage"
 	"github.com/jatassi/slipstream/internal/targets"
 	"github.com/jatassi/slipstream/internal/works"
@@ -116,16 +115,16 @@ func (c *Conversions) recordCause(ctx context.Context, tx *storage.Tx[storage.Li
 		noun = works.Noun{One: strings.ToLower(d.Work.One), Many: strings.ToLower(d.Work.Many)}
 	}
 	return NoNodeCanConvert.Record(ctx, tx, c.cfg.History, NoNodeFacts{
-		Type: kinds[len(kinds)-1], Noun: noun, Works: len(ws), Words: causeWords(o.Cause, len(ws), s.names, s.goals),
+		Type: kinds[len(kinds)-1], Noun: noun, Works: len(ws), Words: causeWords(o.Cause, len(ws), s),
 	})
 }
 
 // causeWords is a cause's sentence for n Works: why no Node can convert
 // them and what to do.
-func causeWords(c Cause, n int, names map[role.NodeID]string, goals map[targets.TargetID]targets.Target) string {
+func causeWords(c Cause, n int, s *snap) string {
 	node := ""
 	if c.Node != nil {
-		node = names[*c.Node]
+		node = s.names[*c.Node]
 	}
 	them, their := "them", "their"
 	if n == 1 {
@@ -144,11 +143,14 @@ func causeWords(c Cause, n int, names map[role.NodeID]string, goals map[targets.
 	case plan.NoneOnline:
 		return fmt.Sprintf("No Node with the Converting Role is online. SlipStream converts %s when one is back.", them)
 	case plan.RunsElsewhere:
-		t := goals[value(c.Key.Target)].Name
+		t := s.goals[value(c.Key.Target)].Name
 		return fmt.Sprintf("%s's Conversions run only on %s, which is offline. SlipStream converts %s when %s is back. To use another Node, change Run on in %s's Conversion settings.", t, node, them, node, t)
 	case plan.ProcessorOff:
 		return fmt.Sprintf("Only the processor can convert %s, and Use the processor when no GPU can is off on %s. Turn it on in %s's Converting section.", them, node, node)
 	case plan.TestFailed:
+		if step == encode.StepAdjustDV7 && s.noMKVMerge[*c.Node] {
+			return fmt.Sprintf("%s has no MKVToolNix. Install MKVToolNix on %s to convert Dolby Vision Profile 7.", node, node)
+		}
 		return fmt.Sprintf("%s's test run failed. Rerun the test runs on %s.", node, node)
 	case plan.ProofLost:
 		return fmt.Sprintf("A Conversion failed on %s, so %s needs a new test run. Rerun the test runs on %s.", node, node, node)

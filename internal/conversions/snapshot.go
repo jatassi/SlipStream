@@ -10,6 +10,7 @@ import (
 
 	"github.com/jatassi/slipstream/internal/conversions/internal/db"
 	"github.com/jatassi/slipstream/internal/conversions/internal/plan"
+	"github.com/jatassi/slipstream/internal/converting"
 	"github.com/jatassi/slipstream/internal/encode"
 	"github.com/jatassi/slipstream/internal/files"
 	"github.com/jatassi/slipstream/internal/mediaservers"
@@ -47,14 +48,15 @@ const (
 // each source and the Works a Move holds.
 type snap struct {
 	plan.Snapshot
-	rows      map[ID]Row
-	at        map[ID]int
-	srcs      map[files.ID]files.Located
-	goals     map[targets.TargetID]targets.Target
-	names     map[role.NodeID]string
-	adjusting map[files.ID]ID
-	moving    map[works.WorkID]bool
-	settings  []db.ConversionsNode
+	rows       map[ID]Row
+	at         map[ID]int
+	srcs       map[files.ID]files.Located
+	goals      map[targets.TargetID]targets.Target
+	names      map[role.NodeID]string
+	adjusting  map[files.ID]ID
+	moving     map[works.WorkID]bool
+	settings   []db.ConversionsNode
+	noMKVMerge map[role.NodeID]bool
 }
 
 // snapshot reads the queue, the Nodes, their proofs, rates, room, hours
@@ -67,7 +69,7 @@ func (c *Conversions) snapshot(ctx context.Context, r storage.Reader[storage.Lib
 			Tests: c.rec.inFlight(),
 		},
 		rows: map[ID]Row{}, at: map[ID]int{}, srcs: map[files.ID]files.Located{}, names: map[role.NodeID]string{},
-		adjusting: map[files.ID]ID{},
+		adjusting: map[files.ID]ID{}, noMKVMerge: map[role.NodeID]bool{},
 	}
 	rows, ws, err := c.rowsOf(ctx, r, q, s)
 	if err != nil {
@@ -238,6 +240,11 @@ func (c *Conversions) nodesOf(ctx context.Context, r storage.Reader[storage.Libr
 		if n.Proofs, err = proofsOf(proofs, id, string(facts.Signature), string(adjustSig), reported); err != nil {
 			return err
 		}
+		dv7Shape, dv7Class := dv7Key.Stored()
+		s.noMKVMerge[id] = slices.ContainsFunc(proofs, func(p db.ConversionsProof) bool {
+			return p.NodeID == id && p.Shape == dv7Shape && p.Class == dv7Class && p.Signature == string(adjustSig) &&
+				p.Error != nil && *p.Error == converting.MKVMergeMissing
+		})
 		if facts.Scratch != nil {
 			n.ScratchFree = facts.Scratch.Free - s.reservedOn(id)
 		}

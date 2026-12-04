@@ -200,6 +200,43 @@ func TestACauseOpensOnceForManyRowsAndAgainOnlyAfterItCloses(t *testing.T) {
 	}
 }
 
+// TestAFailedProfile7TestRunSaysWhatToDo: a Profile 7 adjustment no Node
+// can run records No Node can convert, naming the one Node whose test run
+// failed: install MKVToolNix there when the run found no mkvmerge, else
+// rerun its test runs.
+func TestAFailedProfile7TestRunSaysWhatToDo(t *testing.T) {
+	for _, c := range []struct {
+		name, err, want string
+	}{
+		{"no mkvmerge", converting.MKVMergeMissing, "Install MKVToolNix on Attic"},
+		{"dovi_tool failed", "dovi_tool exited with code 1.", "Rerun the test runs on Attic"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			w := newController(t)
+			w.hold(w.attic)
+			w.proveStep(t, w.attic)
+			shape, class := dv7Key.Stored()
+			w.write(t, func(ctx context.Context, tx *storage.Tx[storage.Library]) error {
+				return db.New(tx).UpsertProof(ctx, db.UpsertProofParams{NodeID: w.attic, Signature: sigB, Shape: shape, Class: class,
+					Path: "copy", FailedAt: storage.FromTime(w.now), Error: &c.err})
+			})
+			steps := stereo()
+			steps.DV7To81 = true
+			adj := w.adjustment(t, w.stepsTarget(t, "2160p HDR", steps), seed{Stage: StageQueued})
+			w.files.mu.Lock()
+			f := w.files.at[*adj.SourceFile]
+			f.Media.DolbyVision = &media.DolbyVision{Profile: 7, Compatibility: 6}
+			w.files.at[*adj.SourceFile] = f
+			w.files.mu.Unlock()
+			w.pass(t)
+			got := entrytest.Of(w.history, NoNodeCanConvert)
+			if len(got) != 1 || !strings.Contains(got[0].Words, c.want) {
+				t.Errorf("No Node can convert = %+v, want one saying %q", got, c.want)
+			}
+		})
+	}
+}
+
 type heldWorks map[works.WorkID]bool
 
 func (h heldWorks) Holds(context.Context, storage.Reader[storage.Library], []works.WorkID) (map[works.WorkID]bool, error) {
