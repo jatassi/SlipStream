@@ -305,6 +305,7 @@ func TestSeasonsReadyToWatch(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		e := newLandings(t)
 		restart := func(t *testing.T, w *requeststest.World) { w.Restart(t) }
+		failNext := func(t *testing.T, w *requeststest.World) { w.FailNextRead(t) }
 		cases := []schedule{
 			{
 				name: "two seasons 5 minutes apart inside the wait, then the whole Request", levels: []int{1, 2, 3}, wait: 10 * time.Minute,
@@ -316,6 +317,11 @@ func TestSeasonsReadyToWatch(t *testing.T) {
 			{
 				name: "a season after the release names only itself", levels: []int{1, 2, 3}, wait: 5 * time.Minute,
 				steps: []any{1, later(6 * time.Minute), 2}, stamps: 2,
+				rows: func(title string) []heardRow { return []heardRow{levelsReady(title, 1), levelsReady(title, 2)} },
+			},
+			{
+				name: "a pass that fails as a season lands after the window closed", levels: []int{1, 2, 3}, wait: 2 * time.Minute,
+				steps: []any{1, later(3 * time.Minute), failNext, 2}, stamps: 2,
 				rows: func(title string) []heardRow { return []heardRow{levelsReady(title, 1), levelsReady(title, 2)} },
 			},
 			{
