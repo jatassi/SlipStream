@@ -279,16 +279,4 @@ export const conflictSetWords = (names: readonly string[]): string =>
 export const changedWords = (fields: readonly string[], context: FieldContext): string =>
   `Changed here: ${listed(fields.map((field) => fieldWords(field, context)))}`;
 
-/** The app beside a Custom Format whose name a format of the other app also has. */
-export function sharedNames(formats: readonly { name: string; dialect: string }[]): Set<string> {
-  const apps = new Map<string, Set<string>>();
-  for (const { name, dialect } of formats) {
-    apps.set(fold(name), (apps.get(fold(name)) ?? new Set()).add(dialect));
-  }
-  return new Set([...apps].filter(([, of]) => of.size > 1).map(([name]) => name));
-}
-
-export const isShared = (shared: ReadonlySet<string>, name: string): boolean =>
-  shared.has(fold(name));
-
 export const formatsCount = (count: number) => plural(count, "Custom Format", "Custom Formats");

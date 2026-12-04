@@ -8,7 +8,6 @@ import {
   leadOf,
   nameProblems,
   resetWords,
-  sharedNames,
   targetName,
   valueWords,
 } from "./words";
@@ -151,14 +150,4 @@ test("a conflict set names the formats to choose between", () => {
   expect(conflictSetWords(["SDR", "SDR (no WEBDL)"])).toBe(
     "TRaSH Guides says to score only one of SDR and SDR (no WEBDL). A release can match both and get both scores. Remove one of the scores.",
   );
-});
-
-test("only a name both apps have gets its app beside it", () => {
-  const shared = sharedNames([
-    { name: "HDR", dialect: "radarr" },
-    { name: "hdr", dialect: "sonarr" },
-    { name: "x265", dialect: "radarr" },
-    { name: "Mine", dialect: "slipstream" },
-  ]);
-  expect([...shared]).toEqual(["hdr"]);
 });

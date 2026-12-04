@@ -173,6 +173,11 @@ const noMemberAccess = http.get("*/api/v1/account/media-servers", () =>
   HttpResponse.json({ rows: [], plexPassLine: false, mailSetUp: true }),
 );
 
+// Nothing in the library came from TRaSH Guides, so no format or Target carries its mark.
+const nothingFromTrash = http.get("*/api/v1/trash-guides/tracking", () =>
+  HttpResponse.json({ tracking: [] }),
+);
+
 // A Work page with no History entries.
 const quietHistory = getListHistoryMockHandler({ entries: [], next: null });
 
@@ -204,6 +209,7 @@ export const baseHandlers: RequestHandler[] = [
   theQualities,
   ...noSubtitles,
   noMemberAccess,
+  nothingFromTrash,
   ...tagMocks,
 ];
 
