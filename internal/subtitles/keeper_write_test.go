@@ -150,31 +150,35 @@ func TestAnIntentSettlesAfterACrashWhereverItsWriteStopped(t *testing.T) {
 }
 
 func TestARestoredLibraryTakesBackTheSubtitlesTheNodeWroteAsFetchedAndTimesThem(t *testing.T) {
-	synctest.Test(t, func(t *testing.T) {
-		w := world(t, nil)
-		p := w.Profile("Films", english(t), subtitlestest.Wanted(t, "fr", false, targets.Allow, targets.Always))
-		w.Put("A/A.fr.srt", againstSpeech)
-		f := w.Place(w.Work("a", p), "A/A.mkv", audio("de"))
-		w.Sweep()
-		intend(t, w, f, subtitles.FromProvider, onSpeech)
-		w.Settle()
-		w.Write(func(ctx context.Context, tx *storage.Tx[storage.Library]) error {
-			_, err := tx.ExecContext(ctx, `DELETE FROM subtitles_sidecar`)
-			if err == nil {
-				_, err = tx.ExecContext(ctx, `UPDATE subtitles_want SET unmet = 1`)
-			}
-			if err == nil {
-				_, err = tx.ExecContext(ctx, `UPDATE subtitles_file SET survey_due = 1`)
-			}
-			return err
+	for _, src := range []subtitles.Source{subtitles.FromProvider, subtitles.FromSibling} {
+		t.Run(string(src), func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				w := world(t, nil)
+				p := w.Profile("Films", english(t), subtitlestest.Wanted(t, "fr", false, targets.Allow, targets.Always))
+				w.Put("A/A.fr.srt", againstSpeech)
+				f := w.Place(w.Work("a", p), "A/A.mkv", audio("de"))
+				w.Sweep()
+				intend(t, w, f, src, onSpeech)
+				w.Settle()
+				w.Write(func(ctx context.Context, tx *storage.Tx[storage.Library]) error {
+					_, err := tx.ExecContext(ctx, `DELETE FROM subtitles_sidecar`)
+					if err == nil {
+						_, err = tx.ExecContext(ctx, `UPDATE subtitles_want SET unmet = 1`)
+					}
+					if err == nil {
+						_, err = tx.ExecContext(ctx, `UPDATE subtitles_file SET survey_due = 1`)
+					}
+					return err
+				})
+				w.Restart()
+				w.Sweep()
+				got := query(t, w, `SELECT tail || ' ' || source || ' ' || final || ' ' || timing_due || ' ' || (match IS NOT NULL) FROM subtitles_sidecar ORDER BY tail`)
+				if want := []string{"en.srt provider 0 0 1", "fr.srt found 1 0 0"}; !slices.Equal(got, want) {
+					t.Fatalf("after the restore, Sidecars read %v, want %v: the Node's own as fetched, not final and timed again, the rest found", got, want)
+				}
+			})
 		})
-		w.Restart()
-		w.Sweep()
-		got := query(t, w, `SELECT tail || ' ' || source || ' ' || final || ' ' || timing_due || ' ' || (match IS NOT NULL) FROM subtitles_sidecar ORDER BY tail`)
-		if want := []string{"en.srt provider 0 0 1", "fr.srt found 1 0 0"}; !slices.Equal(got, want) {
-			t.Fatalf("after the restore, Sidecars read %v, want %v: the Node's own as fetched, not final and timed again, the rest found", got, want)
-		}
-	})
+	}
 }
 
 func TestADoomRacingAWriteLeavesNoBytes(t *testing.T) {
