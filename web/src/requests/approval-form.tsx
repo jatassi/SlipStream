@@ -25,6 +25,8 @@ const approveForm = z.object({
 
 const searchNow: { search: ApprovalSearch } = { search: "now" };
 
+const approvalSearches = ["now", "by-hand"] as const satisfies readonly ApprovalSearch[];
+
 function useApproveForm(detail: RequestsDetail, choices: ApprovalChoices, onClose: () => void) {
   const navigate = useNavigate();
   const picks = keptPicks(detail, choices.removed);
@@ -114,24 +116,43 @@ function ApproveActions({
   );
 }
 
-function useLead(
+function useLeads(
   detail: RequestsDetail,
   type: WorksContentType,
   choices: ApprovalChoices,
-  search: ApprovalSearch,
-): string {
+): { readonly [S in ApprovalSearch]: string } {
   const profile = useProfileName(choices.placement.profileId);
-  return leadSentence(
-    {
-      type,
-      requester: detail.requester?.name ?? null,
-      label: detail.label,
-      picked: { levels: detail.picks.levels.length, items: detail.picks.items.length },
-      trimmed: keptPicks(detail, choices.removed) !== null,
-      newWork: detail.inLibrary ? undefined : { profile },
-      searchItems: detail.searchItems,
-    },
-    search,
+  const facts = {
+    type,
+    requester: detail.requester?.name ?? null,
+    label: detail.label,
+    picked: { levels: detail.picks.levels.length, items: detail.picks.items.length },
+    trimmed: keptPicks(detail, choices.removed) !== null,
+    newWork: detail.inLibrary ? undefined : { profile },
+    searchItems: detail.searchItems,
+  };
+  return { now: leadSentence(facts, "now"), "by-hand": leadSentence(facts, "by-hand") };
+}
+
+/** Both leads hold the same cell, so the buttons stay put when the lead follows the pointer. */
+function Lead({
+  leads,
+  pointing,
+}: {
+  leads: { readonly [S in ApprovalSearch]: string };
+  pointing: ApprovalSearch;
+}) {
+  return (
+    <p className="grid text-body text-text">
+      {approvalSearches.map((search) => (
+        <span
+          key={search}
+          className={`col-start-1 row-start-1 ${search === pointing ? "" : "invisible"}`}
+        >
+          {leads[search]}
+        </span>
+      ))}
+    </p>
   );
 }
 
@@ -154,11 +175,11 @@ export function ApproveForm({
   const [pointing, setPointing] = useState<ApprovalSearch>("now");
   const form = useApproveForm(detail, choices, onClose);
   const picks = keptPicks(detail, choices.removed);
-  const lead = useLead(detail, type, choices, pointing);
+  const leads = useLeads(detail, type, choices);
   return (
     <div className="flex flex-col gap-4">
       <form.AppForm>
-        <p className="text-body text-text">{lead}</p>
+        <Lead leads={leads} pointing={pointing} />
         <ApprovalFields detail={detail} type={type} choices={choices} onChange={setChoices} />
         {picks !== null && (
           <form.AppField name="reason">
