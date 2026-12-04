@@ -48,7 +48,8 @@ var Tests = []Test{
 	{Package: "internal/atomicfile", Run: "^(TestReplaceReplaces|TestRenameRetriesASharingViolation|TestRemoveRetriesASharingViolation)$"},
 	{
 		Package: "internal/converting",
-		Run:     "^(TestAHardwareRowFailsItsTestRunWithoutAGPU|TestTheProcessorConvertsEachClass|TestPauseAndStall|TestRealRunsFFmpegWithoutSlipStreamVariables)$",
+		Run: "^(TestAHardwareRowFailsItsTestRunWithoutAGPU|TestTheProcessorConvertsEachClass|TestPauseAndStall|TestRealRunsFFmpegWithoutSlipStreamVariables|" +
+			"TestTheAdjustPlanMakesWhatTheChoicesAsk|TestAnAdjustTestRunProvesEachStepKey)$",
 	},
 	{Package: "internal/converting/clip", Run: "^TestEveryClassMakesAClipThatProbesAsItsClass$"},
 	{Package: "internal/converting/internal/drivers", Run: "^(TestTheReaderAnswers|TestTheVAAPIDriverLine)$"},
