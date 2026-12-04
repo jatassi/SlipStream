@@ -1,6 +1,3 @@
--- name: ListLines :many
-SELECT * FROM notifications_line ORDER BY connection_id;
-
 -- name: ListLinesOf :many
 SELECT * FROM notifications_line WHERE connection_id IN (sqlc.slice(ids)) ORDER BY connection_id;
 

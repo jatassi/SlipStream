@@ -12,43 +12,6 @@ import (
 	"github.com/jatassi/slipstream/internal/storage"
 )
 
-const listLines = `-- name: ListLines :many
-SELECT connection_id, state, state_at, reason, attempts, next_at, revision, last_sent_at, given_up FROM notifications_line ORDER BY connection_id
-`
-
-func (q *Queries) ListLines(ctx context.Context) ([]NotificationsLine, error) {
-	rows, err := q.db.QueryContext(ctx, listLines)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []NotificationsLine
-	for rows.Next() {
-		var i NotificationsLine
-		if err := rows.Scan(
-			&i.ConnectionID,
-			&i.State,
-			&i.StateAt,
-			&i.Reason,
-			&i.Attempts,
-			&i.NextAt,
-			&i.Revision,
-			&i.LastSentAt,
-			&i.GivenUp,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const listLinesOf = `-- name: ListLinesOf :many
 SELECT connection_id, state, state_at, reason, attempts, next_at, revision, last_sent_at, given_up FROM notifications_line WHERE connection_id IN (/*SLICE:ids*/?) ORDER BY connection_id
 `
