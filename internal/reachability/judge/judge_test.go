@@ -38,6 +38,11 @@ func properties(t *testing.T, name string, f judge.Facts) {
 	j := judge.Judge(f)
 	decidingProps(t, name, j)
 	checkProps(t, name, j)
+	recordProps(t, name, j)
+	switchedOffProps(t, name, f, j)
+	if j.Forward != nil && !slices.Contains(j.Offered, netmodel.IPv4) {
+		t.Errorf("%s: wants an IPv4 forward with IPv4 not offered", name)
+	}
 	if f.Relay != nil {
 		relayProps(t, name, f, j)
 	}
@@ -80,13 +85,50 @@ func checkProps(t *testing.T, name string, j judge.Judged) {
 			if c.Family == nil {
 				continue
 			}
-			if *c.Family == netmodel.IPv6 && c.Points > judge.Fixable {
-				t.Errorf("%s: IPv6 check %s points %v", name, c.ID, c.Points)
+			if *c.Family != j.Required && c.Points > judge.Fixable {
+				t.Errorf("%s: %v check %s points %v with %v required", name, *c.Family, c.ID, c.Points, j.Required)
 			}
 			if slices.Contains(localGuesses, c.ID) && !c.Fact && proven(j, *c.Family) {
 				t.Errorf("%s: %s of a proven family isn't a fact", name, c.ID)
 			}
 		}
+	}
+}
+
+// recordProps: no step offers removing a record of the required family;
+// while IPv6 is required each IPv6 step says so, and with IPv4 required no
+// step carries a record at all.
+func recordProps(t *testing.T, name string, j judge.Judged) {
+	t.Helper()
+	for _, h := range j.Hops {
+		for _, c := range h.Checks {
+			if c.Fact || c.Fix == nil || c.Result != judge.Fails && c.Result != judge.NotTested {
+				continue
+			}
+			p := c.Fix.Params
+			required := c.Family != nil && *c.Family == j.Required
+			switch {
+			case required && (p.Drop != judge.Drop{} || c.Fix.ID == judge.FixDropRecord):
+				t.Errorf("%s: %s of the required family offers removing its record", name, c.ID)
+			case required && j.Required == netmodel.IPv6 && !p.KeepRecord:
+				t.Errorf("%s: %s of required IPv6 may offer removing the AAAA", name, c.ID)
+			case j.Required == netmodel.IPv4 && (p.Drop != judge.Drop{} || p.KeepRecord || c.Fix.ID == judge.FixDropRecord):
+				t.Errorf("%s: %s carries a record with IPv4 required: %+v", name, c.ID, p)
+			}
+		}
+	}
+}
+
+// switchedOffProps: Needs a relay never decides while turning IPv6 is
+// enough off would read better.
+func switchedOffProps(t *testing.T, name string, f judge.Facts, j judge.Judged) {
+	t.Helper()
+	if !f.Exposure.IPv6Enough || j.Verdict != judge.NeedsRelay {
+		return
+	}
+	f.Exposure.IPv6Enough = false
+	if off := judge.Judge(f); off.Verdict != judge.NeedsRelay {
+		t.Errorf("%s: Needs a relay with IPv6 is enough on, %v with it off", name, off.Verdict)
 	}
 }
 

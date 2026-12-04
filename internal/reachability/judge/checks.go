@@ -115,9 +115,12 @@ func noA(in *familyIn) outcome {
 	return fails(Fixable, fix(FixNoA, p))
 }
 
-// relayInstead is a route only a Relay Node can carry: Needs a relay with
-// fx while none is assigned, else Fixable by turning the route through it.
-func (in *familyIn) relayInstead(fx *Fix) outcome {
+// relayInstead is a route only a Relay Node can carry, behind the gate.
+func (in *familyIn) relayInstead(fx *Fix) outcome { return in.unreachable(in.relayRoute(fx)) }
+
+// relayRoute is Needs a relay with fx while no Relay Node is assigned, else
+// Fixable by turning the route through it.
+func (in *familyIn) relayRoute(fx *Fix) outcome {
 	if in.relay == nil {
 		return fails(NeedsRelay, fx.action(Action{Kind: SetUpRelay}))
 	}
@@ -175,9 +178,11 @@ func cloudflare(a netip.Addr) bool {
 }
 
 // rowDNSAAAA runs for IPv6 whenever the deciding resolvers saw an AAAA
-// answer or error, offered or not. A failing or non-Global AAAA offers
-// nothing, yet clients that ask for IPv6 stall on it.
-var rowDNSAAAA = row{ID: CheckDNSAAAA, Hop: DNSHop, Only: ptr(netmodel.IPv6), Applies: aaaaSeen,
+// answer or error, offered or not, and for a public name while IPv6 is
+// required. A failing or non-Global AAAA offers nothing, yet clients that
+// ask for IPv6 stall on it.
+var rowDNSAAAA = row{ID: CheckDNSAAAA, Hop: DNSHop, Only: ptr(netmodel.IPv6),
+	Applies: func(in *familyIn) bool { return aaaaSeen(in) || in.required() && hostIsName(in.exposure) },
 	Eval: func(in *familyIn) outcome {
 		d, r := in.dns, in.f.Rules
 		seen := addrs(d.aaaa)
@@ -186,6 +191,8 @@ var rowDNSAAAA = row{ID: CheckDNSAAAA, Hop: DNSHop, Only: ptr(netmodel.IPv6), Ap
 			return asFact(seen)
 		case d.errAAAA != DNSNone:
 			return fails(Fixable, fix(FixAAAAFailed, Params{Host: in.host, Raw: d.errAAAA.String()}))
+		case len(d.aaaa) == 0:
+			return fails(Fixable, in.aaaaMissing())
 		}
 		if i := slices.IndexFunc(d.aaaa, func(a netip.Addr) bool { return !r.Global(a) }); i >= 0 {
 			return fails(Fixable, fix(FixPrivateAAAA, Params{Host: in.host, Addr: d.aaaa[i]})).seen(seen)
@@ -307,7 +314,7 @@ var rowClass = row{ID: CheckOriginClass, Hop: OriginHop, Only: ptr(netmodel.IPv4
 			}
 			return o
 		case netmodel.DoubleNAT:
-			return fails(Fixable, fix(FixDoubleNAT, Params{Node: node, Port: in.publicPort, Addr: in.o.facts.Gateway.WAN}))
+			return in.unreachable(fails(Fixable, fix(FixDoubleNAT, Params{Node: node, Port: in.publicPort, Addr: in.o.facts.Gateway.WAN})))
 		case netmodel.ThroughVPN:
 			return notTested(Fixable, fix(FixVPN, in.forwardParams()))
 		case netmodel.BehindRouter, netmodel.Class4Unknown:

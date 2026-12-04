@@ -167,10 +167,11 @@ func (in *familyIn) mappingRefused() bool {
 }
 
 // forward is the forward SlipStream may map for this route on the origin's
-// router: a Direct IPv4 route from the machine that serves it, not a
-// reaching Node standing in, whose Media Server doesn't map its own port.
+// router: an offered Direct IPv4 route from the machine that serves it, not
+// a reaching Node standing in, whose Media Server doesn't map its own port.
 func (in *familyIn) forward() *PortForward {
-	if in.fam != netmodel.IPv4 || !in.direct() || in.pl.Origin.IsZero() || in.pl.OriginLabel == Reaching || in.plexCounts() {
+	if in.fam != netmodel.IPv4 || !slices.Contains(in.pl.Offered, netmodel.IPv4) || !in.direct() || in.pl.Origin.IsZero() ||
+		in.pl.OriginLabel == Reaching || in.plexCounts() {
 		return nil
 	}
 	return &PortForward{External: in.publicPort, Internal: in.port}
@@ -283,13 +284,16 @@ func (in *familyIn) cause() (Verdict, *Fix) {
 		dns = rowDNSAAAA
 	}
 	for _, r := range []row{dns, rowBind, rowFirewall, rowClass} {
-		if r.Applies(in) {
-			if o := r.Eval(in); o.Result != Passes && o.Fix != nil {
-				return o.Points, o.Fix
-			}
+		if r.Only != nil && *r.Only != in.fam || !r.Applies(in) {
+			continue
+		}
+		if o := r.Eval(in); o.Result != Passes && o.Fix != nil {
+			return o.Points, o.Fix
 		}
 	}
 	switch {
+	case in.fam == netmodel.IPv6 && len(in.route.Dialed) == 0:
+		return Fixable, in.aaaaMissing()
 	case in.fam == netmodel.IPv6:
 		return Fixable, fix(FixBrokenAAAA, Params{Host: in.host, Addr: in.route.Dialed[0], Port: in.publicPort, Node: in.o.node})
 	case in.o.facts.Gateway.Addr.IsValid():
@@ -314,6 +318,37 @@ func (in *familyIn) relayCause() (Verdict, *Fix) {
 		}
 	}
 	return Fixable, fix(FixRelayListen, Params{Relay: in.relay.Node, Port: in.publicPort, Family: ptr(in.fam)})
+}
+
+// required is whether this family is the one every player must reach.
+func (in *familyIn) required() bool { return in.fam == in.pl.Required }
+
+// unreachable is the gate on an outcome only a relay or work upstream of
+// the home can fix: the required family keeps it, and any other family
+// fails Fixable with removing its record.
+func (in *familyIn) unreachable(o outcome) outcome {
+	if in.required() {
+		return o
+	}
+	return fails(Fixable, fix(FixDropRecord, in.drop()))
+}
+
+// drop is this family's record for a step to offer removing: the DNS
+// record, or the public URL when its host is an address. Only a published
+// Plex connection makes IPv6 required beside such a URL.
+func (in *familyIn) drop() Params {
+	if !hostIsName(in.exposure) {
+		return Params{Drop: Drop{Family: in.fam, URL: in.exposure.Public.String()}}
+	}
+	return Params{Drop: Drop{Family: in.fam, Host: in.host}}
+}
+
+// stable6 is the address an AAAA should name: the pin while the origin
+// holds it, else its pick, in the external form under NPTv6.
+func (in *familyIn) stable6() netip.Addr { return in.o.facts.Stable6(in.f.Pins[in.o.node]) }
+
+func (in *familyIn) aaaaMissing() *Fix {
+	return fix(FixAAAAMissing, Params{Host: in.host, Node: in.o.node, Addr: in.stable6()})
 }
 
 func (in *familyIn) bindFix() *Fix {

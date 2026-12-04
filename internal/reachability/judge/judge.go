@@ -21,19 +21,21 @@ func Judge(f Facts) Judged {
 	if in6 := newFamilyIn(f, pl, netmodel.IPv6); !slices.Contains(pl.Offered, netmodel.IPv6) && rowDNSAAAA.Applies(in6) {
 		g.run(in6, rowDNSAAAA, true)
 	}
-	in4 := newFamilyIn(f, pl, netmodel.IPv4)
-	j := Judged{V: Version, Exposure: f.Exposure.ID, Placement: pl, Tested: tested, Wants: Wants{Forward: in4.forward()}}
+	j := Judged{V: Version, Exposure: f.Exposure.ID, Placement: pl, Tested: tested, Wants: Wants{Forward: newFamilyIn(f, pl, netmodel.IPv4).forward()}}
+	inRequired := newFamilyIn(f, pl, pl.Required)
 	for _, r := range exposureRows {
-		if r.Applies(in4) {
-			g.run(in4, r, false)
+		if r.Applies(inRequired) {
+			g.run(inRequired, r, false)
 		}
 	}
 	j.Verdict, j.Deciding = decide(g.checks, tested, pl.Required)
+	verdicts := map[netmodel.Family]Verdict{}
 	for i := range fams {
 		fams[i].Verdict = worst(g.checks, &fams[i].Family)
+		verdicts[fams[i].Family] = fams[i].Verdict
 	}
 	j.Families = fams
-	if len(fams) == 2 && fams[1].Verdict == Reachable && fams[0].Verdict != Reachable {
+	if len(fams) == 2 && verdicts[netmodel.IPv6] == Reachable && verdicts[netmodel.IPv4] != Reachable {
 		j.Facts = append(j.Facts, Fact{ID: FactIPv6ViewersDirect, Params: Params{Node: pl.Origin}})
 	}
 	for _, n := range pl.Notes {
@@ -87,8 +89,31 @@ func (g *judging) family(in *familyIn) FamilyVerdict {
 			c.Fact = c.Fact || slices.ContainsFunc(familyRows, func(r row) bool { return r.LocalGuess && r.ID == c.ID })
 		}
 	}
+	records(in, g.checks[start:])
 	g.facts = append(g.facts, in.hopFacts()...)
 	return fv
+}
+
+// records is the one place a step learns whether it may offer removing a
+// record. While IPv6 is required, each open IPv4 fix offers removing IPv4's
+// record, and each open IPv6 fix is told never to offer removing the AAAA.
+// With IPv4 required it sets nothing.
+func records(in *familyIn, cs []Check) {
+	if in.pl.Required != netmodel.IPv6 {
+		return
+	}
+	for i := range cs {
+		if !open(cs[i]) || cs[i].Fix == nil {
+			continue
+		}
+		fx := *cs[i].Fix
+		if in.required() {
+			fx.Params.KeepRecord = true
+		} else {
+			fx.Params.Drop = in.drop().Drop
+		}
+		cs[i].Fix = &fx
+	}
 }
 
 // provenByTester is the spec's proof for a family: one tester's connection,

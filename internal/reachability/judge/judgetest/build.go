@@ -55,7 +55,11 @@ var (
 func ip(s string) netip.Addr { return netip.MustParseAddr(s) }
 
 // B builds one judge.Facts. Each method changes one thing and returns B.
-type B struct{ f judge.Facts }
+// class6 is atlas's IPv6 class when a row set it, kept across rebuilds.
+type B struct {
+	f      judge.Facts
+	class6 *netmodel.Class6
+}
 
 func (b *B) Facts() judge.Facts { return b.f }
 
@@ -160,9 +164,10 @@ func homeLAN(c netmodel.Class4) netmodel.NetworkFacts {
 
 func (b *B) node(n role.NodeID, self bool, nf netmodel.NetworkFacts) {
 	nf.Node = n
-	nf.Class6 = b.f.Rules.Class6(nf.Interfaces)
 	old := b.f.Nodes[n]
 	nf.Listeners, nf.Firewall, nf.Mappings, nf.Previous4, nf.Previous6 = old.Listeners, old.Firewall, old.Mappings, old.Previous4, old.Previous6
+	nf.STUN6, nf.Pick6 = old.STUN6, old.Pick6
+	b.setClass6(&nf)
 	b.f.Nodes[n] = nf
 	b.f.Candidates = slices.DeleteFunc(b.f.Candidates, func(c judge.Candidate) bool { return c.Node == n })
 	c := judge.Candidate{Node: n, Name: Names[n], InStep: true, Self: self}
@@ -177,6 +182,27 @@ func (b *B) node(n role.NodeID, self bool, nf netmodel.NetworkFacts) {
 			}
 		}
 	}
+}
+
+// setClass6 sets the IPv6 class from the interfaces as the Node does,
+// unless the row set atlas's.
+func (b *B) setClass6(nf *netmodel.NetworkFacts) {
+	nf.Class6 = b.f.Rules.Class6(nf.Interfaces)
+	if nf.Node == Atlas && b.class6 != nil {
+		nf.Class6 = *b.class6
+	}
+}
+
+// Class6 sets the IPv6 class atlas sends.
+func (b *B) Class6(c netmodel.Class6) *B {
+	b.class6 = &c
+	return b.atlas(func(*netmodel.NetworkFacts) {})
+}
+
+// IPv6Enough turns on IPv6 is enough. Call it after the Exposure is set.
+func (b *B) IPv6Enough() *B {
+	b.f.Exposure.IPv6Enough = true
+	return b
 }
 
 // Class makes atlas's network classify as c.
@@ -221,11 +247,10 @@ func (b *B) Proxy() *B {
 
 // V6 gives atlas the Global address prefix, such as 2001:db8:1::20/64.
 func (b *B) V6(prefix string) *B {
-	nf := b.f.Nodes[Atlas]
-	nf.Interfaces = append(slices.Clone(nf.Interfaces), iface("eth1", false, prefix))
-	b.f.Nodes[Atlas] = nf
 	b.f.Paired[netip.MustParsePrefix(prefix).Addr()] = Atlas
-	return b
+	return b.atlas(func(nf *netmodel.NetworkFacts) {
+		nf.Interfaces = append(slices.Clone(nf.Interfaces), iface("eth1", false, prefix))
+	})
 }
 
 // Resolves sets what every paired Node resolves the public host to.
@@ -275,6 +300,7 @@ func (b *B) DNSError(fam netmodel.Family, e judge.DNSError) *B {
 func (b *B) atlas(fn func(*netmodel.NetworkFacts)) *B {
 	nf := b.f.Nodes[Atlas]
 	fn(&nf)
+	b.setClass6(&nf)
 	b.f.Nodes[Atlas] = nf
 	return b
 }
@@ -511,6 +537,8 @@ func (b *B) Relay(r *R) *B {
 		}
 	}
 	b.f.Exposure.Relayed = !r.flagOff
+	// Turning on Through the Relay Node turns IPv6 is enough off.
+	b.f.Exposure.IPv6Enough = b.f.Exposure.IPv6Enough && !b.f.Exposure.Relayed
 	rel := r.r
 	e := b.f.Exposure
 	t := judge.Forwards(judge.ForwardInputs{

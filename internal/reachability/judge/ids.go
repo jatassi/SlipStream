@@ -92,6 +92,8 @@ const (
 	FixAllowedNetworks FixID = "allowed-networks"
 	FixTurnOnRelay     FixID = "turn-on-relay"
 	FixTurnOnRelayUI   FixID = "turn-on-relay-ui"
+	FixDropRecord      FixID = "drop-record"
+	FixAAAAMissing     FixID = "aaaa-missing"
 )
 
 var FixIDs = []FixID{
@@ -102,7 +104,7 @@ var FixIDs = []FixID{
 	FixProxyPort, FixProxyForward, FixCustomURL, FixCertificate, FixIdentity, FixSignInServer,
 	FixSignInUI, FixEchoUnconfirmed, FixNotTested, FixRelayOffline, FixRelayForward, FixRelayListen, FixRelayIPv4,
 	FixRelayClient, FixConnectionUp, FixConnectionLeg, FixRelayAAAA, FixBypass6, FixAllowedNetworks,
-	FixTurnOnRelay, FixTurnOnRelayUI,
+	FixTurnOnRelay, FixTurnOnRelayUI, FixDropRecord, FixAAAAMissing,
 }
 
 const (
