@@ -5,9 +5,12 @@ import { useGetTrashGuidesSuspense } from "../api/gen/query/trash/trash";
 import { Button } from "../ui/button";
 import { Tray } from "../ui/tray";
 import { CheckSettings } from "./check-settings";
-import { TrashLead, TrashMachinery } from "./lead";
+import { LastUpdate } from "./last-update";
+import { TrashLead, useLead } from "./lead";
+import { TrashMachinery } from "./machinery";
 import { useMarkName, useMarks } from "./marks";
-import { TrackedTray } from "./tracked";
+// oxlint-disable-next-line import/max-dependencies -- the section lays out each of its trays
+import { NewChoices, TrackedTray } from "./tracked";
 import { useSectionDialogs } from "./use-section";
 
 /** A tray's action, shown while some enabled Content Type reads TRaSH Guides. */
@@ -36,9 +39,9 @@ function Offer({
 }
 
 /**
- * Settings' TRaSH Guides section: the lead and its action, the tracked
- * Targets, Custom Formats and file names, the check's settings, then the
- * machinery under Details.
+ * Settings' TRaSH Guides section: the lead and its action, the last
+ * update, new Custom Formats, the tracked Targets, Custom Formats and file
+ * names, the check's settings, then the machinery under Details.
  */
 export function TrashGuidesSection() {
   const status = useGetTrashGuidesSuspense().data;
@@ -47,11 +50,14 @@ export function TrashGuidesSection() {
   const { types, typeName, actions, add, fileNames, review, dialogs } = useSectionDialogs();
   const of = (kind: TrashMark["kind"]) => marks.filter((mark) => mark.kind === kind);
   const offer = types.length > 0;
+  const lead = useLead(status, typeName);
   return (
     <>
       <Tray title="TRaSH Guides">
-        <TrashLead status={status} typeName={typeName} onReview={review} onAdd={add} />
+        <TrashLead lead={lead} onReview={review} onAdd={add} />
       </Tray>
+      <LastUpdate />
+      <NewChoices count={status.newChoices} marks={of("target")} nameOf={nameOf} />
       <TrackedTray
         title="Targets"
         marks={of("target")}
@@ -75,7 +81,7 @@ export function TrashGuidesSection() {
           </Offer>
         }
       />
-      <CheckSettings />
+      <CheckSettings status={status} offered={lead.action === "check"} />
       <TrashMachinery status={status} marks={marks} nameOf={nameOf} />
       {dialogs}
     </>

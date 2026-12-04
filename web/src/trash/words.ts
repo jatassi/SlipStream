@@ -4,11 +4,6 @@ import type { TargetsQualityKey, TrashMark, TrashOffered, TrashStatus } from "..
 import { upgradeSentence } from "../targets/upgrade-sentence";
 import { listed } from "../targets/words";
 
-/** The TRaSH Guides app a Content Type reads, as its Def in internal/contenttypes declares it. */
-export type TrashApp = "radarr" | "sonarr";
-
-export const trashApps: Readonly<Record<string, TrashApp>> = { movie: "radarr", series: "sonarr" };
-
 type Name = (key: string) => string;
 
 const plural = (count: number, one: string, many: string) =>
@@ -111,7 +106,7 @@ export function nameProblems(
 /** The section's lead: one sentence and the one action it offers. */
 export type Lead = {
   readonly sentence: string;
-  readonly action: "review" | "add" | undefined;
+  readonly action: "review" | "add" | "check" | undefined;
   /** The Content Type the add action starts on. */
   readonly type?: string;
 };
@@ -119,9 +114,9 @@ export type Lead = {
 export function leadOf(
   status: TrashStatus,
   typeName: (id: string) => string,
-  asOf: (at: string) => string,
+  when: (at: string, form: "asOf" | "since") => string,
 ): Lead {
-  const { tracked, reviews, missing, changedHere, date } = status;
+  const { tracked, reviews, missing, changedHere, date, checkedAt, failure, behind } = status;
   if (reviews > 0) {
     return {
       sentence: `${plural(reviews, "change", "changes")} from TRaSH Guides ${reviews === 1 ? "needs" : "need"} your review.`,
@@ -131,6 +126,20 @@ export function leadOf(
   if (tracked.formats + tracked.targets + tracked.fileNames === 0 || date === null) {
     return { sentence: "Nothing here comes from TRaSH Guides yet.", action: "add" };
   }
+  if (failure !== null) {
+    const since = checkedAt === null ? "yet" : when(checkedAt, "since");
+    return {
+      sentence: `SlipStream hasn't been able to check TRaSH Guides ${since}. ${failure}`,
+      action: "check",
+    };
+  }
+  if (behind) {
+    return {
+      sentence:
+        "SlipStream needs to reach GitHub once to read the TRaSH Guides your library follows.",
+      action: "check",
+    };
+  }
   const [first] = missing;
   if (first !== undefined) {
     return {
@@ -139,7 +148,7 @@ export function leadOf(
       type: first,
     };
   }
-  const follows = `Your Custom Formats and Targets follow TRaSH Guides ${asOf(date)}`;
+  const follows = `Your Custom Formats and Targets follow TRaSH Guides ${when(date, "asOf")}`;
   return {
     sentence:
       changedHere === 0

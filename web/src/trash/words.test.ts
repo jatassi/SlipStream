@@ -17,6 +17,7 @@ const offered = (name: string, tiers: string[][], cutoff: string): TrashOffered 
   name,
   targetName: name,
   recommended: false,
+  scoreSet: "default",
   tiers,
   cutoff,
   formats: 0,
@@ -74,11 +75,17 @@ const status = (over: Partial<TrashStatus>): TrashStatus => ({
   reviews: 0,
   changedHere: 0,
   missing: [],
+  failure: null,
+  behind: false,
+  apps: [],
+  newChoices: 0,
+  settings: [],
   ...over,
 });
 
 const typeName = (id: string) => ({ movie: "Movies", series: "TV" })[id] ?? id;
-const asOf = () => "as of Nov 27";
+const when = (_at: string, form: "asOf" | "since") =>
+  form === "asOf" ? "as of Nov 27" : "since Nov 25 at 2:05 PM";
 
 test.each([
   [{}, "Your Custom Formats and Targets follow TRaSH Guides as of Nov 27.", undefined],
@@ -91,6 +98,21 @@ test.each([
   [{ reviews: 1 }, "1 change from TRaSH Guides needs your review.", "review"],
   [{ missing: ["series"] }, "TV has no Target from TRaSH Guides.", "add"],
   [
+    { checkedAt: "2026-11-25T14:05:00Z", failure: "GitHub isn't responding.", missing: ["series"] },
+    "SlipStream hasn't been able to check TRaSH Guides since Nov 25 at 2:05 PM. GitHub isn't responding.",
+    "check",
+  ],
+  [
+    { failure: "The files from GitHub didn't match their checksums." },
+    "SlipStream hasn't been able to check TRaSH Guides yet. The files from GitHub didn't match their checksums.",
+    "check",
+  ],
+  [
+    { behind: true },
+    "SlipStream needs to reach GitHub once to read the TRaSH Guides your library follows.",
+    "check",
+  ],
+  [
     { tracked: { formats: 0, targets: 0, fileNames: 0 }, date: null },
     "Nothing here comes from TRaSH Guides yet.",
     "add",
@@ -98,7 +120,7 @@ test.each([
 ] satisfies [Partial<TrashStatus>, string, string | undefined][])(
   "the section leads with one sentence and its action",
   (over, sentence, action) => {
-    expect(leadOf(status(over), typeName, asOf)).toMatchObject({ sentence, action });
+    expect(leadOf(status(over), typeName, when)).toMatchObject({ sentence, action });
   },
 );
 

@@ -1,27 +1,27 @@
-import type { TrashMark, TrashStatus } from "../api/gen/model";
+import type { TrashStatus } from "../api/gen/model";
 import { Button } from "../ui/button";
 import { useClock } from "../ui/clock";
-import { Data } from "../ui/data";
-import { Details } from "../ui/details";
-import { Fact, Facts } from "../ui/facts";
-import { PlainTime, RelativeTime } from "../ui/relative-time";
 import { whenWords } from "../ui/time-words";
-import { leadOf } from "./words";
+import { useCheckNow } from "./check-settings";
+import { type Lead, leadOf } from "./words";
+
+/** The section's lead for status, with its dates in words. */
+export function useLead(status: TrashStatus, typeName: (id: string) => string): Lead {
+  const clock = useClock();
+  return leadOf(status, typeName, (at, form) => whenWords(at, form, clock));
+}
 
 /** The section's one sentence and the one action it leads to. */
 export function TrashLead({
-  status,
-  typeName,
+  lead,
   onReview,
   onAdd,
 }: {
-  status: TrashStatus;
-  typeName: (id: string) => string;
+  lead: Lead;
   onReview: () => void;
   onAdd: (type?: string) => void;
 }) {
-  const clock = useClock();
-  const lead = leadOf(status, typeName, (at) => whenWords(at, "asOf", clock));
+  const check = useCheckNow();
   return (
     <div className="flex flex-col items-start gap-3">
       <p className="text-text">{lead.sentence}</p>
@@ -40,44 +40,14 @@ export function TrashLead({
           Add a Target from TRaSH Guides
         </Button>
       )}
+      {lead.action === "check" && (
+        <>
+          {check.failure}
+          <Button busy={check.busy} onClick={check.run}>
+            Check now
+          </Button>
+        </>
+      )}
     </div>
-  );
-}
-
-/** The commit SlipStream follows, its last check, and each tracked thing's trash_id. */
-export function TrashMachinery({
-  status,
-  marks,
-  nameOf,
-}: {
-  status: TrashStatus;
-  marks: readonly TrashMark[];
-  nameOf: (mark: TrashMark) => string;
-}) {
-  return (
-    <Details>
-      <Facts look="inline">
-        <Fact label="Commit">
-          {status.commit === "" ? "None yet" : <Data>{status.commit}</Data>}
-        </Fact>
-        {status.date !== null && (
-          <Fact label="Commit date">
-            <PlainTime at={status.date} form="clock" />
-          </Fact>
-        )}
-        <Fact label="Last check">
-          {status.checkedAt === null ? (
-            "Not yet"
-          ) : (
-            <RelativeTime at={status.checkedAt} form="age" />
-          )}
-        </Fact>
-        {marks.map((mark) => (
-          <Fact key={mark.id} label={nameOf(mark)}>
-            <Data>{mark.trashId}</Data>
-          </Fact>
-        ))}
-      </Facts>
-    </Details>
   );
 }

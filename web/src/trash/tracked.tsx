@@ -7,6 +7,7 @@ import { List, ListRow } from "../ui/list";
 import { Menu, type MenuEntry } from "../ui/menu";
 import { Tray } from "../ui/tray";
 import { appWords } from "../formats/paste-words";
+import { listed } from "../targets/words";
 
 export type MarkActions = {
   readonly reset: (mark: TrashMark) => void;
@@ -15,7 +16,8 @@ export type MarkActions = {
 
 const link = "hover:underline";
 
-function Title({ mark, name }: { mark: TrashMark; name: string }) {
+/** A tracked thing's name, linking to its editor when it has one. */
+export function MarkTitle({ mark, name }: { mark: TrashMark; name: string }) {
   if (mark.targetId !== undefined) {
     return (
       <Link to="/settings/targets/$targetId" params={{ targetId: mark.targetId }} className={link}>
@@ -98,13 +100,44 @@ export function TrackedTray({
           {marks.map((mark) => (
             <ListRow
               key={mark.id}
-              title={<Title mark={mark} name={nameOf(mark)} />}
+              title={<MarkTitle mark={mark} name={nameOf(mark)} />}
               meta={metaOf(mark)}
               trailing={<Actions mark={mark} name={nameOf(mark)} actions={actions} />}
             />
           ))}
         </List>
       )}
+    </Tray>
+  );
+}
+/** The Custom Formats TRaSH Guides newly offers in each Target's groups, which SlipStream never adds on its own. */
+export function NewChoices({
+  count,
+  marks,
+  nameOf,
+}: {
+  count: number;
+  marks: readonly TrashMark[];
+  nameOf: (mark: TrashMark) => string;
+}) {
+  const offering = marks.filter((mark) => mark.newChoices.length > 0);
+  return offering.length === 0 ? null : (
+    <Tray title="New Custom Formats" count={count}>
+      <div className="flex flex-col gap-3">
+        <p className="text-muted">
+          TRaSH Guides added these to groups your Targets use. SlipStream doesn&apos;t add them on
+          its own.
+        </p>
+        <List label="New Custom Formats">
+          {offering.map((mark) => (
+            <ListRow
+              key={mark.id}
+              title={<MarkTitle mark={mark} name={nameOf(mark)} />}
+              meta={listed(mark.newChoices.map(({ name }) => name))}
+            />
+          ))}
+        </List>
+      </div>
     </Tray>
   );
 }
