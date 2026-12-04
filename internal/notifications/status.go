@@ -46,12 +46,11 @@ type NodeView struct {
 	Removed bool
 }
 
-// statusOf reads, in order: off; a script whose Node was removed; a line
-// paused at the connection's revision; a line below it, which starts
-// fresh; a script whose Node is offline; then the line's own state.
-// Paused is an Error at once. Failing or waiting is a Warning once it has
-// lasted warn.
-func statusOf(c Connection, l Line, n NodeView, waiting int, now time.Time, warn time.Duration) Status {
+// statusOf reads, in order: off; a script whose Node was removed; a fresh
+// line, which starts afresh; a paused line; a script whose Node is
+// offline; then the line's own state. Paused is an Error at once. Failing
+// or waiting is a Warning once it has lasted warn.
+func statusOf(c Connection, l Line, n NodeView, waiting int, now time.Time, warn time.Duration, fresh bool) Status {
 	s := Status{Waiting: waiting, GivenUp: l.GivenUp, LastSent: l.LastSent}
 	switch {
 	case !c.On:
@@ -61,7 +60,7 @@ func statusOf(c Connection, l Line, n NodeView, waiting int, now time.Time, warn
 		s.Shown, s.Level = ShownPaused, health.Fail
 		s.Reason = providers.Reason{Code: nodeRemoved, Node: n.ID}
 		return s
-	case l.Revision < c.Revision:
+	case fresh:
 		s.Shown, s.GivenUp = ShownOK, 0
 		return s
 	case l.State == Paused:

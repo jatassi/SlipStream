@@ -13,8 +13,10 @@ import (
 
 	"github.com/jatassi/slipstream/internal/history"
 	"github.com/jatassi/slipstream/internal/history/entry"
+	"github.com/jatassi/slipstream/internal/identity"
 	"github.com/jatassi/slipstream/internal/notifications/internal/db"
 	"github.com/jatassi/slipstream/internal/notifications/providers"
+	"github.com/jatassi/slipstream/internal/notifying"
 	"github.com/jatassi/slipstream/internal/role"
 	"github.com/jatassi/slipstream/internal/secret"
 	"github.com/jatassi/slipstream/internal/storage"
@@ -47,9 +49,18 @@ type Connection struct {
 	// values.
 	Revision int64
 	Created  time.Time
+	// Owner is the Member it belongs to, nil for the Admins'.
+	Owner *identity.AccountID
 }
 
 func (c Connection) script() bool { return !c.Node.IsZero() }
+
+// Builtin is whether c is a Member's built-in Email.
+func (c Connection) Builtin() bool { return c.Owner != nil && c.Provider == emailProvider }
+
+// dial is the addresses c's posts may reach: public ones alone for a
+// Member's connection, unless memberLocal is on.
+func (Connection) dial(world) notifying.DialRule { return notifying.AnyAddress } //nolint:unused // NN calls it in wave 1.
 
 func (c Connection) wants(k entry.Kind) bool { return slices.Contains(c.Events, k) }
 
@@ -179,7 +190,8 @@ func (s *Service) statuses(ctx context.Context) ([]View, time.Duration, error) {
 	now := time.Now()
 	out := make([]View, len(conns))
 	for i, c := range conns {
-		out[i] = View{Connection: c, Status: statusOf(c, lineFor(lines, c), s.nodeView(c), due[c.ID], now, warn)}
+		l := lineFor(lines, c)
+		out[i] = View{Connection: c, Status: statusOf(c, l, s.nodeView(c), due[c.ID], now, warn, l.Revision < c.Revision)}
 	}
 	return out, warn, nil
 }
@@ -345,6 +357,9 @@ func (s *Service) field(id providers.ID, key string) (providers.Field, bool) {
 // scriptProvider is Custom Script's id, the one provider whose connections
 // name a Node.
 const scriptProvider providers.ID = "script"
+
+// emailProvider is Email's id, the provider of a Member's built-in Email.
+const emailProvider providers.ID = "email"
 
 // check refuses a connection its provider's fields don't allow.
 func (s *Service) check(c Connection, secrets providers.Values) error {

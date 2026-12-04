@@ -37,8 +37,14 @@ func (r Request) LogValue() slog.Value {
 // DialRule is which addresses a Post may reach.
 type DialRule uint8
 
-// AnyAddress lets a Post reach any address, the Admin's own LAN included.
-const AnyAddress DialRule = iota
+const (
+	// AnyAddress lets a Post reach any address, the Admin's own LAN
+	// included.
+	AnyAddress DialRule = iota
+	// Public lets a Post reach only global unicast addresses and the
+	// Reach's Public prefixes, checked on the socket.
+	Public
+)
 
 // Response is what the Node read: the status, the headers about waiting
 // and at most the first MaxBody bytes of the body, or, with no status, why
@@ -48,6 +54,8 @@ type Response struct {
 	Header http.Header
 	Body   []byte
 	Err    string
+	// Refused is the host Public refused. Nothing was written to it.
+	Refused string
 }
 
 // MaxBody is how much of a response body comes back. A provider's error

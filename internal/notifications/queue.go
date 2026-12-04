@@ -44,15 +44,21 @@ func (s *Service) Queue(ctx context.Context, tx *storage.Tx[file], c history.Cap
 			return err
 		}
 	default:
-		return s.pend(ctx, q, c, due, nil)
+		return s.pend(ctx, q, c)
 	}
 	if len(keys) == 0 {
 		return nil
 	}
-	return s.pend(ctx, q, c, due, keys)
+	return s.insert(ctx, q, c, due, keys)
 }
 
-func (s *Service) pend(ctx context.Context, q *db.Queries, c history.Captured, due time.Time, keys []string) error {
+// pend is an entry's pending row, due after its Address's wait, in place
+// of the waiting row its Fold names, with its readers.
+func (s *Service) pend(ctx context.Context, q *db.Queries, c history.Captured) error {
+	return s.insert(ctx, q, c, c.At, nil)
+}
+
+func (s *Service) insert(ctx context.Context, q *db.Queries, c history.Captured, due time.Time, keys []string) error {
 	var items *string
 	if keys != nil {
 		items = jsonText(keys)

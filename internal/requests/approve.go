@@ -203,10 +203,12 @@ type actor struct {
 	lib     library.Actor
 	entry   entry.Actor
 	account *identity.AccountID
+	// admin: an Admin or the API key acted.
+	admin bool
 }
 
 func byAdmin(by identity.Admin) actor {
-	a := actor{lib: library.ByAdmin(by), entry: entry.Actor{APIKey: true}}
+	a := actor{lib: library.ByAdmin(by), entry: entry.Actor{APIKey: true}, admin: true}
 	if acc, ok := by.Account(); ok {
 		a.entry = entry.Actor{Name: acc.Profile().DisplayName}
 	}
@@ -218,3 +220,12 @@ func byAdmin(by identity.Admin) actor {
 func automatic(member string) actor {
 	return actor{lib: library.Automatic(member), entry: entry.Actor{For: member}}
 }
+
+// member is a Member's own action on their Request.
+func member(by identity.Account) actor { //nolint:unused // RQ calls it in wave 2.
+	id := by.Profile().ID
+	return actor{entry: entry.Actor{Name: by.Profile().DisplayName}, account: &id}
+}
+
+// byLoop is what the loop passes on and deletes on its own.
+var byLoop = actor{entry: bySlipStream} //nolint:unused // RQ uses it in wave 2.

@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/jatassi/slipstream/internal/history/entry"
+	"github.com/jatassi/slipstream/internal/identity"
 	"github.com/jatassi/slipstream/internal/works"
 )
 
@@ -25,6 +26,19 @@ type Facts struct {
 	By       entry.Actor `json:"by"`
 	// To is who a pass-on gave the Request to.
 	To *string `json:"to,omitempty"`
+	// RequesterID picks "your" or "{Name}'s". A pass-on records the one
+	// leaving.
+	RequesterID *identity.AccountID `json:"requesterId,omitempty"`
+	// WorkKey is the Request's catalog key, for its portal Work page.
+	WorkKey works.Key   `json:"workKey,omitempty"`
+	Nouns   entry.Nouns `json:"nouns"`
+	// Levels are the levels a level-ready notice names.
+	Levels []Pick `json:"levels,omitempty"`
+	// After: the whole Request is ready after an earlier notice named
+	// some of its levels.
+	After bool `json:"after,omitempty"`
+	// Closed: Requests were off when an Admin removed it.
+	Closed bool `json:"closed,omitempty"`
 }
 
 func (f Facts) About() entry.About {

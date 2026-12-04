@@ -10,6 +10,7 @@ import (
 	"github.com/jatassi/slipstream/internal/health"
 	"github.com/jatassi/slipstream/internal/history"
 	"github.com/jatassi/slipstream/internal/history/entry"
+	"github.com/jatassi/slipstream/internal/identity"
 	"github.com/jatassi/slipstream/internal/notifications/internal/db"
 	"github.com/jatassi/slipstream/internal/storage"
 	"github.com/jatassi/slipstream/internal/works"
@@ -72,6 +73,22 @@ type released struct {
 	// Tell are the bell's told rows to upsert; Untell the keys to delete.
 	Tell   []history.Item
 	Untell []string
+	// Listed are the readers that get a list row, every reader.
+	Listed []identity.AccountID
+	// Made are the readers whose built-in Email this release makes. Their
+	// deliveries name it by the id it is made with.
+	Made []identity.AccountID
+}
+
+// reader is one Account an entry is addressed to, as release reads it.
+type reader struct {
+	Account  identity.AccountID
+	Disabled bool
+	// Email is "" for none.
+	Email string
+	// Conns are its own connections, the built-in Email among them once
+	// made.
+	Conns []Connection
 }
 
 // targetsOf is every filter of a release in one place. A connection gets
@@ -82,9 +99,11 @@ type released struct {
 // connection was told, or has a due delivery carrying. The bell shows the
 // kinds it is on for, New Health items through its own warnings switch,
 // and clears of what it showed. An empty subset gets nothing.
-func targetsOf(e event, conns []Connection, bell bellView, told map[string]map[string]bool, carrying map[ConnectionID]map[string]bool) released {
+func targetsOf(e event, admins []Connection, bell bellView, _ []reader, _ bool, _ []entry.Kind,
+	told map[string]map[string]bool, carrying map[ConnectionID]map[string]bool,
+) released {
 	var out released
-	for _, c := range conns {
+	for _, c := range admins {
 		if d, ok := deliveryFor(e, c, told, carrying); ok {
 			out.Deliveries = append(out.Deliveries, d)
 		}
@@ -188,7 +207,7 @@ func (s *Service) releaseDue(ctx context.Context, q *db.Queries, r storage.Reade
 		if err != nil {
 			return pub, false, err
 		}
-		r := targetsOf(e, conns, bellView{On: bell.has(e.Kind, s), Warnings: bell.warnings}, told, carrying)
+		r := targetsOf(e, conns, bellView{On: bell.has(e.Kind, s), Warnings: bell.warnings}, nil, false, nil, told, carrying)
 		if err := s.write(ctx, q, e, r, now); err != nil {
 			return pub, false, err
 		}

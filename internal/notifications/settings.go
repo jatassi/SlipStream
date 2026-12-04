@@ -27,6 +27,10 @@ var (
 		Key: "notifications.warnAfter", Label: "Warn when a connection has failed for",
 		Default: 15 * time.Minute, Min: time.Minute, Max: day, Step: time.Minute,
 	}
+	MemberLocal = setting.Switch{
+		Key:   "notifications.memberLocal",
+		Label: "Let Member connections send to your local network",
+	}
 )
 
 // Settings is the Notifications section's panel. Apply stores the patch

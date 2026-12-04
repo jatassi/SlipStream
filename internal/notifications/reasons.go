@@ -82,6 +82,8 @@ func (w wording) reason(p providers.Provider, r providers.Reason) string {
 		return "The mail server responded that it can't take this message."
 	case providers.TooOld:
 		return "It waited longer than " + setting.Words(w.giveUp) + "."
+	case providers.PrivateAddress:
+		return r.Host + " is on a private network, and SlipStream sends Member messages only to public addresses. An Admin can let Member connections send to your local network."
 	case nodeRemoved:
 		return node + " was removed. Pick another Node for this script."
 	case nodeOffline:
