@@ -138,7 +138,7 @@ type InsertListedParams struct {
 	Formats     string
 	Release     *string
 	LinkSealed  secret.Sealed
-	Read        *Reading
+	Read        *string
 }
 
 func (q *Queries) InsertListed(ctx context.Context, arg InsertListedParams) error {

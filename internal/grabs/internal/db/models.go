@@ -179,7 +179,7 @@ type GrabsRelease struct {
 	CopyOf       *int64
 	Release      *string
 	LinkSealed   secret.Sealed
-	Read         *Reading
+	Read         *string
 	HeardAt      storage.Time
 }
 
