@@ -68,7 +68,7 @@ func each(t *testing.T, test func(t *testing.T, w *world)) {
 	}
 }
 
-func newWorld(t *testing.T, p product) *world {
+func newWorld(t *testing.T, p product, with ...func(*jellyfin.Server)) *world {
 	media := t.TempDir()
 	for _, dir := range []string{"Movies", "Fresh"} {
 		if err := os.MkdirAll(filepath.Join(media, dir), 0o700); err != nil {
@@ -85,6 +85,9 @@ func newWorld(t *testing.T, p product) *world {
 			{Name: "Movies", Type: "movies", Folders: []string{"/media/Movies"}, Scanned: true},
 			{Name: "Fresh", Type: "movies", Folders: []string{"/media/Fresh"}},
 		},
+	}
+	for _, f := range with {
+		f(&srv)
 	}
 	w.f = faketest.InMemory(t, p.spec(srv), scenario.Scenario{Seed: "mbkind"}, faketest.WithMedia(media), faketest.As("Den"))
 	var err error
@@ -329,23 +332,30 @@ func TestRefreshReportsEveryPathOnceAndTheServerTakesThem(t *testing.T) {
 }
 
 func TestJellyfinReportsAgainWhenAScanStartsInsideTheMonitorDelay(t *testing.T) {
-	synctest.Test(t, func(t *testing.T) {
-		w := newWorld(t, products[0])
-		w.place("Movies/Heat (1995)/Heat (1995).mkv")
-		ch := w.change(link.ChangeAdded, "", "Movies/Heat (1995)/Heat (1995).mkv")
-		scanned := false
-		w.drive(job(link.Refresh{Changes: []link.JobChange{ch}}), func(a link.Advanced) {
-			if a.Job.Step == link.StepReported && !scanned {
-				scanned = true
-				time.Sleep(10 * time.Second)
-				w.f.Cue(t, "jellyfin-scan", struct{}{})
-			}
+	for _, behind := range []time.Duration{0, time.Hour} {
+		t.Run("server clock behind by "+behind.String(), func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				reportsAgain(t, newWorld(t, products[0], func(s *jellyfin.Server) { s.Behind = behind }))
+			})
 		})
-		want := "Created /media/Movies/Heat (1995)/Heat (1995).mkv"
-		if r := w.reports(); !slices.Equal(r, []string{want, want}) {
-			t.Errorf("reports = %q, want the path reported twice", r)
+	}
+}
+
+func reportsAgain(t *testing.T, w *world) {
+	w.place("Movies/Heat (1995)/Heat (1995).mkv")
+	ch := w.change(link.ChangeAdded, "", "Movies/Heat (1995)/Heat (1995).mkv")
+	scanned := false
+	w.drive(job(link.Refresh{Changes: []link.JobChange{ch}}), func(a link.Advanced) {
+		if a.Job.Step == link.StepReported && !scanned {
+			scanned = true
+			time.Sleep(10 * time.Second)
+			w.f.Cue(t, "jellyfin-scan", struct{}{})
 		}
 	})
+	want := "Created /media/Movies/Heat (1995)/Heat (1995).mkv"
+	if r := w.reports(); !slices.Equal(r, []string{want, want}) {
+		t.Errorf("reports = %q, want the path reported twice", r)
+	}
 }
 
 func TestALookupFindsOnlyTheItemWithTheFile(t *testing.T) {

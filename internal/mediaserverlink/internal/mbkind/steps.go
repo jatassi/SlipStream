@@ -155,14 +155,26 @@ var updateTypes = map[link.ChangeKind]jellyfin.UpdateType{
 	link.ChangeSidecarRemoved:  jellyfin.Deleted,
 }
 
+// report sends the paths. Where a scan drops reports, the Job's At at
+// StepReported is the scan task's last start before them, on the server's
+// own clock, for settle to compare.
 func report(ctx context.Context, c *conn, j link.Job, w link.Refresh) (link.Advanced, error) {
+	if !c.f.scanDropsReports {
+		if err := c.c.ReportUpdated(ctx, updates(w.Changes)); err != nil {
+			return link.Advanced{}, err
+		}
+		return link.Advanced{Job: reached(j, link.StepReported, w), Done: true, Outcomes: accepted(changeIDs(w.Changes)...)}, nil
+	}
+	t, err := c.task(ctx)
+	if err != nil {
+		return link.Advanced{}, err
+	}
 	if err := c.c.ReportUpdated(ctx, updates(w.Changes)); err != nil {
 		return link.Advanced{}, err
 	}
-	if !c.f.scanDropsReports {
-		return link.Advanced{Job: reached(j, link.StepReported, w), Done: true, Outcomes: accepted(changeIDs(w.Changes)...)}, nil
-	}
-	return waitFor(reached(j, link.StepReported, w), c.d.MonitorDelay), nil
+	j = reached(j, link.StepReported, w)
+	j.At = lastRun(t).StartTimeUtc
+	return waitFor(j, c.d.MonitorDelay), nil
 }
 
 // settle ends the reports once their monitor delay passed with no scan

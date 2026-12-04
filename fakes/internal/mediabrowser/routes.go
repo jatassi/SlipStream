@@ -265,7 +265,7 @@ func (s *server) renderTask() map[string]any {
 	}
 	if !st.Ended.IsZero() {
 		t["LastExecutionResult"] = map[string]any{
-			"StartTimeUtc": st.Started.UTC(), "EndTimeUtc": st.Ended.UTC(), "Status": "Completed",
+			"StartTimeUtc": st.Started.Add(-s.srv.Behind).UTC(), "EndTimeUtc": st.Ended.Add(-s.srv.Behind).UTC(), "Status": "Completed",
 			"Name": s.p.TaskName, "Key": "RefreshLibrary", "Id": s.p.TaskID,
 		}
 	}

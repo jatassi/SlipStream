@@ -70,6 +70,9 @@ type Server struct {
 	// Streamed are the files whose streams the server reports from the
 	// start.
 	Streamed []serverfake.Streamed
+	// Behind is how far the server's clock runs behind its callers', as
+	// its task times read.
+	Behind time.Duration
 }
 
 // User is one server user. The first administrator owns the watch data a
