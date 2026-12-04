@@ -17960,6 +17960,29 @@
         },
         "type": "object"
       },
+      "MediaserversChangeProblem": {
+        "additionalProperties": false,
+        "properties": {
+          "detail": {
+            "description": "The server's own message or the transport error",
+            "type": "string"
+          },
+          "reason": {
+            "enum": [
+              "unreachable",
+              "refused",
+              "other_server",
+              "unsupported",
+              "failed"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "type": "object"
+      },
       "MediaserversChangeView": {
         "additionalProperties": false,
         "properties": {
@@ -18010,6 +18033,10 @@
           "path": {
             "description": "The file's path in its root; empty for a whole library",
             "type": "string"
+          },
+          "problem": {
+            "$ref": "#/components/schemas/MediaserversChangeProblem",
+            "description": "Why the last attempt failed; absent once a step succeeds"
           },
           "result": {
             "description": "Set once sent",
@@ -18094,13 +18121,27 @@
             },
             "type": "array"
           },
+          "failing": {
+            "description": "The server's unsent changes whose last attempt failed, across every page",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
           "next": {
             "description": "The cursor of the next page; absent on the last",
             "type": "string"
+          },
+          "waiting": {
+            "description": "The server's unsent changes that aren't failing, across every page",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
           }
         },
         "required": [
-          "changes"
+          "changes",
+          "waiting",
+          "failing"
         ],
         "type": "object"
       },

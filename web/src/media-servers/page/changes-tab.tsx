@@ -1,7 +1,7 @@
 import { useSuspenseInfiniteQuery } from "@tanstack/react-query";
 
 import type {
-  MediaserversChangeView as Change,
+  MediaserversChanges as Changes,
   MediaserversServerView as Server,
 } from "../../api/gen/model";
 import { countWords } from "../../format";
@@ -9,18 +9,15 @@ import { Button } from "../../ui/button";
 import { Empty } from "../../ui/empty";
 import { List } from "../../ui/list";
 import { SignalLine } from "../../ui/signal-line";
-import { ChangeRow, standingOf } from "./change-row";
+import { ChangeRow } from "./change-row";
 import { changesQuery } from "./changes-query";
 
 const noun = { one: "change", many: "changes" };
 
 const are = (count: number) => (count === 1 ? "is" : "are");
 
-/** What the listed changes add up to: everything sent, some waiting, or some failing. */
-function Summary({ server, changes }: { server: Server; changes: readonly Change[] }) {
-  const standings = changes.map((change) => standingOf(change));
-  const failing = standings.filter((each) => each === "failing").length;
-  const waiting = standings.filter((each) => each === "waiting" || each === "sending").length;
+/** What every change of the server adds up to: everything sent, some waiting, or some failing. */
+function Summary({ server, counts: { failing, waiting } }: { server: Server; counts: Changes }) {
   if (failing > 0) {
     const more = waiting === 0 ? "" : ` ${waiting} more ${are(waiting)} waiting.`;
     return (
@@ -42,8 +39,9 @@ export function ChangesTab({ server }: { server: Server }) {
   const { data, hasNextPage, fetchNextPage, isFetchingNextPage } = useSuspenseInfiniteQuery(
     changesQuery(server.id),
   );
+  const [first] = data.pages;
   const changes = data.pages.flatMap((page) => page.changes);
-  if (changes.length === 0) {
+  if (first === undefined || changes.length === 0) {
     return (
       <Empty look="sheet">
         {`No changes yet. SlipStream sends ${server.name} a change each time a file in a mapped root is added, replaced, renamed or removed.`}
@@ -52,7 +50,7 @@ export function ChangesTab({ server }: { server: Server }) {
   }
   return (
     <div className="flex flex-col gap-4">
-      <Summary server={server} changes={changes} />
+      <Summary server={server} counts={first} />
       <List label={`Changes on ${server.name}`}>
         {changes.map((change) => (
           <ChangeRow key={change.id} change={change} />
