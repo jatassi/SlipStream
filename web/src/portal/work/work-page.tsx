@@ -13,20 +13,28 @@ import { keyOf, usePortalMine } from "../mine";
 import { MemberRequestRow } from "../request-row";
 import { RequestTray } from "../request-tray";
 import { RequestSheet } from "../sheet/request-sheet";
-import { actionOf, placeOf } from "../standing";
+import { type Action, actionOf, placeOf } from "../standing";
 import { About } from "./about";
 import { MemberHero } from "./hero";
 import { Seasons } from "./seasons";
 
-/** The caller's own Request for the Work, or the one they follow, linking to its page. */
-function YourRequest({ work }: { work: RequestsMemberWork }) {
+/** The Request the page is about for the caller: their own, the one they follow, or the one they can follow. */
+function YourRequest({ work, action }: { work: RequestsMemberWork; action: Action }) {
+  const offered = action.kind === "follow" ? action.id : null;
   const request =
-    work.requests.find(({ mine }) => mine) ?? work.requests.find(({ following }) => following);
+    work.requests.find(({ mine }) => mine) ??
+    work.requests.find(({ following }) => following) ??
+    work.requests.find(({ id }) => id === offered);
   if (request === undefined) {
     return null;
   }
+  const title = request.mine
+    ? "Your Request"
+    : request.following
+      ? "Request you follow"
+      : `Requested by ${request.requester ?? "Former Member"}`;
   return (
-    <RequestTray title="Your Request">
+    <RequestTray title={title}>
       <MemberRequestRow request={request} />
     </RequestTray>
   );
@@ -84,7 +92,7 @@ export function WorkPage({ work }: { work: RequestsMemberWork }) {
         />
         {work.overview !== "" && <Overview text={work.overview} />}
       </div>
-      <YourRequest work={work} />
+      <YourRequest work={work} action={action} />
       {!ctx.admin && <WhereToWatch />}
       {type.items !== "one" && <Seasons levels={work.levels} type={type} today={ctx.today} />}
       <About type={type} work={work} />

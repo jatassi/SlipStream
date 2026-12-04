@@ -159,7 +159,7 @@ test("Sam requests a movie in one tap and watches it reach Home, and Noor follow
         Request.parse((await world.api("GET", `/api/v1/requests/${samsRequest}`)).body).watchers,
     )
     .toBe(1);
-  await expect(noor.getByRole("region", { name: "Your Request" })).toBeVisible();
+  await expect(noor.getByRole("region", { name: "Request you follow" })).toBeVisible();
   await expect(noor.getByRole("button", { name: "Following" })).toHaveCount(1);
 
   await go(sam, "Home");

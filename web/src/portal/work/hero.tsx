@@ -93,11 +93,7 @@ function Lead({
     return <FollowButton id={action.id} look="primary" />;
   }
   if (action.kind === "following") {
-    return (
-      <Button look="primary" disabled>
-        Following
-      </Button>
-    );
+    return <FollowButton id={action.id} following />;
   }
   if (action.kind === "request-more") {
     return (
@@ -195,7 +191,7 @@ export function MemberHero({
         )}
       </div>
       {closed !== null && <p className="text-body text-text">{closed}</p>}
-      {asking.answer !== null && <AnswerLine answer={asking.answer} openIn={work.openIn} />}
+      {asking.answer?.news === true && <AnswerLine answer={asking.answer} openIn={work.openIn} />}
     </div>
   );
   return (
