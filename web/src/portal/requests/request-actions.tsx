@@ -103,7 +103,7 @@ export function Actions({
     return null;
   }
   return (
-    <div className="flex flex-wrap gap-2">
+    <>
       {follows && <FollowToggle request={request} reread={reread} />}
       {cancels && <CancelRequest request={request} reread={reread} />}
       {again && (
@@ -120,6 +120,6 @@ export function Actions({
           Request again
         </Button>
       )}
-    </div>
+    </>
   );
 }

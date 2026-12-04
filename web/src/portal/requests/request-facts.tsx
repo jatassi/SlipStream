@@ -12,6 +12,7 @@ import { type Status, StatusMark } from "../../ui/status-mark";
 import { Tray } from "../../ui/tray";
 
 const people = { one: "person", many: "people" } as const;
+const others = { one: "other", many: "others" } as const;
 
 const percent = ({ done, total }: { done: number; total: number }) =>
   total === 0 ? undefined : `${Math.floor((done / total) * 100)}%`;
@@ -60,6 +61,14 @@ export function Levels({
   );
 }
 
+/** Who follows the Request, the reader first when they do: "You", "You and 2 others", "3 people". */
+function followersWords({ following, watchers }: RequestsMemberRequest): string {
+  if (!following) {
+    return countWords(watchers, people);
+  }
+  return watchers === 1 ? "You" : `You and ${countWords(watchers - 1, others)}`;
+}
+
 export function RequestFacts({
   request,
   type,
@@ -70,16 +79,16 @@ export function RequestFacts({
   return (
     <Facts look="sheet">
       <Fact label="Requested by">{request.requester ?? "Former Member"}</Fact>
-      <Fact label="Requested on">
+      <Fact label="Requested">
         <RelativeTime at={request.madeAt} form="clock" />
       </Fact>
       {request.decidedAt !== null && (
-        <Fact label={request.stage === "denied" ? "Denied on" : "Approved on"}>
+        <Fact label={request.stage === "denied" ? "Denied" : "Approved"}>
           <RelativeTime at={request.decidedAt} form="clock" />
         </Fact>
       )}
       {request.availableAt !== null && (
-        <Fact label="Ready to watch on">
+        <Fact label="Ready to watch">
           <RelativeTime at={request.availableAt} form="clock" />
         </Fact>
       )}
@@ -88,9 +97,7 @@ export function RequestFacts({
           {request.future ? "Yes" : "No"}
         </Fact>
       )}
-      <Fact label="Followed by">
-        {request.watchers === 0 ? "Nobody" : countWords(request.watchers, people)}
-      </Fact>
+      {request.watchers > 0 && <Fact label="Followed by">{followersWords(request)}</Fact>}
       {request.note !== undefined && <Fact label="Note">{request.note}</Fact>}
     </Facts>
   );
