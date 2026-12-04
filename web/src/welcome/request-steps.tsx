@@ -148,7 +148,7 @@ export function RequestedStep({ next, ahead }: WelcomeStepProps) {
   return (
     <>
       <StepHead title={`You requested ${request.label}`} />
-      <MemberRequestRow request={request} />
+      <MemberRequestRow request={request} unlinked />
       {mailSetUp && <EmailSwitch />}
       <StepActions>
         <Button look="primary" onClick={next}>

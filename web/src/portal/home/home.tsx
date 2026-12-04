@@ -33,11 +33,7 @@ function YourRequests() {
   return (
     <Tray title="Your Requests" count={counts.inProgress + counts.pending}>
       {[...inProgress, ...pending].map((request) => (
-        <MemberRequestRow
-          key={request.id}
-          request={request}
-          href={`/portal/requests/${request.id}`}
-        />
+        <MemberRequestRow key={request.id} request={request} />
       ))}
     </Tray>
   );

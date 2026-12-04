@@ -1,6 +1,5 @@
 import { useSuspenseInfiniteQuery } from "@tanstack/react-query";
-import { Link, useRouter } from "@tanstack/react-router";
-import type { MouseEvent, ReactNode } from "react";
+import { Link } from "@tanstack/react-router";
 
 import { Button } from "../../ui/button";
 import { Empty } from "../../ui/empty";
@@ -8,28 +7,6 @@ import { NextOnScroll } from "../../ui/next-on-scroll";
 import { Tray } from "../../ui/tray";
 import { MemberRequestRow } from "../request-row";
 import { type RequestsParams, requestPages, requestView } from "./lists";
-
-const plainClick = (event: MouseEvent) =>
-  event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
-
-/**
- * Opens a row's link in the app rather than loading the page again. The
- * kit's row is an anchor whose open handler gets no event.
- */
-function InApp({ children }: { children: ReactNode }) {
-  const router = useRouter();
-  const open = (event: MouseEvent) => {
-    const href =
-      event.target instanceof Element ? event.target.closest("a")?.getAttribute("href") : null;
-    if (href === null || href === undefined || !plainClick(event)) {
-      return;
-    }
-    event.preventDefault();
-    void router.navigate({ href });
-  };
-  // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- every click it handles lands on an anchor, which keeps its own keyboard and role
-  return <div onClick={open}>{children}</div>;
-}
 
 /** One view's Requests in a tray, the next page on scroll or a retry row when it failed. */
 export function Rows({ params }: { params: RequestsParams }) {
@@ -58,18 +35,14 @@ export function Rows({ params }: { params: RequestsParams }) {
       <NextOnScroll onNext={next} />
     ));
   return (
-    <InApp>
+    <>
       <Tray title={requestView(params.view).label}>
         {rows.map((request) => (
-          <MemberRequestRow
-            key={request.id}
-            request={request}
-            href={`/portal/requests/${request.id}`}
-          />
+          <MemberRequestRow key={request.id} request={request} />
         ))}
       </Tray>
       {more}
-    </InApp>
+    </>
   );
 }
 

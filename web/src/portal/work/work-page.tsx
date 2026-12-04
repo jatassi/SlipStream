@@ -1,5 +1,5 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { Link, useRouter } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 
 import type { RequestsMemberWork } from "../../api/gen/model";
@@ -20,20 +20,15 @@ import { Seasons } from "./seasons";
 
 /** The caller's own Request for the Work, or the one they follow, linking to its page. */
 function YourRequest({ work }: { work: RequestsMemberWork }) {
-  const router = useRouter();
   const request =
     work.requests.find(({ mine }) => mine) ?? work.requests.find(({ following }) => following);
   if (request === undefined) {
     return null;
   }
-  const { href } = router.buildLocation({
-    to: "/portal/requests/$id",
-    params: { id: request.id },
-  });
   return (
     <Tray title="Your Request">
       <div className={flushInTray}>
-        <MemberRequestRow request={request} href={href} />
+        <MemberRequestRow request={request} />
       </div>
     </Tray>
   );

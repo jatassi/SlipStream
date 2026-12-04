@@ -1,3 +1,5 @@
+import { Link } from "@tanstack/react-router";
+
 import type { RequestsMemberRequest } from "../api/gen/model";
 import { posterArt } from "../ui/artwork";
 import { type Clock, useClock } from "../ui/clock";
@@ -51,18 +53,23 @@ function requestView(
 
 /**
  * A Member's Request in a row: what it requested, who and when, and its
- * stage walk from placeViews. A Member never approves or denies, so no
+ * stage walk from placeViews. The whole row opens the Request's page in the
+ * app unless it is `unlinked`. A Member never approves or denies, so no
  * decision copy is passed.
  */
 export function MemberRequestRow({
   request,
-  href,
-  onOpen,
+  unlinked = false,
 }: {
   request: RequestsMemberRequest;
-  href?: string;
-  onOpen?: () => void;
+  unlinked?: boolean;
 }) {
   const view = requestView(request, useMemberContext(), useClock());
-  return <RequestRow view={view} copy={{ denied: "Denied" }} href={href} onOpen={onOpen} />;
+  return (
+    <RequestRow
+      view={view}
+      copy={{ denied: "Denied" }}
+      link={unlinked ? undefined : <Link to="/portal/requests/$id" params={{ id: request.id }} />}
+    />
+  );
 }
