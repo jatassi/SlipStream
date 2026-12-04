@@ -328,6 +328,13 @@ func TestAStepKeyProofLivesUnderTheAdjustSignature(t *testing.T) {
 		if made := len(proofs) > 1 || len(proofs) == 1 && !proven; proven != c.proven || made != c.made {
 			t.Errorf("%s: adjust proof %t and make proof %t, want %t and %t", c.name, proven, made, c.proven, c.made)
 		}
+		v, err := w.c.NodeSettings(t.Context(), w.attic)
+		if err != nil {
+			t.Fatalf("%s: the Node's Converting section: %v", c.name, err)
+		}
+		if listed := slices.ContainsFunc(v.Proofs, func(p ProofView) bool { return p.Key == step }); listed != c.proven {
+			t.Errorf("%s: the Converting section lists the adjust proof %t, want %t", c.name, listed, c.proven)
+		}
 	}
 }
 
