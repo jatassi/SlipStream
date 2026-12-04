@@ -4,8 +4,11 @@ import (
 	"context"
 	"log/slog"
 	"net/netip"
+	"os"
+	"path/filepath"
 	"slices"
 	"testing"
+	"testing/fstest"
 	"time"
 
 	"github.com/jatassi/slipstream/fakes/events"
@@ -54,7 +57,7 @@ func newRouters(t *testing.T, origins []string) routers {
 }
 
 func (r routers) client(t *testing.T, origin string) *gateway.Client {
-	return &gateway.Client{Packets: loopback{}, HTTP: r.igd.From(t, origin), Timings: gateway.Timings{Exchange: 200 * time.Millisecond, SSDPWait: 200 * time.Millisecond}}
+	return &gateway.Client{Net: loopback{}, HTTP: r.igd.From(t, origin), Timings: gateway.Timings{Exchange: 200 * time.Millisecond, SSDPWait: 200 * time.Millisecond}}
 }
 
 func (r routers) netfacts(t *testing.T, origin string, local *storage.DB[storage.Local], node role.NodeID) *netfacts.Netfacts {
@@ -124,8 +127,8 @@ func (r routers) plant(t *testing.T, origin string, local *storage.DB[storage.Lo
 		granted, expires = time.Now().UnixMicro(), time.Now().Add(time.Hour).UnixMicro()
 	}
 	err := local.Write(t.Context(), func(ctx context.Context, tx *storage.Tx[storage.Local]) error {
-		_, err := tx.ExecContext(ctx, `INSERT INTO netfacts_mapping (port, protocol, method, gateway, external_port, nonce, asked_at, granted_at, expires_at)
-			VALUES (?, 'tcp', ?, ?, ?, ?, ?, ?, ?)`, mappedPort, method, r.udp.Sockets[origin].String(), mappedPort, nonce, time.Now().UnixMicro(), granted, expires)
+		_, err := tx.ExecContext(ctx, `INSERT INTO netfacts_mapping (family, addr, port, protocol, method, gateway, external_port, nonce, asked_at, granted_at, expires_at)
+			VALUES (4, zeroblob(16), ?, 'tcp', ?, ?, ?, ?, ?, ?, ?)`, mappedPort, method, r.udp.Sockets[origin].String(), mappedPort, nonce, time.Now().UnixMicro(), granted, expires)
 		return err
 	})
 	if err != nil {
@@ -201,30 +204,80 @@ func TestTheMapperConvergesFromEachCrashPoint(t *testing.T) {
 // The mapping table holds only the shapes the mapper writes.
 func TestTheMappingTableRefusesEachMisshapenRow(t *testing.T) {
 	local := storagetest.Local(t, netfacts.Schema())
+	const pinholeAddr = `x'20010db8000000000000000000000001'`
+	// v4 is an IPv4 row of cols, from port to refused, never retrying.
+	v4 := func(cols string) string { return "4, zeroblob(16), " + cols + ", NULL, 0, NULL" }
 	for _, c := range []struct {
 		name string
 		cols string
 		ok   bool
 	}{
-		{"an asking PCP row", `32400, 'tcp', 'pcp', 'r', 32400, x'000000000000000000000000', 1, NULL, NULL, NULL`, true},
-		{"a permanent UPnP grant", `8484, 'tcp', 'upnp', 'r', 443, NULL, 1, 2, NULL, NULL`, true},
-		{"a refused NAT-PMP row", `9000, 'tcp', 'nat-pmp', 'r', 9000, NULL, 1, NULL, NULL, 'not-authorized'`, true},
-		{"port 0", `0, 'tcp', 'upnp', 'r', 1, NULL, 1, NULL, NULL, NULL`, false},
-		{"UDP", `1, 'udp', 'upnp', 'r', 1, NULL, 1, NULL, NULL, NULL`, false},
-		{"an unknown method", `2, 'tcp', 'igd', 'r', 1, NULL, 1, NULL, NULL, NULL`, false},
-		{"external port 70000", `3, 'tcp', 'upnp', 'r', 70000, NULL, 1, NULL, NULL, NULL`, false},
-		{"a short nonce", `4, 'tcp', 'pcp', 'r', 4, x'00', 1, NULL, NULL, NULL`, false},
-		{"PCP with no nonce", `5, 'tcp', 'pcp', 'r', 5, NULL, 1, NULL, NULL, NULL`, false},
-		{"an expiry with no grant", `6, 'tcp', 'upnp', 'r', 6, NULL, 1, NULL, 3, NULL`, false},
-		{"a grant and a refusal", `7, 'tcp', 'upnp', 'r', 7, NULL, 1, 2, 3, 'refused'`, false},
-		{"an unknown refusal", `8, 'tcp', 'upnp', 'r', 8, NULL, 1, NULL, NULL, 'busy'`, false},
+		{"an asking PCP row", v4(`32400, 'tcp', 'pcp', 'r', 32400, x'000000000000000000000000', 1, NULL, NULL, NULL`), true},
+		{"a permanent UPnP grant", v4(`8484, 'tcp', 'upnp', 'r', 443, NULL, 1, 2, NULL, NULL`), true},
+		{"a refused NAT-PMP row", v4(`9000, 'tcp', 'nat-pmp', 'r', 9000, NULL, 1, NULL, NULL, 'not-authorized'`), true},
+		{"a granted IGDv2 pinhole", `6, ` + pinholeAddr + `, 32400, 'tcp', 'igd2-pinhole', 'r', 32400, NULL, 1, 2, 3, NULL, 7, 0, NULL`, true},
+		{"a PCP pinhole asking again", `6, ` + pinholeAddr + `, 8096, 'tcp', 'pcp', 'r', 8096, x'000000000000000000000000', 1, NULL, NULL, NULL, NULL, 1, 5`, true},
+		{"port 0", v4(`0, 'tcp', 'upnp', 'r', 1, NULL, 1, NULL, NULL, NULL`), false},
+		{"UDP", v4(`1, 'udp', 'upnp', 'r', 1, NULL, 1, NULL, NULL, NULL`), false},
+		{"an unknown method", v4(`2, 'tcp', 'igd', 'r', 1, NULL, 1, NULL, NULL, NULL`), false},
+		{"external port 70000", v4(`3, 'tcp', 'upnp', 'r', 70000, NULL, 1, NULL, NULL, NULL`), false},
+		{"a short nonce", v4(`4, 'tcp', 'pcp', 'r', 4, x'00', 1, NULL, NULL, NULL`), false},
+		{"PCP with no nonce", v4(`5, 'tcp', 'pcp', 'r', 5, NULL, 1, NULL, NULL, NULL`), false},
+		{"an expiry with no grant", v4(`6, 'tcp', 'upnp', 'r', 6, NULL, 1, NULL, 3, NULL`), false},
+		{"a grant and a refusal", v4(`7, 'tcp', 'upnp', 'r', 7, NULL, 1, 2, 3, 'refused'`), false},
+		{"an unknown refusal", v4(`8, 'tcp', 'upnp', 'r', 8, NULL, 1, NULL, NULL, 'busy'`), false},
+		{"an IPv4 row with an address", `4, ` + pinholeAddr + `, 10, 'tcp', 'upnp', 'r', 10, NULL, 1, NULL, NULL, NULL, NULL, 0, NULL`, false},
+		{"an IGDv2 pinhole of family 4", v4(`11, 'tcp', 'igd2-pinhole', 'r', 11, NULL, 1, NULL, NULL, NULL`), false},
+		{"a pinhole on another external port", `6, ` + pinholeAddr + `, 12, 'tcp', 'igd2-pinhole', 'r', 13, NULL, 1, NULL, NULL, NULL, NULL, 0, NULL`, false},
+		{"a retry with no tries", `4, zeroblob(16), 14, 'tcp', 'upnp', 'r', 14, NULL, 1, NULL, NULL, NULL, NULL, 0, 5`, false},
 	} {
 		err := local.Write(t.Context(), func(ctx context.Context, tx *storage.Tx[storage.Local]) error {
-			_, err := tx.ExecContext(ctx, `INSERT INTO netfacts_mapping (port, protocol, method, gateway, external_port, nonce, asked_at, granted_at, expires_at, refused) VALUES (`+c.cols+`)`)
+			_, err := tx.ExecContext(ctx, `INSERT INTO netfacts_mapping (family, addr, port, protocol, method, gateway, external_port, nonce,
+				asked_at, granted_at, expires_at, refused, unique_id, tries, retry_at) VALUES (`+c.cols+`)`)
 			return err
 		})
 		if (err == nil) != c.ok {
 			t.Errorf("%s: inserted %v, want ok %t", c.name, err, c.ok)
 		}
+	}
+}
+
+// A mapping held before pinholes is still held after the upgrade, as an
+// IPv4 mapping.
+func TestAMappingFromBeforePinholesIsStillHeld(t *testing.T) {
+	path := filepath.Join(t.TempDir(), storage.LocalFile)
+	v1, err := os.ReadFile("schema/00001_netfacts.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	open := func(schema storage.Schema[storage.Local]) *storage.DB[storage.Local] {
+		db, err := storage.OpenLocal(t.Context(), path, []storage.Schema[storage.Local]{schema}, storage.DefaultTimings(), slog.New(slog.DiscardHandler))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return db
+	}
+	before := open(storage.NewSchema[storage.Local]("netfacts", fstest.MapFS{"schema/00001_netfacts.sql": {Data: v1}}))
+	err = before.Write(t.Context(), func(ctx context.Context, tx *storage.Tx[storage.Local]) error {
+		_, err := tx.ExecContext(ctx, `INSERT INTO netfacts_mapping (port, protocol, method, gateway, external_port, asked_at, granted_at)
+			VALUES (8484, 'tcp', 'upnp', '192.168.1.1:5351', 443, 1, 2)`)
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := before.Close(); err != nil {
+		t.Fatal(err)
+	}
+	local := open(netfacts.Schema())
+	t.Cleanup(func() { _ = local.Close() })
+	n := netfacts.New(netfacts.Config{Local: local, Env: env(), Timings: timings(), Log: slog.New(slog.DiscardHandler)})
+	f, err := n.Facts(t.Context(), nil, 0, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []netmodel.Mapping{{Protocol: netmodel.MapUPnP, External: 443, Internal: 8484}}
+	if !slices.Equal(f.Mappings, want) {
+		t.Errorf("after the upgrade the Node holds %+v, want %+v", f.Mappings, want)
 	}
 }

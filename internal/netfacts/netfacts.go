@@ -63,7 +63,7 @@ type pass struct {
 }
 
 func New(cfg Config) *Netfacts {
-	client := &gateway.Client{Packets: cfg.Env.Packets, HTTP: cfg.HTTP, Timings: gateway.Timings{Exchange: cfg.Timings.Gateway, SSDPWait: cfg.Timings.SSDPWait}}
+	client := &gateway.Client{Net: cfg.Env.Net, HTTP: cfg.HTTP, Timings: gateway.Timings{Exchange: cfg.Timings.Gateway, SSDPWait: cfg.Timings.SSDPWait}}
 	return &Netfacts{
 		cfg:     cfg,
 		gateway: client,

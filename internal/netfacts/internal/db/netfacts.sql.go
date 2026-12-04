@@ -12,14 +12,20 @@ import (
 )
 
 const askMapping = `-- name: AskMapping :exec
-INSERT INTO netfacts_mapping (port, protocol, method, gateway, external_port, nonce, asked_at)
-VALUES (?, 'tcp', ?, ?, ?, ?, ?)
-ON CONFLICT (port, protocol) DO UPDATE SET
+INSERT INTO netfacts_mapping (family, addr, port, protocol, method, gateway, external_port, nonce, asked_at)
+VALUES (?1, ?2, ?3, 'tcp', ?4, ?5, ?6, ?7, ?8)
+ON CONFLICT (family, addr, port, protocol) DO UPDATE SET
     method = excluded.method, gateway = excluded.gateway, external_port = excluded.external_port,
-    nonce = excluded.nonce, asked_at = excluded.asked_at, granted_at = NULL, expires_at = NULL, refused = NULL
+    nonce = excluded.nonce, asked_at = excluded.asked_at, granted_at = NULL, expires_at = NULL, refused = NULL,
+    external_addr = NULL,
+    unique_id = CASE WHEN excluded.method = 'igd2-pinhole' THEN netfacts_mapping.unique_id END,
+    tries = CASE WHEN netfacts_mapping.retry_at IS NULL THEN 0 ELSE netfacts_mapping.tries END,
+    retry_at = NULL
 `
 
 type AskMappingParams struct {
+	Family       int64
+	Addr         []byte
 	Port         int64
 	Method       string
 	Gateway      string
@@ -30,6 +36,8 @@ type AskMappingParams struct {
 
 func (q *Queries) AskMapping(ctx context.Context, arg AskMappingParams) error {
 	_, err := q.db.ExecContext(ctx, askMapping,
+		arg.Family,
+		arg.Addr,
 		arg.Port,
 		arg.Method,
 		arg.Gateway,
@@ -41,31 +49,22 @@ func (q *Queries) AskMapping(ctx context.Context, arg AskMappingParams) error {
 }
 
 const deleteMapping = `-- name: DeleteMapping :exec
-DELETE FROM netfacts_mapping WHERE port = ? AND protocol = 'tcp'
+DELETE FROM netfacts_mapping WHERE family = ?1 AND addr = ?2 AND port = ?3 AND protocol = 'tcp'
 `
 
-func (q *Queries) DeleteMapping(ctx context.Context, port int64) error {
-	_, err := q.db.ExecContext(ctx, deleteMapping, port)
-	return err
+type DeleteMappingParams struct {
+	Family int64
+	Addr   []byte
+	Port   int64
 }
 
-const grantMapping = `-- name: GrantMapping :exec
-UPDATE netfacts_mapping SET granted_at = ?, expires_at = ?, refused = NULL WHERE port = ? AND protocol = 'tcp'
-`
-
-type GrantMappingParams struct {
-	GrantedAt storage.Time
-	ExpiresAt storage.Time
-	Port      int64
-}
-
-func (q *Queries) GrantMapping(ctx context.Context, arg GrantMappingParams) error {
-	_, err := q.db.ExecContext(ctx, grantMapping, arg.GrantedAt, arg.ExpiresAt, arg.Port)
+func (q *Queries) DeleteMapping(ctx context.Context, arg DeleteMappingParams) error {
+	_, err := q.db.ExecContext(ctx, deleteMapping, arg.Family, arg.Addr, arg.Port)
 	return err
 }
 
 const listMappings = `-- name: ListMappings :many
-SELECT port, protocol, method, gateway, external_port, nonce, asked_at, granted_at, expires_at, refused FROM netfacts_mapping ORDER BY port, protocol
+SELECT family, addr, port, protocol, method, gateway, external_port, external_addr, nonce, unique_id, asked_at, granted_at, expires_at, refused, tries, retry_at FROM netfacts_mapping ORDER BY family, addr, port, protocol
 `
 
 func (q *Queries) ListMappings(ctx context.Context) ([]NetfactsMapping, error) {
@@ -78,16 +77,22 @@ func (q *Queries) ListMappings(ctx context.Context) ([]NetfactsMapping, error) {
 	for rows.Next() {
 		var i NetfactsMapping
 		if err := rows.Scan(
+			&i.Family,
+			&i.Addr,
 			&i.Port,
 			&i.Protocol,
 			&i.Method,
 			&i.Gateway,
 			&i.ExternalPort,
+			&i.ExternalAddr,
 			&i.Nonce,
+			&i.UniqueID,
 			&i.AskedAt,
 			&i.GrantedAt,
 			&i.ExpiresAt,
 			&i.Refused,
+			&i.Tries,
+			&i.RetryAt,
 		); err != nil {
 			return nil, err
 		}
@@ -102,16 +107,37 @@ func (q *Queries) ListMappings(ctx context.Context) ([]NetfactsMapping, error) {
 	return items, nil
 }
 
-const refuseMapping = `-- name: RefuseMapping :exec
-UPDATE netfacts_mapping SET refused = ?, granted_at = NULL, expires_at = NULL WHERE port = ? AND protocol = 'tcp'
+const settleMapping = `-- name: SettleMapping :exec
+UPDATE netfacts_mapping SET granted_at = ?1, expires_at = ?2, external_addr = ?3,
+    unique_id = ?4, refused = ?5, tries = ?6, retry_at = ?7
+WHERE family = ?8 AND addr = ?9 AND port = ?10 AND protocol = 'tcp'
 `
 
-type RefuseMappingParams struct {
-	Refused *string
-	Port    int64
+type SettleMappingParams struct {
+	GrantedAt    storage.Time
+	ExpiresAt    storage.Time
+	ExternalAddr []byte
+	UniqueID     *int64
+	Refused      *string
+	Tries        int64
+	RetryAt      storage.Time
+	Family       int64
+	Addr         []byte
+	Port         int64
 }
 
-func (q *Queries) RefuseMapping(ctx context.Context, arg RefuseMappingParams) error {
-	_, err := q.db.ExecContext(ctx, refuseMapping, arg.Refused, arg.Port)
+func (q *Queries) SettleMapping(ctx context.Context, arg SettleMappingParams) error {
+	_, err := q.db.ExecContext(ctx, settleMapping,
+		arg.GrantedAt,
+		arg.ExpiresAt,
+		arg.ExternalAddr,
+		arg.UniqueID,
+		arg.Refused,
+		arg.Tries,
+		arg.RetryAt,
+		arg.Family,
+		arg.Addr,
+		arg.Port,
+	)
 	return err
 }

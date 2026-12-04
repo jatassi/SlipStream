@@ -42,7 +42,7 @@ func world() scenario.Scenario {
 
 type loopback struct{}
 
-func (loopback) DialUDP(_ context.Context, raddr netip.AddrPort) (*net.UDPConn, error) {
+func (loopback) DialUDP(_ context.Context, raddr netip.AddrPort) (net.Conn, error) {
 	c, err := net.DialUDP("udp", nil, net.UDPAddrFromAddrPort(raddr))
 	if err != nil {
 		return nil, fmt.Errorf("open a UDP socket to %s: %w", raddr, err)
@@ -50,10 +50,26 @@ func (loopback) DialUDP(_ context.Context, raddr netip.AddrPort) (*net.UDPConn, 
 	return c, nil
 }
 
-func (loopback) ListenUDP(_ context.Context, local netip.AddrPort) (*net.UDPConn, error) {
+func (loopback) DialUDPFrom(_ context.Context, local netip.Addr, raddr netip.AddrPort) (net.Conn, error) {
+	c, err := net.DialUDP("udp", net.UDPAddrFromAddrPort(netip.AddrPortFrom(local, 0)), net.UDPAddrFromAddrPort(raddr))
+	if err != nil {
+		return nil, fmt.Errorf("open a UDP socket from %s to %s: %w", local, raddr, err)
+	}
+	return c, nil
+}
+
+func (loopback) ListenUDP(_ context.Context, local netip.AddrPort) (net.PacketConn, error) {
 	c, err := net.ListenUDP("udp", net.UDPAddrFromAddrPort(local))
 	if err != nil {
 		return nil, fmt.Errorf("open a UDP socket on %s: %w", local, err)
+	}
+	return c, nil
+}
+
+func (loopback) DialTCPFrom(ctx context.Context, local netip.Addr, raddr netip.AddrPort) (net.Conn, error) {
+	c, err := (&net.Dialer{LocalAddr: net.TCPAddrFromAddrPort(netip.AddrPortFrom(local, 0))}).DialContext(ctx, "tcp", raddr.String())
+	if err != nil {
+		return nil, fmt.Errorf("connect to %s from %s: %w", raddr, local, err)
 	}
 	return c, nil
 }
@@ -87,7 +103,7 @@ func TestReadLearnsEachRouterAndWritesNothing(t *testing.T) {
 		{"box", netmodel.Gateway{Protocols: netmodel.Protocols{PCP: yes, NATPMP: yes, UPnP: yes}}},
 		{"seedbox", netmodel.Gateway{Protocols: netmodel.Protocols{PCP: no, NATPMP: no, UPnP: no}}},
 	} {
-		client := &gateway.Client{Packets: loopback{}, HTTP: igd.From(t, c.origin), Timings: gateway.Timings{Exchange: 200 * time.Millisecond, SSDPWait: 200 * time.Millisecond}}
+		client := &gateway.Client{Net: loopback{}, HTTP: igd.From(t, c.origin), Timings: gateway.Timings{Exchange: 200 * time.Millisecond, SSDPWait: 200 * time.Millisecond}}
 		got, err := client.Read(t.Context(), gateway.At(udp.Sockets[c.origin], netip.MustParseAddr("192.168.1.20")), []uint16{32400, 8484})
 		if err != nil || !reflect.DeepEqual(got, c.want) {
 			t.Errorf("%s's router reads %+v, %v; want %+v", c.origin, got, err, c.want)
@@ -140,7 +156,7 @@ func TestMapAndUnmapOnEachRouter(t *testing.T) {
 		{origin: "seedbox", method: netmodel.MapPCP, refused: netmodel.OtherPort},
 		{origin: "pc", method: netmodel.MapPCP, silent: true},
 	} {
-		client := &gateway.Client{Packets: loopback{}, HTTP: igd.From(t, c.origin), Timings: gateway.Timings{Exchange: 200 * time.Millisecond, SSDPWait: 200 * time.Millisecond}}
+		client := &gateway.Client{Net: loopback{}, HTTP: igd.From(t, c.origin), Timings: gateway.Timings{Exchange: 200 * time.Millisecond, SSDPWait: 200 * time.Millisecond}}
 		gw, err := client.Toward(t.Context(), udp.Sockets[c.origin], true)
 		if err != nil {
 			t.Fatal(err)

@@ -25,17 +25,13 @@ type Env struct {
 	// interface, or on any active one when egress is empty. A reader that
 	// can't tell answers PolicyUnknown, never Allows.
 	Firewall func(ctx context.Context, egress string, qs []Query) ([]netmodel.Rule, error)
-	Packets  PacketNet
+	Net      gateway.Net
 	// Lookup is the OS resolver, used when the resolver entry is empty.
 	Lookup func(ctx context.Context, host string) ([]netip.Addr, error)
 	// Self is SlipStream's own listeners, their families read from the
 	// sockets themselves, since [::] shows neither.
 	Self func() []netmodel.Listener
 }
-
-// PacketNet opens UDP sockets: connected ones for STUN, PCP, NAT-PMP and
-// DNS, and unconnected ones for SSDP's multicast search.
-type PacketNet = gateway.Packets
 
 type Route struct {
 	Iface string
@@ -50,9 +46,9 @@ type Query struct {
 	Family netmodel.Family
 }
 
-// OS is this machine's readers, with packets for its sockets. The Node
+// OS is this machine's readers, with its sockets opened by osNet. The Node
 // sets Self once its listeners are bound.
-func OS(packets PacketNet) Env {
+func OS(osNet gateway.Net) Env {
 	return Env{
 		Interfaces: host.Interfaces,
 		Route: func(ctx context.Context, local netip.Addr) (Route, error) {
@@ -67,7 +63,7 @@ func OS(packets PacketNet) Env {
 			}
 			return host.Firewall(ctx, egress, asks)
 		},
-		Packets: packets,
+		Net: osNet,
 		Lookup: func(ctx context.Context, name string) ([]netip.Addr, error) {
 			return net.DefaultResolver.LookupNetIP(ctx, "ip", name)
 		},

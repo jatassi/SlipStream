@@ -46,6 +46,10 @@ type mapper struct {
 	at func(ctx context.Context, gw netip.AddrPort) (gateway.Target, error)
 }
 
+// noAddr is an IPv4 mapping's address in its row, which only a pinhole's
+// names.
+var noAddr = make([]byte, 16)
+
 var methods = map[netmodel.MapProtocol]string{netmodel.MapPCP: "pcp", netmodel.MapNATPMP: "nat-pmp", netmodel.MapUPnP: "upnp"}
 
 var refusals = map[netmodel.MapRefusal]string{netmodel.OtherPort: "other-port", netmodel.NotAuthorized: "not-authorized", netmodel.NoAnswer: "refused"}
@@ -185,7 +189,7 @@ func (m *mapper) ask(ctx context.Context, gw gateway.Target, a gateway.Ask) erro
 	}
 	err := m.local.Write(ctx, func(ctx context.Context, tx *storage.Tx[storage.Local]) error {
 		return db.New(tx).AskMapping(ctx, db.AskMappingParams{
-			Port: int64(a.Internal), Method: methods[a.Method], Gateway: gw.PCP.String(), ExternalPort: int64(a.External),
+			Family: int64(netmodel.IPv4), Addr: noAddr, Port: int64(a.Internal), Method: methods[a.Method], Gateway: gw.PCP.String(), ExternalPort: int64(a.External),
 			Nonce: nonce, AskedAt: storage.FromTime(time.Now()),
 		})
 	})
@@ -196,12 +200,14 @@ func (m *mapper) ask(ctx context.Context, gw gateway.Target, a gateway.Ask) erro
 	if err != nil {
 		return fmt.Errorf("map port %d: %w", a.External, err)
 	}
+	settled := db.SettleMappingParams{Family: int64(netmodel.IPv4), Addr: noAddr, Port: int64(a.Internal)}
+	if got.Refused != netmodel.RefusedNone {
+		settled.Refused = new(refusals[got.Refused])
+	} else {
+		settled.GrantedAt, settled.ExpiresAt = storage.FromTime(time.Now()), storage.FromTime(got.Expires)
+	}
 	return m.local.Write(ctx, func(ctx context.Context, tx *storage.Tx[storage.Local]) error {
-		q := db.New(tx)
-		if got.Refused != netmodel.RefusedNone {
-			return q.RefuseMapping(ctx, db.RefuseMappingParams{Refused: new(refusals[got.Refused]), Port: int64(a.Internal)})
-		}
-		return q.GrantMapping(ctx, db.GrantMappingParams{GrantedAt: storage.FromTime(time.Now()), ExpiresAt: storage.FromTime(got.Expires), Port: int64(a.Internal)})
+		return db.New(tx).SettleMapping(ctx, settled)
 	})
 }
 
@@ -224,7 +230,7 @@ func (m *mapper) drop(ctx context.Context, row db.NetfactsMapping) error {
 		}
 	}
 	return m.local.Write(ctx, func(ctx context.Context, tx *storage.Tx[storage.Local]) error {
-		return db.New(tx).DeleteMapping(ctx, row.Port)
+		return db.New(tx).DeleteMapping(ctx, db.DeleteMappingParams{Family: row.Family, Addr: row.Addr, Port: row.Port})
 	})
 }
 

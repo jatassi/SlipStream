@@ -9,14 +9,20 @@ import (
 )
 
 type NetfactsMapping struct {
+	Family       int64
+	Addr         []byte
 	Port         int64
 	Protocol     string
 	Method       string
 	Gateway      string
 	ExternalPort int64
+	ExternalAddr []byte
 	Nonce        []byte
+	UniqueID     *int64
 	AskedAt      storage.Time
 	GrantedAt    storage.Time
 	ExpiresAt    storage.Time
 	Refused      *string
+	Tries        int64
+	RetryAt      storage.Time
 }

@@ -66,7 +66,7 @@ func (n *Netfacts) stunAddr(ctx context.Context, server string) (netip.AddrPort,
 // bind sends one Binding request to at and answers the mapped address,
 // the socket's local address, and why there is no answer.
 func (n *Netfacts) bind(ctx context.Context, at netip.AddrPort) (netip.AddrPort, netip.Addr, netmodel.STUNError) {
-	conn, err := n.cfg.Env.Packets.DialUDP(ctx, at)
+	conn, err := n.cfg.Env.Net.DialUDP(ctx, at)
 	if err != nil {
 		return netip.AddrPort{}, netip.Addr{}, netmodel.STUNNoAnswer
 	}

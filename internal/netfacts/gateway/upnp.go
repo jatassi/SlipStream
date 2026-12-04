@@ -115,29 +115,8 @@ func forward(external uint16, args map[string]string) netmodel.Forward {
 // from the router whose ST is an IGD type, nil when none comes.
 func (c *Client) search(ctx context.Context, gw Target) (*url.URL, error) {
 	msg := []byte("M-SEARCH * HTTP/1.1\r\nHOST: 239.255.255.250:1900\r\nMAN: \"ssdp:discover\"\r\nMX: 1\r\nST: " + igdDevice + "\r\n\r\n")
-	wait := c.Timings.Exchange
-	var conn *net.UDPConn
-	var err error
-	if gw.Unicast {
-		conn, err = c.Packets.DialUDP(ctx, gw.SSDP)
-	} else {
-		wait = c.Timings.SSDPWait
-		conn, err = c.Packets.ListenUDP(ctx, netip.AddrPortFrom(gw.Local, 0))
-	}
-	if err != nil {
-		return nil, fmt.Errorf("open a socket for SSDP: %w", err)
-	}
-	defer func() { _ = conn.Close() }()
-	if gw.Unicast {
-		_, err = conn.Write(msg)
-	} else {
-		_, err = conn.WriteToUDPAddrPort(msg, gw.SSDP)
-	}
-	if err != nil {
-		return nil, nil
-	}
 	var location *url.URL
-	readFrom(conn, gw.PCP.Addr(), time.Now().Add(wait), func(p []byte) bool {
+	keep := func(p []byte) bool {
 		res, err := http.ReadResponse(bufio.NewReader(bytes.NewReader(p)), nil)
 		if err != nil {
 			return false
@@ -149,7 +128,28 @@ func (c *Client) search(ctx context.Context, gw Target) (*url.URL, error) {
 		}
 		location = u
 		return true
-	})
+	}
+	if gw.Unicast {
+		conn, err := c.Net.DialUDP(ctx, gw.SSDP)
+		if err != nil {
+			return nil, fmt.Errorf("open a socket for SSDP: %w", err)
+		}
+		defer func() { _ = conn.Close() }()
+		if _, err := conn.Write(msg); err != nil {
+			return nil, nil
+		}
+		readConnected(conn, time.Now().Add(c.Timings.Exchange), keep)
+		return location, nil
+	}
+	conn, err := c.Net.ListenUDP(ctx, netip.AddrPortFrom(gw.Local, 0))
+	if err != nil {
+		return nil, fmt.Errorf("open a socket for SSDP: %w", err)
+	}
+	defer func() { _ = conn.Close() }()
+	if _, err := conn.WriteTo(msg, net.UDPAddrFromAddrPort(gw.SSDP)); err != nil {
+		return nil, nil
+	}
+	readFrom(conn, gw.PCP.Addr(), time.Now().Add(c.Timings.SSDPWait), keep)
 	return location, nil
 }
 
