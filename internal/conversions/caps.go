@@ -12,6 +12,7 @@ import (
 	"github.com/jatassi/slipstream/internal/converting/pipeline"
 	"github.com/jatassi/slipstream/internal/encode"
 	cv1 "github.com/jatassi/slipstream/internal/pb/slipstream/converting/v1"
+	"github.com/jatassi/slipstream/internal/release"
 	"github.com/jatassi/slipstream/internal/storage"
 )
 
@@ -25,13 +26,18 @@ const (
 	nameCap      = 128
 	maxTries     = 8
 	maxVolume    = int64(1) << 60
+	// maxLanguages, languageCap and maxCommentary cap what an adjustment
+	// says it dropped.
+	maxLanguages  = 32
+	languageCap   = 16
+	maxCommentary = 64
 )
 
 var errRefused = errors.New("the report is outside its caps")
 
 // eventOf is a holder's report as an event, refused when it names no
-// Conversion, carries no result or an output past its cap. An unknown
-// fault code reads as crash.
+// Conversion, carries no result, or an output or a did past its caps. An
+// unknown fault code reads as crash.
 func eventOf(r *cv1.Result) (Event, error) {
 	id, err := storage.UUIDFromBytes(r.GetConversionId())
 	if err != nil {
@@ -55,19 +61,69 @@ func eventOf(r *cv1.Result) (Event, error) {
 			return Event{}, fmt.Errorf("%w: an output of %d bytes", errRefused, b)
 		}
 		ev.On, ev.Bytes = Exited, b
+		if d := res.Exited.GetDid(); d != nil {
+			did, err := didOf(d)
+			if err != nil {
+				return Event{}, err
+			}
+			ev.Did = &did
+		}
 	case *cv1.Result_Fault:
 		code := Code(res.Fault.GetCode())
 		if _, ok := faults[code]; !ok {
 			code = CodeCrash
 		}
 		ev.On, ev.Code, ev.Tail = Fault, code, capTail(res.Fault.GetTail())
-		if faults[code].Class == PutBackClass {
+		if code == CodeDiskFull {
 			ev.On, ev.Code = DiskFull, ""
 		}
 	default:
 		return Event{}, fmt.Errorf("%w: no result", errRefused)
 	}
 	return ev, nil
+}
+
+// didOf is what an adjustment reports it did, refused past its caps: a
+// container SlipStream makes, at most maxLanguages short languages and
+// maxCommentary commentaries dropped, and known adds and reasons, each
+// once.
+func didOf(d *cv1.Did) (encode.Did, error) {
+	out := encode.Did{
+		Container: encode.Container(d.GetContainer()), ContainerChanged: d.GetContainerChanged(),
+		DroppedLanguages: []release.Language{}, Added: []encode.AddKind{}, Stays: []encode.Stay{},
+		DolbyVision: d.GetDolbyVision(),
+	}
+	if out.Container != encode.MKV && out.Container != encode.MP4 {
+		return encode.Did{}, fmt.Errorf("%w: a container %q", errRefused, capName(d.GetContainer()))
+	}
+	if len(d.GetDroppedLanguages()) > maxLanguages || d.GetDroppedCommentary() > maxCommentary {
+		return encode.Did{}, fmt.Errorf("%w: %d languages and %d commentaries dropped", errRefused, len(d.GetDroppedLanguages()), d.GetDroppedCommentary())
+	}
+	out.DroppedCommentary = int(d.GetDroppedCommentary())
+	for _, l := range d.GetDroppedLanguages() {
+		if len(l) > languageCap || slices.Contains(out.DroppedLanguages, release.Language(l)) {
+			return encode.Did{}, fmt.Errorf("%w: a dropped language %q", errRefused, capName(l))
+		}
+		out.DroppedLanguages = append(out.DroppedLanguages, release.Language(l))
+	}
+	var err error
+	if out.Added, err = known(d.GetAdded(), []encode.AddKind{encode.AddStereo, encode.AddAC3}); err != nil {
+		return encode.Did{}, err
+	}
+	out.Stays, err = known(d.GetStays(), []encode.Stay{encode.StayTrueHD, encode.StayDTS, encode.StayPictureSubtitles, encode.StayDolbyVision7, encode.StayAttachments})
+	return out, err
+}
+
+// known is vs as of, refused when one isn't in of or comes twice.
+func known[T ~string](vs []string, of []T) ([]T, error) {
+	out := []T{}
+	for _, v := range vs {
+		if !slices.Contains(of, T(v)) || slices.Contains(out, T(v)) {
+			return nil, fmt.Errorf("%w: %q", errRefused, capName(v))
+		}
+		out = append(out, T(v))
+	}
+	return out, nil
 }
 
 // capTail is the last 2 KiB of s, as valid UTF-8.

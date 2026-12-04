@@ -1,8 +1,9 @@
 package conversions
 
 // The fault codes a Conversion ends an attempt with. The holder reports
-// the run's codes, the Transfers the copies', the root-side check
-// short_output, streams and refused, and placement container_audio.
+// the run's codes, dv_unconvertible and seed_gone, the Transfers the
+// copies', the root-side check short_output, streams, refused and
+// dv_lost, and placement container_audio.
 const (
 	CodeEncoder        Code = "encoder"
 	CodeFilter         Code = "filter"
@@ -17,6 +18,13 @@ const (
 	CodeContainerAudio Code = "container_audio"
 	CodeRefused        Code = "refused"
 	CodeDiskFull       Code = "disk_full"
+	// CodeDVLost is an adjusted file without the Dolby Vision it should
+	// carry.
+	CodeDVLost Code = "dv_lost"
+	// CodeDVUnconvertible is a Profile 7 source dovi_tool can't convert.
+	CodeDVUnconvertible Code = "dv_unconvertible"
+	// CodeSeedGone is a seeding original gone before the run read it.
+	CodeSeedGone Code = "seed_gone"
 )
 
 // FaultRule is what a code costs: its Class, and whether the Node loses
@@ -31,7 +39,8 @@ var faults = map[Code]FaultRule{
 	CodeStalled: {RunClass, true}, CodeShortOutput: {RunClass, true}, CodeStreams: {RunClass, true},
 	CodeCopyFailed: {RunClass, false}, CodeReturnFailed: {RunClass, false},
 	CodeUnreadable: {SourceClass, false}, CodeContainerAudio: {SourceClass, false}, CodeRefused: {SourceClass, false},
-	CodeDiskFull: {PutBackClass, false},
+	CodeDVLost: {SourceClass, false}, CodeDVUnconvertible: {SourceClass, false},
+	CodeDiskFull: {PutBackClass, false}, CodeSeedGone: {PutBackClass, false},
 }
 
 // outcomeOf is the attempt outcome a run fault closes it with.

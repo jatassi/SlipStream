@@ -59,8 +59,9 @@ func (s Seam) Cells(ctx context.Context, r storage.Reader[storage.Library], ws w
 	return out, nil
 }
 
-// Holding is c-<id>-<n>.<ext> and its .part for each unfinished
-// Conversion writing into a root's holding folder.
+// Holding is c-<id>-<n>.<ext>, c-<id>-<n> for an adjustment, and its
+// .part for each unfinished Conversion writing into a root's holding
+// folder.
 func (Seam) Holding(ctx context.Context, r storage.Reader[storage.Library]) (map[roots.ID]map[string]bool, error) {
 	rows, err := db.New(r).ListHolding(ctx)
 	if err != nil || len(rows) == 0 {
@@ -72,14 +73,15 @@ func (Seam) Holding(ctx context.Context, r storage.Reader[storage.Library]) (map
 	}
 	out := map[roots.ID]map[string]bool{}
 	for _, row := range rows {
-		t := goals[row.TargetID]
-		if t.Conversion == nil {
+		tid := row.TargetID
+		a, ok := aimIn(goals, Row{Action: Action(row.Action), Target: &tid})
+		if !ok {
 			continue
 		}
 		if out[row.RootID] == nil {
 			out[row.RootID] = map[string]bool{}
 		}
-		name := holdingRel(row.ID, int(row.Attempt), string(t.Conversion.Settings.Container)).String()
+		name := holdingRel(row.ID, int(row.Attempt), a.ext()).String()
 		out[row.RootID][name], out[row.RootID][name+".part"] = true, true
 	}
 	return out, nil
