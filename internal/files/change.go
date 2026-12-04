@@ -73,7 +73,10 @@ const ImpactRows = 500
 // Admin agreed to delete, ConfirmedSubtitles how many subtitles,
 // ConfirmedMade how many files to make and ConfirmedRemake how many to
 // make again: a save past any of them is an *ImpactChangedError. Remake
-// is the Works whose files a Target's save makes again.
+// is the Works whose files a Target's save makes again. Also, when set,
+// writes the caller's own rows in the Write once the Change applies, so
+// they commit with it and a Preview rolls them back. Its error fails the
+// save.
 type Mode struct {
 	Unwanted           Unwanted
 	Preview            bool
@@ -82,6 +85,7 @@ type Mode struct {
 	ConfirmedMade      *int
 	ConfirmedRemake    *int
 	Remake             []works.WorkID
+	Also               func(ctx context.Context, tx *storage.Tx[storage.Library]) error
 }
 
 // ImpactChangedError is a save that would delete more files or more
@@ -159,6 +163,9 @@ func (f *Files) Change(ctx context.Context, _ identity.Admin, c targets.Change, 
 	err := f.cfg.Library.Write(ctx, func(ctx context.Context, tx *storage.Tx[file]) error {
 		var err error
 		impact, touched, err = f.change(ctx, tx, c, m)
+		if err == nil && m.Also != nil {
+			err = m.Also(ctx, tx)
+		}
 		switch {
 		case err != nil:
 			return err

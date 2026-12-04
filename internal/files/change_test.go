@@ -242,6 +242,45 @@ func TestAPreviewChangesNothingAndItsImpactIsTheSaves(t *testing.T) {
 	}
 }
 
+func TestWhatAChangesCallerWritesAlsoCommitsWithItAndRollsBackWithAPreview(t *testing.T) {
+	s := shelved(t)
+	reorder := holding(s.both, s.web, s.hd)
+	makeBothDefault := func(ctx context.Context, tx *storage.Tx[storage.Library]) error {
+		_, err := targets.MakeDefaultIn(ctx, tx, s.both)
+		return err
+	}
+	isDefault := func() bool {
+		p, err := s.targets.GetProfile(t.Context(), admin, s.both)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return p.Default
+	}
+	before := s.snapshot(t, s.svc, s.tree.ID)
+
+	refused := errors.New("refused")
+	if _, err := s.svc.Change(t.Context(), admin, reorder, files.Mode{Unwanted: files.Delete, Also: func(ctx context.Context, tx *storage.Tx[storage.Library]) error {
+		if err := makeBothDefault(ctx, tx); err != nil {
+			return err
+		}
+		return refused
+	}}); !errors.Is(err, refused) {
+		t.Fatalf("a save whose Also fails = %v, want its error", err)
+	}
+	if _, err := s.svc.Change(t.Context(), admin, reorder, files.Mode{Unwanted: files.Delete, Preview: true, Also: makeBothDefault}); err != nil {
+		t.Fatal(err)
+	}
+	s.settle(t, s.svc)
+	if after := s.snapshot(t, s.svc, s.tree.ID); after != before || isDefault() {
+		t.Fatalf("a failed save and a preview left\n%s\nand Both default %t, want\n%s\nand Both not default", after, isDefault(), before)
+	}
+
+	s.change(t, s.svc, reorder, files.Mode{Unwanted: files.Delete, Also: makeBothDefault})
+	if s.snapshot(t, s.svc, s.tree.ID) == before || !isDefault() {
+		t.Fatal("a save left the Profile's order or not its Also's write, want both")
+	}
+}
+
 func TestMovingAWorkToAnotherProfileRefillsItAndDeletingAProfileMovesItsWorks(t *testing.T) {
 	s := shelved(t)
 	bluray := s.target(t, "Bluray", []release.Quality{release.Bluray1080p})
