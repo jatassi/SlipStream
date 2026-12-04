@@ -8,7 +8,7 @@ import { Button } from "../../ui/button";
 import { Section } from "../../ui/section";
 import { Overview } from "../../works/page/overview";
 import { closedWords, typeOf, useMemberContext } from "../context";
-import { keyOf, usePortalMine } from "../mine";
+import { type MineIndex, keyOf, usePortalMine } from "../mine";
 // oxlint-disable-next-line import/max-dependencies -- the page lays out the hero, Your Request, Where to watch, the levels, About and the sheet
 import { MemberRequestRow } from "../request-row";
 import { RequestTray } from "../request-tray";
@@ -18,10 +18,24 @@ import { About } from "./about";
 import { MemberHero } from "./hero";
 import { Seasons } from "./seasons";
 
-/** The Request the page is about for the caller: their own, the one they follow, or the one they can follow. */
-function YourRequest({ work, action }: { work: RequestsMemberWork; action: Action }) {
+/**
+ * The Request the page is about for the caller: their own or the one they
+ * follow, from the live lists the hero's action reads and then the Work
+ * read, which a Work the library doesn't hold never reads again, else the
+ * one they can follow.
+ */
+function YourRequest({
+  work,
+  action,
+  index,
+}: {
+  work: RequestsMemberWork;
+  action: Action;
+  index: MineIndex;
+}) {
   const offered = action.kind === "follow" ? action.id : null;
   const request =
+    index.get(keyOf(work.contentType, work.key)) ??
     work.requests.find(({ mine }) => mine) ??
     work.requests.find(({ following }) => following) ??
     work.requests.find(({ id }) => id === offered);
@@ -92,7 +106,7 @@ export function WorkPage({ work }: { work: RequestsMemberWork }) {
         />
         {work.overview !== "" && <Overview text={work.overview} />}
       </div>
-      <YourRequest work={work} action={action} />
+      <YourRequest work={work} action={action} index={index} />
       {!ctx.admin && <WhereToWatch />}
       {type.items !== "one" && <Seasons levels={work.levels} type={type} today={ctx.today} />}
       <About type={type} work={work} />

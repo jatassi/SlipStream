@@ -193,8 +193,8 @@ test("Lin requests single episodes and a special through the sheet, and with Req
     levels: [],
     items: ["100101", "100131"],
   });
-  await lin.keyboard.press("Escape");
   await expect(sheet).toBeHidden();
+  await expect(lin.getByRole("region", { name: "Your Request" })).toBeVisible();
 
   await world.api("PUT", "/api/v1/requests/settings", { values: { "requests.open": false } });
   await search(lin, starfall);
