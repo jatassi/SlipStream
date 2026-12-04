@@ -1,27 +1,16 @@
 import { useId } from "react";
 
-import type {
-  NotificationsConnection as Connection,
-  NotificationsEvent as Event,
-  NotificationsProvider as Provider,
-} from "../api/gen/model";
 import type { Clock } from "../ui/clock";
 import { SignalLine } from "../ui/signal-line";
+import type { ConnectionScope, SavedConnection } from "./connection-scope";
 import { EditConnectionButton } from "./connection-sheet";
 import { DeleteConnectionButton } from "./delete-connection";
-import type { NodeChoice } from "./provider-field";
-import { givenUpNote, labelOf, providerOf, statusLine } from "./words";
-
-type Choices = {
-  providers: readonly Provider[];
-  events: readonly Event[];
-  nodes: readonly NodeChoice[];
-};
+import { givenUpNote, providerOf, statusLine } from "./words";
 
 const rowLook =
   "relative flex flex-col gap-2 px-4 py-3 not-first:before:absolute not-first:before:inset-x-0 not-first:before:top-0 not-first:before:h-px not-first:before:bg-line phone:not-first:before:left-4";
 
-function StatusWords({ connection, clock }: { connection: Connection; clock: Clock }) {
+function StatusWords({ connection, clock }: { connection: SavedConnection; clock: Clock }) {
   const { level, text } = statusLine(connection, clock);
   return level === "off" ? (
     <p className="text-muted">{text}</p>
@@ -31,13 +20,17 @@ function StatusWords({ connection, clock }: { connection: Connection; clock: Clo
 }
 
 /** A connection's row: its name and provider, whether it is sending, then Edit and Delete. */
-function ConnectionRow({
+function ConnectionRow<S extends SavedConnection>({
+  scope,
   connection,
   clock,
-  ...choices
-}: Choices & { connection: Connection; clock: Clock }) {
+}: {
+  scope: ConnectionScope<S>;
+  connection: S;
+  clock: Clock;
+}) {
   const nameId = useId();
-  const provider = providerOf(choices.providers, connection.provider);
+  const provider = providerOf(scope.providers, connection.provider);
   const note = givenUpNote(connection, provider);
   return (
     <li aria-labelledby={nameId} className={rowLook}>
@@ -50,28 +43,31 @@ function ConnectionRow({
       <StatusWords connection={connection} clock={clock} />
       {note !== undefined && <p className="text-muted">{note}</p>}
       <div className="flex flex-wrap items-center gap-2">
-        <EditConnectionButton
-          connection={connection}
-          provider={provider}
-          events={choices.events}
-          nodes={choices.nodes}
+        <EditConnectionButton scope={scope} saved={connection} provider={provider} />
+        <DeleteConnectionButton
+          scope={scope}
+          label={scope.label(provider, connection.name)}
+          id={connection.id}
         />
-        <DeleteConnectionButton label={labelOf(provider, connection)} id={connection.id} />
       </div>
     </li>
   );
 }
 
 /** Every connection, by name. */
-export function ConnectionList({
+export function ConnectionList<S extends SavedConnection>({
+  scope,
   connections,
   clock,
-  ...choices
-}: Choices & { connections: readonly Connection[]; clock: Clock }) {
+}: {
+  scope: ConnectionScope<S>;
+  connections: readonly S[];
+  clock: Clock;
+}) {
   return (
     <ul aria-label="Notification connections" className="rounded-card bg-lift-content">
       {connections.map((connection) => (
-        <ConnectionRow key={connection.id} connection={connection} clock={clock} {...choices} />
+        <ConnectionRow key={connection.id} scope={scope} connection={connection} clock={clock} />
       ))}
     </ul>
   );

@@ -19,8 +19,7 @@ export const providerOf = (providers: readonly Provider[], id: string): Provider
 };
 
 /** A connection as every sentence names it: "Discord 'Family'". */
-export const labelOf = (provider: Provider, connection: Connection): string =>
-  `${provider.label} '${connection.name}'`;
+export const labelOf = (provider: Provider, name: string): string => `${provider.label} '${name}'`;
 
 function onWords(connections: readonly Connection[]): string {
   const on = connections.filter(({ status }) => status.shown !== "off").length;
@@ -62,7 +61,7 @@ export function sectionSentence(
   }
   const troubles = connections.flatMap((connection) => {
     const words = troubleWords(
-      labelOf(providerOf(providers, connection.provider), connection),
+      labelOf(providerOf(providers, connection.provider), connection.name),
       connection,
       clock,
     );
@@ -99,7 +98,7 @@ const lines: {
 
 /** A connection's row line: when it last sent, or why it isn't sending and what to do. */
 export function statusLine(
-  connection: Connection,
+  connection: Pick<Connection, "status">,
   clock: Clock,
 ): { level: StatusLevel; text: string } {
   const line = lines[connection.status.shown];
@@ -107,7 +106,10 @@ export function statusLine(
 }
 
 /** How many messages weren't sent since the connection was last saved or tested, when any. */
-export function givenUpNote(connection: Connection, provider: Provider): string | undefined {
+export function givenUpNote(
+  connection: Pick<Connection, "status">,
+  provider: Provider,
+): string | undefined {
   const count = connection.status.givenUp;
   if (count === 0) {
     return undefined;
