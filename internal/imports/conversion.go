@@ -128,6 +128,8 @@ func (im *Imports) followConversion(ctx context.Context, tx *storage.Tx[file], i
 			r.Placed, r.File = true, f.FileID
 		case f.Outcome == Declined && f.Reason.Code == ByAdmin:
 			r.Declined = true
+		case f.Outcome == FailedOut && f.Reason.Code == RootChanged:
+			r.RootChanged = true
 		}
 	}
 	fol, err := im.cfg.Conversions.Follow(ctx, tx, *imp.Conversion, r)
