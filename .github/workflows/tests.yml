@@ -190,11 +190,17 @@ jobs:
           run-id: ${{ matrix.timings }}
           github-token: ${{ github.token }}
           path: .timings
-      # A Linux release leaves mkvmerge to the distro's mkvtoolnix, so the
-      # runner installs it for the real-tools Dolby Vision Profile 7 rows.
+      # SlipStream ships no mkvmerge: a Node uses an installed MKVToolNix, so
+      # each runner installs it where a user would for the real-tools rows.
       - name: Install MKVToolNix
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends mkvtoolnix
+      - name: Install MKVToolNix
+        if: runner.os == 'macOS'
+        run: brew install --cask mkvtoolnix-app
+      - name: Install MKVToolNix
+        if: runner.os == 'Windows'
+        run: choco install mkvtoolnix -y --no-progress
       # On CI the tier first adds the addresses its tests listen on.
       - name: Run Go tests
         run: go run ./cmd/release test -tier go -shard "$SHARD" -filter "$FILTER" -repeat "$REPEAT" -timings .timings -record "$RUNNER_TEMP/timings/${{ matrix.target }}-go-${{ matrix.shard }}.json" -failures "$RUNNER_TEMP/failures/${{ matrix.target }}-go-${{ matrix.shard }}.json"
@@ -406,11 +412,17 @@ jobs:
           go run ./cmd/release build
           eval "$(go run ./cmd/release deps env)"
           go build -o dist/ ./cmd/fakeworld ./cmd/release
-      # A Linux release leaves mkvmerge to the distro's mkvtoolnix, so the
-      # runner installs it for the real-tools Dolby Vision Profile 7 rows.
+      # SlipStream ships no mkvmerge: a Node uses an installed MKVToolNix, so
+      # each runner installs it where a user would for the real-tools rows.
       - name: Install MKVToolNix
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends mkvtoolnix
+      - name: Install MKVToolNix
+        if: runner.os == 'macOS'
+        run: brew install --cask mkvtoolnix-app
+      - name: Install MKVToolNix
+        if: runner.os == 'Windows'
+        run: choco install mkvtoolnix -y --no-progress
       # On CI the tier readies the runner for its worlds first.
       - name: Run platform tests
         run: '"dist/release$EXE" test -tier platform -failures "$RUNNER_TEMP/failures/${{ matrix.target }}-platform.json"'
