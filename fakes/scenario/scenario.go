@@ -87,6 +87,21 @@ type Scenario struct {
 	// its own, with 9.0.1 on fake-releasefeed signed by the harness key;
 	// nil runs the binary under test as it is.
 	Updates *Updates `yaml:"updates,omitempty"`
+	// Trash is what fake-trash serves as TRaSH Guides' master; nil serves
+	// snapshot a.
+	Trash *Trash `yaml:"trash,omitempty"`
+}
+
+// Trash picks fake-trash's snapshot: a is the pin every release bundles,
+// b the pin with arr-sync's scripted edits.
+type Trash struct {
+	Snapshot string `jsonschema:"required,enum=a,enum=b" yaml:"snapshot"`
+}
+
+func (t Trash) check(add func(format string, args ...any)) {
+	if t.Snapshot != "a" && t.Snapshot != "b" {
+		add("trash snapshot %q is not a or b", t.Snapshot)
+	}
 }
 
 // Updates is how 9.0.1's manifest misbehaves.
@@ -276,6 +291,9 @@ func (s Scenario) Validate() error {
 	s.checkPlayers(add)
 	checkFaults(add, s.Faults)
 	s.checkUpdates(add)
+	if s.Trash != nil {
+		s.Trash.check(add)
+	}
 	if problems != nil {
 		return errors.New(strings.Join(problems, "\n"))
 	}

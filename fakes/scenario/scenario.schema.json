@@ -1940,6 +1940,16 @@
           },
           "additionalProperties": false,
           "type": "object"
+        },
+        "trash": {
+          "properties": {
+            "request": {
+              "type": "string",
+              "pattern": "^[-+]?(0|(([0-9]+(\\.[0-9]*)?|\\.[0-9]+)(ns|us|µs|μs|ms|s|m|h))+)$"
+            }
+          },
+          "additionalProperties": false,
+          "type": "object"
         }
       },
       "additionalProperties": false,
@@ -4385,6 +4395,22 @@
       },
       "additionalProperties": false,
       "type": "object"
+    },
+    "trash": {
+      "properties": {
+        "snapshot": {
+          "type": "string",
+          "enum": [
+            "a",
+            "b"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "snapshot"
+      ]
     }
   },
   "additionalProperties": false,
