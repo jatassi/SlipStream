@@ -1,4 +1,4 @@
-import { useRouter } from "@tanstack/react-router";
+import { Link, useRouter } from "@tanstack/react-router";
 
 import type { SettingField as Field, SettingLimitField } from "../api/gen/model";
 import {
@@ -22,6 +22,7 @@ const keys = {
   delayedAfter: "requests.delayedAfter",
   longestGap: "requests.longestGap",
   searches: "requests.searches",
+  readyWait: "requests.readyWait",
 } as const;
 
 function switchOn(settings: readonly Field[], key: string): boolean {
@@ -66,9 +67,16 @@ function RequestsSection() {
           {rows([keys.open])}
           {limits.map((field) => row(field))}
         </SettingGroup>
+        <Link
+          to="/settings/$section"
+          params={{ section: "notifications" }}
+          className="self-start text-text underline"
+        >
+          Notifications for new Requests
+        </Link>
         <Details fields>
           <div className="mt-2 flex w-full flex-col gap-4">
-            <SettingGroup>{rows([keys.delayedAfter, keys.longestGap, keys.searches])}</SettingGroup>
+            <SettingGroup>{rows([keys.delayedAfter, keys.longestGap, keys.searches, keys.readyWait])}</SettingGroup>
           </div>
         </Details>
       </div>
