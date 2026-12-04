@@ -1,6 +1,7 @@
 package health_test
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"log/slog"
@@ -163,6 +164,8 @@ type world struct {
 	sink    *sink
 	changed *publisher
 
+	log *slog.Logger
+
 	mu     sync.Mutex
 	names  map[role.NodeID]string
 	roster chan struct{}
@@ -197,6 +200,7 @@ func newWorld(t *testing.T) *world {
 		changed: &publisher{},
 		names:   map[role.NodeID]string{media: "Media server"},
 		roster:  make(chan struct{}),
+		log:     slog.New(slog.DiscardHandler),
 	}
 	w.nodes.check = func(health.Key) []health.Unreached { return nil }
 	return w
@@ -232,7 +236,7 @@ func (w *world) open(t *testing.T) *health.Health {
 		Transitions: w.sink.take,
 		Zone:        func() *time.Location { return time.UTC },
 		Timings:     health.DefaultTimings(),
-		Log:         slog.New(slog.DiscardHandler),
+		Log:         w.log,
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -359,6 +363,22 @@ func TestAFailingSourceLeavesItsRows(t *testing.T) {
 			t.Fatalf("transitions %v, want raised then cleared once the source answers", got)
 		}
 	})
+}
+
+func TestARunEndedByItsContextLogsNoError(t *testing.T) {
+	w := newWorld(t)
+	var logged bytes.Buffer
+	w.log = slog.New(slog.NewTextHandler(&logged, &slog.HandlerOptions{Level: slog.LevelError}))
+	w.nodes.set(health.Answer{}, context.Canceled)
+	h := w.open(t)
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	if err := h.Run(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if logged.Len() != 0 {
+		t.Fatalf("a Run whose context ended logged %q, want nothing", logged.String())
+	}
 }
 
 func TestAFailedAnswerIsAskedAgainAfterTheRetry(t *testing.T) {
