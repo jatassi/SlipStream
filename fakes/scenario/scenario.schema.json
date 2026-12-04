@@ -1839,6 +1839,9 @@
             },
             "renew_fraction": {
               "type": "number"
+            },
+            "pinhole_tries": {
+              "type": "integer"
             }
           },
           "additionalProperties": false,

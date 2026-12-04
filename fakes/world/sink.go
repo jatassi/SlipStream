@@ -94,6 +94,7 @@ func (s *sink) quiet() netfacts.Endpoints {
 	return netfacts.Endpoints{
 		STUN:          endpoint.Optional{},
 		Gateway:       udp,
+		Gateway6:      udp,
 		Resolver:      endpoint.Optional{endpoint.MustParseHostPort(s.dns.LocalAddr().String())},
 		OutsideDialer: endpoint.Optional{endpoint.MustParseHostPort(s.tcp.Addr().String())},
 	}
