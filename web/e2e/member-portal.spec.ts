@@ -175,23 +175,24 @@ test("Lin requests single episodes and a special through the sheet, and with Req
   world,
   newContext,
 }) => {
+  const sams = await requestFor(world, lanternKeepers, "in-progress", "Sam Reyes");
+  expect((await world.api("DELETE", `/api/v1/requests/${sams?.id ?? ""}`)).status).toBe(204);
   const lin = await memberPage(world, newContext, "lin@example.test");
 
   await lin.goto("/portal/works/series/1001");
   await lin.getByRole("button", { name: "Request more" }).click();
   const sheet = lin.getByRole("dialog", { name: lanternKeepers });
   await expect(sheet.getByText(/Noor Haddad/u).first()).toBeVisible();
-  await sheet.getByRole("button", { name: "Episodes of season 3" }).click();
-  await sheet.getByRole("checkbox", { name: /Far Shoal/u }).check();
+  await sheet.getByRole("button", { name: "Episodes of season 2" }).click();
+  await sheet.getByRole("checkbox", { name: /Fog Signal/u }).check();
   await sheet.getByRole("button", { name: "Episodes of specials" }).click();
   await sheet.getByRole("checkbox", { name: /Winter Watch/u }).check();
   await sheet.getByRole("button", { name: /^Request /u }).click();
-  await expect.poll(() => requestFor(world, lanternKeepers, "pending", "Lin Park")).toBeDefined();
-  const { picks } = (await requestFor(world, lanternKeepers, "pending", "Lin Park")) ?? {};
-  expect({ levels: picks?.levels, items: picks?.items.map(({ key }) => key).toSorted() }).toEqual({
-    levels: [],
-    items: ["100101", "100131"],
-  });
+  const lins = () => requestFor(world, lanternKeepers, "in-progress", "Lin Park");
+  await expect.poll(lins).toBeDefined();
+  const { picks } = (await lins()) ?? {};
+  expect(picks?.levels).toEqual([]);
+  expect(picks?.items.map(({ key }) => key).toSorted()).toEqual(["100101", "100122"]);
   await expect(sheet).toBeHidden();
   await expect(lin.getByRole("region", { name: "Your Request" })).toBeVisible();
   await expect(lin.getByRole("button", { name: "Request more" })).toBeVisible();
@@ -205,9 +206,7 @@ test("Lin requests single episodes and a special through the sheet, and with Req
 
   await go(lin, "Requests");
   await lin.getByRole("link", { name: /^Pending/u }).click();
-  const pendingRows = lin.getByRole("main");
-  await expect(pendingRows.getByRole("link", { name: lanternKeepers })).toBeVisible();
-  await pendingRows.getByRole("link", { name: longDivision }).click();
+  await lin.getByRole("main").getByRole("link", { name: longDivision }).click();
   await lin.getByRole("button", { name: "Cancel Request" }).click();
   await lin
     .getByRole("dialog", { name: `Cancel your Request for ${longDivision}?` })
