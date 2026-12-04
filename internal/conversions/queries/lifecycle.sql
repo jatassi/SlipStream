@@ -70,7 +70,8 @@ UPDATE conversions_proof SET speed = @speed
 WHERE node_id = @node_id AND shape = @shape AND class = @class AND proven_at IS NOT NULL;
 
 -- name: DeleteProofsBesides :exec
-DELETE FROM conversions_proof WHERE node_id = @node_id AND signature <> @signature;
+DELETE FROM conversions_proof
+WHERE node_id = @node_id AND signature <> CASE class WHEN 'any' THEN @adjust_signature ELSE @signature END;
 
 -- name: DeleteFinishedBefore :execrows
 DELETE FROM conversions_conversion WHERE id IN (

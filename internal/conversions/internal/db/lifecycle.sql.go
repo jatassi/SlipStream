@@ -136,16 +136,18 @@ func (q *Queries) DeleteFinishedBefore(ctx context.Context, arg DeleteFinishedBe
 }
 
 const deleteProofsBesides = `-- name: DeleteProofsBesides :exec
-DELETE FROM conversions_proof WHERE node_id = ?1 AND signature <> ?2
+DELETE FROM conversions_proof
+WHERE node_id = ?1 AND signature <> CASE class WHEN 'any' THEN ?2 ELSE ?3 END
 `
 
 type DeleteProofsBesidesParams struct {
-	NodeID    role.NodeID
-	Signature string
+	NodeID          role.NodeID
+	AdjustSignature string
+	Signature       string
 }
 
 func (q *Queries) DeleteProofsBesides(ctx context.Context, arg DeleteProofsBesidesParams) error {
-	_, err := q.db.ExecContext(ctx, deleteProofsBesides, arg.NodeID, arg.Signature)
+	_, err := q.db.ExecContext(ctx, deleteProofsBesides, arg.NodeID, arg.AdjustSignature, arg.Signature)
 	return err
 }
 

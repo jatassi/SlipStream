@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/jatassi/slipstream/internal/conversions/internal/db"
+	"github.com/jatassi/slipstream/internal/conversions/internal/plan"
 	"github.com/jatassi/slipstream/internal/converting"
 	"github.com/jatassi/slipstream/internal/encode"
 	"github.com/jatassi/slipstream/internal/history/entry/entrytest"
@@ -230,7 +231,7 @@ func TestAMoveHoldsAQueuedConversionUntilItSwitches(t *testing.T) {
 // a Node with none measured, and a make row of its source waits on it.
 func TestTheSnapshotReadsAnAdjustmentsJob(t *testing.T) {
 	dv7 := surround
-	dv7.Video.DolbyVision = &media.DolbyVision{Profile: 7, Compatibility: 6}
+	dv7.DolbyVision = &media.DolbyVision{Profile: 7, Compatibility: 6}
 	convert := stereo()
 	convert.DV7To81 = true
 	cases := []struct {
@@ -278,6 +279,55 @@ func TestTheSnapshotReadsAnAdjustmentsJob(t *testing.T) {
 				t.Errorf("the make row's job waits on %v at rate %v, want %v and the pixel model", m.After, m.Rate, adj.ID)
 			}
 		})
+	}
+}
+
+// TestAStepKeyProofLivesUnderTheAdjustSignature: a change of the make
+// signature keeps an adjust proof the Node still reports, and a change of
+// the adjust signature takes it.
+func TestAStepKeyProofLivesUnderTheAdjustSignature(t *testing.T) {
+	sigC, sigD := strings.Repeat("c", 64), strings.Repeat("d", 64)
+	step := encode.Key{Step: encode.StepAdjust, Class: encode.ClassAny}
+	w := newController(t)
+	w.hold(w.attic)
+	w.proveAt(t, w.attic, sigA, true)
+	w.write(t, func(ctx context.Context, tx *storage.Tx[storage.Library]) error {
+		shape, class := step.Stored()
+		speed := 1.0
+		return db.New(tx).UpsertProof(ctx, db.UpsertProofParams{NodeID: w.attic, Signature: sigC, Shape: shape, Class: class,
+			Path: "copy", Speed: &speed, ProvenAt: storage.FromTime(w.now)})
+	})
+	for _, c := range []struct {
+		name         string
+		sig, adjust  string
+		proven, made bool
+	}{
+		{"both as stored", sigA, sigC, true, true},
+		{"a new make signature", sigB, sigC, true, false},
+		{"a new adjust signature", sigB, sigD, false, false},
+	} {
+		f := &cv1.Facts{Signature: c.sig, AdjustSignature: c.adjust, Scratch: &cv1.Volume{Id: "v", Free: 1 << 50, Total: 1 << 50}}
+		if _, err := w.c.observe(t.Context(), w.attic, f); err != nil {
+			t.Fatal(err)
+		}
+		w.mu.Lock()
+		w.facts[w.attic] = f
+		w.mu.Unlock()
+		var proofs map[encode.Key]plan.Proof
+		err := w.lib.Read(t.Context(), func(ctx context.Context, r storage.Reader[storage.Library]) error {
+			s, err := w.c.snapshot(ctx, r, w.roster())
+			if err == nil {
+				proofs = s.Nodes[0].Proofs
+			}
+			return err
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, proven := proofs[step]
+		if made := len(proofs) > 1 || len(proofs) == 1 && !proven; proven != c.proven || made != c.made {
+			t.Errorf("%s: adjust proof %t and make proof %t, want %t and %t", c.name, proven, made, c.proven, c.made)
+		}
 	}
 }
 

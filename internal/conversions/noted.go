@@ -62,21 +62,27 @@ func (c *Conversions) followFacts(ctx context.Context) {
 // differs from the last one, true when it did.
 func (c *Conversions) observe(ctx context.Context, node role.NodeID, f *cv1.Facts) (bool, error) {
 	sig, ok := signatureOf(f.GetSignature())
+	adjust, _ := signatureOf(f.GetAdjustSignature())
+	now := signatures{convert: sig, adjust: adjust}
 	c.rec.mu.Lock()
-	same := c.rec.signed[node] == sig
-	c.rec.signed[node] = sig
+	same := c.rec.signed[node] == now
+	c.rec.signed[node] = now
 	c.rec.mu.Unlock()
 	if !ok || same {
 		return false, nil
 	}
-	return true, c.replaceProofs(ctx, node, sig)
+	return true, c.replaceProofs(ctx, node, now)
 }
 
-// replaceProofs deletes every proof of node under another signature, in
-// one Write, so the keys its Conversions need read Untested.
-func (c *Conversions) replaceProofs(ctx context.Context, node role.NodeID, sig converting.Signature) error {
+// signatures is what a Node's proofs are under: a step key's under adjust,
+// every other under convert.
+type signatures struct{ convert, adjust converting.Signature }
+
+// replaceProofs deletes every proof of node under a signature it no longer
+// reports, in one Write, so the keys its Conversions need read Untested.
+func (c *Conversions) replaceProofs(ctx context.Context, node role.NodeID, sig signatures) error {
 	err := c.cfg.Library.Write(ctx, func(ctx context.Context, tx *storage.Tx[storage.Library]) error {
-		return db.New(tx).DeleteProofsBesides(ctx, db.DeleteProofsBesidesParams{NodeID: node, Signature: string(sig)})
+		return db.New(tx).DeleteProofsBesides(ctx, db.DeleteProofsBesidesParams{NodeID: node, Signature: string(sig.convert), AdjustSignature: string(sig.adjust)})
 	})
 	if err != nil {
 		return fmt.Errorf("delete the Node's older proofs: %w", err)
