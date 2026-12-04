@@ -204,7 +204,7 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 
 ================================================================================
-@jatassi/kit 0.2.19 (npm package)
+@jatassi/kit 0.2.20 (npm package)
 License: MIT
 Targets: linux-amd64, linux-arm64, windows-amd64, darwin-arm64
 
