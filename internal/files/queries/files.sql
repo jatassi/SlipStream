@@ -81,6 +81,9 @@ VALUES (sqlc.arg(file_id), sqlc.arg(target_id), sqlc.arg(item_id), sqlc.arg(edit
 -- name: DeleteFill :exec
 DELETE FROM files_fill WHERE item_id = sqlc.arg(item_id) AND edition = sqlc.arg(edition) AND target_id = sqlc.arg(target_id);
 
+-- name: DeleteFillsOfTargets :exec
+DELETE FROM files_fill WHERE target_id IN (sqlc.slice(target_ids));
+
 -- name: ListFillsOfWorks :many
 SELECT files_fill.* FROM files_fill
 JOIN files_file ON files_file.id = files_fill.file_id

@@ -696,9 +696,44 @@ _In UI_: The refusal's own sentence. Never "Refusal".
 _Avoid_: Rejection, block
 
 **TRaSH Guides**:
-The community guide whose Custom Formats, scores, quality sizes and naming SlipStream imports and keeps tracking.
-_In UI_: "TRaSH Guides".
-_Avoid_: TRaSH profile (for a Target), Recyclarr
+The community guide to which releases to download. Its quality profiles become Targets, with the Custom Formats they score, and SlipStream keeps them and its naming templates up to date as the guide changes.
+_In UI_: "TRaSH Guides". A quality profile is "quality profile", never a "TRaSH profile" or a bare "profile".
+_Avoid_: TRaSH profile (for a Target), Recyclarr, import (which is the Import of video files)
+
+**TRaSH tracking**:
+The link between a Custom Format, Target or naming template and the TRaSH Guides thing it came from, which lets a check compare the two field by field and update what nobody edited here.
+_In UI_: "From TRaSH Guides".
+_Avoid_: Sync, managed, linked
+
+**Base**:
+TRaSH Guides' value of a tracked field as last applied here. A check compares it with the live value and TRaSH Guides' new value to tell an edit here from a change upstream.
+_In UI_: none.
+_Avoid_: Original, upstream value
+
+**Changed here**:
+A tracked field whose live value differs from its Base because the Admin edited it, so updates from TRaSH Guides leave it alone.
+_In UI_: "Changed here".
+_Avoid_: Override, customised, modified
+
+**Tracking conflict**:
+A tracked field changed both here and in TRaSH Guides since its Base, which waits for the Admin to keep theirs or use TRaSH Guides'.
+_In UI_: "Conflict", with the hover "TRaSH Guides changed this after you edited it. Choose which value to keep."
+_Avoid_: Merge conflict, clash
+
+**Score set**:
+TRaSH Guides' scores for one kind of setup, such as German or anime, which a quality profile names to score its Custom Formats.
+_In UI_: "Score set", with the hover "TRaSH Guides' scores for one kind of setup, such as German or anime."
+_Avoid_: Score profile, trash_scores
+
+**Custom Format group**:
+A set of Custom Formats TRaSH Guides offers together for some quality profiles, such as HDR formats or streaming services, with the ones it picks by default. Some formats come with the group, and the others are picked one at a time.
+_In UI_: "Custom Format group".
+_Avoid_: CF group, optional formats
+
+**TRaSH snapshot**:
+TRaSH Guides' data at one commit, as bundled with a release or fetched from GitHub, which every comparison reads.
+_In UI_: none. The copy says "TRaSH Guides as of {date}".
+_Avoid_: Version, release (for this)
 
 ## Subtitles
 

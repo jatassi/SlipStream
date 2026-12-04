@@ -70,6 +70,7 @@ func TestGenerateListsEveryShippedDependency(t *testing.T) {
 		}
 	}
 	want := []string{
+		"atlas 89abcdef0123456789abcdef0123456789abcdef (bundled data) | License: MIT | Targets: linux-amd64, windows-amd64",
 		"example.com/bsd v1.0.0 (Go module) | License: BSD-2-Clause | Targets: linux-amd64, windows-amd64",
 		"example.com/odd v1.0.0 (Go module) | License: MIT | Targets: linux-amd64, windows-amd64",
 		"example.com/winonly v0.3.0 (Go module) | License: MIT | Targets: windows-amd64",

@@ -31,6 +31,7 @@ const (
 	SourceRuntime  Source = "toolchain runtime"
 	SourceProgram  Source = "separate program"
 	SourceVendored Source = "vendored source"
+	SourceBundled  Source = "bundled data"
 )
 
 // Dependency is one third-party component the release binary carries on

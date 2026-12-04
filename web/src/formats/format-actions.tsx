@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 import { sentenceOf } from "../api/errors";
-import type { FormatsCustomFormat } from "../api/gen/model";
+import type { FormatsCustomFormat, TrashMark } from "../api/gen/model";
 import { duplicateCustomFormat } from "../api/gen/query/formats/formats";
 import { IconButton } from "../ui/icon-button";
 import { Menu } from "../ui/menu";
@@ -17,7 +17,16 @@ async function duplicating(format: FormatsCustomFormat) {
   }
 }
 
-export function FormatMenu({ format }: { format: FormatsCustomFormat }) {
+/** A tracked format's menu adds Keep as my own, which onOwn confirms. */
+export function FormatMenu({
+  format,
+  mark,
+  onOwn,
+}: {
+  format: FormatsCustomFormat;
+  mark: TrashMark | undefined;
+  onOwn: (mark: TrashMark) => void;
+}) {
   const [deleting, setDeleting] = useState(false);
   return (
     <>
@@ -32,6 +41,16 @@ export function FormatMenu({ format }: { format: FormatsCustomFormat }) {
               void duplicating(format);
             },
           },
+          ...(mark === undefined
+            ? []
+            : [
+                {
+                  label: "Keep as my own",
+                  onSelect: () => {
+                    onOwn(mark);
+                  },
+                },
+              ]),
           "separator",
           {
             label: "Delete",
