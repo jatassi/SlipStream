@@ -206,7 +206,8 @@ type FirstRunRow struct {
 // deletes it if no Profile still holds it, adds each row's Target with
 // TRaSH Guides' default groups to its type's default Profile, and sets
 // TRaSH Guides' file names for names on every type a row names, unless
-// names is nil.
+// names is nil. Then it runs the check, which applies anything newer than
+// the snapshot it read.
 func (t *Trash) FirstRun(ctx context.Context, by identity.Admin, rows []FirstRunRow, names *Variant, m files.Mode) ([]Added, files.Impact, error) {
 	w, err := t.read(ctx)
 	if err != nil {
@@ -222,7 +223,11 @@ func (t *Trash) FirstRun(ctx context.Context, by identity.Admin, rows []FirstRun
 		return nil, files.Impact{}, err
 	}
 	impact, err := t.Save(ctx, by, p.plan, t.recordingAdded(m, by, out), nil)
-	return out, impact, err
+	if err != nil || m.Preview {
+		return out, impact, err
+	}
+	t.cfg.Tasks.Soon(TaskID)
+	return out, impact, nil
 }
 
 func (p *planner) firstRun(t *Trash, rows []FirstRunRow, names *Variant) ([]Added, error) {

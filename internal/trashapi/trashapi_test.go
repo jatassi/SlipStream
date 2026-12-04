@@ -41,10 +41,11 @@ type discard[T any] struct{}
 func (discard[T]) Publish(context.Context, T) {}
 
 // scheduler starts every run as run 7, or refuses it with err, and keeps
-// the check's cadence.
+// the check's cadence and the tasks asked to run soon.
 type scheduler struct {
 	cadence setting.Stored[int64]
 	err     error
+	soon    []tasks.TaskID
 }
 
 func (s *scheduler) EveryIn(context.Context, storage.Reader[storage.Library], tasks.TaskID) (*int64, error) {
@@ -60,7 +61,7 @@ func (s *scheduler) Start(context.Context, tasks.Start) (tasks.Started, error) {
 	return tasks.Started{Run: 7}, s.err
 }
 
-func (*scheduler) Soon(tasks.TaskID) {}
+func (s *scheduler) Soon(id tasks.TaskID) { s.soon = append(s.soon, id) }
 
 type guides struct{ t *trash.Trash }
 
@@ -183,5 +184,20 @@ func TestTheCheckOverTheAPI(t *testing.T) {
 	status, body = o.Call(t, http.MethodPost, "/api/v1/trash-guides/check", "")
 	if status != http.StatusConflict || !strings.Contains(body, `"trash_check_running"`) {
 		t.Fatalf("Check now while it runs answered %d %s", status, body)
+	}
+}
+
+// TestFirstRunRunsTheCheck: Continue on first-run setup's TRaSH Guides
+// step runs the check once it saves, and its preview runs none.
+func TestFirstRunRunsTheCheck(t *testing.T) {
+	o, _, s := serveWith(t)
+	save := `{"rows":[{"contentType":"` + string(contenttypetest.ID) + `","qualityProfile":"` + trash.Recommended(trash.Radarr) + `"}]}`
+	status, body := o.Call(t, http.MethodPost, "/api/v1/trash-guides/first-run?preview=true", save)
+	if status != http.StatusOK || len(s.soon) != 0 {
+		t.Fatalf("the preview answered %d %s and asked for %v", status, body, s.soon)
+	}
+	status, body = o.Call(t, http.MethodPost, "/api/v1/trash-guides/first-run", save)
+	if status != http.StatusOK || len(s.soon) != 1 || s.soon[0] != trash.TaskID {
+		t.Fatalf("Continue answered %d %s and asked for %v, want the check", status, body, s.soon)
 	}
 }
