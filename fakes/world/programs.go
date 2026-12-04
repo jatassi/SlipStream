@@ -22,8 +22,10 @@ import (
 
 // placePrograms has each Node run the binary under test, or, in a
 // Scenario with an updates block, the From build in a program folder of
-// its own, with the tool links and the install marker beside it. Then the
-// world signs From and To with the harness key for fake-releasefeed.
+// its own, with the tool links and the install marker beside it. It keeps
+// From and To in the run dir, linked where the volume allows, for a
+// replay of the run, and signs them with the harness key for
+// fake-releasefeed.
 func (r *Run) placePrograms(ctx context.Context, _ *unwind) error {
 	for _, n := range r.nodes {
 		n.exe = r.binary.Path
@@ -34,6 +36,18 @@ func (r *Run) placePrograms(ctx context.Context, _ *unwind) error {
 	from, to, err := builds.Pair(ctx)
 	if err != nil {
 		return err
+	}
+	for _, b := range []builds.Build{from, to} {
+		kept := builds.At(filepath.Join(r.runDir, updateBuildsDir), b.Version).Path
+		if err := os.MkdirAll(filepath.Dir(kept), 0o755); err != nil {
+			return fmt.Errorf("keep %s: %w", b.Version, err)
+		}
+		if os.Link(b.Path, kept) == nil {
+			continue
+		}
+		if _, err := CopyExecutable(b.Path, kept); err != nil {
+			return fmt.Errorf("keep %s: %w", b.Version, err)
+		}
 	}
 	for _, n := range r.nodes {
 		if n.exe, err = r.writeProgram(n.spec, from); err != nil {
@@ -144,6 +158,14 @@ func (r *Run) appBundle(program []byte) ([]byte, error) {
 	}
 	return buf.Bytes(), nil
 }
+
+// updateBuildsDir holds an updates run's From and To, as Ship lays them
+// out.
+const updateBuildsDir = "builds"
+
+// UpdateBuildsVar names a folder of From and To an updates Scenario runs
+// instead of building them.
+const UpdateBuildsVar = builds.ShippedVar
 
 // ShipUpdateBuilds builds the From and To an updates Scenario runs into
 // out, for a machine with no Go toolchain to run with

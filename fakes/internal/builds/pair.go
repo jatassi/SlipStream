@@ -53,7 +53,7 @@ func Pair(ctx context.Context) (from, to Build, err error) {
 	}
 	root := filepath.Join(cache, "slipstream-builds")
 	cache = filepath.Join(root, stamp.Commit+"-"+stamp.Fingerprint)
-	from, to = at(cache, From), at(cache, To)
+	from, to = At(cache, From), At(cache, To)
 	for _, b := range []Build{from, to} {
 		if _, err := os.Stat(b.Path); err == nil {
 			continue
@@ -96,7 +96,7 @@ func Ship(ctx context.Context, out string) error {
 		return err
 	}
 	for _, version := range []string{From, To} {
-		if err := build(ctx, dir, stamp, at(out, version)); err != nil {
+		if err := build(ctx, dir, stamp, At(out, version)); err != nil {
 			return err
 		}
 	}
@@ -104,7 +104,7 @@ func Ship(ctx context.Context, out string) error {
 }
 
 func shippedPair(folder string) (from, to Build, err error) {
-	from, to = at(folder, From), at(folder, To)
+	from, to = At(folder, From), At(folder, To)
 	for _, b := range []Build{from, to} {
 		if _, err := os.Stat(b.Path); err != nil {
 			return Build{}, Build{}, fmt.Errorf("the harness builds %s names: %w", ShippedVar, err)
@@ -125,7 +125,8 @@ func source(ctx context.Context) (string, buildinfo.Stamp, error) {
 	return dir, stamp, nil
 }
 
-func at(folder, version string) Build {
+// At is the build of version in folder, laid out as Ship lays it out.
+func At(folder, version string) Build {
 	return Build{Path: filepath.Join(folder, version, install.Program(runtime.GOOS, install.Executable)), Version: version}
 }
 
