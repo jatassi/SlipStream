@@ -412,6 +412,8 @@ func Rows() []Row {
 				judge.Pinhole{Addr: AtlasV6, Port: 32400})),
 		row("a router that can open the pinhole", IPv6().PCP6().Tested(v4, Passed),
 			button(untested(judge.Fixable, judge.CheckOriginPinhole, v6, judge.FixOpenPinhole, pinhole("off")), judge.MapPorts)),
+		row("a failed IPv6 test names the pinhole the router could open", IPv6().IPv6Enough().PCP6().Tested(v6, Closed),
+			button(failing(judge.Fixable, false, judge.CheckOutsideConnect, v6, judge.FixOpenPinhole, keep(pinhole("off"))), judge.MapPorts)),
 		row("a refused pinhole names the failed IPv6 test", IPv6().PinholeRefused("2001:db8:1::20", 32400, netmodel.NotAuthorized).Tested(v4, Passed).Tested(v6, Closed),
 			failing(judge.Fixable, true, judge.CheckOutsideConnect, v6, judge.FixOpenPinhole, raw(pinhole("refused"), "not authorized"))),
 		row("a router that never opens a pinhole", IPv6().PinholeRefused("2001:db8:1::20", 32400, netmodel.NoAnswer).Tested(v4, Passed),
