@@ -1,8 +1,12 @@
 package world
 
 import (
+	"archive/zip"
+	"bytes"
 	"context"
+	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -13,6 +17,7 @@ import (
 	"github.com/jatassi/slipstream/fakes/releasefeed"
 	"github.com/jatassi/slipstream/fakes/scenario"
 	"github.com/jatassi/slipstream/internal/install"
+	"github.com/jatassi/slipstream/internal/updates/manifest"
 )
 
 // placePrograms has each Node run the binary under test, or, in a
@@ -96,6 +101,12 @@ func (r *Run) signReleases(from, to builds.Build) ([]releasefeed.Release, error)
 		version := strings.TrimPrefix(b.build.Version, "v")
 		rel, err := releasefeed.Signed(key, version, b.published, "- the harness's release "+version, runtime.GOOS, runtime.GOARCH,
 			map[string][]byte{filepath.Base(b.build.Path): data})
+		if err == nil && runtime.GOOS == "darwin" {
+			var bundle []byte
+			if bundle, err = r.appBundle(data); err == nil {
+				rel, err = rel.WithWhole(key, manifest.App, "slipstream.app.zip", bundle)
+			}
+		}
 		if err == nil && b.build.Version == builds.To && len(r.scenario.Updates.Cues) > 0 {
 			rel, err = rel.Cued(key, r.scenario.Updates.Cues...)
 		}
@@ -105,6 +116,33 @@ func (r *Run) signReleases(from, to builds.Build) ([]releasefeed.Release, error)
 		out = append(out, rel)
 	}
 	return out, nil
+}
+
+// appBundle is the .app.zip of a macOS program folder writeProgram lays
+// out, as ditto zips the release's bundle: program in Contents/MacOS with
+// the tool links beside it, and the App marker in Contents/Resources.
+func (r *Run) appBundle(program []byte) ([]byte, error) {
+	app := install.ProductName + ".app/Contents/"
+	var buf bytes.Buffer
+	zw := zip.NewWriter(&buf)
+	add := func(name string, mode fs.FileMode, body []byte) error {
+		h := &zip.FileHeader{Name: app + name, Method: zip.Deflate}
+		h.SetMode(mode)
+		w, err := zw.CreateHeader(h)
+		if err == nil {
+			_, err = w.Write(body)
+		}
+		return err
+	}
+	err := add("MacOS/"+install.Executable, 0o755, program)
+	for _, tool := range []string{"ffmpeg", "ffprobe", "dovi_tool"} {
+		err = errors.Join(err, add("MacOS/"+tool, fs.ModeSymlink|0o777, []byte(filepath.Join(r.runDir, "bin", tool))))
+	}
+	err = errors.Join(err, add("Resources/"+install.MarkerName, 0o644, []byte(install.App.String()+"\n")), zw.Close())
+	if err != nil {
+		return nil, fmt.Errorf("the app bundle: %w", err)
+	}
+	return buf.Bytes(), nil
 }
 
 // ShipUpdateBuilds builds the From and To an updates Scenario runs into
