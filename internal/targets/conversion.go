@@ -62,18 +62,22 @@ type ProblemCode string
 // RangeFromSDR an HDR filter that refuses the SDR file every SDR source
 // makes, OutsideSize a bitrate outside the size range of every quality
 // the Target accepts at the largest resolution, ContainerAudio MP4 with
-// copied audio the Target allows MP4 can't hold, and QualityUnranked a
-// largest resolution at which the Target accepts no quality.
+// copied audio the Target allows MP4 can't hold, QualityUnranked a
+// largest resolution at which the Target accepts no quality, and
+// ProblemStepsAudioFiltered an added audio track the Target's filters
+// refuse.
 const (
 	CodecFiltered   ProblemCode = "codec_filtered"
 	RangeFromSDR    ProblemCode = "range_from_sdr"
 	OutsideSize     ProblemCode = "outside_size"
 	ContainerAudio  ProblemCode = encode.ContainerAudio
 	QualityUnranked ProblemCode = "quality_unranked"
+
+	ProblemStepsAudioFiltered ProblemCode = "steps_audio_filtered"
 )
 
 func ProblemCodes() []ProblemCode {
-	return []ProblemCode{CodecFiltered, RangeFromSDR, OutsideSize, ContainerAudio, QualityUnranked}
+	return []ProblemCode{CodecFiltered, RangeFromSDR, OutsideSize, ContainerAudio, QualityUnranked, ProblemStepsAudioFiltered}
 }
 
 // Problem is one way settings make refused files. Field names the
