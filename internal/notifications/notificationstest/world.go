@@ -108,9 +108,12 @@ func Over(t *testing.T, lib *storage.DB[storage.Library], keyFile string, timing
 	return w
 }
 
-// webhook is the real Webhook provider, for a test of what the Service
-// stores from the API's text fields.
-var webhook, _ = providers.ByID("webhook")
+// The real Webhook and Apprise providers, for a test of what the Service
+// stores from the API's headers and list text.
+var (
+	webhook, _ = providers.ByID("webhook")
+	apprise, _ = providers.ByID("apprise")
+)
 
 // Restart stops the dispatcher, if it runs, and starts a new Service and
 // History over the same library.
@@ -118,7 +121,7 @@ func (w *World) Restart() {
 	w.Stop()
 	cat := entry.NewCatalog()
 	w.Service = notifications.New(notifications.Config{
-		Library: w.Lib, Catalog: cat, Sealer: w.sealer, Providers: []providers.Provider{hookProvider(w.Words), scriptProvider(), webhook},
+		Library: w.Lib, Catalog: cat, Sealer: w.sealer, Providers: []providers.Provider{hookProvider(w.Words), scriptProvider(), webhook, apprise},
 		Courier: w.Courier, Roster: w.Roster, Mail: noMail{}, Artwork: posters{},
 		Changed: nopChanged{}, Seen: nopSeen{}, Timings: w.timings,
 		Rand: rand.New(&splitmix{x: 1}), Zone: func() *time.Location { return time.UTC }, //nolint:gosec // seeded on purpose so tests replay

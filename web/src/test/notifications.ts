@@ -69,6 +69,15 @@ export const providers: NotificationsProvider[] = [
         details: true,
         help: "",
       },
+      {
+        key: "headers",
+        label: "Headers",
+        kind: "headers",
+        secret: true,
+        optional: true,
+        details: true,
+        help: "Sent with each message, such as a token your server checks.",
+      },
     ],
   },
 ];

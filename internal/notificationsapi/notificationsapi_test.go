@@ -200,3 +200,21 @@ func TestASavedWebhookSendsEveryHeaderTypedOneALine(t *testing.T) {
 		}
 	})
 }
+
+func TestASavedAppriseSendsToEveryURLTypedOneALine(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		s := serve(t)
+		code, got := s.call(t, http.MethodPost, "/api/v1/notifications/connections",
+			`{"name":"Home","provider":"apprise","on":true,"values":{"serverUrl":"http://apprise.lan:8000"},"secrets":{"urls":"join://one\n  mailto://two \n"}}`)
+		if code != http.StatusCreated {
+			t.Fatalf("addNotificationConnection = %d %s", code, got)
+		}
+		if code, got := s.call(t, http.MethodPost, "/api/v1/notifications/connections/"+ownertest.FirstID(got)+"/test", "{}"); code != http.StatusOK {
+			t.Fatalf("testNotificationConnection = %d %s", code, got)
+		}
+		sent := s.w.Courier.Received("http://apprise.lan:8000/notify/")
+		if len(sent) != 1 || !strings.Contains(string(sent[0].Body), `"urls":"join://one,mailto://two"`) {
+			t.Fatalf("Apprise was sent %v, want both URLs", sent)
+		}
+	})
+}

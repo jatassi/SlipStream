@@ -134,6 +134,19 @@ test("a new connection starts with the recommended events and sends only the typ
   ]);
 });
 
+test("a headers secret is sent as the lines typed", async () => {
+  const world = notificationsWorld({ start: [hook] });
+  renderApp({ path, handlers: world.handlers });
+  await userEvent.click(page.getByRole("button", { name: "Edit Webhook 'Home'" }));
+  await userEvent.click(dialog().getByRole("button", { name: "Details" }));
+  await userEvent.fill(dialog().getByLabelText("Headers"), "X-Key: one\nX-Room: den");
+  await userEvent.click(dialog().getByRole("button", { name: "Save" }));
+  await expect.element(page.getByText("Saved Home")).toBeVisible();
+  expect(world.writes).toEqual([
+    { path: `edit ${hook.id}`, body: { secrets: { headers: "X-Key: one\nX-Room: den" } } },
+  ]);
+});
+
 test("a Test that passes names the Node that sent the message", async () => {
   const world = notificationsWorld({ start: [family] });
   renderApp({ path, handlers: world.handlers });
