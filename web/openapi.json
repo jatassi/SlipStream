@@ -25985,12 +25985,6 @@
           "exposure": {
             "$ref": "#/components/schemas/ReachabilityExposureView"
           },
-          "facts": {
-            "items": {
-              "$ref": "#/components/schemas/ReachabilityFactView"
-            },
-            "type": "array"
-          },
           "families": {
             "description": "The families the route offers, as its tag",
             "type": "string"
@@ -26072,8 +26066,7 @@
           "fix",
           "skipped",
           "judgedAt",
-          "hops",
-          "facts"
+          "hops"
         ],
         "type": "object"
       },

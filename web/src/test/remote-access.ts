@@ -102,7 +102,6 @@ export const plexRoute: ReachabilityRoute = {
   skipped: null,
   testedBy: "Tested from seedbox.",
   judgedAt: "2026-11-24T21:38:00Z",
-  facts: [],
   hops: [
     { kind: "player", worst: "passes", checks: [], facts: [] },
     {

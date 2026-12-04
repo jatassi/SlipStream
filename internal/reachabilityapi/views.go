@@ -103,7 +103,6 @@ type route struct {
 	TestedBy           string                `json:"testedBy,omitempty"`
 	JudgedAt           *time.Time            `json:"judgedAt"`
 	Hops               []hopView             `json:"hops" nullable:"false"`
-	Facts              []factView            `json:"facts" nullable:"false"`
 }
 
 type ipv6EnoughView struct {
@@ -217,7 +216,7 @@ func factViews(w reachability.Words, fs []judge.Fact) []factView {
 
 func routeOf(p reachability.Page, rt reachability.Route) route {
 	w := p.Words
-	v := route{Exposure: exposureViewOf(rt.Exposure, rt.Subject), Checked: rt.Judged, Card: judge.NoCard.String(), Hops: []hopView{}, Facts: []factView{}}
+	v := route{Exposure: exposureViewOf(rt.Exposure, rt.Subject), Checked: rt.Judged, Card: judge.NoCard.String(), Hops: []hopView{}}
 	v.Exposure.Public = rt.Public
 	if rt.Away {
 		v.Skipped = new(w.Skipped(rt.Origin, rt.JudgedAt.In(p.Zone).Format("15:04")))

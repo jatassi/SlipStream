@@ -13783,7 +13783,6 @@ export const ReachabilityRoute = zod.object({
   card: zod.enum(["none", "untested", "warn", "fail"]),
   checked: zod.boolean().describe("False until the first check of this route finished"),
   exposure: ReachabilityExposureView,
-  facts: zod.array(ReachabilityFactView),
   families: zod.string().exactOptional().describe("The families the route offers, as its tag"),
   familiesDefinition: zod.string().exactOptional().describe("The tag's definition, for IPv6 only"),
   fix: zod
