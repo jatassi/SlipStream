@@ -218,6 +218,17 @@ func (c TVDB) Find(id int64) (TVDBSeries, bool) {
 	return TVDBSeries{}, false
 }
 
+// AddEpisode appends e to the last season of c's listed series whose
+// TVDB id is id.
+func AddEpisode(c *TVDB, id int64, e TVDBEpisode) {
+	for i := range c.Series {
+		if s := &c.Series[i]; s.ID == id {
+			last := &s.Seasons[len(s.Seasons)-1]
+			last.Episodes = append(last.Episodes, e)
+		}
+	}
+}
+
 // block is one generated block placed in the id blocks after the ones
 // before it.
 type block struct {

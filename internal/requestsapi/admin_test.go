@@ -356,12 +356,7 @@ func TestApproveDenyDeleteAndByHandOverEachDecision(t *testing.T) {
 func TestApproveToSearchByHandAnswersOnlyReleasedItems(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		w := requeststest.New(t, quiet, func(s *scenario.Scenario) {
-			for i := range s.TVDB.Series {
-				if s.TVDB.Series[i].ID == 9100202 {
-					last := &s.TVDB.Series[i].Seasons[len(s.TVDB.Series[i].Seasons)-1]
-					last.Episodes = append(last.Episodes, scenario.TVDBEpisode{ID: 9220206, Number: 6, Name: "Meridian", Aired: "2099-01-01"})
-				}
-			}
+			scenario.AddEpisode(s.TVDB, 9100202, scenario.TVDBEpisode{ID: 9220206, Number: 6, Name: "Meridian", Aired: "2099-01-01"})
 		})
 		ada := w.Admin(t, "Ada Okafor")
 		_, many := typeIDs(t, w, ada)
