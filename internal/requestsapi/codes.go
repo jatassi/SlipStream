@@ -7,13 +7,13 @@ import (
 )
 
 var (
-	alreadyRequested   = api.NewCarrying[[]followable](http.StatusConflict, "already_requested", "Someone already asked for this", "requests")
+	alreadyRequested   = api.NewCarrying[[]followable](http.StatusConflict, "already_requested", "Someone already requested this", "requests")
 	alreadyAvailable   = api.NewCarrying[[]followable](http.StatusConflict, "already_available", "This is ready to watch", "requests")
 	notPending         = api.NewCarrying[string](http.StatusConflict, "not_pending", "This Request isn't Pending any more", "decision")
 	notYours           = api.NewCode(http.StatusForbidden, "not_yours", "Another Account made this Request")
 	requestsClosed     = api.NewCode(http.StatusConflict, "requests_closed", "Requests are off")
 	searchingTooOften  = api.NewCarrying[int](http.StatusTooManyRequests, "searching_too_often", "Too many searches", "seconds")
-	notRequestable     = api.NewCode(http.StatusUnprocessableEntity, "not_requestable", "This can't be asked for")
+	notRequestable     = api.NewCode(http.StatusUnprocessableEntity, "not_requestable", "This can't be requested")
 	adminAccount       = api.NewCode(http.StatusConflict, "admin_account", "An Admin has no Request limit")
 	gapTooLong         = api.NewCode(http.StatusUnprocessableEntity, "request_gap_too_long", "A requested file must be searched for before its Request turns Delayed")
 	requestNotFound    = api.NewCode(http.StatusNotFound, "not_found", "No Request has this id")

@@ -1,4 +1,9 @@
-import type { InvalidateQueryFilters, Query, QueryClient } from "@tanstack/react-query";
+import type {
+  InvalidateQueryFilters,
+  Query,
+  QueryClient,
+  QueryFilters,
+} from "@tanstack/react-query";
 
 export const everyPath = (pattern: RegExp) => ({
   predicate: ({ queryKey: [path] }: { queryKey: readonly unknown[] }) =>
@@ -42,3 +47,7 @@ async function refreshQuery(queryClient: QueryClient, query: Query): Promise<voi
     await refreshQuery(queryClient, query);
   }
 }
+
+/** Returns every query filters match to its first page and fetches the ones on screen again. */
+export const reset = (queryClient: QueryClient, filters: QueryFilters): Promise<void> =>
+  queryClient.resetQueries(filters);

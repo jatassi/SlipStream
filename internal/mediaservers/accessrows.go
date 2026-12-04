@@ -163,6 +163,7 @@ func (m *MediaServers) recordMove(ctx context.Context, q *db.Queries, r accessRo
 		err = q.InsertAccess(ctx, db.InsertAccessParams{
 			ID: a.ID, ServerID: a.ServerID, Way: a.Way, AccountID: a.AccountID, MemberName: a.MemberName, State: a.State,
 			At: a.ChangedAt, OfferedBy: a.OfferedBy, PlexID: a.PlexID, PlexUuid: a.PlexUuid, PlexHome: a.PlexHome,
+			ShareAtSignIn: a.ShareAtSignIn,
 		})
 	case t.To == access.None:
 		n, err = q.DeleteAccessIn(ctx, db.DeleteAccessInParams{ID: a.ID, State: t.From})

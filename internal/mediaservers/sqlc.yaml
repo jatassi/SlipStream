@@ -170,6 +170,8 @@ sql:
             go_type: bool
           - column: mediaservers_member_access.plex_home
             go_type: bool
+          - column: mediaservers_member_access.share_at_sign_in
+            go_type: bool
           - column: "*.plex_id"
             go_type:
               import: github.com/jatassi/slipstream/internal/providers/plextv

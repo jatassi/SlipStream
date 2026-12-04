@@ -16,24 +16,7 @@ export type Step<F> = {
   readonly Step: ComponentType<StepProps<F>>;
 };
 
-export function StepCount({ number, of }: { number: number; of: number }) {
-  return (
-    <p className="text-small text-muted">
-      Step {number} of {of}
-    </p>
-  );
-}
-
-/** `after` counts the steps that follow on another page, as signup's on `/welcome`. */
-export function Steps<F>({
-  steps,
-  start,
-  after = 0,
-}: {
-  steps: readonly Step<F>[];
-  start: F;
-  after?: number;
-}) {
+export function Steps<F>({ steps, start }: { steps: readonly Step<F>[]; start: F }) {
   const [{ flow, at }, setPlace] = useState({ flow: start, at: 0 });
   const next = (learned: Partial<F> = {}) => {
     const moved = { ...flow, ...learned };
@@ -44,11 +27,5 @@ export function Steps<F>({
   if (current === undefined) {
     throw new Error("a link's flow has no steps");
   }
-  const shown = steps.filter((step) => step.shows(flow));
-  return (
-    <>
-      <StepCount number={shown.indexOf(current) + 1} of={shown.length + after} />
-      <current.Step key={current.id} flow={flow} next={next} />
-    </>
-  );
+  return <current.Step key={current.id} flow={flow} next={next} />;
 }

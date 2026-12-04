@@ -399,22 +399,38 @@ func mapOp(lifetime uint32) string {
 	return "map"
 }
 
-// igdTypes are the search targets an IGD answers over IPv4, and
-// igd2Types those IGD:2 answers over IPv6.
+// igdTypes are the search targets an IGD answers, and igd2Types the type
+// IGD:2 answers each search target with. IGD:2 is miniupnpd built with
+// IGD_V2 (minissdp.c, ProcessSSDPData): it matches a type of any version
+// and answers with the version it implements, over either family.
 var (
 	igdTypes  = []string{"ssdp:all", "upnp:rootdevice", "urn:schemas-upnp-org:device:InternetGatewayDevice:1", ipService, pppService}
-	igd2Types = []string{"ssdp:all", "upnp:rootdevice", "urn:schemas-upnp-org:device:InternetGatewayDevice:2", ip2Service, firewallService}
+	igd2Types = map[string]string{
+		"ssdp:all": "ssdp:all", "upnp:rootdevice": "upnp:rootdevice",
+		"urn:schemas-upnp-org:device:InternetGatewayDevice:1": "urn:schemas-upnp-org:device:InternetGatewayDevice:2",
+		"urn:schemas-upnp-org:device:InternetGatewayDevice:2": "urn:schemas-upnp-org:device:InternetGatewayDevice:2",
+		ipService: ip2Service, ip2Service: ip2Service, firewallService: firewallService,
+	}
 )
 
 // search answers an SSDP M-SEARCH, sent by unicast in the Fake world, with
-// the IGD front the origin reaches.
+// the IGD front the origin reaches: IGD:2's description on a router whose
+// pinholes are IGD:2's, the only description it has.
 func (s *server) search(ctx context.Context, origin string, gw netsite.Gateway, msg string) []byte {
 	if !gw.Speaks("upnp") {
 		return nil
 	}
 	s.requests.Record(ctx, Request{Protocol: "ssdp", Op: "search", Family: script.IPv4})
 	at, ok := s.fronts.Find(igdName, origin)
-	if st := searchTarget(msg); ok && slices.Contains(igdTypes, st) {
+	st := searchTarget(msg)
+	switch {
+	case !ok:
+		return nil
+	case igd2(gw):
+		if answered, ok := igd2Types[st]; ok {
+			return ssdpAnswer(answered, at.URL(description2Path))
+		}
+	case slices.Contains(igdTypes, st):
 		return ssdpAnswer(st, at.URL(descriptionPath))
 	}
 	return nil
@@ -426,8 +442,8 @@ func (s *server) search(ctx context.Context, origin string, gw netsite.Gateway, 
 func (s *server) search6(ctx context.Context, origin string, gw netsite.Gateway, msg string) []byte {
 	s.requests.Record(ctx, Request{Protocol: "ssdp", Op: "search", Family: script.IPv6})
 	at, ok := s.fronts.Find(igdName, origin)
-	if st := searchTarget(msg); ok && slices.Contains(igd2Types, st) {
-		return ssdpAnswer(st, "http://"+netip.AddrPortFrom(gw.Router6, at.AddrPort.Port()).String()+description2Path)
+	if answered, known := igd2Types[searchTarget(msg)]; ok && known {
+		return ssdpAnswer(answered, "http://"+netip.AddrPortFrom(gw.Router6, at.AddrPort.Port()).String()+description2Path)
 	}
 	return nil
 }

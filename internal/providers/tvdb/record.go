@@ -77,6 +77,7 @@ type searchJSON struct {
 	Network      string            `json:"network"`
 	ImageURL     string            `json:"image_url"`
 	Aliases      []string          `json:"aliases"`
+	FirstAirTime string            `json:"first_air_time"`
 }
 
 type seriesJSON struct {

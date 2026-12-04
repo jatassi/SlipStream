@@ -44,6 +44,7 @@ export const forward = {
   id: "manual-forward",
   title: "Port 32400 is closed at your router.",
   step: "Forward TCP port 32400 to 192.168.1.20, port 32400.",
+  details: "If your provider shares your address (CGNAT), forwarding doesn't help.",
   action: null,
 } as const;
 
@@ -102,7 +103,6 @@ export const plexRoute: ReachabilityRoute = {
   skipped: null,
   testedBy: "Tested from seedbox.",
   judgedAt: "2026-11-24T21:38:00Z",
-  facts: [],
   hops: [
     { kind: "player", worst: "passes", checks: [], facts: [] },
     {

@@ -99,7 +99,7 @@ func openLibraryFiles(ctx context.Context, f libraryFiles) (*libraryDB, error) {
 	sealer := keys.Sealer()
 	smtp := mail.New(mail.Config{Library: db, Sealer: sealer, Timings: f.timings.Mail})
 	lib := &libraryDB{db: db, keys: keys, sealer: sealer, minter: artwork.NewMinter(keys.ArtworkToken()), mail: smtp, outbox: mail.NewOutbox(smtp, f.log.With("subsystem", "mail"))}
-	lib.ids, err = identity.New(ctx, identity.Config{Library: db, Pepper: keys.PINPepper(), Sealer: sealer, Hub: f.hub, Mail: smtp, Outbox: lib.outbox, Zone: f.zone})
+	lib.ids, err = identity.New(ctx, identity.Config{Library: db, Pepper: keys.PINPepper(), Sealer: sealer, Hub: f.hub, Mail: smtp, Outbox: lib.outbox, Zone: f.zone, Posters: lib.minter})
 	if err != nil {
 		return nil, errors.Join(err, lib.close(ctx))
 	}
@@ -303,6 +303,17 @@ func (s surfaceNode) Minter() (artwork.Minter, bool) {
 		return artwork.Minter{}, false
 	}
 	return lib.minter, true
+}
+
+// Image is the artwork for r at size, through a plain token, as
+// getArtwork reads it.
+func (s surfaceNode) Image(ctx context.Context, r artwork.Ref, size artwork.Size) (artwork.Image, error) {
+	m, ok := s.Metadata()
+	minter, minted := s.Minter()
+	if !ok || !minted {
+		return artwork.Image{}, artwork.ErrMissing
+	}
+	return m.Artwork(ctx, minter.Token(r), size)
 }
 
 func (s surfaceNode) Metadata() (*metadata.Metadata, bool) {

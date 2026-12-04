@@ -4,7 +4,7 @@ import type { ReachabilityPortView } from "./reachabilityPortView.ts";
 
 export interface ReachabilityExposureView {
   id: string;
-  /** Players who reach IPv6 are enough, so the route needs no IPv4 */
+  /** Players who connect over IPv6 are enough, so the route needs no IPv4 */
   ipv6Enough: boolean;
   kind: ReachabilityExposureViewKind;
   /** On a write's answer only. ipv6-enough-off: turning Through the Relay Node on turned IPv6 is enough off */

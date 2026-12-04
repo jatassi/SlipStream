@@ -37,7 +37,13 @@ type linkMailData struct {
 	Expires    string
 	// Replaces is when the link this one withdrew was sent, "" for none.
 	Replaces string
+	// Title and Posters are a Signup link page's title and first posters.
+	Title   string
+	Posters []mail.Image
 }
+
+// mailPosters is how many posters a Signup email shows.
+const mailPosters = 3
 
 type pinOffData struct {
 	Email string

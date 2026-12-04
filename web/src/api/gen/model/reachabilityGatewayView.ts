@@ -5,7 +5,7 @@ export interface ReachabilityGatewayView {
   address?: string;
   /** The IPv6 router, absent with none */
   address6?: string;
-  /** How the IPv6 router takes pinhole requests */
+  /** The protocols the IPv6 router answers for opening ports in its firewall */
   protocols6: ReachabilityGatewayViewProtocols6Item[];
   /** The address the router says it has on the internet, empty when it said none */
   wan?: string;

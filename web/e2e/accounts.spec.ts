@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { z } from "zod";
 
-import { offersPasskeys, signIn } from "../harness/sign-in.ts";
+import { joiningOffersPasskey, offersPasskeys, signIn } from "../harness/sign-in.ts";
 import { addVirtualAuthenticator } from "./authenticator.ts";
 import { expect, test } from "./fixtures.ts";
 import { signOut } from "./shell.ts";
@@ -63,21 +63,24 @@ async function issueSignupLink(admin: Page, email: string): Promise<string> {
 
 async function join(page: Page, link: string, inviter: string, passkeyStep: "skip" | "add") {
   await page.goto(pathOf(link));
-  await expect(
-    page.getByText(`${inviter} invited you to ${new URL(link).hostname}.`),
-  ).toBeVisible();
-  await page.getByRole("button", { name: "Get started" }).click();
+  await expect(page.getByText(`${inviter} invited you`)).toBeVisible();
   await expect(page.getByText("You'll sign in as lin@example.test.")).toBeVisible();
+  await page.getByRole("button", { name: "Get started" }).click();
   await page.getByLabel("Your name").fill("Lin Wei");
-  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByRole("button", { name: "Next: choose a PIN" }).click();
   await newPin(page, "PIN", "8642");
-  if (await offersPasskeys(page)) {
+  await page.waitForURL(/\/welcome\//u);
+  if (await joiningOffersPasskey(page)) {
     await page
-      .getByRole("button", { name: passkeyStep === "add" ? "Add a passkey" : "Skip for now" })
+      .getByRole("button", { name: passkeyStep === "add" ? "Use a passkey" : "Not now" })
       .click();
   }
-  await expect(page.getByText("Your Account is ready, Lin Wei.")).toBeVisible();
-  await page.getByRole("button", { name: "Open SlipStream" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Now request something that isn't here" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Skip" }).click();
+  await expect(page.getByRole("heading", { name: "Here's where things are" })).toBeVisible();
+  await page.getByRole("button", { name: "Go to Home" }).click();
   await expect(page.getByRole("heading", { name: "Home" })).toBeVisible();
 }
 

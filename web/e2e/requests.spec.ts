@@ -125,8 +125,14 @@ test("an Admin approves a Request with a trim, one to search by hand, and denies
     .toEqual({ pending: false, levels: ["Season 1"] });
 
   const byHand = await openRequest(page, lanternKeepers);
+  // The page leaves only once the Manual search has started; Firefox aborts a request still in flight.
+  const started = page.waitForResponse(
+    (response) =>
+      response.request().method() === "POST" && response.url().endsWith("/manual-search"),
+  );
   await byHand.getByRole("button", { name: "Approve and search by hand" }).click();
   await page.waitForURL(/\/works\/[^/]+$/u);
+  await started;
   const { workId } = await read(world, idOf(requests, lanternKeepers));
   expect(new URL(page.url()).pathname).toBe(`/works/${workId}`);
   await shot(page, testInfo, "by-hand");

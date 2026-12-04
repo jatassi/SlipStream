@@ -1,14 +1,19 @@
 import { createPortal } from "react-dom";
 
 import { useShellSlots } from "../shell/page";
-import type { ReachabilityHopView } from "../api/gen/model";
+import type {
+  ReachabilityExposureView,
+  ReachabilityHopView,
+  ReachabilityIpv6EnoughView,
+} from "../api/gen/model";
 import { Inspector } from "../ui/inspector";
 import { Sheet } from "../ui/sheet";
 import { HopChecks } from "./hop-checks";
 import { hopNames } from "./words";
 
 export type SelectedHop = {
-  readonly subject: string;
+  readonly exposure: ReachabilityExposureView;
+  readonly ipv6Enough: ReachabilityIpv6EnoughView | undefined;
   readonly hop: ReachabilityHopView;
   readonly judgedAt: string | null;
 };
@@ -27,7 +32,7 @@ export function HopInspector({
 }) {
   const slot = useShellSlots().inspector;
   const title =
-    selected === undefined ? "" : `${hopNames[selected.hop.kind]} · ${selected.subject}`;
+    selected === undefined ? "" : `${hopNames[selected.hop.kind]} · ${selected.exposure.subject}`;
   if (slot === null) {
     return (
       <Sheet
@@ -40,7 +45,7 @@ export function HopInspector({
         }}
       >
         <div className="flex flex-col gap-3">
-          {selected !== undefined && <HopChecks hop={selected.hop} judgedAt={selected.judgedAt} />}
+          {selected !== undefined && <HopChecks {...selected} />}
         </div>
       </Sheet>
     );
@@ -49,7 +54,7 @@ export function HopInspector({
     ? null
     : createPortal(
         <Inspector title={title} onClose={onClose}>
-          <HopChecks hop={selected.hop} judgedAt={selected.judgedAt} />
+          <HopChecks {...selected} />
         </Inspector>,
         slot,
       );

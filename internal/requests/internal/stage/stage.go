@@ -121,6 +121,8 @@ type Request struct {
 type Level struct {
 	Key   works.Key
 	Stage Stage
+	// Downloads are the level's own downloading Grabs.
+	Downloads []storage.UUID
 }
 
 type Out struct {
@@ -128,7 +130,10 @@ type Out struct {
 	// Levels is one per top level a pick touches, in tree order.
 	Levels []Level
 	// Delayed is zero when not Delayed.
-	Delayed    Why
+	Delayed Why
+	// Unreleased: Pending or approved, and nothing requested is released
+	// yet.
+	Unreleased bool
 	ReleaseDay time.Time
 	// Gone: approved, not Available, and the Work left the library.
 	Gone bool
@@ -166,31 +171,27 @@ func Of(r Request) Out {
 		byLevel[it.Level] = append(byLevel[it.Level], it)
 	}
 	for _, l := range levels {
-		out.Levels = append(out.Levels, Level{Key: l, Stage: fold(r, byLevel[l]).Stage})
+		lo := fold(r, byLevel[l])
+		out.Levels = append(out.Levels, Level{Key: l, Stage: lo.Stage, Downloads: lo.Downloads})
 	}
 	return out
 }
 
+// fold reads release facts and downloads from items first, so both hold
+// whatever the decision, then derives the stage.
 func fold(r Request, items []Item) Out {
-	switch {
-	case r.Decision == Pending:
-		return Out{Stage: StagePending}
-	case r.Decision == Denied:
-		return Out{Stage: StageDenied}
-	case !r.AvailableAt.IsZero():
-		return Out{Stage: StageAvailable}
-	case !r.InLibrary:
-		return Out{Stage: StageApproved, Gone: true}
-	}
-	var out Out
-	var released bool
-	var downloads []storage.UUID
+	var (
+		out       Out
+		released  bool
+		release   time.Time
+		downloads []storage.UUID
+	)
 	least := StageAvailable
 	for _, it := range items {
 		switch {
 		case !it.Released:
 			out.ReleaseDay = earliest(out.ReleaseDay, it.ReleaseDay)
-			out.Deadline = soonest(out.Deadline, it.ReleaseDay, r.Now)
+			release = soonest(release, it.ReleaseDay, r.Now)
 		case it.Playable:
 			released = true
 		default:
@@ -205,18 +206,31 @@ func fold(r Request, items []Item) Out {
 			out.Deadline = soonest(out.Deadline, due, r.Now)
 		}
 	}
+	out.Downloads = unique(downloads)
+	if released {
+		out.ReleaseDay = time.Time{}
+	} else {
+		out.Unreleased = len(items) > 0
+	}
 	switch {
+	case r.Decision == Pending && out.Unreleased:
+		return Out{Stage: StagePending, Unreleased: true, ReleaseDay: out.ReleaseDay, Deadline: release, Downloads: out.Downloads}
+	case r.Decision == Pending:
+		return Out{Stage: StagePending, Downloads: out.Downloads}
+	case r.Decision == Denied:
+		return Out{Stage: StageDenied, Downloads: out.Downloads}
+	case !r.AvailableAt.IsZero():
+		return Out{Stage: StageAvailable, Downloads: out.Downloads}
+	case !r.InLibrary:
+		return Out{Stage: StageApproved, Gone: true}
 	case !released:
 		out.Stage = StageApproved
 	case least == StageAvailable:
 		return Out{Stage: StageAvailable, Ready: true}
 	default:
 		out.Stage = least
-		out.ReleaseDay = time.Time{}
 	}
-	if out.Stage == StageDownloading {
-		out.Downloads = unique(downloads)
-	}
+	out.Deadline = earliest(out.Deadline, release)
 	return out
 }
 

@@ -32,7 +32,7 @@ test("an Admin adds a movie from the catalog and sees its missing cell @platform
   await expect(page.getByText("2021 · Movie · 1h 44m")).toBeVisible();
   await expect(page.getByRole("region", { name: "About" }).getByRole("definition")).toHaveText([
     "The Quiet Orchard",
-    "en",
+    "English",
     "April 16, 2021",
   ]);
   await expect(orchardCells(page)).toContainText("Missing");

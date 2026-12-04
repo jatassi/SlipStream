@@ -1,0 +1,42 @@
+# yaml-language-server: $schema=../scenario.schema.json
+description: >-
+  S60 (IPv6 direct reach) through IGD:2 pinholes. The Controller atlas
+  sits behind carrier-grade NAT (100.64.12.7, seen as 203.0.113.50) and
+  holds 2001:db8:1::20. Its router is IGD:2 only, as miniupnpd built
+  with IGD_V2: UPnP over IPv4 and WANIPv6FirewallControl over IPv6, with
+  no PCP. Its IPv6 firewall is closed until a pinhole opens.
+  plex.igd2.localhost has an AAAA record and no A record. The Worker
+  seedbox at 192.0.2.44 and 2001:db8:9::21 tests from outside.
+seed: remote-ipv6-igd2
+admin:
+  email: ada@example.test
+  display_name: Ada Okafor
+  pin: "2468"
+nodes:
+  - name: atlas
+    setup: controller
+    site: home
+    firewall:
+      - {service: plex, family: ipv4, policy: allows}
+      - {service: plex, family: ipv6, policy: allows}
+    media_servers:
+      - kind: plex
+        name: Plex
+        runs_on: atlas
+        remote: true
+        custom: ["http://plex.igd2.localhost"]
+  - name: seedbox
+    setup: join
+    site: ams
+network:
+  sites:
+    - {name: home, wan: cgnat, address: 203.0.113.50, gateway: 100.64.12.7, mapping: [upnp], prefix6: 2001:db8:1::/64, firewall6: closed, pinholes: igd2}
+    - {name: ams, wan: none, address: 192.0.2.44, prefix6: 2001:db8:9::/64, firewall6: open}
+  dns:
+    - {name: plex.igd2.localhost, aaaa: ["2001:db8:1::20"]}
+timings:
+  node:
+    stop_deadline: 15s
+library:
+  storage_levels: {warn_below: 0B, error_below: 0B}
+  roots: [{content_type: movie, folder: movies}]

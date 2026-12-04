@@ -1,5 +1,4 @@
 import type { ReachabilityExposureView } from "./reachabilityExposureView.ts";
-import type { ReachabilityFactView } from "./reachabilityFactView.ts";
 import type { ReachabilityFixView } from "./reachabilityFixView.ts";
 import type { ReachabilityHopView } from "./reachabilityHopView.ts";
 import type { ReachabilityIpv6EnoughView } from "./reachabilityIpv6EnoughView.ts";
@@ -12,7 +11,6 @@ export interface ReachabilityRoute {
   /** False until the first check of this route finished */
   checked: boolean;
   exposure: ReachabilityExposureView;
-  facts: ReachabilityFactView[];
   /** The families the route offers, as its tag */
   families?: string;
   /** The tag's definition, for IPv6 only */

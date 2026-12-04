@@ -1,7 +1,7 @@
 import type { ReachabilityMappingViewFamily } from "./reachabilityMappingViewFamily.ts";
 
 export interface ReachabilityMappingView {
-  /** The address an IPv6 pinhole opens, absent for IPv4 */
+  /** The address the IPv6 router opened its firewall to, absent for IPv4 */
   addr?: string;
   /** @nullable */
   expires: string | null;

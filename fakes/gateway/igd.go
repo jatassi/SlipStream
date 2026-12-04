@@ -20,11 +20,11 @@ import (
 
 // IGD is the router's UPnP Internet Gateway Device: its description and
 // the WANIPConnection and WANPPPConnection services, which list the same
-// forwards, as some routers do, and on a router whose pinholes are
-// IGD:2's, the IGD:2 description with WANIPConnection:2 and
-// WANIPv6FirewallControl:1. SSDP's answer names its front for the asking
-// Node. It records into Fake's capture, so the world serves it after
-// Fake.
+// forwards, as some routers do, or on a router whose pinholes are IGD:2's,
+// only the IGD:2 description, with WANIPConnection:2 and
+// WANIPv6FirewallControl:1, over either family. SSDP's answer names its
+// front for the asking Node. It records into Fake's capture, so the world
+// serves it after Fake.
 var IGD = fake.Spec{
 	Name:      igdName,
 	Plays:     netsite.Plays,
@@ -61,16 +61,18 @@ func newIGD(s scenario.Scenario, env fake.Env) (fake.Server, error) {
 	return fake.HTTP(env, fake.Routes{
 		"description":    {Pattern: "GET " + descriptionPath, Handler: g.description},
 		"description2":   {Pattern: "GET " + description2Path, Handler: g.description2},
-		"ip-connection":  {Pattern: "POST /ctl/IPConn", Handler: g.control(ipService, upnp, g.act)},
-		"ppp-connection": {Pattern: "POST /ctl/PPPConn", Handler: g.control(pppService, upnp, g.act)},
+		"ip-connection":  {Pattern: "POST /ctl/IPConn", Handler: g.control(ipService, igd1, g.act)},
+		"ppp-connection": {Pattern: "POST /ctl/PPPConn", Handler: g.control(pppService, igd1, g.act)},
 		"ip-connection2": {Pattern: "POST /ctl/IPConn2", Handler: g.control(ip2Service, upnp, g.act)},
 		"ipv6-firewall":  {Pattern: "POST /ctl/IP6FCtl", Handler: g.control(firewallService, igd2, g.pinhole)},
 	}), nil
 }
 
-// upnp is whether a router speaks UPnP, and igd2 whether it opens
-// pinholes over IGD:2; a router that doesn't has no such IGD to answer.
+// upnp is whether a router speaks UPnP, igd1 whether its description is
+// IGD:1's, and igd2 whether it opens pinholes over IGD:2; a router that
+// doesn't has no such IGD to answer.
 func upnp(gw netsite.Gateway) bool { return gw.Speaks("upnp") }
+func igd1(gw netsite.Gateway) bool { return upnp(gw) && !igd2(gw) }
 func igd2(gw netsite.Gateway) bool { return gw.Router6.IsValid() && gw.Pinholes == "igd2" }
 
 func (g *igd) speaks(r *http.Request, plays func(netsite.Gateway) bool) bool {
@@ -83,7 +85,7 @@ func (g *igd) description2(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	g.requests.Record(r.Context(), Request{Protocol: "upnp", Op: "description", Family: script.IPv6})
+	g.requests.Record(r.Context(), Request{Protocol: "upnp", Op: "description", Family: familyOf(r)})
 	w.Header().Set("Content-Type", `text/xml; charset="utf-8"`)
 	_, _ = w.Write([]byte(xml.Header + `<root xmlns="urn:schemas-upnp-org:device-1-0"><specVersion><major>1</major><minor>0</minor></specVersion>
 <device><deviceType>urn:schemas-upnp-org:device:InternetGatewayDevice:2</deviceType><friendlyName>fake-gateway</friendlyName><UDN>uuid:fake-gateway</UDN>
@@ -95,8 +97,18 @@ func (g *igd) description2(w http.ResponseWriter, r *http.Request) {
 </serviceList></device></deviceList></device></deviceList></device></root>`))
 }
 
+// familyOf is the family r reached the router over: the scripted
+// network's TCP to an IPv6 address lands on the IPv4 front, and only its
+// Host names the router's IPv6 address.
+func familyOf(r *http.Request) script.Family {
+	if at, err := netip.ParseAddrPort(r.Host); err == nil && at.Addr().Is6() {
+		return script.IPv6
+	}
+	return script.IPv4
+}
+
 func (g *igd) description(w http.ResponseWriter, r *http.Request) {
-	if !g.speaks(r, upnp) {
+	if !g.speaks(r, igd1) {
 		http.NotFound(w, r)
 		return
 	}

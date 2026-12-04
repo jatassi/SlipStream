@@ -11,6 +11,13 @@ export type RoutePath = RegisteredRouter["routeTree"]["types"]["fileRouteTypes"]
 
 export type AppPath = Exclude<RoutePath, `${string}$${string}`>;
 
+/** A path that holds pages without being one, such as `/portal/works` above each Work's page. */
+type PathRoot = RoutePath extends infer P
+  ? P extends `${infer Root}/$${string}`
+    ? Root
+    : never
+  : never;
+
 export type NavId =
   | "library"
   | "activity"
@@ -43,7 +50,7 @@ export type NavRow = {
    * sections under Nodes, or only on the listed pages and those below them,
    * such as Wanted under Library.
    */
-  within?: true | readonly AppPath[];
+  within?: true | readonly (AppPath | PathRoot)[];
 };
 
 const contentTypeLibrary = "/library/$contentType";
@@ -170,6 +177,7 @@ export const portalNav: NavTable = [
     audience: "member",
     place: "main",
     tab: { order: 2 },
+    within: ["/portal/works"],
   },
   {
     id: "requests",
@@ -179,6 +187,7 @@ export const portalNav: NavTable = [
     audience: "member",
     place: "main",
     tab: { order: 3 },
+    within: true,
   },
   {
     id: "account",
@@ -226,8 +235,15 @@ const below = (pathname: string, path: string) =>
   pathname === path || pathname.startsWith(`${path}/`);
 
 /** Whether a page on pathname keeps a row with listed pages current, besides `to` itself. */
-export const keepsCurrent = (paths: readonly AppPath[], pathname: string): boolean =>
+export const keepsCurrent = (paths: readonly (AppPath | PathRoot)[], pathname: string): boolean =>
   paths.some((path) => below(pathname, path));
+
+/** The deepest of a row's paths that holds pathname: `to`, or a page listed in `within`. */
+export const holdOf = (row: Pick<NavRow, "to" | "within">, pathname: string): string | undefined =>
+  [row.to, ...(row.within === true || row.within === undefined ? [] : row.within)]
+    .filter((path) => below(pathname, path))
+    .toSorted((a, b) => b.length - a.length)
+    .at(0);
 
 export const tabRows = (rows: readonly ShownRow[]): ShownRow[] =>
   rows

@@ -124,16 +124,16 @@ func availabilityWord(a requests.Availability) string {
 func followablesOf(fs []requests.Followable) []followable {
 	out := make([]followable, len(fs))
 	for i, f := range fs {
-		out[i] = followable{ID: f.ID.String(), Requester: f.Requester, Stage: stageWord(f.Stage), Following: f.Following}
+		out[i] = followable{ID: f.ID.String(), Requester: f.Requester, Stage: stageWord(f.Stage), Following: f.Following, Covers: picksWire(f.Covers)}
 	}
 	return out
 }
 
 func alreadyRequestedWords(fs []requests.Followable) string {
 	if len(fs) > 0 && fs[0].Requester != nil {
-		return *fs[0].Requester + " already asked for this. Follow their Request to hear when it's ready to watch."
+		return *fs[0].Requester + " already requested this. Follow their Request to hear when it's ready to watch."
 	}
-	return "Someone already asked for this. Follow their Request to hear when it's ready to watch."
+	return "Someone already requested this. Follow their Request to hear when it's ready to watch."
 }
 
 // gapWords words a gap refusal for the setting the Admin moved.
@@ -148,18 +148,18 @@ var errorCodes = []struct {
 	err  error
 	code error
 }{
-	{requests.ErrNotRequestable, notRequestable.Because("Members can't ask for this kind of media.")},
+	{requests.ErrNotRequestable, notRequestable.Because("You can't request this kind of media.")},
 	{requests.ErrNotInCatalog, notRequestable.Because("The metadata source doesn't list some of what you picked. Reload the page and pick again.")},
-	{requests.ErrClosed, requestsClosed.Because("An Admin has turned Requests off. You can't ask for anything right now.")},
+	{requests.ErrClosed, requestsClosed.Because("An Admin has turned Requests off. You can't request anything right now.")},
 	{requests.ErrNotFound, requestNotFound},
 	{requests.ErrNotYours, notYours.Because("Another Account made this Request, so only they can cancel it.")},
-	{requests.ErrAlreadyAvailable, alreadyAvailable.Explained("Everything you asked for is ready to watch.", []followable{})},
+	{requests.ErrAlreadyAvailable, alreadyAvailable.Explained("Everything you requested is ready to watch.", []followable{})},
 	{requests.ErrAdminAccount, adminAccount.Because("An Admin's Requests are approved when they're made, so they have no limit.")},
-	{requests.ErrNotActive, notActive.Because("This Request was denied, is ready to watch or is no longer in the library. You can ask for it again.")},
+	{requests.ErrNotActive, notActive.Because("This Request was denied, is ready to watch or is no longer in the library. You can request it again.")},
 	{requests.ErrOwnRequest, ownRequest.Because("You can't follow your own Request.")},
 	{requests.ErrNotNew, notNew.Because("It keeps its own Profile and root. Change them on its page.")},
 	{requests.ErrEmptyTrim, api.Invalid.On("picks", "Keep at least one pick, or deny the Request.")},
-	{requests.ErrLimitNotRequestable, api.Invalid.On("limits", "Members can't ask for one of these kinds of media. Set limits only for the ones they can.")},
+	{requests.ErrLimitNotRequestable, api.Invalid.On("limits", "Members can't request one of these kinds of media. Set limits only for the ones they can.")},
 	{works.ErrUnavailable, catalogUnreachable.Because("The metadata source didn't respond. Try again later.")},
 	{works.ErrRefused, catalogUnreachable.Because("The metadata source refused SlipStream's key. An Admin can check it in Settings under Metadata.")},
 }
@@ -195,7 +195,7 @@ func answer(err error) error {
 		return requestLimitRange.Because("A weekly limit of " + strconv.Itoa(e.N) + " is outside 0 to 100. Set it from 0 to 100, or pick No limit.")
 	}
 	if _, ok := errors.AsType[*requests.NotAPickError](err); ok {
-		return notAPick.Because("The Request doesn't ask for one of these picks. Keep only the picks it has.")
+		return notAPick.Because("That isn't one of the Request's picks. Keep only the picks it has.")
 	}
 	if e, ok := errors.AsType[*requests.GapTooLongError](err); ok {
 		return gapTooLong.On("values."+e.Key, gapWords(e))

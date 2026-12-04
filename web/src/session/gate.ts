@@ -27,8 +27,11 @@ export type Entry =
 
 export type EntryKind = Entry["kind"];
 
-/** What a route lets in: an entry kind, or `link` for a public link page anyone may open. */
-export type Want = EntryKind | "link";
+/**
+ * What a route lets in: an entry kind, `link` for a public link page anyone
+ * may open, or `welcome` for Joining's steps, which an Admin never sees.
+ */
+export type Want = EntryKind | "link" | "welcome";
 
 const opensFirstSetup = (session: IdentitySession): boolean =>
   session.account.admin && session.firstRun === "open";
@@ -103,6 +106,19 @@ const toMovingSignedIn: Cell = (_href, to, entry) =>
 const toFirstSetup: Cell = (_href, _to, entry) =>
   entry.kind === "first-run" ? `/setup/${entry.at}` : null;
 
+const portalCells: { readonly [E in EntryKind]: Cell } = {
+  setup: () => "/setup",
+  "sign-in": toSignIn,
+  worker: () => "/worker",
+  "new-pin": toNewPin,
+  app: render,
+  portal: render,
+  unreachable: toServing,
+  "first-run": toFirstSetup,
+  superseded: toSuperseded,
+  moving: toMoving,
+};
+
 const redirects: { readonly [W in Want]: { readonly [E in EntryKind]: Cell } } = {
   app: {
     setup: () => "/setup",
@@ -116,18 +132,8 @@ const redirects: { readonly [W in Want]: { readonly [E in EntryKind]: Cell } } =
     superseded: toSuperseded,
     moving: toMoving,
   },
-  portal: {
-    setup: () => "/setup",
-    "sign-in": toSignIn,
-    worker: () => "/worker",
-    "new-pin": toNewPin,
-    app: render,
-    portal: render,
-    unreachable: toServing,
-    "first-run": toFirstSetup,
-    superseded: toSuperseded,
-    moving: toMoving,
-  },
+  portal: portalCells,
+  welcome: { ...portalCells, app: () => "/portal" },
   "sign-in": {
     setup: () => "/setup",
     "sign-in": render,

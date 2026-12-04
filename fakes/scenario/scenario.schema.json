@@ -327,6 +327,18 @@
                     "pending"
                   ]
                 },
+                "ipv6": {
+                  "type": "string",
+                  "enum": [
+                    "off"
+                  ]
+                },
+                "plex_pass": {
+                  "type": "string",
+                  "enum": [
+                    "off"
+                  ]
+                },
                 "plays": {
                   "items": {
                     "properties": {
@@ -983,6 +995,10 @@
               "pattern": "^[-+]?(0|(([0-9]+(\\.[0-9]*)?|\\.[0-9]+)(ns|us|µs|μs|ms|s|m|h))+)$"
             },
             "retry_max": {
+              "type": "string",
+              "pattern": "^[-+]?(0|(([0-9]+(\\.[0-9]*)?|\\.[0-9]+)(ns|us|µs|μs|ms|s|m|h))+)$"
+            },
+            "ready_coalesce": {
               "type": "string",
               "pattern": "^[-+]?(0|(([0-9]+(\\.[0-9]*)?|\\.[0-9]+)(ns|us|µs|μs|ms|s|m|h))+)$"
             }
@@ -1906,6 +1922,10 @@
         "requests": {
           "properties": {
             "settle": {
+              "type": "string",
+              "pattern": "^[-+]?(0|(([0-9]+(\\.[0-9]*)?|\\.[0-9]+)(ns|us|µs|μs|ms|s|m|h))+)$"
+            },
+            "suggest_cache": {
               "type": "string",
               "pattern": "^[-+]?(0|(([0-9]+(\\.[0-9]*)?|\\.[0-9]+)(ns|us|µs|μs|ms|s|m|h))+)$"
             }

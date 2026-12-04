@@ -37,6 +37,11 @@ export const webauthn = {
     ),
 };
 
+/** Whether this device has its own passkey authenticator, such as Face ID or Windows Hello. */
+export const platformAuthenticator = async (): Promise<boolean> =>
+  webauthn.supported() &&
+  (await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable());
+
 /** The browser refused the ceremony for a reason other than the person backing out. */
 export class PasskeyRefused extends Error {
   override readonly name = "PasskeyRefused";

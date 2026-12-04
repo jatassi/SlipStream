@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/jatassi/slipstream/internal/files"
+	"github.com/jatassi/slipstream/internal/identity"
 	"github.com/jatassi/slipstream/internal/mediaserverlink/link"
 	"github.com/jatassi/slipstream/internal/mediaservers/internal/db"
 	"github.com/jatassi/slipstream/internal/roots"
@@ -26,6 +27,22 @@ type OpenIn struct {
 	URL   string
 }
 
+// OpenInFor is Open in as who sees it: the Admin's for an Admin, else the
+// Member variant. node maps its links to requests.OpenIn for
+// requests.Config.OpenIn. service.OpenIn stays the Admin's op.
+func (m *MediaServers) OpenInFor(ctx context.Context, who identity.AccountID, work works.WorkID) ([]OpenIn, error) {
+	return m.openIn(ctx, work, func(ctx context.Context, r storage.Reader[storage.Library]) (openScope, error) {
+		c, err := identity.Contact(ctx, r, who)
+		if err != nil {
+			return openScope{}, err
+		}
+		if c.Admin {
+			return adminScope(ctx, r)
+		}
+		return memberScope(ctx, r, who)
+	})
+}
+
 // missedWait is how long a path a lookup found no item at goes unasked,
 // so reloading a Work page never pages through a Plex section each time.
 const missedWait = 10 * time.Minute
@@ -36,25 +53,81 @@ const missedWait = 10 * time.Minute
 // holds none of the files is asked to look them up, and
 // media-servers.items-found names the Work once one is found.
 func (s service) OpenIn(ctx context.Context, work works.WorkID) ([]OpenIn, error) {
+	return s.m.openIn(ctx, work, adminScope)
+}
+
+// openScope is whose Open in a call builds: the servers it links to, the
+// address Jellyfin and Emby links build on, and the shown mappings it
+// follows.
+type openScope struct {
+	servers []db.MediaserversServer
+	address func(db.MediaserversServer) *string
+	keeps   func(db.MediaserversMapping) bool
+}
+
+func adminScope(ctx context.Context, r storage.Reader[storage.Library]) (openScope, error) {
+	rows, err := db.New(r).ListServers(ctx)
+	return openScope{
+		servers: rows,
+		address: func(row db.MediaserversServer) *string { return row.BrowserAddress },
+		keeps:   func(db.MediaserversMapping) bool { return true },
+	}, err
+}
+
+// memberScope is a Member's Open in: only servers shown to Members where
+// who's access is active, Jellyfin and Emby on the Address for Members,
+// and only mappings into the server's Libraries for Members.
+func memberScope(ctx context.Context, r storage.Reader[storage.Library], who identity.AccountID) (openScope, error) {
+	q := db.New(r)
+	active, err := q.ListActiveServersOf(ctx, who)
+	if err != nil {
+		return openScope{}, err
+	}
+	rows, err := q.ListServers(ctx)
+	if err != nil {
+		return openScope{}, err
+	}
+	rows = slices.DeleteFunc(rows, func(row db.MediaserversServer) bool {
+		return !row.MembersSee || !slices.Contains(active, row.ID)
+	})
+	ls, err := q.ListAllMemberLibraries(ctx)
+	if err != nil {
+		return openScope{}, err
+	}
+	libs := map[link.ServerID][]string{}
+	for _, l := range ls {
+		libs[l.ServerID] = append(libs[l.ServerID], l.LibraryKey)
+	}
+	return openScope{
+		servers: rows,
+		address: func(row db.MediaserversServer) *string { return row.MemberAddress },
+		keeps: func(mp db.MediaserversMapping) bool {
+			return mp.LibraryKey != nil && slices.Contains(libs[mp.ServerID], *mp.LibraryKey)
+		},
+	}, nil
+}
+
+// openIn is Open in over the scope scopeOf reads.
+func (m *MediaServers) openIn(ctx context.Context, work works.WorkID, scopeOf func(context.Context, storage.Reader[storage.Library]) (openScope, error)) ([]OpenIn, error) {
 	var out []OpenIn
 	asked := map[link.ServerID][]link.ServerPath{}
-	err := s.m.cfg.Library.Read(ctx, func(ctx context.Context, r storage.Reader[storage.Library]) error {
-		fs, err := s.m.cfg.WorkFiles(ctx, r, work)
+	err := m.cfg.Library.Read(ctx, func(ctx context.Context, r storage.Reader[storage.Library]) error {
+		fs, err := m.cfg.WorkFiles(ctx, r, work)
 		if err != nil || len(fs) == 0 {
 			return err
 		}
 		slices.SortFunc(fs, func(a, b files.File) int { return strings.Compare(a.Path, b.Path) })
+		scope, err := scopeOf(ctx, r)
+		if err != nil {
+			return err
+		}
 		q := db.New(r)
-		folders, err := shownFolders(ctx, q)
+		folders, err := shownFolders(ctx, q, scope.keeps)
 		if err != nil {
 			return err
 		}
-		rows, err := q.ListServers(ctx)
-		if err != nil {
-			return err
-		}
-		for _, row := range rows {
-			l, ps, err := s.m.linkOf(ctx, q, row, fs, folders[row.ID])
+		for _, row := range scope.servers {
+			l, ps, err := m.linkOf(ctx, q, row, scope.address(row), fs, folders[row.ID])
 			switch {
 			case err != nil:
 				return err
@@ -70,24 +143,24 @@ func (s service) OpenIn(ctx context.Context, work works.WorkID) ([]OpenIn, error
 		return nil, err
 	}
 	for id, ps := range asked {
-		if s.m.lookups.ask(id, ps, time.Now(), work) {
-			s.m.senders.wake(id)
+		if m.lookups.ask(id, ps, time.Now(), work) {
+			m.senders.wake(id)
 		}
 	}
 	return out, nil
 }
 
-// linkOf is row's link to the Work of fs, or the paths to look up when
-// its index holds none of them, or neither when it shows no button or
-// lists none of fs.
-func (m *MediaServers) linkOf(ctx context.Context, q *db.Queries, row db.MediaserversServer, fs []files.File, folders map[roots.ID]link.ServerPath) (OpenIn, []link.ServerPath, error) {
+// linkOf is row's link to the Work of fs, Jellyfin's and Emby's built on
+// address, or the paths to look up when its index holds none of them, or
+// neither when it shows no button or lists none of fs.
+func (m *MediaServers) linkOf(ctx context.Context, q *db.Queries, row db.MediaserversServer, address *string, fs []files.File, folders map[roots.ID]link.ServerPath) (OpenIn, []link.ServerPath, error) {
 	k, _ := m.cfg.Kinds.Of(row.Kind)
 	app := m.cfg.PlexTV.Desktop.String()
 	if k.About().Browser {
-		if row.BrowserAddress == nil {
+		if address == nil {
 			return OpenIn{}, nil, nil
 		}
-		app = *row.BrowserAddress
+		app = *address
 	}
 	paths, err := pathsOf(fs, folders)
 	if err != nil || len(paths) == 0 {
@@ -100,15 +173,16 @@ func (m *MediaServers) linkOf(ctx context.Context, q *db.Queries, row db.Mediase
 	return OpenIn{Server: row.ID, Kind: row.Kind, Label: k.About().Label, Name: row.Name, URL: k.OpenIn(app, row.Identity, top)}, nil, nil
 }
 
-// shownFolders is each server's folder for each root it shows.
-func shownFolders(ctx context.Context, q *db.Queries) (map[link.ServerID]map[roots.ID]link.ServerPath, error) {
+// shownFolders is each server's folder for each root it shows through a
+// mapping keeps takes.
+func shownFolders(ctx context.Context, q *db.Queries, keeps func(db.MediaserversMapping) bool) (map[link.ServerID]map[roots.ID]link.ServerPath, error) {
 	ms, err := q.ListAllMappings(ctx)
 	if err != nil {
 		return nil, err
 	}
 	out := map[link.ServerID]map[roots.ID]link.ServerPath{}
 	for _, mp := range ms {
-		if !mp.Shown {
+		if !mp.Shown || !keeps(mp) {
 			continue
 		}
 		folder, err := link.ParsePath(*mp.ServerFolder)
@@ -165,24 +239,41 @@ func topOf(ctx context.Context, q *db.Queries, server link.ServerID, paths []lin
 
 // lookups are the paths Open in and plays asked each server's sender to
 // look up, with the Works waiting on each, and the paths a lookup found
-// no item at, until missedWait passes.
+// no item at, with their Works, until missedWait passes.
 type lookups struct {
 	mu     sync.Mutex
 	asked  map[link.ServerID]map[string]lookup
-	missed map[link.ServerID]map[string]time.Time
+	missed map[link.ServerID]map[string]lookup
 }
 
 type lookup struct {
 	path  link.ServerPath
 	works []works.WorkID
+	// missed is when a lookup first found no item at path, zero for
+	// never.
+	missed time.Time
+	// pushed is a push since path was asked, so a lookup that finds no
+	// item may have read the server before the push's change.
+	pushed bool
 }
 
 func newLookups() *lookups {
-	return &lookups{asked: map[link.ServerID]map[string]lookup{}, missed: map[link.ServerID]map[string]time.Time{}}
+	return &lookups{asked: map[link.ServerID]map[string]lookup{}, missed: map[link.ServerID]map[string]lookup{}}
+}
+
+// with is a waiting on ws too.
+func (a lookup) with(ws []works.WorkID) lookup {
+	for _, w := range ws {
+		if !slices.Contains(a.works, w) {
+			a.works = append(a.works, w)
+		}
+	}
+	return a
 }
 
 // ask has server look up ps for each of ws, none for a play's late file,
-// and reports whether a path is newly asked.
+// and reports whether a path is newly asked. A path missed within
+// missedWait waits for a push instead, with ws.
 func (l *lookups) ask(server link.ServerID, ps []link.ServerPath, now time.Time, ws ...works.WorkID) bool {
 	l.mu.Lock()
 	defer l.mu.Unlock()
@@ -193,8 +284,9 @@ func (l *lookups) ask(server link.ServerID, ps []link.ServerPath, now time.Time,
 	fresh := false
 	for _, p := range ps {
 		k := p.Key()
-		if at, ok := missed[k]; ok {
-			if now.Sub(at) < missedWait {
+		if m, ok := missed[k]; ok {
+			if now.Sub(m.missed) < missedWait {
+				missed[k] = m.with(ws)
 				continue
 			}
 			delete(missed, k)
@@ -202,14 +294,30 @@ func (l *lookups) ask(server link.ServerID, ps []link.ServerPath, now time.Time,
 		a, ok := l.asked[server][k]
 		fresh = fresh || !ok
 		a.path = p
-		for _, w := range ws {
-			if !slices.Contains(a.works, w) {
-				a.works = append(a.works, w)
-			}
-		}
-		l.asked[server][k] = a
+		l.asked[server][k] = a.with(ws)
 	}
 	return fresh
+}
+
+// pushed asks again each path a lookup missed on server within
+// missedWait, since a push said the server's items changed, and marks the
+// paths asked meanwhile.
+func (l *lookups) pushed(server link.ServerID, now time.Time) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if l.asked[server] == nil {
+		l.asked[server] = map[string]lookup{}
+	}
+	for k, a := range l.asked[server] {
+		a.pushed = true
+		l.asked[server][k] = a
+	}
+	for k, m := range l.missed[server] {
+		if now.Sub(m.missed) < missedWait {
+			l.asked[server][k] = m
+		}
+	}
+	delete(l.missed, server)
 }
 
 // take is up to n of the paths asked of server, in key order.
@@ -229,7 +337,8 @@ func (l *lookups) take(server link.ServerID, n int) []link.ServerPath {
 }
 
 // answered settles each asked path es names, and answers the Works one
-// found an item for.
+// found an item for. A path a push came for since it was asked is asked
+// again rather than missed.
 func (l *lookups) answered(server link.ServerID, es []link.IndexEntry, now time.Time) []string {
 	l.mu.Lock()
 	defer l.mu.Unlock()
@@ -240,12 +349,20 @@ func (l *lookups) answered(server link.ServerID, es []link.IndexEntry, now time.
 		if !ok {
 			continue
 		}
+		if e.Gone && a.pushed {
+			a.pushed = false
+			l.asked[server][k] = a
+			continue
+		}
 		delete(l.asked[server], k)
 		if e.Gone {
-			if l.missed[server] == nil {
-				l.missed[server] = map[string]time.Time{}
+			if a.missed.IsZero() {
+				a.missed = now
 			}
-			l.missed[server][k] = now
+			if l.missed[server] == nil {
+				l.missed[server] = map[string]lookup{}
+			}
+			l.missed[server][k] = a
 			continue
 		}
 		for _, w := range a.works {
