@@ -1,8 +1,6 @@
 package requests
 
 import (
-	"strings"
-
 	"github.com/jatassi/slipstream/internal/history/entry"
 	"github.com/jatassi/slipstream/internal/identity"
 	"github.com/jatassi/slipstream/internal/works"
@@ -52,17 +50,40 @@ func (f Facts) About() entry.About {
 var (
 	newRequest      = entry.Row[Facts]{Spec: entry.Spec{Kind: "request_made", Label: "New Request", Group: entry.Requests, OnByDefault: true, BellByDefault: true}, Render: renderMade}
 	autoApproved    = entry.Row[Facts]{Spec: entry.Spec{Kind: "request_auto_approved", Label: "Request auto-approved", Group: entry.Requests}, Render: renderAutoApproved}
-	requestApproved = entry.Row[Facts]{Spec: entry.Spec{Kind: "request_approved", Label: "Request approved", Group: entry.Requests}, Render: renderApproved}
-	requestDenied   = entry.Row[Facts]{Spec: entry.Spec{Kind: "request_denied", Label: "Request denied", Group: entry.Requests}, Render: renderDenied}
-	requestDeleted  = entry.Row[Facts]{Spec: entry.Spec{Kind: "request_deleted", Label: "Request deleted", Group: entry.Requests}, Render: renderDeleted}
-	passedOn        = entry.Row[Facts]{Spec: entry.Spec{Kind: "request_passed_on", Label: "Request passed on", Group: entry.Requests}, Render: renderPassedOn}
-	readyToWatch    = entry.Row[Facts]{Spec: entry.Spec{Kind: "request_ready", Label: "Request ready to watch", Group: entry.Requests}, Render: renderReady}
-	requestDelayed  = entry.Row[Facts]{Spec: entry.Spec{Kind: "request_delayed", Label: "Request Delayed", Group: entry.Requests, OnByDefault: true, BellByDefault: true}, Render: renderDelayed}
+	requestApproved = entry.Row[Facts]{
+		Spec: entry.Spec{Kind: "request_approved", Label: "Request approved", Group: entry.Requests}, Render: renderApproved,
+		Member: &entry.Member[Facts]{Hearing: entry.Hearing{Label: "Approved", On: true}, Render: memberApproved},
+	}
+	requestDenied = entry.Row[Facts]{
+		Spec: entry.Spec{Kind: "request_denied", Label: "Request denied", Group: entry.Requests}, Render: renderDenied,
+		Member: &entry.Member[Facts]{Hearing: entry.Hearing{Label: "Denied", On: true}, Render: memberDenied},
+	}
+	readyToWatch = entry.Row[Facts]{
+		Spec: entry.Spec{Kind: "request_ready", Label: "Request ready to watch", Group: entry.Requests}, Render: renderReady,
+		Member: &entry.Member[Facts]{Hearing: entry.Hearing{Label: "Ready to watch", On: true}, Render: memberReady},
+	}
+	levelReady = entry.Row[Facts]{
+		Spec: entry.Spec{Kind: "request_level_ready", Label: "Request partly ready to watch", Group: entry.Requests}, Render: renderLevelReady,
+		Member: &entry.Member[Facts]{Hearing: entry.Hearing{Shares: "request_ready"}, Render: memberLevelReady},
+	}
+	requestDeleted = entry.Row[Facts]{
+		Spec: entry.Spec{Kind: "request_deleted", Label: "Request deleted", Group: entry.Requests}, Render: renderDeleted,
+		Member: &entry.Member[Facts]{Hearing: entry.Hearing{Label: "Removed by an Admin", On: true}, Render: memberDeleted},
+	}
+	passedOn = entry.Row[Facts]{
+		Spec: entry.Spec{Kind: "request_passed_on", Label: "Request passed on", Group: entry.Requests}, Render: renderPassedOn,
+		Member: &entry.Member[Facts]{Hearing: entry.Hearing{Label: "Passed to you", On: true}, Render: memberPassedOn},
+	}
+	requestDelayed = entry.Row[Facts]{
+		Spec: entry.Spec{Kind: "request_delayed", Label: "Request Delayed", Group: entry.Requests, OnByDefault: true, BellByDefault: true}, Render: renderDelayed,
+		Member: &entry.Member[Facts]{Hearing: entry.Hearing{BellOnly: true}, Render: memberDelayed},
+	}
 )
 
-// Entries is the kinds requests records.
+// Entries is the kinds requests records, in the order Your Account lists
+// their switches.
 func Entries() []entry.Entry {
-	return []entry.Entry{newRequest, autoApproved, requestApproved, requestDenied, requestDeleted, passedOn, readyToWatch, requestDelayed}
+	return []entry.Entry{newRequest, autoApproved, requestApproved, requestDenied, readyToWatch, levelReady, requestDeleted, passedOn, requestDelayed}
 }
 
 func renderMade(f Facts, _ entry.Context) entry.Message {
@@ -130,6 +151,10 @@ func renderReady(f Facts, _ entry.Context) entry.Message {
 	return f.message(f.Label+" is ready to watch for "+requesterOf(f), entry.Good)
 }
 
+func renderLevelReady(f Facts, _ entry.Context) entry.Message {
+	return f.message(f.levelsReady()+" for "+requesterOf(f), entry.Good)
+}
+
 func renderDelayed(f Facts, _ entry.Context) entry.Message {
 	m := f.message(requestOf(f)+" is Delayed", entry.Warn)
 	m.Lines = append(m.Lines, "It's taking longer than usual. The Requests page shows why.")
@@ -173,8 +198,5 @@ func picksWords(ps []Pick) string {
 			words[i] += " in " + p.In.Label
 		}
 	}
-	if len(words) == 1 {
-		return words[0]
-	}
-	return strings.Join(words[:len(words)-1], ", ") + " and " + words[len(words)-1]
+	return listWords(words)
 }

@@ -135,3 +135,11 @@ func listWords(words []string) string {
 	}
 	return strings.Join(words[:len(words)-1], ", ") + " and " + words[len(words)-1]
 }
+
+// adminWords is who decided: "Kim", or "An Admin" for the API key.
+func adminWords(a entry.Actor) string {
+	if a.APIKey {
+		return "An Admin"
+	}
+	return a.Name
+}
