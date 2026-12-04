@@ -1,6 +1,7 @@
 package reachability_test
 
 import (
+	"bytes"
 	"database/sql"
 	"encoding/json"
 	"errors"
@@ -13,7 +14,10 @@ import (
 	"testing/synctest"
 	"time"
 
+	"google.golang.org/protobuf/proto"
+
 	"github.com/jatassi/slipstream/internal/health"
+	"github.com/jatassi/slipstream/internal/netmodel"
 	"github.com/jatassi/slipstream/internal/providers/plextv"
 	"github.com/jatassi/slipstream/internal/reachability"
 	"github.com/jatassi/slipstream/internal/reachability/judge"
@@ -238,6 +242,33 @@ func TestANetworkChangeRerunsOncePerWatchInterval(t *testing.T) {
 	})
 }
 
+// A temporary address's rotation changes nothing the Controller sends
+// atlas: its pinholes and the addresses its Direct IPv6 route dials stay as
+// they were, so atlas has no new pass to run.
+func TestATemporaryAddressChangeRerunsNothing(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		flagged := func(temporary string) *judgetest.B {
+			return judgetest.IPv6().V6(temporary+"/64").Flags("2001:db8:1::20", netmodel.No, netmodel.No).Flags(temporary, netmodel.Yes, netmodel.No)
+		}
+		b := flagged("2001:db8:1::abcd")
+		w := world(t, b)
+		wantPlex(t, w, b, judgetest.Atlas)
+		if err := w.Reach.NodePanel(judgetest.Atlas).Apply(t.Context(), setting.Patch{reachability.MapPorts.Key: json.RawMessage("true")}); err != nil {
+			t.Fatal(err)
+		}
+		synctest.Wait()
+		before := w.Intent(t, judgetest.Atlas)
+		if got := before.GetNamed6(); len(got) != 1 || !bytes.Equal(got[0], judgetest.AtlasV6.AsSlice()) {
+			t.Fatalf("atlas is named %v, want %v", got, judgetest.AtlasV6)
+		}
+		w.Site(judgetest.Atlas, func(s *reachabilitytest.Site) { s.Facts = flagged("2001:db8:1::beef").Facts().Nodes[judgetest.Atlas] })
+		runNow(t, w)
+		if after := w.Intent(t, judgetest.Atlas); !proto.Equal(before, after) {
+			t.Errorf("atlas's intent moved from %v to %v", before, after)
+		}
+	})
+}
+
 // After a Worker restart its facts carry no previous address, and the
 // Controller's stored one still finds an A that names the old one.
 func TestAStaleAOutlivesAWorkerRestart(t *testing.T) {
@@ -435,6 +466,37 @@ func TestAVersionBumpKeepsTheRoutersPorts(t *testing.T) {
 			t.Errorf("atlas maps %v, want %v", got, want)
 		}
 	})
+}
+
+// A Stable IPv6 address inside the home is accepted only while atlas's
+// router translates it by NPTv6, and then reaches atlas's intent.
+func TestAULAPinNeedsNPTv6(t *testing.T) {
+	ula := netip.MustParseAddr("fd00:1::20")
+	for _, c := range []struct {
+		name  string
+		shape func() *judgetest.B
+		pin   bool
+	}{
+		{"under NPTv6", func() *judgetest.B { return judgetest.IPv6().STUN6("[fd00:1::20]:50000", "[2001:db8:5::20]:50000") }, true},
+		{"with no translation", judgetest.IPv6, false},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				b := c.shape().V6("fd00:1::20/64").Flags("fd00:1::20", netmodel.No, netmodel.No)
+				w := world(t, b)
+				wantPlex(t, w, b, judgetest.Atlas)
+				err := w.Reach.NodePanel(judgetest.Atlas).Apply(t.Context(), setting.Patch{reachability.StableIPv6.Key: json.RawMessage(`"fd00:1::20"`)})
+				var refused *setting.RangeError
+				if errors.As(err, &refused) == c.pin {
+					t.Fatalf("pinning %v answered %v, want accepted %t", ula, err, c.pin)
+				}
+				pinned, _ := netip.AddrFromSlice(w.Intent(t, judgetest.Atlas).GetStableIpv6())
+				if pinned == ula != c.pin {
+					t.Errorf("atlas's intent pins %v, want pinned %t", pinned, c.pin)
+				}
+			})
+		})
+	}
 }
 
 // conn is plex.tv's listing of a custom URL at a on Plex's port.
