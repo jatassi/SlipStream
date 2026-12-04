@@ -14,6 +14,7 @@ import (
 
 	"github.com/jatassi/slipstream/internal/contenttype"
 	"github.com/jatassi/slipstream/internal/contenttypes/movie/internal/db"
+	"github.com/jatassi/slipstream/internal/formats"
 	"github.com/jatassi/slipstream/internal/indexers"
 	"github.com/jatassi/slipstream/internal/metadata"
 	"github.com/jatassi/slipstream/internal/metadata/artwork"
@@ -38,7 +39,7 @@ var Def = contenttype.Define("movie", schemaFiles, DefaultEndpoints, contenttype
 	Library: func(d contenttype.LibraryDeps, e Endpoints) contenttype.Library {
 		return &Movie{region: d.Region, web: e}
 	},
-})
+}).ReadingTRaSH(formats.Radarr)
 
 var Description = works.Description{
 	Name:   "Movies",

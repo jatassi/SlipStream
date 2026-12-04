@@ -101,6 +101,10 @@ type Touched struct {
 	// scores: of Works, only those holding a file whose score at some
 	// Target one of them moves change.
 	Narrow *Narrow
+	// Printed is the Change's format edits that file names may print:
+	// each format marked to include when renaming before or after. A file
+	// matching one of them may take a new name, whatever Works lists.
+	Printed []formats.Versions
 }
 
 // Narrow is a Change's formats before and after, compiled together, and
@@ -479,8 +483,15 @@ func sameType(ctx context.Context, q *db.Queries, id ProfileID, typ works.TypeID
 
 // edited touches the Works whose Profiles hold a Target that scores one
 // of the formats edits change, narrowed by those edits. A format no
-// Target scores touches none, since no cell reads it.
+// Target scores touches none, since no cell reads it, though file names
+// may print it.
 func edited(ctx context.Context, q *db.Queries, tm formats.Timings, edits []versions) (Touched, error) {
+	var printed []formats.Versions
+	for _, e := range edits {
+		if e.Before != nil && e.Before.IncludeWhenRenaming || e.After != nil && e.After.IncludeWhenRenaming {
+			printed = append(printed, e.Versions)
+		}
+	}
 	rows, err := q.ListFormatScores(ctx)
 	if err != nil {
 		return Touched{}, err
@@ -504,13 +515,13 @@ func edited(ctx context.Context, q *db.Queries, tm formats.Timings, edits []vers
 		}
 	}
 	if ids == nil {
-		return Touched{}, nil
+		return Touched{Printed: printed}, nil
 	}
 	ws, err := q.ListWorksScoring(ctx, rowIDs(ids))
 	if err != nil {
 		return Touched{}, err
 	}
-	return Touched{Works: ws, Narrow: narrowed(scored, tm, func(e versions) map[TargetID][2]int { return scores[e.id] })}, nil
+	return Touched{Works: ws, Narrow: narrowed(scored, tm, func(e versions) map[TargetID][2]int { return scores[e.id] }), Printed: printed}, nil
 }
 
 // versions is format id before and after a change.
@@ -570,6 +581,10 @@ func (c AddFormats) touches(ctx context.Context, q *db.Queries, tm formats.Timin
 		}
 		after := c.replacing(id)
 		edits = append(edits, versions{id: id, Versions: formats.Versions{Before: &stored.Format, After: &after}})
+	}
+	for _, f := range c.Add {
+		f.Dialect = c.Dialect
+		edits = append(edits, versions{id: f.ID, Versions: formats.Versions{After: &f}})
 	}
 	return edited(ctx, q, tm, edits)
 }

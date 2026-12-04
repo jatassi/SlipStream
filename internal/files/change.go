@@ -191,11 +191,16 @@ func (f *Files) change(ctx context.Context, tx *storage.Tx[file], c targets.Chan
 	if err != nil {
 		return Impact{}, nil, err
 	}
+	reprinted, err := f.reprinted(ctx, tx, touched.Printed)
+	if err != nil {
+		return Impact{}, nil, err
+	}
 	q := db.New(tx)
 	tagged, err := q.ListWorksOfCuts(ctx, touched.Cuts)
 	if err != nil {
 		return Impact{}, nil, err
 	}
+	tagged = append(tagged, slices.SortedFunc(maps.Keys(reprinted), func(a, b works.WorkID) int { return a.Compare(b.UUID) })...)
 	var (
 		trees []works.Bare
 		ids   []works.WorkID
@@ -229,6 +234,7 @@ func (f *Files) change(ctx context.Context, tx *storage.Tx[file], c targets.Chan
 	}
 	fills, from := make([]map[CellKey]Fill, len(before)), make([][]Cell, len(before))
 	inParallel(len(before), func(i int) {
+		afters[i].reprinted = reprinted[ids[i]]
 		afters[i].scoring.known = moved.onto(before[i].fills)
 		fills[i], from[i] = refill(afters[i]), cells(before[i])
 	})

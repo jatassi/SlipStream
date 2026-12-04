@@ -14,6 +14,7 @@ import (
 	"github.com/jatassi/slipstream/internal/contenttype/contenttypetest"
 	"github.com/jatassi/slipstream/internal/downloadclients"
 	"github.com/jatassi/slipstream/internal/files"
+	"github.com/jatassi/slipstream/internal/formats"
 	"github.com/jatassi/slipstream/internal/grabs"
 	"github.com/jatassi/slipstream/internal/identity"
 	"github.com/jatassi/slipstream/internal/indexers"
@@ -176,6 +177,7 @@ func (l *library) on(cells files.Inflight, disk files.Disk) *files.Files {
 			Library: l.lib, Facets: map[works.TypeID]naming.Facet{contenttypetest.ID: l.fx}, Describe: l.works.Describe, Budget: roots.SmallestBudget,
 		}),
 		Names: map[works.TypeID]release.Names{contenttypetest.ID: l.fx},
+		TRaSH: map[works.TypeID]formats.Dialect{contenttypetest.ID: formats.Radarr},
 		Today: func() time.Time { return today },
 		Disk:  disk, Changed: &l.changed, Moved: &l.moved, MediaServers: &l.servers, Timings: files.Timings{RetryMin: time.Millisecond, RetryMax: 4 * time.Millisecond},
 		Rand: rand.New(rand.NewPCG(1, 2)), Log: slog.New(slog.DiscardHandler), //nolint:gosec // seeded on purpose so tests replay
