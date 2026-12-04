@@ -7,7 +7,11 @@ import { HistoryRow } from "../history/history-row";
 import { List } from "../ui/list";
 import { Tray } from "../ui/tray";
 
-const lastUpdate = { kinds: ["trash_changes_applied"], limit: 1 } satisfies ListHistoryParams;
+const lastUpdate = {
+  groups: ["trash"],
+  kinds: ["trash_changes_applied"],
+  limit: 1,
+} satisfies ListHistoryParams;
 
 export const lastUpdateOptions = () => getListHistorySuspenseQueryOptions(lastUpdate);
 

@@ -132,6 +132,32 @@ async function editTierScore(page: Page, targetName: string): Promise<void> {
   expect(edited.status, "the score is edited").toBe(200);
 }
 
+// Nothing came from TRaSH Guides after first setup, so Last update holds no
+// entry, though History already holds others, such as new Health items.
+async function expectNoLastUpdate(page: Page): Promise<void> {
+  await page.goto("/settings/trash-guides");
+  await expect(page.getByText(/follow TRaSH Guides as of/u)).toBeVisible();
+  await expect(page.getByRole("region", { name: "Last update" })).toHaveCount(0);
+}
+
+// Needs you leads to the review sheet, where the Conflict takes TRaSH Guides' score.
+async function takeTrashScoreFromNeedsYou(page: Page): Promise<void> {
+  await page.goto("/");
+  const waiting = page
+    .getByRole("region", { name: "Needs you" })
+    .getByRole("link", { name: /changes? from TRaSH Guides needs? your review\./u });
+  await expect(waiting).toBeVisible({ timeout: 30_000 });
+  await waiting.click();
+  await expect(page.getByText(/changes? from TRaSH Guides needs? your review\./u)).toBeVisible();
+  await page.getByRole("button", { name: "Review the changes" }).click();
+  const sheet = page.getByRole("dialog", { name: "Changes from TRaSH Guides" });
+  const tier = sheet.getByRole("region", { name: "1080p" });
+  await expect(tier.getByText("Score for HD Bluray Tier 01")).toBeVisible();
+  await expect(tier.getByText("Conflict")).toBeVisible();
+  await tier.getByRole("radio", { name: "Use TRaSH Guides" }).click();
+  await sheet.getByRole("button", { name: "Save 1 choice" }).click();
+}
+
 test("an Admin starts from TRaSH Guides in first setup and resolves a Conflict in the review sheet", async ({
   page,
   world,
@@ -158,26 +184,19 @@ test("an Admin starts from TRaSH Guides in first setup and resolves a Conflict i
   const finished = await call(page, "POST", "/api/v1/first-run/finish");
   expect(finished.status, "first setup is finished").toBe(204);
 
+  await expectNoLastUpdate(page);
+
   await world.fw.cue("trash-next", {});
   await checkNow(page);
 
-  await page.goto("/");
-  const waiting = page
-    .getByRole("region", { name: "Needs you" })
-    .getByRole("link", { name: /changes? from TRaSH Guides needs? your review\./u });
-  await expect(waiting).toBeVisible({ timeout: 30_000 });
-  await waiting.click();
-  await expect(page.getByText(/changes? from TRaSH Guides needs? your review\./u)).toBeVisible();
-  await page.getByRole("button", { name: "Review the changes" }).click();
-  const sheet = page.getByRole("dialog", { name: "Changes from TRaSH Guides" });
-  const tier = sheet.getByRole("region", { name: "1080p" });
-  await expect(tier.getByText("Score for HD Bluray Tier 01")).toBeVisible();
-  await expect(tier.getByText("Conflict")).toBeVisible();
-  await tier.getByRole("radio", { name: "Use TRaSH Guides" }).click();
-  await sheet.getByRole("button", { name: "Save 1 choice" }).click();
+  await takeTrashScoreFromNeedsYou(page);
 
   await expect(page.getByRole("region", { name: "Messages" })).toContainText("Saved your choice.");
   const { targets } = Targets.parse((await call(page, "GET", "/api/v1/targets")).body);
   const scored = targets.find((one) => one.name === "1080p")?.scores.formats ?? [];
   expect(scored.map((one) => one.score)).toContain(1850);
+
+  await expect(page.getByRole("region", { name: "Last update" })).toContainText(
+    "Applied changes from TRaSH Guides",
+  );
 });
