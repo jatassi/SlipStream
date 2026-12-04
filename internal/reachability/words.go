@@ -379,7 +379,7 @@ var fixes = map[judge.FixID]sentence{
 			return fmt.Sprintf("Plex doesn't list %s as a custom server access URL, so Plex apps outside your home can't find it.", p.URL)
 		},
 		step: fixed("In Plex, open Settings › Network, select Show Advanced, and add it to Custom server access URLs.")},
-	judge.FixCertificate: {needs: needs(pHost, pRaw), may: needs(pDate),
+	judge.FixCertificate: {needs: needs(pHost, pRaw), may: needs(pDate, pRelay),
 		title: func(_ Words, p judge.Params) string {
 			switch p.Raw {
 			case judge.Expired.String():
@@ -392,6 +392,9 @@ var fixes = map[judge.FixID]sentence{
 			return p.Host + " doesn't complete a secure connection."
 		},
 		step: func(_ Words, p judge.Params) string {
+			if !p.Relay.IsZero() {
+				return "Check SlipStream's certificate in Settings › Access › Remote access."
+			}
 			if p.Raw == judge.Handshake.String() {
 				return "Check the HTTPS setup on your proxy."
 			}

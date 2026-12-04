@@ -510,13 +510,19 @@ var rowConnectBack = row{ID: CheckConnectBack, Hop: OriginHop,
 var rowTLS = row{ID: CheckTLSCertificate, Hop: TLSHop, Applies: (*familyIn).https,
 	Eval: func(in *familyIn) outcome {
 		d := in.player
+		p := Params{Host: in.host}
+		if in.relayed() && in.exposure.Kind == UIPortal {
+			p.Relay = in.relay.Node
+		}
 		switch {
 		case d == nil || d.Stage < Connected:
 			return notReached()
 		case d.TLS == nil || d.Stage < TLSDone:
-			return fails(Fixable, fix(FixCertificate, Params{Host: in.host, Raw: Handshake.String()}))
+			p.Raw = Handshake.String()
+			return fails(Fixable, fix(FixCertificate, p))
 		case d.TLS.Problem != TLSNone:
-			return fails(Fixable, fix(FixCertificate, Params{Host: in.host, Date: d.TLS.NotAfter, Raw: d.TLS.Problem.String()})).
+			p.Date, p.Raw = d.TLS.NotAfter, d.TLS.Problem.String()
+			return fails(Fixable, fix(FixCertificate, p)).
 				seen(Value{Text: strings.Join(d.TLS.Names, ", ")})
 		}
 		return passes()

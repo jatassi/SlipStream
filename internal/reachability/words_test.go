@@ -262,3 +262,24 @@ func TestStatusParts(t *testing.T) {
 		}
 	}
 }
+
+// A relayed UI's certificate is SlipStream's own, so its fix points there
+// and an own proxy's points at the proxy.
+func TestTheCertificateFixNamesWhoServesIt(t *testing.T) {
+	for _, c := range []struct {
+		name string
+		b    *jt.B
+		want string
+	}{
+		{"own proxy", jt.OwnProxy().UI("https://slipstream.proxy.fake.localhost").Tested(netmodel.IPv4, jt.Expired), "Renew it on your proxy."},
+		{"through the Relay Node", jt.RelayedUI().Tested(netmodel.IPv4, jt.Expired), "Check SlipStream's certificate in Settings › Access › Remote access."},
+	} {
+		fx := judge.Judge(c.b.Facts()).Fix()
+		if fx == nil || fx.ID != judge.FixCertificate {
+			t.Fatalf("%s: fix %v, want %s", c.name, fx, judge.FixCertificate)
+		}
+		if got := words.Step(*fx); got != c.want {
+			t.Errorf("%s: step %q, want %q", c.name, got, c.want)
+		}
+	}
+}
