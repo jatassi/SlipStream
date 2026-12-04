@@ -855,15 +855,13 @@ func (n *Node) startController(ctx context.Context) error {
 		Gate:             n.wide(),
 		BeforeStep:       n.env.Test.BeforeStep,
 		Tasks:            lateTasks{&scheduler},
-		GapCap: func(ctx context.Context, r storage.Reader[storage.Library], w works.WorkID, items []works.ItemID) (time.Duration, bool) {
-			return reqs.GapCap(ctx, r, w, items)
-		},
-		Requested:    func(w works.WorkID, items []works.ItemID) bool { return reqs.Requested(w, items) },
-		QueueChanged: grabs.QueueChangedEvent.Bind(n.hub),
-		Clock:        time.Now,
-		Today:        n.today,
-		History:      n.history.Recorder("grabs", grabs.Entries()),
-		Log:          n.rootLog.With("subsystem", "grabs"),
+		GapCap:           requests.GapCap,
+		Requested:        func(w works.WorkID, items []works.ItemID) bool { return reqs.Requested(w, items) },
+		QueueChanged:     grabs.QueueChangedEvent.Bind(n.hub),
+		Clock:            time.Now,
+		Today:            n.today,
+		History:          n.history.Recorder("grabs", grabs.Entries()),
+		Log:              n.rootLog.With("subsystem", "grabs"),
 	})
 	searchQueue.Bind(pipeline)
 	var composer *library.Library

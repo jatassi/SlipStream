@@ -333,8 +333,8 @@ type Config struct {
 	// once the Scheduled tasks open.
 	Tasks Cadences
 	// GapCap is the longest a group's Backlog gap may grow for work's
-	// items, false for no cap of its own.
-	GapCap func(ctx context.Context, r storage.Reader[file], work works.WorkID, items []works.ItemID) (time.Duration, bool)
+	// items, zero for no cap of its own.
+	GapCap func(ctx context.Context, r storage.Reader[file], work works.WorkID, items []works.ItemID) (time.Duration, error)
 	// Requested is whether an approved Request that isn't Available yet
 	// names any of items of work, which puts its Grab first in its stop
 	// on Home.
@@ -354,8 +354,8 @@ type Config struct {
 }
 
 // NoGapCap is GapCap with no cap: a group's gap grows to the longest gap.
-func NoGapCap(context.Context, storage.Reader[file], works.WorkID, []works.ItemID) (time.Duration, bool) {
-	return 0, false
+func NoGapCap(context.Context, storage.Reader[file], works.WorkID, []works.ItemID) (time.Duration, error) {
+	return 0, nil
 }
 
 // NoneRequested is Requested with no Requests.
