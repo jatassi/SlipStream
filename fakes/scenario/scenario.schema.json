@@ -4095,6 +4095,27 @@
               "prefix6": {
                 "type": "string"
               },
+              "pinholes": {
+                "type": "string",
+                "enum": [
+                  "pcp",
+                  "igd2",
+                  "none"
+                ]
+              },
+              "pinhole_refuse": {
+                "type": "string",
+                "enum": [
+                  "not-authorized",
+                  "no-resources",
+                  "inbound-not-allowed",
+                  "address-mismatch"
+                ]
+              },
+              "translate6": {
+                "type": "string",
+                "pattern": "^(nptv6 [0-9a-f:]+/64|nat66|nat66-upstream)$"
+              },
               "firewall6": {
                 "type": "string",
                 "enum": [

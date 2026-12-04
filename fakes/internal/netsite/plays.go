@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/jatassi/slipstream/fakes/scenario"
+	"github.com/jatassi/slipstream/internal/netfacts/script"
 )
 
 // stunPort is the first port a site's NAT maps a Node's STUN socket to,
@@ -49,6 +50,12 @@ type Gateway struct {
 	WAN       netip.Addr
 	Protocols []string
 	Refuse    string
+	// Router6 is its IPv6 address, invalid when the site has no IPv6.
+	Router6       netip.Addr
+	Pinholes      string
+	PinholeRefuse string
+	// Epoch is when it last started.
+	Epoch time.Time
 }
 
 func (g Gateway) Speaks(protocol string) bool { return slices.Contains(g.Protocols, protocol) }
@@ -61,12 +68,12 @@ func (m *Model) Gateway(origin string) (Gateway, bool) {
 	defer m.mu.Unlock()
 	st := m.siteOf(origin)
 	if st == nil {
-		return Gateway{WAN: Outside, Protocols: []string{"pcp", "nat-pmp", "upnp"}}, true
+		return Gateway{WAN: Outside, Protocols: []string{"pcp", "nat-pmp", "upnp"}, Epoch: m.start}, true
 	}
 	if st.WAN == "none" {
 		return Gateway{}, false
 	}
-	g := Gateway{Protocols: st.Mapping, Refuse: st.Refuse}
+	g := Gateway{Protocols: st.Mapping, Refuse: st.Refuse, Router6: st.router6(), Pinholes: st.Pinholes, PinholeRefuse: st.PinholeRefuse, Epoch: st.epoch}
 	switch st.WAN {
 	case "public":
 		g.WAN = st.address
@@ -77,8 +84,12 @@ func (m *Model) Gateway(origin string) (Gateway, bool) {
 }
 
 // Mapping is a forward on a site's router: one a protocol granted, or one
-// the Admin set by hand, which Protocol leaves empty.
+// the Admin set by hand, which Protocol leaves empty. An IPv6 one is a
+// pinhole in the router's firewall to Addr, which the router names by
+// UniqueID.
 type Mapping struct {
+	Family      script.Family
+	Addr        netip.Addr
 	Protocol    string
 	Transport   string
 	External    uint16
@@ -86,19 +97,59 @@ type Mapping struct {
 	Internal    uint16
 	Lifetime    time.Duration
 	Description string
+	UniqueID    uint16
 }
 
-// Grant adds g to origin's site, replacing any forward of its external
-// port and transport.
-func (m *Model) Grant(origin string, g Mapping) {
+// Grant adds g to origin's site, replacing any forward of its family,
+// address, external port and transport, and returns it as granted. A
+// pinhole that replaces another keeps its UniqueID; a new one takes the
+// next.
+func (m *Model) Grant(origin string, g Mapping) Mapping {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	st := m.siteOf(origin)
 	if st == nil {
-		return
+		return g
 	}
-	st.granted = slices.DeleteFunc(st.granted, func(x Mapping) bool { return x.External == g.External && x.Transport == g.Transport })
-	st.granted = append(st.granted, g)
+	same := func(x Mapping) bool {
+		return x.Family == g.Family && x.Addr == g.Addr && x.External == g.External && x.Transport == g.Transport
+	}
+	if g.Family == script.IPv6 {
+		if i := slices.IndexFunc(st.granted, same); i >= 0 {
+			g.UniqueID = st.granted[i].UniqueID
+		} else {
+			st.uniqueID++
+			g.UniqueID = st.uniqueID
+		}
+	}
+	st.granted = append(slices.DeleteFunc(st.granted, same), g)
+	return g
+}
+
+// Pinhole is origin's site's pinhole named id.
+func (m *Model) Pinhole(origin string, id uint16) (Mapping, bool) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	st := m.siteOf(origin)
+	if st == nil {
+		return Mapping{}, false
+	}
+	i := slices.IndexFunc(st.granted, func(x Mapping) bool { return x.Family == script.IPv6 && x.UniqueID == id })
+	if i < 0 {
+		return Mapping{}, false
+	}
+	return st.granted[i], true
+}
+
+// External6 is the address the internet reaches origin's site's IPv6
+// address a at: a itself, or its NPTv6 form.
+func (m *Model) External6(origin string, a netip.Addr) netip.Addr {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if st := m.siteOf(origin); st != nil && st.nptv6.IsValid() && st.prefix6.Contains(a) {
+		return rebase(a, st.nptv6)
+	}
+	return a
 }
 
 // Release removes origin's site's granted forwards that match picks out,
@@ -117,7 +168,7 @@ func (m *Model) Release(origin string, match func(Mapping) bool) bool {
 
 // Forwards are the forwards origin's router lists over UPnP: the manual
 // ones the Scenario lists, at their services' ports as they run now, and
-// every one granted.
+// every IPv4 one granted.
 func (m *Model) Forwards(origin string) []Mapping {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -134,9 +185,14 @@ func (m *Model) Forwards(origin string) []Mapping {
 		if err != nil {
 			continue
 		}
-		out = append(out, Mapping{Transport: "TCP", External: at.Port(), Node: f.Node, Internal: at.Port(), Description: f.Service})
+		out = append(out, Mapping{Family: script.IPv4, Transport: "TCP", External: at.Port(), Node: f.Node, Internal: at.Port(), Description: f.Service})
 	}
-	return append(out, st.granted...)
+	for _, g := range st.granted {
+		if g.Family == script.IPv4 {
+			out = append(out, g)
+		}
+	}
+	return out
 }
 
 // LAN is a Node's address on its site's LAN, its internal client in a

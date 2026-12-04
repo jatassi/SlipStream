@@ -13,6 +13,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/jatassi/slipstream/fakes/events"
 	"github.com/jatassi/slipstream/fakes/fake"
@@ -73,6 +74,7 @@ var (
 
 type Model struct {
 	mu      sync.Mutex
+	start   time.Time
 	locate  Locate
 	sites   []*site
 	nodes   []*nodeState
@@ -86,7 +88,27 @@ type site struct {
 	address netip.Addr
 	gateway netip.Addr
 	prefix6 netip.Prefix
-	granted []Mapping
+	// nptv6 is the /64 translate6 nptv6 swaps prefix6 for, invalid
+	// otherwise.
+	nptv6 netip.Prefix
+	// epoch is when the router last started, which its PCP and NAT-PMP
+	// answers count from.
+	epoch    time.Time
+	granted  []Mapping
+	uniqueID uint16
+}
+
+// router6Addr is every site's IPv6 router: a router's link-local
+// address, the same on every link, so fake-gateway's endpoint can name it
+// for every Node.
+var router6Addr = netip.MustParseAddr("fe80::1")
+
+// router6 is st's IPv6 router, invalid when st has no router or no IPv6.
+func (st *site) router6() netip.Addr {
+	if st.WAN == "none" || !st.prefix6.IsValid() {
+		return netip.Addr{}
+	}
+	return router6Addr
 }
 
 type nodeState struct {
@@ -152,11 +174,14 @@ func New(s scenario.Scenario, locate Locate) (*Model, error) {
 	if s.Network == nil {
 		return nil, fmt.Errorf("scenario %s has no network", s.Name)
 	}
-	m := &Model{locate: locate, proxies: s.Network.Proxies, dns: s.Network.DNS}
+	m := &Model{start: time.Now(), locate: locate, proxies: s.Network.Proxies, dns: s.Network.DNS}
 	for i, in := range s.Network.Sites {
-		st := &site{Site: in, index: uint8(i), address: netip.MustParseAddr(in.Address)}
+		st := &site{Site: in, index: uint8(i), address: netip.MustParseAddr(in.Address), epoch: m.start}
 		st.gateway, _ = netip.ParseAddr(in.Gateway)
 		st.prefix6, _ = netip.ParsePrefix(in.Prefix6)
+		if p, ok := strings.CutPrefix(in.Translate6, "nptv6 "); ok {
+			st.nptv6 = netip.MustParsePrefix(p)
+		}
 		m.sites = append(m.sites, st)
 	}
 	for i, n := range s.Nodes {
@@ -247,7 +272,8 @@ func (n *nodeState) lan() netip.Addr {
 }
 
 // source is the address the internet sees a connection of family six or
-// not from origin come from.
+// not from origin come from. Over IPv6 it is the Node's first stable
+// global address, or under translate6 its first stable ULA.
 func (m *Model) source(origin string, six bool) (netip.Addr, bool) {
 	n := m.node(origin)
 	if n == nil {
@@ -257,13 +283,12 @@ func (m *Model) source(origin string, six bool) (netip.Addr, bool) {
 		return Outside, true
 	}
 	if six {
-		var out netip.Addr
 		for _, a := range n.addresses {
-			if p := a.Prefix.Addr(); p.Is6() && global(p) && (!out.IsValid() || a.Temporary) {
-				out = p
+			if p := a.Prefix.Addr(); p.Is6() && !a.Temporary && (global(p) || n.site.Translate6 != "" && p.IsPrivate()) {
+				return p, true
 			}
 		}
-		return out, out.IsValid()
+		return netip.Addr{}, false
 	}
 	for _, a := range n.addresses {
 		if p := a.Prefix.Addr(); p.Is4() && global(p) {

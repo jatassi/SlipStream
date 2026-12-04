@@ -12,6 +12,7 @@ import (
 	"github.com/jatassi/slipstream/fakes/fake"
 	"github.com/jatassi/slipstream/fakes/internal/netsite"
 	"github.com/jatassi/slipstream/fakes/scenario"
+	"github.com/jatassi/slipstream/internal/netfacts/script"
 	"github.com/jatassi/slipstream/internal/node"
 )
 
@@ -164,7 +165,7 @@ func (g *igd) act(origin, action string, args map[string]string) (out [][2]strin
 			return nil, errInvalidArgs
 		}
 		if !g.site.Release(origin, func(m netsite.Mapping) bool {
-			return m.External == external && m.Transport == args["NewProtocol"]
+			return m.Family == script.IPv4 && m.External == external && m.Transport == args["NewProtocol"]
 		}) {
 			return nil, errNoSuchEntry
 		}
@@ -192,7 +193,7 @@ func (g *igd) add(origin string, gw netsite.Gateway, action string, args map[str
 		external++
 	}
 	g.site.Grant(origin, netsite.Mapping{
-		Protocol: "upnp", Transport: args["NewProtocol"], External: external, Node: origin, Internal: internal,
+		Family: script.IPv4, Protocol: "upnp", Transport: args["NewProtocol"], External: external, Node: origin, Internal: internal,
 		Lifetime: time.Duration(lease) * time.Second, Description: args["NewPortMappingDescription"],
 	})
 	if action == "AddAnyPortMapping" {

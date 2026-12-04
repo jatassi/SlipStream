@@ -14,7 +14,7 @@ func networkScenario() Scenario {
 	s.Nodes[1].Addresses = []NodeAddress{{Prefix: "192.0.2.44/24"}}
 	s.Network = &Network{
 		Sites: []Site{
-			{Name: "home", WAN: "public", Address: "203.0.113.9", Mapping: []string{"pcp", "upnp"}, Prefix6: "2001:db8:1::/64", Forwards: []Forward{{Node: "home", Service: "http", Listed: true}}},
+			{Name: "home", WAN: "public", Address: "203.0.113.9", Mapping: []string{"pcp", "upnp"}, Prefix6: "2001:db8:1::/64", Pinholes: "pcp", Forwards: []Forward{{Node: "home", Service: "http", Listed: true}}},
 			{Name: "ams", WAN: "none", Address: "192.0.2.44"},
 		},
 		Proxies: []Proxy{{Name: "the-vps", Address: "198.51.100.8", Routes: []ProxyRoute{{Host: "ui.own.localhost", Node: "home", Service: "http"}}}},
@@ -39,6 +39,13 @@ func TestValidateNetwork(t *testing.T) {
 		{"a public site with a gateway", func(s *Scenario) { s.Network.Sites[0].Gateway = "100.64.0.1" }, "network site home is public and sets a gateway, which only cgnat and private take"},
 		{"upstream on a public site", func(s *Scenario) { s.Network.Sites[0].Upstream = "closed" }, "network site home sets upstream, which only a private site's outer router takes"},
 		{"a prefix outside the documentation block", func(s *Scenario) { s.Network.Sites[0].Prefix6 = "2001:db9::/64" }, `network site home's prefix6 "2001:db9::/64" is not a /64 inside 2001:db8::/32`},
+		{"pinholes outside the closed set", func(s *Scenario) { s.Network.Sites[0].Pinholes = "upnp" }, `network site home pinholes "upnp" is not one of pcp, igd2, none`},
+		{"a pinhole refusal outside the closed set", func(s *Scenario) { s.Network.Sites[0].PinholeRefuse = "606" }, `network site home pinhole_refuse "606" is not one of not-authorized, no-resources, inbound-not-allowed, address-mismatch`},
+		{"pinholes with no prefix6", func(s *Scenario) { s.Network.Sites[1].Pinholes = "pcp" }, "network site ams sets pinholes or translate6, which only a site with a router and a prefix6 takes"},
+		{"a refusal the pinhole protocol doesn't play", func(s *Scenario) { s.Network.Sites[0].PinholeRefuse = "inbound-not-allowed" }, `network site home refuses pinholes with inbound-not-allowed, which its pinholes "pcp" doesn't play`},
+		{"a translation outside the closed set", func(s *Scenario) { s.Network.Sites[0].Translate6 = "nat64" }, `network site home's translate6 "nat64" is not one of nptv6 <prefix>, nat66, nat66-upstream`},
+		{"NPTv6 to a prefix outside the documentation block", func(s *Scenario) { s.Network.Sites[0].Translate6, s.Network.Sites[0].Prefix6 = "nptv6 2001:db9:5::/64", "fd00:1::/64" }, `network site home's translate6 nptv6 names "2001:db9:5::/64", not a /64 inside 2001:db8::/32`},
+		{"NPTv6 from a prefix that isn't a ULA", func(s *Scenario) { s.Network.Sites[0].Translate6 = "nptv6 2001:db8:5::/64" }, `network site home's prefix6 "2001:db8:1::/64" is not a /64 inside fc00::/7`},
 		{"a WAN outside the closed set", func(s *Scenario) { s.Network.Sites[0].WAN = "fiber" }, `network site home wan "fiber" is not one of public, cgnat, private, empty, none`},
 		{"a forward to no node", func(s *Scenario) { s.Network.Sites[0].Forwards[0].Node = "nas" }, "network site home forwards http to nas, which is not a node"},
 		{"a firewall policy outside the closed set", func(s *Scenario) { s.Nodes[0].Firewall[0].Policy = "drop" }, `node home firewall policy "drop" is not one of allows, blocks, unknown, docker`},

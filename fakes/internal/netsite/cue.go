@@ -5,26 +5,34 @@ import (
 	"fmt"
 	"net/netip"
 	"slices"
+	"time"
 
 	"github.com/jatassi/slipstream/fakes/scenario"
 	"github.com/jatassi/slipstream/internal/netfacts/script"
 )
 
 // Change is one play of the network cue, a machine event outside every
-// Node: a site's new public address or IPv6 prefix, or a Node's firewall
-// rule or bind.
+// Node: a site's new public address or IPv6 prefix, its router
+// restarting, or a Node's firewall rule, bind or new temporary
+// addresses.
 type Change struct {
 	Site string `json:"site,omitempty"`
 	// WAN is the site's new public address.
 	WAN string `json:"wan,omitempty"`
 	// Prefix6 is the site's new /64, or none.
 	Prefix6 string `json:"prefix6,omitempty"`
+	// Router restart has the site's router forget every mapping and
+	// pinhole and start its epoch again.
+	Router string `json:"router,omitempty"`
 
 	Node     string `json:"node,omitempty"`
 	Service  string `json:"service,omitempty"`
 	Family   string `json:"family,omitempty"`
 	Firewall string `json:"firewall,omitempty"`
 	Bind     string `json:"bind,omitempty"`
+	// Rotate temporary gives the Node a new address in place of each
+	// temporary IPv6 one, as a privacy extension does.
+	Rotate string `json:"rotate,omitempty"`
 }
 
 // Apply plays c and returns the Nodes whose script it changed.
@@ -46,12 +54,15 @@ func (m *Model) applySite(c Change) ([]string, error) {
 		return nil, fmt.Errorf("network: no site %s", c.Site)
 	}
 	switch {
-	case c.WAN != "" && c.Prefix6 == "":
+	case c.WAN != "" && c.Prefix6 == "" && c.Router == "":
 		return m.moveWAN(st, c.WAN)
-	case c.Prefix6 != "" && c.WAN == "":
+	case c.Prefix6 != "" && c.WAN == "" && c.Router == "":
 		return m.changePrefix(st, c.Prefix6)
+	case c.Router == "restart" && c.WAN == "" && c.Prefix6 == "":
+		st.granted, st.epoch = nil, time.Now()
+		return nil, nil
 	}
-	return nil, errors.New("network: a site change sets wan or prefix6")
+	return nil, errors.New("network: a site change sets wan, prefix6 or router restart")
 }
 
 // moveWAN gives st the public address to, and moves it on the Nodes that
@@ -107,12 +118,25 @@ func (m *Model) applyNode(c Change) ([]string, error) {
 		return nil, fmt.Errorf("network: no node %s", c.Node)
 	}
 	switch {
-	case c.Bind != "" && c.Firewall == "":
+	case c.Rotate != "" && c.Bind == "" && c.Firewall == "":
+		if c.Rotate != "temporary" {
+			return nil, fmt.Errorf("network: rotate %q is not temporary", c.Rotate)
+		}
+		temporary := func(a script.Address) bool { return a.Temporary && a.Prefix.Addr().Is6() }
+		if !slices.ContainsFunc(n.addresses, temporary) {
+			return nil, fmt.Errorf("network: node %s has no temporary IPv6 address", n.name)
+		}
+		for i, a := range n.addresses {
+			if temporary(a) {
+				n.addresses[i].Prefix = netip.PrefixFrom(rotated(a.Prefix.Addr()), a.Prefix.Bits())
+			}
+		}
+	case c.Bind != "" && c.Firewall == "" && c.Rotate == "":
 		if c.Bind != string(script.BindAll) && c.Bind != string(script.BindLocal) {
 			return nil, fmt.Errorf("network: bind %q is not all or local", c.Bind)
 		}
 		n.bind = script.Bind(c.Bind)
-	case c.Firewall != "" && c.Bind == "":
+	case c.Firewall != "" && c.Bind == "" && c.Rotate == "":
 		rule := scenario.FirewallRule{Service: c.Service, Family: c.Family, Policy: c.Firewall}
 		if !slices.Contains(scenario.Services, rule.Service) || (rule.Family != "ipv4" && rule.Family != "ipv6") || !slices.Contains([]string{"allows", "blocks", "unknown", "docker"}, rule.Policy) {
 			return nil, fmt.Errorf("network: firewall rule %+v names no service, family and policy", rule)
@@ -120,7 +144,7 @@ func (m *Model) applyNode(c Change) ([]string, error) {
 		n.firewall = slices.DeleteFunc(n.firewall, func(r scenario.FirewallRule) bool { return r.Service == rule.Service && r.Family == rule.Family })
 		n.firewall = append(n.firewall, rule)
 	default:
-		return nil, errors.New("network: a node change sets firewall or bind")
+		return nil, errors.New("network: a node change sets firewall, bind or rotate")
 	}
 	return []string{n.name}, nil
 }
@@ -139,5 +163,13 @@ func (n *nodeState) replace(match func(netip.Addr) bool, to func(netip.Addr) net
 func rebase(a netip.Addr, p netip.Prefix) netip.Addr {
 	b, net := a.As16(), p.Addr().As16()
 	copy(b[:8], net[:8])
+	return netip.AddrFrom16(b)
+}
+
+// rotated is a temporary address's successor in its /64: another
+// interface identifier, far from the small ones stable addresses take.
+func rotated(a netip.Addr) netip.Addr {
+	b := a.As16()
+	b[11]++
 	return netip.AddrFrom16(b)
 }

@@ -199,7 +199,7 @@ func (s *server) natPMP(ctx context.Context, origin string, gw netsite.Gateway, 
 		s.requests.Record(ctx, Request{Protocol: "nat-pmp", Op: mapOp(lifetime), Write: true})
 		if lifetime == 0 {
 			s.site.Release(origin, func(m netsite.Mapping) bool {
-				return m.Node == origin && m.Transport == transport && m.Internal == internal
+				return m.Family == script.IPv4 && m.Node == origin && m.Transport == transport && m.Internal == internal
 			})
 			external = 0
 		} else {
@@ -228,7 +228,7 @@ func (s *server) grant(origin string, gw netsite.Gateway, m netsite.Mapping) (ui
 	if gw.Refuse == "other-port" {
 		m.External++
 	}
-	m.Node = origin
+	m.Family, m.Node = script.IPv4, origin
 	s.site.Grant(origin, m)
 	return m.External, true
 }
@@ -277,7 +277,7 @@ func (s *server) pcp(ctx context.Context, origin string, gw netsite.Gateway, p [
 		internal, external := binary.BigEndian.Uint16(data[16:]), binary.BigEndian.Uint16(data[18:])
 		if lifetime == 0 {
 			s.site.Release(origin, func(m netsite.Mapping) bool {
-				return m.Node == origin && m.Transport == transport && m.Internal == internal
+				return m.Family == script.IPv4 && m.Node == origin && m.Transport == transport && m.Internal == internal
 			})
 			return reply(pcpSuccess, 0, data)
 		}
