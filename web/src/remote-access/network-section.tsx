@@ -60,7 +60,7 @@ function Addresses({ network }: { network: ReachabilityNodeNetwork }) {
     <Facts look="well">
       {network.interfaces.map((iface) => (
         <Fact key={iface.name} label={iface.tunnel ? `${iface.name} (tunnel)` : iface.name}>
-          <Data>{iface.addresses.join(", ")}</Data>
+          <Data>{iface.addresses.map((a) => a.value).join(", ")}</Data>
         </Fact>
       ))}
       {network.gateway !== null && (
