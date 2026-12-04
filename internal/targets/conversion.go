@@ -136,14 +136,18 @@ func ConversionProblems(t Spec, s encode.Settings) []Problem {
 	return out
 }
 
-func checkHoldAndConversion(s Spec) error {
-	if err := checkHold(s.Hold); err != nil || s.Conversion == nil {
-		return err
+// checkSettings checks s's Hold, Conversion settings and choices for its
+// downloaded files, and lays the choices out.
+func checkSettings(s Spec) (*Steps, error) {
+	if err := checkHold(s.Hold); err != nil {
+		return nil, err
 	}
-	if problems := ConversionProblems(s, s.Conversion.Settings); problems != nil {
-		return &ConversionRefusedError{Problems: problems}
+	if s.Conversion != nil {
+		if problems := ConversionProblems(s, s.Conversion.Settings); problems != nil {
+			return nil, &ConversionRefusedError{Problems: problems}
+		}
 	}
-	return nil
+	return stepsOf(s)
 }
 
 func allows[V ~string](f Filter[V], fact release.Fact[[]V]) bool {
