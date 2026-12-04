@@ -13,4 +13,7 @@ export type ConversionsFailureCode =
   | "return_failed"
   | "unreadable"
   | "container_audio"
-  | "refused";
+  | "refused"
+  | "dv_lost"
+  | "dv_unconvertible"
+  | "seed_gone";

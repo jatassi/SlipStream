@@ -15,8 +15,13 @@ import (
 	"github.com/jatassi/slipstream/internal/mediaservers/playback"
 	"github.com/jatassi/slipstream/internal/role"
 	"github.com/jatassi/slipstream/internal/storage"
+	"github.com/jatassi/slipstream/internal/targets"
 	"github.com/jatassi/slipstream/internal/works"
 )
+
+func (s service) AudioTranscodes(_ context.Context, _ targets.TargetID, _ time.Time) (int, error) {
+	return 0, nil
+}
 
 func (s service) Playback(ctx context.Context, id link.ServerID) (playback.Report, error) {
 	now := time.Now()

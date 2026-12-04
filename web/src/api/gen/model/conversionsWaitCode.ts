@@ -1,5 +1,5 @@
 /**
- * Why it hasn't started
+ * Why it hasn't started or landed
  */
 export type ConversionsWaitCode =
   | "in_line"
@@ -11,4 +11,7 @@ export type ConversionsWaitCode =
   | "testing"
   | "transcode"
   | "no_node"
-  | "no_source";
+  | "no_source"
+  | "source_steps"
+  | "moving"
+  | "playing";

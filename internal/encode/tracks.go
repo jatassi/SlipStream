@@ -2,7 +2,6 @@ package encode
 
 import (
 	"slices"
-	"strings"
 
 	"github.com/jatassi/slipstream/internal/media"
 	"github.com/jatassi/slipstream/internal/release"
@@ -23,7 +22,7 @@ type Selection struct {
 func Tracks(m media.Record, s Settings, k Keep, original release.Language) Selection {
 	var sel Selection
 	for i, a := range m.Audio {
-		if k.Keeps(a.Language, original) && (!s.DropCommentary || !commentary(a)) {
+		if k.Keeps(a.Language, original) && (!s.DropCommentary || !Commentary(a.Title)) {
 			sel.Audio = append(sel.Audio, i)
 		}
 	}
@@ -41,9 +40,6 @@ func Tracks(m media.Record, s Settings, k Keep, original release.Language) Selec
 	}
 	return sel
 }
-
-// commentary reports whether a's title names it a commentary track.
-func commentary(a media.Audio) bool { return strings.Contains(strings.ToLower(a.Title), "commentary") }
 
 // Unfit is a source stream the settings' container can't hold, by its
 // index into the record's Audio.

@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/jatassi/slipstream/internal/conversions"
 	"github.com/jatassi/slipstream/internal/grabs"
 	"github.com/jatassi/slipstream/internal/release"
 	"github.com/jatassi/slipstream/internal/searches"
@@ -47,6 +48,9 @@ func TestEveryEnumNamesEveryDomainValueInOrder(t *testing.T) {
 		{"liftKey.Code", enumOf[liftKey](t, "Code"), joined(grabs.Liftable)},
 		{"blockEntry.Cause", enumOf[blockEntry](t, "Cause"), joined(grabs.BlockCauses)},
 		{"grab.Stage", enumOf[Grab](t, "Stage"), joined(grabs.Stages)},
+		{"conversion.Stage", enumOf[conversion](t, "Stage"), joined([]conversions.Stage{conversions.StageQueued, conversions.StageCopying, conversions.StageReady,
+			conversions.StageRunning, conversions.StagePaused, conversions.StageChecking, conversions.StageReturning, conversions.StageLanding,
+			conversions.StageDone, conversions.StageFailed, conversions.StageCanceled})},
 		{"entered.Stage", enumOf[entered](t, "Stage"), joined(grabs.Stages)},
 		{"failure.Stage", enumOf[failure](t, "Stage"), joined(inFlight)},
 		{"heldCell.Stage", enumOf[heldCell](t, "Stage"), joined(inFlight)},

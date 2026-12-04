@@ -43,6 +43,13 @@ export const ActInputBody = zod.object({
 export type ActInputBody = zod.input<typeof ActInputBody>;
 export type ActInputBodyOutput = zod.output<typeof ActInputBody>;
 
+export const AdjustOutputBody = zod.object({
+  conversionId: zod.uuid(),
+});
+
+export type AdjustOutputBody = zod.input<typeof AdjustOutputBody>;
+export type AdjustOutputBodyOutput = zod.output<typeof AdjustOutputBody>;
+
 export const requestsPickKeysItemsMax = 10000;
 
 export const requestsPickKeysLevelsMax = 1000;
@@ -1263,6 +1270,13 @@ export const ConnectionsOutputBody = zod.object({
 export type ConnectionsOutputBody = zod.input<typeof ConnectionsOutputBody>;
 export type ConnectionsOutputBodyOutput = zod.output<typeof ConnectionsOutputBody>;
 
+export const ConversionsAdjustFailure = zod.object({
+  words: zod.string().describe("What failed, where, and for a source fault what to change"),
+});
+
+export type ConversionsAdjustFailure = zod.input<typeof ConversionsAdjustFailure>;
+export type ConversionsAdjustFailureOutput = zod.output<typeof ConversionsAdjustFailure>;
+
 export const ConversionsAttempt = zod.object({
   code: zod
     .enum([
@@ -1279,6 +1293,9 @@ export const ConversionsAttempt = zod.object({
       "container_audio",
       "refused",
       "disk_full",
+      "dv_lost",
+      "dv_unconvertible",
+      "seed_gone",
     ])
     .exactOptional()
     .describe("The fault; absent when none"),
@@ -1344,6 +1361,9 @@ export const ConversionsFailure = zod.object({
       "unreadable",
       "container_audio",
       "refused",
+      "dv_lost",
+      "dv_unconvertible",
+      "seed_gone",
     ])
     .describe("The fault"),
   detail: zod
@@ -1453,8 +1473,11 @@ export const ConversionsWait = zod.object({
       "transcode",
       "no_node",
       "no_source",
+      "source_steps",
+      "moving",
+      "playing",
     ])
-    .describe("Why it hasn't started"),
+    .describe("Why it hasn't started or landed"),
   free: zod
     .int()
     .min(conversionsWaitFreeMin)
@@ -1469,6 +1492,11 @@ export const ConversionsWait = zod.object({
     "The Node the wait names; absent when it names none",
   ),
   place: zod.int().min(1).exactOptional().describe("For in_line: its place in line, from 1"),
+  plays: zod
+    .int()
+    .min(1)
+    .exactOptional()
+    .describe("For playing: the Media Server sessions playing the original"),
   servers: zod
     .array(zod.string())
     .nullish()
@@ -1493,6 +1521,11 @@ export type ConversionsWork = zod.input<typeof ConversionsWork>;
 export type ConversionsWorkOutput = zod.output<typeof ConversionsWork>;
 
 export const ConversionsConversionRow = zod.object({
+  action: zod
+    .enum(["make", "adjust"])
+    .describe(
+      "make: it makes a Target's file from another's; adjust: it adjusts a downloaded file by its Target's After download choices",
+    ),
   attempts: zod.array(ConversionsAttempt).describe("Oldest first"),
   failure: zod
     .union([ConversionsFailure, zod.null()])
@@ -1539,7 +1572,7 @@ export const ConversionsConversionRow = zod.object({
   target: ConversionsTarget.describe("The Target it makes a file for"),
   wait: zod
     .union([ConversionsWait, zod.null()])
-    .describe("Why it hasn't started; null once it has"),
+    .describe("Why it hasn't started or landed; null otherwise"),
   work: ConversionsWork,
 });
 
@@ -1596,6 +1629,63 @@ export const ConversionsConversionList = zod.object({
 
 export type ConversionsConversionList = zod.input<typeof ConversionsConversionList>;
 export type ConversionsConversionListOutput = zod.output<typeof ConversionsConversionList>;
+
+export const conversionsDidDroppedCommentaryMin = 0;
+
+export const ConversionsDid = zod.object({
+  added: zod.array(zod.enum(["stereo", "ac3"])),
+  container: zod.enum(["mkv", "mp4"]),
+  containerChanged: zod.boolean(),
+  dolbyVision: zod.boolean().describe("It converted Dolby Vision Profile 7 to Profile 8.1"),
+  droppedCommentary: zod
+    .int()
+    .min(conversionsDidDroppedCommentaryMin)
+    .describe("The commentary tracks it dropped"),
+  droppedLanguages: zod
+    .array(zod.string())
+    .describe("The ISO 639 codes of the audio languages it dropped"),
+  stays: zod
+    .array(zod.enum(["truehd", "dts", "picture_subtitles", "dolby_vision_7", "attachments"]))
+    .describe("Why it stayed MKV when MP4 was chosen"),
+});
+
+export type ConversionsDid = zod.input<typeof ConversionsDid>;
+export type ConversionsDidOutput = zod.output<typeof ConversionsDid>;
+
+export const conversionsFileAdjustPercentMin = 0;
+export const conversionsFileAdjustPercentMax = 100;
+
+export const ConversionsFileAdjust = zod.object({
+  conversionId: zod.uuid().nullable().describe("null for not_adjusted and older"),
+  failure: zod
+    .union([ConversionsAdjustFailure, zod.null()])
+    .describe("For failed: why; null otherwise"),
+  nodeId: zod
+    .uuid()
+    .nullable()
+    .describe("The Node it runs or is forecast to run on; null with none"),
+  percent: zod
+    .number()
+    .min(conversionsFileAdjustPercentMin)
+    .max(conversionsFileAdjustPercentMax)
+    .nullable()
+    .describe("For adjusting: how far it is; null otherwise"),
+  place: zod
+    .int()
+    .min(1)
+    .nullable()
+    .describe("For waiting: its place in line, from 1; null otherwise"),
+  start: zod.iso
+    .datetime({ offset: true })
+    .nullable()
+    .describe("For waiting: when it is forecast to start; null with no forecast"),
+  state: zod
+    .enum(["waiting", "adjusting", "failed", "canceled", "not_adjusted", "older"])
+    .describe("older: adjusted by the Target's older choices"),
+});
+
+export type ConversionsFileAdjust = zod.input<typeof ConversionsFileAdjust>;
+export type ConversionsFileAdjustOutput = zod.output<typeof ConversionsFileAdjust>;
 
 export const ConversionsGroupPage = zod.object({
   cursor: zod.string().nullable().describe("null on the last page"),
@@ -1664,34 +1754,45 @@ export const ConversionsProof = zod.object({
     ])
     .nullable()
     .describe("null for the processor"),
-  class: zod.enum([
-    "h264_8",
-    "hevc_8",
-    "hevc_10",
-    "av1_8",
-    "av1_10",
-    "hdr10",
-    "hlg",
-    "dv5",
-    "dv81",
-    "decode_sdr",
-    "decode_hdr10",
-  ]),
+  class: zod
+    .enum([
+      "h264_8",
+      "hevc_8",
+      "hevc_10",
+      "av1_8",
+      "av1_10",
+      "hdr10",
+      "hlg",
+      "dv5",
+      "dv81",
+      "decode_sdr",
+      "decode_hdr10",
+      "any",
+    ])
+    .describe("any for a step"),
   device: zod.string().describe("Such as Intel UHD Graphics 770"),
-  error: zod.string().describe("ffmpeg's last lines, for Details; empty unless it failed"),
+  error: zod
+    .string()
+    .describe(
+      "ffmpeg's last lines, for Details, or mkvmerge_missing for an adjust_dv7 run on a Node without mkvmerge; empty unless it failed",
+    ),
   failedAt: zod.iso.datetime({ offset: true }).nullable().describe("null unless it failed"),
   lostAt: zod.iso
     .datetime({ offset: true })
     .nullable()
     .describe("When a driver change lost it; null otherwise"),
-  path: zod.enum(["hardware", "hardware_opencl", "processor"]),
+  path: zod.enum(["hardware", "hardware_opencl", "processor", "copy"]),
   pauses: zod.boolean().describe("Whether a pause stops its progress"),
   provenAt: zod.iso.datetime({ offset: true }).nullable().describe("null unless it passed"),
-  shape: ConversionsShape,
+  shape: ConversionsShape.describe("Zero for a step"),
   speed: zod
     .number()
     .min(conversionsProofSpeedMin)
     .describe("Its speed at 1080p as a multiple of real time"),
+  step: zod
+    .union([zod.literal("adjust"), zod.literal("adjust_dv7"), zod.literal(null)])
+    .nullable()
+    .describe("The adjustment it proves; null for a settings shape"),
 });
 
 export type ConversionsProof = zod.input<typeof ConversionsProof>;
@@ -3331,6 +3432,15 @@ export const FieldError = zod.object({
 export type FieldError = zod.input<typeof FieldError>;
 export type FieldErrorOutput = zod.output<typeof FieldError>;
 
+export const FilesAdjusted = zod.object({
+  did: ConversionsDid,
+  older: zod.boolean().describe("The Target's choices changed since"),
+  version: zod.int().min(1).describe("The version of the choices that adjusted it"),
+});
+
+export type FilesAdjusted = zod.input<typeof FilesAdjusted>;
+export type FilesAdjustedOutput = zod.output<typeof FilesAdjusted>;
+
 export const filesAudioTrackChannelsMin = 0;
 
 export const FilesAudioTrack = zod.object({
@@ -4209,6 +4319,16 @@ export type FilesMediaInfoOutput = zod.output<typeof FilesMediaInfo>;
 export const filesListedFileSizeMin = 0;
 
 export const FilesListedFile = zod.object({
+  adjust: zod
+    .union([ConversionsFileAdjust, zod.null()])
+    .describe(
+      "Its adjustment, waiting, running, failed or canceled, or that the choices would change it; null otherwise",
+    ),
+  adjusted: zod
+    .union([FilesAdjusted, zod.null()])
+    .describe(
+      "What adjusting it by its Target's After download choices changed; null for a file SlipStream didn't adjust",
+    ),
   codec: zod
     .union([FilesVideoCodec, zod.null()])
     .describe(
@@ -4642,6 +4762,52 @@ export const FormatsExplained = zod.object({
 export type FormatsExplained = zod.input<typeof FormatsExplained>;
 export type FormatsExplainedOutput = zod.output<typeof FormatsExplained>;
 
+export const targetsAdjustDropsCommentaryMin = 0;
+
+export const TargetsAdjustDrops = zod.object({
+  commentary: zod
+    .int()
+    .min(targetsAdjustDropsCommentaryMin)
+    .describe("The commentary tracks it drops"),
+  languages: zod.array(zod.string()).describe("The ISO 639 codes of the audio languages it drops"),
+});
+
+export type TargetsAdjustDrops = zod.input<typeof TargetsAdjustDrops>;
+export type TargetsAdjustDropsOutput = zod.output<typeof TargetsAdjustDrops>;
+
+export const targetsAdjustWorkSecondsMin = 0;
+
+export const TargetsAdjustWork = zod.object({
+  adds: zod.array(zod.enum(["stereo", "ac3"])),
+  bytes: zod.int().describe("About how much more it takes on disk"),
+  drops: TargetsAdjustDrops,
+  lost: zod.boolean().describe("Its dropped audio can't come back: its download is gone"),
+  seconds: zod.int().min(targetsAdjustWorkSecondsMin).describe("About how long it takes"),
+  title: zod.string(),
+  workId: zod.uuid(),
+});
+
+export type TargetsAdjustWork = zod.input<typeof TargetsAdjustWork>;
+export type TargetsAdjustWorkOutput = zod.output<typeof TargetsAdjustWork>;
+
+export const targetsAdjustImpactLostMin = 0;
+
+export const targetsAdjustImpactSecondsMin = 0;
+
+export const TargetsAdjustImpact = zod.object({
+  bytes: zod.int().describe("About how much more they take on disk"),
+  lost: zod
+    .int()
+    .min(targetsAdjustImpactLostMin)
+    .describe("Works whose dropped audio can't come back"),
+  nodes: zod.array(zod.string()).describe("The Nodes forecast to adjust them"),
+  seconds: zod.int().min(targetsAdjustImpactSecondsMin).describe("About how long they all take"),
+  works: zod.array(TargetsAdjustWork).describe("By title"),
+});
+
+export type TargetsAdjustImpact = zod.input<typeof TargetsAdjustImpact>;
+export type TargetsAdjustImpactOutput = zod.output<typeof TargetsAdjustImpact>;
+
 export const targetsMadeRowBytesMin = 0;
 
 export const targetsMadeRowFilesMin = 0;
@@ -4800,6 +4966,9 @@ export const targetsImpactRenamedMin = 0;
 export const targetsImpactWorksMin = 0;
 
 export const TargetsImpact = zod.object({
+  adjust: TargetsAdjustImpact.describe(
+    "The downloaded files a Target's After download choices would change, which only the Works the save picks adjust",
+  ),
   downloading: zod
     .int()
     .min(targetsImpactDownloadingMin)
@@ -5547,6 +5716,36 @@ export const GrabsClientWait = zod.object({
 export type GrabsClientWait = zod.input<typeof GrabsClientWait>;
 export type GrabsClientWaitOutput = zod.output<typeof GrabsClientWait>;
 
+export const GrabsConversionFailure = zod.object({
+  words: zod.string().describe("What failed, where, and for a source fault what to change"),
+});
+
+export type GrabsConversionFailure = zod.input<typeof GrabsConversionFailure>;
+export type GrabsConversionFailureOutput = zod.output<typeof GrabsConversionFailure>;
+
+export const GrabsConversion = zod.object({
+  conversionId: zod.uuid(),
+  failure: zod
+    .union([GrabsConversionFailure, zod.null()])
+    .describe("Why it failed; null unless it failed"),
+  stage: zod.enum([
+    "queued",
+    "copying",
+    "ready",
+    "running",
+    "paused",
+    "checking",
+    "returning",
+    "landing",
+    "done",
+    "failed",
+    "canceled",
+  ]),
+});
+
+export type GrabsConversion = zod.input<typeof GrabsConversion>;
+export type GrabsConversionOutput = zod.output<typeof GrabsConversion>;
+
 export const GrabsEntered = zod.object({
   at: zod.iso.datetime({ offset: true }),
   stage: zod.enum(["fetching", "downloading", "importing", "imported", "failed"]),
@@ -5773,6 +5972,11 @@ export const GrabsGrab = zod.object({
   chosenBecause: zod
     .union([GrabsChosenWhy, zod.null()])
     .describe("Why the decision chose its Release; null when the ranking alone chose it"),
+  conversion: zod
+    .union([GrabsConversion, zod.null()])
+    .describe(
+      "The Conversion that adjusts its imported file by its Target's After download choices, while unfinished or failed; null otherwise",
+    ),
   createdAt: zod.iso.datetime({ offset: true }),
   downloadClient: zod
     .union([GrabsGrabClient, zod.null()])
@@ -8383,6 +8587,11 @@ export type ImportsHint = zod.input<typeof ImportsHint>;
 export type ImportsHintOutput = zod.output<typeof ImportsHint>;
 
 export const ImportsImportMade = zod.object({
+  action: zod
+    .enum(["make", "adjust"])
+    .describe(
+      "make: it made a Target's file from another's; adjust: it adjusted a downloaded file",
+    ),
   conversionId: zod.uuid(),
   sourceFile: zod.string().describe("The name of the file the Conversion made it from"),
 });
@@ -12988,13 +13197,15 @@ export const PlaybackOutcome = zod.object({
     .array(PlaybackEvidence)
     .exactOptional()
     .describe("Absent unless kind is version, suggest or existing: one per proven value"),
-  kind: zod.enum(["version", "suggest", "existing", "no_target", "unproven"]),
+  kind: zod.enum(["version", "suggest", "existing", "no_target", "unproven", "steps"]),
   missing: PlaybackBlocked.exactOptional().describe(
     "Absent unless kind is unproven: the first dimension with no proven value",
   ),
   plays: zod.int().min(1),
   suggestion: PlaybackSuggestion.exactOptional().describe("Absent unless kind is suggest"),
-  target: PlaybackTargetRef.exactOptional().describe("Absent unless kind is existing"),
+  target: PlaybackTargetRef.exactOptional().describe(
+    "Absent unless kind is existing, or steps: the Target whose After download would avoid them",
+  ),
   version: PlaybackVersion.exactOptional().describe("Absent unless kind is version"),
   works: zod.array(PlaybackWorkLine).exactOptional().describe("Absent unless kind is existing"),
 });
@@ -16270,6 +16481,34 @@ export const SystemStatus = zod.object({
 export type SystemStatus = zod.input<typeof SystemStatus>;
 export type SystemStatusOutput = zod.output<typeof SystemStatus>;
 
+export const targetsAdviceSurroundOnlyLosslessMin = 0;
+
+export const targetsAdviceTranscodedPlaysMin = 0;
+
+export const targetsAdviceWorksMin = 0;
+
+export const TargetsAdvice = zod.object({
+  suggest: zod
+    .union([zod.literal("ac3"), zod.literal("stereo"), zod.literal(null)])
+    .nullable()
+    .describe("The added track that would help; null for none"),
+  surroundOnlyLossless: zod
+    .int()
+    .min(targetsAdviceSurroundOnlyLosslessMin)
+    .describe("Of those, Works whose only surround tracks are TrueHD or DTS"),
+  transcodedPlays: zod
+    .int()
+    .min(targetsAdviceTranscodedPlaysMin)
+    .nullable()
+    .describe(
+      "Plays of its files in the last 30 days that transcoded for audio; null with no Media Server",
+    ),
+  works: zod.int().min(targetsAdviceWorksMin).describe("Works with a file filling the Target"),
+});
+
+export type TargetsAdvice = zod.input<typeof TargetsAdvice>;
+export type TargetsAdviceOutput = zod.output<typeof TargetsAdvice>;
+
 export const TargetsAnyCut = zod.object({
   kind: zod.enum(["any"]).describe("Any cut: one file per Target, of whatever cut"),
 });
@@ -16661,6 +16900,63 @@ export const TargetsSize = zod.object({
 export type TargetsSize = zod.input<typeof TargetsSize>;
 export type TargetsSizeOutput = zod.output<typeof TargetsSize>;
 
+export const targetsStepsAc3KbpsMin = 192;
+export const targetsStepsAc3KbpsMax = 640;
+
+export const targetsStepsLoudnessLufsMin = -70;
+export const targetsStepsLoudnessLufsMax = -5;
+
+export const targetsStepsLoudnessRangeMax = 50;
+
+export const targetsStepsStereoKbpsMin = 96;
+export const targetsStepsStereoKbpsMax = 320;
+
+export const targetsStepsTruePeakDbMin = -9;
+export const targetsStepsTruePeakDbMax = 0;
+
+export const TargetsSteps = zod.object({
+  ac3Kbps: zod.int().min(targetsStepsAc3KbpsMin).max(targetsStepsAc3KbpsMax),
+  addAc3: zod
+    .boolean()
+    .describe(
+      "Add a 5.1 Dolby Digital track when the main track is surround and its language has no Dolby Digital surround track",
+    ),
+  addStereo: zod.boolean().describe("Add a stereo track at an even loudness"),
+  container: zod
+    .enum(["keep", "mkv", "mp4"])
+    .describe(
+      "keep leaves the container as downloaded, except one that can't hold the added tracks",
+    ),
+  dolbyVision7To81: zod.boolean().describe("Convert Dolby Vision Profile 7 to Profile 8.1"),
+  dropCommentary: zod.boolean(),
+  dropLanguages: zod
+    .boolean()
+    .describe("Drop audio in languages the Target's Audio language filter refuses"),
+  loudnessLufs: zod
+    .number()
+    .min(targetsStepsLoudnessLufsMin)
+    .max(targetsStepsLoudnessLufsMax)
+    .describe("The stereo track's loudness target, in LUFS"),
+  loudnessRange: zod
+    .number()
+    .min(1)
+    .max(targetsStepsLoudnessRangeMax)
+    .describe("The stereo track's loudness range, in LU"),
+  runOnNodeId: zod
+    .uuid()
+    .nullable()
+    .describe("The one Node its files are adjusted on; null for any Node that can"),
+  stereoKbps: zod.int().min(targetsStepsStereoKbpsMin).max(targetsStepsStereoKbpsMax),
+  truePeakDb: zod
+    .number()
+    .min(targetsStepsTruePeakDbMin)
+    .max(targetsStepsTruePeakDbMax)
+    .describe("The stereo track's true peak limit, in dBTP"),
+});
+
+export type TargetsSteps = zod.input<typeof TargetsSteps>;
+export type TargetsStepsOutput = zod.output<typeof TargetsSteps>;
+
 export const targetsNewTargetHoldSecondsMin = 0;
 export const targetsNewTargetHoldSecondsMax = 604800;
 export const targetsNewTargetHoldSecondsMultipleOf = 60;
@@ -16670,6 +16966,10 @@ export const targetsNewTargetNameMax = 100;
 export const targetsNewTargetPropersDefault = `prefer_and_upgrade`;
 
 export const TargetsNewTarget = zod.object({
+  adjust: zod
+    .array(zod.uuid())
+    .nullish()
+    .describe("A replace only: the Works whose downloaded files to adjust by the choices"),
   conversion: TargetsConversionSpec.exactOptional().describe(
     "Its Conversion settings; null or left out for none",
   ),
@@ -16725,6 +17025,9 @@ export const TargetsNewTarget = zod.object({
     .array(TargetsSize)
     .nullish()
     .describe("An accepted quality left out takes its floor and no maximum"),
+  steps: TargetsSteps.exactOptional().describe(
+    "Its After download choices; null or left out for none",
+  ),
   tiers: zod
     .array(zod.array(zod.string()).nullable())
     .min(1)
@@ -16763,9 +17066,14 @@ export const TargetsProblem = zod.object({
     "outside_size",
     "container_audio",
     "quality_unranked",
+    "steps_audio_filtered",
   ]),
   facts: zod.record(zod.string(), zod.string()).describe("What its words name, by key"),
-  field: zod.string().describe("The Conversion setting it is about, such as codec"),
+  field: zod
+    .string()
+    .describe(
+      "The setting it is about, such as codec, or steps.addStereo for an After download choice",
+    ),
 });
 
 export type TargetsProblem = zod.input<typeof TargetsProblem>;
@@ -16915,6 +17223,38 @@ export const TargetsScores = zod.object({
 export type TargetsScores = zod.input<typeof TargetsScores>;
 export type TargetsScoresOutput = zod.output<typeof TargetsScores>;
 
+export const targetsStepsViewAdjustedFilesMin = 0;
+
+export const targetsStepsViewNotAdjustedMin = 0;
+
+export const targetsStepsViewOlderFilesMin = 0;
+
+export const targetsStepsViewStaysMkvMin = 0;
+
+export const TargetsStepsView = zod.object({
+  adjustedFiles: zod
+    .int()
+    .min(targetsStepsViewAdjustedFilesMin)
+    .describe("Files SlipStream adjusted"),
+  advice: TargetsAdvice,
+  noNode: zod.boolean().describe("No online Node has the Converting Role"),
+  notAdjusted: zod
+    .int()
+    .min(targetsStepsViewNotAdjustedMin)
+    .describe("Works whose files the choices would change and that aren't adjusted"),
+  olderFiles: zod
+    .int()
+    .min(targetsStepsViewOlderFilesMin)
+    .describe("Files adjusted by older choices"),
+  staysMkv: zod
+    .int()
+    .min(targetsStepsViewStaysMkvMin)
+    .describe("Works whose files stay MKV when MP4 is chosen"),
+});
+
+export type TargetsStepsView = zod.input<typeof TargetsStepsView>;
+export type TargetsStepsViewOutput = zod.output<typeof TargetsStepsView>;
+
 export const targetsTargetDefaultKbpsMin = 100;
 
 export const targetsTargetHoldSecondsMin = 0;
@@ -16953,6 +17293,15 @@ export const TargetsTarget = zod.object({
     ),
   scores: TargetsScores,
   sizes: zod.array(TargetsSize).describe("Every accepted quality's size, in tier order"),
+  steps: zod
+    .union([TargetsSteps, zod.null()])
+    .describe("Its After download choices for its downloaded files; null while it has none"),
+  stepsVersion: zod
+    .int()
+    .min(1)
+    .nullable()
+    .describe("Rises with each change of the choices, not of Run on; null while it has none"),
+  stepsView: TargetsStepsView.describe("What the choices do to the files filling it"),
   tiers: zod
     .array(zod.array(zod.string()).nullable())
     .describe("Quality keys, best tier first; a tier's qualities rank as equal"),

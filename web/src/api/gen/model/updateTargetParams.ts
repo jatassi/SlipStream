@@ -7,6 +7,11 @@ export type UpdateTargetParams = {
    */
   confirmRemake?: number;
   /**
+   * The adjusted Work count the Admin confirmed from the preview: a save that would adjust more is refused with impact_changed
+   * @minimum 0
+   */
+  confirmAdjust?: number;
+  /**
    * Return what the change would do and save nothing
    */
   preview?: boolean;

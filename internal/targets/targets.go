@@ -152,6 +152,11 @@ func insertTarget(ctx context.Context, q *db.Queries, t Target) error {
 			return err
 		}
 	}
+	if t.Steps != nil {
+		if err := writeSteps(ctx, q, t.ID, t.Steps); err != nil {
+			return err
+		}
+	}
 	return insertRules(ctx, q, t)
 }
 
@@ -239,7 +244,7 @@ func (t *Targets) DuplicateTarget(ctx context.Context, _ identity.Admin, id Targ
 		}
 		copied = Target{
 			ID: TargetID{UUID: storage.NewUUID()}, Tiers: all[i].Tiers, Cutoff: all[i].Cutoff, Filters: all[i].Filters,
-			Scores: all[i].Scores, Propers: all[i].Propers, Hold: all[i].Hold, Conversion: all[i].Conversion, CreatedAt: storage.Now(),
+			Scores: all[i].Scores, Propers: all[i].Propers, Hold: all[i].Hold, Conversion: all[i].Conversion, Steps: all[i].Steps, CreatedAt: storage.Now(),
 		}
 		for n := 1; copied.Name == "" || slices.ContainsFunc(all, func(t Target) bool { return foldName(t.Name) == foldName(copied.Name) }); n++ {
 			copied.Name = all[i].Name + " copy"
@@ -325,7 +330,7 @@ func listTargets(ctx context.Context, q *db.Queries) ([]Target, error) {
 		}
 		at[row.ID] = &out[i]
 	}
-	if err := readScoresAndConversions(ctx, q, at); err != nil {
+	if err := readSettings(ctx, q, at); err != nil {
 		return nil, err
 	}
 	for _, row := range qualities {
@@ -370,9 +375,9 @@ func targetOf(row db.TargetsTarget) (Target, error) {
 	}, nil
 }
 
-// readScoresAndConversions adds each Target's format scores and
-// Conversion settings to it.
-func readScoresAndConversions(ctx context.Context, q *db.Queries, at map[TargetID]*Target) error {
+// readSettings adds each Target's format scores, Conversion settings and
+// choices for its downloaded files to it.
+func readSettings(ctx context.Context, q *db.Queries, at map[TargetID]*Target) error {
 	scores, err := q.ListFormatScores(ctx)
 	if err != nil {
 		return err
@@ -381,8 +386,15 @@ func readScoresAndConversions(ctx context.Context, q *db.Queries, at map[TargetI
 		at[s.TargetID].Scores.Formats[formatID(s.FormatID)] = int(s.Score)
 	}
 	conversions, err := readConversions(ctx, q)
+	if err != nil {
+		return err
+	}
 	for id, c := range conversions {
 		at[id].Conversion = c
+	}
+	steps, err := readSteps(ctx, q)
+	for id, s := range steps {
+		at[id].Steps = s
 	}
 	return err
 }

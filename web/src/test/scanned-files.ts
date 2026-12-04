@@ -15,6 +15,8 @@ const scannedFile = {
   placedBy: null,
   madeFrom: null,
   grab: null,
+  adjusted: null,
+  adjust: null,
 } as const;
 
 /** What ffprobe read of a 2160p HDR10 and Dolby Vision 8 file. */

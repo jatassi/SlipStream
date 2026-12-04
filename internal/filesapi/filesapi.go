@@ -9,6 +9,7 @@ import (
 	"net/http"
 
 	"github.com/jatassi/slipstream/internal/api"
+	"github.com/jatassi/slipstream/internal/conversions"
 	"github.com/jatassi/slipstream/internal/files"
 	"github.com/jatassi/slipstream/internal/identity"
 	"github.com/jatassi/slipstream/internal/settingapi"
@@ -19,6 +20,17 @@ import (
 type Library interface {
 	// Files is the library's files, false unless the Node is a Controller.
 	Files() (*files.Files, bool)
+	// Conversions is the Conversions, for the adjustment of each file,
+	// false unless the Node is a Controller.
+	Conversions() (*conversions.Conversions, bool)
+}
+
+func converts(l Library) *conversions.Conversions {
+	c, ok := l.Conversions()
+	if !ok {
+		panic("filesapi: an operation ran on a Node that is no Controller")
+	}
+	return c
 }
 
 func open(l Library) *files.Files {

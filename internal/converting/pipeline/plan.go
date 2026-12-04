@@ -1,7 +1,6 @@
 package pipeline
 
 import (
-	"errors"
 	"time"
 
 	"github.com/jatassi/slipstream/internal/encode"
@@ -70,6 +69,8 @@ type Expect struct {
 	DolbyVision *media.DolbyVision
 	FrameRate   media.Rate
 	Length      time.Duration
+	// Tolerance is how far the output's length may differ from Length.
+	Tolerance time.Duration
 }
 
 // Probe is ffprobe's deep read: streams, dispositions, tags, attachments.
@@ -95,47 +96,3 @@ type VideoProbe struct {
 	// Bytes is the video stream's size, for dovi_tool's growth gauge.
 	Bytes int64
 }
-
-func ParseProbe(_ []byte) (Probe, error) { panic("not built: PL") }
-
-func (p Probe) Source() encode.Source { panic("not built: PL") }
-
-type AdjustIn struct {
-	In, Out, Work string
-	Adjusted      encode.Adjusted
-	Steps         encode.Steps
-	Probe         Probe
-}
-
-// SourceFaultError is a source Adjust refuses before any run:
-// dv_unconvertible.
-type SourceFaultError struct{ Code string }
-
-func (e *SourceFaultError) Error() string { panic("not built: PL") }
-
-func SourceFault(err error) (code string, ok bool) {
-	var e *SourceFaultError
-	if errors.As(err, &e) {
-		return e.Code, true
-	}
-	return "", false
-}
-
-type Loudnorm struct{ InputI, InputTP, InputLRA, InputThresh, TargetOffset float64 }
-
-func Adjust(_ AdjustIn) (Plan, error) { panic("not built: PL") }
-
-// Fill is a step's arguments with its loudnorm filter's measured values.
-func Fill(_ Step, _ Loudnorm) []string { panic("not built: PL") }
-
-func ParseLoudness(_ string) (Loudnorm, error) { panic("not built: PL") }
-
-// Classify is a step's exit: ok for 0 and for mkvmerge's 1;
-// dv_unconvertible for dovi_tool's nonzero; crash for mkvmerge's 2;
-// ffmpeg's to today's classifier.
-func Classify(_ Tool, _ int, _ bool, _ string) (fault string, ok bool) {
-	panic("not built: PL")
-}
-
-// Check is "" or a fault code: short_output, streams, dv_lost.
-func Check(_ Expect, _ Probe, _, _ int64) string { panic("not built: PL") }

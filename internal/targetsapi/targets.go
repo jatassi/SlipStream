@@ -54,20 +54,23 @@ type profileRef struct {
 }
 
 type target struct {
-	ID          string                       `json:"id" format:"uuid"`
-	Name        string                       `json:"name"`
-	Tiers       [][]string                   `json:"tiers" nullable:"false" doc:"Quality keys, best tier first; a tier's qualities rank as equal"`
-	Cutoff      string                       `json:"cutoff" doc:"The first quality of the tier at which a file is final"`
-	Filters     []filter                     `json:"filters" nullable:"false" doc:"Every attribute that isn't Any, in attribute order"`
-	Sizes       []size                       `json:"sizes" nullable:"false" doc:"Every accepted quality's size, in tier order"`
-	Scores      scores                       `json:"scores"`
-	Propers     string                       `json:"propers" enum:"prefer_and_upgrade,prefer_no_upgrade,dont_prefer" doc:"prefer_and_upgrade ranks propers and repacks higher and has one replace a file of its Quality even past the cutoff. prefer_no_upgrade only ranks them higher. dont_prefer leaves them to the scores"`
-	Hold        int                          `json:"holdSeconds" minimum:"0" maximum:"604800" doc:"How long an automatic grab waits after a Release's publish time for a better one, in whole minutes. 0 grabs at once"`
-	Profiles    []profileRef                 `json:"profiles" nullable:"false" doc:"The Profiles holding it, by name"`
-	Contains    []string                     `json:"contains" nullable:"false" format:"uuid" doc:"The other Targets every file of which also meets this one"`
-	Conversion  api.Nullable[conversionView] `json:"conversion" doc:"Its Conversion settings, which make its files from another Target's; null while it has none"`
-	DefaultKbps int                          `json:"defaultKbps" minimum:"100" doc:"The bitrate Conversion settings turned on at 1080p start at"`
-	CreatedAt   time.Time                    `json:"createdAt"`
+	ID           string                       `json:"id" format:"uuid"`
+	Name         string                       `json:"name"`
+	Tiers        [][]string                   `json:"tiers" nullable:"false" doc:"Quality keys, best tier first; a tier's qualities rank as equal"`
+	Cutoff       string                       `json:"cutoff" doc:"The first quality of the tier at which a file is final"`
+	Filters      []filter                     `json:"filters" nullable:"false" doc:"Every attribute that isn't Any, in attribute order"`
+	Sizes        []size                       `json:"sizes" nullable:"false" doc:"Every accepted quality's size, in tier order"`
+	Scores       scores                       `json:"scores"`
+	Propers      string                       `json:"propers" enum:"prefer_and_upgrade,prefer_no_upgrade,dont_prefer" doc:"prefer_and_upgrade ranks propers and repacks higher and has one replace a file of its Quality even past the cutoff. prefer_no_upgrade only ranks them higher. dont_prefer leaves them to the scores"`
+	Hold         int                          `json:"holdSeconds" minimum:"0" maximum:"604800" doc:"How long an automatic grab waits after a Release's publish time for a better one, in whole minutes. 0 grabs at once"`
+	Profiles     []profileRef                 `json:"profiles" nullable:"false" doc:"The Profiles holding it, by name"`
+	Contains     []string                     `json:"contains" nullable:"false" format:"uuid" doc:"The other Targets every file of which also meets this one"`
+	Conversion   api.Nullable[conversionView] `json:"conversion" doc:"Its Conversion settings, which make its files from another Target's; null while it has none"`
+	DefaultKbps  int                          `json:"defaultKbps" minimum:"100" doc:"The bitrate Conversion settings turned on at 1080p start at"`
+	Steps        api.Nullable[steps]          `json:"steps" doc:"Its After download choices for its downloaded files; null while it has none"`
+	StepsVersion *int                         `json:"stepsVersion" minimum:"1" doc:"Rises with each change of the choices, not of Run on; null while it has none"`
+	StepsView    stepsView                    `json:"stepsView" doc:"What the choices do to the files filling it"`
+	CreatedAt    time.Time                    `json:"createdAt"`
 }
 
 func (m made) targetOf(t targets.Target) target {
@@ -79,6 +82,10 @@ func (m made) targetOf(t targets.Target) target {
 		},
 		Propers: t.Propers.String(), Hold: int(t.Hold / time.Second), Profiles: []profileRef{}, Contains: []string{}, CreatedAt: t.CreatedAt.Time(),
 		Conversion: m.viewOf(t), DefaultKbps: defaultKbps(t, encode.P1080),
+		Steps: stepsOf(t.Steps), StepsView: m.steps[t.ID],
+	}
+	if t.Steps != nil {
+		out.StepsVersion = &t.Steps.Version
 	}
 	for id, score := range t.Scores.Formats {
 		out.Scores.Formats = append(out.Scores.Formats, formatScore{FormatID: id.String(), Score: score})
@@ -113,6 +120,8 @@ type newTarget struct {
 	Propers    string          `json:"propers,omitempty" enum:"prefer_and_upgrade,prefer_no_upgrade,dont_prefer" default:"prefer_and_upgrade" doc:"prefer_and_upgrade ranks propers and repacks higher and has one replace a file of its Quality even past the cutoff. prefer_no_upgrade only ranks them higher. dont_prefer leaves them to the scores"`
 	Hold       int             `json:"holdSeconds,omitempty" minimum:"0" maximum:"604800" multipleOf:"60" doc:"How long an automatic grab waits after a Release's publish time for a better one, in whole minutes; left out, 0 grabs at once. Changing only the Hold changes no Work"`
 	Conversion *conversionSpec `json:"conversion,omitempty" doc:"Its Conversion settings; null or left out for none"`
+	Steps      *steps          `json:"steps,omitempty" doc:"Its After download choices; null or left out for none"`
+	Adjust     []string        `json:"adjust,omitempty" format:"uuid" doc:"A replace only: the Works whose downloaded files to adjust by the choices"`
 	Remake     []string        `json:"remake,omitempty" format:"uuid" doc:"A replace only: the Works whose files the Target's older Conversion settings made, to make again"`
 }
 
@@ -123,7 +132,10 @@ func (h handlers) specOf(in newTarget) (targets.Spec, error) {
 	if err != nil {
 		return targets.Spec{}, err
 	}
-	return s, checkRunOn(h.goals, s.Conversion)
+	if err := checkRunOn(h.goals, s.Conversion); err != nil {
+		return targets.Spec{}, err
+	}
+	return s, checkStepsRunOn(h.goals, s.StepsRunOn)
 }
 
 func specOf(in newTarget) (targets.Spec, error) {
@@ -131,7 +143,11 @@ func specOf(in newTarget) (targets.Spec, error) {
 	if err != nil {
 		return targets.Spec{}, err
 	}
-	s := targets.Spec{Name: in.Name, Sizes: map[release.Quality]targets.Size{}, Conversion: conversion}
+	stepsSpec, runOn, err := stepsSpecOf(in.Steps)
+	if err != nil {
+		return targets.Spec{}, err
+	}
+	s := targets.Spec{Name: in.Name, Sizes: map[release.Quality]targets.Size{}, Conversion: conversion, Steps: stepsSpec, StepsRunOn: runOn}
 	var bad []api.FieldError
 	field := func(location, message string) {
 		bad = append(bad, api.FieldError{Location: location, Message: message})

@@ -264,3 +264,23 @@ SELECT DISTINCT p.name FROM targets_profile_target pt
 JOIN targets_profile p ON p.id = pt.profile_id
 WHERE pt.target_id = sqlc.arg(target_id) AND pt.sourcing <> 'download'
 ORDER BY p.name;
+
+-- name: ListSteps :many
+SELECT * FROM targets_steps ORDER BY target_id;
+
+-- name: GetSteps :one
+SELECT * FROM targets_steps WHERE target_id = sqlc.arg(target_id);
+
+-- name: PutSteps :exec
+INSERT INTO targets_steps (target_id, version, since, container, drop_languages, drop_commentary, add_stereo, add_ac3, dv7_to_81,
+    loudness_lufs, true_peak_db, loudness_range, stereo_kbps, ac3_kbps, run_on_node_id)
+VALUES (sqlc.arg(target_id), sqlc.arg(version), sqlc.arg(since), sqlc.arg(container), sqlc.arg(drop_languages), sqlc.arg(drop_commentary),
+    sqlc.arg(add_stereo), sqlc.arg(add_ac3), sqlc.arg(dv7_to_81), sqlc.arg(loudness_lufs), sqlc.arg(true_peak_db), sqlc.arg(loudness_range),
+    sqlc.arg(stereo_kbps), sqlc.arg(ac3_kbps), sqlc.arg(run_on_node_id))
+ON CONFLICT (target_id) DO UPDATE SET version = excluded.version, container = excluded.container, drop_languages = excluded.drop_languages,
+    drop_commentary = excluded.drop_commentary, add_stereo = excluded.add_stereo, add_ac3 = excluded.add_ac3, dv7_to_81 = excluded.dv7_to_81,
+    loudness_lufs = excluded.loudness_lufs, true_peak_db = excluded.true_peak_db, loudness_range = excluded.loudness_range,
+    stereo_kbps = excluded.stereo_kbps, ac3_kbps = excluded.ac3_kbps, run_on_node_id = excluded.run_on_node_id;
+
+-- name: DeleteSteps :exec
+DELETE FROM targets_steps WHERE target_id = sqlc.arg(target_id);

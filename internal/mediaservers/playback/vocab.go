@@ -59,10 +59,11 @@ const (
 	OutcomeExisting OutcomeKind = "existing"
 	OutcomeNoTarget OutcomeKind = "no_target"
 	OutcomeUnproven OutcomeKind = "unproven"
+	OutcomeSteps    OutcomeKind = "steps"
 )
 
 func OutcomeKinds() []OutcomeKind {
-	return []OutcomeKind{OutcomeVersion, OutcomeSuggest, OutcomeExisting, OutcomeNoTarget, OutcomeUnproven}
+	return []OutcomeKind{OutcomeVersion, OutcomeSuggest, OutcomeExisting, OutcomeNoTarget, OutcomeUnproven, OutcomeSteps}
 }
 
 // WorkState is why an existing Target doesn't yet give a Work a file the

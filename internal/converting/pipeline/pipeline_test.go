@@ -126,6 +126,9 @@ func render(t *testing.T, row pipeline.Row) string {
 func TestGoldens(t *testing.T) {
 	names := map[string]bool{}
 	for _, row := range pipeline.Rows {
+		if row.Pipeline == encode.PipelineCopy {
+			continue
+		}
 		names[row.Name+".golden"] = true
 		want := render(t, row)
 		path := filepath.Join("testdata", row.Name+".golden")
@@ -217,6 +220,9 @@ func buildAll(t *testing.T, goos string, s encode.Settings) int {
 	for _, row := range rows {
 		if s.KeepDV && row.Pipeline.Path != encode.Processor {
 			t.Fatalf("%s %s: keeping Dolby Vision offers %s", goos, s.Shape(), row.Name)
+		}
+		if row.Pipeline == encode.PipelineCopy {
+			t.Fatalf("%s %s: offers the copy row", goos, s.Shape())
 		}
 		for name, m := range sources {
 			args, err := build(pipeline.Job{

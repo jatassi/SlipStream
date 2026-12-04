@@ -1,0 +1,27 @@
+Input #0, lavfi, from 'sine=f=440:d=5,volume=0.3':
+  Duration: N/A, start: 0.000000, bitrate: 1411 kb/s
+  Stream #0:0: Audio: pcm_f32le, 44100 Hz, mono, flt, 1411 kb/s
+Stream mapping:
+  Stream #0:0 -> #0:0 (pcm_f32le (native) -> pcm_s16le (native))
+Press [q] to stop, [?] for help
+Output #0, null, to 'pipe:':
+  Metadata:
+    encoder         : Lavf60.16.100
+  Stream #0:0: Audio: pcm_s16le, 192000 Hz, stereo, s16, 6144 kb/s
+    Metadata:
+      encoder         : Lavc60.31.102 pcm_s16le
+[out#0/null @ 0x55f8cd2b2040] video:0kB audio:3750kB subtitle:0kB other streams:0kB global headers:0kB muxing overhead: unknown
+size=N/A time=00:00:02.10 bitrate=N/A speed=6.01x    
+[Parsed_loudnorm_1 @ 0x55f8cd2b60c0] 
+{
+	"input_i" : "-32.25",
+	"input_tp" : "-31.53",
+	"input_lra" : "0.00",
+	"input_thresh" : "-42.25",
+	"output_i" : "-23.95",
+	"output_tp" : "-23.28",
+	"output_lra" : "0.00",
+	"output_thresh" : "-33.95",
+	"normalization_type" : "dynamic",
+	"target_offset" : "-0.05"
+}

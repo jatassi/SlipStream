@@ -1,3 +1,5 @@
+import type { ConversionsFileAdjust } from "./conversionsFileAdjust.ts";
+import type { FilesAdjusted } from "./filesAdjusted.ts";
 import type { FilesFileGrab } from "./filesFileGrab.ts";
 import type { FilesFill } from "./filesFill.ts";
 import type { FilesListedFilePlacedBy } from "./filesListedFilePlacedBy.ts";
@@ -7,6 +9,10 @@ import type { FilesMediaInfo } from "./filesMediaInfo.ts";
 import type { FilesVideoCodec } from "./filesVideoCodec.ts";
 
 export interface FilesListedFile {
+  /** Its adjustment, waiting, running, failed or canceled, or that the choices would change it; null otherwise */
+  adjust: ConversionsFileAdjust | null;
+  /** What adjusting it by its Target's After download choices changed; null for a file SlipStream didn't adjust */
+  adjusted: FilesAdjusted | null;
   /** Its video codec in the words a Target filters on; null for a codec they have no word for */
   codec: FilesVideoCodec | null;
   /** The key of its own cut */

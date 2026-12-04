@@ -24,6 +24,7 @@ import (
 	"github.com/jatassi/slipstream/internal/identity"
 	"github.com/jatassi/slipstream/internal/imports"
 	"github.com/jatassi/slipstream/internal/indexers"
+	"github.com/jatassi/slipstream/internal/mediaservers"
 	"github.com/jatassi/slipstream/internal/metadata/artwork"
 	"github.com/jatassi/slipstream/internal/naming"
 	"github.com/jatassi/slipstream/internal/nodes"
@@ -44,6 +45,7 @@ type goals struct {
 	t *targets.Targets
 	f *files.Files
 	g *grabs.Grabs
+	c *conversions.Conversions
 }
 
 func (g goals) Targets() (*targets.Targets, bool) { return g.t, true }
@@ -52,11 +54,13 @@ func (g goals) Files() (*files.Files, bool) { return g.f, true }
 
 func (g goals) Grabs() (*grabs.Grabs, bool) { return g.g, true }
 
-func (goals) Conversions() (*conversions.Conversions, bool) { return nil, false }
+func (g goals) Conversions() (*conversions.Conversions, bool) { return g.c, true }
 
 func (goals) Nodes() (*nodes.Service, bool) { return nil, false }
 
 func (goals) RequestedWorks() map[works.WorkID]bool { return nil }
+
+func (goals) MediaServers() (mediaservers.Service, bool) { return nil, false }
 
 func (goals) Minter() (artwork.Minter, bool) { return artwork.Minter{}, false }
 
@@ -106,8 +110,8 @@ func serve(t *testing.T) *served {
 		Timings: grabs.DefaultTimings(), Today: time.Now, Log: slog.New(slog.DiscardHandler), History: grabstest.History(),
 	})
 	s := &served{Owner: ownertest.Serve(t, lib, func(r *api.Router) {
-		targetsapi.Routes(r, goals{svc, shelf, g})
-		formatsapi.Routes(r, goals{svc, shelf, g})
+		targetsapi.Routes(r, goals{svc, shelf, g, conversions.New(conversions.Config{Library: lib})})
+		formatsapi.Routes(r, goals{svc, shelf, g, conversions.New(conversions.Config{Library: lib})})
 	})}
 	_, body := s.Call(t, http.MethodGet, "/api/v1/targets", "")
 	s.starter = ownertest.FirstID(body)
@@ -171,7 +175,7 @@ func (s *served) scoreStarter(t *testing.T, id string) {
 	if err := json.Unmarshal([]byte(body), &target); err != nil {
 		t.Fatal(err)
 	}
-	for _, read := range []string{"id", "profiles", "contains", "defaultKbps", "createdAt"} {
+	for _, read := range []string{"id", "profiles", "contains", "defaultKbps", "stepsVersion", "stepsView", "createdAt"} {
 		delete(target, read)
 	}
 	target["scores"] = json.RawMessage(`{"formats":[{"formatId":"` + id + `","score":25}],"minimum":0,"upgradeUntil":0,"increment":1}`)
@@ -193,7 +197,7 @@ const (
 		`{"name":"Bluray","kind":"SourceSpecification","negate":false,"required":true,"fields":{"value":"bluray"}}]`
 	hdr       = `{"id":"ID","name":"HDR","includeWhenRenaming":true,"dialect":"slipstream",` + hdrConditions + `,"scoredBy":[],"slowReleases":0}`
 	hdrScored = `{"id":"ID","name":"HDR","includeWhenRenaming":true,"dialect":"slipstream",` + hdrConditions + `,"scoredBy":[{"id":"ID","name":"1080p"}],"slowReleases":0}`
-	noImpact  = `{"works":0,"ownList":0,"unwanted":{"files":0,"bytes":0},"renamed":0,"renames":[],"newlyWanted":0,"downloading":0,"subtitles":{"gained":[],"dropped":[],"days":0},"made":{"files":0,"works":0,"seconds":0,"bytes":0,"nodes":[],"unconvertible":[],"matching":0,"rows":[]},"remake":{"older":0,"rows":[]}}`
+	noImpact  = `{"works":0,"ownList":0,"unwanted":{"files":0,"bytes":0},"renamed":0,"renames":[],"newlyWanted":0,"downloading":0,"subtitles":{"gained":[],"dropped":[],"days":0},"made":{"files":0,"works":0,"seconds":0,"bytes":0,"nodes":[],"unconvertible":[],"matching":0,"rows":[]},"remake":{"older":0,"rows":[]},"adjust":{"works":[],"seconds":0,"bytes":0,"nodes":[],"lost":0}}`
 )
 
 func TestCustomFormatsAreMadeReadChangedAndDeletedWithTheTargetsThatScoreThem(t *testing.T) {

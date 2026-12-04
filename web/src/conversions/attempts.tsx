@@ -29,6 +29,9 @@ const faultWords: { readonly [C in ConversionsAttemptCode]: string } = {
   container_audio: "The container can't hold the source's audio",
   refused: "The output doesn't meet the Target's rules",
   disk_full: "The disk was full",
+  dv_lost: "The output lost the source's Dolby Vision",
+  dv_unconvertible: "Its Dolby Vision Profile 7 can't be converted",
+  seed_gone: "The download it read from stopped seeding",
 };
 
 export function Attempts({ row }: { row: ConversionsConversionRow }) {

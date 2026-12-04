@@ -308,7 +308,8 @@ func NewTarget(s Spec) (Target, error) {
 	if s.Scores.Increment < 1 {
 		return Target{}, ErrBadIncrement
 	}
-	if err := checkHoldAndConversion(s); err != nil {
+	steps, err := checkSettings(s)
+	if err != nil {
 		return Target{}, err
 	}
 	scores := s.Scores
@@ -318,7 +319,7 @@ func NewTarget(s Spec) (Target, error) {
 			scores.Formats[id] = n
 		}
 	}
-	return Target{Name: s.Name, Tiers: tiers, Cutoff: cutoff, Filters: s.Filters, Scores: scores, Propers: s.Propers, Hold: s.Hold, Conversion: s.Conversion}, nil
+	return Target{Name: s.Name, Tiers: tiers, Cutoff: cutoff, Filters: s.Filters, Scores: scores, Propers: s.Propers, Hold: s.Hold, Conversion: s.Conversion, Steps: steps}, nil
 }
 
 // layTiers lays qualities out as tiers at their floors, with the index of
@@ -357,6 +358,10 @@ func layTiers(qualities [][]release.Quality, cutoff release.Quality) ([]Tier, in
 func (t Target) Spec() Spec {
 	s := Spec{Name: t.Name, Filters: t.Filters, Cutoff: t.Tiers[t.Cutoff][0].Quality, Sizes: map[release.Quality]Size{}, Scores: t.Scores, Propers: t.Propers, Hold: t.Hold, Conversion: t.Conversion}
 	s.Scores.Formats = maps.Clone(t.Scores.Formats)
+	if t.Steps != nil {
+		steps := t.Steps.Steps
+		s.Steps, s.StepsRunOn = &steps, t.Steps.RunOn
+	}
 	for _, tier := range t.Tiers {
 		var qs []release.Quality
 		for _, a := range tier {

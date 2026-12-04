@@ -147,6 +147,10 @@ export const waitWords: {
       ? "No Node can convert this now."
       : causeWords[wait.cause](nodeOf(wait), row),
   no_source: (wait) => `Waiting for the ${wait.sourceTarget ?? "source"} file.`,
+  source_steps: (_wait, row) => `Waiting for the ${row.source.target} file to be adjusted.`,
+  moving: (_wait, row) => `Waiting for ${row.work.title}'s Move to finish.`,
+  playing: (wait, row) =>
+    `Waiting for ${wait.plays === 1 ? "1 play" : `${String(wait.plays ?? 1)} plays`} of ${row.work.title} to end.`,
 };
 
 const rowWait = (row: ConversionsConversionRow, clock: Clock): string =>

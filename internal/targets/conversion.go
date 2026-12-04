@@ -62,18 +62,22 @@ type ProblemCode string
 // RangeFromSDR an HDR filter that refuses the SDR file every SDR source
 // makes, OutsideSize a bitrate outside the size range of every quality
 // the Target accepts at the largest resolution, ContainerAudio MP4 with
-// copied audio the Target allows MP4 can't hold, and QualityUnranked a
-// largest resolution at which the Target accepts no quality.
+// copied audio the Target allows MP4 can't hold, QualityUnranked a
+// largest resolution at which the Target accepts no quality, and
+// ProblemStepsAudioFiltered an added audio track the Target's filters
+// refuse.
 const (
 	CodecFiltered   ProblemCode = "codec_filtered"
 	RangeFromSDR    ProblemCode = "range_from_sdr"
 	OutsideSize     ProblemCode = "outside_size"
 	ContainerAudio  ProblemCode = encode.ContainerAudio
 	QualityUnranked ProblemCode = "quality_unranked"
+
+	ProblemStepsAudioFiltered ProblemCode = "steps_audio_filtered"
 )
 
 func ProblemCodes() []ProblemCode {
-	return []ProblemCode{CodecFiltered, RangeFromSDR, OutsideSize, ContainerAudio, QualityUnranked}
+	return []ProblemCode{CodecFiltered, RangeFromSDR, OutsideSize, ContainerAudio, QualityUnranked, ProblemStepsAudioFiltered}
 }
 
 // Problem is one way settings make refused files. Field names the
@@ -132,14 +136,18 @@ func ConversionProblems(t Spec, s encode.Settings) []Problem {
 	return out
 }
 
-func checkHoldAndConversion(s Spec) error {
-	if err := checkHold(s.Hold); err != nil || s.Conversion == nil {
-		return err
+// checkSettings checks s's Hold, Conversion settings and choices for its
+// downloaded files, and lays the choices out.
+func checkSettings(s Spec) (*Steps, error) {
+	if err := checkHold(s.Hold); err != nil {
+		return nil, err
 	}
-	if problems := ConversionProblems(s, s.Conversion.Settings); problems != nil {
-		return &ConversionRefusedError{Problems: problems}
+	if s.Conversion != nil {
+		if problems := ConversionProblems(s, s.Conversion.Settings); problems != nil {
+			return nil, &ConversionRefusedError{Problems: problems}
+		}
 	}
-	return nil
+	return stepsOf(s)
 }
 
 func allows[V ~string](f Filter[V], fact release.Fact[[]V]) bool {

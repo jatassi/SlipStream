@@ -10,6 +10,7 @@ import (
 	"github.com/jatassi/slipstream/internal/api"
 	"github.com/jatassi/slipstream/internal/conversions"
 	"github.com/jatassi/slipstream/internal/encode"
+	"github.com/jatassi/slipstream/internal/files"
 	"github.com/jatassi/slipstream/internal/identity"
 	"github.com/jatassi/slipstream/internal/role"
 	"github.com/jatassi/slipstream/internal/setting"
@@ -34,6 +35,8 @@ var codes = []struct {
 	{conversions.ErrNotWaiting, conversionNotWaiting},
 	{conversions.ErrNotFailed, conversionNotFailed},
 	{conversions.ErrPlacing, conversionPlacing},
+	{conversions.ErrNotAdjustable, notAdjustable},
+	{files.ErrNoFile, fileNotFound},
 }
 
 func answer(err error) error {
@@ -150,6 +153,20 @@ func (h handlers) cancelConversionGroup(ctx context.Context, _ identity.Admin, i
 	return out, nil
 }
 
+func (h handlers) adjustFile(ctx context.Context, _ identity.Admin, in *adjustInput) (*adjustOutput, error) {
+	u, err := storage.ParseUUID(in.FileID)
+	if err != nil {
+		return nil, fileNotFound
+	}
+	id, err := h.converts().AdjustNow(ctx, files.ID{UUID: u})
+	if err != nil {
+		return nil, answer(err)
+	}
+	out := &adjustOutput{}
+	out.Body.ConversionID = id.String()
+	return out, nil
+}
+
 // node is the Node the path names, 404 when none has its id.
 func (h handlers) node(ctx context.Context, raw string) (role.NodeID, error) {
 	u, err := storage.ParseUUID(raw)
@@ -250,6 +267,7 @@ func nodeOf(v conversions.NodeView) nodeConverting {
 			continue
 		}
 		switch {
+		case p.Pipeline.Path == encode.CopyPath:
 		case p.Pipeline.Path == encode.Processor:
 			out.Sentence.Processor = out.Sentence.Processor || s.Processor
 		case out.Sentence.API == nil:
@@ -293,7 +311,7 @@ func rowsOf(rs []conversions.ListRow) []ConversionRow {
 func rowOf(lr conversions.ListRow) ConversionRow {
 	r := lr.Row
 	out := ConversionRow{
-		Kind: "conversion", ID: r.ID.String(), Stage: string(r.Stage), Lane: string(r.Lane), Movable: lr.Movable,
+		Kind: "conversion", ID: r.ID.String(), Action: string(r.Action), Stage: string(r.Stage), Lane: string(r.Lane), Movable: lr.Movable,
 		Work:   work{ID: r.Work.String(), Title: r.Snapshot.Work, Type: string(r.Type)},
 		Items:  []item{},
 		Target: target{Name: r.Snapshot.Target},
@@ -361,7 +379,7 @@ func waitOf(lr conversions.ListRow, w conversions.Wait) wait {
 		out.Servers = append([]string{}, lr.Servers...)
 	case "download", "no_source":
 		out.SourceTarget = lr.Source.Name
-	case "hours", "copying", "away", "testing", "no_node":
+	case "hours", "copying", "away", "testing", "no_node", "source_steps", "moving", "playing":
 	}
 	return out
 }
