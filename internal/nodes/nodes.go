@@ -161,9 +161,9 @@ type Config struct {
 	// Following pushes the Nodes still to connect through redirector, once
 	// a Write changed its list. It must not block.
 	Following func(redirector ID, remaining []ID)
-	// AddressAt is the Address and the Node its DNS names. Nil is no
-	// Address.
-	AddressAt func(ctx context.Context) (address string, node ID, ok bool, err error)
+	// AddressAt is the Address and the Node its DNS names, read in r. Nil
+	// is no Address.
+	AddressAt func(ctx context.Context, r storage.Reader[storage.Library]) (address string, node ID, ok bool, err error)
 	// Clock is this machine's clock's time zone, which an empty Time zone
 	// uses.
 	Clock *time.Location

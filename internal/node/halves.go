@@ -556,6 +556,7 @@ func (n *Node) startController(ctx context.Context) error {
 		},
 		Updating:    func(id nodes.ID) nodes.UpdateStanding { return upgrader.Updating(id) },
 		RelayRoutes: func(id nodes.ID) int { return len(reach.RoutesThrough(id)) },
+		AddressAt:   reach.AddressAt,
 		Relaying:    func(id nodes.ID) (nodes.RelayFigures, bool) { return relayFigures(relayed.Facts(id)) },
 		Paired:      reconciling.Paired,
 		Pending:     reconciling.Pending,

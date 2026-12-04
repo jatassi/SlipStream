@@ -1,6 +1,7 @@
 package reachability_test
 
 import (
+	"context"
 	"database/sql"
 	"encoding/json"
 	"errors"
@@ -551,6 +552,43 @@ func TestARelayedRouteIsJudgedThroughTheRelay(t *testing.T) {
 			})
 		})
 	}
+}
+
+// The Address goes to the Node its A names on the UI and portal's route:
+// relay-fra while it is relayed there, atlas once the A names home.
+func TestTheAddressGoesWhereItsRouteWent(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		b := judgetest.RelayedUI()
+		w := world(t, b)
+		e := relayed(t, w, b)
+		at := func() role.NodeID {
+			t.Helper()
+			var node role.NodeID
+			err := w.Lib.Read(t.Context(), func(ctx context.Context, rd storage.Reader[storage.Library]) error {
+				addr, at, ok, err := w.Reach.AddressAt(ctx, rd)
+				if err == nil && (!ok || addr != "https://slipstream.example.com") {
+					t.Fatalf("AddressAt = %q, %v; want the Address", addr, ok)
+				}
+				node = at
+				return err
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			return node
+		}
+		if got := at(); got != judgetest.RelayFra {
+			t.Fatalf("the relayed Address goes to %s, want relay-fra", judgetest.Names[got])
+		}
+		exec(t, w, "UPDATE reachability_exposure SET relayed = 0 WHERE id = ?", e)
+		for _, n := range []role.NodeID{judgetest.Atlas, judgetest.Seedbox, judgetest.RelayFra} {
+			w.Site(n, func(s *reachabilitytest.Site) { s.A, s.AAAA = []netip.Addr{judgetest.HomeWAN}, nil })
+		}
+		runNow(t, w)
+		if got := at(); got != judgetest.Atlas {
+			t.Fatalf("the Address goes to %s, want atlas", judgetest.Names[got])
+		}
+	})
 }
 
 // A move reads the new relay's names and plex.tv's listing as they stand.

@@ -2,12 +2,15 @@ package reachability
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/netip"
 	"net/url"
 	"slices"
 
+	"github.com/jatassi/slipstream/internal/identity"
 	"github.com/jatassi/slipstream/internal/mediaservers"
+	"github.com/jatassi/slipstream/internal/netmodel"
 	"github.com/jatassi/slipstream/internal/reachability/internal/db"
 	"github.com/jatassi/slipstream/internal/reachability/judge"
 	"github.com/jatassi/slipstream/internal/role"
@@ -104,4 +107,39 @@ func (r *Reachability) PlexListsNew(ctx context.Context, node role.NodeID) (bool
 		return nil
 	})
 	return listed, err
+}
+
+// AddressAt is the Address and the paired Node its DNS names, as the UI
+// and portal route's last check placed it in rd: the Relay Node or own
+// proxy it goes through, else its origin. False while the UI and portal
+// have no checked route.
+func (r *Reachability) AddressAt(ctx context.Context, rd storage.Reader[storage.Library]) (string, role.NodeID, bool, error) {
+	wanted, err := wantedIn(ctx, rd)
+	if err != nil {
+		return "", role.NodeID{}, false, err
+	}
+	i := slices.IndexFunc(wanted, func(e Exposure) bool { return e.Kind == judge.UIPortal })
+	if i < 0 {
+		return "", role.NodeID{}, false, nil
+	}
+	addr, err := identity.AddressIn(ctx, rd)
+	if err != nil || addr.IsZero() {
+		return "", role.NodeID{}, false, err
+	}
+	row, err := db.New(rd).GetResult(ctx, wanted[i].ID)
+	if errors.Is(err, storage.ErrNoRows) {
+		return "", role.NodeID{}, false, nil
+	}
+	if err != nil {
+		return "", role.NodeID{}, false, err
+	}
+	res, err := resultOf(row)
+	if err != nil || !res.read {
+		return "", role.NodeID{}, false, err
+	}
+	at := res.judged.Routes[netmodel.IPv4].ProxyNode
+	if at.IsZero() {
+		at = res.judged.Origin
+	}
+	return addr.String(), at, !at.IsZero(), nil
 }
