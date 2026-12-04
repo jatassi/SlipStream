@@ -4,6 +4,7 @@ import { useSetUpRelay } from "../relay/setup/use-set-up-relay";
 import { useAttempt } from "../targets/attempt";
 import { Button } from "../ui/button";
 import { Callout } from "../ui/callout";
+import { Details } from "../ui/details";
 import { FixText } from "./fix";
 import { useRefresh } from "./use-refresh";
 import { verdicts } from "./words";
@@ -42,6 +43,11 @@ function Step({ card }: { card: ReachabilityCard }) {
   return (
     <div className="flex flex-col gap-2">
       <FixText fix={card.fix} />
+      {card.fix.details !== undefined && (
+        <Details>
+          <p>{card.fix.details}</p>
+        </Details>
+      )}
       {card.note !== undefined && <p>{card.note}</p>}
     </div>
   );

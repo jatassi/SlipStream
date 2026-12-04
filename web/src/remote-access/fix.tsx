@@ -1,8 +1,7 @@
 import type { ReachabilityFixView } from "../api/gen/model";
 import { dataFont } from "../ui/data";
-import { Details } from "../ui/details";
 
-/** What happened, then what to do: the fix's title and step, its command, and the rest under Details. */
+/** What happened, then what to do: the fix's title and step, then its command. */
 export function FixText({ fix }: { fix: ReachabilityFixView }) {
   return (
     <div className="flex min-w-0 flex-col items-start gap-2">
@@ -15,11 +14,6 @@ export function FixText({ fix }: { fix: ReachabilityFixView }) {
         >
           {fix.command}
         </pre>
-      )}
-      {fix.details !== undefined && (
-        <Details>
-          <p>{fix.details}</p>
-        </Details>
       )}
     </div>
   );

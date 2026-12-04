@@ -22,24 +22,31 @@ function resultWords(check: ReachabilityCheckView): string {
 function Check({ check, judgedAt }: { check: ReachabilityCheckView; judgedAt: string | null }) {
   const clock = useClock();
   const pointing = !check.fact && (check.result === "fails" || check.result === "not-tested");
+  const fix = pointing ? check.fix : null;
+  const seen = check.observed !== undefined || check.by !== undefined;
   return (
     <InspectorSection title={resultWords(check)}>
       <div className="flex flex-col items-start gap-2">
         {check.result === "passes" && <p>{check.meaning}</p>}
         {check.found !== undefined && <p>{check.found}</p>}
-        {pointing && check.fix !== null && <FixText fix={check.fix} />}
-        {(check.observed !== undefined || check.by !== undefined) && (
+        {fix !== null && <FixText fix={fix} />}
+        {(fix?.details !== undefined || seen) && (
           <Details>
-            <Facts look="well">
-              {check.observed !== undefined && (
-                <Fact label={observedLabels[check.id]}>{check.observed}</Fact>
+            <div className="flex flex-col gap-2">
+              {fix?.details !== undefined && <p>{fix.details}</p>}
+              {seen && (
+                <Facts look="well">
+                  {check.observed !== undefined && (
+                    <Fact label={observedLabels[check.id]}>{check.observed}</Fact>
+                  )}
+                  {check.by !== undefined && (
+                    <Fact label="Seen by">
+                      {judgedAt === null ? check.by : `${check.by} ${whenWords(judgedAt, "at", clock)}`}
+                    </Fact>
+                  )}
+                </Facts>
               )}
-              {check.by !== undefined && (
-                <Fact label="Seen by">
-                  {judgedAt === null ? check.by : `${check.by} ${whenWords(judgedAt, "at", clock)}`}
-                </Fact>
-              )}
-            </Facts>
+            </div>
           </Details>
         )}
       </div>
