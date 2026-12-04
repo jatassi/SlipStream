@@ -126,15 +126,8 @@ func (g *judging) run(in *familyIn, r row, perFamily bool) outcome {
 func (g *judging) family(in *familyIn) FamilyVerdict {
 	start := len(g.checks)
 	fv := FamilyVerdict{Family: in.fam}
-	for _, r := range familyRows {
-		if r.Only != nil && *r.Only != in.fam || !r.Applies(in) {
-			continue
-		}
-		if g.run(in, r, true).byPlex {
-			fv.ByPlex = true
-		}
-	}
-	proven := fv.ByPlex || provenByTester(g.checks[start:])
+	var proven bool
+	fv.ByPlex, proven = g.rows(in, familyRows)
 	fv.Tested = proven || failedForTester(g.checks[start:])
 	if fv.Tested && !fv.ByPlex {
 		fv.Tester = in.player.Tester
@@ -148,6 +141,21 @@ func (g *judging) family(in *familyIn) FamilyVerdict {
 	records(in, g.checks[start:])
 	g.facts = append(g.facts, in.hopFacts()...)
 	return fv
+}
+
+// rows runs rs for one family: whether Plex's own check passed, and
+// whether it or a tester proved the family.
+func (g *judging) rows(in *familyIn, rs []row) (byPlex, proven bool) {
+	start := len(g.checks)
+	for _, r := range rs {
+		if r.Only != nil && *r.Only != in.fam || !r.Applies(in) {
+			continue
+		}
+		if g.run(in, r, true).byPlex {
+			byPlex = true
+		}
+	}
+	return byPlex, byPlex || provenByTester(g.checks[start:])
 }
 
 // records is the one place a step learns whether it may offer removing a

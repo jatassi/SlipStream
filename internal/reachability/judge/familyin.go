@@ -416,17 +416,31 @@ func (in *familyIn) unreachable(o outcome) outcome {
 }
 
 // relayReason is what only a relay could fix for IPv4 if it were
-// required: no A beside an AAAA, or CGNAT. It mirrors dns.a and
-// origin.class.
+// required: no A beside an AAAA, or CGNAT no tester has proven wrong. It
+// mirrors dns.a and origin.class.
 func (in *familyIn) relayReason() *Fix {
 	switch {
 	case named(in) && in.route.Kind != Unplaced && len(in.dns.a) == 0 && len(in.dns.aaaa) > 0:
 		return fix(FixNoA, Params{Host: in.host, Program: in.subject()})
-	case in.direct() && in.class == netmodel.CGNAT:
+	case in.direct() && in.class == netmodel.CGNAT && !in.proven():
 		return fix(FixCGNAT, Params{Node: in.o.node, Program: in.subject()})
 	}
 	return nil
 }
+
+// proven is Plex's own check or a tester proving the family, which
+// overrules every local guess.
+func (in *familyIn) proven() bool {
+	var g judging
+	_, proven := g.rows(in, testerRows)
+	return proven
+}
+
+// testerRows are the rows that prove a family. init sets them, since
+// rowConnect's cause runs rowClass6, which reads them.
+var testerRows []row
+
+func init() { testerRows = []row{rowConnect, rowTLS, rowIdentity} }
 
 // ipv4Would is required IPv6 failing for problem: what IPv4 would read if
 // it were required. Needs a relay, or the Relay Node's step, when IPv4
