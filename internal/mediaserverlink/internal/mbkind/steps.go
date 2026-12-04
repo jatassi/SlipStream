@@ -179,13 +179,14 @@ func report(ctx context.Context, c *conn, j link.Job, w link.Refresh) (link.Adva
 
 // settle ends the reports once their monitor delay passed with no scan
 // started since they were sent. A scan that started drops them, so the
-// Job goes back to StepNone and reports again once the scan ends.
+// Job goes back to StepNone and reports again once the scan ends. The
+// start is read in whole milliseconds, as the Job's At crosses the wire.
 func settle(ctx context.Context, c *conn, j link.Job, w link.Refresh) (link.Advanced, error) {
 	t, err := c.task(ctx)
 	if err != nil {
 		return link.Advanced{}, err
 	}
-	if t.State != jellyfin.TaskIdle || lastRun(t).StartTimeUtc.After(j.At) {
+	if t.State != jellyfin.TaskIdle || lastRun(t).StartTimeUtc.Truncate(time.Millisecond).After(j.At) {
 		j.Step, j.At = link.StepNone, time.Time{}
 		return link.Advanced{Job: j}, nil
 	}
