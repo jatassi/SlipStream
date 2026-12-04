@@ -44,9 +44,12 @@ var class6s = []netmodel.Class6{
 
 // stun6s are IPv6 STUN answers of each class: Global6, NPTv6, NAT66 and
 // NAT66Upstream.
-var stun6s = []struct{ local, mapped string }{
-	{"[2001:db8:1::20]:50000", "[2001:db8:1::20]:50000"}, {"[fd00:1::20]:50000", "[2001:db8:5::20]:50000"},
-	{"[fd00:1::20]:50000", "[2001:db8:5::1]:61000"}, {"[2001:db8:1::20]:50000", "[2001:db8:77::9]:50000"},
+var stun6s = []struct {
+	local, mapped string
+	port          uint16
+}{
+	{"2001:db8:1::20", "2001:db8:1::20", 50000}, {"fd00:1::20", "2001:db8:5::20", 50000},
+	{"fd00:1::20", "2001:db8:5::1", 61000}, {"2001:db8:1::20", "2001:db8:77::9", 50000},
 }
 
 var outcomes = []Outcome{Passed, Closed, Expired, WrongName, SignInPage, Something, NoResponse}
@@ -127,7 +130,7 @@ var ops = []func(b *B, x byte) *B{
 	func(b *B, x byte) *B {
 		return b.Flags([]string{"2001:db8:1::20", "2001:db8:1::abcd", "fd00:1::20"}[x%3], netmodel.Tri(x/3%3), netmodel.Tri(x/9%3))
 	},
-	func(b *B, x byte) *B { s := stun6s[int(x)%len(stun6s)]; return b.STUN6(s.local, s.mapped) },
+	func(b *B, x byte) *B { s := stun6s[int(x)%len(stun6s)]; return b.STUN6(s.local, s.mapped, s.port) },
 	func(b *B, x byte) *B {
 		return b.Pinhole([]string{"2001:db8:1::20", "fd00:1::20"}[x%2], []uint16{32400, 443, 8484}[x/2%3])
 	},

@@ -537,7 +537,7 @@ func cgnat6() *B {
 // 2001:db8:5::/64, with an AAAA on the external form.
 func nptv6() *B {
 	return base("http://plex.nptv6.localhost:32400").Class(netmodel.Open).V6("fd00:1::20/64").Flags("fd00:1::20", netmodel.No, netmodel.No).
-		STUN6("[fd00:1::20]:50000", "[2001:db8:5::20]:50000").Outside().Resolves("2001:db8:5::20")
+		STUN6("fd00:1::20", "2001:db8:5::20", 50000).Outside().Resolves("2001:db8:5::20")
 }
 
 // flagged is IPv6 with the flags read: 2001:db8:1::20 stable and

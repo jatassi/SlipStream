@@ -450,12 +450,12 @@ func (b *B) PCP6() *B {
 	})
 }
 
-// STUN6 adds an IPv6 STUN answer that saw atlas's Binding from local at
-// mapped.
-func (b *B) STUN6(local, mapped string) *B {
+// STUN6 adds an IPv6 STUN answer that saw atlas's Binding from local port
+// 50000 at mapped and port.
+func (b *B) STUN6(local, mapped string, port uint16) *B {
 	return b.atlas(func(nf *netmodel.NetworkFacts) {
 		nf.STUN6 = append(slices.Clone(nf.STUN6), netmodel.STUN6Answer{Server: "stun.fake.localhost:3478",
-			Local: netip.MustParseAddrPort(local), Mapped: netip.MustParseAddrPort(mapped)})
+			Local: netip.AddrPortFrom(ip(local), 50000), Mapped: netip.AddrPortFrom(ip(mapped), port)})
 	})
 }
 
