@@ -43,7 +43,6 @@ export function PosterTile({
           line: view.caption,
           label: view.label(work.label),
         }}
-        markEdge="bottom"
         render={link}
       />
       {view.caption !== null && (
