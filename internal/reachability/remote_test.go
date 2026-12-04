@@ -18,6 +18,7 @@ import (
 
 	"github.com/jatassi/slipstream/internal/health"
 	"github.com/jatassi/slipstream/internal/netmodel"
+	"github.com/jatassi/slipstream/internal/nodes"
 	"github.com/jatassi/slipstream/internal/providers/plextv"
 	"github.com/jatassi/slipstream/internal/reachability"
 	"github.com/jatassi/slipstream/internal/reachability/judge"
@@ -262,6 +263,7 @@ func TestATemporaryAddressChangeRerunsNothing(t *testing.T) {
 			t.Fatalf("atlas is named %v, want %v", got, judgetest.AtlasV6)
 		}
 		w.Site(judgetest.Atlas, func(s *reachabilitytest.Site) { s.Facts = flagged("2001:db8:1::beef").Facts().Nodes[judgetest.Atlas] })
+		time.Sleep(time.Second)
 		runNow(t, w)
 		if after := w.Intent(t, judgetest.Atlas); !proto.Equal(before, after) {
 			t.Errorf("atlas's intent moved from %v to %v", before, after)
@@ -497,6 +499,35 @@ func TestAULAPinNeedsNPTv6(t *testing.T) {
 			})
 		})
 	}
+}
+
+// A Relay Node whose OS reads no address flags picks no IPv6 address, and
+// still gives Plex its Global IPv6 one.
+func TestARelayWithUnknownFlagsKeepsItsIPv6Address(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		w, e := relayedPlex(t)
+		w.Site(judgetest.RelayFra, func(s *reachabilitytest.Site) {
+			s.Facts.Interfaces = slices.Clone(s.Facts.Interfaces)
+			for i := range s.Facts.Interfaces {
+				as := slices.Clone(s.Facts.Interfaces[i].Addrs)
+				for j := range as {
+					as[j].Temporary, as[j].Deprecated = netmodel.Unknown, netmodel.Unknown
+				}
+				s.Facts.Interfaces[i].Addrs = as
+			}
+			s.Facts.Pick6 = netip.Addr{}
+		})
+		w.PlexCalls()
+		time.Sleep(time.Second)
+		runNow(t, w)
+		nodes.ChangedEvent.Bind(w.Hub).Publish(t.Context(), nodes.Changed{})
+		synctest.Wait()
+		want := []string{judgetest.RelayPlexURL, judgetest.RelayPlexURL6}
+		calls := w.PlexCalls()
+		if len(calls) == 0 || slices.ContainsFunc(calls, func(c reachabilitytest.PlexCall) bool { return c.Server != e.Server || !slices.Equal(c.Want, want) }) {
+			t.Fatalf("Plex was given %v, want %v", calls, want)
+		}
+	})
 }
 
 // conn is plex.tv's listing of a custom URL at a on Plex's port.

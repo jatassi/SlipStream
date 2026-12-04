@@ -69,19 +69,23 @@ func factsIn(ctx context.Context, q *db.Queries, node role.NodeID) (netmodel.Net
 }
 
 // addrsOf is the addresses players reach a Node at: its Public4 unless
-// it sits behind CGNAT, and its Stable IPv6 address or else its first
-// stable Global IPv6 one.
+// it sits behind CGNAT, and its Stable IPv6 address as the Node picked it.
+// While its flags are Unknown the Node picks none, so it is the pin or
+// else its first Global IPv6 address.
 func addrsOf(rules netmodel.Rules, nf netmodel.NetworkFacts, pin netip.Addr) judge.RelayAddrs {
-	a := judge.RelayAddrs{Global6: pin}
-	if c, _ := rules.Classify(nf.Observed()); c != netmodel.CGNAT {
-		a.Public4 = rules.Public4(nf.Observed())
-	}
-	for _, i := range nf.Interfaces {
-		for _, x := range i.Addrs {
-			if ad := x.Prefix.Addr(); !a.Global6.IsValid() && !i.Tunnel && ad.Is6() && rules.Global(ad) && x.Temporary != netmodel.Yes {
-				a.Global6 = ad
+	a := judge.RelayAddrs{Global6: nf.Stable6(pin)}
+	if !netmodel.FlagsKnown(nf.Interfaces) {
+		a.Global6 = pin
+		for _, i := range nf.Interfaces {
+			for _, x := range i.Addrs {
+				if ad := x.Prefix.Addr(); !a.Global6.IsValid() && !i.Tunnel && ad.Is6() && rules.Global(ad) {
+					a.Global6 = ad
+				}
 			}
 		}
+	}
+	if c, _ := rules.Classify(nf.Observed()); c != netmodel.CGNAT {
+		a.Public4 = rules.Public4(nf.Observed())
 	}
 	return a
 }

@@ -591,9 +591,13 @@ func (b *B) Relay(r *R) *B {
 		families = append(families, netmodel.IPv6)
 		addrs = append(addrs, r.r.Global6.String()+"/64")
 	}
+	eth0 := iface("eth0", false, addrs...)
+	for i := range eth0.Addrs {
+		eth0.Addrs[i].Temporary, eth0.Addrs[i].Deprecated = netmodel.No, netmodel.No
+	}
 	b.node(RelayFra, false, netmodel.NetworkFacts{
 		Watched:    true,
-		Interfaces: []netmodel.Iface{iface("eth0", false, addrs...)},
+		Interfaces: []netmodel.Iface{eth0},
 		Egress:     netmodel.Egress{Iface: "eth0", Local: RelayIP},
 		Gateway:    netmodel.Gateway{Addr: ip("198.51.100.1")},
 		STUN:       stun(RelayIP),
