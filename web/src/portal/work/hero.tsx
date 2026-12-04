@@ -2,7 +2,7 @@ import { useState } from "react";
 
 import type { RequestsMemberWork, RequestsOpenIn, WorksContentType } from "../../api/gen/model";
 import { type IsoDay, isoDay } from "../../format/days";
-import { useShellSlots } from "../../shell/page";
+import { OwnTitle } from "../../shell/page";
 import { posterArt, useArtworkField } from "../../ui/artwork";
 import { Button } from "../../ui/button";
 import { type HeroView, WorkHero, type WorkChip } from "../../ui/work";
@@ -175,7 +175,6 @@ export function MemberHero({
 }) {
   const view = heroOf(work, type, useMemberContext());
   useArtworkField(view.art, false);
-  const titled = useShellSlots().heading.kind === "bar" ? null : 1;
   const asking = useAsk(work);
   const one = type.items === "one";
   const watch = work.openIn.length > 0;
@@ -199,5 +198,9 @@ export function MemberHero({
       {asking.answer !== null && <AnswerLine answer={asking.answer} openIn={work.openIn} />}
     </div>
   );
-  return <WorkHero view={view} titleLevel={titled} chipsLabel="Ready to watch" actions={actions} />;
+  return (
+    <OwnTitle>
+      <WorkHero view={view} titleLevel={1} chipsLabel="Ready to watch" actions={actions} />
+    </OwnTitle>
+  );
 }
