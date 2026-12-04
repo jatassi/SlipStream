@@ -49,11 +49,15 @@ async function readPin(pinId: number, signal: AbortSignal): Promise<PinState> {
 }
 
 /**
- * Polls the sign-in this tab waits on until it settles, then forgets it. A PIN
- * the Controller no longer has, such as after a restart, reads as expired. A
- * signed-in PIN changes the Member's access, which its live event refreshes.
+ * Polls the sign-in this tab waits on until it settles, then forgets it and
+ * calls onSettled. A PIN the Controller no longer has, such as after a
+ * restart, reads as expired.
  */
-function usePinPoll(pin: MemberPin | null, onLapse: (lapse: Lapse | undefined) => void) {
+function usePinPoll(
+  pin: MemberPin | null,
+  onLapse: (lapse: Lapse | undefined) => void,
+  onSettled: () => void,
+) {
   useQuery({
     queryKey: getGetMemberPlexSignInQueryKey(pin?.pinId ?? 0),
     queryFn:
@@ -64,6 +68,7 @@ function usePinPoll(pin: MemberPin | null, onLapse: (lapse: Lapse | undefined) =
             if (read.state !== "waiting") {
               writePref("memberPlexPin", null);
               onLapse(read.state === "expired" ? "expired" : read.refusal);
+              onSettled();
             }
             return read;
           },
@@ -75,9 +80,11 @@ function usePinPoll(pin: MemberPin | null, onLapse: (lapse: Lapse | undefined) =
  * Starts the Member's Plex sign-in. A wide screen opens Plex's page in a new
  * tab on the click, before any await, because a browser blocks a tab a script
  * opens later. A phone, or a browser that blocked the tab, goes to Plex's page
- * in this tab, and plex.tv sends it back to `/welcome/sign-in`.
+ * in this tab, and plex.tv sends it back to `/welcome/sign-in`. That tab may
+ * open its live stream after the sign-in's event went out, so onSettled reads
+ * the Member's access again.
  */
-export function useMemberPlexPin(): MemberPlexPin {
+export function useMemberPlexPin(onSettled: () => void): MemberPlexPin {
   const pin = usePref("memberPlexPin");
   const phone = useShell() === "phone";
   const [blocked, setBlocked] = useState(false);
@@ -86,7 +93,7 @@ export function useMemberPlexPin(): MemberPlexPin {
   const [lapse, setLapse] = useState<Lapse>();
   const [failure, setFailure] = useState<string>();
   const tab = useTabClosedOnConfirm();
-  usePinPoll(pin, setLapse);
+  usePinPoll(pin, setLapse, onSettled);
 
   const start = async () => {
     setLapse(undefined);
