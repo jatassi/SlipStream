@@ -3,6 +3,7 @@ import { expect, test } from "vitest";
 import type {
   IdentityLiveLink,
   MediaserversMyAccess,
+  NotificationsMine,
   RequestsLibraryPage,
   RequestsMemberStatus,
 } from "../api/gen/model";
@@ -26,6 +27,7 @@ type World = {
   readonly server: "Plex" | "Jellyfin" | null;
   readonly requests: boolean;
   readonly library: boolean;
+  readonly mail: boolean;
 };
 
 const noun = { one: "film", many: "films" };
@@ -35,7 +37,7 @@ const linkOf = (world: World): IdentityLiveLink => ({
   email: "jo@example.test",
   serverName: "forge",
   expiresAt: "2026-12-10T10:00:00Z",
-  mail: false,
+  mail: world.mail,
   mediaServers: world.server === null ? [] : [{ kind: world.server, name: "Den" }],
   requests: world.requests,
   library: [{ contentType: "films", noun, works: world.library ? 12 : 0 }],
@@ -46,6 +48,24 @@ const statusOf = (world: World): RequestsMemberStatus => ({
   open: world.requests,
   types: [{ contentType: "films", limit: 3, noun, renewsAt: "2026-12-07T00:00:00Z", used: 0 }],
   zone: "UTC",
+});
+
+const mineOf = (world: World): NotificationsMine => ({
+  mailSetUp: world.mail,
+  switches: [],
+  connections: [],
+  email: {
+    events: [],
+    status: {
+      shown: "ok",
+      reason: "",
+      since: null,
+      until: null,
+      lastSent: null,
+      givenUp: 0,
+      waiting: 0,
+    },
+  },
 });
 
 const servers = { Plex: myRows.plexWaiting, Jellyfin: myRows.jellyfinOffered };
@@ -97,14 +117,22 @@ const drawn = (shown: readonly WelcomeRow[], at: WelcomeRow, world: World) => {
 
 test.each<[string, World, Expected[]]>([
   [
-    "a passkey device, Plex, Requests and a library",
-    { passkeys: true, platformAuthenticator: true, server: "Plex", requests: true, library: true },
+    "a passkey device, mail, Plex, Requests and a library",
+    {
+      passkeys: true,
+      platformAuthenticator: true,
+      server: "Plex",
+      requests: true,
+      library: true,
+      mail: true,
+    },
     [
       ["invite", null, null, null],
-      ["name", "Account 33* | Plex 0 | Library 0 | Request 0", "invite", null],
-      ["pin", "Account 67* | Plex 0 | Library 0 | Request 0", "name", null],
-      ["passkey", "Account 100* | Plex 0 | Library 0 | Request 0", null, null],
-      ["sign-in", "Account 100 | Plex 50* | Library 0 | Request 0", "passkey", "whats-here"],
+      ["name", "Account 25* | Plex 0 | Library 0 | Request 0", "invite", null],
+      ["pin", "Account 50* | Plex 0 | Library 0 | Request 0", "name", null],
+      ["passkey", "Account 75* | Plex 0 | Library 0 | Request 0", null, null],
+      ["email", "Account 100* | Plex 0 | Library 0 | Request 0", "passkey", null],
+      ["sign-in", "Account 100 | Plex 50* | Library 0 | Request 0", "email", "whats-here"],
       ["get-app", "Account 100 | Plex 100* | Library 0 | Request 0", "sign-in", "whats-here"],
       ["whats-here", "Account 100 | Plex 100 | Library 100* | Request 0", "get-app", "request"],
       ["request", "Account 100 | Plex 100 | Library 100 | Request 50*", "whats-here", "map"],
@@ -114,7 +142,14 @@ test.each<[string, World, Expected[]]>([
   ],
   [
     "passkeys without a device authenticator, and nothing else",
-    { passkeys: true, platformAuthenticator: false, server: null, requests: false, library: false },
+    {
+      passkeys: true,
+      platformAuthenticator: false,
+      server: null,
+      requests: false,
+      library: false,
+      mail: false,
+    },
     [
       ["invite", null, null, null],
       ["name", "Account 50*", "invite", null],
@@ -123,19 +158,21 @@ test.each<[string, World, Expected[]]>([
     ],
   ],
   [
-    "no passkeys at this address, Jellyfin and Requests",
+    "no passkeys at this address, mail, Jellyfin and Requests",
     {
       passkeys: false,
       platformAuthenticator: true,
       server: "Jellyfin",
       requests: true,
       library: false,
+      mail: true,
     },
     [
       ["invite", null, null, null],
-      ["name", "Account 50* | Jellyfin 0 | Request 0", "invite", null],
-      ["pin", "Account 100* | Jellyfin 0 | Request 0", "name", null],
-      ["sign-in", "Account 100 | Jellyfin 50* | Request 0", null, "request"],
+      ["name", "Account 33* | Jellyfin 0 | Request 0", "invite", null],
+      ["pin", "Account 67* | Jellyfin 0 | Request 0", "name", null],
+      ["email", "Account 100* | Jellyfin 0 | Request 0", null, null],
+      ["sign-in", "Account 100 | Jellyfin 50* | Request 0", "email", "request"],
       ["get-app", "Account 100 | Jellyfin 100* | Request 0", "sign-in", "request"],
       ["request", "Account 100 | Jellyfin 100 | Request 50*", "get-app", "map"],
       ["requested", "Account 100 | Jellyfin 100 | Request 100*", "request", "map"],
@@ -144,7 +181,14 @@ test.each<[string, World, Expected[]]>([
   ],
   [
     "a library and no Media Server or Requests",
-    { passkeys: false, platformAuthenticator: false, server: null, requests: false, library: true },
+    {
+      passkeys: false,
+      platformAuthenticator: false,
+      server: null,
+      requests: false,
+      library: true,
+      mail: false,
+    },
     [
       ["invite", null, null, null],
       ["name", "Account 50* | Library 0", "invite", null],
@@ -160,6 +204,7 @@ test.each<[string, World, Expected[]]>([
       statusOf(world),
       accessOf(world),
       libraryOf(world),
+      mineOf(world),
       world.passkeys,
       world.platformAuthenticator,
     ),

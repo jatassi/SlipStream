@@ -2,6 +2,7 @@ import { HttpResponse, type RequestHandler, http } from "msw";
 import { afterEach, expect, test } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
+import { getListMyConnectionsMockHandler } from "../api/gen/query/notifications/notifications.msw";
 import { writePref } from "../shell/prefs";
 import { problem } from "../test/handlers";
 import { linkServer, liveLink } from "../test/links";
@@ -38,19 +39,39 @@ async function nameAndPin() {
   await typePin("Type it again", "2468");
 }
 
-test.each<[string, () => RequestHandler[], string]>([
-  [
-    "a Member moves to a step that shows",
-    () => {
-      const server = linkServer("signup-links", [liveLink()]);
-      server.signIn();
-      return [...server.handlers, ...memberReads];
-    },
-    "/welcome/map",
-  ],
-  ["an Admin goes to the portal", () => memberReads, "/portal"],
-])("on a /welcome step that doesn't show, %s", async (_, handlers, landing) => {
-  const { router } = renderApp({ path: "/welcome/passkey", handlers: handlers() });
+const member = (mailSetUp: boolean) => () => {
+  const server = linkServer("signup-links", [liveLink()]);
+  server.signIn();
+  return [
+    ...server.handlers,
+    ...memberReads,
+    getListMyConnectionsMockHandler({
+      mailSetUp,
+      switches: [{ kind: "ready", label: "Ready to watch", on: true }],
+      connections: [],
+      email: {
+        events: [],
+        status: {
+          shown: "ok",
+          reason: "",
+          since: null,
+          until: null,
+          lastSent: null,
+          givenUp: 0,
+          waiting: 0,
+        },
+      },
+    }),
+  ];
+};
+
+test.each<[string, string, () => RequestHandler[], string]>([
+  ["a Member moves to a step that shows", "passkey", member(false), "/welcome/map"],
+  ["an Admin goes to the portal", "passkey", () => memberReads, "/portal"],
+  ["a Member without mail set up moves past the email row", "email", member(false), "/welcome/map"],
+  ["a Member with mail set up stays on the email row", "email", member(true), "/welcome/email"],
+])("on /welcome, %s", async (_, step, handlers, landing) => {
+  const { router } = renderApp({ path: `/welcome/${step}`, handlers: handlers() });
   await expect.poll(() => router.state.location.pathname).toBe(landing);
 });
 

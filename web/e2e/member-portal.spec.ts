@@ -269,6 +269,8 @@ test(
     if (await joiningOffersPasskey(page)) {
       await page.getByRole("button", { name: "Not now" }).click();
     }
+    await expect(page.getByRole("switch", { name: "Email me at jo@example.test" })).toBeChecked();
+    await page.getByRole("button", { name: "Next: sign in" }).click();
 
     const opened = isPhone(page) ? undefined : page.context().waitForEvent("page");
     await page.getByRole("button", { name: "Continue with Plex" }).click();
