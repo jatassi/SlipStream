@@ -5,6 +5,6 @@ export interface TargetsProblem {
   code: TargetsProblemCode;
   /** What its words name, by key */
   facts: TargetsProblemFacts;
-  /** The Conversion setting it is about, such as codec */
+  /** The setting it is about, such as codec, or steps.addStereo for an After download choice */
   field: string;
 }

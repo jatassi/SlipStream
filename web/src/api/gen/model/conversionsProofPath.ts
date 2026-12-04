@@ -1,1 +1,1 @@
-export type ConversionsProofPath = "hardware" | "hardware_opencl" | "processor";
+export type ConversionsProofPath = "hardware" | "hardware_opencl" | "processor" | "copy";

@@ -1,6 +1,7 @@
 import * as zod from "zod";
 
 import {
+  AdjustOutputBody,
   CanceledOutputBody,
   ConversionsConversionList,
   ConversionsConversionRow,
@@ -92,6 +93,15 @@ export const RetryConversionParams = zod.object({
 });
 
 export const RetryConversionResponse = ConversionsConversionRow;
+
+/**
+ * @summary Adjust a downloaded file by the After download choices of the Targets it fills, now or at the head of Backfill
+ */
+export const AdjustFileParams = zod.object({
+  fileId: zod.uuid(),
+});
+
+export const AdjustFileResponse = AdjustOutputBody;
 
 /**
  * @summary Get a Node's Converting section: its settings, what it converts with, and its test runs

@@ -150,6 +150,11 @@ const outcomeWords: { readonly [K in Outcome["kind"]]: OutcomeWords } = {
     ];
   },
   existing: (ctx, _group, outcome) => existingParts(ctx, outcome),
+  steps: (_ctx, _group, outcome) => [
+    text(
+      `The ${need(outcome.target, "Target").name} Target's After download choices would avoid that.`,
+    ),
+  ],
   unproven: (ctx, group, outcome) => {
     const missing = unprovenWords(group, need(outcome.missing, "missing dimension"));
     return [

@@ -222,6 +222,7 @@ type importGrab struct {
 type importMade struct {
 	ConversionID string `json:"conversionId" format:"uuid"`
 	SourceFile   string `json:"sourceFile" doc:"The name of the file the Conversion made it from"`
+	Action       string `json:"action" enum:"make,adjust" doc:"make: it made a Target's file from another's; adjust: it adjusted a downloaded file"`
 }
 
 type importFailure struct {
@@ -253,7 +254,7 @@ func (c converter) entry(e imports.Import) importEntry {
 		out.Grab = api.Some(importGrab{ID: g.Grab.String(), Release: g.Release, Stage: string(g.Stage)})
 	}
 	if e.Conversion != nil {
-		out.Conversion = api.Some(importMade{ConversionID: e.Conversion.String(), SourceFile: c.made[*e.Conversion].SourceName})
+		out.Conversion = api.Some(importMade{ConversionID: e.Conversion.String(), SourceFile: c.made[*e.Conversion].SourceName, Action: string(c.made[*e.Conversion].Action)})
 	}
 	if !e.Node.IsZero() {
 		out.NodeID = new(e.Node.String())

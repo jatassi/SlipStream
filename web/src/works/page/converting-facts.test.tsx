@@ -40,6 +40,7 @@ const row = (
 ): ConversionsConversionRow => ({
   kind: "conversion",
   id: conversionId,
+  action: "make",
   stage,
   lane: "new",
   movable: false,

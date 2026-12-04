@@ -1,3 +1,6 @@
+/**
+ * any for a step
+ */
 export type ConversionsProofClass =
   | "h264_8"
   | "hevc_8"
@@ -9,4 +12,5 @@ export type ConversionsProofClass =
   | "dv5"
   | "dv81"
   | "decode_sdr"
-  | "decode_hdr10";
+  | "decode_hdr10"
+  | "any";

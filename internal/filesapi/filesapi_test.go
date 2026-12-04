@@ -11,6 +11,7 @@ import (
 	"github.com/jatassi/slipstream/internal/api"
 	"github.com/jatassi/slipstream/internal/api/ownertest"
 	"github.com/jatassi/slipstream/internal/contenttype/contenttypetest"
+	"github.com/jatassi/slipstream/internal/conversions"
 	"github.com/jatassi/slipstream/internal/downloadclients"
 	"github.com/jatassi/slipstream/internal/files"
 	"github.com/jatassi/slipstream/internal/filesapi"
@@ -38,9 +39,14 @@ type discard[T any] struct{}
 
 func (discard[T]) Publish(context.Context, T) {}
 
-type library struct{ f *files.Files }
+type library struct {
+	f *files.Files
+	c *conversions.Conversions
+}
 
 func (l library) Files() (*files.Files, bool) { return l.f, true }
+
+func (l library) Conversions() (*conversions.Conversions, bool) { return l.c, true }
 
 func must[T any](t *testing.T) func(T, error) T {
 	return func(v T, err error) T {
@@ -107,7 +113,9 @@ func TestGetWorkCellsAnswersEachCellAndItsFile(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	s := ownertest.Serve(t, lib, func(r *api.Router) { filesapi.Routes(r, library{shelf}) })
+	s := ownertest.Serve(t, lib, func(r *api.Router) {
+		filesapi.Routes(r, library{shelf, conversions.New(conversions.Config{Library: lib})})
+	})
 
 	code, body := s.Call(t, http.MethodGet, "/api/v1/works/"+tree.ID.String()+"/cells", "")
 	file := `"file":{"id":"` + placed.ID.String() + `","path":"The Attic/The Attic - 1080p.mkv","size":4096,"quality":"webdl-1080p","probe":{"width":1920,"height":1080}}`
@@ -249,7 +257,9 @@ func TestForgetFilesForgetsGoneFilesAllOrNone(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	s := ownertest.Serve(t, lib, func(r *api.Router) { filesapi.Routes(r, library{svc}) })
+	s := ownertest.Serve(t, lib, func(r *api.Router) {
+		filesapi.Routes(r, library{svc, conversions.New(conversions.Config{Library: lib})})
+	})
 	listed := func() int {
 		listing := must[files.Listing](t)(svc.WorkFiles(ctx, admin, tree.ID))
 		return len(listing.Files)

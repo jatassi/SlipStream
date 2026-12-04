@@ -56,11 +56,11 @@ type Blocked struct {
 
 // Outcome is what would avoid some of a group's transcodes.
 type Outcome struct {
-	Kind       OutcomeKind `json:"kind" enum:"version,suggest,existing,no_target,unproven"`
+	Kind       OutcomeKind `json:"kind" enum:"version,suggest,existing,no_target,unproven,steps"`
 	Plays      int         `json:"plays" minimum:"1"`
 	Version    *Version    `json:"version,omitempty" doc:"Absent unless kind is version"`
 	Suggestion *Suggestion `json:"suggestion,omitempty" doc:"Absent unless kind is suggest"`
-	Target     *TargetRef  `json:"target,omitempty" doc:"Absent unless kind is existing"`
+	Target     *TargetRef  `json:"target,omitempty" doc:"Absent unless kind is existing, or steps: the Target whose After download would avoid them"`
 	Works      []WorkLine  `json:"works,omitempty" nullable:"false" doc:"Absent unless kind is existing"`
 	Missing    *Blocked    `json:"missing,omitempty" doc:"Absent unless kind is unproven: the first dimension with no proven value"`
 	Evidence   []Evidence  `json:"evidence,omitempty" nullable:"false" doc:"Absent unless kind is version, suggest or existing: one per proven value"`

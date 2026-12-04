@@ -20,6 +20,7 @@ import (
 
 	"github.com/jatassi/slipstream/internal/api"
 	"github.com/jatassi/slipstream/internal/contenttype/contenttypetest"
+	"github.com/jatassi/slipstream/internal/conversions"
 	"github.com/jatassi/slipstream/internal/downloadclients"
 	"github.com/jatassi/slipstream/internal/files"
 	"github.com/jatassi/slipstream/internal/filesapi"
@@ -104,6 +105,10 @@ func (s shelf) Targets() (*targets.Targets, bool) { return s.t, true }
 func (shelf) Minter() (artwork.Minter, bool) { return minter, true }
 
 func (s shelf) Files() (*files.Files, bool) { return s.f, true }
+
+func (s shelf) Conversions() (*conversions.Conversions, bool) {
+	return conversions.New(conversions.Config{Library: s.lib}), true
+}
 
 func (s shelf) Library() (*library.Library, bool) { return s.l, true }
 

@@ -66,7 +66,7 @@ type conversionView struct {
 // worded by the web from its code and facts.
 type Problem struct {
 	Code  string            `json:"code" enum:"codec_filtered,range_from_sdr,outside_size,container_audio,quality_unranked"`
-	Field string            `json:"field" doc:"The Conversion setting it is about, such as codec"`
+	Field string            `json:"field" doc:"The setting it is about, such as codec, or steps.addStereo for an After download choice"`
 	Facts map[string]string `json:"facts" doc:"What its words name, by key"`
 }
 
@@ -75,7 +75,7 @@ type sourceInUse struct {
 }
 
 var (
-	conversionRefused = api.NewCarrying[[]Problem](http.StatusUnprocessableEntity, "conversion_refused", "These Conversion settings can't make a file this Target accepts", "problems")
+	conversionRefused = api.NewCarrying[[]Problem](http.StatusUnprocessableEntity, "conversion_refused", "These choices make files this Target refuses", "problems")
 	targetIsASource   = api.NewCarryingMembers[sourceInUse](http.StatusConflict, "target_is_a_source", "The change leaves a Made from row with nothing to make its file from")
 )
 
@@ -190,10 +190,18 @@ type made struct {
 	causes map[targets.TargetID][]conversions.Cause
 	older  map[targets.TargetID]int
 	names  map[nodes.ID]nodes.Named
+	steps  map[targets.TargetID]stepsView
 }
 
 func (h handlers) madeOf(ctx context.Context, ts []targets.Target) (made, error) {
-	out := made{older: map[targets.TargetID]int{}}
+	out := made{older: map[targets.TargetID]int{}, steps: map[targets.TargetID]stepsView{}}
+	for _, t := range ts {
+		v, err := stepsViewOf(ctx, h.goals, t)
+		if err != nil {
+			return made{}, err
+		}
+		out.steps[t.ID] = v
+	}
 	var ids []targets.TargetID
 	for _, t := range ts {
 		if t.Conversion != nil {

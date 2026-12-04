@@ -1,4 +1,5 @@
 import type { ConversionsAttempt } from "./conversionsAttempt.ts";
+import type { ConversionsConversionRowAction } from "./conversionsConversionRowAction.ts";
 import type { ConversionsConversionRowKind } from "./conversionsConversionRowKind.ts";
 import type { ConversionsConversionRowLane } from "./conversionsConversionRowLane.ts";
 import type { ConversionsConversionRowStage } from "./conversionsConversionRowStage.ts";
@@ -12,6 +13,8 @@ import type { ConversionsWait } from "./conversionsWait.ts";
 import type { ConversionsWork } from "./conversionsWork.ts";
 
 export interface ConversionsConversionRow {
+  /** make: it makes a Target's file from another's; adjust: it adjusts a downloaded file by its Target's After download choices */
+  action: ConversionsConversionRowAction;
   /** Oldest first */
   attempts: ConversionsAttempt[];
   /** Why it failed; null unless it failed */
@@ -46,7 +49,7 @@ export interface ConversionsConversionRow {
   start: string | null;
   /** The Target it makes a file for */
   target: ConversionsTarget;
-  /** Why it hasn't started; null once it has */
+  /** Why it hasn't started or landed; null otherwise */
   wait: ConversionsWait | null;
   work: ConversionsWork;
 }

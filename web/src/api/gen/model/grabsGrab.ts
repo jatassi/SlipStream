@@ -1,5 +1,6 @@
 import type { GrabsChosenWhy } from "./grabsChosenWhy.ts";
 import type { GrabsClientWait } from "./grabsClientWait.ts";
+import type { GrabsConversion } from "./grabsConversion.ts";
 import type { GrabsEntered } from "./grabsEntered.ts";
 import type { GrabsFailure } from "./grabsFailure.ts";
 import type { GrabsFetchWait } from "./grabsFetchWait.ts";
@@ -18,6 +19,8 @@ export interface GrabsGrab {
   actions: GrabsGrabActions;
   /** Why the decision chose its Release; null when the ranking alone chose it */
   chosenBecause: GrabsChosenWhy | null;
+  /** The Conversion that adjusts its imported file by its Target's After download choices, while unfinished or failed; null otherwise */
+  conversion: GrabsConversion | null;
   createdAt: string;
   /** Its Torrent's external Download Client, null for its Node's built-in client or until the .torrent is fetched */
   downloadClient: GrabsGrabClient | null;

@@ -16,6 +16,14 @@ import type {
 } from "@tanstack/react-query";
 
 import type {
+  AdjustFile401,
+  AdjustFile403,
+  AdjustFile404,
+  AdjustFile409,
+  AdjustFile422,
+  AdjustFile500,
+  AdjustFile503,
+  AdjustOutputBody,
   CancelConversion401,
   CancelConversion403,
   CancelConversion404,
@@ -1057,6 +1065,115 @@ export const useRetryConversion = <
   TContext
 > => {
   return useMutation(getRetryConversionMutationOptions(options), queryClient);
+};
+export const getAdjustFileUrl = (fileId: string) => {
+  return `/api/v1/files/${fileId}/adjust`;
+};
+
+/**
+ * @summary Adjust a downloaded file by the After download choices of the Targets it fills, now or at the head of Backfill
+ */
+export const adjustFile = async (
+  fileId: string,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<AdjustOutputBody> => {
+  return apiFetch<AdjustOutputBody>(getAdjustFileUrl(fileId), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getAdjustFileMutationKey = () => ["adjustFile"] as const;
+
+export const getAdjustFileMutationOptions = <
+  TError = ErrorType<
+    | AdjustFile401
+    | AdjustFile403
+    | AdjustFile404
+    | AdjustFile409
+    | AdjustFile422
+    | AdjustFile500
+    | AdjustFile503
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adjustFile>>,
+    TError,
+    AdjustFileMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof adjustFile>>,
+  TError,
+  AdjustFileMutationVariables,
+  TContext
+> => {
+  const mutationKey = getAdjustFileMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof adjustFile>>,
+    AdjustFileMutationVariables
+  > = (props) => {
+    const { fileId } = props ?? {};
+
+    return adjustFile(fileId, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AdjustFileMutationResult = NonNullable<Awaited<ReturnType<typeof adjustFile>>>;
+
+export type AdjustFileMutationError = ErrorType<
+  | AdjustFile401
+  | AdjustFile403
+  | AdjustFile404
+  | AdjustFile409
+  | AdjustFile422
+  | AdjustFile500
+  | AdjustFile503
+>;
+export type AdjustFileMutationVariables = { fileId: string };
+
+/**
+ * @summary Adjust a downloaded file by the After download choices of the Targets it fills, now or at the head of Backfill
+ */
+export const useAdjustFile = <
+  TError = ErrorType<
+    | AdjustFile401
+    | AdjustFile403
+    | AdjustFile404
+    | AdjustFile409
+    | AdjustFile422
+    | AdjustFile500
+    | AdjustFile503
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof adjustFile>>,
+      TError,
+      AdjustFileMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof adjustFile>>,
+  TError,
+  AdjustFileMutationVariables,
+  TContext
+> => {
+  return useMutation(getAdjustFileMutationOptions(options), queryClient);
 };
 export const getGetNodeConvertingUrl = (id: string) => {
   return `/api/v1/nodes/${id}/converting`;

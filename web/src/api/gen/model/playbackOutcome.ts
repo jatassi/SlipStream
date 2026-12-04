@@ -16,7 +16,7 @@ export interface PlaybackOutcome {
   plays: number;
   /** Absent unless kind is suggest */
   suggestion?: PlaybackSuggestion;
-  /** Absent unless kind is existing */
+  /** Absent unless kind is existing, or steps: the Target whose After download would avoid them */
   target?: PlaybackTargetRef;
   /** Absent unless kind is version */
   version?: PlaybackVersion;

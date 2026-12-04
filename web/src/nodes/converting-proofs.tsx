@@ -39,6 +39,7 @@ const classWords: { readonly [C in ConversionsProofClass]: string } = {
   dv81: "Dolby Vision Profile 8.1",
   decode_sdr: "MPEG-2",
   decode_hdr10: "10-bit H.264 HDR10",
+  any: "Any video",
 };
 
 const codecWords: { readonly [C in ConversionsShape["codec"]]: string } = {

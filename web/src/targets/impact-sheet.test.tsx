@@ -19,6 +19,7 @@ const oneUnwanted: TargetsImpact = {
   subtitles: noImpact.subtitles,
   made: noImpact.made,
   remake: noImpact.remake,
+  adjust: noImpact.adjust,
 };
 
 const saving = (answer: Parameters<typeof changeOp>[2]) =>

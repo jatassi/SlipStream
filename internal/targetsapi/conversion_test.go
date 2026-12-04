@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/jatassi/slipstream/internal/api/ownertest"
+	"github.com/jatassi/slipstream/internal/conversions"
 	"github.com/jatassi/slipstream/internal/storage"
 	"github.com/jatassi/slipstream/internal/targets"
 	"github.com/jatassi/slipstream/internal/targetsapi"
@@ -129,5 +130,94 @@ func TestAMadeFromRowMakesFilesAndHoldsItsSettings(t *testing.T) {
 	status, reply = s.Call(t, http.MethodPut, "/api/v1/targets/"+ids["mobile"], `{"name":"720p mobile","tiers":[["bluray-720p","webdl-720p"]],"cutoff":"webdl-720p"}`)
 	if p := problemOf(t, reply); status != http.StatusConflict || p.Code != "target_is_a_source" || strings.Join(p.Profiles, ",") != "Fixture" {
 		t.Errorf("turning off the settings = %d %s, want 409 target_is_a_source naming Fixture", status, reply)
+	}
+}
+
+const mobileSteps = `"container":"mp4","dropLanguages":true,"dropCommentary":false,"addStereo":true,"addAc3":false,"dolbyVision7To81":false,` +
+	`"loudnessLufs":-24,"truePeakDb":-2,"loudnessRange":7,"stereoKbps":192,"ac3Kbps":640,"runOnNodeId":null`
+
+func phoneWith(filters, steps string) string {
+	return `{"name":"720p phone","tiers":[["bluray-720p","webdl-720p"]],"cutoff":"webdl-720p","filters":[` + filters + `],"steps":{` + steps + `}}`
+}
+
+func TestAfterDownloadChoicesRoundTripOrAreRefusedWithTheirProblem(t *testing.T) {
+	s := serve(t)
+	for _, c := range []struct {
+		name, filters, steps string
+		code, location       string
+		problems             []string
+	}{
+		{"a Run on Node without the Converting Role", "", strings.Replace(mobileSteps, `"runOnNodeId":null`, `"runOnNodeId":"`+storage.NewUUID().String()+`"`, 1), "invalid", "body.steps.runOnNodeId", nil},
+		{"a loudness past -5 LUFS", "", strings.Replace(mobileSteps, `"loudnessLufs":-24`, `"loudnessLufs":-4`, 1), "invalid", "body.steps.loudnessLufs", nil},
+		{"a stereo track the audio filter refuses", `{"attribute":"audio_codec","mode":"not","values":["AAC"]}`, mobileSteps, "conversion_refused", "", []string{"steps_audio_filtered steps.addStereo"}},
+	} {
+		status, reply := s.Call(t, http.MethodPost, "/api/v1/targets", phoneWith(c.filters, c.steps))
+		p := problemOf(t, reply)
+		if status/100 != 4 || p.Code != c.code {
+			t.Errorf("%s = %d %s, want %s", c.name, status, reply, c.code)
+			continue
+		}
+		if c.location != "" && (len(p.Errors) != 1 || p.Errors[0].Location != c.location) {
+			t.Errorf("%s refused at %+v, want %s", c.name, p.Errors, c.location)
+		}
+		var got []string
+		for _, pr := range p.Problems {
+			got = append(got, pr.Code+" "+pr.Field)
+		}
+		if strings.Join(got, ";") != strings.Join(c.problems, ";") {
+			t.Errorf("%s has problems %v, want %v", c.name, got, c.problems)
+		}
+	}
+
+	type saved struct {
+		Steps        json.RawMessage `json:"steps"`
+		StepsVersion *int            `json:"stepsVersion"`
+	}
+	read := func(reply string) saved {
+		t.Helper()
+		var out saved
+		if err := json.Unmarshal([]byte(reply), &out); err != nil {
+			t.Fatal(err)
+		}
+		return out
+	}
+	status, reply := s.Call(t, http.MethodPost, "/api/v1/targets", phoneWith("", mobileSteps))
+	created := read(reply)
+	if status != http.StatusCreated || string(created.Steps) != "{"+mobileSteps+"}" || created.StepsVersion == nil {
+		t.Fatalf("saving the choices = %d %s, want them back with a version", status, reply)
+	}
+	id := ownertest.FirstID(reply)
+	changed := strings.Replace(mobileSteps, `"stereoKbps":192`, `"stereoKbps":256`, 1)
+	if status, reply := s.Call(t, http.MethodPut, "/api/v1/targets/"+id, phoneWith("", changed)); status != http.StatusOK {
+		t.Fatalf("changing a choice = %d %s, want 200", status, reply)
+	}
+	_, reply = s.Call(t, http.MethodGet, "/api/v1/targets/"+id, "")
+	if got := read(reply); string(got.Steps) != "{"+changed+"}" || got.StepsVersion == nil || *got.StepsVersion != *created.StepsVersion+1 {
+		t.Errorf("the changed Target = %s, want its choices back at version %d", reply, *created.StepsVersion+1)
+	}
+}
+
+func TestAdviceSuggestsTheTrackTheFactsCallFor(t *testing.T) {
+	plays := func(n int) *int { return &n }
+	for _, c := range []struct {
+		name    string
+		lossy   int
+		plays   *int
+		suggest string
+	}{
+		{"surround only in TrueHD or DTS", 3, nil, "ac3"},
+		{"surround only in TrueHD or DTS, with transcodes", 3, plays(5), "ac3"},
+		{"transcodes alone", 0, plays(5), "stereo"},
+		{"no transcodes", 0, plays(0), ""},
+		{"no Media Server", 0, nil, ""},
+	} {
+		got := targetsapi.AdviceOf(conversions.StepsView{Works: 10, SurroundOnlyLossless: c.lossy}, c.plays)
+		suggest := ""
+		if got.Suggest != nil {
+			suggest = *got.Suggest
+		}
+		if suggest != c.suggest || got.Works != 10 || got.SurroundOnlyLossless != c.lossy || got.TranscodedPlays != c.plays {
+			t.Errorf("%s: advice = %+v, want suggest %q with the facts passed through", c.name, got, c.suggest)
+		}
 	}
 }

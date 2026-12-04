@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/jatassi/slipstream/internal/api"
+	"github.com/jatassi/slipstream/internal/conversions"
 	"github.com/jatassi/slipstream/internal/downloadclients"
 	"github.com/jatassi/slipstream/internal/grabs"
 	"github.com/jatassi/slipstream/internal/identity"
@@ -29,6 +30,17 @@ type Pipeline interface {
 	// Minter signs the artwork URLs the answers carry, false unless the
 	// Node is a Controller.
 	Minter() (artwork.Minter, bool)
+	// Conversions is the Conversions, for the one that adjusts a Grab's
+	// file, false unless the Node is a Controller.
+	Conversions() (*conversions.Conversions, bool)
+}
+
+func converts(p Pipeline) *conversions.Conversions {
+	c, ok := p.Conversions()
+	if !ok {
+		panic("grabsapi: an operation ran on a Node that is no Controller")
+	}
+	return c
 }
 
 func minter(p Pipeline) artwork.Minter {
@@ -347,6 +359,17 @@ type Grab struct {
 	ManualSearch *string                  `json:"manualSearchId" format:"uuid" doc:"The Manual search it came from; null for a search's Grab and once a later Manual search of the Work replaced it"`
 	Overrides    []string                 `json:"overrides" nullable:"false" doc:"Each choice the Admin made past the decision, as a sentence"`
 	Actions      grabActions              `json:"actions"`
+	Conversion   api.Nullable[conversion] `json:"conversion" doc:"The Conversion that adjusts its imported file by its Target's After download choices, while unfinished or failed; null otherwise"`
+}
+
+type conversion struct {
+	ConversionID string                          `json:"conversionId" format:"uuid"`
+	Stage        string                          `json:"stage" enum:"queued,copying,ready,running,paused,checking,returning,landing,done,failed,canceled"`
+	Failure      api.Nullable[conversionFailure] `json:"failure" doc:"Why it failed; null unless it failed"`
+}
+
+type conversionFailure struct {
+	Words string `json:"words" doc:"What failed, where, and for a source fault what to change"`
 }
 
 type chosenWhy struct {
@@ -648,16 +671,42 @@ func (h handlers) listSearchReleases(ctx context.Context, by identity.Admin, in 
 	return &releaseListOutput{Body: out}, nil
 }
 
+// grabsOf is views on the wire, each with the Conversion adjusting its file.
+func (h handlers) grabsOf(ctx context.Context, views []grabs.View) ([]Grab, error) {
+	ids := make([]storage.UUID, len(views))
+	for i, v := range views {
+		ids[i] = v.ID.UUID
+	}
+	cs, err := converts(h.p).ForGrabs(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]Grab, len(views))
+	for i, v := range views {
+		out[i] = GrabOf(v)
+		c, ok := cs[v.ID.UUID]
+		if !ok {
+			continue
+		}
+		wire := conversion{ConversionID: c.ID.String(), Stage: string(c.Stage)}
+		if c.Failure != nil {
+			wire.Failure = api.Some(conversionFailure{Words: c.Failure.Words})
+		}
+		out[i].Conversion = api.Some(wire)
+	}
+	return out, nil
+}
+
 func (h handlers) listGrabs(ctx context.Context, by identity.Admin, _ *struct{}) (*grabListOutput, error) {
 	views, err := open(h.p).List(ctx, by)
 	if err != nil {
 		return nil, err
 	}
-	out := grabList{Grabs: []Grab{}}
-	for _, v := range views {
-		out.Grabs = append(out.Grabs, GrabOf(v))
+	gs, err := h.grabsOf(ctx, views)
+	if err != nil {
+		return nil, err
 	}
-	return &grabListOutput{Body: out}, nil
+	return &grabListOutput{Body: grabList{Grabs: gs}}, nil
 }
 
 func (h handlers) getGrab(ctx context.Context, by identity.Admin, in *grabInput) (*grabOutput, error) {
@@ -669,7 +718,11 @@ func (h handlers) getGrab(ctx context.Context, by identity.Admin, in *grabInput)
 	if err != nil {
 		return nil, answer(err)
 	}
-	return &grabOutput{Body: GrabOf(v)}, nil
+	gs, err := h.grabsOf(ctx, []grabs.View{v})
+	if err != nil {
+		return nil, err
+	}
+	return &grabOutput{Body: gs[0]}, nil
 }
 
 func (h handlers) listIndexerGrabs(ctx context.Context, by identity.Admin, in *indexerGrabsInput) (*indexerGrabsOutput, error) {
@@ -685,8 +738,8 @@ func (h handlers) listIndexerGrabs(ctx context.Context, by identity.Admin, in *i
 	if len(views) > indexerGrabsPage {
 		views, out.NextOffset = views[:indexerGrabsPage], new(in.Offset+indexerGrabsPage)
 	}
-	for _, v := range views {
-		out.Grabs = append(out.Grabs, GrabOf(v))
+	if out.Grabs, err = h.grabsOf(ctx, views); err != nil {
+		return nil, err
 	}
 	return &indexerGrabsOutput{Body: out}, nil
 }

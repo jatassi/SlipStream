@@ -133,6 +133,7 @@ test("Delete moves a Profile's Works to the one picked, through the Impact", asy
       subtitles: noImpact.subtitles,
       made: noImpact.made,
       remake: noImpact.remake,
+      adjust: noImpact.adjust,
     }),
     { profile: other },
   );

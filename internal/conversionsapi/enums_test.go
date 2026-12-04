@@ -32,8 +32,14 @@ func TestTheWireEnumsNameEveryDomainValueInOrder(t *testing.T) {
 		conversions.StageChecking, conversions.StageReturning, conversions.StageLanding, conversions.StageDone, conversions.StageFailed, conversions.StageCanceled)
 	lanes := joined(conversions.LaneMovedUp, conversions.LaneNew, conversions.LaneUpgrade, conversions.LaneBackfill)
 	classes := joined(encode.ClassH264x8, encode.ClassHEVCx8, encode.ClassHEVCx10, encode.ClassAV1x8, encode.ClassAV1x10, encode.ClassHDR10,
-		encode.ClassHLG, encode.ClassDV5, encode.ClassDV81, encode.ClassDecodeSDR, encode.ClassDecodeHDR10)
+		encode.ClassHLG, encode.ClassDV5, encode.ClassDV81, encode.ClassDecodeSDR, encode.ClassDecodeHDR10, encode.ClassAny)
 	for _, c := range []struct{ name, got, want string }{
+		{"ConversionRow.Action", enumOf[ConversionRow](t, "Action"), joined(conversions.ActionMake, conversions.ActionAdjust)},
+		{"FileAdjust.State", enumOf[FileAdjust](t, "State"), joined(conversions.FileWaiting, conversions.FileAdjusting, conversions.FileFailed,
+			conversions.FileCanceled, conversions.FileNotAdjusted, conversions.FileOlder)},
+		{"Did.Container", enumOf[Did](t, "Container"), joined(encode.MKV, encode.MP4)},
+		{"Did.Added", enumOf[Did](t, "Added"), joined(encode.AddStereo, encode.AddAC3)},
+		{"Did.Stays", enumOf[Did](t, "Stays"), joined(encode.StayTrueHD, encode.StayDTS, encode.StayPictureSubtitles, encode.StayDolbyVision7, encode.StayAttachments)},
 		{"ConversionRow.Stage", enumOf[ConversionRow](t, "Stage"), stages},
 		{"ConversionRow.Lane", enumOf[ConversionRow](t, "Lane"), lanes},
 		{"laneRows.Lane", enumOf[laneRows](t, "Lane"), lanes},
@@ -42,7 +48,8 @@ func TestTheWireEnumsNameEveryDomainValueInOrder(t *testing.T) {
 		{"conversionGroup.GroupKind", enumOf[conversionGroup](t, "GroupKind"), joined(conversions.GroupBackfill, conversions.GroupSeason)},
 		{"listInput.Band", enumOf[listInput](t, "Band"), joined(conversions.BandAttention, conversions.BandConverting, conversions.BandNext)},
 		{"proof.Class", enumOf[proof](t, "Class"), classes},
-		{"proof.Path", enumOf[proof](t, "Path"), joined(encode.Hardware, encode.HardwareOpenCL, encode.Processor)},
+		{"proof.Step", enumOf[proof](t, "Step"), joined(encode.StepAdjust, encode.StepAdjustDV7)},
+		{"proof.Path", enumOf[proof](t, "Path"), joined(encode.Hardware, encode.HardwareOpenCL, encode.Processor, encode.CopyPath)},
 		{"proof.API", enumOf[proof](t, "API"), joined(encode.QSV, encode.VAAPI, encode.CUDA, encode.VideoToolbox)},
 		{"sentence.API", enumOf[sentence](t, "API"), joined(encode.QSV, encode.VAAPI, encode.CUDA, encode.VideoToolbox)},
 		{"shape.Codec", enumOf[shape](t, "Codec"), joined(encode.H264, encode.HEVC, encode.AV1)},

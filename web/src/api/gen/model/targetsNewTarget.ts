@@ -4,8 +4,14 @@ import type { TargetsNewScores } from "./targetsNewScores.ts";
 import type { TargetsNewTargetCutoff } from "./targetsNewTargetCutoff.ts";
 import type { TargetsNewTargetPropers } from "./targetsNewTargetPropers.ts";
 import type { TargetsSize } from "./targetsSize.ts";
+import type { TargetsSteps } from "./targetsSteps.ts";
 
 export interface TargetsNewTarget {
+  /**
+   * A replace only: the Works whose downloaded files to adjust by the choices
+   * @nullable
+   */
+  adjust?: string[] | null;
   /** Its Conversion settings; null or left out for none */
   conversion?: TargetsConversionSpec;
   /** Any quality of the tier at which a file is final */
@@ -40,6 +46,8 @@ export interface TargetsNewTarget {
    * @nullable
    */
   sizes?: TargetsSize[] | null;
+  /** Its After download choices; null or left out for none */
+  steps?: TargetsSteps;
   /**
    * Quality keys, best tier first; a tier's qualities rank as equal
    * @minItems 1

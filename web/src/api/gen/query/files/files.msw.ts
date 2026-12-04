@@ -707,6 +707,59 @@ export const getListWorkFilesResponseMock = (
   overrideResponse: Partial<Extract<FilesFileList, object>> = {},
 ): FilesFileList => ({
   files: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+    adjust: faker.helpers.arrayElement([
+      {
+        conversionId: faker.helpers.arrayElement([faker.string.uuid(), null]),
+        failure: faker.helpers.arrayElement([
+          { words: faker.string.alpha({ length: { min: 10, max: 20 } }) },
+          null,
+        ]),
+        nodeId: faker.helpers.arrayElement([faker.string.uuid(), null]),
+        percent: faker.helpers.arrayElement([
+          faker.number.float({ min: 0, max: 100, fractionDigits: 2 }),
+          null,
+        ]),
+        place: faker.helpers.arrayElement([faker.number.int({ min: 1 }), null]),
+        start: faker.helpers.arrayElement([
+          faker.date.past().toISOString().slice(0, 19) + "Z",
+          null,
+        ]),
+        state: faker.helpers.arrayElement([
+          "waiting",
+          "adjusting",
+          "failed",
+          "canceled",
+          "not_adjusted",
+          "older",
+        ] as const),
+      },
+      null,
+    ]),
+    adjusted: faker.helpers.arrayElement([
+      {
+        did: {
+          added: faker.helpers.arrayElements(["stereo", "ac3"] as const),
+          container: faker.helpers.arrayElement(["mkv", "mp4"] as const),
+          containerChanged: faker.datatype.boolean(),
+          dolbyVision: faker.datatype.boolean(),
+          droppedCommentary: faker.number.int({ min: 0 }),
+          droppedLanguages: Array.from(
+            { length: faker.number.int({ min: 1, max: 10 }) },
+            (_, i) => i + 1,
+          ).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+          stays: faker.helpers.arrayElements([
+            "truehd",
+            "dts",
+            "picture_subtitles",
+            "dolby_vision_7",
+            "attachments",
+          ] as const),
+        },
+        older: faker.datatype.boolean(),
+        version: faker.number.int({ min: 1 }),
+      },
+      null,
+    ]),
     codec: faker.helpers.arrayElement([
       faker.helpers.arrayElement(["x264", "x265", "AV1", "VP9", "XviD", "MPEG2"] as const),
       null,
