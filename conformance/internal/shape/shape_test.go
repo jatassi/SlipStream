@@ -52,7 +52,7 @@ func TestCheckNamesWhatTheShapeLacks(t *testing.T) {
 	want := []string{
 		"movie 200: not in shape.json",
 		"search 200: $.page is string, shape.json has number",
-		"search 200: $.results[].adult (boolean) is not in shape.json",
+		"search 200: $.results[].adult (boolean) isn't in shape.json",
 	}
 	if !slices.Equal(got, want) {
 		t.Fatalf("Check = %q\nwant %q", got, want)

@@ -49,7 +49,7 @@ func effectOf(k link.ChangeKind) ([4]link.ChangeKind, effect) {
 			return f, effect(e)
 		}
 	}
-	panic("queue: " + string(k) + " is not a refresh kind")
+	panic("queue: " + string(k) + " isn't a refresh kind")
 }
 
 // Open is every foldable row of one server that a new change can fold into.

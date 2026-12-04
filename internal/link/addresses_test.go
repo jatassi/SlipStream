@@ -45,15 +45,15 @@ func TestAddressesRefusals(t *testing.T) {
 	}{
 		{nil, "a peer address record holds 1 to 8 addresses, not 0"},
 		{nine, "a peer address record holds 1 to 8 addresses, not 9"},
-		{[]string{"[fe80::1%eth0]:8485"}, "address [fe80::1%eth0]:8485 is not a literal IP and port"},
-		{[]string{"192.0.2.1:0"}, "address 192.0.2.1:0 is not a literal IP and port"},
+		{[]string{"[fe80::1%eth0]:8485"}, "address [fe80::1%eth0]:8485 isn't a literal IP and port"},
+		{[]string{"192.0.2.1:0"}, "address 192.0.2.1:0 isn't a literal IP and port"},
 	} {
 		if _, err := parse(tc.in...); err == nil || err.Error() != tc.want {
 			t.Errorf("ParseAddresses(%v) = %v, want %s", tc.in, err, tc.want)
 		}
 	}
 	_, err := link.AddressesFromProto(&linkv1.PeerAddresses{Addresses: []*linkv1.Address{{Ip: []byte{1, 2, 3}, Port: 8485}}})
-	if want := "address of 3 bytes and port 8485 is not an IP and port"; err == nil || err.Error() != want {
+	if want := "address of 3 bytes and port 8485 isn't an IP and port"; err == nil || err.Error() != want {
 		t.Errorf("AddressesFromProto of a 3-byte address = %v, want %s", err, want)
 	}
 }

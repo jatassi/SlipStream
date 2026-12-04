@@ -18,7 +18,6 @@ This matrix lists every user-observable SlipStream v1 feature and the v2 call on
 
 - `kept` means v2 ships the behavior. The look may change under the UI redesign.
 - `superseded by <v2 feature>` means a charting answer already names the v2 feature that replaces it.
-- `open` means a map ticket still decides it. The Covered by cell names that ticket, or links the map when the deciding item is still under Not yet specified.
 - `out of scope` means the charting rules already exclude it.
 - `excepted` means the maintainer explicitly agreed v2 drops it. The cell links the record of that yes.
 

@@ -56,7 +56,7 @@ export const GetNodeSystemParams = zod.object({
 export const GetNodeSystemResponse = SystemReport;
 
 /**
- * @summary Report whether the Node is Unclaimed, a Controller or a Worker, and whether passkeys work at this address
+ * @summary Report whether the Node is a Controller, a Worker or neither, and whether passkeys work at this address
  */
 export const GetStatusResponse = SystemStatus;
 

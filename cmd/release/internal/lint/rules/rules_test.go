@@ -119,7 +119,7 @@ func TestEndpointLiterals(t *testing.T) {
 }
 
 func TestCopyWords(t *testing.T) {
-	const rewrite = " is banned in user-facing strings. Rewrite it per WRITING.md"
+	const rewrite = " is banned in user-facing strings. Rewrite it in plain words"
 	repo := fixtureRepo(t, "copy-words")
 	copyWebLint(t, repo, "copy-words.json")
 	assertFindings(t, check(t, "copy-words", repo), []string{
@@ -135,6 +135,11 @@ func TestCopyWords(t *testing.T) {
 		`internal/api/problem.go:20: [copy-words] "seamless"` + rewrite,
 		`internal/api/problem.go:21: [copy-words] "enhance"` + rewrite,
 		`internal/api/problem.go:21: [copy-words] "let's"` + rewrite,
+		`internal/api/problem.go:24: [copy-words] "exclamation mark"` + rewrite,
+		`internal/api/problem.go:25: [copy-words] "uncontracted not"` + rewrite,
+		`internal/api/problem.go:26: [copy-words] ", so do this"` + rewrite,
+		`internal/api/problem.go:27: [copy-words] "curly quote"` + rewrite,
+		`internal/api/problem.go:28: [copy-words] "Slipstream"` + rewrite,
 		`internal/torrent/unit3d/unit3d.go:9: [copy-words] "please"` + rewrite,
 	})
 }
@@ -157,12 +162,13 @@ func copyWebLint(t *testing.T, repo *lint.Repo, name string) {
 
 func TestHouseWords(t *testing.T) {
 	const (
-		word     = " is a glossary word. Say what it means for the reader, per WRITING.md rule 21"
+		word     = " is a glossary word. Say what it means for the reader"
 		baseline = "web/lint/house-words-baseline.json"
 	)
 	repo := fixtureRepo(t, "house-words")
 	copyWebLint(t, repo, "house-words.json")
 	assertFindings(t, check(t, "house-words", repo), []string{
+		`GLOSSARY.md:7: [house-words] **Ghost** stays out of copy, and web/lint/house-words.json has no entry named "Ghost". Add one`,
 		`internal/api/problem.go:5: [house-words] "stand in"` + word,
 		`internal/api/problem.go:8: [house-words] "written off"` + word,
 		`internal/api/problem.go:11: [house-words] "Want"` + word,
@@ -176,11 +182,12 @@ func TestHouseWords(t *testing.T) {
 }
 
 func TestHouseWordsCountsEveryMatchWithTheBaselineOff(t *testing.T) {
-	const word = " is a glossary word. Say what it means for the reader, per WRITING.md rule 21"
+	const word = " is a glossary word. Say what it means for the reader"
 	t.Setenv("HOUSE_WORDS_BASELINE", "off")
 	repo := fixtureRepo(t, "house-words")
 	copyWebLint(t, repo, "house-words.json")
 	assertFindings(t, check(t, "house-words", repo), []string{
+		`GLOSSARY.md:7: [house-words] **Ghost** stays out of copy, and web/lint/house-words.json has no entry named "Ghost". Add one`,
 		`internal/api/problem.go:4: [house-words] "hold"` + word,
 		`internal/api/problem.go:5: [house-words] "stand in"` + word,
 		`internal/api/problem.go:8: [house-words] "written off"` + word,
@@ -193,10 +200,22 @@ func TestHouseWordsCountsEveryMatchWithTheBaselineOff(t *testing.T) {
 	})
 }
 
+func TestProblemTitle(t *testing.T) {
+	const (
+		one     = " [problem-title] a problem title of one sentence ends without a period. Drop it"
+		several = " [problem-title] a problem title of two or more sentences ends each with a period. Add one"
+	)
+	assertFindings(t, check(t, "problem-title", fixtureRepo(t, "problem-title")), []string{
+		"internal/api/problem.go:14:" + one,
+		"internal/movesapi/movesapi.go:9:" + one,
+		"internal/movesapi/movesapi.go:10:" + several,
+	})
+}
+
 func TestProblemDetailFromError(t *testing.T) {
 	const (
 		baseline = "web/lint/problem-detail-baseline.json"
-		detail   = " [problem-detail-from-error] a problem detail is a sentence for a person. Log the error and write the detail, per WRITING.md rule 27. " + baseline + " allows 1 here and the file has 4"
+		detail   = " [problem-detail-from-error] a problem detail is a sentence for a person. Log the error and write the detail. " + baseline + " allows 1 here and the file has 4"
 	)
 	assertFindings(t, check(t, "problem-detail-from-error", fixtureRepo(t, "problem-detail-from-error")), []string{
 		"internal/rootsapi/rootsapi.go:1: [problem-detail-from-error] " + baseline + " allows 1 details built from an error here and the file has 0. Remove it",
@@ -588,6 +607,16 @@ func TestFakesWired(t *testing.T) {
 	})
 }
 
+func TestOfflineFakes(t *testing.T) {
+	assertFindings(t, check(t, "offline-fakes", fixtureRepo(t, "offline-fakes")), []string{
+		"docs/offline-boundaries.md:5: [offline-fakes] row 1 names fake-tmdb, which no fake.Spec in fakes/world has",
+		"docs/offline-boundaries.md:6: [offline-fakes] row 2 names package fakes/gone, which holds no tracked file",
+		"docs/offline-boundaries.md:9: [offline-fakes] row 5 has 4 cells, expected 6",
+		"fakes/world/fakes.go:12: [offline-fakes] fake.Spec tmdb is listed in fakes/world but no row of docs/offline-boundaries.md names it",
+		"fakes/world/fakes.go:15: [offline-fakes] the Name of fakes/dyn.Fake is not a string literal or constant",
+	})
+}
+
 func TestConformanceSuites(t *testing.T) {
 	assertFindings(t, check(t, "conformance-suites", fixtureRepo(t, "conformance-suites")), []string{
 		"fakes/music/music.go:7: [conformance-suites] conformance/musicbrainz declares no func Run",
@@ -784,5 +813,17 @@ func TestSidecarWriter(t *testing.T) {
 		"internal/subtitles/hook.go:6: [sidecar-writer] cfg.Storage called" + outside,
 		"internal/subtitles/hook.go:6: [sidecar-writer] st.SidecarCalls" + outside,
 		"internal/subtitles/other/maps.go:5: [sidecar-writer] storing.SidecarCallsOf" + outside,
+	})
+}
+
+func TestOneWriter(t *testing.T) {
+	const builder = " used outside decidein.go:runInput, decidein.go:rssInput, waits.go:waitInput; build it with runInput, rssInput, waitInput or rerunInput"
+	assertFindings(t, check(t, "one-writer", fixtureRepo(t, "one-writer")), []string{
+		"internal/grabs/decidein.go:11: [one-writer] decisionIn" + builder,
+		"internal/grabs/dispatch.go:6: [one-writer] PaceDue used outside finish.go; pace the row through finishRun",
+		"internal/grabs/dispatch.go:7: [one-writer] CancelLane used outside cancelqueue.go; cancel through CancelQueued",
+		"internal/grabs/failures.go:7: [one-writer] afterFailure used outside failures.go:ruleOf; read a Code's rule with ruleOf",
+		"internal/relaying:1: [one-writer] SetServed is used nowhere; update the one-writer table",
+		"internal/subtitles/manual.go:5: [one-writer] stateOf used outside state.go:Outcome, manual.go:fileView; read a want's State through Outcome",
 	})
 }

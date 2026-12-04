@@ -37,7 +37,7 @@ func (c covers) URL(shape artwork.Shape, path string, size artwork.Size) (*url.U
 		return nil, fmt.Errorf("the cover-art host serves no %s %s", size, shape)
 	}
 	if !releaseGroup.MatchString(path) {
-		return nil, fmt.Errorf("%q is not a release group id", path)
+		return nil, fmt.Errorf("%q isn't a release group id", path)
 	}
 	return c.host.JoinPath("release-group", path, name), nil
 }

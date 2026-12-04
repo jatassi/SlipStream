@@ -36,7 +36,7 @@ func token(body []byte) (string, time.Time, error) {
 	}
 	parts := strings.Split(login.Data.Token, ".")
 	if len(parts) != 3 {
-		return "", time.Time{}, errors.New("the token is not a JWT")
+		return "", time.Time{}, errors.New("the token isn't a JWT")
 	}
 	payload, err := base64.RawURLEncoding.DecodeString(parts[1])
 	if err != nil {
@@ -223,7 +223,7 @@ func remoteIDs(ids []remoteIDJSON) (imdb string, tmdb int64, err error) {
 			imdb = r.ID
 		case sourceTMDB:
 			if tmdb, err = strconv.ParseInt(r.ID, 10, 64); err != nil {
-				return "", 0, fmt.Errorf("TMDB id %q is not a number", r.ID)
+				return "", 0, fmt.Errorf("TMDB id %q isn't a number", r.ID)
 			}
 		}
 	}

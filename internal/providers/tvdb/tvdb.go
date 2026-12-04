@@ -178,7 +178,7 @@ func (c *Client) Search(ctx context.Context, ask metadata.Ask, query string, yea
 	for _, r := range page.Data {
 		id, err := strconv.ParseInt(r.TVDBID, 10, 64)
 		if err != nil {
-			return nil, invalid("search", fmt.Errorf("tvdb_id %q is not a number", r.TVDBID))
+			return nil, invalid("search", fmt.Errorf("tvdb_id %q isn't a number", r.TVDBID))
 		}
 		year, _ := strconv.Atoi(r.Year)
 		found = append(found, Found{

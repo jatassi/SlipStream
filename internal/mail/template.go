@@ -94,7 +94,7 @@ func htmlCallout(text string) htmltemplate.HTML {
 func webURL(link string) (string, error) {
 	u, err := url.Parse(link)
 	if err != nil || (u.Scheme != "https" && u.Scheme != "http") {
-		return "", fmt.Errorf("%q is not an http or https URL", link)
+		return "", fmt.Errorf("%q isn't an http or https URL", link)
 	}
 	return u.String(), nil
 }

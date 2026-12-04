@@ -98,7 +98,7 @@ func (p Port) Entry() Entry { return p.entry }
 type Entry struct {
 	ID   ID
 	Name string
-	// Description is SlipStream's own sentence, per WRITING.md.
+	// Description is SlipStream's own sentence.
 	Description string
 	// Language is a BCP 47 tag, "en-US" when empty.
 	Language string

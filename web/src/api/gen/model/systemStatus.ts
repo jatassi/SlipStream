@@ -9,7 +9,7 @@ export interface SystemStatus {
   handover?: SystemMoving;
   /** Whether passkeys work at the address this request used */
   passkeys: SystemPasskeys;
-  /** Set on an Unclaimed Node its Controller removed, until it joins again */
+  /** Set on a Node its Controller removed, until it joins again */
   removed?: SystemRemoved;
   /** When this process started. A page waiting out a restart reads a later one once the Node is back */
   startedAt: string;

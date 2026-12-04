@@ -1,0 +1,22 @@
+cond	task	id	probes	judge	total
+A	files	602ea71b	5.0	4.0	9.0
+A	files	9b721b42	5.0	5	10.0
+A	files	c33cc56c	5.0	4.0	9.0
+A	mam	63d6299b	4.5	4.5	9.0
+A	mam	999c2850	5.0	3.75	8.75
+A	mam	d95e314c	4.0	3.5	7.5
+B	files	4c714d0c	5.0	5	10.0
+B	files	57933d26	4.0	3.0	7.0
+B	files	f480f9f7	3.0	3.25	6.25
+B	mam	07b82393	4.5	4.25	8.75
+B	mam	75043c64	4.5	4.25	8.75
+B	mam	c7d1f193	4.5	4.5	9.0
+C	files	3a0f2e13	5.0	5	10.0
+C	files	84dc8273	5.0	5	10.0
+C	files	ced18a24	3.0	2.0	5.0
+C	mam	2850bd3a	4.5	4.25	8.75
+C	mam	2952c160	4.5	4.25	8.75
+C	mam	e7085ad0	4.5	4.25	8.75
+A median 9.0 mean 8.88 mam 8.75 files 9.0
+B median 8.75 mean 8.29 mam 8.75 files 7.0
+C median 8.75 mean 8.54 mam 8.75 files 10.0

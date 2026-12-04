@@ -138,7 +138,7 @@ func CheckWorkerAccess(handler http.Handler, doc []byte) []string {
 func checkAll(handler http.Handler, doc []byte, c Credentials, walk map[string][]want) []string {
 	var d document
 	if err := json.Unmarshal(doc, &d); err != nil {
-		return []string{"the document is not JSON: " + err.Error()}
+		return []string{"the document isn't JSON: " + err.Error()}
 	}
 	prefix := ""
 	if len(d.Servers) > 0 {

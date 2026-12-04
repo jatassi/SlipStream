@@ -122,7 +122,7 @@ var (
 	ErrSignedOut      = errors.New("identity: no valid session and no API key")
 	ErrAPIKeyWrong    = errors.New("identity: the X-Api-Key matches nothing")
 	ErrNeedsAccount   = errors.New("identity: the API key has no Account")
-	ErrNeedsAdmin     = errors.New("identity: a Member is not an Admin")
+	ErrNeedsAdmin     = errors.New("identity: a Member isn't an Admin")
 	ErrSetupCodeWrong = errors.New("identity: the Setup code is missing or wrong")
 	ErrSetupBusy      = errors.New("identity: another setup operation is running")
 	ErrAlreadyClaimed = errors.New("identity: the Node is claimed")

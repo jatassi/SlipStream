@@ -232,7 +232,7 @@ func (p *Probe) Report(ctx context.Context, n uint64) error {
 	h := p.holder
 	p.mu.Unlock()
 	if h == nil {
-		return errors.New("the probe has not started")
+		return errors.New("the probe hasn't started")
 	}
 	return p.local.Write(ctx, func(ctx context.Context, tx *storage.Tx[storage.Local]) error {
 		return h.Report(ctx, tx, &probev1.Result{N: n})

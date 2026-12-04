@@ -152,7 +152,7 @@ func assFields(line string, n int) [][2]int {
 func parseASSTime(s string) (time.Duration, error) {
 	m := assTime.FindStringSubmatch(s)
 	if m == nil {
-		return 0, Unreadable{fmt.Sprintf("%q is not an ASS time", s)}
+		return 0, Unreadable{fmt.Sprintf("%q isn't an ASS time", s)}
 	}
 	h, _ := strconv.Atoi(m[1])
 	mi, _ := strconv.Atoi(m[2])

@@ -83,7 +83,7 @@ func (r *Reason) UnmarshalText(b []byte) error {
 			return nil
 		}
 	}
-	return fmt.Errorf("%q is not a refusal reason", b)
+	return fmt.Errorf("%q isn't a refusal reason", b)
 }
 
 // Refusal is why a set of changes changed nothing. Sentence is what the

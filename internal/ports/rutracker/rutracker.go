@@ -1828,7 +1828,7 @@ func MoveFirstTagsToEndOfReleaseTitle(input string) string {
 
 type RuTrackerSettings struct {
 	port.UserPass
-	// SlipStream: labels and help reworded per WRITING.md.
+	// SlipStream: labels and help reworded for the copy lints.
 	RussianLetters                   bool `port:"russianLetters" label:"Strip Russian letters" help:"Remove Cyrillic letters from each release title."`
 	UseMagnetLinks                   bool `port:"useMagnetLinks" label:"Use Magnet links" help:"Grab each release by its Magnet link in place of its .torrent."`
 	AddRussianToTitle                bool `port:"addRussianToTitle" label:"Add RUS to titles" help:"Add RUS to the end of each movie and TV release title, because every RuTracker release has a Russian track. English-only releases then read as Russian too."`

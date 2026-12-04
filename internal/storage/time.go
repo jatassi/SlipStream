@@ -71,7 +71,7 @@ func (t *Time) Scan(src any) error {
 	case int64:
 		*t = FromTime(time.UnixMicro(v))
 	default:
-		return fmt.Errorf("storage.Time: cannot scan %T", src)
+		return fmt.Errorf("storage.Time: can't scan %T", src)
 	}
 	return nil
 }

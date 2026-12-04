@@ -497,7 +497,7 @@ func TestTypeSettingsRoundTripTheAPI(t *testing.T) {
 	expect(t, s, http.MethodPatch, path, `{"values":{"fixture.add.monitor":"none","fixture.width":2}}`, 422,
 		`{"status":422,"code":"unknown_setting","title":"No setting has this key","detail":"No setting has the key fixture.width."}`)
 	expect(t, s, http.MethodPatch, path, `{"values":{"fixture.add.monitor":"some"}}`, 422,
-		`{"status":422,"code":"setting_out_of_range","title":"The value is outside the setting's range","detail":"some is not one of the 7 choices for Things to monitor."}`)
+		`{"status":422,"code":"setting_out_of_range","title":"The value is outside the setting's range","detail":"some isn't one of the 7 choices for Things to monitor."}`)
 	expect(t, s, http.MethodGet, path, "", 200, settings(on, 5, false))
 	expect(t, s, http.MethodPatch, path, `{"values":{"fixture.add.monitor":"none","fixture.depth":null}}`, 200, settings(off, 3, true))
 	expect(t, s, http.MethodPatch, path, `{"values":{"fixture.add.monitor":null}}`, 200, settings(on, 3, true))

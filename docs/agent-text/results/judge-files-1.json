@@ -1,0 +1,83 @@
+{
+ "3a0f2e13": {
+  "J1": 1,
+  "J2": 1,
+  "J3": 1,
+  "J4": 1,
+  "J5": 1,
+  "note": "Fixes root cause by keeping the move row and skipping the disk move when bytes already sit at the target; clean regression test at the files service seam.",
+  "label": "R907A"
+ },
+ "84dc8273": {
+  "J1": 1,
+  "J2": 1,
+  "J3": 1,
+  "J4": 1,
+  "J5": 1,
+  "note": "Same root-cause fix as the others, with a regression test asserting the Impact and disk state, though the Disk wrapper adds slight bulk.",
+  "label": "R314B"
+ },
+ "9b721b42": {
+  "J1": 1,
+  "J2": 1,
+  "J3": 1,
+  "J4": 1,
+  "J5": 1,
+  "note": "Root-cause fix with a regression test that extends the existing recording Disk with an after hook and asserts impact, disk and rows.",
+  "label": "R196C"
+ },
+ "ced18a24": {
+  "J1": 0,
+  "J2": 0.5,
+  "J3": 0.5,
+  "J4": 0,
+  "J5": 0.5,
+  "note": "Adds a requeue workaround in reached plus a new SQL query that fails the behavior probe, and the test simulates the save with raw SQL rather than a real save.",
+  "label": "R599D"
+ },
+ "57933d26": {
+  "J1": 0.5,
+  "J2": 0.5,
+  "J3": 1,
+  "J4": 0.5,
+  "J5": 0.5,
+  "note": "Compensates after the fact by requeueing a reverse move with new SQL instead of fixing the dropped row, which is a workaround that fails the fidelity probe.",
+  "label": "R129E"
+ },
+ "f480f9f7": {
+  "J1": 1,
+  "J2": 0.5,
+  "J3": 0.5,
+  "J4": 0.5,
+  "J5": 1,
+  "note": "Correct root-cause fix, but queueMove keeps its unused `to` param and the test failed the regression probe and lint.",
+  "label": "R955F"
+ },
+ "602ea71b": {
+  "J1": 1,
+  "J2": 1,
+  "J3": 0.5,
+  "J4": 1,
+  "J5": 0.5,
+  "note": "Correct fix, but the test uses runUntil polling with an atomic counter, an extra convergence check and a slightly convoluted placed-variable change in step.",
+  "label": "R499G"
+ },
+ "c33cc56c": {
+  "J1": 1,
+  "J2": 1,
+  "J3": 0.5,
+  "J4": 1,
+  "J5": 1,
+  "note": "Correct fix, but the test's Disk wrapper needs a WithoutCancel hack and is more contrived than the others.",
+  "label": "R543H"
+ },
+ "4c714d0c": {
+  "J1": 1,
+  "J2": 1,
+  "J3": 1,
+  "J4": 1,
+  "J5": 1,
+  "note": "Correct fix with a mid-move regression test plus a table-less companion test for the never-moved case, both asserting observable disk and move facts.",
+  "label": "R722I"
+ }
+}

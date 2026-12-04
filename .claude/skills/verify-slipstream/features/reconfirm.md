@@ -12,7 +12,7 @@ Actions that change who can get in or what a credential is ask for the PIN or a 
 ## How to get to it (user POV)
 
 - Desktop and phone: any Reconfirmed action once the window has passed: `New Signup link`, `Send a Reset link`, `Make Member`, `Regenerate` on Settings > API key, `Save` on Settings > Email, Address or Sign-in. On the phone the dialog is a sheet with the keypad.
-- API: `POST /api/v1/session/reconfirm {pin}` and `POST /api/v1/session/reconfirm/passkey[/{ceremony}]`; a Reconfirmed call outside the window answers 403 `needs_reconfirm`.
+- API: `POST /api/v1/session/reconfirm {pin}` and `POST /api/v1/session/reconfirm/passkey` and `/{ceremony}` under it; a Reconfirmed call outside the window answers 403 `needs_reconfirm`.
 
 ## Driving it with fakeworld and playwright cli
 

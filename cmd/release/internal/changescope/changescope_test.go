@@ -48,9 +48,15 @@ func TestOf(t *testing.T) {
 		},
 		{
 			name:         "vendored skill is read by a lint",
-			changes:      []nativetouch.Change{modified(".claude/skills/anatomy/kit/tube.mjs"), modified(".claude/skills/pr/SKILL.md")},
+			changes:      []nativetouch.Change{modified(".claude/skills/anatomy/kit/tube.mjs"), modified(".claude/launch.json")},
 			want:         PR,
 			wantNotInert: []string{".claude/skills/anatomy/kit/tube.mjs"},
+		},
+		{
+			name:         "verify map is read by a lint",
+			changes:      []nativetouch.Change{modified(".claude/skills/verify-slipstream/features/nodes.md")},
+			want:         PR,
+			wantNotInert: []string{".claude/skills/verify-slipstream/features/nodes.md"},
 		},
 		{
 			name:         "rename out of docs",

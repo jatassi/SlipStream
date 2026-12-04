@@ -30,7 +30,7 @@ var (
 	ErrStopping          = errors.New("the Node is stopping")
 	// ErrCannotRestart is an Env with no Restart: a Node a test started
 	// without one.
-	ErrCannotRestart = errors.New("this Node cannot start its own successor")
+	ErrCannotRestart = errors.New("this Node can't start its own successor")
 )
 
 // Restart stops the Node to start it again. Once the stop has unwound
@@ -98,7 +98,7 @@ func (n *Node) program() string {
 	return n.env.Layout.Executable
 }
 
-var errNotReleased = errors.New("the data dir was not released, so no successor starts")
+var errNotReleased = errors.New("the data dir wasn't released, so no successor starts")
 
 func (n *Node) releasedLock() bool {
 	select {
@@ -203,7 +203,7 @@ func restartOf(environ []string) (rest []string, pid int, err error) {
 	}
 	pid, err = strconv.Atoi(strings.TrimPrefix(environ[i], restartOfVar+"="))
 	if err != nil || pid <= 0 {
-		return nil, 0, fmt.Errorf("%s is not a PID", environ[i])
+		return nil, 0, fmt.Errorf("%s isn't a PID", environ[i])
 	}
 	return slices.Delete(slices.Clone(environ), i, i+1), pid, nil
 }

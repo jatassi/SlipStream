@@ -37,7 +37,7 @@ func (l Level) MarshalText() ([]byte, error) { return []byte(l), nil }
 
 func (l *Level) UnmarshalText(b []byte) error {
 	if _, ok := levels[Level(b)]; !ok {
-		return fmt.Errorf("%q is not debug, info, warn or error", b)
+		return fmt.Errorf("%q isn't debug, info, warn or error", b)
 	}
 	*l = Level(b)
 	return nil

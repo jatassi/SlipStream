@@ -23,6 +23,8 @@ const usageText = `usage: fakeworld <command>
       launch the catalog Scenario against the binary and print the manifest's
       path once the world is ready; --test-command records the command that
       runs the test launching it, which its bundle replays by
+  scenarios
+      print each catalog Scenario's name and what its world holds
   stop <run-dir> [--timeout 2m]
       stop the run and wait until every process of it has exited
   exec <run-dir> [--proof <feature>/<sub>] -- <command> [<arg>...]
@@ -133,14 +135,15 @@ var verbs = map[string]func(args []string) int{
 		}
 		return execStep(f)
 	},
-	"fault":   faultCommand,
-	"cue":     cueCommand,
-	"node":    nodeCommand,
-	"fs":      fsCommand,
-	"sse":     captureCommand(sseReader),
-	"doctor":  doctor,
-	"summary": summary,
-	"replay":  replay,
+	"scenarios": scenarios,
+	"fault":     faultCommand,
+	"cue":       cueCommand,
+	"node":      nodeCommand,
+	"fs":        fsCommand,
+	"sse":       captureCommand(sseReader),
+	"doctor":    doctor,
+	"summary":   summary,
+	"replay":    replay,
 	"fixtures": func(args []string) int {
 		binary, err := parseFixtures(args)
 		if err != nil {
@@ -182,6 +185,10 @@ func init() { commands = withCaptures(verbs) }
 func run(args []string) int {
 	if len(args) == 0 {
 		return usage(errors.New("no command"))
+	}
+	if args[0] == "--help" || args[0] == "-h" || args[0] == "help" {
+		fmt.Printf("%s\n%s%s\n", usageText, captureUsage, captureNames())
+		return exitOK
 	}
 	command, ok := commands[args[0]]
 	if !ok {

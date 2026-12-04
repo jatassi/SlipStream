@@ -6,7 +6,7 @@ export type DeleteProfileParams = {
    */
   moveTo: string;
   /**
-   * Return the change's Impact and save nothing
+   * Return what the change would do and save nothing
    */
   preview?: boolean;
   /**

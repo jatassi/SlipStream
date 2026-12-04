@@ -101,7 +101,7 @@ func ParseFlag(s string) (Flag, bool) {
 func parseKey[T ~uint8](v *T, kind string, keys []string, b []byte) error {
 	i := slices.Index(keys[1:], string(b))
 	if i < 0 {
-		return fmt.Errorf("%q is not %s", b, kind)
+		return fmt.Errorf("%q isn't %s", b, kind)
 	}
 	*v = T(i + 1)
 	return nil
@@ -171,7 +171,7 @@ func ParseChannels(s string) (Channels, error) {
 
 func parseValue[T ~string](kind string, all []T, s string) (T, error) {
 	if !slices.Contains(all, T(s)) {
-		return "", fmt.Errorf("%q is not %s", s, kind)
+		return "", fmt.Errorf("%q isn't %s", s, kind)
 	}
 	return T(s), nil
 }
@@ -187,7 +187,7 @@ func ParseLanguage(s string) (Language, error) {
 	tag, err := language.All.Parse(s)
 	base, _ := tag.Base()
 	if err != nil || tag.String() != base.String() || slices.Contains(notLanguages, base.String()) {
-		return "", fmt.Errorf("%q is not an ISO 639 language", s)
+		return "", fmt.Errorf("%q isn't an ISO 639 language", s)
 	}
 	return Language(base.String()), nil
 }

@@ -50,7 +50,7 @@ type LibraryPage struct {
 	Next string
 }
 
-var ErrBadCursor = errors.New("the cursor is not from this list")
+var ErrBadCursor = errors.New("the cursor isn't from this list")
 
 var pageSorts = map[LibrarySort]files.PageSort{LibraryAdded: files.PageAdded, LibraryTitle: files.PageTitle}
 

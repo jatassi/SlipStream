@@ -61,10 +61,10 @@ func TestABlockTakesOnlyWebLinks(t *testing.T) {
 		render func() (mail.Message, error)
 		err    string
 	}{
-		{"a script button", func() (mail.Message, error) { return link.Render(grace, "javascript:alert(1)") }, `button link "javascript:alert(1)" is not an http or https URL`},
+		{"a script button", func() (mail.Message, error) { return link.Render(grace, "javascript:alert(1)") }, `button link "javascript:alert(1)" isn't an http or https URL`},
 		{"a script image", func() (mail.Message, error) {
 			return images.Render(grace, []mail.Image{poster("a"), {URL: "javascript:alert(1)"}})
-		}, `image "javascript:alert(1)" is not an http or https URL`},
+		}, `image "javascript:alert(1)" isn't an http or https URL`},
 		{"four images", func() (mail.Message, error) {
 			return images.Render(grace, []mail.Image{poster("a"), poster("b"), poster("c"), poster("d")})
 		}, "an images block holds at most 3 images, not 4"},

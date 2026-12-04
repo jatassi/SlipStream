@@ -109,7 +109,7 @@ func TestTheZeroSealedIsNULL(t *testing.T) {
 
 func TestNewColumnRefusesAColumnNotEndingInSealed(t *testing.T) {
 	defer func() {
-		if got, want := fmt.Sprint(recover()), `secret: "mail_settings.password" is not <table>.<column>_sealed`; got != want {
+		if got, want := fmt.Sprint(recover()), `secret: "mail_settings.password" isn't <table>.<column>_sealed`; got != want {
 			t.Fatalf("panic = %q, want %q", got, want)
 		}
 	}()

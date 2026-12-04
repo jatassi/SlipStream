@@ -24,7 +24,7 @@ type FieldPreview struct {
 	// has none.
 	Samples []SamplePath
 	// Problems are what the save check refuses in the setting, each a
-	// sentence to WRITING.md.
+	// plain sentence.
 	Problems []string
 }
 

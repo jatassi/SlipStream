@@ -8,7 +8,7 @@ const isoPattern = /^\d{4}-\d{2}-\d{2}$/u;
 
 export function isoDay(text: string): IsoDay {
   if (!isoPattern.test(text)) {
-    throw new Error(`${text} is not a day`);
+    throw new Error(`${text} isn't a day`);
   }
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the pattern above is what makes an IsoDay
   return text as IsoDay;

@@ -97,7 +97,7 @@ func getBasicSearchRequests(ix *indexer, searchCriteria port.SearchCriteria) (po
 	return port.One(getPagedRequests(ix, searchCriteria.SanitizedSearchTerm(), searchCriteria.Categories, ""))
 }
 
-// SlipStream: the messages are SlipStream's own, per WRITING.md. "User not
+// SlipStream: the messages are SlipStream's own. "User not
 // found or passkey not set" is a key the site refused, which SlipStream
 // names account_refused.
 func parseResponse(ix *indexer, indexerResponse *port.IndexerResponse) ([]port.TorrentInfo, error) {

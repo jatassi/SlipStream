@@ -14,7 +14,7 @@ Your Account lists every device signed in as you, with its browser, system, addr
 
 - Desktop shell: the sidebar's `Account` menu, then Your Account, `/account`. Phone shell: `More`, then the Admin's name. A Member: the portal's `Account`, `/portal/account`.
 - An Admin: `Accounts`, then the person's name, `/accounts/<id>`.
-- API: `GET /api/v1/sessions`, `DELETE /api/v1/sessions/{id}`, `DELETE /api/v1/sessions?others=true`; `GET` and `DELETE /api/v1/accounts/{id}/sessions[/{session}]`.
+- API: `GET /api/v1/sessions`, `DELETE /api/v1/sessions/{id}`, `DELETE /api/v1/sessions?others=true`; `GET` and `DELETE /api/v1/accounts/{id}/sessions` and `/{session}` under it.
 
 ## Driving it with fakeworld and playwright cli
 

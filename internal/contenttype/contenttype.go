@@ -143,7 +143,7 @@ var idShape = regexp.MustCompile(`^[a-z][a-z0-9]{1,15}$`)
 // id, and on pending, which /library/pending would hide.
 func Define[E any](id string, migrations fs.FS, defaultEndpoints func() E, h Halves[E]) Def[E] {
 	if !idShape.MatchString(id) {
-		panic(fmt.Sprintf("contenttype: id %q is not %s", id, idShape))
+		panic(fmt.Sprintf("contenttype: id %q isn't %s", id, idShape))
 	}
 	if id == "goose" || id == "sqlite" {
 		panic(fmt.Sprintf("contenttype: id %s names a set storage reserves", id))

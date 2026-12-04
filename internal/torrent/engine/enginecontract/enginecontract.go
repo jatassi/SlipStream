@@ -286,7 +286,7 @@ func removeWithFilesDeletesTheDownloadCopyAndItsFolder(t *testing.T, h Harness) 
 	}
 	remove(shared)
 	if _, err := os.Stat(stranger); err != nil {
-		t.Fatalf("the delete took a file in the save folder the torrent does not list: %v", err)
+		t.Fatalf("the delete took a file in the save folder the torrent doesn't list: %v", err)
 	}
 }
 
@@ -623,7 +623,7 @@ func aTakenPortStaysTakenAndTheSessionRuns(t *testing.T, h Harness) {
 	}
 	awaitStatus(t, h, e, r, th, func(s engine.Status) bool { return s.State == engine.StateSeeding })
 	if got := onlyTracker(t, trackerList(t, h, e, r, th)); got.Endpoints != 0 || len(tr.Announces()) != 0 {
-		t.Fatalf("the engine that does not listen lists %+v, and its tracker received %+v; want no endpoint and nothing", got, tr.Announces())
+		t.Fatalf("the engine that doesn't listen lists %+v, and its tracker received %+v; want no endpoint and nothing", got, tr.Announces())
 	}
 	if ap, err := e.ListenAddr(); !errors.Is(err, engine.ErrNotListening) {
 		t.Fatalf("once it ran a torrent, the engine whose %s was taken listens on %s, %v; want %v", taken, ap, err, engine.ErrNotListening)
@@ -708,13 +708,13 @@ func theAnnouncedPeerIDAndUserAgentAreTheVersions(t *testing.T, h Harness) {
 	v := e.Version()
 	parts := strings.Split(v.Libtorrent, ".")
 	if len(parts) != 3 {
-		t.Fatalf("the engine's version %q is not major.minor.tiny", v.Libtorrent)
+		t.Fatalf("the engine's version %q isn't major.minor.tiny", v.Libtorrent)
 	}
 	prefix := []byte("-LT")
 	for _, p := range parts {
 		n, err := strconv.Atoi(p)
 		if err != nil || n < 0 || n >= 36 {
-			t.Fatalf("the engine's version %q has a part libtorrent's fingerprint cannot encode", v.Libtorrent)
+			t.Fatalf("the engine's version %q has a part libtorrent's fingerprint can't encode", v.Libtorrent)
 		}
 		prefix = append(prefix, "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"[n])
 	}

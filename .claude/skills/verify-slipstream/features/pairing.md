@@ -13,8 +13,8 @@ An Admin issues a Join Code on the Controller, and an Unclaimed Node joins with 
 - `pairing-reverse-dial` on `cgnat-home`, `slipstream join` prints `Can't reach the Controller at <address>.`, `Paste this Node address into the Add a Node dialog on the Controller:`, the indented `SLN1-…` and `Waiting for the Controller to dial until <time>. Press Ctrl-C to stop.`; `POST /api/v1/join-codes/{id}/dial` with that `nodeAddress` answers 202, the command exits 0 with the joined line, and the roster lists `seedbox` `up` with `dial` `{"by":"controller","controllerDials":["<seedbox's link front>"]}`, also after both Nodes restart.
 - `pairing-setup-pending` on `cgnat-home`, `POST /api/v1/setup/worker` answers 202 with `state` `awaiting-dial`, `nodeAddress` and `until`; `POST /api/v1/setup/controller` then answers 409 `join_pending`; once the Controller dials, `GET /api/v1/setup/worker` reads `state` `joined` with `nodeId`.
 - `pairing-add-dialog` **Add a Node** on the Nodes landing opens the `Add a Node` dialog at `?add=<code id>`, with the `Join Code` `SLP1-…`, `Expires in 59:42. It pairs one Node.` ticking, Copy, the three ways (`First-run page.`, `slipstream join <code>`, `SLIPSTREAM_JOIN_CODE=<code>`), `Waiting for the new Node to pair…` and the `Open Join Codes` list; after a reload it reads `A Join Code shows only when it is made. This one still works for <left>.`
-- `pairing-add-dialog-paired` once a Node joins with the dialog's code, the dialog reads `seedbox paired.` with its `Key` (the Worker's fingerprint) and `Connection` `seedbox dials home` in words; **Choose its Roles** shows the Role Groups with Searching and Downloading ticked, and **Review** then **Apply** lands on seedbox's Roles section with both held.
-- `pairing-add-dialog-reverse-dial` on `cgnat-home`, **The new Node can't reach home?** opens a `Node address` field; **home dials it** with the `nodeAddress` from `POST /api/v1/setup/worker` reads `home is dialing the new Node at <address>…` until it pairs, then `Connection` `home dials seedbox`. An address nothing answers at reads `home can't reach the new Node at <address>. Check that the port is open.` after `timings.nodes.dial_report`.
+- `pairing-add-dialog-paired` once a Node joins with the dialog's code, the dialog reads `seedbox paired.` with its `Key` (the Worker's fingerprint) and `Connection` `seedbox connects to home` in words; **Choose its Roles** shows the Role Groups with Searching and Downloading ticked, and **Review** then **Apply** lands on seedbox's Roles section with both held.
+- `pairing-add-dialog-reverse-dial` on `cgnat-home`, **The new Node can't reach home?** opens a `Node address` field; **Connect from home** with the `nodeAddress` from `POST /api/v1/setup/worker` reads `home is connecting to the new Node at <address>…` until it pairs, then `Connection` `home connects to seedbox`. An address nothing answers at reads `home can't reach the new Node at <address>. Check that the port is open.` after `timings.nodes.dial_report`.
 - `pairing-add-dialog-revoke` each open code's row has **Revoke**: another code's row (`Made <time>`) leaves the list and can no longer pair (`POST /api/v1/setup/worker` answers 403 `join_code_unknown`), and revoking `This code` reads `This Join Code was revoked, so no Node can use it.` with **New Join Code**.
 - `pairing-node-address` `slipstream node-address --data-dir <dir>` prints the Node's `SLN1-…` from its config and key, and `slipstream join --node-port <port>` writes `link.listen` at that port before it joins.
 - `pairing-worker-page` the Worker's own URL lands on `/worker`, headed `This Node is a Worker. Manage it from its Controller.` over its `Name`, its `Controller` and its `Key`, the fingerprint of its Node key.
@@ -220,17 +220,17 @@ Steps:
 
   On phone, the same from the Nodes landing; the dialog is a sheet.
 
-- **Reverse dial through the dialog.** Claim seedbox with the code: 202 with `nodeAddress`. Open **The new Node can't reach home?**, paste it and press **home dials it**. The dialog reads `seedbox paired.` and `home dials seedbox`.
+- **Reverse dial through the dialog.** Claim seedbox with the code: 202 with `nodeAddress`. Open **The new Node can't reach home?**, paste it and press **Connect from home**. The dialog reads `seedbox paired.` and `home connects to seedbox`.
 
   ```sh
   $FW exec $RUN --proof pairing/pairing-add-dialog-reverse-dial -- curl -sS -X POST -H "X-Setup-Code: $SETUP" -H 'Content-Type: application/json' -d "{\"code\":\"$CODE\"}" '{nodes.seedbox.url}/api/v1/setup/worker'
   $FW exec $RUN -- $PW cli -s={runId}-admin-desktop click 'getByRole("dialog").getByRole("button", { name: "The new Node can'"'"'t reach home?" })'
   $FW exec $RUN -- $PW cli -s={runId}-admin-desktop fill 'getByRole("dialog").getByRole("textbox", { name: "Node address" })' "$ADDRESS"
-  $FW exec $RUN -- $PW cli -s={runId}-admin-desktop click 'getByRole("dialog").getByRole("button", { name: "home dials it" })'
+  $FW exec $RUN -- $PW cli -s={runId}-admin-desktop click 'getByRole("dialog").getByRole("button", { name: "Connect from home" })'
   $FW exec $RUN --proof pairing/pairing-add-dialog-paired -- $PW cli -s={runId}-admin-desktop snapshot 'getByRole("dialog")' --filename={runDir}/proof/pairing/pairing-add-dialog-paired/key-check.aria.yml
   ```
 
-  `ADDRESS` is the `nodeAddress` of the 202. With the fault cleared (`$FW fault clear $RUN home-behind-cgnat`), the claim answers 201 instead and the dialog reads `seedbox dials home`.
+  `ADDRESS` is the `nodeAddress` of the 202. With the fault cleared (`$FW fault clear $RUN home-behind-cgnat`), the claim answers 201 instead and the dialog reads `seedbox connects to home`.
 
 - **Choose its Roles.** Searching and Downloading start ticked; **Review**, then **Apply**, lands on `/nodes/<seedbox>/roles`, and `GET /api/v1/nodes/roles` lists seedbox `assigned` `["searching","downloading"]`.
 

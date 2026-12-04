@@ -269,7 +269,7 @@ func (s *Service) invite(id JoinCodeID, t link.Target, until time.Time) {
 		}
 		s.mu.Unlock()
 		if err != nil && !errors.Is(err, context.Canceled) {
-			s.cfg.Log.Warn("the Node at a pasted Node address did not pair", "joinCode", id.String(), "node", t.Key.Fingerprint(), "err", err.Error())
+			s.cfg.Log.Warn("the Node at a pasted Node address didn't pair", "joinCode", id.String(), "node", t.Key.Fingerprint(), "err", err.Error())
 		}
 	}()
 }

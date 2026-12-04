@@ -7,7 +7,7 @@ An Admin opens Manual search from any Search button to see the Releases for part
 - `manual-open` Manual search opens from the hero's `Manual search`, a cell's `Manual search for <Target>, <Edition>`, a season header's and an episode row's `More actions for <name>` menu, a Needs you failure card, and on phone from the hero's action sheet, a cell's `Actions for <Target>, <Edition>` menu and the episode sheet. The sheet is a dialog titled with the scope in words, such as `The Quiet Orchard` or `E10 of Season 2 of The Lantern Keepers`, with the Work's title alone when the scope covers every Item of the Work, as Season 2 does here, and a full-height sheet on phone (P-123).
 - `manual-reopen` closing the sheet and opening it again on the same scope shows the same Manual search, with `Started <age> by Ada Okafor` and `Search again`, and starts no new one (P-123).
 - `manual-streaming` while Heron answers 20 seconds late, the Searching line reads `Searching 4 Indexers. 3 have responded.` and the plan already lists Fixture Site's Releases. Once Heron responds it reads `SlipStream searched 4 Indexers.`, and its Details lists each Indexer's outcome with `Open Indexer` and `Retry` (P-126).
-- `manual-plan` the Quiet Orchard's plan reads `2 Grabs get you everything.`: Tamarack's Bluray for `1080p (standard)` (Tamarack's automatic search is off, so an automatic Search would grab Fixture Site's WEB-DL instead), and FKW's 1080p WEB-DL for `HD (standard)` as an upgrade. `SlipStream wouldn't grab N more Releases.` folds the rest into sentences, such as `1 names another Work.` and `1 fails a filter of every Target here.` (P-127).
+- `manual-plan` the Quiet Orchard's plan reads `2 Grabs get you everything.`: Tamarack's Bluray for `1080p (standard)` (Tamarack's automatic search is off, so an automatic Search would grab Fixture Site's WEB-DL instead), and FKW's 1080p WEB-DL for `HD (standard)` as an upgrade. `SlipStream wouldn't grab N more releases.` folds the rest into sentences, such as `1 names another Work.` and `1 fails a filter of every Target here.` (P-127).
 - `manual-all-releases` `All Releases (N)` lists every Release with `Sort by` Rank, Score, Quality, Indexer, Size, Age or Seeders. Each Release leads with its Quality chip, its facts and size, and its Grab beside them. The chip opens its source's definition on hover or a tap, and CMRG's WEB-DL's `Freeleech` chip opens `Downloading it doesn't count against your ratio on its Tracker.` Each Release's Details holds its raw title, a verdict per Target, Indexers, Published, Seeders and `Open in tester` (P-125).
 - `manual-query` a scope of one Item has a `Query` field. A typed query starts a new Manual search whose `query` echoes it, and fixture-site's `searches` capture records it as `q`. A season scope has no `Query` field (P-124).
 - `manual-swap-override` `Other choices` on the HD row lists LQ's WEB-DL with the `Override` chip `Score -5 is below the minimum of 0 at HD.`. `Use this` pins it, the plan is worked out again around it, and the pin survives later refreshes (P-127).
@@ -153,11 +153,11 @@ Steps:
   $FW exec $RUN --proof manual-search/manual-mark-failed -- curl -sS -H "$KEY" '{nodes.home.url}/api/v1/blocklist'
   ```
 
-- **Plan a season and fault a Release.** Shorten `Unregistered twice, this far apart` to 1 min on Settings > Download Clients, or the default 30 minutes passes before the release fault. Open The Lantern Keepers, open `More actions for Season 2` and `Manual search`, and capture the season's plan. Season 2 is every Item of the Work, so the sheet is titled `The Lantern Keepers`. Then open `More actions for S02E10` and `Manual search`, and choose `Grab 1`. Clear the hold. The tracker answers the Grab's announce `Unregistered torrent`, the Grab fails `release_fault`, and the Blocklist gains `Fixture Site reported it unregistered.`
+- **Plan a season and fault a Release.** Shorten `Tracker reports unregistered twice, this far apart` to 1 min on Settings > Download Clients, or the default 30 minutes passes before the release fault. Open The Lantern Keepers, open `More actions for Season 2` and `Manual search`, and capture the season's plan. Season 2 is every Item of the Work, so the sheet is titled `The Lantern Keepers`. Then open `More actions for S02E10` and `Manual search`, and choose `Grab 1`. Clear the hold. The tracker answers the Grab's announce `Unregistered torrent`, the Grab fails `release_fault`, and the Blocklist gains `Fixture Site reported it unregistered.`
 
   ```sh
   $FW exec $RUN -- $PW cli $D goto '{nodes.home.browserUrl}/settings/download-clients'
-  $FW exec $RUN -- $PW cli $D fill 'getByRole("textbox", { name: "Unregistered twice, this far apart" })' 1
+  $FW exec $RUN -- $PW cli $D fill 'getByRole("textbox", { name: "Tracker reports unregistered twice, this far apart" })' 1
   $FW exec $RUN -- $PW cli $D click 'getByRole("main").getByRole("button", { name: "Save" })'
   $FW exec $RUN -- $PW cli $D goto "{nodes.home.browserUrl}/works/$KEEPERS"
   $FW exec $RUN -- $PW cli $D click 'getByRole("button", { name: "More actions for Season 2" })'
@@ -205,8 +205,8 @@ Steps:
   $FW exec $RUN -- $PW cli $D fill 'getByRole("searchbox", { name: "Search the Blocklist" })' LQ
   $FW exec $RUN --proof manual-search/manual-blocklist-tab -- $PW cli $D snapshot 'getByRole("table", { name: "Blocklist" })' --filename={runDir}/proof/manual-search/manual-blocklist-tab/search.aria.yml
   $FW exec $RUN -- $PW cli $D fill 'getByRole("searchbox", { name: "Search the Blocklist" })' ''
-  $FW exec $RUN -- $PW cli $D click 'getByRole("checkbox", { name: "Pick all" })'
-  $FW exec $RUN -- $PW cli $D click 'getByRole("toolbar", { name: "Picked entries" }).getByRole("button", { name: "Remove" })'
+  $FW exec $RUN -- $PW cli $D click 'getByRole("checkbox", { name: "Select all" })'
+  $FW exec $RUN -- $PW cli $D click 'getByRole("toolbar", { name: "Selected entries" }).getByRole("button", { name: "Remove" })'
   $FW exec $RUN --proof manual-search/manual-blocklist-tab -- curl -sS -H "$KEY" '{nodes.home.url}/api/v1/blocklist'
   ```
 

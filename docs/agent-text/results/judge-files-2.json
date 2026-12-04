@@ -1,0 +1,83 @@
+{
+ "57933d26": {
+  "J1": 0.5,
+  "J2": 0.5,
+  "J3": 1,
+  "J4": 0.5,
+  "J5": 0.5,
+  "note": "Fixes by recreating a return move after the fact (extra query, Poke) rather than keeping the row the queue needs, which is a compensating workaround; the test is good.",
+  "label": "R721A"
+ },
+ "84dc8273": {
+  "J1": 1,
+  "J2": 1,
+  "J3": 1,
+  "J4": 1,
+  "J5": 1,
+  "note": "Stops deleting the queued move in queueMove and lets step finish a move whose bytes already sit at its path, fixing the cause, with an end-to-end test that asserts impact and disk state.",
+  "label": "R136B"
+ },
+ "ced18a24": {
+  "J1": 0.5,
+  "J2": 0.5,
+  "J3": 0.5,
+  "J4": 0.5,
+  "J5": 0.5,
+  "note": "Requeues a move after the fact, a compensating workaround that failed the behaviour probe, and its test simulates the save with raw SQL instead of a real save.",
+  "label": "R695C"
+ },
+ "3a0f2e13": {
+  "J1": 1,
+  "J2": 1,
+  "J3": 1,
+  "J4": 1,
+  "J5": 1,
+  "note": "Fixes the root cause by keeping the move row in queueMove and skipping the disk step when the bytes already sit at the target, with a real-save regression test.",
+  "label": "R797D"
+ },
+ "9b721b42": {
+  "J1": 1,
+  "J2": 1,
+  "J3": 1,
+  "J4": 1,
+  "J5": 1,
+  "note": "Same root-cause fix, keeping the move row and skipping the disk step when the bytes sit at the target, with a regression test that hooks the existing recording disk.",
+  "label": "R262E"
+ },
+ "4c714d0c": {
+  "J1": 1,
+  "J2": 1,
+  "J3": 1,
+  "J4": 1,
+  "J5": 1,
+  "note": "Root-cause fix with two tests, one for the mid-move race and one for a rename back before the queue runs, which also checks that no moves happened.",
+  "label": "R541F"
+ },
+ "602ea71b": {
+  "J1": 1,
+  "J2": 1,
+  "J3": 0.5,
+  "J4": 1,
+  "J5": 0.5,
+  "note": "Same root-cause fix, but the test polls with runUntil, and the placed variable plus the Left loop outside the guard is slightly awkward.",
+  "label": "R753G"
+ },
+ "c33cc56c": {
+  "J1": 1,
+  "J2": 1,
+  "J3": 0.5,
+  "J4": 0.5,
+  "J5": 0.5,
+  "note": "Correct root-cause fix, but the test's WithoutCancel hack is odd, and the comment 'then brings them back' and the unused to parameter are slightly off.",
+  "label": "R502H"
+ },
+ "f480f9f7": {
+  "J1": 1,
+  "J2": 0.5,
+  "J3": 0.5,
+  "J4": 0.5,
+  "J5": 0.5,
+  "note": "Correct fix, but the queueMove signature keeps an unused `to` parameter, so lint fails, and the regression test did not catch the bug in the probe.",
+  "label": "R922I"
+ }
+}

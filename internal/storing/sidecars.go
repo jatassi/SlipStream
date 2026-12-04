@@ -284,7 +284,7 @@ func (s *Sidecars) WriteSidecar(ctx context.Context, req *storagev1.WriteSidecar
 	}
 	tail := req.GetTail()
 	if !tailPattern.MatchString(tail) {
-		return nil, rpc.Errorf(rpc.CodeInvalidArgument, "%q is not a Sidecar's tail", tail)
+		return nil, rpc.Errorf(rpc.CodeInvalidArgument, "%q isn't a Sidecar's tail", tail)
 	}
 	sha, err := hashOf(req.GetSha256())
 	if err != nil {
@@ -406,7 +406,7 @@ func (s *Sidecars) sidecarAt(rootBytes []byte, p string, shaBytes []byte) (root 
 		return root, rel, sha, err
 	}
 	if !subtitleName(p) {
-		return root, rel, sha, rpc.Errorf(rpc.CodeInvalidArgument, "%q is not a subtitle file", p)
+		return root, rel, sha, rpc.Errorf(rpc.CodeInvalidArgument, "%q isn't a subtitle file", p)
 	}
 	sha, err = hashOf(shaBytes)
 	return root, rel, sha, err

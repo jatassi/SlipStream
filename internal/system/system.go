@@ -68,7 +68,7 @@ func (r *ResetReason) UnmarshalText(b []byte) error {
 			return nil
 		}
 	}
-	return fmt.Errorf("reset reason %q is not lapped or restarted", b)
+	return fmt.Errorf("reset reason %q isn't lapped or restarted", b)
 }
 
 // LogReset starts a read over: its records follow After, the ring's
@@ -110,5 +110,5 @@ func (c *Claim) UnmarshalText(b []byte) error {
 			return nil
 		}
 	}
-	return fmt.Errorf("claim %q is not unclaimed, controller or worker", b)
+	return fmt.Errorf("claim %q isn't unclaimed, controller or worker", b)
 }

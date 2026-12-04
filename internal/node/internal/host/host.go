@@ -55,7 +55,7 @@ func parseVersion(s string) (version, error) {
 	maj, err1 := strconv.Atoi(major)
 	minor, err2 := strconv.Atoi(rest[:end])
 	if err1 != nil || err2 != nil {
-		return version{}, fmt.Errorf("%q is not a version", s)
+		return version{}, fmt.Errorf("%q isn't a version", s)
 	}
 	return version{maj, minor}, nil
 }

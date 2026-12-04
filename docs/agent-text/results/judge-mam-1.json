@@ -1,0 +1,83 @@
+{
+ "c7d1f193": {
+  "J1": 1,
+  "J2": 1,
+  "J3": 0.5,
+  "J4": 1,
+  "J5": 1,
+  "note": "Adds STJString to the serializer package with a provenance header and upstream.json entry, and tests it at parseResponse and unit level, but doesn't exercise the fixture seam.",
+  "label": "R907A"
+ },
+ "e7085ad0": {
+  "J1": 1,
+  "J2": 1,
+  "J3": 0.5,
+  "J4": 0.5,
+  "J5": 1,
+  "note": "Correct fix, but it puts a local stringConverter in the port file instead of the serializer package that holds STJInt and STJBool; its tests are at parseResponse plus a unit check.",
+  "label": "R314B"
+ },
+ "2850bd3a": {
+  "J1": 1,
+  "J2": 1,
+  "J3": 0.5,
+  "J4": 1,
+  "J5": 1,
+  "note": "Puts STJString in stjson.go with the header and upstream.json updated and has parseResponse and unit tests, but no end-to-end fixture test.",
+  "label": "R196C"
+ },
+ "999c2850": {
+  "J1": 1,
+  "J2": 1,
+  "J3": 1,
+  "J4": 0.5,
+  "J5": 0.5,
+  "note": "Updates the fake-site fixture and want files with a numeric title for an end-to-end regression test and adds a table test, but its decoder via any and UseNumber is roundabout and sits in the port package instead of the serializer package.",
+  "label": "R599D"
+ },
+ "2952c160": {
+  "J1": 1,
+  "J2": 1,
+  "J3": 0.5,
+  "J4": 1,
+  "J5": 1,
+  "note": "Adds STJString to stjson.go with provenance updated, plus parseResponse and unit tests; no fixture-level test.",
+  "label": "R129E"
+ },
+ "75043c64": {
+  "J1": 1,
+  "J2": 1,
+  "J3": 0.5,
+  "J4": 1,
+  "J5": 1,
+  "note": "Same STJString approach with parseResponse and unit tests; the test also checks the author suffix, which the fix doesn't need.",
+  "label": "R955F"
+ },
+ "d95e314c": {
+  "J1": 1,
+  "J2": 1,
+  "J3": 0.5,
+  "J4": 0.5,
+  "J5": 1,
+  "note": "Adds a provenance-headed stringConverter.go in the port package, not the serializer package, and its only regression coverage is the changed fixtures, with no test of the converter's edge cases.",
+  "label": "R499G"
+ },
+ "63d6299b": {
+  "J1": 1,
+  "J2": 1,
+  "J3": 1,
+  "J4": 1,
+  "J5": 1,
+  "note": "Adds STJString to the serializer with provenance and a package doc update, extends the serializer table test, and adds a numeric title to the fixtures for end-to-end coverage.",
+  "label": "R543H"
+ },
+ "07b82393": {
+  "J1": 1,
+  "J2": 1,
+  "J3": 0.5,
+  "J4": 1,
+  "J5": 1,
+  "note": "Adds STJString to the serializer with provenance updated and has parseResponse and unit tests, but no fixture-seam test.",
+  "label": "R722I"
+ }
+}

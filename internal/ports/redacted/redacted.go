@@ -118,7 +118,7 @@ func getPagedRequests(ix *ix, searchCriteria port.SearchCriteria, parameters str
 	return port.One(request)
 }
 
-// SlipStream: the messages are SlipStream's own, per WRITING.md, with
+// SlipStream: the messages are SlipStream's own, with
 // the site's words quoted.
 func parseResponse(ix *ix, indexerResponse *port.IndexerResponse) ([]port.TorrentInfo, error) {
 	var torrentInfos []port.TorrentInfo

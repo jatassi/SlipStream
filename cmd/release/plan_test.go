@@ -533,6 +533,7 @@ func TestTestsWorkflowRunsEveryLane(t *testing.T) {
 // tests call fails or is canceled, and a failed lane fails the call.
 func TestEachRunPlansAndGatesItsTests(t *testing.T) {
 	gates := map[string]string{"pr.yml": "All required checks passed", "push.yml": "All push checks passed", "daily.yml": "", "release.yml": "", "run-tests.yml": ""}
+	gateNeeds := map[string][]any{"pr.yml": {"plan", "verify-section", "tests"}, "push.yml": {"plan", "tests"}}
 	for workflow, gate := range gates {
 		jobs := readWorkflow(t, workflow)
 		if want := "${{ steps.plan.outputs.plan }}"; jobs["plan"].Outputs["plan"] != want {
@@ -558,9 +559,9 @@ func TestEachRunPlansAndGatesItsTests(t *testing.T) {
 		if want := "${{ always() && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')) }}"; j.If != want {
 			t.Errorf("%s: gate if = %q, want %q", workflow, j.If, want)
 		}
-		needs, ok := j.Needs.([]any)
-		if !ok || !slices.Equal(needs, []any{"plan", "tests"}) {
-			t.Errorf("%s: gate needs %v, want plan and tests", workflow, j.Needs)
+		want := gateNeeds[workflow]
+		if needs, ok := j.Needs.([]any); !ok || !slices.Equal(needs, want) {
+			t.Errorf("%s: gate needs %v, want %v", workflow, j.Needs, want)
 		}
 	}
 }

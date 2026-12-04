@@ -80,7 +80,7 @@ type DeadError struct {
 func (e *DeadError) Error() string { return "identity: the link is " + string(e.Reason) }
 
 var (
-	ErrAddressUnset  = errors.New("identity: SlipStream's address is not set")
+	ErrAddressUnset  = errors.New("identity: SlipStream's address isn't set")
 	ErrAccountExists = errors.New("identity: an Account has that email")
 	ErrEmailTaken    = errors.New("identity: another Account has that email")
 	ErrNoLink        = errors.New("identity: no pending Signup link has that id")

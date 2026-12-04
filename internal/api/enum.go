@@ -24,7 +24,7 @@ type Enum[V Values] struct {
 func NewEnum[V Values](value string) Enum[V] {
 	var v V
 	if !slices.Contains(v.Values(), value) {
-		panic(fmt.Sprintf("api: %q is not a %s", value, reflect.TypeFor[V]()))
+		panic(fmt.Sprintf("api: %q isn't a %s", value, reflect.TypeFor[V]()))
 	}
 	return Enum[V]{value: value}
 }

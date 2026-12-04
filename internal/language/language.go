@@ -36,11 +36,11 @@ func Parse(s string) (Code, error) {
 	}
 	l, err := release.ParseLanguage(s)
 	if err != nil || l == release.Original || slices.Contains(sidecarFlags, string(l)) {
-		return Code{}, fmt.Errorf("%q is not a subtitle language", s)
+		return Code{}, fmt.Errorf("%q isn't a subtitle language", s)
 	}
 	c := Code{string(l)}
 	if c.Name() == "" {
-		return Code{}, fmt.Errorf("%q is not a subtitle language", s)
+		return Code{}, fmt.Errorf("%q isn't a subtitle language", s)
 	}
 	return c, nil
 }

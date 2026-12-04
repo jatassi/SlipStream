@@ -289,7 +289,7 @@ func forward(h http.Handler, t *torrent, event string) reply {
 	v, err := bencode.Decode(rec.Body.Bytes())
 	d, ok := v.(map[string]any)
 	if err != nil || !ok {
-		return reply{failure: "invalid bencoding"}
+		return reply{failure: "the reply isn't bencoded"}
 	}
 	if f, ok := d["failure reason"].(string); ok {
 		return reply{failure: f}

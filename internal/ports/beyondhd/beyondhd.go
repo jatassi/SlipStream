@@ -147,7 +147,7 @@ func getBasicSearchRequests(ix *indexer, searchCriteria port.SearchCriteria) (po
 	return port.One(getPagedRequests(ix, searchCriteria, searchCriteria.SanitizedSearchTerm(), "", 0))
 }
 
-// SlipStream: the messages are SlipStream's own, per WRITING.md. "Invalid
+// SlipStream: the messages are SlipStream's own. "Invalid
 // API Key" is a key the site refused, named account_refused with
 // BeyondHD's status message.
 func parseResponse(ix *indexer, indexerResponse *port.IndexerResponse) ([]port.TorrentInfo, error) {

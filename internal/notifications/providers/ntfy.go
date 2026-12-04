@@ -34,7 +34,7 @@ var ntfy = Provider{
 	ID:    "ntfy",
 	Label: "ntfy",
 	Fields: []Field{
-		{Key: "topic", Label: "Topic", Kind: Text, Secret: true, Help: "Anyone who knows the topic can read it, so pick a name that's hard to guess."},
+		{Key: "topic", Label: "Topic", Kind: Text, Secret: true, Help: "Anyone who knows the topic can read it. Pick a name that's hard to guess."},
 		{Key: "serverUrl", Label: "Server URL", Kind: URL, Optional: true, Details: true, Help: "Your own ntfy server. Empty sends to ntfy.sh."},
 		{Key: "accessToken", Label: "Access token", Kind: Text, Secret: true, Optional: true, Details: true, Help: "Needed only when the topic is protected."},
 		{Key: "priority", Label: "Priority", Kind: Select, Details: true, Default: json.RawMessage(`"3"`), Options: []Option{
