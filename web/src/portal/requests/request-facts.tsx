@@ -10,6 +10,7 @@ import { List, ListRow } from "../../ui/list";
 import { RelativeTime } from "../../ui/relative-time";
 import { type Status, StatusMark } from "../../ui/status-mark";
 import { Tray } from "../../ui/tray";
+import { releaseVerb } from "../../works/monitoring/labels";
 
 const people = { one: "person", many: "people" } as const;
 const others = { one: "other", many: "others" } as const;
@@ -93,7 +94,7 @@ export function RequestFacts({
         </Fact>
       )}
       {type.items !== "one" && (
-        <Fact label={`New ${type.item.many.toLowerCase()} as they air`}>
+        <Fact label={`New ${type.item.many.toLowerCase()} as they ${releaseVerb(type)}`}>
           {request.future ? "Yes" : "No"}
         </Fact>
       )}
