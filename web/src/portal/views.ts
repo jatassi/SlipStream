@@ -29,25 +29,44 @@ export type PlaceView = {
   /** A suggestion row's tag. */
   readonly tag: string;
   readonly row: { readonly state: RowState; readonly limit: string } | null;
-  /** A Request page's steps and status line; no steps for a denied or gone Request. */
-  readonly trail: { readonly steps: readonly TrailStep[]; readonly line: string } | null;
+  /** A Request page's steps and status line; no steps for a denied or gone Request, no line where the steps say it all. */
+  readonly trail: { readonly steps: readonly TrailStep[]; readonly line: string | null } | null;
 };
 
-const stops = ["Searching", "Downloading", "Processing", "Available"] as const;
-type Stop = (typeof stops)[number];
+/**
+ * A Request's stages, in the order it walks them. A row's stage track and a
+ * Request page's steps draw the same stages with the same marks: done stages
+ * filled or checked, the current stage running, Delayed amber on the stage
+ * that is stuck, and a Request that waits on an Admin or a release day
+ * neutral.
+ */
+const stages = [
+  "Pending",
+  "Approved",
+  "Searching",
+  "Downloading",
+  "Processing",
+  "Available",
+] as const;
+type Stage = (typeof stages)[number];
 
-/** A journey stopped at `at`, every stop before it done; null at means all done. */
+/** The current stage's look in a row's track: running shimmers, stuck fills amber, waiting stays empty. */
+type Current = { kind: "running"; progress: number } | { kind: "stuck" } | { kind: "waiting" };
+
+const started: Current = { kind: "running", progress: 0 };
+
+/** A journey stopped at `at`, every stage before it done; null at means all done. */
 function journey(
-  at: Stop | null,
+  at: Stage | null,
   line: string,
   tone: JourneyFacts["tone"],
-  current: { progress?: number; waiting?: boolean } = {},
+  current: Current,
 ): RowState {
-  const index = at === null ? stops.length : stops.indexOf(at);
+  const index = at === null ? stages.length : stages.indexOf(at);
   return {
     kind: "approved",
     journey: {
-      track: stops.map((stop, each) => {
+      track: stages.map((stop, each) => {
         if (each < index) {
           return { stop, state: "done", progress: 1, waiting: false, tip: `${stop} · done` };
         }
@@ -57,8 +76,12 @@ function journey(
         return {
           stop,
           state: "current",
-          progress: current.progress ?? 0,
-          waiting: current.waiting ?? false,
+          progress: {
+            running: current.kind === "running" ? current.progress : 0,
+            stuck: 1,
+            waiting: 0,
+          }[current.kind],
+          waiting: current.kind !== "running",
           tip: line.startsWith(stop) ? line : `${stop} · ${line}`,
         };
       }),
@@ -70,24 +93,26 @@ function journey(
   };
 }
 
-const trailStops = [
-  "Pending",
-  "Approved",
-  "Searching",
-  "Downloading",
-  "Processing",
-  "Available",
-] as const;
-type TrailStop = (typeof trailStops)[number];
-
-/** A Request page's steps stopped at `at` in `state`; null at means all done. */
-function steps(at: TrailStop | null, state: TrailStep["state"], meta?: string): TrailStep[] {
-  const index = at === null ? trailStops.length : trailStops.indexOf(at);
-  return trailStops.map((label, each) => {
-    if (each === index) {
-      return meta === undefined ? { label, state } : { label, state, meta };
+/** A Request page's steps stopped at `at` in `state`, the current one named with its `note`; null at means all done. */
+function steps(
+  at: Stage | null,
+  state: TrailStep["state"],
+  { meta, note }: { meta?: string; note?: string } = {},
+): TrailStep[] {
+  const index = at === null ? stages.length : stages.indexOf(at);
+  return stages.map((label, each) => {
+    if (each !== index) {
+      return { label, state: each < index ? "done" : "waiting" };
     }
-    return { label, state: each < index ? "done" : "waiting" };
+    const named = note === undefined ? label : `${label} · ${note}`;
+    const step: TrailStep = { label: named, state };
+    if (state === "waiting") {
+      step.current = true;
+    }
+    if (meta !== undefined) {
+      step.meta = meta;
+    }
+    return step;
   });
 }
 
@@ -109,7 +134,7 @@ const delayedStops = {
   searching: "Searching",
   downloading: "Downloading",
   processing: "Processing",
-} as const satisfies { readonly [A in Extract<Place, { kind: "delayed" }>["at"]]: Stop };
+} as const satisfies { readonly [A in Extract<Place, { kind: "delayed" }>["at"]]: Stage };
 
 type Views = {
   readonly [K in Place["kind"]]: (
@@ -136,9 +161,9 @@ export const placeViews: Views = {
       label: labelled(caption),
       poster: waiting,
       tag: "Pending",
-      row: { state: { kind: "pending" }, limit: "Waits for an Admin to approve it" },
+      row: { state: { kind: "pending" }, limit: "Pending" },
       trail: {
-        steps: steps("Pending", "running"),
+        steps: steps("Pending", "waiting"),
         line: `This waits for an Admin to approve it.${day === undefined ? "" : ` It comes out on ${day}.`}`,
       },
     };
@@ -148,8 +173,8 @@ export const placeViews: Views = {
     label: labelled("Searching"),
     poster: waiting,
     tag: "Searching",
-    row: { state: journey("Searching", "Searching", "run"), limit: "" },
-    trail: { steps: steps("Searching", "running"), line: "SlipStream is searching for it." },
+    row: { state: journey("Searching", "Searching", "run", started), limit: "" },
+    trail: { steps: steps("Searching", "running"), line: null },
   }),
   unreleased: ({ out }, ctx) => {
     const tag = outTag(out, ctx);
@@ -159,13 +184,11 @@ export const placeViews: Views = {
       label: labelled(tag),
       poster: waiting,
       tag,
-      row: { state: journey("Searching", tag, "wait", { waiting: true }), limit: "" },
+      row: { state: journey("Searching", tag, "run", { kind: "waiting" }), limit: "" },
       trail: {
-        steps: steps("Searching", "waiting", tag),
+        steps: steps("Searching", "waiting"),
         line:
-          day === undefined
-            ? "This doesn't have a release date yet. SlipStream downloads it as soon as it's out."
-            : `This comes out on ${day}. SlipStream downloads it as soon as it can.`,
+          day === undefined ? "This doesn't have a release date yet." : `This comes out on ${day}.`,
       },
     };
   },
@@ -177,12 +200,16 @@ export const placeViews: Views = {
       poster: { tone: "downloading", met: 0, progress },
       tag: caption,
       row: {
-        state: journey("Downloading", caption, "run", { progress: progress ?? 0 }),
+        state: journey("Downloading", caption, "run", { kind: "running", progress: progress ?? 0 }),
         limit: "",
       },
       trail: {
-        steps: steps("Downloading", "running", progress === null ? undefined : percent(progress)),
-        line: "SlipStream is downloading it.",
+        steps: steps(
+          "Downloading",
+          "running",
+          progress === null ? {} : { meta: percent(progress) },
+        ),
+        line: null,
       },
     };
   },
@@ -191,18 +218,18 @@ export const placeViews: Views = {
     label: labelled("Processing"),
     poster: { tone: "importing", met: 0, progress: null },
     tag: "Processing",
-    row: { state: journey("Processing", "Processing", "run"), limit: "" },
-    trail: { steps: steps("Processing", "running"), line: "SlipStream is processing it." },
+    row: { state: journey("Processing", "Processing", "run", started), limit: "" },
+    trail: { steps: steps("Processing", "running"), line: null },
   }),
   delayed: ({ at }) => ({
     caption: "Delayed",
     label: labelled("Delayed"),
     poster: waiting,
     tag: "Delayed",
-    row: { state: journey(delayedStops[at], "Delayed", "wait", { waiting: true }), limit: "" },
+    row: { state: journey(delayedStops[at], "Delayed", "wait", { kind: "stuck" }), limit: "" },
     trail: {
-      steps: steps(delayedStops[at], "waiting", "Delayed"),
-      line: "This is taking longer than usual. SlipStream keeps searching, and an Admin can see it on the Requests page.",
+      steps: steps(delayedStops[at], "running", { note: "Delayed" }),
+      line: "This is taking longer than usual. SlipStream keeps searching.",
     },
   }),
   partly: ({ ready, type }, ctx) => {
@@ -225,8 +252,8 @@ export const placeViews: Views = {
     label: labelled("Ready to watch"),
     poster: whole,
     tag: "Ready to watch",
-    row: { state: journey(null, "Ready to watch", "done"), limit: "" },
-    trail: { steps: steps(null, "done"), line: "Ready to watch" },
+    row: { state: journey(null, "Ready to watch", "done", started), limit: "" },
+    trail: { steps: steps(null, "done"), line: null },
   }),
   denied: ({ reason }) => ({
     caption: "Denied",
@@ -245,10 +272,10 @@ export const placeViews: Views = {
     label: labelled(null),
     poster: whole,
     tag: "Request",
-    row: { state: journey(null, "No longer in the library", "done"), limit: "" },
+    row: { state: journey(null, "No longer in the library", "done", started), limit: "" },
     trail: {
       steps: [],
-      line: `This ${typeOf(ctx, type).work.one.toLowerCase()} is no longer in the library. You can request it again.`,
+      line: `This ${typeOf(ctx, type).work.one.toLowerCase()} is no longer in the library.`,
     },
   }),
 };

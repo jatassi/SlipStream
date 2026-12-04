@@ -109,18 +109,20 @@ async function plexKeyOf(world: World, title: string): Promise<string | undefine
     .find(({ files }) => files.some((file) => file.includes(`/${title} (`)))?.ratingKey;
 }
 
-// Home shows the landed Work under Recently added, the toast says so, and both
-// gain Open in at Plex's item once Plex holds it.
+// Away from Home, a toast says the landed Work is ready, with Open in at
+// Plex's item once Plex holds it. Home then shows it under Recently added and
+// in its lead, which carries the same Open in, so Home raises no toast.
 async function readyOnHome(world: World, page: Page, title: string) {
+  await expect(toasts(page)).toContainText(title);
+  await expect(toasts(page).getByRole("button", { name: "Open in Plex" })).toBeVisible({
+    timeout: scanned,
+  });
+  await go(page, "Home");
   await expect(
     page
       .getByRole("region", { name: "Recently added" })
       .getByRole("link", { name: `${title}, Ready to watch` }),
   ).toBeVisible();
-  await expect(toasts(page)).toContainText(title);
-  await expect(toasts(page).getByRole("button", { name: "Open in Plex" })).toBeVisible({
-    timeout: scanned,
-  });
   const key = await plexKeyOf(world, title);
   await expect(
     page.getByRole("main").getByRole("button", { name: "Open in Plex" }),
@@ -159,10 +161,11 @@ test("Sam requests a movie in one tap and watches it reach Home, and Noor follow
         Request.parse((await world.api("GET", `/api/v1/requests/${samsRequest}`)).body).watchers,
     )
     .toBe(1);
-  await expect(noor.getByRole("region", { name: "Your Request" })).toBeVisible();
+  await expect(noor.getByRole("region", { name: "Request you follow" })).toBeVisible();
   await expect(noor.getByRole("button", { name: "Following" })).toHaveCount(1);
 
   await go(sam, "Home");
+  await go(sam, "Requests");
   await landed(world, pineHollow);
   await readyOnHome(world, sam, pineHollow);
 
@@ -190,8 +193,9 @@ test("Lin requests single episodes and a special through the sheet, and with Req
     levels: [],
     items: ["100101", "100131"],
   });
-  await lin.keyboard.press("Escape");
   await expect(sheet).toBeHidden();
+  await expect(lin.getByRole("region", { name: "Your Request" })).toBeVisible();
+  await expect(lin.getByRole("button", { name: "Request more" })).toBeVisible();
 
   await world.api("PUT", "/api/v1/requests/settings", { values: { "requests.open": false } });
   await search(lin, starfall);
@@ -199,7 +203,6 @@ test("Lin requests single episodes and a special through the sheet, and with Req
   await expect(lin.getByRole("button", { name: /^Request/u })).toHaveCount(0);
   await lin.goto("/portal/works/movie/9100003");
   await expect(lin.getByRole("main").getByText(/turned Requests off/u)).toBeVisible();
-  await expect(lin.getByRole("main").getByText(/Request it now/u)).toHaveCount(0);
 
   await go(lin, "Requests");
   await lin.getByRole("link", { name: /^Pending/u }).click();
@@ -257,8 +260,8 @@ test(
     await expect(page.getByRole("list", { name: "Chapters" })).toHaveCount(0);
     await page.getByRole("button", { name: "Get started" }).click();
 
-    const onSignup = await chapters(page).allTextContents();
     await page.getByLabel("Your name").fill("Jo Rivers");
+    const onSignup = await chapters(page).allTextContents();
     await page.getByRole("button", { name: "Next: choose a PIN" }).click();
     await enterPin(page, "PIN", "4826");
     await enterPin(page, "Type it again", "4826");
@@ -277,7 +280,7 @@ test(
       await auth.close();
     }
     await expect(page).toHaveURL(/\/welcome\/get-app$/u);
-    await page.getByRole("button", { name: "I'll get the app later" }).click();
+    await page.getByRole("button", { name: "Skip" }).click();
     await page.getByRole("button", { name: "Next: request something new" }).click();
 
     await page.getByRole("combobox", { name: "Search" }).pressSequentially("Starf");

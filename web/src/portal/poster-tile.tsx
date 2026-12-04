@@ -14,7 +14,8 @@ export type TileWork = Pick<RequestsFound, "contentType" | "key" | "label" | "ye
  * One Work in a portal grid or row: the kit's poster with its mark, the
  * caption under it on every device, and at most one action. The poster's
  * accessible name carries the caption, so the caption is hidden from
- * assistive technology.
+ * assistive technology. Among Works that are all ready to watch, a caption
+ * saying so is left out.
  */
 export function PosterTile({
   work,
@@ -22,10 +23,12 @@ export function PosterTile({
   ctx,
   link,
   action,
+  amongReady = false,
 }: {
   work: TileWork;
   place: Place;
   ctx: MemberContext;
+  amongReady?: boolean;
   /** The router's link to the Work's page. */
   link: ReactElement;
   action?: ReactNode;
@@ -43,10 +46,9 @@ export function PosterTile({
           line: view.caption,
           label: view.label(work.label),
         }}
-        markEdge="bottom"
         render={link}
       />
-      {view.caption !== null && (
+      {view.caption !== null && !(amongReady && place.kind === "ready") && (
         <span aria-hidden className="truncate text-small text-muted">
           {view.caption}
         </span>

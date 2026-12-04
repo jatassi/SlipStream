@@ -3,14 +3,9 @@ import {
   type UseInfiniteQueryResult,
   infiniteQueryOptions,
   useSuspenseInfiniteQuery,
-  useSuspenseQuery,
 } from "@tanstack/react-query";
 
-import type {
-  ListMemberLibraryParams,
-  RequestsLibraryPage,
-  RequestsMemberStatus,
-} from "../../api/gen/model";
+import type { ListMemberLibraryParams, RequestsLibraryPage } from "../../api/gen/model";
 import {
   getListMemberLibraryQueryKey,
   listMemberLibrary,
@@ -20,9 +15,7 @@ import { Empty } from "../../ui/empty";
 import { NextOnScroll } from "../../ui/next-on-scroll";
 import { Section } from "../../ui/section";
 import { Select } from "../../ui/select";
-import { memberStatus } from "../context";
 import type { PortalSearchParams } from "./params";
-// oxlint-disable-next-line import/max-dependencies -- the library lays out its order, its grid and its paging
 import { PosterGrid } from "./poster-grid";
 
 type Sort = NonNullable<ListMemberLibraryParams["sort"]>;
@@ -71,14 +64,6 @@ export function MorePages({
   return <NextOnScroll onNext={next} />;
 }
 
-const orList = new Intl.ListFormat("en", { type: "disjunction" });
-
-/** "Search for a movie or series to request it.", by the requestable types' nouns; empty with none. */
-export const searchToRequest = ({ types }: RequestsMemberStatus) =>
-  types.length === 0
-    ? ""
-    : ` Search for a ${orList.format(types.map(({ noun }) => noun.one.toLowerCase()))} to request it.`;
-
 const sorts = [
   { value: "added", label: "Recently added" },
   { value: "title", label: "Title" },
@@ -100,17 +85,16 @@ export function LibraryGrid({
     }),
   );
   const rows = pages.data.pages.flatMap((page) => page.rows);
-  const status = useSuspenseQuery(memberStatus()).data;
   return (
     <Section
       title="Ready to watch"
       action={<Select label="Sort by" options={sorts} value={sort} onValueChange={onSort} />}
     >
       {rows.length === 0 ? (
-        <Empty look="sheet">{`Nothing is ready to watch yet.${searchToRequest(status)}`}</Empty>
+        <Empty look="sheet">Nothing is ready to watch yet.</Empty>
       ) : (
         <>
-          <PosterGrid works={rows} />
+          <PosterGrid works={rows} amongReady />
           <MorePages pages={pages} />
         </>
       )}

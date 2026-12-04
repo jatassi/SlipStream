@@ -23,22 +23,19 @@ const regionNames = () =>
     .map((heading) => heading.element().textContent);
 
 const currentStep = () =>
-  page
-    .getByRole("list", { name: "Steps to finish setting up" })
-    .element()
-    .querySelector('[aria-current="step"]')?.textContent;
+  page.getByRole("region", { name: "Finish setting up" }).element().textContent;
 
 test.each<[string, MyRow[], string, string[]]>([
   [
     "nothing ready",
     [plexWaiting, jellyfinOffered],
-    `${plexWaiting.server.name} is shared with you`,
+    `${plexWaiting.adminName}'s library is shared with you`,
     [],
   ],
   [
     "one ready, one pending",
     [jellyfinActive, plexWaiting],
-    `${plexWaiting.server.name} is shared with you`,
+    `${plexWaiting.adminName}'s library is shared with you`,
     [jellyfinActive.server.name],
   ],
   [

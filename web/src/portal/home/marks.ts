@@ -6,7 +6,6 @@ const unmarked: PortalMarks = {
   lastVisit: null,
   setupHidden: false,
   haveApp: false,
-  hintSeen: false,
 };
 
 /** This Account's marks in this browser. */

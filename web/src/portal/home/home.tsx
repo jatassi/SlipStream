@@ -1,5 +1,4 @@
 import { type QueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
 
 import type { MediaserversMyAccessRow } from "../../api/gen/model";
 import { getListContentTypesSuspenseQueryOptions } from "../../api/gen/query/works/works";
@@ -7,16 +6,12 @@ import { ensureQuery } from "../../api/query-client";
 import { loadMyAccess, myAccess } from "../../media-servers/access/portal";
 import { useAccount } from "../../session/session";
 import { Page } from "../../shell/page";
-import { Button } from "../../ui/button";
-import { Empty } from "../../ui/empty";
-// oxlint-disable-next-line import/max-dependencies -- Home lays out the lead, Finish setting up, the Requests tray, Recently added and the hint
-import { Tray } from "../../ui/tray";
 import { memberStatus, useMemberContext } from "../context";
 import { usePortalMine } from "../mine";
 import { MemberRequestRow } from "../request-row";
-import { searchToRequest } from "../search/library-grid";
+// oxlint-disable-next-line import/max-dependencies -- Home lays out the lead, Finish setting up, the Requests tray and Recently added
+import { RequestTray } from "../request-tray";
 import { FinishSettingUp } from "./finish-setting-up";
-import { SearchHint } from "./hint";
 import { HomeLead } from "./home-lead";
 import { homeLead } from "./lead";
 import { useLastVisit } from "./marks";
@@ -36,33 +31,11 @@ function YourRequests() {
     return null;
   }
   return (
-    <Tray title="Your Requests" count={counts.inProgress + counts.pending}>
+    <RequestTray title="Your Requests" count={counts.inProgress + counts.pending}>
       {[...inProgress, ...pending].map((request) => (
-        <MemberRequestRow
-          key={request.id}
-          request={request}
-          href={`/portal/requests/${request.id}`}
-        />
+        <MemberRequestRow key={request.id} request={request} />
       ))}
-    </Tray>
-  );
-}
-
-function NothingRequested() {
-  const status = useSuspenseQuery(memberStatus()).data;
-  return (
-    <div className="mt-6">
-      <Empty
-        look="sheet"
-        action={
-          <Button nativeButton={false} render={<Link to="/portal/search" />}>
-            Search
-          </Button>
-        }
-      >
-        {searchToRequest(status).trim()}
-      </Empty>
-    </div>
+    </RequestTray>
   );
 }
 
@@ -73,7 +46,8 @@ function HomeWith({ access }: { access: readonly MediaserversMyAccessRow[] }) {
   const lead = homeLead({ access, mine, lastVisit: useLastVisit(id) });
   return (
     <Page>
-      <HomeLead lead={lead} />
+      {lead !== null && <HomeLead lead={lead} />}
+      <YourRequests />
       {!admin && (
         <FinishSettingUp
           account={id}
@@ -82,10 +56,7 @@ function HomeWith({ access }: { access: readonly MediaserversMyAccessRow[] }) {
           gate={ctx.gate}
         />
       )}
-      <YourRequests />
       <RecentlyAdded />
-      {mine.counts.total === 0 && ctx.gate === "open" && <NothingRequested />}
-      <SearchHint account={id} />
     </Page>
   );
 }

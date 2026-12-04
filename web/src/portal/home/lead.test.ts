@@ -75,7 +75,7 @@ const mine = ({
 
 const factsOf = (facts: LeadFacts) => {
   const lead = homeLead(facts);
-  return lead.kind === "ready"
+  return lead?.kind === "ready"
     ? { kind: lead.kind, title: lead.request.label, more: lead.more }
     : lead;
 };
@@ -99,7 +99,7 @@ test.each<[string, LeadFacts, ReturnType<typeof factsOf>]>([
   [
     "access the Member acts on next isn't waiting on an Admin",
     { access: [myRows.jellyfinOffered], mine: mine({}), lastVisit },
-    { kind: "find" },
+    null,
   ],
   [
     "one Request newly ready",
@@ -131,7 +131,7 @@ test.each<[string, LeadFacts, ReturnType<typeof factsOf>]>([
       mine: mine({ available: [readyNow("Dune", after)] }),
       lastVisit: "2026-12-03T00:00:00Z",
     },
-    { kind: "find" },
+    null,
   ],
   [
     "downloading counts processing too, before Delayed and searching",
@@ -171,9 +171,9 @@ test.each<[string, LeadFacts, ReturnType<typeof factsOf>]>([
   [
     "a Request waiting to come out leads to nothing on its way",
     { access: none, mine: mine({ inProgress: [comingOut] }), lastVisit },
-    { kind: "find" },
+    null,
   ],
-  ["nothing at all", { access: none, mine: mine({}), lastVisit }, { kind: "find" }],
+  ["nothing at all", { access: none, mine: mine({}), lastVisit }, null],
 ])("%s", (_, facts, expected) => {
   expect(factsOf(facts)).toEqual(expected);
 });

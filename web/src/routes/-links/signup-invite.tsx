@@ -1,4 +1,3 @@
-import type { IdentityLiveLink } from "../../api/gen/model";
 import { inAppBrowser } from "../../media-servers/access/in-app";
 import { listed } from "../../targets/words";
 import { PosterArtwork, posterArt } from "../../ui/artwork";
@@ -8,16 +7,6 @@ import { SignalLine } from "../../ui/signal-line";
 import { StepActions, StepHead } from "../../welcome/frame";
 import type { WelcomeStepProps } from "../../welcome/steps";
 import { adminOf, useSignupFlow } from "./signup-steps";
-
-function pitchOf(link: IdentityLiveLink): string | undefined {
-  const app = link.mediaServers?.[0]?.kind;
-  if (link.requests === true) {
-    return app === undefined
-      ? "Request anything that isn't there yet."
-      : `Request anything that isn't there yet, and watch it in the ${app} app.`;
-  }
-  return app === undefined ? undefined : `Watch it in the ${app} app.`;
-}
 
 function PosterWall({ posters }: { posters: readonly string[] }) {
   return (
@@ -36,7 +25,6 @@ export function InviteStep({ next }: WelcomeStepProps) {
   const admin = adminOf(link);
   const library = link.library ?? [];
   const held = library.some((count) => count.works > 0);
-  const pitch = pitchOf(link);
   const inApp = inAppBrowser(navigator.userAgent) !== undefined;
   return (
     <>
@@ -48,7 +36,6 @@ export function InviteStep({ next }: WelcomeStepProps) {
             ? `Watch ${listed(library.map((count) => count.noun.many.toLowerCase()))} from ${admin.inside}'s library`
             : `Join ${admin.inside}'s SlipStream`
         }
-        {...(pitch !== undefined && { lead: pitch })}
       />
       {inApp && (
         <>

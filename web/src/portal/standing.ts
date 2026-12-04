@@ -157,7 +157,12 @@ export type Action =
   | { kind: "request-more" };
 
 /** A Work as search, the library and the Work read answer it. */
-export type Placed = { readonly contentType: string; readonly standing: Standing };
+export type Placed = {
+  readonly contentType: string;
+  readonly standing: Standing;
+  /** Some Item is left to request. Only the Work read, which carries the Items, knows. */
+  readonly more?: boolean;
+};
 
 /** Whether requesting is one tap: a type whose Works hold one Item, held or requested before. */
 export const oneTap = (place: Place, work: Placed, ctx: Pick<MemberContext, "types">): boolean =>
@@ -173,14 +178,15 @@ export const followOf = (place: Place, ctx: MemberContext): string | null =>
 /**
  * The one action a result offers, first match wins. Someone else's active
  * Request on a Work of many Items offers Request more, since it may name
- * only some of them, and the sheet offers Follow on those. Only an open
- * gate offers Request and Follow.
+ * only some of them, and the sheet offers Follow on those. The caller's own
+ * offers it while some Item is left to request. Only an open gate offers
+ * Request and Follow.
  */
 export function actionOf(place: Place, work: Placed, ctx: MemberContext): Action {
   const open = ctx.gate === "open";
   if ("id" in place) {
     if (place.who === "mine") {
-      return none;
+      return open && work.more === true ? { kind: "request-more" } : none;
     }
     if (place.who === "following") {
       return { kind: "following", id: place.id };

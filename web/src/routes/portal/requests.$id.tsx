@@ -10,7 +10,8 @@ import { RequestPage } from "../../portal/requests/request-page";
 import { NotFound, RouteError } from "../../shell/errors";
 import { portalNav } from "../../shell/nav";
 // oxlint-disable-next-line import/max-dependencies -- the route loads the Request and what its words read, and says when it's gone
-import { Page, PagePending } from "../../shell/page";
+import { PagePending } from "../../shell/page";
+import { portalPendingMs } from "../../shell/portal/pending";
 import { loaderTitle } from "../../shell/titles";
 
 const requests = portalNav.find(({ id }) => id === "requests") ?? portalNav[0];
@@ -34,7 +35,8 @@ export const Route = createFileRoute("/portal/requests/$id")({
     ]);
     return { title: request.label };
   },
-  pendingComponent: () => <PagePending label="Loading the Request" shape="facts" />,
+  pendingMs: portalPendingMs,
+  pendingComponent: () => <PagePending label="Loading the Request" shape="hero" />,
   errorComponent: RequestProblem,
   component: Request,
 });
@@ -42,9 +44,5 @@ export const Route = createFileRoute("/portal/requests/$id")({
 function Request() {
   const { id } = Route.useParams();
   const { data, refetch } = useSuspenseQuery(getGetMyRequestSuspenseQueryOptions(id));
-  return (
-    <Page>
-      <RequestPage request={data} reread={refetch} />
-    </Page>
-  );
+  return <RequestPage request={data} reread={refetch} />;
 }

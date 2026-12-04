@@ -31,35 +31,35 @@ const status = (autoApprove: boolean, ...types: RequestsMemberTypeUse[]): Reques
 
 const renews = "Your Request limit renews on Mon at 12:00 AM.";
 
-test.each<[string, RequestsMemberStatus, string | undefined, string]>([
+test.each<[string, RequestsMemberStatus, string, string]>([
   [
     "auto-approve off",
     status(false, typeUse(cinema, 3, 0)),
-    undefined,
+    cinema.id,
     "An Admin approves each of your Requests.",
   ],
   [
-    "a limit with room and one without",
+    "a limit with room",
     status(true, typeUse(cinema, 3, 1), typeUse(anthologies, null, 0)),
-    undefined,
+    cinema.id,
     `You've used 1 of your 3 film Requests this week. ${renews}`,
   ],
   [
     "a limit of one",
     status(true, typeUse(cinema, 1, 0)),
-    undefined,
+    cinema.id,
     `You've used 0 of your 1 film Request this week. ${renews}`,
   ],
   [
     "a limit of zero",
     status(true, typeUse(cinema, 0, 0)),
-    undefined,
+    cinema.id,
     "An Admin approves each of your film Requests.",
   ],
   [
     "a limit used up",
     status(true, typeUse(cinema, 3, 3), typeUse(anthologies, 2, 0)),
-    undefined,
+    cinema.id,
     `You've used this week's 3 film Requests. The next one waits for an Admin to approve it. ${renews}`,
   ],
   [

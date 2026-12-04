@@ -2,7 +2,6 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 
 import { myAccess } from "../media-servers/access/portal";
-import { useAccount } from "../session/session";
 import { type NavId, portalNav } from "../shell/nav";
 import { Button } from "../ui/button";
 import { Icon } from "../ui/icon";
@@ -28,14 +27,13 @@ function lineOf(place: NavId, app: string | undefined): string {
 
 /** The last step of Joining: the four places of the nav, each with its icon. */
 export function MapStep() {
-  const { displayName } = useAccount();
   const app = useSuspenseQuery(myAccess()).data.rows[0]?.server.label;
   const phone = useShell() === "phone";
   const navigate = useNavigate();
   return (
     <>
       <StepHead
-        title={`Here's where things are, ${displayName}`}
+        title="Here's where things are"
         lead={
           phone
             ? "These four places are always at the bottom of the screen."

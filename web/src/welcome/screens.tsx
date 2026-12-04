@@ -10,7 +10,7 @@ export function PasskeyStep({ next }: WelcomeStepProps) {
     <>
       <StepHead
         title="Sign in faster next time"
-        lead="Use your face, fingerprint or screen lock on this device instead of typing your PIN. Your PIN still works everywhere."
+        lead="Use your face, fingerprint or screen lock instead of your PIN."
       />
       {failure !== undefined && (
         <SignalLine tone="fail" announce>

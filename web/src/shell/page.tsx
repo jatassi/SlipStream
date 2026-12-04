@@ -1,4 +1,12 @@
-import { type ReactNode, createContext, use, useEffect, useRef } from "react";
+import {
+  type ReactNode,
+  type RefObject,
+  createContext,
+  use,
+  useCallback,
+  useLayoutEffect,
+  useRef,
+} from "react";
 import { createPortal } from "react-dom";
 
 import { Skeleton, type SkeletonProps, skeletonBar } from "../ui/skeleton";
@@ -13,7 +21,10 @@ import { usePendingTitle, useRouteTitle } from "./titles";
 export type Heading =
   | { readonly kind: "content" }
   | { readonly kind: "large"; readonly onScrolledOut: (out: boolean) => void }
-  | { readonly kind: "bar" };
+  | { readonly kind: "bar"; readonly onOwnTitle: (title: OwnTitleState) => void };
+
+/** Whether a pushed page shows its own title at the top, and whether it has scrolled under the bar. */
+export type OwnTitleState = "none" | "shown" | "out";
 
 /**
  * The shell's places a page fills. The Inspector's column exists only in the
@@ -118,8 +129,35 @@ function PageHead({
   );
 }
 
-// The large title hands its words to the nav bar once it scrolls under the
-// bar's 44px.
+const barHeight = 44;
+
+/**
+ * Reports whether the element has scrolled under the phone bar, measured
+ * before the first paint so the title never shows twice, and "none" once it
+ * unmounts.
+ */
+function useUnderBar(ref: RefObject<HTMLElement | null>, report: (state: OwnTitleState) => void) {
+  useLayoutEffect(() => {
+    const element = ref.current;
+    if (element === null) {
+      throw new Error("the title mounted without its element");
+    }
+    report(element.getBoundingClientRect().top < barHeight ? "out" : "shown");
+    const observer = new IntersectionObserver(
+      (entries) => {
+        report(entries.at(-1)?.isIntersecting === false ? "out" : "shown");
+      },
+      { rootMargin: `-${barHeight}px 0px 0px 0px` },
+    );
+    observer.observe(element);
+    return () => {
+      observer.disconnect();
+      report("none");
+    };
+  }, [ref, report]);
+}
+
+// The large title hands its words to the nav bar once it scrolls under it.
 function LargeTitle({
   title,
   onScrolledOut,
@@ -128,23 +166,13 @@ function LargeTitle({
   onScrolledOut: (out: boolean) => void;
 }) {
   const ref = useRef<HTMLHeadingElement>(null);
-  useEffect(() => {
-    const element = ref.current;
-    if (element === null) {
-      throw new Error("the large title mounted without its heading");
-    }
-    const observer = new IntersectionObserver(
-      (entries) => {
-        onScrolledOut(entries.at(-1)?.isIntersecting === false);
-      },
-      { rootMargin: "-44px 0px 0px 0px" },
-    );
-    observer.observe(element);
-    return () => {
-      observer.disconnect();
-      onScrolledOut(false);
-    };
-  }, [onScrolledOut]);
+  const report = useCallback(
+    (state: OwnTitleState) => {
+      onScrolledOut(state === "out");
+    },
+    [onScrolledOut],
+  );
+  useUnderBar(ref, report);
   return (
     <h1 ref={ref} className="min-w-0 text-large-title font-title text-text">
       {title}
@@ -185,5 +213,24 @@ export function PagePending(props: SkeletonProps) {
       )}
       <Skeleton {...props} />
     </>
+  );
+}
+
+const ignore = () => {};
+
+/**
+ * A pushed page's own title block, such as a Work's hero, which holds the
+ * page's h1. On a phone the bar shows the title only once the block's top
+ * scrolls under it, so the title never shows twice.
+ */
+export function OwnTitle({ children }: { children: ReactNode }) {
+  const { heading } = useShellSlots();
+  const ref = useRef<HTMLSpanElement>(null);
+  useUnderBar(ref, heading.kind === "bar" ? heading.onOwnTitle : ignore);
+  return (
+    <div className="flex flex-col">
+      <span ref={ref} aria-hidden="true" />
+      {children}
+    </div>
   );
 }

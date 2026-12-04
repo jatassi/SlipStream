@@ -36,52 +36,46 @@ export function overLimitWords(
 }
 
 /**
- * The Request limit in S40 (Requests and approval)'s words: who approves,
- * how much of each weekly limit is used, and when it renews. With a
- * contentType, only that type's limit speaks.
+ * The Request limit of one type in S40 (Requests and approval)'s words: who
+ * approves, how much of the weekly limit is used, and when it renews.
  */
-export function limitWords(facts: LimitFacts, contentType?: string): string {
+export function limitWords(facts: LimitFacts, contentType: string): string {
   const { status, clock } = facts;
   if (!status.autoApprove) {
     return "An Admin approves each of your Requests.";
   }
-  const types =
-    contentType === undefined
-      ? status.types
-      : status.types.filter((each) => each.contentType === contentType);
-  const over = types.flatMap(
-    (each) => overLimitWords(each.contentType, "The next one", facts) ?? [],
-  );
-  if (over.length > 0) {
-    return over.join(" ");
+  const use = status.types.find((each) => each.contentType === contentType);
+  const limit = use?.limit ?? null;
+  if (use === undefined || limit === null) {
+    return "";
   }
-  const limited = types.flatMap(({ limit, ...rest }) =>
-    limit === null ? [] : [{ ...rest, limit, noun: rest.noun.one.toLowerCase() }],
+  const noun = use.noun.one.toLowerCase();
+  if (limit === 0) {
+    return `An Admin approves each of your ${noun} Requests.`;
+  }
+  return (
+    overLimitWords(contentType, "The next one", facts) ??
+    `You've used ${use.used} of your ${limit} ${noun} ${nounOf(limit, requests)} this week. Your Request limit renews ${whenWords(use.renewsAt, "at", clock)}.`
   );
-  const lines = limited.map(({ limit, used, noun }) =>
-    limit === 0
-      ? `An Admin approves each of your ${noun} Requests.`
-      : `You've used ${used} of your ${limit} ${noun} ${nounOf(limit, requests)} this week.`,
-  );
-  const renews = limited.find(({ limit }) => limit > 0)?.renewsAt;
-  return [
-    ...lines,
-    ...(renews === undefined
-      ? []
-      : [`Your Request limit renews ${whenWords(renews, "at", clock)}.`]),
-  ].join(" ");
 }
 
+/** The over-limit sentence of each type whose weekly limit is used up; empty while every type has room. */
+const usedUpWords = (facts: LimitFacts): string =>
+  facts.status.types
+    .flatMap((each) => overLimitWords(each.contentType, "The next one", facts) ?? [])
+    .join(" ");
+
 /**
- * The Request limit line under a search field, or under a request sheet's
- * title for its Work's contentType. An Admin has none, Requests off shows its
- * own sentence, and a type with no limit says nothing.
+ * The Request limit line: under a request sheet's title, its Work's type's
+ * limit; under the search field, only a limit used up. An Admin has none,
+ * Requests off shows its own sentence, and a type with no limit says nothing.
  */
 export function LimitLine({ contentType }: { contentType?: string }) {
   const { admin, gate } = useMemberContext();
   const status = useSuspenseQuery(memberStatus()).data;
   const clock = useClock(status.zone);
-  const words = limitWords({ status, clock }, contentType);
+  const facts = { status, clock };
+  const words = contentType === undefined ? usedUpWords(facts) : limitWords(facts, contentType);
   if (admin || gate !== "open" || words === "") {
     return null;
   }

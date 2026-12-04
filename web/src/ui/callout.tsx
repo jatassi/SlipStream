@@ -81,7 +81,9 @@ function Line(props: CalloutProps) {
     <output className={`flex flex-wrap items-center gap-x-3 gap-y-2 py-1 ${text}`}>
       <Condition tone={tone} chip={chip} />
       {subject !== undefined && <span className="font-title">{subject}</span>}
-      <div className={`min-w-0 flex-[1_1_24ch] ${subject === undefined ? "" : "text-muted"}`}>
+      <div
+        className={`min-w-0 flex-[1_1_24ch] phone:basis-full ${subject === undefined ? "" : "text-muted"}`}
+      >
         {children}
       </div>
       {since !== undefined && <Since since={since} />}

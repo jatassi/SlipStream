@@ -1,46 +1,24 @@
-import { type ReactNode, useCallback, useState } from "react";
+import { type ReactNode, useState } from "react";
 
-import { SearchAnchor } from "../../portal/home/hint";
 import { PhoneShell } from "../../ui/shell";
 import { ConnectionLine } from "../connection-line";
-import { type ShownRow, portalNav, tabRows } from "../nav";
-import { type Heading, ShellSlotsContext } from "../page";
+import { type ShownRow, tabRows } from "../nav";
+import { type Heading, type OwnTitleState, ShellSlotsContext } from "../page";
 import { useRouteTitle } from "../titles";
 import { useEdgeSwipeBack } from "./edge-swipe";
 import { NavBar } from "./nav-bar";
 import { TabBar, type TabAction } from "./tab-bar";
-// oxlint-disable-next-line import/max-dependencies -- the frame holds the bars, the tabs and the anchor of Home's hint
-import { useBack, usePhonePlace, useTabs } from "./tabs";
+import { type PhonePlace, useBack, usePhonePlace, useTabs } from "./tabs";
 
-const barHeading = { kind: "bar" } as const;
-
-const searchPath = portalNav.find((row) => row.id === "search")?.to;
-
-/** The tab bar, with Search's tab found in it by its address for Home's hint. */
-function Tabs({
-  onSearchTab,
-  onOpen,
-  ...bar
-}: Omit<Parameters<typeof TabBar>[0], "onOpen"> & {
-  onSearchTab: (tab: HTMLElement | null) => void;
-  onOpen: (row: ShownRow) => Promise<unknown>;
-}) {
-  const find = useCallback(
-    (box: HTMLDivElement | null) => {
-      onSearchTab(box?.querySelector<HTMLElement>(`a[href="${searchPath}"]`) ?? null);
-    },
-    [onSearchTab],
-  );
-  return (
-    <div className="contents" ref={find}>
-      <TabBar
-        {...bar}
-        onOpen={(row) => {
-          void onOpen(row);
-        }}
-      />
-    </div>
-  );
+/** A top-level page's large title, or a pushed page's own title, and whether each has scrolled under the bar. */
+function useHeading(place: PhonePlace) {
+  const [titleOut, setTitleOut] = useState(false);
+  const [ownTitle, setOwnTitle] = useState<OwnTitleState>("none");
+  const heading: Heading =
+    place === "top"
+      ? { kind: "large", onScrolledOut: setTitleOut }
+      : { kind: "bar", onOwnTitle: setOwnTitle };
+  return { heading, titleOut, ownTitle };
 }
 
 export function PhoneFrame({
@@ -58,37 +36,34 @@ export function PhoneFrame({
   const { current, open } = useTabs(tabs);
   const place = usePhonePlace();
   const back = useBack(current);
-  const [titleOut, setTitleOut] = useState(false);
-  const [searchTab, setSearchTab] = useState<HTMLElement | null>(null);
+  const { heading, titleOut, ownTitle } = useHeading(place);
   useEdgeSwipeBack();
-  const heading: Heading =
-    place === "top" ? { kind: "large", onScrolledOut: setTitleOut } : barHeading;
   return (
     <ShellSlotsContext value={{ action: null, inspector: null, scroller: null, heading }}>
-      <SearchAnchor value={searchTab}>
-        <PhoneShell
-          topBar={
-            <NavBar
-              place={place}
-              title={useRouteTitle()}
-              back={back}
-              titleShown={titleOut}
-              actions={barActions}
-            />
-          }
-          tabBar={
-            <Tabs
-              onSearchTab={setSearchTab}
-              tabs={tabs}
-              actions={tabActions}
-              current={current}
-              onOpen={open}
-            />
-          }
-        >
-          <Content>{children}</Content>
-        </PhoneShell>
-      </SearchAnchor>
+      <PhoneShell
+        topBar={
+          <NavBar
+            place={place}
+            title={useRouteTitle()}
+            back={back}
+            titleShown={titleOut}
+            ownTitle={ownTitle}
+            actions={barActions}
+          />
+        }
+        tabBar={
+          <TabBar
+            tabs={tabs}
+            actions={tabActions}
+            current={current}
+            onOpen={(row) => {
+              void open(row);
+            }}
+          />
+        }
+      >
+        <Content>{children}</Content>
+      </PhoneShell>
     </ShellSlotsContext>
   );
 }

@@ -4,7 +4,7 @@ import type {
   RequestsReady,
   WorksContentType,
 } from "../api/gen/model";
-import { countWords } from "../format";
+import { bytes, countWords } from "../format";
 
 type Nouns = Pick<WorksContentType, "item" | "levels" | "items" | "work">;
 
@@ -152,8 +152,9 @@ export type Picked = {
 
 /**
  * The request sheet's submit: "Request season 3", "Request 2 seasons and 3
- * episodes", "Request new episodes", each "for when it's out" when nothing
- * picked is out yet, or "Pick a season or episode" with nothing picked.
+ * episodes", "Request season 3 and new episodes", each "for when it's out"
+ * when nothing picked is out yet. New episodes ride on a pick, since a
+ * Request names Items, so with nothing picked it reads "Request".
  */
 export function submitWords(picked: Picked, type: Nouns, notOut: boolean): string {
   const [top] = type.levels;
@@ -169,10 +170,25 @@ export function submitWords(picked: Picked, type: Nouns, notOut: boolean): strin
       ? [countWords(picked.levels.length, lower(top))]
       : []),
     ...(picked.items === 0 ? [] : [countWords(picked.items, item)]),
-    ...(picked.future ? [`new ${item.many}`] : []),
   ];
   if (parts.length === 0) {
-    return top === undefined ? `Pick the ${item.many}` : `Pick a ${lower(top).one} or ${item.one}`;
+    return `Request${out}`;
   }
-  return `Request ${list.format(parts)}${out}`;
+  return `Request ${list.format(picked.future ? [...parts, `new ${item.many}`] : parts)}${out}`;
 }
+
+/** What to do before anything can be requested: "Pick a season or episode". */
+export function pickWords(type: Nouns): string {
+  const [top] = type.levels;
+  const item = lower(type.item);
+  return top === undefined ? `Pick the ${item.many}` : `Pick a ${lower(top).one} or ${item.one}`;
+}
+
+/** A running download's line with the size downloaded so far, as the server last recorded it. */
+export const downloadedWords = (
+  line: string,
+  { stage, delayed, progress }: RequestsMemberRequest,
+): string =>
+  stage === "downloading" && !delayed && progress !== null
+    ? `${line} · ${bytes(progress.done)} of ${bytes(progress.total)}`
+    : line;

@@ -26,7 +26,7 @@ type Values = {
   seasonFolds: Readonly<Record<string, readonly string[]>>;
   /** The Signup link token until it's redeemed, so a reload before the PIN keeps the link. */
   signupToken: string;
-  /** Per Account id: Home's last visit (an ISO instant), Finish setting up hidden, the app gotten, the hint seen. */
+  /** Per Account id: Home's last visit (an ISO instant), Finish setting up hidden and the app gotten. */
   portalMarks: Readonly<Record<string, PortalMarks>>;
 };
 
@@ -34,7 +34,6 @@ export type PortalMarks = {
   readonly lastVisit: string | null;
   readonly setupHidden: boolean;
   readonly haveApp: boolean;
-  readonly hintSeen: boolean;
 };
 
 export type Pref = keyof Values;
@@ -106,7 +105,6 @@ const marks = z.object({
   lastVisit: z.iso.datetime().nullable(),
   setupHidden: z.boolean(),
   haveApp: z.boolean(),
-  hintSeen: z.boolean(),
 });
 
 const portalMarks: Kind<Values["portalMarks"]> = {

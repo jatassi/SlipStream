@@ -4,7 +4,6 @@ import type { RequestsBrief, RequestsMemberWork, RequestsWorkItem } from "../../
 import { isoDay } from "../../format/days";
 import { anthologies } from "../../test/anthology";
 import type { MemberContext } from "../context";
-import type { MineCounts } from "../mine";
 import { type SheetFacts, pickShape, sheetFacts } from "./facts";
 import { type PickEvent, type Picks, emptyPicks, pickReducer } from "./picks";
 
@@ -80,96 +79,82 @@ const work: RequestsMemberWork = {
   ],
 };
 
-const none: MineCounts = { pending: 0, inProgress: 0, available: 0, denied: 0, total: 0 };
-const one: MineCounts = { ...none, pending: 1, total: 1 };
-
-type Expected = Pick<SheetFacts, "submit" | "empty" | "outDay" | "teaches"> & {
+type Expected = Pick<SheetFacts, "submit" | "empty" | "outDay"> & {
   notOut: boolean;
   checks: readonly (boolean | "mixed")[];
 };
 
-test.each<[string, readonly PickEvent[], MineCounts, Expected]>([
+test.each<[string, readonly PickEvent[], Expected]>([
   [
     "nothing picked",
     [],
-    none,
     {
-      submit: "Pick a volume or story",
+      submit: "Request",
       empty: true,
       notOut: false,
       outDay: null,
-      teaches: true,
       checks: [false, false, false],
     },
   ],
   [
     "a level not out yet",
     [{ level: "v2", on: true }],
-    one,
     {
       submit: "Request volume 2 for when it's out",
       empty: false,
       notOut: true,
       outDay: isoDay("2099-03-14"),
-      teaches: false,
       checks: [false, true, false],
     },
   ],
   [
     "one Item of a level is mixed",
     [{ item: "v2s2", on: true }],
-    one,
     {
       submit: "Request 1 story for when it's out",
       empty: false,
       notOut: true,
       outDay: null,
-      teaches: false,
       checks: [false, "mixed", false],
     },
   ],
   [
     "All, then one Item off a whole level",
     [{ all: true }, { item: "v2s1", on: false }],
-    one,
     {
       submit: "Request volume 1 and 1 story",
       empty: false,
       notOut: false,
       outDay: null,
-      teaches: false,
       checks: [true, "mixed", false],
     },
   ],
   [
     "future Items alone",
     [{ future: true }],
-    none,
     {
-      submit: "Request new stories",
-      empty: false,
+      submit: "Request",
+      empty: true,
       notOut: false,
       outDay: null,
-      teaches: true,
       checks: [false, false, false],
     },
   ],
-])("sheetFacts: %s", (_, events, counts, expected) => {
+])("sheetFacts: %s", (_, events, expected) => {
   const shape = pickShape(work);
   const picks = events.reduce<Picks>((each, e) => pickReducer(each, e, shape), emptyPicks);
-  const facts = sheetFacts(work, picks, ctx, counts);
+  const facts = sheetFacts(work, picks, ctx);
   expect({
     submit: facts.submit,
     empty: facts.empty,
     notOut: facts.notOut !== null,
     outDay: facts.outDay,
-    teaches: facts.teaches,
     checks: facts.levels.map(({ check }) => check),
   }).toEqual(expected);
 });
 
 test("each Item is pickable only when nothing names it and it isn't ready to watch", () => {
-  const facts = sheetFacts(work, emptyPicks, ctx, none);
+  const facts = sheetFacts(work, emptyPicks, ctx);
   expect(
     facts.levels.map(({ label, pickable, items }) => ({
       label,

@@ -9,17 +9,15 @@ import {
   getListMemberLibrarySuspenseQueryOptions,
 } from "../api/gen/query/requests/requests";
 import { ensureQuery } from "../api/query-client";
-import { myAccess } from "../media-servers/access/portal";
 import { typeOf, useMemberContext } from "../portal/context";
 import { keyOf, usePortalMine } from "../portal/mine";
-// oxlint-disable-next-line import/max-dependencies -- What's here lays out the library's posters and the sheets a pick opens
 import { PosterTile } from "../portal/poster-tile";
+// oxlint-disable-next-line import/max-dependencies -- What's here lays out the library's posters and the sheets a pick opens
 import { RequestSheet } from "../portal/sheet/request-sheet";
 import { actionOf, placeOf } from "../portal/standing";
 import { OpenInButtons } from "../portal/work/hero";
 import { Button } from "../ui/button";
 import { Sheet } from "../ui/sheet";
-import { useShell } from "../ui/shell-context";
 import { toast } from "../ui/toast";
 import { factsLine } from "../works/page/facts";
 import { Overview } from "../works/page/overview";
@@ -141,15 +139,10 @@ export function WhatsHereStep({ next, ahead }: WelcomeStepProps) {
   const { rows } = useSuspenseQuery(
     getListMemberLibrarySuspenseQueryOptions({ sort: "added" }),
   ).data;
-  const app = useSuspenseQuery(myAccess()).data.rows[0]?.server.label;
-  const see = useShell() === "phone" ? "Tap one to see it." : "Click one to see it.";
   const { pick, sheet } = useWorkSheet({ requesting: false });
   return (
     <>
-      <StepHead
-        title="Here's what's ready to watch"
-        lead={app === undefined ? see : `${see} Open in ${app} to play it.`}
-      />
+      <StepHead title="Here's what's ready to watch" />
       <ul aria-label="Ready to watch" className={grid}>
         {rows.map((work) => {
           const key = keyOf(work.contentType, work.key);
@@ -159,6 +152,7 @@ export function WhatsHereStep({ next, ahead }: WelcomeStepProps) {
               work={work}
               place={placeOf(work.standing, key, index)}
               ctx={ctx}
+              amongReady
               link={
                 <Link
                   to="/portal/works/$contentType/$key"

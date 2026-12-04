@@ -2,7 +2,7 @@ import { useState } from "react";
 
 import type { RequestsMemberWork, RequestsOpenIn, WorksContentType } from "../../api/gen/model";
 import { type IsoDay, isoDay } from "../../format/days";
-import { useShellSlots } from "../../shell/page";
+import { OwnTitle } from "../../shell/page";
 import { posterArt, useArtworkField } from "../../ui/artwork";
 import { Button } from "../../ui/button";
 import { type HeroView, WorkHero, type WorkChip } from "../../ui/work";
@@ -68,7 +68,7 @@ export function OpenInButtons({ links }: { links: readonly RequestsOpenIn[] }) {
 }
 
 /** The day the page says the Work comes out, for a Pending answer. */
-export const outDayOf = ({ standing }: RequestsMemberWork): IsoDay | null =>
+const outDayOf = ({ standing }: RequestsMemberWork): IsoDay | null =>
   standing.unreleased && standing.releaseDay !== null ? isoDay(standing.releaseDay) : null;
 
 type Ask = ReturnType<typeof useAsk>;
@@ -93,11 +93,7 @@ function Lead({
     return <FollowButton id={action.id} look="primary" />;
   }
   if (action.kind === "following") {
-    return (
-      <Button look="primary" disabled>
-        Following
-      </Button>
-    );
+    return <FollowButton id={action.id} following />;
   }
   if (action.kind === "request-more") {
     return (
@@ -175,7 +171,6 @@ export function MemberHero({
 }) {
   const view = heroOf(work, type, useMemberContext());
   useArtworkField(view.art, false);
-  const titled = useShellSlots().heading.kind === "bar" ? null : 1;
   const asking = useAsk(work);
   const one = type.items === "one";
   const watch = work.openIn.length > 0;
@@ -196,8 +191,12 @@ export function MemberHero({
         )}
       </div>
       {closed !== null && <p className="text-body text-text">{closed}</p>}
-      {asking.answer !== null && <AnswerLine answer={asking.answer} openIn={work.openIn} />}
+      {asking.answer?.news === true && <AnswerLine answer={asking.answer} openIn={work.openIn} />}
     </div>
   );
-  return <WorkHero view={view} titleLevel={titled} chipsLabel="Ready to watch" actions={actions} />;
+  return (
+    <OwnTitle>
+      <WorkHero view={view} titleLevel={1} chipsLabel="Ready to watch" actions={actions} />
+    </OwnTitle>
+  );
 }
