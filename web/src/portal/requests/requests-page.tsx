@@ -18,42 +18,26 @@ const scopes = [
  * The views as links. The view the page opened on stays out of its own
  * link, so the router marks it current while the address names none.
  */
-function Views({
-  params,
-  asked,
-  onParams,
-}: {
-  params: RequestsParams;
-  asked: Asked;
-  onParams: (params: Asked) => void;
-}) {
+function Views({ params, asked }: { params: RequestsParams; asked: Asked }) {
   const { counts } = usePortalMine();
   return (
-    <div className="flex max-w-narrow items-start gap-3">
-      <div className="min-w-0 flex-1">
-        <PageTabs label="Views">
-          {requestViews.map(({ view, label, count }) => (
-            <Link
-              key={view}
-              to="/portal/requests"
-              search={{
-                ...asked,
-                view: asked.view === undefined && view === params.view ? undefined : view,
-              }}
-              className={pageTab}
-            >
-              {label}
-              {params.scope === "mine" && <SegmentCount count={counts[count]} />}
-            </Link>
-          ))}
-        </PageTabs>
-      </div>
-      <SortMenu
-        sort={params.sort}
-        onSort={(sort) => {
-          onParams({ sort });
-        }}
-      />
+    <div className="max-w-narrow">
+      <PageTabs label="Views">
+        {requestViews.map(({ view, label, count }) => (
+          <Link
+            key={view}
+            to="/portal/requests"
+            search={{
+              ...asked,
+              view: asked.view === undefined && view === params.view ? undefined : view,
+            }}
+            className={pageTab}
+          >
+            {label}
+            {params.scope === "mine" && <SegmentCount count={counts[count]} />}
+          </Link>
+        ))}
+      </PageTabs>
     </div>
   );
 }
@@ -73,18 +57,26 @@ export function RequestsPage({
 }) {
   const { counts } = usePortalMine();
   const controls = (
-    <Segmented
-      label="Whose Requests"
-      options={scopes}
-      value={params.scope}
-      onValueChange={(scope) => {
-        onParams({ scope });
-      }}
-    />
+    <div className="flex items-center justify-between gap-3">
+      <Segmented
+        label="Whose Requests"
+        options={scopes}
+        value={params.scope}
+        onValueChange={(scope) => {
+          onParams({ scope });
+        }}
+      />
+      <SortMenu
+        sort={params.sort}
+        onSort={(sort) => {
+          onParams({ sort });
+        }}
+      />
+    </div>
   );
   return (
     <Page beside={controls}>
-      <Views params={params} asked={asked} onParams={onParams} />
+      <Views params={params} asked={asked} />
       {params.scope === "mine" && counts.total === 0 ? (
         <NothingRequested />
       ) : (

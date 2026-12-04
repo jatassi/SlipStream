@@ -6,8 +6,8 @@ import { useShell } from "../../ui/shell-context";
 import { sorts } from "./lists";
 
 /**
- * The order of the rows, as a quiet menu. On desktop it names the order in
- * use; on a phone it is an icon, so the views keep the width.
+ * The order of the rows, as a quiet menu beside Mine and All. On desktop it
+ * names the order in use; on a phone it is an icon.
  */
 export function SortMenu({
   sort,
