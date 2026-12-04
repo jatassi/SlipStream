@@ -70,5 +70,6 @@ Steps:
 ## Gotchas
 
 - `tvdb-reject-pin` with `{}` rejects the PIN beside every key and ends their tokens, so run it after the key steps and expect the card's status to turn.
+- After `tvdb-reject-pin`, every Series lookup fails with `TVDB: refused the PIN`, a Library scan of the TV root among them. Save `e2e-tvdb-key` with an empty PIN to make TVDB answer again.
 - The field errors read the problem's `detail`, TVDB's words, and fall back to its title when a problem has no detail.
 - A fault rule with `slow-body=1GiB/s` changes nothing a test can see except that it fires, which is what counts the logins.
