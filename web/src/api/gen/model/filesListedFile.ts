@@ -9,7 +9,7 @@ import type { FilesMediaInfo } from "./filesMediaInfo.ts";
 import type { FilesVideoCodec } from "./filesVideoCodec.ts";
 
 export interface FilesListedFile {
-  /** Its adjustment, waiting, running, failed or canceled, or that the choices would change it; null otherwise */
+  /** The Conversion adjusting it, waiting, running, failed or canceled, or that its Target's After download choices would change it; null otherwise */
   adjust: ConversionsFileAdjust | null;
   /** What adjusting it by its Target's After download choices changed; null for a file SlipStream didn't adjust */
   adjusted: FilesAdjusted | null;

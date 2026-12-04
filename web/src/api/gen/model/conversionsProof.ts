@@ -42,7 +42,7 @@ export interface ConversionsProof {
    */
   speed: number;
   /**
-   * The adjustment it proves; null for a settings shape
+   * What it proves the Node can adjust: adjust for any file, adjust_dv7 for Dolby Vision Profile 7 to Profile 8.1; null for a settings shape
    * @nullable
    */
   step: ConversionsProofStep;

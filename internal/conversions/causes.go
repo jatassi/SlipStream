@@ -127,9 +127,9 @@ func causeWords(c Cause, n int, names map[role.NodeID]string, goals map[targets.
 	if c.Node != nil {
 		node = names[*c.Node]
 	}
-	them := "them"
+	them, their := "them", "their"
 	if n == 1 {
-		them = "it"
+		them, their = "it", "its"
 	}
 	step := encode.Step("")
 	if c.Key.Class == encode.ClassAny {
@@ -160,7 +160,7 @@ func causeWords(c Cause, n int, names map[role.NodeID]string, goals map[targets.
 	case encode.StepAdjust:
 		return "No Node can adjust files."
 	case encode.StepAdjustDV7:
-		return fmt.Sprintf("No Node can convert Dolby Vision Profile 7 in %s.", them)
+		return fmt.Sprintf("No Node can convert %s Dolby Vision Profile 7.", their)
 	}
 	return fmt.Sprintf("No Node with the Converting Role can convert %s.", them)
 }

@@ -218,7 +218,7 @@ type shape struct {
 }
 
 type proof struct {
-	Step     *string    `json:"step" enum:"adjust,adjust_dv7" doc:"The adjustment it proves; null for a settings shape"`
+	Step     *string    `json:"step" enum:"adjust,adjust_dv7" doc:"What it proves the Node can adjust: adjust for any file, adjust_dv7 for Dolby Vision Profile 7 to Profile 8.1; null for a settings shape"`
 	Shape    shape      `json:"shape" doc:"Zero for a step"`
 	Class    string     `json:"class" enum:"h264_8,hevc_8,hevc_10,av1_8,av1_10,hdr10,hlg,dv5,dv81,decode_sdr,decode_hdr10,any" doc:"any for a step"`
 	Path     string     `json:"path" enum:"hardware,hardware_opencl,processor,copy"`

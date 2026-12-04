@@ -34,7 +34,7 @@ func (c *Conversions) MoveUp(ctx context.Context, id ID) (ListRow, error) {
 		case errors.Is(err, storage.ErrNoRows):
 			return nil
 		case err != nil:
-			return fmt.Errorf("read the source's adjustment: %w", err)
+			return fmt.Errorf("read the Conversion adjusting the source: %w", err)
 		case a.ID == id || Stage(a.Stage) != StageQueued:
 			return nil
 		}

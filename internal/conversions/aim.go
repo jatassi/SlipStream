@@ -68,6 +68,10 @@ type aimWords struct {
 	// Failed is "The 720p mobile Conversion of Heat" or "Adjusting Heat's
 	// 2160p HDR file".
 	Failed string
+	// Verb is what another Node would do to it: "convert" or "adjust".
+	Verb string
+	// Run is each run fault's sentence.
+	Run map[Code]string
 	// Source is a source fault's sentence.
 	Source func(Code) string
 	// Kept follows a run fault's sentence, "" for none.
@@ -192,7 +196,7 @@ func (a making) learn(ctx context.Context, m *move, ran time.Duration) error {
 
 func (making) words(s Snapshot) aimWords {
 	of := fmt.Sprintf("The %s Conversion of %s", s.Target, s.Work)
-	return aimWords{Failed: of, Source: func(c Code) string { return of + " can't run. " + sourceWords[c](s.Target) }}
+	return aimWords{Failed: of, Verb: "convert", Run: runWords, Source: func(c Code) string { return of + " can't run. " + sourceWords[c](s.Target) }}
 }
 
 // adjusting is a Conversion that adjusts a downloaded file by t's
@@ -260,12 +264,12 @@ func (a adjusting) fix(ctx context.Context, m *move) error {
 	}
 	i := slices.IndexFunc(ds[m.row.Work], func(d files.Downloaded) bool { return d.File.ID == *m.row.SourceFile })
 	if i < 0 {
-		return errors.New("the adjustment's file isn't a downloaded file")
+		return errors.New("the file it adjusts isn't a downloaded file")
 	}
 	s := a.s
 	s.Original = ds[m.row.Work][i].Original
 	if err := m.q.SetSteps(ctx, db.SetStepsParams{Steps: ptr(jsonOf(s)), ID: m.row.ID}); err != nil {
-		return fmt.Errorf("fix the adjustment's steps: %w", err)
+		return fmt.Errorf("store the choices it adjusts by: %w", err)
 	}
 	m.row.Steps, m.row.Version = &s, s.Version
 	m.aimed = adjusting{t: a.t, s: s}
@@ -337,10 +341,22 @@ const keptWords = "The original stays in the library and still plays."
 
 func (adjusting) words(s Snapshot) aimWords {
 	of := "Adjusting " + s.Work + "'s " + s.Target + " file"
-	return aimWords{Failed: of, Kept: keptWords, Source: func(c Code) string {
+	return aimWords{Failed: of, Verb: "adjust", Run: adjustRunWords, Kept: keptWords, Source: func(c Code) string {
 		return of + " failed, because " + adjustWhy[c](s.Target) + ". " + keptWords +
 			" SlipStream adjusts it again once you retry or the file is replaced."
 	}}
+}
+
+var adjustRunWords = map[Code]string{
+	CodeEncoder:      "The audio encoder failed.",
+	CodeFilter:       "Mixing the added audio failed.",
+	CodeDevice:       "The GPU stopped responding.",
+	CodeCrash:        "ffmpeg, mkvmerge or dovi_tool stopped unexpectedly.",
+	CodeStalled:      "It stopped making progress.",
+	CodeShortOutput:  "The new file's length didn't match the original's.",
+	CodeStreams:      "The new file didn't have the tracks it should.",
+	CodeCopyFailed:   "Copying the file to the Node failed.",
+	CodeReturnFailed: "Copying the new file back to its library folder failed.",
 }
 
 var adjustWhy = map[Code]func(target string) string{

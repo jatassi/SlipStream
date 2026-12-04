@@ -85,7 +85,8 @@ func TestEveryCodeHasAClass(t *testing.T) {
 				continue
 			}
 			met = true
-			if words := failedWords(a.aim.words(s), c, rule.Class, []string{"Attic"}, ""); !strings.Contains(words, "Heat") || strings.Contains(words, "%!") || !strings.HasSuffix(words, ".") {
+			w := a.aim.words(s)
+			if words := failedWords(w, c, rule.Class, []string{"Attic"}, ""); rule.Class == RunClass && w.Run[c] == "" || !strings.Contains(words, "Heat") || strings.Contains(words, "%!") || !strings.HasSuffix(words, ".") {
 				t.Errorf("%s %s reads %q", a.aim.action(), c, words)
 			}
 		}

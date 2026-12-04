@@ -47,7 +47,7 @@ func (c *Conversions) adjustNow(ctx context.Context, tx *storage.Tx[storage.Libr
 	case err == nil:
 		return ID{}, ErrNotAdjustable
 	case !errors.Is(err, storage.ErrNoRows):
-		return ID{}, fmt.Errorf("read the file's adjustment: %w", err)
+		return ID{}, fmt.Errorf("read the Conversion adjusting the file: %w", err)
 	}
 	ds, err := c.cfg.Files.Downloaded(ctx, tx, works.Only([]works.WorkID{work}))
 	if err != nil {

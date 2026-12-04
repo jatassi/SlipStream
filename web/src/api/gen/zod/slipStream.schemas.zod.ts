@@ -1792,7 +1792,9 @@ export const ConversionsProof = zod.object({
   step: zod
     .union([zod.literal("adjust"), zod.literal("adjust_dv7"), zod.literal(null)])
     .nullable()
-    .describe("The adjustment it proves; null for a settings shape"),
+    .describe(
+      "What it proves the Node can adjust: adjust for any file, adjust_dv7 for Dolby Vision Profile 7 to Profile 8.1; null for a settings shape",
+    ),
 });
 
 export type ConversionsProof = zod.input<typeof ConversionsProof>;
@@ -4322,7 +4324,7 @@ export const FilesListedFile = zod.object({
   adjust: zod
     .union([ConversionsFileAdjust, zod.null()])
     .describe(
-      "Its adjustment, waiting, running, failed or canceled, or that the choices would change it; null otherwise",
+      "The Conversion adjusting it, waiting, running, failed or canceled, or that its Target's After download choices would change it; null otherwise",
     ),
   adjusted: zod
     .union([FilesAdjusted, zod.null()])
@@ -13204,7 +13206,7 @@ export const PlaybackOutcome = zod.object({
   plays: zod.int().min(1),
   suggestion: PlaybackSuggestion.exactOptional().describe("Absent unless kind is suggest"),
   target: PlaybackTargetRef.exactOptional().describe(
-    "Absent unless kind is existing, or steps: the Target whose After download would avoid them",
+    "Absent unless kind is existing, or steps: the Target whose After download choices would avoid them",
   ),
   version: PlaybackVersion.exactOptional().describe("Absent unless kind is version"),
   works: zod.array(PlaybackWorkLine).exactOptional().describe("Absent unless kind is existing"),

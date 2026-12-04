@@ -39,7 +39,7 @@ type ListedFile struct {
 	MadeFrom   api.Nullable[madeFrom]                  `json:"madeFrom" doc:"The file a Conversion made it from; null for a file no Conversion made"`
 	Grab       api.Nullable[fileGrab]                  `json:"grab" doc:"The Grab whose download it came from; null for a file no Grab brought"`
 	Adjusted   api.Nullable[adjusted]                  `json:"adjusted" doc:"What adjusting it by its Target's After download choices changed; null for a file SlipStream didn't adjust"`
-	Adjust     api.Nullable[conversionsapi.FileAdjust] `json:"adjust" doc:"Its adjustment, waiting, running, failed or canceled, or that the choices would change it; null otherwise"`
+	Adjust     api.Nullable[conversionsapi.FileAdjust] `json:"adjust" doc:"The Conversion adjusting it, waiting, running, failed or canceled, or that its Target's After download choices would change it; null otherwise"`
 }
 
 type adjusted struct {
