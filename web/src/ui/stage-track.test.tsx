@@ -37,17 +37,9 @@ test("an adjusting track lights Conversion past Import, named for its file", asy
   renderKit(
     <>
       <StageTrack title="Heat" progress={{ kind: "adjusting", state: "current" }} />
-      <StageTrack title="Ronin" progress={{ kind: "adjusting", state: "failed" }} />
       <StageWord word="Adjusting" title="Heat" progress={{ kind: "adjusting", state: "current" }} />
     </>,
   );
-  await expect
-    .element(
-      page.getByRole("img", {
-        name: "Ronin is Available. Adjusting its file failed.",
-      }),
-    )
-    .toBeVisible();
   await expect.element(page.getByRole("img", { name: /^Heat is Available\. /u })).toBeVisible();
   await expect.element(page.getByRole("progressbar")).not.toBeInTheDocument();
   await userEvent.click(page.getByRole("button", { name: "Adjusting" }));

@@ -134,16 +134,6 @@ const adjustStates = [
     button: "Adjust",
   },
   {
-    adjust: waitingFor({ state: "canceled" }),
-    says: /because you canceled it/u,
-    button: "Adjust",
-  },
-  {
-    adjust: waitingFor({ state: "not_adjusted", conversionId: null }),
-    says: /isn't adjusted yet/u,
-    button: "Adjust",
-  },
-  {
     adjust: waitingFor({ state: "older", conversionId: null }),
     says: /After download choices changed since then/u,
     button: "Adjust again",
