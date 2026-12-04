@@ -23,7 +23,7 @@ const (
 type Outcome struct {
 	Provider ID
 	Kind     OutcomeKind
-	// Until is when a Limited or Capped provider takes calls again.
+	// Until is when a Limited or Capped provider accepts requests again.
 	Until time.Time
 	// Words say what failed, in plain words.
 	Words string
