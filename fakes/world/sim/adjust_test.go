@@ -54,7 +54,8 @@ type adjustRow struct {
 		Name string `json:"name"`
 	} `json:"node"`
 	Wait *struct {
-		Code string `json:"code"`
+		Code  string `json:"code"`
+		Plays int    `json:"plays"`
 	} `json:"wait"`
 }
 
@@ -320,10 +321,15 @@ func TestAnAdjustmentLandsOnceItsOriginalIsFree(t *testing.T) {
 		})
 		stop := a.play(original)
 		conv.Release(heat)
+		var waiting adjustRow
 		a.await(work, "the adjustment waits for the play", func(rows []adjustRow) bool {
 			adj, ok := of(rows, "adjust", "2160p HDR")
+			waiting = adj
 			return ok && adj.Stage == "checking" && adj.waits() == "playing"
 		})
+		if waiting.Wait.Plays != 1 {
+			t.Errorf("the adjustment waits for %d plays, want 1", waiting.Wait.Plays)
+		}
 		stop()
 		a.await(work, "every Conversion done", func(rows []adjustRow) bool { return len(rows) == 0 })
 		cells := a.cells(work)
