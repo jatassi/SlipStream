@@ -40,14 +40,14 @@ function requestView(
           },
         }
       : row.state;
+  const asked = request.mine ? `Requested ${ago}` : `Requested by ${requester} · ${ago}`;
   return {
     key: request.id,
     title: request.label,
     art,
-    facts:
-      request.mine || state.kind !== "approved" ? facts : `${facts} · Requested by ${requester}`,
+    facts: request.mine || state.kind !== "approved" ? facts : `${facts} · ${asked}`,
     requester,
-    asked: request.mine ? `Requested ${ago}` : `Requested by ${requester} · ${ago}`,
+    asked,
     limit: row.limit,
     state,
   };
