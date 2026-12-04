@@ -9,10 +9,9 @@ description: >-
   Admin who also uses the portal, with a Webhook to
   http://192.168.1.20:8123/hook, a private address. Rae is turned off once
   the Requests are made. Ready to watch waits 10 minutes. The Controller
-  reaches Living room Plex, shown to Members, and lists its libraries again
-  a minute after each listing, so Open in finds a Work that just landed. Sam
-  signed in to Plex and accepted his share, and plex.tv also holds jo-plex,
-  an account no Member has signed in with. fake-tvdb lists The Lantern
+  reaches Living room Plex, shown to Members. Sam signed in to Plex and
+  accepted his share, and plex.tv also holds jo-plex, an account no Member
+  has signed in with. fake-tvdb lists The Lantern
   Keepers, running, with two specials and a third season out in 2099, and
   Harbor Nights, ended. fake-tmdb lists The Quiet Orchard, The Salt Road and
   Pine Hollow, released, Meadowlark, released with only rar-part Releases,
@@ -82,8 +81,6 @@ nodes:
 timings:
   node:
     stop_deadline: 15s
-  media_servers:
-    index_age: 1m
 request_settings:
   ready_wait: 10m
 tvdb:
