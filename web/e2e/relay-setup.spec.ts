@@ -29,8 +29,16 @@ async function nothingRelayed(world: World) {
 
 const current = (steps: Locator) => steps.locator('[aria-current="step"]');
 
-/** The red Needs a relay card's button opens the dialog. */
+/**
+ * The red Needs a relay card's button opens the dialog. The phone shell
+ * shows the card as a row whose sheet holds the button.
+ */
 async function openSetup(page: Page) {
+  if (test.info().project.name.endsWith("-phone")) {
+    const card = page.getByRole("button", { name: /^Needs a relay\s\S/u });
+    await expect(card).toBeVisible(settled);
+    await card.click();
+  }
   const setUp = page.getByRole("button", { name: "Set up a Relay Node", exact: true });
   await expect(setUp).toBeVisible(settled);
   await setUp.click();
