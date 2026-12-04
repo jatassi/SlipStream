@@ -57,7 +57,9 @@ export function NotificationSettingsPanel() {
         <NotificationSettings keys={[settingKeys.healthWait]} />
       </Tray>
       <Tray title="Delivery">
-        <NotificationSettings keys={[settingKeys.giveUpAfter, settingKeys.warnAfter, settingKeys.memberLocal]} />
+        <NotificationSettings
+          keys={[settingKeys.giveUpAfter, settingKeys.warnAfter, settingKeys.memberLocal]}
+        />
       </Tray>
     </>
   );

@@ -30,6 +30,7 @@ import (
 	"github.com/jatassi/slipstream/internal/nodes"
 	"github.com/jatassi/slipstream/internal/nodes/nodestest"
 	"github.com/jatassi/slipstream/internal/notifications"
+	"github.com/jatassi/slipstream/internal/notifications/internal/db"
 	"github.com/jatassi/slipstream/internal/notifications/providers"
 	"github.com/jatassi/slipstream/internal/role"
 	"github.com/jatassi/slipstream/internal/secret"
@@ -365,9 +366,10 @@ func (w *World) IdleMembers(n int) {
 	}
 	err := w.Lib.Write(w.t.Context(), func(ctx context.Context, tx *storage.Tx[storage.Library]) error {
 		for _, member := range members {
-			_, err := tx.ExecContext(ctx, `INSERT INTO notifications_connection
-				(id, name, provider, is_on, on_at, events, warnings, posters, settings, revision, created_at, owner_id)
-				VALUES (?, 'Idle', 'discord', 1, 0, '[0]', 0, 0, '{}', 1, 0, ?)`, storage.NewUUID(), member.UUID)
+			err := db.New(tx).InsertConnection(ctx, db.InsertConnectionParams{
+				ID: db.ConnectionID{UUID: storage.NewUUID()}, Name: "Idle", Provider: "discord", IsOn: true,
+				Events: "[0]", Settings: "{}", OwnerID: &member,
+			})
 			if err != nil {
 				return err
 			}

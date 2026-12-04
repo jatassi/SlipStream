@@ -12,11 +12,11 @@ import (
 
 // sinkAt is the Sink's address, which the World's Nodes count as public
 // through endpoints.notifying.public.
-var sinkAt = netip.MustParseAddrPort("192.0.2.80:80")
+var sinkAt = netip.AddrPortFrom(netip.MustParseAddr("192.0.2.80"), 80)
 
 // privateAt is the Sink's address on the home network, which a Member's
 // connection reaches only while the Admin allows the local network.
-var privateAt = netip.MustParseAddrPort("192.168.1.20:8123")
+var privateAt = netip.AddrPortFrom(netip.MustParseAddr("192.168.1.20"), 8123)
 
 // publicEnv is the setting that has a Node count sinkAt as public.
 var publicEnv = "SLIPSTREAM_ENDPOINTS_NOTIFYING_PUBLIC=" + netip.PrefixFrom(sinkAt.Addr(), sinkAt.Addr().BitLen()).String()

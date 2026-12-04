@@ -76,7 +76,9 @@ function RequestsSection() {
         </Link>
         <Details fields>
           <div className="mt-2 flex w-full flex-col gap-4">
-            <SettingGroup>{rows([keys.delayedAfter, keys.longestGap, keys.searches, keys.readyWait])}</SettingGroup>
+            <SettingGroup>
+              {rows([keys.delayedAfter, keys.longestGap, keys.searches, keys.readyWait])}
+            </SettingGroup>
           </div>
         </Details>
       </div>

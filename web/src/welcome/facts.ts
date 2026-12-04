@@ -60,5 +60,12 @@ export async function loadMemberFacts(queryClient: QueryClient): Promise<Welcome
     ensureQuery(queryClient, getListMyConnectionsSuspenseQueryOptions()),
     platformAuthenticator(),
   ]);
-  return memberFacts(member, access, library, mine, passkeySupport(status.passkeys).available, platform);
+  return memberFacts(
+    member,
+    access,
+    library,
+    mine,
+    passkeySupport(status.passkeys).available,
+    platform,
+  );
 }
