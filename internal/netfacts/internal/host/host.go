@@ -13,14 +13,25 @@ import (
 	"github.com/jatassi/slipstream/internal/netmodel"
 )
 
-// Interfaces is every interface that is up, with its addresses. Their
-// class is the caller's, under its Rules.
+// Flags is what this OS says of one IPv6 address. An address no reader
+// lists keeps every flag Unknown.
+type Flags struct {
+	Temporary, Deprecated netmodel.Tri
+	CLAT                  bool
+}
+
+// Interfaces is every interface that is up, with its addresses and their
+// flags. Their class is the caller's, under its Rules.
 func Interfaces(context.Context) ([]netmodel.Iface, error) {
 	ifs, err := net.Interfaces()
 	if err != nil {
 		return nil, fmt.Errorf("read the network interfaces: %w", err)
 	}
 	tunnel, err := tunnels()
+	if err != nil {
+		return nil, err
+	}
+	flags, err := addrFlags()
 	if err != nil {
 		return nil, err
 	}
@@ -41,7 +52,11 @@ func Interfaces(context.Context) ([]netmodel.Iface, error) {
 			}
 			addr, _ := netip.AddrFromSlice(n.IP)
 			bits, _ := n.Mask.Size()
-			iface.Addrs = append(iface.Addrs, netmodel.IfaceAddr{Prefix: netip.PrefixFrom(addr.Unmap(), bits)})
+			f := flags[addr.Unmap()]
+			iface.Addrs = append(iface.Addrs, netmodel.IfaceAddr{
+				Prefix:    netip.PrefixFrom(addr.Unmap(), bits),
+				Temporary: f.Temporary, Deprecated: f.Deprecated, CLAT: f.CLAT,
+			})
 		}
 		out = append(out, iface)
 	}
@@ -97,4 +112,12 @@ func listenersOn(ports []uint16, socks []socket) []netmodel.Listener {
 		out = append(out, listenerOn(p, socks))
 	}
 	return out
+}
+
+// known is Yes or No, for a flag a reader read.
+func known(b bool) netmodel.Tri {
+	if b {
+		return netmodel.Yes
+	}
+	return netmodel.No
 }

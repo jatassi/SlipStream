@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net"
 	"net/netip"
+	"strconv"
 	"strings"
 	"unsafe"
 
@@ -116,6 +117,54 @@ func Route(_ context.Context, local netip.Addr) (string, netip.Addr, error) {
 		return windows.UTF16PtrToString(a.FriendlyName), netip.Addr{}, nil
 	}
 	return "", netip.Addr{}, nil
+}
+
+// addrFlags is each IPv6 address's flags from the adapters' unicast rows.
+func addrFlags() (map[netip.Addr]Flags, error) {
+	adapters, err := adapterAddresses()
+	if err != nil {
+		return nil, err
+	}
+	out := map[netip.Addr]Flags{}
+	for _, a := range adapters {
+		for u := a.FirstUnicastAddress; u != nil; u = u.Next {
+			if addr, ok := netip.AddrFromSlice(u.Address.IP()); ok && addr.Is6() {
+				out[addr] = flagsOf(u)
+			}
+		}
+	}
+	return out, nil
+}
+
+// flagsOf reads a temporary address as one with a random suffix on a /128
+// on-link prefix: a randomized stable address has a random suffix too, but
+// on its /64. Any DAD state but Preferred is Deprecated.
+func flagsOf(u *windows.IpAdapterUnicastAddress) Flags {
+	return Flags{
+		Temporary:  known(u.SuffixOrigin == windows.IpSuffixOriginRandom && u.OnLinkPrefixLength == 128),
+		Deprecated: known(u.DadState != windows.IpDadStatePreferred),
+	}
+}
+
+// Router6 is the first IPv6 gateway of any adapter, zoned to that
+// adapter's IPv6 index.
+func Router6(context.Context) (netip.Addr, error) {
+	adapters, err := adapterAddresses()
+	if err != nil {
+		return netip.Addr{}, err
+	}
+	return gateway6(adapters), nil
+}
+
+func gateway6(adapters []*windows.IpAdapterAddresses) netip.Addr {
+	for _, a := range adapters {
+		for g := a.FirstGatewayAddress; g != nil; g = g.Next {
+			if gw, ok := netip.AddrFromSlice(g.Address.IP()); ok && gw.Is6() && !gw.IsUnspecified() {
+				return gw.WithZone(strconv.Itoa(int(a.Ipv6IfIndex)))
+			}
+		}
+	}
+	return netip.Addr{}
 }
 
 func holds(a *windows.IpAdapterAddresses, local netip.Addr) bool {

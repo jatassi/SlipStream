@@ -28,3 +28,9 @@ func Sockets(context.Context, []uint16) ([]netmodel.Listener, error) { return ni
 func Firewall(_ context.Context, _ string, asks []netmodel.Rule) ([]netmodel.Rule, error) {
 	return asks, nil
 }
+
+// addrFlags isn't read on this OS, so every flag reads Unknown.
+func addrFlags() (map[netip.Addr]Flags, error) { return nil, nil }
+
+// Router6 isn't read on this OS.
+func Router6(context.Context) (netip.Addr, error) { return netip.Addr{}, nil }
