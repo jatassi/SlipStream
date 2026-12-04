@@ -82,6 +82,28 @@ const Targets = z.object({
   ),
 });
 
+const TrashStatus = z.object({ checkedAt: z.string().nullable() });
+
+// Continue runs the check, which downloads TRaSH Guides.
+async function checkedOnContinue(page: Page): Promise<void> {
+  await expect
+    .poll(async () => TrashStatus.parse((await call(page, "GET", "/api/v1/trash-guides")).body), {
+      message: "Continue ran the check, which downloaded TRaSH Guides",
+      timeout: 30_000,
+    })
+    .toMatchObject({ checkedAt: expect.any(String) });
+}
+
+// Check now starts once the check Continue started is done.
+async function checkNow(page: Page): Promise<void> {
+  await expect
+    .poll(async () => (await call(page, "POST", "/api/v1/trash-guides/check")).status, {
+      message: "Check now starts",
+      timeout: 30_000,
+    })
+    .toBe(202);
+}
+
 const Formats = z.object({ formats: z.array(z.object({ id: z.string(), name: z.string() })) });
 
 // HD Bluray Tier 01 scores 1800 in TRaSH Guides' snapshot A and 1850 in B.
@@ -131,12 +153,20 @@ test("an Admin starts from TRaSH Guides in first setup and resolves a Conflict i
   await expect(grabs.getByRole("listitem", { name: "Movies" })).toContainText("Edit 1080p");
   await expect(grabs.getByRole("listitem", { name: "TV" })).toContainText("Edit WEB-1080p");
 
+  await checkedOnContinue(page);
   await editTierScore(page, "1080p");
-  await world.fw.cue("trash-next", {});
-  const check = await call(page, "POST", "/api/v1/trash-guides/check");
-  expect(check.status, "the check runs").toBeLessThan(300);
+  const finished = await call(page, "POST", "/api/v1/first-run/finish");
+  expect(finished.status, "first setup is finished").toBe(204);
 
-  await page.goto("/settings/trash-guides");
+  await world.fw.cue("trash-next", {});
+  await checkNow(page);
+
+  await page.goto("/");
+  const waiting = page
+    .getByRole("region", { name: "Needs you" })
+    .getByRole("link", { name: /changes? from TRaSH Guides needs? your review\./u });
+  await expect(waiting).toBeVisible({ timeout: 30_000 });
+  await waiting.click();
   await expect(page.getByText(/changes? from TRaSH Guides needs? your review\./u)).toBeVisible();
   await page.getByRole("button", { name: "Review the changes" }).click();
   const sheet = page.getByRole("dialog", { name: "Changes from TRaSH Guides" });
