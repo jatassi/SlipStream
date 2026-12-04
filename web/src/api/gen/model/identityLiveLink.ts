@@ -10,6 +10,8 @@ export interface IdentityLiveLink {
   expiresAt: string;
   /** Signup links only: Works ready to watch by Content Type */
   library?: IdentityLibraryCount[];
+  /** Mail is set up, so Joining offers the email row */
+  mail: boolean;
   /** Signup links only: the Media Servers the link offers that are still shown to Members. Absent on Reset and email links */
   mediaServers?: IdentityOfferedServer[];
   /** Signup links only: up to 16 poster image paths, newest first */

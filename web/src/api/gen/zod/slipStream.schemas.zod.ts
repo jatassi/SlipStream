@@ -7362,6 +7362,11 @@ export const HistoryChanged = zod.object({});
 export type HistoryChanged = zod.input<typeof HistoryChanged>;
 export type HistoryChangedOutput = zod.output<typeof HistoryChanged>;
 
+export const HistoryCleared = zod.object({});
+
+export type HistoryCleared = zod.input<typeof HistoryCleared>;
+export type HistoryClearedOutput = zod.output<typeof HistoryCleared>;
+
 export const HistoryFile = zod.object({
   items: zod.array(zod.string()).describe("Such as Episode 1"),
   placedBy: zod
@@ -8056,6 +8061,7 @@ export const IdentityLiveLink = zod.object({
     .array(IdentityLibraryCount)
     .exactOptional()
     .describe("Signup links only: Works ready to watch by Content Type"),
+  mail: zod.boolean().describe("Mail is set up, so Joining offers the email row"),
   mediaServers: zod
     .array(IdentityOfferedServer)
     .exactOptional()
@@ -12871,6 +12877,137 @@ export const NotificationsField = zod.object({
 export type NotificationsField = zod.input<typeof NotificationsField>;
 export type NotificationsFieldOutput = zod.output<typeof NotificationsField>;
 
+export const NotificationsMemberSwitch = zod.object({
+  kind: zod.string(),
+  label: zod.string(),
+  on: zod.boolean().describe("On for a new Email and a new connection"),
+});
+
+export type NotificationsMemberSwitch = zod.input<typeof NotificationsMemberSwitch>;
+export type NotificationsMemberSwitchOutput = zod.output<typeof NotificationsMemberSwitch>;
+
+export const NotificationsMyConnection = zod.object({
+  events: zod.array(zod.string()).describe("The switches it has on"),
+  id: zod.uuid(),
+  name: zod.string(),
+  on: zod.boolean(),
+  provider: zod.string(),
+  sealed: zod
+    .array(zod.string())
+    .describe("The secret fields that have a value. Secrets are never returned"),
+  shown: zod
+    .record(zod.string(), zod.string())
+    .describe("A part of a secret value that is safe to show, such as a webhook URL's host"),
+  status: NotificationsStatus,
+  values: zod
+    .record(zod.string(), zod.unknown())
+    .describe("The provider's settings that aren't secret"),
+});
+
+export type NotificationsMyConnection = zod.input<typeof NotificationsMyConnection>;
+export type NotificationsMyConnectionOutput = zod.output<typeof NotificationsMyConnection>;
+
+export const NotificationsMyEmail = zod.object({
+  events: zod.array(zod.string()).describe("The switches it has on"),
+  status: NotificationsStatus,
+});
+
+export type NotificationsMyEmail = zod.input<typeof NotificationsMyEmail>;
+export type NotificationsMyEmailOutput = zod.output<typeof NotificationsMyEmail>;
+
+export const NotificationsMine = zod.object({
+  connections: zod.array(NotificationsMyConnection).describe("By name"),
+  email: NotificationsMyEmail,
+  mailSetUp: zod.boolean(),
+  switches: zod.array(NotificationsMemberSwitch).describe("In the order Your Account shows them"),
+});
+
+export type NotificationsMine = zod.input<typeof NotificationsMine>;
+export type NotificationsMineOutput = zod.output<typeof NotificationsMine>;
+
+export const NotificationsMyChanged = zod.object({
+  connections: zod.boolean(),
+  feed: zod.boolean(),
+});
+
+export type NotificationsMyChanged = zod.input<typeof NotificationsMyChanged>;
+export type NotificationsMyChangedOutput = zod.output<typeof NotificationsMyChanged>;
+
+export const notificationsMyDraftBodyNameMax = 100;
+
+export const NotificationsMyDraftBody = zod.object({
+  events: zod
+    .array(zod.string())
+    .nullish()
+    .describe("Switches; left out, every switch that starts on"),
+  name: zod.string().max(notificationsMyDraftBodyNameMax),
+  on: zod.boolean().exactOptional(),
+  provider: zod.string().describe("One of the ids listMyNotificationProviders lists"),
+  secrets: zod
+    .record(zod.string(), zod.string())
+    .exactOptional()
+    .describe("The secret settings by key. Write-only"),
+  values: zod
+    .record(zod.string(), zod.unknown())
+    .exactOptional()
+    .describe("The provider's settings that aren't secret, by key"),
+});
+
+export type NotificationsMyDraftBody = zod.input<typeof NotificationsMyDraftBody>;
+export type NotificationsMyDraftBodyOutput = zod.output<typeof NotificationsMyDraftBody>;
+
+export const NotificationsMyEditBody = zod.object({
+  events: zod.array(zod.string()).nullish().describe("Switches"),
+  name: zod.string().nullish(),
+  on: zod.boolean().nullish(),
+  secrets: zod
+    .record(zod.string(), zod.string().nullable())
+    .exactOptional()
+    .describe(
+      "A secret to replace. Left out or empty keeps it; null removes an optional one. Write-only",
+    ),
+  values: zod
+    .record(zod.string(), zod.unknown())
+    .exactOptional()
+    .describe("Settings to change, by key; the others keep their values"),
+});
+
+export type NotificationsMyEditBody = zod.input<typeof NotificationsMyEditBody>;
+export type NotificationsMyEditBodyOutput = zod.output<typeof NotificationsMyEditBody>;
+
+export const NotificationsMyEmailBody = zod.object({
+  events: zod.array(zod.string()).describe("The switches to turn on"),
+});
+
+export type NotificationsMyEmailBody = zod.input<typeof NotificationsMyEmailBody>;
+export type NotificationsMyEmailBodyOutput = zod.output<typeof NotificationsMyEmailBody>;
+
+export const NotificationsMyRow = zod.object({
+  at: zod.iso.datetime({ offset: true }),
+  event: zod.string(),
+  line: zod.string().describe("The message's first line; empty for none"),
+  link: zod
+    .string()
+    .nullable()
+    .describe("The portal path the row opens; null when its Work is gone"),
+  seq: zod.int(),
+  title: zod.string(),
+  unread: zod.boolean(),
+});
+
+export type NotificationsMyRow = zod.input<typeof NotificationsMyRow>;
+export type NotificationsMyRowOutput = zod.output<typeof NotificationsMyRow>;
+
+export const NotificationsMyFeed = zod.object({
+  before: zod.int().nullable().describe("The cursor for the next page; null at the end"),
+  keptFor: zod.int().describe("How long History keeps entries, in seconds"),
+  rows: zod.array(NotificationsMyRow).describe("Newest first"),
+  unread: zod.int().describe("How many rows are unread, at most 100"),
+});
+
+export type NotificationsMyFeed = zod.input<typeof NotificationsMyFeed>;
+export type NotificationsMyFeedOutput = zod.output<typeof NotificationsMyFeed>;
+
 export const NotificationsProvider = zod.object({
   fields: zod.array(NotificationsField).describe("In the order the sheet shows them"),
   id: zod.string(),
@@ -15754,10 +15891,7 @@ export type SearchSettingsInputBodyOutput = zod.output<typeof SearchSettingsInpu
 export const seenInputBodyThroughMin = 0;
 
 export const SeenInputBody = zod.object({
-  through: zod
-    .int()
-    .min(seenInputBodyThroughMin)
-    .describe("The seq of the newest row the Admin has seen"),
+  through: zod.int().min(seenInputBodyThroughMin).describe("The seq of the newest row seen"),
 });
 
 export type SeenInputBody = zod.input<typeof SeenInputBody>;
@@ -20530,6 +20664,14 @@ export const LiveEventHistoryChanged = zod.object({
 export type LiveEventHistoryChanged = zod.input<typeof LiveEventHistoryChanged>;
 export type LiveEventHistoryChangedOutput = zod.output<typeof LiveEventHistoryChanged>;
 
+export const LiveEventHistoryCleared = zod.object({
+  event: zod.enum(["history.cleared"]),
+  data: HistoryCleared,
+});
+
+export type LiveEventHistoryCleared = zod.input<typeof LiveEventHistoryCleared>;
+export type LiveEventHistoryClearedOutput = zod.output<typeof LiveEventHistoryCleared>;
+
 export const LiveEventHomeSettingsChanged = zod.object({
   event: zod.enum(["home.settings-changed"]),
   data: HomeSettingsChanged,
@@ -20820,6 +20962,16 @@ export const LiveEventNotificationsChanged = zod.object({
 export type LiveEventNotificationsChanged = zod.input<typeof LiveEventNotificationsChanged>;
 export type LiveEventNotificationsChangedOutput = zod.output<typeof LiveEventNotificationsChanged>;
 
+export const LiveEventNotificationsMyChanged = zod.object({
+  event: zod.enum(["notifications.my-changed"]),
+  data: NotificationsMyChanged,
+});
+
+export type LiveEventNotificationsMyChanged = zod.input<typeof LiveEventNotificationsMyChanged>;
+export type LiveEventNotificationsMyChangedOutput = zod.output<
+  typeof LiveEventNotificationsMyChanged
+>;
+
 export const LiveEventNotificationsSeen = zod.object({
   event: zod.enum(["notifications.seen"]),
   data: NotificationsSeen,
@@ -21044,6 +21196,7 @@ export const LiveEvent = zod.discriminatedUnion("event", [
   LiveEventGrabsSearchChanged,
   LiveEventHealthChanged,
   LiveEventHistoryChanged,
+  LiveEventHistoryCleared,
   LiveEventHomeSettingsChanged,
   LiveEventIdentityAccountsChanged,
   LiveEventIdentityAddressChanged,
@@ -21076,6 +21229,7 @@ export const LiveEvent = zod.discriminatedUnion("event", [
   LiveEventNodesFenced,
   LiveEventNodesTraffic,
   LiveEventNotificationsChanged,
+  LiveEventNotificationsMyChanged,
   LiveEventNotificationsSeen,
   LiveEventReachabilityChanged,
   LiveEventReconcilingChanged,

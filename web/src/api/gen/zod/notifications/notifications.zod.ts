@@ -9,12 +9,116 @@ import {
   NotificationsDraftBody,
   NotificationsEditBody,
   NotificationsFeed,
+  NotificationsMine,
+  NotificationsMyConnection,
+  NotificationsMyDraftBody,
+  NotificationsMyEditBody,
+  NotificationsMyEmail,
+  NotificationsMyEmailBody,
+  NotificationsMyFeed,
   NotificationsTestPassed,
   ProvidersOutputBody,
   SeenInputBody,
   SettingsInputBody,
   SettingsOutputBody,
 } from "../slipStream.schemas.zod.ts";
+
+/**
+ * @summary List your notifications, newest first, with how many are unread
+ */
+export const listMyNotificationsQueryBeforeMin = 0;
+
+export const listMyNotificationsQueryLimitDefault = 30;
+export const listMyNotificationsQueryLimitMax = 100;
+
+export const ListMyNotificationsQueryParams = zod.object({
+  before: zod
+    .int()
+    .min(listMyNotificationsQueryBeforeMin)
+    .exactOptional()
+    .describe("The before of the previous page; left out for the newest"),
+  limit: zod
+    .int()
+    .min(1)
+    .max(listMyNotificationsQueryLimitMax)
+    .default(listMyNotificationsQueryLimitDefault),
+});
+
+export const ListMyNotificationsResponse = NotificationsMyFeed;
+
+/**
+ * @summary List your Email and your connections, each with whether it is sending, and the switches they can have on
+ */
+export const ListMyConnectionsResponse = NotificationsMine;
+
+/**
+ * @summary Add a connection of yours
+ */
+export const CreateMyConnectionBody = NotificationsMyDraftBody;
+
+export const CreateMyConnectionResponse = NotificationsMyConnection;
+
+/**
+ * @summary Send a Test message to a connection of yours that isn't saved yet
+ */
+export const TestMyConnectionDraftBody = NotificationsMyDraftBody;
+
+export const TestMyConnectionDraftResponse = NotificationsTestPassed;
+
+/**
+ * @summary Delete a connection of yours, whose waiting messages aren't sent
+ */
+export const DeleteMyConnectionParams = zod.object({
+  id: zod.uuid(),
+});
+
+export const DeleteMyConnectionResponse = zod.void();
+
+/**
+ * @summary Change a connection of yours, which also sends the messages it held while paused
+ */
+export const EditMyConnectionParams = zod.object({
+  id: zod.uuid(),
+});
+
+export const EditMyConnectionBody = NotificationsMyEditBody;
+
+export const EditMyConnectionResponse = NotificationsMyConnection;
+
+/**
+ * @summary Send a Test message to a connection of yours, with any unsaved edits applied
+ */
+export const TestMyConnectionParams = zod.object({
+  id: zod.uuid(),
+});
+
+export const TestMyConnectionBody = NotificationsMyEditBody;
+
+export const TestMyConnectionResponse = NotificationsTestPassed;
+
+/**
+ * @summary Choose what your Email gets
+ */
+export const EditMyEmailBody = NotificationsMyEmailBody;
+
+export const EditMyEmailResponse = NotificationsMyEmail;
+
+/**
+ * @summary Send a Test message to your email address
+ */
+export const TestMyEmailResponse = NotificationsTestPassed;
+
+/**
+ * @summary List the providers you can add a connection for, each with its fields
+ */
+export const ListMyNotificationProvidersResponse = ProvidersOutputBody;
+
+/**
+ * @summary Mark your notifications up to through as read
+ */
+export const MarkMyNotificationsSeenBody = SeenInputBody;
+
+export const MarkMyNotificationsSeenResponse = zod.void();
 
 /**
  * @summary Get the events the bell shows
