@@ -226,9 +226,7 @@ func (in *familyIn) pinholes() []Pinhole {
 // origin holds, its internal form under NPTv6.
 func (in *familyIn) pinholeFor(a netip.Addr) (Pinhole, bool) {
 	nf := in.o.facts
-	if i, ok := nf.Internal6(a); ok && nf.Class6 == netmodel.NPTv6 {
-		a = i
-	}
+	a = in.held6(a)
 	ia, ok := nf.Flags(a)
 	k := in.f.Rules.Of(a)
 	switch {
@@ -489,8 +487,8 @@ func (in *familyIn) hopFacts() []placedFact {
 	if in.pl.OriginLabel == Reaching && in.required() {
 		add(OriginHop, FactClassFromReaching, Params{Node: in.o.node, Program: in.subject()})
 	}
-	if fam != netmodel.IPv4 {
-		return out
+	if fam == netmodel.IPv6 {
+		return append(out, in.serverFacts6()...)
 	}
 	if in.f.Churn[in.o.node] {
 		add(OriginHop, FactAddressChurn, Params{Node: in.o.node})
@@ -511,6 +509,21 @@ func (in *familyIn) hopFacts() []placedFact {
 		add(OriginHop, FactMappingPermanent, Params{Node: in.o.node})
 	}
 	return out
+}
+
+// serverFacts6 are the Media Server's own IPv6 facts: Plex accepting
+// IPv6 on its own port whatever the AAAA's URL names (PM-5364), and
+// another server's IPv6 setting off.
+func (in *familyIn) serverFacts6() []placedFact {
+	fam := netmodel.IPv6
+	switch {
+	case in.server == nil:
+	case in.plex() && in.direct() && in.route.Port == in.publicPort && in.publicPort != in.exposure.Local:
+		return []placedFact{{MediaServerHop, Fact{ID: FactPlexIPv6Port, Family: &fam, Params: Params{Node: in.o.node, Port: in.exposure.Local}}}}
+	case !in.plex() && in.server.IPv6 == netmodel.No:
+		return []placedFact{{MediaServerHop, Fact{ID: FactServerIPv6Off, Family: &fam, Params: Params{Node: in.o.node, Program: in.subject()}}}}
+	}
+	return nil
 }
 
 type placedFact struct {

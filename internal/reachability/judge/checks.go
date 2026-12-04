@@ -300,6 +300,9 @@ var rowBind = row{ID: CheckOriginBind, Hop: OriginHop, Applies: notReaching, Loc
 		case l.Family(in.fam) == netmodel.Unknown:
 			o.Result, o.Points, o.Fix = NotTested, Fixable, fix(FixBindUnknown, p)
 		case l.Family(in.fam) == netmodel.No:
+			if in.fam == netmodel.IPv6 && in.plex() && in.ours() {
+				p.Reason = "plex"
+			}
 			o.Result, o.Points, o.Fix = Fails, Fixable, fix(FixBindFamily, p)
 		}
 		return o
@@ -552,6 +555,68 @@ var rowIdentity = row{ID: CheckIdentity, Hop: OriginHop, Applies: named,
 		return passes()
 	}}
 
+// rowPlexIPv6 reads the IPv6 addresses Plex publishes on plex.tv. With
+// IPv6 required and a public URL that is an IPv6 literal, players need a
+// Global one, since a name is dns.aaaa's; and none may be an address that
+// changes.
+var rowPlexIPv6 = row{ID: CheckPlexIPv6, Hop: MediaServerHop, Only: ptr(netmodel.IPv6),
+	Applies: func(in *familyIn) bool {
+		if !in.plex() || !in.direct() {
+			return false
+		}
+		_, why := in.plexChanging()
+		return why != "" || in.unpublished6()
+	},
+	Eval: func(in *familyIn) outcome {
+		p := Params{Node: in.o.node, Program: in.subject()}
+		if c, why := in.plexChanging(); why != "" {
+			p.Addr, p.Port, p.Want, p.Reason = c.Addr, c.Port, in.stable6(), why
+			return fails(Fixable, fix(FixPlexTemporary, p))
+		}
+		switch {
+		case in.server.IPv6 == netmodel.No:
+			return fails(Fixable, fix(FixPlexIPv6Off, p))
+		case in.server.PlexPass == netmodel.No:
+			return fails(Fixable, fix(FixPlexPass, p))
+		}
+		p.URL = in.exposure.Public.String()
+		return fails(Fixable, fix(FixPlexNoIPv6, p))
+	}}
+
+// unpublished6 is required IPv6 on a public URL that is an IPv6 literal,
+// with no Global IPv6 connection on plex.tv to connect to.
+func (in *familyIn) unpublished6() bool {
+	published, _ := published6(in.f)
+	return in.required() && in.exposure.Public != nil && !hostIsName(in.exposure) && len(published) == 0
+}
+
+// plexChanging is the first IPv6 connection Plex publishes at an address
+// the origin holds as temporary or deprecated, and which of the two.
+func (in *familyIn) plexChanging() (c Connection, why string) {
+	published, _ := published6(in.f)
+	for _, c = range in.server.Published {
+		if !slices.Contains(published, c.Addr) {
+			continue
+		}
+		switch ia, _ := in.o.facts.Flags(in.held6(c.Addr)); {
+		case ia.Temporary == netmodel.Yes:
+			return c, "temporary"
+		case ia.Deprecated == netmodel.Yes:
+			return c, "deprecated"
+		}
+	}
+	return Connection{}, ""
+}
+
+// held6 is the address the origin holds for a, its internal form under
+// NPTv6.
+func (in *familyIn) held6(a netip.Addr) netip.Addr {
+	if i, ok := in.o.facts.Internal6(a); ok && in.o.facts.Class6 == netmodel.NPTv6 {
+		return i
+	}
+	return a
+}
+
 // forwarding is a relayed route whose Relay Node reports, with a forward
 // for the Exposure.
 func forwarding(in *familyIn) bool {
@@ -671,7 +736,7 @@ var rowPlexAllowed = row{ID: CheckPlexAllowed, Hop: MediaServerHop,
 
 var familyRows = []row{
 	rowDNSA, rowDNSAAAA, rowBind, rowFirewall, rowClass, rowClass6, rowPinhole, rowConnect, rowConnectBack, rowTLS, rowIdentity,
-	rowRelayListen, rowRelayClient,
+	rowPlexIPv6, rowRelayListen, rowRelayClient,
 }
 
 // exposureRows have no family and point for the Exposure directly.

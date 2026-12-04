@@ -475,6 +475,24 @@ func (b *B) Flags(addr string, temporary, deprecated netmodel.Tri) *B {
 	})
 }
 
+// ServerIPv6 sets the Media Server's own IPv6 setting.
+func (b *B) ServerIPv6(t netmodel.Tri) *B {
+	b.f.Server.IPv6 = t
+	return b
+}
+
+// PlexPass sets whether Plex's account has Plex Pass.
+func (b *B) PlexPass(t netmodel.Tri) *B {
+	b.f.Server.PlexPass = t
+	return b
+}
+
+// Jellyfin makes the Media Server Jellyfin.
+func (b *B) Jellyfin() *B {
+	b.f.Server.Kind, b.f.Server.Name, b.f.Server.Mapping = "jellyfin", "Jellyfin", nil
+	return b
+}
+
 // PlexMapping sets Plex's own mapping state at the home's address.
 func (b *B) PlexMapping(state string, pending bool) *B {
 	b.f.Server.Mapping = &judge.PlexMapping{State: state, Pending: pending, Public: netip.AddrPortFrom(HomeWAN, b.f.Exposure.PublicPort())}

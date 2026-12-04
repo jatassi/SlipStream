@@ -64,6 +64,13 @@ func IPv6() *B {
 		Resolves("203.0.113.9", "2001:db8:1::20")
 }
 
+// Literal6 is IPv6 with Plex's public URL on atlas's IPv6 address.
+func Literal6() *B {
+	return base(literal6URL).Class(netmodel.Open).V6("2001:db8:1::20/64").Outside()
+}
+
+const literal6URL = "http://[2001:db8:1::20]:32400"
+
 // OpenUI is remote-open for the UI and portal at https://slipstream.open.localhost.
 func OpenUI() *B {
 	return Open().UI("https://slipstream.open.localhost")
@@ -159,6 +166,9 @@ type Want struct {
 	// Pinholes is the route's pinhole wants, asserted on the rows that
 	// name them.
 	Pinholes []judge.Pinhole
+	// CutOff is who can't connect while IPv6 is enough, asserted on the
+	// rows that name it.
+	CutOff []judge.FactID
 }
 
 type Row struct {
@@ -265,7 +275,7 @@ func Rows() []Row {
 		row("CGNAT", CGNAT().Tested(v4, Closed),
 			setUp(failing(judge.NeedsRelay, true, judge.CheckOutsideConnect, v4, judge.FixCGNAT, judge.Params{Node: Atlas, Program: "Plex"}, judge.FactPlexRelayQuality))),
 		row("CGNAT with IPv6 that works", CGNAT().V6("2001:db8:1::20/64").Resolves("203.0.113.50", "2001:db8:1::20").Tested(v6, Passed),
-			failing(judge.NeedsRelay, false, judge.CheckOriginClass, v4, judge.FixCGNAT, judge.Params{Node: Atlas, Program: "Plex"}, judge.FactIPv6ViewersDirect)),
+			failing(judge.NeedsRelay, false, judge.CheckOriginClass, v4, judge.FixCGNAT, judge.Params{Node: Atlas, Program: "Plex"}, judge.FactIPv6EnoughOffer)),
 		row("double NAT", DoubleNAT(),
 			failing(judge.Fixable, false, judge.CheckOriginClass, v4, judge.FixDoubleNAT, judge.Params{Node: Atlas, Port: 32400, Addr: ip("192.168.0.5")})),
 		row("double NAT whose outer router forwards", DoubleNAT().Tested(v4, Passed), reachable),
@@ -294,7 +304,7 @@ func Rows() []Row {
 				judge.Params{Node: Atlas, Program: "Plex Media Server", Port: 32400, Family: &v4})),
 		row("Plex listens on IPv4 only", IPv6().ServerListens(netmodel.Yes, netmodel.No).Tested(v4, Passed).Tested(v6, Closed),
 			failing(judge.Fixable, true, judge.CheckOutsideConnect, v6, judge.FixBindFamily,
-				judge.Params{Node: Atlas, Program: "Plex Media Server", Port: 32400, Family: &v6})),
+				judge.Params{Node: Atlas, Program: "Plex Media Server", Port: 32400, Family: &v6, Reason: "plex"})),
 		row("the firewall blocks IPv6 only", IPv6().FirewallFor(v6, netmodel.Blocks).Tested(v4, Passed).Tested(v6, Closed),
 			failing(judge.Fixable, true, judge.CheckOutsideConnect, v6, judge.FixFirewall, firewall(v6))),
 		row("closed with nothing local to blame", Open().Tested(v4, Closed).ConnectBack(false),
@@ -327,7 +337,7 @@ func Rows() []Row {
 		// IPv6 (U12, ADR 0022).
 		row("IPv6 tested both ways", IPv6().Tested(v4, Passed).Tested(v6, Passed), reachable),
 		row("an AAAA with no A", IPv6().Resolves("2001:db8:1::20").Tested(v6, Passed),
-			setUp(failing(judge.NeedsRelay, false, judge.CheckDNSA, v4, judge.FixNoA, judge.Params{Host: "plex.v6.localhost", Program: "Plex"}, judge.FactIPv6ViewersDirect))),
+			setUp(failing(judge.NeedsRelay, false, judge.CheckDNSA, v4, judge.FixNoA, judge.Params{Host: "plex.v6.localhost", Program: "Plex"}, judge.FactIPv6EnoughOffer))),
 		row("untested IPv6", IPv6().Tested(v4, Passed),
 			untested(judge.Fixable, judge.CheckOutsideConnect, v6, judge.FixUntestedIPv6, judge.Params{Node: Atlas, Port: 32400})),
 		row("a broken AAAA", IPv6().Tested(v4, Passed).Tested(v6, Closed),
@@ -349,10 +359,11 @@ func Rows() []Row {
 				judge.Params{Host: "plex.v6.localhost", Addr: ip("2001:db8:5::1"), Node: Atlas})),
 		row("an AAAA on the origin beside a proxy A", OwnProxy().V6("2001:db8:1::20/64").Resolves("198.51.100.8", "2001:db8:1::20").Tested(v4, Passed),
 			failing(judge.Fixable, false, judge.CheckOriginBind, v6, judge.FixBindIPv6Port,
-				judge.Params{Node: Atlas, Program: "Plex", Port: 443, LocalPort: 32400}, judge.FactIPv6SkipsProxy)),
+				judge.Params{Node: Atlas, Program: "Plex", Port: 443, LocalPort: 32400}, judge.FactIPv6SkipsProxy, judge.FactPlexIPv6Port)),
 
 		// IPv6 is enough (S60 (IPv6 direct reach)).
-		row("IPv6 is enough with an AAAA and no A", IPv6().Resolves("2001:db8:1::20").IPv6Enough().Tested(v6, Passed), reachable),
+		row("IPv6 is enough with an AAAA and no A", IPv6().Resolves("2001:db8:1::20").IPv6Enough().Tested(v6, Passed),
+			cutOff(with(reachable, judge.FactCutOffNoIPv6), judge.FactCutOffNoIPv6)),
 		row("IPv6 is enough with an A behind CGNAT", CGNAT().V6("2001:db8:1::20/64").Resolves("203.0.113.50", "2001:db8:1::20").IPv6Enough().Tested(v6, Passed),
 			failing(judge.Fixable, false, judge.CheckOriginClass, v4, judge.FixDropRecord, dropA(judge.Params{}, "plex.cgnat.localhost"), judge.FactPlexRelayQuality)),
 		row("IPv6 is enough with an A behind two routers", DoubleNAT().V6("2001:db8:1::20/64").Resolves("203.0.113.9", "2001:db8:1::20").IPv6Enough().Tested(v6, Passed),
@@ -425,6 +436,29 @@ func Rows() []Row {
 			IPv6().Class(netmodel.Open).V6("2001:db8:2::20/64").Flags("2001:db8:2::20", netmodel.No, netmodel.No).Previous6("2001:db8:1::/64").Tested(v4, Passed),
 			failing(judge.Fixable, false, judge.CheckDNSAAAA, v6, judge.FixPrefixChange,
 				judge.Params{Host: "plex.v6.localhost", Addr: AtlasV6, Node: Atlas, Prefix: pfx("2001:db8:2::/64"), Want: ip("2001:db8:2::20")})),
+
+		// Plex over IPv6, the offer and who can't connect (S60 (IPv6 direct reach)).
+		row("Plex with IPv6 turned off", Literal6().IPv6Enough().ServerIPv6(netmodel.No),
+			failing(judge.Fixable, false, judge.CheckPlexIPv6, v6, judge.FixPlexIPv6Off, keep(judge.Params{Node: Atlas, Program: "Plex"}))),
+		row("Plex without Plex Pass", Literal6().IPv6Enough().PlexPass(netmodel.No),
+			failing(judge.Fixable, false, judge.CheckPlexIPv6, v6, judge.FixPlexPass, keep(judge.Params{Node: Atlas, Program: "Plex"}))),
+		row("Plex publishes no IPv6 address", Literal6().IPv6Enough().ServerIPv6(netmodel.Yes).PlexPass(netmodel.Yes),
+			failing(judge.Fixable, false, judge.CheckPlexIPv6, v6, judge.FixPlexNoIPv6, keep(judge.Params{Node: Atlas, Program: "Plex", URL: literal6URL}))),
+		row("Plex publishes its IPv6 address", Literal6().IPv6Enough().ServerIPv6(netmodel.No).Published6("2001:db8:1::20").Tested(v6, Passed), reachable),
+		row("plex.ipv6 leaves a name to dns.aaaa", IPv6().Resolves("2001:db8:1::20").IPv6Enough().ServerIPv6(netmodel.No).Tested(v6, Passed), reachable),
+		row("Plex publishes a temporary address", flagged().Published6("2001:db8:1::abcd").Tested(v4, Passed).Tested(v6, Passed),
+			failing(judge.Fixable, true, judge.CheckPlexIPv6, v6, judge.FixPlexTemporary,
+				judge.Params{Node: Atlas, Program: "Plex", Addr: ip("2001:db8:1::abcd"), Port: 32400, Want: AtlasV6, Reason: "temporary"})),
+		row("Plex publishes a deprecated address",
+			flagged().Flags("2001:db8:1::abcd", netmodel.No, netmodel.Yes).Published6("2001:db8:1::abcd").Tested(v4, Passed).Tested(v6, Passed),
+			failing(judge.Fixable, true, judge.CheckPlexIPv6, v6, judge.FixPlexTemporary,
+				judge.Params{Node: Atlas, Program: "Plex", Addr: ip("2001:db8:1::abcd"), Port: 32400, Want: AtlasV6, Reason: "deprecated"})),
+		row("Jellyfin with IPv6 turned off", IPv6().Jellyfin().ServerIPv6(netmodel.No).Tested(v4, Passed).Tested(v6, Passed),
+			with(reachable, judge.FactServerIPv6Off)),
+		row("IPv6 is enough with IPv4 Reachable cuts off nobody", IPv6().IPv6Enough().Tested(v4, Passed).Tested(v6, Passed), cutOff(reachable)),
+		row("IPv6 is enough for the UI lists Members and Admins",
+			OpenUI().V6("2001:db8:1::20/64").Resolves("2001:db8:1::20").IPv6Enough().Tested(v6, Passed),
+			cutOff(with(reachable, judge.FactCutOffMembers), judge.FactCutOffMembers)),
 
 		// Testers with IPv6 required (S60 (IPv6 direct reach)).
 		row("a Worker with no IPv6 can't test required IPv6", IPv6().Proxy().IPv6Enough(),
@@ -562,6 +596,12 @@ func pinholes(w Want, ps ...judge.Pinhole) Want {
 	return w
 }
 
+// cutOff is w asserting who can't connect while IPv6 is enough.
+func cutOff(w Want, ids ...judge.FactID) Want {
+	w.CutOff = append([]judge.FactID{}, ids...)
+	return w
+}
+
 // relayed is p naming relay-fra.
 func relayed(p judge.Params) judge.Params { p.Relay = RelayFra; return p }
 
@@ -592,6 +632,12 @@ func Check(t testing.TB, r Row) {
 	if w.Pinholes != nil {
 		got.Pinholes = append([]judge.Pinhole{}, j.Pinholes...)
 	}
+	if w.CutOff != nil {
+		got.CutOff = []judge.FactID{}
+		for _, f := range j.CutOff {
+			got.CutOff = append(got.CutOff, f.ID)
+		}
+	}
 	shown := Shown(j)
 	for _, id := range w.Facts {
 		if slices.Contains(shown, id) {
@@ -604,8 +650,8 @@ func Check(t testing.TB, r Row) {
 }
 
 func describe(w Want) string {
-	return fmt.Sprintf("%v tested=%v card=%v deciding=%s/%v fix=%s params=%+v facts=%v action=%+v hops=%v pinholes=%v",
-		w.Verdict, w.Tested, w.Card, w.Deciding, w.Family, w.Fix, w.Params, w.Facts, w.Action, w.Hops, w.Pinholes)
+	return fmt.Sprintf("%v tested=%v card=%v deciding=%s/%v fix=%s params=%+v facts=%v action=%+v hops=%v pinholes=%v cut-off=%v",
+		w.Verdict, w.Tested, w.Card, w.Deciding, w.Family, w.Fix, w.Params, w.Facts, w.Action, w.Hops, w.Pinholes, w.CutOff)
 }
 
 // Shown is every fact on j's route: hop facts, the facts of fixes'

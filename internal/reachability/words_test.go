@@ -203,6 +203,30 @@ func only(p judge.Params, fs []param) judge.Params {
 	return o
 }
 
+// The card points to the Origin hop's offer only while IPv4 needs a relay,
+// the origin has a public IPv6 address and IPv6 is enough is off.
+func TestTheCardOffersIPv6IsEnough(t *testing.T) {
+	cgnat6 := func() *jt.B {
+		return jt.CGNAT().V6("2001:db8:1::20/64").Resolves("203.0.113.50", "2001:db8:1::20")
+	}
+	for _, c := range []struct {
+		name  string
+		b     *jt.B
+		offer bool
+	}{
+		{"CGNAT with a public IPv6 address", cgnat6(), true},
+		{"CGNAT with IPv6 that works", cgnat6().Tested(netmodel.IPv6, jt.Passed), true},
+		{"CGNAT with local IPv6 only", cgnat6().Class6(netmodel.LocalOnly), false},
+		{"CGNAT with IPv6 is enough on", cgnat6().IPv6Enough(), false},
+		{"CGNAT with a Relay Node", cgnat6().Relay(jt.Relay().FlagOff()), false},
+		{"a closed port", jt.Mappable().V6("2001:db8:1::20/64").Resolves("203.0.113.9", "2001:db8:1::20"), false},
+	} {
+		if got := words.CardNote(judge.Judge(c.b.Facts())) != ""; got != c.offer {
+			t.Errorf("%s: the card offers IPv6 is enough: %v; want %v", c.name, got, c.offer)
+		}
+	}
+}
+
 func TestStatusParts(t *testing.T) {
 	a, b, c := judge.ExposureID{UUID: jt.Atlas.UUID}, judge.ExposureID{UUID: jt.Den.UUID}, judge.ExposureID{UUID: jt.Seedbox.UUID}
 	type part struct {

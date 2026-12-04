@@ -139,6 +139,30 @@ var ops = []func(b *B, x byte) *B{
 	},
 	func(b *B, _ byte) *B { return b.PCP6() },
 	func(b *B, _ byte) *B { return b.Outside6() },
+	func(b *B, x byte) *B {
+		if b.f.Server == nil {
+			return b
+		}
+		return b.ServerIPv6(netmodel.Tri(x % 3))
+	},
+	func(b *B, x byte) *B {
+		if b.f.Server == nil {
+			return b
+		}
+		return b.PlexPass(netmodel.Tri(x % 3))
+	},
+	func(b *B, _ byte) *B {
+		if b.f.Server == nil {
+			return b
+		}
+		return b.Plex(literal6URL)
+	},
+	func(b *B, _ byte) *B {
+		if b.f.Server == nil {
+			return b
+		}
+		return b.Jellyfin()
+	},
 }
 
 // Gen builds Facts from fuzz bytes: the first picks a preset, and each
