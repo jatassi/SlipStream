@@ -29,9 +29,11 @@ async function nothingRelayed(world: World) {
 
 const current = (steps: Locator) => steps.locator('[aria-current="step"]');
 
+/** The red Needs a relay card's button opens the dialog. */
 async function openSetup(page: Page) {
-  await page.getByRole("button", { name: "Remote access options" }).click();
-  await page.getByRole("menuitem", { name: "Set up a Relay Node…" }).click();
+  const setUp = page.getByRole("button", { name: "Set up a Relay Node", exact: true });
+  await expect(setUp).toBeVisible(settled);
+  await setUp.click();
   const dialog = page.getByRole("dialog", { name: "Set up a Relay Node" });
   return {
     dialog,
@@ -86,9 +88,11 @@ async function finish(world: World, dialog: Locator) {
   await expect(current(steps)).toHaveCount(0);
 }
 
-// The Admin walks Set up a Relay Node to Done: relay-fra gets Relaying, the
-// UI and portal and Plex go through it, the name's records name only
-// relay-fra, Pebble issues the certificate and Plex lists relay-fra's URLs.
+// The Admin walks Set up a Relay Node to Done from the Needs a relay card,
+// since atlas's router shows it behind carrier-grade NAT: relay-fra gets
+// Relaying, the UI and portal and Plex go through it, the name's records
+// name only relay-fra, Pebble issues the certificate and Plex lists
+// relay-fra's URLs.
 // A player then reaches the portal at the name through the outside dialer,
 // trusting Pebble's root, and registers and signs in with a passkey there.
 test(
