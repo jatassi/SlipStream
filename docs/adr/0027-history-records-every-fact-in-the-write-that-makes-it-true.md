@@ -19,3 +19,4 @@ Housekeeping prunes History in batches. An entry goes once it is older than "Kee
 - A message renders its entry's stored facts when it is sent, so the words follow the code that sends them.
 - The migration keeps every event's id as its entry's, and carries the id sequence and the bell's sequence, so ids and read cursors stay right.
 - A later spec adds a kind as one catalog row and one `Record` call in the Write that makes it true. History, the bell, the connections and the events API take it with no other change.
+- An entry about Requests names its readers through `RecordTo`, and `history` passes them to Queue without storing them (ADR NNNN).
