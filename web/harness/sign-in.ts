@@ -63,3 +63,12 @@ export async function offersPasskeys(page: Page): Promise<boolean> {
   const body = await page.evaluate(async () => (await fetch("/api/v1/status")).text());
   return Status.parse(JSON.parse(body)).passkeys.available;
 }
+
+// Joining offers a passkey only where the Node offers passkeys and the
+// device has its own authenticator, such as Chromium's virtual one.
+export async function joiningOffersPasskey(page: Page): Promise<boolean> {
+  return (
+    (await offersPasskeys(page)) &&
+    page.evaluate(() => PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable())
+  );
+}

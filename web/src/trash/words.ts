@@ -11,9 +11,8 @@ const plural = (count: number, one: string, many: string) =>
 
 /**
  * A quality profile's Target in the targets step's words, such as "This
- * Target grabs WEBDL-720p or better. It upgrades until Bluray-1080p, then
- * stops." Its score settings come with the Target, so the sentence reads
- * its tiers alone.
+ * Target grabs WEBDL-720p or better. It upgrades until Bluray-1080p and a
+ * score of 10000, then stops."
  */
 export function offeredSentence(
   offered: TrashOffered,
@@ -27,7 +26,7 @@ export function offeredSentence(
     {
       tiers,
       cutoff: Math.max(cutoff, 0),
-      scores: { minimum: 0, upgradeUntil: 0, increment: 1 },
+      scores: { minimum: 0, upgradeUntil: offered.upgradeUntil, increment: 1 },
       propers: "dont_prefer",
     },
     table,
@@ -135,8 +134,7 @@ export function leadOf(
   }
   if (behind) {
     return {
-      sentence:
-        "SlipStream needs to reach GitHub once to read the TRaSH Guides your library follows.",
+      sentence: `SlipStream needs to reach GitHub once to read TRaSH Guides ${when(date, "asOf")}.`,
       action: "check",
     };
   }

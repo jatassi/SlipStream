@@ -110,18 +110,19 @@ type targetRef struct {
 }
 
 type offered struct {
-	TrashID     string                  `json:"trashId"`
-	Name        string                  `json:"name" doc:"TRaSH Guides' name for it"`
-	TargetName  string                  `json:"targetName" doc:"The name its Target takes among the Targets there are"`
-	Recommended bool                    `json:"recommended" doc:"The quality profile first-run setup picks for the app"`
-	ScoreSet    string                  `json:"scoreSet" doc:"The score set its Target reads each Custom Format's score from, such as default or sqp-1-1080p"`
-	Tiers       [][]string              `json:"tiers" nullable:"false" doc:"Its Target's qualities, best tier first"`
-	Cutoff      string                  `json:"cutoff"`
-	Formats     int                     `json:"formats" minimum:"0" doc:"The Custom Formats its Target needs under TRaSH Guides' picks"`
-	LeftOut     []string                `json:"leftOut" nullable:"false" doc:"TRaSH Guides' qualities SlipStream has no quality for"`
-	Unrefused   []unrefused             `json:"unrefused" nullable:"false" doc:"Qualities it refuses that read as one its Target accepts, so a tier can't refuse them"`
-	Groups      []formatGroup           `json:"groups" nullable:"false" doc:"The Custom Format groups that apply to it"`
-	Tracked     api.Nullable[targetRef] `json:"tracked" doc:"The Target it already is; null when it isn't one"`
+	TrashID      string                  `json:"trashId"`
+	Name         string                  `json:"name" doc:"TRaSH Guides' name for it"`
+	TargetName   string                  `json:"targetName" doc:"The name its Target takes among the Targets there are"`
+	Recommended  bool                    `json:"recommended" doc:"The quality profile first-run setup picks for the app"`
+	ScoreSet     string                  `json:"scoreSet" doc:"The score set its Target reads each Custom Format's score from, such as default or sqp-1-1080p"`
+	Tiers        [][]string              `json:"tiers" nullable:"false" doc:"Its Target's qualities, best tier first"`
+	Cutoff       string                  `json:"cutoff"`
+	UpgradeUntil int                     `json:"upgradeUntil" doc:"The score its Target stops upgrading at, 0 for none"`
+	Formats      int                     `json:"formats" minimum:"0" doc:"The Custom Formats its Target needs under TRaSH Guides' picks"`
+	LeftOut      []string                `json:"leftOut" nullable:"false" doc:"TRaSH Guides' qualities SlipStream has no quality for"`
+	Unrefused    []unrefused             `json:"unrefused" nullable:"false" doc:"Qualities it refuses that read as one its Target accepts, so a tier can't refuse them"`
+	Groups       []formatGroup           `json:"groups" nullable:"false" doc:"The Custom Format groups that apply to it"`
+	Tracked      api.Nullable[targetRef] `json:"tracked" doc:"The Target it already is; null when it isn't one"`
 }
 
 type offeredGroup struct {
@@ -149,7 +150,7 @@ func offeredOf(o trash.Offered, g *trash.Guide) offered {
 	t := o.Target
 	out := offered{
 		TrashID: t.QualityProfile.TrashID, Name: t.QualityProfile.Name, TargetName: o.Name, Recommended: o.Recommended, ScoreSet: t.QualityProfile.ScoreSet,
-		Tiers: make([][]string, len(t.Spec.Tiers)), Cutoff: t.Spec.Cutoff.String(), Formats: len(t.Formats),
+		Tiers: make([][]string, len(t.Spec.Tiers)), Cutoff: t.Spec.Cutoff.String(), UpgradeUntil: t.Spec.Scores.UpgradeUntil, Formats: len(t.Formats),
 		LeftOut: append([]string{}, t.LeftOut...), Unrefused: []unrefused{}, Groups: []formatGroup{},
 	}
 	for i, tier := range t.Spec.Tiers {

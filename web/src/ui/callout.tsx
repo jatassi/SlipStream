@@ -2,7 +2,6 @@ import { StatusMark } from "@jatassi/kit";
 import { type ReactNode, useState } from "react";
 
 import { Button, type ButtonLook } from "./button";
-import type { AlertTone } from "./count";
 import { Icon } from "./icon";
 import { RelativeTime } from "./relative-time";
 import { Sheet } from "./sheet";
@@ -32,6 +31,7 @@ type Shared = {
 
 export type CalloutProps = Shared &
   (
+    | { readonly tone: "wait"; readonly action?: never }
     | { readonly tone: "warn"; readonly action?: CalloutAction }
     | {
         readonly tone: "fail";
@@ -43,11 +43,14 @@ export type CalloutProps = Shared &
 
 const text = "text-(length:--body-size) leading-(--body-line-height)";
 
-const statusOf = { warn: "warn", fail: "bad" } as const;
+const statusOf = { wait: "wait", warn: "warn", fail: "bad" } as const;
 
 type Shown = { readonly action: CalloutAction; readonly look: ButtonLook };
 
 function buttonsOf(props: CalloutProps): readonly Shown[] {
+  if (props.tone === "wait") {
+    return [];
+  }
   const fix: Shown[] =
     props.action === undefined ? [] : [{ action: props.action, look: props.tone }];
   const more = props.tone === "fail" ? (props.more ?? []) : [];
@@ -55,7 +58,7 @@ function buttonsOf(props: CalloutProps): readonly Shown[] {
 }
 
 /** The condition's status mark and its name, such as Restart needed. */
-function Condition({ tone, chip }: { tone: AlertTone; chip: string }) {
+function Condition({ tone, chip }: { tone: CalloutProps["tone"]; chip: string }) {
   return (
     <span className="inline-flex shrink-0 items-center gap-2 font-strong whitespace-nowrap">
       <StatusMark status={statusOf[tone]} size={16} />
@@ -78,7 +81,9 @@ function Line(props: CalloutProps) {
     <output className={`flex flex-wrap items-center gap-x-3 gap-y-2 py-1 ${text}`}>
       <Condition tone={tone} chip={chip} />
       {subject !== undefined && <span className="font-title">{subject}</span>}
-      <div className={`min-w-0 flex-[1_1_24ch] ${subject === undefined ? "" : "text-muted"}`}>
+      <div
+        className={`min-w-0 flex-[1_1_24ch] phone:basis-full ${subject === undefined ? "" : "text-muted"}`}
+      >
         {children}
       </div>
       {since !== undefined && <Since since={since} />}

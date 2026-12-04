@@ -62,12 +62,18 @@ func (g granter) Describe(ctx context.Context, r storage.Reader[storage.Library]
 		}
 		d := &out.MediaServers[i]
 		d.Name, d.Kind, d.Present, d.Shown = srv.Name, g.m.kind(srv.Kind).About().Label, true, srv.MembersSee
+		d.ShareAtSignIn = sg.ShareAtSignIn && g.m.wayOf(srv.Kind).way() == access.WayPlexTV
 	}
 	return out, nil
 }
 
+func (g granter) Preview(context.Context, storage.Reader[storage.Library]) (identity.LinkPreview, error) {
+	return identity.LinkPreview{}, nil
+}
+
 // Redeemed offers the new Account each server the link names that is
-// still shown to Members, in identity's redemption Write.
+// still shown to Members, in identity's redemption Write. A Plex row keeps
+// the link's Share when they sign in.
 func (g granter) Redeemed(ctx context.Context, tx *storage.Tx[storage.Library], red identity.Redemption) (func(context.Context), error) {
 	q := db.New(tx)
 	who, err := identity.Contact(ctx, tx, red.Account)
@@ -89,6 +95,7 @@ func (g granter) Redeemed(ctx context.Context, tx *storage.Tx[storage.Library], 
 		}
 		st.set.plexHome = &sg.PlexHome
 		r := newRow(srv, w.way(), red.Account, who.Name, red.IssuedBy)
+		r.ShareAtSignIn = sg.ShareAtSignIn && w.way() == access.WayPlexTV
 		if _, err := g.m.recordMove(ctx, q, r, access.Must(access.None, access.Offer, st.outcome, w.way()), st); err != nil {
 			return nil, err
 		}

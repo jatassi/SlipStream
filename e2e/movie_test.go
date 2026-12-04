@@ -74,7 +74,7 @@ func TestAMovieIsAddedMonitoredFromTheCatalog(t *testing.T) {
 		t.Fatalf("addWork created %t, work %s: %v", first.Created, first.Work, err)
 	}
 	var ids []string
-	checkOutline(t, "the added movie", tr, &ids, "#1 movie The Quiet Orchard (Quiet Orchard, The) 9000001 [english_title=The Quiet Orchard original_title=The Quiet Orchard original_language=en year=2021 release_date=2021-04-16 runtime=6240000ms status=Released imdb_id=tt9000001]")
+	checkOutline(t, "the added movie", tr, &ids, "#1 movie The Quiet Orchard (Quiet Orchard, The) 9000001 [english_title=The Quiet Orchard original_title=The Quiet Orchard original_language=English year=2021 release_date=2021-04-16 runtime=6240000ms status=Released imdb_id=tt9000001]")
 	if len(tr.Items) != 1 || tr.Items[0].Key != "movie" || tr.Items[0].Label != "The Quiet Orchard" || !tr.Items[0].Monitored || tr.Items[0].LevelID != nil {
 		t.Fatalf("items = %+v, want one monitored Item movie under the Work", tr.Items)
 	}
@@ -82,7 +82,7 @@ func TestAMovieIsAddedMonitoredFromTheCatalog(t *testing.T) {
 
 const saltRoad = "9000005"
 
-const saltRoadFields = `[{"key":"english_title","kind":"text","text":"The Salt Road"},{"key":"original_title","kind":"text","text":"La Route du Sel"},{"key":"original_language","kind":"text","text":"fr"},` +
+const saltRoadFields = `[{"key":"english_title","kind":"text","text":"The Salt Road"},{"key":"original_title","kind":"text","text":"La Route du Sel"},{"key":"original_language","kind":"text","text":"French"},` +
 	`{"key":"year","kind":"number","number":2022},{"key":"release_date","kind":"date","date":"2022-09-14"},{"key":"runtime","kind":"duration","ms":6720000},{"key":"status","kind":"text","text":"Released"},` +
 	`{"key":"certification","kind":"text","text":"PG-13"},{"key":"certification_country","kind":"text","text":"US"},{"key":"genres","kind":"texts","texts":["Drama","Adventure"]},` +
 	`{"key":"tagline","kind":"text","text":"Every grain counts."},{"key":"overview","kind":"text","text":"Two sisters walk the salt road."},{"key":"studio","kind":"text","text":"Fennel Films"},{"key":"collection","kind":"text","text":"Salt Trilogy"},` +

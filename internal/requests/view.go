@@ -60,6 +60,9 @@ type MemberPage struct {
 	Rows []Seen
 	// Next is "" on the last page.
 	Next string
+	// Counts is per view for ScopeMine, filtered by type, Delayed zero;
+	// nil for ScopeAll.
+	Counts *Counts
 }
 
 // ErrStaleCursor is a cursor this list didn't make: another view's or
@@ -95,24 +98,33 @@ func (s *Requests) Mine(ctx context.Context, by identity.Account, q MemberQuery)
 	if err != nil {
 		return MemberPage{}, err
 	}
-	var rows []*Row
+	var (
+		rows   []*Row
+		counts *Counts
+	)
 	if q.Scope == ScopeMine {
+		counts = &Counts{}
 		for _, id := range snap.byAccount[by.Profile().ID] {
-			if r := snap.rows[id]; viewOf(r.Reading.Stage) == q.View {
+			r := snap.rows[id]
+			if q.Type != "" && r.Type != q.Type {
+				continue
+			}
+			v := viewOf(r.Reading.Stage)
+			counts.add(v)
+			if v == q.View {
 				rows = append(rows, r)
 			}
 		}
 	} else {
-		rows = slices.Clone(snap.views[q.View])
+		rows = slices.DeleteFunc(slices.Clone(snap.views[q.View]), func(r *Row) bool { return q.Type != "" && r.Type != q.Type })
 	}
-	rows = slices.DeleteFunc(rows, func(r *Row) bool { return q.Type != "" && r.Type != q.Type })
 	order := memberOrder[q.Sort]
 	slices.SortFunc(rows, order)
 	page, next, err := after(snap, rows, order, memberTag(q), q.Cursor)
 	if err != nil {
 		return MemberPage{}, err
 	}
-	out := MemberPage{Rows: make([]Seen, len(page)), Next: next}
+	out := MemberPage{Rows: make([]Seen, len(page)), Next: next, Counts: counts}
 	for i, r := range page {
 		out.Rows[i] = seenBy(by, r)
 	}

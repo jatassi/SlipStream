@@ -201,6 +201,21 @@ export const getGetEmailLinkByTokenResponseIdentityLiveLinkMock = (
     expiresAt: faker.date.past().toISOString().slice(0, 19) + "Z",
     ...(faker.datatype.boolean()
       ? {
+          library: Array.from(
+            { length: faker.number.int({ min: 1, max: 10 }) },
+            (_, i) => i + 1,
+          ).map(() => ({
+            contentType: faker.string.alpha({ length: { min: 10, max: 20 } }),
+            noun: {
+              many: faker.string.alpha({ length: { min: 10, max: 20 } }),
+              one: faker.string.alpha({ length: { min: 10, max: 20 } }),
+            },
+            works: faker.number.int({ min: 0 }),
+          })),
+        }
+      : {}),
+    ...(faker.datatype.boolean()
+      ? {
           mediaServers: Array.from(
             { length: faker.number.int({ min: 1, max: 10 }) },
             (_, i) => i + 1,
@@ -210,6 +225,15 @@ export const getGetEmailLinkByTokenResponseIdentityLiveLinkMock = (
           })),
         }
       : {}),
+    ...(faker.datatype.boolean()
+      ? {
+          posters: Array.from(
+            { length: faker.number.int({ min: 1, max: 10 }) },
+            (_, i) => i + 1,
+          ).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+        }
+      : {}),
+    ...(faker.datatype.boolean() ? { requests: faker.datatype.boolean() } : {}),
     serverName: faker.string.alpha({ length: { min: 10, max: 20 } }),
     state: faker.helpers.arrayElement(["live"] as const),
   },
@@ -1107,6 +1131,21 @@ export const getGetResetLinkByTokenResponseIdentityLiveLinkMock = (
     expiresAt: faker.date.past().toISOString().slice(0, 19) + "Z",
     ...(faker.datatype.boolean()
       ? {
+          library: Array.from(
+            { length: faker.number.int({ min: 1, max: 10 }) },
+            (_, i) => i + 1,
+          ).map(() => ({
+            contentType: faker.string.alpha({ length: { min: 10, max: 20 } }),
+            noun: {
+              many: faker.string.alpha({ length: { min: 10, max: 20 } }),
+              one: faker.string.alpha({ length: { min: 10, max: 20 } }),
+            },
+            works: faker.number.int({ min: 0 }),
+          })),
+        }
+      : {}),
+    ...(faker.datatype.boolean()
+      ? {
           mediaServers: Array.from(
             { length: faker.number.int({ min: 1, max: 10 }) },
             (_, i) => i + 1,
@@ -1116,6 +1155,15 @@ export const getGetResetLinkByTokenResponseIdentityLiveLinkMock = (
           })),
         }
       : {}),
+    ...(faker.datatype.boolean()
+      ? {
+          posters: Array.from(
+            { length: faker.number.int({ min: 1, max: 10 }) },
+            (_, i) => i + 1,
+          ).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+        }
+      : {}),
+    ...(faker.datatype.boolean() ? { requests: faker.datatype.boolean() } : {}),
     serverName: faker.string.alpha({ length: { min: 10, max: 20 } }),
     state: faker.helpers.arrayElement(["live"] as const),
   },
@@ -1262,6 +1310,7 @@ export const getListSignupLinksResponseMock = (
       plexHome: faker.datatype.boolean(),
       present: faker.datatype.boolean(),
       server: faker.string.uuid(),
+      shareAtSignIn: faker.datatype.boolean(),
       shown: faker.datatype.boolean(),
     })),
     requests: faker.helpers.arrayElement([
@@ -1314,6 +1363,7 @@ export const getCreateSignupLinkResponseMock = (
       plexHome: faker.datatype.boolean(),
       present: faker.datatype.boolean(),
       server: faker.string.uuid(),
+      shareAtSignIn: faker.datatype.boolean(),
       shown: faker.datatype.boolean(),
     })),
     requests: faker.helpers.arrayElement([
@@ -1346,6 +1396,21 @@ export const getGetSignupLinkByTokenResponseIdentityLiveLinkMock = (
     expiresAt: faker.date.past().toISOString().slice(0, 19) + "Z",
     ...(faker.datatype.boolean()
       ? {
+          library: Array.from(
+            { length: faker.number.int({ min: 1, max: 10 }) },
+            (_, i) => i + 1,
+          ).map(() => ({
+            contentType: faker.string.alpha({ length: { min: 10, max: 20 } }),
+            noun: {
+              many: faker.string.alpha({ length: { min: 10, max: 20 } }),
+              one: faker.string.alpha({ length: { min: 10, max: 20 } }),
+            },
+            works: faker.number.int({ min: 0 }),
+          })),
+        }
+      : {}),
+    ...(faker.datatype.boolean()
+      ? {
           mediaServers: Array.from(
             { length: faker.number.int({ min: 1, max: 10 }) },
             (_, i) => i + 1,
@@ -1355,6 +1420,15 @@ export const getGetSignupLinkByTokenResponseIdentityLiveLinkMock = (
           })),
         }
       : {}),
+    ...(faker.datatype.boolean()
+      ? {
+          posters: Array.from(
+            { length: faker.number.int({ min: 1, max: 10 }) },
+            (_, i) => i + 1,
+          ).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+        }
+      : {}),
+    ...(faker.datatype.boolean() ? { requests: faker.datatype.boolean() } : {}),
     serverName: faker.string.alpha({ length: { min: 10, max: 20 } }),
     state: faker.helpers.arrayElement(["live"] as const),
   },
@@ -1424,6 +1498,7 @@ export const getGetSignupLinkResponseMock = (
       plexHome: faker.datatype.boolean(),
       present: faker.datatype.boolean(),
       server: faker.string.uuid(),
+      shareAtSignIn: faker.datatype.boolean(),
       shown: faker.datatype.boolean(),
     })),
     requests: faker.helpers.arrayElement([
@@ -1477,6 +1552,7 @@ export const getResendSignupLinkResponseMock = (
       plexHome: faker.datatype.boolean(),
       present: faker.datatype.boolean(),
       server: faker.string.uuid(),
+      shareAtSignIn: faker.datatype.boolean(),
       shown: faker.datatype.boolean(),
     })),
     requests: faker.helpers.arrayElement([

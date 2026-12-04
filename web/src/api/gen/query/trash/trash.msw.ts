@@ -927,6 +927,7 @@ export const getListTrashQualityProfilesResponseMock = (
           name: faker.string.alpha({ length: { min: 10, max: 20 } }),
           quality: faker.string.alpha({ length: { min: 10, max: 20 } }),
         })),
+        upgradeUntil: faker.number.int(),
       })),
     }),
   ),

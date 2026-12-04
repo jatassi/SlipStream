@@ -195,7 +195,7 @@ func (m *MediaServers) welcomeURL(ctx context.Context) (string, error) {
 		a, err = identity.AddressIn(ctx, r)
 		return err
 	})
-	return a.URL().JoinPath("welcome", "watch").String(), err
+	return a.URL().JoinPath("welcome", "sign-in").String(), err
 }
 
 // StartMemberPin starts the Member's Plex sign-in, or answers the one

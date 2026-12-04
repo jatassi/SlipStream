@@ -69,7 +69,7 @@ type Review struct {
 	Theirs json.RawMessage
 	Commit string
 	// Conflict is false when it waits only for its Impact, naming or
-	// "Ask me first".
+	// "Let me review first".
 	Conflict bool
 	// Reason is the sentence a check refused it with, if any.
 	Reason string

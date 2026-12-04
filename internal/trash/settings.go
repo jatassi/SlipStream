@@ -19,8 +19,8 @@ const (
 	// TakeApply applies every change that deletes no file, and holds the
 	// rest and every naming change for the Admin.
 	TakeApply Take = "apply"
-	// TakeAsk holds every change for the Admin.
-	TakeAsk Take = "ask"
+	// TakeReview holds every change for the Admin.
+	TakeReview Take = "review"
 	// TakeOff hides the check task. A Controller start still compares the
 	// library with a bundle newer than what it follows.
 	TakeOff Take = "off"
@@ -38,14 +38,14 @@ var (
 		Key: "trash.take", Label: "Changes from TRaSH Guides", Default: TakeApply,
 		Options: []setting.Option[Take]{
 			{Value: TakeApply, Label: "Apply automatically"},
-			{Value: TakeAsk, Label: "Ask me first"},
+			{Value: TakeReview, Label: "Let me review first"},
 			{Value: TakeOff, Label: "Don't check"},
 		},
 	}
 	Cadence = setting.Duration{
 		Key: "tasks." + string(TaskID) + ".cadence", Label: "TRaSH Guides check runs every",
 		Default: day, Min: time.Hour, Max: 7 * day, Step: time.Hour,
-		Floor: "GitHub limits how often a server that isn't signed in may ask, and every SlipStream install reads TRaSH Guides from it.",
+		Floor: "GitHub limits how many requests a server that isn't signed in may send, and every SlipStream install reads TRaSH Guides from it.",
 	}
 )
 

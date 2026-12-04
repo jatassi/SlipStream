@@ -46,6 +46,9 @@ func candidateOf(m tmdb.MovieResult) works.Candidate {
 	if m.PosterPath != "" {
 		c.Poster = imageRef(artwork.ShapePoster, m.PosterPath)
 	}
+	if d, err := works.ParseDate(m.ReleaseDate); err == nil {
+		c.Released = d
+	}
 	if y := year(m.ReleaseDate); y != nil {
 		c.Fields = []works.FieldValue{works.NumberField("year", float64(*y))}
 	}

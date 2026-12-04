@@ -7,15 +7,16 @@ import type {
   RequestsAdminPage,
   RequestsApproved,
   RequestsDetail,
+  RequestsLibraryPage,
   RequestsMade,
   RequestsMemberPage,
   RequestsMemberRequest,
   RequestsMemberRequests,
   RequestsMemberStatus,
+  RequestsMemberWork,
   RequestsOutcomes,
   RequestsRequestSettings,
   RequestsSearchResults,
-  RequestsSheet,
   RequestsUsage,
   SettingAddressField,
   SettingChoiceField,
@@ -34,15 +35,113 @@ import type {
   SettingTemplateField,
   SettingWindowField,
   SettingZoneField,
+  WorksDateValue,
+  WorksDurationValue,
+  WorksLinkValue,
+  WorksNumberValue,
+  WorksPeopleValue,
+  WorksTextValue,
+  WorksTextsValue,
 } from "../../model";
 
-export const getListMyRequestsResponseMock = (
-  overrideResponse: Partial<Extract<RequestsMemberPage, object>> = {},
-): RequestsMemberPage => ({
+export const getListMemberLibraryResponseMock = (
+  overrideResponse: Partial<Extract<RequestsLibraryPage, object>> = {},
+): RequestsLibraryPage => ({
   ...(faker.datatype.boolean()
     ? { next: faker.string.alpha({ length: { min: 10, max: 20 } }) }
     : {}),
   rows: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+    addedAt: faker.date.past().toISOString().slice(0, 19) + "Z",
+    contentType: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    cuts: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+    ),
+    key: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    label: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    poster: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    standing: {
+      availability: faker.helpers.arrayElement([
+        "none",
+        "partly",
+        "requested",
+        "playable",
+      ] as const),
+      ready: {
+        items: faker.number.int({ min: 0 }),
+        levels: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+          () => ({
+            key: faker.string.alpha({ length: { min: 10, max: 20 } }),
+            label: faker.string.alpha({ length: { min: 10, max: 20 } }),
+            number: faker.number.int(),
+          }),
+        ),
+        playable: faker.number.int({ min: 0 }),
+        released: faker.number.int({ min: 0 }),
+      },
+      releaseDay: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+      request: faker.helpers.arrayElement([
+        {
+          delayed: faker.datatype.boolean(),
+          following: faker.datatype.boolean(),
+          gone: faker.datatype.boolean(),
+          id: faker.string.uuid(),
+          mine: faker.datatype.boolean(),
+          progress: faker.helpers.arrayElement([
+            { done: faker.number.int({ min: 0 }), total: faker.number.int({ min: 0 }) },
+            null,
+          ]),
+          releaseDay: faker.helpers.arrayElement([
+            faker.date.past().toISOString().slice(0, 10),
+            null,
+          ]),
+          requester: faker.helpers.arrayElement([
+            faker.string.alpha({ length: { min: 10, max: 20 } }),
+            null,
+          ]),
+          stage: faker.helpers.arrayElement([
+            "pending",
+            "approved",
+            "searching",
+            "downloading",
+            "processing",
+            "available",
+            "denied",
+          ] as const),
+          unreleased: faker.datatype.boolean(),
+        },
+        null,
+      ]),
+      unreleased: faker.datatype.boolean(),
+      workId: faker.helpers.arrayElement([faker.string.uuid(), null]),
+    },
+    year: faker.helpers.arrayElement([faker.number.int(), null]),
+  })),
+  ...overrideResponse,
+});
+
+export const getListMyRequestsResponseMock = (
+  overrideResponse: Partial<Extract<RequestsMemberPage, object>> = {},
+): RequestsMemberPage => ({
+  counts: faker.helpers.arrayElement([
+    {
+      available: faker.number.int({ min: 0 }),
+      denied: faker.number.int({ min: 0 }),
+      inProgress: faker.number.int({ min: 0 }),
+      pending: faker.number.int({ min: 0 }),
+    },
+    null,
+  ]),
+  ...(faker.datatype.boolean()
+    ? { next: faker.string.alpha({ length: { min: 10, max: 20 } }) }
+    : {}),
+  rows: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+    approval: faker.helpers.arrayElement([
+      faker.helpers.arrayElement(["admin", "auto", "own", "library"] as const),
+      null,
+    ]),
     availableAt: faker.helpers.arrayElement([
       faker.date.past().toISOString().slice(0, 19) + "Z",
       null,
@@ -53,6 +152,13 @@ export const getListMyRequestsResponseMock = (
       null,
     ]),
     delayed: faker.datatype.boolean(),
+    deniedBy: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    ...(faker.datatype.boolean()
+      ? { followedBy: faker.string.alpha({ length: { min: 10, max: 20 } }) }
+      : {}),
     following: faker.datatype.boolean(),
     future: faker.datatype.boolean(),
     gone: faker.datatype.boolean(),
@@ -63,6 +169,10 @@ export const getListMyRequestsResponseMock = (
       () => ({
         key: faker.string.alpha({ length: { min: 10, max: 20 } }),
         label: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        progress: faker.helpers.arrayElement([
+          { done: faker.number.int({ min: 0 }), total: faker.number.int({ min: 0 }) },
+          null,
+        ]),
         stage: faker.helpers.arrayElement([
           "pending",
           "approved",
@@ -125,6 +235,7 @@ export const getListMyRequestsResponseMock = (
       "available",
       "denied",
     ] as const),
+    unreleased: faker.datatype.boolean(),
     watchers: faker.number.int({ min: 0 }),
     workId: faker.helpers.arrayElement([faker.string.uuid(), null]),
   })),
@@ -136,6 +247,27 @@ export const getMakeRequestResponseMock = (
 ): RequestsMade => ({
   covered: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
     () => ({
+      covers: {
+        items: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+          () => ({
+            in: faker.helpers.arrayElement([
+              {
+                key: faker.string.alpha({ length: { min: 10, max: 20 } }),
+                label: faker.string.alpha({ length: { min: 10, max: 20 } }),
+              },
+              null,
+            ]),
+            key: faker.string.alpha({ length: { min: 10, max: 20 } }),
+            label: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          }),
+        ),
+        levels: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+          () => ({
+            key: faker.string.alpha({ length: { min: 10, max: 20 } }),
+            label: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          }),
+        ),
+      },
       following: faker.datatype.boolean(),
       id: faker.string.uuid(),
       requester: faker.helpers.arrayElement([
@@ -154,6 +286,10 @@ export const getMakeRequestResponseMock = (
     }),
   ),
   request: {
+    approval: faker.helpers.arrayElement([
+      faker.helpers.arrayElement(["admin", "auto", "own", "library"] as const),
+      null,
+    ]),
     availableAt: faker.helpers.arrayElement([
       faker.date.past().toISOString().slice(0, 19) + "Z",
       null,
@@ -164,6 +300,13 @@ export const getMakeRequestResponseMock = (
       null,
     ]),
     delayed: faker.datatype.boolean(),
+    deniedBy: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
+    ...(faker.datatype.boolean()
+      ? { followedBy: faker.string.alpha({ length: { min: 10, max: 20 } }) }
+      : {}),
     following: faker.datatype.boolean(),
     future: faker.datatype.boolean(),
     gone: faker.datatype.boolean(),
@@ -174,6 +317,10 @@ export const getMakeRequestResponseMock = (
       () => ({
         key: faker.string.alpha({ length: { min: 10, max: 20 } }),
         label: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        progress: faker.helpers.arrayElement([
+          { done: faker.number.int({ min: 0 }), total: faker.number.int({ min: 0 }) },
+          null,
+        ]),
         stage: faker.helpers.arrayElement([
           "pending",
           "approved",
@@ -236,78 +383,22 @@ export const getMakeRequestResponseMock = (
       "available",
       "denied",
     ] as const),
+    unreleased: faker.datatype.boolean(),
     watchers: faker.number.int({ min: 0 }),
     workId: faker.helpers.arrayElement([faker.string.uuid(), null]),
   },
   ...overrideResponse,
 });
 
-export const getGetRequestableResponseMock = (
-  overrideResponse: Partial<Extract<RequestsSheet, object>> = {},
-): RequestsSheet => ({
-  contentType: faker.string.alpha({ length: { min: 10, max: 20 } }),
-  grows: faker.datatype.boolean(),
-  items: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
-    key: faker.string.alpha({ length: { min: 10, max: 20 } }),
-    label: faker.string.alpha({ length: { min: 10, max: 20 } }),
-    monitored: faker.datatype.boolean(),
-    playable: faker.datatype.boolean(),
-    releaseDay: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
-    released: faker.datatype.boolean(),
-    request: faker.helpers.arrayElement([
-      {
-        following: faker.datatype.boolean(),
-        id: faker.string.uuid(),
-        mine: faker.datatype.boolean(),
-      },
-      null,
-    ]),
-  })),
-  key: faker.string.alpha({ length: { min: 10, max: 20 } }),
-  label: faker.string.alpha({ length: { min: 10, max: 20 } }),
-  levels: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
-    () => ({
-      aside: faker.datatype.boolean(),
-      items: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
-        () => ({
-          key: faker.string.alpha({ length: { min: 10, max: 20 } }),
-          label: faker.string.alpha({ length: { min: 10, max: 20 } }),
-          monitored: faker.datatype.boolean(),
-          playable: faker.datatype.boolean(),
-          releaseDay: faker.helpers.arrayElement([
-            faker.date.past().toISOString().slice(0, 10),
-            null,
-          ]),
-          released: faker.datatype.boolean(),
-          request: faker.helpers.arrayElement([
-            {
-              following: faker.datatype.boolean(),
-              id: faker.string.uuid(),
-              mine: faker.datatype.boolean(),
-            },
-            null,
-          ]),
-        }),
-      ),
-      key: faker.string.alpha({ length: { min: 10, max: 20 } }),
-      label: faker.string.alpha({ length: { min: 10, max: 20 } }),
-    }),
-  ),
-  workId: faker.helpers.arrayElement([faker.string.uuid(), null]),
-  ...overrideResponse,
-});
-
 export const getSearchRequestableResponseMock = (
   overrideResponse: Partial<Extract<RequestsSearchResults, object>> = {},
 ): RequestsSearchResults => ({
+  missing: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+  ),
   results: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
     () => ({
-      availability: faker.helpers.arrayElement([
-        "none",
-        "partly",
-        "requested",
-        "playable",
-      ] as const),
+      contentType: faker.string.alpha({ length: { min: 10, max: 20 } }),
       key: faker.string.alpha({ length: { min: 10, max: 20 } }),
       label: faker.string.alpha({ length: { min: 10, max: 20 } }),
       overview: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -315,24 +406,65 @@ export const getSearchRequestableResponseMock = (
         faker.string.alpha({ length: { min: 10, max: 20 } }),
         null,
       ]),
-      request: faker.helpers.arrayElement([
-        {
-          following: faker.datatype.boolean(),
-          id: faker.string.uuid(),
-          mine: faker.datatype.boolean(),
-          stage: faker.helpers.arrayElement([
-            "pending",
-            "approved",
-            "searching",
-            "downloading",
-            "processing",
-            "available",
-            "denied",
-          ] as const),
+      standing: {
+        availability: faker.helpers.arrayElement([
+          "none",
+          "partly",
+          "requested",
+          "playable",
+        ] as const),
+        ready: {
+          items: faker.number.int({ min: 0 }),
+          levels: Array.from(
+            { length: faker.number.int({ min: 1, max: 10 }) },
+            (_, i) => i + 1,
+          ).map(() => ({
+            key: faker.string.alpha({ length: { min: 10, max: 20 } }),
+            label: faker.string.alpha({ length: { min: 10, max: 20 } }),
+            number: faker.number.int(),
+          })),
+          playable: faker.number.int({ min: 0 }),
+          released: faker.number.int({ min: 0 }),
         },
-        null,
-      ]),
-      workId: faker.helpers.arrayElement([faker.string.uuid(), null]),
+        releaseDay: faker.helpers.arrayElement([
+          faker.date.past().toISOString().slice(0, 10),
+          null,
+        ]),
+        request: faker.helpers.arrayElement([
+          {
+            delayed: faker.datatype.boolean(),
+            following: faker.datatype.boolean(),
+            gone: faker.datatype.boolean(),
+            id: faker.string.uuid(),
+            mine: faker.datatype.boolean(),
+            progress: faker.helpers.arrayElement([
+              { done: faker.number.int({ min: 0 }), total: faker.number.int({ min: 0 }) },
+              null,
+            ]),
+            releaseDay: faker.helpers.arrayElement([
+              faker.date.past().toISOString().slice(0, 10),
+              null,
+            ]),
+            requester: faker.helpers.arrayElement([
+              faker.string.alpha({ length: { min: 10, max: 20 } }),
+              null,
+            ]),
+            stage: faker.helpers.arrayElement([
+              "pending",
+              "approved",
+              "searching",
+              "downloading",
+              "processing",
+              "available",
+              "denied",
+            ] as const),
+            unreleased: faker.datatype.boolean(),
+          },
+          null,
+        ]),
+        unreleased: faker.datatype.boolean(),
+        workId: faker.helpers.arrayElement([faker.string.uuid(), null]),
+      },
       year: faker.helpers.arrayElement([faker.number.int(), null]),
     }),
   ),
@@ -343,6 +475,8 @@ export const getGetMyRequestsStatusResponseMock = (
   overrideResponse: Partial<Extract<RequestsMemberStatus, object>> = {},
 ): RequestsMemberStatus => ({
   autoApprove: faker.datatype.boolean(),
+  emailWhenReady: faker.datatype.boolean(),
+  mailSetUp: faker.datatype.boolean(),
   open: faker.datatype.boolean(),
   types: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
     contentType: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -361,6 +495,10 @@ export const getGetMyRequestsStatusResponseMock = (
 export const getGetMyRequestResponseMock = (
   overrideResponse: Partial<Extract<RequestsMemberRequest, object>> = {},
 ): RequestsMemberRequest => ({
+  approval: faker.helpers.arrayElement([
+    faker.helpers.arrayElement(["admin", "auto", "own", "library"] as const),
+    null,
+  ]),
   availableAt: faker.helpers.arrayElement([
     faker.date.past().toISOString().slice(0, 19) + "Z",
     null,
@@ -368,6 +506,13 @@ export const getGetMyRequestResponseMock = (
   contentType: faker.string.alpha({ length: { min: 10, max: 20 } }),
   decidedAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + "Z", null]),
   delayed: faker.datatype.boolean(),
+  deniedBy: faker.helpers.arrayElement([
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+    null,
+  ]),
+  ...(faker.datatype.boolean()
+    ? { followedBy: faker.string.alpha({ length: { min: 10, max: 20 } }) }
+    : {}),
   following: faker.datatype.boolean(),
   future: faker.datatype.boolean(),
   gone: faker.datatype.boolean(),
@@ -378,6 +523,10 @@ export const getGetMyRequestResponseMock = (
     () => ({
       key: faker.string.alpha({ length: { min: 10, max: 20 } }),
       label: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      progress: faker.helpers.arrayElement([
+        { done: faker.number.int({ min: 0 }), total: faker.number.int({ min: 0 }) },
+        null,
+      ]),
       stage: faker.helpers.arrayElement([
         "pending",
         "approved",
@@ -437,8 +586,391 @@ export const getGetMyRequestResponseMock = (
     "available",
     "denied",
   ] as const),
+  unreleased: faker.datatype.boolean(),
   watchers: faker.number.int({ min: 0 }),
   workId: faker.helpers.arrayElement([faker.string.uuid(), null]),
+  ...overrideResponse,
+});
+
+export const getGetMemberWorkResponseWorksTextValueMock = (
+  overrideResponse: Partial<WorksTextValue> = {},
+): WorksTextValue => ({
+  ...{
+    key: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    kind: faker.helpers.arrayElement(["text"] as const),
+    text: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  },
+  ...overrideResponse,
+});
+
+export const getGetMemberWorkResponseWorksNumberValueMock = (
+  overrideResponse: Partial<WorksNumberValue> = {},
+): WorksNumberValue => ({
+  ...{
+    key: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    kind: faker.helpers.arrayElement(["number"] as const),
+    number: faker.number.float({ fractionDigits: 2 }),
+  },
+  ...overrideResponse,
+});
+
+export const getGetMemberWorkResponseWorksDateValueMock = (
+  overrideResponse: Partial<WorksDateValue> = {},
+): WorksDateValue => ({
+  ...{
+    date: faker.helpers.fromRegExp("^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$"),
+    key: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    kind: faker.helpers.arrayElement(["date"] as const),
+  },
+  ...overrideResponse,
+});
+
+export const getGetMemberWorkResponseWorksDurationValueMock = (
+  overrideResponse: Partial<WorksDurationValue> = {},
+): WorksDurationValue => ({
+  ...{
+    key: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    kind: faker.helpers.arrayElement(["duration"] as const),
+    ms: faker.number.int({ min: 0 }),
+  },
+  ...overrideResponse,
+});
+
+export const getGetMemberWorkResponseWorksTextsValueMock = (
+  overrideResponse: Partial<WorksTextsValue> = {},
+): WorksTextsValue => ({
+  ...{
+    key: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    kind: faker.helpers.arrayElement(["texts"] as const),
+    texts: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+    ),
+  },
+  ...overrideResponse,
+});
+
+export const getGetMemberWorkResponseWorksPeopleValueMock = (
+  overrideResponse: Partial<WorksPeopleValue> = {},
+): WorksPeopleValue => ({
+  ...{
+    key: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    kind: faker.helpers.arrayElement(["people"] as const),
+    people: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        department: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        photoUrl: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        role: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      }),
+    ),
+  },
+  ...overrideResponse,
+});
+
+export const getGetMemberWorkResponseWorksLinkValueMock = (
+  overrideResponse: Partial<WorksLinkValue> = {},
+): WorksLinkValue => ({
+  ...{
+    key: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    kind: faker.helpers.arrayElement(["link"] as const),
+    label: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    url: faker.internet.url(),
+  },
+  ...overrideResponse,
+});
+
+export const getGetMemberWorkResponseMock = (
+  overrideResponse: Partial<Extract<RequestsMemberWork, object>> = {},
+): RequestsMemberWork => ({
+  contentType: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  fields: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+    faker.helpers.arrayElement([
+      { ...getGetMemberWorkResponseWorksTextValueMock() },
+      { ...getGetMemberWorkResponseWorksNumberValueMock() },
+      { ...getGetMemberWorkResponseWorksDateValueMock() },
+      { ...getGetMemberWorkResponseWorksDurationValueMock() },
+      { ...getGetMemberWorkResponseWorksTextsValueMock() },
+      { ...getGetMemberWorkResponseWorksPeopleValueMock() },
+      { ...getGetMemberWorkResponseWorksLinkValueMock() },
+    ]),
+  ),
+  grows: faker.datatype.boolean(),
+  inLibrary: faker.datatype.boolean(),
+  items: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+    cuts: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+    ),
+    key: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    label: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    playable: faker.datatype.boolean(),
+    releaseDay: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+    released: faker.datatype.boolean(),
+    request: faker.helpers.arrayElement([
+      {
+        delayed: faker.datatype.boolean(),
+        following: faker.datatype.boolean(),
+        gone: faker.datatype.boolean(),
+        id: faker.string.uuid(),
+        mine: faker.datatype.boolean(),
+        progress: faker.helpers.arrayElement([
+          { done: faker.number.int({ min: 0 }), total: faker.number.int({ min: 0 }) },
+          null,
+        ]),
+        releaseDay: faker.helpers.arrayElement([
+          faker.date.past().toISOString().slice(0, 10),
+          null,
+        ]),
+        requester: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        stage: faker.helpers.arrayElement([
+          "pending",
+          "approved",
+          "searching",
+          "downloading",
+          "processing",
+          "available",
+          "denied",
+        ] as const),
+        unreleased: faker.datatype.boolean(),
+      },
+      null,
+    ]),
+  })),
+  key: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  label: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  levels: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+    () => ({
+      aside: faker.datatype.boolean(),
+      items: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+        () => ({
+          cuts: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+            () => faker.string.alpha({ length: { min: 10, max: 20 } }),
+          ),
+          key: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          label: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          playable: faker.datatype.boolean(),
+          releaseDay: faker.helpers.arrayElement([
+            faker.date.past().toISOString().slice(0, 10),
+            null,
+          ]),
+          released: faker.datatype.boolean(),
+          request: faker.helpers.arrayElement([
+            {
+              delayed: faker.datatype.boolean(),
+              following: faker.datatype.boolean(),
+              gone: faker.datatype.boolean(),
+              id: faker.string.uuid(),
+              mine: faker.datatype.boolean(),
+              progress: faker.helpers.arrayElement([
+                { done: faker.number.int({ min: 0 }), total: faker.number.int({ min: 0 }) },
+                null,
+              ]),
+              releaseDay: faker.helpers.arrayElement([
+                faker.date.past().toISOString().slice(0, 10),
+                null,
+              ]),
+              requester: faker.helpers.arrayElement([
+                faker.string.alpha({ length: { min: 10, max: 20 } }),
+                null,
+              ]),
+              stage: faker.helpers.arrayElement([
+                "pending",
+                "approved",
+                "searching",
+                "downloading",
+                "processing",
+                "available",
+                "denied",
+              ] as const),
+              unreleased: faker.datatype.boolean(),
+            },
+            null,
+          ]),
+        }),
+      ),
+      key: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      label: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    }),
+  ),
+  openIn: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+    () => ({
+      app: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      server: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      url: faker.internet.url(),
+    }),
+  ),
+  overview: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  poster: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
+  ratings: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+    () => ({
+      fetchedAt: faker.date.past().toISOString().slice(0, 19) + "Z",
+      label: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      scale: faker.number.float({ min: 0, fractionDigits: 2 }),
+      source: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      value: faker.number.float({ min: 0, fractionDigits: 2 }),
+      votes: faker.helpers.arrayElement([faker.number.int({ min: 0 }), null]),
+    }),
+  ),
+  requests: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+    () => ({
+      approval: faker.helpers.arrayElement([
+        faker.helpers.arrayElement(["admin", "auto", "own", "library"] as const),
+        null,
+      ]),
+      availableAt: faker.helpers.arrayElement([
+        faker.date.past().toISOString().slice(0, 19) + "Z",
+        null,
+      ]),
+      contentType: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      decidedAt: faker.helpers.arrayElement([
+        faker.date.past().toISOString().slice(0, 19) + "Z",
+        null,
+      ]),
+      delayed: faker.datatype.boolean(),
+      deniedBy: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
+      ...(faker.datatype.boolean()
+        ? { followedBy: faker.string.alpha({ length: { min: 10, max: 20 } }) }
+        : {}),
+      following: faker.datatype.boolean(),
+      future: faker.datatype.boolean(),
+      gone: faker.datatype.boolean(),
+      id: faker.string.uuid(),
+      key: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      label: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      levels: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+        () => ({
+          key: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          label: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          progress: faker.helpers.arrayElement([
+            { done: faker.number.int({ min: 0 }), total: faker.number.int({ min: 0 }) },
+            null,
+          ]),
+          stage: faker.helpers.arrayElement([
+            "pending",
+            "approved",
+            "searching",
+            "downloading",
+            "processing",
+            "available",
+            "denied",
+          ] as const),
+        }),
+      ),
+      madeAt: faker.date.past().toISOString().slice(0, 19) + "Z",
+      mine: faker.datatype.boolean(),
+      ...(faker.datatype.boolean()
+        ? { note: faker.string.alpha({ length: { min: 10, max: 20 } }) }
+        : {}),
+      picks: {
+        items: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+          () => ({
+            in: faker.helpers.arrayElement([
+              {
+                key: faker.string.alpha({ length: { min: 10, max: 20 } }),
+                label: faker.string.alpha({ length: { min: 10, max: 20 } }),
+              },
+              null,
+            ]),
+            key: faker.string.alpha({ length: { min: 10, max: 20 } }),
+            label: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          }),
+        ),
+        levels: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+          () => ({
+            key: faker.string.alpha({ length: { min: 10, max: 20 } }),
+            label: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          }),
+        ),
+      },
+      poster: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
+      progress: faker.helpers.arrayElement([
+        { done: faker.number.int({ min: 0 }), total: faker.number.int({ min: 0 }) },
+        null,
+      ]),
+      ...(faker.datatype.boolean()
+        ? { reason: faker.string.alpha({ length: { min: 10, max: 20 } }) }
+        : {}),
+      releaseDay: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+      requester: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        null,
+      ]),
+      stage: faker.helpers.arrayElement([
+        "pending",
+        "approved",
+        "searching",
+        "downloading",
+        "processing",
+        "available",
+        "denied",
+      ] as const),
+      unreleased: faker.datatype.boolean(),
+      watchers: faker.number.int({ min: 0 }),
+      workId: faker.helpers.arrayElement([faker.string.uuid(), null]),
+    }),
+  ),
+  standing: {
+    availability: faker.helpers.arrayElement(["none", "partly", "requested", "playable"] as const),
+    ready: {
+      items: faker.number.int({ min: 0 }),
+      levels: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+        () => ({
+          key: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          label: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          number: faker.number.int(),
+        }),
+      ),
+      playable: faker.number.int({ min: 0 }),
+      released: faker.number.int({ min: 0 }),
+    },
+    releaseDay: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
+    request: faker.helpers.arrayElement([
+      {
+        delayed: faker.datatype.boolean(),
+        following: faker.datatype.boolean(),
+        gone: faker.datatype.boolean(),
+        id: faker.string.uuid(),
+        mine: faker.datatype.boolean(),
+        progress: faker.helpers.arrayElement([
+          { done: faker.number.int({ min: 0 }), total: faker.number.int({ min: 0 }) },
+          null,
+        ]),
+        releaseDay: faker.helpers.arrayElement([
+          faker.date.past().toISOString().slice(0, 10),
+          null,
+        ]),
+        requester: faker.helpers.arrayElement([
+          faker.string.alpha({ length: { min: 10, max: 20 } }),
+          null,
+        ]),
+        stage: faker.helpers.arrayElement([
+          "pending",
+          "approved",
+          "searching",
+          "downloading",
+          "processing",
+          "available",
+          "denied",
+        ] as const),
+        unreleased: faker.datatype.boolean(),
+      },
+      null,
+    ]),
+    unreleased: faker.datatype.boolean(),
+    workId: faker.helpers.arrayElement([faker.string.uuid(), null]),
+  },
+  year: faker.helpers.arrayElement([faker.number.int(), null]),
   ...overrideResponse,
 });
 
@@ -530,6 +1062,10 @@ export const getListRequestsResponseMock = (
       () => ({
         key: faker.string.alpha({ length: { min: 10, max: 20 } }),
         label: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        progress: faker.helpers.arrayElement([
+          { done: faker.number.int({ min: 0 }), total: faker.number.int({ min: 0 }) },
+          null,
+        ]),
         stage: faker.helpers.arrayElement([
           "pending",
           "approved",
@@ -595,6 +1131,7 @@ export const getListRequestsResponseMock = (
       "available",
       "denied",
     ] as const),
+    unreleased: faker.datatype.boolean(),
     watchers: faker.number.int({ min: 0 }),
     workId: faker.helpers.arrayElement([faker.string.uuid(), null]),
   })),
@@ -2003,6 +2540,10 @@ export const getGetRequestResponseMock = (
     () => ({
       key: faker.string.alpha({ length: { min: 10, max: 20 } }),
       label: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      progress: faker.helpers.arrayElement([
+        { done: faker.number.int({ min: 0 }), total: faker.number.int({ min: 0 }) },
+        null,
+      ]),
       stage: faker.helpers.arrayElement([
         "pending",
         "approved",
@@ -2066,6 +2607,7 @@ export const getGetRequestResponseMock = (
     "available",
     "denied",
   ] as const),
+  unreleased: faker.datatype.boolean(),
   watchers: faker.number.int({ min: 0 }),
   work: faker.helpers.arrayElement([
     {
@@ -2117,6 +2659,10 @@ export const getApproveRequestResponseMock = (
       () => ({
         key: faker.string.alpha({ length: { min: 10, max: 20 } }),
         label: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        progress: faker.helpers.arrayElement([
+          { done: faker.number.int({ min: 0 }), total: faker.number.int({ min: 0 }) },
+          null,
+        ]),
         stage: faker.helpers.arrayElement([
           "pending",
           "approved",
@@ -2182,12 +2728,37 @@ export const getApproveRequestResponseMock = (
       "available",
       "denied",
     ] as const),
+    unreleased: faker.datatype.boolean(),
     watchers: faker.number.int({ min: 0 }),
     workId: faker.helpers.arrayElement([faker.string.uuid(), null]),
   },
   workId: faker.string.uuid(),
   ...overrideResponse,
 });
+
+export const getListMemberLibraryMockHandler = (
+  overrideResponse?:
+    | RequestsLibraryPage
+    | ((
+        info: Parameters<Parameters<typeof http.get>[1]>[0],
+      ) => Promise<RequestsLibraryPage> | RequestsLibraryPage),
+  options?: RequestHandlerOptions,
+) => {
+  return http.get(
+    "*/api/v1/account/library",
+    async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getListMemberLibraryResponseMock(),
+        { status: 200 },
+      );
+    },
+    options,
+  );
+};
 
 export const getListMyRequestsMockHandler = (
   overrideResponse?:
@@ -2237,25 +2808,20 @@ export const getMakeRequestMockHandler = (
   );
 };
 
-export const getGetRequestableMockHandler = (
+export const getSetMyRequestEmailsMockHandler = (
   overrideResponse?:
-    | RequestsSheet
-    | ((
-        info: Parameters<Parameters<typeof http.get>[1]>[0],
-      ) => Promise<RequestsSheet> | RequestsSheet),
+    | void
+    | ((info: Parameters<Parameters<typeof http.put>[1]>[0]) => Promise<void> | void),
   options?: RequestHandlerOptions,
 ) => {
-  return http.get(
-    "*/api/v1/account/requests/catalog/:contentType/:key",
-    async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
-      return HttpResponse.json(
-        overrideResponse !== undefined
-          ? typeof overrideResponse === "function"
-            ? await overrideResponse(info)
-            : overrideResponse
-          : getGetRequestableResponseMock(),
-        { status: 200 },
-      );
+  return http.put(
+    "*/api/v1/account/requests/emails",
+    async (info: Parameters<Parameters<typeof http.put>[1]>[0]) => {
+      if (typeof overrideResponse === "function") {
+        await overrideResponse(info);
+      }
+
+      return new HttpResponse(null, { status: 204 });
     },
     options,
   );
@@ -2385,6 +2951,30 @@ export const getFollowRequestMockHandler = (
       }
 
       return new HttpResponse(null, { status: 204 });
+    },
+    options,
+  );
+};
+
+export const getGetMemberWorkMockHandler = (
+  overrideResponse?:
+    | RequestsMemberWork
+    | ((
+        info: Parameters<Parameters<typeof http.get>[1]>[0],
+      ) => Promise<RequestsMemberWork> | RequestsMemberWork),
+  options?: RequestHandlerOptions,
+) => {
+  return http.get(
+    "*/api/v1/account/works/:contentType/:key",
+    async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getGetMemberWorkResponseMock(),
+        { status: 200 },
+      );
     },
     options,
   );
@@ -2692,15 +3282,17 @@ export const getDenyRequestMockHandler = (
   );
 };
 export const getRequestsMock = () => [
+  getListMemberLibraryMockHandler(),
   getListMyRequestsMockHandler(),
   getMakeRequestMockHandler(),
-  getGetRequestableMockHandler(),
+  getSetMyRequestEmailsMockHandler(),
   getSearchRequestableMockHandler(),
   getGetMyRequestsStatusMockHandler(),
   getCancelRequestMockHandler(),
   getGetMyRequestMockHandler(),
   getUnfollowRequestMockHandler(),
   getFollowRequestMockHandler(),
+  getGetMemberWorkMockHandler(),
   getGetMemberRequestsMockHandler(),
   getUpdateMemberRequestsMockHandler(),
   getListRequestsMockHandler(),

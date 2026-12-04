@@ -93,7 +93,7 @@ func ParseNote(s string) (Note, bool, error) {
 func (n Note) String() string { return n.s }
 
 // Limit is a weekly Request limit: a count from 0 to 100, or No limit.
-// 0 reads "Always ask me".
+// 0 reads "Approve each one myself".
 type Limit struct {
 	weekly int16
 	none   bool

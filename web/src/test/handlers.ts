@@ -20,6 +20,11 @@ import {
 // oxlint-disable-next-line import/max-dependencies -- the base handlers answer every read the shell and Settings make
 import { getGetCountsMockHandler } from "../api/gen/query/shell/shell.msw";
 import {
+  getGetMyRequestsStatusMockHandler,
+  getListMemberLibraryMockHandler,
+  getListMyRequestsMockHandler,
+} from "../api/gen/query/requests/requests.msw";
+import {
   getGetWorkSubtitlesMockHandler,
   getListSubtitleProvidersMockHandler,
 } from "../api/gen/query/subtitles/subtitles.msw";
@@ -178,6 +183,23 @@ const nothingFromTrash = http.get("*/api/v1/trash-guides/tracking", () =>
   HttpResponse.json({ tracking: [] }),
 );
 
+// A portal with Requests open, no requestable type, no Requests of the caller's and nothing ready to watch.
+const quietPortal = [
+  getGetMyRequestsStatusMockHandler({
+    autoApprove: false,
+    emailWhenReady: false,
+    mailSetUp: true,
+    open: true,
+    types: [],
+    zone: "UTC",
+  }),
+  getListMyRequestsMockHandler({
+    counts: { pending: 0, inProgress: 0, available: 0, denied: 0 },
+    rows: [],
+  }),
+  getListMemberLibraryMockHandler({ rows: [] }),
+];
+
 // A Work page with no History entries.
 const quietHistory = getListHistoryMockHandler({ entries: [], next: null });
 
@@ -210,6 +232,7 @@ export const baseHandlers: RequestHandler[] = [
   ...noSubtitles,
   noMemberAccess,
   nothingFromTrash,
+  ...quietPortal,
   ...tagMocks,
 ];
 

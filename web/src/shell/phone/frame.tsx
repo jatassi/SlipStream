@@ -3,14 +3,23 @@ import { type ReactNode, useState } from "react";
 import { PhoneShell } from "../../ui/shell";
 import { ConnectionLine } from "../connection-line";
 import { type ShownRow, tabRows } from "../nav";
-import { type Heading, ShellSlotsContext } from "../page";
+import { type Heading, type OwnTitleState, ShellSlotsContext } from "../page";
 import { useRouteTitle } from "../titles";
 import { useEdgeSwipeBack } from "./edge-swipe";
 import { NavBar } from "./nav-bar";
 import { TabBar, type TabAction } from "./tab-bar";
-import { useBack, usePhonePlace, useTabs } from "./tabs";
+import { type PhonePlace, useBack, usePhonePlace, useTabs } from "./tabs";
 
-const barHeading = { kind: "bar" } as const;
+/** A top-level page's large title, or a pushed page's own title, and whether each has scrolled under the bar. */
+function useHeading(place: PhonePlace) {
+  const [titleOut, setTitleOut] = useState(false);
+  const [ownTitle, setOwnTitle] = useState<OwnTitleState>("none");
+  const heading: Heading =
+    place === "top"
+      ? { kind: "large", onScrolledOut: setTitleOut }
+      : { kind: "bar", onOwnTitle: setOwnTitle };
+  return { heading, titleOut, ownTitle };
+}
 
 export function PhoneFrame({
   rows,
@@ -27,10 +36,8 @@ export function PhoneFrame({
   const { current, open } = useTabs(tabs);
   const place = usePhonePlace();
   const back = useBack(current);
-  const [titleOut, setTitleOut] = useState(false);
+  const { heading, titleOut, ownTitle } = useHeading(place);
   useEdgeSwipeBack();
-  const heading: Heading =
-    place === "top" ? { kind: "large", onScrolledOut: setTitleOut } : barHeading;
   return (
     <ShellSlotsContext value={{ action: null, inspector: null, scroller: null, heading }}>
       <PhoneShell
@@ -40,6 +47,7 @@ export function PhoneFrame({
             title={useRouteTitle()}
             back={back}
             titleShown={titleOut}
+            ownTitle={ownTitle}
             actions={barActions}
           />
         }
@@ -48,7 +56,7 @@ export function PhoneFrame({
             tabs={tabs}
             actions={tabActions}
             current={current}
-            onOpen={(row: ShownRow) => {
+            onOpen={(row) => {
               void open(row);
             }}
           />

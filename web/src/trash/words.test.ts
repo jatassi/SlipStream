@@ -7,6 +7,7 @@ import {
   fieldWords,
   leadOf,
   nameProblems,
+  offeredSentence,
   resetWords,
   targetName,
   valueWords,
@@ -20,6 +21,7 @@ const offered = (name: string, tiers: string[][], cutoff: string): TrashOffered 
   scoreSet: "default",
   tiers,
   cutoff,
+  upgradeUntil: 0,
   formats: 0,
   leftOut: [],
   unrefused: [],
@@ -56,6 +58,18 @@ describe("a Target from TRaSH Guides is named", () => {
       "WEB-1080p 3",
     );
   });
+});
+
+test("an offered quality profile's sentence names the score it upgrades until", () => {
+  expect(
+    offeredSentence(
+      { ...web1080p, upgradeUntil: 10000 },
+      ["webdl-1080p", "webdl-720p"],
+      (key) => key,
+    ),
+  ).toBe(
+    "This Target grabs webdl-720p or better. It upgrades until webdl-1080p and a score of 10000, then stops.",
+  );
 });
 
 test("first-run names clash with each other and with Targets that stay", () => {
@@ -109,7 +123,7 @@ test.each([
   ],
   [
     { behind: true },
-    "SlipStream needs to reach GitHub once to read the TRaSH Guides your library follows.",
+    "SlipStream needs to reach GitHub once to read TRaSH Guides as of Nov 27.",
     "check",
   ],
   [

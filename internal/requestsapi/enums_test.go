@@ -51,7 +51,7 @@ func TestEveryEnumNamesEveryRequestsValueInOrder(t *testing.T) {
 		{"outcome.Outcome", enumOf[outcome](t, "Outcome"), outcomes},
 		{"AdminRequest.Approval", enumOf[AdminRequest](t, "Approval"), approvals},
 		{"AdminRequest.Blocked", enumOf[AdminRequest](t, "Blocked"), blocked},
-		{"found.Availability", enumOf[found](t, "Availability"), availability},
+		{"standing.Availability", enumOf[standing](t, "Availability"), availability},
 	} {
 		if c.got != c.want {
 			t.Errorf("%s enum = %q, want %q", c.name, c.got, c.want)

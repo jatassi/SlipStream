@@ -781,6 +781,8 @@ func (n *Node) startController(ctx context.Context) error {
 		Conversions: conversions.Seam{Poke: poke, Conversions: func() *conversions.Conversions { return converts }},
 		Homes:       homes,
 		Log:         n.rootLog.With("subsystem", "files"),
+		Hub:         n.hub,
+		Ready:       files.ReadyChangedEvent.Bind(n.hub),
 	})
 	if err != nil {
 		return err
@@ -977,6 +979,12 @@ func (n *Node) startController(ctx context.Context) error {
 		Zone:        n.zone,
 		Log:         n.rootLog.With("subsystem", "requests"),
 		ReadHook:    n.env.Test.BeforeRequestsPass,
+		Outbox:      lib.outbox,
+		OpenIn: func(ctx context.Context, who identity.AccountID, w works.WorkID) ([]requests.OpenIn, error) {
+			links, err := servers.OpenInFor(ctx, who, w)
+			return requestOpenIns(links), err
+		},
+		Targets: goals,
 	})
 	guides := trash.New(trash.Config{
 		Library: lib.db, Files: shelf, Naming: names, Types: n.env.Types.TRaSH(),
@@ -1132,6 +1140,7 @@ func (n *Node) startController(ctx context.Context) error {
 	n.claimed.Go("reachability", reach.Run)
 	n.claimed.Go("relaying", relays.Run)
 	n.claimed.Go("files", shelf.Run)
+	n.claimed.Go("files-ready", shelf.RunReady)
 	n.claimed.Go("moves", mover.Run)
 	n.claimed.Go("conversions", converts.Run)
 	n.claimed.Go("requests", reqs.Run)
@@ -2227,4 +2236,13 @@ func (n *Node) feedController(ctx context.Context, controller link.Key, out chan
 func linkChangeOf(s link.State) updates.LinkChange {
 	up, isLive := s.(link.Live)
 	return updates.LinkChange{Live: isLive, Matched: up.Matched, PeerVersion: up.Peer.Version}
+}
+
+// requestOpenIns is links as requests words them.
+func requestOpenIns(links []mediaservers.OpenIn) []requests.OpenIn {
+	out := make([]requests.OpenIn, len(links))
+	for i, l := range links {
+		out[i] = requests.OpenIn{Server: l.Name, App: l.Label, URL: l.URL}
+	}
+	return out
 }

@@ -7,7 +7,7 @@ import { signedInAsGrace } from "../../test/handlers";
 import { mediaServerAccessHandlers, myAccess, myRows } from "../../test/media-server-access";
 import { renderApp } from "../../test/render-app";
 
-const path = "/welcome/watch";
+const path = "/welcome/sign-in";
 
 const { plexWaiting, jellyfinOffered } = myRows;
 
@@ -40,17 +40,16 @@ test.each<[string, MyRow, string[]]>([
   ],
   ["Jellyfin making", { ...jellyfinOffered, state: "making", actions: [] }, []],
 ])(
-  "%s draws the buttons its actions name, and Skip for now while it is pending",
+  "%s draws the buttons its actions name, and moves on only once signed in",
   async (_, row, buttons) => {
     watch([row]);
     await expect.element(page.getByRole("region", { name: row.server.name })).toBeVisible();
     expect(buttonsIn(row.server.name)).toEqual(buttons);
-    const [shown, hidden] = row.pending
-      ? ["Skip for now", "Continue"]
-      : ["Continue", "Skip for now"];
-    await expect.element(page.getByRole("button", { name: shown, exact: true })).toBeVisible();
-    await expect
-      .element(page.getByRole("button", { name: hidden, exact: true }))
-      .not.toBeInTheDocument();
+    const onward = page.getByRole("button", { name: "Next: get the app" });
+    if (row.state === "waiting") {
+      await expect.element(onward).toBeVisible();
+    } else {
+      await expect.element(onward).not.toBeInTheDocument();
+    }
   },
 );

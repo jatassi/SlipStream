@@ -70,6 +70,18 @@ func TestOf(t *testing.T) {
 			want: stage.Out{Stage: stage.StagePending}},
 		{name: "Denied comes from the decision", edit: func(r *stage.Request) { r.Decision = stage.Denied }, items: []stage.Item{searching},
 			want: stage.Out{Stage: stage.StageDenied}},
+		{name: "Pending carries a downloading Item's Grabs", edit: func(r *stage.Request) { r.Decision = stage.Pending }, items: []stage.Item{searching, downloading},
+			want: stage.Out{Stage: stage.StagePending, Downloads: []storage.UUID{grab}}},
+		{name: "Pending with nothing out yet carries the earliest release", edit: func(r *stage.Request) { r.Decision = stage.Pending },
+			items: []stage.Item{unreleased("e8", approvedAt.AddDate(0, 0, 20)), unreleased("e9", approvedAt.AddDate(0, 0, 10))},
+			want:  stage.Out{Stage: stage.StagePending, Unreleased: true, ReleaseDay: approvedAt.AddDate(0, 0, 10), Deadline: approvedAt.AddDate(0, 0, 10)}},
+		{name: "Pending with nothing out yet and no date", edit: func(r *stage.Request) { r.Decision = stage.Pending }, items: []stage.Item{unreleased("e9", time.Time{})},
+			want: stage.Out{Stage: stage.StagePending, Unreleased: true}},
+		{name: "Pending with something out isn't unreleased", edit: func(r *stage.Request) { r.Decision = stage.Pending },
+			items: []stage.Item{searching, unreleased("e9", approvedAt.AddDate(0, 0, 10))},
+			want:  stage.Out{Stage: stage.StagePending}},
+		{name: "Pending on a Work not held has no release facts", edit: func(r *stage.Request) { r.Decision = stage.Pending; r.InLibrary = false },
+			want: stage.Out{Stage: stage.StagePending}},
 		{name: "every released Item Playable is ready", items: []stage.Item{playable},
 			want: stage.Out{Stage: stage.StageAvailable, Ready: true}},
 		{name: "an Item released later doesn't hold it back", items: []stage.Item{playable, unreleased("e9", approvedAt.AddDate(0, 1, 0))},
@@ -78,15 +90,17 @@ func TestOf(t *testing.T) {
 			items: []stage.Item{in("s1", searching), in("s1", processing), unreleased("e9", time.Time{})},
 			want:  stage.Out{Stage: stage.StageAvailable, Levels: []stage.Level{{Key: "s1", Stage: stage.StageAvailable}}}},
 		{name: "nothing released reads Approved with the earliest release", items: []stage.Item{unreleased("e8", approvedAt.AddDate(0, 0, 20)), unreleased("e9", approvedAt.AddDate(0, 0, 10)), unreleased("e10", time.Time{})},
-			want: stage.Out{Stage: stage.StageApproved, ReleaseDay: approvedAt.AddDate(0, 0, 10), Deadline: approvedAt.AddDate(0, 0, 10)}},
+			want: stage.Out{Stage: stage.StageApproved, Unreleased: true, ReleaseDay: approvedAt.AddDate(0, 0, 10), Deadline: approvedAt.AddDate(0, 0, 10)}},
+		{name: "nothing released and no date reads Approved and unreleased", items: []stage.Item{unreleased("e9", time.Time{})},
+			want: stage.Out{Stage: stage.StageApproved, Unreleased: true}},
 		{name: "the least advanced Item sets the stage", items: []stage.Item{processing, downloading, searching, playable},
-			want: stage.Out{Stage: stage.StageSearching, Deadline: approvedAt.Add(delayed)}},
+			want: stage.Out{Stage: stage.StageSearching, Deadline: approvedAt.Add(delayed), Downloads: []storage.UUID{grab}}},
 		{name: "Downloading carries its Grabs", items: []stage.Item{processing, downloading, playable},
 			want: stage.Out{Stage: stage.StageDownloading, Deadline: approvedAt.Add(delayed), Downloads: []storage.UUID{grab}}},
 		{name: "Processing", items: []stage.Item{processing},
 			want: stage.Out{Stage: stage.StageProcessing, Deadline: approvedAt.Add(delayed)}},
 		{name: "Idle through Reconciling reads Approved", edit: func(r *stage.Request) { r.Reconciling = true }, items: []stage.Item{searching, downloading},
-			want: stage.Out{Stage: stage.StageApproved, Deadline: approvedAt.Add(delayed)}},
+			want: stage.Out{Stage: stage.StageApproved, Deadline: approvedAt.Add(delayed), Downloads: []storage.UUID{grab}}},
 		{name: "an unmonitored Item reads Approved and Delayed", items: []stage.Item{{Key: "e1", Released: true}},
 			want: stage.Out{Stage: stage.StageApproved, Delayed: stage.DelayedUnmonitored, Deadline: approvedAt.Add(delayed)}},
 		{name: "a Failed cell is Delayed at once", items: []stage.Item{{Key: "e1", Released: true, Monitored: true, Failed: true}},
@@ -107,7 +121,12 @@ func TestOf(t *testing.T) {
 			want: stage.Out{Stage: stage.StageApproved, Gone: true}},
 		{name: "season 1 ready while season 3 downloads", items: []stage.Item{in("s1", playable), in("s3", downloading), in("s3", playable)},
 			want: stage.Out{Stage: stage.StageDownloading, Deadline: approvedAt.Add(delayed), Downloads: []storage.UUID{grab},
-				Levels: []stage.Level{{Key: "s1", Stage: stage.StageAvailable}, {Key: "s3", Stage: stage.StageDownloading}}}},
+				Levels: []stage.Level{{Key: "s1", Stage: stage.StageAvailable}, {Key: "s3", Stage: stage.StageDownloading, Downloads: []storage.UUID{grab}}}}},
+		{name: "each level carries its own Grabs at Searching and Processing", items: []stage.Item{in("s1", searching), in("s1", downloading), in("s2", processing)},
+			want: stage.Out{Stage: stage.StageSearching, Deadline: approvedAt.Add(delayed), Downloads: []storage.UUID{grab},
+				Levels: []stage.Level{{Key: "s1", Stage: stage.StageSearching, Downloads: []storage.UUID{grab}}, {Key: "s2", Stage: stage.StageProcessing}}}},
+		{name: "Available carries a re-download's Grabs", edit: func(r *stage.Request) { r.AvailableAt = approvedAt.Add(time.Hour) }, items: []stage.Item{playable, downloading},
+			want: stage.Out{Stage: stage.StageAvailable, Downloads: []storage.UUID{grab}}},
 	}
 	for _, c := range cases {
 		r := stage.Request{Decision: stage.Approved, DecidedAt: approvedAt, InLibrary: true, Items: c.items, Now: approvedAt, DelayedAfter: delayed}
@@ -120,8 +139,9 @@ func TestOf(t *testing.T) {
 	}
 }
 
-// FuzzLevels holds that each level's stage is Of over that level's Items
-// alone, and that the levels are the top levels the Items touch, in order.
+// FuzzLevels holds that each level's stage and downloads are Of over that
+// level's Items alone, and that the levels are the top levels the Items
+// touch, in order.
 func FuzzLevels(f *testing.F) {
 	for seed := range uint64(300) {
 		f.Add(seed)
@@ -141,8 +161,8 @@ func FuzzLevels(f *testing.F) {
 			got = append(got, l.Key)
 			alone := r
 			alone.Items = slices.DeleteFunc(slices.Clone(r.Items), func(it stage.Item) bool { return it.Level != l.Key })
-			if s := stage.Of(alone).Stage; s != l.Stage {
-				t.Fatalf("level %s reads %d, its Items alone %d, in %+v", l.Key, l.Stage, s, r)
+			if o := stage.Of(alone); o.Stage != l.Stage || !slices.Equal(o.Downloads, l.Downloads) {
+				t.Fatalf("level %s reads %d with %v, its Items alone %d with %v, in %+v", l.Key, l.Stage, l.Downloads, o.Stage, o.Downloads, r)
 			}
 		}
 		if !slices.Equal(got, want) {
@@ -180,6 +200,7 @@ func request(g *rand.Rand) stage.Request {
 			ReleaseDay: day(),
 			Monitored:  g.IntN(5) > 0,
 			Grab:       []stage.Grab{stage.NoGrab, stage.GrabFetching, stage.GrabDownloading, stage.GrabImporting}[g.IntN(4)],
+			Grabs:      []storage.UUID{storage.NewUUID()},
 			Converting: g.IntN(8) == 0,
 			Failed:     g.IntN(8) == 0,
 		})

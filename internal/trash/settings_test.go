@@ -29,7 +29,7 @@ func values(t *testing.T, p setting.Panel) map[string]string {
 }
 
 // TestChangesFromTRaSHGuidesRunsACheckOnceApplying: the settings read
-// their defaults, a move to Ask me first runs nothing, a move back to
+// their defaults, a move to Let me review first runs nothing, a move back to
 // Apply automatically runs the check soon, and a key the section lacks or
 // a cadence under an hour is refused.
 func TestChangesFromTRaSHGuidesRunsACheckOnceApplying(t *testing.T) {
@@ -45,10 +45,10 @@ func TestChangesFromTRaSHGuidesRunsACheckOnceApplying(t *testing.T) {
 		}
 		return p.Apply(t.Context(), pt)
 	}
-	if err := apply(`{"trash.take":"ask","tasks.trash-check.cadence":21600}`); err != nil {
+	if err := apply(`{"trash.take":"review","tasks.trash-check.cadence":21600}`); err != nil {
 		t.Fatal(err)
 	}
-	if got := values(t, p); got["trash.take"] != `"ask"` || got["tasks.trash-check.cadence"] != "21600" || len(l.tasks.soon) != 0 {
+	if got := values(t, p); got["trash.take"] != `"review"` || got["tasks.trash-check.cadence"] != "21600" || len(l.tasks.soon) != 0 {
 		t.Fatalf("after the patch the settings read %v and the check ran %v", got, l.tasks.soon)
 	}
 	if err := apply(`{"trash.take":null}`); err != nil {

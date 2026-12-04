@@ -11,6 +11,7 @@ import {
   getListMyMediaServerAccessQueryKey,
 } from "../api/gen/query/mediaservers/mediaservers";
 import { getGetWorkQueryKey } from "../api/gen/query/works/works";
+import { heldMemberWorks } from "./requests-effects";
 import type { LiveEffect, LiveEffects, PayloadOf } from "./types";
 
 const health = (
@@ -21,7 +22,7 @@ const health = (
   refresh({ queryKey: getGetMediaServerQueryKey(serverId) });
 };
 
-/** Media Servers' records, queues, sessions and plays, Members' access, and the Open in links a lookup fills in. */
+/** Media Servers' records, queues, sessions and plays, Members' access, and the Open in links a lookup fills in, for an Admin's Work and a Member's. */
 export const mediaServerEffects = {
   "media-servers.changed": ({ serverIds }, { refresh }) => {
     refresh({ queryKey: getListMediaServersQueryKey() });
@@ -54,8 +55,9 @@ export const mediaServerEffects = {
     refresh({ queryKey: getListMediaServerAccessQueryKey() });
     refresh({ queryKey: getListMediaServersQueryKey() });
   },
-  "media-servers.my-access-changed": (_data, { refresh }) => {
+  "media-servers.my-access-changed": (_data, { queryClient, refresh }) => {
     refresh({ queryKey: getListMyMediaServerAccessQueryKey() });
+    refresh(heldMemberWorks(queryClient));
   },
 } satisfies Pick<
   LiveEffects,

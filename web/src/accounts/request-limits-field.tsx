@@ -98,7 +98,7 @@ function OwnLimit({
       onChange={onAmount}
     >
       <span className={unitLook}>
-        {weekly === 0 ? "Always ask me" : `${weekly === 1 ? noun.one : noun.many} a week`}
+        {weekly === 0 ? "Approve each one myself" : `${weekly === 1 ? noun.one : noun.many} a week`}
       </span>
     </AmountInput>
   );

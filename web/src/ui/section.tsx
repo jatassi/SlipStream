@@ -13,9 +13,12 @@ export function Section({
   chip,
   count,
   action,
+  narrow = false,
   children,
 }: {
   id?: string;
+  /** Caps the section at the reading width, for a few lines of text and buttons. */
+  narrow?: boolean;
   title: string;
   chip?: ReactNode;
   count?: number;
@@ -25,7 +28,11 @@ export function Section({
   const look = shellLook[useShell()];
   const titleId = useId();
   return (
-    <section id={id} aria-labelledby={titleId} className={`scroll-mt-20 ${look.section}`}>
+    <section
+      id={id}
+      aria-labelledby={titleId}
+      className={`scroll-mt-20 ${look.section} ${narrow ? "max-w-narrow" : ""}`}
+    >
       <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2">
         <h2 className={`flex items-baseline gap-2 text-text ${look.title}`}>
           <span id={titleId}>{title}</span>

@@ -28,4 +28,6 @@ export interface TrashOffered {
   trashId: string;
   /** Qualities it refuses that read as one its Target accepts, so a tier can't refuse them */
   unrefused: TrashUnrefused[];
+  /** The score its Target stops upgrading at, 0 for none */
+  upgradeUntil: number;
 }

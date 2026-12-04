@@ -1,9 +1,11 @@
 -- name: InsertAccess :exec
 INSERT INTO mediaservers_member_access (
-    id, server_id, way, account_id, member_name, state, changed_at, offered_by, offered_at, plex_id, plex_uuid, plex_home
+    id, server_id, way, account_id, member_name, state, changed_at, offered_by, offered_at, plex_id, plex_uuid, plex_home,
+    share_at_sign_in
 ) VALUES (
     sqlc.arg(id), sqlc.arg(server_id), sqlc.arg(way), sqlc.arg(account_id), sqlc.arg(member_name), sqlc.arg(state),
-    sqlc.arg(at), sqlc.narg(offered_by), sqlc.arg(at), sqlc.narg(plex_id), sqlc.narg(plex_uuid), sqlc.arg(plex_home)
+    sqlc.arg(at), sqlc.narg(offered_by), sqlc.arg(at), sqlc.narg(plex_id), sqlc.narg(plex_uuid), sqlc.arg(plex_home),
+    sqlc.arg(share_at_sign_in)
 );
 
 -- name: GetAccess :one
@@ -20,6 +22,16 @@ SELECT * FROM mediaservers_member_access ORDER BY offered_at, id;
 
 -- name: GetAccessOn :one
 SELECT * FROM mediaservers_member_access WHERE server_id = sqlc.arg(server_id) AND account_id = sqlc.arg(account_id);
+
+-- name: ListActiveAccessOn :many
+SELECT account_id FROM mediaservers_member_access
+WHERE server_id = sqlc.arg(server_id) AND state = 'active'
+ORDER BY account_id;
+
+-- name: ListActiveServersOf :many
+SELECT server_id FROM mediaservers_member_access
+WHERE account_id = sqlc.arg(account_id) AND state = 'active'
+ORDER BY server_id;
 
 -- name: MoveAccess :execrows
 UPDATE mediaservers_member_access

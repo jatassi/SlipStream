@@ -8,10 +8,16 @@ import { Fact, Facts } from "../../ui/facts";
 import { Select } from "../../ui/select";
 import { whenWords } from "../../ui/time-words";
 
-const optionsOf = (row: Row, starter: string | undefined) => [
+const optionsOf = (
+  row: Row,
+  starter: string | undefined,
+  sentence: (offered: TrashOffered) => string,
+) => [
   ...row.offered.map((one) => ({
     value: one.trashId,
     label: one.recommended ? `${one.name} · Recommended` : one.name,
+    group: one.group,
+    description: sentence(one),
   })),
   {
     value: keep,
@@ -43,7 +49,7 @@ export function TypeRow({
     <li aria-label={row.type.name} className="flex flex-col gap-2 px-4 py-3">
       <Select
         label={row.type.name}
-        options={optionsOf(row, starter)}
+        options={optionsOf(row, starter, sentence)}
         value={choice.pick}
         onValueChange={(pick) => {
           onChoice({ pick, name: undefined });

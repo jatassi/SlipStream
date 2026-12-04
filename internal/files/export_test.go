@@ -8,7 +8,10 @@ import (
 	"github.com/jatassi/slipstream/internal/works"
 )
 
-var SearchesOf = searchesOf
+var (
+	SearchesOf      = searchesOf
+	PlayableItemsIn = playableItemsIn
+)
 
 // downloaded is the Goals of a Profile that downloads each of ts.
 func downloaded(ts ...targets.Target) targets.Goals {

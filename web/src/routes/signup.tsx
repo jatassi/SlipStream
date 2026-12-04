@@ -1,42 +1,40 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useLocation } from "@tanstack/react-router";
+import { z } from "zod";
 
 import { requireEntry } from "../session/gate";
 import { usePasskeySupport } from "../session/passkey";
-import { placeWelcome, shownWelcome, welcomeSteps } from "../welcome/steps";
+import { platformAuthenticator } from "../session/webauthn";
+import { linkFacts } from "../welcome/facts";
+import { JoiningPage } from "../welcome/frame";
+import { nextWelcome, placeWelcome, shownWelcome, welcomeSteps } from "../welcome/steps";
 import { type LiveProps, LinkPage } from "./-links/link-page";
-import { Pin } from "./-links/signup-pin";
-import { type Flow, Name, Welcome } from "./-links/signup-steps";
-import { type Step, Steps } from "./-links/steps";
+import { SignupFlowProvider } from "./-links/signup-steps";
 
 export const Route = createFileRoute("/signup")({
+  validateSearch: z.object({ step: z.string().optional().catch(undefined) }),
   beforeLoad: ({ context, location }) => requireEntry(context, "link", location),
+  loader: async () => ({ platformAuthenticator: await platformAuthenticator() }),
   component: Signup,
 });
 
-const always = () => true;
-
-const steps: readonly Step<Flow>[] = [
-  { id: "welcome", shows: always, Step: Welcome },
-  { id: "name", shows: always, Step: Name },
-  { id: "pin", shows: always, Step: Pin },
-];
-
 function Join({ token, link, linkDied }: LiveProps) {
   const passkeys = usePasskeySupport();
-  const after = shownWelcome(welcomeSteps, {
-    passkeys: passkeys.available,
-    servers: link.mediaServers?.length ?? 0,
-  });
-  const welcome = { step: placeWelcome(after).id, before: steps.length };
+  const { step } = Route.useSearch();
+  const name = useLocation({ select: (location) => location.state.signupName });
+  const navigate = Route.useNavigate();
+  const facts = linkFacts(link, passkeys.available, Route.useLoaderData().platformAuthenticator);
+  const shown = shownWelcome(welcomeSteps, facts);
+  const at = placeWelcome(shown, "signup", step, { name: name !== undefined });
+  const named = (chosen: string) => {
+    void navigate({ search: { step: nextWelcome(shown, at).id }, state: { signupName: chosen } });
+  };
   return (
-    <Steps
-      steps={steps}
-      after={after.length}
-      start={{ token, link, displayName: "", linkDied, welcome }}
-    />
+    <SignupFlowProvider value={{ token, link, linkDied, name, named }}>
+      <JoiningPage shown={shown} at={at} facts={facts} />
+    </SignupFlowProvider>
   );
 }
 
 function Signup() {
-  return <LinkPage kind="signup" title="Join SlipStream" forSomeoneNew Live={Join} />;
+  return <LinkPage kind="signup" title="Join SlipStream" forSomeoneNew ownPage Live={Join} />;
 }

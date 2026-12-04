@@ -3,6 +3,7 @@ package library_test
 import (
 	"context"
 	"fmt"
+	"strconv"
 	"testing"
 	"time"
 
@@ -39,7 +40,7 @@ const budget = 500 * time.Millisecond
 // each, every one with a poster, two ratings and two listed fields.
 func BenchmarkLibraryRows20k(b *testing.B) {
 	const count = 20_000
-	l := seeded(b, count)
+	l := seeded(b, count).library
 	var slowest time.Duration
 	for b.Loop() {
 		start := time.Now()
@@ -58,9 +59,17 @@ func BenchmarkLibraryRows20k(b *testing.B) {
 	b.Logf("slowest of %d builds: %s, against a %s budget", b.N, slowest.Round(time.Millisecond), budget)
 }
 
+// stocked is a seeded Library and the owners it reads through.
+type stocked struct {
+	library *library.Library
+	lib     *storage.DB[storage.Library]
+	works   *works.Works
+	files   *files.Files
+}
+
 // seeded is a Library of count Works added through the fixture, each
 // even one with a file at each Target.
-func seeded(b *testing.B, count int) *library.Library {
+func seeded(b *testing.B, count int) stocked {
 	ctx := b.Context()
 	lib := storagetest.Library(b, nodes.Schema(), works.Schema(), targets.Schema(), roots.Schema(), indexers.Schema(), downloadclients.Schema(), grabs.Schema(), files.Schema())
 	fx := contenttypetest.New()
@@ -106,11 +115,14 @@ func seeded(b *testing.B, count int) *library.Library {
 		}
 	}
 	b.Logf("seeded %d Works in %s", count, time.Since(start).Round(time.Millisecond))
-	shelf, err := files.Open(b.Context(), files.Config{Library: lib, Targets: goals, Grabs: imports.Cells{Grabs: grabs.GrabCells{InStep: func(role.NodeID) bool { return true }}}, Today: time.Now})
+	owner, err := files.Open(b.Context(), files.Config{Library: lib, Targets: goals, Grabs: imports.Cells{Grabs: grabs.GrabCells{InStep: func(role.NodeID) bool { return true }}}, Today: time.Now})
 	if err != nil {
 		b.Fatal(err)
 	}
-	return library.New(library.Config{Subtitles: library.NoMarks{}, History: entrytest.Ignored("library", library.Entries()), Library: lib, Works: w, Targets: goals, Files: shelf})
+	return stocked{
+		library: library.New(library.Config{Subtitles: library.NoMarks{}, History: entrytest.Ignored("library", library.Entries()), Library: lib, Works: w, Targets: goals, Files: owner}),
+		lib:     lib, works: w, files: owner,
+	}
 }
 
 type wanted struct {
@@ -159,4 +171,62 @@ func fill(b *testing.B, lib *storage.DB[storage.Library], tree works.Tree, root 
 	if err != nil {
 		b.Fatal(err)
 	}
+}
+
+// BenchmarkMemberLibraryPage20k reads one 50-Work page of the Member's
+// library over the same 20,000 Works, half of them with files, in each
+// sort: the ready page after the first, its Works' readiness and rows.
+func BenchmarkMemberLibraryPage20k(b *testing.B) {
+	s := seeded(b, 20_000)
+	for _, sort := range []files.PageSort{files.PageAdded, files.PageTitle} {
+		b.Run(strconv.Itoa(int(sort)), func(b *testing.B) {
+			var slowest time.Duration
+			for b.Loop() {
+				var took time.Duration
+				err := s.lib.Read(b.Context(), func(ctx context.Context, r storage.Reader[storage.Library]) error {
+					var err error
+					took, err = s.secondPage(ctx, r, sort)
+					return err
+				})
+				if err != nil {
+					b.Fatal(err)
+				}
+				slowest = max(slowest, took)
+			}
+			b.Logf("slowest page in sort %d: %s, against a %s budget", sort, slowest.Round(time.Millisecond), budget)
+		})
+	}
+}
+
+// secondPage reads the second 50-Work page of the Member's library in
+// sort, and answers how long it took.
+func (s stocked) secondPage(ctx context.Context, r storage.Reader[storage.Library], sort files.PageSort) (time.Duration, error) {
+	const limit = 50
+	ask := files.PageAsk{Types: []works.TypeID{contenttypetest.ID}, Sort: sort, Limit: limit}
+	first, err := s.files.ReadyPage(ctx, r, ask)
+	if err != nil {
+		return 0, err
+	}
+	start := time.Now()
+	ask.After = &first[len(first)-1].At
+	page, err := s.files.ReadyPage(ctx, r, ask)
+	if err != nil {
+		return 0, err
+	}
+	ids := make([]works.WorkID, len(page))
+	for i, sh := range page {
+		ids[i] = sh.Work
+	}
+	ready, err := s.files.Readiness(ctx, r, works.Only(ids))
+	if err != nil {
+		return 0, err
+	}
+	rows, err := s.works.RowsIn(ctx, r, works.Scope{Works: ids})
+	if err != nil {
+		return 0, err
+	}
+	if len(page) != limit || len(ready) != limit || len(rows) != limit {
+		return 0, fmt.Errorf("a page of %d Works with %d readiness and %d rows, want %d of each", len(page), len(ready), len(rows), limit)
+	}
+	return time.Since(start), nil
 }

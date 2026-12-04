@@ -163,8 +163,8 @@ func TestTheCheckOverTheAPI(t *testing.T) {
 		!strings.Contains(body, `"key":"trash.take"`) || !strings.Contains(body, `"key":"tasks.trash-check.cadence"`) {
 		t.Fatalf("the state answered %d %s", status, body)
 	}
-	status, body = o.Call(t, http.MethodPatch, "/api/v1/trash-guides/settings", `{"values":{"trash.take":"ask"}}`)
-	if status != http.StatusOK || !strings.Contains(body, `"value":"ask"`) {
+	status, body = o.Call(t, http.MethodPatch, "/api/v1/trash-guides/settings", `{"values":{"trash.take":"review"}}`)
+	if status != http.StatusOK || !strings.Contains(body, `"value":"review"`) {
 		t.Fatalf("changing the setting answered %d %s", status, body)
 	}
 	status, body = o.Call(t, http.MethodPatch, "/api/v1/trash-guides/settings", `{"values":{"trash.when":"ask"}}`)

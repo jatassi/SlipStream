@@ -150,22 +150,22 @@ func TestApplyingAutomaticallyHoldsWhatDeletesAFile(t *testing.T) {
 	}
 }
 
-// TestAskMeFirstHoldsEveryChange: under Ask me first a change that
+// TestLetMeReviewFirstHoldsEveryChange: under Let me review first a change that
 // deletes nothing waits too, and History records no change applied.
-func TestAskMeFirstHoldsEveryChange(t *testing.T) {
+func TestLetMeReviewFirstHoldsEveryChange(t *testing.T) {
 	l := newLib(t)
 	l.add(t, trash.Recommended(trash.Radarr))
 	a, _ := scored(t, l)
 	l.snap = edited(t, func(fs map[string][]byte) {
 		editJSON(t, fs, formatFile(t, fs, a.TrashID), func(m map[string]any) { m["name"] = "Theirs" })
 	})
-	if got := l.follow(t, trash.TakeAsk); got != (trash.Followed{Waiting: 1}) {
+	if got := l.follow(t, trash.TakeReview); got != (trash.Followed{Waiting: 1}) {
 		t.Fatalf("the check = %+v, want the rename waiting", got)
 	}
 	if m := l.mark(t, a.Format.Name); len(m.Waiting) != 1 || m.Waiting[0].Field != "name" {
 		t.Fatalf("the format waits for %+v, want its rename", m.Waiting)
 	}
 	if got := entrytest.Of(l.history, trash.AppliedRow); len(got) != 0 {
-		t.Fatalf("History recorded %+v applied under Ask me first", got)
+		t.Fatalf("History recorded %+v applied under Let me review first", got)
 	}
 }

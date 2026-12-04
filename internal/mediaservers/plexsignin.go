@@ -94,6 +94,8 @@ type signInRow struct {
 // and signs token out. It looks up each offered and waiting row's server
 // for a share or a Plex Home place, and accepts each shared row's share,
 // then records the identity, the token and every row's move in one Write.
+// Still holding the account turn, it shares each row left waiting whose
+// link asked for it, and emails the Admins of each row still waiting.
 func (m *MediaServers) memberSignedIn(ctx context.Context, account identity.AccountID, tv *plextv.Member, u plextv.User, token plextv.MemberToken) (MemberPinState, error) {
 	release, err := m.turns.take(ctx, accountTurn(account))
 	if err != nil {
@@ -140,8 +142,77 @@ func (m *MediaServers) memberSignedIn(ctx context.Context, account identity.Acco
 	}
 	m.cfg.Log.Info("a Member signed in with Plex", "account", account.String())
 	m.signOut(ctx, res.signOut)
-	m.toAddMail(ctx, u, res.toAdd)
+	m.toAddMail(ctx, u, m.shareWaiting(ctx, res))
 	return MemberPinState{State: PinSignedIn}, nil
+}
+
+// shareWaiting shares each row in res.waiting whose link asked for a share
+// at sign-in, for a caller that holds the account turn, and answers the
+// rows of res.toAdd still waiting.
+func (m *MediaServers) shareWaiting(ctx context.Context, res signedIn) []accessRow {
+	left := map[AccessID]bool{}
+	for _, r := range res.waiting {
+		if !r.ShareAtSignIn {
+			continue
+		}
+		on := shareEventOf(r)
+		a, err := m.actLocked(ctx, r, on, func(ctx context.Context, r accessRow) (step, error) {
+			return m.shareAtSignIn(ctx, r, on)
+		})
+		if err != nil {
+			m.cfg.Log.Warn("share at a Member's Plex sign-in", "server", r.server.Name, "err", err.Error())
+			continue
+		}
+		left[r.ID] = a.Row.State != access.Waiting
+	}
+	return slices.DeleteFunc(res.toAdd, func(r accessRow) bool { return left[r.ID] })
+}
+
+// shareEventOf is the share r's link asked for: into the Plex Home when it
+// was offered as Plex Home, else as a friend.
+func shareEventOf(r accessRow) access.Event {
+	if r.PlexHome {
+		return access.ShareHome
+	}
+	return access.ShareFriend
+}
+
+// shareAtSignIn is share at a Member's Plex sign-in. Every failure is the
+// Refused outcome with a problem, so the row waits under Needs you as it
+// does after the Admin's Share fails.
+func (m *MediaServers) shareAtSignIn(ctx context.Context, r accessRow, on access.Event) (step, error) {
+	st, err := m.share(ctx, r, on)
+	if err == nil {
+		return st, nil
+	}
+	m.cfg.Log.Warn("share at a Member's Plex sign-in", "server", r.server.Name, "err", err.Error())
+	return step{outcome: access.Refused, problem: atSignInProblem(err, r, on)}, nil
+}
+
+// atSignInProblem is the problem an Admin reads under Needs you for a
+// share at sign-in that failed with err.
+func atSignInProblem(err error, r accessRow, on access.Event) *AccessProblem {
+	if e, ok := errors.AsType[*LibrariesShortError](err); ok {
+		return &AccessProblem{Code: ProblemPlexLibrariesShort, Detail: fmt.Sprintf("plex.tv doesn't list %s on %s yet. Choose Share on Plex in a few minutes.", e.Library, e.Server)}
+	}
+	return &AccessProblem{Code: ProblemFailed, Detail: atSignInWords(err, r, on)}
+}
+
+func atSignInWords(err error, r accessRow, on access.Event) string {
+	_, cantShare := errors.AsType[*AccessStateError](err)
+	switch {
+	case errors.Is(err, ErrPlexNotSignedIn):
+		return "SlipStream isn't signed in to Plex. Sign in with Plex on the Media Servers page, then choose Share on Plex."
+	case errors.As(err, new(*SignInRefusedError)):
+		return "SlipStream's sign-in to Plex has expired or was revoked. Sign in with Plex again on the Media Servers page, then choose Share on Plex."
+	case cantShare && on == access.ShareHome:
+		return fmt.Sprintf("Adding %s to the Plex Home needs a Plex Pass, and SlipStream's Plex account doesn't have one. Choose Share on Plex to share %s as a friend.", r.MemberName, r.server.Name)
+	case cantShare:
+		return fmt.Sprintf("SlipStream's sign-in to Plex can't share %s through plex.tv. Choose Share by hand instead.", r.server.Name)
+	case errors.Is(err, ErrPlexTVUnreached):
+		return "plex.tv isn't responding to SlipStream. Choose Share on Plex in a few minutes."
+	}
+	return fmt.Sprintf("SlipStream couldn't share %s when %s signed in to Plex. Choose Share on Plex to try again.", r.server.Name, r.MemberName)
 }
 
 // alreadyThere is whether r's server already shares with who, or has them
@@ -179,6 +250,8 @@ func (m *MediaServers) accept(ctx context.Context, tv *plextv.Member, token plex
 type signedIn struct {
 	// signOut is the tokens the Write cleared or replaced.
 	signOut []clearedToken
+	// waiting is every row the Write left waiting.
+	waiting []accessRow
 	// toAdd is the rows that reached waiting or now name another Plex
 	// account.
 	toAdd []accessRow
@@ -281,7 +354,11 @@ func (m *MediaServers) signInMoved(ctx context.Context, q *db.Queries, u plextv.
 	if w.token != nil {
 		res.signOut = append(res.signOut, *w.token)
 	}
-	if mv.t.To == access.Waiting && (mv.State != access.Waiting || *mv.PlexID != u.ID) {
+	if mv.t.To != access.Waiting {
+		return nil
+	}
+	res.waiting = append(res.waiting, w.row)
+	if mv.State != access.Waiting || *mv.PlexID != u.ID {
 		res.toAdd = append(res.toAdd, w.row)
 	}
 	return nil
