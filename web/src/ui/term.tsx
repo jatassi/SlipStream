@@ -10,6 +10,10 @@ export const terms = {
     definition:
       "After a restore, SlipStream matches the library with the torrents and files on your Nodes, and doesn't search or remove anything until it's done.",
   },
+  "tracking conflict": {
+    words: "Conflict",
+    definition: "TRaSH Guides changed this after you edited it. Choose which value to keep.",
+  },
 } as const satisfies Record<string, { words: string; definition: string }>;
 
 export type TermId = keyof typeof terms;
