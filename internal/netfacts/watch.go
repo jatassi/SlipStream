@@ -2,6 +2,7 @@ package netfacts
 
 import (
 	"context"
+	"errors"
 	"net/netip"
 	"slices"
 	"time"
@@ -112,8 +113,9 @@ func (w *watcher) observe(ctx context.Context) {
 	}
 }
 
-// follow takes the intent's watch, STUN list and the IPv6 addresses STUN
-// asks from for every pass and Read after it.
+// follow takes the intent's watch, STUN list, wants and the IPv6
+// addresses STUN asks from for every pass and Read after it. A want with
+// no family, or a pinhole with no IPv6 address, is left out.
 func (n *Netfacts) follow(i *netv1.Intent) {
 	n.mu.Lock()
 	defer n.mu.Unlock()
@@ -127,7 +129,16 @@ func (n *Netfacts) follow(i *netv1.Intent) {
 	}
 	n.maps = nil
 	for _, m := range i.GetMap() {
-		n.maps = append(n.maps, Want{External: uint16(m.GetExternal()), Internal: uint16(m.GetInternal())}) //nolint:gosec // G115: the Controller sends ports
+		family, err := netmodel.ParseFamily(m.GetFamily())
+		addr, _ := netip.AddrFromSlice(m.GetAddr())
+		if err != nil || family == netmodel.IPv6 && !addr.Is6() {
+			continue
+		}
+		w := Want{Family: family, External: uint16(m.GetExternal()), Internal: uint16(m.GetInternal())} //nolint:gosec // G115: the Controller sends ports
+		if family == netmodel.IPv6 {
+			w.Addr = addr
+		}
+		n.maps = append(n.maps, w)
 	}
 	n.stun = i.GetStun().GetServers()
 	if i.GetStun() == nil {
@@ -139,19 +150,22 @@ func (n *Netfacts) follow(i *netv1.Intent) {
 }
 
 // Release is the channel's release at removal, and the watch's when told
-// not to watch: it deletes every router mapping this Node holds, the
-// entries of the last router it read among them.
+// not to watch: it deletes every router mapping and pinhole this Node
+// holds, the entries of the last IPv4 router it read among them.
 func (n *Netfacts) Release(ctx context.Context) error {
 	n.mu.Lock()
-	router := n.last.router
+	router, router6 := n.last.router, n.last.router6
 	n.mu.Unlock()
 	var listed []netmodel.Forward
 	if router != nil {
-		g, err := n.gateway.Read(ctx, *router, nil)
+		g, _, err := n.gateway.Read(ctx, *router, nil)
 		if err != nil {
 			return err
 		}
 		listed = g.Forwards
 	}
-	return n.mapper.reconcile(ctx, router, netmodel.Protocols{}, nil, listed)
+	return errors.Join(
+		n.mapper.reconcile(ctx, side{family: netmodel.IPv4, router: router, listed: listed}, nil),
+		n.mapper.reconcile(ctx, side{family: netmodel.IPv6, router: router6}, nil),
+	)
 }

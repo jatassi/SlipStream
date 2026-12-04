@@ -107,7 +107,8 @@ func awaitFacts(t *testing.T, h *holder) {
 // loopback opens sockets on this machine. As the scripted network does,
 // it sends a datagram to an IPv6 destination to 127.0.0.1 on the same
 // port, behind the envelope that names its source: source6 for an
-// unbound socket.
+// unbound socket. A socket listening on an IPv6 address listens on
+// 127.0.0.1, so an IPv6 multicast search finds nothing.
 type loopback struct{}
 
 var source6 = netip.MustParseAddr("2001:db8:1::20")
@@ -135,6 +136,9 @@ func (loopback) DialUDPFrom(_ context.Context, local netip.Addr, raddr netip.Add
 }
 
 func (loopback) ListenUDP(_ context.Context, local netip.AddrPort) (net.PacketConn, error) {
+	if local.Addr().Is6() {
+		local = netip.AddrPortFrom(netip.AddrFrom4([4]byte{127, 0, 0, 1}), 0)
+	}
 	c, err := net.ListenUDP("udp", net.UDPAddrFromAddrPort(local))
 	if err != nil {
 		return nil, fmt.Errorf("open a UDP socket on %s: %w", local, err)

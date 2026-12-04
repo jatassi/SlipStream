@@ -62,8 +62,10 @@ type pass struct {
 	egress     netmodel.Egress
 	gateway    netmodel.Gateway
 	stun       []netmodel.STUNAnswer
-	// router is the router the pass read, nil when it read none.
+	// router and router6 are the routers the pass read, nil when it read
+	// none.
 	router  *gateway.Target
+	router6 *gateway.Target
 	egress6 netmodel.Egress
 	stun6   []netmodel.STUN6Answer
 	class6  netmodel.Class6
@@ -78,9 +80,16 @@ func New(cfg Config) *Netfacts {
 		gateway: client,
 		mapper: &mapper{
 			local: cfg.Local, client: client, description: "SlipStream " + cfg.Node.String(), timings: cfg.Timings,
-			at: func(ctx context.Context, at netip.AddrPort) (gateway.Target, error) {
-				return client.Toward(ctx, at, len(cfg.Endpoints.Gateway) > 0)
+			at: func(ctx context.Context, family netmodel.Family, at netip.AddrPort, local netip.Addr) (gateway.Target, error) {
+				switch {
+				case family == netmodel.IPv4:
+					return client.Toward(ctx, at, len(cfg.Endpoints.Gateway) > 0)
+				case len(cfg.Endpoints.Gateway6) > 0:
+					return gateway.At6(at, local), nil
+				}
+				return gateway.Discovered6(at.Addr(), local), nil
 			},
+			epochs: map[string]gateway.Epoch{}, lost: map[string]time.Time{},
 		},
 		passing: make(chan struct{}, 1),
 	}
@@ -203,6 +212,7 @@ func (n *Netfacts) recent(ctx context.Context, maxAge time.Duration) (pass, erro
 // pass observes the interfaces, asks each STUN server over IPv4, reads the
 // router the STUN socket's route leaves by, then asks each over IPv6 from
 // the pick and the addresses the intent names, and reads the IPv6 router.
+// It then keeps each family's mappings on that family's router.
 func (n *Netfacts) pass(ctx context.Context) (pass, error) {
 	start := time.Now()
 	ctx, cancel := context.WithTimeout(ctx, n.cfg.Timings.Pass)
@@ -220,6 +230,7 @@ func (n *Netfacts) pass(ctx context.Context) (pass, error) {
 	}
 	p := pass{at: start, interfaces: ifaces}
 	var local netip.Addr
+	var epoch gateway.Epoch
 	p.stun, local = n.askSTUN(ctx, servers)
 	if local.IsValid() {
 		route, err := n.cfg.Env.Route(ctx, local)
@@ -228,14 +239,15 @@ func (n *Netfacts) pass(ctx context.Context) (pass, error) {
 		}
 		p.egress = netmodel.Egress{Iface: route.Iface, Local: local}
 		if gw, ok := n.target(route, local); ok {
-			if p.gateway, err = n.gateway.Read(ctx, gw, nil); err != nil {
+			if p.gateway, epoch, err = n.gateway.Read(ctx, gw, nil); err != nil {
 				return pass{}, err
 			}
 			p.gateway.Addr = route.Gateway
 			p.router = &gw
 		}
 	}
-	if n.cfg.Rules.Class6(ifaces) != netmodel.Class6None {
+	has6 := n.cfg.Rules.Class6(ifaces) != netmodel.Class6None
+	if has6 {
 		p.stun6 = n.askSTUN6(ctx, servers, netmodel.Sources6(n.cfg.Rules, ifaces, prev, named))
 	}
 	p.egress6 = egress6(ifaces, p.stun6)
@@ -243,12 +255,22 @@ func (n *Netfacts) pass(ctx context.Context) (pass, error) {
 	if p.gateway.Addr6, err = n.cfg.Env.Router6(ctx); err != nil {
 		return pass{}, fmt.Errorf("read the IPv6 router: %w", err)
 	}
+	var read6 gateway.Read6
+	if gw, ok := n.target6(p.gateway.Addr6, p.pick6); ok && has6 {
+		if read6, err = n.gateway.Read6(ctx, gw); err != nil {
+			return pass{}, err
+		}
+		p.gateway.Protocols6 = read6.Protocols
+		p.router6 = &gw
+	}
 	n.mu.Lock()
 	n.last = p
 	maps := n.maps
 	n.mu.Unlock()
-	if err := n.mapper.reconcile(ctx, p.router, p.gateway.Protocols, maps, p.gateway.Forwards); err != nil {
-		n.cfg.Log.Warn("couldn't keep this Node's router mappings", "err", err.Error())
+	for _, s := range []side{side4(p.router, p.gateway, epoch), side6(p.router6, read6)} {
+		if err := n.mapper.reconcile(ctx, s, maps); err != nil {
+			n.cfg.Log.Warn("couldn't keep this Node's router mappings", "family", s.family.String(), "err", err.Error())
+		}
 	}
 	return p, nil
 }
@@ -262,6 +284,16 @@ func (n *Netfacts) target(route Route, local netip.Addr) (gateway.Target, bool) 
 		return gateway.At(at, local), err == nil
 	}
 	return gateway.Discovered(route.Gateway, local), route.Gateway.IsValid()
+}
+
+// target6 is the IPv6 router to ask from local: the gateway6 entry, else
+// the default router, none when there is none.
+func (n *Netfacts) target6(router, local netip.Addr) (gateway.Target, bool) {
+	if len(n.cfg.Endpoints.Gateway6) > 0 {
+		at, err := netip.ParseAddrPort(n.cfg.Endpoints.Gateway6[0].String())
+		return gateway.At6(at, local), err == nil
+	}
+	return gateway.Discovered6(router, local), router.IsValid()
 }
 
 func (n *Netfacts) interfaces(ctx context.Context) ([]netmodel.Iface, error) {

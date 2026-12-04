@@ -168,9 +168,9 @@ func TestReadLearnsEachRouterAndWritesNothing(t *testing.T) {
 		{"seedbox", netmodel.Gateway{Protocols: netmodel.Protocols{PCP: no, NATPMP: no, UPnP: no}}},
 	} {
 		client, _ := client(igd, t, c.origin)
-		got, err := client.Read(t.Context(), gateway.At(udp.Sockets[c.origin], netip.MustParseAddr("192.168.1.20")), []uint16{32400, 8484})
-		if err != nil || !reflect.DeepEqual(got, c.want) {
-			t.Errorf("%s's router reads %+v, %v; want %+v", c.origin, got, err, c.want)
+		got, epoch, err := client.Read(t.Context(), gateway.At(udp.Sockets[c.origin], netip.MustParseAddr("192.168.1.20")), []uint16{32400, 8484})
+		if err != nil || !reflect.DeepEqual(got, c.want) || epoch.At.IsZero() == (c.want.Protocols.PCP == yes) {
+			t.Errorf("%s's router reads %+v, epoch %+v, %v; want %+v, an epoch only from PCP", c.origin, got, epoch, err, c.want)
 		}
 	}
 	for _, c := range []struct {
@@ -410,7 +410,7 @@ func checkMapping(t *testing.T, client *gateway.Client, gw gateway.Target, c map
 // forwardsTo is how many forwards to port 32400 the router lists.
 func forwardsTo(t *testing.T, client *gateway.Client, gw gateway.Target) int {
 	t.Helper()
-	g, err := client.Read(t.Context(), gw, nil)
+	g, _, err := client.Read(t.Context(), gw, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
