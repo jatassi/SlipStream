@@ -106,6 +106,7 @@ type emptyEntry struct{ key, means, fake string }
 
 var emptyIsReal = []emptyEntry{
 	{"endpoints.network.gateway", "the real gateway", "gateway"},
+	{"endpoints.network.gateway6", "the real IPv6 router", "gateway"},
 	{"endpoints.network.resolver", "the OS resolver", "dns"},
 	{"endpoints.network.outside_dialer", "connecting directly", "outside"},
 }

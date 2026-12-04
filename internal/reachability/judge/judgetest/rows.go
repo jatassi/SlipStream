@@ -198,6 +198,11 @@ func Rows() []Row {
 		return judge.Params{Node: Atlas, Port: 32400, Tool: netmodel.WindowsDefender, Program: "Plex Media Server", Family: &fam}
 	}
 	plexOn := judge.Params{Node: Atlas, Program: "Plex Media Server", Port: 32400}
+	keep := func(p judge.Params) judge.Params { p.KeepRecord = true; return p }
+	dropA := func(p judge.Params, host string) judge.Params {
+		p.Drop = judge.Drop{Family: v4, Host: host}
+		return p
+	}
 	ui := "slipstream.open.localhost"
 	proxyCustom := "http://" + netip.AddrPortFrom(ProxyIP, 32400).String()
 	return []Row{
@@ -341,6 +346,26 @@ func Rows() []Row {
 				judge.Params{Host: "plex.v6.localhost", Addr: ip("2001:db8:5::1"), Node: Atlas})),
 		row("an AAAA on the origin beside a proxy A", OwnProxy().V6("2001:db8:1::20/64").Resolves("198.51.100.8", "2001:db8:1::20").Tested(v4, Passed),
 			untested(judge.Fixable, judge.CheckOutsideConnect, v6, judge.FixUntestedIPv6, judge.Params{Node: Atlas, Port: 443}, judge.FactIPv6SkipsProxy)),
+
+		// IPv6 is enough (S60 (IPv6 direct reach)).
+		row("IPv6 is enough with an AAAA and no A", IPv6().Resolves("2001:db8:1::20").IPv6Enough().Tested(v6, Passed), reachable),
+		row("IPv6 is enough with an A behind CGNAT", CGNAT().V6("2001:db8:1::20/64").Resolves("203.0.113.50", "2001:db8:1::20").IPv6Enough().Tested(v6, Passed),
+			failing(judge.Fixable, false, judge.CheckOriginClass, v4, judge.FixDropRecord, dropA(judge.Params{}, "plex.cgnat.localhost"), judge.FactPlexRelayQuality)),
+		row("IPv6 is enough with an A behind two routers", DoubleNAT().V6("2001:db8:1::20/64").Resolves("203.0.113.9", "2001:db8:1::20").IPv6Enough().Tested(v6, Passed),
+			failing(judge.Fixable, false, judge.CheckOriginClass, v4, judge.FixDropRecord, dropA(judge.Params{}, "plex.double.localhost"))),
+		row("IPv6 is enough with an A the router refuses to map",
+			Mappable().V6("2001:db8:1::20/64").Resolves("203.0.113.9", "2001:db8:1::20").Refused(netmodel.NotAuthorized).IPv6Enough().Tested(v6, Passed),
+			untested(judge.Fixable, judge.CheckOriginClass, v4, judge.FixManualForward, dropA(forward(), "plex.mappable.localhost"))),
+		row("IPv6 is enough with an AAAA off the origin", IPv6().Resolves("203.0.113.9", "2001:db8:1::20", "2001:db8:5::1").IPv6Enough().Tested(v4, Passed),
+			failing(judge.Fixable, false, judge.CheckDNSAAAA, v6, judge.FixAAAAOffOrigin,
+				keep(judge.Params{Host: "plex.v6.localhost", Addr: ip("2001:db8:5::1"), Node: Atlas}))),
+		row("IPv6 is enough with no AAAA", Open().V6("2001:db8:1::20/64").Pin("2001:db8:1::20").IPv6Enough().Tested(v4, Passed),
+			failing(judge.Fixable, false, judge.CheckDNSAAAA, v6, judge.FixAAAAMissing,
+				keep(judge.Params{Host: "plex.open.localhost", Addr: AtlasV6, Node: Atlas}))),
+		row("CGNAT origin, AAAA held, IPv6 tester refused",
+			CGNAT().V6("2001:db8:1::20/64").Resolves("203.0.113.50", "2001:db8:1::20").IPv6Enough().Tested(v6, Closed),
+			failing(judge.Fixable, false, judge.CheckOutsideConnect, v6, judge.FixBrokenAAAA,
+				keep(judge.Params{Host: "plex.cgnat.localhost", Addr: AtlasV6, Port: 32400, Node: Atlas}))),
 
 		// Testers and trust (U8, U9, U17).
 		row("an inside tester never tests", Open().Inside().Away(Seedbox),

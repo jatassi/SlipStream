@@ -3,6 +3,7 @@ package netsite
 import (
 	"net/netip"
 	"slices"
+	"strings"
 
 	"github.com/jatassi/slipstream/fakes/scenario"
 	"github.com/jatassi/slipstream/internal/netfacts/script"
@@ -40,9 +41,13 @@ func (m *Model) Route(origin string, to netip.AddrPort, transport string) (Arriv
 		return Arrival{Proxy: m.proxies[i].Name, Source: src}, nil
 	}
 	from := m.siteOf(origin)
-	if i := slices.IndexFunc(m.nodes, func(n *nodeState) bool { return global(addr) && n.holds(addr) }); i >= 0 {
+	if six {
+		src = from.out6(netip.AddrPortFrom(src, 0), 0).Addr()
+	}
+	if i := slices.IndexFunc(m.nodes, func(n *nodeState) bool { return global(addr) && n.holds(n.site.in6(addr)) }); i >= 0 {
 		n := m.nodes[i]
-		if six && n.site.Firewall6 != "open" && n.site != from {
+		inside := n.site.in6(addr)
+		if six && n.site.Firewall6 != "open" && n.site != from && !n.site.pinholed(inside, to.Port(), transport) {
 			return Arrival{}, ErrRefused
 		}
 		return m.arrive(n, to.Port(), transport, six, src, false)
@@ -69,7 +74,7 @@ func (m *Model) Route(origin string, to netip.AddrPort, transport string) (Arriv
 // to. A manual forward carries TCP.
 func (m *Model) forward(st *site, port uint16, transport string) (*nodeState, uint16, bool) {
 	for _, g := range st.granted {
-		if g.Transport == transport && g.External == port {
+		if g.Family == script.IPv4 && g.Transport == transport && g.External == port {
 			return m.node(g.Node), g.Internal, true
 		}
 	}
@@ -136,4 +141,63 @@ func (m *Model) Source(origin string) netip.Addr {
 	defer m.mu.Unlock()
 	src, _ := m.source(origin, false)
 	return src
+}
+
+// pinholed is whether st's router holds a pinhole of transport to port
+// on its address a.
+func (st *site) pinholed(a netip.Addr, port uint16, transport string) bool {
+	return slices.ContainsFunc(st.granted, func(g Mapping) bool {
+		return g.Family == script.IPv6 && g.Addr == a && g.Internal == port && g.Transport == transport
+	})
+}
+
+// in6 is the address on st that the internet's a reaches: a, or under
+// NPTv6 the internal address whose external form a is.
+func (st *site) in6(a netip.Addr) netip.Addr {
+	if st.nptv6.IsValid() && st.nptv6.Contains(a) {
+		return rebase(a, st.prefix6)
+	}
+	return a
+}
+
+// nat66Port is the first port a site's NAT66 maps a Node's socket to,
+// one per Node.
+const nat66Port = 61000
+
+// out6 is the address and port the internet sees a datagram from src on
+// st come from, for the Node with index i: src itself, its NPTv6 form,
+// or the address of the NAT66 on the site's router or upstream of it.
+// The world's own socket has no site.
+func (st *site) out6(src netip.AddrPort, i uint8) netip.AddrPort {
+	if st == nil {
+		return src
+	}
+	kind, _, _ := strings.Cut(st.Translate6, " ")
+	switch kind {
+	case "nptv6":
+		if st.prefix6.Contains(src.Addr()) {
+			return netip.AddrPortFrom(rebase(src.Addr(), st.nptv6), src.Port())
+		}
+	case "nat66":
+		return netip.AddrPortFrom(netip.AddrFrom16([16]byte{0x20, 0x01, 0x0d, 0xb8, 0, 0x66, 0, st.index, 15: 1}), nat66Port+uint16(i))
+	case "nat66-upstream":
+		return netip.AddrPortFrom(netip.AddrFrom16([16]byte{0x20, 0x01, 0x0d, 0xb8, 0, 0x77, 0, st.index, 15: 9}), nat66Port+uint16(i))
+	}
+	return src
+}
+
+// Mapped6 is the address and port fake-stun answers a Binding origin
+// sent over IPv6 from source, false when the origin's site plays a STUN
+// timeout.
+func (m *Model) Mapped6(origin string, source netip.AddrPort) (netip.AddrPort, bool) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	n := m.node(origin)
+	if n == nil {
+		return source, true
+	}
+	if n.site.STUN == "timeout" {
+		return netip.AddrPort{}, false
+	}
+	return n.site.out6(source, n.index), true
 }

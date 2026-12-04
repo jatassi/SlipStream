@@ -38,6 +38,10 @@ func (b *B) tested(fam netmodel.Family, x byte) *B {
 
 var classes = []netmodel.Class4{netmodel.Class4Unknown, netmodel.Open, netmodel.ThroughVPN, netmodel.CGNAT, netmodel.DoubleNAT, netmodel.Mappable, netmodel.BehindRouter}
 
+var class6s = []netmodel.Class6{
+	netmodel.Class6Unknown, netmodel.Class6None, netmodel.LocalOnly, netmodel.Global6, netmodel.NPTv6, netmodel.NAT66, netmodel.NAT66Upstream,
+}
+
 var outcomes = []Outcome{Passed, Closed, Expired, WrongName, SignInPage, Something, NoResponse}
 
 // ops each change one fact by an argument byte.
@@ -105,6 +109,13 @@ var ops = []func(b *B, x byte) *B{
 		}
 		return b.Allowed([]string{"192.168.1.0/24", "127.0.0.1/32", "10.0.0.0/8"}[x%3])
 	},
+	func(b *B, _ byte) *B {
+		if b.f.Exposure.Relayed || b.f.Exposure.Kind == judge.NamedPort {
+			return b
+		}
+		return b.IPv6Enough()
+	},
+	func(b *B, x byte) *B { return b.Class6(class6s[int(x)%len(class6s)]) },
 }
 
 // Gen builds Facts from fuzz bytes: the first picks a preset, and each

@@ -11,11 +11,14 @@ import (
 type Placement struct {
 	Origin      role.NodeID
 	OriginLabel OriginLabel
-	// Required is the family every player must reach.
+	// Required is the family every player must reach: IPv6 when IPv6 is
+	// enough and the IPv6 route is Direct or Unplaced, else IPv4.
 	Required netmodel.Family
-	Offered  []netmodel.Family // the required family first
-	Routes   map[netmodel.Family]FamilyRoute
-	Notes    []Fact // split-horizon, ipv6-skips-proxy
+	// Offered lists the required family first. With IPv6 required, IPv4 is
+	// offered only by an A answer.
+	Offered []netmodel.Family
+	Routes  map[netmodel.Family]FamilyRoute
+	Notes   []Fact // split-horizon, ipv6-skips-proxy
 	// Bypass6 is the home IPv6 addresses a Media Server publishes beside
 	// a relayed route, which players could reach without the Relay Node:
 	// the targets of the Relay Node's dns.bypass6 connections.
@@ -65,18 +68,17 @@ func Place(f Facts) Placement {
 	}
 	o := originOf(f, pl.Origin)
 	r4 := o.place(v.a, v.outside)
-	pl.Routes[netmodel.IPv4] = r4
-	pl.Offered = []netmodel.Family{netmodel.IPv4}
 	published := published6(f)
 	if r4.Kind == ThroughRelay {
 		pl.Bypass6, published = published, nil
 	}
-	if r6, ok := o.place6(v.aaaa, published, r4.Kind == ThroughRelay); ok {
-		pl.Routes[netmodel.IPv6] = r6
-		pl.Offered = append(pl.Offered, netmodel.IPv6)
-		if r4.Kind == OwnProxy && r6.Kind == Direct {
-			pl.Notes = append(pl.Notes, Fact{ID: FactIPv6SkipsProxy, Params: Params{Node: pl.Origin, Addr: r4.Proxy}})
-		}
+	r6, ok6 := o.place6(v.aaaa, published, r4.Kind == ThroughRelay)
+	if !ok6 && f.Exposure.IPv6Enough && r4.Kind != ThroughRelay && hostIsName(f.Exposure) {
+		r6, ok6 = route(Direct, nil), true
+	}
+	pl.offer(f.Exposure, len(v.a) > 0, r4, r6, ok6)
+	if len(pl.Offered) == 2 && r4.Kind == OwnProxy && r6.Kind == Direct {
+		pl.Notes = append(pl.Notes, Fact{ID: FactIPv6SkipsProxy, Params: Params{Node: pl.Origin, Addr: r4.Proxy}})
 	}
 	if r4.Kind != Unplaced {
 		if home := v.homeLocal(f.Rules); home.IsValid() {
@@ -91,6 +93,30 @@ func Place(f Facts) Placement {
 		}
 	}
 	return pl
+}
+
+// offer decides the required family and offers it first. With IPv6
+// required, IPv4 is offered only by an A answer.
+func (pl *Placement) offer(e Exposure, hasA bool, r4, r6 FamilyRoute, ok6 bool) {
+	if ok6 && e.IPv6Enough && (r6.Kind == Direct || r6.Kind == Unplaced) {
+		pl.Required = netmodel.IPv6
+	}
+	add := func(fam netmodel.Family, r FamilyRoute) {
+		pl.Routes[fam] = r
+		pl.Offered = append(pl.Offered, fam)
+	}
+	switch {
+	case pl.Required == netmodel.IPv6:
+		add(netmodel.IPv6, r6)
+		if hasA {
+			add(netmodel.IPv4, r4)
+		}
+	case ok6:
+		add(netmodel.IPv4, r4)
+		add(netmodel.IPv6, r6)
+	default:
+		add(netmodel.IPv4, r4)
+	}
 }
 
 // origin is the origin's network as placement and the rows read it.
@@ -203,6 +229,15 @@ func (o origin) place6(aaaa, published []netip.Addr, relayed bool) (FamilyRoute,
 		return route(Direct, published), true
 	}
 	return FamilyRoute{}, false
+}
+
+// hostIsName is a public URL whose host is a name, not an address.
+func hostIsName(e Exposure) bool {
+	if e.Public == nil {
+		return false
+	}
+	_, err := netip.ParseAddr(e.Public.Hostname())
+	return err != nil
 }
 
 func route(k RouteKind, as []netip.Addr) FamilyRoute {

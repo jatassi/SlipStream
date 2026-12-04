@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/netip"
 	"strconv"
+	"strings"
 
 	"github.com/jatassi/slipstream/internal/netmodel"
 	"github.com/jatassi/slipstream/internal/reachability/judge"
@@ -40,6 +41,8 @@ const (
 	pRaw
 	pReason
 	pRelay
+	pDrop
+	pKeepRecord
 )
 
 // sentence is one id's words. needs are the Params fields the judge always
@@ -193,43 +196,64 @@ var fixes = map[judge.FixID]sentence{
 			return p.Host + " has no A record, so players without IPv6 can't connect."
 		},
 		step: fixed("Add an A record, or set up a Relay Node outside your home.")},
-	judge.FixAAAAOffOrigin: {needs: needs(pHost, pAddr, pNode),
+	judge.FixAAAAOffOrigin: {needs: needs(pHost, pAddr, pNode), may: needs(pKeepRecord),
 		title: func(w Words, p judge.Params) string {
 			return fmt.Sprintf("The AAAA record for %s is %s, which %s doesn't have.", p.Host, p.Addr, w.Node(p.Node))
 		},
 		step: func(w Words, p judge.Params) string {
-			return fmt.Sprintf("Change it to an IPv6 address of %s, or remove it.", w.Node(p.Node))
+			return orRemove(p, "Change it to an IPv6 address of "+w.Node(p.Node), "it")
 		}},
-	judge.FixPrefixChange: {needs: needs(pHost, pAddr, pNode), may: needs(pPrefix, pWant),
+	judge.FixPrefixChange: {needs: needs(pHost, pAddr, pNode), may: needs(pPrefix, pWant, pKeepRecord),
 		title: func(w Words, p judge.Params) string {
 			return fmt.Sprintf("The AAAA record for %s is %s, which %s no longer has.", p.Host, p.Addr, w.Node(p.Node))
 		},
 		step: func(w Words, p judge.Params) string {
 			switch {
 			case p.Want.IsValid():
-				return fmt.Sprintf("Change it to %s, or remove it.", p.Want)
+				return orRemove(p, "Change it to "+p.Want.String(), "it")
 			case p.Prefix.IsValid():
-				return fmt.Sprintf("Change it to an address in %s's new prefix, %s, or remove it.", w.Node(p.Node), p.Prefix)
+				return orRemove(p, fmt.Sprintf("Change it to an address in %s's new prefix, %s", w.Node(p.Node), p.Prefix), "it")
+			case p.KeepRecord:
+				return fmt.Sprintf("Set the AAAA record for %s to an address of %s.", p.Host, w.Node(p.Node))
 			}
 			return "Remove it."
 		}},
-	judge.FixAAAAFailed: {needs: needs(pHost), may: needs(pRaw),
+	judge.FixAAAAFailed: {needs: needs(pHost), may: needs(pRaw, pKeepRecord),
 		title: func(_ Words, p judge.Params) string {
 			return fmt.Sprintf("Lookups of the AAAA record for %s fail.", p.Host)
 		},
-		step: fixed("Fix the record at your DNS provider, or remove it.")},
-	judge.FixPrivateAAAA: {needs: needs(pHost, pAddr),
+		step: func(_ Words, p judge.Params) string { return orRemove(p, "Fix the record at your DNS provider", "it") }},
+	judge.FixPrivateAAAA: {needs: needs(pHost, pAddr), may: needs(pKeepRecord),
 		title: func(_ Words, p judge.Params) string {
 			return fmt.Sprintf("The AAAA record for %s is %s, which works only inside your home.", p.Host, p.Addr)
 		},
-		step: fixed("Change it to a global IPv6 address, or remove it.")},
-	judge.FixBrokenAAAA: {needs: needs(pHost, pAddr, pPort, pNode),
+		step: func(_ Words, p judge.Params) string { return orRemove(p, "Change it to a global IPv6 address", "it") }},
+	judge.FixBrokenAAAA: {needs: needs(pHost, pAddr, pPort, pNode), may: needs(pKeepRecord),
 		title: func(_ Words, p judge.Params) string {
 			return fmt.Sprintf("Outsiders can't connect to %s over IPv6 at %s.", p.Host, p.Addr)
 		},
 		step: func(w Words, p judge.Params) string {
-			return fmt.Sprintf("Open port %d for IPv6 to %s, or remove the AAAA record.", p.Port, w.Node(p.Node))
+			return orRemove(p, fmt.Sprintf("Open port %d for IPv6 to %s", p.Port, w.Node(p.Node)), "the AAAA record")
 		}},
+	judge.FixAAAAMissing: {needs: needs(pHost, pNode), may: needs(pAddr),
+		title: func(_ Words, p judge.Params) string {
+			return p.Host + " has no AAAA record, so players can't connect over IPv6."
+		},
+		step: func(w Words, p judge.Params) string {
+			if p.Addr.IsValid() {
+				return fmt.Sprintf("Add an AAAA record for %s with %s.", p.Host, p.Addr)
+			}
+			return fmt.Sprintf("Add an AAAA record for %s with an IPv6 address of %s.", p.Host, w.Node(p.Node))
+		}},
+	judge.FixDropRecord: {needs: needs(pDrop),
+		title: func(_ Words, p judge.Params) string {
+			name := p.Drop.Host
+			if p.Drop.URL != "" {
+				name = p.Drop.URL
+			}
+			return fmt.Sprintf("Players can't connect to %s over %s.", name, p.Drop.Family)
+		},
+		step: func(_ Words, p judge.Params) string { return removeRecord(p.Drop) }},
 	judge.FixUntestedIPv6: {needs: needs(pNode, pPort),
 		title: func(w Words, p judge.Params) string {
 			return fmt.Sprintf("Nothing outside your home has tested %s over IPv6.", w.Node(p.Node))
@@ -525,8 +549,45 @@ func fixed(s string) func(Words, judge.Params) string {
 // Title is what happened, a sentence that stands alone: Health's text.
 func (w Words) Title(f judge.Fix) string { return fixes[f.ID].title(w, f.Params) }
 
-// Step is what to do.
-func (w Words) Step(f judge.Fix) string { return fixes[f.ID].step(w, f.Params) }
+// Step is what to do. A step whose Params carry a Drop also offers
+// removing that record.
+func (w Words) Step(f judge.Fix) string {
+	step := fixes[f.ID].step(w, f.Params)
+	if f.ID == judge.FixDropRecord {
+		return step
+	}
+	return orDrop(step, f.Params.Drop)
+}
+
+// orDrop adds ", or remove …" to a one-line step that ends a sentence.
+func orDrop(step string, d judge.Drop) string {
+	if d == (judge.Drop{}) || !strings.HasSuffix(step, ".") {
+		return step
+	}
+	remove := removeRecord(d)
+	return strings.TrimSuffix(step, ".") + ", or r" + remove[1:]
+}
+
+// removeRecord is the step that removes d.
+func removeRecord(d judge.Drop) string {
+	if d.URL != "" {
+		return fmt.Sprintf("Remove %s from Custom server access URLs in Plex's Settings › Network.", d.URL)
+	}
+	record := "A"
+	if d.Family == netmodel.IPv6 {
+		record = "AAAA"
+	}
+	return fmt.Sprintf("Remove the %s record for %s.", record, d.Host)
+}
+
+// orRemove is an AAAA step offering to remove the record, unless the
+// record is the only way in.
+func orRemove(p judge.Params, step, what string) string {
+	if p.KeepRecord {
+		return step + "."
+	}
+	return step + ", or remove " + what + "."
+}
 
 // Details is the caveat under Details, empty when there is none.
 func (w Words) Details(f judge.Fix) string { return fixes[f.ID].details }

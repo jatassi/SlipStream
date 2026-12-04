@@ -106,6 +106,7 @@ var full = judge.Params{
 	Prefix: netip.MustParsePrefix("2001:db8:2::/64"), Date: time.Date(2026, 10, 7, 0, 0, 0, 0, time.UTC),
 	Tool: netmodel.UFW, Class: netmodel.Mappable, Program: "caddy", Family: &fam6, URL: "https://plex.example.org",
 	Raw: "expired", Reason: judge.ReasonPrivate, Relay: jt.RelayFra,
+	Drop: judge.Drop{Family: netmodel.IPv4, Host: "plex.example.org"},
 }
 
 func emitted(j judge.Judged) ([]judge.Fix, []judge.Fact) {
@@ -134,7 +135,8 @@ func checkSentence(t *testing.T, id string, s sentence, p judge.Params, render f
 	}
 	text := render(p)
 	checkText(t, id, text)
-	if declared := render(only(p, slices.Concat(s.needs, s.may))); declared != text {
+	// Step reads Drop for every fix: the record pass may set it on any.
+	if declared := render(only(p, slices.Concat(s.needs, s.may, []param{pDrop}))); declared != text {
 		t.Errorf("%s reads a Params field it doesn't declare:\n %s\n %s", id, text, declared)
 	}
 }
@@ -192,6 +194,10 @@ func only(p judge.Params, fs []param) judge.Params {
 			o.Reason = p.Reason
 		case pRelay:
 			o.Relay = p.Relay
+		case pDrop:
+			o.Drop = p.Drop
+		case pKeepRecord:
+			o.KeepRecord = p.KeepRecord
 		}
 	}
 	return o

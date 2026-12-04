@@ -34,8 +34,22 @@ type Site struct {
 	// Refuse is how the router refuses every mapping: UPnP error 606 or
 	// 725, a refusal in every protocol, or a grant on another port.
 	Refuse string `jsonschema:"enum=606,enum=725,enum=refuse,enum=other-port" yaml:"refuse,omitempty"`
-	// Prefix6 is the site's IPv6 /64, inside 2001:db8::/32; empty is none.
+	// Prefix6 is the site's IPv6 /64, inside 2001:db8::/32, or a ULA /64
+	// behind translate6 nptv6 or nat66; empty is none.
 	Prefix6 string `yaml:"prefix6,omitempty"`
+	// Pinholes is how the router opens its IPv6 firewall for a program:
+	// PCP, IGD:2's WANIPv6FirewallControl, or not at all.
+	Pinholes string `jsonschema:"enum=pcp,enum=igd2,enum=none" yaml:"pinholes,omitempty"`
+	// PinholeRefuse is how the router refuses every pinhole:
+	// not-authorized, no-resources (as miniupnpd built without pinhole
+	// support answers), inbound-not-allowed (IGD:2 only) or
+	// address-mismatch (PCP only).
+	PinholeRefuse string `jsonschema:"enum=not-authorized,enum=no-resources,enum=inbound-not-allowed,enum=address-mismatch" yaml:"pinhole_refuse,omitempty"`
+	// Translate6 is what changes the site's IPv6 addresses on the way out:
+	// "nptv6 <prefix>" swaps the ULA prefix for a /64 inside
+	// 2001:db8::/32, nat66 is the router translating a ULA source, and
+	// nat66-upstream is the provider translating the site's own prefix.
+	Translate6 string `jsonschema:"pattern=^(nptv6 [0-9a-f:]+/64|nat66|nat66-upstream)$" yaml:"translate6,omitempty"`
 	// Firewall6 is the router's IPv6 firewall: open lets every connection
 	// in, closed none.
 	Firewall6 string `jsonschema:"enum=open,enum=closed" yaml:"firewall6,omitempty"`
@@ -232,12 +246,7 @@ func (site Site) check(add func(format string, args ...any), s Scenario) {
 	if site.Upstream != "" && site.WAN != "private" {
 		add("network site %s sets upstream, which only a private site's outer router takes", site.Name)
 	}
-	if site.Prefix6 != "" {
-		p, err := netip.ParsePrefix(site.Prefix6)
-		if err != nil || p.Bits() != 64 || !documentation6.Contains(p.Addr()) {
-			add("network site %s's prefix6 %q is not a /64 inside %s", site.Name, site.Prefix6, documentation6)
-		}
-	}
+	site.check6(add)
 	for _, f := range site.Forwards {
 		oneOf(add, what+" forward service", f.Service, Services...)
 		if !s.hasNode(f.Node) {
@@ -245,6 +254,41 @@ func (site Site) check(add func(format string, args ...any), s Scenario) {
 		}
 	}
 }
+
+func (site Site) check6(add func(format string, args ...any)) {
+	what := "network site " + site.Name
+	oneOf(add, what+" pinholes", site.Pinholes, "", "pcp", "igd2", "none")
+	oneOf(add, what+" pinhole_refuse", site.PinholeRefuse, "", "not-authorized", "no-resources", "inbound-not-allowed", "address-mismatch")
+	inside := documentation6
+	kind, external, _ := strings.Cut(site.Translate6, " ")
+	switch kind {
+	case "":
+	case "nptv6", "nat66":
+		inside = ula
+		if p, err := netip.ParsePrefix(external); kind == "nptv6" && (err != nil || p.Bits() != 64 || !documentation6.Contains(p.Addr())) {
+			add("network site %s's translate6 nptv6 names %q, not a /64 inside %s", site.Name, external, documentation6)
+		}
+	case "nat66-upstream":
+	default:
+		add("network site %s's translate6 %q is not one of nptv6 <prefix>, nat66, nat66-upstream", site.Name, site.Translate6)
+	}
+	if site.Prefix6 != "" {
+		p, err := netip.ParsePrefix(site.Prefix6)
+		if err != nil || p.Bits() != 64 || !inside.Contains(p.Addr()) {
+			add("network site %s's prefix6 %q is not a /64 inside %s", site.Name, site.Prefix6, inside)
+		}
+	}
+	switch {
+	case (site.Pinholes != "" || site.Translate6 != "") && (site.Prefix6 == "" || site.WAN == "none"):
+		add("network site %s sets pinholes or translate6, which only a site with a router and a prefix6 takes", site.Name)
+	case site.PinholeRefuse == "inbound-not-allowed" && site.Pinholes != "igd2",
+		site.PinholeRefuse == "address-mismatch" && site.Pinholes != "pcp",
+		site.PinholeRefuse != "" && site.Pinholes != "pcp" && site.Pinholes != "igd2":
+		add("network site %s refuses pinholes with %s, which its pinholes %q doesn't play", site.Name, site.PinholeRefuse, site.Pinholes)
+	}
+}
+
+var ula = netip.MustParsePrefix("fc00::/7")
 
 // holds is whether a is one of the site's own addresses: private, its
 // public address or inside its IPv6 prefix.
