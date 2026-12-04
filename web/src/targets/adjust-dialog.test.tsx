@@ -36,7 +36,7 @@ test("a save whose choices change downloaded files adjusts only the picked Works
     handlers: [...targetHandlers(), op.handler],
   });
   await userEvent.click(page.getByRole("button", { name: "Save", exact: true }));
-  const dialog = page.getByRole("dialog");
+  const dialog = page.getByRole("dialog", { name: "Adjust existing Works in 2160p HDR" });
   await expect.element(dialog).toMatchTextContent(/drops from 1 Work can.t be brought back/u);
   await userEvent.click(dialog.getByRole("button", { name: "Next" }));
   await userEvent.click(dialog.getByRole("radio", { name: "Choose Works" }));
