@@ -4,8 +4,8 @@ import { useListContentTypesSuspense } from "../api/gen/query/works/works";
 import { useTrackedActions } from "./actions";
 import { useAddTarget } from "./add-target";
 import { useFileNames } from "./file-names";
+import { useTrashApps } from "./api";
 import { useReviewSheet } from "./review-sheet";
-import { trashApps } from "./words";
 
 /**
  * The TRaSH Guides section's Content Types that read TRaSH Guides, and its
@@ -14,7 +14,8 @@ import { trashApps } from "./words";
  */
 export function useSectionDialogs() {
   const all = useListContentTypesSuspense().data.contentTypes;
-  const types = all.filter((type) => type.enabled && trashApps[type.id] !== undefined);
+  const apps = useTrashApps();
+  const types = all.filter((type) => apps.has(type.id));
   const actions = useTrackedActions();
   const add = useAddTarget(types);
   const fileNames = useFileNames(types);

@@ -10,19 +10,20 @@ import { saveTrashFirstRun } from "../api/gen/query/trash/trash";
 import { useListContentTypesSuspense } from "../api/gen/query/works/works";
 import { useAttempt } from "../targets/attempt";
 import { useImpactSheet } from "../targets/impact-sheet";
-import { offeredIn, useQualityProfiles } from "./api";
+import { offeredIn, useQualityProfiles, useTrashApps } from "./api";
 import { type Choice, type Row, adding, firstChoice, namesOf, starterOf } from "./first-run";
-import { type TrashApp, nameProblems, offeredSentence, trashApps } from "./words";
+import { nameProblems, offeredSentence } from "./words";
 
 export type FileNames = "slipstream" | FirstRunInputBodyFileNames;
 
 /** Each enabled kind of media that reads TRaSH Guides, with its default Profile and offered quality profiles. */
 function useRows(): { rows: Row[]; date: string | undefined } {
+  const apps = useTrashApps();
   const types = useListContentTypesSuspense().data.contentTypes.flatMap((type) => {
-    const app = trashApps[type.id];
-    return type.enabled && app !== undefined ? [{ type, app }] : [];
+    const app = apps.get(type.id);
+    return app === undefined ? [] : [{ type, app }];
   });
-  const lists = useQualityProfiles(types.map(({ app }): TrashApp => app));
+  const lists = useQualityProfiles(types.map(({ app }) => app));
   const { profiles } = useListProfilesSuspense().data;
   return {
     rows: types.map(({ type }, at) => ({

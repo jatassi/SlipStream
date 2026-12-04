@@ -12,7 +12,7 @@ import {
 } from "./add-target-parts";
 import { GroupPicks, ProfilePicks } from "./add-target-picks";
 import { useQualities } from "./use-first-run";
-import type { TrashApp } from "./words";
+import type { TrashApp } from "./api";
 
 /** The new Target's choices: its name, optional Custom Formats and the Profiles that download it. */
 function Choices({

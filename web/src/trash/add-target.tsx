@@ -6,7 +6,7 @@ import { useImpactSheet } from "../targets/impact-sheet";
 import { Dialog } from "../ui/dialog";
 import { toast } from "../ui/toast";
 import { AddForm } from "./add-target-form";
-import { trashApps } from "./words";
+import { useTrashApps } from "./api";
 
 /**
  * Add a Target from TRaSH Guides: a quality profile of the Content Type's
@@ -20,7 +20,7 @@ export function useAddTarget(types: readonly WorksContentType[]): {
   const [type, setType] = useState<string>();
   const impact = useImpactSheet();
   const shown = types.find((one) => one.id === type);
-  const app = shown === undefined ? undefined : trashApps[shown.id];
+  const app = useTrashApps().get(type ?? "");
   const add = (body: AddTargetInputBody) => {
     const name = body.name ?? "";
     setType(undefined);

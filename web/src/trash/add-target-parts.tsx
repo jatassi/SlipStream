@@ -5,9 +5,9 @@ import type { TrashOffered } from "../api/gen/model";
 import { useListTargetsSuspense } from "../api/gen/query/targets/targets";
 import { Button } from "../ui/button";
 import { DialogClose } from "../ui/dialog";
-import { offeredIn, useQualityProfiles } from "./api";
+import { type TrashApp, offeredIn, useQualityProfiles } from "./api";
 import { useQualities } from "./use-first-run";
-import { type TrashApp, leftOutWords, nameProblems, unrefusedWords } from "./words";
+import { leftOutWords, nameProblems, unrefusedWords } from "./words";
 
 export type Picks = {
   readonly groups: ReadonlySet<string>;

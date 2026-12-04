@@ -30,8 +30,7 @@ import { PasskeyStep } from "./passkey-step";
 import { RemoteAccessStep } from "./remote-access-step";
 import { RootsStep } from "./roots-step";
 import { TargetsStep } from "./targets-step";
-import { qualityProfilesOptions } from "../../trash/api";
-import { trashApps } from "../../trash/words";
+import { loadTrashApps } from "../../trash/api";
 import { TrashStep } from "./trash-step";
 
 export type StepBodyProps = { readonly step: FirstrunStepState; readonly nav: StepNav };
@@ -61,20 +60,13 @@ async function loadDownloadClients(queryClient: QueryClient) {
 
 // Each enabled kind of media that reads TRaSH Guides offers its app's quality profiles.
 async function loadTrash(queryClient: QueryClient) {
-  const [{ contentTypes }] = await Promise.all([
+  await Promise.all([
+    loadTrashApps(queryClient),
     freshQuery(queryClient, getListContentTypesSuspenseQueryOptions()),
     freshQuery(queryClient, getListProfilesSuspenseQueryOptions()),
     freshQuery(queryClient, getListTargetsSuspenseQueryOptions()),
     ensureQuery(queryClient, getListQualitiesSuspenseQueryOptions()),
   ]);
-  await Promise.all(
-    contentTypes.flatMap((type) => {
-      const app = trashApps[type.id];
-      return type.enabled && app !== undefined
-        ? [freshQuery(queryClient, qualityProfilesOptions(app))]
-        : [];
-    }),
-  );
 }
 
 /** A screen for every step the server can list, so a step without one fails the build. */

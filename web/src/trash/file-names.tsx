@@ -8,7 +8,7 @@ import { Button } from "../ui/button";
 import { Dialog, DialogClose } from "../ui/dialog";
 import { Select } from "../ui/select";
 import { toast } from "../ui/toast";
-import { trashApps } from "./words";
+import { useTrashApps } from "./api";
 
 type Variant = FileNamesInputBodyVariant | "servers";
 
@@ -84,7 +84,8 @@ export function useFileNames(all: readonly WorksContentType[]): {
   readonly offers: (contentType: string) => boolean;
   readonly dialog: ReactElement;
 } {
-  const types = all.filter((one) => trashApps[one.id] !== undefined);
+  const apps = useTrashApps();
+  const types = all.filter((one) => apps.has(one.id));
   const [type, setType] = useState<string>();
   const [variant, setVariant] = useState<Variant>("servers");
   const impact = useImpactSheet();
