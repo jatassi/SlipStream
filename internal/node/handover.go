@@ -287,11 +287,14 @@ func (n *Node) handoverConfig(self role.NodeID, dispatch *rpc.Dispatch, cluster 
 			})
 		},
 		Checks: handover.Checks{
-			Free:        n.dataDirFree,
-			Record:      func() (string, error) { return recordName(n.lifecycleDir()) },
-			Certificate: checkCertificateFiles,
-			Mail:        noMailSettings,
-			Zone:        n.zone,
+			Free:   n.dataDirFree,
+			Record: func() (string, error) { return recordName(n.lifecycleDir()) },
+			Certificate: func(_ context.Context, cert, key, name string) error {
+				_, err := certificates.CheckFiles(cert, key, name, time.Now())
+				return err
+			},
+			Mail: noMailSettings,
+			Zone: n.zone,
 		},
 		Write: n.handoverWrite,
 		Index: func(home backups.HandoverHome) error {
@@ -319,14 +322,6 @@ func (n *Node) handoverConfig(self role.NodeID, dispatch *rpc.Dispatch, cluster 
 func (n *Node) dataDirFree(ctx context.Context) (int64, error) {
 	v, err := n.store.Volume(ctx, n.env.DataDir.Path())
 	return v.Free, err
-}
-
-var errNoCertificateCheck = errors.New("this Node can't check certificate files without a library")
-
-// checkCertificateFiles is Check's certificate files on a Node with no
-// library: certificates checks files only on its Certificates.
-func checkCertificateFiles(context.Context, string, string, string) error {
-	return errNoCertificateCheck
 }
 
 // noMailSettings is Check's mail on the target: the mail settings are in

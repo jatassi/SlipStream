@@ -242,7 +242,7 @@ func (c *Certificates) SetSource(ctx context.Context, a identity.Admin, in Sourc
 		if err != nil {
 			return err
 		}
-		if _, err := c.CheckFiles(ctx, in.CertFile, in.KeyFile, s.Name); err != nil {
+		if _, err := CheckFiles(in.CertFile, in.KeyFile, s.Name, c.now()); err != nil {
 			return err
 		}
 		p.CertFile, p.KeyFile = &in.CertFile, &in.KeyFile
