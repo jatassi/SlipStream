@@ -42,7 +42,7 @@ export function UsersOffered({ row }: BlockProps) {
               label="Password"
               type="password"
               autoComplete="new-password"
-              description={`Use this password only in the ${app} app. Keep using your PIN for SlipStream.`}
+              description={`Use this password only in the ${app} app.`}
             />
           )}
         </form.AppField>

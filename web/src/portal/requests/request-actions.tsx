@@ -49,11 +49,9 @@ function CancelRequest({ request, reread }: { request: RequestsMemberRequest; re
         onOpenChange={setOpen}
         onConfirm={cancel}
       >
-        <p>
-          {request.followedBy === undefined
-            ? "No Admin needs to approve it. You can request it again later."
-            : `${request.followedBy} follows this Request, so it becomes theirs.`}
-        </p>
+        {request.followedBy !== undefined && (
+          <p>{request.followedBy} follows this Request, so it becomes theirs.</p>
+        )}
       </ConfirmDialog>
     </>
   );

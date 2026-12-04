@@ -1,5 +1,4 @@
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
 
 import type { RequestsMemberRequest } from "../../api/gen/model";
 import { getGetMemberWorkQueryKey, getMemberWork } from "../../api/gen/query/requests/requests";
@@ -27,7 +26,6 @@ const words: { readonly [K in Lead["kind"]]: (lead: Extract<Lead, { kind: K }>) 
     n === 1
       ? `${yours(n, of, "Your")} waits for an Admin to approve it.`
       : `${yours(n, of, "Your")} wait for an Admin to approve them.`,
-  find: () => "Find something to watch.",
 };
 
 function wordsOf<K extends Lead["kind"]>(lead: Extract<Lead, { kind: K }>): string {
@@ -62,13 +60,6 @@ function OpenIn({ request }: { request: RequestsMemberRequest }) {
 function LeadAction({ lead }: { lead: Lead }) {
   if (lead.kind === "ready" && lead.more === 0) {
     return <OpenIn request={lead.request} />;
-  }
-  if (lead.kind === "find") {
-    return (
-      <Button look="primary" nativeButton={false} render={<Link to="/portal/search" />}>
-        Search
-      </Button>
-    );
   }
   return null;
 }

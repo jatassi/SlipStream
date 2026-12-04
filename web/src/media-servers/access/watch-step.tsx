@@ -14,7 +14,6 @@ import { ReconfirmDialog } from "../../shell/reconfirm-dialog";
 import { Button } from "../../ui/button";
 // oxlint-disable-next-line import/max-dependencies -- Joining's server steps draw Plex's checklist, S43 (Member access to Media Servers)'s blocks and the app links
 import { type GuidedStep, GuidedSteps } from "../../ui/guided-steps";
-import { useShell } from "../../ui/shell-context";
 import { StepActions, StepHead } from "../../welcome/frame";
 import type { WelcomeStepProps } from "../../welcome/steps";
 import { type BlockProps, PlexSignIn } from "./plex-block";
@@ -75,24 +74,18 @@ function plexSteps(row: MyRow, mine: MyAccess, app: GuidedStep | null): GuidedSt
   return [
     { label: "Your SlipStream account", done: true },
     pending || mine.plex === undefined
-      ? {
-          label: "Sign in to Plex",
-          children: line("No account? Make one free with Google, Apple or your email."),
-        }
+      ? { label: "Sign in to Plex" }
       : { label: `Signed in to Plex as ${mine.plex.username}`, done: true },
     {
       label: `${row.adminName}'s library is shared with you`,
       done: shared,
-      ...(!shared && {
-        children: line(pending ? "SlipStream shares it when you sign in." : waiting),
-      }),
+      ...(!shared && !pending && { children: line(waiting) }),
     },
     app ?? { label: "Get the Plex app" },
   ];
 }
 
 function PlexChecklist({ row, mine, pin }: BlockProps) {
-  const phone = useShell() === "phone";
   const offered = row.state === "offered";
   return (
     <section aria-label={row.server.name} className="flex flex-col gap-4">
@@ -103,11 +96,6 @@ function PlexChecklist({ row, mine, pin }: BlockProps) {
       {offered && (
         <StepActions>
           <PlexSignIn label="Continue with Plex" row={row} mine={mine} pin={pin} />
-          {line(
-            phone
-              ? "You'll come back here when you're done."
-              : "Plex opens in a new tab. Come back to this tab when you're done.",
-          )}
         </StepActions>
       )}
     </section>
@@ -176,10 +164,7 @@ export function SignInStep({ next, ahead }: WelcomeStepProps) {
   const app = first.server.label;
   return (
     <>
-      <StepHead
-        title={`Next, get ${first.adminName}'s library into ${app}`}
-        lead={`${app} is the free app that plays the library on your phone, TV and computer.`}
-      />
+      <StepHead title={`Next, get ${first.adminName}'s library into ${app}`} />
       {mine.rows.map((row) => (
         <ServerBlock key={row.id} row={row} mine={mine} pin={pin} />
       ))}
@@ -205,7 +190,6 @@ function markHaveApp(account: string) {
     lastVisit: null,
     setupHidden: false,
     haveApp: false,
-    hintSeen: false,
   };
   writePref("portalMarks", { ...marks, [account]: { ...mark, haveApp: true } });
 }
@@ -225,10 +209,7 @@ function AppBlock({ row, mine, pin }: { row: MyRow; mine: MyAccess; pin: MemberP
         })}
       />
       <p>On a TV, open Plex and go to plex.tv/link.</p>
-      <p>
-        In Plex, {row.adminName}&apos;s library is under More. Pin it to keep it on your home
-        screen.
-      </p>
+      <p>In Plex, {row.adminName}&apos;s library is under More.</p>
     </section>
   );
 }
@@ -245,7 +226,6 @@ export function GetAppStep({ next, ahead }: WelcomeStepProps) {
             ? `${first.adminName}'s library is in your ${app}`
             : `Get the ${app} app`
         }
-        lead={`One thing is left. Get the ${app} app so you can watch.`}
       />
       {mine.rows.map((row) => (
         <AppBlock key={row.id} row={row} mine={mine} pin={pin} />

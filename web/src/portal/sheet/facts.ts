@@ -6,8 +6,8 @@ import type {
 } from "../../api/gen/model";
 import { countWords } from "../../format";
 import { type IsoDay, isoDay, outDayWords } from "../../format/days";
-import { type MemberContext, type RequestGate, typeOf } from "../context";
-import { type MineCounts, keyOf, noMine } from "../mine";
+import { type MemberContext, typeOf } from "../context";
+import { keyOf, noMine } from "../mine";
 import { type Place, followOf, placeOf } from "../standing";
 import { viewOf } from "../views";
 import { submitWords } from "../words";
@@ -41,8 +41,6 @@ export type SheetFacts = {
   readonly notOut: string | null;
   /** The day the pick comes out, for the answer. */
   readonly outDay: IsoDay | null;
-  /** How a Request works shows while the caller has no Requests. */
-  readonly teaches: boolean;
 };
 
 const itemStanding = (item: RequestsWorkItem, workId: string | null): RequestsStanding => ({
@@ -181,24 +179,14 @@ function outOf(
   return { day: first === undefined ? null : isoDay(first) };
 }
 
-/** The Not out yet callout's sentence, on a Work's page and in the sheet, which invites a Request only while Members can make one. */
-export function notOutWords(day: IsoDay | null, today: IsoDay, gate: RequestGate): string {
-  const when =
-    day === null
-      ? "It doesn't have a release date yet."
-      : `It comes out on ${outDayWords(day, today, "sentence")}.`;
-  return gate === "open"
-    ? `${when} Request it now, and SlipStream downloads it as soon as it's out.`
-    : when;
-}
+/** The sheet's Not out yet callout: the day the pick comes out. */
+const notOutWords = (day: IsoDay | null, today: IsoDay): string =>
+  day === null
+    ? "It doesn't have a release date yet."
+    : `It comes out on ${outDayWords(day, today, "sentence")}.`;
 
 /** Everything the request sheet draws from the Work's page and the picks, with no read of its own. */
-export function sheetFacts(
-  work: RequestsMemberWork,
-  picks: Picks,
-  ctx: MemberContext,
-  counts: MineCounts,
-): SheetFacts {
+export function sheetFacts(work: RequestsMemberWork, picks: Picks, ctx: MemberContext): SheetFacts {
   const type = typeOf(ctx, work.contentType);
   const one = type.items === "one";
   const out = outOf(work, pickedItems(work, picks, one));
@@ -211,8 +199,7 @@ export function sheetFacts(
       out !== undefined,
     ),
     empty: !one && picks.levels.size === 0 && picks.items.size === 0 && !picks.future,
-    notOut: out === undefined ? null : notOutWords(out.day, ctx.today, ctx.gate),
+    notOut: out === undefined ? null : notOutWords(out.day, ctx.today),
     outDay: out?.day ?? null,
-    teaches: counts.total === 0,
   };
 }

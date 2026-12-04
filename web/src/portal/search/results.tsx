@@ -36,11 +36,9 @@ export function SearchProblem({ error }: { error: unknown }) {
   );
 }
 
-/** No Work matches: with Requests closed only the library was searched, so the words aren't at fault. */
+/** No Work matches: with Requests closed only the library was searched. */
 const nothingWords = (q: string, gate: RequestGate) =>
-  gate === "open"
-    ? `Nothing matches "${q}". Check the spelling, or search for its original title.`
-    : `Nothing in the library matches "${q}".`;
+  gate === "open" ? `Nothing matches "${q}".` : `Nothing in the library matches "${q}".`;
 
 const loading = <Skeleton label="Loading the results" shape="grid" posters="small" />;
 

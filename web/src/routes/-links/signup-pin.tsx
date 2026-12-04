@@ -46,10 +46,7 @@ export function PinStep({ next }: WelcomeStepProps) {
         void form.handleSubmit();
       }}
     >
-      <StepHead
-        title={`Choose a ${String(pinLength)}-digit PIN`}
-        lead="You type it to sign in to SlipStream."
-      />
+      <StepHead title={`Choose a ${String(pinLength)}-digit PIN`} />
       <form.AppForm>
         <form.AppField name="pin">{(field) => <field.NewPinPad label="PIN" />}</form.AppField>
         <form.FormAlert />

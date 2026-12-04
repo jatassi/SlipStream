@@ -2,12 +2,11 @@ import type { MediaserversMyAccessRow, RequestsMemberRequest } from "../../api/g
 import type { PortalMine } from "../mine";
 import { type Place, placeOfRequest } from "../standing";
 
-/** What Home's first sentence is about, first match wins. */
+/** What Home's first sentence is about, first match wins; none while nothing needs saying. */
 export type Lead =
   | { kind: "sharing"; admin: string; server: string }
   | { kind: "ready"; request: RequestsMemberRequest; more: number }
-  | { kind: "downloading" | "delayed" | "searching" | "pending"; n: number; of: number }
-  | { kind: "find" };
+  | { kind: "downloading" | "delayed" | "searching" | "pending"; n: number; of: number };
 
 export type LeadFacts = {
   readonly access: readonly MediaserversMyAccessRow[];
@@ -28,7 +27,7 @@ const wayOf: Partial<Record<Place["kind"], OnTheirWay>> = {
 
 const onTheirWay = ["downloading", "delayed", "searching"] as const satisfies readonly OnTheirWay[];
 
-export function homeLead({ access, mine, lastVisit }: LeadFacts): Lead {
+export function homeLead({ access, mine, lastVisit }: LeadFacts): Lead | null {
   const waiting = access.find((row) => row.state === "waiting");
   if (waiting !== undefined) {
     return {
@@ -56,5 +55,5 @@ export function homeLead({ access, mine, lastVisit }: LeadFacts): Lead {
   if (mine.counts.pending > 0) {
     return { kind: "pending", n: mine.counts.pending, of };
   }
-  return { kind: "find" };
+  return null;
 }

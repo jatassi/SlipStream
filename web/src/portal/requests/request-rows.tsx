@@ -1,4 +1,4 @@
-import { useSuspenseInfiniteQuery, useSuspenseQuery } from "@tanstack/react-query";
+import { useSuspenseInfiniteQuery } from "@tanstack/react-query";
 import { Link, useRouter } from "@tanstack/react-router";
 import type { MouseEvent, ReactNode } from "react";
 
@@ -6,10 +6,7 @@ import { Button } from "../../ui/button";
 import { Empty } from "../../ui/empty";
 import { NextOnScroll } from "../../ui/next-on-scroll";
 import { Tray } from "../../ui/tray";
-import { memberStatus } from "../context";
 import { MemberRequestRow } from "../request-row";
-import { searchToRequest } from "../search/library-grid";
-// oxlint-disable-next-line import/max-dependencies -- the rows draw each Request, their paging, and the empty Mine with its way to Search
 import { type RequestsParams, requestPages, requestView } from "./lists";
 
 const plainClick = (event: MouseEvent) =>
@@ -78,7 +75,6 @@ export function Rows({ params }: { params: RequestsParams }) {
 
 /** Mine with no Request at all, and the way to make one. */
 export function NothingRequested() {
-  const status = useSuspenseQuery(memberStatus()).data;
   return (
     <Empty
       look="sheet"
@@ -88,7 +84,7 @@ export function NothingRequested() {
         </Button>
       }
     >
-      {`You haven't requested anything yet.${searchToRequest(status)}`}
+      You haven&apos;t requested anything yet.
     </Empty>
   );
 }

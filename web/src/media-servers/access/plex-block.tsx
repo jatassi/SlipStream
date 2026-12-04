@@ -123,8 +123,7 @@ export function PlexWaiting({ row, mine }: BlockProps) {
       {mine.mailSetUp ? (
         <p>
           You&apos;re signed in to Plex as {username}. {row.adminName} shares {row.server.name} with
-          you next, and SlipStream emails you when you can watch. You may also get an email from
-          Plex, and you don&apos;t need to do anything with it.
+          you next, and SlipStream emails you when you can watch.
         </p>
       ) : (
         <p>

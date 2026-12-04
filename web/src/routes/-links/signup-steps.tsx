@@ -64,7 +64,7 @@ export function NameStep({ ahead }: WelcomeStepProps) {
     >
       <StepHead
         title="What's your name?"
-        lead={`${adminOf(flow.link).first} and other Members see this name. You sign in as ${flow.link.email}.`}
+        lead={`${adminOf(flow.link).first} and other Members see this name.`}
       />
       <form.AppForm>
         <form.AppField name="displayName">

@@ -9,12 +9,10 @@ import { Switch } from "../../ui/switch";
 import { AnswerLine } from "../answer";
 import { closedWords, typeOf, useMemberContext } from "../context";
 import { LimitLine } from "../limit-line";
-// oxlint-disable-next-line import/max-dependencies -- the sheet lays out the limit, the callout, the steps, the picks, the note and the answer
-import { usePortalMine } from "../mine";
+// oxlint-disable-next-line import/max-dependencies -- the sheet lays out the limit, the callout, the picks, the note and the answer
 import { useAsk } from "../work/ask";
 import { NoteField, useNoteForm } from "../work/note-dialog";
 import { type SheetFacts, pickShape, sheetFacts } from "./facts";
-import { HowItWorks } from "./how-it-works";
 import { Levels } from "./levels";
 import { type PickEvent, type Picks, emptyPicks, pickReducer } from "./picks";
 
@@ -70,7 +68,6 @@ function Picking({
           {facts.notOut}
         </Callout>
       )}
-      {facts.teaches && <HowItWorks work={work} type={type} out={facts.notOut !== null} />}
       <Levels levels={facts.levels} type={type} dispatch={dispatch} />
       {work.grows && (
         <Switch
@@ -87,8 +84,8 @@ function Picking({
 
 /**
  * The request sheet, drawn from the Work's page with no read of its own:
- * the limit, Not out yet, How a Request works for a first Request, the
- * levels and Items to pick, new Items as they air, a note, and the answer.
+ * the limit, Not out yet, the levels and Items to pick, new Items as they
+ * air, a note, and the answer.
  */
 export function RequestSheet({
   work,
@@ -103,7 +100,7 @@ export function RequestSheet({
 }) {
   const ctx = useMemberContext();
   const [picks, dispatch] = usePicks(work);
-  const facts = sheetFacts(work, picks, ctx, usePortalMine().counts);
+  const facts = sheetFacts(work, picks, ctx);
   const { form, answer, busy } = useSheetAsk(work, picks, dispatch, facts.outDay, onMade);
   const submit = (
     <Button

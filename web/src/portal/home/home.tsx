@@ -1,5 +1,4 @@
 import { type QueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
 
 import type { MediaserversMyAccessRow } from "../../api/gen/model";
 import { getListContentTypesSuspenseQueryOptions } from "../../api/gen/query/works/works";
@@ -7,16 +6,12 @@ import { ensureQuery } from "../../api/query-client";
 import { loadMyAccess, myAccess } from "../../media-servers/access/portal";
 import { useAccount } from "../../session/session";
 import { Page } from "../../shell/page";
-import { Button } from "../../ui/button";
-import { Empty } from "../../ui/empty";
-// oxlint-disable-next-line import/max-dependencies -- Home lays out the lead, Finish setting up, the Requests tray, Recently added and the hint
 import { Tray } from "../../ui/tray";
 import { memberStatus, useMemberContext } from "../context";
 import { usePortalMine } from "../mine";
+// oxlint-disable-next-line import/max-dependencies -- Home lays out the lead, Finish setting up, the Requests tray and Recently added
 import { MemberRequestRow } from "../request-row";
-import { searchToRequest } from "../search/library-grid";
 import { FinishSettingUp } from "./finish-setting-up";
-import { SearchHint } from "./hint";
 import { HomeLead } from "./home-lead";
 import { homeLead } from "./lead";
 import { useLastVisit } from "./marks";
@@ -48,24 +43,6 @@ function YourRequests() {
   );
 }
 
-function NothingRequested() {
-  const status = useSuspenseQuery(memberStatus()).data;
-  return (
-    <div className="mt-6">
-      <Empty
-        look="sheet"
-        action={
-          <Button nativeButton={false} render={<Link to="/portal/search" />}>
-            Search
-          </Button>
-        }
-      >
-        {searchToRequest(status).trim()}
-      </Empty>
-    </div>
-  );
-}
-
 function HomeWith({ access }: { access: readonly MediaserversMyAccessRow[] }) {
   const { id, admin } = useAccount();
   const ctx = useMemberContext();
@@ -73,7 +50,7 @@ function HomeWith({ access }: { access: readonly MediaserversMyAccessRow[] }) {
   const lead = homeLead({ access, mine, lastVisit: useLastVisit(id) });
   return (
     <Page>
-      <HomeLead lead={lead} />
+      {lead !== null && <HomeLead lead={lead} />}
       {!admin && (
         <FinishSettingUp
           account={id}
@@ -84,8 +61,6 @@ function HomeWith({ access }: { access: readonly MediaserversMyAccessRow[] }) {
       )}
       <YourRequests />
       <RecentlyAdded />
-      {mine.counts.total === 0 && ctx.gate === "open" && <NothingRequested />}
-      <SearchHint account={id} />
     </Page>
   );
 }

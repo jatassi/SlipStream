@@ -14,7 +14,7 @@ export type RequestGate = "open" | "off" | "none";
 
 /** Why a Member can't request, in place of the request actions. */
 export const closedWords: { readonly [G in Exclude<RequestGate, "open">]: string } = {
-  off: "An Admin has turned Requests off. You can't request anything right now.",
+  off: "An Admin has turned Requests off.",
   none: "You can't request anything right now.",
 };
 

@@ -199,7 +199,6 @@ test("Lin requests single episodes and a special through the sheet, and with Req
   await expect(lin.getByRole("button", { name: /^Request/u })).toHaveCount(0);
   await lin.goto("/portal/works/movie/9100003");
   await expect(lin.getByRole("main").getByText(/turned Requests off/u)).toBeVisible();
-  await expect(lin.getByRole("main").getByText(/Request it now/u)).toHaveCount(0);
 
   await go(lin, "Requests");
   await lin.getByRole("link", { name: /^Pending/u }).click();
@@ -257,8 +256,8 @@ test(
     await expect(page.getByRole("list", { name: "Chapters" })).toHaveCount(0);
     await page.getByRole("button", { name: "Get started" }).click();
 
-    const onSignup = await chapters(page).allTextContents();
     await page.getByLabel("Your name").fill("Jo Rivers");
+    const onSignup = await chapters(page).allTextContents();
     await page.getByRole("button", { name: "Next: choose a PIN" }).click();
     await enterPin(page, "PIN", "4826");
     await enterPin(page, "Type it again", "4826");

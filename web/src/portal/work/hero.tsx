@@ -68,7 +68,7 @@ export function OpenInButtons({ links }: { links: readonly RequestsOpenIn[] }) {
 }
 
 /** The day the page says the Work comes out, for a Pending answer. */
-export const outDayOf = ({ standing }: RequestsMemberWork): IsoDay | null =>
+const outDayOf = ({ standing }: RequestsMemberWork): IsoDay | null =>
   standing.unreleased && standing.releaseDay !== null ? isoDay(standing.releaseDay) : null;
 
 type Ask = ReturnType<typeof useAsk>;

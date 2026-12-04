@@ -5,19 +5,17 @@ import { useState } from "react";
 import type { RequestsMemberWork } from "../../api/gen/model";
 import { myAccess } from "../../media-servers/access/portal";
 import { Button } from "../../ui/button";
-import { Callout } from "../../ui/callout";
 import { Section } from "../../ui/section";
 import { Tray, flushInTray } from "../../ui/tray";
 import { Overview } from "../../works/page/overview";
-// oxlint-disable-next-line import/max-dependencies -- the page lays out the hero, Your Request, Where to watch, the levels, About and the sheet
 import { closedWords, typeOf, useMemberContext } from "../context";
+// oxlint-disable-next-line import/max-dependencies -- the page lays out the hero, Your Request, Where to watch, the levels, About and the sheet
 import { keyOf, usePortalMine } from "../mine";
 import { MemberRequestRow } from "../request-row";
-import { notOutWords } from "../sheet/facts";
 import { RequestSheet } from "../sheet/request-sheet";
 import { actionOf, placeOf } from "../standing";
 import { About } from "./about";
-import { MemberHero, outDayOf } from "./hero";
+import { MemberHero } from "./hero";
 import { Seasons } from "./seasons";
 
 /** The caller's own Request for the Work, or the one they follow, linking to its page. */
@@ -63,9 +61,9 @@ function WhereToWatch() {
 }
 
 /**
- * A Work's page as a Member sees it: the hero with its one ink action, Not
- * out yet, Your Request, Where to watch, the levels of a many-Item Work, and
- * About. The request sheet draws from this same read.
+ * A Work's page as a Member sees it: the hero with its one ink action, Your
+ * Request, Where to watch, the levels of a many-Item Work, and About. The
+ * request sheet draws from this same read.
  */
 export function WorkPage({ work }: { work: RequestsMemberWork }) {
   const ctx = useMemberContext();
@@ -92,11 +90,6 @@ export function WorkPage({ work }: { work: RequestsMemberWork }) {
           }}
         />
         {work.overview !== "" && <Overview text={work.overview} />}
-        {work.standing.unreleased && (
-          <Callout tone="wait" chip="Not out yet">
-            {notOutWords(outDayOf(work), ctx.today, ctx.gate)}
-          </Callout>
-        )}
       </div>
       <YourRequest work={work} />
       {!ctx.admin && <WhereToWatch />}

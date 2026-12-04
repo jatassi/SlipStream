@@ -10,16 +10,13 @@ import {
   listMyRequests,
   setMyRequestEmails,
 } from "../api/gen/query/requests/requests";
-import { myAccess } from "../media-servers/access/portal";
 import { memberStatus, useMemberContext } from "../portal/context";
-import { LimitLine } from "../portal/limit-line";
 import { keyOf, usePortalMine } from "../portal/mine";
-// oxlint-disable-next-line import/max-dependencies -- the Request chapter lays out search, the limit, others' Requests, the made Request and the email choice
 import { PosterTile } from "../portal/poster-tile";
 import { MemberRequestRow } from "../portal/request-row";
+// oxlint-disable-next-line import/max-dependencies -- the Request chapter lays out search, others' Requests, the made Request and the email choice
 import { PortalSearch } from "../portal/search/portal-search";
 import { placeOf, standingOfRequest } from "../portal/standing";
-import { useAccount } from "../session/session";
 import { Button } from "../ui/button";
 import { Section } from "../ui/section";
 import { Switch } from "../ui/switch";
@@ -85,18 +82,9 @@ function OthersRequested({ onPick }: { onPick: (request: RequestsMemberRequest) 
   );
 }
 
-const orList = new Intl.ListFormat("en", { type: "disjunction" });
-
-/** Joining's Request step: search, the limit, and what others requested. A made Request moves on to Requested. */
+/** Joining's Request step: search and what others requested. A made Request moves on to Requested. */
 export function RequestStep() {
   const navigate = useNavigate();
-  const status = useSuspenseQuery(memberStatus()).data;
-  const admin = useSuspenseQuery(myAccess()).data.rows[0]?.adminName;
-  const nouns = orList.format(status.types.map(({ noun }) => noun.one.toLowerCase()));
-  const grows =
-    admin === undefined
-      ? "The library grows with your Requests."
-      : `${admin}'s library grows with your Requests.`;
   const { pick, sheet } = useWorkSheet({
     requesting: true,
     onMade: ({ request }) => {
@@ -109,19 +97,13 @@ export function RequestStep() {
   });
   return (
     <>
-      <StepHead
-        title="Now request something that isn't here"
-        lead={`${grows} Try a ${nouns} you've wanted to see.`}
+      <StepHead title="Now request something that isn't here" />
+      <PortalSearch
+        at="page"
+        onPick={({ contentType, workKey }) => {
+          void pick({ contentType, key: workKey });
+        }}
       />
-      <div className="flex flex-col gap-2">
-        <PortalSearch
-          at="page"
-          onPick={({ contentType, workKey }) => {
-            void pick({ contentType, key: workKey });
-          }}
-        />
-        <LimitLine />
-      </div>
       <OthersRequested
         onPick={({ contentType, key }) => {
           void pick({ contentType, key });
@@ -134,7 +116,6 @@ export function RequestStep() {
 
 function EmailSwitch() {
   const { emailWhenReady } = useSuspenseQuery(memberStatus()).data;
-  const { email } = useAccount();
   const [chosen, setChosen] = useState<boolean | null>(null);
   const choose = async (on: boolean) => {
     setChosen(on);
@@ -146,16 +127,13 @@ function EmailSwitch() {
     }
   };
   return (
-    <div className="flex flex-col gap-1">
-      <Switch
-        label="Email me when it's ready to watch"
-        checked={chosen ?? emailWhenReady}
-        onCheckedChange={(on) => {
-          void choose(on);
-        }}
-      />
-      <p className="text-small text-muted">To {email}. Change this in Your Account.</p>
-    </div>
+    <Switch
+      label="Email me when it's ready to watch"
+      checked={chosen ?? emailWhenReady}
+      onCheckedChange={(on) => {
+        void choose(on);
+      }}
+    />
   );
 }
 
@@ -169,10 +147,7 @@ export function RequestedStep({ next, ahead }: WelcomeStepProps) {
   const { mailSetUp } = useSuspenseQuery(memberStatus()).data;
   return (
     <>
-      <StepHead
-        title={`You requested ${request.label}`}
-        lead="Here's where it is. You can check any time under Requests."
-      />
+      <StepHead title={`You requested ${request.label}`} />
       <MemberRequestRow request={request} />
       {mailSetUp && <EmailSwitch />}
       <StepActions>

@@ -27,8 +27,12 @@ function trailOf(
   );
 }
 
-/** The one status line; a denial names the Admin when the Request says, its reason drawn under it. */
-const statusLine = (line: string, place: Place, request: RequestsMemberRequest): string =>
+/** The one status line, if any; a denial names the Admin when the Request says, its reason drawn under it. */
+const statusLine = (
+  line: string | null,
+  place: Place,
+  request: RequestsMemberRequest,
+): string | null =>
   place.kind === "denied" ? `${request.deniedBy ?? "An Admin"} denied this Request.` : line;
 
 /**
@@ -47,6 +51,7 @@ export function RequestPage({
   const type = typeOf(ctx, request.contentType);
   const place = placeOfRequest(request);
   const { trail } = viewOf(place, ctx);
+  const line = trail === null ? null : statusLine(trail.line, place, request);
   const art = posterArt(request.poster ?? undefined);
   useArtworkField(art, false);
   return (
@@ -60,9 +65,7 @@ export function RequestPage({
           <PosterArtwork art={art} label={request.label} />
         </Link>
         <div className="flex min-w-0 flex-col items-start gap-3">
-          {trail !== null && (
-            <p className="text-body text-text">{statusLine(trail.line, place, request)}</p>
-          )}
+          {line !== null && <p className="text-body text-text">{line}</p>}
           {place.kind === "denied" && place.reason !== "" && (
             <p className="text-body text-muted">{place.reason}</p>
           )}

@@ -29,8 +29,8 @@ export type PlaceView = {
   /** A suggestion row's tag. */
   readonly tag: string;
   readonly row: { readonly state: RowState; readonly limit: string } | null;
-  /** A Request page's steps and status line; no steps for a denied or gone Request. */
-  readonly trail: { readonly steps: readonly TrailStep[]; readonly line: string } | null;
+  /** A Request page's steps and status line; no steps for a denied or gone Request, no line where the steps say it all. */
+  readonly trail: { readonly steps: readonly TrailStep[]; readonly line: string | null } | null;
 };
 
 const stops = ["Searching", "Downloading", "Processing", "Available"] as const;
@@ -136,7 +136,7 @@ export const placeViews: Views = {
       label: labelled(caption),
       poster: waiting,
       tag: "Pending",
-      row: { state: { kind: "pending" }, limit: "Waits for an Admin to approve it" },
+      row: { state: { kind: "pending" }, limit: "Pending" },
       trail: {
         steps: steps("Pending", "running"),
         line: `This waits for an Admin to approve it.${day === undefined ? "" : ` It comes out on ${day}.`}`,
@@ -149,7 +149,7 @@ export const placeViews: Views = {
     poster: waiting,
     tag: "Searching",
     row: { state: journey("Searching", "Searching", "run"), limit: "" },
-    trail: { steps: steps("Searching", "running"), line: "SlipStream is searching for it." },
+    trail: { steps: steps("Searching", "running"), line: null },
   }),
   unreleased: ({ out }, ctx) => {
     const tag = outTag(out, ctx);
@@ -163,9 +163,7 @@ export const placeViews: Views = {
       trail: {
         steps: steps("Searching", "waiting", tag),
         line:
-          day === undefined
-            ? "This doesn't have a release date yet. SlipStream downloads it as soon as it's out."
-            : `This comes out on ${day}. SlipStream downloads it as soon as it can.`,
+          day === undefined ? "This doesn't have a release date yet." : `This comes out on ${day}.`,
       },
     };
   },
@@ -182,7 +180,7 @@ export const placeViews: Views = {
       },
       trail: {
         steps: steps("Downloading", "running", progress === null ? undefined : percent(progress)),
-        line: "SlipStream is downloading it.",
+        line: null,
       },
     };
   },
@@ -192,7 +190,7 @@ export const placeViews: Views = {
     poster: { tone: "importing", met: 0, progress: null },
     tag: "Processing",
     row: { state: journey("Processing", "Processing", "run"), limit: "" },
-    trail: { steps: steps("Processing", "running"), line: "SlipStream is processing it." },
+    trail: { steps: steps("Processing", "running"), line: null },
   }),
   delayed: ({ at }) => ({
     caption: "Delayed",
@@ -202,7 +200,7 @@ export const placeViews: Views = {
     row: { state: journey(delayedStops[at], "Delayed", "wait", { waiting: true }), limit: "" },
     trail: {
       steps: steps(delayedStops[at], "waiting", "Delayed"),
-      line: "This is taking longer than usual. SlipStream keeps searching, and an Admin can see it on the Requests page.",
+      line: "This is taking longer than usual. SlipStream keeps searching.",
     },
   }),
   partly: ({ ready, type }, ctx) => {
@@ -226,7 +224,7 @@ export const placeViews: Views = {
     poster: whole,
     tag: "Ready to watch",
     row: { state: journey(null, "Ready to watch", "done"), limit: "" },
-    trail: { steps: steps(null, "done"), line: "Ready to watch" },
+    trail: { steps: steps(null, "done"), line: null },
   }),
   denied: ({ reason }) => ({
     caption: "Denied",
@@ -248,7 +246,7 @@ export const placeViews: Views = {
     row: { state: journey(null, "No longer in the library", "done"), limit: "" },
     trail: {
       steps: [],
-      line: `This ${typeOf(ctx, type).work.one.toLowerCase()} is no longer in the library. You can request it again.`,
+      line: `This ${typeOf(ctx, type).work.one.toLowerCase()} is no longer in the library.`,
     },
   }),
 };

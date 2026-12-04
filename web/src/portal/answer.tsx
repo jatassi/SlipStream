@@ -44,11 +44,11 @@ function pendingWords({ request }: RequestsMade, facts: AnswerFacts) {
 
 function approvedWords({ request }: RequestsMade, { today }: AnswerFacts) {
   if (!request.unreleased) {
-    return "Your Request is approved. SlipStream is searching for it now.";
+    return "Your Request is approved.";
   }
   return request.releaseDay === null
-    ? "Your Request is approved. It doesn't have a release date yet, and SlipStream downloads it as soon as it's out."
-    : `Your Request is approved. It comes out on ${outDayWords(isoDay(request.releaseDay), today, "sentence")}, and SlipStream downloads it as soon as it can.`;
+    ? "Your Request is approved. It doesn't have a release date yet."
+    : `Your Request is approved. It comes out on ${outDayWords(isoDay(request.releaseDay), today, "sentence")}.`;
 }
 
 /** A made Request's answer, with who already requested some of it. */

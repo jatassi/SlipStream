@@ -9,7 +9,7 @@ import { PortalSearch } from "../../portal/search/portal-search";
 import { Results } from "../../portal/search/results";
 import { Page } from "../../shell/page";
 import { Segmented } from "../../ui/segmented";
-// oxlint-disable-next-line import/max-dependencies -- the page lays out the field, the limit, the kinds of media and the library or the results
+// oxlint-disable-next-line import/max-dependencies -- the page lays out the field, a used-up limit, the kinds of media and the library or the results
 import { Skeleton } from "../../ui/skeleton";
 
 export const Route = createFileRoute("/portal/search")({
