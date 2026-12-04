@@ -119,28 +119,38 @@ func (f Fetcher) Fetch(ctx context.Context, s *Store, etag string) (Fetched, err
 	if s.Has(sha) {
 		return out, nil
 	}
-	idx, err := f.index(ctx, s, sha)
+	fetched := map[string][]byte{}
+	idx, err := f.index(ctx, s, sha, fetched)
 	if err != nil {
 		return Fetched{}, err
 	}
-	blobs := map[string][]byte{}
 	for _, file := range slices.Sorted(maps.Keys(idx.Paths)) {
-		want := idx.Paths[file]
-		if _, ok := blobs[want]; ok || s.HasBlob(want) {
-			continue
-		}
-		b, err := f.raw(ctx, sha, file, want)
-		if err != nil {
+		if _, err := f.blob(ctx, s, sha, file, idx.Paths[file], fetched); err != nil {
 			return Fetched{}, err
 		}
-		blobs[want] = b
 	}
-	return out, s.put(idx, blobs)
+	return out, s.put(idx, fetched)
+}
+
+// blob is file's bytes at commit, as held or else downloaded into fetched.
+func (f Fetcher) blob(ctx context.Context, s *Store, commit, file, sha string, fetched map[string][]byte) ([]byte, error) {
+	if b, ok := fetched[sha]; ok {
+		return b, nil
+	}
+	if s.HasBlob(sha) {
+		return s.blob(sha)
+	}
+	b, err := f.raw(ctx, commit, file, sha)
+	if err != nil {
+		return nil, err
+	}
+	fetched[sha] = b
+	return b, nil
 }
 
 // index is commit's index: its committer date and the blob of each path
-// the snapshot holds.
-func (f Fetcher) index(ctx context.Context, s *Store, commit string) (index, error) {
+// the snapshot holds. A metadata.json it downloads lands in fetched.
+func (f Fetcher) index(ctx context.Context, s *Store, commit string, fetched map[string][]byte) (index, error) {
 	var c struct {
 		Commit struct {
 			Committer struct {
@@ -181,11 +191,9 @@ func (f Fetcher) index(ctx context.Context, s *Store, commit string) (index, err
 	if !ok {
 		return index{}, fmt.Errorf("TRaSH Guides %s has no metadata.json", commit)
 	}
-	meta, err := s.Blob(metaSHA)
+	meta, err := f.blob(ctx, s, commit, "metadata.json", metaSHA, fetched)
 	if err != nil {
-		if meta, err = f.raw(ctx, commit, "metadata.json", metaSHA); err != nil {
-			return index{}, err
-		}
+		return index{}, err
 	}
 	listed, err := listedBy(meta)
 	if err != nil {

@@ -60,8 +60,7 @@ func (s *Store) Has(commit string) bool {
 	return err == nil
 }
 
-// Blob is the file the bundle or the store holds as sha.
-func (s *Store) Blob(sha string) ([]byte, error) { return s.open("blobs/" + sha) }
+func (s *Store) blob(sha string) ([]byte, error) { return s.open("blobs/" + sha) }
 
 // put stores blobs, each by its sha, then the index that names them, so a
 // crash never leaves an index whose blobs are missing. A blob already
