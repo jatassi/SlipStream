@@ -67,7 +67,6 @@ var afterFailure = map[Code]failureRule{
 	Canceled:           {keepDue, false, false},
 	Declined:           {keepDue, false, false},
 	ProbeFailed:        {waitForAdmin, false, false},
-	FillsNothing:       {waitForAdmin, false, false},
 	NameTaken:          {waitForAdmin, false, false},
 	NameTooLong:        {waitForAdmin, false, false},
 	TransferFailed:     {waitForAdmin, false, false},

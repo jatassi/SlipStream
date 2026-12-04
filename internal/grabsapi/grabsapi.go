@@ -270,7 +270,7 @@ func idOrNil(id storage.UUID) *string {
 
 type failure struct {
 	Stage    string               `json:"stage" enum:"fetching,downloading,importing"`
-	Code     string               `json:"code" enum:"indexer_unavailable,indexer_removed,indexer_stopped,home_offline,torrent_unreachable,magnet_invalid,no_metadata,no_peer_source,torrent_invalid,infohash_mismatch,torrent_v2_only,download_failed,marked_failed,removed,client_removed,client_deleted,goal_met,no_video_file,probe_failed,fills_nothing,name_taken,name_too_long,transfer_failed,import_failed,node_written_off,root_changed,canceled,blocklisted,release_fault,client_error,declined,unreadable,restored"`
+	Code     string               `json:"code" enum:"indexer_unavailable,indexer_removed,indexer_stopped,home_offline,torrent_unreachable,magnet_invalid,no_metadata,no_peer_source,torrent_invalid,infohash_mismatch,torrent_v2_only,download_failed,marked_failed,removed,client_removed,client_deleted,goal_met,no_video_file,probe_failed,name_taken,name_too_long,transfer_failed,import_failed,node_written_off,root_changed,canceled,blocklisted,release_fault,client_error,declined,unreadable,restored"`
 	Message  string               `json:"message"`
 	Cause    string               `json:"cause" doc:"Why the Grab failed, in words"`
 	Recovery api.Nullable[string] `json:"recovery" doc:"What to do next, in words; null when there is nothing to do"`

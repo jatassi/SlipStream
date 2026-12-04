@@ -40,7 +40,6 @@ var failureWords = map[Code]Words{
 	GoalMet:          {"The torrent met its seeding goal and was removed before SlipStream imported it.", searchAgainWords},
 	NoVideoFile:      {"The download holds no video file.", searchAgainWords},
 	ProbeFailed:      {"SlipStream couldn't read the downloaded video.", searchAgainWords},
-	FillsNothing:     {"The downloaded video doesn't meet any Target this Work still wants.", searchAgainWords},
 	NameTaken:        {"Another file already has the name this video would take in the Work's folder.", "Move or rename the other file, then search again."},
 	NameTooLong:      {"The video's path would be longer than its library root allows.", "Shorten this Content Type's naming templates, then search again."},
 	TransferFailed:   {Cause: "The finished download couldn't be copied between Nodes."},
