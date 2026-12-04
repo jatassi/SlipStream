@@ -45,11 +45,17 @@ func newShelf(t *testing.T, fallback string) shelf {
 // names, there before Den scans.
 func newShelfOf(t *testing.T, srv jellyfin.Server, fallback string, placed ...string) shelf {
 	t.Helper()
-	s := addShelfOf(t, srv, fallback, placed...)
+	return newShelfAs(t, products[0], srv, fallback, placed...)
+}
+
+// newShelfAs is newShelfOf with Den as product f.
+func newShelfAs(t *testing.T, f product, srv jellyfin.Server, fallback string, placed ...string) shelf {
+	t.Helper()
+	s := addShelfAs(t, f, srv, fallback, placed...)
 	s.w.Scanned(t)
 	time.Sleep(15 * time.Second)
 	synctest.Wait()
-	if scans := records(t, s.den, "jellyfin.scan"); len(scans) != 1 {
+	if scans := records(t, s.den, f.kind+".scan"); len(scans) != 1 {
 		t.Fatalf("saving the mapping refreshed Den's libraries %d times, want once", len(scans))
 	}
 	return s
@@ -64,9 +70,14 @@ func addShelf(t *testing.T, fallback string) shelf {
 
 func addShelfOf(t *testing.T, srv jellyfin.Server, fallback string, placed ...string) shelf {
 	t.Helper()
+	return addShelfAs(t, products[0], srv, fallback, placed...)
+}
+
+func addShelfAs(t *testing.T, f product, srv jellyfin.Server, fallback string, placed ...string) shelf {
+	t.Helper()
 	r := newRig(t)
-	s := shelf{rig: r, den: r.w.Jellyfin(t, host, srv, placed...)}
-	draft := `{"kind":"jellyfin","name":"Den","address":"` + address + `","reachingNodeId":"` + r.w.Seedbox.String() + `","apiKey":"` + denKey + `"`
+	s := shelf{rig: r, den: f.serve(r, t, srv, placed...)}
+	draft := `{"kind":"` + f.kind + `","name":"Den","address":"` + address + `","reachingNodeId":"` + r.w.Seedbox.String() + `","apiKey":"` + denKey + `"`
 	if fallback != "" {
 		draft += `,"fallbackAddress":"` + fallback + `"`
 	}

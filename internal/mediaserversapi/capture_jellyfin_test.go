@@ -17,6 +17,7 @@ import (
 	"github.com/jatassi/slipstream/internal/mediaserverlink/link"
 	"github.com/jatassi/slipstream/internal/mediaservers/mstest"
 	"github.com/jatassi/slipstream/internal/mediaservers/playback"
+	wire "github.com/jatassi/slipstream/internal/providers/jellyfin"
 	"github.com/jatassi/slipstream/internal/storage"
 	"github.com/jatassi/slipstream/internal/works"
 )
@@ -24,14 +25,15 @@ import (
 // product is Jellyfin or Emby, with the route a version is read from.
 type product struct {
 	kind, version, itemRoute string
+	flavor                   wire.Flavor
 	serve                    func(r rig, t *testing.T, srv jellyfin.Server, placed ...string) faketest.Served
 }
 
 var products = []product{
-	{"jellyfin", floorVer, "item", func(r rig, t *testing.T, srv jellyfin.Server, placed ...string) faketest.Served {
+	{"jellyfin", floorVer, "item", wire.Jellyfin, func(r rig, t *testing.T, srv jellyfin.Server, placed ...string) faketest.Served {
 		return r.w.Jellyfin(t, host, srv, placed...)
 	}},
-	{"emby", "4.10.1.0", "user-item", func(r rig, t *testing.T, srv jellyfin.Server, placed ...string) faketest.Served {
+	{"emby", "4.10.1.0", "user-item", wire.Emby, func(r rig, t *testing.T, srv jellyfin.Server, placed ...string) faketest.Served {
 		return r.w.Emby(t, host, srv, placed...)
 	}},
 }
