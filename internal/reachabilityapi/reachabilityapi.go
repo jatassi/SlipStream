@@ -255,7 +255,7 @@ type exposureChange struct {
 	Public     *string     `json:"public,omitempty" doc:"A Media Server's address players outside the home use"`
 	Relayed    *bool       `json:"relayed,omitempty" doc:"Whether the route goes through the Relay Node"`
 	Port       *portChange `json:"port,omitempty" doc:"A named port's new ports and target"`
-	IPv6Enough *bool       `json:"ipv6Enough,omitempty" doc:"Whether players who reach IPv6 are enough, so the route needs no IPv4"`
+	IPv6Enough *bool       `json:"ipv6Enough,omitempty" doc:"Whether players who connect over IPv6 are enough, so the route needs no IPv4"`
 }
 
 type portChange struct {

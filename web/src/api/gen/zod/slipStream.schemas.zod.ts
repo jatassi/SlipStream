@@ -13133,7 +13133,9 @@ export type ReachabilityAddressStepOutput = zod.output<typeof ReachabilityAddres
 
 export const ReachabilityAddressView = zod.object({
   deprecated: zod.boolean().describe("An IPv6 address the Node no longer uses for new connections"),
-  temporary: zod.boolean().describe("An IPv6 privacy address that changes over time"),
+  temporary: zod
+    .boolean()
+    .describe("A temporary IPv6 address, which the OS replaces regularly for privacy"),
   value: zod.string().describe("The address and its prefix length"),
 });
 
@@ -13336,7 +13338,7 @@ export const ReachabilityExposureChange = zod.object({
   ipv6Enough: zod
     .boolean()
     .exactOptional()
-    .describe("Whether players who reach IPv6 are enough, so the route needs no IPv4"),
+    .describe("Whether players who connect over IPv6 are enough, so the route needs no IPv4"),
   port: ReachabilityPortChange.exactOptional().describe("A named port's new ports and target"),
   public: zod
     .string()
@@ -13362,7 +13364,7 @@ export const ReachabilityExposureView = zod.object({
   id: zod.uuid(),
   ipv6Enough: zod
     .boolean()
-    .describe("Players who reach IPv6 are enough, so the route needs no IPv4"),
+    .describe("Players who connect over IPv6 are enough, so the route needs no IPv4"),
   kind: zod.enum(["ui-portal", "media-server", "named-port"]),
   notice: zod
     .enum(["ipv6-enough-off"])
@@ -13449,7 +13451,7 @@ export const ReachabilityGatewayView = zod.object({
   address6: zod.string().exactOptional().describe("The IPv6 router, absent with none"),
   protocols6: zod
     .array(zod.enum(["pcp", "igd2"]))
-    .describe("How the IPv6 router takes pinhole requests"),
+    .describe("The protocols the IPv6 router answers for opening ports in its firewall"),
   wan: zod
     .string()
     .exactOptional()
@@ -13522,7 +13524,10 @@ export type ReachabilityListenView = zod.input<typeof ReachabilityListenView>;
 export type ReachabilityListenViewOutput = zod.output<typeof ReachabilityListenView>;
 
 export const ReachabilityMappingView = zod.object({
-  addr: zod.string().exactOptional().describe("The address an IPv6 pinhole opens, absent for IPv4"),
+  addr: zod
+    .string()
+    .exactOptional()
+    .describe("The address the IPv6 router opened its firewall to, absent for IPv4"),
   expires: zod.iso.datetime({ offset: true }).nullable(),
   external: zod.int(),
   family: zod.enum(["ipv4", "ipv6"]),

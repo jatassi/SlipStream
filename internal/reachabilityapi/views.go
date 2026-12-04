@@ -76,7 +76,7 @@ type exposureView struct {
 	Public     string                 `json:"public" doc:"The address players outside the home use; the UI and portal's is Address, and a named port has none"`
 	Relayed    bool                   `json:"relayed" doc:"The route goes through the Relay Node, always for a named port"`
 	Port       api.Nullable[portView] `json:"port" doc:"Null unless the kind is named-port"`
-	IPv6Enough bool                   `json:"ipv6Enough" doc:"Players who reach IPv6 are enough, so the route needs no IPv4"`
+	IPv6Enough bool                   `json:"ipv6Enough" doc:"Players who connect over IPv6 are enough, so the route needs no IPv4"`
 	Notice     string                 `json:"notice,omitempty" enum:"ipv6-enough-off" doc:"On a write's answer only. ipv6-enough-off: turning Through the Relay Node on turned IPv6 is enough off"`
 }
 
@@ -367,7 +367,7 @@ type ifaceView struct {
 
 type addressView struct {
 	Value      string `json:"value" doc:"The address and its prefix length"`
-	Temporary  bool   `json:"temporary" doc:"An IPv6 privacy address that changes over time"`
+	Temporary  bool   `json:"temporary" doc:"A temporary IPv6 address, which the OS replaces regularly for privacy"`
 	Deprecated bool   `json:"deprecated" doc:"An IPv6 address the Node no longer uses for new connections"`
 }
 
@@ -389,12 +389,12 @@ type gatewayView struct {
 	Address    string   `json:"address,omitempty" doc:"The IPv4 router, absent with none"`
 	WAN        string   `json:"wan,omitempty" doc:"The address the router says it has on the internet, empty when it said none"`
 	Address6   string   `json:"address6,omitempty" doc:"The IPv6 router, absent with none"`
-	Protocols6 []string `json:"protocols6" nullable:"false" enum:"pcp,igd2" doc:"How the IPv6 router takes pinhole requests"`
+	Protocols6 []string `json:"protocols6" nullable:"false" enum:"pcp,igd2" doc:"The protocols the IPv6 router answers for opening ports in its firewall"`
 }
 
 type mappingView struct {
 	Family    string     `json:"family" enum:"ipv4,ipv6"`
-	Addr      string     `json:"addr,omitempty" doc:"The address an IPv6 pinhole opens, absent for IPv4"`
+	Addr      string     `json:"addr,omitempty" doc:"The address the IPv6 router opened its firewall to, absent for IPv4"`
 	External  int        `json:"external"`
 	Internal  int        `json:"internal"`
 	Permanent bool       `json:"permanent" doc:"The router took the mapping only with no expiry"`

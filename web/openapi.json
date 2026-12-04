@@ -24591,7 +24591,7 @@
             "type": "boolean"
           },
           "temporary": {
-            "description": "An IPv6 privacy address that changes over time",
+            "description": "A temporary IPv6 address, which the OS replaces regularly for privacy",
             "type": "boolean"
           },
           "value": {
@@ -24827,7 +24827,7 @@
         "additionalProperties": false,
         "properties": {
           "ipv6Enough": {
-            "description": "Whether players who reach IPv6 are enough, so the route needs no IPv4",
+            "description": "Whether players who connect over IPv6 are enough, so the route needs no IPv4",
             "type": "boolean"
           },
           "port": {
@@ -24853,7 +24853,7 @@
             "type": "string"
           },
           "ipv6Enough": {
-            "description": "Players who reach IPv6 are enough, so the route needs no IPv4",
+            "description": "Players who connect over IPv6 are enough, so the route needs no IPv4",
             "type": "boolean"
           },
           "kind": {
@@ -25086,7 +25086,7 @@
             "type": "string"
           },
           "protocols6": {
-            "description": "How the IPv6 router takes pinhole requests",
+            "description": "The protocols the IPv6 router answers for opening ports in its firewall",
             "items": {
               "enum": [
                 "pcp",
@@ -25269,7 +25269,7 @@
         "additionalProperties": false,
         "properties": {
           "addr": {
-            "description": "The address an IPv6 pinhole opens, absent for IPv4",
+            "description": "The address the IPv6 router opened its firewall to, absent for IPv4",
             "type": "string"
           },
           "expires": {

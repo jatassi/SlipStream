@@ -302,7 +302,7 @@ var fixes = map[judge.FixID]sentence{
 			case "address-mismatch":
 				return fmt.Sprintf("The router received the request from a different IPv6 address than %s's, so another router or firewall between them changes addresses.", w.Node(p.Node))
 			}
-			return fmt.Sprintf("Nothing outside your home has tested %s over IPv6.", p.Host)
+			return fmt.Sprintf("Nothing outside your home has tested %s over IPv6.", w.Node(p.Node))
 		},
 		step: func(w Words, p judge.Params) string {
 			switch p.Reason {

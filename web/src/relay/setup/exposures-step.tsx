@@ -89,9 +89,7 @@ export function ExposuresStep({ exposures }: { exposures: readonly ReachabilityR
               }}
             />
             {ipv6Enough && (
-              <p className="text-small text-muted">
-                IPv6 is enough is on. Ticking it turns IPv6 is enough off.
-              </p>
+              <p className="text-small text-muted">Ticking it turns IPv6 is enough off.</p>
             )}
           </div>
         ))}
