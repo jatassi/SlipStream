@@ -47,13 +47,9 @@ const spanPairs = [
   [spanMinutes, spanSeconds],
 ] as const;
 
-/**
- * A length in at most two units, rounded up to the smaller one, so a time
- * still needed is never understated: "3 days 4 h", "4 h 12 min", "3 min 27 s".
- */
-export function spanWords(seconds: number): string {
+function spanIn(seconds: number, round: (count: number) => number): string {
   for (const [big, small] of spanPairs) {
-    const count = Math.ceil(seconds / small.seconds);
+    const count = round(seconds / small.seconds);
     const per = big.seconds / small.seconds;
     if (count >= per) {
       const rest = count % per;
@@ -61,8 +57,17 @@ export function spanWords(seconds: number): string {
       return rest === 0 ? whole : `${whole} ${small.words(rest)}`;
     }
   }
-  return spanSeconds.words(Math.ceil(seconds));
+  return spanSeconds.words(round(seconds));
 }
+
+/**
+ * A length in at most two units, rounded up to the smaller one, so a time
+ * still needed is never understated: "3 days 4 h", "4 h 12 min", "3 min 27 s".
+ */
+export const spanWords = (seconds: number): string => spanIn(seconds, Math.ceil);
+
+/** A length already spent, rounded down so it never reads as reached early: "3 days 23 h". */
+export const spentWords = (seconds: number): string => spanIn(seconds, Math.floor);
 
 export type Noun = { readonly one: string; readonly many: string };
 
