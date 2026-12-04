@@ -3,6 +3,7 @@ package judge_test
 import (
 	"errors"
 	"fmt"
+	"maps"
 	"net/netip"
 	"reflect"
 	"slices"
@@ -30,7 +31,7 @@ func FuzzJudge(f *testing.F) {
 	})
 }
 
-var localGuesses = []judge.CheckID{judge.CheckOriginBind, judge.CheckOriginFirewall, judge.CheckOriginClass}
+var localGuesses = []judge.CheckID{judge.CheckOriginBind, judge.CheckOriginFirewall, judge.CheckOriginClass, judge.CheckOriginClass6, judge.CheckOriginPinhole}
 
 // properties are what holds for every Judged, whatever the facts.
 func properties(t *testing.T, name string, f judge.Facts) {
@@ -40,6 +41,7 @@ func properties(t *testing.T, name string, f judge.Facts) {
 	checkProps(t, name, j)
 	recordProps(t, name, j)
 	switchedOffProps(t, name, f, j)
+	mappingProps(t, name, f, j)
 	if j.Forward != nil && !slices.Contains(j.Offered, netmodel.IPv4) {
 		t.Errorf("%s: wants an IPv4 forward with IPv4 not offered", name)
 	}
@@ -129,6 +131,27 @@ func switchedOffProps(t *testing.T, name string, f judge.Facts, j judge.Judged) 
 	f.Exposure.IPv6Enough = false
 	if off := judge.Judge(f); off.Verdict != judge.NeedsRelay {
 		t.Errorf("%s: Needs a relay with IPv6 is enough on, %v with it off", name, off.Verdict)
+	}
+}
+
+// mappingProps: an IPv4 mapping never passes origin.pinhole, and a pinhole
+// never passes origin.class. Dropping the other family's mappings changes
+// neither check.
+func mappingProps(t *testing.T, name string, f judge.Facts, j judge.Judged) {
+	t.Helper()
+	for _, c := range []struct {
+		check       judge.CheckID
+		fam, others netmodel.Family
+	}{{judge.CheckOriginPinhole, netmodel.IPv6, netmodel.IPv4}, {judge.CheckOriginClass, netmodel.IPv4, netmodel.IPv6}} {
+		g := f
+		g.Nodes = maps.Clone(f.Nodes)
+		nf := g.Nodes[j.Origin]
+		nf.Mappings = slices.DeleteFunc(slices.Clone(nf.Mappings), func(m netmodel.Mapping) bool { return m.Family == c.others })
+		g.Nodes[j.Origin] = nf
+		ref := judge.CheckRef{ID: c.check, Family: &c.fam}
+		if got, want := judge.Judge(g).Check(ref), j.Check(ref); got.Result != want.Result || got.Fact != want.Fact {
+			t.Errorf("%s: %s reads %v without %v mappings, %v with them", name, c.check, got.Result, c.others, want.Result)
+		}
 	}
 }
 

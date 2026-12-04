@@ -42,6 +42,13 @@ var class6s = []netmodel.Class6{
 	netmodel.Class6Unknown, netmodel.Class6None, netmodel.LocalOnly, netmodel.Global6, netmodel.NPTv6, netmodel.NAT66, netmodel.NAT66Upstream,
 }
 
+// stun6s are IPv6 STUN answers of each class: Global6, NPTv6, NAT66 and
+// NAT66Upstream.
+var stun6s = []struct{ local, mapped string }{
+	{"[2001:db8:1::20]:50000", "[2001:db8:1::20]:50000"}, {"[fd00:1::20]:50000", "[2001:db8:5::20]:50000"},
+	{"[fd00:1::20]:50000", "[2001:db8:5::1]:61000"}, {"[2001:db8:1::20]:50000", "[2001:db8:77::9]:50000"},
+}
+
 var outcomes = []Outcome{Passed, Closed, Expired, WrongName, SignInPage, Something, NoResponse}
 
 // ops each change one fact by an argument byte.
@@ -116,6 +123,19 @@ var ops = []func(b *B, x byte) *B{
 		return b.IPv6Enough()
 	},
 	func(b *B, x byte) *B { return b.Class6(class6s[int(x)%len(class6s)]) },
+	func(b *B, x byte) *B { return b.V6([]string{"fd00:1::20/64", "2001:db8:1::abcd/64"}[x%2]) },
+	func(b *B, x byte) *B {
+		return b.Flags([]string{"2001:db8:1::20", "2001:db8:1::abcd", "fd00:1::20"}[x%3], netmodel.Tri(x/3%3), netmodel.Tri(x/9%3))
+	},
+	func(b *B, x byte) *B { s := stun6s[int(x)%len(stun6s)]; return b.STUN6(s.local, s.mapped) },
+	func(b *B, x byte) *B {
+		return b.Pinhole([]string{"2001:db8:1::20", "fd00:1::20"}[x%2], []uint16{32400, 443, 8484}[x/2%3])
+	},
+	func(b *B, x byte) *B {
+		return b.PinholeRefused([]string{"2001:db8:1::20", "fd00:1::20"}[x%2], 32400, netmodel.MapRefusal(1+x/2%4))
+	},
+	func(b *B, _ byte) *B { return b.PCP6() },
+	func(b *B, _ byte) *B { return b.Outside6() },
 }
 
 // Gen builds Facts from fuzz bytes: the first picks a preset, and each

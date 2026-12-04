@@ -209,6 +209,8 @@ var fixes = map[judge.FixID]sentence{
 		},
 		step: func(w Words, p judge.Params) string {
 			switch {
+			case p.Want.IsValid() && p.KeepRecord:
+				return fmt.Sprintf("Change it to %s. Your provider changed %s's prefix. A dynamic DNS updater can keep this record current.", p.Want, w.Node(p.Node))
 			case p.Want.IsValid():
 				return orRemove(p, "Change it to "+p.Want.String(), "it")
 			case p.Prefix.IsValid():
@@ -244,6 +246,69 @@ var fixes = map[judge.FixID]sentence{
 				return fmt.Sprintf("Add an AAAA record for %s with %s.", p.Host, p.Addr)
 			}
 			return fmt.Sprintf("Add an AAAA record for %s with an IPv6 address of %s.", p.Host, w.Node(p.Node))
+		}},
+	judge.FixAAAANotStable: {needs: needs(pHost, pAddr, pNode, pReason), may: needs(pWant),
+		title: func(w Words, p judge.Params) string {
+			why := fmt.Sprintf("which %s no longer has", w.Node(p.Node))
+			switch p.Reason {
+			case "temporary":
+				why = fmt.Sprintf("one of %s's temporary addresses, which change regularly", w.Node(p.Node))
+			case "deprecated":
+				why = fmt.Sprintf("which %s no longer uses for new connections", w.Node(p.Node))
+			}
+			return fmt.Sprintf("The AAAA record for %s is %s, %s.", p.Host, p.Addr, why)
+		},
+		step: func(w Words, p judge.Params) string {
+			if p.Want.IsValid() {
+				return fmt.Sprintf("Set the AAAA record for %s to %s.", p.Host, p.Want)
+			}
+			return fmt.Sprintf("Set the AAAA record for %s to a stable address of %s.", p.Host, w.Node(p.Node))
+		}},
+	judge.FixTurnOffIPv6Enough: {needs: needs(pNode, pReason), may: needs(pProgram),
+		title: func(w Words, p judge.Params) string {
+			why := judge.FactNoPublic6
+			if p.Reason == string(judge.FactNAT66Upstream) {
+				why = judge.FactNAT66Upstream
+			}
+			return w.FactText(judge.Fact{ID: why, Params: judge.Params{Node: p.Node}})
+		},
+		step: func(_ Words, p judge.Params) string {
+			return fmt.Sprintf("Turn off IPv6 is enough for %s.", subject(p))
+		}},
+	judge.FixBindIPv6Port: {needs: needs(pNode, pPort, pLocalPort), may: needs(pProgram),
+		title: func(w Words, p judge.Params) string {
+			return fmt.Sprintf("Over IPv6, players connect to port %d on %s directly, and nothing on %[2]s listens on that port.", p.Port, w.Node(p.Node))
+		},
+		step: func(_ Words, p judge.Params) string {
+			return fmt.Sprintf("Set %s to listen on port %d, or change the public address to port %d.", subject(p), p.Port, p.LocalPort)
+		}},
+	judge.FixNAT66: {needs: needs(pNode, pPort),
+		title: func(w Words, p judge.Params) string {
+			return fmt.Sprintf("Your router uses NAT66 for %s, so players outside can't connect to %[1]s's IPv6 address.", w.Node(p.Node))
+		},
+		step: func(w Words, p judge.Params) string {
+			return fmt.Sprintf("Forward TCP port %d over IPv6 to %s in your router.", p.Port, w.Node(p.Node))
+		}},
+	judge.FixOpenPinhole: {needs: needs(pNode, pPort, pAddr, pReason), may: needs(pHost, pRaw),
+		title: func(w Words, p judge.Params) string {
+			switch p.Reason {
+			case "refused":
+				return fmt.Sprintf("SlipStream couldn't open port %d for IPv6 to %s. The router responded %q.", p.Port, w.Node(p.Node), p.Raw)
+			case "no-answer":
+				return fmt.Sprintf("SlipStream couldn't open port %d for IPv6 to %s, because the router doesn't let programs open IPv6 ports.", p.Port, w.Node(p.Node))
+			case "address-mismatch":
+				return fmt.Sprintf("The router received the request from a different IPv6 address than %s's, so another router or firewall between them changes addresses.", w.Node(p.Node))
+			}
+			return fmt.Sprintf("Nothing outside your home has tested %s over IPv6.", p.Host)
+		},
+		step: func(w Words, p judge.Params) string {
+			switch p.Reason {
+			case "off":
+				return fmt.Sprintf("Turn on Open router ports automatically for %s.", w.Node(p.Node))
+			case "address-mismatch":
+				return fmt.Sprintf("Open TCP port %d for IPv6 to %s on that device.", p.Port, p.Addr)
+			}
+			return fmt.Sprintf("Open TCP port %d for IPv6 to %s in your router's IPv6 firewall.", p.Port, p.Addr)
 		}},
 	judge.FixDropRecord: {needs: needs(pDrop),
 		title: func(_ Words, p judge.Params) string {
@@ -516,6 +581,24 @@ var facts = map[judge.FactID]sentence{
 	judge.FactRelayMismatched: {needs: needs(pRelay), title: func(w Words, p judge.Params) string {
 		return w.Node(p.Relay) + " runs another version, so changes to what it forwards wait until it updates."
 	}},
+	judge.FactNPTv6: {needs: needs(pNode), may: needs(pAddr), title: func(w Words, p judge.Params) string {
+		if !p.Addr.IsValid() {
+			return fmt.Sprintf("Your router uses NPTv6, so players connect to %s at another address than it has.", w.Node(p.Node))
+		}
+		return fmt.Sprintf("Your router uses NPTv6, so players connect to %s at %s.", w.Node(p.Node), p.Addr)
+	}},
+	judge.FactNAT66Upstream: {needs: needs(pNode), title: func(w Words, p judge.Params) string {
+		return fmt.Sprintf("Your provider changes %s's IPv6 address before it reaches the internet, so players outside can't connect to it.", w.Node(p.Node))
+	}},
+	judge.FactClass6Unchecked: {needs: needs(pNode), title: func(w Words, p judge.Params) string {
+		return fmt.Sprintf("SlipStream couldn't check whether your router changes %s's IPv6 address, because none of the STUN servers responded over IPv6. Add a STUN server with IPv6 in Settings › Access › Remote access.", w.Node(p.Node))
+	}},
+	judge.FactNoPublic6: {needs: needs(pNode), title: func(w Words, p judge.Params) string {
+		return w.Node(p.Node) + " has no public IPv6 address."
+	}},
+	judge.FactTesterSkip6: {needs: needs(pTester), title: func(w Words, p judge.Params) string {
+		return w.Node(p.Tester) + " can't connect over IPv6, so it can't test this route."
+	}},
 }
 
 var meanings = map[judge.CheckID]string{
@@ -540,6 +623,8 @@ var meanings = map[judge.CheckID]string{
 	judge.CheckConnectionLeg:  "The Relay Node can connect to the port it forwards to.",
 	judge.CheckDNSBypass6:     "Players can't skip the Relay Node over IPv6.",
 	judge.CheckPlexAllowed:    "Players who connect through the Relay Node must sign in to Plex.",
+	judge.CheckOriginClass6:   "Players outside can connect to the Node's IPv6 address.",
+	judge.CheckOriginPinhole:  "Players outside can connect through the router's IPv6 firewall.",
 }
 
 func fixed(s string) func(Words, judge.Params) string {

@@ -21,7 +21,10 @@ func Judge(f Facts) Judged {
 	if in6 := newFamilyIn(f, pl, netmodel.IPv6); !slices.Contains(pl.Offered, netmodel.IPv6) && rowDNSAAAA.Applies(in6) {
 		g.run(in6, rowDNSAAAA, true)
 	}
-	j := Judged{V: Version, Exposure: f.Exposure.ID, Placement: pl, Tested: tested, Wants: Wants{Forward: newFamilyIn(f, pl, netmodel.IPv4).forward()}}
+	j := Judged{V: Version, Exposure: f.Exposure.ID, Placement: pl, Tested: tested, Wants: Wants{
+		Forward:  newFamilyIn(f, pl, netmodel.IPv4).forward(),
+		Pinholes: newFamilyIn(f, pl, netmodel.IPv6).pinholes(),
+	}}
 	inRequired := newFamilyIn(f, pl, pl.Required)
 	for _, r := range exposureRows {
 		if r.Applies(inRequired) {

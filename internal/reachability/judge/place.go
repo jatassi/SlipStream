@@ -1,6 +1,7 @@
 package judge
 
 import (
+	"cmp"
 	"net/netip"
 	"slices"
 
@@ -68,11 +69,11 @@ func Place(f Facts) Placement {
 	}
 	o := originOf(f, pl.Origin)
 	r4 := o.place(v.a, v.outside)
-	published := published6(f)
+	published, port6 := published6(f)
 	if r4.Kind == ThroughRelay {
 		pl.Bypass6, published = published, nil
 	}
-	r6, ok6 := o.place6(v.aaaa, published, r4.Kind == ThroughRelay)
+	r6, ok6 := o.place6(v.aaaa, published, port6, r4.Kind == ThroughRelay)
 	if !ok6 && f.Exposure.IPv6Enough && r4.Kind != ThroughRelay && hostIsName(f.Exposure) {
 		r6, ok6 = route(Direct, nil), true
 	}
@@ -85,14 +86,22 @@ func Place(f Facts) Placement {
 			pl.Notes = append(pl.Notes, Fact{ID: FactSplitHorizon, Params: Params{Host: f.Exposure.Public.Hostname(), Addr: home}})
 		}
 	}
-	if f.Exposure.Kind == UIPortal {
-		// The UI and portal is SlipStream on the origin: its route ends there.
-		for fam, r := range pl.Routes {
-			r.Hops = slices.DeleteFunc(slices.Clone(r.Hops), func(k HopKind) bool { return k == MediaServerHop })
-			pl.Routes[fam] = r
-		}
-	}
+	pl.finish(f.Exposure)
 	return pl
+}
+
+// finish gives each route the public port unless it has its own, and ends
+// the UI and portal's routes at the origin: SlipStream itself.
+func (pl *Placement) finish(e Exposure) {
+	for fam, r := range pl.Routes {
+		if r.Port == 0 {
+			r.Port = e.PublicPort()
+		}
+		if e.Kind == UIPortal {
+			r.Hops = slices.DeleteFunc(slices.Clone(r.Hops), func(k HopKind) bool { return k == MediaServerHop })
+		}
+		pl.Routes[fam] = r
+	}
 }
 
 // offer decides the required family and offers it first. With IPv6
@@ -126,12 +135,24 @@ type origin struct {
 	facts   netmodel.NetworkFacts
 	public4 netip.Addr
 	addrs   []netip.Addr   // Public4, the gateway's Global WAN, Global interface addresses
-	slash64 []netip.Prefix // the Global /64s it holds
+	slash64 []netip.Prefix // the Global /64s it holds, then its external ones
+}
+
+// slash64s is the Global /64s a Node holds, then the Global /64s its IPv6
+// STUN answers map to: the external form under NPTv6.
+func slash64s(r netmodel.Rules, nf netmodel.NetworkFacts) []netip.Prefix {
+	out := r.Prefixes6(nf.Interfaces)
+	for _, s := range nf.STUN6 {
+		if p := netmodel.Slash64(s.Mapped.Addr()); s.Err == netmodel.STUNNone && r.Global(s.Mapped.Addr()) && !slices.Contains(out, p) {
+			out = append(out, p)
+		}
+	}
+	return out
 }
 
 func originOf(f Facts, node role.NodeID) origin {
 	nf := f.Nodes[node]
-	o := origin{f: &f, node: node, facts: nf, public4: f.Rules.Public4(nf.Observed()), slash64: f.Rules.Prefixes6(nf.Interfaces)}
+	o := origin{f: &f, node: node, facts: nf, public4: f.Rules.Public4(nf.Observed()), slash64: slash64s(f.Rules, nf)}
 	if o.public4.IsValid() {
 		o.addrs = append(o.addrs, o.public4)
 	}
@@ -178,6 +199,7 @@ func placePort(f Facts) Placement {
 		r.Proxy, r.Dialed = rel.Public4, []netip.Addr{rel.Public4}
 	}
 	pl.Routes[netmodel.IPv4] = r
+	r.Port = f.Exposure.PublicPort()
 	if rel.Global6.IsValid() {
 		r.Proxy, r.Dialed = rel.Global6, []netip.Addr{rel.Global6}
 		pl.Routes[netmodel.IPv6] = r
@@ -216,7 +238,7 @@ func (o origin) place(as []netip.Addr, outside bool) FamilyRoute {
 // place6 offers IPv6 for a Global AAAA or a Global published IPv6
 // connection, never for any other class. Under a relayed A it offers IPv6
 // through the Relay Node only, so a home AAAA fails dns.aaaa there.
-func (o origin) place6(aaaa, published []netip.Addr, relayed bool) (FamilyRoute, bool) {
+func (o origin) place6(aaaa, published []netip.Addr, port uint16, relayed bool) (FamilyRoute, bool) {
 	global := slices.DeleteFunc(slices.Clone(aaaa), func(a netip.Addr) bool { return !o.f.Rules.Global(a) })
 	switch {
 	case len(global) > 0 && relayed:
@@ -226,7 +248,9 @@ func (o origin) place6(aaaa, published []netip.Addr, relayed bool) (FamilyRoute,
 	case len(global) > 0:
 		return o.place(global, true), true
 	case len(published) > 0:
-		return route(Direct, published), true
+		fr := route(Direct, published)
+		fr.Port = port
+		return fr, true
 	}
 	return FamilyRoute{}, false
 }
@@ -244,17 +268,19 @@ func route(k RouteKind, as []netip.Addr) FamilyRoute {
 	return FamilyRoute{Kind: k, Dialed: as, Hops: hopsOf[k]}
 }
 
-func published6(f Facts) []netip.Addr {
+// published6 is the Global home IPv6 addresses a Media Server publishes,
+// and the port the first of them lists.
+func published6(f Facts) (addrs []netip.Addr, port uint16) {
 	if f.Server == nil {
-		return nil
+		return nil, 0
 	}
-	var out []netip.Addr
 	for _, c := range f.Server.Published {
 		if c.Family == netmodel.IPv6 && !c.Relay && f.Rules.Global(c.Addr) && (f.Relay == nil || !f.Relay.holds(c.Addr)) {
-			out = append(out, c.Addr)
+			addrs = append(addrs, c.Addr)
+			port = cmp.Or(port, c.Port)
 		}
 	}
-	return out
+	return addrs, port
 }
 
 func (r *Relay) holds(a netip.Addr) bool {
@@ -329,10 +355,13 @@ func union(a, b []netip.Addr) []netip.Addr {
 	return a
 }
 
-// outsideOf is whether n is outside the origin's network: its Public4 is
-// known and differs, and it holds none of the origin's Global /64s.
+// outsideOf is whether n is outside the origin's network: it shares
+// neither the origin's Public4 nor any of its /64s, and has a Public4 of
+// its own or, with IPv6 is enough on, connects out over IPv6.
 func outsideOf(f Facts, originNode, n role.NodeID) bool {
-	return n != originNode && !sameNetwork(f, originNode, n) && f.Rules.Public4(f.Nodes[n].Observed()).IsValid()
+	nf := f.Nodes[n]
+	return n != originNode && !sameNetwork(f, originNode, n) &&
+		(f.Rules.Public4(nf.Observed()).IsValid() || f.Exposure.IPv6Enough && nf.Class6.CanTest())
 }
 
 func sameNetwork(f Facts, a, b role.NodeID) bool {
@@ -341,6 +370,6 @@ func sameNetwork(f Facts, a, b role.NodeID) bool {
 	if pa.IsValid() && pa == pb {
 		return true
 	}
-	sa := f.Rules.Prefixes6(fa.Interfaces)
-	return slices.ContainsFunc(f.Rules.Prefixes6(fb.Interfaces), func(p netip.Prefix) bool { return slices.Contains(sa, p) })
+	sa := slash64s(f.Rules, fa)
+	return slices.ContainsFunc(slash64s(f.Rules, fb), func(p netip.Prefix) bool { return slices.Contains(sa, p) })
 }
