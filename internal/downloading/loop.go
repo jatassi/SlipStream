@@ -124,6 +124,9 @@ type torrent struct {
 	// with when.
 	replied map[int]time.Time
 	state   plan.State
+	// resuming is a Resume the engine has yet to show by Resumed or a
+	// running status: a paused status may be from before it.
+	resuming bool
 	// failed is the engine's error text, "" while it holds the torrent.
 	// It is kept in the local row, so a restart keeps the torrent failed
 	// and out of the plan until the Admin's Retry.
@@ -648,7 +651,7 @@ func (l *loop) do(cmd plan.Command, now time.Time) time.Time {
 		return l.fetch(l.torrents[cmd.Hash], now)
 	case plan.Resume:
 		t := l.torrents[cmd.Hash]
-		t.Phase, t.Resumed, t.DiskFull = plan.Running, now, false
+		t.Phase, t.Resumed, t.DiskFull, t.resuming = plan.Running, now, false, true
 		t.ask.Start(now)
 		l.call(t, "resume a torrent", l.eng.Resume(t.handle))
 	case plan.Pause:
@@ -840,6 +843,8 @@ func (l *loop) torrentEvent(t *torrent, ev engine.Event) {
 		if t.retried != 0 {
 			l.found(t)
 		}
+	case engine.Resumed:
+		t.resuming = false
 	case engine.Paused:
 		if !t.statusAt.IsZero() {
 			now := time.Now()
@@ -959,12 +964,13 @@ func (l *loop) updates(statuses []engine.Status) {
 			continue
 		}
 		t.status, t.statusAt = s, now
+		t.resuming = t.resuming && s.Paused
 		t.observe(s.State)
 		if s.LastPayload.After(t.LastPayload) {
 			t.LastPayload = s.LastPayload
 		}
-		if l.resync && s.Paused && (t.Phase == plan.Running || t.Phase == plan.Pausing || t.Phase == plan.Checking && !checking(s.State)) {
-			t.Phase, t.NeedsCheck = plan.Added, t.NeedsCheck && t.Phase != plan.Checking
+		if l.resync {
+			t.resynced(s)
 		}
 	}
 	if l.resync {
@@ -975,6 +981,20 @@ func (l *loop) updates(statuses []engine.Status) {
 		}
 		l.resyncSearches(seen, now)
 		l.resync = false
+	}
+}
+
+// resynced moves t's phase as the Paused the engine dropped would have,
+// by s from the batch after the drop.
+func (t *torrent) resynced(s engine.Status) {
+	if !s.Paused {
+		return
+	}
+	switch {
+	case t.Phase == plan.Running && !t.resuming, t.Phase == plan.Pausing:
+		t.Phase = plan.Added
+	case t.Phase == plan.Checking && !checking(s.State):
+		t.Phase, t.NeedsCheck = plan.Added, false
 	}
 }
 
