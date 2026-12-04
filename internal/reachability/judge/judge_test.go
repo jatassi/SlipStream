@@ -191,6 +191,30 @@ func TestDecodeOtherVersion(t *testing.T) {
 	}
 }
 
+// The wants of a row of any Version reach the origin's router: a Version
+// bump never empties the want list.
+func TestWantsDecodeAcrossVersions(t *testing.T) {
+	forward := &judge.PortForward{External: 443, Internal: 8443}
+	v4, err := judge.Encode(judge.Judged{Wants: judge.Wants{Forward: forward,
+		Pinholes: []judge.Pinhole{{Addr: netip.MustParseAddr("2001:db8:1::10"), Port: 8443}}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct {
+		name string
+		row  []byte
+		want judge.Wants
+	}{
+		{"Version 3", []byte(`{"V":3,"Verdict":1,"Tested":false,"Forward":{"External":443,"Internal":8443}}`), judge.Wants{Forward: forward}},
+		{"this Version", v4, judge.Wants{Forward: forward, Pinholes: []judge.Pinhole{{Addr: netip.MustParseAddr("2001:db8:1::10"), Port: 8443}}}},
+	} {
+		got, err := judge.DecodeWants(c.row)
+		if err != nil || !reflect.DeepEqual(got, c.want) {
+			t.Errorf("%s: DecodeWants = %+v, %v; want %+v", c.name, got, err, c.want)
+		}
+	}
+}
+
 func TestTesters(t *testing.T) {
 	for _, c := range []struct {
 		name  string

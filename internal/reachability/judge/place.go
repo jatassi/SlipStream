@@ -11,9 +11,11 @@ import (
 type Placement struct {
 	Origin      role.NodeID
 	OriginLabel OriginLabel
-	Offered     []netmodel.Family // IPv4 always first
-	Routes      map[netmodel.Family]FamilyRoute
-	Notes       []Fact // split-horizon, ipv6-skips-proxy
+	// Required is the family every player must reach.
+	Required netmodel.Family
+	Offered  []netmodel.Family // the required family first
+	Routes   map[netmodel.Family]FamilyRoute
+	Notes    []Fact // split-horizon, ipv6-skips-proxy
 	// Bypass6 is the home IPv6 addresses a Media Server publishes beside
 	// a relayed route, which players could reach without the Relay Node:
 	// the targets of the Relay Node's dns.bypass6 connections.
@@ -29,6 +31,9 @@ type FamilyRoute struct {
 	Proxy     netip.Addr
 	ProxyNode role.NodeID
 	Hops      []HopKind
+	// Port is the port players use over this family: a Plex-published
+	// IPv6 connection's own, else the public port.
+	Port uint16
 }
 
 var hopsOf = map[RouteKind][]HopKind{
@@ -49,7 +54,7 @@ func Place(f Facts) Placement {
 		return placePort(f)
 	}
 	v := answers(f, f.Origin.Node)
-	pl := Placement{Origin: f.Origin.Node, OriginLabel: f.Origin.Label, Routes: map[netmodel.Family]FamilyRoute{}}
+	pl := Placement{Origin: f.Origin.Node, OriginLabel: f.Origin.Label, Required: netmodel.IPv4, Routes: map[netmodel.Family]FamilyRoute{}}
 	if f.Exposure.Kind == UIPortal {
 		for _, a := range v.a {
 			if n, ok := f.Paired[a]; ok && slices.Contains(f.Origin.Serving, n) {
@@ -134,7 +139,7 @@ func (o origin) previous(a netip.Addr) bool {
 // placePort is a named port's route: the Relay Node's address for each
 // family it has, IPv4 always offered.
 func placePort(f Facts) Placement {
-	pl := Placement{Origin: f.Origin.Node, OriginLabel: f.Origin.Label, Routes: map[netmodel.Family]FamilyRoute{},
+	pl := Placement{Origin: f.Origin.Node, OriginLabel: f.Origin.Label, Required: netmodel.IPv4, Routes: map[netmodel.Family]FamilyRoute{},
 		Offered: []netmodel.Family{netmodel.IPv4}}
 	r := FamilyRoute{Kind: ThroughRelay, Hops: portHops}
 	rel := f.Relay

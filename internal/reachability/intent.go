@@ -132,8 +132,8 @@ func mapsIn(ctx context.Context, rd storage.Reader[storage.Library], node role.N
 		if err != nil {
 			return nil, err
 		}
-		fw := res.judged.Forward
-		if !res.read || res.judged.Origin != node || fw == nil ||
+		fw := res.wants.Forward
+		if res.origin != node || fw == nil ||
 			slices.ContainsFunc(out, func(m *netv1.MapWant) bool { return m.GetExternal() == uint32(fw.External) }) {
 			continue
 		}
