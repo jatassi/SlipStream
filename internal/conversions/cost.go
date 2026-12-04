@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"math"
 	"slices"
 
 	"github.com/jatassi/slipstream/internal/conversions/internal/plan"
@@ -101,7 +102,7 @@ func (c *Conversions) forecastPairs(ctx context.Context, tx *storage.Tx[storage.
 			continue
 		}
 		if p.Start != nil && p.Finish != nil {
-			out[i].seconds = int64(p.Finish.Sub(*p.Start).Seconds())
+			out[i].seconds = int64(math.Ceil(p.Finish.Sub(*p.Start).Seconds()))
 		}
 		if p.Node != nil {
 			out[i].node = s.names[*p.Node]

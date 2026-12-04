@@ -1,6 +1,7 @@
 package conversions
 
 import (
+	"cmp"
 	"context"
 	"slices"
 	"testing"
@@ -45,7 +46,8 @@ func (l *life) downloadedFile(t *testing.T, tg targets.Target, rec media.Record,
 // Target's choices: each file they change, not adjusted at the version and
 // not adjusting, by Work; its extra disk the added track, plus the
 // original's size while a hard link to its held download keeps it; and
-// its dropped audio lost once no held download keeps it.
+// its dropped audio lost once no held download keeps it; and its time,
+// what it reads over the Node's adjust rate, in whole seconds rounded up.
 func TestAdjustsListWhatTheChoicesChangeAndWhatTheyCost(t *testing.T) {
 	stereoBytes := int64(192 * 1000 / 8 * 2 * 60 * 60)
 	for _, c := range []struct {
@@ -57,22 +59,33 @@ func TestAdjustsListWhatTheChoicesChangeAndWhatTheyCost(t *testing.T) {
 		listed   bool
 		bytes    int64
 		lost     bool
+		rate     float64
+		seconds  int64
 	}{
-		{name: "linked to its held download", held: true, placedBy: "link", listed: true, bytes: 40<<30 + stereoBytes},
-		{name: "copied beside its held download", held: true, placedBy: "copy", listed: true, bytes: stereoBytes},
-		{name: "its download gone", placedBy: "link", listed: true, bytes: stereoBytes, lost: true},
-		{name: "adjusted by older choices", held: true, placedBy: "converted", adjusted: 1, listed: true, bytes: stereoBytes},
+		{name: "linked to its held download", held: true, placedBy: "link", listed: true, bytes: 40<<30 + stereoBytes, seconds: 640},
+		{name: "adjusted in under a second", held: true, placedBy: "link", listed: true, bytes: 40<<30 + stereoBytes, rate: 80 << 30, seconds: 1},
+		{name: "copied beside its held download", held: true, placedBy: "copy", listed: true, bytes: stereoBytes, seconds: 640},
+		{name: "its download gone", placedBy: "link", listed: true, bytes: stereoBytes, lost: true, seconds: 640},
+		{name: "adjusted by older choices", held: true, placedBy: "converted", adjusted: 1, listed: true, bytes: stereoBytes, seconds: 960},
 		{name: "adjusted at the version", held: true, placedBy: "converted", adjusted: 2},
 		{name: "already adjusting", held: true, placedBy: "link", open: true},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			l := newLife(t)
+			l := newController(t)
+			l.hold(l.attic)
+			l.proveStep(t, l.attic)
+			l.c.cfg.Run.AdjustRate = cmp.Or(c.rate, l.c.cfg.Run.AdjustRate)
 			steps := stereo()
 			steps.DropCommentary = true
 			tg := l.stepsTarget(t, "2160p HDR", steps)
 			d := l.downloadedFile(t, tg, withCommentary, c.placedBy)
 			if c.adjusted > 0 {
 				d.File.Steps = &files.Stepped{Target: tg.ID, Version: c.adjusted}
+				l.files.mu.Lock()
+				f := l.files.at[d.File.ID]
+				f.Steps = d.File.Steps
+				l.files.at[d.File.ID] = f
+				l.files.mu.Unlock()
 			}
 			l.downloads(d)
 			if c.open {
@@ -96,11 +109,26 @@ func TestAdjustsListWhatTheChoicesChangeAndWhatTheyCost(t *testing.T) {
 				Bytes: c.bytes, Lost: c.lost,
 			}
 			lost := map[bool]int{true: 1}[c.lost]
-			if len(got.Works) != 1 || !sameAdjustWork(got.Works[0], want) || got.Bytes != c.bytes || got.Lost != lost {
-				t.Fatalf("Adjusts = %+v, want %+v and %d lost", got, want, lost)
+			if len(got.Works) != 1 || !sameAdjustWork(got.Works[0], want) || got.Bytes != c.bytes || got.Lost != lost || got.Seconds != c.seconds {
+				t.Fatalf("Adjusts = %+v, want %+v, %d lost and %d s", got, want, lost, c.seconds)
 			}
 		})
 	}
+}
+
+// proveStep gives node a passing adjust test run under adjust signature
+// sigB.
+func (w *controller) proveStep(t *testing.T, node role.NodeID) {
+	t.Helper()
+	w.mu.Lock()
+	w.facts[node].AdjustSignature = sigB
+	w.mu.Unlock()
+	shape, class := encode.Key{Step: encode.StepAdjust, Class: encode.ClassAny}.Stored()
+	speed := 1.0
+	w.write(t, func(ctx context.Context, tx *storage.Tx[storage.Library]) error {
+		return db.New(tx).UpsertProof(ctx, db.UpsertProofParams{NodeID: node, Signature: sigB, Shape: shape, Class: class,
+			Path: "copy", Speed: &speed, ProvenAt: storage.FromTime(w.now)})
+	})
 }
 
 func sameAdjustWork(a, b files.AdjustWork) bool {
