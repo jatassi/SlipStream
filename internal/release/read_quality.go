@@ -401,6 +401,25 @@ func containsFold(s, sub string) bool {
 	return strings.Contains(strings.ToLower(s), strings.ToLower(sub))
 }
 
+// QualityAs is the quality a release of origin with modifier at res reads
+// as, each zero when unknown. A release with neither origin nor
+// resolution has none.
+func QualityAs(origin Origin, modifier Modifier, res Resolution) (Quality, bool) {
+	var o Fact[Origin]
+	var m Fact[Modifier]
+	var r Fact[Resolution]
+	if origin != 0 {
+		o = Known(origin)
+	}
+	if modifier != 0 {
+		m = Known(modifier)
+	}
+	if res != 0 {
+		r = Known(res)
+	}
+	return qualityOfFacts(o, m, r).Get()
+}
+
 // qualityOfFacts is the quality of origin with modifier at res.
 func qualityOfFacts(origin Fact[Origin], modifier Fact[Modifier], res Fact[Resolution]) Fact[Quality] {
 	source := Fact[Source]{}

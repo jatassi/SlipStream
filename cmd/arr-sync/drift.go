@@ -45,7 +45,7 @@ func drift(root *os.Root, p pins) ([]string, error) {
 // generatedRoots are the files and directories whose drift matters: the
 // tables, the fixtures, the provenance records and the notices.
 func generatedRoots(p pins) []string {
-	owners := []string{p.Trash.ReadersOwner}
+	owners := []string{p.Trash.ReadersOwner, p.Trash.QualitiesOwner}
 	for _, pf := range p.Patterns {
 		owners = append(owners, pf.Owner)
 		for _, o := range pf.Fields {
@@ -67,7 +67,7 @@ func generatedRoots(p pins) []string {
 			roots = append(roots, path.Join(noticesDir, key))
 		}
 	}
-	roots = append(roots, p.Dialects.Out, p.Organizer.Out, path.Join(p.Trash.Out, "VENDORED.md"), path.Join(p.Trash.NamingOut, "VENDORED.md"), path.Join(p.Fuzz.Out, "VENDORED.md"))
+	roots = append(roots, p.Dialects.Out, p.Organizer.Out, path.Join(p.Trash.Out, "VENDORED.md"), path.Join(p.Trash.NamingOut, "VENDORED.md"), path.Join(p.Trash.Bundle, "VENDORED.md"), path.Join(p.Fuzz.Out, "VENDORED.md"))
 	slices.Sort(roots)
 	return slices.Compact(roots)
 }
