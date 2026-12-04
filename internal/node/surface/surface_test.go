@@ -98,18 +98,30 @@ func lineDiff(want, got string) string {
 		ea, eb = ea-1, eb-1
 	}
 	a, b = a[start:ea], b[start:eb]
-	var out strings.Builder
-	const maxCells, shown = 4 << 20, 20
+	const maxCells = 4 << 20
 	if (len(a)+1)*(len(b)+1) > maxCells {
-		for i := range min(len(a), shown) {
-			fmt.Fprintf(&out, "-%d: %s\n", start+i+1, a[i])
-		}
-		for j := range min(len(b), shown) {
-			fmt.Fprintf(&out, "+%d: %s\n", start+j+1, b[j])
-		}
-		fmt.Fprintf(&out, "(%d lines removed and %d added; the first %d of each are shown)\n", len(a), len(b), shown)
-		return out.String()
+		return firstLines(a, b, start)
 	}
+	return lcsDiff(a, b, start)
+}
+
+// firstLines lists the first lines of a and of b, numbered from start.
+func firstLines(a, b []string, start int) string {
+	const shown = 20
+	var out strings.Builder
+	for i := range min(len(a), shown) {
+		fmt.Fprintf(&out, "-%d: %s\n", start+i+1, a[i])
+	}
+	for j := range min(len(b), shown) {
+		fmt.Fprintf(&out, "+%d: %s\n", start+j+1, b[j])
+	}
+	fmt.Fprintf(&out, "(%d lines removed and %d added; the first %d of each are shown)\n", len(a), len(b), shown)
+	return out.String()
+}
+
+// lcsDiff lists a's and b's lines outside their longest common
+// subsequence, numbered from start.
+func lcsDiff(a, b []string, start int) string {
 	lcs := make([][]int, len(a)+1)
 	for i := range lcs {
 		lcs[i] = make([]int, len(b)+1)
@@ -123,6 +135,7 @@ func lineDiff(want, got string) string {
 			}
 		}
 	}
+	var out strings.Builder
 	i, j := 0, 0
 	for i < len(a) || j < len(b) {
 		switch {
