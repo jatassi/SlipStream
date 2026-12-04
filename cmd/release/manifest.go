@@ -266,9 +266,9 @@ func (r releaseManifest) packageFile(dir string, pm pack.Manifest, k install.Kin
 }
 
 // programs writes each program file of t that archive holds in folder as
-// an asset, and answers their manifest lines in programNames' order.
+// an asset, and answers their manifest lines in pack.Programs' order.
 func (r releaseManifest) programs(archive, folder string, t native.Target) ([]manifest.File, []string, error) {
-	names := programNames(r.Inputs, t)
+	names := pack.Programs(r.Inputs, t)
 	found := map[string]manifest.File{}
 	var written []string
 	err := eachEntry(archive, func(entry string, body io.Reader) error {
@@ -297,20 +297,6 @@ func (r releaseManifest) programs(archive, folder string, t native.Target) ([]ma
 		files = append(files, f)
 	}
 	return files, written, nil
-}
-
-// programNames are the files release package puts in t's program folder.
-func programNames(in native.Inputs, t native.Target) []string {
-	names := []string{native.Program(t, install.Executable)}
-	if t.GOOS == "windows" || t.GOOS == "darwin" {
-		names = append(names, native.Program(t, install.Trampoline))
-	}
-	for _, tool := range in.Tools {
-		for _, p := range tool.Programs {
-			names = append(names, native.Program(t, p))
-		}
-	}
-	return names
 }
 
 func (r releaseManifest) writeAsset(asset string, body io.Reader) (size int64, sum string, err error) {
