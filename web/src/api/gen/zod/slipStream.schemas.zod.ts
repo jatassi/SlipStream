@@ -509,6 +509,10 @@ export const SettingSwitchField = zod.object({
     .string()
     .exactOptional()
     .describe("Where the default comes from, when it is another setting's value"),
+  description: zod
+    .string()
+    .exactOptional()
+    .describe("What turning it on or off does, in whole sentences"),
   isDefault: zod
     .boolean()
     .describe("The setting has no override; Reset to default leaves it unchanged"),

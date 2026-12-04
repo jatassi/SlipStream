@@ -31787,6 +31787,10 @@
             "description": "Where the default comes from, when it is another setting's value",
             "type": "string"
           },
+          "description": {
+            "description": "What turning it on or off does, in whole sentences",
+            "type": "string"
+          },
           "isDefault": {
             "description": "The setting has no override; Reset to default leaves it unchanged",
             "type": "boolean"
