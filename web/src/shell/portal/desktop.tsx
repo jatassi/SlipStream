@@ -106,7 +106,7 @@ function rowLink(row: NavRow, pathname: string) {
   return (
     <Link
       to={row.to}
-      activeOptions={{ exact: row.within !== true }}
+      activeOptions={{ exact: row.within !== true, includeSearch: false }}
       {...(Array.isArray(row.within) &&
         keepsCurrent(row.within, pathname) && { "aria-current": "page" })}
     />
