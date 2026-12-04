@@ -40,7 +40,8 @@ func hook(sink *requeststest.Sink, path string, events []string) map[string]any 
 // she trims and deletes. Sam has every switch on,
 // Lin every switch off, and Noor is a bystander. Each reader gets exactly
 // one list row per notice whatever their switches, and only Sam's
-// Webhook hears, for every kind but Delayed.
+// Webhook hears, for every kind but Delayed. Ready to watch goes out with
+// no wait.
 func TestWhoHearsEachKind(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		w := requeststest.New(t, quiet, hearingCatalog)
@@ -54,6 +55,7 @@ func TestWhoHearsEachKind(t *testing.T) {
 		if a := w.Call(t, lin, http.MethodPatch, "/api/v1/account/notifications/email", map[string][]string{"events": {}}); a.Status != http.StatusOK {
 			t.Fatalf("Lin turning every Email switch off = %d %s, want 200", a.Status, a.Body)
 		}
+		readyWait(t, w, ada, 0)
 
 		ok := func(t *testing.T, what string, a requeststest.Answer) requeststest.Answer {
 			t.Helper()
@@ -68,11 +70,11 @@ func TestWhoHearsEachKind(t *testing.T) {
 				Request memberRequest `json:"request"`
 			}](t, w.Call(t, as, http.MethodPost, mine, a), http.StatusCreated).Request.ID
 		}
-		movie := func(title string) asked { return asked{ContentType: one.ID, Key: w.Key(t, one, title)} }
+		single := func(title string) asked { return asked{ContentType: one.ID, Key: w.Key(t, one, title)} }
 		// followed is Sam's Request for title, which Lin follows.
 		followed := func(t *testing.T, title string) string {
 			t.Helper()
-			id := ask(t, sam, movie(title))
+			id := ask(t, sam, single(title))
 			w.FollowAs(t, lin, id)
 			return id
 		}
@@ -128,13 +130,13 @@ func TestWhoHearsEachKind(t *testing.T) {
 			},
 			{
 				name: "an Admin's own Request",
-				do:   func(t *testing.T) { ask(t, ada, movie("Copper Kettle")) },
+				do:   func(t *testing.T) { ask(t, ada, single("Copper Kettle")) },
 			},
 			{
 				name: "a Request the library already monitors",
 				do: func(t *testing.T) {
 					ok(t, "adding Juniper Station", w.Keyed(t, http.MethodPost, "/api/v1/works", map[string]string{"contentType": one.ID, "key": w.Key(t, one, "Juniper Station"), "preset": "all"}))
-					ask(t, sam, movie("Juniper Station"))
+					ask(t, sam, single("Juniper Station"))
 				},
 			},
 			{
@@ -182,7 +184,7 @@ func TestWhoHearsEachKind(t *testing.T) {
 			{
 				name: "a Member's cancel with no follower",
 				do: func(t *testing.T) {
-					ok(t, "canceling", w.Call(t, sam, http.MethodDelete, mine+"/"+ask(t, sam, movie("Cobalt Ferry")), nil))
+					ok(t, "canceling", w.Call(t, sam, http.MethodDelete, mine+"/"+ask(t, sam, single("Cobalt Ferry")), nil))
 				},
 			},
 			{
@@ -195,8 +197,8 @@ func TestWhoHearsEachKind(t *testing.T) {
 			{
 				name: "the loop's delete of a deleted Account's Pending Request",
 				do: func(t *testing.T) {
-					ask(t, ivo, movie("Ashgrove Fair"))
-					former = ask(t, ivo, movie("Linden Quay"))
+					ask(t, ivo, single("Ashgrove Fair"))
+					former = ask(t, ivo, single("Linden Quay"))
 					approve(t, former, map[string]any{})
 					w.DeleteAccount(t, ivo)
 				},
@@ -210,7 +212,7 @@ func TestWhoHearsEachKind(t *testing.T) {
 				name: "an automatic approval",
 				do: func(t *testing.T) {
 					w.AutoApprove(t, ada, sam, map[string]int{one.ID: 5})
-					ask(t, sam, movie("Paper Lantern Club"))
+					ask(t, sam, single("Paper Lantern Club"))
 				},
 			},
 		}

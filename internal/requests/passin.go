@@ -37,8 +37,14 @@ func (s *Requests) passIn(ctx context.Context, tx *storage.Tx[storage.Library], 
 }
 
 // deleteIn deletes row with its picks and Watchers, recording it as by's.
+// Before row is Available, the delete replaces its latest level notice
+// still waiting.
 func (s *Requests) deleteIn(ctx context.Context, tx *storage.Tx[storage.Library], row stored, by actor) error {
-	n, err := s.noticeIn(ctx, tx, requestDeleted, row.ID, by, window{})
+	var w window
+	if row.AvailableAt.IsZero() && len(row.Levels) > 0 {
+		w.fold = foldOf(row.ID, latestDue(row.Levels))
+	}
+	n, err := s.noticeIn(ctx, tx, requestDeleted, row.ID, by, w)
 	if err != nil {
 		return err
 	}

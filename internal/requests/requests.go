@@ -12,7 +12,6 @@ import (
 	"github.com/jatassi/slipstream/internal/identity"
 	"github.com/jatassi/slipstream/internal/library"
 	"github.com/jatassi/slipstream/internal/live"
-	"github.com/jatassi/slipstream/internal/mail"
 	"github.com/jatassi/slipstream/internal/requests/internal/stage"
 	"github.com/jatassi/slipstream/internal/storage"
 	"github.com/jatassi/slipstream/internal/targets"
@@ -41,8 +40,6 @@ type Config struct {
 	// ReadHook, when set, runs before each pass's read and fails the pass
 	// with its error. Only tests set it.
 	ReadHook func() error
-	// Outbox posts the ready-to-watch email after a pass commits.
-	Outbox *mail.Outbox
 	// OpenIn is Open in as one Account sees it: the Admin's for an Admin,
 	// the Member variant otherwise. Bound in node to
 	// (*mediaservers.MediaServers).OpenInFor through a map of its links,
@@ -85,7 +82,6 @@ func New(cfg Config) *Requests {
 // Carried is what a restore keeps of the replaced library.
 var Carried = []storage.Carry{
 	{Table: "requests_member", Key: "account_id"},
-	{Table: "requests_member_settings", Key: "account_id"},
 }
 
 // The stage vocabulary the API words, re-exported because requestsapi

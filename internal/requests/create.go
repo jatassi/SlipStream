@@ -346,12 +346,3 @@ var blockedOf = map[library.Refusal]Blocked{
 func blockIn(ctx context.Context, tx *storage.Tx[storage.Library], id ID, b Blocked) error {
 	return db.New(tx).Block(ctx, db.BlockParams{Blocked: &blockedColumn[b], ID: id})
 }
-
-// recordIn records row for Request id as it stands in tx, as by's.
-func (s *Requests) recordIn(ctx context.Context, tx *storage.Tx[storage.Library], row entry.Row[Facts], id ID, by entry.Actor) error {
-	n, err := s.noticeIn(ctx, tx, row, id, actor{entry: by}, window{})
-	if err != nil {
-		return err
-	}
-	return n.recordIn(ctx, tx, s.cfg.History)
-}

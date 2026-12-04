@@ -66,7 +66,7 @@ func (h heard) without(ids []identity.AccountID) []identity.AccountID {
 
 // window is when a notice is due and which waiting notice it replaces.
 type window struct {
-	due time.Time //nolint:unused // RL reads it in wave 2.
+	due time.Time
 	// wait is due less now, 0 for a delete.
 	wait time.Duration
 	// fold is "" to replace nothing.
@@ -83,7 +83,7 @@ type notice struct {
 
 // noticeIn reads Request id once for row's facts and readers, as by's
 // notice due in w.
-func (s *Requests) noticeIn(ctx context.Context, tx *storage.Tx[storage.Library], row entry.Row[Facts], id ID, by actor, w window) (notice, error) { //nolint:unparam // RL passes a window in wave 2.
+func (s *Requests) noticeIn(ctx context.Context, tx *storage.Tx[storage.Library], row entry.Row[Facts], id ID, by actor, w window) (notice, error) {
 	st, names, err := readIn(ctx, tx, id)
 	if err != nil {
 		return notice{}, err

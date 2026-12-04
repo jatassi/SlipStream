@@ -23,6 +23,10 @@ var (
 	DelayedAfter = setting.Duration{Key: "requests.delayedAfter", Label: "Mark a Request Delayed after", Default: 3 * day, Min: day, Max: 30 * day, Step: day}
 	LongestGap   = setting.Duration{Key: "requests.longestGap", Label: "Search for a requested file at least every", Default: day, Min: time.Hour, Max: 7 * day, Step: time.Hour}
 	Searches     = setting.Count{Key: "requests.searches", Label: "Member searches a minute", Default: 60, Min: 1, Max: 600, Unit: setting.Noun{One: "search", Many: "searches"}}
+	ReadyWait    = setting.Duration{
+		Key: "requests.readyWait", Label: "Wait before sending Ready to watch", Default: 15 * time.Minute, Min: 0, Max: day, Step: time.Minute,
+		Description: "Ready to watch notices for one Request inside this time go out as one. Your bell and connections wait too.",
+	}
 )
 
 // limitSetting is type t's default limit, labeled with its plural noun
@@ -81,7 +85,7 @@ func (p panel) Fields(ctx context.Context) ([]setting.Field, error) {
 		}
 		fields = append(fields, l.Field(v))
 	}
-	return append(fields, DelayedAfter.Field(row.DelayedAfterSeconds), LongestGap.Field(row.LongestGapSeconds), Searches.Field(row.SearchesAMinute)), nil
+	return append(fields, DelayedAfter.Field(row.DelayedAfterSeconds), LongestGap.Field(row.LongestGapSeconds), Searches.Field(row.SearchesAMinute), ReadyWait.Field(row.ReadyWaitSeconds)), nil
 }
 
 // Apply stores the patch in one Write, all or none, then settles a pass
@@ -108,7 +112,7 @@ func (p panel) storeIn(ctx context.Context, tx *storage.Tx[storage.Library], pat
 	if err != nil {
 		return err
 	}
-	next := db.SetSettingsParams{Open: row.Open, DelayedAfterSeconds: row.DelayedAfterSeconds, LongestGapSeconds: row.LongestGapSeconds, SearchesAMinute: row.SearchesAMinute}
+	next := db.SetSettingsParams{Open: row.Open, DelayedAfterSeconds: row.DelayedAfterSeconds, LongestGapSeconds: row.LongestGapSeconds, SearchesAMinute: row.SearchesAMinute, ReadyWaitSeconds: row.ReadyWaitSeconds}
 	limits := map[works.TypeID]setting.Stored[setting.LimitValue]{}
 	parse := map[string]func(json.RawMessage) error{
 		Open.Key: func(raw json.RawMessage) error {
@@ -126,6 +130,7 @@ func (p panel) storeIn(ctx context.Context, tx *storage.Tx[storage.Library], pat
 		DelayedAfter.Key: into(DelayedAfter.ParseJSON, &next.DelayedAfterSeconds),
 		LongestGap.Key:   into(LongestGap.ParseJSON, &next.LongestGapSeconds),
 		Searches.Key:     into(Searches.ParseJSON, &next.SearchesAMinute),
+		ReadyWait.Key:    into(ReadyWait.ParseJSON, &next.ReadyWaitSeconds),
 	}
 	for i, l := range p.limits() {
 		parse[l.Key] = func(raw json.RawMessage) error {
