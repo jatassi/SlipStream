@@ -146,7 +146,10 @@ func (r *Run) appBundle(program []byte) ([]byte, error) {
 		if err == nil {
 			_, err = w.Write(body)
 		}
-		return err
+		if err != nil {
+			return fmt.Errorf("%s: %w", name, err)
+		}
+		return nil
 	}
 	err := add("MacOS/"+install.Executable, 0o755, program)
 	for _, tool := range []string{"ffmpeg", "ffprobe", "dovi_tool"} {
