@@ -187,7 +187,7 @@ var errRolledBack = errors.New("rolled back")
 // default, and each new CHECK refuses one row the shape beside it takes.
 func TestConversionMigrationsKeepEveryRowAndRefuseWhatTheirChecksForbid(t *testing.T) {
 	path := filepath.Join(t.TempDir(), storage.LibraryFile)
-	kept := seedBeforeConversion(t, path)
+	kept := seedBefore(t, path, conversionVersions, seeded, rebuilt)
 	lib := openAt(t, path, node.LibrarySchemas(contenttype.Set{}))
 	t.Cleanup(func() { _ = lib.Close() })
 	for _, table := range rebuilt {
@@ -209,13 +209,59 @@ func TestConversionMigrationsKeepEveryRowAndRefuseWhatTheirChecksForbid(t *testi
 	}
 }
 
-// seedBeforeConversion writes seeded into a library at path migrated to
-// just before S44, and answers the rebuilt tables' facts there.
-func seedBeforeConversion(t *testing.T, path string) map[string]tableFacts {
+// TestAdjustMigrationsKeepEveryRow migrates a library from before S45
+// (Remux and added audio on downloads): every table its migrations
+// rebuild or widen keeps its columns, indexes and rows, the pair index
+// narrows to making Conversions, and no foreign key is left broken.
+func TestAdjustMigrationsKeepEveryRow(t *testing.T) {
+	path := filepath.Join(t.TempDir(), storage.LibraryFile)
+	kept := seedBefore(t, path, adjustVersions, adjustSeeded, adjustWidened)
+	lib := openAt(t, path, node.LibrarySchemas(contenttype.Set{}))
+	t.Cleanup(func() { _ = lib.Close() })
+	pair := kept["conversions_conversion"].indexes
+	for i, idx := range pair {
+		if strings.HasPrefix(idx, "CREATE UNIQUE INDEX conversions_conversion_pair ") {
+			pair[i] = idx + " AND action = 'make'"
+		}
+	}
+	for _, table := range adjustWidened {
+		kept[table].keptIn(t, table, factsOf(t, lib, table, kept[table].columns))
+	}
+	if broken := scalar(t, lib, "SELECT count(*) FROM pragma_foreign_key_check"); broken != "0" {
+		t.Errorf("%s foreign keys broken after the migrations", broken)
+	}
+}
+
+// adjustVersions is the version each set stood at before S45 (Remux and
+// added audio on downloads)'s migrations.
+var adjustVersions = map[string]int64{"targets": 7, "files": 10, "conversions": 1}
+
+var adjustWidened = []string{"files_file", "conversions_backfill", "conversions_conversion", "conversions_attempt",
+	"conversions_proof", "conversions_nudge", "conversions_node"}
+
+// adjustSeeded is a library as it stood before S45, with a row in every
+// table its migrations rebuild or widen.
+var adjustSeeded = append(slices.Clone(seeded),
+	insert("targets_conversion", setting),
+	insert("files_file", madeFile),
+	"INSERT INTO conversions_backfill (id, profile_id, target_id, kind, created_at, count) VALUES ("+profile+", "+profile+", "+derived+", 'backfill', 1, 1)",
+	insert("conversions_conversion", running.with(values{"backfill_id": profile, "lane": "'backfill'", "started_at": "2"})),
+	insert("conversions_conversion", conversion.with(values{"id": made, "position": "'b'", "stage": "'done'", "finished_at": "9", "output_file_id": made})),
+	insert("conversions_attempt", attempt),
+	insert("conversions_attempt", attempt.with(values{"conversion_id": made, "ended_at": "8", "outcome": "'failed'", "code": "'crash'", "class": "'run'", "tail": "'boom'"})),
+	insert("conversions_proof", proof),
+	"INSERT INTO conversions_nudge (work_id, why, since, backfill_id, created_at) VALUES ("+work+", 'changed', 1, "+profile+", 1)",
+	"INSERT INTO conversions_node (node_id, at_once, hours_on) VALUES ("+attic+", 2, 1)",
+)
+
+// seedBefore writes seeds into a library at path with each set of
+// versions migrated through its version, or left out at 0, and answers
+// tables' facts there.
+func seedBefore(t *testing.T, path string, versions map[string]int64, seeds, tables []string) map[string]tableFacts {
 	t.Helper()
 	var before []storage.Schema[storage.Library]
 	for _, s := range node.LibrarySchemas(contenttype.Set{}) {
-		switch v, ok := conversionVersions[s.Set()]; {
+		switch v, ok := versions[s.Set()]; {
 		case !ok:
 			before = append(before, s)
 		case v > 0:
@@ -224,7 +270,7 @@ func seedBeforeConversion(t *testing.T, path string) map[string]tableFacts {
 	}
 	old := openAt(t, path, before)
 	if err := old.Write(t.Context(), func(ctx context.Context, tx *storage.Tx[storage.Library]) error {
-		for _, stmt := range seeded {
+		for _, stmt := range seeds {
 			if _, err := tx.ExecContext(ctx, stmt); err != nil {
 				return fmt.Errorf("%s: %w", stmt, err)
 			}
@@ -234,7 +280,7 @@ func seedBeforeConversion(t *testing.T, path string) map[string]tableFacts {
 		t.Fatal(err)
 	}
 	kept := map[string]tableFacts{}
-	for _, table := range rebuilt {
+	for _, table := range tables {
 		kept[table] = factsOf(t, old, table, nil)
 	}
 	if err := old.Close(); err != nil {

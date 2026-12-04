@@ -77,7 +77,7 @@ func (q *Queries) DeleteNudges(ctx context.Context, ids []NudgeID) error {
 }
 
 const getNodeSettings = `-- name: GetNodeSettings :one
-SELECT node_id, at_once, hours_on, hours_start, hours_end, processor FROM conversions_node WHERE node_id = ?
+SELECT node_id, at_once, hours_on, hours_start, hours_end, processor, adjust_rate FROM conversions_node WHERE node_id = ?
 `
 
 func (q *Queries) GetNodeSettings(ctx context.Context, nodeID role.NodeID) (ConversionsNode, error) {
@@ -90,6 +90,7 @@ func (q *Queries) GetNodeSettings(ctx context.Context, nodeID role.NodeID) (Conv
 		&i.HoursStart,
 		&i.HoursEnd,
 		&i.Processor,
+		&i.AdjustRate,
 	)
 	return i, err
 }
@@ -442,7 +443,7 @@ func (q *Queries) ListOpenOfSource(ctx context.Context, sourceFileID files.ID) (
 }
 
 const listOpenOfWorks = `-- name: ListOpenOfWorks :many
-SELECT id, work_id, type, items, edition, source_file_id, target_id, version, lane, position, backfill_id, stage, node_id, root_id, pin_node_id, "exclude", attempt, budget_from, not_before, paused_by, failure_code, failure_class, failure_detail, cancel_why, snapshot, queued_at, started_at, finished_at, output_file_id FROM conversions_conversion WHERE work_id IN (/*SLICE:work_ids*/?) AND finished_at IS NULL ORDER BY id
+SELECT id, work_id, type, items, edition, source_file_id, target_id, version, lane, position, backfill_id, stage, node_id, root_id, pin_node_id, "exclude", attempt, budget_from, not_before, paused_by, failure_code, failure_class, failure_detail, cancel_why, snapshot, queued_at, started_at, finished_at, output_file_id, "action", steps, grab_id FROM conversions_conversion WHERE work_id IN (/*SLICE:work_ids*/?) AND finished_at IS NULL ORDER BY id
 `
 
 func (q *Queries) ListOpenOfWorks(ctx context.Context, workIds []works.WorkID) ([]ConversionsConversion, error) {
@@ -494,6 +495,9 @@ func (q *Queries) ListOpenOfWorks(ctx context.Context, workIds []works.WorkID) (
 			&i.StartedAt,
 			&i.FinishedAt,
 			&i.OutputFileID,
+			&i.Action,
+			&i.Steps,
+			&i.GrabID,
 		); err != nil {
 			return nil, err
 		}
@@ -632,7 +636,7 @@ func (q *Queries) TailOfLane(ctx context.Context, lane string) (string, error) {
 }
 
 const takeNudges = `-- name: TakeNudges :many
-SELECT id, work_id, why, since, backfill_id, created_at FROM conversions_nudge ORDER BY id LIMIT ?
+SELECT id, work_id, why, since, backfill_id, created_at, file_id FROM conversions_nudge ORDER BY id LIMIT ?
 `
 
 func (q *Queries) TakeNudges(ctx context.Context, limit int64) ([]ConversionsNudge, error) {
@@ -651,6 +655,7 @@ func (q *Queries) TakeNudges(ctx context.Context, limit int64) ([]ConversionsNud
 			&i.Since,
 			&i.BackfillID,
 			&i.CreatedAt,
+			&i.FileID,
 		); err != nil {
 			return nil, err
 		}
