@@ -17,6 +17,7 @@ import (
 
 	"github.com/jatassi/slipstream/internal/atomicfile"
 	"github.com/jatassi/slipstream/internal/backups/archive"
+	"github.com/jatassi/slipstream/internal/identity"
 	"github.com/jatassi/slipstream/internal/lifecycle"
 	"github.com/jatassi/slipstream/internal/nodes"
 	"github.com/jatassi/slipstream/internal/secret"
@@ -53,6 +54,13 @@ type Summary struct {
 	Controller string
 	Nodes      []nodes.Named
 	NewMachine bool
+	// Address is the host the Backup's SlipStream address names, where
+	// its passkeys work, "" while it set none.
+	Address string
+	// CopiesOn names each Node that holds one of the Backup's
+	// destinations, in its index's order. On a new machine the copies
+	// taken there after the Backup aren't listed.
+	CopiesOn []string
 }
 
 // Staged is a Backup decoded to the .restore files in the data dir.
@@ -181,8 +189,12 @@ func (s *Stager) stage(ctx context.Context, path string, pass archive.Passphrase
 	}
 	st.fenced = candidate.Fenced
 	var named []nodes.Named
+	var address identity.Address
 	err = candidate.DB.Read(ctx, func(ctx context.Context, r storage.Reader[storage.Library]) error {
-		named, err = nodes.Names(ctx, r)
+		if named, err = nodes.Names(ctx, r); err != nil {
+			return err
+		}
+		address, err = identity.AddressIn(ctx, r)
 		return err
 	})
 	if err := errors.Join(err, candidate.DB.Close()); err != nil {
@@ -194,6 +206,19 @@ func (s *Stager) stage(ctx context.Context, path string, pass archive.Passphrase
 		named = append([]nodes.Named{controller}, slices.Delete(named, i, i+1)...)
 	}
 	st.Summary.Nodes = named
+	if !address.IsZero() {
+		st.Summary.Address = address.Host()
+	}
+	index, err := ReadStagedIndex(dir)
+	if err != nil {
+		return nil, err
+	}
+	for _, d := range index.Active() {
+		i := slices.IndexFunc(named, func(n nodes.Named) bool { return n.ID == d.Node })
+		if i >= 0 && !slices.Contains(st.Summary.CopiesOn, named[i].Name) {
+			st.Summary.CopiesOn = append(st.Summary.CopiesOn, named[i].Name)
+		}
+	}
 	return st, nil
 }
 
