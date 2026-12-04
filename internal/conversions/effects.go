@@ -410,7 +410,7 @@ func learn(ctx context.Context, m *move) error {
 		did := *s
 		did.Did = m.ev.Did
 		if err := m.q.SetSteps(ctx, db.SetStepsParams{Steps: ptr(jsonOf(did)), ID: m.row.ID}); err != nil {
-			return fmt.Errorf("store what the adjustment did: %w", err)
+			return fmt.Errorf("store what adjusting the file changed: %w", err)
 		}
 		m.row.Steps = &did
 	}

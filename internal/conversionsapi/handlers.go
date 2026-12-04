@@ -382,7 +382,9 @@ func waitOf(lr conversions.ListRow, w conversions.Wait) wait {
 		out.Servers = append([]string{}, lr.Servers...)
 	case "download", "no_source":
 		out.SourceTarget = lr.Source.Name
-	case "hours", "copying", "away", "testing", "no_node", "source_steps", "moving", "playing":
+	case "playing":
+		out.Plays = &w.Plays
+	case "hours", "copying", "away", "testing", "no_node", "source_steps", "moving":
 	}
 	return out
 }

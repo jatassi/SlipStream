@@ -21,7 +21,8 @@ import { Fact, Facts } from "../../ui/facts";
 import { whenWords } from "../../ui/time-words";
 import { toast } from "../../ui/toast";
 import { nameOf } from "../paths";
-import { dolbyDigital, dolbyDigitalPlus, term } from "./adjusted-words";
+import { dolbyDigital } from "../../targets/steps-words";
+import { dolbyDigitalPlus, term } from "./adjusted-words";
 
 const languageNames = new Intl.DisplayNames(["en"], { type: "language" });
 

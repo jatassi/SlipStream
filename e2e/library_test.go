@@ -17,7 +17,7 @@ import (
 
 // noSteps is a whole Target body's fields for no After download choices.
 const noSteps = `"steps":null,"stepsVersion":null,"stepsView":{"advice":{"works":0,"surroundOnlyLossless":0,"transcodedPlays":0,"suggest":null},` +
-	`"staysMkv":0,"olderFiles":0,"notAdjusted":0,"adjustedFiles":0,"noNode":false},`
+	`"staysMkv":0,"olderFiles":0,"notAdjusted":0,"adjustedFiles":0,"noNode":false,"mkvmergeMissing":[],"dolbyVision7Proved":false},`
 
 func TestTheWorldSeedsTheScenarioLibrary(t *testing.T) {
 	t.Parallel()

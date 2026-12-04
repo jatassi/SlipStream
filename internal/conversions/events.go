@@ -32,9 +32,9 @@ func failedWords(w aimWords, code Code, class Class, on []string, why RetryWhy) 
 	if class == SourceClass {
 		return w.Source(code)
 	}
-	out := fmt.Sprintf("%s failed on %s. %s", w.Failed, joined(on), runWords[code])
+	out := fmt.Sprintf("%s failed on %s. %s", w.Failed, joined(on), w.Run[code])
 	if why == NoOtherNode {
-		out += " No other Node can convert it."
+		out += " No other Node can " + w.Verb + " it."
 	}
 	if w.Kept != "" {
 		out += " " + w.Kept

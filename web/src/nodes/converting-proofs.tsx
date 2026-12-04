@@ -9,7 +9,7 @@ import type {
   ConversionsShape,
   NodesNode,
 } from "../api/gen/model";
-import { InstallLead, InstallSteps, dolbyVision7 } from "../conversions/install-mkvtoolnix";
+import { InstallMKVToolNix, dolbyVision7 } from "../conversions/install-mkvtoolnix";
 import { Callout } from "../ui/callout";
 import { type Clock, useClock } from "../ui/clock";
 import { Defined, type Term } from "../ui/defined";
@@ -88,12 +88,7 @@ export function MKVToolNixMissing({
   return (
     proofs.some((proof) => mkvmergeMissing(proof)) && (
       <Callout tone="warn" chip="MKVToolNix missing">
-        <span className="flex flex-col gap-2">
-          <span>
-            <InstallLead />
-          </span>
-          <InstallSteps node={node.name} os={node.link.build?.os} />
-        </span>
+        <InstallMKVToolNix nodes={[{ name: node.name, os: node.link.build?.os }]} />
       </Callout>
     )
   );

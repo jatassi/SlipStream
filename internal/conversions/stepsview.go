@@ -139,7 +139,7 @@ func (c *Conversions) dv7Proofs(ctx context.Context, q *db.Queries, v *StepsView
 func openAdjustSources(ctx context.Context, q *db.Queries) (map[files.ID]bool, error) {
 	ids, err := q.ListOpenAdjustSources(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("read the open adjustments: %w", err)
+		return nil, fmt.Errorf("read the files being adjusted: %w", err)
 	}
 	out := make(map[files.ID]bool, len(ids))
 	for _, id := range ids {
@@ -161,7 +161,7 @@ func (c *Conversions) ForGrabs(ctx context.Context, ids []storage.UUID) (map[sto
 	err := c.cfg.Library.Read(ctx, func(ctx context.Context, r storage.Reader[storage.Library]) error {
 		raws, err := db.New(r).ListAdjustsOfGrabs(ctx, ids)
 		if err != nil {
-			return fmt.Errorf("read the Grabs' adjustments: %w", err)
+			return fmt.Errorf("read the Conversions adjusting the Grabs' files: %w", err)
 		}
 		for _, raw := range raws {
 			row, err := rowOf(raw)

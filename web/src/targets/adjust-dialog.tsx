@@ -50,7 +50,7 @@ function CostStep({ adjust }: { adjust: TargetsAdjustImpact }) {
     <div className="flex flex-col gap-3 text-text">
       <p>{`Adjusting all ${countWords(adjust.works.length, works)} takes about ${spanWords(adjust.seconds)}${extra(adjust.bytes)}.`}</p>
       {adjust.nodes.length > 0 && (
-        <p className="text-muted">{`They should run on ${listed(adjust.nodes)}.`}</p>
+        <p className="text-muted">{`SlipStream should adjust them on ${listed(adjust.nodes)}.`}</p>
       )}
       {adjust.lost > 0 && (
         <SignalLine tone="warn">

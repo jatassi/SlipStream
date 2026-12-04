@@ -40,6 +40,7 @@ export type Scenario =
   | "remote-relay"
   | "remote-relay-move"
   | "conversion"
+  | "adjust"
   | "requests"
   | "update-everywhere"
   | "update-rollback";

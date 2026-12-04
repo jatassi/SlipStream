@@ -124,7 +124,7 @@ func fileOf(row db.FilesFile) (File, error) {
 	if row.StepsVersion != nil {
 		f.Steps = &Stepped{Target: row.StepsTargetID, Version: int(*row.StepsVersion)}
 		if err := json.Unmarshal([]byte(*row.StepsDid), &f.Steps.Did); err != nil {
-			return File{}, fmt.Errorf("read what file %s's adjustment did: %w", row.ID, err)
+			return File{}, fmt.Errorf("read what adjusting file %s changed: %w", row.ID, err)
 		}
 	}
 	return f, nil
@@ -244,7 +244,7 @@ func insertFile(ctx context.Context, q *db.Queries, f File) error {
 	if st := f.Steps; st != nil {
 		did, err := json.Marshal(st.Did)
 		if err != nil {
-			return fmt.Errorf("file %s: encode what its adjustment did: %w", f.ID, err)
+			return fmt.Errorf("file %s: encode what adjusting it changed: %w", f.ID, err)
 		}
 		row.StepsTargetID, row.StepsVersion, row.StepsDid = st.Target, new(int64(st.Version)), new(string(did))
 	}

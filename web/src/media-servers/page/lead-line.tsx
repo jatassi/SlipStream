@@ -152,7 +152,7 @@ const outcomeWords: { readonly [K in Outcome["kind"]]: OutcomeWords } = {
   existing: (ctx, _group, outcome) => existingParts(ctx, outcome),
   steps: (_ctx, _group, outcome) => [
     text(
-      `The ${need(outcome.target, "Target").name} Target's After download choices would avoid that.`,
+      `An After download choice in the ${need(outcome.target, "Target").name} Target would avoid that.`,
     ),
   ],
   unproven: (ctx, group, outcome) => {

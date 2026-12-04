@@ -2173,7 +2173,7 @@
             "type": "number"
           },
           "step": {
-            "description": "The adjustment it proves; null for a settings shape",
+            "description": "What it proves the Node can adjust: adjust for any file, adjust_dv7 for Dolby Vision Profile 7 to Profile 8.1; null for a settings shape",
             "enum": [
               "adjust",
               "adjust_dv7"
@@ -6401,7 +6401,7 @@
                 "type": "null"
               }
             ],
-            "description": "Its adjustment, waiting, running, failed or canceled, or that the choices would change it; null otherwise"
+            "description": "The Conversion adjusting it, waiting, running, failed or canceled, or that its Target's After download choices would change it; null otherwise"
           },
           "adjusted": {
             "anyOf": [
@@ -24477,7 +24477,7 @@
           },
           "target": {
             "$ref": "#/components/schemas/PlaybackTargetRef",
-            "description": "Absent unless kind is existing, or steps: the Target whose After download would avoid them"
+            "description": "Absent unless kind is existing, or steps: the Target whose After download choices would avoid them"
           },
           "version": {
             "$ref": "#/components/schemas/PlaybackVersion",

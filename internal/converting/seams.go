@@ -93,9 +93,7 @@ type Proved struct {
 	Pipeline encode.Pipeline
 	Device   string
 	// Speed is a real-time factor, scaled to 1080p.
-	Speed float64
-	// Rate is a step key's bytes of source per second.
-	Rate      float64
+	Speed     float64
 	Pauses    bool
 	Signature Signature
 	// Tries are each row tried, with its error, for Details.

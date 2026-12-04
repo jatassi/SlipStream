@@ -7,33 +7,13 @@ import type {
   TargetsAdjustWorkAddsItem,
 } from "../../api/gen/model";
 import { dolbyVision7 } from "../../conversions/install-mkvtoolnix";
+import { dolbyDigital, dts, profile81, trueHD } from "../../targets/steps-words";
 import { listed } from "../../targets/words";
 import { Defined, type Term } from "../../ui/defined";
-
-export const dolbyDigital: Term = {
-  word: "Dolby Digital",
-  definition:
-    "A surround sound format, also called AC-3, that almost every TV and player can play.",
-};
 
 export const dolbyDigitalPlus: Term = {
   word: "Dolby Digital Plus",
   definition: "A newer Dolby Digital format, also called E-AC-3, that most players can play.",
-};
-
-const trueHD: Term = {
-  word: "TrueHD",
-  definition: "Dolby's lossless surround sound format on Blu-ray discs, which many TVs can't play.",
-};
-
-const dts: Term = {
-  word: "DTS",
-  definition: "A surround sound format on Blu-ray discs, which many TVs can't play.",
-};
-
-const profile81: Term = {
-  word: "Profile 8.1",
-  definition: "The Dolby Vision that most players can show, with HDR10 for players that can't.",
 };
 
 export const term = (defined: Term) => <Defined term={defined}>{(word) => word}</Defined>;
