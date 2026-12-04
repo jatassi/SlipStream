@@ -396,4 +396,4 @@ func (p proven) Runs() (role.Fit, role.ProbeReason) {
 
 func (proven) Warm(context.Context, func()) error { return nil }
 
-func (proven) AdjustSignature(context.Context) (converting.Signature, error) { panic("not built: WR") }
+func (proven) AdjustSignature(context.Context) (converting.Signature, error) { return "adjust", nil }

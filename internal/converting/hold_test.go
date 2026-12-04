@@ -115,6 +115,8 @@ func (fakeProofs) Signature(context.Context) (Signature, []Device, error) {
 	return "sig", nil, nil
 }
 
+func (fakeProofs) AdjustSignature(context.Context) (Signature, error) { return "adjust", nil }
+
 type fakeHolder struct {
 	intents chan role.Snapshot[*cv1.Intent]
 	mu      sync.Mutex

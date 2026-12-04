@@ -191,5 +191,5 @@ func (ProcessorOnly) Runs() (role.Fit, role.ProbeReason) { return role.Weak, rol
 func (ProcessorOnly) Warm(context.Context, func()) error { return nil }
 
 func (ProcessorOnly) AdjustSignature(context.Context) (converting.Signature, error) {
-	panic("not built: WR")
+	return Signature, nil
 }
