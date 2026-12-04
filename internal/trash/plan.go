@@ -2,6 +2,7 @@ package trash
 
 import (
 	"context"
+	"maps"
 	"slices"
 
 	"github.com/jatassi/slipstream/internal/files"
@@ -159,17 +160,7 @@ func reviewsOf(id TrackingID, rs, waiting []Review, commit string) []Review {
 	return out
 }
 
-func fieldsEqual(a, b Fields) bool {
-	if len(a) != len(b) {
-		return false
-	}
-	for f, v := range a {
-		if w, ok := b[f]; !ok || !jsonEqual(v, w) {
-			return false
-		}
-	}
-	return true
-}
+func fieldsEqual(a, b Fields) bool { return maps.EqualFunc(a, b, jsonEqual) }
 
 func pickEqual(a, b *Pick) bool {
 	if a == nil || b == nil {

@@ -70,26 +70,14 @@ type merged struct {
 // wait, and an Upstream field whose value r refuses waits with r's
 // sentence.
 func compare(b, l, t Fields, r rules) merged {
-	out := merged{base: maps.Clone(b), live: maps.Clone(l)}
-	if out.base == nil {
-		out.base = Fields{}
-	}
-	if out.live == nil {
-		out.live = Fields{}
-	}
-	keys := map[Field]bool{}
-	for _, fs := range []Fields{b, l, t} {
-		for f := range fs {
-			keys[f] = true
-		}
-	}
+	out := merged{base: union(b), live: union(l)}
 	type upstream struct {
 		field  Field
 		reason string
 	}
 	var ups []upstream
 	conflict := false
-	for _, f := range slices.Sorted(maps.Keys(keys)) {
+	for _, f := range slices.Sorted(maps.Keys(union(b, l, t))) {
 		if r.frozen != nil && r.frozen(f) {
 			continue
 		}
