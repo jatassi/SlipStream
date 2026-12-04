@@ -33,7 +33,7 @@ export function ProfileNameSection({ draft, onChange }: SectionProps<ProfileDraf
   return (
     <div className="flex max-w-[400px] flex-col gap-4">
       <DraftField
-        label="Name"
+        name="Name"
         value={draft.name}
         description="Shown where a Work picks its Profile."
         onChange={(name) => {
