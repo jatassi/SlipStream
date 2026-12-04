@@ -41,7 +41,9 @@ function Check({ check, judgedAt }: { check: ReachabilityCheckView; judgedAt: st
                   )}
                   {check.by !== undefined && (
                     <Fact label="Seen by">
-                      {judgedAt === null ? check.by : `${check.by} ${whenWords(judgedAt, "at", clock)}`}
+                      {judgedAt === null
+                        ? check.by
+                        : `${check.by} ${whenWords(judgedAt, "at", clock)}`}
                     </Fact>
                   )}
                 </Facts>
