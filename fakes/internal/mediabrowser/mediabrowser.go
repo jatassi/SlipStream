@@ -14,6 +14,7 @@ import (
 	"net"
 	"strconv"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/jatassi/slipstream/fakes/fake"
@@ -101,12 +102,13 @@ func Captures(name string) (reports, scans, items, users fake.CaptureSpec) {
 		fake.CaptureSpec{Name: name + "-users", Kind: name + ".users"}
 }
 
-// Cues are a Product's cue specs: a playback, its stop, a restart, the
-// server's own scheduled scan, a 500 on a route's next call, a file's
-// streams and files the server doesn't list.
+// Cues are a Product's cue specs: a playback, its stop, a restart,
+// another server answering at the address, the server's own scheduled
+// scan, a 500 on a route's next call, a file's streams and files the
+// server doesn't list.
 func Cues(name string) []fake.CueSpec {
 	return []fake.CueSpec{
-		{Name: name + "-play"}, {Name: name + "-stop"}, {Name: name + "-restart"}, {Name: name + "-scan"}, {Name: name + "-fail-next"},
+		{Name: name + "-play"}, {Name: name + "-stop"}, {Name: name + "-restart"}, {Name: name + "-become"}, {Name: name + "-scan"}, {Name: name + "-fail-next"},
 		{Name: name + "-streams"}, {Name: name + "-skip"}, {Name: name + "-looked"},
 	}
 }
@@ -145,6 +147,9 @@ type server struct {
 	scans   *fake.Capture
 	itemLog *fake.Capture
 	userLog *fake.Capture
+	// became is the Id another server answers with at the address once
+	// the become cue swaps it in, nil until then.
+	became atomic.Pointer[string]
 
 	mu       sync.Mutex
 	keys     []string

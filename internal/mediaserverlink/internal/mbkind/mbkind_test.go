@@ -722,3 +722,24 @@ func TestAPreparedSnapshotsPlayCountCarries(t *testing.T) {
 		}
 	})
 }
+
+// TestAWatchSeesAnotherServerTakeTheAddress has another server answer at
+// Den's address while the socket stays open: within twenty polls
+// a look reads it as another server, named by its id.
+func TestAWatchSeesAnotherServerTakeTheAddress(t *testing.T) {
+	each(t, func(t *testing.T, w *world) {
+		every := time.Second
+		watching := w.watch(every)
+		other := "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+		w.f.Cue(t, string(w.p.kind.About().Name)+"-become", map[string]string{"id": other})
+		time.Sleep(20 * every)
+		synctest.Wait()
+		watching.mu.Lock()
+		defer watching.mu.Unlock()
+		if !slices.ContainsFunc(watching.looks, func(s link.Seen) bool {
+			return s.Problem != nil && s.Problem.Reason == link.ReasonOtherServer && s.Problem.Found == other
+		}) {
+			t.Errorf("the watch saw %+v, want another server %s", watching.looks, other)
+		}
+	})
+}
