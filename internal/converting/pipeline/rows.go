@@ -12,8 +12,12 @@ import (
 var Rows = []Row{
 	qsvWindows, qsvLinux, vaapi, cuda, videoToolbox,
 	openCL(qsvWindows, "qsv-windows-opencl"), openCL(vaapi, "vaapi-opencl"), cudaOpenCL,
-	processor,
+	processor, copyRow,
 }
+
+// copyRow is an adjustment's stream copy: it encodes nothing, so For never
+// returns it.
+var copyRow = Row{Name: "copy", OS: []string{"windows", "linux", "darwin"}, Pipeline: encode.PipelineCopy}
 
 // qsvWindows is the recorded run's chain: D3D11VA decode, OpenCL tone
 // mapping mapped back to Quick Sync, and a Quick Sync encode. Deriving
