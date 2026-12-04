@@ -97,8 +97,8 @@ func storedSteps(row db.TargetsStep) *Steps {
 	return s
 }
 
-// writeSteps stores s as Target id's choices, or deletes them when s is
-// nil. Choices turned on start at the time in milliseconds and since now;
+// writeSteps stores s as Target id's choices and sets s's version and
+// since to what it stored, or deletes them when s is nil. Choices turned on start at the time in milliseconds and since now;
 // a change to any choice but RunOn takes the next version and keeps
 // since.
 func writeSteps(ctx context.Context, q *db.Queries, id TargetID, s *Steps) error {
@@ -117,6 +117,7 @@ func writeSteps(ctx context.Context, q *db.Queries, id TargetID, s *Steps) error
 			version++
 		}
 	}
+	s.Version, s.Since = int(version), since.Time()
 	var runOn role.NodeID
 	if s.RunOn != nil {
 		runOn = *s.RunOn
