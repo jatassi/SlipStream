@@ -8,7 +8,7 @@ import { whenWords } from "../ui/time-words";
 import { type MemberContext, typeOf, useMemberContext } from "./context";
 import { placeOfRequest } from "./standing";
 import { viewOf } from "./views";
-import { requestFactsWords } from "./words";
+import { downloadedWords, requestFactsWords } from "./words";
 
 function requestView(
   request: RequestsMemberRequest,
@@ -36,6 +36,7 @@ function requestView(
             node: null,
             failure: null,
             ...row.state.journey,
+            line: downloadedWords(row.state.journey.line, request),
           },
         }
       : row.state;

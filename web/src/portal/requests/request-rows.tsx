@@ -4,8 +4,8 @@ import { Link } from "@tanstack/react-router";
 import { Button } from "../../ui/button";
 import { Empty } from "../../ui/empty";
 import { NextOnScroll } from "../../ui/next-on-scroll";
-import { Tray } from "../../ui/tray";
 import { MemberRequestRow } from "../request-row";
+import { RequestTray } from "../request-tray";
 import { type RequestsParams, requestPages, requestView } from "./lists";
 
 /** One view's Requests in a tray, the next page on scroll or a retry row when it failed. */
@@ -36,11 +36,11 @@ export function Rows({ params }: { params: RequestsParams }) {
     ));
   return (
     <>
-      <Tray title={requestView(params.view).label}>
+      <RequestTray title={requestView(params.view).label}>
         {rows.map((request) => (
           <MemberRequestRow key={request.id} request={request} />
         ))}
-      </Tray>
+      </RequestTray>
       {more}
     </>
   );

@@ -6,11 +6,11 @@ import { ensureQuery } from "../../api/query-client";
 import { loadMyAccess, myAccess } from "../../media-servers/access/portal";
 import { useAccount } from "../../session/session";
 import { Page } from "../../shell/page";
-import { Tray } from "../../ui/tray";
 import { memberStatus, useMemberContext } from "../context";
 import { usePortalMine } from "../mine";
-// oxlint-disable-next-line import/max-dependencies -- Home lays out the lead, Finish setting up, the Requests tray and Recently added
 import { MemberRequestRow } from "../request-row";
+// oxlint-disable-next-line import/max-dependencies -- Home lays out the lead, Finish setting up, the Requests tray and Recently added
+import { RequestTray } from "../request-tray";
 import { FinishSettingUp } from "./finish-setting-up";
 import { HomeLead } from "./home-lead";
 import { homeLead } from "./lead";
@@ -31,11 +31,11 @@ function YourRequests() {
     return null;
   }
   return (
-    <Tray title="Your Requests" count={counts.inProgress + counts.pending}>
+    <RequestTray title="Your Requests" count={counts.inProgress + counts.pending}>
       {[...inProgress, ...pending].map((request) => (
         <MemberRequestRow key={request.id} request={request} />
       ))}
-    </Tray>
+    </RequestTray>
   );
 }
 

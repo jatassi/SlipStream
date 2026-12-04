@@ -21,9 +21,12 @@ export function Tray({
   count,
   action,
   footer,
+  narrow = false,
   children,
 }: {
   id?: string;
+  /** Caps the tray at the reading width, for rows whose facts sit near their title. */
+  narrow?: boolean;
   title: string;
   count?: number;
   action?: ReactNode;
@@ -33,7 +36,7 @@ export function Tray({
   return (
     <KitTray
       id={id}
-      className="scroll-mt-20 [section+&]:mt-6"
+      className={`scroll-mt-20 [section+&]:mt-6 ${narrow ? "max-w-narrow" : ""}`}
       title={<h2 className="text-(length:inherit) font-[inherit] whitespace-normal">{title}</h2>}
       count={count}
       actions={action}

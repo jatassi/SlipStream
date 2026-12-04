@@ -6,12 +6,12 @@ import type { RequestsMemberWork } from "../../api/gen/model";
 import { myAccess } from "../../media-servers/access/portal";
 import { Button } from "../../ui/button";
 import { Section } from "../../ui/section";
-import { Tray, flushInTray } from "../../ui/tray";
 import { Overview } from "../../works/page/overview";
 import { closedWords, typeOf, useMemberContext } from "../context";
-// oxlint-disable-next-line import/max-dependencies -- the page lays out the hero, Your Request, Where to watch, the levels, About and the sheet
 import { keyOf, usePortalMine } from "../mine";
+// oxlint-disable-next-line import/max-dependencies -- the page lays out the hero, Your Request, Where to watch, the levels, About and the sheet
 import { MemberRequestRow } from "../request-row";
+import { RequestTray } from "../request-tray";
 import { RequestSheet } from "../sheet/request-sheet";
 import { actionOf, placeOf } from "../standing";
 import { About } from "./about";
@@ -26,11 +26,9 @@ function YourRequest({ work }: { work: RequestsMemberWork }) {
     return null;
   }
   return (
-    <Tray title="Your Request">
-      <div className={flushInTray}>
-        <MemberRequestRow request={request} />
-      </div>
-    </Tray>
+    <RequestTray title="Your Request">
+      <MemberRequestRow request={request} />
+    </RequestTray>
   );
 }
 

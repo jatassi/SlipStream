@@ -4,7 +4,7 @@ import type {
   RequestsReady,
   WorksContentType,
 } from "../api/gen/model";
-import { countWords } from "../format";
+import { bytes, countWords } from "../format";
 
 type Nouns = Pick<WorksContentType, "item" | "levels" | "items" | "work">;
 
@@ -176,3 +176,12 @@ export function submitWords(picked: Picked, type: Nouns, notOut: boolean): strin
   }
   return `Request ${list.format(parts)}${out}`;
 }
+
+/** A running download's line with the size downloaded so far, as the server last recorded it. */
+export const downloadedWords = (
+  line: string,
+  { stage, delayed, progress }: RequestsMemberRequest,
+): string =>
+  stage === "downloading" && !delayed && progress !== null
+    ? `${line} · ${bytes(progress.done)} of ${bytes(progress.total)}`
+    : line;
