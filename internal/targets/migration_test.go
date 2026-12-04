@@ -183,11 +183,9 @@ func TestFormatNamesBecomeUniquePerAppAndKeepTheirScores(t *testing.T) {
 	}
 	err = lib.Read(ctx, func(ctx context.Context, r storage.Reader[storage.Library]) error {
 		var score, revision int
-		if err := r.QueryRowContext(ctx, `SELECT s.score, f.revision FROM targets_format_score s JOIN targets_format f ON f.id = s.format_id`).Scan(&score, &revision); err != nil {
-			return err
-		}
-		if score != 50 || revision != 3 {
-			t.Errorf("after the migration the format has revision %d and its score is %d, want 3 and 50", revision, score)
+		err := r.QueryRowContext(ctx, `SELECT s.score, f.revision FROM targets_format_score s JOIN targets_format f ON f.id = s.format_id`).Scan(&score, &revision)
+		if err != nil || score != 50 || revision != 3 {
+			t.Errorf("after the migration the format has revision %d and its score is %d (%v), want 3 and 50", revision, score, err)
 		}
 		return nil
 	})

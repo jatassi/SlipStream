@@ -101,11 +101,37 @@ func (f *Files) reprinted(ctx context.Context, r storage.Reader[file], edits []f
 	if len(edits) == 0 {
 		return nil, nil
 	}
+	printing, err := f.printing(ctx, r, edits)
+	if err != nil || len(printing) == 0 {
+		return nil, err
+	}
+	sums, err := works.Summaries(ctx, r)
+	if err != nil {
+		return nil, err
+	}
+	byType := map[works.TypeID][]works.WorkID{}
+	for _, s := range sums {
+		if printing[s.ContentType] != nil {
+			byType[s.ContentType] = append(byType[s.ContentType], s.ID)
+		}
+	}
+	out := map[works.WorkID]map[ID]bool{}
+	for _, typ := range slices.Sorted(maps.Keys(byType)) {
+		if err := f.reprints(ctx, r, printing[typ], byType[typ], out); err != nil {
+			return nil, err
+		}
+	}
+	return out, nil
+}
+
+// printing is, by each Content Type a Work holds whose names print
+// {Custom Formats}, the versions of edits its names print.
+func (f *Files) printing(ctx context.Context, r storage.Reader[file], edits []formats.Versions) (map[works.TypeID][]formats.Versions, error) {
 	held, err := works.Held(ctx, r)
 	if err != nil {
 		return nil, err
 	}
-	printing := map[works.TypeID][]formats.Versions{}
+	out := map[works.TypeID][]formats.Versions{}
 	for _, typ := range held {
 		app := f.cfg.TRaSH[typ]
 		var vs []formats.Versions
@@ -122,59 +148,41 @@ func (f *Files) reprinted(ctx context.Context, r storage.Reader[file], edits []f
 			return nil, err
 		}
 		if scheme.Reads().Formats {
-			printing[typ] = vs
-		}
-	}
-	if len(printing) == 0 {
-		return nil, nil
-	}
-	sums, err := works.Summaries(ctx, r)
-	if err != nil {
-		return nil, err
-	}
-	byType := map[works.TypeID][]works.WorkID{}
-	for _, s := range sums {
-		if printing[s.ContentType] != nil {
-			byType[s.ContentType] = append(byType[s.ContentType], s.ID)
-		}
-	}
-	out := map[works.WorkID]map[ID]bool{}
-	for _, typ := range slices.Sorted(maps.Keys(byType)) {
-		vs, ws := printing[typ], byType[typ]
-		diff := formats.Diff(vs, formats.Timings{Match: f.cfg.Targets.MatchLimit()})
-		nameOnly := diff.NameOnly()
-		var originals map[works.WorkID]release.Fact[release.Language]
-		if !nameOnly {
-			if originals, err = f.originals(ctx, r, ws); err != nil {
-				return nil, err
-			}
-		}
-		var unread error
-		err = readNamed(ctx, db.New(r), ws, nameOnly, func(rows []db.ListFileReadsOfWorksRow) {
-			if unread != nil {
-				return
-			}
-			for _, row := range rows {
-				var title db.Reading
-				if !nameOnly {
-					if unread = title.Scan(row.TitleJson); unread != nil {
-						return
-					}
-				}
-				if !reprints(vs, diff.Match(asNamed(title.Read, row.ReleaseName, originals[row.WorkID]))) {
-					continue
-				}
-				if out[row.WorkID] == nil {
-					out[row.WorkID] = map[ID]bool{}
-				}
-				out[row.WorkID][row.ID] = true
-			}
-		})
-		if err = errors.Join(err, unread); err != nil {
-			return nil, err
+			out[typ] = vs
 		}
 	}
 	return out, nil
+}
+
+// reprints marks in out each file of ws whose match of vs prints another
+// list after than before.
+func (f *Files) reprints(ctx context.Context, r storage.Reader[file], vs []formats.Versions, ws []works.WorkID, out map[works.WorkID]map[ID]bool) error {
+	diff := formats.Diff(vs, formats.Timings{Match: f.cfg.Targets.MatchLimit()})
+	nameOnly := diff.NameOnly()
+	var originals map[works.WorkID]release.Fact[release.Language]
+	if !nameOnly {
+		var err error
+		if originals, err = f.originals(ctx, r, ws); err != nil {
+			return err
+		}
+	}
+	var unread error
+	err := readNamed(ctx, db.New(r), ws, nameOnly, func(rows []db.ListFileReadsOfWorksRow) {
+		for _, row := range rows {
+			var title db.Reading
+			if !nameOnly && unread == nil {
+				unread = title.Scan(row.TitleJson)
+			}
+			if unread != nil || !printsAnother(vs, diff.Match(asNamed(title.Read, row.ReleaseName, originals[row.WorkID]))) {
+				continue
+			}
+			if out[row.WorkID] == nil {
+				out[row.WorkID] = map[ID]bool{}
+			}
+			out[row.WorkID][row.ID] = true
+		}
+	})
+	return errors.Join(err, unread)
 }
 
 // printedFor is v when names of a Content Type reading app's formats
@@ -186,9 +194,9 @@ func printedFor(v *formats.Format, app formats.Dialect) *formats.Format {
 	return v
 }
 
-// reprints reports whether flips, a name's match of vs, print another
+// printsAnother reports whether flips, a name's match of vs, print another
 // list of formats after than before.
-func reprints(vs []formats.Versions, flips []formats.Flip) bool {
+func printsAnother(vs []formats.Versions, flips []formats.Flip) bool {
 	for i, flip := range flips {
 		if flip.Before != flip.After || flip.Before && vs[i].Before.Name != vs[i].After.Name {
 			return true
