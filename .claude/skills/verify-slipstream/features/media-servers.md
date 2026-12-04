@@ -9,6 +9,7 @@ An Admin adds Plex, Jellyfin and Emby servers in Settings > Media Servers and gi
 - `media-servers-add-emby` `Den Emby` reads `Emby · Connects from den` and `Den Emby responds to den.`, signed in with the key its administrator sign-in created (P-189).
 - `media-servers-mappings` a server's `Path mappings` tab shows each root its Node holds at `/media/<folder>` with `In a <server> library` on, and every other root not shown (P-189).
 - `media-servers-import` an import into a shown root sends the server its change: a fresh library is scanned whole first, then Plex refreshes the folder (`plex-refreshes`) and Jellyfin and Emby take a path report (`jellyfin-reports`, `emby-reports`); the server's `Changes` tab reads the change sent (P-189).
+- `media-servers-changes-failing` with Den Jellyfin's connections reset, a whole library refresh reads `Failing` and the `Changes` tab's summary counts every unsent change, not only the loaded page; the API's change carries `problem` and the page carries `waiting` and `failing` (P-189).
 - `media-servers-rename` a rename on Den Jellyfin keeps every user's watch data, and its change reads `Kept every user's watch data` (P-189).
 - `media-servers-fallback` with den stopped, the Controller sends Den Jellyfin's changes through home's front (P-189).
 - `media-servers-health` a server that stops responding reads `hasn't responded` on its row and raises a Health item after Mark unhealthy after (P-189).
@@ -51,6 +52,19 @@ Steps:
   $FW exec $RUN -- $PW cli -s={runId}-admin-desktop click 'getByRole("navigation", { name: "Den Jellyfin" }).getByRole("link", { name: "Path mappings" })'
   $FW exec $RUN --proof media-servers/media-servers-mappings -- $PW cli -s={runId}-admin-desktop snapshot 'getByRole("main")' --filename={runDir}/proof/media-servers/media-servers-mappings/jellyfin.aria.yml
   $FW exec $RUN --proof media-servers/media-servers-mappings -- $PW cli -s={runId}-admin-desktop screenshot --filename={runDir}/proof/media-servers/media-servers-mappings/jellyfin.png
+  ```
+
+- **Read a failing change.** Reset Den Jellyfin's connections, queue a whole library refresh from its `Changes` tab, and read the summary once a send failed; the API answers the counts and the change's problem. Clear the rule after.
+
+  ```sh
+  $FW fault set $RUN jellyfin-down jellyfin reset
+  $FW exec $RUN -- $PW cli -s={runId}-admin-desktop click 'getByRole("navigation", { name: "Den Jellyfin" }).getByRole("link", { name: "Changes" })'
+  $FW exec $RUN -- $PW cli -s={runId}-admin-desktop click 'getByRole("button", { name: "Refresh libraries" })'
+  $FW exec $RUN -- $PW cli -s={runId}-admin-desktop click 'getByRole("dialog", { name: "Refresh every library on Den Jellyfin?" }).getByRole("button", { name: "Refresh" })'
+  $FW exec $RUN -- $PW cli -s={runId}-admin-desktop run-code 'async page => { await page.getByText(/couldn.t be sent to Den Jellyfin/).waitFor({ timeout: 300000 }); }'
+  $FW exec $RUN --proof media-servers/media-servers-changes-failing -- $PW cli -s={runId}-admin-desktop snapshot 'getByRole("main")' --filename={runDir}/proof/media-servers/media-servers-changes-failing/changes.aria.yml
+  $FW exec $RUN --proof media-servers/media-servers-changes-failing -- curl -sS -H 'X-Api-Key: {apiKey}' '{nodes.home.url}/api/v1/media-servers/<id>/changes'
+  $FW fault clear $RUN jellyfin-down
   ```
 
 - **Import and read what the server took.** Grab and import into a shown root as [Search and grab](./search-and-grab.md) does, then read the fake's capture and the server's changes.

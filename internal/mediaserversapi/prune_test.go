@@ -76,9 +76,9 @@ func pruneOn(t *testing.T, w *mstest.World) {
 }
 
 // TestThePruneDeletesOnlySentChangesPastTheirAge sends a change to Den,
-// lets eight days pass with seedbox stopped and sends another, then stops Den with a third
-// waiting: one Housekeeping run deletes only the change sent more than a
-// week ago.
+// lets eight days pass with seedbox stopped and sends another, then stops
+// Den with a third waiting: one Housekeeping run deletes only the change
+// sent more than a week ago.
 func TestThePruneDeletesOnlySentChangesPastTheirAge(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		s := newShelf(t, "")

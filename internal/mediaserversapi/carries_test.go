@@ -296,39 +296,41 @@ func TestARenameSnapshotsAtSendWhenDenWasDown(t *testing.T) {
 			{"Den's scan took the old item", true, "Sent the rename. Lost: watch state, collections."},
 		} {
 			t.Run(f.kind+", "+c.name, func(t *testing.T) {
-				synctest.Test(t, func(t *testing.T) {
-					srv := family()
-					srv.Version = f.version
-					s := newShelfAs(t, f, srv, "", p+"Trip/Trip.mkv")
-					v := s.viewerOf(t, f.flavor)
-					v.watch("Trip/Trip.mkv")
-					trip := fileIDs{}.of("trip")
-					up := s.w.Down(t, host)
-					s.prepare(t, rename(t, trip, "Trip/Trip.mkv>Trip/Trip (2024).mkv"))
-					ch := change(t, s.changes(t), "Trip/Trip (2024).mkv")
-					expectWords(t, ch, "prepared", "SlipStream couldn't save who watched it or each user's play count, resume position, favorite and rating before the rename. It tries again when it sends this change.")
-					if !slices.Equal(ch.Lost, []string{"watch_state", "collections"}) {
-						t.Errorf("the prepared change lists %v as lost", ch.Lost)
-					}
-					up()
-					move(t, s.den.Media, "Shelves/Trip/Trip.mkv", "Shelves/Trip/Trip (2024).mkv")
-					if c.scan {
-						s.den.Cue(t, f.kind+"-scan", struct{}{})
-						settle(10 * time.Second)
-					}
-					s.tell(t, at(t, files.PathMoved, trip, "Trip/Trip.mkv>Trip/Trip (2024).mkv"))
-					settle(5 * time.Minute)
-					sent := change(t, s.changes(t), "Trip/Trip (2024).mkv")
-					expectWords(t, sent, "sent", c.words)
-					if c.scan && !slices.Equal(sent.Lost, []string{"watch_state", "collections"}) {
-						t.Errorf("the sent change lists %v as lost", sent.Lost)
-					}
-					if !c.scan {
-						v.kept("Trip/Trip (2024).mkv")
-					}
-				})
+				synctest.Test(t, func(t *testing.T) { renameWhileDenIsDown(t, f, c.scan, c.words) })
 			})
 		}
+	}
+}
+
+func renameWhileDenIsDown(t *testing.T, f product, scan bool, words string) {
+	srv := family()
+	srv.Version = f.version
+	s := newShelfAs(t, f, srv, "", p+"Trip/Trip.mkv")
+	v := s.viewerOf(t, f.flavor)
+	v.watch("Trip/Trip.mkv")
+	trip := fileIDs{}.of("trip")
+	up := s.w.Down(t, host)
+	s.prepare(t, rename(t, trip, "Trip/Trip.mkv>Trip/Trip (2024).mkv"))
+	ch := change(t, s.changes(t), "Trip/Trip (2024).mkv")
+	expectWords(t, ch, "prepared", "SlipStream couldn't save who watched it or each user's play count, resume position, favorite and rating before the rename. It tries again when it sends this change.")
+	if !slices.Equal(ch.Lost, []string{"watch_state", "collections"}) {
+		t.Errorf("the prepared change lists %v as lost", ch.Lost)
+	}
+	up()
+	move(t, s.den.Media, "Shelves/Trip/Trip.mkv", "Shelves/Trip/Trip (2024).mkv")
+	if scan {
+		s.den.Cue(t, f.kind+"-scan", struct{}{})
+		settle(10 * time.Second)
+	}
+	s.tell(t, at(t, files.PathMoved, trip, "Trip/Trip.mkv>Trip/Trip (2024).mkv"))
+	settle(5 * time.Minute)
+	sent := change(t, s.changes(t), "Trip/Trip (2024).mkv")
+	expectWords(t, sent, "sent", words)
+	if scan && !slices.Equal(sent.Lost, []string{"watch_state", "collections"}) {
+		t.Errorf("the sent change lists %v as lost", sent.Lost)
+	}
+	if !scan {
+		v.kept("Trip/Trip (2024).mkv")
 	}
 }
 

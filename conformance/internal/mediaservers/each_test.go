@@ -5,6 +5,8 @@ import (
 	"os/exec"
 	"strings"
 	"testing"
+
+	"github.com/jatassi/slipstream/fakes/world/worldtest"
 )
 
 func TestASkippedCaseLetsTheNextCaseRun(t *testing.T) {
@@ -32,7 +34,7 @@ func TestAFailingCaseLetsTheNextCaseRun(t *testing.T) {
 		})
 		return
 	}
-	cmd := exec.CommandContext(t.Context(), os.Args[0], "-test.run=^TestAFailingCaseLetsTheNextCaseRun$", "-test.v")
+	cmd := exec.CommandContext(worldtest.Context(t), os.Args[0], "-test.run=^TestAFailingCaseLetsTheNextCaseRun$", "-test.v")
 	cmd.Env = append(os.Environ(), "EACH_FATAL=1")
 	out, err := cmd.CombinedOutput()
 	if err == nil || !strings.Contains(string(out), "first fails") || !strings.Contains(string(out), "second ran") {
