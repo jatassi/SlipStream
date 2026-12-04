@@ -10,7 +10,7 @@ const request = (
   over: Partial<RequestsMemberRequest> = {},
 ): RequestsMemberRequest => ({
   id,
-  contentType: "series",
+  contentType: "shows",
   key: work,
   workId: null,
   label: work,
@@ -49,7 +49,7 @@ test.each<[string, RequestsMemberRequest[], string[]]>([
   ],
   [
     "the same key in another type is another Work",
-    [request("a", "lantern", "1"), request("b", "lantern", "2", { contentType: "movie" })],
+    [request("a", "lantern", "1"), request("b", "lantern", "2", { contentType: "films" })],
     ["b", "a"],
   ],
   [
