@@ -156,13 +156,12 @@ export function DoneScreen({
           {failure}
         </SignalLine>
       )}
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center justify-end gap-2">
         {back !== undefined && (
-          <Button look="ghost" disabled={leaving !== undefined} onClick={back}>
+          <Button look="ghost" className="mr-auto" disabled={leaving !== undefined} onClick={back}>
             Back
           </Button>
         )}
-        <span className="flex-1" />
         {types.map((type) => (
           <LeaveButton
             key={type.id}
