@@ -175,8 +175,8 @@ type Case struct {
 	Run  func(*testing.T)
 }
 
-// Each runs cases in order, logging each name first. A case that calls Skip
-// ends alone and the cases after it still run.
+// Each runs cases in order, logging each name first. A case that fails
+// with t.Fatal or calls Skip ends alone and the cases after it still run.
 func Each(t *testing.T, cases []Case) {
 	t.Helper()
 	for _, c := range cases {
@@ -194,19 +194,26 @@ func Skip(t *testing.T, why string) {
 	panic(skipped(why))
 }
 
+// runCase runs c on a goroutine of its own, so the runtime.Goexit of its
+// t.Fatal ends only c. The shared t stays failed.
 func runCase(t *testing.T, c Case) {
-	defer func() {
-		r := recover()
-		if r == nil {
-			return
-		}
-		why, ok := r.(skipped)
-		if !ok {
-			panic(r)
-		}
-		t.Logf("case %s skipped: %s", c.Name, why)
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		defer func() {
+			r := recover()
+			if r == nil {
+				return
+			}
+			why, ok := r.(skipped)
+			if !ok {
+				panic(r)
+			}
+			t.Logf("case %s skipped: %s", c.Name, why)
+		}()
+		c.Run(t)
 	}()
-	c.Run(t)
+	<-done
 }
 
 // Shared runs every case the kinds share.

@@ -1,6 +1,11 @@
 package mediaservers
 
-import "testing"
+import (
+	"os"
+	"os/exec"
+	"strings"
+	"testing"
+)
 
 func TestASkippedCaseLetsTheNextCaseRun(t *testing.T) {
 	var ran []string
@@ -13,5 +18,24 @@ func TestASkippedCaseLetsTheNextCaseRun(t *testing.T) {
 	}
 	if t.Skipped() {
 		t.Fatal("a skipped case skipped the whole test")
+	}
+}
+
+// TestAFailingCaseLetsTheNextCaseRun runs, in a test binary of its own, a
+// case that calls t.Fatal before another: the second still runs and the
+// test fails.
+func TestAFailingCaseLetsTheNextCaseRun(t *testing.T) {
+	if os.Getenv("EACH_FATAL") == "1" {
+		Each(t, []Case{
+			{Name: "first", Run: func(t *testing.T) { t.Fatal("first fails") }},
+			{Name: "second", Run: func(t *testing.T) { t.Log("second ran") }},
+		})
+		return
+	}
+	cmd := exec.CommandContext(t.Context(), os.Args[0], "-test.run=^TestAFailingCaseLetsTheNextCaseRun$", "-test.v")
+	cmd.Env = append(os.Environ(), "EACH_FATAL=1")
+	out, err := cmd.CombinedOutput()
+	if err == nil || !strings.Contains(string(out), "first fails") || !strings.Contains(string(out), "second ran") {
+		t.Errorf("the run ended with %v and said:\n%s\nwant it failed after running second", err, out)
 	}
 }
