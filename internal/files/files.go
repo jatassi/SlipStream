@@ -75,8 +75,8 @@ type File struct {
 	Label string
 	// Extra is N in " (extra N)", set exactly when the file fills nothing.
 	Extra int64
-	// ReleaseName is its Grab's Release title, or its own file name when
-	// no Grab brought it, and Title is that name's reading.
+	// ReleaseName is the title of the Release that brought it, or its own
+	// file name when none did, and Title is that name's reading.
 	ReleaseName string
 	Title       release.Read
 	// SourceName is its name, extension included, in its download or

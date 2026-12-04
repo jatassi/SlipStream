@@ -294,32 +294,50 @@ func TestAScanDropsWhatChangedSinceTheWalk(t *testing.T) {
 	}
 }
 
-func TestAResizedFileIsReadAgainAndLosesItsGrab(t *testing.T) {
-	l := open(t)
-	uhd := l.target(t, "UHD", []release.Quality{release.Bluray2160p})
-	hd := l.target(t, "HD", []release.Quality{release.Bluray1080p})
-	p := l.profile(t, "Both", uhd, hd)
-	tree := l.work(t, "w1", true, &p)
-	svc := l.files(files.NoGrabs{})
-	l.place(t, tree.Items[0].ID, tree.ID, "Shelf w1/Scarf.BluRay.mkv", release.Bluray1080p, hd.ID)
-	grab := storage.NewUUID()
-	l.exec(t, `INSERT INTO nodes_node (id, public_key, name, paired_at) VALUES (?, randomblob(32), 'home', 0)`, grab)
-	l.exec(t, `INSERT INTO grabs_grab (id, work_id, item_id, edition, source, node_id, release_title, release_size, stage, failed_stage,
-		failure_code, failure_message, created_at, updated_at) VALUES (?, ?, ?, 'any', 'search', ?, 'Scarf.BluRay', 1, 'failed', 'fetching',
-		'indexer_removed', 'The Indexer was removed', 0, 0)`, grab, tree.ID, tree.Items[0].ID, grab)
-	l.exec(t, `UPDATE files_file SET grab_id = ?`, grab)
-	at := walked(t, "Shelf w1/Scarf.BluRay.mkv", 4096, 1)
+// TestAResizedFileIsReadAgain: a file at its path at another size is read
+// again and loses its Grab. At the name the templates give its row it
+// keeps its release and its quality, as an adjusted file that replaced it
+// does after a restore; at another name both are read again from its name.
+func TestAResizedFileIsReadAgain(t *testing.T) {
+	for _, tc := range []struct {
+		name, path  string
+		probed      media.Record
+		quality     release.Quality
+		label       string
+		releaseName string
+	}{
+		{"at another name", "Shelf w1/Scarf.BluRay.mkv", read2160, release.Bluray2160p, "UHD", "Scarf.BluRay.mkv"},
+		{"at its templated name", "Shelf w1/Shelf w1 - Scarf - HD.mkv", read1080, release.Bluray1080p, "HD", "Scarf.1080p.BluRay"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			l := open(t)
+			uhd := l.target(t, "UHD", []release.Quality{release.Bluray2160p})
+			hd := l.target(t, "HD", []release.Quality{release.Bluray1080p})
+			p := l.profile(t, "Both", uhd, hd)
+			tree := l.work(t, "w1", true, &p)
+			svc := l.files(files.NoGrabs{})
+			l.place(t, tree.Items[0].ID, tree.ID, tc.path, release.Bluray1080p, hd.ID)
+			grab := storage.NewUUID()
+			l.exec(t, `INSERT INTO nodes_node (id, public_key, name, paired_at) VALUES (?, randomblob(32), 'home', 0)`, grab)
+			l.exec(t, `INSERT INTO grabs_grab (id, work_id, item_id, edition, source, node_id, release_title, release_size, stage, failed_stage,
+				failure_code, failure_message, created_at, updated_at) VALUES (?, ?, ?, 'any', 'search', ?, 'Scarf.1080p.BluRay', 1, 'failed', 'fetching',
+				'indexer_removed', 'The Indexer was removed', 0, 0)`, grab, tree.ID, tree.Items[0].ID, grab)
+			l.exec(t, `UPDATE files_file SET grab_id = ?, release_name = 'Scarf.1080p.BluRay'`, grab)
+			at := walked(t, tc.path, 4096, 1)
 
-	shares := l.compare(t, at)
-	l.scan(t, svc, files.Scan{Work: tree.ID, Root: l.root.ID, Share: shares[tree.ID], Probes: map[storing.Rel]files.Probe{at.Path: {Media: read2160}}})
+			shares := l.compare(t, at)
+			l.scan(t, svc, files.Scan{Work: tree.ID, Root: l.root.ID, Share: shares[tree.ID], Probes: map[storing.Rel]files.Probe{at.Path: {Media: tc.probed}}})
 
-	listing, err := svc.WorkFiles(t.Context(), admin, tree.ID)
-	if err != nil {
-		t.Fatal(err)
-	}
-	f := listing.Files[0].File
-	if f.Size != 4096 || f.Quality != release.Bluray2160p || f.Media.Width != 3840 || !f.GrabID.IsZero() || f.Label != "UHD" {
-		t.Fatalf("the resized file reads %+v, want 4096 bytes read again at 2160p, Bluray-2160p filling UHD and no Grab", f)
+			listing, err := svc.WorkFiles(t.Context(), admin, tree.ID)
+			if err != nil {
+				t.Fatal(err)
+			}
+			f := listing.Files[0].File
+			if f.Path != tc.path || f.Size != 4096 || f.Quality != tc.quality || f.Media.Width != tc.probed.Width || !f.GrabID.IsZero() || f.Label != tc.label || f.ReleaseName != tc.releaseName {
+				t.Fatalf("the resized file reads %+v, want 4096 bytes at %s read again %dx%d, %s filling %s, no Grab and release %q",
+					f, tc.path, tc.probed.Width, tc.probed.Height, tc.quality, tc.label, tc.releaseName)
+			}
+		})
 	}
 }
 

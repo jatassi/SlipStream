@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/jatassi/slipstream/internal/media"
 	"github.com/jatassi/slipstream/internal/naming"
 	"github.com/jatassi/slipstream/internal/release"
 	"github.com/jatassi/slipstream/internal/storing"
@@ -297,6 +298,20 @@ func pathOf(w world, f File, nm name) (string, error) {
 		Subject: w.subject(f), LevelFolders: w.tree.LevelFolders, Landing: naming.InDir(folder), File: facts, Ext: w.ext(f), Budget: w.budgets[f.RootID],
 	})
 	return named.Rel, err
+}
+
+// templated reports whether f, read as m, sits at the path the templates
+// give it with renaming on. A path too long for its root is not one.
+func (w world) templated(f File, m media.Record) (bool, error) {
+	if !w.scheme.Renames() {
+		return false, nil
+	}
+	f.Media = m
+	at, err := pathOf(w, f, name{Label: f.Label, Extra: f.Extra})
+	if long := (*naming.TooLongError)(nil); errors.As(err, &long) {
+		return false, nil
+	}
+	return err == nil && at == f.Path, err
 }
 
 // ext is f's extension, or for a fresh file that waits in holding with

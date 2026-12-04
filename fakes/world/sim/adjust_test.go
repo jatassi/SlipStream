@@ -488,7 +488,8 @@ func (a adjustWorld) uuid(s string) storage.UUID {
 // TestARestoreBeforeTheSwapAdjustsNothingTwice: home is restored in place
 // from a Backup taken while Heat's adjustment ran, after the adjustment
 // landed. The restored adjustment never runs again and no other queues,
-// every Conversion ends, and each of Heat's file rows names bytes on disk.
+// every Conversion ends, each of Heat's file rows names bytes on disk, and
+// 2160p HDR and 1080p Dub keep the adjusted file at its name.
 func TestARestoreBeforeTheSwapAdjustsNothingTwice(t *testing.T) {
 	t.Parallel()
 	synctest.Test(t, func(t *testing.T) {
@@ -508,6 +509,7 @@ func TestARestoreBeforeTheSwapAdjustsNothingTwice(t *testing.T) {
 		}](t, []byte(api.Signed("home", api.SignIn("home"), http.MethodGet, "/api/v1/backups/passphrase", "").Body)).Passphrase
 		conv.Release(heat)
 		a.await(work, "every Conversion done", func(rows []adjustRow) bool { return len(rows) == 0 })
+		adjusted := a.cells(work)["2160p HDR"]
 		home.Restore(t.Context(), backup, passphrase)
 		a.await(work, "the restored Conversions end", func(rows []adjustRow) bool { return len(rows) == 0 })
 		time.Sleep(4 * conversions.DefaultTimings().Pass)
@@ -522,6 +524,9 @@ func TestARestoreBeforeTheSwapAdjustsNothingTwice(t *testing.T) {
 			if _, err := os.Stat(filepath.Join(movies, filepath.FromSlash(rel))); err != nil {
 				t.Errorf("Heat's row of %s names no file on disk: %v", rel, err)
 			}
+		}
+		if c := a.cells(work); adjusted == "" || c["2160p HDR"] != adjusted || c["1080p Dub"] != adjusted {
+			t.Errorf("cells = %v, want %q in 2160p HDR and 1080p Dub", c, adjusted)
 		}
 	})
 }
