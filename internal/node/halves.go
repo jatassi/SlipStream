@@ -766,6 +766,7 @@ func (n *Node) startController(ctx context.Context) error {
 		Library: lib.db, Targets: goals, Grabs: imports.Cells{Grabs: grabs.GrabCells{InStep: side.InStep, Router: router}}, Transfers: transfers.LiveIn, MediaServers: servers, Subtitles: subs,
 		Naming:      names,
 		Names:       contenttype.Project(opened, func(t contenttype.Library) release.Names { return t }),
+		TRaSH:       n.env.Types.TRaSH(),
 		Today:       n.today,
 		Disk:        homes,
 		Changed:     files.ChangedEvent.Bind(n.hub),

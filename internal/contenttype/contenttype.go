@@ -46,6 +46,7 @@ import (
 	"time"
 
 	"github.com/jatassi/slipstream/internal/calendar"
+	"github.com/jatassi/slipstream/internal/formats"
 	"github.com/jatassi/slipstream/internal/indexers"
 	"github.com/jatassi/slipstream/internal/metadata"
 	"github.com/jatassi/slipstream/internal/naming"
@@ -124,6 +125,9 @@ type Registration interface {
 	// TestOnly is a type registered only for tests, which no Member can
 	// request.
 	TestOnly() bool
+	// TRaSH is the app whose TRaSH Guides data the type reads, "" for
+	// none.
+	TRaSH() formats.Dialect
 }
 
 type Def[E any] struct {
@@ -132,6 +136,7 @@ type Def[E any] struct {
 	defaultEndpoints func() E
 	halves           Halves[E]
 	testOnly         bool
+	trash            formats.Dialect
 }
 
 var idShape = regexp.MustCompile(`^[a-z][a-z0-9]{1,15}$`)
@@ -168,6 +173,19 @@ func (d Def[E]) ForTestsOnly() Def[E] {
 }
 
 func (d Def[E]) TestOnly() bool { return d.testOnly }
+
+// ReadingTRaSH is d reading TRaSH Guides' data written for app, Radarr's
+// or Sonarr's: its quality profiles, and the Custom Formats its file
+// names print. It panics on any other app.
+func (d Def[E]) ReadingTRaSH(app formats.Dialect) Def[E] {
+	if app != formats.Radarr && app != formats.Sonarr {
+		panic(fmt.Sprintf("contenttype: TRaSH Guides has no data for %q", app))
+	}
+	d.trash = app
+	return d
+}
+
+func (d Def[E]) TRaSH() formats.Dialect { return d.trash }
 
 func (d Def[E]) Schema() (storage.Schema[storage.Library], bool) {
 	if d.schema == nil {
@@ -240,6 +258,17 @@ func (s Set) Requestable() []works.TypeID {
 		}
 	}
 	return ids
+}
+
+// TRaSH is the app each type reading TRaSH Guides' data reads it for.
+func (s Set) TRaSH() map[works.TypeID]formats.Dialect {
+	out := map[works.TypeID]formats.Dialect{}
+	for _, d := range s.defs {
+		if app := d.TRaSH(); app != "" {
+			out[d.ID()] = app
+		}
+	}
+	return out
 }
 
 func (s Set) Schemas() []storage.Schema[storage.Library] {

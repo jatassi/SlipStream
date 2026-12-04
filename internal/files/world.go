@@ -59,11 +59,16 @@ type world struct {
 	mode renaming
 	// retagged is each cut whose name changes, so its files take new names.
 	retagged map[release.CutKey]bool
-	// scheme, values and budgets are loaded by withNaming, for names
-	// alone. budgets is each root's path budget.
-	scheme  *naming.Scheme
-	values  naming.Values
-	budgets map[roots.ID]int
+	// reprinted are the files whose {Custom Formats} a Change changes, so
+	// they take new names.
+	reprinted map[ID]bool
+	// scheme, values, budgets and printing are loaded by withNaming, for
+	// names alone. budgets is each root's path budget, and printing the
+	// formats {Custom Formats} prints, nil when the scheme prints none.
+	scheme   *naming.Scheme
+	values   naming.Values
+	budgets  map[roots.ID]int
+	printing *formats.Catalog
 	// moving are the files the disk queue still moves, which a plan leaves
 	// where they go.
 	moving map[ID]bool
@@ -308,10 +313,32 @@ func (f *Files) withNaming(ctx context.Context, r storage.Reader[file], ws []*wo
 		}
 		maps.Copy(values, of)
 	}
+	type printer struct {
+		all *formats.Catalog
+		typ works.TypeID
+	}
+	printing := map[printer]*formats.Catalog{}
 	for _, w := range ws {
 		w.scheme, w.values, w.budgets = schemes[w.tree.ContentType], values[w.tree.ID], budgets
+		if !w.scheme.Reads().Formats {
+			continue
+		}
+		at := printer{w.scoring.all, w.tree.ContentType}
+		if printing[at] == nil {
+			printing[at] = at.all.Printing(f.cfg.TRaSH[at.typ])
+		}
+		w.printing = printing[at]
 	}
 	return nil
+}
+
+// printed is what {Custom Formats} prints for f: the names of the formats
+// w's names print that f's release matches, in catalog order.
+func (w world) printed(f File) []string {
+	if w.printing == nil {
+		return nil
+	}
+	return w.printing.Names(w.printing.Match(asNamed(f.Title, f.ReleaseName, w.scoring.original)).Matched)
 }
 
 func (w world) byID() map[ID]*File {
