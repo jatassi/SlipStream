@@ -432,29 +432,38 @@ func start(node string) func(*testing.T, *remoteWorld) time.Time {
 	}
 }
 
-// networkCue sets the network watch to its shortest interval with no
-// wait, and plays the network cue with change: the Node's next watch
-// pass sees it and the Controller reruns its routes once.
+// networkCue plays the network cue with change, then sets the network
+// watch to its shortest interval with no wait, which starts each Node's
+// watch pass at once: each sees the change in that pass and the
+// Controller reruns its routes once.
 func networkCue(change string) func(*testing.T, *remoteWorld) time.Time {
 	return func(t *testing.T, w *remoteWorld) time.Time {
-		body := `{"values":{"reachability.watchEvery":60,"reachability.changeWait":0}}`
-		if r := w.a.Admin("atlas", http.MethodPatch, "/api/v1/remote-access/settings", body); r.Status != http.StatusOK {
-			t.Fatalf("patchRemoteAccessSettings %s = %d %s", body, r.Status, r.Body)
-		}
 		at := time.Now()
-		w.cue(t, gateway.Network.Name, change)
+		w.changeNetwork(t, change, 60)
 		return at
 	}
 }
 
 // secondCue plays the network cue again inside the watch interval of the
 // rerun the last cue started, so the Controller marks atlas's address as
-// churning.
+// churning. The new interval starts atlas's pass at once, where its next
+// scheduled pass would land about when the rerun's interval ends.
 func secondCue(change string) func(*testing.T, *remoteWorld) time.Time {
 	return func(t *testing.T, w *remoteWorld) time.Time {
 		rerun := *w.route(t, plexName).JudgedAt
-		w.cue(t, gateway.Network.Name, change)
+		w.changeNetwork(t, change, 120)
 		return rerun
+	}
+}
+
+// changeNetwork plays the network cue with change, then sets the network
+// watch's interval to seconds, whole minutes, with no wait.
+func (w *remoteWorld) changeNetwork(t *testing.T, change string, seconds int) {
+	t.Helper()
+	w.cue(t, gateway.Network.Name, change)
+	body := fmt.Sprintf(`{"values":{"reachability.watchEvery":%d,"reachability.changeWait":0}}`, seconds)
+	if r := w.a.Admin("atlas", http.MethodPatch, "/api/v1/remote-access/settings", body); r.Status != http.StatusOK {
+		t.Fatalf("patchRemoteAccessSettings %s = %d %s", body, r.Status, r.Body)
 	}
 }
 
