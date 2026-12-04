@@ -86,5 +86,5 @@ Steps:
 - Every library starts empty, so the first change into each root starts a full scan and waits for it before the folder refresh or path report. Expect the library refresh in the captures before the folder's.
 - Jellyfin takes a path report after its monitor delay, 60 s; Emby after 90 s. Wait on the capture, not on a fixed sleep.
 - `playwright cli screenshot` writes at CSS scale whatever the config's `deviceScaleFactor`; for a 2x image use `run-code` with `page.screenshot({ scale: "device" })`.
-- A Scenario's `plays` play at launch and end before `start` returns, so the report reads them since the run's start. A further play is a `jellyfin-play`, `emby-play` or `plex-play` cue, and it counts once a later look sees it.
+- A Scenario's `plays` play at launch and end before `start` returns, so the report reads them since the run's start. A further play is a `jellyfin-play`, `emby-play` or `plex-play` cue ([references/world.md](../references/world.md)), and it counts once a later look sees it.
 - The world plays at most one server of each kind, which every Node's front answers as the same server. A fault rule `jellyfin@den` hits den's route only, and `jellyfin@home` the Controller's fallback.

@@ -323,7 +323,7 @@ Steps:
   $FW exec $RUN -- $PW cli -s={runId}-startup-desktop close
   ```
 
-  The reload's count and the new tab's count are both `0`. Record the sequence as video when the proof needs its motion.
+  The reload's count and the new tab's count are both `0`. Record the sequence as video under [references/browser.md](../references/browser.md) when the proof needs its motion.
 
 - **Break a page.** Kill the Controller. The top bar shows `Reconnecting to SlipStream…`. Choose `Activity`: the content reads the unreachable sentence with `Try again` and `Details` while the sidebar stays. Start the Controller, wait for the line to go, and choose `Try again`: Activity loads.
 
