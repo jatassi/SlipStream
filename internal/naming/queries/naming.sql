@@ -10,8 +10,9 @@ VALUES (sqlc.arg(content_type), sqlc.narg(rename_files), sqlc.narg(colon), sqlc.
 ON CONFLICT (content_type) DO UPDATE SET rename_files = excluded.rename_files, colon = excluded.colon,
     colon_custom = excluded.colon_custom, multi_episode = excluded.multi_episode;
 
--- name: ClearTemplates :exec
-DELETE FROM naming_template WHERE content_type = sqlc.arg(content_type);
+-- name: DeleteTemplate :exec
+DELETE FROM naming_template WHERE content_type = sqlc.arg(content_type) AND field = sqlc.arg(field);
 
 -- name: PutTemplate :exec
-INSERT INTO naming_template (content_type, field, template) VALUES (sqlc.arg(content_type), sqlc.arg(field), sqlc.arg(template));
+INSERT INTO naming_template (content_type, field, template) VALUES (sqlc.arg(content_type), sqlc.arg(field), sqlc.arg(template))
+ON CONFLICT (content_type, field) DO UPDATE SET template = excluded.template;

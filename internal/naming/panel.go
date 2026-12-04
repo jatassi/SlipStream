@@ -40,17 +40,29 @@ func (p panel) Fields(ctx context.Context) ([]setting.Field, error) {
 
 func (p panel) Apply(ctx context.Context, patch setting.Patch) error {
 	err := p.n.cfg.Library.Write(ctx, func(ctx context.Context, tx *storage.Tx[storage.Library]) error {
-		_, s, err := p.n.draft(ctx, tx, p.t, patch)
-		if err != nil {
-			return err
-		}
-		return store(ctx, tx, p.t, s)
+		return p.n.SaveIn(ctx, tx, p.t, patch)
 	})
 	if err != nil {
 		return err
 	}
-	p.n.cfg.Changed.Publish(ctx, Changed{ContentType: string(p.t)})
+	p.n.Saved(ctx, p.t)
 	return nil
+}
+
+// SaveIn stores patch over t's settings in tx as the panel's Apply does:
+// the save check runs on the whole row as the patch leaves it, and it
+// refuses as Apply refuses. Its caller calls Saved once tx commits.
+func (n *Naming) SaveIn(ctx context.Context, tx *storage.Tx[storage.Library], t works.TypeID, patch setting.Patch) error {
+	_, s, err := n.draft(ctx, tx, t, patch)
+	if err != nil {
+		return err
+	}
+	return store(ctx, tx, t, s)
+}
+
+// Saved publishes Changed for t, after a save of its settings commits.
+func (n *Naming) Saved(ctx context.Context, t works.TypeID) {
+	n.cfg.Changed.Publish(ctx, Changed{ContentType: string(t)})
 }
 
 // key is one naming setting of a type: its wire field read from the
