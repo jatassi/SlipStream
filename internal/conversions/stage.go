@@ -64,6 +64,9 @@ var transitions = []transition{
 	{From: openStages, On: Unneeded, Fence: FenceNone, To: unneededTo, Do: []effect{leave(AttemptPutBack), canceled}},
 	{From: openStages, On: Canceled, Fence: FenceNone, To: canceledTo, Do: []effect{leave(AttemptPutBack), canceled, declineIf(CanceledByAdmin)}},
 	{From: []Stage{StageFailed}, On: Retry, Fence: FenceNone, To: to(StageQueued), Do: []effect{retried}},
+	{From: []Stage{StageLanding}, On: Rerooted, Fence: FenceNone, To: to(StageQueued), Do: []effect{requeue}},
+	{From: placedStages, On: Repointed, Fence: FenceNone, To: repointedTo, Do: []effect{requeue, repoint}},
+	{From: []Stage{StageQueued, StageChecking, StageLanding}, On: Repointed, Fence: FenceNone, To: repointedTo, Do: []effect{repoint}},
 }
 
 // rule is the transition ev takes from stage, if any.

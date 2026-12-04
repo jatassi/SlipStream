@@ -28,7 +28,7 @@ func (f FFprobe) Probe(ctx context.Context, path string) (pipeline.Probe, error)
 
 // Packets counts the first video stream's packets, reading the whole file.
 func (f FFprobe) Packets(ctx context.Context, path string) (int64, error) {
-	out, err := f.run(ctx, "-select_streams", "V:0", "-count_packets", "-show_entries", "stream=nb_read_packets", "-of", "csv=p=0", path)
+	out, err := f.run(ctx, "-select_streams", "V:0", "-count_packets", "-show_entries", "stream=nb_read_packets", "-of", "default=nw=1:nk=1", path)
 	if err != nil {
 		return 0, err
 	}

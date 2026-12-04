@@ -31,6 +31,7 @@ import (
 	"github.com/jatassi/slipstream/internal/jobs/jobstest"
 	"github.com/jatassi/slipstream/internal/magnet"
 	"github.com/jatassi/slipstream/internal/metadata/artwork"
+	"github.com/jatassi/slipstream/internal/moves"
 	"github.com/jatassi/slipstream/internal/newznab"
 	"github.com/jatassi/slipstream/internal/nodes"
 	"github.com/jatassi/slipstream/internal/nodes/nodestest"
@@ -278,7 +279,7 @@ func searchable(t *testing.T, remote searching.Remote) *atticFixture {
 		ctx: ctx, lib: lib, sealer: sealer, home: role.NodeID{UUID: home}, tree: tree, unmonitored: unmonitored, hd: hd, terms: terms,
 		storageNodes: storageNodes, xs: xs, g: g, changed: changed, searched: searched, blocklisted: blocklisted,
 		s: ownertest.Serve(t, lib, func(r *api.Router) {
-			grabsapi.Routes(r, pipeline{g, conversions.New(conversions.Config{Library: lib})})
+			grabsapi.Routes(r, pipeline{g, conversions.New(conversions.Config{Library: lib, Moves: moves.FilesHooks{}})})
 		}), search: "/api/v1/works/" + tree.ID.String() + "/search",
 	}
 }

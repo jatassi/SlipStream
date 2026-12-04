@@ -33,6 +33,7 @@ type move struct {
 	failedOn []string
 	src      *files.Located
 	aimed    aim
+	read     *reading
 }
 
 // advance moves Conversion id by ev along the stage table, in tx. An
@@ -119,6 +120,26 @@ func (m *move) source(ctx context.Context) (files.Located, error) {
 	return *m.src, nil
 }
 
+// reading is what the Conversion reads, read once per move.
+func (m *move) reading(ctx context.Context) (reading, error) {
+	if m.read == nil {
+		src, err := m.source(ctx)
+		if err != nil {
+			return reading{}, err
+		}
+		a, err := m.aim(ctx)
+		if err != nil {
+			return reading{}, err
+		}
+		rd, err := m.c.readingOf(ctx, m.tx, m.row, src, a)
+		if err != nil {
+			return reading{}, err
+		}
+		m.read = &rd
+	}
+	return *m.read, nil
+}
+
 // aim is what the Conversion makes, read once per move.
 func (m *move) aim(ctx context.Context) (aim, error) {
 	if m.aimed == nil {
@@ -174,6 +195,7 @@ func writeOf(r Row) db.WriteConversionParams {
 		Exclude: jsonOf(nonNil(r.Exclude)), PausedBy: jsonOf(nonNil(r.PausedBy)),
 		StartedAt: stored(r.StartedAt), FinishedAt: stored(r.FinishedAt),
 		NodeID: value(r.Node), RootID: value(r.Root), PinNodeID: value(r.Pin), OutputFileID: value(r.Output),
+		SourceFileID: value(r.SourceFile),
 	}
 	if r.Failure != nil {
 		code, class := string(r.Failure.Code), string(r.Failure.Class)

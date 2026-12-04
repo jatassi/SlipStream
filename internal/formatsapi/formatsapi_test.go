@@ -26,6 +26,7 @@ import (
 	"github.com/jatassi/slipstream/internal/indexers"
 	"github.com/jatassi/slipstream/internal/mediaservers"
 	"github.com/jatassi/slipstream/internal/metadata/artwork"
+	"github.com/jatassi/slipstream/internal/moves"
 	"github.com/jatassi/slipstream/internal/naming"
 	"github.com/jatassi/slipstream/internal/nodes"
 	"github.com/jatassi/slipstream/internal/release"
@@ -110,8 +111,8 @@ func serve(t *testing.T) *served {
 		Timings: grabs.DefaultTimings(), Today: time.Now, Log: slog.New(slog.DiscardHandler), History: grabstest.History(),
 	})
 	s := &served{Owner: ownertest.Serve(t, lib, func(r *api.Router) {
-		targetsapi.Routes(r, goals{svc, shelf, g, conversions.New(conversions.Config{Library: lib})})
-		formatsapi.Routes(r, goals{svc, shelf, g, conversions.New(conversions.Config{Library: lib})})
+		targetsapi.Routes(r, goals{svc, shelf, g, conversions.New(conversions.Config{Library: lib, Moves: moves.FilesHooks{}})})
+		formatsapi.Routes(r, goals{svc, shelf, g, conversions.New(conversions.Config{Library: lib, Moves: moves.FilesHooks{}})})
 	})}
 	_, body := s.Call(t, http.MethodGet, "/api/v1/targets", "")
 	s.starter = ownertest.FirstID(body)

@@ -262,6 +262,65 @@ func (q *Queries) ListAttempts(ctx context.Context, conversionID ConversionID) (
 	return items, nil
 }
 
+const listCopyingSeed = `-- name: ListCopyingSeed :many
+SELECT id FROM conversions_conversion WHERE node_id = ? AND grab_id = ? AND action = 'adjust' AND stage = 'copying' ORDER BY id
+`
+
+type ListCopyingSeedParams struct {
+	NodeID role.NodeID
+	GrabID storage.UUID
+}
+
+func (q *Queries) ListCopyingSeed(ctx context.Context, arg ListCopyingSeedParams) ([]ConversionID, error) {
+	rows, err := q.db.QueryContext(ctx, listCopyingSeed, arg.NodeID, arg.GrabID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ConversionID
+	for rows.Next() {
+		var id ConversionID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listOpenAdjustsOfGrab = `-- name: ListOpenAdjustsOfGrab :many
+SELECT id FROM conversions_conversion WHERE grab_id = ? AND action = 'adjust' AND finished_at IS NULL ORDER BY id
+`
+
+func (q *Queries) ListOpenAdjustsOfGrab(ctx context.Context, grabID storage.UUID) ([]ConversionID, error) {
+	rows, err := q.db.QueryContext(ctx, listOpenAdjustsOfGrab, grabID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ConversionID
+	for rows.Next() {
+		var id ConversionID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listPinnedTo = `-- name: ListPinnedTo :many
 SELECT id FROM conversions_conversion WHERE pin_node_id = ? AND stage = 'queued' ORDER BY id
 `
@@ -479,8 +538,8 @@ UPDATE conversions_conversion SET
     attempt = ?6, budget_from = ?7, lane = ?8, position = ?9, version = ?10,
     paused_by = ?11, failure_code = ?12, failure_class = ?13,
     failure_detail = ?14, cancel_why = ?15, started_at = ?16,
-    finished_at = ?17, output_file_id = ?18
-WHERE id = ?19
+    finished_at = ?17, output_file_id = ?18, source_file_id = ?19
+WHERE id = ?20
 `
 
 type WriteConversionParams struct {
@@ -502,6 +561,7 @@ type WriteConversionParams struct {
 	StartedAt     storage.Time
 	FinishedAt    storage.Time
 	OutputFileID  files.ID
+	SourceFileID  files.ID
 	ID            ConversionID
 }
 
@@ -525,6 +585,7 @@ func (q *Queries) WriteConversion(ctx context.Context, arg WriteConversionParams
 		arg.StartedAt,
 		arg.FinishedAt,
 		arg.OutputFileID,
+		arg.SourceFileID,
 		arg.ID,
 	)
 	return err

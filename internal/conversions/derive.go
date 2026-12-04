@@ -10,7 +10,6 @@ import (
 	"time"
 
 	"github.com/jatassi/slipstream/internal/conversions/internal/db"
-	"github.com/jatassi/slipstream/internal/files"
 	cv1 "github.com/jatassi/slipstream/internal/pb/slipstream/converting/v1"
 	"github.com/jatassi/slipstream/internal/role"
 	"github.com/jatassi/slipstream/internal/setting"
@@ -83,10 +82,14 @@ func (c *Conversions) intentOf(ctx context.Context, r storage.Reader[storage.Lib
 	if err != nil {
 		return nil, false, fmt.Errorf("read a source file: %w", err)
 	}
+	rd, err := c.readingOf(ctx, r, row, src, a)
+	if err != nil {
+		return nil, false, err
+	}
 	remote := src.Node != node
 	in.Keep = appendNew(in.Keep, workFolder(row.ID, row.Attempt))
-	if remote && row.Stage != StageReturning {
-		in.Keep = appendNew(in.Keep, scratchSource(src))
+	if rd.node() != node && row.Stage != StageReturning {
+		in.Keep = appendNew(in.Keep, rd.scratch())
 	}
 	if remote && row.Stage != StageCopying {
 		in.Keep = appendNew(in.Keep, scratchOutput(row.ID, row.Attempt, a.ext()))
@@ -95,7 +98,7 @@ func (c *Conversions) intentOf(ctx context.Context, r storage.Reader[storage.Lib
 	if !ok {
 		return nil, true, nil
 	}
-	j, proof, err := jobOf(ctx, db.New(r), row, src, a, remote)
+	j, proof, err := jobOf(ctx, db.New(r), row, rd, a, node)
 	if err != nil {
 		return nil, false, err
 	}
@@ -107,7 +110,8 @@ func workFolder(id ID, attempt int) string {
 	return "work/c-" + id.String() + "-" + strconv.Itoa(attempt)
 }
 
-func jobOf(ctx context.Context, q *db.Queries, row Row, src files.Located, a aim, remote bool) (*cv1.Job, db.ConversionsProof, error) {
+func jobOf(ctx context.Context, q *db.Queries, row Row, rd reading, a aim, node role.NodeID) (*cv1.Job, db.ConversionsProof, error) {
+	src := rd.src
 	record, err := json.Marshal(src.Media)
 	if err != nil {
 		return nil, db.ConversionsProof{}, fmt.Errorf("encode the source's record: %w", err)
@@ -128,11 +132,10 @@ func jobOf(ctx context.Context, q *db.Queries, row Row, src files.Located, a aim
 		Device:   proof.Device,
 	}
 	a.job(src, j)
-	if remote {
-		j.Input = &cv1.Job_Scratch{Scratch: scratchSource(src)}
+	rd.input(j, node)
+	if src.Node != node {
 		j.Output = &cv1.Job_ScratchOut{ScratchOut: scratchOutput(row.ID, row.Attempt, a.ext())}
 	} else {
-		j.Input = &cv1.Job_Library{Library: &cv1.LibraryPath{RootId: src.Root.Bytes(), Rel: src.Rel.String()}}
 		j.Output = &cv1.Job_Holding{Holding: &cv1.LibraryPath{RootId: src.Root.Bytes(), Rel: holdingRel(row.ID, row.Attempt, a.ext()).String()}}
 	}
 	return j, proof, nil

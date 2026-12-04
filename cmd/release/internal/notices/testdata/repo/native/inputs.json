@@ -50,22 +50,6 @@
 				"linux-amd64": "https://example.com/ffmpeg-linux.tar.xz",
 				"windows-amd64": "https://example.com/ffmpeg-windows.zip"
 			}
-		},
-		{
-			"name": "mkvtoolnix",
-			"version": "104.0",
-			"license": "MIT",
-			"source": "https://example.com/mkvtoolnix/tag/release-104.0",
-			"programs": ["mkvmerge"],
-			"archives": {
-				"windows-amd64": "https://example.com/mkvtoolnix-windows.7z"
-			},
-			"program": {
-				"windows-amd64": "mkvtoolnix/mkvmerge.exe"
-			},
-			"system": {
-				"linux-amd64": "mkvtoolnix"
-			}
 		}
 	]
 }

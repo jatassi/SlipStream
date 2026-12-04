@@ -215,7 +215,7 @@ func newLife(t *testing.T) *life {
 	rec, kept := entrytest.New("conversions", Entries())
 	l.history = kept
 	l.c = New(Config{
-		Library: l.lib, Files: l.files, Transfers: l.transfers, History: rec, Changed: discard[Changed]{}, Poke: NewPoke(),
+		Library: l.lib, Files: l.files, Transfers: l.transfers, History: rec, Changed: discard[Changed]{}, Poke: NewPoke(), Moves: heldWorks{},
 		Describe: func(works.TypeID) (works.Description, bool) {
 			return works.Description{Work: works.Noun{One: "Anthology", Many: "Anthologies"}}, true
 		},

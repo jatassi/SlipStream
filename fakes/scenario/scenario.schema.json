@@ -3062,6 +3062,75 @@
               "seconds"
             ]
           },
+          "audio": {
+            "items": {
+              "properties": {
+                "codec": {
+                  "type": "string",
+                  "enum": [
+                    "aac",
+                    "ac3",
+                    "eac3",
+                    "truehd",
+                    "dts",
+                    "flac",
+                    "pcm_s16le"
+                  ]
+                },
+                "channels": {
+                  "type": "integer",
+                  "enum": [
+                    1,
+                    2,
+                    6,
+                    8
+                  ]
+                },
+                "language": {
+                  "type": "string"
+                },
+                "default": {
+                  "type": "boolean"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "commentary": {
+                  "type": "boolean"
+                },
+                "speech": {
+                  "properties": {
+                    "seed": {
+                      "type": "integer"
+                    },
+                    "density": {
+                      "type": "number",
+                      "maximum": 0.9,
+                      "minimum": 0.05
+                    },
+                    "length": {
+                      "type": "string",
+                      "pattern": "^[-+]?(0|(([0-9]+(\\.[0-9]*)?|\\.[0-9]+)(ns|us|µs|μs|ms|s|m|h))+)$"
+                    }
+                  },
+                  "additionalProperties": false,
+                  "type": "object",
+                  "required": [
+                    "seed",
+                    "density",
+                    "length"
+                  ]
+                }
+              },
+              "additionalProperties": false,
+              "type": "object",
+              "required": [
+                "codec",
+                "channels"
+              ]
+            },
+            "type": "array"
+          },
           "files": {
             "items": {
               "properties": {
@@ -3124,6 +3193,75 @@
                     "seconds",
                     "hdr"
                   ]
+                },
+                "audio": {
+                  "items": {
+                    "properties": {
+                      "codec": {
+                        "type": "string",
+                        "enum": [
+                          "aac",
+                          "ac3",
+                          "eac3",
+                          "truehd",
+                          "dts",
+                          "flac",
+                          "pcm_s16le"
+                        ]
+                      },
+                      "channels": {
+                        "type": "integer",
+                        "enum": [
+                          1,
+                          2,
+                          6,
+                          8
+                        ]
+                      },
+                      "language": {
+                        "type": "string"
+                      },
+                      "default": {
+                        "type": "boolean"
+                      },
+                      "title": {
+                        "type": "string"
+                      },
+                      "commentary": {
+                        "type": "boolean"
+                      },
+                      "speech": {
+                        "properties": {
+                          "seed": {
+                            "type": "integer"
+                          },
+                          "density": {
+                            "type": "number",
+                            "maximum": 0.9,
+                            "minimum": 0.05
+                          },
+                          "length": {
+                            "type": "string",
+                            "pattern": "^[-+]?(0|(([0-9]+(\\.[0-9]*)?|\\.[0-9]+)(ns|us|µs|μs|ms|s|m|h))+)$"
+                          }
+                        },
+                        "additionalProperties": false,
+                        "type": "object",
+                        "required": [
+                          "seed",
+                          "density",
+                          "length"
+                        ]
+                      }
+                    },
+                    "additionalProperties": false,
+                    "type": "object",
+                    "required": [
+                      "codec",
+                      "channels"
+                    ]
+                  },
+                  "type": "array"
                 },
                 "unreadable": {
                   "type": "boolean"
@@ -3589,6 +3727,35 @@
                   "audio",
                   "container"
                 ]
+              },
+              "steps": {
+                "properties": {
+                  "container": {
+                    "type": "string",
+                    "enum": [
+                      "keep",
+                      "mkv",
+                      "mp4"
+                    ]
+                  },
+                  "drop_languages": {
+                    "type": "boolean"
+                  },
+                  "drop_commentary": {
+                    "type": "boolean"
+                  },
+                  "add_stereo": {
+                    "type": "boolean"
+                  },
+                  "add_ac3": {
+                    "type": "boolean"
+                  },
+                  "dv7_to_81": {
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false,
+                "type": "object"
               }
             },
             "additionalProperties": false,
@@ -3899,6 +4066,7 @@
                               "ac3",
                               "eac3",
                               "truehd",
+                              "dts",
                               "flac",
                               "pcm_s16le"
                             ]
@@ -3920,6 +4088,9 @@
                           },
                           "title": {
                             "type": "string"
+                          },
+                          "commentary": {
+                            "type": "boolean"
                           },
                           "speech": {
                             "properties": {

@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -13,7 +14,10 @@ import (
 	"github.com/jatassi/slipstream/internal/encode"
 	"github.com/jatassi/slipstream/internal/files"
 	"github.com/jatassi/slipstream/internal/media"
+	mediav1 "github.com/jatassi/slipstream/internal/pb/slipstream/media/v1"
+	"github.com/jatassi/slipstream/internal/pb/slipstream/media/v1/mediav1connect"
 	"github.com/jatassi/slipstream/internal/release"
+	"github.com/jatassi/slipstream/internal/role"
 	"github.com/jatassi/slipstream/internal/storage"
 	"github.com/jatassi/slipstream/internal/targets"
 	"github.com/jatassi/slipstream/internal/works"
@@ -350,5 +354,82 @@ func TestAnAdjustmentsStageRows(t *testing.T) {
 			}
 			tc.check(t, before, after)
 		})
+	}
+}
+
+// probed is a root's Node that reads every file as rec, counting probes.
+type probed struct {
+	mediav1connect.UnimplementedMediaServiceHandler
+	rec media.Record
+	n   *atomic.Int32
+}
+
+func (p probed) Probe(context.Context, *mediav1.ProbeRequest) (*mediav1.ProbeResponse, error) {
+	p.n.Add(1)
+	return &mediav1.ProbeResponse{Record: []byte(jsonOf(p.rec))}, nil
+}
+
+// TestACheckingAdjustmentWaitsForItsOriginalsPlays: a checking adjustment
+// whose original a session plays isn't probed, stays checking and is
+// listed waiting for that many plays; once nothing uses it, it is checked.
+func TestACheckingAdjustmentWaitsForItsOriginalsPlays(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		busy  Busyness
+		plays int
+	}{
+		{"two plays", Busyness{Plays: 2}, 2},
+		{"a Transfer sends it", Busyness{Sending: true}, 0},
+		{"a subtitle is written beside it", Busyness{Writing: true}, 0},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			l := newLife(t)
+			var probes atomic.Int32
+			l.c.cfg.Probes = func(role.NodeID) mediav1connect.MediaServiceHandler { return probed{rec: surround, n: &probes} }
+			var busy atomic.Pointer[Busyness]
+			busy.Store(&tc.busy)
+			l.c.cfg.Busy = func(context.Context, storage.Reader[storage.Library], files.ID) (Busyness, error) {
+				return *busy.Load(), nil
+			}
+			r := l.adjustment(t, l.stepsTarget(t, "2160p HDR", stereo()), seed{Stage: StageChecking, Node: &l.attic, Attempt: 1})
+			l.checkOutputs(t)
+			if got := l.read(t, r.ID).Stage; got != StageChecking || probes.Load() != 0 {
+				t.Fatalf("%s after %d probes, want checking unprobed", got, probes.Load())
+			}
+			if w := l.waitOf(t, r); tc.plays == 0 && w != nil || tc.plays > 0 && (w == nil || w.Code != WaitPlaying || w.Plays != tc.plays) {
+				t.Errorf("wait = %+v, want %d plays", w, tc.plays)
+			}
+			busy.Store(&Busyness{})
+			l.now = l.now.Add(l.c.cfg.Timings.Landing)
+			l.checkOutputs(t)
+			if got := l.read(t, r.ID).Stage; got == StageChecking || probes.Load() != 1 {
+				t.Errorf("%s after %d probes once free, want checked after one", got, probes.Load())
+			}
+		})
+	}
+}
+
+// waitOf is r's wait as the Conversions tab lists it in Up next.
+func (l *life) waitOf(t *testing.T, r Row) *Wait {
+	t.Helper()
+	list, err := l.c.List(t.Context(), ListQuery{Work: &r.Work})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, lane := range list.Next {
+		for _, e := range lane.Rows {
+			if e.Row != nil && e.Row.Row.ID == r.ID {
+				return e.Row.Wait
+			}
+		}
+	}
+	t.Fatalf("Up next = %+v, want %s", list.Next, r.ID)
+	return nil
+}
+
+func (l *life) checkOutputs(t *testing.T) {
+	t.Helper()
+	if _, _, err := l.c.checks(t.Context()); err != nil {
+		t.Fatal(err)
 	}
 }

@@ -4,7 +4,7 @@ UPDATE conversions_conversion SET
     attempt = @attempt, budget_from = @budget_from, lane = @lane, position = @position, version = @version,
     paused_by = @paused_by, failure_code = @failure_code, failure_class = @failure_class,
     failure_detail = @failure_detail, cancel_why = @cancel_why, started_at = @started_at,
-    finished_at = @finished_at, output_file_id = @output_file_id
+    finished_at = @finished_at, output_file_id = @output_file_id, source_file_id = @source_file_id
 WHERE id = @id;
 
 -- name: HeadOfLane :one
@@ -85,3 +85,9 @@ DELETE FROM conversions_backfill WHERE id IN (
         AND NOT EXISTS (SELECT 1 FROM conversions_conversion WHERE conversions_conversion.backfill_id = conversions_backfill.id)
     LIMIT @n
 );
+
+-- name: ListCopyingSeed :many
+SELECT id FROM conversions_conversion WHERE node_id = ? AND grab_id = ? AND action = 'adjust' AND stage = 'copying' ORDER BY id;
+
+-- name: ListOpenAdjustsOfGrab :many
+SELECT id FROM conversions_conversion WHERE grab_id = ? AND action = 'adjust' AND finished_at IS NULL ORDER BY id;

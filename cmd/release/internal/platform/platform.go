@@ -48,7 +48,8 @@ var Tests = []Test{
 	{Package: "internal/atomicfile", Run: "^(TestReplaceReplaces|TestRenameRetriesASharingViolation|TestRemoveRetriesASharingViolation)$"},
 	{
 		Package: "internal/converting",
-		Run:     "^(TestAHardwareRowFailsItsTestRunWithoutAGPU|TestTheProcessorConvertsEachClass|TestPauseAndStall|TestRealRunsFFmpegWithoutSlipStreamVariables)$",
+		Run: "^(TestAHardwareRowFailsItsTestRunWithoutAGPU|TestTheProcessorConvertsEachClass|TestPauseAndStall|TestRealRunsFFmpegWithoutSlipStreamVariables|" +
+			"TestTheAdjustPlanMakesWhatTheChoicesAsk|TestAnAdjustTestRunProvesEachStepKey)$",
 	},
 	{Package: "internal/converting/clip", Run: "^TestEveryClassMakesAClipThatProbesAsItsClass$"},
 	{Package: "internal/converting/internal/drivers", Run: "^(TestTheReaderAnswers|TestTheVAAPIDriverLine)$"},
@@ -68,7 +69,8 @@ var Tests = []Test{
 		Package: "internal/node",
 		Run: "^(TestARestoreInPlaceKeepsTheBeforeRestoreBackupNewerBackupsAndCredentials|TestARestoreOnANewMachineFencesTheOldControllerThroughAWorker|" +
 			"TestAWorkerJoinsThroughTheSetupGate|TestACrashBeforeEachSwapStepFinishesAtTheNextStart|TestStartRefusesAHeldDataDir|" +
-			"TestParseDataDirMakesTheSocketPathAbsoluteAndShort|TestACrashAtEachUpdateStepResumesOnOneVersion|TestAHandoverResumesAtEveryStage)$",
+			"TestParseDataDirMakesTheSocketPathAbsoluteAndShort|TestACrashAtEachUpdateStepResumesOnOneVersion|TestAHandoverResumesAtEveryStage|" +
+			"TestANodeFindsMKVMergeOnPathElseWhereMKVToolNixInstalls)$",
 	},
 	{Package: "internal/node/internal/host", Run: "^(TestBelowFloor|TestOnNetworkShareChecksTheNearestExistingAncestor)$"},
 	{Package: "internal/notifying", Run: "^(TestAScriptGetsItsArgumentsTheEventAndACleanEnvironment|TestAScriptPastStopIsKilledWithEverythingItStarted)$"},

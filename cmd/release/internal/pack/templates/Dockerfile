@@ -5,7 +5,7 @@ LABEL org.opencontainers.image.title="{{.Product}}" \
       org.opencontainers.image.version="{{.Version}}"
 COPY *.deb /tmp/
 RUN apt-get update \
- && apt-get install -y --no-install-recommends tini{{range .Packages}} {{.}}{{end}} /tmp/*.deb \
+ && apt-get install -y --no-install-recommends tini /tmp/*.deb \
  && rm -rf /var/lib/apt/lists/* /tmp/*.deb \
  && useradd --system --user-group --home-dir /nonexistent --no-create-home --shell /usr/sbin/nologin {{.User}}
 COPY program/ {{.Dir}}/

@@ -281,10 +281,10 @@ func nodeOf(v conversions.NodeView) nodeConverting {
 func proofOf(p conversions.ProofView) proof {
 	out := proof{
 		Shape: shape{
-			Codec: string(p.Shape.Codec), Depth: int(p.Shape.Depth), Range: string(p.Shape.Range), KeepDV: p.Shape.KeepDV,
-			Curve: string(p.Shape.Curve),
+			Codec: string(p.Key.Shape.Codec), Depth: int(p.Key.Shape.Depth), Range: string(p.Key.Shape.Range), KeepDV: p.Key.Shape.KeepDV,
+			Curve: string(p.Key.Shape.Curve),
 		},
-		Class: string(p.Class), Path: string(p.Pipeline.Path), Device: p.Device, Speed: p.Speed, Pauses: p.Pauses,
+		Class: string(p.Key.Class), Path: string(p.Pipeline.Path), Device: p.Device, Speed: p.Speed, Pauses: p.Pauses,
 		ProvenAt: p.ProvenAt, FailedAt: p.FailedAt, LostAt: p.LostAt, Error: p.Error,
 	}
 	if p.Pipeline.API != "" {

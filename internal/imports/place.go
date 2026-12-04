@@ -304,9 +304,14 @@ func (im *Imports) land(ctx context.Context, imp Import, f File, seen storing.Se
 		if err != nil {
 			return err
 		}
+		made, err := madeOf(ctx, tx, cur)
+		if err != nil {
+			return err
+		}
+		grab, arrival := landingOf(cur, made)
 		landed, err := im.cfg.Files.Import(ctx, tx, files.Landing{
 			Batch: files.Batch{Work: cur.Work, Root: g.Dest.Root, Import: cur.ID.UUID, Candidates: cands},
-			Seen:  seen, Grab: cur.Grab.UUID, PlacedBy: string(by), Arrival: sourceRules[cur.Source].arrival,
+			Seen:  seen, Grab: grab, PlacedBy: string(by), Arrival: arrival,
 		})
 		var refused *files.Refused
 		switch {

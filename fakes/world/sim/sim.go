@@ -399,6 +399,7 @@ func (n *Node) env() node.Env {
 	for _, edit := range n.w.opts.edits {
 		edit(n.spec.Name, &env)
 	}
+	env.Probe = simconv.Deep{Media: env.Media}
 	for _, keeps := range n.w.opts.keepsLink {
 		if keeps(n.spec.Name) && n.link.IsValid() {
 			env.Environ = append(env.Environ, "SLIPSTREAM_LINK_LISTEN="+n.link.String())

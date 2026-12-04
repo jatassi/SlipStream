@@ -5,7 +5,7 @@ LABEL org.opencontainers.image.title="SlipStream" \
       org.opencontainers.image.version="1.2.0"
 COPY *.deb /tmp/
 RUN apt-get update \
- && apt-get install -y --no-install-recommends tini mkvtoolnix /tmp/*.deb \
+ && apt-get install -y --no-install-recommends tini /tmp/*.deb \
  && rm -rf /var/lib/apt/lists/* /tmp/*.deb \
  && useradd --system --user-group --home-dir /nonexistent --no-create-home --shell /usr/sbin/nologin slipstream
 COPY program/ /usr/local/lib/slipstream/

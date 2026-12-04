@@ -22,11 +22,13 @@ func (c *Conversions) Purpose() transfers.Purpose {
 	}
 }
 
-// job is a conversion Transfer's job: a source copy of File to Node, or
-// Conversion's output of one attempt.
+// job is a conversion Transfer's job: a source copy of File, or of
+// Grab's seeding original, to Node, or Conversion's output of one
+// attempt.
 type job struct {
 	Node       role.NodeID
 	File       files.ID
+	Grab       storage.UUID
 	Conversion ID
 	Attempt    int
 	Output     bool
@@ -42,8 +44,13 @@ func parseJob(name string) (job, error) {
 		if err != nil {
 			return job{}, err
 		}
+		j.Node = role.NodeID{UUID: node}
+		if grab, ok := strings.CutPrefix(b, "g-"); ok {
+			j.Grab, err = storage.ParseUUID(grab)
+			return j, err
+		}
 		file, err := storage.ParseUUID(b)
-		j.Node, j.File = role.NodeID{UUID: node}, files.ID{UUID: file}
+		j.File = files.ID{UUID: file}
 		return j, err
 	case "out":
 		id, err := storage.ParseUUID(a)
@@ -90,7 +97,14 @@ func (c *Conversions) transferFailed(ctx context.Context, tx *storage.Tx[storage
 }
 
 func (c *Conversions) copying(ctx context.Context, tx *storage.Tx[storage.Library], j job, on On) error {
-	ids, err := db.New(tx).ListCopying(ctx, db.ListCopyingParams{NodeID: j.Node, SourceFileID: j.File})
+	q := db.New(tx)
+	var ids []ID
+	var err error
+	if j.Grab.IsZero() {
+		ids, err = q.ListCopying(ctx, db.ListCopyingParams{NodeID: j.Node, SourceFileID: j.File})
+	} else {
+		ids, err = q.ListCopyingSeed(ctx, db.ListCopyingSeedParams{NodeID: j.Node, GrabID: j.Grab})
+	}
 	if err != nil {
 		return fmt.Errorf("read the Conversions copying the source: %w", err)
 	}
@@ -117,7 +131,17 @@ func (c *Conversions) jobNames(ctx context.Context, rd storage.Reader[storage.Li
 			continue
 		}
 		id := j.Conversion
-		if !j.Output {
+		switch {
+		case !j.Grab.IsZero():
+			open, err := q.ListOpenAdjustsOfGrab(ctx, j.Grab)
+			if err != nil {
+				return nil, err
+			}
+			if len(open) == 0 {
+				continue
+			}
+			id = open[0]
+		case !j.Output:
 			open, err := q.ListOpenOfSource(ctx, j.File)
 			if err != nil {
 				return nil, err

@@ -294,9 +294,18 @@ func pathOf(w world, f File, nm name) (string, error) {
 		facts.Cut = cut.Name
 	}
 	named, err := w.scheme.Name(naming.Placing{
-		Subject: w.subject(f), LevelFolders: w.tree.LevelFolders, Landing: naming.InDir(folder), File: facts, Ext: path.Ext(f.Path), Budget: w.budgets[f.RootID],
+		Subject: w.subject(f), LevelFolders: w.tree.LevelFolders, Landing: naming.InDir(folder), File: facts, Ext: w.ext(f), Budget: w.budgets[f.RootID],
 	})
 	return named.Rel, err
+}
+
+// ext is f's extension, or for a fresh file that waits in holding with
+// none, as an adjusted file does, its download's or hand-off's.
+func (w world) ext(f File) string {
+	if ext := path.Ext(f.Path); ext != "" || !w.fresh[f.ID] {
+		return ext
+	}
+	return path.Ext(f.SourceName)
 }
 
 // kept is the name without extension f keeps with renaming off: for a

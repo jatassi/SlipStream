@@ -48,7 +48,7 @@ func TestTemplatesMatchTheirGoldens(t *testing.T) {
 	golden(t, "AppRun", render("AppRun", desktop))
 	golden(t, "slipstream.desktop", render("slipstream.desktop", desktop))
 
-	docker := dockerData{installNames, "1.2.0", imageDir, []string{"mkvtoolnix"}}
+	docker := dockerData{installNames, "1.2.0", imageDir}
 	golden(t, "Dockerfile", render("Dockerfile", docker))
 	golden(t, "entrypoint", render("entrypoint", docker))
 

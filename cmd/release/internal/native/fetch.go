@@ -167,14 +167,12 @@ func download(ctx context.Context, url string, w io.Writer) (string, error) {
 
 // Bundle is a target's fetched layers and tools as the lock pins them for
 // the current inputs and recipe: the libs layer, whose digest names the
-// whole bundle, the path of every tool program, the path of every extra
-// file by its slash path beside the programs, and the environment that
+// whole bundle, the path of every tool program, and the environment that
 // builds against the libs with the target's toolchain and names the
 // programs in ToolsEnv.
 type Bundle struct {
 	Libs  Layer
 	Tools []string
-	Extra map[string]string
 	Env   []EnvVar
 }
 
@@ -212,34 +210,28 @@ func FetchedBundle(root, cacheRoot string, in Inputs, t Target) (Bundle, error) 
 	if err != nil {
 		return Bundle{}, err
 	}
-	tools, extra, err := fetchedTools(lock, cacheRoot, in, t)
+	tools, err := fetchedTools(lock, cacheRoot, in, t)
 	if err != nil {
 		return Bundle{}, err
 	}
 	env := append(CgoEnv(libsDir, md, cc, t), EnvVar{ToolsEnv, strings.Join(tools, string(os.PathListSeparator))})
-	return Bundle{libs, tools, extra, env}, nil
+	return Bundle{libs, tools, env}, nil
 }
 
-func fetchedTools(lock Lock, cacheRoot string, in Inputs, t Target) (programs []string, extra map[string]string, err error) {
-	extra = map[string]string{}
+func fetchedTools(lock Lock, cacheRoot string, in Inputs, t Target) ([]string, error) {
+	var programs []string
 	for _, tool := range in.Tools {
-		if !tool.Bundled(t.Name) {
-			continue
-		}
 		p, err := lock.PinnedTool(ToolArchive{tool.Name, t.Name, tool.Archives[t.Name]})
 		if err != nil {
-			return nil, nil, err
+			return nil, err
 		}
 		dir := ToolDir(cacheRoot, p)
 		if _, err := os.Stat(dir); errors.Is(err, fs.ErrNotExist) {
-			return nil, nil, fmt.Errorf("the %s tool for %s is not fetched: run scripts/native-deps fetch -target %s", tool.Name, t.Name, t.Name)
+			return nil, fmt.Errorf("the %s tool for %s is not fetched: run scripts/native-deps fetch -target %s", tool.Name, t.Name, t.Name)
 		}
 		for _, name := range tool.Programs {
 			programs = append(programs, filepath.Join(dir, Program(t, name)))
 		}
-		for _, rel := range tool.Extra[t.Name] {
-			extra[rel] = filepath.Join(dir, filepath.FromSlash(rel))
-		}
 	}
-	return programs, extra, nil
+	return programs, nil
 }

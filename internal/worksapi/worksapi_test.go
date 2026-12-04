@@ -32,6 +32,7 @@ import (
 	"github.com/jatassi/slipstream/internal/library"
 	"github.com/jatassi/slipstream/internal/mediaservers"
 	"github.com/jatassi/slipstream/internal/metadata/artwork"
+	"github.com/jatassi/slipstream/internal/moves"
 	"github.com/jatassi/slipstream/internal/naming"
 	"github.com/jatassi/slipstream/internal/nodes"
 	"github.com/jatassi/slipstream/internal/release"
@@ -107,7 +108,7 @@ func (shelf) Minter() (artwork.Minter, bool) { return minter, true }
 func (s shelf) Files() (*files.Files, bool) { return s.f, true }
 
 func (s shelf) Conversions() (*conversions.Conversions, bool) {
-	return conversions.New(conversions.Config{Library: s.lib}), true
+	return conversions.New(conversions.Config{Library: s.lib, Moves: moves.FilesHooks{}}), true
 }
 
 func (s shelf) Library() (*library.Library, bool) { return s.l, true }

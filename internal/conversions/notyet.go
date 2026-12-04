@@ -12,10 +12,6 @@ import (
 	"github.com/jatassi/slipstream/internal/works"
 )
 
-func (s Seam) Replaced(_ context.Context, _ *storage.Tx[storage.Library], _ works.WorkID, _, _ files.ID) error {
-	return nil
-}
-
 func (s Seam) Adjusts(_ context.Context, _ *storage.Tx[storage.Library], _ targets.TargetID, _ int,
 	_ []works.WorkID, _ bool,
 ) (files.AdjustImpact, error) {

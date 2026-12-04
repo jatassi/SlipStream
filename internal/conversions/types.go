@@ -183,6 +183,10 @@ const (
 	Unneeded     On = "unneeded"
 	Canceled     On = "canceled"
 	Retry        On = "retry"
+	// Repointed gives a made-from Conversion its source's adjusted file.
+	Repointed On = "repointed"
+	// Rerooted queues a landing Conversion again whose Work moved roots.
+	Rerooted On = "rerooted"
 )
 
 // Event is one move along the stage table, with what its On carries.
@@ -210,6 +214,8 @@ type Event struct {
 	Why CancelWhy
 	// File is Landed's.
 	File files.ID
+	// To is Repointed's new source.
+	To files.ID
 }
 
 // Basis is the stage and attempt a snapshot read, which an event built

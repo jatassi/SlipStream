@@ -7,6 +7,7 @@ import (
 
 	"github.com/jatassi/slipstream/internal/conversions/internal/plan"
 	"github.com/jatassi/slipstream/internal/encode"
+	"github.com/jatassi/slipstream/internal/files"
 	"github.com/jatassi/slipstream/internal/history/entry/entrytest"
 	"github.com/jatassi/slipstream/internal/media"
 	"github.com/jatassi/slipstream/internal/role"
@@ -22,6 +23,10 @@ func TestTheStageTable(t *testing.T) {
 	on := func(s Stage) seed { return seed{Stage: s, Node: &attic, Attempt: 1} }
 	onDen := func(s Stage) seed { return seed{Stage: s, Node: &den, Attempt: 1} }
 	made, _ := l.file(t)
+	adjusted, _ := l.file(t)
+	queuedTo, _ := l.file(t)
+	checkingTo, _ := l.file(t)
+	landingTo, _ := l.file(t)
 	l.key = l.prove(t, attic)
 	l.prove(t, den)
 	cases := []struct {
@@ -110,6 +115,17 @@ func TestTheStageTable(t *testing.T) {
 			want: StageQueued, check: expect("budget from 3, no failure, at the head of its lane", func(_ *testing.T, b, a Row) bool {
 				return a.BudgetFrom == 3 && a.Failure == nil && a.Position < b.Position
 			})},
+		{name: "rerooted while landing", seed: on(StageLanding), ev: func(Row) Event { return Event{On: Rerooted} }, want: StageQueued,
+			check: both(l.putBackWith(AttemptPutBack), l.atHead)},
+		{name: "repointed while running", seed: onDen(StageRunning), ev: repointed(adjusted), want: StageQueued,
+			check: both(both(l.putBackWith(AttemptPutBack), l.atHead), expect("reading the adjusted file, the source copy to Den ended", func(_ *testing.T, b, a Row) bool {
+				job := sourceJob(den, *b.SourceFile)
+				return *a.SourceFile == adjusted && l.transfers.asked(job) && !l.transfers.holding(job)
+			}))},
+		{name: "repointed while queued", seed: seed{Stage: StageQueued}, ev: repointed(queuedTo), want: StageQueued, check: keptPlace(queuedTo)},
+		{name: "repointed while checking", seed: on(StageChecking), ev: repointed(checkingTo), want: StageChecking, check: keptPlace(checkingTo)},
+		{name: "repointed while landing", seed: on(StageLanding), ev: repointed(landingTo), want: StageLanding, check: keptPlace(landingTo)},
+		{name: "repointed to the file it reads", seed: on(StageRunning), ev: func(r Row) Event { return Event{On: Repointed, To: *r.SourceFile} }, want: StageRunning},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -132,6 +148,25 @@ func TestTheStageTable(t *testing.T) {
 func placed(node role.NodeID, p *plan.Proof, copied bool) func(Row) Event {
 	return func(Row) Event {
 		return Event{On: Placed, Node: node, Proof: p, Copy: copied, Basis: Basis{Stage: StageQueued}}
+	}
+}
+
+func repointed(to files.ID) func(Row) Event {
+	return func(Row) Event { return Event{On: Repointed, To: to} }
+}
+
+// keptPlace: reading to at its place in line.
+func keptPlace(to files.ID) check {
+	return expect("reading the adjusted file at its place in line", func(_ *testing.T, b, a Row) bool {
+		return *a.SourceFile == to && a.Position == b.Position && a.Lane == b.Lane && a.Attempt == b.Attempt
+	})
+}
+
+// atHead: first in its lane.
+func (l *life) atHead(t *testing.T, b, a Row) {
+	t.Helper()
+	if a.Position >= b.Position {
+		t.Errorf("at %s, want ahead of %s", a.Position, b.Position)
 	}
 }
 

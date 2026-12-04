@@ -28,7 +28,10 @@ func MadeFrom(ctx context.Context, r storage.Reader[storage.Library], id ID) (Ma
 		return Made{}, err
 	}
 	m := Made{Action: row.Action, Grab: row.Grab, SourceName: row.Snapshot.SourceName}
-	if row.SourceFile != nil && row.Target != nil {
+	switch {
+	case row.Action == ActionAdjust:
+		m.Replaces = value(row.SourceFile)
+	case row.SourceFile != nil && row.Target != nil:
 		m.Derived = &files.Derived{From: *row.SourceFile, Target: *row.Target, Version: row.Version}
 	}
 	if s := row.Steps; s != nil && s.Did != nil {

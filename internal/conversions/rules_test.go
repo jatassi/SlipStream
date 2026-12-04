@@ -15,7 +15,7 @@ import (
 var allStages = []Stage{StageQueued, StageCopying, StageReady, StageRunning, StagePaused, StageChecking, StageReturning, StageLanding, StageDone, StageFailed, StageCanceled}
 
 var allOns = []On{Placed, Unpin, Copied, CopyFailed, Started, Paused, Resumed, Preempted, Exited, Returned, ReturnFailed, Checked,
-	Fault, DiskFull, Lost, PutBack, Landed, Ended, Unneeded, Canceled, Retry}
+	Fault, DiskFull, Lost, PutBack, Landed, Ended, Unneeded, Canceled, Retry, Repointed, Rerooted}
 
 // TestEveryStageAndEventHasARule: every event moves some stage, every
 // stage but done and canceled has a way out, no (stage, event) pair has

@@ -70,11 +70,13 @@ func earliest(a, b time.Time) time.Time {
 }
 
 // check probes row's output and applies its verdict, false when the
-// probe couldn't run, such as while the root's Node is away.
+// probe couldn't run, such as while the root's Node is away, or while
+// the original an adjustment replaces is in use.
 func (c *Conversions) check(ctx context.Context, row Row) (bool, error) {
 	var src files.Located
 	var a aim
 	var rel storing.Rel
+	var busy bool
 	err := c.cfg.Library.Write(ctx, func(ctx context.Context, tx *storage.Tx[storage.Library]) error {
 		m, err := c.moveOf(ctx, tx, row.ID)
 		if err != nil {
@@ -86,6 +88,9 @@ func (c *Conversions) check(ctx context.Context, row Row) (bool, error) {
 		if a, err = m.aim(ctx); err != nil {
 			return err
 		}
+		if busy, err = c.inUse(ctx, tx, a, src); err != nil || busy {
+			return err
+		}
 		if src.Node == *row.Node {
 			rel = holdingRel(row.ID, row.Attempt, a.ext())
 			return nil
@@ -94,7 +99,7 @@ func (c *Conversions) check(ctx context.Context, row Row) (bool, error) {
 		rel = transfers.StagedRel(id, 0)
 		return err
 	})
-	if err != nil {
+	if err != nil || busy {
 		return false, err
 	}
 	out, err := c.cfg.Probes.ProbeIn(ctx, src.Node, src.Root.UUID, rel)
@@ -103,18 +108,34 @@ func (c *Conversions) check(ctx context.Context, row Row) (bool, error) {
 	case errors.As(err, &unreadable):
 	case err != nil:
 		c.cfg.Log.Info("check a made file later", "conversion", row.ID, "err", err)
-		return false, nil
+		return false, nil //nolint:nilerr // a probe that couldn't run is tried again after Timings.Landing
 	}
 	code := CodeStreams
 	if unreadable == nil {
 		code = verdict(a, src, out, c.cfg.Run.LengthTolerance)
 	}
 	err = c.cfg.Library.Write(ctx, func(ctx context.Context, tx *storage.Tx[storage.Library]) error {
+		if busy, err = c.inUse(ctx, tx, a, src); err != nil || busy {
+			return err
+		}
 		return c.advance(ctx, tx, row.ID, Event{
 			On: Checked, Verdict: Verdict{Code: code, Class: faults[code].Class}, Probe: &out, Basis: Basis{Stage: row.Stage, Attempt: row.Attempt},
 		})
 	})
-	return true, err
+	return !busy, err
+}
+
+// inUse is whether src, which a's output replaces, is played, sent or
+// written beside now.
+func (c *Conversions) inUse(ctx context.Context, r storage.Reader[storage.Library], a aim, src files.Located) (bool, error) {
+	if !a.replaces() {
+		return false, nil
+	}
+	b, err := c.cfg.Busy(ctx, r, src.ID)
+	if err != nil {
+		return false, fmt.Errorf("read what uses the original: %w", err)
+	}
+	return b.Any(), nil
 }
 
 // verdict is the root-side check of out, made from src for a: a length

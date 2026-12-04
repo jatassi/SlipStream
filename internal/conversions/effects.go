@@ -52,22 +52,17 @@ func place(ctx context.Context, m *move) error {
 	return m.openAttempt(ctx, node, m.ev.Proof.Pipeline)
 }
 
-// wantSource copies the source to the Node's scratch folder, sharing the
-// one record of that Node and source.
+// wantSource copies what the Conversion reads to the Node's scratch
+// folder, sharing the one record of that Node and read.
 func wantSource(ctx context.Context, m *move) error {
 	if m.row.Stage != StageCopying {
 		return nil
 	}
-	src, err := m.source(ctx)
+	rd, err := m.reading(ctx)
 	if err != nil {
 		return err
 	}
-	_, err = m.c.cfg.Transfers.Want(ctx, m.tx, transfers.Request{
-		Purpose: transfers.Conversion, Job: sourceJob(*m.row.Node, src.ID), Source: src.Node,
-		Destination: transfers.Scratch{Node: *m.row.Node, Name: scratchSource(src)}, Priority: transfers.Low,
-		Files: []transfers.FileRequest{{Name: src.Name, Source: source.Library{Root: [16]byte(src.Root.Bytes()), Rel: src.Rel.String()}, Size: src.Size}},
-	})
-	if err != nil {
+	if _, err := m.c.cfg.Transfers.Want(ctx, m.tx, rd.copyTo(*m.row.Node)); err != nil {
 		return fmt.Errorf("copy the source: %w", err)
 	}
 	return nil
@@ -294,8 +289,10 @@ func (m *move) doneReading(ctx context.Context, node role.NodeID) error {
 	if err != nil || readers > 0 {
 		return err
 	}
-	if _, err := m.c.cfg.Transfers.Want(ctx, m.tx, transfers.Request{Purpose: transfers.Conversion, Job: sourceJob(node, *m.row.SourceFile)}); err != nil {
-		return fmt.Errorf("end the source copy: %w", err)
+	for _, job := range []string{sourceJob(node, *m.row.SourceFile), seedJob(node, m.row.Grab)} {
+		if _, err := m.c.cfg.Transfers.Want(ctx, m.tx, transfers.Request{Purpose: transfers.Conversion, Job: job}); err != nil {
+			return fmt.Errorf("end the source copy: %w", err)
+		}
 	}
 	return nil
 }
@@ -356,13 +353,49 @@ func (m *move) endImport(ctx context.Context) error {
 // retried queues a failed Conversion at the head of its lane, with a
 // budget counted from its next attempt.
 func retried(ctx context.Context, m *move) error {
+	m.row.BudgetFrom = m.row.Attempt + 1
+	m.row.Pin, m.row.Exclude, m.row.Failure, m.row.Node = nil, nil, nil, nil
+	return m.toHead(ctx)
+}
+
+func (m *move) toHead(ctx context.Context) error {
 	head, err := m.q.HeadOfLane(ctx, string(m.row.Lane))
 	if err != nil {
 		return err
 	}
 	m.row.Position = order.Before(order.Key(head))
-	m.row.BudgetFrom = m.row.Attempt + 1
-	m.row.Pin, m.row.Exclude, m.row.Failure, m.row.Node = nil, nil, nil, nil
+	return nil
+}
+
+// requeue takes a Conversion off its Node to the head of its lane, its
+// attempt put back.
+func requeue(ctx context.Context, m *move) error {
+	if err := m.closeAttempt(ctx, AttemptPutBack, "", "", ""); err != nil {
+		return err
+	}
+	m.row.PausedBy = nil
+	if err := m.leaveNode(ctx); err != nil {
+		return err
+	}
+	return m.toHead(ctx)
+}
+
+// repointedTo keeps a queued, checking or landing Conversion's stage and
+// queues a placed one again. A Conversion that already reads the file
+// changes nothing.
+func repointedTo(_ context.Context, m *move) (Stage, error) {
+	if m.row.SourceFile != nil && *m.row.SourceFile == m.ev.To {
+		return "", nil
+	}
+	if slices.Contains(placedStages, m.row.Stage) {
+		return StageQueued, nil
+	}
+	return m.row.Stage, nil
+}
+
+func repoint(_ context.Context, m *move) error {
+	to := m.ev.To
+	m.row.SourceFile, m.src, m.read = &to, nil, nil
 	return nil
 }
 

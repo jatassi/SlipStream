@@ -328,6 +328,13 @@ func TestAStepKeyProofLivesUnderTheAdjustSignature(t *testing.T) {
 		if made := len(proofs) > 1 || len(proofs) == 1 && !proven; proven != c.proven || made != c.made {
 			t.Errorf("%s: adjust proof %t and make proof %t, want %t and %t", c.name, proven, made, c.proven, c.made)
 		}
+		v, err := w.c.NodeSettings(t.Context(), w.attic)
+		if err != nil {
+			t.Fatalf("%s: the Node's Converting section: %v", c.name, err)
+		}
+		if listed := slices.ContainsFunc(v.Proofs, func(p ProofView) bool { return p.Key == step }); listed != c.proven {
+			t.Errorf("%s: the Converting section lists the adjust proof %t, want %t", c.name, listed, c.proven)
+		}
 	}
 }
 
@@ -402,17 +409,27 @@ func sameSet(a, b []string) bool {
 	return slices.Equal(a, b)
 }
 
+// TestATranscodePutsBackARunThatCantPause: a made file's run that can't
+// pause goes back to the queue during a transcode, and an adjustment,
+// which needs no graphics card, keeps running.
 func TestATranscodePutsBackARunThatCantPause(t *testing.T) {
-	w := newController(t)
-	w.hold(w.den)
-	w.proveAt(t, w.den, sigA, false)
-	w.playing[w.den] = true
-	r := w.seed(t, seed{Stage: StageRunning, Node: &w.den, Attempt: 1})
-	w.pass(t)
-	if got := w.read(t, r.ID); got.Stage == StageRunning || got.Stage == StagePaused {
-		t.Errorf("after the transcode the Conversion is %s, want put back", got.Stage)
-	}
-	if a := w.attempts(t, r.ID); a[0].Outcome != AttemptPutBack {
-		t.Errorf("the running attempt's outcome = %q, want %q", a[0].Outcome, AttemptPutBack)
+	for _, adjust := range []bool{false, true} {
+		w := newController(t)
+		w.hold(w.den)
+		w.proveAt(t, w.den, sigA, false)
+		w.playing[w.den] = true
+		s := seed{Stage: StageRunning, Node: &w.den, Attempt: 1}
+		r := w.seed(t, s)
+		if adjust {
+			r = w.adjustment(t, w.stepsTarget(t, "2160p HDR", stereo()), s)
+		}
+		w.pass(t)
+		got, outcome := w.read(t, r.ID).Stage, w.attempts(t, r.ID)[0].Outcome
+		switch {
+		case adjust && (got != StageRunning || outcome != ""):
+			t.Errorf("after the transcode the adjustment is %s with its attempt %q, want running", got, outcome)
+		case !adjust && (got == StageRunning || got == StagePaused || outcome != AttemptPutBack):
+			t.Errorf("after the transcode the Conversion is %s with its attempt %q, want put back", got, outcome)
+		}
 	}
 }
