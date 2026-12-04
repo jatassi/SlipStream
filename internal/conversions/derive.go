@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strconv"
 	"time"
 
 	"github.com/jatassi/slipstream/internal/conversions/internal/db"
@@ -21,7 +22,7 @@ var stageOf = map[Stage]cv1.Stage{StageReady: cv1.Stage_STAGE_READY, StageRunnin
 
 // derive is node's Converting intent: its ready, running and paused
 // Conversions, with start set inside its hours, hold set while a Media
-// Server there transcodes video and every run can pause, and every
+// Server there transcodes video and every GPU run can pause, and every
 // scratch name an unfinished Conversion there reads or writes.
 func (c *Conversions) derive(ctx context.Context, r storage.Reader[storage.Library], node role.NodeID) (*cv1.Intent, error) {
 	q := db.New(r)
@@ -70,8 +71,9 @@ func (c *Conversions) derive(ctx context.Context, r storage.Reader[storage.Libra
 	return in, nil
 }
 
-// intentOf adds row's scratch names to in's keep, and is its job while it
-// is ready, running or paused, with whether it can pause.
+// intentOf adds row's scratch names and its attempt's work folder to in's
+// keep, and is its job while it is ready, running or paused, with whether
+// a hold leaves it be: it can pause, or it needs no GPU.
 func (c *Conversions) intentOf(ctx context.Context, r storage.Reader[storage.Library], in *cv1.Intent, row Row, goals map[targets.TargetID]targets.Target, node role.NodeID) (*cv1.Job, bool, error) {
 	a, ok := aimIn(goals, row)
 	if row.SourceFile == nil || !ok {
@@ -82,6 +84,7 @@ func (c *Conversions) intentOf(ctx context.Context, r storage.Reader[storage.Lib
 		return nil, false, fmt.Errorf("read a source file: %w", err)
 	}
 	remote := src.Node != node
+	in.Keep = appendNew(in.Keep, workFolder(row.ID, row.Attempt))
 	if remote && row.Stage != StageReturning {
 		in.Keep = appendNew(in.Keep, scratchSource(src))
 	}
@@ -97,7 +100,11 @@ func (c *Conversions) intentOf(ctx context.Context, r storage.Reader[storage.Lib
 		return nil, false, err
 	}
 	j.Stage = stage
-	return j, row.Stage == StageReady || proof.Pauses, nil
+	return j, row.Stage == StageReady || proof.Pauses || !a.key(src).GPU(), nil
+}
+
+func workFolder(id ID, attempt int) string {
+	return "work/c-" + id.String() + "-" + strconv.Itoa(attempt)
 }
 
 func jobOf(ctx context.Context, q *db.Queries, row Row, src files.Located, a aim, remote bool) (*cv1.Job, db.ConversionsProof, error) {
@@ -109,8 +116,8 @@ func jobOf(ctx context.Context, q *db.Queries, row Row, src files.Located, a aim
 	if err != nil {
 		return nil, db.ConversionsProof{}, fmt.Errorf("read the Conversion's attempt: %w", err)
 	}
-	k := a.key(src)
-	proof, err := q.GetProof(ctx, db.GetProofParams{NodeID: *row.Node, Shape: k.Shape.String(), Class: string(k.Class)})
+	shape, class := a.key(src).Stored()
+	proof, err := q.GetProof(ctx, db.GetProofParams{NodeID: *row.Node, Shape: shape, Class: class})
 	if err != nil && !errors.Is(err, storage.ErrNoRows) {
 		return nil, db.ConversionsProof{}, fmt.Errorf("read the Conversion's proof: %w", err)
 	}

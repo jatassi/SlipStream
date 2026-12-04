@@ -66,7 +66,8 @@ func (c *Conversions) ask(ctx context.Context, tests []plan.Test) {
 		c.rec.tests.Go(func() {
 			defer c.rec.done(t.Node, t.Key)
 			if err := c.test(ctx, t.Node, t.Key); err != nil {
-				c.cfg.Log.Warn("run a test run", "node", t.Node, "shape", t.Key.Shape.String(), "class", t.Key.Class, "err", err)
+				shape, class := t.Key.Stored()
+				c.cfg.Log.Warn("run a test run", "node", t.Node, "shape", shape, "class", class, "err", err)
 				c.rec.mu.Lock()
 				c.rec.unasked[test{t.Node, t.Key}] = c.cfg.Clock()
 				c.rec.mu.Unlock()
@@ -77,12 +78,15 @@ func (c *Conversions) ask(ctx context.Context, tests []plan.Test) {
 	}
 }
 
+// test runs node's test run of k and stores its answer under the
+// signature k is proven under: the adjust signature for a step key.
 func (c *Conversions) test(ctx context.Context, node role.NodeID, k encode.Key) error {
-	res, err := c.cfg.Converting(node).Test(ctx, &cv1.TestRequest{
+	req := &cv1.TestRequest{Class: string(k.Class), Step: string(k.Step)}
+	if k.GPU() {
 		//nolint:gosec // a depth is 8 or 10
-		Shape: &cv1.Shape{Codec: string(k.Shape.Codec), Depth: uint32(k.Shape.Depth), Range: string(k.Shape.Range), KeepDv: k.Shape.KeepDV, Curve: string(k.Shape.Curve)},
-		Class: string(k.Class),
-	})
+		req.Shape = &cv1.Shape{Codec: string(k.Shape.Codec), Depth: uint32(k.Shape.Depth), Range: string(k.Shape.Range), KeepDv: k.Shape.KeepDV, Curve: string(k.Shape.Curve)}
+	}
+	res, err := c.cfg.Converting(node).Test(ctx, req)
 	if err != nil {
 		return err
 	}
@@ -91,7 +95,11 @@ func (c *Conversions) test(ctx context.Context, node role.NodeID, k encode.Key) 
 		return err
 	}
 	f, _ := c.roster().facts(node)
-	current, _ := signatureOf(f.GetSignature())
+	sig := f.GetSignature()
+	if !k.GPU() {
+		sig = f.GetAdjustSignature()
+	}
+	current, _ := signatureOf(sig)
 	if p.Signature != current {
 		return fmt.Errorf("the test run ran under signature %s, and the Node reports %s", p.Signature, current)
 	}

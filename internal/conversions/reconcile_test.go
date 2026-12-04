@@ -18,6 +18,7 @@ import (
 	"github.com/jatassi/slipstream/internal/pb/slipstream/converting/v1/convertingv1connect"
 	"github.com/jatassi/slipstream/internal/role"
 	"github.com/jatassi/slipstream/internal/storage"
+	"github.com/jatassi/slipstream/internal/works"
 )
 
 // controller is the life world with a reconciler: a roster the test
@@ -196,6 +197,33 @@ func TestACauseOpensOnceForManyRowsAndAgainOnlyAfterItCloses(t *testing.T) {
 	}
 }
 
+type heldWorks map[works.WorkID]bool
+
+func (h heldWorks) Holds(context.Context, storage.Reader[storage.Library], []works.WorkID) (map[works.WorkID]bool, error) {
+	return h, nil
+}
+
+func TestAMoveHoldsAQueuedConversionUntilItSwitches(t *testing.T) {
+	w := newController(t)
+	w.hold(w.attic)
+	w.proveAt(t, w.attic, sigA, true)
+	r := w.seed(t, seed{Stage: StageQueued})
+	for _, c := range []struct {
+		name  string
+		held  heldWorks
+		stage Stage
+	}{
+		{"the Move hasn't switched", heldWorks{w.work: true}, StageQueued},
+		{"the Move switched", heldWorks{}, StageReady},
+	} {
+		w.c.cfg.Moves = c.held
+		w.pass(t)
+		if got := w.read(t, r.ID).Stage; got != c.stage {
+			t.Fatalf("%s: the Conversion is %s, want %s", c.name, got, c.stage)
+		}
+	}
+}
+
 func TestASignatureChangeDeletesOldProofsAndAsksAgain(t *testing.T) {
 	w := newController(t)
 	w.hold(w.attic)
@@ -248,7 +276,7 @@ func TestDeriveSetsHoldAndKeep(t *testing.T) {
 			}
 			var want []string
 			for _, r := range []Row{running, ready} {
-				want = append(want, "in/s-"+r.SourceFile.String()+".mkv", "out/c-"+r.ID.String()+"-1.mkv")
+				want = append(want, "in/s-"+r.SourceFile.String()+".mkv", "out/c-"+r.ID.String()+"-1.mkv", "work/c-"+r.ID.String()+"-1")
 			}
 			if got := in.GetKeep(); !sameSet(got, want) {
 				t.Errorf("keep = %v, want %v", got, want)

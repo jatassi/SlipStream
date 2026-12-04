@@ -150,7 +150,7 @@ func (c *Conversions) placeAll(ctx context.Context, tx *storage.Tx[storage.Libra
 	return moved, nil
 }
 
-// preempt puts back each running or paused row on a Node a transcode
+// preempt puts back each running or paused GPU row on a Node a transcode
 // holds whose proof can't pause, so the Node isn't asked to pause it.
 func (c *Conversions) preempt(ctx context.Context, tx *storage.Tx[storage.Library], s *snap) ([]ID, error) {
 	var moved []ID
@@ -159,7 +159,7 @@ func (c *Conversions) preempt(ctx context.Context, tx *storage.Tx[storage.Librar
 			continue
 		}
 		for i, j := range s.Jobs {
-			if j.Node == nil || *j.Node != n.ID || (j.Stage != string(StageRunning) && j.Stage != string(StagePaused)) || n.Proofs[j.Key].Pauses {
+			if j.Node == nil || *j.Node != n.ID || (j.Stage != string(StageRunning) && j.Stage != string(StagePaused)) || !j.Key.GPU() || n.Proofs[j.Key].Pauses {
 				continue
 			}
 			id := ID{UUID: j.ID}
