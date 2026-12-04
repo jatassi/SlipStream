@@ -55,7 +55,7 @@ var Fake = fake.Spec{
 		return newServer(s, env, requests, false)
 	},
 	Endpoints: func(e *node.EndpointsBlock, at fake.Address) {
-		e.Network.STUN = endpoint.Optional{endpoint.MustParseHostPort(at.AddrPort.String())}
+		e.Network.STUN = faces(at)
 	},
 	Online:   fake.NoOnlineRun(online),
 	Captures: []fake.CaptureSpec{Requests},
@@ -76,12 +76,24 @@ var Second = fake.Spec{
 		return newServer(s, env, capture, true)
 	},
 	Endpoints: func(e *node.EndpointsBlock, at fake.Address) {
-		e.Network.STUN = append(e.Network.STUN, endpoint.MustParseHostPort(at.AddrPort.String()))
+		e.Network.STUN = append(e.Network.STUN, faces(at)...)
 	},
 	Online: fake.NoOnlineRun(online),
 }
 
 const sharedRequests = "stun-requests"
+
+// face6 is every server's IPv6 address. The scripted network carries a
+// datagram to it to the server's socket for its origin, in an envelope.
+var face6 = netip.MustParseAddr("2001:db8:ffff::3478")
+
+// faces are the server's endpoint entries, one literal per family.
+func faces(at fake.Address) endpoint.Optional {
+	return endpoint.Optional{
+		endpoint.MustParseHostPort(at.AddrPort.String()),
+		endpoint.MustParseHostPort(netip.AddrPortFrom(face6, at.AddrPort.Port()).String()),
+	}
+}
 
 type server struct {
 	site     *netsite.Model

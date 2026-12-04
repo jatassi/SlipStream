@@ -21,7 +21,7 @@ import (
 	fakestun "github.com/jatassi/slipstream/fakes/stun"
 	"github.com/jatassi/slipstream/internal/netfacts"
 	"github.com/jatassi/slipstream/internal/netmodel"
-	"github.com/jatassi/slipstream/internal/node/endpoint"
+	"github.com/jatassi/slipstream/internal/node"
 	netv1 "github.com/jatassi/slipstream/internal/pb/slipstream/network/v1"
 	"github.com/jatassi/slipstream/internal/role"
 	"github.com/jatassi/slipstream/internal/storage"
@@ -173,7 +173,8 @@ func stunSites() scenario.Scenario {
 }
 
 // stunServers serves fake-stun's two servers and answers each origin's
-// endpoints.network.stun and the capture both record into.
+// endpoints.network.stun, as the servers list it, and the capture both
+// record into.
 func stunServers(t *testing.T) (func(origin string) netfacts.Endpoints, faketest.Served) {
 	t.Helper()
 	s, shared := stunSites(), fake.NewShared()
@@ -181,10 +182,10 @@ func stunServers(t *testing.T) (func(origin string) netfacts.Endpoints, faketest
 	first := faketest.UDP(t, fakestun.Fake, s, origins, faketest.WithShared(shared))
 	second := faketest.UDP(t, fakestun.Second, s, origins, faketest.WithShared(shared))
 	return func(origin string) netfacts.Endpoints {
-		return netfacts.Endpoints{STUN: endpoint.Optional{
-			endpoint.MustParseHostPort(first.Sockets[origin].String()),
-			endpoint.MustParseHostPort(second.Sockets[origin].String()),
-		}}
+		var e node.EndpointsBlock
+		fakestun.Fake.Endpoints(&e, fake.Address{AddrPort: first.Sockets[origin]})
+		fakestun.Second.Endpoints(&e, fake.Address{AddrPort: second.Sockets[origin]})
+		return e.Network
 	}, first
 }
 
@@ -211,7 +212,7 @@ func TestAWatchedReadAsksEachSTUNServer(t *testing.T) {
 			}
 			var want []netmodel.STUNAnswer
 			for i, m := range c.want {
-				want = append(want, netmodel.STUNAnswer{Server: e.STUN[i].String(), Mapped: m, Err: c.err})
+				want = append(want, netmodel.STUNAnswer{Server: e.STUN[2*i].String(), Mapped: m, Err: c.err})
 			}
 			if !f.Watched || !reflect.DeepEqual(f.STUN, want) {
 				t.Errorf("STUN answers %+v (watched %t), want %+v", f.STUN, f.Watched, want)
