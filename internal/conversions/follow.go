@@ -9,11 +9,13 @@ import (
 )
 
 // Report is imports' word on a conversion Import: placed as File, or ended,
-// Declined when the Admin declined it.
+// Declined when the Admin declined it and RootChanged when its Work moved
+// to another root.
 type Report struct {
-	Placed   bool
-	File     files.ID
-	Declined bool
+	Placed      bool
+	File        files.ID
+	Declined    bool
+	RootChanged bool
 }
 
 // Followed is what Follow changed, published after its Write commits.
@@ -23,7 +25,8 @@ type Followed struct {
 }
 
 // Follow takes a landing Conversion to done or canceled in imports' Write.
-// An Import the Admin declined also declines the pair.
+// An Import the Admin declined also declines the pair, and one whose Work
+// moved roots queues it again.
 func (c *Conversions) Follow(ctx context.Context, tx *storage.Tx[storage.Library], id ID, r Report) (Followed, error) {
 	ev := Event{On: Ended, Why: ImportEnded}
 	switch {
@@ -31,6 +34,8 @@ func (c *Conversions) Follow(ctx context.Context, tx *storage.Tx[storage.Library
 		ev = Event{On: Landed, File: r.File}
 	case r.Declined:
 		ev.Why = ImportDeclined
+	case r.RootChanged:
+		ev = Event{On: Rerooted}
 	}
 	if err := c.advance(ctx, tx, id, ev); err != nil {
 		return Followed{}, err

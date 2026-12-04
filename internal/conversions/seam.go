@@ -94,39 +94,93 @@ func (s Seam) Leaving(ctx context.Context, tx *storage.Tx[storage.Library], d fi
 	return err
 }
 
-// Changed starts again from a source whose bytes changed in place: its
-// unfinished Conversions cancel, its declines go, and its Work is
-// converged.
-func (s Seam) Changed(ctx context.Context, tx *storage.Tx[storage.Library], cs []files.PathChange) error {
-	q := db.New(tx)
-	now := s.Conversions().cfg.Clock()
-	for _, ch := range cs {
-		if ch.Kind != files.PathReplaced {
-			continue
-		}
-		ws, err := s.cancelSource(ctx, tx, ch.File)
+// Replaced repoints, in the swap's Write, each unfinished made-from
+// Conversion of from whose cell now sources to, its adjusted file.
+func (s Seam) Replaced(ctx context.Context, tx *storage.Tx[storage.Library], work works.WorkID, from, to files.ID) error {
+	c := s.Conversions()
+	sourced, err := c.cfg.Files.Sourced(ctx, tx, works.Only([]works.WorkID{work}))
+	if err != nil {
+		return fmt.Errorf("read the Work's made-from cells: %w", err)
+	}
+	raws, err := db.New(tx).ListOpenOfWorks(ctx, []works.WorkID{work})
+	if err != nil {
+		return fmt.Errorf("read the Work's Conversions: %w", err)
+	}
+	for _, raw := range raws {
+		r, err := rowOf(raw)
 		if err != nil {
 			return err
 		}
-		n, err := q.DeleteDeclinesOfSource(ctx, ch.File)
-		if err != nil {
-			return fmt.Errorf("clear the source's declines: %w", err)
+		if p, ok := r.pair(); r.Action != ActionMake || !ok || p.Source != from || !sourcesFrom(sourced[work], r, to) {
+			continue
 		}
-		if len(ws) == 0 && n > 0 {
-			f, err := files.PlayedOf(ctx, tx, ch.File)
+		if err := c.advance(ctx, tx, r.ID, Event{On: Repointed, To: to}); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// sourcesFrom is whether r's cell sources f.
+func sourcesFrom(cells []files.Sourced, r Row, f files.ID) bool {
+	return slices.ContainsFunc(cells, func(c files.Sourced) bool {
+		src, ok := c.Source()
+		return ok && src.ID == f && c.Target == *r.Target && c.Edition == r.Edition && slices.Contains(c.Items, r.Items[0])
+	})
+}
+
+// Changed starts again from a source whose bytes changed in place: its
+// unfinished Conversions cancel, its declines go, and its Work is
+// converged. A Move's switch to another root converges the Work too.
+func (s Seam) Changed(ctx context.Context, tx *storage.Tx[storage.Library], cs []files.PathChange) error {
+	q := db.New(tx)
+	var ws []works.WorkID
+	for _, ch := range cs {
+		switch {
+		case ch.Kind == files.PathReplaced:
+			of, err := s.replacedIn(ctx, tx, q, ch.File)
 			if err != nil {
-				return fmt.Errorf("read the source file: %w", err)
-			}
-			ws = []works.WorkID{f.WorkID}
-		}
-		for _, w := range ws {
-			if err := nudge(ctx, q, files.Ask{Work: w, Why: files.ArrivalChanged, Since: now}, BackfillID{}); err != nil {
 				return err
 			}
+			ws = append(ws, of...)
+		case ch.Kind == files.PathMoved && !ch.FromRoot.IsZero():
+			f, err := files.PlayedOf(ctx, tx, ch.File)
+			if err != nil {
+				return fmt.Errorf("read the moved file: %w", err)
+			}
+			ws = append(ws, f.WorkID)
+		}
+	}
+	slices.SortFunc(ws, func(a, b works.WorkID) int { return a.Compare(b.UUID) })
+	now := s.Conversions().cfg.Clock()
+	for _, w := range slices.Compact(ws) {
+		if err := nudge(ctx, q, files.Ask{Work: w, Why: files.ArrivalChanged, Since: now}, BackfillID{}); err != nil {
+			return err
 		}
 	}
 	s.Poke.Wake()
 	return nil
+}
+
+// replacedIn cancels src's unfinished Conversions and clears its
+// declines, answering the Works to converge.
+func (s Seam) replacedIn(ctx context.Context, tx *storage.Tx[storage.Library], q *db.Queries, src files.ID) ([]works.WorkID, error) {
+	ws, err := s.cancelSource(ctx, tx, src)
+	if err != nil {
+		return nil, err
+	}
+	n, err := q.DeleteDeclinesOfSource(ctx, src)
+	if err != nil {
+		return nil, fmt.Errorf("clear the source's declines: %w", err)
+	}
+	if len(ws) == 0 && n > 0 {
+		f, err := files.PlayedOf(ctx, tx, src)
+		if err != nil {
+			return nil, fmt.Errorf("read the source file: %w", err)
+		}
+		ws = []works.WorkID{f.WorkID}
+	}
+	return ws, nil
 }
 
 // cancelSource cancels every unfinished Conversion of src, answering

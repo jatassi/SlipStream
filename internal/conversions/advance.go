@@ -174,6 +174,7 @@ func writeOf(r Row) db.WriteConversionParams {
 		Exclude: jsonOf(nonNil(r.Exclude)), PausedBy: jsonOf(nonNil(r.PausedBy)),
 		StartedAt: stored(r.StartedAt), FinishedAt: stored(r.FinishedAt),
 		NodeID: value(r.Node), RootID: value(r.Root), PinNodeID: value(r.Pin), OutputFileID: value(r.Output),
+		SourceFileID: value(r.SourceFile),
 	}
 	if r.Failure != nil {
 		code, class := string(r.Failure.Code), string(r.Failure.Class)

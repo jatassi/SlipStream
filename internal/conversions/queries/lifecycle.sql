@@ -4,7 +4,7 @@ UPDATE conversions_conversion SET
     attempt = @attempt, budget_from = @budget_from, lane = @lane, position = @position, version = @version,
     paused_by = @paused_by, failure_code = @failure_code, failure_class = @failure_class,
     failure_detail = @failure_detail, cancel_why = @cancel_why, started_at = @started_at,
-    finished_at = @finished_at, output_file_id = @output_file_id
+    finished_at = @finished_at, output_file_id = @output_file_id, source_file_id = @source_file_id
 WHERE id = @id;
 
 -- name: HeadOfLane :one

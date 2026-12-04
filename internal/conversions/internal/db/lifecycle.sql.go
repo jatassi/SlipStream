@@ -479,8 +479,8 @@ UPDATE conversions_conversion SET
     attempt = ?6, budget_from = ?7, lane = ?8, position = ?9, version = ?10,
     paused_by = ?11, failure_code = ?12, failure_class = ?13,
     failure_detail = ?14, cancel_why = ?15, started_at = ?16,
-    finished_at = ?17, output_file_id = ?18
-WHERE id = ?19
+    finished_at = ?17, output_file_id = ?18, source_file_id = ?19
+WHERE id = ?20
 `
 
 type WriteConversionParams struct {
@@ -502,6 +502,7 @@ type WriteConversionParams struct {
 	StartedAt     storage.Time
 	FinishedAt    storage.Time
 	OutputFileID  files.ID
+	SourceFileID  files.ID
 	ID            ConversionID
 }
 
@@ -525,6 +526,7 @@ func (q *Queries) WriteConversion(ctx context.Context, arg WriteConversionParams
 		arg.StartedAt,
 		arg.FinishedAt,
 		arg.OutputFileID,
+		arg.SourceFileID,
 		arg.ID,
 	)
 	return err

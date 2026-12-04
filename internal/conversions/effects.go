@@ -356,13 +356,49 @@ func (m *move) endImport(ctx context.Context) error {
 // retried queues a failed Conversion at the head of its lane, with a
 // budget counted from its next attempt.
 func retried(ctx context.Context, m *move) error {
+	m.row.BudgetFrom = m.row.Attempt + 1
+	m.row.Pin, m.row.Exclude, m.row.Failure, m.row.Node = nil, nil, nil, nil
+	return m.toHead(ctx)
+}
+
+func (m *move) toHead(ctx context.Context) error {
 	head, err := m.q.HeadOfLane(ctx, string(m.row.Lane))
 	if err != nil {
 		return err
 	}
 	m.row.Position = order.Before(order.Key(head))
-	m.row.BudgetFrom = m.row.Attempt + 1
-	m.row.Pin, m.row.Exclude, m.row.Failure, m.row.Node = nil, nil, nil, nil
+	return nil
+}
+
+// requeue takes a Conversion off its Node to the head of its lane, its
+// attempt put back.
+func requeue(ctx context.Context, m *move) error {
+	if err := m.closeAttempt(ctx, AttemptPutBack, "", "", ""); err != nil {
+		return err
+	}
+	m.row.PausedBy = nil
+	if err := m.leaveNode(ctx); err != nil {
+		return err
+	}
+	return m.toHead(ctx)
+}
+
+// repointedTo keeps a queued, checking or landing Conversion's stage and
+// queues a placed one again. A Conversion that already reads the file
+// changes nothing.
+func repointedTo(_ context.Context, m *move) (Stage, error) {
+	if m.row.SourceFile != nil && *m.row.SourceFile == m.ev.To {
+		return "", nil
+	}
+	if slices.Contains(placedStages, m.row.Stage) {
+		return StageQueued, nil
+	}
+	return m.row.Stage, nil
+}
+
+func repoint(_ context.Context, m *move) error {
+	to := m.ev.To
+	m.row.SourceFile, m.src = &to, nil
 	return nil
 }
 

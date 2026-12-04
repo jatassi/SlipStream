@@ -137,6 +137,8 @@ type tab struct {
 	progress map[ID]RunProgress
 	levels   map[works.ItemID]works.LevelID
 	head     ID
+	// plays is the sessions playing each checking adjustment's original.
+	plays map[ID]int
 }
 
 func (c *Conversions) tab(ctx context.Context, r storage.Reader[storage.Library]) (*tab, error) {
@@ -164,6 +166,9 @@ func (c *Conversions) tab(ctx context.Context, r storage.Reader[storage.Library]
 		}
 		t.failed = append(t.failed, row)
 	}
+	if t.plays, err = c.plays(ctx, r, s); err != nil {
+		return nil, err
+	}
 	for _, n := range s.Nodes {
 		lengths := s.lengthsOn(n.ID)
 		if len(lengths) == 0 {
@@ -175,6 +180,23 @@ func (c *Conversions) tab(ctx context.Context, r storage.Reader[storage.Library]
 		}
 	}
 	return t, nil
+}
+
+// plays is the sessions playing the original of each of s's checking
+// adjustments, which waits for them to end.
+func (c *Conversions) plays(ctx context.Context, r storage.Reader[storage.Library], s *snap) (map[ID]int, error) {
+	out := map[ID]int{}
+	for id, row := range s.rows {
+		if row.Stage != StageChecking || row.Action != ActionAdjust || row.SourceFile == nil {
+			continue
+		}
+		b, err := c.cfg.Busy(ctx, r, *row.SourceFile)
+		if err != nil {
+			return nil, fmt.Errorf("read what uses the original: %w", err)
+		}
+		out[id] = b.Plays
+	}
+	return out, nil
 }
 
 // rows is every unfinished row: the failed newest first, then the queue
@@ -196,6 +218,9 @@ func (t *tab) listRow(r Row) ListRow {
 	if p, ok := t.progress[r.ID]; ok {
 		live := liveRow(r.ID, p, t.s.Jobs[t.s.at[r.ID]].Length)
 		out.Progress = &live
+	}
+	if n := t.plays[r.ID]; n > 0 {
+		out.Wait = &Wait{Code: WaitPlaying, Plays: n}
 	}
 	p, ok := t.f[r.ID.UUID]
 	if !ok {
