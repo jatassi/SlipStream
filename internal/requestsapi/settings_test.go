@@ -3,6 +3,7 @@ package requestsapi_test
 import (
 	"encoding/json"
 	"net/http"
+	"slices"
 	"testing"
 	"testing/synctest"
 
@@ -182,6 +183,13 @@ func TestMemberRequestSettings(t *testing.T) {
 		}
 		for _, c := range cases {
 			c.check(t, w.Call(t, ada, c.method, path, c.body))
+		}
+		adaHeard, samHeard := len(w.Events(t, ada)), len(w.Events(t, sam))
+		if a := w.Call(t, ada, http.MethodPut, path, map[string]any{"autoApprove": false}); a.Status != http.StatusOK {
+			t.Fatalf("saving Sam's settings = %d %s", a.Status, a.Body)
+		}
+		if !slices.Contains(w.Events(t, ada)[adaHeard:], "requests.changed") || !slices.Contains(w.Events(t, sam)[samHeard:], "requests.my-changed") {
+			t.Errorf("after a save Ada heard %v and Sam %v, want requests.changed and requests.my-changed", w.Events(t, ada)[adaHeard:], w.Events(t, sam)[samHeard:])
 		}
 		refusals := []struct {
 			name, account, code string
