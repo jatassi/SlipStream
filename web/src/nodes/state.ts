@@ -12,7 +12,7 @@ export type NodeState = "online" | Away | "restarting";
 /** A Node's lamp is a signal colour, or the Work's glow while it restarts. */
 export type Lamp = Signal | "live";
 
-/** Every Node state's word, its lamp and, for a technical state, its definition (WRITING.md rule 15). */
+/** Every Node state's word, its lamp and, for a technical state, its definition. */
 export const nodeStates = {
   online: { word: "Online", lamp: "ok" },
   reconnecting: {

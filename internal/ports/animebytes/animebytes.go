@@ -238,7 +238,7 @@ var (
 	booksComics = []newznab.Category{newznab.BooksComics}
 )
 
-// SlipStream: the messages are SlipStream's own, per WRITING.md. Prowlarr
+// SlipStream: the messages are SlipStream's own. Prowlarr
 // reads no refusal from AnimeBytes; a 401 is a key it refused, which
 // SlipStream names account_refused. Year and Description are gone, since a
 // SlipStream Release has neither.

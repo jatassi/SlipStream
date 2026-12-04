@@ -15,7 +15,7 @@ import (
 	"github.com/jatassi/slipstream/internal/prowlarr/datetimeutil"
 )
 
-// SlipStream: the messages are SlipStream's own, per WRITING.md. A 401
+// SlipStream: the messages are SlipStream's own. A 401
 // is the Basic credential the site refused, which SlipStream names
 // account_refused with FileList's own words.
 func parseResponse(ix *indexer, indexerResponse *port.IndexerResponse) ([]port.TorrentInfo, error) {

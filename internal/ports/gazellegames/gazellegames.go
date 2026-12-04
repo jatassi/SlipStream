@@ -195,7 +195,7 @@ var Port = port.Define(port.Entry{
 
 type indexer = port.Indexer[gazelleGamesSettings]
 
-// SlipStream: the message is SlipStream's own, per WRITING.md, and the
+// SlipStream: the message is SlipStream's own, and the
 // passkey reaches the parser as ix.Derived["passkey"].
 func fetchPasskey(ix *indexer) (map[string]string, error) {
 	request := port.Get(ix.URL("api.php")).
@@ -281,7 +281,7 @@ func isAllDigits(s string) bool {
 
 var yearRegex = regexp.MustCompile(`(?:^|[^\p{L}\p{Mn}\p{Nd}\p{Pc}])(?:19|20|21)\p{Nd}{2}(?:[^\p{L}\p{Mn}\p{Nd}\p{Pc}]|$)`)
 
-// SlipStream: the messages are SlipStream's own, per WRITING.md. Prowlarr
+// SlipStream: the messages are SlipStream's own. Prowlarr
 // reads no refusal from a search; a 401 is a key GazelleGames refused,
 // which SlipStream names account_refused.
 func parseResponse(ix *indexer, indexerResponse *port.IndexerResponse) ([]port.TorrentInfo, error) {

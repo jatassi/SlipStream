@@ -119,7 +119,7 @@ func TestEndpointLiterals(t *testing.T) {
 }
 
 func TestCopyWords(t *testing.T) {
-	const rewrite = " is banned in user-facing strings. Rewrite it per WRITING.md"
+	const rewrite = " is banned in user-facing strings. Rewrite it in plain words"
 	repo := fixtureRepo(t, "copy-words")
 	copyWebLint(t, repo, "copy-words.json")
 	assertFindings(t, check(t, "copy-words", repo), []string{
@@ -162,7 +162,7 @@ func copyWebLint(t *testing.T, repo *lint.Repo, name string) {
 
 func TestHouseWords(t *testing.T) {
 	const (
-		word     = " is a glossary word. Say what it means for the reader, per WRITING.md rule 10"
+		word     = " is a glossary word. Say what it means for the reader"
 		baseline = "web/lint/house-words-baseline.json"
 	)
 	repo := fixtureRepo(t, "house-words")
@@ -182,7 +182,7 @@ func TestHouseWords(t *testing.T) {
 }
 
 func TestHouseWordsCountsEveryMatchWithTheBaselineOff(t *testing.T) {
-	const word = " is a glossary word. Say what it means for the reader, per WRITING.md rule 10"
+	const word = " is a glossary word. Say what it means for the reader"
 	t.Setenv("HOUSE_WORDS_BASELINE", "off")
 	repo := fixtureRepo(t, "house-words")
 	copyWebLint(t, repo, "house-words.json")
@@ -215,7 +215,7 @@ func TestProblemTitle(t *testing.T) {
 func TestProblemDetailFromError(t *testing.T) {
 	const (
 		baseline = "web/lint/problem-detail-baseline.json"
-		detail   = " [problem-detail-from-error] a problem detail is a sentence for a person. Log the error and write the detail, per WRITING.md rule 17. " + baseline + " allows 1 here and the file has 4"
+		detail   = " [problem-detail-from-error] a problem detail is a sentence for a person. Log the error and write the detail. " + baseline + " allows 1 here and the file has 4"
 	)
 	assertFindings(t, check(t, "problem-detail-from-error", fixtureRepo(t, "problem-detail-from-error")), []string{
 		"internal/rootsapi/rootsapi.go:1: [problem-detail-from-error] " + baseline + " allows 1 details built from an error here and the file has 0. Remove it",

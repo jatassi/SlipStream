@@ -35,17 +35,17 @@ func version(t *testing.T, s string) tc.Version {
 	return v
 }
 
-// machineWritten matches what WRITING.md keeps out of a message: courtesy
+// machineWritten matches what the copy lints keep out of a message: courtesy
 // words, dashes and semicolons joining clauses, and a clause spliced on
 // with ", so".
 var machineWritten = regexp.MustCompile(`(?i)\bplease\b|\bsorry\b|[;—–]|, so\b|\binvalid\b`)
 
 // readsAsWritten fails unless s is whole sentences that say what happened
-// and then what to do, with none of WRITING.md's machine-written patterns.
+// and then what to do, with none of the machine-written patterns.
 func readsAsWritten(t *testing.T, what, s string) {
 	t.Helper()
 	if !strings.HasSuffix(s, ".") || strings.Count(s, ". ") < 1 || machineWritten.MatchString(s) {
-		t.Errorf("%s reads %q, want what happened, then what to do, in sentences WRITING.md allows", what, s)
+		t.Errorf("%s reads %q, want what happened, then what to do, in plain sentences", what, s)
 	}
 }
 
@@ -86,7 +86,7 @@ func TestEveryWarningAndRefusalHasASentence(t *testing.T) {
 	} {
 		got := dc.Refused(&dc.RefusedError{Field: c.field, Err: c.err}, tc.Deluge)
 		if !strings.HasSuffix(got, ".") || machineWritten.MatchString(got) || got[0] < 'A' || got[0] > 'Z' {
-			t.Errorf("refusing %s with %v reads %q, want a sentence WRITING.md allows", c.field, c.err, got)
+			t.Errorf("refusing %s with %v reads %q, want a plain sentence", c.field, c.err, got)
 		}
 	}
 	for _, got := range []string{

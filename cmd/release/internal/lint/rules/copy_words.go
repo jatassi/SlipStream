@@ -112,7 +112,7 @@ func checkCopyWords(repo *lint.Repo) ([]lint.Finding, error) {
 					findings = append(findings, lint.Finding{
 						Path:    f.Path,
 						Line:    repo.Fset.Position(lit.pos).Line,
-						Message: fmt.Sprintf("%q is banned in user-facing strings. Rewrite it per WRITING.md", w.Name),
+						Message: fmt.Sprintf("%q is banned in user-facing strings. Rewrite it in plain words", w.Name),
 					})
 				}
 			}

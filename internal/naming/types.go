@@ -44,7 +44,7 @@ type Token struct {
 	// token's is its Scope's.
 	Group   Group
 	Example string
-	// About is one sentence for the token builder, written to WRITING.md.
+	// About is one sentence for the token builder.
 	About string
 }
 
@@ -646,7 +646,7 @@ type Problem struct {
 	// "file.<variant>", "colonCustom" or another setting after
 	// "<type>.naming.".
 	Key string
-	// Sentence says what is wrong and then what passes, to WRITING.md.
+	// Sentence says what is wrong and then what passes.
 	Sentence string
 }
 

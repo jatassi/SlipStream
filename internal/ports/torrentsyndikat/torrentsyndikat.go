@@ -143,7 +143,7 @@ func getBasicSearchRequests(ix *indexer, searchCriteria port.SearchCriteria) (po
 	return port.One(getPagedRequests(ix, searchCriteria.SanitizedSearchTerm(), searchCriteria.Categories, ""))
 }
 
-// SlipStream: the messages are SlipStream's own, per WRITING.md. A 401 is
+// SlipStream: the messages are SlipStream's own. A 401 is
 // a key the site refused, which SlipStream names account_refused. The
 // poster and the description Prowlarr builds from the title, year,
 // product, genres, tags and release type are gone, because a Release

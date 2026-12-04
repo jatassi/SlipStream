@@ -17,7 +17,7 @@ import (
 func init() {
 	lint.Register(lint.Rule{
 		Name:  "house-words",
-		Doc:   "string literals and doc tags in product code use none of the glossary words WRITING.md rules 10 and 11 keep out of copy, beyond the counts web/lint/house-words-baseline.json still allows",
+		Doc:   "string literals and doc tags in product code use none of the glossary words that GLOSSARY.md's _In UI_ lines keep out of copy, beyond the counts web/lint/house-words-baseline.json still allows",
 		Check: checkHouseWords,
 	})
 }
@@ -151,7 +151,7 @@ func isKey(s string) bool {
 }
 
 func houseWordMessage(name string) string {
-	return fmt.Sprintf("%q is a glossary word. Say what it means for the reader, per WRITING.md rule 10", name)
+	return fmt.Sprintf("%q is a glossary word. Say what it means for the reader", name)
 }
 
 // againstBaseline reports the matches at lines once they outnumber what the

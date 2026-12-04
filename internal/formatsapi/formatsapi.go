@@ -431,6 +431,6 @@ func kindWords(e *formats.KindError) string {
 }
 
 // quoted is text a person typed, such as a name or a pattern, in the
-// straight quotes WRITING.md sets and exactly as typed. %q would escape
+// straight quotes copy-words requires and exactly as typed. %q would escape
 // each backslash in a pattern.
 func quoted(s string) string { return `"` + s + `"` }

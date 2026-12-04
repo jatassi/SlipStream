@@ -18,7 +18,7 @@ import (
 
 var halfLeechMediums = []int{int(hdBitsMediumBluray), int(hdBitsMediumRemux), int(hdBitsMediumCapture)}
 
-// SlipStream: the messages are SlipStream's own, per WRITING.md. A failed
+// SlipStream: the messages are SlipStream's own. A failed
 // or missing authentication is a key the site refused, which SlipStream
 // names account_refused with HDBits' own words.
 func parseResponse(ix *indexer, indexerResponse *port.IndexerResponse) ([]port.TorrentInfo, error) {

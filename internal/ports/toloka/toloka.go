@@ -469,7 +469,7 @@ func MoveFirstTagsToEndOfReleaseTitle(input string) string {
 
 type TolokaSettings struct {
 	port.UserPass
-	// SlipStream: labels and help reworded per WRITING.md.
+	// SlipStream: labels and help reworded for the copy lints.
 	FreeleechOnly        bool `port:"freeleechOnly" label:"Freeleech only" help:"Search only freeleech releases."`
 	StripCyrillicLetters bool `port:"stripCyrillicLetters" label:"Strip Cyrillic letters" default:"true" help:"Remove Cyrillic letters from each release title."`
 }

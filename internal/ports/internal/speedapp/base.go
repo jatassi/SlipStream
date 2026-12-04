@@ -169,7 +169,7 @@ func (g speedAppRequestGenerator) getPagedRequests(ix *port.Indexer[Settings], t
 
 type speedAppParser struct{ minimumSeedTime int64 }
 
-// SlipStream: the messages are SlipStream's own, per WRITING.md.
+// SlipStream: the messages are SlipStream's own.
 func (p speedAppParser) parseResponse(ix *port.Indexer[Settings], indexerResponse *port.IndexerResponse) ([]port.TorrentInfo, error) {
 	if indexerResponse.StatusCode != http.StatusOK {
 		return nil, port.IndexerError("the Indexer responded with status %d", indexerResponse.StatusCode)

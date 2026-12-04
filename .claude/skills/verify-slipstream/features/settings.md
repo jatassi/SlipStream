@@ -1,6 +1,6 @@
 # Settings: its groups, Address, Email, Sign-in, Requests and Library scan
 
-Settings holds the Controller-wide settings an Admin tunes, with its sections in groups ([docs/settings-groups.md](../../../../docs/settings-groups.md)). Address is the origin every link is built on, refusing an IP address and warning about plain HTTP. Email is the one SMTP server every SlipStream email goes through, from the Node that holds Notifying, with a write-only password and Send a test email. Sign-in holds every PIN limit and lifetime, each bounded by a floor and a ceiling. Library scan holds how often the scan runs, the share of a root's files gone that stops it, and how many files each Node reads media info from at once.
+Settings holds the Controller-wide settings an Admin tunes, with its sections in groups. Address is the origin every link is built on, refusing an IP address and warning about plain HTTP. Email is the one SMTP server every SlipStream email goes through, from the Node that holds Notifying, with a write-only password and Send a test email. Sign-in holds every PIN limit and lifetime, each bounded by a floor and a ceiling. Library scan holds how often the scan runs, the share of a root's files gone that stops it, and how many files each Node reads media info from at once.
 
 ## Sub-features
 

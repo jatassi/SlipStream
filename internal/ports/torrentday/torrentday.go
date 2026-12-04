@@ -166,7 +166,7 @@ func basicSearch(c *ix, q port.SearchCriteria) (port.Chain, error) {
 	return port.One(getPagedRequests(c, q.SearchTerm, q.Categories, ""))
 }
 
-// SlipStream: the messages are SlipStream's own, per WRITING.md.
+// SlipStream: the messages are SlipStream's own.
 func parseResponse(c *ix, r *port.IndexerResponse) ([]port.TorrentInfo, error) {
 	if r.HasHTTPRedirect {
 		if strings.Contains(strings.ToLower(r.RedirectURL), "/login.php") {

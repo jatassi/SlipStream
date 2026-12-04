@@ -251,7 +251,7 @@ func parseResponse(c *ix, r *port.IndexerResponse) ([]port.TorrentInfo, error) {
 
 		catIcon := row.QuerySelector(`td:nth-of-type(1) a[href^="?"]`)
 		if catIcon == nil {
-			// SlipStream: reworded per WRITING.md. The C# asks the Admin
+			// SlipStream: reworded for the copy lints. The C# asks the Admin
 			// to change the same setting.
 			return nil, port.IndexerError(`the IPTorrents setting "Torrents - Category column" isn't Icons, and SlipStream reads categories only from the icons`)
 		}
