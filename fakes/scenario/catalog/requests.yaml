@@ -1,30 +1,40 @@
 # yaml-language-server: $schema=../scenario.schema.json
 description: >-
-  One Node set up as the Controller, for S40 (Requests and approval) and
-  S41 (Member portal). Ada is the Admin, and fakes/smtp is the email
-  setting. Sam auto-approves up to 3 movies a week, Lin's Requests wait
-  for an Admin, and Noor's Signup link granted nothing, so the defaults
-  apply. The Controller reaches Living room Plex, shown to Members. Sam
+  One Node set up as the Controller, for S40 (Requests and approval), S41
+  (Member portal) and S42 (Portal inbox and Member notifications). Ada is
+  the Admin, and fakes/smtp is the email setting. Sam auto-approves up to 3
+  movies a week and owns a Discord connection at notify-sink. Lin's Requests
+  wait for an Admin, and her Email has Approved off. Noor's Signup link
+  granted nothing, so the defaults apply, and her Email is off. Kim is an
+  Admin who also uses the portal, with a Webhook to
+  http://192.168.1.20:8123/hook, a private address. Rae is turned off once
+  the Requests are made. Ready to watch waits 10 minutes. The Controller
+  reaches Living room Plex, shown to Members, and lists its libraries again
+  a minute after each listing, so Open in finds a Work that just landed. Sam
   signed in to Plex and accepted his share, and plex.tv also holds jo-plex,
   an account no Member has signed in with. fake-tvdb lists The Lantern
   Keepers, running, with two specials and a third season out in 2099, and
-  Harbor Nights, ended. fake-tmdb lists The Quiet Orchard, The Salt Road
-  and Pine Hollow, released, Meadowlark, released with only rar-part
-  Releases, so each Grab fails no_video_file until the third stops the
-  cell, Long Division, out on 2099-01-01, Starfall, out on 2099-03-14, and
-  The Paper Kite, with no release date. Every Work has a recorded poster of
-  a real film or series, so the poster's title differs from the Work's.
-  Harbor Lights is in the library from its first scan with a 480p file,
-  which no Target of the default Profile wants, so it is Kept. Fixture
-  Site lists 1080p WEB-DLs of the released movies and an episode of every
-  aired episode of both series but the specials. Once the library is
-  seeded, Lin requests seasons 1 and 2 of Harbor Nights with a note and
-  Long Division, Noor requests The Lantern Keepers and its new episodes
-  and The Salt Road, all four Pending, and Sam requests The Quiet Orchard,
-  which lands, and Meadowlark, which reads Delayed once its third Grab
-  fails. Both are within his limit, so both are approved. Nobody requests
-  Pine Hollow, Starfall or The Paper Kite. Backlog search and RSS sync are
-  off, so only Requests and the Admin search.
+  Harbor Nights, ended. fake-tmdb lists The Quiet Orchard, The Salt Road and
+  Pine Hollow, released, Meadowlark, released with only rar-part Releases,
+  so each Grab fails no_video_file until the third stops the cell, Long
+  Division, out on 2099-01-01, Starfall, out on 2099-03-14, and The Paper
+  Kite, with no release date. Every Work has a recorded poster of a real
+  film or series, so the poster's title differs from the Work's. Harbor
+  Lights is in the library from its first scan with a 480p file, which no
+  Target of the default Profile wants, so it is Kept. Fixture Site lists
+  1080p WEB-DLs of the released movies, an episode of every aired episode of
+  both series and a pack of The Lantern Keepers' specials, whose seeders
+  stall until the specials-held fault is cleared. Once the library is
+  seeded, Lin requests seasons 1 and 2 of Harbor Nights with a note and Long
+  Division, Noor requests season 3 of The Lantern Keepers and its new
+  episodes and The Salt Road, all four Pending, and Sam requests The Quiet
+  Orchard, which lands, Meadowlark, which reads Delayed once its third Grab
+  fails, and the specials and seasons 1 and 2 of The Lantern Keepers, whose
+  seasons land inside the wait while the specials are held, so one notice
+  names both. Sam's three are within his limits, so all are approved. Lin
+  follows all three, and Rae follows The Quiet Orchard. Nobody requests Pine
+  Hollow, Starfall or The Paper Kite. Backlog search and RSS sync are off,
+  so only Requests and the Admin search.
 seed: requests
 mail: true
 admin:
@@ -39,13 +49,27 @@ members:
     plex: {username: sam-plex, email: sam@example.test}
     access:
       - {server: Living room Plex, state: active}
+    connections:
+      - {provider: discord}
   - email: lin@example.test
     display_name: Lin Park
     pin: "9753"
     requests: {auto_approve: false}
+    email_switches: [request_denied, request_ready, request_deleted, request_passed_on]
   - email: noor@example.test
     display_name: Noor Haddad
     pin: "8642"
+    email_switches: []
+  - email: kim@example.test
+    display_name: Kim Sato
+    pin: "4826"
+    admin: true
+    connections:
+      - {provider: webhook, host: "http://192.168.1.20:8123/hook"}
+  - email: rae@example.test
+    display_name: Rae Collins
+    pin: "3179"
+    disabled: true
 plex_accounts:
   - {username: jo-plex, email: jo@example.test}
 nodes:
@@ -58,6 +82,10 @@ nodes:
 timings:
   node:
     stop_deadline: 15s
+  media_servers:
+    index_age: 1m
+request_settings:
+  ready_wait: 10m
 tvdb:
   series:
     - id: 1001
@@ -201,6 +229,12 @@ releases:
     seeders: 26
     seeded: true
     advertised_size: 8.4GiB
+  - name: The.Lantern.Keepers.S00.1080p.WEB-DL.H264-FKW
+    tvdb: {series: 1001, season: 0}
+    video: {width: 1920, height: 1080, seconds: 6}
+    seeders: 9
+    seeded: true
+    advertised_size: 3.6GiB
   - name: The.Lantern.Keepers.S01E01.1080p.WEB-DL.H264-FKW
     tvdb: {series: 1001, season: 1, episode: 1}
     video: {width: 1920, height: 1080, seconds: 6}
@@ -245,6 +279,8 @@ releases:
     advertised_size: 4.0GiB
 tracker:
   interval: 5s
+faults:
+  - {id: specials-held, target: seeders/The.Lantern.Keepers.S00.1080p.WEB-DL.H264-FKW, fault: stall}
 library:
   storage_levels: {warn_below: 0B, error_below: 0B}
   roots: [{content_type: movie, folder: movies}, {content_type: series, folder: tv}]
@@ -264,7 +300,7 @@ requests:
   - by: noor@example.test
     content_type: series
     key: "1001"
-    levels: ["1001001", "1001002"]
+    levels: ["1001003"]
     future: true
   - by: lin@example.test
     content_type: movie
@@ -275,6 +311,13 @@ requests:
   - by: sam@example.test
     content_type: movie
     key: "9000001"
+    followers: [lin@example.test, rae@example.test]
   - by: sam@example.test
     content_type: movie
     key: "9000006"
+    followers: [lin@example.test]
+  - by: sam@example.test
+    content_type: series
+    key: "1001"
+    levels: ["1001000", "1001001", "1001002"]
+    followers: [lin@example.test]

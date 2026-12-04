@@ -988,3 +988,64 @@ func AddNotificationConnection(ctx context.Context, c *http.Client, baseURL, api
 		header: apiKeyHeader(apiKey), body: nc, want: http.StatusCreated,
 	}, nil)
 }
+
+// Disable turns the Account id off.
+func Disable(ctx context.Context, c *http.Client, baseURL, apiKey, id string) error {
+	var account struct{}
+	return call(ctx, c, request{
+		what: "turn Account " + id + " off", method: http.MethodPatch, url: baseURL + "/api/v1/accounts/" + id,
+		header: apiKeyHeader(apiKey), body: struct {
+			Disabled bool `json:"disabled"`
+		}{true}, want: http.StatusOK,
+	}, &account)
+}
+
+// SetRequestSettings saves the Requests settings values, by key.
+func SetRequestSettings(ctx context.Context, c *http.Client, baseURL, apiKey string, values map[string]any) error {
+	var settings struct{}
+	return call(ctx, c, request{
+		what: "save the Requests settings", method: http.MethodPut, url: baseURL + "/api/v1/requests/settings",
+		header: apiKeyHeader(apiKey), body: struct {
+			Values map[string]any `json:"values"`
+		}{values}, want: http.StatusOK,
+	}, &settings)
+}
+
+// Follow follows the Request id as the Member signed in with session.
+func Follow(ctx context.Context, c *http.Client, baseURL string, session *http.Cookie, id string) error {
+	return call(ctx, c, request{
+		what: "follow Request " + id, method: http.MethodPut, url: baseURL + "/api/v1/account/requests/" + id + "/following",
+		header: http.Header{"Cookie": {session.String()}}, want: http.StatusNoContent,
+	}, nil)
+}
+
+// EditMyEmail turns on the switches of the built-in Email of the Member
+// signed in with session, and turns off the rest.
+func EditMyEmail(ctx context.Context, c *http.Client, baseURL string, session *http.Cookie, switches []string) error {
+	var email struct{}
+	return call(ctx, c, request{
+		what: "set the Member's Email switches", method: http.MethodPatch, url: baseURL + "/api/v1/account/notifications/email",
+		header: http.Header{"Cookie": {session.String()}}, body: struct {
+			Events []string `json:"events"`
+		}{switches}, want: http.StatusOK,
+	}, &email)
+}
+
+// MyConnection is a notification connection as a Member adds it, on with
+// the switches that start on.
+type MyConnection struct {
+	Name     string            `json:"name"`
+	Provider string            `json:"provider"`
+	On       bool              `json:"on"`
+	Values   map[string]any    `json:"values,omitempty"`
+	Secrets  map[string]string `json:"secrets,omitempty"`
+}
+
+// AddMyConnection adds nc as the Member signed in with session.
+func AddMyConnection(ctx context.Context, c *http.Client, baseURL string, session *http.Cookie, nc MyConnection) error {
+	var made struct{}
+	return call(ctx, c, request{
+		what: "add the Member's notification connection " + nc.Name, method: http.MethodPost, url: baseURL + "/api/v1/account/notifications/connections",
+		header: http.Header{"Cookie": {session.String()}}, body: nc, want: http.StatusCreated,
+	}, &made)
+}

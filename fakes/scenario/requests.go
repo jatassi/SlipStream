@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 )
 
 // MemberRequests is a Member's request settings, which the Member's Signup
@@ -27,7 +28,18 @@ type Request struct {
 	Items       []string `jsonschema:"uniqueItems=true"                    yaml:"items,omitempty"`
 	Future      bool     `yaml:"future,omitempty"`
 	Note        string   `jsonschema:"maxLength=200"                       yaml:"note,omitempty"`
+	// Followers are the Members who follow the Request once it is made.
+	Followers []string `jsonschema:"uniqueItems=true" yaml:"followers,omitempty"`
 }
+
+// RequestSettings are the Admin's Requests settings the world saves before
+// the Requests are made.
+type RequestSettings struct {
+	// ReadyWait is requests.readyWait, in whole minutes.
+	ReadyWait time.Duration `jsonschema:"required" yaml:"ready_wait"`
+}
+
+const longestReadyWait = 24 * time.Hour
 
 const maxWeekly = 100
 
@@ -60,6 +72,24 @@ func (s Scenario) checkRequests(add func(format string, args ...any)) {
 		}
 		if !s.catalogHas(r.ContentType, r.Key) {
 			add("%s asks for %s %s, which the catalog doesn't list", what, r.ContentType, r.Key)
+		}
+		for j, f := range r.Followers {
+			switch {
+			case strings.EqualFold(f, r.By):
+				add("%s is followed by %s, who made it", what, f)
+			case !slices.ContainsFunc(s.Members, func(m Member) bool { return strings.EqualFold(m.Email, f) }):
+				add("%s is followed by %s, who isn't a member", what, f)
+			case slices.ContainsFunc(r.Followers[:j], func(o string) bool { return strings.EqualFold(o, f) }):
+				add("%s lists follower %s twice", what, f)
+			}
+		}
+	}
+	if rs := s.RequestSettings; rs != nil {
+		if s.Library == nil {
+			add("request_settings is set, and no library seeds the Requests")
+		}
+		if rs.ReadyWait < 0 || rs.ReadyWait > longestReadyWait || rs.ReadyWait%time.Minute != 0 {
+			add("request_settings ready_wait is %s; it is whole minutes from 0 to %s", rs.ReadyWait, longestReadyWait)
 		}
 	}
 }
