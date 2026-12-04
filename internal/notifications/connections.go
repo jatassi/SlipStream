@@ -467,7 +467,9 @@ func jsonValue(v any) json.RawMessage {
 }
 
 func eventsColumn(events []entry.Kind) (string, error) {
-	b, err := json.Marshal(slices.Sorted(slices.Values(events)))
+	sorted := slices.Clone(events)
+	slices.Sort(sorted)
+	b, err := json.Marshal(sorted)
 	if err != nil {
 		return "", fmt.Errorf("encode a connection's events: %w", err)
 	}
