@@ -2,12 +2,15 @@ package mediaserversapi_test
 
 import (
 	"net/http"
+	"slices"
 	"strings"
 	"testing"
 	"testing/synctest"
 	"time"
 
+	"github.com/jatassi/slipstream/internal/files"
 	"github.com/jatassi/slipstream/internal/housekeeping"
+	"github.com/jatassi/slipstream/internal/mediaservers/mstest"
 	msv1 "github.com/jatassi/slipstream/internal/pb/slipstream/mediaserver/v1"
 	"github.com/jatassi/slipstream/internal/tasks"
 )
@@ -60,9 +63,45 @@ func TestThePruneMovesPlaysSinceAndDeletesInBatches(t *testing.T) {
 
 func prune(t *testing.T, w watched) {
 	t.Helper()
-	step := w.w.Moves().Housekeeping()
+	pruneOn(t, w.w)
+}
+
+func pruneOn(t *testing.T, w *mstest.World) {
+	t.Helper()
+	step := w.Moves().Housekeeping()
 	task := housekeeping.Task(housekeeping.Config{Steps: []housekeeping.Step{step}})
 	if err := task.Run(t.Context(), tasks.Unit{Key: step.Key}, &tasks.Progress{}); err != nil {
 		t.Fatal(err)
 	}
+}
+
+// TestThePruneDeletesOnlySentChangesPastTheirAge sends a change to Den,
+// lets eight days pass with seedbox stopped and sends another, then stops Den with a third
+// waiting: one Housekeeping run deletes only the change sent more than a
+// week ago.
+func TestThePruneDeletesOnlySentChangesPastTheirAge(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		s := newShelf(t, "")
+		ids := fileIDs{}
+		s.tell(t, at(t, files.PathAdded, ids.of("old"), "Old/Old.mkv"))
+		settle(5 * time.Minute)
+		s.w.Stop(s.w.Seedbox)
+		wait(8 * day)
+		s.w.Start(s.w.Seedbox)
+		s.tell(t, at(t, files.PathAdded, ids.of("new"), "New/New.mkv"))
+		settle(5 * time.Minute)
+		s.w.Down(t, host)
+		s.tell(t, at(t, files.PathAdded, ids.of("waiting"), "Waiting/Waiting.mkv"))
+		settle(time.Minute)
+
+		pruneOn(t, s.w)
+		var left []string
+		for _, c := range s.changes(t) {
+			left = append(left, c.Path+" "+c.State)
+		}
+		want := []string{"Waiting/Waiting.mkv due", "New/New.mkv sent"}
+		if !slices.Equal(left, want) {
+			t.Errorf("after the prune Den's changes are %q, want %q", left, want)
+		}
+	})
 }
