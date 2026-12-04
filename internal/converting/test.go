@@ -155,7 +155,7 @@ var stepRuns = map[encode.Step]struct {
 const trialOriginal release.Language = "en"
 
 // testStep adjusts the step's clip as a job would, checks the output
-// against the plan's Expect, and records the source's bytes per second.
+// against the plan's Expect, and records its real-time factor.
 // With no mkvmerge, adjust_dv7 fails before it runs.
 func (p *realProofs) testStep(ctx context.Context, step encode.Step) (Proved, error) {
 	sig, err := p.AdjustSignature(ctx)
@@ -198,7 +198,7 @@ func (p *realProofs) testStep(ctx context.Context, step encode.Step) (Proved, er
 	proved.Tries = []Try{{Pipeline: encode.PipelineCopy, Err: fault}}
 	if fault == "" {
 		proved.Passed, proved.Pipeline = true, encode.PipelineCopy
-		proved.Rate = float64(src.Size) / time.Since(start).Seconds()
+		proved.Speed = src.Length.Seconds() / time.Since(start).Seconds()
 	}
 	return proved, nil
 }

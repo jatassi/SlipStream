@@ -79,7 +79,7 @@ func TestAnAdjustTestRunProvesEachStepKey(t *testing.T) {
 
 // checkStepProof checks a step key's proof: signed with the adjust
 // signature, one copy try that failed with fault, and passed on copy with
-// a rate when fault is empty.
+// a speed when fault is empty.
 func checkStepProof(t *testing.T, p *realProofs, proved Proved, fault string) {
 	t.Helper()
 	sig, err := p.AdjustSignature(t.Context())
@@ -93,8 +93,8 @@ func checkStepProof(t *testing.T, p *realProofs, proved Proved, fault string) {
 		t.Fatalf("tries = %+v, want one copy try with error %q", proved.Tries, fault)
 	}
 	passed := fault == ""
-	if proved.Passed != passed || passed != (proved.Pipeline == encode.PipelineCopy) || passed != (proved.Rate > 0) {
-		t.Errorf("passed %t on %+v at %g bytes a second, want passed %t on copy with a rate", proved.Passed, proved.Pipeline, proved.Rate, passed)
+	if proved.Passed != passed || passed != (proved.Pipeline == encode.PipelineCopy) || passed != (proved.Speed > 0) {
+		t.Errorf("passed %t on %+v at %g times real time, want passed %t on copy with a speed", proved.Passed, proved.Pipeline, proved.Speed, passed)
 	}
 }
 
