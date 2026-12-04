@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useReducer, useRef, useState } from "react";
+import { useEffect, useMemo, useReducer, useState } from "react";
 
 import type { RequestsMade, RequestsMemberWork } from "../../api/gen/model";
 import type { IsoDay } from "../../format/days";
@@ -108,29 +108,7 @@ function Picking({
   );
 }
 
-/** True while the sheet's content runs on under its foot, so the foot needs a ground of its own. */
-function useOverFoot() {
-  const end = useRef<HTMLDivElement>(null);
-  const [over, setOver] = useState(false);
-  useEffect(() => {
-    const seen = new IntersectionObserver(([entry]) => {
-      setOver(entry?.isIntersecting === false);
-    });
-    if (end.current !== null) {
-      seen.observe(end.current);
-    }
-    return () => {
-      seen.disconnect();
-    };
-  }, []);
-  return { end, over };
-}
-
-/**
- * The sheet's foot, in reach of a thumb: the answer to a refused Request,
- * and the one action. It sits on the sheet, and takes a ground and a
- * hairline only while the content scrolls under it.
- */
+/** The sheet's foot, in reach of a thumb: the answer to a refused Request, and the one action. */
 function Foot({
   answer,
   openIn,
@@ -146,25 +124,19 @@ function Foot({
   facts: SheetFacts;
   onSubmit: () => void;
 }) {
-  const { end, over } = useOverFoot();
   return (
     <>
-      <div ref={end} aria-hidden="true" className="mt-auto" />
-      <div
-        className={`sticky bottom-0 flex flex-col gap-3 pt-2 pb-(--safe-bottom) ${over ? "bg-overlay shadow-[0_-1px_0_var(--line)]" : ""}`}
+      {answer !== null && <AnswerLine answer={answer} openIn={openIn} />}
+      <Button
+        look="primary"
+        busy={busy}
+        icon={sent ? "check" : undefined}
+        disabled={facts.empty || sent}
+        className="self-end phone:self-stretch"
+        onClick={onSubmit}
       >
-        {answer !== null && <AnswerLine answer={answer} openIn={openIn} />}
-        <Button
-          look="primary"
-          busy={busy}
-          icon={sent ? "check" : undefined}
-          disabled={facts.empty || sent}
-          className="self-end phone:self-stretch"
-          onClick={onSubmit}
-        >
-          {sent ? "Requested" : facts.submit}
-        </Button>
-      </div>
+        {sent ? "Requested" : facts.submit}
+      </Button>
     </>
   );
 }
@@ -196,6 +168,20 @@ export function RequestSheet({ work, open, onOpenChange, onMade }: RequestSheetP
       open={open}
       onOpenChange={onOpenChange}
       actions={<SheetCloseButton label="Close" />}
+      foot={
+        ctx.gate === "open" && (
+          <Foot
+            answer={answer}
+            openIn={work.openIn}
+            busy={busy}
+            sent={sent}
+            facts={facts}
+            onSubmit={() => {
+              void form.handleSubmit();
+            }}
+          />
+        )
+      }
     >
       <div className="flex flex-col gap-4">
         <LimitLine contentType={work.contentType} />
@@ -209,18 +195,6 @@ export function RequestSheet({ work, open, onOpenChange, onMade }: RequestSheetP
           <p className="text-body text-text">{closedWords[ctx.gate]}</p>
         )}
       </div>
-      {ctx.gate === "open" && (
-        <Foot
-          answer={answer}
-          openIn={work.openIn}
-          busy={busy}
-          sent={sent}
-          facts={facts}
-          onSubmit={() => {
-            void form.handleSubmit();
-          }}
-        />
-      )}
     </Sheet>
   );
 }
