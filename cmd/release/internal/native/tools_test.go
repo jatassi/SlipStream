@@ -118,7 +118,7 @@ func TestFetchToolExtractsEachArchiveKind(t *testing.T) {
 		{linuxTarget, "/dovi.tar.gz", gz, []string{"dovi_tool"}, map[string]string{"dovi_tool": "linux dovi_tool"}},
 	} {
 		p := PinnedTool{ToolArchive{"ffmpeg", tc.target.Name, base + tc.archive}, sha(tc.data)}
-		dir, err := FetchTool(context.Background(), cache, p, tc.target, Tool{Programs: tc.programs})
+		dir, err := FetchTool(context.Background(), cache, p, tc.target, tc.programs)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -142,82 +142,6 @@ func TestFetchToolExtractsEachArchiveKind(t *testing.T) {
 	}
 }
 
-func TestFetchToolPlacesAProgramAndItsExtraFilesFromInsideA7z(t *testing.T) {
-	archive, err := os.ReadFile(filepath.Join("testdata", "tool.7z"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	base := serveArchives(t, map[string][]byte{"/tool.7z": archive})
-	tool := Tool{
-		Name: "kit", Programs: []string{"tool"},
-		Program: map[string]string{windowsTarget.Name: "kit/bin/tool.exe"},
-		Extra:   map[string][]string{windowsTarget.Name: {"libs/core.dll"}},
-	}
-	p := PinnedTool{ToolArchive{"kit", windowsTarget.Name, base + "/tool.7z"}, sha(archive)}
-
-	dir, err := FetchTool(context.Background(), t.TempDir(), p, windowsTarget, tool)
-	if err != nil {
-		t.Fatal(err)
-	}
-	got := map[string]string{}
-	_ = filepath.WalkDir(dir, func(path string, d os.DirEntry, err error) error {
-		if err == nil && !d.IsDir() {
-			content, _ := os.ReadFile(path)
-			rel, _ := filepath.Rel(dir, path)
-			got[filepath.ToSlash(rel)] = string(content)
-		}
-		return nil
-	})
-	if want := map[string]string{"tool.exe": "windows tool", "libs/core.dll": "windows core"}; !maps.Equal(got, want) {
-		t.Fatalf("fetched tool holds %q, want %q", got, want)
-	}
-
-	tool.Extra[windowsTarget.Name] = []string{"libs/missing.dll"}
-	if _, err := FetchTool(context.Background(), t.TempDir(), p, windowsTarget, tool); err == nil || err.Error() != p.URL+" holds no kit/bin/libs/missing.dll" {
-		t.Fatalf("FetchTool of a missing extra file: %v", err)
-	}
-}
-
-func TestFormatOfReadsTheSuffix(t *testing.T) {
-	for url, want := range map[string]Format{
-		"https://example.test/a.tar.xz": FormatTarXZ,
-		"https://example.test/a.tar.gz": FormatTarGZ,
-		"https://example.test/a.zip":    FormatZip,
-		"https://example.test/a.7z":     Format7z,
-		"https://example.test/a.dmg":    FormatDMG,
-	} {
-		if got, err := FormatOf(url); err != nil || got != want {
-			t.Errorf("FormatOf(%s) = %q, %v; want %q", url, got, err, want)
-		}
-	}
-	if _, err := FormatOf("https://example.test/a.AppImage"); err == nil {
-		t.Error("FormatOf accepted an AppImage")
-	}
-}
-
-func TestParseInputsRefusesAToolThatNamesNoWayToEachTarget(t *testing.T) {
-	for _, tc := range []struct{ tool, want string }{
-		{`"archives": {"darwin-arm64": "https://example.test/m.dmg"}, "program": {"darwin-arm64": "m"}`,
-			"target linux-amd64 needs either an archive or a system package, not both or neither"},
-		{`"archives": {"linux-amd64": "https://example.test/m.tar.xz", "darwin-arm64": "https://example.test/m.dmg"}, "program": {"darwin-arm64": "m"}, "system": {"linux-amd64": "m"}`,
-			"target linux-amd64 needs either an archive or a system package, not both or neither"},
-		{`"archives": {"darwin-arm64": "https://example.test/m.dmg"}, "system": {"linux-amd64": "m"}`,
-			"the disk image for darwin-arm64 needs a program path"},
-		{`"archives": {"darwin-arm64": "https://example.test/m.tar.xz"}, "extra": {"linux-amd64": ["lib"]}, "system": {"linux-amd64": "m"}`,
-			"names files inside an archive for linux-amd64, which has none"},
-		{`"archives": {"darwin-arm64": "https://example.test/m.tar.xz"}, "extra": {"darwin-arm64": ["../lib"]}, "system": {"linux-amd64": "m"}`,
-			`"../lib" is not a path inside an archive`},
-		{`"archives": {"darwin-arm64": "https://example.test/m.AppImage"}, "system": {"linux-amd64": "m"}`,
-			"https://example.test/m.AppImage is neither a .tar.xz, a .tar.gz, a .zip, a .7z nor a .dmg archive"},
-	} {
-		entry := `{"name": "m", "version": "1", "license": "MIT", "source": "s", "programs": ["m"], ` + tc.tool + `}`
-		inputs := strings.Replace(fixtureInputs, `"tools": [`, `"tools": [`+entry+",", 1)
-		if _, err := ParseInputs([]byte(inputs)); err == nil || err.Error() != "native inputs: tool m: "+tc.want {
-			t.Errorf("ParseInputs of %s: %v, want %s", tc.tool, err, tc.want)
-		}
-	}
-}
-
 func TestFetchToolRefusesAWrongArchive(t *testing.T) {
 	archive := tarXZ(t, map[string]string{"ffmpeg": "ffmpeg"})
 	base := serveArchives(t, map[string][]byte{"/ffmpeg.tar.xz": archive})
@@ -234,7 +158,7 @@ func TestFetchToolRefusesAWrongArchive(t *testing.T) {
 		{PinnedTool{ToolArchive{"ffmpeg", "linux-amd64", url}, sha(archive)},
 			url + " holds no ffprobe at its root"},
 	} {
-		_, err := FetchTool(context.Background(), cache, tc.pinned, linuxTarget, Tool{Programs: []string{"ffmpeg", "ffprobe"}})
+		_, err := FetchTool(context.Background(), cache, tc.pinned, linuxTarget, []string{"ffmpeg", "ffprobe"})
 		if err == nil || err.Error() != tc.want {
 			t.Errorf("FetchTool err = %v, want %s", err, tc.want)
 		}
@@ -259,12 +183,11 @@ func TestPinToolsHashesEachArchive(t *testing.T) {
 	}
 }
 
-func TestToolArchivesListEveryToolForEveryTargetThatBundlesIt(t *testing.T) {
+func TestToolArchivesListEveryToolForEveryTarget(t *testing.T) {
 	in, _ := fixture(t)
 	want := []ToolArchive{
 		{"ffmpeg", "linux-amd64", "https://example.test/ffmpeg-linux.tar.xz"},
 		{"ffmpeg", "darwin-arm64", "https://example.test/ffmpeg-mac.tar.xz"},
-		{"mkvtoolnix", "darwin-arm64", "https://example.test/mkvtoolnix.dmg"},
 	}
 	if got := in.ToolArchives(); !slices.Equal(got, want) {
 		t.Fatalf("ToolArchives = %+v, want %+v", got, want)

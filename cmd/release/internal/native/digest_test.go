@@ -29,13 +29,7 @@ const fixtureInputs = `{
 	"tools": [
 		{"name": "ffmpeg", "version": "8.1", "license": "GPL-3.0-or-later", "source": "https://example.test/ffmpeg",
 		 "programs": ["ffmpeg", "ffprobe"],
-		 "archives": {"linux-amd64": "https://example.test/ffmpeg-linux.tar.xz", "darwin-arm64": "https://example.test/ffmpeg-mac.tar.xz"}},
-		{"name": "mkvtoolnix", "version": "104.0", "license": "GPL-2.0-or-later", "source": "https://example.test/mkvtoolnix",
-		 "programs": ["mkvmerge"],
-		 "archives": {"darwin-arm64": "https://example.test/mkvtoolnix.dmg"},
-		 "program": {"darwin-arm64": "MKVToolNix.app/Contents/MacOS/mkvmerge"},
-		 "extra": {"darwin-arm64": ["libs/libQt6Core.dylib"]},
-		 "system": {"linux-amd64": "mkvtoolnix"}}
+		 "archives": {"linux-amd64": "https://example.test/ffmpeg-linux.tar.xz", "darwin-arm64": "https://example.test/ffmpeg-mac.tar.xz"}}
 	]
 }`
 

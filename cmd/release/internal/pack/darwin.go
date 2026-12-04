@@ -82,18 +82,11 @@ func buildApp(ctx context.Context, in Input, stage string) ([]string, error) {
 		return nil, err
 	}
 	// codesign seals every other Mach-O in Contents/MacOS into the bundle's
-	// executable, so each must be signed before the bundle is, and a
-	// tool's libraries before the program that loads them.
-	var signed []string
-	for _, rel := range in.extras() {
-		signed = append(signed, filepath.FromSlash(rel))
-	}
+	// executable, so each must be signed before the bundle is.
 	for _, p := range in.programs() {
-		if p != install.Trampoline {
-			signed = append(signed, p)
+		if p == install.Trampoline {
+			continue
 		}
-	}
-	for _, p := range signed {
 		if err := in.run(ctx, stage, nil, "codesign", "--force", "--sign", "-", "--timestamp=none", filepath.Join(macOS, p)); err != nil {
 			return nil, err
 		}

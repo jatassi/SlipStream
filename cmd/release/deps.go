@@ -178,14 +178,11 @@ func fetchTarget(ctx context.Context, root, cacheRoot string, in native.Inputs, 
 		return nil, fmt.Errorf("%s pins no layer for %s", native.LockPath, t.Name)
 	}
 	for _, tool := range in.Tools {
-		if !tool.Bundled(t.Name) {
-			continue
-		}
 		p, err := lock.PinnedTool(native.ToolArchive{Tool: tool.Name, Target: t.Name, URL: tool.Archives[t.Name]})
 		if err != nil {
 			return nil, err
 		}
-		dir, err := native.FetchTool(ctx, cacheRoot, p, t, tool)
+		dir, err := native.FetchTool(ctx, cacheRoot, p, t, tool.Programs)
 		if err != nil {
 			return nil, err
 		}

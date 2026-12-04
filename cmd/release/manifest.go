@@ -299,19 +299,13 @@ func (r releaseManifest) programs(archive, folder string, t native.Target) ([]ma
 	return files, written, nil
 }
 
-// programNames are the programs release package puts in t's program
-// folder. A tool's extra files are left out: an asset name holds no
-// subfolder, and macOS, the one target with extra files, updates from its
-// Whole.
+// programNames are the files release package puts in t's program folder.
 func programNames(in native.Inputs, t native.Target) []string {
 	names := []string{native.Program(t, install.Executable)}
 	if t.GOOS == "windows" || t.GOOS == "darwin" {
 		names = append(names, native.Program(t, install.Trampoline))
 	}
 	for _, tool := range in.Tools {
-		if !tool.Bundled(t.Name) {
-			continue
-		}
 		for _, p := range tool.Programs {
 			names = append(names, native.Program(t, p))
 		}

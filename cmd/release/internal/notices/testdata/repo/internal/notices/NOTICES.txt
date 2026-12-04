@@ -120,16 +120,6 @@ ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
 OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
 ================================================================================
-mkvtoolnix 104.0 (separate program)
-License: MIT
-Targets: windows-amd64
-Source: https://example.com/mkvtoolnix/tag/release-104.0
-
-MIT License
-
-Permission is hereby granted, free of charge, to any person obtaining a copy of this software.
-
-================================================================================
 musl 1.2.5 (toolchain runtime)
 License: MIT
 Targets: linux-amd64

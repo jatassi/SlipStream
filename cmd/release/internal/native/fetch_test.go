@@ -4,7 +4,6 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
-	"maps"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -298,15 +297,12 @@ func TestFetchedBundleBuildsWithXcodeAndTheLibsLayer(t *testing.T) {
 	}
 	libs := Layer{ids[0], ids[0].AssetName(), ids[0].URL("https://example.test"), strings.Repeat("c", 64)}
 	ffmpeg := PinnedTool{ToolArchive{"ffmpeg", "darwin-arm64", "https://example.test/ffmpeg-mac.tar.xz"}, strings.Repeat("f", 64)}
-	mkvmerge := PinnedTool{ToolArchive{"mkvtoolnix", "darwin-arm64", "https://example.test/mkvtoolnix.dmg"}, strings.Repeat("e", 64)}
-	if err := (Lock{Layers: []Layer{libs}, Tools: []PinnedTool{ffmpeg, mkvmerge}}).Write(filepath.Join(root, LockPath)); err != nil {
+	if err := (Lock{Layers: []Layer{libs}, Tools: []PinnedTool{ffmpeg}}).Write(filepath.Join(root, LockPath)); err != nil {
 		t.Fatal(err)
 	}
-	tools, mkv := ToolDir(cache, ffmpeg), ToolDir(cache, mkvmerge)
-	for _, d := range []string{tools, mkv} {
-		if err := os.MkdirAll(d, 0o755); err != nil {
-			t.Fatal(err)
-		}
+	tools := ToolDir(cache, ffmpeg)
+	if err := os.MkdirAll(tools, 0o755); err != nil {
+		t.Fatal(err)
 	}
 	dir := LayerDir(cache, libs)
 	metadata := `{"include_dirs": ["include"], "static_libs": ["lib/libssl.a"], "system_libs": ["-lc++"]}`
@@ -328,13 +324,10 @@ func TestFetchedBundleBuildsWithXcodeAndTheLibsLayer(t *testing.T) {
 		{"CGO_CXXFLAGS", cflags},
 		{"CGO_LDFLAGS", filepath.Join(dir, "lib", "libssl.a") + " -lc++ -Wl,-no_warn_duplicate_libraries"},
 		{"MACOSX_DEPLOYMENT_TARGET", "13.0"},
-		{ToolsEnv, strings.Join([]string{filepath.Join(tools, "ffmpeg"), filepath.Join(tools, "ffprobe"), filepath.Join(mkv, "mkvmerge")}, string(os.PathListSeparator))},
+		{ToolsEnv, filepath.Join(tools, "ffmpeg") + string(os.PathListSeparator) + filepath.Join(tools, "ffprobe")},
 	}
 	if b.Libs != libs || !slices.Equal(b.Env, wantEnv) {
 		t.Errorf("FetchedBundle = %+v, %q\nwant %+v, %q", b.Libs, b.Env, libs, wantEnv)
-	}
-	if want := map[string]string{"libs/libQt6Core.dylib": filepath.Join(mkv, "libs", "libQt6Core.dylib")}; !maps.Equal(b.Extra, want) {
-		t.Errorf("Extra = %q, want %q", b.Extra, want)
 	}
 }
 

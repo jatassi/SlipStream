@@ -76,15 +76,12 @@ type Lock struct {
 	Tools  []PinnedTool `json:"tools"`
 }
 
-// ToolArchives lists every tool's archive for every target that bundles
-// it, in input order.
+// ToolArchives lists every tool's archive for every target, in input order.
 func (in Inputs) ToolArchives() []ToolArchive {
 	var archives []ToolArchive
 	for _, tool := range in.Tools {
 		for _, t := range in.Targets {
-			if tool.Bundled(t.Name) {
-				archives = append(archives, ToolArchive{tool.Name, t.Name, tool.Archives[t.Name]})
-			}
+			archives = append(archives, ToolArchive{tool.Name, t.Name, tool.Archives[t.Name]})
 		}
 	}
 	return archives
