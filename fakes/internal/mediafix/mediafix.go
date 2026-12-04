@@ -237,12 +237,8 @@ func Want(f scenario.MediaFile) media.Record {
 			// Matroska keeps no channel layout for PCM.
 			r.Duration, layout = max(r.Duration, a.Speech.Length), ""
 		}
-		profile := ""
-		if a.Codec == "aac" {
-			profile = "LC"
-		}
 		r.Audio = append(r.Audio, media.Audio{
-			Codec: a.Codec, Profile: profile, Channels: a.Channels, Layout: layout, Language: languageOf(a.Language), Default: a.Default, Title: a.Title,
+			Codec: a.Codec, Profile: audioProfiles[a.Codec], Channels: a.Channels, Layout: layout, Language: languageOf(a.Language), Default: a.Default, Title: a.Title,
 		})
 	}
 	for _, s := range f.Subtitles {
@@ -250,6 +246,9 @@ func Want(f scenario.MediaFile) media.Record {
 	}
 	return r
 }
+
+// audioProfiles are the profiles ffprobe names for the tones Build encodes.
+var audioProfiles = map[string]string{"aac": "LC", "dts": "DTS"}
 
 func languageOf(s string) release.Language {
 	if s == "" {
