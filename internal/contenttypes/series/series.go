@@ -82,7 +82,6 @@ var Description = works.Description{
 		{Key: "season", Label: "Season", Tier: works.TierItem, Kind: works.KindNumber, In: in(works.PlaceDetails)},
 		{Key: "episode", Label: "Episode number", Tier: works.TierItem, Kind: works.KindNumber, In: in(works.PlaceDetails)},
 		{Key: "absolute", Label: "Absolute number", Tier: works.TierItem, Kind: works.KindNumber, In: in(works.PlaceDetails)},
-		{Key: "imdb_id", Label: "IMDb id", Tier: works.TierItem, Kind: works.KindText, In: in(works.PlaceDetails)},
 	},
 	Artwork: []artwork.Kind{posterKind, backdropKind, titleTreatmentKind, networkLogoKind, seasonPosterKind, stillKind},
 	Art:     works.ArtRoles{Poster: posterKind.Key, Backdrop: backdropKind.Key, Title: titleTreatmentKind.Key},
