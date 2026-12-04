@@ -118,14 +118,19 @@ func linkingOf(ctx context.Context, r storage.Reader[file], events map[EventID]e
 	if err != nil {
 		return linking{}, err
 	}
+	kept, err := keptOf(ctx, r, events)
+	return linking{address: address, kept: kept}, err
+}
+
+// keptOf is which of events' Works are still in the library.
+func keptOf(ctx context.Context, r storage.Reader[file], events map[EventID]event) (map[works.WorkID]bool, error) {
 	var ids []works.WorkID
 	for _, e := range events {
 		if !e.Work.IsZero() {
 			ids = append(ids, e.Work)
 		}
 	}
-	kept, err := works.Existing(ctx, r, ids)
-	return linking{address: address, kept: kept}, err
+	return works.Existing(ctx, r, ids)
 }
 
 func (s *Service) feedRow(e event, row db.NotificationsShown, l linking, now time.Time) (FeedRow, error) {

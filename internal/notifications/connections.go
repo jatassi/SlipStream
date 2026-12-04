@@ -93,21 +93,6 @@ func connectionsIn(ctx context.Context, r storage.Reader[file]) ([]Connection, e
 	return out, nil
 }
 
-// linesIn is every stored line by connection.
-func linesIn(ctx context.Context, r storage.Reader[file]) (map[ConnectionID]Line, error) {
-	rows, err := db.New(r).ListLines(ctx)
-	if err != nil {
-		return nil, err
-	}
-	out := make(map[ConnectionID]Line, len(rows))
-	for _, row := range rows {
-		if out[row.ConnectionID], err = lineOf(row); err != nil {
-			return nil, err
-		}
-	}
-	return out, nil
-}
-
 // lineFor is c's line: the stored one, or ok at c's revision.
 func lineFor(lines map[ConnectionID]Line, c Connection) Line {
 	if l, ok := lines[c.ID]; ok {

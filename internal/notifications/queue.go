@@ -52,21 +52,44 @@ func (s *Service) Queue(ctx context.Context, tx *storage.Tx[file], c history.Cap
 	return s.insert(ctx, q, c, due, keys)
 }
 
-// pend is an entry's pending row, due after its Address's wait, in place
-// of the waiting row its Fold names, with its readers.
+// pend is an entry's pending row, due after its Address's wait, with its
+// readers. One whose Fold names a waiting row takes that row's place, and
+// its due time unless the entry is later (R10).
 func (s *Service) pend(ctx context.Context, q *db.Queries, c history.Captured) error {
-	return s.insert(ctx, q, c, c.At, nil)
+	due := c.At.Add(c.Address.Wait)
+	var fold *entry.Fold
+	if c.Address.Fold != "" {
+		fold = &c.Address.Fold
+		taken, err := q.TakeFolded(ctx, fold)
+		if err != nil && !errors.Is(err, storage.ErrNoRows) {
+			return err
+		}
+		if err == nil {
+			due = c.At
+			if t := taken.Time(); t.After(due) {
+				due = t
+			}
+		}
+	}
+	if err := s.insertPending(ctx, q, db.InsertPendingParams{EventID: c.ID, Kind: c.Kind, At: storage.FromTime(c.At), DueAt: storage.FromTime(due), Fold: fold}); err != nil {
+		return err
+	}
+	for _, a := range c.Address.Readers {
+		if err := q.InsertPendingReader(ctx, db.InsertPendingReaderParams{EventID: c.ID, AccountID: a}); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func (s *Service) insert(ctx context.Context, q *db.Queries, c history.Captured, due time.Time, keys []string) error {
-	var items *string
-	if keys != nil {
-		items = jsonText(keys)
-	}
-	err := q.InsertPending(ctx, db.InsertPendingParams{
-		EventID: c.ID, Kind: c.Kind, At: storage.FromTime(c.At), DueAt: storage.FromTime(due), Items: items,
+	return s.insertPending(ctx, q, db.InsertPendingParams{
+		EventID: c.ID, Kind: c.Kind, At: storage.FromTime(c.At), DueAt: storage.FromTime(due), Items: jsonText(keys),
 	})
-	if err != nil {
+}
+
+func (s *Service) insertPending(ctx context.Context, q *db.Queries, p db.InsertPendingParams) error {
+	if err := q.InsertPending(ctx, p); err != nil {
 		return err
 	}
 	s.ring()
