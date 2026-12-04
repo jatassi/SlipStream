@@ -71,4 +71,14 @@ func waitingWords(n int) string {
 	return setting.Grouped(n) + " messages are waiting."
 }
 
+// memberMailKey is the one item for every Member's built-in Email.
+const memberMailKey = "member-email" //nolint:unused // FR uses it in wave 3.
+
+// memberMailItem is an Error while a built-in Email is paused because the
+// mail server refused SlipStream's sign-in, and a Warning while one has
+// failed for at least warn.
+func (s *Service) memberMailItem([]View, world, time.Time, time.Duration) (health.Item, bool) { //nolint:unused // FR calls it in wave 3.
+	return health.Item{}, false
+}
+
 func (s *Service) clock(t time.Time) string { return t.In(s.cfg.Zone()).Format("15:04") }

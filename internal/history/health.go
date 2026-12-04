@@ -188,7 +188,7 @@ func (s *Service) Transitions(ctx context.Context, tx *storage.Tx[storage.Librar
 		if len(e.items) == 0 {
 			continue
 		}
-		if err := s.store(ctx, tx, e.row.Kind, []byte("{}"), entry.About{}, e.items); err != nil {
+		if err := s.store(ctx, tx, e.row.Kind, []byte("{}"), entry.About{}, entry.Address{}, e.items); err != nil {
 			return err
 		}
 	}

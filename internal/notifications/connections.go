@@ -13,8 +13,10 @@ import (
 
 	"github.com/jatassi/slipstream/internal/history"
 	"github.com/jatassi/slipstream/internal/history/entry"
+	"github.com/jatassi/slipstream/internal/identity"
 	"github.com/jatassi/slipstream/internal/notifications/internal/db"
 	"github.com/jatassi/slipstream/internal/notifications/providers"
+	"github.com/jatassi/slipstream/internal/notifying"
 	"github.com/jatassi/slipstream/internal/role"
 	"github.com/jatassi/slipstream/internal/secret"
 	"github.com/jatassi/slipstream/internal/storage"
@@ -47,9 +49,18 @@ type Connection struct {
 	// values.
 	Revision int64
 	Created  time.Time
+	// Owner is the Member it belongs to, nil for the Admins'.
+	Owner *identity.AccountID
 }
 
 func (c Connection) script() bool { return !c.Node.IsZero() }
+
+// Builtin is whether c is a Member's built-in Email.
+func (c Connection) Builtin() bool { return c.Owner != nil && c.Provider == emailProvider }
+
+// dial is the addresses c's posts may reach: public ones alone for a
+// Member's connection, unless memberLocal is on.
+func (Connection) dial(world) notifying.DialRule { return notifying.AnyAddress } //nolint:unused // NN calls it in wave 1.
 
 func (c Connection) wants(k entry.Kind) bool { return slices.Contains(c.Events, k) }
 
@@ -57,7 +68,7 @@ func connectionOf(row db.NotificationsConnection) (Connection, error) {
 	c := Connection{
 		ID: row.ID, Name: row.Name, Provider: providers.ID(row.Provider), On: row.IsOn, OnAt: row.OnAt.Time(),
 		Warnings: row.Warnings, Posters: row.Posters, Node: row.NodeID, Sealed: row.SecretsSealed,
-		Revision: row.Revision, Created: row.CreatedAt.Time(),
+		Revision: row.Revision, Created: row.CreatedAt.Time(), Owner: row.OwnerID,
 	}
 	if err := json.Unmarshal([]byte(row.Events), &c.Events); err != nil {
 		return Connection{}, fmt.Errorf("decode the events of connection %s: %w", row.ID, err)
@@ -69,7 +80,7 @@ func connectionOf(row db.NotificationsConnection) (Connection, error) {
 }
 
 func connectionsIn(ctx context.Context, r storage.Reader[file]) ([]Connection, error) {
-	rows, err := db.New(r).ListConnections(ctx)
+	rows, err := db.New(r).ListAdminConnections(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -179,7 +190,8 @@ func (s *Service) statuses(ctx context.Context) ([]View, time.Duration, error) {
 	now := time.Now()
 	out := make([]View, len(conns))
 	for i, c := range conns {
-		out[i] = View{Connection: c, Status: statusOf(c, lineFor(lines, c), s.nodeView(c), due[c.ID], now, warn)}
+		l := lineFor(lines, c)
+		out[i] = View{Connection: c, Status: statusOf(c, l, s.nodeView(c), due[c.ID], now, warn, l.Revision < c.Revision)}
 	}
 	return out, warn, nil
 }
@@ -346,6 +358,9 @@ func (s *Service) field(id providers.ID, key string) (providers.Field, bool) {
 // name a Node.
 const scriptProvider providers.ID = "script"
 
+// emailProvider is Email's id, the provider of a Member's built-in Email.
+const emailProvider providers.ID = "email"
+
 // check refuses a connection its provider's fields don't allow.
 func (s *Service) check(c Connection, secrets providers.Values) error {
 	if !slices.ContainsFunc(s.cfg.Providers, func(p providers.Provider) bool { return p.ID == c.Provider }) {
@@ -451,9 +466,9 @@ func (c Connection) params() (db.InsertConnectionParams, error) {
 	}, nil
 }
 
-// nameTaken refuses a name another connection has.
+// nameTaken refuses a name another of the Admins' connections has.
 func nameTaken(ctx context.Context, q *db.Queries, c Connection) error {
-	conns, err := q.ListConnections(ctx)
+	conns, err := q.ListAdminConnections(ctx)
 	if err != nil {
 		return err
 	}

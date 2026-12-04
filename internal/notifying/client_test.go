@@ -31,7 +31,7 @@ func alone(impl notifyv1connect.NotifyingServiceHandler) notifying.Client {
 }
 
 func serving() notifying.Client {
-	return alone(notifying.Serve(mail.DefaultTimings(), (&net.Dialer{}).DialContext, nil))
+	return alone(notifying.Serve(mail.DefaultTimings(), (&net.Dialer{}).DialContext, nil, notifying.Reach{}))
 }
 
 func postTo(t *testing.T, c notifying.Client, url string) notifying.Response {

@@ -10,7 +10,7 @@ import (
 )
 
 const getSettings = `-- name: GetSettings :one
-SELECT id, health_wait_seconds, give_up_seconds, warn_seconds FROM notifications_settings
+SELECT id, health_wait_seconds, give_up_seconds, warn_seconds, member_local FROM notifications_settings
 `
 
 func (q *Queries) GetSettings(ctx context.Context) (NotificationsSetting, error) {
@@ -21,6 +21,7 @@ func (q *Queries) GetSettings(ctx context.Context) (NotificationsSetting, error)
 		&i.HealthWaitSeconds,
 		&i.GiveUpSeconds,
 		&i.WarnSeconds,
+		&i.MemberLocal,
 	)
 	return i, err
 }
@@ -40,6 +41,15 @@ UPDATE notifications_settings SET health_wait_seconds = ?1
 
 func (q *Queries) SetHealthWait(ctx context.Context, seconds *int64) error {
 	_, err := q.db.ExecContext(ctx, setHealthWait, seconds)
+	return err
+}
+
+const setMemberLocal = `-- name: SetMemberLocal :exec
+UPDATE notifications_settings SET member_local = ?1
+`
+
+func (q *Queries) SetMemberLocal(ctx context.Context, on *bool) error {
+	_, err := q.db.ExecContext(ctx, setMemberLocal, on)
 	return err
 }
 

@@ -9,6 +9,10 @@ import type {
   NotificationsBell,
   NotificationsConnection,
   NotificationsFeed,
+  NotificationsMine,
+  NotificationsMyConnection,
+  NotificationsMyEmail,
+  NotificationsMyFeed,
   NotificationsTestPassed,
   ProvidersOutputBody,
   SettingAddressField,
@@ -30,6 +34,284 @@ import type {
   SettingZoneField,
   SettingsOutputBody,
 } from "../../model";
+
+export const getListMyNotificationsResponseMock = (
+  overrideResponse: Partial<Extract<NotificationsMyFeed, object>> = {},
+): NotificationsMyFeed => ({
+  before: faker.helpers.arrayElement([faker.number.int(), null]),
+  keptFor: faker.number.int(),
+  rows: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+    at: faker.date.past().toISOString().slice(0, 19) + "Z",
+    event: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    line: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    link: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
+    seq: faker.number.int(),
+    title: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    unread: faker.datatype.boolean(),
+  })),
+  unread: faker.number.int(),
+  ...overrideResponse,
+});
+
+export const getListMyConnectionsResponseMock = (
+  overrideResponse: Partial<Extract<NotificationsMine, object>> = {},
+): NotificationsMine => ({
+  connections: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+    () => ({
+      events: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+        () => faker.string.alpha({ length: { min: 10, max: 20 } }),
+      ),
+      id: faker.string.uuid(),
+      name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      on: faker.datatype.boolean(),
+      provider: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      sealed: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+        () => faker.string.alpha({ length: { min: 10, max: 20 } }),
+      ),
+      shown: {
+        [faker.string.alphanumeric(5)]: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      },
+      status: {
+        givenUp: faker.number.int(),
+        lastSent: faker.helpers.arrayElement([
+          faker.date.past().toISOString().slice(0, 19) + "Z",
+          null,
+        ]),
+        reason: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        shown: faker.helpers.arrayElement([
+          "off",
+          "ok",
+          "failing",
+          "waiting",
+          "paused",
+          "holding",
+        ] as const),
+        since: faker.helpers.arrayElement([
+          faker.date.past().toISOString().slice(0, 19) + "Z",
+          null,
+        ]),
+        until: faker.helpers.arrayElement([
+          faker.date.past().toISOString().slice(0, 19) + "Z",
+          null,
+        ]),
+        waiting: faker.number.int(),
+      },
+      values: {
+        [faker.string.alphanumeric(5)]: {},
+      },
+    }),
+  ),
+  email: {
+    events: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+    ),
+    status: {
+      givenUp: faker.number.int(),
+      lastSent: faker.helpers.arrayElement([
+        faker.date.past().toISOString().slice(0, 19) + "Z",
+        null,
+      ]),
+      reason: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      shown: faker.helpers.arrayElement([
+        "off",
+        "ok",
+        "failing",
+        "waiting",
+        "paused",
+        "holding",
+      ] as const),
+      since: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + "Z", null]),
+      until: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + "Z", null]),
+      waiting: faker.number.int(),
+    },
+  },
+  mailSetUp: faker.datatype.boolean(),
+  switches: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+    () => ({
+      kind: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      label: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      on: faker.datatype.boolean(),
+    }),
+  ),
+  ...overrideResponse,
+});
+
+export const getCreateMyConnectionResponseMock = (
+  overrideResponse: Partial<Extract<NotificationsMyConnection, object>> = {},
+): NotificationsMyConnection => ({
+  events: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+  ),
+  id: faker.string.uuid(),
+  name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  on: faker.datatype.boolean(),
+  provider: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  sealed: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+  ),
+  shown: {
+    [faker.string.alphanumeric(5)]: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  },
+  status: {
+    givenUp: faker.number.int(),
+    lastSent: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 19) + "Z",
+      null,
+    ]),
+    reason: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    shown: faker.helpers.arrayElement([
+      "off",
+      "ok",
+      "failing",
+      "waiting",
+      "paused",
+      "holding",
+    ] as const),
+    since: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + "Z", null]),
+    until: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + "Z", null]),
+    waiting: faker.number.int(),
+  },
+  values: {
+    [faker.string.alphanumeric(5)]: {},
+  },
+  ...overrideResponse,
+});
+
+export const getTestMyConnectionDraftResponseMock = (
+  overrideResponse: Partial<Extract<NotificationsTestPassed, object>> = {},
+): NotificationsTestPassed => ({
+  node: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  ...overrideResponse,
+});
+
+export const getEditMyConnectionResponseMock = (
+  overrideResponse: Partial<Extract<NotificationsMyConnection, object>> = {},
+): NotificationsMyConnection => ({
+  events: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+  ),
+  id: faker.string.uuid(),
+  name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  on: faker.datatype.boolean(),
+  provider: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  sealed: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+  ),
+  shown: {
+    [faker.string.alphanumeric(5)]: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  },
+  status: {
+    givenUp: faker.number.int(),
+    lastSent: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 19) + "Z",
+      null,
+    ]),
+    reason: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    shown: faker.helpers.arrayElement([
+      "off",
+      "ok",
+      "failing",
+      "waiting",
+      "paused",
+      "holding",
+    ] as const),
+    since: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + "Z", null]),
+    until: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + "Z", null]),
+    waiting: faker.number.int(),
+  },
+  values: {
+    [faker.string.alphanumeric(5)]: {},
+  },
+  ...overrideResponse,
+});
+
+export const getTestMyConnectionResponseMock = (
+  overrideResponse: Partial<Extract<NotificationsTestPassed, object>> = {},
+): NotificationsTestPassed => ({
+  node: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  ...overrideResponse,
+});
+
+export const getEditMyEmailResponseMock = (
+  overrideResponse: Partial<Extract<NotificationsMyEmail, object>> = {},
+): NotificationsMyEmail => ({
+  events: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+  ),
+  status: {
+    givenUp: faker.number.int(),
+    lastSent: faker.helpers.arrayElement([
+      faker.date.past().toISOString().slice(0, 19) + "Z",
+      null,
+    ]),
+    reason: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    shown: faker.helpers.arrayElement([
+      "off",
+      "ok",
+      "failing",
+      "waiting",
+      "paused",
+      "holding",
+    ] as const),
+    since: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + "Z", null]),
+    until: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + "Z", null]),
+    waiting: faker.number.int(),
+  },
+  ...overrideResponse,
+});
+
+export const getTestMyEmailResponseMock = (
+  overrideResponse: Partial<Extract<NotificationsTestPassed, object>> = {},
+): NotificationsTestPassed => ({
+  node: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  ...overrideResponse,
+});
+
+export const getListMyNotificationProvidersResponseMock = (
+  overrideResponse: Partial<Extract<ProvidersOutputBody, object>> = {},
+): ProvidersOutputBody => ({
+  providers: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+    () => ({
+      fields: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+        () => ({
+          ...(faker.datatype.boolean() ? { default: {} } : {}),
+          details: faker.datatype.boolean(),
+          help: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          key: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          kind: faker.helpers.arrayElement([
+            "text",
+            "url",
+            "number",
+            "select",
+            "switch",
+            "list",
+            "headers",
+            "node",
+            "duration",
+          ] as const),
+          label: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          ...(faker.datatype.boolean() ? { max: faker.number.int() } : {}),
+          ...(faker.datatype.boolean() ? { min: faker.number.int() } : {}),
+          optional: faker.datatype.boolean(),
+          options: faker.helpers.arrayElement([
+            Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+              () => ({
+                label: faker.string.alpha({ length: { min: 10, max: 20 } }),
+                value: faker.string.alpha({ length: { min: 10, max: 20 } }),
+              }),
+            ),
+            null,
+          ]),
+          secret: faker.datatype.boolean(),
+        }),
+      ),
+      id: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      image: faker.helpers.arrayElement(["none", "bytes", "publicUrl", "bodyUrl"] as const),
+      label: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    }),
+  ),
+  ...overrideResponse,
+});
 
 export const getGetNotificationBellResponseMock = (
   overrideResponse: Partial<Extract<NotificationsBell, object>> = {},
@@ -1624,6 +1906,260 @@ export const getUpdateNotificationSettingsResponseMock = (
   ...overrideResponse,
 });
 
+export const getListMyNotificationsMockHandler = (
+  overrideResponse?:
+    | NotificationsMyFeed
+    | ((
+        info: Parameters<Parameters<typeof http.get>[1]>[0],
+      ) => Promise<NotificationsMyFeed> | NotificationsMyFeed),
+  options?: RequestHandlerOptions,
+) => {
+  return http.get(
+    "*/api/v1/account/notifications",
+    async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getListMyNotificationsResponseMock(),
+        { status: 200 },
+      );
+    },
+    options,
+  );
+};
+
+export const getListMyConnectionsMockHandler = (
+  overrideResponse?:
+    | NotificationsMine
+    | ((
+        info: Parameters<Parameters<typeof http.get>[1]>[0],
+      ) => Promise<NotificationsMine> | NotificationsMine),
+  options?: RequestHandlerOptions,
+) => {
+  return http.get(
+    "*/api/v1/account/notifications/connections",
+    async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getListMyConnectionsResponseMock(),
+        { status: 200 },
+      );
+    },
+    options,
+  );
+};
+
+export const getCreateMyConnectionMockHandler = (
+  overrideResponse?:
+    | NotificationsMyConnection
+    | ((
+        info: Parameters<Parameters<typeof http.post>[1]>[0],
+      ) => Promise<NotificationsMyConnection> | NotificationsMyConnection),
+  options?: RequestHandlerOptions,
+) => {
+  return http.post(
+    "*/api/v1/account/notifications/connections",
+    async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getCreateMyConnectionResponseMock(),
+        { status: 201 },
+      );
+    },
+    options,
+  );
+};
+
+export const getTestMyConnectionDraftMockHandler = (
+  overrideResponse?:
+    | NotificationsTestPassed
+    | ((
+        info: Parameters<Parameters<typeof http.post>[1]>[0],
+      ) => Promise<NotificationsTestPassed> | NotificationsTestPassed),
+  options?: RequestHandlerOptions,
+) => {
+  return http.post(
+    "*/api/v1/account/notifications/connections/test",
+    async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getTestMyConnectionDraftResponseMock(),
+        { status: 200 },
+      );
+    },
+    options,
+  );
+};
+
+export const getDeleteMyConnectionMockHandler = (
+  overrideResponse?:
+    | void
+    | ((info: Parameters<Parameters<typeof http.delete>[1]>[0]) => Promise<void> | void),
+  options?: RequestHandlerOptions,
+) => {
+  return http.delete(
+    "*/api/v1/account/notifications/connections/:id",
+    async (info: Parameters<Parameters<typeof http.delete>[1]>[0]) => {
+      if (typeof overrideResponse === "function") {
+        await overrideResponse(info);
+      }
+
+      return new HttpResponse(null, { status: 204 });
+    },
+    options,
+  );
+};
+
+export const getEditMyConnectionMockHandler = (
+  overrideResponse?:
+    | NotificationsMyConnection
+    | ((
+        info: Parameters<Parameters<typeof http.patch>[1]>[0],
+      ) => Promise<NotificationsMyConnection> | NotificationsMyConnection),
+  options?: RequestHandlerOptions,
+) => {
+  return http.patch(
+    "*/api/v1/account/notifications/connections/:id",
+    async (info: Parameters<Parameters<typeof http.patch>[1]>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getEditMyConnectionResponseMock(),
+        { status: 200 },
+      );
+    },
+    options,
+  );
+};
+
+export const getTestMyConnectionMockHandler = (
+  overrideResponse?:
+    | NotificationsTestPassed
+    | ((
+        info: Parameters<Parameters<typeof http.post>[1]>[0],
+      ) => Promise<NotificationsTestPassed> | NotificationsTestPassed),
+  options?: RequestHandlerOptions,
+) => {
+  return http.post(
+    "*/api/v1/account/notifications/connections/:id/test",
+    async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getTestMyConnectionResponseMock(),
+        { status: 200 },
+      );
+    },
+    options,
+  );
+};
+
+export const getEditMyEmailMockHandler = (
+  overrideResponse?:
+    | NotificationsMyEmail
+    | ((
+        info: Parameters<Parameters<typeof http.patch>[1]>[0],
+      ) => Promise<NotificationsMyEmail> | NotificationsMyEmail),
+  options?: RequestHandlerOptions,
+) => {
+  return http.patch(
+    "*/api/v1/account/notifications/email",
+    async (info: Parameters<Parameters<typeof http.patch>[1]>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getEditMyEmailResponseMock(),
+        { status: 200 },
+      );
+    },
+    options,
+  );
+};
+
+export const getTestMyEmailMockHandler = (
+  overrideResponse?:
+    | NotificationsTestPassed
+    | ((
+        info: Parameters<Parameters<typeof http.post>[1]>[0],
+      ) => Promise<NotificationsTestPassed> | NotificationsTestPassed),
+  options?: RequestHandlerOptions,
+) => {
+  return http.post(
+    "*/api/v1/account/notifications/email/test",
+    async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getTestMyEmailResponseMock(),
+        { status: 200 },
+      );
+    },
+    options,
+  );
+};
+
+export const getListMyNotificationProvidersMockHandler = (
+  overrideResponse?:
+    | ProvidersOutputBody
+    | ((
+        info: Parameters<Parameters<typeof http.get>[1]>[0],
+      ) => Promise<ProvidersOutputBody> | ProvidersOutputBody),
+  options?: RequestHandlerOptions,
+) => {
+  return http.get(
+    "*/api/v1/account/notifications/providers",
+    async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getListMyNotificationProvidersResponseMock(),
+        { status: 200 },
+      );
+    },
+    options,
+  );
+};
+
+export const getMarkMyNotificationsSeenMockHandler = (
+  overrideResponse?:
+    | void
+    | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<void> | void),
+  options?: RequestHandlerOptions,
+) => {
+  return http.post(
+    "*/api/v1/account/notifications/seen",
+    async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+      if (typeof overrideResponse === "function") {
+        await overrideResponse(info);
+      }
+
+      return new HttpResponse(null, { status: 204 });
+    },
+    options,
+  );
+};
+
 export const getGetNotificationBellMockHandler = (
   overrideResponse?:
     | NotificationsBell
@@ -1974,6 +2510,17 @@ export const getUpdateNotificationSettingsMockHandler = (
   );
 };
 export const getNotificationsMock = () => [
+  getListMyNotificationsMockHandler(),
+  getListMyConnectionsMockHandler(),
+  getCreateMyConnectionMockHandler(),
+  getTestMyConnectionDraftMockHandler(),
+  getDeleteMyConnectionMockHandler(),
+  getEditMyConnectionMockHandler(),
+  getTestMyConnectionMockHandler(),
+  getEditMyEmailMockHandler(),
+  getTestMyEmailMockHandler(),
+  getListMyNotificationProvidersMockHandler(),
+  getMarkMyNotificationsSeenMockHandler(),
   getGetNotificationBellMockHandler(),
   getUpdateNotificationBellMockHandler(),
   getListNotificationConnectionsMockHandler(),

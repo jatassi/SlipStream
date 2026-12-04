@@ -302,6 +302,10 @@ func (p *passing) release(ctx context.Context) error {
 	return err
 }
 
+// adopt adds the connections release read for its readers, with their
+// lines.
+func (p *passing) adopt(context.Context, []Connection) error { return nil } //nolint:unused // NQ calls it in wave 1.
+
 // giveUp gives up the messages that waited longer than Give up on a
 // message after, counting each on its connection's line. A message in
 // flight is left to its send.
@@ -361,7 +365,7 @@ func (p *passing) refresh(context.Context) error {
 func (p *passing) claim(ctx context.Context, busy inFlight) error {
 	for _, c := range p.conns {
 		l := p.line(c)
-		if _, sending := busy[c.ID]; sending || !statusOf(c, l, p.s.nodeView(c), 0, p.now, p.warn).MaySend(l, p.now) {
+		if _, sending := busy[c.ID]; sending || !statusOf(c, l, p.s.nodeView(c), 0, p.now, p.warn, l.Revision < c.Revision).MaySend(l, p.now) {
 			continue
 		}
 		claimed := false
@@ -383,6 +387,10 @@ func (p *passing) claim(ctx context.Context, busy inFlight) error {
 	}
 	return nil
 }
+
+// claimEmail claims the built-in Email whose oldest due delivery is
+// oldest, when no built-in Email is in flight.
+func (p *passing) claimEmail(context.Context) error { return nil } //nolint:unused // NQ calls it in wave 1.
 
 // oldest is c's oldest message as a job. It answers no job and true when
 // it dropped a clear narrowed to nothing, and false when c has none due.
@@ -467,7 +475,7 @@ func (p *passing) nextAt(ctx context.Context, busy inFlight) error {
 			continue
 		}
 		l := p.line(c)
-		if st := statusOf(c, l, p.s.nodeView(c), 0, p.now, p.warn).Shown; st == ShownFailing || st == ShownWaiting {
+		if st := statusOf(c, l, p.s.nodeView(c), 0, p.now, p.warn, l.Revision < c.Revision).Shown; st == ShownFailing || st == ShownWaiting {
 			earliest(l.Next)
 		}
 	}

@@ -11,6 +11,7 @@ import (
 
 	"github.com/jatassi/slipstream/internal/history"
 	"github.com/jatassi/slipstream/internal/history/entry"
+	"github.com/jatassi/slipstream/internal/identity"
 	"github.com/jatassi/slipstream/internal/storage"
 )
 
@@ -35,8 +36,8 @@ func (q *Queries) DeletePendingBefore(ctx context.Context, before storage.Time) 
 }
 
 const insertPending = `-- name: InsertPending :exec
-INSERT INTO notifications_pending (event_id, kind, at, due_at, items)
-VALUES (?1, ?2, ?3, ?4, ?5)
+INSERT INTO notifications_pending (event_id, kind, at, due_at, items, fold)
+VALUES (?1, ?2, ?3, ?4, ?5, ?6)
 `
 
 type InsertPendingParams struct {
@@ -45,6 +46,7 @@ type InsertPendingParams struct {
 	At      storage.Time
 	DueAt   storage.Time
 	Items   *string
+	Fold    *entry.Fold
 }
 
 func (q *Queries) InsertPending(ctx context.Context, arg InsertPendingParams) error {
@@ -54,12 +56,27 @@ func (q *Queries) InsertPending(ctx context.Context, arg InsertPendingParams) er
 		arg.At,
 		arg.DueAt,
 		arg.Items,
+		arg.Fold,
 	)
 	return err
 }
 
+const insertPendingReader = `-- name: InsertPendingReader :exec
+INSERT INTO notifications_pending_reader (event_id, account_id) VALUES (?1, ?2)
+`
+
+type InsertPendingReaderParams struct {
+	EventID   history.EventID
+	AccountID identity.AccountID
+}
+
+func (q *Queries) InsertPendingReader(ctx context.Context, arg InsertPendingReaderParams) error {
+	_, err := q.db.ExecContext(ctx, insertPendingReader, arg.EventID, arg.AccountID)
+	return err
+}
+
 const listDuePending = `-- name: ListDuePending :many
-SELECT event_id, kind, at, due_at, items FROM notifications_pending
+SELECT event_id, kind, at, due_at, items, fold FROM notifications_pending
 WHERE due_at <= ?1
 ORDER BY due_at, event_id
 LIMIT ?2
@@ -85,6 +102,7 @@ func (q *Queries) ListDuePending(ctx context.Context, arg ListDuePendingParams) 
 			&i.At,
 			&i.DueAt,
 			&i.Items,
+			&i.Fold,
 		); err != nil {
 			return nil, err
 		}
@@ -168,6 +186,45 @@ func (q *Queries) ListOwed(ctx context.Context, arg ListOwedParams) ([]history.E
 	return items, nil
 }
 
+const listPendingReaders = `-- name: ListPendingReaders :many
+SELECT event_id, account_id FROM notifications_pending_reader
+WHERE event_id IN (/*SLICE:ids*/?)
+ORDER BY event_id, account_id
+`
+
+func (q *Queries) ListPendingReaders(ctx context.Context, ids []history.EventID) ([]NotificationsPendingReader, error) {
+	query := listPendingReaders
+	var queryParams []interface{}
+	if len(ids) > 0 {
+		for _, v := range ids {
+			queryParams = append(queryParams, v)
+		}
+		query = strings.Replace(query, "/*SLICE:ids*/?", strings.Repeat(",?", len(ids))[1:], 1)
+	} else {
+		query = strings.Replace(query, "/*SLICE:ids*/?", "NULL", 1)
+	}
+	rows, err := q.db.QueryContext(ctx, query, queryParams...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []NotificationsPendingReader
+	for rows.Next() {
+		var i NotificationsPendingReader
+		if err := rows.Scan(&i.EventID, &i.AccountID); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const nextPending = `-- name: NextPending :one
 SELECT due_at FROM notifications_pending ORDER BY due_at LIMIT 1
 `
@@ -191,6 +248,17 @@ type SetPendingItemsParams struct {
 func (q *Queries) SetPendingItems(ctx context.Context, arg SetPendingItemsParams) error {
 	_, err := q.db.ExecContext(ctx, setPendingItems, arg.Items, arg.EventID)
 	return err
+}
+
+const takeFolded = `-- name: TakeFolded :one
+DELETE FROM notifications_pending WHERE fold = ?1 RETURNING due_at
+`
+
+func (q *Queries) TakeFolded(ctx context.Context, fold *entry.Fold) (storage.Time, error) {
+	row := q.db.QueryRowContext(ctx, takeFolded, fold)
+	var due_at storage.Time
+	err := row.Scan(&due_at)
+	return due_at, err
 }
 
 const waitingRaise = `-- name: WaitingRaise :one

@@ -51,6 +51,9 @@ type World struct {
 	Words map[providers.ReasonCode]string
 	// Self is the Controller, which has the Notifying Role.
 	Self role.NodeID
+	// Mail is the SMTP server Emails send through from the next Restart:
+	// none set up until a test sets it.
+	Mail notifications.MailServer
 
 	sealer   *secret.Sealer
 	log      *lockedBuffer
@@ -97,7 +100,7 @@ func Over(t *testing.T, lib *storage.DB[storage.Library], keyFile string, timing
 	}
 	id.SetGranter(identity.NoGrants{})
 	w := &World{
-		t: t, Lib: lib, Identity: id, Courier: newCourier(), Words: map[providers.ReasonCode]string{},
+		t: t, Lib: lib, Identity: id, Courier: newCourier(), Words: map[providers.ReasonCode]string{}, Mail: noMail{},
 		sealer: keys.Sealer(), log: &lockedBuffer{}, timings: timings, owners: owners,
 	}
 	w.Roster = newRoster()
@@ -119,14 +122,14 @@ func (w *World) Restart() {
 	cat := entry.NewCatalog()
 	w.Service = notifications.New(notifications.Config{
 		Library: w.Lib, Catalog: cat, Sealer: w.sealer, Providers: []providers.Provider{hookProvider(w.Words), scriptProvider(), webhook},
-		Courier: w.Courier, Roster: w.Roster, Mail: noMail{}, Artwork: posters{},
-		Changed: nopChanged{}, Seen: nopSeen{}, Timings: w.timings,
+		Courier: w.Courier, Roster: w.Roster, Mail: w.Mail, Artwork: posters{},
+		Changed: nopChanged{}, Seen: nopSeen{}, Mine: nopMine{}, Timings: w.timings,
 		Rand: rand.New(&splitmix{x: 1}), Zone: func() *time.Location { return time.UTC }, //nolint:gosec // seeded on purpose so tests replay
 		Log:        slog.New(slog.NewTextHandler(w.log, &slog.HandlerOptions{Level: slog.LevelInfo})),
 		BeforePass: w.beforePass,
 	})
 	w.History = history.New(history.Config{
-		Library: w.Lib, Catalog: cat, Outbox: w.Service, Changed: nopHistory{}, Batch: 1000,
+		Library: w.Lib, Catalog: cat, Outbox: w.Service, Changed: nopHistory{}, Cleared: nopCleared{}, Batch: 1000,
 		Log: slog.New(slog.NewTextHandler(w.log, &slog.HandlerOptions{Level: slog.LevelInfo})),
 	})
 	w.rec = w.History.Recorder("pings", []entry.Entry{PingRow, PongRow, UpdateRow})
@@ -278,9 +281,15 @@ func (w *World) Status(id notifications.ConnectionID) notifications.Status {
 // Record records each of fs in one Write, as one of the World's own rows.
 func (w *World) Record(row entry.Row[Ping], fs ...Ping) {
 	w.t.Helper()
+	w.RecordTo(row, entry.Address{}, fs...)
+}
+
+// RecordTo is Record with each entry addressed to a.
+func (w *World) RecordTo(row entry.Row[Ping], a entry.Address, fs ...Ping) {
+	w.t.Helper()
 	err := w.Lib.Write(w.t.Context(), func(ctx context.Context, tx *storage.Tx[storage.Library]) error {
 		for _, f := range fs {
-			if err := row.Record(ctx, tx, w.rec, f); err != nil {
+			if err := row.RecordTo(ctx, tx, w.rec, f, a); err != nil {
 				return err
 			}
 		}
@@ -339,9 +348,23 @@ func (w *World) Admin(email string) identity.Admin {
 // SignIn signs in the Admin Account id now.
 func (w *World) SignIn(id identity.AccountID) identity.Admin {
 	w.t.Helper()
-	ctx := w.t.Context()
+	admin, ok := w.signIn(id).AsAdmin()
+	if !ok {
+		w.t.Fatal("the Account isn't an Admin")
+	}
+	return admin
+}
+
+// Member makes a Member Account signed in now.
+func (w *World) Member(email string) identity.Account {
+	w.t.Helper()
+	return w.signIn(identitytest.Member(w.t, w.Lib, email))
+}
+
+func (w *World) signIn(id identity.AccountID) identity.Account {
+	w.t.Helper()
 	token := identitytest.Session(w.t, w.Lib, id)
-	caller, _, err := w.Identity.Authenticate(ctx, identity.Request{Session: token})
+	caller, _, err := w.Identity.Authenticate(w.t.Context(), identity.Request{Session: token})
 	if err != nil {
 		w.t.Fatal(err)
 	}
@@ -349,11 +372,7 @@ func (w *World) SignIn(id identity.AccountID) identity.Admin {
 	if err != nil {
 		w.t.Fatal(err)
 	}
-	admin, ok := account.AsAdmin()
-	if !ok {
-		w.t.Fatal("the Account isn't an Admin")
-	}
-	return admin
+	return account
 }
 
 // Feed is the newest page of the bell for by.
@@ -409,10 +428,16 @@ func (b *lockedBuffer) String() string {
 type (
 	nopChanged struct{}
 	nopSeen    struct{}
+	nopMine    struct{}
 	nopHistory struct{}
+	nopCleared struct{}
 )
 
 func (nopHistory) Publish(context.Context, history.Changed) {}
+
+func (nopCleared) Publish(context.Context, history.Cleared) {}
+
+func (nopMine) Publish(context.Context, storage.UUID, notifications.MyChanged) {}
 
 func (nopChanged) Publish(context.Context, notifications.Changed) {}
 

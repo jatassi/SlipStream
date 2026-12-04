@@ -8,6 +8,7 @@ import (
 
 	"github.com/jatassi/slipstream/internal/api"
 	"github.com/jatassi/slipstream/internal/api/ownertest"
+	"github.com/jatassi/slipstream/internal/history"
 	"github.com/jatassi/slipstream/internal/notifications"
 	"github.com/jatassi/slipstream/internal/notifications/notificationstest"
 	"github.com/jatassi/slipstream/internal/notifications/providers"
@@ -17,6 +18,8 @@ import (
 type notes struct{ w *notificationstest.World }
 
 func (n notes) Notifications() (*notifications.Service, bool) { return n.w.Service, true }
+
+func (n notes) History() (*history.Service, bool) { return n.w.History, true }
 
 type served struct {
 	*ownertest.Owner

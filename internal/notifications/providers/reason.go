@@ -45,6 +45,9 @@ const (
 	MailData      ReasonCode = "mail_data"
 	// TooOld: given up after "Give up on a message after".
 	TooOld ReasonCode = "too_old"
+	// PrivateAddress: a Member's connection named a host that isn't
+	// public.
+	PrivateAddress ReasonCode = "private_address"
 )
 
 // Reason is a failure as facts, stored as JSON and worded when read. Fields
@@ -64,4 +67,6 @@ type Reason struct {
 	Tail string `json:"tail,omitempty"`
 	// To is a mail_recipient's address.
 	To string `json:"to,omitempty"`
+	// Host is a private_address's host.
+	Host string `json:"host,omitempty"`
 }

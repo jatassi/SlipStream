@@ -35,6 +35,7 @@ const linkOf = (world: World): IdentityLiveLink => ({
   email: "jo@example.test",
   serverName: "forge",
   expiresAt: "2026-12-10T10:00:00Z",
+  mail: false,
   mediaServers: world.server === null ? [] : [{ kind: world.server, name: "Den" }],
   requests: world.requests,
   library: [{ contentType: "films", noun, works: world.library ? 12 : 0 }],

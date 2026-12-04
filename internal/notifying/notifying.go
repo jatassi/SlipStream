@@ -9,8 +9,10 @@ import (
 	"fmt"
 	"net"
 	"net/http"
+	"net/netip"
 
 	"github.com/jatassi/slipstream/internal/mail"
+	"github.com/jatassi/slipstream/internal/netmodel"
 	"github.com/jatassi/slipstream/internal/nodes"
 	notifyv1 "github.com/jatassi/slipstream/internal/pb/slipstream/notify/v1"
 	"github.com/jatassi/slipstream/internal/pb/slipstream/notify/v1/notifyv1connect"
@@ -21,9 +23,22 @@ import (
 // Dial reaches a host from the Node.
 type Dial func(ctx context.Context, network, address string) (net.Conn, error)
 
+// Endpoints is endpoints.notifying in a Node's config.
+type Endpoints struct {
+	// Public are prefixes Public reaches as if they were global: the Fake
+	// world's sink. Empty in a real Node.
+	Public []netip.Prefix `yaml:"public"`
+}
+
+// Reach is what Public reads: which addresses are global.
+type Reach struct {
+	Rules  netmodel.Rules
+	Public []netip.Prefix
+}
+
 // Serve is NotifyingService on a Node: Send and Post dial through dial,
 // and Run runs scripts through run.
-func Serve(t mail.Timings, dial Dial, run Runner) notifyv1connect.NotifyingServiceHandler {
+func Serve(t mail.Timings, dial Dial, run Runner, _ Reach) notifyv1connect.NotifyingServiceHandler {
 	return server{timings: t, dial: dial, run: run, client: postClient(dial)}
 }
 

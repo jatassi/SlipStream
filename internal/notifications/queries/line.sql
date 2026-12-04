@@ -1,6 +1,9 @@
 -- name: ListLines :many
 SELECT * FROM notifications_line ORDER BY connection_id;
 
+-- name: ListLinesOf :many
+SELECT * FROM notifications_line WHERE connection_id IN (sqlc.slice(ids)) ORDER BY connection_id;
+
 -- name: UpsertLine :exec
 INSERT INTO notifications_line (connection_id, state, state_at, reason, attempts, next_at, revision, last_sent_at, given_up)
 VALUES (sqlc.arg(connection_id), sqlc.arg(state), sqlc.arg(state_at), sqlc.narg(reason), sqlc.arg(attempts), sqlc.arg(next_at), sqlc.arg(revision), sqlc.arg(last_sent_at), sqlc.arg(given_up))

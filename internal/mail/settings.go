@@ -5,6 +5,7 @@ import (
 	"crypto/x509"
 	"embed"
 	"sync/atomic"
+	"time"
 
 	"github.com/jatassi/slipstream/internal/mail/internal/db"
 	"github.com/jatassi/slipstream/internal/secret"
@@ -27,6 +28,8 @@ type Settings struct {
 	Username    string
 	PasswordSet bool
 	From        Address
+	// SavedAt is zero for never saved.
+	SavedAt time.Time
 }
 
 // Patch changes the fields it sets. A Password of "" clears it.
@@ -44,6 +47,8 @@ type Config struct {
 	// Roots are the CAs a server's certificate must chain to, nil for the
 	// system's.
 	Roots *x509.CertPool
+	// Saved runs after each committed Update.
+	Saved func(ctx context.Context)
 }
 
 // Mail is the SMTP setting and the Sender built on it. It reads the
