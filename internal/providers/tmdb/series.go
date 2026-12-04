@@ -162,19 +162,14 @@ func (c *Client) Series(ctx context.Context, ask metadata.Ask, id int64) (Series
 }
 
 func (j seriesJSON) parse(language string) Series {
-	rank := languageRank(language)
-	textless := func(l string) int {
-		if l == "" {
-			return 0
-		}
-		return 1 + rank(l)
-	}
+	rank := LanguageRank(language)
+	textless := Textless(rank)
 	tv := Series{
 		ID: j.ID, SeriesIDs: j.ExternalIDs.parse(), Certifications: map[string]string{},
-		Trailer:        trailerOf(j.Videos.Results, rank),
-		Poster:         cmp.Or(best(j.Images.Posters, rank), j.PosterPath),
-		Backdrop:       cmp.Or(best(j.Images.Backdrops, textless), j.BackdropPath),
-		TitleTreatment: best(j.Images.Logos, rank),
+		Trailer:        Trailer(j.Videos.Results, rank),
+		Poster:         cmp.Or(Best(j.Images.Posters, rank), j.PosterPath),
+		Backdrop:       cmp.Or(Best(j.Images.Backdrops, textless), j.BackdropPath),
+		TitleTreatment: Best(j.Images.Logos, rank),
 		VoteAverage:    j.VoteAverage, VoteCount: j.VoteCount,
 	}
 	cast := slices.SortedStableFunc(slices.Values(j.Credits.Cast), func(a, b Cast) int { return cmp.Compare(a.Order, b.Order) })
@@ -193,51 +188,6 @@ func (j seriesJSON) parse(language string) Series {
 		tv.NetworkLogo = j.Networks[i].LogoPath
 	}
 	return tv
-}
-
-// trailerOf is the official trailer first, in the best ranked language,
-// the earliest published first; nil when TMDB links none.
-func trailerOf(vs []Video, rank func(string) int) *Video {
-	unofficial := func(v Video) int {
-		if v.Official {
-			return 0
-		}
-		return 1
-	}
-	var first *Video
-	for i, v := range vs {
-		if v.Type != "Trailer" || v.Site == "" || v.Key == "" {
-			continue
-		}
-		if first == nil || cmp.Or(cmp.Compare(unofficial(v), unofficial(*first)), cmp.Compare(rank(v.Language), rank(first.Language)),
-			strings.Compare(v.PublishedAt, first.PublishedAt)) < 0 {
-			first = &vs[i]
-		}
-	}
-	return first
-}
-
-// languageRank orders TMDB's two-letter languages: the metadata
-// language's, then English, then any other or none.
-func languageRank(language string) func(string) int {
-	iso, _, _ := strings.Cut(language, "-")
-	order := []string{iso, "en"}
-	return func(l string) int {
-		if i := slices.Index(order, l); i >= 0 && l != "" {
-			return i
-		}
-		return len(order)
-	}
-}
-
-// best is the file of the best ranked image, the highest voted next.
-func best(ims []Image, rank func(string) int) string {
-	if len(ims) == 0 {
-		return ""
-	}
-	return slices.MinFunc(ims, func(a, b Image) int {
-		return cmp.Or(cmp.Compare(rank(a.Language), rank(b.Language)), cmp.Compare(b.VoteAverage, a.VoteAverage), cmp.Compare(b.VoteCount, a.VoteCount))
-	}).FilePath
 }
 
 // SeriesChanges reads page (from 1) of the series changed from since to
