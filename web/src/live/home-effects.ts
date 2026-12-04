@@ -29,7 +29,7 @@ function shownTorrents(queryClient: QueryClient): Set<string> {
 /**
  * Home reads its summary again for a change to what it shows: a Grab's
  * stage, an Import, a Work, a client's or Node's reach, Reconciling, a prune
- * of History, a Move, or Rows on Home. A progress tick changes no row's
+ * of History, a Move, changes from TRaSH Guides, or Rows on Home. A progress tick changes no row's
  * place, and a Torrent's change reads the summary only when a shown Job
  * holds it, so its menu offers what the Torrent can do now.
  */
@@ -51,6 +51,7 @@ export const homeEffects = {
   "reconciling.changed": readHome(),
   "history.changed": readHome(),
   "moves.changed": readHome(),
+  "trash.changed": readHome(),
   "download-clients.changed": ({ clientIds }, { refresh }) => {
     if (clientIds.length > 0) {
       refresh(home);
@@ -78,6 +79,7 @@ export const withHome = (table: Omit<LiveEffects, "home.settings-changed">): Liv
   "reconciling.changed": both(table["reconciling.changed"], homeEffects["reconciling.changed"]),
   "history.changed": both(table["history.changed"], homeEffects["history.changed"]),
   "moves.changed": both(table["moves.changed"], homeEffects["moves.changed"]),
+  "trash.changed": both(table["trash.changed"], homeEffects["trash.changed"]),
   "download-clients.changed": both(
     table["download-clients.changed"],
     homeEffects["download-clients.changed"],

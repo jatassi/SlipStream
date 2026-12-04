@@ -154,7 +154,7 @@ const nothingRemote = http.get("*/api/v1/remote-access", () => HttpResponse.json
 const quietHome = [
   getGetHomeMockHandler({
     jobs: { rows: [], moving: 0 },
-    needsYou: { rows: [], moves: [], failed: 0, waiting: 0 },
+    needsYou: { rows: [], moves: [], failed: 0, waiting: 0, trash: null },
     recent: { rows: [], today: { imported: 0, upgraded: 0 } },
     relay: null,
   }),
