@@ -661,9 +661,6 @@ func Shown(j judge.Judged) []judge.FactID {
 	for _, f := range j.Notes {
 		out = append(out, f.ID)
 	}
-	for _, f := range j.Facts {
-		out = append(out, f.ID)
-	}
 	for _, h := range j.Hops {
 		for _, f := range h.Facts {
 			out = append(out, f.ID)

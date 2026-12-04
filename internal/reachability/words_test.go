@@ -111,7 +111,7 @@ var full = judge.Params{
 
 func emitted(j judge.Judged) ([]judge.Fix, []judge.Fact) {
 	var fxs []judge.Fix
-	fcs := slices.Concat(j.Notes, j.Facts)
+	fcs := slices.Clone(j.Notes)
 	for _, h := range j.Hops {
 		fcs = append(fcs, h.Facts...)
 		for _, c := range h.Checks {
