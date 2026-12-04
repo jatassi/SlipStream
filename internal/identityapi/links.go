@@ -145,6 +145,7 @@ type liveLink struct {
 	Email        string           `json:"email" format:"email" doc:"Where the link went: the Account's email, or the new one it confirms"`
 	ServerName   string           `json:"serverName"`
 	ExpiresAt    time.Time        `json:"expiresAt"`
+	Mail         bool             `json:"mail" doc:"Mail is set up, so Joining offers the email row"`
 	MediaServers *[]offeredServer `json:"mediaServers,omitempty" doc:"Signup links only: the Media Servers the link offers that are still shown to Members. Absent on Reset and email links"`
 	Requests     *bool            `json:"requests,omitempty" doc:"Signup links only: whether Members can request anything now"`
 	Library      *[]libraryCount  `json:"library,omitempty" doc:"Signup links only: Works ready to watch by Content Type"`
@@ -364,7 +365,7 @@ func viewLink(lib Library, k identity.LinkKind) func(context.Context, identity.A
 			return nil, err
 		}
 		v := liveLink{
-			State: "live", AdminName: live.AdminName, Email: live.Email, ServerName: live.ServerName, ExpiresAt: live.ExpiresAt, MediaServers: offeredOf(live.Offers),
+			State: "live", AdminName: live.AdminName, Email: live.Email, ServerName: live.ServerName, ExpiresAt: live.ExpiresAt, Mail: live.Mail, MediaServers: offeredOf(live.Offers),
 		}
 		if p := live.Preview; p != nil {
 			library := make([]libraryCount, len(p.Library))

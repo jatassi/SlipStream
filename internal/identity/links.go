@@ -116,6 +116,7 @@ type LiveLink struct {
 	Email      string
 	ServerName string
 	ExpiresAt  time.Time
+	Mail       bool
 	Offers     *Described
 	Preview    *LinkPreview
 	// Posters are artwork tokens bound to the link's id, one per Preview
@@ -174,7 +175,11 @@ func (s *Service) Link(ctx context.Context, k LinkKind, t LinkToken) (LiveLink, 
 		if err != nil {
 			return err
 		}
-		live = LiveLink{AdminName: row.IssuerName, Email: row.Email, ServerName: set.Address.Host(), ExpiresAt: row.ExpiresAt.Time()}
+		m, err := mail.ReadSettings(ctx, r)
+		if err != nil {
+			return err
+		}
+		live = LiveLink{AdminName: row.IssuerName, Email: row.Email, ServerName: set.Address.Host(), ExpiresAt: row.ExpiresAt.Time(), Mail: m.Host != ""}
 		if k.k == signupKind {
 			offers, err := s.describe(ctx, r, row.Grants)
 			if err != nil {
