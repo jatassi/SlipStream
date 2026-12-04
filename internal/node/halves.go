@@ -598,7 +598,10 @@ func (n *Node) startController(ctx context.Context) error {
 			t, err := reach.Table(ctx, rd)
 			return slices.ContainsFunc(t.Forwards, func(f judge.Forward) bool { return f.SNI != "" }), err
 		},
-		Tasks:   lateTasks{&scheduler},
+		Tasks: lateTasks{&scheduler},
+		Moved: func(ctx context.Context) <-chan struct{} {
+			return n.hub.Watch(ctx, nodes.ChangedEvent, reachability.ChangedEvent)
+		},
 		Changed: certificates.ChangedEvent.Bind(n.hub),
 		Log:     n.rootLog.With("subsystem", "certificates"),
 		Now:     time.Now,
@@ -1127,6 +1130,7 @@ func (n *Node) startController(ctx context.Context) error {
 	n.claimed.Go("media servers", servers.Run)
 	n.claimed.Go("reachability", reach.Run)
 	n.claimed.Go("relaying", relays.Run)
+	n.claimed.Go("certificates", certs.Run)
 	n.claimed.Go("files", shelf.Run)
 	n.claimed.Go("files-ready", shelf.RunReady)
 	n.claimed.Go("moves", mover.Run)

@@ -1,6 +1,7 @@
 package certificates_test
 
 import (
+	"context"
 	"crypto/tls"
 	"net"
 	"net/http"
@@ -121,6 +122,39 @@ func TestANameThatPassesTheGateStartsTheOrder(t *testing.T) {
 	w.name.Ready = true
 	if v := w.view(); v.Stage != certificates.Ordering || w.tasks.started != 1 {
 		t.Fatalf("once the name reaches the relay: stage %v, %d runs started, want ordering and one", v.Stage, w.tasks.started)
+	}
+}
+
+// TestANameThatPassesTheGateWhileNobodyLooksStartsTheOrder: once the
+// route to the Relay Node moves, Run starts the order a skipped run left
+// waiting for the name, with no read of the page.
+func TestANameThatPassesTheGateWhileNobodyLooksStartsTheOrder(t *testing.T) {
+	w, _ := acmeWorld(t, certificatestest.PebbleConfig{AlwaysValid: true})
+	w.name.Ready = false
+	w.setName(relayed)
+	if err := w.run(); err == nil {
+		t.Fatal("a run before the terms were accepted succeeded")
+	}
+	if err := w.certs.AcceptTerms(t.Context(), identity.Admin{}, *w.view().Terms); err != nil {
+		t.Fatal(err)
+	}
+	if err := w.run(); err == nil {
+		t.Fatal("a run while the name didn't reach the relay succeeded")
+	}
+	for len(w.tasks.began) > 0 {
+		<-w.tasks.began
+	}
+	w.name.Ready = true
+	ctx, cancel := context.WithCancel(t.Context())
+	done := make(chan error)
+	go func() { done <- w.certs.Run(ctx) }()
+	w.moved <- struct{}{}
+	if st := <-w.tasks.began; st.Task != certificates.TaskID {
+		t.Fatalf("the move started %s, want %s", st.Task, certificates.TaskID)
+	}
+	cancel()
+	if err := <-done; err != nil {
+		t.Fatal(err)
 	}
 }
 

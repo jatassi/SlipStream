@@ -33,11 +33,13 @@ type world struct {
 	certs *certificates.Certificates
 	name  certificates.NameCheck
 	tasks *noTasks
+	// moved wakes Run.
+	moved chan struct{}
 }
 
 func newWorld(t *testing.T, client *http.Client, directory string) *world {
 	t.Helper()
-	w := &world{t: t, name: certificates.NameCheck{Ready: true, Relay: "relay-fra"}, tasks: &noTasks{}}
+	w := &world{t: t, name: certificates.NameCheck{Ready: true, Relay: "relay-fra"}, tasks: &noTasks{began: make(chan tasks.Start, 8)}, moved: make(chan struct{})}
 	certs, err := certificates.Open(t.Context(), certificates.Config{
 		Local:     storagetest.Local(t, certificates.LocalSchema()),
 		Library:   storagetest.Library(t, certificates.LibrarySchema()),
@@ -47,6 +49,7 @@ func newWorld(t *testing.T, client *http.Client, directory string) *world {
 		NameReady: func(context.Context, string) (certificates.NameCheck, error) { return w.name, nil },
 		Shown:     func(context.Context, storage.Reader[storage.Library]) (bool, error) { return true, nil },
 		Tasks:     w.tasks,
+		Moved:     func(context.Context) <-chan struct{} { return w.moved },
 		Changed:   certificates.ChangedEvent.Bind(live.NewHub([]live.Event{certificates.ChangedEvent})),
 		Log:       slog.New(slog.DiscardHandler),
 		Now:       time.Now,
@@ -86,11 +89,12 @@ func (w *world) setName(name string) {
 	}
 }
 
-// noTasks keeps the default cadence, keeps the Starts asked for and leaves
-// each run to the test.
+// noTasks keeps the default cadence, keeps the Starts asked for, sends
+// each on began while it has room and leaves each run to the test.
 type noTasks struct {
 	started int
 	last    tasks.Start
+	began   chan tasks.Start
 }
 
 func (*noTasks) EveryIn(context.Context, storage.Reader[storage.Library], tasks.TaskID) (*int64, error) {
@@ -102,6 +106,10 @@ func (*noTasks) SetCadence(context.Context, tasks.TaskID, setting.Stored[int64])
 func (n *noTasks) Start(_ context.Context, st tasks.Start) (tasks.Started, error) {
 	n.started++
 	n.last = st
+	select {
+	case n.began <- st:
+	default:
+	}
 	return tasks.Started{}, nil
 }
 
