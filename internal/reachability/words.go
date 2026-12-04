@@ -8,15 +8,18 @@ import (
 	"net/netip"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/jatassi/slipstream/internal/netmodel"
 	"github.com/jatassi/slipstream/internal/reachability/judge"
 	"github.com/jatassi/slipstream/internal/role"
+	"github.com/jatassi/slipstream/internal/when"
 )
 
 // Words renders the judge's ids. Node names a Node by id.
 type Words struct {
 	Node func(role.NodeID) string
+	When when.Reader
 }
 
 // param names a Params field a template reads.
@@ -612,8 +615,8 @@ var facts = map[judge.FactID]sentence{
 	judge.FactCloudflare: {needs: needs(pHost), title: func(_ Words, p judge.Params) string {
 		return p.Host + " goes through Cloudflare's proxy. Set the record to DNS only in Cloudflare."
 	}},
-	judge.FactTTL: {needs: needs(pAddr, pDate), title: func(_ Words, p judge.Params) string {
-		return fmt.Sprintf("Some networks may still use %s until %s, when its TTL runs out.", p.Addr, p.Date.Format("3:04 PM"))
+	judge.FactTTL: {needs: needs(pAddr, pDate), title: func(w Words, p judge.Params) string {
+		return fmt.Sprintf("Some networks may still use %s %s, when its TTL runs out.", p.Addr, w.When.Until(p.Date))
 	}},
 	judge.FactRelayMismatched: {needs: needs(pRelay), title: func(w Words, p judge.Params) string {
 		return w.Node(p.Relay) + " runs another version, so changes to what it forwards wait until it updates."
@@ -898,8 +901,8 @@ func (w Words) NotReadYet(n role.NodeID) string {
 }
 
 // Skipped is a route whose origin is away.
-func (w Words) Skipped(origin role.NodeID, since string) string {
-	return fmt.Sprintf("Not checked since %s because %s is offline.", since, w.Node(origin))
+func (w Words) Skipped(origin role.NodeID, since time.Time) string {
+	return fmt.Sprintf("Not checked %s because %s is offline.", w.When.Since(since), w.Node(origin))
 }
 
 // RelayAway is a route whose Relay Node is away.

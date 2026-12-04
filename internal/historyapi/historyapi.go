@@ -18,6 +18,7 @@ import (
 	"github.com/jatassi/slipstream/internal/imports"
 	"github.com/jatassi/slipstream/internal/metadata/artwork"
 	"github.com/jatassi/slipstream/internal/storage"
+	"github.com/jatassi/slipstream/internal/when"
 	"github.com/jatassi/slipstream/internal/works"
 )
 
@@ -342,7 +343,7 @@ func one(ctx context.Context, o owners, by identity.Admin, in *oneInput) (*oneOu
 	if err != nil || strings.EqualFold(in.Zone, "local") {
 		return nil, refused("zone", "There's no time zone called "+in.Zone+". Use an IANA name, such as Europe/London.")
 	}
-	e, err := o.history.One(ctx, by, history.EventID(in.ID), entry.Context{Zone: zone, Hour12: in.HourCycle == "h12"})
+	e, err := o.history.One(ctx, by, history.EventID(in.ID), entry.Context{Reader: when.Reader{Zone: zone, Hour12: in.HourCycle == "h12"}})
 	if errors.Is(err, history.ErrGone) {
 		return nil, entryGone.Because("It was cleared, or it was older than Keep history for.")
 	}

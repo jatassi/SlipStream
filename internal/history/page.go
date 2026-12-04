@@ -14,6 +14,7 @@ import (
 	"github.com/jatassi/slipstream/internal/history/internal/db"
 	"github.com/jatassi/slipstream/internal/identity"
 	"github.com/jatassi/slipstream/internal/storage"
+	"github.com/jatassi/slipstream/internal/when"
 	"github.com/jatassi/slipstream/internal/works"
 )
 
@@ -115,7 +116,7 @@ func (s *Service) Page(ctx context.Context, _ identity.Admin, f Filter, b Before
 		if len(ids) > limit {
 			ids, out.Next = ids[:limit], Before(ids[limit-1])
 		}
-		out.Entries, err = s.entries(ctx, r, ids, entry.Context{Zone: time.UTC})
+		out.Entries, err = s.entries(ctx, r, ids, entry.Context{Reader: when.Reader{Zone: time.UTC}})
 		return err
 	})
 	return out, err

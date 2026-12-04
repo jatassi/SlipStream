@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/jatassi/slipstream/internal/history/entry"
+	"github.com/jatassi/slipstream/internal/when"
 )
 
 // systemGroup is Test's group on a connection's event list. History has
@@ -48,7 +49,7 @@ func (s *Service) spec(k entry.Kind) entry.Spec {
 
 // render is e's message as a provider or the bell takes it.
 func (s *Service) render(e event, now time.Time, sender string) (entry.Message, error) {
-	c := entry.Context{Now: now, Zone: s.cfg.Zone(), Sender: sender}
+	c := entry.Context{Reader: when.Reader{Now: now, Zone: s.cfg.Zone()}, Sender: sender}
 	if e.Kind == testRow.Kind {
 		return testRow.RenderStored(e.Subject, c)
 	}

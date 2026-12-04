@@ -30,6 +30,7 @@ import (
 	"github.com/jatassi/slipstream/internal/semver"
 	"github.com/jatassi/slipstream/internal/storage"
 	"github.com/jatassi/slipstream/internal/updates"
+	"github.com/jatassi/slipstream/internal/when"
 	"github.com/jatassi/slipstream/internal/works"
 )
 
@@ -314,7 +315,7 @@ func rollbackLines(p updates.RollbackPreview) []string {
 	v := p.Version.String()
 	lines := []string{
 		"Roll back to " + v + "?",
-		"SlipStream restores the Backup taken before the update, on " + p.Backup.TakenAt.Local().Format("Jan 2 at 3:04 PM") + ". " + lostWords(p.Lost) + " Settings go back to what they were in that Backup. Files already on disk stay where they are.",
+		"SlipStream restores the Backup taken before the update, " + when.Reader{Now: time.Now(), Zone: time.Local, Hour12: true}.At(p.Backup.TakenAt) + ". " + lostWords(p.Lost) + " Settings go back to what they were in that Backup. Files already on disk stay where they are.",
 		"Before it starts, SlipStream takes a Backup of the library as it is now, so you can go back to it.",
 		"Afterwards:",
 		"- SlipStream runs Reconciling. Searches and removals wait until every Node is on " + v + " and SlipStream has checked the torrents and files on it.",

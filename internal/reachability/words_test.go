@@ -11,9 +11,10 @@ import (
 	"github.com/jatassi/slipstream/internal/reachability/judge"
 	jt "github.com/jatassi/slipstream/internal/reachability/judge/judgetest"
 	"github.com/jatassi/slipstream/internal/role"
+	"github.com/jatassi/slipstream/internal/when"
 )
 
-var words = Words{Node: func(n role.NodeID) string { return jt.Names[n] }}
+var words = Words{Node: func(n role.NodeID) string { return jt.Names[n] }, When: when.Reader{Now: jt.Expires, Zone: time.UTC}}
 
 // TestWordsRegistry is the registry test: every id has words, every Params
 // field a template reads is declared, and the judge sets every declared

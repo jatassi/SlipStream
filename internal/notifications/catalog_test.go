@@ -8,11 +8,12 @@ import (
 
 	"github.com/jatassi/slipstream/internal/history"
 	"github.com/jatassi/slipstream/internal/history/entry"
+	"github.com/jatassi/slipstream/internal/when"
 )
 
 func TestTheOwnRowsRenderTheirWords(t *testing.T) {
 	at := func(h, m int) time.Time { return time.Date(2026, 11, 16, h, m, 0, 0, time.UTC) }
-	c := entry.Context{Now: at(14, 40), Zone: time.UTC, Sender: "Den"}
+	c := entry.Context{Reader: when.Reader{Now: at(14, 40), Zone: time.UTC}, Sender: "Den"}
 	disk := history.Item{Key: "storage.d", Level: "warn", Subject: "Disk D: is almost full", Text: "12 GB are free.", Since: at(14, 2), Cleared: at(14, 31)}
 	node := history.Item{Key: "nodes.attic", Level: "fail", Subject: "Attic is offline", Text: "Attic hasn't been seen since 13:00.", Since: at(13, 5)}
 	render := func(row entry.Entry, f any) entry.Message {
