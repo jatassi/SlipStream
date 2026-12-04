@@ -1,7 +1,10 @@
 import type { SettingField } from "./settingField.ts";
 import type { TrashTracked } from "./trashTracked.ts";
+import type { TrashTypeApp } from "./trashTypeApp.ts";
 
 export interface TrashStatus {
+  /** The app whose TRaSH Guides data each enabled Content Type reads, in id order */
+  apps: TrashTypeApp[];
   /** The library follows a snapshot this server doesn't hold, as after a restore onto a new machine; nothing is compared until a download reads it */
   behind: boolean;
   /**
@@ -28,6 +31,11 @@ export interface TrashStatus {
   failure: string | null;
   /** The enabled Content Types that read TRaSH Guides' data with no Target from TRaSH Guides, in id order */
   missing: string[];
+  /**
+   * Custom Formats the Targets' picked groups newly offer that TRaSH Guides doesn't tick, which each Target's tracking lists
+   * @minimum 0
+   */
+  newChoices: number;
   /**
    * Changes from TRaSH Guides waiting for the Admin
    * @minimum 0

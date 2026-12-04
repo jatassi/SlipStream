@@ -1,5 +1,6 @@
 import type { TrashMarkApp } from "./trashMarkApp.ts";
 import type { TrashMarkKind } from "./trashMarkKind.ts";
+import type { TrashNewChoice } from "./trashNewChoice.ts";
 
 export interface TrashMark {
   app: TrashMarkApp;
@@ -15,8 +16,12 @@ export interface TrashMark {
   kind: TrashMarkKind;
   /** The Custom Format's or Target's name, or the template's field, such as file.standard */
   name: string;
+  /** For a Target, the Custom Formats its picked groups newly offer that TRaSH Guides doesn't tick, in TRaSH Guides' order */
+  newChoices: TrashNewChoice[];
   /** TRaSH Guides no longer has it */
   removed: boolean;
+  /** For a Target, the score set its quality profile reads Custom Formats' scores from, such as default; left out while the library is behind every snapshot held */
+  scoreSet?: string;
   /** The Target, for kind target */
   targetId?: string;
   /** TRaSH Guides' trash_id, or for a template its naming key, such as file.plex-tmdb */

@@ -36,8 +36,12 @@ type Status struct {
 	// fields the Admin changed.
 	Reviews, ChangedHere int
 	// Missing are the enabled Content Types reading TRaSH Guides' data
-	// with no Target from TRaSH Guides for their app.
+	// with no Target from TRaSH Guides for their app, and Apps the app
+	// each enabled one reads.
 	Missing []works.TypeID
+	Apps    map[works.TypeID]App
+	// NewChoices counts the formats the Targets' picked groups newly offer.
+	NewChoices int
 }
 
 // Status reads where the library stands against TRaSH Guides.
@@ -46,12 +50,13 @@ func (t *Trash) Status(ctx context.Context) (Status, error) {
 	if err != nil {
 		return Status{}, err
 	}
-	out := Status{Tracked: map[Kind]int{}}
+	out := Status{Tracked: map[Kind]int{}, Apps: map[works.TypeID]App{}}
 	apps := map[App]bool{}
 	for _, m := range marks {
 		out.Tracked[m.Tracking.Key.Kind]++
 		out.Reviews += len(m.Waiting)
 		out.ChangedHere += len(m.ChangedHere)
+		out.NewChoices += len(m.NewChoices)
 		if m.Tracking.Key.Kind == TargetKind {
 			apps[m.Tracking.Key.App] = true
 		}
@@ -65,7 +70,12 @@ func (t *Trash) Status(ctx context.Context) (Status, error) {
 			if err != nil {
 				return err
 			}
-			if app, _ := t.AppOf(ct); on && !apps[app] {
+			if !on {
+				continue
+			}
+			app, _ := t.AppOf(ct)
+			out.Apps[ct] = app
+			if !apps[app] {
 				out.Missing = append(out.Missing, ct)
 			}
 		}
@@ -112,6 +122,12 @@ type Mark struct {
 	// ConflictSets are, for a Target, each set of formats TRaSH Guides
 	// says to score only one of that it scores two or more of, by name.
 	ConflictSets [][]string
+	// ScoreSet is, for a Target, the score set its quality profile reads
+	// formats' scores from, and NewChoices the formats its picked groups
+	// newly offer that TRaSH Guides doesn't tick. Both are empty while
+	// the library is behind every snapshot held.
+	ScoreSet   string
+	NewChoices []Format
 }
 
 // Marks reads every tracked thing's mark, against the current snapshot.
@@ -139,6 +155,7 @@ func (t *Trash) Marks(ctx context.Context) ([]Mark, error) {
 			target, _ := w.target(tr.Local.Target)
 			m.Name, l = target.Name, p.liveTarget(tr.Key.App, target, neededIn(tr.Base))
 			m.ConflictSets = p.conflictSets(tr.Key.App, target)
+			m.ScoreSet, m.NewChoices = p.offering(tr)
 		case NamingKind:
 			text, ok := w.templates[tr.Local.Naming.ContentType][tr.Local.Naming.Field]
 			m.Name, l = tr.Local.Naming.Field, templateFields(text, ok)
@@ -165,6 +182,22 @@ func union(fss ...Fields) Fields {
 		maps.Copy(out, fs)
 	}
 	return out
+}
+
+// offering is the score set Target tr's quality profile reads, and the
+// formats its pick has never seen that TRaSH Guides doesn't tick.
+func (p *planner) offering(tr Tracking) (string, []Format) {
+	if p.snap == nil {
+		return "", nil
+	}
+	g := p.snap.Guide(tr.Key.App)
+	var fresh []Format
+	if tr.Pick != nil {
+		for _, id := range g.NewChoices(tr.Key.Upstream, *tr.Pick) {
+			fresh = append(fresh, g.Formats[id])
+		}
+	}
+	return g.QualityProfiles[tr.Key.Upstream].ScoreSet, fresh
 }
 
 func (p *planner) conflictSets(app App, t targets.Target) [][]string {

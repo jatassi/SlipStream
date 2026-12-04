@@ -122,7 +122,7 @@ func TestAddingAQualityProfileOverTheAPI(t *testing.T) {
 	o, profile := serve(t)
 	id := trash.Recommended(trash.Radarr)
 	status, body := o.Call(t, http.MethodGet, "/api/v1/trash-guides/quality-profiles?app=radarr", "")
-	if status != http.StatusOK || !strings.Contains(body, `"trashId":"`+id+`"`) || !strings.Contains(body, `"recommended":true`) {
+	if status != http.StatusOK || !strings.Contains(body, `"trashId":"`+id+`"`) || !strings.Contains(body, `"recommended":true,"scoreSet":"default"`) {
 		t.Fatalf("listing Radarr's quality profiles answered %d %s", status, body)
 	}
 	add := `{"app":"radarr","qualityProfile":"` + id + `","groups":[],"optional":[],"profiles":["` + profile + `"]}`
@@ -142,11 +142,13 @@ func TestAddingAQualityProfileOverTheAPI(t *testing.T) {
 		t.Fatalf("adding a quality profile the snapshot lacks answered %d %s", status, body)
 	}
 	status, body = o.Call(t, http.MethodGet, "/api/v1/trash-guides/tracking?target="+added.Target.ID, "")
-	if status != http.StatusOK || strings.Count(body, `"kind":"target"`) != 1 || strings.Contains(body, `"kind":"format"`) {
+	if status != http.StatusOK || strings.Count(body, `"kind":"target"`) != 1 || strings.Contains(body, `"kind":"format"`) ||
+		!strings.Contains(body, `"scoreSet":"default","newChoices":[]`) {
 		t.Fatalf("the Target's mark answered %d %s", status, body)
 	}
 	status, body = o.Call(t, http.MethodGet, "/api/v1/trash-guides", "")
-	if status != http.StatusOK || !strings.Contains(body, `"targets":1`) || !strings.Contains(body, `"reviews":0`) {
+	if status != http.StatusOK || !strings.Contains(body, `"targets":1`) || !strings.Contains(body, `"reviews":0`) || !strings.Contains(body, `"newChoices":0`) ||
+		!strings.Contains(body, `"apps":[{"contentType":"`+string(contenttypetest.ID)+`","app":"radarr"}]`) {
 		t.Fatalf("the state answered %d %s", status, body)
 	}
 }

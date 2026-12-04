@@ -358,3 +358,30 @@ func TestFirstRunSwapsTheStarter(t *testing.T) {
 		t.Fatalf("first-run setup left the file name %q", got)
 	}
 }
+
+// TestANewChoiceInAPickedGroupIsListed: a format TRaSH Guides adds,
+// unticked, to a group the Target picked is listed on the Target as a new
+// choice, beside the score set its quality profile reads.
+func TestANewChoiceInAPickedGroupIsListed(t *testing.T) {
+	l := newLib(t)
+	added := l.add(t, trash.Recommended(trash.Radarr))
+	l.snap = edited(t, func(fs map[string][]byte) {
+		var hfr any
+		editJSON(t, fs, "docs/json/radarr/cf-groups/optional-miscellaneous.json", func(m map[string]any) {
+			cfs, _ := m["custom_formats"].([]any)
+			for _, cf := range cfs {
+				if f, _ := cf.(map[string]any); f["name"] == "HFR" {
+					hfr = f
+				}
+			}
+		})
+		editJSON(t, fs, "docs/json/radarr/cf-groups/optional-golden-rule-hd.json", func(m map[string]any) {
+			cfs, _ := m["custom_formats"].([]any)
+			m["custom_formats"] = append(cfs, hfr)
+		})
+	})
+	m := l.mark(t, added.Name)
+	if len(m.NewChoices) != 1 || m.NewChoices[0].Format.Name != "HFR" || m.ScoreSet != "default" {
+		t.Fatalf("the Target lists new choices %+v in score set %q, want HFR in default", m.NewChoices, m.ScoreSet)
+	}
+}

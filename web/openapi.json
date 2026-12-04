@@ -37613,9 +37613,20 @@
             "description": "The Custom Format's or Target's name, or the template's field, such as file.standard",
             "type": "string"
           },
+          "newChoices": {
+            "description": "For a Target, the Custom Formats its picked groups newly offer that TRaSH Guides doesn't tick, in TRaSH Guides' order",
+            "items": {
+              "$ref": "#/components/schemas/TrashNewChoice"
+            },
+            "type": "array"
+          },
           "removed": {
             "description": "TRaSH Guides no longer has it",
             "type": "boolean"
+          },
+          "scoreSet": {
+            "description": "For a Target, the score set its quality profile reads Custom Formats' scores from, such as default; left out while the library is behind every snapshot held",
+            "type": "string"
           },
           "targetId": {
             "description": "The Target, for kind target",
@@ -37642,7 +37653,24 @@
           "removed",
           "changedHere",
           "waiting",
-          "conflictSets"
+          "conflictSets",
+          "newChoices"
+        ],
+        "type": "object"
+      },
+      "TrashNewChoice": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "trashId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "trashId",
+          "name"
         ],
         "type": "object"
       },
@@ -37679,6 +37707,10 @@
           "recommended": {
             "description": "The quality profile first-run setup picks for the app",
             "type": "boolean"
+          },
+          "scoreSet": {
+            "description": "The score set its Target reads each Custom Format's score from, such as default or sqp-1-1080p",
+            "type": "string"
           },
           "targetName": {
             "description": "The name its Target takes among the Targets there are",
@@ -37724,6 +37756,7 @@
           "name",
           "targetName",
           "recommended",
+          "scoreSet",
           "tiers",
           "cutoff",
           "formats",
@@ -37798,6 +37831,13 @@
       "TrashStatus": {
         "additionalProperties": false,
         "properties": {
+          "apps": {
+            "description": "The app whose TRaSH Guides data each enabled Content Type reads, in id order",
+            "items": {
+              "$ref": "#/components/schemas/TrashTypeApp"
+            },
+            "type": "array"
+          },
           "behind": {
             "description": "The library follows a snapshot this server doesn't hold, as after a restore onto a new machine; nothing is compared until a download reads it",
             "type": "boolean"
@@ -37842,6 +37882,12 @@
             },
             "type": "array"
           },
+          "newChoices": {
+            "description": "Custom Formats the Targets' picked groups newly offer that TRaSH Guides doesn't tick, which each Target's tracking lists",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
           "reviews": {
             "description": "Changes from TRaSH Guides waiting for the Admin",
             "format": "int64",
@@ -37870,6 +37916,8 @@
           "reviews",
           "changedHere",
           "missing",
+          "apps",
+          "newChoices",
           "settings"
         ],
         "type": "object"
@@ -37946,6 +37994,26 @@
         },
         "required": [
           "tracking"
+        ],
+        "type": "object"
+      },
+      "TrashTypeApp": {
+        "additionalProperties": false,
+        "properties": {
+          "app": {
+            "enum": [
+              "radarr",
+              "sonarr"
+            ],
+            "type": "string"
+          },
+          "contentType": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "contentType",
+          "app"
         ],
         "type": "object"
       },

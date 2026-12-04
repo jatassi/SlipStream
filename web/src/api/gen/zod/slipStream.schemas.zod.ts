@@ -18218,6 +18218,14 @@ export const TrashFormatGroup = zod.object({
 export type TrashFormatGroup = zod.input<typeof TrashFormatGroup>;
 export type TrashFormatGroupOutput = zod.output<typeof TrashFormatGroup>;
 
+export const TrashNewChoice = zod.object({
+  name: zod.string(),
+  trashId: zod.string(),
+});
+
+export type TrashNewChoice = zod.input<typeof TrashNewChoice>;
+export type TrashNewChoiceOutput = zod.output<typeof TrashNewChoice>;
+
 export const trashMarkWaitingMin = 0;
 
 export const TrashMark = zod.object({
@@ -18244,7 +18252,18 @@ export const TrashMark = zod.object({
     .describe(
       "The Custom Format's or Target's name, or the template's field, such as file.standard",
     ),
+  newChoices: zod
+    .array(TrashNewChoice)
+    .describe(
+      "For a Target, the Custom Formats its picked groups newly offer that TRaSH Guides doesn't tick, in TRaSH Guides' order",
+    ),
   removed: zod.boolean().describe("TRaSH Guides no longer has it"),
+  scoreSet: zod
+    .string()
+    .exactOptional()
+    .describe(
+      "For a Target, the score set its quality profile reads Custom Formats' scores from, such as default; left out while the library is behind every snapshot held",
+    ),
   targetId: zod.uuid().exactOptional().describe("The Target, for kind target"),
   trashId: zod
     .string()
@@ -18280,6 +18299,11 @@ export const TrashOffered = zod.object({
     .describe("TRaSH Guides' qualities SlipStream has no quality for"),
   name: zod.string().describe("TRaSH Guides' name for it"),
   recommended: zod.boolean().describe("The quality profile first-run setup picks for the app"),
+  scoreSet: zod
+    .string()
+    .describe(
+      "The score set its Target reads each Custom Format's score from, such as default or sqp-1-1080p",
+    ),
   targetName: zod.string().describe("The name its Target takes among the Targets there are"),
   tiers: zod
     .array(zod.array(zod.string()).nullable())
@@ -18352,6 +18376,14 @@ export const TrashReviewList = zod.object({
 export type TrashReviewList = zod.input<typeof TrashReviewList>;
 export type TrashReviewListOutput = zod.output<typeof TrashReviewList>;
 
+export const TrashTypeApp = zod.object({
+  app: zod.enum(["radarr", "sonarr"]),
+  contentType: zod.string(),
+});
+
+export type TrashTypeApp = zod.input<typeof TrashTypeApp>;
+export type TrashTypeAppOutput = zod.output<typeof TrashTypeApp>;
+
 export const trashTrackedFileNamesMin = 0;
 
 export const trashTrackedFormatsMin = 0;
@@ -18369,9 +18401,14 @@ export type TrashTrackedOutput = zod.output<typeof TrashTracked>;
 
 export const trashStatusChangedHereMin = 0;
 
+export const trashStatusNewChoicesMin = 0;
+
 export const trashStatusReviewsMin = 0;
 
 export const TrashStatus = zod.object({
+  apps: zod
+    .array(TrashTypeApp)
+    .describe("The app whose TRaSH Guides data each enabled Content Type reads, in id order"),
   behind: zod
     .boolean()
     .describe(
@@ -18402,6 +18439,12 @@ export const TrashStatus = zod.object({
     .array(zod.string())
     .describe(
       "The enabled Content Types that read TRaSH Guides' data with no Target from TRaSH Guides, in id order",
+    ),
+  newChoices: zod
+    .int()
+    .min(trashStatusNewChoicesMin)
+    .describe(
+      "Custom Formats the Targets' picked groups newly offer that TRaSH Guides doesn't tick, which each Target's tracking lists",
     ),
   reviews: zod
     .int()

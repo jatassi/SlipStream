@@ -647,6 +647,10 @@ export const getGetTrashGuidesResponseSettingZoneFieldMock = (
 export const getGetTrashGuidesResponseMock = (
   overrideResponse: Partial<Extract<TrashStatus, object>> = {},
 ): TrashStatus => ({
+  apps: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+    app: faker.helpers.arrayElement(["radarr", "sonarr"] as const),
+    contentType: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  })),
   behind: faker.datatype.boolean(),
   changedHere: faker.number.int({ min: 0 }),
   checkedAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + "Z", null]),
@@ -656,6 +660,7 @@ export const getGetTrashGuidesResponseMock = (
   missing: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
     faker.string.alpha({ length: { min: 10, max: 20 } }),
   ),
+  newChoices: faker.number.int({ min: 0 }),
   reviews: faker.number.int({ min: 0 }),
   settings: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
     faker.helpers.arrayElement([
@@ -902,6 +907,7 @@ export const getListTrashQualityProfilesResponseMock = (
         ),
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
         recommended: faker.datatype.boolean(),
+        scoreSet: faker.string.alpha({ length: { min: 10, max: 20 } }),
         targetName: faker.string.alpha({ length: { min: 10, max: 20 } }),
         tiers: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
           () =>
@@ -965,7 +971,17 @@ export const getListTrashReviewsResponseMock = (
         id: faker.string.uuid(),
         kind: faker.helpers.arrayElement(["format", "target", "naming"] as const),
         name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        newChoices: Array.from(
+          { length: faker.number.int({ min: 1, max: 10 }) },
+          (_, i) => i + 1,
+        ).map(() => ({
+          name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          trashId: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        })),
         removed: faker.datatype.boolean(),
+        ...(faker.datatype.boolean()
+          ? { scoreSet: faker.string.alpha({ length: { min: 10, max: 20 } }) }
+          : {}),
         ...(faker.datatype.boolean() ? { targetId: faker.string.uuid() } : {}),
         trashId: faker.string.alpha({ length: { min: 10, max: 20 } }),
         waiting: faker.number.int({ min: 0 }),
@@ -1674,6 +1690,10 @@ export const getUpdateTrashSettingsResponseSettingZoneFieldMock = (
 export const getUpdateTrashSettingsResponseMock = (
   overrideResponse: Partial<Extract<TrashStatus, object>> = {},
 ): TrashStatus => ({
+  apps: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+    app: faker.helpers.arrayElement(["radarr", "sonarr"] as const),
+    contentType: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  })),
   behind: faker.datatype.boolean(),
   changedHere: faker.number.int({ min: 0 }),
   checkedAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + "Z", null]),
@@ -1683,6 +1703,7 @@ export const getUpdateTrashSettingsResponseMock = (
   missing: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
     faker.string.alpha({ length: { min: 10, max: 20 } }),
   ),
+  newChoices: faker.number.int({ min: 0 }),
   reviews: faker.number.int({ min: 0 }),
   settings: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
     faker.helpers.arrayElement([
@@ -1823,7 +1844,17 @@ export const getListTrashTrackingResponseMock = (
       id: faker.string.uuid(),
       kind: faker.helpers.arrayElement(["format", "target", "naming"] as const),
       name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      newChoices: Array.from(
+        { length: faker.number.int({ min: 1, max: 10 }) },
+        (_, i) => i + 1,
+      ).map(() => ({
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        trashId: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      })),
       removed: faker.datatype.boolean(),
+      ...(faker.datatype.boolean()
+        ? { scoreSet: faker.string.alpha({ length: { min: 10, max: 20 } }) }
+        : {}),
       ...(faker.datatype.boolean() ? { targetId: faker.string.uuid() } : {}),
       trashId: faker.string.alpha({ length: { min: 10, max: 20 } }),
       waiting: faker.number.int({ min: 0 }),
