@@ -71,16 +71,17 @@ func (q *Queries) DeleteFormatScores(ctx context.Context, targetID TargetID) err
 }
 
 const formatNameTaken = `-- name: FormatNameTaken :one
-SELECT EXISTS (SELECT 1 FROM targets_format WHERE name_folded = ?1 AND id <> ?2)
+SELECT EXISTS (SELECT 1 FROM targets_format WHERE dialect = ?1 AND name_folded = ?2 AND id <> ?3)
 `
 
 type FormatNameTakenParams struct {
+	Dialect    formats.Dialect
 	NameFolded string
 	ID         FormatID
 }
 
 func (q *Queries) FormatNameTaken(ctx context.Context, arg FormatNameTakenParams) (bool, error) {
-	row := q.db.QueryRowContext(ctx, formatNameTaken, arg.NameFolded, arg.ID)
+	row := q.db.QueryRowContext(ctx, formatNameTaken, arg.Dialect, arg.NameFolded, arg.ID)
 	var exists bool
 	err := row.Scan(&exists)
 	return exists, err

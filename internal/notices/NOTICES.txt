@@ -204,7 +204,7 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 
 ================================================================================
-@jatassi/kit 0.2.22 (npm package)
+@jatassi/kit 0.2.23 (npm package)
 License: MIT
 Targets: linux-amd64, linux-arm64, windows-amd64, darwin-arm64
 
@@ -3037,7 +3037,34 @@ GNU Lesser General Public License instead of this License. But first,
 please read <http://www.gnu.org/philosophy/why-not-lgpl.html>.
 
 ================================================================================
-TRaSH Guides 98853590599f8583c19768fa469cfbf856de2045 (vendored source)
+TRaSH Guides 1a8f42d7ebc5e6e11a6fd0fb60470bb7bcf78906 (bundled data)
+License: MIT
+Targets: linux-amd64, linux-arm64, windows-amd64, darwin-arm64
+
+MIT License
+
+Copyright (c) 2021 TRaSH
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+================================================================================
+TRaSH Guides 1a8f42d7ebc5e6e11a6fd0fb60470bb7bcf78906 (vendored source)
 License: MIT
 Targets: linux-amd64, linux-arm64, windows-amd64, darwin-arm64
 

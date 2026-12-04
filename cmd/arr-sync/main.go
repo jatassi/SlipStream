@@ -17,6 +17,9 @@
 //   - internal/naming/testdata/arr holds Sonarr's and Radarr's file naming
 //     [TestCase] rows as naming cases.
 //   - The TRaSH snapshots, the fixture titles and the fuzz seeds.
+//   - internal/trash/bundle holds the TRaSH Guides snapshot every release
+//     embeds, fakes/trash/snapshot holds fake-trash's snapshot B, internal/release's floors are TRaSH's movie minimums, and
+//     internal/trash reads Radarr's and Sonarr's qualities as release facts.
 //   - Each owner's upstream.json, and the notices of the code SlipStream
 //     ships from upstream.
 //
@@ -59,14 +62,11 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 	if err != nil {
 		return err
 	}
-	if *checkouts == "" {
-		cache, err := os.UserCacheDir()
-		if err != nil {
-			return fmt.Errorf("find the cache directory: %w", err)
-		}
-		*checkouts = filepath.Join(cache, "slipstream", "arr-sync")
+	dir, err := checkoutsDir(*checkouts)
+	if err != nil {
+		return err
 	}
-	cos, err := fetch(ctx, *checkouts, p)
+	cos, err := fetch(ctx, dir, p)
 	if err != nil {
 		return err
 	}
@@ -91,6 +91,22 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 		return err
 	}
 	namings, err := trashNaming(t, p, cos[p.Trash.From])
+	if err != nil {
+		return err
+	}
+	bundled, err := trashBundle(ctx, t, p, cos[p.Trash.From])
+	if err != nil {
+		return err
+	}
+	next, err := trashNext(ctx, t, p, cos[p.Trash.From])
+	if err != nil {
+		return err
+	}
+	floors, err := trashFloors(t, p, cos[p.Trash.From])
+	if err != nil {
+		return err
+	}
+	qualities, err := trashQualities(t, p, cos)
 	if err != nil {
 		return err
 	}
@@ -120,6 +136,7 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 	w.section("Fuzz seeds per file", seeds)
 	w.section("Naming cases per file", cases)
 	w.line("TRaSH formats in the snapshot: %d. Stream reader conditions: %d. Naming files: %d.", formats, conditions, namings)
+	w.line("Files in the bundled TRaSH snapshot: %d. Files fake-trash's snapshot B changes: %d. Quality floors: %d. Upstream qualities: %d.", bundled, next, floors, qualities)
 	w.line("Fixture titles: %d, of which %d span lines and are left out of %s.", len(titles), multiline, p.Trash.Titles)
 	w.list("Review these upstream changes", review)
 	w.list("Files changed", changed)
@@ -153,4 +170,15 @@ func (r *report) list(title string, lines []string) {
 	for _, l := range lines {
 		r.line("  %s", l)
 	}
+}
+
+func checkoutsDir(flagged string) (string, error) {
+	if flagged != "" {
+		return flagged, nil
+	}
+	cache, err := os.UserCacheDir()
+	if err != nil {
+		return "", fmt.Errorf("find the cache directory: %w", err)
+	}
+	return filepath.Join(cache, "slipstream", "arr-sync"), nil
 }

@@ -1,10 +1,20 @@
 import type { FormatsCustomFormat, TargetsScores } from "../api/gen/model";
+import { appBeside } from "../formats/paste-words";
 
-/** One Custom Format's score at a Target, as typed. */
-export type FormatScore = { readonly id: string; readonly name: string; readonly score: string };
+/**
+ * One Custom Format's score at a Target, as typed, with its app where a
+ * format of the other app has the same name.
+ */
+export type FormatScore = {
+  readonly id: string;
+  readonly name: string;
+  readonly app?: string | undefined;
+  readonly score: string;
+};
 
 /** A Custom Format as the Scores row names it. */
-export type FormatName = Pick<FormatsCustomFormat, "id" | "name">;
+export type FormatName = Pick<FormatsCustomFormat, "id" | "name"> &
+  Partial<Pick<FormatsCustomFormat, "dialect">>;
 
 /** A Target's scores as typed: every Custom Format by name, and the three totals. */
 export type ScoresDraft = {
@@ -26,8 +36,14 @@ export const incrementProblem = (text: string): string | undefined =>
 
 export function scoresDraftOf(scores: TargetsScores, formats: readonly FormatName[]): ScoresDraft {
   const scored = new Map(scores.formats.map(({ formatId, score }) => [formatId, score]));
+  const beside = appBeside(formats.map(({ name, dialect = "slipstream" }) => ({ name, dialect })));
   return {
-    formats: formats.map(({ id, name }) => ({ id, name, score: String(scored.get(id) ?? 0) })),
+    formats: formats.map(({ id, name, dialect = "slipstream" }) => ({
+      id,
+      name,
+      app: beside({ name, dialect }),
+      score: String(scored.get(id) ?? 0),
+    })),
     minimum: String(scores.minimum),
     upgradeUntil: String(scores.upgradeUntil),
     increment: String(scores.increment),

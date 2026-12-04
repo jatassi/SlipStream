@@ -27,6 +27,8 @@ type Summary struct {
 	// Moves is the Moves that need the Admin, newest first, at most Rows
 	// on Home.
 	Moves []moves.Need
+	// TRaSH counts the changes from TRaSH Guides waiting for the Admin.
+	TRaSH int
 	// Relay is the Relay Node while it is offline past the Offline
 	// grace, nil otherwise.
 	Relay *RelayOutage
@@ -63,6 +65,9 @@ func (s *Service) Read(ctx context.Context, _ identity.Admin, since time.Time) (
 			return err
 		}
 		if out.Moves, err = s.cfg.Moves.NeedsYou(ctx, r, rows); err != nil {
+			return err
+		}
+		if out.TRaSH, err = s.cfg.TRaSH(ctx, r); err != nil {
 			return err
 		}
 		if out.Works, err = s.worksOf(ctx, r, out); err != nil {

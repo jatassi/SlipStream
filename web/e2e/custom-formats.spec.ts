@@ -61,6 +61,23 @@ async function made(world: World, name: string, pattern: string): Promise<string
   return Named.parse(reply.body).id;
 }
 
+async function pastedForRadarr(world: World, name: string, pattern: string) {
+  const text = JSON.stringify({
+    name,
+    specifications: [
+      {
+        name,
+        implementation: "ReleaseTitleSpecification",
+        negate: false,
+        required: false,
+        fields: { value: pattern },
+      },
+    ],
+  });
+  const reply = await world.api("POST", "/api/v1/custom-formats/paste", { text, app: "radarr" });
+  expect(reply.status, `${name} is pasted`).toBe(200);
+}
+
 async function draftDolbyVision(page: Page) {
   await page.getByRole("textbox", { name: "Name", exact: true }).fill("Dolby Vision");
   const first = condition(page, 1);
@@ -158,7 +175,7 @@ test("a paste asks which app it was written for, then keeps or replaces a format
   adminPage: page,
   world,
 }, testInfo) => {
-  await made(world, "x265", "x265");
+  await pastedForRadarr(world, "x265", "x265");
   await openFormats(page);
   await page.getByRole("button", { name: "Paste", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Paste Custom Formats" });
@@ -170,6 +187,8 @@ test("a paste asks which app it was written for, then keeps or replaces a format
   await dialog.getByRole("radio", { name: "Radarr" }).click();
 
   const adds = dialog.getByRole("list", { name: "What the paste adds" });
+  await expect(adds.getByRole("listitem").first()).toContainText("Replaces the x265 you have.");
+  await dialog.getByRole("radio", { name: "Keep both" }).click();
   await expect(adds.getByRole("listitem")).toHaveText([
     /^x265Adds it as x265 \(2\), beside the x265 you have\./u,
     /^Remux Tier 01Adds it\.$/u,
@@ -184,7 +203,7 @@ test("a paste asks which app it was written for, then keeps or replaces a format
   await dialog.getByRole("button", { name: "Replace 1 and add 1" }).click();
   await expect(dialog).toBeHidden();
 
-  await expect(formatRow(page, "x265")).toContainText("Radarr");
+  await expect(formatRow(page, "x265")).not.toContainText("Radarr");
   await expect(formatRow(page, "x265")).toContainText(
     String.raw`matches "[xh][ .]?265|\bHEVC(\b|\d)"`,
   );
