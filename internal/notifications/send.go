@@ -27,27 +27,21 @@ func (s *Service) send(ctx context.Context, j job) result {
 		r.verdict = providers.Verdict{Outcome: providers.RefusedConnection, Reason: providers.Reason{Code: secretsUnreadable}}
 		return r
 	}
-	r.verdict, _ = s.attempt(ctx, j.conn, secrets, j.event, j.accepted)
+	r.verdict, _ = s.attempt(ctx, j.conn, secrets, j.event, j.accepted, j.dial)
 	return r
 }
 
 // attempt renders e for c, builds the provider's request and sends it from
-// the Node that sends for c now. A Member's message names SlipStream as
-// its sender, since a Member doesn't know the Nodes. A 413 on a message
-// with a poster is built and sent once more without it.
-// It answers the Node it picked, zero when none may send.
-func (s *Service) attempt(ctx context.Context, c Connection, secrets providers.Values, e event, accepted []string) (providers.Verdict, role.NodeID) {
+// the Node that sends for c now, to the addresses rule lets it reach. A
+// Member's message names SlipStream as its sender, since a Member doesn't
+// know the Nodes. A 413 on a message with a poster is built and sent once
+// more without it. It answers the Node it picked, zero when none may send.
+func (s *Service) attempt(ctx context.Context, c Connection, secrets providers.Values, e event, accepted []string, rule notifying.DialRule) (providers.Verdict, role.NodeID) {
 	p := s.provider(c.Provider)
 	node, why, ok := s.pick(c, e.Kind)
 	if !ok {
 		return providers.Verdict{Outcome: providers.Transient, Reason: why}, role.NodeID{}
 	}
-	local, err := s.memberLocal(ctx)
-	if err != nil {
-		s.cfg.Log.Error("read the notification settings", "err", err.Error())
-		return providers.Verdict{Outcome: providers.Transient, Reason: providers.Reason{Code: providers.Unreadable, Node: node}}, node
-	}
-	rule := c.dial(world{memberLocal: local})
 	sender := s.cfg.Roster.Name(node)
 	if c.Owner != nil {
 		sender = "SlipStream"

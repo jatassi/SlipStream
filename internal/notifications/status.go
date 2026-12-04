@@ -1,11 +1,14 @@
 package notifications
 
 import (
+	"context"
 	"time"
 
 	"github.com/jatassi/slipstream/internal/health"
+	"github.com/jatassi/slipstream/internal/notifications/internal/db"
 	"github.com/jatassi/slipstream/internal/notifications/providers"
 	"github.com/jatassi/slipstream/internal/role"
+	"github.com/jatassi/slipstream/internal/storage"
 )
 
 // Shown is what a connection's row, its sentence and its Health item say.
@@ -95,4 +98,72 @@ func (s Status) MaySend(l Line, now time.Time) bool {
 	case ShownOff, ShownPaused, ShownHolding:
 	}
 	return false
+}
+
+// statusRead is one read of the statuses of a list of connections.
+type statusRead struct {
+	views []View
+	// world is what their pauses were read against.
+	world world
+	// warn is Warn when a connection has failed for.
+	warn time.Duration
+}
+
+// statusesIn reads through r the status of each connection list answers.
+func (s *Service) statusesIn(ctx context.Context, r storage.Reader[file], list rows) (statusRead, error) {
+	q := db.New(r)
+	rows, err := list(ctx, q)
+	if err != nil {
+		return statusRead{}, err
+	}
+	conns := make([]Connection, len(rows))
+	ids := make([]ConnectionID, len(rows))
+	for i, row := range rows {
+		if conns[i], err = connectionOf(row); err != nil {
+			return statusRead{}, err
+		}
+		ids[i] = row.ID
+	}
+	lines, err := linesOf(ctx, q, ids)
+	if err != nil {
+		return statusRead{}, err
+	}
+	counts, err := q.CountDue(ctx)
+	if err != nil {
+		return statusRead{}, err
+	}
+	settings, err := q.GetSettings(ctx)
+	if err != nil {
+		return statusRead{}, err
+	}
+	w, err := s.worldIn(ctx, r, recipients(conns, lines))
+	if err != nil {
+		return statusRead{}, err
+	}
+	due := map[ConnectionID]int{}
+	for _, c := range counts {
+		due[c.ConnectionID] = int(c.Due)
+	}
+	read := statusRead{views: make([]View, len(conns)), world: w, warn: WarnAfter.Value(settings.WarnSeconds)}
+	now := time.Now()
+	for i, c := range conns {
+		l := lineFor(lines, c)
+		read.views[i] = View{Connection: c, Status: statusOf(c, l, s.nodeView(c), due[c.ID], now, read.warn, fresh(c, l, w))}
+	}
+	return read, nil
+}
+
+// linesOf is the stored line of each of ids that has one.
+func linesOf(ctx context.Context, q *db.Queries, ids []ConnectionID) (map[ConnectionID]Line, error) {
+	rows, err := q.ListLinesOf(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+	lines := make(map[ConnectionID]Line, len(rows))
+	for _, row := range rows {
+		if lines[row.ConnectionID], err = lineOf(row); err != nil {
+			return nil, err
+		}
+	}
+	return lines, nil
 }

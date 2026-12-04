@@ -29,6 +29,25 @@ type wording struct {
 	giveUp time.Duration
 }
 
+// memberWords are a Member's own sentences for what only an Admin or the
+// Member can fix.
+var memberWords = map[providers.ReasonCode]func(providers.Reason) string{
+	providers.MailAuth: func(providers.Reason) string {
+		return "The mail server didn't accept SlipStream's sign-in. Emails start again once an Admin fixes it."
+	},
+	providers.MailRecipient: func(r providers.Reason) string {
+		return "The mail server refused " + r.To + ". Check your email in Your Account, then send a test email."
+	},
+}
+
+// of is r as c's reader reads it.
+func (w wording) of(c Connection, p providers.Provider, r providers.Reason) string {
+	if words, ok := memberWords[r.Code]; ok && c.Owner != nil {
+		return words(r)
+	}
+	return w.reason(p, r)
+}
+
 // reason is p's own sentence for r's code when p words it, else the
 // generic one.
 func (w wording) reason(p providers.Provider, r providers.Reason) string {

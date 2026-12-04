@@ -27,7 +27,7 @@ type Described struct {
 func (s *Service) Describe(v View) Described {
 	d := Described{View: v, Sealed: []string{}, Shown: map[string]string{}}
 	if v.Status.Reason.Code != "" {
-		d.Reason = s.wording(time.Now(), 0).reason(s.provider(v.Provider), v.Status.Reason)
+		d.Reason = s.wording(time.Now(), 0).of(v.Connection, s.provider(v.Provider), v.Status.Reason)
 	}
 	secrets, err := s.open(v.ID, v.Sealed)
 	if err != nil {

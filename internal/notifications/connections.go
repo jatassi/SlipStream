@@ -157,59 +157,15 @@ func ownedRows(by identity.AccountID) rows {
 	}
 }
 
-// statuses reads the status of each connection list answers, and Warn
-// when a connection has failed for.
-func (s *Service) statuses(ctx context.Context, list rows) ([]View, time.Duration, error) {
-	var (
-		conns  []Connection
-		lines  = map[ConnectionID]Line{}
-		counts []db.CountDueRow
-		warn   time.Duration
-	)
+// statuses reads the status of each connection list answers.
+func (s *Service) statuses(ctx context.Context, list rows) ([]View, error) {
+	var read statusRead
 	err := s.cfg.Library.Read(ctx, func(ctx context.Context, r storage.Reader[file]) error {
-		q := db.New(r)
-		rows, err := list(ctx, q)
-		if err != nil {
-			return err
-		}
-		conns = make([]Connection, len(rows))
-		ids := make([]ConnectionID, len(rows))
-		for i, row := range rows {
-			if conns[i], err = connectionOf(row); err != nil {
-				return err
-			}
-			ids[i] = row.ID
-		}
-		stored, err := q.ListLinesOf(ctx, ids)
-		if err != nil {
-			return err
-		}
-		for _, row := range stored {
-			if lines[row.ConnectionID], err = lineOf(row); err != nil {
-				return err
-			}
-		}
-		if counts, err = q.CountDue(ctx); err != nil {
-			return err
-		}
-		settings, err := q.GetSettings(ctx)
-		warn = WarnAfter.Value(settings.WarnSeconds)
+		var err error
+		read, err = s.statusesIn(ctx, r, list)
 		return err
 	})
-	if err != nil {
-		return nil, 0, err
-	}
-	due := map[ConnectionID]int{}
-	for _, c := range counts {
-		due[c.ConnectionID] = int(c.Due)
-	}
-	now := time.Now()
-	out := make([]View, len(conns))
-	for i, c := range conns {
-		l := lineFor(lines, c)
-		out[i] = View{Connection: c, Status: statusOf(c, l, s.nodeView(c), due[c.ID], now, warn, l.Revision < c.Revision)}
-	}
-	return out, warn, nil
+	return read.views, err
 }
 
 // wording words reasons as of now.
@@ -506,7 +462,7 @@ func nameTaken(ctx context.Context, q *db.Queries, c Connection) error {
 }
 
 func (s *Service) Connections(ctx context.Context) ([]View, error) {
-	views, _, err := s.statuses(ctx, adminRows)
+	views, err := s.statuses(ctx, adminRows)
 	return views, err
 }
 

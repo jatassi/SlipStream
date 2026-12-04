@@ -14,6 +14,7 @@ import (
 	"github.com/jatassi/slipstream/internal/identity"
 	"github.com/jatassi/slipstream/internal/notifications/internal/db"
 	"github.com/jatassi/slipstream/internal/notifications/providers"
+	"github.com/jatassi/slipstream/internal/notifying"
 	"github.com/jatassi/slipstream/internal/storage"
 )
 
@@ -31,7 +32,10 @@ const (
 type published struct {
 	// feed and connections are the Admins'.
 	feed, connections bool
-	mine              map[identity.AccountID]MyChanged
+	// health is whether a built-in Email's line changed state, which
+	// Health reads and the Admins' list doesn't show.
+	health bool
+	mine   map[identity.AccountID]MyChanged
 }
 
 // inFlight is each connection's send in flight.
@@ -50,6 +54,7 @@ type job struct {
 	event    event
 	items    []string
 	accepted []string
+	dial     notifying.DialRule
 }
 
 // result is what a job's send answered, kept in memory until a pass that
@@ -72,6 +77,10 @@ func (s *Service) Run(ctx context.Context) error {
 	busy := inFlight{}
 	var unsettled []result
 	failed := 0
+	var accounts <-chan struct{}
+	if s.cfg.AccountsChanged != nil {
+		accounts = s.cfg.AccountsChanged(ctx)
+	}
 	for {
 		wake := s.cfg.Roster.Changed()
 		next, claimed, pub, err := s.pass(ctx, unsettled, busy)
@@ -99,6 +108,10 @@ func (s *Service) Run(ctx context.Context) error {
 			return nil
 		case r := <-results:
 			unsettled = drain(results, append(unsettled, r))
+		case <-accounts:
+			if err := s.Freshened(ctx); err != nil && ctx.Err() == nil {
+				s.cfg.Log.Error("resume the Emails paused for a changed address", "err", err.Error())
+			}
 		case <-s.doorbell:
 		case <-wake:
 		case <-timer.C:
@@ -134,7 +147,7 @@ func drain(results <-chan result, unsettled []result) []result {
 }
 
 func (s *Service) publish(ctx context.Context, p published) {
-	if p.feed || p.connections {
+	if p.feed || p.connections || p.health {
 		s.cfg.Changed.Publish(ctx, Changed{Feed: p.feed, Connections: p.connections})
 	}
 	for a, m := range p.mine {
@@ -198,6 +211,7 @@ type passing struct {
 	dirty       map[ConnectionID]bool
 	giveUpAfter time.Duration
 	warn        time.Duration
+	world       world
 	hit         bool
 	pub         published
 	claimed     []job
@@ -205,7 +219,8 @@ type passing struct {
 }
 
 // begin loads the Admins' connections, those with a message due and
-// those of unsettled results, with their lines.
+// those of unsettled results, with their lines, and reads the world their
+// pauses read.
 func (s *Service) begin(ctx context.Context, tx *storage.Tx[file], unsettled []result) (*passing, error) {
 	q := db.New(tx)
 	settings, err := q.GetSettings(ctx)
@@ -241,6 +256,9 @@ func (s *Service) begin(ctx context.Context, tx *storage.Tx[file], unsettled []r
 		s: s, tx: tx, q: q, now: time.Now(), admins: conns[:len(admins)], byID: map[ConnectionID]Connection{}, lines: map[ConnectionID]Line{}, dirty: map[ConnectionID]bool{},
 		giveUpAfter: GiveUp.Value(settings.GiveUpSeconds), warn: WarnAfter.Value(settings.WarnSeconds),
 	}
+	if p.world, err = s.worldIn(ctx, tx, nil); err != nil {
+		return nil, err
+	}
 	if err := p.adopt(ctx, conns); err != nil {
 		return nil, err
 	}
@@ -260,16 +278,9 @@ func (p *passing) adopt(ctx context.Context, conns []Connection) error {
 	if len(ids) == 0 {
 		return nil
 	}
-	rows, err := p.q.ListLinesOf(ctx, ids)
-	if err != nil {
-		return err
-	}
-	for _, row := range rows {
-		if p.lines[row.ConnectionID], err = lineOf(row); err != nil {
-			return err
-		}
-	}
-	return nil
+	lines, err := linesOf(ctx, p.q, ids)
+	maps.Copy(p.lines, lines)
+	return err
 }
 
 // moved notes that what c's row says changed, for whoever reads it.
@@ -293,6 +304,9 @@ func (p *passing) tell(a identity.AccountID, m MyChanged) {
 func (p *passing) line(c Connection) Line { return lineFor(p.lines, c) }
 
 func (p *passing) setLine(id ConnectionID, l Line) {
+	if c := p.byID[id]; c.Builtin() && p.line(c).State != l.State {
+		p.pub.health = true
+	}
 	p.lines[id], p.dirty[id] = l, true
 }
 
@@ -420,10 +434,15 @@ func (p *passing) drop(ctx context.Context) error {
 }
 
 // refresh starts afresh each line whose connection was edited, or passed a
-// Test of its saved values, since the line was judged.
-func (p *passing) refresh(context.Context) error {
+// Test of its saved values, since the line was judged, and each Member's
+// line whose pause the world lifted. It first reads the address of each
+// owner whose Email the mail server refused, this pass included.
+func (p *passing) refresh(ctx context.Context) error {
+	if err := p.world.learn(ctx, p.tx, recipients(p.conns, p.lines)); err != nil {
+		return err
+	}
 	for _, c := range p.conns {
-		if l := p.line(c); l.Revision < c.Revision {
+		if l := p.line(c); fresh(c, l, p.world) {
 			p.setLine(c.ID, l.fresh(c.Revision, p.now))
 			p.moved(c)
 		}
@@ -471,7 +490,7 @@ func (p *passing) claimEmail(ctx context.Context, busy inFlight) error {
 func (p *passing) maySend(c Connection, busy inFlight) bool {
 	l := p.line(c)
 	_, sending := busy[c.ID]
-	return !sending && statusOf(c, l, p.s.nodeView(c), 0, p.now, p.warn, l.Revision < c.Revision).MaySend(l, p.now)
+	return !sending && statusOf(c, l, p.s.nodeView(c), 0, p.now, p.warn, fresh(c, l, p.world)).MaySend(l, p.now)
 }
 
 // claimOne claims c's oldest message, skipping at most claimBound clears
@@ -518,7 +537,7 @@ func (p *passing) oldest(ctx context.Context, c Connection) (*job, bool, error) 
 	if e, err = e.cut(d.Items); err != nil {
 		return nil, false, err
 	}
-	return &job{conn: c, event: e, items: d.Items, accepted: d.Accepted}, true, nil
+	return &job{conn: c, event: e, items: d.Items, accepted: d.Accepted, dial: c.dial(p.world)}, true, nil
 }
 
 // narrowed is cleared delivery d cut to the items c was told. One left
@@ -574,7 +593,7 @@ func (p *passing) nextAt(ctx context.Context, busy inFlight) error {
 			continue
 		}
 		l := p.line(c)
-		if st := statusOf(c, l, p.s.nodeView(c), 0, p.now, p.warn, l.Revision < c.Revision).Shown; st == ShownFailing || st == ShownWaiting {
+		if st := statusOf(c, l, p.s.nodeView(c), 0, p.now, p.warn, fresh(c, l, p.world)).Shown; st == ShownFailing || st == ShownWaiting {
 			earliest(l.Next)
 		}
 	}

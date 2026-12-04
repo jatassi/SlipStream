@@ -118,7 +118,10 @@ func (p panel) Apply(ctx context.Context, patch setting.Patch) error {
 	}
 	p.s.ring()
 	p.s.cfg.Changed.Publish(ctx, Changed{Connections: true})
-	return p.s.Freshened(ctx)
+	if err := p.s.Freshened(ctx); err != nil {
+		p.s.cfg.Log.Error("resume the Member connections the settings allow now", "err", err.Error())
+	}
+	return nil
 }
 
 func (s *Service) memberLocal(ctx context.Context) (bool, error) {

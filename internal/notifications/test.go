@@ -26,7 +26,7 @@ func (s *Service) Test(ctx context.Context, d Draft) (TestResult, error) {
 	if err != nil {
 		return TestResult{}, err
 	}
-	return s.test(ctx, c, secrets), nil
+	return s.test(ctx, c, secrets)
 }
 
 // TestSaved lays e over saved connection id and sends the Test. A pass
@@ -50,9 +50,9 @@ func (s *Service) retest(ctx context.Context, c Connection, e Edit) (TestResult,
 	if c, secrets, err = s.edited(c, secrets, e, time.Now()); err != nil {
 		return TestResult{}, err
 	}
-	res := s.test(ctx, c, secrets)
-	if !res.Passed || !e.empty() {
-		return res, nil
+	res, err := s.test(ctx, c, secrets)
+	if err != nil || !res.Passed || !e.empty() {
+		return res, err
 	}
 	err = s.cfg.Library.Write(ctx, func(ctx context.Context, tx *storage.Tx[file]) error {
 		return db.New(tx).BumpRevision(ctx, c.ID)
@@ -68,11 +68,15 @@ func (s *Service) retest(ctx context.Context, c Connection, e Edit) (TestResult,
 	return res, nil
 }
 
-// test sends c's Test message. A Member's result names no Node, since a
-// Member doesn't know the Nodes.
-func (s *Service) test(ctx context.Context, c Connection, secrets providers.Values) TestResult {
+// test sends c's Test message through the dial rule a send would take. A
+// Member's result names no Node, since a Member doesn't know the Nodes.
+func (s *Service) test(ctx context.Context, c Connection, secrets providers.Values) (TestResult, error) {
+	local, err := s.memberLocal(ctx)
+	if err != nil {
+		return TestResult{}, err
+	}
 	now := time.Now()
-	v, node := s.attempt(ctx, c, secrets, event{Kind: testRow.Kind, At: now, Subject: []byte("{}")}, nil)
+	v, node := s.attempt(ctx, c, secrets, event{Kind: testRow.Kind, At: now, Subject: []byte("{}")}, nil, c.dial(world{memberLocal: local}))
 	if node.IsZero() && c.script() {
 		node = c.Node
 	}
@@ -81,8 +85,8 @@ func (s *Service) test(ctx context.Context, c Connection, secrets providers.Valu
 		res.Node = s.names(node)
 	}
 	if !res.Passed {
-		res.Reason = s.wording(now, 0).reason(s.provider(c.Provider), v.Reason)
+		res.Reason = s.wording(now, 0).of(c, s.provider(c.Provider), v.Reason)
 		res.Field = v.Reason.Field
 	}
-	return res
+	return res, nil
 }

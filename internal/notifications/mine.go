@@ -69,7 +69,7 @@ func offered(id providers.ID) bool { return id != scriptProvider && id != emailP
 // Mine is by's built-in Email and own connections, each with its switches
 // on.
 func (s *Service) Mine(ctx context.Context, by identity.Account) (Mine, error) {
-	views, _, err := s.statuses(ctx, ownedRows(by.Profile().ID))
+	views, err := s.statuses(ctx, ownedRows(by.Profile().ID))
 	if err != nil {
 		return Mine{}, err
 	}
@@ -137,7 +137,7 @@ func (s *Service) TestMyEmail(ctx context.Context, by identity.Account) (TestRes
 		if err != nil {
 			return TestResult{}, err
 		}
-		return s.test(ctx, Connection{Provider: emailProvider, On: true, Events: events, Settings: providers.Values{}, Owner: &id}, providers.Values{}), nil
+		return s.test(ctx, Connection{Provider: emailProvider, On: true, Events: events, Settings: providers.Values{}, Owner: &id}, providers.Values{})
 	}
 	if err != nil {
 		return TestResult{}, err
@@ -202,7 +202,7 @@ func (s *Service) TestMyDraft(ctx context.Context, by identity.Account, d MyDraf
 	if err != nil {
 		return TestResult{}, err
 	}
-	return s.test(ctx, c, secrets), nil
+	return s.test(ctx, c, secrets)
 }
 
 // TestMine lays e over by's connection id and sends the Test. A pass with
@@ -300,7 +300,7 @@ func (s *Service) switched(v View) View {
 }
 
 func (s *Service) myView(ctx context.Context, by identity.AccountID, id ConnectionID) (View, error) {
-	views, _, err := s.statuses(ctx, ownedRows(by))
+	views, err := s.statuses(ctx, ownedRows(by))
 	if err != nil {
 		return View{}, err
 	}
