@@ -121,8 +121,9 @@ func blobSHA(b []byte) string {
 	return hex.EncodeToString(h.Sum(nil))
 }
 
-// tarball is the index and blobs as a gzipped tar whose bytes depend only
-// on them, so a rerun at the same pin writes the same file.
+// tarball is the index and those of its blobs that blobs holds, as a
+// gzipped tar whose bytes depend only on them, so a rerun at the same pin
+// writes the same file.
 func tarball(index trashIndex, blobs map[string][]byte) ([]byte, error) {
 	indexJSON, err := json.MarshalIndent(index, "", "  ")
 	if err != nil {
@@ -150,11 +151,12 @@ func tarball(index trashIndex, blobs map[string][]byte) ([]byte, error) {
 	written := map[string]bool{}
 	for _, file := range slices.Sorted(maps.Keys(index.Paths)) {
 		sha := index.Paths[file]
-		if written[sha] {
+		b, ok := blobs[sha]
+		if written[sha] || !ok {
 			continue
 		}
 		written[sha] = true
-		if err := add("blobs/"+sha, blobs[sha]); err != nil {
+		if err := add("blobs/"+sha, b); err != nil {
 			return nil, err
 		}
 	}

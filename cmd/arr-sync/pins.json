@@ -379,6 +379,7 @@
     ],
     "readers_owner": "internal/release",
     "bundle": "internal/trash/bundle",
+    "next": "fakes/trash/snapshot",
     "floors": "docs/json/radarr/quality-size/movie.json",
     "qualities": [
       {
