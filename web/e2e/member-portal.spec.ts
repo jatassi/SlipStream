@@ -109,18 +109,20 @@ async function plexKeyOf(world: World, title: string): Promise<string | undefine
     .find(({ files }) => files.some((file) => file.includes(`/${title} (`)))?.ratingKey;
 }
 
-// Home shows the landed Work under Recently added, the toast says so, and both
-// gain Open in at Plex's item once Plex holds it.
+// Away from Home, a toast says the landed Work is ready, with Open in at
+// Plex's item once Plex holds it. Home then shows it under Recently added and
+// in its lead, which carries the same Open in, so Home raises no toast.
 async function readyOnHome(world: World, page: Page, title: string) {
+  await expect(toasts(page)).toContainText(title);
+  await expect(toasts(page).getByRole("button", { name: "Open in Plex" })).toBeVisible({
+    timeout: scanned,
+  });
+  await go(page, "Home");
   await expect(
     page
       .getByRole("region", { name: "Recently added" })
       .getByRole("link", { name: `${title}, Ready to watch` }),
   ).toBeVisible();
-  await expect(toasts(page)).toContainText(title);
-  await expect(toasts(page).getByRole("button", { name: "Open in Plex" })).toBeVisible({
-    timeout: scanned,
-  });
   const key = await plexKeyOf(world, title);
   await expect(
     page.getByRole("main").getByRole("button", { name: "Open in Plex" }),
@@ -163,6 +165,7 @@ test("Sam requests a movie in one tap and watches it reach Home, and Noor follow
   await expect(noor.getByRole("button", { name: "Following" })).toHaveCount(1);
 
   await go(sam, "Home");
+  await go(sam, "Requests");
   await landed(world, pineHollow);
   await readyOnHome(world, sam, pineHollow);
 
