@@ -19,7 +19,8 @@ import (
 // Downloaded is a live, unmade file of a Work with the cells it fills.
 // Items are the Work's Items it holds, in tree order. LandedAt is its first files_imported.at, Replaced whether that landing
 // replaced files, and Original the Work's original language, "" when
-// unknown.
+// unknown. PlacedBy is how its import placed it, "" for a file a scan
+// found.
 type Downloaded struct {
 	Work     works.WorkID
 	Edition  targets.Edition
@@ -29,6 +30,7 @@ type Downloaded struct {
 	LandedAt time.Time
 	Replaced bool
 	Original release.Language
+	PlacedBy string
 }
 
 // Downloaded is each live, unmade file of the Works that fills a cell,
@@ -51,10 +53,29 @@ func (f *Files) Downloaded(ctx context.Context, r storage.Reader[file], ws works
 		return nil, err
 	}
 	out := map[works.WorkID][]Downloaded{}
+	var ids []ID
 	for _, w := range shelved {
 		original, _ := originals[w.tree.ID].Get()
 		if ds := downloadedOf(w, first, original); len(ds) > 0 {
 			out[w.tree.ID] = ds
+			for _, d := range ds {
+				ids = append(ids, d.File.ID)
+			}
+		}
+	}
+	placed := map[ID]string{}
+	for chunk := range slices.Chunk(ids, 500) {
+		rows, err := q.ListPlacedByOfFiles(ctx, chunk)
+		if err != nil {
+			return nil, err
+		}
+		for _, row := range rows {
+			placed[row.ID] = *row.PlacedBy
+		}
+	}
+	for _, ds := range out {
+		for i := range ds {
+			ds[i].PlacedBy = placed[ds[i].File.ID]
 		}
 	}
 	return out, nil
