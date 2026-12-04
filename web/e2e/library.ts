@@ -86,6 +86,16 @@ export async function barAction(page: Page, name: string) {
 
 export const toasts = (page: Page) => page.getByRole("region", { name: "Messages" });
 
+// A desktop toast lands over the bar's right end, and a pointer resting on a
+// toast holds it there. A click on the bar that lands before the toast does
+// leaves the pointer under it, so a spec closes the toast it read, as a
+// person would, before it reaches for the bar again.
+export async function readToast(page: Page, says: string | RegExp) {
+  const toast = toasts(page).getByRole("listitem").filter({ hasText: says });
+  await expect(toast).toBeVisible();
+  await toast.getByRole("button", { name: "Dismiss" }).click();
+}
+
 export async function pick(page: Page, ...labels: string[]) {
   for (const label of labels) {
     // oxlint-disable-next-line no-await-in-loop -- each pick is a click after the last
