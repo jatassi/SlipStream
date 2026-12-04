@@ -153,7 +153,10 @@ func LeftIn(ctx context.Context, r storage.Reader[file], ws []works.WorkID) ([]F
 	ids := make([]ID, len(rows))
 	at := make(map[ID]*File, len(rows))
 	for i, row := range rows {
-		out[i], ids[i] = fileOf(row), row.ID
+		if out[i], err = fileOf(row); err != nil {
+			return nil, err
+		}
+		ids[i] = row.ID
 		at[row.ID] = &out[i]
 	}
 	items, err := q.ListItemsOfFiles(ctx, ids)

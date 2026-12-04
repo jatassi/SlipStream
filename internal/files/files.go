@@ -7,7 +7,9 @@ import (
 	"cmp"
 	"context"
 	"embed"
+	"encoding/json"
 	"errors"
+	"fmt"
 	"log/slog"
 	"math/rand/v2"
 	"slices"
@@ -104,7 +106,7 @@ func (f File) Facts() release.Facts {
 	return facts
 }
 
-func fileOf(row db.FilesFile) File {
+func fileOf(row db.FilesFile) (File, error) {
 	f := File{
 		ID: row.ID, WorkID: row.WorkID, Cut: row.Cut, RootID: row.RootID, Path: row.Path, Size: row.Size, Media: row.Probe,
 		ProbedAt: row.ProbedAt, Seen: seenOf(row.ModifiedAt, row.NodeFileID, row.NodeVolumeID), GoneAt: row.GoneAt,
@@ -119,7 +121,13 @@ func fileOf(row db.FilesFile) File {
 	if row.Derived {
 		f.Derived = derivedOf(row.DerivedFromFileID, row.DerivedTargetID, row.ConversionVersion)
 	}
-	return f
+	if row.StepsVersion != nil {
+		f.Steps = &Stepped{Target: row.StepsTargetID, Version: int(*row.StepsVersion)}
+		if err := json.Unmarshal([]byte(*row.StepsDid), &f.Steps.Did); err != nil {
+			return File{}, fmt.Errorf("read what file %s's adjustment did: %w", row.ID, err)
+		}
+	}
+	return f, nil
 }
 
 func derivedOf(from ID, target targets.TargetID, version *int64) *Derived {

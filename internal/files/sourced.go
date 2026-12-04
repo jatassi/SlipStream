@@ -145,7 +145,10 @@ func (f *Files) Located(ctx context.Context, r storage.Reader[file], id ID) (Loc
 	if len(rows) == 0 || !rows[0].GoneAt.IsZero() {
 		return Located{}, ErrNoFile
 	}
-	g := fileOf(rows[0])
+	g, err := fileOf(rows[0])
+	if err != nil {
+		return Located{}, err
+	}
 	root, err := roots.Get(ctx, r, g.RootID)
 	if err != nil {
 		return Located{}, err

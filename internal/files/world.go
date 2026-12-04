@@ -223,11 +223,16 @@ func wholeFiles(ctx context.Context, q *db.Queries, among works.Among[works.Work
 	rows, err := works.Read(among, func() ([]db.FilesFile, error) { return q.ListEveryFile(ctx) }, func(ids []works.WorkID) ([]db.FilesFile, error) {
 		return q.ListFilesOfWorks(ctx, ids)
 	})
+	if err != nil {
+		return nil, err
+	}
 	out := make([]File, len(rows))
 	for i, row := range rows {
-		out[i] = fileOf(row)
+		if out[i], err = fileOf(row); err != nil {
+			return nil, err
+		}
 	}
-	return out, err
+	return out, nil
 }
 
 // briefFiles reads only what cells and a Rollup read of each file, its
