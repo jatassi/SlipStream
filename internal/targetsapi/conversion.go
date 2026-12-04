@@ -65,7 +65,7 @@ type conversionView struct {
 // Problem is one reason the Target's Conversion settings can't be saved,
 // worded by the web from its code and facts.
 type Problem struct {
-	Code  string            `json:"code" enum:"codec_filtered,range_from_sdr,outside_size,container_audio,quality_unranked"`
+	Code  string            `json:"code" enum:"codec_filtered,range_from_sdr,outside_size,container_audio,quality_unranked,steps_audio_filtered"`
 	Field string            `json:"field" doc:"The setting it is about, such as codec, or steps.addStereo for an After download choice"`
 	Facts map[string]string `json:"facts" doc:"What its words name, by key"`
 }

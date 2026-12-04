@@ -17066,6 +17066,7 @@ export const TargetsProblem = zod.object({
     "outside_size",
     "container_audio",
     "quality_unranked",
+    "steps_audio_filtered",
   ]),
   facts: zod.record(zod.string(), zod.string()).describe("What its words name, by key"),
   field: zod

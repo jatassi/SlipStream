@@ -73,7 +73,7 @@ export const olderWords = (older: number) =>
     ? "1 file was made with older settings."
     : `${grouped.format(older)} files were made with older settings.`;
 
-type Words = (facts: Readonly<Record<string, string>>, draft: TargetDraft) => string;
+type Words = (facts: Readonly<Record<string, string>>, draft: TargetDraft, field: string) => string;
 
 const sizeWords: Words = (facts, draft) => {
   const low = kbpsWords(facts["minKbps"] ?? "");
@@ -96,11 +96,15 @@ const wordsByCode: Readonly<Record<TargetsProblemCode, Words>> = {
     "SlipStream always makes an SDR file from an SDR source, and this Target's HDR filter refuses SDR. Change the HDR filter to allow SDR.",
   container_audio: () =>
     "MP4 can't hold TrueHD or DTS audio. Choose stereo AAC or 5.1 AC-3, or choose MKV.",
+  steps_audio_filtered: (_facts, _draft, field) =>
+    field === "steps.addAc3"
+      ? "This Target's audio filters refuse Dolby Digital 5.1, so SlipStream can't add a 5.1 Dolby Digital track. Allow it in Filters, or turn off Add a 5.1 Dolby Digital track."
+      : "This Target's audio filters refuse AAC stereo, so SlipStream can't add a stereo track. Allow it in Filters, or turn off Add a stereo track.",
 };
 
 /** A conversion_refused problem in words. Which settings refuse is the server's to decide. */
-export const problemWords = ({ code, facts }: TargetsProblem, draft: TargetDraft): string =>
-  wordsByCode[code](facts, draft);
+export const problemWords = ({ code, facts, field }: TargetsProblem, draft: TargetDraft): string =>
+  wordsByCode[code](facts, draft, field);
 
 const Refused = z.object({
   problems: z.array(
@@ -111,6 +115,7 @@ const Refused = z.object({
         "outside_size",
         "container_audio",
         "quality_unranked",
+        "steps_audio_filtered",
       ]),
       field: z.string(),
       facts: z.record(z.string(), z.string()),
