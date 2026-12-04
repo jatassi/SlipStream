@@ -36,8 +36,9 @@ type Conversions interface {
 	// Replaced is told, in the swap's Write, that to replaced from in
 	// work.
 	Replaced(ctx context.Context, tx *storage.Tx[file], work works.WorkID, from, to ID) error
-	// Adjusts is the files of ws that t's choices at version would
-	// adjust, queued unless preview.
+	// Adjusts is the files of ws, or of every Work with preview, that t's
+	// choices at version would adjust. It queues nothing: a save asks for
+	// each picked file itself.
 	Adjusts(ctx context.Context, tx *storage.Tx[file], t targets.TargetID, version int, ws []works.WorkID, preview bool) (AdjustImpact, error)
 }
 

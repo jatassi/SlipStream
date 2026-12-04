@@ -1,12 +1,16 @@
 -- name: InsertFile :exec
 INSERT INTO files_file (id, work_id, cut, root_id, path, size, probe, grab_id, quality, label, extra,
     release_name, title_read, modified_at, node_file_id, node_volume_id, probed_at, source_name,
-    derived, derived_from_file_id, derived_target_id, conversion_version)
+    derived, derived_from_file_id, derived_target_id, conversion_version, steps_target_id, steps_version, steps_did)
 VALUES (sqlc.arg(id), sqlc.arg(work_id), sqlc.arg(cut), sqlc.arg(root_id), sqlc.arg(path),
     sqlc.arg(size), sqlc.arg(probe), sqlc.arg(grab_id), sqlc.arg(quality), sqlc.arg(label), sqlc.arg(extra),
     sqlc.arg(release_name), sqlc.arg(title_read), sqlc.arg(modified_at), sqlc.arg(node_file_id), sqlc.arg(node_volume_id),
     sqlc.arg(probed_at), sqlc.narg(source_name),
-    sqlc.arg(derived), sqlc.arg(derived_from_file_id), sqlc.arg(derived_target_id), sqlc.narg(conversion_version));
+    sqlc.arg(derived), sqlc.arg(derived_from_file_id), sqlc.arg(derived_target_id), sqlc.narg(conversion_version),
+    sqlc.arg(steps_target_id), sqlc.narg(steps_version), sqlc.narg(steps_did));
+
+-- name: RepointDerived :exec
+UPDATE files_file SET derived_from_file_id = sqlc.arg(to_file) WHERE derived_from_file_id = sqlc.arg(from_file);
 
 -- name: InsertFileItem :exec
 INSERT INTO files_file_item (file_id, item_id, position) VALUES (sqlc.arg(file_id), sqlc.arg(item_id), sqlc.arg(position));
@@ -270,6 +274,13 @@ SELECT f.id, f.work_id, f.root_id, f.path FROM files_file f
 WHERE f.gone_at IS NULL AND substr(f.path, 1, length(sqlc.arg(holding))) = sqlc.arg(holding)
   AND NOT EXISTS (SELECT 1 FROM files_move m WHERE m.file_id = f.id)
 ORDER BY f.root_id, f.id;
+
+-- name: ListLandingsOfWorks :many
+SELECT file_id, replaced, at FROM files_imported
+WHERE work_id IN (sqlc.slice(work_ids)) AND file_id IS NOT NULL ORDER BY file_id, at, id;
+
+-- name: ListEveryLanding :many
+SELECT file_id, replaced, at FROM files_imported WHERE file_id IS NOT NULL ORDER BY file_id, at, id;
 
 -- name: ListImportedIn :many
 SELECT file_id, replaced FROM files_imported

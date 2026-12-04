@@ -53,6 +53,7 @@ var Tests = []Test{
 	{Package: "internal/converting/clip", Run: "^TestEveryClassMakesAClipThatProbesAsItsClass$"},
 	{Package: "internal/converting/internal/drivers", Run: "^(TestTheReaderAnswers|TestTheVAAPIDriverLine)$"},
 	{Package: "internal/downloading", Run: "^(TestFreesCountsOnlyFilesWithNoOtherLink|TestPlacePayloadLinksOnOneVolumeAndCopiesAcrossVolumes)$"},
+	{Package: "internal/files", Run: "^TestASwapWaitsInHoldingWhileTheOriginalIsHeld$"},
 	{Package: "internal/lifecycle", Run: "^TestAsidePairing$"},
 	{Package: "internal/link", Run: "^(TestKeyFileIsOwnerOnly|TestDialFromLeavesFromTheStableAddress)$"},
 	{Package: "internal/link/internal/mux", Run: "^TestMeasureStream$"},

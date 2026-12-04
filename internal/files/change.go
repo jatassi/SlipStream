@@ -74,8 +74,10 @@ const ImpactRows = 500
 // it leaves filling nothing. Confirmed, when set, is how many files the
 // Admin agreed to delete, ConfirmedSubtitles how many subtitles,
 // ConfirmedMade how many files to make and ConfirmedRemake how many to
-// make again: a save past any of them is an *ImpactChangedError. Remake
-// is the Works whose files a Target's save makes again.
+// make again, and ConfirmedAdjust how many Works' files to adjust: a save
+// past any of them is an *ImpactChangedError. Remake is the Works whose
+// files a Target's save makes again, and Adjust the Works whose files it
+// adjusts.
 type Mode struct {
 	Unwanted           Unwanted
 	Preview            bool
@@ -84,16 +86,14 @@ type Mode struct {
 	ConfirmedMade      *int
 	ConfirmedRemake    *int
 	Remake             []works.WorkID
-	// ConfirmedAdjust is how many Works' files the Admin agreed to
-	// adjust, and Adjust the Works picked to adjust.
-	ConfirmedAdjust *int
-	Adjust          []works.WorkID
+	ConfirmedAdjust    *int
+	Adjust             []works.WorkID
 }
 
 // ImpactChangedError is a save that would delete more files or more
-// subtitles, or make more files, than the Admin confirmed, with the Impact
-// it would have now. Files, Subtitles, Made and Remake report which count
-// grew.
+// subtitles, or make or adjust more files, than the Admin confirmed, with
+// the Impact it would have now. Files, Subtitles, Made, Remake and Adjust
+// report which count grew.
 type ImpactChangedError struct {
 	Impact                         Impact
 	Confirmed, ConfirmedSubtitles  int
@@ -117,6 +117,9 @@ func (e *ImpactChangedError) Error() string {
 	if e.Remake {
 		grew = append(grew, fmt.Sprintf("makes %d files again, not %d", e.Impact.Remake.Files(), e.ConfirmedRemake))
 	}
+	if e.Adjust {
+		grew = append(grew, fmt.Sprintf("adjusts the files of %d Works, not %d", len(e.Impact.Adjust.Works), e.ConfirmedAdjust))
+	}
 	return "the change now " + strings.Join(grew, " and ")
 }
 
@@ -136,7 +139,10 @@ func (m Mode) refused(impact Impact) error {
 	if m.ConfirmedRemake != nil && impact.Remake.Files() > *m.ConfirmedRemake {
 		e.Remake, e.ConfirmedRemake = true, *m.ConfirmedRemake
 	}
-	if !e.Files && !e.Subtitles && !e.Made && !e.Remake {
+	if m.ConfirmedAdjust != nil && len(impact.Adjust.Works) > *m.ConfirmedAdjust {
+		e.Adjust, e.ConfirmedAdjust = true, *m.ConfirmedAdjust
+	}
+	if !e.Files && !e.Subtitles && !e.Made && !e.Remake && !e.Adjust {
 		return nil
 	}
 	return e
@@ -220,6 +226,10 @@ func (f *Files) change(ctx context.Context, tx *storage.Tx[file], c targets.Chan
 	if err != nil {
 		return Impact{}, nil, err
 	}
+	was, err := savedSteps(ctx, tx, c)
+	if err != nil {
+		return Impact{}, nil, err
+	}
 	subs, err := f.applyTelling(ctx, tx, known, c, m.Preview)
 	if err != nil {
 		return Impact{}, nil, err
@@ -250,16 +260,27 @@ func (f *Files) change(ctx context.Context, tx *storage.Tx[file], c targets.Chan
 		impact.Downloading += downloading(was.grabs, gone(from[i], to))
 	}
 	impact.Renames = listed(impact.Renames, trees)
-	if impact.Made, err = f.made(ctx, tx, c, made); err != nil {
-		return Impact{}, nil, err
-	}
-	if impact.Remake, err = f.remake(ctx, tx, c, m); err != nil {
+	if err := f.converted(ctx, tx, c, m, made, was, &impact); err != nil {
 		return Impact{}, nil, err
 	}
 	if err := f.queue(ctx, tx, c, ids); err != nil {
 		return Impact{}, nil, err
 	}
 	return impact, ids, nil
+}
+
+// converted sets impact's Made, Remake and Adjust: what a save of c under m
+// makes, makes again and adjusts, the Target's choices having been was.
+func (f *Files) converted(ctx context.Context, tx *storage.Tx[file], c targets.Change, m Mode, made []MadePair, was *targets.Steps, impact *Impact) error {
+	var err error
+	if impact.Made, err = f.made(ctx, tx, c, made); err != nil {
+		return err
+	}
+	if impact.Remake, err = f.remake(ctx, tx, c, m); err != nil {
+		return err
+	}
+	impact.Adjust, err = f.adjust(ctx, tx, c, m, was)
+	return err
 }
 
 // made is the MadeImpact of making made, the pairs a save of c makes.
@@ -301,6 +322,64 @@ func (f *Files) remake(ctx context.Context, tx *storage.Tx[file], c targets.Chan
 		ws = m.Remake
 	}
 	return f.cfg.Conversions.Remakes(ctx, tx, u.ID, all[i].Conversion.Version, ws, m.Preview)
+}
+
+// savedSteps is, in tx, the choices of the Target an UpdateTarget saves,
+// nil for another Change or a Target with none.
+func savedSteps(ctx context.Context, tx *storage.Tx[file], c targets.Change) (*targets.Steps, error) {
+	u, ok := c.(targets.UpdateTarget)
+	if !ok {
+		return nil, nil
+	}
+	all, err := targets.All(ctx, tx)
+	if err != nil {
+		return nil, err
+	}
+	if i := slices.IndexFunc(all, func(t targets.Target) bool { return t.ID == u.ID }); i >= 0 {
+		return all[i].Steps, nil
+	}
+	return nil, nil
+}
+
+// adjust is what an UpdateTarget that raises its choices' version from
+// was adjusts: a preview lists every Work whose files they would change,
+// and a save asks for each file of m's Works that fills the Target and
+// isn't adjusted at that version.
+func (f *Files) adjust(ctx context.Context, tx *storage.Tx[file], c targets.Change, m Mode, was *targets.Steps) (AdjustImpact, error) {
+	u, ok := c.(targets.UpdateTarget)
+	if !ok || !m.Preview && len(m.Adjust) == 0 {
+		return AdjustImpact{}, nil
+	}
+	is, err := savedSteps(ctx, tx, c)
+	if err != nil || is == nil || was != nil && is.Version <= was.Version {
+		return AdjustImpact{}, err
+	}
+	t := u.ID
+	var ws []works.WorkID
+	if !m.Preview {
+		ws = m.Adjust
+	}
+	impact, err := f.cfg.Conversions.Adjusts(ctx, tx, t, is.Version, ws, m.Preview)
+	if err != nil || m.Preview {
+		return impact, err
+	}
+	downloaded, err := f.Downloaded(ctx, tx, works.Only(ws))
+	if err != nil {
+		return AdjustImpact{}, err
+	}
+	now := storage.Now().Time()
+	var asks []Ask
+	for _, w := range ws {
+		for _, d := range downloaded[w] {
+			if slices.Contains(d.Fills, t) && (d.File.Steps == nil || d.File.Steps.Version < is.Version) {
+				asks = append(asks, Ask{Work: w, Why: ArrivalAdjust, Since: now, Backfill: true, File: d.File.ID})
+			}
+		}
+	}
+	if len(asks) == 0 {
+		return impact, nil
+	}
+	return impact, f.cfg.Conversions.Queue(ctx, tx, asks...)
 }
 
 // newlyMade is the pairs to, a Work's cells after a Change, makes wanted

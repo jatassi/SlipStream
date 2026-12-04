@@ -241,6 +241,13 @@ func insertFile(ctx context.Context, q *db.Queries, f File) error {
 	if d := f.Derived; d != nil {
 		row.Derived, row.DerivedFromFileID, row.DerivedTargetID, row.ConversionVersion = true, d.From, d.Target, new(int64(d.Version))
 	}
+	if st := f.Steps; st != nil {
+		did, err := json.Marshal(st.Did)
+		if err != nil {
+			return fmt.Errorf("file %s: encode what its adjustment did: %w", f.ID, err)
+		}
+		row.StepsTargetID, row.StepsVersion, row.StepsDid = st.Target, new(int64(st.Version)), new(string(did))
+	}
 	err := q.InsertFile(ctx, row)
 	if err != nil {
 		return err
