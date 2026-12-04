@@ -115,16 +115,18 @@ func TestEachUnicastRowHasItsFlags(t *testing.T) {
 
 func TestTheIPv6RouterIsTheFirstIPv6Gateway(t *testing.T) {
 	gateway := func(a netip.Addr) *windows.IpAdapterGatewayAddress {
-		var sa unsafe.Pointer
+		raw := new(syscall.RawSockaddrAny)
 		var n uintptr
 		if a.Is4() {
-			v := &windows.RawSockaddrInet4{Family: windows.AF_INET, Addr: a.As4()}
-			sa, n = unsafe.Pointer(v), unsafe.Sizeof(*v) //nolint:gosec // G103: a sockaddr as GetAdaptersAddresses lays it out
+			v := (*windows.RawSockaddrInet4)(unsafe.Pointer(raw)) //nolint:gosec // G103: a sockaddr as GetAdaptersAddresses lays it out
+			*v = windows.RawSockaddrInet4{Family: windows.AF_INET, Addr: a.As4()}
+			n = unsafe.Sizeof(*v)
 		} else {
-			v := &windows.RawSockaddrInet6{Family: windows.AF_INET6, Addr: a.As16()}
-			sa, n = unsafe.Pointer(v), unsafe.Sizeof(*v) //nolint:gosec // G103: a sockaddr as GetAdaptersAddresses lays it out
+			v := (*windows.RawSockaddrInet6)(unsafe.Pointer(raw)) //nolint:gosec // G103: a sockaddr as GetAdaptersAddresses lays it out
+			*v = windows.RawSockaddrInet6{Family: windows.AF_INET6, Addr: a.As16()}
+			n = unsafe.Sizeof(*v)
 		}
-		return &windows.IpAdapterGatewayAddress{Address: windows.SocketAddress{Sockaddr: (*syscall.RawSockaddrAny)(sa), SockaddrLength: int32(n)}}
+		return &windows.IpAdapterGatewayAddress{Address: windows.SocketAddress{Sockaddr: raw, SockaddrLength: int32(n)}}
 	}
 	v4only := &windows.IpAdapterAddresses{Ipv6IfIndex: 3, FirstGatewayAddress: gateway(netip.MustParseAddr("192.168.1.1"))}
 	dual := &windows.IpAdapterAddresses{Ipv6IfIndex: 11, FirstGatewayAddress: gateway(netip.MustParseAddr("192.168.1.1"))}
