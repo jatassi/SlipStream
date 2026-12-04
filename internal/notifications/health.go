@@ -29,7 +29,7 @@ func (s *Service) HealthSource() health.Source {
 // one crosses that time.
 func (s *Service) answer(ctx context.Context) (health.Answer, error) {
 	var a health.Answer
-	views, warn, err := s.statuses(ctx)
+	views, warn, err := s.statuses(ctx, adminRows)
 	if err != nil {
 		return a, err
 	}
