@@ -1,6 +1,7 @@
 package subtitles_test
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"testing"
@@ -8,8 +9,10 @@ import (
 	"time"
 
 	"github.com/jatassi/slipstream/internal/setting"
+	"github.com/jatassi/slipstream/internal/storage"
 	"github.com/jatassi/slipstream/internal/subtitles"
 	"github.com/jatassi/slipstream/internal/subtitles/timing"
+	"github.com/jatassi/slipstream/internal/works"
 )
 
 // values is each field's key and value as JSON.
@@ -128,6 +131,34 @@ func TestANodeKeepsItsAudioScanSlots(t *testing.T) {
 		var not *subtitles.NotStorageError
 		if _, err := p.Fields(t.Context()); !errors.As(err, &not) {
 			t.Fatalf("a Node without the Storage Role = %v, want NotStorageError", err)
+		}
+	})
+}
+
+func TestTheLeadEstimatesTheMissingSubtitlesAtTheSmallestDailyAllowance(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		w := world(t, nil)
+		p := w.Profile("Films", english(t))
+		for _, name := range []string{"A", "B", "C"} {
+			w.Place(w.Work(works.Key(name), p), name+"/"+name+".mkv", audio("fr"))
+		}
+		w.Sweep()
+		lead := func() subtitles.Lead {
+			l, err := w.Subs.Lead(t.Context())
+			if err != nil {
+				t.Fatal(err)
+			}
+			return l
+		}
+		if l := lead(); l.Missing != 3 || l.Days != 0 {
+			t.Fatalf("with no allowance reported the lead reads %d missing in %d days, want 3 in none", l.Missing, l.Days)
+		}
+		w.Write(func(ctx context.Context, tx *storage.Tx[storage.Library]) error {
+			_, err := tx.ExecContext(ctx, `UPDATE subtitles_provider SET is_on = 1, allowance = '{"Downloads":{"Limit":2}}'`)
+			return err
+		})
+		if l := lead(); l.Days != 2 {
+			t.Fatalf("3 missing at 2 downloads a day read %d days, want 2", l.Days)
 		}
 	})
 }
