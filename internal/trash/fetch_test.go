@@ -232,16 +232,16 @@ func TestASnapshotOlderThanTheLibrarysCommitIsNeverChosen(t *testing.T) {
 	for _, c := range []struct {
 		name    string
 		store   *trash.Store
-		library trash.Mark
+		library trash.Compared
 		want    string
 	}{
-		{"a library that tracks nothing takes the newest", s, trash.Mark{}, b},
-		{"a library at the bundle's commit takes the bundle", empty, trash.Mark{Commit: a.Commit, Date: a.Date}, a.Commit},
-		{"a library at the bundle's commit takes a newer stored one", s, trash.Mark{Commit: a.Commit, Date: a.Date}, b},
-		{"a library at B takes B", s, trash.Mark{Commit: b, Date: bDate}, b},
-		{"a library at B never takes the older bundle", empty, trash.Mark{Commit: b, Date: bDate}, ""},
-		{"a library newer than everything held takes nothing", s, trash.Mark{Commit: strings.Repeat("c", 40), Date: bDate.Add(time.Hour)}, ""},
-		{"a library at a commit not held takes only newer ones", s, trash.Mark{Commit: strings.Repeat("c", 40), Date: a.Date}, b},
+		{"a library that tracks nothing takes the newest", s, trash.Compared{}, b},
+		{"a library at the bundle's commit takes the bundle", empty, trash.Compared{Commit: a.Commit, Date: a.Date}, a.Commit},
+		{"a library at the bundle's commit takes a newer stored one", s, trash.Compared{Commit: a.Commit, Date: a.Date}, b},
+		{"a library at B takes B", s, trash.Compared{Commit: b, Date: bDate}, b},
+		{"a library at B never takes the older bundle", empty, trash.Compared{Commit: b, Date: bDate}, ""},
+		{"a library newer than everything held takes nothing", s, trash.Compared{Commit: strings.Repeat("c", 40), Date: bDate.Add(time.Hour)}, ""},
+		{"a library at a commit not held takes only newer ones", s, trash.Compared{Commit: strings.Repeat("c", 40), Date: a.Date}, b},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			snap, err := c.store.Current(c.library)

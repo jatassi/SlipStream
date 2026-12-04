@@ -27,9 +27,9 @@ type Store struct {
 
 func OpenStore(dir string) *Store { return &Store{dir: dir} }
 
-// Mark is the commit the library's tracking was last compared against,
-// with its committer date. The zero Mark is a library that tracks nothing.
-type Mark struct {
+// Compared is the commit the library's tracking was last compared against,
+// with its committer date. The zero Compared is a library that tracks nothing.
+type Compared struct {
 	Commit string
 	Date   time.Time
 }
@@ -96,7 +96,7 @@ func (s *Store) Read(commit string) (*Snapshot, error) { return read(s.open, com
 // the store that is the library's commit or newer than it. It answers
 // ErrBehindLibrary when none is, as after a restore onto a machine whose
 // store lacks the library's commit and whose bundle is older.
-func (s *Store) Current(library Mark) (*Snapshot, error) {
+func (s *Store) Current(library Compared) (*Snapshot, error) {
 	held, err := s.commits()
 	if err != nil {
 		return nil, err
