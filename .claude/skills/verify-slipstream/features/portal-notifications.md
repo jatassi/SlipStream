@@ -34,7 +34,7 @@ Preconditions:
 - A fresh `requests` run with doctor passing: `dist/fakeworld start --binary dist/slipstream --scenario requests --run-dir $RUN`. The steps change the queue, so run them in this order on one run.
 - The `{runId}-admin-desktop` session from the skill's Drive, signed in as Ada.
 - Member sessions as in [member portal](./member-portal.md): `{runId}-sam-desktop`, `{runId}-sam-phone`, `{runId}-lin-desktop`, and a second Lin tab, `{runId}-lin-desktop-2`.
-- A cookie jar per Account, as in [requests](./requests.md): Sam 1357, Lin 9753, Noor 8642, Kim 4826.
+- A cookie jar per Account, as in [requests](./requests.md): Ada 2468, Sam 1357, Lin 9753, Noor 8642, Kim 4826. Ada approves and deletes with her jar, not the API key, so each notice names her; one made with the API key reads `An Admin`.
 - `SINK` is the Controller's sink front: `SINK=$(jq -r '.fronts[] | select(.target == "notify-sink" and .node == "home").url' $RUN/manifest.json)`.
 
 Steps:
@@ -46,7 +46,7 @@ Steps:
   $FW exec $RUN -- curl -sS -X PUT -b {runDir}/kim.jar '{nodes.home.url}/api/v1/account/requests/<id>/following'
   $FW exec $RUN -- $PW cli -s={runId}-lin-desktop goto '{nodes.home.browserUrl}/portal'
   $FW exec $RUN -- $PW cli -s={runId}-lin-desktop-2 goto '{nodes.home.browserUrl}/portal'
-  $FW exec $RUN -- curl -sS -H 'X-Api-Key: {apiKey}' -H 'Content-Type: application/json' -d '{"picks":{"levels":["1002001"],"items":[]},"reason":"Season 2 comes later."}' '{nodes.home.url}/api/v1/requests/<id>/approve'
+  $FW exec $RUN -- curl -sS -b {runDir}/ada.jar -H 'Content-Type: application/json' -d '{"picks":{"levels":["1002001"],"items":[]},"reason":"Season 2 comes later."}' '{nodes.home.url}/api/v1/requests/<id>/approve'
   $FW exec $RUN --proof portal-notifications/portal-notifications-approved -- curl -sS -b {runDir}/lin.jar '{nodes.home.url}/api/v1/account/notifications'
   $FW exec $RUN --proof portal-notifications/portal-notifications-approved -- curl -sS -b {runDir}/kim.jar '{nodes.home.url}/api/v1/account/notifications'
   $FW exec $RUN --proof portal-notifications/portal-notifications-approved -- curl -sS -b {runDir}/sam.jar '{nodes.home.url}/api/v1/account/notifications'
@@ -91,7 +91,7 @@ Steps:
 
   ```sh
   $FW cue $RUN smtp-auth-failure
-  $FW exec $RUN -- curl -sS -X DELETE -H 'X-Api-Key: {apiKey}' '{nodes.home.url}/api/v1/requests/<id>'
+  $FW exec $RUN -- curl -sS -X DELETE -b {runDir}/ada.jar '{nodes.home.url}/api/v1/requests/<id>'
   $FW exec $RUN --proof portal-notifications/portal-notifications-removed -- curl -sS -b {runDir}/lin.jar '{nodes.home.url}/api/v1/account/notifications'
   $FW exec $RUN --proof portal-notifications/portal-notifications-mail-paused -- curl -sS -H 'X-Api-Key: {apiKey}' '{nodes.home.url}/api/v1/health'
   $FW exec $RUN --proof portal-notifications/portal-notifications-mail-paused -- curl -sS -b {runDir}/sam.jar '{nodes.home.url}/api/v1/account/notifications/connections'
@@ -101,7 +101,7 @@ Steps:
   $FW exec $RUN --proof portal-notifications/portal-notifications-mail-paused -- $FW mail list $RUN
   ```
 
-  Then delete The Quiet Orchard (`view=available`) and read that no list gained a row.
+  Then delete The Quiet Orchard (`view=available`) with Ada's jar and read that no list gained a row.
 
 - **Passed to Noor.** Noor follows Lin's Long Division, and Lin cancels it.
 
@@ -148,6 +148,6 @@ Steps:
 - Ready to watch waits 10 minutes in this Scenario. Wait on the sink or poll the list rather than sleeping, and allow the wait plus a download.
 - Lin's Email has Approved off and Noor's Email is off, so their missing emails are the proof, not a fault.
 - The bell counts what arrived since the list was last opened. Read the count before opening the list in any tab of that Account.
-- A cue stays on until `{"off": true}`. A paused Email stays paused after the cue is off until the mail settings are saved.
+- The Scenario's mail server requires sign-in, so its email setting holds a username, and `smtp-auth-failure` refuses that sign-in. A cue stays on until `{"off": true}`. A paused Email stays paused after the cue is off until the mail settings are saved.
 - Kim's Webhook is an IP literal, so it is refused before any socket opens. Once `notifications.memberLocal` is on, nothing in the world listens at 192.168.1.20, so the row leaves Paused for a failing state rather than a sent one.
 - `account/notifications/seen` and the Member connection ops belong to an Account. Drive them with a session cookie, never with the API key.
