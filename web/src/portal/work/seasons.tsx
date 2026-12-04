@@ -15,21 +15,41 @@ const lower = ({ one, many }: { one: string; many: string }) => ({
   many: many.toLowerCase(),
 });
 
-/** An Item as a Member sees it: ready to watch, not in the library, or not out yet with its day. */
-function cellOf(item: RequestsWorkItem, today: IsoDay): { status: CellStatus; word: string } {
+/**
+ * An Item as a Member sees it: ready to watch, not in the library, or not out
+ * yet. A strip cell's word adds the day it comes out, which a row shows in its
+ * own column.
+ */
+function cellOf(
+  item: RequestsWorkItem,
+  today: IsoDay,
+): { status: CellStatus; word: string; cellWord: string } {
   if (item.playable) {
-    return { status: "met", word: "Ready to watch" };
+    return { status: "met", word: "Ready to watch", cellWord: "Ready to watch" };
   }
   if (item.released) {
-    return { status: "missing", word: "Not in the library" };
+    return { status: "missing", word: "Not in the library", cellWord: "Not in the library" };
   }
   return {
     status: "unreleased",
-    word:
+    word: "Not out yet",
+    cellWord:
       item.releaseDay === null
         ? "Not out yet"
-        : `Out ${outDayWords(isoDay(item.releaseDay), today, "tag")}`,
+        : `Not out yet · ${outDayWords(isoDay(item.releaseDay), today, "tag")}`,
   };
+}
+
+/** How much of a level is ready to watch, counting only what is out, then what isn't out yet. */
+function tallyOf(items: readonly RequestsWorkItem[], type: WorksContentType): string {
+  const nouns = lower(type.item);
+  const released = items.filter((item) => item.released).length;
+  const ready = items.filter((item) => item.playable).length;
+  const ahead = items.length - released;
+  return [
+    ...(released === 0 ? [] : [`${ready} of ${countWords(released, nouns)} ready to watch`]),
+    ...(ahead === 0 ? [] : [`${countWords(ahead, nouns)} not out yet`]),
+  ].join(" · ");
 }
 
 function seasonOf(
@@ -38,22 +58,25 @@ function seasonOf(
   type: WorksContentType,
   today: IsoDay,
 ): SeasonView {
-  const rows: EpisodeRow[] = level.items.map((item, index) => ({
-    key: item.key,
-    code: String(index + 1),
-    title: item.label,
-    airs: item.releaseDay === null ? "" : shortDayWords(item.releaseDay),
-    monitored: true,
-    ...cellOf(item, today),
-  }));
-  const ready = level.items.filter((item) => item.playable).length;
+  const rows = level.items.map((item, index) => {
+    const { cellWord, ...cell } = cellOf(item, today);
+    const row: EpisodeRow = {
+      key: item.key,
+      code: String(index + 1),
+      title: item.label,
+      airs: item.releaseDay === null ? "" : shortDayWords(item.releaseDay),
+      monitored: true,
+      ...cell,
+    };
+    return { row, cell: { ...row, word: cellWord } };
+  });
   return {
     number,
     label: level.label,
-    tally: `${ready} of ${countWords(level.items.length, lower(type.item))} ready to watch`,
+    tally: tallyOf(level.items, type),
     monitored: true,
-    cells: rows,
-    rows,
+    cells: rows.map(({ cell }) => cell),
+    rows: rows.map(({ row }) => row),
   };
 }
 
