@@ -18,6 +18,7 @@ import { Fact, Facts } from "../../ui/facts";
 import { List, ListRow } from "../../ui/list";
 import { Section } from "../../ui/section";
 import { nameOf } from "../paths";
+import { AdjustLine } from "./adjust-line";
 import { FileMedia, ForgetFile, goneWords } from "./file-media";
 import { anyCut } from "./matrix-model";
 import { type Season, SeasonFolds } from "./season-fold";
@@ -63,6 +64,7 @@ function FileRow({
       }
       detail={
         <>
+          <AdjustLine file={file} />
           <FileMedia file={file} subtitles={subtitles && <SubtitleDetails file={subtitles} />} />
           {subtitles && <SubtitlesBlock file={subtitles} compact={compact} />}
         </>

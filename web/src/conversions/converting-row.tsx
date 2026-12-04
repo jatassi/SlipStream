@@ -13,21 +13,27 @@ export function ConvertingRow({ row }: { row: ConversionsConversionRow }) {
   const paused = live?.paused ?? row.stage === "paused";
   const progress = live ?? row.progress;
   const node = row.node?.name ?? "";
+  const adjusting = row.action === "adjust";
   return (
     <div className={rowLook}>
       <Lines
         first={<WorkLink row={row} />}
         second={
-          <>
-            {row.target.name} on {node} · <Mark mark={stageTerms[paused ? "paused" : row.stage]} />
-            {paused && row.pausedBy !== null && ` · ${pausedWords(row.pausedBy, node)}`}
-          </>
+          adjusting ? (
+            `Adjusting the ${row.target.name} file on ${node}`
+          ) : (
+            <>
+              {row.target.name} on {node} ·{" "}
+              <Mark mark={stageTerms[paused ? "paused" : row.stage]} />
+              {paused && row.pausedBy !== null && ` · ${pausedWords(row.pausedBy, node)}`}
+            </>
+          )
         }
       />
       {progress !== null && (
         <span className="w-60 max-w-[45%]">
           <ProgressCell
-            label={`Converting ${subjectOf(row)}`}
+            label={`${adjusting ? "Adjusting" : "Converting"} ${subjectOf(row)}`}
             value={Math.floor(progress.percent)}
             motion={paused ? "settled" : "live"}
             note={

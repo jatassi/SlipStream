@@ -76,12 +76,12 @@ func (f *Files) Scan(ctx context.Context, tx *storage.Tx[file], s Scan) (Scanned
 	case err != nil:
 		return Scanned{}, err
 	}
-	before, err := f.load(ctx, tx, s.Work)
+	before, err := f.beforeScan(ctx, tx, s)
 	if err != nil {
 		return Scanned{}, err
 	}
 	typ := before.tree.ContentType
-	sc := scan{Scan: s, q: db.New(tx), now: storage.Now(), names: f.cfg.Names[typ], cuts: before.cuts.For(typ), left: map[ID]bool{}}
+	sc := scan{Scan: s, w: before, q: db.New(tx), now: storage.Now(), names: f.cfg.Names[typ], cuts: before.cuts.For(typ), left: map[ID]bool{}}
 	after := before
 	after.files = slices.Clone(before.files)
 	sc.at = make(map[ID]*File, len(after.files))
@@ -136,12 +136,24 @@ func (f *Files) Scan(ctx context.Context, tx *storage.Tx[file], s Scan) (Scanned
 	return Scanned{Changed: true, Dropped: sc.dropped}, f.tell(ctx, tx, sc.went)
 }
 
+// beforeScan is s's Work before s, named when s resized a file.
+func (f *Files) beforeScan(ctx context.Context, tx *storage.Tx[file], s Scan) (world, error) {
+	w, err := f.load(ctx, tx, s.Work)
+	if err != nil || len(s.Share.Changed) == 0 {
+		return w, err
+	}
+	err = f.withNaming(ctx, tx, []*world{&w}, works.Only([]works.WorkID{s.Work}), nil)
+	return w, err
+}
+
 // scan is one Scan's Write in progress: the Work's files by id, as
-// changed so far, and the ones changed, in the order they were. left are
+// changed so far, and the ones changed, in the order they were. w is the
+// Work before the scan. left are
 // the files that left the place a pending move would take their bytes
 // from, by a move or by going. went is what each change did to the bytes.
 type scan struct {
 	Scan
+	w       world
 	q       *db.Queries
 	now     storage.Time
 	names   release.Names
@@ -157,12 +169,12 @@ type scan struct {
 // the compare read it.
 func (sc *scan) record(ctx context.Context) error {
 	for _, same := range sc.Share.Same {
-		if err := sc.transition(ctx, same.Rec, func(g *File, _ string) bool { return sc.same(g, same) }); err != nil {
+		if err := sc.transition(ctx, same.Rec, func(g *File, _ string) (bool, error) { return sc.same(g, same), nil }); err != nil {
 			return err
 		}
 	}
 	for _, c := range sc.Share.Changed {
-		if err := sc.transition(ctx, c.Rec, func(g *File, _ string) bool { return sc.resized(g, c) }); err != nil {
+		if err := sc.transition(ctx, c.Rec, func(g *File, _ string) (bool, error) { return sc.resized(g, c) }); err != nil {
 			return err
 		}
 	}
@@ -174,24 +186,24 @@ func (sc *scan) record(ctx context.Context) error {
 			sc.dropped++
 			continue
 		}
-		err := sc.transition(ctx, m.Rec, func(g *File, known string) bool {
+		err := sc.transition(ctx, m.Rec, func(g *File, known string) (bool, error) {
 			if m.Returned {
 				known = ""
 			}
 			g.Path, g.Seen, g.GoneAt = m.To.Path.String(), &m.To.Seen, storage.Time{}
 			sc.left[g.ID] = true
 			sc.went = append(sc.went, fact{file: g.ID, root: sc.Root, from: known, to: g.Path})
-			return true
+			return true, nil
 		})
 		if err != nil {
 			return err
 		}
 	}
 	for _, r := range sc.Share.Gone {
-		err := sc.transition(ctx, r, func(g *File, known string) bool {
+		err := sc.transition(ctx, r, func(g *File, known string) (bool, error) {
 			g.GoneAt, sc.left[g.ID] = sc.now, true
 			sc.went = append(sc.went, fact{file: g.ID, root: sc.Root, from: known})
-			return true
+			return true, nil
 		})
 		if err != nil {
 			return err
@@ -204,7 +216,7 @@ func (sc *scan) record(ctx context.Context) error {
 // rec does, and counts it dropped otherwise. change gets the path a server
 // lists the file at, its pending move's origin or else its path, and
 // reports whether it changed anything to write.
-func (sc *scan) transition(ctx context.Context, rec scanning.Recorded, change func(g *File, known string) bool) error {
+func (sc *scan) transition(ctx context.Context, rec scanning.Recorded, change func(g *File, known string) (bool, error)) error {
 	g, ok := sc.at[ID{UUID: rec.ID}]
 	if !ok {
 		sc.dropped++
@@ -221,7 +233,10 @@ func (sc *scan) transition(ctx context.Context, rec scanning.Recorded, change fu
 		sc.dropped++
 		return nil
 	}
-	if change(g, known) {
+	switch changed, err := change(g, known); {
+	case err != nil:
+		return err
+	case changed:
 		sc.changed = append(sc.changed, g.ID)
 	}
 	return nil
@@ -235,9 +250,7 @@ func (sc *scan) same(g *File, s scanning.Same) bool {
 		if !ok {
 			return false
 		}
-		sc.reprobe(g, p, func(m media.Record) release.Quality {
-			return scanning.Requalified(g.Quality, g.Path, sc.names, sc.cuts, m.Resolution())
-		})
+		sc.reprobe(g, p, sc.requalified(g))
 	}
 	g.Seen = &s.At.Seen
 	if s.Returned {
@@ -247,26 +260,50 @@ func (sc *scan) same(g *File, s scanning.Same) bool {
 	return true
 }
 
-// resized records a file at its path at another size: read again, its
-// quality read again from its name and record, and its Grab link dropped,
-// so its release name is its own file name.
-func (sc *scan) resized(g *File, s scanning.Same) bool {
+// resized records a file at its path at another size, read again, with
+// its Grab link dropped so no adjustment is due on it. At the name the
+// templates give its row, as an adjusted file that replaced it is after a
+// restore, its name says nothing its row doesn't: it keeps its release
+// and its quality while its resolution class holds. At any other name its
+// quality is read again from its name and record, and its release name
+// is its own file name.
+func (sc *scan) resized(g *File, s scanning.Same) (bool, error) {
 	p, ok := sc.Probes[s.At.Path]
 	if !ok {
-		return false
+		return false, nil
 	}
-	sc.reprobe(g, p, func(m media.Record) release.Quality {
-		read, q := scanning.QualityOf(g.Path, sc.names, sc.cuts, m.Resolution())
-		g.ReleaseName, g.Title = path.Base(g.Path), read
-		return q
-	})
+	read := g.Media
+	if p.Error == "" {
+		read = p.Media
+	}
+	templated, err := sc.w.templated(*g, read)
+	if err != nil {
+		return false, err
+	}
+	if templated {
+		sc.reprobe(g, p, sc.requalified(g))
+	} else {
+		sc.reprobe(g, p, func(m media.Record) release.Quality {
+			read, q := scanning.QualityOf(g.Path, sc.names, sc.cuts, m.Resolution())
+			g.ReleaseName, g.Title = path.Base(g.Path), read
+			return q
+		})
+	}
 	g.Size, g.Seen, g.GrabID = s.At.Size, &s.At.Seen, storage.UUID{}
 	x := fact{file: g.ID, root: sc.Root, from: s.At.Path.String(), to: s.At.Path.String(), resized: true}
 	if s.Returned {
 		g.GoneAt, x.from = storage.Time{}, ""
 	}
 	sc.went = append(sc.went, x)
-	return true
+	return true, nil
+}
+
+// requalified is g's quality read again from a record: its own while its
+// resolution class holds.
+func (sc *scan) requalified(g *File) func(media.Record) release.Quality {
+	return func(m media.Record) release.Quality {
+		return scanning.Requalified(g.Quality, g.Path, sc.names, sc.cuts, m.Resolution())
+	}
 }
 
 // reprobe records p, what reading g again gave: its record and the quality

@@ -33,6 +33,7 @@ import {
   conversionDraftOf,
   kbpsProblem,
 } from "./conversion-draft";
+import { type StepsDraft, stepsBody, stepsDraftOf, stepsProblem } from "./steps-draft";
 import type { Rules } from "./upgrade-sentence";
 
 import { type Attribute, attributes } from "./vocab";
@@ -62,6 +63,10 @@ export type TargetDraft = {
   readonly conversion: ConversionDraft | null;
   /** The bitrate the Conversion settings start at, undefined until the Target is saved. */
   readonly defaultKbps: number | undefined;
+  /** Its After download choices, every one off until chosen. */
+  readonly steps: StepsDraft;
+  /** The saved Target's id, undefined until it's saved. */
+  readonly id: string | undefined;
 };
 
 export type HoldUnit = "minutes" | "hours" | "days";
@@ -133,6 +138,8 @@ export function newDraft(
     hold: holdDraftOf(0),
     conversion: null,
     defaultKbps: undefined,
+    steps: stepsDraftOf(null),
+    id: undefined,
   };
 }
 
@@ -164,6 +171,8 @@ export function draftOf(
     hold: holdDraftOf(target.holdSeconds),
     conversion: target.conversion === null ? null : conversionDraftOf(target.conversion),
     defaultKbps: target.defaultKbps,
+    steps: stepsDraftOf(target.steps),
+    id: target.id,
   };
 }
 
@@ -239,6 +248,9 @@ export function problemsOf(draft: TargetDraft): string[] {
   if (draft.conversion !== null && kbpsProblem(draft.conversion.kbps) !== undefined) {
     problems.push("Fix the Conversion settings marked below.");
   }
+  if (stepsProblem(draft.steps)) {
+    problems.push("Fix the After download choices marked below.");
+  }
   return problems;
 }
 
@@ -269,5 +281,6 @@ export function bodyOf(draft: TargetDraft): TargetsNewTarget {
     ...(draft.conversion !== null && {
       conversion: conversionBody(draft.conversion),
     }),
+    ...stepsBody(draft.steps),
   };
 }

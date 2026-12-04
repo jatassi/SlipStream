@@ -234,7 +234,7 @@ func (a adjusting) adjusted(src files.Located) encode.Adjusted {
 func (a adjusting) key(src files.Located) encode.Key {
 	dv7 := src.Media.DolbyVision != nil && src.Media.DolbyVision.Profile == 7 || src.Steps != nil && src.Steps.Did.DolbyVision
 	if a.s.Steps.DV7To81 && dv7 {
-		return encode.Key{Step: encode.StepAdjustDV7, Class: encode.ClassAny}
+		return dv7Key
 	}
 	return encode.Key{Step: encode.StepAdjust, Class: encode.ClassAny}
 }

@@ -19,7 +19,7 @@ import (
 // A Work none of whose pairs any Node can convert today is Unconvertible.
 func (s Seam) Cost(ctx context.Context, tx *storage.Tx[storage.Library], made []files.MadePair) (files.MadeCost, error) {
 	c := s.Conversions()
-	plans, err := c.forecastPairs(ctx, tx, made)
+	plans, err := c.forecastPairs(ctx, tx, ActionMake, made)
 	if err != nil {
 		return files.MadeCost{}, err
 	}
@@ -65,8 +65,9 @@ type pairPlan struct {
 }
 
 // forecastPairs runs the forecast to the horizon over the queue with
-// pairs appended in order, and answers each pair's estimate.
-func (c *Conversions) forecastPairs(ctx context.Context, tx *storage.Tx[storage.Library], pairs []files.MadePair) ([]pairPlan, error) {
+// pairs appended in order as Conversions of action, and answers each
+// pair's estimate.
+func (c *Conversions) forecastPairs(ctx context.Context, tx *storage.Tx[storage.Library], action Action, pairs []files.MadePair) ([]pairPlan, error) {
 	s, err := c.snapshot(ctx, tx, c.roster())
 	if err != nil {
 		return nil, err
@@ -84,7 +85,7 @@ func (c *Conversions) forecastPairs(ctx context.Context, tx *storage.Tx[storage.
 			return nil, fmt.Errorf("read a source file: %w", err)
 		}
 		s.srcs[src.ID] = src
-		row := Row{ID: ID{UUID: ids[i]}, Action: ActionMake, Stage: StageQueued, SourceFile: &p.Source, Target: &p.Target, NotBefore: s.Now}
+		row := Row{ID: ID{UUID: ids[i]}, Action: action, Stage: StageQueued, SourceFile: &p.Source, Target: &p.Target, NotBefore: s.Now}
 		j, err := c.jobOf(ctx, tx, s, row, rooms)
 		if err != nil {
 			return nil, err

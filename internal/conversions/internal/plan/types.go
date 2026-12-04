@@ -23,6 +23,9 @@ type Snapshot struct {
 	// Tests are the test runs in flight per Node, of at most TestsAtOnce.
 	Tests       map[role.NodeID]int
 	TestsAtOnce int
+	// Owed are keys every holder proves whether or not a job waits on
+	// them, so an Admin learns which Node can't before one does.
+	Owed []encode.Key
 }
 
 type Node struct {

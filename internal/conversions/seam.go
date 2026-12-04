@@ -230,7 +230,7 @@ func (s Seam) Remakes(ctx context.Context, tx *storage.Tx[storage.Library], t ta
 		}
 		pairs, of = append(pairs, files.MadePair{Work: m.Work, Source: m.From, Target: t}), append(of, i)
 	}
-	plans, err := c.forecastPairs(ctx, tx, pairs)
+	plans, err := c.forecastPairs(ctx, tx, ActionMake, pairs)
 	if err != nil {
 		return files.RemakeImpact{}, err
 	}

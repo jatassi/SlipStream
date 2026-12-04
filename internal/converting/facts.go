@@ -21,7 +21,9 @@ type facts struct {
 	last      *cv1.Facts
 }
 
-// newFacts reads the Node's signatures once per Run.
+// newFacts reads the Node's signatures once per Run. publish reads the
+// adjust signature again each time, so mkvmerge installed since reaches
+// the Controller without a restart.
 func (h *Holder) newFacts(ctx context.Context) *facts {
 	f := &facts{h: h}
 	sig, devices, err := h.cfg.Proofs.Signature(ctx)
@@ -53,6 +55,11 @@ func (f *facts) loop(ctx context.Context, rh holderOf) {
 }
 
 func (f *facts) publish(ctx context.Context, rh holderOf) {
+	if f.signature != "" {
+		if adjust, err := f.h.cfg.Proofs.AdjustSignature(ctx); err == nil {
+			f.adjust = adjust
+		}
+	}
 	next := &cv1.Facts{
 		Signature: string(f.signature), AdjustSignature: string(f.adjust), Devices: f.devices, Scratch: f.volume(ctx),
 		Progress: f.h.progress(), Override: f.h.cfg.Override() != "",

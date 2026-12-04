@@ -158,14 +158,16 @@ type downloadedRow struct {
 	adjusted bool
 }
 
-// checkDownloaded checks the Work's Downloaded rows are want, each landed
-// and holding the first Item.
+// checkDownloaded checks the Work's Downloaded rows are want, each landed,
+// holding the first Item, and placed as its landing placed it: a download
+// by copy, an adjusted file converted.
 func (s swapping) checkDownloaded(t *testing.T, want []downloadedRow) {
 	t.Helper()
 	var rows []downloadedRow
 	for _, d := range s.downloaded(t) {
-		if d.LandedAt.IsZero() || !slices.Equal(d.Items, []works.ItemID{s.tree.Items[0].ID}) {
-			t.Fatalf("Downloaded row %+v, want its landing time and its Item", d)
+		placed := map[bool]string{false: "copy", true: "converted"}[d.File.Steps != nil]
+		if d.LandedAt.IsZero() || !slices.Equal(d.Items, []works.ItemID{s.tree.Items[0].ID}) || d.PlacedBy != placed {
+			t.Fatalf("Downloaded row %+v, want its landing time, its Item and placed by %s", d, placed)
 		}
 		rows = append(rows, downloadedRow{file: d.File.ID, fills: d.Fills, replaced: d.Replaced, adjusted: d.File.Steps != nil})
 	}

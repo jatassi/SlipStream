@@ -1,6 +1,7 @@
 package conversions
 
 import (
+	"cmp"
 	"context"
 	"slices"
 	"strings"
@@ -140,7 +141,7 @@ type tested struct {
 func (c tested) Test(_ context.Context, r *cv1.TestRequest) (*cv1.TestResponse, error) {
 	c.w.mu.Lock()
 	defer c.w.mu.Unlock()
-	c.w.asked = append(c.w.asked, c.node.String()+" "+r.GetClass())
+	c.w.asked = append(c.w.asked, c.node.String()+" "+cmp.Or(r.GetStep(), r.GetClass()))
 	return nil, context.Canceled
 }
 

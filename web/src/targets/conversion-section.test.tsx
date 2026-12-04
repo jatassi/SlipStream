@@ -32,6 +32,10 @@ const refusals = [
     problem: { code: "outside_size", field: "Kbps", facts: { kbps: "900", minKbps: "1398" } },
     shows: /at least 1,398 kbps/u,
   },
+  {
+    problem: { code: "steps_audio_filtered", field: "steps.addStereo", facts: {} },
+    shows: /can't add a stereo track/u,
+  },
 ] as const;
 
 test.each(refusals)(

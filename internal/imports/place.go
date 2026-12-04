@@ -79,7 +79,12 @@ func (im *Imports) place(ctx context.Context, imp Import, f File) error {
 	var placed storing.Placed
 	err := im.vacant(ctx, imp, f)
 	if err == nil && rule.placedBy != "" {
-		return im.land(ctx, imp, f, f.seen(), rule.placedBy)
+		sits, err := im.sitting(ctx, f)
+		if err != nil {
+			return im.holdPlacing(ctx, imp, f, err)
+		}
+		f.Size = sits.Size
+		return im.land(ctx, imp, f, sits.Seen, rule.placedBy)
 	}
 	switch {
 	case err != nil:
@@ -105,6 +110,29 @@ func (im *Imports) place(ctx context.Context, imp Import, f File) error {
 		by = ByMove
 	}
 	return im.land(ctx, imp, f, placed.Seen, by)
+}
+
+// sitting is f's bytes in holding as its root's Node reads them now.
+func (im *Imports) sitting(ctx context.Context, f File) (storing.ProbedFile, error) {
+	var root roots.Root
+	err := im.cfg.Library.Read(ctx, func(ctx context.Context, r storage.Reader[file]) error {
+		var err error
+		root, err = roots.Get(ctx, r, f.Dest.Root)
+		return err
+	})
+	if err != nil {
+		return storing.ProbedFile{}, err
+	}
+	at := storing.Library{Root: f.Dest.Root.UUID, Rel: f.Dest.Holding}
+	p, err := im.cfg.Roots.ProbeMove(ctx, root.Node, storing.ProbeMove{Sources: []storing.ProbeRoot{{Root: at.Root, Rels: []storing.Rel{at.Rel}}}})
+	if err != nil {
+		return storing.ProbedFile{}, err
+	}
+	sits, ok := p.Files[at]
+	if !ok {
+		return storing.ProbedFile{}, storing.ErrSourceGone
+	}
+	return sits, nil
 }
 
 // holdPlacing holds or fails f for err, its place's, unless f
@@ -300,6 +328,7 @@ func (im *Imports) land(ctx context.Context, imp Import, f File, seen storing.Se
 		if g.Outcome != Placing {
 			return nil
 		}
+		g.Size = f.Size
 		cands, err := im.candidates(ctx, tx, cur, g.Dest.Root, []int{indexOf(cur, g.Position)})
 		if err != nil {
 			return err

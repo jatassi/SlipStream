@@ -36,12 +36,22 @@ type advice struct {
 }
 
 type stepsView struct {
-	Advice        advice `json:"advice"`
-	StaysMKV      int    `json:"staysMkv" minimum:"0" doc:"Works whose files stay MKV when MP4 is chosen"`
-	OlderFiles    int    `json:"olderFiles" minimum:"0" doc:"Files adjusted by older choices"`
-	NotAdjusted   int    `json:"notAdjusted" minimum:"0" doc:"Works whose files the choices would change and that aren't adjusted"`
-	AdjustedFiles int    `json:"adjustedFiles" minimum:"0" doc:"Files SlipStream adjusted"`
-	NoNode        bool   `json:"noNode" doc:"No online Node has the Converting Role"`
+	Advice          advice            `json:"advice"`
+	StaysMKV        int               `json:"staysMkv" minimum:"0" doc:"Works whose files stay MKV when MP4 is chosen"`
+	OlderFiles      int               `json:"olderFiles" minimum:"0" doc:"Files adjusted by older choices"`
+	NotAdjusted     int               `json:"notAdjusted" minimum:"0" doc:"Works whose files the choices would change and that aren't adjusted"`
+	AdjustedFiles   int               `json:"adjustedFiles" minimum:"0" doc:"Files SlipStream adjusted"`
+	NoNode          bool              `json:"noNode" doc:"No online Node has the Converting Role"`
+	MKVMergeMissing []mkvmergeMissing `json:"mkvmergeMissing" nullable:"false" doc:"Online Nodes with the Converting Role whose Dolby Vision Profile 7 test run found no MKVToolNix"`
+	DV7Proved       bool              `json:"dolbyVision7Proved" doc:"An online Node with the Converting Role has proved converting Dolby Vision Profile 7 to Profile 8.1"`
+}
+
+// mkvmergeMissing is a Node that needs MKVToolNix installed to convert
+// Dolby Vision Profile 7.
+type mkvmergeMissing struct {
+	NodeID string `json:"nodeId" format:"uuid"`
+	Name   string `json:"name"`
+	OS     string `json:"os" doc:"The Node's operating system as Go names it, such as linux, darwin or windows; empty while its link is down"`
 }
 
 func stepsOf(s *targets.Steps) api.Nullable[steps] {
@@ -89,24 +99,53 @@ func checkStepsRunOn(g Goals, n *role.NodeID) error {
 	return stepsRunOnRefused
 }
 
-// stepsViewOf is what t's choices do to the files filling it.
-func stepsViewOf(ctx context.Context, g Goals, t targets.Target) (stepsView, error) {
-	v, err := converts(g).StepsView(ctx, t)
+// stepsViewsOf is what each of ts's choices do to the files filling it.
+func stepsViewsOf(ctx context.Context, g Goals, ts []targets.Target) (map[targets.TargetID]stepsView, error) {
+	vs, err := converts(g).StepsViews(ctx, ts)
 	if err != nil {
-		return stepsView{}, err
+		return nil, err
 	}
-	var plays *int
-	if ms, ok := g.MediaServers(); ok {
-		n, err := ms.AudioTranscodes(ctx, t.ID, time.Now().Add(-30*24*time.Hour))
-		if err != nil {
-			return stepsView{}, err
+	out := make(map[targets.TargetID]stepsView, len(ts))
+	if len(ts) == 0 {
+		return out, nil
+	}
+	missing, err := missingOf(ctx, g, vs[ts[0].ID].MKVMergeMissing)
+	if err != nil {
+		return nil, err
+	}
+	ms, hasServers := g.MediaServers()
+	for _, t := range ts {
+		v := vs[t.ID]
+		var plays *int
+		if hasServers {
+			n, err := ms.AudioTranscodes(ctx, t.ID, time.Now().Add(-30*24*time.Hour))
+			if err != nil {
+				return nil, err
+			}
+			plays = &n
 		}
-		plays = &n
+		out[t.ID] = stepsView{
+			Advice: adviceOf(v, plays), StaysMKV: v.StaysMKV, OlderFiles: v.Older, NotAdjusted: v.NotAdjusted,
+			AdjustedFiles: v.Adjusted, NoNode: v.NoNode, MKVMergeMissing: missing, DV7Proved: v.DV7Proved,
+		}
 	}
-	return stepsView{
-		Advice: adviceOf(v, plays), StaysMKV: v.StaysMKV, OlderFiles: v.Older, NotAdjusted: v.NotAdjusted,
-		AdjustedFiles: v.Adjusted, NoNode: v.NoNode,
-	}, nil
+	return out, nil
+}
+
+// missingOf names each of ns with its operating system.
+func missingOf(ctx context.Context, g Goals, ns []role.NodeID) ([]mkvmergeMissing, error) {
+	out := make([]mkvmergeMissing, len(ns))
+	for i, id := range ns {
+		n, err := roster(g).Get(ctx, id)
+		if err != nil {
+			return nil, err
+		}
+		out[i] = mkvmergeMissing{NodeID: id.String(), Name: n.Name}
+		if n.Build != nil {
+			out[i].OS = n.Build.OS
+		}
+	}
+	return out, nil
 }
 
 // adviceOf suggests the AC-3 track while some Works' only surround is

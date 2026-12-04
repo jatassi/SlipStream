@@ -12,3 +12,11 @@ SELECT CAST(coalesce(sum(stage IN ('running', 'paused')), 0) AS INTEGER) AS star
     CAST((SELECT count(*) FROM conversions_cause) AS INTEGER) AS causes
 FROM conversions_conversion
 WHERE finished_at IS NULL;
+
+-- name: ListOpenAdjustSources :many
+SELECT source_file_id FROM conversions_conversion
+WHERE action = 'adjust' AND finished_at IS NULL AND source_file_id IS NOT NULL ORDER BY source_file_id;
+
+-- name: ListAdjustsOfGrabs :many
+SELECT * FROM conversions_conversion
+WHERE action = 'adjust' AND finished_at IS NULL AND grab_id IN (sqlc.slice(grab_ids)) ORDER BY id;

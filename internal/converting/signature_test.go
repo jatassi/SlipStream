@@ -71,6 +71,8 @@ func TestTheBinaryDigestFollowsTheFileAnUpdateReplaces(t *testing.T) {
 	}
 }
 
+// TestTheAdjustSignatureFollowsDoviToolAndMKVMerge: a running Node finds
+// an mkvmerge installed after it started, without a restart.
 func TestTheAdjustSignatureFollowsDoviToolAndMKVMerge(t *testing.T) {
 	dir := t.TempDir()
 	tool := func(name, body string) string {
@@ -83,19 +85,27 @@ func TestTheAdjustSignatureFollowsDoviToolAndMKVMerge(t *testing.T) {
 	}
 	ffmpeg, dovi, mkvmerge := tool("ffmpeg", "ffmpeg 8.1.3"), tool("dovi_tool", "dovi_tool 2.3.1"), tool("mkvmerge", "mkvmerge 104.0")
 	other := tool("dovi_tool-next", "dovi_tool 2.3.2")
-	signature := func(dovi, mkvmerge string) Signature {
+	signed := func(cfg RealConfig) func() Signature {
 		t.Helper()
-		_, proofs := Real(RealConfig{Tools: clip.Tools{FFmpeg: ffmpeg, DoviTool: dovi, MKVMerge: mkvmerge}, Override: func() string { return "" }})
+		cfg.Tools.FFmpeg, cfg.Override = ffmpeg, func() string { return "" }
+		_, proofs := Real(cfg)
 		p, ok := proofs.(*realProofs)
 		if !ok {
 			t.Fatalf("Real's Proofs is %T", proofs)
 		}
 		p.adapters = func(context.Context) ([]drivers.Adapter, error) { return nil, nil }
-		sig, err := p.AdjustSignature(t.Context())
-		if err != nil {
-			t.Fatal(err)
+		return func() Signature {
+			t.Helper()
+			sig, err := p.AdjustSignature(t.Context())
+			if err != nil {
+				t.Fatal(err)
+			}
+			return sig
 		}
-		return sig
+	}
+	signature := func(dovi, mkvmerge string) Signature {
+		t.Helper()
+		return signed(RealConfig{Tools: clip.Tools{DoviTool: dovi, MKVMerge: mkvmerge}})()
 	}
 	base := signature(dovi, "")
 	if len(base) != 64 {
@@ -113,5 +123,14 @@ func TestTheAdjustSignatureFollowsDoviToolAndMKVMerge(t *testing.T) {
 		if got := signature(c.dovi, c.mkvmerge); (got == base) != c.same {
 			t.Errorf("%s: AdjustSignature = %s against %s, want same %v", c.name, got, base, c.same)
 		}
+	}
+	found := ""
+	running := signed(RealConfig{Tools: clip.Tools{DoviTool: dovi}, FindMKVMerge: func() string { return found }})
+	if got := running(); got != base {
+		t.Errorf("a running Node without mkvmerge signs %s, want %s", got, base)
+	}
+	found = mkvmerge
+	if got, want := running(), signature(dovi, mkvmerge); got != want {
+		t.Errorf("once mkvmerge is installed a running Node signs %s, want %s, as if it had started with it", got, want)
 	}
 }

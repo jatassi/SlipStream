@@ -552,7 +552,7 @@ func (m *sim) tests() []Test {
 		if n.Away {
 			continue
 		}
-		keys := owed(n.Node, due)
+		keys := owed(n.Node, m.s.Owed, due)
 		for _, k := range keys[:min(len(keys), max(0, m.s.TestsAtOnce-m.s.Tests[n.ID]))] {
 			out = append(out, Test{Node: n.ID, Key: k})
 		}

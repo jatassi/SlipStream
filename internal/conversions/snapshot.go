@@ -76,6 +76,7 @@ func (c *Conversions) snapshot(ctx context.Context, r storage.Reader[storage.Lib
 	if s.goals, err = goalsOf(ctx, r); err != nil {
 		return nil, err
 	}
+	s.Owed = owedSteps(s.goals)
 	if s.moving, err = c.cfg.Moves.Holds(ctx, r, ws); err != nil {
 		return nil, fmt.Errorf("read the Works a Move holds: %w", err)
 	}
@@ -150,6 +151,20 @@ func (c *Conversions) rowsOf(ctx context.Context, r storage.Reader[storage.Libra
 
 // aim is what row makes, false once its Target is gone.
 func (s *snap) aim(row Row) (aim, bool) { return aimIn(s.goals, row) }
+
+// owedSteps asks every holder for the Profile 7 step key once a Target
+// converts Dolby Vision Profile 7, so the Target's editor can say which
+// Node lacks mkvmerge before a file needs one.
+func owedSteps(goals map[targets.TargetID]targets.Target) []encode.Key {
+	for _, t := range goals {
+		if t.Steps != nil && t.Steps.DV7To81 {
+			return []encode.Key{dv7Key}
+		}
+	}
+	return nil
+}
+
+var dv7Key = encode.Key{Step: encode.StepAdjustDV7, Class: encode.ClassAny}
 
 // source is row's source file, false once it is gone.
 func (s *snap) source(row Row) (files.Located, bool) {

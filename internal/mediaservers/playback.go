@@ -19,8 +19,33 @@ import (
 	"github.com/jatassi/slipstream/internal/works"
 )
 
-func (s service) AudioTranscodes(_ context.Context, _ targets.TargetID, _ time.Time) (int, error) {
-	return 0, nil
+func (s service) AudioTranscodes(ctx context.Context, t targets.TargetID, since time.Time) (int, error) {
+	now, n := time.Now(), 0
+	err := s.m.cfg.Library.Read(ctx, func(ctx context.Context, r storage.Reader[storage.Library]) error {
+		q := db.New(r)
+		set, err := q.GetSettings(ctx)
+		if err != nil {
+			return err
+		}
+		servers, err := q.ListServers(ctx)
+		if err != nil {
+			return err
+		}
+		for _, srv := range servers {
+			w := window(now, KeepPlays.Value(set.KeepPlaysSeconds), srv.PlaysSince.Time())
+			rows, err := q.ListPlaysSince(ctx, db.ListPlaysSinceParams{ServerID: srv.ID, Since: storage.FromTime(later(w.Since, since))})
+			if err != nil {
+				return err
+			}
+			plays, err := playsOf(rows)
+			if err != nil {
+				return err
+			}
+			n += playback.AudioTranscodes(plays, t)
+		}
+		return nil
+	})
+	return n, err
 }
 
 func (s service) Playback(ctx context.Context, id link.ServerID) (playback.Report, error) {

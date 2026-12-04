@@ -6927,6 +6927,7 @@ export * from "./targetsGainedLanguage.ts";
 export * from "./targetsImpact.ts";
 export * from "./targetsMadeImpact.ts";
 export * from "./targetsMadeRow.ts";
+export * from "./targetsMkvmergeMissing.ts";
 export * from "./targetsNamed.ts";
 export * from "./targetsNamedCuts.ts";
 export * from "./targetsNamedCutsKind.ts";

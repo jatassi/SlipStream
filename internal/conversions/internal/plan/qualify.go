@@ -40,15 +40,18 @@ func Qualifies(n Node, j Job) Why {
 // base is the key every holder proves first: SDR H.264 from an H.264 clip.
 var base = encode.Key{Shape: encode.Defaults().Shape(), Class: encode.ClassH264x8}
 
-// owed is the keys n owes a test run of for the due jobs: base while it has
-// no proof row of it, then each key a job waits on n to prove.
-func owed(n Node, jobs []Job) []encode.Key {
+// owed is the keys n owes a test run of for the due jobs: base and each
+// of always while it has no proof row of them, then each key a job waits
+// on n to prove.
+func owed(n Node, always []encode.Key, jobs []Job) []encode.Key {
 	if !n.Holds || n.Lapsed {
 		return nil
 	}
 	var keys []encode.Key
-	if _, ok := n.Proofs[base]; !ok {
-		keys = append(keys, base)
+	for _, k := range append([]encode.Key{base}, always...) {
+		if _, ok := n.Proofs[k]; !ok {
+			keys = append(keys, k)
+		}
 	}
 	for _, j := range jobs {
 		if provable(Qualifies(n, j)) && !slices.Contains(keys, j.Key) {

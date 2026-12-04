@@ -3,6 +3,8 @@ package targetsapi_test
 import (
 	"context"
 	"encoding/json"
+	"github.com/jatassi/slipstream/internal/converting"
+	cv1 "github.com/jatassi/slipstream/internal/pb/slipstream/converting/v1"
 	"log/slog"
 	"net/http"
 	"regexp"
@@ -64,7 +66,7 @@ func (goals) MediaServers() (mediaservers.Service, bool) { return nil, false }
 // noSteps is a whole Target body's fields for no After download choices
 // on a library with no Media Server.
 const noSteps = `"steps":null,"stepsVersion":null,"stepsView":{"advice":{"works":0,"surroundOnlyLossless":0,"transcodedPlays":null,"suggest":null},` +
-	`"staysMkv":0,"olderFiles":0,"notAdjusted":0,"adjustedFiles":0,"noNode":false},`
+	`"staysMkv":0,"olderFiles":0,"notAdjusted":0,"adjustedFiles":0,"noNode":false,"mkvmergeMissing":[],"dolbyVision7Proved":false},`
 
 type served struct {
 	*ownertest.Owner
@@ -86,7 +88,7 @@ func (discard[T]) Publish(context.Context, T) {}
 
 func serve(t *testing.T) *served {
 	t.Helper()
-	lib := storagetest.Library(t, secret.Schema(), identity.Schema(), nodes.Schema(), works.Schema(), targets.Schema(), roots.Schema(), downloadclients.Schema(), grabs.Schema(), indexers.Schema(), files.Schema(), naming.Schema(), conversions.Schema())
+	lib := storagetest.Library(t, secret.Schema(), identity.Schema(), nodes.Schema(), role.LibrarySchema(), works.Schema(), targets.Schema(), roots.Schema(), downloadclients.Schema(), grabs.Schema(), indexers.Schema(), files.Schema(), naming.Schema(), conversions.Schema())
 	fx := contenttypetest.New()
 	w, err := works.Open(t.Context(), works.Config{
 		Library: lib, Catalogs: map[works.TypeID]works.Catalog{contenttypetest.ID: fx}, Source: fx.Source(), Artwork: fx,
@@ -114,11 +116,21 @@ func serve(t *testing.T) *served {
 	if err != nil {
 		t.Fatal(err)
 	}
-	roster, err := nodes.Open(t.Context(), nodes.Config{Library: lib, Name: "home", Owners: nodestest.Unowned(), Log: slog.New(slog.DiscardHandler)})
+	runs := converting.Def.Serve(
+		func(context.Context, storage.Reader[storage.Library], role.NodeID) (*cv1.Intent, error) {
+			return &cv1.Intent{}, nil
+		},
+		func(context.Context, *storage.Tx[storage.Library], role.NodeID, *cv1.Result) error { return nil },
+	)
+	roster, err := nodes.Open(t.Context(), nodes.Config{Library: lib, Name: "home", Owners: nodestest.Unowned(), Served: []role.Served{runs}, Log: slog.New(slog.DiscardHandler)})
 	if err != nil {
 		t.Fatal(err)
 	}
-	g := goals{svc, shelf, conversions.New(conversions.Config{Library: lib, Moves: moves.FilesHooks{}}), roster}
+	converts := conversions.New(conversions.Config{
+		Library: lib, Files: shelf, Moves: moves.FilesHooks{}, Board: roster.Board,
+		Control: func() *role.Control[*cv1.Intent, *cv1.Facts, *cv1.Result] { return runs },
+	})
+	g := goals{svc, shelf, converts, roster}
 	s := &served{Owner: ownertest.Serve(t, lib, func(r *api.Router) { targetsapi.Routes(r, g) }), lib: lib, changed: changed, works: w, fx: fx, files: shelf, subtitled: &subtitled}
 	_, body := s.Call(t, http.MethodGet, "/api/v1/targets", "")
 	s.starter = ownertest.FirstID(body)

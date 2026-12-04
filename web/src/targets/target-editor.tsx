@@ -4,7 +4,7 @@ import { SavedConversionContext } from "./conversion-section";
 import { refusedConversion } from "./conversion-words";
 import { type TargetDraft, draftOf, problemsOf } from "./draft";
 import { targetSections } from "./editor";
-import { useTargetSave } from "./target-save";
+import { SavedAdjustContext, useTargetSave } from "./target-save";
 import { type Save, SectionEditor } from "./section-editor";
 
 export function TargetEditor({ initial, save }: { initial: TargetDraft; save: Save<TargetDraft> }) {
@@ -39,13 +39,15 @@ export function SavedTargetEditor({
   formats: readonly FormatName[];
   onSaved: () => Promise<void> | void;
 }) {
-  const { save, remake, dialogs } = useTargetSave(target, onSaved);
+  const { save, remake, adjust, dialogs } = useTargetSave(target, onSaved);
   return (
     <SavedConversionContext value={{ older: target.conversion?.older ?? 0, remake }}>
-      <TargetEditor
-        initial={draftOf(target, qualities, formats)}
-        save={{ label: "Save", onSave: save }}
-      />
+      <SavedAdjustContext value={{ adjust }}>
+        <TargetEditor
+          initial={draftOf(target, qualities, formats)}
+          save={{ label: "Save", onSave: save }}
+        />
+      </SavedAdjustContext>
       {dialogs}
     </SavedConversionContext>
   );
