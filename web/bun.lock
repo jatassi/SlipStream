@@ -7,7 +7,7 @@
       "dependencies": {
         "@fontsource-variable/geist": "5.3.0",
         "@fontsource-variable/geist-mono": "5.3.0",
-        "@jatassi/kit": "github:jatassi/frontend-design#kit-v0.2.20",
+        "@jatassi/kit": "github:jatassi/frontend-design#kit-v0.2.21",
         "@tanstack/react-form": "1.33.5",
         "@tanstack/react-query": "5.104.4",
         "@tanstack/react-router": "1.170.45",
@@ -153,7 +153,7 @@
 
     "@inquirer/type": ["@inquirer/type@4.2.0", "", { "peerDependencies": { "@types/node": ">=18" }, "optionalPeers": ["@types/node"] }, "sha512-2rnHX8RPo4glJYqnFc/v3nQeIhDcjyRRyaT7MGcfL/8xv/8K03SXYoA2tX06WVSKywWOE/ncbG3dtuzLjR5TCQ=="],
 
-    "@jatassi/kit": ["@jatassi/kit@github:jatassi/frontend-design#463f81f", { "dependencies": { "@ui-sdk/core": "0.1.0-beta.19", "@ui-sdk/react": "0.1.0-beta.19", "skullet": "0.0.3" }, "peerDependencies": { "react": "^19", "react-dom": "^19", "tailwindcss": "^4.3.0" }, "optionalPeers": ["tailwindcss"] }, "jatassi-frontend-design-463f81f", "sha512-TRh9P0hlsnLBhxZTRhMsON4o3stCdOoXWEm6vKh1HN+DSZMjukrY5knlU+7DHfndjG0US1foubrWgSza0MEvuw=="],
+    "@jatassi/kit": ["@jatassi/kit@github:jatassi/frontend-design#ad4adc7", { "dependencies": { "@ui-sdk/core": "0.1.0-beta.19", "@ui-sdk/react": "0.1.0-beta.19", "skullet": "0.0.3" }, "peerDependencies": { "react": "^19", "react-dom": "^19", "tailwindcss": "^4.3.0" }, "optionalPeers": ["tailwindcss"] }, "jatassi-frontend-design-ad4adc7", "sha512-TIuKn6SzN3ZChPN9Dh+nnlYyVce6syicdUFPfU4plL5s7lDilqIsGmCpcYi0MMjRn3Yss7ZR3qtEVm3fVsMekg=="],
 
     "@jridgewell/gen-mapping": ["@jridgewell/gen-mapping@0.4.0-beta.0", "", { "dependencies": { "@jridgewell/sourcemap-codec": "^1.6.0-beta.0", "@jridgewell/trace-mapping": "^0.3.24" } }, "sha512-JdGNkbE4GlNPYQhM0L95fBQr7ctLZJ276QXQLTad4t1oSdnnCI3fDq9DW3BqYAWv8Wc3+HS+4Gsii1oPMCfz1w=="],
 

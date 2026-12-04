@@ -15,6 +15,8 @@ export type SheetProps = Naming & {
   fill?: boolean;
   /** The sheet's own buttons, in its header at the top on both devices. */
   actions?: ReactNode;
+  /** The sheet's action at its foot, under the content and outside its scroll. */
+  foot?: ReactNode;
   description?: string;
   trigger?: ReactElement;
   open?: boolean;
@@ -39,6 +41,7 @@ export function Sheet({
   title,
   label,
   actions,
+  foot,
   description,
   children,
   ...root
@@ -51,6 +54,7 @@ export function Sheet({
         handleLabel={handleLabel}
         description={description}
         actions={actions}
+        foot={foot}
       >
         <div className={`flex flex-col gap-2 ${fill ? "min-h-full flex-1" : ""}`}>{children}</div>
       </SheetContent>
