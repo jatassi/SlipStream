@@ -47,7 +47,8 @@ type Config struct {
 	// Roots are the CAs a server's certificate must chain to, nil for the
 	// system's.
 	Roots *x509.CertPool
-	// Saved runs after each committed Update.
+	// Saved runs after each committed Update, nil offline, where nothing
+	// waits on mail.
 	Saved func(ctx context.Context)
 }
 
@@ -116,6 +117,7 @@ func (m *Mail) Update(ctx context.Context, p Patch) (Settings, error) {
 				row.PasswordSealed = m.cfg.Sealer.Seal([]byte(*p.Password), passwordColumn.Single())
 			}
 		}
+		row.SavedAt = storage.Now()
 		out = settingsOf(row)
 		return q.SaveSettings(ctx, db.SaveSettingsParams{
 			Host:           row.Host,
@@ -125,9 +127,16 @@ func (m *Mail) Update(ctx context.Context, p Patch) (Settings, error) {
 			PasswordSealed: row.PasswordSealed,
 			FromAddress:    row.FromAddress,
 			FromName:       row.FromName,
+			SavedAt:        row.SavedAt,
 		})
 	})
-	return out, err
+	if err != nil {
+		return Settings{}, err
+	}
+	if m.cfg.Saved != nil {
+		m.cfg.Saved(ctx)
+	}
+	return out, nil
 }
 
 func (m *Mail) Send(ctx context.Context, msg Message) (Outcome, error) {
@@ -175,5 +184,6 @@ func settingsOf(row db.MailSetting) Settings {
 		Username:    row.Username,
 		PasswordSet: row.PasswordSealed.Set(),
 		From:        Address{Name: row.FromName, Email: row.FromAddress},
+		SavedAt:     row.SavedAt.Time(),
 	}
 }
