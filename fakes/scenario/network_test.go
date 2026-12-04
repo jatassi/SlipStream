@@ -44,7 +44,9 @@ func TestValidateNetwork(t *testing.T) {
 		{"pinholes with no prefix6", func(s *Scenario) { s.Network.Sites[1].Pinholes = "pcp" }, "network site ams sets pinholes or translate6, which only a site with a router and a prefix6 takes"},
 		{"a refusal the pinhole protocol doesn't play", func(s *Scenario) { s.Network.Sites[0].PinholeRefuse = "inbound-not-allowed" }, `network site home refuses pinholes with inbound-not-allowed, which its pinholes "pcp" doesn't play`},
 		{"a translation outside the closed set", func(s *Scenario) { s.Network.Sites[0].Translate6 = "nat64" }, `network site home's translate6 "nat64" is not one of nptv6 <prefix>, nat66, nat66-upstream`},
-		{"NPTv6 to a prefix outside the documentation block", func(s *Scenario) { s.Network.Sites[0].Translate6, s.Network.Sites[0].Prefix6 = "nptv6 2001:db9:5::/64", "fd00:1::/64" }, `network site home's translate6 nptv6 names "2001:db9:5::/64", not a /64 inside 2001:db8::/32`},
+		{"NPTv6 to a prefix outside the documentation block", func(s *Scenario) {
+			s.Network.Sites[0].Translate6, s.Network.Sites[0].Prefix6 = "nptv6 2001:db9:5::/64", "fd00:1::/64"
+		}, `network site home's translate6 nptv6 names "2001:db9:5::/64", not a /64 inside 2001:db8::/32`},
 		{"NPTv6 from a prefix that isn't a ULA", func(s *Scenario) { s.Network.Sites[0].Translate6 = "nptv6 2001:db8:5::/64" }, `network site home's prefix6 "2001:db8:1::/64" is not a /64 inside fc00::/7`},
 		{"a WAN outside the closed set", func(s *Scenario) { s.Network.Sites[0].WAN = "fiber" }, `network site home wan "fiber" is not one of public, cgnat, private, empty, none`},
 		{"a forward to no node", func(s *Scenario) { s.Network.Sites[0].Forwards[0].Node = "nas" }, "network site home forwards http to nas, which is not a node"},

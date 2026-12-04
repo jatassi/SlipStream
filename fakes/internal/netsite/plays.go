@@ -142,14 +142,11 @@ func (m *Model) Pinhole(origin string, id uint16) (Mapping, bool) {
 }
 
 // External6 is the address the internet reaches origin's site's IPv6
-// address a at: a itself, or its NPTv6 form.
+// address a at: a itself, its NPTv6 form, or the site's NAT66 address.
 func (m *Model) External6(origin string, a netip.Addr) netip.Addr {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	if st := m.siteOf(origin); st != nil && st.nptv6.IsValid() && st.prefix6.Contains(a) {
-		return rebase(a, st.nptv6)
-	}
-	return a
+	return m.siteOf(origin).out6(netip.AddrPortFrom(a, 0), 0).Addr()
 }
 
 // Release removes origin's site's granted forwards that match picks out,

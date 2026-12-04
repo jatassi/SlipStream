@@ -60,9 +60,10 @@ func over6(src netip.Addr, p []byte) []byte {
 	return append(script.Envelope(netip.AddrPortFrom(src, 50000), netip.MustParseAddrPort("[fe80::1]:5351")), p...)
 }
 
-func mapTCP(internal, external uint16, lifetime uint32) []byte {
-	p := binary.BigEndian.AppendUint16(binary.BigEndian.AppendUint16([]byte{0, 2, 0, 0}, internal), external)
-	return binary.BigEndian.AppendUint32(p, lifetime)
+// mapTCP is NAT-PMP's map of TCP port 8484 for an hour.
+func mapTCP() []byte {
+	p := binary.BigEndian.AppendUint16(binary.BigEndian.AppendUint16([]byte{0, 2, 0, 0}, 8484), 8484)
+	return binary.BigEndian.AppendUint32(p, 3600)
 }
 
 // served is fake-gateway on a socket per Node, and its IGD reached as
@@ -105,25 +106,25 @@ func TestEachRouterPlaysItsSite(t *testing.T) {
 		{"NAT-PMP is silent on a router without it", "nas", address, "silent", false},
 		{"no router answers nothing", "seedbox", address, "silent", false},
 		{"the world's socket answers as a public router", events.World, address, "nat-pmp result=0 wan=198.51.100.254", false},
-		{"NAT-PMP grants a mapping", "atlas", mapTCP(8484, 8484, 3600), "nat-pmp result=0 internal=8484 external=8484", true},
-		{"NAT-PMP refuses on a refusing router", "den", mapTCP(8484, 8484, 3600), "nat-pmp result=2 internal=8484 external=0", true},
-		{"NAT-PMP grants another port", "box", mapTCP(8484, 8484, 3600), "nat-pmp result=0 internal=8484 external=8485", true},
+		{"NAT-PMP grants a mapping", "atlas", mapTCP(), "nat-pmp result=0 internal=8484 external=8484", true},
+		{"NAT-PMP refuses on a refusing router", "den", mapTCP(), "nat-pmp result=2 internal=8484 external=0", true},
+		{"NAT-PMP grants another port", "box", mapTCP(), "nat-pmp result=0 internal=8484 external=8485", true},
 		{"PCP announces", "atlas", announce, "pcp result=0", false},
-		{"PCP maps on the WAN", "atlas", pcpRequest(1, 3600, pcpMap(32400)), "pcp result=0 lifetime=3600 external=203.0.113.9:32400", true},
-		{"PCP refuses on a refusing router", "den", pcpRequest(1, 3600, pcpMap(32400)), "pcp result=2 lifetime=0 external=[::]:32400", true},
+		{"PCP maps on the WAN", "atlas", pcpRequest(1, 3600, pcpMap()), "pcp result=0 lifetime=3600 external=203.0.113.9:32400", true},
+		{"PCP refuses on a refusing router", "den", pcpRequest(1, 3600, pcpMap()), "pcp result=2 lifetime=0 external=[::]:32400", true},
 		{"PCP to a NAT-PMP router answers unsupported version", "pi", announce, "nat-pmp result=1", false},
 		{"PCP to a router with neither is silent", "nas", announce, "silent", false},
-		{"PCP grants another port", "box", pcpRequest(1, 3600, pcpMap(32400)), "pcp result=0 lifetime=3600 external=0.0.0.0:32401", true},
+		{"PCP grants another port", "box", pcpRequest(1, 3600, pcpMap()), "pcp result=0 lifetime=3600 external=0.0.0.0:32401", true},
 		{"SSDP names the origin's IGD", "atlas", search, "ssdp location=http://127.0.0.1:41000/rootDesc.xml", false},
 		{"SSDP is silent on a router without UPnP", "den", search, "silent", false},
 		{"PCP announces over IPv6", "atlas", over6(atlas6, pcpFrom(atlas6, 0, 0, nil)), "pcp result=0", false},
-		{"PCP opens a pinhole to the client address", "atlas", over6(atlas6, pcpFrom(atlas6, 1, 3600, pcpMap(32400))), "pcp result=0 lifetime=3600 external=[2001:db8:1::20]:32400", true},
-		{"PCP closes it", "atlas", over6(atlas6, pcpFrom(atlas6, 1, 0, pcpMap(32400))), "pcp result=0 lifetime=0 external=[::]:32400", true},
-		{"PCP opens a pinhole at its NPTv6 form", "mini", over6(ula, pcpFrom(ula, 1, 3600, pcpMap(32400))), "pcp result=0 lifetime=3600 external=[2001:db8:5::20]:32400", true},
-		{"a client address other than the source is an address mismatch", "atlas", over6(netip.MustParseAddr("2001:db8:1::abcd"), pcpFrom(atlas6, 1, 3600, pcpMap(32400))), "pcp result=12 lifetime=1800 external=[::]:32400", true},
-		{"a router refusing pinholes", "tv", over6(in("2001:db8:3::"), pcpFrom(in("2001:db8:3::"), 1, 3600, pcpMap(32400))), "pcp result=2 lifetime=1800 external=[::]:32400", true},
-		{"a router without pinhole resources", "pc", over6(in("2001:db8:4::"), pcpFrom(in("2001:db8:4::"), 1, 3600, pcpMap(32400))), "pcp result=8 lifetime=30 external=[::]:32400", true},
-		{"a router that sees another source", "nvr", over6(in("2001:db8:7::"), pcpFrom(in("2001:db8:7::"), 1, 3600, pcpMap(32400))), "pcp result=12 lifetime=1800 external=[::]:32400", true},
+		{"PCP opens a pinhole to the client address", "atlas", over6(atlas6, pcpFrom(atlas6, 1, 3600, pcpMap())), "pcp result=0 lifetime=3600 external=[2001:db8:1::20]:32400", true},
+		{"PCP closes it", "atlas", over6(atlas6, pcpFrom(atlas6, 1, 0, pcpMap())), "pcp result=0 lifetime=0 external=[::]:32400", true},
+		{"PCP opens a pinhole at its NPTv6 form", "mini", over6(ula, pcpFrom(ula, 1, 3600, pcpMap())), "pcp result=0 lifetime=3600 external=[2001:db8:5::20]:32400", true},
+		{"a client address other than the source is an address mismatch", "atlas", over6(netip.MustParseAddr("2001:db8:1::abcd"), pcpFrom(atlas6, 1, 3600, pcpMap())), "pcp result=12 lifetime=1800 external=[::]:32400", true},
+		{"a router refusing pinholes", "tv", over6(in("2001:db8:3::"), pcpFrom(in("2001:db8:3::"), 1, 3600, pcpMap())), "pcp result=2 lifetime=1800 external=[::]:32400", true},
+		{"a router without pinhole resources", "pc", over6(in("2001:db8:4::"), pcpFrom(in("2001:db8:4::"), 1, 3600, pcpMap())), "pcp result=8 lifetime=30 external=[::]:32400", true},
+		{"a router that sees another source", "nvr", over6(in("2001:db8:7::"), pcpFrom(in("2001:db8:7::"), 1, 3600, pcpMap())), "pcp result=12 lifetime=1800 external=[::]:32400", true},
 		{"PCP over IPv6 is silent on a router whose pinholes are IGD:2's", "nuc", over6(in("2001:db8:2::"), pcpFrom(in("2001:db8:2::"), 0, 0, nil)), "silent", false},
 		{"PCP over IPv6 is silent at a site with no IPv6", "den", over6(atlas6, pcpFrom(atlas6, 0, 0, nil)), "silent", false},
 		{"SSDP over IPv6 names IGD:2 at the router's IPv6 address", "nuc", over6(in("2001:db8:2::"), search2), "ssdp location=http://[fe80::1]:41006/rootDesc2.xml", false},
@@ -164,9 +165,10 @@ func pcpFrom(client netip.Addr, op byte, lifetime uint32, data []byte) []byte {
 	return append(append(p, client.AsSlice()...), data...)
 }
 
-func pcpMap(port uint16) []byte {
+// pcpMap is PCP's MAP data for TCP port 32400.
+func pcpMap() []byte {
 	p := append(make([]byte, 12), 6, 0, 0, 0)
-	p = binary.BigEndian.AppendUint16(binary.BigEndian.AppendUint16(p, port), port)
+	p = binary.BigEndian.AppendUint16(binary.BigEndian.AppendUint16(p, 32400), 32400)
 	return append(p, make([]byte, 16)...)
 }
 
@@ -367,7 +369,7 @@ func TestTheNetworkCueRewritesTheScriptsItChanges(t *testing.T) {
 		t.Errorf("after a WAN change the router reads %s, want the new WAN", got)
 	}
 
-	exchange(t, srv.udp.Sockets["atlas"], mapTCP(8484, 8484, 3600))
+	exchange(t, srv.udp.Sockets["atlas"], mapTCP())
 	soap(t, srv.igd.From(t, "nuc"), "IP6FCtl", "AddPinhole", pinhole("2001:db8:2::20", 32400))
 	for _, site := range []string{"home", "igd2"} {
 		if got := srv.udp.Cue(t, gateway.Network.Name, map[string]string{"site": site, "router": "restart"}); fmt.Sprint(got) != "map[nodes:[]]" {

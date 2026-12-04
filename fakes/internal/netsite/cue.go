@@ -119,17 +119,8 @@ func (m *Model) applyNode(c Change) ([]string, error) {
 	}
 	switch {
 	case c.Rotate != "" && c.Bind == "" && c.Firewall == "":
-		if c.Rotate != "temporary" {
-			return nil, fmt.Errorf("network: rotate %q is not temporary", c.Rotate)
-		}
-		temporary := func(a script.Address) bool { return a.Temporary && a.Prefix.Addr().Is6() }
-		if !slices.ContainsFunc(n.addresses, temporary) {
-			return nil, fmt.Errorf("network: node %s has no temporary IPv6 address", n.name)
-		}
-		for i, a := range n.addresses {
-			if temporary(a) {
-				n.addresses[i].Prefix = netip.PrefixFrom(rotated(a.Prefix.Addr()), a.Prefix.Bits())
-			}
+		if err := n.rotate(c.Rotate); err != nil {
+			return nil, err
 		}
 	case c.Bind != "" && c.Firewall == "" && c.Rotate == "":
 		if c.Bind != string(script.BindAll) && c.Bind != string(script.BindLocal) {
@@ -164,6 +155,23 @@ func rebase(a netip.Addr, p netip.Prefix) netip.Addr {
 	b, net := a.As16(), p.Addr().As16()
 	copy(b[:8], net[:8])
 	return netip.AddrFrom16(b)
+}
+
+// rotate gives n a new address in place of each temporary IPv6 one.
+func (n *nodeState) rotate(kind string) error {
+	if kind != "temporary" {
+		return fmt.Errorf("network: rotate %q is not temporary", kind)
+	}
+	temporary := func(a script.Address) bool { return a.Temporary && a.Prefix.Addr().Is6() }
+	if !slices.ContainsFunc(n.addresses, temporary) {
+		return fmt.Errorf("network: node %s has no temporary IPv6 address", n.name)
+	}
+	for i, a := range n.addresses {
+		if temporary(a) {
+			n.addresses[i].Prefix = netip.PrefixFrom(rotated(a.Prefix.Addr()), a.Prefix.Bits())
+		}
+	}
+	return nil
 }
 
 // rotated is a temporary address's successor in its /64: another
