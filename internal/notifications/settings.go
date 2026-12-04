@@ -29,8 +29,9 @@ var (
 		Default: 15 * time.Minute, Min: time.Minute, Max: day, Step: time.Minute,
 	}
 	MemberLocal = setting.Switch{
-		Key:   "notifications.memberLocal",
-		Label: "Let Member connections send to your local network",
+		Key:         "notifications.memberLocal",
+		Label:       "Let Member connections send to your local network",
+		Description: "Off, a Member's connection sends only to public addresses, so it can't send to your router or NAS.",
 	}
 )
 
