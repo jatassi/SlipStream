@@ -77,10 +77,7 @@ func (s *Service) Run(ctx context.Context) error {
 	busy := inFlight{}
 	var unsettled []result
 	failed := 0
-	var accounts <-chan struct{}
-	if s.cfg.AccountsChanged != nil {
-		accounts = s.cfg.AccountsChanged(ctx)
-	}
+	accounts := s.cfg.AccountsChanged(ctx)
 	for {
 		wake := s.cfg.Roster.Changed()
 		next, claimed, pub, err := s.pass(ctx, unsettled, busy)

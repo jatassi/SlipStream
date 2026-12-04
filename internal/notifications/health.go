@@ -131,14 +131,14 @@ func (s *Service) memberMailItem(views []View, w world, now time.Time, warn time
 	if !w.mailSetUp {
 		return health.Item{}, false
 	}
-	var paused, failing *Status
-	waiting := 0
+	paused, waiting := false, 0
+	var failing *Status
 	for _, v := range views {
 		st := v.Status
 		waiting += st.Waiting
 		switch {
 		case st.Shown == ShownPaused && st.Reason.Code == providers.MailAuth:
-			paused = &st
+			paused = true
 		case (st.Shown == ShownFailing || st.Shown == ShownWaiting) && st.Reason.Code != providers.MailRecipient && now.Sub(st.Since) >= warn:
 			if failing == nil || st.Since.Before(failing.Since) {
 				failing = &st
@@ -147,15 +147,14 @@ func (s *Service) memberMailItem(views []View, w world, now time.Time, warn time
 	}
 	it := health.Item{Key: health.KeyOf(memberMailKey)}
 	it.Action = health.LinkAction("/settings/email", "Open Email")
-	email := s.provider(emailProvider)
 	switch {
-	case paused != nil:
+	case paused:
 		it.Level, it.Subject = health.Fail, "Emails to Members are paused"
-		it.Text = s.wording(now, 0).reason(email, paused.Reason) + " Fix the mail server in Email settings, then send a test email."
+		it.Text = "The mail server didn't accept SlipStream's sign-in. Fix the mail server in Email settings, then send a test email."
 	case failing != nil:
 		it.Level, it.Subject = health.Warn, "Emails to Members are failing"
-		it.Text = fmt.Sprintf("Emails to Members have failed since %s. %s SlipStream retries automatically, and %s",
-			s.clock(failing.Since), s.wording(now, 0).reason(email, failing.Reason), waitingWords(waiting))
+		it.Text = fmt.Sprintf("Emails to Members have failed since %s. %s %s",
+			s.clock(failing.Since), s.wording(now, 0).reason(s.provider(emailProvider), failing.Reason), waitingWords(waiting))
 	default:
 		return health.Item{}, false
 	}

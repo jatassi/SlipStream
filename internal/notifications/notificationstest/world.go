@@ -25,6 +25,7 @@ import (
 	"github.com/jatassi/slipstream/internal/housekeeping"
 	"github.com/jatassi/slipstream/internal/identity"
 	"github.com/jatassi/slipstream/internal/identity/identitytest"
+	"github.com/jatassi/slipstream/internal/live"
 	"github.com/jatassi/slipstream/internal/mail"
 	"github.com/jatassi/slipstream/internal/nodes"
 	"github.com/jatassi/slipstream/internal/nodes/nodestest"
@@ -68,6 +69,7 @@ type World struct {
 	owners   []Owner
 	recs     map[string]entry.Recorder
 	mine     *mineLog
+	hub      *live.Hub
 }
 
 // Owner is a package whose rows a World registers beside Ping and Pong.
@@ -97,14 +99,15 @@ func Over(t *testing.T, lib *storage.DB[storage.Library], keyFile string, timing
 	if err != nil {
 		t.Fatal(err)
 	}
-	id, err := identity.New(ctx, identity.Config{Library: lib, Pepper: keys.PINPepper(), Sealer: keys.Sealer(), Hub: identitytest.Hub(t)})
+	hub := identitytest.Hub(t)
+	id, err := identity.New(ctx, identity.Config{Library: lib, Pepper: keys.PINPepper(), Sealer: keys.Sealer(), Hub: hub})
 	if err != nil {
 		t.Fatal(err)
 	}
 	id.SetGranter(identity.NoGrants{})
 	w := &World{
 		t: t, Lib: lib, Identity: id, Courier: newCourier(), Words: map[providers.ReasonCode]string{}, Mail: noMail{},
-		sealer: keys.Sealer(), log: &lockedBuffer{}, timings: timings, owners: owners, mine: &mineLog{},
+		sealer: keys.Sealer(), log: &lockedBuffer{}, timings: timings, owners: owners, mine: &mineLog{}, hub: hub,
 	}
 	w.Roster = newRoster()
 	w.Self = w.AddNode("Den")
@@ -134,6 +137,9 @@ func (w *World) Restart() {
 		Rand: rand.New(&splitmix{x: 1}), Zone: func() *time.Location { return time.UTC }, //nolint:gosec // seeded on purpose so tests replay
 		Log:        slog.New(slog.NewTextHandler(w.log, &slog.HandlerOptions{Level: slog.LevelInfo})),
 		BeforePass: w.beforePass,
+		AccountsChanged: func(ctx context.Context) <-chan struct{} {
+			return w.hub.Watch(ctx, identity.AccountsChangedEvent)
+		},
 	})
 	w.History = history.New(history.Config{
 		Library: w.Lib, Catalog: cat, Outbox: w.Service, Changed: nopHistory{}, Cleared: nopCleared{}, Batch: 1000,
