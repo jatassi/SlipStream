@@ -192,7 +192,9 @@ func (w *world) drive(j link.Job, between ...func(link.Advanced)) []link.Advance
 			return all
 		}
 		time.Sleep(time.Until(a.Wait))
-		j = a.Job
+		if j, err = mediaserverlink.JobOf(a.Job.Server, mediaserverlink.JobOnWire(a.Job)); err != nil {
+			w.t.Fatalf("JobOf %T: %v", a.Job.Work, err)
+		}
 	}
 	w.t.Fatalf("%T didn't end in 500 steps", j.Work)
 	return nil
@@ -332,7 +334,7 @@ func TestRefreshReportsEveryPathOnceAndTheServerTakesThem(t *testing.T) {
 }
 
 func TestJellyfinReportsAgainWhenAScanStartsInsideTheMonitorDelay(t *testing.T) {
-	for _, behind := range []time.Duration{0, time.Hour} {
+	for _, behind := range []time.Duration{0, time.Hour, time.Hour + 500*time.Microsecond} {
 		t.Run("server clock behind by "+behind.String(), func(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
 				reportsAgain(t, newWorld(t, products[0], func(s *jellyfin.Server) { s.Behind = behind }))
