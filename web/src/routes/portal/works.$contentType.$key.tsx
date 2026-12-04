@@ -7,6 +7,7 @@ import { loadMyAccess } from "../../media-servers/access/portal";
 import { WorkProblem } from "../../portal/work/problem";
 import { WorkPage } from "../../portal/work/work-page";
 import { PagePending } from "../../shell/page";
+import { portalPendingMs } from "../../shell/portal/pending";
 import { loaderTitle } from "../../shell/titles";
 
 export const Route = createFileRoute("/portal/works/$contentType/$key")({
@@ -21,6 +22,7 @@ export const Route = createFileRoute("/portal/works/$contentType/$key")({
     ]);
     return { title: work.label };
   },
+  pendingMs: portalPendingMs,
   pendingComponent: () => <PagePending label="Loading the page" shape="hero" />,
   errorComponent: WorkProblem,
   component: Work,

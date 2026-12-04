@@ -7,10 +7,10 @@ import { LibraryGrid, libraryPages } from "../../portal/search/library-grid";
 import { type PortalSearchParams, portalSearch, wordsOf } from "../../portal/search/params";
 import { PortalSearch } from "../../portal/search/portal-search";
 import { Results } from "../../portal/search/results";
-import { Page } from "../../shell/page";
-import { Segmented } from "../../ui/segmented";
+import { Page, PagePending } from "../../shell/page";
+import { portalPendingMs } from "../../shell/portal/pending";
 // oxlint-disable-next-line import/max-dependencies -- the page lays out the field, a used-up limit, the kinds of media and the library or the results
-import { Skeleton } from "../../ui/skeleton";
+import { Segmented } from "../../ui/segmented";
 
 export const Route = createFileRoute("/portal/search")({
   staticData: { title: "Search" },
@@ -31,7 +31,8 @@ export const Route = createFileRoute("/portal/search")({
       });
     }
   },
-  pendingComponent: () => <Skeleton label="Loading Search" shape="grid" posters="small" />,
+  pendingMs: portalPendingMs,
+  pendingComponent: () => <PagePending label="Loading Search" shape="grid" posters="small" />,
   component: Search,
 });
 

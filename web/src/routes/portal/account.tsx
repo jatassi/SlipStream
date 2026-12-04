@@ -12,9 +12,10 @@ import { memberStatus } from "../../portal/context";
 // oxlint-disable-next-line import/max-dependencies -- Your Account adds Where to watch and the ready-to-watch email switch
 import { useAccount } from "../../session/session";
 import { fromPortal } from "../../shell/account";
+import { PagePending } from "../../shell/page";
+import { portalPendingMs } from "../../shell/portal/pending";
 import { Button } from "../../ui/button";
 import { Section } from "../../ui/section";
-import { Skeleton } from "../../ui/skeleton";
 import { Switch } from "../../ui/switch";
 import { toast } from "../../ui/toast";
 
@@ -27,7 +28,8 @@ export const Route = createFileRoute("/portal/account")({
       loadMyAccess(context.queryClient),
       ensureQuery(context.queryClient, memberStatus()),
     ]),
-  pendingComponent: () => <Skeleton label="Loading Your Account" shape="facts" />,
+  pendingMs: portalPendingMs,
+  pendingComponent: () => <PagePending label="Loading Your Account" shape="facts" />,
   component: Account,
 });
 

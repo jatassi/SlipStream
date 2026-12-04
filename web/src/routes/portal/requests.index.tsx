@@ -5,6 +5,7 @@ import { ListMyRequestsQueryParams } from "../../api/gen/zod/requests/requests.z
 import { loadRequests } from "../../portal/requests/lists";
 import { RequestsPage } from "../../portal/requests/requests-page";
 import { PagePending } from "../../shell/page";
+import { portalPendingMs } from "../../shell/portal/pending";
 
 const { scope, view, sort } = ListMyRequestsQueryParams.shape;
 
@@ -17,6 +18,7 @@ export const Route = createFileRoute("/portal/requests/")({
   }),
   loaderDeps: ({ search }) => search,
   loader: ({ context: { queryClient }, deps }) => loadRequests(queryClient, deps),
+  pendingMs: portalPendingMs,
   pendingComponent: () => <PagePending label="Loading your Requests" shape="rows" lines={2} />,
   component: Requests,
 });

@@ -11,6 +11,7 @@ import { NotFound, RouteError } from "../../shell/errors";
 import { portalNav } from "../../shell/nav";
 // oxlint-disable-next-line import/max-dependencies -- the route loads the Request and what its words read, and says when it's gone
 import { PagePending } from "../../shell/page";
+import { portalPendingMs } from "../../shell/portal/pending";
 import { loaderTitle } from "../../shell/titles";
 
 const requests = portalNav.find(({ id }) => id === "requests") ?? portalNav[0];
@@ -34,6 +35,7 @@ export const Route = createFileRoute("/portal/requests/$id")({
     ]);
     return { title: request.label };
   },
+  pendingMs: portalPendingMs,
   pendingComponent: () => <PagePending label="Loading the Request" shape="hero" />,
   errorComponent: RequestProblem,
   component: Request,
