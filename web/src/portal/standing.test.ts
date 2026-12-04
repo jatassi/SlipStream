@@ -204,7 +204,7 @@ test.each<[Place, string | null, number | null, number]>([
 
 const other = { who: "other", id: "r1" } as const;
 
-test.each<[string, Place, string, MemberContext["gate"], Action]>([
+test.each<[string, Place, string, MemberContext["gate"], Action, boolean?]>([
   [
     "someone else's Request on a one-Item Work",
     { kind: "pending", ...other, out: null },
@@ -241,14 +241,30 @@ test.each<[string, Place, string, MemberContext["gate"], Action]>([
     { kind: "none" },
   ],
   [
+    "the caller's own Request with Items left to request",
+    { kind: "pending", ...who, out: null },
+    anthologies.id,
+    "open",
+    { kind: "request-more" },
+    true,
+  ],
+  [
+    "the caller's own Request with Items left and Requests off",
+    { kind: "pending", ...who, out: null },
+    anthologies.id,
+    "off",
+    { kind: "none" },
+    true,
+  ],
+  [
     "partly ready to watch",
     { kind: "partly", ready, type: anthologies.id },
     anthologies.id,
     "open",
     { kind: "request-more" },
   ],
-])("actionOf: %s", (_, place, contentType, gate, action) => {
-  expect(actionOf(place, { contentType, standing: standing({}) }, { ...ctx, gate })).toEqual(
+])("actionOf: %s", (_, place, contentType, gate, action, more = false) => {
+  expect(actionOf(place, { contentType, standing: standing({}), more }, { ...ctx, gate })).toEqual(
     action,
   );
 });

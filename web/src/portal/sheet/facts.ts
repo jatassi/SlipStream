@@ -102,6 +102,10 @@ const ordered = (levels: readonly RequestsWorkLevel[]) =>
 const pickableIn = (work: RequestsMemberWork, level: RequestsWorkLevel) =>
   level.items.filter((item) => pickableKinds.has(placeOfItem(work, item).kind));
 
+/** Whether some Item of the Work's levels is left to pick. */
+export const leftToPick = (work: RequestsMemberWork): boolean =>
+  work.levels.some((level) => pickableIn(work, level).length > 0);
+
 /** Which Items of each level can be picked, and the levels All picks: every one but the asides. */
 export function pickShape(work: RequestsMemberWork): PickShape {
   const levels = new Map(

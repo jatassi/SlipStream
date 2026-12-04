@@ -12,6 +12,7 @@ import { type MineIndex, keyOf, usePortalMine } from "../mine";
 // oxlint-disable-next-line import/max-dependencies -- the page lays out the hero, Your Request, Where to watch, the levels, About and the sheet
 import { MemberRequestRow } from "../request-row";
 import { RequestTray } from "../request-tray";
+import { leftToPick } from "../sheet/facts";
 import { RequestSheet } from "../sheet/request-sheet";
 import { type Action, actionOf, placeOf } from "../standing";
 import { About } from "./about";
@@ -85,7 +86,11 @@ export function WorkPage({ work }: { work: RequestsMemberWork }) {
   const { index } = usePortalMine();
   const type = typeOf(ctx, work.contentType);
   const place = placeOf(work.standing, keyOf(work.contentType, work.key), index);
-  const placed = { contentType: work.contentType, standing: work.standing };
+  const placed = {
+    contentType: work.contentType,
+    standing: work.standing,
+    more: leftToPick(work),
+  };
   const action = actionOf(place, placed, ctx);
   const closed =
     ctx.gate === "open" || actionOf(place, placed, { ...ctx, gate: "open" }).kind === "none"

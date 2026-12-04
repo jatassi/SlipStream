@@ -195,6 +195,7 @@ test("Lin requests single episodes and a special through the sheet, and with Req
   });
   await expect(sheet).toBeHidden();
   await expect(lin.getByRole("region", { name: "Your Request" })).toBeVisible();
+  await expect(lin.getByRole("button", { name: "Request more" })).toBeVisible();
 
   await world.api("PUT", "/api/v1/requests/settings", { values: { "requests.open": false } });
   await search(lin, starfall);
