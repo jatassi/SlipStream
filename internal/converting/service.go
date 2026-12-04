@@ -39,9 +39,16 @@ func (s service) Test(ctx context.Context, req *cv1.TestRequest) (*cv1.TestRespo
 	return res, nil
 }
 
-// keyOf parses a request's shape as Conversion settings would hold it, and
-// its class as one the clip maker makes.
+// keyOf parses a request's step key, or its shape as Conversion settings
+// would hold it and its class as one the clip maker makes.
 func keyOf(req *cv1.TestRequest) (encode.Key, error) {
+	if step := req.GetStep(); step != "" {
+		k, err := encode.ParseKey(step, req.GetClass())
+		if err != nil {
+			return encode.Key{}, rpc.Errorf(rpc.CodeInvalidArgument, "%v", err)
+		}
+		return k, nil
+	}
 	sh := req.GetShape()
 	s, err := encode.Parse(encode.Raw{
 		Codec: sh.GetCodec(), MaxHeight: int(encode.P1080), Kbps: encode.MinKbps, Depth: int(sh.GetDepth()),
