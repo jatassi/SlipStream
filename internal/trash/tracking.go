@@ -1,6 +1,7 @@
 package trash
 
 import (
+	"cmp"
 	"context"
 	"embed"
 	"encoding/json"
@@ -204,14 +205,6 @@ func putCommit(ctx context.Context, tx *storage.Tx[storage.Library], s *Snapshot
 
 // sortedReviews orders rs by field.
 func sortedReviews(rs []Review) []Review {
-	slices.SortFunc(rs, func(a, b Review) int {
-		switch {
-		case a.Field < b.Field:
-			return -1
-		case a.Field > b.Field:
-			return 1
-		}
-		return 0
-	})
+	slices.SortFunc(rs, func(a, b Review) int { return cmp.Compare(a.Field, b.Field) })
 	return rs
 }

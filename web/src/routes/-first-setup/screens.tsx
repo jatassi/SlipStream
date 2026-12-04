@@ -30,6 +30,7 @@ import { PasskeyStep } from "./passkey-step";
 import { RemoteAccessStep } from "./remote-access-step";
 import { RootsStep } from "./roots-step";
 import { TargetsStep } from "./targets-step";
+import { TrashStep } from "./trash-step";
 
 export type StepBodyProps = { readonly step: FirstrunStepState; readonly nav: StepNav };
 
@@ -133,6 +134,14 @@ export const screens = {
       ]);
     },
     Body: DownloadsStep,
+  },
+  trash: {
+    name: "TRaSH Guides",
+    title: "Start from TRaSH Guides",
+    why: "TRaSH Guides is a community guide to which releases to download. SlipStream can start from its recommended Targets and update them when the guide changes.",
+    settings: "/settings/trash-guides",
+    load: nothing,
+    Body: TrashStep,
   },
   targets: {
     name: "What SlipStream grabs",

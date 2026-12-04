@@ -6,5 +6,6 @@ export type FirstrunStepID =
   | "language"
   | "roots"
   | "downloads"
+  | "trash"
   | "targets"
   | "remote-access";

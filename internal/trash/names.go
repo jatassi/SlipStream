@@ -116,7 +116,7 @@ func (p *planner) fileNames(t *Trash, ct works.TypeID, v *Variant) ([]FileName, 
 	s := Step{names: []namingSave{{contentType: ct, patch: setting.Patch{}}}}
 	var out []FileName
 	for _, field := range slices.Sorted(maps.Keys(keys)) {
-		text, ok, err := namingTheirs(p.snap.Guide(app), keys[field])
+		text, ok, err := namingTheirs(p.snap.Guide(app), keys[field], field)
 		if err != nil {
 			return nil, err
 		}

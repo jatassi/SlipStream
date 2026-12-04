@@ -13,6 +13,9 @@ sql:
             go_type:
               import: github.com/jatassi/slipstream/internal/storage
               type: Time
+          - column: trash_state.id
+            go_type:
+              type: Singleton
           - column: trash_tracking.id
             go_type:
               type: TrackingID

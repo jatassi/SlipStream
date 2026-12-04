@@ -19,7 +19,7 @@ type TrashReview struct {
 }
 
 type TrashState struct {
-	ID          int64
+	ID          Singleton
 	Commit      string
 	CommittedAt storage.Time
 	CheckedAt   storage.Time

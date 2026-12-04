@@ -457,31 +457,27 @@ func withBase(tr Tracking, base Fields, commit string) Tracking {
 	return tr
 }
 
-// namingTheirs is the template TRaSH Guides' naming key sets, as
-// SlipStream's: a folder through naming.FolderFromTRaSH, a movie file
-// with its variant's folder and an episode file through naming.FromTRaSH.
-// It is false for a key the snapshot lacks.
-func namingTheirs(g *Guide, key string) (template string, ok bool, err error) {
+// namingTheirs is the template TRaSH Guides' naming key sets for naming
+// field field, as SlipStream's: a folder through naming.FolderFromTRaSH,
+// and a file through naming.FromTRaSH, a movie file with its variant's
+// folder. It is false for a key the snapshot lacks.
+func namingTheirs(g *Guide, key, field string) (template string, ok bool, err error) {
 	text, ok := g.Naming[key]
 	if !ok {
 		return "", false, nil
 	}
-	section, variant, _ := strings.Cut(key, ".")
-	switch section {
-	case "folder", "series":
+	if !strings.HasPrefix(field, "file.") {
 		return naming.FolderFromTRaSH(text), true, nil
-	case "file":
-		folder := "folder." + variant
-		if variant == "standard" {
-			folder = "folder.default"
-		}
-		_, file, err := naming.FromTRaSH(g.App.Dialect(), g.Naming[folder], text)
-		return file, true, err
-	case "episodes":
-		_, file, err := naming.FromTRaSH(g.App.Dialect(), "", text)
-		return file, true, err
 	}
-	return text, true, nil
+	var folder string
+	if section, variant, _ := strings.Cut(key, "."); section == "file" {
+		if variant == "standard" {
+			variant = "default"
+		}
+		folder = g.Naming["folder."+variant]
+	}
+	_, file, err := naming.FromTRaSH(g.App.Dialect(), folder, text)
+	return file, true, err
 }
 
 func templateFields(text string, ok bool) Fields {
@@ -492,7 +488,7 @@ func templateFields(text string, ok bool) Fields {
 }
 
 func (p *planner) naming(tr Tracking, f fold) error {
-	theirs, ok, err := namingTheirs(p.snap.Guide(tr.Key.App), tr.Key.Upstream)
+	theirs, ok, err := namingTheirs(p.snap.Guide(tr.Key.App), tr.Key.Upstream, tr.Local.Naming.Field)
 	if err != nil {
 		return fmt.Errorf("TRaSH Guides' naming %s: %w", tr.Key.Upstream, err)
 	}
