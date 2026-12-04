@@ -1,6 +1,7 @@
 import { expect, test } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
+import { downloadClients, homeCard } from "../test/download-clients";
 import { fillingVolume, healthServer, reportOf } from "../test/health";
 import { goneLevels, mediaLevels } from "../test/health-levels";
 import { homeId } from "../test/nodes";
@@ -45,4 +46,30 @@ test("own levels whose volume no Node reports stay listed until removed", async 
   await userEvent.click(gone.getByRole("button", { name: "Remove the levels for D:\\ on home" }));
   await expect.element(gone).not.toBeInTheDocument();
   expect(health.sent.removed).toEqual([`${homeId} D:\\`]);
+});
+
+test("a Node's downloads volume is listed beside its roots' volumes with the same levels menu", async () => {
+  serveRoots();
+  const health = healthServer(reportOf());
+  const mount = "/srv/downloads";
+  health.state.volumes = [mediaLevels, { ...mediaLevels, mount, name: mount }];
+  const clients = downloadClients({
+    cards: [
+      {
+        ...homeCard,
+        downloads: {
+          mount,
+          name: mount,
+          total: 2 * 1024 ** 4,
+          free: 1024 ** 4,
+          sampledAt: mediaLevels.sampledAt,
+        },
+      },
+    ],
+  });
+  openRoots({ handlers: [...health.handlers, ...clients.handlers] });
+  await expect.element(volumes().getByText("1.0 TB free of 2.0 TB")).toBeVisible();
+  await expect.element(volumes().getByText("Downloads", { exact: true })).toBeVisible();
+  await userEvent.click(volumes().getByRole("button", { name: `Actions for ${mount}` }));
+  await expect.element(page.getByRole("menuitem", { name: "Set warning levels" })).toBeVisible();
 });
