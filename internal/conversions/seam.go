@@ -100,7 +100,7 @@ func (s Seam) Replaced(ctx context.Context, tx *storage.Tx[storage.Library], wor
 	c := s.Conversions()
 	sourced, err := c.cfg.Files.Sourced(ctx, tx, works.Only([]works.WorkID{work}))
 	if err != nil {
-		return fmt.Errorf("read the Work's made-from cells: %w", err)
+		return fmt.Errorf("read what the Work's made files are made from: %w", err)
 	}
 	raws, err := db.New(tx).ListOpenOfWorks(ctx, []works.WorkID{work})
 	if err != nil {
