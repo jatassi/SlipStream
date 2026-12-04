@@ -10,10 +10,12 @@ import {
   useGetTargetSuspense,
   useListQualitiesSuspense,
 } from "../../../api/gen/query/targets/targets";
+import { getListTrashTrackingSuspenseQueryOptions } from "../../../api/gen/query/trash/trash";
 import { ensureQuery, freshQuery } from "../../../api/query-client";
 import { Page, PagePending } from "../../../shell/page";
 import { loaderTitle } from "../../../shell/titles";
 import { SavedTargetEditor } from "../../../targets/target-editor";
+import { TrashLine, useMarks } from "../../../trash/marks";
 
 export const Route = createFileRoute("/_app/settings/targets/$targetId")({
   staticData: { title: loaderTitle },
@@ -22,6 +24,7 @@ export const Route = createFileRoute("/_app/settings/targets/$targetId")({
       freshQuery(context.queryClient, getGetTargetSuspenseQueryOptions(targetId)),
       ensureQuery(context.queryClient, getListQualitiesSuspenseQueryOptions()),
       ensureQuery(context.queryClient, getListCustomFormatsSuspenseQueryOptions()),
+      freshQuery(context.queryClient, getListTrashTrackingSuspenseQueryOptions()),
     ]);
     return {
       title: target.name,
@@ -41,8 +44,14 @@ function TargetPage() {
   const qualities = useListQualitiesSuspense().data;
   const { formats } = useListCustomFormatsSuspense().data;
   const navigate = Route.useNavigate();
+  const mark = useMarks().find((one) => one.targetId === target.id);
   return (
     <Page>
+      {mark !== undefined && (
+        <div className="mb-6">
+          <TrashLine key={mark.id} mark={mark} />
+        </div>
+      )}
       <SavedTargetEditor
         key={target.id}
         target={target}

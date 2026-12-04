@@ -594,6 +594,79 @@ func CreateProfile(ctx context.Context, c *http.Client, baseURL, apiKey, name, c
 	return profile.ID, err
 }
 
+// AddTrashTarget adds TRaSH Guides' quality profile qualityProfile of
+// app as a Target in no Profile, with the groups and formats TRaSH Guides
+// picks, as the TRaSH Guides section offers them.
+func AddTrashTarget(ctx context.Context, c *http.Client, baseURL, apiKey, app, qualityProfile string) error {
+	var listed struct {
+		Groups []struct {
+			QualityProfiles []trashOffered `json:"qualityProfiles"`
+		} `json:"groups"`
+	}
+	err := call(ctx, c, request{
+		what: "list TRaSH Guides' " + app + " quality profiles", method: http.MethodGet, url: baseURL + "/api/v1/trash-guides/quality-profiles?app=" + app,
+		header: apiKeyHeader(apiKey), want: http.StatusOK,
+	}, &listed)
+	if err != nil {
+		return err
+	}
+	var offered *trashOffered
+	for _, g := range listed.Groups {
+		for i, qp := range g.QualityProfiles {
+			if qp.TrashID == qualityProfile {
+				offered = &g.QualityProfiles[i]
+			}
+		}
+	}
+	if offered == nil {
+		return fmt.Errorf("TRaSH Guides offers no %s quality profile %s", app, qualityProfile)
+	}
+	groups, optional := offered.pick()
+	return call(ctx, c, request{
+		what: "add TRaSH Guides' " + app + " quality profile " + qualityProfile, method: http.MethodPost, url: baseURL + "/api/v1/trash-guides/targets",
+		header: apiKeyHeader(apiKey), body: struct {
+			App            string   `json:"app"`
+			QualityProfile string   `json:"qualityProfile"`
+			Groups         []string `json:"groups"`
+			Optional       []string `json:"optional"`
+			Profiles       []string `json:"profiles"`
+		}{app, qualityProfile, groups, optional, []string{}}, want: http.StatusOK,
+	}, nil)
+}
+
+// trashOffered is a quality profile TRaSH Guides offers, with the Custom
+// Format groups that apply to it.
+type trashOffered struct {
+	TrashID string `json:"trashId"`
+	Groups  []struct {
+		TrashID string `json:"trashId"`
+		Default bool   `json:"default"`
+		Formats []struct {
+			TrashID  string `json:"trashId"`
+			Required bool   `json:"required"`
+			Default  bool   `json:"default"`
+		} `json:"formats"`
+	} `json:"groups"`
+}
+
+// pick is the groups TRaSH Guides picks and the formats it picks one at a
+// time inside them.
+func (o trashOffered) pick() (groups, optional []string) {
+	groups, optional = []string{}, []string{}
+	for _, g := range o.Groups {
+		if !g.Default {
+			continue
+		}
+		groups = append(groups, g.TrashID)
+		for _, f := range g.Formats {
+			if f.Default && !f.Required {
+				optional = append(optional, f.TrashID)
+			}
+		}
+	}
+	return groups, optional
+}
+
 // MakeDefaultProfile makes Profile id its Content Type's default.
 func MakeDefaultProfile(ctx context.Context, c *http.Client, baseURL, apiKey, id string) error {
 	err := call(ctx, c, request{

@@ -208,6 +208,7 @@ export const timeForms = {
   from: (placed) => lead("from", placed),
   after: (placed) => lead("after", placed),
   on: (placed) => (placed.days === 0 ? "today" : onDay(placed)),
+  asOf: (placed) => `as of ${placed.date}`,
   heading: (placed) => {
     if (placed.days === 0) {
       return "Today";

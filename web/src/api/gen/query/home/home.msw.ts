@@ -901,6 +901,13 @@ export const getGetHomeResponseMock = (
         },
       }),
     ),
+    trash: faker.helpers.arrayElement([
+      {
+        waiting: faker.number.int({ min: 1 }),
+        words: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      },
+      null,
+    ]),
     waiting: faker.number.int({ min: 0 }),
   },
   recent: {

@@ -101,6 +101,13 @@ type Touched struct {
 	// scores: of Works, only those holding a file whose score at some
 	// Target one of them moves change.
 	Narrow *Narrow
+	// Printed is the Change's format edits that file names may print:
+	// each format marked to include when renaming before or after. A file
+	// matching one of them may take a new name, whatever Works lists.
+	Printed []formats.Versions
+	// Deleted is the Targets the Change deletes. Their Works converge in
+	// the same Write, so no file may fill one once the Change applies.
+	Deleted []TargetID
 }
 
 // Narrow is a Change's formats before and after, compiled together, and
@@ -185,25 +192,11 @@ func (c UpdateTarget) touches(ctx context.Context, q *db.Queries, tm formats.Tim
 	if err != nil {
 		return Touched{}, err
 	}
-	before, after := was.Scores.Formats, next.Scores.Formats
-	was.Scores.Formats, next.Scores.Formats = nil, nil
-	was.Hold, next.Hold = 0, 0
-	was.Conversion, next.Conversion = nil, nil
-	if !reflect.DeepEqual(was, next) {
+	moved, only := scoreMoves(was, next)
+	if !only {
 		return Touched{Works: ws}, nil
 	}
-	var moved []formats.ID
-	for id, n := range before {
-		if after[id] != n {
-			moved = append(moved, id)
-		}
-	}
-	for id := range after {
-		if _, ok := before[id]; !ok {
-			moved = append(moved, id)
-		}
-	}
-	slices.SortFunc(moved, byFormatID)
+	before, after := was.Scores.Formats, next.Scores.Formats
 	var edits []versions
 	for _, id := range moved {
 		f, err := formatIn(ctx, q, id)
@@ -218,6 +211,32 @@ func (c UpdateTarget) touches(ctx context.Context, q *db.Queries, tm formats.Tim
 	return Touched{Works: ws, Narrow: narrowed(edits, tm, func(e versions) map[TargetID][2]int {
 		return map[TargetID][2]int{c.ID: {before[e.id], after[e.id]}}
 	})}, nil
+}
+
+// scoreMoves is the formats whose scores differ between was and next, in
+// id order, and whether nothing else of the two differs but their Hold
+// and Conversion settings, which no cell reads.
+func scoreMoves(was, next Target) ([]formats.ID, bool) {
+	before, after := was.Scores.Formats, next.Scores.Formats
+	was.Scores.Formats, next.Scores.Formats = nil, nil
+	was.Hold, next.Hold = 0, 0
+	was.Conversion, next.Conversion = nil, nil
+	if !reflect.DeepEqual(was, next) {
+		return nil, false
+	}
+	var moved []formats.ID
+	for id, n := range before {
+		if after[id] != n {
+			moved = append(moved, id)
+		}
+	}
+	for id := range after {
+		if _, ok := before[id]; !ok {
+			moved = append(moved, id)
+		}
+	}
+	slices.SortFunc(moved, byFormatID)
+	return moved, true
 }
 
 // narrowed compiles edits together, each scored at each Target as score
@@ -479,8 +498,10 @@ func sameType(ctx context.Context, q *db.Queries, id ProfileID, typ works.TypeID
 
 // edited touches the Works whose Profiles hold a Target that scores one
 // of the formats edits change, narrowed by those edits. A format no
-// Target scores touches none, since no cell reads it.
+// Target scores touches none, since no cell reads it, though file names
+// may print it.
 func edited(ctx context.Context, q *db.Queries, tm formats.Timings, edits []versions) (Touched, error) {
+	printed := printedOf(edits)
 	rows, err := q.ListFormatScores(ctx)
 	if err != nil {
 		return Touched{}, err
@@ -504,13 +525,25 @@ func edited(ctx context.Context, q *db.Queries, tm formats.Timings, edits []vers
 		}
 	}
 	if ids == nil {
-		return Touched{}, nil
+		return Touched{Printed: printed}, nil
 	}
 	ws, err := q.ListWorksScoring(ctx, rowIDs(ids))
 	if err != nil {
 		return Touched{}, err
 	}
-	return Touched{Works: ws, Narrow: narrowed(scored, tm, func(e versions) map[TargetID][2]int { return scores[e.id] })}, nil
+	return Touched{Works: ws, Narrow: narrowed(scored, tm, func(e versions) map[TargetID][2]int { return scores[e.id] }), Printed: printed}, nil
+}
+
+// printedOf is the versions of edits a file name may print: those of a
+// format marked to include when renaming before or after.
+func printedOf(edits []versions) []formats.Versions {
+	var out []formats.Versions
+	for _, e := range edits {
+		if e.Before != nil && e.Before.IncludeWhenRenaming || e.After != nil && e.After.IncludeWhenRenaming {
+			out = append(out, e.Versions)
+		}
+	}
+	return out
 }
 
 // versions is format id before and after a change.
@@ -570,6 +603,10 @@ func (c AddFormats) touches(ctx context.Context, q *db.Queries, tm formats.Timin
 		}
 		after := c.replacing(id)
 		edits = append(edits, versions{id: id, Versions: formats.Versions{Before: &stored.Format, After: &after}})
+	}
+	for _, f := range c.Add {
+		f.Dialect = c.Dialect
+		edits = append(edits, versions{id: f.ID, Versions: formats.Versions{After: &f}})
 	}
 	return edited(ctx, q, tm, edits)
 }

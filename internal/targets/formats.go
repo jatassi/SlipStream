@@ -21,7 +21,7 @@ import (
 )
 
 var (
-	ErrFormatNameTaken = errors.New("another Custom Format has that name")
+	ErrFormatNameTaken = errors.New("another Custom Format of its app has that name")
 	ErrNoFormat        = errors.New("no Custom Format has that id")
 )
 
@@ -112,14 +112,15 @@ func storedOf(row db.TargetsFormat) (StoredFormat, error) {
 }
 
 // saveFormat checks f and writes it: a new format, or with replace over
-// the format of f's id, ErrNoFormat when there is none.
+// the format of f's id, ErrNoFormat when there is none. A name is unique
+// case-insensitively within f's dialect.
 func saveFormat(ctx context.Context, q *db.Queries, f formats.Format, replace bool) error {
 	// The limit bounds a match, and a compile never runs one.
 	if err := formats.Check(f, formats.Timings{}); err != nil {
 		return err
 	}
 	id, folded := rowID(f.ID), cases.Fold().String(f.Name)
-	switch taken, err := q.FormatNameTaken(ctx, db.FormatNameTakenParams{NameFolded: folded, ID: id}); {
+	switch taken, err := q.FormatNameTaken(ctx, db.FormatNameTakenParams{Dialect: f.Dialect, NameFolded: folded, ID: id}); {
 	case err != nil:
 		return err
 	case taken:

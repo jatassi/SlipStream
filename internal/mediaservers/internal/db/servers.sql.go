@@ -157,6 +157,33 @@ func (q *Queries) ListHolders(ctx context.Context, serverID link.ServerID) ([]Li
 	return items, nil
 }
 
+const listServerKinds = `-- name: ListServerKinds :many
+SELECT DISTINCT kind FROM mediaservers_server ORDER BY kind
+`
+
+func (q *Queries) ListServerKinds(ctx context.Context) ([]link.KindName, error) {
+	rows, err := q.db.QueryContext(ctx, listServerKinds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []link.KindName
+	for rows.Next() {
+		var kind link.KindName
+		if err := rows.Scan(&kind); err != nil {
+			return nil, err
+		}
+		items = append(items, kind)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listServers = `-- name: ListServers :many
 SELECT id, kind, name, address, fallback_address, browser_address, identity, version, monitor_delay_ms, reaching_node_id, runs_on_node_id, device_id, secrets_sealed, settings_version, fallback, checked_at, contact, contact_since, contact_found, last_contact_at, sends, sends_since, last_send_at, unhealthy_since, unhealthy_reason, created_at, updated_at, members_see, member_address, plays_since, pauses_conversions FROM mediaservers_server ORDER BY name, id
 `
