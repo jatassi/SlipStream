@@ -23,9 +23,8 @@ import { Switch } from "../ui/switch";
 import { toast } from "../ui/toast";
 import { StepActions, StepHead } from "./frame";
 import { useWorkSheet } from "./library-steps";
+import { othersRequested } from "./others";
 import type { WelcomeStepProps } from "./steps";
-
-const othersShown = 6;
 
 function othersOf(view: "pending" | "in-progress") {
   const params = { scope: "all", view, sort: "newest" } as const;
@@ -35,15 +34,11 @@ function othersOf(view: "pending" | "in-progress") {
   };
 }
 
-/** The active Requests other Members made most recently. */
 function useOthersRequested(): readonly RequestsMemberRequest[] {
   const [pending, inProgress] = useSuspenseQueries({
     queries: [othersOf("pending"), othersOf("in-progress")],
   });
-  return [...pending.data.rows, ...inProgress.data.rows]
-    .filter((request) => !request.mine && !request.gone)
-    .toSorted((a, b) => b.madeAt.localeCompare(a.madeAt))
-    .slice(0, othersShown);
+  return othersRequested([...pending.data.rows, ...inProgress.data.rows]);
 }
 
 function OthersRequested({ onPick }: { onPick: (request: RequestsMemberRequest) => void }) {
