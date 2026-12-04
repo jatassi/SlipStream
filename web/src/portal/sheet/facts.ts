@@ -10,7 +10,7 @@ import { type MemberContext, typeOf } from "../context";
 import { keyOf, noMine } from "../mine";
 import { type Place, followOf, placeOf } from "../standing";
 import { viewOf } from "../views";
-import { submitWords } from "../words";
+import { pickWords, submitWords } from "../words";
 import type { PickShape, Picks } from "./picks";
 
 export type ItemFacts = {
@@ -37,6 +37,8 @@ export type SheetFacts = {
   readonly levels: readonly LevelFacts[];
   readonly submit: string;
   readonly empty: boolean;
+  /** What to do while nothing is picked, else null. */
+  readonly pick: string | null;
   /** The Not out yet callout's sentence, or null while something picked is out. */
   readonly notOut: string | null;
   /** The day the pick comes out, for the answer. */
@@ -191,6 +193,7 @@ export function sheetFacts(work: RequestsMemberWork, picks: Picks, ctx: MemberCo
   const one = type.items === "one";
   const out = outOf(work, pickedItems(work, picks, one));
   const labels = work.levels.filter(({ key }) => picks.levels.has(key)).map(({ label }) => label);
+  const empty = !one && picks.levels.size === 0 && picks.items.size === 0 && !picks.future;
   return {
     levels: ordered(work.levels).map((level) => levelFacts(work, level, picks, ctx)),
     submit: submitWords(
@@ -198,7 +201,8 @@ export function sheetFacts(work: RequestsMemberWork, picks: Picks, ctx: MemberCo
       type,
       out !== undefined,
     ),
-    empty: !one && picks.levels.size === 0 && picks.items.size === 0 && !picks.future,
+    empty,
+    pick: empty ? pickWords(type) : null,
     notOut: out === undefined ? null : notOutWords(out.day, ctx.today),
     outDay: out?.day ?? null,
   };

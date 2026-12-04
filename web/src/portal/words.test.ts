@@ -131,7 +131,7 @@ test.each<[string, Picked, boolean, string]>([
     "Request volume 3 and new stories",
   ],
   ["future alone", { levels: [], items: 0, future: true }, false, "Request new stories"],
-  ["nothing", { levels: [], items: 0, future: false }, false, "Pick a volume or story"],
+  ["nothing", { levels: [], items: 0, future: false }, false, "Request"],
   [
     "not out yet",
     { levels: ["Volume 4"], items: 0, future: false },

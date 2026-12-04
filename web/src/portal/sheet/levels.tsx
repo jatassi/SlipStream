@@ -36,7 +36,7 @@ function Picked({
         disabled={disabled}
         onCheckedChange={onCheckedChange}
       />
-      {line !== "" && <span className="pl-7 text-small text-muted">{line}</span>}
+      {line !== "" && <span className="pl-[25px] text-small text-muted">{line}</span>}
     </div>
   );
 }
@@ -51,7 +51,7 @@ function ItemRows({
   dispatch: Dispatch;
 }) {
   return (
-    <ul aria-label={label} className="flex flex-col gap-2 pl-7">
+    <ul aria-label={label} className="flex flex-col gap-2 pl-[25px]">
       {items.map((item) => (
         <li key={item.key} className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <Picked

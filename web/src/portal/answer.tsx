@@ -20,6 +20,8 @@ export type Answer = {
   readonly watch: boolean;
   /** Requesting again can still help: the create was refused and the answer offers nothing in its place. */
   readonly retry: boolean;
+  /** It says more than the Request's row shows: a limit, a release day or who already requested it. */
+  readonly news: boolean;
 };
 
 /** The facts an answer reads beside the made Request: the limits before it, and the day the page says it comes out. */
@@ -33,10 +35,11 @@ const list = new Intl.ListFormat("en", { type: "conjunction" });
 const names = (covered: readonly RequestsFollowable[]) =>
   list.format([...new Set(covered.map(({ requester }) => requester ?? "Someone"))]);
 
-function pendingWords({ request }: RequestsMade, facts: AnswerFacts) {
-  const lead =
-    overLimitWords(request.contentType, "This one", facts) ??
-    "Your Request waits for an Admin to approve it.";
+const overLimit = ({ request }: RequestsMade, facts: AnswerFacts) =>
+  overLimitWords(request.contentType, "This one", facts);
+
+function pendingWords(made: RequestsMade, facts: AnswerFacts) {
+  const lead = overLimit(made, facts) ?? "Your Request waits for an Admin to approve it.";
   return facts.outDay === null
     ? lead
     : `${lead} It comes out on ${outDayWords(facts.outDay, facts.today, "sentence")}.`;
@@ -63,6 +66,10 @@ export function madeAnswer(made: RequestsMade, facts: AnswerFacts): Answer {
     follow: made.covered.filter(({ following }) => !following),
     watch: false,
     retry: false,
+    news:
+      made.covered.length > 0 ||
+      made.request.unreleased ||
+      (pending && (facts.outDay !== null || overLimit(made, facts) !== undefined)),
   };
 }
 
@@ -79,6 +86,7 @@ export function refusedAnswer(error: unknown): Answer {
     follow: requests,
     watch,
     retry: requests.length === 0 && !watch,
+    news: true,
   };
 }
 

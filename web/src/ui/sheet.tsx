@@ -2,6 +2,7 @@ import { Sheet as KitSheet, SheetClose, SheetContent, SheetTrigger } from "@jata
 import type { ReactElement, ReactNode } from "react";
 
 import { Icon, type IconName } from "./icon";
+import { IconButton } from "./icon-button";
 import { SwitchControl } from "./switch";
 
 type Naming = { title: string; label?: never } | { label: string; title?: never };
@@ -51,7 +52,7 @@ export function Sheet({
         description={description}
         actions={actions}
       >
-        <div className={`flex flex-col gap-2 ${fill ? "min-h-0 flex-1" : ""}`}>{children}</div>
+        <div className={`flex flex-col gap-2 ${fill ? "min-h-full flex-1" : ""}`}>{children}</div>
       </SheetContent>
     </KitSheet>
   );
@@ -127,4 +128,9 @@ export function SheetCancel() {
       Cancel
     </SheetClose>
   );
+}
+
+/** A header's close button, for a sheet with no other way out on desktop. */
+export function SheetCloseButton({ label }: { label: string }) {
+  return <SheetClose render={<IconButton icon="close" label={label} />} />;
 }

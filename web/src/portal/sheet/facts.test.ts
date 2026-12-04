@@ -89,7 +89,7 @@ test.each<[string, readonly PickEvent[], Expected]>([
     "nothing picked",
     [],
     {
-      submit: "Pick a volume or story",
+      submit: "Request",
       empty: true,
       notOut: false,
       outDay: null,

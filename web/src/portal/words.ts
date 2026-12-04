@@ -171,10 +171,14 @@ export function submitWords(picked: Picked, type: Nouns, notOut: boolean): strin
     ...(picked.items === 0 ? [] : [countWords(picked.items, item)]),
     ...(picked.future ? [`new ${item.many}`] : []),
   ];
-  if (parts.length === 0) {
-    return top === undefined ? `Pick the ${item.many}` : `Pick a ${lower(top).one} or ${item.one}`;
-  }
-  return `Request ${list.format(parts)}${out}`;
+  return parts.length === 0 ? `Request${out}` : `Request ${list.format(parts)}${out}`;
+}
+
+/** What to do before anything can be requested: "Pick a season or episode". */
+export function pickWords(type: Nouns): string {
+  const [top] = type.levels;
+  const item = lower(type.item);
+  return top === undefined ? `Pick the ${item.many}` : `Pick a ${lower(top).one} or ${item.one}`;
 }
 
 /** A running download's line with the size downloaded so far, as the server last recorded it. */
