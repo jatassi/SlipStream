@@ -446,6 +446,49 @@ func TestTheIntentMapsWhatADirectRouteNeeds(t *testing.T) {
 	}
 }
 
+// With "Open router ports automatically" on, atlas's intent asks a pinhole
+// for each address its Direct IPv6 route dials; once atlas reports it
+// granted, origin.pinhole passes, and the want leaves when the route no
+// longer dials atlas.
+func TestTheIntentOpensWhatADirectIPv6RouteNeeds(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		b := judgetest.IPv6().PCP6()
+		w := world(t, b)
+		wantPlex(t, w, b, judgetest.Atlas)
+		if err := w.Reach.NodePanel(judgetest.Atlas).Apply(t.Context(), setting.Patch{reachability.MapPorts.Key: json.RawMessage("true")}); err != nil {
+			t.Fatal(err)
+		}
+		synctest.Wait()
+		pinholes := func() []string {
+			var out []string
+			for _, m := range w.Intent(t, judgetest.Atlas).GetMap() {
+				if a, _ := netip.AddrFromSlice(m.GetAddr()); a.Is6() {
+					out = append(out, fmt.Sprintf("%v %d>%d", a, m.GetExternal(), m.GetInternal()))
+				}
+			}
+			return out
+		}
+		if got, want := pinholes(), []string{"2001:db8:1::20 32400>32400"}; !slices.Equal(got, want) {
+			t.Fatalf("atlas opens %v, want %v", got, want)
+		}
+		w.Site(judgetest.Atlas, func(s *reachabilitytest.Site) {
+			s.Facts = b.Pinhole("2001:db8:1::20", 32400).Facts().Nodes[judgetest.Atlas]
+		})
+		runNow(t, w)
+		v6 := netmodel.IPv6
+		if c := w.Route(t, "Plex").Result.Check(judge.CheckRef{ID: judge.CheckOriginPinhole, Family: &v6}); c.Result != judge.Passes {
+			t.Fatalf("origin.pinhole reads %+v with the pinhole live, want it passing", c)
+		}
+		for _, n := range []role.NodeID{judgetest.Atlas, judgetest.Seedbox} {
+			w.Site(n, func(s *reachabilitytest.Site) { s.AAAA = nil })
+		}
+		runNow(t, w)
+		if got := pinholes(); len(got) != 0 {
+			t.Errorf("atlas still opens %v with no AAAA naming it", got)
+		}
+	})
+}
+
 // A result stored by the Version before S60 (IPv6 direct reach) reads as
 // not judged, and its forward still reaches the origin's intent before any
 // rerun.
