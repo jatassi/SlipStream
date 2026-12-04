@@ -1,22 +1,20 @@
-import { useQueryClient, useSuspenseInfiniteQuery } from "@tanstack/react-query";
+import { useQueryClient, useSuspenseInfiniteQuery, useSuspenseQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
 
-import type { NotificationsFeedRow as Row } from "../api/gen/model";
-import { markNotificationsSeen } from "../api/gen/query/notifications/notifications";
-import { useGetTaskSuspense } from "../api/gen/query/tasks/tasks";
 import { durationWords } from "../format";
-import { adoptSeen } from "../live/adopt-notifications";
 import { Button } from "../ui/button";
 import { Empty } from "../ui/empty";
 import { PlainTime } from "../ui/relative-time";
-// oxlint-disable-next-line import/max-dependencies -- the bell's sheet reads the feed, marks it seen and pages through it
-import { feedQuery } from "./feed-keys";
+import type { Feed, FeedRowView } from "./feed";
 
-function FeedRow({ row, onFollow }: { row: Row; onFollow: () => void }) {
+const look = "flex flex-col gap-0.5 rounded-field px-3 py-2";
+
+function FeedRow({ row, onFollow }: { row: FeedRowView; onFollow: () => void }) {
   const body = (
     <>
       <span className="flex items-baseline gap-2">
-        {row.unread === true && (
+        {row.unread && (
           <span className="size-1.5 shrink-0 self-center rounded-pill bg-text">
             <span className="sr-only">Unread</span>
           </span>
@@ -29,22 +27,30 @@ function FeedRow({ row, onFollow }: { row: Row; onFollow: () => void }) {
       {row.line !== "" && <span className="text-small text-muted">{row.line}</span>}
     </>
   );
-  const look = "flex flex-col gap-0.5 rounded-field px-3 py-2";
+  if (row.link === null) {
+    return (
+      <li>
+        <div className={look}>{body}</div>
+      </li>
+    );
+  }
   return (
     <li>
-      {row.link === null ? (
-        <div className={look}>{body}</div>
-      ) : (
-        <a href={row.link} onClick={onFollow} className={`${look} hover:bg-btn2`}>
+      {row.link.kind === "page" ? (
+        <a href={row.link.href} onClick={onFollow} className={`${look} hover:bg-btn2`}>
           {body}
         </a>
+      ) : (
+        <Link to={row.link.to} onClick={onFollow} className={`${look} hover:bg-btn2`}>
+          {body}
+        </Link>
       )}
     </li>
   );
 }
 
 /** Marks every row the first page shows as read, once, after it renders. */
-function useSeen(newest: number | undefined) {
+function useSeen(feed: Feed, newest: number | undefined) {
   const queryClient = useQueryClient();
   const posted = useRef(false);
   useEffect(() => {
@@ -52,35 +58,24 @@ function useSeen(newest: number | undefined) {
       return;
     }
     posted.current = true;
-    const seen = async () => {
-      await markNotificationsSeen({ through: newest });
-      adoptSeen(queryClient);
-    };
-    void seen();
-  }, [newest, queryClient]);
+    void feed.seen(queryClient, newest);
+  }, [feed, newest, queryClient]);
 }
 
-/** Keep history for, which Housekeeping holds as its Tuning. */
-const keepKey = "history.keepFor";
-
-function EmptyFeed() {
-  const { tuning } = useGetTaskSuspense("housekeeping").data;
-  const keep = tuning.find((field) => field.key === keepKey);
-  return (
-    <Empty look="inline">
-      No notifications in the last {keep?.kind === "duration" ? durationWords(keep.value) : ""}.
-    </Empty>
-  );
+function EmptyFeed({ feed }: { feed: Feed }) {
+  const keptFor = useSuspenseQuery(feed.keptFor).data;
+  return <Empty look="inline">No notifications in the last {durationWords(keptFor)}.</Empty>;
 }
 
 /** What the bell showed, newest first. Opening it marks what it shows as read, and following a row's link closes it. */
-export function FeedSheet({ onFollow }: { onFollow: () => void }) {
-  const { data, hasNextPage, fetchNextPage, isFetchingNextPage } =
-    useSuspenseInfiniteQuery(feedQuery);
+export function FeedSheet({ feed, onFollow }: { feed: Feed; onFollow: () => void }) {
+  const { data, hasNextPage, fetchNextPage, isFetchingNextPage } = useSuspenseInfiniteQuery(
+    feed.pages,
+  );
   const rows = data.pages.flatMap((page) => page.rows);
-  useSeen(rows[0]?.seq);
+  useSeen(feed, rows[0]?.seq);
   if (rows.length === 0) {
-    return <EmptyFeed />;
+    return <EmptyFeed feed={feed} />;
   }
   return (
     <div className="flex flex-col gap-3">

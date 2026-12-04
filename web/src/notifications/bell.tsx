@@ -1,23 +1,19 @@
 import { useQuery } from "@tanstack/react-query";
 
-import { listNotifications } from "../api/gen/query/notifications/notifications";
 import { BellFeed } from "./bell-feed";
-import { unreadKey, unreadParams } from "./feed-keys";
+import type { Feed } from "./feed";
 
 const countCap = 100;
 
 const countWords = (unread: number) => (unread >= countCap ? "99+" : String(unread));
 
-/** The bell: its unread count, opening what it showed. */
-export function Bell() {
-  const unread =
-    useQuery({
-      queryKey: unreadKey,
-      queryFn: ({ signal }) => listNotifications(unreadParams, { signal }),
-    }).data?.unread ?? 0;
+/** The bell: its feed's unread count, opening what it showed. */
+export function Bell({ feed }: { feed: Feed }) {
+  const unread = useQuery(feed.unread).data ?? 0;
   return (
     <span className="relative inline-flex">
       <BellFeed
+        feed={feed}
         label={unread === 0 ? "Notifications" : `Notifications, ${countWords(unread)} unread`}
       />
       {unread > 0 && (

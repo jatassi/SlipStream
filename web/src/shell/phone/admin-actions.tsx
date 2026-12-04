@@ -1,3 +1,4 @@
+import { adminFeed } from "../../notifications/admin-feed";
 import { Bell } from "../../notifications/bell";
 import { useAccount } from "../../session/session";
 import { PhoneBarButton } from "../../ui/shell";
@@ -16,7 +17,7 @@ export function AdminBarActions() {
   return (
     <>
       <PhoneBarButton icon="search" label="Search" onClick={openPalette} />
-      <Bell />
+      <Bell feed={adminFeed} />
       <button
         type="button"
         aria-label="Account"
