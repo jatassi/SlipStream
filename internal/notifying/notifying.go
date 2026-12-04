@@ -36,17 +36,20 @@ type Reach struct {
 	Public []netip.Prefix
 }
 
-// Serve is NotifyingService on a Node: Send and Post dial through dial,
-// and Run runs scripts through run.
-func Serve(t mail.Timings, dial Dial, run Runner, _ Reach) notifyv1connect.NotifyingServiceHandler {
-	return server{timings: t, dial: dial, run: run, client: postClient(dial)}
+// Serve is NotifyingService on a Node: Send and Post dial through dial, a
+// Public Post only to what reach allows, and Run runs scripts through run.
+func Serve(t mail.Timings, dial Dial, run Runner, reach Reach) notifyv1connect.NotifyingServiceHandler {
+	return server{timings: t, dial: dial, run: run, clients: map[DialRule]*http.Client{
+		AnyAddress: postClient(dial),
+		Public:     postClient(publicDial(dial, reach)),
+	}}
 }
 
 type server struct {
 	timings mail.Timings
 	dial    Dial
 	run     Runner
-	client  *http.Client
+	clients map[DialRule]*http.Client
 }
 
 func (s server) Send(ctx context.Context, req *notifyv1.SendRequest) (*notifyv1.SendResponse, error) {
@@ -62,7 +65,7 @@ func (s server) Post(ctx context.Context, req *notifyv1.PostRequest) (*notifyv1.
 	if err != nil {
 		return nil, rpc.Errorf(rpc.CodeInvalidArgument, "%v", err)
 	}
-	return responseToWire(post(ctx, s.client, r)), nil
+	return responseToWire(post(ctx, s.clients[r.Dial], r)), nil
 }
 
 func (s server) Run(ctx context.Context, req *notifyv1.RunRequest) (*notifyv1.RunResponse, error) {

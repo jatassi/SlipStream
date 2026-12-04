@@ -140,6 +140,7 @@ func TestTheClientRefusesAnAnswerOverACapOrMissingAField(t *testing.T) {
 		{"a status under 100", answers{post: &notifyv1.PostResponse{Status: 99}}},
 		{"a status over 599", answers{post: &notifyv1.PostResponse{Status: 600}}},
 		{"no status and no error", answers{post: &notifyv1.PostResponse{}}},
+		{"a refusal with a status", answers{post: &notifyv1.PostResponse{Status: 200, Refused: "10.0.0.5"}}},
 		{"a header not about waiting", answers{post: &notifyv1.PostResponse{Status: 200, Headers: []*notifyv1.Header{{Name: "Set-Cookie", Value: "x"}}}}},
 		{"a tail over 1 KiB", answers{run: &notifyv1.RunResponse{Tail: make([]byte, notifying.MaxTail+1)}}},
 		{"no outcome", answers{send: &notifyv1.SendResponse{}}},
