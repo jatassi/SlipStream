@@ -8,10 +8,12 @@ import {
   useGetCustomFormatSuspense,
   useListCustomFormatsSuspense,
 } from "../../../api/gen/query/formats/formats";
+import { getListTrashTrackingSuspenseQueryOptions } from "../../../api/gen/query/trash/trash";
 import { ensureQuery, freshQuery } from "../../../api/query-client";
 import { SavedFormatEditor } from "../../../formats/format-pages";
 import { Page, PagePending } from "../../../shell/page";
 import { loaderTitle } from "../../../shell/titles";
+import { TrashLine, useMarks } from "../../../trash/marks";
 
 export const Route = createFileRoute("/_app/settings/custom-formats/$formatId")({
   staticData: { title: loaderTitle },
@@ -20,6 +22,7 @@ export const Route = createFileRoute("/_app/settings/custom-formats/$formatId")(
       freshQuery(context.queryClient, getGetCustomFormatSuspenseQueryOptions(formatId)),
       ensureQuery(context.queryClient, getCustomFormatSchemaSuspenseQueryOptions()),
       ensureQuery(context.queryClient, getListCustomFormatsSuspenseQueryOptions()),
+      freshQuery(context.queryClient, getListTrashTrackingSuspenseQueryOptions()),
     ]);
     return {
       title: format.name,
@@ -38,8 +41,14 @@ function FormatPage() {
   const format = useGetCustomFormatSuspense(formatId).data;
   const schema = useCustomFormatSchemaSuspense().data;
   const { matchLimitMilliseconds } = useListCustomFormatsSuspense().data;
+  const mark = useMarks().find((one) => one.formatId === format.id);
   return (
     <Page>
+      {mark !== undefined && (
+        <div className="mb-6">
+          <TrashLine key={mark.id} mark={mark} />
+        </div>
+      )}
       <SavedFormatEditor
         key={format.id}
         format={format}

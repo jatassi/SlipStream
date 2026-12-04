@@ -47,6 +47,21 @@ function FailedRow({ grab, work }: { grab: FailedGrab; work: string }) {
 
 const arrow = <Icon icon="chevron-right" />;
 
+/** The row to the TRaSH Guides section while its changes wait for the Admin. */
+function TrashLine({ trash }: { trash: HomeSummary["needsYou"]["trash"] }) {
+  return trash === null ? null : (
+    <List label="TRaSH Guides">
+      <ListRow
+        title={trash.words}
+        trailing={arrow}
+        render={
+          <Link to="/settings/$section" params={{ section: "trash-guides" }} preload={false} />
+        }
+      />
+    </List>
+  );
+}
+
 /** The lines to the Pending and In progress views, each left out at zero. */
 function RequestLines() {
   const counts = useCounts();
@@ -123,8 +138,8 @@ function RelayOutage({ relay }: { relay: HomeRelayOutage }) {
 /**
  * What only the Admin can resolve: a Relay Node outage, failed Grabs, Grabs that wait on the
  * Admin in their Work page's words, Moves that failed or wait long to
- * switch, then the pending imports row and the Pending and Delayed Requests
- * lines. It is left out while nothing needs the Admin.
+ * switch, then the pending imports row, the Pending and Delayed Requests
+ * lines and the row to changes from TRaSH Guides waiting for review. It is left out while nothing needs the Admin.
  */
 export function NeedsYou({
   needsYou,
@@ -138,14 +153,15 @@ export function NeedsYou({
   const counts = useCounts();
   const asides =
     (counts?.pendingImports ?? 0) + (counts?.pendingRequests ?? 0) + (counts?.delayedRequests ?? 0);
-  const { rows, moves, failed, waiting } = needsYou;
+  const { rows, moves, failed, waiting, trash } = needsYou;
   const outages = relay === null ? 0 : 1;
-  if (rows.length + moves.length + outages + asides === 0) {
+  if (rows.length + moves.length + outages + asides === 0 && trash === null) {
     return null;
   }
   const total = failed + waiting + moves.length + outages;
+  const count = total + (trash === null ? 0 : 1);
   return (
-    <Section id={needsAnchor} title="Needs you" {...(failed < failedCap && { count: total })}>
+    <Section id={needsAnchor} title="Needs you" {...(failed < failedCap && { count })}>
       <div className="flex flex-col gap-3">
         {relay !== null && <RelayOutage relay={relay} />}
         <Failures needs={rows} />
@@ -163,6 +179,7 @@ export function NeedsYou({
         <MoveNeeds needs={moves} />
         <PendingLink preload={false} />
         <RequestLines />
+        <TrashLine trash={trash} />
         {total > rows.length + moves.length + outages && (
           <Link to="/activity" preload={false} className={seeAllLink}>
             See all {failed >= failedCap ? `${failedCap}+` : total} in Activity

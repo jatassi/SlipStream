@@ -276,7 +276,20 @@ func goals(ctx context.Context, c *http.Client, lib *scenario.Library, controlle
 		}
 		targets[t.Name] = id
 	}
-	for _, p := range lib.Profiles {
+	if err := createProfiles(ctx, c, lib.Profiles, targets, controller, apiKey); err != nil {
+		return err
+	}
+	for _, t := range lib.Trash {
+		if err := nodeapi.AddTrashTarget(ctx, c, controller, apiKey, t.App, t.QualityProfile); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// createProfiles creates profiles, naming their Targets by targets' ids.
+func createProfiles(ctx context.Context, c *http.Client, profiles []scenario.LibraryProfile, targets map[string]string, controller, apiKey string) error {
+	for _, p := range profiles {
 		entries := make([]nodeapi.ProfileEntry, len(p.Targets))
 		for i, e := range p.Targets {
 			entries[i] = nodeapi.ProfileEntry{TargetID: targets[e.Target], Sourcing: e.Sourcing(), FromTargetID: targets[e.From], Grace: int64(e.Grace / time.Second)}

@@ -15,6 +15,7 @@ const groupLabels: { readonly [G in Group]: string } = {
   conversions: "Conversions",
   requests: "Requests",
   updates: "Updates",
+  trash: "TRaSH Guides",
   system: "System",
 };
 

@@ -242,6 +242,80 @@ func TestAPreviewChangesNothingAndItsImpactIsTheSaves(t *testing.T) {
 	}
 }
 
+func TestAGuideIsOneChangeTouchingOnlyTheWorksOfTheProfilesItPlacesTargetsIn(t *testing.T) {
+	s := shelved(t)
+	best := targets.Spec{Scores: targets.Scores{Increment: 1}, Name: "Best", Tiers: [][]release.Quality{{release.WEBDL1080p}}, Cutoff: release.WEBDL1080p}
+	unheld, entered := targets.NewTargetID(), targets.NewTargetID()
+	for _, c := range []struct {
+		name  string
+		guide targets.Guide
+		want  string
+	}{
+		{"a Target no Profile holds", targets.Guide{CreateTargets: []targets.GuideTarget{{ID: unheld, Spec: best}}},
+			"works=0 ownList=0 unwanted=0 bytes=0 renamed=0 newlyWanted=0 downloading=0"},
+		{"a Target swapped in for HD", targets.Guide{
+			Leave: []targets.Placement{{Profile: s.both, Target: s.hd.ID}}, DeleteTargets: []targets.TargetID{unheld, s.hd.ID},
+			CreateTargets: []targets.GuideTarget{{ID: entered, Spec: best}}, Enter: []targets.Placement{{Profile: s.both, Target: entered}},
+		}, "works=1 ownList=0 unwanted=0 bytes=0 renamed=1 newlyWanted=1 downloading=0\n" +
+			"Shelf w1: Shelf w1/Shelf w1 - Scarf - HD.mkv -> Shelf w1/Shelf w1 - Scarf - Best.mkv"},
+	} {
+		before := s.snapshot(t, s.svc, s.tree.ID)
+		preview, err := s.svc.Change(t.Context(), admin, c.guide, files.Mode{Unwanted: files.Delete, Preview: true})
+		if err != nil {
+			t.Fatal(err)
+		}
+		s.settle(t, s.svc)
+		if after := s.snapshot(t, s.svc, s.tree.ID); after != before {
+			t.Fatalf("previewing %s changed\n%s\nto\n%s", c.name, before, after)
+		}
+		if saved := s.change(t, s.svc, c.guide, deleting); shown(preview) != c.want || shown(saved) != c.want {
+			t.Fatalf("%s: preview\n%s\nand save\n%s\nwant both\n%s", c.name, shown(preview), shown(saved), c.want)
+		}
+	}
+	if disk := s.onDisk(t); !maps.Equal(disk, map[string]string{"Shelf w1/Shelf w1 - Scarf - Best.mkv": "webdl"}) {
+		t.Fatalf("the root holds %v, want the WEB-DL named after Best", disk)
+	}
+}
+
+func TestWhatAChangesCallerWritesAlsoCommitsWithItAndRollsBackWithAPreview(t *testing.T) {
+	s := shelved(t)
+	reorder := holding(s.both, s.web, s.hd)
+	makeBothDefault := func(ctx context.Context, tx *storage.Tx[storage.Library]) error {
+		_, err := targets.MakeDefaultIn(ctx, tx, s.both)
+		return err
+	}
+	isDefault := func() bool {
+		p, err := s.targets.GetProfile(t.Context(), admin, s.both)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return p.Default
+	}
+	before := s.snapshot(t, s.svc, s.tree.ID)
+
+	refused := errors.New("refused")
+	if _, err := s.svc.Change(t.Context(), admin, reorder, files.Mode{Unwanted: files.Delete, Also: func(ctx context.Context, tx *storage.Tx[storage.Library]) error {
+		if err := makeBothDefault(ctx, tx); err != nil {
+			return err
+		}
+		return refused
+	}}); !errors.Is(err, refused) {
+		t.Fatalf("a save whose Also fails = %v, want its error", err)
+	}
+	if _, err := s.svc.Change(t.Context(), admin, reorder, files.Mode{Unwanted: files.Delete, Preview: true, Also: makeBothDefault}); err != nil {
+		t.Fatal(err)
+	}
+	s.settle(t, s.svc)
+	if after := s.snapshot(t, s.svc, s.tree.ID); after != before || isDefault() {
+		t.Fatalf("a failed save and a preview left\n%s\nand Both default %t, want\n%s\nand Both not default", after, isDefault(), before)
+	}
+
+	s.change(t, s.svc, reorder, files.Mode{Unwanted: files.Delete, Also: makeBothDefault})
+	if s.snapshot(t, s.svc, s.tree.ID) == before || !isDefault() {
+		t.Fatal("a save left the Profile's order or not its Also's write, want both")
+	}
+}
+
 func TestMovingAWorkToAnotherProfileRefillsItAndDeletingAProfileMovesItsWorks(t *testing.T) {
 	s := shelved(t)
 	bluray := s.target(t, "Bluray", []release.Quality{release.Bluray1080p})

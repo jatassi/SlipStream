@@ -21,8 +21,10 @@ type Catalog struct {
 }
 
 type compiled struct {
-	id   ID
-	name string
+	id      ID
+	name    string
+	include bool
+	dialect Dialect
 	// err is why the format doesn't compile. Its groups are then nil.
 	err error
 	// groups are its conditions grouped by kind, cheapest kind first,
@@ -69,7 +71,7 @@ func newCatalog(t Timings) *Catalog {
 
 func (c *Catalog) add(f Format) {
 	groups, err := c.compile(f)
-	c.formats = append(c.formats, compiled{id: f.ID, name: f.Name, err: err, groups: groups, conds: f.Conditions})
+	c.formats = append(c.formats, compiled{id: f.ID, name: f.Name, include: f.IncludeWhenRenaming, dialect: f.Dialect, err: err, groups: groups, conds: f.Conditions})
 }
 
 func (c *Catalog) compile(f Format) ([][]cond, error) {
@@ -154,6 +156,35 @@ func (c *Catalog) Only(s Set) *Catalog {
 		return !found
 	})
 	return &out
+}
+
+// Printing is the catalog's formats that file names print for a Content
+// Type reading app's formats, as PrintedFor says.
+func (c *Catalog) Printing(app Dialect) *Catalog {
+	out := *c
+	out.formats = slices.DeleteFunc(slices.Clone(c.formats), func(f compiled) bool { return !printed(f.include, f.dialect, app) })
+	return &out
+}
+
+// PrintedFor reports whether {Custom Formats} prints f in the file names
+// of a Content Type reading app's formats, when f matches: f is marked to
+// include when renaming and written for app or for SlipStream. app is ""
+// for a type that reads no app's formats.
+func (f Format) PrintedFor(app Dialect) bool { return printed(f.IncludeWhenRenaming, f.Dialect, app) }
+
+func printed(include bool, d, app Dialect) bool { return include && (d == SlipStream || d == app) }
+
+// Names is the names of s's formats in catalog order, a name two formats
+// share once.
+func (c *Catalog) Names(s Set) []string {
+	var out []string
+	for _, f := range c.formats {
+		_, in := slices.BinarySearchFunc(s, f.id, compareID)
+		if in && !slices.ContainsFunc(out, func(n string) bool { return strings.EqualFold(n, f.name) }) {
+			out = append(out, f.name)
+		}
+	}
+	return out
 }
 
 // With is the catalog with a format added, replacing the one of its ID:

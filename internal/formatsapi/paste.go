@@ -70,7 +70,7 @@ func (h handlers) pasteCustomFormats(ctx context.Context, by identity.Admin, in 
 	if err != nil {
 		return nil, err
 	}
-	p, err := plan(fs, held, in.Body.Replace)
+	p, err := plan(fs, ofApp(held, app), in.Body.Replace)
 	if err != nil {
 		return nil, err
 	}
@@ -87,8 +87,9 @@ type planned struct {
 	formats []pastedFormat
 }
 
-// plan names each of fs: it replaces the held format of its name when
-// replace lists that format, and otherwise takes its freeName.
+// plan names each of fs among held, the formats of its app: it replaces
+// the held format of its name when replace lists that format, and
+// otherwise takes its freeName.
 func plan(fs []formats.Format, held []targets.StoredFormat, replace []string) (planned, error) {
 	fold := cases.Fold()
 	byName := map[string]targets.StoredFormat{}
@@ -127,6 +128,12 @@ func plan(fs []formats.Format, held []targets.StoredFormat, replace []string) (p
 		p.formats = append(p.formats, out)
 	}
 	return p, nil
+}
+
+// ofApp is the formats of held written for app, whose names a format of
+// app can't share.
+func ofApp(held []targets.StoredFormat, app formats.Dialect) []targets.StoredFormat {
+	return slices.DeleteFunc(slices.Clone(held), func(h targets.StoredFormat) bool { return h.Dialect != app })
 }
 
 // freeName is the first of name and name with " (2)", " (3)" and on

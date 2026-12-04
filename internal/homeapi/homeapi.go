@@ -17,6 +17,7 @@ import (
 	"github.com/jatassi/slipstream/internal/identity"
 	"github.com/jatassi/slipstream/internal/metadata/artwork"
 	"github.com/jatassi/slipstream/internal/settingapi"
+	"github.com/jatassi/slipstream/internal/trash"
 	"github.com/jatassi/slipstream/internal/works"
 )
 
@@ -62,10 +63,16 @@ type job struct {
 }
 
 type needsYou struct {
-	Rows    []need     `json:"rows" nullable:"false" doc:"Newest first, at most Rows on Home"`
-	Moves   []moveNeed `json:"moves" nullable:"false" doc:"Moves that failed, or waited past the moves.needsYouAfter setting, newest first, at most Rows on Home"`
-	Failed  int        `json:"failed" minimum:"0" maximum:"100" doc:"Failed Grabs that need attention, counted up to 100; 100 means 100 or more"`
-	Waiting int        `json:"waiting" minimum:"0" doc:"Grabs that wait on an Admin"`
+	Rows    []need                  `json:"rows" nullable:"false" doc:"Newest first, at most Rows on Home"`
+	Moves   []moveNeed              `json:"moves" nullable:"false" doc:"Moves that failed, or waited past the moves.needsYouAfter setting, newest first, at most Rows on Home"`
+	Failed  int                     `json:"failed" minimum:"0" maximum:"100" doc:"Failed Grabs that need attention, counted up to 100; 100 means 100 or more"`
+	Waiting int                     `json:"waiting" minimum:"0" doc:"Grabs that wait on an Admin"`
+	Trash   api.Nullable[trashNeed] `json:"trash" doc:"The changes from TRaSH Guides waiting for the Admin's review, which the TRaSH Guides section lists; null while none wait"`
+}
+
+type trashNeed struct {
+	Waiting int    `json:"waiting" minimum:"1"`
+	Words   string `json:"words" doc:"Such as 3 changes from TRaSH Guides need your review."`
 }
 
 type need struct {
@@ -207,6 +214,9 @@ func summaryOf(m artwork.Minter, s home.Summary) summary {
 				Kind: files.NeedWaiting, Grab: n.ID.UUID, Code: w.Code, ClientError: w.ClientError, Hold: w.Hold,
 			}))
 		}
+	}
+	if s.TRaSH > 0 {
+		out.NeedsYou.Trash = api.Some(trashNeed{Waiting: s.TRaSH, Words: trash.WaitingWords(s.TRaSH)})
 	}
 	out.NeedsYou.Moves = make([]moveNeed, len(s.Moves))
 	for i, n := range s.Moves {

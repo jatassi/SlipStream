@@ -504,3 +504,8 @@ func (m *MediaServers) myRow(w accessWorld, a db.MediaserversMemberAccess, srv d
 	}
 	return row
 }
+
+// KindsIn is the kinds of the linked Media Servers in r, each once.
+func KindsIn(ctx context.Context, r storage.Reader[storage.Library]) ([]link.KindName, error) {
+	return db.New(r).ListServerKinds(ctx)
+}

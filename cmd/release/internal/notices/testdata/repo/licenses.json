@@ -44,6 +44,11 @@
 		{
 			"name": "sketch kit",
 			"path": "web/vendor/sketch"
+		},
+		{
+			"name": "atlas",
+			"path": "data/atlas",
+			"data": true
 		}
 	]
 }

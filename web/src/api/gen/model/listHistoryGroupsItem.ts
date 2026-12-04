@@ -8,4 +8,5 @@ export type ListHistoryGroupsItem =
   | "moves"
   | "conversions"
   | "requests"
-  | "updates";
+  | "updates"
+  | "trash";

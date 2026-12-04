@@ -4,6 +4,25 @@ export type App = FormatsPastedApp;
 
 export const appWords: Readonly<Record<App, string>> = { radarr: "Radarr", sonarr: "Sonarr" };
 
+type Named = { readonly name: string; readonly dialect: string };
+
+const folded = (name: string) => name.toLocaleLowerCase();
+
+/**
+ * The app to show beside a Custom Format's name: only where a format of the
+ * other app has the same name, as the paste dialog labels them.
+ */
+export function appBeside(formats: readonly Named[]): (format: Named) => string | undefined {
+  const dialects = new Map<string, Set<string>>();
+  for (const { name, dialect } of formats) {
+    dialects.set(folded(name), (dialects.get(folded(name)) ?? new Set()).add(dialect));
+  }
+  return ({ name, dialect }) =>
+    (dialects.get(folded(name))?.size ?? 0) > 1 && (dialect === "radarr" || dialect === "sonarr")
+      ? appWords[dialect]
+      : undefined;
+}
+
 /**
  * What a paste replaces at first: each Custom Format of a pasted one's
  * name that holds the same app's values. One of the other app's keeps

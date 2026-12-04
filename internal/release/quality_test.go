@@ -7,28 +7,25 @@ import (
 )
 
 func TestQualityTable(t *testing.T) {
-	want := []struct {
-		key, name string
-		floor     float64
-	}{
-		{"sdtv", "SDTV", 0},
-		{"dvd", "DVD", 0},
-		{"webrip-480p", "WEBRip-480p", 0},
-		{"hdtv-720p", "HDTV-720p", 17.1},
-		{"webrip-720p", "WEBRip-720p", 12.5},
-		{"webdl-720p", "WEBDL-720p", 12.5},
-		{"bluray-720p", "Bluray-720p", 25.7},
-		{"hdtv-1080p", "HDTV-1080p", 33.8},
-		{"webrip-1080p", "WEBRip-1080p", 12.5},
-		{"webdl-1080p", "WEBDL-1080p", 12.5},
-		{"bluray-1080p", "Bluray-1080p", 50.8},
-		{"remux-1080p", "Remux-1080p", 102},
-		{"hdtv-2160p", "HDTV-2160p", 85},
-		{"webrip-2160p", "WEBRip-2160p", 34.5},
-		{"webdl-2160p", "WEBDL-2160p", 34.5},
-		{"bluray-2160p", "Bluray-2160p", 102},
-		{"remux-2160p", "Remux-2160p", 187.4},
-		{"cam", "CAM", 0},
+	want := []struct{ key, name string }{
+		{"sdtv", "SDTV"},
+		{"dvd", "DVD"},
+		{"webrip-480p", "WEBRip-480p"},
+		{"hdtv-720p", "HDTV-720p"},
+		{"webrip-720p", "WEBRip-720p"},
+		{"webdl-720p", "WEBDL-720p"},
+		{"bluray-720p", "Bluray-720p"},
+		{"hdtv-1080p", "HDTV-1080p"},
+		{"webrip-1080p", "WEBRip-1080p"},
+		{"webdl-1080p", "WEBDL-1080p"},
+		{"bluray-1080p", "Bluray-1080p"},
+		{"remux-1080p", "Remux-1080p"},
+		{"hdtv-2160p", "HDTV-2160p"},
+		{"webrip-2160p", "WEBRip-2160p"},
+		{"webdl-2160p", "WEBDL-2160p"},
+		{"bluray-2160p", "Bluray-2160p"},
+		{"remux-2160p", "Remux-2160p"},
+		{"cam", "CAM"},
 	}
 	all := release.Qualities()
 	if len(all) != len(want) {
@@ -36,8 +33,8 @@ func TestQualityTable(t *testing.T) {
 	}
 	for i, q := range all {
 		info := q.Info()
-		if info.Key != want[i].key || info.Name != want[i].name || info.Floor != want[i].floor {
-			t.Errorf("quality %d = %s %s %v, want %s %s %v", i+1, info.Key, info.Name, info.Floor, want[i].key, want[i].name, want[i].floor)
+		if info.Key != want[i].key || info.Name != want[i].name {
+			t.Errorf("quality %d = %s %s, want %s %s", i+1, info.Key, info.Name, want[i].key, want[i].name)
 		}
 		if got, err := release.ParseQuality(info.Key); err != nil || got != q {
 			t.Errorf("ParseQuality(%q) = %v, %v, want %v", info.Key, got, err, q)

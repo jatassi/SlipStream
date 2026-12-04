@@ -127,6 +127,14 @@ func changed(err error) error {
 	return answer(err)
 }
 
+// Refused answers err from a Change another package saves, as this
+// package answers its own: the codes ChangeErrors lists.
+func Refused(err error) error { return changed(err) }
+
+// ChangeErrors are the codes a Guide that adds or updates Targets may be
+// refused with.
+var ChangeErrors = []*api.Code{impactChanged.Code, targetNameTaken}
+
 // ImpactRefused is the problem a save that would leave more files
 // unwanted, delete more subtitles, or make or remake more files than its
 // preview showed is refused with. It carries the Impact the save has now.

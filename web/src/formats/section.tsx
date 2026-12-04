@@ -7,7 +7,8 @@ import {
   useCustomFormatSchemaSuspense,
   useListCustomFormatsSuspense,
 } from "../api/gen/query/formats/formats";
-import { ensureQuery } from "../api/query-client";
+import { getListTrashTrackingSuspenseQueryOptions } from "../api/gen/query/trash/trash";
+import { ensureQuery, freshQuery } from "../api/query-client";
 import type { SettingsSection } from "../settings/section";
 import { Button } from "../ui/button";
 import { FormatsList } from "./formats-list";
@@ -61,6 +62,7 @@ export const customFormatsSection: SettingsSection = {
     await Promise.all([
       ensureQuery(queryClient, getListCustomFormatsSuspenseQueryOptions()),
       ensureQuery(queryClient, getCustomFormatSchemaSuspenseQueryOptions()),
+      freshQuery(queryClient, getListTrashTrackingSuspenseQueryOptions()),
     ]);
   },
   component: FormatsSection,
