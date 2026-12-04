@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"os"
 	"path"
+	"path/filepath"
 	"slices"
 	"testing"
 	"testing/synctest"
@@ -13,14 +14,19 @@ import (
 
 	"github.com/jatassi/slipstream/fakes/scenario"
 	"github.com/jatassi/slipstream/fakes/world/sim"
+	"github.com/jatassi/slipstream/fakes/world/sim/movestest"
 	"github.com/jatassi/slipstream/fakes/world/sim/simtest"
 	"github.com/jatassi/slipstream/internal/conversions"
 	"github.com/jatassi/slipstream/internal/converting"
 	"github.com/jatassi/slipstream/internal/encode"
+	"github.com/jatassi/slipstream/internal/identity"
 	"github.com/jatassi/slipstream/internal/media"
+	"github.com/jatassi/slipstream/internal/moves"
 	"github.com/jatassi/slipstream/internal/node"
 	"github.com/jatassi/slipstream/internal/role"
+	"github.com/jatassi/slipstream/internal/roots"
 	"github.com/jatassi/slipstream/internal/storage"
+	"github.com/jatassi/slipstream/internal/works"
 )
 
 // heat is the adjust Scenario's remux of Heat, the stem its runs are cued
@@ -400,4 +406,95 @@ func (a adjustWorld) query(q string, args []any, dest ...any) {
 	if err := a.w.Node("home").Half().Library.QueryRowContext(a.t.Context(), q, args...).Scan(dest...); err != nil {
 		a.t.Fatalf("%s: %v", q, err)
 	}
+}
+
+// TestAMoveMidAdjustmentEndsAndTheAdjustmentLandsAtItsNewRoot: Heat moves
+// to movies-b while its adjustment runs, and the adjustment lands during
+// the Move's place: the Move ends done, the adjusted file fills 2160p HDR
+// in movies-b, and 720p mobile, which waited, is made from it.
+func TestAMoveMidAdjustmentEndsAndTheAdjustmentLandsAtItsNewRoot(t *testing.T) {
+	t.Parallel()
+	synctest.Test(t, func(t *testing.T) {
+		conv := simtest.NewConversions()
+		conv.Cue(heat, simtest.Hold)
+		pause := movestest.PauseAt("place_file")
+		a := launchAdjust(t, conv, func(s *scenario.Scenario) {
+			s.Library.Roots = append(s.Library.Roots, scenario.LibraryRoot{ContentType: "movie", Folder: "movies-b"})
+		}, pause.Option())
+		work := a.grab()
+		original := a.fileAt(a.cells(work)["2160p HDR"])
+		a.await(work, "the adjustment runs", func(rows []adjustRow) bool {
+			adj, ok := of(rows, "adjust", "2160p HDR")
+			return ok && adj.Stage == "running"
+		})
+		batch, to := a.move(work, "movies-b")
+		pause.Reached(t)
+		conv.Release(heat)
+		a.await(work, "the adjustment lands", func(rows []adjustRow) bool {
+			_, ok := of(rows, "adjust", "2160p HDR")
+			return !ok
+		})
+		pause.Resume()
+		var unit moves.View
+		simtest.Eventually(t, "the Move ends", func() bool {
+			_, units, err := a.w.Node("home").Half().Moves.Get(t.Context(), batch, -1, 10)
+			if err != nil || len(units) != 1 {
+				return false
+			}
+			unit = units[0]
+			return unit.Phase == moves.PhaseDone || unit.Phase == moves.PhaseFailed
+		})
+		if unit.Phase != moves.PhaseDone {
+			t.Fatalf("the Move ended %s %+v, want done", unit.Phase, unit.Failure)
+		}
+		a.await(work, "every Conversion done", func(rows []adjustRow) bool { return len(rows) == 0 })
+		cells := a.cells(work)
+		adjusted := a.fileAt(cells["2160p HDR"])
+		var moved, made int
+		a.query(`SELECT count(*) FROM files_file WHERE id = ? AND root_id = ?`, []any{adjusted, to}, &moved)
+		a.query(`SELECT count(*) FROM files_file WHERE derived_from_file_id = ? AND path = ?`, []any{adjusted, cells["720p mobile"]}, &made)
+		if adjusted == original || moved != 1 || made != 1 {
+			t.Errorf("cells = %v with the 2160p HDR file in movies-b %d times and %d 720p mobile files made from it, want the adjusted file, 1 and 1", cells, moved, made)
+		}
+	})
+}
+
+// move starts work's Move to the root in folder, answering its batch and
+// the root.
+func (a adjustWorld) move(work, folder string) (batch moves.BatchID, to roots.ID) {
+	a.t.Helper()
+	to = roots.ID{UUID: a.uuid(a.root(folder).ID)}
+	m := a.w.Node("home").Half().Moves
+	plan, err := m.Preview(a.t.Context(), moves.Ask{Origin: moves.OriginWork, Works: []moves.WorkTo{{Work: works.WorkID{UUID: a.uuid(work)}, To: to}}})
+	if err != nil || plan.Movable() != 1 {
+		a.t.Fatalf("the preview is %+v (%v), want Heat moving", plan.Units, err)
+	}
+	started, err := m.Start(a.t.Context(), identity.Admin{}, plan.Token, 1)
+	if err != nil {
+		a.t.Fatal(err)
+	}
+	return started.Batch, to
+}
+
+func (a adjustWorld) uuid(s string) storage.UUID {
+	a.t.Helper()
+	id, err := storage.ParseUUID(s)
+	if err != nil {
+		a.t.Fatal(err)
+	}
+	return id
+}
+
+// root is the root in folder.
+func (a adjustWorld) root(folder string) simtest.RootRow {
+	a.t.Helper()
+	for _, r := range simtest.Decode[struct {
+		Roots []simtest.RootRow `json:"roots"`
+	}](a.t, "listRoots", a.w.API().Admin("home", http.MethodGet, "/api/v1/roots", "")).Roots {
+		if path.Base(filepath.ToSlash(r.Path)) == folder {
+			return r
+		}
+	}
+	a.t.Fatalf("no root in %s", folder)
+	return simtest.RootRow{}
 }
