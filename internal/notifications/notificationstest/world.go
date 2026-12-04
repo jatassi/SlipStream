@@ -368,7 +368,7 @@ func (w *World) IdleMembers(n int) {
 		for _, member := range members {
 			err := db.New(tx).InsertConnection(ctx, db.InsertConnectionParams{
 				ID: db.ConnectionID{UUID: storage.NewUUID()}, Name: "Idle", Provider: "discord", IsOn: true,
-				Events: "[0]", Settings: "{}", OwnerID: &member,
+				Events: "[0]", Settings: "{}", OwnerID: &member, OnAt: storage.FromTime(time.Now()), CreatedAt: storage.FromTime(time.Now()),
 			})
 			if err != nil {
 				return err
