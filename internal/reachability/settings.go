@@ -206,7 +206,9 @@ func (p nodePanel) Fields(ctx context.Context) ([]setting.Field, error) {
 	if row.LinkFamily != LinkFamily.Default {
 		family = &row.LinkFamily
 	}
-	return []setting.Field{MapPorts.Field(mapPorts), StableIPv6.Field(pin), LinkFamily.Field(family)}, nil
+	mapField := MapPorts.Field(mapPorts)
+	mapField.Description = "SlipStream requests the ports each direct route needs from the router, over IPv4 and IPv6, and closes them when no route needs them."
+	return []setting.Field{mapField, StableIPv6.Field(pin), LinkFamily.Field(family)}, nil
 }
 
 func (p nodePanel) Apply(ctx context.Context, patch setting.Patch) error {
