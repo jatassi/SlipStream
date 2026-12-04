@@ -31,6 +31,8 @@ type Letter struct {
 type Mailbox struct {
 	mu      sync.Mutex
 	letters []Letter
+	open    int
+	most    int
 }
 
 // ServeMail starts a mail server on the World's network and sets the email
@@ -60,7 +62,20 @@ func (m *Mailbox) Letters() []Letter {
 	return slices.Clone(m.letters)
 }
 
-func (m *Mailbox) NewSession(*gosmtp.Conn) (gosmtp.Session, error) { return &letter{box: m}, nil }
+// Sessions is the most SMTP sessions the server has had open at once.
+func (m *Mailbox) Sessions() int {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.most
+}
+
+func (m *Mailbox) NewSession(*gosmtp.Conn) (gosmtp.Session, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.open++
+	m.most = max(m.most, m.open)
+	return &letter{box: m}, nil
+}
 
 type letter struct {
 	box *Mailbox
@@ -69,7 +84,13 @@ type letter struct {
 
 func (*letter) Mail(string, *gosmtp.MailOptions) error { return nil }
 func (*letter) Reset()                                 {}
-func (*letter) Logout() error                          { return nil }
+
+func (l *letter) Logout() error {
+	l.box.mu.Lock()
+	defer l.box.mu.Unlock()
+	l.box.open--
+	return nil
+}
 
 func (l *letter) Rcpt(to string, _ *gosmtp.RcptOptions) error {
 	l.to = append(l.to, to)
