@@ -85,3 +85,9 @@ DELETE FROM conversions_backfill WHERE id IN (
         AND NOT EXISTS (SELECT 1 FROM conversions_conversion WHERE conversions_conversion.backfill_id = conversions_backfill.id)
     LIMIT @n
 );
+
+-- name: ListCopyingSeed :many
+SELECT id FROM conversions_conversion WHERE node_id = ? AND grab_id = ? AND action = 'adjust' AND stage = 'copying' ORDER BY id;
+
+-- name: ListOpenAdjustsOfGrab :many
+SELECT id FROM conversions_conversion WHERE grab_id = ? AND action = 'adjust' AND finished_at IS NULL ORDER BY id;

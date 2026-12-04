@@ -33,6 +33,7 @@ type move struct {
 	failedOn []string
 	src      *files.Located
 	aimed    aim
+	read     *reading
 }
 
 // advance moves Conversion id by ev along the stage table, in tx. An
@@ -117,6 +118,26 @@ func (m *move) source(ctx context.Context) (files.Located, error) {
 		m.src = &l
 	}
 	return *m.src, nil
+}
+
+// reading is what the Conversion reads, read once per move.
+func (m *move) reading(ctx context.Context) (reading, error) {
+	if m.read == nil {
+		src, err := m.source(ctx)
+		if err != nil {
+			return reading{}, err
+		}
+		a, err := m.aim(ctx)
+		if err != nil {
+			return reading{}, err
+		}
+		rd, err := m.c.readingOf(ctx, m.tx, m.row, src, a)
+		if err != nil {
+			return reading{}, err
+		}
+		m.read = &rd
+	}
+	return *m.read, nil
 }
 
 // aim is what the Conversion makes, read once per move.

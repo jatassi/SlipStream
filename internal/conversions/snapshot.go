@@ -175,7 +175,11 @@ func (c *Conversions) jobOf(ctx context.Context, r storage.Reader[storage.Librar
 	}
 	j.Target, j.RunOn = a.target().ID.UUID, a.runOn()
 	j.Key = a.key(src)
-	j.Source, j.SourceNode, j.SourceBytes = src.ID.UUID, src.Node, src.Size
+	rd, err := c.readingOf(ctx, r, row, src, a)
+	if err != nil {
+		return plan.Job{}, err
+	}
+	j.Source, j.SourceNode, j.SourceBytes = src.ID.UUID, rd.node(), rd.size()
 	j.OutBytes, j.Length, j.OutPixels = a.outBytes(src), src.Media.Duration, a.outPixels(src)
 	j.WorkBytes, j.Rate = a.workBytes(src), a.rate(c.adjustRate(s, cmp.Or(row.Node, &src.Node)))
 	j.Root, j.RootNode = src.Root.UUID, src.Node

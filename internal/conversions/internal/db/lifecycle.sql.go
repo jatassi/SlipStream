@@ -262,6 +262,65 @@ func (q *Queries) ListAttempts(ctx context.Context, conversionID ConversionID) (
 	return items, nil
 }
 
+const listCopyingSeed = `-- name: ListCopyingSeed :many
+SELECT id FROM conversions_conversion WHERE node_id = ? AND grab_id = ? AND action = 'adjust' AND stage = 'copying' ORDER BY id
+`
+
+type ListCopyingSeedParams struct {
+	NodeID role.NodeID
+	GrabID storage.UUID
+}
+
+func (q *Queries) ListCopyingSeed(ctx context.Context, arg ListCopyingSeedParams) ([]ConversionID, error) {
+	rows, err := q.db.QueryContext(ctx, listCopyingSeed, arg.NodeID, arg.GrabID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ConversionID
+	for rows.Next() {
+		var id ConversionID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listOpenAdjustsOfGrab = `-- name: ListOpenAdjustsOfGrab :many
+SELECT id FROM conversions_conversion WHERE grab_id = ? AND action = 'adjust' AND finished_at IS NULL ORDER BY id
+`
+
+func (q *Queries) ListOpenAdjustsOfGrab(ctx context.Context, grabID storage.UUID) ([]ConversionID, error) {
+	rows, err := q.db.QueryContext(ctx, listOpenAdjustsOfGrab, grabID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ConversionID
+	for rows.Next() {
+		var id ConversionID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listPinnedTo = `-- name: ListPinnedTo :many
 SELECT id FROM conversions_conversion WHERE pin_node_id = ? AND stage = 'queued' ORDER BY id
 `

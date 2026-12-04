@@ -47,6 +47,9 @@ type aim interface {
 	replaces() bool
 	// unfit is why no Node can run it from src, nil when one can.
 	unfit(src files.Located) *encode.Unfit
+	// fromSeed is that it reads src's seeding original while its Grab's
+	// download is held.
+	fromSeed(src files.Located) bool
 	// fix fixes what the row runs with, at Placed.
 	fix(ctx context.Context, m *move) error
 	job(src files.Located, j *cv1.Job)
@@ -121,6 +124,7 @@ func (making) workBytes(files.Located) int64    { return 0 }
 func (making) rate(float64) float64             { return 0 }
 func (making) replaces() bool                   { return false }
 func (making) fix(context.Context, *move) error { return nil }
+func (making) fromSeed(files.Located) bool       { return false }
 
 func (a making) key(src files.Located) encode.Key {
 	return encode.Key{Shape: a.c.Settings.Shape(), Class: encode.ClassOf(src.Media)}
@@ -211,6 +215,10 @@ func (adjusting) replaces() bool                  { return true }
 func (adjusting) unfit(files.Located) *encode.Unfit {
 	return nil
 }
+
+// fromSeed is that src is itself an adjusted file, so its download holds
+// the tracks an adjustment dropped.
+func (adjusting) fromSeed(src files.Located) bool { return src.Steps != nil }
 
 func (a adjusting) source(src files.Located) encode.Source {
 	return encode.SourceOf(src.Media, src.Size)
