@@ -74,7 +74,7 @@ func (r *Reachability) RoutesThrough(node role.NodeID) []string {
 
 func relayedOf(row db.ReachabilityExposure) judge.Exposure {
 	k, _ := ParseKind(row.Kind)
-	e := judge.Exposure{ID: row.ID, Kind: k, Server: row.ServerID, Relayed: row.Relayed == 1}
+	e := judge.Exposure{ID: row.ID, Kind: k, Server: row.ServerID, Relayed: row.Relayed == 1, IPv6Enough: row.Ipv6Enough == 1}
 	if row.Public != nil {
 		e.Public, _ = url.Parse(*row.Public)
 	}
