@@ -13,8 +13,8 @@ import (
 	"time"
 
 	"github.com/jatassi/slipstream/fakes/fake/faketest"
-	faketrash "github.com/jatassi/slipstream/fakes/trash"
 	"github.com/jatassi/slipstream/fakes/scenario"
+	faketrash "github.com/jatassi/slipstream/fakes/trash"
 	"github.com/jatassi/slipstream/internal/node/endpoint"
 	"github.com/jatassi/slipstream/internal/trash"
 )
@@ -39,7 +39,7 @@ func (c *rawCounter) RoundTrip(r *http.Request) (*http.Response, error) {
 		c.got = append(c.got, file)
 		c.mu.Unlock()
 	}
-	return c.next.RoundTrip(r)
+	return c.next.RoundTrip(r) //nolint:wrapcheck // a RoundTripper hands its transport's error on unchanged
 }
 
 func (c *rawCounter) take() []string {

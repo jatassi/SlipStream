@@ -19,7 +19,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"maps"
 	"net/http"
 	"path"
 	"slices"
@@ -339,25 +338,35 @@ func (s *server) raw(w http.ResponseWriter, r *http.Request) {
 	_, _ = w.Write(body)
 }
 
-// treeEntries are a recursive tree's entries: each folder above a file,
-// then each file, sorted by path as git sorts them.
-func treeEntries(snap snapshot, blobs map[string][]byte, r *http.Request) []map[string]any {
+// treeEntry is one entry of a tree. A folder has no size.
+type treeEntry struct {
+	Path string `json:"path"`
+	Mode string `json:"mode"`
+	Type string `json:"type"`
+	SHA  string `json:"sha"`
+	Size *int   `json:"size,omitempty"`
+	URL  string `json:"url"`
+}
+
+// treeEntries are a recursive tree's entries: each folder above a file
+// and each file, sorted by path as git sorts them.
+func treeEntries(snap snapshot, blobs map[string][]byte, r *http.Request) []treeEntry {
 	dirs := map[string]bool{}
 	for file := range snap.Paths {
 		for d := path.Dir(file); d != "."; d = path.Dir(d) {
 			dirs[d] = true
 		}
 	}
-	var out []map[string]any
-	for _, p := range slices.Sorted(maps.Keys(dirs)) {
-		sha := fakeSHA("tree " + snap.Commit + " " + p)
-		out = append(out, map[string]any{"path": p, "mode": "040000", "type": "tree", "sha": sha, "url": apiURL(r, "/git/trees/"+sha)})
+	var out []treeEntry
+	for d := range dirs {
+		sha := fakeSHA("tree " + snap.Commit + " " + d)
+		out = append(out, treeEntry{Path: d, Mode: "040000", Type: "tree", SHA: sha, URL: apiURL(r, "/git/trees/"+sha)})
 	}
-	for _, p := range slices.Sorted(maps.Keys(snap.Paths)) {
-		sha := snap.Paths[p]
-		out = append(out, map[string]any{"path": p, "mode": "100644", "type": "blob", "sha": sha, "size": len(blobs[sha]), "url": apiURL(r, "/git/blobs/"+sha)})
+	for p, sha := range snap.Paths {
+		size := len(blobs[sha])
+		out = append(out, treeEntry{Path: p, Mode: "100644", Type: "blob", SHA: sha, Size: &size, URL: apiURL(r, "/git/blobs/"+sha)})
 	}
-	slices.SortFunc(out, func(a, b map[string]any) int { return strings.Compare(a["path"].(string), b["path"].(string)) })
+	slices.SortFunc(out, func(a, b treeEntry) int { return strings.Compare(a.Path, b.Path) })
 	return out
 }
 

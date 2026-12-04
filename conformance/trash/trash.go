@@ -42,20 +42,20 @@ func Run(t *testing.T, tgt Target) {
 	t.Helper()
 	var bodies []shape.Body
 	e := tgt.Endpoints
-	res, body := get(t, tgt.Client, e.API.JoinPath("commits", e.Ref).String(), "application/vnd.github.sha", "")
-	commit, etag := strings.TrimSpace(string(body)), res.Header.Get("ETag")
-	if res.StatusCode != http.StatusOK || len(commit) != 40 || etag == "" {
-		t.Fatalf("commits/%s = %d %q with ETag %q, want 200, a sha and an ETag", e.Ref, res.StatusCode, commit, etag)
+	a := get(t, tgt.Client, e.API.JoinPath("commits", e.Ref).String(), "application/vnd.github.sha", "")
+	commit, etag := strings.TrimSpace(string(a.body)), a.etag
+	if a.status != http.StatusOK || len(commit) != 40 || etag == "" {
+		t.Fatalf("commits/%s = %d %q with ETag %q, want 200, a sha and an ETag", e.Ref, a.status, commit, etag)
 	}
-	if res, _ := get(t, tgt.Client, e.API.JoinPath("commits", e.Ref).String(), "application/vnd.github.sha", etag); res.StatusCode != http.StatusNotModified {
-		t.Errorf("commits/%s with If-None-Match %s = %d, want 304", e.Ref, etag, res.StatusCode)
+	if again := get(t, tgt.Client, e.API.JoinPath("commits", e.Ref).String(), "application/vnd.github.sha", etag); again.status != http.StatusNotModified {
+		t.Errorf("commits/%s with If-None-Match %s = %d, want 304", e.Ref, etag, again.status)
 	}
 
-	res, body = get(t, tgt.Client, e.API.JoinPath("commits", commit).String(), "application/vnd.github+json", "")
-	if res.StatusCode != http.StatusOK {
-		t.Fatalf("commits/%s = %d", commit, res.StatusCode)
+	a = get(t, tgt.Client, e.API.JoinPath("commits", commit).String(), "application/vnd.github+json", "")
+	if a.status != http.StatusOK {
+		t.Fatalf("commits/%s = %d", commit, a.status)
 	}
-	bodies = append(bodies, shape.Body{Key: "commit 200", JSON: body})
+	bodies = append(bodies, shape.Body{Key: "commit 200", JSON: a.body})
 	var c struct {
 		Commit struct {
 			Committer struct {
@@ -66,22 +66,22 @@ func Run(t *testing.T, tgt Target) {
 			} `json:"tree"`
 		} `json:"commit"`
 	}
-	if err := json.Unmarshal(body, &c); err != nil || c.Commit.Committer.Date.IsZero() || len(c.Commit.Tree.SHA) != 40 {
-		t.Fatalf("commits/%s names no committer date or tree (%v): %s", commit, err, body)
+	if err := json.Unmarshal(a.body, &c); err != nil || c.Commit.Committer.Date.IsZero() || len(c.Commit.Tree.SHA) != 40 {
+		t.Fatalf("commits/%s names no committer date or tree (%v): %s", commit, err, a.body)
 	}
 
-	res, body = get(t, tgt.Client, e.API.JoinPath("git", "trees", c.Commit.Tree.SHA).String()+"?recursive=1", "application/vnd.github+json", "")
-	if res.StatusCode != http.StatusOK {
-		t.Fatalf("git/trees/%s = %d", c.Commit.Tree.SHA, res.StatusCode)
+	a = get(t, tgt.Client, e.API.JoinPath("git", "trees", c.Commit.Tree.SHA).String()+"?recursive=1", "application/vnd.github+json", "")
+	if a.status != http.StatusOK {
+		t.Fatalf("git/trees/%s = %d", c.Commit.Tree.SHA, a.status)
 	}
-	bodies = append(bodies, shape.Body{Key: "tree 200", JSON: body})
+	bodies = append(bodies, shape.Body{Key: "tree 200", JSON: a.body})
 	var tree struct {
 		Tree []struct {
 			Path, Type, SHA string
 		} `json:"tree"`
 		Truncated bool `json:"truncated"`
 	}
-	if err := json.Unmarshal(body, &tree); err != nil || tree.Truncated {
+	if err := json.Unmarshal(a.body, &tree); err != nil || tree.Truncated {
 		t.Fatalf("git/trees/%s is truncated or unreadable (%v)", c.Commit.Tree.SHA, err)
 	}
 	var metaSHA string
@@ -94,20 +94,27 @@ func Run(t *testing.T, tgt Target) {
 		t.Fatalf("git/trees/%s lists no metadata.json blob among %d entries", c.Commit.Tree.SHA, len(tree.Tree))
 	}
 
-	res, body = get(t, tgt.Client, e.Raw.JoinPath(commit, "metadata.json").String(), "", "")
-	if res.StatusCode != http.StatusOK || trash.BlobSHA(body) != metaSHA {
-		t.Fatalf("raw metadata.json = %d hashing to %s, want 200 and %s", res.StatusCode, trash.BlobSHA(body), metaSHA)
+	a = get(t, tgt.Client, e.Raw.JoinPath(commit, "metadata.json").String(), "", "")
+	if a.status != http.StatusOK || trash.BlobSHA(a.body) != metaSHA {
+		t.Fatalf("raw metadata.json = %d hashing to %s, want 200 and %s", a.status, trash.BlobSHA(a.body), metaSHA)
 	}
 	var meta struct {
 		Paths map[string]map[string][]string `json:"json_paths"`
 	}
-	if err := json.Unmarshal(body, &meta); err != nil || len(meta.Paths["radarr"]["custom_formats"]) == 0 || len(meta.Paths["sonarr"]["custom_formats"]) == 0 {
+	if err := json.Unmarshal(a.body, &meta); err != nil || len(meta.Paths["radarr"]["custom_formats"]) == 0 || len(meta.Paths["sonarr"]["custom_formats"]) == 0 {
 		t.Errorf("metadata.json lists no Radarr or Sonarr Custom Formats (%v)", err)
 	}
 	shape.Verify(t, bodies, shapeJSON, tgt.Record)
 }
 
-func get(t *testing.T, c *http.Client, u, accept, etag string) (*http.Response, []byte) {
+// answer is what get read: the status, the ETag and the body.
+type answer struct {
+	status int
+	etag   string
+	body   []byte
+}
+
+func get(t *testing.T, c *http.Client, u, accept, etag string) answer {
 	t.Helper()
 	req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, u, http.NoBody)
 	if err != nil {
@@ -128,5 +135,5 @@ func get(t *testing.T, c *http.Client, u, accept, etag string) (*http.Response, 
 	if err != nil {
 		t.Fatalf("read %s: %v", u, err)
 	}
-	return res, body
+	return answer{status: res.StatusCode, etag: res.Header.Get("ETag"), body: body}
 }
