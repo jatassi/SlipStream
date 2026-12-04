@@ -45,7 +45,9 @@ type Sender struct {
 }
 
 // Run drives the record from its stage until a row says Restart or ctx
-// ends. Every Advance happens before the effect it licenses.
+// ends. Every Advance happens before the effect it licenses. Swapped,
+// Following or Cancel can move the record before Run reads it, and that
+// step already restarts the Node.
 func (s *Sender) Run(ctx context.Context) error {
 	ctx, stop := context.WithCancel(ctx)
 	defer stop()
@@ -60,7 +62,9 @@ func (s *Sender) Run(ctx context.Context) error {
 		return s.freeze(ctx)
 	case lifecycle.SendCommitted:
 		return s.committed(ctx)
-	case lifecycle.SendPausing, lifecycle.SendShipping, lifecycle.SendSteppingDown, lifecycle.SendAborted, lifecycle.SendAbandoned:
+	case lifecycle.SendSteppingDown, lifecycle.SendAborted, lifecycle.SendAbandoned:
+		return nil
+	case lifecycle.SendPausing, lifecycle.SendShipping:
 	}
 	return fmt.Errorf("a paused start with the sending side at stage %s", stage)
 }
