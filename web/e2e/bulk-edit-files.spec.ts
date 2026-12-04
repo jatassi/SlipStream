@@ -9,6 +9,7 @@ import {
   libraryRows,
   orchard,
   pick,
+  readToast,
   rootAt,
   saltRoad,
   toasts,
@@ -44,7 +45,7 @@ test("a Work with files stays in its library root unless moved, and Delete takes
   await expect(dialog.getByRole("button", { name: "Move it…" })).toBeVisible();
   const stays = `${orchard} has files, so it stays in its library root.`;
   await dialog.getByRole("button", { name: "Set library root" }).click();
-  await expect(toasts(page)).toContainText(`Set the library root of ${saltRoad}. ${stays}`);
+  await readToast(page, `Set the library root of ${saltRoad}. ${stays}`);
 
   await barAction(page, "Delete…");
   const deleting = page.getByRole("dialog", { name: `Delete ${orchard} and ${saltRoad}?` });
