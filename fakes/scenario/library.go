@@ -30,6 +30,9 @@ type Library struct {
 	Formats  []LibraryFormat  `yaml:"formats,omitempty"`
 	Targets  []LibraryTarget  `yaml:"targets,omitempty"`
 	Profiles []LibraryProfile `yaml:"profiles,omitempty"`
+	// Trash are TRaSH Guides quality profiles the world adds as Targets
+	// after the Profiles, with TRaSH Guides' picks and in no Profile.
+	Trash    []LibraryTrash   `yaml:"trash,omitempty"`
 	Indexers []LibraryIndexer `yaml:"indexers,omitempty"`
 	// Seeding is the seeding settings and the Seeding goals task's cadence
 	// the world sets, so a Scenario's windows and Health move in minutes.
@@ -222,6 +225,13 @@ type LibraryProfile struct {
 	Targets     []LibraryEntry `jsonschema:"required,uniqueItems=true"                yaml:"targets"`
 	Default     bool           `yaml:"default,omitempty"`
 	Cuts        []string       `jsonschema:"uniqueItems=true" yaml:"cuts,omitempty"`
+}
+
+// LibraryTrash is a TRaSH Guides quality profile of App, by trash_id,
+// added as a Target the way the TRaSH Guides section adds it.
+type LibraryTrash struct {
+	App            string `jsonschema:"required,enum=radarr,enum=sonarr" yaml:"app"`
+	QualityProfile string `jsonschema:"required,pattern=^[0-9a-f]{32}$" yaml:"quality_profile"`
 }
 
 // LibraryEntry is one of a Profile's Targets, written as its name alone

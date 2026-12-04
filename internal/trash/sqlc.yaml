@@ -1,0 +1,44 @@
+version: "2"
+sql:
+  - engine: sqlite
+    schema: schema
+    queries: queries
+    gen:
+      go:
+        package: db
+        out: internal/db
+        emit_pointers_for_null_types: true
+        overrides:
+          - column: "*.*_at"
+            go_type:
+              import: github.com/jatassi/slipstream/internal/storage
+              type: Time
+          - column: trash_state.id
+            go_type:
+              type: Singleton
+          - column: trash_settings.id
+            go_type:
+              type: Singleton
+          - column: trash_tracking.id
+            go_type:
+              type: TrackingID
+          - column: trash_review.tracking_id
+            go_type:
+              type: TrackingID
+          - column: trash_tracking.format_id
+            go_type:
+              import: github.com/jatassi/slipstream/internal/storage
+              type: UUID
+          - column: trash_tracking.target_id
+            go_type:
+              import: github.com/jatassi/slipstream/internal/storage
+              type: UUID
+          - column: trash_tracking.naming_type
+            go_type:
+              import: github.com/jatassi/slipstream/internal/works
+              type: TypeID
+              pointer: true
+          - column: "*.removed"
+            go_type: bool
+          - column: "*.conflict"
+            go_type: bool

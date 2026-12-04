@@ -525,7 +525,7 @@
       }
     },
     {
-      "files": ["src/routes/portal/**"],
+      "files": ["src/routes/portal/**", "src/portal/**"],
       "rules": {
         "no-restricted-imports": [
           "error",
@@ -590,7 +590,7 @@
                 "message": "MSW and mocks belong to tests"
               },
               {
-                "group": ["**/_app", "**/_app/**"],
+                "group": ["**/_app", "**/_app/**", "**/routes/_app", "**/routes/_app/**"],
                 "message": "the portal never imports Admin pages"
               }
             ]

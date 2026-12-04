@@ -7,7 +7,6 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
-	"sync/atomic"
 	"time"
 
 	"github.com/jatassi/slipstream/internal/backups"
@@ -62,9 +61,9 @@ type trial struct {
 	deadline time.Time
 	// clock closes once the clock's goroutine has returned.
 	clock chan struct{}
-	// timedOut is the clock firing first, after which the run never
-	// passes.
-	timedOut atomic.Bool
+	// err is what the clock's goroutine returned, set before clock
+	// closes: why the run never passes, or nil.
+	err error
 }
 
 var (
@@ -209,8 +208,11 @@ func (n *Node) trialOpened(ctx context.Context) error {
 	t := n.trial
 	limit := n.cfg.Timings.Updates.Trial
 	t.deadline = time.Now().Add(limit)
-	n.stack.Go("start-up check", func(ctx context.Context) error {
-		defer close(t.clock)
+	n.stack.Go("start-up check", func(ctx context.Context) (err error) {
+		defer func() {
+			t.err = err
+			close(t.clock)
+		}()
 		timer := time.NewTimer(limit)
 		defer timer.Stop()
 		select {
@@ -224,7 +226,6 @@ func (n *Node) trialOpened(ctx context.Context) error {
 			}
 		case <-timer.C:
 		}
-		t.timedOut.Store(true)
 		t.run.TimedOut = true
 		if err := n.env.Test.beforeUpdateStep(updates.UpdateStep{Stage: t.run.Stage, Move: -1}); err != nil {
 			return err
@@ -401,20 +402,22 @@ var workerFailure = map[lifecycle.RollbackReason]updates.Failure{
 }
 
 // endTrial stops a trial's clock before the Node says it is ready, so a
-// trial whose clock ran out exits without a ready line.
+// trial whose clock ran out exits without a ready line. A Node with no
+// half to pass the run leaves the clock running until it runs out.
 func (n *Node) endTrial() error {
-	h, t := n.half.Load(), n.trial
-	if h == nil || (h.updates == nil && h.follower == nil) || n.passing == nil || t == nil {
+	t := n.trial
+	if t == nil {
 		return nil
 	}
 	if time.Now().Before(t.deadline) {
+		h := n.half.Load()
+		if h == nil || (h.updates == nil && h.follower == nil) {
+			return nil
+		}
 		close(t.passed)
 	}
 	<-t.clock
-	if t.timedOut.Load() {
-		return n.checkpoint()
-	}
-	return nil
+	return t.err
 }
 
 // afterReady ends a trial that reached ready, or a pass a crash stopped:

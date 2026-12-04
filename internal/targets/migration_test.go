@@ -142,3 +142,54 @@ func TestTargetNamesTwinnedByCaseAreRenamedOnceAtStartUntilEachFoldsApart(t *tes
 		t.Fatal("the schema took a second Target folded as strasse")
 	}
 }
+
+func TestFormatNamesBecomeUniquePerAppAndKeepTheirScores(t *testing.T) {
+	ctx := t.Context()
+	open := opener(t, filepath.Join(t.TempDir(), storage.LibraryFile))
+	before := open(targets.Schema().Through(7))
+	format, target := storage.NewUUID(), storage.NewUUID()
+	err := before.Write(ctx, func(ctx context.Context, tx *storage.Tx[storage.Library]) error {
+		if _, err := tx.ExecContext(ctx, `INSERT INTO targets_format (id, name, name_folded, include_when_renaming, dialect, conditions, revision, created_at)
+			VALUES (?, 'HDR', 'hdr', 1, 'radarr', '[]', 3, 1)`, format); err != nil {
+			return err
+		}
+		if _, err := tx.ExecContext(ctx, `INSERT INTO targets_target (id, name, name_folded, created_at, cutoff_tier) VALUES (?, '1080p', '1080p', 1, 0)`, target); err != nil {
+			return err
+		}
+		_, err := tx.ExecContext(ctx, `INSERT INTO targets_format_score (target_id, format_id, score) VALUES (?, ?, 50)`, target, format)
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := before.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	lib := open(targets.Schema())
+	t.Cleanup(func() { _ = lib.Close() })
+	insert := func(dialect string) error {
+		return lib.Write(ctx, func(ctx context.Context, tx *storage.Tx[storage.Library]) error {
+			_, err := tx.ExecContext(ctx, `INSERT INTO targets_format (id, name, name_folded, include_when_renaming, dialect, conditions, revision, created_at)
+				VALUES (?, 'hdr', 'hdr', 0, ?, '[]', 1, 1)`, storage.NewUUID(), dialect)
+			return err
+		})
+	}
+	if err := insert("sonarr"); err != nil {
+		t.Fatalf("a Sonarr format named as a Radarr one = %v, want it held", err)
+	}
+	if err := insert("radarr"); err == nil {
+		t.Fatal("the schema took a second Radarr format folded as hdr")
+	}
+	err = lib.Read(ctx, func(ctx context.Context, r storage.Reader[storage.Library]) error {
+		var score, revision int
+		err := r.QueryRowContext(ctx, `SELECT s.score, f.revision FROM targets_format_score s JOIN targets_format f ON f.id = s.format_id`).Scan(&score, &revision)
+		if err != nil || score != 50 || revision != 3 {
+			t.Errorf("after the migration the format has revision %d and its score is %d (%v), want 3 and 50", revision, score, err)
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+}

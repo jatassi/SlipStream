@@ -14,6 +14,7 @@ import (
 
 	"github.com/jatassi/slipstream/internal/contenttype"
 	"github.com/jatassi/slipstream/internal/contenttypes/movie/internal/db"
+	"github.com/jatassi/slipstream/internal/formats"
 	"github.com/jatassi/slipstream/internal/indexers"
 	"github.com/jatassi/slipstream/internal/metadata"
 	"github.com/jatassi/slipstream/internal/metadata/artwork"
@@ -38,7 +39,7 @@ var Def = contenttype.Define("movie", schemaFiles, DefaultEndpoints, contenttype
 	Library: func(d contenttype.LibraryDeps, e Endpoints) contenttype.Library {
 		return &Movie{region: d.Region, web: e}
 	},
-})
+}).ReadingTRaSH(formats.Radarr)
 
 var Description = works.Description{
 	Name:   "Movies",
@@ -83,7 +84,7 @@ func in(places ...works.Place) []works.Place { return places }
 // textFields are rec's text fields that hold a value.
 func textFields(rec record) []works.FieldValue {
 	values := map[string]string{
-		"english_title": rec.TitleEnglish, "original_title": rec.OriginalTitle, "original_language": rec.OriginalLanguage,
+		"english_title": rec.TitleEnglish, "original_title": rec.OriginalTitle, "original_language": languageName(rec.OriginalLanguage),
 		"status": statusWords[rec.Status], "overview": rec.Overview, "tagline": rec.Tagline,
 	}
 	if rec.IMDbID != nil {

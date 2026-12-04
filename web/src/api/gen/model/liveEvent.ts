@@ -5,6 +5,7 @@ import type { LiveEventConversionsLive } from "./liveEventConversionsLive.ts";
 import type { LiveEventDownloadClientsChanged } from "./liveEventDownloadClientsChanged.ts";
 import type { LiveEventFilesChanged } from "./liveEventFilesChanged.ts";
 import type { LiveEventFilesMoved } from "./liveEventFilesMoved.ts";
+import type { LiveEventFilesReadyChanged } from "./liveEventFilesReadyChanged.ts";
 import type { LiveEventFirstrunChanged } from "./liveEventFirstrunChanged.ts";
 import type { LiveEventGrabsBlocklistChanged } from "./liveEventGrabsBlocklistChanged.ts";
 import type { LiveEventGrabsChanged } from "./liveEventGrabsChanged.ts";
@@ -62,6 +63,7 @@ import type { LiveEventTorrentsLive } from "./liveEventTorrentsLive.ts";
 import type { LiveEventTrackersChanged } from "./liveEventTrackersChanged.ts";
 import type { LiveEventTrackersSeedingChanged } from "./liveEventTrackersSeedingChanged.ts";
 import type { LiveEventTransfersChanged } from "./liveEventTransfersChanged.ts";
+import type { LiveEventTrashChanged } from "./liveEventTrashChanged.ts";
 import type { LiveEventUpdatesChanged } from "./liveEventUpdatesChanged.ts";
 import type { LiveEventVolumesChanged } from "./liveEventVolumesChanged.ts";
 import type { LiveEventWorksChanged } from "./liveEventWorksChanged.ts";
@@ -77,6 +79,7 @@ export type LiveEvent =
   | LiveEventDownloadClientsChanged
   | LiveEventFilesChanged
   | LiveEventFilesMoved
+  | LiveEventFilesReadyChanged
   | LiveEventFirstrunChanged
   | LiveEventGrabsBlocklistChanged
   | LiveEventGrabsChanged
@@ -134,6 +137,7 @@ export type LiveEvent =
   | LiveEventTrackersChanged
   | LiveEventTrackersSeedingChanged
   | LiveEventTransfersChanged
+  | LiveEventTrashChanged
   | LiveEventUpdatesChanged
   | LiveEventVolumesChanged
   | LiveEventWorksChanged

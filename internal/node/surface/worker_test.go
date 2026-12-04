@@ -52,6 +52,7 @@ import (
 	"github.com/jatassi/slipstream/internal/tasks"
 	"github.com/jatassi/slipstream/internal/trackers"
 	"github.com/jatassi/slipstream/internal/transfers"
+	"github.com/jatassi/slipstream/internal/trash"
 	"github.com/jatassi/slipstream/internal/updates"
 	"github.com/jatassi/slipstream/internal/works"
 )
@@ -65,6 +66,10 @@ func (worker) Mail() (*mail.Mail, bool)                    { return nil, false }
 
 func (worker) ClaimController(context.Context, func(*identity.Service) error) error {
 	panic("a Worker's closed gate admitted claimController")
+}
+
+func (worker) Image(context.Context, artwork.Ref, artwork.Size) (artwork.Image, error) {
+	panic("a Worker holds no Signup link, so no poster reaches its artwork")
 }
 
 func (worker) Nodes() (*nodes.Service, bool) { return nil, false }
@@ -105,6 +110,8 @@ func (worker) Roots() (*roots.Roots, bool) { return nil, false }
 func (worker) Files() (*files.Files, bool) { return nil, false }
 
 func (worker) Naming() (*naming.Naming, bool) { return nil, false }
+
+func (worker) Trash() (*trash.Trash, bool) { return nil, false }
 
 func (worker) Imports() (*imports.Imports, bool) { return nil, false }
 

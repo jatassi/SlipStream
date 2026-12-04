@@ -19,7 +19,10 @@ func getMyRequestsStatus(n Owner) func(context.Context, identity.Account, *struc
 		if err != nil {
 			return nil, answer(err)
 		}
-		out := memberStatus{Open: st.Open, AutoApprove: st.AutoApprove, Zone: zoneName(st.Zone), Types: make([]memberTypeUse, len(st.Types))}
+		out := memberStatus{
+			Open: st.Open, AutoApprove: st.AutoApprove, Zone: zoneName(st.Zone), Types: make([]memberTypeUse, len(st.Types)),
+			EmailWhenReady: st.EmailWhenReady, MailSetUp: st.MailSetUp,
+		}
 		for i, t := range st.Types {
 			out.Types[i] = memberTypeUse{
 				ContentType: string(t.Type), Noun: noun{One: t.Noun.One, Many: t.Noun.Many},
@@ -27,6 +30,15 @@ func getMyRequestsStatus(n Owner) func(context.Context, identity.Account, *struc
 			}
 		}
 		return &statusOutput{Body: out}, nil
+	}
+}
+
+func setMyRequestEmails(n Owner) func(context.Context, identity.Account, *emailsInput) (*struct{}, error) {
+	return func(ctx context.Context, by identity.Account, in *emailsInput) (*struct{}, error) {
+		if err := owned(n).SetEmails(ctx, by, in.Body.On); err != nil {
+			return nil, answer(err)
+		}
+		return &struct{}{}, nil
 	}
 }
 
@@ -119,9 +131,29 @@ func following(n Owner, on bool) func(context.Context, identity.Account, *idInpu
 }
 
 func memberRequestOf(m artwork.Minter, s requests.Seen) memberRequest {
-	out := memberRequest{Request: requestOf(m, s.Row), Mine: s.Mine, Following: s.Following}
+	out := memberRequest{Request: requestOf(m, s.Row), Mine: s.Mine, Following: s.Following, FollowedBy: s.FollowedBy}
 	if s.Requester != nil {
 		out.Requester = &s.Requester.Name
+	}
+	if s.Mine {
+		out.Approval = approvalWord(s.Approval)
+	}
+	if s.Decision == requests.Denied && s.DecidedBy != nil {
+		out.DeniedBy = &s.DecidedBy.Name
+	}
+	return out
+}
+
+func picksWire(p requests.Picks) picks {
+	out := picks{Levels: make([]pick, len(p.Levels)), Items: make([]itemPick, len(p.Items))}
+	for i, l := range p.Levels {
+		out.Levels[i] = pick{Key: string(l.Key), Label: l.Label}
+	}
+	for i, it := range p.Items {
+		out.Items[i] = itemPick{Key: string(it.Key), Label: it.Label}
+		if it.In != nil {
+			out.Items[i].In = api.Some(pick{Key: string(it.In.Key), Label: it.In.Label})
+		}
 	}
 	return out
 }

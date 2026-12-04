@@ -32,24 +32,25 @@ async function recordTransitions(page: Page) {
 const transitionTypes = (page: Page) => page.evaluate(() => window.transitionTypes);
 const contentAnimations = (page: Page) => page.evaluate(() => window.contentAnimations);
 
-test("a forward navigation starts one push transition and Back one pop", async ({
+test("a sidebar link pushes and Back pops, while a phone tab switch cuts", async ({
   adminPage: page,
 }) => {
   await recordTransitions(page);
   await page.reload();
+  const forward = isPhone(page) ? [] : [["push"]];
 
   await navigate(page, "Activity");
   await expect(page.getByRole("heading", { name: "Activity" })).toBeVisible();
-  expect(await transitionTypes(page)).toEqual([["push"]]);
+  expect(await transitionTypes(page)).toEqual(forward);
   // Back during the push would skip it, so the push's animation never reports.
   await page.evaluate(() => document.activeViewTransition?.finished);
 
   await page.goBack();
   await expect(page.getByRole("heading", { name: "Home", level: 1 })).toBeVisible();
-  expect(await transitionTypes(page)).toEqual([["push"], ["pop"]]);
+  expect(await transitionTypes(page)).toEqual([...forward, ["pop"]]);
   await expect
     .poll(() => contentAnimations(page))
-    .toEqual(isPhone(page) ? ["push-in", "pop-in"] : ["content-fade-in", "content-fade-in"]);
+    .toEqual(isPhone(page) ? ["pop-in"] : ["content-fade-in", "content-fade-in"]);
 });
 
 test(

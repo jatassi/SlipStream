@@ -985,6 +985,10 @@
             "retry_max": {
               "type": "string",
               "pattern": "^[-+]?(0|(([0-9]+(\\.[0-9]*)?|\\.[0-9]+)(ns|us|µs|μs|ms|s|m|h))+)$"
+            },
+            "ready_coalesce": {
+              "type": "string",
+              "pattern": "^[-+]?(0|(([0-9]+(\\.[0-9]*)?|\\.[0-9]+)(ns|us|µs|μs|ms|s|m|h))+)$"
             }
           },
           "additionalProperties": false,
@@ -1908,6 +1912,10 @@
             "settle": {
               "type": "string",
               "pattern": "^[-+]?(0|(([0-9]+(\\.[0-9]*)?|\\.[0-9]+)(ns|us|µs|μs|ms|s|m|h))+)$"
+            },
+            "suggest_cache": {
+              "type": "string",
+              "pattern": "^[-+]?(0|(([0-9]+(\\.[0-9]*)?|\\.[0-9]+)(ns|us|µs|μs|ms|s|m|h))+)$"
             }
           },
           "additionalProperties": false,
@@ -1937,6 +1945,16 @@
               "type": "integer"
             },
             "ask_again": {
+              "type": "string",
+              "pattern": "^[-+]?(0|(([0-9]+(\\.[0-9]*)?|\\.[0-9]+)(ns|us|µs|μs|ms|s|m|h))+)$"
+            }
+          },
+          "additionalProperties": false,
+          "type": "object"
+        },
+        "trash": {
+          "properties": {
+            "request": {
               "type": "string",
               "pattern": "^[-+]?(0|(([0-9]+(\\.[0-9]*)?|\\.[0-9]+)(ns|us|µs|μs|ms|s|m|h))+)$"
             }
@@ -3829,6 +3847,30 @@
           },
           "type": "array"
         },
+        "trash": {
+          "items": {
+            "properties": {
+              "app": {
+                "type": "string",
+                "enum": [
+                  "radarr",
+                  "sonarr"
+                ]
+              },
+              "quality_profile": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{32}$"
+              }
+            },
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+              "app",
+              "quality_profile"
+            ]
+          },
+          "type": "array"
+        },
         "indexers": {
           "items": {
             "properties": {
@@ -4559,6 +4601,22 @@
       },
       "additionalProperties": false,
       "type": "object"
+    },
+    "trash": {
+      "properties": {
+        "snapshot": {
+          "type": "string",
+          "enum": [
+            "a",
+            "b"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "snapshot"
+      ]
     }
   },
   "additionalProperties": false,

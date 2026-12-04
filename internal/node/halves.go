@@ -108,6 +108,7 @@ import (
 	"github.com/jatassi/slipstream/internal/trackers"
 	"github.com/jatassi/slipstream/internal/transfers"
 	"github.com/jatassi/slipstream/internal/transfers/source"
+	"github.com/jatassi/slipstream/internal/trash"
 	"github.com/jatassi/slipstream/internal/updates"
 	"github.com/jatassi/slipstream/internal/works"
 	"golang.org/x/sync/errgroup"
@@ -151,10 +152,12 @@ type half struct {
 	roots    *roots.Roots
 	files    *files.Files
 	naming   *naming.Naming
-	library  *library.Library
-	imports  *imports.Imports
-	grabs    *grabs.Grabs
-	clients  *downloadclients.Clients
+	// trash is what came from TRaSH Guides, on a Controller.
+	trash   *trash.Trash
+	library *library.Library
+	imports *imports.Imports
+	grabs   *grabs.Grabs
+	clients *downloadclients.Clients
 	// reconciling is Reconciling after a restore, on a Controller.
 	reconciling *reconciling.Service
 	// mediaServers is the Media Servers' operations, on a Controller.
@@ -766,6 +769,7 @@ func (n *Node) startController(ctx context.Context) error {
 		Library: lib.db, Targets: goals, Grabs: imports.Cells{Grabs: grabs.GrabCells{InStep: side.InStep, Router: router}}, Transfers: transfers.LiveIn, MediaServers: servers, Subtitles: subs,
 		Naming:      names,
 		Names:       contenttype.Project(opened, func(t contenttype.Library) release.Names { return t }),
+		TRaSH:       n.env.Types.TRaSH(),
 		Today:       n.today,
 		Disk:        homes,
 		Changed:     files.ChangedEvent.Bind(n.hub),
@@ -777,6 +781,8 @@ func (n *Node) startController(ctx context.Context) error {
 		Conversions: conversions.Seam{Poke: poke, Conversions: func() *conversions.Conversions { return converts }},
 		Homes:       homes,
 		Log:         n.rootLog.With("subsystem", "files"),
+		Hub:         n.hub,
+		Ready:       files.ReadyChangedEvent.Bind(n.hub),
 	})
 	if err != nil {
 		return err
@@ -950,6 +956,7 @@ func (n *Node) startController(ctx context.Context) error {
 	front := home.New(home.Config{
 		Library: lib.db, Moves: mover, Grabs: pipeline, Imports: found, Works: tree, Files: shelf, Clients: clients,
 		Changed: home.SettingsChangedEvent.Bind(n.hub),
+		TRaSH:   trash.WaitingIn,
 		Relay:   func() (home.RelayOutage, bool) { return relayOutage(side, reach) },
 	})
 	if err := found.Carry(ctx); err != nil {
@@ -975,6 +982,21 @@ func (n *Node) startController(ctx context.Context) error {
 		Zone:        n.zone,
 		Log:         n.rootLog.With("subsystem", "requests"),
 		ReadHook:    n.env.Test.BeforeRequestsPass,
+		Outbox:      lib.outbox,
+		OpenIn: func(ctx context.Context, who identity.AccountID, w works.WorkID) ([]requests.OpenIn, error) {
+			links, err := servers.OpenInFor(ctx, who, w)
+			return requestOpenIns(links), err
+		},
+		Targets: goals,
+	})
+	guides := trash.New(trash.Config{
+		Library: lib.db, Files: shelf, Naming: names, Types: n.env.Types.TRaSH(),
+		Store:   trash.OpenStore(filepath.Join(n.env.DataDir.Path(), "trash")),
+		Fetcher: trash.Fetcher{Client: client, Endpoints: n.cfg.Endpoints.Trash, Timings: n.cfg.Timings.Trash},
+		Tasks:   lateTasks{&scheduler},
+		History: n.history.Recorder("trash", trash.Entries()),
+		Changed: trash.ChangedEvent.Bind(n.hub),
+		Zone:    n.zone,
 	})
 	recorder := n.history.Recorder("updates", updates.Entries())
 	changing.history = n.history.Recorder("handover", handover.Entries())
@@ -1042,7 +1064,7 @@ func (n *Node) startController(ctx context.Context) error {
 			Types:    contenttype.Project(opened, func(t contenttype.Library) metadata.Refreshing { return t }),
 			Today:    n.today,
 			Log:      n.rootLog.With("subsystem", "metadata-refresh"),
-		}, found, kept, upgrader), append(append(append(registry.Tasks(), seeding.Task(), servers.RenewalTask(), subtitler.Task(), reach.Task(), certs.Task()), pipeline.Tasks()...), n.env.Test.tasks(started)...)...),
+		}, found, kept, upgrader), append(append(append(registry.Tasks(), seeding.Task(), servers.RenewalTask(), subtitler.Task(), reach.Task(), certs.Task(), guides.Task()), pipeline.Tasks()...), n.env.Test.tasks(started)...)...),
 		Roster:     side,
 		Zone:       n.zone,
 		Rand:       n.tasksRand,
@@ -1068,6 +1090,7 @@ func (n *Node) startController(ctx context.Context) error {
 		roots:   homes,
 		files:   shelf,
 		naming:  names,
+		trash:   guides,
 		library: composer,
 		imports: found,
 		grabs:   pipeline,
@@ -1120,6 +1143,7 @@ func (n *Node) startController(ctx context.Context) error {
 	n.claimed.Go("reachability", reach.Run)
 	n.claimed.Go("relaying", relays.Run)
 	n.claimed.Go("files", shelf.Run)
+	n.claimed.Go("files-ready", shelf.RunReady)
 	n.claimed.Go("moves", mover.Run)
 	n.claimed.Go("conversions", converts.Run)
 	n.claimed.Go("requests", reqs.Run)
@@ -1364,6 +1388,8 @@ func (t lateTasks) Start(ctx context.Context, st tasks.Start) (tasks.Started, er
 func (t lateTasks) SetCadence(ctx context.Context, id tasks.TaskID, v setting.Stored[int64]) error {
 	return (*t.tasks).SetCadence(ctx, id, v)
 }
+
+func (t lateTasks) Soon(id tasks.TaskID) { (*t.tasks).Soon(id) }
 
 // lateSeeder is the Trackers' seeder once they are made: the download
 // clients are made before them, since the Trackers read Torrents through
@@ -2214,4 +2240,13 @@ func (n *Node) feedController(ctx context.Context, controller link.Key, out chan
 func linkChangeOf(s link.State) updates.LinkChange {
 	up, isLive := s.(link.Live)
 	return updates.LinkChange{Live: isLive, Matched: up.Matched, PeerVersion: up.Peer.Version}
+}
+
+// requestOpenIns is links as requests words them.
+func requestOpenIns(links []mediaservers.OpenIn) []requests.OpenIn {
+	out := make([]requests.OpenIn, len(links))
+	for i, l := range links {
+		out[i] = requests.OpenIn{Server: l.Name, App: l.Label, URL: l.URL}
+	}
+	return out
 }

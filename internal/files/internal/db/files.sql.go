@@ -217,6 +217,25 @@ func (q *Queries) DeleteFill(ctx context.Context, arg DeleteFillParams) error {
 	return err
 }
 
+const deleteFillsOfTargets = `-- name: DeleteFillsOfTargets :exec
+DELETE FROM files_fill WHERE target_id IN (/*SLICE:target_ids*/?)
+`
+
+func (q *Queries) DeleteFillsOfTargets(ctx context.Context, targetIds []targets.TargetID) error {
+	query := deleteFillsOfTargets
+	var queryParams []interface{}
+	if len(targetIds) > 0 {
+		for _, v := range targetIds {
+			queryParams = append(queryParams, v)
+		}
+		query = strings.Replace(query, "/*SLICE:target_ids*/?", strings.Repeat(",?", len(targetIds))[1:], 1)
+	} else {
+		query = strings.Replace(query, "/*SLICE:target_ids*/?", "NULL", 1)
+	}
+	_, err := q.db.ExecContext(ctx, query, queryParams...)
+	return err
+}
+
 const deleteImportedBefore = `-- name: DeleteImportedBefore :execrows
 DELETE FROM files_imported WHERE id IN (
     SELECT i.id FROM files_imported AS i INDEXED BY files_imported_at WHERE i.at < ?1 ORDER BY i.at LIMIT ?2)

@@ -117,13 +117,16 @@ func (t *Targets) Publish(ctx context.Context, ws []works.WorkID) {
 	t.cfg.Changed.Publish(ctx, changedOf(ws))
 }
 
+// NewTargetID mints a Target's id.
+func NewTargetID() TargetID { return TargetID{UUID: storage.NewUUID()} }
+
 // CreateTarget checks s and creates its Target.
 func (t *Targets) CreateTarget(ctx context.Context, _ identity.Admin, s Spec) (Target, error) {
 	target, err := NewTarget(s)
 	if err != nil {
 		return Target{}, err
 	}
-	target.ID, target.CreatedAt = TargetID{UUID: storage.NewUUID()}, storage.Now()
+	target.ID, target.CreatedAt = NewTargetID(), storage.Now()
 	err = t.cfg.Library.Write(ctx, func(ctx context.Context, tx *storage.Tx[file]) error {
 		return insertTarget(ctx, db.New(tx), target)
 	})
@@ -243,7 +246,7 @@ func (t *Targets) DuplicateTarget(ctx context.Context, _ identity.Admin, id Targ
 			return ErrNoTarget
 		}
 		copied = Target{
-			ID: TargetID{UUID: storage.NewUUID()}, Tiers: all[i].Tiers, Cutoff: all[i].Cutoff, Filters: all[i].Filters,
+			ID: NewTargetID(), Tiers: all[i].Tiers, Cutoff: all[i].Cutoff, Filters: all[i].Filters,
 			Scores: all[i].Scores, Propers: all[i].Propers, Hold: all[i].Hold, Conversion: all[i].Conversion, Steps: all[i].Steps, CreatedAt: storage.Now(),
 		}
 		for n := 1; copied.Name == "" || slices.ContainsFunc(all, func(t Target) bool { return foldName(t.Name) == foldName(copied.Name) }); n++ {
@@ -270,32 +273,35 @@ func (t *Targets) DuplicateTarget(ctx context.Context, _ identity.Admin, id Targ
 // Grabs' history goes with it.
 func (t *Targets) DeleteTarget(ctx context.Context, _ identity.Admin, id TargetID) error {
 	err := t.cfg.Library.Write(ctx, func(ctx context.Context, tx *storage.Tx[file]) error {
-		q := db.New(tx)
-		holders, err := q.ListHolders(ctx)
-		if err != nil {
-			return err
-		}
-		var by []string
-		for _, h := range holders {
-			if h.TargetID == id {
-				by = append(by, h.Name)
-			}
-		}
-		if len(by) > 0 {
-			return &InUseError{By: by}
-		}
-		switch n, err := q.DeleteTarget(ctx, id); {
-		case err != nil:
-			return err
-		case n == 0:
-			return ErrNoTarget
-		}
-		return nil
+		return deleteTarget(ctx, db.New(tx), id)
 	})
 	if err != nil {
 		return err
 	}
 	t.cfg.Changed.Publish(ctx, changedOf(nil))
+	return nil
+}
+
+func deleteTarget(ctx context.Context, q *db.Queries, id TargetID) error {
+	holders, err := q.ListHolders(ctx)
+	if err != nil {
+		return err
+	}
+	var by []string
+	for _, h := range holders {
+		if h.TargetID == id {
+			by = append(by, h.Name)
+		}
+	}
+	if len(by) > 0 {
+		return &InUseError{By: by}
+	}
+	switch n, err := q.DeleteTarget(ctx, id); {
+	case err != nil:
+		return err
+	case n == 0:
+		return ErrNoTarget
+	}
 	return nil
 }
 

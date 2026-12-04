@@ -265,39 +265,35 @@ func pasteBody(text, extra string) string {
 	return `{"text":` + string(b) + extra + `}`
 }
 
-func TestAPasteAddsReplacesOrKeepsBothOfANameAndReadsInTheAppItWasWrittenFor(t *testing.T) {
+func TestAPasteAddsReplacesOrKeepsBothOfANameWithinTheAppItWasWrittenFor(t *testing.T) {
 	s := serve(t)
 	_, body := s.Call(t, http.MethodPost, "/api/v1/custom-formats", hdrBody)
-	id := ownertest.FirstID(body)
+	own := ownertest.FirstID(body)
 	text := `[` + trash("hdr", "QualityModifierSpecification", `{"value":5}`) + `,` + trash("Atmos", "ReleaseTitleSpecification", `{"value":"\\bATMOS\\b"}`) + `]`
-	held := `{"id":"ID","name":"HDR","dialect":"slipstream"}`
+	added := `{"app":"radarr","formats":[{"name":"hdr","outcome":"add","savedAs":"hdr"},{"name":"Atmos","outcome":"add","savedAs":"Atmos"}],"impact":` + noImpact + `}`
 
-	s.expect(t, http.MethodPost, "/api/v1/custom-formats/paste?preview=true", pasteBody(text, ""), http.StatusOK,
-		`{"app":"radarr","formats":[{"name":"hdr","outcome":"keep_both","savedAs":"hdr (2)","sameName":`+held+`},`+
-			`{"name":"Atmos","outcome":"add","savedAs":"Atmos"}],"impact":`+noImpact+`}`)
-	s.expect(t, http.MethodPost, "/api/v1/custom-formats/paste?preview=true", pasteBody(text, `,"replace":["`+id+`"]`), http.StatusOK,
-		`{"app":"radarr","formats":[{"name":"hdr","outcome":"replace","savedAs":"hdr","sameName":`+held+`},`+
-			`{"name":"Atmos","outcome":"add","savedAs":"Atmos"}],"impact":`+noImpact+`}`)
-	s.expect(t, http.MethodGet, "/api/v1/custom-formats", "", http.StatusOK, `{"formats":[`+hdr+`],"matchLimitMilliseconds":100}`)
-
-	s.expect(t, http.MethodPost, "/api/v1/custom-formats/paste", pasteBody(text, `,"replace":["`+id+`"]`), http.StatusOK,
-		`{"app":"radarr","formats":[{"name":"hdr","outcome":"replace","savedAs":"hdr","sameName":`+held+`},`+
-			`{"name":"Atmos","outcome":"add","savedAs":"Atmos"}],"impact":`+noImpact+`}`)
+	s.expect(t, http.MethodPost, "/api/v1/custom-formats/paste?preview=true", pasteBody(text, ""), http.StatusOK, added)
+	s.expect(t, http.MethodPost, "/api/v1/custom-formats/paste", pasteBody(text, ""), http.StatusOK, added)
 	atmos := `{"id":"ID","name":"Atmos","includeWhenRenaming":false,"dialect":"radarr","conditions":[` +
 		`{"name":"Atmos","kind":"ReleaseTitleSpecification","negate":false,"required":true,"fields":{"value":"\\bATMOS\\b"}}],"scoredBy":[],"slowReleases":0}`
 	remux := func(name string) string {
 		return `{"id":"ID","name":"` + name + `","includeWhenRenaming":false,"dialect":"radarr","conditions":[` +
 			`{"name":"hdr","kind":"QualityModifierSpecification","negate":false,"required":true,"fields":{"value":5}}],"scoredBy":[],"slowReleases":0}`
 	}
-	s.expect(t, http.MethodGet, "/api/v1/custom-formats/"+id, "", http.StatusOK, remux("hdr"))
+	s.expect(t, http.MethodGet, "/api/v1/custom-formats", "", http.StatusOK, `{"formats":[`+atmos+`,`+hdr+`,`+remux("hdr")+`],"matchLimitMilliseconds":100}`)
 
+	_, body = s.Call(t, http.MethodGet, "/api/v1/custom-formats", "")
+	radarrHDR := strings.Trim(ids.FindAllString(body, -1)[2], `"`)
+	s.expect(t, http.MethodPost, "/api/v1/custom-formats/paste?preview=true", pasteBody(text, `,"replace":["`+radarrHDR+`"]`), http.StatusOK,
+		`{"app":"radarr","formats":[{"name":"hdr","outcome":"replace","savedAs":"hdr","sameName":{"id":"ID","name":"hdr","dialect":"radarr"}},`+
+			`{"name":"Atmos","outcome":"keep_both","savedAs":"Atmos (2)","sameName":{"id":"ID","name":"Atmos","dialect":"radarr"}}],"impact":`+noImpact+`}`)
 	s.expect(t, http.MethodPost, "/api/v1/custom-formats/paste", pasteBody(text, `,"app":"radarr"`), http.StatusOK,
 		`{"app":"radarr","formats":[{"name":"hdr","outcome":"keep_both","savedAs":"hdr (2)","sameName":{"id":"ID","name":"hdr","dialect":"radarr"}},`+
 			`{"name":"Atmos","outcome":"keep_both","savedAs":"Atmos (2)","sameName":{"id":"ID","name":"Atmos","dialect":"radarr"}}],"impact":`+noImpact+`}`)
 	s.expect(t, http.MethodGet, "/api/v1/custom-formats", "", http.StatusOK,
-		`{"formats":[`+atmos+`,`+strings.Replace(atmos, `"Atmos","include`, `"Atmos (2)","include`, 1)+`,`+remux("hdr")+`,`+remux("hdr (2)")+`],"matchLimitMilliseconds":100}`)
+		`{"formats":[`+atmos+`,`+strings.Replace(atmos, `"Atmos","include`, `"Atmos (2)","include`, 1)+`,`+hdr+`,`+remux("hdr")+`,`+remux("hdr (2)")+`],"matchLimitMilliseconds":100}`)
 
-	s.expect(t, http.MethodPost, "/api/v1/custom-formats/paste", pasteBody(text, `,"replace":["`+s.starter+`"]`), http.StatusUnprocessableEntity,
+	s.expect(t, http.MethodPost, "/api/v1/custom-formats/paste", pasteBody(text, `,"replace":["`+own+`"]`), http.StatusUnprocessableEntity,
 		`{"status":422,"code":"invalid","title":"Some fields have values SlipStream can't accept","detail":"No pasted Custom Format has this one's name. Leave it out and paste again.",`+
 			`"errors":[{"location":"body.replace[0]","message":"No pasted Custom Format has this one's name. Leave it out and paste again."}]}`)
 }

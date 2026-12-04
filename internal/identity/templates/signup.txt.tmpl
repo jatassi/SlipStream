@@ -1,7 +1,9 @@
 {{define "subject"}}{{.AdminName}} invited you to {{.ServerName}}{{end}}
-{{define "body"}}{{.AdminName}} invited you to SlipStream at {{.ServerName}}. Choose your name and a PIN to make your Account.
+{{define "body"}}{{.Title}}
 
-{{button "Make your Account" .URL}}
+{{.AdminName}} invited you to SlipStream at {{.ServerName}}. Choose your name and a PIN to make your Account.
+
+{{button "Get started" .URL}}
 
 The link works once, until {{.Expires}}.
 {{if .Replaces}}

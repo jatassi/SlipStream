@@ -30,6 +30,8 @@ import { PasskeyStep } from "./passkey-step";
 import { RemoteAccessStep } from "./remote-access-step";
 import { RootsStep } from "./roots-step";
 import { TargetsStep } from "./targets-step";
+import { loadTrashApps } from "../../trash/api";
+import { TrashStep } from "./trash-step";
 
 export type StepBodyProps = { readonly step: FirstrunStepState; readonly nav: StepNav };
 
@@ -54,6 +56,17 @@ async function loadDownloadClients(queryClient: QueryClient) {
       .filter((card) => card.inStep)
       .map((card) => freshQuery(queryClient, getGetNodeConfigSuspenseQueryOptions(card.nodeId))),
   );
+}
+
+// Each enabled kind of media that reads TRaSH Guides offers its app's quality profiles.
+async function loadTrash(queryClient: QueryClient) {
+  await Promise.all([
+    loadTrashApps(queryClient),
+    freshQuery(queryClient, getListContentTypesSuspenseQueryOptions()),
+    freshQuery(queryClient, getListProfilesSuspenseQueryOptions()),
+    freshQuery(queryClient, getListTargetsSuspenseQueryOptions()),
+    ensureQuery(queryClient, getListQualitiesSuspenseQueryOptions()),
+  ]);
 }
 
 /** A screen for every step the server can list, so a step without one fails the build. */
@@ -133,6 +146,14 @@ export const screens = {
       ]);
     },
     Body: DownloadsStep,
+  },
+  trash: {
+    name: "TRaSH Guides",
+    title: "Start from TRaSH Guides",
+    why: "TRaSH Guides is a community guide to which releases to download. SlipStream can start from its recommended Targets and update them when the guide changes.",
+    settings: "/settings/trash-guides",
+    load: loadTrash,
+    Body: TrashStep,
   },
   targets: {
     name: "What SlipStream grabs",

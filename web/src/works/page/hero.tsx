@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 import type { WorksContentType, WorksWorkView } from "../../api/gen/model";
-import { useShellSlots } from "../../shell/page";
+import { OwnTitle } from "../../shell/page";
 import { useArtworkField } from "../../ui/artwork";
 import { type HeroView, WorkHero } from "../../ui/work";
 import { placed } from "./about";
@@ -37,17 +37,17 @@ export function Hero({
 }) {
   useArtworkField(view.art, view.failed);
   const overview = placed(type, work, "overview").at(0);
-  // A pushed page's nav bar holds its h1, so the hero's title shows without repeating it.
-  const titled = useShellSlots().heading.kind === "bar" ? null : 1;
   return (
     <div className="flex flex-col gap-4">
-      <WorkHero
-        view={view}
-        titleLevel={titled}
-        titleImage={titleImageOf(type, work)}
-        chipsLabel="Download status"
-        actions={<Actions work={work} actions={actions} />}
-      />
+      <OwnTitle>
+        <WorkHero
+          view={view}
+          titleLevel={1}
+          titleImage={titleImageOf(type, work)}
+          chipsLabel="Download status"
+          actions={<Actions work={work} actions={actions} />}
+        />
+      </OwnTitle>
       {overview !== undefined && <Overview text={aboutText(overview.value)} />}
       <MoveBand move={work.move} />
       {warning}

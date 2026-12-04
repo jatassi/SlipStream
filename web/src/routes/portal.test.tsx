@@ -104,7 +104,9 @@ test("on a phone the portal has its own tab bar and no palette", async () => {
     .element(tabs.getByRole("link", { name: "Home" }))
     .toHaveAttribute("aria-current", "page");
   await expect.element(page.getByRole("heading", { name: "Home", level: 1 })).toBeVisible();
-  await expect.element(page.getByRole("button", { name: "Search" })).not.toBeInTheDocument();
+  await expect
+    .element(page.getByRole("banner").getByRole("button", { name: "Search" }))
+    .not.toBeInTheDocument();
   await expect.element(mainNav()).not.toBeInTheDocument();
 
   await userEvent.click(tabs.getByRole("link", { name: "Search" }));

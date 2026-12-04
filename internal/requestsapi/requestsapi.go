@@ -1,4 +1,4 @@
-// Package requestsapi is the Requests API: what Members ask for under
+// Package requestsapi is the Requests API: what Members request under
 // /account/requests, and the Admin's queue and decisions under /requests.
 package requestsapi
 
@@ -23,27 +23,41 @@ func Routes(r *api.Router, n Owner) {
 	o := r.Owner("requests", api.Account)
 	api.Register(o, api.Account, api.Op{
 		ID: "getMyRequestsStatus", Method: http.MethodGet, Path: "/account/requests/status",
-		Summary: "Get whether you can ask for anything, and this week's Requests against your limit for each Content Type",
+		Summary: "Get whether you can request anything, and this week's Requests against your limit for each Content Type",
 		Status:  http.StatusOK,
 	}, getMyRequestsStatus(n))
 
 	api.Register(o, api.Account, api.Op{
 		ID: "searchRequestable", Method: http.MethodGet, Path: "/account/requests/search",
-		Summary: "Search the catalog of a Content Type for something to ask for",
+		Summary: "Search the catalog for something to request",
 		Status:  http.StatusOK,
 		Errors:  []*api.Code{notRequestable, searchingTooOften.Code, catalogUnreachable},
 	}, searchRequestable(n))
 
 	api.Register(o, api.Account, api.Op{
-		ID: "getRequestable", Method: http.MethodGet, Path: "/account/requests/catalog/{contentType}/{key}",
-		Summary: "Get the request sheet of a Work: its levels and Items with what the library has of each",
+		ID: "listMemberLibrary", Method: http.MethodGet, Path: "/account/library",
+		Summary: "List the Works ready to watch",
 		Status:  http.StatusOK,
-		Errors:  []*api.Code{notRequestable, searchingTooOften.Code, catalogUnreachable, catalogNotFound},
-	}, getRequestable(n))
+		Errors:  []*api.Code{notRequestable},
+	}, listMemberLibrary(n))
+
+	api.Register(o, api.Account, api.Op{
+		ID: "getMemberWork", Method: http.MethodGet, Path: "/account/works/{contentType}/{key}",
+		Summary: "Get a Work as a Member sees it",
+		Status:  http.StatusOK,
+		Errors:  []*api.Code{catalogNotFound, notRequestable, searchingTooOften.Code, catalogUnreachable},
+	}, getMemberWork(n))
+
+	api.Register(o, api.Account, api.Op{
+		ID: "setMyRequestEmails", Method: http.MethodPut, Path: "/account/requests/emails",
+		Summary: "Choose whether you get an email when something is ready to watch",
+		Status:  http.StatusNoContent,
+		Fenced:  true,
+	}, setMyRequestEmails(n))
 
 	api.Register(o, api.Account, api.Op{
 		ID: "makeRequest", Method: http.MethodPost, Path: "/account/requests",
-		Summary: "Ask for a Work, or some of its levels and Items",
+		Summary: "Request a Work, or some of its levels and Items",
 		Status:  http.StatusCreated,
 		Fenced:  true,
 		Errors:  []*api.Code{alreadyRequested.Code, alreadyAvailable.Code, requestsClosed, notRequestable, searchingTooOften.Code, catalogUnreachable, requestNotFound},

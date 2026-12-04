@@ -1,6 +1,7 @@
 package requestsapi_test
 
 import (
+	"encoding/json"
 	"maps"
 	"net/http"
 	"net/url"
@@ -50,9 +51,17 @@ type memberListed struct {
 	Requester *string `json:"requester"`
 }
 
+type memberCounts struct {
+	Pending    int `json:"pending"`
+	InProgress int `json:"inProgress"`
+	Available  int `json:"available"`
+	Denied     int `json:"denied"`
+}
+
 type memberList struct {
-	Rows []memberListed `json:"rows"`
-	Next string         `json:"next"`
+	Rows   []memberListed `json:"rows"`
+	Next   string         `json:"next"`
+	Counts *memberCounts  `json:"counts"`
 }
 
 func rowIDs[R interface{ id() string }](rows []R) []string {
@@ -133,7 +142,9 @@ func (r adminListed) check(t *testing.T, deciders map[string]*string, delayed st
 
 // Each view lists its rows in its order, In progress with the Delayed
 // first and then by stage before the time of the decision, Available
-// newest first, with every view's count, each filter and who decided.
+// newest first, with every view's count, each filter and who decided. A
+// Member's own views count their rows, by type when filtered, and all
+// Members' views count none.
 func TestViewsListTheirRowsInOrderWithCountsAndFilters(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		w := requeststest.New(t, quiet, requeststest.ShelvesInRoots(), features(9000191, 9000192, 9000193, 9000194, 9000195, 9000196))
@@ -202,7 +213,38 @@ func TestViewsListTheirRowsInOrderWithCountsAndFilters(t *testing.T) {
 		if a := w.Call(t, ada, http.MethodGet, "/api/v1/requests/"+adas, nil); !strings.Contains(a.Body, `"decidedBy":"`+adaName+`"`) {
 			t.Errorf("the detail of %s = %s, want decidedBy %s", adas, a.Body, adaName)
 		}
+
+		mineCounts(t, w, sam, lin, one, many)
 	})
+}
+
+// mineCounts checks Sam's and Lin's own views, each counting the rows of
+// every view as the test made them, and that all Members' views count
+// none.
+func mineCounts(t *testing.T, w *requeststest.World, sam, lin requeststest.Person, one, many string) {
+	t.Helper()
+	for _, c := range []struct {
+		who    requeststest.Person
+		filter string
+		want   memberCounts
+	}{
+		{sam, "", memberCounts{Pending: 1, InProgress: 3, Available: 1, Denied: 1}},
+		{sam, "&contentType=" + many, memberCounts{}},
+		{lin, "", memberCounts{Pending: 1, InProgress: 1, Available: 1, Denied: 1}},
+		{lin, "&contentType=" + many, memberCounts{Pending: 1}},
+		{lin, "&contentType=" + one, memberCounts{InProgress: 1, Available: 1, Denied: 1}},
+	} {
+		lens := map[string]int{"pending": c.want.Pending, "in-progress": c.want.InProgress, "available": c.want.Available, "denied": c.want.Denied}
+		for view, n := range lens {
+			got := memberListOf(t, w, c.who, "view="+view+c.filter)
+			if len(got.Rows) != n || got.Counts == nil || *got.Counts != c.want {
+				t.Errorf("%s's %s%s lists %d counting %+v, want %d counting %+v", c.who.Name, view, c.filter, len(got.Rows), got.Counts, n, c.want)
+			}
+		}
+	}
+	if got := memberListOf(t, w, sam, "scope=all&view=pending"); got.Counts != nil {
+		t.Errorf("all Members' Pending counts %+v, want null", *got.Counts)
+	}
 }
 
 // A page ends at a cursor that holds where it was while a new row sorts
@@ -252,11 +294,13 @@ func TestPagesFollowTheirCursorAcrossANewRow(t *testing.T) {
 	})
 }
 
-// seeing is what the privacy rules let a list show.
+// seeing is what the privacy rules let a list show: each Request's note
+// by its id.
 type seeing struct {
-	note, reason string
-	names        map[string]*string
-	emails       []string
+	notes  map[string]string
+	reason string
+	names  map[string]*string
+	emails []string
 }
 
 // check fails t unless viewer's list of view carries no email, and the
@@ -270,7 +314,7 @@ func (s seeing) check(t *testing.T, w *requeststest.World, viewer requeststest.P
 	}
 	for _, row := range requeststest.Decode[memberList](t, a, http.StatusOK).Rows {
 		shown := slices.Contains(sees, row.ID)
-		if (row.Note == s.note) != shown || (row.ID == denied && (row.Reason == s.reason) != shown) || !equalPtr(row.Requester, s.names[row.ID]) {
+		if (row.Note == s.notes[row.ID]) != shown || (row.ID == denied && (row.Reason == s.reason) != shown) || !equalPtr(row.Requester, s.names[row.ID]) {
 			t.Errorf("to %s, %s reads note %q, reason %q, requester %s; want the note and reason %v and requester %s", viewer.Name, row.ID, row.Note, row.Reason, deref(row.Requester), shown, deref(s.names[row.ID]))
 		}
 	}
@@ -294,28 +338,124 @@ func (s seeing) checkAdmin(t *testing.T, w *requeststest.World, ada requeststest
 		if row.Requester != nil {
 			name = &row.Requester.Name
 		}
-		if row.Note != s.note || !equalPtr(name, s.names[row.ID]) {
+		if row.Note != s.notes[row.ID] || !equalPtr(name, s.names[row.ID]) {
 			t.Errorf("the Admin's %s row %s reads note %q, requester %s, want the note and %s", view, row.ID, row.Note, deref(name), deref(s.names[row.ID]))
+		}
+	}
+}
+
+// stringsIn is every string value of the JSON body, at any depth.
+func stringsIn(t *testing.T, body string) []string {
+	t.Helper()
+	if body == "" {
+		return nil
+	}
+	var v any
+	if err := json.Unmarshal([]byte(body), &v); err != nil {
+		t.Fatalf("%s: %v", body, err)
+	}
+	var out []string
+	var visit func(any)
+	visit = func(v any) {
+		switch v := v.(type) {
+		case string:
+			out = append(out, v)
+		case []any:
+			for _, e := range v {
+				visit(e)
+			}
+		case map[string]any:
+			for _, e := range v {
+				visit(e)
+			}
+		}
+	}
+	visit(v)
+	return out
+}
+
+// namesIn is the value of field of each row of the Admin's list at path.
+func namesIn(t *testing.T, w *requeststest.World, path, list, field string) []string {
+	t.Helper()
+	var out []string
+	for _, row := range requeststest.Decode[map[string][]map[string]json.RawMessage](t, w.Keyed(t, http.MethodGet, path, nil), http.StatusOK)[list] {
+		var name string
+		if err := json.Unmarshal(row[field], &name); err != nil {
+			t.Fatalf("%s's %s: %v", path, field, err)
+		}
+		out = append(out, name)
+	}
+	return out
+}
+
+// shelfFiles are file names the World's shelves hold.
+var shelfFiles = []string{"Lanterns at Low Tide (2016).mkv", "Saltmarsh Radio (2018).mkv", "The Tin Signal - S02E05.mkv", "Brass Meridian - 2x05.mkv"}
+
+// secrets is what no Member read may carry to a viewer: a string holding
+// one of within, or one of whole.
+type secrets struct{ within, whole []string }
+
+// secretsFor is what s keeps from viewer, who sees the notes of sees and
+// the reason of denied only among them.
+func (s seeing) secretsFor(t *testing.T, w *requeststest.World, viewer requeststest.Person, sees []string, denied string) secrets {
+	t.Helper()
+	within := slices.Concat(s.emails, namesIn(t, w, "/api/v1/roots", "roots", "path"), shelfFiles)
+	for id, note := range s.notes {
+		if !slices.Contains(sees, id) {
+			within = append(within, note)
+		}
+	}
+	if !slices.Contains(sees, denied) {
+		within = append(within, s.reason)
+	}
+	public := stringsIn(t, w.Call(t, viewer, http.MethodGet, "/api/v1/content-types", nil).Body)
+	whole := slices.DeleteFunc(slices.Concat(namesIn(t, w, "/api/v1/profiles", "profiles", "name"), namesIn(t, w, "/api/v1/targets", "targets", "name"), []string{"home", "seedbox"}), func(n string) bool {
+		return slices.Contains(public, n)
+	})
+	return secrets{within: within, whole: whole}
+}
+
+// memberRead is one Member op's call, with body for a write.
+type memberRead struct {
+	method, path string
+	body         any
+}
+
+// check fails t when an answer of reads to viewer carries one of x.
+func (x secrets) check(t *testing.T, w *requeststest.World, viewer requeststest.Person, reads []memberRead) {
+	t.Helper()
+	for _, read := range reads {
+		for _, s := range stringsIn(t, w.Call(t, viewer, read.method, read.path, read.body).Body) {
+			if slices.ContainsFunc(x.within, func(f string) bool { return strings.Contains(s, f) }) || slices.Contains(x.whole, s) {
+				t.Errorf("to %s, %s %s carries %q", viewer.Name, read.method, read.path, s)
+			}
 		}
 	}
 }
 
 // Each viewer of each list reads the note and the reason only on the
 // Requests they made or follow, an Admin on every one, the requester's
-// name or Former Member, and never an email.
+// name or Former Member, and never an email. No string of any Member
+// read's answer holds an email, a root's path, a file's name, another's
+// note or reason, or is a Profile's, a Target's or a Node's name that no
+// Content Type shares.
 func TestPrivacyOfTheLists(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		w := requeststest.New(t, quiet)
+		w := requeststest.New(t, quiet, requeststest.ShelvesInRoots())
 		ada := w.Admin(t, "Ada Okafor")
 		one, _ := typeIDs(t, w, ada)
 		sam, lin, noor, kim := w.Member(t, "Sam Reed", nil), w.Member(t, "Lin Park", nil), w.Member(t, "Noor Haddad", nil), w.Member(t, "Kim Lee", nil)
-		const note, reason = "For the weekend", "Already on disc"
-		made := func(p requeststest.Person, query string) string {
-			return requeststest.Decode[struct {
+		const reason = "Already on disc"
+		notes := map[string]string{}
+		made := func(p requeststest.Person, key string) string {
+			note := "For the weekend, " + p.Name
+			id := requeststest.Decode[struct {
 				Request memberRequest `json:"request"`
-			}](t, w.Call(t, p, http.MethodPost, mine, asked{ContentType: one, Key: query, Note: note}), http.StatusCreated).Request.ID
+			}](t, w.Call(t, p, http.MethodPost, mine, asked{ContentType: one, Key: key, Note: note}), http.StatusCreated).Request.ID
+			notes[id] = note
+			return id
 		}
-		sams, noors, kims := made(sam, "9000001"), made(noor, "9000102"), made(kim, "9000103")
+		sams, noors, kims := made(sam, "9000001"), made(noor, "9000103"), made(kim, "9000104")
 		if a := w.Call(t, lin, http.MethodPut, mine+"/"+sams+"/following", nil); a.Status != http.StatusNoContent {
 			t.Fatalf("Lin following = %d %s", a.Status, a.Body)
 		}
@@ -324,8 +464,24 @@ func TestPrivacyOfTheLists(t *testing.T) {
 		}
 		w.DeleteAccount(t, kim)
 		w.Settled(t)
-		names := map[string]*string{sams: &sam.Name, noors: &noor.Name, kims: nil}
-		emails := []string{sam.Email, lin.Email, noor.Email, kim.Email, ada.Email}
+		s := seeing{
+			notes: notes, reason: reason,
+			names:  map[string]*string{sams: &sam.Name, noors: &noor.Name, kims: nil},
+			emails: []string{sam.Email, lin.Email, noor.Email, kim.Email, ada.Email},
+		}
+		reads := []memberRead{
+			{method: http.MethodGet, path: mine + "/status"},
+			{method: http.MethodGet, path: mine + "/search?query=Orchard"},
+			{method: http.MethodGet, path: mine + "/search?query=Lanterns"},
+			{method: http.MethodGet, path: "/api/v1/account/library"},
+			{method: http.MethodGet, path: "/api/v1/account/works/" + one + "/9000001"},
+			{method: http.MethodGet, path: "/api/v1/account/works/" + one + "/9000101"},
+			{method: http.MethodGet, path: mine + "?scope=all&view=pending"},
+			{method: http.MethodGet, path: mine + "?scope=all&view=denied"},
+			{method: http.MethodGet, path: mine + "/" + sams},
+			{method: http.MethodGet, path: mine + "/" + noors},
+			{method: http.MethodPost, path: mine, body: asked{ContentType: one, Key: "9000001"}},
+		}
 		for _, c := range []struct {
 			viewer requeststest.Person
 			sees   []string
@@ -336,11 +492,15 @@ func TestPrivacyOfTheLists(t *testing.T) {
 			{ada, []string{sams, noors, kims}},
 		} {
 			for _, view := range []string{"pending", "denied"} {
-				seeing{note, reason, names, emails}.check(t, w, c.viewer, view, c.sees, noors)
+				s.check(t, w, c.viewer, view, c.sees, noors)
 			}
+			if c.viewer.Admin {
+				continue
+			}
+			s.secretsFor(t, w, c.viewer, c.sees, noors).check(t, w, c.viewer, reads)
 		}
 		for _, view := range []string{"pending", "denied"} {
-			seeing{note, reason, names, emails}.checkAdmin(t, w, ada, view)
+			s.checkAdmin(t, w, ada, view)
 		}
 	})
 }

@@ -79,6 +79,8 @@ import (
 	"github.com/jatassi/slipstream/internal/trackersapi"
 	"github.com/jatassi/slipstream/internal/transfers"
 	"github.com/jatassi/slipstream/internal/transfersapi"
+	"github.com/jatassi/slipstream/internal/trash"
+	"github.com/jatassi/slipstream/internal/trashapi"
 	"github.com/jatassi/slipstream/internal/updates"
 	"github.com/jatassi/slipstream/internal/updatesapi"
 	"github.com/jatassi/slipstream/internal/works"
@@ -114,7 +116,9 @@ var Events = []live.Event{
 	trackers.SeedingChangedEvent,
 	files.ChangedEvent,
 	files.MovedEvent,
+	files.ReadyChangedEvent,
 	naming.ChangedEvent,
+	trash.ChangedEvent,
 	imports.ChangedEvent,
 	moves.ChangedEvent,
 	grabs.ChangedEvent,
@@ -174,6 +178,7 @@ type Node interface {
 	trackersapi.Registry
 	filesapi.Library
 	namingapi.Namer
+	trashapi.Guides
 	importsapi.Pending
 	grabsapi.Pipeline
 	downloadclientsapi.Clients
@@ -231,6 +236,7 @@ func Mount(r *api.Router, s Services) {
 	trackersapi.Routes(r, s.Node)
 	filesapi.Routes(r, s.Node)
 	namingapi.Routes(r, s.Node)
+	trashapi.Routes(r, s.Node)
 	importsapi.Routes(r, s.Node)
 	grabsapi.Routes(r, s.Node)
 	downloadclientsapi.Routes(r, s.Node)

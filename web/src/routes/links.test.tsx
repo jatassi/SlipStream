@@ -83,7 +83,7 @@ test("a link the server didn't answer for offers Try again", async () => {
     .toBeVisible();
   answer = true;
   await userEvent.click(page.getByRole("button", { name: "Try again" }));
-  await expect.element(page.getByText("Ada Okafor invited you to forge.")).toBeVisible();
+  await expect.element(page.getByRole("button", { name: "Get started" })).toBeVisible();
 });
 
 test("a second link opened in the same tab replaces the first", async () => {
@@ -91,7 +91,7 @@ test("a second link opened in the same tab replaces the first", async () => {
     path: "/signup#token=tok-1",
     handlers: linkServer("signup-links", [liveLink()]).handlers,
   });
-  await expect.element(page.getByText("Ada Okafor invited you to forge.")).toBeVisible();
+  await expect.element(page.getByRole("button", { name: "Get started" })).toBeVisible();
   router.history.push("/signup#token=nope");
   await expect
     .element(

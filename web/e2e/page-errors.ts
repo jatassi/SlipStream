@@ -28,8 +28,9 @@ export async function pageErrors(context: BrowserContext): Promise<string[]> {
   };
   context.on("weberror", (error) => {
     const page = error.page();
-    const text = String(error.error());
-    if (page === null || !leaving.has(page) || !refusal.test(text)) {
+    const thrown = error.error();
+    const text = `${String(thrown)} [url ${page?.url() ?? "none"}] [stack ${thrown.stack ?? "none"}]`;
+    if (page === null || !leaving.has(page) || !refusal.test(String(thrown))) {
       if (resizeLoop.test(text)) {
         unnamedLoops.push(errors.length);
       }

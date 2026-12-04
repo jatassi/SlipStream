@@ -5,10 +5,12 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/jatassi/slipstream/internal/identity/internal/db"
 	"github.com/jatassi/slipstream/internal/mail"
+	"github.com/jatassi/slipstream/internal/metadata/artwork"
 	"github.com/jatassi/slipstream/internal/storage"
 )
 
@@ -66,11 +68,22 @@ func (s *Service) IssueSignupLink(ctx context.Context, by Admin, email string, g
 	if err != nil {
 		return Issued{}, err
 	}
-	set, err := readSettings(ctx, db.New(s.lib))
+	var set Settings
+	var preview LinkPreview
+	err = s.lib.Read(ctx, func(ctx context.Context, r storage.Reader[file]) error {
+		if set, err = readSettings(ctx, db.New(r)); err != nil {
+			return err
+		}
+		preview, err = s.preview(ctx, r)
+		return err
+	})
 	if err != nil {
 		return Issued{}, err
 	}
-	data := linkMailData{AdminName: orYourAdmin(name), ServerName: set.Address.Host(), Email: email, URL: out.url, Expires: s.when(out.expires)}
+	data := linkMailData{AdminName: orYourAdmin(name), ServerName: set.Address.Host(), Email: email, URL: out.url, Expires: s.when(out.expires), Title: inviteTitle(name, preview.Library)}
+	for _, t := range s.posterTokens(out.id, preview.Posters[:min(len(preview.Posters), mailPosters)]) {
+		data.Posters = append(data.Posters, mail.Image{URL: set.Address.String() + PosterRoute + t + "?size=" + string(artwork.SizeMedium)})
+	}
 	if !out.replaces.IsZero() {
 		data.Replaces = s.when(out.replaces)
 	}
@@ -83,6 +96,28 @@ func (s *Service) IssueSignupLink(ctx context.Context, by Admin, email string, g
 		URL:  out.url,
 		Mail: outcome,
 	}, nil
+}
+
+// inviteTitle is the Signup link page's title: what the library has to
+// watch, or joining when it has nothing yet.
+func inviteTitle(admin string, library []LibraryCount) string {
+	if admin == "" {
+		admin = "your Admin"
+	}
+	nouns := make([]string, len(library))
+	held := false
+	for i, c := range library {
+		nouns[i] = strings.ToLower(c.Noun.Many)
+		held = held || c.Works > 0
+	}
+	if !held {
+		return "Join " + admin + "'s SlipStream"
+	}
+	listed := nouns[len(nouns)-1]
+	if len(nouns) > 1 {
+		listed = strings.Join(nouns[:len(nouns)-1], ", ") + " and " + listed
+	}
+	return "Watch " + listed + " from " + admin + "'s library"
 }
 
 func (s *Service) SignupLinks(ctx context.Context, _ Admin) ([]PendingLink, error) {

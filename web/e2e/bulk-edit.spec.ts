@@ -9,6 +9,7 @@ import {
   makeUHD,
   orchard,
   pick,
+  readToast,
   rootAt,
   saltRoad,
   toasts,
@@ -31,13 +32,13 @@ test("an Admin monitors, refreshes and changes the Profile of two picked Works t
   await pick(page, orchard, saltRoad);
   await expect(bar(page)).toContainText("2 movies selected");
   await barAction(page, "Monitor");
-  await expect(toasts(page)).toContainText(new RegExp(`Monitored.+${orchard}.+${saltRoad}`, "u"));
+  await readToast(page, new RegExp(`Monitored.+${orchard}.+${saltRoad}`, "u"));
   await expect
     .poll(async () => (await libraryRows(world)).map((row) => row.monitored))
     .toEqual(["all", "all"]);
 
   await barAction(page, "Refresh metadata");
-  await expect(toasts(page)).toContainText(`${orchard} and ${saltRoad}`);
+  await readToast(page, new RegExp(`Refreshed.+${orchard}.+${saltRoad}`, "u"));
 
   await barAction(page, "Change Profile…");
   const dialog = page.getByRole("dialog", {
@@ -76,9 +77,7 @@ test("an Admin moves two Works without files to another library root, then delet
   await dialog.getByRole("combobox", { name: "Library root" }).click();
   await page.getByRole("option", { name: /archive/u }).click();
   await dialog.getByRole("button", { name: "Set library root" }).click();
-  await expect(toasts(page)).toContainText(
-    new RegExp(`library root.+${orchard}.+${saltRoad}`, "u"),
-  );
+  await readToast(page, new RegExp(`library root.+${orchard}.+${saltRoad}`, "u"));
   await expect
     .poll(async () => (await libraryRows(world)).map((row) => row.rootId))
     .toEqual([archive, archive]);

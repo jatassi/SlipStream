@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 
 import type { FormatsPasted, FormatsPastedFormat } from "../api/gen/model";
-import { outcomeWords, pasteLabel, replacedAtFirst } from "./paste-words";
+import { appBeside, outcomeWords, pasteLabel, replacedAtFirst } from "./paste-words";
 
 const nothing = {
   works: 0,
@@ -68,4 +68,20 @@ test.each<[FormatsPastedFormat[], string]>([
   [[added, otherApp, { ...sameApp, outcome: "replace" }], "Replace 1 and add 2"],
 ])("the save button for %j", (formats, want) => {
   expect(pasteLabel(formats)).toBe(want);
+});
+
+test("only a name both apps have gets its app beside it", () => {
+  const formats = [
+    { name: "HDR", dialect: "radarr" },
+    { name: "hdr", dialect: "sonarr" },
+    { name: "x265", dialect: "radarr" },
+    { name: "Mine", dialect: "slipstream" },
+  ];
+  const beside = appBeside(formats);
+  expect(formats.map((format) => beside(format))).toEqual([
+    "Radarr",
+    "Sonarr",
+    undefined,
+    undefined,
+  ]);
 });

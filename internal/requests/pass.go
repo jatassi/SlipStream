@@ -17,7 +17,9 @@ import (
 )
 
 // pass re-derives the Requests t touches, writes the stamps and pass-ons
-// they call for, stores the next snapshot and publishes what moved.
+// they call for, stores the next snapshot and publishes what moved. After
+// the Write commits, it emails that each Request it stamped Available is
+// ready to watch.
 func (s *Requests) pass(ctx context.Context, t touch) error {
 	old := s.snap()
 	var (
@@ -43,7 +45,7 @@ func (s *Requests) pass(ctx context.Context, t touch) error {
 	next := old.with(in.rows, in.gone)
 	next.settings = settings
 	if todo := plan(next, in.reconciling); !todo.empty() {
-		var done derived
+		var done applied
 		err := s.cfg.Library.Write(ctx, func(ctx context.Context, tx *storage.Tx[storage.Library]) error {
 			var err error
 			done, err = s.applyIn(ctx, tx, old, todo, settings.DelayedAfter)
@@ -53,6 +55,7 @@ func (s *Requests) pass(ctx context.Context, t touch) error {
 			return err
 		}
 		next = next.with(done.rows, done.gone)
+		defer s.postReady(ctx, next, done.available)
 	}
 	s.current.Store(next)
 	s.publish(ctx, old.diff(next))
@@ -90,18 +93,26 @@ func plan(next *snapshot, reconciles bool) todo {
 	return t
 }
 
-// applyIn writes t's stamps and pass-ons where they still hold in tx, and
-// is the Rows of t's Requests after.
-func (s *Requests) applyIn(ctx context.Context, tx *storage.Tx[storage.Library], old *snapshot, t todo, delayed time.Duration) (derived, error) {
-	if err := s.stampIn(ctx, tx, old, t.stamps, delayed); err != nil {
-		return derived{}, err
+// applied is the Rows of a todo's Requests after applyIn, and the ones it
+// stamped Available.
+type applied struct {
+	derived
+	available []ID
+}
+
+// applyIn writes t's stamps and pass-ons where they still hold in tx.
+func (s *Requests) applyIn(ctx context.Context, tx *storage.Tx[storage.Library], old *snapshot, t todo, delayed time.Duration) (applied, error) {
+	available, err := s.stampIn(ctx, tx, old, t.stamps, delayed)
+	if err != nil {
+		return applied{}, err
 	}
 	for _, id := range t.passOns {
 		if err := s.passOnIn(ctx, tx, id); err != nil {
-			return derived{}, err
+			return applied{}, err
 		}
 	}
-	return s.derive(ctx, tx, old, touch{requests: append(slices.Clone(t.stamps), t.passOns...)}, delayed)
+	after, err := s.derive(ctx, tx, old, touch{requests: append(slices.Clone(t.stamps), t.passOns...)}, delayed)
+	return applied{derived: after, available: available}, err
 }
 
 // derive reads the Requests t touches and the facts of their Works, and
@@ -148,6 +159,7 @@ func (s *Requests) derive(ctx context.Context, r storage.Reader[storage.Library]
 	}
 	for _, row := range rows {
 		row.Progress = progressOf(row.Reading.Downloads, progress)
+		row.LevelProgress = levelProgressOf(row.Reading.Levels, progress)
 	}
 	return derived{rows: rows, gone: goneOf(old, t, rows), reconciling: reconciles}, nil
 }
@@ -413,16 +425,30 @@ func progressOf(ids []storage.UUID, of map[grabs.GrabID]grabs.Progress) *grabs.P
 	return sum
 }
 
-// publish tells Admins any Request moved, each requester and Watcher of a
-// moved one once, and everyone when the All list moves.
-func (s *Requests) publish(ctx context.Context, ch changes) {
-	if len(ch) == 0 {
-		return
+// levelProgressOf is each level's summed progress by its key, nil when
+// no level has one.
+func levelProgressOf(levels []stage.Level, of map[grabs.GrabID]grabs.Progress) map[works.Key]*grabs.Progress {
+	var out map[works.Key]*grabs.Progress
+	for _, l := range levels {
+		if p := progressOf(l.Downloads, of); p != nil {
+			if out == nil {
+				out = map[works.Key]*grabs.Progress{}
+			}
+			out[l.Key] = p
+		}
 	}
-	s.cfg.Changed.Publish(ctx, Changed{})
+	return out
+}
+
+// publish tells Admins any Request moved, each requester and Watcher of a
+// moved one once, and everyone when the All list or the request gate
+// moves.
+func (s *Requests) publish(ctx context.Context, m moved) {
+	if len(m.rows) > 0 {
+		s.cfg.Changed.Publish(ctx, Changed{})
+	}
 	var accounts []identity.AccountID
-	listed := false
-	for _, c := range ch {
+	for _, c := range m.rows {
 		for _, r := range []*Row{c.old, c.next} {
 			if r == nil {
 				continue
@@ -434,12 +460,11 @@ func (s *Requests) publish(ctx context.Context, ch changes) {
 				accounts = append(accounts, w.Account)
 			}
 		}
-		listed = listed || c.listed
 	}
 	for _, a := range unique(accounts) {
 		s.cfg.Mine.Publish(ctx, a.UUID, MyChanged{})
 	}
-	if listed {
+	if m.listed {
 		s.cfg.Listed.Publish(ctx, Listed{})
 	}
 }

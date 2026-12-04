@@ -57,6 +57,7 @@ func (m *MediaServers) Apply(ctx context.Context, tx *storage.Tx[storage.Library
 	case *msv1.Report_Watching:
 		return m.watching(ctx, tx, node, id, rep.Watching)
 	case *msv1.Report_IndexHint:
+		m.lookups.pushed(id, time.Now())
 		m.senders.wake(id)
 		return hint(ctx, q, id, rep.IndexHint)
 	default:

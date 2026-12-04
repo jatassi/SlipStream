@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/jatassi/slipstream/internal/files/internal/db"
+	"github.com/jatassi/slipstream/internal/formats"
 	"github.com/jatassi/slipstream/internal/identity"
 	"github.com/jatassi/slipstream/internal/live"
 	"github.com/jatassi/slipstream/internal/media"
@@ -180,6 +181,11 @@ type Moved struct {
 }
 
 var MovedEvent = live.AdminEvent[Moved]("files.moved")
+
+// ReadyChanged is for everyone: the set of Works ready to watch moved.
+type ReadyChanged struct{}
+
+var ReadyChangedEvent = live.EveryoneEvent[ReadyChanged]("files.ready-changed")
 
 type MovedPublisher interface {
 	Publish(ctx context.Context, m Moved)
@@ -509,6 +515,10 @@ type Config struct {
 	Naming *naming.Naming
 	// Names read each Content Type's release and file names.
 	Names map[works.TypeID]release.Names
+	// TRaSH is the app each Content Type reads TRaSH Guides' data for,
+	// whose Custom Formats its file names print beside SlipStream's. A
+	// type it lacks prints only SlipStream's.
+	TRaSH map[works.TypeID]formats.Dialect
 	// Today is the time now in the Controller's zone, whose calendar date
 	// decides which Items are out.
 	Today func() time.Time
@@ -543,6 +553,10 @@ type Config struct {
 	Timings     Timings
 	Rand        *rand.Rand
 	Log         *slog.Logger
+	// Hub carries the events the ready loop follows.
+	Hub *live.Hub
+	// Ready publishes files.ready-changed from the ready loop.
+	Ready live.EveryonePublisher[ReadyChanged]
 }
 
 // ErrReconciling refuses a rename, or a delete with files, while a

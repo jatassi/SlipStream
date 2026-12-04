@@ -1,6 +1,6 @@
 import { HttpResponse, http } from "msw";
 import { expect, test } from "vitest";
-import { page, userEvent } from "vitest/browser";
+import { type Locator, page, userEvent } from "vitest/browser";
 
 import type {
   IdentityIssuedSignupLink,
@@ -37,27 +37,42 @@ type Case = {
   readonly ticked: readonly string[];
   readonly off: readonly MediaserversServerView[];
   readonly pickHome?: true;
+  readonly noShare?: true;
   readonly sent: IdentityServerGrant[];
 };
 
+async function choosePlex(checklist: Locator, pickHome: boolean, noShare: boolean): Promise<void> {
+  if (pickHome) {
+    await userEvent.click(checklist.getByRole("combobox", { name: "Add on Plex as" }));
+    await userEvent.click(page.getByRole("option", { name: "Plex Home" }));
+  }
+  if (noShare) {
+    await userEvent.click(checklist.getByRole("checkbox", { name: "Share when they sign in" }));
+  }
+}
+
 test.each<[string, Case]>([
   [
-    "shown servers are ticked, and only Plex asks how to add",
+    "shown servers are ticked, and only Plex asks how to add and shares at sign-in",
     {
       servers: [denJellyfin, shownPlex],
       ticked: [denJellyfin.name, shownPlex.name],
       off: [],
-      sent: [{ server: denJellyfin.id }, { server: shownPlex.id, plexHome: false }],
+      sent: [
+        { server: denJellyfin.id },
+        { server: shownPlex.id, plexHome: false, shareAtSignIn: true },
+      ],
     },
   ],
   [
-    "a Plex server can be offered as Plex Home",
+    "a Plex server can be offered as Plex Home, shared by an Admin",
     {
       servers: [shownPlex],
       ticked: [shownPlex.name],
       off: [],
       pickHome: true,
-      sent: [{ server: shownPlex.id, plexHome: true }],
+      noShare: true,
+      sent: [{ server: shownPlex.id, plexHome: true, shareAtSignIn: false }],
     },
   ],
   [
@@ -70,7 +85,7 @@ test.each<[string, Case]>([
     },
   ],
   ["no servers show no checklist", { servers: [], ticked: [], off: [], sent: [] }],
-])("%s", async (_name, { servers, ticked, off, pickHome, sent }) => {
+])("%s", async (_name, { servers, ticked, off, pickHome, noShare, sent }) => {
   const posted: unknown[] = [];
   renderApp({
     path: "/accounts?newLink=true",
@@ -110,10 +125,7 @@ test.each<[string, Case]>([
     asked.length,
   );
 
-  if (pickHome) {
-    await userEvent.click(checklist.getByRole("combobox", { name: "Add on Plex as" }));
-    await userEvent.click(page.getByRole("option", { name: "Plex Home" }));
-  }
+  await choosePlex(checklist, pickHome ?? false, noShare ?? false);
   await userEvent.fill(dialog.getByRole("textbox", { name: "Email" }), "lin@example.test");
   await userEvent.click(dialog.getByRole("button", { name: "Make the link" }));
   await expect.element(dialog.getByRole("textbox", { name: "Signup link" })).toBeVisible();

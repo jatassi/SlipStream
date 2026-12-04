@@ -3,6 +3,8 @@ package release
 import (
 	"database/sql/driver"
 	"fmt"
+
+	"github.com/jatassi/slipstream/internal/release/internal/upstream"
 )
 
 // Source is where a release's video came from.
@@ -56,34 +58,40 @@ type QualityInfo struct {
 	// Resolution is R480p for the SD qualities and zero for CAM, which a
 	// resolution never changes.
 	Resolution Resolution
-	// Floor is the minimum size a new Target starts with, in MiB per minute.
+	// Floor is the minimum size a new Target starts with, in MiB per
+	// minute: TRaSH Guides' movie minimum, 0 where it lists none.
 	Floor float64
 }
 
 func (i QualityInfo) Cinema() bool { return i.Source == Cinema }
 
-// qualities is the one table, low to high. Floors are TRaSH Guides' movie
-// minimums (docs/json/radarr/quality-size/movie.json in TRaSH-Guides/Guides),
-// 0 where TRaSH lists none.
-var qualities = [...]QualityInfo{
-	SDTV - 1:        {"sdtv", "SDTV", TV, R480p, 0},
-	DVDQuality - 1:  {"dvd", "DVD", DVD, R480p, 0},
-	WEBRip480p - 1:  {"webrip-480p", "WEBRip-480p", WEBRip, R480p, 0},
-	HDTV720p - 1:    {"hdtv-720p", "HDTV-720p", HDTV, R720p, 17.1},
-	WEBRip720p - 1:  {"webrip-720p", "WEBRip-720p", WEBRip, R720p, 12.5},
-	WEBDL720p - 1:   {"webdl-720p", "WEBDL-720p", WEBDL, R720p, 12.5},
-	Bluray720p - 1:  {"bluray-720p", "Bluray-720p", Bluray, R720p, 25.7},
-	HDTV1080p - 1:   {"hdtv-1080p", "HDTV-1080p", HDTV, R1080p, 33.8},
-	WEBRip1080p - 1: {"webrip-1080p", "WEBRip-1080p", WEBRip, R1080p, 12.5},
-	WEBDL1080p - 1:  {"webdl-1080p", "WEBDL-1080p", WEBDL, R1080p, 12.5},
-	Bluray1080p - 1: {"bluray-1080p", "Bluray-1080p", Bluray, R1080p, 50.8},
-	Remux1080p - 1:  {"remux-1080p", "Remux-1080p", Remux, R1080p, 102},
-	HDTV2160p - 1:   {"hdtv-2160p", "HDTV-2160p", HDTV, R2160p, 85},
-	WEBRip2160p - 1: {"webrip-2160p", "WEBRip-2160p", WEBRip, R2160p, 34.5},
-	WEBDL2160p - 1:  {"webdl-2160p", "WEBDL-2160p", WEBDL, R2160p, 34.5},
-	Bluray2160p - 1: {"bluray-2160p", "Bluray-2160p", Bluray, R2160p, 102},
-	Remux2160p - 1:  {"remux-2160p", "Remux-2160p", Remux, R2160p, 187.4},
-	CAM - 1:         {"cam", "CAM", Cinema, 0, 0},
+// qualities is the one table, low to high, each with its floor.
+var qualities = withFloors([...]QualityInfo{
+	SDTV - 1:        {Key: "sdtv", Name: "SDTV", Source: TV, Resolution: R480p},
+	DVDQuality - 1:  {Key: "dvd", Name: "DVD", Source: DVD, Resolution: R480p},
+	WEBRip480p - 1:  {Key: "webrip-480p", Name: "WEBRip-480p", Source: WEBRip, Resolution: R480p},
+	HDTV720p - 1:    {Key: "hdtv-720p", Name: "HDTV-720p", Source: HDTV, Resolution: R720p},
+	WEBRip720p - 1:  {Key: "webrip-720p", Name: "WEBRip-720p", Source: WEBRip, Resolution: R720p},
+	WEBDL720p - 1:   {Key: "webdl-720p", Name: "WEBDL-720p", Source: WEBDL, Resolution: R720p},
+	Bluray720p - 1:  {Key: "bluray-720p", Name: "Bluray-720p", Source: Bluray, Resolution: R720p},
+	HDTV1080p - 1:   {Key: "hdtv-1080p", Name: "HDTV-1080p", Source: HDTV, Resolution: R1080p},
+	WEBRip1080p - 1: {Key: "webrip-1080p", Name: "WEBRip-1080p", Source: WEBRip, Resolution: R1080p},
+	WEBDL1080p - 1:  {Key: "webdl-1080p", Name: "WEBDL-1080p", Source: WEBDL, Resolution: R1080p},
+	Bluray1080p - 1: {Key: "bluray-1080p", Name: "Bluray-1080p", Source: Bluray, Resolution: R1080p},
+	Remux1080p - 1:  {Key: "remux-1080p", Name: "Remux-1080p", Source: Remux, Resolution: R1080p},
+	HDTV2160p - 1:   {Key: "hdtv-2160p", Name: "HDTV-2160p", Source: HDTV, Resolution: R2160p},
+	WEBRip2160p - 1: {Key: "webrip-2160p", Name: "WEBRip-2160p", Source: WEBRip, Resolution: R2160p},
+	WEBDL2160p - 1:  {Key: "webdl-2160p", Name: "WEBDL-2160p", Source: WEBDL, Resolution: R2160p},
+	Bluray2160p - 1: {Key: "bluray-2160p", Name: "Bluray-2160p", Source: Bluray, Resolution: R2160p},
+	Remux2160p - 1:  {Key: "remux-2160p", Name: "Remux-2160p", Source: Remux, Resolution: R2160p},
+	CAM - 1:         {Key: "cam", Name: "CAM", Source: Cinema},
+})
+
+func withFloors(t [CAM]QualityInfo) [CAM]QualityInfo {
+	for i := range t {
+		t[i].Floor = upstream.TrashFloors[t[i].Name]
+	}
+	return t
 }
 
 // Qualities is every quality in the table's order.

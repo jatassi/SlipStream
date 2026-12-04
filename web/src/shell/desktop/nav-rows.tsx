@@ -75,7 +75,7 @@ function rowLink(row: ShownRow, pathname: string, name: string | undefined) {
   return (
     <Link
       to={row.to}
-      activeOptions={{ exact: row.within !== true }}
+      activeOptions={{ exact: row.within !== true, includeSearch: false }}
       aria-label={name}
       {...(Array.isArray(row.within) &&
         keepsCurrent(row.within, pathname) && { "aria-current": "page" })}
