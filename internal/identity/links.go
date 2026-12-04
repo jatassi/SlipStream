@@ -10,6 +10,7 @@ import (
 
 	"github.com/jatassi/slipstream/internal/identity/internal/db"
 	"github.com/jatassi/slipstream/internal/mail"
+	"github.com/jatassi/slipstream/internal/metadata/artwork"
 	"github.com/jatassi/slipstream/internal/secret"
 	"github.com/jatassi/slipstream/internal/storage"
 )
@@ -83,6 +84,7 @@ var (
 	ErrAccountExists = errors.New("identity: an Account has that email")
 	ErrEmailTaken    = errors.New("identity: another Account has that email")
 	ErrNoLink        = errors.New("identity: no pending Signup link has that id")
+	ErrLinkDead      = errors.New("identity: the link was used, expired or withdrawn")
 )
 
 func deadOf(row db.IdentityLink, issuer string, now time.Time) *DeadError {
@@ -107,14 +109,55 @@ func linkOf(r db.GetLinkByHashRow) db.IdentityLink {
 	}
 }
 
-// LiveLink is what a link's page shows before it is used. Offers is set
-// for Signup links only.
+// LiveLink is what a link's page shows before it is used. Offers,
+// Preview and Posters are set for Signup links only.
 type LiveLink struct {
 	AdminName  string
 	Email      string
 	ServerName string
 	ExpiresAt  time.Time
 	Offers     *Described
+	Preview    *LinkPreview
+	// Posters are artwork tokens bound to the link's id, one per Preview
+	// poster.
+	Posters []string
+}
+
+// PosterRoute is where the poster route answers a bound token, under the
+// API.
+const PosterRoute = "/api/v1/signup-links/posters/"
+
+// Poster opens a bound poster token and answers its ref while the link is
+// live: ErrLinkDead (used, expired or withdrawn) or artwork.ErrForged.
+func (s *Service) Poster(ctx context.Context, token string) (artwork.Ref, error) {
+	id, ref, err := s.posters.OpenBound(token)
+	if err != nil {
+		return artwork.Ref{}, err
+	}
+	_, err = db.New(s.lib).GetLiveSignupLink(ctx, db.GetLiveSignupLinkParams{ID: LinkID{UUID: id}, Now: storage.Now()})
+	if errors.Is(err, storage.ErrNoRows) {
+		return artwork.Ref{}, ErrLinkDead
+	}
+	return ref, err
+}
+
+// preview is what a Signup link shows, zero while nothing has taken the
+// grants.
+func (s *Service) preview(ctx context.Context, r storage.Reader[file]) (LinkPreview, error) {
+	g := s.granter.Load()
+	if g == nil {
+		return LinkPreview{}, nil
+	}
+	return (*g).Preview(ctx, r)
+}
+
+// posterTokens are refs' poster tokens, bound to link.
+func (s *Service) posterTokens(link LinkID, refs []artwork.Ref) []string {
+	out := make([]string, len(refs))
+	for i, r := range refs {
+		out[i] = s.posters.Bound(link.UUID, r)
+	}
+	return out
 }
 
 // Link answers the by-token GET for kind: the live link, or *DeadError.
@@ -138,6 +181,11 @@ func (s *Service) Link(ctx context.Context, k LinkKind, t LinkToken) (LiveLink, 
 				return err
 			}
 			live.Offers = &offers
+			preview, err := s.preview(ctx, r)
+			if err != nil {
+				return err
+			}
+			live.Preview, live.Posters = &preview, s.posterTokens(row.ID, preview.Posters)
 		}
 		return nil
 	})

@@ -24,6 +24,6 @@ export interface SettingLimitField {
   source: SettingLimitFieldSource;
   unit: SettingNoun;
   value: SettingLimitValue;
-  /** The words for 0, such as Always ask me */
+  /** The words for 0, such as Approve each one myself */
   zero: string;
 }

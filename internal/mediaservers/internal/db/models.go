@@ -106,6 +106,7 @@ type MediaserversMemberAccess struct {
 	Username       *string
 	ProblemCode    *ProblemCode
 	ProblemDetail  *string
+	ShareAtSignIn  bool
 }
 
 type MediaserversMemberLibrary struct {

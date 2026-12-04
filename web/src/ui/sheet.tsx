@@ -2,6 +2,7 @@ import { Sheet as KitSheet, SheetClose, SheetContent, SheetTrigger } from "@jata
 import type { ReactElement, ReactNode } from "react";
 
 import { Icon, type IconName } from "./icon";
+import { IconButton } from "./icon-button";
 import { SwitchControl } from "./switch";
 
 type Naming = { title: string; label?: never } | { label: string; title?: never };
@@ -12,6 +13,11 @@ export type SheetProps = Naming & {
    * a bar under it or a dialog's task on a phone.
    */
   fill?: boolean;
+  /** The sheet's own buttons, in its header at the top on both devices. */
+  actions?: ReactNode;
+  /** The sheet's action at its foot, under the content and outside its scroll. */
+  foot?: ReactNode;
+  description?: string;
   trigger?: ReactElement;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
@@ -29,15 +35,28 @@ export const tones = { default: "text-text", danger: "text-bad-text" } as const;
 export type Tone = keyof typeof tones;
 
 /** The kit's sheet: from the right edge on desktop, from the bottom on a phone. */
-export function Sheet({ fill = false, trigger, title, label, children, ...root }: SheetProps) {
+export function Sheet({
+  fill = false,
+  trigger,
+  title,
+  label,
+  actions,
+  foot,
+  description,
+  children,
+  ...root
+}: SheetProps) {
   return (
     <KitSheet {...root} {...(fill && { defaultSnapPoint: 1 })}>
       {trigger && <SheetTrigger render={trigger} />}
       <SheetContent
         title={title ?? <span className="sr-only">{label}</span>}
         handleLabel={handleLabel}
+        description={description}
+        actions={actions}
+        foot={foot}
       >
-        <div className={`flex flex-col gap-2 ${fill ? "min-h-0 flex-1" : ""}`}>{children}</div>
+        <div className={`flex flex-col gap-2 ${fill ? "min-h-full flex-1" : ""}`}>{children}</div>
       </SheetContent>
     </KitSheet>
   );
@@ -113,4 +132,9 @@ export function SheetCancel() {
       Cancel
     </SheetClose>
   );
+}
+
+/** A header's close button, for a sheet with no other way out on desktop. */
+export function SheetCloseButton({ label }: { label: string }) {
+  return <SheetClose render={<IconButton icon="close" label={label} />} />;
 }

@@ -8,6 +8,7 @@ import (
 	"github.com/jatassi/slipstream/internal/api"
 	"github.com/jatassi/slipstream/internal/identity"
 	"github.com/jatassi/slipstream/internal/mailapi"
+	"github.com/jatassi/slipstream/internal/metadata/artwork"
 	"github.com/jatassi/slipstream/internal/storage"
 )
 
@@ -30,7 +31,7 @@ type grantedLimit struct {
 	ContentType string `json:"contentType"`
 	Noun        string `json:"noun" doc:"The Content Type's plural noun, such as Movies"`
 	Weekly      *int   `json:"weekly" doc:"Requests a week approved automatically; null for No limit"`
-	Present     bool   `json:"present" doc:"False once Members can no longer ask for the Content Type"`
+	Present     bool   `json:"present" doc:"False once Members can no longer request the Content Type"`
 }
 
 // requestGrant is the Member's request settings a new Signup link offers.
@@ -46,12 +47,13 @@ type requestLimit struct {
 
 // grantedServer is a Media Server a pending Signup link offers.
 type grantedServer struct {
-	Server   string `json:"server" format:"uuid"`
-	Name     string `json:"name"`
-	Kind     string `json:"kind" doc:"The kind's product name, such as Plex"`
-	Present  bool   `json:"present" doc:"False once the server is removed"`
-	Shown    bool   `json:"shown" doc:"Whether Show to Members is on. A server that is off isn't offered when the link is used"`
-	PlexHome bool   `json:"plexHome" doc:"Plex only: true adds the Member to the Plex Home; false shares the server as a friend"`
+	Server        string `json:"server" format:"uuid"`
+	Name          string `json:"name"`
+	Kind          string `json:"kind" doc:"The kind's product name, such as Plex"`
+	Present       bool   `json:"present" doc:"False once the server is removed"`
+	Shown         bool   `json:"shown" doc:"Whether Show to Members is on. A server that is off isn't offered when the link is used"`
+	PlexHome      bool   `json:"plexHome" doc:"Plex only: true adds the Member to the Plex Home; false shares the server as a friend"`
+	ShareAtSignIn bool   `json:"shareAtSignIn" doc:"Plex only: the library is shared as soon as the Member signs in to Plex"`
 }
 
 // offeredServer is a Media Server a Signup link's page names.
@@ -62,14 +64,15 @@ type offeredServer struct {
 
 // serverGrant is a Media Server a new Signup link offers.
 type serverGrant struct {
-	Server   string `json:"server" format:"uuid" doc:"A Media Server shown to Members"`
-	PlexHome bool   `json:"plexHome,omitempty" doc:"Plex only: true adds the Member to the Plex Home; false shares the server as a friend"`
+	Server        string `json:"server" format:"uuid" doc:"A Media Server shown to Members"`
+	PlexHome      bool   `json:"plexHome,omitempty" doc:"Plex only: true adds the Member to the Plex Home; false shares the server as a friend"`
+	ShareAtSignIn bool   `json:"shareAtSignIn,omitempty" doc:"Plex only: share the library as soon as the Member signs in to Plex"`
 }
 
 func pendingOf(l identity.PendingLink) pendingLink {
 	servers := make([]grantedServer, len(l.Offers.MediaServers))
 	for i, g := range l.Offers.MediaServers {
-		servers[i] = grantedServer{Server: g.Server.String(), Name: g.Name, Kind: g.Kind, Present: g.Present, Shown: g.Shown, PlexHome: g.PlexHome}
+		servers[i] = grantedServer{Server: g.Server.String(), Name: g.Name, Kind: g.Kind, Present: g.Present, Shown: g.Shown, PlexHome: g.PlexHome, ShareAtSignIn: g.ShareAtSignIn}
 	}
 	out := pendingLink{ID: l.ID.String(), Email: l.Email, IssuedBy: l.IssuedBy, IssuedAt: l.IssuedAt, ExpiresAt: l.ExpiresAt, MediaServers: servers}
 	if r := l.Offers.Requests; r != nil {
@@ -110,7 +113,7 @@ func grantsOf(in []serverGrant, requests *requestGrant) (identity.Grants, error)
 		if err != nil {
 			return g, notShownToMembers
 		}
-		g.MediaServers = append(g.MediaServers, identity.ServerGrant{Server: id, PlexHome: s.PlexHome})
+		g.MediaServers = append(g.MediaServers, identity.ServerGrant{Server: id, PlexHome: s.PlexHome, ShareAtSignIn: s.ShareAtSignIn})
 	}
 	return g, nil
 }
@@ -123,7 +126,7 @@ type issuedSignupLink struct {
 	Link    pendingLink     `json:"link"`
 	URL     string          `json:"url" format:"uri" doc:"The link itself, to copy"`
 	Email   mailapi.Outcome `json:"email"`
-	Dropped []string        `json:"dropped,omitempty" doc:"Send again only: the names of what the old link offered that the new one doesn't, Media Servers first. A Media Server drops out when it is removed or no longer shown to Members, a Content Type's limit when Members can no longer ask for that type"`
+	Dropped []string        `json:"dropped,omitempty" doc:"Send again only: the names of what the old link offered that the new one doesn't, Media Servers first. A Media Server drops out when it is removed or no longer shown to Members, a Content Type's limit when Members can no longer request that type"`
 }
 
 type issuedResetLink struct {
@@ -143,6 +146,20 @@ type liveLink struct {
 	ServerName   string           `json:"serverName"`
 	ExpiresAt    time.Time        `json:"expiresAt"`
 	MediaServers *[]offeredServer `json:"mediaServers,omitempty" doc:"Signup links only: the Media Servers the link offers that are still shown to Members. Absent on Reset and email links"`
+	Requests     *bool            `json:"requests,omitempty" doc:"Signup links only: whether Members can request anything now"`
+	Library      *[]libraryCount  `json:"library,omitempty" doc:"Signup links only: Works ready to watch by Content Type"`
+	Posters      *[]string        `json:"posters,omitempty" doc:"Signup links only: up to 16 poster image paths, newest first"`
+}
+
+type noun struct {
+	One  string `json:"one"`
+	Many string `json:"many"`
+}
+
+type libraryCount struct {
+	ContentType string `json:"contentType"`
+	Noun        noun   `json:"noun"`
+	Works       int    `json:"works" minimum:"0"`
 }
 
 type deadLink struct {
@@ -165,6 +182,11 @@ type linkIDInput struct {
 
 type tokenInput struct {
 	Token string `path:"token" maxLength:"128"`
+}
+
+type posterInput struct {
+	Token string `path:"token" maxLength:"1024" doc:"From a poster path on a Signup link's page"`
+	Size  string `query:"size" required:"true" enum:"small,medium,large,original"`
 }
 
 type newSignupLinkInput struct {
@@ -341,9 +363,47 @@ func viewLink(lib Library, k identity.LinkKind) func(context.Context, identity.A
 		if err != nil {
 			return nil, err
 		}
-		return &linkViewOutput{Body: api.NewOneOf[linkView](liveLink{
+		v := liveLink{
 			State: "live", AdminName: live.AdminName, Email: live.Email, ServerName: live.ServerName, ExpiresAt: live.ExpiresAt, MediaServers: offeredOf(live.Offers),
-		})}, nil
+		}
+		if p := live.Preview; p != nil {
+			library := make([]libraryCount, len(p.Library))
+			for i, c := range p.Library {
+				library[i] = libraryCount{ContentType: c.ContentType, Noun: noun{One: c.Noun.One, Many: c.Noun.Many}, Works: c.Works}
+			}
+			posters := make([]string, len(live.Posters))
+			for i, t := range live.Posters {
+				posters[i] = identity.PosterRoute + t
+			}
+			v.Requests, v.Library, v.Posters = &p.Requests, &library, &posters
+		}
+		return &linkViewOutput{Body: api.NewOneOf[linkView](v)}, nil
+	}
+}
+
+// getSignupPoster answers a poster while the link it is bound to is live.
+// An Unclaimed Node holds no link, so every token there is dead.
+func getSignupPoster(lib Library) func(context.Context, identity.Anyone, *posterInput) (*api.Image, error) {
+	return func(ctx context.Context, _ identity.Anyone, in *posterInput) (*api.Image, error) {
+		s, ok := lib.Identity()
+		if !ok {
+			return nil, posterNotFound
+		}
+		ref, err := s.Poster(ctx, in.Token)
+		if errors.Is(err, identity.ErrLinkDead) || errors.Is(err, artwork.ErrForged) {
+			return nil, posterNotFound
+		}
+		if err != nil {
+			return nil, err
+		}
+		img, err := lib.Image(ctx, ref, artwork.Size(in.Size))
+		if errors.Is(err, artwork.ErrMissing) {
+			return nil, posterNotFound.Logged(err, "SlipStream couldn't fetch this poster. It tries again later.")
+		}
+		if err != nil {
+			return nil, err
+		}
+		return &api.Image{Type: img.Type, Body: img.Body}, nil
 	}
 }
 

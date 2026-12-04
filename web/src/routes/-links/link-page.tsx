@@ -16,16 +16,22 @@ export type LiveProps = {
   readonly linkDied: () => void;
 };
 
-/** `forSomeoneNew` links sign in as their Account, so someone already signed in signs out first. */
+/**
+ * `forSomeoneNew` links sign in as their Account, so someone already signed
+ * in signs out first. A live link draws in `title`'s page, or in its own
+ * page with `ownPage`.
+ */
 export function LinkPage({
   kind,
   title,
   forSomeoneNew,
+  ownPage = false,
   Live,
 }: {
   kind: LinkKind;
   title: string;
   forSomeoneNew: boolean;
+  ownPage?: boolean;
   Live: (props: LiveProps) => ReactNode;
 }) {
   const { link, recheck } = useLink(kind);
@@ -47,6 +53,9 @@ export function LinkPage({
     body = <DeadLink dead={link.dead} noun={kinds[kind].noun} onTryAgain={recheck} />;
   } else {
     body = <Live key={link.token} token={link.token} link={link.link} linkDied={recheck} />;
+    if (ownPage) {
+      return body;
+    }
   }
   return <EntryPage title={title}>{body}</EntryPage>;
 }

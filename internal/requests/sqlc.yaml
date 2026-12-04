@@ -61,3 +61,5 @@ sql:
             go_type: bool
           - column: requests_member.auto_approve
             go_type: bool
+          - column: requests_member_settings.email_when_ready
+            go_type: bool

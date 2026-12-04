@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { z } from "zod";
 
 import {
   MediaserversMemberPin as MemberPin,
@@ -23,6 +24,16 @@ type Values = {
   memberPlexPin: MemberPin | null;
   /** The seasons open in each series' Files section, by Work id; a Work left out opens its first season with a missing subtitle. */
   seasonFolds: Readonly<Record<string, readonly string[]>>;
+  /** The Signup link token until it's redeemed, so a reload before the PIN keeps the link. */
+  signupToken: string;
+  /** Per Account id: Home's last visit (an ISO instant), Finish setting up hidden and the app gotten. */
+  portalMarks: Readonly<Record<string, PortalMarks>>;
+};
+
+export type PortalMarks = {
+  readonly lastVisit: string | null;
+  readonly setupHidden: boolean;
+  readonly haveApp: boolean;
 };
 
 export type Pref = keyof Values;
@@ -90,6 +101,19 @@ const seasonFolds: Kind<Values["seasonFolds"]> = {
   serialize: (value) => JSON.stringify(value),
 };
 
+const marks = z.object({
+  lastVisit: z.iso.datetime().nullable(),
+  setupHidden: z.boolean(),
+  haveApp: z.boolean(),
+});
+
+const portalMarks: Kind<Values["portalMarks"]> = {
+  area: "browser",
+  fallback: {},
+  parse: (raw) => z.record(z.string(), marks).catch({}).parse(JSON.parse(raw)),
+  serialize: (value) => JSON.stringify(value),
+};
+
 const kinds: { readonly [P in Pref]: Kind<Values[P]> } = {
   sidebarCollapsed: flag("browser"),
   startupOff: flag("browser"),
@@ -101,6 +125,8 @@ const kinds: { readonly [P in Pref]: Kind<Values[P]> } = {
   plexPin,
   memberPlexPin,
   seasonFolds,
+  signupToken: text("tab"),
+  portalMarks,
 };
 
 export const prefKey = (pref: Pref): string => `slipstream.${pref}`;

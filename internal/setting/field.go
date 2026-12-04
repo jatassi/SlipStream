@@ -66,7 +66,7 @@ type LimitField struct {
 	Min     int64      `json:"min"`
 	Max     int64      `json:"max"`
 	Unit    Noun       `json:"unit"`
-	Zero    string     `json:"zero" doc:"The words for 0, such as Always ask me"`
+	Zero    string     `json:"zero" doc:"The words for 0, such as Approve each one myself"`
 }
 
 type ChoiceField struct {

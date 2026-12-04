@@ -44,14 +44,36 @@ func TestTestMessageRendersOnTheLayout(t *testing.T) {
 	}
 }
 
-func TestAButtonTakesOnlyAWebLink(t *testing.T) {
+func TestABlockTakesOnlyWebLinks(t *testing.T) {
 	files := fstest.MapFS{
-		"link.html.tmpl": {Data: []byte(`{{define "body"}}{{button "Open" .}}{{end}}`)},
-		"link.txt.tmpl":  {Data: []byte(`{{define "subject"}}Link{{end}}{{define "body"}}{{button "Open" .}}{{end}}`)},
+		"link.html.tmpl":   {Data: []byte(`{{define "body"}}{{button "Open" .}}{{end}}`)},
+		"link.txt.tmpl":    {Data: []byte(`{{define "subject"}}Link{{end}}{{define "body"}}{{button "Open" .}}{{end}}`)},
+		"images.html.tmpl": {Data: []byte(`{{define "body"}}<p>Hi</p>{{images .}}{{end}}`)},
+		"images.txt.tmpl":  {Data: []byte(`{{define "subject"}}Images{{end}}{{define "body"}}Hi{{end}}`)},
 	}
 	link := mail.MustTemplate[string](files, "link")
-	if _, err := link.Render(grace, "javascript:alert(1)"); err == nil || !strings.Contains(err.Error(), `button link "javascript:alert(1)" isn't an http or https URL`) {
-		t.Fatalf("Render with a script link = %v", err)
+	images := mail.MustTemplate[[]mail.Image](files, "images")
+	poster := func(path string) mail.Image {
+		return mail.Image{URL: "https://slipstream.example.com/api/v1/signup-links/posters/" + path}
+	}
+	for _, c := range []struct {
+		name   string
+		render func() (mail.Message, error)
+		err    string
+	}{
+		{"a script button", func() (mail.Message, error) { return link.Render(grace, "javascript:alert(1)") }, `button link "javascript:alert(1)" isn't an http or https URL`},
+		{"a script image", func() (mail.Message, error) {
+			return images.Render(grace, []mail.Image{poster("a"), {URL: "javascript:alert(1)"}})
+		}, `image "javascript:alert(1)" isn't an http or https URL`},
+		{"four images", func() (mail.Message, error) {
+			return images.Render(grace, []mail.Image{poster("a"), poster("b"), poster("c"), poster("d")})
+		}, "an images block holds at most 3 images, not 4"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			if _, err := c.render(); err == nil || !strings.Contains(err.Error(), c.err) {
+				t.Fatalf("Render = %v, want %s", err, c.err)
+			}
+		})
 	}
 	m, err := link.Render(grace, "https://slipstream.example.com/signup#token=a&b")
 	if err != nil {
@@ -62,6 +84,13 @@ func TestAButtonTakesOnlyAWebLink(t *testing.T) {
 	}
 	if want := "Open: https://slipstream.example.com/signup#token=a&b\n"; m.Text != want {
 		t.Fatalf("Text = %q, want %q", m.Text, want)
+	}
+	m, err = images.Render(grace, []mail.Image{poster("a&b"), poster("c")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Count(m.HTML, "<img ") != 2 || !strings.Contains(m.HTML, `src="https://slipstream.example.com/api/v1/signup-links/posters/a&amp;b"`) || m.Text != "Hi\n" {
+		t.Fatalf("two images = HTML\n%s\ntext %q, want two pictures and a text part without them", m.HTML, m.Text)
 	}
 }
 

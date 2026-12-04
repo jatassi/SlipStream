@@ -60,6 +60,18 @@
     }
   }
 
+  /* The bars stay above the sliding pages, and the page on top is opaque,
+     so neither page's words show through the other. */
+  :root[data-device="phone"] {
+    [data-role="m-topbar"] {
+      view-transition-name: m-topbar;
+    }
+
+    [data-role="m-tabbar"] {
+      view-transition-name: m-tabbar;
+    }
+  }
+
   :root[data-device="phone"]:active-view-transition-type(
       push, pop
     )::view-transition-group(content) {
@@ -73,6 +85,7 @@
     }
 
     &::view-transition-new(content) {
+      background: var(--ground);
       animation: push-in var(--t-dialog-in) var(--ease) both;
     }
   }
@@ -80,6 +93,7 @@
   :root[data-device="phone"]:active-view-transition-type(pop) {
     &::view-transition-old(content) {
       z-index: 1;
+      background: var(--ground);
       animation: pop-out var(--t-dialog-in) var(--ease) both;
     }
 
