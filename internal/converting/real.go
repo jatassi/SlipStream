@@ -23,8 +23,11 @@ import (
 
 type RealConfig struct {
 	// Tools are the bundled programs. Their Environ is the Node's Env.Environ.
-	Tools   clip.Tools
-	Scratch func() string
+	Tools clip.Tools
+	// FindMKVMerge finds an installed mkvmerge, "" for none. It is asked
+	// again while Tools.MKVMerge is empty, so an install needs no restart.
+	FindMKVMerge func() string
+	Scratch      func() string
 	// Override is the configured ffmpeg path, empty for the bundled one.
 	Override func() string
 	Media    media.Prober
@@ -36,7 +39,7 @@ type RealConfig struct {
 // proctree, with Env.Environ minus every SLIPSTREAM_ variable.
 func Real(cfg RealConfig) (Converter, Proofs) {
 	cfg.Tools.Environ = environ(cfg.Tools.Environ)
-	c := &realConverter{cfg: cfg, dovi: newBinaryDigest(), mkvmerge: newBinaryDigest()}
+	c := &realConverter{cfg: cfg, dovi: newBinaryDigest(), mkvmerge: newBinaryDigest(), installed: &installed{path: cfg.Tools.MKVMerge, find: cfg.FindMKVMerge}}
 	return c, &realProofs{cfg: cfg, conv: c, digest: newBinaryDigest(), adapters: func(ctx context.Context) ([]drivers.Adapter, error) {
 		return drivers.Local(c.ffmpeg(), cfg.Tools.Environ)(ctx)
 	}}
@@ -46,6 +49,30 @@ type realConverter struct {
 	cfg RealConfig
 	// dovi and mkvmerge are the tools' digests the adjust signature signs.
 	dovi, mkvmerge *binaryDigest
+	installed      *installed
+}
+
+// tools are the Node's tools with mkvmerge as installed now.
+func (c *realConverter) tools() clip.Tools {
+	t := c.cfg.Tools
+	t.MKVMerge = c.installed.get()
+	return t
+}
+
+// installed is mkvmerge's path, looked up again by find while it is empty.
+type installed struct {
+	mu   sync.Mutex
+	path string
+	find func() string
+}
+
+func (i *installed) get() string {
+	i.mu.Lock()
+	defer i.mu.Unlock()
+	if i.path == "" && i.find != nil {
+		i.path = i.find()
+	}
+	return i.path
 }
 
 func (c *realConverter) ffmpeg() string { return cmp.Or(c.cfg.Override(), c.cfg.Tools.FFmpeg) }
@@ -58,7 +85,7 @@ func (c *realConverter) program(t pipeline.Tool) string {
 	case pipeline.DoviTool:
 		return c.cfg.Tools.DoviTool
 	case pipeline.MKVMerge:
-		return c.cfg.Tools.MKVMerge
+		return c.installed.get()
 	}
 	panic("converting: no program for the tool " + string(t))
 }

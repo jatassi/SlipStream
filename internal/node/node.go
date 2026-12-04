@@ -855,7 +855,7 @@ func serve(ctx context.Context, env Env, front func(n *Node, exit <-chan struct{
 	env.Probe = converting.FFprobe{Path: tools.FFprobe, Environ: env.Environ}
 	env.Speech = fvad.Mapper{Decoder: media.Decoder{FFmpeg: tools.FFmpeg, FFprobe: tools.FFprobe}}
 	env.Converting = func(cfg converting.RealConfig) (converting.Converter, converting.Proofs) {
-		cfg.Tools = tools
+		cfg.Tools, cfg.FindMKVMerge = tools, installedMKVMerge
 		return converting.Real(cfg)
 	}
 	// Without a Notify for SIGPIPE, Go kills the process on a write to a

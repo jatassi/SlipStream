@@ -110,17 +110,22 @@ func (d *binaryDigest) of(ctx context.Context, name string) (string, error) {
 // mkvmerge's, or none on a Node without it, so a replaced tool proves the
 // step keys again (ADR 0007).
 func (p *realProofs) AdjustSignature(ctx context.Context) (Signature, error) {
-	sig, _, err := p.Signature(ctx)
-	if err != nil {
-		return "", err
+	p.mu.Lock()
+	sig := p.last
+	p.mu.Unlock()
+	if sig == "" {
+		var err error
+		if sig, _, err = p.Signature(ctx); err != nil {
+			return "", err
+		}
 	}
 	dovi, err := p.conv.dovi.of(ctx, p.cfg.Tools.DoviTool)
 	if err != nil {
 		return "", err
 	}
 	mkvmerge := "none"
-	if p.cfg.Tools.MKVMerge != "" {
-		if mkvmerge, err = p.conv.mkvmerge.of(ctx, p.cfg.Tools.MKVMerge); err != nil {
+	if path := p.conv.installed.get(); path != "" {
+		if mkvmerge, err = p.conv.mkvmerge.of(ctx, path); err != nil {
 			return "", err
 		}
 	}

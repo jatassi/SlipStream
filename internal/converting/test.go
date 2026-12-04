@@ -12,6 +12,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/jatassi/slipstream/internal/converting/clip"
@@ -30,10 +31,20 @@ type realProofs struct {
 	adapters drivers.Reader
 	probe    probe
 	digest   *binaryDigest
+	// last is the signature Signature last read, which AdjustSignature
+	// signs without reading the adapters again.
+	mu   sync.Mutex
+	last Signature
 }
 
 func (p *realProofs) Signature(ctx context.Context) (Signature, []Device, error) {
-	return readSignature(ctx, p.digest, p.conv.ffmpeg(), p.adapters)
+	sig, devices, err := readSignature(ctx, p.digest, p.conv.ffmpeg(), p.adapters)
+	if err == nil {
+		p.mu.Lock()
+		p.last = sig
+		p.mu.Unlock()
+	}
+	return sig, devices, err
 }
 
 // trialSource is the size a test run's clip stands for. Out never scales
@@ -152,7 +163,7 @@ func (p *realProofs) testStep(ctx context.Context, step encode.Step) (Proved, er
 		return Proved{}, err
 	}
 	proved := Proved{Signature: sig}
-	if step == encode.StepAdjustDV7 && p.cfg.Tools.MKVMerge == "" {
+	if step == encode.StepAdjustDV7 && p.conv.installed.get() == "" {
 		proved.Tries = []Try{{Pipeline: encode.PipelineCopy, Err: MKVMergeMissing}}
 		return proved, nil
 	}
@@ -162,7 +173,7 @@ func (p *realProofs) testStep(ctx context.Context, step encode.Step) (Proved, er
 	}
 	defer func() { _ = os.RemoveAll(dir) }()
 	run := stepRuns[step]
-	made, err := clip.Make(ctx, p.cfg.Tools, run.clip, clip.Trial, dir)
+	made, err := clip.Make(ctx, p.conv.tools(), run.clip, clip.Trial, dir)
 	if err != nil {
 		return Proved{}, err
 	}
