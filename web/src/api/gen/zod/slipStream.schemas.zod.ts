@@ -3330,13 +3330,6 @@ export const EmailChangeInputBody = zod.object({
 export type EmailChangeInputBody = zod.input<typeof EmailChangeInputBody>;
 export type EmailChangeInputBodyOutput = zod.output<typeof EmailChangeInputBody>;
 
-export const EmailsInputBody = zod.object({
-  on: zod.boolean(),
-});
-
-export type EmailsInputBody = zod.input<typeof EmailsInputBody>;
-export type EmailsInputBodyOutput = zod.output<typeof EmailsInputBody>;
-
 export const NotificationsEvent = zod.object({
   bellByDefault: zod.boolean(),
   fixed: zod.boolean().describe("Never chosen: a Test is sent only when the Admin asks"),
@@ -15184,10 +15177,6 @@ export type RequestsMemberTypeUseOutput = zod.output<typeof RequestsMemberTypeUs
 
 export const RequestsMemberStatus = zod.object({
   autoApprove: zod.boolean(),
-  emailWhenReady: zod
-    .boolean()
-    .describe("Whether you get an email when something you requested or follow is ready to watch"),
-  mailSetUp: zod.boolean().describe("Whether SlipStream can send email"),
   open: zod.boolean().describe("Whether Members can request anything"),
   types: zod.array(RequestsMemberTypeUse).describe("Each Content Type Members can request"),
   zone: zod
