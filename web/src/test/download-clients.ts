@@ -192,12 +192,9 @@ export const homeCard: DownloadclientsClientCard = {
 };
 
 export const seedboxCard: DownloadclientsClientCard = {
+  ...homeCard,
   nodeId: seedboxId,
   nodeName: "seedbox",
-  grabsTo: null,
-  externals: [],
-  inStep: true,
-  draining: false,
   client: {
     ...unbound,
     listen: "203.0.113.9:51413",
@@ -205,9 +202,7 @@ export const seedboxCard: DownloadclientsClientCard = {
     reach: "reachable",
     reachedAt: "2026-10-12T09:05:00Z",
   },
-  limits,
   torrents: 1,
-  trackers: [],
   totals: { uploaded: 0, downloaded: 0, seedingSeconds: 0, activeSeconds: 0 },
 };
 

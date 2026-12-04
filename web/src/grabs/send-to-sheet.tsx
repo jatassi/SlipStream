@@ -38,24 +38,26 @@ export const currentKey = ({ waitsFor, downloadClient, nodeId }: GrabsGrab): str
  * draining Downloading takes none.
  */
 export const clientsOf = (cards: readonly Card[]): ClientPick[] =>
-  cards
-    .filter(({ draining }) => !draining)
-    .flatMap((card) => [
-      {
-        key: builtInKey(card.nodeId),
-        label: `Built-in client on ${card.nodeName}`,
-        name: `the built-in client on ${card.nodeName}`,
-        body: { builtInOn: card.nodeId },
-      },
-      ...card.externals
-        .filter((client) => client.on && !client.away)
-        .map((client) => ({
-          key: client.id,
-          label: `${client.name} on ${card.nodeName}`,
-          name: `${client.name} on ${card.nodeName}`,
-          body: { clientId: client.id },
-        })),
-    ]);
+  cards.flatMap((card) =>
+    card.draining
+      ? []
+      : [
+          {
+            key: builtInKey(card.nodeId),
+            label: `Built-in client on ${card.nodeName}`,
+            name: `the built-in client on ${card.nodeName}`,
+            body: { builtInOn: card.nodeId },
+          },
+          ...card.externals
+            .filter((client) => client.on && !client.away)
+            .map((client) => ({
+              key: client.id,
+              label: `${client.name} on ${card.nodeName}`,
+              name: `${client.name} on ${card.nodeName}`,
+              body: { clientId: client.id },
+            })),
+        ],
+  );
 
 export function ClientChoice({
   picks,
