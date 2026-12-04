@@ -516,6 +516,7 @@ func TestKitMaterials(t *testing.T) {
 	assertFindings(t, check(t, "kit-materials", fixtureRepo(t, "kit-materials")), []string{
 		"web/src/diagram/art.tsx:1:" + material,
 		"web/src/diagram/art.tsx:2:" + material,
+		"web/src/diagram/art.tsx:6:" + material,
 		"web/src/diagram/diagram.css:2:" + material,
 	})
 }

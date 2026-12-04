@@ -173,6 +173,16 @@ func earliest(rs []releaseDate, region string, kinds ...tmdb.ReleaseType) (basis
 	return basis{date: first.Date, words: kindWords[first.Kind] + " in " + countryName(first.Country)}, true
 }
 
+// languageName is the English name of an ISO 639 language code, the code
+// itself when it names none.
+func languageName(code string) string {
+	tag, err := language.Parse(code)
+	if err != nil {
+		return code
+	}
+	return cmp.Or(display.English.Languages().Name(tag), code)
+}
+
 // countryName is the English name of an ISO 3166-1 country code, the code
 // itself when it names none.
 func countryName(code string) string {

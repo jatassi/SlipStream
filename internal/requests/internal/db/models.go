@@ -21,6 +21,11 @@ type RequestsMember struct {
 	Limits      string
 }
 
+type RequestsMemberSetting struct {
+	AccountID      identity.AccountID
+	EmailWhenReady bool
+}
+
 type RequestsPick struct {
 	RequestID   RequestID
 	LevelKey    *works.Key

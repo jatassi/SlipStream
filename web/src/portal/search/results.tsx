@@ -1,0 +1,91 @@
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { z } from "zod";
+
+import { isProblem, sentenceOf } from "../../api/errors";
+import { useClockValue } from "../../ui/clock";
+import { Empty } from "../../ui/empty";
+import { Section } from "../../ui/section";
+import { Skeleton } from "../../ui/skeleton";
+import { type RequestGate, useMemberContext } from "../context";
+import { searchLimitWords } from "../words";
+// oxlint-disable-next-line import/max-dependencies -- the results lay out both reads, their problems and the grids
+import { MorePages, libraryPages } from "./library-grid";
+import { PosterGrid } from "./poster-grid";
+import { missingWords, requestableQuery, sectionsOf } from "./suggestions";
+
+const Carried = z.object({ seconds: z.number() });
+
+function Countdown({ wait }: { wait: number }) {
+  const [until] = useState(() => Date.now() + wait * 1000);
+  const left = useClockValue("second", (now) =>
+    Math.max(0, Math.ceil((until - now.getTime()) / 1000)),
+  );
+  return searchLimitWords(left);
+}
+
+/** Why the catalog search failed: S40 (Requests and approval)'s sentence, counting down at the search limit. */
+export function SearchProblem({ error }: { error: unknown }) {
+  const carried = isProblem(error, "searching_too_often")
+    ? Carried.safeParse(error.body)
+    : undefined;
+  return carried?.success === true ? (
+    <Countdown wait={carried.data.seconds} />
+  ) : (
+    <>{sentenceOf(error)}</>
+  );
+}
+
+/** No Work matches: with Requests closed only the library was searched. */
+const nothingWords = (q: string, gate: RequestGate) =>
+  gate === "open" ? `Nothing matches "${q}".` : `Nothing in the library matches "${q}".`;
+
+const loading = <Skeleton label="Loading the results" shape="grid" posters="small" />;
+
+/**
+ * The full results for the words: Works ready to watch from the library,
+ * which works while the catalog is down, and from the catalog, then the
+ * catalog's Works to request.
+ */
+export function Results({ q, type }: { q: string; type: string | undefined }) {
+  const ctx = useMemberContext();
+  const pages = useInfiniteQuery(
+    libraryPages({ q, ...(type !== undefined && { contentType: type }) }),
+  );
+  const found = useQuery({
+    ...requestableQuery(q, type),
+    enabled: ctx.gate === "open",
+  });
+  const ready = pages.data?.pages.flatMap((page) => page.rows);
+  const { watch, request } = sectionsOf(ready ?? [], found.data?.results ?? []);
+  const missing = found.data === undefined ? null : missingWords(found.data.missing, ctx);
+  const requestsDone = ctx.gate !== "open" || found.data !== undefined;
+  const nothing = ready !== undefined && requestsDone && watch.length + request.length === 0;
+  return (
+    <>
+      {ready === undefined &&
+        (pages.isError ? <Empty look="sheet">{sentenceOf(pages.error)}</Empty> : loading)}
+      {watch.length > 0 && (
+        <Section title="Ready to watch">
+          <PosterGrid works={watch} amongReady />
+          <MorePages pages={pages} />
+        </Section>
+      )}
+      {ctx.gate === "open" && found.isPending && loading}
+      {found.isError && (
+        <Section title="Request">
+          <Empty look="sheet">
+            <SearchProblem error={found.error} />
+          </Empty>
+        </Section>
+      )}
+      {request.length > 0 && (
+        <Section title="Request">
+          <PosterGrid works={request} />
+        </Section>
+      )}
+      {nothing && <Empty look="sheet">{nothingWords(q, ctx.gate)}</Empty>}
+      {missing !== null && <p className="text-body text-muted">{missing}</p>}
+    </>
+  );
+}

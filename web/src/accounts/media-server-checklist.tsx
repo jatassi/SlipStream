@@ -12,11 +12,41 @@ const joinAs: readonly { value: JoinAs; label: string }[] = [
 ];
 
 const grantOf = (server: MediaserversServerView): IdentityServerGrant =>
-  server.kind === "plex" ? { server: server.id, plexHome: false } : { server: server.id };
+  server.kind === "plex"
+    ? { server: server.id, plexHome: false, shareAtSignIn: true }
+    : { server: server.id };
 
-/** A new link offers every server shown to Members, each Plex one as a friend. */
+/** A new link offers every server shown to Members, each Plex one as a friend shared at sign-in. */
 export const shownGrants = (servers: readonly MediaserversServerView[]): IdentityServerGrant[] =>
   servers.filter((server) => server.membersSee).map((server) => grantOf(server));
+
+function PlexChoices({
+  grant,
+  onGrant,
+}: {
+  grant: IdentityServerGrant;
+  onGrant: (grant: IdentityServerGrant) => void;
+}) {
+  return (
+    <>
+      <Select
+        label="Add on Plex as"
+        options={joinAs}
+        value={grant.plexHome === true ? "home" : "friend"}
+        onValueChange={(as) => {
+          onGrant({ ...grant, plexHome: as === "home" });
+        }}
+      />
+      <Checkbox
+        label="Share when they sign in"
+        checked={grant.shareAtSignIn === true}
+        onCheckedChange={(shareAtSignIn) => {
+          onGrant({ ...grant, shareAtSignIn });
+        }}
+      />
+    </>
+  );
+}
 
 function Row({
   server,
@@ -47,16 +77,7 @@ function Row({
           Show to Members is off
         </Link>
       )}
-      {grant?.plexHome !== undefined && (
-        <Select
-          label="Add on Plex as"
-          options={joinAs}
-          value={grant.plexHome ? "home" : "friend"}
-          onValueChange={(as) => {
-            onGrant({ ...grant, plexHome: as === "home" });
-          }}
-        />
-      )}
+      {grant?.plexHome !== undefined && <PlexChoices grant={grant} onGrant={onGrant} />}
     </div>
   );
 }

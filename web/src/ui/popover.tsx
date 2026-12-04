@@ -22,8 +22,6 @@ export type PopoverProps = {
 
 const widths = { 340: "w-[340px]", 400: "w-[400px]" } as const;
 
-export const detailPopup = `${widths[340]} max-w-(--available-width) text-body`;
-
 export function Popover({
   trigger,
   label,

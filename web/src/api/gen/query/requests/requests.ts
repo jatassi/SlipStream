@@ -66,6 +66,7 @@ import type {
   DenyRequests422,
   DenyRequests500,
   DenyRequests503,
+  EmailsInputBody,
   FollowRequest401,
   FollowRequest403,
   FollowRequest404,
@@ -80,6 +81,15 @@ import type {
   GetMemberRequests422,
   GetMemberRequests500,
   GetMemberRequests503,
+  GetMemberWork401,
+  GetMemberWork403,
+  GetMemberWork404,
+  GetMemberWork409,
+  GetMemberWork422,
+  GetMemberWork429,
+  GetMemberWork500,
+  GetMemberWork502,
+  GetMemberWork503,
   GetMyRequest401,
   GetMyRequest403,
   GetMyRequest404,
@@ -105,15 +115,13 @@ import type {
   GetRequestSettings409,
   GetRequestSettings500,
   GetRequestSettings503,
-  GetRequestable401,
-  GetRequestable403,
-  GetRequestable404,
-  GetRequestable409,
-  GetRequestable422,
-  GetRequestable429,
-  GetRequestable500,
-  GetRequestable502,
-  GetRequestable503,
+  ListMemberLibrary401,
+  ListMemberLibrary403,
+  ListMemberLibrary409,
+  ListMemberLibrary422,
+  ListMemberLibrary500,
+  ListMemberLibrary503,
+  ListMemberLibraryParams,
   ListMyRequests401,
   ListMyRequests403,
   ListMyRequests404,
@@ -150,15 +158,16 @@ import type {
   RequestsApproved,
   RequestsDetail,
   RequestsIdsBody,
+  RequestsLibraryPage,
   RequestsMade,
   RequestsMemberPage,
   RequestsMemberRequest,
   RequestsMemberRequests,
   RequestsMemberStatus,
+  RequestsMemberWork,
   RequestsOutcomes,
   RequestsRequestSettings,
   RequestsSearchResults,
-  RequestsSheet,
   RequestsUsage,
   SearchRequestable401,
   SearchRequestable403,
@@ -169,6 +178,12 @@ import type {
   SearchRequestable502,
   SearchRequestable503,
   SearchRequestableParams,
+  SetMyRequestEmails401,
+  SetMyRequestEmails403,
+  SetMyRequestEmails409,
+  SetMyRequestEmails422,
+  SetMyRequestEmails500,
+  SetMyRequestEmails503,
   SettingsInputBody,
   UnfollowRequest401,
   UnfollowRequest403,
@@ -211,6 +226,182 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export const getListMemberLibraryUrl = (params?: ListMemberLibraryParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/v1/account/library?${stringifiedParams}`
+    : `/api/v1/account/library`;
+};
+
+/**
+ * @summary List the Works ready to watch
+ */
+export const listMemberLibrary = async (
+  params?: ListMemberLibraryParams,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<RequestsLibraryPage> => {
+  return apiFetch<RequestsLibraryPage>(getListMemberLibraryUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListMemberLibraryQueryKey = (params?: ListMemberLibraryParams) => {
+  return [`/api/v1/account/library`, ...(params ? [params] : [])] as const;
+};
+
+export const getListMemberLibrarySuspenseQueryOptions = <
+  TData = Awaited<ReturnType<typeof listMemberLibrary>>,
+  TError = ErrorType<
+    | ListMemberLibrary401
+    | ListMemberLibrary403
+    | ListMemberLibrary409
+    | ListMemberLibrary422
+    | ListMemberLibrary500
+    | ListMemberLibrary503
+  >,
+>(
+  params?: ListMemberLibraryParams,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof listMemberLibrary>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListMemberLibraryQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listMemberLibrary>>> = ({ signal }) =>
+    listMemberLibrary(params, { signal, ...requestOptions });
+
+  return queryOptionsBuilder({
+    queryKey,
+    ...queryOptions,
+    queryFn: queryOptions?.queryFn ?? queryFn,
+  }) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof listMemberLibrary>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  } & {
+    throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never };
+  };
+};
+
+export type ListMemberLibrarySuspenseQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listMemberLibrary>>
+>;
+export type ListMemberLibrarySuspenseQueryError = ErrorType<
+  | ListMemberLibrary401
+  | ListMemberLibrary403
+  | ListMemberLibrary409
+  | ListMemberLibrary422
+  | ListMemberLibrary500
+  | ListMemberLibrary503
+>;
+
+export function useListMemberLibrarySuspense<
+  TData = Awaited<ReturnType<typeof listMemberLibrary>>,
+  TError = ErrorType<
+    | ListMemberLibrary401
+    | ListMemberLibrary403
+    | ListMemberLibrary409
+    | ListMemberLibrary422
+    | ListMemberLibrary500
+    | ListMemberLibrary503
+  >,
+>(
+  params: undefined | ListMemberLibraryParams,
+  options: {
+    query: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof listMemberLibrary>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useListMemberLibrarySuspense<
+  TData = Awaited<ReturnType<typeof listMemberLibrary>>,
+  TError = ErrorType<
+    | ListMemberLibrary401
+    | ListMemberLibrary403
+    | ListMemberLibrary409
+    | ListMemberLibrary422
+    | ListMemberLibrary500
+    | ListMemberLibrary503
+  >,
+>(
+  params?: ListMemberLibraryParams,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof listMemberLibrary>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useListMemberLibrarySuspense<
+  TData = Awaited<ReturnType<typeof listMemberLibrary>>,
+  TError = ErrorType<
+    | ListMemberLibrary401
+    | ListMemberLibrary403
+    | ListMemberLibrary409
+    | ListMemberLibrary422
+    | ListMemberLibrary500
+    | ListMemberLibrary503
+  >,
+>(
+  params?: ListMemberLibraryParams,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof listMemberLibrary>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary List the Works ready to watch
+ */
+
+export function useListMemberLibrarySuspense<
+  TData = Awaited<ReturnType<typeof listMemberLibrary>>,
+  TError = ErrorType<
+    | ListMemberLibrary401
+    | ListMemberLibrary403
+    | ListMemberLibrary409
+    | ListMemberLibrary422
+    | ListMemberLibrary500
+    | ListMemberLibrary503
+  >,
+>(
+  params?: ListMemberLibraryParams,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof listMemberLibrary>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getListMemberLibrarySuspenseQueryOptions(params, options);
+
+  const query = useSuspenseQuery(queryOptions, queryClient) as UseSuspenseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
 
 export const getListMyRequestsUrl = (params?: ListMyRequestsParams) => {
   const normalizedParams = new URLSearchParams();
@@ -399,7 +590,7 @@ export const getMakeRequestUrl = () => {
 };
 
 /**
- * @summary Ask for a Work, or some of its levels and Items
+ * @summary Request a Work, or some of its levels and Items
  */
 export const makeRequest = async (
   makeRequestInputBody: MakeRequestInputBody,
@@ -496,7 +687,7 @@ export type MakeRequestMutationError = ErrorType<
 export type MakeRequestMutationVariables = { data: MakeRequestInputBody };
 
 /**
- * @summary Ask for a Work, or some of its levels and Items
+ * @summary Request a Work, or some of its levels and Items
  */
 export const useMakeRequest = <
   TError = ErrorType<
@@ -530,194 +721,135 @@ export const useMakeRequest = <
 > => {
   return useMutation(getMakeRequestMutationOptions(options), queryClient);
 };
-export const getGetRequestableUrl = (contentType: string, key: string) => {
-  return `/api/v1/account/requests/catalog/${contentType}/${key}`;
+export const getSetMyRequestEmailsUrl = () => {
+  return `/api/v1/account/requests/emails`;
 };
 
 /**
- * @summary Get the request sheet of a Work: its levels and Items with what the library has of each
+ * @summary Choose whether you get an email when something is ready to watch
  */
-export const getRequestable = async (
-  contentType: string,
-  key: string,
+export const setMyRequestEmails = async (
+  emailsInputBody: EmailsInputBody,
   options?: Parameters<typeof apiFetch>[1],
-): Promise<RequestsSheet> => {
-  return apiFetch<RequestsSheet>(getGetRequestableUrl(contentType, key), {
+): Promise<void> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  return apiFetch<void>(getSetMyRequestEmailsUrl(), {
     ...options,
-    method: "GET",
+    method: "PUT",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(emailsInputBody),
   });
 };
 
-export const getGetRequestableQueryKey = (contentType: string, key: string) => {
-  return [`/api/v1/account/requests/catalog/${contentType}/${key}`] as const;
-};
+export const getSetMyRequestEmailsMutationKey = () => ["setMyRequestEmails"] as const;
 
-export const getGetRequestableSuspenseQueryOptions = <
-  TData = Awaited<ReturnType<typeof getRequestable>>,
+export const getSetMyRequestEmailsMutationOptions = <
   TError = ErrorType<
-    | GetRequestable401
-    | GetRequestable403
-    | GetRequestable404
-    | GetRequestable409
-    | GetRequestable422
-    | GetRequestable429
-    | GetRequestable500
-    | GetRequestable502
-    | GetRequestable503
+    | SetMyRequestEmails401
+    | SetMyRequestEmails403
+    | SetMyRequestEmails409
+    | SetMyRequestEmails422
+    | SetMyRequestEmails500
+    | SetMyRequestEmails503
   >,
->(
-  contentType: string,
-  key: string,
-  options?: {
-    query?: Partial<
-      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getRequestable>>, TError, TData>
-    >;
-    request?: SecondParameter<typeof apiFetch>;
-  },
-) => {
-  const { query: queryOptions, request: requestOptions } = options ?? {};
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof setMyRequestEmails>>,
+    TError,
+    SetMyRequestEmailsMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof setMyRequestEmails>>,
+  TError,
+  SetMyRequestEmailsMutationVariables,
+  TContext
+> => {
+  const mutationKey = getSetMyRequestEmailsMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
 
-  const queryKey = queryOptions?.queryKey ?? getGetRequestableQueryKey(contentType, key);
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof setMyRequestEmails>>,
+    SetMyRequestEmailsMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
 
-  const queryFn: QueryFunction<Awaited<ReturnType<typeof getRequestable>>> = ({ signal }) =>
-    getRequestable(contentType, key, { signal, ...requestOptions });
-
-  return queryOptionsBuilder({
-    queryKey,
-    ...queryOptions,
-    queryFn: queryOptions?.queryFn ?? queryFn,
-  }) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof getRequestable>>, TError, TData> & {
-    queryKey: DataTag<QueryKey, TData, TError>;
-  } & {
-    throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never };
+    return setMyRequestEmails(data, requestOptions);
   };
+
+  return { mutationFn, ...mutationOptions };
 };
 
-export type GetRequestableSuspenseQueryResult = NonNullable<
-  Awaited<ReturnType<typeof getRequestable>>
+export type SetMyRequestEmailsMutationResult = NonNullable<
+  Awaited<ReturnType<typeof setMyRequestEmails>>
 >;
-export type GetRequestableSuspenseQueryError = ErrorType<
-  | GetRequestable401
-  | GetRequestable403
-  | GetRequestable404
-  | GetRequestable409
-  | GetRequestable422
-  | GetRequestable429
-  | GetRequestable500
-  | GetRequestable502
-  | GetRequestable503
+export type SetMyRequestEmailsMutationBody = EmailsInputBody;
+export type SetMyRequestEmailsMutationError = ErrorType<
+  | SetMyRequestEmails401
+  | SetMyRequestEmails403
+  | SetMyRequestEmails409
+  | SetMyRequestEmails422
+  | SetMyRequestEmails500
+  | SetMyRequestEmails503
 >;
+export type SetMyRequestEmailsMutationVariables = { data: EmailsInputBody };
 
-export function useGetRequestableSuspense<
-  TData = Awaited<ReturnType<typeof getRequestable>>,
-  TError = ErrorType<
-    | GetRequestable401
-    | GetRequestable403
-    | GetRequestable404
-    | GetRequestable409
-    | GetRequestable422
-    | GetRequestable429
-    | GetRequestable500
-    | GetRequestable502
-    | GetRequestable503
-  >,
->(
-  contentType: string,
-  key: string,
-  options: {
-    query: Partial<
-      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getRequestable>>, TError, TData>
-    >;
-    request?: SecondParameter<typeof apiFetch>;
-  },
-  queryClient?: QueryClient,
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-export function useGetRequestableSuspense<
-  TData = Awaited<ReturnType<typeof getRequestable>>,
-  TError = ErrorType<
-    | GetRequestable401
-    | GetRequestable403
-    | GetRequestable404
-    | GetRequestable409
-    | GetRequestable422
-    | GetRequestable429
-    | GetRequestable500
-    | GetRequestable502
-    | GetRequestable503
-  >,
->(
-  contentType: string,
-  key: string,
-  options?: {
-    query?: Partial<
-      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getRequestable>>, TError, TData>
-    >;
-    request?: SecondParameter<typeof apiFetch>;
-  },
-  queryClient?: QueryClient,
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-export function useGetRequestableSuspense<
-  TData = Awaited<ReturnType<typeof getRequestable>>,
-  TError = ErrorType<
-    | GetRequestable401
-    | GetRequestable403
-    | GetRequestable404
-    | GetRequestable409
-    | GetRequestable422
-    | GetRequestable429
-    | GetRequestable500
-    | GetRequestable502
-    | GetRequestable503
-  >,
->(
-  contentType: string,
-  key: string,
-  options?: {
-    query?: Partial<
-      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getRequestable>>, TError, TData>
-    >;
-    request?: SecondParameter<typeof apiFetch>;
-  },
-  queryClient?: QueryClient,
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * @summary Get the request sheet of a Work: its levels and Items with what the library has of each
+ * @summary Choose whether you get an email when something is ready to watch
  */
-
-export function useGetRequestableSuspense<
-  TData = Awaited<ReturnType<typeof getRequestable>>,
+export const useSetMyRequestEmails = <
   TError = ErrorType<
-    | GetRequestable401
-    | GetRequestable403
-    | GetRequestable404
-    | GetRequestable409
-    | GetRequestable422
-    | GetRequestable429
-    | GetRequestable500
-    | GetRequestable502
-    | GetRequestable503
+    | SetMyRequestEmails401
+    | SetMyRequestEmails403
+    | SetMyRequestEmails409
+    | SetMyRequestEmails422
+    | SetMyRequestEmails500
+    | SetMyRequestEmails503
   >,
+  TContext = unknown,
 >(
-  contentType: string,
-  key: string,
   options?: {
-    query?: Partial<
-      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getRequestable>>, TError, TData>
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof setMyRequestEmails>>,
+      TError,
+      SetMyRequestEmailsMutationVariables,
+      TContext
     >;
     request?: SecondParameter<typeof apiFetch>;
   },
   queryClient?: QueryClient,
-): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
-  const queryOptions = getGetRequestableSuspenseQueryOptions(contentType, key, options);
-
-  const query = useSuspenseQuery(queryOptions, queryClient) as UseSuspenseQueryResult<
-    TData,
-    TError
-  > & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
+): UseMutationResult<
+  Awaited<ReturnType<typeof setMyRequestEmails>>,
+  TError,
+  SetMyRequestEmailsMutationVariables,
+  TContext
+> => {
+  return useMutation(getSetMyRequestEmailsMutationOptions(options), queryClient);
+};
 export const getSearchRequestableUrl = (params: SearchRequestableParams) => {
   const normalizedParams = new URLSearchParams();
 
@@ -735,7 +867,7 @@ export const getSearchRequestableUrl = (params: SearchRequestableParams) => {
 };
 
 /**
- * @summary Search the catalog of a Content Type for something to ask for
+ * @summary Search the catalog for something to request
  */
 export const searchRequestable = async (
   params: SearchRequestableParams,
@@ -871,7 +1003,7 @@ export function useSearchRequestableSuspense<
   queryClient?: QueryClient,
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * @summary Search the catalog of a Content Type for something to ask for
+ * @summary Search the catalog for something to request
  */
 
 export function useSearchRequestableSuspense<
@@ -911,7 +1043,7 @@ export const getGetMyRequestsStatusUrl = () => {
 };
 
 /**
- * @summary Get whether you can ask for anything, and this week's Requests against your limit for each Content Type
+ * @summary Get whether you can request anything, and this week's Requests against your limit for each Content Type
  */
 export const getMyRequestsStatus = async (
   options?: Parameters<typeof apiFetch>[1],
@@ -1025,7 +1157,7 @@ export function useGetMyRequestsStatusSuspense<
   queryClient?: QueryClient,
 ): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 /**
- * @summary Get whether you can ask for anything, and this week's Requests against your limit for each Content Type
+ * @summary Get whether you can request anything, and this week's Requests against your limit for each Content Type
  */
 
 export function useGetMyRequestsStatusSuspense<
@@ -1553,6 +1685,194 @@ export const useFollowRequest = <
 > => {
   return useMutation(getFollowRequestMutationOptions(options), queryClient);
 };
+export const getGetMemberWorkUrl = (contentType: string, key: string) => {
+  return `/api/v1/account/works/${contentType}/${key}`;
+};
+
+/**
+ * @summary Get a Work as a Member sees it
+ */
+export const getMemberWork = async (
+  contentType: string,
+  key: string,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<RequestsMemberWork> => {
+  return apiFetch<RequestsMemberWork>(getGetMemberWorkUrl(contentType, key), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetMemberWorkQueryKey = (contentType: string, key: string) => {
+  return [`/api/v1/account/works/${contentType}/${key}`] as const;
+};
+
+export const getGetMemberWorkSuspenseQueryOptions = <
+  TData = Awaited<ReturnType<typeof getMemberWork>>,
+  TError = ErrorType<
+    | GetMemberWork401
+    | GetMemberWork403
+    | GetMemberWork404
+    | GetMemberWork409
+    | GetMemberWork422
+    | GetMemberWork429
+    | GetMemberWork500
+    | GetMemberWork502
+    | GetMemberWork503
+  >,
+>(
+  contentType: string,
+  key: string,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getMemberWork>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetMemberWorkQueryKey(contentType, key);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getMemberWork>>> = ({ signal }) =>
+    getMemberWork(contentType, key, { signal, ...requestOptions });
+
+  return queryOptionsBuilder({
+    queryKey,
+    ...queryOptions,
+    queryFn: queryOptions?.queryFn ?? queryFn,
+  }) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof getMemberWork>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  } & {
+    throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never };
+  };
+};
+
+export type GetMemberWorkSuspenseQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getMemberWork>>
+>;
+export type GetMemberWorkSuspenseQueryError = ErrorType<
+  | GetMemberWork401
+  | GetMemberWork403
+  | GetMemberWork404
+  | GetMemberWork409
+  | GetMemberWork422
+  | GetMemberWork429
+  | GetMemberWork500
+  | GetMemberWork502
+  | GetMemberWork503
+>;
+
+export function useGetMemberWorkSuspense<
+  TData = Awaited<ReturnType<typeof getMemberWork>>,
+  TError = ErrorType<
+    | GetMemberWork401
+    | GetMemberWork403
+    | GetMemberWork404
+    | GetMemberWork409
+    | GetMemberWork422
+    | GetMemberWork429
+    | GetMemberWork500
+    | GetMemberWork502
+    | GetMemberWork503
+  >,
+>(
+  contentType: string,
+  key: string,
+  options: {
+    query: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getMemberWork>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetMemberWorkSuspense<
+  TData = Awaited<ReturnType<typeof getMemberWork>>,
+  TError = ErrorType<
+    | GetMemberWork401
+    | GetMemberWork403
+    | GetMemberWork404
+    | GetMemberWork409
+    | GetMemberWork422
+    | GetMemberWork429
+    | GetMemberWork500
+    | GetMemberWork502
+    | GetMemberWork503
+  >,
+>(
+  contentType: string,
+  key: string,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getMemberWork>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetMemberWorkSuspense<
+  TData = Awaited<ReturnType<typeof getMemberWork>>,
+  TError = ErrorType<
+    | GetMemberWork401
+    | GetMemberWork403
+    | GetMemberWork404
+    | GetMemberWork409
+    | GetMemberWork422
+    | GetMemberWork429
+    | GetMemberWork500
+    | GetMemberWork502
+    | GetMemberWork503
+  >,
+>(
+  contentType: string,
+  key: string,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getMemberWork>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary Get a Work as a Member sees it
+ */
+
+export function useGetMemberWorkSuspense<
+  TData = Awaited<ReturnType<typeof getMemberWork>>,
+  TError = ErrorType<
+    | GetMemberWork401
+    | GetMemberWork403
+    | GetMemberWork404
+    | GetMemberWork409
+    | GetMemberWork422
+    | GetMemberWork429
+    | GetMemberWork500
+    | GetMemberWork502
+    | GetMemberWork503
+  >,
+>(
+  contentType: string,
+  key: string,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getMemberWork>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetMemberWorkSuspenseQueryOptions(contentType, key, options);
+
+  const query = useSuspenseQuery(queryOptions, queryClient) as UseSuspenseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
 export const getGetMemberRequestsUrl = (id: string) => {
   return `/api/v1/accounts/${id}/requests`;
 };

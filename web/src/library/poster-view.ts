@@ -28,7 +28,7 @@ function metShare(counts: FilesStateCounts): number {
 export const posterView = (work: LibraryWork): PosterView => ({
   id: work.id,
   title: work.label,
-  year: Number(work.availableOn?.slice(0, 4) ?? 0),
+  year: work.availableOn === undefined ? null : Number(work.availableOn.slice(0, 4)),
   art: posterArt(work.poster),
   tone: work.status === undefined ? "complete" : tones[work.status],
   met: metShare(work.type.items === "many" ? work.itemStatus : work.cells),

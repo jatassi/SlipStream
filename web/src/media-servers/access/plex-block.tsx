@@ -51,7 +51,7 @@ const lapseWords: { readonly [L in Lapse]: (row: MyRow, mine: MyAccess) => strin
 
 const inApp = () => inAppBrowser(navigator.userAgent) !== undefined;
 
-function PlexSignIn({ label, row, mine, pin }: BlockProps & { label: string }) {
+export function PlexSignIn({ label, row, mine, pin }: BlockProps & { label: string }) {
   if (inApp()) {
     return (
       <>
@@ -123,8 +123,7 @@ export function PlexWaiting({ row, mine }: BlockProps) {
       {mine.mailSetUp ? (
         <p>
           You&apos;re signed in to Plex as {username}. {row.adminName} shares {row.server.name} with
-          you next, and SlipStream emails you when you can watch. You may also get an email from
-          Plex, and you don&apos;t need to do anything with it.
+          you next, and SlipStream emails you when you can watch.
         </p>
       ) : (
         <p>

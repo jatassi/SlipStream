@@ -11,6 +11,7 @@ import (
 	"github.com/jatassi/slipstream/internal/api"
 	"github.com/jatassi/slipstream/internal/identity"
 	"github.com/jatassi/slipstream/internal/lifecycle"
+	"github.com/jatassi/slipstream/internal/metadata/artwork"
 	"github.com/jatassi/slipstream/internal/settingapi"
 )
 
@@ -24,6 +25,8 @@ type Library interface {
 	ClaimController(ctx context.Context, claim func(*identity.Service) error) error
 	// FirstRunOpen is whether the Controller's first setup is open.
 	FirstRunOpen(ctx context.Context) (bool, error)
+	// Image is the artwork for r at size, read as getArtwork reads it.
+	Image(ctx context.Context, r artwork.Ref, size artwork.Size) (artwork.Image, error)
 }
 
 // open is the identity service of an operation an Account check admitted,
@@ -484,6 +487,15 @@ func Routes(r *api.Router, lib Library) {
 		Summary: "Get what a Signup link's page shows: who it is from, or why it no longer works",
 		Status:  http.StatusOK,
 	}, viewLink(lib, identity.SignupLink))
+
+	api.RegisterImage(o, api.Public, api.Op{
+		ID:      "getSignupPoster",
+		Method:  http.MethodGet,
+		Path:    "/signup-links/posters/{token}",
+		Summary: "Get a poster a Signup link's page shows",
+		Status:  http.StatusOK,
+		Errors:  []*api.Code{posterNotFound},
+	}, getSignupPoster(lib))
 
 	api.Register(o, api.Public, api.Op{
 		ID:      "redeemSignupLink",

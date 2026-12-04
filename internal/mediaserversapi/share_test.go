@@ -176,6 +176,140 @@ func expectSharedAnswer(t *testing.T, status int, body string, mails []mail.Mess
 	}
 }
 
+// TestShareAtSignIn redeems a Signup link offering Sam the Plex server and
+// signs Sam in to Plex. With Share when they sign in, the share leaves the
+// row active with one share on plex.tv, Sam's token signed out and no
+// email. A failed share, or a link without it, leaves the row waiting with
+// the token kept and the Admins emailed. A manual Share pressed during the
+// sign-in answers the row as it is. Sam is never emailed that they can
+// watch.
+func TestShareAtSignIn(t *testing.T) {
+	noPlexPass := func(t *testing.T, r walkRig) {
+		r.plex.TV.Cue(t, fakeplextv.PlexPass.Name, map[string]bool{"active": false})
+		if err := r.renew(t); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, c := range []atSignInCase{
+		{"accepted", false, true, nil, false, access.Active, "", ""},
+		{"refused by Plex", false, true, cue(fakeplextv.RefuseNextShare.Name), false, access.Waiting, "plex_refused", "The server couldn't be shared with this user"},
+		{"the Admin's Plex sign-in expired", false, true, cue(fakeplextv.SignOut.Name), false, access.Waiting, "failed", ""},
+		{"Plex Home without Plex Pass", true, true, noPlexPass, false, access.Waiting, "failed", ""},
+		{"a link without it", false, false, nil, false, access.Waiting, "", ""},
+		{"a manual Share racing it", false, true, nil, true, access.Active, "", ""},
+	} {
+		t.Run(c.name, func(t *testing.T) { synctest.Test(t, c.run) })
+	}
+}
+
+// atSignInCase redeems a link with home and share, runs before, and signs
+// Sam in, with a manual Share during the sign-in when race. The row ends
+// in state with the problem code carrying plexWords.
+type atSignInCase struct {
+	name        string
+	home, share bool
+	before      func(t *testing.T, r walkRig)
+	race        bool
+	state       access.State
+	code        string
+	plexWords   string
+}
+
+func (c atSignInCase) run(t *testing.T) {
+	r := newWalkRig(t)
+	if c.before != nil {
+		c.before(t, r)
+	}
+	id := r.redeemPlex(t, c.home, c.share)
+	sent := len(r.w.Mail.Sent())
+	pin := r.startMemberPin(t, r.member)
+	r.plex.ApproveAs(t, pin.AuthURL, samOnPlex.Username)
+	if pressed := r.signInWith(t, id, c.race); c.race && pressed != http.StatusOK {
+		t.Errorf("the manual Share answered %d", pressed)
+	}
+	row := r.plexRow(t)
+	if row.State != c.state || row.Problem.Code != c.code || !strings.Contains(row.Problem.Detail, c.plexWords) {
+		t.Errorf("the row is %+v, want %s with problem %q carrying %q", row, c.state, c.code, c.plexWords)
+	}
+	waiting := c.state == access.Waiting
+	if _, held := r.w.PlexTVUser(t, r.w.MemberPinToken(t, r.member.ID, pin.ID)); held != waiting {
+		t.Errorf("plex.tv holds Sam's token: %t, want %t", held, waiting)
+	}
+	if shares := r.holdsFor(t, samOnPlex.Username).shares; shares != btoi(!waiting) {
+		t.Errorf("plex.tv holds %d shares for Sam", shares)
+	}
+	to := map[string]int{}
+	for _, m := range r.w.Mail.Sent()[sent:] {
+		to[m.To.Email]++
+	}
+	if to["ada@example.test"] != btoi(waiting) || to["sam@example.test"] != 0 {
+		t.Errorf("the sign-in emailed %v", to)
+	}
+}
+
+// redeemPlex redeems a Signup link offering Sam the Plex server, as Plex
+// Home when home and shared at sign-in when share, and answers the row.
+func (r walkRig) redeemPlex(t *testing.T, home, share bool) string {
+	t.Helper()
+	grants := identity.Grants{MediaServers: []identity.ServerGrant{{Server: serverUUID(t, r.servers[access.WayPlexTV]), PlexHome: home, ShareAtSignIn: share}}}
+	if err := r.redeem(t, identity.Redemption{Account: r.member.ID, Grants: grants}, true); err != nil {
+		t.Fatal(err)
+	}
+	return r.plexRow(t).ID
+}
+
+// signInWith lets the Controller poll Sam's approved PIN. With race, Sam's
+// accept is held for a minute while the Admin presses Share on row, and it
+// answers that press's status.
+func (r walkRig) signInWith(t *testing.T, row string, race bool) int {
+	t.Helper()
+	if !race {
+		time.Sleep(time.Second)
+		synctest.Wait()
+		return 0
+	}
+	if _, err := r.plex.TV.Faults.Set(fault.Rule{ID: "slow-accept", Target: fault.Target(fakeplextv.Fake.Name), Route: "pending-received", Fault: fault.Delay(time.Minute)}); err != nil {
+		t.Fatal(err)
+	}
+	time.Sleep(time.Second)
+	synctest.Wait()
+	pressed := make(chan int, 1)
+	go func() {
+		status, _ := r.shareAs(t, row, "friend")
+		pressed <- status
+	}()
+	synctest.Wait()
+	time.Sleep(time.Minute)
+	synctest.Wait()
+	r.plex.TV.Faults.Clear("slow-accept")
+	return <-pressed
+}
+
+// atSignInRow is the Plex row with its problem's words, zero for none.
+type atSignInRow struct {
+	ID      string       `json:"id"`
+	State   access.State `json:"state"`
+	Server  struct{ ID string }
+	Problem struct{ Code, Detail string }
+}
+
+func (r walkRig) plexRow(t *testing.T) atSignInRow {
+	t.Helper()
+	all := decode[struct{ Rows []atSignInRow }](t, r.expectOK(t, servers+"/access"))
+	i := slices.IndexFunc(all.Rows, func(row atSignInRow) bool { return row.Server.ID == r.servers[access.WayPlexTV] })
+	if i < 0 {
+		t.Fatal("no Plex row")
+	}
+	return all.Rows[i]
+}
+
+func btoi(b bool) int {
+	if b {
+		return 1
+	}
+	return 0
+}
+
 // TestTwoSharesAtOnceMakeOneShare has two Admins press Share on Plex
 // together: both succeed and plex.tv holds one share.
 func TestTwoSharesAtOnceMakeOneShare(t *testing.T) {

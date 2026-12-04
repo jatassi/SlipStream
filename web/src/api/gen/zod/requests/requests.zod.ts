@@ -4,24 +4,57 @@ import {
   ApproveInputBody,
   DenyInputBody,
   DenyManyInputBody,
+  EmailsInputBody,
   MakeRequestInputBody,
   MemberRequestsInputBody,
   RequestsAdminPage,
   RequestsApproved,
   RequestsDetail,
   RequestsIdsBody,
+  RequestsLibraryPage,
   RequestsMade,
   RequestsMemberPage,
   RequestsMemberRequest,
   RequestsMemberRequests,
   RequestsMemberStatus,
+  RequestsMemberWork,
   RequestsOutcomes,
   RequestsRequestSettings,
   RequestsSearchResults,
-  RequestsSheet,
   RequestsUsage,
   SettingsInputBody,
 } from "../slipStream.schemas.zod.ts";
+
+/**
+ * @summary List the Works ready to watch
+ */
+export const listMemberLibraryQueryContentTypeMax = 64;
+
+export const listMemberLibraryQueryQMax = 200;
+
+export const listMemberLibraryQuerySortDefault = `added`;
+export const listMemberLibraryQueryLimitDefault = 50;
+export const listMemberLibraryQueryLimitMax = 50;
+
+export const listMemberLibraryQueryCursorMax = 200;
+
+export const ListMemberLibraryQueryParams = zod.object({
+  contentType: zod
+    .string()
+    .max(listMemberLibraryQueryContentTypeMax)
+    .exactOptional()
+    .describe("Leave out for every Content Type Members can request"),
+  q: zod.string().max(listMemberLibraryQueryQMax).exactOptional().describe("Words of the title"),
+  sort: zod.enum(["added", "title"]).default(listMemberLibraryQuerySortDefault),
+  limit: zod
+    .int()
+    .min(1)
+    .max(listMemberLibraryQueryLimitMax)
+    .default(listMemberLibraryQueryLimitDefault),
+  cursor: zod.string().max(listMemberLibraryQueryCursorMax).exactOptional(),
+});
+
+export const ListMemberLibraryResponse = RequestsLibraryPage;
 
 /**
  * @summary List your Requests and the ones you follow, or every Member's
@@ -50,42 +83,39 @@ export const ListMyRequestsQueryParams = zod.object({
 export const ListMyRequestsResponse = RequestsMemberPage;
 
 /**
- * @summary Ask for a Work, or some of its levels and Items
+ * @summary Request a Work, or some of its levels and Items
  */
 export const MakeRequestBody = MakeRequestInputBody;
 
 export const MakeRequestResponse = RequestsMade;
 
 /**
- * @summary Get the request sheet of a Work: its levels and Items with what the library has of each
+ * @summary Choose whether you get an email when something is ready to watch
  */
-export const getRequestablePathContentTypeMax = 64;
+export const SetMyRequestEmailsBody = EmailsInputBody;
 
-export const getRequestablePathKeyMax = 200;
-
-export const GetRequestableParams = zod.object({
-  contentType: zod.string().max(getRequestablePathContentTypeMax),
-  key: zod.string().max(getRequestablePathKeyMax),
-});
-
-export const GetRequestableResponse = RequestsSheet;
+export const SetMyRequestEmailsResponse = zod.void();
 
 /**
- * @summary Search the catalog of a Content Type for something to ask for
+ * @summary Search the catalog for something to request
  */
 export const searchRequestableQueryContentTypeMax = 64;
 
 export const searchRequestableQueryQueryMax = 200;
 
 export const SearchRequestableQueryParams = zod.object({
-  contentType: zod.string().max(searchRequestableQueryContentTypeMax),
+  contentType: zod
+    .string()
+    .max(searchRequestableQueryContentTypeMax)
+    .exactOptional()
+    .describe("Leave out to search every Content Type Members can request"),
   query: zod.string().min(1).max(searchRequestableQueryQueryMax),
 });
 
 export const SearchRequestableResponse = RequestsSearchResults;
 
 /**
- * @summary Get whether you can ask for anything, and this week's Requests against your limit for each Content Type
+ * @summary Get whether you can request anything, and this week's Requests against your limit for each Content Type
  */
 export const GetMyRequestsStatusResponse = RequestsMemberStatus;
 
@@ -124,6 +154,20 @@ export const FollowRequestParams = zod.object({
 });
 
 export const FollowRequestResponse = zod.void();
+
+/**
+ * @summary Get a Work as a Member sees it
+ */
+export const getMemberWorkPathContentTypeMax = 64;
+
+export const getMemberWorkPathKeyMax = 200;
+
+export const GetMemberWorkParams = zod.object({
+  contentType: zod.string().max(getMemberWorkPathContentTypeMax),
+  key: zod.string().max(getMemberWorkPathKeyMax),
+});
+
+export const GetMemberWorkResponse = RequestsMemberWork;
 
 /**
  * @summary Get a Member's auto-approve and Request limits, with this week's use

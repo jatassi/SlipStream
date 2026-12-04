@@ -82,6 +82,13 @@ func Subtract(tree works.KeyTree, ask Ask, have Have) (Result, Refusal) {
 	}
 }
 
+// Covering is the picks of ask that keys, the Items one Request covered,
+// name: each asked level whose live Items all are among keys, and the
+// rest of keys.
+func Covering(tree works.KeyTree, ask Ask, keys []works.Key) Ask {
+	return indexOf(tree).kept(ask, keys)
+}
+
 type index struct {
 	levels []works.KeyLevel
 	level  map[works.Key]bool

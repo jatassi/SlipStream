@@ -4,15 +4,18 @@ import { type LogRecord, type LogRow, lineOf } from "./buffer";
 import { noFilter, subsystemsOf, visibleRows } from "./filter";
 
 const line = (seq: number, over: Partial<LogRecord>): LogRow =>
-  lineOf({
-    seq,
-    time: "2026-10-16T09:00:00Z",
-    level: "info",
-    subsystem: "http",
-    msg: "",
-    attrs: {},
-    ...over,
-  });
+  lineOf(
+    {
+      seq,
+      time: "2026-10-16T09:00:00Z",
+      level: "info",
+      subsystem: "http",
+      msg: "",
+      attrs: {},
+      ...over,
+    },
+    "",
+  );
 
 const rows: readonly LogRow[] = [
   line(1, { level: "debug", subsystem: "search", msg: "Querying indexers" }),

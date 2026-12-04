@@ -5,6 +5,7 @@ import type { LiveEventConversionsLive } from "./liveEventConversionsLive.ts";
 import type { LiveEventDownloadClientsChanged } from "./liveEventDownloadClientsChanged.ts";
 import type { LiveEventFilesChanged } from "./liveEventFilesChanged.ts";
 import type { LiveEventFilesMoved } from "./liveEventFilesMoved.ts";
+import type { LiveEventFilesReadyChanged } from "./liveEventFilesReadyChanged.ts";
 import type { LiveEventFirstrunChanged } from "./liveEventFirstrunChanged.ts";
 import type { LiveEventGrabsBlocklistChanged } from "./liveEventGrabsBlocklistChanged.ts";
 import type { LiveEventGrabsChanged } from "./liveEventGrabsChanged.ts";
@@ -78,6 +79,7 @@ export type LiveEvent =
   | LiveEventDownloadClientsChanged
   | LiveEventFilesChanged
   | LiveEventFilesMoved
+  | LiveEventFilesReadyChanged
   | LiveEventFirstrunChanged
   | LiveEventGrabsBlocklistChanged
   | LiveEventGrabsChanged

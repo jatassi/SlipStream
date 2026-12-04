@@ -14,8 +14,8 @@ import (
 )
 
 // ErrLimitNotRequestable is a Member's limit for a Content Type Members
-// can't ask for.
-var ErrLimitNotRequestable = errors.New("a Member's limit names a kind of media Members can't ask for")
+// can't request.
+var ErrLimitNotRequestable = errors.New("a Member's limit names a kind of media Members can't request")
 
 // MemberUse is one Account's request settings with this week's use.
 type MemberUse struct {
@@ -47,7 +47,7 @@ func (s *Requests) MemberOf(ctx context.Context, _ identity.Admin, a identity.Ac
 }
 
 // SetMember stores m as Member a's request settings, a type m leaves out
-// using the default: ErrLimitNotRequestable for a type Members can't ask for.
+// using the default: ErrLimitNotRequestable for a type Members can't request.
 func (s *Requests) SetMember(ctx context.Context, _ identity.Admin, a identity.AccountID, m Member) (MemberUse, error) {
 	stored := make(map[works.TypeID]*int, len(m.Limits))
 	for t, l := range m.Limits {

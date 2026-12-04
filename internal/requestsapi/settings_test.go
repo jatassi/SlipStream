@@ -85,7 +85,7 @@ func TestRequestSettingsPatches(t *testing.T) {
 			{"a Delayed time past 30 days", map[string]any{"requests.delayedAfter": 31 * day}, 422, "setting_out_of_range", "", map[string]string{"requests.delayedAfter": jsonInt(30 * day)}, false},
 			{"a gap under an hour", map[string]any{"requests.longestGap": 30 * 60}, 422, "setting_out_of_range", "", map[string]string{"requests.longestGap": jsonInt(7 * day)}, false},
 			{"no searches", map[string]any{"requests.searches": 0}, 422, "setting_out_of_range", "", map[string]string{"requests.searches": `600`}, false},
-			{"No limit and Always ask me", map[string]any{limitOne: map[string]bool{"noLimit": true}, limitMany: map[string]int{"count": 0}}, 200, "", "",
+			{"No limit and Approve each one myself", map[string]any{limitOne: map[string]bool{"noLimit": true}, limitMany: map[string]int{"count": 0}}, 200, "", "",
 				map[string]string{limitOne: `{"count":0,"noLimit":true}`, limitMany: `{"count":0}`}, false},
 			{"a limit past 100", map[string]any{limitMany: map[string]int{"count": 101}}, 422, "setting_out_of_range", "", map[string]string{limitMany: `{"count":0}`}, false},
 			{"a Delayed time at the gap", map[string]any{"requests.delayedAfter": 7 * day}, 422, "request_gap_too_long", "body.values.requests.delayedAfter", map[string]string{"requests.delayedAfter": jsonInt(30 * day)}, false},
@@ -178,7 +178,7 @@ func TestMemberRequestSettings(t *testing.T) {
 			{"a type left out uses the default", http.MethodPut, map[string]any{"autoApprove": true, "limits": []map[string]any{{"contentType": one, "weekly": 0}}}, 200, "", true,
 				map[string]use{one: {2, n(0), `{"weekly":0}`, n(5)}, many: {0, n(3), "null", n(3)}}},
 			{"a limit past 100", http.MethodPut, map[string]any{"autoApprove": true, "limits": []map[string]any{{"contentType": one, "weekly": 101}}}, 422, "request_limit_out_of_range", false, nil},
-			{"a type Members can't ask for", http.MethodPut, map[string]any{"autoApprove": true, "limits": []map[string]any{{"contentType": "nothing", "weekly": 1}}}, 422, "invalid", false, nil},
+			{"a type Members can't request", http.MethodPut, map[string]any{"autoApprove": true, "limits": []map[string]any{{"contentType": "nothing", "weekly": 1}}}, 422, "invalid", false, nil},
 		}
 		for _, c := range cases {
 			c.check(t, w.Call(t, ada, c.method, path, c.body))

@@ -43,7 +43,7 @@ func (q *Queries) DeleteAccessIn(ctx context.Context, arg DeleteAccessInParams) 
 }
 
 const getAccess = `-- name: GetAccess :one
-SELECT id, server_id, way, account_id, member_name, state, changed_at, offered_by, offered_at, plex_id, plex_uuid, shared_server_id, by_hand, plex_home, server_user_id, username, problem_code, problem_detail FROM mediaservers_member_access WHERE id = ?1
+SELECT id, server_id, way, account_id, member_name, state, changed_at, offered_by, offered_at, plex_id, plex_uuid, shared_server_id, by_hand, plex_home, server_user_id, username, problem_code, problem_detail, share_at_sign_in FROM mediaservers_member_access WHERE id = ?1
 `
 
 func (q *Queries) GetAccess(ctx context.Context, id AccessID) (MediaserversMemberAccess, error) {
@@ -68,12 +68,13 @@ func (q *Queries) GetAccess(ctx context.Context, id AccessID) (MediaserversMembe
 		&i.Username,
 		&i.ProblemCode,
 		&i.ProblemDetail,
+		&i.ShareAtSignIn,
 	)
 	return i, err
 }
 
 const getAccessOn = `-- name: GetAccessOn :one
-SELECT id, server_id, way, account_id, member_name, state, changed_at, offered_by, offered_at, plex_id, plex_uuid, shared_server_id, by_hand, plex_home, server_user_id, username, problem_code, problem_detail FROM mediaservers_member_access WHERE server_id = ?1 AND account_id = ?2
+SELECT id, server_id, way, account_id, member_name, state, changed_at, offered_by, offered_at, plex_id, plex_uuid, shared_server_id, by_hand, plex_home, server_user_id, username, problem_code, problem_detail, share_at_sign_in FROM mediaservers_member_access WHERE server_id = ?1 AND account_id = ?2
 `
 
 type GetAccessOnParams struct {
@@ -103,6 +104,7 @@ func (q *Queries) GetAccessOn(ctx context.Context, arg GetAccessOnParams) (Media
 		&i.Username,
 		&i.ProblemCode,
 		&i.ProblemDetail,
+		&i.ShareAtSignIn,
 	)
 	return i, err
 }
@@ -150,25 +152,28 @@ func (q *Queries) IdleMemberToken(ctx context.Context, accountID identity.Accoun
 
 const insertAccess = `-- name: InsertAccess :exec
 INSERT INTO mediaservers_member_access (
-    id, server_id, way, account_id, member_name, state, changed_at, offered_by, offered_at, plex_id, plex_uuid, plex_home
+    id, server_id, way, account_id, member_name, state, changed_at, offered_by, offered_at, plex_id, plex_uuid, plex_home,
+    share_at_sign_in
 ) VALUES (
     ?1, ?2, ?3, ?4, ?5, ?6,
-    ?7, ?8, ?7, ?9, ?10, ?11
+    ?7, ?8, ?7, ?9, ?10, ?11,
+    ?12
 )
 `
 
 type InsertAccessParams struct {
-	ID         AccessID
-	ServerID   link.ServerID
-	Way        access.Way
-	AccountID  identity.AccountID
-	MemberName string
-	State      access.State
-	At         storage.Time
-	OfferedBy  identity.AccountID
-	PlexID     *plextv.AccountID
-	PlexUuid   *string
-	PlexHome   bool
+	ID            AccessID
+	ServerID      link.ServerID
+	Way           access.Way
+	AccountID     identity.AccountID
+	MemberName    string
+	State         access.State
+	At            storage.Time
+	OfferedBy     identity.AccountID
+	PlexID        *plextv.AccountID
+	PlexUuid      *string
+	PlexHome      bool
+	ShareAtSignIn bool
 }
 
 func (q *Queries) InsertAccess(ctx context.Context, arg InsertAccessParams) error {
@@ -184,12 +189,13 @@ func (q *Queries) InsertAccess(ctx context.Context, arg InsertAccessParams) erro
 		arg.PlexID,
 		arg.PlexUuid,
 		arg.PlexHome,
+		arg.ShareAtSignIn,
 	)
 	return err
 }
 
 const listAccess = `-- name: ListAccess :many
-SELECT id, server_id, way, account_id, member_name, state, changed_at, offered_by, offered_at, plex_id, plex_uuid, shared_server_id, by_hand, plex_home, server_user_id, username, problem_code, problem_detail FROM mediaservers_member_access ORDER BY offered_at, id
+SELECT id, server_id, way, account_id, member_name, state, changed_at, offered_by, offered_at, plex_id, plex_uuid, shared_server_id, by_hand, plex_home, server_user_id, username, problem_code, problem_detail, share_at_sign_in FROM mediaservers_member_access ORDER BY offered_at, id
 `
 
 func (q *Queries) ListAccess(ctx context.Context) ([]MediaserversMemberAccess, error) {
@@ -220,6 +226,7 @@ func (q *Queries) ListAccess(ctx context.Context) ([]MediaserversMemberAccess, e
 			&i.Username,
 			&i.ProblemCode,
 			&i.ProblemDetail,
+			&i.ShareAtSignIn,
 		); err != nil {
 			return nil, err
 		}
@@ -235,7 +242,7 @@ func (q *Queries) ListAccess(ctx context.Context) ([]MediaserversMemberAccess, e
 }
 
 const listAccessIn = `-- name: ListAccessIn :many
-SELECT id, server_id, way, account_id, member_name, state, changed_at, offered_by, offered_at, plex_id, plex_uuid, shared_server_id, by_hand, plex_home, server_user_id, username, problem_code, problem_detail FROM mediaservers_member_access WHERE state = ?1 ORDER BY changed_at, id
+SELECT id, server_id, way, account_id, member_name, state, changed_at, offered_by, offered_at, plex_id, plex_uuid, shared_server_id, by_hand, plex_home, server_user_id, username, problem_code, problem_detail, share_at_sign_in FROM mediaservers_member_access WHERE state = ?1 ORDER BY changed_at, id
 `
 
 func (q *Queries) ListAccessIn(ctx context.Context, state access.State) ([]MediaserversMemberAccess, error) {
@@ -266,6 +273,7 @@ func (q *Queries) ListAccessIn(ctx context.Context, state access.State) ([]Media
 			&i.Username,
 			&i.ProblemCode,
 			&i.ProblemDetail,
+			&i.ShareAtSignIn,
 		); err != nil {
 			return nil, err
 		}
@@ -281,7 +289,7 @@ func (q *Queries) ListAccessIn(ctx context.Context, state access.State) ([]Media
 }
 
 const listAccessOf = `-- name: ListAccessOf :many
-SELECT id, server_id, way, account_id, member_name, state, changed_at, offered_by, offered_at, plex_id, plex_uuid, shared_server_id, by_hand, plex_home, server_user_id, username, problem_code, problem_detail FROM mediaservers_member_access WHERE account_id = ?1 ORDER BY offered_at, id
+SELECT id, server_id, way, account_id, member_name, state, changed_at, offered_by, offered_at, plex_id, plex_uuid, shared_server_id, by_hand, plex_home, server_user_id, username, problem_code, problem_detail, share_at_sign_in FROM mediaservers_member_access WHERE account_id = ?1 ORDER BY offered_at, id
 `
 
 func (q *Queries) ListAccessOf(ctx context.Context, accountID identity.AccountID) ([]MediaserversMemberAccess, error) {
@@ -312,10 +320,69 @@ func (q *Queries) ListAccessOf(ctx context.Context, accountID identity.AccountID
 			&i.Username,
 			&i.ProblemCode,
 			&i.ProblemDetail,
+			&i.ShareAtSignIn,
 		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listActiveAccessOn = `-- name: ListActiveAccessOn :many
+SELECT account_id FROM mediaservers_member_access
+WHERE server_id = ?1 AND state = 'active'
+ORDER BY account_id
+`
+
+func (q *Queries) ListActiveAccessOn(ctx context.Context, serverID link.ServerID) ([]identity.AccountID, error) {
+	rows, err := q.db.QueryContext(ctx, listActiveAccessOn, serverID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []identity.AccountID
+	for rows.Next() {
+		var account_id identity.AccountID
+		if err := rows.Scan(&account_id); err != nil {
+			return nil, err
+		}
+		items = append(items, account_id)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listActiveServersOf = `-- name: ListActiveServersOf :many
+SELECT server_id FROM mediaservers_member_access
+WHERE account_id = ?1 AND state = 'active'
+ORDER BY server_id
+`
+
+func (q *Queries) ListActiveServersOf(ctx context.Context, accountID identity.AccountID) ([]link.ServerID, error) {
+	rows, err := q.db.QueryContext(ctx, listActiveServersOf, accountID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []link.ServerID
+	for rows.Next() {
+		var server_id link.ServerID
+		if err := rows.Scan(&server_id); err != nil {
+			return nil, err
+		}
+		items = append(items, server_id)
 	}
 	if err := rows.Close(); err != nil {
 		return nil, err

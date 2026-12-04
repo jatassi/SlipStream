@@ -172,6 +172,11 @@ type Moved struct {
 
 var MovedEvent = live.AdminEvent[Moved]("files.moved")
 
+// ReadyChanged is for everyone: the set of Works ready to watch moved.
+type ReadyChanged struct{}
+
+var ReadyChangedEvent = live.EveryoneEvent[ReadyChanged]("files.ready-changed")
+
 type MovedPublisher interface {
 	Publish(ctx context.Context, m Moved)
 }
@@ -531,6 +536,10 @@ type Config struct {
 	Timings     Timings
 	Rand        *rand.Rand
 	Log         *slog.Logger
+	// Hub carries the events the ready loop follows.
+	Hub *live.Hub
+	// Ready publishes files.ready-changed from the ready loop.
+	Ready live.EveryonePublisher[ReadyChanged]
 }
 
 // ErrReconciling refuses a rename, or a delete with files, while a

@@ -51,12 +51,6 @@ type FilesFile struct {
 	Derived           bool
 }
 
-type FilesFileItem struct {
-	FileID   FileID
-	ItemID   works.ItemID
-	Position int64
-}
-
 type FilesFill struct {
 	FileID         FileID
 	TargetID       targets.TargetID
@@ -65,20 +59,6 @@ type FilesFill struct {
 	Score          int64
 	ForcedAt       storage.Time
 	ForcedImportID storage.UUID
-}
-
-type FilesImported struct {
-	ID       storage.UUID
-	FileID   FileID
-	ImportID storage.UUID
-	GrabID   storage.UUID
-	WorkID   works.WorkID
-	PlacedBy string
-	Items    string
-	Cells    string
-	Replaced string
-	At       storage.Time
-	Quality  *release.Quality
 }
 
 type FilesMove struct {
