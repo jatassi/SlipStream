@@ -97,9 +97,18 @@ func (s *Store) Read(commit string) (*Snapshot, error) { return read(s.open, com
 // ErrBehindLibrary when none is, as after a restore onto a machine whose
 // store lacks the library's commit and whose bundle is older.
 func (s *Store) Current(library Compared) (*Snapshot, error) {
-	held, err := s.commits()
+	commit, err := s.Newest(library)
 	if err != nil {
 		return nil, err
+	}
+	return s.Read(commit)
+}
+
+// Newest is the commit Current reads, without reading its snapshot.
+func (s *Store) Newest(library Compared) (string, error) {
+	held, err := s.commits()
+	if err != nil {
+		return "", err
 	}
 	var newest *index
 	for i, c := range held {
@@ -111,9 +120,9 @@ func (s *Store) Current(library Compared) (*Snapshot, error) {
 		}
 	}
 	if newest == nil {
-		return nil, ErrBehindLibrary
+		return "", ErrBehindLibrary
 	}
-	return s.Read(newest.Commit)
+	return newest.Commit, nil
 }
 
 // commits are the indexes of every commit the bundle and the store hold,

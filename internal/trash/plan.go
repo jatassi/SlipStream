@@ -2,6 +2,7 @@ package trash
 
 import (
 	"context"
+	"encoding/json"
 	"maps"
 	"slices"
 
@@ -31,6 +32,16 @@ type Step struct {
 	names   []namingSave
 	applied []row
 	held    []row
+	// moves are the live values applying it moves to TRaSH Guides'.
+	moves []move
+}
+
+// move is one field of a tracked thing whose live value an applied Step
+// moves from From, which was its Base, to To, TRaSH Guides' new value.
+type move struct {
+	tracking Tracking
+	field    Field
+	from, to json.RawMessage
 }
 
 type namingSave struct {
@@ -62,7 +73,7 @@ func (s Step) Waiting(held bool) []Review {
 // Save saves p through files.Change in one Write with m's Impact checks:
 // the Guide of each Step apply keeps, every Step's rows and naming
 // templates, each other Step held, and the snapshot as the one the
-// library follows. A nil apply keeps every Step.
+// library follows, then m.Also's own rows. A nil apply keeps every Step.
 func (t *Trash) Save(ctx context.Context, by identity.Admin, p Plan, m files.Mode, apply func(i int) bool) (files.Impact, error) {
 	if apply == nil {
 		apply = func(int) bool { return true }
@@ -80,6 +91,7 @@ func (t *Trash) Save(ctx context.Context, by identity.Admin, p Plan, m files.Mod
 		guide = joined(guide, s.Guide)
 		names, rows = append(names, s.names...), append(rows, s.applied...)
 	}
+	also := m.Also
 	m.Also = func(ctx context.Context, tx *storage.Tx[storage.Library]) error {
 		for _, n := range names {
 			if err := t.cfg.Naming.SaveIn(ctx, tx, n.contentType, n.patch); err != nil {
@@ -89,12 +101,16 @@ func (t *Trash) Save(ctx context.Context, by identity.Admin, p Plan, m files.Mod
 		if err := write(ctx, tx, rows); err != nil {
 			return err
 		}
-		return putCommit(ctx, tx, p.Snapshot)
+		if err := putCommit(ctx, tx, p.Snapshot); err != nil || also == nil {
+			return err
+		}
+		return also(ctx, tx)
 	}
 	impact, err := t.cfg.Files.Change(ctx, by, guide, m)
 	if err != nil || m.Preview {
 		return impact, err
 	}
+	t.cfg.Changed.Publish(ctx, Changed{})
 	saved := map[works.TypeID]bool{}
 	for _, n := range names {
 		if !saved[n.contentType] {
@@ -124,6 +140,7 @@ func (s Step) with(o Step) Step {
 	s.Guide = joined(s.Guide, o.Guide)
 	s.names = append(s.names, o.names...)
 	s.applied, s.held = append(s.applied, o.applied...), append(s.held, o.held...)
+	s.moves = append(s.moves, o.moves...)
 	return s
 }
 
@@ -143,7 +160,11 @@ func stepOf(was Tracking, waiting []Review, next Tracking, m merged, commit stri
 	if same && !changed {
 		return Step{}, false
 	}
-	return Step{Keys: []Key{next.Key}, applied: []row{applied}, held: []row{held}}, true
+	moves := make([]move, len(m.applied))
+	for i, r := range m.applied {
+		moves[i] = move{tracking: next, field: r.Field, from: was.Base[r.Field], to: r.Theirs}
+	}
+	return Step{Keys: []Key{next.Key}, applied: []row{applied}, held: []row{held}, moves: moves}, true
 }
 
 // reviewsOf is rs for tracking id, each keeping the commit of the same

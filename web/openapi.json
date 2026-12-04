@@ -12680,7 +12680,8 @@
               "moves",
               "conversions",
               "requests",
-              "updates"
+              "updates",
+              "trash"
             ],
             "type": "string"
           },
@@ -12810,7 +12811,8 @@
               "moves",
               "conversions",
               "requests",
-              "updates"
+              "updates",
+              "trash"
             ],
             "type": "string"
           },
@@ -23563,6 +23565,7 @@
               "conversions",
               "requests",
               "updates",
+              "trash",
               "system"
             ],
             "type": "string"
@@ -71086,12 +71089,12 @@
             }
           },
           {
-            "description": "Only these groups; left out, all ten",
+            "description": "Only these groups; left out, all eleven",
             "explode": false,
             "in": "query",
             "name": "groups",
             "schema": {
-              "description": "Only these groups; left out, all ten",
+              "description": "Only these groups; left out, all eleven",
               "items": {
                 "enum": [
                   "grabs",
@@ -71103,7 +71106,8 @@
                   "moves",
                   "conversions",
                   "requests",
-                  "updates"
+                  "updates",
+                  "trash"
                 ],
                 "type": "string"
               },

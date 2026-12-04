@@ -24,15 +24,21 @@ import (
 // the live value and s. A naming change always waits. The Plan has a Step
 // only for what changes.
 func (t *Trash) Compare(ctx context.Context, s *Snapshot) (Plan, error) {
+	p, _, err := t.compare(ctx, s)
+	return p, err
+}
+
+// compare is Compare with the world it read.
+func (t *Trash) compare(ctx context.Context, s *Snapshot) (Plan, world, error) {
 	w, err := t.read(ctx)
 	if err != nil {
-		return Plan{}, err
+		return Plan{}, world{}, err
 	}
 	p := newPlanner(w, s)
 	if err := p.check(); err != nil {
-		return Plan{}, err
+		return Plan{}, world{}, err
 	}
-	return p.plan, nil
+	return p.plan, w, nil
 }
 
 // planner builds a Plan over w against snap.

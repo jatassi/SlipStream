@@ -18,6 +18,11 @@ type TrashReview struct {
 	Reason     string
 }
 
+type TrashSetting struct {
+	ID   Singleton
+	Take *string
+}
+
 type TrashState struct {
 	ID          Singleton
 	Commit      string
@@ -25,6 +30,7 @@ type TrashState struct {
 	CheckedAt   storage.Time
 	Etag        *string
 	Announced   string
+	Failure     *string
 }
 
 type TrashTracking struct {

@@ -90,7 +90,7 @@ func (t *Trash) SetFileNames(ctx context.Context, by identity.Admin, ct works.Ty
 	if err != nil {
 		return nil, files.Impact{}, err
 	}
-	snap, err := t.Current()
+	snap, err := t.Current(ctx)
 	if err != nil {
 		return nil, files.Impact{}, err
 	}

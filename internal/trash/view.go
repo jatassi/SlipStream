@@ -21,8 +21,15 @@ type Status struct {
 	// anything came from TRaSH Guides.
 	Commit string
 	Date   time.Time
-	// CheckedAt is the last check's time, zero before one.
+	// CheckedAt is when the last download from GitHub succeeded, zero
+	// before one, and Failure why the latest one failed, "" when it
+	// worked.
 	CheckedAt time.Time
+	Failure   string
+	// Behind is a library following a snapshot neither the bundle nor the
+	// store holds, as after a restore onto a new machine: nothing is
+	// compared until a download reads it.
+	Behind bool
 	// Tracked counts the tracked things of each kind.
 	Tracked map[Kind]int
 	// Reviews counts the waiting Reviews, and ChangedHere the tracked
@@ -50,12 +57,8 @@ func (t *Trash) Status(ctx context.Context) (Status, error) {
 		}
 	}
 	err = t.cfg.Library.Read(ctx, func(ctx context.Context, r storage.Reader[storage.Library]) error {
-		switch st, err := db.New(r).GetState(ctx); {
-		case errors.Is(err, storage.ErrNoRows):
-		case err != nil:
+		if err := t.stateIn(ctx, r, &out); err != nil {
 			return err
-		default:
-			out.Commit, out.Date, out.CheckedAt = st.Commit, st.CommittedAt.Time(), st.CheckedAt.Time()
 		}
 		for _, ct := range slices.Sorted(maps.Keys(t.cfg.Types)) {
 			on, err := works.Enabled(ctx, r, ct)
@@ -69,6 +72,30 @@ func (t *Trash) Status(ctx context.Context) (Status, error) {
 		return nil
 	})
 	return out, err
+}
+
+// stateIn fills out's snapshot, check and Behind from trash_state, which
+// holds no row before anything came from TRaSH Guides.
+func (t *Trash) stateIn(ctx context.Context, r storage.Reader[storage.Library], out *Status) error {
+	st, err := db.New(r).GetState(ctx)
+	if errors.Is(err, storage.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	out.Commit, out.Date, out.CheckedAt = st.Commit, st.CommittedAt.Time(), st.CheckedAt.Time()
+	if st.Failure != nil {
+		out.Failure = *st.Failure
+	}
+	if t.cfg.Store == nil {
+		return nil
+	}
+	_, err = t.cfg.Store.Newest(Compared{Commit: st.Commit, Date: out.Date})
+	if out.Behind = errors.Is(err, ErrBehindLibrary); out.Behind {
+		return nil
+	}
+	return err
 }
 
 // Mark is a tracked thing as the formats list, the Target editor and the
@@ -88,13 +115,15 @@ type Mark struct {
 }
 
 // Marks reads every tracked thing's mark, against the current snapshot.
+// A library behind every snapshot held reads its marks without the
+// snapshot's conflict sets.
 func (t *Trash) Marks(ctx context.Context) ([]Mark, error) {
 	w, err := t.read(ctx)
 	if err != nil {
 		return nil, err
 	}
-	snap, err := t.Current()
-	if err != nil {
+	snap, err := t.Current(ctx)
+	if err != nil && !errors.Is(err, ErrBehindLibrary) {
 		return nil, err
 	}
 	p := newPlanner(w, snap)
@@ -139,6 +168,9 @@ func union(fss ...Fields) Fields {
 }
 
 func (p *planner) conflictSets(app App, t targets.Target) [][]string {
+	if p.snap == nil {
+		return nil
+	}
 	g := p.snap.Guide(app)
 	var out [][]string
 	for _, set := range g.Conflicts {
@@ -179,7 +211,7 @@ func (t *Trash) Offer(ctx context.Context, app App) ([]OfferedGroup, *Guide, err
 	if err != nil {
 		return nil, nil, err
 	}
-	snap, err := t.Current()
+	snap, err := t.Current(ctx)
 	if err != nil {
 		return nil, nil, err
 	}

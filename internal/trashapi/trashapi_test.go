@@ -16,6 +16,7 @@ import (
 	"github.com/jatassi/slipstream/internal/files"
 	"github.com/jatassi/slipstream/internal/formats"
 	"github.com/jatassi/slipstream/internal/grabs"
+	"github.com/jatassi/slipstream/internal/history/entry/entrytest"
 	"github.com/jatassi/slipstream/internal/identity"
 	"github.com/jatassi/slipstream/internal/imports"
 	"github.com/jatassi/slipstream/internal/indexers"
@@ -70,7 +71,10 @@ func serve(t *testing.T) (o *ownertest.Owner, profile string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	g := guides{trash.New(trash.Config{Library: lib, Files: shelf, Naming: names, Types: types})}
+	g := guides{trash.New(trash.Config{
+		Library: lib, Files: shelf, Naming: names, Types: types,
+		History: entrytest.Ignored("trash", trash.Entries()), Changed: discard[trash.Changed]{},
+	})}
 	o = ownertest.Serve(t, lib, func(r *api.Router) { trashapi.Routes(r, g) })
 	ps, err := goals.ListProfiles(t.Context(), identity.Admin{})
 	if err != nil {

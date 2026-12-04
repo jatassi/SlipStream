@@ -149,7 +149,7 @@ func (h handlers) qualityProfiles(ctx context.Context, _ identity.Admin, in *app
 	if err != nil {
 		return nil, err
 	}
-	snap, err := t.Current()
+	snap, err := t.Current(ctx)
 	if err != nil {
 		return nil, err
 	}
