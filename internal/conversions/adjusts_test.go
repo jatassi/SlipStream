@@ -388,37 +388,48 @@ func TestACheckingAdjustmentWaitsForItsOriginalsPlays(t *testing.T) {
 			l.c.cfg.Probes = func(role.NodeID) mediav1connect.MediaServiceHandler { return probed{rec: surround, n: &probes} }
 			var busy atomic.Pointer[Busyness]
 			busy.Store(&tc.busy)
-			l.c.cfg.Busy = func(context.Context, storage.Reader[storage.Library], files.ID) (Busyness, error) { return *busy.Load(), nil }
-			r := l.adjustment(t, l.stepsTarget(t, "2160p HDR", stereo()), seed{Stage: StageChecking, Node: &l.attic, Attempt: 1})
-			if _, _, err := l.c.checks(t.Context()); err != nil {
-				t.Fatal(err)
+			l.c.cfg.Busy = func(context.Context, storage.Reader[storage.Library], files.ID) (Busyness, error) {
+				return *busy.Load(), nil
 			}
+			r := l.adjustment(t, l.stepsTarget(t, "2160p HDR", stereo()), seed{Stage: StageChecking, Node: &l.attic, Attempt: 1})
+			l.checkOutputs(t)
 			if got := l.read(t, r.ID).Stage; got != StageChecking || probes.Load() != 0 {
 				t.Fatalf("%s after %d probes, want checking unprobed", got, probes.Load())
 			}
-			list, err := l.c.List(t.Context(), ListQuery{Work: &r.Work})
-			if err != nil {
-				t.Fatal(err)
-			}
-			var w *Wait
-			for _, lane := range list.Next {
-				for _, e := range lane.Rows {
-					if e.Row != nil && e.Row.Row.ID == r.ID {
-						w = e.Row.Wait
-					}
-				}
-			}
-			if tc.plays == 0 && w != nil || tc.plays > 0 && (w == nil || w.Code != WaitPlaying || w.Plays != tc.plays) {
+			if w := l.waitOf(t, r); tc.plays == 0 && w != nil || tc.plays > 0 && (w == nil || w.Code != WaitPlaying || w.Plays != tc.plays) {
 				t.Errorf("wait = %+v, want %d plays", w, tc.plays)
 			}
 			busy.Store(&Busyness{})
 			l.now = l.now.Add(l.c.cfg.Timings.Landing)
-			if _, _, err := l.c.checks(t.Context()); err != nil {
-				t.Fatal(err)
-			}
+			l.checkOutputs(t)
 			if got := l.read(t, r.ID).Stage; got == StageChecking || probes.Load() != 1 {
 				t.Errorf("%s after %d probes once free, want checked after one", got, probes.Load())
 			}
 		})
+	}
+}
+
+// waitOf is r's wait as the Conversions tab lists it in Up next.
+func (l *life) waitOf(t *testing.T, r Row) *Wait {
+	t.Helper()
+	list, err := l.c.List(t.Context(), ListQuery{Work: &r.Work})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, lane := range list.Next {
+		for _, e := range lane.Rows {
+			if e.Row != nil && e.Row.Row.ID == r.ID {
+				return e.Row.Wait
+			}
+		}
+	}
+	t.Fatalf("Up next = %+v, want %s", list.Next, r.ID)
+	return nil
+}
+
+func (l *life) checkOutputs(t *testing.T) {
+	t.Helper()
+	if _, _, err := l.c.checks(t.Context()); err != nil {
+		t.Fatal(err)
 	}
 }

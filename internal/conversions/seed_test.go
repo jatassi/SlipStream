@@ -13,6 +13,7 @@ import (
 	cv1 "github.com/jatassi/slipstream/internal/pb/slipstream/converting/v1"
 	"github.com/jatassi/slipstream/internal/role"
 	"github.com/jatassi/slipstream/internal/storage"
+	"github.com/jatassi/slipstream/internal/transfers"
 	"github.com/jatassi/slipstream/internal/transfers/source"
 )
 
@@ -79,9 +80,7 @@ func TestAnAdjustedFileIsAdjustedFromItsSeed(t *testing.T) {
 			if tc.input == "in/g-" {
 				job, ref = seedJob(w.den, grab), source.Torrent{Hash: hash, File: 2}
 			}
-			w.transfers.mu.Lock()
-			r, asked := w.transfers.last[job]
-			w.transfers.mu.Unlock()
+			r, asked := w.transfers.request(job)
 			if asked != copied || asked && (r.Source != from || r.Files[0].Source.Kind() != ref.Kind()) {
 				t.Errorf("copy %s asked %t (%+v), want %t from %s by %s", job, asked, r, copied, from, ref.Kind())
 			}
@@ -89,23 +88,37 @@ func TestAnAdjustedFileIsAdjustedFromItsSeed(t *testing.T) {
 				_, err := tx.ExecContext(ctx, `UPDATE conversions_conversion SET stage = 'ready' WHERE id = ?`, adj.ID)
 				return err
 			})
-			var in *cv1.Intent
-			err := w.lib.Read(t.Context(), func(ctx context.Context, r storage.Reader[storage.Library]) error {
-				var err error
-				in, err = w.c.Derive(ctx, r, w.den)
-				return err
-			})
-			if err != nil {
-				t.Fatal(err)
-			}
-			j := in.GetJobs()[0]
-			got := j.GetScratch()
-			if s := j.GetSeed(); s != nil && bytes.Equal(s.GetTorrent().GetInfoHash(), hash[:]) {
-				got = "seed"
-			}
+			got := w.input(t, w.den, hash)
 			if !strings.HasPrefix(got, tc.input) {
 				t.Errorf("the job reads %q, want %s", got, tc.input)
 			}
 		})
 	}
+}
+
+func (w *wanted) request(job string) (transfers.Request, bool) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	r, ok := w.last[job]
+	return r, ok
+}
+
+// input is what node's first job reads: "seed" for hash's download, else
+// its scratch name.
+func (w *controller) input(t *testing.T, node role.NodeID, hash bencode.InfoHash) string {
+	t.Helper()
+	var in *cv1.Intent
+	err := w.lib.Read(t.Context(), func(ctx context.Context, r storage.Reader[storage.Library]) error {
+		var err error
+		in, err = w.c.Derive(ctx, r, node)
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	j := in.GetJobs()[0]
+	if s := j.GetSeed(); s != nil && bytes.Equal(s.GetTorrent().GetInfoHash(), hash[:]) {
+		return "seed"
+	}
+	return j.GetScratch()
 }

@@ -92,15 +92,15 @@ func (a adjustWorld) call(method, route, body string) []byte {
 	return []byte(r.Body)
 }
 
-// grab adds the film tmdb names, searches it, waits for its one Grab to
-// import, and returns its Work.
-func (a adjustWorld) grab(tmdb string) string {
+// grab adds Heat, searches it, waits for its one Grab to import, and
+// returns its Work.
+func (a adjustWorld) grab() string {
 	a.t.Helper()
 	work := decode[struct {
 		Work struct {
 			ID string `json:"id"`
 		} `json:"work"`
-	}](a.t, a.call(http.MethodPost, "/api/v1/works", `{"contentType":"movie","key":"`+tmdb+`","preset":"all"}`)).Work.ID
+	}](a.t, a.call(http.MethodPost, "/api/v1/works", `{"contentType":"movie","key":"`+heatTMDB+`","preset":"all"}`)).Work.ID
 	simtest.Search(a.t, a.w, work)
 	simtest.ExpectImported(a.t, simtest.Await(a.t, a.w))
 	return work
@@ -183,7 +183,7 @@ func TestALandingQueuesOneAdjustmentAndTheMadeFromWaits(t *testing.T) {
 				conv := simtest.NewConversions()
 				conv.Cue(heat, simtest.Hold)
 				a := launchAdjust(t, conv, tc.edit)
-				work := a.grab(heatTMDB)
+				work := a.grab()
 				if c := a.cells(work); c["2160p HDR"] == "" || c["1080p Dub"] != c["2160p HDR"] {
 					t.Fatalf("cells = %v, want Heat's remux in 2160p HDR and 1080p Dub", c)
 				}
@@ -233,7 +233,7 @@ func TestANodeWhoseAdjustTestRunFailsTakesNone(t *testing.T) {
 				if err := os.MkdirAll(a.w.Node("den").DataDir().Resolve(converting.DefaultSettings().Scratch), 0o700); err != nil {
 					t.Fatal(err)
 				}
-				work := a.grab(heatTMDB)
+				work := a.grab()
 				a.await(work, "the adjustment runs on den", func(rows []adjustRow) bool {
 					adj, ok := of(rows, "adjust", "2160p HDR")
 					return ok && adj.Stage == "running" && adj.on() == "den"
@@ -267,8 +267,8 @@ type dolbyVision struct {
 	dv media.DolbyVision
 }
 
-func (d dolbyVision) Probe(ctx context.Context, path string) (media.Record, error) {
-	r, err := d.Prober.Probe(ctx, path)
+func (d dolbyVision) Probe(ctx context.Context, name string) (media.Record, error) {
+	r, err := d.Prober.Probe(ctx, name)
 	if err == nil && r.Height == 2160 && r.DolbyVision == nil {
 		r.Codec, r.DolbyVision = "hevc", &d.dv
 	}
@@ -306,7 +306,7 @@ func TestAnAdjustmentLandsOnceItsOriginalIsFree(t *testing.T) {
 		conv := simtest.NewConversions()
 		conv.Cue(heat, simtest.Hold)
 		a := launchAdjust(t, conv, func(*scenario.Scenario) {})
-		work := a.grab(heatTMDB)
+		work := a.grab()
 		original := a.fileAt(a.cells(work)["2160p HDR"])
 		a.await(work, "the adjustment runs", func(rows []adjustRow) bool {
 			adj, ok := of(rows, "adjust", "2160p HDR")
@@ -349,7 +349,7 @@ func TestAFailedAdjustmentFreesTheMadeFrom(t *testing.T) {
 		conv := simtest.NewConversions()
 		conv.Cue(heat, simtest.SourceFault(converting.Unreadable))
 		a := launchAdjust(t, conv, func(*scenario.Scenario) {})
-		work := a.grab(heatTMDB)
+		work := a.grab()
 		original := a.fileAt(a.cells(work)["2160p HDR"])
 		a.await(work, "the adjustment failed and 720p mobile made", func(rows []adjustRow) bool {
 			adj, ok := of(rows, "adjust", "2160p HDR")
@@ -365,10 +365,10 @@ func TestAFailedAdjustmentFreesTheMadeFrom(t *testing.T) {
 }
 
 // fileAt is the id of the library file at path.
-func (a adjustWorld) fileAt(path string) storage.UUID {
+func (a adjustWorld) fileAt(rel string) storage.UUID {
 	a.t.Helper()
 	var id storage.UUID
-	a.query(`SELECT id FROM files_file WHERE path = ?`, []any{path}, &id)
+	a.query(`SELECT id FROM files_file WHERE path = ?`, []any{rel}, &id)
 	return id
 }
 

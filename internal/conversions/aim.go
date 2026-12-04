@@ -124,7 +124,7 @@ func (making) workBytes(files.Located) int64    { return 0 }
 func (making) rate(float64) float64             { return 0 }
 func (making) replaces() bool                   { return false }
 func (making) fix(context.Context, *move) error { return nil }
-func (making) fromSeed(files.Located) bool       { return false }
+func (making) fromSeed(files.Located) bool      { return false }
 
 func (a making) key(src files.Located) encode.Key {
 	return encode.Key{Shape: a.c.Settings.Shape(), Class: encode.ClassOf(src.Media)}

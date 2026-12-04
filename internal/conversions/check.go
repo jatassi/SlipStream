@@ -108,7 +108,7 @@ func (c *Conversions) check(ctx context.Context, row Row) (bool, error) {
 	case errors.As(err, &unreadable):
 	case err != nil:
 		c.cfg.Log.Info("check a made file later", "conversion", row.ID, "err", err)
-		return false, nil
+		return false, nil //nolint:nilerr // a probe that couldn't run is tried again after Timings.Landing
 	}
 	code := CodeStreams
 	if unreadable == nil {

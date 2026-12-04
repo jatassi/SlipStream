@@ -137,8 +137,7 @@ type tab struct {
 	progress map[ID]RunProgress
 	levels   map[works.ItemID]works.LevelID
 	head     ID
-	// plays is the sessions playing each checking adjustment's original.
-	plays map[ID]int
+	plays    map[ID]int
 }
 
 func (c *Conversions) tab(ctx context.Context, r storage.Reader[storage.Library]) (*tab, error) {

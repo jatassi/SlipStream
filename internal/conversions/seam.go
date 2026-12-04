@@ -121,7 +121,6 @@ func (s Seam) Replaced(ctx context.Context, tx *storage.Tx[storage.Library], wor
 	return nil
 }
 
-// sourcesFrom is whether r's cell sources f.
 func sourcesFrom(cells []files.Sourced, r Row, f files.ID) bool {
 	return slices.ContainsFunc(cells, func(c files.Sourced) bool {
 		src, ok := c.Source()

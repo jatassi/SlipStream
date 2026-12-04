@@ -36,7 +36,6 @@ func (c *Conversions) readingOf(ctx context.Context, r storage.Reader[storage.Li
 	return out, nil
 }
 
-// node is where the read lies.
 func (rd reading) node() role.NodeID {
 	if rd.seed != nil {
 		return rd.seed.Node
@@ -73,7 +72,6 @@ func (rd reading) input(j *cv1.Job, node role.NodeID) {
 	}
 }
 
-// copyTo is the Transfer that copies the read to node's scratch folder.
 func (rd reading) copyTo(node role.NodeID) transfers.Request {
 	r := transfers.Request{
 		Purpose: transfers.Conversion, Job: sourceJob(node, rd.src.ID), Source: rd.node(),

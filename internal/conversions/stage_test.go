@@ -24,17 +24,19 @@ func TestTheStageTable(t *testing.T) {
 	onDen := func(s Stage) seed { return seed{Stage: s, Node: &den, Attempt: 1} }
 	made, _ := l.file(t)
 	adjusted, _ := l.file(t)
+	queuedTo, _ := l.file(t)
+	checkingTo, _ := l.file(t)
+	landingTo, _ := l.file(t)
 	l.key = l.prove(t, attic)
 	l.prove(t, den)
-	type stageCase struct {
+	cases := []struct {
 		name    string
 		seed    seed
 		ev      func(Row) Event
 		placing bool
 		want    Stage
 		check   check
-	}
-	cases := []stageCase{
+	}{
 		{name: "placed with its source on the Node", seed: seed{Stage: StageQueued}, ev: placed(attic, proof, false), want: StageReady,
 			check: expect("placed at attempt 1 on Attic in its root, with one open attempt on the proof's pipeline", func(t *testing.T, _, a Row) bool {
 				as := l.attempts(t, a.ID)
@@ -120,14 +122,10 @@ func TestTheStageTable(t *testing.T) {
 				job := sourceJob(den, *b.SourceFile)
 				return *a.SourceFile == adjusted && l.transfers.asked(job) && !l.transfers.holding(job)
 			}))},
+		{name: "repointed while queued", seed: seed{Stage: StageQueued}, ev: repointed(queuedTo), want: StageQueued, check: keptPlace(queuedTo)},
+		{name: "repointed while checking", seed: on(StageChecking), ev: repointed(checkingTo), want: StageChecking, check: keptPlace(checkingTo)},
+		{name: "repointed while landing", seed: on(StageLanding), ev: repointed(landingTo), want: StageLanding, check: keptPlace(landingTo)},
 		{name: "repointed to the file it reads", seed: on(StageRunning), ev: func(r Row) Event { return Event{On: Repointed, To: *r.SourceFile} }, want: StageRunning},
-	}
-	for _, s := range []seed{{Stage: StageQueued}, on(StageChecking), on(StageLanding)} {
-		to, _ := l.file(t)
-		cases = append(cases, stageCase{name: "repointed while " + string(s.Stage), seed: s, ev: repointed(to), want: s.Stage,
-			check: expect("reading the adjusted file at its place in line", func(_ *testing.T, b, a Row) bool {
-				return *a.SourceFile == to && a.Position == b.Position && a.Lane == b.Lane && a.Attempt == b.Attempt
-			})})
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -155,6 +153,13 @@ func placed(node role.NodeID, p *plan.Proof, copied bool) func(Row) Event {
 
 func repointed(to files.ID) func(Row) Event {
 	return func(Row) Event { return Event{On: Repointed, To: to} }
+}
+
+// keptPlace: reading to at its place in line.
+func keptPlace(to files.ID) check {
+	return expect("reading the adjusted file at its place in line", func(_ *testing.T, b, a Row) bool {
+		return *a.SourceFile == to && a.Position == b.Position && a.Lane == b.Lane && a.Attempt == b.Attempt
+	})
 }
 
 // atHead: first in its lane.
