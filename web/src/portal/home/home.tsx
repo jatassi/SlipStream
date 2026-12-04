@@ -47,6 +47,7 @@ function HomeWith({ access }: { access: readonly MediaserversMyAccessRow[] }) {
   return (
     <Page>
       {lead !== null && <HomeLead lead={lead} />}
+      <YourRequests />
       {!admin && (
         <FinishSettingUp
           account={id}
@@ -55,7 +56,6 @@ function HomeWith({ access }: { access: readonly MediaserversMyAccessRow[] }) {
           gate={ctx.gate}
         />
       )}
-      <YourRequests />
       <RecentlyAdded />
     </Page>
   );

@@ -31,7 +31,12 @@ export function RecentlyAdded() {
     <Section
       title="Recently added"
       action={
-        <Button size="small" nativeButton={false} render={<Link to="/portal/search" />}>
+        <Button
+          look="ghost"
+          size="small"
+          nativeButton={false}
+          render={<Link to="/portal/search" />}
+        >
           See all
         </Button>
       }

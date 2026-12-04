@@ -3,8 +3,6 @@ import type { ReactNode } from "react";
 
 import type { MediaserversMyAccessRow } from "../../api/gen/model";
 import { Button } from "../../ui/button";
-import { type GuidedStep, GuidedSteps } from "../../ui/guided-steps";
-import { ProgressBar, percentOf } from "../../ui/progress";
 import { Section } from "../../ui/section";
 import type { RequestGate } from "../context";
 import { mark, useMarks } from "./marks";
@@ -22,7 +20,7 @@ const welcomeStep = (step: "sign-in" | "get-app") => (
 );
 
 const serverRow = (row: MediaserversMyAccessRow): SetupRow => ({
-  label: `${row.server.name} is shared with you`,
+  label: `${row.adminName}'s library is shared with you`,
   done: row.state === "active",
   next: (
     <Button nativeButton={false} render={welcomeStep("sign-in")}>
@@ -81,8 +79,9 @@ function rowsOf(
 }
 
 /**
- * What is left of joining, with the Watch card's actions on the first open
- * row, until every row is done or the Member hides it in this browser.
+ * What is left of joining, folded to its next open row with that row's
+ * actions and a count of the rows done, until every row is done or the
+ * Member hides it in this browser.
  */
 export function FinishSettingUp({
   account,
@@ -97,39 +96,33 @@ export function FinishSettingUp({
 }) {
   const marks = useMarks(account);
   const rows = rowsOf(access, { haveApp: marks.haveApp, requested, gate }, account);
-  const done = rows.filter((row) => row.done).length;
-  if (marks.setupHidden || done === rows.length) {
+  const open = rows.find((row) => !row.done);
+  if (marks.setupHidden || open === undefined) {
     return null;
   }
-  const next = rows.findIndex((row) => !row.done);
-  const steps: GuidedStep[] = rows.map((row, index) => ({
-    label: row.label,
-    done: row.done,
-    ...(index === next && { children: row.next }),
-  }));
+  const done = rows.filter((row) => row.done).length;
   return (
     <Section
       title="Finish setting up"
+      narrow
       action={
-        <Button
-          look="ghost"
-          size="small"
-          onClick={() => {
-            mark(account, { setupHidden: true });
-          }}
-        >
-          Hide
-        </Button>
+        <div className="flex items-center gap-3">
+          <span className="text-small text-muted">{`${done} of ${rows.length} done`}</span>
+          <Button
+            look="ghost"
+            size="small"
+            onClick={() => {
+              mark(account, { setupHidden: true });
+            }}
+          >
+            Hide
+          </Button>
+        </div>
       }
     >
-      <div className="flex flex-col gap-5">
-        <ProgressBar
-          label="Finish setting up"
-          value={percentOf(done, rows.length, 100)}
-          motion="settled"
-          reading={`${done} of ${rows.length} done`}
-        />
-        <GuidedSteps label="Steps to finish setting up" steps={steps} />
+      <div className="flex flex-col items-start gap-3">
+        <p className="text-body text-text">{open.label}</p>
+        {open.next}
       </div>
     </Section>
   );
