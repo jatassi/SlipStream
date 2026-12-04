@@ -488,6 +488,7 @@ export const SettingSwitchField = zod.object({
     .string()
     .exactOptional()
     .describe("Where the default comes from, when it is another setting's value"),
+  description: zod.string().exactOptional().describe("What the switch does, in whole sentences"),
   isDefault: zod
     .boolean()
     .describe("The setting has no override; Reset to default leaves it unchanged"),
@@ -13130,6 +13131,15 @@ export const ReachabilityAddressStep = zod.object({
 export type ReachabilityAddressStep = zod.input<typeof ReachabilityAddressStep>;
 export type ReachabilityAddressStepOutput = zod.output<typeof ReachabilityAddressStep>;
 
+export const ReachabilityAddressView = zod.object({
+  deprecated: zod.boolean().describe("An IPv6 address the Node no longer uses for new connections"),
+  temporary: zod.boolean().describe("An IPv6 privacy address that changes over time"),
+  value: zod.string().describe("The address and its prefix length"),
+});
+
+export type ReachabilityAddressView = zod.input<typeof ReachabilityAddressView>;
+export type ReachabilityAddressViewOutput = zod.output<typeof ReachabilityAddressView>;
+
 export const ReachabilityFixID = zod.enum([
   "forward-not-seen",
   "manual-forward",
@@ -13187,6 +13197,10 @@ export const ReachabilityFixID = zod.enum([
   "bind-ipv6-port",
   "nat66",
   "open-pinhole",
+  "plex-ipv6-off",
+  "plex-pass",
+  "plex-no-ipv6",
+  "plex-temporary",
 ]);
 
 export type ReachabilityFixID = zod.input<typeof ReachabilityFixID>;
@@ -13210,6 +13224,10 @@ export const ReachabilityCard = zod.object({
   exposureId: zod.uuid(),
   fix: ReachabilityFixView,
   kind: zod.enum(["untested", "warn", "fail"]),
+  note: zod
+    .string()
+    .exactOptional()
+    .describe("A line under the step while the Origin hop offers IPv6 is enough"),
   subject: zod.string(),
   verdict: zod.enum(["reachable", "fixable", "needs-relay"]),
 });
@@ -13248,6 +13266,7 @@ export const ReachabilityCheckID = zod.enum([
   "plex.allowed-networks",
   "origin.class6",
   "origin.pinhole",
+  "plex.ipv6",
 ]);
 
 export type ReachabilityCheckID = zod.input<typeof ReachabilityCheckID>;
@@ -13314,6 +13333,10 @@ export type ReachabilityPortChange = zod.input<typeof ReachabilityPortChange>;
 export type ReachabilityPortChangeOutput = zod.output<typeof ReachabilityPortChange>;
 
 export const ReachabilityExposureChange = zod.object({
+  ipv6Enough: zod
+    .boolean()
+    .exactOptional()
+    .describe("Whether players who reach IPv6 are enough, so the route needs no IPv4"),
   port: ReachabilityPortChange.exactOptional().describe("A named port's new ports and target"),
   public: zod
     .string()
@@ -13337,7 +13360,16 @@ export type ReachabilityPortViewOutput = zod.output<typeof ReachabilityPortView>
 
 export const ReachabilityExposureView = zod.object({
   id: zod.uuid(),
+  ipv6Enough: zod
+    .boolean()
+    .describe("Players who reach IPv6 are enough, so the route needs no IPv4"),
   kind: zod.enum(["ui-portal", "media-server", "named-port"]),
+  notice: zod
+    .enum(["ipv6-enough-off"])
+    .exactOptional()
+    .describe(
+      "On a write's answer only. ipv6-enough-off: turning Through the Relay Node on turned IPv6 is enough off",
+    ),
   port: zod
     .union([ReachabilityPortView, zod.null()])
     .describe("Null unless the kind is named-port"),
@@ -13394,6 +13426,11 @@ export const ReachabilityFactID = zod.enum([
   "class6-unchecked",
   "no-public6",
   "tester-skip6",
+  "ipv6-enough-offer",
+  "cut-off.no-ipv6",
+  "cut-off.members",
+  "plex-ipv6-port",
+  "server-ipv6-off",
 ]);
 
 export type ReachabilityFactID = zod.input<typeof ReachabilityFactID>;
@@ -13408,7 +13445,11 @@ export type ReachabilityFactView = zod.input<typeof ReachabilityFactView>;
 export type ReachabilityFactViewOutput = zod.output<typeof ReachabilityFactView>;
 
 export const ReachabilityGatewayView = zod.object({
-  address: zod.string(),
+  address: zod.string().exactOptional().describe("The IPv4 router, absent with none"),
+  address6: zod.string().exactOptional().describe("The IPv6 router, absent with none"),
+  protocols6: zod
+    .array(zod.enum(["pcp", "igd2"]))
+    .describe("How the IPv6 router takes pinhole requests"),
   wan: zod
     .string()
     .exactOptional()
@@ -13429,13 +13470,29 @@ export type ReachabilityHopView = zod.input<typeof ReachabilityHopView>;
 export type ReachabilityHopViewOutput = zod.output<typeof ReachabilityHopView>;
 
 export const ReachabilityIfaceView = zod.object({
-  addresses: zod.array(zod.string()),
+  addresses: zod.array(ReachabilityAddressView),
   name: zod.string(),
   tunnel: zod.boolean(),
 });
 
 export type ReachabilityIfaceView = zod.input<typeof ReachabilityIfaceView>;
 export type ReachabilityIfaceViewOutput = zod.output<typeof ReachabilityIfaceView>;
+
+export const ReachabilityIpv6EnoughView = zod.object({
+  cutOff: zod
+    .array(zod.string())
+    .describe(
+      "The confirm dialog's lines: who can't connect with the switch on, from the last check; empty turns it on with no dialog",
+    ),
+  on: zod.boolean(),
+  relayed: zod
+    .boolean()
+    .describe("The route goes through the Relay Node, so the switch is disabled"),
+  relayedNote: zod.string().exactOptional().describe("Why the switch is disabled, while relayed"),
+});
+
+export type ReachabilityIpv6EnoughView = zod.input<typeof ReachabilityIpv6EnoughView>;
+export type ReachabilityIpv6EnoughViewOutput = zod.output<typeof ReachabilityIpv6EnoughView>;
 
 export const ReachabilityNodeName = zod.object({
   name: zod.string(),
@@ -13465,8 +13522,10 @@ export type ReachabilityListenView = zod.input<typeof ReachabilityListenView>;
 export type ReachabilityListenViewOutput = zod.output<typeof ReachabilityListenView>;
 
 export const ReachabilityMappingView = zod.object({
+  addr: zod.string().exactOptional().describe("The address an IPv6 pinhole opens, absent for IPv4"),
   expires: zod.iso.datetime({ offset: true }).nullable(),
   external: zod.int(),
+  family: zod.enum(["ipv4", "ipv6"]),
   internal: zod.int(),
   permanent: zod.boolean().describe("The router took the mapping only with no expiry"),
 });
@@ -13559,6 +13618,10 @@ export type ReachabilityRuleView = zod.input<typeof ReachabilityRuleView>;
 export type ReachabilityRuleViewOutput = zod.output<typeof ReachabilityRuleView>;
 
 export const ReachabilityNodeNetwork = zod.object({
+  class6: zod
+    .enum(["none", "local-only", "global6", "nptv6", "nat66", "nat66-upstream"])
+    .exactOptional()
+    .describe("The Node's IPv6 class; absent while unknown"),
   firewall: zod.array(ReachabilityRuleView),
   gateway: zod
     .union([ReachabilityGatewayView, zod.null()])
@@ -13573,6 +13636,12 @@ export const ReachabilityNodeNetwork = zod.object({
     .boolean()
     .describe("Read on opening; false is the last stored look, for a Node that is away"),
   observedAt: zod.iso.datetime({ offset: true }).nullable(),
+  picked6: zod
+    .string()
+    .exactOptional()
+    .describe(
+      "The Stable IPv6 address field's hint naming the address SlipStream picked; absent with no pick",
+    ),
 });
 
 export type ReachabilityNodeNetwork = zod.input<typeof ReachabilityNodeNetwork>;
@@ -13617,9 +13686,14 @@ export type ReachabilityRelayCandidateOutput = zod.output<typeof ReachabilityRel
 
 export const ReachabilityRelayExposure = zod.object({
   id: zod.uuid(),
+  ipv6Enough: zod.boolean(),
   kind: zod.enum(["ui-portal", "media-server", "named-port"]),
   label: zod.string(),
-  needsRelay: zod.boolean().describe("Its last verdict is Needs a relay, so the step ticks it"),
+  needsRelay: zod
+    .boolean()
+    .describe(
+      "Its last verdict is Needs a relay, so the step ticks it unless IPv6 is enough is on",
+    ),
   port: zod
     .union([ReachabilityPortView, zod.null()])
     .describe("Null unless the kind is named-port"),
@@ -13711,11 +13785,15 @@ export const ReachabilityRoute = zod.object({
   exposure: ReachabilityExposureView,
   facts: zod.array(ReachabilityFactView),
   families: zod.string().exactOptional().describe("The families the route offers, as its tag"),
+  familiesDefinition: zod.string().exactOptional().describe("The tag's definition, for IPv6 only"),
   fix: zod
     .union([ReachabilityFixView, zod.null()])
     .describe("The step that fixes the deciding check, null with none"),
   folded: zod.boolean().describe("Reachable and tested: the route shows as one line"),
   hops: zod.array(ReachabilityHopView),
+  ipv6Enough: ReachabilityIpv6EnoughView.exactOptional().describe(
+    "The route menu's IPv6 is enough; absent on a named port and a route through the Admin's own proxy",
+  ),
   judgedAt: zod.iso.datetime({ offset: true }).nullable(),
   route: zod.enum(["direct", "own-proxy", "through-relay", "unplaced"]).exactOptional(),
   skipped: zod

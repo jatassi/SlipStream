@@ -42,6 +42,7 @@ func properties(t *testing.T, name string, f judge.Facts) {
 	recordProps(t, name, j)
 	switchedOffProps(t, name, f, j)
 	mappingProps(t, name, f, j)
+	cutOffProps(t, name, f, j)
 	if j.Forward != nil && !slices.Contains(j.Offered, netmodel.IPv4) {
 		t.Errorf("%s: wants an IPv4 forward with IPv4 not offered", name)
 	}
@@ -151,6 +152,31 @@ func mappingProps(t *testing.T, name string, f judge.Facts, j judge.Judged) {
 		ref := judge.CheckRef{ID: c.check, Family: &c.fam}
 		if got, want := judge.Judge(g).Check(ref), j.Check(ref); got.Result != want.Result || got.Fact != want.Fact {
 			t.Errorf("%s: %s reads %v without %v mappings, %v with them", name, c.check, got.Result, c.others, want.Result)
+		}
+	}
+}
+
+// cutOffProps: someone is listed as cut off exactly when the Exposure's
+// kind has players without IPv6 and IPv4 wouldn't be offered with IPv6 is
+// enough on or doesn't read Reachable; the Player hop lists them only while
+// IPv6 is required.
+func cutOffProps(t *testing.T, name string, f judge.Facts, j judge.Judged) {
+	t.Helper()
+	on := f
+	on.Exposure.IPv6Enough = true
+	if pl := judge.Place(on); pl.Required == netmodel.IPv6 {
+		reachable4 := slices.ContainsFunc(j.Families, func(fv judge.FamilyVerdict) bool {
+			return fv.Family == netmodel.IPv4 && fv.Verdict == judge.Reachable
+		})
+		want := f.Exposure.Kind != judge.NamedPort && (!slices.Contains(pl.Offered, netmodel.IPv4) || !reachable4)
+		if got := len(j.CutOff) > 0; got != want {
+			t.Errorf("%s: cut-off %v with IPv4 offered %v and Reachable %v", name, j.CutOff, slices.Contains(pl.Offered, netmodel.IPv4), reachable4)
+		}
+	}
+	for _, h := range j.Hops {
+		listed := slices.ContainsFunc(h.Facts, func(x judge.Fact) bool { return slices.Contains(j.CutOff, x) })
+		if want := h.Kind == judge.PlayerHop && j.Required == netmodel.IPv6 && len(j.CutOff) > 0; listed != want {
+			t.Errorf("%s: the %v hop lists the cut-off %v: %v; IPv6 required %v", name, h.Kind, j.CutOff, listed, j.Required == netmodel.IPv6)
 		}
 	}
 }

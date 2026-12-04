@@ -8,6 +8,7 @@ import (
 	"net/netip"
 	"time"
 
+	"github.com/jatassi/slipstream/internal/netmodel"
 	"github.com/jatassi/slipstream/internal/reachability/internal/db"
 	"github.com/jatassi/slipstream/internal/role"
 	"github.com/jatassi/slipstream/internal/setting"
@@ -206,7 +207,9 @@ func (p nodePanel) Fields(ctx context.Context) ([]setting.Field, error) {
 	if row.LinkFamily != LinkFamily.Default {
 		family = &row.LinkFamily
 	}
-	return []setting.Field{MapPorts.Field(mapPorts), StableIPv6.Field(pin), LinkFamily.Field(family)}, nil
+	mapField := MapPorts.Field(mapPorts)
+	mapField.Description = "SlipStream requests the ports each direct route needs from the router, over IPv4 and IPv6, and closes them when no route needs them."
+	return []setting.Field{mapField, StableIPv6.Field(pin), LinkFamily.Field(family)}, nil
 }
 
 func (p nodePanel) Apply(ctx context.Context, patch setting.Patch) error {
@@ -265,14 +268,14 @@ func (p nodePanel) write(key string, raw json.RawMessage) (write, error) {
 		if err != nil {
 			return nil, err
 		}
-		var text *string
-		if a := v.Override(); a != nil {
-			if !p.r.cfg.Rules.Global(*a) {
-				return nil, &setting.RangeError{Key: StableIPv6.Key, Sentence: "Use a global IPv6 address. Addresses starting with fd work only inside your home."}
-			}
-			text = new(a.String())
-		}
 		return func(ctx context.Context, q *db.Queries) error {
+			var text *string
+			if a := v.Override(); a != nil {
+				if err := p.pinnable(ctx, q, *a); err != nil {
+					return err
+				}
+				text = new(a.String())
+			}
 			return q.SetStableIPv6(ctx, db.SetStableIPv6Params{NodeID: p.node, StableIpv6: text})
 		}, nil
 	case LinkFamily.Key:
@@ -286,6 +289,23 @@ func (p nodePanel) write(key string, raw json.RawMessage) (write, error) {
 		}, nil
 	}
 	return nil, &setting.UnknownKeyError{Key: key}
+}
+
+// pinnable refuses a Stable IPv6 address players can't reach: one that
+// isn't Global, unless it is a ULA the Node's router translates by NPTv6.
+func (p nodePanel) pinnable(ctx context.Context, q *db.Queries, a netip.Addr) error {
+	ok := p.r.cfg.Rules.Global(a)
+	if p.r.cfg.Rules.Of(a) == netmodel.ULA {
+		nf, read, err := factsIn(ctx, q, p.node)
+		if err != nil {
+			return err
+		}
+		ok = read && nf.Class6 == netmodel.NPTv6
+	}
+	if !ok {
+		return &setting.RangeError{Key: StableIPv6.Key, Sentence: "Use a global IPv6 address. Addresses starting with fd work only inside your home."}
+	}
+	return nil
 }
 
 // live refuses a Node that was never paired or was removed.

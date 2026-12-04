@@ -475,6 +475,24 @@ func (b *B) Flags(addr string, temporary, deprecated netmodel.Tri) *B {
 	})
 }
 
+// ServerIPv6 sets the Media Server's own IPv6 setting.
+func (b *B) ServerIPv6(t netmodel.Tri) *B {
+	b.f.Server.IPv6 = t
+	return b
+}
+
+// PlexPass sets whether Plex's account has Plex Pass.
+func (b *B) PlexPass(t netmodel.Tri) *B {
+	b.f.Server.PlexPass = t
+	return b
+}
+
+// Jellyfin makes the Media Server Jellyfin.
+func (b *B) Jellyfin() *B {
+	b.f.Server.Kind, b.f.Server.Name, b.f.Server.Mapping = "jellyfin", "Jellyfin", nil
+	return b
+}
+
 // PlexMapping sets Plex's own mapping state at the home's address.
 func (b *B) PlexMapping(state string, pending bool) *B {
 	b.f.Server.Mapping = &judge.PlexMapping{State: state, Pending: pending, Public: netip.AddrPortFrom(HomeWAN, b.f.Exposure.PublicPort())}
@@ -591,9 +609,13 @@ func (b *B) Relay(r *R) *B {
 		families = append(families, netmodel.IPv6)
 		addrs = append(addrs, r.r.Global6.String()+"/64")
 	}
+	eth0 := iface("eth0", false, addrs...)
+	for i := range eth0.Addrs {
+		eth0.Addrs[i].Temporary, eth0.Addrs[i].Deprecated = netmodel.No, netmodel.No
+	}
 	b.node(RelayFra, false, netmodel.NetworkFacts{
 		Watched:    true,
-		Interfaces: []netmodel.Iface{iface("eth0", false, addrs...)},
+		Interfaces: []netmodel.Iface{eth0},
 		Egress:     netmodel.Egress{Iface: "eth0", Local: RelayIP},
 		Gateway:    netmodel.Gateway{Addr: ip("198.51.100.1")},
 		STUN:       stun(RelayIP),

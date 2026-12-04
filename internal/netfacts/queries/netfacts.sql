@@ -1,7 +1,7 @@
 -- name: ListMappings :many
 SELECT * FROM netfacts_mapping ORDER BY family, addr, port, protocol;
 
--- name: AskMapping :exec
+-- name: AskMapping :one
 INSERT INTO netfacts_mapping (family, addr, port, protocol, method, gateway, external_port, nonce, asked_at)
 VALUES (@family, @addr, @port, 'tcp', @method, @gateway, @external_port, @nonce, @asked_at)
 ON CONFLICT (family, addr, port, protocol) DO UPDATE SET
@@ -10,7 +10,8 @@ ON CONFLICT (family, addr, port, protocol) DO UPDATE SET
     external_addr = NULL,
     unique_id = CASE WHEN excluded.method = 'igd2-pinhole' THEN netfacts_mapping.unique_id END,
     tries = CASE WHEN netfacts_mapping.retry_at IS NULL THEN 0 ELSE netfacts_mapping.tries END,
-    retry_at = NULL;
+    retry_at = NULL
+RETURNING *;
 
 -- name: SettleMapping :exec
 UPDATE netfacts_mapping SET granted_at = @granted_at, expires_at = @expires_at, external_addr = @external_addr,

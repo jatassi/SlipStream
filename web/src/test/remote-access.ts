@@ -88,6 +88,7 @@ export const plexRoute: ReachabilityRoute = {
     subject: "Living room Plex",
     public: "https://plex.example.org",
     relayed: false,
+    ipv6Enough: false,
     port: null,
   },
   checked: true,
@@ -129,6 +130,7 @@ export const uiRoute: ReachabilityRoute = {
     subject: "SlipStream UI and portal",
     public: "https://slipstream.example.org",
     relayed: false,
+    ipv6Enough: false,
     port: null,
   },
   route: "own-proxy",
@@ -264,10 +266,16 @@ export const homeNetwork: ReachabilityNodeNetwork = {
   line: "home is behind a router that can open ports for SlipStream.",
   now: true,
   observedAt: "2026-11-24T21:38:00Z",
-  interfaces: [{ name: "eth0", addresses: ["192.168.1.20"], tunnel: false }],
+  interfaces: [
+    {
+      name: "eth0",
+      addresses: [{ value: "192.168.1.20/24", temporary: false, deprecated: false }],
+      tunnel: false,
+    },
+  ],
   listeners: [{ port: 8484, ipv4: "yes", ipv6: "no", loopback: false, program: "slipstream" }],
   firewall: [{ port: 8484, family: "ipv4", policy: "allows" }],
-  gateway: { address: "192.168.1.1", wan: "203.0.113.9" },
+  gateway: { address: "192.168.1.1", wan: "203.0.113.9", protocols6: [] },
   mappings: [],
 };
 

@@ -1,5 +1,6 @@
 -- name: SetRelayed :execrows
-UPDATE reachability_exposure SET relayed = sqlc.arg(relayed) WHERE id = sqlc.arg(id) AND kind != 'named-port';
+UPDATE reachability_exposure SET relayed = sqlc.arg(relayed), ipv6_enough = CASE WHEN sqlc.arg(relayed) = 1 THEN 0 ELSE ipv6_enough END
+WHERE id = sqlc.arg(id) AND kind != 'named-port';
 
 -- name: InsertPort :exec
 INSERT INTO reachability_exposure (id, kind, wanted_at, relayed, transport, public_port, target_node_id, local_addr)

@@ -106,30 +106,31 @@ func (prev Epoch) Lost(next Epoch) bool {
 	return client+2*time.Second < server-server/16 || server+2*time.Second < client-client/16
 }
 
-// Read asks the IPv4 router at gw what it speaks, its WAN address and its
-// forwards, the wanted ports' among them. Where the router is, Addr, is
-// the caller's to say. A protocol that stays silent
-// reads No; only a failure to send is an error.
-func (c *Client) Read(ctx context.Context, gw Target, wanted []uint16) (netmodel.Gateway, error) {
+// Read asks the IPv4 router at gw what it speaks, its WAN address, its
+// forwards, the wanted ports' among them, and its PCP epoch, zero when it
+// doesn't speak PCP. Where the router is, Addr, is the caller's to say. A
+// protocol that stays silent reads No; only a failure to send is an error.
+func (c *Client) Read(ctx context.Context, gw Target, wanted []uint16) (netmodel.Gateway, Epoch, error) {
 	var out netmodel.Gateway
 	wan, speaks, err := c.natPMPAddress(ctx, gw)
 	if err != nil {
-		return out, err
+		return out, Epoch{}, err
 	}
 	out.Protocols.NATPMP, out.WAN = speaks, wan
-	if out.Protocols.PCP, _, err = c.pcpAnnounce(ctx, gw, netip.Addr{}); err != nil {
-		return out, err
+	var epoch Epoch
+	if out.Protocols.PCP, epoch, err = c.pcpAnnounce(ctx, gw, netip.Addr{}); err != nil {
+		return out, Epoch{}, err
 	}
 	igd, err := c.upnp(ctx, gw, wanted)
 	if err != nil {
-		return out, err
+		return out, Epoch{}, err
 	}
 	out.Protocols.UPnP = igd.speaks
 	if !out.WAN.IsValid() {
 		out.WAN = igd.wan
 	}
 	out.Forwards = igd.forwards
-	return out, nil
+	return out, epoch, nil
 }
 
 // Read6 is what the IPv6 router answers: the pinhole protocols it speaks,

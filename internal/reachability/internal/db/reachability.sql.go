@@ -453,6 +453,20 @@ func (q *Queries) SetChangeWait(ctx context.Context, seconds *int64) error {
 	return err
 }
 
+const setIPv6Enough = `-- name: SetIPv6Enough :exec
+UPDATE reachability_exposure SET ipv6_enough = ?1 WHERE id = ?2
+`
+
+type SetIPv6EnoughParams struct {
+	Ipv6Enough int64
+	ID         judge.ExposureID
+}
+
+func (q *Queries) SetIPv6Enough(ctx context.Context, arg SetIPv6EnoughParams) error {
+	_, err := q.db.ExecContext(ctx, setIPv6Enough, arg.Ipv6Enough, arg.ID)
+	return err
+}
+
 const setMapPorts = `-- name: SetMapPorts :exec
 INSERT INTO reachability_node_setting (node_id, map_ports) VALUES (?1, ?2)
 ON CONFLICT (node_id) DO UPDATE SET map_ports = excluded.map_ports

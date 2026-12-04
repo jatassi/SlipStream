@@ -54,4 +54,8 @@ export type ReachabilityFixID =
   | "aaaa-not-stable"
   | "bind-ipv6-port"
   | "nat66"
-  | "open-pinhole";
+  | "open-pinhole"
+  | "plex-ipv6-off"
+  | "plex-pass"
+  | "plex-no-ipv6"
+  | "plex-temporary";

@@ -35,13 +35,14 @@ const (
 	CheckPlexAllowed    CheckID = "plex.allowed-networks"
 	CheckOriginClass6   CheckID = "origin.class6"
 	CheckOriginPinhole  CheckID = "origin.pinhole"
+	CheckPlexIPv6       CheckID = "plex.ipv6"
 )
 
 var CheckIDs = []CheckID{
 	CheckDNSA, CheckDNSAAAA, CheckOriginBind, CheckOriginFirewall, CheckOriginClass, CheckOutsideConnect,
 	CheckConnectBack, CheckTLSCertificate, CheckIdentity, CheckHTTPPlain, CheckPlexCustomURL, CheckPlexMapping,
 	CheckRelayOnline, CheckRelayForward, CheckRelayListen, CheckRelayIPv4, CheckRelayClient, CheckConnectionUp,
-	CheckConnectionLeg, CheckDNSBypass6, CheckPlexAllowed, CheckOriginClass6, CheckOriginPinhole,
+	CheckConnectionLeg, CheckDNSBypass6, CheckPlexAllowed, CheckOriginClass6, CheckOriginPinhole, CheckPlexIPv6,
 }
 
 const (
@@ -105,6 +106,11 @@ const (
 	// FixOpenPinhole's Reason is off, manual, refused, no-answer or
 	// address-mismatch.
 	FixOpenPinhole FixID = "open-pinhole"
+	FixPlexIPv6Off FixID = "plex-ipv6-off"
+	FixPlexPass    FixID = "plex-pass"
+	FixPlexNoIPv6  FixID = "plex-no-ipv6"
+	// FixPlexTemporary's Reason is temporary or deprecated.
+	FixPlexTemporary FixID = "plex-temporary"
 )
 
 var FixIDs = []FixID{
@@ -116,7 +122,7 @@ var FixIDs = []FixID{
 	FixSignInUI, FixEchoUnconfirmed, FixNotTested, FixRelayOffline, FixRelayForward, FixRelayListen, FixRelayIPv4,
 	FixRelayClient, FixConnectionUp, FixConnectionLeg, FixRelayAAAA, FixBypass6, FixAllowedNetworks,
 	FixTurnOnRelay, FixTurnOnRelayUI, FixDropRecord, FixAAAAMissing, FixTurnOffIPv6Enough, FixAAAANotStable,
-	FixBindIPv6Port, FixNAT66, FixOpenPinhole,
+	FixBindIPv6Port, FixNAT66, FixOpenPinhole, FixPlexIPv6Off, FixPlexPass, FixPlexNoIPv6, FixPlexTemporary,
 }
 
 const (
@@ -158,6 +164,12 @@ const (
 	FactClass6Unchecked    FactID = "class6-unchecked"
 	FactNoPublic6          FactID = "no-public6"
 	FactTesterSkip6        FactID = "tester-skip6"
+	// FactIPv6EnoughOffer's Reason is reachable or public.
+	FactIPv6EnoughOffer FactID = "ipv6-enough-offer"
+	FactCutOffNoIPv6    FactID = "cut-off.no-ipv6"
+	FactCutOffMembers   FactID = "cut-off.members"
+	FactPlexIPv6Port    FactID = "plex-ipv6-port"
+	FactServerIPv6Off   FactID = "server-ipv6-off"
 )
 
 var FactIDs = []FactID{
@@ -168,6 +180,7 @@ var FactIDs = []FactID{
 	FactEchoTesterAddress, FactEchoSource, FactClass, FactClassFromReaching, FactMappingPermanent,
 	FactSTUNVariesPort, FactSTUNVariesAddress, FactFirewalldPartial, FactConnectBack, FactCloudflare, FactTTL,
 	FactRelayMismatched, FactNPTv6, FactNAT66Upstream, FactClass6Unchecked, FactNoPublic6, FactTesterSkip6,
+	FactIPv6EnoughOffer, FactCutOffNoIPv6, FactCutOffMembers, FactPlexIPv6Port, FactServerIPv6Off,
 }
 
 // Link-unconfirmed reasons, Params.Reason.

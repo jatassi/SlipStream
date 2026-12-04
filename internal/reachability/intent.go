@@ -11,6 +11,7 @@ import (
 
 	"google.golang.org/protobuf/types/known/emptypb"
 
+	"github.com/jatassi/slipstream/internal/netmodel"
 	netv1 "github.com/jatassi/slipstream/internal/pb/slipstream/network/v1"
 	"github.com/jatassi/slipstream/internal/reachability/internal/db"
 	"github.com/jatassi/slipstream/internal/reachability/judge"
@@ -22,8 +23,9 @@ import (
 // Intent is one Node's network intent: the relays, the forwards it is the
 // target of, its Stable IPv6 address and its connection address family;
 // then whether it watches, how often, how long a change must hold, the
-// STUN servers it asks (absent: its own), and with "Open router ports
-// automatically" on, the forwards it maps. A Node watches while it is the
+// STUN servers it asks (absent: its own), the IPv6 addresses its Direct
+// routes dial, and with "Open router ports automatically" on, the forwards
+// it maps. A Node watches while it is the
 // origin of a wanted Exposure or may test one, so with nothing wanted no
 // Node sends anything.
 func (r *Reachability) Intent(ctx context.Context, rd storage.Reader[storage.Library], node role.NodeID) (*netv1.Intent, error) {
@@ -50,8 +52,53 @@ func (r *Reachability) Intent(ctx context.Context, rd storage.Reader[storage.Lib
 	if s.stun != nil {
 		in.Stun = &netv1.StunList{Servers: *s.stun}
 	}
+	if in.Named6, err = named6In(ctx, rd, node); err != nil {
+		return nil, err
+	}
 	in.Map, err = mapsIn(ctx, rd, node)
 	return in, err
+}
+
+// named6In is each address a Direct IPv6 route from node dials, as node
+// holds it.
+func named6In(ctx context.Context, rd storage.Reader[storage.Library], node role.NodeID) ([][]byte, error) {
+	q := db.New(rd)
+	nf, ok, err := factsIn(ctx, q, node)
+	if err != nil || !ok {
+		return nil, err
+	}
+	rows, err := q.ListResults(ctx)
+	if err != nil {
+		return nil, err
+	}
+	var named []netip.Addr
+	for _, row := range rows {
+		res, err := resultOf(row)
+		if err != nil {
+			return nil, err
+		}
+		if r6, ok := res.judged.Routes[netmodel.IPv6]; ok && res.origin == node && r6.Kind == judge.Direct {
+			for _, a := range r6.Dialed {
+				if h, ok := held(nf, a); ok && !slices.Contains(named, h) {
+					named = append(named, h)
+				}
+			}
+		}
+	}
+	out := make([][]byte, 0, len(named))
+	for _, a := range named {
+		out = append(out, a.AsSlice())
+	}
+	return out, nil
+}
+
+// held is a as nf's Node holds it: a itself, or under NPTv6 the source
+// whose STUN answer mapped to it.
+func held(nf netmodel.NetworkFacts, a netip.Addr) (netip.Addr, bool) {
+	if nf.Holds(a) {
+		return a, true
+	}
+	return nf.Internal6(a)
 }
 
 var linkFamilies = map[string]netv1.LinkFamily{

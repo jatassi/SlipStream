@@ -23,5 +23,5 @@ test("an offline Node's Network section says its network is from when it was las
   });
   await expect.element(page.getByText(/^home is offline\./u)).toBeVisible();
   await userEvent.click(page.getByRole("button", { name: "Details" }));
-  await expect.element(page.getByText("192.168.1.20")).toBeVisible();
+  await expect.element(page.getByText("192.168.1.20/24")).toBeVisible();
 });

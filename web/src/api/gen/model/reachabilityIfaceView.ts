@@ -1,5 +1,7 @@
+import type { ReachabilityAddressView } from "./reachabilityAddressView.ts";
+
 export interface ReachabilityIfaceView {
-  addresses: string[];
+  addresses: ReachabilityAddressView[];
   name: string;
   tunnel: boolean;
 }

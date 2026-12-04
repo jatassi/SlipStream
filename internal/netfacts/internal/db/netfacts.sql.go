@@ -11,7 +11,7 @@ import (
 	"github.com/jatassi/slipstream/internal/storage"
 )
 
-const askMapping = `-- name: AskMapping :exec
+const askMapping = `-- name: AskMapping :one
 INSERT INTO netfacts_mapping (family, addr, port, protocol, method, gateway, external_port, nonce, asked_at)
 VALUES (?1, ?2, ?3, 'tcp', ?4, ?5, ?6, ?7, ?8)
 ON CONFLICT (family, addr, port, protocol) DO UPDATE SET
@@ -21,6 +21,7 @@ ON CONFLICT (family, addr, port, protocol) DO UPDATE SET
     unique_id = CASE WHEN excluded.method = 'igd2-pinhole' THEN netfacts_mapping.unique_id END,
     tries = CASE WHEN netfacts_mapping.retry_at IS NULL THEN 0 ELSE netfacts_mapping.tries END,
     retry_at = NULL
+RETURNING family, addr, port, protocol, method, gateway, external_port, external_addr, nonce, unique_id, asked_at, granted_at, expires_at, refused, tries, retry_at
 `
 
 type AskMappingParams struct {
@@ -34,8 +35,8 @@ type AskMappingParams struct {
 	AskedAt      storage.Time
 }
 
-func (q *Queries) AskMapping(ctx context.Context, arg AskMappingParams) error {
-	_, err := q.db.ExecContext(ctx, askMapping,
+func (q *Queries) AskMapping(ctx context.Context, arg AskMappingParams) (NetfactsMapping, error) {
+	row := q.db.QueryRowContext(ctx, askMapping,
 		arg.Family,
 		arg.Addr,
 		arg.Port,
@@ -45,7 +46,26 @@ func (q *Queries) AskMapping(ctx context.Context, arg AskMappingParams) error {
 		arg.Nonce,
 		arg.AskedAt,
 	)
-	return err
+	var i NetfactsMapping
+	err := row.Scan(
+		&i.Family,
+		&i.Addr,
+		&i.Port,
+		&i.Protocol,
+		&i.Method,
+		&i.Gateway,
+		&i.ExternalPort,
+		&i.ExternalAddr,
+		&i.Nonce,
+		&i.UniqueID,
+		&i.AskedAt,
+		&i.GrantedAt,
+		&i.ExpiresAt,
+		&i.Refused,
+		&i.Tries,
+		&i.RetryAt,
+	)
+	return i, err
 }
 
 const deleteMapping = `-- name: DeleteMapping :exec

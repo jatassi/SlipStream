@@ -187,7 +187,6 @@ type Judged struct {
 	Verdict  Verdict
 	Tested   bool      // every offered family was tested from outside, passing or failing
 	Deciding *CheckRef // nil exactly when Verdict is Reachable and Tested
-	Facts    []Fact    // for the Exposure: ipv6-viewers-direct
 	Wants
 	// CutOff is who loses the route while IPv6 is enough: empty when
 	// nobody does.
