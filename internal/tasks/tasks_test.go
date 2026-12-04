@@ -731,3 +731,35 @@ func TestRunNowIgnoresTheSpread(t *testing.T) {
 		}
 	})
 }
+
+type heard struct {
+	mu  sync.Mutex
+	ids []tasks.TaskID
+}
+
+func (h *heard) Publish(_ context.Context, c tasks.Changed) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.ids = append(h.ids, c.TaskID)
+}
+
+// TestSettingACadencePublishesTheTask sets Tidy's cadence as a feature's
+// own settings section does: the Tasks page hears that Tidy changed.
+func TestSettingACadencePublishesTheTask(t *testing.T) {
+	lib := storagetest.Library(t, tasks.Schema())
+	h := &heard{}
+	s, err := tasks.Open(t.Context(), tasks.Config{
+		Library: lib, Catalog: []tasks.Task{tidy(nil)}, Roster: roster{}, Zone: func() *time.Location { return time.UTC },
+		Rand: rand.New(rand.NewPCG(1, 2)), //nolint:gosec // seeded on purpose so tests replay
+		Hub:  newHub(t), Changed: h, Progressed: still{}, Gate: jobs.Gate{Updating: jobstest.Hold()}, Log: slog.New(slog.DiscardHandler),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := s.SetCadence(t.Context(), "tidy", setting.Stored[int64]{}); err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Contains(h.ids, "tidy") {
+		t.Errorf("setting Tidy's cadence published %v, want tidy", h.ids)
+	}
+}
