@@ -130,3 +130,60 @@ test("a route that folds after its fix closes the Inspector on its hop", async (
     .not.toBeInTheDocument();
   await expect.element(page.getByRole("complementary")).not.toBeInTheDocument();
 });
+
+const relayedNote =
+  "Living room Plex goes through the Relay Node, so IPv6 is enough doesn't apply.";
+
+test("IPv6 is enough is disabled on a route through the Relay Node, saying why", async () => {
+  open(cards.warn, [
+    uiRoute,
+    {
+      ...plexRoute,
+      exposure: { ...plexRoute.exposure, relayed: true },
+      ipv6Enough: { on: false, relayed: true, relayedNote, cutOff: [] },
+    },
+  ]);
+  await userEvent.click(button("Living room Plex actions"));
+  const item = page.getByRole("menuitemcheckbox", { name: "IPv6 is enough" });
+  await expect.element(item).toHaveAttribute("aria-disabled", "true");
+  await expect.element(item).toHaveAccessibleDescription(relayedNote);
+});
+
+test("the Origin hop's IPv6 is enough switch turns on at once when nobody is cut off", async () => {
+  await page.viewport(1440, 900);
+  const offered: ReachabilityRoute = {
+    ...plexRoute,
+    ipv6Enough: { on: false, relayed: false, cutOff: [] },
+    hops: [
+      ...plexRoute.hops.slice(0, 2),
+      {
+        kind: "origin",
+        worst: "fails",
+        facts: [{ id: "ipv6-enough-offer", text: "IPv6 viewers can connect to home directly." }],
+        checks: [connectRefused],
+      },
+      ...plexRoute.hops.slice(3),
+    ],
+  };
+  const edits: unknown[] = [];
+  const server = remoteAccessServer({ ...wanted(cards.warn), routes: [uiRoute, offered] });
+  renderApp({
+    path: "/nodes/remote-access",
+    handlers: [
+      http.patch("*/api/v1/remote-access/exposures/:id", async ({ request }) => {
+        edits.push(await request.json());
+        return HttpResponse.json({ ...offered.exposure, ipv6Enough: true });
+      }),
+      ...server.handlers,
+      ...joinCodeServer().handlers,
+    ],
+  });
+  await userEvent.click(
+    page
+      .getByRole("list", { name: "Hops of Living room Plex" })
+      .getByRole("button", { name: /^Origin /u }),
+  );
+  await userEvent.click(page.getByRole("switch", { name: "IPv6 is enough" }));
+  await expect.poll(() => edits).toEqual([{ ipv6Enough: true }]);
+  expect(page.getByRole("dialog").elements()).toHaveLength(0);
+});

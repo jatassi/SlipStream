@@ -1,37 +1,74 @@
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 
 import { DialogActions } from "../account/dialog-actions";
 import { sentenceOf } from "../api/errors";
-import type { ReachabilityExposureView, ReachabilityPortView } from "../api/gen/model";
+import type {
+  ReachabilityExposureChange,
+  ReachabilityExposureView,
+  ReachabilityIpv6EnoughView,
+  ReachabilityPortView,
+} from "../api/gen/model";
 import { useListNodesSuspense } from "../api/gen/query/nodes/nodes";
 import { editExposure, removeExposure } from "../api/gen/query/reachability/reachability";
 import { NamedPortForm, type NodeChoice } from "../relay/named-port-form";
 import { Button } from "../ui/button";
 import { ConfirmDialog } from "../ui/confirm-dialog";
 import { Dialog, DialogClose } from "../ui/dialog";
-// oxlint-disable-next-line import/max-dependencies -- the menu opens the public address, named port and remove dialogs and turns Through the Relay Node on and off
+// oxlint-disable-next-line import/max-dependencies -- the menu opens the public address, named port, IPv6 is enough and remove dialogs and turns Through the Relay Node on and off
 import { SubmitButton } from "../ui/form";
 import { IconButton } from "../ui/icon-button";
 import { Menu, type MenuEntry } from "../ui/menu";
 import { toast } from "../ui/toast";
+import { useTurnOnIPv6Enough } from "./ipv6-enough-dialog";
 import { PublicDialog } from "./public-dialog";
 import { runAgain } from "./run-again";
 import { useRefresh } from "./use-refresh";
 
 type Opened = "none" | "public" | "port" | "remove";
 
-async function setRelayed(exposure: ReachabilityExposureView, relayed: boolean) {
+async function edit(exposure: ReachabilityExposureView, change: ReachabilityExposureChange) {
   try {
-    await editExposure(exposure.id, { relayed });
+    const answer = await editExposure(exposure.id, change);
+    if (answer.notice === "ipv6-enough-off") {
+      toast(`IPv6 is enough is now off for ${exposure.subject}.`);
+    }
   } catch (error) {
     toast(sentenceOf(error), { kind: "fail" });
   }
+}
+
+/** The IPv6 is enough toggle, absent where the route has no such switch, and its confirm dialog. */
+function useIPv6EnoughItems(
+  exposure: ReachabilityExposureView,
+  ipv6Enough: ReachabilityIpv6EnoughView | undefined,
+  refresh: () => Promise<void>,
+): { items: MenuEntry[]; dialog: ReactNode } {
+  const { turnOn, dialog } = useTurnOnIPv6Enough(exposure, ipv6Enough?.cutOff ?? []);
+  if (ipv6Enough === undefined) {
+    return { items: [], dialog: null };
+  }
+  const toggle: MenuEntry = {
+    kind: "toggle",
+    label: "IPv6 is enough",
+    checked: ipv6Enough.on,
+    disabled: ipv6Enough.relayed,
+    description: ipv6Enough.relayedNote,
+    onCheckedChange: (on: boolean) => {
+      if (on) {
+        turnOn();
+      } else {
+        void edit(exposure, { ipv6Enough: false }).then(refresh);
+      }
+    },
+  };
+  return { items: [toggle], dialog };
 }
 
 function itemsOf(
   exposure: ReachabilityExposureView,
   open: (dialog: Opened) => void,
   refresh: () => Promise<void>,
+  ipv6Enough: readonly MenuEntry[],
 ): MenuEntry[] {
   const named = exposure.kind === "named-port";
   return [
@@ -57,8 +94,9 @@ function itemsOf(
           kind: "toggle",
           label: "Through the Relay Node",
           checked: exposure.relayed,
-          onCheckedChange: (relayed: boolean) => void setRelayed(exposure, relayed).then(refresh),
+          onCheckedChange: (relayed: boolean) => void edit(exposure, { relayed }).then(refresh),
         },
+    ...ipv6Enough,
     "separator",
     {
       label: named ? "Remove port…" : "Stop checking…",
@@ -141,22 +179,33 @@ function RemoveDialog({
   );
 }
 
-export function RouteMenu({ exposure }: { exposure: ReachabilityExposureView }) {
+/**
+ * A route's actions. IPv6 is enough and Through the Relay Node live here and
+ * never in Settings: each is a column on the Exposure, not a setting.
+ */
+export function RouteMenu({
+  exposure,
+  ipv6Enough,
+}: {
+  exposure: ReachabilityExposureView;
+  ipv6Enough: ReachabilityIpv6EnoughView | undefined;
+}) {
   const refresh = useRefresh();
-  const { nodes } = useListNodesSuspense().data;
+  const ipv6 = useIPv6EnoughItems(exposure, ipv6Enough, refresh);
+  const [first, ...rest] = useListNodesSuspense().data.nodes;
   const [opened, setOpened] = useState<Opened>("none");
   const label = `${exposure.subject} actions`;
   const openWhile = (dialog: Opened) => (open: boolean) => {
     setOpened(open ? dialog : "none");
   };
-  const [first, ...rest] = nodes;
   return (
     <>
       <Menu
         label={label}
         trigger={<IconButton icon="more" label={label} />}
-        items={itemsOf(exposure, setOpened, refresh)}
+        items={itemsOf(exposure, setOpened, refresh, ipv6.items)}
       />
+      {ipv6.dialog}
       <PublicDialog
         id={exposure.id}
         subject={exposure.subject}

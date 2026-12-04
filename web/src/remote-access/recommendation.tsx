@@ -37,6 +37,16 @@ function useAction(
   };
 }
 
+/** The card's step, then its note when the Origin hop offers IPv6 is enough. */
+function Step({ card }: { card: ReachabilityCard }) {
+  return (
+    <div className="flex flex-col gap-2">
+      <FixText fix={card.fix} />
+      {card.note !== undefined && <p>{card.note}</p>}
+    </div>
+  );
+}
+
 /**
  * The page's one recommendation. A route that needs a relay is a red card
  * whose button sets up a Relay Node, a route a failing check makes Fixable
@@ -58,7 +68,7 @@ export function Recommendation({ card, pair }: { card: ReachabilityCard; pair: (
         <div className="flex min-w-0 flex-[1_1_32ch] flex-col gap-1">
           <p className="font-title text-text">{card.subject}</p>
           <div className="text-muted">
-            <FixText fix={card.fix} />
+            <Step card={card} />
           </div>
         </div>
         {action.button !== undefined && (
@@ -79,7 +89,7 @@ export function Recommendation({ card, pair }: { card: ReachabilityCard; pair: (
         subject={card.subject}
         {...(action.button && { action: action.button })}
       >
-        <FixText fix={card.fix} />
+        <Step card={card} />
       </Callout>
       {action.failure}
       {relay.dialog}
