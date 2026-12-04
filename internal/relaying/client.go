@@ -25,6 +25,9 @@ type Client struct {
 	// drain is how long a relay the intent drops stays listed, so the
 	// connections it holds while it drains keep their session.
 	drain time.Duration
+	// pick is the Node's IPv6 pick, which link dials leave from while the
+	// intent sets no Stable IPv6 address.
+	pick func() netip.Addr
 
 	mu      sync.Mutex
 	release func()
@@ -50,8 +53,8 @@ type ClientLink interface {
 // the check is the roster, whose Relaying Nodes include the one draining
 // it. On a Worker it is nil, and the Client checks its own intent's relay
 // keys.
-func NewClient(l ClientLink, fromRelay func(peer link.Key) (role.NodeID, bool), drain time.Duration) *Client {
-	return &Client{link: l, fromRelay: fromRelay, drain: drain}
+func NewClient(l ClientLink, fromRelay func(peer link.Key) (role.NodeID, bool), drain time.Duration, pick func() netip.Addr) *Client {
+	return &Client{link: l, fromRelay: fromRelay, drain: drain, pick: pick}
 }
 
 var linkTransportsOf = map[netv1.Transport]link.Transport{netv1.Transport_TRANSPORT_TCP: link.TCP, netv1.Transport_TRANSPORT_UDP: link.UDP}
@@ -68,7 +71,7 @@ func (c *Client) Watch(ctx context.Context, h role.Holder[*netv1.Intent, *netv1.
 		in := snap.Intent
 		c.setRelays(link.Relays{Current: relayOf(in.GetRelay()), Draining: relayOf(in.GetDrainingRelay())})
 		source6, _ := netip.AddrFromSlice(in.GetStableIpv6())
-		c.link.SetDialing(link.Dialing{Family: linkFamilies[in.GetLinkFamily()], Source6: source6})
+		c.link.SetDialing(link.Dialing{Family: linkFamilies[in.GetLinkFamily()], Source6: source6, Pick: c.pick})
 		ci := &clientIntent{targets: map[[16]byte]Target{}}
 		for _, t := range in.GetTargets() {
 			if id := t.GetForwardId(); len(id) == len([16]byte{}) {

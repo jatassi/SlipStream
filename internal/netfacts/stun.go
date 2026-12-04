@@ -30,15 +30,50 @@ func (n *Netfacts) askSTUN(ctx context.Context, servers []string) ([]netmodel.ST
 		}
 		a := netmodel.STUNAnswer{Server: s, Err: netmodel.STUNNoAnswer}
 		if at.IsValid() {
-			var from netip.Addr
-			a.Mapped, from, a.Err = n.bind(ctx, at)
-			if !local.IsValid() && from.IsValid() {
-				local = from
+			conn, err := n.cfg.Env.Net.DialUDP(ctx, at)
+			if err == nil {
+				var from netip.AddrPort
+				a.Mapped, from, a.Err = n.bind(ctx, conn)
+				if !local.IsValid() {
+					local = from.Addr().Unmap()
+				}
 			}
 		}
 		out = append(out, a)
 	}
 	return out, local
+}
+
+// askSTUN6 sends one Binding request to each server that serves IPv6 from
+// each of sources, or one unbound while sources is nil. A server with no
+// IPv6 address is skipped.
+func (n *Netfacts) askSTUN6(ctx context.Context, servers []string, sources []netip.Addr) []netmodel.STUN6Answer {
+	from := sources
+	if from == nil {
+		from = []netip.Addr{{}}
+	}
+	var out []netmodel.STUN6Answer
+	for _, s := range servers {
+		at, _ := n.stunAt(ctx, s, netmodel.IPv6)
+		if !at.IsValid() {
+			continue
+		}
+		for _, src := range from {
+			a := netmodel.STUN6Answer{Server: s, Local: netip.AddrPortFrom(src, 0), Err: netmodel.STUNNoAnswer}
+			var conn net.Conn
+			var err error
+			if src.IsValid() {
+				conn, err = n.cfg.Env.Net.DialUDPFrom(ctx, src, at)
+			} else {
+				conn, err = n.cfg.Env.Net.DialUDP(ctx, at)
+			}
+			if err == nil {
+				a.Mapped, a.Local, a.Err = n.bind(ctx, conn)
+			}
+			out = append(out, a)
+		}
+	}
+	return out
 }
 
 // stunAt is server's address in fam: its literal, or the first record of
@@ -112,15 +147,11 @@ func familyOf(a netip.Addr) netmodel.Family {
 	return netmodel.IPv6
 }
 
-// bind sends one Binding request to at and answers the mapped address,
-// the socket's local address, and why there is no answer.
-func (n *Netfacts) bind(ctx context.Context, at netip.AddrPort) (netip.AddrPort, netip.Addr, netmodel.STUNError) {
-	conn, err := n.cfg.Env.Net.DialUDP(ctx, at)
-	if err != nil {
-		return netip.AddrPort{}, netip.Addr{}, netmodel.STUNNoAnswer
-	}
+// bind sends one Binding request on conn and answers the mapped address,
+// conn's local address, and why there is no answer. It closes conn.
+func (n *Netfacts) bind(ctx context.Context, conn net.Conn) (mapped, local netip.AddrPort, _ netmodel.STUNError) {
 	defer func() { _ = conn.Close() }()
-	local := netip.MustParseAddrPort(conn.LocalAddr().String()).Addr().Unmap()
+	local = netip.MustParseAddrPort(conn.LocalAddr().String())
 	req, err := stun.Build(stun.TransactionID, stun.BindingRequest, stun.Fingerprint)
 	if err != nil {
 		return netip.AddrPort{}, local, netmodel.STUNNoAnswer
@@ -143,12 +174,12 @@ func (n *Netfacts) bind(ctx context.Context, at netip.AddrPort) (netip.AddrPort,
 		if res.Decode() != nil || res.TransactionID != req.TransactionID || res.Type != stun.BindingSuccess {
 			continue
 		}
-		var mapped stun.XORMappedAddress
-		if mapped.GetFrom(res) != nil {
+		var xor stun.XORMappedAddress
+		if xor.GetFrom(res) != nil {
 			return netip.AddrPort{}, local, netmodel.STUNNoAnswer
 		}
-		addr, _ := netip.AddrFromSlice(mapped.IP)
-		return netip.AddrPortFrom(addr.Unmap(), uint16(mapped.Port)), local, netmodel.STUNNone //nolint:gosec // G115: a STUN port is 16 bits
+		addr, _ := netip.AddrFromSlice(xor.IP)
+		return netip.AddrPortFrom(addr.Unmap(), uint16(xor.Port)), local, netmodel.STUNNone //nolint:gosec // G115: a STUN port is 16 bits
 	}
 }
 
