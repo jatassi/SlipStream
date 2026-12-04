@@ -1,6 +1,17 @@
 -- name: InsertPending :exec
-INSERT INTO notifications_pending (event_id, kind, at, due_at, items)
-VALUES (sqlc.arg(event_id), sqlc.arg(kind), sqlc.arg(at), sqlc.arg(due_at), sqlc.narg(items));
+INSERT INTO notifications_pending (event_id, kind, at, due_at, items, fold)
+VALUES (sqlc.arg(event_id), sqlc.arg(kind), sqlc.arg(at), sqlc.arg(due_at), sqlc.narg(items), sqlc.narg(fold));
+
+-- name: TakeFolded :one
+DELETE FROM notifications_pending WHERE fold = sqlc.arg(fold) RETURNING due_at;
+
+-- name: InsertPendingReader :exec
+INSERT INTO notifications_pending_reader (event_id, account_id) VALUES (sqlc.arg(event_id), sqlc.arg(account_id));
+
+-- name: ListPendingReaders :many
+SELECT event_id, account_id FROM notifications_pending_reader
+WHERE event_id IN (sqlc.slice(ids))
+ORDER BY event_id, account_id;
 
 -- name: ListDuePending :many
 SELECT * FROM notifications_pending

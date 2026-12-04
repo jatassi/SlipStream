@@ -68,7 +68,7 @@ func connectionOf(row db.NotificationsConnection) (Connection, error) {
 	c := Connection{
 		ID: row.ID, Name: row.Name, Provider: providers.ID(row.Provider), On: row.IsOn, OnAt: row.OnAt.Time(),
 		Warnings: row.Warnings, Posters: row.Posters, Node: row.NodeID, Sealed: row.SecretsSealed,
-		Revision: row.Revision, Created: row.CreatedAt.Time(),
+		Revision: row.Revision, Created: row.CreatedAt.Time(), Owner: row.OwnerID,
 	}
 	if err := json.Unmarshal([]byte(row.Events), &c.Events); err != nil {
 		return Connection{}, fmt.Errorf("decode the events of connection %s: %w", row.ID, err)
@@ -80,7 +80,7 @@ func connectionOf(row db.NotificationsConnection) (Connection, error) {
 }
 
 func connectionsIn(ctx context.Context, r storage.Reader[file]) ([]Connection, error) {
-	rows, err := db.New(r).ListConnections(ctx)
+	rows, err := db.New(r).ListAdminConnections(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -466,9 +466,9 @@ func (c Connection) params() (db.InsertConnectionParams, error) {
 	}, nil
 }
 
-// nameTaken refuses a name another connection has.
+// nameTaken refuses a name another of the Admins' connections has.
 func nameTaken(ctx context.Context, q *db.Queries, c Connection) error {
-	conns, err := q.ListConnections(ctx)
+	conns, err := q.ListAdminConnections(ctx)
 	if err != nil {
 		return err
 	}

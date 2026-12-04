@@ -33,6 +33,7 @@ type NotificationsConnection struct {
 	SecretsSealed secret.Sealed
 	Revision      int64
 	CreatedAt     storage.Time
+	OwnerID       *identity.AccountID
 }
 
 type NotificationsDelivery struct {
@@ -61,17 +62,27 @@ type NotificationsLine struct {
 	GivenUp      int64
 }
 
+type NotificationsMemberShown struct {
+	Seq       Seq
+	AccountID identity.AccountID
+	EventID   history.EventID
+	Kind      entry.Kind
+	At        storage.Time
+	ShownAt   storage.Time
+}
+
 type NotificationsPending struct {
 	EventID history.EventID
 	Kind    entry.Kind
 	At      storage.Time
 	DueAt   storage.Time
 	Items   *string
+	Fold    *entry.Fold
 }
 
-type NotificationsSeen struct {
+type NotificationsPendingReader struct {
+	EventID   history.EventID
 	AccountID identity.AccountID
-	Seq       Seq
 }
 
 type NotificationsSetting struct {
@@ -79,6 +90,7 @@ type NotificationsSetting struct {
 	HealthWaitSeconds *int64
 	GiveUpSeconds     *int64
 	WarnSeconds       *int64
+	MemberLocal       *bool
 }
 
 type NotificationsShown struct {
