@@ -1,6 +1,7 @@
 package trash
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"strings"
@@ -8,6 +9,8 @@ import (
 	"github.com/jatassi/slipstream/internal/formats"
 	"github.com/jatassi/slipstream/internal/history/entry"
 	"github.com/jatassi/slipstream/internal/release"
+	"github.com/jatassi/slipstream/internal/storage"
+	"github.com/jatassi/slipstream/internal/trash/internal/db"
 )
 
 // AppliedFacts is what one check applied: each change in plain words, such
@@ -90,6 +93,12 @@ func renderAdded(f AddedFacts, _ entry.Context) entry.Message {
 
 func renderReview(f ReviewFacts, _ entry.Context) entry.Message {
 	return entry.Message{Title: "TRaSH Guides changes need review", Lines: []string{WaitingWords(f.Waiting)}, Link: sectionLink, Tone: entry.Warn}
+}
+
+// WaitingIn counts the changes from TRaSH Guides waiting for the Admin.
+func WaitingIn(ctx context.Context, r storage.Reader[storage.Library]) (int, error) {
+	reviews, err := db.New(r).ListReviews(ctx)
+	return len(reviews), err
 }
 
 // WaitingWords is the sentence Home's Needs you and a notification say

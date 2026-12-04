@@ -951,6 +951,7 @@ func (n *Node) startController(ctx context.Context) error {
 	front := home.New(home.Config{
 		Library: lib.db, Moves: mover, Grabs: pipeline, Imports: found, Works: tree, Files: shelf, Clients: clients,
 		Changed: home.SettingsChangedEvent.Bind(n.hub),
+		TRaSH:   trash.WaitingIn,
 		Relay:   func() (home.RelayOutage, bool) { return relayOutage(side, reach) },
 	})
 	if err := found.Carry(ctx); err != nil {

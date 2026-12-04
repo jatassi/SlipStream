@@ -7625,6 +7625,14 @@ export const HomeNeed = zod.object({
 export type HomeNeed = zod.input<typeof HomeNeed>;
 export type HomeNeedOutput = zod.output<typeof HomeNeed>;
 
+export const HomeTrashNeed = zod.object({
+  waiting: zod.int().min(1),
+  words: zod.string().describe("Such as 3 changes from TRaSH Guides need your review."),
+});
+
+export type HomeTrashNeed = zod.input<typeof HomeTrashNeed>;
+export type HomeTrashNeedOutput = zod.output<typeof HomeTrashNeed>;
+
 export const homeNeedsYouFailedMin = 0;
 export const homeNeedsYouFailedMax = 100;
 
@@ -7642,6 +7650,11 @@ export const HomeNeedsYou = zod.object({
       "Moves that failed, or waited past the moves.needsYouAfter setting, newest first, at most Rows on Home",
     ),
   rows: zod.array(HomeNeed).describe("Newest first, at most Rows on Home"),
+  trash: zod
+    .union([HomeTrashNeed, zod.null()])
+    .describe(
+      "The changes from TRaSH Guides waiting for the Admin's review, which the TRaSH Guides section lists; null while none wait",
+    ),
   waiting: zod.int().min(homeNeedsYouWaitingMin).describe("Grabs that wait on an Admin"),
 });
 

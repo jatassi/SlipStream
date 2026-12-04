@@ -13193,6 +13193,17 @@
             },
             "type": "array"
           },
+          "trash": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HomeTrashNeed"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The changes from TRaSH Guides waiting for the Admin's review, which the TRaSH Guides section lists; null while none wait"
+          },
           "waiting": {
             "description": "Grabs that wait on an Admin",
             "format": "int64",
@@ -13204,7 +13215,8 @@
           "rows",
           "moves",
           "failed",
-          "waiting"
+          "waiting",
+          "trash"
         ],
         "type": "object"
       },
@@ -13324,6 +13336,25 @@
         "required": [
           "imported",
           "upgraded"
+        ],
+        "type": "object"
+      },
+      "HomeTrashNeed": {
+        "additionalProperties": false,
+        "properties": {
+          "waiting": {
+            "format": "int64",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "words": {
+            "description": "Such as 3 changes from TRaSH Guides need your review.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "waiting",
+          "words"
         ],
         "type": "object"
       },

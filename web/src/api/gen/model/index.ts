@@ -3265,6 +3265,7 @@ export * from "./homeSettings.ts";
 export * from "./homeSettingsChanged.ts";
 export * from "./homeSummary.ts";
 export * from "./homeToday.ts";
+export * from "./homeTrashNeed.ts";
 export * from "./homeWork.ts";
 export * from "./identityAccount.ts";
 export * from "./identityAccountDetail.ts";
