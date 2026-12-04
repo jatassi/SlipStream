@@ -111,6 +111,9 @@ type Env struct {
 	// convert, given its scratch folder, ffmpeg path, prober and timings:
 	// converting.Real over the bundled tools for a process.
 	Converting func(cfg converting.RealConfig) (converting.Converter, converting.Proofs)
+	// Probe is the deep probe an adjustment reads: the bundled ffprobe for
+	// a process.
+	Probe converting.Prober
 	// Scripts runs the Notifying Role's Custom Scripts: a ProcessRunner for
 	// a process.
 	Scripts notifying.Runner
@@ -839,6 +842,7 @@ func serve(ctx context.Context, env Env, front func(n *Node, exit <-chan struct{
 		return err
 	}
 	env.Media = media.FFprobe{Path: tools.FFprobe}
+	env.Probe = converting.FFprobe{Path: tools.FFprobe, Environ: env.Environ}
 	env.Speech = fvad.Mapper{Decoder: media.Decoder{FFmpeg: tools.FFmpeg, FFprobe: tools.FFprobe}}
 	env.Converting = func(cfg converting.RealConfig) (converting.Converter, converting.Proofs) {
 		cfg.Tools = tools

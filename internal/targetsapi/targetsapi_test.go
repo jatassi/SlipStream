@@ -22,6 +22,7 @@ import (
 	"github.com/jatassi/slipstream/internal/imports"
 	"github.com/jatassi/slipstream/internal/indexers"
 	"github.com/jatassi/slipstream/internal/mediaservers"
+	"github.com/jatassi/slipstream/internal/moves"
 	"github.com/jatassi/slipstream/internal/naming"
 	"github.com/jatassi/slipstream/internal/nodes"
 	"github.com/jatassi/slipstream/internal/nodes/nodestest"
@@ -117,7 +118,7 @@ func serve(t *testing.T) *served {
 	if err != nil {
 		t.Fatal(err)
 	}
-	g := goals{svc, shelf, conversions.New(conversions.Config{Library: lib}), roster}
+	g := goals{svc, shelf, conversions.New(conversions.Config{Library: lib, Moves: moves.FilesHooks{}}), roster}
 	s := &served{Owner: ownertest.Serve(t, lib, func(r *api.Router) { targetsapi.Routes(r, g) }), lib: lib, changed: changed, works: w, fx: fx, files: shelf, subtitled: &subtitled}
 	_, body := s.Call(t, http.MethodGet, "/api/v1/targets", "")
 	s.starter = ownertest.FirstID(body)

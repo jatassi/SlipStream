@@ -19,6 +19,7 @@ import (
 	"github.com/jatassi/slipstream/internal/identity"
 	"github.com/jatassi/slipstream/internal/indexers"
 	"github.com/jatassi/slipstream/internal/media"
+	"github.com/jatassi/slipstream/internal/moves"
 	"github.com/jatassi/slipstream/internal/naming"
 	"github.com/jatassi/slipstream/internal/nodes"
 	"github.com/jatassi/slipstream/internal/release"
@@ -114,7 +115,7 @@ func TestGetWorkCellsAnswersEachCellAndItsFile(t *testing.T) {
 		t.Fatal(err)
 	}
 	s := ownertest.Serve(t, lib, func(r *api.Router) {
-		filesapi.Routes(r, library{shelf, conversions.New(conversions.Config{Library: lib})})
+		filesapi.Routes(r, library{shelf, conversions.New(conversions.Config{Library: lib, Moves: moves.FilesHooks{}})})
 	})
 
 	code, body := s.Call(t, http.MethodGet, "/api/v1/works/"+tree.ID.String()+"/cells", "")
@@ -258,7 +259,7 @@ func TestForgetFilesForgetsGoneFilesAllOrNone(t *testing.T) {
 		t.Fatal(err)
 	}
 	s := ownertest.Serve(t, lib, func(r *api.Router) {
-		filesapi.Routes(r, library{svc, conversions.New(conversions.Config{Library: lib})})
+		filesapi.Routes(r, library{svc, conversions.New(conversions.Config{Library: lib, Moves: moves.FilesHooks{}})})
 	})
 	listed := func() int {
 		listing := must[files.Listing](t)(svc.WorkFiles(ctx, admin, tree.ID))

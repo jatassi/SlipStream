@@ -76,10 +76,8 @@ func (c *Conversions) snapshot(ctx context.Context, r storage.Reader[storage.Lib
 	if s.goals, err = goalsOf(ctx, r); err != nil {
 		return nil, err
 	}
-	if c.cfg.Moves != nil {
-		if s.moving, err = c.cfg.Moves.Holds(ctx, r, ws); err != nil {
-			return nil, fmt.Errorf("read the Works a Move holds: %w", err)
-		}
+	if s.moving, err = c.cfg.Moves.Holds(ctx, r, ws); err != nil {
+		return nil, fmt.Errorf("read the Works a Move holds: %w", err)
 	}
 	if s.settings, err = q.ListNodeSettings(ctx); err != nil {
 		return nil, fmt.Errorf("read the Nodes' Converting settings: %w", err)

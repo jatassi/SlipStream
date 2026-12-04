@@ -23,6 +23,7 @@ import (
 	"github.com/jatassi/slipstream/internal/jobs"
 	"github.com/jatassi/slipstream/internal/jobs/jobstest"
 	"github.com/jatassi/slipstream/internal/mediaservers"
+	"github.com/jatassi/slipstream/internal/moves"
 	"github.com/jatassi/slipstream/internal/nodes"
 	"github.com/jatassi/slipstream/internal/nodes/nodestest"
 	cv1 "github.com/jatassi/slipstream/internal/pb/slipstream/converting/v1"
@@ -94,7 +95,7 @@ func newWorld(t *testing.T) *world {
 	t.Helper()
 	ctx := t.Context()
 	lib := storagetest.Library(t, secret.Schema(), identity.Schema(), nodes.Schema(), role.LibrarySchema(), works.Schema(), targets.Schema(), roots.Schema(),
-		downloadclients.Schema(), grabs.Schema(), indexers.Schema(), files.Schema(), transfers.LibrarySchema(), conversions.Schema())
+		downloadclients.Schema(), grabs.Schema(), indexers.Schema(), files.Schema(), transfers.LibrarySchema(), moves.Schema(), conversions.Schema())
 	runs := converting.Def.Serve(
 		func(context.Context, storage.Reader[storage.Library], role.NodeID) (*cv1.Intent, error) {
 			return &cv1.Intent{}, nil
@@ -108,7 +109,7 @@ func newWorld(t *testing.T) *world {
 	rec, _ := entrytest.New("conversions", conversions.Entries())
 	now := time.Date(2026, 11, 28, 22, 0, 0, 0, time.UTC)
 	c := conversions.New(conversions.Config{
-		Library: lib, Files: sources{}, Transfers: copies{}, History: rec, Changed: discard[conversions.Changed]{}, Poke: conversions.NewPoke(),
+		Library: lib, Files: sources{}, Transfers: copies{}, History: rec, Changed: discard[conversions.Changed]{}, Poke: conversions.NewPoke(), Moves: moves.FilesHooks{},
 		Describe: func(works.TypeID) (works.Description, bool) {
 			return works.Description{Work: works.Noun{One: "Anthology", Many: "Anthologies"}}, true
 		},

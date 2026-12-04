@@ -21,6 +21,7 @@ import (
 	"github.com/jatassi/slipstream/internal/identity"
 	"github.com/jatassi/slipstream/internal/indexers"
 	"github.com/jatassi/slipstream/internal/media"
+	"github.com/jatassi/slipstream/internal/moves"
 	"github.com/jatassi/slipstream/internal/naming"
 	"github.com/jatassi/slipstream/internal/nodes"
 	"github.com/jatassi/slipstream/internal/release"
@@ -90,7 +91,7 @@ func TestAPlanConfirmedOverHTTPQueuesItsRenamesOnce(t *testing.T) {
 		Names: map[works.TypeID]release.Names{contenttypetest.ID: fx}, Today: time.Now, Disk: held, Moved: discard[files.Moved]{},
 	}))
 	s := ownertest.Serve(t, lib, func(r *api.Router) {
-		filesapi.Routes(r, library{svc, conversions.New(conversions.Config{Library: lib})})
+		filesapi.Routes(r, library{svc, conversions.New(conversions.Config{Library: lib, Moves: moves.FilesHooks{}})})
 	})
 	work := tree.ID.String()
 
