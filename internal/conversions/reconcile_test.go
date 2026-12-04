@@ -12,6 +12,7 @@ import (
 	"github.com/jatassi/slipstream/internal/converting"
 	"github.com/jatassi/slipstream/internal/encode"
 	"github.com/jatassi/slipstream/internal/history/entry/entrytest"
+	"github.com/jatassi/slipstream/internal/media"
 	"github.com/jatassi/slipstream/internal/mediaservers"
 	"github.com/jatassi/slipstream/internal/nodes"
 	cv1 "github.com/jatassi/slipstream/internal/pb/slipstream/converting/v1"
@@ -221,6 +222,62 @@ func TestAMoveHoldsAQueuedConversionUntilItSwitches(t *testing.T) {
 		if got := w.read(t, r.ID).Stage; got != c.stage {
 			t.Fatalf("%s: the Conversion is %s, want %s", c.name, got, c.stage)
 		}
+	}
+}
+
+// TestTheSnapshotReadsAnAdjustmentsJob: an adjustment's job is its step
+// key, its output and work bytes by the spec's rule, the default rate on
+// a Node with none measured, and a make row of its source waits on it.
+func TestTheSnapshotReadsAnAdjustmentsJob(t *testing.T) {
+	dv7 := surround
+	dv7.Video.DolbyVision = &media.DolbyVision{Profile: 7, Compatibility: 6}
+	convert := stereo()
+	convert.DV7To81 = true
+	cases := []struct {
+		name  string
+		steps encode.Steps
+		media media.Record
+		key   encode.Step
+		added int64
+		work  int64
+	}{
+		{name: "a stereo track", steps: stereo(), media: surround, key: encode.StepAdjust, added: 192_000 / 8 * 7200},
+		{name: "a Profile 7 conversion", steps: convert, media: dv7, key: encode.StepAdjustDV7, added: 192_000 / 8 * 7200, work: 2 * (40 << 30)},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			w := newController(t)
+			w.hold(w.attic)
+			adj := w.adjustment(t, w.stepsTarget(t, "2160p HDR", c.steps), seed{Stage: StageQueued})
+			w.files.mu.Lock()
+			f := w.files.at[*adj.SourceFile]
+			f.Media = c.media
+			w.files.at[*adj.SourceFile] = f
+			w.files.mu.Unlock()
+			made := w.seed(t, seed{Stage: StageQueued})
+			w.write(t, func(ctx context.Context, tx *storage.Tx[storage.Library]) error {
+				_, err := tx.ExecContext(ctx, `UPDATE conversions_conversion SET source_file_id = ? WHERE id = ?`, adj.SourceFile, made.ID)
+				return err
+			})
+			var s *snap
+			err := w.lib.Read(t.Context(), func(ctx context.Context, r storage.Reader[storage.Library]) error {
+				var err error
+				s, err = w.c.snapshot(ctx, r, w.roster())
+				return err
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			j, m := s.Jobs[s.at[adj.ID]], s.Jobs[s.at[made.ID]]
+			want := encode.Key{Step: c.key, Class: encode.ClassAny}
+			if j.Key != want || j.OutBytes != 40<<30+c.added || j.WorkBytes != c.work || j.Rate != w.c.cfg.Run.AdjustRate || !j.After.IsZero() {
+				t.Errorf("adjustment job %v out %d work %d rate %v after %v, want %v out %d work %d rate %v", j.Key, j.OutBytes, j.WorkBytes, j.Rate, j.After,
+					want, 40<<30+c.added, c.work, w.c.cfg.Run.AdjustRate)
+			}
+			if m.After != adj.ID.UUID || m.Rate != 0 {
+				t.Errorf("the make row's job waits on %v at rate %v, want %v and the pixel model", m.After, m.Rate, adj.ID)
+			}
+		})
 	}
 }
 

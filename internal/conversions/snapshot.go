@@ -1,6 +1,7 @@
 package conversions
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -53,6 +54,7 @@ type snap struct {
 	names     map[role.NodeID]string
 	adjusting map[files.ID]ID
 	moving    map[works.WorkID]bool
+	settings  []db.ConversionsNode
 }
 
 // snapshot reads the queue, the Nodes, their proofs, rates, room, hours
@@ -78,6 +80,9 @@ func (c *Conversions) snapshot(ctx context.Context, r storage.Reader[storage.Lib
 		if s.moving, err = c.cfg.Moves.Holds(ctx, r, ws); err != nil {
 			return nil, fmt.Errorf("read the Works a Move holds: %w", err)
 		}
+	}
+	if s.settings, err = q.ListNodeSettings(ctx); err != nil {
+		return nil, fmt.Errorf("read the Nodes' Converting settings: %w", err)
 	}
 	if s.Rates, err = transfers.Rates(ctx, r); err != nil {
 		return nil, fmt.Errorf("read the Transfer rates: %w", err)
@@ -174,6 +179,7 @@ func (c *Conversions) jobOf(ctx context.Context, r storage.Reader[storage.Librar
 	j.Key = a.key(src)
 	j.Source, j.SourceNode, j.SourceBytes = src.ID.UUID, src.Node, src.Size
 	j.OutBytes, j.Length, j.OutPixels = a.outBytes(src), src.Media.Duration, a.outPixels(src)
+	j.WorkBytes, j.Rate = a.workBytes(src), a.rate(c.adjustRate(s, cmp.Or(row.Node, &src.Node)))
 	j.Root, j.RootNode = src.Root.UUID, src.Node
 	j.Moving = s.moving[row.Work]
 	if adj, ok := s.adjusting[src.ID]; ok && adj != row.ID {
@@ -203,16 +209,12 @@ func (c *Conversions) nodesOf(ctx context.Context, r storage.Reader[storage.Libr
 			ids = append(ids, *j.Node)
 		}
 	}
-	settings, err := q.ListNodeSettings(ctx)
-	if err != nil {
-		return fmt.Errorf("read the Nodes' Converting settings: %w", err)
-	}
 	proofs, err := q.ListProofs(ctx)
 	if err != nil {
 		return fmt.Errorf("read the proofs: %w", err)
 	}
 	for _, id := range ids {
-		n := c.nodeOf(s, ros, id, settings)
+		n := c.nodeOf(s, ros, id, s.settings)
 		f, reported := ros.facts(id)
 		facts := factsOf(f, n.AtOnce, s.lengthsOn(id))
 		adjustSig, _ := signatureOf(f.GetAdjustSignature())
@@ -231,6 +233,16 @@ func (c *Conversions) nodesOf(ctx context.Context, r storage.Reader[storage.Libr
 		s.Nodes = append(s.Nodes, n)
 	}
 	return nil
+}
+
+// adjustRate is node's measured adjustment rate, or the default until it
+// has one.
+func (c *Conversions) adjustRate(s *snap, node *role.NodeID) float64 {
+	i := slices.IndexFunc(s.settings, func(r db.ConversionsNode) bool { return r.NodeID == *node })
+	if i < 0 || s.settings[i].AdjustRate == nil {
+		return c.cfg.Run.AdjustRate
+	}
+	return *s.settings[i].AdjustRate
 }
 
 // nodeOf is id as the Board stands it, with its Converting settings.
