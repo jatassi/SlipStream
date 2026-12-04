@@ -1902,8 +1902,10 @@ type ExposedResponse struct {
 	// allowed_networks is Plex's allowedNetworks, one entry per address or
 	// network.
 	AllowedNetworks []string `protobuf:"bytes,8,rep,name=allowed_networks,json=allowedNetworks,proto3" json:"allowed_networks,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	// plex_pass is whether the signed-in account has Plex Pass.
+	PlexPass      *bool `protobuf:"varint,9,opt,name=plex_pass,json=plexPass,proto3,oneof" json:"plex_pass,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ExposedResponse) Reset() {
@@ -1990,6 +1992,13 @@ func (x *ExposedResponse) GetAllowedNetworks() []string {
 		return x.AllowedNetworks
 	}
 	return nil
+}
+
+func (x *ExposedResponse) GetPlexPass() bool {
+	if x != nil && x.PlexPass != nil {
+		return *x.PlexPass
+	}
+	return false
 }
 
 type SetCustomRequest struct {
@@ -4227,7 +4236,7 @@ const file_slipstream_mediaserver_v1_mediaserver_proto_rawDesc = "" +
 	"\aproblem\x18\b \x01(\v2\".slipstream.mediaserver.v1.ProblemR\aproblemJ\x04\b\x06\x10\a\"X\n" +
 	"\x0eExposedRequest\x12\x1b\n" +
 	"\tserver_id\x18\x01 \x01(\fR\bserverId\x12)\n" +
-	"\x10settings_version\x18\x02 \x01(\x03R\x0fsettingsVersion\"\xd7\x02\n" +
+	"\x10settings_version\x18\x02 \x01(\x03R\x0fsettingsVersion\"\x87\x03\n" +
 	"\x0fExposedResponse\x12\x14\n" +
 	"\x05local\x18\x01 \x01(\tR\x05local\x12\x1b\n" +
 	"\x06remote\x18\x02 \x01(\bH\x00R\x06remote\x88\x01\x01\x12@\n" +
@@ -4236,9 +4245,12 @@ const file_slipstream_mediaserver_v1_mediaserver_proto_rawDesc = "" +
 	"\x06custom\x18\x05 \x03(\tR\x06custom\x12\x17\n" +
 	"\x04ipv6\x18\x06 \x01(\bH\x01R\x04ipv6\x88\x01\x01\x12<\n" +
 	"\aproblem\x18\a \x01(\v2\".slipstream.mediaserver.v1.ProblemR\aproblem\x12)\n" +
-	"\x10allowed_networks\x18\b \x03(\tR\x0fallowedNetworksB\t\n" +
+	"\x10allowed_networks\x18\b \x03(\tR\x0fallowedNetworks\x12 \n" +
+	"\tplex_pass\x18\t \x01(\bH\x02R\bplexPass\x88\x01\x01B\t\n" +
 	"\a_remoteB\a\n" +
-	"\x05_ipv6\"n\n" +
+	"\x05_ipv6B\f\n" +
+	"\n" +
+	"_plex_pass\"n\n" +
 	"\x10SetCustomRequest\x12\x1b\n" +
 	"\tserver_id\x18\x01 \x01(\fR\bserverId\x12)\n" +
 	"\x10settings_version\x18\x02 \x01(\x03R\x0fsettingsVersion\x12\x12\n" +
