@@ -20,6 +20,7 @@ func (m *move) failed(ctx context.Context, class Class) error {
 	m.row.Failure = &Failure{Code: m.code, Class: class, Words: words}
 	m.row.Pin, m.row.Exclude = nil, nil
 	return ConversionFailed.Record(ctx, m.tx, m.c.cfg.History, FailedFacts{
+		Action: m.row.Action,
 		Work:   entry.Work{ID: m.row.Work, Label: m.row.Snapshot.Work, Type: m.row.Type},
 		Target: m.row.Snapshot.Target, Nodes: m.failedOn, Code: m.code, Class: class, Words: words,
 	})

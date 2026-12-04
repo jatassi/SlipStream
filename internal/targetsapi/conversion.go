@@ -194,14 +194,11 @@ type made struct {
 }
 
 func (h handlers) madeOf(ctx context.Context, ts []targets.Target) (made, error) {
-	out := made{older: map[targets.TargetID]int{}, steps: map[targets.TargetID]stepsView{}}
-	for _, t := range ts {
-		v, err := stepsViewOf(ctx, h.goals, t)
-		if err != nil {
-			return made{}, err
-		}
-		out.steps[t.ID] = v
+	steps, err := stepsViewsOf(ctx, h.goals, ts)
+	if err != nil {
+		return made{}, err
 	}
+	out := made{older: map[targets.TargetID]int{}, steps: steps}
 	var ids []targets.TargetID
 	for _, t := range ts {
 		if t.Conversion != nil {
@@ -212,7 +209,6 @@ func (h handlers) madeOf(ctx context.Context, ts []targets.Target) (made, error)
 		return out, nil
 	}
 	c := converts(h.goals)
-	var err error
 	if out.causes, err = c.Causes(ctx, ids); err != nil {
 		return made{}, err
 	}

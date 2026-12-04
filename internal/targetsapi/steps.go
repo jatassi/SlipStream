@@ -89,24 +89,30 @@ func checkStepsRunOn(g Goals, n *role.NodeID) error {
 	return stepsRunOnRefused
 }
 
-// stepsViewOf is what t's choices do to the files filling it.
-func stepsViewOf(ctx context.Context, g Goals, t targets.Target) (stepsView, error) {
-	v, err := converts(g).StepsView(ctx, t)
+// stepsViewsOf is what each of ts's choices do to the files filling it.
+func stepsViewsOf(ctx context.Context, g Goals, ts []targets.Target) (map[targets.TargetID]stepsView, error) {
+	vs, err := converts(g).StepsViews(ctx, ts)
 	if err != nil {
-		return stepsView{}, err
+		return nil, err
 	}
-	var plays *int
-	if ms, ok := g.MediaServers(); ok {
-		n, err := ms.AudioTranscodes(ctx, t.ID, time.Now().Add(-30*24*time.Hour))
-		if err != nil {
-			return stepsView{}, err
+	out := make(map[targets.TargetID]stepsView, len(ts))
+	ms, hasServers := g.MediaServers()
+	for _, t := range ts {
+		v := vs[t.ID]
+		var plays *int
+		if hasServers {
+			n, err := ms.AudioTranscodes(ctx, t.ID, time.Now().Add(-30*24*time.Hour))
+			if err != nil {
+				return nil, err
+			}
+			plays = &n
 		}
-		plays = &n
+		out[t.ID] = stepsView{
+			Advice: adviceOf(v, plays), StaysMKV: v.StaysMKV, OlderFiles: v.Older, NotAdjusted: v.NotAdjusted,
+			AdjustedFiles: v.Adjusted, NoNode: v.NoNode,
+		}
 	}
-	return stepsView{
-		Advice: adviceOf(v, plays), StaysMKV: v.StaysMKV, OlderFiles: v.Older, NotAdjusted: v.NotAdjusted,
-		AdjustedFiles: v.Adjusted, NoNode: v.NoNode,
-	}, nil
+	return out, nil
 }
 
 // adviceOf suggests the AC-3 track while some Works' only surround is

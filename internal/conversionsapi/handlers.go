@@ -290,6 +290,9 @@ func proofOf(p conversions.ProofView) proof {
 	if p.Pipeline.API != "" {
 		out.API = new(string(p.Pipeline.API))
 	}
+	if p.Key.Step != "" {
+		out.Step = new(string(p.Key.Step))
+	}
 	return out
 }
 
