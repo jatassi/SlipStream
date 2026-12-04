@@ -194,7 +194,7 @@ jobs:
       # runner installs it for the real-tools Dolby Vision Profile 7 rows.
       - name: Install MKVToolNix
         if: runner.os == 'Linux'
-        run: sudo apt-get install -y --no-install-recommends mkvtoolnix
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends mkvtoolnix
       # On CI the tier first adds the addresses its tests listen on.
       - name: Run Go tests
         run: go run ./cmd/release test -tier go -shard "$SHARD" -filter "$FILTER" -repeat "$REPEAT" -timings .timings -record "$RUNNER_TEMP/timings/${{ matrix.target }}-go-${{ matrix.shard }}.json" -failures "$RUNNER_TEMP/failures/${{ matrix.target }}-go-${{ matrix.shard }}.json"
@@ -410,7 +410,7 @@ jobs:
       # runner installs it for the real-tools Dolby Vision Profile 7 rows.
       - name: Install MKVToolNix
         if: runner.os == 'Linux'
-        run: sudo apt-get install -y --no-install-recommends mkvtoolnix
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends mkvtoolnix
       # On CI the tier readies the runner for its worlds first.
       - name: Run platform tests
         run: '"dist/release$EXE" test -tier platform -failures "$RUNNER_TEMP/failures/${{ matrix.target }}-platform.json"'
