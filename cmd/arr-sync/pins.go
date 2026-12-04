@@ -106,6 +106,9 @@ type trashSources struct {
 	ReadersOwner string   `json:"readers_owner"`
 	// Bundle is where the snapshot every release embeds is written.
 	Bundle string `json:"bundle"`
+	// Next is where fake-trash's snapshot B is written: the pin with
+	// trashNextEdits applied.
+	Next string `json:"next"`
 	// Floors is the quality sizes file whose minimums become the floors
 	// table in ReadersOwner.
 	Floors string `json:"floors"`
