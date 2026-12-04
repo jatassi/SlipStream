@@ -977,6 +977,15 @@ func (n *Node) startController(ctx context.Context) error {
 		Log:         n.rootLog.With("subsystem", "requests"),
 		ReadHook:    n.env.Test.BeforeRequestsPass,
 	})
+	guides := trash.New(trash.Config{
+		Library: lib.db, Files: shelf, Naming: names, Types: n.env.Types.TRaSH(),
+		Store:   trash.OpenStore(filepath.Join(n.env.DataDir.Path(), "trash")),
+		Fetcher: trash.Fetcher{Client: client, Endpoints: n.cfg.Endpoints.Trash, Timings: n.cfg.Timings.Trash},
+		Tasks:   lateTasks{&scheduler},
+		History: n.history.Recorder("trash", trash.Entries()),
+		Changed: trash.ChangedEvent.Bind(n.hub),
+		Zone:    n.zone,
+	})
 	recorder := n.history.Recorder("updates", updates.Entries())
 	changing.history = n.history.Recorder("handover", handover.Entries())
 	lib.ids.SetGranter(identity.Granters{servers.Granter(), reqs.Granter()})
@@ -1043,7 +1052,7 @@ func (n *Node) startController(ctx context.Context) error {
 			Types:    contenttype.Project(opened, func(t contenttype.Library) metadata.Refreshing { return t }),
 			Today:    n.today,
 			Log:      n.rootLog.With("subsystem", "metadata-refresh"),
-		}, found, kept, upgrader), append(append(append(registry.Tasks(), seeding.Task(), servers.RenewalTask(), subtitler.Task(), reach.Task(), certs.Task()), pipeline.Tasks()...), n.env.Test.tasks(started)...)...),
+		}, found, kept, upgrader), append(append(append(registry.Tasks(), seeding.Task(), servers.RenewalTask(), subtitler.Task(), reach.Task(), certs.Task(), guides.Task()), pipeline.Tasks()...), n.env.Test.tasks(started)...)...),
 		Roster:     side,
 		Zone:       n.zone,
 		Rand:       n.tasksRand,
@@ -1069,7 +1078,7 @@ func (n *Node) startController(ctx context.Context) error {
 		roots:   homes,
 		files:   shelf,
 		naming:  names,
-		trash:   trash.New(trash.Config{Library: lib.db, Files: shelf, Naming: names, Types: n.env.Types.TRaSH()}),
+		trash:   guides,
 		library: composer,
 		imports: found,
 		grabs:   pipeline,
@@ -1366,6 +1375,8 @@ func (t lateTasks) Start(ctx context.Context, st tasks.Start) (tasks.Started, er
 func (t lateTasks) SetCadence(ctx context.Context, id tasks.TaskID, v setting.Stored[int64]) error {
 	return (*t.tasks).SetCadence(ctx, id, v)
 }
+
+func (t lateTasks) Soon(id tasks.TaskID) { (*t.tasks).Soon(id) }
 
 // lateSeeder is the Trackers' seeder once they are made: the download
 // clients are made before them, since the Trackers read Torrents through

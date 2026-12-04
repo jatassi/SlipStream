@@ -3344,6 +3344,7 @@ export const NotificationsEvent = zod.object({
     "conversions",
     "requests",
     "updates",
+    "trash",
     "system",
   ]),
   id: zod.string(),
@@ -7382,6 +7383,7 @@ export const HistoryGroup = zod.object({
     "conversions",
     "requests",
     "updates",
+    "trash",
   ]),
   kinds: zod.array(HistoryKind),
   label: zod.string(),
@@ -7454,6 +7456,7 @@ export const HistoryListEntry = zod.object({
     "conversions",
     "requests",
     "updates",
+    "trash",
   ]),
   id: zod.int(),
   kind: zod.string().describe("A kind GET /history/kinds lists"),
@@ -18131,6 +18134,18 @@ export const TransfersTransferList = zod.object({
 export type TransfersTransferList = zod.input<typeof TransfersTransferList>;
 export type TransfersTransferListOutput = zod.output<typeof TransfersTransferList>;
 
+export const TrashChanged = zod.object({});
+
+export type TrashChanged = zod.input<typeof TrashChanged>;
+export type TrashChangedOutput = zod.output<typeof TrashChanged>;
+
+export const TrashCheckStarted = zod.object({
+  runId: zod.int().describe("The TRaSH Guides check run that started"),
+});
+
+export type TrashCheckStarted = zod.input<typeof TrashCheckStarted>;
+export type TrashCheckStartedOutput = zod.output<typeof TrashCheckStarted>;
+
 export const TrashChosen = zod.object({
   impact: TargetsImpact,
 });
@@ -18344,6 +18359,11 @@ export const trashStatusChangedHereMin = 0;
 export const trashStatusReviewsMin = 0;
 
 export const TrashStatus = zod.object({
+  behind: zod
+    .boolean()
+    .describe(
+      "The library follows a snapshot this server doesn't hold, as after a restore onto a new machine; nothing is compared until a download reads it",
+    ),
   changedHere: zod
     .int()
     .min(trashStatusChangedHereMin)
@@ -18351,7 +18371,7 @@ export const TrashStatus = zod.object({
   checkedAt: zod.iso
     .datetime({ offset: true })
     .nullable()
-    .describe("When SlipStream last checked TRaSH Guides; null before a check"),
+    .describe("When the last download from GitHub succeeded; null before one"),
   commit: zod
     .string()
     .describe(
@@ -18361,6 +18381,10 @@ export const TrashStatus = zod.object({
     .datetime({ offset: true })
     .nullable()
     .describe("The commit's date; null before anything came from TRaSH Guides"),
+  failure: zod
+    .string()
+    .nullable()
+    .describe("Why the latest download from GitHub failed, in words; null when it worked"),
   missing: zod
     .array(zod.string())
     .describe(
@@ -18370,6 +18394,9 @@ export const TrashStatus = zod.object({
     .int()
     .min(trashStatusReviewsMin)
     .describe("Changes from TRaSH Guides waiting for the Admin"),
+  settings: zod
+    .array(SettingField)
+    .describe("Changes from TRaSH Guides, then how often the check runs"),
   tracked: TrashTracked.describe("How many things of each kind follow TRaSH Guides"),
 });
 
@@ -20676,6 +20703,14 @@ export const LiveEventTransfersChanged = zod.object({
 export type LiveEventTransfersChanged = zod.input<typeof LiveEventTransfersChanged>;
 export type LiveEventTransfersChangedOutput = zod.output<typeof LiveEventTransfersChanged>;
 
+export const LiveEventTrashChanged = zod.object({
+  event: zod.enum(["trash.changed"]),
+  data: TrashChanged,
+});
+
+export type LiveEventTrashChanged = zod.input<typeof LiveEventTrashChanged>;
+export type LiveEventTrashChangedOutput = zod.output<typeof LiveEventTrashChanged>;
+
 export const LiveEventUpdatesChanged = zod.object({
   event: zod.enum(["updates.changed"]),
   data: UpdatesChanged,
@@ -20791,6 +20826,7 @@ export const LiveEvent = zod.discriminatedUnion("event", [
   LiveEventTrackersChanged,
   LiveEventTrackersSeedingChanged,
   LiveEventTransfersChanged,
+  LiveEventTrashChanged,
   LiveEventUpdatesChanged,
   LiveEventVolumesChanged,
   LiveEventWorksChanged,

@@ -8,6 +8,7 @@ import (
 	"github.com/jatassi/slipstream/internal/api"
 	"github.com/jatassi/slipstream/internal/identity"
 	"github.com/jatassi/slipstream/internal/release"
+	"github.com/jatassi/slipstream/internal/settingapi"
 	"github.com/jatassi/slipstream/internal/trash"
 )
 
@@ -18,13 +19,16 @@ type tracked struct {
 }
 
 type status struct {
-	Commit      string     `json:"commit" doc:"The TRaSH Guides commit the library follows; empty before anything came from TRaSH Guides"`
-	Date        *time.Time `json:"date" doc:"The commit's date; null before anything came from TRaSH Guides"`
-	CheckedAt   *time.Time `json:"checkedAt" doc:"When SlipStream last checked TRaSH Guides; null before a check"`
-	Tracked     tracked    `json:"tracked" doc:"How many things of each kind follow TRaSH Guides"`
-	Reviews     int        `json:"reviews" minimum:"0" doc:"Changes from TRaSH Guides waiting for the Admin"`
-	ChangedHere int        `json:"changedHere" minimum:"0" doc:"Fields of tracked things the Admin changed"`
-	Missing     []string   `json:"missing" nullable:"false" doc:"The enabled Content Types that read TRaSH Guides' data with no Target from TRaSH Guides, in id order"`
+	Commit      string                        `json:"commit" doc:"The TRaSH Guides commit the library follows; empty before anything came from TRaSH Guides"`
+	Date        *time.Time                    `json:"date" doc:"The commit's date; null before anything came from TRaSH Guides"`
+	CheckedAt   *time.Time                    `json:"checkedAt" doc:"When the last download from GitHub succeeded; null before one"`
+	Failure     *string                       `json:"failure" doc:"Why the latest download from GitHub failed, in words; null when it worked"`
+	Behind      bool                          `json:"behind" doc:"The library follows a snapshot this server doesn't hold, as after a restore onto a new machine; nothing is compared until a download reads it"`
+	Tracked     tracked                       `json:"tracked" doc:"How many things of each kind follow TRaSH Guides"`
+	Reviews     int                           `json:"reviews" minimum:"0" doc:"Changes from TRaSH Guides waiting for the Admin"`
+	ChangedHere int                           `json:"changedHere" minimum:"0" doc:"Fields of tracked things the Admin changed"`
+	Missing     []string                      `json:"missing" nullable:"false" doc:"The enabled Content Types that read TRaSH Guides' data with no Target from TRaSH Guides, in id order"`
+	Settings    []api.OneOf[settingapi.Field] `json:"settings" nullable:"false" doc:"Changes from TRaSH Guides, then how often the check runs"`
 }
 
 type statusOutput struct{ Body status }
@@ -37,16 +41,25 @@ func optionalTime(t time.Time) *time.Time {
 }
 
 func (h handlers) status(ctx context.Context, _ identity.Admin, _ *struct{}) (*statusOutput, error) {
-	s, err := open(h.guides).Status(ctx)
+	t := open(h.guides)
+	s, err := t.Status(ctx)
+	if err != nil {
+		return nil, err
+	}
+	fields, err := t.Settings().Fields(ctx)
 	if err != nil {
 		return nil, err
 	}
 	out := status{
-		Commit: s.Commit, Date: optionalTime(s.Date), CheckedAt: optionalTime(s.CheckedAt),
+		Commit: s.Commit, Date: optionalTime(s.Date), CheckedAt: optionalTime(s.CheckedAt), Behind: s.Behind,
+		Settings:    settingapi.FieldsOf(fields),
 		Tracked:     tracked{Formats: s.Tracked[trash.FormatKind], Targets: s.Tracked[trash.TargetKind], FileNames: s.Tracked[trash.NamingKind]},
 		Reviews:     s.Reviews,
 		ChangedHere: s.ChangedHere,
 		Missing:     []string{},
+	}
+	if s.Failure != "" {
+		out.Failure = &s.Failure
 	}
 	for _, ct := range s.Missing {
 		out.Missing = append(out.Missing, string(ct))

@@ -26,8 +26,11 @@ import (
 	"github.com/jatassi/slipstream/internal/role"
 	"github.com/jatassi/slipstream/internal/roots"
 	"github.com/jatassi/slipstream/internal/secret"
+	"github.com/jatassi/slipstream/internal/setting"
+	"github.com/jatassi/slipstream/internal/storage"
 	"github.com/jatassi/slipstream/internal/storage/storagetest"
 	"github.com/jatassi/slipstream/internal/targets"
+	"github.com/jatassi/slipstream/internal/tasks"
 	"github.com/jatassi/slipstream/internal/trash"
 	"github.com/jatassi/slipstream/internal/trashapi"
 	"github.com/jatassi/slipstream/internal/works"
@@ -37,6 +40,28 @@ type discard[T any] struct{}
 
 func (discard[T]) Publish(context.Context, T) {}
 
+// scheduler starts every run as run 7, or refuses it with err, and keeps
+// the check's cadence.
+type scheduler struct {
+	cadence setting.Stored[int64]
+	err     error
+}
+
+func (s *scheduler) EveryIn(context.Context, storage.Reader[storage.Library], tasks.TaskID) (*int64, error) {
+	return s.cadence.Override(), nil
+}
+
+func (s *scheduler) SetCadence(_ context.Context, _ tasks.TaskID, v setting.Stored[int64]) error {
+	s.cadence = v
+	return nil
+}
+
+func (s *scheduler) Start(context.Context, tasks.Start) (tasks.Started, error) {
+	return tasks.Started{Run: 7}, s.err
+}
+
+func (*scheduler) Soon(tasks.TaskID) {}
+
 type guides struct{ t *trash.Trash }
 
 func (g guides) Trash() (*trash.Trash, bool) { return g.t, true }
@@ -45,6 +70,13 @@ func (g guides) Trash() (*trash.Trash, bool) { return g.t, true }
 // data, against the bundled snapshot.
 func serve(t *testing.T) (o *ownertest.Owner, profile string) {
 	t.Helper()
+	o, profile, _ = serveWith(t)
+	return o, profile
+}
+
+func serveWith(t *testing.T) (o *ownertest.Owner, profile string, s *scheduler) {
+	t.Helper()
+	s = &scheduler{}
 	lib := storagetest.Library(t, secret.Schema(), identity.Schema(), nodes.Schema(), works.Schema(), targets.Schema(), roots.Schema(),
 		downloadclients.Schema(), grabs.Schema(), indexers.Schema(), files.Schema(), naming.Schema(), conversions.Schema(), mediaservers.Schema(), trash.Schema())
 	fx := contenttypetest.New()
@@ -73,14 +105,14 @@ func serve(t *testing.T) (o *ownertest.Owner, profile string) {
 	}
 	g := guides{trash.New(trash.Config{
 		Library: lib, Files: shelf, Naming: names, Types: types,
-		History: entrytest.Ignored("trash", trash.Entries()), Changed: discard[trash.Changed]{},
+		History: entrytest.Ignored("trash", trash.Entries()), Changed: discard[trash.Changed]{}, Tasks: s,
 	})}
 	o = ownertest.Serve(t, lib, func(r *api.Router) { trashapi.Routes(r, g) })
 	ps, err := goals.ListProfiles(t.Context(), identity.Admin{})
 	if err != nil {
 		t.Fatal(err)
 	}
-	return o, ps[0].ID.String()
+	return o, ps[0].ID.String(), s
 }
 
 // TestAddingAQualityProfileOverTheAPI adds TRaSH Guides' recommended
@@ -116,5 +148,38 @@ func TestAddingAQualityProfileOverTheAPI(t *testing.T) {
 	status, body = o.Call(t, http.MethodGet, "/api/v1/trash-guides", "")
 	if status != http.StatusOK || !strings.Contains(body, `"targets":1`) || !strings.Contains(body, `"reviews":0`) {
 		t.Fatalf("the state answered %d %s", status, body)
+	}
+}
+
+// TestTheCheckOverTheAPI: the section reads and changes its settings, and
+// Check now answers the run it started, or why it started none.
+func TestTheCheckOverTheAPI(t *testing.T) {
+	o, _, s := serveWith(t)
+	status, body := o.Call(t, http.MethodGet, "/api/v1/trash-guides", "")
+	if status != http.StatusOK || !strings.Contains(body, `"failure":null`) || !strings.Contains(body, `"behind":false`) ||
+		!strings.Contains(body, `"key":"trash.take"`) || !strings.Contains(body, `"key":"tasks.trash-check.cadence"`) {
+		t.Fatalf("the state answered %d %s", status, body)
+	}
+	status, body = o.Call(t, http.MethodPatch, "/api/v1/trash-guides/settings", `{"values":{"trash.take":"ask"}}`)
+	if status != http.StatusOK || !strings.Contains(body, `"value":"ask"`) {
+		t.Fatalf("changing the setting answered %d %s", status, body)
+	}
+	status, body = o.Call(t, http.MethodPatch, "/api/v1/trash-guides/settings", `{"values":{"trash.when":"ask"}}`)
+	if status != http.StatusUnprocessableEntity || !strings.Contains(body, `"unknown_setting"`) {
+		t.Fatalf("changing an unknown setting answered %d %s", status, body)
+	}
+	status, body = o.Call(t, http.MethodPost, "/api/v1/trash-guides/check", "")
+	if status != http.StatusAccepted || strings.TrimSpace(body) != `{"runId":7}` {
+		t.Fatalf("Check now answered %d %s", status, body)
+	}
+	s.err = tasks.ErrUnknownTask
+	status, body = o.Call(t, http.MethodPost, "/api/v1/trash-guides/check", "")
+	if status != http.StatusConflict || !strings.Contains(body, `"trash_check_off"`) {
+		t.Fatalf("Check now while the check isn't listed answered %d %s", status, body)
+	}
+	s.err = &tasks.ErrRunning{Since: time.Now()}
+	status, body = o.Call(t, http.MethodPost, "/api/v1/trash-guides/check", "")
+	if status != http.StatusConflict || !strings.Contains(body, `"trash_check_running"`) {
+		t.Fatalf("Check now while it runs answered %d %s", status, body)
 	}
 }
