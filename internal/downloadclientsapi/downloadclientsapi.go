@@ -225,7 +225,7 @@ type clientCard struct {
 	GrabsTo   *string          `json:"grabsTo" format:"uuid" doc:"The external client the Node's new Grabs go to; null for its built-in client"`
 	Externals []externalClient `json:"externals" nullable:"false" doc:"The Node's external clients, by name"`
 	InStep    bool             `json:"inStep" doc:"The Node is connected and on the Controller's version; while it isn't, the card has no client"`
-	Draining  bool             `json:"draining" doc:"The Node no longer holds Downloading and takes no new Grabs while its Torrents finish"`
+	Draining  bool             `json:"draining" doc:"The Node is draining Downloading: its Torrents finish, and it takes no new Grabs"`
 	Client    *clientFacts     `json:"client,omitempty" doc:"The built-in client as it reports itself, absent until it does and while inStep is false"`
 	Limits    limits           `json:"limits"`
 	Totals    totals           `json:"totals" doc:"Added up over the built-in client's live Torrents"`

@@ -244,7 +244,7 @@ func TestTheReviewListSaysWhichFilesItsNodeStillHas(t *testing.T) {
 			}
 			var out []string
 			for _, it := range a.Items {
-				out = append(out, it.Says.Subject+": "+it.Says.Text)
+				out = append(out, it.Subject+": "+it.Text)
 			}
 			return out
 		}

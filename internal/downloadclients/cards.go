@@ -34,8 +34,8 @@ type Card struct {
 	// InStep: the Node's Sync session is attached. Facts is nil while it
 	// isn't.
 	InStep bool
-	// Draining: the Node no longer holds Downloading, so it takes no new
-	// Grabs while its Torrents finish.
+	// Draining: the Node is draining Downloading, so it takes no new Grabs
+	// while its Torrents finish.
 	Draining bool
 	// Facts is nil until the Node's client first reports them.
 	Facts    *ClientFacts

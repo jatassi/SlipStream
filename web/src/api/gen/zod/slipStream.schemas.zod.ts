@@ -2183,9 +2183,7 @@ export const DownloadclientsClientCard = zod.object({
   ),
   draining: zod
     .boolean()
-    .describe(
-      "The Node no longer holds Downloading and takes no new Grabs while its Torrents finish",
-    ),
+    .describe("The Node is draining Downloading: its Torrents finish, and it takes no new Grabs"),
   externals: zod
     .array(DownloadclientsExternalClient)
     .describe("The Node's external clients, by name"),

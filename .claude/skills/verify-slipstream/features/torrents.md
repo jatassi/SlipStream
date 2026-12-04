@@ -225,7 +225,7 @@ Steps:
   $FW exec $RUN --proof torrents/torrents-mark-failed -- $PW cli $P run-code 'async page => { await page.getByRole("table", { name: "Torrents" }).getByRole("row").filter({ hasText: "Salt Meadow" }).waitFor({ state: "detached", timeout: 30000 }); }'
   $FW exec $RUN --proof torrents/torrents-mark-failed -- sh -c "curl -sS -H 'X-Api-Key: {apiKey}' '{nodes.home.url}/api/v1/grabs' | jq -c '.grabs[] | select(.releaseTitle | test(\"Salt\")) | {stage, code: .failure.code, workId}'"
   $FW exec $RUN --proof torrents/torrents-mark-failed -- sh -c "curl -sS -H 'X-Api-Key: {apiKey}' '{nodes.home.url}/api/v1/blocklist' | jq -c '.entries[] | {title, cause, because}'"
-  $FW exec $RUN --proof torrents/torrents-mark-failed -- sh -c "w=\$(curl -sS -H 'X-Api-Key: {apiKey}' '{nodes.home.url}/api/v1/grabs' | jq -r 'first(.grabs[] | select(.releaseTitle | test(\"Salt\"))) | .workId'); curl -sS -H 'X-Api-Key: {apiKey}' \"{nodes.home.url}/api/v1/works/\$w/searches\" | jq -c '.searches[0] | {trigger, lane, startedAt}'"
+  $FW exec $RUN --proof torrents/torrents-mark-failed -- sh -c "curl -sS -H 'X-Api-Key: {apiKey}' '{nodes.home.url}/api/v1/grabs' | jq -r 'first(.grabs[] | select(.releaseTitle | test(\"Salt\"))) | .workId' | xargs -I@ curl -sS -H 'X-Api-Key: {apiKey}' '{nodes.home.url}/api/v1/works/@/searches' | jq -c '.searches[0] | {trigger, lane, startedAt}'"
   ```
 
 - **Finish The Quiet Orchard and read Jobs.** Save `Download limit` 0. The Quiet Orchard completes, imports and reads `Seeding` on `Seeding`. Jobs shows its quality `WEBDL-1080p` and Target `1080p` chips, and its menu's `Open its torrent` opens its Inspector.

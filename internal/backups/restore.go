@@ -191,10 +191,7 @@ func (s *Stager) stage(ctx context.Context, path string, pass archive.Passphrase
 	var named []nodes.Named
 	var address identity.Address
 	err = candidate.DB.Read(ctx, func(ctx context.Context, r storage.Reader[storage.Library]) error {
-		if named, err = nodes.Names(ctx, r); err != nil {
-			return err
-		}
-		address, err = identity.AddressIn(ctx, r)
+		named, address, err = namesAndAddress(ctx, r)
 		return err
 	})
 	if err := errors.Join(err, candidate.DB.Close()); err != nil {
@@ -213,13 +210,30 @@ func (s *Stager) stage(ctx context.Context, path string, pass archive.Passphrase
 	if err != nil {
 		return nil, err
 	}
-	for _, d := range index.Active() {
+	st.Summary.CopiesOn = copiesOn(index, named)
+	return st, nil
+}
+
+func namesAndAddress(ctx context.Context, r storage.Reader[storage.Library]) ([]nodes.Named, identity.Address, error) {
+	named, err := nodes.Names(ctx, r)
+	if err != nil {
+		return nil, identity.Address{}, err
+	}
+	address, err := identity.AddressIn(ctx, r)
+	return named, address, err
+}
+
+// copiesOn names each Node of named that holds one of l's destinations,
+// once, in l's order.
+func copiesOn(l Ledger, named []nodes.Named) []string {
+	var out []string
+	for _, d := range l.Active() {
 		i := slices.IndexFunc(named, func(n nodes.Named) bool { return n.ID == d.Node })
-		if i >= 0 && !slices.Contains(st.Summary.CopiesOn, named[i].Name) {
-			st.Summary.CopiesOn = append(st.Summary.CopiesOn, named[i].Name)
+		if i >= 0 && !slices.Contains(out, named[i].Name) {
+			out = append(out, named[i].Name)
 		}
 	}
-	return st, nil
+	return out
 }
 
 // Confirm is the Admin's answer to the Summary.
