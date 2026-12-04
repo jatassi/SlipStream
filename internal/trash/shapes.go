@@ -275,9 +275,6 @@ func namingOf(blob func(string) ([]byte, error), files []string) (map[string]str
 
 func flatten(out map[string]string, prefix string, m map[string]any) error {
 	for k, v := range m {
-		if strings.HasPrefix(k, "$") {
-			continue
-		}
 		key := strings.TrimPrefix(prefix+"."+k, ".")
 		switch v := v.(type) {
 		case string:
