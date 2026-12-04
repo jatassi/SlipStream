@@ -11,13 +11,14 @@ import (
 )
 
 // Downloaded is a live, unmade file of a Work with the cells it fills.
-// LandedAt is its first files_imported.at, Replaced whether that landing
+// Items are the Work's Items it holds, in tree order. LandedAt is its first files_imported.at, Replaced whether that landing
 // replaced files, and Original the Work's original language, "" when
 // unknown.
 type Downloaded struct {
 	Work     works.WorkID
 	Edition  targets.Edition
 	File     File
+	Items    []works.ItemID
 	Fills    []targets.TargetID
 	LandedAt time.Time
 	Replaced bool
