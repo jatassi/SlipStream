@@ -98,17 +98,17 @@ type site struct {
 	uniqueID uint16
 }
 
-// router6Addr is every site's IPv6 router: a router's link-local
-// address, the same on every link, so fake-gateway's endpoint can name it
-// for every Node.
-var router6Addr = netip.MustParseAddr("fe80::1")
+// Router6 is every site's IPv6 router: a router's link-local address,
+// the same on every link, so fake-gateway's endpoint can name it for
+// every Node.
+var Router6 = netip.MustParseAddr("fe80::1")
 
 // router6 is st's IPv6 router, invalid when st has no router or no IPv6.
 func (st *site) router6() netip.Addr {
 	if st.WAN == "none" || !st.prefix6.IsValid() {
 		return netip.Addr{}
 	}
-	return router6Addr
+	return Router6
 }
 
 type nodeState struct {
