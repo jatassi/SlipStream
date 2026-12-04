@@ -14,23 +14,21 @@ import (
 // record between the paused start and the runner's first read, and the
 // Node then restarts for that step instead of failing.
 func TestAStepBeforeTheSenderRunsRestartsWithoutFailing(t *testing.T) {
-	commit := &lifecycle.Commit{Generation: 2}
+	committed := lifecycle.Send{Stage: lifecycle.SendCommitted, Commit: &lifecycle.Commit{Generation: 2}}
 	for _, row := range []struct {
 		name string
-		from lifecycle.SendStage
+		from lifecycle.Send
 		step func(*handover.Sender) error
 		want lifecycle.SendStage
 	}{
-		{"nas answers Swapped at committed", lifecycle.SendCommitted, func(s *handover.Sender) error { _, err := s.Swapped("a"); return err }, lifecycle.SendSteppingDown},
-		{"nas pushes Following at committed", lifecycle.SendCommitted, func(s *handover.Sender) error { return s.Following("a") }, lifecycle.SendSteppingDown},
-		{"the Admin cancels at freezing", lifecycle.SendFreezing, func(s *handover.Sender) error { return s.Cancel("admin") }, lifecycle.SendAborted},
+		{"nas answers Swapped at committed", committed, func(s *handover.Sender) error { _, err := s.Swapped("a"); return err }, lifecycle.SendSteppingDown},
+		{"nas pushes Following at committed", committed, func(s *handover.Sender) error { return s.Following("a") }, lifecycle.SendSteppingDown},
+		{"the Admin cancels at freezing", lifecycle.Send{Stage: lifecycle.SendFreezing}, func(s *handover.Sender) error { return s.Cancel("admin") }, lifecycle.SendAborted},
 	} {
 		t.Run(row.name, func(t *testing.T) {
 			dir := lifecycle.Dir{Path: t.TempDir()}
-			op := &lifecycle.Handover{ID: "a", Send: &lifecycle.Send{Stage: row.from}}
-			if row.from == lifecycle.SendCommitted {
-				op.Send.Commit = commit
-			}
+			send := row.from
+			op := &lifecycle.Handover{ID: "a", Send: &send}
 			if err := dir.Begin(op); err != nil {
 				t.Fatal(err)
 			}
@@ -51,13 +49,22 @@ func TestAStepBeforeTheSenderRunsRestartsWithoutFailing(t *testing.T) {
 			if restarts != 1 {
 				t.Errorf("the Node restarted %d times, want once", restarts)
 			}
-			got, _, err := dir.Read()
-			if err != nil {
-				t.Fatal(err)
-			}
-			if stage := got.(*lifecycle.Handover).Send.Stage; stage != row.want {
+			if stage := sendStage(t, dir); stage != row.want {
 				t.Errorf("the record is at %s, want %s", stage, row.want)
 			}
 		})
 	}
+}
+
+func sendStage(t *testing.T, dir lifecycle.Dir) lifecycle.SendStage {
+	t.Helper()
+	op, _, err := dir.Read()
+	if err != nil {
+		t.Fatal(err)
+	}
+	h, ok := op.(*lifecycle.Handover)
+	if !ok {
+		t.Fatalf("the record is %T, want a Controller change", op)
+	}
+	return h.Send.Stage
 }
