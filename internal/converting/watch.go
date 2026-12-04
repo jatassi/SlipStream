@@ -4,6 +4,7 @@ import (
 	"context"
 	"time"
 
+	"github.com/jatassi/slipstream/internal/converting/pipeline"
 	"github.com/jatassi/slipstream/internal/encode"
 	"github.com/jatassi/slipstream/internal/media"
 	cv1 "github.com/jatassi/slipstream/internal/pb/slipstream/converting/v1"
@@ -78,25 +79,27 @@ func (h *Holder) end(r *running) bool {
 	return true
 }
 
-// exited is the result of a run that exited by itself. An exit 0 renames
-// the .part output into place and probes it: a fast fail, which the
-// root-side check doesn't trust.
+// exited is the result of a run that exited by itself, its exit
+// classified by the tool of the step that ended it. An exit 0 renames the
+// .part output into place and probes it: a fast fail for a made file,
+// which the root-side check doesn't trust, and an adjustment's whole check.
 func (h *Holder) exited(ctx context.Context, r *running, e Exit) *cv1.Result {
 	if e.Code != 0 {
-		if code := Classify(e); code != DiskFull {
-			return fault(code, e.Tail)
+		code, _ := pipeline.Classify(r.plan.Steps[e.Step].Tool, e.Code, false, e.Tail)
+		if code == DiskFull {
+			return &cv1.Result{Result: &cv1.Result_DiskFull{DiskFull: &cv1.DiskFull{}}}
 		}
-		return &cv1.Result{Result: &cv1.Result_DiskFull{DiskFull: &cv1.DiskFull{}}}
+		return fault(code, e.Tail)
 	}
-	if err := h.cfg.Disk.Rename(ctx, r.job.Output, r.output); err != nil {
+	if err := h.cfg.Disk.Rename(ctx, r.output+partSuffix, r.output); err != nil {
 		h.cfg.Log.Warn("rename a Conversion's output into place", "err", err.Error())
 		return fault(Crash, e.Tail)
 	}
-	out, err := h.cfg.Media.Probe(ctx, r.output)
-	if err != nil {
-		return fault(Streams, e.Tail)
+	check := h.checkMade
+	if r.plan.Expect != nil {
+		check = h.checkAdjusted
 	}
-	if code := mismatch(r.job.Source, r.job.Settings, r.job.Keep, r.job.Original, out, h.cfg.Timings.LengthTolerance); code != "" {
+	if code := check(ctx, r); code != "" {
 		return fault(code, e.Tail)
 	}
 	info, err := h.cfg.Disk.Stat(ctx, r.output)
@@ -104,7 +107,35 @@ func (h *Holder) exited(ctx context.Context, r *running, e Exit) *cv1.Result {
 		h.cfg.Log.Warn("read a Conversion's output size", "err", err.Error())
 		return fault(Crash, e.Tail)
 	}
-	return &cv1.Result{Result: &cv1.Result_Exited{Exited: &cv1.Exited{Bytes: info.Size()}}}
+	return &cv1.Result{Result: &cv1.Result_Exited{Exited: &cv1.Exited{Bytes: info.Size(), Did: r.did}}}
+}
+
+func (h *Holder) checkMade(ctx context.Context, r *running) string {
+	out, err := h.cfg.Media.Probe(ctx, r.output)
+	if err != nil {
+		return Streams
+	}
+	return mismatch(r.job.Source, r.job.Settings, r.job.Keep, r.job.Original, out, h.cfg.Timings.LengthTolerance)
+}
+
+// checkAdjusted deep-probes the output, counts the input's and output's
+// video packets when the plan expects them equal, and checks it against
+// the plan's Expect.
+func (h *Holder) checkAdjusted(ctx context.Context, r *running) string {
+	out, err := h.cfg.Probe.Probe(ctx, r.output)
+	if err != nil {
+		return Streams
+	}
+	var in, made int64
+	if r.plan.Expect.Packets {
+		if in, err = h.cfg.Probe.Packets(ctx, r.plan.In); err != nil {
+			return Streams
+		}
+		if made, err = h.cfg.Probe.Packets(ctx, r.output); err != nil {
+			return Streams
+		}
+	}
+	return pipeline.Check(*r.plan.Expect, out, in, made)
 }
 
 // mismatch is short_output when out's length is outside tolerance of

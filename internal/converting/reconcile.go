@@ -28,7 +28,8 @@ type Plan struct {
 // reconcile plans one intent against the jobs the holder has. A ready job
 // starts while the Node is inside its hours, the snapshot may start work,
 // no Media Server holds the Node, and fewer than at_once runs are live.
-// Every live run pauses under hold and resumes without it.
+// Hold never touches a job with steps: it starts and runs as if no hold
+// were set. Every other live run pauses under hold and resumes without it.
 func reconcile(have []Have, in *cv1.Intent, mayStart bool) Plan {
 	jobs := map[string]*cv1.Job{}
 	for _, j := range in.GetJobs() {
@@ -49,8 +50,8 @@ func reconcile(have []Have, in *cv1.Intent, mayStart bool) Plan {
 			live++
 		}
 	}
-	hold := in.GetHold()
 	for _, j := range in.GetJobs() {
+		hold := in.GetHold() && j.GetSteps() == nil
 		r, ok := kept[string(j.GetConversionId())]
 		switch {
 		case ok && r.Ended:

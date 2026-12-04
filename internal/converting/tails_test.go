@@ -4,11 +4,14 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/jatassi/slipstream/internal/converting/pipeline"
 )
 
-// The tails are the bundled ffmpeg's last 2 KiB of error output, recorded
-// on a Linux runner with no GPU.
-func TestClassify(t *testing.T) {
+// TestFFmpegTails classifies the bundled ffmpeg's last 2 KiB of error
+// output, recorded on a Linux runner with no GPU, as the holder does an
+// ffmpeg step's exit.
+func TestFFmpegTails(t *testing.T) {
 	cases := []struct {
 		tail string
 		want string
@@ -30,7 +33,7 @@ func TestClassify(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if got := Classify(Exit{Code: 1, Tail: string(tail)}); got != c.want {
+		if got, _ := pipeline.Classify(pipeline.FFmpeg, 1, false, string(tail)); got != c.want {
 			t.Errorf("Classify(%s) = %q, want %q", c.tail, got, c.want)
 		}
 	}

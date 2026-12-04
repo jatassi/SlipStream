@@ -9,6 +9,7 @@ import (
 	"io"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"slices"
 	"time"
 
@@ -63,33 +64,34 @@ func newBinaryDigest() *binaryDigest {
 }
 
 func (d *binaryDigest) of(ctx context.Context, name string) (string, error) {
+	program := filepath.Base(name)
 	path, err := exec.LookPath(name)
 	if err != nil {
-		return "", fmt.Errorf("find ffmpeg: %w", err)
+		return "", fmt.Errorf("find %s: %w", program, err)
 	}
 	info, err := os.Stat(path)
 	if err != nil {
-		return "", fmt.Errorf("read ffmpeg: %w", err)
+		return "", fmt.Errorf("read %s: %w", program, err)
 	}
 	select {
 	case d.lock <- struct{}{}:
 	case <-ctx.Done():
-		return "", fmt.Errorf("read ffmpeg: %w", ctx.Err())
+		return "", fmt.Errorf("read %s: %w", program, ctx.Err())
 	}
 	defer func() { <-d.lock }()
 	if d.sum != "" && d.path == path && d.size == info.Size() && d.mod.Equal(info.ModTime()) {
 		return d.sum, nil
 	}
-	f, err := os.Open(path) //nolint:gosec // G304: the ffmpeg the Node runs
+	f, err := os.Open(path) //nolint:gosec // G304: a tool the Node runs
 	if err != nil {
-		return "", fmt.Errorf("read ffmpeg: %w", err)
+		return "", fmt.Errorf("read %s: %w", program, err)
 	}
 	defer func() { _ = f.Close() }()
 	h := sha256.New()
 	buf := make([]byte, 1<<20)
 	for {
 		if err := ctx.Err(); err != nil {
-			return "", fmt.Errorf("read ffmpeg: %w", err)
+			return "", fmt.Errorf("read %s: %w", program, err)
 		}
 		n, err := f.Read(buf)
 		h.Write(buf[:n])
@@ -97,11 +99,32 @@ func (d *binaryDigest) of(ctx context.Context, name string) (string, error) {
 			break
 		}
 		if err != nil {
-			return "", fmt.Errorf("read ffmpeg: %w", err)
+			return "", fmt.Errorf("read %s: %w", program, err)
 		}
 	}
 	d.path, d.size, d.mod, d.sum = path, info.Size(), info.ModTime(), hex.EncodeToString(h.Sum(nil))
 	return d.sum, nil
 }
 
-func (p *realProofs) AdjustSignature(context.Context) (Signature, error) { panic("not built: WK") }
+// AdjustSignature signs the Node's signature with dovi_tool's digest and
+// mkvmerge's, or none on a Node without it, so a replaced tool proves the
+// step keys again (ADR 0007).
+func (p *realProofs) AdjustSignature(ctx context.Context) (Signature, error) {
+	sig, _, err := p.Signature(ctx)
+	if err != nil {
+		return "", err
+	}
+	dovi, err := p.conv.dovi.of(ctx, p.cfg.Tools.DoviTool)
+	if err != nil {
+		return "", err
+	}
+	mkvmerge := "none"
+	if p.cfg.Tools.MKVMerge != "" {
+		if mkvmerge, err = p.conv.mkvmerge.of(ctx, p.cfg.Tools.MKVMerge); err != nil {
+			return "", err
+		}
+	}
+	h := sha256.New()
+	_, _ = fmt.Fprintf(h, "%q", []string{string(sig), dovi, mkvmerge})
+	return Signature(hex.EncodeToString(h.Sum(nil))), nil
+}

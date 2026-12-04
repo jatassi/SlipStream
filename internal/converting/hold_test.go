@@ -119,6 +119,8 @@ type fakeHolder struct {
 	intents chan role.Snapshot[*cv1.Intent]
 	mu      sync.Mutex
 	results []string
+	// dids are the exits' Did, in order.
+	dids []*cv1.Did
 }
 
 func (f *fakeHolder) Intent(ctx context.Context) iter.Seq[role.Snapshot[*cv1.Intent]] {
@@ -158,6 +160,9 @@ func (f *fakeHolder) Report(_ context.Context, _ *storage.Tx[storage.Local], r *
 	}
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	if e := r.GetExited(); e != nil {
+		f.dids = append(f.dids, e.GetDid())
+	}
 	f.results = append(f.results, fmt.Sprintf("%s/%d %s", r.GetConversionId(), r.GetAttempt(), what))
 	return nil
 }
@@ -413,7 +418,7 @@ func TestSweep(t *testing.T) {
 		w := newWorld(t, nil)
 		files := []string{
 			"in/s-f.mkv", "in/s-gone.mkv", "out/c-a-1.mkv.part", "out/c-a-1.mkv", "out/c-a-0.mkv.part",
-			"out/c-b-1.mkv", ".transfers/t/0", "clips/hdr10.mkv",
+			"out/c-b-1.mkv", ".transfers/t/0", "clips/hdr10.mkv", "work/c-a-1/bl.hevc", "work/c-b-1/bl.hevc",
 		}
 		for _, f := range files {
 			path := filepath.Join(w.scratch, filepath.FromSlash(f))
@@ -424,14 +429,14 @@ func TestSweep(t *testing.T) {
 				t.Fatal(err)
 			}
 		}
-		w.intent(&cv1.Intent{Keep: []string{"in/s-f.mkv", "out/c-a-1.mkv"}})
+		w.intent(&cv1.Intent{Keep: []string{"in/s-f.mkv", "out/c-a-1.mkv", "work/c-a-1"}})
 		var left []string
 		for _, f := range files {
 			if _, err := os.Stat(filepath.Join(w.scratch, filepath.FromSlash(f))); err == nil {
 				left = append(left, f)
 			}
 		}
-		want := []string{"in/s-f.mkv", "out/c-a-1.mkv.part", "out/c-a-1.mkv", ".transfers/t/0", "clips/hdr10.mkv"}
+		want := []string{"in/s-f.mkv", "out/c-a-1.mkv.part", "out/c-a-1.mkv", ".transfers/t/0", "clips/hdr10.mkv", "work/c-a-1/bl.hevc"}
 		if !slices.Equal(left, want) {
 			t.Errorf("left %q, want %q", left, want)
 		}

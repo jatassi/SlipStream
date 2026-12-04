@@ -15,9 +15,13 @@ func ready(id string) *cv1.Job  { return job(id, 1, cv1.Stage_STAGE_READY, true)
 func runs(id string) *cv1.Job   { return job(id, 1, cv1.Stage_STAGE_RUNNING, true) }
 func paused(id string) *cv1.Job { return job(id, 1, cv1.Stage_STAGE_PAUSED, true) }
 func later(id string) *cv1.Job  { return job(id, 1, cv1.Stage_STAGE_READY, false) }
-func live(id string) Have       { return Have{ID: id, Attempt: 1} }
-func pausedRun(id string) Have  { return Have{ID: id, Attempt: 1, Paused: true} }
-func endedRun(id string) Have   { return Have{ID: id, Attempt: 1, Ended: true} }
+func withSteps(j *cv1.Job) *cv1.Job {
+	j.Steps = &cv1.Steps{AddStereo: true}
+	return j
+}
+func live(id string) Have      { return Have{ID: id, Attempt: 1} }
+func pausedRun(id string) Have { return Have{ID: id, Attempt: 1, Paused: true} }
+func endedRun(id string) Have  { return Have{ID: id, Attempt: 1, Ended: true} }
 func intent(atOnce uint32, hold bool, jobs ...*cv1.Job) *cv1.Intent {
 	return &cv1.Intent{Jobs: jobs, Hold: hold, AtOnce: atOnce}
 }
@@ -47,6 +51,7 @@ func TestReconcile(t *testing.T) {
 		{"nothing starts while the snapshot may not start", nil, intent(2, false, ready("a")), false, planned{}},
 		{"nothing starts outside the Node's hours", nil, intent(2, false, later("a")), true, planned{}},
 		{"hold pauses every live run and starts nothing", []Have{live("a"), pausedRun("b")}, intent(3, true, runs("a"), paused("b"), ready("c")), true, planned{pause: []string{"a"}}},
+		{"hold neither pauses nor holds back a job with steps", []Have{live("a"), live("b")}, intent(3, true, withSteps(runs("a")), runs("b"), withSteps(ready("c")), ready("d")), true, planned{pause: []string{"b"}, start: []string{"c"}}},
 		{"no hold resumes a paused run", []Have{pausedRun("a")}, intent(1, false, paused("a")), true, planned{resume: []string{"a"}}},
 		{"a run outside its hours keeps running", []Have{live("a")}, intent(1, false, job("a", 1, cv1.Stage_STAGE_RUNNING, false)), false, planned{}},
 		{"a canceled job's run is killed", []Have{live("a"), endedRun("b")}, intent(1, false), true, planned{drop: []string{"a", "b"}}},
