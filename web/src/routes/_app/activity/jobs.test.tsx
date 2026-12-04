@@ -150,7 +150,7 @@ test("Activity leads with what moves and what failed, then the failure, then eac
   expect(page.getByRole("progressbar").all()).toHaveLength(2);
 });
 
-test("grabs.changed moves a Grab to Imported without a reload", async () => {
+test("grabs.changed moves a Grab to Imported, then to its file failing to adjust, without a reload", async () => {
   const server = activityServer();
   renderApp({ path: "/activity", handlers: server.handlers });
   await expect
@@ -170,6 +170,11 @@ test("grabs.changed moves a Grab to Imported without a reload", async () => {
     .element(sentence())
     .toHaveTextContent("Nothing in progress · 1 failure · 1 imported");
   expect(page.getByRole("progressbar").all()).toHaveLength(0);
+
+  const conversion = { conversionId: imported.id, stage: "failed", failure: null } as const;
+  server.grabMoves({ ...imported, conversion });
+  const adjustFailed = "The Quiet Orchard is Available. Adjusting its file failed.";
+  await expect.element(quietOrchard().getByRole("img", { name: adjustFailed })).toBeVisible();
 });
 
 test("Search again on a failed Grab searches its Work and says so", async () => {

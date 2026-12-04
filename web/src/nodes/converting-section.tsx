@@ -6,7 +6,7 @@ import { useListTasksSuspense } from "../api/gen/query/tasks/tasks";
 import { bytes } from "../format";
 import { Callout } from "../ui/callout";
 import { ConfigFields } from "./converting-config";
-import { ConvertingProofs, convertsWith } from "./converting-proofs";
+import { ConvertingProofs, MKVToolNixMissing, convertsWith } from "./converting-proofs";
 import { RerunButton } from "./converting-rerun";
 import { ConvertingSettings } from "./converting-settings";
 
@@ -40,6 +40,7 @@ export function ConvertingSection({ node }: { node: NodesNode }) {
           {`A Target runs its Conversions only on ${node.name}, which can't run them. Change Run on in that Target's Conversion settings.`}
         </Callout>
       )}
+      <MKVToolNixMissing node={node} proofs={proofs} />
       <ConvertingSettings nodeId={node.id} converting={converting} zone={zone} />
       {node.standing === "in-step" && (
         <ConfigFields

@@ -18,8 +18,9 @@ export function CancelDialog({ row, ...open }: Open & { row: ConversionsConversi
       {...open}
       onConfirm={() => cancel(row.id)}
     >
-      SlipStream won&apos;t make the {row.target.name} file of {subjectOf(row)} until you ask for it
-      again.
+      {row.action === "adjust"
+        ? `SlipStream won't adjust the ${row.target.name} file of ${subjectOf(row)} until you adjust it again.`
+        : `SlipStream won't make the ${row.target.name} file of ${subjectOf(row)} until you ask for it again.`}
     </ConfirmDialog>
   );
 }
