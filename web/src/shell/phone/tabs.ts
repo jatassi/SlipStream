@@ -47,9 +47,11 @@ export function useTabs(tabs: readonly ShownRow[]) {
     setCurrent(owner.id);
   }
 
+  // Tabs are peers, so switching cuts. Tapping the current tab pops back to
+  // its first page.
   const open = async (row: ShownRow) => {
     if (row.id === current) {
-      await router.navigate({ to: row.to });
+      await router.navigate({ to: row.to, viewTransition: { types: ["pop"] } });
       return;
     }
     if (current !== undefined) {
@@ -57,7 +59,11 @@ export function useTabs(tabs: readonly ShownRow[]) {
     }
     setCurrent(row.id);
     const visit = visits.get(row.id);
-    await router.navigate({ href: visit?.href ?? row.to, resetScroll: visit === undefined });
+    await router.navigate({
+      href: visit?.href ?? row.to,
+      resetScroll: visit === undefined,
+      viewTransition: false,
+    });
     window.scrollTo({ top: visit?.scroll ?? 0 });
   };
 
