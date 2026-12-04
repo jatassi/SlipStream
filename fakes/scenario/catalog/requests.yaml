@@ -2,8 +2,9 @@
 description: >-
   One Node set up as the Controller, for S40 (Requests and approval), S41
   (Member portal) and S42 (Portal inbox and Member notifications). Ada is
-  the Admin, and fakes/smtp is the email setting. Sam auto-approves up to 3
-  movies a week and owns a Discord connection at notify-sink. Lin's Requests
+  the Admin, and fakes/smtp, which requires sign-in, is the email setting.
+  Sam auto-approves up to 3 movies a week and owns a Discord connection at
+  notify-sink. Lin's Requests
   wait for an Admin, and her Email has Approved off. Noor's Signup link
   granted nothing, so the defaults apply, and her Email is off. Kim is an
   Admin who also uses the portal, with a Webhook to
@@ -22,8 +23,8 @@ description: >-
   Lights is in the library from its first scan with a 480p file, which no
   Target of the default Profile wants, so it is Kept. Fixture Site lists
   1080p WEB-DLs of the released movies, an episode of every aired episode of
-  both series and a pack of The Lantern Keepers' specials, whose seeders
-  stall until the specials-held fault is cleared. Once the library is
+  both series and a pack of The Lantern Keepers' two specials, one file
+  each, whose seeders stall until the specials-held fault is cleared. Once the library is
   seeded, Lin requests seasons 1 and 2 of Harbor Nights with a note and Long
   Division, Noor requests season 3 of The Lantern Keepers and its new
   episodes and The Salt Road, all four Pending, and Sam requests The Quiet
@@ -36,6 +37,7 @@ description: >-
   so only Requests and the Admin search.
 seed: requests
 mail: true
+mail_sign_in: true
 admin:
   email: ada@example.test
   display_name: Ada Okafor
@@ -228,10 +230,12 @@ releases:
     advertised_size: 8.4GiB
   - name: The.Lantern.Keepers.S00.1080p.WEB-DL.H264-FKW
     tvdb: {series: 1001, season: 0}
-    video: {width: 1920, height: 1080, seconds: 6}
     seeders: 9
     seeded: true
     advertised_size: 3.6GiB
+    files:
+      - {path: The.Lantern.Keepers.S00E01.1080p.WEB-DL.H264-FKW.mkv, items: [{season: 0, episode: 1}], video: &special {width: 1920, height: 1080, seconds: 6, hdr: sdr}, size: 2MiB}
+      - {path: The.Lantern.Keepers.S00E02.1080p.WEB-DL.H264-FKW.mkv, items: [{season: 0, episode: 2}], video: *special, size: 2MiB}
   - name: The.Lantern.Keepers.S01E01.1080p.WEB-DL.H264-FKW
     tvdb: {series: 1001, season: 1, episode: 1}
     video: {width: 1920, height: 1080, seconds: 6}

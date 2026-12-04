@@ -50,6 +50,9 @@ func Accounts(ctx context.Context, c *http.Client, s scenario.Scenario, ready []
 	}
 	if s.Mail {
 		mail := nodeapi.Mail{Host: smtp.Addr().String(), Port: smtp.Port(), Security: "none", FromAddress: "slipstream@" + host, FromName: "SlipStream"}
+		if s.MailSignIn {
+			mail.Username, mail.Password = "slipstream", "mail-pass"
+		}
 		if err := nodeapi.SetMail(ctx, c, base, apiKey, mail); err != nil {
 			return nil, err
 		}

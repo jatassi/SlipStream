@@ -176,6 +176,9 @@
     "mail": {
       "type": "boolean"
     },
+    "mail_sign_in": {
+      "type": "boolean"
+    },
     "notify": {
       "items": {
         "type": "string",

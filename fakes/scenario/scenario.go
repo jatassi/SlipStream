@@ -41,6 +41,9 @@ type Scenario struct {
 	PlexAccounts []PlexAccount `yaml:"plex_accounts,omitempty"`
 	// Mail saves fakes/smtp as the Controller's email setting.
 	Mail bool `yaml:"mail,omitempty"`
+	// MailSignIn has fakes/smtp refuse mail from a connection that hasn't
+	// signed in, and saves a username and password with the email setting.
+	MailSignIn bool `yaml:"mail_sign_in,omitempty"`
 	// Notify are the notification connections the world adds on the
 	// Controller once its library is seeded, one per provider, each on
 	// with its recommended events: every provider at notify-sink, email to

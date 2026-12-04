@@ -806,6 +806,8 @@ type Mail struct {
 	Host        string `json:"host"`
 	Port        uint16 `json:"port"`
 	Security    string `json:"security"`
+	Username    string `json:"username,omitempty"`
+	Password    string `json:"password,omitempty"`
 	FromAddress string `json:"fromAddress"`
 	FromName    string `json:"fromName"`
 }
