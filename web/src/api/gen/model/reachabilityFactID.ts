@@ -31,4 +31,9 @@ export type ReachabilityFactID =
   | "connect-back"
   | "cloudflare"
   | "ttl"
-  | "relay-mismatched";
+  | "relay-mismatched"
+  | "nptv6"
+  | "nat66-upstream"
+  | "class6-unchecked"
+  | "no-public6"
+  | "tester-skip6";
