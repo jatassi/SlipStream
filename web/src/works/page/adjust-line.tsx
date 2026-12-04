@@ -56,7 +56,7 @@ const states: {
   not_adjusted: { button: "Adjust", words: () => "This file isn't adjusted yet." },
   older: {
     button: "Adjust again",
-    words: () => "This file was adjusted before the latest changes.",
+    words: () => "The Target's After download choices changed since then.",
   },
 };
 
@@ -75,7 +75,7 @@ function AdjustState({ file, adjust }: { file: FilesListedFile; adjust: Conversi
 
 /**
  * What adjusting a file by its Target's After download choices did, and
- * where its next adjustment stands, with Adjust where one can start.
+ * where adjusting it again stands, with Adjust where it can start.
  */
 export function AdjustLine({ file }: { file: FilesListedFile }) {
   const { adjust, adjusted } = file;

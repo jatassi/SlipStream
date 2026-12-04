@@ -1,5 +1,5 @@
 import type { TargetsStepsView } from "../api/gen/model";
-import { InstallLead, InstallSteps } from "../conversions/install-mkvtoolnix";
+import { InstallMKVToolNix } from "../conversions/install-mkvtoolnix";
 import { Segmented } from "../ui/segmented";
 import { SignalLine } from "../ui/signal-line";
 import { Switch } from "../ui/switch";
@@ -105,24 +105,15 @@ const switches: readonly {
   },
 ];
 
-const both = new Intl.ListFormat("en", { type: "conjunction" });
-
 function InstallPrompt({ view }: { view: TargetsStepsView }) {
-  const missing = view.mkvmergeMissing;
   return (
     <SignalLine tone="warn">
-      <span className="flex flex-col gap-2">
-        <span>
-          <InstallLead node={both.format(missing.map((node) => node.name))} />
-        </span>
-        {missing.map((node) => (
-          <InstallSteps
-            key={node.nodeId}
-            node={node.name}
-            os={node.os === "" ? undefined : node.os}
-          />
-        ))}
-      </span>
+      <InstallMKVToolNix
+        nodes={view.mkvmergeMissing.map((node) => ({
+          name: node.name,
+          os: node.os === "" ? undefined : node.os,
+        }))}
+      />
     </SignalLine>
   );
 }

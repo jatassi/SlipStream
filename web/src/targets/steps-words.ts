@@ -150,34 +150,41 @@ export const notAdjustedWords = (works: number) =>
 export const allOffWords = (adjusted: number) =>
   `The ${counted(adjusted, "file", "files")} SlipStream adjusted stay${adjusted === 1 ? "s" : ""} as ${adjusted === 1 ? "it is" : "they are"}. Tracks it dropped don't come back.`;
 
+export const profile81: Term = {
+  word: "Profile 8.1",
+  definition:
+    "The Dolby Vision of streaming services, which most players can show, with HDR10 for players that can't.",
+};
+
+export const dolbyDigital: Term = {
+  word: "Dolby Digital",
+  definition:
+    "A surround sound format, also called AC-3, that nearly every player and TV can play.",
+};
+
+export const trueHD: Term = {
+  word: "TrueHD",
+  definition:
+    "Dolby's lossless surround sound format from Blu-ray discs, which many players and TVs can't play.",
+};
+
+export const dts: Term = {
+  word: "DTS",
+  definition: "A surround sound format from Blu-ray discs, which many players and TVs can't play.",
+};
+
 /** The technical words the section's sentences name, each defined on hover and tap. */
 export const stepsTerms: readonly Term[] = [
   dolbyVision7,
-  {
-    word: "Profile 8.1",
-    definition:
-      "The Dolby Vision of streaming services, which most players that show Dolby Vision can play.",
-  },
+  profile81,
   {
     word: "the enhancement layer",
     definition:
       "The second picture layer of a Profile 7 file, which adds detail only on players that can read it.",
   },
-  {
-    word: "Dolby Digital",
-    definition:
-      "A surround sound format, also called AC-3, that nearly every player and TV can play.",
-  },
-  {
-    word: "TrueHD",
-    definition:
-      "Dolby's lossless surround sound from Blu-ray discs, which many players can't play.",
-  },
-  {
-    word: "DTS",
-    definition:
-      "A surround sound format from Blu-ray discs, which many players and TVs can't play.",
-  },
+  dolbyDigital,
+  trueHD,
+  dts,
   {
     word: "AAC",
     definition: "A compressed audio format that every phone, laptop and browser can play.",

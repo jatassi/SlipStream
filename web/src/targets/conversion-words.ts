@@ -98,8 +98,8 @@ const wordsByCode: Readonly<Record<TargetsProblemCode, Words>> = {
     "MP4 can't hold TrueHD or DTS audio. Choose stereo AAC or 5.1 AC-3, or choose MKV.",
   steps_audio_filtered: (_facts, _draft, field) =>
     field === "steps.addAc3"
-      ? "This Target's audio filters refuse Dolby Digital 5.1, so SlipStream can't add a 5.1 Dolby Digital track. Allow it in Filters, or turn off Add a 5.1 Dolby Digital track."
-      : "This Target's audio filters refuse AAC stereo, so SlipStream can't add a stereo track. Allow it in Filters, or turn off Add a stereo track.",
+      ? "This Target's audio filters refuse DD, so SlipStream can't add a 5.1 Dolby Digital track. Allow DD in Filters, or turn off Add a 5.1 Dolby Digital track."
+      : "This Target's audio filters refuse AAC, so SlipStream can't add a stereo track. Allow AAC in Filters, or turn off Add a stereo track.",
 };
 
 /** A conversion_refused problem in words. Which settings refuse is the server's to decide. */

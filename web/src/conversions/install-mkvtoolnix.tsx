@@ -1,3 +1,4 @@
+import { Data } from "../ui/data";
 import { Defined, type Term } from "../ui/defined";
 
 export const mkvtoolnixDownloads = "https://mkvtoolnix.download/downloads.html";
@@ -15,44 +16,45 @@ const downloadNames: Readonly<Record<string, string>> = {
   darwin: "macOS",
 };
 
-const command = "font-mono text-small wrap-anywhere text-text select-all";
+/** A Node that lacks MKVToolNix, with its OS when its link is up. */
+export type Lacking = { readonly name: string; readonly os: string | undefined };
 
-/** "Install MKVToolNix to convert Dolby Vision Profile 7 on this Node." */
-export function InstallLead({ node = "this Node" }: { node?: string }) {
-  return (
-    <>
-      Install MKVToolNix to convert <Defined term={dolbyVision7}>{(word) => word}</Defined> on{" "}
-      {node}.
-    </>
-  );
-}
-
-/**
- * How to install MKVToolNix on a Node of this OS: the distro command on Linux,
- * else MKVToolNix's downloads page. The Node finds it within a few seconds.
- */
-export function InstallSteps({ node, os }: { node: string; os: string | undefined }) {
+/** "On Den, run sudo apt install mkvtoolnix.", or "On Attic, install MKVToolNix for Windows." */
+function InstallStep({ name, os }: Lacking) {
   if (os === "linux") {
     return (
-      <span className="flex flex-col gap-1">
-        <span>On {node}, run:</span>
-        <code className={command}>{linuxInstall}</code>
+      <span>
+        On {name}, run <Data className="wrap-anywhere text-text select-all">{linuxInstall}</Data>.
       </span>
     );
   }
-  const name = os === undefined ? undefined : downloadNames[os];
+  const system = os === undefined ? undefined : downloadNames[os];
   return (
     <span>
-      Download MKVToolNix{name === undefined ? "" : ` for ${name}`} from{" "}
+      On {name}, install{" "}
       <a
         href={mkvtoolnixDownloads}
         target="_blank"
         rel="noreferrer"
         className="text-text underline underline-offset-4"
       >
-        MKVToolNix&apos;s downloads page
-      </a>{" "}
-      and install it on {node}.
+        MKVToolNix{system === undefined ? "" : ` for ${system}`}
+      </a>
+      .
+    </span>
+  );
+}
+
+/** Why the Nodes need MKVToolNix, then one install step for each Node. */
+export function InstallMKVToolNix({ nodes }: { nodes: readonly Lacking[] }) {
+  return (
+    <span className="flex flex-col gap-1">
+      <span>
+        Install MKVToolNix to convert <Defined term={dolbyVision7}>{(word) => word}</Defined>.
+      </span>
+      {nodes.map((node) => (
+        <InstallStep key={node.name} {...node} />
+      ))}
     </span>
   );
 }

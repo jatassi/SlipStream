@@ -145,7 +145,7 @@ const adjustStates = [
   },
   {
     adjust: waitingFor({ state: "older", conversionId: null }),
-    says: /adjusted before the latest changes/u,
+    says: /After download choices changed since then/u,
     button: "Adjust again",
   },
 ] as const;
