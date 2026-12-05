@@ -1,6 +1,7 @@
 import type { DownloadclientsAggregate } from "./downloadclientsAggregate.ts";
 import type { ShellAlerts } from "./shellAlerts.ts";
 import type { ShellBanner } from "./shellBanner.ts";
+import type { ShellSubtitleReports } from "./shellSubtitleReports.ts";
 
 export interface ShellCounts {
   /**
@@ -28,4 +29,6 @@ export interface ShellCounts {
   pendingRequests: number;
   /** What Reconciling after a restore waits on, for the shell's line; null outside it. reconciling.changed keeps it current */
   reconciling: ShellBanner | null;
+  /** The open subtitle reports in Needs you; subtitles.reports-changed keeps it current */
+  subtitleReports: ShellSubtitleReports;
 }

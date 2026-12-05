@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
 
+import { getGetCountsQueryKey } from "../api/gen/query/shell/shell";
 import {
   getGetSubtitleAttemptQueryKey,
   getGetSubtitleNodeSettingsQueryKey,
@@ -60,4 +61,20 @@ test("subtitles.attempt refreshes only that attempt", async () => {
   });
   server.clients[0]?.send({ event: "subtitles.attempt", data: { attemptId: tried, fileId: film } });
   await expect.poll(invalidated).toEqual({ tried: true, other: false });
+});
+
+test("subtitles.reports-changed refreshes the named Works' subtitles and the shell's counts", async () => {
+  const server = liveServer();
+  const app = renderApp({ path: "/library", handlers: server.handlers });
+  await synced(app);
+  const invalidated = seeded(app, {
+    attic: getGetWorkSubtitlesQueryKey(attic),
+    cellar: getGetWorkSubtitlesQueryKey(cellar),
+    counts: getGetCountsQueryKey(),
+    settings: getGetSubtitleSettingsQueryKey(),
+  });
+  server.clients[0]?.send({ event: "subtitles.reports-changed", data: { workIds: [attic] } });
+  await expect
+    .poll(invalidated)
+    .toEqual({ attic: true, cellar: false, counts: true, settings: false });
 });

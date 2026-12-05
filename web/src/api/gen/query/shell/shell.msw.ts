@@ -45,6 +45,10 @@ export const getGetCountsResponseMock = (
     },
     null,
   ]),
+  subtitleReports: {
+    waiting: faker.number.int({ min: 0 }),
+    work: faker.helpers.arrayElement([faker.string.uuid(), null]),
+  },
   ...overrideResponse,
 });
 

@@ -64,6 +64,13 @@ type wantView struct {
 	Wanted targetsapi.WantedLanguage `json:"wanted"`
 	State  wantState                 `json:"state"`
 	Last   api.Nullable[lastSearch]  `json:"last" doc:"What its last search found; null until one ran"`
+	Report api.Nullable[wantReport]  `json:"report" doc:"The open subtitle report holding it on this file; null when none does"`
+}
+
+type wantReport struct {
+	ID     string               `json:"id" format:"uuid"`
+	State  string               `json:"state" enum:"searching,fixed,stuck" doc:"Where this file of the report stands"`
+	Reason api.Nullable[string] `json:"reason" enum:"reported_again,has_subtitle,not_wanted" doc:"Why a stuck file waits for you, when its subtitle's state can't tell it"`
 }
 
 type track struct {
@@ -92,8 +99,32 @@ type fileSubtitles struct {
 	Companions []extra           `json:"companions" nullable:"false" doc:"Subtitle files beside the video that meet no want"`
 }
 
+type subtitleReporter struct {
+	Name    api.Nullable[string] `json:"name" doc:"Null when the Account is gone"`
+	Problem string               `json:"problem" enum:"out_of_sync,wrong_language,wrong_item,bad_text,missing"`
+	Note    api.Nullable[string] `json:"note"`
+	At      time.Time            `json:"at"`
+	Opened  bool                 `json:"opened" doc:"This Account opened the report; the others joined it"`
+}
+
+type subtitleReport struct {
+	ID                   string               `json:"id" format:"uuid"`
+	ItemKey              string               `json:"itemKey"`
+	Code                 string               `json:"code" doc:"The Item's code, such as S02E03; empty for a movie"`
+	Language             string               `json:"language"`
+	Forced               bool                 `json:"forced"`
+	Stage                string               `json:"stage" enum:"searching,needs_you"`
+	StuckFile            api.Nullable[string] `json:"stuckFile" format:"uuid" doc:"The first file that waits for you"`
+	Reason               api.Nullable[string] `json:"reason" enum:"reported_again,has_subtitle,not_wanted" doc:"Why the stuck file waits for you, when its subtitle's state can't tell it"`
+	ReplacedAfterSeconds api.Nullable[int64]  `json:"replacedAfterSeconds" doc:"How long after SlipStream replaced the subtitles the report came, for reported_again"`
+	Servers              []string             `json:"servers" nullable:"false" doc:"The Media Servers covering a has_subtitle file's root"`
+	Files                int                  `json:"files" minimum:"1" doc:"The files the report holds"`
+	Reporters            []subtitleReporter   `json:"reporters" nullable:"false" doc:"In the order they filed"`
+}
+
 type workSubtitles struct {
-	Files []fileSubtitles `json:"files" nullable:"false"`
+	Files   []fileSubtitles  `json:"files" nullable:"false"`
+	Reports []subtitleReport `json:"reports" nullable:"false" doc:"The Work's open subtitle reports"`
 }
 
 type workSubtitlesOutput struct{ Body workSubtitles }
@@ -143,6 +174,27 @@ func wantViewOf(w subtitles.WantView) wantView {
 		}
 		out.Last = api.Some(last)
 	}
+	if r := w.Report; r != nil {
+		out.Report = api.Some(wantReport{ID: r.ID.String(), State: string(r.State), Reason: some(string(r.Reason))})
+	}
+	return out
+}
+
+func reportOf(r subtitles.ReportView) subtitleReport {
+	out := subtitleReport{
+		ID: r.ID.String(), ItemKey: string(r.Item), Code: r.Code, Language: r.Want.Language.String(), Forced: r.Want.Forced,
+		Stage: r.Stage.String(), Reason: some(string(r.Reason)), Servers: append([]string{}, r.Servers...), Files: r.Files,
+		Reporters: make([]subtitleReporter, len(r.Reporters)),
+	}
+	if r.Stuck != nil {
+		out.StuckFile = api.Some(r.Stuck.String())
+	}
+	if r.ReplacedAfter != nil {
+		out.ReplacedAfterSeconds = api.Some(int64(r.ReplacedAfter.Seconds()))
+	}
+	for i, p := range r.Reporters {
+		out.Reporters[i] = subtitleReporter{Name: some(p.Name), Problem: string(p.Problem), Note: some(p.Note), At: p.At, Opened: p.Opened}
+	}
 	return out
 }
 
@@ -177,9 +229,12 @@ func (h handlers) workSubtitles(ctx context.Context, by identity.Admin, in *work
 	if err != nil {
 		return nil, err
 	}
-	out := workSubtitles{Files: make([]fileSubtitles, len(v.Files))}
+	out := workSubtitles{Files: make([]fileSubtitles, len(v.Files)), Reports: make([]subtitleReport, len(v.Reports))}
 	for i, f := range v.Files {
 		out.Files[i] = fileOf(f)
+	}
+	for i, r := range v.Reports {
+		out.Reports[i] = reportOf(r)
 	}
 	return &workSubtitlesOutput{Body: out}, nil
 }

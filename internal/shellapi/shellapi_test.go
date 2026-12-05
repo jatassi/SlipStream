@@ -54,6 +54,7 @@ type shell struct {
 	rc *reconciling.Service
 	cv *conversions.Conversions
 	rq *requests.Requests
+	sb *subtitles.Subtitles
 }
 
 // requestsOn is Requests over lib, running until the test ends.
@@ -74,6 +75,16 @@ func requestsOn(t *testing.T, lib *storage.DB[storage.Library]) *requests.Reques
 	return rq
 }
 
+// subtitlesOn is Subtitles over lib, which nothing runs.
+func subtitlesOn(t *testing.T, lib *storage.DB[storage.Library]) *subtitles.Subtitles {
+	t.Helper()
+	sb, err := subtitles.Open(t.Context(), subtitles.Config{Library: lib})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return sb
+}
+
 func (s shell) Grabs() (*grabs.Grabs, bool)                       { return s.g, true }
 func (s shell) Nodes() (*nodes.Service, bool)                     { return s.n, true }
 func (s shell) DownloadClients() (*downloadclients.Clients, bool) { return s.c, true }
@@ -82,7 +93,7 @@ func (s shell) Imports() (*imports.Imports, bool)                 { return s.im,
 func (s shell) Reconciling() (*reconciling.Service, bool)         { return s.rc, true }
 func (s shell) Conversions() (*conversions.Conversions, bool)     { return s.cv, true }
 func (s shell) Requests() (*requests.Requests, bool)              { return s.rq, true }
-func (shell) Subtitles() (*subtitles.Subtitles, bool)             { return nil, false }
+func (s shell) Subtitles() (*subtitles.Subtitles, bool)           { return s.sb, true }
 
 type unlinked struct{}
 
@@ -109,7 +120,7 @@ FROM works_item`
 func TestActivityCountsTheGrabsNeitherImportedNorFailed(t *testing.T) {
 	ctx := t.Context()
 	lib := storagetest.Library(t, secret.Schema(), identity.Schema(), nodes.Schema(), role.LibrarySchema(), works.Schema(), targets.Schema(),
-		roots.Schema(), downloadclients.Schema(), grabs.Schema(), indexers.Schema(), files.Schema(), conversions.Schema(), imports.Schema(), health.Schema(), reconciling.Schema(), history.Schema(), notifications.Schema(), requests.Schema())
+		roots.Schema(), downloadclients.Schema(), grabs.Schema(), indexers.Schema(), files.Schema(), conversions.Schema(), imports.Schema(), health.Schema(), reconciling.Schema(), history.Schema(), notifications.Schema(), requests.Schema(), subtitles.Schema())
 	fx := contenttypetest.New()
 	w, err := works.Open(ctx, works.Config{
 		Library: lib, Catalogs: map[works.TypeID]works.Catalog{contenttypetest.ID: fx}, Source: fx.Source(), Artwork: fx,
@@ -131,10 +142,10 @@ func TestActivityCountsTheGrabsNeitherImportedNorFailed(t *testing.T) {
 	}
 	watch := openHealth(t, lib, roster)
 	s := ownertest.Serve(t, lib, func(r *api.Router) {
-		shellapi.Routes(r, shell{grabs.New(grabs.Config{Library: lib}), roster, downloadclients.New(downloadclients.Config{Library: lib}), watch, imports.New(imports.Config{Library: lib, Transfers: transfers.New(transfers.ControllerConfig{Library: lib})}), reconciling.New(reconciling.Config{Library: lib}), conversions.New(conversions.Config{Library: lib, Moves: moves.FilesHooks{}}), requestsOn(t, lib)})
+		shellapi.Routes(r, shell{grabs.New(grabs.Config{Library: lib}), roster, downloadclients.New(downloadclients.Config{Library: lib}), watch, imports.New(imports.Config{Library: lib, Transfers: transfers.New(transfers.ControllerConfig{Library: lib})}), reconciling.New(reconciling.Config{Library: lib}), conversions.New(conversions.Config{Library: lib, Moves: moves.FilesHooks{}}), requestsOn(t, lib), subtitlesOn(t, lib)})
 	})
 
-	s.Expect(t, http.MethodGet, "/api/v1/counts", "", http.StatusOK, `{"activity":0,"downloads":{"done":0,"wanted":0,"allPaused":false},"alerts":{"nodes":null,"health":null,"tasks":null,"conversions":null},"pendingImports":0,"reconciling":null,"pendingRequests":0,"delayedRequests":0}`)
+	s.Expect(t, http.MethodGet, "/api/v1/counts", "", http.StatusOK, `{"activity":0,"downloads":{"done":0,"wanted":0,"allPaused":false},"alerts":{"nodes":null,"health":null,"tasks":null,"conversions":null},"pendingImports":0,"reconciling":null,"pendingRequests":0,"delayedRequests":0,"subtitleReports":{"waiting":0,"work":null}}`)
 	home, torrent := roster.Self(), storage.NewUUID()
 	err = lib.Write(ctx, func(ctx context.Context, tx *storage.Tx[storage.Library]) error {
 		if _, err := tx.ExecContext(ctx, `INSERT INTO downloadclients_torrent (id, node_id, info_hash, metainfo, name, size, private, trackers,
@@ -152,7 +163,7 @@ func TestActivityCountsTheGrabsNeitherImportedNorFailed(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	s.Expect(t, http.MethodGet, "/api/v1/counts", "", http.StatusOK, `{"activity":6,"downloads":{"done":0,"wanted":4096,"allPaused":false},"alerts":{"nodes":null,"health":null,"tasks":null,"conversions":null},"pendingImports":0,"reconciling":null,"pendingRequests":0,"delayedRequests":0}`)
+	s.Expect(t, http.MethodGet, "/api/v1/counts", "", http.StatusOK, `{"activity":6,"downloads":{"done":0,"wanted":4096,"allPaused":false},"alerts":{"nodes":null,"health":null,"tasks":null,"conversions":null},"pendingImports":0,"reconciling":null,"pendingRequests":0,"delayedRequests":0,"subtitleReports":{"waiting":0,"work":null}}`)
 
 	// Each step adds rows to the ones before: running and paused
 	// Conversions count as activity, an open cause warns and a failed
@@ -177,7 +188,7 @@ func TestActivityCountsTheGrabsNeitherImportedNorFailed(t *testing.T) {
 		if c.cause {
 			write(t, lib, `INSERT INTO conversions_cause (key, why, count, opened_at) VALUES ('no_holder||', 'no_holder', 1, 0)`)
 		}
-		s.Expect(t, http.MethodGet, "/api/v1/counts", "", http.StatusOK, `{"activity":`+strconv.Itoa(c.activity)+`,"downloads":{"done":0,"wanted":4096,"allPaused":false},"alerts":{"nodes":null,"health":null,"tasks":null,"conversions":`+c.conversion+`},"pendingImports":0,"reconciling":null,"pendingRequests":0,"delayedRequests":0}`)
+		s.Expect(t, http.MethodGet, "/api/v1/counts", "", http.StatusOK, `{"activity":`+strconv.Itoa(c.activity)+`,"downloads":{"done":0,"wanted":4096,"allPaused":false},"alerts":{"nodes":null,"health":null,"tasks":null,"conversions":`+c.conversion+`},"pendingImports":0,"reconciling":null,"pendingRequests":0,"delayedRequests":0,"subtitleReports":{"waiting":0,"work":null}}`)
 	}
 }
 
@@ -284,7 +295,7 @@ func openHealth(t *testing.T, lib *storage.DB[storage.Library], roster *nodes.Se
 }
 
 func TestTheAlertsCarryHealthsWorstLevels(t *testing.T) {
-	lib := storagetest.Library(t, secret.Schema(), identity.Schema(), nodes.Schema(), role.LibrarySchema(), works.Schema(), roots.Schema(), downloadclients.Schema(), grabs.Schema(), indexers.Schema(), imports.Schema(), health.Schema(), reconciling.Schema(), conversions.Schema(), history.Schema(), notifications.Schema(), requests.Schema())
+	lib := storagetest.Library(t, secret.Schema(), identity.Schema(), nodes.Schema(), role.LibrarySchema(), works.Schema(), targets.Schema(), roots.Schema(), downloadclients.Schema(), grabs.Schema(), indexers.Schema(), files.Schema(), imports.Schema(), health.Schema(), reconciling.Schema(), conversions.Schema(), history.Schema(), notifications.Schema(), requests.Schema(), subtitles.Schema())
 	roster, err := nodes.Open(t.Context(), nodes.Config{Library: lib, Name: "home", Link: unlinked{}, Owners: nodestest.Unowned(), Log: slog.New(slog.DiscardHandler)})
 	if err != nil {
 		t.Fatal(err)
@@ -304,14 +315,14 @@ func TestTheAlertsCarryHealthsWorstLevels(t *testing.T) {
 		t.Fatal(err)
 	}
 	s := ownertest.Serve(t, lib, func(r *api.Router) {
-		shellapi.Routes(r, shell{grabs.New(grabs.Config{Library: lib}), roster, downloadclients.New(downloadclients.Config{Library: lib}), watch, imports.New(imports.Config{Library: lib, Transfers: transfers.New(transfers.ControllerConfig{Library: lib})}), reconciling.New(reconciling.Config{Library: lib}), conversions.New(conversions.Config{Library: lib, Moves: moves.FilesHooks{}}), requestsOn(t, lib)})
+		shellapi.Routes(r, shell{grabs.New(grabs.Config{Library: lib}), roster, downloadclients.New(downloadclients.Config{Library: lib}), watch, imports.New(imports.Config{Library: lib, Transfers: transfers.New(transfers.ControllerConfig{Library: lib})}), reconciling.New(reconciling.Config{Library: lib}), conversions.New(conversions.Config{Library: lib, Moves: moves.FilesHooks{}}), requestsOn(t, lib), subtitlesOn(t, lib)})
 	})
-	s.Expect(t, http.MethodGet, "/api/v1/counts", "", http.StatusOK, `{"activity":0,"downloads":{"done":0,"wanted":0,"allPaused":false},"alerts":{"nodes":null,"health":"warn","tasks":"warn","conversions":null},"pendingImports":0,"reconciling":null,"pendingRequests":0,"delayedRequests":0}`)
+	s.Expect(t, http.MethodGet, "/api/v1/counts", "", http.StatusOK, `{"activity":0,"downloads":{"done":0,"wanted":0,"allPaused":false},"alerts":{"nodes":null,"health":"warn","tasks":"warn","conversions":null},"pendingImports":0,"reconciling":null,"pendingRequests":0,"delayedRequests":0,"subtitleReports":{"waiting":0,"work":null}}`)
 }
 
 func TestPendingImportsCountsTheImportsWithAFileWaitingForTheAdmin(t *testing.T) {
 	ctx := t.Context()
-	lib := storagetest.Library(t, secret.Schema(), identity.Schema(), nodes.Schema(), role.LibrarySchema(), works.Schema(), targets.Schema(), roots.Schema(), downloadclients.Schema(), grabs.Schema(), indexers.Schema(), files.Schema(), conversions.Schema(), imports.Schema(), health.Schema(), reconciling.Schema(), history.Schema(), notifications.Schema(), requests.Schema())
+	lib := storagetest.Library(t, secret.Schema(), identity.Schema(), nodes.Schema(), role.LibrarySchema(), works.Schema(), targets.Schema(), roots.Schema(), downloadclients.Schema(), grabs.Schema(), indexers.Schema(), files.Schema(), conversions.Schema(), imports.Schema(), health.Schema(), reconciling.Schema(), history.Schema(), notifications.Schema(), requests.Schema(), subtitles.Schema())
 	roster, err := nodes.Open(ctx, nodes.Config{Library: lib, Name: "home", Link: unlinked{}, Owners: nodestest.Unowned(), Log: slog.New(slog.DiscardHandler)})
 	if err != nil {
 		t.Fatal(err)
@@ -346,7 +357,7 @@ func TestPendingImportsCountsTheImportsWithAFileWaitingForTheAdmin(t *testing.T)
 		t.Fatal(err)
 	}
 	s := ownertest.Serve(t, lib, func(r *api.Router) {
-		shellapi.Routes(r, shell{grabs.New(grabs.Config{Library: lib}), roster, downloadclients.New(downloadclients.Config{Library: lib}), openHealth(t, lib, roster), imports.New(imports.Config{Library: lib, Transfers: transfers.New(transfers.ControllerConfig{Library: lib})}), reconciling.New(reconciling.Config{Library: lib}), conversions.New(conversions.Config{Library: lib, Moves: moves.FilesHooks{}}), requestsOn(t, lib)})
+		shellapi.Routes(r, shell{grabs.New(grabs.Config{Library: lib}), roster, downloadclients.New(downloadclients.Config{Library: lib}), openHealth(t, lib, roster), imports.New(imports.Config{Library: lib, Transfers: transfers.New(transfers.ControllerConfig{Library: lib})}), reconciling.New(reconciling.Config{Library: lib}), conversions.New(conversions.Config{Library: lib, Moves: moves.FilesHooks{}}), requestsOn(t, lib), subtitlesOn(t, lib)})
 	})
-	s.Expect(t, http.MethodGet, "/api/v1/counts", "", http.StatusOK, `{"activity":0,"downloads":{"done":0,"wanted":0,"allPaused":false},"alerts":{"nodes":null,"health":null,"tasks":null,"conversions":null},"pendingImports":2,"reconciling":null,"pendingRequests":0,"delayedRequests":0}`)
+	s.Expect(t, http.MethodGet, "/api/v1/counts", "", http.StatusOK, `{"activity":0,"downloads":{"done":0,"wanted":0,"allPaused":false},"alerts":{"nodes":null,"health":null,"tasks":null,"conversions":null},"pendingImports":2,"reconciling":null,"pendingRequests":0,"delayedRequests":0,"subtitleReports":{"waiting":0,"work":null}}`)
 }

@@ -16361,6 +16361,16 @@ export const ShellBanner = zod.object({
 export type ShellBanner = zod.input<typeof ShellBanner>;
 export type ShellBannerOutput = zod.output<typeof ShellBanner>;
 
+export const shellSubtitleReportsWaitingMin = 0;
+
+export const ShellSubtitleReports = zod.object({
+  waiting: zod.int().min(shellSubtitleReportsWaitingMin),
+  work: zod.uuid().nullable().describe("The Work when exactly one report waits; null otherwise"),
+});
+
+export type ShellSubtitleReports = zod.input<typeof ShellSubtitleReports>;
+export type ShellSubtitleReportsOutput = zod.output<typeof ShellSubtitleReports>;
+
 export const shellCountsActivityMin = 0;
 
 export const shellCountsDelayedRequestsMin = 0;
@@ -16395,6 +16405,9 @@ export const ShellCounts = zod.object({
     .describe(
       "What Reconciling after a restore waits on, for the shell's line; null outside it. reconciling.changed keeps it current",
     ),
+  subtitleReports: ShellSubtitleReports.describe(
+    "The open subtitle reports in Needs you; subtitles.reports-changed keeps it current",
+  ),
 });
 
 export type ShellCounts = zod.input<typeof ShellCounts>;
@@ -16542,6 +16555,12 @@ export const SubtitlesTried = zod.object({
     "wrong_episode",
     "too_large",
   ]),
+  reporter: zod
+    .string()
+    .nullable()
+    .describe(
+      "The Member whose subtitle report marked it bad; null for a search's try or an Admin's mark",
+    ),
 });
 
 export type SubtitlesTried = zod.input<typeof SubtitlesTried>;
@@ -16586,6 +16605,21 @@ export const SubtitlesChanged = zod.object({
 export type SubtitlesChanged = zod.input<typeof SubtitlesChanged>;
 export type SubtitlesChangedOutput = zod.output<typeof SubtitlesChanged>;
 
+export const subtitlesCloseSubtitleReportBodyNoteMax = 200;
+
+export const SubtitlesCloseSubtitleReportBody = zod.object({
+  note: zod
+    .string()
+    .max(subtitlesCloseSubtitleReportBodyNoteMax)
+    .exactOptional()
+    .describe("What the report's Members read with the news it closed"),
+});
+
+export type SubtitlesCloseSubtitleReportBody = zod.input<typeof SubtitlesCloseSubtitleReportBody>;
+export type SubtitlesCloseSubtitleReportBodyOutput = zod.output<
+  typeof SubtitlesCloseSubtitleReportBody
+>;
+
 export const subtitlesExtraSizeMin = 0;
 
 export const SubtitlesExtra = zod.object({
@@ -16625,6 +16659,23 @@ export const SubtitlesLastSearch = zod.object({
 
 export type SubtitlesLastSearch = zod.input<typeof SubtitlesLastSearch>;
 export type SubtitlesLastSearchOutput = zod.output<typeof SubtitlesLastSearch>;
+
+export const SubtitlesWantReport = zod.object({
+  id: zod.uuid(),
+  reason: zod
+    .union([
+      zod.literal("reported_again"),
+      zod.literal("has_subtitle"),
+      zod.literal("not_wanted"),
+      zod.literal(null),
+    ])
+    .nullable()
+    .describe("Why a stuck file waits for you, when its subtitle's state can't tell it"),
+  state: zod.enum(["searching", "fixed", "stuck"]).describe("Where this file of the report stands"),
+});
+
+export type SubtitlesWantReport = zod.input<typeof SubtitlesWantReport>;
+export type SubtitlesWantReportOutput = zod.output<typeof SubtitlesWantReport>;
 
 export const subtitlesFitMatchMin = 0;
 export const subtitlesFitMatchMax = 100;
@@ -16739,6 +16790,9 @@ export const SubtitlesWantView = zod.object({
   last: zod
     .union([SubtitlesLastSearch, zod.null()])
     .describe("What its last search found; null until one ran"),
+  report: zod
+    .union([SubtitlesWantReport, zod.null()])
+    .describe("The open subtitle report holding it on this file; null when none does"),
   state: SubtitlesWantState,
   want: zod.string().describe("The want in the path's form: en, pt-BR, en-forced"),
   wanted: TargetsWantedLanguage,
@@ -16808,6 +16862,49 @@ export const SubtitlesLead = zod.object({
 
 export type SubtitlesLead = zod.input<typeof SubtitlesLead>;
 export type SubtitlesLeadOutput = zod.output<typeof SubtitlesLead>;
+
+export const SubtitlesMemberSubtitleLanguage = zod.object({
+  forced: zod.boolean(),
+  language: zod.string().describe("Its language code, such as en or pt-BR"),
+  reported: zod.boolean().describe("You are on an open report of it"),
+});
+
+export type SubtitlesMemberSubtitleLanguage = zod.input<typeof SubtitlesMemberSubtitleLanguage>;
+export type SubtitlesMemberSubtitleLanguageOutput = zod.output<
+  typeof SubtitlesMemberSubtitleLanguage
+>;
+
+export const SubtitlesMemberSubtitleItem = zod.object({
+  key: zod.string(),
+  languages: zod
+    .array(SubtitlesMemberSubtitleLanguage)
+    .describe("The languages a file of it wants, in Profile order"),
+});
+
+export type SubtitlesMemberSubtitleItem = zod.input<typeof SubtitlesMemberSubtitleItem>;
+export type SubtitlesMemberSubtitleItemOutput = zod.output<typeof SubtitlesMemberSubtitleItem>;
+
+export const SubtitlesMemberSubtitles = zod.object({
+  items: zod.array(SubtitlesMemberSubtitleItem).describe("Its Playable Items"),
+  left: zod.int().nullable().describe("Your subtitle reports left today; null for an Admin"),
+  off: zod.boolean().describe("Subtitle reports are off"),
+  resets: zod.iso
+    .datetime({ offset: true })
+    .nullable()
+    .describe("When your count of today's reports starts again; null for an Admin"),
+});
+
+export type SubtitlesMemberSubtitles = zod.input<typeof SubtitlesMemberSubtitles>;
+export type SubtitlesMemberSubtitlesOutput = zod.output<typeof SubtitlesMemberSubtitles>;
+
+export const SubtitlesMyReportsChanged = zod.object({
+  contentType: zod.string(),
+  itemKey: zod.string(),
+  workKey: zod.string(),
+});
+
+export type SubtitlesMyReportsChanged = zod.input<typeof SubtitlesMyReportsChanged>;
+export type SubtitlesMyReportsChangedOutput = zod.output<typeof SubtitlesMyReportsChanged>;
 
 export const SubtitlesNodeSettings = zod.object({
   settings: zod.array(SettingField).describe("How many audio scans the Node runs at once"),
@@ -16914,12 +17011,89 @@ export const SubtitlesProvidersChanged = zod.object({});
 export type SubtitlesProvidersChanged = zod.input<typeof SubtitlesProvidersChanged>;
 export type SubtitlesProvidersChangedOutput = zod.output<typeof SubtitlesProvidersChanged>;
 
+export const SubtitlesReportsChanged = zod.object({
+  workIds: zod.array(zod.string()),
+});
+
+export type SubtitlesReportsChanged = zod.input<typeof SubtitlesReportsChanged>;
+export type SubtitlesReportsChangedOutput = zod.output<typeof SubtitlesReportsChanged>;
+
 export const SubtitlesStarted = zod.object({
   searchId: zod.uuid(),
 });
 
 export type SubtitlesStarted = zod.input<typeof SubtitlesStarted>;
 export type SubtitlesStartedOutput = zod.output<typeof SubtitlesStarted>;
+
+export const SubtitlesSubtitleReporter = zod.object({
+  at: zod.iso.datetime({ offset: true }),
+  name: zod.string().nullable().describe("Null when the Account is gone"),
+  note: zod.string().nullable(),
+  opened: zod.boolean().describe("This Account opened the report; the others joined it"),
+  problem: zod.enum(["out_of_sync", "wrong_language", "wrong_item", "bad_text", "missing"]),
+});
+
+export type SubtitlesSubtitleReporter = zod.input<typeof SubtitlesSubtitleReporter>;
+export type SubtitlesSubtitleReporterOutput = zod.output<typeof SubtitlesSubtitleReporter>;
+
+export const SubtitlesSubtitleReport = zod.object({
+  code: zod.string().describe("The Item's code, such as S02E03; empty for a movie"),
+  files: zod.int().min(1).describe("The files the report holds"),
+  forced: zod.boolean(),
+  id: zod.uuid(),
+  itemKey: zod.string(),
+  language: zod.string(),
+  reason: zod
+    .union([
+      zod.literal("reported_again"),
+      zod.literal("has_subtitle"),
+      zod.literal("not_wanted"),
+      zod.literal(null),
+    ])
+    .nullable()
+    .describe("Why the stuck file waits for you, when its subtitle's state can't tell it"),
+  replacedAfterSeconds: zod
+    .int()
+    .nullable()
+    .describe(
+      "How long after SlipStream replaced the subtitles the report came, for reported_again",
+    ),
+  reporters: zod.array(SubtitlesSubtitleReporter).describe("In the order they filed"),
+  servers: zod
+    .array(zod.string())
+    .describe("The Media Servers covering a has_subtitle file's root"),
+  stage: zod.enum(["searching", "needs_you"]),
+  stuckFile: zod.uuid().nullable().describe("The first file that waits for you"),
+});
+
+export type SubtitlesSubtitleReport = zod.input<typeof SubtitlesSubtitleReport>;
+export type SubtitlesSubtitleReportOutput = zod.output<typeof SubtitlesSubtitleReport>;
+
+export const subtitlesSubtitleReportBodyContentTypeMax = 64;
+
+export const subtitlesSubtitleReportBodyItemKeyMax = 200;
+
+export const subtitlesSubtitleReportBodyLanguageMax = 64;
+
+export const subtitlesSubtitleReportBodyNoteMax = 200;
+
+export const subtitlesSubtitleReportBodyWorkKeyMax = 200;
+
+export const SubtitlesSubtitleReportBody = zod.object({
+  contentType: zod.string().max(subtitlesSubtitleReportBodyContentTypeMax),
+  forced: zod.boolean(),
+  itemKey: zod.string().max(subtitlesSubtitleReportBodyItemKeyMax),
+  language: zod
+    .string()
+    .max(subtitlesSubtitleReportBodyLanguageMax)
+    .describe("Its language code, such as en or pt-BR"),
+  note: zod.string().max(subtitlesSubtitleReportBodyNoteMax).exactOptional(),
+  problem: zod.enum(["out_of_sync", "wrong_language", "wrong_item", "bad_text", "missing"]),
+  workKey: zod.string().max(subtitlesSubtitleReportBodyWorkKeyMax),
+});
+
+export type SubtitlesSubtitleReportBody = zod.input<typeof SubtitlesSubtitleReportBody>;
+export type SubtitlesSubtitleReportBodyOutput = zod.output<typeof SubtitlesSubtitleReportBody>;
 
 export const SubtitlesSubtitleSettings = zod.object({
   lead: SubtitlesLead,
@@ -16959,6 +17133,7 @@ export type SubtitlesValuesBodyOutput = zod.output<typeof SubtitlesValuesBody>;
 
 export const SubtitlesWorkSubtitles = zod.object({
   files: zod.array(SubtitlesFileSubtitles),
+  reports: zod.array(SubtitlesSubtitleReport).describe("The Work's open subtitle reports"),
 });
 
 export type SubtitlesWorkSubtitles = zod.input<typeof SubtitlesWorkSubtitles>;
@@ -20650,6 +20825,7 @@ export const WorksLibraryRow = zod.object({
     .describe(
       "The most urgent status among its monitored Items, in the order failed, missing, downloading, upgradable, unreleased, met; null while none of them has a Target",
     ),
+  subtitleReport: zod.boolean().describe("An open subtitle report on the Work is in Needs you"),
   subtitles: zod
     .union([zod.literal("missing"), zod.literal("none_passed"), zod.literal(null)])
     .nullable()
@@ -21547,6 +21723,18 @@ export const LiveEventSubtitlesChanged = zod.object({
 export type LiveEventSubtitlesChanged = zod.input<typeof LiveEventSubtitlesChanged>;
 export type LiveEventSubtitlesChangedOutput = zod.output<typeof LiveEventSubtitlesChanged>;
 
+export const LiveEventSubtitlesMyReportsChanged = zod.object({
+  event: zod.enum(["subtitles.my-reports-changed"]),
+  data: SubtitlesMyReportsChanged,
+});
+
+export type LiveEventSubtitlesMyReportsChanged = zod.input<
+  typeof LiveEventSubtitlesMyReportsChanged
+>;
+export type LiveEventSubtitlesMyReportsChangedOutput = zod.output<
+  typeof LiveEventSubtitlesMyReportsChanged
+>;
+
 export const LiveEventSubtitlesProvidersChanged = zod.object({
   event: zod.enum(["subtitles.providers-changed"]),
   data: SubtitlesProvidersChanged,
@@ -21557,6 +21745,16 @@ export type LiveEventSubtitlesProvidersChanged = zod.input<
 >;
 export type LiveEventSubtitlesProvidersChangedOutput = zod.output<
   typeof LiveEventSubtitlesProvidersChanged
+>;
+
+export const LiveEventSubtitlesReportsChanged = zod.object({
+  event: zod.enum(["subtitles.reports-changed"]),
+  data: SubtitlesReportsChanged,
+});
+
+export type LiveEventSubtitlesReportsChanged = zod.input<typeof LiveEventSubtitlesReportsChanged>;
+export type LiveEventSubtitlesReportsChangedOutput = zod.output<
+  typeof LiveEventSubtitlesReportsChanged
 >;
 
 export const LiveEventTargetsChanged = zod.object({
@@ -21742,7 +21940,9 @@ export const LiveEvent = zod.discriminatedUnion("event", [
   LiveEventRootsChanged,
   LiveEventSubtitlesAttempt,
   LiveEventSubtitlesChanged,
+  LiveEventSubtitlesMyReportsChanged,
   LiveEventSubtitlesProvidersChanged,
+  LiveEventSubtitlesReportsChanged,
   LiveEventTargetsChanged,
   LiveEventTasksChanged,
   LiveEventTasksProgress,

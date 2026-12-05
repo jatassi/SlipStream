@@ -27,6 +27,7 @@ import {
   getListMyRequestsMockHandler,
 } from "../api/gen/query/requests/requests.msw";
 import {
+  getGetMemberSubtitlesMockHandler,
   getGetWorkSubtitlesMockHandler,
   getListSubtitleProvidersMockHandler,
 } from "../api/gen/query/subtitles/subtitles.msw";
@@ -112,6 +113,7 @@ const nothingMoving = getGetCountsMockHandler({
   pendingImports: 0,
   pendingRequests: 0,
   delayedRequests: 0,
+  subtitleReports: { waiting: 0, work: null },
   reconciling: null,
 });
 const signedInAsAda = getGetSessionMockHandler({
@@ -172,7 +174,7 @@ const nothingOfMine = [
 const theQualities = getListQualitiesMockHandler(qualityList);
 // A Work no file of which wants a subtitle, and no Subtitle Provider.
 const noSubtitles = [
-  getGetWorkSubtitlesMockHandler({ files: [] }),
+  getGetWorkSubtitlesMockHandler({ files: [], reports: [] }),
   getListSubtitleProvidersMockHandler({ providers: [] }),
 ];
 
@@ -207,7 +209,8 @@ const nothingFromTrash = http.get("*/api/v1/trash-guides/tracking", () =>
   HttpResponse.json({ tracking: [] }),
 );
 
-// A portal with Requests open, no requestable type, no Requests of the caller's and nothing ready to watch.
+// A portal with Requests open, no requestable type, no Requests of the caller's, nothing ready to
+// watch and no subtitles to report.
 const quietPortal = [
   getGetMyRequestsStatusMockHandler({
     autoApprove: false,
@@ -220,6 +223,7 @@ const quietPortal = [
     rows: [],
   }),
   getListMemberLibraryMockHandler({ rows: [] }),
+  getGetMemberSubtitlesMockHandler({ items: [], left: null, resets: null, off: false }),
 ];
 
 // A Work page with no History entries.
