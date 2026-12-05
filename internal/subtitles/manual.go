@@ -28,7 +28,11 @@ import (
 
 // WorkView is every library file of one Work and what each want of it
 // reads as, from one snapshot.
-type WorkView struct{ Files []FileView }
+type WorkView struct {
+	Files []FileView
+	// Reports is the Work's open subtitle reports.
+	Reports []ReportView
+}
 
 // FileView is one library file's subtitles. Season and Episodes are set
 // for an episode file with Aired numbers.
@@ -42,11 +46,13 @@ type FileView struct {
 	Companions []Extra
 }
 
-// WantView is one want in Profile order, its State and its last search.
+// WantView is one want in Profile order, its State, its last search and
+// the open report holding it, nil when none.
 type WantView struct {
 	Wanted targets.WantedLanguage
 	State  State
 	Last   *LastSearch
+	Report *WantReport
 }
 
 // LastSearch is what the want's last search found.
@@ -207,18 +213,26 @@ const (
 	MarkNonePassed
 )
 
-// LibraryRows is the mark of every Work with an unmet want, in r.
-func (s *Subtitles) LibraryRows(ctx context.Context, r storage.Reader[storage.Library]) (map[works.WorkID]LibraryMark, error) {
+// LibraryRow is how a Work's subtitles read in the Library list.
+type LibraryRow struct {
+	Mark LibraryMark
+	// Reported is whether an open report on the Work is in Needs you.
+	Reported bool
+}
+
+// LibraryRows is the row of every Work with an unmet want, in r.
+func (s *Subtitles) LibraryRows(ctx context.Context, r storage.Reader[storage.Library]) (map[works.WorkID]LibraryRow, error) {
 	rows, err := db.New(r).ListLibraryMarks(ctx)
 	if err != nil {
 		return nil, err
 	}
-	out := make(map[works.WorkID]LibraryMark, len(rows))
+	out := make(map[works.WorkID]LibraryRow, len(rows))
 	for _, row := range rows {
-		out[row.WorkID] = MarkMissing
+		m := MarkMissing
 		if row.NonePassed != 0 {
-			out[row.WorkID] = MarkNonePassed
+			m = MarkNonePassed
 		}
+		out[row.WorkID] = LibraryRow{Mark: m}
 	}
 	return out, nil
 }
@@ -255,7 +269,11 @@ func (s *Subtitles) IgnoreTrack(ctx context.Context, _ identity.Admin, f files.I
 		if err != nil {
 			return err
 		}
-		return s.reconcileIn(ctx, tx, []files.ID{f})
+		rw := s.reportsIn(ctx, tx)
+		if err := s.reconcileIn(ctx, tx, rw, []files.ID{f}); err != nil {
+			return err
+		}
+		return rw.done(ctx)
 	})
 	if err != nil {
 		return err
@@ -305,6 +323,9 @@ type Tried struct {
 	Outcome TriedOutcome
 	Match   int
 	At      time.Time
+	// Reporter names the Member whose report marked it bad, "" for a
+	// search's try or an Admin's mark.
+	Reporter string
 }
 
 // TriedOutcome is how a try ended, a subtitles_tried outcome.
@@ -872,7 +893,7 @@ func (s *Subtitles) MarkBadNow(ctx context.Context, by identity.Admin, k WantKey
 		if work, err = s.workOf(ctx, tx, k.File); err != nil {
 			return err
 		}
-		return s.MarkBad(ctx, tx, []files.ID{k.File}, k.Want, actorOf(by))
+		return s.MarkBad(ctx, tx, []files.ID{k.File}, k.Want, AdminMarker(actorOf(by)))
 	})
 	if err != nil {
 		return err

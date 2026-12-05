@@ -243,7 +243,6 @@ func (w *World) config() subtitles.Config {
 		FetchCap:     w.fetchCap,
 
 		Tasks:            w.Cadences,
-		GapCap:           subtitles.NoGapCap,
 		Roster:           roster{w},
 		Reconciling:      w.reconciling,
 		Gate:             jobs.Gate{Reconciling: w.reconciling, Updating: jobstest.Hold()},

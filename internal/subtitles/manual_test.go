@@ -17,9 +17,9 @@ import (
 	"github.com/jatassi/slipstream/internal/works"
 )
 
-func marks(t *testing.T, w *subtitlestest.World) map[works.WorkID]subtitles.LibraryMark {
+func marks(t *testing.T, w *subtitlestest.World) map[works.WorkID]subtitles.LibraryRow {
 	t.Helper()
-	var out map[works.WorkID]subtitles.LibraryMark
+	var out map[works.WorkID]subtitles.LibraryRow
 	err := w.Lib.Read(t.Context(), func(ctx context.Context, r storage.Reader[storage.Library]) error {
 		var err error
 		out, err = w.Subs.LibraryRows(ctx, r)
@@ -45,7 +45,7 @@ func TestTheLibraryMarksOnlyWorksWithAnUnmetWant(t *testing.T) {
 		w.Place(met, "Met/Met.mkv", withEnglish)
 		exec(t, w, `UPDATE subtitles_want SET last_result = 'none_passed' WHERE file_id = ?`, failedFile)
 		got := marks(t, w)
-		want := map[works.WorkID]subtitles.LibraryMark{missing.ID: subtitles.MarkMissing, failed.ID: subtitles.MarkNonePassed}
+		want := map[works.WorkID]subtitles.LibraryRow{missing.ID: {Mark: subtitles.MarkMissing}, failed.ID: {Mark: subtitles.MarkNonePassed}}
 		if len(got) != len(want) || got[missing.ID] != want[missing.ID] || got[failed.ID] != want[failed.ID] {
 			t.Fatalf("the Library marks are %v, want %v", got, want)
 		}

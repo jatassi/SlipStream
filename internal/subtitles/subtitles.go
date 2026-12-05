@@ -37,10 +37,11 @@ func Schema() storage.Schema[storage.Library] {
 	return storage.NewSchema[storage.Library]("subtitles", schemaFiles)
 }
 
-// Files is the library files as wants read them.
+// Files is the library files as wants and reports read them.
 type Files interface {
 	Subjects(ctx context.Context, r storage.Reader[storage.Library], after files.ID, n int, among works.Among[works.WorkID]) ([]files.Subject, error)
 	SubjectsOf(ctx context.Context, r storage.Reader[storage.Library], ids []files.ID) ([]files.Subject, error)
+	Readiness(ctx context.Context, r storage.Reader[storage.Library], ws works.Among[works.WorkID]) (map[works.WorkID]files.WorkReadiness, error)
 }
 
 // Targets is each Profile's Wanted Languages.
@@ -77,13 +78,15 @@ type Config struct {
 	MediaServers MediaServers
 	// Works names a Work in History's rows.
 	Works entry.Describer
+	// Requestable is the Content Types a Member may request, and so report
+	// subtitles of.
+	Requestable []works.TypeID
+	// Zone is where a Member's day of subtitle reports starts and ends.
+	Zone func() *time.Location
 	// FetchCap bounds a subtitle's bytes in a holder's answer.
 	FetchCap int
 	Tasks    Cadences
 	Roster   Roster
-	// GapCap is the longest gap a want may wait, read in the attempt's
-	// snapshot. S47 (Subtitle reports) caps an open report's want.
-	GapCap func(ctx context.Context, r storage.Reader[storage.Library], k WantKey) (time.Duration, bool)
 	// Reconciling is whether a restored Controller is Reconciling (ADR
 	// 0019), read in the caller's snapshot. Nothing writes, carries or
 	// removes a Sidecar while it is.
@@ -98,10 +101,14 @@ type Config struct {
 	// Attempt publishes subtitles.attempt at each step of a pick or an
 	// upload.
 	Attempt Publisher[Attempted]
-	Timings Timings
-	Clock   func() time.Time
-	Rand    *rand.Rand
-	Log     *slog.Logger
+	// Reports and MyReports publish subtitles.reports-changed and
+	// subtitles.my-reports-changed.
+	Reports   Publisher[ReportsChanged]
+	MyReports AccountPublisher[MyReportsChanged]
+	Timings   Timings
+	Clock     func() time.Time
+	Rand      *rand.Rand
+	Log       *slog.Logger
 }
 
 // MediaServers is the Media Servers' Sidecar changes.

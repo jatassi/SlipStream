@@ -9,6 +9,7 @@ import (
 
 	"github.com/jatassi/slipstream/internal/files"
 	"github.com/jatassi/slipstream/internal/history/entry"
+	"github.com/jatassi/slipstream/internal/identity"
 	"github.com/jatassi/slipstream/internal/mediaservers"
 	"github.com/jatassi/slipstream/internal/storage"
 	"github.com/jatassi/slipstream/internal/storing"
@@ -61,12 +62,33 @@ func (s *Subtitles) SearchNow(ctx context.Context, tx *storage.Tx[storage.Librar
 	return nil
 }
 
+// Marker is who marks a subtitle bad: an Admin, or a Member's report. The
+// rank, History's actor and Tried before's reporter all derive from it.
+type Marker struct {
+	actor    entry.Actor
+	reporter *identity.AccountID
+}
+
+func AdminMarker(a entry.Actor) Marker { return Marker{actor: a} }
+
+//nolint:unused // RF marks bad from filing in S47 (Subtitle reports) wave 1
+func reportMarker(account identity.AccountID, name string) Marker {
+	return Marker{actor: entry.Actor{Report: name}, reporter: &account}
+}
+
+func (m Marker) priority() Priority {
+	if m.reporter != nil {
+		return ByReport
+	}
+	return ByAdmin
+}
+
 // MarkBad removes, in tx, each file's Sidecar of w by its bytes, records
 // it as marked_bad in Tried before so no search takes it again, and
-// searches for another at the Admin's rank. A found or uploaded
-// Sidecar's bytes go too.
-func (s *Subtitles) MarkBad(ctx context.Context, tx *storage.Tx[storage.Library], fs []files.ID, w Want, by entry.Actor) error {
-	q, now := db.New(tx), s.cfg.Clock()
+// searches for another at m's rank. A found or uploaded Sidecar's bytes
+// go too.
+func (s *Subtitles) MarkBad(ctx context.Context, tx *storage.Tx[storage.Library], fs []files.ID, w Want, m Marker) error {
+	q, now, rw := db.New(tx), s.cfg.Clock(), s.reportsIn(ctx, tx)
 	subjects, err := s.cfg.Files.SubjectsOf(ctx, tx, fs)
 	if err != nil {
 		return err
@@ -84,19 +106,22 @@ func (s *Subtitles) MarkBad(ctx context.Context, tx *storage.Tx[storage.Library]
 		if sc == nil {
 			return fmt.Errorf("file %s: %w", f, ErrNoSubtitle)
 		}
-		if err := s.markBad(ctx, tx, q, sub, *sc, now, by); err != nil {
+		if err := s.markBad(ctx, tx, rw, q, sub, *sc, now, m); err != nil {
 			return err
 		}
 	}
-	return s.SearchNow(ctx, tx, fs, w, ByAdmin)
+	if err := s.SearchNow(ctx, tx, fs, w, m.priority()); err != nil {
+		return err
+	}
+	return rw.done(ctx)
 }
 
-func (s *Subtitles) markBad(ctx context.Context, tx *storage.Tx[storage.Library], q *db.Queries, sub files.Subject, sc Sidecar, now time.Time, by entry.Actor) error {
+func (s *Subtitles) markBad(ctx context.Context, tx *storage.Tx[storage.Library], rw *reportTx, q *db.Queries, sub files.Subject, sc Sidecar, now time.Time, m Marker) error {
 	at := sc.at(sub.Path.String())
 	if err := s.keeper.removal(ctx, q, sub.ID, sub.Root, at, sc.SHA256, "marked_bad"); err != nil {
 		return err
 	}
-	if err := dropSidecar(ctx, q, sc, storage.FromTime(now)); err != nil {
+	if err := dropSidecar(ctx, q, rw, sc, storage.FromTime(now)); err != nil {
 		return err
 	}
 	if err := putTry(ctx, q, WantKey{File: sub.ID, Want: sc.want()}, markedBad(sc), now); err != nil {
@@ -113,7 +138,7 @@ func (s *Subtitles) markBad(ctx context.Context, tx *storage.Tx[storage.Library]
 	if err != nil {
 		return err
 	}
-	if err := markedBadRow.Record(ctx, tx, s.cfg.History, MarkedBadFacts{Work: work, File: sub.Path.String(), Subtitle: s.factOf(sc), By: by}); err != nil {
+	if err := markedBadRow.Record(ctx, tx, s.cfg.History, MarkedBadFacts{Work: work, File: sub.Path.String(), Subtitle: s.factOf(sc), By: m.actor}); err != nil {
 		return err
 	}
 	s.keeper.soon(sub.ID)
@@ -143,10 +168,4 @@ func subjectOf(subjects []files.Subject, f files.ID) (files.Subject, bool) {
 		}
 	}
 	return files.Subject{}, false
-}
-
-// NoGapCap is Config.GapCap until S47 (Subtitle reports) caps a want's
-// gap.
-func NoGapCap(context.Context, storage.Reader[storage.Library], WantKey) (time.Duration, bool) {
-	return 0, false
 }

@@ -16,6 +16,7 @@ import (
 	"github.com/jatassi/slipstream/internal/nodes"
 	"github.com/jatassi/slipstream/internal/reconciling"
 	"github.com/jatassi/slipstream/internal/requests"
+	"github.com/jatassi/slipstream/internal/subtitles"
 )
 
 // Shell is what the counts read on a Controller. Each is false on any
@@ -29,6 +30,7 @@ type Shell interface {
 	Reconciling() (*reconciling.Service, bool)
 	Conversions() (*conversions.Conversions, bool)
 	Requests() (*requests.Requests, bool)
+	Subtitles() (*subtitles.Subtitles, bool)
 }
 
 type counts struct {

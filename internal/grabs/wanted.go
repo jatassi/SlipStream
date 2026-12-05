@@ -321,7 +321,7 @@ func (gr *Grabs) rangesOf(ctx context.Context, r storage.Reader[file], w works.S
 	}
 	open := false
 	for _, it := range tree.Items {
-		code := cmp.Or(itemCode(d, it), strconv.Itoa(it.Position))
+		code := cmp.Or(works.CodeOf(d, it), strconv.Itoa(it.Position))
 		switch {
 		case !lists[it.ID]:
 			open = false

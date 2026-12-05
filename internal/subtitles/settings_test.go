@@ -40,6 +40,33 @@ func values(t *testing.T, p setting.Panel) map[string]string {
 	return out
 }
 
+// zeroWords is the words the field at key shows for 0.
+func zeroWords(t *testing.T, p setting.Panel, key string) string {
+	t.Helper()
+	fields, err := p.Fields(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, f := range fields {
+		b, err := json.Marshal(f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var v struct {
+			Key  string `json:"key"`
+			Zero string `json:"zero"`
+		}
+		if err := json.Unmarshal(b, &v); err != nil {
+			t.Fatal(err)
+		}
+		if v.Key == key {
+			return v.Zero
+		}
+	}
+	t.Fatalf("no field %s", key)
+	return ""
+}
+
 func TestTheSettingsRoundTripAndResetToTheirDefaults(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		w := world(t, nil)
@@ -48,20 +75,24 @@ func TestTheSettingsRoundTripAndResetToTheirDefaults(t *testing.T) {
 		if got["subtitles.sync.match"] != "30" || timing.DefaultMatchPercent != 30 || got["subtitles.sync.framerates"] != `"standard"` || got["subtitles.searchOn"] != "true" {
 			t.Fatalf("the defaults read %v", got)
 		}
-		if _, shown := got["subtitles.reportGap"]; shown {
-			t.Fatal("the report gap shows before S47 (Subtitle reports) supplies reports")
+		if got["subtitles.reportsPerDay"] != "5" || got["subtitles.reportAgain"] != "604800" || got["subtitles.reportGap"] != "86400" {
+			t.Fatalf("the report settings' defaults read %v", got)
 		}
 		patch := setting.Patch{
 			"subtitles.searchOn": json.RawMessage(`false`), "subtitles.sync.match": json.RawMessage(`55`),
 			"subtitles.sync.framerates": json.RawMessage(`"range"`), "subtitles.longestGap": json.RawMessage(`172800`),
-			"subtitles.reportGap": json.RawMessage(`7200`),
+			"subtitles.reportGap": json.RawMessage(`7200`), "subtitles.reportsPerDay": json.RawMessage(`0`), "subtitles.reportAgain": json.RawMessage(`172800`),
 		}
 		if err := p.Apply(t.Context(), patch); err != nil {
 			t.Fatal(err)
 		}
 		got = values(t, p)
-		if got["subtitles.searchOn"] != "false" || got["subtitles.sync.match"] != "55" || got["subtitles.sync.framerates"] != `"range"` || got["subtitles.longestGap"] != "172800" {
+		if got["subtitles.searchOn"] != "false" || got["subtitles.sync.match"] != "55" || got["subtitles.sync.framerates"] != `"range"` || got["subtitles.longestGap"] != "172800" ||
+			got["subtitles.reportGap"] != "7200" || got["subtitles.reportsPerDay"] != "0" || got["subtitles.reportAgain"] != "172800" {
 			t.Fatalf("after the patch the settings read %v", got)
+		}
+		if zero := zeroWords(t, p, "subtitles.reportsPerDay"); zero != "None" {
+			t.Fatalf("no reports a day reads %q, want None", zero)
 		}
 		if err := p.Apply(t.Context(), setting.Patch{"subtitles.sync.match": json.RawMessage(`null`)}); err != nil {
 			t.Fatal(err)
@@ -92,8 +123,10 @@ func TestTheSettingsRefuseAGapUnderTheIntervalAndValuesOutOfRange(t *testing.T) 
 		if got, want := long.Words(), "Use 7 days or shorter. A subtitle that keeps coming up empty is searched for at least every 7 days."; got != want {
 			t.Fatalf("the cadence key's words = %q, want %q", got, want)
 		}
-		if err := p.Apply(t.Context(), setting.Patch{"subtitles.sync.match": json.RawMessage(`5`)}); !errors.As(err, &r) {
-			t.Fatalf("a 5%% match = %v, want a range refusal", err)
+		for key, v := range map[string]string{"subtitles.sync.match": "5", "subtitles.reportsPerDay": "51", "subtitles.reportAgain": "3600", "subtitles.reportGap": "60"} {
+			if err := p.Apply(t.Context(), setting.Patch{key: json.RawMessage(v)}); !errors.As(err, &r) {
+				t.Fatalf("%s at %s = %v, want a range refusal", key, v, err)
+			}
 		}
 		if err := p.Apply(t.Context(), setting.Patch{subtitles.Every.Key: json.RawMessage(`43200`)}); err != nil {
 			t.Fatal(err)

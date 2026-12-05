@@ -97,7 +97,7 @@ func rowOf(m artwork.Minter, row library.Row) libraryRow {
 	if rt := w.Rating; rt != nil {
 		out.Rating = api.Some(rowRating{Source: string(rt.Source), Value: rt.Value, Scale: works.RatingSources[rt.Source].Scale})
 	}
-	if m, ok := subtitleMarks[row.Subtitles]; ok {
+	if m, ok := subtitleMarks[row.Subtitles.Mark]; ok {
 		out.Subtitles = new(m)
 	}
 	if r.Reason != 0 {

@@ -49,7 +49,6 @@ type attempt struct {
 	gate      timing.Gate
 	providers []Provider
 	interval  time.Duration
-	capped    time.Duration
 	subject   subtitling.Subject
 	noAired   bool
 
@@ -136,9 +135,6 @@ func (a *attempt) read(ctx context.Context, r storage.Reader[storage.Library]) e
 		return err
 	}
 	a.interval = Every.Value(every)
-	if c, ok := s.cfg.GapCap(ctx, r, k); ok {
-		a.capped = c
-	}
 	a.subject, err = s.cfg.Types[a.sub.Type].SubtitleSubject(ctx, r, a.sub.Work, a.sub.Items)
 	a.noAired = errors.Is(err, ErrNoAiredNumber)
 	if a.noAired {
@@ -439,7 +435,7 @@ func (e *ending) matched(m *int64) {
 // subtitle matched the timing.
 func (a *attempt) settle(ctx context.Context, e ending) error {
 	now := a.s.cfg.Clock()
-	gap := pacing.Gap(time.Duration(a.row.GapSeconds)*time.Second, a.interval, LongestGap.Value(a.settings.LongestGapSeconds), e.pace, false, a.capped)
+	gap := pacing.Gap(time.Duration(a.row.GapSeconds)*time.Second, a.interval, LongestGap.Value(a.settings.LongestGapSeconds), e.pace, false, 0)
 	var due storage.Time
 	switch {
 	case !e.until.IsZero():
@@ -448,11 +444,14 @@ func (a *attempt) settle(ctx context.Context, e ending) error {
 		due = storage.FromTime(now.Add(gap))
 	}
 	err := a.write(ctx, func(ctx context.Context, tx *storage.Tx[storage.Library], q *db.Queries) error {
-		k := a.key
+		k, rw := a.key, a.s.reportsIn(ctx, tx)
 		for _, t := range e.tries {
 			if err := putTry(ctx, q, k, t, now); err != nil {
 				return err
 			}
+		}
+		if _, err := rw.searched(ctx, k, a.id, a.stuck(e, now)); err != nil {
+			return err
 		}
 		n, err := q.Searched(ctx, db.SearchedParams{
 			Now: storage.FromTime(now), Found: new(int64(e.found)), BestMatch: e.best, Result: &e.result, GapSeconds: int64(gap / time.Second), DueAt: due,
@@ -464,13 +463,10 @@ func (a *attempt) settle(ctx context.Context, e ending) error {
 		if n == 0 {
 			return errStale
 		}
-		if !a.file.Fresh || e.pace == pacing.Unheard {
-			return nil
-		}
-		if err := q.ClearFresh(ctx, k.File); err != nil {
+		if err := a.firstSearch(ctx, tx, q, e); err != nil {
 			return err
 		}
-		return a.firstSearch(ctx, tx, e)
+		return rw.done(ctx)
 	})
 	if err != nil {
 		return err
@@ -479,7 +475,27 @@ func (a *attempt) settle(ctx context.Context, e ending) error {
 	return nil
 }
 
-func (a *attempt) firstSearch(ctx context.Context, tx *storage.Tx[storage.Library], e ending) error {
+// stuck is whether e leaves a report's file stuck: nothing found, none
+// passed, no provider, or a pause only refused keys hold.
+func (a *attempt) stuck(e ending, now time.Time) bool {
+	switch e.result {
+	case "nothing_found", "none_passed", "no_provider":
+		return true
+	case "paused":
+		return refusedOnly(a.providers, a.kind(), now)
+	}
+	return false
+}
+
+// firstSearch ends a fresh import's first search that heard a provider:
+// the file is fresh no more, and nothing found or none passed records.
+func (a *attempt) firstSearch(ctx context.Context, tx *storage.Tx[storage.Library], q *db.Queries, e ending) error {
+	if !a.file.Fresh || e.pace == pacing.Unheard {
+		return nil
+	}
+	if err := q.ClearFresh(ctx, a.key.File); err != nil {
+		return err
+	}
 	row := missingRow
 	switch e.result {
 	case "nothing_found":

@@ -35,6 +35,7 @@ import (
 	"github.com/jatassi/slipstream/internal/shellapi"
 	"github.com/jatassi/slipstream/internal/storage"
 	"github.com/jatassi/slipstream/internal/storage/storagetest"
+	"github.com/jatassi/slipstream/internal/subtitles"
 	"github.com/jatassi/slipstream/internal/targets"
 	"github.com/jatassi/slipstream/internal/transfers"
 	"github.com/jatassi/slipstream/internal/works"
@@ -81,6 +82,7 @@ func (s shell) Imports() (*imports.Imports, bool)                 { return s.im,
 func (s shell) Reconciling() (*reconciling.Service, bool)         { return s.rc, true }
 func (s shell) Conversions() (*conversions.Conversions, bool)     { return s.cv, true }
 func (s shell) Requests() (*requests.Requests, bool)              { return s.rq, true }
+func (shell) Subtitles() (*subtitles.Subtitles, bool)             { return nil, false }
 
 type unlinked struct{}
 

@@ -226,14 +226,18 @@ func putSidecar(ctx context.Context, q *db.Queries, s Sidecar, now storage.Time)
 	return setUnmet(ctx, q, s.File, s.want(), now)
 }
 
-// dropSidecar deletes s's row while it still holds s's bytes, and sets its
-// want's unmet flag. A row that changed or went is left alone.
-func dropSidecar(ctx context.Context, q *db.Queries, s Sidecar, now storage.Time) error {
+// dropSidecar deletes s's row while it still holds s's bytes, sets its
+// want's unmet flag and tells rw. A row that changed or went is left
+// alone.
+func dropSidecar(ctx context.Context, q *db.Queries, rw *reportTx, s Sidecar, now storage.Time) error {
 	gone, err := q.DeleteSidecar(ctx, db.DeleteSidecarParams{ID: s.ID, Sha256: s.SHA256[:]})
 	if err != nil || gone == 0 {
 		return err
 	}
-	return setUnmet(ctx, q, s.File, s.want(), now)
+	if err := setUnmet(ctx, q, s.File, s.want(), now); err != nil {
+		return err
+	}
+	return rw.unfixed(ctx, WantKey{File: s.File, Want: s.want()})
 }
 
 func setUnmet(ctx context.Context, q *db.Queries, f files.ID, w Want, now storage.Time) error {

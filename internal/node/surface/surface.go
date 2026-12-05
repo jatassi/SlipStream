@@ -152,6 +152,8 @@ var Events = []live.Event{
 	subtitles.ChangedEvent,
 	subtitles.ProvidersChangedEvent,
 	subtitles.AttemptEvent,
+	subtitles.ReportsChangedEvent,
+	subtitles.MyReportsChangedEvent,
 	reconciling.ChangedEvent,
 	jobs.ChangedEvent,
 	backups.ChangedEvent,
