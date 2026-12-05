@@ -475,8 +475,6 @@ export const getGetMyRequestsStatusResponseMock = (
   overrideResponse: Partial<Extract<RequestsMemberStatus, object>> = {},
 ): RequestsMemberStatus => ({
   autoApprove: faker.datatype.boolean(),
-  emailWhenReady: faker.datatype.boolean(),
-  mailSetUp: faker.datatype.boolean(),
   open: faker.datatype.boolean(),
   types: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
     contentType: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -1409,6 +1407,9 @@ export const getGetRequestSettingsResponseSettingSwitchFieldMock = (
     ...(faker.datatype.boolean()
       ? { defaultFrom: faker.string.alpha({ length: { min: 10, max: 20 } }) }
       : {}),
+    ...(faker.datatype.boolean()
+      ? { description: faker.string.alpha({ length: { min: 10, max: 20 } }) }
+      : {}),
     isDefault: faker.datatype.boolean(),
     key: faker.string.alpha({ length: { min: 10, max: 20 } }),
     kind: faker.helpers.arrayElement(["switch"] as const),
@@ -2047,6 +2048,9 @@ export const getUpdateRequestSettingsResponseSettingSwitchFieldMock = (
     default: faker.datatype.boolean(),
     ...(faker.datatype.boolean()
       ? { defaultFrom: faker.string.alpha({ length: { min: 10, max: 20 } }) }
+      : {}),
+    ...(faker.datatype.boolean()
+      ? { description: faker.string.alpha({ length: { min: 10, max: 20 } }) }
       : {}),
     isDefault: faker.datatype.boolean(),
     key: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -2808,25 +2812,6 @@ export const getMakeRequestMockHandler = (
   );
 };
 
-export const getSetMyRequestEmailsMockHandler = (
-  overrideResponse?:
-    | void
-    | ((info: Parameters<Parameters<typeof http.put>[1]>[0]) => Promise<void> | void),
-  options?: RequestHandlerOptions,
-) => {
-  return http.put(
-    "*/api/v1/account/requests/emails",
-    async (info: Parameters<Parameters<typeof http.put>[1]>[0]) => {
-      if (typeof overrideResponse === "function") {
-        await overrideResponse(info);
-      }
-
-      return new HttpResponse(null, { status: 204 });
-    },
-    options,
-  );
-};
-
 export const getSearchRequestableMockHandler = (
   overrideResponse?:
     | RequestsSearchResults
@@ -3285,7 +3270,6 @@ export const getRequestsMock = () => [
   getListMemberLibraryMockHandler(),
   getListMyRequestsMockHandler(),
   getMakeRequestMockHandler(),
-  getSetMyRequestEmailsMockHandler(),
   getSearchRequestableMockHandler(),
   getGetMyRequestsStatusMockHandler(),
   getCancelRequestMockHandler(),

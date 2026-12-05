@@ -14,11 +14,12 @@ import (
 	"github.com/jatassi/slipstream/internal/storage"
 )
 
-const coverLibrary = `-- name: CoverLibrary :exec
+const coverLibrary = `-- name: CoverLibrary :many
 UPDATE mediaservers_change
 SET state = 'sent', sent_at = ?1, result = 'covered', problem = NULL
 WHERE server_id = ?2 AND state = 'due' AND from_path IS NULL AND kind <> 'library'
     AND created_at <= ?3 AND root_id IN (/*SLICE:roots*/?)
+RETURNING kind, root_id, path
 `
 
 type CoverLibraryParams struct {
@@ -28,9 +29,16 @@ type CoverLibraryParams struct {
 	Roots    []roots.ID
 }
 
+type CoverLibraryRow struct {
+	Kind   link.ChangeKind
+	RootID roots.ID
+	Path   string
+}
+
 // CoverLibrary marks sent every due refresh in roots, the roots of one
-// library, that existed before a whole library refresh of it was sent.
-func (q *Queries) CoverLibrary(ctx context.Context, arg CoverLibraryParams) error {
+// library, that existed before a whole library refresh of it was sent,
+// and returns them.
+func (q *Queries) CoverLibrary(ctx context.Context, arg CoverLibraryParams) ([]CoverLibraryRow, error) {
 	query := coverLibrary
 	var queryParams []interface{}
 	queryParams = append(queryParams, arg.At)
@@ -44,8 +52,26 @@ func (q *Queries) CoverLibrary(ctx context.Context, arg CoverLibraryParams) erro
 	} else {
 		query = strings.Replace(query, "/*SLICE:roots*/?", "NULL", 1)
 	}
-	_, err := q.db.ExecContext(ctx, query, queryParams...)
-	return err
+	rows, err := q.db.QueryContext(ctx, query, queryParams...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []CoverLibraryRow
+	for rows.Next() {
+		var i CoverLibraryRow
+		if err := rows.Scan(&i.Kind, &i.RootID, &i.Path); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const getChanges = `-- name: GetChanges :many

@@ -162,8 +162,9 @@ func (h handlers) myWire(v notifications.View) myConnection {
 	}
 }
 
-func (h handlers) myEmailWire(e notifications.MyEmail) myEmail {
-	d := h.svc().Describe(notifications.View{Connection: notifications.Connection{Provider: providers.ID("email")}, Status: e.Status})
+func (h handlers) myEmailWire(by identity.Account, e notifications.MyEmail) myEmail {
+	owner := by.Profile().ID
+	d := h.svc().Describe(notifications.View{Connection: notifications.Connection{Provider: providers.ID("email"), Owner: &owner}, Status: e.Status})
 	return myEmail{Events: names(e.On), Status: statusWire(e.Status, d.Reason)}
 }
 
@@ -215,7 +216,7 @@ func (h handlers) listMyConnections(ctx context.Context, by identity.Account, _ 
 		return nil, err
 	}
 	out := &mineOutput{Body: mine{
-		MailSetUp: m.MailSetUp, Switches: make([]memberSwitch, len(m.Switches)), Email: h.myEmailWire(m.Email),
+		MailSetUp: m.MailSetUp, Switches: make([]memberSwitch, len(m.Switches)), Email: h.myEmailWire(by, m.Email),
 		Connections: make([]myConnection, len(m.Connections)),
 	}}
 	for i, s := range m.Switches {
@@ -232,7 +233,7 @@ func (h handlers) editMyEmail(ctx context.Context, by identity.Account, in *myEm
 	if err != nil {
 		return nil, answerMine(h, err, "")
 	}
-	return &myEmailOutput{Body: h.myEmailWire(e)}, nil
+	return &myEmailOutput{Body: h.myEmailWire(by, e)}, nil
 }
 
 func (h handlers) testMyEmail(ctx context.Context, by identity.Account, _ *struct{}) (*testOutput, error) {

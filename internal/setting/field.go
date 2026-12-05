@@ -116,10 +116,11 @@ type ListenAt struct {
 // SwitchField is a Switch on the wire.
 type SwitchField struct {
 	About
-	Kind    string `json:"kind" enum:"switch"`
-	Value   bool   `json:"value"`
-	Running bool   `json:"running"`
-	Default bool   `json:"default"`
+	Kind        string `json:"kind" enum:"switch"`
+	Value       bool   `json:"value"`
+	Running     bool   `json:"running"`
+	Default     bool   `json:"default"`
+	Description string `json:"description,omitempty" doc:"What turning it on or off does, in whole sentences"`
 }
 
 // RateField is a Rate on the wire, in bytes a second.

@@ -18,7 +18,8 @@ const burst = time.Second
 // Run publishes history.changed once per burst of commits that recorded a
 // newer entry, and once after a sweep that deleted rows or a Clear. It
 // sweeps to the Clear floor at start and after each Clear, so a sweep a
-// restart stopped finishes. It returns when ctx ends.
+// restart stopped finishes, and publishes history.cleared once a sweep
+// that deleted entries drains. It returns when ctx ends.
 func (s *Service) Run(ctx context.Context) error {
 	var sweeper sync.WaitGroup
 	sweeper.Go(func() { s.sweepCleared(ctx) })
@@ -80,14 +81,19 @@ func (s *Service) newest(ctx context.Context) (EventID, error) {
 }
 
 // sweepCleared deletes every entry at or below the Clear floor that the
-// Outbox doesn't owe, once now and again each time Clear rings.
+// Outbox doesn't owe, once now and again each time Clear rings. It
+// publishes history.cleared after a sweep that deleted entries, so open
+// Member lists drop the rows that went with them.
 func (s *Service) sweepCleared(ctx context.Context) {
 	for {
-		_, err := housekeeping.Drain(ctx, s.cfg.Batch, func(ctx context.Context, after EventID, limit int) (housekeeping.Swept[EventID], error) {
+		t, err := housekeeping.Drain(ctx, s.cfg.Batch, func(ctx context.Context, after EventID, limit int) (housekeeping.Swept[EventID], error) {
 			return s.sweep(ctx, time.Time{}, after, limit)
 		})
 		if err != nil && ctx.Err() == nil {
 			s.cfg.Log.Error("sweep cleared History", "err", err.Error())
+		}
+		if t.Deleted > 0 {
+			s.cfg.Cleared.Publish(ctx, Cleared{})
 		}
 		select {
 		case <-ctx.Done():

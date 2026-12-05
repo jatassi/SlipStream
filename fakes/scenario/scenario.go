@@ -13,6 +13,7 @@ import (
 	"fmt"
 	"io/fs"
 	"net/netip"
+	"net/url"
 	"regexp"
 	"slices"
 	"strings"
@@ -40,6 +41,9 @@ type Scenario struct {
 	PlexAccounts []PlexAccount `yaml:"plex_accounts,omitempty"`
 	// Mail saves fakes/smtp as the Controller's email setting.
 	Mail bool `yaml:"mail,omitempty"`
+	// MailSignIn has fakes/smtp refuse mail from a connection that hasn't
+	// signed in, and saves a username and password with the email setting.
+	MailSignIn bool `yaml:"mail_sign_in,omitempty"`
 	// Notify are the notification connections the world adds on the
 	// Controller once its library is seeded, one per provider, each on
 	// with its recommended events: every provider at notify-sink, email to
@@ -74,7 +78,8 @@ type Scenario struct {
 	Library *Library `yaml:"library,omitempty"`
 	// Requests are made by their Members, in order, once the library's
 	// Works are added.
-	Requests []Request `yaml:"requests,omitempty"`
+	Requests        []Request        `yaml:"requests,omitempty"`
+	RequestSettings *RequestSettings `yaml:"request_settings,omitempty"`
 	// Network is the world outside the Nodes; nil runs no network fake.
 	Network *Network `yaml:"network,omitempty"`
 	// Players are people on the internet who reach a Node through its
@@ -141,6 +146,45 @@ type Member struct {
 	// Requests are the request settings the Member's Signup link grants;
 	// nil grants none, so the defaults apply.
 	Requests *MemberRequests `yaml:"requests,omitempty"`
+	// Disabled turns the Account off once the Requests are seeded.
+	Disabled bool `yaml:"disabled,omitempty"`
+	// EmailSwitches are the switches the Member's built-in Email has on:
+	// nil keeps the ones that start on, and [] turns every one off.
+	EmailSwitches *[]string `jsonschema:"uniqueItems=true" yaml:"email_switches,omitempty"`
+	// Connections are the Member's own notification connections, which
+	// the Member adds on Your Account once the library is seeded.
+	Connections []MemberConnection `yaml:"connections,omitempty"`
+}
+
+// MemberConnection is a notification connection a Member adds, on with
+// the switches that start on.
+type MemberConnection struct {
+	Provider providers.ID `jsonschema:"required,enum=discord,enum=telegram,enum=slack,enum=pushover,enum=gotify,enum=ntfy,enum=pushbullet,enum=apprise,enum=webhook" yaml:"provider"`
+	// Name is the provider's name when empty.
+	Name string `yaml:"name,omitempty"`
+	// Host is the URL the Member types into the provider's address, as
+	// typed, its host an IP address. Empty is the Controller's
+	// notify-sink front.
+	Host string `yaml:"host,omitempty"`
+}
+
+// Label is the connection's name as the Member saves it.
+func (c MemberConnection) Label() string {
+	if c.Name != "" {
+		return c.Name
+	}
+	p, _ := providers.ByID(c.Provider)
+	return p.Label
+}
+
+// Address is the field the Member types the provider's address into, false
+// for a provider whose address is fixed.
+func Address(p providers.Provider) (providers.Field, bool) {
+	i := slices.IndexFunc(p.Fields, func(f providers.Field) bool { return f.Kind == providers.URL && !f.Optional })
+	if i < 0 {
+		return providers.Field{}, false
+	}
+	return p.Fields[i], true
 }
 
 type Node struct {
@@ -338,8 +382,36 @@ func (s Scenario) checkMembers(add func(format string, args ...any)) {
 			add("member %s pin %q is not four digits", m.Email, m.PIN)
 		}
 		s.checkMemberRequests(add, m)
+		checkConnections(add, m)
 	}
 	s.checkAccess(add)
+}
+
+func checkConnections(add func(format string, args ...any), m Member) {
+	for i, c := range m.Connections {
+		p, ok := providers.ByID(c.Provider)
+		if !ok || c.Provider == "email" || c.Provider == "script" {
+			add("member %s connection %s is not a provider a Member adds", m.Email, c.Provider)
+			continue
+		}
+		if slices.ContainsFunc(m.Connections[:i], func(o MemberConnection) bool { return o.Label() == c.Label() }) {
+			add("member %s has two connections named %s", m.Email, c.Label())
+		}
+		if c.Host == "" {
+			continue
+		}
+		if _, typed := Address(p); !typed {
+			add("member %s connection %s has a host, and %s's address is fixed", m.Email, c.Label(), p.Label)
+		}
+		if u, err := url.Parse(c.Host); err != nil || (u.Scheme != "http" && u.Scheme != "https") || !ipLiteral(u.Hostname()) {
+			add("member %s connection %s host %q is not an http or https URL with an IP address", m.Email, c.Label(), c.Host)
+		}
+	}
+}
+
+func ipLiteral(host string) bool {
+	_, err := netip.ParseAddr(host)
+	return err == nil
 }
 
 func (s Scenario) checkNotify(add func(format string, args ...any)) {

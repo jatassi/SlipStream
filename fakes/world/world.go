@@ -257,6 +257,7 @@ func launch(ctx context.Context, opts Options, fakes []fake.Spec) (_ *Run, err e
 		r.seedLibrary,
 		r.seedPlays,
 		r.seedNotify,
+		r.disableMembers,
 		r.publish,
 	}
 	for _, step := range steps {
@@ -934,10 +935,10 @@ func (r *Run) seedLibrary(ctx context.Context, _ *unwind) error {
 		r.record(events.WorksAdded, added)
 		r.log.Info("works added", "contentType", added.ContentType, "count", added.Count, "seconds", added.Seconds)
 	}
-	if len(r.scenario.Requests) == 0 {
+	if len(r.scenario.Requests) == 0 && r.scenario.RequestSettings == nil {
 		return nil
 	}
-	if err := setup.Requests(ctx, http.DefaultClient, r.scenario, r.ready()); err != nil {
+	if err := setup.Requests(ctx, http.DefaultClient, r.scenario, r.ready(), r.claims.APIKey); err != nil {
 		return err
 	}
 	r.log.Info("requests made", "count", len(r.scenario.Requests))

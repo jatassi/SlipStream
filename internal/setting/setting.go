@@ -463,10 +463,11 @@ func ListenOn(a netip.AddrPort) ListenAt {
 	return ListenAt{Host: host, Port: int64(a.Port()), Address: a.String()}
 }
 
-// Switch is on or off.
+// Switch is on or off. Description, when set, is what turning it on or
+// off does.
 type Switch struct {
-	Key, Label string
-	Default    bool
+	Key, Label, Description string
+	Default                 bool
 }
 
 func (s Switch) Value(override *bool) bool {
@@ -486,11 +487,12 @@ func (s Switch) Parse(v *bool) Stored[bool] {
 
 func (s Switch) Field(override *bool) SwitchField {
 	return SwitchField{
-		About:   about(s.Key, s.Label, override == nil),
-		Kind:    "switch",
-		Value:   s.Value(override),
-		Running: s.Value(override),
-		Default: s.Default,
+		About:       about(s.Key, s.Label, override == nil),
+		Kind:        "switch",
+		Value:       s.Value(override),
+		Running:     s.Value(override),
+		Default:     s.Default,
+		Description: s.Description,
 	}
 }
 

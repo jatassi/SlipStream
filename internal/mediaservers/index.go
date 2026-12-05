@@ -17,9 +17,9 @@ import (
 
 // indexJob is the one Job a pass with no change to send spends on the
 // path index: a Lookup of the entries a push marked stale, else of the
-// paths Open in asked for, else the next page of a listing due. A library is listed once it is mapped, and again
+// paths asked for, else the next page of a listing due. A library is listed once it is mapped, and again
 // Timings.IndexAge after its last listing ended. next is when a listing
-// is next due, zero for none.
+// or a missed path's retry is next due, zero for none.
 func (m *MediaServers) indexJob(ctx context.Context, q *db.Queries, d link.Due) (job *link.Job, next time.Time, err error) {
 	stale, err := q.ListStaleItems(ctx, db.ListStaleItemsParams{ServerID: d.Server.ID, N: int64(m.cfg.Timings.IndexPage)})
 	if err != nil {
@@ -34,7 +34,7 @@ func (m *MediaServers) indexJob(ctx context.Context, q *db.Queries, d link.Due) 
 		}
 		return &link.Job{Server: d.Server, Work: link.Lookup{Paths: ps}, Step: link.StepNone}, time.Time{}, nil
 	}
-	if ps := m.lookups.take(d.Server.ID, m.cfg.Timings.IndexPage); len(ps) > 0 {
+	if ps := m.lookups.take(d.Server.ID, m.cfg.Timings.IndexPage, d.Now); len(ps) > 0 {
 		return &link.Job{Server: d.Server, Work: link.Lookup{Paths: ps}, Step: link.StepNone}, time.Time{}, nil
 	}
 	rows, err := q.ListListings(ctx, d.Server.ID)
@@ -57,7 +57,7 @@ func (m *MediaServers) indexJob(ctx context.Context, q *db.Queries, d link.Due) 
 		}
 		next = earliest(next, due)
 	}
-	return nil, next, nil
+	return nil, earliest(next, m.lookups.retryAt(d.Server.ID)), nil
 }
 
 // takeIndex adds the path index's Job to s when a listing or a lookup is

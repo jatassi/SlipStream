@@ -3,6 +3,7 @@ package notifying
 import (
 	"bytes"
 	"context"
+	"errors"
 	"io"
 	"log/slog"
 	"net/http"
@@ -94,6 +95,9 @@ func post(ctx context.Context, client *http.Client, r Request) Response {
 	}
 	req.Header = r.Header
 	res, err := client.Do(req)
+	if refused, ok := errors.AsType[*refusedError](err); ok {
+		return Response{Refused: refused.Host}
+	}
 	if err != nil {
 		return Response{Err: httpretry.WithoutURL(err).Error()}
 	}

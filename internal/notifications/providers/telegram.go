@@ -43,7 +43,7 @@ var telegram = Provider{
 		{Key: "botToken", Label: "Bot token", Kind: Text, Secret: true, Help: "The token BotFather gave you when you made the bot."},
 		{Key: "chatId", Label: "Chat id", Kind: Text, Help: "The chat's id, such as -1001234567890, or a channel's @name. Add the bot to the chat first."},
 		{Key: "topicId", Label: "Topic id", Kind: Number, Optional: true, Details: true, Help: "Posts to one topic of a group with topics. Empty posts to the general topic."},
-		{Key: "silent", Label: "Send silently", Kind: Switch, Details: true, Default: json.RawMessage("false"), Help: "Members get the message with no sound."},
+		{Key: "silent", Label: "Send silently", Kind: Switch, Details: true, Default: json.RawMessage("false"), Help: "The chat gets the message with no sound."},
 	},
 	Image:    Bytes,
 	Host:     fixedHost(func(e Endpoints) endpoint.URL { return e.Telegram }),

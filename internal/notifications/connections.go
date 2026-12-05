@@ -60,7 +60,12 @@ func (c Connection) Builtin() bool { return c.Owner != nil && c.Provider == emai
 
 // dial is the addresses c's posts may reach: public ones alone for a
 // Member's connection, unless memberLocal is on.
-func (Connection) dial(world) notifying.DialRule { return notifying.AnyAddress } //nolint:unused // NN calls it in wave 1.
+func (c Connection) dial(w world) notifying.DialRule {
+	if c.Owner != nil && !w.memberLocal {
+		return notifying.Public
+	}
+	return notifying.AnyAddress
+}
 
 func (c Connection) wants(k entry.Kind) bool { return slices.Contains(c.Events, k) }
 
@@ -87,21 +92,6 @@ func connectionsIn(ctx context.Context, r storage.Reader[file]) ([]Connection, e
 	out := make([]Connection, len(rows))
 	for i, row := range rows {
 		if out[i], err = connectionOf(row); err != nil {
-			return nil, err
-		}
-	}
-	return out, nil
-}
-
-// linesIn is every stored line by connection.
-func linesIn(ctx context.Context, r storage.Reader[file]) (map[ConnectionID]Line, error) {
-	rows, err := db.New(r).ListLines(ctx)
-	if err != nil {
-		return nil, err
-	}
-	out := make(map[ConnectionID]Line, len(rows))
-	for _, row := range rows {
-		if out[row.ConnectionID], err = lineOf(row); err != nil {
 			return nil, err
 		}
 	}
@@ -155,50 +145,32 @@ type View struct {
 	Status Status
 }
 
-// statuses reads every connection's status, and Warn when a connection
-// has failed for.
-func (s *Service) statuses(ctx context.Context) ([]View, time.Duration, error) {
-	var (
-		conns  []Connection
-		lines  map[ConnectionID]Line
-		counts []db.CountDueRow
-		warn   time.Duration
-	)
+type rows func(ctx context.Context, q *db.Queries) ([]db.NotificationsConnection, error)
+
+func adminRows(ctx context.Context, q *db.Queries) ([]db.NotificationsConnection, error) {
+	return q.ListAdminConnections(ctx)
+}
+
+func ownedRows(by identity.AccountID) rows {
+	return func(ctx context.Context, q *db.Queries) ([]db.NotificationsConnection, error) {
+		return q.ListOwnedBy(ctx, []*identity.AccountID{&by})
+	}
+}
+
+// statuses reads the status of each connection list answers.
+func (s *Service) statuses(ctx context.Context, list rows) ([]View, error) {
+	var read statusRead
 	err := s.cfg.Library.Read(ctx, func(ctx context.Context, r storage.Reader[file]) error {
 		var err error
-		if conns, err = connectionsIn(ctx, r); err != nil {
-			return err
-		}
-		if lines, err = linesIn(ctx, r); err != nil {
-			return err
-		}
-		q := db.New(r)
-		if counts, err = q.CountDue(ctx); err != nil {
-			return err
-		}
-		settings, err := q.GetSettings(ctx)
-		warn = WarnAfter.Value(settings.WarnSeconds)
+		read, err = s.statusesIn(ctx, r, list)
 		return err
 	})
-	if err != nil {
-		return nil, 0, err
-	}
-	due := map[ConnectionID]int{}
-	for _, c := range counts {
-		due[c.ConnectionID] = int(c.Due)
-	}
-	now := time.Now()
-	out := make([]View, len(conns))
-	for i, c := range conns {
-		l := lineFor(lines, c)
-		out[i] = View{Connection: c, Status: statusOf(c, l, s.nodeView(c), due[c.ID], now, warn, l.Revision < c.Revision)}
-	}
-	return out, warn, nil
+	return read.views, err
 }
 
 // wording words reasons as of now.
-func (s *Service) wording(now time.Time, giveUp time.Duration) wording {
-	return wording{names: s.names, now: now, zone: s.cfg.Zone(), giveUp: giveUp}
+func (s *Service) wording(now time.Time) wording {
+	return wording{names: s.names, now: now, zone: s.cfg.Zone()}
 }
 
 // ErrNotFound is a connection id no connection has.
@@ -450,36 +422,47 @@ func jsonValue(v any) json.RawMessage {
 	return b
 }
 
-func (c Connection) params() (db.InsertConnectionParams, error) {
-	events, err := json.Marshal(slices.Sorted(slices.Values(c.Events)))
+func eventsColumn(events []entry.Kind) (string, error) {
+	sorted := slices.Clone(events)
+	slices.Sort(sorted)
+	b, err := json.Marshal(sorted)
 	if err != nil {
-		return db.InsertConnectionParams{}, fmt.Errorf("encode a connection's events: %w", err)
+		return "", fmt.Errorf("encode a connection's events: %w", err)
+	}
+	return string(b), nil
+}
+
+func (c Connection) params() (db.InsertConnectionParams, error) {
+	events, err := eventsColumn(c.Events)
+	if err != nil {
+		return db.InsertConnectionParams{}, err
 	}
 	settings, err := json.Marshal(c.Settings)
 	if err != nil {
 		return db.InsertConnectionParams{}, fmt.Errorf("encode a connection's settings: %w", err)
 	}
 	return db.InsertConnectionParams{
-		ID: c.ID, Name: c.Name, Provider: string(c.Provider), IsOn: c.On, OnAt: storage.FromTime(c.OnAt), Events: string(events),
+		ID: c.ID, Name: c.Name, Provider: string(c.Provider), IsOn: c.On, OnAt: storage.FromTime(c.OnAt), Events: events,
 		Warnings: c.Warnings, Posters: c.Posters, NodeID: c.Node, Settings: string(settings), SecretsSealed: c.Sealed,
-		CreatedAt: storage.FromTime(c.Created),
+		CreatedAt: storage.FromTime(c.Created), OwnerID: c.Owner,
 	}, nil
 }
 
-// nameTaken refuses a name another of the Admins' connections has.
+// nameTaken refuses a name another connection of c's owner has. The
+// Admins are one owner, and a Member's built-in Email takes no name.
 func nameTaken(ctx context.Context, q *db.Queries, c Connection) error {
-	conns, err := q.ListAdminConnections(ctx)
+	n, err := q.CountOwnedByName(ctx, db.CountOwnedByNameParams{OwnerID: c.Owner, Name: c.Name, ID: c.ID})
 	if err != nil {
 		return err
 	}
-	if slices.ContainsFunc(conns, func(o db.NotificationsConnection) bool { return o.Name == c.Name && o.ID != c.ID }) {
+	if n > 0 {
 		return &FieldError{Field: "name", Reason: "Another connection already uses this name."}
 	}
 	return nil
 }
 
 func (s *Service) Connections(ctx context.Context) ([]View, error) {
-	views, _, err := s.statuses(ctx)
+	views, err := s.statuses(ctx, adminRows)
 	return views, err
 }
 
@@ -501,10 +484,19 @@ func (s *Service) Create(ctx context.Context, d Draft) (View, error) {
 	if err != nil {
 		return View{}, err
 	}
-	if c.Sealed, err = s.seal(c.ID, secrets); err != nil {
+	if err := s.save(ctx, c, secrets); err != nil {
 		return View{}, err
 	}
-	err = s.cfg.Library.Write(ctx, func(ctx context.Context, tx *storage.Tx[file]) error {
+	s.changed(ctx)
+	return s.Connection(ctx, c.ID)
+}
+
+func (s *Service) save(ctx context.Context, c Connection, secrets providers.Values) error {
+	var err error
+	if c.Sealed, err = s.seal(c.ID, secrets); err != nil {
+		return err
+	}
+	return s.cfg.Library.Write(ctx, func(ctx context.Context, tx *storage.Tx[file]) error {
 		q := db.New(tx)
 		if err := nameTaken(ctx, q, c); err != nil {
 			return err
@@ -515,11 +507,6 @@ func (s *Service) Create(ctx context.Context, d Draft) (View, error) {
 		}
 		return q.InsertConnection(ctx, p)
 	})
-	if err != nil {
-		return View{}, err
-	}
-	s.changed(ctx)
-	return s.Connection(ctx, c.ID)
 }
 
 // Edit lays e over connection id. Any edit moves its revision, which starts
@@ -527,27 +514,11 @@ func (s *Service) Create(ctx context.Context, d Draft) (View, error) {
 func (s *Service) Edit(ctx context.Context, id ConnectionID, e Edit) (View, error) {
 	err := s.cfg.Library.Write(ctx, func(ctx context.Context, tx *storage.Tx[file]) error {
 		q := db.New(tx)
-		c, secrets, err := s.saved(ctx, q, id)
+		c, err := adminConnection(ctx, q, id)
 		if err != nil {
 			return err
 		}
-		if c, secrets, err = s.edited(c, secrets, e, time.Now()); err != nil {
-			return err
-		}
-		if c.Sealed, err = s.seal(c.ID, secrets); err != nil {
-			return err
-		}
-		if err := nameTaken(ctx, q, c); err != nil {
-			return err
-		}
-		p, err := c.params()
-		if err != nil {
-			return err
-		}
-		return q.UpdateConnection(ctx, db.UpdateConnectionParams{
-			ID: id, Name: p.Name, IsOn: p.IsOn, OnAt: p.OnAt, Events: p.Events, Warnings: p.Warnings, Posters: p.Posters,
-			NodeID: p.NodeID, Settings: p.Settings, SecretsSealed: p.SecretsSealed,
-		})
+		return s.update(ctx, q, c, e)
 	})
 	if err != nil {
 		return View{}, err
@@ -556,20 +527,39 @@ func (s *Service) Edit(ctx context.Context, id ConnectionID, e Edit) (View, erro
 	return s.Connection(ctx, id)
 }
 
+func (s *Service) update(ctx context.Context, q *db.Queries, c Connection, e Edit) error {
+	secrets, err := s.open(c.ID, c.Sealed)
+	if err != nil {
+		return err
+	}
+	if c, secrets, err = s.edited(c, secrets, e, time.Now()); err != nil {
+		return err
+	}
+	if c.Sealed, err = s.seal(c.ID, secrets); err != nil {
+		return err
+	}
+	if err := nameTaken(ctx, q, c); err != nil {
+		return err
+	}
+	p, err := c.params()
+	if err != nil {
+		return err
+	}
+	return q.UpdateConnection(ctx, db.UpdateConnectionParams{
+		ID: c.ID, Name: p.Name, IsOn: p.IsOn, OnAt: p.OnAt, Events: p.Events, Warnings: p.Warnings, Posters: p.Posters,
+		NodeID: p.NodeID, Settings: p.Settings, SecretsSealed: p.SecretsSealed,
+	})
+}
+
 // Delete removes connection id with its waiting messages and its Health
 // pairing.
 func (s *Service) Delete(ctx context.Context, id ConnectionID) error {
 	err := s.cfg.Library.Write(ctx, func(ctx context.Context, tx *storage.Tx[file]) error {
 		q := db.New(tx)
-		if _, err := q.GetConnection(ctx, id); errors.Is(err, storage.ErrNoRows) {
-			return ErrNotFound
-		} else if err != nil {
+		if _, err := adminConnection(ctx, q, id); err != nil {
 			return err
 		}
-		if err := q.DeleteToldOf(ctx, id.String()); err != nil {
-			return err
-		}
-		return q.DeleteConnection(ctx, id)
+		return remove(ctx, q, id)
 	})
 	if err != nil {
 		return err
@@ -578,26 +568,46 @@ func (s *Service) Delete(ctx context.Context, id ConnectionID) error {
 	return nil
 }
 
-// saved is connection id with its opened secrets.
-func (s *Service) saved(ctx context.Context, q *db.Queries, id ConnectionID) (Connection, providers.Values, error) {
-	row, err := q.GetConnection(ctx, id)
-	if errors.Is(err, storage.ErrNoRows) {
-		return Connection{}, nil, ErrNotFound
+func remove(ctx context.Context, q *db.Queries, id ConnectionID) error {
+	if err := q.DeleteToldOf(ctx, id.String()); err != nil {
+		return err
 	}
-	if err != nil {
-		return Connection{}, nil, err
-	}
-	c, err := connectionOf(row)
-	if err != nil {
-		return Connection{}, nil, err
-	}
-	secrets, err := s.open(c.ID, c.Sealed)
-	return c, secrets, err
+	return q.DeleteConnection(ctx, id)
 }
 
-// changed wakes the dispatcher and tells screens after a connection
-// changed.
+// adminConnection is the Admins' connection id: ErrNotFound for none and
+// for a Member's.
+func adminConnection(ctx context.Context, q *db.Queries, id ConnectionID) (Connection, error) {
+	row, err := q.GetConnection(ctx, id)
+	if errors.Is(err, storage.ErrNoRows) || err == nil && row.OwnerID != nil {
+		return Connection{}, ErrNotFound
+	}
+	if err != nil {
+		return Connection{}, err
+	}
+	return connectionOf(row)
+}
+
+func (s *Service) load(ctx context.Context, read func(context.Context, *db.Queries) (Connection, error)) (Connection, error) {
+	var c Connection
+	err := s.cfg.Library.Read(ctx, func(ctx context.Context, r storage.Reader[file]) error {
+		var err error
+		c, err = read(ctx, db.New(r))
+		return err
+	})
+	return c, err
+}
+
+// changed wakes the dispatcher and tells screens after one of the Admins'
+// connections changed.
 func (s *Service) changed(ctx context.Context) {
 	s.ring()
 	s.cfg.Changed.Publish(ctx, Changed{Connections: true})
+}
+
+// mineChanged wakes the dispatcher and tells by's screens after one of
+// by's connections changed.
+func (s *Service) mineChanged(ctx context.Context, by identity.AccountID) {
+	s.ring()
+	s.cfg.Mine.Publish(ctx, by.UUID, MyChanged{Connections: true})
 }

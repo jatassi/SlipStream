@@ -495,7 +495,8 @@ type PostRequest struct {
 	Headers   []*Header `protobuf:"bytes,3,rep,name=headers,proto3" json:"headers,omitempty"`
 	Body      []byte    `protobuf:"bytes,4,opt,name=body,proto3" json:"body,omitempty"`
 	TimeoutMs int64     `protobuf:"varint,5,opt,name=timeout_ms,json=timeoutMs,proto3" json:"timeout_ms,omitempty"`
-	// dial is a notifying.DialRule. Only "any" exists today.
+	// dial is a notifying.DialRule: "any", or "public" for global unicast
+	// addresses alone.
 	Dial          string `protobuf:"bytes,6,opt,name=dial,proto3" json:"dial,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -582,7 +583,10 @@ type PostResponse struct {
 	// body is at most the first 4 KiB.
 	Body []byte `protobuf:"bytes,3,opt,name=body,proto3" json:"body,omitempty"`
 	// error is why no response came, with no URL in it.
-	Error         string `protobuf:"bytes,4,opt,name=error,proto3" json:"error,omitempty"`
+	Error string `protobuf:"bytes,4,opt,name=error,proto3" json:"error,omitempty"`
+	// refused is the host a "public" dial refused. Nothing was written to
+	// it, and there is no status.
+	Refused       string `protobuf:"bytes,5,opt,name=refused,proto3" json:"refused,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -641,6 +645,13 @@ func (x *PostResponse) GetBody() []byte {
 func (x *PostResponse) GetError() string {
 	if x != nil {
 		return x.Error
+	}
+	return ""
+}
+
+func (x *PostResponse) GetRefused() string {
+	if x != nil {
+		return x.Refused
 	}
 	return ""
 }
@@ -847,12 +858,13 @@ const file_slipstream_notify_v1_notify_proto_rawDesc = "" +
 	"\x04body\x18\x04 \x01(\fR\x04body\x12\x1d\n" +
 	"\n" +
 	"timeout_ms\x18\x05 \x01(\x03R\ttimeoutMs\x12\x12\n" +
-	"\x04dial\x18\x06 \x01(\tR\x04dial\"\x88\x01\n" +
+	"\x04dial\x18\x06 \x01(\tR\x04dial\"\xa2\x01\n" +
 	"\fPostResponse\x12\x16\n" +
 	"\x06status\x18\x01 \x01(\rR\x06status\x126\n" +
 	"\aheaders\x18\x02 \x03(\v2\x1c.slipstream.notify.v1.HeaderR\aheaders\x12\x12\n" +
 	"\x04body\x18\x03 \x01(\fR\x04body\x12\x14\n" +
-	"\x05error\x18\x04 \x01(\tR\x05error\"\x82\x01\n" +
+	"\x05error\x18\x04 \x01(\tR\x05error\x12\x18\n" +
+	"\arefused\x18\x05 \x01(\tR\arefused\"\x82\x01\n" +
 	"\n" +
 	"RunRequest\x12\x12\n" +
 	"\x04path\x18\x01 \x01(\tR\x04path\x12\x12\n" +

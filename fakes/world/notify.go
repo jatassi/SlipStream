@@ -24,26 +24,38 @@ import (
 const captureScriptPackage = "github.com/jatassi/slipstream/fakes/capturescript/cmd/capture-script"
 
 // seedNotify adds the Scenario's notification connections on the
-// Controller, last, so the seeded library sends none of them a message.
+// Controller, the Admin's and then the Members', last, so the seeded
+// library sends none of them a message.
 func (r *Run) seedNotify(ctx context.Context, _ *unwind) error {
-	if len(r.scenario.Notify) == 0 {
+	if r.scenario.Admin == nil {
 		return nil
 	}
 	controller := r.scenario.Nodes[slices.IndexFunc(r.scenario.Nodes, func(n scenario.Node) bool { return n.Setup == scenario.SetupController })].Name
 	sink, _ := r.table.Find(fault.Target(notifysink.Fake.Name), controller)
-	report, _ := r.table.Find(fault.Target(capturescript.Fake.Name), controller)
-	w := setup.NotifyWorld{Sink: sink.URL(""), Report: report.URL("")}
-	if slices.Contains(r.scenario.Notify, providers.ID("script")) {
-		var err error
-		if w.Script, err = r.buildCaptureScript(ctx); err != nil {
+	if len(r.scenario.Notify) > 0 {
+		report, _ := r.table.Find(fault.Target(capturescript.Fake.Name), controller)
+		w := setup.NotifyWorld{Sink: sink.URL(""), Report: report.URL("")}
+		if slices.Contains(r.scenario.Notify, providers.ID("script")) {
+			var err error
+			if w.Script, err = r.buildCaptureScript(ctx); err != nil {
+				return err
+			}
+		}
+		if err := setup.Notify(ctx, http.DefaultClient, r.scenario, r.ready(), r.claims, w); err != nil {
 			return err
 		}
+		r.log.Info("notification connections added", "providers", r.scenario.Notify)
 	}
-	if err := setup.Notify(ctx, http.DefaultClient, r.scenario, r.ready(), r.claims, w); err != nil {
-		return err
+	return setup.MemberNotify(ctx, http.DefaultClient, r.scenario, r.ready(), sink.URL(""))
+}
+
+// disableMembers turns off the Members the Scenario disables, after every
+// step that signs them in.
+func (r *Run) disableMembers(ctx context.Context, _ *unwind) error {
+	if !slices.ContainsFunc(r.scenario.Members, func(m scenario.Member) bool { return m.Disabled }) {
+		return nil
 	}
-	r.log.Info("notification connections added", "providers", r.scenario.Notify)
-	return nil
+	return setup.Disable(ctx, http.DefaultClient, r.scenario, r.ready(), r.claims.APIKey, r.accounts)
 }
 
 // buildCaptureScript builds capture-script into the run's bin/, beside the

@@ -213,7 +213,7 @@ func TestConversionMigrationsKeepEveryRowAndRefuseWhatTheirChecksForbid(t *testi
 
 // memberNoticesVersions is the version each set stood at before S42
 // (Portal inbox and Member notifications)'s migrations.
-var memberNoticesVersions = map[string]int64{"mail": 1, "notifications": 2}
+var memberNoticesVersions = map[string]int64{"mail": 1, "notifications": 2, "requests": 2}
 
 // TestMemberNoticesMigrationKeepsEveryAdminConnection migrates a library
 // from before S42 (Portal inbox and Member notifications), whose
@@ -258,6 +258,36 @@ func TestMemberNoticesMigrationKeepsEveryAdminConnection(t *testing.T) {
 	}
 	if _, err := sealer.Open(stored, ad); err != nil {
 		t.Errorf("the sealed secret doesn't open after the migrations: %v", err)
+	}
+}
+
+// TestTheReadyEmailChoiceBecomesAnEmailWithNothingOn migrates a library
+// from before requests 00003: a Member who turned S41 (Member portal)'s
+// ready email off gets a built-in Email with nothing on, one who left it on
+// gets none, an Email already made is left alone, and no other connection
+// changes.
+func TestTheReadyEmailChoiceBecomesAnEmailWithNothingOn(t *testing.T) {
+	const off, on, made = "x'000000000000000000000000000000e1'", "x'000000000000000000000000000000e2'", "x'000000000000000000000000000000e3'"
+	path := filepath.Join(t.TempDir(), storage.LibraryFile)
+	seedBefore(t, path, map[string]int64{"requests": 2}, []string{
+		"INSERT INTO identity_account (id, email, display_name, admin, pin_hash, created_at) VALUES " +
+			"(" + off + ", 'noor@example.test', 'Noor', 0, '', 7), (" + on + ", 'sam@example.test', 'Sam', 0, '', 8), (" + made + ", 'lin@example.test', 'Lin', 0, '', 9)",
+		"INSERT INTO requests_member_settings (account_id, email_when_ready) VALUES (" + off + ", 0), (" + on + ", 1), (" + made + ", 0)",
+		"INSERT INTO notifications_connection (id, name, provider, is_on, on_at, events, warnings, posters, node_id, settings, secrets_sealed, revision, created_at, owner_id) VALUES " +
+			"(x'000000000000000000000000000000d1', 'Email', 'email', 1, 3, '[\"request_ready\"]', 0, 0, NULL, '{}', NULL, 2, 3, " + made + "), " +
+			"(x'000000000000000000000000000000d2', 'Family', 'discord', 1, 4, '[\"imported\"]', 1, 1, NULL, '{}', NULL, 1, 4, NULL)",
+	}, nil)
+	lib := openAt(t, path, node.LibrarySchemas(contenttype.Set{}))
+	t.Cleanup(func() { _ = lib.Close() })
+	got := factsOf(t, lib, "notifications_connection", []string{"name", "provider", "is_on", "on_at", "events", "warnings", "posters", "node_id", "settings", "secrets_sealed", "revision", "created_at", "owner_id"}).rows
+	want := []string{
+		"'Email' 'email' 1 3 '[\"request_ready\"]' 0 0 NULL '{}' NULL 2 3 X'000000000000000000000000000000E3'",
+		"'Email' 'email' 1 7 '[]' 0 0 NULL '{}' NULL 1 7 X'000000000000000000000000000000E1'",
+		"'Family' 'discord' 1 4 '[\"imported\"]' 1 1 NULL '{}' NULL 1 4 NULL",
+	}
+	slices.Sort(got)
+	if !slices.Equal(got, want) {
+		t.Errorf("notifications_connection after the migrations = %q, want %q", got, want)
 	}
 }
 

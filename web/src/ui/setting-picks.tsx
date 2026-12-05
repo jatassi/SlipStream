@@ -185,6 +185,9 @@ function SwitchSetting({ field, busy, disabled, submit }: ControlProps<"switch">
 
 export const switchKind: Kind<"switch"> = {
   words: (field) => onOff(field.value),
-  hints: (field) => [defaultHint(field, onOff(field.default))],
+  hints: (field) => [
+    ...(field.description === undefined ? [] : [field.description]),
+    defaultHint(field, onOff(field.default)),
+  ],
   Control: SwitchSetting,
 };

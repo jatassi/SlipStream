@@ -43,9 +43,15 @@ func (m *MediaServers) OpenInFor(ctx context.Context, who identity.AccountID, wo
 	})
 }
 
-// missedWait is how long a path a lookup found no item at goes unasked,
-// so reloading a Work page never pages through a Plex section each time.
+// missedWait is how long a path a lookup found no item at goes unasked
+// by Open in, so reloading a Work page never pages through a Plex section
+// each time.
 const missedWait = 10 * time.Minute
+
+// missedRetry is how long a missed path waits to be asked again on its
+// own, since a server may scan a file well after it was told of it and
+// Jellyfin pushes no change of its items.
+const missedRetry = 30 * time.Second
 
 // OpenIn links to work on each server whose shown mappings lead to one of
 // its files, at the top item of the first file by path the path index
@@ -252,6 +258,9 @@ type lookup struct {
 	// missed is when a lookup first found no item at path, zero for
 	// never.
 	missed time.Time
+	// retry is when a missed path is asked again on its own, zero for
+	// never.
+	retry time.Time
 	// pushed is a push since path was asked, so a lookup that finds no
 	// item may have read the server before the push's change.
 	pushed bool
@@ -273,7 +282,7 @@ func (a lookup) with(ws []works.WorkID) lookup {
 
 // ask has server look up ps for each of ws, none for a play's late file,
 // and reports whether a path is newly asked. A path missed within
-// missedWait waits for a push instead, with ws.
+// missedWait waits for a push or its retry instead, with ws.
 func (l *lookups) ask(server link.ServerID, ps []link.ServerPath, now time.Time, ws ...works.WorkID) bool {
 	l.mu.Lock()
 	defer l.mu.Unlock()
@@ -299,6 +308,28 @@ func (l *lookups) ask(server link.ServerID, ps []link.ServerPath, now time.Time,
 	return fresh
 }
 
+// told asks a lookup of each of ps, the paths of changes server was just
+// sent that left a file there, even one missed within missedWait: the
+// server was told of it since.
+func (l *lookups) told(server link.ServerID, ps []link.ServerPath) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if l.asked[server] == nil {
+		l.asked[server] = map[string]lookup{}
+	}
+	for _, p := range ps {
+		k := p.Key()
+		if m, ok := l.missed[server][k]; ok {
+			delete(l.missed[server], k)
+			l.asked[server][k] = lookup{path: p, works: m.works}
+			continue
+		}
+		a := l.asked[server][k]
+		a.path = p
+		l.asked[server][k] = a
+	}
+}
+
 // pushed asks again each path a lookup missed on server within
 // missedWait, since a push said the server's items changed, and marks the
 // paths asked meanwhile.
@@ -320,10 +351,20 @@ func (l *lookups) pushed(server link.ServerID, now time.Time) {
 	delete(l.missed, server)
 }
 
-// take is up to n of the paths asked of server, in key order.
-func (l *lookups) take(server link.ServerID, n int) []link.ServerPath {
+// take is up to n of the paths asked of server, in key order, once each
+// missed path whose retry is due by now is asked again.
+func (l *lookups) take(server link.ServerID, n int, now time.Time) []link.ServerPath {
 	l.mu.Lock()
 	defer l.mu.Unlock()
+	for k, m := range l.missed[server] {
+		if !m.retry.IsZero() && !m.retry.After(now) {
+			delete(l.missed[server], k)
+			if l.asked[server] == nil {
+				l.asked[server] = map[string]lookup{}
+			}
+			l.asked[server][k] = m
+		}
+	}
 	keys := make([]string, 0, len(l.asked[server]))
 	for k := range l.asked[server] {
 		keys = append(keys, k)
@@ -334,6 +375,32 @@ func (l *lookups) take(server link.ServerID, n int) []link.ServerPath {
 		out = append(out, l.asked[server][k].path)
 	}
 	return out
+}
+
+// retryAt is when the first missed path of server is asked again on its
+// own, zero for none.
+func (l *lookups) retryAt(server link.ServerID) time.Time {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	var out time.Time
+	for _, m := range l.missed[server] {
+		out = earliest(out, m.retry)
+	}
+	return out
+}
+
+// missedAt is a once a lookup at now found no item at its path: asked
+// again after missedRetry, then after as long as it has been missing,
+// within missedWait of its first miss.
+func (a lookup) missedAt(now time.Time) lookup {
+	if a.missed.IsZero() {
+		a.missed = now
+	}
+	a.retry = now.Add(max(missedRetry, now.Sub(a.missed)))
+	if a.retry.Sub(a.missed) >= missedWait {
+		a.retry = time.Time{}
+	}
+	return a
 }
 
 // answered settles each asked path es names, and answers the Works one
@@ -356,13 +423,10 @@ func (l *lookups) answered(server link.ServerID, es []link.IndexEntry, now time.
 		}
 		delete(l.asked[server], k)
 		if e.Gone {
-			if a.missed.IsZero() {
-				a.missed = now
-			}
 			if l.missed[server] == nil {
 				l.missed[server] = map[string]lookup{}
 			}
-			l.missed[server][k] = a
+			l.missed[server][k] = a.missedAt(now)
 			continue
 		}
 		for _, w := range a.works {

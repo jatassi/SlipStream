@@ -984,7 +984,6 @@ func (n *Node) startController(ctx context.Context) error {
 		Zone:        n.zone,
 		Log:         n.rootLog.With("subsystem", "requests"),
 		ReadHook:    n.env.Test.BeforeRequestsPass,
-		Outbox:      lib.outbox,
 		OpenIn: func(ctx context.Context, who identity.AccountID, w works.WorkID) ([]requests.OpenIn, error) {
 			links, err := servers.OpenInFor(ctx, who, w)
 			return requestOpenIns(links), err

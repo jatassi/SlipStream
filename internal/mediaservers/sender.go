@@ -16,6 +16,7 @@ import (
 	"github.com/jatassi/slipstream/internal/role"
 	"github.com/jatassi/slipstream/internal/roots"
 	"github.com/jatassi/slipstream/internal/storage"
+	"github.com/jatassi/slipstream/internal/storing"
 )
 
 // senders are the Controller's one sender per server, so a wait on one
@@ -464,6 +465,7 @@ func (m *MediaServers) drive(ctx context.Context, s sending, j link.Job) (time.T
 // step with no attempt counted, not before the call's deadline. more is a
 // Job going on at once, whose rows stay taken.
 func (m *MediaServers) record(ctx context.Context, s sending, j link.Job, out link.Advanced, callErr error, start time.Time, more bool) error {
+	var placed []link.ServerPath
 	err := m.cfg.Library.Write(ctx, func(ctx context.Context, tx *storage.Tx[storage.Library]) error {
 		q := db.New(tx)
 		rows, err := q.GetChanges(ctx, jobIDs(j))
@@ -484,14 +486,15 @@ func (m *MediaServers) record(ctx context.Context, s sending, j link.Job, out li
 		for _, o := range out.Outcomes {
 			st.ended[o.Change] = o
 		}
-		for _, c := range cs {
-			if err := st.land(ctx, q, c); err != nil {
-				return err
-			}
+		if placed, err = st.landAll(ctx, q, cs); err != nil {
+			return err
 		}
 		return q.SetSendsOK(ctx, db.SetSendsOKParams{ID: s.id, At: storage.FromTime(st.now)})
 	})
 	m.playsCommitted(ctx, bySender(s.id), err)
+	if err == nil {
+		m.lookups.told(s.id, placed)
+	}
 	return err
 }
 
@@ -505,10 +508,34 @@ type stepped struct {
 	snaps      map[link.ChangeID]*link.Snapshot
 }
 
+// landAll lands each of cs, and answers the server's paths of the
+// changes it sent that left a file there.
+func (st stepped) landAll(ctx context.Context, q *db.Queries, cs []queue.Change) ([]link.ServerPath, error) {
+	var placed []link.ServerPath
+	for _, c := range cs {
+		covered, err := st.land(ctx, q, c)
+		if err != nil {
+			return nil, err
+		}
+		if _, done := st.ended[c.ID]; done {
+			placed = st.s.placed(placed, c.Kind, c.Root, c.Path)
+		}
+		for _, r := range covered {
+			rel, err := storing.ParseRel(r.Path)
+			if err != nil {
+				return nil, err
+			}
+			placed = st.s.placed(placed, r.Kind, r.RootID, rel)
+		}
+	}
+	return placed, nil
+}
+
 // land writes c at the Job's new step: sent when its change ended, still
 // taken when the Job goes on, else due again at the step's wait. A Fresh
-// Job's step is its mapping's, so its rows keep their own.
-func (st stepped) land(ctx context.Context, q *db.Queries, c queue.Change) error {
+// Job's step is its mapping's, so its rows keep their own. An ended
+// library change answers the rows its refresh covered.
+func (st stepped) land(ctx context.Context, q *db.Queries, c queue.Change) ([]db.CoverLibraryRow, error) {
 	c.Problem = nil
 	if _, fresh := st.out.Job.Work.(link.Fresh); !fresh {
 		c.Step, c.StepAt = st.out.Job.Step, st.out.Job.At
@@ -531,16 +558,31 @@ func (st stepped) land(ctx context.Context, q *db.Queries, c queue.Change) error
 			c.Lost = o.Lost
 		}
 		if err := apply(ctx, q, []queue.Op{{Do: queue.Update, Change: c}}); err != nil || c.Kind != link.ChangeLibrary {
-			return err
+			return nil, err
 		}
 		return q.CoverLibrary(ctx, db.CoverLibraryParams{
 			At: storage.FromTime(st.now), ServerID: st.s.id, Before: storage.FromTime(st.start), Roots: st.s.libraries[libraryOf(st.s, c.Root)],
 		})
 	case st.more:
-		return apply(ctx, q, []queue.Op{{Do: queue.Update, Change: c}})
+		return nil, apply(ctx, q, []queue.Op{{Do: queue.Update, Change: c}})
 	}
 	c.NextAt = later(st.now, st.out.Wait)
-	return reopen(ctx, q, c)
+	return nil, reopen(ctx, q, c)
+}
+
+// placed is ps with the server's path of a sent change of kind at rel of
+// root when it left a file there, so the path index learns its item once
+// the server scanned it.
+func (s sending) placed(ps []link.ServerPath, kind link.ChangeKind, root roots.ID, rel storing.Rel) []link.ServerPath {
+	if kind != link.ChangeAdded && kind != link.ChangeReplaced {
+		return ps
+	}
+	for _, mp := range s.mappings {
+		if mp.Shown && mp.Root == root {
+			return append(ps, mp.Folder.Join(rel))
+		}
+	}
+	return ps
 }
 
 // stepped writes what a step answered beside its rows: the entries it

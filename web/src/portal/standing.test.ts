@@ -196,7 +196,9 @@ test.each<[Place, string | null, number | null, number]>([
     expect(view.label("Heat")).toBe("Heat");
   } else {
     expect(view.caption?.startsWith(caption)).toBe(true);
-    expect(view.label("Heat")).toBe(`Heat, ${view.caption}`);
+    expect(view.label("Heat")).toBe(
+      place.kind === "downloading" ? `${view.caption}, Heat` : `Heat, ${view.caption}`,
+    );
   }
   expect(view.poster.progress).toBe(progress);
   expect(view.poster.met).toBe(met);

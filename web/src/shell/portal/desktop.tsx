@@ -1,6 +1,7 @@
 import { Link, useLocation } from "@tanstack/react-router";
 import { type ComponentType, type ReactNode, useState } from "react";
 
+import { MemberBell } from "../../portal/notifications/member-feed";
 import { PortalSearch } from "../../portal/search/portal-search";
 import {
   InsetPanel,
@@ -16,19 +17,19 @@ import { BrandLink } from "../brand-link";
 import { ConnectionLine } from "../connection-line";
 import { type NavRow, keepsCurrent, portalNav } from "../nav";
 import { ShellSlotsContext, panelScroll } from "../page";
-import { toggleSidebar, useSidebarCollapsed } from "../sidebar-state";
 // oxlint-disable-next-line import/max-dependencies -- the top bar holds the brand, the search field and its slots beside the sidebar
+import { toggleSidebar, useSidebarCollapsed } from "../sidebar-state";
 import { AccountMenu } from "./account-menu";
 
 const contentHeading = { kind: "content" } as const;
 
-type TopBarSlot = { readonly id: string; readonly Slot: ComponentType | null };
+type TopBarSlot = { readonly id: string; readonly Slot: ComponentType };
 
-// The right side's order is fixed: the connection line, the bell of S42
-// (Portal inbox and Member notifications), then the account menu.
+// The right side's order is fixed: the connection line, the bell, then the
+// account menu.
 const topBarSlots = [
   { id: "connection", Slot: ConnectionLine },
-  { id: "bell", Slot: null },
+  { id: "bell", Slot: MemberBell },
   { id: "account", Slot: AccountMenu },
 ] as const satisfies readonly TopBarSlot[];
 
@@ -48,7 +49,9 @@ function PortalTopBar({ pathname }: { pathname: string }) {
         )
       }
     >
-      {topBarSlots.map(({ id, Slot }) => Slot !== null && <Slot key={id} />)}
+      {topBarSlots.map(({ id, Slot }) => (
+        <Slot key={id} />
+      ))}
     </TopBar>
   );
 }

@@ -67,6 +67,8 @@ type Reason struct {
 	Tail string `json:"tail,omitempty"`
 	// To is a mail_recipient's address.
 	To string `json:"to,omitempty"`
+	// After is a too_old message's Give up on a message after.
+	After time.Duration `json:"after,omitempty"`
 	// Host is a private_address's host.
 	Host string `json:"host,omitempty"`
 }
