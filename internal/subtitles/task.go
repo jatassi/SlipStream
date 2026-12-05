@@ -2,10 +2,8 @@ package subtitles
 
 import (
 	"context"
-	"fmt"
 	"time"
 
-	"github.com/jatassi/slipstream/internal/files"
 	"github.com/jatassi/slipstream/internal/health"
 	"github.com/jatassi/slipstream/internal/housekeeping"
 	"github.com/jatassi/slipstream/internal/jobs"
@@ -107,55 +105,4 @@ func (s *Subtitles) Retention() housekeeping.Step {
 			})
 			return housekeeping.Swept[struct{}]{Seen: int(n), Deleted: int(n)}, err
 		})
-}
-
-// MapPrune is the Housekeeping step that deletes, on each Storage Node in
-// step, the Speech Maps of the files whose map it doesn't hold as built:
-// replaced, deleted or moved to another Node. A Node out of step keeps its
-// maps until the next run.
-func (s *Subtitles) MapPrune() housekeeping.Step {
-	return housekeeping.Paged("audio-scans", "Audio scans", tasks.Runs, func(ctx context.Context, batch int) error {
-		for _, node := range s.cfg.Roster.Holding(role.Storage) {
-			if !s.cfg.Roster.InStep(node) {
-				continue
-			}
-			if err := s.pruneMaps(ctx, node, batch); err != nil {
-				return fmt.Errorf("delete %s's old audio scans: %w", s.cfg.Roster.Name(node), err)
-			}
-		}
-		return nil
-	})
-}
-
-// pruneMaps pages node's built maps by file id. Each page keeps its files
-// across the ids from its first up to the next page's first, and the last
-// page's range has no end.
-func (s *Subtitles) pruneMaps(ctx context.Context, node role.NodeID, batch int) error {
-	var from files.ID
-	for {
-		var page []files.ID
-		err := s.cfg.Library.Read(ctx, func(ctx context.Context, r storage.Reader[storage.Library]) error {
-			var err error
-			page, err = db.New(r).ListBuiltMaps(ctx, db.ListBuiltMapsParams{NodeID: node, After: from, N: int64(batch) + 1})
-			return err
-		})
-		if err != nil {
-			return err
-		}
-		var until files.ID
-		if len(page) > batch {
-			until, page = page[batch], page[:batch]
-		}
-		keep := make([]storage.UUID, len(page))
-		for i, f := range page {
-			keep[i] = f.UUID
-		}
-		if _, err := s.cfg.Storage(node).PruneMaps(ctx, from.UUID, until.UUID, keep); err != nil {
-			return err
-		}
-		if until.IsZero() {
-			return nil
-		}
-		from = until
-	}
 }
