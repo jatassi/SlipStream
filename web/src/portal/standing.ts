@@ -26,7 +26,7 @@ export type Place =
   | ({ kind: "delayed"; at: "searching" | "downloading" | "processing" } & Active)
   | { kind: "partly"; ready: RequestsReady; type: string }
   | { kind: "ready" }
-  | { kind: "denied"; reason: string }
+  | { kind: "denied"; reason: string; by: string | null }
   | { kind: "gone"; who: Relation; type: string };
 
 type Stage = RequestsBrief["stage"];
@@ -120,7 +120,7 @@ export function placeOf(standing: Standing, ref: WorkKey, mine: MineIndex): Plac
     return { kind: "partly", ready: standing.ready, type: typeOfKey(ref) };
   }
   if (brief?.stage === "denied") {
-    return { kind: "denied", reason: "" };
+    return { kind: "denied", reason: "", by: null };
   }
   if (brief?.gone === true) {
     return { kind: "gone", who: relationOf(brief), type: typeOfKey(ref) };
@@ -146,7 +146,9 @@ export function standingOfRequest(r: RequestsMemberRequest): Standing {
 /** Where one Request stands, read from itself alone, with its denial's reason. */
 export function placeOfRequest(r: RequestsMemberRequest): Place {
   const place = placeOf(standingOfRequest(r), keyOf(r.contentType, r.key), noMine);
-  return place.kind === "denied" ? { kind: "denied", reason: r.reason ?? "" } : place;
+  return place.kind === "denied"
+    ? { kind: "denied", reason: r.reason ?? "", by: r.deniedBy ?? null }
+    : place;
 }
 
 export type Action =

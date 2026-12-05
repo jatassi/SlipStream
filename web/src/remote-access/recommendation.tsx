@@ -1,6 +1,5 @@
 import type { ReachabilityActionView, ReachabilityCard } from "../api/gen/model";
 import { patchNodeNetworkSettings } from "../api/gen/query/reachability/reachability";
-import { useSetUpRelay } from "../relay/setup/use-set-up-relay";
 import { useAttempt } from "../targets/attempt";
 import { Button } from "../ui/button";
 import { Callout } from "../ui/callout";
@@ -59,11 +58,16 @@ function Step({ card }: { card: ReachabilityCard }) {
  * an amber card with its fix's button, and a route nothing outside the home
  * tested a neutral line offering to add a Node.
  */
-export function Recommendation({ card, pair }: { card: ReachabilityCard; pair: () => void }) {
-  const relay = useSetUpRelay();
-  const action = useAction(card.fix.action, pair, () => {
-    relay.start("set-up");
-  });
+export function Recommendation({
+  card,
+  pair,
+  setUpRelay,
+}: {
+  card: ReachabilityCard;
+  pair: () => void;
+  setUpRelay: () => void;
+}) {
+  const action = useAction(card.fix.action, pair, setUpRelay);
   const word = verdicts[card.verdict].word;
   if (card.kind === "untested") {
     return (
@@ -83,7 +87,6 @@ export function Recommendation({ card, pair }: { card: ReachabilityCard; pair: (
           </Button>
         )}
         {action.failure}
-        {relay.dialog}
       </div>
     );
   }
@@ -98,7 +101,6 @@ export function Recommendation({ card, pair }: { card: ReachabilityCard; pair: (
         <Step card={card} />
       </Callout>
       {action.failure}
-      {relay.dialog}
     </div>
   );
 }

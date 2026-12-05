@@ -113,7 +113,7 @@ func (r Row[F]) RenderStored(subject []byte, c Context) (Message, error) {
 	if err := json.Unmarshal(subject, &f); err != nil {
 		return Message{}, fmt.Errorf("decode the facts of a %s entry: %w", r.Kind, err)
 	}
-	if c.Reader != nil && r.Member != nil {
+	if c.Member != nil && r.Member != nil {
 		return r.Member.Render(f, c), nil
 	}
 	return r.Render(f, c), nil

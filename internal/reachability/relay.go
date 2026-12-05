@@ -340,3 +340,12 @@ func relayNodeOf(j judge.Judged) role.NodeID {
 	}
 	return role.NodeID{}
 }
+
+// RelayedRoutes is how many routes go through the Relay Node.
+func RelayedRoutes(ctx context.Context, rd storage.Reader[storage.Library]) (int64, error) {
+	n, err := db.New(rd).CountRelayed(ctx)
+	if err != nil {
+		return 0, fmt.Errorf("count the relayed routes: %w", err)
+	}
+	return n, nil
+}

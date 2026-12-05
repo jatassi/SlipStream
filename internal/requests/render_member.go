@@ -37,14 +37,14 @@ func memberReady(f Facts, c entry.Context) entry.Message {
 		}
 	}
 	m.Link = f.workLink()
-	m.OpenIn = c.Reader.OpenIn
+	m.OpenIn = c.Member.OpenIn
 	return m
 }
 
 func memberLevelReady(f Facts, c entry.Context) entry.Message {
 	m := f.memberMessage(f.levelsReady(), entry.Good)
 	m.Link = f.workLink()
-	m.OpenIn = c.Reader.OpenIn
+	m.OpenIn = c.Member.OpenIn
 	return m
 }
 
@@ -98,7 +98,7 @@ func (f Facts) memberMessage(title string, tone entry.Tone) entry.Message {
 }
 
 func (f Facts) isRequester(c entry.Context) bool {
-	return f.RequesterID != nil && *f.RequesterID == c.Reader.Account
+	return f.RequesterID != nil && *f.RequesterID == c.Member.Account
 }
 
 // whose is "your", or "Sam's" for a reader following the Request.

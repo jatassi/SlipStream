@@ -47,8 +47,8 @@ var hears = map[entry.Kind]func(h heard) []identity.AccountID{
 // Watchers, earliest first, less the Account that acted.
 func (h heard) everyone() []identity.AccountID {
 	var all []identity.AccountID
-	if h.st.Requester != nil {
-		all = append(all, *h.st.Requester)
+	if h.st.RequesterID != nil {
+		all = append(all, *h.st.RequesterID)
 	}
 	for _, w := range h.st.Watchers {
 		all = append(all, w.Account)
@@ -90,10 +90,10 @@ func (s *Requests) noticeIn(ctx context.Context, tx *storage.Tx[storage.Library]
 	}
 	f := Facts{
 		Request: st.ID, Type: st.Type, Work: st.Work, Label: st.Label, Picks: st.Picks.all(), Reason: st.Reason.String(),
-		Approval: st.Approval, By: by.entry, RequesterID: st.Requester, WorkKey: st.Key, Nouns: entry.NounsOf(s.cfg.Works, st.Type),
+		Approval: st.Approval, By: by.entry, RequesterID: st.RequesterID, WorkKey: st.Key, Nouns: entry.NounsOf(s.cfg.Works, st.Type),
 	}
-	if st.Requester != nil {
-		name := names[*st.Requester].Name
+	if st.RequesterID != nil {
+		name := names[*st.RequesterID].Name
 		f.Requester = &name
 	}
 	a := entry.Address{Wait: w.wait, Fold: w.fold}

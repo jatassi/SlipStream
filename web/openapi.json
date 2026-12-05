@@ -27888,7 +27888,7 @@
         "additionalProperties": false,
         "properties": {
           "itemIds": {
-            "description": "The Items approval monitored",
+            "description": "The released Items approval monitored, for Manual search",
             "items": {
               "format": "uuid",
               "type": "string"

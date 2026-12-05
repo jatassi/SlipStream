@@ -219,7 +219,7 @@ func routeOf(p reachability.Page, rt reachability.Route) route {
 	v := route{Exposure: exposureViewOf(rt.Exposure, rt.Subject), Checked: rt.Judged, Card: judge.NoCard.String(), Hops: []hopView{}}
 	v.Exposure.Public = rt.Public
 	if rt.Away {
-		v.Skipped = new(w.Skipped(rt.Origin, rt.JudgedAt.In(p.Zone).Format("15:04")))
+		v.Skipped = new(w.Skipped(rt.Origin, rt.JudgedAt))
 	}
 	v.IPv6Enough = ipv6EnoughOf(w, rt)
 	if !rt.Judged {

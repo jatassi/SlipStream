@@ -14,6 +14,17 @@ import (
 	"github.com/jatassi/slipstream/internal/storage"
 )
 
+const countRelayed = `-- name: CountRelayed :one
+SELECT COUNT(*) FROM reachability_exposure WHERE relayed = 1
+`
+
+func (q *Queries) CountRelayed(ctx context.Context) (int64, error) {
+	row := q.db.QueryRowContext(ctx, countRelayed)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const deletePortsTo = `-- name: DeletePortsTo :exec
 DELETE FROM reachability_exposure WHERE kind = 'named-port' AND target_node_id IN (/*SLICE:ids*/?)
 `

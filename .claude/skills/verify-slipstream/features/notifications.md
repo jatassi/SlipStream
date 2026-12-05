@@ -81,3 +81,4 @@ Steps:
 - `discord` captures answer 200, not 204, because SlipStream posts with `?wait=true`.
 - `feed/seen` belongs to an Account. Drive it from the signed-in session, never with the API key.
 - The `script` capture holds runs only on a Scenario that lists `script`, since the world builds `capture-script` only then.
+- The browser tier's `web/e2e/notifications.spec.ts` adds a Webhook with two headers in the sheet, Tests it at the sink, whose `notify` capture masks each `X-` header value as `[set]`, and opens the bell on both shells.

@@ -1,9 +1,11 @@
 package requestsapi_test
 
 import (
+	"fmt"
 	"net/http"
 	"reflect"
 	"slices"
+	"strings"
 	"testing"
 	"testing/synctest"
 
@@ -120,6 +122,39 @@ func TestARedeemedGrantIsTheMembersSettings(t *testing.T) {
 		after := requeststest.Decode[memberUse](t, w.Call(t, ada, http.MethodGet, settings, nil), http.StatusOK)
 		if u, _ := after.of(one.ID); detail.Approval == nil || *detail.Approval != "auto" || u.Used != 1 {
 			t.Errorf("Kit's create was approved by %v with %+v this week, want auto and 1 used", detail.Approval, after)
+		}
+	})
+}
+
+// A Signup link shows, before the Account exists, that Members can
+// request, how many Works of each type are ready to watch, and their
+// posters.
+func TestASignupLinkPreviewsTheLibraryReadyToWatch(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		w := requeststest.New(t, requeststest.ShelvesInRoots())
+		ada := w.Admin(t, "Ada Okafor")
+		setOpen(t, w, ada, true)
+		w.Settled(t)
+		sent := requeststest.Decode[struct {
+			URL string `json:"url"`
+		}](t, w.Call(t, ada, http.MethodPost, "/api/v1/signup-links", link("noor@example.test", identity.RequestGrants{})), http.StatusCreated)
+		_, token, _ := strings.Cut(sent.URL, "#token=")
+		got := requeststest.Decode[struct {
+			Requests bool `json:"requests"`
+			Library  []struct {
+				ContentType string `json:"contentType"`
+				Works       int    `json:"works"`
+			} `json:"library"`
+			Posters []string `json:"posters"`
+		}](t, w.Call(t, requeststest.Person{}, http.MethodGet, "/api/v1/signup-links/by-token/"+token, nil), http.StatusOK)
+		library := fmt.Sprintf("%+v", got.Library)
+		if !got.Requests || library != "[{ContentType:movie Works:3} {ContentType:series Works:2}]" || len(got.Posters) != 5 {
+			t.Fatalf("the link previews %+v, want Requests on, 3 movies and 2 series ready, and their 5 posters", got)
+		}
+		for _, p := range got.Posters {
+			if !strings.HasPrefix(p, identity.PosterRoute) {
+				t.Errorf("poster %s isn't under %s", p, identity.PosterRoute)
+			}
 		}
 	})
 }

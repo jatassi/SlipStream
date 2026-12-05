@@ -140,7 +140,7 @@ test.each<[string, RequestsStanding, MineIndex, Place]>([
     "the caller's own denied Request",
     standing({ workId: null, request: brief({ stage: "denied", mine: true }) }),
     noMine,
-    { kind: "denied", reason: "" },
+    { kind: "denied", reason: "", by: null },
   ],
   [
     "an ended Request whose Work is gone",
@@ -187,7 +187,7 @@ test.each<[Place, string | null, number | null, number]>([
     0.75,
   ],
   [{ kind: "ready" }, "Ready to watch", null, 1],
-  [{ kind: "denied", reason: "" }, "Denied", null, 1],
+  [{ kind: "denied", reason: "", by: null }, "Denied", null, 1],
   [{ kind: "gone", who: "mine", type: anthologies.id }, null, null, 1],
 ])("placeViews: %o reads %s", (place, caption, progress, met) => {
   const view = viewOf(place, ctx);
@@ -202,6 +202,13 @@ test.each<[Place, string | null, number | null, number]>([
   }
   expect(view.poster.progress).toBe(progress);
   expect(view.poster.met).toBe(met);
+});
+
+test.each<[string | null, string]>([
+  ["Ada Okafor", "Ada Okafor denied this Request."],
+  [null, "An Admin denied this Request."],
+])("a denial by %s reads %s", (by, line) => {
+  expect(viewOf({ kind: "denied", reason: "Not on disc yet", by }, ctx).trail?.line).toBe(line);
 });
 
 const other = { who: "other", id: "r1" } as const;
