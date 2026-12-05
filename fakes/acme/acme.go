@@ -122,9 +122,12 @@ type server struct {
 	site     *netsite.Model
 	resolver string
 
-	mu     sync.Mutex
-	on     map[string]bool
-	pebble *certificatestest.Pebble
+	// validation is the front Pebble's VA dials for tls-alpn-01.
+	validation net.Listener
+	pebble     *certificatestest.Pebble
+
+	mu sync.Mutex
+	on map[string]bool
 }
 
 func newServer(s scenario.Scenario, env fake.Env, eab map[string][]byte) (*server, error) {
@@ -138,6 +141,9 @@ func newServer(s scenario.Scenario, env fake.Env, eab map[string][]byte) (*serve
 		if at, ok := env.Fronts.Find(fault.Target(fakedns.TCP.Name), netsite.World); ok {
 			srv.resolver = at.AddrPort.String()
 		}
+	}
+	if err := srv.build(); err != nil {
+		return nil, err
 	}
 	if eab != nil {
 		return srv, nil
@@ -172,24 +178,18 @@ func (s *server) playing(cue fake.CueSpec) bool {
 }
 
 func (s *server) setRenewalInfo(_ context.Context, a RenewalInfo) (any, error) {
-	s.mu.Lock()
-	p := s.pebble
-	s.mu.Unlock()
-	if p == nil {
-		return nil, errors.New("fake-acme isn't serving yet")
-	}
-	return nil, p.SetRenewalInfo(a.CertID, a.Start, a.End)
+	return nil, s.pebble.SetRenewalInfo(a.CertID, a.Start, a.End)
 }
 
-// Serve binds the validation front, builds Pebble on it and serves the
-// WFE on l until ctx ends.
-func (s *server) Serve(ctx context.Context, l net.Listener) error {
+// build binds the validation front and builds Pebble on it, so its roots
+// are known before any Node starts.
+func (s *server) build() error {
 	for k, v := range env {
 		if err := os.Setenv(k, v); err != nil {
 			return fmt.Errorf("set %s: %w", k, err)
 		}
 	}
-	validation, err := new(net.ListenConfig).Listen(ctx, "tcp", "127.0.0.1:0")
+	validation, err := new(net.ListenConfig).Listen(context.Background(), "tcp", "127.0.0.1:0")
 	if err != nil {
 		return fmt.Errorf("bind the validation front: %w", err)
 	}
@@ -200,20 +200,24 @@ func (s *server) Serve(ctx context.Context, l net.Listener) error {
 		Resolver: s.resolver,
 	})
 	if err != nil {
-		_ = validation.Close()
-		return err
+		return errors.Join(err, validation.Close())
 	}
-	defer p.Close()
-	s.mu.Lock()
-	s.pebble = p
-	s.mu.Unlock()
+	s.validation, s.pebble = validation, p
+	return nil
+}
 
+// Roots is the PEM of the roots Pebble issues from.
+func (s *server) Roots() []byte { return s.pebble.RootsPEM() }
+
+// Serve serves the validation front and the WFE on l until ctx ends.
+func (s *server) Serve(ctx context.Context, l net.Listener) error {
+	defer s.pebble.Close()
 	var wg sync.WaitGroup
 	defer wg.Wait()
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
-	wg.Go(func() { s.front(ctx, validation) })
-	pebble := p.Handler()
+	wg.Go(func() { s.front(ctx, s.validation) })
+	pebble := s.pebble.Handler()
 	return fake.HTTP(s.env, fake.Routes{
 		"directory": {Pattern: wfe.DirectoryPath, Handler: s.directory(pebble)},
 		"new-order": {Pattern: "POST " + newOrderPath, Handler: s.newOrder(pebble)},

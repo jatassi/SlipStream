@@ -136,6 +136,12 @@ type Server interface {
 	Serve(ctx context.Context, l net.Listener) error
 }
 
+// Issuer is a Server that issues certificates as a public CA does. The
+// world adds its Roots, PEM, to every Node's trust before any Node starts.
+type Issuer interface {
+	Roots() []byte
+}
+
 // UDPServer serves a boundary's real protocol on sockets, each origin's
 // by its name, until ctx ends, and closes them.
 type UDPServer interface {

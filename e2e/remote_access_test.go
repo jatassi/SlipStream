@@ -112,6 +112,7 @@ func TestRemoteAccess(t *testing.T) {
 			rows: []matrixRow{
 				{subject: plexName, want: verdict{"fixable", "outside.connect", "relay-forward", "warn", true}},
 				{play: relayPlexRoute, subject: plexName, want: verdict{"reachable", "", "", "none", true}},
+				{play: relayUI, subject: uiName, want: verdict{"reachable", "", "", "none", true}},
 				{play: stopRelay, subject: plexName, want: verdict{"fixable", "outside.connect", "relay-offline", "warn", true}},
 			},
 		},
@@ -605,6 +606,15 @@ func ipv6EnoughOn(t *testing.T, w *remoteWorld) time.Time {
 		return slices.Contains(w.route(t, plexName).facts(), "cut-off.no-ipv6"), nil
 	})
 	return time.Time{}
+}
+
+// relayUI walks the relay dialog's UI and portal steps, so the UI and
+// portal answer at relayName with fake-acme's certificate.
+func relayUI(t *testing.T, w *remoteWorld) time.Time {
+	t.Helper()
+	at := time.Now()
+	(&relayWorld{run: w.run, a: w.a}).portal(t)
+	return at
 }
 
 func stopRelay(t *testing.T, w *remoteWorld) time.Time {
