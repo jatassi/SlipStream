@@ -152,6 +152,7 @@ type MediaserversPlay struct {
 	LastSeenAt    storage.Time
 	EndedAt       storage.Time
 	ItemKeys      string
+	UserID        *string
 }
 
 type MediaserversPlexAccount struct {

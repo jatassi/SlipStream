@@ -7,8 +7,10 @@ package db
 
 import (
 	"context"
+	"strings"
 
 	"github.com/jatassi/slipstream/internal/files"
+	"github.com/jatassi/slipstream/internal/identity"
 	"github.com/jatassi/slipstream/internal/mediaserverlink/link"
 	"github.com/jatassi/slipstream/internal/mediaservers/playback"
 	"github.com/jatassi/slipstream/internal/role"
@@ -229,6 +231,46 @@ func (q *Queries) GetPlayStart(ctx context.Context, arg GetPlayStartParams) (sto
 	return started_at, err
 }
 
+const lastPlayed = `-- name: LastPlayed :one
+SELECT p.file_id FROM mediaservers_play p JOIN mediaservers_server s ON s.id = p.server_id
+WHERE p.user_id IS NOT NULL AND (
+    (s.kind = 'plex' AND p.user_id IN (
+        SELECT CAST(mp.plex_id AS TEXT) FROM mediaservers_member_plex mp
+        WHERE mp.account_id = ?1 AND mp.plex_id IS NOT NULL))
+ OR (s.kind IN ('jellyfin', 'emby') AND p.user_id IN (
+        SELECT a.server_user_id FROM mediaservers_member_access a
+        WHERE a.account_id = ?1 AND a.server_id = p.server_id AND a.server_user_id IS NOT NULL)))
+    AND p.file_id IN (/*SLICE:file_ids*/?)
+ORDER BY p.started_at DESC, p.id
+LIMIT 1
+`
+
+type LastPlayedParams struct {
+	AccountID identity.AccountID
+	FileIds   []files.ID
+}
+
+// The file of fs the Account played last on any Media Server: a Plex play
+// by the Account's plex.tv id on any Plex server, or a Jellyfin or Emby
+// play by its user id on that server.
+func (q *Queries) LastPlayed(ctx context.Context, arg LastPlayedParams) (files.ID, error) {
+	query := lastPlayed
+	var queryParams []interface{}
+	queryParams = append(queryParams, arg.AccountID)
+	if len(arg.FileIds) > 0 {
+		for _, v := range arg.FileIds {
+			queryParams = append(queryParams, v)
+		}
+		query = strings.Replace(query, "/*SLICE:file_ids*/?", strings.Repeat(",?", len(arg.FileIds))[1:], 1)
+	} else {
+		query = strings.Replace(query, "/*SLICE:file_ids*/?", "NULL", 1)
+	}
+	row := q.db.QueryRowContext(ctx, query, queryParams...)
+	var file_id files.ID
+	err := row.Scan(&file_id)
+	return file_id, err
+}
+
 const listIndexedFiles = `-- name: ListIndexedFiles :many
 SELECT file_id, item_key FROM mediaservers_item
 WHERE server_id = ?1
@@ -299,7 +341,7 @@ func (q *Queries) ListOpenPlays(ctx context.Context, serverID link.ServerID) ([]
 }
 
 const listPlayerPlaysPage = `-- name: ListPlayerPlaysPage :many
-SELECT server_id, id, session_key, server_path, path_key, player_key, player, platform, product, user_name, decision, video, audio, subtitles, hardware, reasons, received, audio_track, subtitle_track, file_id, snapshot, started_at, last_seen_at, ended_at, item_keys FROM mediaservers_play
+SELECT server_id, id, session_key, server_path, path_key, player_key, player, platform, product, user_name, decision, video, audio, subtitles, hardware, reasons, received, audio_track, subtitle_track, file_id, snapshot, started_at, last_seen_at, ended_at, item_keys, user_id FROM mediaservers_play
 WHERE server_id = ?1 AND player_key = ?2
     AND (started_at < ?3 OR (started_at = ?3 AND id < ?4))
 ORDER BY started_at DESC, id DESC
@@ -355,6 +397,7 @@ func (q *Queries) ListPlayerPlaysPage(ctx context.Context, arg ListPlayerPlaysPa
 			&i.LastSeenAt,
 			&i.EndedAt,
 			&i.ItemKeys,
+			&i.UserID,
 		); err != nil {
 			return nil, err
 		}
@@ -370,7 +413,7 @@ func (q *Queries) ListPlayerPlaysPage(ctx context.Context, arg ListPlayerPlaysPa
 }
 
 const listPlays = `-- name: ListPlays :many
-SELECT server_id, id, session_key, server_path, path_key, player_key, player, platform, product, user_name, decision, video, audio, subtitles, hardware, reasons, received, audio_track, subtitle_track, file_id, snapshot, started_at, last_seen_at, ended_at, item_keys FROM mediaservers_play
+SELECT server_id, id, session_key, server_path, path_key, player_key, player, platform, product, user_name, decision, video, audio, subtitles, hardware, reasons, received, audio_track, subtitle_track, file_id, snapshot, started_at, last_seen_at, ended_at, item_keys, user_id FROM mediaservers_play
 WHERE server_id = ?1
 ORDER BY started_at, id
 `
@@ -410,6 +453,7 @@ func (q *Queries) ListPlays(ctx context.Context, serverID link.ServerID) ([]Medi
 			&i.LastSeenAt,
 			&i.EndedAt,
 			&i.ItemKeys,
+			&i.UserID,
 		); err != nil {
 			return nil, err
 		}
@@ -425,7 +469,7 @@ func (q *Queries) ListPlays(ctx context.Context, serverID link.ServerID) ([]Medi
 }
 
 const listPlaysPage = `-- name: ListPlaysPage :many
-SELECT server_id, id, session_key, server_path, path_key, player_key, player, platform, product, user_name, decision, video, audio, subtitles, hardware, reasons, received, audio_track, subtitle_track, file_id, snapshot, started_at, last_seen_at, ended_at, item_keys FROM mediaservers_play
+SELECT server_id, id, session_key, server_path, path_key, player_key, player, platform, product, user_name, decision, video, audio, subtitles, hardware, reasons, received, audio_track, subtitle_track, file_id, snapshot, started_at, last_seen_at, ended_at, item_keys, user_id FROM mediaservers_play
 WHERE server_id = ?1
     AND (started_at < ?2 OR (started_at = ?2 AND id < ?3))
 ORDER BY started_at DESC, id DESC
@@ -479,6 +523,7 @@ func (q *Queries) ListPlaysPage(ctx context.Context, arg ListPlaysPageParams) ([
 			&i.LastSeenAt,
 			&i.EndedAt,
 			&i.ItemKeys,
+			&i.UserID,
 		); err != nil {
 			return nil, err
 		}
@@ -717,14 +762,14 @@ func (q *Queries) SetSnapshot(ctx context.Context, arg SetSnapshotParams) error 
 const startPlay = `-- name: StartPlay :exec
 INSERT INTO mediaservers_play (
     server_id, id, session_key, file_id, server_path, path_key, item_keys, player_key, player, platform, product,
-    user_name, decision, video, audio, subtitles, hardware, reasons, received, audio_track, subtitle_track,
+    user_name, user_id, decision, video, audio, subtitles, hardware, reasons, received, audio_track, subtitle_track,
     started_at, last_seen_at
 ) VALUES (
     ?1, ?2, ?3, ?4, ?5,
     ?6, ?7, ?8, ?9, ?10,
-    ?11, ?12, ?13, ?14, ?15,
-    ?16, ?17, ?18, ?19, ?20,
-    ?21, ?22, ?23
+    ?11, ?12, ?13, ?14, ?15, ?16,
+    ?17, ?18, ?19, ?20, ?21,
+    ?22, ?23, ?24
 )
 ON CONFLICT (server_id, id) DO NOTHING
 `
@@ -742,6 +787,7 @@ type StartPlayParams struct {
 	Platform      string
 	Product       string
 	UserName      string
+	UserID        *string
 	Decision      link.Decision
 	Video         link.StreamDecision
 	Audio         link.StreamDecision
@@ -769,6 +815,7 @@ func (q *Queries) StartPlay(ctx context.Context, arg StartPlayParams) error {
 		arg.Platform,
 		arg.Product,
 		arg.UserName,
+		arg.UserID,
 		arg.Decision,
 		arg.Video,
 		arg.Audio,
