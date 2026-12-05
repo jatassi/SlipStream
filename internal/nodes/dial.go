@@ -129,8 +129,8 @@ func (s *Service) readDials(ctx context.Context) (map[link.Key]link.Target, erro
 	return want, nil
 }
 
-func (s *Service) dialOf(ctx context.Context, row db.NodesNode, key link.Key) (Dial, error) {
-	held, err := db.New(s.cfg.Library).NodeDials(ctx, row.ID)
+func (s *Service) dialOf(ctx context.Context, r storage.Reader[file], row db.NodesNode, key link.Key) (Dial, error) {
+	held, err := db.New(r).NodeDials(ctx, row.ID)
 	if err != nil {
 		return Dial{}, err
 	}

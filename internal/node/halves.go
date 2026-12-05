@@ -412,6 +412,7 @@ func (n *Node) startController(ctx context.Context) error {
 	})
 	linked = mediaserverlink.Def.Serve(servers.Intent, servers.Apply)
 	var relays *relaying.Control
+	var network *role.Control[*netv1.Intent, *netv1.Facts, *emptypb.Empty]
 	reach := reachability.New(reachability.Config{
 		Library: lib.db,
 		Hub:     n.hub,
@@ -421,6 +422,7 @@ func (n *Node) startController(ctx context.Context) error {
 		Network: func(id role.NodeID) networkv1connect.NodeNetworkServiceHandler {
 			return networkv1connect.NodeNetworkService.On(cluster, id)
 		},
+		Facts:        func(id role.NodeID) (*netv1.Facts, bool) { return network.Facts(id) },
 		MediaServers: servers,
 		Rules:        netmodel.RulesOf(n.cfg.Network),
 		LinkSource:   n.linkSource(),
@@ -434,7 +436,7 @@ func (n *Node) startController(ctx context.Context) error {
 		PlexURLs:     publishRelay(servers),
 		DNSRecheck:   n.cfg.Timings.Relaying.DNSRecheck,
 	})
-	network := netmodel.Def.Serve(reach.Intent, reach.Apply)
+	network = netmodel.Def.Serve(reach.Intent, reach.Apply)
 	var relayed *role.Control[*relayingv1.Intent, *relayingv1.Facts, *relayingv1.Result]
 	relays = relaying.NewControl(relaying.ControlConfig{
 		Library: lib.db,
@@ -562,6 +564,7 @@ func (n *Node) startController(ctx context.Context) error {
 		},
 		Updating:    func(id nodes.ID) nodes.UpdateStanding { return upgrader.Updating(id) },
 		RelayRoutes: func(id nodes.ID) int { return len(reach.RoutesThrough(id)) },
+		AddressAt:   reach.AddressAt,
 		Relaying:    func(id nodes.ID) (nodes.RelayFigures, bool) { return relayFigures(relayed.Facts(id)) },
 		Paired:      reconciling.Paired,
 		Pending:     reconciling.Pending,
@@ -603,7 +606,10 @@ func (n *Node) startController(ctx context.Context) error {
 			t, err := reach.Table(ctx, rd)
 			return slices.ContainsFunc(t.Forwards, func(f judge.Forward) bool { return f.SNI != "" }), err
 		},
-		Tasks:   lateTasks{&scheduler},
+		Tasks: lateTasks{&scheduler},
+		Moved: func(ctx context.Context) <-chan struct{} {
+			return n.hub.Watch(ctx, nodes.ChangedEvent, reachability.ChangedEvent)
+		},
 		Changed: certificates.ChangedEvent.Bind(n.hub),
 		Log:     n.rootLog.With("subsystem", "certificates"),
 		Now:     time.Now,
@@ -858,15 +864,13 @@ func (n *Node) startController(ctx context.Context) error {
 		Gate:             n.wide(),
 		BeforeStep:       n.env.Test.BeforeStep,
 		Tasks:            lateTasks{&scheduler},
-		GapCap: func(ctx context.Context, r storage.Reader[storage.Library], w works.WorkID, items []works.ItemID) (time.Duration, bool) {
-			return reqs.GapCap(ctx, r, w, items)
-		},
-		Requested:    func(w works.WorkID, items []works.ItemID) bool { return reqs.Requested(w, items) },
-		QueueChanged: grabs.QueueChangedEvent.Bind(n.hub),
-		Clock:        time.Now,
-		Today:        n.today,
-		History:      n.history.Recorder("grabs", grabs.Entries()),
-		Log:          n.rootLog.With("subsystem", "grabs"),
+		GapCap:           requests.GapCap,
+		Requested:        func(w works.WorkID, items []works.ItemID) bool { return reqs.Requested(w, items) },
+		QueueChanged:     grabs.QueueChangedEvent.Bind(n.hub),
+		Clock:            time.Now,
+		Today:            n.today,
+		History:          n.history.Recorder("grabs", grabs.Entries()),
+		Log:              n.rootLog.With("subsystem", "grabs"),
 	})
 	searchQueue.Bind(pipeline)
 	var composer *library.Library
@@ -1146,6 +1150,7 @@ func (n *Node) startController(ctx context.Context) error {
 	n.claimed.Go("media servers", servers.Run)
 	n.claimed.Go("reachability", reach.Run)
 	n.claimed.Go("relaying", relays.Run)
+	n.claimed.Go("certificates", certs.Run)
 	n.claimed.Go("files", shelf.Run)
 	n.claimed.Go("files-ready", shelf.RunReady)
 	n.claimed.Go("moves", mover.Run)

@@ -16,8 +16,8 @@ type Checks struct {
 	Record func() (string, error)
 	// Certificate is (*certificates.Certificates).CheckFiles.
 	Certificate func(ctx context.Context, cert, key, name string) error
-	// Mail is mail.ReadSettings, then a dial per its Security.
-	Mail func(ctx context.Context) (host string, port uint16, reached, set bool, err error)
+	// Mail dials home's mail server from this Node as sending would.
+	Mail func(ctx context.Context, host string, port uint16, security string) error
 	// Zone is node.zone.
 	Zone func() *time.Location
 }
@@ -37,10 +37,6 @@ func (s *Service) check(ctx context.Context, req *handoverv1.CheckRequest) (*han
 	if err != nil {
 		return nil, rpc.Errorf(rpc.CodeInternal, "read the lifecycle record: %v", err)
 	}
-	host, port, reached, set, err := c.Mail(ctx)
-	if err != nil {
-		return nil, rpc.Errorf(rpc.CodeInternal, "read the mail settings: %v", err)
-	}
 	res := &handoverv1.CheckResponse{
 		FreeBytes:   free,
 		Record:      record,
@@ -49,11 +45,12 @@ func (s *Service) check(ctx context.Context, req *handoverv1.CheckRequest) (*han
 		Mail:        handoverv1.MailReach_MAIL_REACH_NONE,
 		Certificate: handoverv1.CertificateFiles_CERTIFICATE_FILES_NOT_FILES,
 	}
-	switch {
-	case set && reached:
+	if m := req.GetMail(); m != nil {
 		res.Mail = handoverv1.MailReach_MAIL_REACH_REACHED
-	case set:
-		res.Mail, res.MailHost, res.MailPort = handoverv1.MailReach_MAIL_REACH_FAILED, host, uint32(port)
+		if err := c.Mail(ctx, m.GetHost(), uint16(m.GetPort()), m.GetSecurity()); err != nil { //nolint:gosec // G115: home read it as uint16
+			s.cfg.Log.Info("this Node can't reach the mail server for the change", "host", m.GetHost(), "error", err)
+			res.Mail, res.MailHost, res.MailPort = handoverv1.MailReach_MAIL_REACH_FAILED, m.GetHost(), m.GetPort()
+		}
 	}
 	if p := req.GetCertificate(); p != nil {
 		res.Certificate = handoverv1.CertificateFiles_CERTIFICATE_FILES_OK

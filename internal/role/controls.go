@@ -184,9 +184,9 @@ func (c *Controls) NodeFacts(node NodeID) (*nodev1.NodeFacts, bool) {
 	return f, true
 }
 
-// NodeVersion is the node-scope version the library derives for node now.
-func (c *Controls) NodeVersion(ctx context.Context, node NodeID) ([]byte, error) {
-	scope, err := c.cfg.Scope(ctx, c.cfg.Library, node)
+// NodeVersion is the node-scope version r derives for node.
+func (c *Controls) NodeVersion(ctx context.Context, r storage.Reader[storage.Library], node NodeID) ([]byte, error) {
+	scope, err := c.cfg.Scope(ctx, r, node)
 	if err != nil {
 		return nil, err
 	}

@@ -23,6 +23,7 @@ import (
 	"github.com/jatassi/slipstream/internal/history/entry"
 	"github.com/jatassi/slipstream/internal/lifecycle"
 	"github.com/jatassi/slipstream/internal/link"
+	"github.com/jatassi/slipstream/internal/mail"
 	"github.com/jatassi/slipstream/internal/mediaservers"
 	"github.com/jatassi/slipstream/internal/nodes"
 	"github.com/jatassi/slipstream/internal/nodesystem"
@@ -287,11 +288,17 @@ func (n *Node) handoverConfig(self role.NodeID, dispatch *rpc.Dispatch, cluster 
 			})
 		},
 		Checks: handover.Checks{
-			Free:        n.dataDirFree,
-			Record:      func() (string, error) { return recordName(n.lifecycleDir()) },
-			Certificate: checkCertificateFiles,
-			Mail:        noMailSettings,
-			Zone:        n.zone,
+			Free:   n.dataDirFree,
+			Record: func() (string, error) { return recordName(n.lifecycleDir()) },
+			Certificate: func(_ context.Context, cert, key, name string) error {
+				_, err := certificates.CheckFiles(cert, key, name, time.Now())
+				return err
+			},
+			Mail: func(ctx context.Context, host string, port uint16, security string) error {
+				s := mail.SMTP{Server: mail.Server{Host: host, Port: port, Security: mail.Security(security)}, Timings: n.cfg.Timings.Mail, Dial: n.env.Net.DialContext}
+				return s.Reach(ctx)
+			},
+			Zone: n.zone,
 		},
 		Write: n.handoverWrite,
 		Index: func(home backups.HandoverHome) error {
@@ -319,20 +326,6 @@ func (n *Node) handoverConfig(self role.NodeID, dispatch *rpc.Dispatch, cluster 
 func (n *Node) dataDirFree(ctx context.Context) (int64, error) {
 	v, err := n.store.Volume(ctx, n.env.DataDir.Path())
 	return v.Free, err
-}
-
-var errNoCertificateCheck = errors.New("this Node can't check certificate files without a library")
-
-// checkCertificateFiles is Check's certificate files on a Node with no
-// library: certificates checks files only on its Certificates.
-func checkCertificateFiles(context.Context, string, string, string) error {
-	return errNoCertificateCheck
-}
-
-// noMailSettings is Check's mail on the target: the mail settings are in
-// the library, which a Worker doesn't hold.
-func noMailSettings(context.Context) (host string, port uint16, reached, set bool, err error) {
-	return "", 0, false, false, nil
 }
 
 // recordName is the op lifecycle.json names, "" for none.
@@ -578,7 +571,8 @@ func (c controlHandover) reconciling(ctx context.Context) (handover.ReconcileSta
 }
 
 // check calls Check on target, with the certificate files to try when the
-// certificate comes from the Admin's own files.
+// certificate comes from the Admin's own files, and the mail server to dial
+// while mail is set up.
 func (c controlHandover) check(ctx context.Context, target role.NodeID, probeOffset int64) (*handoverv1.CheckResponse, error) {
 	req := &handoverv1.CheckRequest{ProbeOffset: probeOffset}
 	if probeOffset == 0 {
@@ -588,6 +582,13 @@ func (c controlHandover) check(ctx context.Context, target role.NodeID, probeOff
 		}
 		if s := v.Settings; s.Source == certificates.Files {
 			req.Certificate = &handoverv1.CertificatePaths{Cert: s.CertFile, Key: s.KeyFile, Name: s.Name}
+		}
+		m, err := c.lib.mail.Settings(ctx)
+		if err != nil {
+			return nil, err
+		}
+		if m.Host != "" {
+			req.Mail = &handoverv1.MailServer{Host: m.Host, Port: uint32(m.Port), Security: string(m.Security)}
 		}
 	}
 	return handoverv1connect.HandoverService.On(c.cluster, target).Check(ctx, req)

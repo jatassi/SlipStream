@@ -91,9 +91,9 @@ func (gr *Grabs) paceDue(ctx context.Context, tx *storage.Tx[file], run Search, 
 		return err
 	}
 	fresh := freshIn(within(cells, run.Items), at.Add(-FullPace.Value(s.FullPaceSeconds)))
-	var capped time.Duration
-	if c, ok := gr.cfg.GapCap(ctx, tx, run.WorkID, run.Items); ok {
-		capped = c
+	capped, err := gr.cfg.GapCap(ctx, tx, run.WorkID, run.Items)
+	if err != nil {
+		return err
 	}
 	prev := time.Duration(due.GapSeconds) * time.Second
 	gap := pacing.Gap(prev, interval, max(LongestGap.Value(s.LongestGapSeconds), interval), r, fresh, capped)

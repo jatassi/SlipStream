@@ -300,7 +300,9 @@ type CheckRequest struct {
 	// above 0, the answer carries only probe bytes from this offset
 	ProbeOffset int64 `protobuf:"varint,1,opt,name=probe_offset,json=probeOffset,proto3" json:"probe_offset,omitempty"`
 	// set when the certificate source is own files
-	Certificate   *CertificatePaths `protobuf:"bytes,2,opt,name=certificate,proto3" json:"certificate,omitempty"`
+	Certificate *CertificatePaths `protobuf:"bytes,2,opt,name=certificate,proto3" json:"certificate,omitempty"`
+	// set when mail is set up
+	Mail          *MailServer `protobuf:"bytes,3,opt,name=mail,proto3" json:"mail,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -349,6 +351,74 @@ func (x *CheckRequest) GetCertificate() *CertificatePaths {
 	return nil
 }
 
+func (x *CheckRequest) GetMail() *MailServer {
+	if x != nil {
+		return x.Mail
+	}
+	return nil
+}
+
+type MailServer struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Host  string                 `protobuf:"bytes,1,opt,name=host,proto3" json:"host,omitempty"`
+	Port  uint32                 `protobuf:"varint,2,opt,name=port,proto3" json:"port,omitempty"`
+	// none, starttls or tls
+	Security      string `protobuf:"bytes,3,opt,name=security,proto3" json:"security,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *MailServer) Reset() {
+	*x = MailServer{}
+	mi := &file_slipstream_handover_v1_handover_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MailServer) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MailServer) ProtoMessage() {}
+
+func (x *MailServer) ProtoReflect() protoreflect.Message {
+	mi := &file_slipstream_handover_v1_handover_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MailServer.ProtoReflect.Descriptor instead.
+func (*MailServer) Descriptor() ([]byte, []int) {
+	return file_slipstream_handover_v1_handover_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *MailServer) GetHost() string {
+	if x != nil {
+		return x.Host
+	}
+	return ""
+}
+
+func (x *MailServer) GetPort() uint32 {
+	if x != nil {
+		return x.Port
+	}
+	return 0
+}
+
+func (x *MailServer) GetSecurity() string {
+	if x != nil {
+		return x.Security
+	}
+	return ""
+}
+
 type CertificatePaths struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Cert          string                 `protobuf:"bytes,1,opt,name=cert,proto3" json:"cert,omitempty"`
@@ -360,7 +430,7 @@ type CertificatePaths struct {
 
 func (x *CertificatePaths) Reset() {
 	*x = CertificatePaths{}
-	mi := &file_slipstream_handover_v1_handover_proto_msgTypes[1]
+	mi := &file_slipstream_handover_v1_handover_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -372,7 +442,7 @@ func (x *CertificatePaths) String() string {
 func (*CertificatePaths) ProtoMessage() {}
 
 func (x *CertificatePaths) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_handover_v1_handover_proto_msgTypes[1]
+	mi := &file_slipstream_handover_v1_handover_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -385,7 +455,7 @@ func (x *CertificatePaths) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CertificatePaths.ProtoReflect.Descriptor instead.
 func (*CertificatePaths) Descriptor() ([]byte, []int) {
-	return file_slipstream_handover_v1_handover_proto_rawDescGZIP(), []int{1}
+	return file_slipstream_handover_v1_handover_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *CertificatePaths) GetCert() string {
@@ -427,7 +497,7 @@ type CheckResponse struct {
 
 func (x *CheckResponse) Reset() {
 	*x = CheckResponse{}
-	mi := &file_slipstream_handover_v1_handover_proto_msgTypes[2]
+	mi := &file_slipstream_handover_v1_handover_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -439,7 +509,7 @@ func (x *CheckResponse) String() string {
 func (*CheckResponse) ProtoMessage() {}
 
 func (x *CheckResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_handover_v1_handover_proto_msgTypes[2]
+	mi := &file_slipstream_handover_v1_handover_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -452,7 +522,7 @@ func (x *CheckResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CheckResponse.ProtoReflect.Descriptor instead.
 func (*CheckResponse) Descriptor() ([]byte, []int) {
-	return file_slipstream_handover_v1_handover_proto_rawDescGZIP(), []int{2}
+	return file_slipstream_handover_v1_handover_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *CheckResponse) GetFreeBytes() int64 {
@@ -528,7 +598,7 @@ type Offsets struct {
 
 func (x *Offsets) Reset() {
 	*x = Offsets{}
-	mi := &file_slipstream_handover_v1_handover_proto_msgTypes[3]
+	mi := &file_slipstream_handover_v1_handover_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -540,7 +610,7 @@ func (x *Offsets) String() string {
 func (*Offsets) ProtoMessage() {}
 
 func (x *Offsets) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_handover_v1_handover_proto_msgTypes[3]
+	mi := &file_slipstream_handover_v1_handover_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -553,7 +623,7 @@ func (x *Offsets) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Offsets.ProtoReflect.Descriptor instead.
 func (*Offsets) Descriptor() ([]byte, []int) {
-	return file_slipstream_handover_v1_handover_proto_rawDescGZIP(), []int{3}
+	return file_slipstream_handover_v1_handover_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *Offsets) GetNow() int32 {
@@ -580,7 +650,7 @@ type Transition struct {
 
 func (x *Transition) Reset() {
 	*x = Transition{}
-	mi := &file_slipstream_handover_v1_handover_proto_msgTypes[4]
+	mi := &file_slipstream_handover_v1_handover_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -592,7 +662,7 @@ func (x *Transition) String() string {
 func (*Transition) ProtoMessage() {}
 
 func (x *Transition) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_handover_v1_handover_proto_msgTypes[4]
+	mi := &file_slipstream_handover_v1_handover_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -605,7 +675,7 @@ func (x *Transition) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Transition.ProtoReflect.Descriptor instead.
 func (*Transition) Descriptor() ([]byte, []int) {
-	return file_slipstream_handover_v1_handover_proto_rawDescGZIP(), []int{4}
+	return file_slipstream_handover_v1_handover_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *Transition) GetAtUnix() int64 {
@@ -638,7 +708,7 @@ type ShipRequest struct {
 
 func (x *ShipRequest) Reset() {
 	*x = ShipRequest{}
-	mi := &file_slipstream_handover_v1_handover_proto_msgTypes[5]
+	mi := &file_slipstream_handover_v1_handover_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -650,7 +720,7 @@ func (x *ShipRequest) String() string {
 func (*ShipRequest) ProtoMessage() {}
 
 func (x *ShipRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_handover_v1_handover_proto_msgTypes[5]
+	mi := &file_slipstream_handover_v1_handover_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -663,7 +733,7 @@ func (x *ShipRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ShipRequest.ProtoReflect.Descriptor instead.
 func (*ShipRequest) Descriptor() ([]byte, []int) {
-	return file_slipstream_handover_v1_handover_proto_rawDescGZIP(), []int{5}
+	return file_slipstream_handover_v1_handover_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *ShipRequest) GetId() string {
@@ -717,7 +787,7 @@ type ShipBegin struct {
 
 func (x *ShipBegin) Reset() {
 	*x = ShipBegin{}
-	mi := &file_slipstream_handover_v1_handover_proto_msgTypes[6]
+	mi := &file_slipstream_handover_v1_handover_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -729,7 +799,7 @@ func (x *ShipBegin) String() string {
 func (*ShipBegin) ProtoMessage() {}
 
 func (x *ShipBegin) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_handover_v1_handover_proto_msgTypes[6]
+	mi := &file_slipstream_handover_v1_handover_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -742,7 +812,7 @@ func (x *ShipBegin) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ShipBegin.ProtoReflect.Descriptor instead.
 func (*ShipBegin) Descriptor() ([]byte, []int) {
-	return file_slipstream_handover_v1_handover_proto_rawDescGZIP(), []int{6}
+	return file_slipstream_handover_v1_handover_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *ShipBegin) GetPassphrase() string {
@@ -798,7 +868,7 @@ type ShipDone struct {
 
 func (x *ShipDone) Reset() {
 	*x = ShipDone{}
-	mi := &file_slipstream_handover_v1_handover_proto_msgTypes[7]
+	mi := &file_slipstream_handover_v1_handover_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -810,7 +880,7 @@ func (x *ShipDone) String() string {
 func (*ShipDone) ProtoMessage() {}
 
 func (x *ShipDone) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_handover_v1_handover_proto_msgTypes[7]
+	mi := &file_slipstream_handover_v1_handover_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -823,7 +893,7 @@ func (x *ShipDone) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ShipDone.ProtoReflect.Descriptor instead.
 func (*ShipDone) Descriptor() ([]byte, []int) {
-	return file_slipstream_handover_v1_handover_proto_rawDescGZIP(), []int{7}
+	return file_slipstream_handover_v1_handover_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *ShipDone) GetPlaintextSum() []byte {
@@ -857,7 +927,7 @@ type ShipResponse struct {
 
 func (x *ShipResponse) Reset() {
 	*x = ShipResponse{}
-	mi := &file_slipstream_handover_v1_handover_proto_msgTypes[8]
+	mi := &file_slipstream_handover_v1_handover_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -869,7 +939,7 @@ func (x *ShipResponse) String() string {
 func (*ShipResponse) ProtoMessage() {}
 
 func (x *ShipResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_handover_v1_handover_proto_msgTypes[8]
+	mi := &file_slipstream_handover_v1_handover_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -882,7 +952,7 @@ func (x *ShipResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ShipResponse.ProtoReflect.Descriptor instead.
 func (*ShipResponse) Descriptor() ([]byte, []int) {
-	return file_slipstream_handover_v1_handover_proto_rawDescGZIP(), []int{8}
+	return file_slipstream_handover_v1_handover_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *ShipResponse) GetReceived() int64 {
@@ -909,7 +979,7 @@ type ShipRefused struct {
 
 func (x *ShipRefused) Reset() {
 	*x = ShipRefused{}
-	mi := &file_slipstream_handover_v1_handover_proto_msgTypes[9]
+	mi := &file_slipstream_handover_v1_handover_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -921,7 +991,7 @@ func (x *ShipRefused) String() string {
 func (*ShipRefused) ProtoMessage() {}
 
 func (x *ShipRefused) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_handover_v1_handover_proto_msgTypes[9]
+	mi := &file_slipstream_handover_v1_handover_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -934,7 +1004,7 @@ func (x *ShipRefused) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ShipRefused.ProtoReflect.Descriptor instead.
 func (*ShipRefused) Descriptor() ([]byte, []int) {
-	return file_slipstream_handover_v1_handover_proto_rawDescGZIP(), []int{9}
+	return file_slipstream_handover_v1_handover_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *ShipRefused) GetReason() ShipRefusal {
@@ -959,7 +1029,7 @@ type CommitRequest struct {
 
 func (x *CommitRequest) Reset() {
 	*x = CommitRequest{}
-	mi := &file_slipstream_handover_v1_handover_proto_msgTypes[10]
+	mi := &file_slipstream_handover_v1_handover_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -971,7 +1041,7 @@ func (x *CommitRequest) String() string {
 func (*CommitRequest) ProtoMessage() {}
 
 func (x *CommitRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_handover_v1_handover_proto_msgTypes[10]
+	mi := &file_slipstream_handover_v1_handover_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -984,7 +1054,7 @@ func (x *CommitRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CommitRequest.ProtoReflect.Descriptor instead.
 func (*CommitRequest) Descriptor() ([]byte, []int) {
-	return file_slipstream_handover_v1_handover_proto_rawDescGZIP(), []int{10}
+	return file_slipstream_handover_v1_handover_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *CommitRequest) GetId() string {
@@ -1033,7 +1103,7 @@ type Entry struct {
 
 func (x *Entry) Reset() {
 	*x = Entry{}
-	mi := &file_slipstream_handover_v1_handover_proto_msgTypes[11]
+	mi := &file_slipstream_handover_v1_handover_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1045,7 +1115,7 @@ func (x *Entry) String() string {
 func (*Entry) ProtoMessage() {}
 
 func (x *Entry) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_handover_v1_handover_proto_msgTypes[11]
+	mi := &file_slipstream_handover_v1_handover_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1058,7 +1128,7 @@ func (x *Entry) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Entry.ProtoReflect.Descriptor instead.
 func (*Entry) Descriptor() ([]byte, []int) {
-	return file_slipstream_handover_v1_handover_proto_rawDescGZIP(), []int{11}
+	return file_slipstream_handover_v1_handover_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *Entry) GetNodeId() []byte {
@@ -1091,7 +1161,7 @@ type CommitResponse struct {
 
 func (x *CommitResponse) Reset() {
 	*x = CommitResponse{}
-	mi := &file_slipstream_handover_v1_handover_proto_msgTypes[12]
+	mi := &file_slipstream_handover_v1_handover_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1103,7 +1173,7 @@ func (x *CommitResponse) String() string {
 func (*CommitResponse) ProtoMessage() {}
 
 func (x *CommitResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_handover_v1_handover_proto_msgTypes[12]
+	mi := &file_slipstream_handover_v1_handover_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1116,7 +1186,7 @@ func (x *CommitResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CommitResponse.ProtoReflect.Descriptor instead.
 func (*CommitResponse) Descriptor() ([]byte, []int) {
-	return file_slipstream_handover_v1_handover_proto_rawDescGZIP(), []int{12}
+	return file_slipstream_handover_v1_handover_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *CommitResponse) GetState() CommitState {
@@ -1135,7 +1205,7 @@ type DiscardRequest struct {
 
 func (x *DiscardRequest) Reset() {
 	*x = DiscardRequest{}
-	mi := &file_slipstream_handover_v1_handover_proto_msgTypes[13]
+	mi := &file_slipstream_handover_v1_handover_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1147,7 +1217,7 @@ func (x *DiscardRequest) String() string {
 func (*DiscardRequest) ProtoMessage() {}
 
 func (x *DiscardRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_handover_v1_handover_proto_msgTypes[13]
+	mi := &file_slipstream_handover_v1_handover_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1160,7 +1230,7 @@ func (x *DiscardRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DiscardRequest.ProtoReflect.Descriptor instead.
 func (*DiscardRequest) Descriptor() ([]byte, []int) {
-	return file_slipstream_handover_v1_handover_proto_rawDescGZIP(), []int{13}
+	return file_slipstream_handover_v1_handover_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *DiscardRequest) GetId() string {
@@ -1178,7 +1248,7 @@ type DiscardResponse struct {
 
 func (x *DiscardResponse) Reset() {
 	*x = DiscardResponse{}
-	mi := &file_slipstream_handover_v1_handover_proto_msgTypes[14]
+	mi := &file_slipstream_handover_v1_handover_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1190,7 +1260,7 @@ func (x *DiscardResponse) String() string {
 func (*DiscardResponse) ProtoMessage() {}
 
 func (x *DiscardResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_handover_v1_handover_proto_msgTypes[14]
+	mi := &file_slipstream_handover_v1_handover_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1203,7 +1273,7 @@ func (x *DiscardResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DiscardResponse.ProtoReflect.Descriptor instead.
 func (*DiscardResponse) Descriptor() ([]byte, []int) {
-	return file_slipstream_handover_v1_handover_proto_rawDescGZIP(), []int{14}
+	return file_slipstream_handover_v1_handover_proto_rawDescGZIP(), []int{15}
 }
 
 type AbandonedRequest struct {
@@ -1215,7 +1285,7 @@ type AbandonedRequest struct {
 
 func (x *AbandonedRequest) Reset() {
 	*x = AbandonedRequest{}
-	mi := &file_slipstream_handover_v1_handover_proto_msgTypes[15]
+	mi := &file_slipstream_handover_v1_handover_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1227,7 +1297,7 @@ func (x *AbandonedRequest) String() string {
 func (*AbandonedRequest) ProtoMessage() {}
 
 func (x *AbandonedRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_handover_v1_handover_proto_msgTypes[15]
+	mi := &file_slipstream_handover_v1_handover_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1240,7 +1310,7 @@ func (x *AbandonedRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AbandonedRequest.ProtoReflect.Descriptor instead.
 func (*AbandonedRequest) Descriptor() ([]byte, []int) {
-	return file_slipstream_handover_v1_handover_proto_rawDescGZIP(), []int{15}
+	return file_slipstream_handover_v1_handover_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *AbandonedRequest) GetId() string {
@@ -1258,7 +1328,7 @@ type AbandonedResponse struct {
 
 func (x *AbandonedResponse) Reset() {
 	*x = AbandonedResponse{}
-	mi := &file_slipstream_handover_v1_handover_proto_msgTypes[16]
+	mi := &file_slipstream_handover_v1_handover_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1270,7 +1340,7 @@ func (x *AbandonedResponse) String() string {
 func (*AbandonedResponse) ProtoMessage() {}
 
 func (x *AbandonedResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_handover_v1_handover_proto_msgTypes[16]
+	mi := &file_slipstream_handover_v1_handover_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1283,7 +1353,7 @@ func (x *AbandonedResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AbandonedResponse.ProtoReflect.Descriptor instead.
 func (*AbandonedResponse) Descriptor() ([]byte, []int) {
-	return file_slipstream_handover_v1_handover_proto_rawDescGZIP(), []int{16}
+	return file_slipstream_handover_v1_handover_proto_rawDescGZIP(), []int{17}
 }
 
 type PausingRequest struct {
@@ -1295,7 +1365,7 @@ type PausingRequest struct {
 
 func (x *PausingRequest) Reset() {
 	*x = PausingRequest{}
-	mi := &file_slipstream_handover_v1_handover_proto_msgTypes[17]
+	mi := &file_slipstream_handover_v1_handover_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1307,7 +1377,7 @@ func (x *PausingRequest) String() string {
 func (*PausingRequest) ProtoMessage() {}
 
 func (x *PausingRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_handover_v1_handover_proto_msgTypes[17]
+	mi := &file_slipstream_handover_v1_handover_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1320,7 +1390,7 @@ func (x *PausingRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PausingRequest.ProtoReflect.Descriptor instead.
 func (*PausingRequest) Descriptor() ([]byte, []int) {
-	return file_slipstream_handover_v1_handover_proto_rawDescGZIP(), []int{17}
+	return file_slipstream_handover_v1_handover_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *PausingRequest) GetUntilUnix() int64 {
@@ -1338,7 +1408,7 @@ type PausingResponse struct {
 
 func (x *PausingResponse) Reset() {
 	*x = PausingResponse{}
-	mi := &file_slipstream_handover_v1_handover_proto_msgTypes[18]
+	mi := &file_slipstream_handover_v1_handover_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1350,7 +1420,7 @@ func (x *PausingResponse) String() string {
 func (*PausingResponse) ProtoMessage() {}
 
 func (x *PausingResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_handover_v1_handover_proto_msgTypes[18]
+	mi := &file_slipstream_handover_v1_handover_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1363,7 +1433,7 @@ func (x *PausingResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PausingResponse.ProtoReflect.Descriptor instead.
 func (*PausingResponse) Descriptor() ([]byte, []int) {
-	return file_slipstream_handover_v1_handover_proto_rawDescGZIP(), []int{18}
+	return file_slipstream_handover_v1_handover_proto_rawDescGZIP(), []int{19}
 }
 
 type FollowingRequest struct {
@@ -1377,7 +1447,7 @@ type FollowingRequest struct {
 
 func (x *FollowingRequest) Reset() {
 	*x = FollowingRequest{}
-	mi := &file_slipstream_handover_v1_handover_proto_msgTypes[19]
+	mi := &file_slipstream_handover_v1_handover_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1389,7 +1459,7 @@ func (x *FollowingRequest) String() string {
 func (*FollowingRequest) ProtoMessage() {}
 
 func (x *FollowingRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_handover_v1_handover_proto_msgTypes[19]
+	mi := &file_slipstream_handover_v1_handover_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1402,7 +1472,7 @@ func (x *FollowingRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FollowingRequest.ProtoReflect.Descriptor instead.
 func (*FollowingRequest) Descriptor() ([]byte, []int) {
-	return file_slipstream_handover_v1_handover_proto_rawDescGZIP(), []int{19}
+	return file_slipstream_handover_v1_handover_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *FollowingRequest) GetId() string {
@@ -1427,7 +1497,7 @@ type FollowingResponse struct {
 
 func (x *FollowingResponse) Reset() {
 	*x = FollowingResponse{}
-	mi := &file_slipstream_handover_v1_handover_proto_msgTypes[20]
+	mi := &file_slipstream_handover_v1_handover_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1439,7 +1509,7 @@ func (x *FollowingResponse) String() string {
 func (*FollowingResponse) ProtoMessage() {}
 
 func (x *FollowingResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_handover_v1_handover_proto_msgTypes[20]
+	mi := &file_slipstream_handover_v1_handover_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1452,7 +1522,7 @@ func (x *FollowingResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FollowingResponse.ProtoReflect.Descriptor instead.
 func (*FollowingResponse) Descriptor() ([]byte, []int) {
-	return file_slipstream_handover_v1_handover_proto_rawDescGZIP(), []int{20}
+	return file_slipstream_handover_v1_handover_proto_rawDescGZIP(), []int{21}
 }
 
 type StatusRequest struct {
@@ -1464,7 +1534,7 @@ type StatusRequest struct {
 
 func (x *StatusRequest) Reset() {
 	*x = StatusRequest{}
-	mi := &file_slipstream_handover_v1_handover_proto_msgTypes[21]
+	mi := &file_slipstream_handover_v1_handover_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1476,7 +1546,7 @@ func (x *StatusRequest) String() string {
 func (*StatusRequest) ProtoMessage() {}
 
 func (x *StatusRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_handover_v1_handover_proto_msgTypes[21]
+	mi := &file_slipstream_handover_v1_handover_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1489,7 +1559,7 @@ func (x *StatusRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StatusRequest.ProtoReflect.Descriptor instead.
 func (*StatusRequest) Descriptor() ([]byte, []int) {
-	return file_slipstream_handover_v1_handover_proto_rawDescGZIP(), []int{21}
+	return file_slipstream_handover_v1_handover_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *StatusRequest) GetId() string {
@@ -1508,7 +1578,7 @@ type StatusResponse struct {
 
 func (x *StatusResponse) Reset() {
 	*x = StatusResponse{}
-	mi := &file_slipstream_handover_v1_handover_proto_msgTypes[22]
+	mi := &file_slipstream_handover_v1_handover_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1520,7 +1590,7 @@ func (x *StatusResponse) String() string {
 func (*StatusResponse) ProtoMessage() {}
 
 func (x *StatusResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_handover_v1_handover_proto_msgTypes[22]
+	mi := &file_slipstream_handover_v1_handover_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1533,7 +1603,7 @@ func (x *StatusResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StatusResponse.ProtoReflect.Descriptor instead.
 func (*StatusResponse) Descriptor() ([]byte, []int) {
-	return file_slipstream_handover_v1_handover_proto_rawDescGZIP(), []int{22}
+	return file_slipstream_handover_v1_handover_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *StatusResponse) GetAnswer() Answer {
@@ -1552,7 +1622,7 @@ type SwappedRequest struct {
 
 func (x *SwappedRequest) Reset() {
 	*x = SwappedRequest{}
-	mi := &file_slipstream_handover_v1_handover_proto_msgTypes[23]
+	mi := &file_slipstream_handover_v1_handover_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1564,7 +1634,7 @@ func (x *SwappedRequest) String() string {
 func (*SwappedRequest) ProtoMessage() {}
 
 func (x *SwappedRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_handover_v1_handover_proto_msgTypes[23]
+	mi := &file_slipstream_handover_v1_handover_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1577,7 +1647,7 @@ func (x *SwappedRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SwappedRequest.ProtoReflect.Descriptor instead.
 func (*SwappedRequest) Descriptor() ([]byte, []int) {
-	return file_slipstream_handover_v1_handover_proto_rawDescGZIP(), []int{23}
+	return file_slipstream_handover_v1_handover_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *SwappedRequest) GetId() string {
@@ -1597,7 +1667,7 @@ type SwappedResponse struct {
 
 func (x *SwappedResponse) Reset() {
 	*x = SwappedResponse{}
-	mi := &file_slipstream_handover_v1_handover_proto_msgTypes[24]
+	mi := &file_slipstream_handover_v1_handover_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1609,7 +1679,7 @@ func (x *SwappedResponse) String() string {
 func (*SwappedResponse) ProtoMessage() {}
 
 func (x *SwappedResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_handover_v1_handover_proto_msgTypes[24]
+	mi := &file_slipstream_handover_v1_handover_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1622,7 +1692,7 @@ func (x *SwappedResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SwappedResponse.ProtoReflect.Descriptor instead.
 func (*SwappedResponse) Descriptor() ([]byte, []int) {
-	return file_slipstream_handover_v1_handover_proto_rawDescGZIP(), []int{24}
+	return file_slipstream_handover_v1_handover_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *SwappedResponse) GetAnswer() Answer {
@@ -1641,7 +1711,7 @@ type GoRequest struct {
 
 func (x *GoRequest) Reset() {
 	*x = GoRequest{}
-	mi := &file_slipstream_handover_v1_handover_proto_msgTypes[25]
+	mi := &file_slipstream_handover_v1_handover_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1653,7 +1723,7 @@ func (x *GoRequest) String() string {
 func (*GoRequest) ProtoMessage() {}
 
 func (x *GoRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_handover_v1_handover_proto_msgTypes[25]
+	mi := &file_slipstream_handover_v1_handover_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1666,7 +1736,7 @@ func (x *GoRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GoRequest.ProtoReflect.Descriptor instead.
 func (*GoRequest) Descriptor() ([]byte, []int) {
-	return file_slipstream_handover_v1_handover_proto_rawDescGZIP(), []int{25}
+	return file_slipstream_handover_v1_handover_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *GoRequest) GetId() string {
@@ -1684,7 +1754,7 @@ type GoResponse struct {
 
 func (x *GoResponse) Reset() {
 	*x = GoResponse{}
-	mi := &file_slipstream_handover_v1_handover_proto_msgTypes[26]
+	mi := &file_slipstream_handover_v1_handover_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1696,7 +1766,7 @@ func (x *GoResponse) String() string {
 func (*GoResponse) ProtoMessage() {}
 
 func (x *GoResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_handover_v1_handover_proto_msgTypes[26]
+	mi := &file_slipstream_handover_v1_handover_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1709,17 +1779,23 @@ func (x *GoResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GoResponse.ProtoReflect.Descriptor instead.
 func (*GoResponse) Descriptor() ([]byte, []int) {
-	return file_slipstream_handover_v1_handover_proto_rawDescGZIP(), []int{26}
+	return file_slipstream_handover_v1_handover_proto_rawDescGZIP(), []int{27}
 }
 
 var File_slipstream_handover_v1_handover_proto protoreflect.FileDescriptor
 
 const file_slipstream_handover_v1_handover_proto_rawDesc = "" +
 	"\n" +
-	"%slipstream/handover/v1/handover.proto\x12\x16slipstream.handover.v1\x1a\x1dslipstream/link/v1/link.proto\x1a slipstream/node/v1/options.proto\"}\n" +
+	"%slipstream/handover/v1/handover.proto\x12\x16slipstream.handover.v1\x1a\x1dslipstream/link/v1/link.proto\x1a slipstream/node/v1/options.proto\"\xb5\x01\n" +
 	"\fCheckRequest\x12!\n" +
 	"\fprobe_offset\x18\x01 \x01(\x03R\vprobeOffset\x12J\n" +
-	"\vcertificate\x18\x02 \x01(\v2(.slipstream.handover.v1.CertificatePathsR\vcertificate\"L\n" +
+	"\vcertificate\x18\x02 \x01(\v2(.slipstream.handover.v1.CertificatePathsR\vcertificate\x126\n" +
+	"\x04mail\x18\x03 \x01(\v2\".slipstream.handover.v1.MailServerR\x04mail\"P\n" +
+	"\n" +
+	"MailServer\x12\x12\n" +
+	"\x04host\x18\x01 \x01(\tR\x04host\x12\x12\n" +
+	"\x04port\x18\x02 \x01(\rR\x04port\x12\x1a\n" +
+	"\bsecurity\x18\x03 \x01(\tR\bsecurity\"L\n" +
 	"\x10CertificatePaths\x12\x12\n" +
 	"\x04cert\x18\x01 \x01(\tR\x04cert\x12\x10\n" +
 	"\x03key\x18\x02 \x01(\tR\x03key\x12\x12\n" +
@@ -1862,7 +1938,7 @@ func file_slipstream_handover_v1_handover_proto_rawDescGZIP() []byte {
 }
 
 var file_slipstream_handover_v1_handover_proto_enumTypes = make([]protoimpl.EnumInfo, 5)
-var file_slipstream_handover_v1_handover_proto_msgTypes = make([]protoimpl.MessageInfo, 27)
+var file_slipstream_handover_v1_handover_proto_msgTypes = make([]protoimpl.MessageInfo, 28)
 var file_slipstream_handover_v1_handover_proto_goTypes = []any{
 	(MailReach)(0),            // 0: slipstream.handover.v1.MailReach
 	(CertificateFiles)(0),     // 1: slipstream.handover.v1.CertificateFiles
@@ -1870,75 +1946,77 @@ var file_slipstream_handover_v1_handover_proto_goTypes = []any{
 	(CommitState)(0),          // 3: slipstream.handover.v1.CommitState
 	(Answer)(0),               // 4: slipstream.handover.v1.Answer
 	(*CheckRequest)(nil),      // 5: slipstream.handover.v1.CheckRequest
-	(*CertificatePaths)(nil),  // 6: slipstream.handover.v1.CertificatePaths
-	(*CheckResponse)(nil),     // 7: slipstream.handover.v1.CheckResponse
-	(*Offsets)(nil),           // 8: slipstream.handover.v1.Offsets
-	(*Transition)(nil),        // 9: slipstream.handover.v1.Transition
-	(*ShipRequest)(nil),       // 10: slipstream.handover.v1.ShipRequest
-	(*ShipBegin)(nil),         // 11: slipstream.handover.v1.ShipBegin
-	(*ShipDone)(nil),          // 12: slipstream.handover.v1.ShipDone
-	(*ShipResponse)(nil),      // 13: slipstream.handover.v1.ShipResponse
-	(*ShipRefused)(nil),       // 14: slipstream.handover.v1.ShipRefused
-	(*CommitRequest)(nil),     // 15: slipstream.handover.v1.CommitRequest
-	(*Entry)(nil),             // 16: slipstream.handover.v1.Entry
-	(*CommitResponse)(nil),    // 17: slipstream.handover.v1.CommitResponse
-	(*DiscardRequest)(nil),    // 18: slipstream.handover.v1.DiscardRequest
-	(*DiscardResponse)(nil),   // 19: slipstream.handover.v1.DiscardResponse
-	(*AbandonedRequest)(nil),  // 20: slipstream.handover.v1.AbandonedRequest
-	(*AbandonedResponse)(nil), // 21: slipstream.handover.v1.AbandonedResponse
-	(*PausingRequest)(nil),    // 22: slipstream.handover.v1.PausingRequest
-	(*PausingResponse)(nil),   // 23: slipstream.handover.v1.PausingResponse
-	(*FollowingRequest)(nil),  // 24: slipstream.handover.v1.FollowingRequest
-	(*FollowingResponse)(nil), // 25: slipstream.handover.v1.FollowingResponse
-	(*StatusRequest)(nil),     // 26: slipstream.handover.v1.StatusRequest
-	(*StatusResponse)(nil),    // 27: slipstream.handover.v1.StatusResponse
-	(*SwappedRequest)(nil),    // 28: slipstream.handover.v1.SwappedRequest
-	(*SwappedResponse)(nil),   // 29: slipstream.handover.v1.SwappedResponse
-	(*GoRequest)(nil),         // 30: slipstream.handover.v1.GoRequest
-	(*GoResponse)(nil),        // 31: slipstream.handover.v1.GoResponse
-	(*v1.Redirect)(nil),       // 32: slipstream.link.v1.Redirect
-	(*v1.PeerAddresses)(nil),  // 33: slipstream.link.v1.PeerAddresses
+	(*MailServer)(nil),        // 6: slipstream.handover.v1.MailServer
+	(*CertificatePaths)(nil),  // 7: slipstream.handover.v1.CertificatePaths
+	(*CheckResponse)(nil),     // 8: slipstream.handover.v1.CheckResponse
+	(*Offsets)(nil),           // 9: slipstream.handover.v1.Offsets
+	(*Transition)(nil),        // 10: slipstream.handover.v1.Transition
+	(*ShipRequest)(nil),       // 11: slipstream.handover.v1.ShipRequest
+	(*ShipBegin)(nil),         // 12: slipstream.handover.v1.ShipBegin
+	(*ShipDone)(nil),          // 13: slipstream.handover.v1.ShipDone
+	(*ShipResponse)(nil),      // 14: slipstream.handover.v1.ShipResponse
+	(*ShipRefused)(nil),       // 15: slipstream.handover.v1.ShipRefused
+	(*CommitRequest)(nil),     // 16: slipstream.handover.v1.CommitRequest
+	(*Entry)(nil),             // 17: slipstream.handover.v1.Entry
+	(*CommitResponse)(nil),    // 18: slipstream.handover.v1.CommitResponse
+	(*DiscardRequest)(nil),    // 19: slipstream.handover.v1.DiscardRequest
+	(*DiscardResponse)(nil),   // 20: slipstream.handover.v1.DiscardResponse
+	(*AbandonedRequest)(nil),  // 21: slipstream.handover.v1.AbandonedRequest
+	(*AbandonedResponse)(nil), // 22: slipstream.handover.v1.AbandonedResponse
+	(*PausingRequest)(nil),    // 23: slipstream.handover.v1.PausingRequest
+	(*PausingResponse)(nil),   // 24: slipstream.handover.v1.PausingResponse
+	(*FollowingRequest)(nil),  // 25: slipstream.handover.v1.FollowingRequest
+	(*FollowingResponse)(nil), // 26: slipstream.handover.v1.FollowingResponse
+	(*StatusRequest)(nil),     // 27: slipstream.handover.v1.StatusRequest
+	(*StatusResponse)(nil),    // 28: slipstream.handover.v1.StatusResponse
+	(*SwappedRequest)(nil),    // 29: slipstream.handover.v1.SwappedRequest
+	(*SwappedResponse)(nil),   // 30: slipstream.handover.v1.SwappedResponse
+	(*GoRequest)(nil),         // 31: slipstream.handover.v1.GoRequest
+	(*GoResponse)(nil),        // 32: slipstream.handover.v1.GoResponse
+	(*v1.Redirect)(nil),       // 33: slipstream.link.v1.Redirect
+	(*v1.PeerAddresses)(nil),  // 34: slipstream.link.v1.PeerAddresses
 }
 var file_slipstream_handover_v1_handover_proto_depIdxs = []int32{
-	6,  // 0: slipstream.handover.v1.CheckRequest.certificate:type_name -> slipstream.handover.v1.CertificatePaths
-	8,  // 1: slipstream.handover.v1.CheckResponse.offsets:type_name -> slipstream.handover.v1.Offsets
-	0,  // 2: slipstream.handover.v1.CheckResponse.mail:type_name -> slipstream.handover.v1.MailReach
-	1,  // 3: slipstream.handover.v1.CheckResponse.certificate:type_name -> slipstream.handover.v1.CertificateFiles
-	9,  // 4: slipstream.handover.v1.Offsets.next:type_name -> slipstream.handover.v1.Transition
-	11, // 5: slipstream.handover.v1.ShipRequest.begin:type_name -> slipstream.handover.v1.ShipBegin
-	12, // 6: slipstream.handover.v1.ShipRequest.done:type_name -> slipstream.handover.v1.ShipDone
-	2,  // 7: slipstream.handover.v1.ShipRefused.reason:type_name -> slipstream.handover.v1.ShipRefusal
-	32, // 8: slipstream.handover.v1.CommitRequest.notice:type_name -> slipstream.link.v1.Redirect
-	16, // 9: slipstream.handover.v1.CommitRequest.entries:type_name -> slipstream.handover.v1.Entry
-	33, // 10: slipstream.handover.v1.Entry.dial:type_name -> slipstream.link.v1.PeerAddresses
-	3,  // 11: slipstream.handover.v1.CommitResponse.state:type_name -> slipstream.handover.v1.CommitState
-	4,  // 12: slipstream.handover.v1.StatusResponse.answer:type_name -> slipstream.handover.v1.Answer
-	4,  // 13: slipstream.handover.v1.SwappedResponse.answer:type_name -> slipstream.handover.v1.Answer
-	5,  // 14: slipstream.handover.v1.HandoverService.Check:input_type -> slipstream.handover.v1.CheckRequest
-	10, // 15: slipstream.handover.v1.HandoverService.Ship:input_type -> slipstream.handover.v1.ShipRequest
-	15, // 16: slipstream.handover.v1.HandoverService.Commit:input_type -> slipstream.handover.v1.CommitRequest
-	18, // 17: slipstream.handover.v1.HandoverService.Discard:input_type -> slipstream.handover.v1.DiscardRequest
-	20, // 18: slipstream.handover.v1.HandoverService.Abandoned:input_type -> slipstream.handover.v1.AbandonedRequest
-	22, // 19: slipstream.handover.v1.HandoverService.Pausing:input_type -> slipstream.handover.v1.PausingRequest
-	24, // 20: slipstream.handover.v1.HandoverService.Following:input_type -> slipstream.handover.v1.FollowingRequest
-	26, // 21: slipstream.handover.v1.HandoverPeerService.Status:input_type -> slipstream.handover.v1.StatusRequest
-	28, // 22: slipstream.handover.v1.HandoverPeerService.Swapped:input_type -> slipstream.handover.v1.SwappedRequest
-	30, // 23: slipstream.handover.v1.HandoverPeerService.Go:input_type -> slipstream.handover.v1.GoRequest
-	7,  // 24: slipstream.handover.v1.HandoverService.Check:output_type -> slipstream.handover.v1.CheckResponse
-	13, // 25: slipstream.handover.v1.HandoverService.Ship:output_type -> slipstream.handover.v1.ShipResponse
-	17, // 26: slipstream.handover.v1.HandoverService.Commit:output_type -> slipstream.handover.v1.CommitResponse
-	19, // 27: slipstream.handover.v1.HandoverService.Discard:output_type -> slipstream.handover.v1.DiscardResponse
-	21, // 28: slipstream.handover.v1.HandoverService.Abandoned:output_type -> slipstream.handover.v1.AbandonedResponse
-	23, // 29: slipstream.handover.v1.HandoverService.Pausing:output_type -> slipstream.handover.v1.PausingResponse
-	25, // 30: slipstream.handover.v1.HandoverService.Following:output_type -> slipstream.handover.v1.FollowingResponse
-	27, // 31: slipstream.handover.v1.HandoverPeerService.Status:output_type -> slipstream.handover.v1.StatusResponse
-	29, // 32: slipstream.handover.v1.HandoverPeerService.Swapped:output_type -> slipstream.handover.v1.SwappedResponse
-	31, // 33: slipstream.handover.v1.HandoverPeerService.Go:output_type -> slipstream.handover.v1.GoResponse
-	24, // [24:34] is the sub-list for method output_type
-	14, // [14:24] is the sub-list for method input_type
-	14, // [14:14] is the sub-list for extension type_name
-	14, // [14:14] is the sub-list for extension extendee
-	0,  // [0:14] is the sub-list for field type_name
+	7,  // 0: slipstream.handover.v1.CheckRequest.certificate:type_name -> slipstream.handover.v1.CertificatePaths
+	6,  // 1: slipstream.handover.v1.CheckRequest.mail:type_name -> slipstream.handover.v1.MailServer
+	9,  // 2: slipstream.handover.v1.CheckResponse.offsets:type_name -> slipstream.handover.v1.Offsets
+	0,  // 3: slipstream.handover.v1.CheckResponse.mail:type_name -> slipstream.handover.v1.MailReach
+	1,  // 4: slipstream.handover.v1.CheckResponse.certificate:type_name -> slipstream.handover.v1.CertificateFiles
+	10, // 5: slipstream.handover.v1.Offsets.next:type_name -> slipstream.handover.v1.Transition
+	12, // 6: slipstream.handover.v1.ShipRequest.begin:type_name -> slipstream.handover.v1.ShipBegin
+	13, // 7: slipstream.handover.v1.ShipRequest.done:type_name -> slipstream.handover.v1.ShipDone
+	2,  // 8: slipstream.handover.v1.ShipRefused.reason:type_name -> slipstream.handover.v1.ShipRefusal
+	33, // 9: slipstream.handover.v1.CommitRequest.notice:type_name -> slipstream.link.v1.Redirect
+	17, // 10: slipstream.handover.v1.CommitRequest.entries:type_name -> slipstream.handover.v1.Entry
+	34, // 11: slipstream.handover.v1.Entry.dial:type_name -> slipstream.link.v1.PeerAddresses
+	3,  // 12: slipstream.handover.v1.CommitResponse.state:type_name -> slipstream.handover.v1.CommitState
+	4,  // 13: slipstream.handover.v1.StatusResponse.answer:type_name -> slipstream.handover.v1.Answer
+	4,  // 14: slipstream.handover.v1.SwappedResponse.answer:type_name -> slipstream.handover.v1.Answer
+	5,  // 15: slipstream.handover.v1.HandoverService.Check:input_type -> slipstream.handover.v1.CheckRequest
+	11, // 16: slipstream.handover.v1.HandoverService.Ship:input_type -> slipstream.handover.v1.ShipRequest
+	16, // 17: slipstream.handover.v1.HandoverService.Commit:input_type -> slipstream.handover.v1.CommitRequest
+	19, // 18: slipstream.handover.v1.HandoverService.Discard:input_type -> slipstream.handover.v1.DiscardRequest
+	21, // 19: slipstream.handover.v1.HandoverService.Abandoned:input_type -> slipstream.handover.v1.AbandonedRequest
+	23, // 20: slipstream.handover.v1.HandoverService.Pausing:input_type -> slipstream.handover.v1.PausingRequest
+	25, // 21: slipstream.handover.v1.HandoverService.Following:input_type -> slipstream.handover.v1.FollowingRequest
+	27, // 22: slipstream.handover.v1.HandoverPeerService.Status:input_type -> slipstream.handover.v1.StatusRequest
+	29, // 23: slipstream.handover.v1.HandoverPeerService.Swapped:input_type -> slipstream.handover.v1.SwappedRequest
+	31, // 24: slipstream.handover.v1.HandoverPeerService.Go:input_type -> slipstream.handover.v1.GoRequest
+	8,  // 25: slipstream.handover.v1.HandoverService.Check:output_type -> slipstream.handover.v1.CheckResponse
+	14, // 26: slipstream.handover.v1.HandoverService.Ship:output_type -> slipstream.handover.v1.ShipResponse
+	18, // 27: slipstream.handover.v1.HandoverService.Commit:output_type -> slipstream.handover.v1.CommitResponse
+	20, // 28: slipstream.handover.v1.HandoverService.Discard:output_type -> slipstream.handover.v1.DiscardResponse
+	22, // 29: slipstream.handover.v1.HandoverService.Abandoned:output_type -> slipstream.handover.v1.AbandonedResponse
+	24, // 30: slipstream.handover.v1.HandoverService.Pausing:output_type -> slipstream.handover.v1.PausingResponse
+	26, // 31: slipstream.handover.v1.HandoverService.Following:output_type -> slipstream.handover.v1.FollowingResponse
+	28, // 32: slipstream.handover.v1.HandoverPeerService.Status:output_type -> slipstream.handover.v1.StatusResponse
+	30, // 33: slipstream.handover.v1.HandoverPeerService.Swapped:output_type -> slipstream.handover.v1.SwappedResponse
+	32, // 34: slipstream.handover.v1.HandoverPeerService.Go:output_type -> slipstream.handover.v1.GoResponse
+	25, // [25:35] is the sub-list for method output_type
+	15, // [15:25] is the sub-list for method input_type
+	15, // [15:15] is the sub-list for extension type_name
+	15, // [15:15] is the sub-list for extension extendee
+	0,  // [0:15] is the sub-list for field type_name
 }
 
 func init() { file_slipstream_handover_v1_handover_proto_init() }
@@ -1946,14 +2024,14 @@ func file_slipstream_handover_v1_handover_proto_init() {
 	if File_slipstream_handover_v1_handover_proto != nil {
 		return
 	}
-	file_slipstream_handover_v1_handover_proto_msgTypes[10].OneofWrappers = []any{}
+	file_slipstream_handover_v1_handover_proto_msgTypes[11].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_slipstream_handover_v1_handover_proto_rawDesc), len(file_slipstream_handover_v1_handover_proto_rawDesc)),
 			NumEnums:      5,
-			NumMessages:   27,
+			NumMessages:   28,
 			NumExtensions: 0,
 			NumServices:   2,
 		},

@@ -10,7 +10,10 @@ import (
 	"github.com/jatassi/slipstream/internal/tasks"
 )
 
-const TaskID tasks.TaskID = "certificate-renewal"
+const (
+	TaskID  tasks.TaskID  = "certificate-renewal"
+	unitKey tasks.UnitKey = "certificate"
+)
 
 // Task is Certificate renewal: one unit that orders, renews or reads the
 // certificate, shown while the UI and portal goes through the Relay Node.
@@ -23,7 +26,7 @@ func (c *Certificates) Task() tasks.Task {
 		Cadence: tasks.Every{Interval: Cadence, AtStart: true},
 		Noun:    setting.Noun{One: "certificate", Many: "certificates"},
 		Units: func(context.Context, storage.Reader[storage.Library]) ([]tasks.Unit, error) {
-			return []tasks.Unit{{Key: "certificate", Label: "Certificate for the UI and portal", Place: tasks.OnController()}}, nil
+			return []tasks.Unit{{Key: unitKey, Label: "Certificate for the UI and portal", Place: tasks.OnController()}}, nil
 		},
 		Run:              c.runUnit,
 		Shown:            c.cfg.Shown,

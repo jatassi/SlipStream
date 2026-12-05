@@ -494,7 +494,7 @@ func (s *Service) throughSeats(ctx context.Context, r storage.Reader[file], sit 
 	if s.cfg.AddressAt == nil {
 		return nil
 	}
-	address, at, ok, err := s.cfg.AddressAt(ctx)
+	address, at, ok, err := s.cfg.AddressAt(ctx, r)
 	if err != nil {
 		return fmt.Errorf("read where the Address goes: %w", err)
 	}

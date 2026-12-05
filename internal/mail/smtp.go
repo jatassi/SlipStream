@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"net"
 	"net/textproto"
+	"strconv"
 
 	gomail "github.com/wneessen/go-mail"
 	"github.com/wneessen/go-mail/smtp"
@@ -116,8 +117,27 @@ func (s SMTP) message(m Message) (*gomail.Msg, error) {
 	return msg, nil
 }
 
+// Reach dials the server as Send would, finishing the TLS handshake for
+// TLS, and hangs up.
+func (s SMTP) Reach(ctx context.Context) error {
+	ctx, cancel := context.WithTimeout(ctx, s.Timings.Send)
+	defer cancel()
+	c, err := s.dialer(s.tlsConfig())(ctx, "tcp", net.JoinHostPort(s.Server.Host, strconv.Itoa(int(s.Server.Port))))
+	if err != nil {
+		return err
+	}
+	if err := c.Close(); err != nil {
+		return fmt.Errorf("hang up on %s: %w", s.Server.Host, err)
+	}
+	return nil
+}
+
+func (s SMTP) tlsConfig() *tls.Config {
+	return &tls.Config{ServerName: s.Server.Host, RootCAs: s.Roots, MinVersion: tls.VersionTLS12}
+}
+
 func (s SMTP) options() []gomail.Option {
-	config := &tls.Config{ServerName: s.Server.Host, RootCAs: s.Roots, MinVersion: tls.VersionTLS12}
+	config := s.tlsConfig()
 	opts := []gomail.Option{
 		gomail.WithPort(int(s.Server.Port)),
 		gomail.WithTimeout(s.Timings.Send),

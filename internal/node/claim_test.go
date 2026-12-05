@@ -49,7 +49,7 @@ func caughtUp(t *testing.T, n *Node) bool {
 	if !ok {
 		return false
 	}
-	version, err := h.controls.NodeVersion(t.Context(), self)
+	version, err := h.controls.NodeVersion(t.Context(), n.lib.Load().db, self)
 	if err != nil {
 		t.Fatal(err)
 	}

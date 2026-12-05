@@ -113,15 +113,12 @@ func TestCheckAnswers(t *testing.T) {
 	}
 	now := time.Date(2026, 1, 10, 12, 0, 0, 0, time.UTC)
 	errFiles := errors.New("open /etc/ssl/home.pem: no such file")
-	type mail struct {
-		host           string
-		port           uint16
-		reached, isSet bool
-	}
+	errMail := errors.New("dial tcp smtp.example.com:587: connection refused")
+	server := &handoverv1.MailServer{Host: "smtp.example.com", Port: 587, Security: "starttls"}
 	for _, row := range []struct {
 		name string
 		req  *handoverv1.CheckRequest
-		mail mail
+		mail error
 		cert error
 		zone *time.Location
 		want *handoverv1.CheckResponse
@@ -135,8 +132,7 @@ func TestCheckAnswers(t *testing.T) {
 		},
 		{
 			name: "mail reached, certificate files that open, a zone with transitions",
-			req:  &handoverv1.CheckRequest{Certificate: &handoverv1.CertificatePaths{Cert: "/etc/ssl/home.pem", Key: "/etc/ssl/home.key", Name: "home.example.com"}},
-			mail: mail{host: "smtp.example.com", port: 587, reached: true, isSet: true},
+			req:  &handoverv1.CheckRequest{Certificate: &handoverv1.CertificatePaths{Cert: "/etc/ssl/home.pem", Key: "/etc/ssl/home.key", Name: "home.example.com"}, Mail: server},
 			zone: newYork,
 			want: &handoverv1.CheckResponse{FreeBytes: 5 << 30, Record: "update", Version: "2.0.0",
 				Offsets: &handoverv1.Offsets{Now: -5 * 3600, Next: []*handoverv1.Transition{
@@ -147,8 +143,8 @@ func TestCheckAnswers(t *testing.T) {
 		},
 		{
 			name: "mail failed, certificate files that don't open",
-			req:  &handoverv1.CheckRequest{Certificate: &handoverv1.CertificatePaths{Cert: "/etc/ssl/home.pem", Key: "/etc/ssl/home.key"}},
-			mail: mail{host: "smtp.example.com", port: 587, isSet: true},
+			req:  &handoverv1.CheckRequest{Certificate: &handoverv1.CertificatePaths{Cert: "/etc/ssl/home.pem", Key: "/etc/ssl/home.key"}, Mail: server},
+			mail: errMail,
 			cert: errFiles,
 			zone: time.UTC,
 			want: &handoverv1.CheckResponse{FreeBytes: 5 << 30, Record: "update", Version: "2.0.0", Offsets: &handoverv1.Offsets{},
@@ -171,8 +167,11 @@ func TestCheckAnswers(t *testing.T) {
 				Checks: handover.Checks{
 					Free:   func(context.Context) (int64, error) { return 5 << 30, nil },
 					Record: func() (string, error) { return "update", nil },
-					Mail: func(context.Context) (string, uint16, bool, bool, error) {
-						return row.mail.host, row.mail.port, row.mail.reached, row.mail.isSet, nil
+					Mail: func(_ context.Context, host string, port uint16, security string) error {
+						if host != server.GetHost() || uint32(port) != server.GetPort() || security != server.GetSecurity() {
+							t.Errorf("dialed %s:%d with %s, want home's %v", host, port, security, server)
+						}
+						return row.mail
 					},
 					Certificate: func(context.Context, string, string, string) error { return row.cert },
 					Zone:        func() *time.Location { return row.zone },

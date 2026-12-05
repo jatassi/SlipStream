@@ -241,7 +241,7 @@ func TestAWorkerFollowsItsIntentAcrossAPartition(t *testing.T) {
 		}
 		check(t, "the Worker's facts", nodeFacts(c, c.workerID), "assigned [probe] running [probe] restarting []")
 		f, _ := c.controls.NodeFacts(c.workerID)
-		if v, err := c.controls.NodeVersion(t.Context(), c.workerID); err != nil || !slices.Equal(f.GetAppliedVersion(), v) {
+		if v, err := c.controls.NodeVersion(t.Context(), c.lib, c.workerID); err != nil || !slices.Equal(f.GetAppliedVersion(), v) {
 			t.Errorf("applied version %x, want %x (%v)", f.GetAppliedVersion(), v, err)
 		}
 		if !w.Holds(roletest.Name) || w.Holds(role.Searching) {
@@ -835,7 +835,7 @@ func TestScopeVersionsAreContentHashes(t *testing.T) {
 		c.mu.Lock()
 		c.assigned[c.workerID] = []role.Name{role.Searching, role.Downloading}
 		c.mu.Unlock()
-		got, err := c.controls.NodeVersion(t.Context(), c.workerID)
+		got, err := c.controls.NodeVersion(t.Context(), c.lib, c.workerID)
 		if err != nil {
 			t.Fatal(err)
 		}

@@ -302,13 +302,13 @@ func (s *server) cues() error {
 		if err != nil {
 			return nil, err
 		}
+		s.mu.Lock()
+		defer s.mu.Unlock()
 		sess, err := s.core.Start(p)
 		if err != nil {
 			return nil, err
 		}
 		it, _ := s.core.ItemAt(sess.Version)
-		s.mu.Lock()
-		defer s.mu.Unlock()
 		s.unselected[sess.Key] = a.Unselected
 		if t := transcodeOf(sess, "/transcode/sessions/"+transcodeKey(sess)); t != nil {
 			s.stale[sess.Player.Key] = t

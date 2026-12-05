@@ -53,8 +53,7 @@ func TestCheckFiles(t *testing.T) {
 		{"expired", write("old.pem", oldPEM), write("old.key", oldKey), certificates.ExpiredFile, filepath.Join(dir, "old.pem"), nil},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			w := newWorld(t, nil, "https://acme.example/dir")
-			leaf, err := w.certs.CheckFiles(t.Context(), tc.cert, tc.key, name)
+			leaf, err := certificates.CheckFiles(tc.cert, tc.key, name, time.Now())
 			fe, failed := errors.AsType[*certificates.FilesError](err)
 			switch {
 			case tc.kind == 0 && err != nil:

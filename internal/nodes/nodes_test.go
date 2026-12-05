@@ -381,7 +381,7 @@ func TestTheControllerCoversALapsedNodesSearching(t *testing.T) {
 		stop := c.hold(t, w)
 		c.apply(t, nodes.Roles{id: role.Of(role.Searching), c.svc.Self(): role.Of(role.Downloading)})
 		synctest.Wait()
-		holding, err := c.svc.Controls().NodeVersion(t.Context(), c.svc.Self())
+		holding, err := c.svc.Controls().NodeVersion(t.Context(), c.lib, c.svc.Self())
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -397,7 +397,7 @@ func TestTheControllerCoversALapsedNodesSearching(t *testing.T) {
 		if !who.Lapsed(id) || !who.Covering() {
 			t.Fatalf("at the grace: seedbox lapsed %v, home covering %v; want both", who.Lapsed(id), who.Covering())
 		}
-		covering, err := c.svc.Controls().NodeVersion(t.Context(), c.svc.Self())
+		covering, err := c.svc.Controls().NodeVersion(t.Context(), c.lib, c.svc.Self())
 		if err != nil {
 			t.Fatal(err)
 		}
