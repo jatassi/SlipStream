@@ -785,6 +785,16 @@ func (s *Servers) SidecarsChanged(_ context.Context, _ *storage.Tx[storage.Libra
 	return nil
 }
 
+// LastPlayed answers no play: the World runs no Media Server.
+func (*Servers) LastPlayed(context.Context, storage.Reader[storage.Library], identity.AccountID, []files.ID) (file files.ID, played bool, err error) {
+	return files.ID{}, false, nil
+}
+
+// Covering answers no server: the World runs no Media Server.
+func (*Servers) Covering(context.Context, storage.Reader[storage.Library], roots.ID) ([]string, error) {
+	return nil, nil
+}
+
 // Changes is every change told so far.
 func (s *Servers) Changes() []mediaservers.SidecarChange {
 	s.mu.Lock()

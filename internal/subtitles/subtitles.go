@@ -15,6 +15,7 @@ import (
 
 	"github.com/jatassi/slipstream/internal/files"
 	"github.com/jatassi/slipstream/internal/history/entry"
+	"github.com/jatassi/slipstream/internal/identity"
 	"github.com/jatassi/slipstream/internal/jobs"
 	"github.com/jatassi/slipstream/internal/media"
 	"github.com/jatassi/slipstream/internal/mediaservers"
@@ -111,9 +112,12 @@ type Config struct {
 	Log       *slog.Logger
 }
 
-// MediaServers is the Media Servers' Sidecar changes.
+// MediaServers is the Media Servers' Sidecar changes, each Member's last
+// play and the servers that map a root.
 type MediaServers interface {
 	SidecarsChanged(ctx context.Context, tx *storage.Tx[storage.Library], cs []mediaservers.SidecarChange) error
+	LastPlayed(ctx context.Context, r storage.Reader[storage.Library], who identity.AccountID, fs []files.ID) (files.ID, bool, error)
+	Covering(ctx context.Context, r storage.Reader[storage.Library], root roots.ID) ([]string, error)
 }
 
 type Subtitles struct {
