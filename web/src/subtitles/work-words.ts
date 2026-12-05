@@ -16,15 +16,17 @@ import { waitsForScan } from "./scan-words";
 
 const languageNames = new Intl.DisplayNames(["en"], { type: "language" });
 
+type WantKey = Pick<TargetsWantedLanguage, "language" | "forced">;
+
 /** "English", or "Brazilian Portuguese" for pt-BR. */
 export const languageOf = (code: string): string => languageNames.of(code) ?? code;
 
 /** A Wanted Language's name, as its chip and row label read: "English" or "English, forced". */
-export const wantLabel = ({ language, forced }: TargetsWantedLanguage): string =>
+export const wantLabel = ({ language, forced }: WantKey): string =>
   `${languageOf(language)}${forced ? ", forced" : ""}`;
 
 /** "English subtitle" or "forced English subtitle", inside a sentence. */
-export const subtitleOf = ({ language, forced }: TargetsWantedLanguage): string =>
+export const subtitleOf = ({ language, forced }: WantKey): string =>
   `${forced ? "forced " : ""}${languageOf(language)} subtitle`;
 
 export const capital = (words: string) => `${words.charAt(0).toUpperCase()}${words.slice(1)}`;
