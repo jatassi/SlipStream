@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/jatassi/slipstream/internal/files"
+	"github.com/jatassi/slipstream/internal/identity"
 	"github.com/jatassi/slipstream/internal/storage"
 )
 
@@ -177,11 +178,11 @@ func (q *Queries) ListWriting(ctx context.Context, ids []files.ID) ([]files.ID, 
 }
 
 const putTried = `-- name: PutTried :exec
-INSERT INTO subtitles_tried (file_id, language, forced, candidate_key, provider, release, match, outcome, tried_at)
+INSERT INTO subtitles_tried (file_id, language, forced, candidate_key, provider, release, match, outcome, tried_at, reporter_id)
 VALUES (?1, ?2, ?3, ?4, ?5, ?6,
-    ?7, ?8, ?9)
+    ?7, ?8, ?9, ?10)
 ON CONFLICT (file_id, language, forced, candidate_key) DO UPDATE SET provider = excluded.provider, release = excluded.release,
-    match = excluded.match, outcome = excluded.outcome, tried_at = excluded.tried_at
+    match = excluded.match, outcome = excluded.outcome, tried_at = excluded.tried_at, reporter_id = excluded.reporter_id
 `
 
 type PutTriedParams struct {
@@ -194,6 +195,7 @@ type PutTriedParams struct {
 	Match        *int64
 	Outcome      string
 	TriedAt      storage.Time
+	ReporterID   identity.AccountID
 }
 
 func (q *Queries) PutTried(ctx context.Context, arg PutTriedParams) error {
@@ -207,6 +209,7 @@ func (q *Queries) PutTried(ctx context.Context, arg PutTriedParams) error {
 		arg.Match,
 		arg.Outcome,
 		arg.TriedAt,
+		arg.ReporterID,
 	)
 	return err
 }
