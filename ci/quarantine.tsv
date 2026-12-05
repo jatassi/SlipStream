@@ -4,8 +4,6 @@ go	internal/converting TestPauseAndStall	linux-amd64,windows-amd64	867	2026-12-0
 browser	web/e2e/handover.spec.ts Make nas the Controller re-confirms, shows the steps on home's address while it pauses, and comes back to nas's app	linux-amd64	865	2026-12-04	2026-12-18
 browser	web/e2e/media-servers-rename.spec.ts with den stopped, the Controller refreshes Den Jellyfin through its fallback address	linux-amd64	863	2026-12-04	2026-12-18
 browser	web/e2e/moves.spec.ts a Work moves from seedbox to den with its linked torrent, its file still a hard link of the payload	linux-amd64	864	2026-12-04	2026-12-18
-browser	web/e2e/torrents.spec.ts the Inspector reads one torrent, and a remove with its download copy cancels its Grab	linux-amd64,darwin-arm64	861	2026-12-04	2026-12-18
-browser	web/e2e/torrents.spec.ts the table shows seven columns at 1280 px, four at 980 px and stacked cards at 620 px, each led by its poster	linux-amd64,darwin-arm64	861	2026-12-04	2026-12-18
 web	web/src/works/page/need-rows.test.tsx Not found is a quiet row on the Work page: its words alone, and the nav carries no alert	linux-amd64	862	2026-12-04	2026-12-18
 web	web/src/works/page/need-rows.test.tsx a Not found row merges the Items into a range, says when SlipStream searches again, and Search searches them	linux-amd64	862	2026-12-04	2026-12-18
 web	web/src/works/page/need-rows.test.tsx a stopped cell's card counts its failed Grabs, names Backlog search's next time and lists each failure	linux-amd64	862	2026-12-04	2026-12-18
