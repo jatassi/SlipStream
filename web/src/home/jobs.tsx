@@ -44,7 +44,9 @@ const columns = (nodes: boolean): readonly [Column<Row>, ...Column<Row>[]] => [
   {
     id: "stage",
     header: "Stage",
-    cell: ({ job }) => <StageCell grab={job.grab} work={job.work.label} />,
+    cell: ({ job }) => (
+      <StageCell grab={job.grab} work={job.work.label} torrent={job.torrent ?? undefined} />
+    ),
   },
   {
     id: "progress",

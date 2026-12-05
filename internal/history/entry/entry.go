@@ -84,31 +84,55 @@ type Row[F Facts] struct {
 	Spec
 	// Render is pure: the words at send time from the facts recorded then.
 	Render func(f F, c Context) Message
+	// Member is nil for a kind no Member hears.
+	Member *Member[F]
 }
 
 // Entry is a row with its facts type erased, for the catalog.
 type Entry interface {
 	Declared() Spec
 	// RenderStored decodes a stored subject as the row's facts and renders
-	// it.
+	// it, in the Member's words when c has a Reader and the row a Member
+	// half.
 	RenderStored(subject []byte, c Context) (Message, error)
+	// Heard is how a Member hears the kind, false for none.
+	Heard() (Hearing, bool)
 }
 
 func (r Row[F]) Declared() Spec { return r.Spec }
+
+func (r Row[F]) Heard() (Hearing, bool) {
+	if r.Member == nil {
+		return Hearing{}, false
+	}
+	return r.Member.Hearing, true
+}
 
 func (r Row[F]) RenderStored(subject []byte, c Context) (Message, error) {
 	var f F
 	if err := json.Unmarshal(subject, &f); err != nil {
 		return Message{}, fmt.Errorf("decode the facts of a %s entry: %w", r.Kind, err)
 	}
+	if c.Member != nil && r.Member != nil {
+		return r.Member.Render(f, c), nil
+	}
 	return r.Render(f, c), nil
 }
 
 // Record stores f as an entry of r's kind in tx, the Write that makes it
-// true. It does row work only and fails only on a storage error. A zero
-// Recorder, or a kind rec's owner didn't register, panics: a wiring bug
-// that every owner's tests hit through entrytest.
+// true, for the Admins alone. It does row work only and fails only on a
+// storage error. A zero Recorder, or a kind rec's owner didn't register,
+// panics: a wiring bug that every owner's tests hit through entrytest.
 func (r Row[F]) Record(ctx context.Context, tx *storage.Tx[storage.Library], rec Recorder, f F) error {
+	return r.RecordTo(ctx, tx, rec, f, Address{})
+}
+
+// RecordTo is Record addressed to a's readers too. Readers on a row with
+// no Member half panic.
+func (r Row[F]) RecordTo(ctx context.Context, tx *storage.Tx[storage.Library], rec Recorder, f F, a Address) error {
+	if len(a.Readers) > 0 && r.Member == nil {
+		panic(fmt.Sprintf("entry: %s is addressed to Members, and no Member hears it", r.Kind))
+	}
 	if rec.put == nil {
 		panic(fmt.Sprintf("entry: %s recorded through a zero Recorder", r.Kind))
 	}
@@ -119,15 +143,16 @@ func (r Row[F]) Record(ctx context.Context, tx *storage.Tx[storage.Library], rec
 	if err != nil {
 		panic(fmt.Sprintf("entry: the facts of %s don't encode: %v", r.Kind, err))
 	}
-	return rec.put(ctx, tx, r.Kind, subject, f.About())
+	return rec.put(ctx, tx, r.Kind, subject, f.About(), a)
 }
 
-// Put stores one entry's subject and what it is about in tx.
-type Put func(ctx context.Context, tx *storage.Tx[storage.Library], k Kind, subject []byte, a About) error
+// Put stores one entry's subject and what it is about in tx, and hands on
+// its Address.
+type Put func(ctx context.Context, tx *storage.Tx[storage.Library], k Kind, subject []byte, ab About, a Address) error
 
 // Recorder is what an owner holds in its Config to record entries. It has
-// no exported method: the only way to record is Row.Record. Only Sink makes
-// one.
+// no exported method: the only way to record is through a Row. Only Sink
+// makes one.
 type Recorder struct {
 	owner string
 	rows  map[Kind]bool

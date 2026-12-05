@@ -7,4 +7,6 @@ type Context struct {
 	when.Reader
 	// Sender is the name of the Node that sends this message, for Test.
 	Sender string
+	// Member is the Member the message is worded for, nil for the Admins.
+	Member *Reader
 }

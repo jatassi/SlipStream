@@ -45,11 +45,17 @@ func newShelf(t *testing.T, fallback string) shelf {
 // names, there before Den scans.
 func newShelfOf(t *testing.T, srv jellyfin.Server, fallback string, placed ...string) shelf {
 	t.Helper()
-	s := addShelfOf(t, srv, fallback, placed...)
+	return newShelfAs(t, products[0], srv, fallback, placed...)
+}
+
+// newShelfAs is newShelfOf with Den as product f.
+func newShelfAs(t *testing.T, f product, srv jellyfin.Server, fallback string, placed ...string) shelf {
+	t.Helper()
+	s := addShelfAs(t, f, srv, fallback, placed...)
 	s.w.Scanned(t)
 	time.Sleep(15 * time.Second)
 	synctest.Wait()
-	if scans := records(t, s.den, "jellyfin.scan"); len(scans) != 1 {
+	if scans := records(t, s.den, f.kind+".scan"); len(scans) != 1 {
 		t.Fatalf("saving the mapping refreshed Den's libraries %d times, want once", len(scans))
 	}
 	return s
@@ -64,9 +70,14 @@ func addShelf(t *testing.T, fallback string) shelf {
 
 func addShelfOf(t *testing.T, srv jellyfin.Server, fallback string, placed ...string) shelf {
 	t.Helper()
+	return addShelfAs(t, products[0], srv, fallback, placed...)
+}
+
+func addShelfAs(t *testing.T, f product, srv jellyfin.Server, fallback string, placed ...string) shelf {
+	t.Helper()
 	r := newRig(t)
-	s := shelf{rig: r, den: r.w.Jellyfin(t, host, srv, placed...)}
-	draft := `{"kind":"jellyfin","name":"Den","address":"` + address + `","reachingNodeId":"` + r.w.Seedbox.String() + `","apiKey":"` + denKey + `"`
+	s := shelf{rig: r, den: f.serve(r, t, srv, placed...)}
+	draft := `{"kind":"` + f.kind + `","name":"Den","address":"` + address + `","reachingNodeId":"` + r.w.Seedbox.String() + `","apiKey":"` + denKey + `"`
 	if fallback != "" {
 		draft += `,"fallbackAddress":"` + fallback + `"`
 	}
@@ -91,11 +102,17 @@ func (s shelf) mapTo(t *testing.T, folder string) {
 
 func (s shelf) changes(t *testing.T) []mediaservers.ChangeView {
 	t.Helper()
+	return s.page(t).Changes
+}
+
+// page is Den's first page of changes.
+func (s shelf) page(t *testing.T) mediaservers.Changes {
+	t.Helper()
 	status, body := s.o.Call(t, http.MethodGet, servers+"/"+s.id+"/changes", "")
 	if status != http.StatusOK {
 		t.Fatalf("list Den's changes = %d %s", status, body)
 	}
-	return decode[mediaservers.Changes](t, body).Changes
+	return decode[mediaservers.Changes](t, body)
 }
 
 // change is the newest change at path, failing the test when none is.
@@ -383,6 +400,37 @@ func TestAFailingServerKeepsItsChanges(t *testing.T) {
 		expectReported(t, s.den, "Created "+p+"Trip/Trip.mkv")
 		if c := change(t, s.changes(t), "Trip/Trip.mkv"); c.State != "sent" || c.Words != "Sent the new file." {
 			t.Errorf("once Den is back the change is %s: %s", c.State, c.Words)
+		}
+	})
+}
+
+// TestTheChangesSummaryCountsEveryPage stops Den and adds a page and one
+// more of files: the first page lists a page, its counts hold every
+// change as failing with the server's reason, and once Den is back
+// nothing is counted.
+func TestTheChangesSummaryCountsEveryPage(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		s := newShelf(t, "")
+		ids := fileIDs{}
+		up := s.w.Down(t, host)
+		var added []files.PathChange
+		for i := range 51 {
+			name := "Trip " + strconv.Itoa(i)
+			added = append(added, at(t, files.PathAdded, ids.of(name), name+"/"+name+".mkv"))
+		}
+		s.tell(t, added...)
+		settle(time.Minute)
+		c := s.page(t)
+		if len(c.Changes) != 50 || c.Failing != 51 || c.Waiting != 0 {
+			t.Fatalf("while Den is down the first page lists %d with %d failing and %d waiting, want 50 with 51 failing", len(c.Changes), c.Failing, c.Waiting)
+		}
+		if p := c.Changes[0].Problem; p == nil || p.Reason != "unreachable" {
+			t.Errorf("a failing change's problem is %+v, want unreachable", p)
+		}
+		up()
+		settle(20 * time.Minute)
+		if c := s.page(t); c.Failing != 0 || c.Waiting != 0 || c.Changes[0].Problem != nil {
+			t.Errorf("once Den is back %d are failing, %d waiting and the newest has problem %+v", c.Failing, c.Waiting, c.Changes[0].Problem)
 		}
 	})
 }

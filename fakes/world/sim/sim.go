@@ -32,6 +32,7 @@ import (
 	"github.com/jatassi/slipstream/internal/contenttype"
 	"github.com/jatassi/slipstream/internal/install"
 	"github.com/jatassi/slipstream/internal/joincode"
+	"github.com/jatassi/slipstream/internal/link"
 	"github.com/jatassi/slipstream/internal/media/mediatest"
 	"github.com/jatassi/slipstream/internal/media/speech/speechtest"
 	"github.com/jatassi/slipstream/internal/netfacts"
@@ -73,6 +74,26 @@ func Build(version string) Option { return func(o *options) { o.version = versio
 // every Node beyond its Roles.
 func WithProbe() Option { return func(o *options) { o.probe = true } }
 
+// WithNames resolves each name to its address for every Node's dials, as
+// DNS would.
+func WithNames(names map[string]netip.Addr) Option {
+	return Edit(func(_ string, e *node.Env) { e.Net = named{e.Net, names} })
+}
+
+type named struct {
+	link.Network
+	names map[string]netip.Addr
+}
+
+func (n named) DialContext(ctx context.Context, network, address string) (net.Conn, error) {
+	if host, port, err := net.SplitHostPort(address); err == nil {
+		if a, ok := n.names[host]; ok {
+			address = net.JoinHostPort(a.String(), port)
+		}
+	}
+	return n.Network.DialContext(ctx, network, address)
+}
+
 // World is a launched Scenario. The test's cleanup stops every Node.
 type World struct {
 	t        *testing.T
@@ -103,7 +124,9 @@ type Node struct {
 	disk *fault.Plan
 
 	running *node.Node
-	// link is the link listener of the Node's last start.
+	// ready and link are the ready record and link listener of the
+	// Node's last start.
+	ready        node.Ready
 	link         netip.AddrPort
 	syncs        atomic.Int64
 	restartAsked atomic.Bool
@@ -272,7 +295,11 @@ func (w *World) Manifest() world.Manifest {
 		m.Admin = &world.Admin{Email: a.Email, DisplayName: a.DisplayName, PIN: a.PIN}
 	}
 	for i, n := range w.nodes {
-		entry, err := setup.Entry(setup.Ran{Spec: n.spec, Address: n.addr, State: world.NodeRunning, Ready: n.Ready(), DataDir: n.dir.Path(), Log: n.logFile()}, w.claims.Members[i])
+		state, ready := world.NodeStopped, n.ready
+		if n.running != nil {
+			state, ready = world.NodeRunning, n.Ready()
+		}
+		entry, err := setup.Entry(setup.Ran{Spec: n.spec, Address: n.addr, State: state, Ready: ready, DataDir: n.dir.Path(), Log: n.logFile()}, w.claims.Members[i])
 		if err != nil {
 			w.t.Fatal(err)
 		}
@@ -348,7 +375,8 @@ func (n *Node) Start(edit ...func(*node.Env)) {
 		t.Fatalf("start node %s: %v", n.spec.Name, err)
 	}
 	n.running = running
-	n.link = running.Ready().Listeners.Link
+	n.ready = running.Ready()
+	n.link = n.ready.Listeners.Link
 }
 
 // Join runs slipstream join on the stopped Node's data dir, as an
@@ -493,7 +521,8 @@ func (n *Node) Revive() {
 		running, err := node.Start(context.WithoutCancel(t.Context()), n.env())
 		if err == nil {
 			n.running = running
-			n.link = running.Ready().Listeners.Link
+			n.ready = running.Ready()
+			n.link = n.ready.Listeners.Link
 			return
 		}
 		last = err

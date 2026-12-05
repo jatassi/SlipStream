@@ -8,7 +8,7 @@ import { asPhone } from "../test/viewport";
 
 const title = "English subtitle for The Quiet Orchard (2021) - 2160p.mkv";
 
-test("two candidates of one release are told apart by their provider", async () => {
+test("candidates of one release are told apart by their provider, then by their rank", async () => {
   const release = "The.Quiet.Orchard.2021.2160p.WEB-DL-GRP";
   const world = open({
     start: started,
@@ -19,13 +19,19 @@ test("two candidates of one release are told apart by their provider", async () 
       candidates: [
         candidate("subdl:1", { release }),
         candidate("subsource:1", { provider: "subsource", release }),
+        candidate("subdl:2", { release }),
       ],
     }),
   });
   await userEvent.click(manualSearch());
   const dialog = page.getByRole("dialog", { name: title });
-  await userEvent.click(dialog.getByRole("button", { name: `Pick ${release} from SubSource` }));
-  expect(world.calls).toEqual(["candidates", "pick subsource:1"]);
+  await expect
+    .element(dialog.getByRole("button", { name: `Pick ${release} from SubSource`, exact: true }))
+    .toBeVisible();
+  await userEvent.click(
+    dialog.getByRole("button", { name: `Pick ${release} from SubDL, ranked 3`, exact: true }),
+  );
+  expect(world.calls).toEqual(["candidates", "pick subdl:2"]);
 });
 
 test("a pick whose attempt can't be read says why", async () => {
@@ -82,4 +88,29 @@ test("on phone a long release tried before fits the sheet with its Pick in view"
   expect(sheet.getByText(release).element().getBoundingClientRect().right).toBeLessThanOrEqual(
     edge,
   );
+});
+
+test("the Tried before list is as wide as the Candidates list", async () => {
+  open({
+    start: started,
+    candidates: () => ({
+      state: "done",
+      outcomes: [],
+      candidates: [
+        candidate("fresh", { release: "The.Quiet.Orchard.2021.2160p.WEB-DL-GRP" }),
+        candidate("tried", {
+          release: "Orchard.2021",
+          tried: { outcome: "failed_timing", match: 24, at: new Date().toISOString() },
+        }),
+      ],
+    }),
+  });
+  await userEvent.click(manualSearch());
+  const dialog = page.getByRole("dialog", { name: title });
+  await userEvent.click(dialog.getByRole("button", { name: "Tried before" }));
+  const tried = dialog.getByRole("list", { name: "Tried before" });
+  await expect.element(tried).toBeVisible();
+  const width = (name: string) =>
+    dialog.getByRole("list", { name, exact: true }).element().getBoundingClientRect().width;
+  expect(width("Tried before")).toBe(width("Candidates"));
 });

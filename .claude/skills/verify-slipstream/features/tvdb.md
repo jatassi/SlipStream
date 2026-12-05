@@ -6,8 +6,8 @@ TVDB is the series' metadata source and a core provider. Settings > Metadata lis
 
 - `tvdb-card` the `TVDB` card reads `TVDB is working.`, `Your key, set <day month>` (the world sets an Admin key), `Change key`, `Remove key`, `Test`, `Get a key from TVDB` and `Metadata provided by TheTVDB.` (P-055).
 - `tvdb-key-pin` `Change key` opens `Set your TVDB key` with `Key` and `PIN`; a key and PIN fake-tvdb takes close it and toast `SlipStream now calls TVDB with your key and PIN.` (P-055).
-- `tvdb-key-refused` once fake-tvdb rejects a key, saving it keeps the dialog open with `The metadata provider refused that key, so SlipStream didn't save it` on `Key`, and nothing is kept.
-- `tvdb-pin-refused` once fake-tvdb rejects PINs, saving a key with a PIN shows `The metadata provider refused that PIN, so SlipStream didn't save it` on `PIN`, and the card's `Test` toasts `TVDB refused your PIN. Check it and save it again with your key, or remove your key.`
+- `tvdb-key-refused` once fake-tvdb rejects a key, saving it keeps the dialog open with TVDB's words, `TVDB refused the key: …`, on `Key`, and nothing is kept.
+- `tvdb-pin-refused` once fake-tvdb rejects PINs, saving a key with a PIN shows `TVDB refused the PIN. Check the PIN on your TVDB account page.` on `PIN`; changing only the key and saving again tests again, and the card's `Test` toasts `TVDB refused your PIN. Check it and save it again with your key, or remove your key.`
 - `tvdb-relogin` after `tvdb-expire-tokens`, the next series search logs in again once and answers its results.
 
 ## How to get to it (user POV)
@@ -70,5 +70,6 @@ Steps:
 ## Gotchas
 
 - `tvdb-reject-pin` with `{}` rejects the PIN beside every key and ends their tokens, so run it after the key steps and expect the card's status to turn.
-- The field errors read the problem's title, which names the field but not TVDB; the problem's `detail` holds TVDB's words.
+- After `tvdb-reject-pin`, every Series lookup fails with `TVDB: refused the PIN`, a Library scan of the TV root among them. Save `e2e-tvdb-key` with an empty PIN to make TVDB answer again.
+- The field errors read the problem's `detail`, TVDB's words, and fall back to its title when a problem has no detail.
 - A fault rule with `slow-body=1GiB/s` changes nothing a test can see except that it fires, which is what counts the logins.

@@ -67,14 +67,14 @@ export const UpdateCutQueryParams = zod.object({
     .min(updateCutQueryConfirmMin)
     .exactOptional()
     .describe(
-      "The unwanted file count the Admin confirmed from the preview: a save that would delete more is refused with impact_changed",
+      "The unwanted file count the Admin confirmed from the preview. A save that would delete more is refused with impact_changed",
     ),
   confirmMade: zod
     .int()
     .min(updateCutQueryConfirmMadeMin)
     .exactOptional()
     .describe(
-      "The made file count the Admin confirmed from the preview: a save that would make more is refused with impact_changed",
+      "The made file count the Admin confirmed from the preview. A save that would make more is refused with impact_changed",
     ),
 });
 
@@ -121,14 +121,14 @@ export const DeleteProfileQueryParams = zod.object({
     .min(deleteProfileQueryConfirmMin)
     .exactOptional()
     .describe(
-      "The unwanted file count the Admin confirmed from the preview: a save that would delete more is refused with impact_changed",
+      "The unwanted file count the Admin confirmed from the preview. A save that would delete more is refused with impact_changed",
     ),
   confirmMade: zod
     .int()
     .min(deleteProfileQueryConfirmMadeMin)
     .exactOptional()
     .describe(
-      "The made file count the Admin confirmed from the preview: a save that would make more is refused with impact_changed",
+      "The made file count the Admin confirmed from the preview. A save that would make more is refused with impact_changed",
     ),
 });
 
@@ -163,7 +163,7 @@ export const UpdateProfileQueryParams = zod.object({
     .min(updateProfileQueryConfirmSubtitlesMin)
     .exactOptional()
     .describe(
-      "The deleted subtitle count the Admin confirmed from the preview: a save that would delete more is refused with impact_changed",
+      "The deleted subtitle count the Admin confirmed from the preview. A save that would delete more is refused with impact_changed",
     ),
   preview: zod
     .boolean()
@@ -178,14 +178,14 @@ export const UpdateProfileQueryParams = zod.object({
     .min(updateProfileQueryConfirmMin)
     .exactOptional()
     .describe(
-      "The unwanted file count the Admin confirmed from the preview: a save that would delete more is refused with impact_changed",
+      "The unwanted file count the Admin confirmed from the preview. A save that would delete more is refused with impact_changed",
     ),
   confirmMade: zod
     .int()
     .min(updateProfileQueryConfirmMadeMin)
     .exactOptional()
     .describe(
-      "The made file count the Admin confirmed from the preview: a save that would make more is refused with impact_changed",
+      "The made file count the Admin confirmed from the preview. A save that would make more is refused with impact_changed",
     ),
 });
 
@@ -257,7 +257,7 @@ export const UpdateTargetQueryParams = zod.object({
     .min(updateTargetQueryConfirmRemakeMin)
     .exactOptional()
     .describe(
-      "The remade file count the Admin confirmed from the preview: a save that would remake more is refused with impact_changed",
+      "The remade file count the Admin confirmed from the preview. A save that would remake more is refused with impact_changed",
     ),
   preview: zod
     .boolean()
@@ -272,14 +272,14 @@ export const UpdateTargetQueryParams = zod.object({
     .min(updateTargetQueryConfirmMin)
     .exactOptional()
     .describe(
-      "The unwanted file count the Admin confirmed from the preview: a save that would delete more is refused with impact_changed",
+      "The unwanted file count the Admin confirmed from the preview. A save that would delete more is refused with impact_changed",
     ),
   confirmMade: zod
     .int()
     .min(updateTargetQueryConfirmMadeMin)
     .exactOptional()
     .describe(
-      "The made file count the Admin confirmed from the preview: a save that would make more is refused with impact_changed",
+      "The made file count the Admin confirmed from the preview. A save that would make more is refused with impact_changed",
     ),
 });
 
@@ -331,14 +331,14 @@ export const SetWorkWantsQueryParams = zod.object({
     .min(setWorkWantsQueryConfirmMin)
     .exactOptional()
     .describe(
-      "The unwanted file count the Admin confirmed from the preview: a save that would delete more is refused with impact_changed",
+      "The unwanted file count the Admin confirmed from the preview. A save that would delete more is refused with impact_changed",
     ),
   confirmMade: zod
     .int()
     .min(setWorkWantsQueryConfirmMadeMin)
     .exactOptional()
     .describe(
-      "The made file count the Admin confirmed from the preview: a save that would make more is refused with impact_changed",
+      "The made file count the Admin confirmed from the preview. A save that would make more is refused with impact_changed",
     ),
 });
 

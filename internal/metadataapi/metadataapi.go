@@ -129,7 +129,7 @@ type provider struct {
 	Summary     string                    `json:"summary" doc:"How the provider stands and what to do, in plain words: the sentence a page leads with, the rest under Details"`
 	Key         string                    `json:"key" enum:"none,bundled,yours" doc:"Which key SlipStream sends: none (this build has none), the bundled key or the Admin's own key"`
 	State       string                    `json:"state" enum:"unused,working,key_refused,rate_limited,out_of_allowance,unreachable" doc:"The provider's state from its latest call or test; unused until the first one"`
-	Until       api.Nullable[time.Time]   `json:"until" doc:"When a provider that is rate limiting SlipStream, or whose daily request limit is used up, takes calls again"`
+	Until       api.Nullable[time.Time]   `json:"until" doc:"When a provider that is rate limiting SlipStream, or whose daily request limit is used up, accepts requests again"`
 	KeySetAt    api.Nullable[time.Time]   `json:"keySetAt" doc:"When the Admin set the key in use; null unless it is theirs"`
 	KeyPage     string                    `json:"keyPage" format:"uri" doc:"Where an Admin gets a key, opened in the browser"`
 	TakesPin    bool                      `json:"takesPin" doc:"Set key offers a subscriber PIN beside the key"`

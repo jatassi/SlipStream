@@ -23,13 +23,15 @@ import (
 // Recorder keeps every entry an owner records.
 type Recorder struct {
 	mu     sync.Mutex
-	events []kept
+	events []Entry
 }
 
-type kept struct {
-	kind    entry.Kind
-	subject []byte
-	about   entry.About
+// Entry is one recorded entry as its owner handed it over.
+type Entry struct {
+	Kind    entry.Kind
+	Subject []byte
+	About   entry.About
+	Address entry.Address
 }
 
 // New answers the Recorder to put in the owner's test Config, which refuses
@@ -41,11 +43,18 @@ func New(owner string, rows []entry.Entry) (rec entry.Recorder, kept *Recorder) 
 }
 
 // put keeps the entry at once, even from a Write that later rolls back.
-func (r *Recorder) put(_ context.Context, _ *storage.Tx[storage.Library], k entry.Kind, subject []byte, a entry.About) error {
+func (r *Recorder) put(_ context.Context, _ *storage.Tx[storage.Library], k entry.Kind, subject []byte, ab entry.About, a entry.Address) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	r.events = append(r.events, kept{kind: k, subject: subject, about: a})
+	r.events = append(r.events, Entry{Kind: k, Subject: subject, About: ab, Address: a})
 	return nil
+}
+
+// Entries is every recorded entry, oldest first.
+func (r *Recorder) Entries() []Entry {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return slices.Clone(r.events)
 }
 
 // Len is how many entries r keeps, of any kind.
@@ -61,8 +70,8 @@ func Abouts[F entry.Facts](r *Recorder, row entry.Row[F]) []entry.About {
 	defer r.mu.Unlock()
 	var out []entry.About
 	for _, e := range r.events {
-		if e.kind == row.Kind {
-			out = append(out, e.about)
+		if e.Kind == row.Kind {
+			out = append(out, e.About)
 		}
 	}
 	return out
@@ -74,11 +83,11 @@ func Of[F entry.Facts](r *Recorder, row entry.Row[F]) []F {
 	defer r.mu.Unlock()
 	var out []F
 	for _, e := range r.events {
-		if e.kind != row.Kind {
+		if e.Kind != row.Kind {
 			continue
 		}
 		var f F
-		if err := json.Unmarshal(e.subject, &f); err != nil {
+		if err := json.Unmarshal(e.Subject, &f); err != nil {
 			panic(fmt.Sprintf("entrytest: decode a %s entry: %v", row.Kind, err))
 		}
 		out = append(out, f)

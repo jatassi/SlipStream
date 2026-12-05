@@ -104,15 +104,15 @@ export function JoiningPage({
   );
 }
 
-/** On a phone the step sits on the ground at the gutter; on desktop it is a card. */
+/** On a phone the step fills the ground at the gutter; on desktop it is a card as tall as the step. */
 function StepMain({ children }: { children: ReactNode }) {
-  const layout = "flex w-full max-w-[400px] flex-1 flex-col gap-5 text-body text-muted";
+  const layout = "flex w-full max-w-[400px] flex-col gap-5 text-body text-muted";
   return useShell() === "desktop" ? (
     <main data-role="panel" className={`${layout} overflow-hidden rounded-surface p-6`}>
       {children}
     </main>
   ) : (
-    <main className={layout}>{children}</main>
+    <main className={`${layout} flex-1`}>{children}</main>
   );
 }
 

@@ -2222,6 +2222,9 @@ export const DownloadclientsClientCard = zod.object({
   downloads: DownloadclientsDownloadsVolume.exactOptional().describe(
     "The downloads folder's volume as last sampled, absent until the first sample",
   ),
+  draining: zod
+    .boolean()
+    .describe("The Node is draining Downloading: its Torrents finish, and it takes no new Grabs"),
   externals: zod
     .array(DownloadclientsExternalClient)
     .describe("The Node's external clients, by name"),
@@ -3330,13 +3333,6 @@ export const EmailChangeInputBody = zod.object({
 
 export type EmailChangeInputBody = zod.input<typeof EmailChangeInputBody>;
 export type EmailChangeInputBodyOutput = zod.output<typeof EmailChangeInputBody>;
-
-export const EmailsInputBody = zod.object({
-  on: zod.boolean(),
-});
-
-export type EmailsInputBody = zod.input<typeof EmailsInputBody>;
-export type EmailsInputBodyOutput = zod.output<typeof EmailsInputBody>;
 
 export const NotificationsEvent = zod.object({
   bellByDefault: zod.boolean(),
@@ -5676,7 +5672,6 @@ export const GrabsFailure = zod.object({
     "goal_met",
     "no_video_file",
     "probe_failed",
-    "fills_nothing",
     "name_taken",
     "name_too_long",
     "transfer_failed",
@@ -5735,7 +5730,6 @@ export const GrabsFailureAt = zod.object({
     "goal_met",
     "no_video_file",
     "probe_failed",
-    "fills_nothing",
     "name_taken",
     "name_too_long",
     "transfer_failed",
@@ -7363,6 +7357,11 @@ export const HistoryChanged = zod.object({});
 export type HistoryChanged = zod.input<typeof HistoryChanged>;
 export type HistoryChangedOutput = zod.output<typeof HistoryChanged>;
 
+export const HistoryCleared = zod.object({});
+
+export type HistoryCleared = zod.input<typeof HistoryCleared>;
+export type HistoryClearedOutput = zod.output<typeof HistoryCleared>;
+
 export const HistoryFile = zod.object({
   items: zod.array(zod.string()).describe("Such as Episode 1"),
   placedBy: zod
@@ -8057,6 +8056,7 @@ export const IdentityLiveLink = zod.object({
     .array(IdentityLibraryCount)
     .exactOptional()
     .describe("Signup links only: Works ready to watch by Content Type"),
+  mail: zod.boolean().describe("Mail is set up, so Joining offers the email row"),
   mediaServers: zod
     .array(IdentityOfferedServer)
     .exactOptional()
@@ -10235,6 +10235,14 @@ export const MediaserversActed = zod.object({
 export type MediaserversActed = zod.input<typeof MediaserversActed>;
 export type MediaserversActedOutput = zod.output<typeof MediaserversActed>;
 
+export const MediaserversChangeProblem = zod.object({
+  detail: zod.string().exactOptional().describe("The server's own message or the transport error"),
+  reason: zod.enum(["unreachable", "refused", "other_server", "unsupported", "failed"]),
+});
+
+export type MediaserversChangeProblem = zod.input<typeof MediaserversChangeProblem>;
+export type MediaserversChangeProblemOutput = zod.output<typeof MediaserversChangeProblem>;
+
 export const mediaserversChangeViewAttemptsMin = 0;
 
 export const MediaserversChangeView = zod.object({
@@ -10256,6 +10264,9 @@ export const MediaserversChangeView = zod.object({
     .array(zod.enum(["watch_state", "play_count", "last_played", "rating", "collections"]))
     .describe("What a move or rename couldn't carry to the new item"),
   path: zod.string().describe("The file's path in its root; empty for a whole library"),
+  problem: MediaserversChangeProblem.exactOptional().describe(
+    "Why the last attempt failed; absent once a step succeeds",
+  ),
   result: zod.enum(["accepted", "covered", "converted"]).exactOptional().describe("Set once sent"),
   sentAt: zod.iso.datetime({ offset: true }).exactOptional(),
   state: zod.enum(["prepared", "due", "sending", "sent"]),
@@ -10288,9 +10299,21 @@ export const MediaserversChanged = zod.object({
 export type MediaserversChanged = zod.input<typeof MediaserversChanged>;
 export type MediaserversChangedOutput = zod.output<typeof MediaserversChanged>;
 
+export const mediaserversChangesFailingMin = 0;
+
+export const mediaserversChangesWaitingMin = 0;
+
 export const MediaserversChanges = zod.object({
   changes: zod.array(MediaserversChangeView).describe("Newest first"),
+  failing: zod
+    .int()
+    .min(mediaserversChangesFailingMin)
+    .describe("The server's unsent changes whose last attempt failed, across every page"),
   next: zod.string().exactOptional().describe("The cursor of the next page; absent on the last"),
+  waiting: zod
+    .int()
+    .min(mediaserversChangesWaitingMin)
+    .describe("The server's unsent changes that aren't failing, across every page"),
 });
 
 export type MediaserversChanges = zod.input<typeof MediaserversChanges>;
@@ -11058,7 +11081,7 @@ export const MetadataProvider = zod.object({
     .datetime({ offset: true })
     .nullable()
     .describe(
-      "When a provider that is rate limiting SlipStream, or whose daily request limit is used up, takes calls again",
+      "When a provider that is rate limiting SlipStream, or whose daily request limit is used up, accepts requests again",
     ),
 });
 
@@ -12871,6 +12894,137 @@ export const NotificationsField = zod.object({
 
 export type NotificationsField = zod.input<typeof NotificationsField>;
 export type NotificationsFieldOutput = zod.output<typeof NotificationsField>;
+
+export const NotificationsMemberSwitch = zod.object({
+  kind: zod.string(),
+  label: zod.string(),
+  on: zod.boolean().describe("On for a new Email and a new connection"),
+});
+
+export type NotificationsMemberSwitch = zod.input<typeof NotificationsMemberSwitch>;
+export type NotificationsMemberSwitchOutput = zod.output<typeof NotificationsMemberSwitch>;
+
+export const NotificationsMyConnection = zod.object({
+  events: zod.array(zod.string()).describe("The switches it has on"),
+  id: zod.uuid(),
+  name: zod.string(),
+  on: zod.boolean(),
+  provider: zod.string(),
+  sealed: zod
+    .array(zod.string())
+    .describe("The secret fields that have a value. Secrets are never returned"),
+  shown: zod
+    .record(zod.string(), zod.string())
+    .describe("A part of a secret value that is safe to show, such as a webhook URL's host"),
+  status: NotificationsStatus,
+  values: zod
+    .record(zod.string(), zod.unknown())
+    .describe("The provider's settings that aren't secret"),
+});
+
+export type NotificationsMyConnection = zod.input<typeof NotificationsMyConnection>;
+export type NotificationsMyConnectionOutput = zod.output<typeof NotificationsMyConnection>;
+
+export const NotificationsMyEmail = zod.object({
+  events: zod.array(zod.string()).describe("The switches it has on"),
+  status: NotificationsStatus,
+});
+
+export type NotificationsMyEmail = zod.input<typeof NotificationsMyEmail>;
+export type NotificationsMyEmailOutput = zod.output<typeof NotificationsMyEmail>;
+
+export const NotificationsMine = zod.object({
+  connections: zod.array(NotificationsMyConnection).describe("By name"),
+  email: NotificationsMyEmail,
+  mailSetUp: zod.boolean(),
+  switches: zod.array(NotificationsMemberSwitch).describe("In the order Your Account shows them"),
+});
+
+export type NotificationsMine = zod.input<typeof NotificationsMine>;
+export type NotificationsMineOutput = zod.output<typeof NotificationsMine>;
+
+export const NotificationsMyChanged = zod.object({
+  connections: zod.boolean(),
+  feed: zod.boolean(),
+});
+
+export type NotificationsMyChanged = zod.input<typeof NotificationsMyChanged>;
+export type NotificationsMyChangedOutput = zod.output<typeof NotificationsMyChanged>;
+
+export const notificationsMyDraftBodyNameMax = 100;
+
+export const NotificationsMyDraftBody = zod.object({
+  events: zod
+    .array(zod.string())
+    .nullish()
+    .describe("Switches; left out, every switch that starts on"),
+  name: zod.string().max(notificationsMyDraftBodyNameMax),
+  on: zod.boolean().exactOptional(),
+  provider: zod.string().describe("One of the ids listMyNotificationProviders lists"),
+  secrets: zod
+    .record(zod.string(), zod.string())
+    .exactOptional()
+    .describe("The secret settings by key. Write-only"),
+  values: zod
+    .record(zod.string(), zod.unknown())
+    .exactOptional()
+    .describe("The provider's settings that aren't secret, by key"),
+});
+
+export type NotificationsMyDraftBody = zod.input<typeof NotificationsMyDraftBody>;
+export type NotificationsMyDraftBodyOutput = zod.output<typeof NotificationsMyDraftBody>;
+
+export const NotificationsMyEditBody = zod.object({
+  events: zod.array(zod.string()).nullish().describe("Switches"),
+  name: zod.string().nullish(),
+  on: zod.boolean().nullish(),
+  secrets: zod
+    .record(zod.string(), zod.string().nullable())
+    .exactOptional()
+    .describe(
+      "A secret to replace. Left out or empty keeps it; null removes an optional one. Write-only",
+    ),
+  values: zod
+    .record(zod.string(), zod.unknown())
+    .exactOptional()
+    .describe("Settings to change, by key; the others keep their values"),
+});
+
+export type NotificationsMyEditBody = zod.input<typeof NotificationsMyEditBody>;
+export type NotificationsMyEditBodyOutput = zod.output<typeof NotificationsMyEditBody>;
+
+export const NotificationsMyEmailBody = zod.object({
+  events: zod.array(zod.string()).describe("The switches to turn on"),
+});
+
+export type NotificationsMyEmailBody = zod.input<typeof NotificationsMyEmailBody>;
+export type NotificationsMyEmailBodyOutput = zod.output<typeof NotificationsMyEmailBody>;
+
+export const NotificationsMyRow = zod.object({
+  at: zod.iso.datetime({ offset: true }),
+  event: zod.string(),
+  line: zod.string().describe("The message's first line; empty for none"),
+  link: zod
+    .string()
+    .nullable()
+    .describe("The portal path the row opens; null when its Work is gone"),
+  seq: zod.int(),
+  title: zod.string(),
+  unread: zod.boolean(),
+});
+
+export type NotificationsMyRow = zod.input<typeof NotificationsMyRow>;
+export type NotificationsMyRowOutput = zod.output<typeof NotificationsMyRow>;
+
+export const NotificationsMyFeed = zod.object({
+  before: zod.int().nullable().describe("The cursor for the next page; null at the end"),
+  keptFor: zod.int().describe("How long History keeps entries, in seconds"),
+  rows: zod.array(NotificationsMyRow).describe("Newest first"),
+  unread: zod.int().describe("How many rows are unread, at most 100"),
+});
+
+export type NotificationsMyFeed = zod.input<typeof NotificationsMyFeed>;
+export type NotificationsMyFeedOutput = zod.output<typeof NotificationsMyFeed>;
 
 export const NotificationsProvider = zod.object({
   fields: zod.array(NotificationsField).describe("In the order the sheet shows them"),
@@ -15143,10 +15297,6 @@ export type RequestsMemberTypeUseOutput = zod.output<typeof RequestsMemberTypeUs
 
 export const RequestsMemberStatus = zod.object({
   autoApprove: zod.boolean(),
-  emailWhenReady: zod
-    .boolean()
-    .describe("Whether you get an email when something you requested or follow is ready to watch"),
-  mailSetUp: zod.boolean().describe("Whether SlipStream can send email"),
   open: zod.boolean().describe("Whether Members can request anything"),
   types: zod.array(RequestsMemberTypeUse).describe("Each Content Type Members can request"),
   zone: zod
@@ -15404,7 +15554,17 @@ export type RestoreSummaryNode = zod.input<typeof RestoreSummaryNode>;
 export type RestoreSummaryNodeOutput = zod.output<typeof RestoreSummaryNode>;
 
 export const RestoreSummary = zod.object({
+  address: zod
+    .string()
+    .describe(
+      "The host the Backup's SlipStream address names, where its passkeys work; empty while it set none",
+    ),
   controller: zod.string().describe("The name of the Controller the Backup is of"),
+  copiesOn: zod
+    .array(zod.string())
+    .describe(
+      "The names of the Nodes that hold the Backup's destinations. On a new machine the copies taken there after the Backup aren't listed",
+    ),
   newMachine: zod
     .boolean()
     .describe("The Backup is of another machine. Confirm that its Controller stays off"),
@@ -15850,10 +16010,7 @@ export type SearchSettingsInputBodyOutput = zod.output<typeof SearchSettingsInpu
 export const seenInputBodyThroughMin = 0;
 
 export const SeenInputBody = zod.object({
-  through: zod
-    .int()
-    .min(seenInputBodyThroughMin)
-    .describe("The seq of the newest row the Admin has seen"),
+  through: zod.int().min(seenInputBodyThroughMin).describe("The seq of the newest row seen"),
 });
 
 export type SeenInputBody = zod.input<typeof SeenInputBody>;
@@ -16105,7 +16262,7 @@ export const SubtitlesOutcome = zod.object({
   until: zod.iso
     .datetime({ offset: true })
     .nullable()
-    .describe("When a limited or capped provider takes calls again"),
+    .describe("When a limited or capped provider accepts requests again"),
 });
 
 export type SubtitlesOutcome = zod.input<typeof SubtitlesOutcome>;
@@ -16401,9 +16558,17 @@ export const SubtitlesScans = zod.object({
 export type SubtitlesScans = zod.input<typeof SubtitlesScans>;
 export type SubtitlesScansOutput = zod.output<typeof SubtitlesScans>;
 
+export const subtitlesLeadDaysMin = 0;
+
 export const subtitlesLeadMissingMin = 0;
 
 export const SubtitlesLead = zod.object({
+  days: zod
+    .int()
+    .min(subtitlesLeadDaysMin)
+    .describe(
+      "Days the missing subtitles take at the smallest daily download allowance a Subtitle Provider last reported, 0 when none reported one",
+    ),
   interval: zod.int().describe("Seconds between Subtitle search runs"),
   kind: zod
     .enum(["no_languages", "uncovered", "off", "ready"])
@@ -16459,7 +16624,7 @@ export const SubtitlesStanding = zod.object({
   until: zod.iso
     .datetime({ offset: true })
     .nullable()
-    .describe("When a provider that is out takes calls again"),
+    .describe("When a provider that is out accepts requests again"),
   words: zod
     .string()
     .nullable()
@@ -20626,6 +20791,14 @@ export const LiveEventHistoryChanged = zod.object({
 export type LiveEventHistoryChanged = zod.input<typeof LiveEventHistoryChanged>;
 export type LiveEventHistoryChangedOutput = zod.output<typeof LiveEventHistoryChanged>;
 
+export const LiveEventHistoryCleared = zod.object({
+  event: zod.enum(["history.cleared"]),
+  data: HistoryCleared,
+});
+
+export type LiveEventHistoryCleared = zod.input<typeof LiveEventHistoryCleared>;
+export type LiveEventHistoryClearedOutput = zod.output<typeof LiveEventHistoryCleared>;
+
 export const LiveEventHomeSettingsChanged = zod.object({
   event: zod.enum(["home.settings-changed"]),
   data: HomeSettingsChanged,
@@ -20916,6 +21089,16 @@ export const LiveEventNotificationsChanged = zod.object({
 export type LiveEventNotificationsChanged = zod.input<typeof LiveEventNotificationsChanged>;
 export type LiveEventNotificationsChangedOutput = zod.output<typeof LiveEventNotificationsChanged>;
 
+export const LiveEventNotificationsMyChanged = zod.object({
+  event: zod.enum(["notifications.my-changed"]),
+  data: NotificationsMyChanged,
+});
+
+export type LiveEventNotificationsMyChanged = zod.input<typeof LiveEventNotificationsMyChanged>;
+export type LiveEventNotificationsMyChangedOutput = zod.output<
+  typeof LiveEventNotificationsMyChanged
+>;
+
 export const LiveEventNotificationsSeen = zod.object({
   event: zod.enum(["notifications.seen"]),
   data: NotificationsSeen,
@@ -21140,6 +21323,7 @@ export const LiveEvent = zod.discriminatedUnion("event", [
   LiveEventGrabsSearchChanged,
   LiveEventHealthChanged,
   LiveEventHistoryChanged,
+  LiveEventHistoryCleared,
   LiveEventHomeSettingsChanged,
   LiveEventIdentityAccountsChanged,
   LiveEventIdentityAddressChanged,
@@ -21172,6 +21356,7 @@ export const LiveEvent = zod.discriminatedUnion("event", [
   LiveEventNodesFenced,
   LiveEventNodesTraffic,
   LiveEventNotificationsChanged,
+  LiveEventNotificationsMyChanged,
   LiveEventNotificationsSeen,
   LiveEventReachabilityChanged,
   LiveEventReconcilingChanged,

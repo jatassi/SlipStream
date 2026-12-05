@@ -350,6 +350,14 @@ func (s sheet) plan() (ManualPlan, []Pin, error) {
 	var unfound []string
 	gaps := map[gapKey]int{}
 	walks := s.walks()
+	type rowIn struct {
+		rs    runSheet
+		r     planned
+		cause string
+		free  func(int) bool
+	}
+	var ins []rowIn
+	more := map[int][]files.CellKey{}
 	for _, rs := range s.runs {
 		pins = append(pins, rs.livePins()...)
 		p.Held = append(p.Held, s.heldIn(rs)...)
@@ -360,20 +368,25 @@ func (s sheet) plan() (ManualPlan, []Pin, error) {
 				cause = rs.causeAt(r.cells[0], r)
 				key := gapKey{state: lead.State, cell: cellName(lead), cause: cause}
 				if i, ok := gaps[key]; ok {
-					p.Rows[i].Cells = append(p.Rows[i].Cells, keyOf(lead))
+					more[i] = append(more[i], keyOf(lead))
 					continue
 				}
-				gaps[key] = len(p.Rows)
+				gaps[key] = len(ins)
 			} else {
 				grabs++
 				filled += rs.walked(r.cells, walks)
 			}
-			row, err := s.row(rs, r, cause, rs.freeBefore(i))
-			if err != nil {
-				return ManualPlan{}, nil, err
-			}
-			p.Rows = append(p.Rows, row)
+			ins = append(ins, rowIn{rs, r, cause, rs.freeBefore(i)})
 		}
+	}
+	p.Rows = make([]Row, len(ins))
+	errs := make([]error, len(ins))
+	eachAtOnce(len(ins), func(i int) { p.Rows[i], errs[i] = s.row(ins[i].rs, ins[i].r, ins[i].cause, ins[i].free) })
+	for i, err := range errs {
+		if err != nil {
+			return ManualPlan{}, nil, err
+		}
+		p.Rows[i].Cells = append(p.Rows[i].Cells, more[i]...)
 	}
 	for i, r := range p.Rows {
 		if r.Pick != nil {

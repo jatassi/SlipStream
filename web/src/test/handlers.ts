@@ -14,6 +14,8 @@ import { getListHistoryMockHandler } from "../api/gen/query/history/history.msw"
 import { getGetHomeMockHandler } from "../api/gen/query/home/home.msw";
 import { getGetSessionMockHandler } from "../api/gen/query/identity/identity.msw";
 import {
+  getListMyConnectionsMockHandler,
+  getListMyNotificationProvidersMockHandler,
   getListNotificationConnectionsMockHandler,
   getListNotificationsMockHandler,
 } from "../api/gen/query/notifications/notifications.msw";
@@ -144,6 +146,28 @@ const quietBell = [
   getListNotificationConnectionsMockHandler({ connections: [] }),
 ];
 
+// Your Account's Notifications with mail not set up and no connections, so no faker provider id needs a provider.
+const nothingOfMine = [
+  getListMyConnectionsMockHandler({
+    mailSetUp: false,
+    switches: [],
+    email: {
+      events: [],
+      status: {
+        shown: "ok",
+        reason: "",
+        since: null,
+        until: null,
+        lastSent: null,
+        givenUp: 0,
+        waiting: 0,
+      },
+    },
+    connections: [],
+  }),
+  getListMyNotificationProvidersMockHandler({ providers: [] }),
+];
+
 // The fixed quality table, which every key a fixture names is in.
 const theQualities = getListQualitiesMockHandler(qualityList);
 // A Work no file of which wants a subtitle, and no Subtitle Provider.
@@ -187,8 +211,6 @@ const nothingFromTrash = http.get("*/api/v1/trash-guides/tracking", () =>
 const quietPortal = [
   getGetMyRequestsStatusMockHandler({
     autoApprove: false,
-    emailWhenReady: false,
-    mailSetUp: true,
     open: true,
     types: [],
     zone: "UTC",
@@ -225,6 +247,7 @@ export const baseHandlers: RequestHandler[] = [
   ...noRenames,
   ...quietHealth,
   ...quietBell,
+  ...nothingOfMine,
   quietHistory,
   noHandover,
   ...noMoves,

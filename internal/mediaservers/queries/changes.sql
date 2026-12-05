@@ -101,5 +101,14 @@ WHERE server_id = sqlc.arg(server_id) AND id < sqlc.arg(before)
 ORDER BY id DESC
 LIMIT sqlc.arg(n);
 
+-- CountUnsent splits the server's unsent changes as the Admin reads
+-- them: failing when due after a failed attempt, else waiting.
+-- name: CountUnsent :one
+SELECT
+    CAST(coalesce(sum(state = 'due' AND problem IS NOT NULL), 0) AS INTEGER) AS failing,
+    CAST(coalesce(sum(state <> 'sent' AND NOT (state = 'due' AND problem IS NOT NULL)), 0) AS INTEGER) AS waiting
+FROM mediaservers_change
+WHERE server_id = sqlc.arg(server_id);
+
 -- name: PruneSent :execrows
 DELETE FROM mediaservers_change WHERE state = 'sent' AND sent_at < sqlc.arg(before);

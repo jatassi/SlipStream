@@ -529,12 +529,12 @@ _In UI_: "Health item" in notification labels only, such as New Health item and 
 _Avoid_: Alert, issue, warning (for an item at either level)
 
 **Notification connection**:
-One place an Admin's notifications go, through one provider: a Discord or Slack webhook, a Telegram chat, a Pushover, Gotify, ntfy, Pushbullet or Apprise target, email addresses, a Webhook URL or a Custom Script on one Node. It has its own events, and SlipStream sends each event it wants at least once and in order.
+One place notifications go, owned by the Admins or, as a Member connection, by one Account, through one provider: a Discord or Slack webhook, a Telegram chat, a Pushover, Gotify, ntfy, Pushbullet or Apprise target, email addresses, a Webhook URL or a Custom Script on one Node. It has its own events, and SlipStream sends each event it wants at least once and in order.
 _In UI_: "connection" inside Notifications. Elsewhere the provider and the name, such as Discord 'Family'.
 _Avoid_: Notifier, agent, channel, integration
 
 **History entry**:
-One thing that happened to the library, such as Grabbed, Imported or New Health item, recorded in the Write that makes it true and kept for "Keep history for". History lists it, and the bell and each Notification connection get the kinds they're turned on for.
+One thing that happened to the library, such as Grabbed, Imported or New Health item, recorded in the Write that makes it true and kept for "Keep history for". History lists it, the bell and each Notification connection get the kinds they're turned on for, and an entry about Requests reaches its readers as a Member notice.
 _In UI_: "entry" on History, "event" in a connection's event list, and each kind's label.
 _Avoid_: Alert, trigger, log line, notification (for the record itself)
 
@@ -875,6 +875,21 @@ _Avoid_: Downloaded, complete, available (for an Item)
 A flag on an approved Request with a released Item that has stayed unplayable too long, holds a failed cell or isn't monitored any more. It isn't a stage.
 _In UI_: "Delayed".
 _Avoid_: Failed, stuck
+
+**Member notice**:
+A History entry addressed to the Accounts it's about, such as a Request's requester and the Accounts following it. Each reader gets it in their notifications list, and by email and their own connections for the kinds they keep on.
+_In UI_: "notification".
+_Avoid_: Inbox item, alert, message
+
+**Notifications list**:
+An Account's own list of Member notices behind the portal's bell, newest first, with an unread count from a read mark that only moves forward.
+_In UI_: "Notifications".
+_Avoid_: Inbox, feed
+
+**Member connection**:
+A Notification connection one Account owns for its own Member notices, through a provider such as Discord or a Webhook. Every Account also has one built-in email connection to its own address.
+_In UI_: "connection" inside Your Account's Notifications, and "Email" for the built-in one.
+_Avoid_: Channel, Member channel, integration
 
 **Subtitle report**:
 A Member's report that one language's subtitles on an Item are wrong, which SlipStream acts on with Mark bad.

@@ -8,6 +8,8 @@ import (
 	"slices"
 	"strings"
 
+	"golang.org/x/sync/errgroup"
+
 	"github.com/jatassi/slipstream/fakes/internal/mediaserver"
 	"github.com/jatassi/slipstream/fakes/internal/serverfake"
 	"github.com/jatassi/slipstream/fakes/scenario"
@@ -16,12 +18,12 @@ import (
 	"github.com/jatassi/slipstream/internal/node"
 )
 
-// Plays plays each Scenario server's plays through its fake. It waits for
-// every Work a play names to be imported and for the server to list it,
-// starts every play at once, waits until each has started, with a
-// snapshot when its file is in a root, and for the server's next look at
-// its sessions, then stops them all and waits until each has ended, last
-// seen on that later look.
+// Plays plays each Scenario server's plays through its fake, every server
+// at once. For each server it waits for every Work a play names to be
+// imported and for the server to list it, starts every play at once,
+// waits until each has started, with a snapshot when its file is in a
+// root, and for the server's next look at its sessions, then stops them
+// all and waits until each has ended, last seen on that later look.
 func Plays(ctx context.Context, c *http.Client, s scenario.Scenario, ready []node.Ready, claims Claims, mediaDir string, w MediaWorld) error {
 	controller := controllerURL(s, ready)
 	var playing []serverfake.Played
@@ -50,10 +52,17 @@ func Plays(ctx context.Context, c *http.Client, s scenario.Scenario, ready []nod
 	if err != nil {
 		return err
 	}
+	g, ctx := errgroup.WithContext(ctx)
 	for _, p := range playing {
-		if err := play(ctx, c, s, controller, claims.APIKey, session, ids[p.Name], p, works, w); err != nil {
-			return fmt.Errorf("media server %s: %w", p.Name, err)
-		}
+		g.Go(func() error {
+			if err := play(ctx, c, s, controller, claims.APIKey, session, ids[p.Name], p, works, w); err != nil {
+				return fmt.Errorf("media server %s: %w", p.Name, err)
+			}
+			return nil
+		})
+	}
+	if err := g.Wait(); err != nil {
+		return fmt.Errorf("play the Scenario's plays: %w", err)
 	}
 	return nil
 }

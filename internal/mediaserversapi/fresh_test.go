@@ -134,12 +134,19 @@ var freshPlex = fakeplex.Server{
 // queued has gone.
 func newFresh(t *testing.T) (shelf, mstest.Plex) {
 	t.Helper()
+	s, px := newMapped(t)
+	settle(15 * time.Second)
+	return s, px
+}
+
+// newMapped is newFresh before the section refresh goes.
+func newMapped(t *testing.T) (shelf, mstest.Plex) {
+	t.Helper()
 	r := plexRig{rig: newRig(t)}
 	r.plex = r.w.Plex(t, freshPlex, fakeplextv.Account{Username: "plex-admin", PlexPass: true})
 	r.signIn(t)
 	s := shelf{rig: r.rig, id: r.addPlex(t, r.w.Seedbox.String()).ID, root: r.w.Root(t, "Shows").ID}
 	s.mapTo(t, `C:\Media\Shows`)
-	settle(15 * time.Second)
 	return s, r.plex
 }
 

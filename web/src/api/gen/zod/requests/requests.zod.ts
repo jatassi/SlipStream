@@ -4,7 +4,6 @@ import {
   ApproveInputBody,
   DenyInputBody,
   DenyManyInputBody,
-  EmailsInputBody,
   MakeRequestInputBody,
   MemberRequestsInputBody,
   RequestsAdminPage,
@@ -88,13 +87,6 @@ export const ListMyRequestsResponse = RequestsMemberPage;
 export const MakeRequestBody = MakeRequestInputBody;
 
 export const MakeRequestResponse = RequestsMade;
-
-/**
- * @summary Choose whether you get an email when something is ready to watch
- */
-export const SetMyRequestEmailsBody = EmailsInputBody;
-
-export const SetMyRequestEmailsResponse = zod.void();
 
 /**
  * @summary Search the catalog for something to request

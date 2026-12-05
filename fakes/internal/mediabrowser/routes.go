@@ -81,10 +81,18 @@ func writeJSON(w http.ResponseWriter, v any) {
 	_, _ = w.Write(body)
 }
 
+// id is the server Id the address answers with.
+func (s *server) id() string {
+	if id := s.became.Load(); id != nil {
+		return *id
+	}
+	return s.srv.ID
+}
+
 func (s *server) info(w http.ResponseWriter, _ *http.Request, _ caller) {
 	writeJSON(w, map[string]any{
 		"LocalAddress": "http://127.0.0.1:8096", "ServerName": s.srv.Name, "Version": s.srv.Version,
-		"ProductName": s.p.ProductName, "OperatingSystem": "", "Id": s.srv.ID, "StartupWizardCompleted": true,
+		"ProductName": s.p.ProductName, "OperatingSystem": "", "Id": s.id(), "StartupWizardCompleted": true,
 	})
 }
 
@@ -102,7 +110,7 @@ func (s *server) systemInfo(w http.ResponseWriter, _ *http.Request, _ caller) {
 	}
 	writeJSON(w, map[string]any{
 		"LocalAddress": "http://127.0.0.1:8096", "WanAddress": wan, "RemoteAddresses": remote, "ServerName": s.srv.Name,
-		"Version": s.srv.Version, "Id": s.srv.ID, "HttpServerPortNumber": 8096,
+		"Version": s.srv.Version, "Id": s.id(), "HttpServerPortNumber": 8096,
 	})
 }
 
@@ -265,7 +273,7 @@ func (s *server) renderTask() map[string]any {
 	}
 	if !st.Ended.IsZero() {
 		t["LastExecutionResult"] = map[string]any{
-			"StartTimeUtc": st.Started.UTC(), "EndTimeUtc": st.Ended.UTC(), "Status": "Completed",
+			"StartTimeUtc": st.Started.Add(-s.srv.Behind).UTC(), "EndTimeUtc": st.Ended.Add(-s.srv.Behind).UTC(), "Status": "Completed",
 			"Name": s.p.TaskName, "Key": "RefreshLibrary", "Id": s.p.TaskID,
 		}
 	}

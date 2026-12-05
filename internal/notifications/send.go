@@ -10,7 +10,11 @@ import (
 	"github.com/jatassi/slipstream/internal/identity"
 	"github.com/jatassi/slipstream/internal/metadata/artwork"
 	"github.com/jatassi/slipstream/internal/notifications/providers"
+	"github.com/jatassi/slipstream/internal/notifying"
 	"github.com/jatassi/slipstream/internal/role"
+	"github.com/jatassi/slipstream/internal/works"
+
+	"github.com/jatassi/slipstream/internal/when"
 )
 
 // maxResponse is how much of a refusing response a given-up message keeps.
@@ -25,45 +29,60 @@ func (s *Service) send(ctx context.Context, j job) result {
 		r.verdict = providers.Verdict{Outcome: providers.RefusedConnection, Reason: providers.Reason{Code: secretsUnreadable}}
 		return r
 	}
-	r.verdict, _ = s.attempt(ctx, j.conn, secrets, j.event, j.accepted)
+	r.verdict, _ = s.attempt(ctx, j.conn, secrets, j.event, j.accepted, j.dial)
 	return r
 }
 
 // attempt renders e for c, builds the provider's request and sends it from
-// the Node that sends for c now. A 413 on a message with a poster is built
-// and sent once more without it.
-// It answers the Node it picked, zero when none may send.
-func (s *Service) attempt(ctx context.Context, c Connection, secrets providers.Values, e event, accepted []string) (providers.Verdict, role.NodeID) {
+// the Node that sends for c now, to the addresses rule lets it reach. A
+// Member's message names SlipStream as its sender, since a Member doesn't
+// know the Nodes. A 413 on a message with a poster is built and sent once
+// more without it. It answers the Node it picked, zero when none may send.
+func (s *Service) attempt(ctx context.Context, c Connection, secrets providers.Values, e event, accepted []string, rule notifying.DialRule) (providers.Verdict, role.NodeID) {
 	p := s.provider(c.Provider)
 	node, why, ok := s.pick(c, e.Kind)
 	if !ok {
 		return providers.Verdict{Outcome: providers.Transient, Reason: why}, role.NodeID{}
 	}
-	msg, err := s.linked(ctx, e, s.cfg.Roster.Name(node))
+	sender := s.cfg.Roster.Name(node)
+	if c.Owner != nil {
+		sender = "SlipStream"
+	}
+	msg, reader, err := s.linked(ctx, c, e, sender)
 	if err != nil {
 		s.cfg.Log.Error("render a notification", "event", e.ID, "err", err.Error())
 		return providers.Verdict{Outcome: providers.RefusedContent, Reason: providers.Reason{Code: providers.Refused}}, node
 	}
-	pay := providers.Payload{
-		Kind: e.Kind, At: e.At, Message: msg, Settings: c.Settings, Secrets: secrets,
-		Poster: s.poster(ctx, p.Image, msg.Poster, c.Posters), Endpoints: s.cfg.Endpoints, Accepted: accepted,
+	settings := c.Settings
+	if reader != nil {
+		settings = providers.Values{"addresses": jsonValue([]string{reader.Email})}
 	}
-	v := s.try(ctx, p, node, pay)
+	pay := providers.Payload{
+		Kind: e.Kind, At: e.At, Message: msg, Settings: settings, Secrets: secrets,
+		Poster: s.poster(ctx, p.Image, msg.Poster, c.Posters), Endpoints: s.cfg.Endpoints, Accepted: accepted, Reader: reader,
+	}
+	v := s.try(ctx, p, node, pay, rule)
 	if v.Outcome == providers.RefusedContent && v.WithoutImage && pay.Poster != nil {
 		pay.Poster = nil
-		v = s.try(ctx, p, node, pay)
+		v = s.try(ctx, p, node, pay, rule)
 	}
 	v.Response = masked(v.Response, secrets)
 	s.logKept(c, v)
 	return v, node
 }
 
-func (s *Service) try(ctx context.Context, p providers.Provider, node role.NodeID, pay providers.Payload) providers.Verdict {
+// try builds pay and sends it. A post the public-address rule refused
+// pauses the connection for that host, whatever the provider makes of it.
+func (s *Service) try(ctx context.Context, p providers.Provider, node role.NodeID, pay providers.Payload, rule notifying.DialRule) providers.Verdict {
 	out, err := p.Build(pay)
 	if err != nil {
 		return providers.Verdict{Outcome: providers.RefusedContent, Reason: providers.Reason{Code: providers.Refused}}
 	}
-	v := p.Classify(s.deliver(ctx, node, out, pay.Accepted), time.Now())
+	reply := s.deliver(ctx, node, out, pay.Accepted, rule)
+	if reply.Post != nil && reply.Post.Refused != "" {
+		return providers.Verdict{Outcome: providers.RefusedConnection, Reason: providers.Reason{Code: providers.PrivateAddress, Host: reply.Post.Refused, Node: node}}
+	}
+	v := p.Classify(reply, time.Now())
 	if v.Reason.Node.IsZero() {
 		v.Reason.Node = node
 	}
@@ -92,23 +111,55 @@ func (s *Service) pick(c Connection, kind entry.Kind) (role.NodeID, providers.Re
 	return node, providers.Reason{}, true
 }
 
-// linked is e's message now, its link on the Address, or none while the
-// Address isn't set.
-func (s *Service) linked(ctx context.Context, e event, sender string) (entry.Message, error) {
-	msg, err := s.render(e, time.Now(), sender)
-	if err != nil || msg.Link.Path == "" {
-		return msg, err
-	}
+// linked is e's message for c now, its link on the Address, or none while
+// the Address isn't set. An owned connection's message is in its owner's
+// words. The built-in Email's also carries Open in, and its Reader is the
+// owner's address now and the link to Your Account's Notifications.
+func (s *Service) linked(ctx context.Context, c Connection, e event, sender string) (entry.Message, *providers.Reader, error) {
 	address, err := identity.ReadAddress(ctx, s.cfg.Library)
 	if err != nil {
-		return entry.Message{}, err
+		return entry.Message{}, nil, err
+	}
+	words := entry.Context{Reader: when.Reader{Now: time.Now(), Zone: s.cfg.Zone()}, Sender: sender}
+	if c.Owner != nil {
+		words.Member = &entry.Reader{Account: *c.Owner}
+	}
+	var reader *providers.Reader
+	if c.Builtin() {
+		contact, err := identity.Contact(ctx, s.cfg.Library, *c.Owner)
+		if err != nil {
+			return entry.Message{}, nil, err
+		}
+		reader = &providers.Reader{Email: contact.Email}
+		if !address.IsZero() {
+			reader.Settings = address.String() + "/portal/account#notifications"
+		}
+		words.Member.OpenIn = s.openIn(ctx, *c.Owner, e.Work)
+	}
+	msg, err := s.worded(e, words)
+	if err != nil || msg.Link.Path == "" {
+		return msg, reader, err
 	}
 	if address.IsZero() {
 		msg.Link = entry.Link{}
-		return msg, nil
+		return msg, reader, nil
 	}
 	msg.Link.Path = address.String() + msg.Link.Path
-	return msg, nil
+	return msg, reader, nil
+}
+
+// openIn is who's Open in for w, none for no Work. The email goes without
+// it when the Media Servers can't say.
+func (s *Service) openIn(ctx context.Context, who identity.AccountID, w works.WorkID) []entry.OpenIn {
+	if w.IsZero() {
+		return nil
+	}
+	links, err := s.cfg.OpenIn(ctx, who, w)
+	if err != nil {
+		s.cfg.Log.Warn("send a Member's email without Open in", "work", w.String(), "err", err.Error())
+		return nil
+	}
+	return links
 }
 
 // posterNames names a poster file by its type.

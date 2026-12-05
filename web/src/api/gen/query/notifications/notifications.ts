@@ -24,6 +24,19 @@ import type {
   AddNotificationConnection503,
   BellInputBody,
   ConnectionsOutputBody,
+  CreateMyConnection401,
+  CreateMyConnection403,
+  CreateMyConnection409,
+  CreateMyConnection422,
+  CreateMyConnection500,
+  CreateMyConnection503,
+  DeleteMyConnection401,
+  DeleteMyConnection403,
+  DeleteMyConnection404,
+  DeleteMyConnection409,
+  DeleteMyConnection422,
+  DeleteMyConnection500,
+  DeleteMyConnection503,
   DeleteNotificationConnection401,
   DeleteNotificationConnection403,
   DeleteNotificationConnection404,
@@ -31,6 +44,19 @@ import type {
   DeleteNotificationConnection422,
   DeleteNotificationConnection500,
   DeleteNotificationConnection503,
+  EditMyConnection401,
+  EditMyConnection403,
+  EditMyConnection404,
+  EditMyConnection409,
+  EditMyConnection422,
+  EditMyConnection500,
+  EditMyConnection503,
+  EditMyEmail401,
+  EditMyEmail403,
+  EditMyEmail409,
+  EditMyEmail422,
+  EditMyEmail500,
+  EditMyEmail503,
   EventsOutputBody,
   GetNotificationBell401,
   GetNotificationBell403,
@@ -49,6 +75,23 @@ import type {
   GetNotificationSettings409,
   GetNotificationSettings500,
   GetNotificationSettings503,
+  ListMyConnections401,
+  ListMyConnections403,
+  ListMyConnections409,
+  ListMyConnections500,
+  ListMyConnections503,
+  ListMyNotificationProviders401,
+  ListMyNotificationProviders403,
+  ListMyNotificationProviders409,
+  ListMyNotificationProviders500,
+  ListMyNotificationProviders503,
+  ListMyNotifications401,
+  ListMyNotifications403,
+  ListMyNotifications409,
+  ListMyNotifications422,
+  ListMyNotifications500,
+  ListMyNotifications503,
+  ListMyNotificationsParams,
   ListNotificationConnections401,
   ListNotificationConnections403,
   ListNotificationConnections409,
@@ -71,6 +114,12 @@ import type {
   ListNotifications500,
   ListNotifications503,
   ListNotificationsParams,
+  MarkMyNotificationsSeen401,
+  MarkMyNotificationsSeen403,
+  MarkMyNotificationsSeen409,
+  MarkMyNotificationsSeen422,
+  MarkMyNotificationsSeen500,
+  MarkMyNotificationsSeen503,
   MarkNotificationsSeen401,
   MarkNotificationsSeen403,
   MarkNotificationsSeen409,
@@ -82,11 +131,37 @@ import type {
   NotificationsDraftBody,
   NotificationsEditBody,
   NotificationsFeed,
+  NotificationsMine,
+  NotificationsMyConnection,
+  NotificationsMyDraftBody,
+  NotificationsMyEditBody,
+  NotificationsMyEmail,
+  NotificationsMyEmailBody,
+  NotificationsMyFeed,
   NotificationsTestPassed,
   ProvidersOutputBody,
   SeenInputBody,
   SettingsInputBody,
   SettingsOutputBody,
+  TestMyConnection401,
+  TestMyConnection403,
+  TestMyConnection404,
+  TestMyConnection409,
+  TestMyConnection422,
+  TestMyConnection500,
+  TestMyConnection503,
+  TestMyConnectionDraft401,
+  TestMyConnectionDraft403,
+  TestMyConnectionDraft409,
+  TestMyConnectionDraft422,
+  TestMyConnectionDraft500,
+  TestMyConnectionDraft503,
+  TestMyEmail401,
+  TestMyEmail403,
+  TestMyEmail409,
+  TestMyEmail422,
+  TestMyEmail500,
+  TestMyEmail503,
   TestNotificationConnection401,
   TestNotificationConnection403,
   TestNotificationConnection404,
@@ -141,6 +216,1471 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   return result;
 };
 
+export const getListMyNotificationsUrl = (params?: ListMyNotificationsParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/v1/account/notifications?${stringifiedParams}`
+    : `/api/v1/account/notifications`;
+};
+
+/**
+ * @summary List your notifications, newest first, with how many are unread
+ */
+export const listMyNotifications = async (
+  params?: ListMyNotificationsParams,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<NotificationsMyFeed> => {
+  return apiFetch<NotificationsMyFeed>(getListMyNotificationsUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListMyNotificationsQueryKey = (params?: ListMyNotificationsParams) => {
+  return [`/api/v1/account/notifications`, ...(params ? [params] : [])] as const;
+};
+
+export const getListMyNotificationsSuspenseQueryOptions = <
+  TData = Awaited<ReturnType<typeof listMyNotifications>>,
+  TError = ErrorType<
+    | ListMyNotifications401
+    | ListMyNotifications403
+    | ListMyNotifications409
+    | ListMyNotifications422
+    | ListMyNotifications500
+    | ListMyNotifications503
+  >,
+>(
+  params?: ListMyNotificationsParams,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof listMyNotifications>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListMyNotificationsQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listMyNotifications>>> = ({ signal }) =>
+    listMyNotifications(params, { signal, ...requestOptions });
+
+  return queryOptionsBuilder({
+    queryKey,
+    ...queryOptions,
+    queryFn: queryOptions?.queryFn ?? queryFn,
+  }) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof listMyNotifications>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  } & {
+    throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never };
+  };
+};
+
+export type ListMyNotificationsSuspenseQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listMyNotifications>>
+>;
+export type ListMyNotificationsSuspenseQueryError = ErrorType<
+  | ListMyNotifications401
+  | ListMyNotifications403
+  | ListMyNotifications409
+  | ListMyNotifications422
+  | ListMyNotifications500
+  | ListMyNotifications503
+>;
+
+export function useListMyNotificationsSuspense<
+  TData = Awaited<ReturnType<typeof listMyNotifications>>,
+  TError = ErrorType<
+    | ListMyNotifications401
+    | ListMyNotifications403
+    | ListMyNotifications409
+    | ListMyNotifications422
+    | ListMyNotifications500
+    | ListMyNotifications503
+  >,
+>(
+  params: undefined | ListMyNotificationsParams,
+  options: {
+    query: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof listMyNotifications>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useListMyNotificationsSuspense<
+  TData = Awaited<ReturnType<typeof listMyNotifications>>,
+  TError = ErrorType<
+    | ListMyNotifications401
+    | ListMyNotifications403
+    | ListMyNotifications409
+    | ListMyNotifications422
+    | ListMyNotifications500
+    | ListMyNotifications503
+  >,
+>(
+  params?: ListMyNotificationsParams,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof listMyNotifications>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useListMyNotificationsSuspense<
+  TData = Awaited<ReturnType<typeof listMyNotifications>>,
+  TError = ErrorType<
+    | ListMyNotifications401
+    | ListMyNotifications403
+    | ListMyNotifications409
+    | ListMyNotifications422
+    | ListMyNotifications500
+    | ListMyNotifications503
+  >,
+>(
+  params?: ListMyNotificationsParams,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof listMyNotifications>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary List your notifications, newest first, with how many are unread
+ */
+
+export function useListMyNotificationsSuspense<
+  TData = Awaited<ReturnType<typeof listMyNotifications>>,
+  TError = ErrorType<
+    | ListMyNotifications401
+    | ListMyNotifications403
+    | ListMyNotifications409
+    | ListMyNotifications422
+    | ListMyNotifications500
+    | ListMyNotifications503
+  >,
+>(
+  params?: ListMyNotificationsParams,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof listMyNotifications>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getListMyNotificationsSuspenseQueryOptions(params, options);
+
+  const query = useSuspenseQuery(queryOptions, queryClient) as UseSuspenseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getListMyConnectionsUrl = () => {
+  return `/api/v1/account/notifications/connections`;
+};
+
+/**
+ * @summary List your Email and your connections, each with whether it is sending, and the switches they can have on
+ */
+export const listMyConnections = async (
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<NotificationsMine> => {
+  return apiFetch<NotificationsMine>(getListMyConnectionsUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListMyConnectionsQueryKey = () => {
+  return [`/api/v1/account/notifications/connections`] as const;
+};
+
+export const getListMyConnectionsSuspenseQueryOptions = <
+  TData = Awaited<ReturnType<typeof listMyConnections>>,
+  TError = ErrorType<
+    | ListMyConnections401
+    | ListMyConnections403
+    | ListMyConnections409
+    | ListMyConnections500
+    | ListMyConnections503
+  >,
+>(options?: {
+  query?: Partial<
+    UseSuspenseQueryOptions<Awaited<ReturnType<typeof listMyConnections>>, TError, TData>
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListMyConnectionsQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listMyConnections>>> = ({ signal }) =>
+    listMyConnections({ signal, ...requestOptions });
+
+  return queryOptionsBuilder({
+    queryKey,
+    ...queryOptions,
+    queryFn: queryOptions?.queryFn ?? queryFn,
+  }) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof listMyConnections>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  } & {
+    throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never };
+  };
+};
+
+export type ListMyConnectionsSuspenseQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listMyConnections>>
+>;
+export type ListMyConnectionsSuspenseQueryError = ErrorType<
+  | ListMyConnections401
+  | ListMyConnections403
+  | ListMyConnections409
+  | ListMyConnections500
+  | ListMyConnections503
+>;
+
+export function useListMyConnectionsSuspense<
+  TData = Awaited<ReturnType<typeof listMyConnections>>,
+  TError = ErrorType<
+    | ListMyConnections401
+    | ListMyConnections403
+    | ListMyConnections409
+    | ListMyConnections500
+    | ListMyConnections503
+  >,
+>(
+  options: {
+    query: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof listMyConnections>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useListMyConnectionsSuspense<
+  TData = Awaited<ReturnType<typeof listMyConnections>>,
+  TError = ErrorType<
+    | ListMyConnections401
+    | ListMyConnections403
+    | ListMyConnections409
+    | ListMyConnections500
+    | ListMyConnections503
+  >,
+>(
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof listMyConnections>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useListMyConnectionsSuspense<
+  TData = Awaited<ReturnType<typeof listMyConnections>>,
+  TError = ErrorType<
+    | ListMyConnections401
+    | ListMyConnections403
+    | ListMyConnections409
+    | ListMyConnections500
+    | ListMyConnections503
+  >,
+>(
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof listMyConnections>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary List your Email and your connections, each with whether it is sending, and the switches they can have on
+ */
+
+export function useListMyConnectionsSuspense<
+  TData = Awaited<ReturnType<typeof listMyConnections>>,
+  TError = ErrorType<
+    | ListMyConnections401
+    | ListMyConnections403
+    | ListMyConnections409
+    | ListMyConnections500
+    | ListMyConnections503
+  >,
+>(
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof listMyConnections>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getListMyConnectionsSuspenseQueryOptions(options);
+
+  const query = useSuspenseQuery(queryOptions, queryClient) as UseSuspenseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getCreateMyConnectionUrl = () => {
+  return `/api/v1/account/notifications/connections`;
+};
+
+/**
+ * @summary Add a connection of yours
+ */
+export const createMyConnection = async (
+  notificationsMyDraftBody: NotificationsMyDraftBody,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<NotificationsMyConnection> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  return apiFetch<NotificationsMyConnection>(getCreateMyConnectionUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(notificationsMyDraftBody),
+  });
+};
+
+export const getCreateMyConnectionMutationKey = () => ["createMyConnection"] as const;
+
+export const getCreateMyConnectionMutationOptions = <
+  TError = ErrorType<
+    | CreateMyConnection401
+    | CreateMyConnection403
+    | CreateMyConnection409
+    | CreateMyConnection422
+    | CreateMyConnection500
+    | CreateMyConnection503
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createMyConnection>>,
+    TError,
+    CreateMyConnectionMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createMyConnection>>,
+  TError,
+  CreateMyConnectionMutationVariables,
+  TContext
+> => {
+  const mutationKey = getCreateMyConnectionMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createMyConnection>>,
+    CreateMyConnectionMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createMyConnection(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateMyConnectionMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createMyConnection>>
+>;
+export type CreateMyConnectionMutationBody = NotificationsMyDraftBody;
+export type CreateMyConnectionMutationError = ErrorType<
+  | CreateMyConnection401
+  | CreateMyConnection403
+  | CreateMyConnection409
+  | CreateMyConnection422
+  | CreateMyConnection500
+  | CreateMyConnection503
+>;
+export type CreateMyConnectionMutationVariables = { data: NotificationsMyDraftBody };
+
+/**
+ * @summary Add a connection of yours
+ */
+export const useCreateMyConnection = <
+  TError = ErrorType<
+    | CreateMyConnection401
+    | CreateMyConnection403
+    | CreateMyConnection409
+    | CreateMyConnection422
+    | CreateMyConnection500
+    | CreateMyConnection503
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof createMyConnection>>,
+      TError,
+      CreateMyConnectionMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof createMyConnection>>,
+  TError,
+  CreateMyConnectionMutationVariables,
+  TContext
+> => {
+  return useMutation(getCreateMyConnectionMutationOptions(options), queryClient);
+};
+export const getTestMyConnectionDraftUrl = () => {
+  return `/api/v1/account/notifications/connections/test`;
+};
+
+/**
+ * @summary Send a Test message to a connection of yours that isn't saved yet
+ */
+export const testMyConnectionDraft = async (
+  notificationsMyDraftBody: NotificationsMyDraftBody,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<NotificationsTestPassed> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  return apiFetch<NotificationsTestPassed>(getTestMyConnectionDraftUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(notificationsMyDraftBody),
+  });
+};
+
+export const getTestMyConnectionDraftMutationKey = () => ["testMyConnectionDraft"] as const;
+
+export const getTestMyConnectionDraftMutationOptions = <
+  TError = ErrorType<
+    | TestMyConnectionDraft401
+    | TestMyConnectionDraft403
+    | TestMyConnectionDraft409
+    | TestMyConnectionDraft422
+    | TestMyConnectionDraft500
+    | TestMyConnectionDraft503
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof testMyConnectionDraft>>,
+    TError,
+    TestMyConnectionDraftMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof testMyConnectionDraft>>,
+  TError,
+  TestMyConnectionDraftMutationVariables,
+  TContext
+> => {
+  const mutationKey = getTestMyConnectionDraftMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof testMyConnectionDraft>>,
+    TestMyConnectionDraftMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return testMyConnectionDraft(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type TestMyConnectionDraftMutationResult = NonNullable<
+  Awaited<ReturnType<typeof testMyConnectionDraft>>
+>;
+export type TestMyConnectionDraftMutationBody = NotificationsMyDraftBody;
+export type TestMyConnectionDraftMutationError = ErrorType<
+  | TestMyConnectionDraft401
+  | TestMyConnectionDraft403
+  | TestMyConnectionDraft409
+  | TestMyConnectionDraft422
+  | TestMyConnectionDraft500
+  | TestMyConnectionDraft503
+>;
+export type TestMyConnectionDraftMutationVariables = { data: NotificationsMyDraftBody };
+
+/**
+ * @summary Send a Test message to a connection of yours that isn't saved yet
+ */
+export const useTestMyConnectionDraft = <
+  TError = ErrorType<
+    | TestMyConnectionDraft401
+    | TestMyConnectionDraft403
+    | TestMyConnectionDraft409
+    | TestMyConnectionDraft422
+    | TestMyConnectionDraft500
+    | TestMyConnectionDraft503
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof testMyConnectionDraft>>,
+      TError,
+      TestMyConnectionDraftMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof testMyConnectionDraft>>,
+  TError,
+  TestMyConnectionDraftMutationVariables,
+  TContext
+> => {
+  return useMutation(getTestMyConnectionDraftMutationOptions(options), queryClient);
+};
+export const getDeleteMyConnectionUrl = (id: string) => {
+  return `/api/v1/account/notifications/connections/${id}`;
+};
+
+/**
+ * @summary Delete a connection of yours, whose waiting messages aren't sent
+ */
+export const deleteMyConnection = async (
+  id: string,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<void> => {
+  return apiFetch<void>(getDeleteMyConnectionUrl(id), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeleteMyConnectionMutationKey = () => ["deleteMyConnection"] as const;
+
+export const getDeleteMyConnectionMutationOptions = <
+  TError = ErrorType<
+    | DeleteMyConnection401
+    | DeleteMyConnection403
+    | DeleteMyConnection404
+    | DeleteMyConnection409
+    | DeleteMyConnection422
+    | DeleteMyConnection500
+    | DeleteMyConnection503
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteMyConnection>>,
+    TError,
+    DeleteMyConnectionMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteMyConnection>>,
+  TError,
+  DeleteMyConnectionMutationVariables,
+  TContext
+> => {
+  const mutationKey = getDeleteMyConnectionMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteMyConnection>>,
+    DeleteMyConnectionMutationVariables
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return deleteMyConnection(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteMyConnectionMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteMyConnection>>
+>;
+
+export type DeleteMyConnectionMutationError = ErrorType<
+  | DeleteMyConnection401
+  | DeleteMyConnection403
+  | DeleteMyConnection404
+  | DeleteMyConnection409
+  | DeleteMyConnection422
+  | DeleteMyConnection500
+  | DeleteMyConnection503
+>;
+export type DeleteMyConnectionMutationVariables = { id: string };
+
+/**
+ * @summary Delete a connection of yours, whose waiting messages aren't sent
+ */
+export const useDeleteMyConnection = <
+  TError = ErrorType<
+    | DeleteMyConnection401
+    | DeleteMyConnection403
+    | DeleteMyConnection404
+    | DeleteMyConnection409
+    | DeleteMyConnection422
+    | DeleteMyConnection500
+    | DeleteMyConnection503
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof deleteMyConnection>>,
+      TError,
+      DeleteMyConnectionMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof deleteMyConnection>>,
+  TError,
+  DeleteMyConnectionMutationVariables,
+  TContext
+> => {
+  return useMutation(getDeleteMyConnectionMutationOptions(options), queryClient);
+};
+export const getEditMyConnectionUrl = (id: string) => {
+  return `/api/v1/account/notifications/connections/${id}`;
+};
+
+/**
+ * @summary Change a connection of yours, which also sends the messages it held while paused
+ */
+export const editMyConnection = async (
+  id: string,
+  notificationsMyEditBody: NotificationsMyEditBody,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<NotificationsMyConnection> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  return apiFetch<NotificationsMyConnection>(getEditMyConnectionUrl(id), {
+    ...options,
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(notificationsMyEditBody),
+  });
+};
+
+export const getEditMyConnectionMutationKey = () => ["editMyConnection"] as const;
+
+export const getEditMyConnectionMutationOptions = <
+  TError = ErrorType<
+    | EditMyConnection401
+    | EditMyConnection403
+    | EditMyConnection404
+    | EditMyConnection409
+    | EditMyConnection422
+    | EditMyConnection500
+    | EditMyConnection503
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof editMyConnection>>,
+    TError,
+    EditMyConnectionMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof editMyConnection>>,
+  TError,
+  EditMyConnectionMutationVariables,
+  TContext
+> => {
+  const mutationKey = getEditMyConnectionMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof editMyConnection>>,
+    EditMyConnectionMutationVariables
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return editMyConnection(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type EditMyConnectionMutationResult = NonNullable<
+  Awaited<ReturnType<typeof editMyConnection>>
+>;
+export type EditMyConnectionMutationBody = NotificationsMyEditBody;
+export type EditMyConnectionMutationError = ErrorType<
+  | EditMyConnection401
+  | EditMyConnection403
+  | EditMyConnection404
+  | EditMyConnection409
+  | EditMyConnection422
+  | EditMyConnection500
+  | EditMyConnection503
+>;
+export type EditMyConnectionMutationVariables = { id: string; data: NotificationsMyEditBody };
+
+/**
+ * @summary Change a connection of yours, which also sends the messages it held while paused
+ */
+export const useEditMyConnection = <
+  TError = ErrorType<
+    | EditMyConnection401
+    | EditMyConnection403
+    | EditMyConnection404
+    | EditMyConnection409
+    | EditMyConnection422
+    | EditMyConnection500
+    | EditMyConnection503
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof editMyConnection>>,
+      TError,
+      EditMyConnectionMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof editMyConnection>>,
+  TError,
+  EditMyConnectionMutationVariables,
+  TContext
+> => {
+  return useMutation(getEditMyConnectionMutationOptions(options), queryClient);
+};
+export const getTestMyConnectionUrl = (id: string) => {
+  return `/api/v1/account/notifications/connections/${id}/test`;
+};
+
+/**
+ * @summary Send a Test message to a connection of yours, with any unsaved edits applied
+ */
+export const testMyConnection = async (
+  id: string,
+  notificationsMyEditBody: NotificationsMyEditBody,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<NotificationsTestPassed> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  return apiFetch<NotificationsTestPassed>(getTestMyConnectionUrl(id), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(notificationsMyEditBody),
+  });
+};
+
+export const getTestMyConnectionMutationKey = () => ["testMyConnection"] as const;
+
+export const getTestMyConnectionMutationOptions = <
+  TError = ErrorType<
+    | TestMyConnection401
+    | TestMyConnection403
+    | TestMyConnection404
+    | TestMyConnection409
+    | TestMyConnection422
+    | TestMyConnection500
+    | TestMyConnection503
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof testMyConnection>>,
+    TError,
+    TestMyConnectionMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof testMyConnection>>,
+  TError,
+  TestMyConnectionMutationVariables,
+  TContext
+> => {
+  const mutationKey = getTestMyConnectionMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof testMyConnection>>,
+    TestMyConnectionMutationVariables
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return testMyConnection(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type TestMyConnectionMutationResult = NonNullable<
+  Awaited<ReturnType<typeof testMyConnection>>
+>;
+export type TestMyConnectionMutationBody = NotificationsMyEditBody;
+export type TestMyConnectionMutationError = ErrorType<
+  | TestMyConnection401
+  | TestMyConnection403
+  | TestMyConnection404
+  | TestMyConnection409
+  | TestMyConnection422
+  | TestMyConnection500
+  | TestMyConnection503
+>;
+export type TestMyConnectionMutationVariables = { id: string; data: NotificationsMyEditBody };
+
+/**
+ * @summary Send a Test message to a connection of yours, with any unsaved edits applied
+ */
+export const useTestMyConnection = <
+  TError = ErrorType<
+    | TestMyConnection401
+    | TestMyConnection403
+    | TestMyConnection404
+    | TestMyConnection409
+    | TestMyConnection422
+    | TestMyConnection500
+    | TestMyConnection503
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof testMyConnection>>,
+      TError,
+      TestMyConnectionMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof testMyConnection>>,
+  TError,
+  TestMyConnectionMutationVariables,
+  TContext
+> => {
+  return useMutation(getTestMyConnectionMutationOptions(options), queryClient);
+};
+export const getEditMyEmailUrl = () => {
+  return `/api/v1/account/notifications/email`;
+};
+
+/**
+ * @summary Choose what your Email gets
+ */
+export const editMyEmail = async (
+  notificationsMyEmailBody: NotificationsMyEmailBody,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<NotificationsMyEmail> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  return apiFetch<NotificationsMyEmail>(getEditMyEmailUrl(), {
+    ...options,
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(notificationsMyEmailBody),
+  });
+};
+
+export const getEditMyEmailMutationKey = () => ["editMyEmail"] as const;
+
+export const getEditMyEmailMutationOptions = <
+  TError = ErrorType<
+    | EditMyEmail401
+    | EditMyEmail403
+    | EditMyEmail409
+    | EditMyEmail422
+    | EditMyEmail500
+    | EditMyEmail503
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof editMyEmail>>,
+    TError,
+    EditMyEmailMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof editMyEmail>>,
+  TError,
+  EditMyEmailMutationVariables,
+  TContext
+> => {
+  const mutationKey = getEditMyEmailMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof editMyEmail>>,
+    EditMyEmailMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return editMyEmail(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type EditMyEmailMutationResult = NonNullable<Awaited<ReturnType<typeof editMyEmail>>>;
+export type EditMyEmailMutationBody = NotificationsMyEmailBody;
+export type EditMyEmailMutationError = ErrorType<
+  | EditMyEmail401
+  | EditMyEmail403
+  | EditMyEmail409
+  | EditMyEmail422
+  | EditMyEmail500
+  | EditMyEmail503
+>;
+export type EditMyEmailMutationVariables = { data: NotificationsMyEmailBody };
+
+/**
+ * @summary Choose what your Email gets
+ */
+export const useEditMyEmail = <
+  TError = ErrorType<
+    | EditMyEmail401
+    | EditMyEmail403
+    | EditMyEmail409
+    | EditMyEmail422
+    | EditMyEmail500
+    | EditMyEmail503
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof editMyEmail>>,
+      TError,
+      EditMyEmailMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof editMyEmail>>,
+  TError,
+  EditMyEmailMutationVariables,
+  TContext
+> => {
+  return useMutation(getEditMyEmailMutationOptions(options), queryClient);
+};
+export const getTestMyEmailUrl = () => {
+  return `/api/v1/account/notifications/email/test`;
+};
+
+/**
+ * @summary Send a Test message to your email address
+ */
+export const testMyEmail = async (
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<NotificationsTestPassed> => {
+  return apiFetch<NotificationsTestPassed>(getTestMyEmailUrl(), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getTestMyEmailMutationKey = () => ["testMyEmail"] as const;
+
+export const getTestMyEmailMutationOptions = <
+  TError = ErrorType<
+    | TestMyEmail401
+    | TestMyEmail403
+    | TestMyEmail409
+    | TestMyEmail422
+    | TestMyEmail500
+    | TestMyEmail503
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<Awaited<ReturnType<typeof testMyEmail>>, TError, void, TContext>;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<Awaited<ReturnType<typeof testMyEmail>>, TError, void, TContext> => {
+  const mutationKey = getTestMyEmailMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<Awaited<ReturnType<typeof testMyEmail>>, void> = () => {
+    return testMyEmail(requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type TestMyEmailMutationResult = NonNullable<Awaited<ReturnType<typeof testMyEmail>>>;
+
+export type TestMyEmailMutationError = ErrorType<
+  | TestMyEmail401
+  | TestMyEmail403
+  | TestMyEmail409
+  | TestMyEmail422
+  | TestMyEmail500
+  | TestMyEmail503
+>;
+
+/**
+ * @summary Send a Test message to your email address
+ */
+export const useTestMyEmail = <
+  TError = ErrorType<
+    | TestMyEmail401
+    | TestMyEmail403
+    | TestMyEmail409
+    | TestMyEmail422
+    | TestMyEmail500
+    | TestMyEmail503
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<Awaited<ReturnType<typeof testMyEmail>>, TError, void, TContext>;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<Awaited<ReturnType<typeof testMyEmail>>, TError, void, TContext> => {
+  return useMutation(getTestMyEmailMutationOptions(options), queryClient);
+};
+export const getListMyNotificationProvidersUrl = () => {
+  return `/api/v1/account/notifications/providers`;
+};
+
+/**
+ * @summary List the providers you can add a connection for, each with its fields
+ */
+export const listMyNotificationProviders = async (
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<ProvidersOutputBody> => {
+  return apiFetch<ProvidersOutputBody>(getListMyNotificationProvidersUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListMyNotificationProvidersQueryKey = () => {
+  return [`/api/v1/account/notifications/providers`] as const;
+};
+
+export const getListMyNotificationProvidersSuspenseQueryOptions = <
+  TData = Awaited<ReturnType<typeof listMyNotificationProviders>>,
+  TError = ErrorType<
+    | ListMyNotificationProviders401
+    | ListMyNotificationProviders403
+    | ListMyNotificationProviders409
+    | ListMyNotificationProviders500
+    | ListMyNotificationProviders503
+  >,
+>(options?: {
+  query?: Partial<
+    UseSuspenseQueryOptions<Awaited<ReturnType<typeof listMyNotificationProviders>>, TError, TData>
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListMyNotificationProvidersQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listMyNotificationProviders>>> = ({
+    signal,
+  }) => listMyNotificationProviders({ signal, ...requestOptions });
+
+  return queryOptionsBuilder({
+    queryKey,
+    ...queryOptions,
+    queryFn: queryOptions?.queryFn ?? queryFn,
+  }) as UseSuspenseQueryOptions<
+    Awaited<ReturnType<typeof listMyNotificationProviders>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> } & {
+    throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never };
+  };
+};
+
+export type ListMyNotificationProvidersSuspenseQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listMyNotificationProviders>>
+>;
+export type ListMyNotificationProvidersSuspenseQueryError = ErrorType<
+  | ListMyNotificationProviders401
+  | ListMyNotificationProviders403
+  | ListMyNotificationProviders409
+  | ListMyNotificationProviders500
+  | ListMyNotificationProviders503
+>;
+
+export function useListMyNotificationProvidersSuspense<
+  TData = Awaited<ReturnType<typeof listMyNotificationProviders>>,
+  TError = ErrorType<
+    | ListMyNotificationProviders401
+    | ListMyNotificationProviders403
+    | ListMyNotificationProviders409
+    | ListMyNotificationProviders500
+    | ListMyNotificationProviders503
+  >,
+>(
+  options: {
+    query: Partial<
+      UseSuspenseQueryOptions<
+        Awaited<ReturnType<typeof listMyNotificationProviders>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useListMyNotificationProvidersSuspense<
+  TData = Awaited<ReturnType<typeof listMyNotificationProviders>>,
+  TError = ErrorType<
+    | ListMyNotificationProviders401
+    | ListMyNotificationProviders403
+    | ListMyNotificationProviders409
+    | ListMyNotificationProviders500
+    | ListMyNotificationProviders503
+  >,
+>(
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<
+        Awaited<ReturnType<typeof listMyNotificationProviders>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useListMyNotificationProvidersSuspense<
+  TData = Awaited<ReturnType<typeof listMyNotificationProviders>>,
+  TError = ErrorType<
+    | ListMyNotificationProviders401
+    | ListMyNotificationProviders403
+    | ListMyNotificationProviders409
+    | ListMyNotificationProviders500
+    | ListMyNotificationProviders503
+  >,
+>(
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<
+        Awaited<ReturnType<typeof listMyNotificationProviders>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary List the providers you can add a connection for, each with its fields
+ */
+
+export function useListMyNotificationProvidersSuspense<
+  TData = Awaited<ReturnType<typeof listMyNotificationProviders>>,
+  TError = ErrorType<
+    | ListMyNotificationProviders401
+    | ListMyNotificationProviders403
+    | ListMyNotificationProviders409
+    | ListMyNotificationProviders500
+    | ListMyNotificationProviders503
+  >,
+>(
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<
+        Awaited<ReturnType<typeof listMyNotificationProviders>>,
+        TError,
+        TData
+      >
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getListMyNotificationProvidersSuspenseQueryOptions(options);
+
+  const query = useSuspenseQuery(queryOptions, queryClient) as UseSuspenseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getMarkMyNotificationsSeenUrl = () => {
+  return `/api/v1/account/notifications/seen`;
+};
+
+/**
+ * @summary Mark your notifications up to through as read
+ */
+export const markMyNotificationsSeen = async (
+  seenInputBody: SeenInputBody,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<void> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  return apiFetch<void>(getMarkMyNotificationsSeenUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(seenInputBody),
+  });
+};
+
+export const getMarkMyNotificationsSeenMutationKey = () => ["markMyNotificationsSeen"] as const;
+
+export const getMarkMyNotificationsSeenMutationOptions = <
+  TError = ErrorType<
+    | MarkMyNotificationsSeen401
+    | MarkMyNotificationsSeen403
+    | MarkMyNotificationsSeen409
+    | MarkMyNotificationsSeen422
+    | MarkMyNotificationsSeen500
+    | MarkMyNotificationsSeen503
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof markMyNotificationsSeen>>,
+    TError,
+    MarkMyNotificationsSeenMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof markMyNotificationsSeen>>,
+  TError,
+  MarkMyNotificationsSeenMutationVariables,
+  TContext
+> => {
+  const mutationKey = getMarkMyNotificationsSeenMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof markMyNotificationsSeen>>,
+    MarkMyNotificationsSeenMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return markMyNotificationsSeen(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type MarkMyNotificationsSeenMutationResult = NonNullable<
+  Awaited<ReturnType<typeof markMyNotificationsSeen>>
+>;
+export type MarkMyNotificationsSeenMutationBody = SeenInputBody;
+export type MarkMyNotificationsSeenMutationError = ErrorType<
+  | MarkMyNotificationsSeen401
+  | MarkMyNotificationsSeen403
+  | MarkMyNotificationsSeen409
+  | MarkMyNotificationsSeen422
+  | MarkMyNotificationsSeen500
+  | MarkMyNotificationsSeen503
+>;
+export type MarkMyNotificationsSeenMutationVariables = { data: SeenInputBody };
+
+/**
+ * @summary Mark your notifications up to through as read
+ */
+export const useMarkMyNotificationsSeen = <
+  TError = ErrorType<
+    | MarkMyNotificationsSeen401
+    | MarkMyNotificationsSeen403
+    | MarkMyNotificationsSeen409
+    | MarkMyNotificationsSeen422
+    | MarkMyNotificationsSeen500
+    | MarkMyNotificationsSeen503
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof markMyNotificationsSeen>>,
+      TError,
+      MarkMyNotificationsSeenMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof markMyNotificationsSeen>>,
+  TError,
+  MarkMyNotificationsSeenMutationVariables,
+  TContext
+> => {
+  return useMutation(getMarkMyNotificationsSeenMutationOptions(options), queryClient);
+};
 export const getGetNotificationBellUrl = () => {
   return `/api/v1/notifications/bell`;
 };

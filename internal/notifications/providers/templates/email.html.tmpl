@@ -1,0 +1,4 @@
+{{define "body"}}<p style="margin:0 0 16px;font-size:20px;line-height:28px;font-weight:bold;">{{.Heading}}</p>
+{{range .Lines}}<p style="margin:0 0 16px;">{{.}}</p>
+{{end}}{{range $i, $b := .Buttons}}{{if $i}}{{secondaryButton $b.Label $b.URL}}{{else}}{{button $b.Label $b.URL}}{{end}}{{end}}{{if .Poster}}{{template "inline" "poster"}}{{end}}{{end}}
+{{define "footer"}}{{with .Footer}}<p style="margin:0;">You get these emails about Requests you made or follow. Turn them off in <a href="{{.Settings}}" style="color:#6b6862;">Your Account</a>.</p>{{end}}{{end}}

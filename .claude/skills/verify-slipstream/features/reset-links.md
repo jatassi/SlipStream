@@ -9,7 +9,7 @@ An Admin sends a Reset link from an Account's page. Issuing it ends every sessio
 - `reset-link-redeem` the link asks for a `New PIN` and `Type it again`, then reads `Your new PIN is set, and you're signed in.`; the old PIN stops working (P-235).
 - `reset-link-email` the email reaches the `mail` capture with the subject `Reset your PIN for <host>`.
 - `reset-host-command` `slipstream admin reset --data-dir <dir> <email>` against the running Controller prints one link, `{nodes.home.browserUrl}/reset#token=…`, and nothing else on stdout; its dead-link card names `your Admin`.
-- `reset-host-command-refusals` an unknown email exits 1 with `identity.reset: failed: no Account has the email <email>` against the running Node; the Worker's data dir exits 3 with `this machine isn't a Controller, so it has no Accounts to reset`.
+- `reset-host-command-refusals` an unknown email exits 3 with `no Account has the email <email>`, the same words whether the Node runs or not; the Worker's data dir exits 3 with `this machine isn't a Controller, so it has no Accounts to reset`.
 
 ## How to get to it (user POV)
 

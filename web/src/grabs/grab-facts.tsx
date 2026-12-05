@@ -25,8 +25,14 @@ function useNamesOf(grab: GrabsGrab) {
 
 function clientWords(grab: GrabsGrab, node: (id: string) => string): string {
   if (grab.waitsFor !== undefined) {
-    const name = grab.waitsFor.client?.name ?? "Built-in client";
-    return `${name} on ${node(grab.waitsFor.nodeId)}, which is offline`;
+    const { client, nodeId, off } = grab.waitsFor;
+    const on = node(nodeId);
+    if (!off) {
+      return `${client?.name ?? "Built-in client"} on ${on}, which is offline`;
+    }
+    return client === null
+      ? `Built-in client on ${on}, which doesn't have the Downloading Role`
+      : `${client.name} on ${on}, which is off or deleted, or ${on} doesn't have the Downloading Role`;
   }
   if (grab.torrentId === null) {
     return "Chosen once SlipStream fetches the Release";

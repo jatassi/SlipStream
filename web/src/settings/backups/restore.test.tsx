@@ -29,6 +29,8 @@ const summary: RestoreSummary = {
     { id: seedbox.id, name: "seedbox" },
   ],
   newMachine: false,
+  address: "",
+  copiesOn: [],
 };
 
 function inPlace(backup: BackupsBackup) {

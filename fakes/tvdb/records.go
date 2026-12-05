@@ -489,7 +489,7 @@ func hitOf(series scenario.TVDBSeries, rev int) searchJSON {
 
 func matches(series scenario.TVDBSeries, query string) bool {
 	names := append([]string{series.Name, series.English}, series.Aliases...)
-	return slices.ContainsFunc(names, func(n string) bool { return n != "" && strings.Contains(strings.ToLower(n), query) })
+	return slices.ContainsFunc(names, func(n string) bool { return n != "" && scenario.SearchFinds(n, query) })
 }
 
 type updateJSON struct {

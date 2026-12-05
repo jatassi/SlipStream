@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/netip"
+	"slices"
 	"strings"
 
 	"github.com/jatassi/slipstream/fakes/scenario"
@@ -49,6 +50,9 @@ func Accounts(ctx context.Context, c *http.Client, s scenario.Scenario, ready []
 	}
 	if s.Mail {
 		mail := nodeapi.Mail{Host: smtp.Addr().String(), Port: smtp.Port(), Security: "none", FromAddress: "slipstream@" + host, FromName: "SlipStream"}
+		if s.MailSignIn {
+			mail.Username, mail.Password = "slipstream", "mail-pass"
+		}
 		if err := nodeapi.SetMail(ctx, c, base, apiKey, mail); err != nil {
 			return nil, err
 		}
@@ -78,4 +82,18 @@ func linkToken(link string) (string, error) {
 		return "", fmt.Errorf("signup link %s has no token in its fragment", link)
 	}
 	return token, nil
+}
+
+// Disable turns off each Account whose Member the Scenario disables.
+func Disable(ctx context.Context, c *http.Client, s scenario.Scenario, ready []node.Ready, apiKey string, accounts []Account) error {
+	base := url(ready[slices.IndexFunc(s.Nodes, func(n scenario.Node) bool { return n.Setup == scenario.SetupController })])
+	for _, a := range accounts {
+		if !a.Disabled {
+			continue
+		}
+		if err := nodeapi.Disable(ctx, c, base, apiKey, a.ID); err != nil {
+			return err
+		}
+	}
+	return nil
 }

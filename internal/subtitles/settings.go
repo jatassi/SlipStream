@@ -307,8 +307,11 @@ type Lead struct {
 	Kind      LeadKind
 	Uncovered []works.TypeID
 	Missing   int
-	Interval  time.Duration
-	Scans     []Scans
+	// Days is how long the missing subtitles take at the smallest daily
+	// download allowance a provider last reported, zero when none did.
+	Days     int
+	Interval time.Duration
+	Scans    []Scans
 }
 
 // Scans is one Storage Node's files whose audio is due a scan.
@@ -353,6 +356,9 @@ func (s *Subtitles) leadIn(ctx context.Context, r storage.Reader[storage.Library
 		return Lead{}, err
 	}
 	l.Missing = int(missing)
+	if l.Days, err = s.days(ctx, q, l.Missing); err != nil {
+		return Lead{}, err
+	}
 	wanted, err := q.ListWantedTypes(ctx)
 	if err != nil {
 		return Lead{}, err

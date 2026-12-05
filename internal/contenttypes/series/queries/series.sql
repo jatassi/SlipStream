@@ -45,17 +45,17 @@ SELECT * FROM series_season WHERE work_id = sqlc.arg(work_id) ORDER BY number;
 -- name: UpsertEpisode :exec
 INSERT INTO series_episode (
     item_id, work_id, tvdb_episode_id, season_number, episode_number, absolute_number, aired_season, aired_number,
-    air_date, runtime_seconds, overview, imdb_id
+    air_date, runtime_seconds, overview
 ) VALUES (
     sqlc.arg(item_id), sqlc.arg(work_id), sqlc.arg(tvdb_episode_id), sqlc.arg(season_number),
     sqlc.arg(episode_number), sqlc.arg(absolute_number), sqlc.arg(aired_season), sqlc.arg(aired_number),
-    sqlc.arg(air_date), sqlc.arg(runtime_seconds), sqlc.arg(overview), sqlc.arg(imdb_id)
+    sqlc.arg(air_date), sqlc.arg(runtime_seconds), sqlc.arg(overview)
 )
 ON CONFLICT (item_id) DO UPDATE SET tvdb_episode_id = excluded.tvdb_episode_id,
     season_number = excluded.season_number, episode_number = excluded.episode_number,
     absolute_number = excluded.absolute_number, aired_season = excluded.aired_season,
     aired_number = excluded.aired_number, air_date = excluded.air_date, runtime_seconds = excluded.runtime_seconds,
-    overview = excluded.overview, imdb_id = excluded.imdb_id;
+    overview = excluded.overview;
 
 -- name: ListEpisodes :many
 SELECT * FROM series_episode WHERE work_id = sqlc.arg(work_id) ORDER BY season_number, episode_number;

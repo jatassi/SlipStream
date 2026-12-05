@@ -17,9 +17,7 @@ import (
 )
 
 // pass re-derives the Requests t touches, writes the stamps and pass-ons
-// they call for, stores the next snapshot and publishes what moved. After
-// the Write commits, it emails that each Request it stamped Available is
-// ready to watch.
+// they call for, stores the next snapshot and publishes what moved.
 func (s *Requests) pass(ctx context.Context, t touch) error {
 	old := s.snap()
 	var (
@@ -45,17 +43,16 @@ func (s *Requests) pass(ctx context.Context, t touch) error {
 	next := old.with(in.rows, in.gone)
 	next.settings = settings
 	if todo := plan(next, in.reconciling); !todo.empty() {
-		var done applied
+		var done derived
 		err := s.cfg.Library.Write(ctx, func(ctx context.Context, tx *storage.Tx[storage.Library]) error {
 			var err error
-			done, err = s.applyIn(ctx, tx, old, todo, settings.DelayedAfter)
+			done, err = s.applyIn(ctx, tx, old, todo, settings)
 			return err
 		})
 		if err != nil {
 			return err
 		}
 		next = next.with(done.rows, done.gone)
-		defer s.postReady(ctx, next, done.available)
 	}
 	s.current.Store(next)
 	s.publish(ctx, old.diff(next))
@@ -83,7 +80,7 @@ func (t todo) empty() bool { return len(t.stamps) == 0 && len(t.passOns) == 0 }
 func plan(next *snapshot, reconciles bool) todo {
 	var t todo
 	for _, r := range slices.SortedFunc(maps.Values(next.rows), byMade) {
-		if !reconciles && slices.ContainsFunc(stamps[:], func(st stamp) bool { return st.due(r) }) {
+		if !reconciles && stampDue(r) {
 			t.stamps = append(t.stamps, r.ID)
 		}
 		if _, ok := passOnOf(r.stored); ok {
@@ -93,26 +90,18 @@ func plan(next *snapshot, reconciles bool) todo {
 	return t
 }
 
-// applied is the Rows of a todo's Requests after applyIn, and the ones it
-// stamped Available.
-type applied struct {
-	derived
-	available []ID
-}
-
-// applyIn writes t's stamps and pass-ons where they still hold in tx.
-func (s *Requests) applyIn(ctx context.Context, tx *storage.Tx[storage.Library], old *snapshot, t todo, delayed time.Duration) (applied, error) {
-	available, err := s.stampIn(ctx, tx, old, t.stamps, delayed)
-	if err != nil {
-		return applied{}, err
+// applyIn writes t's stamps and pass-ons where they still hold in tx, and
+// is their Rows after.
+func (s *Requests) applyIn(ctx context.Context, tx *storage.Tx[storage.Library], old *snapshot, t todo, read settingsRead) (derived, error) {
+	if err := s.stampIn(ctx, tx, old, t.stamps, read); err != nil {
+		return derived{}, err
 	}
 	for _, id := range t.passOns {
 		if err := s.passOnIn(ctx, tx, id); err != nil {
-			return applied{}, err
+			return derived{}, err
 		}
 	}
-	after, err := s.derive(ctx, tx, old, touch{requests: append(slices.Clone(t.stamps), t.passOns...)}, delayed)
-	return applied{derived: after, available: available}, err
+	return s.derive(ctx, tx, old, touch{requests: append(slices.Clone(t.stamps), t.passOns...)}, read.DelayedAfter)
 }
 
 // derive reads the Requests t touches and the facts of their Works, and
@@ -184,6 +173,7 @@ func settingsIn(ctx context.Context, r storage.Reader[storage.Library]) (setting
 		DelayedAfter:    DelayedAfter.Value(row.DelayedAfterSeconds),
 		LongestGap:      LongestGap.Value(row.LongestGapSeconds),
 		SearchesAMinute: int(Searches.Value(row.SearchesAMinute)),
+		ReadyWait:       ReadyWait.Value(row.ReadyWaitSeconds),
 		Defaults:        make(Defaults, len(limits)),
 	}
 	for _, l := range limits {

@@ -116,7 +116,7 @@ func (q *Queries) SetDefaultLimit(ctx context.Context, arg SetDefaultLimitParams
 
 const setSettings = `-- name: SetSettings :exec
 UPDATE requests_settings
-SET open = ?, delayed_after_seconds = ?, longest_gap_seconds = ?, searches_a_minute = ?
+SET open = ?, delayed_after_seconds = ?, longest_gap_seconds = ?, searches_a_minute = ?, ready_wait_seconds = ?
 WHERE id = 1
 `
 
@@ -125,6 +125,7 @@ type SetSettingsParams struct {
 	DelayedAfterSeconds *int64
 	LongestGapSeconds   *int64
 	SearchesAMinute     *int64
+	ReadyWaitSeconds    *int64
 }
 
 func (q *Queries) SetSettings(ctx context.Context, arg SetSettingsParams) error {
@@ -133,6 +134,7 @@ func (q *Queries) SetSettings(ctx context.Context, arg SetSettingsParams) error 
 		arg.DelayedAfterSeconds,
 		arg.LongestGapSeconds,
 		arg.SearchesAMinute,
+		arg.ReadyWaitSeconds,
 	)
 	return err
 }

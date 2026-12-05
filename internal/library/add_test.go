@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"reflect"
+	"sync"
 	"testing"
 	"time"
 
@@ -44,6 +45,27 @@ type shelf struct {
 	// notices keeps the events the library records, through rec.
 	rec     entry.Recorder
 	notices *entrytest.Recorder
+	types   *published[works.ContentTypesChanged]
+}
+
+// published keeps every event published to it.
+type published[T any] struct {
+	mu  sync.Mutex
+	got []T
+}
+
+func (h *published[T]) Publish(_ context.Context, v T) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.got = append(h.got, v)
+}
+
+func (h *published[T]) take() []T {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	got := h.got
+	h.got = nil
+	return got
 }
 
 func newShelf(t *testing.T) shelf {
@@ -51,9 +73,10 @@ func newShelf(t *testing.T) shelf {
 	ctx := t.Context()
 	lib := storagetest.Library(t, identity.Schema(), nodes.Schema(), works.Schema(), targets.Schema(), roots.Schema(), indexers.Schema(), downloadclients.Schema(), grabs.Schema(), files.Schema(), history.Schema())
 	fx := contenttypetest.New()
+	types := &published[works.ContentTypesChanged]{}
 	w, err := works.Open(ctx, works.Config{
 		Library: lib, Catalogs: map[works.TypeID]works.Catalog{contenttypetest.ID: fx}, Source: fx.Source(), Artwork: fx,
-		Changed: discard[works.Changed]{}, TypesChanged: discard[works.ContentTypesChanged]{}, Removed: discard[works.Removed]{},
+		Changed: discard[works.Changed]{}, TypesChanged: types, Removed: discard[works.Removed]{},
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -86,7 +109,7 @@ func newShelf(t *testing.T) shelf {
 		t.Fatal(err)
 	}
 	rec, notices := entrytest.New("library", library.Entries())
-	return shelf{lib: lib, fx: fx, works: w, roots: homes, root: root.Root, hd: hd.ID, files: fs, queue: newAsked(t, lib), rec: rec, notices: notices}
+	return shelf{lib: lib, fx: fx, works: w, roots: homes, root: root.Root, hd: hd.ID, files: fs, queue: newAsked(t, lib), rec: rec, notices: notices, types: types}
 }
 
 func (s shelf) library(leaver library.Leaver) *library.Library {
@@ -146,6 +169,27 @@ func TestAddAttachesFilesBeforeThePresetReadsThem(t *testing.T) {
 	}
 	if added.Tree.AddedBy != works.AddedByScan {
 		t.Fatalf("a Work a scan adds reads added by %q, want scan", added.Tree.AddedBy)
+	}
+}
+
+func TestAnAddThatMovesTheMonitorDefaultTellsOpenPages(t *testing.T) {
+	t.Parallel()
+	s := newShelf(t)
+	s.stock("w1")
+	s.stock("w2")
+	existing := works.PresetExisting
+	lib := s.library(nil)
+	for _, key := range []works.Key{"w1", "w2"} {
+		if _, err := lib.Add(t.Context(), identity.Admin{}, library.Adding{Type: contenttypetest.ID, Key: key, Preset: &existing, Remember: true, By: works.AddedByAdmin}); err != nil {
+			t.Fatal(err)
+		}
+		want := []works.ContentTypesChanged{{ContentType: string(contenttypetest.ID)}}
+		if key == "w2" {
+			want = nil
+		}
+		if got := s.types.take(); !reflect.DeepEqual(got, want) {
+			t.Fatalf("remembering Existing on add of %s published %v, want %v", key, got, want)
+		}
 	}
 }
 

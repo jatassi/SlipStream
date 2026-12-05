@@ -45,7 +45,8 @@ func parseReplay(args []string) (replayFlags, error) {
 }
 
 // replay runs the bundle's run again: a steps bundle's steps on a fresh
-// world, or a test bundle's test against the bundle's binary.
+// world, or a test bundle's test against the bundle's binary, an updates
+// run with the From and To it kept.
 func replay(args []string) int {
 	f, err := parseReplay(args)
 	if err != nil {
@@ -54,6 +55,11 @@ func replay(args []string) int {
 	b, err := world.ReadBundle(f.bundle, f.binary)
 	if err != nil {
 		return failed("replay", err)
+	}
+	if b.UpdateBuilds != "" {
+		if err := os.Setenv(world.UpdateBuildsVar, b.UpdateBuilds); err != nil {
+			return failed("replay", err)
+		}
 	}
 	if b.Origin.Kind == world.FromTest {
 		if f.to > 0 || f.stop {

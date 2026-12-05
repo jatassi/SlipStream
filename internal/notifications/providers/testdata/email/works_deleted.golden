@@ -1,31 +1,87 @@
 MAIL sam@example.com
 Subject: Deleted 12 movies
 --- text
+Deleted 12 movies
+
 Alien (1979)
 Arrival (2016)
 Blade Runner (1982)
 9 more were deleted.
 
 --- html
-<h2>Deleted 12 movies</h2>
-<p>Alien (1979)</p>
-<p>Arrival (2016)</p>
-<p>Blade Runner (1982)</p>
-<p>9 more were deleted.</p>
+<!DOCTYPE html>
+<html lang="en" xmlns:v="urn:schemas-microsoft-com:vml">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light only">
+<meta name="supported-color-schemes" content="light only">
+<style>:root { color-scheme: light only; }</style>
+</head>
+<body style="margin:0;padding:0;background-color:#f4f2ee;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#f4f2ee" style="background-color:#f4f2ee;">
+<tr><td align="center" style="padding:32px 16px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#ffffff" style="max-width:560px;background-color:#ffffff;border:1px solid #e3e0da;border-radius:12px;">
+<tr><td style="padding:32px;color:#1d1d1f;font-family:Helvetica,Arial,sans-serif;font-size:16px;line-height:24px;">
+<p style="margin:0 0 16px;font-size:20px;line-height:28px;font-weight:bold;">Deleted 12 movies</p>
+<p style="margin:0 0 16px;">Alien (1979)</p>
+<p style="margin:0 0 16px;">Arrival (2016)</p>
+<p style="margin:0 0 16px;">Blade Runner (1982)</p>
+<p style="margin:0 0 16px;">9 more were deleted.</p>
+
+</td></tr>
+</table>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;">
+<tr><td style="padding:16px 32px;color:#6b6862;font-family:Helvetica,Arial,sans-serif;font-size:13px;line-height:20px;">
+
+</td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>
 
 
 MAIL alex@example.com
 Subject: Deleted 12 movies
 --- text
+Deleted 12 movies
+
 Alien (1979)
 Arrival (2016)
 Blade Runner (1982)
 9 more were deleted.
 
 --- html
-<h2>Deleted 12 movies</h2>
-<p>Alien (1979)</p>
-<p>Arrival (2016)</p>
-<p>Blade Runner (1982)</p>
-<p>9 more were deleted.</p>
+<!DOCTYPE html>
+<html lang="en" xmlns:v="urn:schemas-microsoft-com:vml">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light only">
+<meta name="supported-color-schemes" content="light only">
+<style>:root { color-scheme: light only; }</style>
+</head>
+<body style="margin:0;padding:0;background-color:#f4f2ee;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#f4f2ee" style="background-color:#f4f2ee;">
+<tr><td align="center" style="padding:32px 16px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#ffffff" style="max-width:560px;background-color:#ffffff;border:1px solid #e3e0da;border-radius:12px;">
+<tr><td style="padding:32px;color:#1d1d1f;font-family:Helvetica,Arial,sans-serif;font-size:16px;line-height:24px;">
+<p style="margin:0 0 16px;font-size:20px;line-height:28px;font-weight:bold;">Deleted 12 movies</p>
+<p style="margin:0 0 16px;">Alien (1979)</p>
+<p style="margin:0 0 16px;">Arrival (2016)</p>
+<p style="margin:0 0 16px;">Blade Runner (1982)</p>
+<p style="margin:0 0 16px;">9 more were deleted.</p>
+
+</td></tr>
+</table>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;">
+<tr><td style="padding:16px 32px;color:#6b6862;font-family:Helvetica,Arial,sans-serif;font-size:13px;line-height:20px;">
+
+</td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>
 

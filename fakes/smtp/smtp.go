@@ -1,6 +1,7 @@
 // Package smtp is fakes/smtp: a capturing mail server on go-smtp. One
 // front serves plaintext SMTP with STARTTLS and implicit TLS. It accepts
-// any AUTH PLAIN and keeps every message until a cue says otherwise.
+// any AUTH PLAIN, refuses mail before one when the Scenario's mail server
+// requires sign-in, and keeps every message until a cue says otherwise.
 package smtp
 
 import (
@@ -97,20 +98,21 @@ const sniffWindow = 200 * time.Millisecond
 const tlsHandshake = 0x16
 
 type server struct {
-	env  fake.Env
-	mail *fake.Capture
+	env    fake.Env
+	mail   *fake.Capture
+	signIn bool
 
 	mu    sync.Mutex
 	on    map[string]bool
 	delay time.Duration
 }
 
-func newServer(_ scenario.Scenario, env fake.Env) (fake.Server, error) {
+func newServer(sc scenario.Scenario, env fake.Env) (fake.Server, error) {
 	mail, err := env.Capture(Mail.Name)
 	if err != nil {
 		return nil, err
 	}
-	s := &server{env: env, mail: mail, on: map[string]bool{}}
+	s := &server{env: env, mail: mail, signIn: sc.MailSignIn, on: map[string]bool{}}
 	for _, cue := range []fake.CueSpec{AuthFailure, Defer, Reject, TLSRequired, Refused} {
 		if err := fake.OnCue(env, cue.Name, func(_ context.Context, a Toggle) (any, error) { return s.set(cue.Name, !a.Off), nil }); err != nil {
 			return nil, err
@@ -316,6 +318,9 @@ func (s *session) Auth(string) (sasl.Server, error) {
 func (s *session) Mail(from string, _ *gosmtp.MailOptions) error {
 	if s.srv.playing(TLSRequired) && s.security() == "none" {
 		return &gosmtp.SMTPError{Code: 530, EnhancedCode: gosmtp.EnhancedCode{5, 7, 0}, Message: "Must issue a STARTTLS command first"}
+	}
+	if s.srv.signIn && s.username == "" {
+		return &gosmtp.SMTPError{Code: 530, EnhancedCode: gosmtp.EnhancedCode{5, 7, 0}, Message: "Authentication required"}
 	}
 	s.from = from
 	return nil

@@ -10,7 +10,11 @@ import {
 } from "../api/gen/query/grabs/grabs";
 import { getListRootsQueryKey } from "../api/gen/query/roots/roots";
 import { getGetCountsQueryKey } from "../api/gen/query/shell/shell";
-import { getGetWorkQueryKey, getListContentTypesQueryKey } from "../api/gen/query/works/works";
+import {
+  getGetContentTypeSettingsQueryKey,
+  getGetWorkQueryKey,
+  getListContentTypesQueryKey,
+} from "../api/gen/query/works/works";
 import { noteWork } from "./activity";
 import { everyPath } from "./refresh";
 import { noteRemoved } from "./removed";
@@ -61,8 +65,9 @@ export const libraryEffects = {
     refresh({ queryKey: getListRootsQueryKey() });
     refresh({ queryKey: getGetCountsQueryKey() });
   },
-  "works.content-types-changed": (_data, { refresh }) => {
+  "works.content-types-changed": ({ contentType }, { refresh }) => {
     refresh({ queryKey: getListContentTypesQueryKey() });
+    refresh({ queryKey: getGetContentTypeSettingsQueryKey(contentType) });
   },
   "works.type-changed": (_data, { refresh }) => {
     refresh(wholeLibrary);

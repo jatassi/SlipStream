@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"time"
 
 	"github.com/jatassi/slipstream/internal/downloadclients"
 	"github.com/jatassi/slipstream/internal/nodes"
@@ -95,46 +96,56 @@ func Review(ctx context.Context, r storage.Reader[file], f Filter, c *Cursor, n 
 	return out, nil, nil
 }
 
+// lookTimeout is how long look waits for a Node to say whether one
+// torrent's files are still in its save folder.
+const lookTimeout = 30 * time.Second
+
 // look asks each not held torrent's Node whether its files are still in
-// its save folder, once per torrent while this process runs. A Node that
-// can't answer is asked again after a restart.
-func (s *Service) look(ctx context.Context) error {
+// its save folder. A Node that can't answer within lookTimeout is skipped
+// for the rest of the pass, and retry asks for another pass.
+func (s *Service) look(ctx context.Context) (retry bool, err error) {
 	var due []downloadclients.ID
-	err := s.cfg.Library.Read(ctx, func(ctx context.Context, r storage.Reader[file]) error {
-		ids, err := db.New(r).ListToLook(ctx, int64(s.cfg.Page))
-		for _, id := range ids {
-			if !s.looked[id] {
-				due = append(due, id)
-			}
-		}
+	err = s.cfg.Library.Read(ctx, func(ctx context.Context, r storage.Reader[file]) error {
+		var err error
+		due, err = db.New(r).ListToLook(ctx, int64(s.cfg.Page))
 		return err
 	})
 	if err != nil {
-		return fmt.Errorf("read the review list's torrents to look for: %w", err)
+		return false, fmt.Errorf("read the review list's torrents to look for: %w", err)
 	}
+	failed := map[role.NodeID]bool{}
+	recorded := false
 	for _, id := range due {
-		s.looked[id] = true
-		found, err := s.lookOne(ctx, id)
+		found, err := s.lookOne(ctx, id, failed)
+		if errors.Is(err, errSkipped) {
+			continue
+		}
 		if err != nil {
 			s.cfg.Log.Warn("SlipStream couldn't check a Node for a torrent's files", "torrent", id, "err", err)
+			retry = true
 			continue
 		}
 		err = s.cfg.Library.Write(ctx, func(ctx context.Context, tx *storage.Tx[file]) error {
 			return db.New(tx).SetLooked(ctx, db.SetLookedParams{FilesFound: int64(found), At: storage.Now(), TorrentID: id})
 		})
 		if err != nil {
-			return fmt.Errorf("record what a Node found of a torrent's files: %w", err)
+			return retry, fmt.Errorf("record what a Node found of a torrent's files: %w", err)
 		}
+		recorded = true
 	}
-	if len(due) > 0 {
+	if recorded {
 		s.cfg.Changed.Publish(ctx, Changed{})
 	}
-	return nil
+	return retry, nil
 }
 
+// errSkipped is a torrent whose Node failed to answer earlier in the pass.
+var errSkipped = errors.New("its Node failed to answer earlier in this pass")
+
 // lookOne is what torrent id's Node found of its files: all of them, or
-// not all.
-func (s *Service) lookOne(ctx context.Context, id downloadclients.ID) (Found, error) {
+// not all. It adds a Node that fails to answer to failed, and skips one
+// already there.
+func (s *Service) lookOne(ctx context.Context, id downloadclients.ID, failed map[role.NodeID]bool) (Found, error) {
 	var l downloadclients.Look
 	err := s.cfg.Library.Read(ctx, func(ctx context.Context, r storage.Reader[file]) error {
 		var err error
@@ -144,8 +155,14 @@ func (s *Service) lookOne(ctx context.Context, id downloadclients.ID) (Found, er
 	if err != nil || l.Folder == "" {
 		return NoFiles, err
 	}
+	if failed[l.Node] {
+		return NotLooked, errSkipped
+	}
+	ctx, cancel := context.WithTimeout(ctx, lookTimeout)
+	defer cancel()
 	found, err := s.cfg.Look(ctx, l.Node, l.Folder, l.Files)
 	if err != nil {
+		failed[l.Node] = true
 		return NotLooked, err
 	}
 	if slices.Contains(found, false) {

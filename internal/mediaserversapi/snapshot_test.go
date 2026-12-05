@@ -157,7 +157,7 @@ func TestAPlayKeepsTheSnapshotOfItsStart(t *testing.T) {
 }
 
 // TestALateFileResolvesWhenTheIndexLearnsIt plays Trip, which Den
-// scanned once it landed but its path index doesn't hold: the play asks
+// scanned in its own scan but its path index doesn't hold: the play asks
 // a lookup, and once the lookup learns the path the play has Trip's file
 // and snapshot, and media-servers.plays-changed names Den.
 func TestALateFileResolvesWhenTheIndexLearnsIt(t *testing.T) {
@@ -166,7 +166,7 @@ func TestALateFileResolvesWhenTheIndexLearnsIt(t *testing.T) {
 		const rel = "Trip/Trip.mkv"
 		place(t, s.den.Media, "Shelves/"+rel)
 		file := s.w.Place(s.root, mustRel(t, rel))
-		s.tell(t, at(t, files.PathAdded, file, rel))
+		s.den.Cue(t, "jellyfin-scan", struct{}{})
 		settle(3 * time.Minute)
 		s.w.Target(t, "HD", targets.Target{})
 		work, item := works.WorkID{UUID: storage.NewUUID()}, works.ItemID{UUID: storage.NewUUID()}

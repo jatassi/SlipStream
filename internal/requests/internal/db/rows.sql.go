@@ -77,7 +77,7 @@ func (q *Queries) GetRequest(ctx context.Context, id RequestID) (RequestsRequest
 }
 
 const getSettings = `-- name: GetSettings :one
-SELECT id, open, delayed_after_seconds, longest_gap_seconds, searches_a_minute FROM requests_settings WHERE id = 1
+SELECT id, open, delayed_after_seconds, longest_gap_seconds, searches_a_minute, ready_wait_seconds FROM requests_settings WHERE id = 1
 `
 
 func (q *Queries) GetSettings(ctx context.Context) (RequestsSetting, error) {
@@ -89,6 +89,7 @@ func (q *Queries) GetSettings(ctx context.Context) (RequestsSetting, error) {
 		&i.DelayedAfterSeconds,
 		&i.LongestGapSeconds,
 		&i.SearchesAMinute,
+		&i.ReadyWaitSeconds,
 	)
 	return i, err
 }

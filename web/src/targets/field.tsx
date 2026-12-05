@@ -17,7 +17,8 @@ export function DraftField({
   inputMode,
   name,
 }: {
-  label: string;
+  /** Absent when the section's heading names the field, which then passes name. */
+  label?: string;
   value: string;
   onChange: (value: string) => void;
   description?: string | undefined;
@@ -32,9 +33,11 @@ export function DraftField({
   const described = error !== undefined || description !== undefined;
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
-      <label htmlFor={id} className={labelLook}>
-        {label}
-      </label>
+      {label !== undefined && (
+        <label htmlFor={id} className={labelLook}>
+          {label}
+        </label>
+      )}
       <input
         id={id}
         value={value}

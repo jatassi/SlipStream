@@ -17,6 +17,7 @@ import (
 
 	"github.com/jatassi/slipstream/internal/atomicfile"
 	"github.com/jatassi/slipstream/internal/backups/archive"
+	"github.com/jatassi/slipstream/internal/identity"
 	"github.com/jatassi/slipstream/internal/lifecycle"
 	"github.com/jatassi/slipstream/internal/nodes"
 	"github.com/jatassi/slipstream/internal/secret"
@@ -53,6 +54,13 @@ type Summary struct {
 	Controller string
 	Nodes      []nodes.Named
 	NewMachine bool
+	// Address is the host the Backup's SlipStream address names, where
+	// its passkeys work, "" while it set none.
+	Address string
+	// CopiesOn names each Node that holds one of the Backup's
+	// destinations, in its index's order. On a new machine the copies
+	// taken there after the Backup aren't listed.
+	CopiesOn []string
 }
 
 // Staged is a Backup decoded to the .restore files in the data dir.
@@ -181,8 +189,9 @@ func (s *Stager) stage(ctx context.Context, path string, pass archive.Passphrase
 	}
 	st.fenced = candidate.Fenced
 	var named []nodes.Named
+	var address identity.Address
 	err = candidate.DB.Read(ctx, func(ctx context.Context, r storage.Reader[storage.Library]) error {
-		named, err = nodes.Names(ctx, r)
+		named, address, err = namesAndAddress(ctx, r)
 		return err
 	})
 	if err := errors.Join(err, candidate.DB.Close()); err != nil {
@@ -194,7 +203,37 @@ func (s *Stager) stage(ctx context.Context, path string, pass archive.Passphrase
 		named = append([]nodes.Named{controller}, slices.Delete(named, i, i+1)...)
 	}
 	st.Summary.Nodes = named
+	if !address.IsZero() {
+		st.Summary.Address = address.Host()
+	}
+	index, err := ReadStagedIndex(dir)
+	if err != nil {
+		return nil, err
+	}
+	st.Summary.CopiesOn = copiesOn(index, named)
 	return st, nil
+}
+
+func namesAndAddress(ctx context.Context, r storage.Reader[storage.Library]) ([]nodes.Named, identity.Address, error) {
+	named, err := nodes.Names(ctx, r)
+	if err != nil {
+		return nil, identity.Address{}, err
+	}
+	address, err := identity.AddressIn(ctx, r)
+	return named, address, err
+}
+
+// copiesOn names each Node of named that holds one of l's destinations,
+// once, in l's order.
+func copiesOn(l Ledger, named []nodes.Named) []string {
+	var out []string
+	for _, d := range l.Active() {
+		i := slices.IndexFunc(named, func(n nodes.Named) bool { return n.ID == d.Node })
+		if i >= 0 && !slices.Contains(out, named[i].Name) {
+			out = append(out, named[i].Name)
+		}
+	}
+	return out
 }
 
 // Confirm is the Admin's answer to the Summary.

@@ -14,7 +14,7 @@ import (
 )
 
 const getEpisode = `-- name: GetEpisode :one
-SELECT item_id, work_id, tvdb_episode_id, season_number, episode_number, absolute_number, aired_season, aired_number, air_date, runtime_seconds, overview, imdb_id FROM series_episode WHERE item_id = ?1
+SELECT item_id, work_id, tvdb_episode_id, season_number, episode_number, absolute_number, aired_season, aired_number, air_date, runtime_seconds, overview FROM series_episode WHERE item_id = ?1
 `
 
 func (q *Queries) GetEpisode(ctx context.Context, itemID works.ItemID) (SeriesEpisode, error) {
@@ -32,7 +32,6 @@ func (q *Queries) GetEpisode(ctx context.Context, itemID works.ItemID) (SeriesEp
 		&i.AirDate,
 		&i.RuntimeSeconds,
 		&i.Overview,
-		&i.ImdbID,
 	)
 	return i, err
 }
@@ -238,7 +237,7 @@ func (q *Queries) ListEpisodeNamesOf(ctx context.Context, workIds []works.WorkID
 }
 
 const listEpisodes = `-- name: ListEpisodes :many
-SELECT item_id, work_id, tvdb_episode_id, season_number, episode_number, absolute_number, aired_season, aired_number, air_date, runtime_seconds, overview, imdb_id FROM series_episode WHERE work_id = ?1 ORDER BY season_number, episode_number
+SELECT item_id, work_id, tvdb_episode_id, season_number, episode_number, absolute_number, aired_season, aired_number, air_date, runtime_seconds, overview FROM series_episode WHERE work_id = ?1 ORDER BY season_number, episode_number
 `
 
 func (q *Queries) ListEpisodes(ctx context.Context, workID works.WorkID) ([]SeriesEpisode, error) {
@@ -262,7 +261,6 @@ func (q *Queries) ListEpisodes(ctx context.Context, workID works.WorkID) ([]Seri
 			&i.AirDate,
 			&i.RuntimeSeconds,
 			&i.Overview,
-			&i.ImdbID,
 		); err != nil {
 			return nil, err
 		}
@@ -278,7 +276,7 @@ func (q *Queries) ListEpisodes(ctx context.Context, workID works.WorkID) ([]Seri
 }
 
 const listEpisodesOf = `-- name: ListEpisodesOf :many
-SELECT item_id, work_id, tvdb_episode_id, season_number, episode_number, absolute_number, aired_season, aired_number, air_date, runtime_seconds, overview, imdb_id FROM series_episode WHERE work_id IN (/*SLICE:work_ids*/?) ORDER BY work_id, season_number, episode_number
+SELECT item_id, work_id, tvdb_episode_id, season_number, episode_number, absolute_number, aired_season, aired_number, air_date, runtime_seconds, overview FROM series_episode WHERE work_id IN (/*SLICE:work_ids*/?) ORDER BY work_id, season_number, episode_number
 `
 
 func (q *Queries) ListEpisodesOf(ctx context.Context, workIds []works.WorkID) ([]SeriesEpisode, error) {
@@ -312,7 +310,6 @@ func (q *Queries) ListEpisodesOf(ctx context.Context, workIds []works.WorkID) ([
 			&i.AirDate,
 			&i.RuntimeSeconds,
 			&i.Overview,
-			&i.ImdbID,
 		); err != nil {
 			return nil, err
 		}
@@ -915,17 +912,17 @@ func (q *Queries) SetSettings(ctx context.Context, arg SetSettingsParams) error 
 const upsertEpisode = `-- name: UpsertEpisode :exec
 INSERT INTO series_episode (
     item_id, work_id, tvdb_episode_id, season_number, episode_number, absolute_number, aired_season, aired_number,
-    air_date, runtime_seconds, overview, imdb_id
+    air_date, runtime_seconds, overview
 ) VALUES (
     ?1, ?2, ?3, ?4,
     ?5, ?6, ?7, ?8,
-    ?9, ?10, ?11, ?12
+    ?9, ?10, ?11
 )
 ON CONFLICT (item_id) DO UPDATE SET tvdb_episode_id = excluded.tvdb_episode_id,
     season_number = excluded.season_number, episode_number = excluded.episode_number,
     absolute_number = excluded.absolute_number, aired_season = excluded.aired_season,
     aired_number = excluded.aired_number, air_date = excluded.air_date, runtime_seconds = excluded.runtime_seconds,
-    overview = excluded.overview, imdb_id = excluded.imdb_id
+    overview = excluded.overview
 `
 
 type UpsertEpisodeParams struct {
@@ -940,7 +937,6 @@ type UpsertEpisodeParams struct {
 	AirDate        *string
 	RuntimeSeconds *int64
 	Overview       *string
-	ImdbID         *string
 }
 
 func (q *Queries) UpsertEpisode(ctx context.Context, arg UpsertEpisodeParams) error {
@@ -956,7 +952,6 @@ func (q *Queries) UpsertEpisode(ctx context.Context, arg UpsertEpisodeParams) er
 		arg.AirDate,
 		arg.RuntimeSeconds,
 		arg.Overview,
-		arg.ImdbID,
 	)
 	return err
 }

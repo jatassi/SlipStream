@@ -28,7 +28,7 @@ export interface MetadataProvider {
   /** Set key offers a subscriber PIN beside the key */
   takesPin: boolean;
   /**
-   * When a provider that is rate limiting SlipStream, or whose daily request limit is used up, takes calls again
+   * When a provider that is rate limiting SlipStream, or whose daily request limit is used up, accepts requests again
    * @nullable
    */
   until: string | null;

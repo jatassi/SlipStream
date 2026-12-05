@@ -31,7 +31,7 @@ export function Section({
     <section
       id={id}
       aria-labelledby={titleId}
-      className={`scroll-mt-20 ${look.section} ${narrow ? "max-w-narrow" : ""}`}
+      className={`scroll-mt-page-y phone:scroll-mt-20 ${look.section} ${narrow ? "max-w-narrow" : ""}`}
     >
       <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2">
         <h2 className={`flex items-baseline gap-2 text-text ${look.title}`}>

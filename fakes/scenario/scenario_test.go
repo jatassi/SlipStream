@@ -261,6 +261,51 @@ func TestParseRefuses(t *testing.T) {
 				"scenario x: request 2 asks for series 1, which the catalog doesn't list",
 		},
 		{
+			"request followers",
+			"seed: x\nadmin: {email: ada@example.test, display_name: Ada, pin: \"2468\"}\n" +
+				"members: [{email: sam@example.test, display_name: Sam, pin: \"1357\"}, {email: lin@example.test, display_name: Lin, pin: \"9753\"}]\n" +
+				"nodes: [{name: home, setup: controller}]\n" +
+				"tmdb: {movies: [{id: 1, imdb_id: tt0000001, title: A}]}\n" +
+				"library:\n  roots: [{content_type: movie, folder: movies}]\n" +
+				"requests: [{by: sam@example.test, content_type: movie, key: \"1\", followers: [Sam@example.test, kim@example.test, lin@example.test, LIN@example.test]}]\n",
+			"scenario x: request 1 is followed by Sam@example.test, who made it\n" +
+				"scenario x: request 1 is followed by kim@example.test, who isn't a member\n" +
+				"scenario x: request 1 lists follower LIN@example.test twice",
+		},
+		{
+			"member connections",
+			"seed: x\nadmin: {email: ada@example.test, display_name: Ada, pin: \"2468\"}\n" +
+				"members:\n" +
+				"  - email: sam@example.test\n    display_name: Sam\n    pin: \"1357\"\n" +
+				"    connections:\n" +
+				"      - {provider: email}\n" +
+				"      - {provider: discord}\n" +
+				"      - {provider: discord}\n" +
+				"      - {provider: pushover, host: \"http://192.168.1.20\"}\n" +
+				"      - {provider: webhook, host: \"http://hooks.example.test/x\"}\n" +
+				"      - {provider: gotify, host: \"ftp://192.168.1.20\"}\n" +
+				"nodes: [{name: home, setup: controller}]\n",
+			"scenario x: member sam@example.test connection email is not a provider a Member adds\n" +
+				"scenario x: member sam@example.test has two connections named Discord\n" +
+				"scenario x: member sam@example.test connection Pushover has a host, and Pushover's address is fixed\n" +
+				`scenario x: member sam@example.test connection Webhook host "http://hooks.example.test/x" is not an http or https URL with an IP address` + "\n" +
+				`scenario x: member sam@example.test connection Gotify host "ftp://192.168.1.20" is not an http or https URL with an IP address`,
+		},
+		{
+			"ready wait",
+			"seed: x\nadmin: {email: ada@example.test, display_name: Ada, pin: \"2468\"}\nnodes: [{name: home, setup: controller}]\n" +
+				"request_settings: {ready_wait: 25h}\n",
+			"scenario x: request_settings is set, and no library seeds the Requests\n" +
+				"scenario x: request_settings ready_wait is 25h0m0s; it is whole minutes from 0 to 24h0m0s",
+		},
+		{
+			"ready wait between minutes",
+			"seed: x\nadmin: {email: ada@example.test, display_name: Ada, pin: \"2468\"}\nnodes: [{name: home, setup: controller}]\n" +
+				"library:\n  roots: [{content_type: movie, folder: movies}]\n" +
+				"request_settings: {ready_wait: 90s}\n",
+			"scenario x: request_settings ready_wait is 1m30s; it is whole minutes from 0 to 24h0m0s",
+		},
+		{
 			"two controllers",
 			"seed: x\nadmin: {email: ada@example.test, display_name: Ada, pin: \"2468\"}\nnodes: [{name: home, setup: controller}, {name: work, setup: controller}]\n",
 			"scenario x: nodes home, work are all controller; a Scenario has at most one",
@@ -291,6 +336,14 @@ func TestParseRefuses(t *testing.T) {
 				"scenario x: tmdb movie \"Again\" has id 0; ids start at 1\n" +
 				"scenario x: tmdb movie 0 is listed twice\n" +
 				"scenario x: tmdb movie 0 released \"2021-02-30\" is not YYYY-MM-DD",
+		},
+		{
+			"series ids that disagree",
+			"seed: x\nnodes: [{name: home, setup: none}]\n" +
+				"tmdb: {series: [{id: 10, tvdb: 1, name: A}, {id: 20, tvdb: 3, name: B}]}\n" +
+				"tvdb: {series: [{id: 1, name: A, status: ended, tmdb: 11}, {id: 2, name: B, status: ended, tmdb: 20}]}\n",
+			"scenario x: tmdb series 10 names tvdb series 1, which names tmdb series 11\n" +
+				"scenario x: tvdb series 2 names tmdb series 20, which names tvdb series 3",
 		},
 		{
 			"tmdb recorded artwork",
