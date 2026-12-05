@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
+	"time"
 
 	"github.com/jatassi/slipstream/internal/buildinfo"
 	"github.com/jatassi/slipstream/internal/install"
@@ -50,8 +51,9 @@ func Pair(ctx context.Context) (from, to Build, err error) {
 	if err != nil {
 		return Build{}, Build{}, fmt.Errorf("the harness builds: %w", err)
 	}
-	cache = filepath.Join(cache, "slipstream-builds", stamp.Commit+"-"+stamp.Fingerprint)
-	from, to = at(cache, From), at(cache, To)
+	root := filepath.Join(cache, "slipstream-builds")
+	cache = filepath.Join(root, stamp.Commit+"-"+stamp.Fingerprint)
+	from, to = At(cache, From), At(cache, To)
 	for _, b := range []Build{from, to} {
 		if _, err := os.Stat(b.Path); err == nil {
 			continue
@@ -60,7 +62,30 @@ func Pair(ctx context.Context) (from, to Build, err error) {
 			return Build{}, Build{}, err
 		}
 	}
+	now := time.Now()
+	if err := os.Chtimes(cache, now, now); err != nil {
+		return Build{}, Build{}, fmt.Errorf("the harness builds: %w", err)
+	}
+	prune(root, now)
 	return from, to, nil
+}
+
+// kept is how long a cache entry stays after its last use.
+const kept = 7 * 24 * time.Hour
+
+// prune removes the entries under root last used more than kept before
+// now. An entry a running test holds open on Windows stays until a later
+// prune.
+func prune(root string, now time.Time) {
+	entries, err := os.ReadDir(root)
+	if err != nil {
+		return
+	}
+	for _, e := range entries {
+		if info, err := e.Info(); err == nil && now.Sub(info.ModTime()) > kept {
+			_ = os.RemoveAll(filepath.Join(root, e.Name()))
+		}
+	}
 }
 
 // Ship builds From and To of the worktree holding the working directory
@@ -71,7 +96,7 @@ func Ship(ctx context.Context, out string) error {
 		return err
 	}
 	for _, version := range []string{From, To} {
-		if err := build(ctx, dir, stamp, at(out, version)); err != nil {
+		if err := build(ctx, dir, stamp, At(out, version)); err != nil {
 			return err
 		}
 	}
@@ -79,7 +104,7 @@ func Ship(ctx context.Context, out string) error {
 }
 
 func shippedPair(folder string) (from, to Build, err error) {
-	from, to = at(folder, From), at(folder, To)
+	from, to = At(folder, From), At(folder, To)
 	for _, b := range []Build{from, to} {
 		if _, err := os.Stat(b.Path); err != nil {
 			return Build{}, Build{}, fmt.Errorf("the harness builds %s names: %w", ShippedVar, err)
@@ -100,7 +125,8 @@ func source(ctx context.Context) (string, buildinfo.Stamp, error) {
 	return dir, stamp, nil
 }
 
-func at(folder, version string) Build {
+// At is the build of version in folder, laid out as Ship lays it out.
+func At(folder, version string) Build {
 	return Build{Path: filepath.Join(folder, version, install.Program(runtime.GOOS, install.Executable)), Version: version}
 }
 

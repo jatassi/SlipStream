@@ -223,7 +223,7 @@ test("a failure needs you until a later Grab holds its cell, not merely its Item
   await expect.element(page.getByRole("article")).toBeVisible();
 });
 
-test("a downloading Job reads its speed and time left from its torrent's live samples while it downloads", async () => {
+test("a downloading Job reads its speed and time left from its torrent's live samples while it downloads, and Paused once paused", async () => {
   const server = activityServer();
   renderApp({ path: "/activity", handlers: server.handlers });
   await expect.element(quietOrchard()).toMatchTextContent("25%175 MB of 700 MB");
@@ -237,8 +237,10 @@ test("a downloading Job reads its speed and time left from its torrent's live sa
     seeds: 3,
   });
   await expect.element(quietOrchard()).toMatchTextContent("50%2 min left · 3.0 MB/s");
+  await expect.element(quietOrchard().getByRole("button", { name: "Downloading" })).toBeVisible();
   server.torrentPauses();
   await expect.element(quietOrchard()).toMatchTextContent("50%350 MB of 700 MB");
+  await expect.element(quietOrchard().getByRole("button", { name: "Paused" })).toBeVisible();
 });
 
 test("a downloading Job's menu pauses its torrent and removes it through the same dialog", async () => {

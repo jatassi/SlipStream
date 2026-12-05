@@ -97,7 +97,21 @@ const waits: readonly {
     },
     code: "client_off",
     subject: "Waiting for qBittorrent on seedbox",
-    fact: "qBittorrent on seedbox is off",
+    fact: "qBittorrent on seedbox is off or deleted, or seedbox doesn't have the Downloading Role",
+    action: "Send to another client",
+  },
+  {
+    grab: {
+      ...stuck,
+      ...fetching,
+      id: "a0000000-0000-4000-8000-000000000006",
+      nodeId: homeId,
+      source: "manual",
+      waitsFor: { nodeId: seedboxId, client: null, off: true },
+    },
+    code: "client_off",
+    subject: "Waiting for the built-in client on seedbox",
+    fact: "seedbox doesn't have the Downloading Role",
     action: "Send to another client",
   },
 ];

@@ -2,13 +2,14 @@ import type { FilesCell } from "../../api/gen/model";
 import { ManualSearchButton, useStartSearch } from "../../grabs/search";
 import { openManualSearch } from "../../manual/sheet-state";
 import { Button } from "../../ui/button";
+import { IconButton } from "../../ui/icon-button";
 import { Menu } from "../../ui/menu";
 import { useShell } from "../../ui/shell-context";
 import { StateChip } from "../cell-state";
 import { CellFacts } from "./cell-facts";
 import { type CellView, type MatrixShown, cellScope } from "./matrix-model";
 
-/** Search while the cell is wanted, and Manual search; on phone, one menu with both. */
+/** Search while the cell is wanted, and Manual search; on phone, one menu with both, behind Search while it offers Search. */
 type WorkRef = { readonly id: string; readonly label: string };
 
 function useCellSearch(work: WorkRef, cell: FilesCell) {
@@ -39,7 +40,9 @@ function CellActions({ cell, name, work }: { cell: FilesCell; name: string; work
     return (
       <Menu
         label={`Actions for ${name}`}
-        trigger={searchButton()}
+        trigger={
+          cell.wanted ? searchButton() : <IconButton icon="more" label={`Actions for ${name}`} />
+        }
         items={[
           ...(cell.wanted ? [{ label: "Search", onSelect: startSearch }] : []),
           {

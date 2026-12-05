@@ -4,7 +4,7 @@ import type {
   DownloadclientsSeedingViewAction,
   DownloadclientsSeedingViewEndless,
 } from "../api/gen/model";
-import { bytes, spanWords } from "../format";
+import { bytes, spanWords, spentWords } from "../format";
 import type { Lane } from "../ui/lane-meter";
 
 export type Seeding = DownloadclientsSeedingView;
@@ -14,7 +14,7 @@ export const ratioWords = (ratio: number) => ratio.toFixed(2).replace(/(\.\d)0$/
 
 export const lanesOf = ({ ratio, time }: Seeding): readonly [Lane, Lane] => [
   { label: "Ratio", ...ratio, words: ratioWords },
-  { label: "Seeding time", ...time, words: spanWords },
+  { label: "Seeding time", ...time, words: spentWords },
 ];
 
 /** "3 days 4 h more seeding or 1.2 GB more upload", from what the rule still needs. */

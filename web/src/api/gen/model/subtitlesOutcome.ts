@@ -4,7 +4,7 @@ export interface SubtitlesOutcome {
   kind: SubtitlesOutcomeKind;
   provider: string;
   /**
-   * When a limited or capped provider takes calls again
+   * When a limited or capped provider accepts requests again
    * @nullable
    */
   until: string | null;

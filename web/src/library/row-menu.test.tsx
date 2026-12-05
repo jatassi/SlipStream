@@ -27,6 +27,7 @@ test.each(["grid", "table"] as const)(
   "in the %s a Work's menu holds Search, which searches the whole Work, and Manual search",
   async (view) => {
     const searched = open(view);
+    await userEvent.hover(page.getByRole("link", { name: orchardRow.label }));
     await userEvent.click(
       page.getByRole("button", { name: `More actions for ${orchardRow.label}` }),
     );

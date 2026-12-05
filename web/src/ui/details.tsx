@@ -8,6 +8,7 @@ export function Details({
   open,
   onOpenChange,
   fields = false,
+  wide = false,
   children,
 }: {
   /** The disclosure's own words, such as Other choices; Details when it holds the machinery. */
@@ -19,6 +20,8 @@ export function Details({
   onOpenChange?: (open: boolean) => void;
   /** Holds form fields: the panel takes the form's width and keeps them mounted while closed, so each keeps its value and error. */
   fields?: boolean;
+  /** The panel takes the full width, as a list beside full-width lists does. */
+  wide?: boolean;
   children: ReactNode;
 }) {
   return (
@@ -34,7 +37,7 @@ export function Details({
       </CollapsibleTrigger>
       <CollapsiblePanel
         keepMounted={fields}
-        className={`max-w-full text-muted ${fields ? "self-stretch" : ""}`}
+        className={`max-w-full text-muted ${fields || wide ? "self-stretch" : ""}`}
       >
         {children}
       </CollapsiblePanel>

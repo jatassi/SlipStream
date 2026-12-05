@@ -2357,6 +2357,7 @@ export const getGetSubtitleSettingsResponseMock = (
   overrideResponse: Partial<Extract<SubtitlesSubtitleSettings, object>> = {},
 ): SubtitlesSubtitleSettings => ({
   lead: {
+    days: faker.number.int({ min: 0 }),
     interval: faker.number.int(),
     kind: faker.helpers.arrayElement(["no_languages", "uncovered", "off", "ready"] as const),
     missing: faker.number.int({ min: 0 }),
@@ -3029,6 +3030,7 @@ export const getUpdateSubtitleSettingsResponseMock = (
   overrideResponse: Partial<Extract<SubtitlesSubtitleSettings, object>> = {},
 ): SubtitlesSubtitleSettings => ({
   lead: {
+    days: faker.number.int({ min: 0 }),
     interval: faker.number.int(),
     kind: faker.helpers.arrayElement(["no_languages", "uncovered", "off", "ready"] as const),
     missing: faker.number.int({ min: 0 }),

@@ -9,7 +9,7 @@ export interface SubtitlesStanding {
    */
   since: string | null;
   /**
-   * When a provider that is out takes calls again
+   * When a provider that is out accepts requests again
    * @nullable
    */
   until: string | null;

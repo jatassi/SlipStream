@@ -152,10 +152,7 @@ func (gr *Grabs) view(b *testing.B, s stored) ManualView {
 		rows := make([]db.GrabsRelease, len(byRun[run]))
 		for k, i := range byRun[run] {
 			rows[k] = s.rows[i]
-			rows[k].Read = &db.Reading{}
-			if err := rows[k].Read.Scan(string(s.read[i])); err != nil {
-				return nil, err
-			}
+			rows[k].Read = new(string(s.read[i]))
 		}
 		return rows, nil
 	})

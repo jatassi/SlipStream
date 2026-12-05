@@ -156,3 +156,54 @@ func TestEachCuePlaysUntilItsOff(t *testing.T) {
 		})
 	}
 }
+
+// TestAWholeIsListedSignedAndServed adds a macOS bundle to a release: its
+// manifest still verifies, names the bundle's asset and hash, and the
+// feed serves that asset.
+func TestAWholeIsListedSignedAndServed(t *testing.T) {
+	pub, sec, err := minisign.GenerateKey(rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	line, err := pub.MarshalText()
+	if err != nil {
+		t.Fatal(err)
+	}
+	trust, err := updates.NewTrust(string(line))
+	if err != nil {
+		t.Fatal(err)
+	}
+	rel, err := releasefeed.Signed(sec, "2.5.1", time.Now(), "- fixes", "darwin", "arm64", map[string][]byte{"slipstream": []byte("2.5.1")})
+	if err == nil {
+		rel, err = rel.WithWhole(sec, manifest.App, "slipstream.app.zip", []byte("bundle"))
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	shared := fake.NewShared()
+	releasefeed.Publish(shared, []releasefeed.Release{rel})
+	served := faketest.InMemory(t, releasefeed.Fake, scenario.Scenario{}, faketest.WithShared(shared))
+	feed := updates.NewFeed(served.Client, updates.Endpoints{Feed: endpoint.MustParseURL(served.Address.URL(""))}, "SlipStream/test")
+	got, err := feed.ByTag(t.Context(), semver.MustParse("2.5.1"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	set, err := feed.Manifest(t.Context(), got)
+	if err != nil {
+		t.Fatal(err)
+	}
+	m, _, err := trust.Admit(set, updates.Want{Tag: got.Tag})
+	if err != nil {
+		t.Fatal(err)
+	}
+	platform, _ := m.Platform("darwin", "arm64")
+	sum := sha256.Sum256([]byte("bundle"))
+	want := manifest.Whole{Kind: manifest.App, Asset: "slipstream-2.5.1-darwin-arm64-slipstream.app.zip", Size: 6, SHA256: hex.EncodeToString(sum[:])}
+	if !slices.Equal(platform.Wholes, []manifest.Whole{want}) {
+		t.Fatalf("2.5.1 lists Wholes %+v, want %+v", platform.Wholes, want)
+	}
+	blob := updates.Blob{SHA256: want.SHA256, Size: want.Size}
+	if err := updates.NewCache(t.TempDir(), 0).Put(t.Context(), blob, feed.Asset(got, want.Asset)); err != nil {
+		t.Errorf("download the bundle: %v", err)
+	}
+}

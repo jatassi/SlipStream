@@ -212,6 +212,8 @@ function keyToAdd(
 
 type Lead = {
   readonly sentences: readonly string[];
+  /** The words in sentences that count the missing subtitles, which link to the Library filtered to them. */
+  readonly missing?: string;
   /** The Admin's next step: open Profiles, or add this provider's key. */
   readonly next: "profiles" | SubtitlesProvider | undefined;
 };
@@ -250,14 +252,18 @@ function uncoveredLead(
 
 function readyLead(lead: SubtitlesLead, profiles: number): Lead {
   const on = `Subtitles are on for ${String(profiles)} ${profiles === 1 ? "Profile" : "Profiles"}.`;
-  const missing =
-    lead.missing === 0
-      ? "No subtitles are missing"
-      : `${counted.format(lead.missing)} ${lead.missing === 1 ? "subtitle is" : "subtitles are"} missing`;
-  return {
-    sentences: [on, `${missing}, and Subtitle search runs ${everyWords(lead.interval)}.`],
-    next: undefined,
-  };
+  const runs = `, and Subtitle search runs ${everyWords(lead.interval)}.`;
+  if (lead.missing === 0) {
+    return { sentences: [on, `No subtitles are missing${runs}`], next: undefined };
+  }
+  const missing = `${counted.format(lead.missing)} ${lead.missing === 1 ? "subtitle is" : "subtitles are"} missing`;
+  const last =
+    lead.days > 0
+      ? [
+          `At today's downloads, the last of these arrives in about ${counted.format(lead.days)} ${lead.days === 1 ? "day" : "days"}.`,
+        ]
+      : [];
+  return { sentences: [on, `${missing}${runs}`, ...last], missing, next: undefined };
 }
 
 const leads: Readonly<Record<SubtitlesLead["kind"], LeadOf>> = {

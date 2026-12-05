@@ -56,6 +56,12 @@ func (ps *memberPins) add(p *memberPin) {
 	}
 }
 
+func (ps *memberPins) drop(account identity.AccountID) {
+	ps.mu.Lock()
+	delete(ps.byAccount, account)
+	ps.mu.Unlock()
+}
+
 // due is the PINs to poll now, and when the next one is due, zero for
 // none. It ends each PIN past its life, and forgets each ended pinKept
 // ago.

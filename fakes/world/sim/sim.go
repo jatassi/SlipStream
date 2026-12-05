@@ -124,7 +124,9 @@ type Node struct {
 	disk *fault.Plan
 
 	running *node.Node
-	// link is the link listener of the Node's last start.
+	// ready and link are the ready record and link listener of the
+	// Node's last start.
+	ready        node.Ready
 	link         netip.AddrPort
 	syncs        atomic.Int64
 	restartAsked atomic.Bool
@@ -293,7 +295,11 @@ func (w *World) Manifest() world.Manifest {
 		m.Admin = &world.Admin{Email: a.Email, DisplayName: a.DisplayName, PIN: a.PIN}
 	}
 	for i, n := range w.nodes {
-		entry, err := setup.Entry(setup.Ran{Spec: n.spec, Address: n.addr, State: world.NodeRunning, Ready: n.Ready(), DataDir: n.dir.Path(), Log: n.logFile()}, w.claims.Members[i])
+		state, ready := world.NodeStopped, n.ready
+		if n.running != nil {
+			state, ready = world.NodeRunning, n.Ready()
+		}
+		entry, err := setup.Entry(setup.Ran{Spec: n.spec, Address: n.addr, State: state, Ready: ready, DataDir: n.dir.Path(), Log: n.logFile()}, w.claims.Members[i])
 		if err != nil {
 			w.t.Fatal(err)
 		}
@@ -369,7 +375,8 @@ func (n *Node) Start(edit ...func(*node.Env)) {
 		t.Fatalf("start node %s: %v", n.spec.Name, err)
 	}
 	n.running = running
-	n.link = running.Ready().Listeners.Link
+	n.ready = running.Ready()
+	n.link = n.ready.Listeners.Link
 }
 
 // Join runs slipstream join on the stopped Node's data dir, as an
@@ -538,7 +545,8 @@ func (n *Node) Revive() {
 		running, err := node.Start(context.WithoutCancel(t.Context()), n.env())
 		if err == nil {
 			n.running = running
-			n.link = running.Ready().Listeners.Link
+			n.ready = running.Ready()
+			n.link = n.ready.Listeners.Link
 			return
 		}
 		last = err

@@ -39,5 +39,5 @@ export function submitErrors(
   const field = fieldForCode[error.code];
   return field === undefined
     ? { form: error.title, fields: {} }
-    : { fields: { [field]: error.title } };
+    : { fields: { [field]: error.detail ?? error.title } };
 }

@@ -155,17 +155,23 @@ func assessMatched(j judging, l listed, rd release.Read, match func(release.Read
 // assessAll is assess over ls across GOMAXPROCS goroutines, in ls' order.
 func assessAll(j judging, ls []listed) []assessed {
 	out := make([]assessed, len(ls))
+	eachAtOnce(len(ls), func(i int) { out[i] = assess(j, ls[i]) })
+	return out
+}
+
+// eachAtOnce calls f with each of 0 to n-1 across GOMAXPROCS goroutines,
+// and returns once every call has.
+func eachAtOnce(n int, f func(i int)) {
 	var next atomic.Int64
 	var wg sync.WaitGroup
-	for range min(runtime.GOMAXPROCS(0), len(ls)) {
+	for range min(runtime.GOMAXPROCS(0), n) {
 		wg.Go(func() {
-			for i := int(next.Add(1) - 1); i < len(ls); i = int(next.Add(1) - 1) {
-				out[i] = assess(j, ls[i])
+			for i := int(next.Add(1) - 1); i < n; i = int(next.Add(1) - 1) {
+				f(i)
 			}
 		})
 	}
 	wg.Wait()
-	return out
 }
 
 // runtimeOf is the runtime of items summed, unknown when there are none

@@ -54,7 +54,10 @@ const routeWaitWords = ({ client, off }: GrabsClientWait, node: string): Words =
   if (off) {
     return {
       subject: `Waiting for ${client === null ? "the built-in client" : client.name} on ${node}`,
-      detail: `${client === null ? "The built-in client" : client.name} on ${node} is off. Turn it on or send this Grab to another client.`,
+      detail:
+        client === null
+          ? `${node} doesn't have the Downloading Role. Send this Grab to another client.`
+          : `${client.name} on ${node} is off or deleted, or ${node} doesn't have the Downloading Role. Send this Grab to another client.`,
     };
   }
   return {

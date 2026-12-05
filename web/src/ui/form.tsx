@@ -24,9 +24,24 @@ export function SubmitButton({ label }: { label: string }) {
 
 export { submitErrors } from "./form-context";
 
-export const { useAppForm, withFieldGroup } = createFormHook({
+const hook = createFormHook({
   fieldContext,
   formContext,
   fieldComponents: { TextField, TextArea, SecretField, PinField, PinPad, NewPinPad },
   formComponents: { SubmitButton, FormAlert },
 });
+
+export const { withFieldGroup } = hook;
+
+/** A form whose submit errors, the server's included, clear once any field changes, so the next submit sends. */
+export const useAppForm: typeof hook.useAppForm = (options) =>
+  hook.useAppForm({
+    ...options,
+    listeners: {
+      ...options.listeners,
+      onChange: (change) => {
+        change.formApi.setErrorMap({ onSubmit: { fields: {} } });
+        options.listeners?.onChange?.(change);
+      },
+    },
+  });

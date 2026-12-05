@@ -18,7 +18,6 @@ export type GrabsFailureAtCode =
   | "goal_met"
   | "no_video_file"
   | "probe_failed"
-  | "fills_nothing"
   | "name_taken"
   | "name_too_long"
   | "transfer_failed"

@@ -1,8 +1,10 @@
 import { expect, test } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
+import { getGetContentTypeSettingsQueryKey } from "../../api/gen/query/works/works";
 import { addServer, anthologiesRoot, anthologyCatalog, shelves } from "../../test/adding";
 import { anthologyId, longShelf, longShelfCells } from "../../test/anthology";
+import { liveServer, synced } from "../../test/live-server";
 import { films } from "../../test/profiles";
 import { renderApp } from "../../test/render-app";
 import { filmsRoot } from "../../test/roots";
@@ -63,6 +65,32 @@ test("Remember writes the preset, Include extras and Volume folders with the Pro
       remember: true,
     },
   ]);
+});
+
+test("an add default moving while the sheet is open keeps the choices made in it", async () => {
+  const live = liveServer();
+  const server = addServer({ catalogs: [anthologyCatalog()], added: longShelf });
+  const app = renderApp({
+    path: "/add?contentType=anthology&query=shelf",
+    handlers: [...live.handlers, ...server.handlers],
+  });
+  await synced(app);
+  await openSheet();
+  await pick("Latest volume");
+  await userEvent.click(extras());
+
+  const settings = getGetContentTypeSettingsQueryKey("anthology");
+  const reads = app.queryClient.getQueryState(settings)?.dataUpdateCount ?? 0;
+  live.clients[0]?.send({
+    event: "works.content-types-changed",
+    data: { contentType: "anthology" },
+  });
+  await expect
+    .poll(() => app.queryClient.getQueryState(settings)?.dataUpdateCount)
+    .toBeGreaterThan(reads);
+
+  await expect.poll(() => presetPicker().element().textContent).toMatch(/^Latest volume · /u);
+  await expect.element(extras()).toBeChecked();
 });
 
 test("a one-Item type keeps the Monitor switch, which posts all or none and nothing else", async () => {

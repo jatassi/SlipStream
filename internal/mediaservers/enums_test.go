@@ -82,6 +82,7 @@ func TestTheWireEnumsNameEveryDomainValueInOrder(t *testing.T) {
 		{"ChangeView.Step", enumOf[mediaservers.ChangeView](t, "Step"), joined(link.Steps())},
 		{"ChangeView.Result", enumOf[mediaservers.ChangeView](t, "Result"), joined(link.Results())},
 		{"ChangeView.Lost", enumOf[mediaservers.ChangeView](t, "Lost"), joined(link.Losses())},
+		{"ChangeProblem.Reason", enumOf[mediaservers.ChangeProblem](t, "Reason"), joined(link.Reasons())},
 		{"ServerView.Contact", enumOf[mediaservers.ServerView](t, "Contact"), joined(link.Contacts())},
 		{"SessionView.Decision", enumOf[mediaservers.SessionView](t, "Decision"), joined(link.Decisions())},
 		{"SessionView.Video", enumOf[mediaservers.SessionView](t, "Video"), joined(link.StreamDecisions())},

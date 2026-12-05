@@ -202,7 +202,7 @@ func (s *Source) Fetch(ctx context.Context, ask metadata.Ask, key works.Key, opt
 	t.rec.Show = showOf(show, tm, ask.Region)
 	f := works.Fetched{
 		Label:     show.Name,
-		SortLabel: sortLabelOf(show.Name, ask.Language),
+		SortLabel: works.SortLabelOf(show.Name, ask.Language),
 		Children:  t.children,
 		Artwork:   append(workArt(show, tm), t.art...),
 	}
@@ -446,21 +446,6 @@ func tvdbRef(shape artwork.Shape, path string) artwork.Ref {
 
 func tmdbRef(shape artwork.Shape, path string) artwork.Ref {
 	return artwork.Ref{Source: tmdb.ImagesID, Shape: shape, Path: path}
-}
-
-// sortLabelOf moves an English title's leading article to its end, so
-// "The Lantern Keepers" sorts as "Lantern Keepers, The". It is empty when
-// the title sorts as it reads.
-func sortLabelOf(title, language string) string {
-	if !strings.HasPrefix(language, "en") {
-		return ""
-	}
-	for _, article := range []string{"The", "An", "A"} {
-		if rest, ok := strings.CutPrefix(title, article+" "); ok && rest != "" {
-			return rest + ", " + article
-		}
-	}
-	return ""
 }
 
 func ptrTo[T any](v T) *T { return &v }

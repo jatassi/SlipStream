@@ -23,6 +23,9 @@ type Bundle struct {
 	Binary string
 	Origin Origin
 	Steps  []JournaledStep
+	// UpdateBuilds is the folder of the From and To an updates run ran, ""
+	// for another run.
+	UpdateBuilds string
 }
 
 // ReadBundle reads the run dir dir and checks that its scenario.yaml and
@@ -53,6 +56,9 @@ func ReadBundle(dir, binary string) (Bundle, error) {
 	}
 	if sum != b.Manifest.Binary.SHA256 {
 		return Bundle{}, fmt.Errorf("%s hashes to %s, not the manifest's %s", b.Binary, sum, b.Manifest.Binary.SHA256)
+	}
+	if b.Scenario.Updates != nil {
+		b.UpdateBuilds = filepath.Join(dir, updateBuildsDir)
 	}
 	recs, err := events.Read(dir)
 	if err != nil {

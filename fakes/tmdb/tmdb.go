@@ -282,7 +282,7 @@ func matches(m scenario.TMDBMovie, query string) bool {
 	for _, t := range m.Translations {
 		titles = append(titles, t.Title)
 	}
-	return slices.ContainsFunc(titles, func(t string) bool { return t != "" && strings.Contains(strings.ToLower(t), query) })
+	return slices.ContainsFunc(titles, func(t string) bool { return t != "" && scenario.SearchFinds(t, query) })
 }
 
 func pageParam(v string) int {

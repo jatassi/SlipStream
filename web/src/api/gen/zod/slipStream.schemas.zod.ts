@@ -2325,6 +2325,9 @@ export const DownloadclientsClientCard = zod.object({
   downloads: DownloadclientsDownloadsVolume.exactOptional().describe(
     "The downloads folder's volume as last sampled, absent until the first sample",
   ),
+  draining: zod
+    .boolean()
+    .describe("The Node is draining Downloading: its Torrents finish, and it takes no new Grabs"),
   externals: zod
     .array(DownloadclientsExternalClient)
     .describe("The Node's external clients, by name"),
@@ -5870,7 +5873,6 @@ export const GrabsFailure = zod.object({
     "goal_met",
     "no_video_file",
     "probe_failed",
-    "fills_nothing",
     "name_taken",
     "name_too_long",
     "transfer_failed",
@@ -5929,7 +5931,6 @@ export const GrabsFailureAt = zod.object({
     "goal_met",
     "no_video_file",
     "probe_failed",
-    "fills_nothing",
     "name_taken",
     "name_too_long",
     "transfer_failed",
@@ -10445,6 +10446,14 @@ export const MediaserversActed = zod.object({
 export type MediaserversActed = zod.input<typeof MediaserversActed>;
 export type MediaserversActedOutput = zod.output<typeof MediaserversActed>;
 
+export const MediaserversChangeProblem = zod.object({
+  detail: zod.string().exactOptional().describe("The server's own message or the transport error"),
+  reason: zod.enum(["unreachable", "refused", "other_server", "unsupported", "failed"]),
+});
+
+export type MediaserversChangeProblem = zod.input<typeof MediaserversChangeProblem>;
+export type MediaserversChangeProblemOutput = zod.output<typeof MediaserversChangeProblem>;
+
 export const mediaserversChangeViewAttemptsMin = 0;
 
 export const MediaserversChangeView = zod.object({
@@ -10466,6 +10475,9 @@ export const MediaserversChangeView = zod.object({
     .array(zod.enum(["watch_state", "play_count", "last_played", "rating", "collections"]))
     .describe("What a move or rename couldn't carry to the new item"),
   path: zod.string().describe("The file's path in its root; empty for a whole library"),
+  problem: MediaserversChangeProblem.exactOptional().describe(
+    "Why the last attempt failed; absent once a step succeeds",
+  ),
   result: zod.enum(["accepted", "covered", "converted"]).exactOptional().describe("Set once sent"),
   sentAt: zod.iso.datetime({ offset: true }).exactOptional(),
   state: zod.enum(["prepared", "due", "sending", "sent"]),
@@ -10498,9 +10510,21 @@ export const MediaserversChanged = zod.object({
 export type MediaserversChanged = zod.input<typeof MediaserversChanged>;
 export type MediaserversChangedOutput = zod.output<typeof MediaserversChanged>;
 
+export const mediaserversChangesFailingMin = 0;
+
+export const mediaserversChangesWaitingMin = 0;
+
 export const MediaserversChanges = zod.object({
   changes: zod.array(MediaserversChangeView).describe("Newest first"),
+  failing: zod
+    .int()
+    .min(mediaserversChangesFailingMin)
+    .describe("The server's unsent changes whose last attempt failed, across every page"),
   next: zod.string().exactOptional().describe("The cursor of the next page; absent on the last"),
+  waiting: zod
+    .int()
+    .min(mediaserversChangesWaitingMin)
+    .describe("The server's unsent changes that aren't failing, across every page"),
 });
 
 export type MediaserversChanges = zod.input<typeof MediaserversChanges>;
@@ -11268,7 +11292,7 @@ export const MetadataProvider = zod.object({
     .datetime({ offset: true })
     .nullable()
     .describe(
-      "When a provider that is rate limiting SlipStream, or whose daily request limit is used up, takes calls again",
+      "When a provider that is rate limiting SlipStream, or whose daily request limit is used up, accepts requests again",
     ),
 });
 
@@ -15743,7 +15767,17 @@ export type RestoreSummaryNode = zod.input<typeof RestoreSummaryNode>;
 export type RestoreSummaryNodeOutput = zod.output<typeof RestoreSummaryNode>;
 
 export const RestoreSummary = zod.object({
+  address: zod
+    .string()
+    .describe(
+      "The host the Backup's SlipStream address names, where its passkeys work; empty while it set none",
+    ),
   controller: zod.string().describe("The name of the Controller the Backup is of"),
+  copiesOn: zod
+    .array(zod.string())
+    .describe(
+      "The names of the Nodes that hold the Backup's destinations. On a new machine the copies taken there after the Backup aren't listed",
+    ),
   newMachine: zod
     .boolean()
     .describe("The Backup is of another machine. Confirm that its Controller stays off"),
@@ -16441,7 +16475,7 @@ export const SubtitlesOutcome = zod.object({
   until: zod.iso
     .datetime({ offset: true })
     .nullable()
-    .describe("When a limited or capped provider takes calls again"),
+    .describe("When a limited or capped provider accepts requests again"),
 });
 
 export type SubtitlesOutcome = zod.input<typeof SubtitlesOutcome>;
@@ -16737,9 +16771,17 @@ export const SubtitlesScans = zod.object({
 export type SubtitlesScans = zod.input<typeof SubtitlesScans>;
 export type SubtitlesScansOutput = zod.output<typeof SubtitlesScans>;
 
+export const subtitlesLeadDaysMin = 0;
+
 export const subtitlesLeadMissingMin = 0;
 
 export const SubtitlesLead = zod.object({
+  days: zod
+    .int()
+    .min(subtitlesLeadDaysMin)
+    .describe(
+      "Days the missing subtitles take at the smallest daily download allowance a Subtitle Provider last reported, 0 when none reported one",
+    ),
   interval: zod.int().describe("Seconds between Subtitle search runs"),
   kind: zod
     .enum(["no_languages", "uncovered", "off", "ready"])
@@ -16795,7 +16837,7 @@ export const SubtitlesStanding = zod.object({
   until: zod.iso
     .datetime({ offset: true })
     .nullable()
-    .describe("When a provider that is out takes calls again"),
+    .describe("When a provider that is out accepts requests again"),
   words: zod
     .string()
     .nullable()

@@ -42,8 +42,20 @@ var Steps = []Step{
 type rung struct {
 	step    Step
 	at      targets.Step
-	compare func(c cells, a, b judged) int
+	compare func(c cells, a, b *contender) int
 	value   func(c cells, a judged) string
+}
+
+// contender is a judged with the steps that read c's cells worked out
+// once, as a sort compares each Release many times.
+type contender struct {
+	judged
+	missing, unwanted int
+	chosen            bool
+}
+
+func (c cells) contender(j judged) contender {
+	return contender{judged: j, missing: c.missing(j), unwanted: c.unwanted(j), chosen: c.chosen.of(j)}
 }
 
 // chain is the ranking order, which both sorts and says where a Release
@@ -52,14 +64,14 @@ type rung struct {
 // them.
 var chain = [...]rung{
 	{StepWant, 0, byFirstCell, firstCell},
-	{StepFewerReleases, 0, func(c cells, a, b judged) int { return cmp.Compare(c.missing(a), c.missing(b)) },
+	{StepFewerReleases, 0, func(_ cells, a, b *contender) int { return cmp.Compare(a.missing, b.missing) },
 		func(c cells, r judged) string { return strconv.Itoa(c.missing(r)) }},
 	atTarget(StepTier, targets.ByTier),
 	atTarget(StepRevision, targets.ByRevision),
 	atTarget(StepScore, targets.ByScore),
-	{StepChosenByAnother, 0, func(c cells, a, b judged) int { return cmp.Compare(boolRank(c.chosen.of(a)), boolRank(c.chosen.of(b))) },
+	{StepChosenByAnother, 0, func(_ cells, a, b *contender) int { return cmp.Compare(boolRank(a.chosen), boolRank(b.chosen)) },
 		func(c cells, r judged) string { return strconv.FormatBool(c.chosen.of(r)) }},
-	{StepFewerUnwanted, 0, func(c cells, a, b judged) int { return cmp.Compare(c.unwanted(b), c.unwanted(a)) },
+	{StepFewerUnwanted, 0, func(_ cells, a, b *contender) int { return cmp.Compare(b.unwanted, a.unwanted) },
 		func(c cells, r judged) string { return strconv.Itoa(c.unwanted(r)) }},
 	onRelease(StepPriority, lowerFirst, func(r indexers.Release) int { return r.Priority }, strconv.Itoa),
 	onRelease(StepFreeleech, lowerFirst, func(r indexers.Release) float64 { return r.Factors.Download }, func(f float64) string {
@@ -100,7 +112,7 @@ func (c cells) missing(r judged) int {
 	return len(items)
 }
 
-func byFirstCell(_ cells, a, b judged) int { return cmp.Compare(b.first, a.first) }
+func byFirstCell(_ cells, a, b *contender) int { return cmp.Compare(b.first, a.first) }
 
 // firstCell is the cell r is first grabbable at in words: its Target's
 // name, and the Edition's cut unless it takes any.
@@ -117,7 +129,7 @@ func firstCell(c cells, r judged) string {
 func atTarget(step Step, s targets.Step) rung {
 	return rung{
 		step: step, at: s,
-		compare: func(c cells, a, b judged) int {
+		compare: func(c cells, a, b *contender) int {
 			return c.at(a.first).Target.CompareBy(s, &a.scored, &b.scored)
 		},
 		value: func(c cells, r judged) string { return c.at(r.first).Target.Value(s, &r.scored) },
@@ -136,7 +148,7 @@ const (
 func onRelease[V cmp.Ordered](step Step, o order, of func(indexers.Release) V, words func(V) string) rung {
 	return rung{
 		step:    step,
-		compare: func(_ cells, a, b judged) int { return int(o) * cmp.Compare(of(a.Release), of(b.Release)) },
+		compare: func(_ cells, a, b *contender) int { return int(o) * cmp.Compare(of(a.Release), of(b.Release)) },
 		value:   func(_ cells, r judged) string { return words(of(r.Release)) },
 	}
 }
@@ -144,6 +156,11 @@ func onRelease[V cmp.Ordered](step Step, o order, of func(indexers.Release) V, w
 // differ is the first rung a and b differ at and +1 when a ranks first,
 // false when they tie at every step.
 func differ(c cells, a, b judged) (rung, int, bool) {
+	sa, sb := c.contender(a), c.contender(b)
+	return differAt(c, &sa, &sb)
+}
+
+func differAt(c cells, a, b *contender) (rung, int, bool) {
 	for _, l := range chain {
 		if d := l.compare(c, a, b); d != 0 {
 			return l, d, true
@@ -154,10 +171,20 @@ func differ(c cells, a, b judged) (rung, int, bool) {
 
 // rank sorts rs, each grabbable at some cell, by the chain.
 func rank(c cells, rs []judged) {
-	slices.SortStableFunc(rs, func(a, b judged) int {
-		_, d, _ := differ(c, a, b)
-		return -d
+	ss := make([]contender, len(rs))
+	order := make([]int, len(rs))
+	for i, r := range rs {
+		ss[i], order[i] = c.contender(r), i
+	}
+	slices.SortFunc(order, func(a, b int) int {
+		if _, d, _ := differAt(c, &ss[a], &ss[b]); d != 0 {
+			return -d
+		}
+		return cmp.Compare(a, b)
 	})
+	for i, k := range order {
+		rs[i] = ss[k].judged
+	}
 }
 
 // Loss is the first step of the chain where the reference Release ranked

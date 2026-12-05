@@ -111,8 +111,14 @@ func Run(t *testing.T, tgt Target) {
 		t.Errorf("Series(%d) = %v, want %s", unknownID, err, want)
 	}
 
-	if _, err := c.Updates(ctx, ask(tgt.Key), time.Now().Add(-24*time.Hour), 1); err != nil {
+	day := time.Now().Add(-24 * time.Hour)
+	updates, err := c.Updates(ctx, ask(tgt.Key), day, 1)
+	if err != nil {
 		t.Errorf("Updates for the last day: %v", err)
+	}
+	// Changes reads TVDB's page numbers past the last as an empty list.
+	if past, err := c.Updates(ctx, ask(tgt.Key), day, updates.Pages+1); err != nil || len(past.Series) != 0 {
+		t.Errorf("Updates for the last day, page %d after the last = %d series, %v; want none and no error", updates.Pages+1, len(past.Series), err)
 	}
 
 	if err := client().Test(ctx, ask(tgt.Refused)); !errors.Is(err, works.ErrRefused) {

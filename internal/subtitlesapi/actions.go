@@ -90,7 +90,7 @@ type candidate struct {
 type outcome struct {
 	Provider string                  `json:"provider"`
 	Kind     string                  `json:"kind" enum:"ok,not_found,refused,limited,capped,unreachable"`
-	Until    api.Nullable[time.Time] `json:"until" doc:"When a limited or capped provider takes calls again"`
+	Until    api.Nullable[time.Time] `json:"until" doc:"When a limited or capped provider accepts requests again"`
 }
 
 type candidates struct {

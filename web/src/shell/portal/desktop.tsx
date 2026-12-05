@@ -41,13 +41,7 @@ function PortalTopBar({ pathname }: { pathname: string }) {
           <Wordmark />
         </BrandLink>
       }
-      search={
-        pathname === "/portal/search" ? null : (
-          <div className="w-[300px] flex-none">
-            <PortalSearch at="bar" />
-          </div>
-        )
-      }
+      search={pathname === "/portal/search" ? null : <PortalSearch at="bar" />}
     >
       {topBarSlots.map(({ id, Slot }) => (
         <Slot key={id} />

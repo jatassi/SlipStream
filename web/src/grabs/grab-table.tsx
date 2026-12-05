@@ -11,7 +11,7 @@ import type { Job } from "./job";
 import { ForCell, JobMenu } from "./job-cells";
 // oxlint-disable-next-line import/max-dependencies -- a Grab's row draws its Work, stage, progress and menu, and finds its Torrent for them
 import { ProgressCell } from "./progress-cell";
-import { adjustingOf, importedMark, progressOf, skippedStages, stageWord } from "./stages";
+import { adjustingOf, importedMark, progressOf, skippedStages, stageWordOf } from "./stages";
 
 export type GrabRow = Job;
 
@@ -62,7 +62,7 @@ function AdjustingCell({ work, progress }: { work: string; progress: Adjusting }
   );
 }
 
-export function StageCell({ grab, work }: Pick<GrabRow, "grab" | "work">) {
+export function StageCell({ grab, work, torrent }: Pick<GrabRow, "grab" | "work" | "torrent">) {
   const adjusting = adjustingOf(grab);
   if (adjusting !== undefined) {
     return <AdjustingCell work={work} progress={adjusting} />;
@@ -77,7 +77,7 @@ export function StageCell({ grab, work }: Pick<GrabRow, "grab" | "work">) {
   return (
     <span className="flex max-w-[220px] flex-col items-start gap-1.5">
       <StageWord
-        word={stageWord[grab.stage]}
+        word={stageWordOf(grab, torrent?.state)}
         title={work}
         progress={progress}
         skipped={skippedStages}

@@ -41,7 +41,11 @@ export function WorkPage({
         searchLine={
           <SearchLine state={reads.searching} workId={work.id} many={type.items === "many"} />
         }
-        actions={{ ...actions.hero, searched: searchedOf(type, work.label) }}
+        actions={{
+          ...actions.hero,
+          searched: searchedOf(type, work.label),
+          searchable: reads.cells.cells.some(({ wanted }) => wanted),
+        }}
       />
       <WorkSections
         type={type}

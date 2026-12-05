@@ -53,15 +53,18 @@ test("with Subtitle search off, the lead says how to turn it on", async () => {
     .toBeVisible();
 });
 
-test("when ready, the lead counts the Profiles and missing subtitles, the cadence and each Node's scans, then lists each Profile's languages", async () => {
+test("when ready, the lead counts the Profiles and missing subtitles, the cadence, the estimate and each Node's scans, then lists each Profile's languages", async () => {
   const { section } = openSection();
   await expect
     .element(
       section.getByText(
-        "Subtitles are on for 1 Profile. 1,204 subtitles are missing, and Subtitle search runs every 8 hours.",
+        "Subtitles are on for 1 Profile. 1,204 subtitles are missing, and Subtitle search runs every 8 hours. At today's downloads, the last of these arrives in about 41 days.",
       ),
     )
     .toBeVisible();
+  await expect
+    .element(section.getByRole("link", { name: "1,204 subtitles are missing" }))
+    .toHaveAttribute("href", "/library?subtitles=missing");
   await expect
     .element(section.getByRole("list", { name: "Audio scans left" }))
     .toMatchTextContent(/home has 312 files/u);

@@ -21,11 +21,14 @@ export function VolumeRow({
   health,
   live,
   roots,
+  downloads = false,
 }: {
   volume: RootsRootVolume;
   health: HealthVolume | undefined;
   live: boolean;
   roots: readonly RootsRoot[];
+  /** It holds its Node's downloads folder. */
+  downloads?: boolean;
 }) {
   const held = roots.filter((root) => volume.rootIds.includes(root.id));
   const chip = kindChip[volume.kind];
@@ -50,13 +53,14 @@ export function VolumeRow({
         max={volume.total}
         tone={level}
       />
-      {held.length > 0 && (
+      {(held.length > 0 || downloads) && (
         <p className="flex flex-wrap gap-x-3 text-small text-muted">
           {held.map((root) => (
             <Data key={root.id} className="break-all">
               {root.path}
             </Data>
           ))}
+          {downloads && <span>Downloads</span>}
         </p>
       )}
     </li>

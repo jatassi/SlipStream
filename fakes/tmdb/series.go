@@ -72,8 +72,8 @@ func (s *server) searchSeries(w http.ResponseWriter, r *http.Request) {
 	var found []seriesResultJSON
 	for _, t := range s.catalog.Series {
 		rev, ok := s.revisionOf(&s.series, t.ID)
-		names := []string{strings.ToLower(t.Name), strings.ToLower(t.OriginalName)}
-		if !ok || query == "" || !slices.ContainsFunc(names, func(n string) bool { return n != "" && strings.Contains(n, query) }) {
+		names := []string{t.Name, t.OriginalName}
+		if !ok || query == "" || !slices.ContainsFunc(names, func(n string) bool { return n != "" && scenario.SearchFinds(n, query) }) {
 			continue
 		}
 		if year != "" && !strings.HasPrefix(t.FirstAired, year+"-") {

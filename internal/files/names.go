@@ -55,8 +55,8 @@ const (
 // doesn't fit.
 //
 // In everyFile mode a file that doesn't fit takes "" and is blocked
-// TooLong, and with renaming off the moving files among those ending on
-// one path are blocked Clash with their own Work. A blocked file meets no
+// TooLong, and the moving files among those ending on one path are
+// blocked Clash with their own Work. A blocked file meets no
 // other: a file taking its path joins its group, which waits for it.
 func names(w world, fills map[CellKey]Fill) (out map[ID]name, blocked map[ID]Blocked, err error) {
 	if out, err = labels(w, fills); err != nil {
@@ -84,10 +84,9 @@ func names(w world, fills map[CellKey]Fill) (out map[ID]name, blocked map[ID]Blo
 }
 
 // clashes finds the live files of w that end on one path without case,
-// at least one of them moving there. In everyFile mode with renaming off
-// they are kept names that meet, and the moving ones are blocked Clash
-// with their own Work. Anywhere else it is a *refusal of a
-// fresh file that moves there, else ErrNameClash.
+// at least one of them moving there. In everyFile mode the moving ones
+// are blocked Clash with their own Work. Anywhere else it is a *refusal
+// of a fresh file that moves there, else ErrNameClash.
 func clashes(w world, nm map[ID]name, blocked map[ID]Blocked) error {
 	at := map[place][]File{}
 	for _, f := range w.files {
@@ -101,7 +100,7 @@ func clashes(w world, nm map[ID]name, blocked map[ID]Blocked) error {
 		if len(met) < 2 || len(moving) == 0 {
 			continue
 		}
-		if w.mode != everyFile || w.scheme.Renames() {
+		if w.mode != everyFile {
 			if i := slices.IndexFunc(moving, func(g File) bool { return w.fresh[g.ID] }); i >= 0 {
 				return &refusal{file: moving[i].ID, err: &NameTakenError{Path: nm[moving[i].ID].Path}}
 			}

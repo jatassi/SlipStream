@@ -23,11 +23,12 @@ import (
 )
 
 // roster is the Nodes as a test sets them: in step or not, written off or
-// not, serving Downloading or not, with a change closing changed.
+// not, serving Downloading or draining it, with a change closing changed.
 type roster struct {
 	mu         sync.Mutex
 	away       map[role.NodeID]bool
 	writtenOff map[role.NodeID]bool
+	draining   map[role.NodeID]bool
 	serving    []role.NodeID
 	changed    chan struct{}
 }
@@ -42,7 +43,12 @@ func (r *roster) Serving(name role.Name) []role.NodeID {
 }
 
 func (r *roster) Holds(name role.Name, node role.NodeID) bool {
-	return slices.Contains(r.Serving(name), node)
+	if !slices.Contains(r.Serving(name), node) {
+		return false
+	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return !r.draining[node]
 }
 
 func (r *roster) InStep(node role.NodeID) bool {

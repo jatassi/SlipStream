@@ -21,6 +21,7 @@ const changesPage = 50
 // change before names, the newest for a zero before.
 func (s service) Changes(ctx context.Context, id link.ServerID, before link.ChangeID) (Changes, error) {
 	var rows []db.MediaserversChange
+	var unsent db.CountUnsentRow
 	var words map[roots.ID]string
 	err := s.m.cfg.Library.Read(ctx, func(ctx context.Context, r storage.Reader[storage.Library]) error {
 		q := db.New(r)
@@ -29,6 +30,9 @@ func (s service) Changes(ctx context.Context, id link.ServerID, before link.Chan
 		}
 		var err error
 		if words, err = s.m.cfg.RootWords(ctx, r); err != nil {
+			return err
+		}
+		if unsent, err = q.CountUnsent(ctx, id); err != nil {
 			return err
 		}
 		if before.IsZero() {
@@ -44,7 +48,7 @@ func (s service) Changes(ctx context.Context, id link.ServerID, before link.Chan
 	if err != nil {
 		return Changes{}, err
 	}
-	out := Changes{Changes: []ChangeView{}}
+	out := Changes{Changes: []ChangeView{}, Waiting: int(unsent.Waiting), Failing: int(unsent.Failing)}
 	if len(rows) > changesPage {
 		rows = rows[:changesPage]
 		out.Next = rows[changesPage-1].ID.String()
@@ -74,6 +78,9 @@ func changeView(c queue.Change, root string) ChangeView {
 	if !c.Sent.IsZero() {
 		sent := c.Sent
 		v.SentAt = &sent
+	}
+	if c.Problem != nil {
+		v.Problem = &ChangeProblem{Reason: string(c.Problem.Reason), Detail: c.Problem.Detail}
 	}
 	return v
 }
