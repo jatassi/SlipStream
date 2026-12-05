@@ -2222,6 +2222,9 @@ export const DownloadclientsClientCard = zod.object({
   downloads: DownloadclientsDownloadsVolume.exactOptional().describe(
     "The downloads folder's volume as last sampled, absent until the first sample",
   ),
+  draining: zod
+    .boolean()
+    .describe("The Node is draining Downloading: its Torrents finish, and it takes no new Grabs"),
   externals: zod
     .array(DownloadclientsExternalClient)
     .describe("The Node's external clients, by name"),
@@ -5669,7 +5672,6 @@ export const GrabsFailure = zod.object({
     "goal_met",
     "no_video_file",
     "probe_failed",
-    "fills_nothing",
     "name_taken",
     "name_too_long",
     "transfer_failed",
@@ -5728,7 +5730,6 @@ export const GrabsFailureAt = zod.object({
     "goal_met",
     "no_video_file",
     "probe_failed",
-    "fills_nothing",
     "name_taken",
     "name_too_long",
     "transfer_failed",
@@ -15530,7 +15531,17 @@ export type RestoreSummaryNode = zod.input<typeof RestoreSummaryNode>;
 export type RestoreSummaryNodeOutput = zod.output<typeof RestoreSummaryNode>;
 
 export const RestoreSummary = zod.object({
+  address: zod
+    .string()
+    .describe(
+      "The host the Backup's SlipStream address names, where its passkeys work; empty while it set none",
+    ),
   controller: zod.string().describe("The name of the Controller the Backup is of"),
+  copiesOn: zod
+    .array(zod.string())
+    .describe(
+      "The names of the Nodes that hold the Backup's destinations. On a new machine the copies taken there after the Backup aren't listed",
+    ),
   newMachine: zod
     .boolean()
     .describe("The Backup is of another machine. Confirm that its Controller stays off"),

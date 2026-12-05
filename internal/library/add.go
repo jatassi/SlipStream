@@ -49,6 +49,7 @@ type Added struct {
 type remembered struct {
 	profile bool
 	roots   []roots.ID
+	add     bool
 }
 
 // Add puts the Work a names in the library, wanting from its Profile,
@@ -94,6 +95,9 @@ func (l *Library) Add(ctx context.Context, by identity.Admin, a Adding) (Added, 
 		l.cfg.Targets.Publish(ctx, nil)
 	}
 	l.cfg.Roots.Publish(ctx, moved.roots)
+	if moved.add {
+		l.cfg.Works.PublishContentTypesChanged(ctx, a.Type)
+	}
 	return Added{Tree: tree, Created: created}, nil
 }
 
@@ -161,5 +165,6 @@ func remember(ctx context.Context, tx *storage.Tx[storage.Library], a Adding) (r
 			return remembered{}, err
 		}
 	}
-	return moved, works.RememberIn(ctx, tx, a.Type, works.Remembering{Preset: a.Preset, Asides: a.IncludeAsides, LevelFolders: a.LevelFolders, Search: a.Search})
+	moved.add, err = works.RememberIn(ctx, tx, a.Type, works.Remembering{Preset: a.Preset, Asides: a.IncludeAsides, LevelFolders: a.LevelFolders, Search: a.Search})
+	return moved, err
 }

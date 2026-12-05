@@ -2521,6 +2521,10 @@
             "$ref": "#/components/schemas/DownloadclientsDownloadsVolume",
             "description": "The downloads folder's volume as last sampled, absent until the first sample"
           },
+          "draining": {
+            "description": "The Node is draining Downloading: its Torrents finish, and it takes no new Grabs",
+            "type": "boolean"
+          },
           "externals": {
             "description": "The Node's external clients, by name",
             "items": {
@@ -2574,6 +2578,7 @@
           "grabsTo",
           "externals",
           "inStep",
+          "draining",
           "limits",
           "totals",
           "torrents",
@@ -8884,7 +8889,6 @@
               "goal_met",
               "no_video_file",
               "probe_failed",
-              "fills_nothing",
               "name_taken",
               "name_too_long",
               "transfer_failed",
@@ -8971,7 +8975,6 @@
               "goal_met",
               "no_video_file",
               "probe_failed",
-              "fills_nothing",
               "name_taken",
               "name_too_long",
               "transfer_failed",
@@ -29567,9 +29570,20 @@
       "RestoreSummary": {
         "additionalProperties": false,
         "properties": {
+          "address": {
+            "description": "The host the Backup's SlipStream address names, where its passkeys work; empty while it set none",
+            "type": "string"
+          },
           "controller": {
             "description": "The name of the Controller the Backup is of",
             "type": "string"
+          },
+          "copiesOn": {
+            "description": "The names of the Nodes that hold the Backup's destinations. On a new machine the copies taken there after the Backup aren't listed",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
           },
           "newMachine": {
             "description": "The Backup is of another machine. Confirm that its Controller stays off",
@@ -29599,7 +29613,9 @@
           "version",
           "controller",
           "nodes",
-          "newMachine"
+          "newMachine",
+          "address",
+          "copiesOn"
         ],
         "type": "object"
       },

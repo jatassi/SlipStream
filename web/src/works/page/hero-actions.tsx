@@ -27,8 +27,11 @@ export type HeroActions = {
   readonly menu: readonly MenuEntry[];
 };
 
-/** The hero's actions with what its Search names in the toast. */
-export type HeroControls = HeroActions & { readonly searched: Searched };
+/** The hero's actions with what its Search names in the toast, and whether any cell is wanted for Search to look for. */
+export type HeroControls = HeroActions & {
+  readonly searched: Searched;
+  readonly searchable: boolean;
+};
 
 const monitoringEntry = (monitoring: HeroActions["monitoring"]): MenuEntry =>
   monitoring.kind === "switch"
@@ -52,7 +55,7 @@ function PhoneActions({
 }) {
   return (
     <div className="flex items-center gap-2">
-      <SearchAction workId={work.id} searched={actions.searched} />
+      {actions.searchable && <SearchAction workId={work.id} searched={actions.searched} />}
       <Menu
         label={`Actions for ${work.label}`}
         trigger={more}
@@ -82,7 +85,7 @@ export function Actions({ work, actions }: { work: WorksWorkView; actions: HeroC
   }
   return (
     <div className="flex flex-wrap items-center gap-3">
-      <SearchAction workId={work.id} searched={actions.searched} />
+      {actions.searchable && <SearchAction workId={work.id} searched={actions.searched} />}
       <ManualSearchButton workId={work.id} />
       {actions.editions(
         <Button>
