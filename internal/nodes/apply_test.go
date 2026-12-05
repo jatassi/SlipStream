@@ -141,7 +141,7 @@ func TestApplyAnswersOnceTheNodesInStepHoldTheirRoles(t *testing.T) {
 		c.hold(t, w)
 		synctest.Wait()
 		c.apply(t, nodes.Roles{box: role.Of(role.Searching)})
-		want, err := c.svc.Controls().NodeVersion(t.Context(), box)
+		want, err := c.svc.Controls().NodeVersion(t.Context(), c.lib, box)
 		if err != nil {
 			t.Fatal(err)
 		}

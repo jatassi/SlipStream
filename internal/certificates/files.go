@@ -1,7 +1,6 @@
 package certificates
 
 import (
-	"context"
 	"crypto"
 	"crypto/sha256"
 	"crypto/tls"
@@ -93,9 +92,10 @@ func checkPair(chainPEM, keyPEM []byte, certPath, keyPath, name string, now time
 	return pair{chain: chain, key: signer, leaf: leaf}, nil
 }
 
-// CheckFiles reads and checks the two files as saving them would.
-func (c *Certificates) CheckFiles(_ context.Context, certPath, keyPath, name string) (Leaf, error) {
-	p, _, err := readPair(certPath, keyPath, name, c.now())
+// CheckFiles reads and checks the two files at now as saving them would.
+// It reads no library, so a handover's target checks them with it too.
+func CheckFiles(certPath, keyPath, name string, now time.Time) (Leaf, error) {
+	p, _, err := readPair(certPath, keyPath, name, now)
 	if err != nil {
 		return Leaf{}, err
 	}

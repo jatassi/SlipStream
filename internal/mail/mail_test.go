@@ -5,6 +5,8 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"net"
+	"net/netip"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -136,6 +138,36 @@ func TestAServerWithNoHostIsNotSetUp(t *testing.T) {
 	got, err := mail.SMTP{Timings: mail.DefaultTimings()}.Send(t.Context(), mail.Message{To: grace})
 	if err != nil || got != (mail.Outcome{Kind: mail.NotSetUp}) {
 		t.Fatalf("Send = %+v, %v", got, err)
+	}
+}
+
+// TestReachDialsAsSendWould: a server that takes the connection is reached
+// over plaintext, and isn't over implicit TLS when no handshake finishes.
+func TestReachDialsAsSendWould(t *testing.T) {
+	l, err := (&net.ListenConfig{}).Listen(t.Context(), "tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = l.Close() })
+	go func() {
+		for {
+			c, err := l.Accept()
+			if err != nil {
+				return
+			}
+			_ = c.Close()
+		}
+	}()
+	addr := netip.MustParseAddrPort(l.Addr().String())
+	reach := func(security mail.Security) error {
+		s := mail.Server{Host: addr.Addr().String(), Port: addr.Port(), Security: security}
+		return mail.SMTP{Server: s, Timings: mail.DefaultTimings()}.Reach(t.Context())
+	}
+	if err := reach(mail.StartTLS); err != nil {
+		t.Fatalf("Reach over plaintext: %v", err)
+	}
+	if err := reach(mail.TLS); err == nil {
+		t.Fatal("reached over implicit TLS with no handshake")
 	}
 }
 

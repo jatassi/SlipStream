@@ -81,17 +81,19 @@ type World struct {
 	// changes a record to publish.
 	Hub *live.Hub
 
-	mu      sync.Mutex
-	sites   map[role.NodeID]Site
-	away    map[role.NodeID]bool
-	removed map[role.NodeID]bool
-	serving []role.NodeID
-	relays  []role.NodeID
-	plex    []PlexCall
-	custom  []string
-	calls   []Call
-	wake    chan struct{}
-	fetch   func(ctx context.Context, path string, a api.Arrival) string
+	mu    sync.Mutex
+	sites map[role.NodeID]Site
+	// summaries is each Node's last network facts, as Summarized sent them.
+	summaries map[role.NodeID]*netv1.Facts
+	away      map[role.NodeID]bool
+	removed   map[role.NodeID]bool
+	serving   []role.NodeID
+	relays    []role.NodeID
+	plex      []PlexCall
+	custom    []string
+	calls     []Call
+	wake      chan struct{}
+	fetch     func(ctx context.Context, path string, a api.Arrival) string
 	// live is each relay's listeners and sessions, cert the certificate's
 	// name and state, and published plex.tv's listing of each Plex.
 	live      map[role.NodeID]reachability.RelayLive
@@ -127,6 +129,7 @@ func New(t *testing.T, b *judgetest.B, cfg Config) *World {
 		Rules:       f.Rules,
 		Hub:         live.NewHub(events),
 		sites:       map[role.NodeID]Site{},
+		summaries:   map[role.NodeID]*netv1.Facts{},
 		away:        map[role.NodeID]bool{},
 		removed:     map[role.NodeID]bool{},
 		wake:        make(chan struct{}),
@@ -170,6 +173,7 @@ func New(t *testing.T, b *judgetest.B, cfg Config) *World {
 		Network: func(id role.NodeID) networkv1connect.NodeNetworkServiceHandler {
 			return node{w, id}
 		},
+		Facts:        w.summary,
 		MediaServers: servers{w},
 		Rules:        w.Rules,
 		LinkSource:   func(_ string, remote netip.AddrPort) netip.Addr { return remote.Addr() },
@@ -310,6 +314,22 @@ func (w *World) plexURLs(ctx context.Context, server link.ServerID, want []strin
 		return reachability.PlexApplied{}, err
 	}
 	return reachability.PlexApplied{Manual: want}, nil
+}
+
+// Summarized is a network facts arrival from id whose summary has
+// revision, empty for a Node told not to watch.
+func (w *World) Summarized(id role.NodeID, revision string) {
+	w.mu.Lock()
+	w.summaries[id] = &netv1.Facts{Watched: revision != "", Revision: []byte(revision)}
+	w.mu.Unlock()
+	w.Reach.Noted(id, string(role.Network))
+}
+
+func (w *World) summary(id role.NodeID) (*netv1.Facts, bool) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	f, ok := w.summaries[id]
+	return f, ok
 }
 
 // Site changes how node answers from now on.

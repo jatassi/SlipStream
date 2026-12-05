@@ -58,8 +58,11 @@ type Config struct {
 	// wired at the composition root.
 	NameReady func(ctx context.Context, name string) (NameCheck, error)
 	// Shown: the UI and portal go through the Relay Node.
-	Shown   func(ctx context.Context, rd storage.Reader[storage.Library]) (bool, error)
-	Tasks   Tasks
+	Shown func(ctx context.Context, rd storage.Reader[storage.Library]) (bool, error)
+	Tasks Tasks
+	// Moved wakes when the route to the Relay Node may have changed: its
+	// standing, its listeners or its lookup of the name.
+	Moved   func(ctx context.Context) <-chan struct{}
 	Changed live.AdminPublisher[Changed]
 	Log     *slog.Logger
 	Now     func() time.Time
@@ -196,9 +199,46 @@ func (c *Certificates) View(ctx context.Context) (View, error) {
 	return v, nil
 }
 
+// Run starts the order each time Moved wakes and the certificate waits
+// only for its name, which now reaches the Relay Node, so a run skipped at
+// the name gate isn't the last until the cadence.
+func (c *Certificates) Run(ctx context.Context) error {
+	moved := c.cfg.Moved(ctx)
+	for {
+		select {
+		case <-ctx.Done():
+			return nil
+		case <-moved:
+		}
+		if err := c.orderIfNamed(ctx); err != nil && ctx.Err() == nil {
+			c.cfg.Log.WarnContext(ctx, "read whether the name reaches the Relay Node", "err", err)
+		}
+	}
+}
+
+func (c *Certificates) orderIfNamed(ctx context.Context) error {
+	rec, err := c.load(ctx)
+	if err != nil {
+		return err
+	}
+	s, err := c.settings(ctx)
+	if err != nil || StageOf(rec, s, NameCheck{}, c.running.Load(), c.now()) != WaitingForName {
+		return err
+	}
+	name, err := c.cfg.NameReady(ctx, s.Name)
+	if err != nil {
+		return err
+	}
+	if StageOf(rec, s, name, c.running.Load(), c.now()) == Ordering {
+		c.orderNow(ctx)
+	}
+	return nil
+}
+
 // orderNow starts the task that a read found ready to order. The name gate
 // reads the relay's lookup live, so no event says it passed: the run that
-// waited on it is skipped, and the next starts here or at the cadence.
+// waited on it is skipped, and the next starts here, when a read or a wake
+// of Run finds it passed, or at the cadence.
 func (c *Certificates) orderNow(ctx context.Context) {
 	_, err := c.cfg.Tasks.Start(ctx, tasks.Start{Task: TaskID, Trigger: tasks.ByEvent})
 	if _, running := errors.AsType[*tasks.ErrRunning](err); err != nil && !running && !errors.Is(err, tasks.ErrUnknownTask) {

@@ -161,9 +161,9 @@ type Config struct {
 	// Following pushes the Nodes still to connect through redirector, once
 	// a Write changed its list. It must not block.
 	Following func(redirector ID, remaining []ID)
-	// AddressAt is the Address and the Node its DNS names. Nil is no
-	// Address.
-	AddressAt func(ctx context.Context) (address string, node ID, ok bool, err error)
+	// AddressAt is the Address and the Node its DNS names, read in r. Nil
+	// is no Address.
+	AddressAt func(ctx context.Context, r storage.Reader[storage.Library]) (address string, node ID, ok bool, err error)
 	// Clock is this machine's clock's time zone, which an empty Time zone
 	// uses.
 	Clock *time.Location
@@ -598,7 +598,7 @@ func (s *Service) AwaitDelivery(ctx context.Context, node ID) error {
 		if !s.receives(node) {
 			return nil
 		}
-		want, err := s.controls.NodeVersion(ctx, node)
+		want, err := s.controls.NodeVersion(ctx, s.cfg.Library, node)
 		if err != nil {
 			return err
 		}
@@ -833,55 +833,64 @@ func (s *Service) Names(ctx context.Context) (map[ID]Named, error) {
 	return out, nil
 }
 
-// List is every Node, in id order.
+// List is every Node, in id order, read in one snapshot.
 func (s *Service) List(ctx context.Context) ([]Node, error) {
-	q := db.New(s.cfg.Library)
-	rows, err := q.ListNodes(ctx)
-	if err != nil {
-		return nil, err
-	}
-	addrs, err := q.ListAddresses(ctx)
-	if err != nil {
-		return nil, err
-	}
-	byNode := map[ID][]string{}
-	for _, a := range addrs {
-		byNode[a.NodeID] = append(byNode[a.NodeID], a.Address)
-	}
-	nodes := make([]Node, 0, len(rows))
-	for _, row := range rows {
-		addrs, err := addressRecord(row.ID, byNode[row.ID])
+	var nodes []Node
+	err := s.cfg.Library.Read(ctx, func(ctx context.Context, r storage.Reader[file]) error {
+		q := db.New(r)
+		rows, err := q.ListNodes(ctx)
 		if err != nil {
-			return nil, err
+			return err
 		}
-		n, err := s.view(ctx, row, addrs)
+		addrs, err := q.ListAddresses(ctx)
 		if err != nil {
-			return nil, err
+			return err
 		}
-		nodes = append(nodes, n)
-	}
-	return nodes, nil
+		byNode := map[ID][]string{}
+		for _, a := range addrs {
+			byNode[a.NodeID] = append(byNode[a.NodeID], a.Address)
+		}
+		nodes = make([]Node, 0, len(rows))
+		for _, row := range rows {
+			addrs, err := addressRecord(row.ID, byNode[row.ID])
+			if err != nil {
+				return err
+			}
+			n, err := s.view(ctx, r, row, addrs)
+			if err != nil {
+				return err
+			}
+			nodes = append(nodes, n)
+		}
+		return nil
+	})
+	return nodes, err
 }
 
-// Get is one Node, or ErrNotFound.
+// Get is one Node read in one snapshot, or ErrNotFound.
 func (s *Service) Get(ctx context.Context, id ID) (Node, error) {
-	q := db.New(s.cfg.Library)
-	row, err := q.GetNode(ctx, id)
-	if errors.Is(err, storage.ErrNoRows) {
-		return Node{}, ErrNotFound
-	}
-	if err != nil {
-		return Node{}, err
-	}
-	held, err := q.NodeAddresses(ctx, id)
-	if err != nil {
-		return Node{}, err
-	}
-	addrs, err := addressRecord(id, held)
-	if err != nil {
-		return Node{}, err
-	}
-	return s.view(ctx, row, addrs)
+	var n Node
+	err := s.cfg.Library.Read(ctx, func(ctx context.Context, r storage.Reader[file]) error {
+		q := db.New(r)
+		row, err := q.GetNode(ctx, id)
+		if errors.Is(err, storage.ErrNoRows) {
+			return ErrNotFound
+		}
+		if err != nil {
+			return err
+		}
+		held, err := q.NodeAddresses(ctx, id)
+		if err != nil {
+			return err
+		}
+		addrs, err := addressRecord(id, held)
+		if err != nil {
+			return err
+		}
+		n, err = s.view(ctx, r, row, addrs)
+		return err
+	})
+	return n, err
 }
 
 // addressRecord reads a Node's nodes_address rows through the peer
@@ -905,16 +914,16 @@ func addressRecord(node ID, rows []string) (link.Addresses, error) {
 	return addrs, nil
 }
 
-func (s *Service) view(ctx context.Context, row db.NodesNode, addrs link.Addresses) (Node, error) {
+func (s *Service) view(ctx context.Context, r storage.Reader[file], row db.NodesNode, addrs link.Addresses) (Node, error) {
 	key, err := link.KeyFromBytes(row.PublicKey)
 	if err != nil {
 		return Node{}, fmt.Errorf("node %s: %w", row.ID, err)
 	}
-	held, _, err := s.work(ctx, s.cfg.Library, row.ID)
+	held, _, err := s.work(ctx, r, row.ID)
 	if err != nil {
 		return Node{}, err
 	}
-	version, err := s.controls.NodeVersion(ctx, row.ID)
+	version, err := s.controls.NodeVersion(ctx, r, row.ID)
 	if err != nil {
 		return Node{}, err
 	}
@@ -943,7 +952,7 @@ func (s *Service) view(ctx context.Context, row db.NodesNode, addrs link.Address
 	if up, ok := s.cfg.Link.State(key).(link.Live); ok {
 		n.Build = &up.Peer
 	}
-	if n.Dial, err = s.dialOf(ctx, row, key); err != nil {
+	if n.Dial, err = s.dialOf(ctx, r, row, key); err != nil {
 		return Node{}, err
 	}
 	return n, nil

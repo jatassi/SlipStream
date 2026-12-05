@@ -34,6 +34,15 @@ message CheckRequest {
   int64 probe_offset = 1;
   // set when the certificate source is own files
   CertificatePaths certificate = 2;
+  // set when mail is set up
+  MailServer mail = 3;
+}
+
+message MailServer {
+  string host = 1;
+  uint32 port = 2;
+  // none, starttls or tls
+  string security = 3;
 }
 
 message CertificatePaths {
