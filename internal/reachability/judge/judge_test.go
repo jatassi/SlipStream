@@ -409,3 +409,23 @@ func TestAcceptEcho(t *testing.T) {
 		}
 	}
 }
+
+// Open router ports automatically maps Plex's port until Plex maps it
+// itself, and then leaves the router to Plex.
+func TestPlexMappingItsOwnPortDropsTheForward(t *testing.T) {
+	plex := judge.PortForward{External: 32400, Internal: 32400}
+	for _, c := range []struct {
+		name string
+		b    *jt.B
+		want *judge.PortForward
+	}{
+		{"Plex maps nothing", jt.Mappable(), &plex},
+		{"Plex's own mapping is pending", jt.Mappable().PlexMapping("mapped", true), &plex},
+		{"Plex mapped its own port", jt.Mappable().PlexMapping("mapped", false), nil},
+	} {
+		got := judge.Judge(c.b.Facts()).Forward
+		if (got == nil) != (c.want == nil) || got != nil && *got != *c.want {
+			t.Errorf("%s: forward %v, want %v", c.name, got, c.want)
+		}
+	}
+}

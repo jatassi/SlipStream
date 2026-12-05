@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=../scenario.schema.json
 description: >-
-  S52 (Relay Node). The Controller atlas sits behind carrier-grade NAT, as
-  in remote-cgnat, and runs Plex with Remote Access on. relay-fra, a VPS
+  S52 (Relay Node). The Controller atlas sits behind carrier-grade NAT
+  whose router answers UPnP, as in remote-cgnat, and runs Plex with Remote Access on. relay-fra, a VPS
   at 198.51.100.8 with the IPv6 prefix 2001:db8:8::/64, joins holding
   Relaying, and slipstream.relay.localhost and plex.relay.localhost name
   it. The Workers nas and seedbox sit behind NATs of their own and their
@@ -41,7 +41,7 @@ nodes:
     roles: [storage]
 network:
   sites:
-    - {name: home, wan: cgnat, address: 203.0.113.50, gateway: 100.64.12.7}
+    - {name: home, wan: cgnat, address: 203.0.113.50, gateway: 100.64.12.7, mapping: [upnp]}
     - {name: vps, wan: none, address: 198.51.100.8, prefix6: "2001:db8:8::/64", firewall6: open}
     - {name: seed, wan: cgnat, address: 203.0.113.60, gateway: 100.64.20.9}
     - {name: nas-home, wan: cgnat, address: 203.0.113.70, gateway: 100.64.30.4}

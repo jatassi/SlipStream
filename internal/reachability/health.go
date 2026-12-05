@@ -11,6 +11,7 @@ import (
 	"github.com/jatassi/slipstream/internal/reachability/judge"
 	"github.com/jatassi/slipstream/internal/role"
 	"github.com/jatassi/slipstream/internal/storage"
+	"github.com/jatassi/slipstream/internal/when"
 )
 
 var HealthAbout = health.About{
@@ -58,7 +59,7 @@ func (r *Reachability) healthAnswer(ctx context.Context) (health.Answer, error) 
 			due := res.failingAt.Add(s.warnAfter)
 			switch {
 			case !r.cfg.Roster.InStep(res.origin):
-				says.Text = words.Skipped(res.origin, res.judgedAt.In(r.cfg.Zone()).Format("15:04"))
+				says.Text = words.Skipped(res.origin, res.judgedAt)
 				a.Unsure = append(a.Unsure, health.Unsure{Key: key, Says: says})
 			case !relay.IsZero() && !r.cfg.Roster.InStep(relay):
 				says.Text = words.RelayAway(relay)
@@ -93,5 +94,5 @@ func (r *Reachability) subjectsIn(ctx context.Context, rd storage.Reader[storage
 
 // words names Nodes by the roster's names.
 func (r *Reachability) words(named map[role.NodeID]nodes.Named) Words {
-	return Words{Node: func(id role.NodeID) string { return named[id].Name }}
+	return Words{Node: func(id role.NodeID) string { return named[id].Name }, When: when.Reader{Now: r.now(), Zone: r.cfg.Zone()}}
 }

@@ -13,6 +13,8 @@ import (
 	"github.com/jatassi/slipstream/internal/notifying"
 	"github.com/jatassi/slipstream/internal/role"
 	"github.com/jatassi/slipstream/internal/works"
+
+	"github.com/jatassi/slipstream/internal/when"
 )
 
 // maxResponse is how much of a refusing response a given-up message keeps.
@@ -118,9 +120,9 @@ func (s *Service) linked(ctx context.Context, c Connection, e event, sender stri
 	if err != nil {
 		return entry.Message{}, nil, err
 	}
-	words := entry.Context{Now: time.Now(), Zone: s.cfg.Zone(), Sender: sender}
+	words := entry.Context{Reader: when.Reader{Now: time.Now(), Zone: s.cfg.Zone()}, Sender: sender}
 	if c.Owner != nil {
-		words.Reader = &entry.Reader{Account: *c.Owner}
+		words.Member = &entry.Reader{Account: *c.Owner}
 	}
 	var reader *providers.Reader
 	if c.Builtin() {
@@ -132,7 +134,7 @@ func (s *Service) linked(ctx context.Context, c Connection, e event, sender stri
 		if !address.IsZero() {
 			reader.Settings = address.String() + "/portal/account#notifications"
 		}
-		words.Reader.OpenIn = s.openIn(ctx, *c.Owner, e.Work)
+		words.Member.OpenIn = s.openIn(ctx, *c.Owner, e.Work)
 	}
 	msg, err := s.worded(e, words)
 	if err != nil || msg.Link.Path == "" {

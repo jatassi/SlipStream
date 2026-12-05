@@ -18,7 +18,7 @@ type Hearing struct {
 // Member is the half of a row a Member hears: how and in which words.
 type Member[F Facts] struct {
 	Hearing
-	// Render is never given a nil Context.Reader.
+	// Render is never given a nil Context.Member.
 	Render func(f F, c Context) Message
 }
 

@@ -67,7 +67,7 @@ func TestAMemberHearsThroughItsHalfAndItsSwitches(t *testing.T) {
 		{approved, reader, "for a Member"},
 		{made, reader, "for the Admins"},
 	} {
-		m, err := r.row.RenderStored([]byte("{}"), entry.Context{Reader: r.reader})
+		m, err := r.row.RenderStored([]byte("{}"), entry.Context{Member: r.reader})
 		if err != nil || m.Title != r.want {
 			t.Errorf("%s with reader %v renders %q, %v; want %q", r.row.Declared().Kind, r.reader, m.Title, err, r.want)
 		}
