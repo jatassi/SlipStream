@@ -85,7 +85,7 @@ func (s *Service) test(ctx context.Context, c Connection, secrets providers.Valu
 		res.Node = s.names(node)
 	}
 	if !res.Passed {
-		res.Reason = s.wording(now, 0).of(c, s.provider(c.Provider), v.Reason)
+		res.Reason = s.wording(now).of(c, s.provider(c.Provider), v.Reason)
 		res.Field = v.Reason.Field
 	}
 	return res, nil

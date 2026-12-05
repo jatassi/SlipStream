@@ -55,7 +55,7 @@ func (s *Service) answer(ctx context.Context) (health.Answer, error) {
 			}
 		}
 	}
-	w := s.wording(now, 0)
+	w := s.wording(now)
 	for _, v := range admins.views {
 		st := v.Status
 		if st.Level == health.None {
@@ -154,7 +154,7 @@ func (s *Service) memberMailItem(views []View, w world, now time.Time, warn time
 	case failing != nil:
 		it.Level, it.Subject = health.Warn, "Emails to Members are failing"
 		it.Text = fmt.Sprintf("Emails to Members have failed since %s. %s %s",
-			s.clock(failing.Since), s.wording(now, 0).reason(s.provider(emailProvider), failing.Reason), waitingWords(waiting))
+			s.clock(failing.Since), s.wording(now).reason(s.provider(emailProvider), failing.Reason), waitingWords(waiting))
 	default:
 		return health.Item{}, false
 	}

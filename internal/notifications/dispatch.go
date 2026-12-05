@@ -400,7 +400,7 @@ func (p *passing) giveUp(ctx context.Context, busy inFlight) error {
 		if f, sending := busy[d.ConnectionID]; sending && f.event == d.EventID {
 			continue
 		}
-		if err := p.giveUpOne(ctx, d.EventID, d.ConnectionID, providers.Reason{Code: providers.TooOld}, nil); err != nil {
+		if err := p.giveUpOne(ctx, d.EventID, d.ConnectionID, providers.Reason{Code: providers.TooOld, After: p.giveUpAfter}, nil); err != nil {
 			return err
 		}
 		c := p.byID[d.ConnectionID]

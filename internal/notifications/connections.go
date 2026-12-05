@@ -169,8 +169,8 @@ func (s *Service) statuses(ctx context.Context, list rows) ([]View, error) {
 }
 
 // wording words reasons as of now.
-func (s *Service) wording(now time.Time, giveUp time.Duration) wording {
-	return wording{names: s.names, now: now, zone: s.cfg.Zone(), giveUp: giveUp}
+func (s *Service) wording(now time.Time) wording {
+	return wording{names: s.names, now: now, zone: s.cfg.Zone()}
 }
 
 // ErrNotFound is a connection id no connection has.

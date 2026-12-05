@@ -23,10 +23,9 @@ const (
 // a line paused long ago.
 type wording struct {
 	// names is a Node's name now, "a removed Node" once it is gone.
-	names  func(role.NodeID) string
-	now    time.Time
-	zone   *time.Location
-	giveUp time.Duration
+	names func(role.NodeID) string
+	now   time.Time
+	zone  *time.Location
 }
 
 // memberWords are a Member's own sentences for what only an Admin or the
@@ -100,7 +99,7 @@ func (w wording) reason(p providers.Provider, r providers.Reason) string {
 	case providers.MailData:
 		return "The mail server responded that it can't take this message."
 	case providers.TooOld:
-		return "It waited longer than " + setting.Words(w.giveUp) + "."
+		return "It waited longer than " + setting.Words(r.After) + "."
 	case providers.PrivateAddress:
 		return r.Host + " is on a private network, and SlipStream sends Member messages only to public addresses. An Admin can let Member connections send to your local network."
 	case nodeRemoved:
