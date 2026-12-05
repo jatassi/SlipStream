@@ -6,10 +6,11 @@ import { Button } from "../../ui/button";
 import { Callout } from "../../ui/callout";
 import { Sheet, SheetCloseButton } from "../../ui/sheet";
 import { Switch } from "../../ui/switch";
+import { releaseVerb } from "../../works/monitoring/labels";
 import { type Answer, AnswerLine, toastAnswer } from "../answer";
 import { closedWords, typeOf, useMemberContext } from "../context";
-import { LimitLine } from "../limit-line";
 // oxlint-disable-next-line import/max-dependencies -- the sheet lays out the limit, the callout, the picks, the note and the answer
+import { LimitLine } from "../limit-line";
 import { useAsk } from "../work/ask";
 import { NoteField, useNoteForm } from "../work/note-dialog";
 import { type SheetFacts, pickShape, sheetFacts } from "./facts";
@@ -97,7 +98,7 @@ function Picking({
       <Levels levels={facts.levels} type={type} dispatch={dispatch} />
       {work.grows && (
         <Switch
-          label={`New ${type.item.many.toLowerCase()} as they air`}
+          label={`New ${type.item.many.toLowerCase()} as they ${releaseVerb(type)}`}
           checked={picks.future}
           onCheckedChange={(future) => {
             dispatch({ future });

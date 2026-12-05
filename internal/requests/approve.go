@@ -3,7 +3,9 @@ package requests
 import (
 	"context"
 	"errors"
+	"slices"
 
+	"github.com/jatassi/slipstream/internal/files"
 	"github.com/jatassi/slipstream/internal/history/entry"
 	"github.com/jatassi/slipstream/internal/identity"
 	"github.com/jatassi/slipstream/internal/library"
@@ -48,7 +50,8 @@ var (
 	ErrEmptyTrim = errors.New("an approval keeps at least one of the Request's picks")
 )
 
-// ApproveResult is an approved Request and what its approval monitored.
+// ApproveResult is an approved Request, its Work, and the released Items
+// its approval monitored, which Manual search can look for.
 type ApproveResult struct {
 	Request Row
 	Work    works.WorkID
@@ -82,7 +85,17 @@ func (s *Requests) Approve(ctx context.Context, by identity.Admin, id ID, c Choi
 	if err := s.settleNow(ctx, touch{requests: []ID{id}, works: []works.WorkID{ap.Work.ID}}); err != nil {
 		return ApproveResult{}, err
 	}
-	return ApproveResult{Request: *s.snap().rows[id], Work: ap.Work.ID, Items: ap.Items}, nil
+	var ready map[works.WorkID]files.WorkReadiness
+	err = s.cfg.Library.Read(ctx, func(ctx context.Context, r storage.Reader[storage.Library]) error {
+		var err error
+		ready, err = s.cfg.Files.Readiness(ctx, r, works.Only([]works.WorkID{ap.Work.ID}))
+		return err
+	})
+	if err != nil {
+		return ApproveResult{}, err
+	}
+	released := slices.DeleteFunc(ap.Items, func(it works.ItemID) bool { return !ready[ap.Work.ID].Items[it].Released })
+	return ApproveResult{Request: *s.snap().rows[id], Work: ap.Work.ID, Items: released}, nil
 }
 
 // approveOneIn is one Request's approval by an Admin in tx. It re-reads

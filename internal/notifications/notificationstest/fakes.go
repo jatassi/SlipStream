@@ -223,6 +223,8 @@ type Received struct {
 	Tone   entry.Tone
 	Poster string
 	Header http.Header
+	// Body is the request's body, or the script's event file.
+	Body []byte
 	// Stop is how long a script may run.
 	Stop time.Duration
 }
@@ -269,7 +271,7 @@ var errSilent = errors.New("notificationstest: the Node didn't respond")
 func (c *Courier) take(ctx context.Context, rec Received, raw []byte) (Reply, error) {
 	var b body
 	_ = json.Unmarshal(raw, &b)
-	rec.At, rec.Kind, rec.Title, rec.Lines, rec.Link, rec.Tone, rec.Poster = time.Now(), b.Kind, b.Title, b.Lines, b.Link, b.Tone, b.Poster
+	rec.At, rec.Kind, rec.Title, rec.Lines, rec.Link, rec.Tone, rec.Poster, rec.Body = time.Now(), b.Kind, b.Title, b.Lines, b.Link, b.Tone, b.Poster, raw
 	c.mu.Lock()
 	r := Reply{Status: http.StatusOK}
 	if q := c.replies[rec.Target]; len(q) > 0 {

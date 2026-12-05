@@ -64,23 +64,6 @@ function wireOf(field: Field, value: string | boolean): unknown {
   return field.kind === "list" ? lines(value) : value.trim();
 }
 
-const headerOf = (line: string) => {
-  const at = line.indexOf(":");
-  return at === -1
-    ? { name: line, value: "" }
-    : { name: line.slice(0, at).trim(), value: line.slice(at + 1).trim() };
-};
-
-/** A typed secret as the API takes it. A list or headers secret travels as its JSON. */
-function secretWire(field: Field, value: string): string {
-  if (field.kind === "list") {
-    return JSON.stringify(lines(value));
-  }
-  return field.kind === "headers"
-    ? JSON.stringify(lines(value).map((line) => headerOf(line)))
-    : value;
-}
-
 export const takesNode = (provider: Provider) =>
   provider.fields.some((field) => field.kind === "node");
 
@@ -128,7 +111,7 @@ export function valuesOf(
 export function draftOf(values: ConnectionValues, provider: Provider): Draft {
   const typed = secretsOf(provider).flatMap((field): [string, string][] => {
     const value = values.secrets[field.key];
-    return typeof value === "string" && value !== "" ? [[field.key, secretWire(field, value)]] : [];
+    return typeof value === "string" && value !== "" ? [[field.key, value]] : [];
   });
   const settings = settingsOf(provider).flatMap((field): [string, unknown][] => {
     const value = wireOf(field, values.settings[field.key] ?? "");
@@ -159,7 +142,7 @@ export function editOf(saved: SavedConnection, values: ConnectionValues, provide
     if (value === null) {
       return [[field.key, null]];
     }
-    return value === undefined || value === "" ? [] : [[field.key, secretWire(field, value)]];
+    return value === undefined || value === "" ? [] : [[field.key, value]];
   });
   return {
     ...(name !== saved.name && { name }),

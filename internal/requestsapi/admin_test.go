@@ -351,6 +351,28 @@ func TestApproveDenyDeleteAndByHandOverEachDecision(t *testing.T) {
 	})
 }
 
+// Approving to search by hand answers only the released Items for Manual
+// search, though it monitors an episode that airs in 2099 too.
+func TestApproveToSearchByHandAnswersOnlyReleasedItems(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		w := requeststest.New(t, quiet, func(s *scenario.Scenario) {
+			scenario.AddEpisode(s.TVDB, 9100202, scenario.TVDBEpisode{ID: 9220206, Number: 6, Name: "Meridian", Aired: "2099-01-01"})
+		})
+		ada := w.Admin(t, "Ada Okafor")
+		_, many := typeIDs(t, w, ada)
+		const brass = "9100202"
+		r := w.Record(t, many, brass)
+		ids := w.Seed(t, requeststest.Asked{By: w.Member(t, "Lin Park", nil), ContentType: many, Key: brass, Label: r.Label, Levels: r.Levels})
+		done := requeststest.Decode[struct {
+			ItemIDs []string `json:"itemIds"`
+		}](t, w.Call(t, ada, http.MethodPost, "/api/v1/requests/"+ids[0]+"/approve", map[string]any{"search": "by-hand"}), http.StatusOK)
+		w.Settled(t)
+		if h := heldOf(t, w, many, brass); len(h.monitored) != 3 || len(done.ItemIDs) != 2 {
+			t.Errorf("the approval monitors %v and answers %d Items for Manual search, want 3 monitored and the 2 released", h.monitored, len(done.ItemIDs))
+		}
+	})
+}
+
 // An approval keeps only the picks the Admin left, with a note on the
 // rest; one that keeps none, names a pick the Request lacks or chooses a
 // Profile for a Work already in the library is refused. The approval

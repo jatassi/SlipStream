@@ -25,14 +25,6 @@ function trailOf(
   );
 }
 
-/** The one status line, if any; a denial names the Admin when the Request says, its reason drawn under it. */
-const statusLine = (
-  line: string | null,
-  place: Place,
-  request: RequestsMemberRequest,
-): string | null =>
-  place.kind === "denied" ? `${request.deniedBy ?? "An Admin"} denied this Request.` : line;
-
 /**
  * A Request as a Member sees it, laid out as its Work's page: its hero, then
  * the steps it has walked, each level's stage and its facts at the reading
@@ -49,7 +41,7 @@ export function RequestPage({
   const type = typeOf(ctx, request.contentType);
   const place = placeOfRequest(request);
   const { trail } = viewOf(place, ctx);
-  const line = trail === null ? null : statusLine(trail.line, place, request);
+  const line = trail?.line ?? null;
   return (
     <div className="flex flex-col gap-6">
       <RequestHero request={request} place={place} line={line} reread={reread} />
