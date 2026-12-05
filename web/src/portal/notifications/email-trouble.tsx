@@ -16,7 +16,7 @@ export function EmailTrouble({ email }: { email: MyEmail }) {
   const [testing, setTesting] = useState(false);
   const line = statusLine(email, clock);
   const troubled = email.status.shown === "failing" || email.status.shown === "paused";
-  if (!troubled || line.level === "off") {
+  if (!troubled || line.level === "plain") {
     return null;
   }
   const test = async () => {

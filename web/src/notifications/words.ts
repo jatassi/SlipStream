@@ -70,39 +70,31 @@ export function sectionSentence(
   return [onWords(connections), ...troubles].join(" ");
 }
 
-export type StatusLevel = "ok" | "warn" | "fail" | "off";
+export type StatusLevel = "ok" | "warn" | "fail" | "plain";
 
 type Shown = Connection["status"]["shown"];
+type Line = { level: StatusLevel; text: string };
 
 const lines: {
-  readonly [S in Shown]: {
-    level: StatusLevel;
-    text: (status: Connection["status"], clock: Clock) => string;
-  };
+  readonly [S in Shown]: (status: Connection["status"], clock: Clock) => Line;
 } = {
-  off: { level: "off", text: () => "Off." },
-  ok: {
-    level: "ok",
-    text: ({ lastSent }, clock) =>
-      lastSent === null ? "Nothing sent yet." : `Sent ${whenWords(lastSent, "at", clock)}.`,
-  },
-  failing: {
+  off: () => ({ level: "plain", text: "Off." }),
+  ok: ({ lastSent }, clock) =>
+    lastSent === null
+      ? { level: "plain", text: "Nothing sent yet." }
+      : { level: "ok", text: `Sent ${whenWords(lastSent, "at", clock)}.` },
+  failing: ({ since, reason }, clock) => ({
     level: "warn",
-    text: ({ since, reason }, clock) =>
-      since === null ? reason : `Failing ${whenWords(since, "since", clock)}. ${reason}`,
-  },
-  waiting: { level: "warn", text: ({ reason }) => reason },
-  holding: { level: "warn", text: ({ reason }) => reason },
-  paused: { level: "fail", text: ({ reason }) => `Paused. ${reason}` },
+    text: since === null ? reason : `Failing ${whenWords(since, "since", clock)}. ${reason}`,
+  }),
+  waiting: ({ reason }) => ({ level: "warn", text: reason }),
+  holding: ({ reason }) => ({ level: "warn", text: reason }),
+  paused: ({ reason }) => ({ level: "fail", text: `Paused. ${reason}` }),
 };
 
 /** A connection's row line: when it last sent, or why it isn't sending and what to do. */
-export function statusLine(
-  connection: Pick<Connection, "status">,
-  clock: Clock,
-): { level: StatusLevel; text: string } {
-  const line = lines[connection.status.shown];
-  return { level: line.level, text: line.text(connection.status, clock) };
+export function statusLine(connection: Pick<Connection, "status">, clock: Clock): Line {
+  return lines[connection.status.shown](connection.status, clock);
 }
 
 /** How many messages weren't sent since the connection was last saved or tested, when any. */

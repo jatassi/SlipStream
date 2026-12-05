@@ -12,7 +12,7 @@ const rowLook =
 
 function StatusWords({ connection, clock }: { connection: SavedConnection; clock: Clock }) {
   const { level, text } = statusLine(connection, clock);
-  return level === "off" ? (
+  return level === "plain" ? (
     <p className="text-muted">{text}</p>
   ) : (
     <SignalLine tone={level}>{text}</SignalLine>
@@ -38,7 +38,9 @@ function ConnectionRow<S extends SavedConnection>({
         <h3 id={nameId} className="font-title text-text">
           {connection.name}
         </h3>
-        <p className="text-small text-muted">{provider.label}</p>
+        {connection.name !== provider.label && (
+          <p className="text-small text-muted">{provider.label}</p>
+        )}
       </div>
       <StatusWords connection={connection} clock={clock} />
       {note !== undefined && <p className="text-muted">{note}</p>}
