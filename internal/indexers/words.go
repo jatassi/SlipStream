@@ -21,7 +21,6 @@ var stopSaid = map[Cause]string{
 	searching.ChallengeUnsolved:    "%[1]s is behind a browser challenge, and %[3]s has no Challenge solver.",
 	searching.CookieExpired:        "%[1]s no longer accepts the browser cookie.",
 	searching.DefinitionUnloadable: "SlipStream can't load %[1]s's definition.",
-	searching.AccountRefused:       "%[1]s refused the API key and responded '%[2]s'.",
 	searching.RequestRejected:      "%[1]s refused a search and responded '%[2]s'.",
 	searching.CodeNeeded:           "%[1]s needs a two-factor code to sign in again.",
 	searching.PortRetired:          "SlipStream no longer supports %[1]s, because %[2]s.",
@@ -54,8 +53,8 @@ const (
 	cookieUserAgent variant = "cookie with User-Agent"
 )
 
-// credentials are the names a ported site's or a stateless catalog
-// sign-in's stops use, zero for any other Indexer.
+// credentials are the names an Indexer's stops use: a ported site's or a
+// stateless catalog sign-in's own, apiKey otherwise.
 type credentials struct {
 	key, signIn string
 	userAgent   bool
@@ -64,18 +63,22 @@ type credentials struct {
 func credentialsOf(idx Indexer) credentials {
 	switch s := idx.Source.(type) {
 	case Port:
-		return credentials{key: s.Entry.Key, signIn: s.Entry.SignInWords, userAgent: s.Entry.PastesUserAgent}
+		return credentials{key: cmp.Or(s.Entry.Key, apiKey), signIn: s.Entry.SignInWords, userAgent: s.Entry.PastesUserAgent}
 	case Definition:
-		return credentials{key: s.Key}
+		return credentials{key: cmp.Or(s.Key, apiKey)}
 	}
-	return credentials{}
+	return credentials{key: apiKey}
 }
+
+// apiKey is the key account_refused names for an Indexer whose sign-in
+// names none.
+const apiKey = "API key"
 
 func (c credentials) variant(cause Cause, text string) variant {
 	switch {
-	case cause == searching.AccountRefused && c.key != "" && text != "":
+	case cause == searching.AccountRefused && text != "":
 		return refusedKeyWith
-	case cause == searching.AccountRefused && c.key != "":
+	case cause == searching.AccountRefused:
 		return refusedKey
 	case cause == searching.CredentialsRejected && c.signIn != "" && text == "":
 		return rejectedSignIn
@@ -226,7 +229,6 @@ var stoppedWords = map[Cause]string{
 	searching.ChallengeUnsolved:    "Stopped because %[1]s is behind a browser challenge and %[3]s has no Challenge solver.",
 	searching.CookieExpired:        "Stopped because %[1]s no longer accepts the browser cookie.",
 	searching.DefinitionUnloadable: "Stopped because SlipStream can't load %[1]s's definition.",
-	searching.AccountRefused:       "Stopped because %[1]s refused the API key and responded '%[2]s'.",
 	searching.RequestRejected:      "Stopped because %[1]s refused a search and responded '%[2]s'.",
 	searching.CodeNeeded:           "Stopped because %[1]s needs a two-factor code to sign in again.",
 	searching.PortRetired:          "SlipStream no longer supports %[1]s, because %[2]s.",

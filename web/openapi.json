@@ -20036,7 +20036,7 @@
             "type": "boolean"
           },
           "until": {
-            "description": "When a provider that is rate limiting SlipStream, or whose daily request limit is used up, takes calls again",
+            "description": "When a provider that is rate limiting SlipStream, or whose daily request limit is used up, accepts requests again",
             "format": "date-time",
             "type": [
               "string",
@@ -32958,6 +32958,12 @@
       "SubtitlesLead": {
         "additionalProperties": false,
         "properties": {
+          "days": {
+            "description": "Days the missing subtitles take at the smallest daily download allowance a Subtitle Provider last reported, 0 when none reported one",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
           "interval": {
             "description": "Seconds between Subtitle search runs",
             "format": "int64",
@@ -32998,6 +33004,7 @@
           "kind",
           "uncovered",
           "missing",
+          "days",
           "interval",
           "scans"
         ],
@@ -33037,7 +33044,7 @@
             "type": "string"
           },
           "until": {
-            "description": "When a limited or capped provider takes calls again",
+            "description": "When a limited or capped provider accepts requests again",
             "format": "date-time",
             "type": [
               "string",
@@ -33355,7 +33362,7 @@
             ]
           },
           "until": {
-            "description": "When a provider that is out takes calls again",
+            "description": "When a provider that is out accepts requests again",
             "format": "date-time",
             "type": [
               "string",
@@ -62864,24 +62871,24 @@
             }
           },
           {
-            "description": "The unwanted file count the Admin confirmed from the preview: a save that would delete more is refused with impact_changed",
+            "description": "The unwanted file count the Admin confirmed from the preview. A save that would delete more is refused with impact_changed",
             "explode": false,
             "in": "query",
             "name": "confirm",
             "schema": {
-              "description": "The unwanted file count the Admin confirmed from the preview: a save that would delete more is refused with impact_changed",
+              "description": "The unwanted file count the Admin confirmed from the preview. A save that would delete more is refused with impact_changed",
               "format": "int64",
               "minimum": 0,
               "type": "integer"
             }
           },
           {
-            "description": "The made file count the Admin confirmed from the preview: a save that would make more is refused with impact_changed",
+            "description": "The made file count the Admin confirmed from the preview. A save that would make more is refused with impact_changed",
             "explode": false,
             "in": "query",
             "name": "confirmMade",
             "schema": {
-              "description": "The made file count the Admin confirmed from the preview: a save that would make more is refused with impact_changed",
+              "description": "The made file count the Admin confirmed from the preview. A save that would make more is refused with impact_changed",
               "format": "int64",
               "minimum": 0,
               "type": "integer"
@@ -63320,24 +63327,24 @@
             }
           },
           {
-            "description": "The unwanted file count the Admin confirmed from the preview: a save that would delete more is refused with impact_changed",
+            "description": "The unwanted file count the Admin confirmed from the preview. A save that would delete more is refused with impact_changed",
             "explode": false,
             "in": "query",
             "name": "confirm",
             "schema": {
-              "description": "The unwanted file count the Admin confirmed from the preview: a save that would delete more is refused with impact_changed",
+              "description": "The unwanted file count the Admin confirmed from the preview. A save that would delete more is refused with impact_changed",
               "format": "int64",
               "minimum": 0,
               "type": "integer"
             }
           },
           {
-            "description": "The made file count the Admin confirmed from the preview: a save that would make more is refused with impact_changed",
+            "description": "The made file count the Admin confirmed from the preview. A save that would make more is refused with impact_changed",
             "explode": false,
             "in": "query",
             "name": "confirmMade",
             "schema": {
-              "description": "The made file count the Admin confirmed from the preview: a save that would make more is refused with impact_changed",
+              "description": "The made file count the Admin confirmed from the preview. A save that would make more is refused with impact_changed",
               "format": "int64",
               "minimum": 0,
               "type": "integer"
@@ -63819,24 +63826,24 @@
             }
           },
           {
-            "description": "The unwanted file count the Admin confirmed from the preview: a save that would delete more is refused with impact_changed",
+            "description": "The unwanted file count the Admin confirmed from the preview. A save that would delete more is refused with impact_changed",
             "explode": false,
             "in": "query",
             "name": "confirm",
             "schema": {
-              "description": "The unwanted file count the Admin confirmed from the preview: a save that would delete more is refused with impact_changed",
+              "description": "The unwanted file count the Admin confirmed from the preview. A save that would delete more is refused with impact_changed",
               "format": "int64",
               "minimum": 0,
               "type": "integer"
             }
           },
           {
-            "description": "The made file count the Admin confirmed from the preview: a save that would make more is refused with impact_changed",
+            "description": "The made file count the Admin confirmed from the preview. A save that would make more is refused with impact_changed",
             "explode": false,
             "in": "query",
             "name": "confirmMade",
             "schema": {
-              "description": "The made file count the Admin confirmed from the preview: a save that would make more is refused with impact_changed",
+              "description": "The made file count the Admin confirmed from the preview. A save that would make more is refused with impact_changed",
               "format": "int64",
               "minimum": 0,
               "type": "integer"
@@ -64939,24 +64946,24 @@
             }
           },
           {
-            "description": "The unwanted file count the Admin confirmed from the preview: a save that would delete more is refused with impact_changed",
+            "description": "The unwanted file count the Admin confirmed from the preview. A save that would delete more is refused with impact_changed",
             "explode": false,
             "in": "query",
             "name": "confirm",
             "schema": {
-              "description": "The unwanted file count the Admin confirmed from the preview: a save that would delete more is refused with impact_changed",
+              "description": "The unwanted file count the Admin confirmed from the preview. A save that would delete more is refused with impact_changed",
               "format": "int64",
               "minimum": 0,
               "type": "integer"
             }
           },
           {
-            "description": "The made file count the Admin confirmed from the preview: a save that would make more is refused with impact_changed",
+            "description": "The made file count the Admin confirmed from the preview. A save that would make more is refused with impact_changed",
             "explode": false,
             "in": "query",
             "name": "confirmMade",
             "schema": {
-              "description": "The made file count the Admin confirmed from the preview: a save that would make more is refused with impact_changed",
+              "description": "The made file count the Admin confirmed from the preview. A save that would make more is refused with impact_changed",
               "format": "int64",
               "minimum": 0,
               "type": "integer"
@@ -109471,24 +109478,24 @@
             }
           },
           {
-            "description": "The unwanted file count the Admin confirmed from the preview: a save that would delete more is refused with impact_changed",
+            "description": "The unwanted file count the Admin confirmed from the preview. A save that would delete more is refused with impact_changed",
             "explode": false,
             "in": "query",
             "name": "confirm",
             "schema": {
-              "description": "The unwanted file count the Admin confirmed from the preview: a save that would delete more is refused with impact_changed",
+              "description": "The unwanted file count the Admin confirmed from the preview. A save that would delete more is refused with impact_changed",
               "format": "int64",
               "minimum": 0,
               "type": "integer"
             }
           },
           {
-            "description": "The made file count the Admin confirmed from the preview: a save that would make more is refused with impact_changed",
+            "description": "The made file count the Admin confirmed from the preview. A save that would make more is refused with impact_changed",
             "explode": false,
             "in": "query",
             "name": "confirmMade",
             "schema": {
-              "description": "The made file count the Admin confirmed from the preview: a save that would make more is refused with impact_changed",
+              "description": "The made file count the Admin confirmed from the preview. A save that would make more is refused with impact_changed",
               "format": "int64",
               "minimum": 0,
               "type": "integer"
@@ -109948,12 +109955,12 @@
             }
           },
           {
-            "description": "The deleted subtitle count the Admin confirmed from the preview: a save that would delete more is refused with impact_changed",
+            "description": "The deleted subtitle count the Admin confirmed from the preview. A save that would delete more is refused with impact_changed",
             "explode": false,
             "in": "query",
             "name": "confirmSubtitles",
             "schema": {
-              "description": "The deleted subtitle count the Admin confirmed from the preview: a save that would delete more is refused with impact_changed",
+              "description": "The deleted subtitle count the Admin confirmed from the preview. A save that would delete more is refused with impact_changed",
               "format": "int64",
               "minimum": 0,
               "type": "integer"
@@ -109985,24 +109992,24 @@
             }
           },
           {
-            "description": "The unwanted file count the Admin confirmed from the preview: a save that would delete more is refused with impact_changed",
+            "description": "The unwanted file count the Admin confirmed from the preview. A save that would delete more is refused with impact_changed",
             "explode": false,
             "in": "query",
             "name": "confirm",
             "schema": {
-              "description": "The unwanted file count the Admin confirmed from the preview: a save that would delete more is refused with impact_changed",
+              "description": "The unwanted file count the Admin confirmed from the preview. A save that would delete more is refused with impact_changed",
               "format": "int64",
               "minimum": 0,
               "type": "integer"
             }
           },
           {
-            "description": "The made file count the Admin confirmed from the preview: a save that would make more is refused with impact_changed",
+            "description": "The made file count the Admin confirmed from the preview. A save that would make more is refused with impact_changed",
             "explode": false,
             "in": "query",
             "name": "confirmMade",
             "schema": {
-              "description": "The made file count the Admin confirmed from the preview: a save that would make more is refused with impact_changed",
+              "description": "The made file count the Admin confirmed from the preview. A save that would make more is refused with impact_changed",
               "format": "int64",
               "minimum": 0,
               "type": "integer"
@@ -131769,12 +131776,12 @@
             }
           },
           {
-            "description": "The remade file count the Admin confirmed from the preview: a save that would remake more is refused with impact_changed",
+            "description": "The remade file count the Admin confirmed from the preview. A save that would remake more is refused with impact_changed",
             "explode": false,
             "in": "query",
             "name": "confirmRemake",
             "schema": {
-              "description": "The remade file count the Admin confirmed from the preview: a save that would remake more is refused with impact_changed",
+              "description": "The remade file count the Admin confirmed from the preview. A save that would remake more is refused with impact_changed",
               "format": "int64",
               "minimum": 0,
               "type": "integer"
@@ -131806,24 +131813,24 @@
             }
           },
           {
-            "description": "The unwanted file count the Admin confirmed from the preview: a save that would delete more is refused with impact_changed",
+            "description": "The unwanted file count the Admin confirmed from the preview. A save that would delete more is refused with impact_changed",
             "explode": false,
             "in": "query",
             "name": "confirm",
             "schema": {
-              "description": "The unwanted file count the Admin confirmed from the preview: a save that would delete more is refused with impact_changed",
+              "description": "The unwanted file count the Admin confirmed from the preview. A save that would delete more is refused with impact_changed",
               "format": "int64",
               "minimum": 0,
               "type": "integer"
             }
           },
           {
-            "description": "The made file count the Admin confirmed from the preview: a save that would make more is refused with impact_changed",
+            "description": "The made file count the Admin confirmed from the preview. A save that would make more is refused with impact_changed",
             "explode": false,
             "in": "query",
             "name": "confirmMade",
             "schema": {
-              "description": "The made file count the Admin confirmed from the preview: a save that would make more is refused with impact_changed",
+              "description": "The made file count the Admin confirmed from the preview. A save that would make more is refused with impact_changed",
               "format": "int64",
               "minimum": 0,
               "type": "integer"
@@ -140050,24 +140057,24 @@
             }
           },
           {
-            "description": "The unwanted file count the Admin confirmed from the preview: a save that would delete more is refused with impact_changed",
+            "description": "The unwanted file count the Admin confirmed from the preview. A save that would delete more is refused with impact_changed",
             "explode": false,
             "in": "query",
             "name": "confirm",
             "schema": {
-              "description": "The unwanted file count the Admin confirmed from the preview: a save that would delete more is refused with impact_changed",
+              "description": "The unwanted file count the Admin confirmed from the preview. A save that would delete more is refused with impact_changed",
               "format": "int64",
               "minimum": 0,
               "type": "integer"
             }
           },
           {
-            "description": "The made file count the Admin confirmed from the preview: a save that would make more is refused with impact_changed",
+            "description": "The made file count the Admin confirmed from the preview. A save that would make more is refused with impact_changed",
             "explode": false,
             "in": "query",
             "name": "confirmMade",
             "schema": {
-              "description": "The made file count the Admin confirmed from the preview: a save that would make more is refused with impact_changed",
+              "description": "The made file count the Admin confirmed from the preview. A save that would make more is refused with impact_changed",
               "format": "int64",
               "minimum": 0,
               "type": "integer"
@@ -140307,24 +140314,24 @@
             }
           },
           {
-            "description": "The unwanted file count the Admin confirmed from the preview: a save that would delete more is refused with impact_changed",
+            "description": "The unwanted file count the Admin confirmed from the preview. A save that would delete more is refused with impact_changed",
             "explode": false,
             "in": "query",
             "name": "confirm",
             "schema": {
-              "description": "The unwanted file count the Admin confirmed from the preview: a save that would delete more is refused with impact_changed",
+              "description": "The unwanted file count the Admin confirmed from the preview. A save that would delete more is refused with impact_changed",
               "format": "int64",
               "minimum": 0,
               "type": "integer"
             }
           },
           {
-            "description": "The made file count the Admin confirmed from the preview: a save that would make more is refused with impact_changed",
+            "description": "The made file count the Admin confirmed from the preview. A save that would make more is refused with impact_changed",
             "explode": false,
             "in": "query",
             "name": "confirmMade",
             "schema": {
-              "description": "The made file count the Admin confirmed from the preview: a save that would make more is refused with impact_changed",
+              "description": "The made file count the Admin confirmed from the preview. A save that would make more is refused with impact_changed",
               "format": "int64",
               "minimum": 0,
               "type": "integer"
@@ -140933,24 +140940,24 @@
             }
           },
           {
-            "description": "The unwanted file count the Admin confirmed from the preview: a save that would delete more is refused with impact_changed",
+            "description": "The unwanted file count the Admin confirmed from the preview. A save that would delete more is refused with impact_changed",
             "explode": false,
             "in": "query",
             "name": "confirm",
             "schema": {
-              "description": "The unwanted file count the Admin confirmed from the preview: a save that would delete more is refused with impact_changed",
+              "description": "The unwanted file count the Admin confirmed from the preview. A save that would delete more is refused with impact_changed",
               "format": "int64",
               "minimum": 0,
               "type": "integer"
             }
           },
           {
-            "description": "The made file count the Admin confirmed from the preview: a save that would make more is refused with impact_changed",
+            "description": "The made file count the Admin confirmed from the preview. A save that would make more is refused with impact_changed",
             "explode": false,
             "in": "query",
             "name": "confirmMade",
             "schema": {
-              "description": "The made file count the Admin confirmed from the preview: a save that would make more is refused with impact_changed",
+              "description": "The made file count the Admin confirmed from the preview. A save that would make more is refused with impact_changed",
               "format": "int64",
               "minimum": 0,
               "type": "integer"
@@ -141416,24 +141423,24 @@
             }
           },
           {
-            "description": "The unwanted file count the Admin confirmed from the preview: a save that would delete more is refused with impact_changed",
+            "description": "The unwanted file count the Admin confirmed from the preview. A save that would delete more is refused with impact_changed",
             "explode": false,
             "in": "query",
             "name": "confirm",
             "schema": {
-              "description": "The unwanted file count the Admin confirmed from the preview: a save that would delete more is refused with impact_changed",
+              "description": "The unwanted file count the Admin confirmed from the preview. A save that would delete more is refused with impact_changed",
               "format": "int64",
               "minimum": 0,
               "type": "integer"
             }
           },
           {
-            "description": "The made file count the Admin confirmed from the preview: a save that would make more is refused with impact_changed",
+            "description": "The made file count the Admin confirmed from the preview. A save that would make more is refused with impact_changed",
             "explode": false,
             "in": "query",
             "name": "confirmMade",
             "schema": {
-              "description": "The made file count the Admin confirmed from the preview: a save that would make more is refused with impact_changed",
+              "description": "The made file count the Admin confirmed from the preview. A save that would make more is refused with impact_changed",
               "format": "int64",
               "minimum": 0,
               "type": "integer"
@@ -145207,24 +145214,24 @@
             }
           },
           {
-            "description": "The unwanted file count the Admin confirmed from the preview: a save that would delete more is refused with impact_changed",
+            "description": "The unwanted file count the Admin confirmed from the preview. A save that would delete more is refused with impact_changed",
             "explode": false,
             "in": "query",
             "name": "confirm",
             "schema": {
-              "description": "The unwanted file count the Admin confirmed from the preview: a save that would delete more is refused with impact_changed",
+              "description": "The unwanted file count the Admin confirmed from the preview. A save that would delete more is refused with impact_changed",
               "format": "int64",
               "minimum": 0,
               "type": "integer"
             }
           },
           {
-            "description": "The made file count the Admin confirmed from the preview: a save that would make more is refused with impact_changed",
+            "description": "The made file count the Admin confirmed from the preview. A save that would make more is refused with impact_changed",
             "explode": false,
             "in": "query",
             "name": "confirmMade",
             "schema": {
-              "description": "The made file count the Admin confirmed from the preview: a save that would make more is refused with impact_changed",
+              "description": "The made file count the Admin confirmed from the preview. A save that would make more is refused with impact_changed",
               "format": "int64",
               "minimum": 0,
               "type": "integer"
@@ -149845,24 +149852,24 @@
             }
           },
           {
-            "description": "The unwanted file count the Admin confirmed from the preview: a save that would delete more is refused with impact_changed",
+            "description": "The unwanted file count the Admin confirmed from the preview. A save that would delete more is refused with impact_changed",
             "explode": false,
             "in": "query",
             "name": "confirm",
             "schema": {
-              "description": "The unwanted file count the Admin confirmed from the preview: a save that would delete more is refused with impact_changed",
+              "description": "The unwanted file count the Admin confirmed from the preview. A save that would delete more is refused with impact_changed",
               "format": "int64",
               "minimum": 0,
               "type": "integer"
             }
           },
           {
-            "description": "The made file count the Admin confirmed from the preview: a save that would make more is refused with impact_changed",
+            "description": "The made file count the Admin confirmed from the preview. A save that would make more is refused with impact_changed",
             "explode": false,
             "in": "query",
             "name": "confirmMade",
             "schema": {
-              "description": "The made file count the Admin confirmed from the preview: a save that would make more is refused with impact_changed",
+              "description": "The made file count the Admin confirmed from the preview. A save that would make more is refused with impact_changed",
               "format": "int64",
               "minimum": 0,
               "type": "integer"

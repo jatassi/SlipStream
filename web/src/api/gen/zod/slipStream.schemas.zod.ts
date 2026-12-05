@@ -11081,7 +11081,7 @@ export const MetadataProvider = zod.object({
     .datetime({ offset: true })
     .nullable()
     .describe(
-      "When a provider that is rate limiting SlipStream, or whose daily request limit is used up, takes calls again",
+      "When a provider that is rate limiting SlipStream, or whose daily request limit is used up, accepts requests again",
     ),
 });
 
@@ -16262,7 +16262,7 @@ export const SubtitlesOutcome = zod.object({
   until: zod.iso
     .datetime({ offset: true })
     .nullable()
-    .describe("When a limited or capped provider takes calls again"),
+    .describe("When a limited or capped provider accepts requests again"),
 });
 
 export type SubtitlesOutcome = zod.input<typeof SubtitlesOutcome>;
@@ -16558,9 +16558,17 @@ export const SubtitlesScans = zod.object({
 export type SubtitlesScans = zod.input<typeof SubtitlesScans>;
 export type SubtitlesScansOutput = zod.output<typeof SubtitlesScans>;
 
+export const subtitlesLeadDaysMin = 0;
+
 export const subtitlesLeadMissingMin = 0;
 
 export const SubtitlesLead = zod.object({
+  days: zod
+    .int()
+    .min(subtitlesLeadDaysMin)
+    .describe(
+      "Days the missing subtitles take at the smallest daily download allowance a Subtitle Provider last reported, 0 when none reported one",
+    ),
   interval: zod.int().describe("Seconds between Subtitle search runs"),
   kind: zod
     .enum(["no_languages", "uncovered", "off", "ready"])
@@ -16616,7 +16624,7 @@ export const SubtitlesStanding = zod.object({
   until: zod.iso
     .datetime({ offset: true })
     .nullable()
-    .describe("When a provider that is out takes calls again"),
+    .describe("When a provider that is out accepts requests again"),
   words: zod
     .string()
     .nullable()

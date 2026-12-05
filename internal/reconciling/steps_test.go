@@ -260,6 +260,43 @@ func TestTheReviewListSaysWhichFilesItsNodeStillHas(t *testing.T) {
 	})
 }
 
+// TestALookANodeLeavesUnansweredIsAskedAgain has the Node hang on its
+// first Look, then answer once it is asked again.
+func TestALookANodeLeavesUnansweredIsAskedAgain(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		w := newWorld(t)
+		relay := w.paired("vps-relay")
+		orchard := newTorrent(t, "orchard")
+		w.onDisk["/downloads/orchard"] = true
+		id := w.record(relay, orchard)
+		w.write(func(ctx context.Context, tx *storage.Tx[storage.Library]) error {
+			_, err := tx.ExecContext(ctx, "UPDATE downloadclients_torrent SET save_folder = ? WHERE id = ?", "/downloads/orchard", id)
+			return err
+		})
+		w.mu.Lock()
+		w.hangs = true
+		w.mu.Unlock()
+		w.restore()
+		w.reportAll(relay)
+		found := func() reconciling.Found {
+			var f reconciling.Found
+			w.pages(10, func(rows []reconciling.Reviewed) { f = rows[0].Found })
+			return f
+		}
+		if f := found(); f != reconciling.NotLooked {
+			t.Fatalf("while vps-relay leaves the Look unanswered the review list found %v, want not looked", f)
+		}
+		w.mu.Lock()
+		w.hangs = false
+		w.mu.Unlock()
+		time.Sleep(2 * time.Minute)
+		synctest.Wait()
+		if f := found(); f != reconciling.Files {
+			t.Fatalf("once vps-relay answers the review list found %v, want orchard's files", f)
+		}
+	})
+}
+
 // TestARestoredRootScansOnceItsNodeReportsItReady restores in place
 // while the root's Node hasn't checked its folder since it started: a
 // scan then would end Skipped and record nothing, so Reconciling starts

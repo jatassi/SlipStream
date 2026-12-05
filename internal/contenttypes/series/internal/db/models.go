@@ -21,7 +21,6 @@ type SeriesEpisode struct {
 	AirDate        *string
 	RuntimeSeconds *int64
 	Overview       *string
-	ImdbID         *string
 }
 
 type SeriesSeason struct {

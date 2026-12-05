@@ -11,9 +11,10 @@ import (
 	"github.com/jatassi/slipstream/internal/storing/internal/db"
 )
 
-// The ledger is every hash of a provider's subtitle SlipStream wrote as a
-// Sidecar under a root. A write marked Ledger records its hash before its
-// bytes land, and nothing removes it. A companion whose hash the ledger
+// The ledger is every hash of a subtitle SlipStream fetched, from a
+// provider or a sibling file, and wrote as a Sidecar under a root. A write
+// marked Ledger records its hash before its bytes land, and nothing
+// removes it. A companion whose hash the ledger
 // holds is SlipStream's own even after the Controller restores an older
 // Backup, so an Admin's bytes the Keeper moves or retimes stay out of it.
 

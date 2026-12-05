@@ -411,7 +411,7 @@ func (h *Health) evaluate(ctx context.Context, ids []ID, publish bool) {
 		for _, id := range ids {
 			h.next[id] = retry
 		}
-		h.unread(ids, err)
+		h.unread(ctx, ids, err)
 		return
 	}
 	if pruned {
@@ -446,7 +446,7 @@ func (h *Health) answers(ctx context.Context, ids []ID) ([]Answer, []error) {
 		if failed[i] == nil {
 			failed[i] = valid(c, answers[i])
 		}
-		if failed[i] != nil {
+		if failed[i] != nil && ctx.Err() == nil {
 			h.cfg.Log.Error("evaluate a Health category", "category", id, "err", failed[i])
 		}
 	}
@@ -492,9 +492,12 @@ func (h *Health) record(ctx context.Context, ids []ID, answers []Answer, failed 
 }
 
 // unread keeps ids' last reports, or none before the first, with err as
-// why they couldn't be read.
-func (h *Health) unread(ids []ID, err error) {
-	h.cfg.Log.Error("evaluate health", "err", err)
+// why they couldn't be read. It logs nothing once ctx is done, as at a
+// shutdown.
+func (h *Health) unread(ctx context.Context, ids []ID, err error) {
+	if ctx.Err() == nil {
+		h.cfg.Log.Error("evaluate health", "err", err)
+	}
 	prev := h.report.Load()
 	cats := make([]CategoryReport, len(h.all))
 	if prev != nil {

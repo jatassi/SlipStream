@@ -51,6 +51,17 @@ function keyServer(answer: (body: unknown) => Response) {
 
 const accepted = () => HttpResponse.json({ ...tvdb, key: "yours", pinSet: true });
 
+const pinRefused = () =>
+  HttpResponse.json(
+    {
+      status: 422,
+      code: "metadata_pin_refused",
+      title: "The metadata provider refused that PIN, so SlipStream didn't save it",
+      detail: "TVDB refused the PIN. Check the PIN on your TVDB account page.",
+    },
+    { status: 422, headers: { "Content-Type": "application/problem+json" } },
+  );
+
 async function openTvdb() {
   await userEvent.click(
     page.getByRole("article", { name: "TVDB" }).getByRole("button", { name: "Set key" }),
@@ -97,4 +108,25 @@ test("an empty PIN sends the key alone", async () => {
   await userEvent.click(dialog.getByRole("button", { name: "Test and save" }));
   await expect.element(page.getByText("SlipStream now calls TVDB with your key.")).toBeVisible();
   expect(server.sent).toEqual([{ key: "my-key" }]);
+});
+
+test("after TVDB refuses the PIN, a changed key alone is tested again", async () => {
+  const server = keyServer(() => (server.sent.length === 1 ? pinRefused() : accepted()));
+  renderApp({ path: "/settings/metadata", handlers: server.handlers });
+  const dialog = await openTvdb();
+  await userEvent.fill(dialog.getByRole("textbox", { name: "Key" }), "old-key");
+  await userEvent.fill(dialog.getByRole("textbox", { name: "PIN" }), "9999");
+  await userEvent.click(dialog.getByRole("button", { name: "Test and save" }));
+  await expect
+    .element(dialog.getByRole("textbox", { name: "PIN" }))
+    .toHaveAccessibleDescription(/TVDB refused the PIN. Check the PIN on your TVDB account page./u);
+  await userEvent.fill(dialog.getByRole("textbox", { name: "Key" }), "new-key");
+  await userEvent.click(dialog.getByRole("button", { name: "Test and save" }));
+  await expect
+    .element(page.getByText("SlipStream now calls TVDB with your key and PIN."))
+    .toBeVisible();
+  expect(server.sent).toEqual([
+    { key: "old-key", pin: "9999" },
+    { key: "new-key", pin: "9999" },
+  ]);
 });

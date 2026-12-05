@@ -184,7 +184,7 @@ func episodeRows(at works.Placed, r record) ([]db.UpsertEpisodeParams, error) {
 		out[i] = db.UpsertEpisodeParams{
 			ItemID: id, WorkID: at.Work, TvdbEpisodeID: e.ID, SeasonNumber: e.Season, EpisodeNumber: e.Number,
 			AbsoluteNumber: e.Absolute, AiredSeason: e.AiredSeason, AiredNumber: e.AiredNumber, AirDate: text(e.AirDate),
-			RuntimeSeconds: seconds(e.Runtime), Overview: text(e.Overview), ImdbID: text(e.IMDbID),
+			RuntimeSeconds: seconds(e.Runtime), Overview: text(e.Overview),
 		}
 	}
 	return out, nil

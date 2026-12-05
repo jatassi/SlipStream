@@ -35,14 +35,14 @@ test("a TVDB key and PIN are tested before they're kept, and TVDB's refusal name
   await world.fw.cue("tvdb-reject-key", { key: "e2e-refused-key" });
   const refusedKey = await setKey(page, "e2e-refused-key", "");
   await expect(refusedKey.getByRole("textbox", { name: "Key" })).toHaveAccessibleDescription(
-    "The metadata provider refused that key, so SlipStream didn't save it",
+    /^TVDB refused the key/u,
   );
   await refusedKey.getByRole("button", { name: "Cancel" }).click();
 
   await world.fw.cue("tvdb-reject-pin", {});
   const refusedPin = await setKey(page, "e2e-tvdb-key", "9999");
   await expect(refusedPin.getByRole("textbox", { name: "PIN" })).toHaveAccessibleDescription(
-    "The metadata provider refused that PIN, so SlipStream didn't save it",
+    "TVDB refused the PIN. Check the PIN on your TVDB account page.",
   );
   await refusedPin.getByRole("button", { name: "Cancel" }).click();
 

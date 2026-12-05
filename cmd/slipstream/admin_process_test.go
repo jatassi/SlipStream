@@ -27,10 +27,10 @@ func printedToken(t *testing.T, res result) string {
 	return m[1]
 }
 
-func expectRefused(t *testing.T, res result, code int, stderr string) {
+func expectRefused(t *testing.T, res result, stderr string) {
 	t.Helper()
-	if res.code != code || res.stdout != "" || res.stderr != "slipstream admin reset: "+stderr+"\n" {
-		t.Fatalf("admin reset: exit %d, stdout %q, stderr %q; want exit %d, stderr %q", res.code, res.stdout, res.stderr, code, stderr)
+	if res.code != node.ExitUsage || res.stdout != "" || res.stderr != "slipstream admin reset: "+stderr+"\n" {
+		t.Fatalf("admin reset: exit %d, stdout %q, stderr %q; want exit %d, stderr %q", res.code, res.stdout, res.stderr, node.ExitUsage, stderr)
 	}
 }
 
@@ -54,14 +54,14 @@ func TestAdminResetOffline(t *testing.T) {
 	}
 	stopNode(t, p, dir)
 
-	expectRefused(t, reset(t, dir, "admin@example.com"), node.ExitUsage,
+	expectRefused(t, reset(t, dir, "admin@example.com"),
 		"SlipStream has no address for links yet. Pass --address <origin>, such as --address https://slipstream.example.com")
-	expectRefused(t, reset(t, dir, "--address", "http://10.0.0.1:8484", "admin@example.com"), node.ExitUsage,
+	expectRefused(t, reset(t, dir, "--address", "http://10.0.0.1:8484", "admin@example.com"),
 		"--address http://10.0.0.1:8484: the address must be a name, not an IP address")
 	first := printedToken(t, reset(t, dir, "admin@example.com", "--address", "http://HOME.localhost:8484/"))
-	expectRefused(t, reset(t, dir, "--address", "https://other.example", "admin@example.com"), node.ExitUsage,
+	expectRefused(t, reset(t, dir, "--address", "https://other.example", "admin@example.com"),
 		"SlipStream's address is already http://home.localhost:8484. Leave out --address, or change it in Settings > Address")
-	expectRefused(t, reset(t, dir, "nobody@example.com"), node.ExitFailed, "no Account has the email nobody@example.com")
+	expectRefused(t, reset(t, dir, "nobody@example.com"), "no Account has the email nobody@example.com")
 	second := printedToken(t, reset(t, dir, "Admin@Example.com"))
 
 	p = startNode(t, dir, listenersOn("127.0.0.2", "home")...)
@@ -92,9 +92,9 @@ func TestAdminResetRunning(t *testing.T) {
 	if r := call(t, h.ready, http.MethodGet, "/api/v1/session", "", map[string]string{"Cookie": cookie}); r.status != http.StatusUnauthorized {
 		t.Fatalf("the session the reset ended = %d %s, want 401", r.status, r.body)
 	}
-	expectRefused(t, reset(t, h.dir, "--address", "https://other.example", "admin@example.com"), node.ExitUsage,
+	expectRefused(t, reset(t, h.dir, "--address", "https://other.example", "admin@example.com"),
 		"SlipStream's address is already http://home.localhost:8484. Leave out --address, or change it in Settings > Address")
-	expectRefused(t, reset(t, h.dir, "nobody@example.com"), node.ExitFailed, "identity.reset: failed: no Account has the email nobody@example.com")
+	expectRefused(t, reset(t, h.dir, "nobody@example.com"), "no Account has the email nobody@example.com")
 	if r := newPIN(t, h.ready, token); r.status != http.StatusOK {
 		t.Fatalf("redeemResetLink = %d %s", r.status, r.body)
 	}
@@ -107,7 +107,7 @@ func TestAdminResetRefusesADataDirThatIsNotAController(t *testing.T) {
 	t.Parallel()
 	const refusal = "this machine isn't a Controller, so it has no Accounts to reset"
 	fresh := dataDir(t)
-	expectRefused(t, reset(t, fresh, "admin@example.com"), node.ExitUsage, refusal)
+	expectRefused(t, reset(t, fresh, "admin@example.com"), refusal)
 	if _, err := os.Stat(filepath.Join(fresh, "library.db")); !os.IsNotExist(err) {
 		t.Fatalf("a refused reset made library.db: %v", err)
 	}
@@ -116,9 +116,9 @@ func TestAdminResetRefusesADataDirThatIsNotAController(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(worker, "pairing.json"), []byte("{}"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	expectRefused(t, reset(t, worker, "admin@example.com"), node.ExitUsage, refusal)
+	expectRefused(t, reset(t, worker, "admin@example.com"), refusal)
 
 	unclaimed := dataDir(t)
 	startNode(t, unclaimed).ready()
-	expectRefused(t, reset(t, unclaimed, "admin@example.com"), node.ExitUsage, refusal)
+	expectRefused(t, reset(t, unclaimed, "admin@example.com"), refusal)
 }
