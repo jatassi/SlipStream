@@ -43,7 +43,7 @@ func TestHistoryRowsRender(t *testing.T) {
 var severanceID = works.WorkID{UUID: storage.NewUUID()}
 
 var severance = ReportFacts{
-	Work: entry.Work{ID: severanceID, Label: "Severance (2022)", Type: "series", Nouns: entry.Nouns{
+	Work: entry.Work{ID: severanceID, Label: "Severance (2022)", Type: "shows", Nouns: entry.Nouns{
 		Work: works.Noun{One: "Series", Many: "Series"}, Levels: []works.Noun{{One: "Season", Many: "Seasons"}}, Item: works.Noun{One: "Episode", Many: "Episodes"},
 	}},
 	WorkKey: "tvdb:371980", ItemKey: "tvdb:9000", Code: "S02E03", Language: "English", Report: "1",
@@ -143,7 +143,7 @@ func TestReportHistoryResolved(t *testing.T) {
 	}{{ClosedFixed, ""}, {ClosedByAdmin, note}, {ClosedLeft, ""}} {
 		f := ResolvedFacts{ReportFacts: severance, Closed: c.closed, Note: c.note}
 		member := renderReport(t, reportResolvedRow, f, true)
-		if member.Link.Path != "/portal/works/series/tvdb:371980" {
+		if member.Link.Path != "/portal/works/shows/tvdb:371980" {
 			t.Errorf("%s links the Member to %q, want the Work's portal page", c.closed, member.Link.Path)
 		}
 		if !strings.Contains(member.Title, severanceName) {

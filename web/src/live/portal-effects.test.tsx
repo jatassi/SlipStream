@@ -9,13 +9,13 @@ test("subtitles.my-reports-changed refreshes only that Work's subtitles as a Mem
   const app = renderApp({ path: "/library", handlers: server.handlers });
   await synced(app);
   const invalidated = seeded(app, {
-    heat: getGetMemberSubtitlesQueryKey("movie", "949"),
-    other: getGetMemberSubtitlesQueryKey("movie", "550"),
-    series: getGetMemberSubtitlesQueryKey("series", "949"),
+    heat: getGetMemberSubtitlesQueryKey("films", "949"),
+    other: getGetMemberSubtitlesQueryKey("films", "550"),
+    series: getGetMemberSubtitlesQueryKey("shows", "949"),
   });
   server.clients[0]?.send({
     event: "subtitles.my-reports-changed",
-    data: { contentType: "movie", workKey: "949", itemKey: "949" },
+    data: { contentType: "films", workKey: "949", itemKey: "949" },
   });
   await expect.poll(invalidated).toEqual({ heat: true, other: false, series: false });
 });
