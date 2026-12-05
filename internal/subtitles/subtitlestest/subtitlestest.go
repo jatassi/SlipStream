@@ -15,6 +15,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -107,6 +108,8 @@ type World struct {
 	Changed          Published[subtitles.Changed]
 	ProvidersChanged Published[subtitles.ProvidersChanged]
 	Attempts         Published[subtitles.Attempted]
+	Reports          Published[subtitles.ReportsChanged]
+	MyReports        ToAccounts[subtitles.MyReportsChanged]
 	// Check runs after every step that writes: the records invariant.
 	Check func(t testing.TB, w *World)
 }
@@ -250,6 +253,8 @@ func (w *World) config() subtitles.Config {
 		Changed:          &w.Changed,
 		ProvidersChanged: &w.ProvidersChanged,
 		Attempt:          &w.Attempts,
+		Reports:          &w.Reports,
+		MyReports:        &w.MyReports,
 		Timings:          w.Timings,
 		Clock:            time.Now,
 		Rand:             rand.New(&splitmix{x: 2}), //nolint:gosec // seeded on purpose so tests replay
@@ -434,12 +439,26 @@ func (w *World) Place(tree works.Tree, rel string, m media.Record) files.ID {
 // PlaceItems is Place for a file holding items.
 func (w *World) PlaceItems(tree works.Tree, items []works.ItemID, rel string, m media.Record) files.ID {
 	w.t.Helper()
-	w.Put(rel, "video "+rel)
+	return w.place(files.File{WorkID: tree.ID, Items: items, Path: rel, Media: m})
+}
+
+// Grabbed is Place for a file a Release brought, named as its file is, so
+// a subtitle made for its Release group is final.
+func (w *World) Grabbed(tree works.Tree, rel string, m media.Record) files.ID {
+	w.t.Helper()
+	name := strings.TrimSuffix(filepath.Base(rel), filepath.Ext(rel))
+	return w.place(files.File{
+		WorkID: tree.ID, Items: []works.ItemID{tree.Items[0].ID}, Path: rel, Media: m, ReleaseName: name, Title: release.Title(name, release.TitleOnly{}, nil),
+	})
+}
+
+func (w *World) place(f files.File) files.ID {
+	w.t.Helper()
+	w.Put(f.Path, "video "+f.Path)
+	f.Cut, f.RootID, f.Size, f.Quality = release.Standard, w.Root.ID, 1024, release.WEBDL1080p
 	var id files.ID
 	err := w.Lib.Write(w.t.Context(), func(ctx context.Context, tx *storage.Tx[storage.Library]) error {
-		f, err := files.Add(ctx, tx, files.File{
-			WorkID: tree.ID, Items: items, Cut: release.Standard, RootID: w.Root.ID, Path: rel, Size: 1024, Media: m, Quality: release.WEBDL1080p,
-		}, []targets.TargetID{w.target.ID})
+		f, err := files.Add(ctx, tx, f, []targets.TargetID{w.target.ID})
 		id = f.ID
 		return err
 	})
@@ -537,6 +556,31 @@ func (w *World) Write(fn func(ctx context.Context, tx *storage.Tx[storage.Librar
 		w.t.Fatal(err)
 	}
 	w.Settle()
+}
+
+// Report opens a report on k as filing does on a Missing want: its file
+// searching, the attempt that holds the want now earlier than the report,
+// and the want searching at the report's rank.
+func (w *World) Report(k subtitles.WantKey) subtitles.ReportID {
+	w.t.Helper()
+	id := subtitles.ReportID{UUID: storage.NewUUID()}
+	w.Write(func(ctx context.Context, tx *storage.Tx[storage.Library]) error {
+		subs, err := w.Files.SubjectsOf(ctx, tx, []files.ID{k.File})
+		if err != nil {
+			return err
+		}
+		if _, err := tx.ExecContext(ctx, `INSERT INTO subtitles_report (id, item_id, work_id, language, forced, again, opened_at) VALUES (?, ?, ?, ?, ?, 0, ?)`,
+			id, subs[0].Items[0], subs[0].Work, k.Language.String(), k.Forced, storage.FromTime(time.Now())); err != nil {
+			return err
+		}
+		if _, err := tx.ExecContext(ctx, `INSERT INTO subtitles_report_file (report_id, file_id, state, earlier_attempt)
+			SELECT ?, file_id, 'searching', attempt_id FROM subtitles_want WHERE file_id = ? AND language = ? AND forced = ?`,
+			id, k.File, k.Language.String(), k.Forced); err != nil {
+			return err
+		}
+		return w.Subs.SearchNow(ctx, tx, []files.ID{k.File}, k.Want, subtitles.ByReport)
+	})
+	return id
 }
 
 // Doom deletes tree's files as a Work delete does.
@@ -669,6 +713,21 @@ func (p *Published[T]) All() []T {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	return slices.Clone(p.vs)
+}
+
+// ToAccounts is every value of one Account event a World published, in
+// order, with its Account.
+type ToAccounts[T any] struct {
+	All Published[To[T]]
+}
+
+type To[T any] struct {
+	Account storage.UUID
+	V       T
+}
+
+func (p *ToAccounts[T]) Publish(ctx context.Context, account storage.UUID, v T) {
+	p.All.Publish(ctx, To[T]{Account: account, V: v})
 }
 
 type lateSubtitles struct{ files.Subtitles }

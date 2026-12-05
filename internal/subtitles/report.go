@@ -2,6 +2,7 @@ package subtitles
 
 import (
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/jatassi/slipstream/internal/files"
@@ -74,7 +75,6 @@ var stageNames = map[Stage]string{StageSearching: "searching", StageNeedsYou: "n
 
 func (s Stage) String() string { return stageNames[s] }
 
-//nolint:unused // RS fills the state machine in S47 (Subtitle reports) wave 1
 type fileRow struct {
 	Report         ReportID
 	File           files.ID
@@ -85,10 +85,8 @@ type fileRow struct {
 	EarlierAttempt *storage.UUID
 }
 
-//nolint:unused // RS fills the state machine in S47 (Subtitle reports) wave 1
 type eventKind uint8
 
-//nolint:unused // RS fills the state machine in S47 (Subtitle reports) wave 1
 const (
 	evFixed eventKind = iota + 1
 	evUnfixed
@@ -101,7 +99,6 @@ const (
 	evWantBack
 )
 
-//nolint:unused // RS fills the state machine in S47 (Subtitle reports) wave 1
 type event struct {
 	Kind eventKind
 	// Attempt is the ending attempt of evSearched, and the lease now of
@@ -112,17 +109,56 @@ type event struct {
 // next is one file row's life: the new row after e, and whether it
 // changed. Following and leaving a doomed file move or delete rows in
 // reportTx.leaving.
-//
-//nolint:unused // RS fills the state machine in S47 (Subtitle reports) wave 1
-func next(r fileRow, _ event) (fileRow, bool) { return r, false }
+func next(r fileRow, e event) (fileRow, bool) {
+	out := r
+	switch {
+	case e.Kind == evFixed && r.State != FileFixed:
+		out = r.to(FileFixed, "")
+	case e.Kind == evUnfixed && r.State != FileSearching,
+		e.Kind == evWantBack && r.State == FileStuck && r.Reason == KeptNotWanted:
+		out = r.to(FileSearching, "")
+		if !e.Attempt.IsZero() {
+			out.EarlierAttempt = &e.Attempt
+		}
+	case e.Kind == evSearched && r.State == FileSearching && (r.EarlierAttempt == nil || *r.EarlierAttempt != e.Attempt),
+		e.Kind == evMapFailed && r.State == FileSearching:
+		out = r.to(FileStuck, "")
+	case e.Kind == evWantLeft && r.State != FileFixed:
+		out = r.to(FileStuck, KeptNotWanted)
+	case e.Kind == evEmbedded && r.State != FileFixed:
+		out = r.to(FileStuck, "")
+	}
+	return out, out != r
+}
+
+// to is r in state with reason, the columns that go only with another
+// state cleared.
+func (r fileRow) to(state FileState, reason Kept) fileRow {
+	r.State, r.Reason, r.EarlierAttempt = state, reason, nil
+	if reason != KeptReportedAgain {
+		r.ReplacedAt = nil
+	}
+	return r
+}
 
 // stageOf is a report's stage from whether it closed and its rows.
-//
-//nolint:unused // RS fills the state machine in S47 (Subtitle reports) wave 1
-func stageOf(bool, []fileRow) Stage { return 0 }
+func stageOf(closed bool, rows []fileRow) Stage {
+	switch {
+	case closed:
+		return StageClosed
+	case slices.ContainsFunc(rows, func(r fileRow) bool { return r.State == FileStuck }):
+		return StageNeedsYou
+	}
+	return StageSearching
+}
 
 // worse is the row kept when a moved row meets one the replacer holds:
 // stuck over searching over fixed.
 //
-//nolint:unused // RS fills the state machine in S47 (Subtitle reports) wave 1
-func worse(a, _ fileRow) fileRow { return a }
+//nolint:unused // RW follows a replaced file in S47 (Subtitle reports) wave 2
+func worse(a, b fileRow) fileRow {
+	if b.State == FileStuck || b.State == FileSearching && a.State == FileFixed {
+		return b
+	}
+	return a
+}
