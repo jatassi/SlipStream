@@ -453,10 +453,7 @@ func (n *Node) startController(ctx context.Context) error {
 	})
 	relayed = relaying.Def.Serve(relays.Derive, relays.Apply)
 	reach.Serve(network)
-	openIn := servers.OpenInFor
-	if n.env.Test.OpenIn != nil {
-		openIn = n.env.Test.OpenIn
-	}
+	openIn := n.openIn(servers)
 	cat := entry.NewCatalog()
 	n.notifications = notifications.New(notifications.Config{
 		Library:   lib.db,
@@ -2253,6 +2250,14 @@ func (n *Node) feedController(ctx context.Context, controller link.Key, out chan
 func linkChangeOf(s link.State) updates.LinkChange {
 	up, isLive := s.(link.Live)
 	return updates.LinkChange{Live: isLive, Matched: up.Matched, PeerVersion: up.Peer.Version}
+}
+
+// openIn is the Media Servers' Open in, or Test.OpenIn in its place.
+func (n *Node) openIn(servers *mediaservers.MediaServers) func(ctx context.Context, who identity.AccountID, w works.WorkID) ([]mediaservers.OpenIn, error) {
+	if n.env.Test.OpenIn != nil {
+		return n.env.Test.OpenIn
+	}
+	return servers.OpenInFor
 }
 
 // noticeOpenIns is the Media Servers' "Open in" buttons as a notice
