@@ -155,7 +155,7 @@ var (
 // Entries is the rows Subtitles records. Its Sidecar writes and its
 // searches add them.
 func Entries() []entry.Entry {
-	return []entry.Entry{addedRow, replacedRow, removedRow, markedBadRow, missingRow, timingFailedRow, providerOutRow}
+	return []entry.Entry{addedRow, replacedRow, removedRow, markedBadRow, missingRow, timingFailedRow, providerOutRow, reportRow, reportNeedsYouRow, reportResolvedRow}
 }
 
 // subtitle is the searched subtitle in words: "English subtitle", "forced
