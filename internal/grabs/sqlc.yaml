@@ -52,10 +52,6 @@ sql:
             go_type:
               import: github.com/jatassi/slipstream/internal/downloadclients
               type: ID
-          - column: grabs_release.read
-            go_type:
-              type: Reading
-              pointer: true
           - column: grabs_grab.grabbed_by_name
             go_type:
               type: string
@@ -361,6 +357,10 @@ sql:
               type: string
               pointer: true
           - column: grabs_release.release
+            go_type:
+              type: string
+              pointer: true
+          - column: grabs_release.read
             go_type:
               type: string
               pointer: true

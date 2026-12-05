@@ -428,6 +428,11 @@ func (gr *Grabs) heardIn(manual ManualID, kept map[SearchID]int, rowsOf func(Sea
 	}
 	d.mu.Unlock()
 	out := make(map[SearchID][]heardRelease, len(kept))
+	type slot struct {
+		row  db.GrabsRelease
+		into *heardRelease
+	}
+	var slots []slot
 	for run, n := range kept {
 		if hs := held[run]; len(hs) == n {
 			out[run] = hs
@@ -439,11 +444,16 @@ func (gr *Grabs) heardIn(manual ManualID, kept map[SearchID]int, rowsOf func(Sea
 		}
 		hs := make([]heardRelease, len(rows))
 		for i, row := range rows {
-			if hs[i], err = gr.heardOf(row); err != nil {
-				return nil, err
-			}
+			slots = append(slots, slot{row, &hs[i]})
 		}
 		out[run] = hs
+	}
+	errs := make([]error, len(slots))
+	eachAtOnce(len(slots), func(i int) { *slots[i].into, errs[i] = gr.heardOf(slots[i].row) })
+	for _, err := range errs {
+		if err != nil {
+			return nil, err
+		}
 	}
 	d.mu.Lock()
 	d.manual, d.runs = manual, out
@@ -461,7 +471,10 @@ func (gr *Grabs) heardOf(row db.GrabsRelease) (heardRelease, error) {
 	if err := json.Unmarshal([]byte(row.Formats), &ids); err != nil {
 		return heardRelease{}, fmt.Errorf("search %s: decode the formats of Release %d: %w", row.SearchID, row.Position, err)
 	}
-	h := heardRelease{listed: listed{Release: r, at: int(row.Position)}, read: row.Read.Read, indexer: row.IndexerName}
+	h := heardRelease{listed: listed{Release: r, at: int(row.Position)}, indexer: row.IndexerName}
+	if err := json.Unmarshal([]byte(*row.Read), &h.read); err != nil {
+		return heardRelease{}, fmt.Errorf("search %s: decode the title read of Release %d: %w", row.SearchID, row.Position, err)
+	}
 	for _, s := range ids {
 		id, err := targets.ParseFormatID(s)
 		if err != nil {
@@ -544,15 +557,18 @@ var walked = []files.State{files.Unreleased, files.Missing, files.Failed, files.
 func worked(in manualIn, pins []Pin) (sheet, error) {
 	s := sheet{in: in}
 	gs := grabsByID(in.grabs)
-	pinned := map[files.CellKey]SearchID{}
-	for _, run := range in.runs {
-		rs := runSheet{run: run, planIn: planIn{take: in.standings.Take}, nouns: in.nouns}
+	s.runs = make([]runSheet, len(in.runs))
+	eachAtOnce(len(in.runs), func(i int) {
+		rs := runSheet{run: in.runs[i], planIn: planIn{take: in.standings.Take}, nouns: in.nouns}
 		judgeRun(&rs, in, gs)
 		pin(&rs, pins)
+		s.runs[i] = rs
+	})
+	pinned := map[files.CellKey]SearchID{}
+	for _, rs := range s.runs {
 		for k := range rs.pins {
-			pinned[keyOf(rs.item[k])] = run.ID
+			pinned[keyOf(rs.item[k])] = rs.run.ID
 		}
-		s.runs = append(s.runs, rs)
 	}
 	filled := map[files.CellKey]bool{}
 	for i := range s.runs {
