@@ -353,6 +353,8 @@ type node struct {
 	disk storing.Disk
 	// free is what the downloads folder's volume has left.
 	free atomic.Int64
+	// wrap, when set, stands between each engine and the client.
+	wrap func(engine.Engine) engine.Engine
 }
 
 func newNode(t *testing.T, rules enginetest.TrackerRules) *node {
@@ -400,6 +402,9 @@ func (n *node) start() *client {
 		n.t.Fatal(err)
 	}
 	eng := &checks{Engine: e}
+	if n.wrap != nil {
+		eng.Engine = n.wrap(e)
+	}
 	c := downloading.NewClient(downloading.Config{
 		Engine: eng, Dir: n.dir, Listen: listen, Timings: timings, RetryMin: time.Second, RetryMax: time.Minute,
 		Rand: rand.New(rand.NewPCG(1, 2)), ProvesPort: downloading.PublicPeer(false), Log: slog.New(slog.DiscardHandler), //nolint:gosec // seeded on purpose so tests replay
