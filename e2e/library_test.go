@@ -15,6 +15,10 @@ import (
 	"github.com/jatassi/slipstream/internal/storing"
 )
 
+// noSteps is a whole Target body's fields for no After download choices.
+const noSteps = `"steps":null,"stepsVersion":null,"stepsView":{"advice":{"works":0,"surroundOnlyLossless":0,"transcodedPlays":0,"suggest":null},` +
+	`"staysMkv":0,"olderFiles":0,"notAdjusted":0,"adjustedFiles":0,"noNode":false,"mkvmergeMissing":[],"dolbyVision7Proved":false},`
+
 func TestTheWorldSeedsTheScenarioLibrary(t *testing.T) {
 	t.Parallel()
 	s, err := scenario.Load("music")
@@ -85,14 +89,14 @@ func TestTheWorldSeedsTheScenarioLibrary(t *testing.T) {
 		`"sizes":[{"quality":"bluray-1080p","min":50.8,"max":null},{"quality":"remux-1080p","min":102,"max":null},{"quality":"hdtv-1080p","min":33.8,"max":null},` +
 		`{"quality":"webrip-1080p","min":12.5,"max":null},{"quality":"webdl-1080p","min":12.5,"max":null},{"quality":"bluray-720p","min":25.7,"max":null},` +
 		`{"quality":"hdtv-720p","min":17.1,"max":null},{"quality":"webrip-720p","min":12.5,"max":null},{"quality":"webdl-720p","min":12.5,"max":null}],` +
-		`"scores":{"formats":[],"minimum":0,"upgradeUntil":0,"increment":1},"propers":"prefer_and_upgrade","holdSeconds":0,"profiles":[{"id":"` + movies + `","name":"Movies"},{"id":"` + music + `","name":"Music"},{"id":"` + tv + `","name":"TV"}],"contains":[],"conversion":null,"defaultKbps":2185,"createdAt":"` + starter.CreatedAt + `"},` +
+		`"scores":{"formats":[],"minimum":0,"upgradeUntil":0,"increment":1},"propers":"prefer_and_upgrade","holdSeconds":0,"profiles":[{"id":"` + movies + `","name":"Movies"},{"id":"` + music + `","name":"Music"},{"id":"` + tv + `","name":"TV"}],"contains":[],"conversion":null,"defaultKbps":2185,` + noSteps + `"createdAt":"` + starter.CreatedAt + `"},` +
 		`{"id":"` + lossless.ID + `","name":"Lossless","tiers":[["remux-1080p","bluray-1080p"],["webdl-1080p"]],"cutoff":"remux-1080p",` +
 		`"filters":[{"attribute":"language","mode":"only","values":["en","original"]}],` +
 		`"sizes":[{"quality":"remux-1080p","min":102,"max":null},{"quality":"bluray-1080p","min":20,"max":100},{"quality":"webdl-1080p","min":12.5,"max":null}],` +
-		`"scores":{"formats":[],"minimum":0,"upgradeUntil":0,"increment":1},"propers":"prefer_and_upgrade","holdSeconds":0,"profiles":` + standard + `,"contains":[],"conversion":null,"defaultKbps":2185,"createdAt":"` + lossless.CreatedAt + `"},` +
+		`"scores":{"formats":[],"minimum":0,"upgradeUntil":0,"increment":1},"propers":"prefer_and_upgrade","holdSeconds":0,"profiles":` + standard + `,"contains":[],"conversion":null,"defaultKbps":2185,` + noSteps + `"createdAt":"` + lossless.CreatedAt + `"},` +
 		`{"id":"` + small.ID + `","name":"Small","tiers":[["webdl-720p"],["dvd"]],"cutoff":"dvd","filters":[],` +
 		`"sizes":[{"quality":"webdl-720p","min":12.5,"max":null},{"quality":"dvd","min":0,"max":null}],` +
-		`"scores":{"formats":[],"minimum":0,"upgradeUntil":0,"increment":1},"propers":"prefer_and_upgrade","holdSeconds":0,"profiles":` + standard + `,"contains":[],"conversion":null,"defaultKbps":2185,"createdAt":"` + small.CreatedAt + `"}]}` + "\n"})
+		`"scores":{"formats":[],"minimum":0,"upgradeUntil":0,"increment":1},"propers":"prefer_and_upgrade","holdSeconds":0,"profiles":` + standard + `,"contains":[],"conversion":null,"defaultKbps":2185,` + noSteps + `"createdAt":"` + small.CreatedAt + `"}]}` + "\n"})
 
 	reply = a.Admin("home", http.MethodGet, "/api/v1/profiles", "")
 	holds := func(ids ...string) string {

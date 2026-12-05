@@ -231,13 +231,15 @@ const unreadableLine = "Invalid data found when processing input"
 
 // releaseProbes is how a Node probes r's videos in the walk, keyed by
 // their paths in its torrent, as the process world's encodes read: a
-// release of one video at its size, and each video of a release of files
-// as the library folder file it is. An unreadable file fails.
+// release of one video at its size with its audio, and each video of a
+// release of files as the library folder file it is. An unreadable file
+// fails.
 func releaseProbes(r scenario.Release) mediatest.Prober {
 	p := mediatest.Prober{Of: map[string]media.Record{}, Fail: map[string]string{}}
 	if r.Video != nil {
 		p.Of[r.Name+".mkv"] = media.Record{
 			Version: media.Version, Container: "matroska,webm", Duration: time.Duration(r.Video.Seconds) * time.Second, Video: media.Video{Codec: "h264", Width: r.Video.Width, Height: r.Video.Height},
+			Audio: mediafix.Want(scenario.MediaFile{Audio: r.Audio}).Audio,
 		}
 	}
 	for _, f := range r.Files {

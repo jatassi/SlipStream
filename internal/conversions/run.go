@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"github.com/jatassi/slipstream/internal/conversions/internal/db"
-	"github.com/jatassi/slipstream/internal/converting"
 	"github.com/jatassi/slipstream/internal/encode"
 	"github.com/jatassi/slipstream/internal/jobs"
 	"github.com/jatassi/slipstream/internal/nodes"
@@ -23,7 +22,7 @@ import (
 type reconciler struct {
 	mu      sync.Mutex
 	testing map[role.NodeID]map[encode.Key]bool
-	signed  map[role.NodeID]converting.Signature
+	signed  map[role.NodeID]signatures
 	moved   map[role.NodeID]bool
 	// applied is the Conversions results moved since the last pass.
 	applied []ID
@@ -37,7 +36,7 @@ type reconciler struct {
 
 func newReconciler() *reconciler {
 	return &reconciler{
-		testing: map[role.NodeID]map[encode.Key]bool{}, signed: map[role.NodeID]converting.Signature{},
+		testing: map[role.NodeID]map[encode.Key]bool{}, signed: map[role.NodeID]signatures{},
 		moved: map[role.NodeID]bool{}, retry: map[ID]time.Time{}, unasked: map[test]time.Time{},
 		noted: make(chan struct{}, 1),
 	}

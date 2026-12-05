@@ -6,7 +6,9 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"path"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"sync"
 	"testing"
@@ -14,6 +16,7 @@ import (
 
 	"github.com/jatassi/slipstream/internal/contenttype/contenttypetest"
 	"github.com/jatassi/slipstream/internal/conversions"
+	"github.com/jatassi/slipstream/internal/encode"
 	"github.com/jatassi/slipstream/internal/files"
 	"github.com/jatassi/slipstream/internal/history/entry/entrytest"
 	"github.com/jatassi/slipstream/internal/identity"
@@ -92,14 +95,21 @@ func newMade(t *testing.T) made {
 func (m made) handoff(t *testing.T) (conversions.ID, *Import) {
 	t.Helper()
 	id := conversions.ID{UUID: storage.NewUUID()}
-	items, err := json.Marshal([]works.ItemID{m.tree.Items[0].ID})
-	if err != nil {
-		t.Fatal(err)
+	holding := m.holding(t, id)
+	h := conversions.Handoff{
+		Conversion: id, Work: m.tree.ID, Items: []works.ItemID{m.tree.Items[0].ID}, Edition: targets.AnyEdition, Root: m.root.ID, Holding: &holding,
+		Media: m.probe, Title: release.Title("Clip.1.1080p.BluRay.x265", release.TitleOnly{}, nil), SourceName: "Clip 1.WEB - HD.mkv",
 	}
-	snapshot, err := json.Marshal(conversions.Snapshot{Work: "Shelf w1", Target: "HD", SourceName: "Clip 1.WEB.mkv"})
-	if err != nil {
-		t.Fatal(err)
-	}
+	return id, m.start(t, h, `INSERT INTO conversions_conversion (id, work_id, type, items, edition, source_file_id, target_id, version,
+		lane, position, stage, root_id, not_before, snapshot, queued_at) VALUES (?, ?, ?, ?, 'any', ?, ?, 3, 'new', 'a0', 'landing', ?, 0, ?, 0)`,
+		id, m.tree.ID, contenttypetest.ID, encoded(t, []works.ItemID{m.tree.Items[0].ID}), m.source.ID, m.hd, m.root.ID,
+		encoded(t, conversions.Snapshot{Work: "Shelf w1", Target: "HD", SourceName: "Clip 1.WEB.mkv"}))
+}
+
+// holding writes an output of Conversion id into the root's holding
+// folder.
+func (m made) holding(t *testing.T, id conversions.ID) storing.Rel {
+	t.Helper()
 	holding, err := storing.ParseRel(files.HoldingOf(id.UUID, ".mkv"))
 	if err != nil {
 		t.Fatal(err)
@@ -111,15 +121,15 @@ func (m made) handoff(t *testing.T) (conversions.ID, *Import) {
 	if err := os.WriteFile(at, []byte("made"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	h := conversions.Handoff{
-		Conversion: id, Work: m.tree.ID, Items: []works.ItemID{m.tree.Items[0].ID}, Edition: targets.AnyEdition, Root: m.root.ID, Holding: &holding,
-		Media: m.probe, Title: release.Title("Clip.1.1080p.BluRay.x265", release.TitleOnly{}, nil), SourceName: "Clip 1.WEB - HD.mkv",
-	}
+	return holding
+}
+
+// start stores h's Conversion with insert and hands imports h twice.
+func (m made) start(t *testing.T, h conversions.Handoff, insert string, args ...any) *Import {
+	t.Helper()
 	var imp ImportID
-	err = m.lib.Write(t.Context(), func(ctx context.Context, tx *storage.Tx[storage.Library]) error {
-		if _, err := tx.ExecContext(ctx, `INSERT INTO conversions_conversion (id, work_id, type, items, edition, source_file_id, target_id, version,
-			lane, position, stage, root_id, not_before, snapshot, queued_at) VALUES (?, ?, ?, ?, 'any', ?, ?, 3, 'new', 'a0', 'landing', ?, 0, ?, 0)`,
-			id, m.tree.ID, contenttypetest.ID, string(items), m.source.ID, m.hd, m.root.ID, string(snapshot)); err != nil {
+	err := m.lib.Write(t.Context(), func(ctx context.Context, tx *storage.Tx[storage.Library]) error {
+		if _, err := tx.ExecContext(ctx, insert, args...); err != nil {
 			return err
 		}
 		for range 2 {
@@ -128,13 +138,13 @@ func (m made) handoff(t *testing.T) (conversions.ID, *Import) {
 			}
 		}
 		var err error
-		imp, err = idOfConversion(ctx, tx, id)
+		imp, err = idOfConversion(ctx, tx, h.Conversion)
 		return err
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	return id, m.stored(t, imp)
+	return m.stored(t, imp)
 }
 
 // idOfConversion is the one Import of Conversion id.
@@ -346,4 +356,95 @@ func TestAConversionsCancelIsRefusedWhileItsFilePlaces(t *testing.T) {
 	if !errors.Is(err, conversions.ErrPlacing) {
 		t.Errorf("ending the Import of a placing file answered %v, want ErrPlacing", err)
 	}
+}
+
+// TestAnAdjustedFileLandsAsTheDownloadItReplacesQuietly hands imports an
+// adjustment of a Grab's Bluray-1080p file in HD. The adjusted file
+// lands with the original's release name, Quality and Grab, its steps,
+// and not made from anything, while its Import keeps no Grab. History
+// records it once, quiet, as Imported told as adjusted from the
+// original's name, and Conversions hear it arrived adjusted.
+func TestAnAdjustedFileLandsAsTheDownloadItReplacesQuietly(t *testing.T) {
+	t.Parallel()
+	m := newMade(t)
+	grab, original := m.grabbed(t)
+	id := conversions.ID{UUID: storage.NewUUID()}
+	steps := files.Stepped{Target: m.hd, Version: 3, Did: encode.Did{
+		Container: encode.MKV, DroppedLanguages: []release.Language{}, Added: []encode.AddKind{encode.AddStereo}, Stays: []encode.Stay{},
+	}}
+	row := encoded(t, conversions.StepsRow{Version: steps.Version, Did: &steps.Did})
+	snapshot := encoded(t, conversions.Snapshot{Work: "Shelf w1", Target: "HD", SourceName: path.Base(original.Path)})
+	holding := m.holding(t, id)
+	imp := m.start(t, conversions.Handoff{
+		Conversion: id, Work: m.tree.ID, Items: original.Items, Edition: targets.AnyEdition, Root: m.root.ID, Holding: &holding,
+		Media: m.probe, Title: original.Title, SourceName: path.Base(original.Path),
+		Replaces: original.ID, ReleaseName: original.ReleaseName, Quality: original.Quality, Grab: grab, Steps: &steps,
+	}, `INSERT INTO conversions_conversion (id, work_id, type, items, edition, source_file_id, target_id, version, lane, position, stage,
+		root_id, not_before, snapshot, queued_at, action, steps, grab_id) VALUES (?, ?, ?, ?, 'any', ?, ?, 3, 'new', 'a0', 'landing', ?, 0, ?, 0, 'adjust', ?, ?)`,
+		id, m.tree.ID, contenttypetest.ID, encoded(t, original.Items), original.ID, m.hd, m.root.ID, snapshot, row, grab)
+	if f := imp.Files[0]; f.ReleaseName != original.ReleaseName || f.Quality != original.Quality {
+		t.Fatalf("the hand-off's file reads %q %s, want the original's %q %s", f.ReleaseName, f.Quality, original.ReleaseName, original.Quality)
+	}
+
+	got := m.placeAll(t, imp)
+
+	if got.Files[0].Outcome != Placed || !got.Grab.IsZero() {
+		t.Fatalf("the adjusted file is %s and its Import's Grab %v, want placed under no Grab", got.Files[0].Outcome, got.Grab)
+	}
+	f := m.madeFile(t, got)
+	if f.GrabID != grab || f.ReleaseName != original.ReleaseName || f.Quality != original.Quality || f.Derived != nil || f.Steps == nil || !reflect.DeepEqual(*f.Steps, steps) {
+		t.Errorf("the adjusted file is from Grab %v, %q %s, made from %+v with steps %+v; want the original's Grab %v, %q %s, made from nothing, with %+v",
+			f.GrabID, f.ReleaseName, f.Quality, f.Derived, f.Steps, grab, original.ReleaseName, original.Quality, steps)
+	}
+	if want := []string{"landed " + f.ID.String()}; !slices.Equal(m.subs.heard, want) {
+		t.Errorf("subtitles heard %v, want %v", m.subs.heard, want)
+	}
+	told := entrytest.Of(m.notices, importedRow)
+	if len(told) != 1 || !told[0].Quiet || told[0].Adjusted != path.Base(original.Path) || len(entrytest.Abouts(m.notices, upgradedRow)) != 0 {
+		t.Errorf("history recorded Imported %+v and %d Upgraded, want one quiet Imported adjusted from %s", told, len(entrytest.Abouts(m.notices, upgradedRow)), path.Base(original.Path))
+	}
+	if nudges := m.nudges(t, m.tree.ID); !slices.Contains(nudges, string(files.ArrivalAdjusted)) || slices.Contains(nudges, string(files.ArrivalMade)) {
+		t.Errorf("Conversions were nudged for %v, want the adjusted arrival", nudges)
+	}
+}
+
+// grabbed is a Grab and the Bluray-1080p file of m's first clip it
+// brought, which fills HD.
+func (m made) grabbed(t *testing.T) (storage.UUID, files.File) {
+	t.Helper()
+	grab := storage.NewUUID()
+	var original files.File
+	err := m.lib.Write(t.Context(), func(ctx context.Context, tx *storage.Tx[storage.Library]) error {
+		if _, err := tx.ExecContext(ctx, `INSERT INTO nodes_node (id, public_key, name, paired_at) VALUES (?, randomblob(32), 'home', 0)
+			ON CONFLICT DO NOTHING`, m.node); err != nil {
+			return err
+		}
+		if _, err := tx.ExecContext(ctx, `INSERT INTO grabs_grab (id, work_id, item_id, edition, source, node_id, release_title, release_size,
+			release_magnet, stage, failure_code, failed_stage, failure_message, created_at, updated_at)
+			VALUES (?, ?, ?, 'any', 'search', ?, 'Shelf.w1.1080p.BluRay.x265', 1, 'magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567',
+			'failed', 'import_failed', 'importing', 'The import failed.', 0, 0)`, grab, m.tree.ID, m.tree.Items[0].ID, m.node); err != nil {
+			return err
+		}
+		var err error
+		original, err = files.Add(ctx, tx, files.File{
+			WorkID: m.tree.ID, Items: []works.ItemID{m.tree.Items[0].ID}, Cut: release.Standard, RootID: m.root.ID, Path: "Shelf w1/Shelf.w1.1080p.BluRay.x265.mkv",
+			Size: 1 << 30, Quality: release.Bluray1080p, Media: m.probe, Seen: &storing.Seen{Modified: time.UnixMilli(1_700_000_000_000)},
+			GrabID: grab, ReleaseName: "Shelf.w1.1080p.BluRay.x265", Title: release.Title("Shelf.w1.1080p.BluRay.x265", release.TitleOnly{}, nil),
+		}, []targets.TargetID{m.hd})
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return grab, original
+}
+
+// encoded is v as JSON.
+func encoded(t *testing.T, v any) string {
+	t.Helper()
+	b, err := json.Marshal(v)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(b)
 }

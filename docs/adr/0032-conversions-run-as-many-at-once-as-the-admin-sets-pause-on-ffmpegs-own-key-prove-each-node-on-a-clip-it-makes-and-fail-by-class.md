@@ -1,5 +1,7 @@
 # Conversions run as many at once as the Admin sets, pause on ffmpeg's own key, prove each Node on a clip it makes, and fail by class
 
+> Amended by [ADR 0039](0039-an-adjustment-is-a-conversion-that-replaces-its-original-through-refill-proves-step-keys-and-runs-an-installed-mkvmerge.md).
+
 Four choices shape how a Node runs Conversions. Each one rests on what a Node can observe about itself, and none on a number it would have to guess. Decided in [Conversion](https://github.com/jatassi/SlipStream/issues/169), building on [A/V pipeline design](https://github.com/jatassi/SlipStream/issues/18) Q8, Q19, Q22 and Q40, and on ADR 0007.
 
 - **Concurrency is the Admin's number.** Each Node runs at most its "Conversions at once", 1 by default. Placement gives a Node at most that many plus one, counting Conversions that share a source as one, so the next source copies while the current one runs. Everything else stays queued with no Node, and the tab and the Work page forecast each row's start and finish when they read it.
@@ -29,3 +31,4 @@ The recorded Quick Sync run of 27 November 2026, on an Intel UHD 750 under Windo
 - A changed ffmpeg signature replaces the Node's proofs, and the Node runs its trial runs again before it takes more work.
 - A pinned retry whose Node fails its new trial run, or lapses, moves on to another Node instead of waiting.
 - NVENC's session limit and AMD's pause behaviour are unmeasured. Only Quick Sync on one Windows machine has been recorded.
+- A transcode doesn't pause an adjustment, which copies the video and needs no GPU ([ADR 0039](0039-an-adjustment-is-a-conversion-that-replaces-its-original-through-refill-proves-step-keys-and-runs-an-installed-mkvmerge.md)).

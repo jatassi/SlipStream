@@ -947,6 +947,9 @@ func (n *Node) startController(ctx context.Context) error {
 		Poke:          poke,
 		Gate:          n.wide(),
 		Zone:          n.zone,
+		Seeds:         seeds{files: shelf},
+		Busy:          busy(shelf, servers),
+		Moves:         moves.FilesHooks{},
 		Timings:       n.cfg.Timings.Conversions,
 		Run:           n.cfg.Timings.Converting,
 		Clock:         time.Now,
@@ -1845,7 +1848,8 @@ func writing(ctx context.Context, r storage.Reader[storage.Library], fs []files.
 // every Node holds, one held line each.
 func (n *Node) heldRoles(local *storage.DB[storage.Local], dispatch *rpc.Dispatch, copier *transfers.Node) []role.Held {
 	n.convert = converting.Hold(converting.HolderConfig{
-		Converter: n.converter, Proofs: n.proofs, Media: n.env.Media, Scratch: n.scratch, Override: n.ffmpegPath,
+		Converter: n.converter, Proofs: n.proofs, Media: n.env.Media, Probe: n.env.Probe, Seeds: seedReader{torrents: n.downloading},
+		Scratch: n.scratch, Override: n.ffmpegPath,
 		Local: n.store.Local, Disk: n.disk, DB: local,
 		Timings: n.cfg.Timings.Converting, Log: n.rootLog.With("subsystem", "converting"),
 	})

@@ -221,6 +221,7 @@ func scoreMoves(was, next Target) ([]formats.ID, bool) {
 	was.Scores.Formats, next.Scores.Formats = nil, nil
 	was.Hold, next.Hold = 0, 0
 	was.Conversion, next.Conversion = nil, nil
+	was.Steps, next.Steps = nil, nil
 	if !reflect.DeepEqual(was, next) {
 		return nil, false
 	}
@@ -275,6 +276,9 @@ func (c UpdateTarget) apply(ctx context.Context, q *db.Queries, _ Cuts) error {
 		return err
 	}
 	if err := writeConversion(ctx, q, t.ID, t.Conversion); err != nil {
+		return err
+	}
+	if err := writeSteps(ctx, q, t.ID, t.Steps); err != nil {
 		return err
 	}
 	if err := q.DeleteQualities(ctx, t.ID); err != nil {

@@ -11,7 +11,8 @@ import (
 	"github.com/jatassi/slipstream/internal/works"
 )
 
-// MoveUp puts a queued Conversion at the head of Moved up.
+// MoveUp puts a queued Conversion at the head of Moved up, with a queued
+// adjustment of its source just ahead of it.
 func (c *Conversions) MoveUp(ctx context.Context, id ID) (ListRow, error) {
 	return c.act(ctx, id, func(ctx context.Context, _ *storage.Tx[storage.Library], q *db.Queries, r Row) error {
 		if r.Stage != StageQueued {
@@ -21,7 +22,23 @@ func (c *Conversions) MoveUp(ctx context.Context, id ID) (ListRow, error) {
 		if err != nil {
 			return err
 		}
-		return q.MoveConversion(ctx, db.MoveConversionParams{ID: id, Lane: string(LaneMovedUp), Position: string(order.Before(order.Key(head)))})
+		at := order.Before(order.Key(head))
+		if err := q.MoveConversion(ctx, db.MoveConversionParams{ID: id, Lane: string(LaneMovedUp), Position: string(at)}); err != nil {
+			return err
+		}
+		if r.SourceFile == nil {
+			return nil
+		}
+		a, err := q.GetOpenAdjustOf(ctx, *r.SourceFile)
+		switch {
+		case errors.Is(err, storage.ErrNoRows):
+			return nil
+		case err != nil:
+			return fmt.Errorf("read the Conversion adjusting the source: %w", err)
+		case a.ID == id || Stage(a.Stage) != StageQueued:
+			return nil
+		}
+		return q.MoveConversion(ctx, db.MoveConversionParams{ID: a.ID, Lane: string(LaneMovedUp), Position: string(order.Before(at))})
 	})
 }
 

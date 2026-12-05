@@ -49,6 +49,9 @@ type FilesFile struct {
 	DerivedTargetID   targets.TargetID
 	ConversionVersion *int64
 	Derived           bool
+	StepsTargetID     targets.TargetID
+	StepsVersion      *int64
+	StepsDid          *string
 }
 
 type FilesFill struct {

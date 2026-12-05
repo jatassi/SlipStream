@@ -15,7 +15,7 @@ import (
 var allStages = []Stage{StageQueued, StageCopying, StageReady, StageRunning, StagePaused, StageChecking, StageReturning, StageLanding, StageDone, StageFailed, StageCanceled}
 
 var allOns = []On{Placed, Unpin, Copied, CopyFailed, Started, Paused, Resumed, Preempted, Exited, Returned, ReturnFailed, Checked,
-	Fault, DiskFull, Lost, PutBack, Landed, Ended, Unneeded, Canceled, Retry}
+	Fault, DiskFull, Lost, PutBack, Landed, Ended, Unneeded, Canceled, Retry, Repointed, Rerooted}
 
 // TestEveryStageAndEventHasARule: every event moves some stage, every
 // stage but done and canceled has a way out, no (stage, event) pair has
@@ -56,26 +56,42 @@ func rulesFrom(t *testing.T, s Stage) []On {
 	return outs
 }
 
-// TestEveryCodeHasAClass: every fault code has a class, and every run and
-// source code has the words its failure records.
+// TestEveryCodeHasAClass: every fault code has a class, every run code
+// has the words its failure records for either aim, and every source code
+// has them for the aim that meets it.
 func TestEveryCodeHasAClass(t *testing.T) {
 	codes := []Code{CodeEncoder, CodeFilter, CodeDevice, CodeCrash, CodeStalled, CodeShortOutput, CodeStreams, CodeCopyFailed,
-		CodeReturnFailed, CodeUnreadable, CodeContainerAudio, CodeRefused, CodeDiskFull}
+		CodeReturnFailed, CodeUnreadable, CodeContainerAudio, CodeRefused, CodeDiskFull, CodeDVLost, CodeDVUnconvertible, CodeSeedGone}
 	if len(faults) != len(codes) {
 		t.Errorf("faults has %d codes, want %d", len(faults), len(codes))
 	}
 	s := Snapshot{Work: "Heat", Target: "720p mobile"}
+	aims := []struct {
+		aim    aim
+		source map[Code]bool
+	}{
+		{making{}, map[Code]bool{CodeUnreadable: true, CodeContainerAudio: true, CodeRefused: true}},
+		{adjusting{}, map[Code]bool{CodeUnreadable: true, CodeRefused: true, CodeDVLost: true, CodeDVUnconvertible: true}},
+	}
 	for _, c := range codes {
 		rule, ok := faults[c]
 		if !ok || !slices.Contains([]Class{RunClass, SourceClass, PutBackClass}, rule.Class) {
 			t.Errorf("%s has no class", c)
 			continue
 		}
-		if rule.Class == PutBackClass {
-			continue
+		met := false
+		for _, a := range aims {
+			if rule.Class == PutBackClass || rule.Class == SourceClass && !a.source[c] {
+				continue
+			}
+			met = true
+			w := a.aim.words(s)
+			if words := failedWords(w, c, rule.Class, []string{"Attic"}, ""); rule.Class == RunClass && w.Run[c] == "" || !strings.Contains(words, "Heat") || strings.Contains(words, "%!") || !strings.HasSuffix(words, ".") {
+				t.Errorf("%s %s reads %q", a.aim.action(), c, words)
+			}
 		}
-		if words := failedWords(s, c, rule.Class, []string{"Attic"}, ""); !strings.Contains(words, "Heat") || strings.Contains(words, "%!") || !strings.HasSuffix(words, ".") {
-			t.Errorf("%s reads %q", c, words)
+		if rule.Class == SourceClass && !met {
+			t.Errorf("no aim meets the source code %s", c)
 		}
 	}
 }

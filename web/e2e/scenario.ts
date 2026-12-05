@@ -41,6 +41,7 @@ export type Scenario =
   | "remote-relay-move"
   | "remote-ipv6-only"
   | "conversion"
+  | "adjust"
   | "requests"
   | "update-everywhere"
   | "update-rollback";

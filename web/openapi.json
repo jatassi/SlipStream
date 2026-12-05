@@ -127,6 +127,19 @@
         ],
         "type": "object"
       },
+      "AdjustOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "conversionId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "conversionId"
+        ],
+        "type": "object"
+      },
       "ApproveInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -1205,6 +1218,19 @@
         ],
         "type": "object"
       },
+      "ConversionsAdjustFailure": {
+        "additionalProperties": false,
+        "properties": {
+          "words": {
+            "description": "What failed, where, and for a source fault what to change",
+            "type": "string"
+          }
+        },
+        "required": [
+          "words"
+        ],
+        "type": "object"
+      },
       "ConversionsAttempt": {
         "additionalProperties": false,
         "properties": {
@@ -1223,7 +1249,10 @@
               "unreadable",
               "container_audio",
               "refused",
-              "disk_full"
+              "disk_full",
+              "dv_lost",
+              "dv_unconvertible",
+              "seed_gone"
             ],
             "type": "string"
           },
@@ -1421,6 +1450,14 @@
       "ConversionsConversionRow": {
         "additionalProperties": false,
         "properties": {
+          "action": {
+            "description": "make: it makes a Target's file from another's; adjust: it adjusts a downloaded file by its Target's After download choices",
+            "enum": [
+              "make",
+              "adjust"
+            ],
+            "type": "string"
+          },
           "attempts": {
             "description": "Oldest first",
             "items": {
@@ -1549,7 +1586,7 @@
                 "type": "null"
               }
             ],
-            "description": "Why it hasn't started; null once it has"
+            "description": "Why it hasn't started or landed; null otherwise"
           },
           "work": {
             "$ref": "#/components/schemas/ConversionsWork"
@@ -1558,6 +1595,7 @@
         "required": [
           "kind",
           "id",
+          "action",
           "stage",
           "lane",
           "movable",
@@ -1617,6 +1655,72 @@
         ],
         "type": "object"
       },
+      "ConversionsDid": {
+        "additionalProperties": false,
+        "properties": {
+          "added": {
+            "items": {
+              "enum": [
+                "stereo",
+                "ac3"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "container": {
+            "enum": [
+              "mkv",
+              "mp4"
+            ],
+            "type": "string"
+          },
+          "containerChanged": {
+            "type": "boolean"
+          },
+          "dolbyVision": {
+            "description": "It converted Dolby Vision Profile 7 to Profile 8.1",
+            "type": "boolean"
+          },
+          "droppedCommentary": {
+            "description": "The commentary tracks it dropped",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "droppedLanguages": {
+            "description": "The ISO 639 codes of the audio languages it dropped",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "stays": {
+            "description": "Why it stayed MKV when MP4 was chosen",
+            "items": {
+              "enum": [
+                "truehd",
+                "dts",
+                "picture_subtitles",
+                "dolby_vision_7",
+                "attachments"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "container",
+          "containerChanged",
+          "droppedLanguages",
+          "droppedCommentary",
+          "added",
+          "dolbyVision",
+          "stays"
+        ],
+        "type": "object"
+      },
       "ConversionsFailure": {
         "additionalProperties": false,
         "properties": {
@@ -1642,7 +1746,10 @@
               "return_failed",
               "unreadable",
               "container_audio",
-              "refused"
+              "refused",
+              "dv_lost",
+              "dv_unconvertible",
+              "seed_gone"
             ],
             "type": "string"
           },
@@ -1668,6 +1775,87 @@
           "nodes",
           "words",
           "detail"
+        ],
+        "type": "object"
+      },
+      "ConversionsFileAdjust": {
+        "additionalProperties": false,
+        "properties": {
+          "conversionId": {
+            "description": "null for not_adjusted and older",
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "failure": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ConversionsAdjustFailure"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "For failed: why; null otherwise"
+          },
+          "nodeId": {
+            "description": "The Node it runs or is forecast to run on; null with none",
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "percent": {
+            "description": "For adjusting: how far it is; null otherwise",
+            "format": "double",
+            "maximum": 100,
+            "minimum": 0,
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "place": {
+            "description": "For waiting: its place in line, from 1; null otherwise",
+            "format": "int64",
+            "minimum": 1,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "start": {
+            "description": "For waiting: when it is forecast to start; null with no forecast",
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "state": {
+            "description": "older: adjusted by the Target's older choices",
+            "enum": [
+              "waiting",
+              "adjusting",
+              "failed",
+              "canceled",
+              "not_adjusted",
+              "older"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "conversionId",
+          "state",
+          "place",
+          "nodeId",
+          "start",
+          "percent",
+          "failure"
         ],
         "type": "object"
       },
@@ -1978,6 +2166,7 @@
             ]
           },
           "class": {
+            "description": "any for a step",
             "enum": [
               "h264_8",
               "hevc_8",
@@ -1989,7 +2178,8 @@
               "dv5",
               "dv81",
               "decode_sdr",
-              "decode_hdr10"
+              "decode_hdr10",
+              "any"
             ],
             "type": "string"
           },
@@ -1998,7 +2188,7 @@
             "type": "string"
           },
           "error": {
-            "description": "ffmpeg's last lines, for Details; empty unless it failed",
+            "description": "ffmpeg's last lines, for Details, or mkvmerge_missing for an adjust_dv7 run on a Node without mkvmerge; empty unless it failed",
             "type": "string"
           },
           "failedAt": {
@@ -2021,7 +2211,8 @@
             "enum": [
               "hardware",
               "hardware_opencl",
-              "processor"
+              "processor",
+              "copy"
             ],
             "type": "string"
           },
@@ -2038,16 +2229,29 @@
             ]
           },
           "shape": {
-            "$ref": "#/components/schemas/ConversionsShape"
+            "$ref": "#/components/schemas/ConversionsShape",
+            "description": "Zero for a step"
           },
           "speed": {
             "description": "Its speed at 1080p as a multiple of real time",
             "format": "double",
             "minimum": 0,
             "type": "number"
+          },
+          "step": {
+            "description": "What it proves the Node can adjust: adjust for any file, adjust_dv7 for Dolby Vision Profile 7 to Profile 8.1; null for a settings shape",
+            "enum": [
+              "adjust",
+              "adjust_dv7"
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "required": [
+          "step",
           "shape",
           "class",
           "path",
@@ -2264,7 +2468,7 @@
             "type": "string"
           },
           "code": {
-            "description": "Why it hasn't started",
+            "description": "Why it hasn't started or landed",
             "enum": [
               "in_line",
               "hours",
@@ -2275,7 +2479,10 @@
               "testing",
               "transcode",
               "no_node",
-              "no_source"
+              "no_source",
+              "source_steps",
+              "moving",
+              "playing"
             ],
             "type": "string"
           },
@@ -2297,6 +2504,12 @@
           },
           "place": {
             "description": "For in_line: its place in line, from 1",
+            "format": "int64",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "plays": {
+            "description": "For playing: the Media Server sessions playing the original",
             "format": "int64",
             "minimum": 1,
             "type": "integer"
@@ -5232,6 +5445,30 @@
         ],
         "type": "object"
       },
+      "FilesAdjusted": {
+        "additionalProperties": false,
+        "properties": {
+          "did": {
+            "$ref": "#/components/schemas/ConversionsDid"
+          },
+          "older": {
+            "description": "The Target's choices changed since",
+            "type": "boolean"
+          },
+          "version": {
+            "description": "The version of the choices that adjusted it",
+            "format": "int64",
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "did",
+          "version",
+          "older"
+        ],
+        "type": "object"
+      },
       "FilesAudioTrack": {
         "additionalProperties": false,
         "properties": {
@@ -6249,6 +6486,28 @@
       "FilesListedFile": {
         "additionalProperties": false,
         "properties": {
+          "adjust": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ConversionsFileAdjust"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The Conversion adjusting it, waiting, running, failed or canceled, or that its Target's After download choices would change it; null otherwise"
+          },
+          "adjusted": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FilesAdjusted"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What adjusting it by its Target's After download choices changed; null for a file SlipStream didn't adjust"
+          },
           "codec": {
             "anyOf": [
               {
@@ -6409,7 +6668,9 @@
           "media",
           "placedBy",
           "madeFrom",
-          "grab"
+          "grab",
+          "adjusted",
+          "adjust"
         ],
         "type": "object"
       },
@@ -8818,6 +9079,61 @@
         ],
         "type": "object"
       },
+      "GrabsConversion": {
+        "additionalProperties": false,
+        "properties": {
+          "conversionId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "failure": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GrabsConversionFailure"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why it failed; null unless it failed"
+          },
+          "stage": {
+            "enum": [
+              "queued",
+              "copying",
+              "ready",
+              "running",
+              "paused",
+              "checking",
+              "returning",
+              "landing",
+              "done",
+              "failed",
+              "canceled"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "conversionId",
+          "stage",
+          "failure"
+        ],
+        "type": "object"
+      },
+      "GrabsConversionFailure": {
+        "additionalProperties": false,
+        "properties": {
+          "words": {
+            "description": "What failed, where, and for a source fault what to change",
+            "type": "string"
+          }
+        },
+        "required": [
+          "words"
+        ],
+        "type": "object"
+      },
       "GrabsEditionOverride": {
         "additionalProperties": false,
         "properties": {
@@ -9085,6 +9401,17 @@
             ],
             "description": "Why the decision chose its Release; null when the ranking alone chose it"
           },
+          "conversion": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GrabsConversion"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The Conversion that adjusts its imported file by its Target's After download choices, while unfinished or failed; null otherwise"
+          },
           "createdAt": {
             "format": "date-time",
             "type": "string"
@@ -9328,7 +9655,8 @@
           "grabbedBy",
           "manualSearchId",
           "overrides",
-          "actions"
+          "actions",
+          "conversion"
         ],
         "type": "object"
       },
@@ -15347,6 +15675,14 @@
       "ImportsImportMade": {
         "additionalProperties": false,
         "properties": {
+          "action": {
+            "description": "make: it made a Target's file from another's; adjust: it adjusted a downloaded file",
+            "enum": [
+              "make",
+              "adjust"
+            ],
+            "type": "string"
+          },
           "conversionId": {
             "format": "uuid",
             "type": "string"
@@ -15358,7 +15694,8 @@
         },
         "required": [
           "conversionId",
-          "sourceFile"
+          "sourceFile",
+          "action"
         ],
         "type": "object"
       },
@@ -24722,7 +25059,8 @@
               "suggest",
               "existing",
               "no_target",
-              "unproven"
+              "unproven",
+              "steps"
             ],
             "type": "string"
           },
@@ -24741,7 +25079,7 @@
           },
           "target": {
             "$ref": "#/components/schemas/PlaybackTargetRef",
-            "description": "Absent unless kind is existing"
+            "description": "Absent unless kind is existing, or steps: the Target whose After download choices would avoid them"
           },
           "version": {
             "$ref": "#/components/schemas/PlaybackVersion",
@@ -34129,6 +34467,167 @@
         ],
         "type": "object"
       },
+      "TargetsAdjustDrops": {
+        "additionalProperties": false,
+        "properties": {
+          "commentary": {
+            "description": "The commentary tracks it drops",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "languages": {
+            "description": "The ISO 639 codes of the audio languages it drops",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "languages",
+          "commentary"
+        ],
+        "type": "object"
+      },
+      "TargetsAdjustImpact": {
+        "additionalProperties": false,
+        "properties": {
+          "bytes": {
+            "description": "About how much more they take on disk",
+            "format": "int64",
+            "type": "integer"
+          },
+          "lost": {
+            "description": "Works whose dropped audio can't come back",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "nodes": {
+            "description": "The Nodes forecast to adjust them",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "seconds": {
+            "description": "About how long they all take",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "works": {
+            "description": "By title",
+            "items": {
+              "$ref": "#/components/schemas/TargetsAdjustWork"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "works",
+          "seconds",
+          "bytes",
+          "nodes",
+          "lost"
+        ],
+        "type": "object"
+      },
+      "TargetsAdjustWork": {
+        "additionalProperties": false,
+        "properties": {
+          "adds": {
+            "items": {
+              "enum": [
+                "stereo",
+                "ac3"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "bytes": {
+            "description": "About how much more it takes on disk",
+            "format": "int64",
+            "type": "integer"
+          },
+          "drops": {
+            "$ref": "#/components/schemas/TargetsAdjustDrops"
+          },
+          "lost": {
+            "description": "Its dropped audio can't come back: its download is gone",
+            "type": "boolean"
+          },
+          "seconds": {
+            "description": "About how long it takes",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          },
+          "workId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "workId",
+          "title",
+          "drops",
+          "adds",
+          "lost",
+          "seconds",
+          "bytes"
+        ],
+        "type": "object"
+      },
+      "TargetsAdvice": {
+        "additionalProperties": false,
+        "properties": {
+          "suggest": {
+            "description": "The added track that would help; null for none",
+            "enum": [
+              "ac3",
+              "stereo"
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "surroundOnlyLossless": {
+            "description": "Of those, Works whose only surround tracks are TrueHD or DTS",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "transcodedPlays": {
+            "description": "Plays of its files in the last 30 days that transcoded for audio; null with no Media Server",
+            "format": "int64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "works": {
+            "description": "Works with a file filling the Target",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "works",
+          "surroundOnlyLossless",
+          "transcodedPlays",
+          "suggest"
+        ],
+        "type": "object"
+      },
       "TargetsAnyCut": {
         "additionalProperties": false,
         "properties": {
@@ -34771,6 +35270,10 @@
       "TargetsImpact": {
         "additionalProperties": false,
         "properties": {
+          "adjust": {
+            "$ref": "#/components/schemas/TargetsAdjustImpact",
+            "description": "The downloaded files a Target's After download choices would change, which only the Works the save picks adjust"
+          },
           "downloading": {
             "description": "Downloads in progress that are no longer needed. Each waits in Pending imports once it finishes",
             "format": "int64",
@@ -34835,7 +35338,8 @@
           "downloading",
           "subtitles",
           "made",
-          "remake"
+          "remake",
+          "adjust"
         ],
         "type": "object"
       },
@@ -34947,6 +35451,28 @@
           "bytes",
           "addedAt",
           "requested"
+        ],
+        "type": "object"
+      },
+      "TargetsMkvmergeMissing": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "nodeId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "os": {
+            "description": "The Node's operating system as Go names it, such as linux, darwin or windows; empty while its link is down",
+            "type": "string"
+          }
+        },
+        "required": [
+          "nodeId",
+          "name",
+          "os"
         ],
         "type": "object"
       },
@@ -35096,6 +35622,17 @@
       "TargetsNewTarget": {
         "additionalProperties": false,
         "properties": {
+          "adjust": {
+            "description": "A replace only: the Works whose downloaded files to adjust by the choices",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "conversion": {
             "$ref": "#/components/schemas/TargetsConversionSpec",
             "description": "Its Conversion settings; null or left out for none"
@@ -35181,6 +35718,10 @@
               "array",
               "null"
             ]
+          },
+          "steps": {
+            "$ref": "#/components/schemas/TargetsSteps",
+            "description": "Its After download choices; null or left out for none"
           },
           "tiers": {
             "description": "Quality keys, best tier first; a tier's qualities rank as equal",
@@ -35268,7 +35809,8 @@
               "range_from_sdr",
               "outside_size",
               "container_audio",
-              "quality_unranked"
+              "quality_unranked",
+              "steps_audio_filtered"
             ],
             "type": "string"
           },
@@ -35280,7 +35822,7 @@
             "type": "object"
           },
           "field": {
-            "description": "The Conversion setting it is about, such as codec",
+            "description": "The setting it is about, such as codec, or steps.addStereo for an After download choice",
             "type": "string"
           }
         },
@@ -35685,6 +36227,153 @@
         ],
         "type": "object"
       },
+      "TargetsSteps": {
+        "additionalProperties": false,
+        "properties": {
+          "ac3Kbps": {
+            "format": "int64",
+            "maximum": 640,
+            "minimum": 192,
+            "type": "integer"
+          },
+          "addAc3": {
+            "description": "Add a 5.1 Dolby Digital track when the main track is surround and its language has no Dolby Digital surround track",
+            "type": "boolean"
+          },
+          "addStereo": {
+            "description": "Add a stereo track at an even loudness",
+            "type": "boolean"
+          },
+          "container": {
+            "description": "keep leaves the container as downloaded, except one that can't hold the added tracks",
+            "enum": [
+              "keep",
+              "mkv",
+              "mp4"
+            ],
+            "type": "string"
+          },
+          "dolbyVision7To81": {
+            "description": "Convert Dolby Vision Profile 7 to Profile 8.1",
+            "type": "boolean"
+          },
+          "dropCommentary": {
+            "type": "boolean"
+          },
+          "dropLanguages": {
+            "description": "Drop audio in languages the Target's Audio language filter refuses",
+            "type": "boolean"
+          },
+          "loudnessLufs": {
+            "description": "The stereo track's loudness target, in LUFS",
+            "format": "double",
+            "maximum": -5,
+            "minimum": -70,
+            "type": "number"
+          },
+          "loudnessRange": {
+            "description": "The stereo track's loudness range, in LU",
+            "format": "double",
+            "maximum": 50,
+            "minimum": 1,
+            "type": "number"
+          },
+          "runOnNodeId": {
+            "description": "The one Node its files are adjusted on; null for any Node that can",
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "stereoKbps": {
+            "format": "int64",
+            "maximum": 320,
+            "minimum": 96,
+            "type": "integer"
+          },
+          "truePeakDb": {
+            "description": "The stereo track's true peak limit, in dBTP",
+            "format": "double",
+            "maximum": 0,
+            "minimum": -9,
+            "type": "number"
+          }
+        },
+        "required": [
+          "container",
+          "dropLanguages",
+          "dropCommentary",
+          "addStereo",
+          "addAc3",
+          "dolbyVision7To81",
+          "loudnessLufs",
+          "truePeakDb",
+          "loudnessRange",
+          "stereoKbps",
+          "ac3Kbps",
+          "runOnNodeId"
+        ],
+        "type": "object"
+      },
+      "TargetsStepsView": {
+        "additionalProperties": false,
+        "properties": {
+          "adjustedFiles": {
+            "description": "Files SlipStream adjusted",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "advice": {
+            "$ref": "#/components/schemas/TargetsAdvice"
+          },
+          "dolbyVision7Proved": {
+            "description": "An online Node with the Converting Role has proved converting Dolby Vision Profile 7 to Profile 8.1",
+            "type": "boolean"
+          },
+          "mkvmergeMissing": {
+            "description": "Online Nodes with the Converting Role whose Dolby Vision Profile 7 test run found no MKVToolNix",
+            "items": {
+              "$ref": "#/components/schemas/TargetsMkvmergeMissing"
+            },
+            "type": "array"
+          },
+          "noNode": {
+            "description": "No online Node has the Converting Role",
+            "type": "boolean"
+          },
+          "notAdjusted": {
+            "description": "Works whose files the choices would change and that aren't adjusted",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "olderFiles": {
+            "description": "Files adjusted by older choices",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "staysMkv": {
+            "description": "Works whose files stay MKV when MP4 is chosen",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "advice",
+          "staysMkv",
+          "olderFiles",
+          "notAdjusted",
+          "adjustedFiles",
+          "noNode",
+          "mkvmergeMissing",
+          "dolbyVision7Proved"
+        ],
+        "type": "object"
+      },
       "TargetsSubtitles": {
         "additionalProperties": false,
         "properties": {
@@ -35799,6 +36488,30 @@
             },
             "type": "array"
           },
+          "steps": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TargetsSteps"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Its After download choices for its downloaded files; null while it has none"
+          },
+          "stepsVersion": {
+            "description": "Rises with each change of the choices, not of Run on; null while it has none",
+            "format": "int64",
+            "minimum": 1,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "stepsView": {
+            "$ref": "#/components/schemas/TargetsStepsView",
+            "description": "What the choices do to the files filling it"
+          },
           "tiers": {
             "description": "Quality keys, best tier first; a tier's qualities rank as equal",
             "items": {
@@ -35827,6 +36540,9 @@
           "contains",
           "conversion",
           "defaultKbps",
+          "steps",
+          "stepsVersion",
+          "stepsView",
           "createdAt"
         ],
         "type": "object"
@@ -69954,6 +70670,232 @@
         "summary": "Delete the records of gone files, all or none",
         "tags": [
           "files"
+        ],
+        "x-slipstream-access": "admin"
+      }
+    },
+    "/files/{fileId}/adjust": {
+      "post": {
+        "operationId": "adjustFile",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fileId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdjustOutputBody"
+                }
+              }
+            },
+            "description": "Accepted"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "api_key_wrong",
+                            "signed_out"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "needs_admin",
+                            "pin_required"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "file_not_found"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "not_adjustable",
+                            "superseded",
+                            "worker_node"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "invalid"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "internal"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "controller_moving"
+                          ],
+                          "type": "string"
+                        },
+                        "until": {
+                          "format": "date-time",
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "session": [
+              "admin"
+            ]
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Adjust a downloaded file by the After download choices of the Targets it fills, now or at the head of Backfill",
+        "tags": [
+          "conversions"
         ],
         "x-slipstream-access": "admin"
       }
@@ -131782,6 +132724,18 @@
             "name": "confirmRemake",
             "schema": {
               "description": "The remade file count the Admin confirmed from the preview. A save that would remake more is refused with impact_changed",
+              "format": "int64",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "The adjusted Work count the Admin confirmed from the preview. A save that would adjust more is refused with impact_changed",
+            "explode": false,
+            "in": "query",
+            "name": "confirmAdjust",
+            "schema": {
+              "description": "The adjusted Work count the Admin confirmed from the preview. A save that would adjust more is refused with impact_changed",
               "format": "int64",
               "minimum": 0,
               "type": "integer"

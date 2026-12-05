@@ -5,10 +5,11 @@ import (
 	"github.com/jatassi/slipstream/internal/works"
 )
 
-// FailedFacts is a Conversion that failed: its Work, the Target it made a
-// file for, the Nodes its counted attempts failed on, its fault, and the
-// fault's sentence.
+// FailedFacts is a Conversion that failed: its Work, the Target it made or
+// adjusted a file for, the Nodes its counted attempts failed on, its fault,
+// and the fault's sentence.
 type FailedFacts struct {
+	Action Action     `json:"action"`
 	Work   entry.Work `json:"work"`
 	Target string     `json:"target"`
 	Nodes  []string   `json:"nodes"`
@@ -47,8 +48,12 @@ var (
 func Entries() []entry.Entry { return []entry.Entry{ConversionFailed, NoNodeCanConvert} }
 
 func renderFailed(f FailedFacts, _ entry.Context) entry.Message {
+	title := "Couldn't convert " + f.Work.Label + " to " + f.Target
+	if f.Action == ActionAdjust {
+		title = "Couldn't adjust " + f.Work.Label + "'s " + f.Target + " file"
+	}
 	return entry.Message{
-		Title: "Couldn't convert " + f.Work.Label + " to " + f.Target, Lines: []string{f.Words},
+		Title: title, Lines: []string{f.Words},
 		Link: entry.WorkLink(f.Work.ID), Poster: f.Work.Poster, Tone: entry.Fail,
 	}
 }

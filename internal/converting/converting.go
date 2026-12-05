@@ -1,4 +1,4 @@
-// Package converting is the Converting Role's holder: it runs ffmpeg for
+// Package converting is the Converting Role's holder: it runs the plans for
 // the Conversions the Controller places on this Node, reports their
 // progress and results, and answers the Controller's test runs.
 package converting
@@ -40,6 +40,9 @@ type Timings struct {
 	LengthTolerance Tolerance     `yaml:"length_tolerance"`
 	// SpeedWeight is how far one run moves its proof's speed toward its own.
 	SpeedWeight float64 `yaml:"speed_weight"`
+	// AdjustRate is the bytes of source per second an adjustment runs at
+	// before a Node's first one.
+	AdjustRate float64 `yaml:"adjust_rate"`
 	// Signature is how often the Node reads its ffmpeg signature for a
 	// change, which runs the base test again.
 	Signature time.Duration `yaml:"signature"`
@@ -48,7 +51,8 @@ type Timings struct {
 func DefaultTimings() Timings {
 	return Timings{
 		Trial: time.Minute, Stall: 2 * time.Minute, Progress: 2 * time.Second, KillGrace: 5 * time.Second,
-		LengthTolerance: Tolerance{Floor: time.Second, Share: 0.005}, SpeedWeight: 0.3, Signature: time.Minute,
+		LengthTolerance: Tolerance{Floor: time.Second, Share: 0.005}, SpeedWeight: 0.3, AdjustRate: 64 << 20,
+		Signature: time.Minute,
 	}
 }
 

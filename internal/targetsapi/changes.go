@@ -40,6 +40,48 @@ type Impact struct {
 	Subtitles   subtitles     `json:"subtitles" doc:"What a change of a Profile's subtitle languages does"`
 	Made        madeImpact    `json:"made" doc:"The files a change of a Profile's made-from Targets has SlipStream make"`
 	Remake      remakeImpact  `json:"remake" doc:"The made files a Target's older Conversion settings made"`
+	Adjust      adjustImpact  `json:"adjust" doc:"The downloaded files a Target's After download choices would change, which only the Works the save picks adjust"`
+}
+
+type adjustDrops struct {
+	Languages  []string `json:"languages" nullable:"false" doc:"The ISO 639 codes of the audio languages it drops"`
+	Commentary int      `json:"commentary" minimum:"0" doc:"The commentary tracks it drops"`
+}
+
+type adjustWork struct {
+	WorkID  string      `json:"workId" format:"uuid"`
+	Title   string      `json:"title"`
+	Drops   adjustDrops `json:"drops"`
+	Adds    []string    `json:"adds" nullable:"false" enum:"stereo,ac3"`
+	Lost    bool        `json:"lost" doc:"Its dropped audio can't come back: its download is gone"`
+	Seconds int64       `json:"seconds" minimum:"0" doc:"About how long it takes"`
+	Bytes   int64       `json:"bytes" doc:"About how much more it takes on disk"`
+}
+
+type adjustImpact struct {
+	Works   []adjustWork `json:"works" nullable:"false" doc:"By title"`
+	Seconds int64        `json:"seconds" minimum:"0" doc:"About how long they all take"`
+	Bytes   int64        `json:"bytes" doc:"About how much more they take on disk"`
+	Nodes   []string     `json:"nodes" nullable:"false" doc:"The Nodes forecast to adjust them"`
+	Lost    int          `json:"lost" minimum:"0" doc:"Works whose dropped audio can't come back"`
+}
+
+func adjustOf(a files.AdjustImpact) adjustImpact {
+	out := adjustImpact{Works: []adjustWork{}, Seconds: a.Seconds, Bytes: a.Bytes, Nodes: append([]string{}, a.Nodes...), Lost: a.Lost}
+	for _, w := range a.Works {
+		row := adjustWork{
+			WorkID: w.Work.String(), Title: w.Title, Drops: adjustDrops{Languages: []string{}, Commentary: w.Drops.Commentary},
+			Adds: []string{}, Lost: w.Lost, Seconds: w.Seconds, Bytes: w.Bytes,
+		}
+		for _, l := range w.Drops.Languages {
+			row.Drops.Languages = append(row.Drops.Languages, string(l))
+		}
+		for _, k := range w.Adds {
+			row.Adds = append(row.Adds, string(k))
+		}
+		out.Works = append(out.Works, row)
+	}
+	return out
 }
 
 type subtitles struct {
@@ -95,7 +137,7 @@ func ImpactOf(i files.Impact) Impact {
 	return Impact{
 		Works: i.Works, OwnList: i.OwnList, Unwanted: unwantedFiles{Files: i.Unwanted, Bytes: i.Bytes},
 		Renamed: i.Renamed, Renames: renames, NewlyWanted: i.NewlyWanted, Downloading: i.Downloading, Subtitles: subtitlesOf(i.Subtitles),
-		Made: madeOf(i.Made), Remake: remakeOf(i.Remake),
+		Made: madeOf(i.Made), Remake: remakeOf(i.Remake), Adjust: adjustOf(i.Adjust),
 	}
 }
 
@@ -152,6 +194,9 @@ func ImpactRefused(e *files.ImpactChangedError) error {
 	if e.Remake {
 		words = append(words, fmt.Sprintf("The save now makes %s again, and the preview showed %d.", filesOf(e.Impact.Remake.Files()), e.ConfirmedRemake))
 	}
+	if e.Adjust {
+		words = append(words, fmt.Sprintf("The save now adjusts the files of %s, and the preview showed %d.", worksOf(len(e.Impact.Adjust.Works)), e.ConfirmedAdjust))
+	}
 	return impactChanged.Explained(strings.Join(append(words, "Preview the change again."), " "), ImpactOf(e.Impact))
 }
 
@@ -160,6 +205,13 @@ func subtitlesWords(n int) string {
 		return "1 subtitle"
 	}
 	return fmt.Sprintf("%d subtitles", n)
+}
+
+func worksOf(n int) string {
+	if n == 1 {
+		return "1 Work"
+	}
+	return fmt.Sprintf("%d Works", n)
 }
 
 func filesOf(n int) string {
@@ -172,6 +224,7 @@ func filesOf(n int) string {
 type updateTargetInput struct {
 	TargetID      string              `path:"targetId" format:"uuid"`
 	ConfirmRemake api.Optional[int64] `query:"confirmRemake" minimum:"0" doc:"The remade file count the Admin confirmed from the preview. A save that would remake more is refused with impact_changed"`
+	ConfirmAdjust api.Optional[int64] `query:"confirmAdjust" minimum:"0" doc:"The adjusted Work count the Admin confirmed from the preview. A save that would adjust more is refused with impact_changed"`
 	Changing
 	Body newTarget
 }
@@ -196,7 +249,13 @@ func (h handlers) updateTarget(ctx context.Context, by identity.Admin, in *updat
 	if in.ConfirmRemake.Set {
 		m.ConfirmedRemake = new(int(in.ConfirmRemake.Value))
 	}
+	if in.ConfirmAdjust.Set {
+		m.ConfirmedAdjust = new(int(in.ConfirmAdjust.Value))
+	}
 	if m.Remake, err = workIDs("remake", in.Body.Remake); err != nil {
+		return nil, err
+	}
+	if m.Adjust, err = workIDs("adjust", in.Body.Adjust); err != nil {
 		return nil, err
 	}
 	i, err := shelf(h.goals).Change(ctx, by, targets.UpdateTarget{ID: id, Spec: s}, m)

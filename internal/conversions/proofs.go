@@ -19,11 +19,11 @@ func (m *move) key(ctx context.Context) (encode.Key, error) {
 	if err != nil {
 		return encode.Key{}, err
 	}
-	t, err := m.target(ctx)
+	a, err := m.aim(ctx)
 	if err != nil {
 		return encode.Key{}, err
 	}
-	return encode.Key{Shape: t.Settings.Shape(), Class: encode.ClassOf(src.Media)}, nil
+	return a.key(src), nil
 }
 
 // loseProof takes the Node's proof of the Conversion's key until a new
@@ -33,12 +33,14 @@ func (m *move) loseProof(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	return m.q.LoseProof(ctx, db.LoseProofParams{LostAt: storage.FromTime(m.now), NodeID: *m.was.Node, Shape: k.Shape.String(), Class: string(k.Class)})
+	shape, class := k.Stored()
+	return m.q.LoseProof(ctx, db.LoseProofParams{LostAt: storage.FromTime(m.now), NodeID: *m.was.Node, Shape: shape, Class: class})
 }
 
 // proof is node's proven speed for k, false when it has no proof of it.
 func (m *move) proof(ctx context.Context, node role.NodeID, k encode.Key) (speed float64, ok bool, err error) {
-	p, err := m.q.GetProof(ctx, db.GetProofParams{NodeID: node, Shape: k.Shape.String(), Class: string(k.Class)})
+	shape, class := k.Stored()
+	p, err := m.q.GetProof(ctx, db.GetProofParams{NodeID: node, Shape: shape, Class: class})
 	if errors.Is(err, storage.ErrNoRows) || (err == nil && p.Speed == nil) {
 		return 0, false, nil
 	}
@@ -49,7 +51,8 @@ func (m *move) proof(ctx context.Context, node role.NodeID, k encode.Key) (speed
 }
 
 func (m *move) setSpeed(ctx context.Context, node role.NodeID, k encode.Key, speed float64) error {
-	return m.q.SetProofSpeed(ctx, db.SetProofSpeedParams{Speed: &speed, NodeID: node, Shape: k.Shape.String(), Class: string(k.Class)})
+	shape, class := k.Stored()
+	return m.q.SetProofSpeed(ctx, db.SetProofSpeedParams{Speed: &speed, NodeID: node, Shape: shape, Class: class})
 }
 
 // prove stores node's test run of k, in tx, when it ran under the Node's
@@ -62,8 +65,9 @@ func (c *Conversions) prove(ctx context.Context, tx *storage.Tx[storage.Library]
 	}
 	q := db.New(tx)
 	at := storage.FromTime(c.cfg.Clock())
+	shape, class := k.Stored()
 	row := db.UpsertProofParams{
-		NodeID: node, Signature: string(p.Signature), Shape: k.Shape.String(), Class: string(k.Class),
+		NodeID: node, Signature: string(p.Signature), Shape: shape, Class: class,
 		Path: string(p.Pipeline.Path), Api: string(p.Pipeline.API), Device: p.Device, Pauses: p.Pauses,
 	}
 	if p.Passed {

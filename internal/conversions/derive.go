@@ -6,11 +6,10 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strconv"
 	"time"
 
 	"github.com/jatassi/slipstream/internal/conversions/internal/db"
-	"github.com/jatassi/slipstream/internal/encode"
-	"github.com/jatassi/slipstream/internal/files"
 	cv1 "github.com/jatassi/slipstream/internal/pb/slipstream/converting/v1"
 	"github.com/jatassi/slipstream/internal/role"
 	"github.com/jatassi/slipstream/internal/setting"
@@ -22,7 +21,7 @@ var stageOf = map[Stage]cv1.Stage{StageReady: cv1.Stage_STAGE_READY, StageRunnin
 
 // derive is node's Converting intent: its ready, running and paused
 // Conversions, with start set inside its hours, hold set while a Media
-// Server there transcodes video and every run can pause, and every
+// Server there transcodes video and every GPU run can pause, and every
 // scratch name an unfinished Conversion there reads or writes.
 func (c *Conversions) derive(ctx context.Context, r storage.Reader[storage.Library], node role.NodeID) (*cv1.Intent, error) {
 	q := db.New(r)
@@ -71,66 +70,73 @@ func (c *Conversions) derive(ctx context.Context, r storage.Reader[storage.Libra
 	return in, nil
 }
 
-// intentOf adds row's scratch names to in's keep, and is its job while it
-// is ready, running or paused, with whether it can pause.
+// intentOf adds row's scratch names and its attempt's work folder to in's
+// keep, and is its job while it is ready, running or paused, with whether
+// a hold leaves it be: it can pause, or it needs no GPU.
 func (c *Conversions) intentOf(ctx context.Context, r storage.Reader[storage.Library], in *cv1.Intent, row Row, goals map[targets.TargetID]targets.Target, node role.NodeID) (*cv1.Job, bool, error) {
-	if row.SourceFile == nil || row.Target == nil || goals[*row.Target].Conversion == nil {
+	a, ok := aimIn(goals, row)
+	if row.SourceFile == nil || !ok {
 		return nil, true, nil
 	}
 	src, err := c.cfg.Files.Located(ctx, r, *row.SourceFile)
 	if err != nil {
 		return nil, false, fmt.Errorf("read a source file: %w", err)
 	}
-	s := goals[*row.Target].Conversion.Settings
+	rd, err := c.readingOf(ctx, r, row, src, a)
+	if err != nil {
+		return nil, false, err
+	}
 	remote := src.Node != node
-	if remote && row.Stage != StageReturning {
-		in.Keep = appendNew(in.Keep, scratchSource(src))
+	in.Keep = appendNew(in.Keep, workFolder(row.ID, row.Attempt))
+	if rd.node() != node && row.Stage != StageReturning {
+		in.Keep = appendNew(in.Keep, rd.scratch())
 	}
 	if remote && row.Stage != StageCopying {
-		in.Keep = appendNew(in.Keep, scratchOutput(row.ID, row.Attempt, s.Container))
+		in.Keep = appendNew(in.Keep, scratchOutput(row.ID, row.Attempt, a.ext()))
 	}
 	stage, ok := stageOf[row.Stage]
 	if !ok {
 		return nil, true, nil
 	}
-	j, proof, err := jobOf(ctx, db.New(r), row, src, s, remote)
+	j, proof, err := jobOf(ctx, db.New(r), row, rd, a, node)
 	if err != nil {
 		return nil, false, err
 	}
 	j.Stage = stage
-	return j, row.Stage == StageReady || proof.Pauses, nil
+	return j, row.Stage == StageReady || proof.Pauses || !a.key(src).GPU(), nil
 }
 
-func jobOf(ctx context.Context, q *db.Queries, row Row, src files.Located, s encode.Settings, remote bool) (*cv1.Job, db.ConversionsProof, error) {
+func workFolder(id ID, attempt int) string {
+	return "work/c-" + id.String() + "-" + strconv.Itoa(attempt)
+}
+
+func jobOf(ctx context.Context, q *db.Queries, row Row, rd reading, a aim, node role.NodeID) (*cv1.Job, db.ConversionsProof, error) {
+	src := rd.src
 	record, err := json.Marshal(src.Media)
 	if err != nil {
 		return nil, db.ConversionsProof{}, fmt.Errorf("encode the source's record: %w", err)
 	}
-	a, err := q.GetAttempt(ctx, db.GetAttemptParams{ConversionID: row.ID, N: int64(row.Attempt)})
+	at, err := q.GetAttempt(ctx, db.GetAttemptParams{ConversionID: row.ID, N: int64(row.Attempt)})
 	if err != nil {
 		return nil, db.ConversionsProof{}, fmt.Errorf("read the Conversion's attempt: %w", err)
 	}
-	k := encode.Key{Shape: s.Shape(), Class: encode.ClassOf(src.Media)}
-	proof, err := q.GetProof(ctx, db.GetProofParams{NodeID: *row.Node, Shape: k.Shape.String(), Class: string(k.Class)})
+	shape, class := a.key(src).Stored()
+	proof, err := q.GetProof(ctx, db.GetProofParams{NodeID: *row.Node, Shape: shape, Class: class})
 	if err != nil && !errors.Is(err, storage.ErrNoRows) {
 		return nil, db.ConversionsProof{}, fmt.Errorf("read the Conversion's proof: %w", err)
 	}
 	j := &cv1.Job{
 		ConversionId: row.ID.Bytes(), Attempt: uint32(row.Attempt), //nolint:gosec // attempts count up from 1
-		Settings: &cv1.Settings{
-			Codec: string(s.Codec), MaxHeight: uint32(s.MaxHeight), Kbps: uint32(s.Kbps), Depth: uint32(s.Depth), Range: string(s.Range), //nolint:gosec // encode.Parse bounds every number
-			KeepDv: s.KeepDV, Curve: string(s.Curve), Audio: string(s.Audio), DropCommentary: s.DropCommentary, Container: string(s.Container),
-		},
 		Source:   &cv1.Source{Record: record},
-		Pipeline: &cv1.Pipeline{Path: a.Path, Api: a.Api},
+		Pipeline: &cv1.Pipeline{Path: at.Path, Api: at.Api},
 		Device:   proof.Device,
 	}
-	if remote {
-		j.Input = &cv1.Job_Scratch{Scratch: scratchSource(src)}
-		j.Output = &cv1.Job_ScratchOut{ScratchOut: scratchOutput(row.ID, row.Attempt, s.Container)}
+	a.job(src, j)
+	rd.input(j, node)
+	if src.Node != node {
+		j.Output = &cv1.Job_ScratchOut{ScratchOut: scratchOutput(row.ID, row.Attempt, a.ext())}
 	} else {
-		j.Input = &cv1.Job_Library{Library: &cv1.LibraryPath{RootId: src.Root.Bytes(), Rel: src.Rel.String()}}
-		j.Output = &cv1.Job_Holding{Holding: &cv1.LibraryPath{RootId: src.Root.Bytes(), Rel: holdingRel(row.ID, row.Attempt, s.Container).String()}}
+		j.Output = &cv1.Job_Holding{Holding: &cv1.LibraryPath{RootId: src.Root.Bytes(), Rel: holdingRel(row.ID, row.Attempt, a.ext()).String()}}
 	}
 	return j, proof, nil
 }

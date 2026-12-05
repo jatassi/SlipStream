@@ -470,6 +470,22 @@ type newTarget struct {
 	Scores     *targetScores           `json:"scores,omitempty"`
 	Hold       int64                   `json:"holdSeconds,omitempty"`
 	Conversion *targetConversion       `json:"conversion,omitempty"`
+	Steps      *targetSteps            `json:"steps,omitempty"`
+}
+
+type targetSteps struct {
+	Container      string  `json:"container"`
+	DropLanguages  bool    `json:"dropLanguages"`
+	DropCommentary bool    `json:"dropCommentary"`
+	AddStereo      bool    `json:"addStereo"`
+	AddAC3         bool    `json:"addAc3"`
+	DV7To81        bool    `json:"dolbyVision7To81"`
+	LoudnessLUFS   float64 `json:"loudnessLufs"`
+	TruePeakDB     float64 `json:"truePeakDb"`
+	LoudnessRange  float64 `json:"loudnessRange"`
+	StereoKbps     int     `json:"stereoKbps"`
+	AC3Kbps        int     `json:"ac3Kbps"`
+	RunOn          *string `json:"runOnNodeId"`
 }
 
 type targetConversion struct {
@@ -499,6 +515,13 @@ func targetBody(t scenario.LibraryTarget, formats map[string]string) (newTarget,
 		body.Conversion = &targetConversion{
 			Codec: string(s.Codec), MaxHeight: int(s.MaxHeight), Kbps: s.Kbps, Depth: int(s.Depth), Range: string(s.Range),
 			KeepDolbyVision: s.KeepDV, Curve: string(s.Curve), Audio: string(s.Audio), DropCommentary: s.DropCommentary, Container: string(s.Container),
+		}
+	}
+	if s := spec.Steps; s != nil {
+		body.Steps = &targetSteps{
+			Container: string(s.Container), DropLanguages: s.DropLanguages, DropCommentary: s.DropCommentary, AddStereo: s.AddStereo,
+			AddAC3: s.AddAC3, DV7To81: s.DV7To81, LoudnessLUFS: s.Loudness.LUFS, TruePeakDB: s.Loudness.TruePeak, LoudnessRange: s.Loudness.Range,
+			StereoKbps: s.StereoKbps, AC3Kbps: s.AC3Kbps,
 		}
 	}
 	if t.Scores != nil {

@@ -1,6 +1,8 @@
 package files
 
 import (
+	"slices"
+
 	"github.com/jatassi/slipstream/internal/targets"
 	"github.com/jatassi/slipstream/internal/works"
 )
@@ -8,8 +10,10 @@ import (
 // refill picks each cell's file: among the live files holding the cell's
 // Item, of the cut its Edition wants, any file under any cut, that meet its
 // Target, the best by the Target's order of tier, revision and score; on a
-// tie the incumbent keeps the cell, then the oldest file. A fresh file
-// forcing the cell takes it whatever it ranks. A forced fill keeps its file
+// tie the incumbent keeps the cell, then the oldest file. A fresh adjusted
+// file meeting a cell its original fills stands in as the incumbent, its
+// original's force included. A fresh file forcing the cell takes it
+// whatever it ranks. A forced fill keeps its file
 // unless the best file is one arriving now, from another Import. Each fill
 // holds its file's score at the Target. In a "Downloaded, or made from"
 // cell a made file loses to any download that meets the Target, whatever
@@ -43,13 +47,18 @@ func refill(w world) map[CellKey]Fill {
 // fillOf is the fill of key's cell of t among files, oldest first, false
 // when none meets t.
 func (w world) fillOf(t targets.Target, key CellKey, files []File, downloadFirst bool) (Fill, bool) {
-	incumbent := w.fills[key]
-	var best, forcing, held *File
+	var met []*File
 	for i := range files {
-		f := &files[i]
-		if !key.Edition.Takes(f.Cut) || !targets.Judge(t, targets.Scored{Facts: w.scoring.facts(*f)}, nil).Meets() {
-			continue
+		if f := &files[i]; key.Edition.Takes(f.Cut) && targets.Judge(t, targets.Scored{Facts: w.scoring.facts(*f)}, nil).Meets() {
+			met = append(met, f)
 		}
+	}
+	incumbent := w.fills[key]
+	if by, ok := w.replacing[incumbent.File]; ok && slices.ContainsFunc(met, func(f *File) bool { return f.ID == by }) {
+		incumbent.File = by
+	}
+	var best, forcing, held *File
+	for _, f := range met {
 		if w.force[key] == f.ID {
 			forcing = f
 		}

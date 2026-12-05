@@ -7,7 +7,10 @@ package db
 
 import (
 	"context"
+	"strings"
 
+	"github.com/jatassi/slipstream/internal/files"
+	"github.com/jatassi/slipstream/internal/storage"
 	"github.com/jatassi/slipstream/internal/works"
 )
 
@@ -32,8 +35,79 @@ func (q *Queries) CountForShell(ctx context.Context) (CountForShellRow, error) {
 	return i, err
 }
 
+const listAdjustsOfGrabs = `-- name: ListAdjustsOfGrabs :many
+SELECT id, work_id, type, items, edition, source_file_id, target_id, version, lane, position, backfill_id, stage, node_id, root_id, pin_node_id, "exclude", attempt, budget_from, not_before, paused_by, failure_code, failure_class, failure_detail, cancel_why, snapshot, queued_at, started_at, finished_at, output_file_id, "action", steps, grab_id FROM conversions_conversion
+WHERE action = 'adjust' AND finished_at IS NULL AND grab_id IN (/*SLICE:grab_ids*/?) ORDER BY id
+`
+
+func (q *Queries) ListAdjustsOfGrabs(ctx context.Context, grabIds []storage.UUID) ([]ConversionsConversion, error) {
+	query := listAdjustsOfGrabs
+	var queryParams []interface{}
+	if len(grabIds) > 0 {
+		for _, v := range grabIds {
+			queryParams = append(queryParams, v)
+		}
+		query = strings.Replace(query, "/*SLICE:grab_ids*/?", strings.Repeat(",?", len(grabIds))[1:], 1)
+	} else {
+		query = strings.Replace(query, "/*SLICE:grab_ids*/?", "NULL", 1)
+	}
+	rows, err := q.db.QueryContext(ctx, query, queryParams...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ConversionsConversion
+	for rows.Next() {
+		var i ConversionsConversion
+		if err := rows.Scan(
+			&i.ID,
+			&i.WorkID,
+			&i.Type,
+			&i.Items,
+			&i.Edition,
+			&i.SourceFileID,
+			&i.TargetID,
+			&i.Version,
+			&i.Lane,
+			&i.Position,
+			&i.BackfillID,
+			&i.Stage,
+			&i.NodeID,
+			&i.RootID,
+			&i.PinNodeID,
+			&i.Exclude,
+			&i.Attempt,
+			&i.BudgetFrom,
+			&i.NotBefore,
+			&i.PausedBy,
+			&i.FailureCode,
+			&i.FailureClass,
+			&i.FailureDetail,
+			&i.CancelWhy,
+			&i.Snapshot,
+			&i.QueuedAt,
+			&i.StartedAt,
+			&i.FinishedAt,
+			&i.OutputFileID,
+			&i.Action,
+			&i.Steps,
+			&i.GrabID,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listFailed = `-- name: ListFailed :many
-SELECT c.id, c.work_id, c.type, c.items, c.edition, c.source_file_id, c.target_id, c.version, c.lane, c.position, c.backfill_id, c.stage, c.node_id, c.root_id, c.pin_node_id, c."exclude", c.attempt, c.budget_from, c.not_before, c.paused_by, c.failure_code, c.failure_class, c.failure_detail, c.cancel_why, c.snapshot, c.queued_at, c.started_at, c.finished_at, c.output_file_id FROM conversions_conversion AS c
+SELECT c.id, c.work_id, c.type, c.items, c.edition, c.source_file_id, c.target_id, c.version, c.lane, c.position, c.backfill_id, c.stage, c.node_id, c.root_id, c.pin_node_id, c."exclude", c.attempt, c.budget_from, c.not_before, c.paused_by, c.failure_code, c.failure_class, c.failure_detail, c.cancel_why, c.snapshot, c.queued_at, c.started_at, c.finished_at, c.output_file_id, c."action", c.steps, c.grab_id FROM conversions_conversion AS c
 WHERE c.stage = 'failed' AND c.finished_at IS NULL
 ORDER BY coalesce((SELECT max(a.ended_at) FROM conversions_attempt AS a WHERE a.conversion_id = c.id), c.queued_at) DESC, c.id
 `
@@ -77,6 +151,9 @@ func (q *Queries) ListFailed(ctx context.Context) ([]ConversionsConversion, erro
 			&i.StartedAt,
 			&i.FinishedAt,
 			&i.OutputFileID,
+			&i.Action,
+			&i.Steps,
+			&i.GrabID,
 		); err != nil {
 			return nil, err
 		}
@@ -91,8 +168,36 @@ func (q *Queries) ListFailed(ctx context.Context) ([]ConversionsConversion, erro
 	return items, nil
 }
 
+const listOpenAdjustSources = `-- name: ListOpenAdjustSources :many
+SELECT source_file_id FROM conversions_conversion
+WHERE action = 'adjust' AND finished_at IS NULL AND source_file_id IS NOT NULL ORDER BY source_file_id
+`
+
+func (q *Queries) ListOpenAdjustSources(ctx context.Context) ([]files.ID, error) {
+	rows, err := q.db.QueryContext(ctx, listOpenAdjustSources)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []files.ID
+	for rows.Next() {
+		var source_file_id files.ID
+		if err := rows.Scan(&source_file_id); err != nil {
+			return nil, err
+		}
+		items = append(items, source_file_id)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listOpenOfWork = `-- name: ListOpenOfWork :many
-SELECT id, work_id, type, items, edition, source_file_id, target_id, version, lane, position, backfill_id, stage, node_id, root_id, pin_node_id, "exclude", attempt, budget_from, not_before, paused_by, failure_code, failure_class, failure_detail, cancel_why, snapshot, queued_at, started_at, finished_at, output_file_id FROM conversions_conversion WHERE work_id = ? AND finished_at IS NULL ORDER BY id
+SELECT id, work_id, type, items, edition, source_file_id, target_id, version, lane, position, backfill_id, stage, node_id, root_id, pin_node_id, "exclude", attempt, budget_from, not_before, paused_by, failure_code, failure_class, failure_detail, cancel_why, snapshot, queued_at, started_at, finished_at, output_file_id, "action", steps, grab_id FROM conversions_conversion WHERE work_id = ? AND finished_at IS NULL ORDER BY id
 `
 
 func (q *Queries) ListOpenOfWork(ctx context.Context, workID works.WorkID) ([]ConversionsConversion, error) {
@@ -134,6 +239,9 @@ func (q *Queries) ListOpenOfWork(ctx context.Context, workID works.WorkID) ([]Co
 			&i.StartedAt,
 			&i.FinishedAt,
 			&i.OutputFileID,
+			&i.Action,
+			&i.Steps,
+			&i.GrabID,
 		); err != nil {
 			return nil, err
 		}

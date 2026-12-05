@@ -7,6 +7,7 @@ import (
 	"github.com/jatassi/slipstream/internal/encode"
 	"github.com/jatassi/slipstream/internal/files"
 	"github.com/jatassi/slipstream/internal/release"
+	"github.com/jatassi/slipstream/internal/storage"
 	"github.com/jatassi/slipstream/internal/targets"
 	"github.com/jatassi/slipstream/internal/works"
 )
@@ -18,18 +19,22 @@ type Pair struct {
 	Target targets.TargetID
 }
 
-// Want is a Conversion a made-from cell wants.
+// Want is a Conversion a made-from cell or a downloaded file wants.
 type Want struct {
 	Pair
+	Action   Action
 	Work     works.WorkID
 	Items    []works.ItemID
 	Edition  targets.Edition
 	Sourcing targets.Sourcing
 	Grace    time.Duration
 	Version  int
-	// Upgrade is that the cell holds a file the made one would replace.
+	// Upgrade is that the cell holds a file the made one would replace,
+	// or that the downloaded file's own landing replaced one.
 	Upgrade    bool
 	SourceName string
+	// Grab is an adjustment's file's Grab.
+	Grab storage.UUID
 }
 
 // desired is the Conversions cells want. goals are the library's Targets
@@ -61,7 +66,7 @@ func desired(cells []files.Sourced, goals map[targets.TargetID]targets.Target, d
 		}
 		seen[pair] = true
 		out = append(out, Want{
-			Pair: pair, Work: c.Work, Items: c.Items, Edition: c.Edition, Sourcing: c.Sourcing, Grace: c.Grace,
+			Pair: pair, Action: ActionMake, Work: c.Work, Items: c.Items, Edition: c.Edition, Sourcing: c.Sourcing, Grace: c.Grace,
 			Version: conv.Version, Upgrade: c.File != nil, SourceName: path.Base(src.Path),
 		})
 	}
@@ -91,19 +96,27 @@ type cancel struct {
 	Why CancelWhy
 }
 
+// kept is a Conversion's identity across the drain: its action and
+// pair, so a make never holds or cancels an adjustment's pair.
+type kept struct {
+	Action Action
+	Pair
+}
+
 // diff is the wants no unfinished Conversion of have holds, and the
 // unfinished ones, failed included, no want holds.
 func diff(have []Row, want []Want) (inserts []Want, cancels []cancel) {
-	held := map[Pair]bool{}
+	holds := map[kept]bool{}
 	for _, r := range have {
 		if p, ok := r.pair(); ok {
-			held[p] = true
+			holds[kept{r.Action, p}] = true
 		}
 	}
-	wanted := map[Pair]bool{}
+	wanted := map[kept]bool{}
 	for _, w := range want {
-		wanted[w.Pair] = true
-		if !held[w.Pair] {
+		k := kept{w.Action, w.Pair}
+		wanted[k] = true
+		if !holds[k] {
 			inserts = append(inserts, w)
 		}
 	}
@@ -112,7 +125,7 @@ func diff(have []Row, want []Want) (inserts []Want, cancels []cancel) {
 		switch {
 		case r.SourceFile == nil:
 			cancels = append(cancels, cancel{ID: r.ID, Why: SourceGone})
-		case !ok || !wanted[p]:
+		case !ok || !wanted[kept{r.Action, p}]:
 			cancels = append(cancels, cancel{ID: r.ID, Why: NotWanted})
 		}
 	}

@@ -1,11 +1,15 @@
+import type { ReactNode } from "react";
+
 import type {
   ConversionsAttemptCode,
   ConversionsAttemptOutcome,
   ConversionsConversionRow,
 } from "../api/gen/model";
 import { Data } from "../ui/data";
+import { Defined } from "../ui/defined";
 import { Details } from "../ui/details";
 import { Fact, Facts } from "../ui/facts";
+import { dolbyVision7 } from "./install-mkvtoolnix";
 
 const outcomeWords: { readonly [O in ConversionsAttemptOutcome | "running"]: string } = {
   running: "Running",
@@ -15,7 +19,7 @@ const outcomeWords: { readonly [O in ConversionsAttemptOutcome | "running"]: str
   put_back: "Stopped, and put back in line",
 };
 
-const faultWords: { readonly [C in ConversionsAttemptCode]: string } = {
+const faultWords: { readonly [C in ConversionsAttemptCode]: ReactNode } = {
   encoder: "The video encoder failed",
   filter: "Scaling or tone mapping the video failed",
   device: "The GPU stopped responding",
@@ -29,6 +33,14 @@ const faultWords: { readonly [C in ConversionsAttemptCode]: string } = {
   container_audio: "The container can't hold the source's audio",
   refused: "The output doesn't meet the Target's rules",
   disk_full: "The disk was full",
+  dv_lost: "The output lost the source's Dolby Vision",
+  dv_unconvertible: (
+    <>
+      The source&apos;s <Defined term={dolbyVision7}>{(word) => word}</Defined> can&apos;t be
+      converted
+    </>
+  ),
+  seed_gone: "The download it read from stopped seeding",
 };
 
 export function Attempts({ row }: { row: ConversionsConversionRow }) {
@@ -38,9 +50,9 @@ export function Attempts({ row }: { row: ConversionsConversionRow }) {
         {row.attempts.map((attempt) => (
           <Fact key={attempt.n} label={`Attempt ${attempt.n} on ${attempt.node}`}>
             {outcomeWords[attempt.outcome ?? "running"]}
-            {attempt.code !== undefined &&
-              attempt.code !== attempt.outcome &&
-              ` · ${faultWords[attempt.code]}`}
+            {attempt.code !== undefined && attempt.code !== attempt.outcome && (
+              <> · {faultWords[attempt.code]}</>
+            )}
           </Fact>
         ))}
         {row.failure !== null && row.failure.detail !== "" && (

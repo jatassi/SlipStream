@@ -4,6 +4,7 @@ import { HttpResponse, http } from "msw";
 import type { RequestHandlerOptions } from "msw";
 
 import type {
+  AdjustOutputBody,
   CanceledOutputBody,
   ConversionsConversionGroup,
   ConversionsConversionList,
@@ -16,6 +17,7 @@ export const getListConversionsResponseConversionsConversionRowMock = (
   overrideResponse: Partial<ConversionsConversionRow> = {},
 ): ConversionsConversionRow => ({
   ...{
+    action: faker.helpers.arrayElement(["make", "adjust"] as const),
     attempts: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => ({
         ...(faker.datatype.boolean()
@@ -34,6 +36,9 @@ export const getListConversionsResponseConversionsConversionRowMock = (
                 "container_audio",
                 "refused",
                 "disk_full",
+                "dv_lost",
+                "dv_unconvertible",
+                "seed_gone",
               ] as const),
             }
           : {}),
@@ -72,6 +77,9 @@ export const getListConversionsResponseConversionsConversionRowMock = (
           "unreadable",
           "container_audio",
           "refused",
+          "dv_lost",
+          "dv_unconvertible",
+          "seed_gone",
         ] as const),
         detail: faker.string.alpha({ length: { min: 10, max: 20 } }),
         nodes: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
@@ -166,6 +174,9 @@ export const getListConversionsResponseConversionsConversionRowMock = (
           "transcode",
           "no_node",
           "no_source",
+          "source_steps",
+          "moving",
+          "playing",
         ] as const),
         ...(faker.datatype.boolean() ? { free: faker.number.int({ min: 0 }) } : {}),
         ...(faker.datatype.boolean() ? { need: faker.number.int({ min: 0 }) } : {}),
@@ -178,6 +189,7 @@ export const getListConversionsResponseConversionsConversionRowMock = (
             }
           : {}),
         ...(faker.datatype.boolean() ? { place: faker.number.int({ min: 1 }) } : {}),
+        ...(faker.datatype.boolean() ? { plays: faker.number.int({ min: 1 }) } : {}),
         servers: faker.helpers.arrayElement([
           Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
             faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -227,6 +239,7 @@ export const getListConversionsResponseMock = (
 ): ConversionsConversionList => ({
   attention: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
     () => ({
+      action: faker.helpers.arrayElement(["make", "adjust"] as const),
       attempts: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
         () => ({
           ...(faker.datatype.boolean()
@@ -245,6 +258,9 @@ export const getListConversionsResponseMock = (
                   "container_audio",
                   "refused",
                   "disk_full",
+                  "dv_lost",
+                  "dv_unconvertible",
+                  "seed_gone",
                 ] as const),
               }
             : {}),
@@ -283,6 +299,9 @@ export const getListConversionsResponseMock = (
             "unreadable",
             "container_audio",
             "refused",
+            "dv_lost",
+            "dv_unconvertible",
+            "seed_gone",
           ] as const),
           detail: faker.string.alpha({ length: { min: 10, max: 20 } }),
           nodes: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
@@ -380,6 +399,9 @@ export const getListConversionsResponseMock = (
             "transcode",
             "no_node",
             "no_source",
+            "source_steps",
+            "moving",
+            "playing",
           ] as const),
           ...(faker.datatype.boolean() ? { free: faker.number.int({ min: 0 }) } : {}),
           ...(faker.datatype.boolean() ? { need: faker.number.int({ min: 0 }) } : {}),
@@ -392,6 +414,7 @@ export const getListConversionsResponseMock = (
               }
             : {}),
           ...(faker.datatype.boolean() ? { place: faker.number.int({ min: 1 }) } : {}),
+          ...(faker.datatype.boolean() ? { plays: faker.number.int({ min: 1 }) } : {}),
           servers: faker.helpers.arrayElement([
             Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
               faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -416,6 +439,7 @@ export const getListConversionsResponseMock = (
   ),
   converting: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
     () => ({
+      action: faker.helpers.arrayElement(["make", "adjust"] as const),
       attempts: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
         () => ({
           ...(faker.datatype.boolean()
@@ -434,6 +458,9 @@ export const getListConversionsResponseMock = (
                   "container_audio",
                   "refused",
                   "disk_full",
+                  "dv_lost",
+                  "dv_unconvertible",
+                  "seed_gone",
                 ] as const),
               }
             : {}),
@@ -472,6 +499,9 @@ export const getListConversionsResponseMock = (
             "unreadable",
             "container_audio",
             "refused",
+            "dv_lost",
+            "dv_unconvertible",
+            "seed_gone",
           ] as const),
           detail: faker.string.alpha({ length: { min: 10, max: 20 } }),
           nodes: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
@@ -569,6 +599,9 @@ export const getListConversionsResponseMock = (
             "transcode",
             "no_node",
             "no_source",
+            "source_steps",
+            "moving",
+            "playing",
           ] as const),
           ...(faker.datatype.boolean() ? { free: faker.number.int({ min: 0 }) } : {}),
           ...(faker.datatype.boolean() ? { need: faker.number.int({ min: 0 }) } : {}),
@@ -581,6 +614,7 @@ export const getListConversionsResponseMock = (
               }
             : {}),
           ...(faker.datatype.boolean() ? { place: faker.number.int({ min: 1 }) } : {}),
+          ...(faker.datatype.boolean() ? { plays: faker.number.int({ min: 1 }) } : {}),
           servers: faker.helpers.arrayElement([
             Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
               faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -631,6 +665,7 @@ export const getGetConversionGroupResponseMock = (
 ): ConversionsGroupPage => ({
   cursor: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
   rows: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+    action: faker.helpers.arrayElement(["make", "adjust"] as const),
     attempts: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
       () => ({
         ...(faker.datatype.boolean()
@@ -649,6 +684,9 @@ export const getGetConversionGroupResponseMock = (
                 "container_audio",
                 "refused",
                 "disk_full",
+                "dv_lost",
+                "dv_unconvertible",
+                "seed_gone",
               ] as const),
             }
           : {}),
@@ -687,6 +725,9 @@ export const getGetConversionGroupResponseMock = (
           "unreadable",
           "container_audio",
           "refused",
+          "dv_lost",
+          "dv_unconvertible",
+          "seed_gone",
         ] as const),
         detail: faker.string.alpha({ length: { min: 10, max: 20 } }),
         nodes: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
@@ -781,6 +822,9 @@ export const getGetConversionGroupResponseMock = (
           "transcode",
           "no_node",
           "no_source",
+          "source_steps",
+          "moving",
+          "playing",
         ] as const),
         ...(faker.datatype.boolean() ? { free: faker.number.int({ min: 0 }) } : {}),
         ...(faker.datatype.boolean() ? { need: faker.number.int({ min: 0 }) } : {}),
@@ -793,6 +837,7 @@ export const getGetConversionGroupResponseMock = (
             }
           : {}),
         ...(faker.datatype.boolean() ? { place: faker.number.int({ min: 1 }) } : {}),
+        ...(faker.datatype.boolean() ? { plays: faker.number.int({ min: 1 }) } : {}),
         servers: faker.helpers.arrayElement([
           Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
             faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -824,6 +869,7 @@ export const getCancelConversionGroupResponseMock = (
 export const getCancelConversionResponseMock = (
   overrideResponse: Partial<Extract<ConversionsConversionRow, object>> = {},
 ): ConversionsConversionRow => ({
+  action: faker.helpers.arrayElement(["make", "adjust"] as const),
   attempts: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
     () => ({
       ...(faker.datatype.boolean()
@@ -842,6 +888,9 @@ export const getCancelConversionResponseMock = (
               "container_audio",
               "refused",
               "disk_full",
+              "dv_lost",
+              "dv_unconvertible",
+              "seed_gone",
             ] as const),
           }
         : {}),
@@ -880,6 +929,9 @@ export const getCancelConversionResponseMock = (
         "unreadable",
         "container_audio",
         "refused",
+        "dv_lost",
+        "dv_unconvertible",
+        "seed_gone",
       ] as const),
       detail: faker.string.alpha({ length: { min: 10, max: 20 } }),
       nodes: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
@@ -972,6 +1024,9 @@ export const getCancelConversionResponseMock = (
         "transcode",
         "no_node",
         "no_source",
+        "source_steps",
+        "moving",
+        "playing",
       ] as const),
       ...(faker.datatype.boolean() ? { free: faker.number.int({ min: 0 }) } : {}),
       ...(faker.datatype.boolean() ? { need: faker.number.int({ min: 0 }) } : {}),
@@ -984,6 +1039,7 @@ export const getCancelConversionResponseMock = (
           }
         : {}),
       ...(faker.datatype.boolean() ? { place: faker.number.int({ min: 1 }) } : {}),
+      ...(faker.datatype.boolean() ? { plays: faker.number.int({ min: 1 }) } : {}),
       servers: faker.helpers.arrayElement([
         Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
           faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -1010,6 +1066,7 @@ export const getCancelConversionResponseMock = (
 export const getMoveConversionResponseMock = (
   overrideResponse: Partial<Extract<ConversionsConversionRow, object>> = {},
 ): ConversionsConversionRow => ({
+  action: faker.helpers.arrayElement(["make", "adjust"] as const),
   attempts: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
     () => ({
       ...(faker.datatype.boolean()
@@ -1028,6 +1085,9 @@ export const getMoveConversionResponseMock = (
               "container_audio",
               "refused",
               "disk_full",
+              "dv_lost",
+              "dv_unconvertible",
+              "seed_gone",
             ] as const),
           }
         : {}),
@@ -1066,6 +1126,9 @@ export const getMoveConversionResponseMock = (
         "unreadable",
         "container_audio",
         "refused",
+        "dv_lost",
+        "dv_unconvertible",
+        "seed_gone",
       ] as const),
       detail: faker.string.alpha({ length: { min: 10, max: 20 } }),
       nodes: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
@@ -1158,6 +1221,9 @@ export const getMoveConversionResponseMock = (
         "transcode",
         "no_node",
         "no_source",
+        "source_steps",
+        "moving",
+        "playing",
       ] as const),
       ...(faker.datatype.boolean() ? { free: faker.number.int({ min: 0 }) } : {}),
       ...(faker.datatype.boolean() ? { need: faker.number.int({ min: 0 }) } : {}),
@@ -1170,6 +1236,7 @@ export const getMoveConversionResponseMock = (
           }
         : {}),
       ...(faker.datatype.boolean() ? { place: faker.number.int({ min: 1 }) } : {}),
+      ...(faker.datatype.boolean() ? { plays: faker.number.int({ min: 1 }) } : {}),
       servers: faker.helpers.arrayElement([
         Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
           faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -1196,6 +1263,7 @@ export const getMoveConversionResponseMock = (
 export const getMoveConversionUpResponseMock = (
   overrideResponse: Partial<Extract<ConversionsConversionRow, object>> = {},
 ): ConversionsConversionRow => ({
+  action: faker.helpers.arrayElement(["make", "adjust"] as const),
   attempts: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
     () => ({
       ...(faker.datatype.boolean()
@@ -1214,6 +1282,9 @@ export const getMoveConversionUpResponseMock = (
               "container_audio",
               "refused",
               "disk_full",
+              "dv_lost",
+              "dv_unconvertible",
+              "seed_gone",
             ] as const),
           }
         : {}),
@@ -1252,6 +1323,9 @@ export const getMoveConversionUpResponseMock = (
         "unreadable",
         "container_audio",
         "refused",
+        "dv_lost",
+        "dv_unconvertible",
+        "seed_gone",
       ] as const),
       detail: faker.string.alpha({ length: { min: 10, max: 20 } }),
       nodes: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
@@ -1344,6 +1418,9 @@ export const getMoveConversionUpResponseMock = (
         "transcode",
         "no_node",
         "no_source",
+        "source_steps",
+        "moving",
+        "playing",
       ] as const),
       ...(faker.datatype.boolean() ? { free: faker.number.int({ min: 0 }) } : {}),
       ...(faker.datatype.boolean() ? { need: faker.number.int({ min: 0 }) } : {}),
@@ -1356,6 +1433,7 @@ export const getMoveConversionUpResponseMock = (
           }
         : {}),
       ...(faker.datatype.boolean() ? { place: faker.number.int({ min: 1 }) } : {}),
+      ...(faker.datatype.boolean() ? { plays: faker.number.int({ min: 1 }) } : {}),
       servers: faker.helpers.arrayElement([
         Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
           faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -1382,6 +1460,7 @@ export const getMoveConversionUpResponseMock = (
 export const getRetryConversionResponseMock = (
   overrideResponse: Partial<Extract<ConversionsConversionRow, object>> = {},
 ): ConversionsConversionRow => ({
+  action: faker.helpers.arrayElement(["make", "adjust"] as const),
   attempts: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
     () => ({
       ...(faker.datatype.boolean()
@@ -1400,6 +1479,9 @@ export const getRetryConversionResponseMock = (
               "container_audio",
               "refused",
               "disk_full",
+              "dv_lost",
+              "dv_unconvertible",
+              "seed_gone",
             ] as const),
           }
         : {}),
@@ -1438,6 +1520,9 @@ export const getRetryConversionResponseMock = (
         "unreadable",
         "container_audio",
         "refused",
+        "dv_lost",
+        "dv_unconvertible",
+        "seed_gone",
       ] as const),
       detail: faker.string.alpha({ length: { min: 10, max: 20 } }),
       nodes: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
@@ -1530,6 +1615,9 @@ export const getRetryConversionResponseMock = (
         "transcode",
         "no_node",
         "no_source",
+        "source_steps",
+        "moving",
+        "playing",
       ] as const),
       ...(faker.datatype.boolean() ? { free: faker.number.int({ min: 0 }) } : {}),
       ...(faker.datatype.boolean() ? { need: faker.number.int({ min: 0 }) } : {}),
@@ -1542,6 +1630,7 @@ export const getRetryConversionResponseMock = (
           }
         : {}),
       ...(faker.datatype.boolean() ? { place: faker.number.int({ min: 1 }) } : {}),
+      ...(faker.datatype.boolean() ? { plays: faker.number.int({ min: 1 }) } : {}),
       servers: faker.helpers.arrayElement([
         Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
           faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -1564,6 +1653,10 @@ export const getRetryConversionResponseMock = (
   },
   ...overrideResponse,
 });
+
+export const getAdjustFileResponseMock = (
+  overrideResponse: Partial<Extract<AdjustOutputBody, object>> = {},
+): AdjustOutputBody => ({ conversionId: faker.string.uuid(), ...overrideResponse });
 
 export const getGetNodeConvertingResponseMock = (
   overrideResponse: Partial<Extract<ConversionsNodeConverting, object>> = {},
@@ -1597,6 +1690,7 @@ export const getGetNodeConvertingResponseMock = (
         "dv81",
         "decode_sdr",
         "decode_hdr10",
+        "any",
       ] as const),
       device: faker.string.alpha({ length: { min: 10, max: 20 } }),
       error: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -1608,7 +1702,12 @@ export const getGetNodeConvertingResponseMock = (
         faker.date.past().toISOString().slice(0, 19) + "Z",
         null,
       ]),
-      path: faker.helpers.arrayElement(["hardware", "hardware_opencl", "processor"] as const),
+      path: faker.helpers.arrayElement([
+        "hardware",
+        "hardware_opencl",
+        "processor",
+        "copy",
+      ] as const),
       pauses: faker.datatype.boolean(),
       provenAt: faker.helpers.arrayElement([
         faker.date.past().toISOString().slice(0, 19) + "Z",
@@ -1622,6 +1721,10 @@ export const getGetNodeConvertingResponseMock = (
         range: faker.helpers.arrayElement(["sdr", "hdr10", "source"] as const),
       },
       speed: faker.number.float({ min: 0, fractionDigits: 2 }),
+      step: faker.helpers.arrayElement([
+        faker.helpers.arrayElement(["adjust", "adjust_dv7"] as const),
+        null,
+      ]),
     }),
   ),
   running: faker.number.int({ min: 0 }),
@@ -1672,6 +1775,7 @@ export const getUpdateNodeConvertingResponseMock = (
         "dv81",
         "decode_sdr",
         "decode_hdr10",
+        "any",
       ] as const),
       device: faker.string.alpha({ length: { min: 10, max: 20 } }),
       error: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -1683,7 +1787,12 @@ export const getUpdateNodeConvertingResponseMock = (
         faker.date.past().toISOString().slice(0, 19) + "Z",
         null,
       ]),
-      path: faker.helpers.arrayElement(["hardware", "hardware_opencl", "processor"] as const),
+      path: faker.helpers.arrayElement([
+        "hardware",
+        "hardware_opencl",
+        "processor",
+        "copy",
+      ] as const),
       pauses: faker.datatype.boolean(),
       provenAt: faker.helpers.arrayElement([
         faker.date.past().toISOString().slice(0, 19) + "Z",
@@ -1697,6 +1806,10 @@ export const getUpdateNodeConvertingResponseMock = (
         range: faker.helpers.arrayElement(["sdr", "hdr10", "source"] as const),
       },
       speed: faker.number.float({ min: 0, fractionDigits: 2 }),
+      step: faker.helpers.arrayElement([
+        faker.helpers.arrayElement(["adjust", "adjust_dv7"] as const),
+        null,
+      ]),
     }),
   ),
   running: faker.number.int({ min: 0 }),
@@ -1883,6 +1996,30 @@ export const getRetryConversionMockHandler = (
   );
 };
 
+export const getAdjustFileMockHandler = (
+  overrideResponse?:
+    | AdjustOutputBody
+    | ((
+        info: Parameters<Parameters<typeof http.post>[1]>[0],
+      ) => Promise<AdjustOutputBody> | AdjustOutputBody),
+  options?: RequestHandlerOptions,
+) => {
+  return http.post(
+    "*/api/v1/files/:fileId/adjust",
+    async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getAdjustFileResponseMock(),
+        { status: 202 },
+      );
+    },
+    options,
+  );
+};
+
 export const getGetNodeConvertingMockHandler = (
   overrideResponse?:
     | ConversionsNodeConverting
@@ -1957,6 +2094,7 @@ export const getConversionsMock = () => [
   getMoveConversionMockHandler(),
   getMoveConversionUpMockHandler(),
   getRetryConversionMockHandler(),
+  getAdjustFileMockHandler(),
   getGetNodeConvertingMockHandler(),
   getUpdateNodeConvertingMockHandler(),
   getRerunNodeTestsMockHandler(),

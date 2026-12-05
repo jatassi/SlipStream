@@ -68,6 +68,31 @@ export const getUpdateCutResponseMock = (
     origin: faker.helpers.arrayElement(["builtin", "type", "custom"] as const),
   },
   impact: {
+    adjust: {
+      bytes: faker.number.int(),
+      lost: faker.number.int({ min: 0 }),
+      nodes: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+        () => faker.string.alpha({ length: { min: 10, max: 20 } }),
+      ),
+      seconds: faker.number.int({ min: 0 }),
+      works: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+        () => ({
+          adds: faker.helpers.arrayElements(["stereo", "ac3"] as const),
+          bytes: faker.number.int(),
+          drops: {
+            commentary: faker.number.int({ min: 0 }),
+            languages: Array.from(
+              { length: faker.number.int({ min: 1, max: 10 }) },
+              (_, i) => i + 1,
+            ).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+          },
+          lost: faker.datatype.boolean(),
+          seconds: faker.number.int({ min: 0 }),
+          title: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          workId: faker.string.uuid(),
+        }),
+      ),
+    },
     downloading: faker.number.int({ min: 0 }),
     made: {
       bytes: faker.number.int({ min: 0 }),
@@ -283,6 +308,31 @@ export const getDeleteProfileResponseMock = (
   overrideResponse: Partial<Extract<TargetsProfileChange, object>> = {},
 ): TargetsProfileChange => ({
   impact: {
+    adjust: {
+      bytes: faker.number.int(),
+      lost: faker.number.int({ min: 0 }),
+      nodes: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+        () => faker.string.alpha({ length: { min: 10, max: 20 } }),
+      ),
+      seconds: faker.number.int({ min: 0 }),
+      works: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+        () => ({
+          adds: faker.helpers.arrayElements(["stereo", "ac3"] as const),
+          bytes: faker.number.int(),
+          drops: {
+            commentary: faker.number.int({ min: 0 }),
+            languages: Array.from(
+              { length: faker.number.int({ min: 1, max: 10 }) },
+              (_, i) => i + 1,
+            ).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+          },
+          lost: faker.datatype.boolean(),
+          seconds: faker.number.int({ min: 0 }),
+          title: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          workId: faker.string.uuid(),
+        }),
+      ),
+    },
     downloading: faker.number.int({ min: 0 }),
     made: {
       bytes: faker.number.int({ min: 0 }),
@@ -481,6 +531,31 @@ export const getUpdateProfileResponseMock = (
   overrideResponse: Partial<Extract<TargetsProfileChange, object>> = {},
 ): TargetsProfileChange => ({
   impact: {
+    adjust: {
+      bytes: faker.number.int(),
+      lost: faker.number.int({ min: 0 }),
+      nodes: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+        () => faker.string.alpha({ length: { min: 10, max: 20 } }),
+      ),
+      seconds: faker.number.int({ min: 0 }),
+      works: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+        () => ({
+          adds: faker.helpers.arrayElements(["stereo", "ac3"] as const),
+          bytes: faker.number.int(),
+          drops: {
+            commentary: faker.number.int({ min: 0 }),
+            languages: Array.from(
+              { length: faker.number.int({ min: 1, max: 10 }) },
+              (_, i) => i + 1,
+            ).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+          },
+          lost: faker.datatype.boolean(),
+          seconds: faker.number.int({ min: 0 }),
+          title: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          workId: faker.string.uuid(),
+        }),
+      ),
+    },
     downloading: faker.number.int({ min: 0 }),
     made: {
       bytes: faker.number.int({ min: 0 }),
@@ -851,6 +926,49 @@ export const getListTargetsResponseMock = (
           ] as const),
         }),
       ),
+      steps: faker.helpers.arrayElement([
+        {
+          ac3Kbps: faker.number.int({ min: 192, max: 640 }),
+          addAc3: faker.datatype.boolean(),
+          addStereo: faker.datatype.boolean(),
+          container: faker.helpers.arrayElement(["keep", "mkv", "mp4"] as const),
+          dolbyVision7To81: faker.datatype.boolean(),
+          dropCommentary: faker.datatype.boolean(),
+          dropLanguages: faker.datatype.boolean(),
+          loudnessLufs: faker.number.float({ min: -70, max: -5, fractionDigits: 2 }),
+          loudnessRange: faker.number.float({ min: 1, max: 50, fractionDigits: 2 }),
+          runOnNodeId: faker.helpers.arrayElement([faker.string.uuid(), null]),
+          stereoKbps: faker.number.int({ min: 96, max: 320 }),
+          truePeakDb: faker.number.float({ min: -9, max: 0, fractionDigits: 2 }),
+        },
+        null,
+      ]),
+      stepsVersion: faker.helpers.arrayElement([faker.number.int({ min: 1 }), null]),
+      stepsView: {
+        adjustedFiles: faker.number.int({ min: 0 }),
+        advice: {
+          suggest: faker.helpers.arrayElement([
+            faker.helpers.arrayElement(["ac3", "stereo"] as const),
+            null,
+          ]),
+          surroundOnlyLossless: faker.number.int({ min: 0 }),
+          transcodedPlays: faker.helpers.arrayElement([faker.number.int({ min: 0 }), null]),
+          works: faker.number.int({ min: 0 }),
+        },
+        dolbyVision7Proved: faker.datatype.boolean(),
+        mkvmergeMissing: Array.from(
+          { length: faker.number.int({ min: 1, max: 10 }) },
+          (_, i) => i + 1,
+        ).map(() => ({
+          name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          nodeId: faker.string.uuid(),
+          os: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        })),
+        noNode: faker.datatype.boolean(),
+        notAdjusted: faker.number.int({ min: 0 }),
+        olderFiles: faker.number.int({ min: 0 }),
+        staysMkv: faker.number.int({ min: 0 }),
+      },
       tiers: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
         () =>
           Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
@@ -985,6 +1103,49 @@ export const getCreateTargetResponseMock = (
       "cam",
     ] as const),
   })),
+  steps: faker.helpers.arrayElement([
+    {
+      ac3Kbps: faker.number.int({ min: 192, max: 640 }),
+      addAc3: faker.datatype.boolean(),
+      addStereo: faker.datatype.boolean(),
+      container: faker.helpers.arrayElement(["keep", "mkv", "mp4"] as const),
+      dolbyVision7To81: faker.datatype.boolean(),
+      dropCommentary: faker.datatype.boolean(),
+      dropLanguages: faker.datatype.boolean(),
+      loudnessLufs: faker.number.float({ min: -70, max: -5, fractionDigits: 2 }),
+      loudnessRange: faker.number.float({ min: 1, max: 50, fractionDigits: 2 }),
+      runOnNodeId: faker.helpers.arrayElement([faker.string.uuid(), null]),
+      stereoKbps: faker.number.int({ min: 96, max: 320 }),
+      truePeakDb: faker.number.float({ min: -9, max: 0, fractionDigits: 2 }),
+    },
+    null,
+  ]),
+  stepsVersion: faker.helpers.arrayElement([faker.number.int({ min: 1 }), null]),
+  stepsView: {
+    adjustedFiles: faker.number.int({ min: 0 }),
+    advice: {
+      suggest: faker.helpers.arrayElement([
+        faker.helpers.arrayElement(["ac3", "stereo"] as const),
+        null,
+      ]),
+      surroundOnlyLossless: faker.number.int({ min: 0 }),
+      transcodedPlays: faker.helpers.arrayElement([faker.number.int({ min: 0 }), null]),
+      works: faker.number.int({ min: 0 }),
+    },
+    dolbyVision7Proved: faker.datatype.boolean(),
+    mkvmergeMissing: Array.from(
+      { length: faker.number.int({ min: 1, max: 10 }) },
+      (_, i) => i + 1,
+    ).map(() => ({
+      name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      nodeId: faker.string.uuid(),
+      os: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    })),
+    noNode: faker.datatype.boolean(),
+    notAdjusted: faker.number.int({ min: 0 }),
+    olderFiles: faker.number.int({ min: 0 }),
+    staysMkv: faker.number.int({ min: 0 }),
+  },
   tiers: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
     Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
       faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -1116,6 +1277,49 @@ export const getGetTargetResponseMock = (
       "cam",
     ] as const),
   })),
+  steps: faker.helpers.arrayElement([
+    {
+      ac3Kbps: faker.number.int({ min: 192, max: 640 }),
+      addAc3: faker.datatype.boolean(),
+      addStereo: faker.datatype.boolean(),
+      container: faker.helpers.arrayElement(["keep", "mkv", "mp4"] as const),
+      dolbyVision7To81: faker.datatype.boolean(),
+      dropCommentary: faker.datatype.boolean(),
+      dropLanguages: faker.datatype.boolean(),
+      loudnessLufs: faker.number.float({ min: -70, max: -5, fractionDigits: 2 }),
+      loudnessRange: faker.number.float({ min: 1, max: 50, fractionDigits: 2 }),
+      runOnNodeId: faker.helpers.arrayElement([faker.string.uuid(), null]),
+      stereoKbps: faker.number.int({ min: 96, max: 320 }),
+      truePeakDb: faker.number.float({ min: -9, max: 0, fractionDigits: 2 }),
+    },
+    null,
+  ]),
+  stepsVersion: faker.helpers.arrayElement([faker.number.int({ min: 1 }), null]),
+  stepsView: {
+    adjustedFiles: faker.number.int({ min: 0 }),
+    advice: {
+      suggest: faker.helpers.arrayElement([
+        faker.helpers.arrayElement(["ac3", "stereo"] as const),
+        null,
+      ]),
+      surroundOnlyLossless: faker.number.int({ min: 0 }),
+      transcodedPlays: faker.helpers.arrayElement([faker.number.int({ min: 0 }), null]),
+      works: faker.number.int({ min: 0 }),
+    },
+    dolbyVision7Proved: faker.datatype.boolean(),
+    mkvmergeMissing: Array.from(
+      { length: faker.number.int({ min: 1, max: 10 }) },
+      (_, i) => i + 1,
+    ).map(() => ({
+      name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      nodeId: faker.string.uuid(),
+      os: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    })),
+    noNode: faker.datatype.boolean(),
+    notAdjusted: faker.number.int({ min: 0 }),
+    olderFiles: faker.number.int({ min: 0 }),
+    staysMkv: faker.number.int({ min: 0 }),
+  },
   tiers: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
     Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
       faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -1128,6 +1332,31 @@ export const getUpdateTargetResponseMock = (
   overrideResponse: Partial<Extract<TargetsTargetChange, object>> = {},
 ): TargetsTargetChange => ({
   impact: {
+    adjust: {
+      bytes: faker.number.int(),
+      lost: faker.number.int({ min: 0 }),
+      nodes: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+        () => faker.string.alpha({ length: { min: 10, max: 20 } }),
+      ),
+      seconds: faker.number.int({ min: 0 }),
+      works: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+        () => ({
+          adds: faker.helpers.arrayElements(["stereo", "ac3"] as const),
+          bytes: faker.number.int(),
+          drops: {
+            commentary: faker.number.int({ min: 0 }),
+            languages: Array.from(
+              { length: faker.number.int({ min: 1, max: 10 }) },
+              (_, i) => i + 1,
+            ).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+          },
+          lost: faker.datatype.boolean(),
+          seconds: faker.number.int({ min: 0 }),
+          title: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          workId: faker.string.uuid(),
+        }),
+      ),
+    },
     downloading: faker.number.int({ min: 0 }),
     made: {
       bytes: faker.number.int({ min: 0 }),
@@ -1334,6 +1563,49 @@ export const getUpdateTargetResponseMock = (
         ] as const),
       }),
     ),
+    steps: faker.helpers.arrayElement([
+      {
+        ac3Kbps: faker.number.int({ min: 192, max: 640 }),
+        addAc3: faker.datatype.boolean(),
+        addStereo: faker.datatype.boolean(),
+        container: faker.helpers.arrayElement(["keep", "mkv", "mp4"] as const),
+        dolbyVision7To81: faker.datatype.boolean(),
+        dropCommentary: faker.datatype.boolean(),
+        dropLanguages: faker.datatype.boolean(),
+        loudnessLufs: faker.number.float({ min: -70, max: -5, fractionDigits: 2 }),
+        loudnessRange: faker.number.float({ min: 1, max: 50, fractionDigits: 2 }),
+        runOnNodeId: faker.helpers.arrayElement([faker.string.uuid(), null]),
+        stereoKbps: faker.number.int({ min: 96, max: 320 }),
+        truePeakDb: faker.number.float({ min: -9, max: 0, fractionDigits: 2 }),
+      },
+      null,
+    ]),
+    stepsVersion: faker.helpers.arrayElement([faker.number.int({ min: 1 }), null]),
+    stepsView: {
+      adjustedFiles: faker.number.int({ min: 0 }),
+      advice: {
+        suggest: faker.helpers.arrayElement([
+          faker.helpers.arrayElement(["ac3", "stereo"] as const),
+          null,
+        ]),
+        surroundOnlyLossless: faker.number.int({ min: 0 }),
+        transcodedPlays: faker.helpers.arrayElement([faker.number.int({ min: 0 }), null]),
+        works: faker.number.int({ min: 0 }),
+      },
+      dolbyVision7Proved: faker.datatype.boolean(),
+      mkvmergeMissing: Array.from(
+        { length: faker.number.int({ min: 1, max: 10 }) },
+        (_, i) => i + 1,
+      ).map(() => ({
+        name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        nodeId: faker.string.uuid(),
+        os: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      })),
+      noNode: faker.datatype.boolean(),
+      notAdjusted: faker.number.int({ min: 0 }),
+      olderFiles: faker.number.int({ min: 0 }),
+      staysMkv: faker.number.int({ min: 0 }),
+    },
     tiers: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
       Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
         faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -1466,6 +1738,49 @@ export const getDuplicateTargetResponseMock = (
       "cam",
     ] as const),
   })),
+  steps: faker.helpers.arrayElement([
+    {
+      ac3Kbps: faker.number.int({ min: 192, max: 640 }),
+      addAc3: faker.datatype.boolean(),
+      addStereo: faker.datatype.boolean(),
+      container: faker.helpers.arrayElement(["keep", "mkv", "mp4"] as const),
+      dolbyVision7To81: faker.datatype.boolean(),
+      dropCommentary: faker.datatype.boolean(),
+      dropLanguages: faker.datatype.boolean(),
+      loudnessLufs: faker.number.float({ min: -70, max: -5, fractionDigits: 2 }),
+      loudnessRange: faker.number.float({ min: 1, max: 50, fractionDigits: 2 }),
+      runOnNodeId: faker.helpers.arrayElement([faker.string.uuid(), null]),
+      stereoKbps: faker.number.int({ min: 96, max: 320 }),
+      truePeakDb: faker.number.float({ min: -9, max: 0, fractionDigits: 2 }),
+    },
+    null,
+  ]),
+  stepsVersion: faker.helpers.arrayElement([faker.number.int({ min: 1 }), null]),
+  stepsView: {
+    adjustedFiles: faker.number.int({ min: 0 }),
+    advice: {
+      suggest: faker.helpers.arrayElement([
+        faker.helpers.arrayElement(["ac3", "stereo"] as const),
+        null,
+      ]),
+      surroundOnlyLossless: faker.number.int({ min: 0 }),
+      transcodedPlays: faker.helpers.arrayElement([faker.number.int({ min: 0 }), null]),
+      works: faker.number.int({ min: 0 }),
+    },
+    dolbyVision7Proved: faker.datatype.boolean(),
+    mkvmergeMissing: Array.from(
+      { length: faker.number.int({ min: 1, max: 10 }) },
+      (_, i) => i + 1,
+    ).map(() => ({
+      name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      nodeId: faker.string.uuid(),
+      os: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    })),
+    noNode: faker.datatype.boolean(),
+    notAdjusted: faker.number.int({ min: 0 }),
+    olderFiles: faker.number.int({ min: 0 }),
+    staysMkv: faker.number.int({ min: 0 }),
+  },
   tiers: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
     Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
       faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -1529,6 +1844,31 @@ export const getSetWorkWantsResponseMock = (
   overrideResponse: Partial<Extract<TargetsWantsChange, object>> = {},
 ): TargetsWantsChange => ({
   impact: {
+    adjust: {
+      bytes: faker.number.int(),
+      lost: faker.number.int({ min: 0 }),
+      nodes: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+        () => faker.string.alpha({ length: { min: 10, max: 20 } }),
+      ),
+      seconds: faker.number.int({ min: 0 }),
+      works: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+        () => ({
+          adds: faker.helpers.arrayElements(["stereo", "ac3"] as const),
+          bytes: faker.number.int(),
+          drops: {
+            commentary: faker.number.int({ min: 0 }),
+            languages: Array.from(
+              { length: faker.number.int({ min: 1, max: 10 }) },
+              (_, i) => i + 1,
+            ).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+          },
+          lost: faker.datatype.boolean(),
+          seconds: faker.number.int({ min: 0 }),
+          title: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          workId: faker.string.uuid(),
+        }),
+      ),
+    },
     downloading: faker.number.int({ min: 0 }),
     made: {
       bytes: faker.number.int({ min: 0 }),

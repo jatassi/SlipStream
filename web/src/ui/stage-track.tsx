@@ -27,7 +27,11 @@ export const stageLabel: { readonly [S in Stage]: string } = {
 export type TrackProgress =
   | { kind: "running"; stage: Stage }
   | { kind: "failed"; stage: Stage }
-  | { kind: "available" };
+  | { kind: "available" }
+  | Adjusting;
+
+/** An imported Grab's file being adjusted, or failing to be: Conversion past Import. */
+export type Adjusting = { kind: "adjusting"; state: "current" | "failed" };
 
 type Segment = "done" | "current" | "ahead" | "not-needed" | "failed";
 
@@ -63,6 +67,9 @@ function segmentOf(stage: Stage, progress: TrackProgress, skipped: readonly Stag
   if (progress.kind === "available") {
     return "done";
   }
+  if (progress.kind === "adjusting") {
+    return stage === "conversion" ? progress.state : "done";
+  }
   const at = stages.indexOf(progress.stage);
   const index = stages.indexOf(stage);
   if (index < at) {
@@ -82,6 +89,12 @@ function trackRole(title: string, progress: TrackProgress, skipped: readonly Sta
     return {
       role: "img",
       "aria-label": `${title} failed at ${stageLabel[progress.stage]}`,
+    } as const;
+  }
+  if (progress.kind === "adjusting") {
+    return {
+      role: "img",
+      "aria-label": `${title} is Available. ${progress.state === "failed" ? "Adjusting its file failed." : "Its file is being adjusted."}`,
     } as const;
   }
   const needed = stages.filter((stage) => !skipped.includes(stage));

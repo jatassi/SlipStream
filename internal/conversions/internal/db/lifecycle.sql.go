@@ -136,16 +136,18 @@ func (q *Queries) DeleteFinishedBefore(ctx context.Context, arg DeleteFinishedBe
 }
 
 const deleteProofsBesides = `-- name: DeleteProofsBesides :exec
-DELETE FROM conversions_proof WHERE node_id = ?1 AND signature <> ?2
+DELETE FROM conversions_proof
+WHERE node_id = ?1 AND signature <> CASE class WHEN 'any' THEN ?2 ELSE ?3 END
 `
 
 type DeleteProofsBesidesParams struct {
-	NodeID    role.NodeID
-	Signature string
+	NodeID          role.NodeID
+	AdjustSignature string
+	Signature       string
 }
 
 func (q *Queries) DeleteProofsBesides(ctx context.Context, arg DeleteProofsBesidesParams) error {
-	_, err := q.db.ExecContext(ctx, deleteProofsBesides, arg.NodeID, arg.Signature)
+	_, err := q.db.ExecContext(ctx, deleteProofsBesides, arg.NodeID, arg.AdjustSignature, arg.Signature)
 	return err
 }
 
@@ -250,6 +252,65 @@ func (q *Queries) ListAttempts(ctx context.Context, conversionID ConversionID) (
 			return nil, err
 		}
 		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listCopyingSeed = `-- name: ListCopyingSeed :many
+SELECT id FROM conversions_conversion WHERE node_id = ? AND grab_id = ? AND action = 'adjust' AND stage = 'copying' ORDER BY id
+`
+
+type ListCopyingSeedParams struct {
+	NodeID role.NodeID
+	GrabID storage.UUID
+}
+
+func (q *Queries) ListCopyingSeed(ctx context.Context, arg ListCopyingSeedParams) ([]ConversionID, error) {
+	rows, err := q.db.QueryContext(ctx, listCopyingSeed, arg.NodeID, arg.GrabID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ConversionID
+	for rows.Next() {
+		var id ConversionID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listOpenAdjustsOfGrab = `-- name: ListOpenAdjustsOfGrab :many
+SELECT id FROM conversions_conversion WHERE grab_id = ? AND action = 'adjust' AND finished_at IS NULL ORDER BY id
+`
+
+func (q *Queries) ListOpenAdjustsOfGrab(ctx context.Context, grabID storage.UUID) ([]ConversionID, error) {
+	rows, err := q.db.QueryContext(ctx, listOpenAdjustsOfGrab, grabID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ConversionID
+	for rows.Next() {
+		var id ConversionID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
 	}
 	if err := rows.Close(); err != nil {
 		return nil, err
@@ -477,8 +538,8 @@ UPDATE conversions_conversion SET
     attempt = ?6, budget_from = ?7, lane = ?8, position = ?9, version = ?10,
     paused_by = ?11, failure_code = ?12, failure_class = ?13,
     failure_detail = ?14, cancel_why = ?15, started_at = ?16,
-    finished_at = ?17, output_file_id = ?18
-WHERE id = ?19
+    finished_at = ?17, output_file_id = ?18, source_file_id = ?19
+WHERE id = ?20
 `
 
 type WriteConversionParams struct {
@@ -500,6 +561,7 @@ type WriteConversionParams struct {
 	StartedAt     storage.Time
 	FinishedAt    storage.Time
 	OutputFileID  files.ID
+	SourceFileID  files.ID
 	ID            ConversionID
 }
 
@@ -523,6 +585,7 @@ func (q *Queries) WriteConversion(ctx context.Context, arg WriteConversionParams
 		arg.StartedAt,
 		arg.FinishedAt,
 		arg.OutputFileID,
+		arg.SourceFileID,
 		arg.ID,
 	)
 	return err

@@ -40,14 +40,16 @@ type MediaVideo struct {
 
 // MediaAudio is a sine tone in Codec, or with Speech, speechtest's bursts
 // in silence as mono pcm_s16le. Language is an ISO 639 code as Matroska
-// tags it, such as eng; empty leaves the track untagged.
+// tags it, such as eng; empty leaves the track untagged. Commentary sets
+// Matroska's commentary flag, which a stored record doesn't hold.
 type MediaAudio struct {
-	Codec    string       `jsonschema:"required,enum=aac,enum=ac3,enum=eac3,enum=truehd,enum=flac,enum=pcm_s16le" yaml:"codec"`
-	Channels int          `jsonschema:"required,enum=1,enum=2,enum=6,enum=8"                                      yaml:"channels"`
-	Language string       `yaml:"language,omitempty"`
-	Default  bool         `yaml:"default,omitempty"`
-	Title    string       `yaml:"title,omitempty"`
-	Speech   *MediaSpeech `yaml:"speech,omitempty"`
+	Codec      string       `jsonschema:"required,enum=aac,enum=ac3,enum=eac3,enum=truehd,enum=dts,enum=flac,enum=pcm_s16le" yaml:"codec"`
+	Channels   int          `jsonschema:"required,enum=1,enum=2,enum=6,enum=8"                                               yaml:"channels"`
+	Language   string       `yaml:"language,omitempty"`
+	Default    bool         `yaml:"default,omitempty"`
+	Title      string       `yaml:"title,omitempty"`
+	Commentary bool         `yaml:"commentary,omitempty"`
+	Speech     *MediaSpeech `yaml:"speech,omitempty"`
 }
 
 // MediaSubtitle is a SubRip track of one line.
@@ -66,6 +68,7 @@ var AudioChannels = map[string][]int{
 	"ac3":    {1, 2, 6},
 	"eac3":   {1, 2, 6},
 	"truehd": {1, 2, 6},
+	"dts":    {2, 6},
 	"flac":   {1, 2, 6, 8},
 	// pcm_s16le is a speech track, mono as speechtest writes it.
 	"pcm_s16le": {1},
@@ -115,19 +118,23 @@ func (m MediaFile) check(add func(format string, args ...any), at string) {
 	if !slices.Contains(HDRKinds, v.HDR) {
 		add("%s video hdr is %q, not one of %s", at, v.HDR, strings.Join(HDRKinds, ", "))
 	}
-	for i, a := range m.Audio {
+	checkAudio(add, at, m.Audio)
+	for i, s := range m.Subtitles {
+		checkLanguage(add, at, "subtitle", i, s.Language)
+	}
+}
+
+func checkAudio(add func(format string, args ...any), at string, audio []MediaAudio) {
+	for i, a := range audio {
 		channels, ok := AudioChannels[a.Codec]
 		switch {
 		case !ok:
-			add("%s audio %d codec is %q, not aac, ac3, eac3, truehd, flac or pcm_s16le", at, i+1, a.Codec)
+			add("%s audio %d codec is %q, not aac, ac3, eac3, truehd, dts, flac or pcm_s16le", at, i+1, a.Codec)
 		case !slices.Contains(channels, a.Channels):
 			add("%s audio %d is %s with %d channels; %s encodes %v", at, i+1, a.Codec, a.Channels, a.Codec, channels)
 		}
 		a.checkSpeech(add, at, i)
 		checkLanguage(add, at, "audio", i, a.Language)
-	}
-	for i, s := range m.Subtitles {
-		checkLanguage(add, at, "subtitle", i, s.Language)
 	}
 }
 

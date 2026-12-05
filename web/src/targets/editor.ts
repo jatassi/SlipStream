@@ -9,6 +9,8 @@ import { PropersSection } from "./propers-section";
 import { QualitiesSection } from "./qualities";
 import { ScoresSection } from "./scores-section";
 import { SizesSection } from "./sizes";
+// oxlint-disable-next-line import/max-dependencies -- the registry names every section of the Target editor
+import { StepsSection } from "./steps-section";
 
 export type SectionProps<Draft> = {
   readonly draft: Draft;
@@ -31,5 +33,6 @@ export const targetSections: readonly EditorSection<TargetDraft>[] = [
   { id: "scores", label: "Scores", component: ScoresSection },
   { id: "propers", label: "Propers and repacks", component: PropersSection },
   { id: "hold", label: "Hold", component: HoldField },
+  { id: "steps", label: "After download", component: StepsSection },
   { id: "conversion", label: "Conversion settings", component: ConversionSection },
 ];

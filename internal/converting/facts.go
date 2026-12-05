@@ -11,22 +11,28 @@ import (
 	cv1 "github.com/jatassi/slipstream/internal/pb/slipstream/converting/v1"
 )
 
-// facts is what the holder reports of its ffmpeg, its scratch volume and
+// facts is what the holder reports of its tools, its scratch volume and
 // its runs, at most every Timings.Progress.
 type facts struct {
 	h         *Holder
 	signature Signature
+	adjust    Signature
 	devices   []*cv1.Device
 	last      *cv1.Facts
 }
 
-// newFacts reads the Node's signature once per Run.
+// newFacts reads the Node's signatures once per Run. publish reads the
+// adjust signature again each time, so mkvmerge installed since reaches
+// the Controller without a restart.
 func (h *Holder) newFacts(ctx context.Context) *facts {
 	f := &facts{h: h}
 	sig, devices, err := h.cfg.Proofs.Signature(ctx)
 	if err != nil {
 		h.cfg.Log.Warn("read ffmpeg's signature", "err", err.Error())
 		return f
+	}
+	if f.adjust, err = h.cfg.Proofs.AdjustSignature(ctx); err != nil {
+		h.cfg.Log.Warn("read the adjust signature", "err", err.Error())
 	}
 	f.signature = sig
 	for _, d := range devices {
@@ -49,8 +55,13 @@ func (f *facts) loop(ctx context.Context, rh holderOf) {
 }
 
 func (f *facts) publish(ctx context.Context, rh holderOf) {
+	if f.signature != "" {
+		if adjust, err := f.h.cfg.Proofs.AdjustSignature(ctx); err == nil {
+			f.adjust = adjust
+		}
+	}
 	next := &cv1.Facts{
-		Signature: string(f.signature), Devices: f.devices, Scratch: f.volume(ctx),
+		Signature: string(f.signature), AdjustSignature: string(f.adjust), Devices: f.devices, Scratch: f.volume(ctx),
 		Progress: f.h.progress(), Override: f.h.cfg.Override() != "",
 	}
 	if proto.Equal(next, f.last) {

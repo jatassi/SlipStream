@@ -3,12 +3,14 @@ package mediaservers
 import (
 	"context"
 	"errors"
+	"time"
 
 	"github.com/jatassi/slipstream/internal/identity"
 	"github.com/jatassi/slipstream/internal/mediaserverlink/link"
 	"github.com/jatassi/slipstream/internal/mediaservers/playback"
 	"github.com/jatassi/slipstream/internal/roots"
 	"github.com/jatassi/slipstream/internal/setting"
+	"github.com/jatassi/slipstream/internal/targets"
 	"github.com/jatassi/slipstream/internal/works"
 )
 
@@ -37,6 +39,9 @@ type Service interface {
 	CredentialHolders(ctx context.Context, id link.ServerID) ([]HolderView, error)
 	// Playback is the Playback report over the plays the window keeps.
 	Playback(ctx context.Context, id link.ServerID) (playback.Report, error)
+	// AudioTranscodes counts the plays since then that transcoded for
+	// audio_codec or channels a file filling the Target's cells.
+	AudioTranscodes(ctx context.Context, t targets.TargetID, since time.Time) (int, error)
 	// Plays lists the server's plays newest first, the page after cursor,
 	// which is zero for the newest page. An empty player lists every
 	// player's.

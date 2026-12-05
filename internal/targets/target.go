@@ -8,8 +8,10 @@ import (
 	"slices"
 	"time"
 
+	"github.com/jatassi/slipstream/internal/encode"
 	"github.com/jatassi/slipstream/internal/formats"
 	"github.com/jatassi/slipstream/internal/release"
+	"github.com/jatassi/slipstream/internal/role"
 	"github.com/jatassi/slipstream/internal/storage"
 	"github.com/jatassi/slipstream/internal/targets/internal/db"
 )
@@ -201,6 +203,8 @@ type Target struct {
 	Hold time.Duration
 	// Conversion is its Conversion settings, nil when it has none.
 	Conversion *Conversion
+	// Steps is its choices for its downloaded files, nil when it has none.
+	Steps *Steps
 	// Profiles is every Profile holding the Target, by name, and Contains
 	// every other Target it contains. Both are read only.
 	Profiles  []ProfileRef
@@ -227,6 +231,10 @@ type Spec struct {
 	Propers    Propers
 	Hold       time.Duration
 	Conversion *Conversion
+	// Steps is its choices for its downloaded files, nil for none, and
+	// StepsRunOn the Node they run on, nil for any.
+	Steps      *encode.Steps
+	StepsRunOn *role.NodeID
 }
 
 // MaxHold is the longest Hold.
@@ -300,7 +308,8 @@ func NewTarget(s Spec) (Target, error) {
 	if s.Scores.Increment < 1 {
 		return Target{}, ErrBadIncrement
 	}
-	if err := checkHoldAndConversion(s); err != nil {
+	steps, err := checkSettings(s)
+	if err != nil {
 		return Target{}, err
 	}
 	scores := s.Scores
@@ -310,7 +319,7 @@ func NewTarget(s Spec) (Target, error) {
 			scores.Formats[id] = n
 		}
 	}
-	return Target{Name: s.Name, Tiers: tiers, Cutoff: cutoff, Filters: s.Filters, Scores: scores, Propers: s.Propers, Hold: s.Hold, Conversion: s.Conversion}, nil
+	return Target{Name: s.Name, Tiers: tiers, Cutoff: cutoff, Filters: s.Filters, Scores: scores, Propers: s.Propers, Hold: s.Hold, Conversion: s.Conversion, Steps: steps}, nil
 }
 
 // layTiers lays qualities out as tiers at their floors, with the index of
@@ -349,6 +358,10 @@ func layTiers(qualities [][]release.Quality, cutoff release.Quality) ([]Tier, in
 func (t Target) Spec() Spec {
 	s := Spec{Name: t.Name, Filters: t.Filters, Cutoff: t.Tiers[t.Cutoff][0].Quality, Sizes: map[release.Quality]Size{}, Scores: t.Scores, Propers: t.Propers, Hold: t.Hold, Conversion: t.Conversion}
 	s.Scores.Formats = maps.Clone(t.Scores.Formats)
+	if t.Steps != nil {
+		steps := t.Steps.Steps
+		s.Steps, s.StepsRunOn = &steps, t.Steps.RunOn
+	}
 	for _, tier := range t.Tiers {
 		var qs []release.Quality
 		for _, a := range tier {

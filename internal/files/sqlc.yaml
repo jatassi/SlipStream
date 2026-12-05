@@ -127,3 +127,7 @@ sql:
               type: TargetID
           - column: files_file.derived
             go_type: bool
+          - column: files_file.steps_target_id
+            go_type:
+              import: github.com/jatassi/slipstream/internal/targets
+              type: TargetID

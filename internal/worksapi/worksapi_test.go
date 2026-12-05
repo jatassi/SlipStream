@@ -20,6 +20,8 @@ import (
 
 	"github.com/jatassi/slipstream/internal/api"
 	"github.com/jatassi/slipstream/internal/contenttype/contenttypetest"
+	"github.com/jatassi/slipstream/internal/conversions"
+	"github.com/jatassi/slipstream/internal/converting"
 	"github.com/jatassi/slipstream/internal/downloadclients"
 	"github.com/jatassi/slipstream/internal/files"
 	"github.com/jatassi/slipstream/internal/filesapi"
@@ -31,9 +33,13 @@ import (
 	"github.com/jatassi/slipstream/internal/library"
 	"github.com/jatassi/slipstream/internal/mediaservers"
 	"github.com/jatassi/slipstream/internal/metadata/artwork"
+	"github.com/jatassi/slipstream/internal/moves"
 	"github.com/jatassi/slipstream/internal/naming"
 	"github.com/jatassi/slipstream/internal/nodes"
+	"github.com/jatassi/slipstream/internal/nodes/nodestest"
+	cv1 "github.com/jatassi/slipstream/internal/pb/slipstream/converting/v1"
 	"github.com/jatassi/slipstream/internal/release"
+	"github.com/jatassi/slipstream/internal/role"
 	"github.com/jatassi/slipstream/internal/roots"
 	"github.com/jatassi/slipstream/internal/roots/rootstest"
 	"github.com/jatassi/slipstream/internal/searches"
@@ -41,6 +47,7 @@ import (
 	"github.com/jatassi/slipstream/internal/storage"
 	"github.com/jatassi/slipstream/internal/storage/storagetest"
 	"github.com/jatassi/slipstream/internal/targets"
+	"github.com/jatassi/slipstream/internal/transfers"
 	"github.com/jatassi/slipstream/internal/works"
 	"github.com/jatassi/slipstream/internal/worksapi"
 )
@@ -95,6 +102,7 @@ type shelf struct {
 	w   *works.Works
 	t   *targets.Targets
 	f   *files.Files
+	c   *conversions.Conversions
 	l   *library.Library
 }
 
@@ -104,6 +112,10 @@ func (s shelf) Targets() (*targets.Targets, bool) { return s.t, true }
 func (shelf) Minter() (artwork.Minter, bool) { return minter, true }
 
 func (s shelf) Files() (*files.Files, bool) { return s.f, true }
+
+func (s shelf) Conversions() (*conversions.Conversions, bool) {
+	return s.c, true
+}
 
 func (s shelf) Library() (*library.Library, bool) { return s.l, true }
 
@@ -177,7 +189,7 @@ func serveAt(t *testing.T, today func() time.Time) *server {
 		}
 		return a
 	}}))
-	lib := storagetest.Library(t, secret.Schema(), identity.Schema(), nodes.Schema(), works.Schema(), targets.Schema(), roots.Schema(), indexers.Schema(), downloadclients.Schema(), grabs.Schema(), files.Schema(), naming.Schema())
+	lib := storagetest.Library(t, secret.Schema(), identity.Schema(), nodes.Schema(), works.Schema(), targets.Schema(), roots.Schema(), indexers.Schema(), downloadclients.Schema(), grabs.Schema(), files.Schema(), naming.Schema(), conversions.Schema(), moves.Schema(), transfers.LibrarySchema())
 	keys, err := secret.Open(t.Context(), lib, filepath.Join(t.TempDir(), secret.KeyFile))
 	if err != nil {
 		t.Fatal(err)
@@ -236,7 +248,25 @@ func serveAt(t *testing.T, today func() time.Time) *server {
 		t.Fatal(err)
 	}
 	asked := &queued{}
-	sh := shelf{lib: lib, w: w, t: goals, f: shelved, l: library.New(library.Config{Subtitles: library.NoMarks{}, History: entrytest.Ignored("library", library.Entries()), Library: lib, Works: w, Targets: goals, Roots: homes, Files: shelved, Imports: noImports{}, Queue: asked})}
+	runs := converting.Def.Serve(
+		func(context.Context, storage.Reader[storage.Library], role.NodeID) (*cv1.Intent, error) {
+			return &cv1.Intent{}, nil
+		},
+		func(context.Context, *storage.Tx[storage.Library], role.NodeID, *cv1.Result) error { return nil },
+	)
+	roster, err := nodes.Open(t.Context(), nodes.Config{Library: lib, Name: "home", Owners: nodestest.Unowned(), Served: []role.Served{runs}, Log: slog.New(slog.DiscardHandler)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	converts := conversions.New(conversions.Config{
+		Library: lib, Files: shelved, Moves: moves.FilesHooks{}, Board: roster.Board, Clock: today,
+		Timings: conversions.DefaultTimings(), Run: converting.DefaultTimings(), Zone: func() *time.Location { return time.UTC },
+		TranscodingOn: func(context.Context, storage.Reader[storage.Library], role.NodeID) ([]mediaservers.Transcoding, error) {
+			return nil, nil
+		},
+		Control: func() *role.Control[*cv1.Intent, *cv1.Facts, *cv1.Result] { return runs },
+	})
+	sh := shelf{lib: lib, w: w, t: goals, f: shelved, c: converts, l: library.New(library.Config{Subtitles: library.NoMarks{}, History: entrytest.Ignored("library", library.Entries()), Library: lib, Works: w, Targets: goals, Roots: homes, Files: shelved, Imports: noImports{}, Queue: asked})}
 	worksapi.Routes(r, sh)
 	filesapi.Routes(r, sh)
 	return &server{handler: r.Handler(), lib: lib, fx: fx, works: w, goals: goals, grabs: cells, homes: homes, files: shelved, library: sh.l, queued: asked, targetsChanged: targetsChanged, rootsChanged: rootsChanged, apiKey: identitytest.APIKey(t, lib), session: admin.Cookie.Value, log: logged}

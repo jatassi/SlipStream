@@ -2875,6 +2875,7 @@ export const getGetMediaServerPlaybackResponseMock = (
               "existing",
               "no_target",
               "unproven",
+              "steps",
             ] as const),
             ...(faker.datatype.boolean()
               ? {

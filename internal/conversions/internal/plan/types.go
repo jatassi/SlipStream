@@ -23,6 +23,9 @@ type Snapshot struct {
 	// Tests are the test runs in flight per Node, of at most TestsAtOnce.
 	Tests       map[role.NodeID]int
 	TestsAtOnce int
+	// Owed are keys every holder proves whether or not a job waits on
+	// them, so an Admin learns which Node can't before one does.
+	Owed []encode.Key
 }
 
 type Node struct {
@@ -39,7 +42,8 @@ type Node struct {
 	// ScratchFree is the scratch volume's free bytes, net of what placed
 	// Conversions reserve there.
 	ScratchFree int64
-	// Hold is set while a Media Server on the Node transcodes video.
+	// Hold is set while a Media Server on the Node transcodes video. It
+	// stalls only jobs whose key needs a GPU.
 	Hold    bool
 	Pauses  bool
 	Running []Running
@@ -73,6 +77,14 @@ type Job struct {
 	RootRoom  int64
 	Length    time.Duration
 	OutPixels int
+	// After is the open, unfailed adjustment of its source, zero for none.
+	After storage.UUID
+	// Moving is set while its Work's Move hasn't switched.
+	Moving bool
+	// Rate is bytes of source a second; 0 uses the pixel model.
+	Rate float64
+	// WorkBytes is the scratch its intermediates take on the Node.
+	WorkBytes int64
 }
 
 // Proof is a Node's test run of one Key. Speed is a real-time factor at
@@ -147,16 +159,21 @@ type Plan struct {
 type WaitCode string
 
 const (
-	InLine    WaitCode = "in_line"
-	Hours     WaitCode = "hours"
-	Room      WaitCode = "room"
-	Copying   WaitCode = "copying"
-	Away      WaitCode = "away"
-	Download  WaitCode = "download"
-	Testing   WaitCode = "testing"
-	Transcode WaitCode = "transcode"
-	NoNode    WaitCode = "no_node"
-	NoSource  WaitCode = "no_source"
+	InLine      WaitCode = "in_line"
+	Hours       WaitCode = "hours"
+	Room        WaitCode = "room"
+	Copying     WaitCode = "copying"
+	Away        WaitCode = "away"
+	Download    WaitCode = "download"
+	Testing     WaitCode = "testing"
+	Transcode   WaitCode = "transcode"
+	NoNode      WaitCode = "no_node"
+	NoSource    WaitCode = "no_source"
+	SourceSteps WaitCode = "source_steps"
+	MovingWait  WaitCode = "moving"
+	// Playing is the view's, for a checking adjustment whose original
+	// plays. Run never answers it.
+	Playing WaitCode = "playing"
 )
 
 // Wait is a WaitCode with the facts its words name.
@@ -168,4 +185,6 @@ type Wait struct {
 	Place      int
 	Free, Need int64
 	Cause      Why
+	// Plays is Playing's count of sessions.
+	Plays int
 }

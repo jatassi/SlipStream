@@ -59,6 +59,13 @@ type Located struct {
 	Size   int64
 	Media  media.Record
 	Read   release.Read
+	// SourceName, ReleaseName, Quality and Grab are the file's own, and
+	// Steps an adjusted file's provenance.
+	SourceName  string
+	ReleaseName string
+	Quality     release.Quality
+	Grab        storage.UUID
+	Steps       *Stepped
 }
 
 // Sourced is the made-from cells of ws, read in r, by Work in tree order
@@ -138,7 +145,10 @@ func (f *Files) Located(ctx context.Context, r storage.Reader[file], id ID) (Loc
 	if len(rows) == 0 || !rows[0].GoneAt.IsZero() {
 		return Located{}, ErrNoFile
 	}
-	g := fileOf(rows[0])
+	g, err := fileOf(rows[0])
+	if err != nil {
+		return Located{}, err
+	}
 	root, err := roots.Get(ctx, r, g.RootID)
 	if err != nil {
 		return Located{}, err
@@ -147,7 +157,10 @@ func (f *Files) Located(ctx context.Context, r storage.Reader[file], id ID) (Loc
 	if err != nil {
 		return Located{}, err
 	}
-	out := Located{ID: g.ID, Root: g.RootID, Rel: rel, Node: root.Node, Name: path.Base(g.Path), Size: g.Size, Media: g.Media, Read: g.Title}
+	out := Located{
+		ID: g.ID, Root: g.RootID, Rel: rel, Node: root.Node, Name: path.Base(g.Path), Size: g.Size, Media: g.Media, Read: g.Title,
+		SourceName: g.SourceName, ReleaseName: g.ReleaseName, Quality: g.Quality, Grab: g.GrabID, Steps: g.Steps,
+	}
 	if g.Seen != nil {
 		out.Volume = g.Seen.ID.Volume
 	}

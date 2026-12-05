@@ -211,6 +211,51 @@ func TestConversionMigrationsKeepEveryRowAndRefuseWhatTheirChecksForbid(t *testi
 	}
 }
 
+// TestAdjustMigrationsKeepEveryRow migrates a library from before S45
+// (Remux and added audio on downloads): every table its migrations
+// rebuild or widen keeps its columns, indexes and rows, the pair index
+// narrows to making Conversions, and no foreign key is left broken.
+func TestAdjustMigrationsKeepEveryRow(t *testing.T) {
+	path := filepath.Join(t.TempDir(), storage.LibraryFile)
+	kept := seedBefore(t, path, adjustVersions, adjustSeeded, adjustWidened)
+	lib := openAt(t, path, node.LibrarySchemas(contenttype.Set{}))
+	t.Cleanup(func() { _ = lib.Close() })
+	pair := kept["conversions_conversion"].indexes
+	for i, idx := range pair {
+		if strings.HasPrefix(idx, "CREATE UNIQUE INDEX conversions_conversion_pair ") {
+			pair[i] = idx + " AND action = 'make'"
+		}
+	}
+	for _, table := range adjustWidened {
+		kept[table].keptIn(t, table, factsOf(t, lib, table, kept[table].columns))
+	}
+	if broken := scalar(t, lib, "SELECT count(*) FROM pragma_foreign_key_check"); broken != "0" {
+		t.Errorf("%s foreign keys broken after the migrations", broken)
+	}
+}
+
+// adjustVersions is the version each set stood at before S45 (Remux and
+// added audio on downloads)'s migrations.
+var adjustVersions = map[string]int64{"targets": 7, "files": 10, "conversions": 1}
+
+var adjustWidened = []string{"files_file", "conversions_backfill", "conversions_conversion", "conversions_attempt",
+	"conversions_proof", "conversions_nudge", "conversions_node"}
+
+// adjustSeeded is a library as it stood before S45, with a row in every
+// table its migrations rebuild or widen.
+var adjustSeeded = append(slices.Clone(seeded),
+	insert("targets_conversion", setting),
+	insert("files_file", madeFile),
+	"INSERT INTO conversions_backfill (id, profile_id, target_id, kind, created_at, count) VALUES ("+profile+", "+profile+", "+derived+", 'backfill', 1, 1)",
+	insert("conversions_conversion", running.with(values{"backfill_id": profile, "lane": "'backfill'", "started_at": "2"})),
+	insert("conversions_conversion", conversion.with(values{"id": made, "position": "'b'", "stage": "'done'", "finished_at": "9", "output_file_id": made})),
+	insert("conversions_attempt", attempt),
+	insert("conversions_attempt", attempt.with(values{"conversion_id": made, "ended_at": "8", "outcome": "'failed'", "code": "'crash'", "class": "'run'", "tail": "'boom'"})),
+	insert("conversions_proof", proof),
+	"INSERT INTO conversions_nudge (work_id, why, since, backfill_id, created_at) VALUES ("+work+", 'changed', 1, "+profile+", 1)",
+	"INSERT INTO conversions_node (node_id, at_once, hours_on) VALUES ("+attic+", 2, 1)",
+)
+
 // memberNoticesVersions is the version each set stood at before S42
 // (Portal inbox and Member notifications)'s migrations.
 var memberNoticesVersions = map[string]int64{"mail": 1, "notifications": 2, "requests": 2}

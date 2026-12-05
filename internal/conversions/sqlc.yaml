@@ -76,6 +76,14 @@ sql:
             go_type:
               import: github.com/jatassi/slipstream/internal/roots
               type: ID
+          - column: conversions_conversion.grab_id
+            go_type:
+              import: github.com/jatassi/slipstream/internal/storage
+              type: UUID
+          - column: conversions_nudge.file_id
+            go_type:
+              import: github.com/jatassi/slipstream/internal/files
+              type: ID
           - column: conversions_proof.pauses
             go_type: bool
           - column: conversions_node.hours_on

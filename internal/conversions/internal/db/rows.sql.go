@@ -10,7 +10,7 @@ import (
 )
 
 const getConversion = `-- name: GetConversion :one
-SELECT id, work_id, type, items, edition, source_file_id, target_id, version, lane, position, backfill_id, stage, node_id, root_id, pin_node_id, "exclude", attempt, budget_from, not_before, paused_by, failure_code, failure_class, failure_detail, cancel_why, snapshot, queued_at, started_at, finished_at, output_file_id FROM conversions_conversion WHERE id = ?
+SELECT id, work_id, type, items, edition, source_file_id, target_id, version, lane, position, backfill_id, stage, node_id, root_id, pin_node_id, "exclude", attempt, budget_from, not_before, paused_by, failure_code, failure_class, failure_detail, cancel_why, snapshot, queued_at, started_at, finished_at, output_file_id, "action", steps, grab_id FROM conversions_conversion WHERE id = ?
 `
 
 func (q *Queries) GetConversion(ctx context.Context, id ConversionID) (ConversionsConversion, error) {
@@ -46,6 +46,9 @@ func (q *Queries) GetConversion(ctx context.Context, id ConversionID) (Conversio
 		&i.StartedAt,
 		&i.FinishedAt,
 		&i.OutputFileID,
+		&i.Action,
+		&i.Steps,
+		&i.GrabID,
 	)
 	return i, err
 }

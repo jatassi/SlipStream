@@ -41,6 +41,7 @@
 		{"name": "age word list", "path": "internal/notices/age"},
 		{"name": "alass", "path": "internal/notices/alass"},
 		{"name": "anatomy kit", "path": "web/vendor/anatomy"},
+		{"name": "dovi_tool test RPU", "path": "internal/converting/clip/dovi"},
 		{"name": "ffsubsync", "path": "internal/notices/ffsubsync"},
 		{"name": "libfvad", "path": "internal/media/fvad"},
 		{"name": "Prowlarr", "path": "internal/notices/prowlarr"},

@@ -20,6 +20,8 @@ var (
 	conversionNotFailed  = api.NewCode(http.StatusConflict, "conversion_not_failed", "This Conversion hasn't failed")
 	conversionPlacing    = api.NewCode(http.StatusConflict, "conversion_placing", "This Conversion's file is being placed in the library")
 	nodeNotFound         = api.NewCode(http.StatusNotFound, "node_not_found", "No Node has this id")
+	fileNotFound         = api.NewCode(http.StatusNotFound, "file_not_found", "No file has that id")
+	notAdjustable        = api.NewCode(http.StatusConflict, "not_adjustable", "This file can't be adjusted")
 )
 
 type counts struct {
@@ -66,19 +68,20 @@ type progress struct {
 }
 
 type wait struct {
-	Code         string     `json:"code" enum:"in_line,hours,room,copying,away,download,testing,transcode,no_node,no_source" doc:"Why it hasn't started"`
+	Code         string     `json:"code" enum:"in_line,hours,room,copying,away,download,testing,transcode,no_node,no_source,source_steps,moving,playing" doc:"Why it hasn't started or landed"`
 	Node         *named     `json:"node,omitempty" doc:"The Node the wait names; absent when it names none"`
 	Until        *time.Time `json:"until,omitempty" doc:"For hours and download: when the wait ends"`
 	Servers      []string   `json:"servers,omitempty" doc:"For transcode: the Media Servers transcoding on its Node"`
 	Free         *int64     `json:"free,omitempty" minimum:"0" doc:"For room: the bytes free on the Node"`
 	Need         *int64     `json:"need,omitempty" minimum:"0" doc:"For room: the bytes it needs"`
 	Place        *int       `json:"place,omitempty" minimum:"1" doc:"For in_line: its place in line, from 1"`
+	Plays        *int       `json:"plays,omitempty" minimum:"1" doc:"For playing: the Media Server sessions playing the original"`
 	SourceTarget string     `json:"sourceTarget,omitempty" doc:"For download: the Target it is made from"`
 	Cause        string     `json:"cause,omitempty" enum:"no_role,lapsed,runs_elsewhere,pinned_elsewhere,failed_here,untested,test_failed,retesting,proof_lost,processor_off,none_online,no_holder" doc:"For no_node: why the Node closest to running it can't"`
 }
 
 type failure struct {
-	Code   string   `json:"code" enum:"encoder,filter,device,crash,stalled,short_output,streams,copy_failed,return_failed,unreadable,container_audio,refused" doc:"The fault"`
+	Code   string   `json:"code" enum:"encoder,filter,device,crash,stalled,short_output,streams,copy_failed,return_failed,unreadable,container_audio,refused,dv_lost,dv_unconvertible,seed_gone" doc:"The fault"`
 	Class  string   `json:"class" enum:"run,source" doc:"run: it failed on every Node it may try; source: its source file can't be converted as its settings ask"`
 	Nodes  []string `json:"nodes" nullable:"false" doc:"The Nodes its counted attempts failed on"`
 	Words  string   `json:"words" doc:"What failed, where, and for a source fault what to change"`
@@ -89,7 +92,7 @@ type attempt struct {
 	N         int        `json:"n" minimum:"1"`
 	Node      string     `json:"node" doc:"The Node's name"`
 	Outcome   string     `json:"outcome,omitempty" enum:"failed,stalled,disk_full,put_back" doc:"Absent while the attempt runs"`
-	Code      string     `json:"code,omitempty" enum:"encoder,filter,device,crash,stalled,short_output,streams,copy_failed,return_failed,unreadable,container_audio,refused,disk_full" doc:"The fault; absent when none"`
+	Code      string     `json:"code,omitempty" enum:"encoder,filter,device,crash,stalled,short_output,streams,copy_failed,return_failed,unreadable,container_audio,refused,disk_full,dv_lost,dv_unconvertible,seed_gone" doc:"The fault; absent when none"`
 	StartedAt time.Time  `json:"startedAt"`
 	EndedAt   *time.Time `json:"endedAt" doc:"null while the attempt runs"`
 }
@@ -99,6 +102,7 @@ type attempt struct {
 type ConversionRow struct {
 	Kind     string                 `json:"kind" enum:"conversion"`
 	ID       string                 `json:"id" format:"uuid"`
+	Action   string                 `json:"action" enum:"make,adjust" doc:"make: it makes a Target's file from another's; adjust: it adjusts a downloaded file by its Target's After download choices"`
 	Stage    string                 `json:"stage" enum:"queued,copying,ready,running,paused,checking,returning,landing,done,failed,canceled"`
 	Lane     string                 `json:"lane" enum:"moved_up,new,upgrade,backfill"`
 	Movable  bool                   `json:"movable" doc:"Whether Move up would move it: it is waiting to start and isn't first in line"`
@@ -109,7 +113,7 @@ type ConversionRow struct {
 	Node     api.Nullable[named]    `json:"node" doc:"The Node it is placed on; null until it is placed"`
 	Progress api.Nullable[progress] `json:"progress" doc:"While it runs; conversions.live keeps it current. null otherwise"`
 	PausedBy []string               `json:"pausedBy" doc:"The Media Servers whose transcodes pause it; null while it isn't paused"`
-	Wait     api.Nullable[wait]     `json:"wait" doc:"Why it hasn't started; null once it has"`
+	Wait     api.Nullable[wait]     `json:"wait" doc:"Why it hasn't started or landed; null otherwise"`
 	Start    *time.Time             `json:"start" doc:"When it is forecast to start; null once it has, or with no forecast"`
 	Finish   *time.Time             `json:"finish" doc:"When it is forecast to finish; null with no forecast"`
 	Failure  api.Nullable[failure]  `json:"failure" doc:"Why it failed; null unless it failed"`
@@ -214,9 +218,10 @@ type shape struct {
 }
 
 type proof struct {
-	Shape    shape      `json:"shape"`
-	Class    string     `json:"class" enum:"h264_8,hevc_8,hevc_10,av1_8,av1_10,hdr10,hlg,dv5,dv81,decode_sdr,decode_hdr10"`
-	Path     string     `json:"path" enum:"hardware,hardware_opencl,processor"`
+	Step     *string    `json:"step" enum:"adjust,adjust_dv7" doc:"What it proves the Node can adjust: adjust for any file, adjust_dv7 for Dolby Vision Profile 7 to Profile 8.1; null for a settings shape"`
+	Shape    shape      `json:"shape" doc:"Zero for a step"`
+	Class    string     `json:"class" enum:"h264_8,hevc_8,hevc_10,av1_8,av1_10,hdr10,hlg,dv5,dv81,decode_sdr,decode_hdr10,any" doc:"any for a step"`
+	Path     string     `json:"path" enum:"hardware,hardware_opencl,processor,copy"`
 	API      *string    `json:"api" enum:"qsv,vaapi,cuda,videotoolbox" doc:"null for the processor"`
 	Device   string     `json:"device" doc:"Such as Intel UHD Graphics 770"`
 	Speed    float64    `json:"speed" minimum:"0" doc:"Its speed at 1080p as a multiple of real time"`
@@ -224,7 +229,7 @@ type proof struct {
 	ProvenAt *time.Time `json:"provenAt" doc:"null unless it passed"`
 	FailedAt *time.Time `json:"failedAt" doc:"null unless it failed"`
 	LostAt   *time.Time `json:"lostAt" doc:"When a driver change lost it; null otherwise"`
-	Error    string     `json:"error" doc:"ffmpeg's last lines, for Details; empty unless it failed"`
+	Error    string     `json:"error" doc:"ffmpeg's last lines, for Details, or mkvmerge_missing for an adjust_dv7 run on a Node without mkvmerge; empty unless it failed"`
 }
 
 type volume struct {
@@ -260,6 +265,16 @@ type updateNodeInput struct {
 }
 
 type nodeOutput struct{ Body nodeConverting }
+
+type adjustInput struct {
+	FileID string `path:"fileId" format:"uuid"`
+}
+
+type adjustOutput struct {
+	Body struct {
+		ConversionID string `json:"conversionId" format:"uuid"`
+	}
+}
 
 // Owner is what the operations reach on a Controller. Each is false on
 // any other Node.
@@ -315,6 +330,12 @@ func Routes(r *api.Router, owner Owner) {
 		Summary: "Cancel every unfinished Conversion of a folded group",
 		Status:  http.StatusOK, Errors: []*api.Code{conversionNotFound},
 	}, h.cancelConversionGroup)
+
+	api.Register(o, api.Admin, api.Op{
+		ID: "adjustFile", Method: http.MethodPost, Path: "/files/{fileId}/adjust",
+		Summary: "Adjust a downloaded file by the After download choices of the Targets it fills, now or at the head of Backfill",
+		Status:  http.StatusAccepted, Errors: []*api.Code{fileNotFound, notAdjustable},
+	}, h.adjustFile)
 
 	api.Register(o, api.Admin, api.Op{
 		ID: "getNodeConverting", Method: http.MethodGet, Path: "/nodes/{id}/converting",

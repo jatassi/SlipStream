@@ -185,6 +185,15 @@ func (q *Queries) DeleteSightingsOfCut(ctx context.Context, cut release.CutKey) 
 	return err
 }
 
+const deleteSteps = `-- name: DeleteSteps :exec
+DELETE FROM targets_steps WHERE target_id = ?1
+`
+
+func (q *Queries) DeleteSteps(ctx context.Context, targetID TargetID) error {
+	_, err := q.db.ExecContext(ctx, deleteSteps, targetID)
+	return err
+}
+
 const deleteTarget = `-- name: DeleteTarget :execrows
 DELETE FROM targets_target WHERE id = ?1
 `
@@ -271,6 +280,33 @@ func (q *Queries) GetStarter(ctx context.Context) (TargetsStarter, error) {
 	row := q.db.QueryRowContext(ctx, getStarter)
 	var i TargetsStarter
 	err := row.Scan(&i.ID, &i.TargetID)
+	return i, err
+}
+
+const getSteps = `-- name: GetSteps :one
+SELECT target_id, version, since, container, drop_languages, drop_commentary, add_stereo, add_ac3, dv7_to_81, loudness_lufs, true_peak_db, loudness_range, stereo_kbps, ac3_kbps, run_on_node_id FROM targets_steps WHERE target_id = ?1
+`
+
+func (q *Queries) GetSteps(ctx context.Context, targetID TargetID) (TargetsStep, error) {
+	row := q.db.QueryRowContext(ctx, getSteps, targetID)
+	var i TargetsStep
+	err := row.Scan(
+		&i.TargetID,
+		&i.Version,
+		&i.Since,
+		&i.Container,
+		&i.DropLanguages,
+		&i.DropCommentary,
+		&i.AddStereo,
+		&i.AddAc3,
+		&i.Dv7To81,
+		&i.LoudnessLufs,
+		&i.TruePeakDb,
+		&i.LoudnessRange,
+		&i.StereoKbps,
+		&i.Ac3Kbps,
+		&i.RunOnNodeID,
+	)
 	return i, err
 }
 
@@ -1284,6 +1320,49 @@ func (q *Queries) ListSightingsOf(ctx context.Context, itemIds []works.ItemID) (
 	return items, nil
 }
 
+const listSteps = `-- name: ListSteps :many
+SELECT target_id, version, since, container, drop_languages, drop_commentary, add_stereo, add_ac3, dv7_to_81, loudness_lufs, true_peak_db, loudness_range, stereo_kbps, ac3_kbps, run_on_node_id FROM targets_steps ORDER BY target_id
+`
+
+func (q *Queries) ListSteps(ctx context.Context) ([]TargetsStep, error) {
+	rows, err := q.db.QueryContext(ctx, listSteps)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []TargetsStep
+	for rows.Next() {
+		var i TargetsStep
+		if err := rows.Scan(
+			&i.TargetID,
+			&i.Version,
+			&i.Since,
+			&i.Container,
+			&i.DropLanguages,
+			&i.DropCommentary,
+			&i.AddStereo,
+			&i.AddAc3,
+			&i.Dv7To81,
+			&i.LoudnessLufs,
+			&i.TruePeakDb,
+			&i.LoudnessRange,
+			&i.StereoKbps,
+			&i.Ac3Kbps,
+			&i.RunOnNodeID,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listTargetNames = `-- name: ListTargetNames :many
 SELECT id, name, name_folded FROM targets_target ORDER BY id
 `
@@ -1612,6 +1691,57 @@ func (q *Queries) PutConversion(ctx context.Context, arg PutConversionParams) er
 		arg.Audio,
 		arg.DropCommentary,
 		arg.Container,
+		arg.RunOnNodeID,
+	)
+	return err
+}
+
+const putSteps = `-- name: PutSteps :exec
+INSERT INTO targets_steps (target_id, version, since, container, drop_languages, drop_commentary, add_stereo, add_ac3, dv7_to_81,
+    loudness_lufs, true_peak_db, loudness_range, stereo_kbps, ac3_kbps, run_on_node_id)
+VALUES (?1, ?2, ?3, ?4, ?5, ?6,
+    ?7, ?8, ?9, ?10, ?11, ?12,
+    ?13, ?14, ?15)
+ON CONFLICT (target_id) DO UPDATE SET version = excluded.version, container = excluded.container, drop_languages = excluded.drop_languages,
+    drop_commentary = excluded.drop_commentary, add_stereo = excluded.add_stereo, add_ac3 = excluded.add_ac3, dv7_to_81 = excluded.dv7_to_81,
+    loudness_lufs = excluded.loudness_lufs, true_peak_db = excluded.true_peak_db, loudness_range = excluded.loudness_range,
+    stereo_kbps = excluded.stereo_kbps, ac3_kbps = excluded.ac3_kbps, run_on_node_id = excluded.run_on_node_id
+`
+
+type PutStepsParams struct {
+	TargetID       TargetID
+	Version        int64
+	Since          storage.Time
+	Container      string
+	DropLanguages  bool
+	DropCommentary bool
+	AddStereo      bool
+	AddAc3         bool
+	Dv7To81        bool
+	LoudnessLufs   float64
+	TruePeakDb     float64
+	LoudnessRange  float64
+	StereoKbps     int64
+	Ac3Kbps        int64
+	RunOnNodeID    role.NodeID
+}
+
+func (q *Queries) PutSteps(ctx context.Context, arg PutStepsParams) error {
+	_, err := q.db.ExecContext(ctx, putSteps,
+		arg.TargetID,
+		arg.Version,
+		arg.Since,
+		arg.Container,
+		arg.DropLanguages,
+		arg.DropCommentary,
+		arg.AddStereo,
+		arg.AddAc3,
+		arg.Dv7To81,
+		arg.LoudnessLufs,
+		arg.TruePeakDb,
+		arg.LoudnessRange,
+		arg.StereoKbps,
+		arg.Ac3Kbps,
 		arg.RunOnNodeID,
 	)
 	return err

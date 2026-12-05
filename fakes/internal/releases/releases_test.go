@@ -6,6 +6,7 @@ import (
 	"net/netip"
 	"os"
 	"path"
+	"reflect"
 	"slices"
 	"sync"
 	"testing"
@@ -16,6 +17,7 @@ import (
 	"github.com/jatassi/slipstream/fakes/internal/releases"
 	"github.com/jatassi/slipstream/fakes/scenario"
 	"github.com/jatassi/slipstream/internal/bencode"
+	"github.com/jatassi/slipstream/internal/media"
 )
 
 // tools are the bundled tools that go run ./cmd/release test names.
@@ -124,6 +126,32 @@ func TestEachReleaseHoldsItsOwnVideo(t *testing.T) {
 		if r.Name != s.Releases[i].Name || r.BLAKE3 != want[*r.Video] {
 			t.Errorf("release %d is %s with BLAKE3 %x, want %s with its %v video's %x", i, r.Name, r.BLAKE3, s.Releases[i].Name, r.Video, want[*r.Video])
 		}
+	}
+}
+
+// TestAReleaseVideoReadsItsAudioAsWant builds a video with the adjust
+// Scenario's Heat tracks, which the simulation tier probes as
+// mediafix.Want reads them, and probes them with the bundled ffprobe.
+func TestAReleaseVideoReadsItsAudioAsWant(t *testing.T) {
+	adjust, err := scenario.Load("adjust")
+	if err != nil {
+		t.Fatal(err)
+	}
+	audio := adjust.Releases[slices.IndexFunc(adjust.Releases, func(r scenario.Release) bool { return len(r.Audio) > 4 })].Audio
+	s := scenario.Scenario{Seed: "audio", Releases: []scenario.Release{
+		{Name: "Heat.1995.360p", TMDBID: 9000301, Video: &scenario.Video{Width: 320, Height: 180, Seconds: 1}, Audio: audio, Seeded: true},
+	}}
+	c, err := releases.Build(t.Context(), s, releases.Config{Tools: tools(t), Cache: t.TempDir(), Dir: t.TempDir(), Tracker: netip.MustParseAddrPort("127.0.0.1:8443")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := c.Releases[0]
+	got, err := media.FFprobe{Path: tools(t).FFprobe}.Probe(t.Context(), r.Disk(r.Files[0]))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := mediafix.Want(scenario.MediaFile{Audio: audio}).Audio; !reflect.DeepEqual(got.Audio, want) {
+		t.Fatalf("the payload's audio reads %+v\nwant %+v", got.Audio, want)
 	}
 }
 

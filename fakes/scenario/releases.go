@@ -25,7 +25,10 @@ type Release struct {
 	TVDB   *ReleaseEpisode `yaml:"tvdb,omitempty"`
 	// Video makes the release one file, <name>.mkv, and Files a folder
 	// named after it holding them in torrent order. A release has one.
-	Video   *Video        `yaml:"video,omitempty"`
+	Video *Video `yaml:"video,omitempty"`
+	// Audio is the video's tracks in stream order; only a release with a
+	// Video has them.
+	Audio   []MediaAudio  `yaml:"audio,omitempty"`
 	Files   []ReleaseFile `yaml:"files,omitempty"`
 	Seeders int           `jsonschema:"minimum=0" yaml:"seeders,omitempty"`
 	Seeded  bool          `yaml:"seeded,omitempty"`
@@ -78,6 +81,7 @@ type ReleaseFile struct {
 	// file that isn't a video hold none.
 	Items      []TVDBNumber `yaml:"items,omitempty"`
 	Video      *MediaVideo  `yaml:"video,omitempty"`
+	Audio      []MediaAudio `yaml:"audio,omitempty"`
 	Unreadable bool         `yaml:"unreadable,omitempty"`
 	// Size is how many bytes the simulation tier writes for the file, as
 	// it runs no encode. The process world writes them for a file it
@@ -86,7 +90,9 @@ type ReleaseFile struct {
 }
 
 // Media is the video f is, which only a file with a Video has.
-func (f ReleaseFile) Media() MediaFile { return MediaFile{Path: f.Path, Video: *f.Video} }
+func (f ReleaseFile) Media() MediaFile {
+	return MediaFile{Path: f.Path, Video: *f.Video, Audio: f.Audio}
+}
 
 // ReleaseEpisode is the series a release is of, by TVDB id, and the
 // Aired season and episode fixture-site lists it under, which its name
@@ -319,6 +325,9 @@ func checkReleases(add func(format string, args ...any), releases []Release, mov
 			add("release %s has a video and files, or neither; it has one", r.Name)
 		case r.Video != nil:
 			r.Video.check(add, r.Name)
+			checkAudio(add, "release "+r.Name, r.Audio)
+		case len(r.Audio) > 0:
+			add("release %s has audio and files; its files hold their own", r.Name)
 		default:
 			r.checkFiles(add, series)
 		}
@@ -371,6 +380,8 @@ func (r Release) checkFiles(add func(format string, args ...any), series *TVDB) 
 			add("%s is a video and not a .mkv file", at)
 		case f.Video != nil:
 			f.Media().check(add, at)
+		case len(f.Audio) > 0:
+			add("%s has audio and no video", at)
 		}
 		r.checkItems(add, at, f.Items, series)
 	}

@@ -31,6 +31,7 @@ import (
 	"github.com/jatassi/slipstream/internal/jobs/jobstest"
 	"github.com/jatassi/slipstream/internal/magnet"
 	"github.com/jatassi/slipstream/internal/metadata/artwork"
+	"github.com/jatassi/slipstream/internal/moves"
 	"github.com/jatassi/slipstream/internal/newznab"
 	"github.com/jatassi/slipstream/internal/nodes"
 	"github.com/jatassi/slipstream/internal/nodes/nodestest"
@@ -59,9 +60,14 @@ type sent[T any] chan T
 
 func (s sent[T]) Publish(_ context.Context, v T) { s <- v }
 
-type pipeline struct{ g *grabs.Grabs }
+type pipeline struct {
+	g *grabs.Grabs
+	c *conversions.Conversions
+}
 
 func (p pipeline) Grabs() (*grabs.Grabs, bool) { return p.g, true }
+
+func (p pipeline) Conversions() (*conversions.Conversions, bool) { return p.c, true }
 
 func (pipeline) Minter() (artwork.Minter, bool) {
 	return artwork.NewMinter([]byte("grabsapi test key")), true
@@ -272,7 +278,9 @@ func searchable(t *testing.T, remote searching.Remote) *atticFixture {
 	return &atticFixture{
 		ctx: ctx, lib: lib, sealer: sealer, home: role.NodeID{UUID: home}, tree: tree, unmonitored: unmonitored, hd: hd, terms: terms,
 		storageNodes: storageNodes, xs: xs, g: g, changed: changed, searched: searched, blocklisted: blocklisted,
-		s: ownertest.Serve(t, lib, func(r *api.Router) { grabsapi.Routes(r, pipeline{g}) }), search: "/api/v1/works/" + tree.ID.String() + "/search",
+		s: ownertest.Serve(t, lib, func(r *api.Router) {
+			grabsapi.Routes(r, pipeline{g, conversions.New(conversions.Config{Library: lib, Moves: moves.FilesHooks{}})})
+		}), search: "/api/v1/works/" + tree.ID.String() + "/search",
 	}
 }
 
@@ -376,7 +384,7 @@ func TestSearchingAWorkAnswersEachProblemThenGrabs(t *testing.T) {
 		`"trackerId":"` + reached[0].ID.String() + `","nodeId":"` + home.String() + `","fetchNodeId":null,"torrentId":null,"downloadClient":null,"infoHash":null,` +
 		`"stage":"failed","inFlight":false,"failure":{"stage":"fetching","code":"torrent_invalid","message":"The Indexer sent a .torrent file SlipStream can't read.","cause":"SlipStream can't read the release's .torrent file, or the metadata peers sent for its magnet link.","recovery":"Search again to pick another release.","needsYou":false,"current":true},"import":null,` +
 		`"history":[{"stage":"fetching","at":"T"},{"stage":"failed","at":"T"}],"createdAt":"T","source":"search","searchId":"` + run + `","foundBy":"search","rssIndexerName":null,"chosenBecause":null,"grabbedBy":null,"manualSearchId":null,` +
-		`"overrides":[],"actions":{"cancel":false,"blocklistable":false,"sendTo":false}}`
+		`"overrides":[],"actions":{"cancel":false,"blocklistable":false,"sendTo":false},"conversion":null}`
 	expect(t, s, http.MethodGet, "/api/v1/grabs/"+grab, http.StatusOK, want)
 	expect(t, s, http.MethodGet, "/api/v1/grabs", http.StatusOK, `{"grabs":[`+want+`]}`)
 	expect(t, s, http.MethodGet, ofIndexer, http.StatusOK, `{"grabs":[`+want+`],"nextOffset":null}`)

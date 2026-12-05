@@ -1,3 +1,4 @@
+import type { TargetsAdjustImpact } from "./targetsAdjustImpact.ts";
 import type { TargetsMadeImpact } from "./targetsMadeImpact.ts";
 import type { TargetsRemakeImpact } from "./targetsRemakeImpact.ts";
 import type { TargetsSubtitles } from "./targetsSubtitles.ts";
@@ -5,6 +6,8 @@ import type { TargetsUnwantedFiles } from "./targetsUnwantedFiles.ts";
 import type { TargetsWorkRenames } from "./targetsWorkRenames.ts";
 
 export interface TargetsImpact {
+  /** The downloaded files a Target's After download choices would change, which only the Works the save picks adjust */
+  adjust: TargetsAdjustImpact;
   /**
    * Downloads in progress that are no longer needed. Each waits in Pending imports once it finishes
    * @minimum 0

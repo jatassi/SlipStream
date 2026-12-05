@@ -106,6 +106,18 @@ type LibraryTarget struct {
 	// 7 days in whole minutes.
 	Hold       time.Duration      `yaml:"hold,omitempty"`
 	Conversion *LibraryConversion `yaml:"conversion,omitempty"`
+	Steps      *LibrarySteps      `yaml:"steps,omitempty"`
+}
+
+// LibrarySteps are a Target's After download choices as the Target editor
+// turns them on, with these fields changed.
+type LibrarySteps struct {
+	Container      encode.StepsContainer `jsonschema:"enum=keep,enum=mkv,enum=mp4" yaml:"container,omitempty"`
+	DropLanguages  bool                  `yaml:"drop_languages,omitempty"`
+	DropCommentary bool                  `yaml:"drop_commentary,omitempty"`
+	AddStereo      bool                  `yaml:"add_stereo,omitempty"`
+	AddAC3         bool                  `yaml:"add_ac3,omitempty"`
+	DV7To81        bool                  `yaml:"dv7_to_81,omitempty"`
 }
 
 // LibraryConversion is a Target's Conversion settings as the Target editor
@@ -191,6 +203,14 @@ func (t LibraryTarget) Spec() (targets.Spec, error) {
 		settings := encode.Defaults()
 		settings.Codec, settings.MaxHeight, settings.Kbps, settings.Audio, settings.Container = c.Codec, c.Height, c.Kbps, c.Audio, c.Container
 		s.Conversion = &targets.Conversion{Settings: settings}
+	}
+	if c := t.Steps; c != nil {
+		steps := encode.DefaultSteps()
+		steps.DropLanguages, steps.DropCommentary, steps.AddStereo, steps.AddAC3, steps.DV7To81 = c.DropLanguages, c.DropCommentary, c.AddStereo, c.AddAC3, c.DV7To81
+		if c.Container != "" {
+			steps.Container = c.Container
+		}
+		s.Steps = &steps
 	}
 	return s, nil
 }

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"log/slog"
 	"net/http"
+	"slices"
 	"strconv"
 	"testing"
 	"time"
@@ -23,6 +24,7 @@ import (
 	"github.com/jatassi/slipstream/internal/jobs"
 	"github.com/jatassi/slipstream/internal/jobs/jobstest"
 	"github.com/jatassi/slipstream/internal/mediaservers"
+	"github.com/jatassi/slipstream/internal/moves"
 	"github.com/jatassi/slipstream/internal/nodes"
 	"github.com/jatassi/slipstream/internal/nodes/nodestest"
 	cv1 "github.com/jatassi/slipstream/internal/pb/slipstream/converting/v1"
@@ -44,15 +46,26 @@ type owner struct {
 func (o owner) Conversions() (*conversions.Conversions, bool) { return o.c, true }
 func (o owner) Nodes() (*nodes.Service, bool)                 { return o.n, true }
 
-// sources is Files: no source file is ever found.
-type sources struct{}
+// sources is Files: no source file is ever found, and each Work's
+// downloaded files are downloaded.
+type sources struct{ downloaded []files.Downloaded }
 
-func (sources) Sourced(context.Context, storage.Reader[storage.Library], works.Among[works.WorkID]) (map[works.WorkID][]files.Sourced, error) {
+func (*sources) Sourced(context.Context, storage.Reader[storage.Library], works.Among[works.WorkID]) (map[works.WorkID][]files.Sourced, error) {
 	return nil, nil
 }
 
-func (sources) Located(context.Context, storage.Reader[storage.Library], files.ID) (files.Located, error) {
+func (*sources) Located(context.Context, storage.Reader[storage.Library], files.ID) (files.Located, error) {
 	return files.Located{}, files.ErrNoFile
+}
+
+func (s *sources) Downloaded(_ context.Context, _ storage.Reader[storage.Library], ws works.Among[works.WorkID]) (map[works.WorkID][]files.Downloaded, error) {
+	out := map[works.WorkID][]files.Downloaded{}
+	for _, d := range s.downloaded {
+		if ws.Every() || slices.Contains(ws.IDs(), d.Work) {
+			out[d.Work] = append(out[d.Work], d)
+		}
+	}
+	return out, nil
 }
 
 type copies struct{}
@@ -80,17 +93,18 @@ func (discard[T]) Publish(context.Context, T) {}
 
 type world struct {
 	*ownertest.Owner
-	lib  *storage.DB[storage.Library]
-	work works.WorkID
-	self role.NodeID
-	n    int
+	lib   *storage.DB[storage.Library]
+	work  works.WorkID
+	self  role.NodeID
+	n     int
+	files *sources
 }
 
 func newWorld(t *testing.T) *world {
 	t.Helper()
 	ctx := t.Context()
 	lib := storagetest.Library(t, secret.Schema(), identity.Schema(), nodes.Schema(), role.LibrarySchema(), works.Schema(), targets.Schema(), roots.Schema(),
-		downloadclients.Schema(), grabs.Schema(), indexers.Schema(), files.Schema(), transfers.LibrarySchema(), conversions.Schema())
+		downloadclients.Schema(), grabs.Schema(), indexers.Schema(), files.Schema(), transfers.LibrarySchema(), moves.Schema(), conversions.Schema())
 	runs := converting.Def.Serve(
 		func(context.Context, storage.Reader[storage.Library], role.NodeID) (*cv1.Intent, error) {
 			return &cv1.Intent{}, nil
@@ -102,9 +116,10 @@ func newWorld(t *testing.T) *world {
 		t.Fatal(err)
 	}
 	rec, _ := entrytest.New("conversions", conversions.Entries())
+	shelf := &sources{}
 	now := time.Date(2026, 11, 28, 22, 0, 0, 0, time.UTC)
 	c := conversions.New(conversions.Config{
-		Library: lib, Files: sources{}, Transfers: copies{}, History: rec, Changed: discard[conversions.Changed]{}, Poke: conversions.NewPoke(),
+		Library: lib, Files: shelf, Transfers: copies{}, History: rec, Changed: discard[conversions.Changed]{}, Poke: conversions.NewPoke(), Moves: moves.FilesHooks{},
 		Describe: func(works.TypeID) (works.Description, bool) {
 			return works.Description{Work: works.Noun{One: "Anthology", Many: "Anthologies"}}, true
 		},
@@ -121,7 +136,7 @@ func newWorld(t *testing.T) *world {
 		Clock: func() time.Time { return now }, Log: slog.New(slog.DiscardHandler),
 	})
 	c.Register(placing{})
-	w := &world{lib: lib, work: works.WorkID{UUID: storage.NewUUID()}, self: roster.Self()}
+	w := &world{lib: lib, work: works.WorkID{UUID: storage.NewUUID()}, self: roster.Self(), files: shelf}
 	w.write(t, `INSERT INTO works_work (id, content_type, key, label, sort_label, added_at, refreshed_at) VALUES (?, 'movie', 'heat', 'Heat', 'Heat', 0, 0)`, w.work)
 	w.Owner = ownertest.Serve(t, lib, func(r *api.Router) { conversionsapi.Routes(r, owner{c, roster}) })
 	return w
@@ -419,5 +434,67 @@ func TestASeasonsConversionsFoldAndCancelTogether(t *testing.T) {
 	status, reply = w.Call(t, http.MethodGet, "/api/v1/conversions", "")
 	if l := decode[list](t, status, reply); l.Counts.Waiting != 1 || len(l.Next) != 1 || len(l.Next[0].Rows) != 1 || l.Next[0].Rows[0].ID != other {
 		t.Errorf("after canceling season 1 = %s, want only season 2's Conversion waiting", reply)
+	}
+}
+
+// The adjust route queues a downloaded file at once with its Conversion's
+// id, answers 409 for a file it can't adjust or one already adjusting,
+// and 404 for no file.
+func TestAdjustingAFileQueuesItOnceOrAnswersItsCode(t *testing.T) {
+	w := newWorld(t)
+	target, root, item := storage.NewUUID(), storage.NewUUID(), storage.NewUUID()
+	w.write(t, `INSERT INTO targets_target (id, name, created_at) VALUES (?, '2160p HDR', 0)`, target)
+	w.write(t, `INSERT INTO targets_steps (target_id, version, since, container, drop_languages, drop_commentary, add_stereo, add_ac3, dv7_to_81,
+		loudness_lufs, true_peak_db, loudness_range, stereo_kbps, ac3_kbps) VALUES (?, 1, 0, 'keep', 0, 0, 1, 0, 0, -16, -1.5, 11, 192, 640)`, target)
+	w.write(t, `INSERT INTO roots_root (id, content_type, node_id, path, is_default) VALUES (?, 'movie', ?, '/movies', 1)`, root, w.self)
+	w.write(t, `INSERT INTO works_item (id, work_id, key, label, position) VALUES (?, ?, 'heat', 'Heat', 1)`, item, w.work)
+	file := func(name string, fills ...storage.UUID) string {
+		id := files.ID{UUID: storage.NewUUID()}
+		w.write(t, `INSERT INTO files_file (id, work_id, cut, root_id, path, size, probe, release_name, title_read) VALUES (?, ?, 'standard', ?, ?, 1, '{}', ?, '{}')`, id, w.work, root, name, name)
+		w.write(t, `INSERT INTO files_file_item (file_id, item_id, position) VALUES (?, ?, 0)`, id, item)
+		if len(fills) > 0 {
+			w.files.downloaded = append(w.files.downloaded, files.Downloaded{
+				Work: w.work, File: files.File{ID: id, Path: name}, Fills: []targets.TargetID{{UUID: fills[0]}},
+			})
+		}
+		return id.String()
+	}
+	filling, unfilled := file("Heat/Heat.mkv", target), file("Heat/Heat (extra 1).mkv")
+	for _, c := range []struct {
+		name, file string
+		status     int
+		code       string
+	}{
+		{"a downloaded file filling a Target with choices", filling, http.StatusAccepted, ""},
+		{"the same file, now adjusting", filling, http.StatusConflict, "not_adjustable"},
+		{"a file filling no Target with choices", unfilled, http.StatusConflict, "not_adjustable"},
+		{"no file", storage.NewUUID().String(), http.StatusNotFound, "file_not_found"},
+	} {
+		status, reply := w.Call(t, http.MethodPost, "/api/v1/files/"+c.file+"/adjust", "")
+		if status != c.status {
+			t.Errorf("%s: adjust = %d %s, want %d", c.name, status, reply, c.status)
+			continue
+		}
+		if c.code != "" {
+			if got := problemCode(t, reply); got != c.code {
+				t.Errorf("%s: adjust answered %s, want %s", c.name, got, c.code)
+			}
+			continue
+		}
+		var queued struct{ ConversionID string }
+		if err := json.Unmarshal([]byte(reply), &queued); err != nil {
+			t.Fatal(err)
+		}
+		id, err := storage.ParseUUID(queued.ConversionID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var action, stage, lane string
+		if err := w.lib.QueryRowContext(t.Context(), `SELECT action, stage, lane FROM conversions_conversion WHERE id = ?`, id).Scan(&action, &stage, &lane); err != nil {
+			t.Fatal(err)
+		}
+		if action != "adjust" || stage != "queued" || lane != "backfill" {
+			t.Errorf("%s: queued %s %s in %s, want an adjustment queued in backfill", c.name, action, stage, lane)
+		}
 	}
 }

@@ -142,21 +142,24 @@ func Build(ctx context.Context, s scenario.Scenario, cfg Config) (*Catalog, erro
 	return c, nil
 }
 
-// payloads returns the cached payload of each video releases name, making
-// the distinct ones the cache lacks as many at a time as there are CPUs. An
-// encode runs on one thread, so only running several at once spreads a cold
-// launch over the machine.
-func payloads(ctx context.Context, cfg Config, version []byte, releases []scenario.Release) (map[scenario.Video]string, error) {
+// payloads returns the cached payload of each release with a video, keyed
+// by encodeKey, making the distinct ones the cache lacks as many at a time
+// as there are CPUs. An encode runs on one thread, so only running several
+// at once spreads a cold launch over the machine.
+func payloads(ctx context.Context, cfg Config, version []byte, releases []scenario.Release) (map[string]string, error) {
 	type encode struct {
-		video   scenario.Video
-		release string
+		release scenario.Release
+		key     string
 		path    string
 		err     error
 	}
 	var encodes []encode
 	for _, r := range releases {
-		if r.Video != nil && !slices.ContainsFunc(encodes, func(e encode) bool { return e.video == *r.Video }) {
-			encodes = append(encodes, encode{video: *r.Video, release: r.Name})
+		if r.Video == nil {
+			continue
+		}
+		if key := encodeKey(r); !slices.ContainsFunc(encodes, func(e encode) bool { return e.key == key }) {
+			encodes = append(encodes, encode{release: r, key: key})
 		}
 	}
 	slots := make(chan struct{}, runtime.NumCPU())
@@ -165,42 +168,116 @@ func payloads(ctx context.Context, cfg Config, version []byte, releases []scenar
 		wg.Go(func() {
 			slots <- struct{}{}
 			defer func() { <-slots }()
-			encodes[i].path, encodes[i].err = payload(ctx, cfg, version, encodes[i].video)
+			encodes[i].path, encodes[i].err = payload(ctx, cfg, version, encodes[i].release)
 		})
 	}
 	wg.Wait()
-	paths := make(map[scenario.Video]string, len(encodes))
+	paths := make(map[string]string, len(encodes))
 	for _, e := range encodes {
 		if e.err != nil {
-			return nil, fmt.Errorf("release %s: %w", e.release, e.err)
+			return nil, fmt.Errorf("release %s: %w", e.release.Name, e.err)
 		}
-		paths[e.video] = e.path
+		paths[e.key] = e.path
 	}
 	return paths, nil
 }
 
-// encodeArgs make a video whose bytes depend only on v and the ffmpeg
-// build: one encoder thread, and no metadata or muxer field that varies.
-func encodeArgs(v scenario.Video, out string) []string {
+// encodeKey names r's encode: releases of one key hold the same video.
+func encodeKey(r scenario.Release) string { return strings.Join(encodeArgs(r, "-"), "\x00") }
+
+// encodeArgs make r's video whose bytes depend only on its video, its
+// audio and the ffmpeg build: one encoder thread, and no metadata or
+// muxer field that varies.
+func encodeArgs(r scenario.Release, out string) []string {
+	v := *r.Video
 	size := strconv.Itoa(v.Width) + "x" + strconv.Itoa(v.Height)
-	return []string{
+	inputs, tracks := audioArgs(r.Audio, v.Seconds)
+	args := slices.Concat([]string{
 		"-nostdin", "-hide_banner", "-loglevel", "error",
 		"-f", "lavfi", "-i", "testsrc2=size=" + size + ":rate=24:duration=" + strconv.Itoa(v.Seconds),
+	}, inputs, []string{
 		"-c:v", "libx264", "-preset", "veryfast", "-crf", "23", "-pix_fmt", "yuv420p", "-g", "48",
 		"-threads", "1", "-x264-params", "threads=1:lookahead-threads=1",
+	}, tracks)
+	return append(args,
 		"-fflags", "+bitexact", "-flags:v", "+bitexact", "-map_metadata", "-1",
 		"-f", "matroska", out,
-	}
+	)
 }
 
-// payload returns the cached payload for v, making it first if the cache
+// audioArgs are the inputs and the maps and track options that add
+// audio's tracks to a video of seconds: each a 440 Hz tone of its own
+// input, panned to its channels and tagged and flagged as listed, which
+// reads as mediafix.Want reads a library file's track.
+func audioArgs(audio []scenario.MediaAudio, seconds int) (inputs, tracks []string) {
+	if len(audio) == 0 {
+		return nil, nil
+	}
+	tracks = []string{"-map", "0:v"}
+	experimental := false
+	for i, a := range audio {
+		var pan strings.Builder
+		pan.WriteString(layoutOf(a))
+		for c := range a.Channels {
+			fmt.Fprintf(&pan, "|c%d=c0", c)
+		}
+		inputs = append(inputs, "-f", "lavfi", "-i", fmt.Sprintf("sine=frequency=440:sample_rate=48000:duration=%d,pan=%s", seconds, pan.String()))
+		n := strconv.Itoa(i)
+		tracks = append(tracks, "-map", strconv.Itoa(i+1)+":a", "-c:a:"+n, a.Codec)
+		if a.Language != "" {
+			tracks = append(tracks, "-metadata:s:a:"+n, "language="+a.Language)
+		}
+		if a.Title != "" {
+			tracks = append(tracks, "-metadata:s:a:"+n, "title="+a.Title)
+		}
+		tracks = append(tracks, "-disposition:a:"+n, disposition(a))
+		experimental = experimental || a.Codec == "truehd" || a.Codec == "dts"
+	}
+	if experimental {
+		tracks = append(tracks, "-strict", "-2")
+	}
+	return inputs, append(tracks, "-flags:a", "+bitexact")
+}
+
+// layoutOf is the channel layout mediafix gives a library file's track of
+// a's codec and channels: FFmpeg's AAC encoder writes 5.1(side) as an
+// unknown layout.
+func layoutOf(a scenario.MediaAudio) string {
+	switch {
+	case a.Channels == 6 && a.Codec == "aac":
+		return "5.1"
+	case a.Channels == 6:
+		return "5.1(side)"
+	case a.Channels == 8:
+		return "7.1"
+	case a.Channels == 1:
+		return "mono"
+	}
+	return "stereo"
+}
+
+func disposition(a scenario.MediaAudio) string {
+	var flags []string
+	if a.Default {
+		flags = append(flags, "default")
+	}
+	if a.Commentary {
+		flags = append(flags, "comment")
+	}
+	if len(flags) == 0 {
+		return "0"
+	}
+	return strings.Join(flags, "+")
+}
+
+// payload returns the cached payload for r, making it first if the cache
 // lacks it. The key hashes the ffmpeg build's version text with the
 // arguments, so another build or another encode is another file.
-func payload(ctx context.Context, cfg Config, version []byte, v scenario.Video) (string, error) {
+func payload(ctx context.Context, cfg Config, version []byte, r scenario.Release) (string, error) {
 	key, err := json.Marshal(struct {
 		FFmpeg string   `json:"ffmpeg"`
 		Args   []string `json:"args"`
-	}{string(version), encodeArgs(v, "-")})
+	}{string(version), encodeArgs(r, "-")})
 	if err != nil {
 		return "", fmt.Errorf("payload key: %w", err)
 	}
@@ -228,7 +305,7 @@ func payload(ctx context.Context, cfg Config, version []byte, v scenario.Video) 
 	}
 	_ = tmp.Close()
 	defer func() { _ = os.Remove(tmp.Name()) }()
-	cmd := exec.CommandContext(ctx, cfg.Tools.FFmpeg, append(encodeArgs(v, tmp.Name()), "-y")...)
+	cmd := exec.CommandContext(ctx, cfg.Tools.FFmpeg, append(encodeArgs(r, tmp.Name()), "-y")...)
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
 	if err := cmd.Run(); err != nil {
@@ -246,13 +323,13 @@ func payload(ctx context.Context, cfg Config, version []byte, v scenario.Video) 
 // place writes r's payload into dir, hashing it as it goes, and builds
 // its metainfo: the cached encode of its video as <name>.mkv, or each of
 // its files under a <name> folder.
-func place(ctx context.Context, dir string, media *mediafix.Builder, cached map[scenario.Video]string, r scenario.Release, announce string) (Release, error) {
+func place(ctx context.Context, dir string, media *mediafix.Builder, cached map[string]string, r scenario.Release, announce string) (Release, error) {
 	out := Release{Release: r, Dir: dir}
 	b3, pieces := blake3.New(), &pieceHasher{}
 	name, files := r.Name, []TorrentFile(nil)
 	if r.Video != nil {
 		name += ".mkv"
-		in, err := os.Open(cached[*r.Video])
+		in, err := os.Open(cached[encodeKey(r)])
 		if err != nil {
 			return Release{}, fmt.Errorf("open the payload: %w", err)
 		}

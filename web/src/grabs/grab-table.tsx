@@ -4,14 +4,14 @@ import type { DownloadclientsTorrentList, GrabsGrab } from "../api/gen/model";
 import { useListTorrentsSuspense } from "../api/gen/query/downloadclients/downloadclients";
 import type { Row } from "../torrents/model";
 import { Data } from "../ui/data";
-import { StageTrack, StageWord } from "../ui/stage-track";
+import { type Adjusting, StageTrack, StageWord } from "../ui/stage-track";
 import { Mark } from "../ui/state-mark";
 import { type Column, Table } from "../ui/table";
 import type { Job } from "./job";
 import { ForCell, JobMenu } from "./job-cells";
 // oxlint-disable-next-line import/max-dependencies -- a Grab's row draws its Work, stage, progress and menu, and finds its Torrent for them
 import { ProgressCell } from "./progress-cell";
-import { importedMark, progressOf, skippedStages, stageWordOf } from "./stages";
+import { adjustingOf, importedMark, progressOf, skippedStages, stageWordOf } from "./stages";
 
 export type GrabRow = Job;
 
@@ -40,7 +40,33 @@ function WorkCell({ grab, work }: GrabRow) {
   );
 }
 
+function AdjustingCell({ work, progress }: { work: string; progress: Adjusting }) {
+  return (
+    <span className="flex max-w-[220px] flex-col items-start gap-1.5">
+      {progress.state === "failed" ? (
+        <span>
+          {work} is Available. Adjusting its file failed.{" "}
+          <Link
+            to="/activity/conversions"
+            search={{ band: "attention", q: work }}
+            className="text-muted underline underline-offset-4"
+          >
+            Open Conversions
+          </Link>
+        </span>
+      ) : (
+        <StageWord word="Adjusting" title={work} progress={progress} />
+      )}
+      <StageTrack title={work} progress={progress} />
+    </span>
+  );
+}
+
 export function StageCell({ grab, work, torrent }: Pick<GrabRow, "grab" | "work" | "torrent">) {
+  const adjusting = adjustingOf(grab);
+  if (adjusting !== undefined) {
+    return <AdjustingCell work={work} progress={adjusting} />;
+  }
   if (grab.failure !== undefined) {
     return <span>{grab.failure.message}</span>;
   }

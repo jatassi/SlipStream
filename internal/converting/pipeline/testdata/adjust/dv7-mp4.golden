@@ -1,0 +1,15 @@
+# ffmpeg weight 0.05
+-hide_banner -nostats -progress pipe:1 -protocol_whitelist "file,pipe" -y -i /lib/Westworld.mkv -map 0:a:0 -af "aformat=channel_layouts=stereo,loudnorm=I=-24:TP=-2:LRA=7:print_format=json" -f null -
+
+# ffmpeg weight 0.20
+-hide_banner -nostats -progress pipe:1 -protocol_whitelist "file,pipe" -y -i /lib/Westworld.mkv -map 0:V:0 -c:v copy -bsf:v hevc_mp4toannexb -f hevc /scratch/work/c-9-1/bl.hevc
+
+# dovi_tool weight 0.10 removes /scratch/work/c-9-1/bl.hevc
+-m 2 convert --discard /scratch/work/c-9-1/bl.hevc -o /scratch/work/c-9-1/conv.hevc
+
+# mkvmerge weight 0.30 removes /scratch/work/c-9-1/conv.hevc
+--gui-mode -o /scratch/work/c-9-1/v.mkv --default-duration 0:24000/1001p /scratch/work/c-9-1/conv.hevc -D /lib/Westworld.mkv
+
+# ffmpeg weight 0.35
+-hide_banner -nostats -progress pipe:1 -protocol_whitelist "file,pipe" -y -i /scratch/work/c-9-1/v.mkv -map 0:V:0 -map 0:a:0 -map 0:a:0 -map 0:s:0 -map_chapters 0 -map_metadata 0 -c copy -filter:a:1 "aformat=channel_layouts=stereo,loudnorm=I=-24:TP=-2:LRA=7,aresample=48000" -c:a:1 aac -b:a:1 192k -disposition:a:1 0 -metadata:s:a:1 "handler_name=Stereo, added by SlipStream" -metadata:s:a:1 language=eng -c:s mov_text -f mp4 -movflags +faststart -tag:v dvh1 -strict unofficial /root/holding/c-9-1.part
+

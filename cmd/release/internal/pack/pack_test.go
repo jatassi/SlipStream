@@ -159,6 +159,10 @@ func TestAppMarkerSitsInResources(t *testing.T) {
 
 func TestSystemPackageConfig(t *testing.T) {
 	in := fakeRepo(t, native.Target{Name: "linux-arm64", GOOS: "linux", GOARCH: "arm64"})
+	deb := systemPackageConfig(in, debPackage, "/stage/root", nil)
+	if want := []string{"libc6 (>= 2.28)", "mkvtoolnix"}; !slices.Equal(deb.Depends, want) || deb.Recommends != nil {
+		t.Errorf("the deb depends on %q and recommends %q, want %q and nothing", deb.Depends, deb.Recommends, want)
+	}
 	in.Version = "1.2.0-beta.1"
 	got := systemPackageConfig(in, rpmPackage, "/stage/root", map[string]string{"postinstall": "/stage/postinstall.sh"})
 	data, err := got.encode()
@@ -168,7 +172,7 @@ func TestSystemPackageConfig(t *testing.T) {
 	const want = `{"name":"slipstream","arch":"aarch64","platform":"linux","version":"1.2.0-beta.1","version_schema":"semver","release":"1",` +
 		`"maintainer":"jatassi <38116120+jatassi@users.noreply.github.com>",` +
 		`"description":"SlipStream manages a movie and TV library across your machines.","vendor":"SlipStream",` +
-		`"homepage":"https://github.com/jatassi/SlipStream","license":"GPL-3.0","depends":["glibc >= 2.28"],"contents":[` +
+		`"homepage":"https://github.com/jatassi/SlipStream","license":"GPL-3.0","depends":["glibc >= 2.28"],"recommends":["mkvtoolnix"],"contents":[` +
 		`{"src":"/stage/root/lib/slipstream","dst":"/usr/lib/slipstream/slipstream"},` +
 		`{"src":"/stage/root/lib/ffmpeg","dst":"/usr/lib/slipstream/ffmpeg"},` +
 		`{"src":"/stage/root/lib/ffprobe","dst":"/usr/lib/slipstream/ffprobe"},` +

@@ -35,10 +35,17 @@ const (
 	description  = "SlipStream manages a movie and TV library across your machines."
 )
 
+// mkvtoolnix is the distro package with the mkvmerge that converts Dolby
+// Vision Profile 7. MKVToolNix is GPL-2.0-only, so no release ships it.
+const mkvtoolnix = "mkvtoolnix"
+
 type systemPackage struct {
 	kind    install.Kind
 	arch    map[string]string
-	depends string
+	depends []string
+	// recommends is mkvtoolnix on a family whose base repositories may
+	// not carry it.
+	recommends []string
 	// fresh is the shell test that is true on a first install and false
 	// on an upgrade, in the packager's maintainer script arguments.
 	fresh string
@@ -49,16 +56,17 @@ var (
 	debPackage = systemPackage{
 		kind:    install.Deb,
 		arch:    map[string]string{"amd64": "amd64", "arm64": "arm64"},
-		depends: "libc6 (>= " + install.GlibcFloor + ")",
+		depends: []string{"libc6 (>= " + install.GlibcFloor + ")", mkvtoolnix},
 		fresh:   `[ -z "$2" ]`,
 		name:    func(v Version, arch string) string { return fmt.Sprintf("slipstream_%s_%s.deb", v, arch) },
 	}
 	rpmPackage = systemPackage{
-		kind:    install.RPM,
-		arch:    map[string]string{"amd64": "x86_64", "arm64": "aarch64"},
-		depends: "glibc >= " + install.GlibcFloor,
-		fresh:   `[ "$1" -eq 1 ]`,
-		name:    func(v Version, arch string) string { return fmt.Sprintf("slipstream-%s-1.%s.rpm", v, arch) },
+		kind:       install.RPM,
+		arch:       map[string]string{"amd64": "x86_64", "arm64": "aarch64"},
+		depends:    []string{"glibc >= " + install.GlibcFloor},
+		recommends: []string{mkvtoolnix},
+		fresh:      `[ "$1" -eq 1 ]`,
+		name:       func(v Version, arch string) string { return fmt.Sprintf("slipstream-%s-1.%s.rpm", v, arch) },
 	}
 )
 
@@ -114,6 +122,7 @@ type nfpmConfig struct {
 	Homepage      string            `json:"homepage"`
 	License       string            `json:"license"`
 	Depends       []string          `json:"depends"`
+	Recommends    []string          `json:"recommends,omitempty"`
 	Contents      []nfpmContent     `json:"contents"`
 	Scripts       map[string]string `json:"scripts"`
 }
@@ -152,7 +161,7 @@ func systemPackageConfig(in Input, p systemPackage, root string, scripts map[str
 		Name: install.Executable, Arch: p.arch[in.Target.GOARCH], Platform: "linux",
 		Version: in.Version.String(), VersionSchema: "semver", Release: "1",
 		Maintainer: maintainer, Description: description, Vendor: install.ProductName, Homepage: homepage,
-		License: "GPL-3.0", Depends: []string{p.depends}, Contents: contents, Scripts: scripts,
+		License: "GPL-3.0", Depends: p.depends, Recommends: p.recommends, Contents: contents, Scripts: scripts,
 	}
 }
 

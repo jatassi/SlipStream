@@ -7,6 +7,8 @@ package encode
 import (
 	"fmt"
 	"slices"
+	"strconv"
+	"strings"
 )
 
 type Codec string
@@ -78,6 +80,9 @@ const (
 	Hardware       Path = "hardware"
 	HardwareOpenCL Path = "hardware_opencl"
 	Processor      Path = "processor"
+	// CopyPath is a stream copy: no device, never gated by the processor
+	// switch.
+	CopyPath Path = "copy"
 )
 
 // API is the hardware interface a pipeline uses, "" for the processor.
@@ -96,6 +101,8 @@ type Pipeline struct {
 	Path Path
 	API  API
 }
+
+var PipelineCopy = Pipeline{Path: CopyPath}
 
 // Settings is a Target's Conversion settings. Parse is the only way to make
 // one: it refuses depth 10 with h264, Keep Dolby Vision with sdr or h264,
@@ -208,4 +215,52 @@ func (s Shape) String() string {
 type Key struct {
 	Shape Shape
 	Class Class
+	// Step is "" for a made file's key. When it is set, Shape is zero and
+	// Class is ClassAny.
+	Step Step
+}
+
+// Step is a proof key that covers an adjustment, not a Shape.
+type Step string
+
+const (
+	StepAdjust    Step = "adjust"
+	StepAdjustDV7 Step = "adjust_dv7"
+)
+
+// ClassAny is the stored class of a step key.
+const ClassAny Class = "any"
+
+// GPU is false for a step key.
+func (k Key) GPU() bool { return k.Step == "" }
+
+// Stored is (string(Step), "any") for a step key, else (Shape.String(),
+// Class).
+func (k Key) Stored() (shape, class string) {
+	if k.Step != "" {
+		return string(k.Step), string(ClassAny)
+	}
+	return k.Shape.String(), string(k.Class)
+}
+
+// ParseKey is Stored's inverse.
+func ParseKey(shape, class string) (Key, error) {
+	if Class(class) == ClassAny {
+		if step := Step(shape); step == StepAdjust || step == StepAdjustDV7 {
+			return Key{Class: ClassAny, Step: step}, nil
+		}
+		return Key{}, fmt.Errorf("%q isn't a step key", shape)
+	}
+	parts := strings.Split(shape, ".")
+	if len(parts) != 4 && (len(parts) != 5 || parts[4] != "dv") {
+		return Key{}, fmt.Errorf("%q isn't a shape key", shape)
+	}
+	depth, err := strconv.Atoi(parts[1])
+	if err != nil {
+		return Key{}, fmt.Errorf("%q isn't a shape key", shape)
+	}
+	return Key{
+		Shape: Shape{Codec: Codec(parts[0]), Depth: Depth(depth), Range: Range(parts[2]), Curve: Curve(parts[3]), KeepDV: len(parts) == 5},
+		Class: Class(class),
+	}, nil
 }

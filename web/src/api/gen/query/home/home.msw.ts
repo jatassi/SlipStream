@@ -45,6 +45,29 @@ export const getGetHomeResponseMock = (
             },
             null,
           ]),
+          conversion: faker.helpers.arrayElement([
+            {
+              conversionId: faker.string.uuid(),
+              failure: faker.helpers.arrayElement([
+                { words: faker.string.alpha({ length: { min: 10, max: 20 } }) },
+                null,
+              ]),
+              stage: faker.helpers.arrayElement([
+                "queued",
+                "copying",
+                "ready",
+                "running",
+                "paused",
+                "checking",
+                "returning",
+                "landing",
+                "done",
+                "failed",
+                "canceled",
+              ] as const),
+            },
+            null,
+          ]),
           createdAt: faker.date.past().toISOString().slice(0, 19) + "Z",
           downloadClient: faker.helpers.arrayElement([
             {
@@ -605,6 +628,29 @@ export const getGetHomeResponseMock = (
             {
               fills: faker.number.int({ min: 1 }),
               kind: faker.helpers.arrayElement(["fewer_releases"] as const),
+            },
+            null,
+          ]),
+          conversion: faker.helpers.arrayElement([
+            {
+              conversionId: faker.string.uuid(),
+              failure: faker.helpers.arrayElement([
+                { words: faker.string.alpha({ length: { min: 10, max: 20 } }) },
+                null,
+              ]),
+              stage: faker.helpers.arrayElement([
+                "queued",
+                "copying",
+                "ready",
+                "running",
+                "paused",
+                "checking",
+                "returning",
+                "landing",
+                "done",
+                "failed",
+                "canceled",
+              ] as const),
             },
             null,
           ]),

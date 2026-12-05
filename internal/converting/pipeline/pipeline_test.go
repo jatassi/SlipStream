@@ -10,7 +10,6 @@ import (
 
 	"github.com/jatassi/slipstream/internal/converting/pipeline"
 	"github.com/jatassi/slipstream/internal/encode"
-	"github.com/jatassi/slipstream/internal/language"
 	"github.com/jatassi/slipstream/internal/media"
 	"github.com/jatassi/slipstream/internal/release"
 )
@@ -115,7 +114,7 @@ func render(t *testing.T, row pipeline.Row) string {
 		if !slices.ContainsFunc(pipeline.For(row.OS[0], s.Shape()), func(r pipeline.Row) bool { return r.Name == row.Name }) {
 			continue
 		}
-		args, err := pipeline.Build(job(row, sources[c.source], s))
+		args, err := build(job(row, sources[c.source], s))
 		if err != nil {
 			t.Fatalf("%s, %s: %v", row.Name, c.name, err)
 		}
@@ -127,6 +126,9 @@ func render(t *testing.T, row pipeline.Row) string {
 func TestGoldens(t *testing.T) {
 	names := map[string]bool{}
 	for _, row := range pipeline.Rows {
+		if row.Pipeline == encode.PipelineCopy {
+			continue
+		}
 		names[row.Name+".golden"] = true
 		want := render(t, row)
 		path := filepath.Join("testdata", row.Name+".golden")
@@ -219,8 +221,11 @@ func buildAll(t *testing.T, goos string, s encode.Settings) int {
 		if s.KeepDV && row.Pipeline.Path != encode.Processor {
 			t.Fatalf("%s %s: keeping Dolby Vision offers %s", goos, s.Shape(), row.Name)
 		}
+		if row.Pipeline == encode.PipelineCopy {
+			t.Fatalf("%s %s: offers the copy row", goos, s.Shape())
+		}
 		for name, m := range sources {
-			args, err := pipeline.Build(pipeline.Job{
+			args, err := build(pipeline.Job{
 				Input: "/in.mkv", Output: "/out.part", OS: goos, Settings: s, Source: m,
 				Pipeline: row.Pipeline, Device: "0",
 			})
@@ -302,7 +307,7 @@ func TestRecordedChains(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			args, err := pipeline.Build(pipeline.Job{
+			args, err := build(pipeline.Job{
 				Input: "in.mkv", Output: "out.part", OS: "windows", Settings: settings(t, c.edit), Source: clips[c.source],
 				Pipeline: encode.Pipeline{Path: encode.Hardware, API: encode.QSV},
 			})
@@ -323,17 +328,13 @@ func TestRecordedChains(t *testing.T) {
 	}
 }
 
-func codes(t *testing.T, s ...string) []language.Code {
-	t.Helper()
-	var out []language.Code
-	for _, c := range s {
-		code, err := language.Parse(c)
-		if err != nil {
-			t.Fatal(err)
-		}
-		out = append(out, code)
+// build is a made file's one step's arguments.
+func build(j pipeline.Job) ([]string, error) {
+	p, err := pipeline.Make(j)
+	if err != nil {
+		return nil, err
 	}
-	return out
+	return p.Steps[0].Args, nil
 }
 
 func values(args []string, name string) []string {
@@ -369,31 +370,27 @@ func TestStreams(t *testing.T) {
 	}
 	cases := []struct {
 		name      string
-		keep      []string
+		keep      []release.Language
 		edit      func(r *encode.Raw)
 		maps      []string
 		subtitles string
 	}{
 		{"no language filter keeps every language", nil, func(*encode.Raw) {},
 			[]string{"0:V:0", "0:a:0", "0:a:2", "0:a:3", "0:s:0", "0:s:1", "0:s:2", "0:s:3"}, "copy"},
-		{"a filter keeps its languages and untagged tracks", []string{"en"}, func(*encode.Raw) {},
+		{"a filter keeps its languages and untagged tracks", []release.Language{"en"}, func(*encode.Raw) {},
 			[]string{"0:V:0", "0:a:0", "0:a:3", "0:s:0", "0:s:2", "0:s:3"}, "copy"},
-		{"commentary stays when asked", []string{"en"}, func(r *encode.Raw) { r.DropCommentary = false },
+		{"commentary stays when asked", []release.Language{"en"}, func(r *encode.Raw) { r.DropCommentary = false },
 			[]string{"0:V:0", "0:a:0", "0:a:1", "0:a:3", "0:s:0", "0:s:2", "0:s:3"}, "copy"},
-		{"stereo in mp4 from the default track, image subtitles dropped", []string{"en"}, func(r *encode.Raw) {
+		{"stereo in mp4 from the default track, image subtitles dropped", []release.Language{"en"}, func(r *encode.Raw) {
 			r.Audio, r.Container = "stereo_aac", "mp4"
 		}, []string{"0:V:0", "0:a:0", "0:s:2", "0:s:3"}, "mov_text"},
-		{"both encodes from the first kept track", []string{"fr"}, func(r *encode.Raw) { r.Audio = "ac3_51_and_stereo_aac" },
+		{"both encodes from the first kept track", []release.Language{"fr"}, func(r *encode.Raw) { r.Audio = "ac3_51_and_stereo_aac" },
 			[]string{"0:V:0", "0:a:2", "0:a:2", "0:s:1", "0:s:3"}, "copy"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			var keep []language.Code
-			if c.keep != nil {
-				keep = codes(t, c.keep...)
-			}
-			args, err := pipeline.Build(pipeline.Job{
-				Input: "in.mkv", Output: "out.part", OS: "linux", Settings: settings(t, c.edit), Source: m, Keep: keep,
+			args, err := build(pipeline.Job{
+				Input: "in.mkv", Output: "out.part", OS: "linux", Settings: settings(t, c.edit), Source: m, Keep: encode.Keep{Only: c.keep},
 				Pipeline: encode.Pipeline{Path: encode.Processor},
 			})
 			if err != nil {

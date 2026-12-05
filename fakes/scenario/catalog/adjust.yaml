@@ -1,0 +1,98 @@
+# yaml-language-server: $schema=../scenario.schema.json
+description: >-
+  One Node set up as the Controller, holding every Role, whose movies want
+  2160p HDR, 720p mobile made from it, and 1080p Dub. 2160p HDR adjusts
+  each downloaded file after download: to MP4, dropping audio in languages
+  its filter refuses and commentary, and adding a stereo track. 1080p Dub
+  takes only French audio. fixture-site lists a 2160p remux of Heat with
+  English TrueHD 5.1 default, French AC-3 5.1, German DTS, an English
+  Director's Commentary in AAC and an untagged AAC track, and a 1080p
+  WEB-DL of The Quiet Orchard with English AAC stereo and a commentary
+  titled Commentary. Living room Plex runs on home. Backlog search and RSS
+  sync are off.
+seed: adjust
+admin:
+  email: ada@example.test
+  display_name: Ada Okafor
+  pin: "2468"
+nodes:
+  - name: home
+    setup: controller
+    media_servers:
+      - kind: plex
+        name: Living room Plex
+        runs_on: home
+timings:
+  node:
+    stop_deadline: 15s
+tmdb:
+  movies:
+    - id: 9000001
+      imdb_id: tt9000001
+      title: The Quiet Orchard
+      released: 2021-04-16
+      runtime: 104m
+    - id: 9000301
+      imdb_id: tt9000301
+      title: Heat
+      released: 1995-12-15
+      runtime: 170m
+releases:
+  - name: Heat.1995.2160p.UHD.BluRay.REMUX.HEVC.TrueHD.5.1-FKW
+    tmdb_id: 9000301
+    video: {width: 3840, height: 2160, seconds: 6}
+    audio:
+      - {codec: truehd, channels: 6, language: eng, default: true}
+      - {codec: ac3, channels: 6, language: fra}
+      - {codec: dts, channels: 6, language: deu}
+      - {codec: aac, channels: 2, language: eng, title: "Director's Commentary", commentary: true}
+      - {codec: aac, channels: 2}
+    seeders: 12
+    seeded: true
+    advertised_size: 61.4GiB
+  - name: The.Quiet.Orchard.2021.1080p.WEB-DL.H264-FKW
+    tmdb_id: 9000001
+    video: {width: 1920, height: 1080, seconds: 6}
+    audio:
+      - {codec: aac, channels: 2, language: eng, default: true}
+      - {codec: aac, channels: 2, language: eng, title: Commentary}
+    seeders: 10
+    seeded: true
+    advertised_size: 8.2GiB
+library:
+  storage_levels: {warn_below: 0B, error_below: 0B}
+  automatic_search: {backlog_search: false, rss_sync: false}
+  roots: [{content_type: movie, folder: movies}]
+  targets:
+    - name: 2160p HDR
+      tiers: [[remux-2160p, bluray-2160p], [webdl-1080p]]
+      cutoff: remux-2160p
+      sizes:
+        - {quality: remux-2160p, min: 0}
+        - {quality: bluray-2160p, min: 0}
+        - {quality: webdl-1080p, min: 0}
+      filters: [{attribute: language, mode: only, values: [original]}]
+      steps: {container: mp4, drop_languages: true, drop_commentary: true, add_stereo: true}
+    - name: 720p mobile
+      tiers: [[webdl-720p, webrip-720p, hdtv-720p, bluray-720p]]
+      cutoff: webdl-720p
+      sizes:
+        - {quality: webdl-720p, min: 0}
+        - {quality: webrip-720p, min: 0}
+        - {quality: hdtv-720p, min: 0}
+        - {quality: bluray-720p, min: 0}
+      conversion: {codec: h264, height: 720, kbps: 2000, audio: copy, container: mkv}
+    - name: 1080p Dub
+      tiers: [[remux-2160p], [webdl-1080p, bluray-1080p]]
+      cutoff: remux-2160p
+      sizes:
+        - {quality: remux-2160p, min: 0}
+        - {quality: webdl-1080p, min: 0}
+        - {quality: bluray-1080p, min: 0}
+      filters: [{attribute: language, mode: only, values: [fr]}]
+  profiles:
+    - name: Films
+      content_type: movie
+      targets: [2160p HDR, {target: 720p mobile, from: 2160p HDR}, 1080p Dub]
+      default: true
+  indexers: [{name: Fixture Site, kind: torznab, site: torznab}]

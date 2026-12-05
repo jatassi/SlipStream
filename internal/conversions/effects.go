@@ -8,7 +8,6 @@ import (
 
 	"github.com/jatassi/slipstream/internal/conversions/internal/db"
 	"github.com/jatassi/slipstream/internal/conversions/internal/order"
-	"github.com/jatassi/slipstream/internal/encode"
 	"github.com/jatassi/slipstream/internal/role"
 	"github.com/jatassi/slipstream/internal/transfers"
 	"github.com/jatassi/slipstream/internal/transfers/source"
@@ -33,11 +32,18 @@ func placedTo(ctx context.Context, m *move) (Stage, error) {
 	return StageReady, nil
 }
 
-// place opens the next attempt on the event's Node with the proof's
-// pipeline, in the source's root.
+// place fixes what the row runs with and opens the next attempt on the
+// event's Node with the proof's pipeline, in the source's root.
 func place(ctx context.Context, m *move) error {
 	src, err := m.source(ctx)
 	if err != nil {
+		return err
+	}
+	a, err := m.aim(ctx)
+	if err != nil {
+		return err
+	}
+	if err := a.fix(ctx, m); err != nil {
 		return err
 	}
 	m.row.Attempt++
@@ -46,22 +52,17 @@ func place(ctx context.Context, m *move) error {
 	return m.openAttempt(ctx, node, m.ev.Proof.Pipeline)
 }
 
-// wantSource copies the source to the Node's scratch folder, sharing the
-// one record of that Node and source.
+// wantSource copies what the Conversion reads to the Node's scratch
+// folder, sharing the one record of that Node and read.
 func wantSource(ctx context.Context, m *move) error {
 	if m.row.Stage != StageCopying {
 		return nil
 	}
-	src, err := m.source(ctx)
+	rd, err := m.reading(ctx)
 	if err != nil {
 		return err
 	}
-	_, err = m.c.cfg.Transfers.Want(ctx, m.tx, transfers.Request{
-		Purpose: transfers.Conversion, Job: sourceJob(*m.row.Node, src.ID), Source: src.Node,
-		Destination: transfers.Scratch{Node: *m.row.Node, Name: scratchSource(src)}, Priority: transfers.Low,
-		Files: []transfers.FileRequest{{Name: src.Name, Source: source.Library{Root: [16]byte(src.Root.Bytes()), Rel: src.Rel.String()}, Size: src.Size}},
-	})
-	if err != nil {
+	if _, err := m.c.cfg.Transfers.Want(ctx, m.tx, rd.copyTo(*m.row.Node)); err != nil {
 		return fmt.Errorf("copy the source: %w", err)
 	}
 	return nil
@@ -93,7 +94,7 @@ func unpinned(_ context.Context, m *move) error {
 }
 
 func started(ctx context.Context, m *move) error {
-	t, err := m.target(ctx)
+	a, err := m.aim(ctx)
 	if err != nil {
 		return err
 	}
@@ -101,7 +102,7 @@ func started(ctx context.Context, m *move) error {
 		at := m.now
 		m.row.StartedAt = &at
 	}
-	m.row.Version = t.Version
+	m.row.Version = a.version()
 	return nil
 }
 
@@ -137,15 +138,15 @@ func returnOutput(ctx context.Context, m *move) error {
 }
 
 func (m *move) outputTransfer(ctx context.Context, size int64) (transfers.ID, error) {
-	t, err := m.target(ctx)
+	a, err := m.aim(ctx)
 	if err != nil {
 		return transfers.ID{}, err
 	}
-	c := t.Settings.Container
+	ext := a.ext()
 	id, err := m.c.cfg.Transfers.Want(ctx, m.tx, transfers.Request{
 		Purpose: transfers.Conversion, Job: outputJob(m.row.ID, m.row.Attempt), Source: *m.row.Node,
 		Destination: transfers.Root{ID: *m.row.Root}, Priority: transfers.Low,
-		Files: []transfers.FileRequest{{Name: outputName(m.row.ID, m.row.Attempt, c), Source: source.Scratch{Name: scratchOutput(m.row.ID, m.row.Attempt, c)}, Size: size}},
+		Files: []transfers.FileRequest{{Name: outputName(m.row.ID, m.row.Attempt, ext), Source: source.Scratch{Name: scratchOutput(m.row.ID, m.row.Attempt, ext)}, Size: size}},
 	})
 	if err != nil {
 		return transfers.ID{}, fmt.Errorf("return the output: %w", err)
@@ -161,10 +162,15 @@ func checkedTo(ctx context.Context, m *move) (Stage, error) {
 }
 
 // faultTo is where a fault takes a placed Conversion: a source fault
-// fails it, and a run fault retries it or fails it by decision 8.
+// fails it, a put-back fault queues it again, and a run fault retries it
+// or fails it by decision 8.
 func faultTo(ctx context.Context, m *move) (Stage, error) {
-	if faults[m.code].Class == SourceClass {
+	switch faults[m.code].Class {
+	case SourceClass:
 		return StageFailed, nil
+	case PutBackClass:
+		return StageQueued, nil
+	case RunClass:
 	}
 	attempts, err := m.attempts(ctx)
 	if err != nil {
@@ -191,13 +197,14 @@ func faultTo(ctx context.Context, m *move) (Stage, error) {
 // othersCan is whether a Node besides tried holds the Converting Role and
 // hasn't lapsed, within the Target's Run on.
 func (m *move) othersCan(ctx context.Context, tried []role.NodeID) (bool, error) {
-	t, err := m.target(ctx)
+	a, err := m.aim(ctx)
 	if err != nil {
 		return false, err
 	}
+	on := a.runOn()
 	holders := m.c.cfg.Board().Who(role.Converting)
 	for _, n := range holders.Holding() {
-		if !nodeIn(tried, n) && !holders.Lapsed(n) && (t.RunOn == nil || *t.RunOn == n) {
+		if !nodeIn(tried, n) && !holders.Lapsed(n) && (on == nil || *on == n) {
 			return true, nil
 		}
 	}
@@ -211,6 +218,9 @@ func faulted(ctx context.Context, m *move) error {
 		return nil
 	}
 	rule := faults[m.code]
+	if rule.Class == PutBackClass {
+		return leave(AttemptPutBack)(ctx, m)
+	}
 	outcome := outcomeOf(m.code)
 	if err := m.closeAttempt(ctx, outcome, m.code, rule.Class, capTail(m.ev.Tail)); err != nil {
 		return err
@@ -279,8 +289,10 @@ func (m *move) doneReading(ctx context.Context, node role.NodeID) error {
 	if err != nil || readers > 0 {
 		return err
 	}
-	if _, err := m.c.cfg.Transfers.Want(ctx, m.tx, transfers.Request{Purpose: transfers.Conversion, Job: sourceJob(node, *m.row.SourceFile)}); err != nil {
-		return fmt.Errorf("end the source copy: %w", err)
+	for _, job := range []string{sourceJob(node, *m.row.SourceFile), seedJob(node, m.row.Grab)} {
+		if _, err := m.c.cfg.Transfers.Want(ctx, m.tx, transfers.Request{Purpose: transfers.Conversion, Job: job}); err != nil {
+			return fmt.Errorf("end the source copy: %w", err)
+		}
 	}
 	return nil
 }
@@ -341,38 +353,70 @@ func (m *move) endImport(ctx context.Context) error {
 // retried queues a failed Conversion at the head of its lane, with a
 // budget counted from its next attempt.
 func retried(ctx context.Context, m *move) error {
+	m.row.BudgetFrom = m.row.Attempt + 1
+	m.row.Pin, m.row.Exclude, m.row.Failure, m.row.Node = nil, nil, nil, nil
+	return m.toHead(ctx)
+}
+
+func (m *move) toHead(ctx context.Context) error {
 	head, err := m.q.HeadOfLane(ctx, string(m.row.Lane))
 	if err != nil {
 		return err
 	}
 	m.row.Position = order.Before(order.Key(head))
-	m.row.BudgetFrom = m.row.Attempt + 1
-	m.row.Pin, m.row.Exclude, m.row.Failure, m.row.Node = nil, nil, nil, nil
 	return nil
 }
 
-// moveSpeed moves the proof's speed toward this run's, measured over its
-// attempt and scaled to 1080p.
-func moveSpeed(ctx context.Context, m *move) error {
-	src, err := m.source(ctx)
+// requeue takes a Conversion off its Node to the head of its lane, its
+// attempt put back.
+func requeue(ctx context.Context, m *move) error {
+	if err := m.closeAttempt(ctx, AttemptPutBack, "", "", ""); err != nil {
+		return err
+	}
+	m.row.PausedBy = nil
+	if err := m.leaveNode(ctx); err != nil {
+		return err
+	}
+	return m.toHead(ctx)
+}
+
+// repointedTo keeps a queued, checking or landing Conversion's stage and
+// queues a placed one again. A Conversion that already reads the file
+// changes nothing.
+func repointedTo(_ context.Context, m *move) (Stage, error) {
+	if m.row.SourceFile != nil && *m.row.SourceFile == m.ev.To {
+		return "", nil
+	}
+	if slices.Contains(placedStages, m.row.Stage) {
+		return StageQueued, nil
+	}
+	return m.row.Stage, nil
+}
+
+func repoint(_ context.Context, m *move) error {
+	to := m.ev.To
+	m.row.SourceFile, m.src, m.read = &to, nil, nil
+	return nil
+}
+
+// learn stores what an adjustment did and has the aim learn from this
+// run, measured over its attempt.
+func learn(ctx context.Context, m *move) error {
+	a, err := m.aim(ctx)
 	if err != nil {
 		return err
 	}
-	t, err := m.target(ctx)
+	if s := m.row.Steps; s != nil && m.ev.Did != nil {
+		did := *s
+		did.Did = m.ev.Did
+		if err := m.q.SetSteps(ctx, db.SetStepsParams{Steps: ptr(jsonOf(did)), ID: m.row.ID}); err != nil {
+			return fmt.Errorf("store what adjusting the file changed: %w", err)
+		}
+		m.row.Steps = &did
+	}
+	at, err := m.attempt(ctx, m.row.Attempt)
 	if err != nil {
 		return err
 	}
-	a, err := m.attempt(ctx, m.row.Attempt)
-	if err != nil {
-		return err
-	}
-	took := m.now.Sub(a.Started)
-	key := encode.Key{Shape: t.Settings.Shape(), Class: encode.ClassOf(src.Media)}
-	p, ok, err := m.proof(ctx, *m.row.Node, key)
-	if err != nil || !ok || took <= 0 || src.Media.Duration <= 0 {
-		return err
-	}
-	w, h := encode.Out(src.Media, t.Settings)
-	measured := src.Media.Duration.Seconds() * float64(w*h) / (took.Seconds() * 1920 * 1080)
-	return m.setSpeed(ctx, *m.row.Node, key, p+m.c.cfg.Run.SpeedWeight*(measured-p))
+	return a.learn(ctx, m, m.now.Sub(at.Started))
 }

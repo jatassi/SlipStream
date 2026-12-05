@@ -48,11 +48,13 @@ var Tests = []Test{
 	{Package: "internal/atomicfile", Run: "^(TestReplaceReplaces|TestRenameRetriesASharingViolation|TestRemoveRetriesASharingViolation)$"},
 	{
 		Package: "internal/converting",
-		Run:     "^(TestAHardwareRowFailsItsTestRunWithoutAGPU|TestTheProcessorConvertsEachClass|TestPauseAndStall|TestRealRunsFFmpegWithoutSlipStreamVariables)$",
+		Run: "^(TestAHardwareRowFailsItsTestRunWithoutAGPU|TestTheProcessorConvertsEachClass|TestPauseAndStall|TestRealRunsFFmpegWithoutSlipStreamVariables|" +
+			"TestTheAdjustPlanMakesWhatTheChoicesAsk|TestAnAdjustTestRunProvesEachStepKey)$",
 	},
 	{Package: "internal/converting/clip", Run: "^TestEveryClassMakesAClipThatProbesAsItsClass$"},
 	{Package: "internal/converting/internal/drivers", Run: "^(TestTheReaderAnswers|TestTheVAAPIDriverLine)$"},
 	{Package: "internal/downloading", Run: "^(TestFreesCountsOnlyFilesWithNoOtherLink|TestPlacePayloadLinksOnOneVolumeAndCopiesAcrossVolumes)$"},
+	{Package: "internal/files", Run: "^TestASwapWaitsInHoldingWhileTheOriginalIsHeld$"},
 	{Package: "internal/lifecycle", Run: "^TestAsidePairing$"},
 	{Package: "internal/link", Run: "^(TestKeyFileIsOwnerOnly|TestDialFromLeavesFromTheStableAddress)$"},
 	{Package: "internal/link/internal/mux", Run: "^TestMeasureStream$"},
@@ -69,7 +71,8 @@ var Tests = []Test{
 		Package: "internal/node",
 		Run: "^(TestARestoreInPlaceKeepsTheBeforeRestoreBackupNewerBackupsAndCredentials|TestARestoreOnANewMachineFencesTheOldControllerThroughAWorker|" +
 			"TestAWorkerJoinsThroughTheSetupGate|TestACrashBeforeEachSwapStepFinishesAtTheNextStart|TestStartRefusesAHeldDataDir|" +
-			"TestParseDataDirMakesTheSocketPathAbsoluteAndShort|TestACrashAtEachUpdateStepResumesOnOneVersion|TestAHandoverResumesAtEveryStage)$",
+			"TestParseDataDirMakesTheSocketPathAbsoluteAndShort|TestACrashAtEachUpdateStepResumesOnOneVersion|TestAHandoverResumesAtEveryStage|" +
+			"TestANodeFindsMKVMergeOnPathElseWhereMKVToolNixInstalls)$",
 	},
 	{Package: "internal/node/internal/host", Run: "^(TestBelowFloor|TestOnNetworkShareChecksTheNearestExistingAncestor)$"},
 	{Package: "internal/notifying", Run: "^(TestAScriptGetsItsArgumentsTheEventAndACleanEnvironment|TestAScriptPastStopIsKilledWithEverythingItStarted)$"},

@@ -23,8 +23,7 @@ export function Bands({
   if (converting + paused + waiting + failed === 0) {
     return (
       <Empty look="sheet">
-        Conversions appear here while SlipStream makes a Target&apos;s file from another
-        Target&apos;s file.
+        Conversions appear here while SlipStream makes or adjusts a Target&apos;s files.
       </Empty>
     );
   }

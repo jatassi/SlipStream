@@ -246,6 +246,8 @@ export const UpdateTargetParams = zod.object({
 
 export const updateTargetQueryConfirmRemakeMin = 0;
 
+export const updateTargetQueryConfirmAdjustMin = 0;
+
 export const updateTargetQueryUnwantedDefault = `delete`;
 export const updateTargetQueryConfirmMin = 0;
 
@@ -258,6 +260,13 @@ export const UpdateTargetQueryParams = zod.object({
     .exactOptional()
     .describe(
       "The remade file count the Admin confirmed from the preview. A save that would remake more is refused with impact_changed",
+    ),
+  confirmAdjust: zod
+    .int()
+    .min(updateTargetQueryConfirmAdjustMin)
+    .exactOptional()
+    .describe(
+      "The adjusted Work count the Admin confirmed from the preview. A save that would adjust more is refused with impact_changed",
     ),
   preview: zod
     .boolean()

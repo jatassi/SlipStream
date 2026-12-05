@@ -28,7 +28,11 @@ func Holding(ctx context.Context, r storage.Reader[file], ws []works.WorkID) (ma
 	}
 	out := map[works.WorkID]Held{}
 	for _, row := range rows {
-		if f := fileOf(row); !f.Gone() {
+		f, err := fileOf(row)
+		if err != nil {
+			return nil, err
+		}
+		if !f.Gone() {
 			h := out[row.WorkID]
 			h.add(f)
 			out[row.WorkID] = h
@@ -64,7 +68,10 @@ func (f *Files) DoomIn(ctx context.Context, tx *storage.Tx[file], ws []works.Wor
 		return err
 	}
 	for _, row := range rows {
-		g := fileOf(row)
+		g, err := fileOf(row)
+		if err != nil {
+			return err
+		}
 		if g.Gone() {
 			err = q.DeleteFile(ctx, g.ID)
 		} else {

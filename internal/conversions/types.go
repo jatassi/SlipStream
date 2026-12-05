@@ -9,8 +9,10 @@ import (
 	"github.com/jatassi/slipstream/internal/encode"
 	"github.com/jatassi/slipstream/internal/files"
 	"github.com/jatassi/slipstream/internal/media"
+	"github.com/jatassi/slipstream/internal/release"
 	"github.com/jatassi/slipstream/internal/role"
 	"github.com/jatassi/slipstream/internal/roots"
+	"github.com/jatassi/slipstream/internal/storage"
 	"github.com/jatassi/slipstream/internal/targets"
 	"github.com/jatassi/slipstream/internal/works"
 )
@@ -49,6 +51,7 @@ const (
 // Row is one Conversion: a source file made into one Target's file.
 type Row struct {
 	ID         ID
+	Action     Action
 	Work       works.WorkID
 	Type       works.TypeID
 	Items      []works.ItemID
@@ -79,6 +82,21 @@ type Row struct {
 	// unfinished.
 	FinishedAt *time.Time
 	Output     *files.ID
+	// Steps is what an adjustment was placed with, and what it did, nil
+	// until it is placed.
+	Steps *StepsRow
+	// Grab is the Grab an adjustment's file landed from, zero once it is
+	// gone.
+	Grab storage.UUID
+}
+
+// StepsRow is an adjustment's steps column.
+type StepsRow struct {
+	Steps    encode.Steps     `json:"steps"`
+	Version  int              `json:"version"`
+	Keep     encode.Keep      `json:"keep"`
+	Original release.Language `json:"original"`
+	Did      *encode.Did      `json:"did,omitempty"`
 }
 
 // Snapshot is the names a row shows once its links are gone.
@@ -165,6 +183,10 @@ const (
 	Unneeded     On = "unneeded"
 	Canceled     On = "canceled"
 	Retry        On = "retry"
+	// Repointed gives a made-from Conversion its source's adjusted file.
+	Repointed On = "repointed"
+	// Rerooted queues a landing Conversion again whose Work moved roots.
+	Rerooted On = "rerooted"
 )
 
 // Event is one move along the stage table, with what its On carries.
@@ -179,10 +201,12 @@ type Event struct {
 	// Proof and Copy are Placed's.
 	Proof *plan.Proof
 	Copy  bool
-	// Code, Tail and Bytes are Fault's and Exited's.
+	// Code, Tail and Bytes are Fault's and Exited's, and Did an
+	// adjustment's Exited's.
 	Code  Code
 	Tail  string
 	Bytes int64
+	Did   *encode.Did
 	// Probe and Verdict are Checked's.
 	Probe   *media.Record
 	Verdict Verdict
@@ -190,6 +214,8 @@ type Event struct {
 	Why CancelWhy
 	// File is Landed's.
 	File files.ID
+	// To is Repointed's new source.
+	To files.ID
 }
 
 // Basis is the stage and attempt a snapshot read, which an event built

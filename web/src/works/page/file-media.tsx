@@ -21,6 +21,8 @@ import { Fact, Facts } from "../../ui/facts";
 import { whenWords } from "../../ui/time-words";
 import { toast } from "../../ui/toast";
 import { nameOf } from "../paths";
+import { dolbyDigital } from "../../targets/steps-words";
+import { dolbyDigitalPlus, term } from "./adjusted-words";
 
 const languageNames = new Intl.DisplayNames(["en"], { type: "language" });
 
@@ -39,17 +41,17 @@ const hdrWords: {
 };
 
 // The audio words a Target filters on, as media.Record.Probed reads them.
-const audioCodecs: { readonly [codec: string]: string } = {
+const audioCodecs: { readonly [codec: string]: ReactNode } = {
   truehd: "TrueHD",
-  eac3: "DD+",
-  ac3: "DD",
+  eac3: term(dolbyDigitalPlus),
+  ac3: term(dolbyDigital),
   aac: "AAC",
   flac: "FLAC",
   opus: "Opus",
   mp3: "MP3",
 };
 
-function audioCodecOf({ codec, profile }: FilesAudioTrack): string {
+function audioCodecOf({ codec, profile }: FilesAudioTrack): ReactNode {
   if (codec === "dts") {
     return profile.startsWith("DTS-HD MA") ? "DTS-HD MA" : "DTS";
   }
@@ -61,13 +63,17 @@ const layouts: { readonly [channels: number]: string } = { 8: "7.1", 6: "5.1", 2
 const channelsOf = ({ channels, layout }: FilesAudioTrack) =>
   layouts[channels] ?? (layout === "" ? `${channels} channels` : layout);
 
-const audioWords = (track: FilesAudioTrack) =>
-  [
-    `${audioCodecOf(track)}${track.atmos ? " Atmos" : ""}`,
-    channelsOf(track),
-    languageOf(track.language),
-    ...(track.title === "" ? [] : [track.title]),
-  ].join(" · ");
+const audioWords = (track: FilesAudioTrack) => (
+  <>
+    {audioCodecOf(track)}
+    {[
+      track.atmos ? " Atmos" : "",
+      ` · ${channelsOf(track)}`,
+      ` · ${languageOf(track.language)}`,
+      track.title === "" ? "" : ` · ${track.title}`,
+    ].join("")}
+  </>
+);
 
 function videoWords(codec: string, video: FilesVideoInfo): string {
   return [
@@ -78,13 +84,13 @@ function videoWords(codec: string, video: FilesVideoInfo): string {
   ].join(" · ");
 }
 
-type MediaRow = { readonly label: string; readonly values: readonly string[] };
+type MediaRow = { readonly label: string; readonly values: readonly ReactNode[] };
 
 type ImportRow = { readonly label: string; readonly value: ReactNode };
 
 /** How an import put a file into the library; a transfer names the Node it came from. */
 const placedWords: {
-  readonly [P in NonNullable<FilesListedFilePlacedBy>]: (node: string) => string;
+  readonly [P in NonNullable<FilesListedFilePlacedBy>]: (node: string, adjusted: boolean) => string;
 } = {
   link: () => "Hard linked. The download and the library share the same data on disk.",
   clone: () => "Cloned. The copy shares its data on disk until either file changes.",
@@ -92,17 +98,27 @@ const placedWords: {
   transfer: (node) => `SlipStream sent this file from ${node}.`,
   move: () => "Moved.",
   in_place: () => "This file was already in the library folder.",
-  converted: () => "SlipStream made this file in a Conversion.",
+  converted: (_node, adjusted) =>
+    adjusted
+      ? "SlipStream adjusted the downloaded file."
+      : "SlipStream made this file in a Conversion.",
 };
 
 /** The file's import: how it was placed, the file a Conversion made it from and the Grab it came from. */
-function useImportRows({ placedBy, grab, madeFrom }: FilesListedFile): readonly ImportRow[] {
+function useImportRows({
+  placedBy,
+  grab,
+  madeFrom,
+  adjusted,
+}: FilesListedFile): readonly ImportRow[] {
   const { grabs } = useListGrabsSuspense().data;
   const { nodes } = useListNodesSuspense().data;
   const nodeId = grabs.find(({ id }) => id === grab?.id)?.nodeId;
   const node = nodes.find(({ id }) => id === nodeId)?.name ?? "another Node";
   return [
-    ...(placedBy === null ? [] : [{ label: "Import method", value: placedWords[placedBy](node) }]),
+    ...(placedBy === null
+      ? []
+      : [{ label: "Import method", value: placedWords[placedBy](node, adjusted !== null) }]),
     ...(madeFrom === null
       ? []
       : [

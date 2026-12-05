@@ -5,6 +5,9 @@ func outcomeOf(in Input, p Play, dims []Blocked, pr Proofs) Outcome {
 	if v, ev, ok := versionFor(in, p, dims, pr); ok {
 		return Outcome{Kind: OutcomeVersion, Version: &v, Evidence: ev}
 	}
+	if t, ok := stepsFor(in, p, dims); ok {
+		return Outcome{Kind: OutcomeSteps, Target: &TargetRef{ID: t.ID.String(), Name: t.Name}}
+	}
 	if !allChoosable(dims) {
 		return Outcome{Kind: OutcomeNoTarget}
 	}

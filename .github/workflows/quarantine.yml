@@ -71,6 +71,19 @@ jobs:
           go run ./cmd/release build
           eval "$(go run ./cmd/release deps env)"
           go build -o dist/ ./cmd/fakeworld ./cmd/release
+      # SlipStream ships no mkvmerge: a Node uses an installed MKVToolNix, so
+      # each runner installs it where a user would for the real-tools rows.
+      - name: Install MKVToolNix
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends mkvtoolnix
+      - name: Install MKVToolNix
+        if: runner.os == 'macOS'
+        run: brew install --cask mkvtoolnix-app
+      - name: Install MKVToolNix
+        if: runner.os == 'Windows'
+        run: |
+          choco install mkvtoolnix -y --no-progress
+          echo "C:\Program Files\MKVToolNix" >> "$GITHUB_PATH"
       # On a Linux runner the tier installs the browsers' system libraries,
       # which Playwright's container would otherwise ship.
       - name: Run the quarantined tests

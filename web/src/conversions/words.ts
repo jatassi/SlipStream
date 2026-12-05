@@ -147,16 +147,26 @@ export const waitWords: {
       ? "No Node can convert this now."
       : causeWords[wait.cause](nodeOf(wait), row),
   no_source: (wait) => `Waiting for the ${wait.sourceTarget ?? "source"} file.`,
+  source_steps: (_wait, row) => `Waiting for the ${row.source.target} file to be adjusted.`,
+  moving: (_wait, row) => `Waiting for ${row.work.title}'s Move to finish.`,
+  playing: (wait, row) =>
+    `Waiting for ${wait.plays === 1 ? "1 play" : `${String(wait.plays ?? 1)} plays`} of ${row.work.title} to end.`,
 };
 
 const rowWait = (row: ConversionsConversionRow, clock: Clock): string =>
   row.wait === null ? "" : waitWords[row.wait.code](row.wait, row, clock);
 
+/** "Adjusting the 2160p HDR file", or "720p mobile from 2160p HDR". */
+export const doingWords = (row: ConversionsConversionRow): string =>
+  row.action === "adjust"
+    ? `Adjusting the ${row.target.name} file`
+    : `${row.target.name} from ${row.source.target}`;
+
 export function waitingLine(row: ConversionsConversionRow, clock: Clock): string {
   const on = row.node === null ? "" : ` on ${row.node.name}`;
   const finish =
     row.finish === null ? "" : ` It should finish ${whenWords(row.finish, "at", clock)}.`;
-  return `${row.target.name} from ${row.source.target}${on} · ${rowWait(row, clock)}${finish}`;
+  return `${doingWords(row)}${on} · ${rowWait(row, clock)}${finish}`;
 }
 
 export const attentionAnchor = "needs-attention";

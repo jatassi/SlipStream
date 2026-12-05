@@ -72,6 +72,10 @@ func (l *located) Sourced(context.Context, storage.Reader[storage.Library], work
 	return nil, nil
 }
 
+func (l *located) Downloaded(context.Context, storage.Reader[storage.Library], works.Among[works.WorkID]) (map[works.WorkID][]files.Downloaded, error) {
+	return nil, nil
+}
+
 func (l *located) Located(_ context.Context, _ storage.Reader[storage.Library], id files.ID) (files.Located, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
@@ -211,7 +215,7 @@ func newLife(t *testing.T) *life {
 	rec, kept := entrytest.New("conversions", Entries())
 	l.history = kept
 	l.c = New(Config{
-		Library: l.lib, Files: l.files, Transfers: l.transfers, History: rec, Changed: discard[Changed]{}, Poke: NewPoke(),
+		Library: l.lib, Files: l.files, Transfers: l.transfers, History: rec, Changed: discard[Changed]{}, Poke: NewPoke(), Moves: heldWorks{},
 		Describe: func(works.TypeID) (works.Description, bool) {
 			return works.Description{Work: works.Noun{One: "Anthology", Many: "Anthologies"}}, true
 		},

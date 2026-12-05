@@ -40,6 +40,7 @@ export const getListImportsResponseMock = (
       contentType: faker.helpers.fromRegExp("^[a-z][a-z0-9]{1,15}$"),
       conversion: faker.helpers.arrayElement([
         {
+          action: faker.helpers.arrayElement(["make", "adjust"] as const),
           conversionId: faker.string.uuid(),
           sourceFile: faker.string.alpha({ length: { min: 10, max: 20 } }),
         },
@@ -337,6 +338,7 @@ export const getImportFolderResponseMock = (
           contentType: faker.helpers.fromRegExp("^[a-z][a-z0-9]{1,15}$"),
           conversion: faker.helpers.arrayElement([
             {
+              action: faker.helpers.arrayElement(["make", "adjust"] as const),
               conversionId: faker.string.uuid(),
               sourceFile: faker.string.alpha({ length: { min: 10, max: 20 } }),
             },
@@ -626,6 +628,7 @@ export const getImportFolderResponseMock = (
           contentType: faker.helpers.fromRegExp("^[a-z][a-z0-9]{1,15}$"),
           conversion: faker.helpers.arrayElement([
             {
+              action: faker.helpers.arrayElement(["make", "adjust"] as const),
               conversionId: faker.string.uuid(),
               sourceFile: faker.string.alpha({ length: { min: 10, max: 20 } }),
             },
@@ -959,6 +962,7 @@ export const getConfirmImportsResponseMock = (
       contentType: faker.helpers.fromRegExp("^[a-z][a-z0-9]{1,15}$"),
       conversion: faker.helpers.arrayElement([
         {
+          action: faker.helpers.arrayElement(["make", "adjust"] as const),
           conversionId: faker.string.uuid(),
           sourceFile: faker.string.alpha({ length: { min: 10, max: 20 } }),
         },
@@ -3821,6 +3825,7 @@ export const getGetImportResponseMock = (
   contentType: faker.helpers.fromRegExp("^[a-z][a-z0-9]{1,15}$"),
   conversion: faker.helpers.arrayElement([
     {
+      action: faker.helpers.arrayElement(["make", "adjust"] as const),
       conversionId: faker.string.uuid(),
       sourceFile: faker.string.alpha({ length: { min: 10, max: 20 } }),
     },
@@ -4085,6 +4090,7 @@ export const getActOnRootImportResponseMock = (
   contentType: faker.helpers.fromRegExp("^[a-z][a-z0-9]{1,15}$"),
   conversion: faker.helpers.arrayElement([
     {
+      action: faker.helpers.arrayElement(["make", "adjust"] as const),
       conversionId: faker.string.uuid(),
       sourceFile: faker.string.alpha({ length: { min: 10, max: 20 } }),
     },
@@ -4349,6 +4355,7 @@ export const getActOnImportFileResponseMock = (
   contentType: faker.helpers.fromRegExp("^[a-z][a-z0-9]{1,15}$"),
   conversion: faker.helpers.arrayElement([
     {
+      action: faker.helpers.arrayElement(["make", "adjust"] as const),
       conversionId: faker.string.uuid(),
       sourceFile: faker.string.alpha({ length: { min: 10, max: 20 } }),
     },
