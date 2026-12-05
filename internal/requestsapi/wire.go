@@ -120,18 +120,10 @@ type memberTypeUse struct {
 }
 
 type memberStatus struct {
-	Open           bool            `json:"open" doc:"Whether Members can request anything"`
-	AutoApprove    bool            `json:"autoApprove"`
-	Zone           string          `json:"zone" doc:"The Controller's time zone, as an IANA name, that the week renews in"`
-	Types          []memberTypeUse `json:"types" nullable:"false" doc:"Each Content Type Members can request"`
-	EmailWhenReady bool            `json:"emailWhenReady" doc:"Whether you get an email when something you requested or follow is ready to watch"`
-	MailSetUp      bool            `json:"mailSetUp" doc:"Whether SlipStream can send email"`
-}
-
-type emailsInput struct {
-	Body struct {
-		On bool `json:"on"`
-	}
+	Open        bool            `json:"open" doc:"Whether Members can request anything"`
+	AutoApprove bool            `json:"autoApprove"`
+	Zone        string          `json:"zone" doc:"The Controller's time zone, as an IANA name, that the week renews in"`
+	Types       []memberTypeUse `json:"types" nullable:"false" doc:"Each Content Type Members can request"`
 }
 
 type searchInput struct {

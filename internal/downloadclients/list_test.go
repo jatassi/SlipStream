@@ -284,6 +284,7 @@ func sameTracker(a, b dc.TrackerDetail) bool {
 
 func TestACardReadsItsNodesClientFactsSettingsAndTotals(t *testing.T) {
 	l := newListed(t)
+	l.r.draining = map[role.NodeID]bool{l.attic: true}
 	reached := reportedAt.Add(-time.Hour)
 	facts := map[role.NodeID]*dlv1.Facts{l.seedbox: {
 		Libtorrent: "2.0.11", PeerIdPrefix: "-LT20B0-", UserAgent: "libtorrent/2.0.11", Listen: "0.0.0.0:6881", Bound: "192.0.2.4:6881",
@@ -315,11 +316,11 @@ func TestACardReadsItsNodesClientFactsSettingsAndTotals(t *testing.T) {
 	box := got[0]
 	if !box.InStep || box.Facts == nil || *box.Facts != (dc.ClientFacts{Libtorrent: "2.0.11", PeerIDPrefix: "-LT20B0-", UserAgent: "libtorrent/2.0.11", Listen: "0.0.0.0:6881", Bound: "192.0.2.4:6881", ReachedAt: reached}) ||
 		box.Facts.Reach() != dc.Reachable || box.Settings.DownloadLimit != limit || box.Torrents != 2 ||
-		box.Totals.Uploaded != 3000 || box.Totals.Downloaded != 1024 || box.Totals.Seeding != 10*time.Minute {
+		box.Totals.Uploaded != 3000 || box.Totals.Downloaded != 1024 || box.Totals.Seeding != 10*time.Minute || box.Draining {
 		t.Errorf("seedbox's card = %+v (facts %+v), want its facts, reachable, its limit and its two live Torrents' totals", box, box.Facts)
 	}
-	if attic := got[1]; attic.InStep || attic.Facts != nil || attic.Torrents != 0 {
-		t.Errorf("attic's card = %+v, want out of step with no facts", attic)
+	if attic := got[1]; attic.InStep || attic.Facts != nil || attic.Torrents != 0 || !attic.Draining {
+		t.Errorf("attic's card = %+v, want out of step, draining, with no facts", attic)
 	}
 	if (dc.ClientFacts{}).Reach() != dc.Unproven {
 		t.Error("facts with no peer connected in read reachable, want unproven")

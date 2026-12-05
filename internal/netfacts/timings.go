@@ -28,6 +28,9 @@ type Timings struct {
 	// RenewFraction is how far into a mapping's lifetime it is asked
 	// again, and how long a refusal waits before it is.
 	RenewFraction float64 `yaml:"renew_fraction"`
+	// PinholeTries is how many answers in a row asking again later a
+	// router gives a mapping before it counts as refused.
+	PinholeTries int `yaml:"pinhole_tries"`
 }
 
 func DefaultTimings() Timings {
@@ -44,5 +47,6 @@ func DefaultTimings() Timings {
 		ConfirmFloor:  5 * time.Second,
 		Mapping:       2 * time.Hour,
 		RenewFraction: 0.5,
+		PinholeTries:  3,
 	}
 }

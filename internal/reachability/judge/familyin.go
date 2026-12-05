@@ -133,14 +133,18 @@ func (in *familyIn) localAddr() netip.Addr {
 	return in.o.facts.Egress.Local
 }
 
-// liveMapping is SlipStream's granted mapping, a forward the router lists
-// to the origin, or Plex's own mapping at the address this route uses.
+// liveMapping is SlipStream's granted mapping of this family, a forward the
+// router lists to the origin, or Plex's own mapping at the address this
+// route uses. Only IPv4 has forwards and Plex's mapping.
 func (in *familyIn) liveMapping() bool {
 	nf := in.o.facts
 	if slices.ContainsFunc(nf.Mappings, func(m netmodel.Mapping) bool {
-		return m.Refused == netmodel.RefusedNone && m.External == in.publicPort
+		return m.Family == in.fam && m.Live() && m.External == in.publicPort
 	}) {
 		return true
+	}
+	if in.fam != netmodel.IPv4 {
+		return false
 	}
 	if slices.ContainsFunc(nf.Gateway.Forwards, func(fw netmodel.Forward) bool {
 		return fw.External == in.publicPort && nf.Holds(fw.Client)
@@ -160,17 +164,21 @@ func (in *familyIn) plexCounts() bool {
 	return pub.Port() == in.publicPort && slices.Contains(in.route.Dialed, pub.Addr())
 }
 
-// mappingRefused is SlipStream's mapping refused, granted on another
-// port or unanswered, so the step falls back to the manual forward.
+// mappingRefused is SlipStream's mapping of this family refused, granted
+// on another port or unanswered, so the step falls back to the manual
+// forward.
 func (in *familyIn) mappingRefused() bool {
-	return slices.ContainsFunc(in.o.facts.Mappings, func(m netmodel.Mapping) bool { return m.Refused != netmodel.RefusedNone })
+	return slices.ContainsFunc(in.o.facts.Mappings, func(m netmodel.Mapping) bool {
+		return m.Family == in.fam && m.Refused != netmodel.RefusedNone
+	})
 }
 
 // forward is the forward SlipStream may map for this route on the origin's
-// router: a Direct IPv4 route from the machine that serves it, not a
-// reaching Node standing in, whose Media Server doesn't map its own port.
+// router: an offered Direct IPv4 route from the machine that serves it, not
+// a reaching Node standing in, whose Media Server doesn't map its own port.
 func (in *familyIn) forward() *PortForward {
-	if in.fam != netmodel.IPv4 || !in.direct() || in.pl.Origin.IsZero() || in.pl.OriginLabel == Reaching || in.plexCounts() {
+	if in.fam != netmodel.IPv4 || !slices.Contains(in.pl.Offered, netmodel.IPv4) || !in.direct() || in.pl.Origin.IsZero() ||
+		in.pl.OriginLabel == Reaching || in.plexCounts() {
 		return nil
 	}
 	return &PortForward{External: in.publicPort, Internal: in.port}
@@ -178,17 +186,91 @@ func (in *familyIn) forward() *PortForward {
 
 // untestedPoints is what an untested family points to: Reachable on a
 // Direct IPv4 route, where origin.class, origin.bind and origin.firewall
-// point on their own, Reachable on a relayed route no Node can test whose
-// local facts all pass, and Fixable everywhere else, which nothing local
-// can prove.
+// point on their own, Reachable on a Direct IPv6 route whose pinholes are
+// live or that the router can open, where origin.pinhole points on its
+// own, Reachable on a relayed route no Node can test whose local facts all
+// pass, and Fixable everywhere else, which nothing local can prove.
 func (in *familyIn) untestedPoints() Verdict {
 	switch {
 	case in.direct() && in.fam == netmodel.IPv4:
+		return Reachable
+	case in.pinholesLive() || in.speaks6() && len(in.pinholes()) > 0:
 		return Reachable
 	case in.through() && in.relayStands():
 		return Reachable
 	}
 	return Fixable
+}
+
+// pinholes are the IPv6 firewall openings this route needs on the origin's
+// router: one per address the Direct route dials that the origin holds as
+// a stable Global address, or as a ULA under NPTv6, while the service runs
+// on the origin and listens for IPv6 on the port players use.
+func (in *familyIn) pinholes() []Pinhole {
+	if in.fam != netmodel.IPv6 || !in.direct() || in.pl.Origin.IsZero() || in.pl.OriginLabel == Reaching {
+		return nil
+	}
+	if l, ok := in.o.facts.Listener(in.route.Port); !ok || l.Loopback || l.V6 == netmodel.No {
+		return nil
+	}
+	var out []Pinhole
+	for _, a := range in.route.Dialed {
+		if p, ok := in.pinholeFor(a); ok && !slices.Contains(out, p) {
+			out = append(out, p)
+		}
+	}
+	return out
+}
+
+// pinholeFor is the pinhole for the dialed address a: the address the
+// origin holds, its internal form under NPTv6.
+func (in *familyIn) pinholeFor(a netip.Addr) (Pinhole, bool) {
+	nf := in.o.facts
+	a = in.held6(a)
+	ia, ok := nf.Flags(a)
+	k := in.f.Rules.Of(a)
+	switch {
+	case !ok, ia.Temporary == netmodel.Yes, ia.Deprecated == netmodel.Yes:
+		return Pinhole{}, false
+	case k == netmodel.Global, k == netmodel.ULA && nf.Class6 == netmodel.NPTv6:
+		return Pinhole{Addr: a, Port: in.route.Port}, true
+	}
+	return Pinhole{}, false
+}
+
+// pinhole is SlipStream's IPv6 mapping row for p.
+func (in *familyIn) pinhole(p Pinhole) (netmodel.Mapping, bool) {
+	i := slices.IndexFunc(in.o.facts.Mappings, func(m netmodel.Mapping) bool {
+		return m.Family == netmodel.IPv6 && m.Addr == p.Addr && m.External == p.Port
+	})
+	if i < 0 {
+		return netmodel.Mapping{}, false
+	}
+	return in.o.facts.Mappings[i], true
+}
+
+// pinholesLive is a live pinhole for every address the route dials.
+func (in *familyIn) pinholesLive() bool {
+	if len(in.pinholes()) == 0 {
+		return false
+	}
+	for _, a := range in.route.Dialed {
+		p, ok := in.pinholeFor(a)
+		if !ok {
+			return false
+		}
+		if m, ok := in.pinhole(p); !ok || !m.Live() {
+			return false
+		}
+	}
+	return true
+}
+
+// speaks6 is the origin's IPv6 router answering a protocol that opens
+// pinholes.
+func (in *familyIn) speaks6() bool {
+	p := in.o.facts.Gateway.Protocols6
+	return p.PCP == netmodel.Yes || p.IGD2 == netmodel.Yes
 }
 
 // relayStands is the local-fact rule: no Node can test the family, the
@@ -282,14 +364,19 @@ func (in *familyIn) cause() (Verdict, *Fix) {
 	if in.fam == netmodel.IPv6 {
 		dns = rowDNSAAAA
 	}
-	for _, r := range []row{dns, rowBind, rowFirewall, rowClass} {
-		if r.Applies(in) {
-			if o := r.Eval(in); o.Result != Passes && o.Fix != nil {
-				return o.Points, o.Fix
-			}
+	for _, r := range []row{dns, rowBind, rowFirewall, rowClass, rowClass6, rowPinhole} {
+		if r.Only != nil && *r.Only != in.fam || !r.Applies(in) {
+			continue
+		}
+		// An unrefused pinhole the router can't open says no more than the
+		// AAAA step.
+		if o := r.Eval(in); o.Fix != nil && (o.Result == Fails || o.Result == NotTested && (r.ID != CheckOriginPinhole || in.speaks6())) {
+			return o.Points, o.Fix
 		}
 	}
 	switch {
+	case in.fam == netmodel.IPv6 && len(in.route.Dialed) == 0:
+		return Fixable, in.aaaaMissing()
 	case in.fam == netmodel.IPv6:
 		return Fixable, fix(FixBrokenAAAA, Params{Host: in.host, Addr: in.route.Dialed[0], Port: in.publicPort, Node: in.o.node})
 	case in.o.facts.Gateway.Addr.IsValid():
@@ -314,6 +401,75 @@ func (in *familyIn) relayCause() (Verdict, *Fix) {
 		}
 	}
 	return Fixable, fix(FixRelayListen, Params{Relay: in.relay.Node, Port: in.publicPort, Family: ptr(in.fam)})
+}
+
+// required is whether this family is the one every player must reach.
+func (in *familyIn) required() bool { return in.fam == in.pl.Required }
+
+// unreachable is the gate on an outcome only a relay or work upstream of
+// the home can fix: the required family keeps it, and any other family
+// fails Fixable with removing its record.
+func (in *familyIn) unreachable(o outcome) outcome {
+	if in.required() {
+		return o
+	}
+	return fails(Fixable, fix(FixDropRecord, in.drop()))
+}
+
+// relayReason is what only a relay could fix for IPv4 if it were
+// required: no A beside an AAAA, or CGNAT no tester has proven wrong. It
+// mirrors dns.a and origin.class.
+func (in *familyIn) relayReason() *Fix {
+	switch {
+	case named(in) && in.route.Kind != Unplaced && len(in.dns.a) == 0 && len(in.dns.aaaa) > 0:
+		return fix(FixNoA, Params{Host: in.host, Program: in.subject()})
+	case in.direct() && in.class == netmodel.CGNAT && !in.proven():
+		return fix(FixCGNAT, Params{Node: in.o.node, Program: in.subject()})
+	}
+	return nil
+}
+
+// proven is Plex's own check or a tester proving the family, which
+// overrules every local guess.
+func (in *familyIn) proven() bool {
+	var g judging
+	_, proven := g.rows(in, testerRows)
+	return proven
+}
+
+// testerRows are the rows that prove a family. init sets them, since
+// rowConnect's cause runs rowClass6, which reads them.
+var testerRows []row
+
+func init() { testerRows = []row{rowConnect, rowTLS, rowIdentity} }
+
+// ipv4Would is required IPv6 failing for problem: what IPv4 would read if
+// it were required. Needs a relay, or the Relay Node's step, when IPv4
+// would need one; else turning IPv6 is enough off.
+func (in *familyIn) ipv4Would(problem FactID) outcome {
+	in4 := newFamilyIn(in.f, in.pl, netmodel.IPv4)
+	if fx := in4.relayReason(); fx != nil {
+		return in4.relayRoute(fx).with(Fact{ID: problem, Params: Params{Node: in.o.node}})
+	}
+	return fails(Fixable, fix(FixTurnOffIPv6Enough, Params{Node: in.o.node, Program: in.subject(), Reason: string(problem)}))
+}
+
+// drop is this family's record for a step to offer removing: the DNS
+// record, or the public URL when its host is an address. Only a published
+// Plex connection makes IPv6 required beside such a URL.
+func (in *familyIn) drop() Params {
+	if !hostIsName(in.exposure) {
+		return Params{Drop: Drop{Family: in.fam, URL: in.exposure.Public.String()}}
+	}
+	return Params{Drop: Drop{Family: in.fam, Host: in.host}}
+}
+
+// stable6 is the address an AAAA should name: the pin while the origin
+// holds it, else its pick, in the external form under NPTv6.
+func (in *familyIn) stable6() netip.Addr { return in.o.facts.Stable6(in.f.Pins[in.o.node]) }
+
+func (in *familyIn) aaaaMissing() *Fix {
+	return fix(FixAAAAMissing, Params{Host: in.host, Node: in.o.node, Addr: in.stable6()})
 }
 
 func (in *familyIn) bindFix() *Fix {
@@ -343,14 +499,14 @@ func (in *familyIn) hopFacts() []placedFact {
 	if d := in.proxyLeg; d != nil {
 		add(ProxyHop, FactProxyLeg, Params{Tester: d.Tester, Node: in.o.node})
 	}
-	if fam != netmodel.IPv4 {
-		return out
+	if in.pl.OriginLabel == Reaching && in.required() {
+		add(OriginHop, FactClassFromReaching, Params{Node: in.o.node, Program: in.subject()})
+	}
+	if fam == netmodel.IPv6 {
+		return append(out, in.serverFacts6()...)
 	}
 	if in.f.Churn[in.o.node] {
 		add(OriginHop, FactAddressChurn, Params{Node: in.o.node})
-	}
-	if in.pl.OriginLabel == Reaching {
-		add(OriginHop, FactClassFromReaching, Params{Node: in.o.node, Program: in.subject()})
 	}
 	if !in.direct() {
 		add(OriginHop, FactClass, Params{Node: in.o.node, Class: in.class})
@@ -368,6 +524,21 @@ func (in *familyIn) hopFacts() []placedFact {
 		add(OriginHop, FactMappingPermanent, Params{Node: in.o.node})
 	}
 	return out
+}
+
+// serverFacts6 are the Media Server's own IPv6 facts: Plex accepting
+// IPv6 on its own port whatever the AAAA's URL names (PM-5364), and
+// another server's IPv6 setting off.
+func (in *familyIn) serverFacts6() []placedFact {
+	fam := netmodel.IPv6
+	switch {
+	case in.server == nil:
+	case in.plex() && in.direct() && in.route.Port == in.publicPort && in.publicPort != in.exposure.Local:
+		return []placedFact{{MediaServerHop, Fact{ID: FactPlexIPv6Port, Family: &fam, Params: Params{Node: in.o.node, Port: in.exposure.Local}}}}
+	case !in.plex() && in.server.IPv6 == netmodel.No:
+		return []placedFact{{MediaServerHop, Fact{ID: FactServerIPv6Off, Family: &fam, Params: Params{Node: in.o.node, Program: in.subject()}}}}
+	}
+	return nil
 }
 
 type placedFact struct {

@@ -1,5 +1,6 @@
 import { type ComponentType, createContext, use } from "react";
 
+import { adminFeed } from "../../notifications/admin-feed";
 import { Bell } from "../../notifications/bell";
 import { TasksCapsule } from "../../tasks/capsule";
 import { Kbd } from "../../ui/kbd";
@@ -15,6 +16,10 @@ function PageAction() {
   return <div ref={use(ActionSlotTarget)} className="contents" />;
 }
 
+function AdminBell() {
+  return <Bell feed={adminFeed} />;
+}
+
 type TopBarSlot = { readonly id: string; readonly Slot: ComponentType };
 
 // The right side's order is fixed: the connection line first, the page's
@@ -23,7 +28,7 @@ const topBarSlots = [
   { id: "connection", Slot: ConnectionLine },
   { id: "tasks", Slot: TasksCapsule },
   { id: "rates", Slot: TopBarRates },
-  { id: "bell", Slot: Bell },
+  { id: "bell", Slot: AdminBell },
   { id: "page-action", Slot: PageAction },
 ] as const satisfies readonly TopBarSlot[];
 

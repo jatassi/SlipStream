@@ -527,7 +527,7 @@ export const getEditExposureUrl = (id: string) => {
 };
 
 /**
- * @summary Change a Media Server's public address, whether a route goes through the Relay Node, or a named port, and check it again
+ * @summary Change a Media Server's public address, whether a route goes through the Relay Node, whether IPv6 is enough, or a named port, and check it again
  */
 export const editExposure = async (
   id: string,
@@ -621,7 +621,7 @@ export type EditExposureMutationError = ErrorType<
 export type EditExposureMutationVariables = { id: string; data: ReachabilityExposureChange };
 
 /**
- * @summary Change a Media Server's public address, whether a route goes through the Relay Node, or a named port, and check it again
+ * @summary Change a Media Server's public address, whether a route goes through the Relay Node, whether IPv6 is enough, or a named port, and check it again
  */
 export const useEditExposure = <
   TError = ErrorType<

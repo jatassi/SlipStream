@@ -37,11 +37,11 @@ func (s *Requests) denyIn(ctx context.Context, tx *storage.Tx[storage.Library], 
 	if err := s.decideIn(ctx, tx, id, decided{By: by.account, Reason: &r}); err != nil {
 		return err
 	}
-	f, err := factsIn(ctx, tx, id)
+	n, err := s.noticeIn(ctx, tx, requestDenied, id, by, window{})
 	if err != nil {
 		return err
 	}
-	return requestDenied.Record(ctx, tx, s.cfg.History, f.by(by))
+	return n.recordIn(ctx, tx, s.cfg.History)
 }
 
 // adminDeleteIn deletes Request id, whatever its decision, with its picks
@@ -51,7 +51,7 @@ func (s *Requests) adminDeleteIn(ctx context.Context, tx *storage.Tx[storage.Lib
 	if err != nil {
 		return err
 	}
-	return s.deleteIn(ctx, tx, row, by.entry)
+	return s.deleteIn(ctx, tx, row, by)
 }
 
 // decided is a Pending Request's decision: approved as Approval, or denied
@@ -111,33 +111,6 @@ func readIn(ctx context.Context, r storage.Reader[storage.Library], id ID) (stor
 		return stored{}, nil, err
 	}
 	return all[0], names, nil
-}
-
-// factsIn is what History tells of Request id as r holds it now.
-func factsIn(ctx context.Context, r storage.Reader[storage.Library], id ID) (Facts, error) {
-	st, names, err := readIn(ctx, r, id)
-	if err != nil {
-		return Facts{}, err
-	}
-	f := Facts{Request: st.ID, Type: st.Type, Work: st.Work, Label: st.Label, Picks: st.Picks.all(), Reason: st.Reason.String(), Approval: st.Approval}
-	if st.RequesterID != nil {
-		name := names[*st.RequesterID].Name
-		f.Requester = &name
-	}
-	return f, nil
-}
-
-// removing is f with the picks an approval left out.
-func (f Facts) removing(p Picks) Facts {
-	if !p.Whole() {
-		f.Removed = p.all()
-	}
-	return f
-}
-
-func (f Facts) by(a actor) Facts {
-	f.By = a.entry
-	return f
 }
 
 // all is every pick, levels first.

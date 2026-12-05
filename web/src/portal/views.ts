@@ -196,7 +196,8 @@ export const placeViews: Views = {
     const caption = progress === null ? "Downloading" : `Downloading ${percent(progress)}`;
     return {
       caption,
-      label: labelled(caption),
+      // The poster's mark shows the percent before the title, so the name leads with it (WCAG 2.5.3).
+      label: (title) => `${caption}, ${title}`,
       poster: { tone: "downloading", met: 0, progress },
       tag: caption,
       row: {

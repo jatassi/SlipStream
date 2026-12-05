@@ -519,6 +519,69 @@ func (TLSProblem) EnumDescriptor() ([]byte, []int) {
 	return file_slipstream_network_v1_network_proto_rawDescGZIP(), []int{8}
 }
 
+// Class6 is the IPv6 class. A Node that predates S60 (IPv6 direct reach)
+// sends CLASS6_UNSPECIFIED.
+type Class6 int32
+
+const (
+	Class6_CLASS6_UNSPECIFIED    Class6 = 0
+	Class6_CLASS6_NONE           Class6 = 1
+	Class6_CLASS6_LOCAL_ONLY     Class6 = 2
+	Class6_CLASS6_GLOBAL6        Class6 = 3
+	Class6_CLASS6_NPTV6          Class6 = 4
+	Class6_CLASS6_NAT66          Class6 = 5
+	Class6_CLASS6_NAT66_UPSTREAM Class6 = 6
+)
+
+// Enum value maps for Class6.
+var (
+	Class6_name = map[int32]string{
+		0: "CLASS6_UNSPECIFIED",
+		1: "CLASS6_NONE",
+		2: "CLASS6_LOCAL_ONLY",
+		3: "CLASS6_GLOBAL6",
+		4: "CLASS6_NPTV6",
+		5: "CLASS6_NAT66",
+		6: "CLASS6_NAT66_UPSTREAM",
+	}
+	Class6_value = map[string]int32{
+		"CLASS6_UNSPECIFIED":    0,
+		"CLASS6_NONE":           1,
+		"CLASS6_LOCAL_ONLY":     2,
+		"CLASS6_GLOBAL6":        3,
+		"CLASS6_NPTV6":          4,
+		"CLASS6_NAT66":          5,
+		"CLASS6_NAT66_UPSTREAM": 6,
+	}
+)
+
+func (x Class6) Enum() *Class6 {
+	p := new(Class6)
+	*p = x
+	return p
+}
+
+func (x Class6) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (Class6) Descriptor() protoreflect.EnumDescriptor {
+	return file_slipstream_network_v1_network_proto_enumTypes[9].Descriptor()
+}
+
+func (Class6) Type() protoreflect.EnumType {
+	return &file_slipstream_network_v1_network_proto_enumTypes[9]
+}
+
+func (x Class6) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use Class6.Descriptor instead.
+func (Class6) EnumDescriptor() ([]byte, []int) {
+	return file_slipstream_network_v1_network_proto_rawDescGZIP(), []int{9}
+}
+
 type Tri int32
 
 const (
@@ -552,11 +615,11 @@ func (x Tri) String() string {
 }
 
 func (Tri) Descriptor() protoreflect.EnumDescriptor {
-	return file_slipstream_network_v1_network_proto_enumTypes[9].Descriptor()
+	return file_slipstream_network_v1_network_proto_enumTypes[10].Descriptor()
 }
 
 func (Tri) Type() protoreflect.EnumType {
-	return &file_slipstream_network_v1_network_proto_enumTypes[9]
+	return &file_slipstream_network_v1_network_proto_enumTypes[10]
 }
 
 func (x Tri) Number() protoreflect.EnumNumber {
@@ -565,7 +628,7 @@ func (x Tri) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use Tri.Descriptor instead.
 func (Tri) EnumDescriptor() ([]byte, []int) {
-	return file_slipstream_network_v1_network_proto_rawDescGZIP(), []int{9}
+	return file_slipstream_network_v1_network_proto_rawDescGZIP(), []int{10}
 }
 
 type STUNError int32
@@ -604,11 +667,11 @@ func (x STUNError) String() string {
 }
 
 func (STUNError) Descriptor() protoreflect.EnumDescriptor {
-	return file_slipstream_network_v1_network_proto_enumTypes[10].Descriptor()
+	return file_slipstream_network_v1_network_proto_enumTypes[11].Descriptor()
 }
 
 func (STUNError) Type() protoreflect.EnumType {
-	return &file_slipstream_network_v1_network_proto_enumTypes[10]
+	return &file_slipstream_network_v1_network_proto_enumTypes[11]
 }
 
 func (x STUNError) Number() protoreflect.EnumNumber {
@@ -617,7 +680,7 @@ func (x STUNError) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use STUNError.Descriptor instead.
 func (STUNError) EnumDescriptor() ([]byte, []int) {
-	return file_slipstream_network_v1_network_proto_rawDescGZIP(), []int{10}
+	return file_slipstream_network_v1_network_proto_rawDescGZIP(), []int{11}
 }
 
 type Tool int32
@@ -659,11 +722,11 @@ func (x Tool) String() string {
 }
 
 func (Tool) Descriptor() protoreflect.EnumDescriptor {
-	return file_slipstream_network_v1_network_proto_enumTypes[11].Descriptor()
+	return file_slipstream_network_v1_network_proto_enumTypes[12].Descriptor()
 }
 
 func (Tool) Type() protoreflect.EnumType {
-	return &file_slipstream_network_v1_network_proto_enumTypes[11]
+	return &file_slipstream_network_v1_network_proto_enumTypes[12]
 }
 
 func (x Tool) Number() protoreflect.EnumNumber {
@@ -672,7 +735,7 @@ func (x Tool) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use Tool.Descriptor instead.
 func (Tool) EnumDescriptor() ([]byte, []int) {
-	return file_slipstream_network_v1_network_proto_rawDescGZIP(), []int{11}
+	return file_slipstream_network_v1_network_proto_rawDescGZIP(), []int{12}
 }
 
 type Policy int32
@@ -708,11 +771,11 @@ func (x Policy) String() string {
 }
 
 func (Policy) Descriptor() protoreflect.EnumDescriptor {
-	return file_slipstream_network_v1_network_proto_enumTypes[12].Descriptor()
+	return file_slipstream_network_v1_network_proto_enumTypes[13].Descriptor()
 }
 
 func (Policy) Type() protoreflect.EnumType {
-	return &file_slipstream_network_v1_network_proto_enumTypes[12]
+	return &file_slipstream_network_v1_network_proto_enumTypes[13]
 }
 
 func (x Policy) Number() protoreflect.EnumNumber {
@@ -721,16 +784,17 @@ func (x Policy) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use Policy.Descriptor instead.
 func (Policy) EnumDescriptor() ([]byte, []int) {
-	return file_slipstream_network_v1_network_proto_rawDescGZIP(), []int{12}
+	return file_slipstream_network_v1_network_proto_rawDescGZIP(), []int{13}
 }
 
 type MapProtocol int32
 
 const (
-	MapProtocol_MAP_PROTOCOL_UNSPECIFIED MapProtocol = 0
-	MapProtocol_MAP_PROTOCOL_PCP         MapProtocol = 1
-	MapProtocol_MAP_PROTOCOL_NAT_PMP     MapProtocol = 2
-	MapProtocol_MAP_PROTOCOL_UPNP        MapProtocol = 3
+	MapProtocol_MAP_PROTOCOL_UNSPECIFIED  MapProtocol = 0
+	MapProtocol_MAP_PROTOCOL_PCP          MapProtocol = 1
+	MapProtocol_MAP_PROTOCOL_NAT_PMP      MapProtocol = 2
+	MapProtocol_MAP_PROTOCOL_UPNP         MapProtocol = 3
+	MapProtocol_MAP_PROTOCOL_IGD2_PINHOLE MapProtocol = 4
 )
 
 // Enum value maps for MapProtocol.
@@ -740,12 +804,14 @@ var (
 		1: "MAP_PROTOCOL_PCP",
 		2: "MAP_PROTOCOL_NAT_PMP",
 		3: "MAP_PROTOCOL_UPNP",
+		4: "MAP_PROTOCOL_IGD2_PINHOLE",
 	}
 	MapProtocol_value = map[string]int32{
-		"MAP_PROTOCOL_UNSPECIFIED": 0,
-		"MAP_PROTOCOL_PCP":         1,
-		"MAP_PROTOCOL_NAT_PMP":     2,
-		"MAP_PROTOCOL_UPNP":        3,
+		"MAP_PROTOCOL_UNSPECIFIED":  0,
+		"MAP_PROTOCOL_PCP":          1,
+		"MAP_PROTOCOL_NAT_PMP":      2,
+		"MAP_PROTOCOL_UPNP":         3,
+		"MAP_PROTOCOL_IGD2_PINHOLE": 4,
 	}
 )
 
@@ -760,11 +826,11 @@ func (x MapProtocol) String() string {
 }
 
 func (MapProtocol) Descriptor() protoreflect.EnumDescriptor {
-	return file_slipstream_network_v1_network_proto_enumTypes[13].Descriptor()
+	return file_slipstream_network_v1_network_proto_enumTypes[14].Descriptor()
 }
 
 func (MapProtocol) Type() protoreflect.EnumType {
-	return &file_slipstream_network_v1_network_proto_enumTypes[13]
+	return &file_slipstream_network_v1_network_proto_enumTypes[14]
 }
 
 func (x MapProtocol) Number() protoreflect.EnumNumber {
@@ -773,16 +839,17 @@ func (x MapProtocol) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use MapProtocol.Descriptor instead.
 func (MapProtocol) EnumDescriptor() ([]byte, []int) {
-	return file_slipstream_network_v1_network_proto_rawDescGZIP(), []int{13}
+	return file_slipstream_network_v1_network_proto_rawDescGZIP(), []int{14}
 }
 
 type MapRefusal int32
 
 const (
-	MapRefusal_MAP_REFUSAL_UNSPECIFIED    MapRefusal = 0
-	MapRefusal_MAP_REFUSAL_NOT_AUTHORIZED MapRefusal = 1
-	MapRefusal_MAP_REFUSAL_OTHER_PORT     MapRefusal = 2
-	MapRefusal_MAP_REFUSAL_NO_ANSWER      MapRefusal = 3
+	MapRefusal_MAP_REFUSAL_UNSPECIFIED      MapRefusal = 0
+	MapRefusal_MAP_REFUSAL_NOT_AUTHORIZED   MapRefusal = 1
+	MapRefusal_MAP_REFUSAL_OTHER_PORT       MapRefusal = 2
+	MapRefusal_MAP_REFUSAL_NO_ANSWER        MapRefusal = 3
+	MapRefusal_MAP_REFUSAL_ADDRESS_MISMATCH MapRefusal = 4
 )
 
 // Enum value maps for MapRefusal.
@@ -792,12 +859,14 @@ var (
 		1: "MAP_REFUSAL_NOT_AUTHORIZED",
 		2: "MAP_REFUSAL_OTHER_PORT",
 		3: "MAP_REFUSAL_NO_ANSWER",
+		4: "MAP_REFUSAL_ADDRESS_MISMATCH",
 	}
 	MapRefusal_value = map[string]int32{
-		"MAP_REFUSAL_UNSPECIFIED":    0,
-		"MAP_REFUSAL_NOT_AUTHORIZED": 1,
-		"MAP_REFUSAL_OTHER_PORT":     2,
-		"MAP_REFUSAL_NO_ANSWER":      3,
+		"MAP_REFUSAL_UNSPECIFIED":      0,
+		"MAP_REFUSAL_NOT_AUTHORIZED":   1,
+		"MAP_REFUSAL_OTHER_PORT":       2,
+		"MAP_REFUSAL_NO_ANSWER":        3,
+		"MAP_REFUSAL_ADDRESS_MISMATCH": 4,
 	}
 )
 
@@ -812,11 +881,11 @@ func (x MapRefusal) String() string {
 }
 
 func (MapRefusal) Descriptor() protoreflect.EnumDescriptor {
-	return file_slipstream_network_v1_network_proto_enumTypes[14].Descriptor()
+	return file_slipstream_network_v1_network_proto_enumTypes[15].Descriptor()
 }
 
 func (MapRefusal) Type() protoreflect.EnumType {
-	return &file_slipstream_network_v1_network_proto_enumTypes[14]
+	return &file_slipstream_network_v1_network_proto_enumTypes[15]
 }
 
 func (x MapRefusal) Number() protoreflect.EnumNumber {
@@ -825,7 +894,7 @@ func (x MapRefusal) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use MapRefusal.Descriptor instead.
 func (MapRefusal) EnumDescriptor() ([]byte, []int) {
-	return file_slipstream_network_v1_network_proto_rawDescGZIP(), []int{14}
+	return file_slipstream_network_v1_network_proto_rawDescGZIP(), []int{15}
 }
 
 // Intent is whether this Node watches its network and how.
@@ -848,8 +917,11 @@ type Intent struct {
 	Targets []*Target `protobuf:"bytes,8,rep,name=targets,proto3" json:"targets,omitempty"`
 	// stable_ipv6 is the Node's Stable IPv6 address, 16 bytes, which its
 	// IPv6 connections leave from.
-	StableIpv6    []byte     `protobuf:"bytes,9,opt,name=stable_ipv6,json=stableIpv6,proto3" json:"stable_ipv6,omitempty"`
-	LinkFamily    LinkFamily `protobuf:"varint,10,opt,name=link_family,json=linkFamily,proto3,enum=slipstream.network.v1.LinkFamily" json:"link_family,omitempty"`
+	StableIpv6 []byte     `protobuf:"bytes,9,opt,name=stable_ipv6,json=stableIpv6,proto3" json:"stable_ipv6,omitempty"`
+	LinkFamily LinkFamily `protobuf:"varint,10,opt,name=link_family,json=linkFamily,proto3,enum=slipstream.network.v1.LinkFamily" json:"link_family,omitempty"`
+	// named6 is each address, 16 bytes, that a Direct IPv6 route of this
+	// Node dials and the Node holds, in the form the Node holds it.
+	Named6        [][]byte `protobuf:"bytes,11,rep,name=named6,proto3" json:"named6,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -952,6 +1024,13 @@ func (x *Intent) GetLinkFamily() LinkFamily {
 		return x.LinkFamily
 	}
 	return LinkFamily_LINK_FAMILY_UNSPECIFIED
+}
+
+func (x *Intent) GetNamed6() [][]byte {
+	if x != nil {
+		return x.Named6
+	}
+	return nil
 }
 
 type Relay struct {
@@ -1165,11 +1244,14 @@ func (x *StunList) GetServers() []string {
 	return nil
 }
 
-// MapWant is one TCP port to map.
+// MapWant is one TCP port to map, or for IPv6 one pinhole to open for
+// addr, 16 bytes.
 type MapWant struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	External      uint32                 `protobuf:"varint,1,opt,name=external,proto3" json:"external,omitempty"`
 	Internal      uint32                 `protobuf:"varint,2,opt,name=internal,proto3" json:"internal,omitempty"`
+	Family        Family                 `protobuf:"varint,3,opt,name=family,proto3,enum=slipstream.network.v1.Family" json:"family,omitempty"`
+	Addr          []byte                 `protobuf:"bytes,4,opt,name=addr,proto3" json:"addr,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1216,6 +1298,20 @@ func (x *MapWant) GetInternal() uint32 {
 		return x.Internal
 	}
 	return 0
+}
+
+func (x *MapWant) GetFamily() Family {
+	if x != nil {
+		return x.Family
+	}
+	return Family_FAMILY_UNSPECIFIED
+}
+
+func (x *MapWant) GetAddr() []byte {
+	if x != nil {
+		return x.Addr
+	}
+	return nil
 }
 
 // Facts is the summary the Node publishes once a change held. revision is
@@ -1959,16 +2055,23 @@ func (x *Certificate) GetNotAfterMs() int64 {
 // NetworkFacts is one Node's facts. The Controller keeps the addresses a
 // Node had before; a Node never sends them.
 type NetworkFacts struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	AtMs          int64                  `protobuf:"varint,1,opt,name=at_ms,json=atMs,proto3" json:"at_ms,omitempty"`
-	Watched       bool                   `protobuf:"varint,2,opt,name=watched,proto3" json:"watched,omitempty"`
-	Interfaces    []*Iface               `protobuf:"bytes,3,rep,name=interfaces,proto3" json:"interfaces,omitempty"`
-	Egress        *Egress                `protobuf:"bytes,4,opt,name=egress,proto3" json:"egress,omitempty"`
-	Gateway       *Gateway               `protobuf:"bytes,5,opt,name=gateway,proto3" json:"gateway,omitempty"`
-	Stun          []*STUNAnswer          `protobuf:"bytes,6,rep,name=stun,proto3" json:"stun,omitempty"`
-	Listeners     []*Listener            `protobuf:"bytes,7,rep,name=listeners,proto3" json:"listeners,omitempty"`
-	Firewall      []*Rule                `protobuf:"bytes,8,rep,name=firewall,proto3" json:"firewall,omitempty"`
-	Mappings      []*Mapping             `protobuf:"bytes,9,rep,name=mappings,proto3" json:"mappings,omitempty"`
+	state      protoimpl.MessageState `protogen:"open.v1"`
+	AtMs       int64                  `protobuf:"varint,1,opt,name=at_ms,json=atMs,proto3" json:"at_ms,omitempty"`
+	Watched    bool                   `protobuf:"varint,2,opt,name=watched,proto3" json:"watched,omitempty"`
+	Interfaces []*Iface               `protobuf:"bytes,3,rep,name=interfaces,proto3" json:"interfaces,omitempty"`
+	Egress     *Egress                `protobuf:"bytes,4,opt,name=egress,proto3" json:"egress,omitempty"`
+	Gateway    *Gateway               `protobuf:"bytes,5,opt,name=gateway,proto3" json:"gateway,omitempty"`
+	Stun       []*STUNAnswer          `protobuf:"bytes,6,rep,name=stun,proto3" json:"stun,omitempty"`
+	Listeners  []*Listener            `protobuf:"bytes,7,rep,name=listeners,proto3" json:"listeners,omitempty"`
+	Firewall   []*Rule                `protobuf:"bytes,8,rep,name=firewall,proto3" json:"firewall,omitempty"`
+	Mappings   []*Mapping             `protobuf:"bytes,9,rep,name=mappings,proto3" json:"mappings,omitempty"`
+	Egress6    *Egress                `protobuf:"bytes,10,opt,name=egress6,proto3" json:"egress6,omitempty"`
+	Stun6      []*STUNAnswer          `protobuf:"bytes,11,rep,name=stun6,proto3" json:"stun6,omitempty"`
+	// class6 is computed on the Node.
+	Class6 Class6 `protobuf:"varint,12,opt,name=class6,proto3,enum=slipstream.network.v1.Class6" json:"class6,omitempty"`
+	// pick6 is the Node's sticky stable IPv6 address, empty while its
+	// address flags are unknown.
+	Pick6         []byte `protobuf:"bytes,13,opt,name=pick6,proto3" json:"pick6,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2066,6 +2169,34 @@ func (x *NetworkFacts) GetMappings() []*Mapping {
 	return nil
 }
 
+func (x *NetworkFacts) GetEgress6() *Egress {
+	if x != nil {
+		return x.Egress6
+	}
+	return nil
+}
+
+func (x *NetworkFacts) GetStun6() []*STUNAnswer {
+	if x != nil {
+		return x.Stun6
+	}
+	return nil
+}
+
+func (x *NetworkFacts) GetClass6() Class6 {
+	if x != nil {
+		return x.Class6
+	}
+	return Class6_CLASS6_UNSPECIFIED
+}
+
+func (x *NetworkFacts) GetPick6() []byte {
+	if x != nil {
+		return x.Pick6
+	}
+	return nil
+}
+
 type Iface struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
@@ -2140,6 +2271,7 @@ type IfaceAddr struct {
 	Bits          uint32                 `protobuf:"varint,2,opt,name=bits,proto3" json:"bits,omitempty"`
 	Temporary     Tri                    `protobuf:"varint,3,opt,name=temporary,proto3,enum=slipstream.network.v1.Tri" json:"temporary,omitempty"`
 	Deprecated    Tri                    `protobuf:"varint,4,opt,name=deprecated,proto3,enum=slipstream.network.v1.Tri" json:"deprecated,omitempty"`
+	Clat          bool                   `protobuf:"varint,5,opt,name=clat,proto3" json:"clat,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2202,6 +2334,13 @@ func (x *IfaceAddr) GetDeprecated() Tri {
 	return Tri_TRI_UNSPECIFIED
 }
 
+func (x *IfaceAddr) GetClat() bool {
+	if x != nil {
+		return x.Clat
+	}
+	return false
+}
+
 type Egress struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Iface         string                 `protobuf:"bytes,1,opt,name=iface,proto3" json:"iface,omitempty"`
@@ -2255,13 +2394,16 @@ func (x *Egress) GetLocal() []byte {
 }
 
 type Gateway struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Addr          []byte                 `protobuf:"bytes,1,opt,name=addr,proto3" json:"addr,omitempty"`
-	Pcp           Tri                    `protobuf:"varint,2,opt,name=pcp,proto3,enum=slipstream.network.v1.Tri" json:"pcp,omitempty"`
-	NatPmp        Tri                    `protobuf:"varint,3,opt,name=nat_pmp,json=natPmp,proto3,enum=slipstream.network.v1.Tri" json:"nat_pmp,omitempty"`
-	Upnp          Tri                    `protobuf:"varint,4,opt,name=upnp,proto3,enum=slipstream.network.v1.Tri" json:"upnp,omitempty"`
-	Wan           []byte                 `protobuf:"bytes,5,opt,name=wan,proto3" json:"wan,omitempty"`
-	Forwards      []*Forward             `protobuf:"bytes,6,rep,name=forwards,proto3" json:"forwards,omitempty"`
+	state    protoimpl.MessageState `protogen:"open.v1"`
+	Addr     []byte                 `protobuf:"bytes,1,opt,name=addr,proto3" json:"addr,omitempty"`
+	Pcp      Tri                    `protobuf:"varint,2,opt,name=pcp,proto3,enum=slipstream.network.v1.Tri" json:"pcp,omitempty"`
+	NatPmp   Tri                    `protobuf:"varint,3,opt,name=nat_pmp,json=natPmp,proto3,enum=slipstream.network.v1.Tri" json:"nat_pmp,omitempty"`
+	Upnp     Tri                    `protobuf:"varint,4,opt,name=upnp,proto3,enum=slipstream.network.v1.Tri" json:"upnp,omitempty"`
+	Wan      []byte                 `protobuf:"bytes,5,opt,name=wan,proto3" json:"wan,omitempty"`
+	Forwards []*Forward             `protobuf:"bytes,6,rep,name=forwards,proto3" json:"forwards,omitempty"`
+	// addr6 is the IPv6 default router, without its zone.
+	Addr6         []byte      `protobuf:"bytes,7,opt,name=addr6,proto3" json:"addr6,omitempty"`
+	Protocols6    *Protocols6 `protobuf:"bytes,8,opt,name=protocols6,proto3" json:"protocols6,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2338,6 +2480,72 @@ func (x *Gateway) GetForwards() []*Forward {
 	return nil
 }
 
+func (x *Gateway) GetAddr6() []byte {
+	if x != nil {
+		return x.Addr6
+	}
+	return nil
+}
+
+func (x *Gateway) GetProtocols6() *Protocols6 {
+	if x != nil {
+		return x.Protocols6
+	}
+	return nil
+}
+
+type Protocols6 struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Pcp           Tri                    `protobuf:"varint,1,opt,name=pcp,proto3,enum=slipstream.network.v1.Tri" json:"pcp,omitempty"`
+	Igd2          Tri                    `protobuf:"varint,2,opt,name=igd2,proto3,enum=slipstream.network.v1.Tri" json:"igd2,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Protocols6) Reset() {
+	*x = Protocols6{}
+	mi := &file_slipstream_network_v1_network_proto_msgTypes[21]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Protocols6) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Protocols6) ProtoMessage() {}
+
+func (x *Protocols6) ProtoReflect() protoreflect.Message {
+	mi := &file_slipstream_network_v1_network_proto_msgTypes[21]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Protocols6.ProtoReflect.Descriptor instead.
+func (*Protocols6) Descriptor() ([]byte, []int) {
+	return file_slipstream_network_v1_network_proto_rawDescGZIP(), []int{21}
+}
+
+func (x *Protocols6) GetPcp() Tri {
+	if x != nil {
+		return x.Pcp
+	}
+	return Tri_TRI_UNSPECIFIED
+}
+
+func (x *Protocols6) GetIgd2() Tri {
+	if x != nil {
+		return x.Igd2
+	}
+	return Tri_TRI_UNSPECIFIED
+}
+
 type Forward struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	External      uint32                 `protobuf:"varint,1,opt,name=external,proto3" json:"external,omitempty"`
@@ -2349,7 +2557,7 @@ type Forward struct {
 
 func (x *Forward) Reset() {
 	*x = Forward{}
-	mi := &file_slipstream_network_v1_network_proto_msgTypes[21]
+	mi := &file_slipstream_network_v1_network_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2361,7 +2569,7 @@ func (x *Forward) String() string {
 func (*Forward) ProtoMessage() {}
 
 func (x *Forward) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_network_v1_network_proto_msgTypes[21]
+	mi := &file_slipstream_network_v1_network_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2374,7 +2582,7 @@ func (x *Forward) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Forward.ProtoReflect.Descriptor instead.
 func (*Forward) Descriptor() ([]byte, []int) {
-	return file_slipstream_network_v1_network_proto_rawDescGZIP(), []int{21}
+	return file_slipstream_network_v1_network_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *Forward) GetExternal() uint32 {
@@ -2399,18 +2607,22 @@ func (x *Forward) GetInternal() uint32 {
 }
 
 type STUNAnswer struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Server        string                 `protobuf:"bytes,1,opt,name=server,proto3" json:"server,omitempty"`
-	MappedAddr    []byte                 `protobuf:"bytes,2,opt,name=mapped_addr,json=mappedAddr,proto3" json:"mapped_addr,omitempty"`
-	MappedPort    uint32                 `protobuf:"varint,3,opt,name=mapped_port,json=mappedPort,proto3" json:"mapped_port,omitempty"`
-	Error         STUNError              `protobuf:"varint,4,opt,name=error,proto3,enum=slipstream.network.v1.STUNError" json:"error,omitempty"`
+	state      protoimpl.MessageState `protogen:"open.v1"`
+	Server     string                 `protobuf:"bytes,1,opt,name=server,proto3" json:"server,omitempty"`
+	MappedAddr []byte                 `protobuf:"bytes,2,opt,name=mapped_addr,json=mappedAddr,proto3" json:"mapped_addr,omitempty"`
+	MappedPort uint32                 `protobuf:"varint,3,opt,name=mapped_port,json=mappedPort,proto3" json:"mapped_port,omitempty"`
+	Error      STUNError              `protobuf:"varint,4,opt,name=error,proto3,enum=slipstream.network.v1.STUNError" json:"error,omitempty"`
+	// local_addr and local_port are the source an IPv6 Binding left from,
+	// set for IPv6 answers only.
+	LocalAddr     []byte `protobuf:"bytes,5,opt,name=local_addr,json=localAddr,proto3" json:"local_addr,omitempty"`
+	LocalPort     uint32 `protobuf:"varint,6,opt,name=local_port,json=localPort,proto3" json:"local_port,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *STUNAnswer) Reset() {
 	*x = STUNAnswer{}
-	mi := &file_slipstream_network_v1_network_proto_msgTypes[22]
+	mi := &file_slipstream_network_v1_network_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2422,7 +2634,7 @@ func (x *STUNAnswer) String() string {
 func (*STUNAnswer) ProtoMessage() {}
 
 func (x *STUNAnswer) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_network_v1_network_proto_msgTypes[22]
+	mi := &file_slipstream_network_v1_network_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2435,7 +2647,7 @@ func (x *STUNAnswer) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use STUNAnswer.ProtoReflect.Descriptor instead.
 func (*STUNAnswer) Descriptor() ([]byte, []int) {
-	return file_slipstream_network_v1_network_proto_rawDescGZIP(), []int{22}
+	return file_slipstream_network_v1_network_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *STUNAnswer) GetServer() string {
@@ -2466,6 +2678,20 @@ func (x *STUNAnswer) GetError() STUNError {
 	return STUNError_STUN_ERROR_UNSPECIFIED
 }
 
+func (x *STUNAnswer) GetLocalAddr() []byte {
+	if x != nil {
+		return x.LocalAddr
+	}
+	return nil
+}
+
+func (x *STUNAnswer) GetLocalPort() uint32 {
+	if x != nil {
+		return x.LocalPort
+	}
+	return 0
+}
+
 type Listener struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Port          uint32                 `protobuf:"varint,1,opt,name=port,proto3" json:"port,omitempty"`
@@ -2481,7 +2707,7 @@ type Listener struct {
 
 func (x *Listener) Reset() {
 	*x = Listener{}
-	mi := &file_slipstream_network_v1_network_proto_msgTypes[23]
+	mi := &file_slipstream_network_v1_network_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2493,7 +2719,7 @@ func (x *Listener) String() string {
 func (*Listener) ProtoMessage() {}
 
 func (x *Listener) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_network_v1_network_proto_msgTypes[23]
+	mi := &file_slipstream_network_v1_network_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2506,7 +2732,7 @@ func (x *Listener) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Listener.ProtoReflect.Descriptor instead.
 func (*Listener) Descriptor() ([]byte, []int) {
-	return file_slipstream_network_v1_network_proto_rawDescGZIP(), []int{23}
+	return file_slipstream_network_v1_network_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *Listener) GetPort() uint32 {
@@ -2572,7 +2798,7 @@ type Rule struct {
 
 func (x *Rule) Reset() {
 	*x = Rule{}
-	mi := &file_slipstream_network_v1_network_proto_msgTypes[24]
+	mi := &file_slipstream_network_v1_network_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2584,7 +2810,7 @@ func (x *Rule) String() string {
 func (*Rule) ProtoMessage() {}
 
 func (x *Rule) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_network_v1_network_proto_msgTypes[24]
+	mi := &file_slipstream_network_v1_network_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2597,7 +2823,7 @@ func (x *Rule) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Rule.ProtoReflect.Descriptor instead.
 func (*Rule) Descriptor() ([]byte, []int) {
-	return file_slipstream_network_v1_network_proto_rawDescGZIP(), []int{24}
+	return file_slipstream_network_v1_network_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *Rule) GetTool() Tool {
@@ -2643,20 +2869,28 @@ func (x *Rule) GetBecause() string {
 }
 
 type Mapping struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Protocol      MapProtocol            `protobuf:"varint,1,opt,name=protocol,proto3,enum=slipstream.network.v1.MapProtocol" json:"protocol,omitempty"`
-	External      uint32                 `protobuf:"varint,2,opt,name=external,proto3" json:"external,omitempty"`
-	Internal      uint32                 `protobuf:"varint,3,opt,name=internal,proto3" json:"internal,omitempty"`
-	LifetimeMs    int64                  `protobuf:"varint,4,opt,name=lifetime_ms,json=lifetimeMs,proto3" json:"lifetime_ms,omitempty"`
-	ExpiresAtMs   int64                  `protobuf:"varint,5,opt,name=expires_at_ms,json=expiresAtMs,proto3" json:"expires_at_ms,omitempty"`
-	Refused       MapRefusal             `protobuf:"varint,6,opt,name=refused,proto3,enum=slipstream.network.v1.MapRefusal" json:"refused,omitempty"`
+	state       protoimpl.MessageState `protogen:"open.v1"`
+	Protocol    MapProtocol            `protobuf:"varint,1,opt,name=protocol,proto3,enum=slipstream.network.v1.MapProtocol" json:"protocol,omitempty"`
+	External    uint32                 `protobuf:"varint,2,opt,name=external,proto3" json:"external,omitempty"`
+	Internal    uint32                 `protobuf:"varint,3,opt,name=internal,proto3" json:"internal,omitempty"`
+	LifetimeMs  int64                  `protobuf:"varint,4,opt,name=lifetime_ms,json=lifetimeMs,proto3" json:"lifetime_ms,omitempty"`
+	ExpiresAtMs int64                  `protobuf:"varint,5,opt,name=expires_at_ms,json=expiresAtMs,proto3" json:"expires_at_ms,omitempty"`
+	Refused     MapRefusal             `protobuf:"varint,6,opt,name=refused,proto3,enum=slipstream.network.v1.MapRefusal" json:"refused,omitempty"`
+	Family      Family                 `protobuf:"varint,7,opt,name=family,proto3,enum=slipstream.network.v1.Family" json:"family,omitempty"`
+	// addr is a pinhole's address, empty for IPv4.
+	Addr []byte `protobuf:"bytes,8,opt,name=addr,proto3" json:"addr,omitempty"`
+	// external_addr is the address a PCP grant assigned.
+	ExternalAddr []byte `protobuf:"bytes,9,opt,name=external_addr,json=externalAddr,proto3" json:"external_addr,omitempty"`
+	// retry_at_ms is set while the Node asks again after a refusal it may
+	// outlast.
+	RetryAtMs     int64 `protobuf:"varint,10,opt,name=retry_at_ms,json=retryAtMs,proto3" json:"retry_at_ms,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *Mapping) Reset() {
 	*x = Mapping{}
-	mi := &file_slipstream_network_v1_network_proto_msgTypes[25]
+	mi := &file_slipstream_network_v1_network_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2668,7 +2902,7 @@ func (x *Mapping) String() string {
 func (*Mapping) ProtoMessage() {}
 
 func (x *Mapping) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_network_v1_network_proto_msgTypes[25]
+	mi := &file_slipstream_network_v1_network_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2681,7 +2915,7 @@ func (x *Mapping) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Mapping.ProtoReflect.Descriptor instead.
 func (*Mapping) Descriptor() ([]byte, []int) {
-	return file_slipstream_network_v1_network_proto_rawDescGZIP(), []int{25}
+	return file_slipstream_network_v1_network_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *Mapping) GetProtocol() MapProtocol {
@@ -2726,11 +2960,39 @@ func (x *Mapping) GetRefused() MapRefusal {
 	return MapRefusal_MAP_REFUSAL_UNSPECIFIED
 }
 
+func (x *Mapping) GetFamily() Family {
+	if x != nil {
+		return x.Family
+	}
+	return Family_FAMILY_UNSPECIFIED
+}
+
+func (x *Mapping) GetAddr() []byte {
+	if x != nil {
+		return x.Addr
+	}
+	return nil
+}
+
+func (x *Mapping) GetExternalAddr() []byte {
+	if x != nil {
+		return x.ExternalAddr
+	}
+	return nil
+}
+
+func (x *Mapping) GetRetryAtMs() int64 {
+	if x != nil {
+		return x.RetryAtMs
+	}
+	return 0
+}
+
 var File_slipstream_network_v1_network_proto protoreflect.FileDescriptor
 
 const file_slipstream_network_v1_network_proto_rawDesc = "" +
 	"\n" +
-	"#slipstream/network/v1/network.proto\x12\x15slipstream.network.v1\x1a slipstream/node/v1/options.proto\"\xd6\x03\n" +
+	"#slipstream/network/v1/network.proto\x12\x15slipstream.network.v1\x1a slipstream/node/v1/options.proto\"\xee\x03\n" +
 	"\x06Intent\x12\x14\n" +
 	"\x05watch\x18\x01 \x01(\bR\x05watch\x12\x1f\n" +
 	"\vinterval_ms\x18\x02 \x01(\x03R\n" +
@@ -2745,7 +3007,8 @@ const file_slipstream_network_v1_network_proto_rawDesc = "" +
 	"stableIpv6\x12B\n" +
 	"\vlink_family\x18\n" +
 	" \x01(\x0e2!.slipstream.network.v1.LinkFamilyR\n" +
-	"linkFamily\"X\n" +
+	"linkFamily\x12\x16\n" +
+	"\x06named6\x18\v \x03(\fR\x06named6\"X\n" +
 	"\x05Relay\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\fR\x03key\x12=\n" +
 	"\taddresses\x18\x02 \x03(\v2\x1f.slipstream.network.v1.EndpointR\taddresses\".\n" +
@@ -2758,10 +3021,12 @@ const file_slipstream_network_v1_network_proto_rawDesc = "" +
 	"\ttransport\x18\x02 \x01(\x0e2 .slipstream.network.v1.TransportR\ttransport\x12\x14\n" +
 	"\x05local\x18\x03 \x01(\tR\x05local\"$\n" +
 	"\bStunList\x12\x18\n" +
-	"\aservers\x18\x01 \x03(\tR\aservers\"A\n" +
+	"\aservers\x18\x01 \x03(\tR\aservers\"\x8c\x01\n" +
 	"\aMapWant\x12\x1a\n" +
 	"\bexternal\x18\x01 \x01(\rR\bexternal\x12\x1a\n" +
-	"\binternal\x18\x02 \x01(\rR\binternal\"\xd0\x01\n" +
+	"\binternal\x18\x02 \x01(\rR\binternal\x125\n" +
+	"\x06family\x18\x03 \x01(\x0e2\x1d.slipstream.network.v1.FamilyR\x06family\x12\x12\n" +
+	"\x04addr\x18\x04 \x01(\fR\x04addr\"\xd0\x01\n" +
 	"\x05Facts\x12\x18\n" +
 	"\awatched\x18\x01 \x01(\bR\awatched\x123\n" +
 	"\x05class\x18\x02 \x01(\x0e2\x1d.slipstream.network.v1.Class4R\x05class\x12\x18\n" +
@@ -2818,7 +3083,7 @@ const file_slipstream_network_v1_network_proto_rawDesc = "" +
 	"\aproblem\x18\x01 \x01(\x0e2!.slipstream.network.v1.TLSProblemR\aproblem\x12\x14\n" +
 	"\x05names\x18\x02 \x03(\tR\x05names\x12 \n" +
 	"\fnot_after_ms\x18\x03 \x01(\x03R\n" +
-	"notAfterMs\"\xd7\x03\n" +
+	"notAfterMs\"\x96\x05\n" +
 	"\fNetworkFacts\x12\x13\n" +
 	"\x05at_ms\x18\x01 \x01(\x03R\x04atMs\x12\x18\n" +
 	"\awatched\x18\x02 \x01(\bR\awatched\x12<\n" +
@@ -2830,33 +3095,47 @@ const file_slipstream_network_v1_network_proto_rawDesc = "" +
 	"\x04stun\x18\x06 \x03(\v2!.slipstream.network.v1.STUNAnswerR\x04stun\x12=\n" +
 	"\tlisteners\x18\a \x03(\v2\x1f.slipstream.network.v1.ListenerR\tlisteners\x127\n" +
 	"\bfirewall\x18\b \x03(\v2\x1b.slipstream.network.v1.RuleR\bfirewall\x12:\n" +
-	"\bmappings\x18\t \x03(\v2\x1e.slipstream.network.v1.MappingR\bmappings\"\x81\x01\n" +
+	"\bmappings\x18\t \x03(\v2\x1e.slipstream.network.v1.MappingR\bmappings\x127\n" +
+	"\aegress6\x18\n" +
+	" \x01(\v2\x1d.slipstream.network.v1.EgressR\aegress6\x127\n" +
+	"\x05stun6\x18\v \x03(\v2!.slipstream.network.v1.STUNAnswerR\x05stun6\x125\n" +
+	"\x06class6\x18\f \x01(\x0e2\x1d.slipstream.network.v1.Class6R\x06class6\x12\x14\n" +
+	"\x05pick6\x18\r \x01(\fR\x05pick6\"\x81\x01\n" +
 	"\x05Iface\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x14\n" +
 	"\x05index\x18\x02 \x01(\x05R\x05index\x12\x16\n" +
 	"\x06tunnel\x18\x03 \x01(\bR\x06tunnel\x126\n" +
-	"\x05addrs\x18\x04 \x03(\v2 .slipstream.network.v1.IfaceAddrR\x05addrs\"\xa9\x01\n" +
+	"\x05addrs\x18\x04 \x03(\v2 .slipstream.network.v1.IfaceAddrR\x05addrs\"\xbd\x01\n" +
 	"\tIfaceAddr\x12\x12\n" +
 	"\x04addr\x18\x01 \x01(\fR\x04addr\x12\x12\n" +
 	"\x04bits\x18\x02 \x01(\rR\x04bits\x128\n" +
 	"\ttemporary\x18\x03 \x01(\x0e2\x1a.slipstream.network.v1.TriR\ttemporary\x12:\n" +
 	"\n" +
 	"deprecated\x18\x04 \x01(\x0e2\x1a.slipstream.network.v1.TriR\n" +
-	"deprecated\"4\n" +
+	"deprecated\x12\x12\n" +
+	"\x04clat\x18\x05 \x01(\bR\x04clat\"4\n" +
 	"\x06Egress\x12\x14\n" +
 	"\x05iface\x18\x01 \x01(\tR\x05iface\x12\x14\n" +
-	"\x05local\x18\x02 \x01(\fR\x05local\"\xfe\x01\n" +
+	"\x05local\x18\x02 \x01(\fR\x05local\"\xd7\x02\n" +
 	"\aGateway\x12\x12\n" +
 	"\x04addr\x18\x01 \x01(\fR\x04addr\x12,\n" +
 	"\x03pcp\x18\x02 \x01(\x0e2\x1a.slipstream.network.v1.TriR\x03pcp\x123\n" +
 	"\anat_pmp\x18\x03 \x01(\x0e2\x1a.slipstream.network.v1.TriR\x06natPmp\x12.\n" +
 	"\x04upnp\x18\x04 \x01(\x0e2\x1a.slipstream.network.v1.TriR\x04upnp\x12\x10\n" +
 	"\x03wan\x18\x05 \x01(\fR\x03wan\x12:\n" +
-	"\bforwards\x18\x06 \x03(\v2\x1e.slipstream.network.v1.ForwardR\bforwards\"Y\n" +
+	"\bforwards\x18\x06 \x03(\v2\x1e.slipstream.network.v1.ForwardR\bforwards\x12\x14\n" +
+	"\x05addr6\x18\a \x01(\fR\x05addr6\x12A\n" +
+	"\n" +
+	"protocols6\x18\b \x01(\v2!.slipstream.network.v1.Protocols6R\n" +
+	"protocols6\"j\n" +
+	"\n" +
+	"Protocols6\x12,\n" +
+	"\x03pcp\x18\x01 \x01(\x0e2\x1a.slipstream.network.v1.TriR\x03pcp\x12.\n" +
+	"\x04igd2\x18\x02 \x01(\x0e2\x1a.slipstream.network.v1.TriR\x04igd2\"Y\n" +
 	"\aForward\x12\x1a\n" +
 	"\bexternal\x18\x01 \x01(\rR\bexternal\x12\x16\n" +
 	"\x06client\x18\x02 \x01(\fR\x06client\x12\x1a\n" +
-	"\binternal\x18\x03 \x01(\rR\binternal\"\x9e\x01\n" +
+	"\binternal\x18\x03 \x01(\rR\binternal\"\xdc\x01\n" +
 	"\n" +
 	"STUNAnswer\x12\x16\n" +
 	"\x06server\x18\x01 \x01(\tR\x06server\x12\x1f\n" +
@@ -2864,7 +3143,11 @@ const file_slipstream_network_v1_network_proto_rawDesc = "" +
 	"mappedAddr\x12\x1f\n" +
 	"\vmapped_port\x18\x03 \x01(\rR\n" +
 	"mappedPort\x126\n" +
-	"\x05error\x18\x04 \x01(\x0e2 .slipstream.network.v1.STUNErrorR\x05error\"\xe4\x01\n" +
+	"\x05error\x18\x04 \x01(\x0e2 .slipstream.network.v1.STUNErrorR\x05error\x12\x1d\n" +
+	"\n" +
+	"local_addr\x18\x05 \x01(\fR\tlocalAddr\x12\x1d\n" +
+	"\n" +
+	"local_port\x18\x06 \x01(\rR\tlocalPort\"\xe4\x01\n" +
 	"\bListener\x12\x12\n" +
 	"\x04port\x18\x01 \x01(\rR\x04port\x12\x18\n" +
 	"\aprogram\x18\x02 \x01(\tR\aprogram\x12\x1e\n" +
@@ -2881,7 +3164,7 @@ const file_slipstream_network_v1_network_proto_rawDesc = "" +
 	"\x06family\x18\x03 \x01(\x0e2\x1d.slipstream.network.v1.FamilyR\x06family\x125\n" +
 	"\x06policy\x18\x04 \x01(\x0e2\x1d.slipstream.network.v1.PolicyR\x06policy\x12\x18\n" +
 	"\apartial\x18\x05 \x01(\bR\apartial\x12\x18\n" +
-	"\abecause\x18\x06 \x01(\tR\abecause\"\x83\x02\n" +
+	"\abecause\x18\x06 \x01(\tR\abecause\"\x93\x03\n" +
 	"\aMapping\x12>\n" +
 	"\bprotocol\x18\x01 \x01(\x0e2\".slipstream.network.v1.MapProtocolR\bprotocol\x12\x1a\n" +
 	"\bexternal\x18\x02 \x01(\rR\bexternal\x12\x1a\n" +
@@ -2889,7 +3172,12 @@ const file_slipstream_network_v1_network_proto_rawDesc = "" +
 	"\vlifetime_ms\x18\x04 \x01(\x03R\n" +
 	"lifetimeMs\x12\"\n" +
 	"\rexpires_at_ms\x18\x05 \x01(\x03R\vexpiresAtMs\x12;\n" +
-	"\arefused\x18\x06 \x01(\x0e2!.slipstream.network.v1.MapRefusalR\arefused*L\n" +
+	"\arefused\x18\x06 \x01(\x0e2!.slipstream.network.v1.MapRefusalR\arefused\x125\n" +
+	"\x06family\x18\a \x01(\x0e2\x1d.slipstream.network.v1.FamilyR\x06family\x12\x12\n" +
+	"\x04addr\x18\b \x01(\fR\x04addr\x12#\n" +
+	"\rexternal_addr\x18\t \x01(\fR\fexternalAddr\x12\x1e\n" +
+	"\vretry_at_ms\x18\n" +
+	" \x01(\x03R\tretryAtMs*L\n" +
 	"\tTransport\x12\x19\n" +
 	"\x15TRANSPORT_UNSPECIFIED\x10\x00\x12\x11\n" +
 	"\rTRANSPORT_TCP\x10\x01\x12\x11\n" +
@@ -2944,7 +3232,15 @@ const file_slipstream_network_v1_network_proto_rawDesc = "" +
 	"\x13TLS_PROBLEM_EXPIRED\x10\x01\x12\x1a\n" +
 	"\x16TLS_PROBLEM_WRONG_NAME\x10\x02\x12\x19\n" +
 	"\x15TLS_PROBLEM_UNTRUSTED\x10\x03\x12\x19\n" +
-	"\x15TLS_PROBLEM_HANDSHAKE\x10\x04*3\n" +
+	"\x15TLS_PROBLEM_HANDSHAKE\x10\x04*\x9b\x01\n" +
+	"\x06Class6\x12\x16\n" +
+	"\x12CLASS6_UNSPECIFIED\x10\x00\x12\x0f\n" +
+	"\vCLASS6_NONE\x10\x01\x12\x15\n" +
+	"\x11CLASS6_LOCAL_ONLY\x10\x02\x12\x12\n" +
+	"\x0eCLASS6_GLOBAL6\x10\x03\x12\x10\n" +
+	"\fCLASS6_NPTV6\x10\x04\x12\x10\n" +
+	"\fCLASS6_NAT66\x10\x05\x12\x19\n" +
+	"\x15CLASS6_NAT66_UPSTREAM\x10\x06*3\n" +
 	"\x03Tri\x12\x13\n" +
 	"\x0fTRI_UNSPECIFIED\x10\x00\x12\v\n" +
 	"\aTRI_YES\x10\x01\x12\n" +
@@ -2964,18 +3260,20 @@ const file_slipstream_network_v1_network_proto_rawDesc = "" +
 	"\x06Policy\x12\x16\n" +
 	"\x12POLICY_UNSPECIFIED\x10\x00\x12\x11\n" +
 	"\rPOLICY_ALLOWS\x10\x01\x12\x11\n" +
-	"\rPOLICY_BLOCKS\x10\x02*r\n" +
+	"\rPOLICY_BLOCKS\x10\x02*\x91\x01\n" +
 	"\vMapProtocol\x12\x1c\n" +
 	"\x18MAP_PROTOCOL_UNSPECIFIED\x10\x00\x12\x14\n" +
 	"\x10MAP_PROTOCOL_PCP\x10\x01\x12\x18\n" +
 	"\x14MAP_PROTOCOL_NAT_PMP\x10\x02\x12\x15\n" +
-	"\x11MAP_PROTOCOL_UPNP\x10\x03*\x80\x01\n" +
+	"\x11MAP_PROTOCOL_UPNP\x10\x03\x12\x1d\n" +
+	"\x19MAP_PROTOCOL_IGD2_PINHOLE\x10\x04*\xa2\x01\n" +
 	"\n" +
 	"MapRefusal\x12\x1b\n" +
 	"\x17MAP_REFUSAL_UNSPECIFIED\x10\x00\x12\x1e\n" +
 	"\x1aMAP_REFUSAL_NOT_AUTHORIZED\x10\x01\x12\x1a\n" +
 	"\x16MAP_REFUSAL_OTHER_PORT\x10\x02\x12\x19\n" +
-	"\x15MAP_REFUSAL_NO_ANSWER\x10\x032\x98\x02\n" +
+	"\x15MAP_REFUSAL_NO_ANSWER\x10\x03\x12 \n" +
+	"\x1cMAP_REFUSAL_ADDRESS_MISMATCH\x10\x042\x98\x02\n" +
 	"\x12NodeNetworkService\x12O\n" +
 	"\x04Read\x12\".slipstream.network.v1.ReadRequest\x1a#.slipstream.network.v1.ReadResponse\x12X\n" +
 	"\aResolve\x12%.slipstream.network.v1.ResolveRequest\x1a&.slipstream.network.v1.ResolveResponse\x12O\n" +
@@ -2994,8 +3292,8 @@ func file_slipstream_network_v1_network_proto_rawDescGZIP() []byte {
 	return file_slipstream_network_v1_network_proto_rawDescData
 }
 
-var file_slipstream_network_v1_network_proto_enumTypes = make([]protoimpl.EnumInfo, 15)
-var file_slipstream_network_v1_network_proto_msgTypes = make([]protoimpl.MessageInfo, 26)
+var file_slipstream_network_v1_network_proto_enumTypes = make([]protoimpl.EnumInfo, 16)
+var file_slipstream_network_v1_network_proto_msgTypes = make([]protoimpl.MessageInfo, 27)
 var file_slipstream_network_v1_network_proto_goTypes = []any{
 	(Transport)(0),          // 0: slipstream.network.v1.Transport
 	(LinkFamily)(0),         // 1: slipstream.network.v1.LinkFamily
@@ -3006,94 +3304,104 @@ var file_slipstream_network_v1_network_proto_goTypes = []any{
 	(Stage)(0),              // 6: slipstream.network.v1.Stage
 	(DialError)(0),          // 7: slipstream.network.v1.DialError
 	(TLSProblem)(0),         // 8: slipstream.network.v1.TLSProblem
-	(Tri)(0),                // 9: slipstream.network.v1.Tri
-	(STUNError)(0),          // 10: slipstream.network.v1.STUNError
-	(Tool)(0),               // 11: slipstream.network.v1.Tool
-	(Policy)(0),             // 12: slipstream.network.v1.Policy
-	(MapProtocol)(0),        // 13: slipstream.network.v1.MapProtocol
-	(MapRefusal)(0),         // 14: slipstream.network.v1.MapRefusal
-	(*Intent)(nil),          // 15: slipstream.network.v1.Intent
-	(*Relay)(nil),           // 16: slipstream.network.v1.Relay
-	(*Endpoint)(nil),        // 17: slipstream.network.v1.Endpoint
-	(*Target)(nil),          // 18: slipstream.network.v1.Target
-	(*StunList)(nil),        // 19: slipstream.network.v1.StunList
-	(*MapWant)(nil),         // 20: slipstream.network.v1.MapWant
-	(*Facts)(nil),           // 21: slipstream.network.v1.Facts
-	(*ReadRequest)(nil),     // 22: slipstream.network.v1.ReadRequest
-	(*ReadResponse)(nil),    // 23: slipstream.network.v1.ReadResponse
-	(*ResolveRequest)(nil),  // 24: slipstream.network.v1.ResolveRequest
-	(*ResolveResponse)(nil), // 25: slipstream.network.v1.ResolveResponse
-	(*Caa)(nil),             // 26: slipstream.network.v1.Caa
-	(*DialRequest)(nil),     // 27: slipstream.network.v1.DialRequest
-	(*DialResponse)(nil),    // 28: slipstream.network.v1.DialResponse
-	(*Attempt)(nil),         // 29: slipstream.network.v1.Attempt
-	(*Certificate)(nil),     // 30: slipstream.network.v1.Certificate
-	(*NetworkFacts)(nil),    // 31: slipstream.network.v1.NetworkFacts
-	(*Iface)(nil),           // 32: slipstream.network.v1.Iface
-	(*IfaceAddr)(nil),       // 33: slipstream.network.v1.IfaceAddr
-	(*Egress)(nil),          // 34: slipstream.network.v1.Egress
-	(*Gateway)(nil),         // 35: slipstream.network.v1.Gateway
-	(*Forward)(nil),         // 36: slipstream.network.v1.Forward
-	(*STUNAnswer)(nil),      // 37: slipstream.network.v1.STUNAnswer
-	(*Listener)(nil),        // 38: slipstream.network.v1.Listener
-	(*Rule)(nil),            // 39: slipstream.network.v1.Rule
-	(*Mapping)(nil),         // 40: slipstream.network.v1.Mapping
+	(Class6)(0),             // 9: slipstream.network.v1.Class6
+	(Tri)(0),                // 10: slipstream.network.v1.Tri
+	(STUNError)(0),          // 11: slipstream.network.v1.STUNError
+	(Tool)(0),               // 12: slipstream.network.v1.Tool
+	(Policy)(0),             // 13: slipstream.network.v1.Policy
+	(MapProtocol)(0),        // 14: slipstream.network.v1.MapProtocol
+	(MapRefusal)(0),         // 15: slipstream.network.v1.MapRefusal
+	(*Intent)(nil),          // 16: slipstream.network.v1.Intent
+	(*Relay)(nil),           // 17: slipstream.network.v1.Relay
+	(*Endpoint)(nil),        // 18: slipstream.network.v1.Endpoint
+	(*Target)(nil),          // 19: slipstream.network.v1.Target
+	(*StunList)(nil),        // 20: slipstream.network.v1.StunList
+	(*MapWant)(nil),         // 21: slipstream.network.v1.MapWant
+	(*Facts)(nil),           // 22: slipstream.network.v1.Facts
+	(*ReadRequest)(nil),     // 23: slipstream.network.v1.ReadRequest
+	(*ReadResponse)(nil),    // 24: slipstream.network.v1.ReadResponse
+	(*ResolveRequest)(nil),  // 25: slipstream.network.v1.ResolveRequest
+	(*ResolveResponse)(nil), // 26: slipstream.network.v1.ResolveResponse
+	(*Caa)(nil),             // 27: slipstream.network.v1.Caa
+	(*DialRequest)(nil),     // 28: slipstream.network.v1.DialRequest
+	(*DialResponse)(nil),    // 29: slipstream.network.v1.DialResponse
+	(*Attempt)(nil),         // 30: slipstream.network.v1.Attempt
+	(*Certificate)(nil),     // 31: slipstream.network.v1.Certificate
+	(*NetworkFacts)(nil),    // 32: slipstream.network.v1.NetworkFacts
+	(*Iface)(nil),           // 33: slipstream.network.v1.Iface
+	(*IfaceAddr)(nil),       // 34: slipstream.network.v1.IfaceAddr
+	(*Egress)(nil),          // 35: slipstream.network.v1.Egress
+	(*Gateway)(nil),         // 36: slipstream.network.v1.Gateway
+	(*Protocols6)(nil),      // 37: slipstream.network.v1.Protocols6
+	(*Forward)(nil),         // 38: slipstream.network.v1.Forward
+	(*STUNAnswer)(nil),      // 39: slipstream.network.v1.STUNAnswer
+	(*Listener)(nil),        // 40: slipstream.network.v1.Listener
+	(*Rule)(nil),            // 41: slipstream.network.v1.Rule
+	(*Mapping)(nil),         // 42: slipstream.network.v1.Mapping
 }
 var file_slipstream_network_v1_network_proto_depIdxs = []int32{
-	19, // 0: slipstream.network.v1.Intent.stun:type_name -> slipstream.network.v1.StunList
-	20, // 1: slipstream.network.v1.Intent.map:type_name -> slipstream.network.v1.MapWant
-	16, // 2: slipstream.network.v1.Intent.relay:type_name -> slipstream.network.v1.Relay
-	16, // 3: slipstream.network.v1.Intent.draining_relay:type_name -> slipstream.network.v1.Relay
-	18, // 4: slipstream.network.v1.Intent.targets:type_name -> slipstream.network.v1.Target
+	20, // 0: slipstream.network.v1.Intent.stun:type_name -> slipstream.network.v1.StunList
+	21, // 1: slipstream.network.v1.Intent.map:type_name -> slipstream.network.v1.MapWant
+	17, // 2: slipstream.network.v1.Intent.relay:type_name -> slipstream.network.v1.Relay
+	17, // 3: slipstream.network.v1.Intent.draining_relay:type_name -> slipstream.network.v1.Relay
+	19, // 4: slipstream.network.v1.Intent.targets:type_name -> slipstream.network.v1.Target
 	1,  // 5: slipstream.network.v1.Intent.link_family:type_name -> slipstream.network.v1.LinkFamily
-	17, // 6: slipstream.network.v1.Relay.addresses:type_name -> slipstream.network.v1.Endpoint
+	18, // 6: slipstream.network.v1.Relay.addresses:type_name -> slipstream.network.v1.Endpoint
 	0,  // 7: slipstream.network.v1.Target.transport:type_name -> slipstream.network.v1.Transport
-	2,  // 8: slipstream.network.v1.Facts.class:type_name -> slipstream.network.v1.Class4
-	31, // 9: slipstream.network.v1.ReadResponse.facts:type_name -> slipstream.network.v1.NetworkFacts
-	3,  // 10: slipstream.network.v1.ResolveResponse.error_a:type_name -> slipstream.network.v1.DNSError
-	3,  // 11: slipstream.network.v1.ResolveResponse.error_aaaa:type_name -> slipstream.network.v1.DNSError
-	26, // 12: slipstream.network.v1.ResolveResponse.caa:type_name -> slipstream.network.v1.Caa
-	4,  // 13: slipstream.network.v1.DialRequest.family:type_name -> slipstream.network.v1.Family
-	5,  // 14: slipstream.network.v1.DialRequest.scheme:type_name -> slipstream.network.v1.Scheme
-	29, // 15: slipstream.network.v1.DialResponse.attempts:type_name -> slipstream.network.v1.Attempt
-	3,  // 16: slipstream.network.v1.DialResponse.error:type_name -> slipstream.network.v1.DNSError
-	6,  // 17: slipstream.network.v1.Attempt.stage:type_name -> slipstream.network.v1.Stage
-	7,  // 18: slipstream.network.v1.Attempt.error:type_name -> slipstream.network.v1.DialError
-	30, // 19: slipstream.network.v1.Attempt.tls:type_name -> slipstream.network.v1.Certificate
-	8,  // 20: slipstream.network.v1.Certificate.problem:type_name -> slipstream.network.v1.TLSProblem
-	32, // 21: slipstream.network.v1.NetworkFacts.interfaces:type_name -> slipstream.network.v1.Iface
-	34, // 22: slipstream.network.v1.NetworkFacts.egress:type_name -> slipstream.network.v1.Egress
-	35, // 23: slipstream.network.v1.NetworkFacts.gateway:type_name -> slipstream.network.v1.Gateway
-	37, // 24: slipstream.network.v1.NetworkFacts.stun:type_name -> slipstream.network.v1.STUNAnswer
-	38, // 25: slipstream.network.v1.NetworkFacts.listeners:type_name -> slipstream.network.v1.Listener
-	39, // 26: slipstream.network.v1.NetworkFacts.firewall:type_name -> slipstream.network.v1.Rule
-	40, // 27: slipstream.network.v1.NetworkFacts.mappings:type_name -> slipstream.network.v1.Mapping
-	33, // 28: slipstream.network.v1.Iface.addrs:type_name -> slipstream.network.v1.IfaceAddr
-	9,  // 29: slipstream.network.v1.IfaceAddr.temporary:type_name -> slipstream.network.v1.Tri
-	9,  // 30: slipstream.network.v1.IfaceAddr.deprecated:type_name -> slipstream.network.v1.Tri
-	9,  // 31: slipstream.network.v1.Gateway.pcp:type_name -> slipstream.network.v1.Tri
-	9,  // 32: slipstream.network.v1.Gateway.nat_pmp:type_name -> slipstream.network.v1.Tri
-	9,  // 33: slipstream.network.v1.Gateway.upnp:type_name -> slipstream.network.v1.Tri
-	36, // 34: slipstream.network.v1.Gateway.forwards:type_name -> slipstream.network.v1.Forward
-	10, // 35: slipstream.network.v1.STUNAnswer.error:type_name -> slipstream.network.v1.STUNError
-	9,  // 36: slipstream.network.v1.Listener.v4:type_name -> slipstream.network.v1.Tri
-	9,  // 37: slipstream.network.v1.Listener.v6:type_name -> slipstream.network.v1.Tri
-	11, // 38: slipstream.network.v1.Rule.tool:type_name -> slipstream.network.v1.Tool
-	4,  // 39: slipstream.network.v1.Rule.family:type_name -> slipstream.network.v1.Family
-	12, // 40: slipstream.network.v1.Rule.policy:type_name -> slipstream.network.v1.Policy
-	13, // 41: slipstream.network.v1.Mapping.protocol:type_name -> slipstream.network.v1.MapProtocol
-	14, // 42: slipstream.network.v1.Mapping.refused:type_name -> slipstream.network.v1.MapRefusal
-	22, // 43: slipstream.network.v1.NodeNetworkService.Read:input_type -> slipstream.network.v1.ReadRequest
-	24, // 44: slipstream.network.v1.NodeNetworkService.Resolve:input_type -> slipstream.network.v1.ResolveRequest
-	27, // 45: slipstream.network.v1.NodeNetworkService.Dial:input_type -> slipstream.network.v1.DialRequest
-	23, // 46: slipstream.network.v1.NodeNetworkService.Read:output_type -> slipstream.network.v1.ReadResponse
-	25, // 47: slipstream.network.v1.NodeNetworkService.Resolve:output_type -> slipstream.network.v1.ResolveResponse
-	28, // 48: slipstream.network.v1.NodeNetworkService.Dial:output_type -> slipstream.network.v1.DialResponse
-	46, // [46:49] is the sub-list for method output_type
-	43, // [43:46] is the sub-list for method input_type
-	43, // [43:43] is the sub-list for extension type_name
-	43, // [43:43] is the sub-list for extension extendee
-	0,  // [0:43] is the sub-list for field type_name
+	4,  // 8: slipstream.network.v1.MapWant.family:type_name -> slipstream.network.v1.Family
+	2,  // 9: slipstream.network.v1.Facts.class:type_name -> slipstream.network.v1.Class4
+	32, // 10: slipstream.network.v1.ReadResponse.facts:type_name -> slipstream.network.v1.NetworkFacts
+	3,  // 11: slipstream.network.v1.ResolveResponse.error_a:type_name -> slipstream.network.v1.DNSError
+	3,  // 12: slipstream.network.v1.ResolveResponse.error_aaaa:type_name -> slipstream.network.v1.DNSError
+	27, // 13: slipstream.network.v1.ResolveResponse.caa:type_name -> slipstream.network.v1.Caa
+	4,  // 14: slipstream.network.v1.DialRequest.family:type_name -> slipstream.network.v1.Family
+	5,  // 15: slipstream.network.v1.DialRequest.scheme:type_name -> slipstream.network.v1.Scheme
+	30, // 16: slipstream.network.v1.DialResponse.attempts:type_name -> slipstream.network.v1.Attempt
+	3,  // 17: slipstream.network.v1.DialResponse.error:type_name -> slipstream.network.v1.DNSError
+	6,  // 18: slipstream.network.v1.Attempt.stage:type_name -> slipstream.network.v1.Stage
+	7,  // 19: slipstream.network.v1.Attempt.error:type_name -> slipstream.network.v1.DialError
+	31, // 20: slipstream.network.v1.Attempt.tls:type_name -> slipstream.network.v1.Certificate
+	8,  // 21: slipstream.network.v1.Certificate.problem:type_name -> slipstream.network.v1.TLSProblem
+	33, // 22: slipstream.network.v1.NetworkFacts.interfaces:type_name -> slipstream.network.v1.Iface
+	35, // 23: slipstream.network.v1.NetworkFacts.egress:type_name -> slipstream.network.v1.Egress
+	36, // 24: slipstream.network.v1.NetworkFacts.gateway:type_name -> slipstream.network.v1.Gateway
+	39, // 25: slipstream.network.v1.NetworkFacts.stun:type_name -> slipstream.network.v1.STUNAnswer
+	40, // 26: slipstream.network.v1.NetworkFacts.listeners:type_name -> slipstream.network.v1.Listener
+	41, // 27: slipstream.network.v1.NetworkFacts.firewall:type_name -> slipstream.network.v1.Rule
+	42, // 28: slipstream.network.v1.NetworkFacts.mappings:type_name -> slipstream.network.v1.Mapping
+	35, // 29: slipstream.network.v1.NetworkFacts.egress6:type_name -> slipstream.network.v1.Egress
+	39, // 30: slipstream.network.v1.NetworkFacts.stun6:type_name -> slipstream.network.v1.STUNAnswer
+	9,  // 31: slipstream.network.v1.NetworkFacts.class6:type_name -> slipstream.network.v1.Class6
+	34, // 32: slipstream.network.v1.Iface.addrs:type_name -> slipstream.network.v1.IfaceAddr
+	10, // 33: slipstream.network.v1.IfaceAddr.temporary:type_name -> slipstream.network.v1.Tri
+	10, // 34: slipstream.network.v1.IfaceAddr.deprecated:type_name -> slipstream.network.v1.Tri
+	10, // 35: slipstream.network.v1.Gateway.pcp:type_name -> slipstream.network.v1.Tri
+	10, // 36: slipstream.network.v1.Gateway.nat_pmp:type_name -> slipstream.network.v1.Tri
+	10, // 37: slipstream.network.v1.Gateway.upnp:type_name -> slipstream.network.v1.Tri
+	38, // 38: slipstream.network.v1.Gateway.forwards:type_name -> slipstream.network.v1.Forward
+	37, // 39: slipstream.network.v1.Gateway.protocols6:type_name -> slipstream.network.v1.Protocols6
+	10, // 40: slipstream.network.v1.Protocols6.pcp:type_name -> slipstream.network.v1.Tri
+	10, // 41: slipstream.network.v1.Protocols6.igd2:type_name -> slipstream.network.v1.Tri
+	11, // 42: slipstream.network.v1.STUNAnswer.error:type_name -> slipstream.network.v1.STUNError
+	10, // 43: slipstream.network.v1.Listener.v4:type_name -> slipstream.network.v1.Tri
+	10, // 44: slipstream.network.v1.Listener.v6:type_name -> slipstream.network.v1.Tri
+	12, // 45: slipstream.network.v1.Rule.tool:type_name -> slipstream.network.v1.Tool
+	4,  // 46: slipstream.network.v1.Rule.family:type_name -> slipstream.network.v1.Family
+	13, // 47: slipstream.network.v1.Rule.policy:type_name -> slipstream.network.v1.Policy
+	14, // 48: slipstream.network.v1.Mapping.protocol:type_name -> slipstream.network.v1.MapProtocol
+	15, // 49: slipstream.network.v1.Mapping.refused:type_name -> slipstream.network.v1.MapRefusal
+	4,  // 50: slipstream.network.v1.Mapping.family:type_name -> slipstream.network.v1.Family
+	23, // 51: slipstream.network.v1.NodeNetworkService.Read:input_type -> slipstream.network.v1.ReadRequest
+	25, // 52: slipstream.network.v1.NodeNetworkService.Resolve:input_type -> slipstream.network.v1.ResolveRequest
+	28, // 53: slipstream.network.v1.NodeNetworkService.Dial:input_type -> slipstream.network.v1.DialRequest
+	24, // 54: slipstream.network.v1.NodeNetworkService.Read:output_type -> slipstream.network.v1.ReadResponse
+	26, // 55: slipstream.network.v1.NodeNetworkService.Resolve:output_type -> slipstream.network.v1.ResolveResponse
+	29, // 56: slipstream.network.v1.NodeNetworkService.Dial:output_type -> slipstream.network.v1.DialResponse
+	54, // [54:57] is the sub-list for method output_type
+	51, // [51:54] is the sub-list for method input_type
+	51, // [51:51] is the sub-list for extension type_name
+	51, // [51:51] is the sub-list for extension extendee
+	0,  // [0:51] is the sub-list for field type_name
 }
 
 func init() { file_slipstream_network_v1_network_proto_init() }
@@ -3110,8 +3418,8 @@ func file_slipstream_network_v1_network_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_slipstream_network_v1_network_proto_rawDesc), len(file_slipstream_network_v1_network_proto_rawDesc)),
-			NumEnums:      15,
-			NumMessages:   26,
+			NumEnums:      16,
+			NumMessages:   27,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

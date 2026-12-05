@@ -104,8 +104,8 @@ func ImpactOf(i files.Impact) Impact {
 type Changing struct {
 	Preview     bool                `query:"preview" doc:"Return what the change would do and save nothing"`
 	Unwanted    string              `query:"unwanted" enum:"delete,keep" default:"delete" doc:"What happens to the files no Target uses after the change"`
-	Confirm     api.Optional[int64] `query:"confirm" minimum:"0" doc:"The unwanted file count the Admin confirmed from the preview: a save that would delete more is refused with impact_changed"`
-	ConfirmMade api.Optional[int64] `query:"confirmMade" minimum:"0" doc:"The made file count the Admin confirmed from the preview: a save that would make more is refused with impact_changed"`
+	Confirm     api.Optional[int64] `query:"confirm" minimum:"0" doc:"The unwanted file count the Admin confirmed from the preview. A save that would delete more is refused with impact_changed"`
+	ConfirmMade api.Optional[int64] `query:"confirmMade" minimum:"0" doc:"The made file count the Admin confirmed from the preview. A save that would make more is refused with impact_changed"`
 }
 
 func (c Changing) Mode() files.Mode {
@@ -126,6 +126,14 @@ func changed(err error) error {
 	}
 	return answer(err)
 }
+
+// Refused answers err from a Change another package saves, as this
+// package answers its own: the codes ChangeErrors lists.
+func Refused(err error) error { return changed(err) }
+
+// ChangeErrors are the codes a Guide that adds or updates Targets may be
+// refused with.
+var ChangeErrors = []*api.Code{impactChanged.Code, targetNameTaken}
 
 // ImpactRefused is the problem a save that would leave more files
 // unwanted, delete more subtitles, or make or remake more files than its
@@ -163,7 +171,7 @@ func filesOf(n int) string {
 
 type updateTargetInput struct {
 	TargetID      string              `path:"targetId" format:"uuid"`
-	ConfirmRemake api.Optional[int64] `query:"confirmRemake" minimum:"0" doc:"The remade file count the Admin confirmed from the preview: a save that would remake more is refused with impact_changed"`
+	ConfirmRemake api.Optional[int64] `query:"confirmRemake" minimum:"0" doc:"The remade file count the Admin confirmed from the preview. A save that would remake more is refused with impact_changed"`
 	Changing
 	Body newTarget
 }
@@ -215,7 +223,7 @@ func (h handlers) updateTarget(ctx context.Context, by identity.Admin, in *updat
 
 type updateProfileInput struct {
 	ProfileID        string              `path:"profileId" format:"uuid"`
-	ConfirmSubtitles api.Optional[int64] `query:"confirmSubtitles" minimum:"0" doc:"The deleted subtitle count the Admin confirmed from the preview: a save that would delete more is refused with impact_changed"`
+	ConfirmSubtitles api.Optional[int64] `query:"confirmSubtitles" minimum:"0" doc:"The deleted subtitle count the Admin confirmed from the preview. A save that would delete more is refused with impact_changed"`
 	Changing
 	Body newProfile
 }

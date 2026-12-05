@@ -13,6 +13,14 @@ export const summarySentence = (
 export const pinSentence = ({ takenAt }: RestoreSummary, clock: Clock) =>
   `After the restore, sign in with the PIN you had ${whenWords(takenAt, "on", clock)}.`;
 
+const listed = new Intl.ListFormat("en", { type: "conjunction" });
+
+export const addressSentence = (address: string) =>
+  `In this Backup, SlipStream's address is ${address}, and passkeys work only there. Sign in with your PIN, then add a passkey for this address.`;
+
+export const copiesSentence = ({ takenAt, copiesOn }: RestoreSummary, clock: Clock) =>
+  `Copies taken ${whenWords(takenAt, "after", clock)} stay on ${listed.format(copiesOn)} and aren't listed. Delete them by hand if you don't need them.`;
+
 export const oldControllerSentence = (controller: string) =>
   `Make sure ${controller} stays off. If it starts again with this library, both machines seed the same private torrents. When ${controller} next connects to a Worker you paired with this Controller, ${controller} pauses.`;
 

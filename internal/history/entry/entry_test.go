@@ -9,6 +9,7 @@ import (
 
 	"github.com/jatassi/slipstream/internal/history/entry"
 	"github.com/jatassi/slipstream/internal/history/entry/entrytest"
+	"github.com/jatassi/slipstream/internal/identity"
 	"github.com/jatassi/slipstream/internal/metadata/artwork"
 	"github.com/jatassi/slipstream/internal/storage"
 	"github.com/jatassi/slipstream/internal/works"
@@ -57,11 +58,11 @@ var heat = deletedFacts{
 func TestARecordedEventRendersAsItsFactsDo(t *testing.T) {
 	var stored []byte
 	var about entry.About
-	rec := entry.Sink("library", []entry.Entry{deletedRow}, func(_ context.Context, _ *storage.Tx[storage.Library], k entry.Kind, subject []byte, a entry.About) error {
+	rec := entry.Sink("library", []entry.Entry{deletedRow}, func(_ context.Context, _ *storage.Tx[storage.Library], k entry.Kind, subject []byte, ab entry.About, _ entry.Address) error {
 		if k != deletedRow.Kind {
 			t.Fatalf("kind = %s, want %s", k, deletedRow.Kind)
 		}
-		stored, about = subject, a
+		stored, about = subject, ab
 		return nil
 	})
 	if err := deletedRow.Record(t.Context(), nil, rec, heat); err != nil {
@@ -90,22 +91,24 @@ func TestARecordedEventRendersAsItsFactsDo(t *testing.T) {
 }
 
 func TestRecordPanicsOnAWiringBug(t *testing.T) {
-	refused := func(name string, rec entry.Recorder) {
+	refused := func(name string, rec entry.Recorder, a entry.Address) {
 		t.Helper()
 		defer func() {
 			if recover() == nil {
 				t.Errorf("%s: Record didn't panic", name)
 			}
 		}()
-		_ = deletedRow.Record(t.Context(), nil, rec, heat)
+		_ = deletedRow.RecordTo(t.Context(), nil, rec, heat, a)
 	}
-	refused("a zero Recorder", entry.Recorder{})
-	refused("a kind its owner didn't register", entry.Sink("grabs", []entry.Entry{otherRow}, func(context.Context, *storage.Tx[storage.Library], entry.Kind, []byte, entry.About) error {
+	refused("a zero Recorder", entry.Recorder{}, entry.Address{})
+	refused("a kind its owner didn't register", entry.Sink("grabs", []entry.Entry{otherRow}, func(context.Context, *storage.Tx[storage.Library], entry.Kind, []byte, entry.About, entry.Address) error {
 		t.Fatal("put called")
 		return nil
-	}))
+	}), entry.Address{})
 	rec, _ := entrytest.New("grabs", []entry.Entry{otherRow})
-	refused("entrytest with a kind its owner didn't register", rec)
+	refused("entrytest with a kind its owner didn't register", rec, entry.Address{})
+	rec, _ = entrytest.New("library", []entry.Entry{deletedRow})
+	refused("readers on a row no Member hears", rec, entry.Address{Readers: []identity.AccountID{{UUID: storage.NewUUID()}}})
 }
 
 func TestTitlesListsThreeThenCountsTheRest(t *testing.T) {

@@ -85,8 +85,8 @@
     }
   },
   "trash": {
-    "commit": "98853590599f8583c19768fa469cfbf856de2045",
-    "date": "2026-11-06",
+    "commit": "1a8f42d7ebc5e6e11a6fd0fb60470bb7bcf78906",
+    "date": "2026-11-29",
     "sha256": {
       "docs/json/radarr/cf/10-mono.json": "2c3945ac4200d4c635724bc343701a543b4c07d45f27cbf7495cd6bbab9b1609",
       "docs/json/radarr/cf/20-stereo.json": "a0e99782cc9ab3160ce567fd1864b5e6fcbad9f0da4b19f550853ac7ec627079",

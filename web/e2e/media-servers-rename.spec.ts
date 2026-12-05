@@ -1,3 +1,4 @@
+import type { Page } from "@playwright/test";
 import { z } from "zod";
 
 import { front } from "../harness/manifest.ts";
@@ -22,7 +23,6 @@ test.describe.configure({ timeout: 360_000 });
 const renamed = "The Quiet Orchard (2021)/The Quiet Orchard (2021) - 1080p [WEBDL-1080p].mkv";
 const withQuality = "{Movie Title} {(Year)} - {Edition Tag} {Target} {[Quality Full]}";
 
-const Plan = z.object({ digest: z.string() });
 const JellyfinItem = z.object({ id: z.string() });
 const SignedIn = z.object({ AccessToken: z.string() });
 const UserData = z.object({ Played: z.boolean(), PlayCount: z.number() });
@@ -53,16 +53,19 @@ async function userData(world: World, token: string, item: string) {
   return UserData.parse(await (await fetch(at)).json());
 }
 
-// The Work's file renamed under a naming template with its quality, as a
-// script confirms the plan.
-async function renameWithQuality(world: World, work: string): Promise<void> {
+// The Work's file renamed under a naming template with its quality, as
+// the Admin confirms the plan from the Work's menu.
+async function renameWithQuality(page: Page, world: World, work: string): Promise<void> {
   const naming = await world.api("PATCH", "/api/v1/naming/movie", {
     values: { "movie.naming.file.standard": withQuality },
   });
   expect(naming.status).toBe(200);
-  const { digest } = Plan.parse((await world.api("POST", `/api/v1/renames/plan/${work}`)).body);
-  const renames = await world.api("POST", "/api/v1/renames", { works: [{ work, digest }] });
-  expect(renames.status).toBe(200);
+  await page.goto(`/works/${work}`);
+  await page.getByRole("button", { name: "More actions for The Quiet Orchard" }).click();
+  await page.getByRole("menuitem", { name: "Rename files…" }).click();
+  const sheet = page.getByRole("dialog", { name: "Rename files of The Quiet Orchard" });
+  await sheet.getByRole("button", { name: "Rename 1 file" }).click();
+  await expect(sheet).toBeHidden();
 }
 
 test("a rename on Den Jellyfin keeps both users' watch data", async ({
@@ -83,7 +86,8 @@ test("a rename on Den Jellyfin keeps both users' watch data", async ({
   ]);
   await Promise.all(users.map(({ token }) => markPlayed(world, token, before)));
 
-  await renameWithQuality(world, work);
+  await renameWithQuality(page, world, work);
+  await openChanges(page, "Den Jellyfin");
   const rename = change(page, "Den Jellyfin", "The Quiet Orchard (2021) - 1080p [WEBDL-1080p].mkv");
   await expect(rename).toContainText("Rename");
   await expect(rename).toContainText(

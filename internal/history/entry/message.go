@@ -22,6 +22,8 @@ type Message struct {
 	// Detail is History's opened entry beyond Lines. Providers never read
 	// it.
 	Detail Detail
+	// OpenIn is set only by a Member half, from Context.Reader.OpenIn.
+	OpenIn []OpenIn
 }
 
 // Detail is each file an entry placed and each stage a Grab reached. The
@@ -51,7 +53,11 @@ type StageAt struct {
 
 // Link is a path in the web app. The dispatcher prefixes the Address and
 // drops the link when no Address is set.
-type Link struct{ Path string }
+type Link struct {
+	Path string
+	// Label is the button's words; "" lets the provider choose.
+	Label string
+}
 
 // WorkLink is w's Work page.
 func WorkLink(w works.WorkID) Link { return Link{Path: "/works/" + w.String()} }

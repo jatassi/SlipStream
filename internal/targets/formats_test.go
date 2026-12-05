@@ -173,7 +173,7 @@ func TestAFormatKeepsItsPastedDocumentAndCountsTimeoutsUntilItsNextSave(t *testi
 	}
 }
 
-func TestAFormatNameIsUniqueCaseInsensitivelyAndAPatternMustCompile(t *testing.T) {
+func TestAFormatNameIsUniqueCaseInsensitivelyWithinItsAppAndAPatternMustCompile(t *testing.T) {
 	s := newShelf(t, 0)
 	hdr := titled("HDR", `HDR`)
 	if err := s.apply(t, targets.AddFormats{Dialect: formats.SlipStream, Add: []formats.Format{hdr}}); err != nil {
@@ -188,6 +188,11 @@ func TestAFormatNameIsUniqueCaseInsensitivelyAndAPatternMustCompile(t *testing.T
 	} {
 		if err := s.apply(t, targets.AddFormats{Dialect: formats.SlipStream, Add: c.add}); !errors.Is(err, targets.ErrFormatNameTaken) {
 			t.Errorf("%s of a taken name = %v, want ErrFormatNameTaken", c.name, err)
+		}
+	}
+	for _, app := range []formats.Dialect{formats.Radarr, formats.Sonarr} {
+		if err := s.apply(t, targets.AddFormats{Dialect: app, Add: []formats.Format{titled("hdr", `x`)}}); err != nil {
+			t.Fatalf("a %s format named as another app's = %v, want it saved", app, err)
 		}
 	}
 	if err := s.apply(t, targets.UpdateFormat{ID: hdr.ID, Format: titled("HDR", `x`)}); err != nil {

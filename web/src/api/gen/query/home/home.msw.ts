@@ -84,7 +84,6 @@ export const getGetHomeResponseMock = (
                     "goal_met",
                     "no_video_file",
                     "probe_failed",
-                    "fills_nothing",
                     "name_taken",
                     "name_too_long",
                     "transfer_failed",
@@ -648,7 +647,6 @@ export const getGetHomeResponseMock = (
                     "goal_met",
                     "no_video_file",
                     "probe_failed",
-                    "fills_nothing",
                     "name_taken",
                     "name_too_long",
                     "transfer_failed",
@@ -903,6 +901,13 @@ export const getGetHomeResponseMock = (
         },
       }),
     ),
+    trash: faker.helpers.arrayElement([
+      {
+        waiting: faker.number.int({ min: 1 }),
+        words: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      },
+      null,
+    ]),
     waiting: faker.number.int({ min: 0 }),
   },
   recent: {
@@ -1149,6 +1154,9 @@ export const getGetHomeSettingsResponseSettingSwitchFieldMock = (
     default: faker.datatype.boolean(),
     ...(faker.datatype.boolean()
       ? { defaultFrom: faker.string.alpha({ length: { min: 10, max: 20 } }) }
+      : {}),
+    ...(faker.datatype.boolean()
+      ? { description: faker.string.alpha({ length: { min: 10, max: 20 } }) }
       : {}),
     isDefault: faker.datatype.boolean(),
     key: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -1788,6 +1796,9 @@ export const getUpdateHomeSettingsResponseSettingSwitchFieldMock = (
     default: faker.datatype.boolean(),
     ...(faker.datatype.boolean()
       ? { defaultFrom: faker.string.alpha({ length: { min: 10, max: 20 } }) }
+      : {}),
+    ...(faker.datatype.boolean()
+      ? { description: faker.string.alpha({ length: { min: 10, max: 20 } }) }
       : {}),
     isDefault: faker.datatype.boolean(),
     key: faker.string.alpha({ length: { min: 10, max: 20 } }),

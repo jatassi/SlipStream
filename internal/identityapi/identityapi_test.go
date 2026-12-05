@@ -27,6 +27,7 @@ import (
 	"github.com/jatassi/slipstream/internal/identity/identitytest"
 	"github.com/jatassi/slipstream/internal/identityapi"
 	"github.com/jatassi/slipstream/internal/live"
+	"github.com/jatassi/slipstream/internal/mail"
 	"github.com/jatassi/slipstream/internal/mail/mailtest"
 	"github.com/jatassi/slipstream/internal/metadata/artwork"
 	"github.com/jatassi/slipstream/internal/role"
@@ -66,7 +67,7 @@ func newNode(t *testing.T) *node { return newNodeWith(t, nodeOptions{}) }
 func newNodeWith(t *testing.T, o nodeOptions) *node {
 	t.Helper()
 	ctx := t.Context()
-	lib := storagetest.Library(t, secret.Schema(), identity.Schema(), offersSchema)
+	lib := storagetest.Library(t, secret.Schema(), identity.Schema(), mail.Schema(), offersSchema)
 	keys, err := secret.Open(ctx, lib, filepath.Join(t.TempDir(), secret.KeyFile))
 	if err != nil {
 		t.Fatal(err)

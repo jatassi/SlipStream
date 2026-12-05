@@ -125,7 +125,6 @@ const (
 	GoalMet            Code = "goal_met"
 	NoVideoFile        Code = "no_video_file"
 	ProbeFailed        Code = "probe_failed"
-	FillsNothing       Code = "fills_nothing"
 	NameTaken          Code = "name_taken"
 	NameTooLong        Code = "name_too_long"
 	TransferFailed     Code = "transfer_failed"
@@ -146,7 +145,7 @@ const (
 var Codes = []Code{
 	IndexerUnavailable, IndexerRemoved, IndexerStopped, HomeOffline, TorrentUnreachable, MagnetInvalid, NoMetadata, NoPeerSource,
 	TorrentInvalid, InfohashMismatch, TorrentV2Only, DownloadFailed, MarkedFailed, Removed, ClientRemoved, ClientDeleted, GoalMet,
-	NoVideoFile, ProbeFailed, FillsNothing, NameTaken, NameTooLong, TransferFailed, ImportFailed, NodeWrittenOff, RootChanged,
+	NoVideoFile, ProbeFailed, NameTaken, NameTooLong, TransferFailed, ImportFailed, NodeWrittenOff, RootChanged,
 	Canceled, Blocklisted, ReleaseFault, ClientError, Declined, Unreadable, Restored,
 }
 

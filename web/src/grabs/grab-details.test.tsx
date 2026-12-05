@@ -98,6 +98,27 @@ test("an automatic search's Grab says so and offers no cancel once it can't be c
   await expect.element(page.getByRole("menuitem", { name: "Cancel Grab" })).not.toBeInTheDocument();
 });
 
+test.each([
+  [null, "Built-in client on home, which doesn't have the Downloading Role"],
+  [
+    {
+      id: "c0ffee00-0000-4000-8000-000000000001",
+      kind: "qbittorrent" as const,
+      name: "qBittorrent",
+    },
+    "qBittorrent on home, which is off or deleted, or home doesn't have the Downloading Role",
+  ],
+])("Details of a Grab pinned to a client it can't use say why: %o", async (client, words) => {
+  renderApp({
+    path: "/activity",
+    handlers: grabServer({ ...manual, waitsFor: { nodeId: homeId, client, off: true } }).handlers,
+  });
+  await open("Details");
+  await expect
+    .element(page.getByRole("dialog", { name: "Grab of The Quiet Orchard" }))
+    .toMatchTextContent(`Client${words}`);
+});
+
 test("a cancel the server refuses keeps the dialog open with its sentence", async () => {
   const busy =
     "This Grab is waiting for Den to come back online. You can cancel it after it imports its file.";

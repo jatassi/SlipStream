@@ -197,7 +197,7 @@ func peopleOf(ps []person, cast bool) []works.Person {
 }
 
 func episodeFields(order tvdb.Order, e db.SeriesEpisode) ([]works.FieldValue, error) {
-	fields := append(texts(kv{"overview", e.Overview}, kv{"imdb_id", e.ImdbID}),
+	fields := append(texts(kv{"overview", e.Overview}),
 		works.TextField("code", code(order, e.SeasonNumber, e.EpisodeNumber)),
 		works.NumberField("season", float64(e.SeasonNumber)),
 		works.NumberField("episode", float64(e.EpisodeNumber)),

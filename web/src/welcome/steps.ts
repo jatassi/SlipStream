@@ -4,6 +4,7 @@ import { GetAppStep, SignInStep } from "../media-servers/access/watch-step";
 import { PinStep } from "../routes/-links/signup-pin";
 import { InviteStep } from "../routes/-links/signup-invite";
 import { NameStep } from "../routes/-links/signup-steps";
+import { EmailStep } from "./email-step";
 import { WhatsHereStep } from "./library-steps";
 import { MapStep } from "./map";
 import { RequestStep, RequestedStep } from "./request-steps";
@@ -16,6 +17,7 @@ export type StepId =
   | "name"
   | "pin"
   | "passkey"
+  | "email"
   | "sign-in"
   | "get-app"
   | "whats-here"
@@ -39,6 +41,8 @@ export type WelcomeFacts = {
   readonly requests: boolean;
   /** The library's first page isn't empty. */
   readonly library: boolean;
+  /** Mail is set up, so the email row shows. */
+  readonly mail: boolean;
 };
 
 export type WelcomeStepProps = {
@@ -102,7 +106,14 @@ export const welcomeSteps: readonly WelcomeRow[] = [
     shows: (facts) => facts.passkeys && facts.platformAuthenticator,
     Step: PasskeyStep,
   },
-  // S42 (Portal inbox and Member notifications) inserts its "email" row here, chapter "account"
+  {
+    id: "email",
+    chapter: "account",
+    page: "welcome",
+    title: "choose your emails",
+    shows: (facts) => facts.mail,
+    Step: EmailStep,
+  },
   {
     id: "sign-in",
     chapter: "server",

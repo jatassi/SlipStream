@@ -1,9 +1,0 @@
-{{define "subject"}}{{.Title}} is ready to watch{{end}}
-{{define "body"}}{{.Title}} is ready to watch.
-{{if .OpenURL}}
-{{button (print "Open in " .App) .OpenURL}}
-{{end}}{{if .RequestURL}}
-See your Request: {{.RequestURL}}
-{{end}}{{end}}
-{{define "footer"}}
-SlipStream sends this when something you requested or follow is ready to watch. You can turn it off in Your Account.{{end}}

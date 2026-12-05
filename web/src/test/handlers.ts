@@ -14,6 +14,8 @@ import { getListHistoryMockHandler } from "../api/gen/query/history/history.msw"
 import { getGetHomeMockHandler } from "../api/gen/query/home/home.msw";
 import { getGetSessionMockHandler } from "../api/gen/query/identity/identity.msw";
 import {
+  getListMyConnectionsMockHandler,
+  getListMyNotificationProvidersMockHandler,
   getListNotificationConnectionsMockHandler,
   getListNotificationsMockHandler,
 } from "../api/gen/query/notifications/notifications.msw";
@@ -144,6 +146,28 @@ const quietBell = [
   getListNotificationConnectionsMockHandler({ connections: [] }),
 ];
 
+// Your Account's Notifications with mail not set up and no connections, so no faker provider id needs a provider.
+const nothingOfMine = [
+  getListMyConnectionsMockHandler({
+    mailSetUp: false,
+    switches: [],
+    email: {
+      events: [],
+      status: {
+        shown: "ok",
+        reason: "",
+        since: null,
+        until: null,
+        lastSent: null,
+        givenUp: 0,
+        waiting: 0,
+      },
+    },
+    connections: [],
+  }),
+  getListMyNotificationProvidersMockHandler({ providers: [] }),
+];
+
 // The fixed quality table, which every key a fixture names is in.
 const theQualities = getListQualitiesMockHandler(qualityList);
 // A Work no file of which wants a subtitle, and no Subtitle Provider.
@@ -159,7 +183,7 @@ const nothingRemote = http.get("*/api/v1/remote-access", () => HttpResponse.json
 const quietHome = [
   getGetHomeMockHandler({
     jobs: { rows: [], moving: 0 },
-    needsYou: { rows: [], moves: [], failed: 0, waiting: 0 },
+    needsYou: { rows: [], moves: [], failed: 0, waiting: 0, trash: null },
     recent: { rows: [], today: { imported: 0, upgraded: 0 } },
     relay: null,
   }),
@@ -178,12 +202,15 @@ const noMemberAccess = http.get("*/api/v1/account/media-servers", () =>
   HttpResponse.json({ rows: [], plexPassLine: false, mailSetUp: true }),
 );
 
+// Nothing in the library came from TRaSH Guides, so no format or Target carries its mark.
+const nothingFromTrash = http.get("*/api/v1/trash-guides/tracking", () =>
+  HttpResponse.json({ tracking: [] }),
+);
+
 // A portal with Requests open, no requestable type, no Requests of the caller's and nothing ready to watch.
 const quietPortal = [
   getGetMyRequestsStatusMockHandler({
     autoApprove: false,
-    emailWhenReady: false,
-    mailSetUp: true,
     open: true,
     types: [],
     zone: "UTC",
@@ -220,12 +247,14 @@ export const baseHandlers: RequestHandler[] = [
   ...noRenames,
   ...quietHealth,
   ...quietBell,
+  ...nothingOfMine,
   quietHistory,
   noHandover,
   ...noMoves,
   theQualities,
   ...noSubtitles,
   noMemberAccess,
+  nothingFromTrash,
   ...quietPortal,
   ...tagMocks,
 ];

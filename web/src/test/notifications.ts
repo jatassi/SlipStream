@@ -8,6 +8,7 @@ import type {
   NotificationsProvider,
   NotificationsStatus,
   SettingDurationField,
+  SettingSwitchField,
 } from "../api/gen/model";
 import { housekeeping, succeededRun } from "./tasks";
 
@@ -196,7 +197,7 @@ const duration = (
   isDefault: true,
 });
 
-export const notificationSettings = (): SettingDurationField[] => [
+export const notificationSettings = (): (SettingDurationField | SettingSwitchField)[] => [
   duration("notifications.healthWait", "Wait before sending a new Health item", 5 * minute, [
     0,
     hour,
@@ -206,6 +207,18 @@ export const notificationSettings = (): SettingDurationField[] => [
     minute,
     day,
   ]),
+  {
+    kind: "switch",
+    key: "notifications.memberLocal",
+    label: "Let Member connections send to your local network",
+    value: false,
+    running: false,
+    default: false,
+    source: "default",
+    applies: "live",
+    pendingRestart: false,
+    isDefault: true,
+  },
 ];
 
 /** Keep history for, as Housekeeping's Tuning. */

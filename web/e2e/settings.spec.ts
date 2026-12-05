@@ -5,7 +5,7 @@ import { isPhone, navigate } from "./shell.ts";
 const groups = [
   ["Library", ["Content Types", "Library roots", "Library scan", "Importing", "Naming"]],
   ["Metadata and subtitles", ["Metadata", "Subtitles"]],
-  ["Targets and Profiles", ["Targets", "Profiles", "Custom Formats", "Editions"]],
+  ["Targets and Profiles", ["Targets", "Profiles", "Custom Formats", "Editions", "TRaSH Guides"]],
   ["Search and download", ["Indexers", "Automatic search", "Trackers", "Download Clients"]],
   ["Access", ["Address", "Remote access", "Sign-in", "Requests", "API key"]],
   ["System", ["Nodes", "Backups", "Email", "Media Servers", "Notifications", "Updates"]],

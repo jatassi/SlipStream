@@ -157,23 +157,32 @@ type Libraries struct {
 }
 
 type ChangeView struct {
-	ID        string     `json:"id" format:"uuid"`
-	Kind      string     `json:"kind" enum:"added,replaced,removed,moved,sidecar_added,sidecar_replaced,sidecar_removed,library"`
-	Path      string     `json:"path" doc:"The file's path in its root; empty for a whole library"`
-	FromPath  string     `json:"fromPath,omitempty" doc:"Where a moved or renamed file was"`
-	State     string     `json:"state" enum:"prepared,due,sending,sent"`
-	Step      string     `json:"step" enum:"none,snapshotted,scanned,source_scanned,confirmed,idle,reported,settled,old_removed,new_added,new_found,restored"`
-	Result    string     `json:"result,omitempty" enum:"accepted,covered,converted" doc:"Set once sent"`
-	Lost      []string   `json:"lost" nullable:"false" doc:"What a move or rename couldn't carry to the new item" enum:"watch_state,play_count,last_played,rating,collections"`
-	CreatedAt time.Time  `json:"createdAt"`
-	SentAt    *time.Time `json:"sentAt,omitempty"`
-	Attempts  int        `json:"attempts" minimum:"0"`
-	Words     string     `json:"words" doc:"The change as a person reads it, with its result or its last failure"`
+	ID        string         `json:"id" format:"uuid"`
+	Kind      string         `json:"kind" enum:"added,replaced,removed,moved,sidecar_added,sidecar_replaced,sidecar_removed,library"`
+	Path      string         `json:"path" doc:"The file's path in its root; empty for a whole library"`
+	FromPath  string         `json:"fromPath,omitempty" doc:"Where a moved or renamed file was"`
+	State     string         `json:"state" enum:"prepared,due,sending,sent"`
+	Step      string         `json:"step" enum:"none,snapshotted,scanned,source_scanned,confirmed,idle,reported,settled,old_removed,new_added,new_found,restored"`
+	Result    string         `json:"result,omitempty" enum:"accepted,covered,converted" doc:"Set once sent"`
+	Lost      []string       `json:"lost" nullable:"false" doc:"What a move or rename couldn't carry to the new item" enum:"watch_state,play_count,last_played,rating,collections"`
+	CreatedAt time.Time      `json:"createdAt"`
+	SentAt    *time.Time     `json:"sentAt,omitempty"`
+	Attempts  int            `json:"attempts" minimum:"0"`
+	Words     string         `json:"words" doc:"The change as a person reads it, with its result or its last failure"`
+	Problem   *ChangeProblem `json:"problem,omitempty" doc:"Why the last attempt failed; absent once a step succeeds"`
+}
+
+// ChangeProblem is how the server failed a change's last attempt.
+type ChangeProblem struct {
+	Reason string `json:"reason" enum:"unreachable,refused,other_server,unsupported,failed"`
+	Detail string `json:"detail,omitempty" doc:"The server's own message or the transport error"`
 }
 
 type Changes struct {
 	Changes []ChangeView `json:"changes" nullable:"false" doc:"Newest first"`
 	Next    string       `json:"next,omitempty" doc:"The cursor of the next page; absent on the last"`
+	Waiting int          `json:"waiting" minimum:"0" doc:"The server's unsent changes that aren't failing, across every page"`
+	Failing int          `json:"failing" minimum:"0" doc:"The server's unsent changes whose last attempt failed, across every page"`
 }
 
 type SessionView struct {
@@ -494,4 +503,9 @@ func (m *MediaServers) myRow(w accessWorld, a db.MediaserversMemberAccess, srv d
 		row.HowToWatch = &h
 	}
 	return row
+}
+
+// KindsIn is the kinds of the linked Media Servers in r, each once.
+func KindsIn(ctx context.Context, r storage.Reader[storage.Library]) ([]link.KindName, error) {
+	return db.New(r).ListServerKinds(ctx)
 }

@@ -128,6 +128,12 @@ func (w *Works) Types(ctx context.Context) ([]ContentType, error) {
 	return out, nil
 }
 
+// PublishContentTypesChanged tells open pages that t's add defaults moved
+// in a Write that already committed.
+func (w *Works) PublishContentTypesChanged(ctx context.Context, t TypeID) {
+	w.cfg.TypesChanged.Publish(ctx, ContentTypesChanged{ContentType: string(t)})
+}
+
 // Describe is t's description, false when no registered type has id t.
 func (w *Works) Describe(t TypeID) (Description, bool) {
 	reg, ok := w.types[t]

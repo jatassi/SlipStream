@@ -18,6 +18,7 @@ import (
 	"github.com/jatassi/slipstream/internal/notifications"
 	cv1 "github.com/jatassi/slipstream/internal/pb/slipstream/converting/v1"
 	"github.com/jatassi/slipstream/internal/reachability"
+	"github.com/jatassi/slipstream/internal/reconciling"
 	"github.com/jatassi/slipstream/internal/role"
 	"github.com/jatassi/slipstream/internal/roots"
 	"github.com/jatassi/slipstream/internal/storage"
@@ -33,6 +34,8 @@ import (
 func healthCategories(h *half) []health.Category {
 	remoteAccess := reachability.HealthAbout
 	remoteAccess.Events = append(slices.Clip(remoteAccess.Events), certificates.ChangedEvent)
+	backupsAbout := backups.HealthAbout
+	backupsAbout.Events = append(slices.Clip(backupsAbout.Events), reconciling.ChangedEvent)
 	return []health.Category{
 		{About: imports.HealthAbout, Source: h.imports.HealthSource()},
 		{About: nodes.HealthAbout, Source: h.nodes.HealthSource()},
@@ -43,7 +46,7 @@ func healthCategories(h *half) []health.Category {
 		{About: indexers.HealthAbout, Source: health.Join(h.indexers.HealthSource(), h.tasks.HealthSource(health.IndexersID))},
 		{About: subtitles.HealthAbout, Source: health.Join(h.subtitles.HealthSource(), h.tasks.HealthSource(health.SubtitlesID))},
 		{About: tasks.HealthAbout, Source: h.tasks.HealthSource(health.ScheduledTasksID)},
-		{About: backups.HealthAbout, Source: h.backups.HealthSource()},
+		{About: backupsAbout, Source: health.Join(h.backups.HealthSource(), h.reconciling.HealthSource())},
 		{About: updates.HealthAbout, Source: h.updates.HealthSource()},
 		{About: notifications.HealthAbout, Source: h.notifications.HealthSource()},
 	}

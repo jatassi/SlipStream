@@ -13,6 +13,7 @@ export const settingKeys = {
   healthWait: "notifications.healthWait",
   giveUpAfter: "notifications.giveUpAfter",
   warnAfter: "notifications.warnAfter",
+  memberLocal: "notifications.memberLocal",
 } as const;
 
 export function settingOf(settings: readonly Field[], key: string): Field {
@@ -56,7 +57,9 @@ export function NotificationSettingsPanel() {
         <NotificationSettings keys={[settingKeys.healthWait]} />
       </Tray>
       <Tray title="Delivery">
-        <NotificationSettings keys={[settingKeys.giveUpAfter, settingKeys.warnAfter]} />
+        <NotificationSettings
+          keys={[settingKeys.giveUpAfter, settingKeys.warnAfter, settingKeys.memberLocal]}
+        />
       </Tray>
     </>
   );

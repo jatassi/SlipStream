@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+import { Chip } from "../ui/chip";
 import { Details } from "../ui/details";
 import { Icon } from "../ui/icon";
 import { SearchField } from "../ui/search-field";
@@ -57,19 +58,24 @@ function Totals({
 
 function FormatRow({
   name,
+  app,
   score,
   onScore,
 }: {
   name: string;
+  app: string | undefined;
   score: string;
   onScore: (score: string) => void;
 }) {
   return (
     <li className="grid grid-cols-[minmax(0,1fr)_8rem] items-start gap-x-3 px-4 py-3">
-      <span className="min-w-0 pt-7 font-title break-words text-text">{name}</span>
+      <span className="flex min-w-0 flex-wrap items-center gap-2 pt-7 font-title break-words text-text">
+        {name}
+        {app !== undefined && <Chip>{app}</Chip>}
+      </span>
       <DraftField
         label="Score"
-        name={`${name} score`}
+        name={app === undefined ? `${name} score` : `${name} (${app}) score`}
         value={score}
         error={scoreProblem(score)}
         onChange={onScore}
@@ -108,10 +114,11 @@ function FormatScores({
           aria-label="Custom Format scores"
           className="divide-y divide-line rounded-card bg-lift-content"
         >
-          {shown.map(({ id, name, score }) => (
+          {shown.map(({ id, name, app, score }) => (
             <FormatRow
               key={id}
               name={name}
+              app={app}
               score={score}
               onScore={(next) => {
                 onScores(withScore(scores, id, next));

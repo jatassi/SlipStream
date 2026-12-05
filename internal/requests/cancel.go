@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 
-	"github.com/jatassi/slipstream/internal/history/entry"
 	"github.com/jatassi/slipstream/internal/identity"
 	"github.com/jatassi/slipstream/internal/requests/internal/db"
 	"github.com/jatassi/slipstream/internal/storage"
@@ -23,15 +22,15 @@ func (s *Requests) Cancel(ctx context.Context, by identity.Account, id ID) error
 		case row.Decision != Pending:
 			return &NotPendingError{Decision: row.Decision}
 		}
-		actor := entry.Actor{Name: by.Profile().DisplayName}
+		a := member(by)
 		next, err := db.New(tx).EarliestWatcher(ctx, id)
 		switch {
 		case errors.Is(err, storage.ErrNoRows):
-			return s.deleteIn(ctx, tx, row, actor)
+			return s.deleteIn(ctx, tx, row, a)
 		case err != nil:
 			return err
 		}
-		return s.passIn(ctx, tx, row, next, actor)
+		return s.passIn(ctx, tx, row, next, a)
 	})
 	if err != nil {
 		return err

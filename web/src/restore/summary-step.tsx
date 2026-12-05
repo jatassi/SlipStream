@@ -5,7 +5,13 @@ import { type Clock, useClock } from "../ui/clock";
 import { Term } from "../ui/term";
 import type { RestoreFlow, RestoreStep } from "./flow";
 import { NewMachine } from "./new-machine";
-import { inPlaceLost, pinSentence, summarySentence } from "./words";
+import {
+  addressSentence,
+  copiesSentence,
+  inPlaceLost,
+  pinSentence,
+  summarySentence,
+} from "./words";
 import { SignalLine } from "../ui/signal-line";
 
 function useRemoved() {
@@ -64,6 +70,10 @@ export function SummaryStep({
         <>
           <NewMachine summary={summary} off={off} setOff={setOff} {...ticks} />
           <p>{pinSentence(summary, clock)}</p>
+          {summary.address !== "" && (
+            <SignalLine tone="warn">{addressSentence(summary.address)}</SignalLine>
+          )}
+          {summary.copiesOn.length > 0 && <p>{copiesSentence(summary, clock)}</p>}
         </>
       ) : (
         <InPlaceWords takenAt={summary.takenAt} clock={clock} />

@@ -74,7 +74,7 @@ func TestRequestSettingsPatches(t *testing.T) {
 		limitOne, limitMany := "requests.limit."+one, "requests.limit."+many
 		defaults := map[string]string{
 			"requests.open": `true`, "requests.delayedAfter": jsonInt(3 * day), "requests.longestGap": jsonInt(day),
-			"requests.searches": `60`, limitOne: `{"count":5}`, limitMany: `{"count":5}`,
+			"requests.searches": `60`, "requests.readyWait": jsonInt(15 * 60), limitOne: `{"count":5}`, limitMany: `{"count":5}`,
 		}
 		if got := settingsOf(t, w.Call(t, ada, http.MethodGet, "/api/v1/requests/settings", nil)); len(got) != len(defaults) {
 			t.Fatalf("the settings are %v, want one each of %v", got, defaults)

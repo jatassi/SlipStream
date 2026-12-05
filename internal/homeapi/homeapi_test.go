@@ -124,6 +124,8 @@ type world struct {
 	requested map[works.ItemID]bool
 	// relay is the Relay Node offline past the grace, nil while none is.
 	relay *home.RelayOutage
+	// trash counts the changes from TRaSH Guides waiting.
+	trash int
 }
 
 func newWorld(t *testing.T) *world {
@@ -193,6 +195,7 @@ func newWorld(t *testing.T) *world {
 	found := imports.New(imports.Config{Library: lib, Works: w.works, Files: shelf, Transfers: transfers.New(transfers.ControllerConfig{Library: lib})})
 	h := home.New(home.Config{
 		Library: lib, Moves: noMoves{}, Grabs: g, Imports: found, Works: w.works, Files: shelf, Clients: clients, Changed: heard[home.SettingsChanged]{&w.saved},
+		TRaSH: func(context.Context, storage.Reader[storage.Library]) (int, error) { return w.trash, nil },
 		Relay: func() (home.RelayOutage, bool) {
 			if w.relay == nil {
 				return home.RelayOutage{}, false
@@ -401,6 +404,10 @@ type reply struct {
 		} `json:"rows"`
 		Failed  int `json:"failed"`
 		Waiting int `json:"waiting"`
+		Trash   *struct {
+			Waiting int    `json:"waiting"`
+			Words   string `json:"words"`
+		} `json:"trash"`
 	} `json:"needsYou"`
 	Recent struct {
 		Rows []struct {
@@ -771,4 +778,18 @@ type noMoves struct{}
 
 func (noMoves) NeedsYou(context.Context, storage.Reader[storage.Library], int) ([]moves.Need, error) {
 	return nil, nil
+}
+
+// TestChangesFromTRaSHGuidesNeedYouWhileTheyWait: Needs you has one row
+// for the changes from TRaSH Guides while any wait, and none after.
+func TestChangesFromTRaSHGuidesNeedYouWhileTheyWait(t *testing.T) {
+	w := newWorld(t)
+	if got := w.home(t, time.Now()).NeedsYou.Trash; got != nil {
+		t.Fatalf("with nothing waiting Needs you has %+v", got)
+	}
+	w.trash = 3
+	got := w.home(t, time.Now()).NeedsYou.Trash
+	if got == nil || got.Waiting != 3 || got.Words != "3 changes from TRaSH Guides need your review." {
+		t.Fatalf("with 3 changes waiting Needs you has %+v", got)
+	}
 }

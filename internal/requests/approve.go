@@ -157,15 +157,15 @@ func (s *Requests) approveIn(ctx context.Context, tx *storage.Tx[storage.Library
 	if err := s.decideIn(ctx, tx, id, decided{Approval: a.Kind, By: a.Actor.account, Work: ap.Work.ID, Reason: a.Reason}); err != nil {
 		return library.Approved{}, err
 	}
-	f, err := factsIn(ctx, tx, id)
-	if err != nil {
-		return library.Approved{}, err
-	}
 	row := requestApproved
 	if a.Kind == ByAuto {
 		row = autoApproved
 	}
-	return ap, row.Record(ctx, tx, s.cfg.History, f.removing(a.Removed).by(a.Actor))
+	n, err := s.noticeIn(ctx, tx, row, id, a.Actor, window{})
+	if err != nil {
+		return library.Approved{}, err
+	}
+	return ap, n.removing(a.Removed.all()).recordIn(ctx, tx, s.cfg.History)
 }
 
 // dropPicksIn deletes the picks an Admin's trim removed.
@@ -216,10 +216,12 @@ type actor struct {
 	lib     library.Actor
 	entry   entry.Actor
 	account *identity.AccountID
+	// admin: an Admin or the API key acted.
+	admin bool
 }
 
 func byAdmin(by identity.Admin) actor {
-	a := actor{lib: library.ByAdmin(by), entry: entry.Actor{APIKey: true}}
+	a := actor{lib: library.ByAdmin(by), entry: entry.Actor{APIKey: true}, admin: true}
 	if acc, ok := by.Account(); ok {
 		a.entry = entry.Actor{Name: acc.Profile().DisplayName}
 	}
@@ -231,3 +233,12 @@ func byAdmin(by identity.Admin) actor {
 func automatic(member string) actor {
 	return actor{lib: library.Automatic(member), entry: entry.Actor{For: member}}
 }
+
+// member is a Member's own action on their Request.
+func member(by identity.Account) actor {
+	id := by.Profile().ID
+	return actor{entry: entry.Actor{Name: by.Profile().DisplayName}, account: &id}
+}
+
+// byLoop is what the loop passes on and deletes on its own.
+var byLoop = actor{entry: bySlipStream}

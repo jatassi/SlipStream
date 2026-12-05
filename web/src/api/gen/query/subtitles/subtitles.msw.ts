@@ -349,6 +349,9 @@ export const getGetSubtitleNodeSettingsResponseSettingSwitchFieldMock = (
     ...(faker.datatype.boolean()
       ? { defaultFrom: faker.string.alpha({ length: { min: 10, max: 20 } }) }
       : {}),
+    ...(faker.datatype.boolean()
+      ? { description: faker.string.alpha({ length: { min: 10, max: 20 } }) }
+      : {}),
     isDefault: faker.datatype.boolean(),
     key: faker.string.alpha({ length: { min: 10, max: 20 } }),
     kind: faker.helpers.arrayElement(["switch"] as const),
@@ -987,6 +990,9 @@ export const getUpdateSubtitleNodeSettingsResponseSettingSwitchFieldMock = (
     default: faker.datatype.boolean(),
     ...(faker.datatype.boolean()
       ? { defaultFrom: faker.string.alpha({ length: { min: 10, max: 20 } }) }
+      : {}),
+    ...(faker.datatype.boolean()
+      ? { description: faker.string.alpha({ length: { min: 10, max: 20 } }) }
       : {}),
     isDefault: faker.datatype.boolean(),
     key: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -1940,6 +1946,9 @@ export const getGetSubtitleSettingsResponseSettingSwitchFieldMock = (
     ...(faker.datatype.boolean()
       ? { defaultFrom: faker.string.alpha({ length: { min: 10, max: 20 } }) }
       : {}),
+    ...(faker.datatype.boolean()
+      ? { description: faker.string.alpha({ length: { min: 10, max: 20 } }) }
+      : {}),
     isDefault: faker.datatype.boolean(),
     key: faker.string.alpha({ length: { min: 10, max: 20 } }),
     kind: faker.helpers.arrayElement(["switch"] as const),
@@ -2348,6 +2357,7 @@ export const getGetSubtitleSettingsResponseMock = (
   overrideResponse: Partial<Extract<SubtitlesSubtitleSettings, object>> = {},
 ): SubtitlesSubtitleSettings => ({
   lead: {
+    days: faker.number.int({ min: 0 }),
     interval: faker.number.int(),
     kind: faker.helpers.arrayElement(["no_languages", "uncovered", "off", "ready"] as const),
     missing: faker.number.int({ min: 0 }),
@@ -2608,6 +2618,9 @@ export const getUpdateSubtitleSettingsResponseSettingSwitchFieldMock = (
     default: faker.datatype.boolean(),
     ...(faker.datatype.boolean()
       ? { defaultFrom: faker.string.alpha({ length: { min: 10, max: 20 } }) }
+      : {}),
+    ...(faker.datatype.boolean()
+      ? { description: faker.string.alpha({ length: { min: 10, max: 20 } }) }
       : {}),
     isDefault: faker.datatype.boolean(),
     key: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -3017,6 +3030,7 @@ export const getUpdateSubtitleSettingsResponseMock = (
   overrideResponse: Partial<Extract<SubtitlesSubtitleSettings, object>> = {},
 ): SubtitlesSubtitleSettings => ({
   lead: {
+    days: faker.number.int({ min: 0 }),
     interval: faker.number.int(),
     kind: faker.helpers.arrayElement(["no_languages", "uncovered", "off", "ready"] as const),
     missing: faker.number.int({ min: 0 }),

@@ -20,12 +20,14 @@ SELECT * FROM mediaservers_change WHERE id IN (sqlc.slice(ids)) ORDER BY created
 SELECT * FROM mediaservers_change WHERE state = 'sending' ORDER BY server_id, created_at, id;
 
 -- CoverLibrary marks sent every due refresh in roots, the roots of one
--- library, that existed before a whole library refresh of it was sent.
--- name: CoverLibrary :exec
+-- library, that existed before a whole library refresh of it was sent,
+-- and returns them.
+-- name: CoverLibrary :many
 UPDATE mediaservers_change
 SET state = 'sent', sent_at = sqlc.arg(at), result = 'covered', problem = NULL
 WHERE server_id = sqlc.arg(server_id) AND state = 'due' AND from_path IS NULL AND kind <> 'library'
-    AND created_at <= sqlc.arg(before) AND root_id IN (sqlc.slice(roots));
+    AND created_at <= sqlc.arg(before) AND root_id IN (sqlc.slice(roots))
+RETURNING kind, root_id, path;
 
 -- name: SetSendsOK :exec
 UPDATE mediaservers_server SET sends = 'ok', sends_since = NULL, last_send_at = sqlc.arg(at)

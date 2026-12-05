@@ -54,8 +54,8 @@ const (
 // doesn't fit.
 //
 // In everyFile mode a file that doesn't fit takes "" and is blocked
-// TooLong, and with renaming off the moving files among those ending on
-// one path are blocked Clash with their own Work. A blocked file meets no
+// TooLong, and the moving files among those ending on one path are
+// blocked Clash with their own Work. A blocked file meets no
 // other: a file taking its path joins its group, which waits for it.
 func names(w world, fills map[CellKey]Fill) (out map[ID]name, blocked map[ID]Blocked, err error) {
 	if out, err = labels(w, fills); err != nil {
@@ -83,10 +83,9 @@ func names(w world, fills map[CellKey]Fill) (out map[ID]name, blocked map[ID]Blo
 }
 
 // clashes finds the live files of w that end on one path without case,
-// at least one of them moving there. In everyFile mode with renaming off
-// they are kept names that meet, and the moving ones are blocked Clash
-// with their own Work. Anywhere else it is a *refusal of a
-// fresh file that moves there, else ErrNameClash.
+// at least one of them moving there. In everyFile mode the moving ones
+// are blocked Clash with their own Work. Anywhere else it is a *refusal
+// of a fresh file that moves there, else ErrNameClash.
 func clashes(w world, nm map[ID]name, blocked map[ID]Blocked) error {
 	at := map[place][]File{}
 	for _, f := range w.files {
@@ -100,7 +99,7 @@ func clashes(w world, nm map[ID]name, blocked map[ID]Blocked) error {
 		if len(met) < 2 || len(moving) == 0 {
 			continue
 		}
-		if w.mode != everyFile || w.scheme.Renames() {
+		if w.mode != everyFile {
 			if i := slices.IndexFunc(moving, func(g File) bool { return w.fresh[g.ID] }); i >= 0 {
 				return &refusal{file: moving[i].ID, err: &NameTakenError{Path: nm[moving[i].ID].Path}}
 			}
@@ -199,11 +198,11 @@ func (w world) unlabeled(f File) string { return f.Quality.Info().Name }
 
 // renamed reports whether f takes a path from the templates as nm, by
 // w.mode: in changedOnly mode a fresh file does, and so does one whose
-// label, N or cut's name changes.
+// label, N, cut's name or {Custom Formats} changes.
 func renamed(w world, f File, nm name) bool {
 	switch w.mode {
 	case changedOnly:
-		return w.fresh[f.ID] || nm.Label != f.Label || nm.Extra != f.Extra || w.retagged[f.Cut]
+		return w.fresh[f.ID] || nm.Label != f.Label || nm.Extra != f.Extra || w.retagged[f.Cut] || w.reprinted[f.ID]
 	case keepEvery:
 		return false
 	case everyFile:
@@ -281,7 +280,7 @@ func pathOf(w world, f File, nm name) (string, error) {
 		return "", err
 	}
 	facts := naming.FileFacts{
-		Target: nm.Label, Facts: w.scoring.facts(f), Media: f.Media, Release: f.ReleaseName, Source: f.SourceName, Keep: w.kept(f),
+		Target: nm.Label, Facts: w.scoring.facts(f), Media: f.Media, Formats: w.printed(f), Release: f.ReleaseName, Source: f.SourceName, Keep: w.kept(f),
 	}
 	if nm.Extra > 0 {
 		facts.Target += fmt.Sprintf(" (extra %d)", nm.Extra)

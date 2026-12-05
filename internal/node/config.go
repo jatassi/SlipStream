@@ -40,6 +40,7 @@ import (
 	"github.com/jatassi/slipstream/internal/nodes"
 	"github.com/jatassi/slipstream/internal/notifications"
 	"github.com/jatassi/slipstream/internal/notifications/providers"
+	"github.com/jatassi/slipstream/internal/notifying"
 	"github.com/jatassi/slipstream/internal/pairing"
 	"github.com/jatassi/slipstream/internal/providers/gestdown"
 	"github.com/jatassi/slipstream/internal/providers/omdb"
@@ -60,6 +61,7 @@ import (
 	"github.com/jatassi/slipstream/internal/subtitling"
 	"github.com/jatassi/slipstream/internal/torrent/engine"
 	"github.com/jatassi/slipstream/internal/transfers"
+	"github.com/jatassi/slipstream/internal/trash"
 	"github.com/jatassi/slipstream/internal/updates"
 	"github.com/jatassi/slipstream/internal/works"
 )
@@ -98,9 +100,11 @@ type EndpointsBlock struct {
 	Network      netfacts.Endpoints     `yaml:"network"`
 	Indexers     indexers.Endpoints     `yaml:"indexers"`
 	Notify       providers.Endpoints    `yaml:"notify"`
+	Notifying    notifying.Endpoints    `yaml:"notifying"`
 	Searching    searching.Endpoints    `yaml:"searching"`
 	Updates      updates.Endpoints      `yaml:"updates"`
 	Certificates certificates.Endpoints `yaml:"certificates"`
+	Trash        trash.Endpoints        `yaml:"trash"`
 	ContentTypes ContentTypeEndpoints   `yaml:"content_types"`
 }
 
@@ -214,6 +218,7 @@ type TimingsBlock struct {
 	Relaying      relaying.Timings       `yaml:"relaying"`
 	Requests      requests.Timings       `yaml:"requests"`
 	Updates       updates.Timings        `yaml:"updates"`
+	Trash         trash.Timings          `yaml:"trash"`
 }
 
 type Timings struct {
@@ -257,6 +262,7 @@ func Defaults(types contenttype.Set, kind install.Kind) Config {
 			Notify:       providers.DefaultEndpoints(),
 			Updates:      updates.DefaultEndpoints(),
 			Certificates: certificates.DefaultEndpoints(),
+			Trash:        trash.DefaultEndpoints(),
 			ContentTypes: contentTypeEndpoints(types),
 		},
 		Link: link.Settings{
@@ -319,6 +325,7 @@ func Defaults(types contenttype.Set, kind install.Kind) Config {
 			Relaying:      relaying.DefaultTimings(),
 			Requests:      requests.DefaultTimings(),
 			Updates:       updates.DefaultTimings(),
+			Trash:         trash.DefaultTimings(),
 		},
 	}
 }

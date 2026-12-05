@@ -122,6 +122,12 @@ test("removing every Target leaves a Profile that wants nothing", async () => {
     .toBeVisible();
 });
 
+test("A new Profile says Name once, as the heading of the field it names", async () => {
+  renderApp({ path: "/settings/profiles/new", handlers: handlers() });
+  await expect.element(page.getByRole("textbox", { name: "Name" })).toBeVisible();
+  expect(page.getByText("Name", { exact: true }).elements()).toHaveLength(1);
+});
+
 test("a new Profile with chosen cuts creates with them in list order", async () => {
   const { sent, handler } = creating();
   const { router } = renderApp({

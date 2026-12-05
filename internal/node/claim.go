@@ -49,6 +49,7 @@ import (
 	"github.com/jatassi/slipstream/internal/tasks"
 	"github.com/jatassi/slipstream/internal/trackers"
 	"github.com/jatassi/slipstream/internal/transfers"
+	"github.com/jatassi/slipstream/internal/trash"
 	"github.com/jatassi/slipstream/internal/updates"
 	"github.com/jatassi/slipstream/internal/works"
 )
@@ -80,6 +81,8 @@ type libraryFiles struct {
 	// zone is where identity's emails write their times: n.zone, or nil
 	// offline, where none is sent.
 	zone func() *time.Location
+	// saved runs after the mail settings are saved, nil offline.
+	saved func(context.Context)
 }
 
 // openLibraryFiles is where a running Node and `slipstream admin reset`
@@ -97,7 +100,7 @@ func openLibraryFiles(ctx context.Context, f libraryFiles) (*libraryDB, error) {
 		return nil, errors.Join(err, db.Close())
 	}
 	sealer := keys.Sealer()
-	smtp := mail.New(mail.Config{Library: db, Sealer: sealer, Timings: f.timings.Mail})
+	smtp := mail.New(mail.Config{Library: db, Sealer: sealer, Timings: f.timings.Mail, Saved: f.saved})
 	lib := &libraryDB{db: db, keys: keys, sealer: sealer, minter: artwork.NewMinter(keys.ArtworkToken()), mail: smtp, outbox: mail.NewOutbox(smtp, f.log.With("subsystem", "mail"))}
 	lib.ids, err = identity.New(ctx, identity.Config{Library: db, Pepper: keys.PINPepper(), Sealer: sealer, Hub: f.hub, Mail: smtp, Outbox: lib.outbox, Zone: f.zone, Posters: lib.minter})
 	if err != nil {
@@ -159,6 +162,15 @@ func (n *Node) openLibraryWith(ctx context.Context, hook storage.PreMigrationHoo
 		log:     n.rootLog,
 		test:    n.env.Test,
 		zone:    n.zone,
+		saved: func(ctx context.Context) {
+			notes, ok := surfaceNode{n}.Notifications()
+			if !ok {
+				return
+			}
+			if err := notes.Freshened(ctx); err != nil {
+				n.log.Error("resume the Emails paused for the mail server", "err", err.Error())
+			}
+		},
 	})
 	if err != nil {
 		return nil, err
@@ -370,6 +382,14 @@ func (s surfaceNode) Naming() (*naming.Naming, bool) {
 		return nil, false
 	}
 	return h.naming, true
+}
+
+func (s surfaceNode) Trash() (*trash.Trash, bool) {
+	h := s.n.half.Load()
+	if h == nil || h.trash == nil {
+		return nil, false
+	}
+	return h.trash, true
 }
 
 func (s surfaceNode) Imports() (*imports.Imports, bool) {

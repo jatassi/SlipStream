@@ -68,7 +68,7 @@ func (k *keeper) write(ctx context.Context, in settled, w db.SubtitlesWrite, b [
 	if err != nil {
 		return err
 	}
-	sw := storing.SidecarWrite{Root: sub.Root.UUID, Video: sub.Path, Identity: identityOf(*in.row, *sub), Tail: w.Tail, Bytes: b, SHA256: sha256Of(w.Sha256), Ledger: sc.Source == FromProvider}
+	sw := storing.SidecarWrite{Root: sub.Root.UUID, Video: sub.Path, Identity: identityOf(*in.row, *sub), Tail: w.Tail, Bytes: b, SHA256: sha256Of(w.Sha256), Ledger: fetched(sc.Source)}
 	if len(w.Replaces) == len(sw.SHA256) {
 		sw.Replaces = new(sha256Of(w.Replaces))
 	}
@@ -272,6 +272,12 @@ func (k *keeper) home(ctx context.Context, in settled, sc Sidecar) error {
 	return k.place(ctx, in, sc, c, mediaservers.SidecarAdded)
 }
 
+// fetched is whether SlipStream fetched a Sidecar's bytes from source, so
+// the Storage Node's ledger records them as its own.
+func fetched(source Source) bool {
+	return source == FromProvider || source == FromSibling
+}
+
 // place writes c home for sc, whose bytes sit at sc.at, then makes the row
 // c's, guarded by sc's bytes. A name taken by other bytes waits. Bytes
 // left at a stray place go by hash. A retime's rewrite is recorded as a
@@ -282,7 +288,7 @@ func (k *keeper) place(ctx context.Context, in settled, sc Sidecar, c Checked, k
 	if err != nil {
 		return err
 	}
-	sw := storing.SidecarWrite{Root: sub.Root.UUID, Video: sub.Path, Identity: identityOf(*in.row, *sub), Tail: sc.TailText, Bytes: c.bytes, SHA256: c.sidecar.SHA256, Ledger: sc.Source == FromProvider}
+	sw := storing.SidecarWrite{Root: sub.Root.UUID, Video: sub.Path, Identity: identityOf(*in.row, *sub), Tail: sc.TailText, Bytes: c.bytes, SHA256: c.sidecar.SHA256, Ledger: fetched(sc.Source)}
 	if sc.Stray == "" {
 		sw.Replaces = &sc.SHA256
 	}

@@ -2,15 +2,15 @@ import { z } from "zod";
 
 import { type ApiError, isProblem, sentenceOf } from "../api/errors";
 import type {
-  NotificationsConnection as Connection,
-  NotificationsDraftBody as Draft,
-  NotificationsEditBody as Edit,
   NotificationsEvent as Event,
   NotificationsField as Field,
+  NotificationsMyDraftBody as Draft,
+  NotificationsMyEditBody as Edit,
   NotificationsProvider as Provider,
 } from "../api/gen/model";
 import type { TestOutcome } from "../settings/test-line";
 import { type SubmitErrors, submitErrors } from "../ui/form-context";
+import type { SavedConnection } from "./connection-scope";
 
 /**
  * The sheet's draft. Each setting is the text its control edits, or a
@@ -64,24 +64,22 @@ function wireOf(field: Field, value: string | boolean): unknown {
   return field.kind === "list" ? lines(value) : value.trim();
 }
 
-const takesNode = (provider: Provider) => provider.fields.some((field) => field.kind === "node");
+export const takesNode = (provider: Provider) =>
+  provider.fields.some((field) => field.kind === "node");
 
 export const recommended = (events: readonly Event[]): string[] =>
   events.filter((event) => event.onByDefault && !event.fixed).map((event) => event.id);
 
-/** A new connection's draft: the recommended events, and a script on the first Node that may run it. */
-export function newValues(
-  provider: Provider,
-  events: readonly Event[],
-  firstNode: string,
-): ConnectionValues {
+/** What only an Admin's connection stores: the Health warnings and posters switches, and a script's Node. */
+export type Extras = Pick<ConnectionValues, "warnings" | "posters" | "node">;
+
+/** A new connection's draft, named for its provider, with the kinds it starts with. */
+export function newValues(provider: Provider, events: string[], extras: Extras): ConnectionValues {
   return {
     on: true,
     name: provider.label,
-    events: recommended(events),
-    warnings: false,
-    posters: true,
-    node: takesNode(provider) ? firstNode : "",
+    events,
+    ...extras,
     settings: Object.fromEntries(
       settingsOf(provider).map((field) => [field.key, controlOf(field, field.default)]),
     ),
@@ -89,14 +87,16 @@ export function newValues(
   };
 }
 
-export function valuesOf(saved: Connection, provider: Provider): ConnectionValues {
+export function valuesOf(
+  saved: SavedConnection,
+  provider: Provider,
+  extras: Extras,
+): ConnectionValues {
   return {
     on: saved.on,
     name: saved.name,
     events: [...saved.events],
-    warnings: saved.warnings,
-    posters: saved.posters,
-    node: saved.node ?? "",
+    ...extras,
     settings: Object.fromEntries(
       settingsOf(provider).map((field) => [
         field.key,
@@ -122,18 +122,15 @@ export function draftOf(values: ConnectionValues, provider: Provider): Draft {
     name: values.name.trim(),
     on: values.on,
     events: values.events,
-    warnings: values.warnings,
-    posters: values.posters,
-    ...(takesNode(provider) && values.node !== "" && { node: values.node }),
     values: Object.fromEntries(settings),
     secrets: Object.fromEntries(typed),
   };
 }
 
-const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+export const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
 /** Only what changed from saved, with typed secrets, and null for a removed one. */
-export function editOf(saved: Connection, values: ConnectionValues, provider: Provider): Edit {
+export function editOf(saved: SavedConnection, values: ConnectionValues, provider: Provider): Edit {
   const name = values.name.trim();
   const settings = settingsOf(provider).flatMap((field): [string, unknown][] => {
     const value = wireOf(field, values.settings[field.key] ?? "");
@@ -151,9 +148,6 @@ export function editOf(saved: Connection, values: ConnectionValues, provider: Pr
     ...(name !== saved.name && { name }),
     ...(values.on !== saved.on && { on: values.on }),
     ...(!same(values.events.toSorted(), saved.events.toSorted()) && { events: values.events }),
-    ...(values.warnings !== saved.warnings && { warnings: values.warnings }),
-    ...(values.posters !== saved.posters && { posters: values.posters }),
-    ...(takesNode(provider) && values.node !== (saved.node ?? "") && { node: values.node }),
     ...(settings.length > 0 && { values: Object.fromEntries(settings) }),
     ...(secrets.length > 0 && { secrets: Object.fromEntries(secrets) }),
   };

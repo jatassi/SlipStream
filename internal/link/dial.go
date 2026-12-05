@@ -421,9 +421,9 @@ func (l *Link) dialSession(ctx context.Context, addrs Addresses, pin func(Key) e
 // race dials every address of the families SetDialing allows, IPv6 at
 // once and IPv4 after fallback_delay unless an IPv6 dial connected first,
 // or at once when every IPv6 dial failed, and runs TLS with cfg on each.
-// IPv6 dials leave from Dialing.Source6 when it is set, and one that
-// can't fails its leg. The first connection through TLS wins and the rest
-// are closed.
+// IPv6 dials leave from Dialing.Source6 when it is set, else from the
+// Node's pick, and one that can't fails its leg. The first connection
+// through TLS wins and the rest are closed.
 func (l *Link) race(ctx context.Context, addrs Addresses, cfg *tls.Config) (*counted, *tls.Conn, error) {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
@@ -434,7 +434,11 @@ func (l *Link) race(ctx context.Context, addrs Addresses, cfg *tls.Config) (*cou
 	if len(v6)+len(v4) == 0 {
 		return nil, nil, errNoFamily
 	}
-	r := &racer{l: l, ctx: ctx, cfg: cfg, source6: d.Source6, results: make(chan dialed, len(v6)+len(v4)), connected6: make(chan struct{}, len(v6))}
+	source6 := d.Source6
+	if !source6.IsValid() && d.Pick != nil {
+		source6 = d.Pick()
+	}
+	r := &racer{l: l, ctx: ctx, cfg: cfg, source6: source6, results: make(chan dialed, len(v6)+len(v4)), connected6: make(chan struct{}, len(v6))}
 	r.dial(v6, true)
 	pending, failed6, connected := len(v6), 0, false
 	startV4 := func() {

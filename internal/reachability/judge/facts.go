@@ -49,6 +49,9 @@ type Exposure struct {
 	// Relayed is Through the Relay Node, always on for a named port.
 	Relayed bool
 	Port    *PortSpec // NamedPort only
+	// IPv6Enough is the Admin's "IPv6 is enough": players who reach IPv6
+	// need no IPv4 route.
+	IPv6Enough bool
 }
 
 // PortSpec is a named port: what the relay listens on and where it goes.
@@ -157,6 +160,9 @@ type ServerFacts struct {
 	// AllowedNetworks is Plex's "List of IP addresses and networks that
 	// are allowed without auth".
 	AllowedNetworks []netip.Prefix
+	// IPv6 is the server's own IPv6 setting, and PlexPass the Plex
+	// account's subscription.
+	IPv6, PlexPass netmodel.Tri
 }
 
 const Plex link.KindName = "plex"

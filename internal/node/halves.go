@@ -108,6 +108,7 @@ import (
 	"github.com/jatassi/slipstream/internal/trackers"
 	"github.com/jatassi/slipstream/internal/transfers"
 	"github.com/jatassi/slipstream/internal/transfers/source"
+	"github.com/jatassi/slipstream/internal/trash"
 	"github.com/jatassi/slipstream/internal/updates"
 	"github.com/jatassi/slipstream/internal/works"
 	"golang.org/x/sync/errgroup"
@@ -151,10 +152,12 @@ type half struct {
 	roots    *roots.Roots
 	files    *files.Files
 	naming   *naming.Naming
-	library  *library.Library
-	imports  *imports.Imports
-	grabs    *grabs.Grabs
-	clients  *downloadclients.Clients
+	// trash is what came from TRaSH Guides, on a Controller.
+	trash   *trash.Trash
+	library *library.Library
+	imports *imports.Imports
+	grabs   *grabs.Grabs
+	clients *downloadclients.Clients
 	// reconciling is Reconciling after a restore, on a Controller.
 	reconciling *reconciling.Service
 	// mediaServers is the Media Servers' operations, on a Controller.
@@ -461,13 +464,18 @@ func (n *Node) startController(ctx context.Context) error {
 		Endpoints: n.cfg.Endpoints.Notify,
 		Changed:   notifications.ChangedEvent.Bind(n.hub),
 		Seen:      notifications.SeenEvent.Bind(n.hub),
+		Mine:      notifications.MyChangedEvent.Bind(n.hub),
 		Timings:   n.cfg.Timings.Notifications,
 		Rand:      n.notificationsRand,
 		Zone:      n.zone,
 		Log:       n.rootLog.With("subsystem", "notifications"),
+		OpenIn:    noticeOpenIns(servers),
+		AccountsChanged: func(ctx context.Context) <-chan struct{} {
+			return n.hub.Watch(ctx, identity.AccountsChangedEvent)
+		},
 	})
 	n.history = history.New(history.Config{
-		Library: lib.db, Catalog: cat, Outbox: n.notifications, Changed: history.ChangedEvent.Bind(n.hub),
+		Library: lib.db, Catalog: cat, Outbox: n.notifications, Changed: history.ChangedEvent.Bind(n.hub), Cleared: history.ClearedEvent.Bind(n.hub),
 		Batch: n.cfg.Timings.Housekeeping.PruneBatch, Log: n.rootLog.With("subsystem", "history"),
 	})
 	keeping = n.history.Recorder("reconciling", reconciling.Entries())
@@ -607,7 +615,7 @@ func (n *Node) startController(ctx context.Context) error {
 	metadatav1connect.MetadataService.Mount(dispatch, metadata.NewHolder(holder))
 	subtitlesv1connect.SubtitlesService.Mount(dispatch, n.subtitlesHolder(client))
 	mediav1connect.MediaService.Mount(dispatch, media.NewService(n.env.Media, n.downloading, n.store.Holds, n.store.LibraryFile, n.cfg.Timings.Media))
-	notifyv1connect.NotifyingService.Mount(dispatch, notifying.Serve(n.cfg.Timings.Mail, n.env.Net.DialContext, n.env.Scripts))
+	notifyv1connect.NotifyingService.Mount(dispatch, notifying.Serve(n.cfg.Timings.Mail, n.env.Net.DialContext, n.env.Scripts, notifying.Reach{Rules: netmodel.RulesOf(n.cfg.Network), Public: n.cfg.Endpoints.Notifying.Public}))
 	if err := n.mountSidecars(ctx, dispatch, local); err != nil {
 		return err
 	}
@@ -766,6 +774,7 @@ func (n *Node) startController(ctx context.Context) error {
 		Library: lib.db, Targets: goals, Grabs: imports.Cells{Grabs: grabs.GrabCells{InStep: side.InStep, Router: router}}, Transfers: transfers.LiveIn, MediaServers: servers, Subtitles: subs,
 		Naming:      names,
 		Names:       contenttype.Project(opened, func(t contenttype.Library) release.Names { return t }),
+		TRaSH:       n.env.Types.TRaSH(),
 		Today:       n.today,
 		Disk:        homes,
 		Changed:     files.ChangedEvent.Bind(n.hub),
@@ -949,6 +958,7 @@ func (n *Node) startController(ctx context.Context) error {
 	front := home.New(home.Config{
 		Library: lib.db, Moves: mover, Grabs: pipeline, Imports: found, Works: tree, Files: shelf, Clients: clients,
 		Changed: home.SettingsChangedEvent.Bind(n.hub),
+		TRaSH:   trash.WaitingIn,
 		Relay:   func() (home.RelayOutage, bool) { return relayOutage(side, reach) },
 	})
 	if err := found.Carry(ctx); err != nil {
@@ -974,12 +984,20 @@ func (n *Node) startController(ctx context.Context) error {
 		Zone:        n.zone,
 		Log:         n.rootLog.With("subsystem", "requests"),
 		ReadHook:    n.env.Test.BeforeRequestsPass,
-		Outbox:      lib.outbox,
 		OpenIn: func(ctx context.Context, who identity.AccountID, w works.WorkID) ([]requests.OpenIn, error) {
 			links, err := servers.OpenInFor(ctx, who, w)
 			return requestOpenIns(links), err
 		},
 		Targets: goals,
+	})
+	guides := trash.New(trash.Config{
+		Library: lib.db, Files: shelf, Naming: names, Types: n.env.Types.TRaSH(),
+		Store:   trash.OpenStore(filepath.Join(n.env.DataDir.Path(), "trash")),
+		Fetcher: trash.Fetcher{Client: client, Endpoints: n.cfg.Endpoints.Trash, Timings: n.cfg.Timings.Trash},
+		Tasks:   lateTasks{&scheduler},
+		History: n.history.Recorder("trash", trash.Entries()),
+		Changed: trash.ChangedEvent.Bind(n.hub),
+		Zone:    n.zone,
 	})
 	recorder := n.history.Recorder("updates", updates.Entries())
 	changing.history = n.history.Recorder("handover", handover.Entries())
@@ -1047,7 +1065,7 @@ func (n *Node) startController(ctx context.Context) error {
 			Types:    contenttype.Project(opened, func(t contenttype.Library) metadata.Refreshing { return t }),
 			Today:    n.today,
 			Log:      n.rootLog.With("subsystem", "metadata-refresh"),
-		}, found, kept, upgrader), append(append(append(registry.Tasks(), seeding.Task(), servers.RenewalTask(), subtitler.Task(), reach.Task(), certs.Task()), pipeline.Tasks()...), n.env.Test.tasks(started)...)...),
+		}, found, kept, upgrader), append(append(append(registry.Tasks(), seeding.Task(), servers.RenewalTask(), subtitler.Task(), reach.Task(), certs.Task(), guides.Task()), pipeline.Tasks()...), n.env.Test.tasks(started)...)...),
 		Roster:     side,
 		Zone:       n.zone,
 		Rand:       n.tasksRand,
@@ -1073,6 +1091,7 @@ func (n *Node) startController(ctx context.Context) error {
 		roots:   homes,
 		files:   shelf,
 		naming:  names,
+		trash:   guides,
 		library: composer,
 		imports: found,
 		grabs:   pipeline,
@@ -1371,6 +1390,8 @@ func (t lateTasks) SetCadence(ctx context.Context, id tasks.TaskID, v setting.St
 	return (*t.tasks).SetCadence(ctx, id, v)
 }
 
+func (t lateTasks) Soon(id tasks.TaskID) { (*t.tasks).Soon(id) }
+
 // lateSeeder is the Trackers' seeder once they are made: the download
 // clients are made before them, since the Trackers read Torrents through
 // them.
@@ -1626,7 +1647,7 @@ func (n *Node) startWorker(ctx context.Context) error {
 	metadatav1connect.MetadataService.Mount(dispatch, metadata.NewHolder(n.openHolder(client)))
 	subtitlesv1connect.SubtitlesService.Mount(dispatch, n.subtitlesHolder(client))
 	mediav1connect.MediaService.Mount(dispatch, media.NewService(n.env.Media, n.downloading, n.store.Holds, n.store.LibraryFile, n.cfg.Timings.Media))
-	notifyv1connect.NotifyingService.Mount(dispatch, notifying.Serve(n.cfg.Timings.Mail, n.env.Net.DialContext, n.env.Scripts))
+	notifyv1connect.NotifyingService.Mount(dispatch, notifying.Serve(n.cfg.Timings.Mail, n.env.Net.DialContext, n.env.Scripts, notifying.Reach{Rules: netmodel.RulesOf(n.cfg.Network), Public: n.cfg.Endpoints.Notifying.Public}))
 	if err := n.mountSidecars(ctx, dispatch, local); err != nil {
 		return err
 	}
@@ -1709,7 +1730,7 @@ func (n *Node) startHolding(ctx context.Context, self role.NodeID, upstream role
 	}
 	n.claimed.OnStop("local.db", func(context.Context) error { return local.Close() })
 	n.network = n.newNetwork(self, local)
-	n.relayClient = relaying.NewClient(n.link, fromRelay, n.cfg.Timings.Relaying.Drain)
+	n.relayClient = relaying.NewClient(n.link, fromRelay, n.cfg.Timings.Relaying.Drain, n.network.Pick6)
 	sink := relaying.NewSink(n.relayClient.Admit, n.key.Public(), relayNet{n.env.Net}, n.relayed, n.rootLog.With("subsystem", "relaying"))
 	n.forwards.Store(sink)
 	n.relay = n.newRelay(local, sink)
@@ -2219,6 +2240,19 @@ func (n *Node) feedController(ctx context.Context, controller link.Key, out chan
 func linkChangeOf(s link.State) updates.LinkChange {
 	up, isLive := s.(link.Live)
 	return updates.LinkChange{Live: isLive, Matched: up.Matched, PeerVersion: up.Peer.Version}
+}
+
+// noticeOpenIns is the Media Servers' "Open in" buttons as a notice
+// words them.
+func noticeOpenIns(m *mediaservers.MediaServers) func(ctx context.Context, who identity.AccountID, w works.WorkID) ([]entry.OpenIn, error) {
+	return func(ctx context.Context, who identity.AccountID, w works.WorkID) ([]entry.OpenIn, error) {
+		links, err := m.OpenInFor(ctx, who, w)
+		out := make([]entry.OpenIn, len(links))
+		for i, l := range links {
+			out[i] = entry.OpenIn{App: l.Label, URL: l.URL}
+		}
+		return out, err
+	}
 }
 
 // requestOpenIns is links as requests words them.

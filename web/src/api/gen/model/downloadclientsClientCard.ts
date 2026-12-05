@@ -13,6 +13,8 @@ export interface DownloadclientsClientCard {
   diskGuard?: DownloadclientsDiskGuard;
   /** The downloads folder's volume as last sampled, absent until the first sample */
   downloads?: DownloadclientsDownloadsVolume;
+  /** The Node is draining Downloading: its Torrents finish, and it takes no new Grabs */
+  draining: boolean;
   /** The Node's external clients, by name */
   externals: DownloadclientsExternalClient[];
   /**

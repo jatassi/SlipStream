@@ -8,4 +8,5 @@ export type HistoryListEntryGroup =
   | "moves"
   | "conversions"
   | "requests"
-  | "updates";
+  | "updates"
+  | "trash";

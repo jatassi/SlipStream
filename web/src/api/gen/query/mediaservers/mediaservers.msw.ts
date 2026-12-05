@@ -1272,6 +1272,9 @@ export const getGetMediaServerSettingsResponseSettingSwitchFieldMock = (
     ...(faker.datatype.boolean()
       ? { defaultFrom: faker.string.alpha({ length: { min: 10, max: 20 } }) }
       : {}),
+    ...(faker.datatype.boolean()
+      ? { description: faker.string.alpha({ length: { min: 10, max: 20 } }) }
+      : {}),
     isDefault: faker.datatype.boolean(),
     key: faker.string.alpha({ length: { min: 10, max: 20 } }),
     kind: faker.helpers.arrayElement(["switch"] as const),
@@ -1911,6 +1914,9 @@ export const getUpdateMediaServerSettingsResponseSettingSwitchFieldMock = (
     ...(faker.datatype.boolean()
       ? { defaultFrom: faker.string.alpha({ length: { min: 10, max: 20 } }) }
       : {}),
+    ...(faker.datatype.boolean()
+      ? { description: faker.string.alpha({ length: { min: 10, max: 20 } }) }
+      : {}),
     isDefault: faker.datatype.boolean(),
     key: faker.string.alpha({ length: { min: 10, max: 20 } }),
     kind: faker.helpers.arrayElement(["switch"] as const),
@@ -2546,6 +2552,22 @@ export const getListMediaServerChangesResponseMock = (
       ] as const),
       path: faker.string.alpha({ length: { min: 10, max: 20 } }),
       ...(faker.datatype.boolean()
+        ? {
+            problem: {
+              ...(faker.datatype.boolean()
+                ? { detail: faker.string.alpha({ length: { min: 10, max: 20 } }) }
+                : {}),
+              reason: faker.helpers.arrayElement([
+                "unreachable",
+                "refused",
+                "other_server",
+                "unsupported",
+                "failed",
+              ] as const),
+            },
+          }
+        : {}),
+      ...(faker.datatype.boolean()
         ? { result: faker.helpers.arrayElement(["accepted", "covered", "converted"] as const) }
         : {}),
       ...(faker.datatype.boolean()
@@ -2569,9 +2591,11 @@ export const getListMediaServerChangesResponseMock = (
       words: faker.string.alpha({ length: { min: 10, max: 20 } }),
     }),
   ),
+  failing: faker.number.int({ min: 0 }),
   ...(faker.datatype.boolean()
     ? { next: faker.string.alpha({ length: { min: 10, max: 20 } }) }
     : {}),
+  waiting: faker.number.int({ min: 0 }),
   ...overrideResponse,
 });
 

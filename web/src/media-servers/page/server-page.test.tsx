@@ -3,6 +3,7 @@ import { expect, test } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
 import { mediaServersWorld } from "../../test/media-server-writes";
+import { denChanges } from "../../test/media-server-changes";
 import { denJellyfin, denSessions, livingRoomPlex } from "../../test/media-servers";
 import { renderApp } from "../../test/render-app";
 import { asPhone } from "../../test/viewport";
@@ -165,6 +166,26 @@ test("the Changes tab says what is failing or waiting, and what each rename lost
     .element(rename.getByText("The Quiet Orchard (2021)/The Quiet Orchard.mkv"))
     .toBeVisible();
   await expect.element(row("Sent the new file.").getByText("Sent", { exact: true })).toBeVisible();
+});
+
+test("the Changes summary counts the changes on pages not yet loaded", async () => {
+  renderApp({
+    path: `${path}/changes`,
+    handlers: [
+      http.get(`/api/v1/media-servers/${denJellyfin.id}/changes`, () =>
+        HttpResponse.json({
+          changes: denChanges.slice(0, 1),
+          next: "older",
+          waiting: 70,
+          failing: 3,
+        }),
+      ),
+      ...mediaServersWorld().handlers,
+    ],
+  });
+  await expect
+    .element(page.getByText(/^3 changes couldn't be sent to Den Jellyfin.+70 more are waiting/u))
+    .toBeVisible();
 });
 
 test("Refresh libraries asks first, then queues the refresh", async () => {

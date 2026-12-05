@@ -282,7 +282,7 @@ func (h handlers) duplicateCustomFormat(ctx context.Context, by identity.Admin, 
 	}
 	fold := cases.Fold()
 	taken := map[string]bool{}
-	for _, h := range held {
+	for _, h := range ofApp(held, f.Dialect) {
 		taken[fold.String(h.Name)] = true
 	}
 	c := f.Format

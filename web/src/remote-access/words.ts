@@ -59,6 +59,32 @@ export const results: { readonly [R in ReachabilityCheckViewResult]: string } = 
 
 export const familyNames = { ipv4: "IPv4", ipv6: "IPv6" } as const;
 
+export const addressFlags: Defines<"temporary" | "deprecated", Term> = {
+  temporary: {
+    word: "Temporary",
+    definition:
+      "An IPv6 address the computer changes regularly for privacy. DNS records need a stable one.",
+  },
+  deprecated: {
+    word: "Deprecated",
+    definition:
+      "An address the computer no longer uses for new connections, usually because the network's prefix changed.",
+  },
+};
+
+export function translations(node: string): Defines<"nptv6" | "nat66", Term> {
+  return {
+    nptv6: {
+      word: "NPTv6",
+      definition: `Your router swaps the network part of ${node}'s IPv6 addresses, so players see a different address than ${node} has.`,
+    },
+    nat66: {
+      word: "NAT66",
+      definition: `Your router replaces ${node}'s IPv6 address with its own, as an IPv4 router does.`,
+    },
+  };
+}
+
 /** What a check's value under Details holds. */
 export const observedLabels: { readonly [C in ReachabilityCheckID]: string } = {
   "dns.a": "A record",
@@ -66,6 +92,8 @@ export const observedLabels: { readonly [C in ReachabilityCheckID]: string } = {
   "origin.bind": "Program on the port",
   "origin.firewall": "Firewall rule",
   "origin.class": "Network",
+  "origin.class6": "IPv6 network",
+  "origin.pinhole": "Opening in the router's IPv6 firewall",
   "outside.connect": "Address tried",
   "outside.connect-back": "Address tried",
   "tls.certificate": "Names on the certificate",
@@ -82,4 +110,5 @@ export const observedLabels: { readonly [C in ReachabilityCheckID]: string } = {
   "connection.leg": "Address tried",
   "dns.bypass6": "Address tried",
   "plex.allowed-networks": "Allowed without auth",
+  "plex.ipv6": "IPv6 addresses in Plex",
 };

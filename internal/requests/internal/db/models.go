@@ -15,15 +15,17 @@ type RequestsDefaultLimit struct {
 	Weekly      *int64
 }
 
+type RequestsLevel struct {
+	RequestID   RequestID
+	Level       works.Key
+	ReadyAt     storage.Time
+	NoticeDueAt storage.Time
+}
+
 type RequestsMember struct {
 	AccountID   identity.AccountID
 	AutoApprove bool
 	Limits      string
-}
-
-type RequestsMemberSetting struct {
-	AccountID      identity.AccountID
-	EmailWhenReady bool
 }
 
 type RequestsPick struct {
@@ -64,6 +66,7 @@ type RequestsSetting struct {
 	DelayedAfterSeconds *int64
 	LongestGapSeconds   *int64
 	SearchesAMinute     *int64
+	ReadyWaitSeconds    *int64
 }
 
 type RequestsWatcher struct {

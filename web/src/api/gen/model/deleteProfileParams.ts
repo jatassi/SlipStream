@@ -14,12 +14,12 @@ export type DeleteProfileParams = {
    */
   unwanted?: DeleteProfileUnwanted;
   /**
-   * The unwanted file count the Admin confirmed from the preview: a save that would delete more is refused with impact_changed
+   * The unwanted file count the Admin confirmed from the preview. A save that would delete more is refused with impact_changed
    * @minimum 0
    */
   confirm?: number;
   /**
-   * The made file count the Admin confirmed from the preview: a save that would make more is refused with impact_changed
+   * The made file count the Admin confirmed from the preview. A save that would make more is refused with impact_changed
    * @minimum 0
    */
   confirmMade?: number;

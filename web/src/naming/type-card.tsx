@@ -62,18 +62,43 @@ function LeadAction({
   );
 }
 
+function Heading({
+  id,
+  name,
+  onTrash,
+}: {
+  id: string;
+  name: string;
+  onTrash: (() => void) | undefined;
+}) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <h3 id={id} className="text-dialog-title font-title text-text">
+        {name}
+      </h3>
+      {onTrash !== undefined && (
+        <Button size="small" look="ghost" onClick={onTrash}>
+          Use TRaSH Guides&apos; file names
+        </Button>
+      )}
+    </div>
+  );
+}
+
 type TypeCardProps = {
   readonly type: WorksContentType;
   readonly naming: NamingTypeNaming;
   /** Takes the card's unsaved values after each change, for the file name tester to name under. */
   readonly onDraft: (draft: Draft) => void;
+  /** Opens Use TRaSH Guides' file names, for a Content Type TRaSH Guides names. */
+  readonly onTrash?: () => void;
 };
 
 /**
  * One Content Type's naming. It leads with what to do and its button, and
  * Details holds the settings, edited as one draft and saved together.
  */
-export function TypeCard({ type, naming, onDraft }: TypeCardProps) {
+export function TypeCard({ type, naming, onDraft, onTrash }: TypeCardProps) {
   const titleId = useId();
   const { fields } = useListNamingTokensSuspense(type.id).data;
   const { draft, preview, refusal, busy, lead, review, sheet, change, save, saveDraft, discard } =
@@ -87,9 +112,7 @@ export function TypeCard({ type, naming, onDraft }: TypeCardProps) {
       aria-labelledby={titleId}
       className="flex scroll-mt-20 flex-col gap-2 rounded-card bg-lift-content p-4"
     >
-      <h3 id={titleId} className="text-dialog-title font-title text-text">
-        {type.name}
-      </h3>
+      <Heading id={titleId} name={type.name} onTrash={onTrash} />
       <Details
         fields
         summary={lead.sentence}

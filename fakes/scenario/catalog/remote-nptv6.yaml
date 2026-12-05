@@ -1,0 +1,47 @@
+# yaml-language-server: $schema=../scenario.schema.json
+description: >-
+  S60 (IPv6 direct reach) from a ULA network behind NPTv6. The Controller
+  atlas sits behind carrier-grade NAT (100.64.12.7, seen as 203.0.113.50)
+  and holds only ULA addresses: stable fd00:1::20 and temporary
+  fd00:1::77. Its router translates fd00:1::/64 to 2001:db8:5::/64, so
+  the internet sees atlas at 2001:db8:5::20, and opens pinholes over PCP.
+  plex.nptv6.localhost has an AAAA record for the translated address and
+  no A record. The Worker seedbox at 192.0.2.44 and 2001:db8:9::21 tests
+  from outside.
+seed: remote-nptv6
+admin:
+  email: ada@example.test
+  display_name: Ada Okafor
+  pin: "2468"
+nodes:
+  - name: atlas
+    setup: controller
+    site: home
+    addresses:
+      - {prefix: 192.168.1.10/24}
+      - {prefix: fd00:1::20/64}
+      - {prefix: fd00:1::77/64, temporary: true}
+    firewall:
+      - {service: plex, family: ipv4, policy: allows}
+      - {service: plex, family: ipv6, policy: allows}
+    media_servers:
+      - kind: plex
+        name: Plex
+        runs_on: atlas
+        remote: true
+        custom: ["http://plex.nptv6.localhost"]
+  - name: seedbox
+    setup: join
+    site: ams
+network:
+  sites:
+    - {name: home, wan: cgnat, address: 203.0.113.50, gateway: 100.64.12.7, mapping: [pcp], prefix6: fd00:1::/64, translate6: nptv6 2001:db8:5::/64, firewall6: closed, pinholes: pcp}
+    - {name: ams, wan: none, address: 192.0.2.44, prefix6: 2001:db8:9::/64, firewall6: open}
+  dns:
+    - {name: plex.nptv6.localhost, aaaa: ["2001:db8:5::20"]}
+timings:
+  node:
+    stop_deadline: 15s
+library:
+  storage_levels: {warn_below: 0B, error_below: 0B}
+  roots: [{content_type: movie, folder: movies}]

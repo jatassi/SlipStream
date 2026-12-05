@@ -200,10 +200,15 @@ test("saved secrets read Saved with Replace, and an optional one can be removed"
   ]);
 });
 
-test("the settings are the Health wait and the two Delivery times, with no Keep", async () => {
+test("the settings are the Health wait, the two Delivery times and the Member local switch, with no Keep", async () => {
   renderApp({ path, handlers: notificationsWorld().handlers });
   await expect.element(page.getByText("Wait before sending a new Health item")).toBeVisible();
   await expect.element(page.getByText("Give up on a message after")).toBeVisible();
   await expect.element(page.getByText("Warn when a connection has failed for")).toBeVisible();
+  await expect
+    .element(
+      page.getByRole("switch", { name: "Let Member connections send to your local network" }),
+    )
+    .not.toBeChecked();
   await expect.element(page.getByText(/^Keep /u)).not.toBeInTheDocument();
 });

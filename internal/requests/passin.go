@@ -3,7 +3,6 @@ package requests
 import (
 	"context"
 
-	"github.com/jatassi/slipstream/internal/history/entry"
 	"github.com/jatassi/slipstream/internal/identity"
 	"github.com/jatassi/slipstream/internal/requests/internal/db"
 	"github.com/jatassi/slipstream/internal/storage"
@@ -12,8 +11,8 @@ import (
 // passIn makes to the requester of row, a Request whose requester is
 // leaving it, and to's Watcher row goes. A row whose requester moved
 // meanwhile is left as it is.
-func (s *Requests) passIn(ctx context.Context, tx *storage.Tx[storage.Library], row stored, to identity.AccountID, by entry.Actor) error {
-	f, err := factsIn(ctx, tx, row.ID)
+func (s *Requests) passIn(ctx context.Context, tx *storage.Tx[storage.Library], row stored, to identity.AccountID, by actor) error {
+	n, err := s.noticeIn(ctx, tx, passedOn, row.ID, by, window{})
 	if err != nil {
 		return err
 	}
@@ -22,8 +21,8 @@ func (s *Requests) passIn(ctx context.Context, tx *storage.Tx[storage.Library], 
 		from = *row.RequesterID
 	}
 	q := db.New(tx)
-	n, err := q.Pass(ctx, db.PassParams{To: to, PassedAt: storage.FromTime(s.cfg.Clock()), ID: row.ID, From: from})
-	if err != nil || n == 0 {
+	passed, err := q.Pass(ctx, db.PassParams{To: to, PassedAt: storage.FromTime(s.cfg.Clock()), ID: row.ID, From: from})
+	if err != nil || passed == 0 {
 		return err
 	}
 	if _, err := q.DeleteWatcher(ctx, db.DeleteWatcherParams{RequestID: row.ID, AccountID: to}); err != nil {
@@ -33,19 +32,29 @@ func (s *Requests) passIn(ctx context.Context, tx *storage.Tx[storage.Library], 
 	if err != nil {
 		return err
 	}
-	f.By, f.To = by, &c.Name
-	return passedOn.Record(ctx, tx, s.cfg.History, f)
+	n.facts.To = &c.Name
+	return n.recordIn(ctx, tx, s.cfg.History)
 }
 
 // deleteIn deletes row with its picks and Watchers, recording it as by's.
-func (s *Requests) deleteIn(ctx context.Context, tx *storage.Tx[storage.Library], row stored, by entry.Actor) error {
-	f, err := factsIn(ctx, tx, row.ID)
+// Before row is Available, the delete replaces its latest level notice
+// still waiting.
+func (s *Requests) deleteIn(ctx context.Context, tx *storage.Tx[storage.Library], row stored, by actor) error {
+	var w window
+	if row.AvailableAt.IsZero() && len(row.Levels) > 0 {
+		w.fold = foldOf(row.ID, latestDue(row.Levels))
+	}
+	n, err := s.noticeIn(ctx, tx, requestDeleted, row.ID, by, w)
 	if err != nil {
 		return err
 	}
+	set, err := settingsIn(ctx, tx)
+	if err != nil {
+		return err
+	}
+	n.facts.Closed = !set.Open
 	if err := db.New(tx).DeleteRequest(ctx, row.ID); err != nil {
 		return err
 	}
-	f.By = by
-	return requestDeleted.Record(ctx, tx, s.cfg.History, f)
+	return n.recordIn(ctx, tx, s.cfg.History)
 }

@@ -327,7 +327,7 @@ func TestDownloadClientsListEachDownloadingNodesCardAndTheThresholds(t *testing.
 		`{"kind":"deluge","name":"Deluge","path":"/json","username":"none","password":"required","apiKey":false,"daemon":true,"label":"lower_word","floor":"2.1",` + acts + `,"deletesData":true},` +
 		`{"kind":"rtorrent","name":"rTorrent","path":"/RPC2","username":"optional","password":"optional","apiKey":false,"daemon":false,"label":"any","floor":"0.9.8",` + acts + `,"deletesData":false}]`
 	w.o.Expect(t, http.MethodGet, "/api/v1/download-clients", "", http.StatusOK,
-		`{"cards":[{"nodeId":"id1","nodeName":"home","grabsTo":null,"externals":[],"inStep":true,"client":{"libtorrent":"2.0.11.0","peerIdPrefix":"-LT20B0-","userAgent":"libtorrent/2.0.11.0",`+
+		`{"cards":[{"nodeId":"id1","nodeName":"home","grabsTo":null,"externals":[],"inStep":true,"draining":false,"client":{"libtorrent":"2.0.11.0","peerIdPrefix":"-LT20B0-","userAgent":"libtorrent/2.0.11.0",`+
 			`"listen":"0.0.0.0:6881","bound":"192.0.2.4:6881","reach":"reachable","reachedAt":"T"},`+
 			`"limits":{"downloadLimit":0,"uploadLimit":0,"activeDownloads":3,"activeChecks":1,"connections":8000,"utp":true,"dht":true,"stalledAfterSeconds":600},`+
 			`"totals":{"uploaded":0,"downloaded":0,"seedingSeconds":0,"activeSeconds":0},"torrents":1,"trackers":[]}],"orphans":[],`+kinds+`,`+thresholds+`}`)
@@ -353,7 +353,7 @@ func TestDownloadClientsListEachDownloadingNodesCardAndTheThresholds(t *testing.
 	delete(w.facts, w.self)
 	w.roster.away[w.self] = true
 	_, reply = w.o.Call(t, http.MethodGet, "/api/v1/download-clients", "")
-	if !strings.Contains(reply, `"inStep":false,"limits"`) {
+	if !strings.Contains(reply, `"inStep":false,"draining":false,"limits"`) {
 		t.Errorf("listDownloadClients with the Node out of step = %s, want its card with no client", reply)
 	}
 }

@@ -5,7 +5,7 @@ import type {
 } from "../api/gen/model";
 import { Chip } from "../ui/chip";
 import { Data } from "../ui/data";
-import type { Term } from "../ui/defined";
+import { Defined, type Definition, type Term } from "../ui/defined";
 import {
   ExposureRoute,
   type ExposureHop,
@@ -75,20 +75,36 @@ function viewOf(route: ReachabilityRoute): ExposureView {
   };
 }
 
+const isSentence = (words: string | undefined): words is Definition =>
+  words?.endsWith(".") ?? false;
+
+/** The families tag, which opens its definition when it has one, as "IPv6 only" does. */
+function FamiliesChip({
+  families,
+  definition,
+}: {
+  families: string;
+  definition: string | undefined;
+}) {
+  return (
+    <Defined term={isSentence(definition) ? { word: families, definition } : { word: families }}>
+      {(word) => <Chip look="outline">{word}</Chip>}
+    </Defined>
+  );
+}
+
 /** The route's lines under its hops: the public address and families, then each line about the check. */
 function RouteLines({ route }: { route: ReachabilityRoute }) {
-  const facts = route.checked && !route.folded ? route.facts : [];
   return (
     <div className="flex flex-col gap-1.5 text-muted">
       <span className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5">
         <Data className="min-w-0 truncate">{route.exposure.public}</Data>
-        {route.families !== undefined && <Chip look="outline">{route.families}</Chip>}
+        {route.families !== undefined && (
+          <FamiliesChip families={route.families} definition={route.familiesDefinition} />
+        )}
       </span>
       {!route.checked && <p>Not checked yet.</p>}
       {route.skipped !== null && <p>{route.skipped}</p>}
-      {facts.map((fact) => (
-        <p key={fact.id}>{fact.text}</p>
-      ))}
       {route.testedBy !== undefined && <p className="text-small">{route.testedBy}</p>}
     </div>
   );
@@ -118,7 +134,7 @@ export function RouteCard({
       route={viewOf(route)}
       selectedHop={selectedHop}
       onSelectHop={onSelectHop}
-      actions={<RouteMenu exposure={route.exposure} />}
+      actions={<RouteMenu exposure={route.exposure} ipv6Enough={route.ipv6Enough} />}
       detail={<RouteLines route={route} />}
     />
   );

@@ -19,8 +19,7 @@ export const providerOf = (providers: readonly Provider[], id: string): Provider
 };
 
 /** A connection as every sentence names it: "Discord 'Family'". */
-export const labelOf = (provider: Provider, connection: Connection): string =>
-  `${provider.label} '${connection.name}'`;
+export const labelOf = (provider: Provider, name: string): string => `${provider.label} '${name}'`;
 
 function onWords(connections: readonly Connection[]): string {
   const on = connections.filter(({ status }) => status.shown !== "off").length;
@@ -62,7 +61,7 @@ export function sectionSentence(
   }
   const troubles = connections.flatMap((connection) => {
     const words = troubleWords(
-      labelOf(providerOf(providers, connection.provider), connection),
+      labelOf(providerOf(providers, connection.provider), connection.name),
       connection,
       clock,
     );
@@ -71,43 +70,38 @@ export function sectionSentence(
   return [onWords(connections), ...troubles].join(" ");
 }
 
-export type StatusLevel = "ok" | "warn" | "fail" | "off";
+export type StatusLevel = "ok" | "warn" | "fail" | "plain";
 
 type Shown = Connection["status"]["shown"];
+type Line = { level: StatusLevel; text: string };
 
 const lines: {
-  readonly [S in Shown]: {
-    level: StatusLevel;
-    text: (status: Connection["status"], clock: Clock) => string;
-  };
+  readonly [S in Shown]: (status: Connection["status"], clock: Clock) => Line;
 } = {
-  off: { level: "off", text: () => "Off." },
-  ok: {
-    level: "ok",
-    text: ({ lastSent }, clock) =>
-      lastSent === null ? "Nothing sent yet." : `Sent ${whenWords(lastSent, "at", clock)}.`,
-  },
-  failing: {
+  off: () => ({ level: "plain", text: "Off." }),
+  ok: ({ lastSent }, clock) =>
+    lastSent === null
+      ? { level: "plain", text: "Nothing sent yet." }
+      : { level: "ok", text: `Sent ${whenWords(lastSent, "at", clock)}.` },
+  failing: ({ since, reason }, clock) => ({
     level: "warn",
-    text: ({ since, reason }, clock) =>
-      since === null ? reason : `Failing ${whenWords(since, "since", clock)}. ${reason}`,
-  },
-  waiting: { level: "warn", text: ({ reason }) => reason },
-  holding: { level: "warn", text: ({ reason }) => reason },
-  paused: { level: "fail", text: ({ reason }) => `Paused. ${reason}` },
+    text: since === null ? reason : `Failing ${whenWords(since, "since", clock)}. ${reason}`,
+  }),
+  waiting: ({ reason }) => ({ level: "warn", text: reason }),
+  holding: ({ reason }) => ({ level: "warn", text: reason }),
+  paused: ({ reason }) => ({ level: "fail", text: `Paused. ${reason}` }),
 };
 
 /** A connection's row line: when it last sent, or why it isn't sending and what to do. */
-export function statusLine(
-  connection: Connection,
-  clock: Clock,
-): { level: StatusLevel; text: string } {
-  const line = lines[connection.status.shown];
-  return { level: line.level, text: line.text(connection.status, clock) };
+export function statusLine(connection: Pick<Connection, "status">, clock: Clock): Line {
+  return lines[connection.status.shown](connection.status, clock);
 }
 
 /** How many messages weren't sent since the connection was last saved or tested, when any. */
-export function givenUpNote(connection: Connection, provider: Provider): string | undefined {
+export function givenUpNote(
+  connection: Pick<Connection, "status">,
+  provider: Provider,
+): string | undefined {
   const count = connection.status.givenUp;
   if (count === 0) {
     return undefined;

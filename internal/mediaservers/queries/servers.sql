@@ -1,6 +1,9 @@
 -- name: ListServers :many
 SELECT * FROM mediaservers_server ORDER BY name, id;
 
+-- name: ListServerKinds :many
+SELECT DISTINCT kind FROM mediaservers_server ORDER BY kind;
+
 -- name: GetServer :one
 SELECT * FROM mediaservers_server WHERE id = sqlc.arg(id);
 

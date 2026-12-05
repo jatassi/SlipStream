@@ -58,7 +58,7 @@ test("Clear History says what it deletes and keeps, then clears and says so", as
   await expect
     .element(dialog)
     .toMatchTextContent(
-      "Every History entry is deleted, and the bell's list is emptied too. A message that is still being sent stays until it's sent. Grabs, Imports and files aren't deleted. This can't be undone.",
+      "Every History entry is deleted, and the bell's list and every Member's notifications are emptied too. A message that is still being sent stays until it's sent. Grabs, Imports and files aren't deleted. This can't be undone.",
     );
   await userEvent.click(dialog.getByRole("button", { name: "Clear History" }));
   await expect.element(page.getByText("Clearing History.")).toBeVisible();

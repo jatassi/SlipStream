@@ -23,14 +23,17 @@ import (
 // also ships beside it.
 const NoticesPath = "internal/notices/NOTICES.txt"
 
-func (in Input) programs() []string {
-	names := []string{native.Program(in.Target, install.Executable)}
-	if in.Target.GOOS == "windows" || in.Target.GOOS == "darwin" {
-		names = append(names, native.Program(in.Target, install.Trampoline))
+func (in Input) programs() []string { return Programs(in.Inputs, in.Target) }
+
+// Programs are the files a package of t puts in its program folder.
+func Programs(in native.Inputs, t native.Target) []string {
+	names := []string{native.Program(t, install.Executable)}
+	if t.GOOS == "windows" || t.GOOS == "darwin" {
+		names = append(names, native.Program(t, install.Trampoline))
 	}
-	for _, tool := range in.Inputs.Tools {
+	for _, tool := range in.Tools {
 		for _, p := range tool.Programs {
-			names = append(names, native.Program(in.Target, p))
+			names = append(names, native.Program(t, p))
 		}
 	}
 	return names

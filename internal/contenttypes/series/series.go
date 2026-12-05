@@ -8,6 +8,7 @@ import (
 	"embed"
 
 	"github.com/jatassi/slipstream/internal/contenttype"
+	"github.com/jatassi/slipstream/internal/formats"
 	"github.com/jatassi/slipstream/internal/metadata"
 	"github.com/jatassi/slipstream/internal/metadata/artwork"
 	"github.com/jatassi/slipstream/internal/storage"
@@ -26,7 +27,7 @@ var Def = contenttype.Define("series", schemaFiles, DefaultEndpoints, contenttyp
 	Library: func(d contenttype.LibraryDeps, e Endpoints) contenttype.Library {
 		return &Series{region: d.Region, web: e}
 	},
-})
+}).ReadingTRaSH(formats.Sonarr)
 
 var Description = works.Description{
 	Name:         "TV",
@@ -82,7 +83,6 @@ var Description = works.Description{
 		{Key: "season", Label: "Season", Tier: works.TierItem, Kind: works.KindNumber, In: in(works.PlaceDetails)},
 		{Key: "episode", Label: "Episode number", Tier: works.TierItem, Kind: works.KindNumber, In: in(works.PlaceDetails)},
 		{Key: "absolute", Label: "Absolute number", Tier: works.TierItem, Kind: works.KindNumber, In: in(works.PlaceDetails)},
-		{Key: "imdb_id", Label: "IMDb id", Tier: works.TierItem, Kind: works.KindText, In: in(works.PlaceDetails)},
 	},
 	Artwork: []artwork.Kind{posterKind, backdropKind, titleTreatmentKind, networkLogoKind, seasonPosterKind, stillKind},
 	Art:     works.ArtRoles{Poster: posterKind.Key, Backdrop: backdropKind.Key, Title: titleTreatmentKind.Key},

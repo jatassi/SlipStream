@@ -2,30 +2,38 @@ package notificationsapi_test
 
 import (
 	"net/http"
+	"path/filepath"
 	"strings"
 	"testing"
 	"testing/synctest"
 
 	"github.com/jatassi/slipstream/internal/api"
 	"github.com/jatassi/slipstream/internal/api/ownertest"
+	"github.com/jatassi/slipstream/internal/history"
+	"github.com/jatassi/slipstream/internal/identity/identitytest"
 	"github.com/jatassi/slipstream/internal/notifications"
 	"github.com/jatassi/slipstream/internal/notifications/notificationstest"
 	"github.com/jatassi/slipstream/internal/notifications/providers"
 	"github.com/jatassi/slipstream/internal/notificationsapi"
+	"github.com/jatassi/slipstream/internal/secret"
+	"github.com/jatassi/slipstream/internal/storage/storagetest"
 )
 
 type notes struct{ w *notificationstest.World }
 
 func (n notes) Notifications() (*notifications.Service, bool) { return n.w.Service, true }
 
+func (n notes) History() (*history.Service, bool) { return n.w.History, true }
+
 type served struct {
 	*ownertest.Owner
 	w *notificationstest.World
 }
 
-func serve(t *testing.T) served {
+func serve(t *testing.T, owners ...notificationstest.Owner) served {
 	t.Helper()
-	w := notificationstest.New(t, notifications.DefaultTimings())
+	lib := storagetest.Library(t, notificationstest.Schemas()...)
+	w := notificationstest.Over(t, lib, filepath.Join(t.TempDir(), secret.KeyFile), notifications.DefaultTimings(), owners...)
 	return served{ownertest.ServeOver(t, w.Lib, w.Identity, func(r *api.Router) { notificationsapi.Routes(r, notes{w}) }), w}
 }
 
@@ -56,6 +64,31 @@ func (s served) add(t *testing.T) string {
 	return ownertest.FirstID(got)
 }
 
+type member struct {
+	s       served
+	session string
+}
+
+func (s served) member(t *testing.T, email string) member {
+	t.Helper()
+	return member{s, identitytest.Session(t, s.w.Lib, identitytest.Member(t, s.w.Lib, email))}
+}
+
+func (m member) call(t *testing.T, method, path, body string) (code int, got string) {
+	t.Helper()
+	code, got = m.s.CallAs(t, method, path, body, m.session)
+	synctest.Wait()
+	return code, got
+}
+
+func (m member) want(t *testing.T, method, path, body string, status int, want string) {
+	t.Helper()
+	code, got := m.call(t, method, path, body)
+	if code != status || ownertest.Masked(got) != want+"\n" {
+		t.Fatalf("%s %s = %d %s, want %d %s", method, path, code, ownertest.Masked(got), status, want)
+	}
+}
+
 func (s served) headers(t *testing.T, target string) []http.Header {
 	t.Helper()
 	var out []http.Header
@@ -67,10 +100,25 @@ func (s served) headers(t *testing.T, target string) []http.Header {
 
 func TestNoAnswerOrLogHoldsASecret(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		s := serve(t)
+		s := serve(t, requests)
 		id := s.add(t)
+		sam := s.member(t, "sam@example.test")
+		_, got := sam.call(t, http.MethodPost, mine+"/connections", samsHook)
+		samID := ownertest.FirstID(got)
 		s.w.Courier.Queue(notificationstest.URL("Family"), notificationstest.Reply{Status: http.StatusUnauthorized})
-		var answers []string
+		s.w.Courier.Queue(notificationstest.URL("Sam"), notificationstest.Reply{Status: http.StatusUnauthorized})
+		answers := []string{got}
+		for _, c := range []struct{ method, path, body string }{
+			{http.MethodGet, mine + "/connections", ""},
+			{http.MethodPost, mine + "/connections/" + samID + "/test", "{}"},
+			{http.MethodPost, mine + "/connections/" + samID + "/test", "{}"},
+			{http.MethodPost, mine + "/connections/test", samsHook},
+			{http.MethodPatch, mine + "/connections/" + samID, `{"name":"Den","secrets":{"token":"token-of-Den"}}`},
+			{http.MethodGet, mine + "/providers", ""},
+		} {
+			_, got := sam.call(t, c.method, c.path, c.body)
+			answers = append(answers, got)
+		}
 		for _, c := range []struct{ method, path, body string }{
 			{http.MethodGet, "/api/v1/notifications/connections", ""},
 			{http.MethodGet, "/api/v1/notifications/connections/" + id, ""},
@@ -88,7 +136,7 @@ func TestNoAnswerOrLogHoldsASecret(t *testing.T) {
 				`"values":{"url":"https://hook.example/Family"},"sealed":["token","signing"],"shown":{},`+
 				`"status":{"shown":"ok","since":null,"until":null,"reason":"","waiting":0,"givenUp":0,"lastSent":null}}`)
 		everything := strings.Join(answers, "\n") + s.Log.String() + s.w.Logs()
-		for _, secret := range []string{"token-of-Family", "sig-of-Family", "token-of-Home"} {
+		for _, secret := range []string{"token-of-Family", "sig-of-Family", "token-of-Home", "token-of-Sam", "token-of-Den"} {
 			if strings.Contains(everything, secret) {
 				t.Fatalf("%s reached an answer or a log:\n%s", secret, everything)
 			}

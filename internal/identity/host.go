@@ -27,7 +27,8 @@ type ResetReply struct {
 var ResetOp = op.Op[ResetRequest, ResetReply]{Name: "identity.reset"}
 
 // HostRefusal is a reset the command refuses as a usage error: the machine
-// isn't a Controller, or the address is missing, an IP or not the one set.
+// isn't a Controller, the address is missing, an IP or not the one set, or
+// no Account that is turned on has the email.
 type HostRefusal struct {
 	Text string `json:"text"`
 }
@@ -58,13 +59,13 @@ func (s *Service) ResetFromHost(ctx context.Context, req ResetRequest) (string, 
 		}
 		row, err := q.GetAccountByEmail(ctx, email)
 		if errors.Is(err, storage.ErrNoRows) {
-			return fmt.Errorf("no Account has the email %s", email)
+			return &HostRefusal{Text: "no Account has the email " + email}
 		}
 		if err != nil {
 			return err
 		}
 		if !row.DisabledAt.IsZero() {
-			return fmt.Errorf("the Account %s is turned off. An Admin can turn it back on", email)
+			return &HostRefusal{Text: "the Account " + email + " is turned off. An Admin can turn it back on"}
 		}
 		if out, err = s.issue(ctx, q, fx, resetKind, linkTarget{email: email, account: row.ID}, AccountID{}); err != nil {
 			return err

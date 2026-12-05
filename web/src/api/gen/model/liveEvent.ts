@@ -13,6 +13,7 @@ import type { LiveEventGrabsQueueChanged } from "./liveEventGrabsQueueChanged.ts
 import type { LiveEventGrabsSearchChanged } from "./liveEventGrabsSearchChanged.ts";
 import type { LiveEventHealthChanged } from "./liveEventHealthChanged.ts";
 import type { LiveEventHistoryChanged } from "./liveEventHistoryChanged.ts";
+import type { LiveEventHistoryCleared } from "./liveEventHistoryCleared.ts";
 import type { LiveEventHomeSettingsChanged } from "./liveEventHomeSettingsChanged.ts";
 import type { LiveEventIdentityAccountsChanged } from "./liveEventIdentityAccountsChanged.ts";
 import type { LiveEventIdentityAddressChanged } from "./liveEventIdentityAddressChanged.ts";
@@ -45,6 +46,7 @@ import type { LiveEventNodeSettingsChanged } from "./liveEventNodeSettingsChange
 import type { LiveEventNodesFenced } from "./liveEventNodesFenced.ts";
 import type { LiveEventNodesTraffic } from "./liveEventNodesTraffic.ts";
 import type { LiveEventNotificationsChanged } from "./liveEventNotificationsChanged.ts";
+import type { LiveEventNotificationsMyChanged } from "./liveEventNotificationsMyChanged.ts";
 import type { LiveEventNotificationsSeen } from "./liveEventNotificationsSeen.ts";
 import type { LiveEventReachabilityChanged } from "./liveEventReachabilityChanged.ts";
 import type { LiveEventReconcilingChanged } from "./liveEventReconcilingChanged.ts";
@@ -63,6 +65,7 @@ import type { LiveEventTorrentsLive } from "./liveEventTorrentsLive.ts";
 import type { LiveEventTrackersChanged } from "./liveEventTrackersChanged.ts";
 import type { LiveEventTrackersSeedingChanged } from "./liveEventTrackersSeedingChanged.ts";
 import type { LiveEventTransfersChanged } from "./liveEventTransfersChanged.ts";
+import type { LiveEventTrashChanged } from "./liveEventTrashChanged.ts";
 import type { LiveEventUpdatesChanged } from "./liveEventUpdatesChanged.ts";
 import type { LiveEventVolumesChanged } from "./liveEventVolumesChanged.ts";
 import type { LiveEventWorksChanged } from "./liveEventWorksChanged.ts";
@@ -86,6 +89,7 @@ export type LiveEvent =
   | LiveEventGrabsSearchChanged
   | LiveEventHealthChanged
   | LiveEventHistoryChanged
+  | LiveEventHistoryCleared
   | LiveEventHomeSettingsChanged
   | LiveEventIdentityAccountsChanged
   | LiveEventIdentityAddressChanged
@@ -118,6 +122,7 @@ export type LiveEvent =
   | LiveEventNodesFenced
   | LiveEventNodesTraffic
   | LiveEventNotificationsChanged
+  | LiveEventNotificationsMyChanged
   | LiveEventNotificationsSeen
   | LiveEventReachabilityChanged
   | LiveEventReconcilingChanged
@@ -136,6 +141,7 @@ export type LiveEvent =
   | LiveEventTrackersChanged
   | LiveEventTrackersSeedingChanged
   | LiveEventTransfersChanged
+  | LiveEventTrashChanged
   | LiveEventUpdatesChanged
   | LiveEventVolumesChanged
   | LiveEventWorksChanged

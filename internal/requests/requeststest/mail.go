@@ -31,6 +31,12 @@ type Letter struct {
 type Mailbox struct {
 	mu      sync.Mutex
 	letters []Letter
+	open    int
+	most    int
+	// signIn is the code each sign-in is refused with, 0 for none.
+	signIn int
+	// refused are the addresses the server refuses.
+	refused []string
 }
 
 // ServeMail starts a mail server on the World's network and sets the email
@@ -60,18 +66,67 @@ func (m *Mailbox) Letters() []Letter {
 	return slices.Clone(m.letters)
 }
 
-func (m *Mailbox) NewSession(*gosmtp.Conn) (gosmtp.Session, error) { return &letter{box: m}, nil }
+// Sessions is the most SMTP sessions the server has had open at once.
+func (m *Mailbox) Sessions() int {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.most
+}
+
+// RefuseSignIn has the server refuse each sign-in with code from now on,
+// as a server does at MAIL FROM: a 4xx fails the send for now, a 5xx
+// refuses it. 0 accepts again.
+func (m *Mailbox) RefuseSignIn(code int) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.signIn = code
+}
+
+// RefuseRecipient has the server refuse every message to address.
+func (m *Mailbox) RefuseRecipient(address string) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.refused = append(m.refused, address)
+}
+
+func (m *Mailbox) NewSession(*gosmtp.Conn) (gosmtp.Session, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.open++
+	m.most = max(m.most, m.open)
+	return &letter{box: m}, nil
+}
 
 type letter struct {
 	box *Mailbox
 	to  []string
 }
 
-func (*letter) Mail(string, *gosmtp.MailOptions) error { return nil }
-func (*letter) Reset()                                 {}
-func (*letter) Logout() error                          { return nil }
+func (l *letter) Mail(string, *gosmtp.MailOptions) error {
+	l.box.mu.Lock()
+	defer l.box.mu.Unlock()
+	if l.box.signIn != 0 {
+		return &gosmtp.SMTPError{Code: l.box.signIn, Message: "sign-in refused"}
+	}
+	return nil
+}
+
+func (*letter) Reset() {}
+
+func (l *letter) Logout() error {
+	l.box.mu.Lock()
+	defer l.box.mu.Unlock()
+	l.box.open--
+	return nil
+}
 
 func (l *letter) Rcpt(to string, _ *gosmtp.RcptOptions) error {
+	l.box.mu.Lock()
+	refused := slices.Contains(l.box.refused, to)
+	l.box.mu.Unlock()
+	if refused {
+		return &gosmtp.SMTPError{Code: 550, Message: "no such mailbox"}
+	}
 	l.to = append(l.to, to)
 	return nil
 }

@@ -94,7 +94,6 @@ type episode struct {
 	AirDate     string        `json:"airDate,omitempty"`
 	Runtime     time.Duration `json:"runtime,omitempty"`
 	Overview    string        `json:"overview,omitempty"`
-	IMDbID      string        `json:"imdbId,omitempty"`
 }
 
 func encode(r record) ([]byte, error) {

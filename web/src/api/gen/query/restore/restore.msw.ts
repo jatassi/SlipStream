@@ -15,7 +15,11 @@ export const getUploadBackupRestoreResponseMock = (
 export const getOpenBackupRestoreResponseMock = (
   overrideResponse: Partial<Extract<RestoreSummary, object>> = {},
 ): RestoreSummary => ({
+  address: faker.string.alpha({ length: { min: 10, max: 20 } }),
   controller: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  copiesOn: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+  ),
   newMachine: faker.datatype.boolean(),
   nodes: faker.helpers.arrayElement([
     Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
@@ -34,7 +38,11 @@ export const getStageBackupRestoreResponseMock = (
 ): RestoreStaged => ({
   id: faker.string.alpha({ length: { min: 10, max: 20 } }),
   summary: {
+    address: faker.string.alpha({ length: { min: 10, max: 20 } }),
     controller: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    copiesOn: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => faker.string.alpha({ length: { min: 10, max: 20 } }),
+    ),
     newMachine: faker.datatype.boolean(),
     nodes: faker.helpers.arrayElement([
       Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
@@ -59,7 +67,11 @@ export const getUploadRestoreResponseMock = (
 export const getOpenRestoreResponseMock = (
   overrideResponse: Partial<Extract<RestoreSummary, object>> = {},
 ): RestoreSummary => ({
+  address: faker.string.alpha({ length: { min: 10, max: 20 } }),
   controller: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  copiesOn: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
+    faker.string.alpha({ length: { min: 10, max: 20 } }),
+  ),
   newMachine: faker.datatype.boolean(),
   nodes: faker.helpers.arrayElement([
     Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({

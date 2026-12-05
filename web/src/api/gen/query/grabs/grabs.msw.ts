@@ -167,7 +167,6 @@ export const getListGrabsResponseMock = (
               "goal_met",
               "no_video_file",
               "probe_failed",
-              "fills_nothing",
               "name_taken",
               "name_too_long",
               "transfer_failed",
@@ -414,7 +413,6 @@ export const getGetGrabResponseMock = (
             "goal_met",
             "no_video_file",
             "probe_failed",
-            "fills_nothing",
             "name_taken",
             "name_too_long",
             "transfer_failed",
@@ -661,7 +659,6 @@ export const getListIndexerGrabsResponseMock = (
               "goal_met",
               "no_video_file",
               "probe_failed",
-              "fills_nothing",
               "name_taken",
               "name_too_long",
               "transfer_failed",
@@ -1066,6 +1063,9 @@ export const getGetSearchSettingsResponseSettingSwitchFieldMock = (
     default: faker.datatype.boolean(),
     ...(faker.datatype.boolean()
       ? { defaultFrom: faker.string.alpha({ length: { min: 10, max: 20 } }) }
+      : {}),
+    ...(faker.datatype.boolean()
+      ? { description: faker.string.alpha({ length: { min: 10, max: 20 } }) }
       : {}),
     isDefault: faker.datatype.boolean(),
     key: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -1705,6 +1705,9 @@ export const getUpdateSearchSettingsResponseSettingSwitchFieldMock = (
     default: faker.datatype.boolean(),
     ...(faker.datatype.boolean()
       ? { defaultFrom: faker.string.alpha({ length: { min: 10, max: 20 } }) }
+      : {}),
+    ...(faker.datatype.boolean()
+      ? { description: faker.string.alpha({ length: { min: 10, max: 20 } }) }
       : {}),
     isDefault: faker.datatype.boolean(),
     key: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -3228,7 +3231,6 @@ export const getGetWorkSearchingResponseMock = (
           "goal_met",
           "no_video_file",
           "probe_failed",
-          "fills_nothing",
           "name_taken",
           "name_too_long",
           "transfer_failed",

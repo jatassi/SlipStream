@@ -81,6 +81,8 @@ async function join(page: Page, link: string): Promise<void> {
   if (await joiningOffersPasskey(page)) {
     await page.getByRole("button", { name: "Not now" }).click();
   }
+  await expect(page.getByRole("switch", { name: `Email me at ${noor.email}` })).toBeChecked();
+  await page.getByRole("button", { name: "Next: sign in" }).click();
   await expect(page).toHaveURL(/\/welcome\/sign-in$/u);
 }
 

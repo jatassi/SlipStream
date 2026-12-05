@@ -5,6 +5,7 @@ import { Button } from "./button";
 import { IconButton } from "./icon-button";
 import { Menu, type MenuEntry } from "./menu";
 import { useShell } from "./shell-context";
+import { clearOfToasts } from "./toasts";
 
 export type BulkBarAction = {
   readonly label: string;
@@ -115,6 +116,7 @@ export function BulkBar({
   const phone = useShell() === "phone";
   return (
     <div
+      ref={phone ? undefined : clearOfToasts}
       role="toolbar"
       aria-label={`Selected ${of}`}
       className={`${floating} ${placed[phone ? "phone" : "desktop"]}`}

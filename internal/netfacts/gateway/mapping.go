@@ -18,28 +18,64 @@ import (
 var ErrNoAnswer = errors.New("the router didn't respond")
 
 // Ask is one TCP mapping asked of the router, from External on its
-// internet side to Internal on this Node, by Method.
+// internet side to Internal on this Node, by Method. An IPv6 one is a
+// pinhole to Addr, asked from Addr.
 type Ask struct {
 	Method   netmodel.MapProtocol
+	Family   netmodel.Family
+	Addr     netip.Addr
 	External uint16
 	Internal uint16
 	Lifetime time.Duration
 	// Nonce is PCP's mapping nonce: a renewal or a delete names the
 	// mapping by it.
 	Nonce [12]byte
+	// UniqueID is the IGD:2 pinhole a renewal or a delete names.
+	UniqueID uint16
+	// Renew asks IGD:2 to extend the pinhole UniqueID names.
+	Renew bool
 	// Description names a UPnP entry, which is how a Node knows its own
 	// entries when it lost its record of them.
 	Description string
 }
 
-// Toward is the router at its PCP and NAT-PMP address at, with this Node's
-// address toward it: reached by unicast, as At, or else as Discovered.
+// AnswerKind is how a router answered a mapping: it granted it, refused
+// it, or asked to be asked again later.
+type AnswerKind uint8
+
+const (
+	Granted AnswerKind = iota + 1
+	Refused
+	Retry
+)
+
+// Answer is a router's answer to Map, read from its protocol's codes.
+type Answer struct {
+	Kind     AnswerKind
+	External uint16
+	// ExternalAddr is the address a PCP grant assigned.
+	ExternalAddr netip.Addr
+	// Lifetime is the grant's; 0 is a permanent lease (UPnP 725).
+	Lifetime time.Duration
+	Refused  netmodel.MapRefusal
+	// After is how long a Retry asks SlipStream to wait.
+	After    time.Duration
+	UniqueID uint16
+	// Epoch is the PCP server's, zero for another protocol.
+	Epoch Epoch
+	// Code is the router's own code, for the log.
+	Code int
+}
+
+// Toward is the IPv4 router at its PCP and NAT-PMP address at, with this
+// Node's address toward it: reached by unicast, as At, or else as
+// Discovered.
 func (c *Client) Toward(ctx context.Context, at netip.AddrPort, unicast bool) (Target, error) {
-	conn, err := c.Packets.DialUDP(ctx, at)
+	conn, err := c.Net.DialUDP(ctx, at)
 	if err != nil {
 		return Target{}, fmt.Errorf("open a socket to the router: %w", err)
 	}
-	local := localOf(conn)
+	local := addrOf(conn.LocalAddr())
 	_ = conn.Close()
 	if unicast {
 		return At(at, local), nil
@@ -47,89 +83,77 @@ func (c *Client) Toward(ctx context.Context, at netip.AddrPort, unicast bool) (T
 	return Discovered(at.Addr(), local), nil
 }
 
-func localOf(conn *net.UDPConn) netip.Addr {
-	at, _ := netip.ParseAddrPort(conn.LocalAddr().String())
-	return at.Addr().Unmap()
-}
-
 // Map asks the router for a. A grant on another external port is deleted
-// at once and answers OtherPort; a refusal answers its kind. A UPnP router
-// that takes only permanent entries (725) is asked again for one, which
-// answers a Lifetime of 0. ErrNoAnswer leaves whether the router took it
+// at once and answers a refusal, OtherPort. A UPnP router that takes only
+// permanent entries (725) is asked again for one, which answers a
+// Lifetime of 0, and an IGD:2 renewal of a pinhole the router forgot
+// (704) asks for it again. ErrNoAnswer leaves whether the router took it
 // unknown.
-func (c *Client) Map(ctx context.Context, gw Target, a Ask) (netmodel.Mapping, error) {
-	out := netmodel.Mapping{Protocol: a.Method, External: a.External, Internal: a.Internal}
-	var granted grant
+func (c *Client) Map(ctx context.Context, gw Target, a Ask) (Answer, error) {
+	var got Answer
 	var err error
 	switch a.Method {
 	case netmodel.MapPCP:
-		granted, err = c.pcpMap(ctx, gw, a, seconds(a.Lifetime))
+		got, err = c.pcpMap(ctx, gw, a, seconds(a.Lifetime))
 	case netmodel.MapNATPMP:
-		granted, err = c.natPMPMap(ctx, gw, a, seconds(a.Lifetime))
+		got, err = c.natPMPMap(ctx, gw, a, seconds(a.Lifetime))
 	case netmodel.MapUPnP:
-		granted, err = c.upnpMap(ctx, gw, a)
+		got, err = c.upnpMap(ctx, gw, a)
+	case netmodel.MapIGD2Pinhole:
+		return c.pinhole(ctx, gw, a)
 	}
-	if err != nil {
-		return out, err
+	if err != nil || got.Kind != Granted || got.External == a.External {
+		return got, err
 	}
-	if granted.refused != netmodel.RefusedNone {
-		out.Refused = granted.refused
-		return out, nil
+	if err := c.Unmap(ctx, gw, a); err != nil {
+		return Answer{}, err
 	}
-	if granted.external != a.External {
-		if err := c.Unmap(ctx, gw, a); err != nil {
-			return out, err
-		}
-		out.Refused = netmodel.OtherPort
-		return out, nil
-	}
-	out.Lifetime = granted.lifetime
-	if granted.lifetime > 0 {
-		out.Expires = time.Now().Add(granted.lifetime)
-	}
-	return out, nil
+	return Answer{Kind: Refused, Refused: netmodel.OtherPort, Epoch: got.Epoch, Code: got.Code}, nil
 }
 
 // Unmap deletes the mapping a asked for. A router with no such mapping
 // already holds what Unmap wants.
 func (c *Client) Unmap(ctx context.Context, gw Target, a Ask) error {
-	var granted grant
+	var got Answer
 	var err error
 	switch a.Method {
 	case netmodel.MapPCP:
-		granted, err = c.pcpMap(ctx, gw, Ask{Method: a.Method, Internal: a.Internal, Nonce: a.Nonce}, 0)
+		got, err = c.pcpMap(ctx, gw, Ask{Method: a.Method, Family: a.Family, Addr: a.Addr, Internal: a.Internal, Nonce: a.Nonce}, 0)
 	case netmodel.MapNATPMP:
-		granted, err = c.natPMPMap(ctx, gw, Ask{Method: a.Method, Internal: a.Internal}, 0)
+		got, err = c.natPMPMap(ctx, gw, Ask{Method: a.Method, Internal: a.Internal}, 0)
 	case netmodel.MapUPnP:
 		return c.upnpUnmap(ctx, gw, a)
+	case netmodel.MapIGD2Pinhole:
+		return c.unpinhole(ctx, gw, a)
 	}
 	if err != nil {
 		return err
 	}
-	if granted.refused != netmodel.RefusedNone {
-		return fmt.Errorf("the router refused to delete port %d's mapping", a.External)
+	if got.Kind != Granted {
+		return fmt.Errorf("the router refused to delete port %d's mapping with code %d", a.External, got.Code)
 	}
 	return nil
 }
 
-// grant is a router's answer to a mapping request.
-type grant struct {
-	external uint16
-	lifetime time.Duration
-	refused  netmodel.MapRefusal
-}
-
 func seconds(d time.Duration) uint32 { return uint32(d / time.Second) } //nolint:gosec // G115: a lifetime asked is hours, far below 136 years
 
-// exchangeFrom is exchange with a request that names this Node's address
-// toward the router, as PCP's does.
-func (c *Client) exchangeFrom(ctx context.Context, at netip.AddrPort, build func(local netip.Addr) []byte) ([]byte, error) {
-	conn, err := c.Packets.DialUDP(ctx, at)
+// socket is a UDP socket to at from from, unbound when from is zero.
+func (c *Client) socket(ctx context.Context, from netip.Addr, at netip.AddrPort) (net.Conn, error) {
+	if from.IsValid() {
+		return c.Net.DialUDPFrom(ctx, from, at)
+	}
+	return c.Net.DialUDP(ctx, at)
+}
+
+// exchangeFrom is exchange from from, unbound when it is zero, with a
+// request that names the socket's address, as PCP's does.
+func (c *Client) exchangeFrom(ctx context.Context, at netip.AddrPort, from netip.Addr, build func(local netip.Addr) []byte) ([]byte, error) {
+	conn, err := c.socket(ctx, from, at)
 	if err != nil {
 		return nil, fmt.Errorf("open a socket to the router: %w", err)
 	}
 	defer func() { _ = conn.Close() }()
-	if _, err := conn.Write(build(localOf(conn))); err != nil {
+	if _, err := conn.Write(build(addrOf(conn.LocalAddr()))); err != nil {
 		return nil, nil
 	}
 	deadline := time.Now().Add(c.Timings.Exchange)
@@ -147,13 +171,57 @@ func (c *Client) exchangeFrom(ctx context.Context, at netip.AddrPort, build func
 
 // PCP's MAP, RFC 6887 section 11.
 const (
-	pcpMapOp        = 1
-	pcpTCP          = 6
-	pcpNotAuthorize = 2
+	pcpMapOp     = 1
+	pcpTCP       = 6
+	pcpHeaderLen = 24
+	pcpMapLen    = 36
 )
 
-func (c *Client) pcpMap(ctx context.Context, gw Target, a Ask, lifetime uint32) (grant, error) {
-	reply, err := c.exchangeFrom(ctx, gw.PCP, func(local netip.Addr) []byte {
+// PCP's result codes, RFC 6887 section 7.4.
+const (
+	pcpSuccess         = 0
+	pcpNotAuthorized   = 2
+	pcpNetworkFailure  = 7
+	pcpNoResources     = 8
+	pcpAddressMismatch = 12
+)
+
+// pcpAnswers is what each PCP result code answers. A code it lacks is a
+// refusal SlipStream can't act on.
+var pcpAnswers = map[byte]Answer{
+	pcpSuccess:         {Kind: Granted},
+	pcpNotAuthorized:   {Kind: Refused, Refused: netmodel.NotAuthorized},
+	pcpNetworkFailure:  {Kind: Retry},
+	pcpNoResources:     {Kind: Retry},
+	pcpAddressMismatch: {Kind: Refused, Refused: netmodel.AddressMismatch},
+}
+
+// pcpAnswer reads a MAP answer's result code and lifetime: a grant's
+// lifetime, or for a Retry how long to wait.
+func pcpAnswer(code byte, lifetime time.Duration) Answer {
+	out, ok := pcpAnswers[code]
+	if !ok {
+		out = Answer{Kind: Refused, Refused: netmodel.NoAnswer}
+	}
+	out.Code = int(code)
+	switch out.Kind {
+	case Granted:
+		out.Lifetime = lifetime
+	case Retry:
+		out.After = lifetime
+	case Refused:
+	}
+	return out
+}
+
+// pcpMap sends MAP for a, from a.Addr over IPv6, suggesting any external
+// address of a's family.
+func (c *Client) pcpMap(ctx context.Context, gw Target, a Ask, lifetime uint32) (Answer, error) {
+	suggested := netip.IPv4Unspecified().As16()
+	if a.Family == netmodel.IPv6 {
+		suggested = netip.IPv6Unspecified().As16()
+	}
+	reply, err := c.exchangeFrom(ctx, gw.PCP, a.Addr, func(local netip.Addr) []byte {
 		req := make([]byte, pcpHeaderLen+pcpMapLen)
 		req[0], req[1] = pcpVersion, pcpMapOp
 		binary.BigEndian.PutUint32(req[4:], lifetime)
@@ -164,30 +232,26 @@ func (c *Client) pcpMap(ctx context.Context, gw Target, a Ask, lifetime uint32) 
 		data[12] = pcpTCP
 		binary.BigEndian.PutUint16(data[16:], a.Internal)
 		binary.BigEndian.PutUint16(data[18:], a.External)
-		suggested := netip.IPv4Unspecified().As16()
 		copy(data[20:], suggested[:])
 		return req
 	})
 	if err != nil {
-		return grant{}, err
+		return Answer{}, err
 	}
 	if len(reply) < pcpHeaderLen+pcpMapLen || reply[0] != pcpVersion || reply[1] != 0x80|pcpMapOp || [12]byte(reply[pcpHeaderLen:]) != a.Nonce {
-		return grant{}, ErrNoAnswer
+		return Answer{}, ErrNoAnswer
 	}
-	switch reply[3] {
-	case 0:
+	out := pcpAnswer(reply[3], time.Duration(binary.BigEndian.Uint32(reply[4:]))*time.Second)
+	out.Epoch = epochOf(reply)
+	if out.Kind == Granted {
 		data := reply[pcpHeaderLen:]
-		return grant{external: binary.BigEndian.Uint16(data[18:]), lifetime: time.Duration(binary.BigEndian.Uint32(reply[4:])) * time.Second}, nil
-	case pcpNotAuthorize:
-		return grant{refused: netmodel.NotAuthorized}, nil
+		out.External = binary.BigEndian.Uint16(data[18:])
+		if ext := netip.AddrFrom16([16]byte(data[20:36])).Unmap(); !ext.IsUnspecified() {
+			out.ExternalAddr = ext
+		}
 	}
-	return grant{refused: netmodel.NoAnswer}, nil
+	return out, nil
 }
-
-const (
-	pcpHeaderLen = 24
-	pcpMapLen    = 36
-)
 
 // NAT-PMP's TCP mapping, RFC 6886 section 3.3.
 const (
@@ -195,7 +259,7 @@ const (
 	natPMPNotAuthorized = 2
 )
 
-func (c *Client) natPMPMap(ctx context.Context, gw Target, a Ask, lifetime uint32) (grant, error) {
+func (c *Client) natPMPMap(ctx context.Context, gw Target, a Ask, lifetime uint32) (Answer, error) {
 	req := make([]byte, 12)
 	req[1] = natPMPMapTCP
 	binary.BigEndian.PutUint16(req[4:], a.Internal)
@@ -203,18 +267,19 @@ func (c *Client) natPMPMap(ctx context.Context, gw Target, a Ask, lifetime uint3
 	binary.BigEndian.PutUint32(req[8:], lifetime)
 	reply, err := c.exchange(ctx, gw.PCP, req)
 	if err != nil {
-		return grant{}, err
+		return Answer{}, err
 	}
 	if len(reply) < 16 || reply[0] != natPMPVersion || reply[1] != 128+natPMPMapTCP || binary.BigEndian.Uint16(reply[8:]) != a.Internal {
-		return grant{}, ErrNoAnswer
+		return Answer{}, ErrNoAnswer
 	}
-	switch binary.BigEndian.Uint16(reply[2:]) {
+	code := binary.BigEndian.Uint16(reply[2:])
+	switch code {
 	case 0:
-		return grant{external: binary.BigEndian.Uint16(reply[10:]), lifetime: time.Duration(binary.BigEndian.Uint32(reply[12:])) * time.Second}, nil
+		return Answer{Kind: Granted, External: binary.BigEndian.Uint16(reply[10:]), Lifetime: time.Duration(binary.BigEndian.Uint32(reply[12:])) * time.Second}, nil
 	case natPMPNotAuthorized:
-		return grant{refused: netmodel.NotAuthorized}, nil
+		return Answer{Kind: Refused, Refused: netmodel.NotAuthorized, Code: int(code)}, nil
 	}
-	return grant{refused: netmodel.NoAnswer}, nil
+	return Answer{Kind: Refused, Refused: netmodel.NoAnswer, Code: int(code)}, nil
 }
 
 // UPnP's error codes, WANIPConnection:1 section 2.4.
@@ -229,14 +294,14 @@ const (
 // first that answers an external address, as a router listing both
 // WANIPConnection and WANPPPConnection keeps one set of entries.
 func (c *Client) control(ctx context.Context, gw Target) (service, error) {
-	location, err := c.search(ctx, gw)
+	location, err := c.search(ctx, gw, netip.Addr{}, []string{igdDevice, igd2Device}, igdTypes)
 	if err != nil {
 		return service{}, err
 	}
 	if location == nil {
 		return service{}, ErrNoAnswer
 	}
-	services, err := c.services(ctx, location)
+	services, err := c.services(ctx, c.HTTP, location, wanServices)
 	if err != nil {
 		return service{}, err
 	}
@@ -251,10 +316,10 @@ func (c *Client) control(ctx context.Context, gw Target) (service, error) {
 	return services[0], nil
 }
 
-func (c *Client) upnpMap(ctx context.Context, gw Target, a Ask) (grant, error) {
+func (c *Client) upnpMap(ctx context.Context, gw Target, a Ask) (Answer, error) {
 	s, err := c.control(ctx, gw)
 	if err != nil {
-		return grant{}, err
+		return Answer{}, err
 	}
 	lease := seconds(a.Lifetime)
 	for {
@@ -265,17 +330,17 @@ func (c *Client) upnpMap(ctx context.Context, gw Target, a Ask) (grant, error) {
 		})
 		switch {
 		case code == 0:
-			return grant{external: a.External, lifetime: time.Duration(lease) * time.Second}, nil
+			return Answer{Kind: Granted, External: a.External, Lifetime: time.Duration(lease) * time.Second}, nil
 		case code == upnpPermanentOnly && lease != 0:
 			lease = 0
 		case code == upnpNotAuthorized:
-			return grant{refused: netmodel.NotAuthorized}, nil
+			return Answer{Kind: Refused, Refused: netmodel.NotAuthorized, Code: code}, nil
 		case code == upnpConflict:
-			return grant{refused: netmodel.OtherPort}, nil
+			return Answer{Kind: Refused, Refused: netmodel.OtherPort, Code: code}, nil
 		case code < 0:
-			return grant{}, ErrNoAnswer
+			return Answer{}, ErrNoAnswer
 		default:
-			return grant{refused: netmodel.NoAnswer}, nil
+			return Answer{Kind: Refused, Refused: netmodel.NoAnswer, Code: code}, nil
 		}
 	}
 }
