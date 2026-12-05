@@ -5,7 +5,7 @@ import { ConnectionList } from "../../notifications/connection-list";
 import { AddConnectionButton } from "../../notifications/connection-sheet";
 import { useClock } from "../../ui/clock";
 import { Empty } from "../../ui/empty";
-import { Section } from "../../ui/section";
+import { Tray } from "../../ui/tray";
 import { EmailSwitches } from "./email-switches";
 import { EmailTrouble } from "./email-trouble";
 import { useMemberScope } from "./scope";
@@ -41,7 +41,7 @@ export function NotificationsSection() {
   const scope = useMemberScope();
   const clock = useClock();
   return (
-    <Section id="notifications" title="Notifications">
+    <Tray id="notifications" title="Notifications">
       <div className="flex flex-col gap-6">
         {mine.mailSetUp && (
           <Group title="Email">
@@ -59,6 +59,6 @@ export function NotificationsSection() {
           )}
         </Group>
       </div>
-    </Section>
+    </Tray>
   );
 }
