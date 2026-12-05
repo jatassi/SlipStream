@@ -15,3 +15,7 @@ sql:
           - column: mail_settings.id
             go_type:
               type: Singleton
+          - column: mail_settings.saved_at
+            go_type:
+              import: github.com/jatassi/slipstream/internal/storage
+              type: Time

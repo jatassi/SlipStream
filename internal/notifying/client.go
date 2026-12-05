@@ -53,16 +53,20 @@ func (c Client) Send(ctx context.Context, node role.NodeID, s mail.Server, m mai
 const maxErr = MaxBody
 
 func responseOf(res *notifyv1.PostResponse) (Response, error) {
-	status, body, why := int(res.GetStatus()), res.GetBody(), res.GetError()
+	status, body, why, refused := int(res.GetStatus()), res.GetBody(), res.GetError(), res.GetRefused()
 	switch {
 	case len(body) > MaxBody:
 		return Response{}, fmt.Errorf("%w: a body of %d bytes", ErrUnchecked, len(body))
 	case len(why) > maxErr:
 		return Response{}, fmt.Errorf("%w: an error of %d bytes", ErrUnchecked, len(why))
-	case why == "" && (status < 100 || status > 599):
+	case len(refused) > maxErr:
+		return Response{}, fmt.Errorf("%w: a refused host of %d bytes", ErrUnchecked, len(refused))
+	case why != "" && refused != "":
+		return Response{}, fmt.Errorf("%w: a refusal with an error", ErrUnchecked)
+	case why == "" && refused == "" && (status < 100 || status > 599):
 		return Response{}, fmt.Errorf("%w: status %d", ErrUnchecked, status)
-	case why != "" && status != 0:
-		return Response{}, fmt.Errorf("%w: status %d with an error", ErrUnchecked, status)
+	case (why != "" || refused != "") && status != 0:
+		return Response{}, fmt.Errorf("%w: status %d with an error or a refusal", ErrUnchecked, status)
 	}
 	header := http.Header{}
 	for _, h := range res.GetHeaders() {
@@ -71,7 +75,7 @@ func responseOf(res *notifyv1.PostResponse) (Response, error) {
 		}
 		header.Add(h.GetName(), h.GetValue())
 	}
-	return Response{Status: status, Header: header, Body: body, Err: why}, nil
+	return Response{Status: status, Header: header, Body: body, Err: why, Refused: refused}, nil
 }
 
 func ranOf(res *notifyv1.RunResponse) (Ran, error) {
@@ -99,10 +103,10 @@ func outcomeOf(res *notifyv1.SendResponse) (mail.Outcome, error) {
 	return mail.Outcome{Kind: kind, Reply: res.GetReply(), Permanent: res.GetPermanent(), Step: step}, nil
 }
 
-const anyAddress = "any"
+var dialWords = map[DialRule]string{AnyAddress: "any", Public: "public"}
 
 func requestToWire(r Request) *notifyv1.PostRequest {
-	req := &notifyv1.PostRequest{Method: r.Method, Url: r.URL, Body: r.Body, TimeoutMs: r.Timeout.Milliseconds(), Dial: anyAddress}
+	req := &notifyv1.PostRequest{Method: r.Method, Url: r.URL, Body: r.Body, TimeoutMs: r.Timeout.Milliseconds(), Dial: dialWords[r.Dial]}
 	for name, values := range r.Header {
 		for _, v := range values {
 			req.Headers = append(req.Headers, &notifyv1.Header{Name: name, Value: v})
@@ -112,18 +116,28 @@ func requestToWire(r Request) *notifyv1.PostRequest {
 }
 
 func requestOf(req *notifyv1.PostRequest) (Request, error) {
-	if req.GetDial() != anyAddress {
+	rule, ok := ruleOf(req.GetDial())
+	if !ok {
 		return Request{}, fmt.Errorf("this Node has no dial rule %q", req.GetDial())
 	}
 	header := http.Header{}
 	for _, h := range req.GetHeaders() {
 		header.Add(h.GetName(), h.GetValue())
 	}
-	return Request{Method: req.GetMethod(), URL: req.GetUrl(), Header: header, Body: req.GetBody(), Timeout: time.Duration(req.GetTimeoutMs()) * time.Millisecond, Dial: AnyAddress}, nil
+	return Request{Method: req.GetMethod(), URL: req.GetUrl(), Header: header, Body: req.GetBody(), Timeout: time.Duration(req.GetTimeoutMs()) * time.Millisecond, Dial: rule}, nil
+}
+
+func ruleOf(word string) (DialRule, bool) {
+	for rule, w := range dialWords {
+		if w == word {
+			return rule, true
+		}
+	}
+	return 0, false
 }
 
 func responseToWire(r Response) *notifyv1.PostResponse {
-	res := &notifyv1.PostResponse{Status: uint32(r.Status), Body: r.Body, Error: r.Err} //nolint:gosec // an HTTP status
+	res := &notifyv1.PostResponse{Status: uint32(r.Status), Body: r.Body, Error: r.Err, Refused: r.Refused} //nolint:gosec // an HTTP status
 	for name, values := range r.Header {
 		for _, v := range values {
 			res.Headers = append(res.Headers, &notifyv1.Header{Name: name, Value: v})

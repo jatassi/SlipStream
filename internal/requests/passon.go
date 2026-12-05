@@ -43,7 +43,7 @@ func (s *Requests) passOnIn(ctx context.Context, tx *storage.Tx[storage.Library]
 	case !ok:
 		return nil
 	case p.Delete:
-		return s.deleteIn(ctx, tx, row, bySlipStream)
+		return s.deleteIn(ctx, tx, row, byLoop)
 	}
-	return s.passIn(ctx, tx, row, p.To, bySlipStream)
+	return s.passIn(ctx, tx, row, p.To, byLoop)
 }

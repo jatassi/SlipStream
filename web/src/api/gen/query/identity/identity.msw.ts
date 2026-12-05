@@ -214,6 +214,7 @@ export const getGetEmailLinkByTokenResponseIdentityLiveLinkMock = (
           })),
         }
       : {}),
+    mail: faker.datatype.boolean(),
     ...(faker.datatype.boolean()
       ? {
           mediaServers: Array.from(
@@ -1144,6 +1145,7 @@ export const getGetResetLinkByTokenResponseIdentityLiveLinkMock = (
           })),
         }
       : {}),
+    mail: faker.datatype.boolean(),
     ...(faker.datatype.boolean()
       ? {
           mediaServers: Array.from(
@@ -1409,6 +1411,7 @@ export const getGetSignupLinkByTokenResponseIdentityLiveLinkMock = (
           })),
         }
       : {}),
+    mail: faker.datatype.boolean(),
     ...(faker.datatype.boolean()
       ? {
           mediaServers: Array.from(

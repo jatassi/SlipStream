@@ -294,14 +294,21 @@ func insertIn(ctx context.Context, tx *storage.Tx[storage.Library], by identity.
 // blocked, costing no limit.
 func (s *Requests) afterInsertIn(ctx context.Context, tx *storage.Tx[storage.Library], by identity.Account, id ID, p library.Prepared, a Asking, stored Picks, kind Approval) (created, error) {
 	m := created{request: id}
+	record := func(row entry.Row[Facts], a actor) error {
+		n, err := s.noticeIn(ctx, tx, row, id, a, window{})
+		if err != nil {
+			return err
+		}
+		return n.recordIn(ctx, tx, s.cfg.History)
+	}
 	switch kind {
 	case NotApproved:
-		return m, s.recordIn(ctx, tx, newRequest, id, entry.Actor{Name: by.Profile().DisplayName})
+		return m, record(newRequest, member(by))
 	case ByLibrary:
 		if err := s.decideIn(ctx, tx, id, decided{Approval: ByLibrary}); err != nil {
 			return m, err
 		}
-		return m, s.recordIn(ctx, tx, autoApproved, id, entry.Actor{For: by.Profile().DisplayName})
+		return m, record(autoApproved, automatic(by.Profile().DisplayName))
 
 	case ByAdmin, ByAuto, ByOwn:
 	}
@@ -312,7 +319,7 @@ func (s *Requests) afterInsertIn(ctx context.Context, tx *storage.Tx[storage.Lib
 		if err := blockIn(ctx, tx, id, blockedOf[refused.Why]); err != nil {
 			return m, err
 		}
-		return m, s.recordIn(ctx, tx, newRequest, id, entry.Actor{Name: by.Profile().DisplayName})
+		return m, record(newRequest, member(by))
 	}
 	if err != nil {
 		return m, err
@@ -338,14 +345,4 @@ var blockedOf = map[library.Refusal]Blocked{
 
 func blockIn(ctx context.Context, tx *storage.Tx[storage.Library], id ID, b Blocked) error {
 	return db.New(tx).Block(ctx, db.BlockParams{Blocked: &blockedColumn[b], ID: id})
-}
-
-// recordIn records row for Request id as it stands in tx, by actor.
-func (s *Requests) recordIn(ctx context.Context, tx *storage.Tx[storage.Library], row entry.Row[Facts], id ID, by entry.Actor) error {
-	f, err := factsIn(ctx, tx, id)
-	if err != nil {
-		return err
-	}
-	f.By = by
-	return row.Record(ctx, tx, s.cfg.History, f)
 }

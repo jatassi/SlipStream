@@ -82,7 +82,8 @@ message PostRequest {
   repeated Header headers = 3;
   bytes body = 4;
   int64 timeout_ms = 5;
-  // dial is a notifying.DialRule. Only "any" exists today.
+  // dial is a notifying.DialRule: "any", or "public" for global unicast
+  // addresses alone.
   string dial = 6;
 }
 
@@ -95,6 +96,9 @@ message PostResponse {
   bytes body = 3;
   // error is why no response came, with no URL in it.
   string error = 4;
+  // refused is the host a "public" dial refused. Nothing was written to
+  // it, and there is no status.
+  string refused = 5;
 }
 
 message RunRequest {

@@ -9,3 +9,6 @@ UPDATE notifications_settings SET give_up_seconds = sqlc.narg(seconds);
 
 -- name: SetWarn :exec
 UPDATE notifications_settings SET warn_seconds = sqlc.narg(seconds);
+
+-- name: SetMemberLocal :exec
+UPDATE notifications_settings SET member_local = sqlc.narg(on);

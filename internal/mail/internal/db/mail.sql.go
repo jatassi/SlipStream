@@ -9,10 +9,11 @@ import (
 	"context"
 
 	"github.com/jatassi/slipstream/internal/secret"
+	"github.com/jatassi/slipstream/internal/storage"
 )
 
 const getSettings = `-- name: GetSettings :one
-SELECT id, host, port, security, username, password_sealed, from_address, from_name FROM mail_settings WHERE id = 1
+SELECT id, host, port, security, username, password_sealed, from_address, from_name, saved_at FROM mail_settings WHERE id = 1
 `
 
 func (q *Queries) GetSettings(ctx context.Context) (MailSetting, error) {
@@ -27,6 +28,7 @@ func (q *Queries) GetSettings(ctx context.Context) (MailSetting, error) {
 		&i.PasswordSealed,
 		&i.FromAddress,
 		&i.FromName,
+		&i.SavedAt,
 	)
 	return i, err
 }
@@ -40,7 +42,8 @@ SET
     username = ?4,
     password_sealed = ?5,
     from_address = ?6,
-    from_name = ?7
+    from_name = ?7,
+    saved_at = ?8
 WHERE id = 1
 `
 
@@ -52,6 +55,7 @@ type SaveSettingsParams struct {
 	PasswordSealed secret.Sealed
 	FromAddress    string
 	FromName       string
+	SavedAt        storage.Time
 }
 
 func (q *Queries) SaveSettings(ctx context.Context, arg SaveSettingsParams) error {
@@ -63,6 +67,7 @@ func (q *Queries) SaveSettings(ctx context.Context, arg SaveSettingsParams) erro
 		arg.PasswordSealed,
 		arg.FromAddress,
 		arg.FromName,
+		arg.SavedAt,
 	)
 	return err
 }

@@ -1,5 +1,6 @@
-// Package notificationsapi is the notification connections, the bell, its
-// feed and the Notifications settings. Every operation is the Admin's.
+// Package notificationsapi is the Admin's notification connections, bell,
+// feed and Notifications settings, and a Member's own notifications and
+// connections under /account/notifications.
 package notificationsapi
 
 import (
@@ -10,6 +11,7 @@ import (
 	"time"
 
 	"github.com/jatassi/slipstream/internal/api"
+	"github.com/jatassi/slipstream/internal/history"
 	"github.com/jatassi/slipstream/internal/history/entry"
 	"github.com/jatassi/slipstream/internal/identity"
 	"github.com/jatassi/slipstream/internal/notifications"
@@ -24,14 +26,8 @@ import (
 // Controller.
 type Notes interface {
 	Notifications() (*notifications.Service, bool)
+	History() (*history.Service, bool)
 }
-
-var (
-	notFound     = api.NewCode(http.StatusNotFound, "notification_connection_not_found", "No notification connection has this id")
-	unknownEvent = api.NewCode(http.StatusUnprocessableEntity, "unknown_event", "One of the events isn't in the list")
-	fieldRefused = api.NewCarrying[string](http.StatusUnprocessableEntity, "notification_field_refused", "A field of the connection can't be saved", "field")
-	testFailed   = api.NewCarrying[string](http.StatusUnprocessableEntity, "notification_test_failed", "The Test failed", "field")
-)
 
 type provider struct {
 	ID     string  `json:"id"`
@@ -192,7 +188,7 @@ type feedOutput struct{ Body feed }
 
 type seenInput struct {
 	Body struct {
-		Through int64 `json:"through" minimum:"0" doc:"The seq of the newest row the Admin has seen"`
+		Through int64 `json:"through" minimum:"0" doc:"The seq of the newest row seen"`
 	}
 }
 
@@ -212,6 +208,14 @@ type handlers struct{ notes Notes }
 
 func (h handlers) svc() *notifications.Service {
 	s, ok := h.notes.Notifications()
+	if !ok {
+		panic("notificationsapi: an operation ran on a Node that is no Controller")
+	}
+	return s
+}
+
+func (h handlers) history() *history.Service {
+	s, ok := h.notes.History()
 	if !ok {
 		panic("notificationsapi: an operation ran on a Node that is no Controller")
 	}
@@ -303,9 +307,13 @@ var imageWords = map[providers.ImageWay]string{
 }
 
 func (h handlers) listProviders(context.Context, identity.Admin, *struct{}) (*providersOutput, error) {
+	return providersOf(h.svc().Providers()), nil
+}
+
+func providersOf(ps []providers.Provider) *providersOutput {
 	out := &providersOutput{}
 	out.Body.Providers = []provider{}
-	for _, p := range h.svc().Providers() {
+	for _, p := range ps {
 		w := provider{ID: string(p.ID), Label: p.Label, Image: imageWords[p.Image], Fields: []field{}}
 		for _, f := range p.Fields {
 			wf := field{
@@ -319,7 +327,7 @@ func (h handlers) listProviders(context.Context, identity.Admin, *struct{}) (*pr
 		}
 		out.Body.Providers = append(out.Body.Providers, w)
 	}
-	return out, nil
+	return out
 }
 
 func (h handlers) listEvents(context.Context, identity.Admin, *struct{}) (*eventsOutput, error) {
@@ -344,11 +352,7 @@ func (h handlers) wire(v notifications.View) connection {
 	d := h.svc().Describe(v)
 	c := connection{
 		ID: v.ID.String(), Name: v.Name, Provider: string(v.Provider), On: v.On, Events: []string{}, Warnings: v.Warnings,
-		Posters: v.Posters, Values: v.Settings, Sealed: d.Sealed, Shown: d.Shown,
-		Status: status{
-			Shown: string(v.Status.Shown), Since: timeOf(v.Status.Since), Until: timeOf(v.Status.Until), Reason: d.Reason,
-			Waiting: v.Status.Waiting, GivenUp: v.Status.GivenUp, LastSent: timeOf(v.Status.LastSent),
-		},
+		Posters: v.Posters, Values: v.Settings, Sealed: d.Sealed, Shown: d.Shown, Status: statusWire(v.Status, d.Reason),
 	}
 	for _, k := range v.Events {
 		c.Events = append(c.Events, string(k))
@@ -357,6 +361,13 @@ func (h handlers) wire(v notifications.View) connection {
 		c.Node = api.Some(v.Node.String())
 	}
 	return c
+}
+
+func statusWire(s notifications.Status, reason string) status {
+	return status{
+		Shown: string(s.Shown), Since: timeOf(s.Since), Until: timeOf(s.Until), Reason: reason,
+		Waiting: s.Waiting, GivenUp: s.GivenUp, LastSent: timeOf(s.LastSent),
+	}
 }
 
 func (h handlers) one(v notifications.View, err error) (*connectionOutput, error) {
@@ -529,7 +540,7 @@ func (h handlers) updateSettings(ctx context.Context, _ identity.Admin, in *sett
 }
 
 func Routes(r *api.Router, notes Notes) {
-	o := r.Owner("notifications", api.Admin)
+	o := r.Owner("notifications", api.Account)
 	h := handlers{notes}
 	const base = "/notifications"
 	saving := []*api.Code{fieldRefused.Code}
@@ -602,4 +613,62 @@ func Routes(r *api.Router, notes Notes) {
 		Summary: "Change the Notifications settings by key, all or none",
 		Errors:  []*api.Code{settingapi.ErrOutOfRange, settingapi.ErrUnknown},
 	}, h.updateSettings)
+	const mine = "/account/notifications"
+	api.Register(o, api.Account, api.Op{
+		ID: "listMyNotifications", Method: http.MethodGet, Path: mine, Status: http.StatusOK,
+		Summary: "List your notifications, newest first, with how many are unread",
+	}, h.listMyNotifications)
+	api.Register(o, api.Account, api.Op{
+		ID: "markMyNotificationsSeen", Method: http.MethodPost, Path: mine + "/seen", Status: http.StatusNoContent,
+		Summary: "Mark your notifications up to through as read",
+		Fenced:  true,
+	}, h.markMyNotificationsSeen)
+	api.Register(o, api.Account, api.Op{
+		ID: "listMyNotificationProviders", Method: http.MethodGet, Path: mine + "/providers", Status: http.StatusOK,
+		Summary: "List the providers you can add a connection for, each with its fields",
+	}, h.listMyNotificationProviders)
+	api.Register(o, api.Account, api.Op{
+		ID: "listMyConnections", Method: http.MethodGet, Path: mine + "/connections", Status: http.StatusOK,
+		Summary: "List your Email and your connections, each with whether it is sending, and the switches they can have on",
+	}, h.listMyConnections)
+	api.Register(o, api.Account, api.Op{
+		ID: "editMyEmail", Method: http.MethodPatch, Path: mine + "/email", Status: http.StatusOK,
+		Summary: "Choose what your Email gets",
+		Fenced:  true,
+		Errors:  []*api.Code{unknownEvent},
+	}, h.editMyEmail)
+	api.Register(o, api.Account, api.Op{
+		ID: "testMyEmail", Method: http.MethodPost, Path: mine + "/email/test", Status: http.StatusOK,
+		Summary: "Send a Test message to your email address",
+		Fenced:  true,
+		Errors:  []*api.Code{testFailed.Code},
+	}, h.testMyEmail)
+	api.Register(o, api.Account, api.Op{
+		ID: "createMyConnection", Method: http.MethodPost, Path: mine + "/connections", Status: http.StatusCreated,
+		Summary: "Add a connection of yours",
+		Fenced:  true,
+		Errors:  []*api.Code{fieldRefused.Code, notOffered, unknownEvent},
+	}, h.createMyConnection)
+	api.Register(o, api.Account, api.Op{
+		ID: "testMyConnectionDraft", Method: http.MethodPost, Path: mine + "/connections/test", Status: http.StatusOK,
+		Summary: "Send a Test message to a connection of yours that isn't saved yet",
+		Errors:  []*api.Code{fieldRefused.Code, testFailed.Code, notOffered, unknownEvent},
+	}, h.testMyConnectionDraft)
+	api.Register(o, api.Account, api.Op{
+		ID: "editMyConnection", Method: http.MethodPatch, Path: mine + "/connections/{id}", Status: http.StatusOK,
+		Summary: "Change a connection of yours, which also sends the messages it held while paused",
+		Fenced:  true,
+		Errors:  []*api.Code{notFound, fieldRefused.Code, unknownEvent},
+	}, h.editMyConnection)
+	api.Register(o, api.Account, api.Op{
+		ID: "deleteMyConnection", Method: http.MethodDelete, Path: mine + "/connections/{id}", Status: http.StatusNoContent,
+		Summary: "Delete a connection of yours, whose waiting messages aren't sent",
+		Fenced:  true,
+		Errors:  []*api.Code{notFound},
+	}, h.deleteMyConnection)
+	api.Register(o, api.Account, api.Op{
+		ID: "testMyConnection", Method: http.MethodPost, Path: mine + "/connections/{id}/test", Status: http.StatusOK,
+		Summary: "Send a Test message to a connection of yours, with any unsaved edits applied",
+		Errors:  []*api.Code{notFound, fieldRefused.Code, testFailed.Code, unknownEvent},
+	}, h.testMyConnection)
 }

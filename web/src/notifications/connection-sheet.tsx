@@ -1,28 +1,24 @@
 import { useState } from "react";
 
-import type {
-  NotificationsConnection as Connection,
-  NotificationsEvent as Event,
-  NotificationsProvider as Provider,
-} from "../api/gen/model";
+import type { NotificationsProvider as Provider } from "../api/gen/model";
 import { TestLine } from "../settings/test-line";
 import { Button } from "../ui/button";
 import { Dialog } from "../ui/dialog";
 import { ConnectionFields } from "./connection-fields";
-import type { NodeChoice } from "./provider-field";
+import type { ConnectionScope, Opened, SavedConnection } from "./connection-scope";
 import { ProviderStep } from "./provider-step";
-import { type Opened, useConnectionSheet } from "./use-connection-sheet";
-import { labelOf } from "./words";
+import { useConnectionSheet } from "./use-connection-sheet";
 
-type Choices = { events: readonly Event[]; nodes: readonly NodeChoice[] };
-
-function ConnectionForm({
+function ConnectionForm<S extends SavedConnection>({
+  scope,
   opened,
-  events,
-  nodes,
   onDone,
-}: Choices & { opened: Opened; onDone: () => void }) {
-  const sheet = useConnectionSheet(opened, events, onDone);
+}: {
+  scope: ConnectionScope<S>;
+  opened: Opened<S>;
+  onDone: () => void;
+}) {
+  const sheet = useConnectionSheet(scope, opened, onDone);
   const { form } = sheet;
   return (
     <form
@@ -36,9 +32,8 @@ function ConnectionForm({
       <form.AppForm>
         <ConnectionFields
           sheet={sheet}
-          events={events}
-          nodes={nodes}
-          saved={opened.kind === "edit" ? opened.connection : undefined}
+          scope={scope}
+          saved={opened.kind === "edit" ? opened.saved : undefined}
         />
         {sheet.outcome !== undefined && <TestLine outcome={sheet.outcome} />}
         <form.FormAlert />
@@ -55,10 +50,11 @@ function ConnectionForm({
 }
 
 /** Adds a connection: the provider first, then its fields. A Dialog, a bottom sheet on phone. */
-export function AddConnectionButton({
-  providers,
-  ...choices
-}: Choices & { providers: readonly Provider[] }) {
+export function AddConnectionButton<S extends SavedConnection>({
+  scope,
+}: {
+  scope: ConnectionScope<S>;
+}) {
   const [open, setOpen] = useState(false);
   const [provider, setProvider] = useState<Provider>();
   const openChange = (next: boolean) => {
@@ -82,11 +78,11 @@ export function AddConnectionButton({
         onOpenChange={openChange}
       >
         {provider === undefined ? (
-          <ProviderStep providers={providers} onNext={setProvider} />
+          <ProviderStep providers={scope.providers} onNext={setProvider} />
         ) : (
           <ConnectionForm
-            {...choices}
-            opened={{ kind: "add", provider, firstNode: choices.nodes[0]?.id ?? "" }}
+            scope={scope}
+            opened={{ kind: "add", provider }}
             onDone={() => {
               openChange(false);
             }}
@@ -98,32 +94,32 @@ export function AddConnectionButton({
 }
 
 /** Edits a saved connection in the same sheet. */
-export function EditConnectionButton({
-  connection,
+export function EditConnectionButton<S extends SavedConnection>({
+  scope,
+  saved,
   provider,
-  ...choices
-}: Choices & { connection: Connection; provider: Provider }) {
+}: {
+  scope: ConnectionScope<S>;
+  saved: S;
+  provider: Provider;
+}) {
   const [open, setOpen] = useState(false);
+  const label = scope.label(provider, saved.name);
   return (
     <>
       <Button
         size="small"
-        aria-label={`Edit ${labelOf(provider, connection)}`}
+        aria-label={`Edit ${label}`}
         onClick={() => {
           setOpen(true);
         }}
       >
         Edit
       </Button>
-      <Dialog
-        title={`Edit ${labelOf(provider, connection)}`}
-        size={680}
-        open={open}
-        onOpenChange={setOpen}
-      >
+      <Dialog title={`Edit ${label}`} size={680} open={open} onOpenChange={setOpen}>
         <ConnectionForm
-          {...choices}
-          opened={{ kind: "edit", connection, provider }}
+          scope={scope}
+          opened={{ kind: "edit", saved, provider }}
           onDone={() => {
             setOpen(false);
           }}

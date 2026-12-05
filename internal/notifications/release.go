@@ -10,6 +10,8 @@ import (
 	"github.com/jatassi/slipstream/internal/health"
 	"github.com/jatassi/slipstream/internal/history"
 	"github.com/jatassi/slipstream/internal/history/entry"
+	"github.com/jatassi/slipstream/internal/identity"
+	"github.com/jatassi/slipstream/internal/mail"
 	"github.com/jatassi/slipstream/internal/notifications/internal/db"
 	"github.com/jatassi/slipstream/internal/storage"
 	"github.com/jatassi/slipstream/internal/works"
@@ -72,6 +74,22 @@ type released struct {
 	// Tell are the bell's told rows to upsert; Untell the keys to delete.
 	Tell   []history.Item
 	Untell []string
+	// Listed are the readers that get a list row, every reader.
+	Listed []identity.AccountID
+	// Made are the readers whose built-in Email this release makes. Their
+	// deliveries name it by the id it is made with.
+	Made []identity.AccountID
+}
+
+// reader is one Account an entry is addressed to, as release reads it.
+type reader struct {
+	Account  identity.AccountID
+	Disabled bool
+	// Email is "" for none.
+	Email string
+	// Conns are its own connections, the built-in Email among them once
+	// made.
+	Conns []Connection
 }
 
 // targetsOf is every filter of a release in one place. A connection gets
@@ -81,10 +99,15 @@ type released struct {
 // cleared ignores the warnings switch and goes with the items the
 // connection was told, or has a due delivery carrying. The bell shows the
 // kinds it is on for, New Health items through its own warnings switch,
-// and clears of what it showed. An empty subset gets nothing.
-func targetsOf(e event, conns []Connection, bell bellView, told map[string]map[string]bool, carrying map[ConnectionID]map[string]bool) released {
+// and clears of what it showed. An empty subset gets nothing. Every reader
+// is listed. An enabled reader's own connections get the kinds they send,
+// its built-in Email only while mail is set up and it has an address; with
+// no built-in Email, one is made with defaults when they hold the kind.
+func targetsOf(e event, admins []Connection, bell bellView, readers []reader, mailSetUp bool, defaults []entry.Kind,
+	told map[string]map[string]bool, carrying map[ConnectionID]map[string]bool,
+) released {
 	var out released
-	for _, c := range conns {
+	for _, c := range admins {
 		if d, ok := deliveryFor(e, c, told, carrying); ok {
 			out.Deliveries = append(out.Deliveries, d)
 		}
@@ -92,8 +115,30 @@ func targetsOf(e event, conns []Connection, bell bellView, told map[string]map[s
 	if bell.On {
 		shownOn(&out, e, bell, told)
 	}
+	for _, r := range readers {
+		out.Listed = append(out.Listed, r.Account)
+		if r.Disabled {
+			continue
+		}
+		mails := mailSetUp && r.Email != ""
+		for _, c := range r.Conns {
+			if c.Builtin() && !mails {
+				continue
+			}
+			if d, ok := deliveryFor(e, c, told, carrying); ok {
+				out.Deliveries = append(out.Deliveries, d)
+			}
+		}
+		if mails && !slices.ContainsFunc(r.Conns, Connection.Builtin) && slices.Contains(defaults, e.Kind) {
+			out.Made = append(out.Made, r.Account)
+			out.Deliveries = append(out.Deliveries, planned{Conn: madeID(r.Account)})
+		}
+	}
 	return out
 }
+
+// madeID is the id of the built-in Email a release makes for a.
+func madeID(a identity.AccountID) ConnectionID { return ConnectionID{UUID: a.UUID} }
 
 func deliveryFor(e event, c Connection, told map[string]map[string]bool, carrying map[ConnectionID]map[string]bool) (planned, bool) {
 	if !c.On || !c.wants(e.Kind) {
@@ -156,46 +201,155 @@ func narrow(items []string, told map[string]bool) []string {
 	return out
 }
 
-// releaseDue releases the entries due by now, at most releaseBound. hit is
-// whether the bound stopped it.
-func (s *Service) releaseDue(ctx context.Context, q *db.Queries, r storage.Reader[file], now time.Time, conns []Connection) (pub published, hit bool, err error) {
-	due, err := q.ListDuePending(ctx, db.ListDuePendingParams{Now: storage.FromTime(now), Limit: releaseBound})
+// release releases the entries due by now, at most releaseBound, and
+// notes when the bound stopped it.
+func (p *passing) release(ctx context.Context) error {
+	due, err := p.q.ListDuePending(ctx, db.ListDuePendingParams{Now: storage.FromTime(p.now), Limit: releaseBound})
 	if err != nil || len(due) == 0 {
-		return pub, false, err
+		return err
 	}
-	bell, err := s.bellIn(ctx, q)
+	p.hit = p.hit || len(due) == releaseBound
+	bell, err := p.s.bellIn(ctx, p.q)
 	if err != nil {
-		return pub, false, err
+		return err
 	}
 	heads := make([]head, len(due))
-	for i, p := range due {
-		heads[i] = head{ID: p.EventID, Kind: p.Kind, At: p.At.Time()}
+	for i, row := range due {
+		heads[i] = head{ID: row.EventID, Kind: row.Kind, At: row.At.Time()}
 	}
-	events, err := eventsOf(ctx, r, heads)
+	events, err := eventsOf(ctx, p.tx, heads)
 	if err != nil {
-		return pub, false, err
+		return err
 	}
-	for _, p := range due {
-		keys, err := keysFrom(p.Items)
-		if err != nil {
-			return pub, false, err
-		}
-		e, err := events[p.EventID].cut(keys)
-		if err != nil {
-			return pub, false, err
-		}
-		told, carrying, err := pairing(ctx, q, e)
-		if err != nil {
-			return pub, false, err
-		}
-		r := targetsOf(e, conns, bellView{On: bell.has(e.Kind, s), Warnings: bell.warnings}, told, carrying)
-		if err := s.write(ctx, q, e, r, now); err != nil {
-			return pub, false, err
-		}
-		pub.feed = pub.feed || r.Show
-		pub.connections = pub.connections || len(r.Deliveries) > 0
+	a, err := p.audienceOf(ctx, heads)
+	if err != nil {
+		return err
 	}
-	return pub, len(due) == releaseBound, nil
+	for _, row := range due {
+		keys, err := keysFrom(row.Items)
+		if err != nil {
+			return err
+		}
+		e, err := events[row.EventID].cut(keys)
+		if err != nil {
+			return err
+		}
+		told, carrying, err := pairing(ctx, p.q, e)
+		if err != nil {
+			return err
+		}
+		r := targetsOf(e, p.admins, bellView{On: bell.has(e.Kind, p.s), Warnings: bell.warnings}, a.of(e.ID), a.mailSetUp, a.defaults, told, carrying)
+		if err := p.makeEmails(ctx, r.Made, a); err != nil {
+			return err
+		}
+		if err := p.write(ctx, e, r); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// audience is what a release reads of its entries' readers.
+type audience struct {
+	readers   map[EventID][]identity.AccountID
+	contacts  map[identity.AccountID]identity.Contacted
+	owned     map[identity.AccountID][]Connection
+	mailSetUp bool
+	// defaults are the kinds a new built-in Email sends.
+	defaults []entry.Kind
+}
+
+func (a audience) of(id EventID) []reader {
+	out := make([]reader, len(a.readers[id]))
+	for i, account := range a.readers[id] {
+		c := a.contacts[account]
+		out[i] = reader{Account: account, Disabled: c.Disabled, Email: c.Email, Conns: a.owned[account]}
+	}
+	return out
+}
+
+// audienceOf reads the readers of heads, and adopts their connections.
+func (p *passing) audienceOf(ctx context.Context, heads []head) (audience, error) {
+	ids := make([]EventID, len(heads))
+	for i, h := range heads {
+		ids[i] = h.ID
+	}
+	rows, err := p.q.ListPendingReaders(ctx, ids)
+	if err != nil || len(rows) == 0 {
+		return audience{}, err
+	}
+	a := audience{readers: map[EventID][]identity.AccountID{}, owned: map[identity.AccountID][]Connection{}}
+	var accounts []identity.AccountID
+	for _, row := range rows {
+		a.readers[row.EventID] = append(a.readers[row.EventID], row.AccountID)
+		if !slices.Contains(accounts, row.AccountID) {
+			accounts = append(accounts, row.AccountID)
+		}
+	}
+	if a.contacts, err = identity.Contacts(ctx, p.tx, accounts); err != nil {
+		return audience{}, err
+	}
+	owners := make([]*identity.AccountID, len(accounts))
+	for i := range accounts {
+		owners[i] = &accounts[i]
+	}
+	owned, err := p.q.ListOwnedBy(ctx, owners)
+	if err != nil {
+		return audience{}, err
+	}
+	conns := make([]Connection, len(owned))
+	for i, row := range owned {
+		if conns[i], err = connectionOf(row); err != nil {
+			return audience{}, err
+		}
+		a.owned[*conns[i].Owner] = append(a.owned[*conns[i].Owner], conns[i])
+	}
+	if err := p.adopt(ctx, conns); err != nil {
+		return audience{}, err
+	}
+	m, err := mail.ReadSettings(ctx, p.tx)
+	if err != nil {
+		return audience{}, err
+	}
+	a.mailSetUp = m.Host != ""
+	if a.defaults, err = p.s.cfg.Catalog.Turned(p.s.defaults()); err != nil {
+		return audience{}, err
+	}
+	slices.Sort(a.defaults)
+	return a, nil
+}
+
+// makeEmails inserts the built-in Email of each of accounts, on since
+// the Account was created and sending the defaults, and adopts it. The
+// read that found none shares this Write, so none can appear between
+// them.
+func (p *passing) makeEmails(ctx context.Context, accounts []identity.AccountID, a audience) error {
+	for _, account := range accounts {
+		created, err := identity.CreatedAt(ctx, p.tx, account)
+		if err != nil {
+			return err
+		}
+		id := madeID(account)
+		err = p.q.InsertBuiltinEmail(ctx, db.InsertBuiltinEmailParams{
+			ID: id, OnAt: created, Events: *jsonText(a.defaults), CreatedAt: storage.FromTime(p.now), OwnerID: &account,
+		})
+		if err != nil {
+			return err
+		}
+		row, err := p.q.GetConnection(ctx, id)
+		if err != nil {
+			return err
+		}
+		c, err := connectionOf(row)
+		if err != nil {
+			return err
+		}
+		if err := p.adopt(ctx, []Connection{c}); err != nil {
+			return err
+		}
+		a.owned[account] = append(a.owned[account], c)
+	}
+	return nil
 }
 
 // pairing is, for a cleared entry's keys, which targets were told each
@@ -233,28 +387,37 @@ func set[K comparable](m map[K]map[string]bool, k K, v string) {
 	m[k][v] = true
 }
 
-func (s *Service) write(ctx context.Context, q *db.Queries, e event, r released, now time.Time) error {
+// write stores r and takes e off the pending rows, its readers with it.
+func (p *passing) write(ctx context.Context, e event, r released) error {
 	for _, d := range r.Deliveries {
-		if err := q.InsertDelivery(ctx, db.InsertDeliveryParams{EventID: e.ID, ConnectionID: d.Conn, Kind: e.Kind, At: storage.FromTime(e.At), Items: keysText(d.Items, e.Kind)}); err != nil {
+		if err := p.q.InsertDelivery(ctx, db.InsertDeliveryParams{EventID: e.ID, ConnectionID: d.Conn, Kind: e.Kind, At: storage.FromTime(e.At), Items: keysText(d.Items, e.Kind)}); err != nil {
 			return fmt.Errorf("release entry %d: %w", e.ID, err)
 		}
+		p.moved(p.byID[d.Conn])
+	}
+	for _, a := range r.Listed {
+		if err := p.q.InsertMemberShown(ctx, db.InsertMemberShownParams{AccountID: a, EventID: e.ID, Kind: e.Kind, At: storage.FromTime(e.At), ShownAt: storage.FromTime(p.now)}); err != nil {
+			return err
+		}
+		p.tell(a, MyChanged{Feed: true})
 	}
 	if r.Show {
-		if _, err := q.InsertShown(ctx, db.InsertShownParams{EventID: e.ID, Kind: e.Kind, At: storage.FromTime(e.At), ShownAt: storage.FromTime(now), Items: keysText(r.Shown, e.Kind)}); err != nil {
+		if _, err := p.q.InsertShown(ctx, db.InsertShownParams{EventID: e.ID, Kind: e.Kind, At: storage.FromTime(e.At), ShownAt: storage.FromTime(p.now), Items: keysText(r.Shown, e.Kind)}); err != nil {
 			return fmt.Errorf("show entry %d: %w", e.ID, err)
 		}
+		p.pub.feed = true
 	}
 	for _, it := range r.Tell {
-		if err := q.UpsertTold(ctx, toldParams(bellTarget, it, now)); err != nil {
+		if err := p.q.UpsertTold(ctx, toldParams(bellTarget, it, p.now)); err != nil {
 			return err
 		}
 	}
 	for _, k := range r.Untell {
-		if err := q.DeleteTold(ctx, db.DeleteToldParams{Target: bellTarget, Key: k}); err != nil {
+		if err := p.q.DeleteTold(ctx, db.DeleteToldParams{Target: bellTarget, Key: k}); err != nil {
 			return err
 		}
 	}
-	return q.DeletePending(ctx, e.ID)
+	return p.q.DeletePending(ctx, e.ID)
 }
 
 func toldParams(target string, it history.Item, now time.Time) db.UpsertToldParams {

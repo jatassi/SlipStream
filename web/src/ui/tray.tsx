@@ -36,7 +36,7 @@ export function Tray({
   return (
     <KitTray
       id={id}
-      className={`scroll-mt-20 [section+&]:mt-6 ${narrow ? "max-w-narrow" : ""}`}
+      className={`scroll-mt-page-y phone:scroll-mt-20 [section+&]:mt-6 ${narrow ? "max-w-narrow" : ""}`}
       title={<h2 className="text-(length:inherit) font-[inherit] whitespace-normal">{title}</h2>}
       count={count}
       actions={action}

@@ -9,6 +9,7 @@ export const liveLink = (email = grace.email): IdentityLinkView => ({
   email,
   serverName: "forge",
   expiresAt: "2026-10-23T10:00:00Z",
+  mail: false,
 });
 
 export const graceSignedIn: IdentitySignedIn = {

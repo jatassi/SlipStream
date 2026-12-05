@@ -67,9 +67,6 @@ const linkFamily = "reachability.linkFamily";
 const stableIPv6 = "reachability.stableIPv6";
 
 function noteOf(field: Field, network: ReachabilityNodeNetwork): string | undefined {
-  if (field.kind === "switch") {
-    return field.description;
-  }
   return field.key === stableIPv6 && field.value === null ? network.picked6 : undefined;
 }
 

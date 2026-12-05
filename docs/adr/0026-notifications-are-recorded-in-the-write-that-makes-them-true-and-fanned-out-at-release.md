@@ -28,3 +28,4 @@ Delivery is at least once, and order is a promise about queued messages. Each co
 - Every bulk step of a pass is bounded, so a large backlog never becomes one long Write.
 - A Housekeeping step deletes events older than "Keep notifications for", giving up any delivery still due first. `notifications_told` rows outlive the prune, because a clear needs their words, and go when the item clears.
 - A later spec adds an event as one catalog row in its own package and one `Record` call in the Write that makes it true. Connections, the bell, the providers and the events API take it with no other change.
+- An event can also name the Accounts it is about, and release fans it out to each one's notifications list, Email and connections (ADR 0038).

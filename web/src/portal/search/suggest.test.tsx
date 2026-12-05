@@ -53,8 +53,6 @@ const portal = [
   getListContentTypesMockHandler({ contentTypes: [cinema] }),
   getGetMyRequestsStatusMockHandler({
     autoApprove: false,
-    emailWhenReady: false,
-    mailSetUp: true,
     open: true,
     types: [
       {

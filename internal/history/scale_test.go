@@ -28,7 +28,7 @@ const budget = 100 * time.Millisecond
 func TestScaleHistory(t *testing.T) {
 	lib := storagetest.Library(t, history.Schema())
 	h := history.New(history.Config{
-		Library: lib, Catalog: entry.NewCatalog(), Outbox: quietOutbox{}, Changed: &published{}, Batch: 1000, Log: slog.New(slog.DiscardHandler),
+		Library: lib, Catalog: entry.NewCatalog(), Outbox: quietOutbox{}, Changed: &published{}, Cleared: &told{lib: lib}, Batch: 1000, Log: slog.New(slog.DiscardHandler),
 	})
 	h.Recorder("noter", []entry.Entry{fetchedRow, refusedRow, landedRow, leftRow})
 	busy := works.WorkID{UUID: storage.NewUUID()}

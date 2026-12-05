@@ -15,7 +15,7 @@ DELETE FROM requests_request WHERE id = ?;
 
 -- name: SetSettings :exec
 UPDATE requests_settings
-SET open = ?, delayed_after_seconds = ?, longest_gap_seconds = ?, searches_a_minute = ?
+SET open = ?, delayed_after_seconds = ?, longest_gap_seconds = ?, searches_a_minute = ?, ready_wait_seconds = ?
 WHERE id = 1;
 
 -- name: UpsertMember :exec

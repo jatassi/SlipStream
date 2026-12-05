@@ -48,7 +48,11 @@ func (s *Service) spec(k entry.Kind) entry.Spec {
 
 // render is e's message as a provider or the bell takes it.
 func (s *Service) render(e event, now time.Time, sender string) (entry.Message, error) {
-	c := entry.Context{Now: now, Zone: s.cfg.Zone(), Sender: sender}
+	return s.worded(e, entry.Context{Now: now, Zone: s.cfg.Zone(), Sender: sender})
+}
+
+// worded is e's message in c's words, a Member's when c has a Reader.
+func (s *Service) worded(e event, c entry.Context) (entry.Message, error) {
 	if e.Kind == testRow.Kind {
 		return testRow.RenderStored(e.Subject, c)
 	}

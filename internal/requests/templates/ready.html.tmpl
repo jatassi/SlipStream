@@ -1,4 +1,0 @@
-{{define "body"}}<p style="margin:0 0 16px;">{{.Title}} is ready to watch.</p>
-{{if .OpenURL}}{{button (print "Open in " .App) .OpenURL}}{{end}}
-{{if .RequestURL}}<p style="margin:0;"><a href="{{.RequestURL}}" style="color:#1d1d1f;">See your Request</a></p>{{end}}{{end}}
-{{define "footer"}}<p style="margin:0;">SlipStream sends this when something you requested or follow is ready to watch. You can turn it off in Your Account.</p>{{end}}

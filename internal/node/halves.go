@@ -464,13 +464,18 @@ func (n *Node) startController(ctx context.Context) error {
 		Endpoints: n.cfg.Endpoints.Notify,
 		Changed:   notifications.ChangedEvent.Bind(n.hub),
 		Seen:      notifications.SeenEvent.Bind(n.hub),
+		Mine:      notifications.MyChangedEvent.Bind(n.hub),
 		Timings:   n.cfg.Timings.Notifications,
 		Rand:      n.notificationsRand,
 		Zone:      n.zone,
 		Log:       n.rootLog.With("subsystem", "notifications"),
+		OpenIn:    noticeOpenIns(servers),
+		AccountsChanged: func(ctx context.Context) <-chan struct{} {
+			return n.hub.Watch(ctx, identity.AccountsChangedEvent)
+		},
 	})
 	n.history = history.New(history.Config{
-		Library: lib.db, Catalog: cat, Outbox: n.notifications, Changed: history.ChangedEvent.Bind(n.hub),
+		Library: lib.db, Catalog: cat, Outbox: n.notifications, Changed: history.ChangedEvent.Bind(n.hub), Cleared: history.ClearedEvent.Bind(n.hub),
 		Batch: n.cfg.Timings.Housekeeping.PruneBatch, Log: n.rootLog.With("subsystem", "history"),
 	})
 	keeping = n.history.Recorder("reconciling", reconciling.Entries())
@@ -610,7 +615,7 @@ func (n *Node) startController(ctx context.Context) error {
 	metadatav1connect.MetadataService.Mount(dispatch, metadata.NewHolder(holder))
 	subtitlesv1connect.SubtitlesService.Mount(dispatch, n.subtitlesHolder(client))
 	mediav1connect.MediaService.Mount(dispatch, media.NewService(n.env.Media, n.downloading, n.store.Holds, n.store.LibraryFile, n.cfg.Timings.Media))
-	notifyv1connect.NotifyingService.Mount(dispatch, notifying.Serve(n.cfg.Timings.Mail, n.env.Net.DialContext, n.env.Scripts))
+	notifyv1connect.NotifyingService.Mount(dispatch, notifying.Serve(n.cfg.Timings.Mail, n.env.Net.DialContext, n.env.Scripts, notifying.Reach{Rules: netmodel.RulesOf(n.cfg.Network), Public: n.cfg.Endpoints.Notifying.Public}))
 	if err := n.mountSidecars(ctx, dispatch, local); err != nil {
 		return err
 	}
@@ -982,7 +987,6 @@ func (n *Node) startController(ctx context.Context) error {
 		Zone:        n.zone,
 		Log:         n.rootLog.With("subsystem", "requests"),
 		ReadHook:    n.env.Test.BeforeRequestsPass,
-		Outbox:      lib.outbox,
 		OpenIn: func(ctx context.Context, who identity.AccountID, w works.WorkID) ([]requests.OpenIn, error) {
 			links, err := servers.OpenInFor(ctx, who, w)
 			return requestOpenIns(links), err
@@ -1646,7 +1650,7 @@ func (n *Node) startWorker(ctx context.Context) error {
 	metadatav1connect.MetadataService.Mount(dispatch, metadata.NewHolder(n.openHolder(client)))
 	subtitlesv1connect.SubtitlesService.Mount(dispatch, n.subtitlesHolder(client))
 	mediav1connect.MediaService.Mount(dispatch, media.NewService(n.env.Media, n.downloading, n.store.Holds, n.store.LibraryFile, n.cfg.Timings.Media))
-	notifyv1connect.NotifyingService.Mount(dispatch, notifying.Serve(n.cfg.Timings.Mail, n.env.Net.DialContext, n.env.Scripts))
+	notifyv1connect.NotifyingService.Mount(dispatch, notifying.Serve(n.cfg.Timings.Mail, n.env.Net.DialContext, n.env.Scripts, notifying.Reach{Rules: netmodel.RulesOf(n.cfg.Network), Public: n.cfg.Endpoints.Notifying.Public}))
 	if err := n.mountSidecars(ctx, dispatch, local); err != nil {
 		return err
 	}
@@ -2240,6 +2244,19 @@ func (n *Node) feedController(ctx context.Context, controller link.Key, out chan
 func linkChangeOf(s link.State) updates.LinkChange {
 	up, isLive := s.(link.Live)
 	return updates.LinkChange{Live: isLive, Matched: up.Matched, PeerVersion: up.Peer.Version}
+}
+
+// noticeOpenIns is the Media Servers' "Open in" buttons as a notice
+// words them.
+func noticeOpenIns(m *mediaservers.MediaServers) func(ctx context.Context, who identity.AccountID, w works.WorkID) ([]entry.OpenIn, error) {
+	return func(ctx context.Context, who identity.AccountID, w works.WorkID) ([]entry.OpenIn, error) {
+		links, err := m.OpenInFor(ctx, who, w)
+		out := make([]entry.OpenIn, len(links))
+		for i, l := range links {
+			out[i] = entry.OpenIn{App: l.Label, URL: l.URL}
+		}
+		return out, err
+	}
 }
 
 // requestOpenIns is links as requests words them.

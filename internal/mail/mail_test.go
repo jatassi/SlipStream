@@ -107,6 +107,31 @@ func TestATemplateWithoutASubjectPanics(t *testing.T) {
 	mail.MustTemplate[struct{}](files, "bare")
 }
 
+func TestAnUpdateStoresWhenItWasSavedThenCallsSaved(t *testing.T) {
+	lib := storagetest.Library(t, mail.Schema())
+	var saved []time.Time
+	m := mail.New(mail.Config{Library: lib, Saved: func(ctx context.Context) {
+		s, err := mail.ReadSettings(ctx, lib)
+		if err != nil {
+			t.Error(err)
+		}
+		saved = append(saved, s.SavedAt)
+	}})
+	before := time.Now()
+	host := "smtp.example.com"
+	got, err := m.Update(t.Context(), mail.Patch{Host: &host})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(saved) != 1 || !saved[0].Equal(got.SavedAt) || got.SavedAt.Before(before.Truncate(time.Microsecond)) || got.SavedAt.After(time.Now()) {
+		t.Fatalf("Update saved at %v, Saved read %v, want one call reading the committed save since %v", got.SavedAt, saved, before)
+	}
+	var port uint16
+	if _, err := m.Update(t.Context(), mail.Patch{Port: &port}); err == nil || len(saved) != 1 {
+		t.Fatalf("Update to port 0 = %v and Saved called %d times, want the CHECK's error and no second call", err, len(saved))
+	}
+}
+
 func TestAServerWithNoHostIsNotSetUp(t *testing.T) {
 	got, err := mail.SMTP{Timings: mail.DefaultTimings()}.Send(t.Context(), mail.Message{To: grace})
 	if err != nil || got != (mail.Outcome{Kind: mail.NotSetUp}) {

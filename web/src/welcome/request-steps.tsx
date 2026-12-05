@@ -1,26 +1,21 @@
 import { useSuspenseQueries, useSuspenseQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
-import { useState } from "react";
 
-import { sentenceOf } from "../api/errors";
 import type { RequestsMemberRequest } from "../api/gen/model";
 import {
   getGetMyRequestSuspenseQueryOptions,
   getListMyRequestsQueryKey,
   listMyRequests,
-  setMyRequestEmails,
 } from "../api/gen/query/requests/requests";
-import { memberStatus, useMemberContext } from "../portal/context";
+import { useMemberContext } from "../portal/context";
 import { keyOf, usePortalMine } from "../portal/mine";
 import { PosterTile } from "../portal/poster-tile";
 import { MemberRequestRow } from "../portal/request-row";
-// oxlint-disable-next-line import/max-dependencies -- the Request chapter lays out search, others' Requests, the made Request and the email choice
 import { PortalSearch } from "../portal/search/portal-search";
 import { placeOf, standingOfRequest } from "../portal/standing";
+// oxlint-disable-next-line import/max-dependencies -- the Request chapter lays out search, others' Requests and the made Request
 import { Button } from "../ui/button";
 import { Section } from "../ui/section";
-import { Switch } from "../ui/switch";
-import { toast } from "../ui/toast";
 import { StepActions, StepHead } from "./frame";
 import { useWorkSheet } from "./library-steps";
 import { othersRequested } from "./others";
@@ -109,42 +104,17 @@ export function RequestStep() {
   );
 }
 
-function EmailSwitch() {
-  const { emailWhenReady } = useSuspenseQuery(memberStatus()).data;
-  const [chosen, setChosen] = useState<boolean | null>(null);
-  const choose = async (on: boolean) => {
-    setChosen(on);
-    try {
-      await setMyRequestEmails({ on });
-    } catch (error) {
-      setChosen(null);
-      toast(sentenceOf(error), { kind: "fail" });
-    }
-  };
-  return (
-    <Switch
-      label="Email me when it's ready to watch"
-      checked={chosen ?? emailWhenReady}
-      onCheckedChange={(on) => {
-        void choose(on);
-      }}
-    />
-  );
-}
-
-/** Joining's Requested step: the Request just made with its live stage, and the email choice. */
+/** Joining's Requested step: the Request just made with its live stage. */
 export function RequestedStep({ next, ahead }: WelcomeStepProps) {
   const { request: id } = useSearch({ from: "/welcome/$step" });
   if (id === undefined) {
     throw new Error("Requested shows only with the Request in its address");
   }
   const request = useSuspenseQuery(getGetMyRequestSuspenseQueryOptions(id)).data;
-  const { mailSetUp } = useSuspenseQuery(memberStatus()).data;
   return (
     <>
       <StepHead title={`You requested ${request.label}`} />
       <MemberRequestRow request={request} unlinked />
-      {mailSetUp && <EmailSwitch />}
       <StepActions>
         <Button look="primary" onClick={next}>
           Next: {ahead}
