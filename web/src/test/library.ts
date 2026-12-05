@@ -118,6 +118,7 @@ export const orchardRow: WorksLibraryRow = {
   goneUpstreamAt: null,
   addedBy: "admin",
   goneFiles: 0,
+  subtitleReport: false,
   subtitles: null,
   monitored: "all",
   profileId: orchard.profile.id,

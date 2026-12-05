@@ -1,13 +1,19 @@
 import { expect, test } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
-import type { SubtitlesAttempt } from "../api/gen/model";
+import type { SubtitlesAttempt, SubtitlesTried } from "../api/gen/model";
 import { problem } from "../test/handlers";
 import { candidate, manualSearch, openMissing as open } from "../test/subtitle-candidates";
 import { attempting, hoursFromNow, started } from "../test/subtitles-work";
 
 const title = "English subtitle for The Quiet Orchard (2021) - 2160p.mkv";
 const notifications = () => page.getByRole("region", { name: "Messages" });
+const triedNow = (outcome: SubtitlesTried["outcome"], match: number | null): SubtitlesTried => ({
+  outcome,
+  match,
+  at: new Date().toISOString(),
+  reporter: null,
+});
 const imagePick = "Pick The.Quiet.Orchard.2021.2160p.image from SubDL";
 
 test("Manual search opens a dialog on desktop and says when no provider found a subtitle", async () => {
@@ -53,10 +59,10 @@ test("candidates rank with the first as Best, each step it meets checked, and tr
         candidate("next", { provider: "subsource", reasons: ["made_by_person"] }),
         candidate("image", {
           disabled: true,
-          tried: { outcome: "image", match: null, at: new Date().toISOString() },
+          tried: triedNow("image", null),
         }),
         candidate("failed", {
-          tried: { outcome: "failed_timing", match: 41, at: new Date().toISOString() },
+          tried: triedNow("failed_timing", 41),
         }),
       ],
     }),
