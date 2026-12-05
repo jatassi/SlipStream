@@ -72,6 +72,8 @@ type World struct {
 	Timings subtitles.Timings
 	// Maps is the Storage Node's Mapper.
 	Maps *Maps
+	// MapsDir is the folder the Storage Node keeps its Speech Maps in.
+	MapsDir string
 	// Writes holds the Keeper's WriteSidecar calls on request.
 	Writes *Writes
 	// Servers keeps every Sidecar change told to Media Servers.
@@ -142,7 +144,8 @@ func Open(t *testing.T, tm subtitles.Timings, ht subtitling.Timings) *World {
 		store, _ = cfg.Remote(w.Node).(*storing.Store)
 	}}, contenttypetest.ID)
 	w.Maps = &Maps{fail: map[string]error{}}
-	sidecars, err := storing.NewSidecars(t.Context(), store, storagetest.Local(t, storing.SidecarSchema()), filepath.Join(t.TempDir(), "speechmaps"), w.Maps, storing.DefaultSidecarTimings())
+	w.MapsDir = filepath.Join(t.TempDir(), "speechmaps")
+	sidecars, err := storing.NewSidecars(t.Context(), store, storagetest.Local(t, storing.SidecarSchema()), w.MapsDir, w.Maps, storing.DefaultSidecarTimings())
 	if err != nil {
 		t.Fatal(err)
 	}

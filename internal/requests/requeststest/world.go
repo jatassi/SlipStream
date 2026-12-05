@@ -21,9 +21,11 @@ import (
 	"github.com/jatassi/slipstream/fakes/world/worldtest"
 	"github.com/jatassi/slipstream/internal/identity"
 	"github.com/jatassi/slipstream/internal/live"
+	"github.com/jatassi/slipstream/internal/mediaservers"
 	"github.com/jatassi/slipstream/internal/node"
 	"github.com/jatassi/slipstream/internal/requests"
 	"github.com/jatassi/slipstream/internal/storage"
+	"github.com/jatassi/slipstream/internal/works"
 )
 
 // Settle is the World's Settle window, spelled out because only the
@@ -61,6 +63,9 @@ type World struct {
 	// schemas is the Controller's library schemas, to open a copy of its
 	// library.db.
 	schemas []storage.Schema[storage.Library]
+	// openIns is the Open in each Account reads, by Account id, in place
+	// of the Media Servers'.
+	openIns map[string][]mediaservers.OpenIn
 }
 
 type stream struct {
@@ -82,11 +87,12 @@ func New(t *testing.T, opts ...Option) *World {
 	for _, o := range opts {
 		o(&s)
 	}
-	w := &World{streams: map[string]*stream{}}
+	w := &World{streams: map[string]*stream{}, openIns: map[string][]mediaservers.OpenIn{}}
 	w.sim = sim.Launch(t, s, sim.WithWalk(), sim.Edit(func(name string, e *node.Env) {
 		e.Environ = append(e.Environ, publicEnv)
 		if name == controller {
 			e.Test.BeforeRequestsPass = w.beforePass
+			e.Test.OpenIn = w.openIn
 			w.schemas = append(node.LibrarySchemas(e.Types), e.Test.Library...)
 		}
 	}))
@@ -102,6 +108,19 @@ func (w *World) beforePass() error {
 		return errors.New("the World failed this read")
 	}
 	return nil
+}
+
+// OpenIn gives every Work links as as's Open in.
+func (w *World) OpenIn(as Person, links ...mediaservers.OpenIn) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	w.openIns[as.Account] = links
+}
+
+func (w *World) openIn(_ context.Context, who identity.AccountID, _ works.WorkID) ([]mediaservers.OpenIn, error) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	return w.openIns[who.String()], nil
 }
 
 func (w *World) half() node.Half { return w.sim.Node(controller).Half() }

@@ -38,7 +38,8 @@ type lane struct {
 	shardTime     time.Duration
 	defaultShards int
 	// maxShardTime, when set, is the longest test step a budget may trim
-	// the lane's shards to, in place of the job-wide maxShardTime.
+	// the lane's shards to, in place of what the job's limit leaves after
+	// setup.
 	maxShardTime time.Duration
 	// onlyWhen, when set, keeps the lane off a run that does not run every
 	// target unless the change touches what the lane checks.
@@ -613,9 +614,14 @@ func withoutCoveredPlatform(runs []sized) []sized {
 	return slices.DeleteFunc(runs, func(s sized) bool { return s.lane.kind == "platform" && full[s.target.Name] == 2 })
 }
 
-// maxShardTime is the longest test step a shard may plan: the e2e and
-// browser jobs end at 45 minutes, and setup takes up to 5.
-const maxShardTime = 40 * time.Minute
+// jobSetup is the longest a job takes before its test step.
+const jobSetup = 5 * time.Minute
+
+// longestShard is the longest test step a budget may trim the lane's
+// shards to: its maxShardTime, or what its job's limit leaves after setup.
+func (l lane) longestShard() time.Duration {
+	return cmp.Or(l.maxShardTime, time.Duration(l.limit)*time.Minute-jobSetup)
+}
 
 // sized gives a timed lane the shards its recorded test time on the target
 // needs. A lane no run recorded the seconds of there takes its default
@@ -629,7 +635,7 @@ func (l lane) sized(t plannedTarget, r recorded) sized {
 	seconds := cmp.Or(r.seconds, float64(l.defaultShards)*l.shardTime.Seconds())
 	s.load = seconds / l.shardTime.Seconds()
 	s.shards = max(1, int(math.Ceil(s.load)))
-	s.floor = int(math.Ceil(seconds / cmp.Or(l.maxShardTime, maxShardTime).Seconds()))
+	s.floor = int(math.Ceil(seconds / l.longestShard().Seconds()))
 	return s
 }
 

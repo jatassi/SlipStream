@@ -65,7 +65,7 @@ var divergences = []divergence{
 	{
 		id:     "test-ca",
 		env:    []string{"SSL_CERT_FILE"},
-		reason: "Nodes trust the run's CA, so fakes serve real TLS with no product trust setting.",
+		reason: "Nodes trust the run's CA and fake-acme's roots, so fakes serve real TLS with no product trust setting and a certificate fake-acme issues verifies as one from Let's Encrypt does.",
 		spec:   "#130",
 	},
 	{

@@ -38,6 +38,41 @@ func (q *Queries) GetMapSlots(ctx context.Context, nodeID role.NodeID) (int64, e
 	return slots, err
 }
 
+const listBuiltMaps = `-- name: ListBuiltMaps :many
+SELECT file_id FROM subtitles_file
+WHERE map_node_id = ?1 AND map_state = 'built' AND file_id >= coalesce(?2, x'')
+ORDER BY file_id LIMIT ?3
+`
+
+type ListBuiltMapsParams struct {
+	NodeID role.NodeID
+	After  files.ID
+	N      int64
+}
+
+func (q *Queries) ListBuiltMaps(ctx context.Context, arg ListBuiltMapsParams) ([]files.ID, error) {
+	rows, err := q.db.QueryContext(ctx, listBuiltMaps, arg.NodeID, arg.After, arg.N)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []files.ID
+	for rows.Next() {
+		var file_id files.ID
+		if err := rows.Scan(&file_id); err != nil {
+			return nil, err
+		}
+		items = append(items, file_id)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listMapRoots = `-- name: ListMapRoots :many
 SELECT DISTINCT root_id FROM subtitles_file WHERE map_state = 'due' ORDER BY root_id
 `

@@ -68,7 +68,7 @@ func (p *PlayerClient) DialContext(ctx context.Context, network, address string)
 
 // TrustPebble adds the roots of fake-acme and of the EAB CA, read from
 // each one's GET /roots/0, to the player's trust, so a certificate either
-// issued verifies through the relay. Only the player trusts them.
+// issued verifies through the relay.
 func (p *PlayerClient) TrustPebble(t *testing.T) {
 	t.Helper()
 	pem, err := os.ReadFile(p.manifest.CA.File)

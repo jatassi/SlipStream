@@ -2,18 +2,22 @@ package subtitles_test
 
 import (
 	"context"
+	"os"
 	"slices"
+	"strings"
 	"testing"
 	"testing/synctest"
 	"time"
 
 	"github.com/jatassi/slipstream/internal/files"
+	"github.com/jatassi/slipstream/internal/housekeeping"
 	"github.com/jatassi/slipstream/internal/media/speech"
 	"github.com/jatassi/slipstream/internal/storage"
 	"github.com/jatassi/slipstream/internal/storing"
 	"github.com/jatassi/slipstream/internal/subtitles"
 	"github.com/jatassi/slipstream/internal/subtitles/subtitlestest"
 	"github.com/jatassi/slipstream/internal/targets"
+	"github.com/jatassi/slipstream/internal/tasks"
 	"github.com/jatassi/slipstream/internal/works"
 )
 
@@ -121,6 +125,59 @@ func TestMapFaults(t *testing.T) {
 		}
 		if got := query(t, w, `SELECT node_id FROM subtitles_node WHERE fault_at IS NOT NULL`); len(got) != 0 {
 			t.Fatalf("the Node's fault row stayed after a build passed")
+		}
+	})
+}
+
+// mapsOnDisk is the file id of each Speech Map the Storage Node keeps,
+// sorted.
+func mapsOnDisk(t *testing.T, w *subtitlestest.World) []string {
+	t.Helper()
+	entries, err := os.ReadDir(w.MapsDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out []string
+	for _, e := range entries {
+		id, _, _ := strings.Cut(e.Name(), ".")
+		out = append(out, id)
+	}
+	slices.Sort(out)
+	return out
+}
+
+// Three films' audio is scanned, then the middle one's file is deleted,
+// as a Work delete or an upgrade that replaces it does. Housekeeping,
+// paging one map at a time, deletes that map from the Node and keeps the
+// other two.
+func TestHousekeepingDeletesTheMapOfAGoneFile(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		w := world(t, nil)
+		p := w.Profile("Films", english(t))
+		var ids []string
+		var trees []works.Tree
+		for _, name := range []string{"A", "B", "C"} {
+			tree := w.Work(works.Key(name), p)
+			ids = append(ids, w.Place(tree, name+"/"+name+".mkv", audio("fr")).String())
+			trees = append(trees, tree)
+		}
+		w.Sweep()
+		all := slices.Sorted(slices.Values(ids))
+		if got := mapsOnDisk(t, w); !slices.Equal(got, all) {
+			t.Fatalf("the Node keeps maps %v, want one for each film %v", got, all)
+		}
+		gone := ids[1]
+		w.Doom(trees[1])
+		if got := mapsOnDisk(t, w); !slices.Contains(got, gone) {
+			t.Fatalf("the Node keeps maps %v before Housekeeping, want the deleted file's %s among them", got, gone)
+		}
+		task := housekeeping.Task(housekeeping.Config{Reconciling: func(context.Context) (bool, error) { return false, nil }, Keep: keepDefault{}, Batch: 1, Steps: []housekeeping.Step{w.Subs.MapPrune()}})
+		if err := task.Run(t.Context(), tasks.Unit{Key: "audio-scans"}, &tasks.Progress{}); err != nil {
+			t.Fatal(err)
+		}
+		want := slices.DeleteFunc(slices.Clone(all), func(id string) bool { return id == gone })
+		if got := mapsOnDisk(t, w); !slices.Equal(got, want) {
+			t.Fatalf("after Housekeeping the Node keeps maps %v, want %v", got, want)
 		}
 	})
 }

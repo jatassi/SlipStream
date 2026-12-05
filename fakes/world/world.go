@@ -391,6 +391,19 @@ func (r *Run) mintCA(context.Context, *unwind) error {
 	return nil
 }
 
+// trust adds roots to ca.pem, the trust every Node starts with.
+func (r *Run) trust(roots []byte) error {
+	f, err := os.OpenFile(r.caFile, os.O_APPEND|os.O_WRONLY, 0)
+	if err != nil {
+		return fmt.Errorf("open ca.pem: %w", err)
+	}
+	_, err = f.Write(roots)
+	if err := errors.Join(err, f.Close()); err != nil {
+		return fmt.Errorf("add to ca.pem: %w", err)
+	}
+	return nil
+}
+
 func (r *Run) probeBinary(ctx context.Context, _ *unwind) error {
 	var err error
 	if r.probe, err = r.resolve(ctx, r.binary.Path, "", filepath.Join(r.scratchDir, ".probe"), nodeenv.Environ(r.caFile)); err != nil {
@@ -512,6 +525,11 @@ func (r *Run) server(f *fakeRun) (func(context.Context) error, error) {
 	server, err := f.spec.New(r.scenario, f.env)
 	if err != nil {
 		return nil, fmt.Errorf("fake %s: %w", f.spec.Name, err)
+	}
+	if issuer, ok := server.(fake.Issuer); ok {
+		if err := r.trust(issuer.Roots()); err != nil {
+			return nil, fmt.Errorf("fake %s: %w", f.spec.Name, err)
+		}
 	}
 	if err := r.serveFronts(f); err != nil {
 		return nil, err
