@@ -23,10 +23,28 @@ const (
 // a line paused long ago.
 type wording struct {
 	// names is a Node's name now, "a removed Node" once it is gone.
-	names  func(role.NodeID) string
-	now    time.Time
-	zone   *time.Location
-	giveUp time.Duration
+	names func(role.NodeID) string
+	now   time.Time
+	zone  *time.Location
+}
+
+// memberWords are a Member's own sentences for what only an Admin or the
+// Member can fix.
+var memberWords = map[providers.ReasonCode]func(providers.Reason) string{
+	providers.MailAuth: func(providers.Reason) string {
+		return "The mail server didn't accept SlipStream's sign-in. Emails start again once an Admin fixes it."
+	},
+	providers.MailRecipient: func(r providers.Reason) string {
+		return "The mail server refused " + r.To + ". Check your email in Your Account, then send a test email."
+	},
+}
+
+// of is r as c's reader reads it.
+func (w wording) of(c Connection, p providers.Provider, r providers.Reason) string {
+	if words, ok := memberWords[r.Code]; ok && c.Owner != nil {
+		return words(r)
+	}
+	return w.reason(p, r)
 }
 
 // reason is p's own sentence for r's code when p words it, else the
@@ -81,7 +99,9 @@ func (w wording) reason(p providers.Provider, r providers.Reason) string {
 	case providers.MailData:
 		return "The mail server responded that it can't take this message."
 	case providers.TooOld:
-		return "It waited longer than " + setting.Words(w.giveUp) + "."
+		return "It waited longer than " + setting.Words(r.After) + "."
+	case providers.PrivateAddress:
+		return r.Host + " is on a private network, and SlipStream sends Member messages only to public addresses. An Admin can let Member connections send to your local network."
 	case nodeRemoved:
 		return node + " was removed. Pick another Node for this script."
 	case nodeOffline:

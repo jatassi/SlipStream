@@ -40,6 +40,7 @@ import (
 	"github.com/jatassi/slipstream/internal/nodes"
 	"github.com/jatassi/slipstream/internal/notifications"
 	"github.com/jatassi/slipstream/internal/notifications/providers"
+	"github.com/jatassi/slipstream/internal/notifying"
 	"github.com/jatassi/slipstream/internal/pairing"
 	"github.com/jatassi/slipstream/internal/providers/gestdown"
 	"github.com/jatassi/slipstream/internal/providers/omdb"
@@ -99,6 +100,7 @@ type EndpointsBlock struct {
 	Network      netfacts.Endpoints     `yaml:"network"`
 	Indexers     indexers.Endpoints     `yaml:"indexers"`
 	Notify       providers.Endpoints    `yaml:"notify"`
+	Notifying    notifying.Endpoints    `yaml:"notifying"`
 	Searching    searching.Endpoints    `yaml:"searching"`
 	Updates      updates.Endpoints      `yaml:"updates"`
 	Certificates certificates.Endpoints `yaml:"certificates"`

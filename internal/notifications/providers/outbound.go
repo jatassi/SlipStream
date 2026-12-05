@@ -21,6 +21,9 @@ type Response struct {
 	Header http.Header
 	// Body is at most 4 KiB.
 	Body []byte
+	// Refused is the host the public-address rule refused, with nothing
+	// sent.
+	Refused string
 }
 
 // Script is one run of a Custom Script.

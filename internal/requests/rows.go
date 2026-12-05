@@ -52,6 +52,8 @@ type stored struct {
 	Picks       Picks
 	// Watchers are earliest first.
 	Watchers []Watcher
+	// Levels are by ready_at.
+	Levels []Level
 }
 
 // The column words of the stored enums, indexed by value.
@@ -87,8 +89,8 @@ func loadStored(ctx context.Context, r storage.Reader[storage.Library], all bool
 	return out, nil
 }
 
-// storedOf joins rows to their picks and Watchers, with the names of
-// their requesters and Watchers.
+// storedOf joins rows to their picks, Watchers and levels, with the
+// names of their requesters and Watchers.
 func storedOf(ctx context.Context, r storage.Reader[storage.Library], rows []db.RequestsRequest) ([]stored, map[identity.AccountID]identity.Contacted, error) {
 	q := db.New(r)
 	ids := make([]ID, len(rows))
@@ -97,6 +99,7 @@ func storedOf(ctx context.Context, r storage.Reader[storage.Library], rows []db.
 	}
 	picks := map[ID]Picks{}
 	watchers := map[ID][]db.RequestsWatcher{}
+	levels := map[ID][]Level{}
 	for chunk := range slices.Chunk(ids, works.Batch) {
 		ps, err := q.ListPicksOf(ctx, chunk)
 		if err != nil {
@@ -112,6 +115,13 @@ func storedOf(ctx context.Context, r storage.Reader[storage.Library], rows []db.
 		for _, w := range ws {
 			watchers[w.RequestID] = append(watchers[w.RequestID], w)
 		}
+		ls, err := q.ListLevels(ctx, chunk)
+		if err != nil {
+			return nil, nil, err
+		}
+		for _, l := range ls {
+			levels[l.RequestID] = append(levels[l.RequestID], Level{Key: l.Level, ReadyAt: l.ReadyAt.Time(), NoticeDue: l.NoticeDueAt.Time()})
+		}
 	}
 	names, err := identity.Contacts(ctx, r, accountsOf(rows, watchers))
 	if err != nil {
@@ -120,6 +130,7 @@ func storedOf(ctx context.Context, r storage.Reader[storage.Library], rows []db.
 	out := make([]stored, len(rows))
 	for i, row := range rows {
 		out[i] = storedRow(row, picks[row.ID], watchers[row.ID], names)
+		out[i].Levels = levels[row.ID]
 	}
 	return out, names, nil
 }

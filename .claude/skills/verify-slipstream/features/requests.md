@@ -4,7 +4,7 @@ A Member requests a Work, or some of its seasons and episodes, from the portal. 
 
 ## Sub-features
 
-- `requests-scenario` the `requests` Scenario launches with four Pending Requests (Lin's seasons 1 and 2 of `Harbor Nights` with a note and `Long Division`, Noor's `The Lantern Keepers` with its new episodes and `The Salt Road`) and Sam's two, approved automatically: `The Quiet Orchard`, Available once its Release imports, and `Meadowlark`, Delayed once its third rar-only Grab fails (P-308).
+- `requests-scenario` the `requests` Scenario launches with four Pending Requests (Lin's seasons 1 and 2 of `Harbor Nights` with a note and `Long Division`, Noor's season 3 of `The Lantern Keepers` with its new episodes and `The Salt Road`) and Sam's three, approved automatically: `The Quiet Orchard`, Available once its Release imports, `Meadowlark`, Delayed once its third rar-only Grab fails, and the specials and seasons 1 and 2 of `The Lantern Keepers`, In progress while the specials' pack stalls (P-308).
 - `requests-member-request` a Member's `POST /api/v1/account/requests` answers 201 within the limit with the Request approved, Pending past it or with auto-approve off, 409 `already_available` for a Work whose file is Kept, and 409 `already_requested` with the Requests to follow for a Request another active Request covers (P-296, P-308).
 - `requests-member-stream` a Member's own stream carries `requests.my-changed` for their Requests, read with `sse capture --as <email>`.
 - `requests-queue` `Requests` in the sidebar opens `/requests/pending`, the tray `Pending` (a region named by the view, with its count) holding the list `Requests` with a poster, the title, what was requested and by whom, the note, the age and the stage beside a status dot (`Delayed` leads it on a warn dot), and page tabs `Pending`, `In progress`, `Available` and `Denied` with counts; the phone shows them as a segmented control (P-297, P-298, P-309).
@@ -29,11 +29,11 @@ Preconditions:
 
 - A `requests` run with doctor passing: `dist/fakeworld start --binary dist/slipstream --scenario requests --run-dir $RUN`.
 - The `{runId}-admin-desktop` and `{runId}-admin-phone` sessions from the skill's Drive, signed in as Ada.
-- The Members' emails and PINs are in the manifest's `members`: Sam `sam@example.test` 1357, Lin `lin@example.test` 9753, Noor `noor@example.test` 8642.
+- The Members' emails and PINs are in the manifest's `members`: Sam `sam@example.test` 1357, Lin `lin@example.test` 9753, Noor `noor@example.test` 8642, Kim `kim@example.test` 4826 (an Admin who also uses the portal) and Rae `rae@example.test` 3179 (turned off once the Requests are made).
 
 Steps:
 
-- **Read the seeded queue.** Four Pending, Sam's Available with `approval` `auto`, and `pendingRequests` 4 in the counts.
+- **Read the seeded queue.** Four Pending, Sam's The Quiet Orchard Available with `approval` `auto`, and `pendingRequests` 4 in the counts.
 
   ```sh
   $FW exec $RUN --proof requests/requests-scenario -- curl -sS -H 'X-Api-Key: {apiKey}' '{nodes.home.url}/api/v1/requests?view=pending'
@@ -71,7 +71,7 @@ Steps:
   $FW exec $RUN --proof requests/requests-sheet-trim -- curl -sS -H 'X-Api-Key: {apiKey}' '{nodes.home.url}/api/v1/requests/<id>'
   ```
 
-- **By hand.** Open `The Lantern Keepers` and choose `Approve and search by hand`; the Work page opens with Manual search.
+- **By hand.** Open Noor's `The Lantern Keepers` and choose `Approve and search by hand`; the Work page, already in the library from Sam's Request, opens with Manual search.
 
   ```sh
   $FW exec $RUN -- $PW cli -s={runId}-admin-desktop click 'getByRole("list", { name: "Requests" }).getByRole("button", { name: "The Lantern Keepers" })'
@@ -117,7 +117,7 @@ Steps:
 
 - Sam's seeded Requests spend two of his 3 movies this week, so the next movie he requests is approved and the one after it waits Pending.
 - Meadowlark reads Delayed about a minute after launch, from its failed cell, never from the Delayed time, which can't go below a day.
-- The Works nobody requests: `Pine Hollow` (TMDB 9000008), released with one Release; `Starfall` (9100003), out on 2099-03-14; `The Paper Kite` (9100004), with no release date; and season 0 (two specials) and season 3 (out in 2099) of `The Lantern Keepers`, level keys `1001000` and `1001003`. Their titles keep the typed substrings apart: "sal" finds only The Salt Road, "star" only Starfall and "pine" only Pine Hollow.
+- The Works nobody requests: `Pine Hollow` (TMDB 9000008), released with one Release; `Starfall` (9100003), out on 2099-03-14; and `The Paper Kite` (9100004), with no release date. Every season of `The Lantern Keepers` is requested: Sam's names the specials and seasons 1 and 2 (level keys `1001000` to `1001002`), Noor's season 3 (`1001003`). Their titles keep the typed substrings apart: "sal" finds only The Salt Road, "star" only Starfall and "pine" only Pine Hollow.
 - Every Work's poster is a recorded poster of a real film or series, so the title on the poster isn't the Work's.
 - Sam's access to `Living room Plex` is `active`, and plex.tv holds `jo-plex` (`jo@example.test`) for a new Member's Plex sign-in. Email goes to fakes/smtp, so the `mail` capture holds two emails from launch, Ada's notice of Sam's Plex sign-in and Sam's `You can watch Living room Plex on Plex`. Filter by recipient and `after` seq.
 - Each Content Type with many Items needs at least one pick: a series Request with no `levels` or `items` answers 422 `invalid`. Level keys are TVDB season ids, `<series id>` times 1000 plus the season number, as `getMemberWork` lists them.

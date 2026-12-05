@@ -96,87 +96,85 @@ func (s shelf) expectLink(t *testing.T, links []mediaservers.OpenIn, kind link.K
 	}
 }
 
-// lookedUp lands rels on the server and gives a Work their files: the
-// index holds none of them yet, so the Work's page shows no link and the
-// server looks them up, then items-found names the Work.
-func (s shelf) lookedUp(t *testing.T, media, prefix string, rels ...string) works.WorkID {
+// landed lands rels on the server and is Open in for a Work of their
+// files ten minutes later, as the requests Scenario waits for Ready to
+// watch.
+func (s shelf) landed(t *testing.T, media, prefix string, rels ...string) []mediaservers.OpenIn {
 	t.Helper()
 	ids := fileIDs{}
 	for _, rel := range rels {
 		place(t, media, prefix+rel)
 		s.tell(t, at(t, files.PathAdded, ids.of(rel), rel))
 	}
-	settle(3 * time.Minute)
+	settle(10 * time.Minute)
+	return s.openIn(t, s.holds(t, ids, s.root, rels...))
+}
+
+// lookedUp opens a Work's page as soon as its files land, before the
+// server scanned them, so the lookup finds no item. Once the server scans
+// them and pushes that its items changed, the lookup goes again and
+// items-found names the Work.
+func (s shelf) lookedUp(t *testing.T, media, prefix string, rels ...string) works.WorkID {
+	t.Helper()
+	ids := fileIDs{}
 	work := s.holds(t, ids, s.root, rels...)
 	if got := s.openIn(t, work); len(got) != 0 {
-		t.Fatalf("Open in = %+v before a lookup found the item", got)
+		t.Fatalf("Open in = %+v before the server holds the file", got)
 	}
-	settle(time.Minute)
+	for _, rel := range rels {
+		place(t, media, prefix+rel)
+		s.tell(t, at(t, files.PathAdded, ids.of(rel), rel))
+	}
+	settle(3 * time.Minute)
 	s.expectFound(t, work)
 	return work
 }
 
-// TestOpenInJellyfinLooksUpTheItem opens a Work whose file Den holds but
-// the path index doesn't yet: a lookup finds it, and the page links to
-// the item in Den's web app at its browser address.
-func TestOpenInJellyfinLooksUpTheItem(t *testing.T) {
+// TestOpenInJellyfinLinksAFileItScansLate reports an Imported file Den
+// scans only after the report settled, in its own scan, which pushes no
+// change of its items: the page still links to the item in Den's web app
+// at its browser address.
+func TestOpenInJellyfinLinksAFileItScansLate(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		s := newBrowsed(t, "jellyfin", floorVer)
-		links := s.openIn(t, s.lookedUp(t, s.den.Media, "Shelves/", "Trip/Trip.mkv"))
+		ids := fileIDs{}
+		s.tell(t, at(t, files.PathAdded, ids.of("Trip/Trip.mkv"), "Trip/Trip.mkv"))
+		settle(2 * time.Minute)
+		place(t, s.den.Media, "Shelves/Trip/Trip.mkv")
+		s.den.Cue(t, "jellyfin-scan", struct{}{})
+		settle(8 * time.Minute)
+		links := s.openIn(t, s.holds(t, ids, s.root, "Trip/Trip.mkv"))
 		s.expectLink(t, links, "jellyfin", func(it mstest.Item) string {
 			return browser + "/web/#/details?id=" + it.Key + "&serverId=" + denID
 		}, p+"Trip/Trip.mkv")
 	})
 }
 
-// TestOpenInEmbyLooksUpTheItem is the Jellyfin case on Emby, which looks
-// up by path and has its own item page.
-func TestOpenInEmbyLooksUpTheItem(t *testing.T) {
+// TestOpenInEmbyLinksAnImportedFile opens a Work once Den scanned its
+// Imported file: the page links to the item in Den's web app at its
+// browser address.
+func TestOpenInEmbyLinksAnImportedFile(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		s := newBrowsed(t, "emby", "4.10.1.0")
-		links := s.openIn(t, s.lookedUp(t, s.den.Media, "Shelves/", "Trip/Trip.mkv"))
+		links := s.landed(t, s.den.Media, "Shelves/", "Trip/Trip.mkv")
 		s.expectLink(t, links, "emby", func(it mstest.Item) string {
 			return browser + "/web/index.html#!/item?id=" + it.Key + "&serverId=" + denID
 		}, p+"Trip/Trip.mkv")
 	})
 }
 
-// TestOpenInPlexLinksTheTopItem opens a Work of two episodes on Living
-// room Plex: the link opens their show in Plex's web app, which the
-// plex.tv Endpoints entry names.
+// TestOpenInPlexLinksTheTopItem opens a Work of two episodes Imported
+// while Living room Plex's first section refresh waits, which covers
+// them: the link opens their show in Plex's web app, which the plex.tv
+// Endpoints entry names.
 func TestOpenInPlexLinksTheTopItem(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		s, px := newFresh(t)
-		links := s.openIn(t, s.lookedUp(t, px.Server.Media, "Shows/", "Voyage/Season 01/Voyage - S01E01.mkv", "Voyage/Season 01/Voyage - S01E02.mkv"))
+		s, px := newMapped(t)
+		links := s.landed(t, px.Server.Media, "Shows/", "Voyage/Season 01/Voyage - S01E01.mkv", "Voyage/Season 01/Voyage - S01E02.mkv")
 		s.expectLink(t, links, "plex", func(it mstest.Item) string {
 			if it.Top == it.Key {
 				t.Errorf("the episode's top item is the episode itself, %s", it.Key)
 			}
-			return "https://app.plex.invalid/desktop/#!/server/" + plexID + "/details?key=/library/metadata/" + it.Top
-		}, `C:\Media\Shows\Voyage\Season 01\Voyage - S01E01.mkv`)
-	})
-}
-
-// TestOpenInBeforePlexScansTheFile opens a Work's page as soon as its
-// file lands, before Living room Plex was told of it, so the lookup finds
-// no item. Once Plex scans the file and pushes that its items changed,
-// the lookup goes again: items-found names the Work and the page links to
-// the show, long before a missed path is asked again on its own.
-func TestOpenInBeforePlexScansTheFile(t *testing.T) {
-	synctest.Test(t, func(t *testing.T) {
-		s, px := newFresh(t)
-		const ep = "Voyage/Season 01/Voyage - S01E01.mkv"
-		ids := fileIDs{}
-		work := s.holds(t, ids, s.root, ep)
-		if got := s.openIn(t, work); len(got) != 0 {
-			t.Fatalf("Open in = %+v before Plex holds the file", got)
-		}
-		settle(time.Minute)
-		place(t, px.Server.Media, "Shows/"+ep)
-		s.tell(t, at(t, files.PathAdded, ids.of(ep), ep))
-		settle(time.Minute)
-		s.expectFound(t, work)
-		s.expectLink(t, s.openIn(t, work), "plex", func(it mstest.Item) string {
 			return "https://app.plex.invalid/desktop/#!/server/" + plexID + "/details?key=/library/metadata/" + it.Top
 		}, `C:\Media\Shows\Voyage\Season 01\Voyage - S01E01.mkv`)
 	})

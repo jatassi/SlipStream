@@ -174,6 +174,17 @@ func TestAnInlinePosterIsKeptAsAFile(t *testing.T) {
 	}
 }
 
+func TestASignInServerTakesMailOnlyAfterOne(t *testing.T) {
+	f := faketest.Loopback(t, smtp.Fake, scenario.Scenario{Name: "mail", Seed: "mail", MailSignIn: true}, faketest.As("home"))
+	want := mail.Outcome{Kind: mail.Failed, Reply: "530 5.7.0 Authentication required", Permanent: true, Step: mail.StepFrom}
+	if out := send(t, sender(f, mail.None, ""), testMessage(t)); out != want {
+		t.Fatalf("Send without a sign-in = %+v, want %+v", out, want)
+	}
+	if out := send(t, sender(f, mail.None, "slipstream"), testMessage(t)); out != (mail.Outcome{Kind: mail.Sent}) {
+		t.Fatalf("Send signed in = %+v", out)
+	}
+}
+
 func TestTLSRequiredStillTakesSTARTTLS(t *testing.T) {
 	f := serve(t)
 	f.Cue(t, smtp.TLSRequired.Name, smtp.Toggle{})

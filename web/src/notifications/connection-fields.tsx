@@ -1,9 +1,7 @@
-import type {
-  NotificationsConnection as Connection,
-  NotificationsEvent as Event,
-} from "../api/gen/model";
+import { ChoiceSet } from "../indexers/add/families-field";
 import { Details } from "../ui/details";
 import { Switch } from "../ui/switch";
+import type { ConnectionScope, SavedConnection } from "./connection-scope";
 import { EventsChoice } from "./events-field";
 import { type NodeChoice, ProviderField } from "./provider-field";
 import type { ConnectionSheetState } from "./use-connection-sheet";
@@ -15,7 +13,7 @@ function Fields({
 }: {
   sheet: ConnectionSheetState;
   nodes: readonly NodeChoice[];
-  saved: Connection | undefined;
+  saved: SavedConnection | undefined;
 }) {
   const { form, provider } = sheet;
   const draw = (details: boolean) =>
@@ -44,33 +42,53 @@ function Fields({
   );
 }
 
-function Choosing({ sheet, events }: { sheet: ConnectionSheetState; events: readonly Event[] }) {
-  const { form, provider } = sheet;
+type Drawn = Pick<ConnectionScope<SavedConnection>, "kinds" | "fields" | "nodes">;
+
+function Kinds({ sheet, kinds }: { sheet: ConnectionSheetState; kinds: Drawn["kinds"] }) {
   return (
-    <>
-      <form.Field name="events">
-        {(field) => (
+    <sheet.form.Field name="events">
+      {(field) =>
+        kinds.kind === "groups" ? (
           <EventsChoice
-            events={events}
+            events={kinds.events}
             chosen={field.state.value}
             errors={field.state.meta.errors}
             onChange={field.handleChange}
           />
-        )}
-      </form.Field>
-      <form.Field name="warnings">
-        {(field) => (
-          <div className="flex flex-col gap-1">
-            <Switch
-              label="Include warnings"
-              checked={field.state.value}
-              onCheckedChange={field.handleChange}
-            />
-            <p className="text-small text-muted">Sends Health warnings as well as errors.</p>
-          </div>
-        )}
-      </form.Field>
-      {provider.image !== "none" && (
+        ) : (
+          <ChoiceSet
+            legend="What to send"
+            options={kinds.switches.map(({ kind, label }) => ({ value: kind, label }))}
+            chosen={field.state.value}
+            errors={field.state.meta.errors}
+            onChange={field.handleChange}
+          />
+        )
+      }
+    </sheet.form.Field>
+  );
+}
+
+function Choosing({ sheet, scope }: { sheet: ConnectionSheetState; scope: Drawn }) {
+  const { form, provider } = sheet;
+  return (
+    <>
+      <Kinds sheet={sheet} kinds={scope.kinds} />
+      {scope.fields.warnings && (
+        <form.Field name="warnings">
+          {(field) => (
+            <div className="flex flex-col gap-1">
+              <Switch
+                label="Include warnings"
+                checked={field.state.value}
+                onCheckedChange={field.handleChange}
+              />
+              <p className="text-small text-muted">Sends Health warnings as well as errors.</p>
+            </div>
+          )}
+        </form.Field>
+      )}
+      {scope.fields.posters && provider.image !== "none" && (
         <form.Field name="posters">
           {(field) => (
             <div className="flex flex-col gap-1">
@@ -88,17 +106,15 @@ function Choosing({ sheet, events }: { sheet: ConnectionSheetState; events: read
   );
 }
 
-/** The sheet's fields: On, the name, the provider's lead fields, its Details, the events and the switches. */
+/** The sheet's fields: On, the name, the provider's lead fields, its Details, what to send and the scope's switches. */
 export function ConnectionFields({
   sheet,
-  events,
-  nodes,
+  scope,
   saved,
 }: {
   sheet: ConnectionSheetState;
-  events: readonly Event[];
-  nodes: readonly NodeChoice[];
-  saved: Connection | undefined;
+  scope: Drawn;
+  saved: SavedConnection | undefined;
 }) {
   const { form } = sheet;
   return (
@@ -115,12 +131,15 @@ export function ConnectionFields({
           <field.TextField
             label="Name"
             autoComplete="off"
-            description="Tells two connections to the same provider apart, such as Family or My phone."
+            {...(scope.fields.nameNote && {
+              description:
+                "Tells two connections to the same provider apart, such as Family or My phone.",
+            })}
           />
         )}
       </form.AppField>
-      <Fields sheet={sheet} nodes={nodes} saved={saved} />
-      <Choosing sheet={sheet} events={events} />
+      <Fields sheet={sheet} nodes={scope.nodes} saved={saved} />
+      <Choosing sheet={sheet} scope={scope} />
     </>
   );
 }

@@ -195,11 +195,47 @@ func (q *Queries) InsertDelivery(ctx context.Context, arg InsertDeliveryParams) 
 	return err
 }
 
+const listDueEmails = `-- name: ListDueEmails :many
+SELECT d.connection_id FROM notifications_delivery d
+JOIN notifications_connection c ON c.id = d.connection_id
+WHERE d.state = 'due' AND c.owner_id IS NOT NULL AND c.provider = 'email'
+GROUP BY d.connection_id
+ORDER BY min(d.event_id), d.connection_id
+`
+
+// The Members' built-in Emails with a message due, the one whose oldest
+// message is oldest first.
+func (q *Queries) ListDueEmails(ctx context.Context) ([]ConnectionID, error) {
+	rows, err := q.db.QueryContext(ctx, listDueEmails)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ConnectionID
+	for rows.Next() {
+		var connection_id ConnectionID
+		if err := rows.Scan(&connection_id); err != nil {
+			return nil, err
+		}
+		items = append(items, connection_id)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listDueOff = `-- name: ListDueOff :many
 SELECT d.event_id, d.connection_id FROM notifications_delivery d
 JOIN notifications_connection c ON c.id = d.connection_id
+LEFT JOIN identity_account a ON a.id = c.owner_id
 WHERE d.state = 'due'
-  AND (c.is_on = 0 OR d.kind NOT IN (SELECT value FROM json_each(c.events)))
+  AND (c.is_on = 0 OR d.kind NOT IN (SELECT value FROM json_each(c.events))
+       OR a.disabled_at IS NOT NULL
+       OR (c.owner_id IS NOT NULL AND c.provider = 'email' AND (SELECT host FROM mail_settings) = ''))
 ORDER BY d.event_id, d.connection_id
 LIMIT ?1
 `

@@ -79,6 +79,7 @@ func (s *Requests) Run(ctx context.Context) error {
 				l.window = time.After(s.cfg.Timings.Settle)
 			}
 		case <-l.window:
+			l.window = nil
 			s.run(ctx, &l)
 		case <-l.deadline.C:
 			l.gather.add(touch{requests: s.snap().due(s.cfg.Clock())})

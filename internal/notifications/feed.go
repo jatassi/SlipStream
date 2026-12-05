@@ -17,7 +17,9 @@ const unreadCap = 100
 
 // FeedRow is one row the bell showed, worded now.
 type FeedRow struct {
-	Seq   Seq
+	Seq Seq
+	// At is when the row reached the bell, so the bell's times read newest
+	// first.
 	At    time.Time
 	Kind  entry.Kind
 	Title string
@@ -118,14 +120,19 @@ func linkingOf(ctx context.Context, r storage.Reader[file], events map[EventID]e
 	if err != nil {
 		return linking{}, err
 	}
+	kept, err := keptOf(ctx, r, events)
+	return linking{address: address, kept: kept}, err
+}
+
+// keptOf is which of events' Works are still in the library.
+func keptOf(ctx context.Context, r storage.Reader[file], events map[EventID]event) (map[works.WorkID]bool, error) {
 	var ids []works.WorkID
 	for _, e := range events {
 		if !e.Work.IsZero() {
 			ids = append(ids, e.Work)
 		}
 	}
-	kept, err := works.Existing(ctx, r, ids)
-	return linking{address: address, kept: kept}, err
+	return works.Existing(ctx, r, ids)
 }
 
 func (s *Service) feedRow(e event, row db.NotificationsShown, l linking, now time.Time) (FeedRow, error) {
@@ -140,7 +147,7 @@ func (s *Service) feedRow(e event, row db.NotificationsShown, l linking, now tim
 	if err != nil {
 		return FeedRow{}, err
 	}
-	fr := FeedRow{Seq: row.Seq, At: e.At, Kind: e.Kind, Title: msg.Title}
+	fr := FeedRow{Seq: row.Seq, At: row.ShownAt.Time(), Kind: e.Kind, Title: msg.Title}
 	if len(msg.Lines) > 0 {
 		fr.Line = msg.Lines[0]
 	}

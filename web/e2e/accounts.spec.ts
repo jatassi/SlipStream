@@ -75,6 +75,8 @@ async function join(page: Page, link: string, inviter: string, passkeyStep: "ski
       .getByRole("button", { name: passkeyStep === "add" ? "Use a passkey" : "Not now" })
       .click();
   }
+  await expect(page.getByRole("switch", { name: "Email me at lin@example.test" })).toBeChecked();
+  await page.getByRole("button", { name: /^Next: /u }).click();
   await expect(
     page.getByRole("heading", { name: "Now request something that isn't here" }),
   ).toBeVisible();

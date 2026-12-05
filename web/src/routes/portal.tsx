@@ -3,13 +3,14 @@ import type { ComponentType, ReactNode } from "react";
 
 import { loadMemberContext } from "../portal/context";
 import { loadPortalMine } from "../portal/mine";
+import { MemberBell } from "../portal/notifications/member-feed";
 import { ReadyToast } from "../portal/ready-toast";
 import { requireEntry } from "../session/gate";
 import { NotFound, ShellError } from "../shell/errors";
 import { portalNav, portalRows } from "../shell/nav";
 import { PhoneFrame } from "../shell/phone/frame";
+// oxlint-disable-next-line import/max-dependencies -- the portal layout gates, loads the Requests lists and the Member context every page and the search field read, and frames both shells with the bell
 import { PortalDesktop } from "../shell/portal/desktop";
-// oxlint-disable-next-line import/max-dependencies -- the portal layout gates, loads the Requests lists and the Member context every page and the search field read, and frames both shells
 import { SessionDialogs } from "../shell/session-dialogs";
 import { type ShellKind, useShell } from "../ui/shell-context";
 
@@ -35,7 +36,7 @@ export const Route = createFileRoute("/portal")({
 
 function PortalPhone({ children }: { children: ReactNode }) {
   return (
-    <PhoneFrame rows={portalRows} barActions={null} tabActions={[]}>
+    <PhoneFrame rows={portalRows} barActions={<MemberBell />} tabActions={[]}>
       {children}
     </PhoneFrame>
   );

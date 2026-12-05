@@ -9,8 +9,10 @@ import (
 	"fmt"
 	"net"
 	"net/http"
+	"net/netip"
 
 	"github.com/jatassi/slipstream/internal/mail"
+	"github.com/jatassi/slipstream/internal/netmodel"
 	"github.com/jatassi/slipstream/internal/nodes"
 	notifyv1 "github.com/jatassi/slipstream/internal/pb/slipstream/notify/v1"
 	"github.com/jatassi/slipstream/internal/pb/slipstream/notify/v1/notifyv1connect"
@@ -21,17 +23,33 @@ import (
 // Dial reaches a host from the Node.
 type Dial func(ctx context.Context, network, address string) (net.Conn, error)
 
-// Serve is NotifyingService on a Node: Send and Post dial through dial,
-// and Run runs scripts through run.
-func Serve(t mail.Timings, dial Dial, run Runner) notifyv1connect.NotifyingServiceHandler {
-	return server{timings: t, dial: dial, run: run, client: postClient(dial)}
+// Endpoints is endpoints.notifying in a Node's config.
+type Endpoints struct {
+	// Public are prefixes Public reaches as if they were global: the Fake
+	// world's sink. Empty in a real Node.
+	Public []netip.Prefix `yaml:"public"`
+}
+
+// Reach is what Public reads: which addresses are global.
+type Reach struct {
+	Rules  netmodel.Rules
+	Public []netip.Prefix
+}
+
+// Serve is NotifyingService on a Node: Send and Post dial through dial, a
+// Public Post only to what reach allows, and Run runs scripts through run.
+func Serve(t mail.Timings, dial Dial, run Runner, reach Reach) notifyv1connect.NotifyingServiceHandler {
+	return server{timings: t, dial: dial, run: run, clients: map[DialRule]*http.Client{
+		AnyAddress: postClient(dial),
+		Public:     postClient(publicDial(dial, reach)),
+	}}
 }
 
 type server struct {
 	timings mail.Timings
 	dial    Dial
 	run     Runner
-	client  *http.Client
+	clients map[DialRule]*http.Client
 }
 
 func (s server) Send(ctx context.Context, req *notifyv1.SendRequest) (*notifyv1.SendResponse, error) {
@@ -47,7 +65,7 @@ func (s server) Post(ctx context.Context, req *notifyv1.PostRequest) (*notifyv1.
 	if err != nil {
 		return nil, rpc.Errorf(rpc.CodeInvalidArgument, "%v", err)
 	}
-	return responseToWire(post(ctx, s.client, r)), nil
+	return responseToWire(post(ctx, s.clients[r.Dial], r)), nil
 }
 
 func (s server) Run(ctx context.Context, req *notifyv1.RunRequest) (*notifyv1.RunResponse, error) {

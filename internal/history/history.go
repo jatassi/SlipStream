@@ -25,6 +25,7 @@ type Config struct {
 	// what it still owes.
 	Outbox  Outbox
 	Changed ChangedPublisher
+	Cleared ClearedPublisher
 	// Batch is housekeeping.Timings.PruneBatch: rows per sweep Write.
 	Batch int
 	Log   *slog.Logger
@@ -51,6 +52,8 @@ type Captured struct {
 	Quiet bool
 	// Keys are a Health entry's "<category>.<key>"s, nil for other kinds.
 	Keys []string
+	// Address is zero for Health and for every owner but requests.
+	Address entry.Address
 }
 
 type Told struct {
@@ -66,6 +69,17 @@ var ChangedEvent = live.AdminEvent[Changed]("history.changed")
 // ChangedPublisher is the history.changed event bound to the hub.
 type ChangedPublisher interface {
 	Publish(ctx context.Context, v Changed)
+}
+
+// Cleared is published once the sweep a Clear woke has drained to the
+// floor, so open Member lists refresh.
+type Cleared struct{}
+
+var ClearedEvent = live.EveryoneEvent[Cleared]("history.cleared")
+
+// ClearedPublisher is the history.cleared event bound to the hub.
+type ClearedPublisher interface {
+	Publish(ctx context.Context, v Cleared)
 }
 
 type Service struct {
@@ -94,28 +108,28 @@ func (s *Service) Recorder(owner string, rows []entry.Entry) entry.Recorder {
 	return entry.Sink(owner, rows, s.put)
 }
 
-func (s *Service) put(ctx context.Context, tx *storage.Tx[storage.Library], k entry.Kind, subject []byte, a entry.About) error {
-	return s.store(ctx, tx, k, subject, a, nil)
+func (s *Service) put(ctx context.Context, tx *storage.Tx[storage.Library], k entry.Kind, subject []byte, ab entry.About, a entry.Address) error {
+	return s.store(ctx, tx, k, subject, ab, a, nil)
 }
 
 // store inserts one entry with its Works and Health items, hands it to the
 // Outbox and rings Run. at is the capture's time, so ids and times rise
 // together.
-func (s *Service) store(ctx context.Context, tx *storage.Tx[storage.Library], k entry.Kind, subject []byte, a entry.About, items []Item) error {
+func (s *Service) store(ctx context.Context, tx *storage.Tx[storage.Library], k entry.Kind, subject []byte, ab entry.About, a entry.Address, items []Item) error {
 	q := db.New(tx)
 	at := storage.Now()
-	p := db.InsertEventParams{Kind: k, At: at, GrabID: a.Grab, ImportID: a.Import, Subject: string(subject)}
-	if a.Type != "" {
-		p.ContentType = &a.Type
+	p := db.InsertEventParams{Kind: k, At: at, GrabID: ab.Grab, ImportID: ab.Import, Subject: string(subject)}
+	if ab.Type != "" {
+		p.ContentType = &ab.Type
 	}
-	if len(a.Works) == 1 {
-		p.WorkID = a.Works[0]
+	if len(ab.Works) == 1 {
+		p.WorkID = ab.Works[0]
 	}
 	id, err := q.InsertEvent(ctx, p)
 	if err != nil {
 		return fmt.Errorf("record a %s entry: %w", k, err)
 	}
-	for _, w := range a.Works {
+	for _, w := range ab.Works {
 		if err := q.InsertWork(ctx, db.InsertWorkParams{EventID: id, WorkID: w}); err != nil {
 			return fmt.Errorf("record a %s entry: %w", k, err)
 		}
@@ -127,7 +141,7 @@ func (s *Service) store(ctx context.Context, tx *storage.Tx[storage.Library], k 
 		}
 		keys = append(keys, it.Key)
 	}
-	c := Captured{ID: id, Kind: k, At: at.Time(), Quiet: a.Quiet}
+	c := Captured{ID: id, Kind: k, At: at.Time(), Quiet: ab.Quiet, Address: a}
 	if items != nil {
 		c.Keys = keys
 	}

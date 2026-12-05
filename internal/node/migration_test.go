@@ -13,6 +13,8 @@ import (
 
 	"github.com/jatassi/slipstream/internal/contenttype"
 	"github.com/jatassi/slipstream/internal/node"
+	"github.com/jatassi/slipstream/internal/secret"
+	"github.com/jatassi/slipstream/internal/secret/secrettest"
 	"github.com/jatassi/slipstream/internal/storage"
 )
 
@@ -187,7 +189,7 @@ var errRolledBack = errors.New("rolled back")
 // default, and each new CHECK refuses one row the shape beside it takes.
 func TestConversionMigrationsKeepEveryRowAndRefuseWhatTheirChecksForbid(t *testing.T) {
 	path := filepath.Join(t.TempDir(), storage.LibraryFile)
-	kept := seedBeforeConversion(t, path)
+	kept := seedBefore(t, path, conversionVersions, seeded, rebuilt)
 	lib := openAt(t, path, node.LibrarySchemas(contenttype.Set{}))
 	t.Cleanup(func() { _ = lib.Close() })
 	for _, table := range rebuilt {
@@ -209,13 +211,94 @@ func TestConversionMigrationsKeepEveryRowAndRefuseWhatTheirChecksForbid(t *testi
 	}
 }
 
-// seedBeforeConversion writes seeded into a library at path migrated to
-// just before S44, and answers the rebuilt tables' facts there.
-func seedBeforeConversion(t *testing.T, path string) map[string]tableFacts {
+// memberNoticesVersions is the version each set stood at before S42
+// (Portal inbox and Member notifications)'s migrations.
+var memberNoticesVersions = map[string]int64{"mail": 1, "notifications": 2, "requests": 2}
+
+// TestMemberNoticesMigrationKeepsEveryAdminConnection migrates a library
+// from before S42 (Portal inbox and Member notifications), whose
+// notifications_connection it rebuilds with new indexes: every connection,
+// line and delivery keeps its columns and rows, and a sealed secret still
+// opens.
+func TestMemberNoticesMigrationKeepsEveryAdminConnection(t *testing.T) {
+	const discord, script = "x'000000000000000000000000000000d1'", "x'000000000000000000000000000000d2'"
+	id, err := storage.ParseUUID("00000000-0000-0000-0000-0000000000d1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	sealer := secrettest.Sealer(t)
+	ad := secret.NewColumn("notifications_connection.secrets_sealed").Row(id.String())
+	sealed, err := sealer.Seal([]byte(`{"webhook":"https://discord.test/hook"}`), ad).Value()
+	if err != nil {
+		t.Fatal(err)
+	}
+	tables := []string{"notifications_connection", "notifications_line", "notifications_delivery"}
+	path := filepath.Join(t.TempDir(), storage.LibraryFile)
+	kept := seedBefore(t, path, memberNoticesVersions, []string{
+		"INSERT INTO nodes_node (id, public_key, name, paired_at) VALUES (" + attic + ", randomblob(32), 'Attic', 0)",
+		"INSERT INTO history_event (id, kind, at, subject) VALUES (1, 'imported', 10, '{}'), (2, 'imported', 20, '{}')",
+		"INSERT INTO notifications_connection (id, name, provider, is_on, on_at, events, warnings, posters, node_id, settings, secrets_sealed, revision, created_at) VALUES " +
+			"(" + discord + ", 'Family', 'discord', 1, 5, '[\"imported\"]', 1, 1, NULL, '{}', " + fmt.Sprintf("x'%x'", sealed) + ", 2, 1), " +
+			"(" + script + ", 'Den script', 'script', 0, 0, '[]', 0, 0, " + attic + ", '{\"path\":\"/notify\"}', NULL, 1, 2)",
+		"INSERT INTO notifications_line (connection_id, state, state_at, reason, attempts, next_at, revision, last_sent_at, given_up) VALUES " +
+			"(" + discord + ", 'failing', 7, '{\"code\":\"network\"}', 1, 9, 2, 6, 0), (" + script + ", 'ok', 3, NULL, 0, 0, 1, NULL, 1)",
+		"INSERT INTO notifications_delivery (event_id, connection_id, kind, at, state, attempts, items, accepted, ended_at, reason, response) VALUES " +
+			"(1, " + discord + ", 'imported', 10, 'due', 1, NULL, '[]', NULL, NULL, NULL), " +
+			"(2, " + script + ", 'imported', 20, 'given_up', 0, NULL, '[]', 30, '{\"code\":\"too_large\"}', 'too big')",
+	}, tables)
+	lib := openAt(t, path, node.LibrarySchemas(contenttype.Set{}))
+	t.Cleanup(func() { _ = lib.Close() })
+	for _, table := range tables {
+		was := tableFacts{columns: kept[table].columns, rows: kept[table].rows}
+		was.keptIn(t, table, factsOf(t, lib, table, was.columns))
+	}
+	var stored secret.Sealed
+	if err := lib.QueryRowContext(t.Context(), "SELECT secrets_sealed FROM notifications_connection WHERE id = "+discord).Scan(&stored); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := sealer.Open(stored, ad); err != nil {
+		t.Errorf("the sealed secret doesn't open after the migrations: %v", err)
+	}
+}
+
+// TestTheReadyEmailChoiceBecomesAnEmailWithNothingOn migrates a library
+// from before requests 00003: a Member who turned S41 (Member portal)'s
+// ready email off gets a built-in Email with nothing on, one who left it on
+// gets none, an Email already made is left alone, and no other connection
+// changes.
+func TestTheReadyEmailChoiceBecomesAnEmailWithNothingOn(t *testing.T) {
+	const off, on, made = "x'000000000000000000000000000000e1'", "x'000000000000000000000000000000e2'", "x'000000000000000000000000000000e3'"
+	path := filepath.Join(t.TempDir(), storage.LibraryFile)
+	seedBefore(t, path, map[string]int64{"requests": 2}, []string{
+		"INSERT INTO identity_account (id, email, display_name, admin, pin_hash, created_at) VALUES " +
+			"(" + off + ", 'noor@example.test', 'Noor', 0, '', 7), (" + on + ", 'sam@example.test', 'Sam', 0, '', 8), (" + made + ", 'lin@example.test', 'Lin', 0, '', 9)",
+		"INSERT INTO requests_member_settings (account_id, email_when_ready) VALUES (" + off + ", 0), (" + on + ", 1), (" + made + ", 0)",
+		"INSERT INTO notifications_connection (id, name, provider, is_on, on_at, events, warnings, posters, node_id, settings, secrets_sealed, revision, created_at, owner_id) VALUES " +
+			"(x'000000000000000000000000000000d1', 'Email', 'email', 1, 3, '[\"request_ready\"]', 0, 0, NULL, '{}', NULL, 2, 3, " + made + "), " +
+			"(x'000000000000000000000000000000d2', 'Family', 'discord', 1, 4, '[\"imported\"]', 1, 1, NULL, '{}', NULL, 1, 4, NULL)",
+	}, nil)
+	lib := openAt(t, path, node.LibrarySchemas(contenttype.Set{}))
+	t.Cleanup(func() { _ = lib.Close() })
+	got := factsOf(t, lib, "notifications_connection", []string{"name", "provider", "is_on", "on_at", "events", "warnings", "posters", "node_id", "settings", "secrets_sealed", "revision", "created_at", "owner_id"}).rows
+	want := []string{
+		"'Email' 'email' 1 3 '[\"request_ready\"]' 0 0 NULL '{}' NULL 2 3 X'000000000000000000000000000000E3'",
+		"'Email' 'email' 1 7 '[]' 0 0 NULL '{}' NULL 1 7 X'000000000000000000000000000000E1'",
+		"'Family' 'discord' 1 4 '[\"imported\"]' 1 1 NULL '{}' NULL 1 4 NULL",
+	}
+	slices.Sort(got)
+	if !slices.Equal(got, want) {
+		t.Errorf("notifications_connection after the migrations = %q, want %q", got, want)
+	}
+}
+
+// seedBefore writes stmts into a library at path migrated with each set in
+// versions held at its version, or left out at 0, and answers tables'
+// facts there.
+func seedBefore(t *testing.T, path string, versions map[string]int64, stmts, tables []string) map[string]tableFacts {
 	t.Helper()
 	var before []storage.Schema[storage.Library]
 	for _, s := range node.LibrarySchemas(contenttype.Set{}) {
-		switch v, ok := conversionVersions[s.Set()]; {
+		switch v, ok := versions[s.Set()]; {
 		case !ok:
 			before = append(before, s)
 		case v > 0:
@@ -224,7 +307,7 @@ func seedBeforeConversion(t *testing.T, path string) map[string]tableFacts {
 	}
 	old := openAt(t, path, before)
 	if err := old.Write(t.Context(), func(ctx context.Context, tx *storage.Tx[storage.Library]) error {
-		for _, stmt := range seeded {
+		for _, stmt := range stmts {
 			if _, err := tx.ExecContext(ctx, stmt); err != nil {
 				return fmt.Errorf("%s: %w", stmt, err)
 			}
@@ -234,7 +317,7 @@ func seedBeforeConversion(t *testing.T, path string) map[string]tableFacts {
 		t.Fatal(err)
 	}
 	kept := map[string]tableFacts{}
-	for _, table := range rebuilt {
+	for _, table := range tables {
 		kept[table] = factsOf(t, old, table, nil)
 	}
 	if err := old.Close(); err != nil {

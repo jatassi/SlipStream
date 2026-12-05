@@ -8,9 +8,11 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"log/slog"
 	"math/rand/v2"
 	"path/filepath"
+	"slices"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -23,10 +25,12 @@ import (
 	"github.com/jatassi/slipstream/internal/housekeeping"
 	"github.com/jatassi/slipstream/internal/identity"
 	"github.com/jatassi/slipstream/internal/identity/identitytest"
+	"github.com/jatassi/slipstream/internal/live"
 	"github.com/jatassi/slipstream/internal/mail"
 	"github.com/jatassi/slipstream/internal/nodes"
 	"github.com/jatassi/slipstream/internal/nodes/nodestest"
 	"github.com/jatassi/slipstream/internal/notifications"
+	"github.com/jatassi/slipstream/internal/notifications/internal/db"
 	"github.com/jatassi/slipstream/internal/notifications/providers"
 	"github.com/jatassi/slipstream/internal/role"
 	"github.com/jatassi/slipstream/internal/secret"
@@ -51,6 +55,9 @@ type World struct {
 	Words map[providers.ReasonCode]string
 	// Self is the Controller, which has the Notifying Role.
 	Self role.NodeID
+	// Mail is the SMTP server Emails send through from the next Restart:
+	// none set up until a test sets it.
+	Mail notifications.MailServer
 
 	sealer   *secret.Sealer
 	log      *lockedBuffer
@@ -62,6 +69,8 @@ type World struct {
 	rec      entry.Recorder
 	owners   []Owner
 	recs     map[string]entry.Recorder
+	mine     *mineLog
+	hub      *live.Hub
 }
 
 // Owner is a package whose rows a World registers beside Ping and Pong.
@@ -91,14 +100,15 @@ func Over(t *testing.T, lib *storage.DB[storage.Library], keyFile string, timing
 	if err != nil {
 		t.Fatal(err)
 	}
-	id, err := identity.New(ctx, identity.Config{Library: lib, Pepper: keys.PINPepper(), Sealer: keys.Sealer(), Hub: identitytest.Hub(t)})
+	hub := identitytest.Hub(t)
+	id, err := identity.New(ctx, identity.Config{Library: lib, Pepper: keys.PINPepper(), Sealer: keys.Sealer(), Hub: hub})
 	if err != nil {
 		t.Fatal(err)
 	}
 	id.SetGranter(identity.NoGrants{})
 	w := &World{
-		t: t, Lib: lib, Identity: id, Courier: newCourier(), Words: map[providers.ReasonCode]string{},
-		sealer: keys.Sealer(), log: &lockedBuffer{}, timings: timings, owners: owners,
+		t: t, Lib: lib, Identity: id, Courier: newCourier(), Words: map[providers.ReasonCode]string{}, Mail: noMail{},
+		sealer: keys.Sealer(), log: &lockedBuffer{}, timings: timings, owners: owners, mine: &mineLog{}, hub: hub,
 	}
 	w.Roster = newRoster()
 	w.Self = w.AddNode("Den")
@@ -109,8 +119,12 @@ func Over(t *testing.T, lib *storage.DB[storage.Library], keyFile string, timing
 }
 
 // webhook is the real Webhook provider, for a test of what the Service
-// stores from the API's text fields.
-var webhook, _ = providers.ByID("webhook")
+// stores from the API's text fields, and email the real Email provider, a
+// Member's built-in one.
+var (
+	webhook, _ = providers.ByID("webhook")
+	email, _   = providers.ByID("email")
+)
 
 // Restart stops the dispatcher, if it runs, and starts a new Service and
 // History over the same library.
@@ -118,15 +132,18 @@ func (w *World) Restart() {
 	w.Stop()
 	cat := entry.NewCatalog()
 	w.Service = notifications.New(notifications.Config{
-		Library: w.Lib, Catalog: cat, Sealer: w.sealer, Providers: []providers.Provider{hookProvider(w.Words), scriptProvider(), webhook},
-		Courier: w.Courier, Roster: w.Roster, Mail: noMail{}, Artwork: posters{},
-		Changed: nopChanged{}, Seen: nopSeen{}, Timings: w.timings,
+		Library: w.Lib, Catalog: cat, Sealer: w.sealer, Providers: []providers.Provider{hookProvider(w.Words), scriptProvider(), webhook, email},
+		Courier: w.Courier, Roster: w.Roster, Mail: w.Mail, Artwork: posters{},
+		Changed: nopChanged{}, Seen: nopSeen{}, Mine: w.mine, Timings: w.timings,
 		Rand: rand.New(&splitmix{x: 1}), Zone: func() *time.Location { return time.UTC }, //nolint:gosec // seeded on purpose so tests replay
 		Log:        slog.New(slog.NewTextHandler(w.log, &slog.HandlerOptions{Level: slog.LevelInfo})),
 		BeforePass: w.beforePass,
+		AccountsChanged: func(ctx context.Context) <-chan struct{} {
+			return w.hub.Watch(ctx, identity.AccountsChangedEvent)
+		},
 	})
 	w.History = history.New(history.Config{
-		Library: w.Lib, Catalog: cat, Outbox: w.Service, Changed: nopHistory{}, Batch: 1000,
+		Library: w.Lib, Catalog: cat, Outbox: w.Service, Changed: nopHistory{}, Cleared: nopCleared{}, Batch: 1000,
 		Log: slog.New(slog.NewTextHandler(w.log, &slog.HandlerOptions{Level: slog.LevelInfo})),
 	})
 	w.rec = w.History.Recorder("pings", []entry.Entry{PingRow, PongRow, UpdateRow})
@@ -278,9 +295,22 @@ func (w *World) Status(id notifications.ConnectionID) notifications.Status {
 // Record records each of fs in one Write, as one of the World's own rows.
 func (w *World) Record(row entry.Row[Ping], fs ...Ping) {
 	w.t.Helper()
+	w.RecordTo(row, entry.Address{}, fs...)
+}
+
+// RecordTo is Record with each entry addressed to a. row may be one of an
+// Owner's.
+func (w *World) RecordTo(row entry.Row[Ping], a entry.Address, fs ...Ping) {
+	w.t.Helper()
+	rec := w.rec
+	for _, o := range w.owners {
+		if slices.ContainsFunc(o.Rows, func(e entry.Entry) bool { return e.Declared().Kind == row.Kind }) {
+			rec = w.recs[o.Name]
+		}
+	}
 	err := w.Lib.Write(w.t.Context(), func(ctx context.Context, tx *storage.Tx[storage.Library]) error {
 		for _, f := range fs {
-			if err := row.Record(ctx, tx, w.rec, f); err != nil {
+			if err := row.RecordTo(ctx, tx, rec, f, a); err != nil {
 				return err
 			}
 		}
@@ -290,6 +320,78 @@ func (w *World) Record(row entry.Row[Ping], fs ...Ping) {
 		w.t.Fatal(err)
 	}
 	synctest.Wait()
+}
+
+// HeardRow is a kind Members hear, its switch on for a new connection.
+// Admins' connections send it only when a test turns it on. A World has
+// it when made with Hearers.
+var HeardRow = entry.Row[Ping]{
+	Spec:   entry.Spec{Kind: "heard", Label: "Heard", Group: entry.Grabs},
+	Render: func(f Ping, _ entry.Context) entry.Message { return pingMessage("Heard", f) },
+	Member: &entry.Member[Ping]{
+		Hearing: entry.Hearing{Label: "Heard", On: true},
+		Render:  func(f Ping, _ entry.Context) entry.Message { return pingMessage("You heard", f) },
+	},
+}
+
+// Hearers is the Owner of HeardRow.
+var Hearers = Owner{Name: "hearers", Rows: []entry.Entry{HeardRow}}
+
+// ConnectMine makes by's own Hook connection named name, on, sending
+// HeardRow. Each change edits the draft first.
+func (w *World) ConnectMine(by identity.Account, name string, changes ...func(*notifications.MyDraft)) notifications.ConnectionID {
+	w.t.Helper()
+	d := notifications.MyDraft{
+		Name: name, Provider: HookID, On: true, Events: []entry.Kind{HeardRow.Kind},
+		Settings: providers.Values{"url": Text(URL(name))}, Secrets: map[string]string{"token": Token(name)},
+	}
+	for _, change := range changes {
+		change(&d)
+	}
+	v, err := w.Service.CreateMine(w.t.Context(), by, d)
+	if err != nil {
+		w.t.Fatal(err)
+	}
+	synctest.Wait()
+	return v.ID
+}
+
+// IdleMembers adds n Members, each owning a Discord connection whose
+// events no pass can decode: a pass that loads one fails.
+func (w *World) IdleMembers(n int) {
+	w.t.Helper()
+	members := make([]identity.AccountID, n)
+	for i := range members {
+		members[i] = identitytest.Member(w.t, w.Lib, fmt.Sprintf("idle-%d@example.test", i))
+	}
+	err := w.Lib.Write(w.t.Context(), func(ctx context.Context, tx *storage.Tx[storage.Library]) error {
+		for _, member := range members {
+			err := db.New(tx).InsertConnection(ctx, db.InsertConnectionParams{
+				ID: db.ConnectionID{UUID: storage.NewUUID()}, Name: "Idle", Provider: "discord", IsOn: true,
+				Events: "[0]", Settings: "{}", OwnerID: &member, OnAt: storage.FromTime(time.Now()), CreatedAt: storage.FromTime(time.Now()),
+			})
+			if err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		w.t.Fatal(err)
+	}
+}
+
+// MyChange is one notifications.my-changed the Service published.
+type MyChange struct {
+	Account storage.UUID
+	notifications.MyChanged
+}
+
+// MyChanged is every notifications.my-changed published so far, in order.
+func (w *World) MyChanged() []MyChange {
+	w.mine.mu.Lock()
+	defer w.mine.mu.Unlock()
+	return slices.Clone(w.mine.got)
 }
 
 // Recorder is the Recorder of owner, one of the Owners the World was made
@@ -339,9 +441,23 @@ func (w *World) Admin(email string) identity.Admin {
 // SignIn signs in the Admin Account id now.
 func (w *World) SignIn(id identity.AccountID) identity.Admin {
 	w.t.Helper()
-	ctx := w.t.Context()
+	admin, ok := w.signIn(id).AsAdmin()
+	if !ok {
+		w.t.Fatal("the Account isn't an Admin")
+	}
+	return admin
+}
+
+// Member makes a Member Account signed in now.
+func (w *World) Member(email string) identity.Account {
+	w.t.Helper()
+	return w.signIn(identitytest.Member(w.t, w.Lib, email))
+}
+
+func (w *World) signIn(id identity.AccountID) identity.Account {
+	w.t.Helper()
 	token := identitytest.Session(w.t, w.Lib, id)
-	caller, _, err := w.Identity.Authenticate(ctx, identity.Request{Session: token})
+	caller, _, err := w.Identity.Authenticate(w.t.Context(), identity.Request{Session: token})
 	if err != nil {
 		w.t.Fatal(err)
 	}
@@ -349,11 +465,7 @@ func (w *World) SignIn(id identity.AccountID) identity.Admin {
 	if err != nil {
 		w.t.Fatal(err)
 	}
-	admin, ok := account.AsAdmin()
-	if !ok {
-		w.t.Fatal("the Account isn't an Admin")
-	}
-	return admin
+	return account
 }
 
 // Feed is the newest page of the bell for by.
@@ -410,9 +522,23 @@ type (
 	nopChanged struct{}
 	nopSeen    struct{}
 	nopHistory struct{}
+	nopCleared struct{}
 )
 
 func (nopHistory) Publish(context.Context, history.Changed) {}
+
+func (nopCleared) Publish(context.Context, history.Cleared) {}
+
+type mineLog struct {
+	mu  sync.Mutex
+	got []MyChange
+}
+
+func (m *mineLog) Publish(_ context.Context, account storage.UUID, v notifications.MyChanged) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.got = append(m.got, MyChange{Account: account, MyChanged: v})
+}
 
 func (nopChanged) Publish(context.Context, notifications.Changed) {}
 
