@@ -39,6 +39,7 @@ export type Scenario =
   | "remote-own-proxy"
   | "remote-relay"
   | "remote-relay-move"
+  | "remote-ipv6-only"
   | "conversion"
   | "adjust"
   | "requests"

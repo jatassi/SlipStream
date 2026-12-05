@@ -63,7 +63,9 @@ var Tests = []Test{
 		Package: "internal/netfacts/internal/host",
 		Run: "^(TestSocketsReadEachPortsFamilies|TestTheDefaultGatewayIsTheInterfaces|TestTheFirewallReadsUnknown|" +
 			"TestNetstatListening|TestApplicationFirewall|TestMacOSReaders|" +
-			"TestWindowsSocketsNameFamiliesAndOwner|TestWindowsLoopbackLeavesByAnInterfaceWithNoGateway|TestWindowsFirewallReadsWithoutElevation)$",
+			"TestWindowsSocketsNameFamiliesAndOwner|TestWindowsLoopbackLeavesByAnInterfaceWithNoGateway|TestWindowsFirewallReadsWithoutElevation|" +
+			"TestTheAddressFlagsReaderReadsThisHost|TestTheIPv6RouterLookupRunsHere|TestParseAddrFlags|TestTheIPv6RouterIsTheDefaultRouteWithTheLowestMetric|" +
+			"TestParseIn6Flags|TestTheIPv6RouterIsTheUnscopedDefaultRoute|TestEachUnicastRowHasItsFlags|TestTheIPv6RouterIsTheFirstIPv6Gateway)$",
 	},
 	{
 		Package: "internal/node",

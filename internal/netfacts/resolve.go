@@ -72,7 +72,7 @@ func (n *Netfacts) caa(ctx context.Context, at netip.AddrPort, name string) []*n
 }
 
 func (n *Netfacts) query(ctx context.Context, at netip.AddrPort, host string, qtype uint16) ([]dns.RR, netv1.DNSError) {
-	conn, err := n.cfg.Env.Packets.DialUDP(ctx, at)
+	conn, err := n.cfg.Env.Net.DialUDP(ctx, at)
 	if err != nil {
 		return nil, netv1.DNSError_DNS_ERROR_NO_RESOLVER
 	}

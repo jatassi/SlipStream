@@ -20,12 +20,16 @@ An Admin sets the UI and portal, or a Media Server, up for use away from home, a
 - `remote-access-nodes-line` the Nodes landing reads `Remote access · <n> of <m> routes work`, or `Remote access · Nothing set up`, under the topology sentence, opening the page.
 - `remote-access-first-setup` first setup's `Remote access` step, after the Targets step, shows only while there is a suggestion or something is set up; each suggestion has a switch, a Media Server asks for its public address, and Continue adds the switched-on ones, checks them and marks the step done.
 - `remote-access-relay` a route's menu holds the switch `Through the Relay Node` (`PATCH /api/v1/remote-access/exposures/{id}` with `{"relayed":true}`), and a named port (`POST /api/v1/remote-access/exposures` with `{"kind":"named-port","transport":"tcp","publicPort":<port>,"target":"<node id>","local":"<host:port>"}`) goes only through the Relay Node; the page's `Remote access options` menu offers `Set up a Relay Node…`. The setup, the certificate and the Relay section are in [relay.md](./relay.md).
+- `remote-access-ipv6-enough` a Direct or Unplaced route's menu holds the switch `IPv6 is enough` (`PATCH /api/v1/remote-access/exposures/{id}` with `{"ipv6Enough":true}`), and a route that needs a relay while its Node has a public IPv6 address offers the same switch on its Origin hop, with the card's note pointing there. Turning it on opens `Turn on IPv6 is enough for <subject>?` with one line per kind of player it cuts off and `Turn on`, or applies at once when nobody is cut off; turning it off applies at once. With it on, IPv6 alone decides the verdict, the route reads `IPv6 only`, and an IPv4 failure reads Fixable with a step to remove the A record. It is disabled on a route that goes through the Relay Node, and turning Through the Relay Node on turns it off with a toast; a named port or a relayed route answers 409 `always_relayed` or `ipv6_enough_relayed` (P-373).
+- `remote-access-pinholes` with `Open router ports automatically` on and IPv6 is enough on, the Node requests a pinhole from its router to its stable address on the port a Direct IPv6 route uses, over PCP or UPnP IGDv2, and deletes it when no route wants it; the Network section lists it as `Port <port> over IPv6` / `Opened to <address> until <time>`, and the Router line adds its IPv6 address and `PCP` or `UPnP IGDv2`.
+- `remote-access-address-flags` the Network section marks each IPv6 address `Temporary` or `Deprecated`, each opening its definition; `Stable IPv6 address` left empty shows the address SlipStream picked, and the class line names NPTv6 or NAT66 where the Node's router translates IPv6.
 - `remote-access-remove` `DELETE /api/v1/remote-access/exposures/{id}` answers 204 and forgets the route's result; `POST /api/v1/remote-access/suggestions/{id}/dismiss` hides a suggestion, `ui-portal` or a Media Server's id.
 
 ## How to get to it (user POV)
 
 - Desktop shell: the Nodes landing's `Remote access · …` line, or a Node's class line, opens `/nodes/remote-access`; a Node's page tab `Network`; Settings › Access › `Remote access`; first setup's `Remote access` step; a Remote access Health item's link.
 - Phone shell: the same line on the Roster's page, pushing `Remote access` with the back link `Nodes`; a hop opens a sheet; a Node's section list holds `Network`.
+- Both shells: a route's menu toggle `IPv6 is enough`, and the switch of the same name on a route's Origin hop when it offers one.
 - Both shells: the palette's `Go to Network` for the browser's own Node.
 - API (Admin): `GET /api/v1/remote-access`, `POST /api/v1/remote-access/exposures`, `PATCH` and `DELETE /api/v1/remote-access/exposures/{id}`, `POST /api/v1/remote-access/suggestions/{id}/dismiss`, `POST /api/v1/remote-access/run`, `GET /api/v1/remote-access/nodes/{id}`, `GET` and `PATCH /api/v1/remote-access/nodes/{id}/settings`, `GET` and `PATCH /api/v1/remote-access/settings`; the live event `reachability.changed`. `GET /api/v1/remote-access/echo/{id}` is public: a test fetches it once.
 - Host CLI: none.
@@ -66,6 +70,17 @@ Steps:
   $FW exec $RUN --proof remote-access/remote-access-remove -- curl -sS -i -X DELETE -H 'X-Api-Key: {apiKey}' '{nodes.home.url}/api/v1/remote-access/exposures/<id>'
   ```
 
+- **IPv6 is enough** (on `remote-ipv6-only`). Turn on atlas's map ports, want Plex at `http://plex.v6only.localhost:<Plex's front port as atlas reaches it>`, and read it Needs a relay with `ipv6-enough-offer` on its Origin hop. The AAAA offers IPv6 with the switch off too, so `gateway-requests` soon holds a `pcp` `map` with `family` `ipv6`. Then turn the switch on from the Origin hop in the browser, or by API as below: the rerun reads Reachable, tested by seedbox, `IPv6 only`, folded, and the Network section lists the pinhole. Turning it off reads Needs a relay again.
+
+  ```sh
+  $FW exec $RUN --proof remote-access/remote-access-pinholes -- curl -sS -X PATCH -H 'X-Api-Key: {apiKey}' -H 'Content-Type: application/json' -d '{"values":{"reachability.mapPorts":true}}' '{nodes.atlas.url}/api/v1/remote-access/nodes/<atlas id>/settings'
+  $FW gateway-requests wait $RUN --where family=ipv6 --where op=map --after 0
+  $FW exec $RUN --proof remote-access/remote-access-ipv6-enough -- curl -sS -X PATCH -H 'X-Api-Key: {apiKey}' -H 'Content-Type: application/json' -d '{"ipv6Enough":true}' '{nodes.atlas.url}/api/v1/remote-access/exposures/<plex id>'
+    $FW exec $RUN --proof remote-access/remote-access-address-flags -- curl -sS -H 'X-Api-Key: {apiKey}' '{nodes.atlas.url}/api/v1/remote-access/nodes/<atlas id>'
+  ```
+
+  `web/e2e/ipv6-enough.spec.ts` drives the browser flow.
+
 - **The page.** Open it, read the sentence and the card, select a hop and read its checks; on the phone session the hop opens a sheet.
 
   ```sh
@@ -80,3 +95,5 @@ Steps:
 - `fakeworld cue $RUN network '{"site":"home","wan":"203.0.113.10"}'` moves a site's address; a Node sees it on its next watch pass, at least a minute away, so set "Look for network changes every" to 60 and "Wait after a network change" to 0 first. Plex's own check runs every 15 seconds and leaves a `plextv.connect-back` event; `fakeworld cue $RUN plex-mapping '{"server":"Plex","state":"mapped"}'` sets its result instead, and `fakeworld fault set $RUN the-vps proxy@atlas tls=expired` (or `tls=wrong-name`, `status=401`) breaks the Admin's proxy as atlas reaches it.
 - A route is judged by a Scheduled task run, so read it after the run ends: `GET /api/v1/tasks` shows the Reachability check's last run.
 - The UI and portal's check is skipped until Settings > Address holds the https:// name outsiders use.
+- On `remote-ipv6-only` the Controller is `atlas`, so tokens read `{nodes.atlas.…}`. Turn the switch on only after the IPv6 `map` reached `gateway-requests`; before that, the rerun can read Fixable on `origin.pinhole` until Run again. `gateway-requests wait` waits only for records after the newest one unless `--after 0` is passed.
+- `remote-ipv6-igd2`, `remote-nptv6` and `remote-nat66` play pinholes over UPnP IGDv2, NPTv6 and NAT66 for the Network section; none needs `::1`.

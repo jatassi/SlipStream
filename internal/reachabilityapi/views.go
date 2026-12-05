@@ -66,15 +66,18 @@ type card struct {
 	Subject    string  `json:"subject"`
 	Verdict    string  `json:"verdict" enum:"reachable,fixable,needs-relay"`
 	Fix        fixView `json:"fix"`
+	Note       string  `json:"note,omitempty" doc:"A line under the step while the Origin hop offers IPv6 is enough"`
 }
 
 type exposureView struct {
-	ID      string                 `json:"id" format:"uuid"`
-	Kind    string                 `json:"kind" enum:"ui-portal,media-server,named-port"`
-	Subject string                 `json:"subject" doc:"SlipStream UI and portal, the Media Server's name, or the named port"`
-	Public  string                 `json:"public" doc:"The address players outside the home use; the UI and portal's is Address, and a named port has none"`
-	Relayed bool                   `json:"relayed" doc:"The route goes through the Relay Node, always for a named port"`
-	Port    api.Nullable[portView] `json:"port" doc:"Null unless the kind is named-port"`
+	ID         string                 `json:"id" format:"uuid"`
+	Kind       string                 `json:"kind" enum:"ui-portal,media-server,named-port"`
+	Subject    string                 `json:"subject" doc:"SlipStream UI and portal, the Media Server's name, or the named port"`
+	Public     string                 `json:"public" doc:"The address players outside the home use; the UI and portal's is Address, and a named port has none"`
+	Relayed    bool                   `json:"relayed" doc:"The route goes through the Relay Node, always for a named port"`
+	Port       api.Nullable[portView] `json:"port" doc:"Null unless the kind is named-port"`
+	IPv6Enough bool                   `json:"ipv6Enough" doc:"Players who connect over IPv6 are enough, so the route needs no IPv4"`
+	Notice     string                 `json:"notice,omitempty" enum:"ipv6-enough-off" doc:"On a write's answer only. ipv6-enough-off: turning Through the Relay Node on turned IPv6 is enough off"`
 }
 
 type portView struct {
@@ -85,20 +88,28 @@ type portView struct {
 }
 
 type route struct {
-	Exposure exposureView          `json:"exposure"`
-	Checked  bool                  `json:"checked" doc:"False until the first check of this route finished"`
-	Route    string                `json:"route,omitempty" enum:"direct,own-proxy,through-relay,unplaced"`
-	Families string                `json:"families,omitempty" doc:"The families the route offers, as its tag"`
-	Verdict  string                `json:"verdict,omitempty" enum:"reachable,fixable,needs-relay"`
-	Tested   bool                  `json:"tested" doc:"Every offered family was tested from outside"`
-	Folded   bool                  `json:"folded" doc:"Reachable and tested: the route shows as one line"`
-	Card     string                `json:"card" enum:"none,untested,warn,fail"`
-	Fix      api.Nullable[fixView] `json:"fix" doc:"The step that fixes the deciding check, null with none"`
-	Skipped  *string               `json:"skipped" doc:"Why the route wasn't checked since its last result, null while the Node that serves it is online"`
-	TestedBy string                `json:"testedBy,omitempty"`
-	JudgedAt *time.Time            `json:"judgedAt"`
-	Hops     []hopView             `json:"hops" nullable:"false"`
-	Facts    []factView            `json:"facts" nullable:"false"`
+	Exposure           exposureView          `json:"exposure"`
+	Checked            bool                  `json:"checked" doc:"False until the first check of this route finished"`
+	Route              string                `json:"route,omitempty" enum:"direct,own-proxy,through-relay,unplaced"`
+	Families           string                `json:"families,omitempty" doc:"The families the route offers, as its tag"`
+	FamiliesDefinition string                `json:"familiesDefinition,omitempty" doc:"The tag's definition, for IPv6 only"`
+	IPv6Enough         *ipv6EnoughView       `json:"ipv6Enough,omitempty" doc:"The route menu's IPv6 is enough; absent on a named port and a route through the Admin's own proxy"`
+	Verdict            string                `json:"verdict,omitempty" enum:"reachable,fixable,needs-relay"`
+	Tested             bool                  `json:"tested" doc:"Every offered family was tested from outside"`
+	Folded             bool                  `json:"folded" doc:"Reachable and tested: the route shows as one line"`
+	Card               string                `json:"card" enum:"none,untested,warn,fail"`
+	Fix                api.Nullable[fixView] `json:"fix" doc:"The step that fixes the deciding check, null with none"`
+	Skipped            *string               `json:"skipped" doc:"Why the route wasn't checked since its last result, null while the Node that serves it is online"`
+	TestedBy           string                `json:"testedBy,omitempty"`
+	JudgedAt           *time.Time            `json:"judgedAt"`
+	Hops               []hopView             `json:"hops" nullable:"false"`
+}
+
+type ipv6EnoughView struct {
+	On          bool     `json:"on"`
+	Relayed     bool     `json:"relayed" doc:"The route goes through the Relay Node, so the switch is disabled"`
+	RelayedNote string   `json:"relayedNote,omitempty" doc:"Why the switch is disabled, while relayed"`
+	CutOff      []string `json:"cutOff" nullable:"false" doc:"The confirm dialog's lines: who can't connect with the switch on, from the last check; empty turns it on with no dialog"`
 }
 
 type fixView struct {
@@ -166,7 +177,7 @@ type classLine struct {
 }
 
 func exposureViewOf(e reachability.Exposure, subject string) exposureView {
-	v := exposureView{ID: e.ID.String(), Kind: reachability.KindName(e.Kind), Subject: subject, Relayed: e.Relayed}
+	v := exposureView{ID: e.ID.String(), Kind: reachability.KindName(e.Kind), Subject: subject, Relayed: e.Relayed, IPv6Enough: e.IPv6Enough}
 	if e.Public != nil {
 		v.Public = e.Public.String()
 	}
@@ -205,23 +216,24 @@ func factViews(w reachability.Words, fs []judge.Fact) []factView {
 
 func routeOf(p reachability.Page, rt reachability.Route) route {
 	w := p.Words
-	v := route{Exposure: exposureViewOf(rt.Exposure, rt.Subject), Checked: rt.Judged, Card: judge.NoCard.String(), Hops: []hopView{}, Facts: []factView{}}
+	v := route{Exposure: exposureViewOf(rt.Exposure, rt.Subject), Checked: rt.Judged, Card: judge.NoCard.String(), Hops: []hopView{}}
 	v.Exposure.Public = rt.Public
 	if rt.Away {
 		v.Skipped = new(w.Skipped(rt.Origin, rt.JudgedAt.In(p.Zone).Format("15:04")))
 	}
+	v.IPv6Enough = ipv6EnoughOf(w, rt)
 	if !rt.Judged {
 		return v
 	}
 	j := rt.Result
 	v.JudgedAt = &rt.JudgedAt
-	v.Route = j.Routes[netmodel.IPv4].Kind.String()
-	v.Families, v.Verdict, v.Tested, v.Folded, v.Card = reachability.Families(j.Offered), j.Verdict.String(), j.Tested, j.Folded(), j.Card().String()
+	v.Route = j.Routes[j.Required].Kind.String()
+	v.Families, v.FamiliesDefinition = reachability.Families(j.Offered), reachability.FamiliesDefinition(j.Offered)
+	v.Verdict, v.Tested, v.Folded, v.Card = j.Verdict.String(), j.Tested, j.Folded(), j.Card().String()
 	v.TestedBy = w.TestedBy(j, rt.TestedBy)
 	if f := j.Fix(); f != nil {
 		v.Fix = api.Some(fixViewOf(w, *f))
 	}
-	v.Facts = factViews(w, j.Facts)
 	for _, h := range j.Hops {
 		hv := hopView{Kind: h.Kind.String(), Worst: h.Worst.String(), Checks: []checkView{}, Facts: factViews(w, h.Facts)}
 		for _, c := range h.Checks {
@@ -241,6 +253,22 @@ func routeOf(p reachability.Page, rt reachability.Route) route {
 			hv.Checks = append(hv.Checks, cv)
 		}
 		v.Hops = append(v.Hops, hv)
+	}
+	return v
+}
+
+// ipv6EnoughOf is the route menu's switch, nil where it doesn't apply.
+func ipv6EnoughOf(w reachability.Words, rt reachability.Route) *ipv6EnoughView {
+	e := rt.Exposure
+	if e.Kind == judge.NamedPort || rt.Judged && rt.Result.Routes[rt.Result.Required].Kind == judge.OwnProxy {
+		return nil
+	}
+	v := &ipv6EnoughView{On: e.IPv6Enough, Relayed: e.Relayed, CutOff: []string{}}
+	if e.Relayed {
+		v.RelayedNote = rt.Subject + " goes through the Relay Node, so IPv6 is enough doesn't apply."
+	}
+	if rt.Judged {
+		v.CutOff = w.CutOffLines(rt.Result.CutOff)
 	}
 	return v
 }
@@ -310,7 +338,7 @@ func cardOf(p reachability.Page) api.Nullable[card] {
 			if !rt.Judged || rt.Result.Card() != want {
 				continue
 			}
-			return api.Some(card{Kind: want.String(), ExposureID: rt.Exposure.ID.String(), Subject: rt.Subject, Verdict: rt.Result.Verdict.String(), Fix: fixViewOf(p.Words, *rt.Result.Fix())})
+			return api.Some(card{Kind: want.String(), ExposureID: rt.Exposure.ID.String(), Subject: rt.Subject, Verdict: rt.Result.Verdict.String(), Fix: fixViewOf(p.Words, *rt.Result.Fix()), Note: p.Words.CardNote(rt.Result)})
 		}
 	}
 	return api.Nullable[card]{}
@@ -327,12 +355,20 @@ type nodeNetwork struct {
 	Firewall   []ruleView                `json:"firewall" nullable:"false"`
 	Gateway    api.Nullable[gatewayView] `json:"gateway" doc:"Null when no router was asked"`
 	Mappings   []mappingView             `json:"mappings" nullable:"false"`
+	Class6     string                    `json:"class6,omitempty" enum:"none,local-only,global6,nptv6,nat66,nat66-upstream" doc:"The Node's IPv6 class; absent while unknown"`
+	Picked6    string                    `json:"picked6,omitempty" doc:"The Stable IPv6 address field's hint naming the address SlipStream picked; absent with no pick"`
 }
 
 type ifaceView struct {
-	Name      string   `json:"name"`
-	Tunnel    bool     `json:"tunnel"`
-	Addresses []string `json:"addresses" nullable:"false"`
+	Name      string        `json:"name"`
+	Tunnel    bool          `json:"tunnel"`
+	Addresses []addressView `json:"addresses" nullable:"false"`
+}
+
+type addressView struct {
+	Value      string `json:"value" doc:"The address and its prefix length"`
+	Temporary  bool   `json:"temporary" doc:"A temporary IPv6 address, which the OS replaces regularly for privacy"`
+	Deprecated bool   `json:"deprecated" doc:"An IPv6 address the Node no longer uses for new connections"`
 }
 
 type listenView struct {
@@ -350,11 +386,15 @@ type ruleView struct {
 }
 
 type gatewayView struct {
-	Address string `json:"address"`
-	WAN     string `json:"wan,omitempty" doc:"The address the router says it has on the internet, empty when it said none"`
+	Address    string   `json:"address,omitempty" doc:"The IPv4 router, absent with none"`
+	WAN        string   `json:"wan,omitempty" doc:"The address the router says it has on the internet, empty when it said none"`
+	Address6   string   `json:"address6,omitempty" doc:"The IPv6 router, absent with none"`
+	Protocols6 []string `json:"protocols6" nullable:"false" enum:"pcp,igd2" doc:"The protocols the IPv6 router answers for opening ports in its firewall"`
 }
 
 type mappingView struct {
+	Family    string     `json:"family" enum:"ipv4,ipv6"`
+	Addr      string     `json:"addr,omitempty" doc:"The address the IPv6 router opened its firewall to, absent for IPv4"`
 	External  int        `json:"external"`
 	Internal  int        `json:"internal"`
 	Permanent bool       `json:"permanent" doc:"The router took the mapping only with no expiry"`
@@ -362,6 +402,11 @@ type mappingView struct {
 }
 
 func tri(t netmodel.Tri) string { return [...]string{"unknown", "yes", "no"}[t] }
+
+var class6Names = map[netmodel.Class6]string{
+	netmodel.Class6None: "none", netmodel.LocalOnly: "local-only", netmodel.Global6: "global6",
+	netmodel.NPTv6: "nptv6", netmodel.NAT66: "nat66", netmodel.NAT66Upstream: "nat66-upstream",
+}
 
 func addr(a netip.Addr) string {
 	if !a.IsValid() {
@@ -381,9 +426,9 @@ func nodeNetworkOf(n reachability.NodeNetwork) nodeNetwork {
 		out.ObservedAt = &f.At
 	}
 	for _, i := range f.Interfaces {
-		iv := ifaceView{Name: i.Name, Tunnel: i.Tunnel, Addresses: []string{}}
+		iv := ifaceView{Name: i.Name, Tunnel: i.Tunnel, Addresses: []addressView{}}
 		for _, a := range i.Addrs {
-			iv.Addresses = append(iv.Addresses, a.Prefix.String())
+			iv.Addresses = append(iv.Addresses, addressView{Value: a.Prefix.String(), Temporary: a.Temporary == netmodel.Yes, Deprecated: a.Deprecated == netmodel.Yes})
 		}
 		out.Interfaces = append(out.Interfaces, iv)
 	}
@@ -393,14 +438,27 @@ func nodeNetworkOf(n reachability.NodeNetwork) nodeNetwork {
 	for _, r := range f.Firewall {
 		out.Firewall = append(out.Firewall, ruleView{Port: int(r.Port), Family: family(&r.Family), Policy: [...]string{"unknown", "allows", "blocks"}[r.Policy]})
 	}
-	if f.Gateway.Addr.IsValid() {
-		out.Gateway = api.Some(gatewayView{Address: f.Gateway.Addr.String(), WAN: addr(f.Gateway.WAN)})
+	if g := f.Gateway; g.Addr.IsValid() || g.Addr6.IsValid() {
+		gv := gatewayView{Address: addr(g.Addr), WAN: addr(g.WAN), Address6: addr(g.Addr6), Protocols6: []string{}}
+		for _, p := range []struct {
+			name string
+			on   netmodel.Tri
+		}{{"pcp", g.Protocols6.PCP}, {"igd2", g.Protocols6.IGD2}} {
+			if p.on == netmodel.Yes {
+				gv.Protocols6 = append(gv.Protocols6, p.name)
+			}
+		}
+		out.Gateway = api.Some(gv)
+	}
+	out.Class6 = class6Names[f.Class6]
+	if f.Pick6.IsValid() {
+		out.Picked6 = "Empty uses " + f.Pick6.String() + ", which SlipStream picked."
 	}
 	for _, m := range f.Mappings {
-		if m.Refused != netmodel.RefusedNone {
+		if !m.Live() {
 			continue
 		}
-		mv := mappingView{External: int(m.External), Internal: int(m.Internal), Permanent: m.Lifetime == 0}
+		mv := mappingView{Family: family(&m.Family), Addr: addr(m.Addr), External: int(m.External), Internal: int(m.Internal), Permanent: m.Lifetime == 0}
 		if !m.Expires.IsZero() {
 			mv.Expires = &m.Expires
 		}
@@ -454,7 +512,8 @@ type relayExposure struct {
 	Label      string                 `json:"label"`
 	Kind       string                 `json:"kind" enum:"ui-portal,media-server,named-port"`
 	Relayed    bool                   `json:"relayed"`
-	NeedsRelay bool                   `json:"needsRelay" doc:"Its last verdict is Needs a relay, so the step ticks it"`
+	NeedsRelay bool                   `json:"needsRelay" doc:"Its last verdict is Needs a relay, so the step ticks it unless IPv6 is enough is on"`
+	IPv6Enough bool                   `json:"ipv6Enough"`
 	Port       api.Nullable[portView] `json:"port" doc:"Null unless the kind is named-port"`
 }
 

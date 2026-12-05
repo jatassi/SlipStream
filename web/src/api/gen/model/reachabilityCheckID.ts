@@ -19,4 +19,7 @@ export type ReachabilityCheckID =
   | "connection.up"
   | "connection.leg"
   | "dns.bypass6"
-  | "plex.allowed-networks";
+  | "plex.allowed-networks"
+  | "origin.class6"
+  | "origin.pinhole"
+  | "plex.ipv6";

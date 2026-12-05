@@ -53,6 +53,8 @@ var (
 	echoNotFound     = api.NewCode(http.StatusNotFound, "echo_not_found", "This check has ended")
 	portTaken        = api.NewCode(http.StatusConflict, "port_taken", "Another route or the Relay Node already uses this public port")
 	relayNotAssigned = api.NewCode(http.StatusConflict, "relay_not_assigned", "No Node has the Relaying Role")
+	alwaysRelayed    = api.NewCode(http.StatusConflict, "always_relayed", "A named port always goes through the Relay Node")
+	relayedIPv6      = api.NewCode(http.StatusConflict, "ipv6_enough_relayed", "The route goes through the Relay Node, so IPv6 is enough doesn't apply")
 )
 
 func answer(err error) error {
@@ -74,7 +76,9 @@ func answer(err error) error {
 	case errors.Is(err, reachability.ErrRelayNotAssigned):
 		return relayNotAssigned
 	case errors.Is(err, reachability.ErrAlwaysRelayed):
-		return api.Invalid.On("body.relayed", "A named port always goes through the Relay Node. Remove it instead.")
+		return alwaysRelayed
+	case errors.Is(err, reachability.ErrRelayedIPv6):
+		return relayedIPv6
 	}
 	var taken *reachability.CollisionError
 	if errors.As(err, &taken) {
@@ -114,8 +118,8 @@ func Routes(r *api.Router, n Owner) {
 	}, h.add)
 	api.Register(o, api.Admin, api.Op{
 		ID: "editExposure", Method: http.MethodPatch, Path: "/remote-access/exposures/{id}",
-		Summary: "Change a Media Server's public address, whether a route goes through the Relay Node, or a named port, and check it again",
-		Status:  http.StatusOK, Errors: []*api.Code{exposureNotFound, publicRequired, publicNotURL, nodeNotFound, portTaken, relayNotAssigned},
+		Summary: "Change a Media Server's public address, whether a route goes through the Relay Node, whether IPv6 is enough, or a named port, and check it again",
+		Status:  http.StatusOK, Errors: []*api.Code{exposureNotFound, publicRequired, publicNotURL, nodeNotFound, portTaken, relayNotAssigned, alwaysRelayed, relayedIPv6},
 	}, h.edit)
 	api.Register(o, api.Admin, api.Op{
 		ID: "getRelaySetup", Method: http.MethodGet, Path: "/remote-access/relay-setup",
@@ -198,6 +202,14 @@ type addInput struct{ Body newExposure }
 
 type exposureOutput struct{ Body exposureView }
 
+func writtenOf(e reachability.Named) exposureView {
+	v := exposureViewOf(e.Exposure, e.Subject)
+	if e.IPv6EnoughOff {
+		v.Notice = "ipv6-enough-off"
+	}
+	return v
+}
+
 func (h handlers) add(ctx context.Context, admin identity.Admin, in *addInput) (*exposureOutput, error) {
 	kind, _ := reachability.ParseKind(in.Body.Kind)
 	if kind == judge.NamedPort {
@@ -210,7 +222,7 @@ func (h handlers) add(ctx context.Context, admin identity.Admin, in *addInput) (
 		if err != nil {
 			return nil, answer(err)
 		}
-		return &exposureOutput{Body: exposureViewOf(e.Exposure, e.Subject)}, nil
+		return &exposureOutput{Body: writtenOf(e)}, nil
 	}
 	w := reachability.Wanted{Kind: kind, Public: in.Body.Public}
 	if kind == judge.MediaServer {
@@ -224,7 +236,7 @@ func (h handlers) add(ctx context.Context, admin identity.Admin, in *addInput) (
 	if err != nil {
 		return nil, answer(err)
 	}
-	return &exposureOutput{Body: exposureViewOf(e.Exposure, e.Subject)}, nil
+	return &exposureOutput{Body: writtenOf(e)}, nil
 }
 
 type idInput struct {
@@ -240,9 +252,10 @@ func exposureID(s string) (judge.ExposureID, error) {
 }
 
 type exposureChange struct {
-	Public  *string     `json:"public,omitempty" doc:"A Media Server's address players outside the home use"`
-	Relayed *bool       `json:"relayed,omitempty" doc:"Whether the route goes through the Relay Node"`
-	Port    *portChange `json:"port,omitempty" doc:"A named port's new ports and target"`
+	Public     *string     `json:"public,omitempty" doc:"A Media Server's address players outside the home use"`
+	Relayed    *bool       `json:"relayed,omitempty" doc:"Whether the route goes through the Relay Node"`
+	Port       *portChange `json:"port,omitempty" doc:"A named port's new ports and target"`
+	IPv6Enough *bool       `json:"ipv6Enough,omitempty" doc:"Whether players who connect over IPv6 are enough, so the route needs no IPv4"`
 }
 
 type portChange struct {
@@ -263,8 +276,8 @@ func (h handlers) edit(ctx context.Context, admin identity.Admin, in *editInput)
 		return nil, err
 	}
 	b := in.Body
-	if sent := len(slices.DeleteFunc([]bool{b.Public != nil, b.Relayed != nil, b.Port != nil}, func(s bool) bool { return !s })); sent != 1 {
-		return nil, api.Invalid.Fields(api.FieldError{Location: "body", Message: "Send one of public, relayed or port."})
+	if sent := len(slices.DeleteFunc([]bool{b.Public != nil, b.Relayed != nil, b.Port != nil, b.IPv6Enough != nil}, func(s bool) bool { return !s })); sent != 1 {
+		return nil, api.Invalid.Fields(api.FieldError{Location: "body", Message: "Send one of public, relayed, port or ipv6Enough."})
 	}
 	var e reachability.Named
 	switch {
@@ -272,6 +285,8 @@ func (h handlers) edit(ctx context.Context, admin identity.Admin, in *editInput)
 		e, err = h.open().SetPublic(ctx, admin, id, *b.Public)
 	case b.Relayed != nil:
 		e, err = h.open().SetRelayed(ctx, admin, id, *b.Relayed)
+	case b.IPv6Enough != nil:
+		e, err = h.open().SetIPv6Enough(ctx, admin, id, *b.IPv6Enough)
 	default:
 		var p judge.PortSpec
 		if p, err = portSpecOf(*b.Port, "port."); err != nil {
@@ -282,7 +297,7 @@ func (h handlers) edit(ctx context.Context, admin identity.Admin, in *editInput)
 	if err != nil {
 		return nil, answer(err)
 	}
-	return &exposureOutput{Body: exposureViewOf(e.Exposure, e.Subject)}, nil
+	return &exposureOutput{Body: writtenOf(e)}, nil
 }
 
 var transports = map[string]judge.Transport{"tcp": judge.TCP, "udp": judge.UDP}

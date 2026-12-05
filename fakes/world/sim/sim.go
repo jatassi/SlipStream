@@ -411,8 +411,11 @@ func (n *Node) env() node.Env {
 			n.restartAsked.Store(true)
 			return nil
 		},
-		Test:    n.test(),
-		Network: netfacts.Env{Interfaces: func(context.Context) ([]netmodel.Iface, error) { return nil, nil }},
+		Test: n.test(),
+		Network: netfacts.Env{
+			Interfaces: func(context.Context) ([]netmodel.Iface, error) { return nil, nil },
+			Router6:    func(context.Context) (netip.Addr, error) { return netip.Addr{}, nil },
+		},
 	}
 	if n.w.walk != nil {
 		n.w.walk.env(n, &env)

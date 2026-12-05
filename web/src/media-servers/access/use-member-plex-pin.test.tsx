@@ -103,6 +103,15 @@ test("a tab that comes back from Plex picks up its sign-in and moves Joining on,
   await expect.poll(() => app.router.state.location.pathname).toBe("/welcome/get-app");
 });
 
+test("a tab that comes back from Plex after its sign-in already went through still moves Joining on", async () => {
+  writePref("memberPlexPin", memberPin);
+  const app = watch(
+    [plexWaiting],
+    http.get(pinUrl, () => HttpResponse.json({ state: "signed_in" })),
+  );
+  await expect.poll(() => app.router.state.location.pathname, polled).toBe("/welcome/get-app");
+});
+
 test.each([
   ["plex_account_taken", undefined],
   ["plex_account_owner", plexOffered.server.name],

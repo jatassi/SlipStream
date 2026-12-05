@@ -5,7 +5,11 @@ import (
 	"net/netip"
 	"os"
 	"strings"
+	"syscall"
 	"testing"
+	"unsafe"
+
+	"golang.org/x/sys/windows"
 
 	"github.com/jatassi/slipstream/internal/netmodel"
 )
@@ -73,5 +77,64 @@ func TestWindowsFirewallReadsWithoutElevation(t *testing.T) {
 		if r.Tool != netmodel.WindowsDefender || r.Because == "" {
 			t.Errorf("port %d on %v reads %+v, want an answer from INetFwPolicy2", r.Port, r.Family, r)
 		}
+	}
+}
+
+// The rows are the shapes the S60 (IPv6 direct reach) recorded run read
+// on a Windows 11 host: netsh's Temporary rows have a Random suffix on a
+// /128, its Public row a link-layer suffix on a /64, and its Deprecated
+// rows DadState Deprecated. The randomized stable row is inferred.
+func TestEachUnicastRowHasItsFlags(t *testing.T) {
+	const (
+		suffixLinkLayer, suffixRandom, suffixWellKnown          = 4, 5, 2
+		dadTentative, dadDuplicate, dadDeprecated, dadPreferred = 1, 2, 3, 4
+	)
+	yes, no := netmodel.Yes, netmodel.No
+	for _, c := range []struct {
+		name   string
+		suffix int32
+		onLink uint8
+		dad    int32
+		want   Flags
+	}{
+		{"a temporary address", suffixRandom, 128, dadPreferred, Flags{Temporary: yes, Deprecated: no}},
+		{"a deprecated temporary address", suffixRandom, 128, dadDeprecated, Flags{Temporary: yes, Deprecated: yes}},
+		{"a stable address from the link-layer address", suffixLinkLayer, 64, dadPreferred, Flags{Temporary: no, Deprecated: no}},
+		{"a randomized stable address", suffixRandom, 64, dadPreferred, Flags{Temporary: no, Deprecated: no}},
+		{"a link-local address", suffixLinkLayer, 64, dadPreferred, Flags{Temporary: no, Deprecated: no}},
+		{"a well-known address", suffixWellKnown, 128, dadPreferred, Flags{Temporary: no, Deprecated: no}},
+		{"tentative", suffixLinkLayer, 64, dadTentative, Flags{Temporary: no, Deprecated: yes}},
+		{"duplicate", suffixRandom, 64, dadDuplicate, Flags{Temporary: no, Deprecated: yes}},
+	} {
+		u := windows.IpAdapterUnicastAddress{SuffixOrigin: c.suffix, OnLinkPrefixLength: c.onLink, DadState: c.dad}
+		if got := flagsOf(&u); got != c.want {
+			t.Errorf("%s: flagsOf = %+v, want %+v", c.name, got, c.want)
+		}
+	}
+}
+
+func TestTheIPv6RouterIsTheFirstIPv6Gateway(t *testing.T) {
+	gateway := func(a netip.Addr) *windows.IpAdapterGatewayAddress {
+		raw := new(syscall.RawSockaddrAny)
+		var n uintptr
+		if a.Is4() {
+			v := (*windows.RawSockaddrInet4)(unsafe.Pointer(raw)) //nolint:gosec // G103: a sockaddr as GetAdaptersAddresses lays it out
+			*v = windows.RawSockaddrInet4{Family: windows.AF_INET, Addr: a.As4()}
+			n = unsafe.Sizeof(*v)
+		} else {
+			v := (*windows.RawSockaddrInet6)(unsafe.Pointer(raw)) //nolint:gosec // G103: a sockaddr as GetAdaptersAddresses lays it out
+			*v = windows.RawSockaddrInet6{Family: windows.AF_INET6, Addr: a.As16()}
+			n = unsafe.Sizeof(*v)
+		}
+		return &windows.IpAdapterGatewayAddress{Address: windows.SocketAddress{Sockaddr: raw, SockaddrLength: int32(n)}}
+	}
+	v4only := &windows.IpAdapterAddresses{Ipv6IfIndex: 3, FirstGatewayAddress: gateway(netip.MustParseAddr("192.168.1.1"))}
+	dual := &windows.IpAdapterAddresses{Ipv6IfIndex: 11, FirstGatewayAddress: gateway(netip.MustParseAddr("192.168.1.1"))}
+	dual.FirstGatewayAddress.Next = gateway(netip.MustParseAddr("fe80::1"))
+	if got := gateway6([]*windows.IpAdapterAddresses{v4only, dual}); got != netip.MustParseAddr("fe80::1%11") {
+		t.Errorf("gateway6 = %v, want fe80::1%%11", got)
+	}
+	if got := gateway6([]*windows.IpAdapterAddresses{v4only}); got.IsValid() {
+		t.Errorf("with only an IPv4 gateway, gateway6 = %v, want none", got)
 	}
 }

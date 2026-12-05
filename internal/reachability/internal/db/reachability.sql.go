@@ -109,7 +109,7 @@ func (q *Queries) DismissUI(ctx context.Context, at storage.Time) error {
 }
 
 const getExposure = `-- name: GetExposure :one
-SELECT id, kind, server_id, public, wanted_at, server_facts, server_observed_at, server_digest, relayed, transport, public_port, target_node_id, local_addr FROM reachability_exposure WHERE id = ?1
+SELECT id, kind, server_id, public, wanted_at, server_facts, server_observed_at, server_digest, relayed, transport, public_port, target_node_id, local_addr, ipv6_enough FROM reachability_exposure WHERE id = ?1
 `
 
 func (q *Queries) GetExposure(ctx context.Context, id judge.ExposureID) (ReachabilityExposure, error) {
@@ -129,6 +129,7 @@ func (q *Queries) GetExposure(ctx context.Context, id judge.ExposureID) (Reachab
 		&i.PublicPort,
 		&i.TargetNodeID,
 		&i.LocalAddr,
+		&i.Ipv6Enough,
 	)
 	return i, err
 }
@@ -257,7 +258,7 @@ func (q *Queries) ListDismissals(ctx context.Context) ([]ReachabilityDismissed, 
 }
 
 const listExposures = `-- name: ListExposures :many
-SELECT id, kind, server_id, public, wanted_at, server_facts, server_observed_at, server_digest, relayed, transport, public_port, target_node_id, local_addr FROM reachability_exposure ORDER BY id
+SELECT id, kind, server_id, public, wanted_at, server_facts, server_observed_at, server_digest, relayed, transport, public_port, target_node_id, local_addr, ipv6_enough FROM reachability_exposure ORDER BY id
 `
 
 func (q *Queries) ListExposures(ctx context.Context) ([]ReachabilityExposure, error) {
@@ -283,6 +284,7 @@ func (q *Queries) ListExposures(ctx context.Context) ([]ReachabilityExposure, er
 			&i.PublicPort,
 			&i.TargetNodeID,
 			&i.LocalAddr,
+			&i.Ipv6Enough,
 		); err != nil {
 			return nil, err
 		}
@@ -365,7 +367,7 @@ func (q *Queries) ListNodes(ctx context.Context) ([]ReachabilityNode, error) {
 }
 
 const listRelayed = `-- name: ListRelayed :many
-SELECT id, kind, server_id, public, wanted_at, server_facts, server_observed_at, server_digest, relayed, transport, public_port, target_node_id, local_addr FROM reachability_exposure WHERE relayed = 1 ORDER BY id
+SELECT id, kind, server_id, public, wanted_at, server_facts, server_observed_at, server_digest, relayed, transport, public_port, target_node_id, local_addr, ipv6_enough FROM reachability_exposure WHERE relayed = 1 ORDER BY id
 `
 
 func (q *Queries) ListRelayed(ctx context.Context) ([]ReachabilityExposure, error) {
@@ -391,6 +393,7 @@ func (q *Queries) ListRelayed(ctx context.Context) ([]ReachabilityExposure, erro
 			&i.PublicPort,
 			&i.TargetNodeID,
 			&i.LocalAddr,
+			&i.Ipv6Enough,
 		); err != nil {
 			return nil, err
 		}
@@ -447,6 +450,20 @@ UPDATE reachability_settings SET change_wait_seconds = ?1 WHERE id = 1
 
 func (q *Queries) SetChangeWait(ctx context.Context, seconds *int64) error {
 	_, err := q.db.ExecContext(ctx, setChangeWait, seconds)
+	return err
+}
+
+const setIPv6Enough = `-- name: SetIPv6Enough :exec
+UPDATE reachability_exposure SET ipv6_enough = ?1 WHERE id = ?2
+`
+
+type SetIPv6EnoughParams struct {
+	Ipv6Enough int64
+	ID         judge.ExposureID
+}
+
+func (q *Queries) SetIPv6Enough(ctx context.Context, arg SetIPv6EnoughParams) error {
+	_, err := q.db.ExecContext(ctx, setIPv6Enough, arg.Ipv6Enough, arg.ID)
 	return err
 }
 

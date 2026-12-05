@@ -327,6 +327,18 @@
                     "pending"
                   ]
                 },
+                "ipv6": {
+                  "type": "string",
+                  "enum": [
+                    "off"
+                  ]
+                },
+                "plex_pass": {
+                  "type": "string",
+                  "enum": [
+                    "off"
+                  ]
+                },
                 "plays": {
                   "items": {
                     "properties": {
@@ -1846,6 +1858,9 @@
             },
             "renew_fraction": {
               "type": "number"
+            },
+            "pinhole_tries": {
+              "type": "integer"
             }
           },
           "additionalProperties": false,
@@ -4307,6 +4322,27 @@
               },
               "prefix6": {
                 "type": "string"
+              },
+              "pinholes": {
+                "type": "string",
+                "enum": [
+                  "pcp",
+                  "igd2",
+                  "none"
+                ]
+              },
+              "pinhole_refuse": {
+                "type": "string",
+                "enum": [
+                  "not-authorized",
+                  "no-resources",
+                  "inbound-not-allowed",
+                  "address-mismatch"
+                ]
+              },
+              "translate6": {
+                "type": "string",
+                "pattern": "^(nptv6 [0-9a-f:]+/64|nat66|nat66-upstream)$"
               },
               "firewall6": {
                 "type": "string",

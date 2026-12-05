@@ -64,7 +64,8 @@ var (
 	// SignOut is the Admin removing every device from their account on
 	// plex.tv: its JWTs and server tokens get 401, its renewals 422.
 	SignOut = fake.CueSpec{Name: "plextv-sign-out"}
-	// PlexPass sets the Admin's subscription to {"active": bool}.
+	// PlexPass sets the Admin's subscription, and the Plex Pass each
+	// fake-plex server answers, to {"active": bool}.
 	PlexPass = fake.CueSpec{Name: "plextv-plex-pass"}
 	// PlexMapping sets where Plex's own check of a server's public address
 	// left it, {"server": "<name>", "state": "mapped"}, or failed or
@@ -128,10 +129,12 @@ func Playing(admin Account, members ...Account) fake.Spec {
 	return spec
 }
 
-// newServer holds the Admin's account with Plex Pass, each Scenario
-// Member's account and the Scenario's other plex.tv accounts.
+// newServer holds the Admin's account, with Plex Pass unless the
+// Scenario's Plex has none, each Scenario Member's account and the
+// Scenario's other plex.tv accounts.
 func newServer(s scenario.Scenario, env fake.Env) (fake.Server, error) {
-	accounts := []Account{{Username: "plex-admin", PlexPass: true}}
+	plex, ok := s.MediaServer("plex")
+	accounts := []Account{{Username: "plex-admin", PlexPass: !ok || plex.HasPlexPass()}}
 	for _, m := range s.Members {
 		if m.Plex != nil {
 			accounts = append(accounts, Account{Username: m.Plex.Username, Email: m.Plex.Email})
@@ -318,6 +321,7 @@ func (s *state) cues(env fake.Env) error {
 			s.mu.Lock()
 			defer s.mu.Unlock()
 			s.admin().PlexPass = a.Active
+			s.owned.SetPlexPass(a.Active)
 			return nil, nil
 		}),
 	)

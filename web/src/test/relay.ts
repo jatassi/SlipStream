@@ -42,6 +42,7 @@ export function relaySetup(over: Partial<ReachabilityRelaySetup> = {}): Reachabi
         relayed: true,
         needsRelay: false,
         port: null,
+        ipv6Enough: false,
       },
     ],
     dns: null,

@@ -6,7 +6,10 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"syscall"
 	"testing"
+
+	"golang.org/x/net/route"
 
 	"github.com/jatassi/slipstream/internal/netmodel"
 )
@@ -113,5 +116,49 @@ func TestMacOSReaders(t *testing.T) {
 	rules, err := Firewall(t.Context(), "", []netmodel.Rule{{Port: port, Family: netmodel.IPv4}})
 	if err != nil || len(rules) != 1 || rules[0].Tool != netmodel.SocketFilter || rules[0].Because == "" {
 		t.Errorf("Firewall = %+v, %v; want an answer from socketfilterfw", rules, err)
+	}
+}
+
+// The flags' values are netinet6/in6_var.h's in the macOS SDK.
+func TestParseIn6Flags(t *testing.T) {
+	const (
+		tentative, duplicated, deprecated, autoconf, temporary, secured, clat46 = 0x2, 0x4, 0x10, 0x40, 0x80, 0x400, 0x1000
+	)
+	yes, no := netmodel.Yes, netmodel.No
+	for _, c := range []struct {
+		name  string
+		flags uint32
+		want  Flags
+	}{
+		{"a secured stable address", autoconf | secured, Flags{Temporary: no, Deprecated: no}},
+		{"a temporary address", autoconf | temporary, Flags{Temporary: yes, Deprecated: no}},
+		{"a deprecated temporary address", autoconf | temporary | deprecated, Flags{Temporary: yes, Deprecated: yes}},
+		{"tentative", tentative, Flags{Temporary: no, Deprecated: yes}},
+		{"duplicated", duplicated, Flags{Temporary: no, Deprecated: yes}},
+		{"CLAT46", clat46, Flags{Temporary: no, Deprecated: no, CLAT: true}},
+	} {
+		if got := parseIn6Flags(c.flags); got != c.want {
+			t.Errorf("%s: parseIn6Flags(%#x) = %+v, want %+v", c.name, c.flags, got, c.want)
+		}
+	}
+}
+
+func TestTheIPv6RouterIsTheUnscopedDefaultRoute(t *testing.T) {
+	addrs := func(dst, gw [16]byte) []route.Addr {
+		return []route.Addr{syscall.RTAX_DST: &route.Inet6Addr{IP: dst}, syscall.RTAX_GATEWAY: &route.Inet6Addr{IP: gw}, syscall.RTAX_NETMASK: &route.Inet6Addr{}}
+	}
+	router := netip.MustParseAddr("fe80::1").As16()
+	scoped := netip.MustParseAddr("fe80::2").As16()
+	prefix := netip.MustParseAddr("2001:db8::").As16()
+	msgs := []route.Message{
+		&route.RouteMessage{Index: 4, Flags: syscall.RTF_UP | syscall.RTF_GATEWAY, Addrs: addrs(prefix, router)},
+		&route.RouteMessage{Index: 7, Flags: syscall.RTF_UP | syscall.RTF_GATEWAY | syscall.RTF_IFSCOPE, Addrs: addrs([16]byte{}, scoped)},
+		&route.RouteMessage{Index: 5, Flags: syscall.RTF_UP | syscall.RTF_GATEWAY, Addrs: addrs([16]byte{}, router)},
+	}
+	if gw, index := defaultGateway6(msgs); gw != netip.AddrFrom16(router) || index != 5 {
+		t.Errorf("defaultGateway6 = %v on %d, want fe80::1 on 5", gw, index)
+	}
+	if gw, _ := defaultGateway6(msgs[:2]); gw.IsValid() {
+		t.Errorf("with only a routed prefix and a scoped default, defaultGateway6 = %v, want none", gw)
 	}
 }

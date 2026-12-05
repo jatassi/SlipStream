@@ -94,6 +94,7 @@ func (s *sink) quiet() netfacts.Endpoints {
 	return netfacts.Endpoints{
 		STUN:          endpoint.Optional{},
 		Gateway:       udp,
+		Gateway6:      udp,
 		Resolver:      endpoint.Optional{endpoint.MustParseHostPort(s.dns.LocalAddr().String())},
 		OutsideDialer: endpoint.Optional{endpoint.MustParseHostPort(s.tcp.Addr().String())},
 	}
@@ -105,6 +106,7 @@ type emptyEntry struct{ key, means, fake string }
 
 var emptyIsReal = []emptyEntry{
 	{"endpoints.network.gateway", "the real gateway", "gateway"},
+	{"endpoints.network.gateway6", "the real IPv6 router", "gateway"},
 	{"endpoints.network.resolver", "the OS resolver", "dns"},
 	{"endpoints.network.outside_dialer", "connecting directly", "outside"},
 }

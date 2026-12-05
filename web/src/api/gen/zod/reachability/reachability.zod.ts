@@ -35,7 +35,7 @@ export const RemoveExposureParams = zod.object({
 export const RemoveExposureResponse = zod.void();
 
 /**
- * @summary Change a Media Server's public address, whether a route goes through the Relay Node, or a named port, and check it again
+ * @summary Change a Media Server's public address, whether a route goes through the Relay Node, whether IPv6 is enough, or a named port, and check it again
  */
 export const EditExposureParams = zod.object({
   id: zod.uuid(),

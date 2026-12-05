@@ -75,7 +75,8 @@ func (q *Queries) SetLinkFamily(ctx context.Context, arg SetLinkFamilyParams) er
 }
 
 const setRelayed = `-- name: SetRelayed :execrows
-UPDATE reachability_exposure SET relayed = ?1 WHERE id = ?2 AND kind != 'named-port'
+UPDATE reachability_exposure SET relayed = ?1, ipv6_enough = CASE WHEN ?1 = 1 THEN 0 ELSE ipv6_enough END
+WHERE id = ?2 AND kind != 'named-port'
 `
 
 type SetRelayedParams struct {

@@ -106,11 +106,12 @@ var full = judge.Params{
 	Prefix: netip.MustParsePrefix("2001:db8:2::/64"), Date: time.Date(2026, 10, 7, 0, 0, 0, 0, time.UTC),
 	Tool: netmodel.UFW, Class: netmodel.Mappable, Program: "caddy", Family: &fam6, URL: "https://plex.example.org",
 	Raw: "expired", Reason: judge.ReasonPrivate, Relay: jt.RelayFra,
+	Drop: judge.Drop{Family: netmodel.IPv4, Host: "plex.example.org"},
 }
 
 func emitted(j judge.Judged) ([]judge.Fix, []judge.Fact) {
 	var fxs []judge.Fix
-	fcs := slices.Concat(j.Notes, j.Facts)
+	fcs := slices.Clone(j.Notes)
 	for _, h := range j.Hops {
 		fcs = append(fcs, h.Facts...)
 		for _, c := range h.Checks {
@@ -134,7 +135,8 @@ func checkSentence(t *testing.T, id string, s sentence, p judge.Params, render f
 	}
 	text := render(p)
 	checkText(t, id, text)
-	if declared := render(only(p, slices.Concat(s.needs, s.may))); declared != text {
+	// Step reads Drop for every fix: the record pass may set it on any.
+	if declared := render(only(p, slices.Concat(s.needs, s.may, []param{pDrop}))); declared != text {
 		t.Errorf("%s reads a Params field it doesn't declare:\n %s\n %s", id, text, declared)
 	}
 }
@@ -192,9 +194,37 @@ func only(p judge.Params, fs []param) judge.Params {
 			o.Reason = p.Reason
 		case pRelay:
 			o.Relay = p.Relay
+		case pDrop:
+			o.Drop = p.Drop
+		case pKeepRecord:
+			o.KeepRecord = p.KeepRecord
 		}
 	}
 	return o
+}
+
+// The card points to the Origin hop's offer only while IPv4 needs a relay,
+// the origin has a public IPv6 address and IPv6 is enough is off.
+func TestTheCardOffersIPv6IsEnough(t *testing.T) {
+	cgnat6 := func() *jt.B {
+		return jt.CGNAT().V6("2001:db8:1::20/64").Resolves("203.0.113.50", "2001:db8:1::20")
+	}
+	for _, c := range []struct {
+		name  string
+		b     *jt.B
+		offer bool
+	}{
+		{"CGNAT with a public IPv6 address", cgnat6(), true},
+		{"CGNAT with IPv6 that works", cgnat6().Tested(netmodel.IPv6, jt.Passed), true},
+		{"CGNAT with local IPv6 only", cgnat6().Class6(netmodel.LocalOnly), false},
+		{"CGNAT with IPv6 is enough on", cgnat6().IPv6Enough(), false},
+		{"CGNAT with a Relay Node", cgnat6().Relay(jt.Relay().FlagOff()), false},
+		{"a closed port", jt.Mappable().V6("2001:db8:1::20/64").Resolves("203.0.113.9", "2001:db8:1::20"), false},
+	} {
+		if got := words.CardNote(judge.Judge(c.b.Facts())) != ""; got != c.offer {
+			t.Errorf("%s: the card offers IPv6 is enough: %v; want %v", c.name, got, c.offer)
+		}
+	}
 }
 
 func TestStatusParts(t *testing.T) {

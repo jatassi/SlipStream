@@ -143,7 +143,7 @@ func shelfSeries() *TVDB {
 
 func TestLoadRefusesANameOutsideTheCatalog(t *testing.T) {
 	_, err := Load("office")
-	if want := "scenario office is not in the catalog (adjust, auto-search, busy-feed, catalog-sites, cgnat-home, conversion, dead-controller, external-clients, external-kinds, fault-loop, first-run, five-indexers-one-late, full-backups-folder, gone-with-rss, handover, hold, home, hostile-worker, imports, indexers, limited-tracker, low-space-warning, low-space, magnets, manual-search, media-servers, moves, movies, music, offline-destination, pack-beats-singles, packs, playback, ported-sites, remote-cgnat, remote-double-nat, remote-ipv6, remote-mappable, remote-open, remote-own-proxy, remote-relay-move, remote-relay, remote-single-machine, remote-vpn, repair, requests, restore-in-place-after-grab, scale, seedbox-nas, seeding-routing, seeding, series-files-scale, series-scale, series, serving, showcase, single-machine, sizes, subtitles, targets, torrents, update-backup-fails, update-everywhere, update-pulled, update-rollback, update-trial-fails, update-worker-fails)"; err == nil || err.Error() != want {
+	if want := "scenario office is not in the catalog (adjust, auto-search, busy-feed, catalog-sites, cgnat-home, conversion, dead-controller, external-clients, external-kinds, fault-loop, first-run, five-indexers-one-late, full-backups-folder, gone-with-rss, handover, hold, home, hostile-worker, imports, indexers, limited-tracker, low-space-warning, low-space, magnets, manual-search, media-servers, moves, movies, music, offline-destination, pack-beats-singles, packs, playback, ported-sites, remote-cgnat, remote-double-nat, remote-ipv6-igd2, remote-ipv6-only, remote-ipv6, remote-mappable, remote-nat66, remote-nptv6, remote-open, remote-own-proxy, remote-relay-move, remote-relay, remote-single-machine, remote-vpn, repair, requests, restore-in-place-after-grab, scale, seedbox-nas, seeding-routing, seeding, series-files-scale, series-scale, series, serving, showcase, single-machine, sizes, subtitles, targets, torrents, update-backup-fails, update-everywhere, update-pulled, update-rollback, update-trial-fails, update-worker-fails)"; err == nil || err.Error() != want {
 		t.Fatalf("err = %v, want %s", err, want)
 	}
 }
@@ -379,7 +379,7 @@ func TestParseRefuses(t *testing.T) {
 			"media servers",
 			"seed: x\nnodes:\n  - name: home\n    setup: controller\n    media_servers: [{kind: plex, name: P, sign_in: key, roots: [{folder: films}], runs_on: attic, custom: [plex.example.test]}]\n" +
 				"  - name: den\n    setup: join\n    media_servers: [{kind: kodi, name: K}, {kind: plex, name: Q, users: [grace]}]\n" +
-				"  - name: nas\n    setup: join\n    roles: [storage, media-server-link]\n    media_servers: [{kind: jellyfin, name: J, runs_on: nas, mapping: mapped, published: [\"https://jf.example.test\"]}]\n" +
+				"  - name: nas\n    setup: join\n    roles: [storage, media-server-link]\n    media_servers: [{kind: jellyfin, name: J, runs_on: nas, mapping: mapped, plex_pass: off, published: [\"https://jf.example.test\"]}]\n" +
 				"admin: {email: a@example.test, display_name: A, pin: \"1234\"}\n" +
 				"library: {roots: [{content_type: movie, folder: movies}]}\n",
 			"scenario x: media server P signs in with key, but Plex signs in only with the plex.tv PIN\n" +
@@ -392,7 +392,7 @@ func TestParseRefuses(t *testing.T) {
 				"scenario x: node den reaches a second plex; the world plays at most one of each kind\n" +
 				"scenario x: media server Q lists users, which only Jellyfin and Emby take\n" +
 				"scenario x: media server Q holds no library root\n" +
-				"scenario x: media server J sets custom or mapping, which only Plex takes\n" +
+				"scenario x: media server J sets custom, mapping, ipv6 or plex_pass, which only Plex takes\n" +
 				"scenario x: media server J holds no library root",
 		},
 		{

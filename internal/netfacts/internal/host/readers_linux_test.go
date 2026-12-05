@@ -1,10 +1,13 @@
 package host
 
 import (
+	"encoding/binary"
+	"encoding/hex"
 	"net/netip"
 	"os"
 	"path/filepath"
 	"reflect"
+	"strings"
 	"testing"
 
 	"github.com/jatassi/slipstream/internal/netmodel"
@@ -125,5 +128,162 @@ func TestTheFirewallReadsUnknown(t *testing.T) {
 		if r.Policy != netmodel.PolicyUnknown {
 			t.Errorf("%v reads %v, want unknown", r.Family, r.Policy)
 		}
+	}
+}
+
+// The kernel's layouts, from linux/netlink.h, linux/if_addr.h and
+// linux/rtnetlink.h.
+const (
+	rtmNewaddrType    = 20
+	nlmsgDone         = 3
+	ifaAddress        = 1
+	ifaLocal          = 2
+	ifaFlags          = 8
+	ifaFTemporary     = 0x01
+	ifaFDadfailed     = 0x08
+	ifaFDeprecated    = 0x20
+	ifaFTentative     = 0x40
+	ifaFPermanent     = 0x80
+	ifaFManagetempadd = 0x100
+)
+
+// rtmNewaddr is one RTM_NEWADDR message: a 16-byte nlmsghdr, an 8-byte
+// ifaddrmsg, then each rtattr padded to four bytes.
+func rtmNewaddr(headerFlags uint8, attrs ...rtattr) []byte {
+	body := []byte{10, 64, headerFlags, 0, 2, 0, 0, 0}
+	for _, a := range attrs {
+		n := 4 + len(a.value)
+		body = binary.NativeEndian.AppendUint16(body, uint16(n)) //nolint:gosec // G115: a short test attribute
+		body = binary.NativeEndian.AppendUint16(body, a.kind)
+		body = append(body, a.value...)
+		body = append(body, make([]byte, (4-n%4)%4)...)
+	}
+	return nlmsg(rtmNewaddrType, body)
+}
+
+type rtattr struct {
+	kind  uint16
+	value []byte
+}
+
+func nlmsg(kind uint16, body []byte) []byte {
+	h := binary.NativeEndian.AppendUint32(nil, uint32(16+len(body))) //nolint:gosec // G115: a short test message
+	h = binary.NativeEndian.AppendUint16(h, kind)
+	h = append(h, make([]byte, 10)...)
+	return append(h, body...)
+}
+
+func ip6(s string) rtattr { return rtattr{ifaAddress, netip.MustParseAddr(s).AsSlice()} }
+
+// ext is IFA_FLAGS, which kernels before 3.14 leave out.
+func ext(flags uint32) rtattr { return rtattr{ifaFlags, binary.NativeEndian.AppendUint32(nil, flags)} }
+
+func TestParseAddrFlags(t *testing.T) {
+	captured, err := os.ReadFile(filepath.Join("testdata", "getaddr-inet6-on-a-kernel-without-ipv6.hex"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	withoutIPv6, err := hex.DecodeString(strings.TrimSpace(string(captured)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	yes, no := netmodel.Yes, netmodel.No
+	stable := Flags{Temporary: no, Deprecated: no}
+	for _, c := range []struct {
+		name string
+		dump []byte
+		want map[netip.Addr]Flags
+	}{
+		{
+			name: "a stable address that makes temporaries",
+			dump: rtmNewaddr(ifaFPermanent, ip6("2001:db8::5"), ext(ifaFPermanent|ifaFManagetempadd)),
+			want: map[netip.Addr]Flags{netip.MustParseAddr("2001:db8::5"): stable},
+		},
+		{
+			name: "a temporary address",
+			dump: rtmNewaddr(ifaFTemporary, ip6("2001:db8::a1"), ext(ifaFTemporary)),
+			want: map[netip.Addr]Flags{netip.MustParseAddr("2001:db8::a1"): {Temporary: yes, Deprecated: no}},
+		},
+		{
+			name: "a deprecated temporary address",
+			dump: rtmNewaddr(ifaFTemporary|ifaFDeprecated, ip6("2001:db8::a2"), ext(ifaFTemporary|ifaFDeprecated)),
+			want: map[netip.Addr]Flags{netip.MustParseAddr("2001:db8::a2"): {Temporary: yes, Deprecated: yes}},
+		},
+		{
+			name: "tentative",
+			dump: rtmNewaddr(ifaFTentative, ip6("fe80::1"), ext(ifaFTentative)),
+			want: map[netip.Addr]Flags{netip.MustParseAddr("fe80::1"): {Temporary: no, Deprecated: yes}},
+		},
+		{
+			name: "DAD failed",
+			dump: rtmNewaddr(ifaFTentative|ifaFDadfailed, ip6("fd00::7"), ext(ifaFTentative|ifaFDadfailed)),
+			want: map[netip.Addr]Flags{netip.MustParseAddr("fd00::7"): {Temporary: no, Deprecated: yes}},
+		},
+		{
+			name: "a kernel that sends no IFA_FLAGS",
+			dump: rtmNewaddr(ifaFTemporary, ip6("2001:db8::a3")),
+			want: map[netip.Addr]Flags{netip.MustParseAddr("2001:db8::a3"): {Temporary: yes, Deprecated: no}},
+		},
+		{
+			name: "a point-to-point address names its peer",
+			dump: rtmNewaddr(ifaFPermanent, ip6("2001:db8::99"), rtattr{ifaLocal, netip.MustParseAddr("2001:db8::6").AsSlice()}, ext(ifaFPermanent)),
+			want: map[netip.Addr]Flags{netip.MustParseAddr("2001:db8::6"): stable},
+		},
+		{
+			name: "one dump of two addresses",
+			dump: append(append(rtmNewaddr(0, ip6("2001:db8::5"), ext(0)), rtmNewaddr(ifaFTemporary, ip6("2001:db8::a1"), ext(ifaFTemporary))...), nlmsg(nlmsgDone, make([]byte, 4))...),
+			want: map[netip.Addr]Flags{netip.MustParseAddr("2001:db8::5"): stable, netip.MustParseAddr("2001:db8::a1"): {Temporary: yes, Deprecated: no}},
+		},
+		{name: "a kernel without IPv6 answers with its IPv4 addresses", dump: withoutIPv6, want: map[netip.Addr]Flags{}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			got, err := parseAddrFlags(c.dump)
+			if err != nil || !reflect.DeepEqual(got, c.want) {
+				t.Errorf("parseAddrFlags = %+v, %v; want %+v", got, err, c.want)
+			}
+		})
+	}
+	for name, dump := range map[string][]byte{
+		"a message cut short":         rtmNewaddr(0, ip6("2001:db8::5"), ext(0))[:30],
+		"a message with no ifaddrmsg": nlmsg(rtmNewaddrType, []byte{10, 64}),
+	} {
+		if got, err := parseAddrFlags(dump); err == nil {
+			t.Errorf("%s: parseAddrFlags = %+v, want an error", name, got)
+		}
+	}
+}
+
+func TestTheIPv6RouterIsTheDefaultRouteWithTheLowestMetric(t *testing.T) {
+	const (
+		zero = "00000000000000000000000000000000"
+		lo   = zero + " 00 " + zero + " 00 " + zero + " ffffffff 00000001 00000000 00200200       lo\n"
+	)
+	for _, c := range []struct {
+		name, table string
+		missing     bool
+		want        netip.Addr
+	}{
+		{
+			name: "two default routes and a routed prefix",
+			table: "20010db8000000000000000000000000 20 " + zero + " 00 fe800000000000000000000000000009 00000001 00000000 00000000 00000003     eth0\n" +
+				zero + " 00 " + zero + " 00 fe800000000000000000000000000001 00000400 00000001 00000000 00450003     eth0\n" +
+				zero + " 00 " + zero + " 00 fe800000000000000000000000000002 00000258 00000001 00000000 00450003    wlan0\n" + lo,
+			want: netip.MustParseAddr("fe80::2%wlan0"),
+		},
+		{name: "only the loopback's unreachable route", table: lo},
+		{name: "a kernel without IPv6", missing: true},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			proc(t, "", "", "0")
+			p := filepath.Join(procRoot, "proc", "net", "ipv6_route")
+			if !c.missing {
+				if err := os.WriteFile(p, []byte(c.table), 0o600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if got, err := Router6(t.Context()); err != nil || got != c.want {
+				t.Errorf("Router6 = %v, %v; want %v", got, err, c.want)
+			}
+		})
 	}
 }

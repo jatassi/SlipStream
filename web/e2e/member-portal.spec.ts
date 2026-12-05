@@ -96,9 +96,6 @@ async function mailedAbout(mail: Capture, to: string, title: string): Promise<bo
   return sent.some((record) => Mail.parse(record).data.subject.includes(title));
 }
 
-const poster = (page: Page, title: string) =>
-  page.getByRole("link", { name: new RegExp(`^${title}\\b`, "u") });
-
 // Plex hears of a landed file after the 10 s Wait before sending, then scans it.
 const scanned = 30_000;
 
@@ -145,7 +142,8 @@ test("Sam requests a movie in one tap and watches it reach Home, and Noor follow
   await expect(noor.getByRole("heading", { name: pineHollow })).toBeVisible();
 
   await search(sam, "Pine");
-  await poster(sam, pineHollow).click();
+  await sam.getByRole("link", { name: /^Pine Hollow\b/u }).click();
+  await expect(sam.getByRole("heading", { name: pineHollow, level: 1 })).toBeVisible();
   await sam.getByRole("button", { name: "Request", exact: true }).click();
   await expect
     .poll(async () => (await requestFor(world, pineHollow, "in-progress"))?.requester?.name)
