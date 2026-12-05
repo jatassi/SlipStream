@@ -5,6 +5,7 @@ import (
 	"context"
 	"net/http"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/coder/websocket"
@@ -13,6 +14,7 @@ import (
 	"github.com/jatassi/slipstream/fakes/fake"
 	"github.com/jatassi/slipstream/fakes/internal/mediaserver"
 	"github.com/jatassi/slipstream/fakes/internal/serverfake"
+	"github.com/jatassi/slipstream/fakes/scenario"
 	"github.com/jatassi/slipstream/internal/mediaserverlink/link"
 )
 
@@ -76,7 +78,7 @@ func (s *server) sessions(w http.ResponseWriter, _ *http.Request) {
 		}
 		m := s.render(it)
 		m.SessionKey = sess.Key
-		m.User = map[string]any{"id": "1", "title": sess.User}
+		m.User = map[string]any{"id": strconv.FormatInt(scenario.PlexAccountID(sess.User), 10), "title": sess.User}
 		m.Player = map[string]any{
 			"title": sess.Player.Name, "product": cmp.Or(sess.Player.Product, "Plex Web"), "platform": sess.Player.Platform,
 			"machineIdentifier": sess.Player.Key, "state": "playing",

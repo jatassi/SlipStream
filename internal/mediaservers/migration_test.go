@@ -473,7 +473,8 @@ func TestALibraryFromBeforeThePlaybackReportStartsItsPlayHistory(t *testing.T) {
 
 // TestAPlayFromBeforeItemKeysKeepsItsItem upgrades a library from
 // migration 7: a play keeps the item it named as its one item key, and a
-// play that named none has no item keys.
+// play that named none has no item keys. No play has a user id, so none
+// matches a Member's last play.
 func TestAPlayFromBeforeItemKeysKeepsItsItem(t *testing.T) {
 	path := filepath.Join(t.TempDir(), storage.LibraryFile)
 	openAt := func(schemas ...storage.Schema[storage.Library]) library {
@@ -499,9 +500,9 @@ func TestAPlayFromBeforeItemKeysKeepsItsItem(t *testing.T) {
 	t.Cleanup(func() { _ = lib.Close() })
 	var got string
 	err := lib.QueryRowContext(t.Context(), `SELECT group_concat(k, '; ') FROM
-		(SELECT session_key || ' ' || item_keys AS k FROM mediaservers_play ORDER BY session_key)`).Scan(&got)
-	if want := `s1 ["i1"]; s2 []`; err != nil || got != want {
-		t.Errorf("after the upgrade the plays' item keys are %q, %v; want %q", got, err, want)
+		(SELECT session_key || ' ' || item_keys || ' ' || coalesce(user_id, 'no user') AS k FROM mediaservers_play ORDER BY session_key)`).Scan(&got)
+	if want := `s1 ["i1"] no user; s2 [] no user`; err != nil || got != want {
+		t.Errorf("after the upgrade the plays' item keys and user ids are %q, %v; want %q", got, err, want)
 	}
 }
 

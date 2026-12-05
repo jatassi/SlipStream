@@ -54,7 +54,7 @@ func read(x plex.Session) observed {
 		Key: string(x.SessionKey), Streams: link.Streams{Video: link.StreamDirect, Audio: link.StreamDirect, Subtitles: link.SubtitlesNone},
 	}}
 	if x.User != nil {
-		o.User = x.User.Title
+		o.User, o.UserID = x.User.Title, string(x.User.ID)
 	}
 	if p := x.Player; p != nil {
 		o.PlayerKey, o.Player, o.Product, o.Platform = p.MachineIdentifier, p.Title, p.Product, p.Platform

@@ -243,7 +243,7 @@ func TestTheWireCarriesTheWholeSession(t *testing.T) {
 	transcode := link.Streams{Video: link.StreamTranscode, Audio: link.StreamDirect, Subtitles: link.SubtitlesNone, ContainerChanged: true}
 	m := link.Session{
 		Key: "1", VersionID: "7", Version: link.Version{Path: p, Items: []string{"42", "43"}}, PlayerKey: "office", Player: "Office PC", Platform: "Windows",
-		Product: "Plex Web", User: "bob", Streams: transcode, Hardware: true, Reasons: []string{"VideoCodecNotSupported"}, Received: h264,
+		Product: "Plex Web", User: "bob", UserID: "9001", Streams: transcode, Hardware: true, Reasons: []string{"VideoCodecNotSupported"}, Received: h264,
 		Audio: &link.Track{Position: 1}, Subtitle: &link.Track{External: &link.ExternalTrack{Codec: "SRT", Language: "eng"}},
 	}
 	later := tracks(m, &link.Track{Position: 0}, nil)
@@ -259,7 +259,7 @@ func TestTheWireCarriesTheWholeSession(t *testing.T) {
 	for _, c := range []struct{ got, want proto.Message }{
 		{started[0].GetPlayStarted().GetSession(), &msv1.Session{
 			PlayId: id, SessionKey: "1", ServerPath: metropolis, ItemKeys: []string{"42", "43"}, PlayerKey: "office", Player: "Office PC", Platform: "Windows",
-			Product: "Plex Web", User: "bob", Streams: streams, Hardware: true, Reasons: []string{"VideoCodecNotSupported"}, Received: rec,
+			Product: "Plex Web", User: "bob", UserId: "9001", Streams: streams, Hardware: true, Reasons: []string{"VideoCodecNotSupported"}, Received: rec,
 			AudioTrack:    &msv1.Track{Track: &msv1.Track_Position{Position: 1}},
 			SubtitleTrack: &msv1.Track{Track: &msv1.Track_External{External: &msv1.ExternalTrack{Codec: "SRT", Language: "eng"}}},
 			StartedUnixMs: t0.UnixMilli(), SeenUnixMs: t0.UnixMilli(),

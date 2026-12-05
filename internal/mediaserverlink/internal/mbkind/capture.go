@@ -49,7 +49,7 @@ func read(s jellyfin.Session) (observed, bool) {
 		return observed{}, false
 	}
 	o := observed{item: s.NowPlayingItem.ID, Session: link.Session{
-		Key: s.ID, PlayerKey: s.DeviceID, Player: s.DeviceName, Product: s.Client, User: s.UserName,
+		Key: s.ID, PlayerKey: s.DeviceID, Player: s.DeviceName, Product: s.Client, User: s.UserName, UserID: s.UserID,
 		Streams: link.Streams{Video: link.StreamDirect, Audio: link.StreamDirect, Subtitles: link.SubtitlesNone},
 	}}
 	ps := s.PlayState

@@ -2,16 +2,22 @@ package mstest
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/jatassi/slipstream/internal/files"
+	"github.com/jatassi/slipstream/internal/identity"
 	"github.com/jatassi/slipstream/internal/mediaserverlink/link"
 	"github.com/jatassi/slipstream/internal/mediaservers"
+	"github.com/jatassi/slipstream/internal/mediaservers/access"
 	"github.com/jatassi/slipstream/internal/mediaservers/internal/db"
 	msv1 "github.com/jatassi/slipstream/internal/pb/slipstream/mediaserver/v1"
+	"github.com/jatassi/slipstream/internal/providers/plextv"
 	"github.com/jatassi/slipstream/internal/role"
 	"github.com/jatassi/slipstream/internal/storage"
 )
@@ -70,6 +76,31 @@ func (w *World) Plays(t *testing.T, server link.ServerID) []string {
 		t.Fatal(err)
 	}
 	return out
+}
+
+// UserIDs is the server's user id of every play of server, by start, ""
+// for a play with none.
+func (w *World) UserIDs(t *testing.T, server link.ServerID) []string {
+	t.Helper()
+	var out []string
+	err := w.Lib.Read(t.Context(), func(ctx context.Context, r storage.Reader[storage.Library]) error {
+		rows, err := db.New(r).ListPlays(ctx, server)
+		for _, p := range rows {
+			out = append(out, deref(p.UserID))
+		}
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return out
+}
+
+func deref(s *string) string {
+	if s == nil {
+		return ""
+	}
+	return *s
 }
 
 // PlaysSince is when the Controller started recording server's plays.
@@ -197,4 +228,95 @@ func (e playsEvents) Publish(_ context.Context, v mediaservers.PlaysChanged) {
 	e.w.mu.Lock()
 	defer e.w.mu.Unlock()
 	e.w.plays = append(e.w.plays, v)
+}
+
+// PlayedRow is one play Played writes.
+type PlayedRow struct {
+	// Server is the server's name; Played makes it if absent.
+	Server string
+	// Kind is "plex", "jellyfin" or "emby".
+	Kind    string
+	Account identity.AccountID
+	// UserID is the plex.tv id as decimal text on Plex, the server's user
+	// id on Jellyfin and Emby.
+	UserID string
+	File   files.ID
+	At     time.Time
+}
+
+// Played writes the server, the Account's link (mediaservers_member_plex for
+// Plex, an active mediaservers_member_access row for Jellyfin and Emby) and a
+// play, in tx. For world tests that run no Media Server fake.
+func Played(ctx context.Context, tx *storage.Tx[storage.Library], p PlayedRow) error {
+	q := db.New(tx)
+	at := storage.FromTime(p.At)
+	server, err := playedServer(ctx, q, p, at)
+	if err != nil {
+		return err
+	}
+	if p.Kind == "plex" {
+		err = linkPlex(ctx, q, p, at)
+	} else {
+		err = linkUser(ctx, q, server, p, at)
+	}
+	if err != nil {
+		return err
+	}
+	path := "/played/" + p.File.String()
+	return q.StartPlay(ctx, db.StartPlayParams{
+		ServerID: server, ID: link.PlayID{UUID: storage.NewUUID()}, FileID: p.File, ServerPath: path, PathKey: path,
+		ItemKeys: "[]", UserName: p.UserID, UserID: &p.UserID, Decision: link.DecisionDirectPlay,
+		Video: link.StreamDirect, Audio: link.StreamDirect, Subtitles: link.SubtitlesNone, Reasons: "[]",
+		StartedAt: at, LastSeenAt: at,
+	})
+}
+
+func playedServer(ctx context.Context, q *db.Queries, p PlayedRow, at storage.Time) (link.ServerID, error) {
+	servers, err := q.ListServers(ctx)
+	if err != nil {
+		return link.ServerID{}, err
+	}
+	if i := slices.IndexFunc(servers, func(s db.MediaserversServer) bool { return s.Name == p.Server }); i >= 0 {
+		return servers[i].ID, nil
+	}
+	id := link.ServerID{UUID: storage.NewUUID()}
+	return id, q.InsertPlayedServer(ctx, db.InsertPlayedServerParams{ID: id, Kind: link.KindName(p.Kind), Name: p.Server, At: at})
+}
+
+func linkPlex(ctx context.Context, q *db.Queries, p PlayedRow, at storage.Time) error {
+	n, err := strconv.ParseInt(p.UserID, 10, 64)
+	if err != nil {
+		return fmt.Errorf("a Plex user id: %w", err)
+	}
+	if _, err := q.GetMemberPlex(ctx, p.Account); errors.Is(err, storage.ErrNoRows) {
+		if err := q.InsertMemberDevice(ctx, db.InsertMemberDeviceParams{AccountID: p.Account, ClientIdentifier: p.UserID}); err != nil {
+			return err
+		}
+	} else if err != nil {
+		return err
+	}
+	id := plextv.AccountID(n)
+	return q.SignMemberIn(ctx, db.SignMemberInParams{
+		PlexID: &id, PlexUuid: &p.UserID, Username: &p.UserID, Email: new(p.UserID + "@plex.invalid"), SignedInAt: at,
+		AccountID: p.Account,
+	})
+}
+
+func linkUser(ctx context.Context, q *db.Queries, server link.ServerID, p PlayedRow, at storage.Time) error {
+	_, err := q.GetAccessOn(ctx, db.GetAccessOnParams{ServerID: server, AccountID: p.Account})
+	if !errors.Is(err, storage.ErrNoRows) {
+		return err
+	}
+	id := db.AccessID{UUID: storage.NewUUID()}
+	err = q.InsertAccess(ctx, db.InsertAccessParams{
+		ID: id, ServerID: server, Way: access.WayUsers, AccountID: p.Account, MemberName: p.UserID, State: access.Offered, At: at,
+	})
+	if err != nil {
+		return err
+	}
+	_, err = q.MoveAccess(ctx, db.MoveAccessParams{
+		State: access.Active, ChangedAt: at, AccountID: p.Account, ServerUserID: &p.UserID, Username: &p.UserID,
+		ID: id, FromState: access.Offered,
+	})
+	return err
 }

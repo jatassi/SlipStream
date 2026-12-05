@@ -1,13 +1,14 @@
 version: "2"
 sql:
   - engine: sqlite
-    schema: schema
+    schema: [schema, ../nodes/schema]
     queries: queries
     gen:
       go:
         package: db
         out: internal/db
         emit_pointers_for_null_types: true
+        omit_unused_structs: true
         overrides:
           - column: "*.*_at"
             go_type:
@@ -57,6 +58,10 @@ sql:
               import: github.com/jatassi/slipstream/internal/files
               type: ID
           - column: "*.node_id"
+            go_type:
+              import: github.com/jatassi/slipstream/internal/role
+              type: NodeID
+          - column: nodes_node.id
             go_type:
               import: github.com/jatassi/slipstream/internal/role
               type: NodeID
