@@ -15,6 +15,7 @@ import { RequestTray } from "../request-tray";
 import { leftToPick } from "../sheet/facts";
 import { RequestSheet } from "../sheet/request-sheet";
 import { type Action, actionOf, placeOf } from "../standing";
+import { useMemberSubtitles } from "../subtitles/report-button";
 import { About } from "./about";
 import { MemberHero } from "./hero";
 import { Seasons } from "./seasons";
@@ -79,7 +80,8 @@ function WhereToWatch() {
 /**
  * A Work's page as a Member sees it: the hero with its one ink action, Your
  * Request, Where to watch, the levels of a many-Item Work, and About. The
- * request sheet draws from this same read.
+ * request sheet draws from this same read; Report subtitles draws from the
+ * Member's subtitles read beside it.
  */
 export function WorkPage({ work }: { work: RequestsMemberWork }) {
   const ctx = useMemberContext();
@@ -97,6 +99,7 @@ export function WorkPage({ work }: { work: RequestsMemberWork }) {
       ? null
       : closedWords[ctx.gate];
   const [sheet, setSheet] = useState(false);
+  const subtitles = useMemberSubtitles(work.contentType, work.key, work.inLibrary);
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-4">
@@ -105,6 +108,7 @@ export function WorkPage({ work }: { work: RequestsMemberWork }) {
           type={type}
           action={action}
           closed={closed}
+          subtitles={subtitles}
           onSheet={() => {
             setSheet(true);
           }}
@@ -113,7 +117,9 @@ export function WorkPage({ work }: { work: RequestsMemberWork }) {
       </div>
       <YourRequest work={work} action={action} index={index} />
       {!ctx.admin && <WhereToWatch />}
-      {type.items !== "one" && <Seasons levels={work.levels} type={type} today={ctx.today} />}
+      {type.items !== "one" && (
+        <Seasons levels={work.levels} type={type} today={ctx.today} subtitles={subtitles} />
+      )}
       <About type={type} work={work} />
       <RequestSheet work={work} open={sheet} onOpenChange={setSheet} />
     </div>

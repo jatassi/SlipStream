@@ -1,4 +1,9 @@
-import type { RequestsWorkItem, RequestsWorkLevel, WorksContentType } from "../../api/gen/model";
+import type {
+  RequestsWorkItem,
+  RequestsWorkLevel,
+  SubtitlesMemberSubtitles,
+  WorksContentType,
+} from "../../api/gen/model";
 import { countWords } from "../../format";
 import { type IsoDay, isoDay, outDayWords, shortDayWords } from "../../format/days";
 import { Section } from "../../ui/section";
@@ -9,6 +14,8 @@ import {
   type SeasonCopy,
   type SeasonView,
 } from "../../ui/work";
+import { type SubtitlesRead, useEpisodeReports } from "../subtitles/report-button";
+import { reportedLine } from "../subtitles/report-words";
 
 const lower = ({ one, many }: { one: string; many: string }) => ({
   one: one.toLowerCase(),
@@ -23,9 +30,11 @@ const lower = ({ one, many }: { one: string; many: string }) => ({
 function cellOf(
   item: RequestsWorkItem,
   today: IsoDay,
+  reported: string | null,
 ): { status: CellStatus; word: string; cellWord: string } {
   if (item.playable) {
-    return { status: "met", word: "Ready to watch", cellWord: "Ready to watch" };
+    const word = reported ?? "Ready to watch";
+    return { status: "met", word, cellWord: word };
   }
   if (item.released) {
     return { status: "missing", word: "Not in the library", cellWord: "Not in the library" };
@@ -52,14 +61,18 @@ function tallyOf(items: readonly RequestsWorkItem[], type: WorksContentType): st
   ].join(" · ");
 }
 
+const reportedOf = (subtitles: SubtitlesMemberSubtitles | undefined, key: string) =>
+  reportedLine(subtitles?.items.find((item) => item.key === key)?.languages ?? []);
+
 function seasonOf(
   level: RequestsWorkLevel,
   number: number,
   type: WorksContentType,
   today: IsoDay,
+  subtitles: SubtitlesMemberSubtitles | undefined,
 ): SeasonView {
   const rows = level.items.map((item, index) => {
-    const { cellWord, ...cell } = cellOf(item, today);
+    const { cellWord, ...cell } = cellOf(item, today, reportedOf(subtitles, item.key));
     const row: EpisodeRow = {
       key: item.key,
       code: String(index + 1),
@@ -80,16 +93,23 @@ function seasonOf(
   };
 }
 
-/** A many-Item Work's levels, closed, the asides last; no monitor switch, since a Member doesn't monitor. */
+/**
+ * A many-Item Work's levels, closed, the asides last; no monitor switch,
+ * since a Member doesn't monitor. A Ready to watch episode's ⋯ reports its
+ * subtitles.
+ */
 export function Seasons({
   levels,
   type,
   today,
+  subtitles,
 }: {
   levels: readonly RequestsWorkLevel[];
   type: WorksContentType;
   today: IsoDay;
+  subtitles: SubtitlesRead;
 }) {
+  const reports = useEpisodeReports(subtitles, type);
   const [top] = type.levels;
   if (top === undefined || levels.length === 0) {
     return null;
@@ -109,11 +129,13 @@ export function Seasons({
           .map((level, index) => (
             <SeasonSection
               key={level.key}
-              view={seasonOf(level, index + 1, type, today)}
+              view={seasonOf(level, index + 1, type, today, subtitles.data)}
               copy={copy}
+              rowActions={reports.rowActions}
             />
           ))}
       </div>
+      {reports.form}
     </Section>
   );
 }
