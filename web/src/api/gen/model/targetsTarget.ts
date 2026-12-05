@@ -3,6 +3,8 @@ import type { TargetsFilter } from "./targetsFilter.ts";
 import type { TargetsProfileRef } from "./targetsProfileRef.ts";
 import type { TargetsScores } from "./targetsScores.ts";
 import type { TargetsSize } from "./targetsSize.ts";
+import type { TargetsSteps } from "./targetsSteps.ts";
+import type { TargetsStepsView } from "./targetsStepsView.ts";
 import type { TargetsTargetPropers } from "./targetsTargetPropers.ts";
 
 export interface TargetsTarget {
@@ -35,6 +37,16 @@ export interface TargetsTarget {
   scores: TargetsScores;
   /** Every accepted quality's size, in tier order */
   sizes: TargetsSize[];
+  /** Its After download choices for its downloaded files; null while it has none */
+  steps: TargetsSteps | null;
+  /**
+   * Rises with each change of the choices, not of Run on; null while it has none
+   * @minimum 1
+   * @nullable
+   */
+  stepsVersion: number | null;
+  /** What the choices do to the files filling it */
+  stepsView: TargetsStepsView;
   /** Quality keys, best tier first; a tier's qualities rank as equal */
   tiers: (string[] | null)[];
 }

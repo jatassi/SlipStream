@@ -25,13 +25,17 @@ import (
 )
 
 // converting is a library's files.Conversions: cells answers Cells, cost
-// answers Cost, and it records what files asks and tells.
+// Cost and adjusts Adjusts, and it records what files asks and tells, told
+// in the order it heard Leaving and Replaced.
 type converting struct {
-	cells   map[files.CellKey]files.ConversionCell
-	cost    files.MadeCost
-	asks    []files.Ask
-	costed  [][]files.MadePair
-	leaving []files.ID
+	cells    map[files.CellKey]files.ConversionCell
+	cost     files.MadeCost
+	adjusts  files.AdjustImpact
+	asks     []files.Ask
+	costed   [][]files.MadePair
+	adjusted [][]works.WorkID
+	leaving  []files.ID
+	told     []string
 }
 
 func (c *converting) Cells(context.Context, storage.Reader[storage.Library], works.Among[works.WorkID]) (map[files.CellKey]files.ConversionCell, error) {
@@ -49,6 +53,7 @@ func (c *converting) Queue(_ context.Context, _ *storage.Tx[storage.Library], as
 
 func (c *converting) Leaving(_ context.Context, _ *storage.Tx[storage.Library], d files.File, _ files.ID) error {
 	c.leaving = append(c.leaving, d.ID)
+	c.told = append(c.told, "leaving "+d.ID.String())
 	return nil
 }
 
@@ -63,6 +68,16 @@ func (c *converting) Cost(_ context.Context, _ *storage.Tx[storage.Library], mad
 
 func (*converting) Remakes(context.Context, *storage.Tx[storage.Library], targets.TargetID, int, []works.WorkID, bool) (files.RemakeImpact, error) {
 	return files.RemakeImpact{}, nil
+}
+
+func (c *converting) Replaced(_ context.Context, _ *storage.Tx[storage.Library], _ works.WorkID, from, to files.ID) error {
+	c.told = append(c.told, "replaced "+from.String()+" by "+to.String())
+	return nil
+}
+
+func (c *converting) Adjusts(_ context.Context, _ *storage.Tx[storage.Library], _ targets.TargetID, _ int, ws []works.WorkID, _ bool) (files.AdjustImpact, error) {
+	c.adjusted = append(c.adjusted, ws)
+	return c.adjusts, nil
 }
 
 // made is a library whose Profiles download UHD and make Mobile, a

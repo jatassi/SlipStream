@@ -186,6 +186,8 @@ export function filesOf({ cells }: FilesCellList): FilesFileList {
         placedBy: null,
         madeFrom: null,
         grab: null,
+        adjusted: null,
+        adjust: null,
         media: {
           container: "matroska,webm",
           durationSeconds: 0,

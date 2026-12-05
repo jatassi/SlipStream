@@ -9,6 +9,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"github.com/jatassi/slipstream/internal/conversions"
 	"github.com/jatassi/slipstream/internal/files"
 	"github.com/jatassi/slipstream/internal/grabs"
 	"github.com/jatassi/slipstream/internal/history/entry"
@@ -32,6 +33,9 @@ type ImportedFacts struct {
 	Files   []PlacedFile `json:"files"`
 	Failed  int          `json:"failed"`
 	Waiting int          `json:"waiting"`
+	// Adjusted is the original's file name when the Import landed its
+	// adjusted file, which History tells as adjusted, never upgraded.
+	Adjusted string `json:"adjusted,omitempty"`
 	// Quiet is a made file's: History lists it, and connections and the
 	// bell never hear.
 	Quiet bool `json:"quiet,omitempty"`
@@ -96,10 +100,10 @@ var (
 func Entries() []entry.Entry { return []entry.Entry{importedRow, upgradedRow, scanAddedRow} }
 
 // announce records Imported and Upgraded for the files imp placed since it
-// last came to rest, quietly for a conversion Import. A root Import never
-// sends: Pending imports' Add and in-place adoption both come through
-// one. Neither does an Import that failed, or that its Work's delete
-// ended.
+// last came to rest, quietly for a conversion Import, and an adjusted
+// file as Imported told as adjusted. A root Import never sends: Pending
+// imports' Add and in-place adoption both come through one. Neither does
+// an Import that failed, or that its Work's delete ended.
 func (im *Imports) announce(ctx context.Context, tx *storage.Tx[file], imp Import) error {
 	if sourceRules[imp.Source].announce == none || !imp.atRest() || imp.endedByDelete() {
 		return nil
@@ -110,6 +114,10 @@ func (im *Imports) announce(ctx context.Context, tx *storage.Tx[file], imp Impor
 		return err
 	}
 	replaced, err := files.ImportedIn(ctx, tx, imp.Work, imp.ID.UUID)
+	if err != nil {
+		return err
+	}
+	made, err := madeOf(ctx, tx, &imp)
 	if err != nil {
 		return err
 	}
@@ -130,6 +138,9 @@ func (im *Imports) announce(ctx context.Context, tx *storage.Tx[file], imp Impor
 		return err
 	}
 	base := ImportedFacts{Import: imp.ID, Grab: imp.Grab, Work: w, Root: words[fresh[0].Dest.Root], Quiet: sourceRules[imp.Source].announce == quiet}
+	if made.Action == conversions.ActionAdjust {
+		base.Adjusted, replaced = made.SourceName, nil
+	}
 	in, up := splitPlaced(base, fresh, replaced, numbersOf(tree), imp.Files)
 	if in != nil {
 		if err := importedRow.Record(ctx, tx, im.cfg.History, *in); err != nil {
@@ -234,6 +245,11 @@ func (im *Imports) announceScan(ctx context.Context, tx *storage.Tx[file], root 
 
 func renderImported(f ImportedFacts, _ entry.Context) entry.Message {
 	m := placedMessage(f, entry.Good)
+	if f.Adjusted != "" {
+		m.Title = "Adjusted " + f.Adjusted + " after download"
+		m.Lines = []string{factsWords(f.Files)}
+		return m
+	}
 	if f.Work.Nouns.Single {
 		p := f.Files[0]
 		m.Title = "Imported " + f.Work.Label

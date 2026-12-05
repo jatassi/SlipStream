@@ -524,12 +524,13 @@ func (q *Queries) InsertDoomed(ctx context.Context, arg InsertDoomedParams) erro
 const insertFile = `-- name: InsertFile :exec
 INSERT INTO files_file (id, work_id, cut, root_id, path, size, probe, grab_id, quality, label, extra,
     release_name, title_read, modified_at, node_file_id, node_volume_id, probed_at, source_name,
-    derived, derived_from_file_id, derived_target_id, conversion_version)
+    derived, derived_from_file_id, derived_target_id, conversion_version, steps_target_id, steps_version, steps_did)
 VALUES (?1, ?2, ?3, ?4, ?5,
     ?6, ?7, ?8, ?9, ?10, ?11,
     ?12, ?13, ?14, ?15, ?16,
     ?17, ?18,
-    ?19, ?20, ?21, ?22)
+    ?19, ?20, ?21, ?22,
+    ?23, ?24, ?25)
 `
 
 type InsertFileParams struct {
@@ -555,6 +556,9 @@ type InsertFileParams struct {
 	DerivedFromFileID FileID
 	DerivedTargetID   targets.TargetID
 	ConversionVersion *int64
+	StepsTargetID     targets.TargetID
+	StepsVersion      *int64
+	StepsDid          *string
 }
 
 func (q *Queries) InsertFile(ctx context.Context, arg InsertFileParams) error {
@@ -581,6 +585,9 @@ func (q *Queries) InsertFile(ctx context.Context, arg InsertFileParams) error {
 		arg.DerivedFromFileID,
 		arg.DerivedTargetID,
 		arg.ConversionVersion,
+		arg.StepsTargetID,
+		arg.StepsVersion,
+		arg.StepsDid,
 	)
 	return err
 }
@@ -848,7 +855,7 @@ func (q *Queries) ListEveryBriefFile(ctx context.Context) ([]ListEveryBriefFileR
 }
 
 const listEveryFile = `-- name: ListEveryFile :many
-SELECT id, work_id, cut, root_id, path, size, probe, grab_id, quality, label, extra, release_name, title_read, modified_at, node_file_id, node_volume_id, gone_at, probe_version, probed_at, probe_error, source_name, placed_by, derived_from_file_id, derived_target_id, conversion_version, derived FROM files_file ORDER BY rowid
+SELECT id, work_id, cut, root_id, path, size, probe, grab_id, quality, label, extra, release_name, title_read, modified_at, node_file_id, node_volume_id, gone_at, probe_version, probed_at, probe_error, source_name, placed_by, derived_from_file_id, derived_target_id, conversion_version, derived, steps_target_id, steps_version, steps_did FROM files_file ORDER BY rowid
 `
 
 func (q *Queries) ListEveryFile(ctx context.Context) ([]FilesFile, error) {
@@ -887,6 +894,9 @@ func (q *Queries) ListEveryFile(ctx context.Context) ([]FilesFile, error) {
 			&i.DerivedTargetID,
 			&i.ConversionVersion,
 			&i.Derived,
+			&i.StepsTargetID,
+			&i.StepsVersion,
+			&i.StepsDid,
 		); err != nil {
 			return nil, err
 		}
@@ -955,6 +965,39 @@ func (q *Queries) ListEveryFill(ctx context.Context) ([]FilesFill, error) {
 			&i.ForcedAt,
 			&i.ForcedImportID,
 		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listEveryLanding = `-- name: ListEveryLanding :many
+SELECT file_id, replaced, at FROM files_imported WHERE file_id IS NOT NULL ORDER BY file_id, at, id
+`
+
+type ListEveryLandingRow struct {
+	FileID   FileID
+	Replaced string
+	At       storage.Time
+}
+
+func (q *Queries) ListEveryLanding(ctx context.Context) ([]ListEveryLandingRow, error) {
+	rows, err := q.db.QueryContext(ctx, listEveryLanding)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListEveryLandingRow
+	for rows.Next() {
+		var i ListEveryLandingRow
+		if err := rows.Scan(&i.FileID, &i.Replaced, &i.At); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -1131,7 +1174,7 @@ func (q *Queries) ListFileReadsOfWorks(ctx context.Context, workIds []works.Work
 }
 
 const listFilesByID = `-- name: ListFilesByID :many
-SELECT id, work_id, cut, root_id, path, size, probe, grab_id, quality, label, extra, release_name, title_read, modified_at, node_file_id, node_volume_id, gone_at, probe_version, probed_at, probe_error, source_name, placed_by, derived_from_file_id, derived_target_id, conversion_version, derived FROM files_file WHERE id IN (/*SLICE:ids*/?) ORDER BY id
+SELECT id, work_id, cut, root_id, path, size, probe, grab_id, quality, label, extra, release_name, title_read, modified_at, node_file_id, node_volume_id, gone_at, probe_version, probed_at, probe_error, source_name, placed_by, derived_from_file_id, derived_target_id, conversion_version, derived, steps_target_id, steps_version, steps_did FROM files_file WHERE id IN (/*SLICE:ids*/?) ORDER BY id
 `
 
 func (q *Queries) ListFilesByID(ctx context.Context, ids []FileID) ([]FilesFile, error) {
@@ -1180,6 +1223,9 @@ func (q *Queries) ListFilesByID(ctx context.Context, ids []FileID) ([]FilesFile,
 			&i.DerivedTargetID,
 			&i.ConversionVersion,
 			&i.Derived,
+			&i.StepsTargetID,
+			&i.StepsVersion,
+			&i.StepsDid,
 		); err != nil {
 			return nil, err
 		}
@@ -1195,7 +1241,7 @@ func (q *Queries) ListFilesByID(ctx context.Context, ids []FileID) ([]FilesFile,
 }
 
 const listFilesOfWorks = `-- name: ListFilesOfWorks :many
-SELECT id, work_id, cut, root_id, path, size, probe, grab_id, quality, label, extra, release_name, title_read, modified_at, node_file_id, node_volume_id, gone_at, probe_version, probed_at, probe_error, source_name, placed_by, derived_from_file_id, derived_target_id, conversion_version, derived FROM files_file WHERE work_id IN (/*SLICE:work_ids*/?) ORDER BY id
+SELECT id, work_id, cut, root_id, path, size, probe, grab_id, quality, label, extra, release_name, title_read, modified_at, node_file_id, node_volume_id, gone_at, probe_version, probed_at, probe_error, source_name, placed_by, derived_from_file_id, derived_target_id, conversion_version, derived, steps_target_id, steps_version, steps_did FROM files_file WHERE work_id IN (/*SLICE:work_ids*/?) ORDER BY id
 `
 
 func (q *Queries) ListFilesOfWorks(ctx context.Context, workIds []works.WorkID) ([]FilesFile, error) {
@@ -1244,6 +1290,9 @@ func (q *Queries) ListFilesOfWorks(ctx context.Context, workIds []works.WorkID) 
 			&i.DerivedTargetID,
 			&i.ConversionVersion,
 			&i.Derived,
+			&i.StepsTargetID,
+			&i.StepsVersion,
+			&i.StepsDid,
 		); err != nil {
 			return nil, err
 		}
@@ -1582,8 +1631,52 @@ func (q *Queries) ListLandingsOf(ctx context.Context, importIds []storage.UUID) 
 	return items, nil
 }
 
+const listLandingsOfWorks = `-- name: ListLandingsOfWorks :many
+SELECT file_id, replaced, at FROM files_imported
+WHERE work_id IN (/*SLICE:work_ids*/?) AND file_id IS NOT NULL ORDER BY file_id, at, id
+`
+
+type ListLandingsOfWorksRow struct {
+	FileID   FileID
+	Replaced string
+	At       storage.Time
+}
+
+func (q *Queries) ListLandingsOfWorks(ctx context.Context, workIds []works.WorkID) ([]ListLandingsOfWorksRow, error) {
+	query := listLandingsOfWorks
+	var queryParams []interface{}
+	if len(workIds) > 0 {
+		for _, v := range workIds {
+			queryParams = append(queryParams, v)
+		}
+		query = strings.Replace(query, "/*SLICE:work_ids*/?", strings.Repeat(",?", len(workIds))[1:], 1)
+	} else {
+		query = strings.Replace(query, "/*SLICE:work_ids*/?", "NULL", 1)
+	}
+	rows, err := q.db.QueryContext(ctx, query, queryParams...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListLandingsOfWorksRow
+	for rows.Next() {
+		var i ListLandingsOfWorksRow
+		if err := rows.Scan(&i.FileID, &i.Replaced, &i.At); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listLeftIn = `-- name: ListLeftIn :many
-SELECT f.id, f.work_id, f.cut, f.root_id, f.path, f.size, f.probe, f.grab_id, f.quality, f.label, f.extra, f.release_name, f.title_read, f.modified_at, f.node_file_id, f.node_volume_id, f.gone_at, f.probe_version, f.probed_at, f.probe_error, f.source_name, f.placed_by, f.derived_from_file_id, f.derived_target_id, f.conversion_version, f.derived FROM files_file f
+SELECT f.id, f.work_id, f.cut, f.root_id, f.path, f.size, f.probe, f.grab_id, f.quality, f.label, f.extra, f.release_name, f.title_read, f.modified_at, f.node_file_id, f.node_volume_id, f.gone_at, f.probe_version, f.probed_at, f.probe_error, f.source_name, f.placed_by, f.derived_from_file_id, f.derived_target_id, f.conversion_version, f.derived, f.steps_target_id, f.steps_version, f.steps_did FROM files_file f
 WHERE f.work_id IN (/*SLICE:work_ids*/?) AND f.gone_at IS NULL AND NOT EXISTS (SELECT 1 FROM files_move m WHERE m.file_id = f.id)
 ORDER BY f.id
 `
@@ -1634,6 +1727,9 @@ func (q *Queries) ListLeftIn(ctx context.Context, workIds []works.WorkID) ([]Fil
 			&i.DerivedTargetID,
 			&i.ConversionVersion,
 			&i.Derived,
+			&i.StepsTargetID,
+			&i.StepsVersion,
+			&i.StepsDid,
 		); err != nil {
 			return nil, err
 		}
@@ -2465,6 +2561,20 @@ func (q *Queries) RenameFile(ctx context.Context, arg RenameFileParams) error {
 		arg.Extra,
 		arg.ID,
 	)
+	return err
+}
+
+const repointDerived = `-- name: RepointDerived :exec
+UPDATE files_file SET derived_from_file_id = ?1 WHERE derived_from_file_id = ?2
+`
+
+type RepointDerivedParams struct {
+	ToFile   FileID
+	FromFile FileID
+}
+
+func (q *Queries) RepointDerived(ctx context.Context, arg RepointDerivedParams) error {
+	_, err := q.db.ExecContext(ctx, repointDerived, arg.ToFile, arg.FromFile)
 	return err
 }
 

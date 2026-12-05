@@ -29,6 +29,8 @@ var (
 		Class: encode.ClassHDR10,
 	}
 	onProcessor = Proof{Pipeline: encode.Pipeline{Path: encode.Processor}, Speed: 1}
+	stepKey     = encode.Key{Step: encode.StepAdjust, Class: encode.ClassAny}
+	copyProof   = Proof{Pipeline: encode.Pipeline{Path: encode.CopyPath}, Speed: 1}
 )
 
 func holder(id role.NodeID) Node {
@@ -75,6 +77,10 @@ func TestQualifies(t *testing.T) {
 		},
 		{name: "proof lost", node: func(n *Node) { n.Proofs[hdrKey] = lost }, want: ProofLost, step: ProofLost},
 		{name: "processor off", node: func(n *Node) { n.Processor = false }, want: ProcessorOff, step: ProcessorOff},
+		{
+			name: "processor off doesn't gate a step key's copy", node: func(n *Node) { n.Processor = false; n.Proofs[stepKey] = copyProof },
+			job: func(j *Job) { j.Key = stepKey }, want: Fits, step: Fits,
+		},
 		{
 			name: "processor off is closer than a failed test", node: func(n *Node) { n.Proofs[hdrKey] = Proof{Failed: true} },
 			others: []Node{func() Node { n := holder(cellar); n.Processor = false; return n }()},
@@ -127,10 +133,11 @@ func TestOwed(t *testing.T) {
 	pinned := job(1, attic)
 	pinned.Pin = &attic
 	cases := []struct {
-		name string
-		node func(*Node)
-		jobs []Job
-		want []encode.Key
+		name   string
+		node   func(*Node)
+		always []encode.Key
+		jobs   []Job
+		want   []encode.Key
 	}{
 		{name: "proven owes nothing", jobs: []Job{job(1, attic)}},
 		{name: "the base key while it has no proof row", node: func(n *Node) { delete(n.Proofs, base) }, want: []encode.Key{base}},
@@ -150,6 +157,12 @@ func TestOwed(t *testing.T) {
 			jobs: []Job{func() Job { j := job(1, attic); j.Exclude = map[role.NodeID]bool{attic: true}; return j }()},
 		},
 		{name: "a failed test", node: func(n *Node) { n.Proofs[hdrKey] = Proof{Failed: true} }, jobs: []Job{job(1, attic)}},
+		{
+			name: "an untested step key a job needs",
+			jobs: []Job{func() Job { j := job(1, attic); j.Key = stepKey; return j }()}, want: []encode.Key{stepKey},
+		},
+		{name: "a key every holder proves, with no job", always: []encode.Key{stepKey}, want: []encode.Key{stepKey}},
+		{name: "a key every holder proves, failed here", node: func(n *Node) { n.Proofs[stepKey] = Proof{Failed: true} }, always: []encode.Key{stepKey}},
 		{name: "a lapsed Node", node: func(n *Node) { n.Lapsed = true; n.Proofs = nil }, jobs: []Job{job(1, attic)}},
 		{name: "a Node without the Role", node: func(n *Node) { n.Holds = false; n.Proofs = nil }, jobs: []Job{job(1, attic)}},
 	}
@@ -159,7 +172,7 @@ func TestOwed(t *testing.T) {
 			if c.node != nil {
 				c.node(&n)
 			}
-			if got := owed(n, c.jobs); !slices.Equal(got, c.want) {
+			if got := owed(n, c.always, c.jobs); !slices.Equal(got, c.want) {
 				t.Fatalf("owed = %v, want %v", got, c.want)
 			}
 		})

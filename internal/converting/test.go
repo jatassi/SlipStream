@@ -12,6 +12,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/jatassi/slipstream/internal/converting/clip"
@@ -30,10 +31,20 @@ type realProofs struct {
 	adapters drivers.Reader
 	probe    probe
 	digest   *binaryDigest
+	// last is the signature Signature last read, which AdjustSignature
+	// signs without reading the adapters again.
+	mu   sync.Mutex
+	last Signature
 }
 
 func (p *realProofs) Signature(ctx context.Context) (Signature, []Device, error) {
-	return readSignature(ctx, p.digest, p.conv.ffmpeg(), p.adapters)
+	sig, devices, err := readSignature(ctx, p.digest, p.conv.ffmpeg(), p.adapters)
+	if err == nil {
+		p.mu.Lock()
+		p.last = sig
+		p.mu.Unlock()
+	}
+	return sig, devices, err
 }
 
 // trialSource is the size a test run's clip stands for. Out never scales
@@ -57,17 +68,17 @@ func (p *realProofs) Test(ctx context.Context, k encode.Key) (Proved, error) {
 
 // test is Test, and whether a hardware row opened its encoder.
 func (p *realProofs) test(ctx context.Context, k encode.Key) (Proved, bool, error) {
+	if k.Step != "" {
+		proved, err := p.testStep(ctx, k.Step)
+		return proved, false, err
+	}
 	sig, devices, err := p.Signature(ctx)
 	if err != nil {
 		return Proved{}, false, err
 	}
-	clips := filepath.Join(p.cfg.Scratch(), clipsDir)
-	if err := os.MkdirAll(clips, 0o750); err != nil {
-		return Proved{}, false, fmt.Errorf("create the clips folder: %w", err)
-	}
-	dir, err := os.MkdirTemp(clips, k.Shape.String()+"-"+string(k.Class)+"-")
+	dir, err := p.runFolder(k.Shape.String() + "-" + string(k.Class))
 	if err != nil {
-		return Proved{}, false, fmt.Errorf("create the test run's folder: %w", err)
+		return Proved{}, false, err
 	}
 	defer func() { _ = os.RemoveAll(dir) }()
 	made, err := clip.Make(ctx, p.cfg.Tools, k.Class, clip.Trial, dir)
@@ -111,6 +122,122 @@ func (p *realProofs) test(ctx context.Context, k encode.Key) (Proved, bool, erro
 		}
 	}
 	return proved, opened, nil
+}
+
+// runFolder makes a test run's own folder under the scratch folder's
+// clips.
+func (p *realProofs) runFolder(name string) (string, error) {
+	clips := filepath.Join(p.cfg.Scratch(), clipsDir)
+	if err := os.MkdirAll(clips, 0o750); err != nil {
+		return "", fmt.Errorf("create the clips folder: %w", err)
+	}
+	dir, err := os.MkdirTemp(clips, name+"-")
+	if err != nil {
+		return "", fmt.Errorf("create the test run's folder: %w", err)
+	}
+	return dir, nil
+}
+
+// stepRuns are each step key's clip and choices: every choice on over
+// the clip with every kind of track, and Profile 7 conversion alone over
+// the Profile 7 clip.
+var stepRuns = map[encode.Step]struct {
+	clip  encode.Class
+	steps func(*encode.Steps)
+}{
+	encode.StepAdjust: {clip.Adjust, func(s *encode.Steps) {
+		s.Container, s.DropLanguages, s.DropCommentary, s.AddStereo, s.AddAC3, s.DV7To81 = encode.StepsMP4, true, true, true, true, true
+	}},
+	encode.StepAdjustDV7: {clip.DV7, func(s *encode.Steps) { s.DV7To81 = true }},
+}
+
+// trialOriginal is the original language a step key's test run keeps.
+const trialOriginal release.Language = "en"
+
+// testStep adjusts the step's clip as a job would, checks the output
+// against the plan's Expect, and records its real-time factor.
+// With no mkvmerge, adjust_dv7 fails before it runs.
+func (p *realProofs) testStep(ctx context.Context, step encode.Step) (Proved, error) {
+	sig, err := p.AdjustSignature(ctx)
+	if err != nil {
+		return Proved{}, err
+	}
+	proved := Proved{Signature: sig}
+	if step == encode.StepAdjustDV7 && p.conv.installed.get() == "" {
+		proved.Tries = []Try{{Pipeline: encode.PipelineCopy, Err: MKVMergeMissing}}
+		return proved, nil
+	}
+	dir, err := p.runFolder(string(step))
+	if err != nil {
+		return Proved{}, err
+	}
+	defer func() { _ = os.RemoveAll(dir) }()
+	run := stepRuns[step]
+	made, err := clip.Make(ctx, p.conv.tools(), run.clip, clip.Trial, dir)
+	if err != nil {
+		return Proved{}, err
+	}
+	probe := FFprobe{Path: p.cfg.Tools.FFprobe, Environ: p.cfg.Tools.Environ}
+	src, err := probe.Probe(ctx, made)
+	if err != nil {
+		return Proved{}, fmt.Errorf("probe the %s clip: %w", run.clip, err)
+	}
+	steps := encode.DefaultSteps()
+	run.steps(&steps)
+	keep := encode.Keep{Only: []release.Language{trialOriginal}}
+	plan, err := pipeline.Adjust(pipeline.AdjustIn{
+		In: made, Out: filepath.Join(dir, "adjusted"), Work: dir,
+		Adjusted: encode.Adjust(steps, src.Source(), keep, trialOriginal), Steps: steps, Probe: src,
+	})
+	if err != nil {
+		return Proved{}, fmt.Errorf("plan the %s test run: %w", step, err)
+	}
+	plan.Expect.Tolerance = p.cfg.Timings.LengthTolerance.Of(plan.Expect.Length)
+	start := time.Now()
+	fault := p.adjust(ctx, probe, plan)
+	proved.Tries = []Try{{Pipeline: encode.PipelineCopy, Err: fault}}
+	if fault == "" {
+		proved.Passed, proved.Pipeline = true, encode.PipelineCopy
+		proved.Speed = src.Length.Seconds() / time.Since(start).Seconds()
+	}
+	return proved, nil
+}
+
+// adjust runs plan inside Timings.Trial and is why its output isn't what
+// the plan expects, empty when it is.
+func (p *realProofs) adjust(ctx context.Context, probe FFprobe, plan pipeline.Plan) string {
+	ctx, cancel := context.WithTimeout(ctx, p.cfg.Timings.Trial)
+	defer cancel()
+	run, err := p.conv.Start(ctx, plan)
+	if err != nil {
+		return fmt.Sprintf("%s didn't start.", plan.Steps[0].Tool)
+	}
+	for range run.Progress() {
+	}
+	e := run.Wait()
+	switch {
+	case errors.Is(ctx.Err(), context.DeadlineExceeded):
+		return fmt.Sprintf("It took longer than the test run's limit of %s.", setting.Words(p.cfg.Timings.Trial))
+	case e.Code != 0:
+		return fmt.Sprintf("%s exited with code %d. %s", plan.Steps[e.Step].Tool, e.Code, lastLine(e.Tail))
+	}
+	out, err := probe.Probe(ctx, plan.Out)
+	if err != nil {
+		return "ffprobe can't read its output."
+	}
+	var in, made int64
+	if plan.Expect.Packets {
+		if in, err = probe.Packets(ctx, plan.In); err != nil {
+			return "ffprobe can't count the source's packets."
+		}
+		if made, err = probe.Packets(ctx, plan.Out); err != nil {
+			return "ffprobe can't count its output's packets."
+		}
+	}
+	if code := pipeline.Check(*plan.Expect, out, in, made); code != "" {
+		return fmt.Sprintf("Its output fails the %s check.", code)
+	}
+	return ""
 }
 
 // devicesOf is each adapter a pipeline can open, as its row's Init names
@@ -158,13 +285,13 @@ type tried struct {
 }
 
 func (p *realProofs) try(ctx context.Context, job pipeline.Job) tried {
-	args, err := pipeline.Build(job)
+	plan, err := pipeline.Make(job)
 	if err != nil {
 		return tried{err: "SlipStream can't build this pipeline's arguments."}
 	}
 	ctx, cancel := context.WithTimeout(ctx, p.cfg.Timings.Trial)
 	defer cancel()
-	run, err := p.conv.Start(ctx, args)
+	run, err := p.conv.Start(ctx, plan)
 	if err != nil {
 		return tried{err: "ffmpeg didn't start."}
 	}
@@ -242,15 +369,15 @@ func lastLine(tail string) string {
 // whether progress then stayed still for pauseHeld and, after u, the run
 // exited 0.
 func (p *realProofs) pauses(ctx context.Context, job pipeline.Job) bool {
-	args, err := pipeline.Build(job)
+	plan, err := pipeline.Make(job)
 	if err != nil {
 		return false
 	}
-	at := slices.Index(args, "-i")
-	args = slices.Insert(args, at, "-re")
+	args := plan.Steps[0].Args
+	plan.Steps[0].Args = slices.Insert(args, slices.Index(args, "-i"), "-re")
 	ctx, cancel := context.WithTimeout(ctx, p.cfg.Timings.Trial)
 	defer cancel()
-	run, err := p.conv.Start(ctx, args)
+	run, err := p.conv.Start(ctx, plan)
 	if err != nil {
 		return false
 	}

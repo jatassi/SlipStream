@@ -9,7 +9,6 @@ import (
 	"github.com/jatassi/slipstream/internal/conversions/internal/db"
 	"github.com/jatassi/slipstream/internal/conversions/internal/plan"
 	"github.com/jatassi/slipstream/internal/encode"
-	"github.com/jatassi/slipstream/internal/role"
 	"github.com/jatassi/slipstream/internal/storage"
 	"github.com/jatassi/slipstream/internal/targets"
 	"github.com/jatassi/slipstream/internal/works"
@@ -35,7 +34,8 @@ func foldCauses(s *snap, cs []plan.Cause) map[string]*opened {
 		row := s.rows[ID{UUID: pc.Job}]
 		key := CauseKey{Why: pc.Why}
 		if j := s.Jobs[s.at[row.ID]]; !j.Source.IsZero() {
-			key.Class, key.Shape = j.Key.Class, j.Key.Shape.String()
+			shape, class := j.Key.Stored()
+			key.Class, key.Shape = encode.Class(class), shape
 		}
 		if pc.Why == plan.RunsElsewhere {
 			key.Target = row.Target
@@ -115,38 +115,54 @@ func (c *Conversions) recordCause(ctx context.Context, tx *storage.Tx[storage.Li
 		noun = works.Noun{One: strings.ToLower(d.Work.One), Many: strings.ToLower(d.Work.Many)}
 	}
 	return NoNodeCanConvert.Record(ctx, tx, c.cfg.History, NoNodeFacts{
-		Type: kinds[len(kinds)-1], Noun: noun, Works: len(ws), Words: causeWords(o.Cause, len(ws), s.names, s.goals),
+		Type: kinds[len(kinds)-1], Noun: noun, Works: len(ws), Words: causeWords(o.Cause, len(ws), s),
 	})
 }
 
 // causeWords is a cause's sentence for n Works: why no Node can convert
 // them and what to do.
-func causeWords(c Cause, n int, names map[role.NodeID]string, goals map[targets.TargetID]targets.Target) string {
+func causeWords(c Cause, n int, s *snap) string {
 	node := ""
 	if c.Node != nil {
-		node = names[*c.Node]
+		node = s.names[*c.Node]
 	}
-	them := "them"
+	them, their := "them", "their"
 	if n == 1 {
-		them = "it"
+		them, their = "it", "its"
+	}
+	step := encode.Step("")
+	if c.Key.Class == encode.ClassAny {
+		step = encode.Step(c.Key.Shape)
 	}
 	switch c.Key.Why {
 	case plan.NoHolder:
+		if step != "" {
+			return "No Node can adjust files. Give a Node the Converting Role on the Nodes page."
+		}
 		return "No Node has the Converting Role. Give the Role to a Node on the Nodes page."
 	case plan.NoneOnline:
 		return fmt.Sprintf("No Node with the Converting Role is online. SlipStream converts %s when one is back.", them)
 	case plan.RunsElsewhere:
-		t := goals[value(c.Key.Target)].Name
+		t := s.goals[value(c.Key.Target)].Name
 		return fmt.Sprintf("%s's Conversions run only on %s, which is offline. SlipStream converts %s when %s is back. To use another Node, change Run on in %s's Conversion settings.", t, node, them, node, t)
 	case plan.ProcessorOff:
 		return fmt.Sprintf("Only the processor can convert %s, and Use the processor when no GPU can is off on %s. Turn it on in %s's Converting section.", them, node, node)
 	case plan.TestFailed:
+		if step == encode.StepAdjustDV7 && s.noMKVMerge[*c.Node] {
+			return fmt.Sprintf("%s has no MKVToolNix. Install MKVToolNix on %s to convert Dolby Vision Profile 7.", node, node)
+		}
 		return fmt.Sprintf("%s's test run failed. Rerun the test runs on %s.", node, node)
 	case plan.ProofLost:
 		return fmt.Sprintf("A Conversion failed on %s, so %s needs a new test run. Rerun the test runs on %s.", node, node, node)
 	case plan.Lapsed:
 		return fmt.Sprintf("%s is offline. SlipStream converts %s when %s is back.", node, them, node)
 	case plan.Fits, plan.NoRole, plan.PinnedElsewhere, plan.FailedHere, plan.Untested, plan.Retesting:
+	}
+	switch step {
+	case encode.StepAdjust:
+		return "No Node can adjust files."
+	case encode.StepAdjustDV7:
+		return fmt.Sprintf("No Node can convert %s Dolby Vision Profile 7.", their)
 	}
 	return fmt.Sprintf("No Node with the Converting Role can convert %s.", them)
 }
@@ -167,11 +183,7 @@ func (c *Conversions) Causes(ctx context.Context, ts []targets.TargetID) (map[ta
 		for _, row := range rows {
 			cause := causeOf(row)
 			for _, t := range ts {
-				g, ok := goals[t]
-				switch {
-				case !ok || g.Conversion == nil:
-				case cause.Key.Target != nil && *cause.Key.Target != t:
-				case cause.Key.Target != nil, cause.Key.Shape == "", cause.Key.Shape == g.Conversion.Settings.Shape().String():
+				if g, ok := goals[t]; ok && cause.names(g) {
 					out[t] = append(out[t], cause)
 				}
 			}
@@ -179,6 +191,20 @@ func (c *Conversions) Causes(ctx context.Context, ts []targets.TargetID) (map[ta
 		return nil
 	})
 	return out, err
+}
+
+// names is whether c is one of t's: it names t, or t converts or adjusts
+// and c has no key or t's.
+func (c Cause) names(t targets.Target) bool {
+	switch {
+	case c.Key.Target != nil:
+		return *c.Key.Target == t.ID
+	case c.Key.Shape == "":
+		return t.Conversion != nil || t.Steps != nil
+	case c.Key.Class == encode.ClassAny:
+		return t.Steps != nil
+	}
+	return t.Conversion != nil && c.Key.Shape == t.Conversion.Settings.Shape().String()
 }
 
 func causeOf(row db.ConversionsCause) Cause {

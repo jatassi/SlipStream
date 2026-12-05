@@ -9,6 +9,8 @@ import (
 	"time"
 
 	"github.com/jatassi/slipstream/internal/api"
+	"github.com/jatassi/slipstream/internal/conversions"
+	"github.com/jatassi/slipstream/internal/conversionsapi"
 	"github.com/jatassi/slipstream/internal/files"
 	"github.com/jatassi/slipstream/internal/identity"
 	"github.com/jatassi/slipstream/internal/media"
@@ -19,23 +21,31 @@ import (
 
 // ListedFile is a library file as the Work page's Files section lists it.
 type ListedFile struct {
-	ID         string                             `json:"id" format:"uuid"`
-	Path       string                             `json:"path" doc:"Relative to its root, / separated"`
-	Folder     string                             `json:"folder" doc:"The folder it sits in, relative to its root, / separated"`
-	Size       int64                              `json:"size" minimum:"0"`
-	Quality    string                             `json:"quality" enum:"sdtv,dvd,webrip-480p,hdtv-720p,webrip-720p,webdl-720p,bluray-720p,hdtv-1080p,webrip-1080p,webdl-1080p,bluray-1080p,remux-1080p,hdtv-2160p,webrip-2160p,webdl-2160p,bluray-2160p,remux-2160p,cam"`
-	Codec      api.Nullable[api.Enum[videoCodec]] `json:"codec" doc:"Its video codec in the words a Target filters on; null for a codec they have no word for"`
-	Cut        string                             `json:"cut" doc:"The key of its own cut"`
-	Label      string                             `json:"label" doc:"The Target name its file name carries, before any suffix"`
-	Kept       bool                               `json:"kept" doc:"A Kept file, which no Target uses"`
-	Fills      []fill                             `json:"fills" nullable:"false" doc:"The Items and Targets it is the file for; empty for a Kept or gone file"`
-	ModifiedAt *time.Time                         `json:"modifiedAt" doc:"Its modification time as a library scan or its import last read it; null until one did"`
-	GoneAt     *time.Time                         `json:"goneAt" doc:"When a library scan found it missing from its root; null while it is there"`
-	ProbeError *string                            `json:"probeError" doc:"The first line ffprobe printed when the last library scan couldn't read the file, in which case media is from the read before; null when the last read worked"`
-	Media      api.Nullable[mediaInfo]            `json:"media" doc:"What ffprobe read of it; null for a file read before SlipStream kept its tracks"`
-	PlacedBy   api.Nullable[string]               `json:"placedBy" enum:"link,clone,copy,transfer,move,in_place,converted" doc:"How its import put it into the library; null for a file no import recorded"`
-	MadeFrom   api.Nullable[madeFrom]             `json:"madeFrom" doc:"The file a Conversion made it from; null for a file no Conversion made"`
-	Grab       api.Nullable[fileGrab]             `json:"grab" doc:"The Grab whose download it came from; null for a file no Grab brought"`
+	ID         string                                  `json:"id" format:"uuid"`
+	Path       string                                  `json:"path" doc:"Relative to its root, / separated"`
+	Folder     string                                  `json:"folder" doc:"The folder it sits in, relative to its root, / separated"`
+	Size       int64                                   `json:"size" minimum:"0"`
+	Quality    string                                  `json:"quality" enum:"sdtv,dvd,webrip-480p,hdtv-720p,webrip-720p,webdl-720p,bluray-720p,hdtv-1080p,webrip-1080p,webdl-1080p,bluray-1080p,remux-1080p,hdtv-2160p,webrip-2160p,webdl-2160p,bluray-2160p,remux-2160p,cam"`
+	Codec      api.Nullable[api.Enum[videoCodec]]      `json:"codec" doc:"Its video codec in the words a Target filters on; null for a codec they have no word for"`
+	Cut        string                                  `json:"cut" doc:"The key of its own cut"`
+	Label      string                                  `json:"label" doc:"The Target name its file name carries, before any suffix"`
+	Kept       bool                                    `json:"kept" doc:"A Kept file, which no Target uses"`
+	Fills      []fill                                  `json:"fills" nullable:"false" doc:"The Items and Targets it is the file for; empty for a Kept or gone file"`
+	ModifiedAt *time.Time                              `json:"modifiedAt" doc:"Its modification time as a library scan or its import last read it; null until one did"`
+	GoneAt     *time.Time                              `json:"goneAt" doc:"When a library scan found it missing from its root; null while it is there"`
+	ProbeError *string                                 `json:"probeError" doc:"The first line ffprobe printed when the last library scan couldn't read the file, in which case media is from the read before; null when the last read worked"`
+	Media      api.Nullable[mediaInfo]                 `json:"media" doc:"What ffprobe read of it; null for a file read before SlipStream kept its tracks"`
+	PlacedBy   api.Nullable[string]                    `json:"placedBy" enum:"link,clone,copy,transfer,move,in_place,converted" doc:"How its import put it into the library; null for a file no import recorded"`
+	MadeFrom   api.Nullable[madeFrom]                  `json:"madeFrom" doc:"The file a Conversion made it from; null for a file no Conversion made"`
+	Grab       api.Nullable[fileGrab]                  `json:"grab" doc:"The Grab whose download it came from; null for a file no Grab brought"`
+	Adjusted   api.Nullable[adjusted]                  `json:"adjusted" doc:"What adjusting it by its Target's After download choices changed; null for a file SlipStream didn't adjust"`
+	Adjust     api.Nullable[conversionsapi.FileAdjust] `json:"adjust" doc:"The Conversion adjusting it, waiting, running, failed or canceled, or that its Target's After download choices would change it; null otherwise"`
+}
+
+type adjusted struct {
+	Did     conversionsapi.Did `json:"did"`
+	Version int                `json:"version" minimum:"1" doc:"The version of the choices that adjusted it"`
+	Older   bool               `json:"older" doc:"The Target's choices changed since"`
 }
 
 type madeFrom struct {
@@ -115,7 +125,7 @@ func wordsOf[S ~string](vs []S) []string {
 	return out
 }
 
-func listedOf(f files.Listed, all []files.Listed) ListedFile {
+func listedOf(f files.Listed, all []files.Listed, adjusts map[files.ID]conversions.FileState) ListedFile {
 	fills := make([]fill, len(f.Fills))
 	for i, k := range f.Fills {
 		fills[i] = fill{ItemID: k.Item.String(), Edition: string(k.Edition), TargetID: k.Target.String()}
@@ -144,6 +154,13 @@ func listedOf(f files.Listed, all []files.Listed) ListedFile {
 	}
 	if f.Media.Version > 0 {
 		out.Media = api.Some(mediaOf(f.Media))
+	}
+	a, adjusting := adjusts[f.ID]
+	if s := f.Steps; s != nil {
+		out.Adjusted = api.Some(adjusted{Did: conversionsapi.DidOf(s.Did), Version: s.Version, Older: adjusting && a.State == conversions.FileOlder})
+	}
+	if adjusting {
+		out.Adjust = api.Some(conversionsapi.FileAdjustOf(a))
 	}
 	return out
 }
@@ -212,9 +229,13 @@ func (h handlers) listWorkFiles(ctx context.Context, by identity.Admin, in *cell
 	if err != nil {
 		return nil, err
 	}
+	adjusts, err := converts(h.lib).FileStates(ctx, works.WorkID{UUID: u})
+	if err != nil {
+		return nil, err
+	}
 	out := fileList{Folder: l.Folder, Files: make([]ListedFile, len(l.Files))}
 	for i, f := range l.Files {
-		out.Files[i] = listedOf(f, l.Files)
+		out.Files[i] = listedOf(f, l.Files, adjusts)
 	}
 	return &fileListOutput{Body: out}, nil
 }

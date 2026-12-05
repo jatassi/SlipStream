@@ -5,11 +5,13 @@ import { Empty } from "../ui/empty";
 import { DownloadEntry, waitingFiles } from "./download-entry";
 import { FileRow } from "./file-row";
 
-/** "From a Conversion of Heat.1995.2160p.UHD.BluRay.mkv", where it was made from. */
+const madeFrom = { make: "From a Conversion of", adjust: "Adjusted from" } as const;
+
+/** "From a Conversion of Heat.1995.2160p.UHD.BluRay.mkv", or "Adjusted from …", where it was made from. */
 export const madeWords = (entry: ImportsImportEntry) =>
   entry.conversion === null
     ? "From a Conversion"
-    : `From a Conversion of ${entry.conversion.sourceFile}`;
+    : `${madeFrom[entry.conversion.action]} ${entry.conversion.sourceFile}`;
 
 function workIdOf(entry: ImportsImportEntry): string {
   if (entry.workId === null) {
@@ -38,7 +40,7 @@ export function ConversionEntry({
             madeWords(entry)
           ) : (
             <>
-              From a Conversion of <Data>{entry.conversion.sourceFile}</Data>
+              {madeFrom[entry.conversion.action]} <Data>{entry.conversion.sourceFile}</Data>
             </>
           )}
         </span>

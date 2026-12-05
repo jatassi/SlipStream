@@ -77,7 +77,7 @@ func (q *Queries) DeleteNudges(ctx context.Context, ids []NudgeID) error {
 }
 
 const getNodeSettings = `-- name: GetNodeSettings :one
-SELECT node_id, at_once, hours_on, hours_start, hours_end, processor FROM conversions_node WHERE node_id = ?
+SELECT node_id, at_once, hours_on, hours_start, hours_end, processor, adjust_rate FROM conversions_node WHERE node_id = ?
 `
 
 func (q *Queries) GetNodeSettings(ctx context.Context, nodeID role.NodeID) (ConversionsNode, error) {
@@ -90,6 +90,51 @@ func (q *Queries) GetNodeSettings(ctx context.Context, nodeID role.NodeID) (Conv
 		&i.HoursStart,
 		&i.HoursEnd,
 		&i.Processor,
+		&i.AdjustRate,
+	)
+	return i, err
+}
+
+const getOpenAdjustOf = `-- name: GetOpenAdjustOf :one
+SELECT id, work_id, type, items, edition, source_file_id, target_id, version, lane, position, backfill_id, stage, node_id, root_id, pin_node_id, "exclude", attempt, budget_from, not_before, paused_by, failure_code, failure_class, failure_detail, cancel_why, snapshot, queued_at, started_at, finished_at, output_file_id, "action", steps, grab_id FROM conversions_conversion WHERE source_file_id = ? AND action = 'adjust' AND finished_at IS NULL
+`
+
+func (q *Queries) GetOpenAdjustOf(ctx context.Context, sourceFileID files.ID) (ConversionsConversion, error) {
+	row := q.db.QueryRowContext(ctx, getOpenAdjustOf, sourceFileID)
+	var i ConversionsConversion
+	err := row.Scan(
+		&i.ID,
+		&i.WorkID,
+		&i.Type,
+		&i.Items,
+		&i.Edition,
+		&i.SourceFileID,
+		&i.TargetID,
+		&i.Version,
+		&i.Lane,
+		&i.Position,
+		&i.BackfillID,
+		&i.Stage,
+		&i.NodeID,
+		&i.RootID,
+		&i.PinNodeID,
+		&i.Exclude,
+		&i.Attempt,
+		&i.BudgetFrom,
+		&i.NotBefore,
+		&i.PausedBy,
+		&i.FailureCode,
+		&i.FailureClass,
+		&i.FailureDetail,
+		&i.CancelWhy,
+		&i.Snapshot,
+		&i.QueuedAt,
+		&i.StartedAt,
+		&i.FinishedAt,
+		&i.OutputFileID,
+		&i.Action,
+		&i.Steps,
+		&i.GrabID,
 	)
 	return i, err
 }
@@ -119,8 +164,8 @@ func (q *Queries) InsertBackfill(ctx context.Context, arg InsertBackfillParams) 
 
 const insertConversion = `-- name: InsertConversion :exec
 INSERT INTO conversions_conversion (id, work_id, type, items, edition, source_file_id, target_id, version, lane, position,
-    backfill_id, stage, not_before, snapshot, queued_at)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'queued', ?, ?, ?)
+    backfill_id, stage, not_before, snapshot, queued_at, action, grab_id)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'queued', ?, ?, ?, ?, ?)
 `
 
 type InsertConversionParams struct {
@@ -138,6 +183,8 @@ type InsertConversionParams struct {
 	NotBefore    storage.Time
 	Snapshot     string
 	QueuedAt     storage.Time
+	Action       string
+	GrabID       storage.UUID
 }
 
 func (q *Queries) InsertConversion(ctx context.Context, arg InsertConversionParams) error {
@@ -156,12 +203,14 @@ func (q *Queries) InsertConversion(ctx context.Context, arg InsertConversionPara
 		arg.NotBefore,
 		arg.Snapshot,
 		arg.QueuedAt,
+		arg.Action,
+		arg.GrabID,
 	)
 	return err
 }
 
 const insertNudge = `-- name: InsertNudge :exec
-INSERT INTO conversions_nudge (work_id, why, since, backfill_id, created_at) VALUES (?, ?, ?, ?, ?)
+INSERT INTO conversions_nudge (work_id, why, since, backfill_id, created_at, file_id) VALUES (?, ?, ?, ?, ?, ?)
 `
 
 type InsertNudgeParams struct {
@@ -170,6 +219,7 @@ type InsertNudgeParams struct {
 	Since      storage.Time
 	BackfillID BackfillID
 	CreatedAt  storage.Time
+	FileID     files.ID
 }
 
 func (q *Queries) InsertNudge(ctx context.Context, arg InsertNudgeParams) error {
@@ -179,6 +229,7 @@ func (q *Queries) InsertNudge(ctx context.Context, arg InsertNudgeParams) error 
 		arg.Since,
 		arg.BackfillID,
 		arg.CreatedAt,
+		arg.FileID,
 	)
 	return err
 }
@@ -187,7 +238,7 @@ const listCellsOf = `-- name: ListCellsOf :many
 SELECT c.id, c.items, c.edition, c.target_id, c.stage, c.node_id, c.not_before, c.failure_code, c.failure_detail,
     CAST(coalesce((SELECT a.node_name FROM conversions_attempt AS a WHERE a.conversion_id = c.id ORDER BY a.n DESC LIMIT 1), '') AS TEXT) AS node_name
 FROM conversions_conversion AS c
-WHERE c.work_id IN (/*SLICE:work_ids*/?) AND c.finished_at IS NULL AND c.target_id IS NOT NULL
+WHERE c.work_id IN (/*SLICE:work_ids*/?) AND c.finished_at IS NULL AND c.target_id IS NOT NULL AND c.action = 'make'
 ORDER BY c.id
 `
 
@@ -289,7 +340,7 @@ const listEveryCell = `-- name: ListEveryCell :many
 SELECT c.id, c.items, c.edition, c.target_id, c.stage, c.node_id, c.not_before, c.failure_code, c.failure_detail,
     CAST(coalesce((SELECT a.node_name FROM conversions_attempt AS a WHERE a.conversion_id = c.id ORDER BY a.n DESC LIMIT 1), '') AS TEXT) AS node_name
 FROM conversions_conversion AS c
-WHERE c.finished_at IS NULL AND c.target_id IS NOT NULL
+WHERE c.finished_at IS NULL AND c.target_id IS NOT NULL AND c.action = 'make'
 ORDER BY c.id
 `
 
@@ -341,7 +392,7 @@ func (q *Queries) ListEveryCell(ctx context.Context) ([]ListEveryCellRow, error)
 }
 
 const listHolding = `-- name: ListHolding :many
-SELECT id, root_id, target_id, attempt FROM conversions_conversion
+SELECT id, root_id, target_id, attempt, action FROM conversions_conversion
 WHERE root_id IS NOT NULL AND target_id IS NOT NULL AND attempt >= 1
     AND stage IN ('ready', 'running', 'paused', 'returning', 'checking', 'landing')
 ORDER BY id
@@ -352,6 +403,7 @@ type ListHoldingRow struct {
 	RootID   roots.ID
 	TargetID targets.TargetID
 	Attempt  int64
+	Action   string
 }
 
 func (q *Queries) ListHolding(ctx context.Context) ([]ListHoldingRow, error) {
@@ -368,6 +420,7 @@ func (q *Queries) ListHolding(ctx context.Context) ([]ListHoldingRow, error) {
 			&i.RootID,
 			&i.TargetID,
 			&i.Attempt,
+			&i.Action,
 		); err != nil {
 			return nil, err
 		}
@@ -442,7 +495,7 @@ func (q *Queries) ListOpenOfSource(ctx context.Context, sourceFileID files.ID) (
 }
 
 const listOpenOfWorks = `-- name: ListOpenOfWorks :many
-SELECT id, work_id, type, items, edition, source_file_id, target_id, version, lane, position, backfill_id, stage, node_id, root_id, pin_node_id, "exclude", attempt, budget_from, not_before, paused_by, failure_code, failure_class, failure_detail, cancel_why, snapshot, queued_at, started_at, finished_at, output_file_id FROM conversions_conversion WHERE work_id IN (/*SLICE:work_ids*/?) AND finished_at IS NULL ORDER BY id
+SELECT id, work_id, type, items, edition, source_file_id, target_id, version, lane, position, backfill_id, stage, node_id, root_id, pin_node_id, "exclude", attempt, budget_from, not_before, paused_by, failure_code, failure_class, failure_detail, cancel_why, snapshot, queued_at, started_at, finished_at, output_file_id, "action", steps, grab_id FROM conversions_conversion WHERE work_id IN (/*SLICE:work_ids*/?) AND finished_at IS NULL ORDER BY id
 `
 
 func (q *Queries) ListOpenOfWorks(ctx context.Context, workIds []works.WorkID) ([]ConversionsConversion, error) {
@@ -494,6 +547,9 @@ func (q *Queries) ListOpenOfWorks(ctx context.Context, workIds []works.WorkID) (
 			&i.StartedAt,
 			&i.FinishedAt,
 			&i.OutputFileID,
+			&i.Action,
+			&i.Steps,
+			&i.GrabID,
 		); err != nil {
 			return nil, err
 		}
@@ -620,6 +676,35 @@ func (q *Queries) NextInLane(ctx context.Context, arg NextInLaneParams) (string,
 	return column_1, err
 }
 
+const setAdjustRate = `-- name: SetAdjustRate :exec
+INSERT INTO conversions_node (node_id, adjust_rate) VALUES (?, ?)
+ON CONFLICT (node_id) DO UPDATE SET adjust_rate = excluded.adjust_rate
+`
+
+type SetAdjustRateParams struct {
+	NodeID     role.NodeID
+	AdjustRate *float64
+}
+
+func (q *Queries) SetAdjustRate(ctx context.Context, arg SetAdjustRateParams) error {
+	_, err := q.db.ExecContext(ctx, setAdjustRate, arg.NodeID, arg.AdjustRate)
+	return err
+}
+
+const setSteps = `-- name: SetSteps :exec
+UPDATE conversions_conversion SET steps = ? WHERE id = ?
+`
+
+type SetStepsParams struct {
+	Steps *string
+	ID    ConversionID
+}
+
+func (q *Queries) SetSteps(ctx context.Context, arg SetStepsParams) error {
+	_, err := q.db.ExecContext(ctx, setSteps, arg.Steps, arg.ID)
+	return err
+}
+
 const tailOfLane = `-- name: TailOfLane :one
 SELECT CAST(coalesce(max(position), '') AS TEXT) FROM conversions_conversion WHERE lane = ? AND finished_at IS NULL
 `
@@ -632,7 +717,7 @@ func (q *Queries) TailOfLane(ctx context.Context, lane string) (string, error) {
 }
 
 const takeNudges = `-- name: TakeNudges :many
-SELECT id, work_id, why, since, backfill_id, created_at FROM conversions_nudge ORDER BY id LIMIT ?
+SELECT id, work_id, why, since, backfill_id, created_at, file_id FROM conversions_nudge ORDER BY id LIMIT ?
 `
 
 func (q *Queries) TakeNudges(ctx context.Context, limit int64) ([]ConversionsNudge, error) {
@@ -651,6 +736,7 @@ func (q *Queries) TakeNudges(ctx context.Context, limit int64) ([]ConversionsNud
 			&i.Since,
 			&i.BackfillID,
 			&i.CreatedAt,
+			&i.FileID,
 		); err != nil {
 			return nil, err
 		}

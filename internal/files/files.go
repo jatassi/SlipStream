@@ -7,7 +7,9 @@ import (
 	"cmp"
 	"context"
 	"embed"
+	"encoding/json"
 	"errors"
+	"fmt"
 	"log/slog"
 	"math/rand/v2"
 	"slices"
@@ -74,8 +76,8 @@ type File struct {
 	Label string
 	// Extra is N in " (extra N)", set exactly when the file fills nothing.
 	Extra int64
-	// ReleaseName is its Grab's Release title, or its own file name when
-	// no Grab brought it, and Title is that name's reading.
+	// ReleaseName is the title of the Release that brought it, or its own
+	// file name when none did, and Title is that name's reading.
 	ReleaseName string
 	Title       release.Read
 	// SourceName is its name, extension included, in its download or
@@ -84,6 +86,8 @@ type File struct {
 	// Derived is a made file's provenance, nil for a downloaded or scanned
 	// file.
 	Derived *Derived
+	// Steps is an adjusted file's provenance, nil for any other file.
+	Steps *Stepped
 }
 
 // Gone reports whether a scan found f's bytes absent from its root.
@@ -103,7 +107,7 @@ func (f File) Facts() release.Facts {
 	return facts
 }
 
-func fileOf(row db.FilesFile) File {
+func fileOf(row db.FilesFile) (File, error) {
 	f := File{
 		ID: row.ID, WorkID: row.WorkID, Cut: row.Cut, RootID: row.RootID, Path: row.Path, Size: row.Size, Media: row.Probe,
 		ProbedAt: row.ProbedAt, Seen: seenOf(row.ModifiedAt, row.NodeFileID, row.NodeVolumeID), GoneAt: row.GoneAt,
@@ -118,7 +122,13 @@ func fileOf(row db.FilesFile) File {
 	if row.Derived {
 		f.Derived = derivedOf(row.DerivedFromFileID, row.DerivedTargetID, row.ConversionVersion)
 	}
-	return f
+	if row.StepsVersion != nil {
+		f.Steps = &Stepped{Target: row.StepsTargetID, Version: int(*row.StepsVersion)}
+		if err := json.Unmarshal([]byte(*row.StepsDid), &f.Steps.Did); err != nil {
+			return File{}, fmt.Errorf("read what adjusting file %s changed: %w", row.ID, err)
+		}
+	}
+	return f, nil
 }
 
 func derivedOf(from ID, target targets.TargetID, version *int64) *Derived {
@@ -236,6 +246,13 @@ func insertFile(ctx context.Context, q *db.Queries, f File) error {
 	}
 	if d := f.Derived; d != nil {
 		row.Derived, row.DerivedFromFileID, row.DerivedTargetID, row.ConversionVersion = true, d.From, d.Target, new(int64(d.Version))
+	}
+	if st := f.Steps; st != nil {
+		did, err := json.Marshal(st.Did)
+		if err != nil {
+			return fmt.Errorf("file %s: encode what adjusting it changed: %w", f.ID, err)
+		}
+		row.StepsTargetID, row.StepsVersion, row.StepsDid = st.Target, new(int64(st.Version)), new(string(did))
 	}
 	err := q.InsertFile(ctx, row)
 	if err != nil {

@@ -22,6 +22,7 @@ import (
 	"github.com/jatassi/slipstream/internal/indexers"
 	"github.com/jatassi/slipstream/internal/link"
 	"github.com/jatassi/slipstream/internal/live"
+	"github.com/jatassi/slipstream/internal/moves"
 	"github.com/jatassi/slipstream/internal/node/surface"
 	"github.com/jatassi/slipstream/internal/nodes"
 	"github.com/jatassi/slipstream/internal/nodes/nodestest"
@@ -128,7 +129,7 @@ func TestActivityCountsTheGrabsNeitherImportedNorFailed(t *testing.T) {
 	}
 	watch := openHealth(t, lib, roster)
 	s := ownertest.Serve(t, lib, func(r *api.Router) {
-		shellapi.Routes(r, shell{grabs.New(grabs.Config{Library: lib}), roster, downloadclients.New(downloadclients.Config{Library: lib}), watch, imports.New(imports.Config{Library: lib, Transfers: transfers.New(transfers.ControllerConfig{Library: lib})}), reconciling.New(reconciling.Config{Library: lib}), conversions.New(conversions.Config{Library: lib}), requestsOn(t, lib)})
+		shellapi.Routes(r, shell{grabs.New(grabs.Config{Library: lib}), roster, downloadclients.New(downloadclients.Config{Library: lib}), watch, imports.New(imports.Config{Library: lib, Transfers: transfers.New(transfers.ControllerConfig{Library: lib})}), reconciling.New(reconciling.Config{Library: lib}), conversions.New(conversions.Config{Library: lib, Moves: moves.FilesHooks{}}), requestsOn(t, lib)})
 	})
 
 	s.Expect(t, http.MethodGet, "/api/v1/counts", "", http.StatusOK, `{"activity":0,"downloads":{"done":0,"wanted":0,"allPaused":false},"alerts":{"nodes":null,"health":null,"tasks":null,"conversions":null},"pendingImports":0,"reconciling":null,"pendingRequests":0,"delayedRequests":0}`)
@@ -301,7 +302,7 @@ func TestTheAlertsCarryHealthsWorstLevels(t *testing.T) {
 		t.Fatal(err)
 	}
 	s := ownertest.Serve(t, lib, func(r *api.Router) {
-		shellapi.Routes(r, shell{grabs.New(grabs.Config{Library: lib}), roster, downloadclients.New(downloadclients.Config{Library: lib}), watch, imports.New(imports.Config{Library: lib, Transfers: transfers.New(transfers.ControllerConfig{Library: lib})}), reconciling.New(reconciling.Config{Library: lib}), conversions.New(conversions.Config{Library: lib}), requestsOn(t, lib)})
+		shellapi.Routes(r, shell{grabs.New(grabs.Config{Library: lib}), roster, downloadclients.New(downloadclients.Config{Library: lib}), watch, imports.New(imports.Config{Library: lib, Transfers: transfers.New(transfers.ControllerConfig{Library: lib})}), reconciling.New(reconciling.Config{Library: lib}), conversions.New(conversions.Config{Library: lib, Moves: moves.FilesHooks{}}), requestsOn(t, lib)})
 	})
 	s.Expect(t, http.MethodGet, "/api/v1/counts", "", http.StatusOK, `{"activity":0,"downloads":{"done":0,"wanted":0,"allPaused":false},"alerts":{"nodes":null,"health":"warn","tasks":"warn","conversions":null},"pendingImports":0,"reconciling":null,"pendingRequests":0,"delayedRequests":0}`)
 }
@@ -343,7 +344,7 @@ func TestPendingImportsCountsTheImportsWithAFileWaitingForTheAdmin(t *testing.T)
 		t.Fatal(err)
 	}
 	s := ownertest.Serve(t, lib, func(r *api.Router) {
-		shellapi.Routes(r, shell{grabs.New(grabs.Config{Library: lib}), roster, downloadclients.New(downloadclients.Config{Library: lib}), openHealth(t, lib, roster), imports.New(imports.Config{Library: lib, Transfers: transfers.New(transfers.ControllerConfig{Library: lib})}), reconciling.New(reconciling.Config{Library: lib}), conversions.New(conversions.Config{Library: lib}), requestsOn(t, lib)})
+		shellapi.Routes(r, shell{grabs.New(grabs.Config{Library: lib}), roster, downloadclients.New(downloadclients.Config{Library: lib}), openHealth(t, lib, roster), imports.New(imports.Config{Library: lib, Transfers: transfers.New(transfers.ControllerConfig{Library: lib})}), reconciling.New(reconciling.Config{Library: lib}), conversions.New(conversions.Config{Library: lib, Moves: moves.FilesHooks{}}), requestsOn(t, lib)})
 	})
 	s.Expect(t, http.MethodGet, "/api/v1/counts", "", http.StatusOK, `{"activity":0,"downloads":{"done":0,"wanted":0,"allPaused":false},"alerts":{"nodes":null,"health":null,"tasks":null,"conversions":null},"pendingImports":2,"reconciling":null,"pendingRequests":0,"delayedRequests":0}`)
 }

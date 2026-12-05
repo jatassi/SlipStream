@@ -10,6 +10,7 @@ import { renderApp } from "../test/render-app";
 const waiting = (id: string, title: string, movable = true): ConversionsConversionRow => ({
   kind: "conversion",
   id,
+  action: "make",
   stage: "queued",
   lane: "new",
   movable,

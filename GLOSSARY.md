@@ -137,7 +137,7 @@ _In UI_: "Conversion". A Media Server's live conversion is "Transcode".
 _Avoid_: Transcode, transcode job, pipeline job, encode, task. Transcode names only a Media Server's live transcoding, never a Conversion
 
 **Conversion settings**:
-What a Target's file should come out as when SlipStream makes or adjusts it: video, dynamic range, audio tracks and container. They belong to the Target, and every Profile that derives the Target uses them.
+What a Target's file should come out as when SlipStream makes it: video, dynamic range, audio tracks and container. They belong to the Target, and every Profile that derives the Target uses them.
 _In UI_: "Conversion settings".
 _Avoid_: Recipe, encode settings, preset, transcode profile
 
@@ -155,6 +155,21 @@ _Avoid_: Derived from, transcoded from, generated from
 A library file a Conversion made, which has no release name and keeps the id of the downloaded file it was made from. It counts for every Target it meets.
 _In UI_: none. Say "Made from {source file name}" on the Work page, and "From a Conversion of {source file name}" for its Pending import.
 _Avoid_: Transcoded file, encode, rendition
+
+**Download steps**:
+A Target's choices for the files it downloads: the container, the audio to drop, the stereo and 5.1 Dolby Digital tracks to add, and Dolby Vision Profile 7 to Profile 8.1. They belong to the Target and have a version of their own, apart from its Conversion settings.
+_In UI_: The Target editor's section "After download". Never "steps" in copy.
+_Avoid_: Remux, post-processing, steps (alone)
+
+**Adjustment**:
+A Conversion that applies a Target's Download steps to a downloaded file and copies its video. The Adjusted file it makes replaces the original in the library.
+_In UI_: Only the verbs, such as "Adjusting the 2160p HDR file", "Adjust", "Adjust again…" and "adjusted". Never "adjustment" as a noun.
+_Avoid_: Remux, post-process, fix-up
+
+**Adjusted file**:
+A library file an Adjustment made, which keeps its original's release facts and so ranks as the download it came from.
+_In UI_: none. Say "Adjusted after download: {what changed}." on the Work page.
+_Avoid_: Remuxed file, processed file, converted file
 
 **Trial run**:
 A short ffmpeg run on a two-second synthetic clip the Node makes, which proves the Node can convert one source class with one settings shape. A Node runs its trial runs again whenever its ffmpeg signature changes.

@@ -29,19 +29,24 @@ func scratchSource(src files.Located) string {
 // outputJob is the output Transfer's job for one attempt.
 func outputJob(id ID, attempt int) string { return "out/" + id.String() + "/" + strconv.Itoa(attempt) }
 
-// outputName is an attempt's output file name: c-<id>-<attempt>.<ext>.
-func outputName(id ID, attempt int, c encode.Container) string {
-	return "c-" + id.String() + "-" + strconv.Itoa(attempt) + "." + string(c)
+// outputName is an attempt's output file name: c-<id>-<attempt>.<ext>,
+// or c-<id>-<attempt> with no ext.
+func outputName(id ID, attempt int, ext string) string {
+	name := "c-" + id.String() + "-" + strconv.Itoa(attempt)
+	if ext == "" {
+		return name
+	}
+	return name + "." + ext
 }
 
 // scratchOutput is an attempt's output name under the scratch folder.
-func scratchOutput(id ID, attempt int, c encode.Container) string {
-	return "out/" + outputName(id, attempt, c)
+func scratchOutput(id ID, attempt int, ext string) string {
+	return "out/" + outputName(id, attempt, ext)
 }
 
 // holdingRel is an attempt's output in its root's holding folder.
-func holdingRel(id ID, attempt int, c encode.Container) storing.Rel {
-	rel, err := storing.ParseRel(storing.HoldingDir + "/" + outputName(id, attempt, c))
+func holdingRel(id ID, attempt int, ext string) storing.Rel {
+	rel, err := storing.ParseRel(storing.HoldingDir + "/" + outputName(id, attempt, ext))
 	if err != nil {
 		panic(fmt.Sprintf("conversions: holding name: %v", err))
 	}

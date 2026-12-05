@@ -3,6 +3,8 @@ package targetsapi_test
 import (
 	"context"
 	"encoding/json"
+	"github.com/jatassi/slipstream/internal/converting"
+	cv1 "github.com/jatassi/slipstream/internal/pb/slipstream/converting/v1"
 	"log/slog"
 	"net/http"
 	"regexp"
@@ -21,6 +23,8 @@ import (
 	"github.com/jatassi/slipstream/internal/identity"
 	"github.com/jatassi/slipstream/internal/imports"
 	"github.com/jatassi/slipstream/internal/indexers"
+	"github.com/jatassi/slipstream/internal/mediaservers"
+	"github.com/jatassi/slipstream/internal/moves"
 	"github.com/jatassi/slipstream/internal/naming"
 	"github.com/jatassi/slipstream/internal/nodes"
 	"github.com/jatassi/slipstream/internal/nodes/nodestest"
@@ -57,6 +61,13 @@ func (g goals) Nodes() (*nodes.Service, bool) { return g.n, true }
 
 func (goals) RequestedWorks() map[works.WorkID]bool { return nil }
 
+func (goals) MediaServers() (mediaservers.Service, bool) { return nil, false }
+
+// noSteps is a whole Target body's fields for no After download choices
+// on a library with no Media Server.
+const noSteps = `"steps":null,"stepsVersion":null,"stepsView":{"advice":{"works":0,"surroundOnlyLossless":0,"transcodedPlays":null,"suggest":null},` +
+	`"staysMkv":0,"olderFiles":0,"notAdjusted":0,"adjustedFiles":0,"noNode":false,"mkvmergeMissing":[],"dolbyVision7Proved":false},`
+
 type served struct {
 	*ownertest.Owner
 	lib     *storage.DB[storage.Library]
@@ -77,7 +88,7 @@ func (discard[T]) Publish(context.Context, T) {}
 
 func serve(t *testing.T) *served {
 	t.Helper()
-	lib := storagetest.Library(t, secret.Schema(), identity.Schema(), nodes.Schema(), works.Schema(), targets.Schema(), roots.Schema(), downloadclients.Schema(), grabs.Schema(), indexers.Schema(), files.Schema(), naming.Schema(), conversions.Schema())
+	lib := storagetest.Library(t, secret.Schema(), identity.Schema(), nodes.Schema(), role.LibrarySchema(), works.Schema(), targets.Schema(), roots.Schema(), downloadclients.Schema(), grabs.Schema(), indexers.Schema(), files.Schema(), naming.Schema(), conversions.Schema())
 	fx := contenttypetest.New()
 	w, err := works.Open(t.Context(), works.Config{
 		Library: lib, Catalogs: map[works.TypeID]works.Catalog{contenttypetest.ID: fx}, Source: fx.Source(), Artwork: fx,
@@ -105,11 +116,21 @@ func serve(t *testing.T) *served {
 	if err != nil {
 		t.Fatal(err)
 	}
-	roster, err := nodes.Open(t.Context(), nodes.Config{Library: lib, Name: "home", Owners: nodestest.Unowned(), Log: slog.New(slog.DiscardHandler)})
+	runs := converting.Def.Serve(
+		func(context.Context, storage.Reader[storage.Library], role.NodeID) (*cv1.Intent, error) {
+			return &cv1.Intent{}, nil
+		},
+		func(context.Context, *storage.Tx[storage.Library], role.NodeID, *cv1.Result) error { return nil },
+	)
+	roster, err := nodes.Open(t.Context(), nodes.Config{Library: lib, Name: "home", Owners: nodestest.Unowned(), Served: []role.Served{runs}, Log: slog.New(slog.DiscardHandler)})
 	if err != nil {
 		t.Fatal(err)
 	}
-	g := goals{svc, shelf, conversions.New(conversions.Config{Library: lib}), roster}
+	converts := conversions.New(conversions.Config{
+		Library: lib, Files: shelf, Moves: moves.FilesHooks{}, Board: roster.Board,
+		Control: func() *role.Control[*cv1.Intent, *cv1.Facts, *cv1.Result] { return runs },
+	})
+	g := goals{svc, shelf, converts, roster}
 	s := &served{Owner: ownertest.Serve(t, lib, func(r *api.Router) { targetsapi.Routes(r, g) }), lib: lib, changed: changed, works: w, fx: fx, files: shelf, subtitled: &subtitled}
 	_, body := s.Call(t, http.MethodGet, "/api/v1/targets", "")
 	s.starter = ownertest.FirstID(body)
@@ -186,16 +207,16 @@ func TestTargetsAreCreatedReadDuplicatedAndDeletedWithTheirRules(t *testing.T) {
 	_, body := s.Call(t, http.MethodPost, "/api/v1/targets", hdBody)
 	ids["hd"] = ownertest.FirstID(body)
 	get(t, s, "/api/v1/targets/"+ids["hd"],
-		`{"id":"@hd","name":"HD",`+hdRules+`,"holdSeconds":0,"profiles":[],"contains":[],"conversion":null,"defaultKbps":3495,"createdAt":"T"}`, ids)
+		`{"id":"@hd","name":"HD",`+hdRules+`,"holdSeconds":0,"profiles":[],"contains":[],"conversion":null,"defaultKbps":3495,`+noSteps+`"createdAt":"T"}`, ids)
 	_, body = s.Call(t, http.MethodPost, "/api/v1/targets", webBody)
 	ids["web"] = ownertest.FirstID(body)
 	get(t, s, "/api/v1/targets/"+ids["web"],
-		`{"id":"@web","name":"Web",`+webRules+`,"holdSeconds":0,"profiles":[],"contains":[],"conversion":null,"defaultKbps":2936,"createdAt":"T"}`, ids)
+		`{"id":"@web","name":"Web",`+webRules+`,"holdSeconds":0,"profiles":[],"contains":[],"conversion":null,"defaultKbps":2936,`+noSteps+`"createdAt":"T"}`, ids)
 
 	_, body = s.Call(t, http.MethodPost, "/api/v1/targets/"+ids["hd"]+"/duplicate", "")
 	ids["copy"] = ownertest.FirstID(body)
 	get(t, s, "/api/v1/targets/"+ids["copy"],
-		`{"id":"@copy","name":"HD copy",`+hdRules+`,"holdSeconds":0,"profiles":[],"contains":["@hd","@web"],"conversion":null,"defaultKbps":3495,"createdAt":"T"}`, ids)
+		`{"id":"@copy","name":"HD copy",`+hdRules+`,"holdSeconds":0,"profiles":[],"contains":["@hd","@web"],"conversion":null,"defaultKbps":3495,`+noSteps+`"createdAt":"T"}`, ids)
 	_, body = s.Call(t, http.MethodPost, "/api/v1/targets/"+ids["hd"]+"/duplicate", "")
 	ids["again"] = ownertest.FirstID(body)
 
@@ -204,11 +225,11 @@ func TestTargetsAreCreatedReadDuplicatedAndDeletedWithTheirRules(t *testing.T) {
 	_, body = s.Call(t, http.MethodPost, "/api/v1/profiles", profileBody("Small", ids["web"]))
 	ids["small"] = ownertest.FirstID(body)
 	get(t, s, "/api/v1/targets", `{"targets":[`+
-		`{"id":"@starter","name":"1080p",`+starterRules+`,"holdSeconds":0,"profiles":[{"id":"@fixture","name":"Fixture"}],"contains":[],"conversion":null,"defaultKbps":2185,"createdAt":"T"},`+
-		`{"id":"@hd","name":"HD",`+hdRules+`,"holdSeconds":0,"profiles":[{"id":"@standard","name":"Standard"}],"contains":["@copy","@again","@web"],"conversion":null,"defaultKbps":3495,"createdAt":"T"},`+
-		`{"id":"@copy","name":"HD copy",`+hdRules+`,"holdSeconds":0,"profiles":[],"contains":["@hd","@again","@web"],"conversion":null,"defaultKbps":3495,"createdAt":"T"},`+
-		`{"id":"@again","name":"HD copy 2",`+hdRules+`,"holdSeconds":0,"profiles":[],"contains":["@hd","@copy","@web"],"conversion":null,"defaultKbps":3495,"createdAt":"T"},`+
-		`{"id":"@web","name":"Web",`+webRules+`,"holdSeconds":0,"profiles":[{"id":"@small","name":"Small"},{"id":"@standard","name":"Standard"}],"contains":[],"conversion":null,"defaultKbps":2936,"createdAt":"T"}]}`, ids)
+		`{"id":"@starter","name":"1080p",`+starterRules+`,"holdSeconds":0,"profiles":[{"id":"@fixture","name":"Fixture"}],"contains":[],"conversion":null,"defaultKbps":2185,`+noSteps+`"createdAt":"T"},`+
+		`{"id":"@hd","name":"HD",`+hdRules+`,"holdSeconds":0,"profiles":[{"id":"@standard","name":"Standard"}],"contains":["@copy","@again","@web"],"conversion":null,"defaultKbps":3495,`+noSteps+`"createdAt":"T"},`+
+		`{"id":"@copy","name":"HD copy",`+hdRules+`,"holdSeconds":0,"profiles":[],"contains":["@hd","@again","@web"],"conversion":null,"defaultKbps":3495,`+noSteps+`"createdAt":"T"},`+
+		`{"id":"@again","name":"HD copy 2",`+hdRules+`,"holdSeconds":0,"profiles":[],"contains":["@hd","@copy","@web"],"conversion":null,"defaultKbps":3495,`+noSteps+`"createdAt":"T"},`+
+		`{"id":"@web","name":"Web",`+webRules+`,"holdSeconds":0,"profiles":[{"id":"@small","name":"Small"},{"id":"@standard","name":"Standard"}],"contains":[],"conversion":null,"defaultKbps":2936,`+noSteps+`"createdAt":"T"}]}`, ids)
 
 	s.Expect(t, http.MethodDelete, "/api/v1/targets/"+ids["hd"], "", http.StatusConflict,
 		`{"status":409,"code":"target_in_use","title":"Profiles use the Target","detail":"Standard uses this Target. Remove it from that Profile first."}`)
@@ -442,7 +463,7 @@ func TestATargetScoresCustomFormatsAndSetsHowItTakesPropers(t *testing.T) {
 		`"scores":{"formats":[{"formatId":"`+hdr.ID.String()+`","score":25},{"formatId":"`+targets.NewFormatID().String()+`","score":0}],"minimum":-10,"upgradeUntil":100,"increment":5},"propers":"dont_prefer"}`)
 	ids := map[string]string{"scored": ownertest.FirstID(body)}
 	get(t, s, "/api/v1/targets/"+ids["scored"], `{"id":"@scored","name":"Scored","tiers":[["webdl-1080p"]],"cutoff":"webdl-1080p","filters":[],`+
-		`"sizes":[{"quality":"webdl-1080p","min":12.5,"max":null}],`+scored+`,"holdSeconds":0,"profiles":[],"contains":[],"conversion":null,"defaultKbps":2185,"createdAt":"T"}`, ids)
+		`"sizes":[{"quality":"webdl-1080p","min":12.5,"max":null}],`+scored+`,"holdSeconds":0,"profiles":[],"contains":[],"conversion":null,"defaultKbps":2185,`+noSteps+`"createdAt":"T"}`, ids)
 
 	ghost := targets.NewFormatID().String()
 	for _, c := range []struct{ scores, want string }{

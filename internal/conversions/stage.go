@@ -51,7 +51,7 @@ var transitions = []transition{
 	{From: []Stage{StageRunning}, On: Paused, Fence: FenceAttempt, To: to(StagePaused), Do: []effect{pausedBy}},
 	{From: []Stage{StagePaused}, On: Resumed, Fence: FenceAttempt, To: to(StageRunning), Do: []effect{resumed}},
 	{From: []Stage{StageRunning, StagePaused}, On: Preempted, Fence: FenceNode, To: to(StageQueued), Do: []effect{leave(AttemptPutBack)}},
-	{From: []Stage{StageRunning}, On: Exited, Fence: FenceAttempt, To: exitedTo, Do: []effect{moveSpeed, returnOutput}},
+	{From: []Stage{StageRunning}, On: Exited, Fence: FenceAttempt, To: exitedTo, Do: []effect{learn, returnOutput}},
 	{From: []Stage{StageReturning}, On: Returned, Fence: FenceAttempt, To: to(StageChecking)},
 	{From: []Stage{StageReturning}, On: ReturnFailed, Fence: FenceAttempt, To: faultTo, Do: []effect{faulted}},
 	{From: []Stage{StageChecking}, On: Checked, Fence: FenceBasis, To: checkedTo, Do: []effect{faulted, handoff}},
@@ -64,6 +64,9 @@ var transitions = []transition{
 	{From: openStages, On: Unneeded, Fence: FenceNone, To: unneededTo, Do: []effect{leave(AttemptPutBack), canceled}},
 	{From: openStages, On: Canceled, Fence: FenceNone, To: canceledTo, Do: []effect{leave(AttemptPutBack), canceled, declineIf(CanceledByAdmin)}},
 	{From: []Stage{StageFailed}, On: Retry, Fence: FenceNone, To: to(StageQueued), Do: []effect{retried}},
+	{From: []Stage{StageLanding}, On: Rerooted, Fence: FenceNone, To: to(StageQueued), Do: []effect{requeue}},
+	{From: placedStages, On: Repointed, Fence: FenceNone, To: repointedTo, Do: []effect{requeue, repoint}},
+	{From: []Stage{StageQueued, StageChecking, StageLanding}, On: Repointed, Fence: FenceNone, To: repointedTo, Do: []effect{repoint}},
 }
 
 // rule is the transition ev takes from stage, if any.

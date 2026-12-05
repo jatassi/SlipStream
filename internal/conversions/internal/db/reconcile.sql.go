@@ -120,7 +120,7 @@ func (q *Queries) ListCauses(ctx context.Context) ([]ConversionsCause, error) {
 }
 
 const listChecking = `-- name: ListChecking :many
-SELECT id, work_id, type, items, edition, source_file_id, target_id, version, lane, position, backfill_id, stage, node_id, root_id, pin_node_id, "exclude", attempt, budget_from, not_before, paused_by, failure_code, failure_class, failure_detail, cancel_why, snapshot, queued_at, started_at, finished_at, output_file_id FROM conversions_conversion WHERE stage = 'checking' ORDER BY id
+SELECT id, work_id, type, items, edition, source_file_id, target_id, version, lane, position, backfill_id, stage, node_id, root_id, pin_node_id, "exclude", attempt, budget_from, not_before, paused_by, failure_code, failure_class, failure_detail, cancel_why, snapshot, queued_at, started_at, finished_at, output_file_id, "action", steps, grab_id FROM conversions_conversion WHERE stage = 'checking' ORDER BY id
 `
 
 func (q *Queries) ListChecking(ctx context.Context) ([]ConversionsConversion, error) {
@@ -162,6 +162,9 @@ func (q *Queries) ListChecking(ctx context.Context) ([]ConversionsConversion, er
 			&i.StartedAt,
 			&i.FinishedAt,
 			&i.OutputFileID,
+			&i.Action,
+			&i.Steps,
+			&i.GrabID,
 		); err != nil {
 			return nil, err
 		}
@@ -239,7 +242,7 @@ func (q *Queries) ListKnownNodes(ctx context.Context) ([]role.NodeID, error) {
 }
 
 const listNodeSettings = `-- name: ListNodeSettings :many
-SELECT node_id, at_once, hours_on, hours_start, hours_end, processor FROM conversions_node ORDER BY node_id
+SELECT node_id, at_once, hours_on, hours_start, hours_end, processor, adjust_rate FROM conversions_node ORDER BY node_id
 `
 
 func (q *Queries) ListNodeSettings(ctx context.Context) ([]ConversionsNode, error) {
@@ -258,6 +261,7 @@ func (q *Queries) ListNodeSettings(ctx context.Context) ([]ConversionsNode, erro
 			&i.HoursStart,
 			&i.HoursEnd,
 			&i.Processor,
+			&i.AdjustRate,
 		); err != nil {
 			return nil, err
 		}
@@ -273,7 +277,7 @@ func (q *Queries) ListNodeSettings(ctx context.Context) ([]ConversionsNode, erro
 }
 
 const listOnNode = `-- name: ListOnNode :many
-SELECT id, work_id, type, items, edition, source_file_id, target_id, version, lane, position, backfill_id, stage, node_id, root_id, pin_node_id, "exclude", attempt, budget_from, not_before, paused_by, failure_code, failure_class, failure_detail, cancel_why, snapshot, queued_at, started_at, finished_at, output_file_id FROM conversions_conversion
+SELECT id, work_id, type, items, edition, source_file_id, target_id, version, lane, position, backfill_id, stage, node_id, root_id, pin_node_id, "exclude", attempt, budget_from, not_before, paused_by, failure_code, failure_class, failure_detail, cancel_why, snapshot, queued_at, started_at, finished_at, output_file_id, "action", steps, grab_id FROM conversions_conversion
 WHERE node_id = ? AND stage IN ('copying', 'ready', 'running', 'paused', 'returning')
 ORDER BY CASE lane WHEN 'moved_up' THEN 0 WHEN 'new' THEN 1 WHEN 'upgrade' THEN 2 ELSE 3 END, position
 `
@@ -317,6 +321,9 @@ func (q *Queries) ListOnNode(ctx context.Context, nodeID role.NodeID) ([]Convers
 			&i.StartedAt,
 			&i.FinishedAt,
 			&i.OutputFileID,
+			&i.Action,
+			&i.Steps,
+			&i.GrabID,
 		); err != nil {
 			return nil, err
 		}
@@ -402,7 +409,7 @@ func (q *Queries) ListProofs(ctx context.Context) ([]ConversionsProof, error) {
 }
 
 const listUnfinished = `-- name: ListUnfinished :many
-SELECT id, work_id, type, items, edition, source_file_id, target_id, version, lane, position, backfill_id, stage, node_id, root_id, pin_node_id, "exclude", attempt, budget_from, not_before, paused_by, failure_code, failure_class, failure_detail, cancel_why, snapshot, queued_at, started_at, finished_at, output_file_id FROM conversions_conversion
+SELECT id, work_id, type, items, edition, source_file_id, target_id, version, lane, position, backfill_id, stage, node_id, root_id, pin_node_id, "exclude", attempt, budget_from, not_before, paused_by, failure_code, failure_class, failure_detail, cancel_why, snapshot, queued_at, started_at, finished_at, output_file_id, "action", steps, grab_id FROM conversions_conversion
 WHERE finished_at IS NULL AND stage <> 'failed'
 ORDER BY CASE lane WHEN 'moved_up' THEN 0 WHEN 'new' THEN 1 WHEN 'upgrade' THEN 2 ELSE 3 END, position
 `
@@ -446,6 +453,9 @@ func (q *Queries) ListUnfinished(ctx context.Context) ([]ConversionsConversion, 
 			&i.StartedAt,
 			&i.FinishedAt,
 			&i.OutputFileID,
+			&i.Action,
+			&i.Steps,
+			&i.GrabID,
 		); err != nil {
 			return nil, err
 		}

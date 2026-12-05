@@ -29,7 +29,7 @@ const copyWordsList = "web/lint/copy-words.json"
 var quotesThirdParty = map[string][]string{
 	"conformance/subsource/subsource.go": {"The provided API key is invalid or inactive"},
 	"internal/certificates/acme.go":      {"could not determine solvers"},
-	"internal/converting/classify.go": {
+	"internal/converting/pipeline/check.go": {
 		"There is not enough space on the disk", "Invalid data found when processing input",
 		"Cannot load libcuda", "Cannot load nvcuda.dll", "Could not dynamically load CUDA", "Could not open encoder",
 	},

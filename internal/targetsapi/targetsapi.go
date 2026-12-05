@@ -9,6 +9,7 @@ import (
 	"github.com/jatassi/slipstream/internal/api"
 	"github.com/jatassi/slipstream/internal/conversions"
 	"github.com/jatassi/slipstream/internal/files"
+	"github.com/jatassi/slipstream/internal/mediaservers"
 	"github.com/jatassi/slipstream/internal/nodes"
 	"github.com/jatassi/slipstream/internal/targets"
 	"github.com/jatassi/slipstream/internal/works"
@@ -27,6 +28,9 @@ type Goals interface {
 	// Nodes is the roster, for the Nodes that convert, false unless the
 	// Node is a Controller.
 	Nodes() (*nodes.Service, bool)
+	// MediaServers is the Media Servers, for the plays that transcoded a
+	// Target's audio, false on a Node with none.
+	MediaServers() (mediaservers.Service, bool)
 	// RequestedWorks is every Work an approved Request names, for the
 	// backfill's Requested by Members filter.
 	RequestedWorks() map[works.WorkID]bool

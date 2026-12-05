@@ -23,6 +23,7 @@ const nothing = {
     rows: [],
   },
   remake: { older: 0, rows: [] },
+  adjust: { works: [], seconds: 0, bytes: 0, nodes: [], lost: 0 },
 };
 
 const added: FormatsPastedFormat = { name: "DV", outcome: "add", savedAs: "DV" };

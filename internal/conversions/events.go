@@ -12,10 +12,15 @@ import (
 // failed. failed has no Fault transition, so a doubled report records
 // nothing more.
 func (m *move) failed(ctx context.Context, class Class) error {
-	words := failedWords(m.row.Snapshot, m.code, class, m.failedOn, m.retry.Why)
+	a, err := m.aim(ctx)
+	if err != nil {
+		return err
+	}
+	words := failedWords(a.words(m.row.Snapshot), m.code, class, m.failedOn, m.retry.Why)
 	m.row.Failure = &Failure{Code: m.code, Class: class, Words: words}
 	m.row.Pin, m.row.Exclude = nil, nil
 	return ConversionFailed.Record(ctx, m.tx, m.c.cfg.History, FailedFacts{
+		Action: m.row.Action,
 		Work:   entry.Work{ID: m.row.Work, Label: m.row.Snapshot.Work, Type: m.row.Type},
 		Target: m.row.Snapshot.Target, Nodes: m.failedOn, Code: m.code, Class: class, Words: words,
 	})
@@ -23,14 +28,16 @@ func (m *move) failed(ctx context.Context, class Class) error {
 
 // failedWords is a failed Conversion's sentence: what failed and where,
 // why, and for a source fault what to change.
-func failedWords(s Snapshot, code Code, class Class, on []string, why RetryWhy) string {
-	of := fmt.Sprintf("The %s Conversion of %s", s.Target, s.Work)
+func failedWords(w aimWords, code Code, class Class, on []string, why RetryWhy) string {
 	if class == SourceClass {
-		return of + " can't run. " + sourceWords[code](s.Target)
+		return w.Source(code)
 	}
-	out := fmt.Sprintf("%s failed on %s. %s", of, joined(on), runWords[code])
+	out := fmt.Sprintf("%s failed on %s. %s", w.Failed, joined(on), w.Run[code])
 	if why == NoOtherNode {
-		out += " No other Node can convert it."
+		out += " No other Node can " + w.Verb + " it."
+	}
+	if w.Kept != "" {
+		out += " " + w.Kept
 	}
 	return out
 }

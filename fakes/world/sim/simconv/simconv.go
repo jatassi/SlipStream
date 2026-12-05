@@ -11,12 +11,12 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
-	"slices"
 	"strconv"
 	"strings"
 	"sync"
 
 	"github.com/jatassi/slipstream/internal/converting"
+	"github.com/jatassi/slipstream/internal/converting/pipeline"
 	"github.com/jatassi/slipstream/internal/encode"
 	"github.com/jatassi/slipstream/internal/media"
 	"github.com/jatassi/slipstream/internal/release"
@@ -83,16 +83,18 @@ func (m *Made) Converting(converting.RealConfig) (converting.Converter, converti
 	return Succeeds{Made: m}, ProcessorOnly{}
 }
 
-// Succeeds writes a placeholder of its own bytes at the output, ffmpeg's
-// last argument, registers its record under the name the output is
-// renamed to and under those bytes, so a copy reads as it, and exits 0 at
-// once. The record is the input's with the streams the arguments map,
-// and the codec, frame size, tone map and video bitrate they encode.
+// Succeeds writes a placeholder of its own bytes at the plan's output,
+// registers its record under the name the output is renamed to and under
+// those bytes, so a copy reads as it, and exits 0 at once. An adjustment's
+// record is the input's with the container, audio, subtitle count and
+// Dolby Vision its Expect names. A made file's is the input's with the
+// streams the first step's arguments map, and the codec, frame size, tone
+// map and video bitrate they encode.
 type Succeeds struct{ Made *Made }
 
-func (s Succeeds) Start(ctx context.Context, args []string) (converting.Run, error) {
-	out := args[len(args)-1]
-	src, err := s.Made.Probe(ctx, args[slices.Index(args, "-i")+1])
+func (s Succeeds) Start(ctx context.Context, p pipeline.Plan) (converting.Run, error) {
+	out := p.Out
+	src, err := s.Made.Probe(ctx, p.In)
 	if err != nil {
 		return nil, fmt.Errorf("probe the input: %w", err)
 	}
@@ -102,7 +104,10 @@ func (s Succeeds) Start(ctx context.Context, args []string) (converting.Run, err
 	if err := os.WriteFile(out, []byte(body), 0o600); err != nil {
 		return nil, fmt.Errorf("write the output: %w", err)
 	}
-	r := made(src, args)
+	r := made(src, p.Steps[0].Args)
+	if p.Expect != nil {
+		r = adjusted(src, *p.Expect)
+	}
 	s.Made.mu.Lock()
 	s.Made.of[name], s.Made.bytes[body[:headLen]] = r, r
 	s.Made.mu.Unlock()
@@ -133,6 +138,44 @@ func made(src media.Record, args []string) media.Record {
 	}
 	return out
 }
+
+// formats are ffprobe's format_name for each container an adjustment
+// writes.
+var formats = map[encode.Container]string{encode.MKV: "matroska,webm", encode.MP4: "mov,mp4,m4a,3gp,3g2,mj2"}
+
+func adjusted(src media.Record, e pipeline.Expect) media.Record {
+	out := src
+	out.Container, out.Subtitles, out.Audio = formats[e.Container], src.Subtitles[:e.Subtitles], nil
+	for _, t := range e.Audio {
+		out.Audio = append(out.Audio, media.Audio{Codec: t.Codec, Channels: t.Channels, Language: t.Language, Title: t.Title, Default: t.Default})
+	}
+	if e.DolbyVision != nil {
+		out.DolbyVision = e.DolbyVision
+	}
+	return out
+}
+
+// Deep is a world's converting.Prober: Media's record of a file read as
+// ffprobe's deep read, at the file's size, with one video packet.
+type Deep struct{ Media media.Prober }
+
+func (d Deep) Probe(ctx context.Context, path string) (pipeline.Probe, error) {
+	r, err := d.Media.Probe(ctx, path)
+	if err != nil {
+		return pipeline.Probe{}, err
+	}
+	info, err := os.Stat(path)
+	if err != nil {
+		return pipeline.Probe{}, fmt.Errorf("read the file's size: %w", err)
+	}
+	src := encode.SourceOf(r, info.Size())
+	return pipeline.Probe{
+		Container: r.Container, Length: r.Duration, Size: info.Size(), Audio: src.Audio, Subtitles: src.Subtitles,
+		Video: pipeline.VideoProbe{Codec: r.Codec, FrameRate: r.FrameRate, AvgFrameRate: r.FrameRate, DolbyVision: r.DolbyVision},
+	}, nil
+}
+
+func (Deep) Packets(context.Context, string) (int64, error) { return 1, nil }
 
 // filtered applies a -vf chain's scale and tone map to out.
 func filtered(out *media.Record, chain string) {
@@ -170,17 +213,29 @@ func (exited) Wait() converting.Exit                  { return converting.Exit{}
 func (exited) Tail() string                           { return "" }
 
 // ProcessorOnly passes every test run on the processor, at real time, and
-// finds no graphics card.
+// every step key's as a stream copy, and finds no graphics card.
 type ProcessorOnly struct{}
 
-// Signature is the one every simulated Node has.
-var Signature = converting.Signature(strings.Repeat("5", 64))
+// Signature is the one every simulated Node has, and AdjustSignature its
+// step keys' one.
+var (
+	Signature       = converting.Signature(strings.Repeat("5", 64))
+	AdjustSignature = converting.Signature(strings.Repeat("a", 64))
+)
+
+// Stepped is a step key's passed test run.
+func Stepped() converting.Proved {
+	return converting.Proved{Passed: true, Pipeline: encode.PipelineCopy, Signature: AdjustSignature}
+}
 
 func (ProcessorOnly) Signature(context.Context) (converting.Signature, []converting.Device, error) {
 	return Signature, nil, nil
 }
 
-func (ProcessorOnly) Test(context.Context, encode.Key) (converting.Proved, error) {
+func (ProcessorOnly) Test(_ context.Context, k encode.Key) (converting.Proved, error) {
+	if k.Step != "" {
+		return Stepped(), nil
+	}
 	return converting.Proved{
 		Passed: true, Pipeline: encode.Pipeline{Path: encode.Processor}, Speed: 1, Pauses: true, Signature: Signature,
 	}, nil
@@ -189,3 +244,7 @@ func (ProcessorOnly) Test(context.Context, encode.Key) (converting.Proved, error
 func (ProcessorOnly) Runs() (role.Fit, role.ProbeReason) { return role.Weak, role.NoGPU }
 
 func (ProcessorOnly) Warm(context.Context, func()) error { return nil }
+
+func (ProcessorOnly) AdjustSignature(context.Context) (converting.Signature, error) {
+	return AdjustSignature, nil
+}

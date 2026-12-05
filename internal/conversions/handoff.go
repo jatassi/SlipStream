@@ -44,7 +44,14 @@ type Handoff struct {
 	Media      media.Record
 	Title      release.Read
 	SourceName string
-	Derived    files.Derived
+	// Derived is a made file's provenance, nil for an adjustment.
+	Derived *files.Derived
+	// Replaces is the file an adjustment replaces, zero for a made file.
+	Replaces    files.ID
+	ReleaseName string
+	Quality     release.Quality
+	Grab        storage.UUID
+	Steps       *files.Stepped
 }
 
 type Sent struct {
@@ -62,18 +69,14 @@ func handoff(ctx context.Context, m *move) error {
 	if err != nil {
 		return err
 	}
-	t, err := m.target(ctx)
+	a, err := m.aim(ctx)
 	if err != nil {
 		return err
 	}
-	h := Handoff{
-		Conversion: m.row.ID, Work: m.row.Work, Items: m.row.Items, Edition: m.row.Edition, Root: *m.row.Root,
-		Media: *m.ev.Probe, Title: encode.Rewrite(src.Read, *m.ev.Probe, encode.CopiesVideo(src.Media, t.Settings)),
-		SourceName: keptName(m.row.Snapshot, t.Settings.Container),
-		Derived:    files.Derived{From: src.ID, Target: *m.row.Target, Version: m.row.Version},
-	}
+	h := a.handoff(m, src, *m.ev.Probe)
+	h.Conversion, h.Work, h.Items, h.Edition, h.Root, h.Media = m.row.ID, m.row.Work, m.row.Items, m.row.Edition, *m.row.Root, *m.ev.Probe
 	if src.Node == *m.row.Node {
-		rel := holdingRel(m.row.ID, m.row.Attempt, t.Settings.Container)
+		rel := holdingRel(m.row.ID, m.row.Attempt, a.ext())
 		h.Holding = &rel
 	} else {
 		id, err := m.outputTransfer(ctx, 0)

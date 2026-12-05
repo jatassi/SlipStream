@@ -1,7 +1,7 @@
 import type { GrabsFailure, GrabsFailureStage, GrabsGrab, GrabsGrabStage } from "../api/gen/model";
 import type { State } from "../torrents/model";
 import type { StatusMark } from "../ui/state-marks";
-import type { Stage, TrackProgress } from "../ui/stage-track";
+import type { Adjusting, Stage, TrackProgress } from "../ui/stage-track";
 
 export const stageWord = {
   fetching: "Fetching",
@@ -47,6 +47,14 @@ export const isFailed = (grab: GrabsGrab): grab is FailedGrab => grab.failure !=
 
 /** A failure an Admin must act on. A cancel and a Manual Grab the Blocklist held are not. */
 export const needsYou = (grab: GrabsGrab): grab is FailedGrab => grab.failure?.needsYou === true;
+
+export const adjustingOf = ({ conversion }: GrabsGrab): Adjusting | undefined =>
+  conversion === null
+    ? undefined
+    : {
+        kind: "adjusting",
+        state: conversion.stage === "failed" ? "failed" : "current",
+      };
 
 export function progressOf(grab: GrabsGrab): TrackProgress {
   if (isFailed(grab)) {

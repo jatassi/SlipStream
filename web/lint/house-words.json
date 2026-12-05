@@ -44,6 +44,14 @@
   { "name": "Watcher", "pattern": "(?:^|[a-z,] )Watchers?\\b", "caseSensitive": true },
   { "name": "Conversion settings version", "pattern": "\\bconversion\\s+settings\\s+versions?\\b" },
   { "name": "Derived file", "pattern": "\\bderived\\s+files?\\b" },
+  { "name": "Download steps", "pattern": "\\bdownload\\s+steps\\b" },
+  { "name": "Adjustment", "pattern": "\\badjustments?\\b" },
+  { "name": "Adjusted file", "pattern": "(?:^|[a-z,] )Adjusted files?\\b", "caseSensitive": true },
+  {
+    "name": "remux",
+    "pattern": "\\b[Rr]emux(?:es|ed|ing)\\b|\\bremux(?:[^\\w-]|$)",
+    "caseSensitive": true
+  },
   { "name": "Node link", "pattern": "\\bnode\\s+links?\\b" },
   { "name": "Media Server change", "pattern": "\\bmedia\\s+server\\s+changes?\\b" },
   { "name": "Speech Map", "pattern": "\\bspeech\\s+maps?\\b" },

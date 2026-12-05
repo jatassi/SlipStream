@@ -13,7 +13,6 @@ import (
 	"github.com/jatassi/slipstream/internal/files"
 	"github.com/jatassi/slipstream/internal/role"
 	"github.com/jatassi/slipstream/internal/storage"
-	"github.com/jatassi/slipstream/internal/targets"
 )
 
 // move is one transition in flight: the row as read, the row as it will
@@ -33,13 +32,8 @@ type move struct {
 	// failedOn names the Nodes the counted attempts failed on.
 	failedOn []string
 	src      *files.Located
-	conv     *made
-}
-
-// made is the Target a Conversion makes a file for, as its effects read it.
-type made struct {
-	Name string
-	targets.Conversion
+	aimed    aim
+	read     *reading
 }
 
 // advance moves Conversion id by ev along the stage table, in tx. An
@@ -126,40 +120,62 @@ func (m *move) source(ctx context.Context) (files.Located, error) {
 	return *m.src, nil
 }
 
-// target is the Target the Conversion makes a file for, read once per
-// move.
-func (m *move) target(ctx context.Context) (made, error) {
-	if m.conv == nil {
-		if m.row.Target == nil {
-			return made{}, errors.New("the Conversion's Target is gone")
-		}
-		all, err := targets.All(ctx, m.tx)
+// reading is what the Conversion reads, read once per move.
+func (m *move) reading(ctx context.Context) (reading, error) {
+	if m.read == nil {
+		src, err := m.source(ctx)
 		if err != nil {
-			return made{}, fmt.Errorf("read the Targets: %w", err)
+			return reading{}, err
 		}
-		i := slices.IndexFunc(all, func(t targets.Target) bool { return t.ID == *m.row.Target })
-		if i < 0 || all[i].Conversion == nil {
-			return made{}, errors.New("the Conversion's Target makes no files")
+		a, err := m.aim(ctx)
+		if err != nil {
+			return reading{}, err
 		}
-		m.conv = &made{Name: all[i].Name, Conversion: *all[i].Conversion}
+		rd, err := m.c.readingOf(ctx, m.tx, m.row, src, a)
+		if err != nil {
+			return reading{}, err
+		}
+		m.read = &rd
 	}
-	return *m.conv, nil
+	return *m.read, nil
+}
+
+// aim is what the Conversion makes, read once per move.
+func (m *move) aim(ctx context.Context) (aim, error) {
+	if m.aimed == nil {
+		goals, err := goalsOf(ctx, m.tx)
+		if err != nil {
+			return nil, err
+		}
+		a, ok := aimIn(goals, m.row)
+		if !ok {
+			return nil, errors.New("the Conversion's Target makes no files")
+		}
+		m.aimed = a
+	}
+	return m.aimed, nil
 }
 
 func rowOf(d db.ConversionsConversion) (Row, error) {
 	r := Row{
-		ID: d.ID, Work: d.WorkID, Type: d.Type, Edition: d.Edition, Version: int(d.Version),
+		ID: d.ID, Action: Action(d.Action), Work: d.WorkID, Type: d.Type, Edition: d.Edition, Version: int(d.Version),
 		Lane: Lane(d.Lane), Position: order.Key(d.Position), Stage: Stage(d.Stage),
 		Attempt: int(d.Attempt), BudgetFrom: int(d.BudgetFrom), NotBefore: d.NotBefore.Time(),
 		QueuedAt: d.QueuedAt.Time(), StartedAt: timeOf(d.StartedAt), FinishedAt: timeOf(d.FinishedAt),
 		SourceFile: some(d.SourceFileID), Target: some(d.TargetID), Backfill: some(d.BackfillID),
-		Node: some(d.NodeID), Root: some(d.RootID), Pin: some(d.PinNodeID), Output: some(d.OutputFileID),
+		Node: some(d.NodeID), Root: some(d.RootID), Pin: some(d.PinNodeID), Output: some(d.OutputFileID), Grab: d.GrabID,
 	}
 	for _, j := range []struct {
 		raw string
 		to  any
 	}{{d.Items, &r.Items}, {d.Exclude, &r.Exclude}, {d.PausedBy, &r.PausedBy}, {d.Snapshot, &r.Snapshot}} {
 		if err := json.Unmarshal([]byte(j.raw), j.to); err != nil {
+			return Row{}, fmt.Errorf("read the Conversion %s: %w", d.ID, err)
+		}
+	}
+	if d.Steps != nil {
+		r.Steps = &StepsRow{}
+		if err := json.Unmarshal([]byte(*d.Steps), r.Steps); err != nil {
 			return Row{}, fmt.Errorf("read the Conversion %s: %w", d.ID, err)
 		}
 	}
@@ -179,6 +195,7 @@ func writeOf(r Row) db.WriteConversionParams {
 		Exclude: jsonOf(nonNil(r.Exclude)), PausedBy: jsonOf(nonNil(r.PausedBy)),
 		StartedAt: stored(r.StartedAt), FinishedAt: stored(r.FinishedAt),
 		NodeID: value(r.Node), RootID: value(r.Root), PinNodeID: value(r.Pin), OutputFileID: value(r.Output),
+		SourceFileID: value(r.SourceFile),
 	}
 	if r.Failure != nil {
 		code, class := string(r.Failure.Code), string(r.Failure.Class)

@@ -5,7 +5,7 @@ import type { ConversionsWaitCode } from "./conversionsWaitCode.ts";
 export interface ConversionsWait {
   /** For no_node: why the Node closest to running it can't */
   cause?: ConversionsWaitCause;
-  /** Why it hasn't started */
+  /** Why it hasn't started or landed */
   code: ConversionsWaitCode;
   /**
    * For room: the bytes free on the Node
@@ -24,6 +24,11 @@ export interface ConversionsWait {
    * @minimum 1
    */
   place?: number;
+  /**
+   * For playing: the Media Server sessions playing the original
+   * @minimum 1
+   */
+  plays?: number;
   /**
    * For transcode: the Media Servers transcoding on its Node
    * @nullable

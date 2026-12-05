@@ -62,6 +62,8 @@ func TestFinish(t *testing.T) {
 		}, start: at(23, 0, 0), finish: at(24, 0, 0), wait: Hours},
 		{name: "a download wait", edit: func(s *Snapshot) { s.Jobs[0].NotBefore = at(2, 0, 0) },
 			start: at(2, 0, 0), finish: at(3, 0, 0), wait: Download},
+		{name: "an adjustment at its Node's rate", edit: func(s *Snapshot) { adjustment(s, &s.Jobs[0], 1<<20) },
+			start: now, finish: at(0, 17, 4), wait: InLine},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -73,6 +75,74 @@ func TestFinish(t *testing.T) {
 			p := f[job(1, attic).ID]
 			if p.Start == nil || p.Finish == nil || !p.Start.Equal(c.start) || !p.Finish.Equal(c.finish) || p.Wait.Code != c.wait {
 				t.Fatalf("plan %v to %v waiting %s, want %v to %v waiting %s", p.Start, p.Finish, p.Wait.Code, c.start, c.finish, c.wait)
+			}
+		})
+	}
+}
+
+// adjustment makes j a step-key job at rate bytes a second, proven on
+// every Node of s.
+func adjustment(s *Snapshot, j *Job, rate float64) {
+	j.Key, j.Rate, j.OutPixels = stepKey, rate, 0
+	for _, n := range s.Nodes {
+		n.Proofs[stepKey] = copyProof
+	}
+}
+
+// TestHeldJobs checks what holds a job back beyond its place in line: a
+// transcode holds only GPU keys, a Move or its source's adjustment keeps
+// it from being placed, and an adjustment's intermediates need scratch.
+func TestHeldJobs(t *testing.T) {
+	ahead := func(stage string) func(*Snapshot) {
+		return func(s *Snapshot) {
+			a := job(2, attic)
+			a.Source = s.Jobs[0].Source
+			adjustment(s, &a, 1<<21)
+			if stage != queued {
+				a.Stage, a.Node = stage, &attic
+			}
+			s.Jobs[0].After = a.ID
+			s.Jobs = append([]Job{a}, s.Jobs...)
+			s.Nodes[0].AtOnce = 2
+		}
+	}
+	afterIt := now.Add(512 * time.Second)
+	cases := []struct {
+		name   string
+		edit   func(*Snapshot)
+		placed bool
+		wait   WaitCode
+		start  *time.Time
+		need   int64
+	}{
+		{name: "a transcode holds a GPU job", edit: func(s *Snapshot) { s.Nodes[0].Hold = true }, placed: true, wait: Transcode},
+		{name: "a transcode doesn't hold an adjustment", edit: func(s *Snapshot) {
+			s.Nodes[0].Hold = true
+			adjustment(s, &s.Jobs[0], 1<<20)
+		}, placed: true, wait: InLine, start: &now},
+		{name: "a Move holds it", edit: func(s *Snapshot) { s.Jobs[0].Moving = true }, wait: MovingWait},
+		{name: "a queued adjustment of its source runs first", edit: ahead(queued), wait: SourceSteps, start: &afterIt},
+		{name: "a running adjustment of its source runs first", edit: ahead(running), wait: SourceSteps, start: &afterIt},
+		{name: "a landing adjustment of its source still holds it", edit: ahead(landing), wait: SourceSteps, start: &now},
+		{name: "intermediates past the scratch room", edit: func(s *Snapshot) {
+			s.Nodes[0].ScratchFree = 1 << 30
+			s.Jobs[0].WorkBytes = 2 << 30
+		}, wait: Room, need: 2 << 30},
+		{name: "intermediates within the scratch room", edit: func(s *Snapshot) {
+			s.Nodes[0].ScratchFree = 2 << 30
+			s.Jobs[0].WorkBytes = 2 << 30
+		}, placed: true, wait: InLine, start: &now},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			s := Snapshot{Now: now, Nodes: []Node{holder(attic)}, Jobs: []Job{job(1, attic)}}
+			c.edit(&s)
+			id := job(1, attic).ID
+			step, f := Run(s, now.Add(7*24*time.Hour))
+			placed := slices.ContainsFunc(step.Placed, func(p Placed) bool { return p.Job == id })
+			p := f[id]
+			if placed != c.placed || p.Wait.Code != c.wait || !reflect.DeepEqual(p.Start, c.start) || p.Wait.Need != c.need {
+				t.Fatalf("placed %t, plan %+v, want placed %t waiting %s from %v needing %d", placed, p, c.placed, c.wait, c.start, c.need)
 			}
 		})
 	}
@@ -166,6 +236,7 @@ func apply(s Snapshot, step Step) Snapshot {
 		n := &s.Nodes[slices.IndexFunc(s.Nodes, func(n Node) bool { return n.ID == p.Node })]
 		j := &s.Jobs[slices.IndexFunc(s.Jobs, func(j Job) bool { return j.ID == p.Job })]
 		j.Stage, j.Node = ready, &p.Node
+		n.ScratchFree -= j.WorkBytes
 		if p.Copy {
 			j.Stage = copying
 			n.ScratchFree -= j.SourceBytes
@@ -186,6 +257,7 @@ func apply(s Snapshot, step Step) Snapshot {
 var keys = []encode.Key{
 	base, hdrKey,
 	{Shape: encode.Shape{Codec: encode.AV1, Depth: encode.Bit10, Range: encode.HDR10, Curve: encode.BT2390}, Class: encode.ClassDV81},
+	stepKey,
 }
 
 type gen struct {
@@ -236,6 +308,9 @@ func (g *gen) snapshot() Snapshot {
 		} else if g.chance(0.35) {
 			g.place(&j, si)
 		}
+		if k > 0 && g.chance(0.15) {
+			j.After = g.s.Jobs[g.r.IntN(k)].ID
+		}
 		g.s.Jobs = append(g.s.Jobs, j)
 	}
 	g.running()
@@ -281,6 +356,13 @@ func (g *gen) job(k int) Job {
 	}
 	if g.chance(0.1) {
 		j.Exclude = map[role.NodeID]bool{g.anyNode(): true}
+	}
+	j.Moving = g.chance(0.05)
+	if j.Key == stepKey {
+		j.Rate, j.OutPixels = 1e6+1e8*g.r.Float64(), 0
+		if g.chance(0.3) {
+			j.WorkBytes = g.gb(40)
+		}
 	}
 	return j
 }

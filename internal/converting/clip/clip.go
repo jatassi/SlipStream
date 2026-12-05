@@ -1,6 +1,7 @@
 // Package clip makes the synthetic clips a test run converts: a short
-// video of each source class, made on the Node with the bundled ffmpeg and
-// dovi_tool, byte for byte the same on every run.
+// video of each source class, and the clips an adjustment's test run and
+// the real-tools tests read, made on the Node with the bundled ffmpeg and
+// dovi_tool and an installed mkvmerge, byte for byte the same on every run.
 package clip
 
 import (
@@ -25,11 +26,13 @@ var Trial = Size{320, 180, 2}
 
 const FPS = 24
 
-// Tools are the bundled programs a clip is made with. Environ is their
+// Tools are the programs a clip is made with. Environ is their
 // environment: the Node's, less every SLIPSTREAM_ variable.
 type Tools struct {
 	FFmpeg, FFprobe, DoviTool string
-	Environ                   []string
+	// MKVMerge is empty when the Node has none.
+	MKVMerge string
+	Environ  []string
 }
 
 type Tool string
@@ -37,6 +40,7 @@ type Tool string
 const (
 	FFmpeg   Tool = "ffmpeg"
 	DoviTool Tool = "dovi_tool"
+	MKVMerge Tool = "mkvmerge"
 )
 
 type Step struct {
@@ -103,6 +107,7 @@ func VideoOf(c encode.Class, s Size, stem string) Video {
 		v.Codec = []string{"-c:v", "mpeg2video"}
 	case encode.ClassDecodeHDR10:
 		v.Codec = slices.Concat([]string{"-vf", pq + ",format=yuv420p10le"}, x264, []string{"-profile:v", "high10"})
+	case encode.ClassAny:
 	}
 	return v
 }
@@ -164,28 +169,41 @@ func hdr10PlusJSON(n int) string {
 var bitexact = []string{"-fflags", "+bitexact", "-flags:v", "+bitexact", "-map_metadata", "-1"}
 
 // Make makes the clip of class c at size s in dir and answers its path,
-// <dir>/<c>.mkv.
+// <dir>/<c>.mkv. Adjust and DV7 are the step keys' clips.
 func Make(ctx context.Context, t Tools, c encode.Class, s Size, dir string) (string, error) {
 	stem := string(c)
-	v := VideoOf(c, s, stem)
+	r := recipe{video: VideoOf(c, s, stem)}
+	if c == Adjust {
+		r = adjustClip(s, stem)
+	}
+	if c == DV7 {
+		r = recipe{video: dv7Video(s, stem), seconds: s.Seconds, audio: []audio{surround("eng", "default")}}
+	}
+	return build(ctx, t, r, dir, stem)
+}
+
+// build writes r's files in dir, runs its steps, then muxes its video,
+// audio, subtitles and font into <dir>/<stem>.mkv.
+func build(ctx context.Context, t Tools, r recipe, dir, stem string) (string, error) {
 	if err := os.MkdirAll(dir, 0o750); err != nil {
 		return "", fmt.Errorf("create the clips folder: %w", err)
 	}
-	for _, f := range v.Files {
+	files, mux := r.mux(stem)
+	for _, f := range files {
 		if err := os.WriteFile(filepath.Join(dir, f.Name), []byte(f.Text), 0o600); err != nil {
-			return "", fmt.Errorf("write the %s clip's %s: %w", c, f.Name, err)
+			return "", fmt.Errorf("write the %s clip's %s: %w", stem, f.Name, err)
 		}
 	}
 	out := stem + ".mkv"
-	steps := slices.Concat(v.Before, []Step{{FFmpeg, slices.Concat([]string{"-v", "error", "-y"}, v.Input, v.Codec, bitexact, []string{out})}})
-	programs := map[Tool]string{FFmpeg: t.FFmpeg, DoviTool: t.DoviTool}
+	steps := slices.Concat(r.video.Before, []Step{{FFmpeg, append(mux, out)}})
+	programs := map[Tool]string{FFmpeg: t.FFmpeg, DoviTool: t.DoviTool, MKVMerge: t.MKVMerge}
 	for _, step := range steps {
-		cmd := exec.CommandContext(ctx, programs[step.Tool], step.Args...) //nolint:gosec // the bundled ffmpeg or dovi_tool on a clip recipe
+		cmd := exec.CommandContext(ctx, programs[step.Tool], step.Args...) //nolint:gosec // ffmpeg, dovi_tool or mkvmerge on a clip recipe
 		cmd.Dir, cmd.Env = dir, t.Environ
 		var stderr bytes.Buffer
 		cmd.Stderr = &stderr
 		if err := proctree.Run(cmd); err != nil {
-			return "", fmt.Errorf("make the %s clip: %s: %w: %s", c, step.Tool, err, bytes.TrimSpace(stderr.Bytes()))
+			return "", fmt.Errorf("make the %s clip: %s: %w: %s", stem, step.Tool, err, bytes.TrimSpace(stderr.Bytes()))
 		}
 	}
 	return filepath.Join(dir, out), nil

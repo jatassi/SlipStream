@@ -38,6 +38,7 @@ const fetched: GrabsGrab = {
   manualSearchId: null,
   overrides: [],
   actions: { cancel: false, blocklistable: false, sendTo: false },
+  conversion: null,
 };
 
 export const waitingToFetch: GrabsGrab = {

@@ -13,6 +13,7 @@ import (
 	"github.com/jatassi/slipstream/internal/api"
 	"github.com/jatassi/slipstream/internal/api/ownertest"
 	"github.com/jatassi/slipstream/internal/contenttype/contenttypetest"
+	"github.com/jatassi/slipstream/internal/conversions"
 	"github.com/jatassi/slipstream/internal/downloadclients"
 	"github.com/jatassi/slipstream/internal/files"
 	"github.com/jatassi/slipstream/internal/filesapi"
@@ -20,6 +21,7 @@ import (
 	"github.com/jatassi/slipstream/internal/identity"
 	"github.com/jatassi/slipstream/internal/indexers"
 	"github.com/jatassi/slipstream/internal/media"
+	"github.com/jatassi/slipstream/internal/moves"
 	"github.com/jatassi/slipstream/internal/naming"
 	"github.com/jatassi/slipstream/internal/nodes"
 	"github.com/jatassi/slipstream/internal/release"
@@ -88,7 +90,9 @@ func TestAPlanConfirmedOverHTTPQueuesItsRenamesOnce(t *testing.T) {
 		}),
 		Names: map[works.TypeID]release.Names{contenttypetest.ID: fx}, Today: time.Now, Disk: held, Moved: discard[files.Moved]{},
 	}))
-	s := ownertest.Serve(t, lib, func(r *api.Router) { filesapi.Routes(r, library{svc}) })
+	s := ownertest.Serve(t, lib, func(r *api.Router) {
+		filesapi.Routes(r, library{svc, conversions.New(conversions.Config{Library: lib, Moves: moves.FilesHooks{}})})
+	})
 	work := tree.ID.String()
 
 	s.Expect(t, http.MethodGet, "/api/v1/renames/unmatched", "", http.StatusOK, `{"contentTypes":[{"contentType":"fixture","files":1}]}`)

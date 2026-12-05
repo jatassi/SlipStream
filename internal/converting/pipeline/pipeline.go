@@ -1,6 +1,6 @@
-// Package pipeline turns a Conversion into ffmpeg's arguments on the Node
-// that runs it. Rows are the pipelines a test run tries, in proof order,
-// and Build replays the row a proof names. It is pure.
+// Package pipeline turns a Conversion into the plan of programs that runs
+// it on the Node. Rows are the pipelines a test run tries, in proof order,
+// and Make replays the row a proof names. It is pure.
 package pipeline
 
 import (
@@ -9,7 +9,6 @@ import (
 	"strconv"
 
 	"github.com/jatassi/slipstream/internal/encode"
-	"github.com/jatassi/slipstream/internal/language"
 	"github.com/jatassi/slipstream/internal/media"
 	"github.com/jatassi/slipstream/internal/release"
 )
@@ -21,9 +20,9 @@ type Job struct {
 	OS            string
 	Settings      encode.Settings
 	Source        media.Record
-	// Keep is the Work's original language plus the Target's filter; nil
-	// keeps every track.
-	Keep     []language.Code
+	// Keep is the languages kept besides Original and untagged tracks.
+	Keep     encode.Keep
+	Original release.Language
 	Pipeline encode.Pipeline
 	// Device is the adapter the proof opened, in its row's terms.
 	Device string
@@ -41,7 +40,7 @@ type Row struct {
 	Encoder map[encode.Codec]string
 	Rate    func(c encode.Codec, kbps int) []string
 	// DoVi is whether the row's encoders write Dolby Vision metadata, so
-	// Build says whether to.
+	// Make says whether to.
 	DoVi bool
 }
 
@@ -92,12 +91,24 @@ func rowOf(os string, p encode.Pipeline) (Row, bool) {
 	return Row{}, false
 }
 
-// Build is the argument list: -hide_banner -nostats -progress pipe:1
-// -protocol_whitelist file,pipe -y, never -nostdin (stdin carries p and u),
-// then the row, the input, the stream maps (encode.Tracks), the video
-// (copy, or the row's chain and encoder), the audio, the subtitles,
-// container flags and color tags, the output.
-func Build(j Job) ([]string, error) {
+// Make is a made file's plan: one ffmpeg step whose arguments are
+// -hide_banner -nostats -progress pipe:1 -protocol_whitelist file,pipe -y,
+// never -nostdin (stdin carries p and u), then the row, the input, the
+// stream maps (encode.Tracks), the video (copy, or the row's chain and
+// encoder), the audio, the subtitles, container flags and color tags, the
+// output.
+func Make(j Job) (Plan, error) {
+	args, err := ffmpegArgs(j)
+	if err != nil {
+		return Plan{}, err
+	}
+	return Plan{
+		In: j.Input, Out: j.Output,
+		Steps: []Step{{Tool: FFmpeg, Args: args, Weight: 1, Gauge: GaugeOutTime, Fills: -1}},
+	}, nil
+}
+
+func ffmpegArgs(j Job) ([]string, error) {
 	row, ok := rowOf(j.OS, j.Pipeline)
 	if !ok {
 		return nil, fmt.Errorf("no %s %s pipeline on %s", j.Pipeline.Path, j.Pipeline.API, j.OS)
@@ -119,7 +130,7 @@ func Build(j Job) ([]string, error) {
 	}
 	args = append(args, "-i", j.Input)
 
-	sel := encode.Tracks(m, s, j.Keep)
+	sel := encode.Tracks(m, s, j.Keep, j.Original)
 	args = append(args, "-map", "0:V:0")
 	for _, i := range sel.Audio {
 		args = append(args, "-map", "0:a:"+strconv.Itoa(i))

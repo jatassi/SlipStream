@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"github.com/jatassi/slipstream/internal/encode"
-	"github.com/jatassi/slipstream/internal/language"
 	"github.com/jatassi/slipstream/internal/media"
 	"github.com/jatassi/slipstream/internal/release"
 )
@@ -283,17 +282,7 @@ func TestBytes(t *testing.T) {
 	}
 }
 
-func codes(t *testing.T, s ...string) []language.Code {
-	t.Helper()
-	out := make([]language.Code, len(s))
-	for i, c := range s {
-		var err error
-		if out[i], err = language.Parse(c); err != nil {
-			t.Fatal(err)
-		}
-	}
-	return out
-}
+func only(ls ...release.Language) encode.Keep { return encode.Keep{Only: ls} }
 
 func tracked() media.Record {
 	return media.Record{
@@ -303,6 +292,7 @@ func tracked() media.Record {
 			{Codec: "dts", Channels: 6, Language: "fr"},
 			{Codec: "aac", Channels: 2, Language: "ja"},
 			{Codec: "aac", Channels: 2},
+			{Codec: "ac3", Channels: 2, Language: "de", Title: "Kommentar"},
 		},
 		Subtitles: []media.Subtitle{
 			{Codec: "subrip", Language: "en"},
@@ -316,24 +306,53 @@ func tracked() media.Record {
 func TestTracks(t *testing.T) {
 	cases := []struct {
 		name      string
-		keep      []language.Code
+		keep      encode.Keep
 		audio     encode.Audio
 		drop      bool
 		container encode.Container
 		want      encode.Selection
 	}{
-		{"every language, commentary dropped", nil, encode.CopyAudio, true, encode.MKV, encode.Selection{Audio: []int{0, 2, 3, 4}, Subtitles: []int{0, 1, 2, 3}}},
-		{"the kept languages and untagged audio", codes(t, "en", "ja"), encode.CopyAudio, true, encode.MKV, encode.Selection{Audio: []int{0, 3, 4}, Subtitles: []int{0, 1}}},
-		{"commentary kept", codes(t, "en"), encode.CopyAudio, false, encode.MKV, encode.Selection{Audio: []int{0, 1, 4}, Subtitles: []int{0, 1}}},
-		{"MP4 drops image subtitles", codes(t, "en"), encode.CopyAudio, true, encode.MP4, encode.Selection{Audio: []int{0, 4}, Subtitles: []int{0}}},
-		{"a re-encode from the default track", codes(t, "en", "fr"), encode.StereoAAC, true, encode.MKV, encode.Selection{Audio: []int{0}, Subtitles: []int{0, 1, 2}}},
-		{"a re-encode from the first kept track", codes(t, "fr"), encode.AC3AndStereoAAC, true, encode.MKV, encode.Selection{Audio: []int{2}, Subtitles: []int{2}}},
+		{"every language, commentary dropped", encode.Keep{}, encode.CopyAudio, true, encode.MKV, encode.Selection{Audio: []int{0, 2, 3, 4}, Subtitles: []int{0, 1, 2, 3}}},
+		{"the kept languages and untagged audio", only("en", "ja"), encode.CopyAudio, true, encode.MKV, encode.Selection{Audio: []int{0, 3, 4}, Subtitles: []int{0, 1}}},
+		{"commentary kept", only("en"), encode.CopyAudio, false, encode.MKV, encode.Selection{Audio: []int{0, 1, 4}, Subtitles: []int{0, 1}}},
+		{"MP4 drops image subtitles", only("en"), encode.CopyAudio, true, encode.MP4, encode.Selection{Audio: []int{0, 4}, Subtitles: []int{0}}},
+		{"a re-encode from the default track", only("en", "fr"), encode.StereoAAC, true, encode.MKV, encode.Selection{Audio: []int{0}, Subtitles: []int{0, 1, 2}}},
+		{"a re-encode from the first kept track", only("fr"), encode.AC3AndStereoAAC, true, encode.MKV, encode.Selection{Audio: []int{2}, Subtitles: []int{2}}},
 	}
 	for _, c := range cases {
 		s := encode.Settings{Audio: c.audio, DropCommentary: c.drop, Container: c.container}
-		got := encode.Tracks(tracked(), s, c.keep)
+		got := encode.Tracks(tracked(), s, c.keep, "")
 		if !slices.Equal(got.Audio, c.want.Audio) || !slices.Equal(got.Subtitles, c.want.Subtitles) {
 			t.Errorf("%s keeps %+v, want %+v", c.name, got, c.want)
+		}
+	}
+}
+
+func TestKeeps(t *testing.T) {
+	cases := []struct {
+		name     string
+		keep     encode.Keep
+		original release.Language
+		kept     []release.Language
+	}{
+		{"no filter", encode.Keep{}, "en", []release.Language{"", "en", "fr", "de", "ja"}},
+		{"Only", only("ja"), "en", []release.Language{"", "en", "ja"}},
+		{"Not", encode.Keep{Not: []release.Language{"fr", "en"}}, "en", []release.Language{"", "en", "de", "ja"}},
+		{"Only and Not", encode.Keep{Only: []release.Language{"fr", "de"}, Not: []release.Language{"de"}}, "ja", []release.Language{"", "fr", "ja"}},
+		{"Only naming original", only(release.Original), "de", []release.Language{"", "de"}},
+		{"an unknown original with Only naming original", only("fr", release.Original), "", []release.Language{"", "en", "fr", "de", "ja"}},
+		{"an unknown original with Not naming original", encode.Keep{Not: []release.Language{"fr", release.Original}}, "", []release.Language{"", "en", "fr", "de", "ja"}},
+		{"an unknown original", only("fr"), "", []release.Language{"", "fr"}},
+	}
+	for _, c := range cases {
+		var kept []release.Language
+		for _, l := range []release.Language{"", "en", "fr", "de", "ja"} {
+			if c.keep.Keeps(l, c.original) {
+				kept = append(kept, l)
+			}
+		}
+		if !slices.Equal(kept, c.kept) {
+			t.Errorf("%s keeps %q, want %q", c.name, kept, c.kept)
 		}
 	}
 }
@@ -341,20 +360,20 @@ func TestTracks(t *testing.T) {
 func TestFits(t *testing.T) {
 	cases := []struct {
 		name      string
-		keep      []language.Code
+		keep      encode.Keep
 		audio     encode.Audio
 		container encode.Container
 		want      *encode.Unfit
 	}{
-		{"TrueHD copied into MP4", nil, encode.CopyAudio, encode.MP4, &encode.Unfit{Code: encode.ContainerAudio, Stream: 0}},
-		{"DTS copied into MP4", codes(t, "fr"), encode.CopyAudio, encode.MP4, &encode.Unfit{Code: encode.ContainerAudio, Stream: 2}},
-		{"AAC copied into MP4", codes(t, "ja"), encode.CopyAudio, encode.MP4, nil},
-		{"TrueHD re-encoded for MP4", nil, encode.StereoAAC, encode.MP4, nil},
-		{"TrueHD copied into MKV", nil, encode.CopyAudio, encode.MKV, nil},
+		{"TrueHD copied into MP4", encode.Keep{}, encode.CopyAudio, encode.MP4, &encode.Unfit{Code: encode.ContainerAudio, Stream: 0}},
+		{"DTS copied into MP4", only("fr"), encode.CopyAudio, encode.MP4, &encode.Unfit{Code: encode.ContainerAudio, Stream: 2}},
+		{"AAC copied into MP4", only("ja"), encode.CopyAudio, encode.MP4, nil},
+		{"TrueHD re-encoded for MP4", encode.Keep{}, encode.StereoAAC, encode.MP4, nil},
+		{"TrueHD copied into MKV", encode.Keep{}, encode.CopyAudio, encode.MKV, nil},
 	}
 	for _, c := range cases {
 		s := encode.Settings{Audio: c.audio, Container: c.container, DropCommentary: true}
-		got := encode.Fits(s, tracked(), c.keep)
+		got := encode.Fits(s, tracked(), c.keep, "")
 		if (got == nil) != (c.want == nil) || (got != nil && *got != *c.want) {
 			t.Errorf("%s fits as %+v, want %+v", c.name, got, c.want)
 		}

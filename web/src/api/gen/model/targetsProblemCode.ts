@@ -3,4 +3,5 @@ export type TargetsProblemCode =
   | "range_from_sdr"
   | "outside_size"
   | "container_audio"
-  | "quality_unranked";
+  | "quality_unranked"
+  | "steps_audio_filtered";

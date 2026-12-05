@@ -1,11 +1,15 @@
 package converting
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"slices"
 	"testing"
 	"time"
+
+	"github.com/jatassi/slipstream/internal/converting/clip"
+	"github.com/jatassi/slipstream/internal/converting/internal/drivers"
 )
 
 func TestTheSignatureChangesWithADriverAndNotWithDeviceOrder(t *testing.T) {
@@ -64,5 +68,69 @@ func TestTheBinaryDigestFollowsTheFileAnUpdateReplaces(t *testing.T) {
 	}
 	if first == second || len(second) != 64 {
 		t.Errorf("digests %q then %q, want two different SHA-256s", first, second)
+	}
+}
+
+// TestTheAdjustSignatureFollowsDoviToolAndMKVMerge: a running Node finds
+// an mkvmerge installed after it started, without a restart.
+func TestTheAdjustSignatureFollowsDoviToolAndMKVMerge(t *testing.T) {
+	dir := t.TempDir()
+	tool := func(name, body string) string {
+		t.Helper()
+		path := filepath.Join(dir, name+".exe")
+		if err := os.WriteFile(path, []byte(body), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		return path
+	}
+	ffmpeg, dovi, mkvmerge := tool("ffmpeg", "ffmpeg 8.1.3"), tool("dovi_tool", "dovi_tool 2.3.1"), tool("mkvmerge", "mkvmerge 104.0")
+	other := tool("dovi_tool-next", "dovi_tool 2.3.2")
+	signed := func(cfg RealConfig) func() Signature {
+		t.Helper()
+		cfg.Tools.FFmpeg, cfg.Override = ffmpeg, func() string { return "" }
+		_, proofs := Real(cfg)
+		p, ok := proofs.(*realProofs)
+		if !ok {
+			t.Fatalf("Real's Proofs is %T", proofs)
+		}
+		p.adapters = func(context.Context) ([]drivers.Adapter, error) { return nil, nil }
+		return func() Signature {
+			t.Helper()
+			sig, err := p.AdjustSignature(t.Context())
+			if err != nil {
+				t.Fatal(err)
+			}
+			return sig
+		}
+	}
+	signature := func(dovi, mkvmerge string) Signature {
+		t.Helper()
+		return signed(RealConfig{Tools: clip.Tools{DoviTool: dovi, MKVMerge: mkvmerge}})()
+	}
+	base := signature(dovi, "")
+	if len(base) != 64 {
+		t.Fatalf("AdjustSignature = %q, want 64 hex characters", base)
+	}
+	for _, c := range []struct {
+		name           string
+		dovi, mkvmerge string
+		same           bool
+	}{
+		{"the same tools", dovi, "", true},
+		{"mkvmerge installed", dovi, mkvmerge, false},
+		{"another dovi_tool", other, "", false},
+	} {
+		if got := signature(c.dovi, c.mkvmerge); (got == base) != c.same {
+			t.Errorf("%s: AdjustSignature = %s against %s, want same %v", c.name, got, base, c.same)
+		}
+	}
+	found := ""
+	running := signed(RealConfig{Tools: clip.Tools{DoviTool: dovi}, FindMKVMerge: func() string { return found }})
+	if got := running(); got != base {
+		t.Errorf("a running Node without mkvmerge signs %s, want %s", got, base)
+	}
+	found = mkvmerge
+	if got, want := running(), signature(dovi, mkvmerge); got != want {
+		t.Errorf("once mkvmerge is installed a running Node signs %s, want %s, as if it had started with it", got, want)
 	}
 }

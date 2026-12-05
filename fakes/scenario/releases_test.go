@@ -90,11 +90,13 @@ func TestValidateChecksTheReleaseFiles(t *testing.T) {
 				{Path: "Lantern.S01E02.mp4", Video: ep, Unreadable: true},
 				{Path: "Lantern.S01E02.avi", Video: ep, Size: 1 << 20},
 				{Path: "Extras/Long.mkv", Video: &MediaVideo{Width: 1280, Height: 720, Seconds: 30, HDR: "sdr"}, Size: 1 << 20},
-				{Path: "Lantern.nfo", Size: 512},
+				{Path: "Lantern.nfo", Audio: []MediaAudio{{Codec: "aac", Channels: 2}}, Size: 512},
 			}},
 			{Name: "A.2021.1080p", TMDBID: 1, Video: &Video{Width: 1920, Height: 1080, Seconds: 6}, Files: []ReleaseFile{{Path: "A.mkv", Size: 1}}},
 			{Name: "A.2021.720p", TMDBID: 1},
 			{Name: "A.2021.2160p", TMDBID: 1, Files: []ReleaseFile{{Path: "A.mkv", Items: []TVDBNumber{{Season: 1, Episode: 1}}, Unreadable: true, Size: 1}}},
+			{Name: "A.2021.480p", TMDBID: 1, Video: &Video{Width: 1920, Height: 1080, Seconds: 6}, Audio: []MediaAudio{{Codec: "dts", Channels: 8}}},
+			{Name: "A.2021.576p", TMDBID: 1, Audio: []MediaAudio{{Codec: "aac", Channels: 2}}, Files: []ReleaseFile{{Path: "A.mkv", Video: ep, Size: 1}}},
 		},
 	}
 	want := []string{
@@ -106,9 +108,12 @@ func TestValidateChecksTheReleaseFiles(t *testing.T) {
 		"scenario x: release Lantern.S01 file Lantern.S01E02.mp4 is a video and unreadable; it is one",
 		"scenario x: release Lantern.S01 file Lantern.S01E02.avi is a video and not a .mkv file",
 		"scenario x: release Lantern.S01 file Extras/Long.mkv video lasts 30 seconds; it lasts 1 to 10",
+		"scenario x: release Lantern.S01 file Lantern.nfo has audio and no video",
 		"scenario x: release A.2021.1080p has a video and files, or neither; it has one",
 		"scenario x: release A.2021.720p has a video and files, or neither; it has one",
 		"scenario x: release A.2021.2160p file A.mkv holds episodes, and its release is a movie's",
+		"scenario x: release A.2021.480p audio 1 is dts with 8 channels; dts encodes [2 6]",
+		"scenario x: release A.2021.576p has audio and files; its files hold their own",
 	}
 	err := s.Validate()
 	if err == nil {

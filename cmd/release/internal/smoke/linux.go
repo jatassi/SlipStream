@@ -200,6 +200,9 @@ func smokeDeb(ctx context.Context, r *Run, files []string) error {
 		r.tidy(ctx, sudo("apt-get", "remove", "-y", install.Executable)...)
 	}
 	r.tidy(ctx, sudo("rm", "-rf", "/var/lib/slipstream")...)
+	if _, err := r.must(ctx, nil, sudo("apt-get", "update")...); err != nil {
+		return err
+	}
 	return r.smokeService(ctx, system{
 		root:    sudo,
 		as:      func(user string, args ...string) []string { return append([]string{"sudo", "-u", user}, args...) },

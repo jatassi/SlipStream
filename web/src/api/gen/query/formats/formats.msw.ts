@@ -93,6 +93,31 @@ export const getPasteCustomFormatsResponseMock = (
     }),
   ),
   impact: {
+    adjust: {
+      bytes: faker.number.int(),
+      lost: faker.number.int({ min: 0 }),
+      nodes: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+        () => faker.string.alpha({ length: { min: 10, max: 20 } }),
+      ),
+      seconds: faker.number.int({ min: 0 }),
+      works: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+        () => ({
+          adds: faker.helpers.arrayElements(["stereo", "ac3"] as const),
+          bytes: faker.number.int(),
+          drops: {
+            commentary: faker.number.int({ min: 0 }),
+            languages: Array.from(
+              { length: faker.number.int({ min: 1, max: 10 }) },
+              (_, i) => i + 1,
+            ).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+          },
+          lost: faker.datatype.boolean(),
+          seconds: faker.number.int({ min: 0 }),
+          title: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          workId: faker.string.uuid(),
+        }),
+      ),
+    },
     downloading: faker.number.int({ min: 0 }),
     made: {
       bytes: faker.number.int({ min: 0 }),
@@ -212,6 +237,31 @@ export const getDeleteCustomFormatResponseMock = (
   overrideResponse: Partial<Extract<FormatsFormatDeletion, object>> = {},
 ): FormatsFormatDeletion => ({
   impact: {
+    adjust: {
+      bytes: faker.number.int(),
+      lost: faker.number.int({ min: 0 }),
+      nodes: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+        () => faker.string.alpha({ length: { min: 10, max: 20 } }),
+      ),
+      seconds: faker.number.int({ min: 0 }),
+      works: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+        () => ({
+          adds: faker.helpers.arrayElements(["stereo", "ac3"] as const),
+          bytes: faker.number.int(),
+          drops: {
+            commentary: faker.number.int({ min: 0 }),
+            languages: Array.from(
+              { length: faker.number.int({ min: 1, max: 10 }) },
+              (_, i) => i + 1,
+            ).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+          },
+          lost: faker.datatype.boolean(),
+          seconds: faker.number.int({ min: 0 }),
+          title: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          workId: faker.string.uuid(),
+        }),
+      ),
+    },
     downloading: faker.number.int({ min: 0 }),
     made: {
       bytes: faker.number.int({ min: 0 }),
@@ -348,6 +398,31 @@ export const getUpdateCustomFormatResponseMock = (
     slowReleases: faker.number.int({ min: 0 }),
   },
   impact: {
+    adjust: {
+      bytes: faker.number.int(),
+      lost: faker.number.int({ min: 0 }),
+      nodes: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+        () => faker.string.alpha({ length: { min: 10, max: 20 } }),
+      ),
+      seconds: faker.number.int({ min: 0 }),
+      works: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+        () => ({
+          adds: faker.helpers.arrayElements(["stereo", "ac3"] as const),
+          bytes: faker.number.int(),
+          drops: {
+            commentary: faker.number.int({ min: 0 }),
+            languages: Array.from(
+              { length: faker.number.int({ min: 1, max: 10 }) },
+              (_, i) => i + 1,
+            ).map(() => faker.string.alpha({ length: { min: 10, max: 20 } })),
+          },
+          lost: faker.datatype.boolean(),
+          seconds: faker.number.int({ min: 0 }),
+          title: faker.string.alpha({ length: { min: 10, max: 20 } }),
+          workId: faker.string.uuid(),
+        }),
+      ),
+    },
     downloading: faker.number.int({ min: 0 }),
     made: {
       bytes: faker.number.int({ min: 0 }),

@@ -126,6 +126,24 @@ type TargetsStarter struct {
 	TargetID *TargetID
 }
 
+type TargetsStep struct {
+	TargetID       TargetID
+	Version        int64
+	Since          storage.Time
+	Container      string
+	DropLanguages  bool
+	DropCommentary bool
+	AddStereo      bool
+	AddAc3         bool
+	Dv7To81        bool
+	LoudnessLufs   float64
+	TruePeakDb     float64
+	LoudnessRange  float64
+	StereoKbps     int64
+	Ac3Kbps        int64
+	RunOnNodeID    role.NodeID
+}
+
 type TargetsTarget struct {
 	ID             TargetID
 	Name           string

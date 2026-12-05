@@ -4,8 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"strconv"
-	"strings"
 	"time"
 
 	"github.com/jatassi/slipstream/internal/conversions/internal/db"
@@ -35,8 +33,7 @@ type NodeView struct {
 }
 
 type ProofView struct {
-	Shape                      encode.Shape
-	Class                      encode.Class
+	Key                        encode.Key
 	Pipeline                   encode.Pipeline
 	Device                     string
 	Speed                      float64
@@ -70,7 +67,11 @@ func (c *Conversions) NodeSettings(ctx context.Context, n role.NodeID) (NodeView
 			return fmt.Errorf("read the Node's proofs: %w", err)
 		}
 		for _, p := range proofs {
-			out.Proofs = append(out.Proofs, proofViewOf(p))
+			v, err := proofViewOf(p)
+			if err != nil {
+				return err
+			}
+			out.Proofs = append(out.Proofs, v)
 		}
 		held, err := q.CountHeld(ctx, n)
 		out.Running = int(held.Started)
@@ -110,9 +111,13 @@ func (c *Conversions) SetNodeSettings(ctx context.Context, n role.NodeID, s Node
 	return c.NodeSettings(ctx, n)
 }
 
-func proofViewOf(p db.ConversionsProof) ProofView {
+func proofViewOf(p db.ConversionsProof) (ProofView, error) {
+	key, err := encode.ParseKey(p.Shape, p.Class)
+	if err != nil {
+		return ProofView{}, fmt.Errorf("read the Node's proofs: %w", err)
+	}
 	v := ProofView{
-		Shape: shapeOf(p.Shape), Class: encode.Class(p.Class),
+		Key:      key,
 		Pipeline: encode.Pipeline{Path: encode.Path(p.Path), API: encode.API(p.Api)}, Device: p.Device, Pauses: p.Pauses,
 		ProvenAt: timeOf(p.ProvenAt), FailedAt: timeOf(p.FailedAt), LostAt: timeOf(p.LostAt),
 	}
@@ -122,15 +127,5 @@ func proofViewOf(p db.ConversionsProof) ProofView {
 	if p.Error != nil {
 		v.Error = *p.Error
 	}
-	return v
-}
-
-// shapeOf reads a stored Shape key, as Shape.String writes it.
-func shapeOf(key string) encode.Shape {
-	parts := strings.Split(key, ".")
-	depth, _ := strconv.Atoi(parts[1])
-	return encode.Shape{
-		Codec: encode.Codec(parts[0]), Depth: encode.Depth(depth), Range: encode.Range(parts[2]), Curve: encode.Curve(parts[3]),
-		KeepDV: len(parts) == 5,
-	}
+	return v, nil
 }

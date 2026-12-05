@@ -14,4 +14,7 @@ export type ConversionsAttemptCode =
   | "unreadable"
   | "container_audio"
   | "refused"
-  | "disk_full";
+  | "disk_full"
+  | "dv_lost"
+  | "dv_unconvertible"
+  | "seed_gone";

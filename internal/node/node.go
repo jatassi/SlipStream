@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/netip"
 	"os"
+	"os/exec"
 	"os/signal"
 	"path/filepath"
 	"runtime"
@@ -110,6 +111,9 @@ type Env struct {
 	// convert, given its scratch folder, ffmpeg path, prober and timings:
 	// converting.Real over the bundled tools for a process.
 	Converting func(cfg converting.RealConfig) (converting.Converter, converting.Proofs)
+	// Probe is the deep probe an adjustment reads: the bundled ffprobe for
+	// a process.
+	Probe converting.Prober
 	// Scripts runs the Notifying Role's Custom Scripts: a ProcessRunner for
 	// a process.
 	Scripts notifying.Runner
@@ -801,7 +805,8 @@ func changedTimings(keys []Key) []Key {
 var ErrInterrupted = errors.New("interrupted again while stopping")
 
 // bundledTools are the ffprobe, ffmpeg and dovi_tool the release ships
-// beside the executable (ADR 0015), run with environ.
+// beside the executable (ADR 0015), run with environ, and an installed
+// mkvmerge. A Node without mkvmerge starts, with MKVMerge empty.
 func bundledTools(environ []string) (clip.Tools, error) {
 	exe, err := os.Executable()
 	if err != nil {
@@ -813,7 +818,24 @@ func bundledTools(environ []string) (clip.Tools, error) {
 			return clip.Tools{}, fmt.Errorf("no %s beside %s", tool, exe)
 		}
 	}
-	return clip.Tools{FFmpeg: beside("ffmpeg"), FFprobe: beside("ffprobe"), DoviTool: beside("dovi_tool"), Environ: environ}, nil
+	return clip.Tools{
+		FFmpeg: beside("ffmpeg"), FFprobe: beside("ffprobe"), DoviTool: beside("dovi_tool"), MKVMerge: installedMKVMerge(),
+		Environ: environ,
+	}, nil
+}
+
+// installedMKVMerge is mkvmerge on PATH, else in MKVToolNix's default
+// install location, else empty. SlipStream never ships it: MKVToolNix is
+// GPL-2.0-only.
+func installedMKVMerge() string {
+	if p, err := exec.LookPath("mkvmerge"); err == nil {
+		return p
+	}
+	p := mkvmergeInstall()
+	if info, err := os.Stat(p); err != nil || !info.Mode().IsRegular() {
+		return ""
+	}
+	return p
 }
 
 // Run is Start plus signals: SIGINT or SIGTERM stops the Node, and a second
@@ -830,9 +852,10 @@ func serve(ctx context.Context, env Env, front func(n *Node, exit <-chan struct{
 		return err
 	}
 	env.Media = media.FFprobe{Path: tools.FFprobe}
+	env.Probe = converting.FFprobe{Path: tools.FFprobe, Environ: env.Environ}
 	env.Speech = fvad.Mapper{Decoder: media.Decoder{FFmpeg: tools.FFmpeg, FFprobe: tools.FFprobe}}
 	env.Converting = func(cfg converting.RealConfig) (converting.Converter, converting.Proofs) {
-		cfg.Tools = tools
+		cfg.Tools, cfg.FindMKVMerge = tools, installedMKVMerge
 		return converting.Real(cfg)
 	}
 	// Without a Notify for SIGPIPE, Go kills the process on a write to a

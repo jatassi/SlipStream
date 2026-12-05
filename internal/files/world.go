@@ -50,6 +50,9 @@ type world struct {
 	// and forcedAt the time such a fill records.
 	force    map[CellKey]ID
 	forcedAt storage.Time
+	// replacing is, for each file a fresh adjusted file replaces, that
+	// fresh file.
+	replacing map[ID]ID
 	// beside are the Work's files from before the fresh files came, the
 	// ones they doom included. The fresh files land beside them.
 	beside []File
@@ -228,11 +231,16 @@ func wholeFiles(ctx context.Context, q *db.Queries, among works.Among[works.Work
 	rows, err := works.Read(among, func() ([]db.FilesFile, error) { return q.ListEveryFile(ctx) }, func(ids []works.WorkID) ([]db.FilesFile, error) {
 		return q.ListFilesOfWorks(ctx, ids)
 	})
+	if err != nil {
+		return nil, err
+	}
 	out := make([]File, len(rows))
 	for i, row := range rows {
-		out[i] = fileOf(row)
+		if out[i], err = fileOf(row); err != nil {
+			return nil, err
+		}
 	}
-	return out, err
+	return out, nil
 }
 
 // briefFiles reads only what cells and a Rollup read of each file, its
@@ -491,7 +499,7 @@ func (s *scoring) score(t targets.Target, f File) int {
 // scored only once the two tie before the score.
 func (s *scoring) compare(t targets.Target, a, b File) int {
 	sa, sb := targets.Scored{Facts: s.facts(a)}, targets.Scored{Facts: s.facts(b)}
-	for _, step := range t.Steps() {
+	for _, step := range t.Order() {
 		if step == targets.ByScore {
 			return cmp.Compare(s.score(t, a), s.score(t, b))
 		}
