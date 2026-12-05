@@ -453,6 +453,10 @@ func (n *Node) startController(ctx context.Context) error {
 	})
 	relayed = relaying.Def.Serve(relays.Derive, relays.Apply)
 	reach.Serve(network)
+	openIn := servers.OpenInFor
+	if n.env.Test.OpenIn != nil {
+		openIn = n.env.Test.OpenIn
+	}
 	cat := entry.NewCatalog()
 	n.notifications = notifications.New(notifications.Config{
 		Library:   lib.db,
@@ -471,7 +475,7 @@ func (n *Node) startController(ctx context.Context) error {
 		Rand:      n.notificationsRand,
 		Zone:      n.zone,
 		Log:       n.rootLog.With("subsystem", "notifications"),
-		OpenIn:    noticeOpenIns(servers),
+		OpenIn:    noticeOpenIns(openIn),
 		AccountsChanged: func(ctx context.Context) <-chan struct{} {
 			return n.hub.Watch(ctx, identity.AccountsChangedEvent)
 		},
@@ -992,7 +996,7 @@ func (n *Node) startController(ctx context.Context) error {
 		Log:         n.rootLog.With("subsystem", "requests"),
 		ReadHook:    n.env.Test.BeforeRequestsPass,
 		OpenIn: func(ctx context.Context, who identity.AccountID, w works.WorkID) ([]requests.OpenIn, error) {
-			links, err := servers.OpenInFor(ctx, who, w)
+			links, err := openIn(ctx, who, w)
 			return requestOpenIns(links), err
 		},
 		Targets: goals,
@@ -2253,9 +2257,9 @@ func linkChangeOf(s link.State) updates.LinkChange {
 
 // noticeOpenIns is the Media Servers' "Open in" buttons as a notice
 // words them.
-func noticeOpenIns(m *mediaservers.MediaServers) func(ctx context.Context, who identity.AccountID, w works.WorkID) ([]entry.OpenIn, error) {
+func noticeOpenIns(openIn func(ctx context.Context, who identity.AccountID, w works.WorkID) ([]mediaservers.OpenIn, error)) func(ctx context.Context, who identity.AccountID, w works.WorkID) ([]entry.OpenIn, error) {
 	return func(ctx context.Context, who identity.AccountID, w works.WorkID) ([]entry.OpenIn, error) {
-		links, err := m.OpenInFor(ctx, who, w)
+		links, err := openIn(ctx, who, w)
 		out := make([]entry.OpenIn, len(links))
 		for i, l := range links {
 			out[i] = entry.OpenIn{App: l.Label, URL: l.URL}
