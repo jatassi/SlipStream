@@ -21,6 +21,7 @@ import (
 	"github.com/jatassi/slipstream/internal/history/entry/entrytest"
 	"github.com/jatassi/slipstream/internal/housekeeping"
 	"github.com/jatassi/slipstream/internal/identity"
+	"github.com/jatassi/slipstream/internal/media/speech"
 	"github.com/jatassi/slipstream/internal/setting"
 	"github.com/jatassi/slipstream/internal/storage"
 	"github.com/jatassi/slipstream/internal/subtitles"
@@ -988,6 +989,30 @@ func TestAnEarlierAttemptNeverSticks(t *testing.T) {
 		}
 		if n := needsYou(w); n != 1 {
 			t.Fatalf("the report's search recorded %d Subtitle report needs you, want 1", n)
+		}
+	})
+}
+
+func TestAFailedScanSticksAReport(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		w := world(t, nil)
+		keyOn(t, w)
+		en := english(t)
+		w.Maps.Fail("Broken.mkv", &speech.DecodeError{First: "Invalid data found when processing input"})
+		w.Maps.Hold()
+		k := subtitles.WantKey{File: w.Place(w.Work("broken", w.Profile("Films", en)), "Broken/Broken.mkv", audio("fr")), Want: subtitles.Want{Language: en.Language}}
+		w.Sweep()
+		w.Report(k)
+		if got := reportsOf(t, w); !slices.Equal(got, []string{"open searching -"}) {
+			t.Fatalf("while the audio scan runs the report reads %v, want searching", got)
+		}
+		w.Maps.Unhold()
+		w.Settle()
+		if got := reportsOf(t, w); !slices.Equal(got, []string{"open stuck -"}) {
+			t.Fatalf("after the audio scan failed the report reads %v, want stuck", got)
+		}
+		if n := needsYou(w); n != 1 {
+			t.Fatalf("the failed scan recorded %d Subtitle report needs you, want 1", n)
 		}
 	})
 }
