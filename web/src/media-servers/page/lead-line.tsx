@@ -11,7 +11,6 @@ import type {
 } from "../../api/gen/model";
 import { type Noun, countWords, nounOf } from "../../format";
 import { openManualSearch } from "../../manual/sheet-state";
-import { Button } from "../../ui/button";
 import { causeWords, dimensionWords, factWords } from "./playback-words";
 
 /** What a lead line reads against: the server and player it names, the report's window and the Content Types. */
@@ -257,17 +256,13 @@ function PartView({ ctx, part }: { ctx: LeadContext; part: Part }) {
     );
   }
   return (
-    <Button
-      size="small"
-      render={
-        <Link
-          to="/settings/targets/new"
-          search={{ from: { server: ctx.server, player: ctx.player, suggestion: part.suggestion } }}
-        />
-      }
+    <Link
+      to="/settings/targets/new"
+      search={{ from: { server: ctx.server, player: ctx.player, suggestion: part.suggestion } }}
+      className={linkLook}
     >
       Add this Target
-    </Button>
+    </Link>
   );
 }
 

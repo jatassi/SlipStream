@@ -22,6 +22,7 @@ func (g granter) Leaving(ctx context.Context, account identity.AccountID) (func(
 		release()
 		return nil, err
 	}
+	g.m.memberPins.drop(account)
 	return release, nil
 }
 

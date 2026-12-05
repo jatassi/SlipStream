@@ -43,9 +43,8 @@ export function MediaServerSettings() {
                 key={field.key}
                 field={field}
                 onSave={async (value) => {
-                  await adoptMediaServerSettings(
+                  adoptMediaServerSettings(
                     queryClient,
-                    field.key,
                     await updateMediaServerSettings({ values: { [field.key]: value } }),
                   );
                 }}

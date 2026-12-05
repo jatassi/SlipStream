@@ -346,6 +346,12 @@ type Stop struct {
 	Session string `json:"session"`
 }
 
+// Become has another server, of Id ID, answer at the address while the
+// sessions and the socket go on.
+type Become struct {
+	ID string `json:"id"`
+}
+
 func (s *server) cues(routes fake.Routes) error {
 	n := s.p.Name
 	if err := fake.OnCue(s.env, n+"-play", func(_ context.Context, a Play) (any, error) {
@@ -375,6 +381,12 @@ func (s *server) cues(routes fake.Routes) error {
 	if err := fake.OnCue(s.env, n+"-restart", func(context.Context, struct{}) (any, error) {
 		s.core.Restart()
 		return map[string]bool{"restarted": true}, nil
+	}); err != nil {
+		return err
+	}
+	if err := fake.OnCue(s.env, n+"-become", func(_ context.Context, a Become) (any, error) {
+		s.became.Store(&a.ID)
+		return map[string]bool{"became": true}, nil
 	}); err != nil {
 		return err
 	}

@@ -1,5 +1,3 @@
-import { useId } from "react";
-
 import type { MediaserversMappingView as MappingView } from "../api/gen/model";
 import { Chip } from "../ui/chip";
 import { SignalLine } from "../ui/signal-line";
@@ -57,12 +55,9 @@ function RowFields({ form, index, view, server, folders }: Row & { folders: stri
  */
 export function MappingRow({ folders, ...row }: Row & { folders: string }) {
   const { form, index, view } = row;
-  const titleId = useId();
   return (
-    <fieldset
-      aria-labelledby={titleId}
-      className="flex flex-col gap-3 rounded-card bg-panel px-4 py-3 ring-1 ring-line ring-inset"
-    >
+    <fieldset className="flex flex-col gap-3 rounded-card bg-panel px-4 py-3 ring-1 ring-line ring-inset">
+      <legend className="float-left font-title text-text">{view.rootName}</legend>
       <form.Subscribe selector={(state) => state.values.mappings[index]}>
         {(value) => {
           const prefilled =
@@ -70,9 +65,6 @@ export function MappingRow({ folders, ...row }: Row & { folders: string }) {
           return (
             <>
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                <h4 id={titleId} className="font-title text-text">
-                  {view.rootName}
-                </h4>
                 <span className="text-small text-muted">On {view.rootNode.name}</span>
                 {value?.shown === true && view.guess && prefilled && <Chip>Guess</Chip>}
               </div>

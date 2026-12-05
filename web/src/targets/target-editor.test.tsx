@@ -74,6 +74,12 @@ test("each accepted quality has a size in MiB per minute and what it means for a
   await grabs("SDTV or WEBRip-480p or better. It keeps the first file it grabs.");
 });
 
+test("New Target says Name once, as the heading of the field it names", async () => {
+  renderApp({ path: "/settings/targets/new", handlers: targetHandlers() });
+  await expect.element(page.getByRole("textbox", { name: "Name" })).toBeVisible();
+  expect(page.getByText("Name", { exact: true }).elements()).toHaveLength(1);
+});
+
 test("CAM sits apart, off, and once accepted ranks below everything", async () => {
   const { sent, handler } = creating();
   renderApp({ path: "/settings/targets/new", handlers: [...targetHandlers(), handler] });

@@ -11,7 +11,7 @@ import { PlainTime } from "../../ui/relative-time";
 import { SignalChip } from "../../ui/signal-chip";
 import { fileName } from "./paths";
 
-/** Where a change stands, as the Admin reads it. A due change that has failed a send is failing. */
+/** Where a change stands, as the Admin reads it. A due change whose last attempt failed is failing. */
 export type Standing = "waiting" | "sending" | "failing" | "sent" | "lost";
 
 export function standingOf(change: Change): Standing {
@@ -21,7 +21,7 @@ export function standingOf(change: Change): Standing {
   if (change.state === "sending") {
     return "sending";
   }
-  return change.state === "due" && change.attempts > 0 ? "failing" : "waiting";
+  return change.state === "due" && change.problem !== undefined ? "failing" : "waiting";
 }
 
 const chips: { readonly [S in Standing]: ReactNode } = {

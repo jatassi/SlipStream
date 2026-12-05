@@ -20,12 +20,14 @@ SELECT DISTINCT reaching_node_id FROM mediaservers_server ORDER BY reaching_node
 
 -- Repoint names the Controller as the reaching Node of every server node
 -- reached. The Controller calls the fallback address, and the contact was
--- node's word, so it is unknown until the Controller reports.
+-- node's word, so it is unknown until the Controller reports. It is a
+-- routing change, so the settings version moves on.
 -- name: Repoint :execrows
 UPDATE mediaservers_server
 SET reaching_node_id = sqlc.arg(controller),
     address = coalesce(fallback_address, address),
     fallback_address = NULL,
+    settings_version = settings_version + 1,
     contact = 'unknown',
     contact_since = NULL,
     contact_found = NULL,

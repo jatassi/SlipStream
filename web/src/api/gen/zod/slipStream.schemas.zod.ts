@@ -10235,6 +10235,14 @@ export const MediaserversActed = zod.object({
 export type MediaserversActed = zod.input<typeof MediaserversActed>;
 export type MediaserversActedOutput = zod.output<typeof MediaserversActed>;
 
+export const MediaserversChangeProblem = zod.object({
+  detail: zod.string().exactOptional().describe("The server's own message or the transport error"),
+  reason: zod.enum(["unreachable", "refused", "other_server", "unsupported", "failed"]),
+});
+
+export type MediaserversChangeProblem = zod.input<typeof MediaserversChangeProblem>;
+export type MediaserversChangeProblemOutput = zod.output<typeof MediaserversChangeProblem>;
+
 export const mediaserversChangeViewAttemptsMin = 0;
 
 export const MediaserversChangeView = zod.object({
@@ -10256,6 +10264,9 @@ export const MediaserversChangeView = zod.object({
     .array(zod.enum(["watch_state", "play_count", "last_played", "rating", "collections"]))
     .describe("What a move or rename couldn't carry to the new item"),
   path: zod.string().describe("The file's path in its root; empty for a whole library"),
+  problem: MediaserversChangeProblem.exactOptional().describe(
+    "Why the last attempt failed; absent once a step succeeds",
+  ),
   result: zod.enum(["accepted", "covered", "converted"]).exactOptional().describe("Set once sent"),
   sentAt: zod.iso.datetime({ offset: true }).exactOptional(),
   state: zod.enum(["prepared", "due", "sending", "sent"]),
@@ -10288,9 +10299,21 @@ export const MediaserversChanged = zod.object({
 export type MediaserversChanged = zod.input<typeof MediaserversChanged>;
 export type MediaserversChangedOutput = zod.output<typeof MediaserversChanged>;
 
+export const mediaserversChangesFailingMin = 0;
+
+export const mediaserversChangesWaitingMin = 0;
+
 export const MediaserversChanges = zod.object({
   changes: zod.array(MediaserversChangeView).describe("Newest first"),
+  failing: zod
+    .int()
+    .min(mediaserversChangesFailingMin)
+    .describe("The server's unsent changes whose last attempt failed, across every page"),
   next: zod.string().exactOptional().describe("The cursor of the next page; absent on the last"),
+  waiting: zod
+    .int()
+    .min(mediaserversChangesWaitingMin)
+    .describe("The server's unsent changes that aren't failing, across every page"),
 });
 
 export type MediaserversChanges = zod.input<typeof MediaserversChanges>;

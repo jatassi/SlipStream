@@ -190,6 +190,7 @@ UPDATE mediaservers_server
 SET reaching_node_id = ?1,
     address = coalesce(fallback_address, address),
     fallback_address = NULL,
+    settings_version = settings_version + 1,
     contact = 'unknown',
     contact_since = NULL,
     contact_found = NULL,
@@ -205,7 +206,8 @@ type RepointParams struct {
 
 // Repoint names the Controller as the reaching Node of every server node
 // reached. The Controller calls the fallback address, and the contact was
-// node's word, so it is unknown until the Controller reports.
+// node's word, so it is unknown until the Controller reports. It is a
+// routing change, so the settings version moves on.
 func (q *Queries) Repoint(ctx context.Context, arg RepointParams) (int64, error) {
 	result, err := q.db.ExecContext(ctx, repoint, arg.Controller, arg.At, arg.NodeID)
 	if err != nil {

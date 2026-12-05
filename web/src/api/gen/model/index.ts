@@ -4793,6 +4793,8 @@ export * from "./mediaserversAccessViewState.ts";
 export * from "./mediaserversAccountView.ts";
 export * from "./mediaserversActed.ts";
 export * from "./mediaserversChanged.ts";
+export * from "./mediaserversChangeProblem.ts";
+export * from "./mediaserversChangeProblemReason.ts";
 export * from "./mediaserversChanges.ts";
 export * from "./mediaserversChangeView.ts";
 export * from "./mediaserversChangeViewKind.ts";
