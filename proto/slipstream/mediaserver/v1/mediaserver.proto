@@ -299,6 +299,8 @@ message ExposedResponse {
   // allowed_networks is Plex's allowedNetworks, one entry per address or
   // network.
   repeated string allowed_networks = 8;
+  // plex_pass is whether the signed-in account has Plex Pass.
+  optional bool plex_pass = 9;
 }
 
 message SetCustomRequest {

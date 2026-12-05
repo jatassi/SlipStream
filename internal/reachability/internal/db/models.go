@@ -31,6 +31,7 @@ type ReachabilityExposure struct {
 	PublicPort       *int64
 	TargetNodeID     role.NodeID
 	LocalAddr        *string
+	Ipv6Enough       int64
 }
 
 type ReachabilityNode struct {

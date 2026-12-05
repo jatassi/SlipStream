@@ -268,6 +268,9 @@ func EditionsOnlyUnderPlexPass(t *testing.T, tg Target, shared mediaservers.Targ
 	if err != nil {
 		t.Fatal(err)
 	}
+	if srv.MyPlexSubscription == nil {
+		t.Fatal("Plex didn't say whether it has Plex Pass")
+	}
 	f := shared.Case(t)
 	defer f.Clear()
 	plain := mediaservers.Rel(t, "Edition", ".mkv")
@@ -275,8 +278,8 @@ func EditionsOnlyUnderPlexPass(t *testing.T, tg Target, shared mediaservers.Targ
 	f.Place(plain, cut)
 	f.Tell(plain)
 	a, b := f.Found(plain), f.Found(cut)
-	if (a.Key != b.Key) != srv.MyPlexSubscription {
-		t.Fatalf("with Plex Pass %v the editions are items %s and %s", srv.MyPlexSubscription, a.Key, b.Key)
+	if (a.Key != b.Key) != *srv.MyPlexSubscription {
+		t.Fatalf("with Plex Pass %v the editions are items %s and %s", *srv.MyPlexSubscription, a.Key, b.Key)
 	}
 }
 

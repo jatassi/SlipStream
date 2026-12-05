@@ -10,9 +10,17 @@ import { SubmitButton } from "../../ui/form";
 import { NamedPortForm } from "../named-port-form";
 import { useRelayRefresh } from "./refresh";
 
-/** A route ticks to start when it goes through the Relay Node already or needs a relay. */
+/**
+ * A route ticks to start when it goes through the Relay Node already, or
+ * needs a relay and IPv6 is enough is off for it.
+ */
 const startOf = (exposures: readonly ReachabilityRelayExposure[]) =>
-  new Map(exposures.map(({ id, relayed, needsRelay }) => [id, relayed || needsRelay]));
+  new Map(
+    exposures.map(({ id, relayed, needsRelay, ipv6Enough }) => [
+      id,
+      relayed || (needsRelay && !ipv6Enough),
+    ]),
+  );
 
 /** "Add a port": a named port through the Relay Node, saved as it's added. */
 function AddPort({ onAdded }: { onAdded: () => Promise<void> }) {
@@ -70,16 +78,20 @@ export function ExposuresStep({ exposures }: { exposures: readonly ReachabilityR
   return (
     <div className="flex flex-col items-start gap-3">
       <div className="flex flex-col gap-2">
-        {exposures.map(({ id, kind, label, relayed }) => (
-          <Checkbox
-            key={id}
-            label={label}
-            checked={kind === "named-port" || (ticked.get(id) ?? relayed)}
-            disabled={kind === "named-port"}
-            onCheckedChange={(checked) => {
-              setTicked((now) => new Map(now).set(id, checked));
-            }}
-          />
+        {exposures.map(({ id, kind, label, relayed, ipv6Enough }) => (
+          <div key={id} className="flex flex-col gap-1">
+            <Checkbox
+              label={label}
+              checked={kind === "named-port" || (ticked.get(id) ?? relayed)}
+              disabled={kind === "named-port"}
+              onCheckedChange={(checked) => {
+                setTicked((now) => new Map(now).set(id, checked));
+              }}
+            />
+            {ipv6Enough && (
+              <p className="text-small text-muted">Ticking it turns IPv6 is enough off.</p>
+            )}
+          </div>
         ))}
       </div>
       <Button busy={save.busy} disabled={changed.length === 0} onClick={save.run}>

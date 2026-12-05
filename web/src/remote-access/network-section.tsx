@@ -1,116 +1,16 @@
 import { useRouter } from "@tanstack/react-router";
 
-import type {
-  ReachabilityListenView,
-  ReachabilityMappingView,
-  ReachabilityNodeNetwork,
-  ReachabilityRuleViewPolicy,
-  SettingField as Field,
-} from "../api/gen/model";
+import type { ReachabilityNodeNetwork, SettingField as Field } from "../api/gen/model";
 import {
   patchNodeNetworkSettings,
   useGetNodeNetworkSettingsSuspense,
   useGetNodeNetworkSuspense,
 } from "../api/gen/query/reachability/reachability";
 import { useClock } from "../ui/clock";
-import { Data } from "../ui/data";
 import { Details } from "../ui/details";
-import { Fact, Facts } from "../ui/facts";
 import { SettingField, SettingGroup } from "../ui/setting-field";
 import { whenWords } from "../ui/time-words";
-import { familyNames } from "./words";
-
-const policies: { readonly [P in ReachabilityRuleViewPolicy]: string } = {
-  allows: "Allows",
-  blocks: "Blocks",
-  unknown: "SlipStream can't read it",
-};
-
-function listenWords(listener: ReachabilityListenView): string {
-  const families = (["ipv4", "ipv6"] as const).flatMap((family) => {
-    const bound = listener[family];
-    if (bound === "no") {
-      return [];
-    }
-    return bound === "yes" ? [familyNames[family]] : [`${familyNames[family]} unknown`];
-  });
-  return [
-    listener.program === "" ? "A program SlipStream can't name" : listener.program,
-    families.length === 0 ? "not listening" : families.join(" and "),
-    ...(listener.loopback ? ["this machine only"] : []),
-  ].join(" · ");
-}
-
-function MappingFact({ mapping }: { mapping: ReachabilityMappingView }) {
-  const clock = useClock();
-  return (
-    <Fact label={`Port ${mapping.external}`}>
-      {`Opened to port ${mapping.internal}`}
-      {mapping.permanent
-        ? ". The router took it only with no end date, so it stays until you delete it on the router."
-        : mapping.expires === null
-          ? ""
-          : ` ${whenWords(mapping.expires, "until", clock)}`}
-    </Fact>
-  );
-}
-
-function Addresses({ network }: { network: ReachabilityNodeNetwork }) {
-  return (
-    <Facts look="well">
-      {network.interfaces.map((iface) => (
-        <Fact key={iface.name} label={iface.tunnel ? `${iface.name} (tunnel)` : iface.name}>
-          <Data>{iface.addresses.join(", ")}</Data>
-        </Fact>
-      ))}
-      {network.gateway !== null && (
-        <Fact label="Router">
-          <Data>{network.gateway.address}</Data>
-          {network.gateway.wan !== undefined && (
-            <>
-              , internet side <Data>{network.gateway.wan}</Data>
-            </>
-          )}
-        </Fact>
-      )}
-    </Facts>
-  );
-}
-
-function Ports({ network }: { network: ReachabilityNodeNetwork }) {
-  return (
-    <>
-      {network.listeners.length > 0 && (
-        <Facts look="well">
-          {network.listeners.map((listener) => (
-            <Fact key={listener.port} label={`Port ${listener.port}`}>
-              {listenWords(listener)}
-            </Fact>
-          ))}
-        </Facts>
-      )}
-      {network.firewall.length > 0 && (
-        <Facts look="well">
-          {network.firewall.map((rule) => (
-            <Fact
-              key={`${rule.port}:${rule.family}`}
-              label={`Firewall, port ${rule.port} over ${familyNames[rule.family]}`}
-            >
-              {policies[rule.policy]}
-            </Fact>
-          ))}
-        </Facts>
-      )}
-      {network.mappings.length > 0 && (
-        <Facts look="well">
-          {network.mappings.map((mapping) => (
-            <MappingFact key={mapping.external} mapping={mapping} />
-          ))}
-        </Facts>
-      )}
-    </>
-  );
-}
+import { Addresses, Ports } from "./network-facts";
 
 function Machinery({
   network,
@@ -164,6 +64,14 @@ function useSave(nodeId: string) {
 }
 
 const linkFamily = "reachability.linkFamily";
+const stableIPv6 = "reachability.stableIPv6";
+
+function noteOf(field: Field, network: ReachabilityNodeNetwork): string | undefined {
+  if (field.kind === "switch") {
+    return field.description;
+  }
+  return field.key === stableIPv6 && field.value === null ? network.picked6 : undefined;
+}
 
 /**
  * A Node's Network section: how it connects to the internet in no signal
@@ -182,9 +90,15 @@ export function NetworkSection({ nodeId }: { nodeId: string }) {
       <SettingGroup>
         {settings
           .filter((each) => each.key !== linkFamily)
-          .map((each) => (
-            <SettingField key={each.key} field={each} onSave={save(each.key)} />
-          ))}
+          .map((each) => {
+            const note = noteOf(each, network);
+            return (
+              <div key={each.key} className="flex flex-col gap-1">
+                <SettingField field={each} onSave={save(each.key)} />
+                {note !== undefined && <p className="text-small text-muted">{note}</p>}
+              </div>
+            );
+          })}
       </SettingGroup>
       <Machinery network={network} family={family} onSave={save(linkFamily)} />
     </div>

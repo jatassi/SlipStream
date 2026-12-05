@@ -2,6 +2,7 @@ package netmodel
 
 import (
 	"net/netip"
+	"slices"
 	"time"
 
 	"github.com/jatassi/slipstream/internal/role"
@@ -53,13 +54,36 @@ const (
 	BehindRouter
 )
 
+// Class6 is the IPv6 class, computed on the Node. Zero is Unknown: a Node
+// that predates S60 (IPv6 direct reach) sends none.
 type Class6 uint8
 
 const (
-	Class6None Class6 = iota
+	Class6Unknown Class6 = iota
+	Class6None
 	LocalOnly
 	Global6
+	// NPTv6 is a translator swapping the prefix: players reach the external
+	// form.
+	NPTv6
+	// NAT66 is the home router translating a ULA source.
+	NAT66
+	// NAT66Upstream is something past the home translating a Global source.
+	NAT66Upstream
 )
+
+// Public is whether players can reach the Node's IPv6 addresses.
+func (c Class6) Public() bool { return c == Global6 || c == NPTv6 }
+
+// CanTest is whether the Node can connect out over IPv6.
+func (c Class6) CanTest() bool {
+	switch c {
+	case Global6, NPTv6, NAT66, NAT66Upstream:
+		return true
+	case Class6Unknown, Class6None, LocalOnly:
+	}
+	return false
+}
 
 type Iface struct {
 	Name  string
@@ -73,9 +97,11 @@ type Iface struct {
 type IfaceAddr struct {
 	Prefix netip.Prefix
 	Class  AddrClass
-	// Temporary and Deprecated stay Unknown until S60 (IPv6 direct reach);
-	// the scripted reader sets them.
+	// Temporary and Deprecated are set by the per-OS readers; tentative and
+	// DAD-failed addresses read Deprecated.
 	Temporary, Deprecated Tri
+	// CLAT is macOS's IN6_IFF_CLAT46: never picked.
+	CLAT bool
 }
 
 // Egress is the interface the STUN socket left by.
@@ -85,6 +111,8 @@ type Egress struct {
 }
 
 type Protocols struct{ PCP, NATPMP, UPnP Tri }
+
+type Protocols6 struct{ PCP, IGD2 Tri }
 
 // Forward is a port forward the gateway lists over UPnP IGD.
 type Forward struct {
@@ -101,6 +129,9 @@ type Gateway struct {
 	Protocols Protocols
 	WAN       netip.Addr // zero when hidden, empty, or PCP-only with mapping off
 	Forwards  []Forward  // deduped across WANIP and WANPPP
+	// Addr6 is the IPv6 default router. Its zone stays on the Node.
+	Addr6      netip.Addr
+	Protocols6 Protocols6
 }
 
 type STUNError uint8
@@ -114,6 +145,15 @@ const (
 
 type STUNAnswer struct {
 	Server string // host:port as configured, never resolved
+	Mapped netip.AddrPort
+	Err    STUNError
+}
+
+// STUN6Answer is one IPv6 Binding, a type of its own so the IPv4 class
+// rule can't take it.
+type STUN6Answer struct {
+	Server string
+	Local  netip.AddrPort // the source the Binding left from
 	Mapped netip.AddrPort
 	Err    STUNError
 }
@@ -170,6 +210,7 @@ const (
 	MapPCP MapProtocol = iota + 1
 	MapNATPMP
 	MapUPnP
+	MapIGD2Pinhole
 )
 
 type MapRefusal uint8
@@ -179,16 +220,26 @@ const (
 	NotAuthorized
 	OtherPort
 	NoAnswer
+	AddressMismatch
 )
 
 type Mapping struct {
+	Family   Family
+	Addr     netip.Addr // a pinhole's address, zero for IPv4
 	Protocol MapProtocol
 	External uint16
 	Internal uint16
-	Lifetime time.Duration // 0 is a permanent lease
-	Expires  time.Time
-	Refused  MapRefusal
+	// ExternalAddr is what a PCP grant assigned, zero otherwise.
+	ExternalAddr netip.Addr
+	Lifetime     time.Duration // 0 is a permanent lease
+	Expires      time.Time
+	Refused      MapRefusal
+	// Retry is set while SlipStream asks again after NO_RESOURCES or
+	// NETWORK_FAILURE.
+	Retry time.Time
 }
+
+func (m Mapping) Live() bool { return m.Refused == RefusedNone && m.Retry.IsZero() }
 
 // NetworkFacts is one Node's facts as the Controller stores and judges them.
 type NetworkFacts struct {
@@ -206,6 +257,62 @@ type NetworkFacts struct {
 	Listeners []Listener
 	Firewall  []Rule
 	Mappings  []Mapping // SlipStream's own, granted or refused
+	Egress6   Egress
+	STUN6     []STUN6Answer
+	Class6    Class6
+	// Pick6 is the Node's sticky stable pick, zero while flags are Unknown.
+	Pick6 netip.Addr
+}
+
+// Flags is the interface address a is, with its flags.
+func (f NetworkFacts) Flags(a netip.Addr) (IfaceAddr, bool) {
+	for _, i := range f.Interfaces {
+		for _, ia := range i.Addrs {
+			if ia.Prefix.Addr() == a {
+				return ia, true
+			}
+		}
+	}
+	return IfaceAddr{}, false
+}
+
+// External6 is the mapped address of a's STUN6 answer.
+func (f NetworkFacts) External6(a netip.Addr) (netip.Addr, bool) {
+	for _, s := range f.STUN6 {
+		if s.Err == STUNNone && s.Local.Addr() == a {
+			return s.Mapped.Addr(), true
+		}
+	}
+	return netip.Addr{}, false
+}
+
+// Internal6 is the source whose STUN6 answer mapped to ext.
+func (f NetworkFacts) Internal6(ext netip.Addr) (netip.Addr, bool) {
+	for _, s := range f.STUN6 {
+		if s.Err == STUNNone && s.Mapped.Addr() == ext {
+			return s.Local.Addr(), true
+		}
+	}
+	return netip.Addr{}, false
+}
+
+// Stable6 is pin while the Node holds it, else Pick6, in its external form
+// under NPTv6: zero when that address has no answer.
+func (f NetworkFacts) Stable6(pin netip.Addr) netip.Addr {
+	a := f.Pick6
+	if f.Holds(pin) {
+		a = pin
+	}
+	if f.Class6 == NPTv6 {
+		ext, _ := f.External6(a)
+		return ext
+	}
+	return a
+}
+
+// Checked6 is whether some STUN6 answer came back.
+func (f NetworkFacts) Checked6() bool {
+	return slices.ContainsFunc(f.STUN6, func(s STUN6Answer) bool { return s.Err == STUNNone })
 }
 
 // Listener is the socket on port, and whether one was read.
@@ -231,14 +338,8 @@ func (f NetworkFacts) Rule(port uint16, fam Family) Rule {
 
 // Holds is whether an interface of the Node holds a.
 func (f NetworkFacts) Holds(a netip.Addr) bool {
-	for _, i := range f.Interfaces {
-		for _, ia := range i.Addrs {
-			if ia.Prefix.Addr() == a {
-				return true
-			}
-		}
-	}
-	return false
+	_, ok := f.Flags(a)
+	return ok
 }
 
 // OnLink is whether a lies in one of the Node's interface prefixes.

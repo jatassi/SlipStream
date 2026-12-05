@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/netip"
 	"strconv"
+	"strings"
 
 	"github.com/jatassi/slipstream/internal/netmodel"
 	"github.com/jatassi/slipstream/internal/reachability/judge"
@@ -40,6 +41,8 @@ const (
 	pRaw
 	pReason
 	pRelay
+	pDrop
+	pKeepRecord
 )
 
 // sentence is one id's words. needs are the Params fields the judge always
@@ -144,11 +147,14 @@ var fixes = map[judge.FixID]sentence{
 			return fmt.Sprintf("%s on %s accepts connections from %[2]s only.", program(p), w.Node(p.Node))
 		},
 		step: fixed("Set it to listen on all networks, then restart it.")},
-	judge.FixBindFamily: {needs: needs(pNode, pPort, pFamily), may: needs(pProgram),
+	judge.FixBindFamily: {needs: needs(pNode, pPort, pFamily), may: needs(pProgram, pReason),
 		title: func(w Words, p judge.Params) string {
 			return fmt.Sprintf("%s on %s doesn't accept %s connections on port %d.", program(p), w.Node(p.Node), p.Family, p.Port)
 		},
 		step: func(_ Words, p judge.Params) string {
+			if p.Reason == "plex" {
+				return plexIPv6On
+			}
 			return fmt.Sprintf("Set it to listen on %s too, then restart it.", p.Family)
 		}},
 	judge.FixBindUnknown: {needs: needs(pNode, pPort, pFamily), may: needs(pProgram),
@@ -193,43 +199,162 @@ var fixes = map[judge.FixID]sentence{
 			return p.Host + " has no A record, so players without IPv6 can't connect."
 		},
 		step: fixed("Add an A record, or set up a Relay Node outside your home.")},
-	judge.FixAAAAOffOrigin: {needs: needs(pHost, pAddr, pNode),
+	judge.FixAAAAOffOrigin: {needs: needs(pHost, pAddr, pNode), may: needs(pKeepRecord),
 		title: func(w Words, p judge.Params) string {
 			return fmt.Sprintf("The AAAA record for %s is %s, which %s doesn't have.", p.Host, p.Addr, w.Node(p.Node))
 		},
 		step: func(w Words, p judge.Params) string {
-			return fmt.Sprintf("Change it to an IPv6 address of %s, or remove it.", w.Node(p.Node))
+			return orRemove(p, "Change it to an IPv6 address of "+w.Node(p.Node), "it")
 		}},
-	judge.FixPrefixChange: {needs: needs(pHost, pAddr, pNode), may: needs(pPrefix, pWant),
+	judge.FixPrefixChange: {needs: needs(pHost, pAddr, pNode), may: needs(pPrefix, pWant, pKeepRecord),
 		title: func(w Words, p judge.Params) string {
 			return fmt.Sprintf("The AAAA record for %s is %s, which %s no longer has.", p.Host, p.Addr, w.Node(p.Node))
 		},
 		step: func(w Words, p judge.Params) string {
 			switch {
+			case p.Want.IsValid() && p.KeepRecord:
+				return fmt.Sprintf("Change it to %s. Your provider changed %s's prefix. A dynamic DNS updater can keep this record current.", p.Want, w.Node(p.Node))
 			case p.Want.IsValid():
-				return fmt.Sprintf("Change it to %s, or remove it.", p.Want)
+				return orRemove(p, "Change it to "+p.Want.String(), "it")
 			case p.Prefix.IsValid():
-				return fmt.Sprintf("Change it to an address in %s's new prefix, %s, or remove it.", w.Node(p.Node), p.Prefix)
+				return orRemove(p, fmt.Sprintf("Change it to an address in %s's new prefix, %s", w.Node(p.Node), p.Prefix), "it")
+			case p.KeepRecord:
+				return fmt.Sprintf("Set the AAAA record for %s to an address of %s.", p.Host, w.Node(p.Node))
 			}
 			return "Remove it."
 		}},
-	judge.FixAAAAFailed: {needs: needs(pHost), may: needs(pRaw),
+	judge.FixAAAAFailed: {needs: needs(pHost), may: needs(pRaw, pKeepRecord),
 		title: func(_ Words, p judge.Params) string {
 			return fmt.Sprintf("Lookups of the AAAA record for %s fail.", p.Host)
 		},
-		step: fixed("Fix the record at your DNS provider, or remove it.")},
-	judge.FixPrivateAAAA: {needs: needs(pHost, pAddr),
+		step: func(_ Words, p judge.Params) string { return orRemove(p, "Fix the record at your DNS provider", "it") }},
+	judge.FixPrivateAAAA: {needs: needs(pHost, pAddr), may: needs(pKeepRecord),
 		title: func(_ Words, p judge.Params) string {
 			return fmt.Sprintf("The AAAA record for %s is %s, which works only inside your home.", p.Host, p.Addr)
 		},
-		step: fixed("Change it to a global IPv6 address, or remove it.")},
-	judge.FixBrokenAAAA: {needs: needs(pHost, pAddr, pPort, pNode),
+		step: func(_ Words, p judge.Params) string { return orRemove(p, "Change it to a global IPv6 address", "it") }},
+	judge.FixBrokenAAAA: {needs: needs(pHost, pAddr, pPort, pNode), may: needs(pKeepRecord),
 		title: func(_ Words, p judge.Params) string {
 			return fmt.Sprintf("Outsiders can't connect to %s over IPv6 at %s.", p.Host, p.Addr)
 		},
 		step: func(w Words, p judge.Params) string {
-			return fmt.Sprintf("Open port %d for IPv6 to %s, or remove the AAAA record.", p.Port, w.Node(p.Node))
+			return orRemove(p, fmt.Sprintf("Open port %d for IPv6 to %s", p.Port, w.Node(p.Node)), "the AAAA record")
 		}},
+	judge.FixAAAAMissing: {needs: needs(pHost, pNode), may: needs(pAddr),
+		title: func(_ Words, p judge.Params) string {
+			return p.Host + " has no AAAA record, so players can't connect over IPv6."
+		},
+		step: func(w Words, p judge.Params) string {
+			if p.Addr.IsValid() {
+				return fmt.Sprintf("Add an AAAA record for %s with %s.", p.Host, p.Addr)
+			}
+			return fmt.Sprintf("Add an AAAA record for %s with an IPv6 address of %s.", p.Host, w.Node(p.Node))
+		}},
+	judge.FixAAAANotStable: {needs: needs(pHost, pAddr, pNode, pReason), may: needs(pWant),
+		title: func(w Words, p judge.Params) string {
+			why := fmt.Sprintf("which %s no longer has", w.Node(p.Node))
+			switch p.Reason {
+			case "temporary":
+				why = fmt.Sprintf("one of %s's temporary addresses, which change regularly", w.Node(p.Node))
+			case "deprecated":
+				why = fmt.Sprintf("which %s no longer uses for new connections", w.Node(p.Node))
+			}
+			return fmt.Sprintf("The AAAA record for %s is %s, %s.", p.Host, p.Addr, why)
+		},
+		step: func(w Words, p judge.Params) string {
+			if p.Want.IsValid() {
+				return fmt.Sprintf("Set the AAAA record for %s to %s.", p.Host, p.Want)
+			}
+			return fmt.Sprintf("Set the AAAA record for %s to a stable address of %s.", p.Host, w.Node(p.Node))
+		}},
+	judge.FixTurnOffIPv6Enough: {needs: needs(pNode, pReason), may: needs(pProgram),
+		title: func(w Words, p judge.Params) string {
+			why := judge.FactNoPublic6
+			if p.Reason == string(judge.FactNAT66Upstream) {
+				why = judge.FactNAT66Upstream
+			}
+			return w.FactText(judge.Fact{ID: why, Params: judge.Params{Node: p.Node}})
+		},
+		step: func(_ Words, p judge.Params) string {
+			return fmt.Sprintf("Turn off IPv6 is enough for %s.", subject(p))
+		}},
+	judge.FixBindIPv6Port: {needs: needs(pNode, pPort, pLocalPort), may: needs(pProgram),
+		title: func(w Words, p judge.Params) string {
+			return fmt.Sprintf("Over IPv6, players connect to port %d on %s directly, and nothing on %[2]s listens on that port.", p.Port, w.Node(p.Node))
+		},
+		step: func(_ Words, p judge.Params) string {
+			return fmt.Sprintf("Set %s to listen on port %d, or change the public address to port %d.", subject(p), p.Port, p.LocalPort)
+		}},
+	judge.FixNAT66: {needs: needs(pNode, pPort),
+		title: func(w Words, p judge.Params) string {
+			return fmt.Sprintf("Your router uses NAT66 for %s, so players outside can't connect to %[1]s's IPv6 address.", w.Node(p.Node))
+		},
+		step: func(w Words, p judge.Params) string {
+			return fmt.Sprintf("Forward TCP port %d over IPv6 to %s in your router.", p.Port, w.Node(p.Node))
+		}},
+	judge.FixOpenPinhole: {needs: needs(pNode, pPort, pAddr, pReason), may: needs(pHost, pRaw),
+		title: func(w Words, p judge.Params) string {
+			switch p.Reason {
+			case "refused":
+				return fmt.Sprintf("SlipStream couldn't open port %d for IPv6 to %s. The router responded %q.", p.Port, w.Node(p.Node), p.Raw)
+			case "no-answer":
+				return fmt.Sprintf("SlipStream couldn't open port %d for IPv6 to %s, because the router doesn't let programs open IPv6 ports.", p.Port, w.Node(p.Node))
+			case "address-mismatch":
+				return fmt.Sprintf("The router received the request from a different IPv6 address than %s's, so another router or firewall between them changes addresses.", w.Node(p.Node))
+			}
+			return fmt.Sprintf("Nothing outside your home has tested %s over IPv6.", w.Node(p.Node))
+		},
+		step: func(w Words, p judge.Params) string {
+			switch p.Reason {
+			case "off":
+				return fmt.Sprintf("Turn on Open router ports automatically for %s.", w.Node(p.Node))
+			case "address-mismatch":
+				return fmt.Sprintf("Open TCP port %d for IPv6 to %s on that device.", p.Port, p.Addr)
+			}
+			return fmt.Sprintf("Open TCP port %d for IPv6 to %s in your router's IPv6 firewall.", p.Port, p.Addr)
+		}},
+	judge.FixPlexIPv6Off: {needs: needs(pNode), may: needs(pProgram),
+		title: func(w Words, p judge.Params) string {
+			return fmt.Sprintf("%s on %s has IPv6 turned off.", subject(p), w.Node(p.Node))
+		},
+		step: fixed(plexIPv6On)},
+	judge.FixPlexPass: {needs: needs(pNode), may: needs(pProgram),
+		title: func(w Words, p judge.Params) string {
+			return fmt.Sprintf("%s on %s is signed in to an account without Plex Pass, and Plex accepts IPv6 connections only with Plex Pass.", subject(p), w.Node(p.Node))
+		},
+		step: func(w Words, p judge.Params) string {
+			return fmt.Sprintf("Sign %s on %s in to an account with Plex Pass, or turn off IPv6 is enough for %[1]s.", subject(p), w.Node(p.Node))
+		}},
+	judge.FixPlexNoIPv6: {needs: needs(pNode, pURL), may: needs(pProgram),
+		title: func(w Words, p judge.Params) string {
+			return fmt.Sprintf("%s on %s doesn't publish an IPv6 address.", subject(p), w.Node(p.Node))
+		},
+		step: func(_ Words, p judge.Params) string {
+			return fmt.Sprintf("Add %s to Custom server access URLs in Plex's Settings › Network.", p.URL)
+		}},
+	judge.FixPlexTemporary: {needs: needs(pNode, pAddr, pPort, pReason), may: needs(pProgram, pWant),
+		title: func(w Words, p judge.Params) string {
+			why := fmt.Sprintf("one of %s's temporary addresses, which change regularly", w.Node(p.Node))
+			if p.Reason == "deprecated" {
+				why = fmt.Sprintf("which %s no longer uses for new connections", w.Node(p.Node))
+			}
+			return fmt.Sprintf("%s on %s publishes %s, %s.", subject(p), w.Node(p.Node), p.Addr, why)
+		},
+		step: func(w Words, p judge.Params) string {
+			if p.Want.IsValid() {
+				return fmt.Sprintf("Add http://%s to Custom server access URLs in Plex's Settings › Network.", netip.AddrPortFrom(p.Want, p.Port))
+			}
+			return fmt.Sprintf("Add a stable IPv6 address of %s to Custom server access URLs in Plex's Settings › Network.", w.Node(p.Node))
+		}},
+	judge.FixDropRecord: {needs: needs(pDrop),
+		title: func(_ Words, p judge.Params) string {
+			name := p.Drop.Host
+			if p.Drop.URL != "" {
+				name = p.Drop.URL
+			}
+			return fmt.Sprintf("Players can't connect to %s over %s.", name, p.Drop.Family)
+		},
+		step: func(_ Words, p judge.Params) string { return removeRecord(p.Drop) }},
 	judge.FixUntestedIPv6: {needs: needs(pNode, pPort),
 		title: func(w Words, p judge.Params) string {
 			return fmt.Sprintf("Nothing outside your home has tested %s over IPv6.", w.Node(p.Node))
@@ -397,9 +522,7 @@ var facts = map[judge.FactID]sentence{
 	judge.FactSignInPage: {needs: needs(pHost), title: func(_ Words, p judge.Params) string {
 		return p.Host + " shows a sign-in page first."
 	}},
-	judge.FactIPv6ViewersDirect: {needs: needs(pNode), title: func(w Words, p judge.Params) string {
-		return fmt.Sprintf("IPv6 viewers can connect to %s directly.", w.Node(p.Node))
-	}},
+	judge.FactIPv6ViewersDirect: {needs: needs(pNode), title: ipv6ViewersDirect},
 	judge.FactIPv6SkipsProxy: {needs: needs(pNode, pAddr), title: func(w Words, p judge.Params) string {
 		return fmt.Sprintf("IPv6 viewers connect to %s directly and skip your proxy at %s.", w.Node(p.Node), p.Addr)
 	}},
@@ -492,7 +615,45 @@ var facts = map[judge.FactID]sentence{
 	judge.FactRelayMismatched: {needs: needs(pRelay), title: func(w Words, p judge.Params) string {
 		return w.Node(p.Relay) + " runs another version, so changes to what it forwards wait until it updates."
 	}},
+	judge.FactNPTv6: {needs: needs(pNode), may: needs(pAddr), title: func(w Words, p judge.Params) string {
+		if !p.Addr.IsValid() {
+			return fmt.Sprintf("Your router uses NPTv6, so players connect to %s at another address than it has.", w.Node(p.Node))
+		}
+		return fmt.Sprintf("Your router uses NPTv6, so players connect to %s at %s.", w.Node(p.Node), p.Addr)
+	}},
+	judge.FactNAT66Upstream: {needs: needs(pNode), title: func(w Words, p judge.Params) string {
+		return fmt.Sprintf("Your provider changes %s's IPv6 address before it reaches the internet, so players outside can't connect to it.", w.Node(p.Node))
+	}},
+	judge.FactClass6Unchecked: {needs: needs(pNode), title: func(w Words, p judge.Params) string {
+		return fmt.Sprintf("SlipStream couldn't check whether your router changes %s's IPv6 address, because none of the STUN servers responded over IPv6. Add a STUN server with IPv6 in Settings › Access › Remote access.", w.Node(p.Node))
+	}},
+	judge.FactNoPublic6: {needs: needs(pNode), title: func(w Words, p judge.Params) string {
+		return w.Node(p.Node) + " has no public IPv6 address."
+	}},
+	judge.FactTesterSkip6: {needs: needs(pTester), title: func(w Words, p judge.Params) string {
+		return w.Node(p.Tester) + " can't connect over IPv6, so it can't test this route."
+	}},
+	judge.FactIPv6EnoughOffer: {needs: needs(pNode, pReason), title: func(w Words, p judge.Params) string {
+		if p.Reason == "reachable" {
+			return ipv6ViewersDirect(w, p)
+		}
+		return w.Node(p.Node) + " has a public IPv6 address. With IPv6 is enough on, players with IPv6 could connect without a relay, and the checks list what to set up."
+	}},
+	judge.FactCutOffNoIPv6:  {title: fixed("Players whose internet connection has no IPv6 can't connect. Many home, mobile, office and hotel networks have none.")},
+	judge.FactCutOffMembers: {title: fixed("Members and Admins on a network without IPv6 can't open SlipStream, including from a Signup link or a notification email.")},
+	judge.FactPlexIPv6Port: {needs: needs(pNode, pPort), title: func(_ Words, p judge.Params) string {
+		return fmt.Sprintf("Plex accepts IPv6 connections on port %d only, even with a manually specified public port in Plex's Remote Access settings.", p.Port)
+	}},
+	judge.FactServerIPv6Off: {needs: needs(pNode), may: needs(pProgram), title: func(w Words, p judge.Params) string {
+		return fmt.Sprintf("%s on %s has IPv6 turned off.", subject(p), w.Node(p.Node))
+	}},
 }
+
+func ipv6ViewersDirect(w Words, p judge.Params) string {
+	return fmt.Sprintf("IPv6 viewers can connect to %s directly.", w.Node(p.Node))
+}
+
+const plexIPv6On = "Turn on Enable server support for IPv6 in Plex's Settings › Network, then restart Plex."
 
 var meanings = map[judge.CheckID]string{
 	judge.CheckDNSA:           "The A record points to this route.",
@@ -516,6 +677,9 @@ var meanings = map[judge.CheckID]string{
 	judge.CheckConnectionLeg:  "The Relay Node can connect to the port it forwards to.",
 	judge.CheckDNSBypass6:     "Players can't skip the Relay Node over IPv6.",
 	judge.CheckPlexAllowed:    "Players who connect through the Relay Node must sign in to Plex.",
+	judge.CheckOriginClass6:   "Players outside can connect to the Node's IPv6 address.",
+	judge.CheckOriginPinhole:  "Players outside can connect through the router's IPv6 firewall.",
+	judge.CheckPlexIPv6:       "Plex publishes a stable IPv6 address.",
 }
 
 func fixed(s string) func(Words, judge.Params) string {
@@ -525,8 +689,45 @@ func fixed(s string) func(Words, judge.Params) string {
 // Title is what happened, a sentence that stands alone: Health's text.
 func (w Words) Title(f judge.Fix) string { return fixes[f.ID].title(w, f.Params) }
 
-// Step is what to do.
-func (w Words) Step(f judge.Fix) string { return fixes[f.ID].step(w, f.Params) }
+// Step is what to do. A step whose Params carry a Drop also offers
+// removing that record.
+func (w Words) Step(f judge.Fix) string {
+	step := fixes[f.ID].step(w, f.Params)
+	if f.ID == judge.FixDropRecord {
+		return step
+	}
+	return orDrop(step, f.Params.Drop)
+}
+
+// orDrop adds ", or remove …" to a one-line step that ends a sentence.
+func orDrop(step string, d judge.Drop) string {
+	if d == (judge.Drop{}) || !strings.HasSuffix(step, ".") {
+		return step
+	}
+	remove := removeRecord(d)
+	return strings.TrimSuffix(step, ".") + ", or r" + remove[1:]
+}
+
+// removeRecord is the step that removes d.
+func removeRecord(d judge.Drop) string {
+	if d.URL != "" {
+		return fmt.Sprintf("Remove %s from Custom server access URLs in Plex's Settings › Network.", d.URL)
+	}
+	record := "A"
+	if d.Family == netmodel.IPv6 {
+		record = "AAAA"
+	}
+	return fmt.Sprintf("Remove the %s record for %s.", record, d.Host)
+}
+
+// orRemove is an AAAA step offering to remove the record, unless the
+// record is the only way in.
+func orRemove(p judge.Params, step, what string) string {
+	if p.KeepRecord {
+		return step + "."
+	}
+	return step + ", or remove " + what + "."
+}
 
 // Details is the caveat under Details, empty when there is none.
 func (w Words) Details(f judge.Fix) string { return fixes[f.ID].details }
@@ -725,6 +926,38 @@ func Families(offered []netmodel.Family) string {
 		return "IPv6 only"
 	}
 	return "IPv4"
+}
+
+// FamiliesDefinition is the "IPv6 only" tag's definition, empty for any
+// other tag.
+func FamiliesDefinition(offered []netmodel.Family) string {
+	if Families(offered) != "IPv6 only" {
+		return ""
+	}
+	return "Players without IPv6 can't connect."
+}
+
+// CardNote is the recommendation card's line under its step while the
+// Origin hop offers IPv6 is enough, empty otherwise.
+func (w Words) CardNote(j judge.Judged) string {
+	for _, h := range j.Hops {
+		for _, f := range h.Facts {
+			if h.Kind == judge.OriginHop && f.ID == judge.FactIPv6EnoughOffer {
+				return fmt.Sprintf("Players with IPv6 could connect to %s without a relay. Open the Origin hop to turn on IPv6 is enough.", w.Node(f.Params.Node))
+			}
+		}
+	}
+	return ""
+}
+
+// CutOffLines are the confirm dialog's lines: who can't connect while
+// IPv6 is enough, from the judged route's cut-off facts.
+func (w Words) CutOffLines(cut []judge.Fact) []string {
+	lines := make([]string, len(cut))
+	for i, f := range cut {
+		lines[i] = w.FactText(f)
+	}
+	return lines
 }
 
 // ActionLabel is a fix's button.

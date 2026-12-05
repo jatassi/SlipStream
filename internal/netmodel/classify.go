@@ -1,6 +1,7 @@
 package netmodel
 
 import (
+	"encoding/binary"
 	"net/netip"
 	"slices"
 )
@@ -121,4 +122,146 @@ func egressTunnel(o Observed) bool {
 		}
 	}
 	return false
+}
+
+// Class6Of is one IPv6 STUN answer's class: Global6 when the mapped address
+// is the source; NPTv6 when only the address changed and the translation is
+// checksum-neutral (RFC 6296) or keeps the low 64 bits; otherwise NAT66 for a
+// ULA source and NAT66Upstream for any other.
+func (r Rules) Class6Of(a STUN6Answer) Class6 {
+	local, mapped := a.Local.Addr(), a.Mapped.Addr()
+	switch {
+	case mapped == local:
+		return Global6
+	case a.Mapped.Port() == a.Local.Port() && (checksum(local) == checksum(mapped) || low64(local) == low64(mapped)):
+		return NPTv6
+	case r.Of(local) == ULA:
+		return NAT66
+	}
+	return NAT66Upstream
+}
+
+// Network6 is the class of from's answer. Without one it is the interfaces'
+// class, which a translated answer upgrades from LocalOnly.
+func (r Rules) Network6(ifaces []Iface, answers []STUN6Answer, from netip.Addr) Class6 {
+	var ok []STUN6Answer
+	for _, a := range answers {
+		if a.Err == STUNNone {
+			ok = append(ok, a)
+		}
+	}
+	slices.SortFunc(ok, func(a, b STUN6Answer) int { return a.Local.Addr().Compare(b.Local.Addr()) })
+	for _, a := range ok {
+		if a.Local.Addr() == from {
+			return r.Class6Of(a)
+		}
+	}
+	c := r.Class6(ifaces)
+	if c != LocalOnly {
+		return c
+	}
+	for _, a := range ok {
+		if k := r.Class6Of(a); k == NPTv6 || k == NAT66 {
+			return k
+		}
+	}
+	return c
+}
+
+// FlagsKnown is whether a reader told some IPv6 address's Temporary flag.
+func FlagsKnown(ifaces []Iface) bool {
+	for _, i := range ifaces {
+		for _, a := range i.Addrs {
+			if a.Prefix.Addr().Is6() && a.Temporary != Unknown {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// Stable6Set is the sorted Global and ULA addresses that aren't temporary,
+// deprecated, CLAT or on a tunnel; nil while flags are Unknown.
+func Stable6Set(r Rules, ifaces []Iface) []netip.Addr {
+	if !FlagsKnown(ifaces) {
+		return nil
+	}
+	var out []netip.Addr
+	for _, i := range ifaces {
+		if i.Tunnel {
+			continue
+		}
+		for _, a := range i.Addrs {
+			ad := a.Prefix.Addr()
+			k := r.Of(ad)
+			if ad.Is6() && (k == Global || k == ULA) && a.Temporary != Yes && a.Deprecated != Yes && !a.CLAT {
+				out = append(out, ad)
+			}
+		}
+	}
+	slices.SortFunc(out, netip.Addr.Compare)
+	return slices.Compact(out)
+}
+
+// Pick6 keeps prev while it is still a stable address the class allows,
+// else picks the lowest stable Global, or under NPTv6 the lowest stable ULA
+// when there is no stable Global. Zero while flags are Unknown.
+func Pick6(r Rules, ifaces []Iface, prev netip.Addr, c Class6) netip.Addr {
+	stable := Stable6Set(r, ifaces)
+	global := slices.IndexFunc(stable, r.Global)
+	ula := slices.IndexFunc(stable, func(a netip.Addr) bool { return r.Of(a) == ULA })
+	switch {
+	case slices.Contains(stable, prev) && (r.Global(prev) || c == NPTv6):
+		return prev
+	case global >= 0:
+		return stable[global]
+	case c == NPTv6 && ula >= 0:
+		return stable[ula]
+	}
+	return netip.Addr{}
+}
+
+// Sources6 is the addresses STUN asks from: the pick while it is stable,
+// else the lowest stable Global, else every stable ULA; plus each held
+// address in named6. Nil, one unbound Binding, while flags are Unknown.
+func Sources6(r Rules, ifaces []Iface, pick netip.Addr, named6 []netip.Addr) []netip.Addr {
+	if !FlagsKnown(ifaces) {
+		return nil
+	}
+	stable := Stable6Set(r, ifaces)
+	var out []netip.Addr
+	global := slices.IndexFunc(stable, r.Global)
+	switch {
+	case slices.Contains(stable, pick):
+		out = append(out, pick)
+	case global >= 0:
+		out = append(out, stable[global])
+	default:
+		out = append(out, stable...)
+	}
+	held := NetworkFacts{Interfaces: ifaces}
+	for _, a := range named6 {
+		if held.Holds(a) {
+			out = append(out, a)
+		}
+	}
+	slices.SortFunc(out, netip.Addr.Compare)
+	return slices.Compact(out)
+}
+
+func checksum(a netip.Addr) uint16 {
+	b := a.As16()
+	var sum uint32
+	for i := range 8 {
+		sum += uint32(binary.BigEndian.Uint16(b[2*i:]))
+	}
+	for sum > 0xffff {
+		sum = sum&0xffff + sum>>16
+	}
+	return uint16(sum)
+}
+
+func low64(a netip.Addr) [8]byte {
+	b := a.As16()
+	return [8]byte(b[8:])
 }

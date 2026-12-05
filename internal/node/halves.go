@@ -1726,7 +1726,7 @@ func (n *Node) startHolding(ctx context.Context, self role.NodeID, upstream role
 	}
 	n.claimed.OnStop("local.db", func(context.Context) error { return local.Close() })
 	n.network = n.newNetwork(self, local)
-	n.relayClient = relaying.NewClient(n.link, fromRelay, n.cfg.Timings.Relaying.Drain)
+	n.relayClient = relaying.NewClient(n.link, fromRelay, n.cfg.Timings.Relaying.Drain, n.network.Pick6)
 	sink := relaying.NewSink(n.relayClient.Admit, n.key.Public(), relayNet{n.env.Net}, n.relayed, n.rootLog.With("subsystem", "relaying"))
 	n.forwards.Store(sink)
 	n.relay = n.newRelay(local, sink)

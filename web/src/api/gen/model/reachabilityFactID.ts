@@ -31,4 +31,14 @@ export type ReachabilityFactID =
   | "connect-back"
   | "cloudflare"
   | "ttl"
-  | "relay-mismatched";
+  | "relay-mismatched"
+  | "nptv6"
+  | "nat66-upstream"
+  | "class6-unchecked"
+  | "no-public6"
+  | "tester-skip6"
+  | "ipv6-enough-offer"
+  | "cut-off.no-ipv6"
+  | "cut-off.members"
+  | "plex-ipv6-port"
+  | "server-ipv6-off";

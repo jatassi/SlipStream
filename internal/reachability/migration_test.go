@@ -97,6 +97,8 @@ func TestTheSchemaRefusesRowsNoReaderParses(t *testing.T) {
 		{"a named port off the relay", "UPDATE reachability_exposure SET relayed = 0 WHERE id = ?", []any{f.port}},
 		{"a named port with a server", "UPDATE reachability_exposure SET server_id = ? WHERE id = ?", []any{f.server, f.port}},
 		{"a Media Server Exposure with a public port", "UPDATE reachability_exposure SET public_port = 32400 WHERE id = ?", []any{f.exposed}},
+		{"IPv6 is enough through the Relay Node", "UPDATE reachability_exposure SET relayed = 1, ipv6_enough = 1 WHERE id = ?", []any{f.exposed}},
+		{"IPv6 is enough on a named port", "UPDATE reachability_exposure SET ipv6_enough = 1 WHERE id = ?", []any{f.port}},
 		{"an unknown connection address family", "INSERT INTO reachability_node_setting (node_id, link_family) VALUES (?, 'ipx')", []any{f.node}},
 	} {
 		t.Run(c.name, func(t *testing.T) {
@@ -107,6 +109,7 @@ func TestTheSchemaRefusesRowsNoReaderParses(t *testing.T) {
 	}
 	f.must(t, "UPDATE reachability_settings SET change_wait_seconds = 0, stun_servers = '[]'")
 	f.must(t, namedPort, storage.NewUUID(), "udp", 2456, f.node)
+	f.must(t, "UPDATE reachability_exposure SET ipv6_enough = 1 WHERE id = ?", f.exposed)
 }
 
 func TestRemovingAServerForgetsItsExposureResultAndDismissal(t *testing.T) {

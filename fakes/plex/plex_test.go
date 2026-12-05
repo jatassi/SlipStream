@@ -14,8 +14,10 @@ import (
 	"github.com/jatassi/slipstream/fakes/fake"
 	"github.com/jatassi/slipstream/fakes/fake/faketest"
 	"github.com/jatassi/slipstream/fakes/internal/mediaserver"
+	"github.com/jatassi/slipstream/fakes/internal/plexaccount"
 	"github.com/jatassi/slipstream/fakes/internal/serverfake"
 	"github.com/jatassi/slipstream/fakes/plex"
+	"github.com/jatassi/slipstream/fakes/plextv"
 	"github.com/jatassi/slipstream/fakes/scenario"
 	"github.com/jatassi/slipstream/internal/mediaserverlink/link"
 	"github.com/jatassi/slipstream/internal/storing"
@@ -202,5 +204,77 @@ func TestPrefsTakeTheWriteAndTheAdminsHand(t *testing.T) {
 	}
 	if len(puts) != 1 || puts[0]["customConnections"] != want["customConnections"] {
 		t.Errorf("plex-prefs records %v, want the one customConnections PUT", puts)
+	}
+}
+
+// TestTheScenarioSetsPlexsIPv6AndPlexPass plays a Scenario's Plex with
+// each of ipv6 and plex_pass off, and turns Plex Pass back on with
+// fake-plex-tv's cue, which fake-plex then answers.
+func TestTheScenarioSetsPlexsIPv6AndPlexPass(t *testing.T) {
+	for _, c := range []struct {
+		name, ipv6, pass   string
+		wantIPv6, wantPass bool
+	}{
+		{"both on", "", "", true, true},
+		{"ipv6 off", "off", "", false, true},
+		{"plex_pass off", "", "off", true, false},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			s := scenario.Scenario{
+				Seed:    "plex",
+				Nodes:   []scenario.Node{{Name: "home", Setup: scenario.SetupController, MediaServers: []scenario.MediaServer{{Kind: "plex", Name: "Den", IPv6: c.ipv6, PlexPass: c.pass}}}},
+				Library: &scenario.Library{Roots: []scenario.LibraryRoot{{ContentType: "movie", Folder: "movies"}}},
+			}
+			shared := fake.NewShared()
+			f := faketest.InMemory(t, plex.Fake, s, faketest.WithShared(shared), faketest.As("home"))
+			tv := faketest.InMemory(t, plextv.Fake, s, faketest.WithShared(shared))
+			account := plexaccount.Of(shared)
+			account.Grant(account.Servers()[0].Identifier, "server-token")
+			if got := readPrefs(t, f)["EnableIPv6"]; got != c.wantIPv6 {
+				t.Errorf("EnableIPv6 reads %v, want %t", got, c.wantIPv6)
+			}
+			if got := subscriptions(t, f); got != [2]bool{c.wantPass, c.wantPass} {
+				t.Errorf("myPlexSubscription and subscriptionActive read %v, want %t", got, c.wantPass)
+			}
+			tv.Cue(t, plextv.PlexPass.Name, map[string]bool{"active": !c.wantPass})
+			if got := subscriptions(t, f); got != [2]bool{!c.wantPass, !c.wantPass} {
+				t.Errorf("after the plextv-plex-pass cue Plex reads %v, want %t", got, !c.wantPass)
+			}
+		})
+	}
+}
+
+// subscriptions are / myPlexSubscription and /myplex/account
+// subscriptionActive.
+func subscriptions(t *testing.T, f faketest.Served) [2]bool {
+	t.Helper()
+	var root struct {
+		MediaContainer struct {
+			MyPlexSubscription bool `json:"myPlexSubscription"`
+		}
+	}
+	var account struct {
+		MyPlex struct {
+			SubscriptionActive bool `json:"subscriptionActive"`
+		}
+	}
+	getJSON(t, f, "/", &root)
+	getJSON(t, f, "/myplex/account", &account)
+	return [2]bool{root.MediaContainer.MyPlexSubscription, account.MyPlex.SubscriptionActive}
+}
+
+func getJSON(t *testing.T, f faketest.Served, path string, out any) {
+	t.Helper()
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, f.Address.URL(path+"?X-Plex-Token=server-token"), http.NoBody)
+	if err != nil {
+		t.Fatal(err)
+	}
+	res, err := f.Client.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = res.Body.Close() }()
+	if err := json.NewDecoder(res.Body).Decode(out); err != nil {
+		t.Fatalf("%s: %v", path, err)
 	}
 }
