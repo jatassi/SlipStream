@@ -257,7 +257,7 @@ func (rw *reportTx) done(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	rw.publish(ctx, moved, told)
+	rw.publish(moved, told)
 	clear(rw.touched)
 	clear(rw.files)
 	clear(rw.stages)
@@ -399,13 +399,14 @@ func (rw *reportTx) myReports(ctx context.Context, rs []db.SubtitlesReport) ([]t
 }
 
 // publish tells the Admins of moved and each Account of its reports once
-// the Write has committed.
-func (rw *reportTx) publish(ctx context.Context, moved []works.WorkID, mine []told) {
+// the Write has committed. It publishes on a fresh context, since the
+// Write's still reads as writing and live refuses a Publish inside one.
+func (rw *reportTx) publish(moved []works.WorkID, mine []told) {
 	if len(moved) == 0 && len(mine) == 0 {
 		return
 	}
-	ctx = context.WithoutCancel(ctx)
 	time.AfterFunc(rw.s.cfg.Timings.WakeDelay, func() {
+		ctx := context.Background()
 		if len(moved) > 0 {
 			rw.s.cfg.Reports.Publish(ctx, ReportsChanged{WorkIDs: changedOf(moved, nil).WorkIDs})
 		}
