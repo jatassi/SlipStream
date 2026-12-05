@@ -23,7 +23,7 @@ A Member hears about their own Requests and the Requests they follow: an Admin a
 - An Admin in the portal: the same bell, over their own Requests and the ones they follow. The app's Your Account has no Notifications section.
 - The Admin's lines: Settings > Requests (`/settings/requests`), Settings > Notifications (`/settings/notifications`), Health (`/health`) and History's Clear.
 - API, with a Member's session cookie: `GET /api/v1/account/notifications?before=&limit=`, `POST /api/v1/account/notifications/seen`, `GET /api/v1/account/notifications/providers`, `GET` and `POST /api/v1/account/notifications/connections`, `POST /api/v1/account/notifications/connections/test`, `PATCH` and `DELETE /api/v1/account/notifications/connections/{id}`, `POST /api/v1/account/notifications/connections/{id}/test`, `PATCH /api/v1/account/notifications/email`, `POST /api/v1/account/notifications/email/test`.
-- API, as the Admin: `PUT /api/v1/requests/settings` (`requests.readyWait`), `PATCH /api/v1/notifications/settings` (`notifications.memberLocal`), `GET /api/v1/health`, `PATCH /api/v1/mail/settings`.
+- API, as the Admin: `PUT /api/v1/requests/settings` (`requests.readyWait`), `PATCH /api/v1/notifications/settings` (`notifications.memberLocal`), `GET /api/v1/system/health`, `PATCH /api/v1/mail/settings`.
 - Live events: `notifications.my-changed` on a Member's stream, `history.cleared` on every stream.
 - Host CLI: none.
 
@@ -69,7 +69,7 @@ Steps:
 
   ```sh
   $FW exec $RUN --proof portal-notifications/portal-notifications-private -- curl -sS -b {runDir}/kim.jar '{nodes.home.url}/api/v1/account/notifications/connections'
-  $FW exec $RUN --proof portal-notifications/portal-notifications-private -- curl -sS -H 'X-Api-Key: {apiKey}' '{nodes.home.url}/api/v1/health'
+  $FW exec $RUN --proof portal-notifications/portal-notifications-private -- curl -sS -H 'X-Api-Key: {apiKey}' '{nodes.home.url}/api/v1/system/health'
   $FW exec $RUN -- curl -sS -X PATCH -H 'X-Api-Key: {apiKey}' -H 'Content-Type: application/json' -d '{"values":{"notifications.memberLocal":true}}' '{nodes.home.url}/api/v1/notifications/settings'
   $FW exec $RUN --proof portal-notifications/portal-notifications-private -- curl -sS -b {runDir}/kim.jar '{nodes.home.url}/api/v1/account/notifications/connections'
   ```
@@ -93,11 +93,11 @@ Steps:
   $FW cue $RUN smtp-auth-failure
   $FW exec $RUN -- curl -sS -X DELETE -b {runDir}/ada.jar '{nodes.home.url}/api/v1/requests/<id>'
   $FW exec $RUN --proof portal-notifications/portal-notifications-removed -- curl -sS -b {runDir}/lin.jar '{nodes.home.url}/api/v1/account/notifications'
-  $FW exec $RUN --proof portal-notifications/portal-notifications-mail-paused -- curl -sS -H 'X-Api-Key: {apiKey}' '{nodes.home.url}/api/v1/health'
+  $FW exec $RUN --proof portal-notifications/portal-notifications-mail-paused -- curl -sS -H 'X-Api-Key: {apiKey}' '{nodes.home.url}/api/v1/system/health'
   $FW exec $RUN --proof portal-notifications/portal-notifications-mail-paused -- curl -sS -b {runDir}/sam.jar '{nodes.home.url}/api/v1/account/notifications/connections'
   $FW cue $RUN smtp-auth-failure '{"off": true}'
   $FW exec $RUN -- curl -sS -X PATCH -H 'X-Api-Key: {apiKey}' -H 'Content-Type: application/json' -d '{}' '{nodes.home.url}/api/v1/mail/settings'
-  $FW exec $RUN --proof portal-notifications/portal-notifications-mail-paused -- curl -sS -H 'X-Api-Key: {apiKey}' '{nodes.home.url}/api/v1/health'
+  $FW exec $RUN --proof portal-notifications/portal-notifications-mail-paused -- curl -sS -H 'X-Api-Key: {apiKey}' '{nodes.home.url}/api/v1/system/health'
   $FW exec $RUN --proof portal-notifications/portal-notifications-mail-paused -- $FW mail list $RUN
   ```
 
