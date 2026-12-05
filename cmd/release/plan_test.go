@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"slices"
 	"testing"
+	"time"
 
 	"go.yaml.in/yaml/v3"
 
@@ -247,8 +248,32 @@ func TestPlanKeepsAMergesE2EShardsOffTheTimeout(t *testing.T) {
 			t.Fatal(err)
 		}
 		e2e := p.Lanes["e2e"].Include
-		if last := e2e[len(e2e)-1]; fmt.Sprintf("%d/%d timings %q", last.Shard, last.Shards, last.Timings) != c.want || p.Jobs() > runKinds["merge"].budget {
-			t.Errorf("%s: a merge plans e2e %v in %d jobs, want shards up to %s within its budget of %d", c.name, shardNames(p.Lanes["e2e"]), p.Jobs(), c.want, runKinds["merge"].budget)
+		if last := e2e[len(e2e)-1]; fmt.Sprintf("%d/%d timings %q", last.Shard, last.Shards, last.Timings) != c.want {
+			t.Errorf("%s: a merge plans e2e %v, want shards up to %s", c.name, shardNames(p.Lanes["e2e"]), c.want)
+		}
+	}
+}
+
+// TestPlanKeepsEachShardInsideItsJobsLimit plans a merge from what run
+// 47542273298's linux-amd64 shards took. The budget once trimmed its go
+// lane's 2380 s to one shard, which PR #884's 30 minute go job cut off.
+func TestPlanKeepsEachShardInsideItsJobsLimit(t *testing.T) {
+	seconds := map[string]float64{"go": 2380, "e2e": 6787, "browser": 8384}
+	rec := map[laneTarget]recorded{}
+	for kind, s := range seconds {
+		rec[laneTarget{kind, "linux-amd64"}] = recorded{"7", s}
+	}
+	p, err := plan(planInputs, runKinds["merge"], changescope.PR, touched{diagram: true}, nil, "all", testImage, nil, rec)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, l := range lanes {
+		m := p.Lanes[l.kind].Include
+		if l.shardTime == 0 || len(m) == 0 {
+			continue
+		}
+		if step := time.Duration(seconds[l.kind]/float64(m[0].Shards)) * time.Second; step+jobSetup > time.Duration(l.limit)*time.Minute {
+			t.Errorf("a merge plans %s in %d shards of %s each, past its %d minute job after %s of setup", l.kind, m[0].Shards, step, l.limit, jobSetup)
 		}
 	}
 }
@@ -266,11 +291,12 @@ func TestPlanFitsEachRunKindsBudget(t *testing.T) {
 		uncapped := k
 		uncapped.budget = 0
 		for _, rec := range []map[laneTarget]recorded{testRecords(t), nil} {
-			// A change to the packages builds them on every target, and may
-			// pass the budget by a job, since no shard may run past its job's
-			// limit to make room.
+			// No shard may run past its job's limit to make room, so a run
+			// passes its budget by what its lanes' floors take past it.
+			floored := k
+			floored.budget = 1
 			for _, tch := range []touched{{}, {diagram: true}} {
-				if got, want := jobs(k, rec, tch), min(k.budget, jobs(uncapped, rec, tch)); k.budget > 0 && got != want {
+				if got, want := jobs(k, rec, tch), min(max(k.budget, jobs(floored, rec, tch)), jobs(uncapped, rec, tch)); k.budget > 0 && got != want {
 					t.Errorf("a %s touching %+v with %d recorded lanes plans %d jobs, want %d of its budget of %d", kind, tch, len(rec), got, want, k.budget)
 				}
 			}
