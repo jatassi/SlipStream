@@ -17,7 +17,9 @@ const unreadCap = 100
 
 // FeedRow is one row the bell showed, worded now.
 type FeedRow struct {
-	Seq   Seq
+	Seq Seq
+	// At is when the row reached the bell, so the bell's times read newest
+	// first.
 	At    time.Time
 	Kind  entry.Kind
 	Title string
@@ -145,7 +147,7 @@ func (s *Service) feedRow(e event, row db.NotificationsShown, l linking, now tim
 	if err != nil {
 		return FeedRow{}, err
 	}
-	fr := FeedRow{Seq: row.Seq, At: e.At, Kind: e.Kind, Title: msg.Title}
+	fr := FeedRow{Seq: row.Seq, At: row.ShownAt.Time(), Kind: e.Kind, Title: msg.Title}
 	if len(msg.Lines) > 0 {
 		fr.Line = msg.Lines[0]
 	}

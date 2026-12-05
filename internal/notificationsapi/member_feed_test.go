@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"testing"
 	"testing/synctest"
+	"time"
 
 	"github.com/jatassi/slipstream/internal/api"
 	"github.com/jatassi/slipstream/internal/api/ownertest"
@@ -34,10 +35,11 @@ func serveHearing(t *testing.T) served {
 
 type myFeed struct {
 	Rows []struct {
-		Seq    int64  `json:"seq"`
-		Event  string `json:"event"`
-		Title  string `json:"title"`
-		Unread bool   `json:"unread"`
+		Seq    int64     `json:"seq"`
+		At     time.Time `json:"at"`
+		Event  string    `json:"event"`
+		Title  string    `json:"title"`
+		Unread bool      `json:"unread"`
 	} `json:"rows"`
 	Unread int `json:"unread"`
 }
@@ -81,6 +83,24 @@ func TestAMemberReadsOnlyTheirRows(t *testing.T) {
 			if !slices.Equal(got, c.want) || f.Unread != len(c.want) {
 				t.Errorf("%s's list is %q with %d unread, want %q all unread", c.name, got, f.Unread, c.want)
 			}
+		}
+	})
+}
+
+func TestANoticeThatWaitedReadsAsNewestWhenItArrives(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		s := serveHearing(t)
+		sam := identitytest.Member(t, s.w.Lib, "sam@example.test")
+		toSam := entry.Address{Readers: []identity.AccountID{sam}}
+		waited := toSam
+		waited.Wait = 10 * time.Minute
+		s.w.RecordTo(notificationstest.HeardRow, waited, notificationstest.Ping{Name: "waited"})
+		s.w.Advance(time.Minute)
+		s.w.RecordTo(notificationstest.HeardRow, toSam, notificationstest.Ping{Name: "at once"})
+		s.w.Advance(10 * time.Minute)
+		f := s.myFeed(t, identitytest.Session(t, s.w.Lib, sam))
+		if len(f.Rows) != 2 || f.Rows[0].Title != "You heard waited" || !f.Rows[0].At.After(f.Rows[1].At) {
+			t.Fatalf("Sam's list is %+v, want the notice that waited first and timed after the other", f.Rows)
 		}
 	})
 }

@@ -14,7 +14,9 @@ import (
 
 // MyRow is one row of a Member's list, worded for that Member now.
 type MyRow struct {
-	Seq  Seq
+	Seq Seq
+	// At is when the row reached the list, so the list's times read newest
+	// first.
 	At   time.Time
 	Kind entry.Kind
 	// Message has no Open in, and no Link once its Work is gone.
@@ -91,7 +93,7 @@ func (s *Service) myRows(ctx context.Context, r storage.Reader[file], id identit
 		if !e.Work.IsZero() && !kept[e.Work] {
 			msg.Link = entry.Link{}
 		}
-		out[i] = MyRow{Seq: row.Seq, At: e.At, Kind: e.Kind, Message: msg, Unread: row.Seq > mark}
+		out[i] = MyRow{Seq: row.Seq, At: row.ShownAt.Time(), Kind: e.Kind, Message: msg, Unread: row.Seq > mark}
 	}
 	return out, nil
 }
