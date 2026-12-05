@@ -12,6 +12,7 @@ import (
 	"github.com/jatassi/slipstream/internal/identity"
 	"github.com/jatassi/slipstream/internal/metadata/artwork"
 	"github.com/jatassi/slipstream/internal/storage"
+	"github.com/jatassi/slipstream/internal/when"
 	"github.com/jatassi/slipstream/internal/works"
 )
 
@@ -71,7 +72,7 @@ func TestARecordedEventRendersAsItsFactsDo(t *testing.T) {
 	if want := (entry.About{Type: "book", Works: []works.WorkID{heat.Work.ID}}); !reflect.DeepEqual(about, want) {
 		t.Fatalf("put was told the entry is about %+v, want %+v", about, want)
 	}
-	c := entry.Context{Now: time.Date(2026, 11, 16, 14, 2, 0, 0, time.UTC), Zone: time.UTC}
+	c := entry.Context{Reader: when.Reader{Now: time.Date(2026, 11, 16, 14, 2, 0, 0, time.UTC), Zone: time.UTC}}
 	got, err := entry.Entry(deletedRow).RenderStored(stored, c)
 	if err != nil {
 		t.Fatal(err)

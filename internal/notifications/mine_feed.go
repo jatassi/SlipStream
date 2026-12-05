@@ -10,6 +10,7 @@ import (
 	"github.com/jatassi/slipstream/internal/identity"
 	"github.com/jatassi/slipstream/internal/notifications/internal/db"
 	"github.com/jatassi/slipstream/internal/storage"
+	"github.com/jatassi/slipstream/internal/when"
 )
 
 // MyRow is one row of a Member's list, worded for that Member now.
@@ -82,7 +83,7 @@ func (s *Service) myRows(ctx context.Context, r storage.Reader[file], id identit
 	if err != nil {
 		return nil, err
 	}
-	c := entry.Context{Now: time.Now(), Zone: s.cfg.Zone(), Reader: &entry.Reader{Account: id}}
+	c := entry.Context{Reader: when.Reader{Now: time.Now(), Zone: s.cfg.Zone()}, Member: &entry.Reader{Account: id}}
 	out := make([]MyRow, len(rows))
 	for i, row := range rows {
 		e := events[row.EventID]

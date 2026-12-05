@@ -31,7 +31,7 @@ test("the sidebar collapses to a rail that stays, and the phone's More lists the
       .click();
     const sheet = page.getByRole("dialog", { name: "More" });
     await expect(sheet.getByRole("button", { name: "Nodes" })).toBeVisible();
-    await expect(sheet.getByText(/^SlipStream \S+$/u)).toBeVisible();
+    await expect(sheet.getByText(/^(?:SlipStream \S+|Development build)$/u)).toBeVisible();
     await expectAccessible(page);
     await sheet.getByRole("button", { name: "Cancel" }).click();
     await expect(sheet).toHaveCount(0);

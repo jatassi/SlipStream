@@ -16,7 +16,7 @@ Every signed-in Admin page sits in one of two shells. In a desktop browser the d
 - `shell-toast-region` toasts sit in the region `Messages`, so `Notifications` names only the bell.
 - `shell-account-menu` `Account` at the sidebar's foot opens a menu with `Open the portal`, the `Startup sequence` checkbox, `Restart SlipStream…` and `Sign out`; `Restart SlipStream…` asks `Restart SlipStream?` (P-010).
 - `shell-tab-bar` the phone's tab bar `Tabs` holds `Home`, `Library`, `Activity`, `Search` and `More` (P-004).
-- `shell-more-sheet` `More` opens the sheet `More` with each enabled Content Type's library (`Movies`, `TV`), `Requests`, `Nodes`, `Tasks`, the Admin's name, `Open the portal`, `Restart SlipStream…`, `Sign out`, the `Startup sequence` switch, `SlipStream <version>` and `Cancel` (P-005).
+- `shell-more-sheet` `More` opens the sheet `More` with each enabled Content Type's library (`Movies`, `TV`), `Requests`, `Nodes`, `Tasks`, the Admin's name, `Open the portal`, `Restart SlipStream…`, `Sign out`, the `Startup sequence` switch, `SlipStream <version>` as Updates names it (`Development build` for a build with none) and `Cancel` (P-005).
 - `shell-phone-pages` a top-level page opens on its large title with `Search`, `Notifications` and `Account` beside it; a Work page is pushed, with a back link labelled after its library (`Movies`) that pops back to it; a menu opens as an action sheet (P-016).
 - `shell-palette` Ctrl+K (⌘K on macOS) or the capsule opens the palette `Search Works or run a command`; typing a word of any title a Work is known by, accents ignored, lists it under Works from the library's server search with its poster, year, Content Type and status (`The Quiet Orchard 2021 · Movie · Missing`), Enter opens it, and Esc returns focus where it was (P-006, P-019).
 - `shell-palette-add` once typing pauses with at least two characters, the group `Add a Movie` lists up to five catalog results; a result in the library reads `In the library` and opens its Work page, any other opens the add sheet over the current page, and `See all results` opens `/add?contentType=movie&query=<query>` (P-020).
@@ -49,7 +49,7 @@ Every signed-in Admin page sits in one of two shells. In a desktop browser the d
 - Both shells: the portal at `/portal`, through `Open the portal` in the desktop `Account` menu or the More sheet; the portal leads back through `Back to Home`.
 - The startup sequence: any new tab or window on the Controller, signed in or not. Verify sessions open past it; the recipe below opens one that plays it.
 - API: `GET /api/v1/notifications/feed?limit=1` gives the bell's `unread`, and `POST /api/v1/notifications/feed/seen {through}` is what opening it sends.
-- API: `GET /api/v1/counts` gives the Activity count, `pendingRequests` for the Requests row, and `downloads {done, wanted, allPaused}` for the fill, `GET /api/v1/content-types` the Library's children, and `GET /api/v1/system` the More sheet's version.
+- API: `GET /api/v1/counts` gives the Activity count, `pendingRequests` for the Requests row, and `downloads {done, wanted, allPaused}` for the fill, `GET /api/v1/content-types` the Library's children, and `GET /api/v1/updates`'s `current` the More sheet's version.
 
 ## Driving it with fakeworld and playwright cli
 

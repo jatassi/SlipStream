@@ -22,7 +22,7 @@ type Message struct {
 	// Detail is History's opened entry beyond Lines. Providers never read
 	// it.
 	Detail Detail
-	// OpenIn is set only by a Member half, from Context.Reader.OpenIn.
+	// OpenIn is set only by a Member half, from Context.Member.OpenIn.
 	OpenIn []OpenIn
 }
 

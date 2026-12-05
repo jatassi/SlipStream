@@ -17,6 +17,7 @@ import (
 
 	"github.com/jatassi/slipstream/internal/history/entry"
 	"github.com/jatassi/slipstream/internal/storage"
+	"github.com/jatassi/slipstream/internal/when"
 )
 
 // Recorder keeps every entry an owner records.
@@ -96,7 +97,7 @@ func Of[F entry.Facts](r *Recorder, row entry.Row[F]) []F {
 
 // Context is the moment a golden renders at: 14:02 on 16 November 2026 in
 // UTC, sent by Den.
-var Context = entry.Context{Now: time.Date(2026, 11, 16, 14, 2, 0, 0, time.UTC), Zone: time.UTC, Sender: "Den"}
+var Context = entry.Context{Reader: when.Reader{Now: time.Date(2026, 11, 16, 14, 2, 0, 0, time.UTC), Zone: time.UTC}, Sender: "Den"}
 
 // Stored renders the facts stored at dir/<name>.json through e and checks
 // the message has a title, no empty line, and names each of names in its

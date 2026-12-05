@@ -1,10 +1,10 @@
-package entry_test
+package when_test
 
 import (
 	"testing"
 	"time"
 
-	"github.com/jatassi/slipstream/internal/history/entry"
+	"github.com/jatassi/slipstream/internal/when"
 )
 
 func TestAtNamesTheDayInTheReadersZone(t *testing.T) {
@@ -14,7 +14,7 @@ func TestAtNamesTheDayInTheReadersZone(t *testing.T) {
 	}
 	// now is Mon Nov 30 at 00:30 in London.
 	now := time.Date(2026, 11, 30, 0, 30, 0, 0, time.UTC)
-	c := entry.Context{Now: now, Zone: london, Hour12: true}
+	c := when.Reader{Now: now, Zone: london, Hour12: true}
 	for _, row := range []struct {
 		name string
 		at   time.Time
@@ -33,7 +33,13 @@ func TestAtNamesTheDayInTheReadersZone(t *testing.T) {
 			}
 		})
 	}
-	if got := (entry.Context{Now: now, Zone: london}).At(now); got != "at 00:30" {
+	if got := (when.Reader{Now: now, Zone: london}).At(now); got != "at 00:30" {
 		t.Errorf("At on a 24-hour clock = %q, want at 00:30", got)
+	}
+	if got := c.Until(time.Date(2026, 11, 30, 3, 40, 0, 0, time.UTC)); got != "until 3:40 AM" {
+		t.Errorf("Until today = %q, want until 3:40 AM", got)
+	}
+	if got := c.Since(time.Date(2026, 11, 29, 23, 50, 0, 0, time.UTC)); got != "since yesterday at 11:50 PM" {
+		t.Errorf("Since yesterday = %q, want since yesterday at 11:50 PM", got)
 	}
 }

@@ -1,15 +1,18 @@
 import { useQuery } from "@tanstack/react-query";
 
-import { getGetSystemQueryKey, getSystem } from "../../api/gen/query/system/system";
+import { getGetUpdatesQueryKey, getUpdates } from "../../api/gen/query/updates/updates";
+
+function versionWords(current: string | null | undefined): string {
+  if (current === undefined) {
+    return "SlipStream";
+  }
+  return current === null ? "Development build" : `SlipStream ${current}`;
+}
 
 export function Version() {
-  const system = useQuery({
-    queryKey: getGetSystemQueryKey(),
-    queryFn: ({ signal }) => getSystem({ signal }),
-  }).data;
-  return (
-    <p className="py-1 text-center text-small text-muted">
-      {system === undefined ? "SlipStream" : `SlipStream ${system.build.version ?? "unstamped"}`}
-    </p>
-  );
+  const current = useQuery({
+    queryKey: getGetUpdatesQueryKey(),
+    queryFn: ({ signal }) => getUpdates({ signal }),
+  }).data?.current;
+  return <p className="py-1 text-center text-small text-muted">{versionWords(current)}</p>;
 }

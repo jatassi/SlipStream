@@ -10,9 +10,11 @@ import (
 	"time"
 
 	"github.com/jatassi/slipstream/internal/link"
+	"github.com/jatassi/slipstream/internal/mediaservers"
 	"github.com/jatassi/slipstream/internal/nodes"
 	"github.com/jatassi/slipstream/internal/nodes/nodestest"
 	relayingv1 "github.com/jatassi/slipstream/internal/pb/slipstream/relaying/v1"
+	"github.com/jatassi/slipstream/internal/reachability"
 	"github.com/jatassi/slipstream/internal/reachability/judge"
 	"github.com/jatassi/slipstream/internal/role"
 	"github.com/jatassi/slipstream/internal/storage"
@@ -174,7 +176,7 @@ type moveWorld struct {
 
 func openMoveWorld(t *testing.T) *moveWorld {
 	t.Helper()
-	lib := storagetest.Library(t, nodes.Schema(), role.LibrarySchema(), Schema())
+	lib := storagetest.Library(t, nodes.Schema(), role.LibrarySchema(), mediaservers.Schema(), reachability.Schema(), Schema())
 	w := &moveWorld{lib: lib, reach: &moveReach{}, ids: map[string]role.NodeID{}}
 	err := lib.Write(t.Context(), func(ctx context.Context, tx *storage.Tx[file]) error {
 		for _, name := range []string{"fra", "ams", "cpt"} {

@@ -17,3 +17,6 @@ DELETE FROM reachability_exposure WHERE kind = 'named-port' AND target_node_id I
 -- name: SetLinkFamily :exec
 INSERT INTO reachability_node_setting (node_id, link_family) VALUES (sqlc.arg(node_id), sqlc.arg(link_family))
 ON CONFLICT (node_id) DO UPDATE SET link_family = excluded.link_family;
+
+-- name: CountRelayed :one
+SELECT COUNT(*) FROM reachability_exposure WHERE relayed = 1;

@@ -7,12 +7,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jatassi/slipstream/internal/history/entry"
 	"github.com/jatassi/slipstream/internal/live"
 	"github.com/jatassi/slipstream/internal/setting"
 	"github.com/jatassi/slipstream/internal/storage"
 	"github.com/jatassi/slipstream/internal/tasks"
 	"github.com/jatassi/slipstream/internal/trash/internal/db"
+	"github.com/jatassi/slipstream/internal/when"
 )
 
 // The check's units: the download from GitHub, then the compare with the
@@ -122,8 +122,8 @@ func (t *Trash) download(ctx context.Context) error {
 // the Scheduled tasks warning say it.
 func (t *Trash) failureWords(err error) string {
 	if limited, ok := errors.AsType[*RateLimitedError](err); ok {
-		at := entry.Context{Now: time.Now(), Zone: t.cfg.Zone()}.At(limited.Until)
-		return "GitHub is limiting requests from this server until " + strings.TrimPrefix(strings.TrimPrefix(at, "at "), "on ") + "."
+		until := when.Reader{Now: time.Now(), Zone: t.cfg.Zone()}.Until(limited.Until)
+		return "GitHub is limiting requests from this server " + until + "."
 	}
 	if _, ok := errors.AsType[*NotRespondingError](err); ok {
 		return "GitHub isn't responding."

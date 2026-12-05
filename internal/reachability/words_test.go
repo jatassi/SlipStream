@@ -11,9 +11,10 @@ import (
 	"github.com/jatassi/slipstream/internal/reachability/judge"
 	jt "github.com/jatassi/slipstream/internal/reachability/judge/judgetest"
 	"github.com/jatassi/slipstream/internal/role"
+	"github.com/jatassi/slipstream/internal/when"
 )
 
-var words = Words{Node: func(n role.NodeID) string { return jt.Names[n] }}
+var words = Words{Node: func(n role.NodeID) string { return jt.Names[n] }, When: when.Reader{Now: jt.Expires, Zone: time.UTC}}
 
 // TestWordsRegistry is the registry test: every id has words, every Params
 // field a template reads is declared, and the judge sets every declared
@@ -259,6 +260,27 @@ func TestStatusParts(t *testing.T) {
 			if parts[i].tone != x.want[i].tone || (parts[i].on == nil) != (x.want[i].on == nil) || parts[i].on != nil && *parts[i].on != *x.want[i].on {
 				t.Errorf("%s: part %d = %v; want %v", x.name, i, parts[i], x.want[i])
 			}
+		}
+	}
+}
+
+// A relayed UI's certificate is SlipStream's own, so its fix points there
+// and an own proxy's points at the proxy.
+func TestTheCertificateFixNamesWhoServesIt(t *testing.T) {
+	for _, c := range []struct {
+		name string
+		b    *jt.B
+		want string
+	}{
+		{"own proxy", jt.OwnProxy().UI("https://slipstream.proxy.fake.localhost").Tested(netmodel.IPv4, jt.Expired), "Renew it on your proxy."},
+		{"through the Relay Node", jt.RelayedUI().Tested(netmodel.IPv4, jt.Expired), "Check SlipStream's certificate in Settings › Access › Remote access."},
+	} {
+		fx := judge.Judge(c.b.Facts()).Fix()
+		if fx == nil || fx.ID != judge.FixCertificate {
+			t.Fatalf("%s: fix %v, want %s", c.name, fx, judge.FixCertificate)
+		}
+		if got := words.Step(*fx); got != c.want {
+			t.Errorf("%s: step %q, want %q", c.name, got, c.want)
 		}
 	}
 }
