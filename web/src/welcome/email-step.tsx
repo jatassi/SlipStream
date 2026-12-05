@@ -33,7 +33,9 @@ export function EmailStep({ next, ahead }: WelcomeStepProps) {
   return (
     <>
       <StepHead title="Hear about your Requests" />
-      <Switch label={`Email me at ${email}`} checked={on} onCheckedChange={setOn} />
+      <div className="text-text">
+        <Switch label={`Email me at ${email}`} checked={on} onCheckedChange={setOn} />
+      </div>
       <StepActions>
         <Button look="primary" busy={busy} onClick={() => void save()}>
           Next: {ahead}
