@@ -27,7 +27,7 @@ func (s *Requests) Follow(ctx context.Context, by identity.Account, id ID, on bo
 		switch {
 		case err != nil:
 			return err
-		case row.Requester != nil && *row.Requester == by.Profile().ID:
+		case row.RequesterID != nil && *row.RequesterID == by.Profile().ID:
 			return ErrOwnRequest
 		case !row.active():
 			return ErrNotActive

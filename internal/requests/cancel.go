@@ -17,7 +17,7 @@ func (s *Requests) Cancel(ctx context.Context, by identity.Account, id ID) error
 		switch {
 		case err != nil:
 			return err
-		case row.Requester == nil || *row.Requester != by.Profile().ID:
+		case row.RequesterID == nil || *row.RequesterID != by.Profile().ID:
 			return ErrNotYours
 		case row.Decision != Pending:
 			return &NotPendingError{Decision: row.Decision}

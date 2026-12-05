@@ -8,8 +8,8 @@ import type {
 } from "../../api/gen/model";
 import { getListMyMediaServerAccessSuspenseQueryOptions } from "../../api/gen/query/mediaservers/mediaservers";
 import { reconfirmWithPasskey, usePasskeySupportSoon } from "../../session/passkey";
+import { mark } from "../../portal/home/marks";
 import { useAccount } from "../../session/session";
-import { readPref, writePref } from "../../shell/prefs";
 import { ReconfirmDialog } from "../../shell/reconfirm-dialog";
 import { Button } from "../../ui/button";
 // oxlint-disable-next-line import/max-dependencies -- Joining's server steps draw Plex's checklist, S43 (Member access to Media Servers)'s blocks and the app links
@@ -22,7 +22,7 @@ import { WatchBlock } from "./watch-block";
 
 declare module "@tanstack/react-router" {
   interface HistoryState {
-    /** Set by portal Home's Watch card, whose Member goes back there. */
+    /** Set by portal Home's Finish setting up, whose Member goes back there. */
     readonly fromHome?: true;
   }
 }
@@ -49,7 +49,7 @@ const plexDownloads: AppLink = {
 };
 
 const plexAppFor = (userAgent: string): AppLink =>
-  plexStores.find(({ mark }) => mark.test(userAgent)) ?? plexDownloads;
+  plexStores.find((store) => store.mark.test(userAgent)) ?? plexDownloads;
 
 function firstOf(mine: MyAccess): MyRow {
   const [first] = mine.rows;
@@ -190,16 +190,6 @@ export function SignInStep({ next, ahead }: WelcomeStepProps) {
   );
 }
 
-function markHaveApp(account: string) {
-  const marks = readPref("portalMarks");
-  const mark = marks[account] ?? {
-    lastVisit: null,
-    setupHidden: false,
-    haveApp: false,
-  };
-  writePref("portalMarks", { ...marks, [account]: { ...mark, haveApp: true } });
-}
-
 function AppBlock({ row, mine, pin }: { row: MyRow; mine: MyAccess; pin: MemberPlexPin }) {
   if (row.server.access !== "plex_tv") {
     return <WatchBlock row={row} mine={mine} pin={pin} />;
@@ -243,7 +233,7 @@ export function GetAppStep({ next, ahead }: WelcomeStepProps) {
           <Button
             look="primary"
             onClick={() => {
-              markHaveApp(id);
+              mark(id, { haveApp: true });
               next();
             }}
           >

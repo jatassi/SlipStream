@@ -75,7 +75,12 @@ func (s *Requests) SetMember(ctx context.Context, _ identity.Admin, a identity.A
 		out, err = s.useIn(ctx, tx, a)
 		return err
 	})
-	return out, err
+	if err != nil {
+		return MemberUse{}, err
+	}
+	s.cfg.Changed.Publish(ctx, Changed{})
+	s.cfg.Mine.Publish(ctx, a.UUID, MyChanged{})
+	return out, nil
 }
 
 func (s *Requests) useIn(ctx context.Context, r storage.Reader[storage.Library], a identity.AccountID) (MemberUse, error) {

@@ -1,16 +1,12 @@
 import { type ErrorComponentProps, useRouter } from "@tanstack/react-router";
-import { useState } from "react";
-import { z } from "zod";
 
 import { isApiError, isProblem, sentenceOf } from "../../api/errors";
 import { NotFound, RouteError } from "../../shell/errors";
 import { portalNav } from "../../shell/nav";
 import { Page } from "../../shell/page";
 import { Button } from "../../ui/button";
-import { useClockValue } from "../../ui/clock";
+import { searchLimitOf, useSecondsLeft } from "../search-limit";
 import { searchLimitWords } from "../words";
-
-const Carried = z.object({ seconds: z.number() });
 
 function TryAgain({ reset }: { reset: () => void }) {
   const router = useRouter();
@@ -28,10 +24,7 @@ function TryAgain({ reset }: { reset: () => void }) {
 
 /** Too many searches: the seconds left count down, then Try again reads the Work again. */
 function Countdown({ wait, reset }: { wait: number; reset: () => void }) {
-  const [until] = useState(() => Date.now() + wait * 1000);
-  const left = useClockValue("second", (now) =>
-    Math.max(0, Math.ceil((until - now.getTime()) / 1000)),
-  );
+  const left = useSecondsLeft(wait);
   return (
     <div className="flex flex-col items-start gap-3">
       <p className="text-text">{searchLimitWords(left)}</p>
@@ -54,18 +47,16 @@ export function WorkProblem(props: ErrorComponentProps) {
   if (!isApiError(error)) {
     return <RouteError {...props} />;
   }
-  const carried = isProblem(error, "searching_too_often")
-    ? Carried.safeParse(error.body)
-    : undefined;
+  const wait = searchLimitOf(error);
   return (
     <Page>
-      {carried?.success === true ? (
-        <Countdown wait={carried.data.seconds} reset={reset} />
-      ) : (
+      {wait === undefined ? (
         <div className="flex flex-col items-start gap-3">
           <p className="text-text">{sentenceOf(error)}</p>
           <TryAgain reset={reset} />
         </div>
+      ) : (
+        <Countdown wait={wait} reset={reset} />
       )}
     </Page>
   );

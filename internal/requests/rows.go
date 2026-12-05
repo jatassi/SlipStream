@@ -33,13 +33,13 @@ type stored struct {
 	Label string
 	// Poster is zero when the catalog had none.
 	Poster artwork.Ref
-	// Requester nil reads Former Member.
-	Requester *identity.AccountID
-	Note      Note
-	Future    bool
-	MadeAt    time.Time
-	Decision  Decision
-	Approval  Approval
+	// RequesterID nil reads Former Member.
+	RequesterID *identity.AccountID
+	Note        Note
+	Future      bool
+	MadeAt      time.Time
+	Decision    Decision
+	Approval    Approval
 	// DecidedBy is the Admin who decided, nil for the API key, an
 	// automatic approval and an Admin whose Account was deleted.
 	DecidedBy   *Person
@@ -190,7 +190,7 @@ func storedRow(row db.RequestsRequest, picks Picks, ws []db.RequestsWatcher, nam
 		s.Poster = artwork.Ref{Source: artwork.SourceID(*row.PosterSource), Shape: artwork.ShapePoster, Path: *row.PosterPath}
 	}
 	if !row.AccountID.IsZero() {
-		s.Requester = &row.AccountID
+		s.RequesterID = &row.AccountID
 	}
 	if !row.DecidedBy.IsZero() {
 		c := names[row.DecidedBy]

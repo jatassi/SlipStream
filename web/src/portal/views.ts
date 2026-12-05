@@ -256,17 +256,13 @@ export const placeViews: Views = {
     row: { state: journey(null, "Ready to watch", "done", started), limit: "" },
     trail: { steps: steps(null, "done"), line: null },
   }),
-  denied: ({ reason }) => ({
+  denied: ({ reason, by }) => ({
     caption: "Denied",
     label: labelled("Denied"),
     poster: whole,
     tag: "Request",
     row: { state: { kind: "denied", reason }, limit: "" },
-    trail: {
-      steps: [],
-      line:
-        reason === "" ? "An Admin denied this Request." : `An Admin denied this Request. ${reason}`,
-    },
+    trail: { steps: [], line: `${by ?? "An Admin"} denied this Request.` },
   }),
   gone: ({ type }, ctx) => ({
     caption: null,

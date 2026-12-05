@@ -215,7 +215,7 @@ func (s *Requests) askable(ctx context.Context, t works.TypeID) error {
 }
 
 func made(a stored, caller identity.AccountID) bool {
-	return a.Requester != nil && *a.Requester == caller
+	return a.RequesterID != nil && *a.RequesterID == caller
 }
 
 func follows(a stored, caller identity.AccountID) bool {
